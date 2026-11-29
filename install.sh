@@ -5,8 +5,9 @@
 #
 # It picks the core for this OS and processor, adds the GPU pack for the GPU it finds (NVIDIA: CUDA,
 # other GPUs with a Vulkan driver: Vulkan), checks every file against the release's SHA256SUMS.txt
-# and unpacks them into one folder. Nothing asks a question; nothing outside that folder and the
-# shell's PATH line is changed.
+# and unpacks them into one folder. It also installs the Cluaiz App (stage 8): one question at the
+# start, "yes" after 15 seconds without an answer or when no one can answer (CI, a script). Nothing
+# else outside that folder, the shell's PATH line and the App is changed.
 #
 # Environment (all optional):
 #   CLUAIZ_VERSION      release to install, e.g. 0.1.0 (default: the newest release)
@@ -14,9 +15,12 @@
 #   CLUAIZ_GPU          auto | cuda | vulkan | cpu (default: auto)
 #   CLUAIZ_CUDA         12 | 13 (default: the newest pack the NVIDIA driver and GPU can run, see below)
 #   CLUAIZ_REINSTALL    1: download every pack again, also those already installed unchanged
+#   CLUAIZ_APP          1: install the App without asking; 0: Engine only (default: ask, yes after 15 s)
+#   CLUAIZ_APP_VERSION  App release to install, e.g. 0.1.0 (default: the newest App release)
 set -eu
 
 REPO="cluaiz/cluaiz"
+APP_REPO="cluaiz/cluaiz-app"
 INSTALL_DIR="${CLUAIZ_INSTALL_DIR:-$HOME/.cluaiz/bin}"
 GPU="${CLUAIZ_GPU:-auto}"
 
@@ -26,7 +30,7 @@ interactive=0
 if [ -t 1 ] && [ "${TERM:-dumb}" != dumb ]; then interactive=1; fi
 # No color codes in a log file or a CI log
 if [ "$interactive" -eq 0 ]; then BOLD=''; WHITE=''; CYAN=''; GRAY=''; GREEN=''; RED=''; NC=''; fi
-step() { install_step=$((install_step + 1)); printf "\n  ${CYAN}[%s/7]${NC} %s\n" "$install_step" "$1"; }
+step() { install_step=$((install_step + 1)); printf "\n  ${CYAN}[%s/8]${NC} %s\n" "$install_step" "$1"; }
 done_step() { printf "  ${GREEN}[DONE]${NC} %s\n" "$1"; }
 fail() { printf "\n  ${RED}[ERROR] %s${NC}\n" "$1" >&2; exit 1; }
 
@@ -122,6 +126,31 @@ printf "  ${WHITE}         ╚═════╝╚══════╝ ╚═�
 printf "\n  ${GRAY}Installing cluaiz...${NC}\n\n"
 
 need() { command -v "$1" >/dev/null 2>&1 || fail "'$1' is needed; install it and run this again"; }
+
+# ── The App question, asked once before anything is downloaded ────────────────────────────────
+# `curl ... | bash` gives the script on stdin, so the answer is read from the terminal (/dev/tty).
+# Yes unless the person answers n: no answer in 15 seconds, or no terminal (CI, a script), means
+# yes. CLUAIZ_APP=1 / 0 decides without the question.
+install_app=1
+case "${CLUAIZ_APP:-}" in
+  0 | no | n | false | NO | N | FALSE) install_app=0 ;;
+  '')
+    if (exec </dev/tty) 2>/dev/null; then
+      printf "  Install the Cluaiz App too? [Y/n] (yes in 15 s; CLUAIZ_APP=0 installs the Engine only) "
+      answer=''
+      if command -v bash >/dev/null 2>&1; then
+        answer=$(bash -c 'read -r -t 15 a </dev/tty && printf %s "$a"' 2>/dev/null || true)
+      else
+        read -r answer </dev/tty || true
+      fi
+      case "$answer" in
+        n* | N*) install_app=0; printf 'no\n' ;;
+        '') printf 'yes (no answer)\n' ;;
+        *) printf 'yes\n' ;;
+      esac
+    fi
+    ;;
+esac
 step 'Checking this system'
 need curl
 need tar
@@ -386,5 +415,84 @@ done_step 'Runtime and PATH ready'
 
 step 'Verifying the installed Engine'
 "$INSTALL_DIR/cluaiz" --version
-printf "\n  ${GREEN}[DONE] Cluaiz is installed (7/7 stages complete).${NC}\n"
+# ── The App ───────────────────────────────────────────────────────────────────────────────────
+# Its own release (github.com/cluaiz/cluaiz-app, tags app-v<version>) with its own SHA256SUMS.txt.
+# Linux x64: the AppImage as $INSTALL_DIR/cluaiz-app (one file, no root needed). macOS: the app from
+# the DMG into /Applications (~/Applications when that is not writable). The record
+# $INSTALL_DIR/packs/app.txt keeps the file's SHA-256: an update installs the App again when that
+# hash changed, also when the version number stayed the same (a rebuilt release). A failed App
+# install leaves the Engine installed and says how to get the App.
+step 'Installing the App'
+app_warn() {
+  printf "  [WARN] The App was not installed: %s\n" "$1"
+  printf "  ${GRAY}- The Engine is installed. Get the App from https://github.com/%s/releases${NC}\n" "$APP_REPO"
+}
+install_the_app() {
+  if [ -n "${CLUAIZ_APP_VERSION:-}" ]; then
+    app_tag="app-v$(printf %s "$CLUAIZ_APP_VERSION" | sed -E 's/^(app-)?v//')"
+  else
+    app_tag=''
+    if curl -fsS --retry 2 --connect-timeout 30 --output "$tmp/app-release.json" \
+        --url "https://api.github.com/repos/$APP_REPO/releases?per_page=1" 2>/dev/null; then
+      app_tag=$(sed -n -E 's/.*"tag_name": *"([^"]+)".*/\1/p' "$tmp/app-release.json" | head -n 1)
+    fi
+    if [ -z "$app_tag" ]; then
+      (download_file "https://github.com/$APP_REPO/releases.atom" "$tmp/app-releases.atom" 'App release list') || return 1
+      app_tag=$(sed -n -E 's#.*/releases/tag/([^"<]+).*#\1#p' "$tmp/app-releases.atom" | head -n 1)
+    fi
+    [ -n "$app_tag" ] || { app_warn "no App release found on github.com/$APP_REPO"; return 0; }
+  fi
+  app_base="https://github.com/$APP_REPO/releases/download/$app_tag"
+  (download_file "$app_base/SHA256SUMS.txt" "$tmp/app-SHA256SUMS.txt" 'App SHA256SUMS.txt') || return 1
+  case "$os-$arch" in
+    linux-x64) app_pattern='_amd64\.AppImage$' ;;
+    mac-*) app_pattern='_universal\.dmg$' ;;
+    *) app_warn "no App build for $os $arch yet"; return 0 ;;
+  esac
+  app_line=$(grep -E "$app_pattern" "$tmp/app-SHA256SUMS.txt" | head -n 1)
+  [ -n "$app_line" ] || { app_warn "App release $app_tag has no build for $os $arch"; return 0; }
+  app_sum=$(printf %s "$app_line" | cut -d' ' -f1)
+  app_file=$(printf %s "$app_line" | sed -E 's/^[0-9a-f]+ +\*?//')
+  if [ "$os" = "mac" ]; then
+    app_dir=/Applications
+    [ -w "$app_dir" ] || { app_dir="$HOME/Applications"; mkdir -p "$app_dir"; }
+    app_path="$app_dir/Cluaiz App.app"
+    # The bundle keeps the name it had in the DMG; an earlier install recorded where it went
+    [ -f "$packs_dir/app.txt" ] && [ -n "$(record_field "$packs_dir/app.txt" path)" ] && app_path=$(record_field "$packs_dir/app.txt" path)
+  else
+    app_path="$INSTALL_DIR/cluaiz-app"
+  fi
+  app_rec="$packs_dir/app.txt"
+  if [ "${CLUAIZ_REINSTALL:-0}" != 1 ] && [ -f "$app_rec" ] && [ "$(record_field "$app_rec" sha256)" = "$app_sum" ] && [ -e "$app_path" ]; then
+    done_step "App $app_tag: same as installed, kept"
+    return 0
+  fi
+  (download_file "$app_base/$app_file" "$tmp/$app_file" "$app_file") || return 1
+  actual=$(cd "$tmp" && $SHA "$app_file" | cut -d' ' -f1)
+  [ "$actual" = "$app_sum" ] || { app_warn "$app_file does not match the App's SHA256SUMS.txt"; return 0; }
+  if [ "$os" = "mac" ]; then
+    mnt="$tmp/app-dmg"; mkdir -p "$mnt"
+    hdiutil attach -nobrowse -readonly -mountpoint "$mnt" "$tmp/$app_file" >/dev/null || { app_warn 'the DMG did not open'; return 0; }
+    app_src=$(ls -d "$mnt"/*.app 2>/dev/null | head -n 1)
+    [ -n "$app_src" ] || { hdiutil detach "$mnt" >/dev/null 2>&1; app_warn 'the DMG has no app inside'; return 0; }
+    app_path="$app_dir/$(basename "$app_src")"
+    rm -rf "$app_path"
+    cp -R "$app_src" "$app_dir/" || { hdiutil detach "$mnt" >/dev/null 2>&1; app_warn "copy into $app_dir failed"; return 0; }
+    hdiutil detach "$mnt" >/dev/null 2>&1 || true
+    # The DMG is not notarized yet: without this, macOS refuses to open the downloaded app
+    xattr -dr com.apple.quarantine "$app_path" 2>/dev/null || true
+  else
+    cp "$tmp/$app_file" "$app_path.tmp" && chmod +x "$app_path.tmp" && mv "$app_path.tmp" "$app_path"
+  fi
+  mkdir -p "$packs_dir"
+  printf 'pack: app\nsha256: %s\narchive: %s\nrelease: %s\npath: %s\n' "$app_sum" "$app_file" "$app_tag" "$app_path" >"$app_rec"
+  done_step "App $app_tag installed (checksum OK): $app_path"
+}
+if [ "$install_app" -eq 0 ]; then
+  printf "  ${GRAY}- Skipped (Engine only). Get the App later: https://github.com/%s/releases${NC}\n" "$APP_REPO"
+else
+  install_the_app || app_warn 'a download failed'
+fi
+
+printf "\n  ${GREEN}[DONE] Cluaiz is installed (8/8 stages complete).${NC}\n"
 printf "  ${GRAY}Next: cluaiz pull <model>   then   cluaiz run <model>${NC}\n\n"

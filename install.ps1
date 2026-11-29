@@ -4,7 +4,9 @@
 #
 # It picks the Windows core, adds the GPU pack for the GPU it finds (NVIDIA: CUDA, AMD / Intel:
 # Vulkan), checks every file against the release's SHA256SUMS.txt and unpacks them into one folder.
-# Nothing asks a question; the only other change is that folder on the user PATH.
+# It also installs the Cluaiz App (stage 8): one question at the start, "yes" after 15 seconds
+# without an answer or when no one can answer (CI, a script). The only other change to the system is
+# the Engine folder on the user PATH, and the App's own installer.
 #
 # Environment (all optional):
 #   CLUAIZ_VERSION      release to install, e.g. 0.1.0 (default: the newest release)
@@ -12,6 +14,8 @@
 #   CLUAIZ_GPU          auto | cuda | vulkan | cpu (default: auto)
 #   CLUAIZ_CUDA         12 | 13 (default: the newest pack the NVIDIA driver and GPU can run, see below)
 #   CLUAIZ_REINSTALL    1: download every pack again, also those already installed unchanged
+#   CLUAIZ_APP          1: install the App without asking; 0: Engine only (default: ask, yes after 15 s)
+#   CLUAIZ_APP_VERSION  App release to install, e.g. 0.1.0 (default: the newest App release)
 
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'Continue'
@@ -20,6 +24,7 @@ $ProgressPreference = 'Continue'
 $OutputEncoding = [System.Text.Encoding]::UTF8
 
 $Repo = 'cluaiz/cluaiz'
+$AppRepo = 'cluaiz/cluaiz-app'
 $InstallDir = if ($env:CLUAIZ_INSTALL_DIR) { $env:CLUAIZ_INSTALL_DIR } else { Join-Path $HOME '.cluaiz\bin' }
 $Gpu = if ($env:CLUAIZ_GPU) { $env:CLUAIZ_GPU } else { 'auto' }
 
@@ -30,7 +35,7 @@ $script:InteractiveProgress = $false
 try { $script:InteractiveProgress = $Host.UI.SupportsVirtualTerminal -and -not [Console]::IsOutputRedirected } catch { }
 function Write-Step ([string]$msg) {
     $script:InstallStep++
-    Write-Host ("`n  " + $CYAN + "[$script:InstallStep/7] " + $NC + $msg)
+    Write-Host ("`n  " + $CYAN + "[$script:InstallStep/8] " + $NC + $msg)
 }
 function Complete-Step ([string]$msg) { Write-Host ("  " + $GREEN + "[DONE] " + $NC + $msg) }
 
@@ -126,6 +131,30 @@ Write-Host "           ╚═════╝╚══════╝ ╚══�
 Write-Host ""
 Write-Host "  Installing cluaiz..." -ForegroundColor Gray
 Write-Host ""
+
+# --- The App question, asked once before anything is downloaded ---
+# Yes unless the person answers n: no answer in 15 seconds, or no console to answer from (CI, a
+# script, a redirected input), means yes. CLUAIZ_APP=1 / 0 decides without the question.
+function Get-AppChoice {
+    if ($env:CLUAIZ_APP) { return @('0', 'no', 'n', 'false') -notcontains $env:CLUAIZ_APP.ToLower() }
+    try { if ([Console]::IsInputRedirected) { return $true } } catch { return $true }
+    Write-Host "  Install the Cluaiz App too? [Y/n] (yes in 15 s; CLUAIZ_APP=0 installs the Engine only) " -NoNewline
+    $clock = [Diagnostics.Stopwatch]::StartNew()
+    try {
+        while ($clock.Elapsed.TotalSeconds -lt 15) {
+            if ([Console]::KeyAvailable) {
+                $key = [Console]::ReadKey($true)
+                $yes = @('n', 'N') -notcontains [string]$key.KeyChar
+                Write-Host $(if ($yes) { 'yes' } else { 'no' })
+                return $yes
+            }
+            Start-Sleep -Milliseconds 100
+        }
+    } catch { }
+    Write-Host 'yes (no answer)'
+    $true
+}
+$InstallApp = Get-AppChoice
 
 $Tmp = $null
 try {
@@ -340,7 +369,61 @@ try {
     Write-Step 'Verifying the installed Engine'
     & (Join-Path $InstallDir 'cluaiz.exe') --version
     if ($LASTEXITCODE -ne 0) { throw "Installed Engine failed its version check (exit $LASTEXITCODE)" }
-    Write-Host ("`n  " + $GREEN + "[DONE] Cluaiz is installed (7/7 stages complete)." + $NC)
+    # --- The App ---
+    # Its own release (github.com/cluaiz/cluaiz-app, tags app-v<version>) with its own SHA256SUMS.txt.
+    # The record $InstallDir\packs\app.txt keeps the installer's SHA-256: an update installs the App
+    # again when that hash changed, also when the version number stayed the same (a rebuilt release).
+    # The installer runs silent (/S), so it does not offer the Engine a second time. A failed App
+    # install leaves the Engine installed and says how to get the App.
+    Write-Step 'Installing the App'
+    if (-not $InstallApp) {
+        Write-Host "  $GRAY- Skipped (Engine only). Get the App later: https://github.com/$AppRepo/releases$NC"
+    } else {
+        try {
+            if ($env:CLUAIZ_APP_VERSION) {
+                $AppTag = 'app-v' + ($env:CLUAIZ_APP_VERSION -replace '^(app-)?v', '')
+            } else {
+                $AppTag = $null
+                try {
+                    Download-File "https://api.github.com/repos/$AppRepo/releases?per_page=1" "$Tmp\app-release.json" 'App release metadata'
+                    $AppTag = @(Get-Content -LiteralPath "$Tmp\app-release.json" -Raw | ConvertFrom-Json)[0].tag_name
+                } catch {
+                    Download-File "https://github.com/$AppRepo/releases.atom" "$Tmp\app-releases.atom" 'App release list'
+                    if ((Get-Content -LiteralPath "$Tmp\app-releases.atom" -Raw) -match '/releases/tag/([^"<]+)') { $AppTag = $Matches[1] }
+                }
+                if (-not $AppTag) { throw "no App release found on github.com/$AppRepo" }
+            }
+            $AppBase = "https://github.com/$AppRepo/releases/download/$AppTag"
+            Download-File "$AppBase/SHA256SUMS.txt" "$Tmp\app-SHA256SUMS.txt" 'App SHA256SUMS.txt'
+            $AppFile = $null; $AppSum = $null
+            foreach ($line in Get-Content "$Tmp\app-SHA256SUMS.txt") {
+                $parts = $line -split '\s+\*?', 2
+                if ($parts.Count -eq 2 -and $parts[1].Trim() -like '*_x64-setup.exe') { $AppFile = $parts[1].Trim(); $AppSum = $parts[0].ToLower() }
+            }
+            if (-not $AppFile) { throw "App release $AppTag has no Windows x64 installer" }
+            $AppRecord = Join-Path $InstallDir 'packs\app.txt'
+            $AppExe = Join-Path $env:LOCALAPPDATA 'Cluaiz App\cluaiz-app.exe'
+            $old = if (Test-Path -LiteralPath $AppRecord) { @(Get-Content -LiteralPath $AppRecord) } else { @() }
+            if ($env:CLUAIZ_REINSTALL -ne '1' -and ($old -contains "sha256: $AppSum") -and (Test-Path -LiteralPath $AppExe)) {
+                Complete-Step "App $($AppTag): same as installed, kept"
+            } else {
+                Download-File "$AppBase/$AppFile" "$Tmp\$AppFile" $AppFile
+                $actual = (Get-FileHash "$Tmp\$AppFile" -Algorithm SHA256).Hash.ToLower()
+                if ($actual -ne $AppSum) { throw "$AppFile does not match the App's SHA256SUMS.txt (expected $AppSum, got $actual)" }
+                Write-Host '  Running the App installer...'
+                $setup = Start-Process -FilePath "$Tmp\$AppFile" -ArgumentList '/S' -Wait -PassThru
+                if ($setup.ExitCode -ne 0) { throw "the App installer stopped with exit code $($setup.ExitCode)" }
+                New-Item -ItemType Directory -Force (Join-Path $InstallDir 'packs') | Out-Null
+                [IO.File]::WriteAllLines($AppRecord, @('pack: app', "sha256: $AppSum", "archive: $AppFile", "release: $AppTag", "path: $AppExe"))
+                Complete-Step "App $AppTag installed (checksum OK); open Cluaiz App from the Start menu"
+            }
+        } catch {
+            Write-Host "  [WARN] The App was not installed: $($_.Exception.Message)" -ForegroundColor Yellow
+            Write-Host "  $GRAY- The Engine is installed. Get the App from https://github.com/$AppRepo/releases$NC"
+        }
+    }
+
+    Write-Host ("`n  " + $GREEN + "[DONE] Cluaiz is installed (8/8 stages complete)." + $NC)
     Write-Host "  ${GRAY}Next: cluaiz pull <model>   then   cluaiz run <model>$NC`n"
 }
 catch {
