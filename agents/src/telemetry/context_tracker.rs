@@ -20,14 +20,21 @@ impl ContextTracker {
         // Native limit: the model's own context length from the registry (0 = unknown)
         let slot_model = perm.active_slots.get("chat_slot").and_then(|s| s.model_id.clone()).unwrap_or_default();
         let model_key = if !active_model_id.is_empty() && active_model_id != "default" { active_model_id.to_string() } else { slot_model };
-        let model_native_limit = cluaiz_models::registry::InstalledStateRegistry::load()
-            .installed_models
-            .get(&model_key)
-            .map(|m| cluaiz_models::StructuralDNA::parse_context_string(&m.metadata.context_window))
-            .unwrap_or(0);
+        // A provider model (`<provider>/<model>`) runs at its provider: both limits are the context size the
+        // chat route uses for it (providers.json, else the default), not the locally loaded model's context
+        let provider_context = cluaiz_core::providers::Providers::load_or_empty()
+            .find(&model_key)
+            .map(|target| target.context() as usize);
+        let model_native_limit = provider_context.unwrap_or_else(|| {
+            cluaiz_models::registry::InstalledStateRegistry::load()
+                .installed_models
+                .get(&model_key)
+                .map(|m| cluaiz_models::StructuralDNA::parse_context_string(&m.metadata.context_window))
+                .unwrap_or(0)
+        });
 
         // Usable limit: the context llama.cpp created for the loaded model; 0 until a model is loaded
-        let usable_limit = cluaiz_core::active_context_tokens().map(|n| n as usize).unwrap_or(0);
+        let usable_limit = provider_context.unwrap_or_else(|| cluaiz_core::active_context_tokens().map(|n| n as usize).unwrap_or(0));
 
         let mut skills_tokens = 0;
         let mut plugins_tokens = 0;
