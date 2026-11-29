@@ -4,7 +4,7 @@
 #
 # It picks the Windows core, adds the GPU pack for the GPU it finds (NVIDIA: CUDA, AMD / Intel:
 # Vulkan), checks every file against the release's SHA256SUMS.txt and unpacks them into one folder.
-# It also installs the Cluaiz App (stage 8): one question at the start, "yes" after 15 seconds
+# It also installs the Cluaiz App (stage 8): one question at the start, "yes" after 30 seconds
 # without an answer or when no one can answer (CI, a script). The only other change to the system is
 # the Engine folder on the user PATH, and the App's own installer.
 #
@@ -14,7 +14,7 @@
 #   CLUAIZ_GPU          auto | cuda | vulkan | cpu (default: auto)
 #   CLUAIZ_CUDA         12 | 13 (default: the newest pack the NVIDIA driver and GPU can run, see below)
 #   CLUAIZ_REINSTALL    1: download every pack again, also those already installed unchanged
-#   CLUAIZ_APP          1: install the App without asking; 0: Engine only (default: ask, yes after 15 s)
+#   CLUAIZ_APP          1: install the App without asking; 0: Engine only (default: ask, yes after 30 s)
 #   CLUAIZ_APP_VERSION  App release to install, e.g. 0.1.0 (default: the newest App release)
 
 $ErrorActionPreference = 'Stop'
@@ -133,25 +133,25 @@ Write-Host "  Installing cluaiz..." -ForegroundColor Gray
 Write-Host ""
 
 # --- The App question, asked once before anything is downloaded ---
-# Yes unless the person answers n: no answer in 15 seconds, or no console to answer from (CI, a
+# Yes unless the person answers n: no answer in 30 seconds, or no console to answer from (CI, a
 # script, a redirected input), means yes. CLUAIZ_APP=1 / 0 decides without the question.
 function Get-AppChoice {
     if ($env:CLUAIZ_APP) { return @('0', 'no', 'n', 'false') -notcontains $env:CLUAIZ_APP.ToLower() }
     try { if ([Console]::IsInputRedirected) { return $true } } catch { return $true }
-    Write-Host "  Install the Cluaiz App too? [Y/n] (yes in 15 s; CLUAIZ_APP=0 installs the Engine only) " -NoNewline
+    Write-Host "  Also install the Cluaiz App? " -NoNewline; Write-Host "[Y/n] " -ForegroundColor White -NoNewline
     $clock = [Diagnostics.Stopwatch]::StartNew()
     try {
-        while ($clock.Elapsed.TotalSeconds -lt 15) {
+        while ($clock.Elapsed.TotalSeconds -lt 30) {
             if ([Console]::KeyAvailable) {
                 $key = [Console]::ReadKey($true)
                 $yes = @('n', 'N') -notcontains [string]$key.KeyChar
-                Write-Host $(if ($yes) { 'yes' } else { 'no' })
+                Write-Host $(if ($yes) { 'Y' } else { 'n' })
                 return $yes
             }
             Start-Sleep -Milliseconds 100
         }
     } catch { }
-    Write-Host 'yes (no answer)'
+    Write-Host 'Y'
     $true
 }
 $InstallApp = Get-AppChoice

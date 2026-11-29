@@ -6,7 +6,7 @@
 # It picks the core for this OS and processor, adds the GPU pack for the GPU it finds (NVIDIA: CUDA,
 # other GPUs with a Vulkan driver: Vulkan), checks every file against the release's SHA256SUMS.txt
 # and unpacks them into one folder. It also installs the Cluaiz App (stage 8): one question at the
-# start, "yes" after 15 seconds without an answer or when no one can answer (CI, a script). Nothing
+# start, "yes" after 30 seconds without an answer or when no one can answer (CI, a script). Nothing
 # else outside that folder, the shell's PATH line and the App is changed.
 #
 # Environment (all optional):
@@ -15,7 +15,7 @@
 #   CLUAIZ_GPU          auto | cuda | vulkan | cpu (default: auto)
 #   CLUAIZ_CUDA         12 | 13 (default: the newest pack the NVIDIA driver and GPU can run, see below)
 #   CLUAIZ_REINSTALL    1: download every pack again, also those already installed unchanged
-#   CLUAIZ_APP          1: install the App without asking; 0: Engine only (default: ask, yes after 15 s)
+#   CLUAIZ_APP          1: install the App without asking; 0: Engine only (default: ask, yes after 30 s)
 #   CLUAIZ_APP_VERSION  App release to install, e.g. 0.1.0 (default: the newest App release)
 set -eu
 
@@ -129,24 +129,24 @@ need() { command -v "$1" >/dev/null 2>&1 || fail "'$1' is needed; install it and
 
 # ── The App question, asked once before anything is downloaded ────────────────────────────────
 # `curl ... | bash` gives the script on stdin, so the answer is read from the terminal (/dev/tty).
-# Yes unless the person answers n: no answer in 15 seconds, or no terminal (CI, a script), means
+# Yes unless the person answers n: no answer in 30 seconds, or no terminal (CI, a script), means
 # yes. CLUAIZ_APP=1 / 0 decides without the question.
 install_app=1
 case "${CLUAIZ_APP:-}" in
   0 | no | n | false | NO | N | FALSE) install_app=0 ;;
   '')
     if (exec </dev/tty) 2>/dev/null; then
-      printf "  Install the Cluaiz App too? [Y/n] (yes in 15 s; CLUAIZ_APP=0 installs the Engine only) "
+      printf "  Also install the Cluaiz App? ${WHITE}[Y/n]${NC} "
       answer=''
       if command -v bash >/dev/null 2>&1; then
-        answer=$(bash -c 'read -r -t 15 a </dev/tty && printf %s "$a"' 2>/dev/null || true)
+        answer=$(bash -c 'read -r -t 30 a </dev/tty && printf %s "$a"' 2>/dev/null || true)
       else
         read -r answer </dev/tty || true
       fi
       case "$answer" in
-        n* | N*) install_app=0; printf 'no\n' ;;
-        '') printf 'yes (no answer)\n' ;;
-        *) printf 'yes\n' ;;
+        n* | N*) install_app=0 ;;
+        '') printf '\n' ;;
+        *) ;;
       esac
     fi
     ;;

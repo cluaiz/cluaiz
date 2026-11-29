@@ -87,7 +87,7 @@ Every feature with its status and the test run that checked it: [features](docs/
 
 **1. Install.** The script downloads the release for your system and the GPU pack for your GPU, and checks every
 file against the release's checksums. It also installs the [Cluaiz App](https://github.com/cluaiz/cluaiz-app): it asks
-once at the start, no answer in 15 seconds means yes, and `CLUAIZ_APP=0` installs the Engine only.
+once at the start, no answer in 30 seconds means yes, and `CLUAIZ_APP=0` installs the Engine only.
 
 ```powershell
 # Windows
