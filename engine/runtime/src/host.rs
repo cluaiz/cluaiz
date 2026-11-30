@@ -1275,11 +1275,22 @@ fn placement_line(plan: &ExecutionPlan) -> String {
 
 /// Runs a llama.cpp load with its steps published as load events
 fn observed_load<T>(model_id: &str, attempt: u8, load: impl FnOnce() -> T) -> T {
-    let model = model_id.to_string();
-    llama_engine::native::load_steps::observe(
-        move |step| load_events::publish(load_events::of_step(&model, attempt, step)),
-        load,
-    )
+    let run = || {
+        let model = model_id.to_string();
+        llama_engine::native::load_steps::observe(
+            move |step| load_events::publish(load_events::of_step(&model, attempt, step)),
+            load,
+        )
+    };
+    // Keep the load and its guards in this call. On the daemon runtime, let Tokio
+    // hand off the worker so CEP can forward notices while llama.cpp is loading.
+    if tokio::runtime::Handle::try_current()
+        .is_ok_and(|handle| handle.runtime_flavor() == tokio::runtime::RuntimeFlavor::MultiThread)
+    {
+        tokio::task::block_in_place(run)
+    } else {
+        run()
+    }
 }
 
 /// Whether `candidate` runs more of the model on the GPU than `current`, or as much with a bigger

@@ -140,6 +140,9 @@ graph LR
 - [`vram_use.rs`](src/vram_use.rs): what models really took on this machine's GPU (`cluaiz_plan::margin`), kept in `engine/vram_margins.json` (`load`, `save`, `forget_model`, `free_gb`) so a restart plans with it on the first load.
 - [`load_history.rs`](src/load_history.rs): every chat-model load, refused load, failed load and unload, one JSON line each in `engine/load_history.jsonl` beside `vram_margins.json` (the newest 500): placement, VRAM planned and taken, llama.cpp attempts, why the first one failed, wall time, and why the load ran (`requested`, `remeasured`, `step_down`). Read with CEP [`models.load_history`](../../docs/api/cep/models/models/models.load_history.md). Ids, numbers and error text only, no chat content.
 - [`load_events.rs`](src/load_events.rs): the live view of a load while it runs: started (with the plan), each step from `llama_engine::native::load_steps` (weights read in percent, a llama.cpp fallback, context, warmup), a retry in a smaller placement, how it ended, and unloads. A broadcast channel (`subscribe`); nobody listening costs nothing. The API makes them `models.load` task progress and Engine events (`model.load_started` … `model.unloaded`); the CLI draws them on its loading line.
+  The synchronous llama.cpp load hands off its Tokio worker on the multithreaded daemon runtime, so
+  the API can forward these events during loading. The same call retains the load guards until
+  llama.cpp returns.
 
 ### Load retries
 
