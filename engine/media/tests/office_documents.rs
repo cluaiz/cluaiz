@@ -65,7 +65,7 @@ fn word_pictures_keep_their_place_and_unread_drawings_are_marked() -> Result<()>
     assert!(segments.iter().any(|s| matches!(s, Segment::Image(d) if *d == png)));
 
     // For a model that reads text: labels in place; the document is complete, not refused
-    let document = documents::extract_with_assets(&bytes, &format, MediaLimits::default(), None)?;
+    let document = documents::extract(&bytes, &format, MediaLimits::default())?;
     assert!(document.complete());
     let text = document.text(MediaLimits::default(), true)?;
     assert!(text.find("Before") < text.find("[Picture 1") && text.find("[Picture 1") < text.find("Between"), "{text}");
