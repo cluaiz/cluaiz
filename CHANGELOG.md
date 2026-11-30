@@ -4,9 +4,9 @@ Every Cluaiz Engine release, newest first. The format is based on [Keep a Change
 
 ## [0.2.0] - 2026-11-30
 
-First alpha, 303 commits. [Release page](https://github.com/cluaiz/cluaiz/releases/tag/v0.2.0) · [Release notes](https://github.com/cluaiz/cluaiz/blob/v0.2.0/.github/release-notes.md) · [All commits](https://github.com/cluaiz/cluaiz/compare/v0.1.0...v0.2.0)
+First alpha, 308 commits. [Release page](https://github.com/cluaiz/cluaiz/releases/tag/v0.2.0) · [Release notes](https://github.com/cluaiz/cluaiz/blob/v0.2.0/.github/release-notes.md) · [All commits](https://github.com/cluaiz/cluaiz/compare/v0.1.0...v0.2.0)
 
-Commits: [`aa514c94`](https://github.com/cluaiz/cluaiz/commit/aa514c94) (2026-11-16) to [`87f7ce8a`](https://github.com/cluaiz/cluaiz/commit/87f7ce8a) (2026-11-30)
+Commits: [`aa514c94`](https://github.com/cluaiz/cluaiz/commit/aa514c94) (2026-11-16) to [`da4e0568`](https://github.com/cluaiz/cluaiz/commit/da4e0568) (2026-11-30)
 
 ### New
 - **MoE from the SSD:** experts that do not fit in VRAM and RAM stream from the SSD, with prefetch of the next experts.
