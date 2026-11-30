@@ -1,9 +1,5 @@
 # Cluaiz Code of Conduct
 
-> [!IMPORTANT]
-> **Pre-release**
-> As the [Contributing Guidelines](CONTRIBUTING.md) explain, the Engine does not take pull requests until the alpha release. Issues, hardware reports, feedback and discussion are welcome, and tools are open to contributions in [cluaiz-tools](https://github.com/cluaiz/cluaiz-tools).
-
 ## Our Pledge
 
 In the interest of fostering an open and welcoming environment, we as contributors and maintainers pledge to make participation in our project and our community a harassment-free experience for everyone, regardless of age, body size, disability, ethnicity, sex characteristics, gender identity and expression, level of experience, education, socio-economic status, nationality, personal appearance, race, religion, or sexual identity and orientation.
@@ -17,7 +13,6 @@ Examples of behavior that contributes to creating a positive environment include
 * Gracefully accepting constructive criticism.
 * Focusing on what is best for the community.
 * Showing empathy towards other community members.
-* Respecting the pre-release policy: no pull requests to the Engine until the alpha release, and no demands for immediate features.
 
 Examples of unacceptable behavior by participants include:
 

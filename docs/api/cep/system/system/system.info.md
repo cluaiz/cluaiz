@@ -25,7 +25,7 @@ response: |
     "jsonrpc": "2.0",
     "result": {
       "cep_version": 1,
-      "channel": "pre-release",
+      "channel": "alpha",
       "engine": "Cluaiz Engine",
       "hardware": {
         "architecture": "x86_64",
@@ -53,7 +53,7 @@ response: |
       "network": {
         "lan_ip": "192.168.1.20"
       },
-      "version": "0.1.0"
+      "version": "0.2.0"
     }
   }
 errors: []
@@ -154,7 +154,7 @@ The following response is an illustrative shape. IDs, byte counts, timings and a
     "network": {
       "lan_ip": "192.168.1.20"
     },
-    "version": "0.1.0"
+    "version": "0.2.0"
   }
 }
 ```

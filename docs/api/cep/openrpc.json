@@ -5882,7 +5882,7 @@
             "name": "result",
             "value": {
               "cep_version": 1,
-              "channel": "pre-release",
+              "channel": "alpha",
               "engine": "Cluaiz Engine",
               "hardware": {
                 "architecture": "x86_64",
@@ -5910,7 +5910,7 @@
               "network": {
                 "lan_ip": "192.168.1.20"
               },
-              "version": "0.1.0"
+              "version": "0.2.0"
             }
           }
         }

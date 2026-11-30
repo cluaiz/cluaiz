@@ -81,7 +81,7 @@ Every feature with its status and the test run that checked it: [features](docs/
 - **[Cluaiz App](https://github.com/cluaiz/cluaiz-app):** the desktop app. It talks to a running `cluaiz serve`, so
   a model is loaded once.
 - **[Cluaiz Tools](https://github.com/cluaiz/cluaiz-tools):** the registry of skills, plugins and MCP servers that
-  the Engine installs. It takes pull requests.
+  the Engine installs.
 
 ## Quick start
 

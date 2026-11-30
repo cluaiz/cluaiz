@@ -22,7 +22,7 @@ on:
       prerelease:
         description: "Mark as pre-release"
         type: boolean
-        default: true
+        default: false
       drivers_run:
         description: "Reuse the GPU drivers of an earlier run (its run ID, from the run's URL) instead of building them again; empty builds them"
         required: false

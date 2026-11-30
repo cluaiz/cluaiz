@@ -7,11 +7,11 @@ summary: "Whether the Engine is up; the only route that is always open"
 params: []
 response: |
   {
-    "channel": "pre-release",
+    "channel": "alpha",
     "engine": "Cluaiz Engine",
     "message": "Cluaiz Engine is alive and operational.",
     "status": "alive",
-    "version": "0.1.0"
+    "version": "0.2.0"
   }
 errors:
 ---

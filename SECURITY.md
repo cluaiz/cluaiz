@@ -2,12 +2,12 @@
 
 ## Supported Versions
 
-Cluaiz is in pre-release. Security fixes go to the `main` branch and into the next release.
+Security fixes go to the `main` branch and into the next release.
 
 | Version | Supported          |
 | ------- | ------------------ |
 | `main`  | :white_check_mark: |
-| < 0.1.0 | :x:                |
+| < 0.2.0 | :x:                |
 
 ---
 
@@ -48,4 +48,4 @@ Instead, report it privately:
 2. Include clear, step-by-step instructions to reproduce the vulnerability.
 3. Detail the impact (e.g., directory jail escape, unauthorized command execution, or timing side-channel).
 
-Every report is read. During the pre-release there is no fixed response time; when a report is confirmed, the fix and the time it is made public are agreed with you.
+Every report is read. There is no fixed response time; when a report is confirmed, the fix and the time it is made public are agreed with you.

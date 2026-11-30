@@ -38,7 +38,7 @@ curl http://localhost:8000/health
 ```
 
 ```json
-{"channel":"pre-release","engine":"Cluaiz Engine","message":"Cluaiz Engine is alive and operational.","status":"alive","version":"0.1.0"}
+{"channel":"alpha","engine":"Cluaiz Engine","message":"Cluaiz Engine is alive and operational.","status":"alive","version":"0.2.0"}
 ```
 
 ## 3. Ask for an answer
