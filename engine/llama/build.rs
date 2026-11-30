@@ -281,6 +281,22 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         println!("cargo:rustc-link-lib=framework=MetalKit");
         println!("cargo:rustc-link-lib=framework=Accelerate");
         println!("cargo:rustc-link-lib=dylib=c++");
+        // `@available` in ggml-metal and ONNX Runtime's CoreML code calls ___isPlatformVersionAtLeast,
+        // which lives in clang's runtime (libclang_rt.osx.a). rustc links with -nodefaultlibs, so it is
+        // added here from the resource directory of the clang that built them.
+        let resource_dir = std::process::Command::new("xcrun")
+            .args(["clang", "--print-resource-dir"])
+            .output()
+            .ok()
+            .filter(|out| out.status.success())
+            .map(|out| String::from_utf8_lossy(&out.stdout).trim().to_string());
+        if let Some(dir) = resource_dir.filter(|dir| !dir.is_empty()) {
+            let darwin = std::path::Path::new(&dir).join("lib").join("darwin");
+            if darwin.join("libclang_rt.osx.a").exists() {
+                println!("cargo:rustc-link-search=native={}", darwin.display());
+                println!("cargo:rustc-link-lib=static=clang_rt.osx");
+            }
+        }
     } else if target_os == "ios" {
         println!("cargo:rustc-link-lib=framework=Foundation");
         println!("cargo:rustc-link-lib=framework=Metal");

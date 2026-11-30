@@ -123,6 +123,17 @@ powershell -ExecutionPolicy Bypass -File test\cloud\remote\warm_tg_gap\run_warm_
 round-to-round spread of llama-bench. A `target\release\ggml-cpu-haswell.dll` that names `VCOMP140.DLL` is an
 MSVC module.
 
+## macOS link: clang runtime for `@available` (2026-11-30)
+
+The 0.2.0 release build on GitHub's `macos-15-arm64` image (20261123) failed to link `cluaiz`:
+`Undefined symbols: ___isPlatformVersionAtLeast`, referenced from `ggml-metal-device.m.o` and from ONNX
+Runtime's CoreML objects in `ort-sys`. The symbol is in clang's runtime `libclang_rt.osx.a`; rustc links
+with `-nodefaultlibs`, so that library is not added on its own. `build.rs` now asks `xcrun clang
+--print-resource-dir` and links `lib/darwin/libclang_rt.osx.a` when it exists (macOS only). The other way
+would be a `-C link-arg` in `.cargo/config.toml`, which needs the Xcode path written by hand.
+
+Tested: not yet; the next release run on the macOS runner is the test (this repository has no Mac CI job).
+
 ## `cluaiz bench` prompt tokens and load warmup on a model read from the disk
 
 - **Prompt tokens as llama-bench:** `NativeLlama::bench` (`src/native/core.rs`) takes its prompt tokens from the
