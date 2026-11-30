@@ -71,7 +71,7 @@ graph TD
 
 ## Build step and version
 
-[`build.rs`](build.rs): the Engine's version has one home, the root `Cargo.toml` (`[workspace.package] version` and `[workspace.metadata.cluaiz] channel`, `pre-release` or `stable`). The build step reads it (or `CLUAIZ_RELEASE_VERSION` in a release build) into `cluaiz_core::VERSION` and `cluaiz_core::CHANNEL`, which `cluaiz --version`, `system.info`, `/health`, the update check and user agents read.
+[`build.rs`](build.rs): the Engine's version has one home, the root `Cargo.toml` (`[workspace.package] version` and `[workspace.metadata.cluaiz] channel`: `pre-release`, `alpha`, `beta` or `stable`). The build step reads it (or `CLUAIZ_RELEASE_VERSION` in a release build) into `cluaiz_core::VERSION` and `cluaiz_core::CHANNEL`, which `cluaiz --version`, `system.info`, `/health`, the update check and user agents read.
 
 ## Tests
 

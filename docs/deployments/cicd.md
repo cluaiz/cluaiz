@@ -49,7 +49,7 @@ Each core is unpacked into an empty folder and run with a fresh `CLUAIZ_HOME` on
 ## Making a release
 
 1. GitHub → **Actions** → **Release** → **Run workflow**.
-2. Set `[workspace.package] version` in the root `Cargo.toml` to the new version and push it. It is the only place the Engine's version is written: `cluaiz --version`, `system.info`, `/health`, the update check and the Windows file version all read it. `[workspace.metadata.cluaiz] channel` in the same file is `"pre-release"` until the public launch and `"stable"` after it; `cluaiz --version` shows it as `cluaiz 0.1.0 (pre-release)`. Enter the same version (`0.1.2`, without `v`) and keep **pre-release** ticked for test builds.
+2. Set `[workspace.package] version` in the root `Cargo.toml` to the new version and push it. It is the only place the Engine's version is written: `cluaiz --version`, `system.info`, `/health`, the update check and the Windows file version all read it. `[workspace.metadata.cluaiz] channel` in the same file names the stage: `"pre-release"` (0.1.x), `"alpha"` (0.2.x), `"beta"` (0.3.x), `"stable"` (1.0.0); `cluaiz --version` shows it as `cluaiz 0.2.0 (alpha)`. Enter the same version (`0.2.0`, without `v`); tick **pre-release** only for 0.1.x builds.
    The first job checks the version: it must look like `x.y.z` or `x.y.z-pre` and equal `Cargo.toml`, or the run stops before any build. **allow_version_mismatch** skips the second check (not recommended).
 3. When it finishes, the release page lists the files and their checksums. Running it again with the same version replaces the files.
 

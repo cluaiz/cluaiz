@@ -1,5 +1,5 @@
 //! The Engine's version has one home: the root Cargo.toml, `[workspace.package] version` and
-//! `[workspace.metadata.cluaiz] channel` ("pre-release" or "stable"). Everything that shows a
+//! `[workspace.metadata.cluaiz] channel` ("pre-release", "alpha", "beta" or "stable"). Everything that shows a
 //! version (`cluaiz --version`, `system.info`, `/health`, the update check, user agents) reads
 //! `cluaiz_core::VERSION` and `cluaiz_core::CHANNEL`, which come from here.
 

@@ -34,9 +34,9 @@ use std::sync::atomic::AtomicBool;
 /// (`CLUAIZ_RELEASE_VERSION`, set by the release workflow, which checks they match). See build.rs
 pub const VERSION: &str = env!("CLUAIZ_VERSION");
 /// The release channel: `[workspace.metadata.cluaiz] channel` in the root Cargo.toml, such as
-/// "pre-release" or "stable"
+/// "pre-release", "alpha", "beta" or "stable"
 pub const CHANNEL: &str = env!("CLUAIZ_CHANNEL");
-/// The version as people see it: "0.1.0 (pre-release)", or only "0.1.0" for a stable release
+/// The version as people see it: "0.2.0 (alpha)", or only "1.0.0" for a stable release
 pub const VERSION_SHOWN: &str = env!("CLUAIZ_VERSION_SHOWN");
 
 /// 🛑 Global Cancellation Signal for Graceful Interrupts
