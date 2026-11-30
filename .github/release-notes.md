@@ -1,6 +1,6 @@
 ## Cluaiz Engine 0.2.0 (alpha)
 
-The first alpha after the 0.1.0 developer preview: **301 commits** from [`aa514c94`](https://github.com/cluaiz/cluaiz/commit/aa514c94) (2026-11-16) to [`d78ea6ae`](https://github.com/cluaiz/cluaiz/commit/d78ea6ae) (2026-11-30). Every commit is listed below; click a hash to open it on GitHub.
+The first alpha after the 0.1.0 developer preview: **303 commits** from [`aa514c94`](https://github.com/cluaiz/cluaiz/commit/aa514c94) (2026-11-16) to [`87f7ce8a`](https://github.com/cluaiz/cluaiz/commit/87f7ce8a) (2026-11-30). Every commit is listed below; click a hash to open it on GitHub.
 
 [Changelog](https://github.com/cluaiz/cluaiz/blob/main/CHANGELOG.md) · [Compare v0.1.0...v0.2.0](https://github.com/cluaiz/cluaiz/compare/v0.1.0...v0.2.0)
 
@@ -11,9 +11,9 @@ The first alpha after the 0.1.0 developer preview: **301 commits** from [`aa514c
 | New features | 53 |
 | Fixes | 76 |
 | Build, CI, refactors and cleanup | 16 |
-| Docs | 77 |
+| Docs | 79 |
 | Tests and test runs | 79 |
-| **Total** | **301** |
+| **Total** | **303** |
 
 ### Areas
 
@@ -32,7 +32,7 @@ The first alpha after the 0.1.0 developer preview: **301 commits** from [`aa514c
 | [CLI, logs and installer](#cli-logs-and-installer) | 3 | 6 | 0 |
 | [Docs tooling](#docs-tooling) | 1 | 2 | 0 |
 | [Build, CI and cleanup](#build-ci-and-cleanup) | 0 | 3 | 12 |
-| [Docs](#docs) | | | 77 |
+| [Docs](#docs) | | | 79 |
 | [Tests and test runs](#tests-and-test-runs) | | | 79 |
 
 ### MoE models and SSD streaming
@@ -291,6 +291,14 @@ The first alpha after the 0.1.0 developer preview: **301 commits** from [`aa514c
 - 0.2.0 alpha · [`d78ea6ae`](https://github.com/cluaiz/cluaiz/commit/d78ea6ae) · 2026-11-30
 
 ### Docs
+
+**release** (1)
+
+- 0.2.0 release notes with every commit, and CHANGELOG.md · [`4e0d8a79`](https://github.com/cluaiz/cluaiz/commit/4e0d8a79) · 2026-11-30
+
+**contributing** (1)
+
+- How a change gets in; drop the pre-release wording and the pull request policy elsewhere; examples show 0.2.0 alpha · [`87f7ce8a`](https://github.com/cluaiz/cluaiz/commit/87f7ce8a) · 2026-11-30
 
 **readme** (20)
 
