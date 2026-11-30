@@ -1,6 +1,6 @@
 ## Cluaiz Engine 0.2.0 (alpha)
 
-The first alpha after the 0.1.0 developer preview: **308 commits** from [`aa514c94`](https://github.com/cluaiz/cluaiz/commit/aa514c94) (2026-11-16) to [`da4e0568`](https://github.com/cluaiz/cluaiz/commit/da4e0568) (2026-11-30). Every commit is listed below; click a hash to open it on GitHub.
+The first alpha after the 0.1.0 developer preview: **310 commits** from [`aa514c94`](https://github.com/cluaiz/cluaiz/commit/aa514c94) (2026-11-16) to [`cd2a7d50`](https://github.com/cluaiz/cluaiz/commit/cd2a7d50) (2026-11-30). Every commit is listed below; click a hash to open it on GitHub.
 
 [Changelog](https://github.com/cluaiz/cluaiz/blob/main/CHANGELOG.md) · [Compare v0.1.0...v0.2.0](https://github.com/cluaiz/cluaiz/compare/v0.1.0...v0.2.0)
 
@@ -10,10 +10,10 @@ The first alpha after the 0.1.0 developer preview: **308 commits** from [`aa514c
 |---|---:|
 | New features | 53 |
 | Fixes | 78 |
-| Build, CI, refactors and cleanup | 17 |
-| Docs | 81 |
+| Build, CI, refactors and cleanup | 18 |
+| Docs | 82 |
 | Tests and test runs | 79 |
-| **Total** | **308** |
+| **Total** | **310** |
 
 ### Areas
 
@@ -31,8 +31,8 @@ The first alpha after the 0.1.0 developer preview: **308 commits** from [`aa514c
 | [Speech, vision, documents and cloud providers](#speech-vision-documents-and-cloud-providers) | 2 | 8 | 1 |
 | [CLI, logs and installer](#cli-logs-and-installer) | 3 | 6 | 0 |
 | [Docs tooling](#docs-tooling) | 1 | 2 | 0 |
-| [Build, CI and cleanup](#build-ci-and-cleanup) | 0 | 4 | 13 |
-| [Docs](#docs) | | | 81 |
+| [Build, CI and cleanup](#build-ci-and-cleanup) | 0 | 4 | 14 |
+| [Docs](#docs) | | | 82 |
 | [Tests and test runs](#tests-and-test-runs) | | | 79 |
 
 ### MoE models and SSD streaming
@@ -292,11 +292,13 @@ The first alpha after the 0.1.0 developer preview: **308 commits** from [`aa514c
 - New logo: the fox head with a thick dark outline · [`5ea9dc0e`](https://github.com/cluaiz/cluaiz/commit/5ea9dc0e) · 2026-11-26
 - 0.2.0 alpha · [`d78ea6ae`](https://github.com/cluaiz/cluaiz/commit/d78ea6ae) · 2026-11-30
 - The release page shows the changelog entry, links and install steps from .github/release-body.md; the full commit list stays in release-notes.md · [`f4725f91`](https://github.com/cluaiz/cluaiz/commit/f4725f91) · 2026-11-30
+- ONNX GPU packs from Microsoft's signed NuGet packages with pinned SHA-256; publish only when every job passed · [`cd2a7d50`](https://github.com/cluaiz/cluaiz/commit/cd2a7d50) · 2026-11-30
 
 ### Docs
 
-**release and ci** (2)
+**release and ci** (3)
 
+- Release notes and CHANGELOG cover every commit up to the macOS link fix · [`c6969ca9`](https://github.com/cluaiz/cluaiz/commit/c6969ca9) · 2026-11-30
 - Release notes and CHANGELOG cover every commit up to the contributing guide · [`42e2906d`](https://github.com/cluaiz/cluaiz/commit/42e2906d) · 2026-11-30
 - Workflows README names release-body.md as the release page text · [`bd73ae2a`](https://github.com/cluaiz/cluaiz/commit/bd73ae2a) · 2026-11-30
 
