@@ -269,5 +269,5 @@ jobs:
             gh release edit "$tag" --draft=false --prerelease=${{ inputs.prerelease }}
           else
             gh release create "$tag" dist/* --target "$GITHUB_SHA" --title "Cluaiz ${VERSION}" \
-              ${{ inputs.prerelease && '--prerelease' || '' }} --notes-file .github/release-notes.md
+              ${{ inputs.prerelease && '--prerelease' || '' }} --notes-file .github/release-body.md
           fi
