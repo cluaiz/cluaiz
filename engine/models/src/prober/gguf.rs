@@ -37,6 +37,52 @@ pub struct GgufTensor {
 }
 
 /// Everything the GGUF header says, read by the single parser below.
+/// The quantization name of a GGUF `general.file_type` number: the `LLAMA_FTYPE_*` enum of llama.cpp
+/// (`engine/llama/llama.cpp/include/llama.h:119-161`) without its `MOSTLY_` prefix, so 15 is "Q4_K_M".
+/// Numbers llama.cpp removed or does not define give None, never a guess.
+pub fn file_type_name(file_type: u32) -> Option<&'static str> {
+    Some(match file_type {
+        0 => "F32",
+        1 => "F16",
+        2 => "Q4_0",
+        3 => "Q4_1",
+        7 => "Q8_0",
+        8 => "Q5_0",
+        9 => "Q5_1",
+        10 => "Q2_K",
+        11 => "Q3_K_S",
+        12 => "Q3_K_M",
+        13 => "Q3_K_L",
+        14 => "Q4_K_S",
+        15 => "Q4_K_M",
+        16 => "Q5_K_S",
+        17 => "Q5_K_M",
+        18 => "Q6_K",
+        19 => "IQ2_XXS",
+        20 => "IQ2_XS",
+        21 => "Q2_K_S",
+        22 => "IQ3_XS",
+        23 => "IQ3_XXS",
+        24 => "IQ1_S",
+        25 => "IQ4_NL",
+        26 => "IQ3_S",
+        27 => "IQ3_M",
+        28 => "IQ2_S",
+        29 => "IQ2_M",
+        30 => "IQ4_XS",
+        31 => "IQ1_M",
+        32 => "BF16",
+        36 => "TQ1_0",
+        37 => "TQ2_0",
+        38 => "MXFP4_MOE",
+        39 => "NVFP4",
+        40 => "Q1_0",
+        41 => "Q2_0",
+        42 => "F8_E4M3",
+        _ => return None,
+    })
+}
+
 #[derive(Debug, Clone, Default)]
 pub struct GgufHeader {
     /// Scalars and strings as text; arrays as a short "[...Array: len=N]" summary
@@ -115,7 +161,11 @@ impl GgufProber {
 
         let chat_template = metadata.get("tokenizer.chat_template").cloned();
 
-        let quantization = metadata.get("general.file_type").cloned();
+        let quantization = metadata
+            .get("general.file_type")
+            .and_then(|value| value.parse::<u32>().ok())
+            .and_then(file_type_name)
+            .map(str::to_owned);
 
         let parameter_count = metadata.get("general.parameter_count").cloned();
 
@@ -714,6 +764,16 @@ mod tests {
         assert_eq!(default_swa_pattern("gemma3"), Some((6, false)));
         assert_eq!(default_swa_pattern("gpt-oss"), Some((2, false)));
         assert_eq!(default_swa_pattern("llama"), None);
+    }
+
+    #[test]
+    fn file_type_numbers_become_llama_cpp_quantization_names() {
+        assert_eq!(file_type_name(15), Some("Q4_K_M"));
+        assert_eq!(file_type_name(7), Some("Q8_0"));
+        assert_eq!(file_type_name(32), Some("BF16"));
+        // removed from llama.cpp (Q4_2) and undefined numbers are unknown, not guessed
+        assert_eq!(file_type_name(5), None);
+        assert_eq!(file_type_name(1024), None);
     }
 
     #[test]

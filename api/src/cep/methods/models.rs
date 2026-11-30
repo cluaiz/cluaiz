@@ -588,6 +588,14 @@ fn list(params: ListParams) -> Result<Value, CepError> {
             value["format"] = json!(entry.format_type);
             value["size"] = json!(entry.size_bytes());
             value["experimental"] = json!(experimental);
+            // Older registries saved the raw GGUF `general.file_type` number ("15"); show its name.
+            // A number llama.cpp does not define becomes null. The registry file is not changed.
+            if let Some(number) = entry.metadata.quantization.as_deref().and_then(|q| q.trim().parse::<u32>().ok()) {
+                value["metadata"]["quantization"] =
+                    json!(cluaiz_models::prober::gguf::file_type_name(number));
+            }
+            // The same weight count Ollama's /api/show reports when the registry says "Unknown".
+            value["metadata"]["parameters"] = json!(crate::handlers::models::parameter_size(&entry));
             if let Some(object) = value.as_object_mut() {
                 object.remove("format_type");
             }

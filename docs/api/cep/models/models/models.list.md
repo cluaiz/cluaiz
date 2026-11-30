@@ -157,7 +157,7 @@ Image-vector packages can use another accepted category; inspect supported_tasks
 
 ## Response and field meanings
 
-result is an ARRAY, not {models:[...]} or OpenAI {data:[...]}. Entries expose id/category/files/extra_files/tasks/metadata and local paths. format replaces format_type in this CEP projection; size is aggregate package bytes. experimental is currently derived from the known TTS-family flag, not a complete certification status for all tasks.
+result is an ARRAY, not {models:[...]} or OpenAI {data:[...]}. Entries expose id/category/files/extra_files/tasks/metadata and local paths. format replaces format_type in this CEP projection; size is aggregate package bytes. experimental is currently derived from the known TTS-family flag, not a complete certification status for all tasks. metadata.quantization is the llama.cpp name of the GGUF file type (for example Q4_K_M); a raw file-type number saved by an older registry is shown as its name, or null when llama.cpp does not define it. metadata.parameters is the saved value, or for a GGUF saved as "Unknown" the weight count read from the file header (for example 596.05M), the same count /api/show reports.
 
 The following response is an illustrative shape. IDs, byte counts, timings and array contents depend on the actual request and machine; shortened nested objects are not a second schema or a measured result.
 
