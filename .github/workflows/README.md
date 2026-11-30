@@ -17,7 +17,7 @@ A release is one **core** per platform plus optional **GPU drivers**, the layout
 |:---|:---|:---|
 | **Core** | `cluaiz` CLI + API + engine, llama.cpp with every CPU variant (`GGML_CPU_ALL_VARIANTS`), ONNX Runtime for CPU (and DirectML on Windows). Links no GPU runtime, so it starts on any machine. On Windows `ggml-base` and the CPU variants are built with the runner's LLVM (clang, Ninja, LLVM OpenMP, whose `libomp.dll` ships in the core) as llama.cpp's own release builds them; `CLUAIZ_REQUIRE_LLVM_CPU=1` stops the build rather than ship MSVC-built ones (`engine/llama/README.md`, "Why Cluaiz was slower than llama.cpp on Windows"); a step before the build ("Check LLVM OpenMP") prints `clang --version` and fails at once, naming the file, when `C:/Program Files/LLVM/bin/libomp.dll` or `C:/Program Files/LLVM/lib/libomp.lib` is missing. The step always installs LLVM 22.1.8 with choco first (the windows-2022 image has 20.1.8, but `engine/llama/build.rs` is tuned to clang 22 and llama.cpp's own Windows release uses 22.1.8), so every release builds with the same clang; not yet confirmed by a GitHub run. | `release.yml` → `core` |
 | **GGUF drivers** | One ggml backend library (`ggml-cuda` for CUDA 12 and 13, `ggml-vulkan`) from the same pinned fork commit, loaded by the core at start (`GGML_BACKEND_DL`), plus the redistributable CUDA runtime (`cudart`, `cuBLAS`). | `cluaize-llama-driver.yml` |
-| **ONNX drivers** | ONNX Runtime's CUDA provider for CUDA 12 and 13, from Microsoft's release of the version the core links. cuDNN is downloaded by the engine on first use. | `cluaize-onnx-driver.yml` |
+| **ONNX drivers** | ONNX Runtime's CUDA provider for CUDA 12 and 13, from Microsoft's signed NuGet packages of the version the core links (CUDA 13 from nuget.org, CUDA 12 from Microsoft's onnxruntime-cuda-12 feed), each checked against a SHA-256 pinned in the workflow; a new ONNX Runtime version needs new values there. Until 0.1.0 they came from github.com/microsoft/onnxruntime releases, which returns 404 since 2026-11-30. cuDNN is downloaded by the engine on first use. | `cluaize-onnx-driver.yml` |
 
 The display driver of the GPU itself is never shipped: it comes from NVIDIA, AMD or Intel.
 
@@ -27,7 +27,7 @@ The display driver of the GPU itself is never shipped: it comes from NVIDIA, AMD
 
 - **Only by hand**: pushes and pull requests never start a build.
 - **Run workflow** (manual, a version that equals `[workspace.package] version` in `Cargo.toml`; a first job checks it) builds the core for every platform, runs the smoke test (no GPU, fresh home, pull + answer), calls `cluaize-llama-driver.yml` and `cluaize-onnx-driver.yml` and publishes everything on one GitHub release `v<version>` with `SHA256SUMS.txt`. Each driver workflow can also be run alone to build its drivers without a release.
-- **Partial success**: experimental platforms (Linux ARM64, macOS) and drivers may fail without blocking the release; a missing driver is simply absent from `SHA256SUMS.txt`, and the installers then keep that machine on the CPU.
+- **All or nothing** (owner, 2026-11-30): the release is published only when every core (Windows, Linux x64, Linux ARM64, macOS) and every driver job passed. A failed or cancelled job publishes nothing; fix it and run again. Until 0.2.0, Linux ARM64, macOS and the drivers could fail and the release went out without them.
 
 The installers (`install.sh`, `install.ps1`) read `SHA256SUMS.txt` from the release, download only the files for the machine, and refuse any file whose checksum does not match.
 

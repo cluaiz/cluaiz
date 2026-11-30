@@ -81,15 +81,14 @@ jobs:
     name: core (${{ matrix.name }})
     needs: version
     runs-on: ${{ matrix.os }}
-    continue-on-error: ${{ matrix.experimental }}
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { name: win-x64,     os: windows-2022,     experimental: false, features: "" }
-          - { name: linux-x64,   os: ubuntu-24.04,     experimental: false, features: "" }
-          - { name: linux-arm64, os: ubuntu-24.04-arm, experimental: true,  features: "" }
-          - { name: mac-arm64,   os: macos-15,         experimental: true,  features: "metal" }
+          - { name: win-x64,     os: windows-2022,     features: "" }
+          - { name: linux-x64,   os: ubuntu-24.04,     features: "" }
+          - { name: linux-arm64, os: ubuntu-24.04-arm, features: "" }
+          - { name: mac-arm64,   os: macos-15,         features: "metal" }
     steps:
       - uses: actions/checkout@v4
         with:
@@ -216,8 +215,9 @@ jobs:
   # ── One release with every file that built, and their checksums ────────────────────────────────
   release:
     name: release v${{ inputs.version }}
-    # A cancelled run publishes nothing: half a release with a partial SHA256SUMS breaks the installer
-    if: always() && needs.core.result == 'success' && !contains(needs.*.result, 'cancelled')
+    # Publishes only when every core and every driver job passed (drivers are "skipped" when drivers_run
+    # reuses an earlier run's files): a failed or cancelled job publishes nothing, never half a release
+    if: always() && needs.core.result == 'success' && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled')
     needs: [core, gguf-drivers, onnx-drivers]
     runs-on: ubuntu-24.04
     permissions:

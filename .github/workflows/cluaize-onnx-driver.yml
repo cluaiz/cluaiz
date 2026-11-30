@@ -1,8 +1,10 @@
 # ONNX GPU drivers: ONNX Runtime's CUDA provider for CUDA 12 and CUDA 13, Windows and Linux.
-# Nothing is compiled: the providers come from Microsoft's official ONNX Runtime release of the same
-# version the core links (read from Cargo.lock through ort-sys), checked against the SHA-256 that
-# GitHub lists for each Microsoft file. cuDNN and the CUDA runtime they need are downloaded by the
-# engine itself on first GPU use (engine/onnx/src/cudnn_driver.rs).
+# Nothing is compiled: the providers come from Microsoft's signed NuGet packages of the same ONNX
+# Runtime version the core links (read from Cargo.lock through ort-sys). CUDA 13 packages are on
+# nuget.org; CUDA 12 packages are on Microsoft's onnxruntime-cuda-12 feed. Each package is checked
+# against the SHA-256 pinned below. (Until 0.1.0 the files came from github.com/microsoft/onnxruntime
+# releases; that page returns 404 since 2026-11-30.) cuDNN and the CUDA runtime they need are downloaded
+# by the engine itself on first GPU use (engine/onnx/src/cudnn_driver.rs).
 #
 # release.yml calls this workflow and publishes its files on the same release page as the core.
 name: "cluaiz ONNX Drivers"
@@ -31,13 +33,16 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { platform: win-x64,   cuda: cuda12, ms: "win-x64-gpu_cuda12",   ext: zip }
-          - { platform: win-x64,   cuda: cuda13, ms: "win-x64-gpu_cuda13",   ext: zip }
-          - { platform: linux-x64, cuda: cuda12, ms: "linux-x64-gpu_cuda12", ext: tgz }
-          - { platform: linux-x64, cuda: cuda13, ms: "linux-x64-gpu_cuda13", ext: tgz }
+          # sha256 of each package for ONNX Runtime 1.31.0 (checked 2026-11-30: Microsoft signature in
+          # .signature.p7s; the nuget.org ones also match nuget.org's SHA-512). A new ONNX Runtime
+          # version in Cargo.lock needs new values here; the job stops until then.
+          - { platform: win-x64,   cuda: cuda12, ext: zip, feed: cuda12, pkg: microsoft.ml.onnxruntime.gpu.windows, sha: 4b87823350911df5e6f97dfda54db70dfee0b4004b2070add0c0977f5bc9b9b9 }
+          - { platform: win-x64,   cuda: cuda13, ext: zip, feed: nuget,  pkg: microsoft.ml.onnxruntime.gpu.windows, sha: 6ef71832859a6fa1cdbd51d36be301641b6de609c72a2ab206b32f6cc209959d }
+          - { platform: linux-x64, cuda: cuda12, ext: tgz, feed: cuda12, pkg: microsoft.ml.onnxruntime.gpu.linux,   sha: 3e9ab8a63c1cd9198c1f3d6531b75734bec70d085f13bc707238c4fd766935e2 }
+          - { platform: linux-x64, cuda: cuda13, ext: tgz, feed: nuget,  pkg: microsoft.ml.onnxruntime.gpu.linux,   sha: 7cd256a2b6a0713a55bbb7f60b175ff004d462d56a07572a15a2ed07456514d7 }
     env:
       VERSION: ${{ inputs.version }}
-      GH_TOKEN: ${{ github.token }}
+      PINNED_ORT: "1.31.0"
     steps:
       - uses: actions/checkout@v4
 
@@ -51,16 +56,20 @@ jobs:
           echo "ORT=$ort" >> "$GITHUB_ENV"
           echo "ONNX Runtime $ort"
 
-      - name: Download and check the Microsoft build
+      - name: Download and check the Microsoft package
         run: |
-          file="onnxruntime-${{ matrix.ms }}-${ORT}.${{ matrix.ext }}"
-          expected=$(gh api "repos/microsoft/onnxruntime/releases/tags/v${ORT}" \
-            --jq ".assets[] | select(.name == \"$file\") | .digest" | sed 's/^sha256://')
-          [ -n "$expected" ] || { echo "$file is not in Microsoft's v${ORT} release"; exit 1; }
-          curl -fsSL -o "$file" "https://github.com/microsoft/onnxruntime/releases/download/v${ORT}/$file"
-          echo "$expected  $file" | sha256sum -c
+          [ "$ORT" = "$PINNED_ORT" ] || { echo "Cargo.lock uses ONNX Runtime $ORT; the sha256 values are for $PINNED_ORT"; exit 1; }
+          pkg="${{ matrix.pkg }}"
+          if [ "${{ matrix.feed }}" = cuda12 ]; then
+            base="https://aiinfra.pkgs.visualstudio.com/2692857e-05ef-43b4-ba9c-ccf1c22c437c/_packaging/9387c3aa-d9ad-4513-968c-383f6f7f53b8/nuget/v3/flat2"
+          else
+            base="https://api.nuget.org/v3-flatcontainer"
+          fi
+          file="$pkg.$ORT.nupkg"
+          curl -fsSL --retry 3 -o "$file" "$base/$pkg/$ORT/$file"
+          echo "${{ matrix.sha }}  $file" | sha256sum -c
           mkdir ms
-          if [ "${{ matrix.ext }}" = zip ]; then unzip -q "$file" -d ms; else tar -xzf "$file" -C ms; fi
+          unzip -q "$file" 'runtimes/*/native/*' -d ms
 
       - name: Package
         run: |
