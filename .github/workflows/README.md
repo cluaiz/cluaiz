@@ -39,7 +39,7 @@ The older split workflows (`cluaize-cmd`, `-engine`, `-kernel-*`, `publish-regis
 
 ## 3. Release notes
 
-The release page text comes from `.github/release-notes.md` (install commands and which file each machine needs). Release Drafter was removed: it ran on every push but builds its changelog only from pull requests, which this repository does not use.
+The release page text comes from `.github/release-body.md`: the version's changelog entry, links to the full release notes (`.github/release-notes.md`, every commit) and the changelog, and the install commands and which file each machine needs. Release Drafter was removed: it ran on every push but builds its changelog only from pull requests, which this repository does not use.
 
 ---
 
@@ -51,7 +51,7 @@ The release page text comes from `.github/release-notes.md` (install commands an
 | Each GPU driver builds in its own job; the release job collects what built | a failing driver must not block the core release | one job for everything |
 | `rust-tests.yml` runs only the crates that build without native backends | minutes instead of a llama.cpp build per push; still catches most logic changes | every crate on every push |
 | CEP tests run with one test thread | the event bus is shared by the process, so parallel tests could see each other's events (the flaky events test) | a bus per test |
-| Release notes from `.github/release-notes.md`, Release Drafter removed | Release Drafter builds its changelog from pull requests, which this repository does not use | Release Drafter |
+| Release page from `.github/release-body.md` (full commit list in `.github/release-notes.md`), Release Drafter removed | Release Drafter builds its changelog from pull requests, which this repository does not use | Release Drafter |
 
 ## 5. What runs where (2026-11-21)
 
