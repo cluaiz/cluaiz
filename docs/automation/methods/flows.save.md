@@ -4,7 +4,6 @@ transport: "POST /v1/cep"
 category: "automation"
 category_title: "Automation"
 group: "flows"
-draft: true
 summary: "Saves a new flow, or replaces one; asks the owner to confirm the permissions it needs"
 scope: "write"
 execution: "sync"
@@ -160,8 +159,6 @@ errors:
 ---
 
 # flows.save
-
-> **Built in the first release of Automation (draft).** Names and fields may still change before a release that has them. See [Automation](../README.md).
 
 Writes a flow file into the project's `.agents/flows/` or the user's `flows/` folder, after the checks of `flows.validate`. When the flow uses more than its `permissions` list (or has none), the first call answers `permissions_unconfirmed` with the list; the caller shows it to the owner and calls again with `permissions_confirmed: true`, and the list is written into the file.
 

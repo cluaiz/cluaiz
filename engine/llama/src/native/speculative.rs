@@ -5,7 +5,7 @@
 //! target decode and the check stay in `stream.rs`, so the answer is the one the target would give
 //! token by token (a guess is kept only when the target's sampler picks the same token).
 //!
-//! Experimental. Turned on by the setting `optimization.mtp` (on, or Auto through the runtime's load
+//! Turned on by the setting `optimization.mtp` (on, or Auto through the runtime's load
 //! rules) or forced by the `CLUAIZ_MTP` test override ([`env_override`]); its memory is not in the
 //! load plan yet.
 

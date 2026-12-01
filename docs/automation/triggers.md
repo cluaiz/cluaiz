@@ -3,8 +3,7 @@ description: What starts a flow: time, file, webhook, event or call triggers and
 
 # Triggers
 
-> **Draft for review.** Every trigger below is built, with every field. `tool` offers flows to MCP
-> clients, to chats and to the coding agent. See [Automation](README.md).
+`tool` offers flows to MCP clients, to chats and to the coding agent.
 
 `on` is a list. Each item is one trigger: **one kind key**, plus the [fields every trigger may
 have](#fields-every-trigger-may-have). A flow may have several triggers; any of them starts a run.
@@ -26,7 +25,7 @@ Triggers are active only while the flow is enabled (`flows.enable`, `flows.disab
 | `id` | string | The kind and its position (`schedule_0`) | Names the trigger in records (`trigger.id`) |
 | `filter` | expression | - | Checked with `trigger` filled in; false means no run and nothing recorded except a counter |
 | `dedupe` | string with references | - | Two events whose `dedupe` value is the same start one run |
-| `dedupe_for` | duration | `24h` (*proposed*) | How long a `dedupe` value is remembered |
+| `dedupe_for` | duration | `24h` | How long a `dedupe` value is remembered |
 | `inputs` | object | - | The run's inputs; values may refer to `trigger` (`"${{ trigger.body.repo }}"`) |
 | `enabled` | boolean | `true` | Turns this one trigger off without removing it |
 
@@ -101,7 +100,7 @@ flowchart LR
 | --- | --- | --- | --- |
 | `schedule` | string | - | Five fields: minute, hour, day of month, month, day of week. `*`, lists (`1,15`), ranges (`1-5`), steps (`*/10`); day names `mon`–`sun` and month names `jan`–`dec` |
 | `timezone` | string | The flow's `timezone` | IANA name |
-| `catch_up` | `skip`, `once`, `all` | `skip` | Times missed while Automation was off or the flow disabled: none, one run for all of them, or one run each (at most 100, *proposed*) |
+| `catch_up` | `skip`, `once`, `all` | `skip` | Times missed while Automation was off or the flow disabled: none, one run for all of them, or one run each (at most 100) |
 | `jitter` | duration | `0s` | A random delay up to this long, so many flows at 09:00 do not start together |
 
 `trigger.scheduled_for` is the planned time; `trigger.at` is when the run was created. Across a
@@ -116,7 +115,7 @@ daylight-saving change, a time that does not exist is skipped and a time that ha
 
 | Field | Type | Default | Meaning |
 | --- | --- | --- | --- |
-| `every` | duration | - | At least `1m` (*proposed*) |
+| `every` | duration | - | At least `1m` |
 | `starting` | time | When the flow is enabled | The first time |
 | `catch_up` | `skip`, `once`, `all` | `skip` | As for `schedule` |
 
@@ -192,14 +191,14 @@ flowchart LR
 | --- | --- | --- | --- |
 | `tool` or `call` | node | - | What to run each time (as in a [`tool`](steps/tool.md) or [`call`](steps/call.md) step) |
 | `with` | object | `{}` | Its input |
-| `every` | duration | - | At least `1m` (*proposed*) |
+| `every` | duration | - | At least `1m` |
 | `new_when` | `changed`, `new_items`, expression | `changed` | `changed`: the output differs from the last one. `new_items`: the output is a list (or has one at `items`) and some items were not seen before. An expression: checked with `trigger.output` and `trigger.previous` |
 | `items` | path in the output | The output itself | Where the list is, for `new_items` |
 | `key` | path in an item | The whole item | What makes an item the same item, for `new_items` |
 | `first` | `skip`, `run` | `skip` | On the first poll there is nothing to compare: `skip` only remembers the answer; `run` starts a run |
 
 `trigger.output` is the latest answer, `trigger.previous` the one before, `trigger.new_items` the
-items not seen before (for `new_items`). Seen keys are remembered (the last 10,000, *proposed*). A
+items not seen before (for `new_items`). Seen keys are remembered (the last 10,000). A
 poll that fails is recorded on the trigger (`flows.get` shows it) and tried again at the next time;
 it does not start a run.
 

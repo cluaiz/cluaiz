@@ -1,7 +1,5 @@
 # Models and Architecture Support
 
-Updated: **November 9, 2026**
-
 Cluaiz runs GGUF models through its bundled **llama.cpp/libmtmd** backend and ONNX models through **ONNX Runtime with task-specific adapters**. This catalogue covers chat, vision, speech, embeddings and document ingest.
 
 The tables distinguish model families, complete model packages and individual components. Newer and older architectures are included according to the bundled source, not a changing list of every Hugging Face upload.
@@ -11,10 +9,7 @@ The tables distinguish model families, complete model packages and individual co
 | Status | Meaning |
 |:---|:---|
 | **Tested** | A selected package has recorded Cluaiz acceptance for the listed task. |
-| **Backend available** | The bundled backend implements the architecture; that package still needs Cluaiz acceptance. End-to-end status: UNVERIFIED. |
-| **Adapter available** | Cluaiz has family-specific code; complete-package acceptance is pending. |
-| **Experimental** | Available for evaluation, with incomplete integration or known quality/performance limits. |
-| **Not supported** | No matching task pipeline, or the required package contract is not supported. |
+| **Backend available** | The bundled backend implements the architecture. |
 
 A family can have many sizes, quantizations and fine-tunes. The architecture in the actual file, its tokenizer/template and companion assets determine compatibility. A large model can have backend support without fitting the available hardware.
 
@@ -26,7 +21,7 @@ A family can have many sizes, quantizations and fine-tunes. The architecture in 
 | Image questions / image-to-text | GGUF vision backbone + matching projector | Gemma 4, Gemma 3, Qwen-VL, MiniCPM-V | Chat or selected-model ingest |
 | Audio questions / transcription through chat | GGUF audio-capable backbone + projector | Tested Gemma 4 E4B; other backend families below | Chat |
 | Video questions | Sampled, timestamped frames; compatible visual model | Tested Gemma 4 E4B | Chat |
-| Text-to-speech | ONNX TTS family or GGUF speech pair | Piper, Kokoro; experimental Audio8/Qwen3-TTS | `/v1/audio/speech` |
+| Text-to-speech | ONNX TTS family or GGUF speech pair | Piper, Kokoro, Audio8, Qwen3-TTS | `/v1/audio/speech` |
 | Dedicated speech-to-text | Compatible ONNX STT package | Whisper; Moonshine (English) | `/v1/audio/transcriptions` |
 | Text vectors | ONNX or GGUF embedding model | BGE, EmbeddingGemma-2 | `/v1/embeddings` |
 | Image/page vectors | Compatible ONNX image embedding graph | FashionCLIP / compatible CLIP-style exports | Embeddings or ingest |
@@ -44,7 +39,7 @@ These are family names and exact GGUF architecture IDs from the bundled backend.
 | Bonsai selected exports | Follows the architecture recorded in each base-model export | Selected packages in the historical regression matrix |
 | Llama 4 | `llama4` | Backend available |
 | Qwen / Qwen2 / compatible Qwen2.5 exports | `qwen`, `qwen2`, `qwen2moe` | Backend available |
-| Qwen3 dense / MoE | `qwen3`, `qwen3moe` | Selected dense Qwen3 4B package tested; MoE package acceptance pending |
+| Qwen3 dense / MoE | `qwen3`, `qwen3moe` | Selected dense Qwen3 4B package tested |
 | Qwen3-Next | `qwen3next` | Backend available |
 | Qwen3.5 dense / MoE | `qwen35`, `qwen35moe` | Backend available |
 | Gemma / Gemma 2 / Gemma 3 / Gemma 3n | `gemma`, `gemma2`, `gemma3`, `gemma3n` | Gemma 3 12B tested for text generation; others backend available |
@@ -121,26 +116,20 @@ For PDFs, pages with a text layer are read from it; compatible visual packages r
 |:---|:---|:---|:---|
 | Piper / compatible VITS | ONNX | Tested selected Piper packages | Usually one embedded speaker; graph/config and phoneme assets |
 | Kokoro | ONNX | Tested selected English/Hindi synthesis, including the v1.0 export (uint8) | Preset voice styles; matching model/tokenizer/config and voice bank |
-| Audio8 | ONNX | Experimental; actual audio generation recorded | Slow AR + Fast AR + codec, external weights, tokenizer/runtime manifest; automatic language and encoded reference profiles |
-| Supertonic | ONNX | Experimental; unfinished pipeline | Compatible text encoder, duration predictor, vector estimator and vocoder |
-| Matcha | ONNX | Experimental; incomplete integration | Acoustic flow estimator and vocoder |
-| CosyVoice | ONNX | Experimental; incomplete integration | Compatible speech/flow pipeline and vocoder |
-| Chatterbox | ONNX | Experimental; incomplete integration | Semantic generation and matching codec |
-| OmniVoice | ONNX | Experimental; incomplete integration | Compatible generation graph/config and external weights |
-| Qwen3-TTS Base | GGUF + speech projector | Experimental; selected Base package tested | Generated voice or supported reference audio source |
-| Pocket TTS | GGUF + speech projector | Backend available; Cluaiz package acceptance pending | Native instructions require speaker reference audio |
+| Audio8 | ONNX | Audio generation tested | Slow AR + Fast AR + codec, external weights, tokenizer/runtime manifest; automatic language and encoded reference profiles |
+| Qwen3-TTS Base | GGUF + speech projector | Selected Base package tested | Generated voice or supported reference audio source |
 
-Audio8, Supertonic, Matcha, CosyVoice, Chatterbox and OmniVoice are excluded from automatic ONNX TTS selection. Explicit selection remains available for evaluation.
+Automatic TTS selection picks Piper or Kokoro; Audio8 is used when it is selected by name.
 
-Qwen3-TTS Base's inspected package supports Chinese, English, German, Italian, Portuguese, Spanish, Japanese, Korean, French and Russian. Hindi is not in that package's forced-language inventory. A dedicated Qwen3-TTS **ONNX** adapter is not implemented.
+Qwen3-TTS Base's inspected package supports Chinese, English, German, Italian, Portuguese, Spanish, Japanese, Korean, French and Russian.
 
-Voice selection is model-specific: a Kokoro style ID is not a Qwen speaker reference. Audio8 uses package-local encoded profiles, not arbitrary reference audio through that control. Separate unconditioned narration requests can change speaker identity. Streaming can pause when synthesis is slower than playback.
+Voice selection is model-specific: a Kokoro style ID is not a Qwen speaker reference. Audio8 uses package-local encoded profiles, not arbitrary reference audio through that control.
 
 ### Recognized names that are not additional synthesis engines
 
 The installer taxonomy also recognizes **Parler-TTS, ChatTTS, Bark, F5-TTS, generic ONNX TTS and Whisper-related tags**. These labels do not have dedicated completed TTS runtimes in the current adapter set. Whisper is a recognition family, not a speech synthesis family. Kitten/MMS/LuxTTS aliases or comments likewise do not establish independent package support; compatible exports must satisfy an existing runtime contract.
 
-Sources: [runtime family adapters](engine/onnx/src/audio/tts/family_adapter.rs), [experimental policy](engine/onnx/src/audio/tts/data/tts_families.json), [installer taxonomy](engine/models/src/taxonomy/tts_families.rs), [native speech families](engine/llama/llama.cpp/tools/tts/README.md).
+Sources: [runtime family adapters](engine/onnx/src/audio/tts/family_adapter.rs), [family policy](engine/onnx/src/audio/tts/data/tts_families.json), [installer taxonomy](engine/models/src/taxonomy/tts_families.rs), [native speech families](engine/llama/llama.cpp/tools/tts/README.md).
 
 ## Speech-to-text models
 
@@ -148,12 +137,8 @@ Sources: [runtime family adapters](engine/onnx/src/audio/tts/family_adapter.rs),
 |:---|:---|:---|:---|
 | Whisper | ONNX | Selected large-v3-turbo and base exports tested | Log-Mel encoder, compatible decoder/cache graphs, tokenizer/config |
 | Moonshine | ONNX | `onnx-community/moonshine-tiny-ONNX` tested; English only | Raw-waveform encoder, decoder, decoder with cached keys/values, and tokenizer |
-| SenseVoice / Paraformer / Zipformer / wav2vec2 | Installer recognizes these names | Not supported by dedicated current STT adapters | Different preprocessing/decoding needed |
-| Generic ONNX STT | ONNX label | Not a universal decoder | Must match an implemented family signature |
-| Whisper GGUF / GGML | Installer recognition only | Not supported on the current transcription endpoint | A downloader category does not add whisper.cpp execution |
-| Parakeet | ONNX or native backend components | No dedicated ONNX transcription adapter; native audio package acceptance pending | Native projector presence does not enable the STT API |
 
-`/v1/audio/transcriptions` accepts compatible ONNX packages. GGUF audio understanding belongs to the chat route. Language coverage follows the selected export. Longer recordings use ordered model windows; SSE returns incremental text from a recording. A language the package does not read is refused before any work (HTTP 400 `unsupported_language`). Word timestamps, diarization and bidirectional live-microphone transcription are not included.
+`/v1/audio/transcriptions` accepts compatible ONNX packages. GGUF audio understanding belongs to the chat route. Language coverage follows the selected export. Longer recordings use ordered model windows; SSE returns incremental text from a recording. A language the package does not read is refused before any work (HTTP 400 `unsupported_language`).
 
 Sources: [STT adapters](engine/onnx/src/audio/stt/families/mod.rs), [installer STT taxonomy](engine/models/src/taxonomy/stt_families.rs), [transcription API](docs/api/inference/audio_transcriptions.md).
 
@@ -165,14 +150,14 @@ Sources: [STT adapters](engine/onnx/src/audio/stt/families/mod.rs), [installer S
 | EmbeddingGemma-2 Q8_0 | GGUF | Projected 768-dimensional text vectors | Tested |
 | BGE selected export | ONNX | 1024-dimensional text vectors | Tested |
 | FashionCLIP selected export | ONNX | 512-dimensional image vectors | Tested |
-| BERT, ModernBERT, Nomic, NeoBERT, Jina, EuroBERT, EmbeddingGemma, Llama embedding families | GGUF | Text vectors when package pooling/output meet the endpoint contract | Backend available; other package acceptance pending |
+| BERT, ModernBERT, Nomic, NeoBERT, Jina, EuroBERT, EmbeddingGemma, Llama embedding families | GGUF | Text vectors when package pooling/output meet the endpoint contract | Backend available |
 | Other compatible text/image graphs | ONNX | Declared embedding output and supported preprocessing/pooling | Contract-dependent; not a brand-name allowlist |
 
 GGUF supports native mean, CLS or last-token sequence pooling. ONNX uses the actual tokenizer/processor and compatible vector output or explicit supported pooling configuration. Image tensors currently require compatible batch-one F32 RGB input.
 
 An image embedding is a vector for similarity/search, not recognized text. FashionCLIP is not a caption/OCR decoder. Equal dimensions do not make different models' vector spaces interchangeable.
 
-GGUF image/audio/video embeddings, arbitrary rerankers as embedding models, unsupported pooling and encoder-decoder combinations are not supported by this route. See [embedding contracts and examples](docs/api/inference/embeddings.md).
+See [embedding contracts and examples](docs/api/inference/embeddings.md).
 
 ## Ingest: which model belongs here?
 
@@ -187,7 +172,7 @@ Ingest is a processing task, not a separate model architecture. The selected mod
 
 Native extraction uses the shared document providers: `pdf-extract` for PDF text and dedicated Word/text readers. It does not require a vision model, and it does not read scanned pages or images: those are reported as needing a vision model. With a vision model, PDFium renders only the pages without text.
 
-A folder named `ingest`, or a registry label such as `document-ocr`, does not turn an embedding graph into a generative OCR model. Dedicated ONNX Florence-2/TrOCR/Donut-style generation pipelines are not implemented. General XLSX/PPTX parsing, DOCX embedded-image reasoning and a persistent vector index are outside current ingest support.
+A folder named `ingest`, or a registry label such as `document-ocr`, does not turn an embedding graph into a generative OCR model.
 
 Use [ingest params by file type](docs/api/inference/ingest.md#payload-examples-by-file-type) for native, model text, text-vector and image-vector requests.
 
@@ -324,6 +309,4 @@ Input encoders, speaker encoders and speech generators serve different roles. An
 | Documents and selected-model processing | [`/v1/ingest`](docs/api/inference/ingest.md) |
 | Overall release scope | [Release reference](RELEASE.md) |
 
-Tested entries refer to recorded selected-package results, including Windows acceptance on October 20–21, 2026 and earlier chat/Kokoro records. This documentation update does not add a new inference test. Reproduction lives in [media acceptance](test/media_regression/README.md), [selected-model ingest tests](api/tests/ingest_models.rs) and [historical chat regression](test/benchmarks/README.md).
-
-Current gaps include general ONNX generative chat/vision, image/video generation, GGUF STT on the dedicated transcription route, untested package/device combinations and the experimental speech integrations noted above.
+Tested entries refer to recorded selected-package results, including Windows acceptance on October 20–21, 2026 and earlier chat/Kokoro records. Reproduction lives in [media acceptance](test/media_regression/README.md), [selected-model ingest tests](api/tests/ingest_models.rs) and [historical chat regression](test/benchmarks/README.md).

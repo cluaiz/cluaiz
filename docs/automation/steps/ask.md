@@ -3,8 +3,6 @@ description: The ask step: an instruction and data go to a chat model and its an
 
 # `ask`: one answer from a model
 
-> **Draft for review.** Built. Not built yet: `tools`, `attachments` and `session`; with them the step says so. Names and fields may change before a release. See [Automation](../README.md).
-
 Gives a model an instruction and data, and keeps its answer. Any chat model works: one installed in
 Cluaiz, or a provider's (`<provider>/<model>`).
 
@@ -99,8 +97,7 @@ conditions.
 ## Tools inside `ask`
 
 With `tools`, the model may call those tools while it answers; each call is recorded inside the
-step, and tools that need approval ask for it. One `ask` allows up to 3 rounds of calls
-(*proposed*); for more, use [`agent`](agent.md). Tools must also be in `permissions.tools`.
+step, and tools that need approval ask for it. One `ask` allows up to 3 rounds of calls; for more, use [`agent`](agent.md). Tools must also be in `permissions.tools`.
 
 ## Outside content
 

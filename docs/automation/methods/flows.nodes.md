@@ -4,7 +4,6 @@ transport: "POST /v1/cep"
 category: "automation"
 category_title: "Automation"
 group: "flows"
-draft: true
 summary: "Everything a step can run here: installed tools and CEP methods with their input and output schemas; plus step kinds, triggers and operators"
 scope: "read"
 execution: "sync"
@@ -133,8 +132,6 @@ errors: []
 ---
 
 # flows.nodes
-
-> **Built in the fourth part of Automation (draft).** Names and fields may still change before a release that has them. See [Automation](../README.md).
 
 The palette for building flows on this Engine. Every enabled installed tool (MCP servers, plugins, skills) and every CEP method a flow may call is listed with its input schema, its output schema when known, and what it needs. Methods that flows may not call (`not_callable`, owner-only and admin methods) are left out. The Engine routes (`ingest`, `embeddings`, `speech`, `transcription`) are listed once `call` steps can run them. Applications draw their node lists from it; `flows.draft` gives it to the model so it only uses what exists.
 

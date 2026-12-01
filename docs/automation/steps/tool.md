@@ -3,8 +3,6 @@ description: The tool step: runs one function of an installed MCP server, plugin
 
 # `tool`: run an installed tool
 
-> **Draft for review.** Built. Not built yet: `settings`; with it the step says so. Names and fields may change before a release. See [Automation](../README.md).
-
 Runs one function of an installed MCP server, plugin or skill, through the Engine's `tools.call`.
 
 ```yaml

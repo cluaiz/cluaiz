@@ -3,8 +3,6 @@ description: The methods applications use to save, check, run and read flows. --
 
 # Automation methods
 
-> **Draft for review.** Every method below is built (not released). Names and fields may change before a release.
-
 Applications save, check, run and read flows through these methods. They are Automation's methods, not the Engine's, but they are called at the same `POST /v1/cep` address in the same JSON-RPC form, so they use the same authentication, scopes, approvals, tasks and audit log. The flow file and how runs behave: [Automation](../README.md). Outside services start flows through the [webhook route](../webhooks.md), which is not JSON-RPC.
 
 | Method | Scope | Runs as | Summary |

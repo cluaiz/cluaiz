@@ -6,16 +6,6 @@ description: Automation runs flows: files of steps that start on a trigger and u
 ![Automation: cluaiz serve and cluaiz flow start the host; the host runs flows defined by the core crate and reaches the Engine through events, extension routes and tools, long approvals and the WebAssembly runner](../assets/engine/automation-layers.png)
 
 
-> **Draft for review.** Four parts of Automation are built (not released): the format and all its
-> checks, every operator, all seventeen step kinds, run records with resuming after a restart
-> (waits too), every trigger (`tool` offers flows to MCP clients, chats and the coding agent), sixteen methods (drafting,
-> explaining and fixing flows with a model among them) and `cluaiz flow`. Not built yet: flow templates in the registry, `tools`,
-> `attachments` and `session` on `ask`, `tool_search`, `attachments` and `session` on `agent`,
-> `settings` on `tool`, `call` to Engine routes, and `step.output_delta` streaming. A flow that
-> uses them is checked and saved, and a run says the part is not built yet. Names, fields and
-> defaults may change before a release. Defaults marked *proposed* are open decisions. What is
-> built, file by file: [automation/README.md](../../automation/README.md).
-
 Automation runs **flows**: files of steps that start on a trigger (a time, a file, a webhook, an
 event, a call) and use everything Cluaiz has: installed tools (MCP servers, plugins, skills), the
 Engine's methods, models (installed or a provider's), a person's approval, and your own code in
@@ -73,7 +63,7 @@ Three rules follow from this:
 3. **What a flow looks like on screen is not Automation's concern.** A flow file has a `ui` field
    for an application's own data; Automation keeps it and never reads it.
 
-Automation is started by `cluaiz serve` next to the Engine (*proposed*), and its methods are called
+Automation is started by `cluaiz serve` next to the Engine, and its methods are called
 at the same `POST /v1/cep` address, so applications use one address, one token and one way of
 calling.
 

@@ -3,8 +3,6 @@ description: The shape of a flow run record returned by flows.runs, flows.run_ge
 
 # Runs and records
 
-> **Draft for review.** Automation is partly built; what is and is not: [Automation](README.md).
-
 ## The run object
 
 `flows.runs`, `flows.run_get` and `tasks.result` of a `flows.run` task return runs in this shape:

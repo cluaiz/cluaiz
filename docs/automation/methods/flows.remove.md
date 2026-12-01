@@ -4,7 +4,6 @@ transport: "POST /v1/cep"
 category: "automation"
 category_title: "Automation"
 group: "flows"
-draft: true
 summary: "Removes a flow file, and its runs unless kept"
 scope: "write"
 execution: "sync"
@@ -67,8 +66,6 @@ errors:
 ---
 
 # flows.remove
-
-> **Built in the first release of Automation (draft).** Names and fields may still change before a release that has them. See [Automation](../README.md).
 
 Deletes a flow file after the owner's approval. Its triggers stop at once. Its run records are removed too, unless `keep_runs` is true. A flow with a run in progress is not removed unless `cancel_runs` is true.
 

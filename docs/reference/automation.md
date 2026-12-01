@@ -3,8 +3,7 @@ description: One-page reference of Automation: flow file, steps, triggers, expre
 
 # Automation reference
 
-> **Draft for review.** Automation is built in four parts (not released): the format, all seventeen step kinds, all ten triggers and sixteen methods (see [automation/README.md](../../automation/README.md)). This page is a quick overview of the
-> design; every part is explained in depth in [docs/automation](../automation/README.md).
+This page is a quick overview; every part is explained in depth in [docs/automation](../automation/README.md).
 
 Automation runs **flows**: files of steps that start on a trigger and use the Engine's tools,
 methods and models. It is a separate layer, not part of the Engine or the API: it calls the Engine
@@ -202,7 +201,7 @@ warning `untrusted_with_tools` and needs approval. [Permissions](../automation/p
 
 Settings for all flows: `max_running_runs` 16, `max_model_steps` 1, `run_retention_days` 30,
 `run_retention_count` 200, `max_run_bytes` 1GB. Durations: `500ms`, `30s`, `10m`, `2h`, `7d`,
-`1h30m`. Sizes: `512KB`, `4MB`. All *proposed*. [Limits](../automation/limits.md)
+`1h30m`. Sizes: `512KB`, `4MB`. [Limits](../automation/limits.md)
 
 ## Runs
 
@@ -261,7 +260,7 @@ Called at `POST /v1/cep`, like the Engine's methods. [Methods](../automation/met
 
 ## Webhooks
 
-`POST /v1/hooks/{flow}` (*proposed*): proved by the flow's secret (`X-Cluaiz-Hook-Secret`) or an
+`POST /v1/hooks/{flow}`: proved by the flow's secret (`X-Cluaiz-Hook-Secret`) or an
 HMAC (`X-Cluaiz-Signature: sha256=…`), not by the API token. Answers `202` with `run_id`, or `200`
 with outputs for `respond: result`. Errors: `401`, `404`, `405`, `413`, `415`, `429`, `503`.
 [Webhooks](../automation/webhooks.md)

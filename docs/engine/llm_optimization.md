@@ -82,7 +82,7 @@ the GPU) 18.2 t/s generation, 870 t/s prompt; CPU only 10.5 t/s and 48 t/s. The 
 | `thinking_presets` | built in | Share of the room and maximum tokens for Low / Medium / High (High is also the upper limit of `auto`) |
 | `reasoning_budget_message` | built in | Text written before the end-of-thinking tag when the budget runs out. Unset = the managed prompt `chat.thinking_close` (Qwen's early-stopping sentence) |
 
-## MTP speculative decoding (experimental)
+## MTP speculative decoding
 
 Some models ship multi-token-prediction (NextN) layers next to the normal ones: Qwen3.5 and 3.6,
 GLM-4.5 and later, DeepSeek-V3, Step-3.5, MiMo and others. These layers guess the next few tokens.

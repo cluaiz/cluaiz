@@ -4,7 +4,6 @@ transport: "POST /v1/cep"
 category: "automation"
 category_title: "Automation"
 group: "flows"
-draft: true
 summary: "The JSON Schema of the flow file, for editors, applications and models"
 scope: "read"
 execution: "sync"
@@ -67,8 +66,6 @@ errors:
 ---
 
 # flows.schema
-
-> **Built in the first release of Automation (draft).** Names and fields may still change before a release that has them. See [Automation](../README.md).
 
 Returns the JSON Schema (draft 2020-12) of the flow file for a format version. Editors use it to check files as they are typed, applications to build forms, and `flows.draft` gives it to the model.
 

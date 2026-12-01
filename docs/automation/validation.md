@@ -3,8 +3,6 @@ description: What flows.validate and flows.save check, and the errors and warnin
 
 # Validation
 
-> **Draft for review.** Automation is partly built; what is and is not: [Automation](README.md).
-
 `flows.validate` checks a flow without saving or running it. `flows.save` runs the same checks and
 refuses a flow with errors. A flow with warnings can be saved and run.
 

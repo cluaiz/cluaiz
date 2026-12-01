@@ -4,7 +4,6 @@ transport: "POST /v1/cep"
 category: "automation"
 category_title: "Automation"
 group: "flows"
-draft: true
 summary: "Runs of one flow or of all flows, newest first, page by page"
 scope: "read"
 execution: "sync"
@@ -97,8 +96,6 @@ errors:
 ---
 
 # flows.runs
-
-> **Built in the first release of Automation (draft).** Names and fields may still change before a release that has them. See [Automation](../README.md).
 
 Lists run objects without their step records. Use `flows.run_get` for one run in full.
 

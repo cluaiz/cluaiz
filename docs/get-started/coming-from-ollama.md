@@ -124,10 +124,3 @@ speed settings](../engine/llm_optimization.md).
   memory allows; requests to one model wait in line.
 - **Beyond chat:** the same server runs speech, transcription, embeddings, document reading, tools,
   memory and an agent loop ([API overview](../api/README.md)).
-
-## Not available yet
-
-- `/api/show` and the model-management routes (`create`, `copy`, `delete`, `push`).
-- Importing models from Ollama's store.
-- A Modelfile or saved model variants.
-- The Ollama JavaScript library was not tested; it reads the same replies as the Python library.

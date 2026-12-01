@@ -4,7 +4,6 @@ transport: "POST /v1/cep"
 category: "automation"
 category_title: "Automation"
 group: "flows"
-draft: true
 summary: "Writes a flow from a description, using only what is installed; checks it and can test it; does not save"
 scope: "exec"
 execution: "task"
@@ -96,8 +95,6 @@ errors:
 ---
 
 # flows.draft
-
-> **Built in the fourth part of Automation (draft).** Names and fields may still change before a release that has them. See [Automation](../README.md).
 
 The plain-language way to build a flow. A model gets the description, the format in short (every step kind, trigger and operator with its fields, from the same tables the checker uses), the nodes installed on this Engine (`flows.nodes`) and an example, and writes a flow. Its answer is held to the flow's outer shape while it is written (on an installed model as a grammar; a provider that refuses the schema, or answers it with empty objects, is asked again without one), so even a small model writes one JSON object. Automation validates it, gives the problems back to the model to correct (up to `rounds`), optionally runs it once as a `dry_run`, and returns the flow with an explanation. Nothing is saved; save it with `flows.save` after the person agrees.
 

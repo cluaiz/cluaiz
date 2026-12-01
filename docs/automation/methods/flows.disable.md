@@ -4,7 +4,6 @@ transport: "POST /v1/cep"
 category: "automation"
 category_title: "Automation"
 group: "flows"
-draft: true
 summary: "Turns a flow's triggers off; runs in progress go on unless cancelled"
 scope: "write"
 execution: "sync"
@@ -85,8 +84,6 @@ errors:
 ---
 
 # flows.disable
-
-> **Built in the second release of Automation (draft).** Names and fields may still change before a release that has them. See [Automation](../README.md).
 
 Stops listening for the flow's triggers. The flow can still be run by hand. Runs in progress continue unless `cancel_running` is true.
 

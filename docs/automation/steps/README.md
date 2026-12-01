@@ -3,8 +3,6 @@ description: Every step kind of a flow and the fields all steps share. -->
 
 # Steps
 
-> **Draft for review.** Automation is partly built; what is and is not: [Automation](../README.md).
-
 A step is a JSON object (a YAML mapping) with **exactly one kind key** and any of the
 [fields every step may have](#fields-every-step-may-have).
 
@@ -162,7 +160,7 @@ stateDiagram-v2
 
 ## Default timeouts
 
-| Kind | Default `timeout` (*proposed*) |
+| Kind | Default `timeout` |
 | --- | --- |
 | `tool`, `call` | `10m` |
 | `ask` | `10m` |

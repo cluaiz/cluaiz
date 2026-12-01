@@ -29,7 +29,7 @@ Authorization: Bearer <TOKEN>
 ```
 
 ### Supported Tokens
-1. **Configured API Key (`sk-cluaiz-...`):** Created with `cluaiz token` or in the App's Settings (in development); saved in `permission.json`.
+1. **Configured API Key (`sk-cluaiz-...`):** Created with `cluaiz token` or in the App's Settings; saved in `permission.json`.
 2. **Local Session Token:** Automatically generated on boot and stored in `~/.cluaiz/session.token` with restricted (`0600`) POSIX permissions.
 
 ### Route Enforcement Matrix

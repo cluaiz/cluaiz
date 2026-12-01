@@ -4,7 +4,6 @@ transport: "POST /v1/cep"
 category: "automation"
 category_title: "Automation"
 group: "flows"
-draft: true
 summary: "Starts a new run that reuses the outputs before one step of an earlier run and runs from that step"
 scope: "exec"
 execution: "task"
@@ -77,8 +76,6 @@ errors:
 ---
 
 # flows.rerun_from
-
-> **Built in the third release of Automation (draft).** Names and fields may still change before a release that has them. See [Automation](../README.md).
 
 After a failure, fix the cause (a tool's settings, a key, the flow file) and run again from the step that failed, without repeating the steps before it. The new run has its own id and record, with `rerun_of` pointing to the old one. Steps before `from` are copied (status `reused`); `from` and everything after it run.
 

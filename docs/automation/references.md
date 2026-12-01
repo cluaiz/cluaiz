@@ -3,8 +3,6 @@ description: How a reference reads a value from a run's context (inputs, steps, 
 
 # References
 
-> **Draft for review.** Automation is partly built; what is and is not: [Automation](README.md).
-
 A reference reads a value from the run's context.
 
 | Where | Form | Example |
@@ -130,7 +128,7 @@ and passed on as a file reference:
 ## Secrets
 
 A secret is named in the flow's `secrets` and written `env:NAME` in a field that takes a secret: a
-webhook's `secret`, a tool's `settings`, a `code` step's `secrets` (*proposed*). The value is read
+webhook's `secret`, a tool's `settings`, a `code` step's `secrets`. The value is read
 from the environment, else from `config/.env` of the Cluaiz folder, when the step runs.
 
 - A secret cannot be read with `${{ }}` and cannot be put into text, so it cannot be sent to a model

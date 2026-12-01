@@ -3,8 +3,6 @@ description: The agent step: a model that may call tools for several rounds befo
 
 # `agent`: a model with several rounds of tools
 
-> **Draft for review.** Built. Not built yet: `tool_search`, `attachments` and `session`; with them the step says so. Names and fields may change before a release. See [Automation](../README.md).
-
 Like [`ask`](ask.md), but the model may call tools, read their results and call more, for up to
 `max_turns` rounds, before it answers. Use it when the steps are not known in advance; use fixed
 steps when they are, since fixed steps are faster and the same every time.
@@ -42,7 +40,7 @@ All fields of [`ask`](ask.md) (with `agent` in place of `ask` as the instruction
 | Field | Type | Default | Meaning |
 | --- | --- | --- | --- |
 | `tools` | list |, (required) | Tools the agent may call |
-| `max_turns` | integer | `10` (*proposed*) | Most rounds of tool calls. At the limit the agent is asked for its final answer |
+| `max_turns` | integer | `10` | Most rounds of tool calls. At the limit the agent is asked for its final answer |
 | `tool_search` | boolean | `false` | Let the agent find and load other installed tools that `permissions.tools` allows, as the coding agent does |
 | `stop_when` | expression | - | Checked after each round with `round` (`{ index, calls, results }`); true stops the agent and asks for its answer |
 

@@ -4,7 +4,6 @@ transport: "POST /v1/cep"
 category: "automation"
 category_title: "Automation"
 group: "flows"
-draft: true
 summary: "A flow in plain words: what starts it, what each step does, what it may touch"
 scope: "read"
 execution: "sync"
@@ -109,8 +108,6 @@ errors:
 ---
 
 # flows.explain
-
-> **Built in the fourth part of Automation (draft).** Names and fields may still change before a release that has them. See [Automation](../README.md).
 
 Describes a flow for a person. `plain` (default) builds the text from the flow itself: fast, the same every time, no model. `model` asks a model to write it more naturally, in any language.
 

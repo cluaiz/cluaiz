@@ -4,7 +4,6 @@ transport: "POST /v1/cep"
 category: "automation"
 category_title: "Automation"
 group: "flows"
-draft: true
 summary: "The flows of the project and the user, with their state and last run"
 scope: "read"
 execution: "sync"
@@ -98,8 +97,6 @@ errors: []
 ---
 
 # flows.list
-
-> **Built in the first release of Automation (draft).** Names and fields may still change before a release that has them. See [Automation](../README.md).
 
 Lists saved flows. Each entry is a summary: where the file is, whether it is enabled, its triggers, its last run and how many warnings it has.
 

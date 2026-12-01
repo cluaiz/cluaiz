@@ -3,13 +3,7 @@ description: The fields an engine trigger or an event wait receives in trigger.d
 
 # Events
 
-> **Draft for review.** The Engine sends these events now: `task.done`, `task.failed`,
-> `approval.requested`, `approval.decided`, `tool.installed`, `tool.removed`, `model.downloaded`,
-> the chat-model load events (`model.load_started`, `model.load_step`, `model.load_retry`,
-> `model.loaded`, `model.load_failed`, `model.load_refused`, `model.unloaded`),
-> `flow.finished`, `flow.failed` and `engine.started` (from `cep/src/events.rs`). A flow's `emit`
-> travels as the Engine event `flow.event` (`{ name, data, from }`). Not sent yet: `chat.finished`.
-> See [Automation](README.md).
+The Engine sends these events: `task.done`, `task.failed`, `approval.requested`, `approval.decided`, `tool.installed`, `tool.removed`, `model.downloaded`, the chat-model load events (`model.load_started`, `model.load_step`, `model.load_retry`, `model.loaded`, `model.load_failed`, `model.load_refused`, `model.unloaded`), `flow.finished`, `flow.failed` and `engine.started` (from `cep/src/events.rs`). A flow's `emit` travels as the Engine event `flow.event` (`{ name, data, from }`).
 
 ## How events move
 

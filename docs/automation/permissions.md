@@ -3,8 +3,6 @@ description: A flow may do only what it lists, and what it lists is confirmed: h
 
 # Permissions and security
 
-> **Draft for review.** Automation is partly built; what is and is not: [Automation](README.md).
-
 A flow runs without anyone watching, often started by outside events. It may therefore do only what
 it lists, and what is listed is confirmed by the owner when the flow is saved.
 

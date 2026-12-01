@@ -4,7 +4,6 @@ transport: "POST /v1/cep"
 category: "automation"
 category_title: "Automation"
 group: "flows"
-draft: true
 summary: "Proposes a change to a flow from a failed run or from validation problems; does not save"
 scope: "exec"
 execution: "task"
@@ -77,8 +76,6 @@ errors:
 ---
 
 # flows.fix
-
-> **Built in the fourth part of Automation (draft).** Names and fields may still change before a release that has them. See [Automation](../README.md).
 
 A model reads the failed run (the step, its input, its error, the attempts) or the validation problems, and the flow, and proposes a corrected flow with each change explained. Nothing is saved; show the changes, then save with `flows.save`.
 

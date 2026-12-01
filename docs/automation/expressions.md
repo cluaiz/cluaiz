@@ -3,8 +3,6 @@ description: JSON expressions that decide when, if, switch and until in a flow, 
 
 # Expressions
 
-> **Draft for review.** Automation is partly built; what is and is not: [Automation](README.md).
-
 An expression is a JSON object with **one operator**: its key is the operator, its value the
 arguments. Expressions decide (`when`, `if`, `switch`, `until`, `filter`, `stop_when`) and compute
 values (`{ "expr": … }` in `with`, `set`, `output`, `outputs`, `dedupe`).
@@ -276,7 +274,7 @@ Automation keeps, for each flow, the last values of the paths used in `changed` 
 An expression fails with kind `expression` and a message naming the operator and the path in the
 file, for example `steps[2].when.all[1].gt: cannot compare text with a number`.
 
-| Limit | Value (*proposed*) |
+| Limit | Value |
 | --- | --- |
 | Depth of nested operators | 64 |
 | Operations in one evaluation (each operator and each item of a list operator counts) | 1,000,000 |

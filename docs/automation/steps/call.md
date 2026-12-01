@@ -3,8 +3,6 @@ description: The call step: runs one CEP method or Engine route in the same prog
 
 # `call`: run an Engine method or route
 
-> **Draft for review.** Built for CEP methods. Not built yet: the Engine routes (`ingest`, `embeddings`, `speech`, `transcription`). Names and fields may change before a release. See [Automation](../README.md).
-
 Runs one CEP method, or one of the Engine's own routes, through the Engine's CEP dispatcher in the same program (not over HTTP).
 
 ```yaml

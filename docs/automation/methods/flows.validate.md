@@ -4,7 +4,6 @@ transport: "POST /v1/cep"
 category: "automation"
 category_title: "Automation"
 group: "flows"
-draft: true
 summary: "Checks a flow without saving it: problems with their place in the file, the permissions it needs, and the flow with defaults filled in"
 scope: "read"
 execution: "sync"
@@ -127,8 +126,6 @@ errors:
 ---
 
 # flows.validate
-
-> **Built in the first release of Automation (draft).** Names and fields may still change before a release that has them. See [Automation](../README.md).
 
 Runs every check that `flows.save` runs, and returns the problems instead of refusing. Editors call it as the flow is edited; models drafting a flow use it to correct themselves. Nothing is saved or run.
 

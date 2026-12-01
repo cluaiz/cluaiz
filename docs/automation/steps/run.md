@@ -3,8 +3,6 @@ description: The run step: starts another saved flow with inputs and keeps its r
 
 # `run`: another flow
 
-> **Draft for review.** Built. Names and fields may change before a release. See [Automation](../README.md).
-
 ```yaml
 - id: report
   run: weekly-report
@@ -43,4 +41,4 @@ sequenceDiagram
 - A failed sub-run fails this step with the sub-run's error kind; `error.details.run_id` points to it.
 - Cancelling this run cancels a sub-run it waits for.
 - A flow cannot run itself, directly or through others (`cycle`, checked at validation and when it
-  runs). Nesting is limited to 10 levels (*proposed*).
+  runs). Nesting is limited to 10 levels.

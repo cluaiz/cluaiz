@@ -3,8 +3,6 @@ description: The set step: keeps named values, plain or computed by an expressio
 
 # `set`: keep values
 
-> **Draft for review.** Built. Names and fields may change before a release. See [Automation](../README.md).
-
 ```yaml
 - set:
     city: "${{ steps.ip.output.city }}"

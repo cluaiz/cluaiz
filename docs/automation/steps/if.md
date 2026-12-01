@@ -3,8 +3,6 @@ description: The if step chooses between two lists of steps; when decides whethe
 
 # `if`: one of two branches
 
-> **Draft for review.** Built. Names and fields may change before a release. See [Automation](../README.md).
-
 ```yaml
 - id: big
   if: { gt: [{ var: steps.order.output.total }, 5000] }

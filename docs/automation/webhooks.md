@@ -3,7 +3,6 @@ method: "POST"
 path: "/v1/hooks/{flow}"
 group: "Automation"
 category: "automation"
-draft: true
 summary: "Starts a flow from an outside service (a webhook), proved by the flow's secret"
 params:
   - name: "flow"
@@ -42,11 +41,7 @@ errors:
 
 # Webhooks: `POST /v1/hooks/{flow}`
 
-> **Draft for review.** Built, as the one exception to "every operation is a CEP method": outside
-> services (shops, GitHub, forms, payment providers) send plain HTTP requests and cannot send
-> JSON-RPC. Not built yet: multipart and binary bodies (they answer `415`). Code:
-> `automation/host/src/webhook.rs` and, for run addresses, `automation/host/src/reach.rs`.
-> See [Automation](README.md).
+Webhooks are the one exception to "every operation is a CEP method": outside services (shops, GitHub, forms, payment providers) send plain HTTP requests and cannot send JSON-RPC. Code: `automation/host/src/webhook.rs` and, for run addresses, `automation/host/src/reach.rs`.
 
 An outside service starts a flow by sending a request to the flow's address. The request proves it
 may do so with the flow's **secret**, not with the Engine's API token: the owner's token never has
@@ -152,7 +147,7 @@ A run that sends a link to an outside service and waits for its answer (payments
   host and port as the API.
 - A body is outside content: model steps that read it follow the
   [outside-content rule](permissions.md#outside-content-and-ai-steps).
-- Requests are limited per flow (60 per minute by default, *proposed*); more get `429`.
+- Requests are limited per flow (60 per minute by default); more get `429`.
 - Every accepted, refused and failed request is in the audit log with the flow, the trigger and the
   caller's address (not the body).
 

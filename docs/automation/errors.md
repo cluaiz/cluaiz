@@ -3,8 +3,6 @@ description: What a failed step and a failed run contain, and how retries and on
 
 # Errors and retries
 
-> **Draft for review.** Automation is partly built; what is and is not: [Automation](README.md).
-
 ## The error object
 
 A failed step has `steps.<id>.error`; a failed run has `error` (in `on_error` steps and in its

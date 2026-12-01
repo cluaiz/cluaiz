@@ -4,7 +4,6 @@ transport: "POST /v1/cep"
 category: "automation"
 category_title: "Automation"
 group: "flows"
-draft: true
 summary: "One run with its trigger data and every step's record: input, output, attempts, tokens"
 scope: "read"
 execution: "sync"
@@ -162,8 +161,6 @@ errors:
 ---
 
 # flows.run_get
-
-> **Built in the first release of Automation (draft).** Names and fields may still change before a release that has them. See [Automation](../README.md).
 
 Returns a run in full: the run object, the trigger's data, and the step records (for loops, one per item or round, page by page). Large outputs are file references; read them with `fs.read`.
 

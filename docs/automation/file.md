@@ -3,8 +3,6 @@ description: The flow file format (JSON or YAML, one schema): its top-level fiel
 
 # The flow file
 
-> **Draft for review.** Automation is partly built; what is and is not: [Automation](README.md).
-
 ## Formats
 
 | Format | File name | Notes |
@@ -19,7 +17,7 @@ Rules for both:
 
 - One flow per file. The file's `name` field must match the file name without the suffix.
 - Unknown fields are an error (`unknown_field`), except inside `ui` and `meta`.
-- At most 1 MB of text per file (*proposed*).
+- At most 1 MB of text per file.
 - YAML anchors and aliases are allowed; YAML tags (`!something`) are not.
 
 ## From text to a flow

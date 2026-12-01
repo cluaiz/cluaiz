@@ -4,7 +4,6 @@ transport: "POST /v1/cep"
 category: "automation"
 category_title: "Automation"
 group: "flows"
-draft: true
 summary: "Turns a flow's triggers on; confirms new permissions of a changed file"
 scope: "write"
 execution: "sync"
@@ -98,8 +97,6 @@ errors:
 ---
 
 # flows.enable
-
-> **Built in the second release of Automation (draft).** Names and fields may still change before a release that has them. See [Automation](../README.md).
 
 Starts listening for the flow's triggers. When the file asks for more than the owner confirmed (it was changed outside Automation, or it came with a project), the answer is `permissions_unconfirmed` until called with `permissions_confirmed: true`.
 

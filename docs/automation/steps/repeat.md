@@ -3,8 +3,6 @@ description: The repeat step: runs its steps again until a condition holds. -->
 
 # `repeat`: again until a condition holds
 
-> **Draft for review.** Built. Names and fields may change before a release. See [Automation](../README.md).
-
 ```yaml
 - id: ready
   repeat:

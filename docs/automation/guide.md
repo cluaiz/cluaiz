@@ -3,9 +3,6 @@ description: Step by step: write, check and run your first Automation flows. -->
 
 # Automation guide: your first flows
 
-> **Draft for review.** Automation is partly built (see [Automation](README.md)). This page describes the whole design; names,
-> fields and defaults may change before the first release that has them.
-
 A flow is a list of steps that Cluaiz Automation runs for you: when something happens (a time, a
 new file, a webhook, an event in the Engine), or when you start it. A step can run any installed
 tool (MCP servers, plugins, skills), any Engine method, a model (installed or a provider's), a

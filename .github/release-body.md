@@ -4,7 +4,7 @@
 
 ### New
 - **MoE from the SSD:** experts that do not fit in VRAM and RAM stream from the SSD, with prefetch of the next experts.
-- **MTP (experimental):** the model guesses the next tokens and checks them in one step; on only where it is faster.
+- **MTP:** the model guesses the next tokens and checks them in one step; on only where it is faster.
 - **OS sandbox:** agent commands, MCP servers and plugins run confined on Linux, macOS and Windows.
 - **MCP over HTTP:** connect to MCP servers on a URL; `cluaiz mcp add`.
 - **Model loading:** live load steps, retry with less on the GPU, load history, unload one or all models.

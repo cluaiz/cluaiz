@@ -136,7 +136,7 @@ pub struct LoadArgs {
     /// VRAM to keep free, in GB (default: the planner's rule)
     #[arg(long = "vram-buffer", value_name = "GB", help_heading = "Load")]
     pub vram_buffer: Option<f64>,
-    /// MTP speculative decoding with the model's own prediction layers (experimental): on, off or auto
+    /// MTP speculative decoding with the model's own prediction layers: on, off or auto
     #[arg(long = "mtp", value_name = "on|off|auto", help_heading = "Load")]
     pub mtp: Option<String>,
 }

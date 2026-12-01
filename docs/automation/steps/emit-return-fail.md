@@ -3,8 +3,6 @@ description: Send an event other flows can start on or wait for, end a flow with
 
 # `emit`, `return`, `fail`
 
-> **Draft for review.** Built. Names and fields may change before a release. See [Automation](../README.md).
-
 ## `emit`
 
 ```mermaid
@@ -26,7 +24,7 @@ Sends an event that other flows can start on ([`event` trigger](../triggers.md#e
 | Field | Type | Meaning |
 | --- | --- | --- |
 | `emit` | string | The event's name: letters, digits, `.`, `-`, `_`. Names starting with `engine.` are reserved |
-| `with` | any | The event's data (at most 1 MB, *proposed*) |
+| `with` | any | The event's data (at most 1 MB) |
 
 - Output: `{ name, delivered }`, where `delivered` is how many flows have an `event` trigger for it
   (runs waiting for it with `wait` are not counted).

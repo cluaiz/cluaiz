@@ -47,7 +47,7 @@ The engine accepts two types of cryptographic Bearer tokens via the standard `Au
 
 1. **User / Server API Keys (`sk-cluaiz-...`):**
    * Configured in `permission.json` under `api_auth.tokens`.
-   * Created with `cluaiz token`, or in the App's Settings (the App is in development).
+   * Created with `cluaiz token`, or in the App's Settings.
    * Used by external scripts, remote web apps, SDKs, and cURL clients.
 2. **Local Session Token (`session.token`):**
    * Generated dynamically on engine boot (`auth::initialize_session_token`).

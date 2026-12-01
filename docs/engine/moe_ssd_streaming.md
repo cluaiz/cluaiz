@@ -96,7 +96,7 @@ Test records: [run 48](../../test/benchmarks/ssd-streaming-moe.md#run-48),
 Planned for a later release, not in v0.1.0:
 
 - A measured rule for the prefetch with a small cache and on Windows (run 44 was slower with the prefetch).
-- Draft models such as DFlash for speculative decoding. MTP speculative decoding exists but is
-  experimental; see [llm_optimization.md](llm_optimization.md#mtp-speculative-decoding-experimental).
+- Draft models such as DFlash for speculative decoding. MTP speculative decoding: see
+  [llm_optimization.md](llm_optimization.md#mtp-speculative-decoding).
 
 See also: [llm_optimization.md](llm_optimization.md).

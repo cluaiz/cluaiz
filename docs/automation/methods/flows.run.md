@@ -4,7 +4,6 @@ transport: "POST /v1/cep"
 category: "automation"
 category_title: "Automation"
 group: "flows"
-draft: true
 summary: "Starts a run of a flow (a task): by hand, as a test with sample data, or without side effects"
 scope: "exec"
 execution: "task"
@@ -110,8 +109,6 @@ errors:
 ---
 
 # flows.run
-
-> **Built in the first release of Automation (draft).** Names and fields may still change before a release that has them. See [Automation](../README.md).
 
 Starts one run and answers at once with a task handle and the run id. The run goes as if a trigger had fired. `dry_run` runs the flow without side effects: steps that write, delete, send or run programs are not called, and get the output given in `mocks` (or `null`); steps that only read and model steps run for real unless mocked. Use it to test a flow with sample `trigger` data before enabling it.
 

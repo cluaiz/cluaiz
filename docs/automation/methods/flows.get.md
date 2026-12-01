@@ -4,7 +4,6 @@ transport: "POST /v1/cep"
 category: "automation"
 category_title: "Automation"
 group: "flows"
-draft: true
 summary: "One flow: its summary, its file as text and as JSON, and its triggers' state"
 scope: "read"
 execution: "sync"
@@ -125,8 +124,6 @@ errors:
 ---
 
 # flows.get
-
-> **Built in the first release of Automation (draft).** Names and fields may still change before a release that has them. See [Automation](../README.md).
 
 Returns a saved flow. `text` is the file exactly as stored (YAML keeps its comments); `definition` is the same flow as JSON. Trigger states show whether each trigger is active, paused for permissions, or failing (a `poll` that cannot reach its tool).
 
