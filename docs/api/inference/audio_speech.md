@@ -204,7 +204,7 @@ Stage logs separate native preparation/generation/decoder/output and Audio8 pref
 
 A single-voice model (Piper) returns only `"default"`.
 
-### GGUF speech (experimental)
+### GGUF speech
 
 A GGUF speech package needs its backbone and matching audio-generation mmproj. This uses the pinned llama.cpp `libmtmd` audio-generation API; it does not load the speech model into the chat context. The exercised local package used a Qwen3-TTS Base Q4_K_M backbone plus a BF16 projector. Other compatible exports can have different projector precision; use the matching assets for the installed package.
 
@@ -228,7 +228,7 @@ Inline references use the same configured attachment request limit as transcript
 
 GGUF generation emits new native PCM as WAV parts during generation and then the whole utterance. Model loading and prompt evaluation still precede the first part; polling can also flush the native codec's pending frames. `speed` uses a streaming Sonic tempo processor with the sample rate unchanged. Closing the consumer cancels at prompt/frame boundaries; native load/generation failures release the resident speech model. Long inputs that hit the frame limit error instead of returning a silently truncated utterance. The native API is experimental and may change with the pinned library.
 
-### Audio8 exported package (experimental)
+### Audio8 exported package
 
 The native ORT route requires `runtime_manifest.json`, its declared Slow AR/Fast AR and codec graphs with external data, and `tokenizer/tokenizer.json`. Only the inspected FP16 `valid_prefix` KV-cache and `semantic_then_eos` logits contract is accepted. Missing assets or incompatible tensor layouts return errors before synthesis; an older incomplete installation needs its missing package files restored.
 
