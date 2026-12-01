@@ -1,0 +1,12 @@
+flow: cluaiz.flow/1
+name: run88-two-step
+on: [{ manual: {} }]
+steps:
+  - id: topic
+    set:
+      subject: "rivers"
+  - id: answer
+    ask: "Write one short sentence about the subject."
+    with: { subject: "${{ vars.subject }}" }
+    think: "off"
+    max_tokens: 60

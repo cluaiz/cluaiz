@@ -1,0 +1,4 @@
+pull unsloth/Qwen3-4B-GGUF:Q4_K_M exit=0 seconds=263
+pull ggml-org/bge-m3-Q8_0-GGUF exit=0 seconds=81
+pull onnx-community/Kokoro-82M-v1.0-ONNX:uint8 exit=0 seconds=53
+pull onnx-community/whisper-large-v3-turbo:int8 exit=0 seconds=148

@@ -1,0 +1,24 @@
+
+  ⚙️ [cluaiz] Initializing Kernel for 'ggml-org/bge-m3-Q8_0-GGUF'...
+  🔍 Scanning HuggingFace Hub for 'ggml-org/bge-m3-Q8_0-GGUF'...
+  📡 Fetching precise metadata...
+
+  📋 Model Metadata Summary:
+    ├─ 🆔 ID: bge-m3-q8_0-gguf
+    ├─ 📦 Format: GGUF
+    ├─ 🏷️  Precision / Quant Tag: Q8_0
+    ├─ 🧠 Architecture: bert
+    ├─ 📁 Category: embedding
+    ├─ 💾 Total Download Size: 0.63 GB
+    └─ 📁 Files to Download (1 files):
+       └─ ⚖️  bge-m3-q8_0.gguf
+   ├─ [1/1] Downloading bge-m3-q8_0.gguf
+
+  ✅ Model downloaded and registered successfully!
+  ┌─────────────────────────────────────────────────────────────┐
+  │ 🆔 Registered ID:  bge-m3-q8_0-gguf
+  │ 📁 Vault Path:     C:\Users\<user>\AppData\Local\Temp\cluaiz-run88\home\models\embedding\bge-m3-q8_0-gguf
+  │ 🚀 Run Command:   cluaiz run bge-m3-q8_0-gguf
+  └─────────────────────────────────────────────────────────────┘
+
+pull ggml-org/bge-m3-Q8_0-GGUF exit=0 seconds=81

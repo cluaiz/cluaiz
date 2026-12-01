@@ -1,0 +1,94 @@
+### flow validate
+valid run88-two-step.flow.yaml
+  permissions it needs: {"models":["*"]}
+
+exit=0 seconds=1.1
+### flow save (stdin y)
+This flow needs these permissions:
+  {
+  "models": [
+    "*"
+  ]
+}
+cluaiz.exe : error: flow: not saved: the permissions were not allowed
+At line:8 char:40
++ ... w save (stdin y)" { "y" | & $exe flow save run88-two-step.flow.yaml }
++                               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (error: flow: no...ere not allowed:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+Allow them? [y/N] 
+
+exit=1 seconds=1.4
+### flow list
+No flows yet. Save one with `cluaiz flow save <file>`.
+
+exit=0 seconds=1
+### flow run
+cluaiz.exe : error: flow: flows.run: there is no flow named run88-two-step (code -32004)
+At line:10 char:23
++ Run-Step "flow run" { & $exe flow run run88-two-step }
++                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (error: flow: fl...p (code -32004):String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+
+exit=1 seconds=1
+### flow logs
+cluaiz.exe : error: flow: flows.runs: there is no flow named run88-two-step (code -32004)
+At line:11 char:24
++ Run-Step "flow logs" { & $exe flow logs run88-two-step }
++                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (error: flow: fl...p (code -32004):String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+
+exit=1 seconds=1
+### flow save, retry 1: PowerShell pipe directly
+This flow needs these permissions:
+  {
+  "models": [
+    "*"
+  ]
+}
+cluaiz.exe : error: flow: not saved: the permissions were not allowed
+At line:6 char:13
++ $o = ("y" | & $exe flow save run88-two-step.flow.yaml 2>&1 | Out-Stri ...
++             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (error: flow: no...ere not allowed:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+Allow them? [y/N] 
+
+exit=1
+### flow save, retry 2: cmd /c echo y|
+This flow needs these permissions:
+  {
+  "models": [
+    "*"
+  ]
+}
+Allow them? [y/N] saved run88-two-step (user) at ~/AppData/Local/Temp/cluaiz-run88/home/flows/run88-two-step.flow.yaml
+
+exit=0
+### note: Windows PowerShell 5.1 pipes 'y' as bytes b'\xef\xbb\xbfy\r\n' (UTF-8 BOM first); the CLI's answer check does not strip the BOM
+### flow list
+run88-two-step               user     on   never run  
+  manual_0         manual    manual
+
+exit=0 seconds=1.2
+### flow run run88-two-step
+run run_085813c3ef23 started
+succeeded in 1070 ms, 2 steps
+
+exit=0 seconds=3.4
+### flow logs run88-two-step
+run_085813c3ef23  succeeded  2026-12-01T10:05:25.038Z  1070 ms
+
+exit=0 seconds=1.1
+### flow logs run88-two-step --run run_085813c3ef23
+run_085813c3ef23 succeeded
+  succeeded  topic                    set    0 ms
+  succeeded  answer                   ask    1035 ms
+
+exit=0

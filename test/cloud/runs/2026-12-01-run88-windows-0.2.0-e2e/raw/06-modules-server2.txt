@@ -1,0 +1,26 @@
+﻿DirectML.dll	C:\Users\<user>\AppData\Local\Temp\cluaiz-run88\bin\DirectML.dll
+mtmd.dll	C:\Users\<user>\AppData\Local\Temp\cluaiz-run88\bin\mtmd.dll
+ggml.dll	C:\Users\<user>\AppData\Local\Temp\cluaiz-run88\bin\ggml.dll
+ggml-base.dll	C:\Users\<user>\AppData\Local\Temp\cluaiz-run88\bin\ggml-base.dll
+llama-common.dll	C:\Users\<user>\AppData\Local\Temp\cluaiz-run88\bin\llama-common.dll
+llama.dll	C:\Users\<user>\AppData\Local\Temp\cluaiz-run88\bin\llama.dll
+ggml-cuda.dll	C:\Users\<user>\AppData\Local\Temp\cluaiz-run88\bin\ggml-cuda.dll
+cublas64_13.dll	C:\Users\<user>\AppData\Local\Temp\cluaiz-run88\bin\cublas64_13.dll
+cublasLt64_13.dll	C:\Users\<user>\AppData\Local\Temp\cluaiz-run88\bin\cublasLt64_13.dll
+nvcuda.dll	C:\Windows\SYSTEM32\nvcuda.dll
+nvcuda64.dll	C:\Windows\system32\DriverStore\FileRepository\nvlti.inf_amd64_ac6e327f484351b4\nvcuda64.dll
+nvcudart_hybrid64.dll	C:\Windows\System32\DriverStore\FileRepository\nvlti.inf_amd64_ac6e327f484351b4\nvcudart_hybrid64.dll
+ggml-cpu-haswell.dll	C:\Users\<user>\AppData\Local\Temp\cluaiz-run88\bin\ggml-cpu-haswell.dll
+cudart64_13.dll	C:\Program Files\NVIDIA GPU Computing Toolkit\CUDA\v13.2\bin\x64\cudart64_13.dll
+cublas64_13.dll	C:\Program Files\NVIDIA GPU Computing Toolkit\CUDA\v13.2\bin\x64\cublas64_13.dll
+cublasLt64_13.dll	C:\Program Files\NVIDIA GPU Computing Toolkit\CUDA\v13.2\bin\x64\cublasLt64_13.dll
+cufft64_12.dll	C:\Program Files\NVIDIA GPU Computing Toolkit\CUDA\v13.2\bin\x64\cufft64_12.dll
+cudnn64_9.dll	C:\Users\<user>\AppData\Local\Temp\cluaiz-run88\home\bin\cudnn64_9.dll
+onnxruntime_providers_shared.dll	C:\Users\<user>\AppData\Local\Temp\cluaiz-run88\bin\onnxruntime_providers_shared.dll
+onnxruntime_providers_cuda.dll	C:\Users\<user>\AppData\Local\Temp\cluaiz-run88\bin\onnxruntime_providers_cuda.dll
+cudnn_graph64_9.dll	C:\Users\<user>\AppData\Local\Temp\cluaiz-run88\home\bin\cudnn_graph64_9.dll
+cudnn_ops64_9.dll	C:\Users\<user>\AppData\Local\Temp\cluaiz-run88\home\bin\cudnn_ops64_9.dll
+cudnn_adv64_9.dll	C:\Users\<user>\AppData\Local\Temp\cluaiz-run88\home\bin\cudnn_adv64_9.dll
+cudnn_engines_precompiled64_9.dll	C:\Users\<user>\AppData\Local\Temp\cluaiz-run88\home\bin\cudnn_engines_precompiled64_9.dll
+cudnn_heuristic64_9.dll	C:\Users\<user>\AppData\Local\Temp\cluaiz-run88\home\bin\cudnn_heuristic64_9.dll
+cudnn_engines_runtime_compiled64_9.dll	C:\Users\<user>\AppData\Local\Temp\cluaiz-run88\home\bin\cudnn_engines_runtime_compiled64_9.dll

@@ -1,0 +1,152 @@
+[
+ {
+  "name": "chat-short",
+  "model": "qwen3-4b-gguf-Q4_K_M",
+  "ok": true,
+  "secs": 4.9,
+  "gpu_mib_used_free": "3623, 270",
+  "placement": "GpuOnly",
+  "n_gpu_layers": -1,
+  "n_ctx": 5120,
+  "prompt_tps": 249.262598147148,
+  "gen_tps": 39.84862663636457,
+  "reply": "Rivers are natural waterways that flow from a source, such as a spring or glacier, to a larger body of water like a lake"
+ },
+ {
+  "name": "chat-long",
+  "model": "qwen3-4b-gguf-Q4_K_M",
+  "ok": true,
+  "secs": 2.12,
+  "gpu_mib_used_free": "3625, 268",
+  "placement": "GpuOnly",
+  "n_gpu_layers": -1,
+  "n_ctx": 5120,
+  "prompt_tps": 2025.3919181130225,
+  "gen_tps": 38.21850794944965,
+  "reply": "Rivers carry water from mountains to the sea, shaping valleys and feeding farms. This process is a fundamental natural p"
+ },
+ {
+  "name": "tts-onnx",
+  "model": "kokoro-82m-v1.0-onnx-UINT8",
+  "ok": true,
+  "secs": 2.96,
+  "gpu_mib_used_free": "3625, 268"
+ },
+ {
+  "name": "stt-onnx",
+  "model": "whisper-large-v3-turbo-INT8",
+  "ok": true,
+  "secs": 12.26,
+  "gpu_mib_used_free": "3619, 274",
+  "transcript": "Rivers carry water to the sea."
+ },
+ {
+  "name": "embed-gguf",
+  "model": "bge-m3-q8_0-gguf",
+  "ok": true,
+  "secs": 1.54,
+  "gpu_mib_used_free": "3614, 279"
+ },
+ {
+  "name": "mix0-chat",
+  "model": "qwen3-4b-gguf-Q4_K_M",
+  "ok": true,
+  "secs": 1.76,
+  "gpu_mib_used_free": "3619, 274",
+  "placement": "GpuOnly",
+  "n_gpu_layers": -1,
+  "n_ctx": 5120,
+  "prompt_tps": 47.58022819477442,
+  "gen_tps": 39.36937686447426,
+  "reply": "Rivers are natural waterways that flow from sources like mountains or springs to oceans or lakes. They play a vital role"
+ },
+ {
+  "name": "mix0-tts-onnx",
+  "model": "kokoro-82m-v1.0-onnx-UINT8",
+  "ok": true,
+  "secs": 0.81,
+  "gpu_mib_used_free": "3619, 274"
+ },
+ {
+  "name": "mix0-embed-gguf",
+  "model": "bge-m3-q8_0-gguf",
+  "ok": true,
+  "secs": 0.05,
+  "gpu_mib_used_free": "3623, 270"
+ },
+ {
+  "name": "mix0-stt-onnx",
+  "model": "whisper-large-v3-turbo-INT8",
+  "ok": true,
+  "secs": 6.5,
+  "gpu_mib_used_free": "3623, 270"
+ },
+ {
+  "name": "mix1-chat",
+  "model": "qwen3-4b-gguf-Q4_K_M",
+  "ok": true,
+  "secs": 2.14,
+  "gpu_mib_used_free": "3627, 266",
+  "placement": "GpuOnly",
+  "n_gpu_layers": -1,
+  "n_ctx": 5120,
+  "prompt_tps": 0.0,
+  "gen_tps": 33.75628160370712,
+  "reply": "Rivers are natural waterways that flow from rivershore to rivershore, often carving paths through landscapes over thousa"
+ },
+ {
+  "name": "mix1-tts-onnx",
+  "model": "kokoro-82m-v1.0-onnx-UINT8",
+  "ok": true,
+  "secs": 0.74,
+  "gpu_mib_used_free": "3627, 266"
+ },
+ {
+  "name": "mix1-embed-gguf",
+  "model": "bge-m3-q8_0-gguf",
+  "ok": true,
+  "secs": 0.06,
+  "gpu_mib_used_free": "3627, 266"
+ },
+ {
+  "name": "mix1-stt-onnx",
+  "model": "whisper-large-v3-turbo-INT8",
+  "ok": true,
+  "secs": 6.32,
+  "gpu_mib_used_free": "3627, 266"
+ },
+ {
+  "name": "mix2-chat",
+  "model": "qwen3-4b-gguf-Q4_K_M",
+  "ok": true,
+  "secs": 1.47,
+  "gpu_mib_used_free": "3627, 266",
+  "placement": "GpuOnly",
+  "n_gpu_layers": -1,
+  "n_ctx": 5120,
+  "prompt_tps": 0.0,
+  "gen_tps": 35.69786781735222,
+  "reply": "Rivers are natural flowing water bodies that originate from sources such as springs or melting ice. They play a vital ro"
+ },
+ {
+  "name": "mix2-tts-onnx",
+  "model": "kokoro-82m-v1.0-onnx-UINT8",
+  "ok": true,
+  "secs": 0.76,
+  "gpu_mib_used_free": "3628, 265"
+ },
+ {
+  "name": "mix2-embed-gguf",
+  "model": "bge-m3-q8_0-gguf",
+  "ok": true,
+  "secs": 0.06,
+  "gpu_mib_used_free": "3628, 265"
+ },
+ {
+  "name": "mix2-stt-onnx",
+  "model": "whisper-large-v3-turbo-INT8",
+  "ok": true,
+  "secs": 6.26,
+  "gpu_mib_used_free": "3627, 266"
+ }
+]

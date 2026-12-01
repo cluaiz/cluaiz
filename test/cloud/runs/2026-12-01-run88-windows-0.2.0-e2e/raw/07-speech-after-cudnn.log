@@ -1,0 +1,3 @@
+﻿{"label": "after-cudnn", "name": "tts", "http": 200, "ok": true, "secs": 0.85}
+{"label": "after-cudnn", "name": "stt", "http": 200, "ok": true, "secs": 6.24, "transcript": "Rivers carry water to the sea."}
+3068 MiB, 825 MiB

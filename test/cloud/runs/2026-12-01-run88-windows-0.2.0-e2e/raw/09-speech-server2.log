@@ -1,0 +1,5 @@
+﻿{"label": "server2-fresh", "name": "tts", "http": 200, "ok": true, "secs": 8.84}
+{"label": "server2-fresh", "name": "stt", "http": 200, "ok": true, "secs": 12.7, "transcript": "Rivers carry water to the sea."}
+3280 MiB, 613 MiB
+{"label": "server2-warm", "name": "tts", "http": 200, "ok": true, "secs": 0.54}
+{"label": "server2-warm", "name": "stt", "http": 200, "ok": true, "secs": 5.53, "transcript": "Rivers carry water to the sea."}

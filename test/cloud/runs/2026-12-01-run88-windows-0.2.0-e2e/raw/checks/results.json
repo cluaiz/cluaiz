@@ -1,0 +1,152 @@
+[
+ {
+  "name": "chat-short",
+  "model": "qwen3-4b-gguf-Q4_K_M",
+  "ok": true,
+  "secs": 6.56,
+  "gpu_mib_used_free": "3725, 168",
+  "placement": "Hybrid",
+  "n_gpu_layers": 25,
+  "n_ctx": 8192,
+  "prompt_tps": 59.72427293992734,
+  "gen_tps": 19.557308585775814,
+  "reply": "Rivers are natural water bodies that flow across land, shaped by gravity and the landscape. They play a vital role in ec"
+ },
+ {
+  "name": "chat-long",
+  "model": "qwen3-4b-gguf-Q4_K_M",
+  "ok": true,
+  "secs": 3.87,
+  "gpu_mib_used_free": "3741, 152",
+  "placement": "Hybrid",
+  "n_gpu_layers": 25,
+  "n_ctx": 8192,
+  "prompt_tps": 1114.9432904080165,
+  "gen_tps": 14.601153274795326,
+  "reply": "Rivers carry water from mountains to the sea, shaping valleys and feeding farms. This process is repeated multiple times"
+ },
+ {
+  "name": "tts-onnx",
+  "model": "kokoro-82m-v1.0-onnx-UINT8",
+  "ok": true,
+  "secs": 5.91,
+  "gpu_mib_used_free": "3739, 154"
+ },
+ {
+  "name": "stt-onnx",
+  "model": "whisper-large-v3-turbo-INT8",
+  "ok": true,
+  "secs": 23.17,
+  "gpu_mib_used_free": "2989, 904",
+  "transcript": "Rivers carry water to the sea."
+ },
+ {
+  "name": "embed-gguf",
+  "model": "bge-m3-q8_0-gguf",
+  "ok": true,
+  "secs": 1.41,
+  "gpu_mib_used_free": "2989, 904"
+ },
+ {
+  "name": "mix0-chat",
+  "model": "qwen3-4b-gguf-Q4_K_M",
+  "ok": true,
+  "secs": 5.18,
+  "gpu_mib_used_free": "3077, 816",
+  "placement": "Hybrid",
+  "n_gpu_layers": 25,
+  "n_ctx": 8192,
+  "prompt_tps": 27.311509616382533,
+  "gen_tps": 19.417828447870335,
+  "reply": "Rivers are natural waterways that flow from rivershines to oceans, shaping the landscapes they pass through. They play a"
+ },
+ {
+  "name": "mix0-tts-onnx",
+  "model": "kokoro-82m-v1.0-onnx-UINT8",
+  "ok": true,
+  "secs": 0.99,
+  "gpu_mib_used_free": "3076, 817"
+ },
+ {
+  "name": "mix0-embed-gguf",
+  "model": "bge-m3-q8_0-gguf",
+  "ok": true,
+  "secs": 0.06,
+  "gpu_mib_used_free": "3072, 821"
+ },
+ {
+  "name": "mix0-stt-onnx",
+  "model": "whisper-large-v3-turbo-INT8",
+  "ok": true,
+  "secs": 82.57,
+  "gpu_mib_used_free": "2989, 904"
+ },
+ {
+  "name": "mix1-chat",
+  "model": "qwen3-4b-gguf-Q4_K_M",
+  "ok": true,
+  "secs": 3.35,
+  "gpu_mib_used_free": "3031, 862",
+  "placement": "Hybrid",
+  "n_gpu_layers": 25,
+  "n_ctx": 8192,
+  "prompt_tps": 0.0,
+  "gen_tps": 18.939824389948257,
+  "reply": "Rivers are natural flowing water bodies that carry water from higher elevations to oceans or lakes. They play a vital ro"
+ },
+ {
+  "name": "mix1-tts-onnx",
+  "model": "kokoro-82m-v1.0-onnx-UINT8",
+  "ok": true,
+  "secs": 0.83,
+  "gpu_mib_used_free": "3031, 862"
+ },
+ {
+  "name": "mix1-embed-gguf",
+  "model": "bge-m3-q8_0-gguf",
+  "ok": true,
+  "secs": 0.06,
+  "gpu_mib_used_free": "3031, 862"
+ },
+ {
+  "name": "mix1-stt-onnx",
+  "model": "whisper-large-v3-turbo-INT8",
+  "ok": true,
+  "secs": 6.37,
+  "gpu_mib_used_free": "3031, 862"
+ },
+ {
+  "name": "mix2-chat",
+  "model": "qwen3-4b-gguf-Q4_K_M",
+  "ok": true,
+  "secs": 2.88,
+  "gpu_mib_used_free": "3059, 834",
+  "placement": "Hybrid",
+  "n_gpu_layers": 25,
+  "n_ctx": 8192,
+  "prompt_tps": 0.0,
+  "gen_tps": 18.708353675669823,
+  "reply": "Rivers are natural water bodies that flow from sources like mountains or springs to oceans or lakes. They play a vital r"
+ },
+ {
+  "name": "mix2-tts-onnx",
+  "model": "kokoro-82m-v1.0-onnx-UINT8",
+  "ok": true,
+  "secs": 0.7,
+  "gpu_mib_used_free": "3063, 830"
+ },
+ {
+  "name": "mix2-embed-gguf",
+  "model": "bge-m3-q8_0-gguf",
+  "ok": true,
+  "secs": 0.06,
+  "gpu_mib_used_free": "3063, 830"
+ },
+ {
+  "name": "mix2-stt-onnx",
+  "model": "whisper-large-v3-turbo-INT8",
+  "ok": true,
+  "secs": 6.32,
+  "gpu_mib_used_free": "3063, 830"
+ }
+]

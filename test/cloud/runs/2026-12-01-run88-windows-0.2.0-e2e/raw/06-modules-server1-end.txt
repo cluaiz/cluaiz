@@ -1,0 +1,13 @@
+﻿mtmd.dll	C:\Users\<user>\AppData\Local\Temp\cluaiz-run88\bin\mtmd.dll
+llama.dll	C:\Users\<user>\AppData\Local\Temp\cluaiz-run88\bin\llama.dll
+llama-common.dll	C:\Users\<user>\AppData\Local\Temp\cluaiz-run88\bin\llama-common.dll
+DirectML.dll	C:\Users\<user>\AppData\Local\Temp\cluaiz-run88\bin\DirectML.dll
+ggml-base.dll	C:\Users\<user>\AppData\Local\Temp\cluaiz-run88\bin\ggml-base.dll
+ggml.dll	C:\Users\<user>\AppData\Local\Temp\cluaiz-run88\bin\ggml.dll
+ggml-cuda.dll	C:\Users\<user>\AppData\Local\Temp\cluaiz-run88\bin\ggml-cuda.dll
+cublas64_13.dll	C:\Users\<user>\AppData\Local\Temp\cluaiz-run88\bin\cublas64_13.dll
+cublasLt64_13.dll	C:\Users\<user>\AppData\Local\Temp\cluaiz-run88\bin\cublasLt64_13.dll
+nvcuda.dll	C:\Windows\SYSTEM32\nvcuda.dll
+nvcuda64.dll	C:\Windows\system32\DriverStore\FileRepository\nvlti.inf_amd64_ac6e327f484351b4\nvcuda64.dll
+nvcudart_hybrid64.dll	C:\Windows\System32\DriverStore\FileRepository\nvlti.inf_amd64_ac6e327f484351b4\nvcudart_hybrid64.dll
+ggml-cpu-haswell.dll	C:\Users\<user>\AppData\Local\Temp\cluaiz-run88\bin\ggml-cpu-haswell.dll

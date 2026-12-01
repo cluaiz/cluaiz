@@ -4,6 +4,7 @@
 
 | Area | Latest result | Run |
 |---|---|---|
+| Release 0.2.0 on the Windows laptop (RTX 3050 4 GB): one-command install into a separate folder, 4 models, chat, speech, transcription, embeddings, mixed rounds, a flow | install 135 s, 4 / 4 packs checksum OK; checks 17 / 17 twice; chat 38-40 t/s after a restart; flow run and logs pass; a `"y"` piped from PowerShell 5.1 into `flow save` was refused (fixed after this run) | 88 |
 | Release 0.2.0 on a fresh 16 GB L4 VM (Ubuntu 24.04): one-command install, 3 chat models, ONNX and GGUF speech, transcription, embeddings, mixed rounds, a flow | install 40 s, 4 / 4 packs checksum OK; checks 35 / 35; flow validate, save, run and logs pass; ONNX on CUDA after the first calls | 87 |
 | Linux release build (Debian 13, CUDA, L4): end-to-end and 2-hour soak | HTTP 40 / 41 (`chat_vision` text first, fixed in run 76), tools 8 / 8, CEP 8 / 8, MCP 14 / 14; soak 210 / 249 (`max_tokens` fixed in run 78, `long_input` 180 s timeouts under load) | 72 |
 | Release API, CLI, tools and media matrix (Windows) | API 29 / 30 (Ollama generate, fixed in run 57); video needs the native media pack | 53 |
@@ -16,6 +17,47 @@
 | Install and CPU runs on clean machines: Linux x64 / ARM64, Windows Server, macOS | every supported system installed and answered (tg128 2.1-23.9 t/s); glibc below 2.38 stopped with a message (the installer asks for 2.39 since commit 9df63744, 2026-11-10; no symbol dump recorded) | 6 |
 
 Below: every current run of this test type, newest first, in full.
+
+<a id="run-88"></a>
+
+## Run 88 (2026-12-01)
+
+#### Setup
+
+| Item | Value |
+|---|---|
+| Machine | Windows 11 laptop, NVIDIA RTX 3050 Laptop 4 GB (compute 8.9), driver 610.47; CUDA Toolkit 13.2 is installed and on the machine PATH |
+| Release | `v0.2.0`, installed with the published `install.ps1` (`CLUAIZ_APP=0`, `CLUAIZ_INSTALL_DIR` in a temporary folder, GPU packs chosen by the installer) |
+| Server | `CLUAIZ_HOME` in the same temporary folder, port 8011; the existing `~/.cluaiz` and the user PATH were checked unchanged after the run |
+| Scripts | `test/cloud/remote/checks.py` (unchanged, 17 checks), `repeat_speech.py` and `run88-two-step.flow.yaml` (in the run folder) |
+
+#### Results
+
+| Check | Result |
+|---|---|
+| Install | 135 s; core, `llama-cuda13`, `cudart13`, `onnx-cuda13`: 4 / 4 checksum OK; `cluaiz --version`: `cluaiz 0.2.0 (alpha)` |
+| Pulls | Qwen3 4B Q4_K_M, BGE-M3 Q8_0, Kokoro uint8, Whisper large-v3-turbo int8: 4 / 4 exit 0 |
+| Checks, first server | 17 / 17 ("failed 0 of 17"); chat Hybrid (25 layers on the GPU, 8,192 context), generation 19.6 t/s short and 14.6 t/s long prompt |
+| Checks, after a restart | 17 / 17; chat GpuOnly (5,120 context), generation 39.8 t/s short and 38.2 t/s long prompt, 33.8-39.4 t/s in mixed rounds |
+| Speech | Whisper turns the Kokoro audio back into "Rivers carry water to the sea."; after the restart both run on the ONNX CUDA provider (warm: TTS 0.54 s, STT 5.53 s) and move to the CPU when chat needs the GPU |
+| Automation | `flow validate`, `save`, `run` (2 steps, set + ask, succeeded in 1,070 ms) and `logs` pass; `"y" \| cluaiz flow save` from Windows PowerShell 5.1 was refused with "the permissions were not allowed" |
+
+The refused save: PowerShell 5.1 sends `EF BB BF 79 0D 0A` (a byte order mark, then `y`), and the prompt only
+trimmed spaces. The prompt now drops the mark (`cmd/src/cli/flow.rs`, `said_yes`, with a unit test); the same
+save through `cmd /c "echo y| ..."` passed in this run.
+
+On the first ONNX use the Engine downloaded cuDNN 9 (322 MB) into `CLUAIZ_HOME/bin`; until then Whisper ran on
+DirectML and Kokoro on the CPU. Because CUDA Toolkit 13.2 is on the PATH, the Engine took cudart, cuBLAS and
+cuFFT from it instead of downloading them, so `cublas64_13.dll` was loaded from both the install folder and the
+toolkit; no error came of it. The log line for Kokoro on the CPU said "Force CPU mode requested by user config"
+while the cause was the speech memory budget; the line now names both causes.
+
+#### What this run does not prove
+
+The App, a Windows machine without the CUDA Toolkit, the Vulkan and CUDA 12 packs, big models (the disk had
+26 GB free), long soak. Why `cudart64_13.dll` from the install folder was not seen loaded is `?`.
+
+Logs: [`test/cloud/runs/2026-12-01-run88-windows-0.2.0-e2e/`](../cloud/runs/2026-12-01-run88-windows-0.2.0-e2e/).
 
 <a id="run-87"></a>
 

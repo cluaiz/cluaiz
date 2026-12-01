@@ -1,0 +1,6 @@
+﻿Owner setup proof (run88, 2026-12-01)
+%USERPROFILE%\.cluaiz before: 377 items, 47247831854 bytes; listing (path|length|mtime) SHA-256 73D64E5F6AF33BD19185CDDA85B3A097D02D92913F1E34E6EF7935E543A832EA
+%USERPROFILE%\.cluaiz after : 377 items, 47247831854 bytes; listing SHA-256 73D64E5F6AF33BD19185CDDA85B3A097D02D92913F1E34E6EF7935E543A832EA
+User PATH: recorded before install (2153 chars); installer appended C:\Users\<user>\AppData\Local\Temp\cluaiz-run88\bin; restored right after install; at the end equal to the recorded value: True
+Temp folder %TEMP%\cluaiz-run88 deleted: True; installer temp folders cluaiz-install-* left: 0
+Port 8011 listening after stop: False; cluaiz processes left: none

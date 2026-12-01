@@ -1,0 +1,2 @@
+﻿cluaiz 0.2.0 (alpha)
+exit=0

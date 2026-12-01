@@ -1,0 +1,119 @@
+
+
+           ██████╗██╗     ██╗   ██╗ █████╗ ██╗███████╗
+          ██╔════╝██║     ██║   ██║██╔══██╗██║╚══███╔╝
+          ██║     ██║     ██║   ██║███████║██║  ███╔╝ 
+          ██║     ██║     ██║   ██║██╔══██║██║ ███╔╝  
+          ╚██████╗███████╗╚██████╔╝██║  ██║██║███████╗
+           ╚═════╝╚══════╝ ╚═════╝ ╚═╝  ╚═╝╚═╝╚══════╝
+
+  Installing cluaiz...
+
+
+  [36m[1/8] [0mChecking this system
+  [32m[DONE] [0mPlatform win-x64, requested GPU: cuda
+
+  [36m[2/8] [0mFinding the release
+  [32m[DONE] [0mRelease v0.2.0 (win-x64, GPU: cuda)
+
+  [36m[3/8] [0mReading the package manifest
+  SHA256SUMS.txt
+  ⠋ [--------------------] --% | 0.0 B / unknown
+  Left unknown | 0.0 B/s | File ETA --
+    [####################] 100% | 1.8 KiB / 1.8 KiB
+  Left 0.0 B | 1.0 KiB/s | File ETA ~0s
+  [90m- NVIDIA: CUDA 13 drivers[0m
+
+  [36m[4/8] [0mDownloading packages (0/4 verified)
+  Package 1/4: cluaiz-0.2.0-win-x64.zip
+  cluaiz-0.2.0-win-x64.zip
+  ⠋ [--------------------] --% | 0.0 B / unknown
+  Left unknown | 0.0 B/s | File ETA --
+  ⠋ [#########-----------]  45% | 20.5 MiB / 44.8 MiB
+  Left 24.2 MiB | 3.9 MiB/s | File ETA ~7s
+    [####################] 100% | 44.8 MiB / 44.8 MiB
+  Left 0.0 B | 5.1 MiB/s | File ETA ~0s
+  Checking SHA-256: cluaiz-0.2.0-win-x64.zip
+  [32m[DONE] [0mcluaiz-0.2.0-win-x64.zip (checksum OK; 1/4 verified)
+  Package 2/4: cluaiz-0.2.0-win-x64-llama-cuda13.zip
+  cluaiz-0.2.0-win-x64-llama-cuda13.zip
+  ⠋ [--------------------] --% | 0.0 B / unknown
+  Left unknown | 0.0 B/s | File ETA --
+  ⠋ [##------------------]  11% | 20.0 MiB / 168.3 MiB
+  Left 148.3 MiB | 3.8 MiB/s | File ETA ~39s
+  ⠏ [#####---------------]  29% | 50.0 MiB / 168.3 MiB
+  Left 118.3 MiB | 4.8 MiB/s | File ETA ~25s
+  ⠏ [##########----------]  52% | 88.4 MiB / 168.3 MiB
+  Left 79.9 MiB | 5.7 MiB/s | File ETA ~14s
+  ⠏ [###############-----]  75% | 127.6 MiB / 168.3 MiB
+  Left 40.7 MiB | 6.2 MiB/s | File ETA ~7s
+    [####################] 100% | 168.3 MiB / 168.3 MiB
+  Left 0.0 B | 6.7 MiB/s | File ETA ~0s
+  Checking SHA-256: cluaiz-0.2.0-win-x64-llama-cuda13.zip
+  [32m[DONE] [0mcluaiz-0.2.0-win-x64-llama-cuda13.zip (checksum OK; 2/4 verified)
+  Package 3/4: cluaiz-0.2.0-win-x64-cudart13.zip
+  cluaiz-0.2.0-win-x64-cudart13.zip
+  ⠋ [--------------------] --% | 0.0 B / unknown
+  Left unknown | 0.0 B/s | File ETA --
+  ⠋ [#-------------------]   5% | 23.8 MiB / 403.9 MiB
+  Left 380.1 MiB | 4.6 MiB/s | File ETA ~84s
+  ⠋ [##------------------]  13% | 55.3 MiB / 403.9 MiB
+  Left 348.6 MiB | 5.4 MiB/s | File ETA ~66s
+  ⠋ [####----------------]  21% | 86.6 MiB / 403.9 MiB
+  Left 317.4 MiB | 5.6 MiB/s | File ETA ~57s
+  ⠋ [######--------------]  34% | 138.1 MiB / 403.9 MiB
+  Left 265.8 MiB | 6.7 MiB/s | File ETA ~40s
+  ⠋ [#########-----------]  45% | 181.9 MiB / 403.9 MiB
+  Left 222.0 MiB | 7.1 MiB/s | File ETA ~32s
+  ⠋ [##########----------]  52% | 210.4 MiB / 403.9 MiB
+  Left 193.5 MiB | 6.8 MiB/s | File ETA ~29s
+  ⠋ [#############-------]  65% | 263.9 MiB / 403.9 MiB
+  Left 140.0 MiB | 7.3 MiB/s | File ETA ~20s
+  ⠋ [##############------]  74% | 299.3 MiB / 403.9 MiB
+  Left 104.7 MiB | 7.3 MiB/s | File ETA ~15s
+  ⠋ [################----]  84% | 339.4 MiB / 403.9 MiB
+  Left 64.5 MiB | 7.3 MiB/s | File ETA ~9s
+  ⠋ [###################-]  96% | 390.3 MiB / 403.9 MiB
+  Left 13.6 MiB | 7.6 MiB/s | File ETA ~2s
+    [####################] 100% | 403.9 MiB / 403.9 MiB
+  Left 0.0 B | 7.7 MiB/s | File ETA ~0s
+  Checking SHA-256: cluaiz-0.2.0-win-x64-cudart13.zip
+  [32m[DONE] [0mcluaiz-0.2.0-win-x64-cudart13.zip (checksum OK; 3/4 verified)
+  Package 4/4: cluaiz-0.2.0-win-x64-onnx-cuda13.zip
+  cluaiz-0.2.0-win-x64-onnx-cuda13.zip
+  ⠋ [--------------------] --% | 0.0 B / unknown
+  Left unknown | 0.0 B/s | File ETA --
+  ⠋ [##------------------]  14% | 21.4 MiB / 146.0 MiB
+  Left 124.7 MiB | 4.1 MiB/s | File ETA ~31s
+  ⠋ [########------------]  40% | 59.8 MiB / 146.0 MiB
+  Left 86.3 MiB | 5.8 MiB/s | File ETA ~15s
+  ⠋ [############--------]  62% | 90.6 MiB / 146.0 MiB
+  Left 55.4 MiB | 5.8 MiB/s | File ETA ~10s
+  ⠋ [################----]  84% | 122.9 MiB / 146.0 MiB
+  Left 23.1 MiB | 6.0 MiB/s | File ETA ~4s
+    [####################] 100% | 146.0 MiB / 146.0 MiB
+  Left 0.0 B | 6.0 MiB/s | File ETA ~0s
+  Checking SHA-256: cluaiz-0.2.0-win-x64-onnx-cuda13.zip
+  [32m[DONE] [0mcluaiz-0.2.0-win-x64-onnx-cuda13.zip (checksum OK; 4/4 verified)
+
+  [36m[5/8] [0mInstalling into C:\Users\<user>\AppData\Local\Temp\cluaiz-run88\bin
+  Extracting 1/4: cluaiz-0.2.0-win-x64.zip
+  Extracting 2/4: cluaiz-0.2.0-win-x64-llama-cuda13.zip
+  Extracting 3/4: cluaiz-0.2.0-win-x64-cudart13.zip
+  Extracting 4/4: cluaiz-0.2.0-win-x64-onnx-cuda13.zip
+  [32m[DONE] [0mInstalled into C:\Users\<user>\AppData\Local\Temp\cluaiz-run88\bin
+
+  [36m[6/8] [0mPreparing runtime and PATH
+  [90mOpen a new terminal to use 'cluaiz'[0m
+  [32m[DONE] [0mRuntime and PATH ready
+
+  [36m[7/8] [0mVerifying the installed Engine
+cluaiz 0.2.0 (alpha)
+
+  [36m[8/8] [0mInstalling the App
+  [90m- Skipped (Engine only). Get the App later: https://github.com/cluaiz/cluaiz-app/releases[0m
+
+  [32m[DONE] Cluaiz is installed (8/8 stages complete).[0m
+  [90mNext: cluaiz pull <model>   then   cluaiz run <model>[0m
+
+exit=0 seconds=135

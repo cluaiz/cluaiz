@@ -1,0 +1,151 @@
+﻿2026-12-01T09:58:48.082322Z  INFO 🛠️ Initializing Tools Engine (Registry & Governance)...
+2026-12-01T09:58:48.699107Z  INFO ⚡ NVIDIA GPU hardware acceleration verified.
+2026-12-01T09:58:48.731859Z  INFO NVIDIA CUDA + cuDNN 9 runtime libraries not installed yet; ONNX models run without CUDA until they are (run `cluaiz calibrate` to install them now)
+Starting the Cluaiz API server on http://localhost:8011 ...
+2026-12-01T09:58:48.740126Z  INFO 🔒 [Auth] Initialized local session secret at C:\Users\<user>\AppData\Local\Temp\cluaiz-run88\home\session.token
+2026-12-01T09:58:48.940914Z  INFO 🧩 [Llama-Engine] Backends loaded; GPU offload available
+2026-12-01T09:58:48.955081Z  INFO 🌐 Cluaiz API Server running on http://127.0.0.1:8011
+2026-12-01T09:59:01.619111Z  INFO 🤖 [API] Model override requested. Resolved 'qwen3-4b-gguf-Q4_K_M' to "C:\\Users\\<user>\\AppData\\Local\\Temp\\cluaiz-run88\\home\\models\\chat\\qwen3-4b-gguf-Q4_K_M\\Qwen3-4B-Q4_K_M.gguf"
+2026-12-01T09:59:02.272773Z  INFO 📐 [EngineHost] llama.cpp dry run, full GPU at 4096 tokens: model 2.32 + context 0.30 + compute 0.31 = 2.94 GB vs estimate 2.91 GB (+0.03) in 583 ms
+2026-12-01T09:59:02.294359Z  INFO 
+╔════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╗
+║                                           CLUAIZ RESOURCE EXECUTION PLAN                                           ║
+╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ [MODEL]
+║   • Model ID        : qwen3-4b-gguf-Q4_K_M
+║   • Architecture    : qwen3 | 36 layers | heads 32 | KV heads 8 | head size K 128 / V 128 | dense
+║   • Weights         : file 2.50 GB (as Hugging Face counts it) | input embeddings 0.30 GB (always CPU) | output head 0.30 GB | vocab 151936
+╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ [CONTEXT]
+║   • Native limit    : 40960 tokens
+║   • Active context  : 8192 tokens, KV Kv8 (Auto: 8192 tokens, KV Kv8; the model does not fit on one device, so it is split)
+╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ [HARDWARE]
+║   • GPU             : NVIDIA GeForce RTX 3050 A Laptop GPU | free 2.46 of 4.00 GB | buffer kept free 0.15 GB (tight gap: 0.15 GB instead of 0.50 GB, because the usual gap would put less of the model on the GPU; a load that fails steps back one placement)
+║   • RAM             : free 8.04 of 23.69 GB | Cluaiz may use 6.95 GB
+╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ [PLACEMENT]
+║   • Mode            : GPU + RAM split
+║   • llama.cpp       : n_gpu_layers = 25 | n_cpu_moe = 0 | n_ctx = 8192 | KV Kv8 | offload_kqv = 1 | op_offload = 1
+║   • Blocks          : 24 on GPU, 12 in RAM (of 36)
+║   • VRAM            : 2.35 GB (weights + KV 0.40 + logits)
+║   • RAM             : 1.17 GB (incl. KV 0.20)
+║   • Reason         : GPU + RAM split: 24 / 36 blocks + output head on GPU (2.35 GB), 12 blocks in RAM; 0.15 GB of VRAM kept free instead of 0.50 GB: with the usual gap it would be GPU + RAM split
+║   • Speed           : not measured (chosen by rule order; cluaiz bench --placements measures it)
+╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ [CANDIDATES]
+║   • Full GPU         [NO]       VRAM  3.23 GB | RAM  0.30 GB | does not fit in VRAM: weights 2.32 + KV 0.60 + buffers 0.32 = 3.23 GB vs usable VRAM 2.37 GB
+║   • GPU + RAM split  [FITS]     VRAM  2.35 GB | RAM  1.17 GB | 24 / 36 blocks + output head on GPU (2.35 GB), 12 blocks in RAM
+║   • CPU only         [FITS]     VRAM  0.00 GB | RAM  3.21 GB | weights 2.32 + KV 0.60 + logits 0.29 = 3.21 GB in RAM
+╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ [SETTINGS]
+║   • batch 512 / ubatch 512 | threads 8 / batch 8 | flash attention Auto | KV setting Auto -> used Kv8 | mmap true
+╚════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╝
+
+2026-12-01T09:59:02.296503Z  INFO 🔮 [MTP] Auto: off (its memory would not fit next to this placement)
+2026-12-01T09:59:02.297260Z  INFO 📊 [Native-Llama] FFI Parameters: n_gpu_layers = 25, load_mode = 1, n_threads = 8, n_threads_batch = 8
+2026-12-01T09:59:02.297481Z  INFO 🧬 [Native-Llama] Loading model: C:\Users\<user>\AppData\Local\Temp\cluaiz-run88\home\models\chat\qwen3-4b-gguf-Q4_K_M\Qwen3-4B-Q4_K_M.gguf | ctx: 8192 tokens
+2026-12-01T09:59:02.526780Z  WARN [llama.cpp] load: control-looking token: 128247 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+2026-12-01T09:59:04.052589Z  INFO 🧬 [Native-Llama] Starting DNA Discovery for: "C:\\Users\\<user>\\AppData\\Local\\Temp\\cluaiz-run88\\home\\models\\chat\\qwen3-4b-gguf-Q4_K_M"
+2026-12-01T09:59:04.094930Z  INFO 🧠 [Native-Llama] llama.cpp detected native thinking start tag: "<think>"
+2026-12-01T09:59:04.095301Z  INFO 🧠 [Native-Llama] llama.cpp detected native thinking end tag: "</think>"
+2026-12-01T09:59:04.095515Z  INFO 🎯 [Native-Llama] Hardware Handshake: Context Window strictly locked to: 8192 tokens
+2026-12-01T09:59:04.095717Z  INFO 🧠 [Native-Llama] op_offload = 1
+2026-12-01T09:59:04.096032Z  INFO 🧠 [Native-Llama] KV Cache offloaded to dedicated GPU VRAM (Single Source of Truth).
+2026-12-01T09:59:04.096283Z  INFO 🔍 [Native-Llama] Model Header Truth: is_pure_recurrent=false
+2026-12-01T09:59:04.096466Z  INFO ⚡ [Native-Llama] flash_attn_type=-1 (-1 auto, 0 off, 1 on), threads 8/8
+2026-12-01T09:59:05.193431Z  INFO 🔍 [EngineHost] VRAM planned 2.35 GB, taken 2.29 GB | n_ctx planned 8192 created 8192 | n_gpu_layers 25 n_cpu_moe 0
+2026-12-01T09:59:05.194941Z  INFO ✅ [EngineHost] Model successfully loaded into unified process space: C:\Users\<user>\AppData\Local\Temp\cluaiz-run88\home\models\chat\qwen3-4b-gguf-Q4_K_M\Qwen3-4B-Q4_K_M.gguf
+2026-12-01T09:59:05.232009Z  INFO 🧮 [Tokens] Conversation 6 tokens (1 messages) counted in 0.14 ms
+2026-12-01T09:59:05.238071Z  INFO ⏱️ [Preflight] 3623 ms total | model load 3562 ms | registry + template + tags 19 ms | skills + tools 6 ms | rest 0 ms
+2026-12-01T09:59:05.250033Z  INFO 📝 [NativeTemplate] llama.cpp native common template rendered prompt (104 bytes) in 0 ms
+2026-12-01T09:59:05.521748Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+2026-12-01T09:59:05.551781Z  INFO 🎲 [Native-Llama] Dynamic Sampler Chain (Penalties -> Top-K(40) -> Top-P(0.95) -> Min-P(0.05) -> Temp(0.8) -> Dist): seed=1796119145
+2026-12-01T09:59:08.143442Z  INFO 🛑 [NativeStream] EOG reached for token=151645. Gracefully terminating generation.
+2026-12-01T09:59:08.173870Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-01T09:59:08.174405Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 18 tokens in 301 ms (59.72 t/s) | generation 50 tokens in 2557 ms (19.56 t/s)
+2026-12-01T09:59:08.175036Z  INFO 🧠 [Context] prompt 18 tokens (0 from the cache) | context 68 of 8192 | stop eos
+2026-12-01T09:59:08.276327Z  INFO 🤖 [API] Model override requested. Resolved 'qwen3-4b-gguf-Q4_K_M' to "C:\\Users\\<user>\\AppData\\Local\\Temp\\cluaiz-run88\\home\\models\\chat\\qwen3-4b-gguf-Q4_K_M\\Qwen3-4B-Q4_K_M.gguf"
+2026-12-01T09:59:08.313240Z  INFO 📏 [EngineHost] The loaded model now takes -0.06 GB over its estimate; learned for its next load
+2026-12-01T09:59:08.326541Z  INFO 🧮 [Tokens] Conversation 2111 tokens (1 messages) counted in 5.61 ms
+2026-12-01T09:59:08.328246Z  INFO ⏱️ [Preflight] 56 ms total | model load 20 ms | registry + template + tags 6 ms | skills + tools 7 ms | rest 0 ms
+2026-12-01T09:59:08.329601Z  INFO 📝 [NativeTemplate] llama.cpp native common template rendered prompt (11451 bytes) in 0 ms
+2026-12-01T09:59:10.207571Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+2026-12-01T09:59:10.237522Z  INFO 🎲 [Native-Llama] Dynamic Sampler Chain (Penalties -> Top-K(40) -> Top-P(0.95) -> Min-P(0.05) -> Temp(0.8) -> Dist): seed=1796119150
+2026-12-01T09:59:12.105712Z  INFO 🛑 [NativeStream] EOG reached for token=151645. Gracefully terminating generation.
+2026-12-01T09:59:12.135853Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-01T09:59:12.136197Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 2120 tokens in 1901 ms (1114.94 t/s) | generation 27 tokens in 1849 ms (14.60 t/s)
+2026-12-01T09:59:12.136518Z  INFO 🧠 [Context] prompt 2123 tokens (3 from the cache) | context 2150 of 8192 | stop eos
+2026-12-01T09:59:12.412313Z  INFO TTS package load admission (estimates, not a reservation) model=kokoro-82m-v1.0-onnx-UINT8 gpu=false host_estimate_bytes=1251206456 device_estimate_bytes=0
+2026-12-01T09:59:12.540504Z  INFO 📦 [ONNX Engine] Loading primary model from: \\?\C:\Users\<user>\AppData\Local\Temp\cluaiz-run88\home\models\tts\kokoro-82m-v1.0-onnx-UINT8\model_uint8.onnx (pool_size: 1)
+2026-12-01T09:59:12.573329Z  INFO ⚙️ [ONNX Config] Force CPU mode requested by user config.
+2026-12-01T09:59:14.806319Z  INFO ⚙️ [Sovereign-Cascade] ONNX Session [0] committed on Tier 3 (CPU Thread Pool).
+2026-12-01T09:59:14.842245Z  INFO ✅ [ONNX Pool] 1 session(s) loaded and ready.
+2026-12-01T09:59:14.872925Z  INFO 🎙️ [Kokoro Handler] Voice 'af_heart' for language 'en-us'
+2026-12-01T09:59:14.886316Z  INFO 📖 [Lexicon] Downloading en_US.txt (3180267 bytes)
+2026-12-01T09:59:16.366285Z  INFO 📖 [Lexicon] Saved 125927 words to "C:\\Users\\<user>\\AppData\\Local\\Temp\\cluaiz-run88\\home\\data\\lexicons\\en_US-2af6f154.bin"
+2026-12-01T09:59:16.474184Z  INFO 📖 [Lexicon] Loaded 125927 words for 'en-us' from en_US.txt
+2026-12-01T09:59:17.374078Z  INFO 🔤 [G2P Router] Dictionary rewritten into the model's 'misaki' phoneme symbols
+2026-12-01T09:59:18.618751Z  INFO CUDA/cuDNN 9 runtime libraries not yet present; spawning background provisioning thread and using CPU/DirectML for the current session drivers_dir="C:\\Users\\<user>\\AppData\\Local\\Temp\\cluaiz-run88\\home\\bin"
+  ⬇️  [Cluaiz CUDA Setup] Downloading NVIDIA cudnn v9.13.0.50 (cuda13, 322.3 MB)...
+2026-12-01T09:59:18.762177Z  INFO Downloading NVIDIA runtime archive for ONNX CUDA Execution Provider component=cudnn version=9.13.0.50 cuda_variant=cuda13 platform=windows-x86_64 bytes=337906764
+2026-12-01T09:59:21.716872Z  INFO DirectML provider registered and session created
+2026-12-01T09:59:23.529749Z  WARN Some nodes were not assigned to the preferred execution providers which may or may not have an negative impact on performance. e.g. ORT explicitly assigns shape related ops to CPU to improve perf.
+2026-12-01T09:59:24.745298Z  INFO DirectML provider registered and session created
+2026-12-01T09:59:26.396400Z  WARN Some nodes were not assigned to the preferred execution providers which may or may not have an negative impact on performance. e.g. ORT explicitly assigns shape related ops to CPU to improve perf.
+2026-12-01T09:59:27.519056Z  INFO DirectML provider registered and session created
+2026-12-01T09:59:27.534368Z  INFO 📏 [ONNX] onnx:whisper-large-v3-turbo-INT8:speech_to_text:other filled the GPU (0.09 GB free after it); kept as needing at least 0.15 GB
+2026-12-01T09:59:27.535745Z  INFO ONNX on the CPU: it filled the GPU model=whisper-large-v3-turbo-INT8 task="speech_to_text"
+2026-12-01T09:59:41.511432Z  INFO 📊 [Native-Llama] FFI Parameters: n_gpu_layers = 0, load_mode = 1, n_threads = 8, n_threads_batch = 8
+2026-12-01T09:59:41.541684Z  INFO 🧬 [Native-Llama] Loading model: \\?\C:\Users\<user>\AppData\Local\Temp\cluaiz-run88\home\models\embedding\bge-m3-q8_0-gguf\bge-m3-q8_0.gguf | ctx: 512 tokens
+2026-12-01T09:59:42.229972Z  WARN [llama.cpp] load: model vocab missing newline token, using special_pad_id instead
+2026-12-01T09:59:42.647748Z  INFO 🧬 [Native-Llama] Starting DNA Discovery for: "\\\\?\\C:\\Users\\<user>\\AppData\\Local\\Temp\\cluaiz-run88\\home\\models\\embedding\\bge-m3-q8_0-gguf"
+2026-12-01T09:59:42.681587Z  INFO 🎯 [Native-Llama] Hardware Handshake: Context Window strictly locked to: 512 tokens
+2026-12-01T09:59:42.681951Z  INFO 🔍 [Native-Llama] Model Header Truth: is_pure_recurrent=false
+2026-12-01T09:59:42.682166Z  INFO ⚡ [Native-Llama] flash_attn_type=-1 (-1 auto, 0 off, 1 on), threads 8/8
+2026-12-01T09:59:42.691663Z  WARN [llama.cpp] init: embeddings required but some input tokens were not marked as outputs -> overriding
+2026-12-01T09:59:42.962595Z  INFO 🤖 [API] Model override requested. Resolved 'qwen3-4b-gguf-Q4_K_M' to "C:\\Users\\<user>\\AppData\\Local\\Temp\\cluaiz-run88\\home\\models\\chat\\qwen3-4b-gguf-Q4_K_M\\Qwen3-4B-Q4_K_M.gguf"
+2026-12-01T09:59:42.999212Z  INFO 🧮 [Tokens] Conversation 6 tokens (1 messages) counted in 0.00 ms
+2026-12-01T09:59:43.000151Z  INFO ⏱️ [Preflight] 42 ms total | model load 0 ms | registry + template + tags 6 ms | skills + tools 0 ms | rest 0 ms
+2026-12-01T09:59:43.001679Z  INFO 📝 [NativeTemplate] llama.cpp native common template rendered prompt (104 bytes) in 0 ms
+2026-12-01T09:59:43.239297Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+2026-12-01T09:59:43.269225Z  INFO 🎲 [Native-Llama] Dynamic Sampler Chain (Penalties -> Top-K(40) -> Top-P(0.95) -> Min-P(0.05) -> Temp(0.8) -> Dist): seed=1796119183
+2026-12-01T09:59:46.786847Z  INFO 🛑 [NativeStream] EOG reached for token=151645. Gracefully terminating generation.
+2026-12-01T09:59:47.048279Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-01T09:59:47.542825Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 15 tokens in 549 ms (27.31 t/s) | generation 62 tokens in 3193 ms (19.42 t/s)
+2026-12-01T09:59:47.939222Z  INFO 🧠 [Context] prompt 18 tokens (3 from the cache) | context 80 of 8192 | stop eos
+2026-12-01T09:59:48.419130Z  INFO 🎙️ [Kokoro Handler] Voice 'af_heart' for language 'en-us'
+2026-12-01T09:59:49.457252Z  INFO ONNX back to the GPU: there is room for it now model=whisper-large-v3-turbo-INT8 task="speech_to_text"
+2026-12-01T09:59:49.858479Z  INFO ONNX on the GPU: it took 0.15 GB there, 0.80 GB is free model=whisper-large-v3-turbo-INT8 task="speech_to_text"
+2026-12-01T10:00:16.706185Z  INFO DirectML provider registered and session created
+2026-12-01T10:00:20.874629Z  WARN Some nodes were not assigned to the preferred execution providers which may or may not have an negative impact on performance. e.g. ORT explicitly assigns shape related ops to CPU to improve perf.
+2026-12-01T10:00:21.565865Z  INFO DirectML provider registered and session created
+2026-12-01T10:00:32.160187Z  WARN Some nodes were not assigned to the preferred execution providers which may or may not have an negative impact on performance. e.g. ORT explicitly assigns shape related ops to CPU to improve perf.
+2026-12-01T10:00:33.415497Z  INFO DirectML provider registered and session created
+2026-12-01T10:00:33.618736Z  INFO 📏 [ONNX] onnx:whisper-large-v3-turbo-INT8:speech_to_text:other filled the GPU (0.09 GB free after it); kept as needing at least 0.80 GB
+2026-12-01T10:00:33.713869Z  INFO ONNX on the CPU: it filled the GPU model=whisper-large-v3-turbo-INT8 task="speech_to_text"
+  ✅  [Cluaiz CUDA Setup] Installed cudnn v9.13.0.50 into "C:\\Users\\<user>\\AppData\\Local\\Temp\\cluaiz-run88\\home\\bin"
+2026-12-01T10:00:52.695872Z  INFO NVIDIA CUDA and cuDNN 9 runtime libraries installed into engine drivers directory cuda_variant=cuda13 cuda_version=13.0.0 cudnn_version=9.13.0.50 drivers_dir="C:\\Users\\<user>\\AppData\\Local\\Temp\\cluaiz-run88\\home\\bin"
+2026-12-01T10:01:12.106776Z  INFO 🤖 [API] Model override requested. Resolved 'qwen3-4b-gguf-Q4_K_M' to "C:\\Users\\<user>\\AppData\\Local\\Temp\\cluaiz-run88\\home\\models\\chat\\qwen3-4b-gguf-Q4_K_M\\Qwen3-4B-Q4_K_M.gguf"
+2026-12-01T10:01:12.156531Z  INFO 🧮 [Tokens] Conversation 6 tokens (1 messages) counted in 0.00 ms
+2026-12-01T10:01:12.269305Z  INFO ⏱️ [Preflight] 166 ms total | model load 0 ms | registry + template + tags 8 ms | skills + tools 112 ms | rest 0 ms
+2026-12-01T10:01:12.387579Z  INFO 📝 [NativeTemplate] llama.cpp native common template rendered prompt (104 bytes) in 0 ms
+2026-12-01T10:01:12.473322Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+2026-12-01T10:01:12.576509Z  INFO 🎲 [Native-Llama] Dynamic Sampler Chain (Penalties -> Top-K(40) -> Top-P(0.95) -> Min-P(0.05) -> Temp(0.8) -> Dist): seed=1796119272
+2026-12-01T10:01:15.329344Z  INFO 🛑 [NativeStream] EOG reached for token=151645. Gracefully terminating generation.
+2026-12-01T10:01:15.373653Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-01T10:01:15.432462Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 1 tokens in 0 ms (0.00 t/s) | generation 55 tokens in 2904 ms (18.94 t/s)
+2026-12-01T10:01:15.432915Z  INFO 🧠 [Context] prompt 18 tokens (17 from the cache) | context 72 of 8192 | stop eos
+2026-12-01T10:01:15.538499Z  INFO 🎙️ [Kokoro Handler] Voice 'af_heart' for language 'en-us'
+2026-12-01T10:01:22.998660Z  INFO 🤖 [API] Model override requested. Resolved 'qwen3-4b-gguf-Q4_K_M' to "C:\\Users\\<user>\\AppData\\Local\\Temp\\cluaiz-run88\\home\\models\\chat\\qwen3-4b-gguf-Q4_K_M\\Qwen3-4B-Q4_K_M.gguf"
+2026-12-01T10:01:23.021369Z  INFO 🧮 [Tokens] Conversation 6 tokens (1 messages) counted in 0.00 ms
+2026-12-01T10:01:23.022538Z  INFO ⏱️ [Preflight] 30 ms total | model load 0 ms | registry + template + tags 6 ms | skills + tools 1 ms | rest 0 ms
+2026-12-01T10:01:23.024211Z  INFO 📝 [NativeTemplate] llama.cpp native common template rendered prompt (104 bytes) in 1 ms
+2026-12-01T10:01:23.111615Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+2026-12-01T10:01:23.115450Z  INFO 🎲 [Native-Llama] Dynamic Sampler Chain (Penalties -> Top-K(40) -> Top-P(0.95) -> Min-P(0.05) -> Temp(0.8) -> Dist): seed=1796119283
+2026-12-01T10:01:25.838452Z  INFO 🛑 [NativeStream] EOG reached for token=151645. Gracefully terminating generation.
+2026-12-01T10:01:25.851195Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-01T10:01:25.851415Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 1 tokens in 0 ms (0.00 t/s) | generation 52 tokens in 2780 ms (18.71 t/s)
+2026-12-01T10:01:25.851667Z  INFO 🧠 [Context] prompt 18 tokens (17 from the cache) | context 69 of 8192 | stop eos
+2026-12-01T10:01:25.971457Z  INFO 🎙️ [Kokoro Handler] Voice 'af_heart' for language 'en-us'
+2026-12-01T10:02:15.026743Z  INFO 🎙️ [Kokoro Handler] Voice 'af_heart' for language 'en-us'
