@@ -236,7 +236,7 @@ impl OnnxEngine {
         // CPU straight away instead of a GPU attempt that fails and reloads on the CPU
         if onnx_meta.n_gpu_layers == 0 {
             use_gpu = false;
-            tracing::info!("⚙️ [ONNX Config] Force CPU mode requested by user config.");
+            tracing::info!("⚙️ [ONNX Config] n_gpu_layers is 0 (a setting or the speech memory budget): running on the CPU.");
         } else if onnx_meta.n_gpu_layers == -1 && free_vram_gb <= required_vram {
             use_gpu = false;
             tracing::info!("📡 [Telemetry] {:.1}GB VRAM free, {:.1}GB needed: running on the CPU.", free_vram_gb, required_vram);
@@ -473,7 +473,7 @@ impl OnnxEngine {
         // Same rule as the main graph: the GPU when the encoder fits in the free VRAM, else the CPU
         if onnx_meta.n_gpu_layers == 0 {
             use_gpu = false;
-            tracing::info!("⚙️ [ONNX Config] Force CPU mode requested by user for Encoder.");
+            tracing::info!("⚙️ [ONNX Config] Encoder: n_gpu_layers is 0 (a setting or the speech memory budget): running on the CPU.");
         } else if onnx_meta.n_gpu_layers == -1 && free_vram_gb <= required_vram {
             use_gpu = false;
             tracing::info!("📡 [Telemetry] Encoder: {:.1}GB VRAM free, {:.1}GB needed: running on the CPU.", free_vram_gb, required_vram);

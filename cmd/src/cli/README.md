@@ -114,7 +114,8 @@ flowchart LR
   stdin or the file; `test` sends one short request of the model's kind
   (`cluaiz_api::providers::test`).
 - `flow.rs`: `cluaiz flow …` through the running server's `flows.*` methods (Automation runs in
-  the server).
+  the server). `save` and `enable` ask before allowing a flow's permissions; the answer drops a leading byte
+  order mark, because Windows PowerShell 5.1 sends one before a piped `y` (run 88).
 - `server.rs`: requests to a running `cluaiz serve`: the server's port rule and the session token
   the server writes for local clients.
 - `ps.rs`: the model a running server has loaded.

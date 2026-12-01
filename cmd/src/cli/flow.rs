@@ -212,6 +212,13 @@ async fn task_outcome(started: &Value, method: &str) -> Result<std::result::Resu
     }
 }
 
+/// A yes to a permission prompt. Windows PowerShell 5.1 puts a byte order mark before text it
+/// pipes into a program (`"y" | cluaiz flow save ...` sends EF BB BF 79 0D 0A), so the mark is
+/// dropped before the answer is read; otherwise a piped "y" is taken as a no.
+fn said_yes(answer: &str) -> bool {
+    matches!(answer.trim().trim_start_matches('\u{feff}').trim(), "y" | "Y" | "yes")
+}
+
 fn write_out(out: &str, text: &str) -> Result<()> {
     std::fs::write(out, text).map_err(|e| eyre!("cannot write {out}: {e}"))?;
     println!("written to {}; save it with `cluaiz flow save {out}`", out.bold());
@@ -279,7 +286,7 @@ pub async fn execute(command: FlowCommand) -> Result<()> {
                     std::io::stdout().flush()?;
                     let mut answer = String::new();
                     std::io::stdin().read_line(&mut answer)?;
-                    if !matches!(answer.trim(), "y" | "Y" | "yes") {
+                    if !said_yes(&answer) {
                         return Err(eyre!("not saved: the permissions were not allowed"));
                     }
                     params["permissions_confirmed"] = json!(true);
@@ -333,7 +340,7 @@ pub async fn execute(command: FlowCommand) -> Result<()> {
                     std::io::stdout().flush()?;
                     let mut answer = String::new();
                     std::io::stdin().read_line(&mut answer)?;
-                    if !matches!(answer.trim(), "y" | "Y" | "yes") {
+                    if !said_yes(&answer) {
                         return Err(eyre!("not enabled: the permissions were not allowed"));
                     }
                     let mut params = params;
@@ -441,4 +448,19 @@ pub async fn execute(command: FlowCommand) -> Result<()> {
         }
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::said_yes;
+
+    #[test]
+    fn a_piped_yes_with_a_byte_order_mark_counts() {
+        assert!(said_yes("\u{feff}y\r\n"));
+        assert!(said_yes("y\n"));
+        assert!(said_yes(" yes "));
+        assert!(!said_yes("\u{feff}\r\n"));
+        assert!(!said_yes("n\n"));
+        assert!(!said_yes(""));
+    }
 }
