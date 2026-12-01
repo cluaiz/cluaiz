@@ -1,0 +1,33 @@
+2026-12-01T08:46:12.297923Z  INFO NVIDIA CUDA + cuDNN 9 runtime libraries not installed yet; ONNX models run without CUDA until they are (run `cluaiz calibrate` to install them now)
+2026-12-01T08:46:14.351336Z  INFO 🧩 [Llama-Engine] Backends loaded; GPU offload available
+║                                           CLUAIZ RESOURCE EXECUTION PLAN                                           ║
+║   • Mode            : Full GPU
+║   • Reason         : Full GPU: weights 2.32 + KV 2.25 + buffers 0.32 = 4.89 GB vs usable VRAM 21.58 GB
+║ [CANDIDATES]
+║   • Full GPU         [FITS]     VRAM  4.89 GB | RAM  0.30 GB | weights 2.32 + KV 2.25 + buffers 0.32 = 4.89 GB vs usable VRAM 21.58 GB
+2026-12-01T08:46:31.543867Z  INFO 📏 [EngineHost] The loaded model now takes +0.05 GB over its estimate; learned for its next load
+║                                           CLUAIZ RESOURCE EXECUTION PLAN                                           ║
+║   • Mode            : Full GPU
+║   • Reason         : Full GPU: weights 6.79 + KV 1.47 + buffers 0.55 = 8.81 GB vs usable VRAM 21.37 GB
+║ [CANDIDATES]
+║   • Full GPU         [FITS]     VRAM  8.81 GB | RAM  0.77 GB | weights 6.79 + KV 1.47 + buffers 0.55 = 8.81 GB vs usable VRAM 21.37 GB
+2026-12-01T08:47:18.453581Z  INFO 📏 [EngineHost] The loaded model now takes +0.02 GB over its estimate; learned for its next load
+║                                           CLUAIZ RESOURCE EXECUTION PLAN                                           ║
+║   • Mode            : Full GPU
+║   • Reason         : Full GPU: weights 12.99 + KV 2.50 + buffers 0.30 = 15.79 GB vs usable VRAM 21.37 GB
+║ [CANDIDATES]
+║   • Full GPU         [FITS]     VRAM 15.79 GB | RAM  0.35 GB | weights 12.99 + KV 2.50 + buffers 0.30 = 15.79 GB vs usable VRAM 21.37 GB
+2026-12-01T08:49:12.344567Z  INFO CUDA/cuDNN 9 runtime libraries not yet present; spawning background provisioning thread and using CPU/DirectML for the current session drivers_dir="/home/<user>/ch/bin"
+2026-12-01T08:49:48.873367Z  INFO 📏 [Embedding] bge-m3-q8_0-gguf took 0.33 GB on the GPU, -0.78 GB over its estimate; learned for its next load
+2026-12-01T08:50:03.090574Z  INFO 📏 [Speech] qwen3-tts-12hz-1.7b-base-gguf-Q4_K_M took 3.40 GB on the GPU, +0.25 GB over its estimate; learned for its next load
+║                                           CLUAIZ RESOURCE EXECUTION PLAN                                           ║
+║   • Mode            : Full GPU
+║   • Reason         : Full GPU: weights 2.32 + KV 2.25 + buffers 0.32 = 4.89 GB vs usable VRAM 17.89 GB
+║ [CANDIDATES]
+║   • Full GPU         [FITS]     VRAM  4.89 GB | RAM  0.30 GB | weights 2.32 + KV 2.25 + buffers 0.32 = 4.89 GB vs usable VRAM 17.89 GB
+2026-12-01T08:51:13.668467Z  INFO NVIDIA CUDA and cuDNN 9 runtime libraries installed into engine drivers directory cuda_variant=cuda13 cuda_version=13.0.0 cudnn_version=9.13.0.50 drivers_dir="/home/<user>/ch/bin"
+2026-12-01T08:51:19.388097Z  WARN 241 Memcpy nodes are added to the graph main_graph for CUDAExecutionProvider. It might have negative impact on performance (including unable to run CUDA graph). Set session_options.log_severity_level=1 to see the detail logs before this message.
+2026-12-01T08:51:19.986392Z  INFO 📏 [ONNX] onnx:kokoro-82m-v1.0-onnx-UINT8:text_to_speech:cuda takes 0.26 GB on the GPU
+2026-12-01T08:51:20.642033Z  INFO 📏 [ONNX] onnx:kokoro-82m-v1.0-onnx-UINT8:text_to_speech:cuda takes 0.27 GB on the GPU
+2026-12-01T08:51:31.360910Z  INFO ONNX on the GPU: it took 0.27 GB there, 16.53 GB is free model=kokoro-82m-v1.0-onnx-UINT8 task="text_to_speech"
+2026-12-01T08:51:32.161780Z  WARN 241 Memcpy nodes are added to the graph main_graph for CUDAExecutionProvider. It might have negative impact on performance (including unable to run CUDA graph). Set session_options.log_severity_level=1 to see the detail logs before this message.

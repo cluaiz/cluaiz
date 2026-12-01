@@ -1,0 +1,85 @@
+== install
+
+
+           ██████╗██╗     ██╗   ██╗ █████╗ ██╗███████╗
+          ██╔════╝██║     ██║   ██║██╔══██╗██║╚══███╔╝
+          ██║     ██║     ██║   ██║███████║██║  ███╔╝ 
+          ██║     ██║     ██║   ██║██╔══██║██║ ███╔╝  
+          ╚██████╗███████╗╚██████╔╝██║  ██║██║███████╗
+           ╚═════╝╚══════╝ ╚═════╝ ╚═╝  ╚═╝╚═╝╚══════╝
+
+  Installing cluaiz...
+
+
+  [1/8] Checking this system
+  [DONE] Platform linux-x64, requested GPU: cuda
+
+  [2/8] Finding the release
+  [DONE] Release v0.2.0 (linux-x64, GPU: cuda)
+
+  [3/8] Reading the package manifest
+  SHA256SUMS.txt
+  ⠋ [--------------------] --% | 0.0 B / unknown
+  Left unknown | 0.0 B/s | File ETA --
+    [####################] 100% | 1.8 KiB / 1.8 KiB
+  Left 0.0 B | 0.0 B/s | File ETA ~--
+
+  [4/8] Downloading packages (0/4 verified)
+  Package 1/4: cluaiz-0.2.0-linux-x64.tar.gz
+  cluaiz-0.2.0-linux-x64.tar.gz
+  ⠋ [--------------------] --% | 0.0 B / unknown
+  Left unknown | 0.0 B/s | File ETA --
+    [####################] 100% | 42.6 MiB / 42.6 MiB
+  Left 0.0 B | 0.0 B/s | File ETA ~--
+  Checking SHA-256: cluaiz-0.2.0-linux-x64.tar.gz
+  [DONE] cluaiz-0.2.0-linux-x64.tar.gz (checksum OK; 1/4 verified)
+  Package 2/4: cluaiz-0.2.0-linux-x64-llama-cuda13.tar.gz
+  cluaiz-0.2.0-linux-x64-llama-cuda13.tar.gz
+  ⠋ [--------------------] --% | 0.0 B / unknown
+  Left unknown | 0.0 B/s | File ETA --
+    [####################] 100% | 169.4 MiB / 169.4 MiB
+  Left 0.0 B | 56.5 MiB/s | File ETA ~0s
+  Checking SHA-256: cluaiz-0.2.0-linux-x64-llama-cuda13.tar.gz
+  [DONE] cluaiz-0.2.0-linux-x64-llama-cuda13.tar.gz (checksum OK; 2/4 verified)
+  Package 3/4: cluaiz-0.2.0-linux-x64-cudart13.tar.gz
+  cluaiz-0.2.0-linux-x64-cudart13.tar.gz
+  ⠋ [--------------------] --% | 0.0 B / unknown
+  Left unknown | 0.0 B/s | File ETA --
+  ⠧ [##############------]  70% | 296.3 MiB / 419.8 MiB
+  Left 123.5 MiB | 59.3 MiB/s | File ETA ~3s
+  ⠧ [##################--]  91% | 385.4 MiB / 419.8 MiB
+  Left 34.4 MiB | 38.5 MiB/s | File ETA ~1s
+    [####################] 100% | 419.8 MiB / 419.8 MiB
+  Left 0.0 B | 35.0 MiB/s | File ETA ~0s
+  Checking SHA-256: cluaiz-0.2.0-linux-x64-cudart13.tar.gz
+  [DONE] cluaiz-0.2.0-linux-x64-cudart13.tar.gz (checksum OK; 3/4 verified)
+  Package 4/4: cluaiz-0.2.0-linux-x64-onnx-cuda13.tar.gz
+  cluaiz-0.2.0-linux-x64-onnx-cuda13.tar.gz
+  ⠋ [--------------------] --% | 0.0 B / unknown
+  Left unknown | 0.0 B/s | File ETA --
+    [####################] 100% | 220.5 MiB / 220.5 MiB
+  Left 0.0 B | 73.5 MiB/s | File ETA ~0s
+  Checking SHA-256: cluaiz-0.2.0-linux-x64-onnx-cuda13.tar.gz
+  [DONE] cluaiz-0.2.0-linux-x64-onnx-cuda13.tar.gz (checksum OK; 4/4 verified)
+
+  [5/8] Installing into /home/<user>/.cluaiz/bin
+  Extracting 1/4: cluaiz-0.2.0-linux-x64.tar.gz
+  Extracting 2/4: cluaiz-0.2.0-linux-x64-llama-cuda13.tar.gz
+  Extracting 3/4: cluaiz-0.2.0-linux-x64-cudart13.tar.gz
+  Extracting 4/4: cluaiz-0.2.0-linux-x64-onnx-cuda13.tar.gz
+  [DONE] Installed into /home/<user>/.cluaiz/bin
+
+  [6/8] Preparing runtime and PATH
+  Open a new terminal (or run: export PATH="/home/<user>/.cluaiz/bin:$PATH") to use 'cluaiz'
+  [DONE] Runtime and PATH ready
+
+  [7/8] Verifying the installed Engine
+cluaiz 0.2.0 (alpha)
+
+  [8/8] Installing the App
+  - Skipped (Engine only). Get the App later: https://github.com/cluaiz/cluaiz-app/releases
+
+  [DONE] Cluaiz is installed (8/8 stages complete).
+  Next: cluaiz pull <model>   then   cluaiz run <model>
+
+install took 40s

@@ -1,0 +1,5 @@
+os        Ubuntu 24.04 (x86_64)
+cpu       Intel(R) Xeon(R) CPU @ 2.20GHz | 2 cores, 4 threads
+ram       13.67 GB free of 15.61 GB
+gpu 0     NVIDIA L4 | 22.03 GB free of 22.49 GB VRAM
+backend   CUDA0: NVIDIA L4

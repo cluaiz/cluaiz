@@ -1,0 +1,24 @@
+== validate
+valid /home/<user>/hello.flow.yaml
+  permissions it needs: {"models":["*"]}
+exit 0
+== save
+This flow needs these permissions:
+  {
+  "models": [
+    "*"
+  ]
+}
+Allow them? [y/N] saved run87-hello (user) at ~/ch/flows/run87-hello.flow.yaml
+exit 0
+== list
+run87-hello                  user     on   never run  
+  manual_0         manual    manual
+exit 0
+== run
+run run_88fb4a64b006 started
+succeeded in 5233 ms, 2 steps
+exit 0 6s
+== logs
+run_88fb4a64b006  succeeded  2026-12-01T08:51:46.935Z  5233 ms
+exit 0

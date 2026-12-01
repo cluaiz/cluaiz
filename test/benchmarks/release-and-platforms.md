@@ -4,6 +4,7 @@
 
 | Area | Latest result | Run |
 |---|---|---|
+| Release 0.2.0 on a fresh 16 GB L4 VM (Ubuntu 24.04): one-command install, 3 chat models, ONNX and GGUF speech, transcription, embeddings, mixed rounds, a flow | install 40 s, 4 / 4 packs checksum OK; checks 35 / 35; flow validate, save, run and logs pass; ONNX on CUDA after the first calls | 87 |
 | Linux release build (Debian 13, CUDA, L4): end-to-end and 2-hour soak | HTTP 40 / 41 (`chat_vision` text first, fixed in run 76), tools 8 / 8, CEP 8 / 8, MCP 14 / 14; soak 210 / 249 (`max_tokens` fixed in run 78, `long_input` 180 s timeouts under load) | 72 |
 | Release API, CLI, tools and media matrix (Windows) | API 29 / 30 (Ollama generate, fixed in run 57); video needs the native media pack | 53 |
 | Release end-to-end on the Windows laptop | 3 bugs fixed; vision VRAM issue fixed in run 50 | 49 |
@@ -15,6 +16,46 @@
 | Install and CPU runs on clean machines: Linux x64 / ARM64, Windows Server, macOS | every supported system installed and answered (tg128 2.1-23.9 t/s); glibc below 2.38 stopped with a message (the installer asks for 2.39 since commit 9df63744, 2026-11-10; no symbol dump recorded) | 6 |
 
 Below: every current run of this test type, newest first, in full.
+
+<a id="run-87"></a>
+
+## Run 87 (2026-12-01)
+
+#### Setup
+
+| Item | Value |
+|---|---|
+| Machine | Google Cloud `g2-standard-4`: 4 vCPU Intel Xeon @ 2.20 GHz, 15 GB RAM, NVIDIA L4 (23,034 MiB), driver 580.178.04, Ubuntu 24.04 Deep Learning image; a new VM, deleted after the run |
+| Release | `v0.2.0`, installed with `install.sh` from `main` (`CLUAIZ_APP=0`, GPU packs chosen by the installer) |
+| Server | `CLUAIZ_HOME=~/ch`, port 8011, `LD_LIBRARY_PATH` unset (the image's CUDA toolkit is not used) |
+| Scripts | `test/cloud/remote/release_tests.sh` + `checks.py` + `models.txt`, then `flows_check.sh` (in the run folder) |
+
+#### Results
+
+| Check | Result |
+|---|---|
+| Install | 40 s; core, `llama-cuda13`, `cudart13`, `onnx-cuda13`: 4 / 4 checksum OK |
+| Pulls | 7 / 7 exit 0 (Mistral Small 24B: 124 s) |
+| Chat, short and long prompt | Qwen3 4B, Gemma 3 12B, Mistral Small 3.2 24B: 6 / 6, all Full GPU at 16,384 context; generation 85.7, 31.6 and 17.4 t/s |
+| Speech | Kokoro (ONNX) and Qwen3-TTS (GGUF) answer; Whisper turns the Kokoro audio back into "Rivers carry water to the sea." |
+| Embeddings | BGE-M3: pass |
+| Mixed rounds | 5 rounds of chat, ONNX TTS, embeddings, STT, GGUF TTS: 25 / 25 |
+| Total | 35 / 35 calls pass (`checks.log`: "failed 0 of 35") |
+| Automation | `cluaiz flow validate`, `save`, `run` (2 steps, set + ask, succeeded in 5,233 ms) and `logs`: all exit 0 |
+| Libraries the server loaded | ggml, llama, cudart, cublas and both ONNX Runtime CUDA providers from `~/.cluaiz/bin`; cuDNN 9 from `~/ch/bin` (downloaded by the Engine) |
+
+The ONNX GPU packs of 0.2.0 come from Microsoft's NuGet packages (`.github/workflows/cluaize-onnx-driver.yml`).
+This run is the first on a GPU: Kokoro reports "ONNX on the GPU: it took 0.27 GB there". The Engine downloads
+cuDNN 9 and the CUDA runtime on the first ONNX use (log 08:49:12 to 08:51:13); the speech calls in that window
+ran on the CPU and passed.
+
+#### What this run does not prove
+
+The App (no display on the VM), Windows and macOS installs of 0.2.0, the Vulkan and CUDA 12 packs, long soak
+under load. ONNX Runtime prints "241 Memcpy nodes are added to the graph" for Kokoro on CUDA; its speed effect
+was not measured.
+
+Logs: [`test/cloud/runs/2026-12-01-run87-release-0.2.0-e2e/`](../cloud/runs/2026-12-01-run87-release-0.2.0-e2e/).
 
 <a id="run-72"></a>
 

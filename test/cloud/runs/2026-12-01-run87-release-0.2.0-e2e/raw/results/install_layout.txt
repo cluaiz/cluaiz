@@ -1,0 +1,45 @@
+ls: cannot access '/home/<user>/.cluaiz/packs': No such file or directory
+/home/<user>/.cluaiz/bin:
+total 1187216
+drwxr-xr-x 3 <user> <user>      4096 Nov 30 17:55 .
+drwxrwxr-x 3 <user> <user>      4096 Dec  1 08:41 ..
+-rw-r--r-- 1 <user> <user>     11338 Nov 30 18:01 LICENSE
+-rw-r--r-- 1 <user> <user>      4399 Nov 30 18:01 THIRD_PARTY_NOTICES.md
+-rwxr-xr-x 1 <user> <user>  82211616 Nov 30 18:01 cluaiz
+-rw-r--r-- 1 <user> <user>  57619096 Nov 30 19:03 libcublas.so.13
+-rw-r--r-- 1 <user> <user> 544944760 Nov 30 19:03 libcublasLt.so.13
+-rw-r--r-- 1 <user> <user>    798496 Nov 30 19:03 libcudart.so.13
+lrwxrwxrwx 1 <user> <user>        17 Nov 30 18:01 libggml-base.so -> libggml-base.so.1
+lrwxrwxrwx 1 <user> <user>        21 Nov 30 18:01 libggml-base.so.1 -> libggml-base.so.1.0.0
+-rw-r--r-- 1 <user> <user>    966040 Nov 30 18:01 libggml-base.so.1.0.0
+-rw-r--r-- 1 <user> <user>   1445760 Nov 30 18:01 libggml-cpu-alderlake.so
+-rw-r--r-- 1 <user> <user>   1637448 Nov 30 18:01 libggml-cpu-cannonlake.so
+-rw-r--r-- 1 <user> <user>   1653536 Nov 30 18:01 libggml-cpu-cascadelake.so
+-rw-r--r-- 1 <user> <user>   1649608 Nov 30 18:01 libggml-cpu-cooperlake.so
+-rw-r--r-- 1 <user> <user>   1449856 Nov 30 18:01 libggml-cpu-haswell.so
+-rw-r--r-- 1 <user> <user>   1653536 Nov 30 18:01 libggml-cpu-icelake.so
+-rw-r--r-- 1 <user> <user>   1373192 Nov 30 18:01 libggml-cpu-ivybridge.so
+-rw-r--r-- 1 <user> <user>   1369096 Nov 30 18:01 libggml-cpu-piledriver.so
+-rw-r--r-- 1 <user> <user>   1350640 Nov 30 18:01 libggml-cpu-sandybridge.so
+-rw-r--r-- 1 <user> <user>   1891296 Nov 30 18:01 libggml-cpu-sapphirerapids.so
+-rw-r--r-- 1 <user> <user>   1637448 Nov 30 18:01 libggml-cpu-skylakex.so
+-rw-r--r-- 1 <user> <user>   1023816 Nov 30 18:01 libggml-cpu-sse42.so
+-rw-r--r-- 1 <user> <user>   1019840 Nov 30 18:01 libggml-cpu-x64.so
+-rw-r--r-- 1 <user> <user>   1649608 Nov 30 18:01 libggml-cpu-zen4.so
+-rwxr-xr-x 1 <user> <user> 209268376 Nov 30 19:03 libggml-cuda.so
+lrwxrwxrwx 1 <user> <user>        12 Nov 30 18:01 libggml.so -> libggml.so.1
+lrwxrwxrwx 1 <user> <user>        16 Nov 30 18:01 libggml.so.1 -> libggml.so.1.0.0
+-rw-r--r-- 1 <user> <user>     55960 Nov 30 18:01 libggml.so.1.0.0
+-rw-r--r-- 1 <user> <user>    352304 Nov 30 18:01 libgomp.so.1
+lrwxrwxrwx 1 <user> <user>        20 Nov 30 18:01 libllama-common.so -> libllama-common.so.1
+lrwxrwxrwx 1 <user> <user>        24 Nov 30 18:01 libllama-common.so.1 -> libllama-common.so.1.0.0
+-rw-r--r-- 1 <user> <user>   6626112 Nov 30 18:01 libllama-common.so.1.0.0
+lrwxrwxrwx 1 <user> <user>        13 Nov 30 18:01 libllama.so -> libllama.so.1
+lrwxrwxrwx 1 <user> <user>        17 Nov 30 18:01 libllama.so.1 -> libllama.so.1.0.0
+-rw-r--r-- 1 <user> <user>   5640872 Nov 30 18:01 libllama.so.1.0.0
+lrwxrwxrwx 1 <user> <user>        12 Nov 30 18:01 libmtmd.so -> libmtmd.so.1
+lrwxrwxrwx 1 <user> <user>        16 Nov 30 18:01 libmtmd.so.1 -> libmtmd.so.1.0.0
+-rw-r--r-- 1 <user> <user>   2302384 Nov 30 18:01 libmtmd.so.1.0.0
+-rw-r--r-- 1 <user> <user> 284015096 Nov 30 17:55 libonnxruntime_providers_cuda.so
+-rw-r--r-- 1 <user> <user>     14632 Nov 30 17:55 libonnxruntime_providers_shared.so
+drwxrwxr-x 2 <user> <user>      4096 Dec  1 08:41 packs

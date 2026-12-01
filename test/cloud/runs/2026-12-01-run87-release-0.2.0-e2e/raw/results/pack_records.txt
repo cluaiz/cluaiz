@@ -1,0 +1,1 @@
+cat: '/home/<user>/.cluaiz/packs/*.txt': No such file or directory

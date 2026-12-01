@@ -1,0 +1,314 @@
+[
+ {
+  "name": "chat-short",
+  "model": "qwen3-4b-gguf-Q4_K_M",
+  "ok": true,
+  "secs": 16.6,
+  "gpu_mib_used_free": "5244, 17320",
+  "placement": "GpuOnly",
+  "n_gpu_layers": -1,
+  "n_ctx": 16384,
+  "prompt_tps": 522.9517722254503,
+  "gen_tps": 85.71816344072708,
+  "reply": "Rivers are natural streams of water that flow from a source, such as a spring or glacier, to a mouth where they enter a "
+ },
+ {
+  "name": "chat-long",
+  "model": "qwen3-4b-gguf-Q4_K_M",
+  "ok": true,
+  "secs": 0.87,
+  "gpu_mib_used_free": "5244, 17320",
+  "placement": "GpuOnly",
+  "n_gpu_layers": -1,
+  "n_ctx": 16384,
+  "prompt_tps": 5116.188150232521,
+  "gen_tps": 77.05117689458902,
+  "reply": "Rivers carry water from mountains to the sea, shaping valleys and feeding farms. This process is a fundamental part of t"
+ },
+ {
+  "name": "chat-short",
+  "model": "gemma-3-12b-it-gguf-Q4_K_M",
+  "ok": true,
+  "secs": 45.99,
+  "gpu_mib_used_free": "9260, 13304",
+  "placement": "GpuOnly",
+  "n_gpu_layers": -1,
+  "n_ctx": 16384,
+  "prompt_tps": 125.70920945668479,
+  "gen_tps": 31.60141379863579,
+  "reply": "Rivers are vital waterways that carve paths through landscapes, shaping the earth over time. They provide fresh water, t"
+ },
+ {
+  "name": "chat-long",
+  "model": "gemma-3-12b-it-gguf-Q4_K_M",
+  "ok": true,
+  "secs": 2.18,
+  "gpu_mib_used_free": "9260, 13304",
+  "placement": "GpuOnly",
+  "n_gpu_layers": -1,
+  "n_ctx": 16384,
+  "prompt_tps": 1861.8531380808388,
+  "gen_tps": 29.35794181255933,
+  "reply": "The text repeatedly emphasizes that rivers flow from mountains to the sea. This journey shapes valleys and provides esse"
+ },
+ {
+  "name": "chat-short",
+  "model": "mistral-small-3.2-24b-instruct-2506-gguf-Q4_K_M",
+  "ok": true,
+  "secs": 106.98,
+  "gpu_mib_used_free": "16422, 6142",
+  "placement": "GpuOnly",
+  "n_gpu_layers": -1,
+  "n_ctx": 16384,
+  "prompt_tps": 995.8855598362715,
+  "gen_tps": 17.350490543143113,
+  "reply": "Rivers are natural flowing watercourses that play a crucial role in shaping landscapes and supporting ecosystems. They o"
+ },
+ {
+  "name": "chat-long",
+  "model": "mistral-small-3.2-24b-instruct-2506-gguf-Q4_K_M",
+  "ok": true,
+  "secs": 4.27,
+  "gpu_mib_used_free": "16422, 6142",
+  "placement": "GpuOnly",
+  "n_gpu_layers": -1,
+  "n_ctx": 16384,
+  "prompt_tps": 1024.0710022561564,
+  "gen_tps": 16.91649033575004,
+  "reply": "The text repeatedly emphasizes that rivers transport water from mountains to the sea, playing a crucial role in shaping "
+ },
+ {
+  "name": "tts-onnx",
+  "model": "kokoro-82m-v1.0-onnx-UINT8",
+  "ok": true,
+  "secs": 5.8,
+  "gpu_mib_used_free": "16422, 6142"
+ },
+ {
+  "name": "stt-onnx",
+  "model": "whisper-large-v3-turbo-INT8",
+  "ok": true,
+  "secs": 25.23,
+  "gpu_mib_used_free": "16422, 6142",
+  "transcript": "Rivers carry water to the sea."
+ },
+ {
+  "name": "embed-gguf",
+  "model": "bge-m3-q8_0-gguf",
+  "ok": true,
+  "secs": 5.8,
+  "gpu_mib_used_free": "16756, 5808"
+ },
+ {
+  "name": "tts-gguf",
+  "model": "qwen3-tts-12hz-1.7b-base-gguf-Q4_K_M",
+  "ok": true,
+  "secs": 14.15,
+  "gpu_mib_used_free": "20240, 2324"
+ },
+ {
+  "name": "mix0-chat",
+  "model": "qwen3-4b-gguf-Q4_K_M",
+  "ok": true,
+  "secs": 15.9,
+  "gpu_mib_used_free": "9066, 13498",
+  "placement": "GpuOnly",
+  "n_gpu_layers": -1,
+  "n_ctx": 16384,
+  "prompt_tps": 1034.2450011491612,
+  "gen_tps": 86.51140318231381,
+  "reply": "Rivers are natural waterways that flow from sources like mountains or springs to oceans or lakes. They play a crucial ro"
+ },
+ {
+  "name": "mix0-tts-onnx",
+  "model": "kokoro-82m-v1.0-onnx-UINT8",
+  "ok": true,
+  "secs": 4.33,
+  "gpu_mib_used_free": "5628, 16936"
+ },
+ {
+  "name": "mix0-embed-gguf",
+  "model": "bge-m3-q8_0-gguf",
+  "ok": true,
+  "secs": 0.01,
+  "gpu_mib_used_free": "5628, 16936"
+ },
+ {
+  "name": "mix0-stt-onnx",
+  "model": "whisper-large-v3-turbo-INT8",
+  "ok": true,
+  "secs": 12.3,
+  "gpu_mib_used_free": "5628, 16936"
+ },
+ {
+  "name": "mix0-tts-gguf",
+  "model": "qwen3-tts-12hz-1.7b-base-gguf-Q4_K_M",
+  "ok": true,
+  "secs": 6.37,
+  "gpu_mib_used_free": "9066, 13498"
+ },
+ {
+  "name": "mix1-chat",
+  "model": "qwen3-4b-gguf-Q4_K_M",
+  "ok": true,
+  "secs": 0.79,
+  "gpu_mib_used_free": "9066, 13498",
+  "placement": "GpuOnly",
+  "n_gpu_layers": -1,
+  "n_ctx": 16384,
+  "prompt_tps": 0.0,
+  "gen_tps": 87.00494188069882,
+  "reply": "Rivers are natural water bodies that flow from a source, such as a lake or spring, to a mouth where they empty into anot"
+ },
+ {
+  "name": "mix1-tts-onnx",
+  "model": "kokoro-82m-v1.0-onnx-UINT8",
+  "ok": true,
+  "secs": 3.04,
+  "gpu_mib_used_free": "5628, 16936"
+ },
+ {
+  "name": "mix1-embed-gguf",
+  "model": "bge-m3-q8_0-gguf",
+  "ok": true,
+  "secs": 0.01,
+  "gpu_mib_used_free": "5628, 16936"
+ },
+ {
+  "name": "mix1-stt-onnx",
+  "model": "whisper-large-v3-turbo-INT8",
+  "ok": true,
+  "secs": 11.12,
+  "gpu_mib_used_free": "5628, 16936"
+ },
+ {
+  "name": "mix1-tts-gguf",
+  "model": "qwen3-tts-12hz-1.7b-base-gguf-Q4_K_M",
+  "ok": true,
+  "secs": 3.04,
+  "gpu_mib_used_free": "9072, 13492"
+ },
+ {
+  "name": "mix2-chat",
+  "model": "qwen3-4b-gguf-Q4_K_M",
+  "ok": true,
+  "secs": 0.64,
+  "gpu_mib_used_free": "9072, 13492",
+  "placement": "GpuOnly",
+  "n_gpu_layers": -1,
+  "n_ctx": 16384,
+  "prompt_tps": 0.0,
+  "gen_tps": 87.08396866291602,
+  "reply": "Rivers are natural waterways that flow from sources like mountains or springs to oceans or lakes. They play a vital role"
+ },
+ {
+  "name": "mix2-tts-onnx",
+  "model": "kokoro-82m-v1.0-onnx-UINT8",
+  "ok": true,
+  "secs": 3.09,
+  "gpu_mib_used_free": "5634, 16930"
+ },
+ {
+  "name": "mix2-embed-gguf",
+  "model": "bge-m3-q8_0-gguf",
+  "ok": true,
+  "secs": 0.01,
+  "gpu_mib_used_free": "5634, 16930"
+ },
+ {
+  "name": "mix2-stt-onnx",
+  "model": "whisper-large-v3-turbo-INT8",
+  "ok": true,
+  "secs": 10.83,
+  "gpu_mib_used_free": "5634, 16930"
+ },
+ {
+  "name": "mix2-tts-gguf",
+  "model": "qwen3-tts-12hz-1.7b-base-gguf-Q4_K_M",
+  "ok": true,
+  "secs": 2.85,
+  "gpu_mib_used_free": "9072, 13492"
+ },
+ {
+  "name": "mix3-chat",
+  "model": "qwen3-4b-gguf-Q4_K_M",
+  "ok": true,
+  "secs": 0.6,
+  "gpu_mib_used_free": "9072, 13492",
+  "placement": "GpuOnly",
+  "n_gpu_layers": -1,
+  "n_ctx": 16384,
+  "prompt_tps": 0.0,
+  "gen_tps": 87.1112009324383,
+  "reply": "Rivers are natural flowing water bodies that carry water from higher elevations to oceans or lakes. They play a vital ro"
+ },
+ {
+  "name": "mix3-tts-onnx",
+  "model": "kokoro-82m-v1.0-onnx-UINT8",
+  "ok": true,
+  "secs": 2.22,
+  "gpu_mib_used_free": "5914, 16650"
+ },
+ {
+  "name": "mix3-embed-gguf",
+  "model": "bge-m3-q8_0-gguf",
+  "ok": true,
+  "secs": 0.01,
+  "gpu_mib_used_free": "5914, 16650"
+ },
+ {
+  "name": "mix3-stt-onnx",
+  "model": "whisper-large-v3-turbo-INT8",
+  "ok": true,
+  "secs": 6.91,
+  "gpu_mib_used_free": "5914, 16650"
+ },
+ {
+  "name": "mix3-tts-gguf",
+  "model": "qwen3-tts-12hz-1.7b-base-gguf-Q4_K_M",
+  "ok": true,
+  "secs": 2.94,
+  "gpu_mib_used_free": "9076, 13488"
+ },
+ {
+  "name": "mix4-chat",
+  "model": "qwen3-4b-gguf-Q4_K_M",
+  "ok": true,
+  "secs": 0.66,
+  "gpu_mib_used_free": "9076, 13488",
+  "placement": "GpuOnly",
+  "n_gpu_layers": -1,
+  "n_ctx": 16384,
+  "prompt_tps": 0.0,
+  "gen_tps": 87.04432296925594,
+  "reply": "Rivers are natural flowing water bodies that carry water from higher elevations to oceans or lakes. They play a vital ro"
+ },
+ {
+  "name": "mix4-tts-onnx",
+  "model": "kokoro-82m-v1.0-onnx-UINT8",
+  "ok": true,
+  "secs": 1.75,
+  "gpu_mib_used_free": "5910, 16654"
+ },
+ {
+  "name": "mix4-embed-gguf",
+  "model": "bge-m3-q8_0-gguf",
+  "ok": true,
+  "secs": 0.01,
+  "gpu_mib_used_free": "5910, 16654"
+ },
+ {
+  "name": "mix4-stt-onnx",
+  "model": "whisper-large-v3-turbo-INT8",
+  "ok": true,
+  "secs": 6.89,
+  "gpu_mib_used_free": "5910, 16654"
+ },
+ {
+  "name": "mix4-tts-gguf",
+  "model": "qwen3-tts-12hz-1.7b-base-gguf-Q4_K_M",
+  "ok": true,
+  "secs": 3.35,
+  "gpu_mib_used_free": "9076, 13488"
+ }
+]
