@@ -5,6 +5,8 @@
 # rec_cast.py. llama-server gets the planner's placement and the same MoE cache (its best setting); cluaiz
 # serve runs with its defaults. Each take: load, one warm-up request (code prompt, 64 tokens, not recorded), then
 # the recorded request (chat prompt, 256 tokens). Order L, C, C, L (two takes each).
+# SEQ=1 (run 89, second recording): no warm-up; the serve test itself is recorded: the four prompts of
+# fair_client.py in order after one load (stream_seq.py), so the video measures what the tables measure.
 #
 # Usage on the VM: source env.sh; NCMOE=48 MC_MIB=4545 MC_SHARE=0.8 bash demo_record.sh <out_dir>
 set -uo pipefail
@@ -14,7 +16,7 @@ SERVER="$LLAMA_SRC/build/bin/llama-server"
 GGUF=$(ls "$BASE_HOME/models/chat/$ID"/*.gguf | grep -vi mmproj | head -1)
 CAP_MB=12288
 THREADS=4
-COLS=96; ROWS=30
+COLS=96; ROWS="${ROWS:-30}"
 pick() { python3 -c "import json,sys; print([p for p in json.load(open(sys.argv[1])) if p['name']==sys.argv[2]][0]['text'])" "$PROMPTS" "$1"; }
 WARM=$(pick code)    # first request after the load, not recorded: the same warm-up for both servers
 PROMPT=$(pick chat)  # the recorded request
@@ -51,10 +53,16 @@ take() {  # take <L|C> <n>
     spid=$!
     wait_up 8091 "$spid" || { echo "$tag: server did not start"; return 1; }
     echo "$tag load $(awk -v a="$t0" -v b="$(date +%s.%N)" 'BEGIN{printf "%.0f", b - a}') s" | tee -a "$OUT/loads.txt"
-    python3 "$HERE/stream_view.py" 8091 warm-up "" "$WARM" 64 > /dev/null 2> "$OUT/$tag.warm.json"
-    python3 "$HERE/rec_cast.py" "$OUT/$tag.cast" "$COLS" "$ROWS" -- python3 -u "$HERE/stream_view.py" 8091 \
-      "llama.cpp (llama-server $(git -C "$LLAMA_SRC" log -1 --format=%h), MoE cache ${MC_MIB} MiB)" "$SETUP" "$PROMPT" 256 \
-      > /dev/null 2> "$OUT/$tag.stats.json"
+    if [ "${SEQ:-0}" = 1 ]; then
+      python3 "$HERE/rec_cast.py" "$OUT/$tag.cast" "$COLS" "$ROWS" -- python3 -u "$HERE/stream_seq.py" 8091 \
+        "llama.cpp (llama-server $(git -C "$LLAMA_SRC" log -1 --format=%h), MoE cache ${MC_MIB} MiB)" "$SETUP" "$PROMPTS" \
+        > /dev/null 2> "$OUT/$tag.stats.json"
+    else
+      python3 "$HERE/stream_view.py" 8091 warm-up "" "$WARM" 64 > /dev/null 2> "$OUT/$tag.warm.json"
+      python3 "$HERE/rec_cast.py" "$OUT/$tag.cast" "$COLS" "$ROWS" -- python3 -u "$HERE/stream_view.py" 8091 \
+        "llama.cpp (llama-server $(git -C "$LLAMA_SRC" log -1 --format=%h), MoE cache ${MC_MIB} MiB)" "$SETUP" "$PROMPT" 256 \
+        > /dev/null 2> "$OUT/$tag.stats.json"
+    fi
     sudo pkill -TERM -x llama-server
   else
     local home="$HOMES/demo-$tag"; [ -d "$home" ] || cp -a "$HOMES/base" "$home"
@@ -64,10 +72,16 @@ take() {  # take <L|C> <n>
     # cluaiz serve loads on the first request unless asked: load it first (CEP models.load), as llama-server does at start
     python3 "$HERE/cep_load.py" 8011 "$ID" "$home/session.token" > "$OUT/$tag.load.json" 2>&1 || { echo "$tag: load failed"; cat "$OUT/$tag.load.json"; }
     echo "$tag load $(awk -v a="$t0" -v b="$(date +%s.%N)" 'BEGIN{printf "%.0f", b - a}') s" | tee -a "$OUT/loads.txt"
-    python3 "$HERE/stream_view.py" 8011 warm-up "" "$WARM" 64 "$ID" > /dev/null 2> "$OUT/$tag.warm.json"
-    python3 "$HERE/rec_cast.py" "$OUT/$tag.cast" "$COLS" "$ROWS" -- python3 -u "$HERE/stream_view.py" 8011 \
-      "Cluaiz Engine $("$CLUAIZ" --version | awk '{print $2}') (cluaiz serve, default settings)" "$SETUP" "$PROMPT" 256 "$ID" \
-      > /dev/null 2> "$OUT/$tag.stats.json"
+    if [ "${SEQ:-0}" = 1 ]; then
+      python3 "$HERE/rec_cast.py" "$OUT/$tag.cast" "$COLS" "$ROWS" -- python3 -u "$HERE/stream_seq.py" 8011 \
+        "Cluaiz Engine $("$CLUAIZ" --version | awk '{print $2}') (cluaiz serve, default settings)" "$SETUP" "$PROMPTS" "$ID" \
+        > /dev/null 2> "$OUT/$tag.stats.json"
+    else
+      python3 "$HERE/stream_view.py" 8011 warm-up "" "$WARM" 64 "$ID" > /dev/null 2> "$OUT/$tag.warm.json"
+      python3 "$HERE/rec_cast.py" "$OUT/$tag.cast" "$COLS" "$ROWS" -- python3 -u "$HERE/stream_view.py" 8011 \
+        "Cluaiz Engine $("$CLUAIZ" --version | awk '{print $2}') (cluaiz serve, default settings)" "$SETUP" "$PROMPT" 256 "$ID" \
+        > /dev/null 2> "$OUT/$tag.stats.json"
+    fi
     sudo pkill -TERM -f "cluaiz -vv serve"
   fi
   wait "$spid" 2> /dev/null

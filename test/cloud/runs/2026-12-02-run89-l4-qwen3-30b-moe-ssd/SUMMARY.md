@@ -86,6 +86,34 @@ depends on that. Not explained further in this run.
 Videos (not in the repository): `take1-llamacpp-vs-cluaiz.mp4`, `take2-llamacpp-vs-cluaiz.mp4`, made from the
 `.cast` files with `agg` and `ffmpeg` (`demo/`).
 
+## 4. Screen recordings of the serve test itself (four prompts)
+
+Section 3 recorded a different sequence (a short warm-up, then one prompt), so it did not show what section 1
+measures. `demo_record.sh` with `SEQ=1` records the serve test itself: one load, then code, chat, list and long
+in order with their own `max_tokens`, no warm-up, streamed by `stream_seq.py`. Two takes each, order L, C, C, L.
+
+The L4 VM of sections 1-3 was out of capacity, so this ran on the other `g2-standard-8` (`cluaiz-32gb`, same
+type, NVMe boot disk, Debian 13, kernel 6.12.118), same release, same llama.cpp tag (`b12925`, built there), same
+model file size, same limits. The planner made the same plan there (`demo-4-prompts/vm2-plans.txt`).
+
+First try (`demo-4-prompts-first-try/`): Cluaiz's first answer waited 121 s, because the test home's registry
+copied from an old home pointed `local_dir` to another copy of the same model: `models.load` loaded one path and
+the first chat request unloaded it and loaded the other (`d1_C.server.log`, "Model unloaded", then a second
+"Loading model"). A test setup fault; the registry was fixed and all four takes recorded again.
+
+Second try (`demo-4-prompts/`), no reload in either Cluaiz take (no "Model unloaded" line):
+
+| Prompt | llama.cpp take 1 / 2 (first token, t/s) | Cluaiz take 1 / 2 (first token, t/s) | t/s ratio (take 1) |
+|---|---|---|---|
+| code | 28.0 s, 4.41 / 28.0 s, 4.40 | 19.1 s, 5.84 / 19.0 s, 5.85 | 1.32x |
+| chat | 13.4 s, 20.60 / 13.2 s, 20.77 | 10.1 s, 29.14 / 10.1 s, 29.15 | 1.41x |
+| list | 10.5 s, 9.09 / 10.3 s, 9.07 | 7.2 s, 10.61 / 7.2 s, 10.63 | 1.17x |
+| long | 33.7 s, 13.32 / 33.8 s, 13.47 | 35.1 s, 17.32 / 34.8 s, 17.59 | 1.30x |
+
+Load: llama-server 109 s, cluaiz serve 129-130 s (`loads.txt`). The whole four-prompt sequence ends after about
+134 s for Cluaiz and 165 s for llama.cpp (video lengths). Videos (not in the repository):
+`take1-llamacpp-vs-cluaiz-4-prompts.mp4`, `take2-...`.
+
 ## Answer
 
 - Real test, one load, the four prompts in order: the released Engine 0.2.0 with its defaults generates
@@ -94,6 +122,8 @@ Videos (not in the repository): `take1-llamacpp-vs-cluaiz.mp4`, `take2-llamacpp-
 - Unlike run 48, Cluaiz with the prefetch off is not equal to llama.cpp here (1.00-1.18x): something besides the
   prefetch helps on this model; not found in this run.
 - Prompt speed: pp512 0.89x of llama.cpp with the cache.
+- Recording of the serve test itself (section 4, second VM): Cluaiz generates 1.17-1.41x faster on all four
+  prompts and starts the first three earlier; the long prompt starts 1.4 s later.
 - In the side-by-side recordings (short warm-up, then one answer) Cluaiz starts and finishes first but its
   token rate is lower (0.83-0.94x). A post that shows this video must not claim faster generation from it.
 
