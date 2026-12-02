@@ -1,0 +1,10 @@
+16:18:49 free 21.84 GB, took 13.84 GB, rc 0
+d1_L load 120 s
+{"ttft_s": 18.66, "chunks": 165, "gen_tps": 13.43, "usage": {"completion_tokens": 166, "prompt_tokens": 29, "total_tokens": 195, "prompt_tokens_details": {"cached_tokens": 0}}}
+d1_C load 139 s
+{"ttft_s": 13.21, "chunks": 165, "gen_tps": 11.08, "usage": {"completion_tokens": 165, "completion_tokens_details": {"reasoning_tokens": 0}, "model_load_ms": 62, "prompt_tokens": 29, "time_to_first_token_ms": 13097, "tokens_per_second": 11.02, "total_time_ms": 28068, "total_tokens": 194}}
+d2_C load 137 s
+{"ttft_s": 10.97, "chunks": 165, "gen_tps": 11.55, "usage": {"completion_tokens": 165, "completion_tokens_details": {"reasoning_tokens": 0}, "model_load_ms": 34, "prompt_tokens": 29, "time_to_first_token_ms": 10900, "tokens_per_second": 11.49, "total_time_ms": 25259, "total_tokens": 194}}
+d2_L load 120 s
+{"ttft_s": 18.24, "chunks": 165, "gen_tps": 12.25, "usage": {"completion_tokens": 166, "prompt_tokens": 29, "total_tokens": 195, "prompt_tokens_details": {"cached_tokens": 0}}}
+demo done

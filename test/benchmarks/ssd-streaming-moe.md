@@ -10,6 +10,12 @@ faster than llama.cpp at its defaults** (run 48). With the same cache and the pr
 On a 4 GB laptop GPU with low free RAM, Cluaiz equals llama.cpp (15.97 vs 15.73 t/s, run 44); the prefetch is
 off by default on Windows.
 
+Run 89 (2026-12-02) repeated it with the **released 0.2.0 binaries** and official llama.cpp `b12925` on a second
+model, Qwen3-30B-A3B Q4_K_M (18.6 GB), same limits: Cluaiz's defaults generate **1.15-1.64x faster than
+llama.cpp with the same placement and MoE cache** and 1.41-2.23x faster than its defaults (one load, four
+prompts, median of 3); pp512 0.89x. In side-by-side recordings of one answer after a short warm-up, Cluaiz shows
+the first token 5-7 s earlier and finishes first, but generates at 0.83-0.94x of llama.cpp's rate.
+
 ```mermaid
 xychart-beta
     title "Generation t/s, Qwen3.6 35B A3B, L4 8 GB VRAM, 12 GB RAM (run 48, median of 3)"
@@ -30,6 +36,36 @@ Bars left to right in each group: Cluaiz (all features on), llama.cpp with its M
 | long | 19.76 | 15.93 | 9.09 | 1.24x | 2.17x |
 
 Below: every current run of this test type, newest first, in full.
+
+<a id="run-89"></a>
+
+## Run 89 (2026-12-02)
+
+Released Engine 0.2.0 (`cluaiz-0.2.0-linux-x64` with the CUDA 12 packs, SHA256 checked) against official
+llama.cpp `b12925` (`58bd04a`), on GCP `g2-standard-8` (L4, about 8 GB VRAM left by `vram_hog.py`, 12 GB RAM
+cgroup, page cache dropped before every run, 4 threads), model Qwen3-30B-A3B-Instruct-2507 Q4_K_M
+(18,556,686,752 bytes). Planner default: `n_cpu_moe = 48`, MoE cache 4544.65 MiB, 80% of the misses on the CPU,
+expert prefetch on (Auto). llama.cpp got the same placement and `--moe-cache-mib 4545 --moe-cache-cpu-share 0.8`.
+Full report, raw logs, recordings and environment: `test/cloud/runs/2026-12-02-run89-l4-qwen3-30b-moe-ssd/`.
+
+Generation t/s, one server load, the four prompts in order, median of 3 (range in the run report):
+
+| Config | code | chat | list | long |
+|---|---|---|---|---|
+| Cluaiz default (`cluaiz serve`) | 4.32 | 19.49 | 9.65 | 20.00 |
+| Cluaiz, prefetch off | 4.15 | 16.08 | 8.12 | 14.32 |
+| llama-server, same MoE cache | 3.76 | 14.29 | 8.09 | 12.17 |
+| llama-server defaults | 3.07 | 9.36 | 6.44 | 8.96 |
+| Cluaiz default / llama.cpp same cache | 1.15x | 1.36x | 1.19x | 1.64x |
+
+Benchmark (`cluaiz bench` default vs `llama-bench` same placement without the cache; llama-bench has no
+`--moe-cache-mib`): pp512 15.98 vs 12.27, pp2048 14.28 vs 13.86, tg128 15.61 vs 7.98 t/s.
+
+Recordings (load, a 64-token warm-up, then one recorded 256-token chat answer, two takes each): first token
+llama.cpp 18.7 / 18.2 s, Cluaiz 13.2 / 11.0 s; generation llama.cpp 13.43 / 12.25 t/s, Cluaiz 11.08 / 11.55 t/s.
+The serve runs and the recordings disagree on the chat prompt's generation rate; the difference in method is
+what came before it (a 256-token answer vs a 64-token warm-up). Open, with why Cluaiz with the prefetch off is
+1.00-1.18x of llama.cpp with the same cache here (equal in run 48).
 
 <a id="run-48"></a>
 
@@ -698,6 +734,7 @@ Logs, raw results and scripts: [`test/cloud/runs/2026-11-15-run13-moe-cache/`](.
 
 | Run | Folder |
 |---|---|
+| 89 | [`2026-12-02-run89-l4-qwen3-30b-moe-ssd`](../cloud/runs/2026-12-02-run89-l4-qwen3-30b-moe-ssd/) |
 | 48 | [`2026-11-23-run48-l4-fair-baselines`](../cloud/runs/2026-11-23-run48-l4-fair-baselines/) |
 | 75 | [`2026-11-25-run75-pp2048-followup`](../cloud/runs/2026-11-25-run75-pp2048-followup/) |
 | 44 | [`2026-11-23-run44-laptop-prefetch-low-ram`](../cloud/runs/2026-11-23-run44-laptop-prefetch-low-ram/) |

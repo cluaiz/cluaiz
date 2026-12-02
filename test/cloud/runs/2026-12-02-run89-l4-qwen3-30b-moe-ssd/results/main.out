@@ -1,0 +1,71 @@
+== 2026-12-02T13:43:27Z machine
+== 2026-12-02T13:43:27Z official llama.cpp
+official llama.cpp 58bd04a 2026-12-01 hexagon : fix F8_E4M3 INF scale handling in matmul epilogue (#33497)
+version: 1.1.0-dev (build 1, commit 58bd04a)
+cluaiz 0.2.0 (alpha)
+== 2026-12-02T13:43:31Z model and homes
+model ~/r89/base/models/chat/qwen3-30b-a3b-instruct-2507-gguf-Q4_K_M/Qwen3-30B-A3B-Instruct-2507-Q4_K_M.gguf on root
+64K	~/r89/homes/base
+== 2026-12-02T13:43:31Z VRAM hog
+0 MiB
+13:43:32 free 21.84 GB, took 13.84 GB, rc 0
+== 2026-12-02T13:43:51Z plans
+default plan:
+║   • llama.cpp       : n_gpu_layers = -1 | n_cpu_moe = 48 | n_ctx = 16384 | KV Kv16 | offload_kqv = 1 | op_offload = 1
+║   • MoE cache       : 4.44 GB in VRAM for the experts in RAM | CPU share of the misses 0.8 (moe_cache_size / moe_cache_cpu_share)
+2026-12-02T13:39:32.151676Z DEBUG [llama.cpp] impl:      CUDA0 MoE cache size =  4544.65 MiB for 16740.00 MiB of host experts, 80% of the misses on the CPU
+forced-cache plan:
+║   • llama.cpp       : n_gpu_layers = -1 | n_cpu_moe = 48 | n_ctx = 16384 | KV Kv16 | offload_kqv = 1 | op_offload = 1
+║   • MoE cache       : 4.44 GB in VRAM for the experts in RAM | CPU share of the misses 0.8 (moe_cache_size / moe_cache_cpu_share)
+2026-12-02T13:41:59.864917Z DEBUG [llama.cpp] impl:      CUDA0 MoE cache size =  4544.65 MiB for 16740.00 MiB of host experts, 80% of the misses on the CPU
+KV f16, n_ctx 16384, default placement: n_gpu_layers = -1 | n_cpu_moe = 48
+== 2026-12-02T13:43:51Z configs: L-bench L-bench-mc C-auto L-serve L-serve-mc C-serve C-auto-serve
+== 2026-12-02T13:43:51Z r1_L-bench
+rc 0, major faults 211731, read 0 MiB from disk, 748 s
+== 2026-12-02T13:56:19Z r1_L-bench-mc
+rc 1, major faults 5853, read 0 MiB from disk, 4 s
+== 2026-12-02T13:56:24Z r1_C-auto
+rc 0, major faults 188904, read 0 MiB from disk, 692 s
+== 2026-12-02T14:07:56Z r1_L-serve
+rc 0, major faults 229618, read 0 MiB from disk, 516 s
+== 2026-12-02T14:16:33Z r1_L-serve-mc
+rc 0, major faults 138097, read 0 MiB from disk, 377 s
+== 2026-12-02T14:22:51Z r1_C-serve
+pkill: killing pid 28179 failed: Operation not permitted
+rc 0, major faults 113136, read 0 MiB from disk, 356 s
+== 2026-12-02T14:28:48Z r1_C-auto-serve
+pkill: killing pid 31753 failed: Operation not permitted
+rc 0, major faults 30448, read 0 MiB from disk, 329 s
+== 2026-12-02T14:34:17Z r2_L-bench-mc
+rc 1, major faults 5855, read 0 MiB from disk, 4 s
+== 2026-12-02T14:34:22Z r2_C-auto
+rc 0, major faults 176378, read 0 MiB from disk, 690 s
+== 2026-12-02T14:45:52Z r2_L-serve
+rc 0, major faults 213980, read 0 MiB from disk, 502 s
+== 2026-12-02T14:54:15Z r2_L-serve-mc
+rc 0, major faults 135040, read 0 MiB from disk, 375 s
+== 2026-12-02T15:00:31Z r2_C-serve
+pkill: killing pid 51947 failed: Operation not permitted
+rc 0, major faults 110078, read 0 MiB from disk, 350 s
+== 2026-12-02T15:06:22Z r2_C-auto-serve
+pkill: killing pid 55471 failed: Operation not permitted
+rc 0, major faults 27389, read 0 MiB from disk, 332 s
+== 2026-12-02T15:11:55Z r2_L-bench
+rc 0, major faults 189280, read 0 MiB from disk, 747 s
+== 2026-12-02T15:24:23Z r3_C-auto
+rc 0, major faults 184577, read 0 MiB from disk, 685 s
+== 2026-12-02T15:35:49Z r3_L-serve
+rc 0, major faults 219251, read 0 MiB from disk, 517 s
+== 2026-12-02T15:44:26Z r3_L-serve-mc
+rc 0, major faults 126289, read 0 MiB from disk, 370 s
+== 2026-12-02T15:50:37Z r3_C-serve
+pkill: killing pid 82384 failed: Operation not permitted
+rc 0, major faults 114785, read 0 MiB from disk, 356 s
+== 2026-12-02T15:56:33Z r3_C-auto-serve
+pkill: killing pid 85958 failed: Operation not permitted
+rc 0, major faults 30897, read 0 MiB from disk, 340 s
+== 2026-12-02T16:02:14Z r3_L-bench
+rc 0, major faults 195241, read 0 MiB from disk, 645 s
+== 2026-12-02T16:13:00Z r3_L-bench-mc
+rc 1, major faults 5854, read 0 MiB from disk, 4 s
+== 2026-12-02T16:13:04Z all done

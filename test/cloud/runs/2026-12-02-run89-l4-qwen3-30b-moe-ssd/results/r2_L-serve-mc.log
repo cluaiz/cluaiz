@@ -1,0 +1,6 @@
+| code | prompt 27 tok 0.98 t/s | gen 161 tok 3.76 t/s | wall 70.2 s |
+| chat | prompt 29 tok 2.04 t/s | gen 173 tok 13.48 t/s | wall 27.1 s |
+| list | prompt 30 tok 1.81 t/s | gen 179 tok 8.12 t/s | wall 38.5 s |
+| long | prompt 792 tok 20.94 t/s | gen 128 tok 11.77 t/s | wall 48.7 s |
+| pp512 | prompt 523 tok 17.58 t/s | gen 16 tok 3.51 t/s | wall 34.2 s |
+| pp2048 | prompt 2161 tok 68.86 t/s | gen 14 tok 4.93 t/s | wall 34.1 s |

@@ -1,0 +1,1 @@
+{"ttft_s": 10.97, "chunks": 165, "gen_tps": 11.55, "usage": {"completion_tokens": 165, "completion_tokens_details": {"reasoning_tokens": 0}, "model_load_ms": 34, "prompt_tokens": 29, "time_to_first_token_ms": 10900, "tokens_per_second": 11.49, "total_time_ms": 25259, "total_tokens": 194}}

@@ -219,6 +219,25 @@ the real counts are in each answer's `prompt_n`). llama-server and bmoe-server r
 `timings`; `cluaiz serve` does not, so its speeds come from the `llama.cpp timings:` lines of its log
 (`<tag>.homelog.txt`). The serve rows wait for an HTTP 200 on `/health` (llama-server answers 503 while it loads).
 
+## Run 89 additions (released binaries, any model, recordings)
+
+- `run_case_g.sh` takes the model from the environment: `ID` (installed id), `BASE_HOME` (a Cluaiz home holding
+  it under `models/chat/<ID>`), `NCMOE` (llama.cpp's `-ncmoe`, set to the planner's `n_cpu_moe`); the defaults are
+  run 48's. `C-auto-serve` is `cluaiz serve` with no prefetch setting (the default a user gets).
+- `fair_client.py` reads the Cluaiz model id from `CLUAIZ_MODEL_ID`.
+- `demo_record.sh`: side-by-side screen recordings. Same limits as the runs above; for each take: page cache
+  dropped, one server load (llama-server with the same MoE cache; `cluaiz serve` loaded first by `cep_load.py`,
+  CEP `models.load`, as llama-server loads at start), one warm-up request (not recorded), then one streamed
+  request recorded by `rec_cast.py` (asciicast v2 with real timing, no terminal needed) from `stream_view.py`
+  (one client and one speed formula for both servers: first token, tokens, tokens after the first / time after
+  the first token). Order L, C, C, L. Videos: `agg <take>.cast <take>.gif`, then `ffmpeg` to MP4 and `hstack`.
+- Run 89 commands (on the VM, after `source env.sh` as in `runs/2026-12-02-run89-l4-qwen3-30b-moe-ssd/results/env.sh`):
+  `ROUNDS=0 bash run_case_g.sh <out>` (plans only), then
+  `NCMOE=48 MC_MIB=4545 MC_SHARE=0.8 PP=512,2048 TG=128 REPS=2 TEXT_PP=512,2048 CONFIGS='L-bench L-bench-mc C-auto L-serve L-serve-mc C-serve C-auto-serve' bash run_case_g.sh <out>`,
+  then `NCMOE=48 MC_MIB=4545 MC_SHARE=0.8 bash demo_record.sh <demo_out>`.
+- Known script fault: `DEV` is read from `df` as `root` on that VM, which `/proc/diskstats` does not list, so the
+  disk-read column was 0 for every run 89 row.
+
 ## Failure and recovery
 
 - No plan read, or the forced plan has no cache (less than 256 MiB of VRAM left): the script stops with a

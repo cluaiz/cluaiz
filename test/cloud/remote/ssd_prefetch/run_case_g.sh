@@ -5,7 +5,7 @@
 # (gpt-oss-120b) and run 23's run23.sh (case G).
 #
 # Configurations (one run each per round, the order rotates every round):
-#   L-bench       official llama-bench, case G's placement (-ngl 99 -ncmoe 41, plain mmap)
+#   L-bench       official llama-bench, case G's placement (-ngl 99 -ncmoe "$NCMOE", plain mmap)
 #   C-pin         cluaiz bench, case G's placement pinned (ngl -1, n_cpu_moe 41, ctx 16384): no MoE cache
 #   C-plan        cluaiz bench, the planner's default plan, prefetch off
 #   C-cache       cluaiz bench, CLUAIZ_MOE_CACHE=on, prefetch off
@@ -39,9 +39,10 @@ HOG="${HOG:-$HERE/vram_hog.py}"
 CLIENT="$HERE/fair_client.py"
 BMOE="${BMOE:-$HOME/BigMoeOnEdge/build/bin}"
 MC=(--moe-cache-mib "${MC_MIB:-3600}" --moe-cache-cpu-share "${MC_SHARE:-0.9}")
-BASE_HOME="$HOME/ch-run23"
+BASE_HOME="${BASE_HOME:-$HOME/ch-run23}"   # run 89: BASE_HOME, ID and NCMOE pick another model
 HOMES="${HOMES:-$HOME/ch-run42}"   # run 48: HOMES=~/ch-run48 (new homes, no speed records of earlier runs)
-ID=qwen3.6-35b-a3b-mtp-gguf-UD-IQ4_XS
+ID="${ID:-qwen3.6-35b-a3b-mtp-gguf-UD-IQ4_XS}"
+NCMOE="${NCMOE:-41}"   # llama.cpp placement: the planner's n_cpu_moe for this model and limit
 ROUNDS="${ROUNDS:-3}"
 THREADS=4
 CAP_MB=12288
@@ -132,7 +133,7 @@ BARGS=("${COMMON[@]}")   # cluaiz bench arguments (the plan reads below use a sh
 # l_bench <extra args...> <tag>
 l_bench() {
   local tag="${*: -1}"; local extra=("${@:1:$#-1}")
-  capped "r42-$tag" -- /usr/bin/time -v -o "$OUT/$tag.time" "$BENCH" -m "$GGUF" -ngl 99 -ncmoe 41 -ctk "$KV" -ctv "$KV" \
+  capped "r42-$tag" -- /usr/bin/time -v -o "$OUT/$tag.time" "$BENCH" -m "$GGUF" -ngl 99 -ncmoe "$NCMOE" -ctk "$KV" -ctv "$KV" \
     -fa auto "${COMMON[@]}" "${extra[@]}" -o md > "$OUT/$tag.md" 2> "$OUT/$tag.log"
 }
 # c_bench <env...> -- <extra args...> <tag>
@@ -170,7 +171,7 @@ EOF
 }
 l_text() {
   capped "r42-$1" -- /usr/bin/time -v -o "$OUT/$1.time" "$SERVER" -m "$GGUF" --host 127.0.0.1 --port 8091 -t "$THREADS" -np 1 \
-    -c 16384 -ngl 99 -ncmoe 41 -ctk "$KV" -ctv "$KV" -fa auto > "$OUT/$1.server.log" 2>&1 &
+    -c 16384 -ngl 99 -ncmoe "$NCMOE" -ctk "$KV" -ctv "$KV" -fa auto > "$OUT/$1.server.log" 2>&1 &
   local spid=$! ok=0
   for _ in $(seq 1 1800); do curl -s -m 2 http://127.0.0.1:8091/health | grep -q ok && { ok=1; break; }; sleep 1; done
   [ "$ok" = 1 ] && python3 - "$PROMPTS" > "$OUT/$1.md" 2> "$OUT/$1.log" <<'EOF'
@@ -202,7 +203,7 @@ wait_up() {
 l_serve() {
   local tag="${*: -1}"; local extra=("${@:1:$#-1}")
   capped "r42-$tag" -- /usr/bin/time -v -o "$OUT/$tag.time" "$SERVER" -m "$GGUF" --host 127.0.0.1 --port 8091 -t "$THREADS" -np 1 \
-    -c 16384 -ngl 99 -ncmoe 41 -ctk "$KV" -ctv "$KV" -fa auto "${extra[@]}" > "$OUT/$tag.server.log" 2>&1 &
+    -c 16384 -ngl 99 -ncmoe "$NCMOE" -ctk "$KV" -ctv "$KV" -fa auto "${extra[@]}" > "$OUT/$tag.server.log" 2>&1 &
   local spid=$!
   wait_up 8091 "$spid" && python3 "$CLIENT" "$PROMPTS" 8091 llama "${TEXT_PP-512,2048,4096}" > "$OUT/$tag.md" 2> "$OUT/$tag.log"
   pkill -TERM -x llama-server; wait "$spid" 2> /dev/null
@@ -254,10 +255,10 @@ NCTX=$(grep -oE "n_ctx = [0-9]+" "$OUT/plan_default.log" | head -1 | grep -oE "[
 PLACE=$(grep -oE "n_gpu_layers = -?[0-9]+ \| n_cpu_moe = [0-9]+" "$OUT/plan_default.log" | head -1)
 echo "KV $KV, n_ctx ${NCTX:-?}, default placement: ${PLACE:-not read}" | tee -a "$OUT/steps.log"
 [ -n "$PLACE" ] || { step "no default plan read: $OUT/plan_default.log"; exit 1; }
-PIN=(--n-gpu-layers all --n-cpu-moe 41 -c 16384 --cache-type-k "$KV" --cache-type-v "$KV")
+PIN=(--n-gpu-layers all --n-cpu-moe "$NCMOE" -c 16384 --cache-type-k "$KV" --cache-type-v "$KV")
 
 configs=(L-bench C-pin C-plan C-cache C-pf L-text C-pin-text C-plan-text C-cache-text C-pf-text)
-if [ "$PLACE" = "n_gpu_layers = -1 | n_cpu_moe = 41" ] && ! grep -qE "MoE cache size = +[1-9]|MoE cache +: [0-9.]*[1-9]" "$OUT/plan_default.log"; then
+if [ "$PLACE" = "n_gpu_layers = -1 | n_cpu_moe = $NCMOE" ] && ! grep -qE "MoE cache size = +[1-9]|MoE cache +: [0-9.]*[1-9]" "$OUT/plan_default.log"; then
   configs=(L-bench C-plan C-cache C-pf L-text C-plan-text C-cache-text C-pf-text)
   step "default plan is case G's placement without a cache: C-pin skipped"
 fi
@@ -279,6 +280,8 @@ for round in $(seq 1 "$ROUNDS"); do
       L-serve-mc) run "$tag" l_serve "${MC[@]}" ;;
       C-serve) run "$tag" c_serve CLUAIZ_EXPERT_PREFETCH=off -- ;;
       C-pf-serve) run "$tag" c_serve CLUAIZ_EXPERT_PREFETCH=on -- ;;
+      # Run 89: no CLUAIZ_EXPERT_PREFETCH, the default a user gets
+      C-auto-serve) run "$tag" c_serve -- ;;
       B-serve) run "$tag" b_serve ${BMOE_ARGS:---auto} ;;
       # BigMoeOnEdge on Cluaiz's placement: every layer on the GPU, experts streamed from the file,
       # a 3600 MiB device expert cache with 90% of the misses on the CPU, f16 KV, its planner off

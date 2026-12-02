@@ -11,6 +11,7 @@ stderr: one table row per request.
 Same request body for every server: greedy, thinking off, no prompt cache reuse.
 """
 import json
+import os
 import sys
 import time
 import urllib.request
@@ -41,7 +42,7 @@ for name, text, max_tokens in jobs:
     body = {"messages": [{"role": "user", "content": text}], "max_tokens": max_tokens, "temperature": 0,
             "stream": False, "cache_prompt": False}
     if kind == "cluaiz":
-        body.update({"model": "qwen3.6-35b-a3b-mtp-gguf-UD-IQ4_XS", "think_mode": "off", "tool_search": False})
+        body.update({"model": os.environ.get("CLUAIZ_MODEL_ID", "qwen3.6-35b-a3b-mtp-gguf-UD-IQ4_XS"), "think_mode": "off", "tool_search": False})
     else:
         body["chat_template_kwargs"] = {"enable_thinking": False}
     req = urllib.request.Request(URL, json.dumps(body).encode(), {"Content-Type": "application/json"})

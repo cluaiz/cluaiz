@@ -1,0 +1,9 @@
+Linux cluaiz-l4b.us-central1-a.c.fluid-furnace-485116-q4.internal 7.0.0-1018-gcp #20~24.04.1-Ubuntu SMP PREEMPT Fri Nov 13 17:31:51 UTC 2026 x86_64 x86_64 x86_64 GNU/Linux
+8
+               total        used        free      shared  buff/cache   available
+Mem:           32088        1211       19140           1       12111       30877
+Swap:              0           0           0
+name, memory.total [MiB], memory.used [MiB], driver_version
+NVIDIA L4, 23034 MiB, 0 MiB, 580.178.04
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/root        96G   79G   18G  82% /

@@ -1,0 +1,4 @@
+d1_L load 120 s
+d1_C load 139 s
+d2_C load 137 s
+d2_L load 120 s

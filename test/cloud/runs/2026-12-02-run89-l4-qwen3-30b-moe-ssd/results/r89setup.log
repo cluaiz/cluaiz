@@ -1,0 +1,130 @@
++ cd ~
++ rm -f ~/ch-run21/models/chat/gemma-4-31b-it-gguf-Q4_K_M/gemma-4-31B-it-Q4_K_M.gguf ~/ch-run21/models/chat/gemma-4-31b-it-gguf-Q4_K_M/mmproj-F16.gguf
++ df -h /
++ tail -1
+/dev/root        96G   77G   20G  80% /
++ mkdir -p ~/r89/cz
++ cd ~/r89/cz
++ B=https://github.com/cluaiz/cluaiz/releases/download/v0.2.0
++ for f in cluaiz-0.2.0-linux-x64.tar.gz cluaiz-0.2.0-linux-x64-llama-cuda12.tar.gz cluaiz-0.2.0-linux-x64-cudart12.tar.gz SHA256SUMS.txt
++ curl -sSL -o cluaiz-0.2.0-linux-x64.tar.gz https://github.com/cluaiz/cluaiz/releases/download/v0.2.0/cluaiz-0.2.0-linux-x64.tar.gz
++ for f in cluaiz-0.2.0-linux-x64.tar.gz cluaiz-0.2.0-linux-x64-llama-cuda12.tar.gz cluaiz-0.2.0-linux-x64-cudart12.tar.gz SHA256SUMS.txt
++ curl -sSL -o cluaiz-0.2.0-linux-x64-llama-cuda12.tar.gz https://github.com/cluaiz/cluaiz/releases/download/v0.2.0/cluaiz-0.2.0-linux-x64-llama-cuda12.tar.gz
++ for f in cluaiz-0.2.0-linux-x64.tar.gz cluaiz-0.2.0-linux-x64-llama-cuda12.tar.gz cluaiz-0.2.0-linux-x64-cudart12.tar.gz SHA256SUMS.txt
++ curl -sSL -o cluaiz-0.2.0-linux-x64-cudart12.tar.gz https://github.com/cluaiz/cluaiz/releases/download/v0.2.0/cluaiz-0.2.0-linux-x64-cudart12.tar.gz
++ for f in cluaiz-0.2.0-linux-x64.tar.gz cluaiz-0.2.0-linux-x64-llama-cuda12.tar.gz cluaiz-0.2.0-linux-x64-cudart12.tar.gz SHA256SUMS.txt
++ curl -sSL -o SHA256SUMS.txt https://github.com/cluaiz/cluaiz/releases/download/v0.2.0/SHA256SUMS.txt
++ grep -E 'linux-x64(-llama-cuda12|-cudart12)?\.tar\.gz' SHA256SUMS.txt
++ sha256sum -c -
+cluaiz-0.2.0-linux-x64-cudart12.tar.gz: OK
+cluaiz-0.2.0-linux-x64-llama-cuda12.tar.gz: OK
+cluaiz-0.2.0-linux-x64.tar.gz: OK
++ for f in *.tar.gz
++ tar xzf cluaiz-0.2.0-linux-x64-cudart12.tar.gz
++ for f in *.tar.gz
++ tar xzf cluaiz-0.2.0-linux-x64-llama-cuda12.tar.gz
++ for f in *.tar.gz
++ tar xzf cluaiz-0.2.0-linux-x64.tar.gz
++ rm -f cluaiz-0.2.0-linux-x64-cudart12.tar.gz cluaiz-0.2.0-linux-x64-llama-cuda12.tar.gz cluaiz-0.2.0-linux-x64.tar.gz
++ ls -la
+total 1161444
+drwxr-xr-x 2 user user      4096 Dec  2 12:46 .
+drwxrwxr-x 3 user user      4096 Dec  2 12:46 ..
+-rw-r--r-- 1 user user     11338 Nov 30 18:01 LICENSE
+-rw-rw-r-- 1 user user      1852 Dec  2 12:46 SHA256SUMS.txt
+-rw-r--r-- 1 user user      4399 Nov 30 18:01 THIRD_PARTY_NOTICES.md
+-rwxr-xr-x 1 user user  82211616 Nov 30 18:01 cluaiz
+-rw-r--r-- 1 user user 116388640 Nov 30 19:01 libcublas.so.12
+-rw-r--r-- 1 user user 751771728 Nov 30 19:01 libcublasLt.so.12
+-rw-r--r-- 1 user user    728800 Nov 30 19:01 libcudart.so.12
+lrwxrwxrwx 1 user user        17 Nov 30 18:01 libggml-base.so -> libggml-base.so.1
+lrwxrwxrwx 1 user user        21 Nov 30 18:01 libggml-base.so.1 -> libggml-base.so.1.0.0
+-rw-r--r-- 1 user user    966040 Nov 30 18:01 libggml-base.so.1.0.0
+-rw-r--r-- 1 user user   1445760 Nov 30 18:01 libggml-cpu-alderlake.so
+-rw-r--r-- 1 user user   1637448 Nov 30 18:01 libggml-cpu-cannonlake.so
+-rw-r--r-- 1 user user   1653536 Nov 30 18:01 libggml-cpu-cascadelake.so
+-rw-r--r-- 1 user user   1649608 Nov 30 18:01 libggml-cpu-cooperlake.so
+-rw-r--r-- 1 user user   1449856 Nov 30 18:01 libggml-cpu-haswell.so
+-rw-r--r-- 1 user user   1653536 Nov 30 18:01 libggml-cpu-icelake.so
+-rw-r--r-- 1 user user   1373192 Nov 30 18:01 libggml-cpu-ivybridge.so
+-rw-r--r-- 1 user user   1369096 Nov 30 18:01 libggml-cpu-piledriver.so
+-rw-r--r-- 1 user user   1350640 Nov 30 18:01 libggml-cpu-sandybridge.so
+-rw-r--r-- 1 user user   1891296 Nov 30 18:01 libggml-cpu-sapphirerapids.so
+-rw-r--r-- 1 user user   1637448 Nov 30 18:01 libggml-cpu-skylakex.so
+-rw-r--r-- 1 user user   1023816 Nov 30 18:01 libggml-cpu-sse42.so
+-rw-r--r-- 1 user user   1019840 Nov 30 18:01 libggml-cpu-x64.so
+-rw-r--r-- 1 user user   1649608 Nov 30 18:01 libggml-cpu-zen4.so
+-rwxr-xr-x 1 user user 201394704 Nov 30 19:01 libggml-cuda.so
+lrwxrwxrwx 1 user user        12 Nov 30 18:01 libggml.so -> libggml.so.1
+lrwxrwxrwx 1 user user        16 Nov 30 18:01 libggml.so.1 -> libggml.so.1.0.0
+-rw-r--r-- 1 user user     55960 Nov 30 18:01 libggml.so.1.0.0
+-rw-r--r-- 1 user user    352304 Nov 30 18:01 libgomp.so.1
+lrwxrwxrwx 1 user user        20 Nov 30 18:01 libllama-common.so -> libllama-common.so.1
+lrwxrwxrwx 1 user user        24 Nov 30 18:01 libllama-common.so.1 -> libllama-common.so.1.0.0
+-rw-r--r-- 1 user user   6626112 Nov 30 18:01 libllama-common.so.1.0.0
+lrwxrwxrwx 1 user user        13 Nov 30 18:01 libllama.so -> libllama.so.1
+lrwxrwxrwx 1 user user        17 Nov 30 18:01 libllama.so.1 -> libllama.so.1.0.0
+-rw-r--r-- 1 user user   5640872 Nov 30 18:01 libllama.so.1.0.0
+lrwxrwxrwx 1 user user        12 Nov 30 18:01 libmtmd.so -> libmtmd.so.1
+lrwxrwxrwx 1 user user        16 Nov 30 18:01 libmtmd.so.1 -> libmtmd.so.1.0.0
+-rw-r--r-- 1 user user   2302384 Nov 30 18:01 libmtmd.so.1.0.0
++ find . -maxdepth 2 -type f
++ head -50
+./SHA256SUMS.txt
+./libggml-cpu-alderlake.so
+./THIRD_PARTY_NOTICES.md
+./libggml-base.so.1.0.0
+./libggml.so.1.0.0
+./libggml-cuda.so
+./libcudart.so.12
+./cluaiz
+./libgomp.so.1
+./libggml-cpu-skylakex.so
+./libggml-cpu-cascadelake.so
+./libggml-cpu-zen4.so
+./libggml-cpu-haswell.so
+./libggml-cpu-piledriver.so
+./libggml-cpu-icelake.so
+./libcublas.so.12
+./libggml-cpu-cannonlake.so
+./libggml-cpu-sapphirerapids.so
+./libmtmd.so.1.0.0
+./libggml-cpu-x64.so
+./libcublasLt.so.12
+./libggml-cpu-sandybridge.so
+./libllama.so.1.0.0
+./libggml-cpu-ivybridge.so
+./libllama-common.so.1.0.0
+./libggml-cpu-sse42.so
+./LICENSE
+./libggml-cpu-cooperlake.so
++ df -h /
++ tail -1
+/dev/root        96G   78G   19G  81% /
++ cd ~/r89
++ git clone --depth 1 --branch b12925 https://github.com/ggml-org/llama.cpp.git llama.cpp
+Cloning into 'llama.cpp'...
+Note: switching to '58bd04a058809625c626f84ca2b0158481fa8006'.
+
+You are in 'detached HEAD' state. You can look around, make experimental
+changes and commit them, and you can discard any commits you make in this
+state without impacting any branches by switching back to a branch.
+
+If you want to create a new branch to retain commits you create, you may
+do so (now or later) by using -c with the switch command. Example:
+
+  git switch -c <new-branch-name>
+
+Or undo this operation with:
+
+  git switch -
+
+Turn off this advice by setting config variable advice.detachedHead to false
+
++ cd llama.cpp
++ git log -1 '--format=%H %ci'
+58bd04a058809625c626f84ca2b0158481fa8006 2026-12-01 22:29:25 -0800
++ export PATH=/usr/local/cuda/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin:/snap/bin
++ PATH=/usr/local/cuda/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin:/snap/bin
++ cmake -B build -DGGML_CUDA=ON -DCMAKE_CUDA_ARCHITECTURES=89 -DCMAKE_BUILD_TYPE=Release -DLLAMA_CURL=OFF
++ cmake --build build --config Release -j 8 --target llama-server llama-bench llama-cli

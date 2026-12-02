@@ -1,0 +1,108 @@
+# Run 89 (2026-12-02): released Engine 0.2.0 vs official llama.cpp, MoE model larger than VRAM + RAM, with recordings
+
+## Question
+
+Does the public Engine 0.2.0 release, with its default settings, still beat official llama.cpp (latest build,
+its best setting: the same placement and the same MoE cache) on a MoE model that does not fit in VRAM + RAM?
+Run 48 measured this on Qwen3.6 35B A3B with a development build. This run uses the released binaries, a second
+model that many people run (Qwen3-30B-A3B), a fresh llama.cpp, and records a side-by-side screen capture.
+
+## Setup
+
+| Item | Value |
+|---|---|
+| Machine | GCP `g2-standard-8`: NVIDIA L4 (22.5 GB), 8 vCPU, 31 GB RAM, Ubuntu 24.04, kernel 7.0.0-1018-gcp, balanced persistent disk (not NVMe). Spot at first; it was preempted after 16 minutes during the llama.cpp build, then switched to standard provisioning and started again |
+| VRAM | `vram_hog.py 0 8` held 13.84 GB, about 8 GB left (`results/hog.log`) |
+| RAM | every run in its own `systemd-run --scope -p MemoryMax=12288M -p MemorySwapMax=0` cgroup; page cache dropped before every run |
+| Model | `unsloth/Qwen3-30B-A3B-Instruct-2507-GGUF`, `Qwen3-30B-A3B-Instruct-2507-Q4_K_M.gguf`, 18,556,686,752 bytes (`results/model_files.txt`) |
+| Cluaiz | public release v0.2.0: `cluaiz-0.2.0-linux-x64`, `-llama-cuda12` and `-cudart12` packs, SHA256 checked against the release's `SHA256SUMS.txt` (`results/r89setup.log`); `cluaiz 0.2.0 (alpha)` |
+| llama.cpp | official `ggml-org/llama.cpp` tag `b12925`, commit `58bd04a` (2026-12-01), built with `-DGGML_CUDA=ON -DCMAKE_CUDA_ARCHITECTURES=89` |
+| Cluaiz plan (default) | `n_gpu_layers = -1, n_cpu_moe = 48, n_ctx 16384, KV f16`, MoE cache 4544.65 MiB for 16740 MiB of host experts, 80% of the misses on the CPU; expert prefetch on by the Auto rule ("Expert prefetch : on, at most 4.44 GB per MoE cache upload") (`results/plans.txt`, `results/r1_C-auto.log`) |
+| llama.cpp settings | the same placement: `-ngl 99 -ncmoe 48 -fa auto -t 4`, f16 KV, `-c 16384`; with the MoE cache: `--moe-cache-mib 4545 --moe-cache-cpu-share 0.8` |
+| Threads | 4 everywhere |
+| Prompts | `cmd/src/cli/data/bench_mtp_prompts.json` (code, chat, list, long), greedy, thinking off, then two long prompts for prompt speed (520 / 2156 tokens in cluaiz serve, 523 / 2161 in llama-server) |
+| Scripts | `test/cloud/remote/ssd_prefetch/run_case_g.sh` (with `ID`, `BASE_HOME`, `NCMOE` from the environment), `fair_client.py`, `demo_record.sh`, `stream_view.py`, `rec_cast.py`, `cep_load.py`; environment in `results/env.sh` |
+| Rounds | 3, the order rotated each round |
+
+Configurations: `L-serve` llama-server defaults; `L-serve-mc` llama-server with the same MoE cache (its best
+setting here); `C-auto-serve` `cluaiz serve` with no setting (what a user gets); `C-serve` the same with
+`CLUAIZ_EXPERT_PREFETCH=off`; `L-bench` llama-bench; `C-auto` `cluaiz bench` with no setting.
+
+## 1. Real test: one server load, the four prompts in order (generation t/s, median of 3, range)
+
+| Config | code | chat | list | long |
+|---|---|---|---|---|
+| C-auto-serve (Cluaiz default) | **4.32** (4.08-4.49) | **19.49** (19.39-22.47) | **9.65** (9.32-10.24) | **20.00** (18.18-20.10) |
+| C-serve (prefetch off) | 4.15 (4.09-4.18) | 16.08 (15.07-16.35) | 8.12 (7.99-8.32) | 14.32 (13.98-14.51) |
+| L-serve-mc (llama.cpp, same cache) | 3.76 (3.54-3.89) | 14.29 (13.48-15.22) | 8.09 (7.62-8.12) | 12.17 (11.77-12.37) |
+| L-serve (llama.cpp defaults) | 3.07 (3.01-3.19) | 9.36 (7.88-9.36) | 6.44 (6.37-6.62) | 8.96 (7.44-9.12) |
+
+| Ratio of medians | code | chat | list | long |
+|---|---|---|---|---|
+| Cluaiz default / llama.cpp same cache | 1.15x | 1.36x | 1.19x | 1.64x |
+| Cluaiz default / llama.cpp defaults | 1.41x | 2.08x | 1.50x | 2.23x |
+| Cluaiz prefetch off / llama.cpp same cache | 1.10x | 1.13x | 1.00x | 1.18x |
+
+Prompt speed in the same serve runs (after the four prompts, t/s): pp512 Cluaiz 16.05, llama.cpp with the cache
+18.06 (0.89x), llama.cpp defaults 11.23; pp2048 Cluaiz 115.25, llama.cpp with the cache 68.86, defaults 24.48.
+These two rows run after the four prompts, so the page cache already holds experts; they are not cold numbers.
+
+The first prompt after a load (code) is slow for every configuration (3.1-4.5 t/s): the experts it needs are
+read from the disk for the first time.
+
+## 2. Benchmark: llama-bench vs cluaiz bench (t/s, median of 3)
+
+| Config | pp512 | pp2048 | tg128 |
+|---|---|---|---|
+| C-auto (`cluaiz bench`, default) | 15.98 (14.79-18.09) | 14.28 (14.15-14.77) | 15.61 (15.33-15.77) |
+| L-bench (`llama-bench`, same placement, no cache) | 12.27 (12.00-15.22) | 13.86 (13.36-17.31) | 7.98 (7.54-8.67) |
+
+`L-bench-mc` failed in all 3 rounds: this llama-bench build rejects the flag ("error: invalid parameter for
+argument: --moe-cache-mib", `results/r1_L-bench-mc.log`); in this build the MoE cache is a llama-server
+option only. So the benchmark compares Cluaiz's default with llama.cpp without its cache (tg128 1.96x), and the
+fair comparison with the same cache is the real test in section 1.
+
+## 3. Screen recordings (side by side)
+
+`demo_record.sh`: for each take, drop the page cache, load the server (llama-server with the same cache;
+cluaiz serve with its defaults, loaded by CEP `models.load` first, as llama-server loads at start), one warm-up
+request (code prompt, 64 tokens, not recorded), then the recorded request (chat prompt, 256 tokens), streamed
+by the same client with the same speed formula. Order L, C, C, L.
+
+| Take | Load | First token | Tokens | Generation t/s (client) | Server's own t/s |
+|---|---|---|---|---|---|
+| d1_L llama.cpp | 120 s | 18.7 s | 165 | 13.43 | 13.33 |
+| d1_C Cluaiz | 139 s | 13.2 s | 165 | 11.08 | 11.10 |
+| d2_C Cluaiz | 137 s | 11.0 s | 165 | 11.55 | 11.49 |
+| d2_L llama.cpp | 120 s | 18.2 s | 165 | 12.25 | 12.21 |
+
+In the recordings Cluaiz shows the first token 5-7 s earlier and finishes the answer first (total about 25-28 s
+against about 31 s), but llama.cpp generates faster once it starts (12.3-13.4 against 11.1-11.6 t/s). This is
+the opposite of the serve runs for the chat prompt (19.49 against 14.29). The difference between the two
+methods: in the serve runs the chat prompt follows a 256-token code answer; in the recordings it follows a
+64-token warm-up. Which experts are cached when the chat prompt starts is different, and the prefetch's gain
+depends on that. Not explained further in this run.
+
+Videos (not in the repository): `take1-llamacpp-vs-cluaiz.mp4`, `take2-llamacpp-vs-cluaiz.mp4`, made from the
+`.cast` files with `agg` and `ffmpeg` (`demo/`).
+
+## Answer
+
+- Real test, one load, the four prompts in order: the released Engine 0.2.0 with its defaults generates
+  **1.15-1.64x faster than llama.cpp with the same placement and MoE cache**, and 1.41-2.23x faster than
+  llama.cpp's defaults, on Qwen3-30B-A3B Q4_K_M (18.6 GB) with 8 GB VRAM free and 12 GB RAM.
+- Unlike run 48, Cluaiz with the prefetch off is not equal to llama.cpp here (1.00-1.18x): something besides the
+  prefetch helps on this model; not found in this run.
+- Prompt speed: pp512 0.89x of llama.cpp with the cache.
+- In the side-by-side recordings (short warm-up, then one answer) Cluaiz starts and finishes first but its
+  token rate is lower (0.83-0.94x). A post that shows this video must not claim faster generation from it.
+
+## Not proven / open
+
+- Why the recordings and the serve runs disagree on the chat prompt (cache state after different warm-ups).
+- Why Cluaiz with the prefetch off is faster than llama.cpp with the same cache on this model.
+- Disk read per run: the script read `/proc/diskstats` for the device `root`, which does not exist there, so every
+  "read 0 MiB from disk" in `results/*.delta` is wrong. Major faults are counted.
+- The `pkill` of `cluaiz serve` by the script user failed ("Operation not permitted") in `C-serve` runs; each run
+  still ended (rc 0) and no server was left after the run (checked with `ps`).
+- One machine, one model, a balanced persistent disk; NVMe desktops and Windows are not tested here.

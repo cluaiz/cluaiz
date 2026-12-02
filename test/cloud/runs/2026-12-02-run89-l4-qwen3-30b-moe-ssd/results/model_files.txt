@@ -1,0 +1,5 @@
+total 18121784
+drwxrwxr-x 2 user user        4096 Nov 18 12:10 .
+drwxrwxr-x 6 user user        4096 Nov 27 08:03 ..
+-rw-rw-r-- 1 user user 18556686752 Nov 18 12:10 Qwen3-30B-A3B-Instruct-2507-Q4_K_M.gguf
+-rw-rw-r-- 1 user user        1012 Nov 18 12:10 model_manifest.json
