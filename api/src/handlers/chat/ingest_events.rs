@@ -9,7 +9,7 @@
 
 use super::types::{ExternalMessage, MessageContent};
 use cluaiz_agents::memory::transcript::{self, ClientMessage};
-use cluaiz_agents::memory::{records, NewEvent};
+use cluaiz_agents::memory::{events, records, NewEvent};
 use cluaiz_agents::RecordedStep;
 use serde_json::{json, Value};
 
@@ -28,8 +28,10 @@ fn client_message(message: &ExternalMessage, workspace: &str) -> ClientMessage {
 }
 
 /// Logs what a client request changed in the chat's transcript
-pub fn ingest_request(chat: &str, messages: &[ExternalMessage]) -> Vec<cluaiz_agents::memory::Event> {
+pub fn ingest_request(chat: &str, messages: &[ExternalMessage], model: &str) -> Vec<cluaiz_agents::memory::Event> {
     let store = cluaiz_agents::memory::store_for(chat);
+    // A person wrote the user messages: the session's owner; the rest was the main agent
+    let owner = store.header(chat).ok().flatten().map(|h| cluaiz_agents::memory::directory::owner_of(&h).to_string()).unwrap_or_else(|| cluaiz_agents::memory::directory::LOCAL_USER.to_string());
     // The messages are compared borrowed; only new and edited ones are made into log entries
     let texts: Vec<std::borrow::Cow<str>> = messages.iter().map(|m| m.content.text_ref()).collect();
     let sent: Vec<transcript::SentRef> = messages.iter().zip(&texts).map(|(m, text)| (m.role.as_str(), text.as_ref(), m.id.as_deref())).collect();
@@ -38,7 +40,17 @@ pub fn ingest_request(chat: &str, messages: &[ExternalMessage]) -> Vec<cluaiz_ag
         let changes = transcript::changes(&log.events, &sent);
         // The shared log is let go before the append, which then extends it in place
         drop(log);
-        store.append(chat, transcript::change_events(changes, |pos| client_message(&messages[pos], &workspace)))
+        let events = transcript::change_events(changes, |pos| client_message(&messages[pos], &workspace))
+            .into_iter()
+            .map(|event| {
+                let author = match event.data.get("role").and_then(Value::as_str) {
+                    Some("user") => events::user_author(&owner),
+                    _ => events::agent_author("main", model),
+                };
+                event.by(author)
+            })
+            .collect();
+        store.append(chat, events)
     });
     result.unwrap_or_else(|e| {
         tracing::warn!("⚠️ [Memory] Could not log the request of chat {}: {}", chat, e);
@@ -62,7 +74,7 @@ pub fn history_messages(chat: &str) -> Vec<ExternalMessage> {
 
 /// Logs what the Engine did in a turn (a compaction, tool loads and unloads, tool steps) and its
 /// answer at position `answer_pos`, then makes the log durable
-pub fn ingest_turn(chat: &str, steps: &[RecordedStep], tool_events: &[Value], compaction: Option<&Value>, answer: &str, answer_pos: usize) -> Vec<cluaiz_agents::memory::Event> {
+pub fn ingest_turn(chat: &str, steps: &[RecordedStep], tool_events: &[Value], compaction: Option<&Value>, answer: &str, answer_pos: usize, model: &str) -> Vec<cluaiz_agents::memory::Event> {
     let mut events = Vec::new();
     if let Some(compaction) = compaction.filter(|c| !c.is_null()) {
         events.push(NewEvent::new("context_edit", json!({ "op": "compaction", "detail": compaction })));
@@ -85,6 +97,9 @@ pub fn ingest_turn(chat: &str, steps: &[RecordedStep], tool_events: &[Value], co
         events.push(NewEvent::new("tool_result", json!({ "step": index, "tool": step.name, "result": step.result })));
     }
     events.push(transcript::answer_event(answer, answer_pos));
+    // Everything of the turn was done by the main agent with this model
+    let author = events::agent_author("main", model);
+    let events: Vec<NewEvent> = events.into_iter().map(|e| e.by(author.clone())).collect();
     let store = cluaiz_agents::memory::store_for(chat);
     match store.append(chat, events) {
         Ok(written) => {

@@ -70,6 +70,25 @@ pub fn changes(current: &[Value], wanted: &[Value], replace: bool) -> Result<Vec
     Ok(events)
 }
 
+/// Marks who wrote each change: a message from the user (`sender` or `role` "user") and a deletion are
+/// the user's; any other message is the main agent's, with the message's own `model` when it has one
+pub fn with_authors(events: Vec<NewEvent>, user: &str, model: &str) -> Vec<NewEvent> {
+    events
+        .into_iter()
+        .map(|event| {
+            let message = event.data.get("message");
+            let who = message.and_then(|m| m.get("sender").or_else(|| m.get("role"))).and_then(Value::as_str);
+            let author = if event.kind == DELETED || who == Some("user") {
+                super::events::user_author(user)
+            } else {
+                let model = message.and_then(|m| m.get("model")).and_then(Value::as_str).unwrap_or(model);
+                super::events::agent_author("main", model)
+            };
+            event.by(author)
+        })
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

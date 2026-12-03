@@ -70,7 +70,7 @@ fn write(saved: &Saved) -> anyhow::Result<()> {
     let wanted: Vec<Value> = saved.messages.iter().enumerate().map(|(i, m)| json!({ "id": format!("m{i}"), "role": m.role, "text": m.text })).collect();
     let current = app_messages::fold(&store.read_shared(&chat)?.events);
     let changes = app_messages::changes(&current, &wanted, true).map_err(anyhow::Error::msg)?;
-    store.append(&chat, changes)?;
+    store.append(&chat, app_messages::with_authors(changes, cluaiz_agents::memory::directory::LOCAL_USER, &saved.model))?;
     store.sync(&chat)?;
     let app = json!({ "source": "cli", "folder": saved.folder, "folder_key": folder_key(Path::new(&saved.folder)), "model": saved.model, "session": saved.id });
     let header = store.header(&chat)?;

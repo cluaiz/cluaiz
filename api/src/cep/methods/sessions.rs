@@ -368,6 +368,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                         }
                     };
                     let changes = app_messages::changes(&current, &p.messages, replace).map_err(|e| CepError::invalid_params(e, Vec::new(), None))?;
+                    let changes = app_messages::with_authors(changes, &user, "");
                     let events: Vec<NewEvent> = match &p.write_id {
                         Some(write) => changes.into_iter().enumerate().map(|(i, e)| e.with_id(format!("{write}:{i}"))).collect(),
                         None => changes,

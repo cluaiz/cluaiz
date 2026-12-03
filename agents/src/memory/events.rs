@@ -37,6 +37,13 @@ pub struct NewEvent {
 }
 
 impl NewEvent {
+    /// Who wrote it: `{"user": "<user id>"}` for a person, `{"agent": "<name>", "model": "<model>"}`
+    /// for a model working as an agent (the main agent is `main`)
+    pub fn by(mut self, author: Value) -> Self {
+        self.data.insert("author".into(), author);
+        self
+    }
+
     /// `kind` with the fields of `data` (a JSON object; anything else gives no fields)
     pub fn new(kind: &str, data: Value) -> Self {
         let data = match data {
@@ -72,4 +79,17 @@ impl Event {
     pub fn str(&self, key: &str) -> Option<&str> {
         self.data.get(key).and_then(Value::as_str)
     }
+}
+
+/// The author of a person's event
+pub fn user_author(user: &str) -> Value {
+    serde_json::json!({ "user": user })
+}
+
+/// The author of an agent's event
+pub fn agent_author(agent: &str, model: &str) -> Value {
+    if model.is_empty() {
+        return serde_json::json!({ "agent": agent });
+    }
+    serde_json::json!({ "agent": agent, "model": model })
 }

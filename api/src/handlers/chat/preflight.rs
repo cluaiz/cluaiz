@@ -619,7 +619,7 @@ impl PreparedChatContext {
         // The chat's event log: what the client sent (a preview changes nothing)
         let ingest_started = std::time::Instant::now();
         if let (Some(chat), false) = (&ledger_chat, request.preview) {
-            super::ingest_events::ingest_request(chat, &request.messages);
+            super::ingest_events::ingest_request(chat, &request.messages, &resolved_model_name);
         }
         let ingest_ms = ingest_started.elapsed().as_millis() as u64;
         let current_turn_key = rendered.current_key;
@@ -1824,7 +1824,7 @@ pub fn record_turn(
         }
         return None;
     };
-    super::ingest_events::ingest_turn(chat, &steps, tool_events, ctx.plan_report.get("compaction"), answer, ctx.message_count);
+    super::ingest_events::ingest_turn(chat, &steps, tool_events, ctx.plan_report.get("compaction"), answer, ctx.message_count, &ctx.resolved_model_name);
     // The Chat Map with this turn, ready for the next request
     super::recall::refresh_later(chat);
     let external = cluaiz_agents::memory::is_external(chat);
