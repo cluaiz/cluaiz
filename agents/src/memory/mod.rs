@@ -5,6 +5,7 @@
 //! <CLUAIZ_HOME>/memory/
 //!   chats/<chat>/events.jsonl            current segment (append-only)
 //!   chats/<chat>/events-0001.jsonl.zst   closed segments
+//!   chats/<chat>/chat.json               header: title, project_id, created, updated, last_seq
 //!   chats/<chat>/ledger.json             what the Engine added to each turn (lifecycle::ledger)
 //!   blobs/<sha256[0..2]>/<sha256>        large payloads (tool outputs over 8 KB)
 //! ```
@@ -19,7 +20,7 @@ pub mod vectors;
 
 pub use events::{Event, NewEvent};
 pub use external::{is_external, register_external, store_for};
-pub use store::{DeleteReport, EventStore, JsonlStore, ReadLog};
+pub use store::{ChatFilter, ChatHeader, DeleteReport, EventStore, HeaderChange, JsonlStore, Page, ReadLog};
 
 use std::hash::{Hash, Hasher};
 use std::path::PathBuf;

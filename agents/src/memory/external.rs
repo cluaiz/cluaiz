@@ -4,7 +4,7 @@
 //! after a restart.
 
 use super::events::{Event, NewEvent, EVENT_VERSION};
-use super::store::{DeleteReport, EventStore, JsonlStore, ReadLog};
+use super::store::{ChatFilter, ChatHeader, DeleteReport, EventStore, HeaderChange, JsonlStore, ReadLog};
 use anyhow::Result;
 use std::collections::{HashMap, HashSet};
 use std::sync::{LazyLock, Mutex};
@@ -16,6 +16,7 @@ pub struct MemStore {
     blobs: Mutex<HashMap<String, Vec<u8>>>,
     /// The last seq the app was given, per chat
     delivered: Mutex<HashMap<String, u64>>,
+    headers: Mutex<HashMap<String, ChatHeader>>,
 }
 
 impl MemStore {
@@ -101,11 +102,51 @@ impl EventStore for MemStore {
     fn delete_chat(&self, chat: &str) -> Result<DeleteReport> {
         // One in-RAM log; bytes as its JSON size
         self.delivered.lock().unwrap_or_else(|e| e.into_inner()).remove(chat);
+        self.headers.lock().unwrap_or_else(|e| e.into_inner()).remove(chat);
         let removed = self.chats.lock().unwrap_or_else(|e| e.into_inner()).remove(chat);
         Ok(match removed {
             Some(events) => DeleteReport { files: 1, bytes: serde_json::to_vec(&events).map_or(0, |b| b.len() as u64) },
             None => DeleteReport::default(),
         })
+    }
+
+    fn header(&self, chat: &str) -> Result<Option<ChatHeader>> {
+        let last_seq = self.chats.lock().unwrap_or_else(|e| e.into_inner()).get(chat).and_then(|l| l.last()).map_or(0, |e| e.seq);
+        Ok(self.headers.lock().unwrap_or_else(|e| e.into_inner()).get(chat).cloned().map(|mut h| {
+            h.last_seq = h.last_seq.max(last_seq);
+            h
+        }))
+    }
+
+    fn set_header(&self, chat: &str, change: HeaderChange) -> Result<ChatHeader> {
+        let now = chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true);
+        let last_seq = self.chats.lock().unwrap_or_else(|e| e.into_inner()).get(chat).and_then(|l| l.last()).map_or(0, |e| e.seq);
+        let mut headers = self.headers.lock().unwrap_or_else(|e| e.into_inner());
+        let header = headers
+            .entry(chat.to_string())
+            .or_insert_with(|| ChatHeader { id: chat.to_string(), created: now.clone(), ..Default::default() });
+        if let Some(title) = change.title {
+            header.title = title;
+        }
+        if let Some(project) = change.project_id {
+            header.project_id = project;
+        }
+        header.last_seq = header.last_seq.max(last_seq);
+        header.updated = now;
+        Ok(header.clone())
+    }
+
+    fn list_chats(&self, filter: &ChatFilter) -> Result<Vec<ChatHeader>> {
+        let mut chats: Vec<ChatHeader> = self
+            .headers
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .values()
+            .filter(|h| filter.project_id.is_none() || h.project_id == filter.project_id)
+            .cloned()
+            .collect();
+        chats.sort_by(|a, b| b.updated.cmp(&a.updated));
+        Ok(chats)
     }
 }
 

@@ -7,7 +7,7 @@
 
 use super::events::{Event, NewEvent, EVENT_VERSION};
 use anyhow::{Context, Result};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 use std::collections::HashMap;
@@ -39,6 +39,61 @@ pub struct DeleteReport {
     pub bytes: u64,
 }
 
+/// A chat's header, kept beside its log: what a chat list shows without reading the log
+#[derive(Debug, Default, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ChatHeader {
+    pub id: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub title: Option<String>,
+    /// The project the chat belongs to (`None`: no project)
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub project_id: Option<String>,
+    /// RFC 3339, UTC
+    #[serde(default)]
+    pub created: String,
+    #[serde(default)]
+    pub updated: String,
+    /// Seq of the last event when the header was last written
+    #[serde(default)]
+    pub last_seq: u64,
+}
+
+/// Which chats `list_chats` returns
+#[derive(Debug, Default, Clone)]
+pub struct ChatFilter {
+    /// Only the chats of this project
+    pub project_id: Option<String>,
+}
+
+/// Fields a header change sets; `None` leaves a field as it is, `Some(None)` clears it
+#[derive(Debug, Default, Clone)]
+pub struct HeaderChange {
+    pub title: Option<Option<String>>,
+    pub project_id: Option<Option<String>>,
+}
+
+/// Up to `limit` events before `before_seq` (all when `None`), oldest first
+#[derive(Debug, Default, Clone)]
+pub struct Page {
+    pub events: Vec<Event>,
+    /// Older events exist before the first one returned
+    pub more: bool,
+}
+
+/// Keeps the last `limit` events with seq below `before`
+fn page_of(events: &[Event], before: Option<u64>, limit: usize) -> Page {
+    let end = match before {
+        Some(seq) => events.partition_point(|e| e.seq < seq),
+        None => events.len(),
+    };
+    let start = end.saturating_sub(limit);
+    Page { events: events[start..end].to_vec(), more: start > 0 }
+}
+
+fn now_rfc3339() -> String {
+    chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true)
+}
+
 /// The backend contract. Every backend must pass `tests::conformance`.
 pub trait EventStore: Send + Sync {
     /// Appends events to the chat's log, giving each its id, seq and time
@@ -55,8 +110,19 @@ pub trait EventStore: Send + Sync {
     /// Stores bytes by content; returns the reference (`sha256:<hex>`)
     fn put_blob(&self, bytes: &[u8]) -> Result<String>;
     fn get_blob(&self, reference: &str) -> Result<Vec<u8>>;
-    /// Removes the chat's log (blobs are shared by content and stay)
+    /// Removes the chat's log and header (blobs are shared by content and stay)
     fn delete_chat(&self, chat: &str) -> Result<DeleteReport>;
+    /// The last `limit` events before `before_seq` (the newest when `None`), oldest first. A backend
+    /// should read from the end, so opening a long chat does not cost its whole log.
+    fn read_page(&self, chat: &str, before_seq: Option<u64>, limit: usize) -> Result<Page> {
+        Ok(page_of(&self.read_shared(chat)?.events, before_seq, limit))
+    }
+    /// The chat's header (`None`: the chat has none yet)
+    fn header(&self, chat: &str) -> Result<Option<ChatHeader>>;
+    /// Creates or changes the chat's header
+    fn set_header(&self, chat: &str, change: HeaderChange) -> Result<ChatHeader>;
+    /// Headers of the stored chats, most recently updated first
+    fn list_chats(&self, filter: &ChatFilter) -> Result<Vec<ChatHeader>>;
 }
 
 /// Per-chat state: next seq and the size of the open segment
@@ -90,6 +156,43 @@ impl JsonlStore {
 
     fn chat_dir(&self, chat: &str) -> PathBuf {
         self.root.join("chats").join(super::chat_stem(chat))
+    }
+
+    fn header_path(&self, chat: &str) -> PathBuf {
+        self.chat_dir(chat).join("chat.json")
+    }
+
+    fn read_header_file(path: &std::path::Path) -> Option<ChatHeader> {
+        serde_json::from_slice(&std::fs::read(path).ok()?).ok()
+    }
+
+    /// Writes the header through a temp file, so a crash leaves the old one whole
+    fn write_header(&self, chat: &str, header: &ChatHeader) -> Result<()> {
+        std::fs::create_dir_all(self.chat_dir(chat))?;
+        let path = self.header_path(chat);
+        let temp = path.with_extension("json.part");
+        std::fs::write(&temp, serde_json::to_vec_pretty(header)?)?;
+        std::fs::rename(&temp, &path)?;
+        Ok(())
+    }
+
+    /// Events of one log file with seq below `before`
+    fn read_file(path: &std::path::Path, compressed: bool, before: Option<u64>) -> Result<Vec<Event>> {
+        let mut log = ReadLog::default();
+        let file = match File::open(path) {
+            Ok(file) => file,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
+            Err(e) => return Err(e.into()),
+        };
+        if compressed {
+            Self::read_lines(BufReader::new(zstd::stream::read::Decoder::new(file)?), &mut log);
+        } else {
+            Self::read_lines(BufReader::new(file), &mut log);
+        }
+        if let Some(seq) = before {
+            log.events.retain(|e| e.seq < seq);
+        }
+        Ok(log.events)
     }
 
     fn open_segment(&self, chat: &str) -> PathBuf {
@@ -248,12 +351,25 @@ impl EventStore for JsonlStore {
 
     fn sync(&self, chat: &str) -> Result<()> {
         let lock = self.lock(chat);
-        let _guard = lock.lock().unwrap_or_else(|e| e.into_inner());
+        let guard = lock.lock().unwrap_or_else(|e| e.into_inner());
         match OpenOptions::new().append(true).open(self.open_segment(chat)) {
-            Ok(file) => Ok(file.sync_all()?),
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
-            Err(e) => Err(e.into()),
+            Ok(file) => file.sync_all()?,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+            Err(e) => return Err(e.into()),
         }
+        // The header follows the log once per turn, not on every append
+        let last_seq = guard.as_ref().map_or(0, |s| s.next_seq.saturating_sub(1));
+        let mut header = Self::read_header_file(&self.header_path(chat)).unwrap_or_else(|| ChatHeader {
+            id: chat.to_string(),
+            created: now_rfc3339(),
+            ..Default::default()
+        });
+        if last_seq > header.last_seq {
+            header.last_seq = last_seq;
+            header.updated = now_rfc3339();
+            self.write_header(chat, &header)?;
+        }
+        Ok(())
     }
 
     fn read(&self, chat: &str) -> Result<ReadLog> {
@@ -321,6 +437,7 @@ impl EventStore for JsonlStore {
         let mut report = DeleteReport::default();
         let mut files: Vec<PathBuf> = self.closed_segments(chat);
         files.push(self.open_segment(chat));
+        files.push(self.header_path(chat));
         for file in files {
             if let Ok(meta) = std::fs::metadata(&file) {
                 std::fs::remove_file(&file)?;
@@ -331,6 +448,72 @@ impl EventStore for JsonlStore {
         *guard = None;
         self.hot.lock().unwrap_or_else(|e| e.into_inner()).retain(|(id, _, _)| id != chat);
         Ok(report)
+    }
+
+    fn read_page(&self, chat: &str, before_seq: Option<u64>, limit: usize) -> Result<Page> {
+        let lock = self.lock(chat);
+        let _guard = lock.lock().unwrap_or_else(|e| e.into_inner());
+        // Newest file first; stop once the page is full, so the cost follows the distance from the
+        // end, not the length of the chat
+        let mut files: Vec<(PathBuf, bool)> = vec![(self.open_segment(chat), false)];
+        files.extend(self.closed_segments(chat).into_iter().rev().map(|p| (p, true)));
+        let mut newest_first: Vec<Event> = Vec::new();
+        for (at, (path, compressed)) in files.iter().enumerate() {
+            let mut events = Self::read_file(path, *compressed, before_seq)?;
+            events.reverse();
+            newest_first.extend(events);
+            if newest_first.len() > limit {
+                break;
+            }
+            if at + 1 == files.len() {
+                newest_first.reverse();
+                return Ok(Page { events: newest_first, more: false });
+            }
+        }
+        let more = newest_first.len() > limit;
+        newest_first.truncate(limit);
+        newest_first.reverse();
+        Ok(Page { events: newest_first, more })
+    }
+
+    fn header(&self, chat: &str) -> Result<Option<ChatHeader>> {
+        Ok(Self::read_header_file(&self.header_path(chat)))
+    }
+
+    fn set_header(&self, chat: &str, change: HeaderChange) -> Result<ChatHeader> {
+        let lock = self.lock(chat);
+        let mut guard = lock.lock().unwrap_or_else(|e| e.into_inner());
+        let now = now_rfc3339();
+        let mut header = Self::read_header_file(&self.header_path(chat))
+            .unwrap_or_else(|| ChatHeader { id: chat.to_string(), created: now.clone(), ..Default::default() });
+        if let Some(title) = change.title {
+            header.title = title;
+        }
+        if let Some(project) = change.project_id {
+            header.project_id = project;
+        }
+        if self.chat_dir(chat).exists() {
+            self.state(chat, &mut guard)?;
+        }
+        header.last_seq = header.last_seq.max(guard.as_ref().map_or(0, |s| s.next_seq.saturating_sub(1)));
+        header.updated = now;
+        self.write_header(chat, &header)?;
+        Ok(header)
+    }
+
+    fn list_chats(&self, filter: &ChatFilter) -> Result<Vec<ChatHeader>> {
+        let entries = match std::fs::read_dir(self.root.join("chats")) {
+            Ok(entries) => entries,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
+            Err(e) => return Err(e.into()),
+        };
+        let mut chats: Vec<ChatHeader> = entries
+            .filter_map(|e| e.ok())
+            .filter_map(|e| Self::read_header_file(&e.path().join("chat.json")))
+            .filter(|h| filter.project_id.is_none() || h.project_id == filter.project_id)
+            .collect();
+        chats.sort_by(|a, b| b.updated.cmp(&a.updated));
+        Ok(chats)
     }
 }
 
@@ -379,6 +562,36 @@ pub(crate) mod tests {
         assert!(store.delete_chat(chat).unwrap().files >= 1);
         assert!(store.read(chat).unwrap().events.is_empty());
         assert_eq!(store.append(chat, vec![message("user", "new")]).unwrap()[0].seq, 1);
+        store.delete_chat(chat).unwrap();
+
+        // Pages come from the end, oldest first within a page
+        let paged = "conformance-paged";
+        store.append(paged, (1..=10).map(|n| message("user", &n.to_string())).collect()).unwrap();
+        let last = store.read_page(paged, None, 3).unwrap();
+        assert_eq!(last.events.iter().map(|e| e.seq).collect::<Vec<_>>(), [8, 9, 10]);
+        assert!(last.more);
+        let before = store.read_page(paged, Some(8), 3).unwrap();
+        assert_eq!(before.events.iter().map(|e| e.seq).collect::<Vec<_>>(), [5, 6, 7]);
+        let first = store.read_page(paged, Some(3), 5).unwrap();
+        assert_eq!((first.events.len(), first.more), (2, false));
+        assert!(store.read_page("no-such-chat", None, 5).unwrap().events.is_empty());
+
+        // Headers: set, read, filtered list, removed with the chat
+        assert!(store.header(paged).unwrap().is_none());
+        let header = store
+            .set_header(paged, HeaderChange { title: Some(Some("Report".into())), project_id: Some(Some("office-report".into())) })
+            .unwrap();
+        assert_eq!((header.id.as_str(), header.last_seq), (paged, 10));
+        store.set_header("conformance-other", HeaderChange { title: Some(Some("Other".into())), project_id: None }).unwrap();
+        let in_project = store.list_chats(&ChatFilter { project_id: Some("office-report".into()) }).unwrap();
+        assert_eq!(in_project.iter().map(|h| h.id.as_str()).collect::<Vec<_>>(), [paged]);
+        assert_eq!(store.list_chats(&ChatFilter::default()).unwrap().len(), 2);
+        let cleared = store.set_header(paged, HeaderChange { title: None, project_id: Some(None) }).unwrap();
+        assert_eq!((cleared.title.as_deref(), cleared.project_id), (Some("Report"), None));
+        store.delete_chat(paged).unwrap();
+        store.delete_chat("conformance-other").unwrap();
+        assert!(store.header(paged).unwrap().is_none());
+        assert!(store.list_chats(&ChatFilter::default()).unwrap().is_empty());
     }
 
     #[test]
@@ -432,6 +645,31 @@ pub(crate) mod tests {
         let log = store.read("c").unwrap();
         assert_eq!(log.events.len(), appended);
         assert_eq!(log.events.last().unwrap().seq, appended as u64);
+        // Pages cross segment borders without gaps
+        let mut seen = Vec::new();
+        let mut before = None;
+        loop {
+            let page = store.read_page("c", before, 7).unwrap();
+            before = page.events.first().map(|e| e.seq);
+            seen.splice(0..0, page.events.iter().map(|e| e.seq));
+            if !page.more {
+                break;
+            }
+        }
+        assert_eq!(seen, (1..=appended as u64).collect::<Vec<_>>());
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn test_sync_keeps_the_header_current() {
+        let (store, root) = temp_store();
+        store.append("c", vec![message("user", "one")]).unwrap();
+        store.sync("c").unwrap();
+        let header = store.header("c").unwrap().unwrap();
+        assert_eq!((header.id.as_str(), header.last_seq), ("c", 1));
+        store.append("c", vec![message("assistant", "two")]).unwrap();
+        store.sync("c").unwrap();
+        assert_eq!(store.header("c").unwrap().unwrap().last_seq, 2);
         let _ = std::fs::remove_dir_all(root);
     }
 }

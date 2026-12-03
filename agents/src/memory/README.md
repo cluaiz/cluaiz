@@ -24,7 +24,9 @@ preferences that outlive a chat); **embeddings** of notes and project facts made
 - **`events.rs`:** `Event` (`v`, `id`, `chat`, `seq`, `ts`, `kind` + the kind's fields),
   `NewEvent`, `EVENT_VERSION` (1). Kinds: `message`, `message.edited`, `message.retracted`,
   `tool_call`, `tool_result`, `approval`, `context_edit` (load, unload, compaction).
-- **`store.rs`:** trait `EventStore` (the backend contract), `JsonlStore` (built-in), `ReadLog`,
+- **`store.rs`:** trait `EventStore` (the backend contract: `append`, `sync`, `read`,
+  `read_shared`, `read_page`, `header`, `set_header`, `list_chats`, blobs, `delete_chat`),
+  `JsonlStore` (built-in), `ReadLog`, `Page`, `ChatHeader`, `HeaderChange`, `ChatFilter`,
   `DeleteReport`, `SEGMENT_BYTES` (8 MiB), `BLOB_BYTES` (8 KiB).
 - **`external.rs`:** `MemStore`, `register_external`, `forget_external`, `is_external`,
   `mem_store`, `store_for(chat)` (the store a chat uses).
@@ -48,6 +50,14 @@ preferences that outlive a chat); **embeddings** of notes and project facts made
     asks the OS to put it on disk.
   - **Why:** Append-only plain files survive crashes and are readable by any tool; a line cut
     short by a crash is skipped and reported, the rest of the chat stays readable.
+  - **Pages:** `read_page(chat, before_seq, limit)` reads the open segment first, then closed
+    segments newest first, and stops once the page is full. Opening a long chat costs the files
+    near its end, not the whole log.
+  - **Header:** `chats/<chat>/chat.json` keeps the chat id, title, `project_id`, created,
+    updated and last seq. `set_header` changes it; `sync` refreshes updated and last seq once
+    per turn (not per append). It is written through a temp file and a rename, so a crash keeps
+    the old header whole. `list_chats` reads only headers, newest first, optionally one
+    project's chats; a chat without a header is not listed.
 - `events.rs`: the event shapes and the version number (bump it when a kind changes shape).
 - `transcript.rs`:
   - **Logic:** The visible transcript from the events, and the events a request adds. Client
@@ -96,11 +106,13 @@ preferences that outlive a chat); **embeddings** of notes and project facts made
 | Append-only JSON-lines files | they survive crashes and any tool can read them; a line cut by a crash is skipped and reported (test below) | a database |
 | Edits and deletions are new events, nothing is removed | clients resend the whole conversation; history keeps what changed | rewrite the log |
 | Notes proposed by the model wait for the user | nothing is stored about the user by guessing (`test_proposals_wait_for_the_user`) | store at once |
+| A chat list reads headers, pages read from the end | opening or listing chats must not cost the whole log (`test_full_segments_are_compressed_and_still_read` pages across segments) | read the whole log and cut it |
+| Header refreshed in `sync`, not in `append` | one small write per turn instead of one per event | rewrite it on every append |
 | Secrets are redacted before an event is written | the log must not keep keys (`test_secrets_are_redacted`) | redact on read |
 
 ## Tested
 
-21 unit tests, among them `test_jsonl_store_conformance`, `test_mem_store_conformance`,
+22 tests in `memory::` (`cargo test -p cluaiz-agents --lib memory::`, 22 passed on 2026-12-03, Windows 11), among them `test_jsonl_store_conformance` (now also pages and headers), `test_sync_keeps_the_header_current`, `test_mem_store_conformance`,
 `test_a_line_cut_by_a_crash_is_skipped_and_reported`, `test_full_segments_are_compressed_and_still_read`,
 `test_an_old_log_file_reads_and_is_cleaned_on_the_next_write`, `test_new_edited_and_retracted_messages`,
 `test_changes_from_events_match_diff`, `test_proposals_wait_for_the_user`,
@@ -115,4 +127,6 @@ Long-chat memory through the Engine: `test/context-runtime/memory_suite.py` and 
 
 | Item | Why it matters | Needs |
 |---|---|---|
+| Same event id stored once (retries) | a retry after a network drop must not duplicate an event; needed by mirrors | owner decision: client-sent ids |
+| CEP methods for pages, headers and the chat list | the App reads chats only through CEP | step 1 of the storage plan |
 | Rerun the memory journeys on the current Engine | their results predate later memory changes | a recorded run |
