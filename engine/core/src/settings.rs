@@ -726,7 +726,7 @@ pub struct ActiveUserSettings {
 }
 
 /// Chat memory on disk (llama-server `--slot-save-path`, managed per chat). After every answer the
-/// engine saves the chat's KV cache under `kv_cache/chats`; when that chat is continued later (after
+/// engine saves the chat's KV cache in the chat's folder (`kv/`); when that chat is continued later (after
 /// another chat, a model reload or a restart) it is restored instead of processing the whole history.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct ChatMemorySettings {

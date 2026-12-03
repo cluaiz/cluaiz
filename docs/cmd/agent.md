@@ -407,8 +407,7 @@ commit by itself: ask it to, and the `git commit` command asks you first like an
 
 Every conversation is saved after each request as a chat of the Engine, in
 `~/.cluaiz/memory/chats/<chat>/` (text only: attachments are saved as a note), with the working
-folder in its header, so the App's chat list and search see agent conversations too. Conversations
-saved by older versions in `~/.cluaiz/sessions/` are moved there the first time.
+folder in its header, so the App's chat list and search see agent conversations too.
 
 ```sh
 cluaiz agent --continue             # go on with the last conversation in this folder

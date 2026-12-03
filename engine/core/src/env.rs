@@ -144,10 +144,6 @@ impl EnvironmentManager {
     pub fn stt_models_dir(&self) -> PathBuf {
         self.models_dir().join("stt")
     }
-    /// Where saved KV caches lived before they moved into each chat's folder (`chat_dir`)
-    pub fn kv_cache_dir(&self) -> PathBuf {
-        self.local_dir.join("kv_cache")
-    }
     /// One chat's folder: its log, header, blobs, saved KV (`kv/`) and agent checkpoints
     /// (`checkpoints/`), all in one place: `<home>/memory/chats/<chat>`
     pub fn chat_dir(&self, chat_id: &str) -> PathBuf {

@@ -442,11 +442,6 @@
             "file_path": "docs/api/cep/ai-inference/chat/chat.cancel.md"
           },
           {
-            "slug": "cep-chat-import-app",
-            "title": "chat.import_app",
-            "file_path": "docs/api/cep/ai-inference/chat/chat.import_app.md"
-          },
-          {
             "slug": "cep-chat-set-tools",
             "title": "chat.set_tools",
             "file_path": "docs/api/cep/ai-inference/chat/chat.set_tools.md"

@@ -101,7 +101,7 @@ flowchart LR
   | `tokens.rs` | `tokens.list`, `create`, `revoke` | API keys in permission.json; never turns auth on or off |
   | `tools.rs` (+ `tools/`) | `tools.list`, `discover`, `install`, `remove`, `get_settings`, `set_settings`, `call`, `files`, `read_file`, `write_file`, `open_file`, `cache`, `clear_cache` | Skills, plugins and MCP servers by `kind` + `name` (see [`tools/README.md`](methods/tools/README.md)) |
   | `workspace.rs` | `workspace.get`, `set`, `index`, `item`, `memory`, `remember`, `forget` | The workspace folder and a project's agent files (`AGENTS.md`, `.agents/`) |
-  | `chat/` | `chat.cancel`, `skip_reasoning`, `tools`, `set_tools`, `telemetry`, `import_app` | Control of running chats (`ACTIVE_STREAMS`), their tools and telemetry; `app_import.rs`: read-only import of the App's old chats (every message object, title, project and the App's fields, from every known `data/chats` folder and any `roots` given) into the Engine's chat stores; running it again adds nothing (opt-in, never writes to the App's folders) |
+  | `chat/` | `chat.cancel`, `skip_reasoning`, `tools`, `set_tools`, `telemetry` | Control of running chats (`ACTIVE_STREAMS`), their tools and telemetry; `app_import.rs`: read-only import of the App's old chats (every message object, title, project and the App's fields, from every known `data/chats` folder and any `roots` given) into the Engine's chat stores; running it again adds nothing (opt-in, never writes to the App's folders) |
 
 ## Failure and recovery
 - **Bad params:** `-32602 invalid_params` with the field; each method lists its own errors in its

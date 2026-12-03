@@ -10,7 +10,6 @@ How it works: [`memory.*` overview](./memory/README.md), [`context.*` overview](
 | [`audio.run`](./audio/audio.run.md) | read | task | Run the existing speech/transcription executor; chunks are task events |
 | [`audio.voices`](./audio/audio.voices.md) | read | sync | Voice inventory and speech capabilities without loading weights |
 | [`chat.cancel`](./chat/chat.cancel.md) | write | sync | Stops a running chat stream |
-| [`chat.import_app`](./chat/chat.import_app.md) | write | task | Imports the App's old chats (read-only) into the Engine's chat stores: messages, titles and the App's fields, as a task |
 | [`chat.set_tools`](./chat/chat.set_tools.md) | write | sync | Attaches, updates or detaches a chat's tools |
 | [`chat.skip_reasoning`](./chat/chat.skip_reasoning.md) | write | sync | Ends the model's reasoning; the same stream continues with the answer |
 | [`chat.telemetry`](./chat/chat.telemetry.md) | read | sync | How a chat's context is used by its tools, for a model |

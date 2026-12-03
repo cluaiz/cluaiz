@@ -1,6 +1,6 @@
 //! Chat memory on disk: llama-server's `--slot-save-path`, managed per chat by the engine.
-//! After an answer the chat's KV cache is written to `kv_cache/chats/<chat>.kv` (+ media layout and
-//! a JSON record); when that chat continues after another chat, a model reload or a restart, the
+//! After an answer the chat's KV cache is written to `memory/chats/<chat>/kv/memory.kv` (+ media
+//! layout and a JSON record); when that chat continues after another chat, a model reload or a restart, the
 //! KV is read back instead of processing the whole history again. Records carry the exact model
 //! and context they were made with, so a different model or context never restores them.
 
@@ -60,52 +60,6 @@ fn chats_root() -> PathBuf {
     EnvironmentManager::current().global_dir.join("memory").join("chats")
 }
 
-/// The old place, `<cluaiz home>/kv_cache/chats/<chat>.*`
-fn old_directory() -> PathBuf {
-    EnvironmentManager::current().kv_cache_dir().join("chats")
-}
-
-/// Moves KV saved in the old shared folder into each chat's folder, once per process. A file that
-/// cannot be moved stays where it is and is tried again at the next start.
-fn migrate_old() {
-    static DONE: std::sync::Once = std::sync::Once::new();
-    DONE.call_once(|| {
-        let old = old_directory();
-        let Ok(entries) = std::fs::read_dir(&old) else { return };
-        let mut moved = 0;
-        for entry in entries.flatten() {
-            let path = entry.path();
-            let is_record = path.extension().is_some_and(|x| x == "json") && !path.to_string_lossy().ends_with(".layout.json");
-            if !is_record {
-                continue;
-            }
-            let base = path.with_extension("");
-            let Some(record) = read_record(&base) else { continue };
-            let target = base_of(&record.chat_id);
-            if target.parent().is_some_and(|dir| std::fs::create_dir_all(dir).is_err()) {
-                continue;
-            }
-            let mut ok = true;
-            for (from, to) in files(&base).iter().zip(files(&target).iter()) {
-                if from.exists() && std::fs::rename(from, to).or_else(|_| std::fs::copy(from, to).and_then(|_| std::fs::remove_file(from))).is_err() {
-                    ok = false;
-                }
-            }
-            if ok {
-                moved += 1;
-            }
-        }
-        if moved > 0 {
-            tracing::info!("💾 [ChatMemory] Moved the saved KV of {} chat(s) into their chat folders", moved);
-        }
-        // The old folders go once they are empty
-        let _ = std::fs::remove_dir(&old);
-        if let Some(parent) = old.parent() {
-            let _ = std::fs::remove_dir(parent);
-        }
-    });
-}
-
 fn files(base: &Path) -> [PathBuf; 4] {
     [
         base.with_extension("kv"),
@@ -147,7 +101,6 @@ pub fn save(
     model: &str,
     settings: &ChatMemorySettings,
 ) -> anyhow::Result<u64> {
-    migrate_old();
     let base = base_of(chat_id);
     std::fs::create_dir_all(base.parent().unwrap_or(&base))?;
     session.save_memory(&base, tokens)?;
@@ -182,7 +135,6 @@ pub fn restore(
     chat_id: &str,
     key: &str,
 ) -> anyhow::Result<Option<Vec<i32>>> {
-    migrate_old();
     let base = base_of(chat_id);
     let Some(mut record) = read_record(&base) else {
         return Ok(None);
@@ -204,7 +156,6 @@ pub fn restore(
 
 /// Saved chats and the disk they use.
 pub fn usage() -> ChatMemoryUsage {
-    migrate_old();
     let mut chats: Vec<ChatMemoryRecord> = std::fs::read_dir(chats_root())
         .into_iter()
         .flatten()
@@ -221,7 +172,6 @@ pub fn usage() -> ChatMemoryUsage {
 
 /// Deletes one chat's memory; true when something was deleted.
 pub fn delete(chat_id: &str) -> bool {
-    migrate_old();
     let base = base_of(chat_id);
     let removed = files(&base)
         .iter()

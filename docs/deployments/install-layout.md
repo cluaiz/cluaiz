@@ -201,7 +201,6 @@ No GPU packs for ARM64.
 │   ├── skills/
 │   ├── plugins/
 │   └── mcp/
-├── kv_cache/
 └── reports/
 ```
 

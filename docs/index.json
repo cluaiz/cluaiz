@@ -168,13 +168,6 @@
   "metadata": true
  },
  {
-  "title": "chat.importapp",
-  "description": "Imports the App's old chats (read-only) into the Engine's event logs, as a task",
-  "kind": "docs",
-  "path": "docs/api/cep/ai-inference/chat/chat.import_app.md",
-  "metadata": true
- },
- {
   "title": "chat.settools",
   "description": "Attaches, updates or detaches a chat's tools",
   "kind": "docs",

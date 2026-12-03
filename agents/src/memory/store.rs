@@ -344,10 +344,6 @@ impl JsonlStore {
         Ok(())
     }
 
-    fn blob_path(&self, hex: &str) -> PathBuf {
-        self.root.join("blobs").join(&hex[..2]).join(hex)
-    }
-
     /// Closes the open segment: compressed to the next `events-NNNN.jsonl.zst`
     fn rotate(&self, chat: &str) -> Result<()> {
         let open = self.open_segment(chat);
@@ -592,12 +588,7 @@ impl EventStore for JsonlStore {
     fn get_blob(&self, chat: &str, reference: &str) -> Result<Vec<u8>> {
         let hex = reference.strip_prefix("sha256:").context("not a blob reference")?;
         anyhow::ensure!(hex.len() == 64 && hex.chars().all(|c| c.is_ascii_hexdigit()), "not a blob reference");
-        // The chat's own blobs; a chat logged before blobs moved into chats finds its blob in the
-        // old shared folder
-        match std::fs::read(self.chat_dir(chat).join("blobs").join(hex)) {
-            Ok(bytes) => Ok(bytes),
-            Err(_) => Ok(std::fs::read(self.blob_path(hex))?),
-        }
+        Ok(std::fs::read(self.chat_dir(chat).join("blobs").join(hex))?)
     }
 
     fn delete_chat(&self, chat: &str) -> Result<DeleteReport> {

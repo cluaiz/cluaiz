@@ -1,7 +1,6 @@
 //! `chat.*`: control of chats running on `/v1/chat/completions` (cancel, skip reasoning), their
 //! tools and context telemetry, and the read-only import of the App's chats.
 
-mod app_import;
 
 use crate::cep::CallCtx;
 use crate::handlers::chat::types::ACTIVE_STREAMS;
@@ -51,23 +50,6 @@ struct SetTools {
     /// Tool ids to detach
     #[serde(default)]
     detach: Vec<String>,
-}
-
-#[derive(Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-struct ImportApp {
-    /// One App chat id (its folder name); leave out with `all: true` for every chat
-    #[serde(default)]
-    chat_id: Option<String>,
-    /// Import every App chat that has no Engine event log yet
-    #[serde(default)]
-    all: bool,
-    /// Count what would be imported, write nothing
-    #[serde(default)]
-    dry_run: bool,
-    /// More folders that hold App chats (`<folder>/data/chats` of a workspace the App used)
-    #[serde(default)]
-    roots: Vec<String>,
 }
 
 /// A tool to attach: `{"id", "turns", …}`, or just its id with the tool's default turns
@@ -180,24 +162,6 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                 }
                 let updated = ToolsEngine::update_session_tools(&p.chat_id, tools, p.detach);
                 Ok(json!({ "chat_id": p.chat_id, "active_tools": updated }))
-            },
-        )
-        .add(
-            "chat.import_app",
-            Meta::new(Scope::Write, "Imports the App's old chats (read-only) into the Engine's chat stores: messages, titles and the App's fields, as a task")
-                .task()
-                .no_mcp()
-                .error(-32602, "invalid_params", "Neither `chat_id` nor `all: true` was sent")
-                .example(json!({ "all": true, "dry_run": true }), json!({ "task": { "task_id": "t_5f0c…", "status": "working" } })),
-            |_: CallCtx, call: Call, p: ImportApp| async move {
-                if p.chat_id.is_none() && !p.all {
-                    return Err(CepError::invalid_params("Send `chat_id`, or `all: true`", Vec::new(), Some(json!({ "all": true }))));
-                }
-                call.start_task(move |task| async move {
-                    tokio::task::spawn_blocking(move || app_import::import(p.chat_id.as_deref(), p.dry_run, &p.roots.iter().map(std::path::PathBuf::from).collect::<Vec<_>>(), &task))
-                        .await
-                        .map_err(|_| CepError::internal("chat.import_app"))
-                })
             },
         );
 }

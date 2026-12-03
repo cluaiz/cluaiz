@@ -25,7 +25,6 @@ flowchart LR
 | [`memory.import`](memory.import.md) | An app that keeps the chat itself gives it back (RAM only) |
 | [`memory.delete`](memory.delete.md) | Removes everything the Engine keeps about a chat |
 | [`memory.grants`](memory.grants.md) / [`memory.revoke_grants`](memory.revoke_grants.md) | Tools allowed in the chat without asking |
-| [`chat.import_app`](../chat/chat.import_app.md) | Copies the App's older chats into event logs |
 
 ## Where a chat is kept (`storage`)
 
@@ -88,6 +87,4 @@ Engine keeps the transcript, so the App does not need its own copy:
 2. Show a chat from [`memory.events`](memory.events.md): fold `message`, `message.edited` (replaces
    the message at the same `pos`) and `message.retracted` (removes it), in `seq` order; tool steps
    are the `tool_call` / `tool_result` events just before an answer.
-3. Existing App chats: [`chat.import_app`](../chat/chat.import_app.md) (`all: true`) copies them into Engine logs once
-   (the App's files are only read).
-4. Deleting a chat: [`memory.delete`](memory.delete.md).
+3. Deleting a chat: [`memory.delete`](memory.delete.md).

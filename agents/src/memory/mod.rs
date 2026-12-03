@@ -12,10 +12,7 @@
 //!   chats/<chat>/checkpoints/            file checkpoints of an agent conversation (cmd agent)
 //! ```
 //!
-//! One chat, one folder: deleting a chat deletes its folder. Blobs of chats logged before blobs
-//! moved into chats are still read from the old shared `blobs/<sha256[0..2]>/<sha256>`.
-//! ```text
-//! ```
+//! One chat, one folder: deleting a chat deletes its folder.
 
 pub mod app_messages;
 pub mod backends;

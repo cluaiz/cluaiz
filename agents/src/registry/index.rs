@@ -130,11 +130,10 @@ impl ToolsRegistry {
         Ok(registry)
     }
 
-    /// Reads `tools_registry.json` (or migrates the legacy YAML, or builds it from the tool
-    /// folders) and brings it in line with the installed folders
+    /// Reads `tools_registry.json` (or builds it from the tool folders) and brings it in line with
+    /// the installed folders
     fn load_from_disk() -> Result<Self> {
         let json_path = Self::registry_path();
-        let env = EnvironmentManager::current();
 
         if json_path.exists() {
             let parsed = std::fs::read_to_string(&json_path)
@@ -147,8 +146,7 @@ impl ToolsRegistry {
                 }
                 // A registry that cannot be read is kept aside, never overwritten, and the
                 // registry is built again from the tool folders: each tool's own settings
-                // (security and execution mode, trust, turns) start from their defaults, and
-                // the legacy YAML is not read, since it would allow every plugin without asking
+                // (security and execution mode, trust, turns) start from their defaults,
                 Err(error) => {
                     let kept = set_aside_broken(&json_path);
                     tracing::warn!(
@@ -165,158 +163,7 @@ impl ToolsRegistry {
             }
         }
 
-        // 3. Fallback: Legacy migration from registry.yaml
-        let legacy_yaml_path = env.config_dir().join("registry.yaml");
-        if legacy_yaml_path.exists() {
-            if let Ok(content) = std::fs::read_to_string(&legacy_yaml_path) {
-                if let Ok(legacy_val) = serde_yaml::from_str::<serde_json::Value>(&content) {
-                    let mut reg = ToolsRegistry::default();
-                    // Migrate plugins
-                    if let Some(plugins) = legacy_val.get("plugins").and_then(|p| p.as_object()) {
-                        for (k, v) in plugins {
-                            reg.installed_tools.insert(
-                                k.clone(),
-                                ToolEntry {
-                                    id: k.clone(),
-                                    name: v
-                                        .get("name")
-                                        .and_then(|n| n.as_str())
-                                        .unwrap_or(k)
-                                        .to_string(),
-                                    category: "plugin".to_string(),
-                                    version: v
-                                        .get("version")
-                                        .and_then(|ver| ver.as_str())
-                                        .unwrap_or("1.0.0")
-                                        .to_string(),
-                                    description: v
-                                        .get("description")
-                                        .and_then(|d| d.as_str())
-                                        .unwrap_or("")
-                                        .to_string(),
-                                    local_dir: env
-                                        .plugins_dir()
-                                        .join(k)
-                                        .to_string_lossy()
-                                        .to_string(),
-                                    binary_path: v
-                                        .get("binary")
-                                        .and_then(|b| b.as_str())
-                                        .map(|s| s.to_string()),
-                                    enabled: v
-                                        .get("enabled")
-                                        .and_then(|e| e.as_bool())
-                                        .unwrap_or(true),
-                                    security_mode: SecurityMode::AlwaysAllow,
-                                    execution_mode: ExecutionMode::Auto,
-                                    default_turns: -1,
-                                    permissions: Vec::new(),
-                                    semantic_triggers: Vec::new(),
-                                    activation_events: Vec::new(),
-                                    capabilities: Vec::new(),
-                                    trust_annotations: false,
-                                },
-                            );
-                        }
-                    }
-                    // Migrate skills
-                    if let Some(skills) = legacy_val.get("skills").and_then(|s| s.as_object()) {
-                        for (k, v) in skills {
-                            reg.installed_tools.insert(
-                                k.clone(),
-                                ToolEntry {
-                                    id: k.clone(),
-                                    name: v
-                                        .get("name")
-                                        .and_then(|n| n.as_str())
-                                        .unwrap_or(k)
-                                        .to_string(),
-                                    category: "skill".to_string(),
-                                    version: v
-                                        .get("version")
-                                        .and_then(|ver| ver.as_str())
-                                        .unwrap_or("1.0.0")
-                                        .to_string(),
-                                    description: v
-                                        .get("description")
-                                        .and_then(|d| d.as_str())
-                                        .unwrap_or("")
-                                        .to_string(),
-                                    local_dir: env
-                                        .skills_dir()
-                                        .join(k)
-                                        .to_string_lossy()
-                                        .to_string(),
-                                    binary_path: None,
-                                    enabled: v
-                                        .get("enabled")
-                                        .and_then(|e| e.as_bool())
-                                        .unwrap_or(true),
-                                    security_mode: SecurityMode::AlwaysAllow,
-                                    execution_mode: ExecutionMode::Auto,
-                                    default_turns: -1,
-                                    permissions: Vec::new(),
-                                    semantic_triggers: Vec::new(),
-                                    activation_events: Vec::new(),
-                                    capabilities: Vec::new(),
-                                    trust_annotations: false,
-                                },
-                            );
-                        }
-                    }
-                    // Migrate mcp
-                    if let Some(mcp) = legacy_val.get("mcp").and_then(|m| m.as_object()) {
-                        for (k, v) in mcp {
-                            reg.installed_tools.insert(
-                                k.clone(),
-                                ToolEntry {
-                                    id: k.clone(),
-                                    name: v
-                                        .get("name")
-                                        .and_then(|n| n.as_str())
-                                        .unwrap_or(k)
-                                        .to_string(),
-                                    category: "mcp".to_string(),
-                                    version: v
-                                        .get("version")
-                                        .and_then(|ver| ver.as_str())
-                                        .unwrap_or("1.0.0")
-                                        .to_string(),
-                                    description: v
-                                        .get("description")
-                                        .and_then(|d| d.as_str())
-                                        .unwrap_or("")
-                                        .to_string(),
-                                    local_dir: env.mcp_dir().join(k).to_string_lossy().to_string(),
-                                    binary_path: None,
-                                    enabled: v
-                                        .get("enabled")
-                                        .and_then(|e| e.as_bool())
-                                        .unwrap_or(true),
-                                    security_mode: SecurityMode::RequireApproval,
-                                    execution_mode: ExecutionMode::Manual,
-                                    default_turns: 3,
-                                    permissions: Vec::new(),
-                                    semantic_triggers: Vec::new(),
-                                    activation_events: Vec::new(),
-                                    capabilities: Vec::new(),
-                                    trust_annotations: false,
-                                },
-                            );
-                        }
-                    }
-
-                    let _ = reg.sync_with_filesystem();
-                    let _ = reg.save();
-                    tracing::info!(
-                        "✅ Successfully migrated legacy registry.yaml into tools_registry.json"
-                    );
-                    return Ok(reg);
-                }
-            }
-        }
-
-        // 4. Clean Cold boot
+        // No registry yet: built from the tool folders
         let mut reg = ToolsRegistry::default();
         let _ = reg.sync_with_filesystem();
         let _ = reg.save();
