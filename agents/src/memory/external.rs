@@ -4,10 +4,10 @@
 //! after a restart.
 
 use super::events::{Event, NewEvent, EVENT_VERSION};
-use super::store::{ChatFilter, ChatHeader, DeleteReport, EventStore, HeaderChange, JsonlStore, ReadLog};
+use super::store::{ChatFilter, ChatHeader, DeleteReport, EventStore, HeaderChange, ReadLog};
 use anyhow::Result;
 use std::collections::{HashMap, HashSet};
-use std::sync::{LazyLock, Mutex};
+use std::sync::{Arc, LazyLock, Mutex};
 
 /// Events of chats kept in RAM
 #[derive(Default)]
@@ -152,9 +152,17 @@ impl EventStore for MemStore {
         if let Some(project) = change.project_id {
             header.project_id = project;
         }
+        if let Some(app) = change.app {
+            header.app = app;
+        }
         header.last_seq = header.last_seq.max(last_seq);
         header.updated = now;
         Ok(header.clone())
+    }
+
+    fn put_header(&self, header: &ChatHeader) -> Result<()> {
+        self.headers.lock().unwrap_or_else(|e| e.into_inner()).insert(header.id.clone(), header.clone());
+        Ok(())
     }
 
     fn list_chats(&self, filter: &ChatFilter) -> Result<Vec<ChatHeader>> {
@@ -172,7 +180,7 @@ impl EventStore for MemStore {
 }
 
 static EXTERNAL: LazyLock<Mutex<HashSet<String>>> = LazyLock::new(Default::default);
-static MEM_STORE: LazyLock<MemStore> = LazyLock::new(MemStore::default);
+static MEM_STORE: LazyLock<Arc<MemStore>> = LazyLock::new(Default::default);
 
 /// Marks a chat as kept by the app (RAM only from now on, until the Engine restarts)
 pub fn register_external(chat: &str) {
@@ -193,12 +201,66 @@ pub fn mem_store() -> &'static MemStore {
     &MEM_STORE
 }
 
-/// Where a chat's events live: RAM for external chats, the JSONL log otherwise
-pub fn store_for(chat: &str) -> &'static dyn EventStore {
+/// Where a chat's events live: RAM for external chats, else the stores its storage rule names
+/// (`backends::config`; the files event log when nothing is configured)
+pub fn store_for(chat: &str) -> Arc<dyn EventStore> {
     if is_external(chat) {
-        &*MEM_STORE
-    } else {
-        JsonlStore::shared()
+        return MEM_STORE.clone();
+    }
+    match super::backends::config::chain_for(chat) {
+        Ok(store) => store,
+        Err(e) => {
+            tracing::warn!("⚠️ [Memory] Chat {}: its store cannot be opened: {:#}", chat, e);
+            Arc::new(Unavailable(format!("{e:#}")))
+        }
+    }
+}
+
+/// A store that could not be opened: every call returns why
+struct Unavailable(String);
+
+impl Unavailable {
+    fn fail<T>(&self) -> Result<T> {
+        anyhow::bail!("The chat store is not available: {}", self.0)
+    }
+}
+
+impl EventStore for Unavailable {
+    fn append(&self, _: &str, _: Vec<NewEvent>) -> Result<Vec<Event>> {
+        self.fail()
+    }
+    fn put_events(&self, _: &str, _: Vec<Event>) -> Result<usize> {
+        self.fail()
+    }
+    fn last_seq(&self, _: &str) -> Result<u64> {
+        self.fail()
+    }
+    fn sync(&self, _: &str) -> Result<()> {
+        self.fail()
+    }
+    fn read(&self, _: &str) -> Result<ReadLog> {
+        self.fail()
+    }
+    fn put_blob(&self, _: &[u8]) -> Result<String> {
+        self.fail()
+    }
+    fn get_blob(&self, _: &str) -> Result<Vec<u8>> {
+        self.fail()
+    }
+    fn delete_chat(&self, _: &str) -> Result<DeleteReport> {
+        self.fail()
+    }
+    fn header(&self, _: &str) -> Result<Option<ChatHeader>> {
+        self.fail()
+    }
+    fn set_header(&self, _: &str, _: HeaderChange) -> Result<ChatHeader> {
+        self.fail()
+    }
+    fn put_header(&self, _: &ChatHeader) -> Result<()> {
+        self.fail()
+    }
+    fn list_chats(&self, _: &ChatFilter) -> Result<Vec<ChatHeader>> {
+        self.fail()
     }
 }
 

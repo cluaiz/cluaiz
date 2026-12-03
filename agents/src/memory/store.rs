@@ -59,6 +59,9 @@ pub struct ChatHeader {
     /// Seq of the last event when the header was last written
     #[serde(default)]
     pub last_seq: u64,
+    /// The client's own fields for this chat (pinned, tags, model, …), kept as sent
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub app: Option<Value>,
 }
 
 /// Which chats `list_chats` returns
@@ -73,6 +76,7 @@ pub struct ChatFilter {
 pub struct HeaderChange {
     pub title: Option<Option<String>>,
     pub project_id: Option<Option<String>>,
+    pub app: Option<Option<Value>>,
 }
 
 /// Up to `limit` events before `before_seq` (all when `None`), oldest first
@@ -144,6 +148,8 @@ pub trait EventStore: Send + Sync {
     fn header(&self, chat: &str) -> Result<Option<ChatHeader>>;
     /// Creates or changes the chat's header
     fn set_header(&self, chat: &str, change: HeaderChange) -> Result<ChatHeader>;
+    /// Stores a header as it is (a copy from another store)
+    fn put_header(&self, header: &ChatHeader) -> Result<()>;
     /// Headers of the stored chats, most recently updated first
     fn list_chats(&self, filter: &ChatFilter) -> Result<Vec<ChatHeader>>;
 }
@@ -202,6 +208,28 @@ impl JsonlStore {
         self.chat_dir(chat).join("chat.json")
     }
 
+    /// A chat logged before headers existed: id and times from its log (first and last event)
+    fn header_from_log(dir: &std::path::Path) -> Option<ChatHeader> {
+        let open = dir.join("events.jsonl");
+        let mut closed: Vec<PathBuf> = std::fs::read_dir(dir)
+            .ok()?
+            .filter_map(|e| e.ok().map(|e| e.path()))
+            .filter(|p| p.file_name().and_then(|n| n.to_str()).is_some_and(|n| n.starts_with("events-") && n.ends_with(".jsonl.zst")))
+            .collect();
+        closed.sort();
+        let mut events = match closed.first() {
+            Some(first) => Self::read_file(first, true, None).ok()?,
+            None => Self::read_file(&open, false, None).ok()?,
+        };
+        let first = events.first()?.clone();
+        if !closed.is_empty() {
+            let tail = Self::read_file(&open, false, None).ok()?;
+            events = if tail.is_empty() { Self::read_file(closed.last()?, true, None).ok()? } else { tail };
+        }
+        let last = events.last()?;
+        Some(ChatHeader { id: first.chat.clone(), created: first.ts.clone(), updated: last.ts.clone(), last_seq: last.seq, ..Default::default() })
+    }
+
     fn read_header_file(path: &std::path::Path) -> Option<ChatHeader> {
         serde_json::from_slice(&std::fs::read(path).ok()?).ok()
     }
@@ -214,6 +242,47 @@ impl JsonlStore {
         std::fs::write(&temp, serde_json::to_vec_pretty(header)?)?;
         std::fs::rename(&temp, &path)?;
         Ok(())
+    }
+
+    /// The newest events of an uncompressed log file with seq below `before`, read backwards in
+    /// chunks until `want` of them are found or the file starts: the cost follows the page, not
+    /// the size of the file. Returns the events oldest first and whether the file has older ones.
+    fn tail_file(path: &std::path::Path, before: Option<u64>, want: usize) -> Result<(Vec<Event>, bool)> {
+        use std::io::{Seek, SeekFrom};
+        const CHUNK: u64 = 256 * 1024;
+        let mut file = match File::open(path) {
+            Ok(file) => file,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok((Vec::new(), false)),
+            Err(e) => return Err(e.into()),
+        };
+        let len = file.metadata()?.len();
+        let mut end = len;
+        let mut carry: Vec<u8> = Vec::new();
+        let mut newest_first: Vec<Event> = Vec::new();
+        while end > 0 && newest_first.len() < want {
+            let start = end.saturating_sub(CHUNK);
+            let mut chunk = vec![0u8; (end - start) as usize];
+            file.seek(SeekFrom::Start(start))?;
+            file.read_exact(&mut chunk)?;
+            chunk.extend_from_slice(&carry);
+            // The first line of a chunk may be cut: keep it for the next (older) chunk
+            let cut = if start > 0 { chunk.iter().position(|b| *b == b'\n').map_or(chunk.len(), |p| p + 1) } else { 0 };
+            carry = chunk[..cut].to_vec();
+            for line in chunk[cut..].split(|b| *b == b'\n').rev() {
+                if line.iter().all(u8::is_ascii_whitespace) {
+                    continue;
+                }
+                if let Ok(event) = serde_json::from_slice::<Event>(line) {
+                    if before.is_none_or(|b| event.seq < b) {
+                        newest_first.push(event);
+                    }
+                }
+            }
+            end = start;
+        }
+        let more = end > 0 || !carry.iter().all(u8::is_ascii_whitespace) && newest_first.len() >= want;
+        newest_first.reverse();
+        Ok((newest_first, more))
     }
 
     /// Events of one log file with seq below `before`
@@ -362,7 +431,7 @@ impl JsonlStore {
     /// newest closed segment when the open one is empty. The cost does not grow with the chat.
     fn state(&self, chat: &str, guard: &mut Option<ChatState>) -> Result<()> {
         if guard.is_none() {
-            let mut events = Self::read_file(&self.open_segment(chat), false, None)?;
+            let mut events = Self::tail_file(&self.open_segment(chat), None, RECENT_IDS)?.0;
             if events.is_empty() {
                 if let Some(last) = self.closed_segments(chat).last() {
                     events = Self::read_file(last, true, None)?;
@@ -548,27 +617,28 @@ impl EventStore for JsonlStore {
     fn read_page(&self, chat: &str, before_seq: Option<u64>, limit: usize) -> Result<Page> {
         let lock = self.lock(chat);
         let _guard = lock.lock().unwrap_or_else(|e| e.into_inner());
-        // Newest file first; stop once the page is full, so the cost follows the distance from the
-        // end, not the length of the chat
-        let mut files: Vec<(PathBuf, bool)> = vec![(self.open_segment(chat), false)];
-        files.extend(self.closed_segments(chat).into_iter().rev().map(|p| (p, true)));
-        let mut newest_first: Vec<Event> = Vec::new();
-        for (at, (path, compressed)) in files.iter().enumerate() {
-            let mut events = Self::read_file(path, *compressed, before_seq)?;
-            events.reverse();
-            newest_first.extend(events);
-            if newest_first.len() > limit {
+        // The open segment from its end, then closed segments newest first; stop once the page is
+        // full, so the cost follows the page and its distance from the end, not the chat's length
+        let (mut events, open_more) = Self::tail_file(&self.open_segment(chat), before_seq, limit + 1)?;
+        let closed = self.closed_segments(chat);
+        if events.len() > limit {
+            let start = events.len() - limit;
+            return Ok(Page { events: events.split_off(start), more: true });
+        }
+        let _ = open_more;
+        for (at, segment) in closed.iter().enumerate().rev() {
+            let mut older = Self::read_file(segment, true, before_seq)?;
+            older.extend(events);
+            events = older;
+            if events.len() > limit {
+                let start = events.len() - limit;
+                return Ok(Page { events: events.split_off(start), more: true });
+            }
+            if at == 0 {
                 break;
             }
-            if at + 1 == files.len() {
-                newest_first.reverse();
-                return Ok(Page { events: newest_first, more: false });
-            }
         }
-        let more = newest_first.len() > limit;
-        newest_first.truncate(limit);
-        newest_first.reverse();
-        Ok(Page { events: newest_first, more })
+        Ok(Page { events, more: false })
     }
 
     fn header(&self, chat: &str) -> Result<Option<ChatHeader>> {
@@ -587,6 +657,9 @@ impl EventStore for JsonlStore {
         if let Some(project) = change.project_id {
             header.project_id = project;
         }
+        if let Some(app) = change.app {
+            header.app = app;
+        }
         if self.chat_dir(chat).exists() {
             self.state(chat, &mut guard)?;
         }
@@ -594,6 +667,12 @@ impl EventStore for JsonlStore {
         header.updated = now;
         self.write_header(chat, &header)?;
         Ok(header)
+    }
+
+    fn put_header(&self, header: &ChatHeader) -> Result<()> {
+        let lock = self.lock(&header.id);
+        let _guard = lock.lock().unwrap_or_else(|e| e.into_inner());
+        self.write_header(&header.id, header)
     }
 
     fn list_chats(&self, filter: &ChatFilter) -> Result<Vec<ChatHeader>> {
@@ -604,7 +683,8 @@ impl EventStore for JsonlStore {
         };
         let mut chats: Vec<ChatHeader> = entries
             .filter_map(|e| e.ok())
-            .filter_map(|e| Self::read_header_file(&e.path().join("chat.json")))
+            .filter(|e| e.path().is_dir())
+            .filter_map(|e| Self::read_header_file(&e.path().join("chat.json")).or_else(|| Self::header_from_log(&e.path())))
             .filter(|h| filter.project_id.is_none() || h.project_id == filter.project_id)
             .collect();
         chats.sort_by(|a, b| b.updated.cmp(&a.updated));
@@ -672,17 +752,16 @@ pub(crate) mod tests {
         assert!(store.read_page("no-such-chat", None, 5).unwrap().events.is_empty());
 
         // Headers: set, read, filtered list, removed with the chat
-        assert!(store.header(paged).unwrap().is_none());
         let header = store
-            .set_header(paged, HeaderChange { title: Some(Some("Report".into())), project_id: Some(Some("office-report".into())) })
+            .set_header(paged, HeaderChange { title: Some(Some("Report".into())), project_id: Some(Some("office-report".into())), app: Some(Some(json!({ "pinned": true }))) })
             .unwrap();
         assert_eq!((header.id.as_str(), header.last_seq), (paged, 10));
-        store.set_header("conformance-other", HeaderChange { title: Some(Some("Other".into())), project_id: None }).unwrap();
+        store.set_header("conformance-other", HeaderChange { title: Some(Some("Other".into())), ..Default::default() }).unwrap();
         let in_project = store.list_chats(&ChatFilter { project_id: Some("office-report".into()) }).unwrap();
         assert_eq!(in_project.iter().map(|h| h.id.as_str()).collect::<Vec<_>>(), [paged]);
         assert_eq!(store.list_chats(&ChatFilter::default()).unwrap().len(), 2);
-        let cleared = store.set_header(paged, HeaderChange { title: None, project_id: Some(None) }).unwrap();
-        assert_eq!((cleared.title.as_deref(), cleared.project_id), (Some("Report"), None));
+        let cleared = store.set_header(paged, HeaderChange { project_id: Some(None), ..Default::default() }).unwrap();
+        assert_eq!((cleared.title.as_deref(), cleared.project_id, cleared.app), (Some("Report"), None, Some(json!({ "pinned": true }))));
         store.delete_chat(paged).unwrap();
         store.delete_chat("conformance-other").unwrap();
         assert!(store.header(paged).unwrap().is_none());
@@ -799,6 +878,50 @@ pub(crate) mod tests {
         store.append("c", vec![message("assistant", "two")]).unwrap();
         store.sync("c").unwrap();
         assert_eq!(store.header("c").unwrap().unwrap().last_seq, 2);
+        let _ = std::fs::remove_dir_all(root);
+    }
+}
+
+#[cfg(test)]
+mod scale {
+    use super::*;
+    use serde_json::json;
+
+    /// A chat of 1,000,000 events: appending and opening the last page cost about the same at the
+    /// start and at the end. Run: cargo test -p cluaiz-agents --lib memory::store::scale -- --ignored --nocapture
+    #[test]
+    #[ignore]
+    fn test_a_million_events_open_and_append_stay_flat() {
+        let root = std::env::temp_dir().join(format!("cluaiz-scale-test-{}", uuid::Uuid::new_v4().simple()));
+        let store = JsonlStore::new(root.clone());
+        let message = |i: usize| NewEvent::new("message", json!({ "role": "user", "text": format!("message number {i} with some words in it") }));
+        let measure = |store: &JsonlStore, label: &str| {
+            let t = std::time::Instant::now();
+            let page = store.read_page("big", None, 50).unwrap();
+            let open_ms = t.elapsed().as_secs_f64() * 1000.0;
+            let t = std::time::Instant::now();
+            store.append("big", vec![NewEvent::new("message", json!({ "role": "user", "text": "one more" }))]).unwrap();
+            let append_ms = t.elapsed().as_secs_f64() * 1000.0;
+            // A fresh store (an Engine restart): the first append reads only the end of the log
+            let fresh = JsonlStore::new(root.clone());
+            let t = std::time::Instant::now();
+            fresh.append("big", vec![NewEvent::new("message", json!({ "role": "user", "text": "after restart" }))]).unwrap();
+            let restart_ms = t.elapsed().as_secs_f64() * 1000.0;
+            eprintln!("{label}: last page {} events in {open_ms:.1} ms, append {append_ms:.2} ms, first append after restart {restart_ms:.1} ms", page.events.len());
+            (open_ms, restart_ms)
+        };
+        store.append("big", (0..1000).map(message).collect()).unwrap();
+        let small = measure(&store, "1,000 events");
+        let mut n = 1000;
+        while n < 1_000_000 {
+            store.append("big", (n..n + 10_000).map(message).collect()).unwrap();
+            n += 10_000;
+        }
+        let big = measure(&JsonlStore::new(root.clone()), "1,000,000 events");
+        assert!(JsonlStore::new(root.clone()).last_seq("big").unwrap() > 1_000_000);
+        // Flat: the cost at 1,000,000 stays within a small bound of the cost at 1,000
+        assert!(big.0 < small.0 * 5.0 + 50.0 && big.1 < small.1 * 5.0 + 50.0, "open {:.1} ms, restart append {:.1} ms", big.0, big.1);
+        let _ = small;
         let _ = std::fs::remove_dir_all(root);
     }
 }

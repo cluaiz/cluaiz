@@ -20,6 +20,7 @@
 mod instructions;
 pub mod matching;
 pub mod memory;
+pub mod projects;
 mod prompt;
 
 pub use instructions::{Instruction, BUDGET};
@@ -148,6 +149,8 @@ pub struct Homes<'a> {
     pub cluaiz: Option<&'a Path>,
     /// The user's home: `~/.agents/`
     pub user: Option<&'a Path>,
+    /// A linked project's own folder in the workspace: its `.agents/` is the nearest
+    pub project: Option<&'a Path>,
 }
 
 impl Workspace {
@@ -157,9 +160,23 @@ impl Workspace {
         let (root, folders) = agent_folders(dir, homes.cluaiz);
         let mut workspace = Workspace { root: root.to_path_buf(), ..Default::default() };
         workspace.instructions = instructions::load(dir, homes.cluaiz, usize::MAX, &mut workspace.problems);
+        if let Some(project) = homes.project {
+            let path = project.join(".agents").join("AGENTS.md");
+            if let Ok(text) = std::fs::read_to_string(&path) {
+                let text = split_front_matter(&text).1;
+                if !text.is_empty() && !workspace.instructions.iter().any(|i| same_file(&i.path, &path)) {
+                    let total = text.chars().count();
+                    workspace.instructions.push(Instruction { label: "project .agents/AGENTS.md".into(), path, text, total });
+                }
+            }
+        }
 
-        // Nearest first: the working folder up to the root, then the user's own
+        // Nearest first: the linked project's own folder, the working folder up to the root, then
+        // the user's own
         let mut places: Vec<(PathBuf, String)> = Vec::new();
+        if let Some(project) = homes.project {
+            places.push((project.join(".agents"), "project .agents".into()));
+        }
         for folder in folders.iter().rev() {
             for name in AGENT_FOLDERS {
                 let relative = folder.strip_prefix(root).unwrap_or(folder).join(name);
@@ -219,7 +236,8 @@ impl Workspace {
     pub fn for_folder(dir: &Path, installed: &[String]) -> Self {
         let cluaiz = cluaiz_core::EnvironmentManager::current().global_dir;
         let user = std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" }).map(PathBuf::from);
-        Self::scan(dir, Homes { cluaiz: Some(&cluaiz), user: user.as_deref() }, installed)
+        let project = crate::ToolsEngine::current_project().and_then(|p| p.agents_home.clone());
+        Self::scan(dir, Homes { cluaiz: Some(&cluaiz), user: user.as_deref(), project: project.as_deref() }, installed)
     }
 
     /// Every rule, workflow, skill and live memory fact: the index the model and the user see

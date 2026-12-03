@@ -1,0 +1,99 @@
+//! The App's view of a chat, kept in the chat's own event log: each message object as the App
+//! shows it (attachments, tool steps, thinking, reactions, telemetry), so the chat lives in one
+//! place for the Engine and the App. A change is a new event; nothing is rewritten.
+//!
+//! - `app.message` `{msg_id, message}`: a message, or its newer version (same `msg_id`)
+//! - `app.message.deleted` `{msg_id}`: the message is gone from the App's view
+//!
+//! The Engine's own `message` events (what the model saw) stay apart; recall and the Chat Map read
+//! those, not these.
+
+use super::events::{Event, NewEvent};
+use serde_json::{json, Value};
+use std::collections::HashMap;
+
+pub const KIND: &str = "app.message";
+pub const DELETED: &str = "app.message.deleted";
+
+/// The App's messages as they stand now: each message's newest version, in the order the
+/// messages first appeared (after their last deletion), deleted ones left out
+pub fn fold(events: &[Event]) -> Vec<Value> {
+    let mut order: Vec<String> = Vec::new();
+    let mut latest: HashMap<String, (u64, Value)> = HashMap::new();
+    for event in events {
+        let Some(id) = event.str("msg_id") else { continue };
+        match event.kind.as_str() {
+            KIND => {
+                let Some(message) = event.data.get("message") else { continue };
+                if !latest.contains_key(id) {
+                    order.push(id.to_string());
+                }
+                let first = latest.get(id).map_or(event.seq, |(first, _)| *first);
+                latest.insert(id.to_string(), (first, message.clone()));
+            }
+            DELETED => {
+                latest.remove(id);
+                order.retain(|o| o != id);
+            }
+            _ => {}
+        }
+    }
+    order.into_iter().filter_map(|id| latest.remove(&id).map(|(_, m)| m)).collect()
+}
+
+fn message_id(message: &Value) -> Option<&str> {
+    message.get("id").and_then(Value::as_str).filter(|id| !id.is_empty())
+}
+
+/// Events that turn `current` into `wanted`: new and changed messages; with `replace`, also the
+/// deletion of messages `wanted` no longer has. A message without an `id` is refused.
+pub fn changes(current: &[Value], wanted: &[Value], replace: bool) -> Result<Vec<NewEvent>, String> {
+    let now: HashMap<&str, &Value> = current.iter().filter_map(|m| message_id(m).map(|id| (id, m))).collect();
+    let mut events = Vec::new();
+    let mut seen = std::collections::HashSet::new();
+    for (i, message) in wanted.iter().enumerate() {
+        let id = message_id(message).ok_or_else(|| format!("messages[{i}] has no id"))?;
+        if !seen.insert(id) {
+            return Err(format!("messages[{i}]: the id '{id}' is sent twice"));
+        }
+        if now.get(id) != Some(&message) {
+            events.push(NewEvent::new(KIND, json!({ "msg_id": id, "message": message })));
+        }
+    }
+    if replace {
+        for id in current.iter().filter_map(message_id) {
+            if !seen.contains(id) {
+                events.push(NewEvent::new(DELETED, json!({ "msg_id": id })));
+            }
+        }
+    }
+    Ok(events)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::memory::store::{EventStore, JsonlStore};
+
+    #[test]
+    fn test_messages_fold_to_their_newest_version_in_first_order() {
+        let root = std::env::temp_dir().join(format!("cluaiz-app-msg-test-{}", uuid::Uuid::new_v4().simple()));
+        let store = JsonlStore::new(root.clone());
+        let a = json!({ "id": "a", "text": "hi" });
+        let b = json!({ "id": "b", "text": "hello" });
+        store.append("c", changes(&[], &[a.clone(), b.clone()], false).unwrap()).unwrap();
+        // A reaction on the first message: one new event, the order stays
+        let starred = json!({ "id": "a", "text": "hi", "starred": true });
+        let current = fold(&store.read("c").unwrap().events);
+        let edits = changes(&current, &[starred.clone(), b.clone()], true).unwrap();
+        assert_eq!(edits.len(), 1);
+        store.append("c", edits).unwrap();
+        assert_eq!(fold(&store.read("c").unwrap().events), vec![starred.clone(), b.clone()]);
+        // Nothing changed: nothing written. A message removed: one deletion.
+        assert!(changes(&fold(&store.read("c").unwrap().events), &[starred.clone(), b.clone()], true).unwrap().is_empty());
+        store.append("c", changes(&fold(&store.read("c").unwrap().events), &[b.clone()], true).unwrap()).unwrap();
+        assert_eq!(fold(&store.read("c").unwrap().events), vec![b.clone()]);
+        assert!(changes(&[], &[json!({ "text": "no id" })], false).is_err());
+        let _ = std::fs::remove_dir_all(root);
+    }
+}

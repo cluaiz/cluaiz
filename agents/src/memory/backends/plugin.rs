@@ -1,0 +1,198 @@
+//! A store plugin: any program that answers the store contract over HTTP with JSON-RPC 2.0. A
+//! database the Engine has no adapter for (or a private one) connects this way, added from outside
+//! like a tool; the Engine never links it.
+//!
+//! Methods (params → result):
+//! - `store.last_seq` `{chat}` → number
+//! - `store.known_ids` `{chat, ids}` → [id]
+//! - `store.insert` `{chat, events}` → true (events already carry id and seq; all or none)
+//! - `store.page` `{chat, before, limit}` → `{events, more}` (oldest first)
+//! - `store.all` `{chat}` → [event]
+//! - `store.get_header` `{chat}` → header or null; `store.put_header` `{header}` → true
+//! - `store.headers` `{}` → [header]
+//! - `store.delete` `{chat}` → `{files, bytes}`
+//! - `store.put_blob` `{hash, base64}` → true; `store.get_blob` `{hash}` → base64 or null
+//!
+//! A bearer token, when configured, is sent as `Authorization: Bearer <token>`.
+
+use super::{block, Backend};
+use crate::memory::events::Event;
+use crate::memory::store::{ChatHeader, DeleteReport, Page};
+use anyhow::{Context, Result};
+use base64::Engine as _;
+use serde::de::DeserializeOwned;
+use serde_json::{json, Value};
+use std::collections::HashSet;
+use std::sync::atomic::{AtomicU64, Ordering};
+
+pub struct PluginBackend {
+    url: String,
+    token: Option<String>,
+    client: reqwest::Client,
+    next_id: AtomicU64,
+}
+
+impl PluginBackend {
+    pub fn connect(url: &str, token: Option<&str>) -> Result<Self> {
+        let parsed = url::Url::parse(url).context("Not a plugin URL")?;
+        anyhow::ensure!(matches!(parsed.scheme(), "http" | "https"), "A store plugin URL starts with http:// or https://");
+        let client = reqwest::Client::builder().timeout(std::time::Duration::from_secs(30)).build()?;
+        let backend = Self { url: url.to_string(), token: token.map(str::to_string), client, next_id: AtomicU64::new(1) };
+        backend.call::<Value>("store.headers", json!({})).context("The store plugin did not answer")?;
+        Ok(backend)
+    }
+
+    fn call<T: DeserializeOwned>(&self, method: &str, params: Value) -> Result<T> {
+        let body = json!({ "jsonrpc": "2.0", "id": self.next_id.fetch_add(1, Ordering::Relaxed), "method": method, "params": params });
+        let mut request = self.client.post(&self.url).json(&body);
+        if let Some(token) = &self.token {
+            request = request.bearer_auth(token);
+        }
+        let method = method.to_string();
+        let reply: Value = block(async move { request.send().await?.error_for_status()?.json::<Value>().await })
+            .with_context(|| format!("Store plugin call {method} failed"))?;
+        if let Some(error) = reply.get("error") {
+            anyhow::bail!("Store plugin {method}: {}", error.get("message").and_then(Value::as_str).unwrap_or("error"));
+        }
+        Ok(serde_json::from_value(reply.get("result").cloned().unwrap_or(Value::Null))?)
+    }
+}
+
+impl Backend for PluginBackend {
+    fn last_seq(&self, chat: &str) -> Result<u64> {
+        self.call("store.last_seq", json!({ "chat": chat }))
+    }
+    fn known_ids(&self, chat: &str, ids: &[String]) -> Result<HashSet<String>> {
+        self.call("store.known_ids", json!({ "chat": chat, "ids": ids }))
+    }
+    fn insert(&self, chat: &str, events: &[Event]) -> Result<()> {
+        self.call::<Value>("store.insert", json!({ "chat": chat, "events": events })).map(|_| ())
+    }
+    fn page(&self, chat: &str, before: Option<u64>, limit: usize) -> Result<Page> {
+        let reply: Value = self.call("store.page", json!({ "chat": chat, "before": before, "limit": limit }))?;
+        Ok(Page { events: serde_json::from_value(reply.get("events").cloned().unwrap_or(json!([])))?, more: reply.get("more").and_then(Value::as_bool).unwrap_or(false) })
+    }
+    fn all(&self, chat: &str) -> Result<Vec<Event>> {
+        self.call("store.all", json!({ "chat": chat }))
+    }
+    fn get_header(&self, chat: &str) -> Result<Option<ChatHeader>> {
+        self.call("store.get_header", json!({ "chat": chat }))
+    }
+    fn put_header(&self, header: &ChatHeader) -> Result<()> {
+        self.call::<Value>("store.put_header", json!({ "header": header })).map(|_| ())
+    }
+    fn headers(&self) -> Result<Vec<ChatHeader>> {
+        self.call("store.headers", json!({}))
+    }
+    fn delete(&self, chat: &str) -> Result<DeleteReport> {
+        let reply: Value = self.call("store.delete", json!({ "chat": chat }))?;
+        Ok(DeleteReport { files: reply.get("files").and_then(Value::as_u64).unwrap_or(0) as usize, bytes: reply.get("bytes").and_then(Value::as_u64).unwrap_or(0) })
+    }
+    fn put_blob(&self, hex: &str, bytes: &[u8]) -> Result<()> {
+        let encoded = base64::engine::general_purpose::STANDARD.encode(bytes);
+        self.call::<Value>("store.put_blob", json!({ "hash": hex, "base64": encoded })).map(|_| ())
+    }
+    fn get_blob(&self, hex: &str) -> Result<Option<Vec<u8>>> {
+        let reply: Option<String> = self.call("store.get_blob", json!({ "hash": hex }))?;
+        reply.map(|b| base64::engine::general_purpose::STANDARD.decode(b).map_err(Into::into)).transpose()
+    }
+}
+
+/// A store plugin in this process, over a `Backend`: for tests, and as the reference answer of
+/// each method for people who write a plugin
+pub fn answer(backend: &dyn Backend, method: &str, params: &Value) -> Result<Value> {
+    let chat = || params.get("chat").and_then(Value::as_str).unwrap_or_default().to_string();
+    Ok(match method {
+        "store.last_seq" => json!(backend.last_seq(&chat())?),
+        "store.known_ids" => json!(backend.known_ids(&chat(), &serde_json::from_value::<Vec<String>>(params["ids"].clone())?)?),
+        "store.insert" => {
+            backend.insert(&chat(), &serde_json::from_value::<Vec<Event>>(params["events"].clone())?)?;
+            json!(true)
+        }
+        "store.page" => {
+            let page = backend.page(&chat(), params.get("before").and_then(Value::as_u64), params.get("limit").and_then(Value::as_u64).unwrap_or(50) as usize)?;
+            json!({ "events": page.events, "more": page.more })
+        }
+        "store.all" => json!(backend.all(&chat())?),
+        "store.get_header" => json!(backend.get_header(&chat())?),
+        "store.put_header" => {
+            backend.put_header(&serde_json::from_value(params["header"].clone())?)?;
+            json!(true)
+        }
+        "store.headers" => json!(backend.headers()?),
+        "store.delete" => json!(backend.delete(&chat())?),
+        "store.put_blob" => {
+            let bytes = base64::engine::general_purpose::STANDARD.decode(params["base64"].as_str().unwrap_or_default())?;
+            backend.put_blob(params["hash"].as_str().unwrap_or_default(), &bytes)?;
+            json!(true)
+        }
+        "store.get_blob" => json!(backend.get_blob(params["hash"].as_str().unwrap_or_default())?.map(|b| base64::engine::general_purpose::STANDARD.encode(b))),
+        other => anyhow::bail!("unknown method {other}"),
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::memory::backends::tests::RamBackend;
+    use crate::memory::backends::Generic;
+    use std::io::{BufRead, BufReader, Read, Write};
+    use std::sync::Arc;
+
+    /// A plugin over HTTP on a free port, answering with a `RamBackend`; checks the token
+    fn serve(token: &'static str) -> String {
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let backend = Arc::new(RamBackend::default());
+        std::thread::spawn(move || {
+            for stream in listener.incoming().flatten() {
+                let backend = backend.clone();
+                std::thread::spawn(move || {
+                    let mut reader = BufReader::new(stream.try_clone().unwrap());
+                    let mut stream = stream;
+                    loop {
+                        let (mut length, mut authorized) = (0usize, false);
+                        loop {
+                            let mut line = String::new();
+                            if reader.read_line(&mut line).unwrap_or(0) == 0 {
+                                return;
+                            }
+                            let lower = line.to_ascii_lowercase();
+                            if let Some(v) = lower.strip_prefix("content-length:") {
+                                length = v.trim().parse().unwrap_or(0);
+                            }
+                            if lower.trim() == format!("authorization: bearer {token}") {
+                                authorized = true;
+                            }
+                            if line == "\r\n" {
+                                break;
+                            }
+                        }
+                        let mut body = vec![0; length];
+                        reader.read_exact(&mut body).unwrap();
+                        let request: Value = serde_json::from_slice(&body).unwrap();
+                        let reply = if !authorized {
+                            json!({ "jsonrpc": "2.0", "id": request["id"], "error": { "code": -32002, "message": "forbidden" } })
+                        } else {
+                            match answer(&*backend, request["method"].as_str().unwrap(), &request["params"]) {
+                                Ok(result) => json!({ "jsonrpc": "2.0", "id": request["id"], "result": result }),
+                                Err(e) => json!({ "jsonrpc": "2.0", "id": request["id"], "error": { "code": -32000, "message": e.to_string() } }),
+                            }
+                        };
+                        let text = reply.to_string();
+                        let _ = write!(stream, "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\n\r\n{}", text.len(), text);
+                    }
+                });
+            }
+        });
+        format!("http://127.0.0.1:{port}/rpc")
+    }
+
+    #[test]
+    fn test_plugin_store_conformance() {
+        let url = serve("secret-token");
+        let store = Generic::new(PluginBackend::connect(&url, Some("secret-token")).unwrap());
+        crate::memory::store::tests::conformance(&store);
+        assert!(PluginBackend::connect(&url, Some("wrong")).is_err());
+    }
+}

@@ -26,7 +26,7 @@ fn instructions_come_from_home_agents_folders_and_folder_files_nearest_last() {
     // Above the repository: never read
     write(&base.join("AGENTS.md"), "unrelated");
 
-    let workspace = Workspace::scan(&web, Homes { cluaiz: Some(&home), user: None }, &[]);
+    let workspace = Workspace::scan(&web, Homes { cluaiz: Some(&home), user: None, project: None }, &[]);
     let labels: Vec<_> = workspace.instructions.iter().map(|i| i.label.as_str()).collect();
     assert_eq!(labels, ["~/.cluaiz/AGENTS.md", ".agents/AGENTS.md", "AGENTS.md", "web/.agent/AGENTS.md", "web/CLAUDE.md"]);
     // The front matter is metadata, not instructions
@@ -59,7 +59,7 @@ fn rules_have_triggers_and_a_nearer_rule_hides_a_farther_one() {
     write(&app.join(".agent/rules/style.md"), "---\ntrigger: always_on\ndescription: App style\n---\nTabs.");
     write(&user.join(".agents/rules/mine.md"), "---\ndescription: My own rule\n---\nBe brief.");
 
-    let workspace = Workspace::scan(&app, Homes { cluaiz: None, user: Some(&user) }, &[]);
+    let workspace = Workspace::scan(&app, Homes { cluaiz: None, user: Some(&user), project: None }, &[]);
     let rule = |name: &str| workspace.find(name, Some(Kind::Rule)).unwrap_or_else(|| panic!("no rule {name}"));
     assert_eq!(rule("proof").trigger, Some(Trigger::AlwaysOn));
     assert_eq!(rule("proof").description, "Always-on rule: Proof Before Claim");
@@ -92,7 +92,7 @@ fn workflows_and_skills_are_indexed_with_name_and_description() {
     // Not a skill: no SKILL.md
     std::fs::create_dir_all(repo.join(".agents/skills/empty")).unwrap();
 
-    let workspace = Workspace::scan(&repo, Homes { cluaiz: Some(&cluaiz), user: Some(&user) }, &["installed".to_string()]);
+    let workspace = Workspace::scan(&repo, Homes { cluaiz: Some(&cluaiz), user: Some(&user), project: None }, &["installed".to_string()]);
     let deploy = workspace.find("/deploy", Some(Kind::Workflow)).unwrap();
     assert_eq!(deploy.description, "Build and deploy the site");
     assert!(deploy.body().unwrap().starts_with("1. npm run build"));
@@ -219,7 +219,7 @@ fn a_confirmed_fact_is_a_file_in_the_project_and_a_newer_one_replaces_it() {
     std::fs::create_dir_all(repo.join(".git")).unwrap();
     // The user's own folder has no memory of the project
     write(&user.join(".agents/memory/mine.md"), "Not this project.");
-    let homes = Homes { cluaiz: None, user: Some(&user) };
+    let homes = Homes { cluaiz: None, user: Some(&user), project: None };
     let workspace = Workspace::scan(&repo, homes, &[]);
     assert!(workspace.memory.is_empty());
 
@@ -351,7 +351,7 @@ fn a_plugin_or_mcp_package_with_a_skill_file_is_in_the_index() {
     write(&cluaiz.join("tools/mcp/browser/SKILL.md"), "---\nname: browser\ndescription: Uses a browser\n---\nSteps.");
     write(&cluaiz.join("tools/plugins/math/SKILL.md"), "---\nname: math\ndescription: Does math\n---\nSteps.");
     std::fs::create_dir_all(cluaiz.join("tools/mcp/git")).unwrap();
-    let workspace = Workspace::scan(&project, Homes { cluaiz: Some(&cluaiz), user: None }, &[]);
+    let workspace = Workspace::scan(&project, Homes { cluaiz: Some(&cluaiz), user: None, project: None }, &[]);
     let names: Vec<&str> = workspace.skills.iter().map(|skill| skill.name.as_str()).collect();
     assert_eq!(names, ["math", "browser"]);
     let _ = std::fs::remove_dir_all(&root);
@@ -369,7 +369,7 @@ description: Exact text work
 ---
 Steps.");
     write(&cluaiz.join("tools/plugins/text/package.json"), r#"{"triggers": ["sha256 hash", "hash", "base64"]}"#);
-    let workspace = Workspace::scan(&project, Homes { cluaiz: Some(&cluaiz), user: None }, &[]);
+    let workspace = Workspace::scan(&project, Homes { cluaiz: Some(&cluaiz), user: None, project: None }, &[]);
     assert_eq!(workspace.skills[0].triggers, ["sha256 hash", "hash", "base64"]);
     assert_eq!(workspace.matched_skills("give me the sha256 hash of abc", None), ["text"]);
     assert_eq!(workspace.matched_skills("What is the SHA-256 hash of the text abc? Use the text tool.", None), ["text"]);
@@ -390,7 +390,7 @@ fn a_home_inside_a_repository_keeps_that_repository_out_of_its_default_workspace
     write(&project.join("AGENTS.md"), "app rules");
 
     // The default workspace (run 53: the checkout's AGENTS.md went into every chat)
-    let homes = Homes { cluaiz: Some(&home), user: None };
+    let homes = Homes { cluaiz: Some(&home), user: None, project: None };
     let workspace = Workspace::scan(&workspace_dir, homes, &[]);
     let labels: Vec<_> = workspace.instructions.iter().map(|i| i.label.as_str()).collect();
     assert_eq!(labels, ["~/.cluaiz/AGENTS.md", "AGENTS.md"]);
@@ -404,5 +404,41 @@ fn a_home_inside_a_repository_keeps_that_repository_out_of_its_default_workspace
     assert_eq!(labels, ["~/.cluaiz/AGENTS.md", "AGENTS.md", "app/AGENTS.md"]);
     assert_eq!(workspace.root, base);
     assert_eq!(workspace.rules.len(), 1);
+    let _ = std::fs::remove_dir_all(base);
+}
+
+#[tokio::test]
+async fn two_chats_in_two_linked_projects_at_once_each_see_their_own_project() {
+    use std::sync::Arc;
+    let base = base("two-projects");
+    let projects = projects::Projects::new(base.join("home").join("workspace"));
+    let mut dirs = Vec::new();
+    for (name, text) in [("alpha", "Deploy with alpha steps."), ("beta", "Deploy with beta steps.")] {
+        let outside = base.join(name);
+        std::fs::create_dir_all(&outside).unwrap();
+        let (found, _) = projects.link(&outside, None, None).unwrap();
+        write(&found.folder.join(".agents/skills/deploy/SKILL.md"), &format!("---\nname: deploy\ndescription: deploy\n---\n{text}"));
+        write(&found.folder.join(".agents/AGENTS.md"), &format!("{name} project rules"));
+        dirs.push(Arc::new(projects.dirs(&found.project.id).unwrap()));
+    }
+    let run = |project: Arc<crate::ProjectDirs>| {
+        tokio::spawn(crate::ToolsEngine::in_project(Some(project), async move {
+            // Both run at the same time
+            tokio::task::yield_now().await;
+            let dir = crate::ToolsEngine::workspace_dir();
+            let project = crate::ToolsEngine::current_project().and_then(|p| p.agents_home.clone());
+            let workspace = Workspace::scan(&dir, Homes { cluaiz: None, user: None, project: project.as_deref() }, &[]);
+            let skill = workspace.find("deploy", Some(Kind::Skill)).unwrap().body().unwrap();
+            let rules = workspace.instructions.iter().map(|i| i.text.clone()).collect::<Vec<_>>().join("|");
+            (dir, skill, rules)
+        }))
+    };
+    let (a, b) = (run(dirs[0].clone()), run(dirs[1].clone()));
+    let (a, b) = (a.await.unwrap(), b.await.unwrap());
+    assert_eq!(a.0, base.join("alpha"));
+    assert!(a.1.contains("alpha steps") && a.2.contains("alpha project rules") && !a.2.contains("beta"));
+    assert!(b.1.contains("beta steps") && b.2.contains("beta project rules") && !b.2.contains("alpha"));
+    // Outside a project scope the open workspace applies again
+    assert!(crate::ToolsEngine::current_project().is_none());
     let _ = std::fs::remove_dir_all(base);
 }

@@ -25,6 +25,45 @@ use serde_json::Value;
 /// Folder the App currently has open; set by the API whenever the workspace changes.
 static WORKSPACE_DIR: LazyLock<RwLock<Option<PathBuf>>> = LazyLock::new(|| RwLock::new(None));
 
+/// The project a request works in (a chat that names its project): its folders for this request
+/// only, so two chats in two projects at the same time never see each other's folder
+#[derive(Debug, Clone, PartialEq)]
+pub struct ProjectDirs {
+    pub id: String,
+    /// Where tools run and files are: the project folder, or the folder a linked project points at
+    pub work: PathBuf,
+    /// A linked project's own folder in the workspace (its `.agents/`), when it is not `work`
+    pub agents_home: Option<PathBuf>,
+}
+
+tokio::task_local! {
+    static PROJECT: std::sync::Arc<ProjectDirs>;
+}
+
+/// A stream polled inside a project's scope (an answer streamed after the handler returned)
+pub struct InProject<S> {
+    project: Option<std::sync::Arc<ProjectDirs>>,
+    inner: std::pin::Pin<Box<S>>,
+}
+
+impl<S> InProject<S> {
+    /// Keeps the project of the current scope (none outside one)
+    pub fn current(inner: S) -> Self {
+        Self { project: ToolsEngine::current_project(), inner: Box::pin(inner) }
+    }
+}
+
+impl<S: futures::Stream> futures::Stream for InProject<S> {
+    type Item = S::Item;
+    fn poll_next(mut self: std::pin::Pin<&mut Self>, cx: &mut std::task::Context<'_>) -> std::task::Poll<Option<S::Item>> {
+        let this = &mut *self;
+        match this.project.clone() {
+            Some(project) => PROJECT.sync_scope(project, || this.inner.as_mut().poll_next(cx)),
+            None => this.inner.as_mut().poll_next(cx),
+        }
+    }
+}
+
 pub use execution::{CancelHandle, DeclarativeScriptRunner, EnvironmentResolver, ExecutionManifest, ExecutionPolicy, PolicyDecision, SandboxTerminalRunner, TerminalRunResult};
 pub use installer::{parse_header, AddedHttpMcp, Approved, InstallPlan, EnvironmentStatus, RuntimeEnvironmentManager, RuntimeType, ToolsInstaller, ToolHubInstaller};
 pub use lifecycle::{turn_key, ChatLedger, RecordedStep, SessionToolBinding, SessionToolManager, TurnLifecycleEngine, TurnRecord};
@@ -56,8 +95,24 @@ impl ToolsEngine {
         }
     }
 
-    /// The open workspace, or the process working directory before one is set.
+    /// The project of the current request, when it names one
+    pub fn current_project() -> Option<std::sync::Arc<ProjectDirs>> {
+        PROJECT.try_with(|p| p.clone()).ok()
+    }
+
+    /// Runs `future` in a project: `workspace_dir` is the project's folder inside it
+    pub async fn in_project<F: std::future::Future>(project: Option<std::sync::Arc<ProjectDirs>>, future: F) -> F::Output {
+        match project {
+            Some(project) => PROJECT.scope(project, future).await,
+            None => future.await,
+        }
+    }
+
+    /// The request's project folder, else the open workspace, else the process working directory.
     pub fn workspace_dir() -> PathBuf {
+        if let Ok(dir) = PROJECT.try_with(|p| p.work.clone()) {
+            return dir;
+        }
         WORKSPACE_DIR
             .read()
             .ok()
