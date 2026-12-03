@@ -414,6 +414,12 @@ async fn run_enrichment(state: &Arc<AppState>, job: EnrichJob, stop: Arc<AtomicB
         return;
     }
     let store = cluaiz_agents::memory::store_for(&job.chat);
+    // A chat deleted while its card was being made gets nothing: writing would make its folder again
+    if !job.external && store.last_seq(&job.chat).unwrap_or(0) == 0 {
+        tracing::info!("🗂️ [Indexer] Chat {} was deleted; its card is dropped", job.chat);
+        record(&job, "skipped: chat deleted", started);
+        return;
+    }
     if let Some((episode, first, last)) = &job.episode {
         let model = model_path.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
         let (kind, data, outcome) = match parse_card(&text).filter(|c| c.get("summary").is_some_and(|s| !s.is_null())) {

@@ -298,7 +298,7 @@ console.log(reply.result);
 
 ## Limits, state and related operations
 
-The importer only understands the legacy folder/message format. Invalid lines are skipped by the parser; existing nonempty Engine logs are not merged or overwritten. Cancel checks occur per chat and cannot undo imports already performed. It does not delete or rewrite App source files.
+The importer only understands the legacy folder/message format. Invalid lines are skipped by the parser; existing nonempty Engine logs are not merged or overwritten. Cancel checks occur per chat and cannot undo imports already performed. It does not delete or rewrite App source files. A chat that is only listed in `sessions_index.json`, with no messages in any folder, is not imported: its row says `skipped: no messages found`.
 
 - [`memory.events`](../memory/memory.events.md): use its separate documented contract.
 - [`memory.export`](../memory/memory.export.md): use its separate documented contract.

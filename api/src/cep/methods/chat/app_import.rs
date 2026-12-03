@@ -13,7 +13,8 @@
 //! `<CLUAIZ_HOME>/workspace/data/chats`, and any `roots` the caller adds. A chat found in several
 //! folders is taken from the one with the most messages. Running it again adds nothing twice: each
 //! imported message carries the event id `import:<message id>`, and a chat whose App view is
-//! already there is skipped.
+//! already there is skipped. A chat only listed in the index, whose messages are in no folder, is
+//! not imported (`skipped: no messages found`).
 
 use cluaiz_agents::memory::transcript::message_key;
 use cluaiz_agents::memory::{app_messages, ChatHeader, NewEvent};
@@ -147,6 +148,7 @@ fn header_of(chat: &AppChat, last_seq: u64) -> ChatHeader {
             app.insert(key.clone(), value.clone());
         }
     }
+    app.entry("source").or_insert_with(|| json!("app"));
     ChatHeader {
         id: chat.id.clone(),
         title: meta.get("title").and_then(Value::as_str).map(str::to_string),
@@ -154,7 +156,7 @@ fn header_of(chat: &AppChat, last_seq: u64) -> ChatHeader {
         created,
         updated,
         last_seq,
-        app: (!app.is_empty()).then_some(Value::Object(app)),
+        app: Some(Value::Object(app)),
     }
 }
 
@@ -178,7 +180,10 @@ fn import_one(chat: &AppChat, dry_run: bool) -> anyhow::Result<Value> {
             })
             .collect()
     };
-    let status = if (has_view || chat.messages.is_empty()) && store.header(&chat.id)?.is_some() {
+    let status = if chat.messages.is_empty() && log.events.is_empty() {
+        // Only a line in the App's list, its messages are nowhere: an empty chat would only clutter
+        "skipped: no messages found"
+    } else if (has_view || chat.messages.is_empty()) && store.header(&chat.id)?.is_some() {
         "skipped: already in the Engine"
     } else if dry_run {
         "dry run"
