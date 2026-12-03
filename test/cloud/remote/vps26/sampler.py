@@ -58,7 +58,7 @@ def read_cgroup_oom(cgroup_file):
         cg = cgroup_file.read_text().strip()
         if not cg:
             return 0
-        ev = Path(cg) / "memory.events"
+        ev = Path(cg) / "sessions.events"
         if not ev.exists():
             return 0
         for line in ev.read_text().splitlines():

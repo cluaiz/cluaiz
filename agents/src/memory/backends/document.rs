@@ -1,15 +1,15 @@
 //! Document databases (MongoDB and servers that speak its protocol): one document per event, never
-//! one document per chat, because MongoDB caps a document at 16 MiB
+//! one document per session, because MongoDB caps a document at 16 MiB
 //! (https://www.mongodb.com/docs/manual/reference/limits/#bson-documents). Blobs are cut into
 //! parts of 8 MiB for the same reason.
 //!
-//! Collections: `cluaiz_events` (`chat_id`, `seq`, `id`, `body`; unique `{chat_id, seq}` and
-//! `{chat_id, id}`), `cluaiz_chats` (`_id` = chat id, `header`), `cluaiz_blobs` (`_id` =
+//! Collections: `cluaiz_events` (`session_id`, `seq`, `id`, `body`; unique `{session_id, seq}` and
+//! `{session_id, id}`), `cluaiz_sessions` (`_id` = session id, `header`), `cluaiz_blobs` (`_id` =
 //! `<sha256>:<part>`, `bytes`).
 
 use super::{block, Backend};
 use crate::memory::events::Event;
-use crate::memory::store::{ChatHeader, DeleteReport, Page};
+use crate::memory::store::{SessionHeader, DeleteReport, Page};
 use anyhow::{Context, Result};
 use futures::TryStreamExt;
 use mongodb::bson::{doc, spec::BinarySubtype, Binary, Document};
@@ -22,7 +22,7 @@ const PART_BYTES: usize = 8 * 1024 * 1024;
 
 pub struct DocumentBackend {
     events: Collection<Document>,
-    chats: Collection<Document>,
+    sessions: Collection<Document>,
     blobs: Collection<Document>,
 }
 
@@ -39,12 +39,12 @@ impl DocumentBackend {
             let db = client.database(&name);
             let events = db.collection::<Document>("cluaiz_events");
             let unique = || IndexOptions::builder().unique(true).build();
-            events.create_index(IndexModel::builder().keys(doc! { "chat_id": 1, "seq": 1 }).options(unique()).build()).await?;
-            events.create_index(IndexModel::builder().keys(doc! { "chat_id": 1, "id": 1 }).options(unique()).build()).await?;
+            events.create_index(IndexModel::builder().keys(doc! { "session_id": 1, "seq": 1 }).options(unique()).build()).await?;
+            events.create_index(IndexModel::builder().keys(doc! { "session_id": 1, "id": 1 }).options(unique()).build()).await?;
             Ok::<_, mongodb::error::Error>(db)
         })
         .context("Could not connect to the document store")?;
-        Ok(Self { events: db.collection("cluaiz_events"), chats: db.collection("cluaiz_chats"), blobs: db.collection("cluaiz_blobs") })
+        Ok(Self { events: db.collection("cluaiz_events"), sessions: db.collection("cluaiz_sessions"), blobs: db.collection("cluaiz_blobs") })
     }
 
     fn event_of(document: &Document) -> Result<Event> {
@@ -53,71 +53,71 @@ impl DocumentBackend {
 }
 
 impl Backend for DocumentBackend {
-    fn last_seq(&self, chat: &str) -> Result<u64> {
-        let (events, chat) = (self.events.clone(), chat.to_string());
-        let last = block(async move { events.find_one(doc! { "chat_id": chat }).sort(doc! { "seq": -1 }).await })?;
+    fn last_seq(&self, session: &str) -> Result<u64> {
+        let (events, session) = (self.events.clone(), session.to_string());
+        let last = block(async move { events.find_one(doc! { "session_id": session }).sort(doc! { "seq": -1 }).await })?;
         Ok(last.and_then(|d| d.get_i64("seq").ok()).map_or(0, |s| s as u64))
     }
 
-    fn known_ids(&self, chat: &str, ids: &[String]) -> Result<HashSet<String>> {
-        let (events, chat, ids) = (self.events.clone(), chat.to_string(), ids.to_vec());
+    fn known_ids(&self, session: &str, ids: &[String]) -> Result<HashSet<String>> {
+        let (events, session, ids) = (self.events.clone(), session.to_string(), ids.to_vec());
         let found: Vec<Document> =
-            block(async move { events.find(doc! { "chat_id": chat, "id": { "$in": ids } }).projection(doc! { "id": 1 }).await?.try_collect().await })?;
+            block(async move { events.find(doc! { "session_id": session, "id": { "$in": ids } }).projection(doc! { "id": 1 }).await?.try_collect().await })?;
         Ok(found.iter().filter_map(|d| d.get_str("id").ok().map(str::to_string)).collect())
     }
 
-    fn insert(&self, chat: &str, events: &[Event]) -> Result<()> {
+    fn insert(&self, session: &str, events: &[Event]) -> Result<()> {
         let documents: Vec<Document> = events
             .iter()
-            .map(|e| Ok(doc! { "chat_id": chat, "seq": e.seq as i64, "id": &e.id, "ts": &e.ts, "kind": &e.kind, "body": serde_json::to_string(e)? }))
+            .map(|e| Ok(doc! { "session_id": session, "seq": e.seq as i64, "id": &e.id, "ts": &e.ts, "kind": &e.kind, "body": serde_json::to_string(e)? }))
             .collect::<Result<_>>()?;
         let collection = self.events.clone();
         block(async move { collection.insert_many(documents).ordered(true).await }).context("Could not write the events")?;
         Ok(())
     }
 
-    fn page(&self, chat: &str, before: Option<u64>, limit: usize) -> Result<Page> {
+    fn page(&self, session: &str, before: Option<u64>, limit: usize) -> Result<Page> {
         let before = before.map_or(i64::MAX, |b| b as i64);
-        let (events, chat) = (self.events.clone(), chat.to_string());
+        let (events, session) = (self.events.clone(), session.to_string());
         let options = FindOptions::builder().sort(doc! { "seq": -1 }).limit((limit + 1) as i64).build();
         let found: Vec<Document> =
-            block(async move { events.find(doc! { "chat_id": chat, "seq": { "$lt": before } }).with_options(options).await?.try_collect().await })?;
+            block(async move { events.find(doc! { "session_id": session, "seq": { "$lt": before } }).with_options(options).await?.try_collect().await })?;
         let more = found.len() > limit;
         let mut page = found.iter().take(limit).map(Self::event_of).collect::<Result<Vec<_>>>()?;
         page.reverse();
         Ok(Page { events: page, more })
     }
 
-    fn all(&self, chat: &str) -> Result<Vec<Event>> {
-        let (events, chat) = (self.events.clone(), chat.to_string());
-        let found: Vec<Document> = block(async move { events.find(doc! { "chat_id": chat }).sort(doc! { "seq": 1 }).await?.try_collect().await })?;
+    fn all(&self, session: &str) -> Result<Vec<Event>> {
+        let (events, session) = (self.events.clone(), session.to_string());
+        let found: Vec<Document> = block(async move { events.find(doc! { "session_id": session }).sort(doc! { "seq": 1 }).await?.try_collect().await })?;
         found.iter().map(Self::event_of).collect()
     }
 
-    fn get_header(&self, chat: &str) -> Result<Option<ChatHeader>> {
-        let (chats, chat) = (self.chats.clone(), chat.to_string());
-        let found = block(async move { chats.find_one(doc! { "_id": chat }).await })?;
+    fn get_header(&self, session: &str) -> Result<Option<SessionHeader>> {
+        let (sessions, session) = (self.sessions.clone(), session.to_string());
+        let found = block(async move { sessions.find_one(doc! { "_id": session }).await })?;
         found.map(|d| Ok(serde_json::from_str(d.get_str("header")?)?)).transpose()
     }
 
-    fn put_header(&self, header: &ChatHeader) -> Result<()> {
-        let (chats, id, updated, body) = (self.chats.clone(), header.id.clone(), header.updated.clone(), serde_json::to_string(header)?);
-        block(async move { chats.replace_one(doc! { "_id": &id }, doc! { "_id": &id, "updated": updated, "header": body }).upsert(true).await })
-            .context("Could not write the chat header")?;
+    fn put_header(&self, header: &SessionHeader) -> Result<()> {
+        let (sessions, id, updated, body) = (self.sessions.clone(), header.id.clone(), header.updated.clone(), serde_json::to_string(header)?);
+        block(async move { sessions.replace_one(doc! { "_id": &id }, doc! { "_id": &id, "updated": updated, "header": body }).upsert(true).await })
+            .context("Could not write the session header")?;
         Ok(())
     }
 
-    fn headers(&self) -> Result<Vec<ChatHeader>> {
-        let chats = self.chats.clone();
-        let found: Vec<Document> = block(async move { chats.find(doc! {}).sort(doc! { "updated": -1 }).await?.try_collect().await })?;
+    fn headers(&self) -> Result<Vec<SessionHeader>> {
+        let sessions = self.sessions.clone();
+        let found: Vec<Document> = block(async move { sessions.find(doc! {}).sort(doc! { "updated": -1 }).await?.try_collect().await })?;
         found.iter().map(|d| Ok(serde_json::from_str(d.get_str("header")?)?)).collect()
     }
 
-    fn delete(&self, chat: &str) -> Result<DeleteReport> {
-        let (events, chats, chat) = (self.events.clone(), self.chats.clone(), chat.to_string());
+    fn delete(&self, session: &str) -> Result<DeleteReport> {
+        let (events, sessions, session) = (self.events.clone(), self.sessions.clone(), session.to_string());
         let removed = block(async move {
-            let removed = events.delete_many(doc! { "chat_id": &chat }).await?.deleted_count;
-            chats.delete_one(doc! { "_id": &chat }).await?;
+            let removed = events.delete_many(doc! { "session_id": &session }).await?.deleted_count;
+            sessions.delete_one(doc! { "_id": &session }).await?;
             Ok::<_, mongodb::error::Error>(removed)
         })?;
         Ok(DeleteReport { files: usize::from(removed > 0), bytes: 0 })

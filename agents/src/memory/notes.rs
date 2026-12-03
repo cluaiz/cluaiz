@@ -1,4 +1,4 @@
-//! Durable notes (architecture §11.8): facts and preferences that outlive a chat.
+//! Durable notes (architecture §11.8): facts and preferences that outlive a session.
 //!
 //! The notes live in `<CLUAIZ_HOME>/memory/notes/notes.jsonl`, one JSON line per note, and the
 //! file always holds the current notes only: a change rewrites it. A note is `proposed` (by the
@@ -8,7 +8,7 @@
 //! user names the older one ([`NoteStore::replace`]); [`similar`] finds the notes that might be
 //! about the same thing, so they can be shown first. A replaced or forgotten note leaves the file
 //! at once, or, when `history_days` is set, stays there as `superseded` / `invalidated` (never
-//! shown to the model) for that many days. Scope: one chat, a workspace, or every chat.
+//! shown to the model) for that many days. Scope: one session, a workspace, or every session.
 
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashSet};
@@ -20,9 +20,9 @@ use std::sync::{LazyLock, Mutex};
 pub struct Note {
     /// `n:<number>`
     pub id: String,
-    /// chat, workspace or global
+    /// session, workspace or global
     pub scope: String,
-    /// The chat (scope chat) or the workspace folder (scope workspace)
+    /// The session (scope session) or the workspace folder (scope workspace)
     #[serde(default)]
     pub owner: Option<String>,
     pub text: String,
@@ -37,7 +37,7 @@ pub struct Note {
     /// The note this one replaced
     #[serde(default)]
     pub supersedes: Option<String>,
-    /// Where it came from (`<chat>:m:<pos>`)
+    /// Where it came from (`<session>:m:<pos>`)
     #[serde(default)]
     pub sources: Vec<String>,
     /// user, model, rule
@@ -78,12 +78,12 @@ impl Note {
         matches!(self.status.as_str(), "confirmed" | "active")
     }
 
-    /// Whether the note applies to a chat in a workspace
-    pub fn applies_to(&self, chat: Option<&str>, workspace: Option<&str>) -> bool {
+    /// Whether the note applies to a session in a workspace
+    pub fn applies_to(&self, session: Option<&str>, workspace: Option<&str>) -> bool {
         match self.scope.as_str() {
             "global" => true,
             "workspace" => self.owner.is_none() || self.owner.as_deref() == workspace,
-            "chat" => chat.is_some() && self.owner.as_deref() == chat,
+            "session" => session.is_some() && self.owner.as_deref() == session,
             _ => false,
         }
     }
@@ -244,7 +244,7 @@ impl NoteStore {
     }
 
     /// The highest note number ever given, kept beside the notes (`notes.seq`): a deleted note's
-    /// id is never given again, so an id an app or a chat holds never names a different note
+    /// id is never given again, so an id an app or a session holds never names a different note
     fn seq_path(&self) -> PathBuf {
         self.path.with_extension("seq")
     }
@@ -658,8 +658,8 @@ mod tests {
         assert!(note("global", None).applies_to(None, None));
         assert!(note("workspace", Some("D:/proj")).applies_to(Some("c"), Some("D:/proj")));
         assert!(!note("workspace", Some("D:/proj")).applies_to(Some("c"), Some("E:/other")));
-        assert!(note("chat", Some("c1")).applies_to(Some("c1"), None));
-        assert!(!note("chat", Some("c1")).applies_to(Some("c2"), None));
+        assert!(note("session", Some("c1")).applies_to(Some("c1"), None));
+        assert!(!note("session", Some("c1")).applies_to(Some("c2"), None));
         assert!(same_subject("deploy server port 8011", "deploy server port 9090"));
         assert!(!same_subject("deploy server port", "biryani recipe"));
         assert!(same_subject("standup meeting every Sunday", "standup meetings on Sundays"));

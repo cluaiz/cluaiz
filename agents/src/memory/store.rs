@@ -1,9 +1,9 @@
-//! Where a chat's events live. `EventStore` is the backend contract; `JsonlStore` is the built-in
-//! backend (JSON lines per chat, zstd for closed segments, content-addressed blobs).
+//! Where a session's events live. `EventStore` is the backend contract; `JsonlStore` is the built-in
+//! backend (JSON lines per session, zstd for closed segments, content-addressed blobs).
 //!
 //! Durability: every append is written and flushed when it happens; `sync` (called at the end of a
 //! turn) asks the OS to put it on disk. A line cut short by a crash is skipped and reported when
-//! the log is read, so the rest of the chat stays readable.
+//! the log is read, so the rest of the session stays readable.
 
 use super::events::{Event, NewEvent, EVENT_VERSION};
 use anyhow::{Context, Result};
@@ -21,13 +21,13 @@ pub const SEGMENT_BYTES: u64 = 8 * 1024 * 1024;
 /// String fields longer than this go into blobs, referenced from the event
 pub const BLOB_BYTES: usize = 8 * 1024;
 
-/// Ids remembered per chat for retries, besides the open segment
+/// Ids remembered per session for retries, besides the open segment
 const RECENT_IDS: usize = 10_000;
 
-/// Chats whose parsed log stays in RAM (least recently read dropped first)
+/// Sessions whose parsed log stays in RAM (least recently read dropped first)
 const HOT_LOGS: usize = 4;
 
-/// A chat's events as read, with the lines that could not be read
+/// A session's events as read, with the lines that could not be read
 #[derive(Debug, Default, Clone)]
 pub struct ReadLog {
     pub events: Vec<Event>,
@@ -35,20 +35,20 @@ pub struct ReadLog {
     pub skipped_lines: usize,
 }
 
-/// What deleting a chat removed
+/// What deleting a session removed
 #[derive(Debug, Default, Serialize)]
 pub struct DeleteReport {
     pub files: usize,
     pub bytes: u64,
 }
 
-/// A chat's header, kept beside its log: what a chat list shows without reading the log
+/// A session's header, kept beside its log: what a session list shows without reading the log
 #[derive(Debug, Default, Clone, PartialEq, Serialize, Deserialize)]
-pub struct ChatHeader {
+pub struct SessionHeader {
     pub id: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub title: Option<String>,
-    /// The project the chat belongs to (`None`: no project)
+    /// The project the session belongs to (`None`: no project)
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub project_id: Option<String>,
     /// RFC 3339, UTC
@@ -59,15 +59,15 @@ pub struct ChatHeader {
     /// Seq of the last event when the header was last written
     #[serde(default)]
     pub last_seq: u64,
-    /// The client's own fields for this chat (pinned, tags, model, …), kept as sent
+    /// The client's own fields for this session (pinned, tags, model, …), kept as sent
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub app: Option<Value>,
 }
 
-/// Which chats `list_chats` returns
+/// Which sessions `list_sessions` returns
 #[derive(Debug, Default, Clone)]
-pub struct ChatFilter {
-    /// Only the chats of this project
+pub struct SessionFilter {
+    /// Only the sessions of this project
     pub project_id: Option<String>,
 }
 
@@ -99,13 +99,13 @@ fn page_of(events: &[Event], before: Option<u64>, limit: usize) -> Page {
 
 /// Events of another store to add after `next_seq - 1`: older ones are already here (a repeat of
 /// a copy is harmless); a gap means events are missing and is refused
-pub fn fresh_events(chat: &str, next_seq: u64, mut events: Vec<Event>) -> Result<Vec<Event>> {
+pub fn fresh_events(session: &str, next_seq: u64, mut events: Vec<Event>) -> Result<Vec<Event>> {
     events.sort_by_key(|e| e.seq);
     events.retain(|e| e.seq >= next_seq);
     events.dedup_by_key(|e| e.seq);
     for (i, event) in events.iter_mut().enumerate() {
-        anyhow::ensure!(event.seq == next_seq + i as u64, "Events of chat {chat} are missing before seq {}", event.seq);
-        event.chat = chat.to_string();
+        anyhow::ensure!(event.seq == next_seq + i as u64, "Events of session {session} are missing before seq {}", event.seq);
+        event.session = session.to_string();
     }
     Ok(events)
 }
@@ -116,46 +116,46 @@ fn now_rfc3339() -> String {
 
 /// The backend contract. Every backend must pass `tests::conformance`.
 pub trait EventStore: Send + Sync {
-    /// Appends events to the chat's log, giving each its seq and time, and its id unless the client
+    /// Appends events to the session's log, giving each its seq and time, and its id unless the client
     /// gave one. An event whose client id is already stored is skipped and not returned.
-    fn append(&self, chat: &str, events: Vec<NewEvent>) -> Result<Vec<Event>>;
+    fn append(&self, session: &str, events: Vec<NewEvent>) -> Result<Vec<Event>>;
     /// Adds events copied from another store, keeping their id, seq and time. Events at or below
-    /// the chat's last seq are skipped, so sending a copy twice is harmless. Returns how many
+    /// the session's last seq are skipped, so sending a copy twice is harmless. Returns how many
     /// were added.
-    fn put_events(&self, chat: &str, events: Vec<Event>) -> Result<usize>;
-    /// Seq of the chat's last event (0: none)
-    fn last_seq(&self, chat: &str) -> Result<u64>;
-    /// Makes the chat's appended events durable (end of a turn)
-    fn sync(&self, chat: &str) -> Result<()>;
-    /// All events of the chat, oldest first
-    fn read(&self, chat: &str) -> Result<ReadLog>;
-    /// The same, shared: a backend may keep the logs of hot chats in RAM, so a request does not
+    fn put_events(&self, session: &str, events: Vec<Event>) -> Result<usize>;
+    /// Seq of the session's last event (0: none)
+    fn last_seq(&self, session: &str) -> Result<u64>;
+    /// Makes the session's appended events durable (end of a turn)
+    fn sync(&self, session: &str) -> Result<()>;
+    /// All events of the session, oldest first
+    fn read(&self, session: &str) -> Result<ReadLog>;
+    /// The same, shared: a backend may keep the logs of hot sessions in RAM, so a request does not
     /// parse the whole log again
-    fn read_shared(&self, chat: &str) -> Result<Arc<ReadLog>> {
-        Ok(Arc::new(self.read(chat)?))
+    fn read_shared(&self, session: &str) -> Result<Arc<ReadLog>> {
+        Ok(Arc::new(self.read(session)?))
     }
     /// Stores bytes by content; returns the reference (`sha256:<hex>`)
-    fn put_blob(&self, chat: &str, bytes: &[u8]) -> Result<String>;
-    fn get_blob(&self, chat: &str, reference: &str) -> Result<Vec<u8>>;
-    /// Removes the chat's log and header (blobs are shared by content and stay)
-    fn delete_chat(&self, chat: &str) -> Result<DeleteReport>;
+    fn put_blob(&self, session: &str, bytes: &[u8]) -> Result<String>;
+    fn get_blob(&self, session: &str, reference: &str) -> Result<Vec<u8>>;
+    /// Removes the session's log and header (blobs are shared by content and stay)
+    fn delete_session(&self, session: &str) -> Result<DeleteReport>;
     /// The last `limit` events before `before_seq` (the newest when `None`), oldest first. A backend
-    /// should read from the end, so opening a long chat does not cost its whole log.
-    fn read_page(&self, chat: &str, before_seq: Option<u64>, limit: usize) -> Result<Page> {
-        Ok(page_of(&self.read_shared(chat)?.events, before_seq, limit))
+    /// should read from the end, so opening a long session does not cost its whole log.
+    fn read_page(&self, session: &str, before_seq: Option<u64>, limit: usize) -> Result<Page> {
+        Ok(page_of(&self.read_shared(session)?.events, before_seq, limit))
     }
-    /// The chat's header (`None`: the chat has none yet)
-    fn header(&self, chat: &str) -> Result<Option<ChatHeader>>;
-    /// Creates or changes the chat's header
-    fn set_header(&self, chat: &str, change: HeaderChange) -> Result<ChatHeader>;
+    /// The session's header (`None`: the session has none yet)
+    fn header(&self, session: &str) -> Result<Option<SessionHeader>>;
+    /// Creates or changes the session's header
+    fn set_header(&self, session: &str, change: HeaderChange) -> Result<SessionHeader>;
     /// Stores a header as it is (a copy from another store)
-    fn put_header(&self, header: &ChatHeader) -> Result<()>;
-    /// Headers of the stored chats, most recently updated first
-    fn list_chats(&self, filter: &ChatFilter) -> Result<Vec<ChatHeader>>;
+    fn put_header(&self, header: &SessionHeader) -> Result<()>;
+    /// Headers of the stored sessions, most recently updated first
+    fn list_sessions(&self, filter: &SessionFilter) -> Result<Vec<SessionHeader>>;
 }
 
-/// Per-chat state: next seq and the size of the open segment
-struct ChatState {
+/// Per-session state: next seq and the size of the open segment
+struct SessionState {
     next_seq: u64,
     /// Ids of the recent events (the open segment and up to `RECENT_IDS` before it), so a retry
     /// with the same client id is not stored again
@@ -164,7 +164,7 @@ struct ChatState {
     open_bytes: u64,
 }
 
-impl ChatState {
+impl SessionState {
     fn remember(&mut self, id: String) {
         if self.recent_set.insert(id.clone()) {
             self.recent_ids.push_back(id);
@@ -177,13 +177,13 @@ impl ChatState {
     }
 }
 
-/// The built-in backend: `<root>/chats/<chat>/events*.jsonl[.zst]`, `<root>/blobs/`
+/// The built-in backend: `<root>/sessions/<session>/events*.jsonl[.zst]`, `<root>/blobs/`
 pub struct JsonlStore {
     root: PathBuf,
     /// Size at which the open segment is closed (`SEGMENT_BYTES`)
     segment_bytes: u64,
-    chats: Mutex<HashMap<String, Arc<Mutex<Option<ChatState>>>>>,
-    /// Parsed logs of hot chats with the files they were read from (closed segments, open
+    sessions: Mutex<HashMap<String, Arc<Mutex<Option<SessionState>>>>>,
+    /// Parsed logs of hot sessions with the files they were read from (closed segments, open
     /// segment size): appends extend them, and a file changed from outside is read again
     hot: Mutex<Vec<(String, (usize, u64), Arc<ReadLog>)>>,
 }
@@ -192,7 +192,7 @@ static DEFAULT_STORE: LazyLock<JsonlStore> = LazyLock::new(|| JsonlStore::new(su
 
 impl JsonlStore {
     pub fn new(root: PathBuf) -> Self {
-        Self { root, segment_bytes: SEGMENT_BYTES, chats: Mutex::new(HashMap::new()), hot: Mutex::new(Vec::new()) }
+        Self { root, segment_bytes: SEGMENT_BYTES, sessions: Mutex::new(HashMap::new()), hot: Mutex::new(Vec::new()) }
     }
 
     /// The store under `<CLUAIZ_HOME>/memory`
@@ -200,16 +200,16 @@ impl JsonlStore {
         &DEFAULT_STORE
     }
 
-    fn chat_dir(&self, chat: &str) -> PathBuf {
-        self.root.join("chats").join(super::chat_stem(chat))
+    fn session_dir(&self, session: &str) -> PathBuf {
+        self.root.join("sessions").join(super::session_stem(session))
     }
 
-    fn header_path(&self, chat: &str) -> PathBuf {
-        self.chat_dir(chat).join("chat.json")
+    fn header_path(&self, session: &str) -> PathBuf {
+        self.session_dir(session).join("session.json")
     }
 
-    /// A chat logged before headers existed: id and times from its log (first and last event)
-    fn header_from_log(dir: &std::path::Path) -> Option<ChatHeader> {
+    /// A session logged before headers existed: id and times from its log (first and last event)
+    fn header_from_log(dir: &std::path::Path) -> Option<SessionHeader> {
         let open = dir.join("events.jsonl");
         let mut closed: Vec<PathBuf> = std::fs::read_dir(dir)
             .ok()?
@@ -227,17 +227,17 @@ impl JsonlStore {
             events = if tail.is_empty() { Self::read_file(closed.last()?, true, None).ok()? } else { tail };
         }
         let last = events.last()?;
-        Some(ChatHeader { id: first.chat.clone(), created: first.ts.clone(), updated: last.ts.clone(), last_seq: last.seq, ..Default::default() })
+        Some(SessionHeader { id: first.session.clone(), created: first.ts.clone(), updated: last.ts.clone(), last_seq: last.seq, ..Default::default() })
     }
 
-    fn read_header_file(path: &std::path::Path) -> Option<ChatHeader> {
+    fn read_header_file(path: &std::path::Path) -> Option<SessionHeader> {
         serde_json::from_slice(&std::fs::read(path).ok()?).ok()
     }
 
     /// Writes the header through a temp file, so a crash leaves the old one whole
-    fn write_header(&self, chat: &str, header: &ChatHeader) -> Result<()> {
-        std::fs::create_dir_all(self.chat_dir(chat))?;
-        let path = self.header_path(chat);
+    fn write_header(&self, session: &str, header: &SessionHeader) -> Result<()> {
+        std::fs::create_dir_all(self.session_dir(session))?;
+        let path = self.header_path(session);
         let temp = path.with_extension("json.part");
         std::fs::write(&temp, serde_json::to_vec_pretty(header)?)?;
         std::fs::rename(&temp, &path)?;
@@ -304,13 +304,13 @@ impl JsonlStore {
         Ok(log.events)
     }
 
-    fn open_segment(&self, chat: &str) -> PathBuf {
-        self.chat_dir(chat).join("events.jsonl")
+    fn open_segment(&self, session: &str) -> PathBuf {
+        self.session_dir(session).join("events.jsonl")
     }
 
     /// Closed segments, oldest first
-    fn closed_segments(&self, chat: &str) -> Vec<PathBuf> {
-        let mut segments: Vec<PathBuf> = std::fs::read_dir(self.chat_dir(chat))
+    fn closed_segments(&self, session: &str) -> Vec<PathBuf> {
+        let mut segments: Vec<PathBuf> = std::fs::read_dir(self.session_dir(session))
             .map(|entries| {
                 entries
                     .filter_map(|e| e.ok().map(|e| e.path()))
@@ -322,21 +322,21 @@ impl JsonlStore {
         segments
     }
 
-    /// What the chat's log files look like now: closed segments and the open segment's size
-    fn stamp(&self, chat: &str) -> (usize, u64) {
-        (self.closed_segments(chat).len(), std::fs::metadata(self.open_segment(chat)).map(|m| m.len()).unwrap_or(0))
+    /// What the session's log files look like now: closed segments and the open segment's size
+    fn stamp(&self, session: &str) -> (usize, u64) {
+        (self.closed_segments(session).len(), std::fs::metadata(self.open_segment(session)).map(|m| m.len()).unwrap_or(0))
     }
 
-    fn lock(&self, chat: &str) -> Arc<Mutex<Option<ChatState>>> {
-        self.chats.lock().unwrap_or_else(|e| e.into_inner()).entry(chat.to_string()).or_default().clone()
+    fn lock(&self, session: &str) -> Arc<Mutex<Option<SessionState>>> {
+        self.sessions.lock().unwrap_or_else(|e| e.into_inner()).entry(session.to_string()).or_default().clone()
     }
 
     /// Large string fields go into blobs: `{"blob": "sha256:…", "size": n}`
-    fn move_large_fields(&self, chat: &str, event: &mut NewEvent) -> Result<()> {
+    fn move_large_fields(&self, session: &str, event: &mut NewEvent) -> Result<()> {
         for value in event.data.values_mut() {
             if let Value::String(text) = value {
                 if text.len() > BLOB_BYTES {
-                    let reference = self.put_blob(chat, text.as_bytes())?;
+                    let reference = self.put_blob(session, text.as_bytes())?;
                     *value = serde_json::json!({ "blob": reference, "size": text.len() });
                 }
             }
@@ -345,10 +345,10 @@ impl JsonlStore {
     }
 
     /// Closes the open segment: compressed to the next `events-NNNN.jsonl.zst`
-    fn rotate(&self, chat: &str) -> Result<()> {
-        let open = self.open_segment(chat);
-        let next = self.closed_segments(chat).len() + 1;
-        let closed = self.chat_dir(chat).join(format!("events-{next:04}.jsonl.zst"));
+    fn rotate(&self, session: &str) -> Result<()> {
+        let open = self.open_segment(session);
+        let next = self.closed_segments(session).len() + 1;
+        let closed = self.session_dir(session).join(format!("events-{next:04}.jsonl.zst"));
         let input = File::open(&open)?;
         let output = File::create(&closed)?;
         let mut encoder = zstd::stream::write::Encoder::new(output, 3)?;
@@ -374,21 +374,21 @@ impl JsonlStore {
         }
     }
 
-    /// Writes events that already have their id and seq (the next seqs of the chat, in order)
-    fn write_events(&self, chat: &str, state: &mut ChatState, events: Vec<Event>) -> Result<Vec<Event>> {
+    /// Writes events that already have their id and seq (the next seqs of the session, in order)
+    fn write_events(&self, session: &str, state: &mut SessionState, events: Vec<Event>) -> Result<Vec<Event>> {
         if events.is_empty() {
             return Ok(events);
         }
-        std::fs::create_dir_all(self.chat_dir(chat))?;
+        std::fs::create_dir_all(self.session_dir(session))?;
         if state.open_bytes >= self.segment_bytes {
-            self.rotate(chat)?;
+            self.rotate(session)?;
             state.open_bytes = 0;
         }
-        let mut file = OpenOptions::new().create(true).append(true).open(self.open_segment(chat))?;
+        let mut file = OpenOptions::new().create(true).append(true).open(self.open_segment(session))?;
         // A cut line from a crash must not swallow the next event
         if state.open_bytes > 0 {
             let mut last = [0u8; 1];
-            let mut reader = File::open(self.open_segment(chat))?;
+            let mut reader = File::open(self.open_segment(session))?;
             use std::io::{Seek, SeekFrom};
             reader.seek(SeekFrom::End(-1))?;
             reader.read_exact(&mut last)?;
@@ -402,7 +402,7 @@ impl JsonlStore {
             serde_json::to_writer(&mut buffer, event)?;
             buffer.push(b'\n');
         }
-        let before = (self.closed_segments(chat).len(), state.open_bytes);
+        let before = (self.closed_segments(session).len(), state.open_bytes);
         file.write_all(&buffer)?;
         file.flush()?;
         state.open_bytes += buffer.len() as u64;
@@ -412,7 +412,7 @@ impl JsonlStore {
         }
         // A hot log that matched the files before this write gets the new events
         let mut hot = self.hot.lock().unwrap_or_else(|e| e.into_inner());
-        if let Some(at) = hot.iter().position(|(id, _, _)| id == chat) {
+        if let Some(at) = hot.iter().position(|(id, _, _)| id == session) {
             if hot[at].1 == before {
                 hot[at].1 = (before.0, state.open_bytes);
                 Arc::make_mut(&mut hot[at].2).events.extend(events.iter().cloned());
@@ -423,18 +423,18 @@ impl JsonlStore {
         Ok(events)
     }
 
-    /// The chat's state, read from the end of its log the first time: the open segment, or the
-    /// newest closed segment when the open one is empty. The cost does not grow with the chat.
-    fn state(&self, chat: &str, guard: &mut Option<ChatState>) -> Result<()> {
+    /// The session's state, read from the end of its log the first time: the open segment, or the
+    /// newest closed segment when the open one is empty. The cost does not grow with the session.
+    fn state(&self, session: &str, guard: &mut Option<SessionState>) -> Result<()> {
         if guard.is_none() {
-            let mut events = Self::tail_file(&self.open_segment(chat), None, RECENT_IDS)?.0;
+            let mut events = Self::tail_file(&self.open_segment(session), None, RECENT_IDS)?.0;
             if events.is_empty() {
-                if let Some(last) = self.closed_segments(chat).last() {
+                if let Some(last) = self.closed_segments(session).last() {
                     events = Self::read_file(last, true, None)?;
                 }
             }
-            let open_bytes = std::fs::metadata(self.open_segment(chat)).map(|m| m.len()).unwrap_or(0);
-            let mut state = ChatState {
+            let open_bytes = std::fs::metadata(self.open_segment(session)).map(|m| m.len()).unwrap_or(0);
+            let mut state = SessionState {
                 next_seq: events.iter().map(|e| e.seq).max().map_or(1, |s| s + 1),
                 recent_ids: Default::default(),
                 recent_set: Default::default(),
@@ -450,7 +450,7 @@ impl JsonlStore {
 }
 
 impl EventStore for JsonlStore {
-    fn append(&self, chat: &str, events: Vec<NewEvent>) -> Result<Vec<Event>> {
+    fn append(&self, session: &str, events: Vec<NewEvent>) -> Result<Vec<Event>> {
         if events.is_empty() {
             return Ok(Vec::new());
         }
@@ -459,10 +459,10 @@ impl EventStore for JsonlStore {
                 anyhow::ensure!(super::events::valid_client_id(id), "An event id is 1 to 128 visible characters without spaces");
             }
         }
-        let lock = self.lock(chat);
+        let lock = self.lock(session);
         let mut guard = lock.lock().unwrap_or_else(|e| e.into_inner());
-        self.state(chat, &mut guard)?;
-        let state = guard.as_mut().context("chat state")?;
+        self.state(session, &mut guard)?;
+        let state = guard.as_mut().context("session state")?;
         let now = now_rfc3339();
         let mut ready = Vec::with_capacity(events.len());
         let mut batch_ids = std::collections::HashSet::new();
@@ -474,88 +474,88 @@ impl EventStore for JsonlStore {
                 }
             }
             // The kind's own fields cannot overwrite the fields of the event itself
-            for reserved in ["v", "id", "chat", "seq", "ts", "kind"] {
+            for reserved in ["v", "id", "session", "seq", "ts", "kind"] {
                 if new.data.remove(reserved).is_some() {
                     tracing::warn!("⚠️ [Memory] Field '{}' of a '{}' event dropped (reserved)", reserved, new.kind);
                 }
             }
-            self.move_large_fields(chat, &mut new)?;
+            self.move_large_fields(session, &mut new)?;
             ready.push(Event {
                 v: EVENT_VERSION,
                 id: new.event_id(),
-                chat: chat.to_string(),
+                session: session.to_string(),
                 seq: state.next_seq + ready.len() as u64,
                 ts: new.ts.unwrap_or_else(|| now.clone()),
                 kind: new.kind,
                 data: new.data,
             });
         }
-        self.write_events(chat, state, ready)
+        self.write_events(session, state, ready)
     }
 
-    fn put_events(&self, chat: &str, events: Vec<Event>) -> Result<usize> {
-        let lock = self.lock(chat);
+    fn put_events(&self, session: &str, events: Vec<Event>) -> Result<usize> {
+        let lock = self.lock(session);
         let mut guard = lock.lock().unwrap_or_else(|e| e.into_inner());
-        self.state(chat, &mut guard)?;
-        let state = guard.as_mut().context("chat state")?;
-        let fresh = fresh_events(chat, state.next_seq, events)?;
-        Ok(self.write_events(chat, state, fresh)?.len())
+        self.state(session, &mut guard)?;
+        let state = guard.as_mut().context("session state")?;
+        let fresh = fresh_events(session, state.next_seq, events)?;
+        Ok(self.write_events(session, state, fresh)?.len())
     }
 
-    fn last_seq(&self, chat: &str) -> Result<u64> {
-        let lock = self.lock(chat);
+    fn last_seq(&self, session: &str) -> Result<u64> {
+        let lock = self.lock(session);
         let mut guard = lock.lock().unwrap_or_else(|e| e.into_inner());
-        self.state(chat, &mut guard)?;
+        self.state(session, &mut guard)?;
         Ok(guard.as_ref().map_or(0, |s| s.next_seq - 1))
     }
 
-    fn sync(&self, chat: &str) -> Result<()> {
-        let lock = self.lock(chat);
+    fn sync(&self, session: &str) -> Result<()> {
+        let lock = self.lock(session);
         let guard = lock.lock().unwrap_or_else(|e| e.into_inner());
-        match OpenOptions::new().append(true).open(self.open_segment(chat)) {
+        match OpenOptions::new().append(true).open(self.open_segment(session)) {
             Ok(file) => file.sync_all()?,
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(()),
             Err(e) => return Err(e.into()),
         }
         // The header follows the log once per turn, not on every append
         let last_seq = guard.as_ref().map_or(0, |s| s.next_seq.saturating_sub(1));
-        let mut header = Self::read_header_file(&self.header_path(chat)).unwrap_or_else(|| ChatHeader {
-            id: chat.to_string(),
+        let mut header = Self::read_header_file(&self.header_path(session)).unwrap_or_else(|| SessionHeader {
+            id: session.to_string(),
             created: now_rfc3339(),
             ..Default::default()
         });
         if last_seq > header.last_seq {
             header.last_seq = last_seq;
             header.updated = now_rfc3339();
-            self.write_header(chat, &header)?;
+            self.write_header(session, &header)?;
         }
         Ok(())
     }
 
-    fn read(&self, chat: &str) -> Result<ReadLog> {
+    fn read(&self, session: &str) -> Result<ReadLog> {
         let mut log = ReadLog::default();
-        for segment in self.closed_segments(chat) {
+        for segment in self.closed_segments(session) {
             let decoder = zstd::stream::read::Decoder::new(File::open(&segment)?)?;
             Self::read_lines(BufReader::new(decoder), &mut log);
         }
-        match File::open(self.open_segment(chat)) {
+        match File::open(self.open_segment(session)) {
             Ok(file) => Self::read_lines(BufReader::new(file), &mut log),
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
             Err(e) => return Err(e.into()),
         }
         if log.skipped_lines > 0 {
-            tracing::warn!("⚠️ [Memory] Chat {}: {} unreadable event lines skipped", chat, log.skipped_lines);
+            tracing::warn!("⚠️ [Memory] Session {}: {} unreadable event lines skipped", session, log.skipped_lines);
         }
         Ok(log)
     }
 
-    fn read_shared(&self, chat: &str) -> Result<Arc<ReadLog>> {
-        // Under the chat's lock, so no append runs between the stamp and the read
-        let lock = self.lock(chat);
+    fn read_shared(&self, session: &str) -> Result<Arc<ReadLog>> {
+        // Under the session's lock, so no append runs between the stamp and the read
+        let lock = self.lock(session);
         let _guard = lock.lock().unwrap_or_else(|e| e.into_inner());
-        let stamp = self.stamp(chat);
+        let stamp = self.stamp(session);
         let mut hot = self.hot.lock().unwrap_or_else(|e| e.into_inner());
-        if let Some(at) = hot.iter().position(|(id, _, _)| id == chat) {
+        if let Some(at) = hot.iter().position(|(id, _, _)| id == session) {
             let entry = hot.remove(at);
             if entry.1 == stamp {
                 let log = Arc::clone(&entry.2);
@@ -564,18 +564,18 @@ impl EventStore for JsonlStore {
             }
         }
         drop(hot);
-        let log = Arc::new(self.read(chat)?);
+        let log = Arc::new(self.read(session)?);
         let mut hot = self.hot.lock().unwrap_or_else(|e| e.into_inner());
-        hot.push((chat.to_string(), stamp, Arc::clone(&log)));
+        hot.push((session.to_string(), stamp, Arc::clone(&log)));
         if hot.len() > HOT_LOGS {
             hot.remove(0);
         }
         Ok(log)
     }
 
-    fn put_blob(&self, chat: &str, bytes: &[u8]) -> Result<String> {
+    fn put_blob(&self, session: &str, bytes: &[u8]) -> Result<String> {
         let hex = format!("{:x}", Sha256::digest(bytes));
-        let path = self.chat_dir(chat).join("blobs").join(&hex);
+        let path = self.session_dir(session).join("blobs").join(&hex);
         if !path.exists() {
             std::fs::create_dir_all(path.parent().context("blob folder")?)?;
             let temp = path.with_extension("part");
@@ -585,19 +585,19 @@ impl EventStore for JsonlStore {
         Ok(format!("sha256:{hex}"))
     }
 
-    fn get_blob(&self, chat: &str, reference: &str) -> Result<Vec<u8>> {
+    fn get_blob(&self, session: &str, reference: &str) -> Result<Vec<u8>> {
         let hex = reference.strip_prefix("sha256:").context("not a blob reference")?;
         anyhow::ensure!(hex.len() == 64 && hex.chars().all(|c| c.is_ascii_hexdigit()), "not a blob reference");
-        Ok(std::fs::read(self.chat_dir(chat).join("blobs").join(hex))?)
+        Ok(std::fs::read(self.session_dir(session).join("blobs").join(hex))?)
     }
 
-    fn delete_chat(&self, chat: &str) -> Result<DeleteReport> {
-        let lock = self.lock(chat);
+    fn delete_session(&self, session: &str) -> Result<DeleteReport> {
+        let lock = self.lock(session);
         let mut guard = lock.lock().unwrap_or_else(|e| e.into_inner());
         let mut report = DeleteReport::default();
-        let mut files: Vec<PathBuf> = self.closed_segments(chat);
-        files.push(self.open_segment(chat));
-        files.push(self.header_path(chat));
+        let mut files: Vec<PathBuf> = self.closed_segments(session);
+        files.push(self.open_segment(session));
+        files.push(self.header_path(session));
         for file in files {
             if let Ok(meta) = std::fs::metadata(&file) {
                 std::fs::remove_file(&file)?;
@@ -606,17 +606,17 @@ impl EventStore for JsonlStore {
             }
         }
         *guard = None;
-        self.hot.lock().unwrap_or_else(|e| e.into_inner()).retain(|(id, _, _)| id != chat);
+        self.hot.lock().unwrap_or_else(|e| e.into_inner()).retain(|(id, _, _)| id != session);
         Ok(report)
     }
 
-    fn read_page(&self, chat: &str, before_seq: Option<u64>, limit: usize) -> Result<Page> {
-        let lock = self.lock(chat);
+    fn read_page(&self, session: &str, before_seq: Option<u64>, limit: usize) -> Result<Page> {
+        let lock = self.lock(session);
         let _guard = lock.lock().unwrap_or_else(|e| e.into_inner());
         // The open segment from its end, then closed segments newest first; stop once the page is
-        // full, so the cost follows the page and its distance from the end, not the chat's length
-        let (mut events, open_more) = Self::tail_file(&self.open_segment(chat), before_seq, limit + 1)?;
-        let closed = self.closed_segments(chat);
+        // full, so the cost follows the page and its distance from the end, not the session's length
+        let (mut events, open_more) = Self::tail_file(&self.open_segment(session), before_seq, limit + 1)?;
+        let closed = self.closed_segments(session);
         if events.len() > limit {
             let start = events.len() - limit;
             return Ok(Page { events: events.split_off(start), more: true });
@@ -637,16 +637,16 @@ impl EventStore for JsonlStore {
         Ok(Page { events, more: false })
     }
 
-    fn header(&self, chat: &str) -> Result<Option<ChatHeader>> {
-        Ok(Self::read_header_file(&self.header_path(chat)))
+    fn header(&self, session: &str) -> Result<Option<SessionHeader>> {
+        Ok(Self::read_header_file(&self.header_path(session)))
     }
 
-    fn set_header(&self, chat: &str, change: HeaderChange) -> Result<ChatHeader> {
-        let lock = self.lock(chat);
+    fn set_header(&self, session: &str, change: HeaderChange) -> Result<SessionHeader> {
+        let lock = self.lock(session);
         let mut guard = lock.lock().unwrap_or_else(|e| e.into_inner());
         let now = now_rfc3339();
-        let mut header = Self::read_header_file(&self.header_path(chat))
-            .unwrap_or_else(|| ChatHeader { id: chat.to_string(), created: now.clone(), ..Default::default() });
+        let mut header = Self::read_header_file(&self.header_path(session))
+            .unwrap_or_else(|| SessionHeader { id: session.to_string(), created: now.clone(), ..Default::default() });
         if let Some(title) = change.title {
             header.title = title;
         }
@@ -656,35 +656,35 @@ impl EventStore for JsonlStore {
         if let Some(app) = change.app {
             header.app = app;
         }
-        if self.chat_dir(chat).exists() {
-            self.state(chat, &mut guard)?;
+        if self.session_dir(session).exists() {
+            self.state(session, &mut guard)?;
         }
         header.last_seq = header.last_seq.max(guard.as_ref().map_or(0, |s| s.next_seq.saturating_sub(1)));
         header.updated = now;
-        self.write_header(chat, &header)?;
+        self.write_header(session, &header)?;
         Ok(header)
     }
 
-    fn put_header(&self, header: &ChatHeader) -> Result<()> {
+    fn put_header(&self, header: &SessionHeader) -> Result<()> {
         let lock = self.lock(&header.id);
         let _guard = lock.lock().unwrap_or_else(|e| e.into_inner());
         self.write_header(&header.id, header)
     }
 
-    fn list_chats(&self, filter: &ChatFilter) -> Result<Vec<ChatHeader>> {
-        let entries = match std::fs::read_dir(self.root.join("chats")) {
+    fn list_sessions(&self, filter: &SessionFilter) -> Result<Vec<SessionHeader>> {
+        let entries = match std::fs::read_dir(self.root.join("sessions")) {
             Ok(entries) => entries,
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
             Err(e) => return Err(e.into()),
         };
-        let mut chats: Vec<ChatHeader> = entries
+        let mut sessions: Vec<SessionHeader> = entries
             .filter_map(|e| e.ok())
             .filter(|e| e.path().is_dir())
-            .filter_map(|e| Self::read_header_file(&e.path().join("chat.json")).or_else(|| Self::header_from_log(&e.path())))
+            .filter_map(|e| Self::read_header_file(&e.path().join("session.json")).or_else(|| Self::header_from_log(&e.path())))
             .filter(|h| filter.project_id.is_none() || h.project_id == filter.project_id)
             .collect();
-        chats.sort_by(|a, b| b.updated.cmp(&a.updated));
-        Ok(chats)
+        sessions.sort_by(|a, b| b.updated.cmp(&a.updated));
+        Ok(sessions)
     }
 }
 
@@ -704,36 +704,36 @@ pub(crate) mod tests {
 
     /// The contract every backend must meet
     pub(crate) fn conformance(store: &dyn EventStore) {
-        let chat = "conformance-chat";
-        let first = store.append(chat, vec![message("user", "hi"), message("assistant", "hello")]).unwrap();
+        let session = "conformance-session";
+        let first = store.append(session, vec![message("user", "hi"), message("assistant", "hello")]).unwrap();
         assert_eq!(first.iter().map(|e| e.seq).collect::<Vec<_>>(), [1, 2]);
         assert_ne!(first[0].id, first[1].id);
-        let more = store.append(chat, vec![message("user", "again")]).unwrap();
+        let more = store.append(session, vec![message("user", "again")]).unwrap();
         assert_eq!(more[0].seq, 3);
-        store.sync(chat).unwrap();
-        let log = store.read(chat).unwrap();
+        store.sync(session).unwrap();
+        let log = store.read(session).unwrap();
         assert_eq!(log.events.len(), 3);
         // A shared read sees the same events, and later appends too
-        assert_eq!(store.read_shared(chat).unwrap().events.len(), 3);
-        store.append(chat, vec![message("assistant", "ok")]).unwrap();
-        let shared = store.read_shared(chat).unwrap();
+        assert_eq!(store.read_shared(session).unwrap().events.len(), 3);
+        store.append(session, vec![message("assistant", "ok")]).unwrap();
+        let shared = store.read_shared(session).unwrap();
         assert_eq!(shared.events.len(), 4);
         assert_eq!(shared.events[3].seq, 4);
-        assert_eq!(store.read(chat).unwrap().events, shared.events);
+        assert_eq!(store.read(session).unwrap().events, shared.events);
         assert_eq!(log.events[2].str("text"), Some("again"));
         assert_eq!(log.skipped_lines, 0);
         // Large fields become blobs and come back whole
         let big = "x".repeat(BLOB_BYTES + 1);
-        let stored = store.append(chat, vec![NewEvent::new("tool_result", json!({ "result": big }))]).unwrap();
+        let stored = store.append(session, vec![NewEvent::new("tool_result", json!({ "result": big }))]).unwrap();
         let reference = stored[0].data["result"]["blob"].as_str().unwrap().to_string();
-        assert_eq!(store.get_blob(chat, &reference).unwrap(), big.as_bytes());
-        assert!(store.get_blob(chat, "sha256:../../etc").is_err());
-        // Other chats are apart; deleting removes the log
-        assert!(store.read("other-chat").unwrap().events.is_empty());
-        assert!(store.delete_chat(chat).unwrap().files >= 1);
-        assert!(store.read(chat).unwrap().events.is_empty());
-        assert_eq!(store.append(chat, vec![message("user", "new")]).unwrap()[0].seq, 1);
-        store.delete_chat(chat).unwrap();
+        assert_eq!(store.get_blob(session, &reference).unwrap(), big.as_bytes());
+        assert!(store.get_blob(session, "sha256:../../etc").is_err());
+        // Other sessions are apart; deleting removes the log
+        assert!(store.read("other-session").unwrap().events.is_empty());
+        assert!(store.delete_session(session).unwrap().files >= 1);
+        assert!(store.read(session).unwrap().events.is_empty());
+        assert_eq!(store.append(session, vec![message("user", "new")]).unwrap()[0].seq, 1);
+        store.delete_session(session).unwrap();
 
         // Pages come from the end, oldest first within a page
         let paged = "conformance-paged";
@@ -745,23 +745,23 @@ pub(crate) mod tests {
         assert_eq!(before.events.iter().map(|e| e.seq).collect::<Vec<_>>(), [5, 6, 7]);
         let first = store.read_page(paged, Some(3), 5).unwrap();
         assert_eq!((first.events.len(), first.more), (2, false));
-        assert!(store.read_page("no-such-chat", None, 5).unwrap().events.is_empty());
+        assert!(store.read_page("no-such-session", None, 5).unwrap().events.is_empty());
 
-        // Headers: set, read, filtered list, removed with the chat
+        // Headers: set, read, filtered list, removed with the session
         let header = store
             .set_header(paged, HeaderChange { title: Some(Some("Report".into())), project_id: Some(Some("office-report".into())), app: Some(Some(json!({ "pinned": true }))) })
             .unwrap();
         assert_eq!((header.id.as_str(), header.last_seq), (paged, 10));
         store.set_header("conformance-other", HeaderChange { title: Some(Some("Other".into())), ..Default::default() }).unwrap();
-        let in_project = store.list_chats(&ChatFilter { project_id: Some("office-report".into()) }).unwrap();
+        let in_project = store.list_sessions(&SessionFilter { project_id: Some("office-report".into()) }).unwrap();
         assert_eq!(in_project.iter().map(|h| h.id.as_str()).collect::<Vec<_>>(), [paged]);
-        assert_eq!(store.list_chats(&ChatFilter::default()).unwrap().len(), 2);
+        assert_eq!(store.list_sessions(&SessionFilter::default()).unwrap().len(), 2);
         let cleared = store.set_header(paged, HeaderChange { project_id: Some(None), ..Default::default() }).unwrap();
         assert_eq!((cleared.title.as_deref(), cleared.project_id, cleared.app), (Some("Report"), None, Some(json!({ "pinned": true }))));
-        store.delete_chat(paged).unwrap();
-        store.delete_chat("conformance-other").unwrap();
+        store.delete_session(paged).unwrap();
+        store.delete_session("conformance-other").unwrap();
         assert!(store.header(paged).unwrap().is_none());
-        assert!(store.list_chats(&ChatFilter::default()).unwrap().is_empty());
+        assert!(store.list_sessions(&SessionFilter::default()).unwrap().is_empty());
 
         // A retry with the same client id is stored once; a bad id is refused
         let retry = "conformance-retry";
@@ -773,19 +773,19 @@ pub(crate) mod tests {
         assert!(store.append(retry, vec![message("user", "x").with_id("has space")]).is_err());
         assert_eq!(store.last_seq(retry).unwrap(), 2);
 
-        // A copy into another chat keeps ids and seqs; sending it twice adds nothing; a gap is refused
+        // A copy into another session keeps ids and seqs; sending it twice adds nothing; a gap is refused
         let events = store.read(retry).unwrap().events;
         let copy = "conformance-copy";
         assert_eq!(store.put_events(copy, events.clone()).unwrap(), 2);
         assert_eq!(store.put_events(copy, events.clone()).unwrap(), 0);
         let copied = store.read(copy).unwrap().events;
-        assert_eq!(copied.iter().map(|e| (e.id.as_str(), e.seq, e.chat.as_str())).collect::<Vec<_>>(), [("msg-1", 1, copy), ("msg-2", 2, copy)]);
+        assert_eq!(copied.iter().map(|e| (e.id.as_str(), e.seq, e.session.as_str())).collect::<Vec<_>>(), [("msg-1", 1, copy), ("msg-2", 2, copy)]);
         let mut gap = events[1].clone();
         gap.seq = 9;
         assert!(store.put_events(copy, vec![gap]).is_err());
         assert_eq!(store.append(copy, vec![message("user", "next")]).unwrap()[0].seq, 3);
-        store.delete_chat(retry).unwrap();
-        store.delete_chat(copy).unwrap();
+        store.delete_session(retry).unwrap();
+        store.delete_session(copy).unwrap();
     }
 
     #[test]
@@ -813,7 +813,7 @@ pub(crate) mod tests {
         // Power cut during the next append: half a line on disk
         let path = store.open_segment("c");
         let mut file = OpenOptions::new().append(true).open(&path).unwrap();
-        file.write_all(br#"{"v":1,"id":"ev_x","chat":"c","seq":3,"ts":"2026-10-24T00:00:00Z","kind":"mess"#).unwrap();
+        file.write_all(br#"{"v":1,"id":"ev_x","session":"c","seq":3,"ts":"2026-10-24T00:00:00Z","kind":"mess"#).unwrap();
         drop(file);
         let fresh = JsonlStore::new(root.clone());
         let log = fresh.read("c").unwrap();
@@ -883,7 +883,7 @@ mod scale {
     use super::*;
     use serde_json::json;
 
-    /// A chat of 1,000,000 events: appending and opening the last page cost about the same at the
+    /// A session of 1,000,000 events: appending and opening the last page cost about the same at the
     /// start and at the end. Run: cargo test -p cluaiz-agents --lib memory::store::scale -- --ignored --nocapture
     #[test]
     #[ignore]

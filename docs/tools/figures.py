@@ -297,7 +297,7 @@ def memory_store() -> Fig:
     f.card("red", 508, 0, 220, 112, "records.rs", "Secrets redacted", "eye-off", "light", num=3, mono=True)
     f.card("store", 764, 0, 332, 112, "EventStore", "Appends to the chat's log", "database", "white", num=4, strong=True)
     f.group(0, 190, W, 160, "On disk", "light", id="disk")
-    f.card("ev", 24, 222, 336, 108, "events.jsonl", "`<home>/memory/chats/<chat>/`; full segments compressed (.zst)", "scroll-text", "light", mono=True)
+    f.card("ev", 24, 222, 336, 108, "events.jsonl", "`<home>/memory/sessions/<chat>/`; full segments compressed (.zst)", "scroll-text", "light", mono=True)
     f.card("blob", 380, 222, 336, 108, "blobs", "Payloads over 8 KB, stored by sha256", "archive", "mid", mono=True)
     f.card("notes", 736, 222, 336, 108, "notes, vectors", "`notes.jsonl`; vectors per embedding model", "file-text", "mid", mono=True)
     f.edge("req", "diff")

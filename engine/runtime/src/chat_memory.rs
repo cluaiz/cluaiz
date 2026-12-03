@@ -1,5 +1,5 @@
 //! Chat memory on disk: llama-server's `--slot-save-path`, managed per chat by the engine.
-//! After an answer the chat's KV cache is written to `memory/chats/<chat>/kv/memory.kv` (+ media
+//! After an answer the chat's KV cache is written to `memory/sessions/<session>/kv/memory.kv` (+ media
 //! layout and a JSON record); when that chat continues after another chat, a model reload or a restart, the
 //! KV is read back instead of processing the whole history again. Records carry the exact model
 //! and context they were made with, so a different model or context never restores them.
@@ -45,10 +45,10 @@ fn now() -> u64 {
 }
 
 /// Where a chat's saved KV lives: inside the chat's own folder,
-/// `<cluaiz home>/memory/chats/<chat>/kv/memory.*`, so a chat keeps everything in one place and
+/// `<cluaiz home>/memory/sessions/<session>/kv/memory.*`, so a chat keeps everything in one place and
 /// deleting the chat deletes its KV.
 fn base_of(chat_id: &str) -> PathBuf {
-    EnvironmentManager::current().chat_dir(chat_id).join("kv").join("memory")
+    EnvironmentManager::current().session_dir(chat_id).join("kv").join("memory")
 }
 
 /// The folder that holds every chat's folder (each chat's saved KV is in its `kv/`)
@@ -57,7 +57,7 @@ pub fn directory() -> PathBuf {
 }
 
 fn chats_root() -> PathBuf {
-    EnvironmentManager::current().global_dir.join("memory").join("chats")
+    EnvironmentManager::current().global_dir.join("memory").join("sessions")
 }
 
 fn files(base: &Path) -> [PathBuf; 4] {

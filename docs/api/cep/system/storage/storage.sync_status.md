@@ -27,11 +27,11 @@ response: |
       "outboxes": {},
       "replicas": [
         {
-          "chats_behind": 0,
           "events_behind": 0,
           "last_error": null,
           "last_synced": "2026-12-03T10:05:00.000Z",
-          "name": "team-pg"
+          "name": "team-pg",
+          "sessions_behind": 0
         }
       ]
     }

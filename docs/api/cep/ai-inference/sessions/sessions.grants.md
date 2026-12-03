@@ -1,10 +1,10 @@
 ---
-method: "memory.events"
+method: "sessions.grants"
 transport: "POST /v1/cep"
 category: "ai-inference"
 category_title: "AI & Inference Core"
-group: "memory"
-summary: "A chat's event log, oldest first"
+group: "sessions"
+summary: "Tools the user allowed for this session, with minutes left"
 scope: "read"
 execution: "sync"
 mcp: true
@@ -12,30 +12,18 @@ owner_only: false
 destructive: false
 idempotent: true
 params:
-  - name: "chat_id"
+  - name: "session_id"
     type: "string"
     req: true
-    desc: "The chat: the same value as `session_id` in chat completions"
+    desc: "The session: the same value as `session_id` in chat completions"
     example: "c1"
-  - name: "from_seq"
-    type: "integer | null"
-    req: false
-    desc: "First seq to return (default 1)"
-    example: 1
-  - name: "limit"
-    type: "integer | null"
-    req: false
-    desc: "Most events to return (default 500, at most 5000)"
-    example: 2
 request_payload: |
   {
     "id": 1,
     "jsonrpc": "2.0",
-    "method": "memory.events",
+    "method": "sessions.grants",
     "params": {
-      "chat_id": "c1",
-      "from_seq": 1,
-      "limit": 2
+      "session_id": "c1"
     }
   }
 response: |
@@ -43,37 +31,27 @@ response: |
     "id": 1,
     "jsonrpc": "2.0",
     "result": {
-      "chat_id": "c1",
-      "events": [
+      "grants": [
         {
-          "data": {
-            "role": "user",
-            "text": "Hi"
-          },
-          "kind": "message",
-          "seq": 1
+          "minutes_left": 42,
+          "tool": "web-search"
         }
       ],
-      "next_from_seq": 3,
-      "skipped_lines": 0,
-      "total": 40
+      "session_id": "c1"
     }
   }
-errors:
-  - code: -32010
-    type: "event_log_unreadable"
-    when: "The chat's event log could not be read"
+errors: []
 ---
 
-# memory.events
+# sessions.grants
 
-Read the ordered event stream of a chat. This is the durable/history view used for replay and incremental synchronization, not just the latest assistant message or a model inference request. The selected store may be Engine disk or an App-provided external RAM log.
+Inspect the tool approvals remembered for one conversation. This is the session-scoped remembered permission view, not a list of pending owner decisions or installed tools.
 
 ## Endpoint, execution and permissions
 
 | Property | Contract |
 |---|---|
-| Wire endpoint | `POST /v1/cep`; logical method `memory.events` |
+| Wire endpoint | `POST /v1/cep`; logical method `sessions.grants` |
 | Execution | Synchronous domain result in the JSON-RPC result field |
 | Required scope | `read` |
 | MCP facade | Eligible for the current read-only MCP facade |
@@ -83,16 +61,16 @@ Send a Bearer token when API authentication is enabled. Authentication failures 
 
 ## How it works
 
-1. Read the chat event store and count its readable events
-2. Keep events whose sequence is at least from_seq, then take the requested limit
-3. Return events, parse-skip diagnostics and the next sequence cursor
+1. Load/replay the selected session’s remembered grants
+2. Keep the grants whose lifetime is still active
+3. Return tool ids and remaining minutes
 
 ```mermaid
 flowchart TD
     C["Client request"] --> A["Authentication, principal and typed params"]
-    A --> P0["Read the chat event store and count its readable events"]
-    P0 --> P1["Keep events whose sequence is at least from_seq, then take the requested limit"]
-    P1 --> P2["Return events, parse-skip diagnostics and the next sequence cursor"]
+    A --> P0["Load/replay the selected session’s remembered grants"]
+    P0 --> P1["Keep the grants whose lifetime is still active"]
+    P1 --> P2["Return tool ids and remaining minutes"]
     P2 --> R["JSON-RPC result or explicit error"]
 ```
 
@@ -100,9 +78,7 @@ flowchart TD
 
 | Parameter | Type | Required | Meaning, default and constraints |
 |---|---|---|---|
-| `chat_id` | string | Yes | The chat: the same value as `session_id` in chat completions Use the same chat_id that the client sends as session_id to chat completions. A stream id, note id or title is not a chat id. |
-| `from_seq` | integer \| null | No | First seq to return (default 1) Defaults to 1; inclusive lower sequence bound. Use next_from_seq from the preceding response. |
-| `limit` | integer \| null | No | Most events to return (default 500, at most 5000) Defaults to 500; capped at 5000. A value of 0 requests no events, not an unlimited page. |
+| `session_id` | string | Yes | The session: the same value as `session_id` in chat completions Use the same session_id that the client sends as session_id to chat completions. A stream id, note id or title is not a session id. |
 
 Unknown top-level method parameters are rejected. `params._meta` is protocol metadata, not a domain option; approval retries must preserve the same method and domain parameters. Where a parameter is optional, omission follows the method-specific rules above rather than implying a universal zero or empty-string default.
 
@@ -118,35 +94,31 @@ This request uses the documented selection. Read the result semantics below befo
 {
   "jsonrpc": "2.0",
   "id": 1,
-  "method": "memory.events",
+  "method": "sessions.grants",
   "params": {
-    "chat_id": "c1",
-    "from_seq": 1,
-    "limit": 2
+    "session_id": "c1"
   }
 }
 ```
 
-### 2. Continue a small page
+### 2. Inspect a selected session
 
-Use the previous cursor; sequences start at 1 and the filter is inclusive.
+Use the same session id that received the remembered approval.
 
 ```json
 {
   "jsonrpc": "2.0",
   "id": 2,
-  "method": "memory.events",
+  "method": "sessions.grants",
   "params": {
-    "chat_id": "c1",
-    "from_seq": 3,
-    "limit": 2
+    "session_id": "conversation-with-tools"
   }
 }
 ```
 
 ## Response and field meanings
 
-total is the count read from the log before paging, not the returned page length. events is oldest first. skipped_lines reports malformed log lines skipped by the store. next_from_seq is last returned seq + 1 when the page reaches limit; otherwise null. A full last page can require one more request to discover the end.
+grants[] entries contain tool and minutes_left. Remaining time is not the original requested lifetime. An empty array means no remembered grants remain for this session; it does not mean no tools are installed or attached.
 
 The following response is an illustrative shape. IDs, byte counts, timings and array contents depend on the actual request and machine; shortened nested objects are not a second schema or a measured result.
 
@@ -155,20 +127,13 @@ The following response is an illustrative shape. IDs, byte counts, timings and a
   "id": 1,
   "jsonrpc": "2.0",
   "result": {
-    "chat_id": "c1",
-    "events": [
+    "session_id": "c1",
+    "grants": [
       {
-        "data": {
-          "role": "user",
-          "text": "Hi"
-        },
-        "kind": "message",
-        "seq": 1
+        "minutes_left": 42,
+        "tool": "web-search"
       }
-    ],
-    "next_from_seq": 3,
-    "skipped_lines": 0,
-    "total": 40
+    ]
   }
 }
 ```
@@ -180,7 +145,6 @@ The following response is an illustrative shape. IDs, byte counts, timings and a
 | HTTP 401 | Missing/invalid token while authentication is enabled | Supply the configured token; a CEP params change cannot repair authentication |
 | `-32602` / typed params | Missing required fields, wrong JSON types or unknown fields | Correct the request against this page; do not retry the same invalid payload |
 | `-32002` / principal | Required scope/owner/root authorization is absent | Inspect `error.data.needs`; use an authorized caller or permitted target |
-| `-32010` / `event_log_unreadable` | The chat's event log could not be read | Read the error message, correct the backend/filesystem/configuration condition, then retry deliberately |
 
 ### Invalid-field example
 
@@ -190,11 +154,9 @@ This is deliberately invalid. The extra field must be removed; it is not an alte
 {
   "jsonrpc": "2.0",
   "id": 90,
-  "method": "memory.events",
+  "method": "sessions.grants",
   "params": {
-    "chat_id": "c1",
-    "from_seq": 1,
-    "limit": 2,
+    "session_id": "c1",
     "__unknown_option": true
   }
 }
@@ -225,11 +187,9 @@ import requests
 payload = json.loads(r'''{
   "id": 1,
   "jsonrpc": "2.0",
-  "method": "memory.events",
+  "method": "sessions.grants",
   "params": {
-    "chat_id": "c1",
-    "from_seq": 1,
-    "limit": 2
+    "session_id": "c1"
   }
 }''')
 response = requests.post(
@@ -252,11 +212,9 @@ Use an owner token only in a trusted client. Do not ship it inside a public web 
 const payload = {
   "id": 1,
   "jsonrpc": "2.0",
-  "method": "memory.events",
+  "method": "sessions.grants",
   "params": {
-    "chat_id": "c1",
-    "from_seq": 1,
-    "limit": 2
+    "session_id": "c1"
   }
 };
 const response = await fetch("http://127.0.0.1:8000/v1/cep", {
@@ -273,12 +231,12 @@ console.log(reply.result);
 
 ## Limits, state and related operations
 
-A replay page is not a transaction snapshot across later writes. Preserve event seq and kind/data; do not assume every event is a visible chat message. Larger history can require multiple requests. This endpoint does not regenerate answers or search other chats.
+This method does not grant anything and has no tool filter. Grants can expire or be revoked between a read and execution. Use approvals.list for pending requests and sessions.revoke_grants to revoke remembered session permission.
 
-- [`memory.export`](memory.export.md): use its separate documented contract.
-- [`memory.index`](memory.index.md): use its separate documented contract.
-- [`memory.item`](memory.item.md): use its separate documented contract.
+- [`approvals.list`](../../agents-tools/approvals/approvals.list.md): use its separate documented contract.
+- [`sessions.revoke_grants`](sessions.revoke_grants.md): use its separate documented contract.
+- [`session.tools`](../session/session.tools.md): use its separate documented contract.
 
 ## Implementation reference
 
-- [api/src/cep/methods/memory.rs](../../../../../api/src/cep/methods/memory.rs)
+- [api/src/cep/methods/sessions.rs](../../../../../api/src/cep/methods/sessions.rs)

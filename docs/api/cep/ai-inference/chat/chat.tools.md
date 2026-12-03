@@ -235,7 +235,7 @@ This read has no model selector or automatic attach behavior. An empty list is v
 
 - [`chat.set_tools`](chat.set_tools.md): use its separate documented contract.
 - [`tools.list`](../../agents-tools/tools/tools.list.md): use its separate documented contract.
-- [`memory.grants`](../memory/memory.grants.md): use its separate documented contract.
+- [`sessions.grants`](../sessions/sessions.grants.md): use its separate documented contract.
 
 ## Implementation reference
 

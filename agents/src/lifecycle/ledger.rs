@@ -9,7 +9,7 @@
 //! puts them back in the same place. Loaded tools therefore stay where they were loaded instead
 //! of moving into the system prompt.
 //!
-//! Kept in RAM and saved per chat to `<CLUAIZ_HOME>/memory/chats/<chat>/ledger.json`, together
+//! Kept in RAM and saved per chat to `<CLUAIZ_HOME>/memory/sessions/<session>/ledger.json`, together
 //! with the chat's tool bindings, so a restart renders the same prompt.
 
 use super::session_map::SessionToolBinding;
@@ -83,7 +83,7 @@ pub fn turn_key(text: &str, occurrence: usize) -> String {
 }
 
 fn ledger_path(chat_id: &str) -> PathBuf {
-    crate::memory::memory_root().join("chats").join(crate::memory::chat_stem(chat_id)).join("ledger.json")
+    crate::memory::memory_root().join("sessions").join(crate::memory::session_stem(chat_id)).join("ledger.json")
 }
 
 impl ChatLedger {

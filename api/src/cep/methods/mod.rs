@@ -14,7 +14,7 @@ pub mod fs;
 mod fs_picker;
 pub mod kv;
 pub mod memory;
-pub mod memory_chats;
+pub mod sessions;
 pub mod models;
 pub mod notes;
 pub mod prompts;
@@ -39,7 +39,7 @@ pub fn registry() -> Registry<CallCtx> {
     fs::register(&mut registry);
     kv::register(&mut registry);
     memory::register(&mut registry);
-    memory_chats::register(&mut registry);
+    sessions::register(&mut registry);
     models::register(&mut registry);
     notes::register(&mut registry);
     projects::register(&mut registry);

@@ -95,7 +95,7 @@ Invoke-RestMethod "$base/v1/embeddings" -Method Post -Headers $headers `
 ### 1. CEP (Cluaiz Engine Protocol)
 * [**`POST /v1/cep`**](./cep/README.md): the envelope, errors, tasks, approvals, MCP (`/mcp`, `cluaiz mcp-server`), and the C library (`cep_call` / `cep_free`).
 * One page per method, in five categories (the App's API sidebar):
-  * [AI & Inference Core](./cep/ai-inference/README.md): `chat.*`, `audio.*`, `memory.*` ([overview](./cep/ai-inference/memory/README.md)), `notes.*`, `context.*` ([overview](./cep/ai-inference/context/README.md)), `kv.*`
+  * [AI & Inference Core](./cep/ai-inference/README.md): `chat.*`, `audio.*`, `memory.*` ([overview](./cep/ai-inference/sessions/README.md)), `notes.*`, `context.*` ([overview](./cep/ai-inference/context/README.md)), `kv.*`
   * [Agents, MCP & Tools](./cep/agents-tools/README.md): `tools.*`, `approvals.*`
   * [Filesystem & Workspace](./cep/filesystem/README.md): `fs.*`, `workspace.*`
   * [Models & Engine Vault](./cep/models/README.md): `models.*`

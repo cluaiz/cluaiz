@@ -1,7 +1,7 @@
 //! Time windows for recall. The Engine reads no time words in any language: the caller names the
 //! window. The chat model turns "kal kya baat hui?" or "Monday ko" into dates in the `recall`
 //! tool's arguments (it understands every language the user writes in); an API client sends the
-//! same fields to `memory.search`.
+//! same fields to `sessions.search`.
 
 use chrono::{DateTime, Duration, FixedOffset, NaiveDate, NaiveDateTime, Offset, TimeZone, Utc};
 

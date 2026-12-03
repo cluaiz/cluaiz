@@ -1,4 +1,4 @@
-//! Chat stores besides the built-in files (`JsonlStore`): SQL databases, document databases, store
+//! Session stores besides the built-in files (`JsonlStore`): SQL databases, document databases, store
 //! plugins, object stores for blobs, and the layers that combine them (mirror, outbox, assets).
 //!
 //! Every database adapter implements the small `Backend` trait (insert events that already have
@@ -15,7 +15,7 @@ pub mod plugin;
 pub mod sql;
 
 use super::events::{valid_client_id, Event, NewEvent, EVENT_VERSION};
-use super::store::{fresh_events, ChatFilter, ChatHeader, DeleteReport, EventStore, HeaderChange, Page, ReadLog, BLOB_BYTES};
+use super::store::{fresh_events, SessionFilter, SessionHeader, DeleteReport, EventStore, HeaderChange, Page, ReadLog, BLOB_BYTES};
 use anyhow::{Context, Result};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
@@ -85,24 +85,24 @@ pub trait BlobStore: Send + Sync {
 }
 
 /// What a database adapter provides. Events given to `insert` already have their id and seq, and
-/// follow the chat's last seq without a gap.
+/// follow the session's last seq without a gap.
 pub trait Backend: Send + Sync {
-    fn last_seq(&self, chat: &str) -> Result<u64>;
-    /// Which of these ids the chat already has
-    fn known_ids(&self, chat: &str, ids: &[String]) -> Result<HashSet<String>>;
-    fn insert(&self, chat: &str, events: &[Event]) -> Result<()>;
+    fn last_seq(&self, session: &str) -> Result<u64>;
+    /// Which of these ids the session already has
+    fn known_ids(&self, session: &str, ids: &[String]) -> Result<HashSet<String>>;
+    fn insert(&self, session: &str, events: &[Event]) -> Result<()>;
     /// Up to `limit` events with seq below `before` (all when `None`), oldest first
-    fn page(&self, chat: &str, before: Option<u64>, limit: usize) -> Result<Page>;
-    fn all(&self, chat: &str) -> Result<Vec<Event>>;
-    fn get_header(&self, chat: &str) -> Result<Option<ChatHeader>>;
-    fn put_header(&self, header: &ChatHeader) -> Result<()>;
-    fn headers(&self) -> Result<Vec<ChatHeader>>;
-    fn delete(&self, chat: &str) -> Result<DeleteReport>;
+    fn page(&self, session: &str, before: Option<u64>, limit: usize) -> Result<Page>;
+    fn all(&self, session: &str) -> Result<Vec<Event>>;
+    fn get_header(&self, session: &str) -> Result<Option<SessionHeader>>;
+    fn put_header(&self, header: &SessionHeader) -> Result<()>;
+    fn headers(&self) -> Result<Vec<SessionHeader>>;
+    fn delete(&self, session: &str) -> Result<DeleteReport>;
     fn put_blob(&self, hex: &str, bytes: &[u8]) -> Result<()>;
     fn get_blob(&self, hex: &str) -> Result<Option<Vec<u8>>>;
 }
 
-/// Any `Backend` as a full `EventStore`. One writer per chat at a time (a lock per chat).
+/// Any `Backend` as a full `EventStore`. One writer per session at a time (a lock per session).
 pub struct Generic<B: Backend> {
     backend: B,
     locks: Mutex<HashMap<String, Arc<Mutex<()>>>>,
@@ -113,8 +113,8 @@ impl<B: Backend> Generic<B> {
         Self { backend, locks: Mutex::new(HashMap::new()) }
     }
 
-    fn lock(&self, chat: &str) -> Arc<Mutex<()>> {
-        self.locks.lock().unwrap_or_else(|e| e.into_inner()).entry(chat.to_string()).or_default().clone()
+    fn lock(&self, session: &str) -> Arc<Mutex<()>> {
+        self.locks.lock().unwrap_or_else(|e| e.into_inner()).entry(session.to_string()).or_default().clone()
     }
 }
 
@@ -122,7 +122,7 @@ fn now_rfc3339() -> String {
     chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true)
 }
 
-fn apply(mut header: ChatHeader, change: HeaderChange) -> ChatHeader {
+fn apply(mut header: SessionHeader, change: HeaderChange) -> SessionHeader {
     if let Some(title) = change.title {
         header.title = title;
     }
@@ -136,7 +136,7 @@ fn apply(mut header: ChatHeader, change: HeaderChange) -> ChatHeader {
 }
 
 impl<B: Backend> EventStore for Generic<B> {
-    fn append(&self, chat: &str, events: Vec<NewEvent>) -> Result<Vec<Event>> {
+    fn append(&self, session: &str, events: Vec<NewEvent>) -> Result<Vec<Event>> {
         if events.is_empty() {
             return Ok(Vec::new());
         }
@@ -145,11 +145,11 @@ impl<B: Backend> EventStore for Generic<B> {
                 anyhow::ensure!(valid_client_id(id), "An event id is 1 to 128 visible characters without spaces");
             }
         }
-        let lock = self.lock(chat);
+        let lock = self.lock(session);
         let _guard = lock.lock().unwrap_or_else(|e| e.into_inner());
         let given: Vec<String> = events.iter().filter_map(|e| e.id.clone()).collect();
-        let known = if given.is_empty() { HashSet::new() } else { self.backend.known_ids(chat, &given)? };
-        let next = self.backend.last_seq(chat)? + 1;
+        let known = if given.is_empty() { HashSet::new() } else { self.backend.known_ids(session, &given)? };
+        let next = self.backend.last_seq(session)? + 1;
         let now = now_rfc3339();
         let mut ready: Vec<Event> = Vec::with_capacity(events.len());
         let mut batch = HashSet::new();
@@ -159,14 +159,14 @@ impl<B: Backend> EventStore for Generic<B> {
                     continue;
                 }
             }
-            for reserved in ["v", "id", "chat", "seq", "ts", "kind"] {
+            for reserved in ["v", "id", "session", "seq", "ts", "kind"] {
                 new.data.remove(reserved);
             }
-            move_large_fields(&mut new, &|bytes| self.put_blob(chat, bytes))?;
+            move_large_fields(&mut new, &|bytes| self.put_blob(session, bytes))?;
             ready.push(Event {
                 v: EVENT_VERSION,
                 id: new.event_id(),
-                chat: chat.to_string(),
+                session: session.to_string(),
                 seq: next + ready.len() as u64,
                 ts: new.ts.unwrap_or_else(|| now.clone()),
                 kind: new.kind,
@@ -174,32 +174,32 @@ impl<B: Backend> EventStore for Generic<B> {
             });
         }
         if !ready.is_empty() {
-            self.backend.insert(chat, &ready)?;
+            self.backend.insert(session, &ready)?;
         }
         Ok(ready)
     }
 
-    fn put_events(&self, chat: &str, events: Vec<Event>) -> Result<usize> {
-        let lock = self.lock(chat);
+    fn put_events(&self, session: &str, events: Vec<Event>) -> Result<usize> {
+        let lock = self.lock(session);
         let _guard = lock.lock().unwrap_or_else(|e| e.into_inner());
-        let fresh = fresh_events(chat, self.backend.last_seq(chat)? + 1, events)?;
+        let fresh = fresh_events(session, self.backend.last_seq(session)? + 1, events)?;
         if !fresh.is_empty() {
-            self.backend.insert(chat, &fresh)?;
+            self.backend.insert(session, &fresh)?;
         }
         Ok(fresh.len())
     }
 
-    fn last_seq(&self, chat: &str) -> Result<u64> {
-        self.backend.last_seq(chat)
+    fn last_seq(&self, session: &str) -> Result<u64> {
+        self.backend.last_seq(session)
     }
 
-    fn sync(&self, chat: &str) -> Result<()> {
+    fn sync(&self, session: &str) -> Result<()> {
         // Databases make each write durable when it commits; the header follows once per turn
-        let last_seq = self.backend.last_seq(chat)?;
+        let last_seq = self.backend.last_seq(session)?;
         if last_seq == 0 {
             return Ok(());
         }
-        let mut header = self.backend.get_header(chat)?.unwrap_or_else(|| ChatHeader { id: chat.to_string(), created: now_rfc3339(), ..Default::default() });
+        let mut header = self.backend.get_header(session)?.unwrap_or_else(|| SessionHeader { id: session.to_string(), created: now_rfc3339(), ..Default::default() });
         if last_seq > header.last_seq {
             header.last_seq = last_seq;
             header.updated = now_rfc3339();
@@ -208,12 +208,12 @@ impl<B: Backend> EventStore for Generic<B> {
         Ok(())
     }
 
-    fn read(&self, chat: &str) -> Result<ReadLog> {
-        Ok(ReadLog { events: self.backend.all(chat)?, skipped_lines: 0 })
+    fn read(&self, session: &str) -> Result<ReadLog> {
+        Ok(ReadLog { events: self.backend.all(session)?, skipped_lines: 0 })
     }
 
-    fn read_page(&self, chat: &str, before_seq: Option<u64>, limit: usize) -> Result<Page> {
-        self.backend.page(chat, before_seq, limit)
+    fn read_page(&self, session: &str, before_seq: Option<u64>, limit: usize) -> Result<Page> {
+        self.backend.page(session, before_seq, limit)
     }
 
     fn put_blob(&self, _chat: &str, bytes: &[u8]) -> Result<String> {
@@ -226,37 +226,37 @@ impl<B: Backend> EventStore for Generic<B> {
         self.backend.get_blob(blob_hex(reference)?)?.context("no such blob")
     }
 
-    fn delete_chat(&self, chat: &str) -> Result<DeleteReport> {
-        let lock = self.lock(chat);
+    fn delete_session(&self, session: &str) -> Result<DeleteReport> {
+        let lock = self.lock(session);
         let _guard = lock.lock().unwrap_or_else(|e| e.into_inner());
-        self.backend.delete(chat)
+        self.backend.delete(session)
     }
 
-    fn header(&self, chat: &str) -> Result<Option<ChatHeader>> {
-        self.backend.get_header(chat)
+    fn header(&self, session: &str) -> Result<Option<SessionHeader>> {
+        self.backend.get_header(session)
     }
 
-    fn set_header(&self, chat: &str, change: HeaderChange) -> Result<ChatHeader> {
-        let lock = self.lock(chat);
+    fn set_header(&self, session: &str, change: HeaderChange) -> Result<SessionHeader> {
+        let lock = self.lock(session);
         let _guard = lock.lock().unwrap_or_else(|e| e.into_inner());
         let now = now_rfc3339();
-        let header = self.backend.get_header(chat)?.unwrap_or_else(|| ChatHeader { id: chat.to_string(), created: now.clone(), ..Default::default() });
+        let header = self.backend.get_header(session)?.unwrap_or_else(|| SessionHeader { id: session.to_string(), created: now.clone(), ..Default::default() });
         let mut header = apply(header, change);
-        header.last_seq = header.last_seq.max(self.backend.last_seq(chat)?);
+        header.last_seq = header.last_seq.max(self.backend.last_seq(session)?);
         header.updated = now;
         self.backend.put_header(&header)?;
         Ok(header)
     }
 
-    fn put_header(&self, header: &ChatHeader) -> Result<()> {
+    fn put_header(&self, header: &SessionHeader) -> Result<()> {
         self.backend.put_header(header)
     }
 
-    fn list_chats(&self, filter: &ChatFilter) -> Result<Vec<ChatHeader>> {
-        let mut chats: Vec<ChatHeader> =
+    fn list_sessions(&self, filter: &SessionFilter) -> Result<Vec<SessionHeader>> {
+        let mut sessions: Vec<SessionHeader> =
             self.backend.headers()?.into_iter().filter(|h| filter.project_id.is_none() || h.project_id == filter.project_id).collect();
-        chats.sort_by(|a, b| b.updated.cmp(&a.updated));
-        Ok(chats)
+        sessions.sort_by(|a, b| b.updated.cmp(&a.updated));
+        Ok(sessions)
     }
 }
 
@@ -268,73 +268,73 @@ pub struct WithAssets {
 }
 
 impl EventStore for WithAssets {
-    fn append(&self, chat: &str, mut events: Vec<NewEvent>) -> Result<Vec<Event>> {
+    fn append(&self, session: &str, mut events: Vec<NewEvent>) -> Result<Vec<Event>> {
         for event in &mut events {
-            move_large_fields(event, &|bytes| self.put_blob(chat, bytes))?;
+            move_large_fields(event, &|bytes| self.put_blob(session, bytes))?;
         }
-        self.inner.append(chat, events)
+        self.inner.append(session, events)
     }
-    fn put_events(&self, chat: &str, events: Vec<Event>) -> Result<usize> {
-        self.inner.put_events(chat, events)
+    fn put_events(&self, session: &str, events: Vec<Event>) -> Result<usize> {
+        self.inner.put_events(session, events)
     }
-    fn last_seq(&self, chat: &str) -> Result<u64> {
-        self.inner.last_seq(chat)
+    fn last_seq(&self, session: &str) -> Result<u64> {
+        self.inner.last_seq(session)
     }
-    fn sync(&self, chat: &str) -> Result<()> {
-        self.inner.sync(chat)
+    fn sync(&self, session: &str) -> Result<()> {
+        self.inner.sync(session)
     }
-    fn read(&self, chat: &str) -> Result<ReadLog> {
-        self.inner.read(chat)
+    fn read(&self, session: &str) -> Result<ReadLog> {
+        self.inner.read(session)
     }
-    fn read_shared(&self, chat: &str) -> Result<Arc<ReadLog>> {
-        self.inner.read_shared(chat)
+    fn read_shared(&self, session: &str) -> Result<Arc<ReadLog>> {
+        self.inner.read_shared(session)
     }
-    fn read_page(&self, chat: &str, before_seq: Option<u64>, limit: usize) -> Result<Page> {
-        self.inner.read_page(chat, before_seq, limit)
+    fn read_page(&self, session: &str, before_seq: Option<u64>, limit: usize) -> Result<Page> {
+        self.inner.read_page(session, before_seq, limit)
     }
     fn put_blob(&self, _chat: &str, bytes: &[u8]) -> Result<String> {
         let (reference, hex) = blob_reference(bytes);
         self.blobs.put(&hex, bytes)?;
         Ok(reference)
     }
-    fn get_blob(&self, chat: &str, reference: &str) -> Result<Vec<u8>> {
+    fn get_blob(&self, session: &str, reference: &str) -> Result<Vec<u8>> {
         match self.blobs.get(blob_hex(reference)?)? {
             Some(bytes) => Ok(bytes),
-            None => self.inner.get_blob(chat, reference),
+            None => self.inner.get_blob(session, reference),
         }
     }
-    fn delete_chat(&self, chat: &str) -> Result<DeleteReport> {
-        self.inner.delete_chat(chat)
+    fn delete_session(&self, session: &str) -> Result<DeleteReport> {
+        self.inner.delete_session(session)
     }
-    fn header(&self, chat: &str) -> Result<Option<ChatHeader>> {
-        self.inner.header(chat)
+    fn header(&self, session: &str) -> Result<Option<SessionHeader>> {
+        self.inner.header(session)
     }
-    fn set_header(&self, chat: &str, change: HeaderChange) -> Result<ChatHeader> {
-        self.inner.set_header(chat, change)
+    fn set_header(&self, session: &str, change: HeaderChange) -> Result<SessionHeader> {
+        self.inner.set_header(session, change)
     }
-    fn put_header(&self, header: &ChatHeader) -> Result<()> {
+    fn put_header(&self, header: &SessionHeader) -> Result<()> {
         self.inner.put_header(header)
     }
-    fn list_chats(&self, filter: &ChatFilter) -> Result<Vec<ChatHeader>> {
-        self.inner.list_chats(filter)
+    fn list_sessions(&self, filter: &SessionFilter) -> Result<Vec<SessionHeader>> {
+        self.inner.list_sessions(filter)
     }
 }
 
-/// Copies one chat from one store to another: events after the target's last seq, the blobs they
+/// Copies one session from one store to another: events after the target's last seq, the blobs they
 /// reference, and the header. Returns how many events were added.
-pub fn copy_chat(from: &dyn EventStore, to: &dyn EventStore, chat: &str) -> Result<usize> {
-    let have = to.last_seq(chat)?;
-    let events: Vec<Event> = from.read(chat)?.events.into_iter().filter(|e| e.seq > have).collect();
+pub fn copy_session(from: &dyn EventStore, to: &dyn EventStore, session: &str) -> Result<usize> {
+    let have = to.last_seq(session)?;
+    let events: Vec<Event> = from.read(session)?.events.into_iter().filter(|e| e.seq > have).collect();
     for event in &events {
         for reference in blob_refs(event) {
-            if to.get_blob(chat, &reference).is_err() {
-                let bytes = from.get_blob(chat, &reference)?;
-                to.put_blob(chat, &bytes)?;
+            if to.get_blob(session, &reference).is_err() {
+                let bytes = from.get_blob(session, &reference)?;
+                to.put_blob(session, &bytes)?;
             }
         }
     }
-    let added = to.put_events(chat, events)?;
-    if let Some(header) = from.header(chat)? {
+    let added = to.put_events(session, events)?;
+    if let Some(header) = from.header(session)? {
         to.put_header(&header)?;
     }
     Ok(added)
@@ -348,44 +348,44 @@ pub(crate) mod tests {
     #[derive(Default)]
     pub struct RamBackend {
         events: Mutex<HashMap<String, Vec<Event>>>,
-        headers: Mutex<HashMap<String, ChatHeader>>,
+        headers: Mutex<HashMap<String, SessionHeader>>,
         blobs: Mutex<HashMap<String, Vec<u8>>>,
     }
 
     impl Backend for RamBackend {
-        fn last_seq(&self, chat: &str) -> Result<u64> {
-            Ok(self.events.lock().unwrap().get(chat).and_then(|l| l.last()).map_or(0, |e| e.seq))
+        fn last_seq(&self, session: &str) -> Result<u64> {
+            Ok(self.events.lock().unwrap().get(session).and_then(|l| l.last()).map_or(0, |e| e.seq))
         }
-        fn known_ids(&self, chat: &str, ids: &[String]) -> Result<HashSet<String>> {
+        fn known_ids(&self, session: &str, ids: &[String]) -> Result<HashSet<String>> {
             let events = self.events.lock().unwrap();
-            Ok(events.get(chat).into_iter().flatten().filter(|e| ids.contains(&e.id)).map(|e| e.id.clone()).collect())
+            Ok(events.get(session).into_iter().flatten().filter(|e| ids.contains(&e.id)).map(|e| e.id.clone()).collect())
         }
-        fn insert(&self, chat: &str, events: &[Event]) -> Result<()> {
-            self.events.lock().unwrap().entry(chat.to_string()).or_default().extend(events.iter().cloned());
+        fn insert(&self, session: &str, events: &[Event]) -> Result<()> {
+            self.events.lock().unwrap().entry(session.to_string()).or_default().extend(events.iter().cloned());
             Ok(())
         }
-        fn page(&self, chat: &str, before: Option<u64>, limit: usize) -> Result<Page> {
-            let events = self.all(chat)?;
+        fn page(&self, session: &str, before: Option<u64>, limit: usize) -> Result<Page> {
+            let events = self.all(session)?;
             let end = before.map_or(events.len(), |b| events.partition_point(|e| e.seq < b));
             let start = end.saturating_sub(limit);
             Ok(Page { events: events[start..end].to_vec(), more: start > 0 })
         }
-        fn all(&self, chat: &str) -> Result<Vec<Event>> {
-            Ok(self.events.lock().unwrap().get(chat).cloned().unwrap_or_default())
+        fn all(&self, session: &str) -> Result<Vec<Event>> {
+            Ok(self.events.lock().unwrap().get(session).cloned().unwrap_or_default())
         }
-        fn get_header(&self, chat: &str) -> Result<Option<ChatHeader>> {
-            Ok(self.headers.lock().unwrap().get(chat).cloned())
+        fn get_header(&self, session: &str) -> Result<Option<SessionHeader>> {
+            Ok(self.headers.lock().unwrap().get(session).cloned())
         }
-        fn put_header(&self, header: &ChatHeader) -> Result<()> {
+        fn put_header(&self, header: &SessionHeader) -> Result<()> {
             self.headers.lock().unwrap().insert(header.id.clone(), header.clone());
             Ok(())
         }
-        fn headers(&self) -> Result<Vec<ChatHeader>> {
+        fn headers(&self) -> Result<Vec<SessionHeader>> {
             Ok(self.headers.lock().unwrap().values().cloned().collect())
         }
-        fn delete(&self, chat: &str) -> Result<DeleteReport> {
-            self.headers.lock().unwrap().remove(chat);
-            let removed = self.events.lock().unwrap().remove(chat).map_or(0, |l| l.len());
+        fn delete(&self, session: &str) -> Result<DeleteReport> {
+            self.headers.lock().unwrap().remove(session);
+            let removed = self.events.lock().unwrap().remove(session).map_or(0, |l| l.len());
             Ok(DeleteReport { files: removed.min(1), bytes: removed as u64 })
         }
         fn put_blob(&self, hex: &str, bytes: &[u8]) -> Result<()> {
@@ -403,14 +403,14 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn test_copy_chat_moves_events_blobs_and_header() {
+    fn test_copy_session_moves_events_blobs_and_header() {
         let from = Generic::new(RamBackend::default());
         let to = Generic::new(RamBackend::default());
         let big = "z".repeat(BLOB_BYTES + 10);
         from.append("c", vec![NewEvent::new("tool_result", serde_json::json!({ "result": big }))]).unwrap();
         from.set_header("c", HeaderChange { title: Some(Some("T".into())), ..Default::default() }).unwrap();
-        assert_eq!(copy_chat(&from, &to, "c").unwrap(), 1);
-        assert_eq!(copy_chat(&from, &to, "c").unwrap(), 0);
+        assert_eq!(copy_session(&from, &to, "c").unwrap(), 1);
+        assert_eq!(copy_session(&from, &to, "c").unwrap(), 0);
         let event = &to.read("c").unwrap().events[0];
         let reference = event.data["result"]["blob"].as_str().unwrap();
         assert_eq!(to.get_blob("c", reference).unwrap(), big.as_bytes());

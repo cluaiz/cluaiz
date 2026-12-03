@@ -2,12 +2,12 @@
 //! (`sqlite://…`, `postgres://…`, `mysql://…`). Same tables and queries everywhere; only the
 //! placeholders and three column types differ per database.
 //!
-//! Tables (created when missing): `cluaiz_events` (one row per event, key `(chat_id, seq)`, unique
-//! `(chat_id, id)`), `cluaiz_chats` (the header as JSON) and `cluaiz_blobs` (bytes by sha256).
+//! Tables (created when missing): `cluaiz_events` (one row per event, key `(session_id, seq)`, unique
+//! `(session_id, id)`), `cluaiz_sessions` (the header as JSON) and `cluaiz_blobs` (bytes by sha256).
 
 use super::{block, Backend};
 use crate::memory::events::Event;
-use crate::memory::store::{ChatHeader, DeleteReport, Page};
+use crate::memory::store::{SessionHeader, DeleteReport, Page};
 use anyhow::{Context, Result};
 use sqlx::any::{AnyPoolOptions, AnyRow};
 use sqlx::{AnyPool, Row};
@@ -106,10 +106,10 @@ impl SqlBackend {
         let d = self.dialect;
         let statements = vec![
             format!(
-                "CREATE TABLE IF NOT EXISTS cluaiz_events (chat_id VARCHAR(255) NOT NULL, seq BIGINT NOT NULL, id VARCHAR(160) NOT NULL, ts VARCHAR(40) NOT NULL, kind VARCHAR(64) NOT NULL, body {} NOT NULL, PRIMARY KEY (chat_id, seq))",
+                "CREATE TABLE IF NOT EXISTS cluaiz_events (session_id VARCHAR(255) NOT NULL, seq BIGINT NOT NULL, id VARCHAR(160) NOT NULL, ts VARCHAR(40) NOT NULL, kind VARCHAR(64) NOT NULL, body {} NOT NULL, PRIMARY KEY (session_id, seq))",
                 d.text_type()
             ),
-            format!("CREATE TABLE IF NOT EXISTS cluaiz_chats (chat_id VARCHAR(255) NOT NULL PRIMARY KEY, updated VARCHAR(40) NOT NULL, header {} NOT NULL)", d.text_type()),
+            format!("CREATE TABLE IF NOT EXISTS cluaiz_sessions (session_id VARCHAR(255) NOT NULL PRIMARY KEY, updated VARCHAR(40) NOT NULL, header {} NOT NULL)", d.text_type()),
             format!("CREATE TABLE IF NOT EXISTS cluaiz_blobs (hash CHAR(64) NOT NULL PRIMARY KEY, bytes {} NOT NULL)", d.bytes_type()),
         ];
         let pool = self.pool.clone();
@@ -119,8 +119,8 @@ impl SqlBackend {
             }
             // MySQL has no CREATE INDEX IF NOT EXISTS: an existing index is an error to ignore
             let index = match d {
-                Dialect::Mysql => "CREATE UNIQUE INDEX cluaiz_events_id ON cluaiz_events (chat_id, id)",
-                _ => "CREATE UNIQUE INDEX IF NOT EXISTS cluaiz_events_id ON cluaiz_events (chat_id, id)",
+                Dialect::Mysql => "CREATE UNIQUE INDEX cluaiz_events_id ON cluaiz_events (session_id, id)",
+                _ => "CREATE UNIQUE INDEX IF NOT EXISTS cluaiz_events_id ON cluaiz_events (session_id, id)",
             };
             if let Err(e) = sqlx::query(index).execute(&pool).await {
                 if d != Dialect::Mysql || !e.to_string().contains("Duplicate key name") {
@@ -129,7 +129,7 @@ impl SqlBackend {
             }
             Ok::<_, sqlx::Error>(())
         })
-        .context("Could not create the chat tables")
+        .context("Could not create the session tables")
     }
 
     fn event_of(row: &AnyRow) -> Result<Event> {
@@ -138,20 +138,20 @@ impl SqlBackend {
 }
 
 impl Backend for SqlBackend {
-    fn last_seq(&self, chat: &str) -> Result<u64> {
-        let sql = format!("SELECT COALESCE(MAX(seq), 0) FROM cluaiz_events WHERE chat_id = {}", self.dialect.p(1));
-        let (pool, chat) = (self.pool.clone(), chat.to_string());
-        let max: i64 = block(async move { sqlx::query(&sql).bind(chat).fetch_one(&pool).await?.try_get::<i64, _>(0) })?;
+    fn last_seq(&self, session: &str) -> Result<u64> {
+        let sql = format!("SELECT COALESCE(MAX(seq), 0) FROM cluaiz_events WHERE session_id = {}", self.dialect.p(1));
+        let (pool, session) = (self.pool.clone(), session.to_string());
+        let max: i64 = block(async move { sqlx::query(&sql).bind(session).fetch_one(&pool).await?.try_get::<i64, _>(0) })?;
         Ok(max as u64)
     }
 
-    fn known_ids(&self, chat: &str, ids: &[String]) -> Result<HashSet<String>> {
+    fn known_ids(&self, session: &str, ids: &[String]) -> Result<HashSet<String>> {
         let d = self.dialect;
         let marks: Vec<String> = (0..ids.len()).map(|i| d.p(i + 2)).collect();
-        let sql = format!("SELECT id FROM cluaiz_events WHERE chat_id = {} AND id IN ({})", d.p(1), marks.join(", "));
-        let (pool, chat, ids) = (self.pool.clone(), chat.to_string(), ids.to_vec());
+        let sql = format!("SELECT id FROM cluaiz_events WHERE session_id = {} AND id IN ({})", d.p(1), marks.join(", "));
+        let (pool, session, ids) = (self.pool.clone(), session.to_string(), ids.to_vec());
         block(async move {
-            let mut query = sqlx::query(&sql).bind(chat);
+            let mut query = sqlx::query(&sql).bind(session);
             for id in ids {
                 query = query.bind(id);
             }
@@ -161,10 +161,10 @@ impl Backend for SqlBackend {
         .map_err(Into::into)
     }
 
-    fn insert(&self, chat: &str, events: &[Event]) -> Result<()> {
+    fn insert(&self, session: &str, events: &[Event]) -> Result<()> {
         let d = self.dialect;
         let sql = format!(
-            "INSERT INTO cluaiz_events (chat_id, seq, id, ts, kind, body) VALUES ({}, {}, {}, {}, {}, {})",
+            "INSERT INTO cluaiz_events (session_id, seq, id, ts, kind, body) VALUES ({}, {}, {}, {}, {}, {})",
             d.p(1),
             d.p(2),
             d.p(3),
@@ -176,49 +176,49 @@ impl Backend for SqlBackend {
             .iter()
             .map(|e| Ok((e.seq as i64, e.id.clone(), e.ts.clone(), e.kind.clone(), serde_json::to_string(e)?)))
             .collect::<Result<_>>()?;
-        let (pool, chat) = (self.pool.clone(), chat.to_string());
+        let (pool, session) = (self.pool.clone(), session.to_string());
         // One transaction: all events of the call or none
         block(async move {
             let mut tx = pool.begin().await?;
             for (seq, id, ts, kind, body) in rows {
-                sqlx::query(&sql).bind(chat.clone()).bind(seq).bind(id).bind(ts).bind(kind).bind(body).execute(&mut *tx).await?;
+                sqlx::query(&sql).bind(session.clone()).bind(seq).bind(id).bind(ts).bind(kind).bind(body).execute(&mut *tx).await?;
             }
             tx.commit().await
         })
         .context("Could not write the events")
     }
 
-    fn page(&self, chat: &str, before: Option<u64>, limit: usize) -> Result<Page> {
+    fn page(&self, session: &str, before: Option<u64>, limit: usize) -> Result<Page> {
         let d = self.dialect;
         let before = before.map_or(i64::MAX, |b| b as i64);
         // One row more than asked tells whether older events exist
-        let sql = format!("SELECT body FROM cluaiz_events WHERE chat_id = {} AND seq < {} ORDER BY seq DESC LIMIT {}", d.p(1), d.p(2), limit + 1);
-        let (pool, chat) = (self.pool.clone(), chat.to_string());
-        let rows = block(async move { sqlx::query(&sql).bind(chat).bind(before).fetch_all(&pool).await })?;
+        let sql = format!("SELECT body FROM cluaiz_events WHERE session_id = {} AND seq < {} ORDER BY seq DESC LIMIT {}", d.p(1), d.p(2), limit + 1);
+        let (pool, session) = (self.pool.clone(), session.to_string());
+        let rows = block(async move { sqlx::query(&sql).bind(session).bind(before).fetch_all(&pool).await })?;
         let more = rows.len() > limit;
         let mut events = rows.iter().take(limit).map(Self::event_of).collect::<Result<Vec<_>>>()?;
         events.reverse();
         Ok(Page { events, more })
     }
 
-    fn all(&self, chat: &str) -> Result<Vec<Event>> {
-        let sql = format!("SELECT body FROM cluaiz_events WHERE chat_id = {} ORDER BY seq", self.dialect.p(1));
-        let (pool, chat) = (self.pool.clone(), chat.to_string());
-        let rows = block(async move { sqlx::query(&sql).bind(chat).fetch_all(&pool).await })?;
+    fn all(&self, session: &str) -> Result<Vec<Event>> {
+        let sql = format!("SELECT body FROM cluaiz_events WHERE session_id = {} ORDER BY seq", self.dialect.p(1));
+        let (pool, session) = (self.pool.clone(), session.to_string());
+        let rows = block(async move { sqlx::query(&sql).bind(session).fetch_all(&pool).await })?;
         rows.iter().map(Self::event_of).collect()
     }
 
-    fn get_header(&self, chat: &str) -> Result<Option<ChatHeader>> {
-        let sql = format!("SELECT header FROM cluaiz_chats WHERE chat_id = {}", self.dialect.p(1));
-        let (pool, chat) = (self.pool.clone(), chat.to_string());
-        let row = block(async move { sqlx::query(&sql).bind(chat).fetch_optional(&pool).await })?;
+    fn get_header(&self, session: &str) -> Result<Option<SessionHeader>> {
+        let sql = format!("SELECT header FROM cluaiz_sessions WHERE session_id = {}", self.dialect.p(1));
+        let (pool, session) = (self.pool.clone(), session.to_string());
+        let row = block(async move { sqlx::query(&sql).bind(session).fetch_optional(&pool).await })?;
         row.map(|r| Ok(serde_json::from_str(&text(&r, 0)?)?)).transpose()
     }
 
-    fn put_header(&self, header: &ChatHeader) -> Result<()> {
+    fn put_header(&self, header: &SessionHeader) -> Result<()> {
         let d = self.dialect;
-        let delete = format!("DELETE FROM cluaiz_chats WHERE chat_id = {}", d.p(1));
-        let insert = format!("INSERT INTO cluaiz_chats (chat_id, updated, header) VALUES ({}, {}, {})", d.p(1), d.p(2), d.p(3));
+        let delete = format!("DELETE FROM cluaiz_sessions WHERE session_id = {}", d.p(1));
+        let insert = format!("INSERT INTO cluaiz_sessions (session_id, updated, header) VALUES ({}, {}, {})", d.p(1), d.p(2), d.p(3));
         let (pool, id, updated, body) = (self.pool.clone(), header.id.clone(), header.updated.clone(), serde_json::to_string(header)?);
         block(async move {
             let mut tx = pool.begin().await?;
@@ -226,24 +226,24 @@ impl Backend for SqlBackend {
             sqlx::query(&insert).bind(id).bind(updated).bind(body).execute(&mut *tx).await?;
             tx.commit().await
         })
-        .context("Could not write the chat header")
+        .context("Could not write the session header")
     }
 
-    fn headers(&self) -> Result<Vec<ChatHeader>> {
+    fn headers(&self) -> Result<Vec<SessionHeader>> {
         let pool = self.pool.clone();
-        let rows = block(async move { sqlx::query("SELECT header FROM cluaiz_chats ORDER BY updated DESC").fetch_all(&pool).await })?;
+        let rows = block(async move { sqlx::query("SELECT header FROM cluaiz_sessions ORDER BY updated DESC").fetch_all(&pool).await })?;
         rows.iter().map(|r| Ok(serde_json::from_str(&text(r, 0)?)?)).collect()
     }
 
-    fn delete(&self, chat: &str) -> Result<DeleteReport> {
+    fn delete(&self, session: &str) -> Result<DeleteReport> {
         let d = self.dialect;
-        let events = format!("DELETE FROM cluaiz_events WHERE chat_id = {}", d.p(1));
-        let header = format!("DELETE FROM cluaiz_chats WHERE chat_id = {}", d.p(1));
-        let (pool, chat) = (self.pool.clone(), chat.to_string());
+        let events = format!("DELETE FROM cluaiz_events WHERE session_id = {}", d.p(1));
+        let header = format!("DELETE FROM cluaiz_sessions WHERE session_id = {}", d.p(1));
+        let (pool, session) = (self.pool.clone(), session.to_string());
         let rows = block(async move {
             let mut tx = pool.begin().await?;
-            let removed = sqlx::query(&events).bind(chat.clone()).execute(&mut *tx).await?.rows_affected();
-            sqlx::query(&header).bind(chat).execute(&mut *tx).await?;
+            let removed = sqlx::query(&events).bind(session.clone()).execute(&mut *tx).await?.rows_affected();
+            sqlx::query(&header).bind(session).execute(&mut *tx).await?;
             tx.commit().await?;
             Ok::<_, sqlx::Error>(removed)
         })?;

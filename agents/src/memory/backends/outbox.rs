@@ -3,18 +3,18 @@
 //! loses a message. The queue empties once the remote store has the events.
 //!
 //! ```text
-//! <CLUAIZ_HOME>/memory/outbox/<store>/<chat>/pending.jsonl   events not sent yet (full events)
-//! <CLUAIZ_HOME>/memory/outbox/<store>/<chat>/seq              the chat's last seq known here
+//! <CLUAIZ_HOME>/memory/outbox/<store>/<session>/pending.jsonl   events not sent yet (full events)
+//! <CLUAIZ_HOME>/memory/outbox/<store>/<session>/seq              the session's last seq known here
 //! <CLUAIZ_HOME>/memory/outbox/<store>/blobs/<sha256>          blobs not sent yet
 //! ```
 //!
-//! This Engine is the chat's only writer, so it numbers new events itself from the last seq it
-//! knows (the remote store's, or the queue's). A chat never written here while the remote store is
+//! This Engine is the session's only writer, so it numbers new events itself from the last seq it
+//! knows (the remote store's, or the queue's). A session never written here while the remote store is
 //! down has no known seq: that append fails with a clear error instead of guessing.
 
 use super::{blob_hex, blob_reference, blob_refs, move_large_fields};
 use crate::memory::events::{valid_client_id, Event, NewEvent, EVENT_VERSION};
-use crate::memory::store::{ChatFilter, ChatHeader, DeleteReport, EventStore, HeaderChange, Page, ReadLog};
+use crate::memory::store::{SessionFilter, SessionHeader, DeleteReport, EventStore, HeaderChange, Page, ReadLog};
 use anyhow::{Context, Result};
 use std::collections::{HashMap, HashSet};
 use std::io::Write;
@@ -31,8 +31,8 @@ const DOWN_FOR: Duration = Duration::from_secs(15);
 struct Shared {
     remote: Arc<dyn EventStore>,
     dir: PathBuf,
-    /// Per chat: last seq known here and the client ids of queued events
-    chats: Mutex<HashMap<String, Arc<Mutex<Option<(u64, HashSet<String>)>>>>>,
+    /// Per session: last seq known here and the client ids of queued events
+    sessions: Mutex<HashMap<String, Arc<Mutex<Option<(u64, HashSet<String>)>>>>>,
     wake: (Mutex<bool>, Condvar),
     last_error: Mutex<Option<String>>,
     last_sent: Mutex<Option<String>>,
@@ -47,7 +47,7 @@ pub struct Outbox {
 #[derive(Debug, Default, Clone, serde::Serialize)]
 pub struct OutboxStatus {
     pub queued_events: usize,
-    pub queued_chats: usize,
+    pub queued_sessions: usize,
     pub last_sent: Option<String>,
     pub last_error: Option<String>,
 }
@@ -57,7 +57,7 @@ impl Outbox {
         let shared = Arc::new(Shared {
             remote,
             dir,
-            chats: Mutex::new(HashMap::new()),
+            sessions: Mutex::new(HashMap::new()),
             wake: (Mutex::new(true), Condvar::new()),
             last_error: Mutex::new(None),
             last_sent: Mutex::new(None),
@@ -70,10 +70,10 @@ impl Outbox {
 
     pub fn status(&self) -> OutboxStatus {
         let mut status = OutboxStatus { last_sent: self.shared.last_sent.lock().unwrap().clone(), last_error: self.shared.last_error.lock().unwrap().clone(), ..Default::default() };
-        for chat in self.shared.queued_chats() {
-            let count = self.shared.pending(&chat).map_or(0, |p| p.len());
+        for session in self.shared.queued_sessions() {
+            let count = self.shared.pending(&session).map_or(0, |p| p.len());
             if count > 0 {
-                status.queued_chats += 1;
+                status.queued_sessions += 1;
                 status.queued_events += count;
             }
         }
@@ -94,7 +94,7 @@ impl Shared {
     /// A call to the remote store, unless it failed a moment ago (then at once an error)
     fn remote<T>(&self, call: impl FnOnce(&dyn EventStore) -> Result<T>) -> Result<T> {
         if self.down_until.lock().unwrap().is_some_and(|until| std::time::Instant::now() < until) {
-            anyhow::bail!("The remote chat store is not reachable now; new messages wait in the outbox");
+            anyhow::bail!("The remote session store is not reachable now; new messages wait in the outbox");
         }
         let result = call(&*self.remote);
         if result.is_err() {
@@ -103,16 +103,16 @@ impl Shared {
         result
     }
 
-    fn chat_dir(&self, chat: &str) -> PathBuf {
-        self.dir.join(crate::memory::chat_stem(chat))
+    fn session_dir(&self, session: &str) -> PathBuf {
+        self.dir.join(crate::memory::session_stem(session))
     }
 
-    fn lock(&self, chat: &str) -> Arc<Mutex<Option<(u64, HashSet<String>)>>> {
-        self.chats.lock().unwrap_or_else(|e| e.into_inner()).entry(chat.to_string()).or_default().clone()
+    fn lock(&self, session: &str) -> Arc<Mutex<Option<(u64, HashSet<String>)>>> {
+        self.sessions.lock().unwrap_or_else(|e| e.into_inner()).entry(session.to_string()).or_default().clone()
     }
 
-    fn pending(&self, chat: &str) -> Result<Vec<Event>> {
-        let path = self.chat_dir(chat).join("pending.jsonl");
+    fn pending(&self, session: &str) -> Result<Vec<Event>> {
+        let path = self.session_dir(session).join("pending.jsonl");
         let text = match std::fs::read_to_string(&path) {
             Ok(text) => text,
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
@@ -122,8 +122,8 @@ impl Shared {
         Ok(text.lines().filter_map(|l| serde_json::from_str::<Event>(l).ok()).collect())
     }
 
-    fn write_pending(&self, chat: &str, events: &[Event]) -> Result<()> {
-        let dir = self.chat_dir(chat);
+    fn write_pending(&self, session: &str, events: &[Event]) -> Result<()> {
+        let dir = self.session_dir(session);
         std::fs::create_dir_all(&dir)?;
         let temp = dir.join("pending.jsonl.part");
         let mut buffer = Vec::new();
@@ -138,24 +138,24 @@ impl Shared {
         Ok(())
     }
 
-    fn queued_chats(&self) -> Vec<String> {
+    fn queued_sessions(&self) -> Vec<String> {
         let Ok(entries) = std::fs::read_dir(&self.dir) else { return Vec::new() };
         entries
             .filter_map(|e| e.ok())
             .filter(|e| e.path().join("pending.jsonl").is_file())
-            .filter_map(|e| std::fs::read_to_string(e.path().join("chat")).ok())
+            .filter_map(|e| std::fs::read_to_string(e.path().join("session")).ok())
             .collect()
     }
 
-    /// The chat's last seq: what this outbox knows, else the remote store's
-    fn known(&self, chat: &str, state: &mut Option<(u64, HashSet<String>)>) -> Result<()> {
+    /// The session's last seq: what this outbox knows, else the remote store's
+    fn known(&self, session: &str, state: &mut Option<(u64, HashSet<String>)>) -> Result<()> {
         if state.is_none() {
-            let pending = self.pending(chat)?;
-            let saved = std::fs::read_to_string(self.chat_dir(chat).join("seq")).ok().and_then(|s| s.trim().parse::<u64>().ok());
+            let pending = self.pending(session)?;
+            let saved = std::fs::read_to_string(self.session_dir(session).join("seq")).ok().and_then(|s| s.trim().parse::<u64>().ok());
             let last = match (pending.last().map(|e| e.seq), saved) {
                 (Some(seq), _) => seq,
-                (None, Some(seq)) => seq.max(self.remote(|r| r.last_seq(chat)).unwrap_or(seq)),
-                (None, None) => self.remote(|r| r.last_seq(chat)).context("The remote chat store cannot be reached and this chat's position is not known here yet")?,
+                (None, Some(seq)) => seq.max(self.remote(|r| r.last_seq(session)).unwrap_or(seq)),
+                (None, None) => self.remote(|r| r.last_seq(session)).context("The remote session store cannot be reached and this session's position is not known here yet")?,
             };
             *state = Some((last, pending.into_iter().map(|e| e.id).collect()));
         }
@@ -166,9 +166,9 @@ impl Shared {
         self.dir.join("blobs").join(hex)
     }
 
-    /// Sends one chat's queue; returns how many events went out
-    fn send_chat(&self, chat: &str) -> Result<usize> {
-        let pending = self.pending(chat)?;
+    /// Sends one session's queue; returns how many events went out
+    fn send_session(&self, session: &str) -> Result<usize> {
+        let pending = self.pending(session)?;
         if pending.is_empty() {
             return Ok(0);
         }
@@ -176,26 +176,26 @@ impl Shared {
             for reference in blob_refs(event) {
                 let path = self.blob_path(blob_hex(&reference)?);
                 if let Ok(bytes) = std::fs::read(&path) {
-                    self.remote.put_blob(chat, &bytes)?;
+                    self.remote.put_blob(session, &bytes)?;
                 }
             }
         }
-        self.remote.put_events(chat, pending.clone())?;
-        self.remote.sync(chat)?;
+        self.remote.put_events(session, pending.clone())?;
+        self.remote.sync(session)?;
         let sent_to = pending.last().map_or(0, |e| e.seq);
-        // Under the chat's lock: keep what was queued while sending
-        let lock = self.lock(chat);
+        // Under the session's lock: keep what was queued while sending
+        let lock = self.lock(session);
         let _guard = lock.lock().unwrap_or_else(|e| e.into_inner());
         // Deleted while it was being sent: what was sent goes too
-        if !self.chat_dir(chat).join("chat").is_file() {
-            self.remote.delete_chat(chat)?;
+        if !self.session_dir(session).join("session").is_file() {
+            self.remote.delete_session(session)?;
             return Ok(0);
         }
-        let left: Vec<Event> = self.pending(chat)?.into_iter().filter(|e| e.seq > sent_to).collect();
+        let left: Vec<Event> = self.pending(session)?.into_iter().filter(|e| e.seq > sent_to).collect();
         if left.is_empty() {
-            let _ = std::fs::remove_file(self.chat_dir(chat).join("pending.jsonl"));
+            let _ = std::fs::remove_file(self.session_dir(session).join("pending.jsonl"));
         } else {
-            self.write_pending(chat, &left)?;
+            self.write_pending(session, &left)?;
         }
         for event in &pending {
             for reference in blob_refs(event) {
@@ -208,8 +208,8 @@ impl Shared {
     }
 
     fn send_all(&self) -> Result<()> {
-        for chat in self.queued_chats() {
-            match self.send_chat(&chat) {
+        for session in self.queued_sessions() {
+            match self.send_session(&session) {
                 Ok(0) => {}
                 Ok(_) => {
                     *self.last_sent.lock().unwrap() = Some(now_rfc3339());
@@ -252,7 +252,7 @@ fn sender(shared: Weak<Shared>) {
 }
 
 impl EventStore for Outbox {
-    fn append(&self, chat: &str, events: Vec<NewEvent>) -> Result<Vec<Event>> {
+    fn append(&self, session: &str, events: Vec<NewEvent>) -> Result<Vec<Event>> {
         if events.is_empty() {
             return Ok(Vec::new());
         }
@@ -262,9 +262,9 @@ impl EventStore for Outbox {
             }
         }
         let shared = &self.shared;
-        let lock = shared.lock(chat);
+        let lock = shared.lock(session);
         let mut guard = lock.lock().unwrap_or_else(|e| e.into_inner());
-        shared.known(chat, &mut guard)?;
+        shared.known(session, &mut guard)?;
         let (last, ids) = guard.as_mut().context("outbox state")?;
         let now = now_rfc3339();
         let mut ready = Vec::new();
@@ -272,7 +272,7 @@ impl EventStore for Outbox {
             if new.id.as_ref().is_some_and(|id| ids.contains(id)) {
                 continue;
             }
-            for reserved in ["v", "id", "chat", "seq", "ts", "kind"] {
+            for reserved in ["v", "id", "session", "seq", "ts", "kind"] {
                 new.data.remove(reserved);
             }
             move_large_fields(&mut new, &|bytes| {
@@ -282,17 +282,17 @@ impl EventStore for Outbox {
                 std::fs::write(&path, bytes)?;
                 Ok(reference)
             })?;
-            let event = Event { v: EVENT_VERSION, id: new.event_id(), chat: chat.to_string(), seq: *last + 1 + ready.len() as u64, ts: new.ts.unwrap_or_else(|| now.clone()), kind: new.kind, data: new.data };
+            let event = Event { v: EVENT_VERSION, id: new.event_id(), session: session.to_string(), seq: *last + 1 + ready.len() as u64, ts: new.ts.unwrap_or_else(|| now.clone()), kind: new.kind, data: new.data };
             ready.push(event);
         }
         if ready.is_empty() {
             return Ok(ready);
         }
-        let mut queued = shared.pending(chat)?;
+        let mut queued = shared.pending(session)?;
         queued.extend(ready.iter().cloned());
-        shared.write_pending(chat, &queued)?;
-        let dir = shared.chat_dir(chat);
-        std::fs::write(dir.join("chat"), chat)?;
+        shared.write_pending(session, &queued)?;
+        let dir = shared.session_dir(session);
+        std::fs::write(dir.join("session"), session)?;
         *last = ready.last().map_or(*last, |e| e.seq);
         std::fs::write(dir.join("seq"), last.to_string())?;
         ids.extend(ready.iter().map(|e| e.id.clone()));
@@ -301,69 +301,69 @@ impl EventStore for Outbox {
         Ok(ready)
     }
 
-    fn put_events(&self, chat: &str, events: Vec<Event>) -> Result<usize> {
-        self.shared.remote.put_events(chat, events)
+    fn put_events(&self, session: &str, events: Vec<Event>) -> Result<usize> {
+        self.shared.remote.put_events(session, events)
     }
 
-    fn last_seq(&self, chat: &str) -> Result<u64> {
-        let lock = self.shared.lock(chat);
+    fn last_seq(&self, session: &str) -> Result<u64> {
+        let lock = self.shared.lock(session);
         let mut guard = lock.lock().unwrap_or_else(|e| e.into_inner());
-        self.shared.known(chat, &mut guard)?;
+        self.shared.known(session, &mut guard)?;
         Ok(guard.as_ref().map_or(0, |s| s.0))
     }
 
-    fn sync(&self, chat: &str) -> Result<()> {
+    fn sync(&self, session: &str) -> Result<()> {
         // The queue file is synced on every write; the remote header follows when sent
-        let _ = chat;
+        let _ = session;
         Ok(())
     }
 
-    fn read(&self, chat: &str) -> Result<ReadLog> {
-        let mut log = self.shared.remote(|r| r.read(chat))?;
+    fn read(&self, session: &str) -> Result<ReadLog> {
+        let mut log = self.shared.remote(|r| r.read(session))?;
         let have = log.events.last().map_or(0, |e| e.seq);
-        log.events.extend(self.shared.pending(chat)?.into_iter().filter(|e| e.seq > have));
+        log.events.extend(self.shared.pending(session)?.into_iter().filter(|e| e.seq > have));
         Ok(log)
     }
 
-    fn read_page(&self, chat: &str, before_seq: Option<u64>, limit: usize) -> Result<Page> {
-        let queued: Vec<Event> = self.shared.pending(chat)?.into_iter().filter(|e| before_seq.is_none_or(|b| e.seq < b)).collect();
+    fn read_page(&self, session: &str, before_seq: Option<u64>, limit: usize) -> Result<Page> {
+        let queued: Vec<Event> = self.shared.pending(session)?.into_iter().filter(|e| before_seq.is_none_or(|b| e.seq < b)).collect();
         if queued.len() >= limit {
             let start = queued.len() - limit;
             return Ok(Page { events: queued[start..].to_vec(), more: true });
         }
         let below = queued.first().map(|e| e.seq).or(before_seq);
-        let mut page = self.shared.remote(|r| r.read_page(chat, below, limit - queued.len()))?;
+        let mut page = self.shared.remote(|r| r.read_page(session, below, limit - queued.len()))?;
         page.events.extend(queued);
         Ok(page)
     }
 
-    fn put_blob(&self, chat: &str, bytes: &[u8]) -> Result<String> {
-        self.shared.remote(|r| r.put_blob(chat, bytes))
+    fn put_blob(&self, session: &str, bytes: &[u8]) -> Result<String> {
+        self.shared.remote(|r| r.put_blob(session, bytes))
     }
 
-    fn get_blob(&self, chat: &str, reference: &str) -> Result<Vec<u8>> {
+    fn get_blob(&self, session: &str, reference: &str) -> Result<Vec<u8>> {
         if let Ok(bytes) = std::fs::read(self.shared.blob_path(blob_hex(reference)?)) {
             return Ok(bytes);
         }
-        self.shared.remote(|r| r.get_blob(chat, reference))
+        self.shared.remote(|r| r.get_blob(session, reference))
     }
 
-    fn delete_chat(&self, chat: &str) -> Result<DeleteReport> {
-        let lock = self.shared.lock(chat);
+    fn delete_session(&self, session: &str) -> Result<DeleteReport> {
+        let lock = self.shared.lock(session);
         let mut guard = lock.lock().unwrap_or_else(|e| e.into_inner());
-        let _ = std::fs::remove_dir_all(self.shared.chat_dir(chat));
+        let _ = std::fs::remove_dir_all(self.shared.session_dir(session));
         *guard = None;
-        self.shared.remote.delete_chat(chat)
+        self.shared.remote.delete_session(session)
     }
 
-    fn header(&self, chat: &str) -> Result<Option<ChatHeader>> {
-        self.shared.remote(|r| r.header(chat))
+    fn header(&self, session: &str) -> Result<Option<SessionHeader>> {
+        self.shared.remote(|r| r.header(session))
     }
 
-    fn set_header(&self, chat: &str, change: HeaderChange) -> Result<ChatHeader> {
-        let mut header = self.shared.remote(|r| r.set_header(chat, change))?;
+    fn set_header(&self, session: &str, change: HeaderChange) -> Result<SessionHeader> {
+        let mut header = self.shared.remote(|r| r.set_header(session, change))?;
         // Events still queued here count too
-        let queued = self.shared.pending(chat)?.last().map_or(0, |e| e.seq);
+        let queued = self.shared.pending(session)?.last().map_or(0, |e| e.seq);
         if queued > header.last_seq {
             header.last_seq = queued;
             self.shared.remote.put_header(&header)?;
@@ -371,12 +371,12 @@ impl EventStore for Outbox {
         Ok(header)
     }
 
-    fn put_header(&self, header: &ChatHeader) -> Result<()> {
+    fn put_header(&self, header: &SessionHeader) -> Result<()> {
         self.shared.remote(|r| r.put_header(header))
     }
 
-    fn list_chats(&self, filter: &ChatFilter) -> Result<Vec<ChatHeader>> {
-        self.shared.remote(|r| r.list_chats(filter))
+    fn list_sessions(&self, filter: &SessionFilter) -> Result<Vec<SessionHeader>> {
+        self.shared.remote(|r| r.list_sessions(filter))
     }
 }
 
@@ -401,52 +401,52 @@ mod tests {
     }
 
     impl EventStore for Flaky {
-        fn append(&self, chat: &str, events: Vec<NewEvent>) -> Result<Vec<Event>> {
+        fn append(&self, session: &str, events: Vec<NewEvent>) -> Result<Vec<Event>> {
             self.check()?;
-            self.inner.append(chat, events)
+            self.inner.append(session, events)
         }
-        fn put_events(&self, chat: &str, events: Vec<Event>) -> Result<usize> {
+        fn put_events(&self, session: &str, events: Vec<Event>) -> Result<usize> {
             self.check()?;
-            self.inner.put_events(chat, events)
+            self.inner.put_events(session, events)
         }
-        fn last_seq(&self, chat: &str) -> Result<u64> {
+        fn last_seq(&self, session: &str) -> Result<u64> {
             self.check()?;
-            self.inner.last_seq(chat)
+            self.inner.last_seq(session)
         }
-        fn sync(&self, chat: &str) -> Result<()> {
+        fn sync(&self, session: &str) -> Result<()> {
             self.check()?;
-            self.inner.sync(chat)
+            self.inner.sync(session)
         }
-        fn read(&self, chat: &str) -> Result<ReadLog> {
+        fn read(&self, session: &str) -> Result<ReadLog> {
             self.check()?;
-            self.inner.read(chat)
+            self.inner.read(session)
         }
-        fn read_page(&self, chat: &str, before: Option<u64>, limit: usize) -> Result<Page> {
+        fn read_page(&self, session: &str, before: Option<u64>, limit: usize) -> Result<Page> {
             self.check()?;
-            self.inner.read_page(chat, before, limit)
+            self.inner.read_page(session, before, limit)
         }
-        fn put_blob(&self, chat: &str, bytes: &[u8]) -> Result<String> {
+        fn put_blob(&self, session: &str, bytes: &[u8]) -> Result<String> {
             self.check()?;
-            self.inner.put_blob(chat, bytes)
+            self.inner.put_blob(session, bytes)
         }
-        fn get_blob(&self, chat: &str, reference: &str) -> Result<Vec<u8>> {
+        fn get_blob(&self, session: &str, reference: &str) -> Result<Vec<u8>> {
             self.check()?;
-            self.inner.get_blob(chat, reference)
+            self.inner.get_blob(session, reference)
         }
-        fn delete_chat(&self, chat: &str) -> Result<DeleteReport> {
-            self.inner.delete_chat(chat)
+        fn delete_session(&self, session: &str) -> Result<DeleteReport> {
+            self.inner.delete_session(session)
         }
-        fn header(&self, chat: &str) -> Result<Option<ChatHeader>> {
-            self.inner.header(chat)
+        fn header(&self, session: &str) -> Result<Option<SessionHeader>> {
+            self.inner.header(session)
         }
-        fn set_header(&self, chat: &str, change: HeaderChange) -> Result<ChatHeader> {
-            self.inner.set_header(chat, change)
+        fn set_header(&self, session: &str, change: HeaderChange) -> Result<SessionHeader> {
+            self.inner.set_header(session, change)
         }
-        fn put_header(&self, header: &ChatHeader) -> Result<()> {
+        fn put_header(&self, header: &SessionHeader) -> Result<()> {
             self.inner.put_header(header)
         }
-        fn list_chats(&self, filter: &ChatFilter) -> Result<Vec<ChatHeader>> {
-            self.inner.list_chats(filter)
+        fn list_sessions(&self, filter: &SessionFilter) -> Result<Vec<SessionHeader>> {
+            self.inner.list_sessions(filter)
         }
     }
 
@@ -491,11 +491,11 @@ mod tests {
     }
 
     #[test]
-    fn test_an_unknown_chat_is_refused_while_the_remote_is_down() {
+    fn test_an_unknown_session_is_refused_while_the_remote_is_down() {
         let dir = std::env::temp_dir().join(format!("cluaiz-outbox-test-{}", uuid::Uuid::new_v4().simple()));
         let remote = Arc::new(Flaky { inner: Generic::new(RamBackend::default()), down: AtomicBool::new(true) });
         let outbox = Outbox::new(remote, dir.clone());
-        assert!(outbox.append("new-chat", vec![message("x")]).is_err());
+        assert!(outbox.append("new-session", vec![message("x")]).is_err());
         let _ = std::fs::remove_dir_all(dir);
     }
 }

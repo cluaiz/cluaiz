@@ -229,7 +229,7 @@ Only the newest 20 reports per chat are kept by the owner, in memory. Restart or
 
 - [`context.report`](context.report.md): use its separate documented contract.
 - [`context.preview`](context.preview.md): use its separate documented contract.
-- [`memory.events`](../memory/memory.events.md): use its separate documented contract.
+- [`sessions.events`](../sessions/sessions.events.md): use its separate documented contract.
 
 ## Implementation reference
 

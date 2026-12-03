@@ -15,7 +15,7 @@ impl ModelVault {
     }
 
     // ─── 1. Chat Category ───────────────────────────────────────────────
-    pub fn chat_dir() -> PathBuf {
+    pub fn session_dir() -> PathBuf {
         Self::root_dir().join("chat")
     }
 
@@ -42,7 +42,7 @@ impl ModelVault {
     /// Returns category name and directory path pairs for scanning
     pub fn category_dirs() -> Vec<(&'static str, PathBuf)> {
         vec![
-            ("chat", Self::chat_dir()),
+            ("chat", Self::session_dir()),
             ("ingest", Self::ingest_dir()),
             ("embedding", Self::embedding_dir()),
             ("tts", Self::tts_dir()),
@@ -54,12 +54,12 @@ impl ModelVault {
     pub fn resolve_category_dir(category: &str) -> PathBuf {
         let cat_lower = category.to_lowercase().replace('_', "-");
         match cat_lower.as_str() {
-            "chat" => Self::chat_dir(),
+            "chat" => Self::session_dir(),
             "ingest" => Self::ingest_dir(),
             "embedding" => Self::embedding_dir(),
             "tts" => Self::tts_dir(),
             "stt" => Self::stt_dir(),
-            _ => Self::chat_dir(),
+            _ => Self::session_dir(),
         }
     }
 }

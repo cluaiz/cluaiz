@@ -2,7 +2,7 @@
 
 <!-- Generated from the CEP registry by api/tests/cep_docs.rs; do not edit. -->
 
-How it works: [`memory.*` overview](./memory/README.md), [`context.*` overview](./context/README.md).
+How it works: [`sessions.*` overview](./sessions/README.md), [`context.*` overview](./context/README.md).
 
 | Method | Scope | Runs as | Summary |
 |---|---|---|---|
@@ -21,23 +21,6 @@ How it works: [`memory.*` overview](./memory/README.md), [`context.*` overview](
 | [`kv.clear`](./kv/kv.clear.md) | write | sync | Forgets every chat's saved KV |
 | [`kv.delete`](./kv/kv.delete.md) | write | sync | Forgets one chat's saved KV |
 | [`kv.status`](./kv/kv.status.md) | read | sync | Where saved KV caches are kept, the disk they use, and the saved chats (most recently used first) |
-| [`memory.chats`](./memory/memory.chats.md) | read | sync | Stored chats (their headers), most recently updated first |
-| [`memory.delete`](./memory/memory.delete.md) | write | sync | Deletes a chat's event log, ledger, saved KV, context reports and Chat Map |
-| [`memory.events`](./memory/memory.events.md) | read | sync | A chat's event log, oldest first |
-| [`memory.export`](./memory/memory.export.md) | read | sync | A chat's events and cards, for an app's own store |
-| [`memory.get_blob`](./memory/memory.get_blob.md) | read | sync | Bytes stored for a chat, by reference |
-| [`memory.grants`](./memory/memory.grants.md) | read | sync | Tools the user allowed for this chat, with minutes left |
-| [`memory.header`](./memory/memory.header.md) | read | sync | A chat's header: title, project, times, last seq and the app's own fields |
-| [`memory.import`](./memory/memory.import.md) | write | sync | Gives back a chat an app keeps itself (storage external), held in RAM only |
-| [`memory.index`](./memory/memory.index.md) | read | sync | A chat's cards (one per visible message, no text), episodes, tasks and graph |
-| [`memory.item`](./memory/memory.item.md) | read | sync | The exact message behind a reference (m:<position>) |
-| [`memory.messages`](./memory/memory.messages.md) | read | sync | The app's messages of a chat (newest version of each), oldest first; pages count from the end |
-| [`memory.page`](./memory/memory.page.md) | read | sync | A page of a chat's events from the end, oldest first within the page |
-| [`memory.put_blob`](./memory/memory.put_blob.md) | write | sync | Stores bytes for a chat (an attachment) by content; the same bytes are stored once |
-| [`memory.put_messages`](./memory/memory.put_messages.md) | write | sync | Saves the app's messages of a chat: new and changed ones become new events; nothing is rewritten |
-| [`memory.revoke_grants`](./memory/memory.revoke_grants.md) | write | sync | Asks again for this chat's tools (or one tool) |
-| [`memory.search`](./memory/memory.search.md) | read | sync | Messages of a chat that fit a query, or text from the other chats |
-| [`memory.set_header`](./memory/memory.set_header.md) | write | sync | Creates or changes a chat's header (title, project, the app's own fields) |
 | [`notes.confirm`](./notes/notes.confirm.md) | write | sync | A proposed note becomes confirmed. A proposed change does its work: it replaces the note it names, or forgets it; in a project, it rewrites or deletes the fact it names. A workspace note of a project becomes a fact of its `.agents/memory/` |
 | [`notes.create`](./notes/notes.create.md) | write | sync | A note written by the user, confirmed at once. It replaces only the note named in `replaces`; `similar` lists notes that may be about the same thing |
 | [`notes.invalidate`](./notes/notes.invalidate.md) | write | sync | Forgets a note: it leaves the notes (kept out of sight for `notes_history_days`, when set). A proposal is turned down |
@@ -49,5 +32,22 @@ How it works: [`memory.*` overview](./memory/README.md), [`context.*` overview](
 | [`prompts.list`](./prompts/prompts.list.md) | read | sync | Every prompt the Engine sends to a model: id, description, variables, the text in use, and whether it is the user's text |
 | [`prompts.reset`](./prompts/prompts.reset.md) | write | sync | Goes back to the default text; the user's text is kept in the history |
 | [`prompts.set`](./prompts/prompts.set.md) | write | sync | Replaces a prompt's text for every later request; the text it replaces is kept in its history |
+| [`sessions.delete`](./sessions/sessions.delete.md) | write | sync | Deletes a session's event log, ledger, saved KV, context reports and Chat Map |
+| [`sessions.events`](./sessions/sessions.events.md) | read | sync | A session's event log, oldest first |
+| [`sessions.export`](./sessions/sessions.export.md) | read | sync | A session's events and cards, for an app's own store |
+| [`sessions.get_blob`](./sessions/sessions.get_blob.md) | read | sync | Bytes stored for a session, by reference |
+| [`sessions.grants`](./sessions/sessions.grants.md) | read | sync | Tools the user allowed for this session, with minutes left |
+| [`sessions.header`](./sessions/sessions.header.md) | read | sync | A session's header: title, project, times, last seq and the app's own fields |
+| [`sessions.import`](./sessions/sessions.import.md) | write | sync | Gives back a session an app keeps itself (storage external), held in RAM only |
+| [`sessions.index`](./sessions/sessions.index.md) | read | sync | A session's cards (one per visible message, no text), episodes, tasks and graph |
+| [`sessions.item`](./sessions/sessions.item.md) | read | sync | The exact message behind a reference (m:<position>) |
+| [`sessions.list`](./sessions/sessions.list.md) | read | sync | Stored sessions (their headers), most recently updated first |
+| [`sessions.messages`](./sessions/sessions.messages.md) | read | sync | The app's messages of a session (newest version of each), oldest first; pages count from the end |
+| [`sessions.page`](./sessions/sessions.page.md) | read | sync | A page of a session's events from the end, oldest first within the page |
+| [`sessions.put_blob`](./sessions/sessions.put_blob.md) | write | sync | Stores bytes for a session (an attachment) by content; the same bytes are stored once |
+| [`sessions.put_messages`](./sessions/sessions.put_messages.md) | write | sync | Saves the app's messages of a session: new and changed ones become new events; nothing is rewritten |
+| [`sessions.revoke_grants`](./sessions/sessions.revoke_grants.md) | write | sync | Asks again for this session's tools (or one tool) |
+| [`sessions.search`](./sessions/sessions.search.md) | read | sync | Messages of a session that fit a query, or text from the other sessions |
+| [`sessions.set_header`](./sessions/sessions.set_header.md) | write | sync | Creates or changes a session's header (title, project, the app's own fields) |
 
 All categories: [CEP reference](../README.md). Folder: `docs/api/cep/ai-inference/`.

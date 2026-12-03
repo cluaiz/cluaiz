@@ -2497,7 +2497,7 @@
                   "tokens": 743
                 }
               ],
-              "directory": "C:/Users/me/.cluaiz/memory/chats"
+              "directory": "C:/Users/me/.cluaiz/memory/sessions"
             }
           }
         }
@@ -2519,1445 +2519,6 @@
         "mcp": true,
         "owner_only": false,
         "scope": "read"
-      }
-    },
-    {
-      "errors": [],
-      "examples": [
-        {
-          "name": "example",
-          "params": [
-            {
-              "name": "project_id",
-              "value": "office-report"
-            }
-          ],
-          "result": {
-            "name": "result",
-            "value": {
-              "chats": [
-                {
-                  "created": "2026-12-03T10:00:00.000Z",
-                  "id": "c1",
-                  "last_seq": 12,
-                  "project_id": "office-report",
-                  "title": "Quarterly report",
-                  "updated": "2026-12-03T10:05:00.000Z"
-                }
-              ]
-            }
-          }
-        }
-      ],
-      "name": "memory.chats",
-      "paramStructure": "by-name",
-      "params": [
-        {
-          "name": "project_id",
-          "required": false,
-          "schema": {
-            "default": null,
-            "description": "Only the chats of this project",
-            "type": [
-              "string",
-              "null"
-            ]
-          }
-        },
-        {
-          "name": "limit",
-          "required": false,
-          "schema": {
-            "default": null,
-            "description": "Most chats (default 500, at most 5000)",
-            "format": "uint",
-            "minimum": 0,
-            "type": [
-              "integer",
-              "null"
-            ]
-          }
-        }
-      ],
-      "result": {
-        "name": "result",
-        "schema": {
-          "title": "AnyValue"
-        }
-      },
-      "summary": "Stored chats (their headers), most recently updated first",
-      "x-cep": {
-        "destructive": false,
-        "execution": "sync",
-        "idempotent": true,
-        "mcp": true,
-        "owner_only": false,
-        "scope": "read"
-      }
-    },
-    {
-      "errors": [
-        {
-          "code": -32010,
-          "data": {
-            "type": "event_log_unreadable"
-          },
-          "message": "The chat's event log could not be removed"
-        }
-      ],
-      "examples": [
-        {
-          "name": "example",
-          "params": [
-            {
-              "name": "chat_id",
-              "value": "c1"
-            }
-          ],
-          "result": {
-            "name": "result",
-            "value": {
-              "chat_id": "c1",
-              "events": {
-                "bytes": 2048,
-                "files": 1
-              },
-              "folder_removed": true,
-              "ledger": true,
-              "saved_kv": true
-            }
-          }
-        }
-      ],
-      "name": "memory.delete",
-      "paramStructure": "by-name",
-      "params": [
-        {
-          "name": "chat_id",
-          "required": true,
-          "schema": {
-            "description": "The chat: the same value as `session_id` in chat completions",
-            "type": "string"
-          }
-        }
-      ],
-      "result": {
-        "name": "result",
-        "schema": {
-          "title": "AnyValue"
-        }
-      },
-      "summary": "Deletes a chat's event log, ledger, saved KV, context reports and Chat Map",
-      "x-cep": {
-        "destructive": true,
-        "execution": "sync",
-        "idempotent": false,
-        "mcp": true,
-        "owner_only": false,
-        "scope": "write"
-      }
-    },
-    {
-      "errors": [
-        {
-          "code": -32010,
-          "data": {
-            "type": "event_log_unreadable"
-          },
-          "message": "The chat's event log could not be read"
-        }
-      ],
-      "examples": [
-        {
-          "name": "example",
-          "params": [
-            {
-              "name": "chat_id",
-              "value": "c1"
-            },
-            {
-              "name": "from_seq",
-              "value": 1
-            },
-            {
-              "name": "limit",
-              "value": 2
-            }
-          ],
-          "result": {
-            "name": "result",
-            "value": {
-              "chat_id": "c1",
-              "events": [
-                {
-                  "data": {
-                    "role": "user",
-                    "text": "Hi"
-                  },
-                  "kind": "message",
-                  "seq": 1
-                }
-              ],
-              "next_from_seq": 3,
-              "skipped_lines": 0,
-              "total": 40
-            }
-          }
-        }
-      ],
-      "name": "memory.events",
-      "paramStructure": "by-name",
-      "params": [
-        {
-          "name": "chat_id",
-          "required": true,
-          "schema": {
-            "description": "The chat: the same value as `session_id` in chat completions",
-            "type": "string"
-          }
-        },
-        {
-          "name": "from_seq",
-          "required": false,
-          "schema": {
-            "default": null,
-            "description": "First seq to return (default 1)",
-            "format": "uint64",
-            "minimum": 0,
-            "type": [
-              "integer",
-              "null"
-            ]
-          }
-        },
-        {
-          "name": "limit",
-          "required": false,
-          "schema": {
-            "default": null,
-            "description": "Most events to return (default 500, at most 5000)",
-            "format": "uint",
-            "minimum": 0,
-            "type": [
-              "integer",
-              "null"
-            ]
-          }
-        }
-      ],
-      "result": {
-        "name": "result",
-        "schema": {
-          "title": "AnyValue"
-        }
-      },
-      "summary": "A chat's event log, oldest first",
-      "x-cep": {
-        "destructive": false,
-        "execution": "sync",
-        "idempotent": true,
-        "mcp": true,
-        "owner_only": false,
-        "scope": "read"
-      }
-    },
-    {
-      "errors": [
-        {
-          "code": -32010,
-          "data": {
-            "type": "event_log_unreadable"
-          },
-          "message": "The chat's event log could not be read"
-        }
-      ],
-      "examples": [
-        {
-          "name": "example",
-          "params": [
-            {
-              "name": "chat_id",
-              "value": "c1"
-            }
-          ],
-          "result": {
-            "name": "result",
-            "value": {
-              "cards": [],
-              "chat_id": "c1",
-              "events": [],
-              "format": "cluaiz-chat-export",
-              "version": 1
-            }
-          }
-        }
-      ],
-      "name": "memory.export",
-      "paramStructure": "by-name",
-      "params": [
-        {
-          "name": "chat_id",
-          "required": true,
-          "schema": {
-            "description": "The chat: the same value as `session_id` in chat completions",
-            "type": "string"
-          }
-        }
-      ],
-      "result": {
-        "name": "result",
-        "schema": {
-          "title": "AnyValue"
-        }
-      },
-      "summary": "A chat's events and cards, for an app's own store",
-      "x-cep": {
-        "destructive": false,
-        "execution": "sync",
-        "idempotent": true,
-        "mcp": true,
-        "owner_only": false,
-        "scope": "read"
-      }
-    },
-    {
-      "errors": [
-        {
-          "code": -32004,
-          "data": {
-            "type": "blob_not_found"
-          },
-          "message": "No blob with this reference in the chat's store"
-        }
-      ],
-      "examples": [
-        {
-          "name": "example",
-          "params": [
-            {
-              "name": "chat_id",
-              "value": "c1"
-            },
-            {
-              "name": "ref",
-              "value": "sha256:2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824"
-            }
-          ],
-          "result": {
-            "name": "result",
-            "value": {
-              "base64": "aGVsbG8=",
-              "ref": "sha256:2cf2…",
-              "size": 5
-            }
-          }
-        }
-      ],
-      "name": "memory.get_blob",
-      "paramStructure": "by-name",
-      "params": [
-        {
-          "name": "chat_id",
-          "required": true,
-          "schema": {
-            "description": "The chat the blob belongs to",
-            "type": "string"
-          }
-        },
-        {
-          "name": "ref",
-          "required": true,
-          "schema": {
-            "description": "`sha256:<hex>` from `memory.put_blob` or an event",
-            "type": "string"
-          }
-        }
-      ],
-      "result": {
-        "name": "result",
-        "schema": {
-          "title": "AnyValue"
-        }
-      },
-      "summary": "Bytes stored for a chat, by reference",
-      "x-cep": {
-        "destructive": false,
-        "execution": "sync",
-        "idempotent": true,
-        "mcp": true,
-        "owner_only": false,
-        "scope": "read"
-      }
-    },
-    {
-      "errors": [],
-      "examples": [
-        {
-          "name": "example",
-          "params": [
-            {
-              "name": "chat_id",
-              "value": "c1"
-            }
-          ],
-          "result": {
-            "name": "result",
-            "value": {
-              "chat_id": "c1",
-              "grants": [
-                {
-                  "minutes_left": 42,
-                  "tool": "web-search"
-                }
-              ]
-            }
-          }
-        }
-      ],
-      "name": "memory.grants",
-      "paramStructure": "by-name",
-      "params": [
-        {
-          "name": "chat_id",
-          "required": true,
-          "schema": {
-            "description": "The chat: the same value as `session_id` in chat completions",
-            "type": "string"
-          }
-        }
-      ],
-      "result": {
-        "name": "result",
-        "schema": {
-          "title": "AnyValue"
-        }
-      },
-      "summary": "Tools the user allowed for this chat, with minutes left",
-      "x-cep": {
-        "destructive": false,
-        "execution": "sync",
-        "idempotent": true,
-        "mcp": true,
-        "owner_only": false,
-        "scope": "read"
-      }
-    },
-    {
-      "errors": [
-        {
-          "code": -32004,
-          "data": {
-            "type": "chat_not_found"
-          },
-          "message": "The chat has no header and no events"
-        },
-        {
-          "code": -32010,
-          "data": {
-            "type": "chat_store_unavailable"
-          },
-          "message": "The chat's store could not be reached"
-        }
-      ],
-      "examples": [
-        {
-          "name": "example",
-          "params": [
-            {
-              "name": "chat_id",
-              "value": "c1"
-            }
-          ],
-          "result": {
-            "name": "result",
-            "value": {
-              "created": "2026-12-03T10:00:00.000Z",
-              "id": "c1",
-              "last_seq": 12,
-              "project_id": null,
-              "title": "Quarterly report",
-              "updated": "2026-12-03T10:05:00.000Z"
-            }
-          }
-        }
-      ],
-      "name": "memory.header",
-      "paramStructure": "by-name",
-      "params": [
-        {
-          "name": "chat_id",
-          "required": true,
-          "schema": {
-            "description": "The chat: the same value as `session_id` in chat completions",
-            "type": "string"
-          }
-        }
-      ],
-      "result": {
-        "name": "result",
-        "schema": {
-          "title": "AnyValue"
-        }
-      },
-      "summary": "A chat's header: title, project, times, last seq and the app's own fields",
-      "x-cep": {
-        "destructive": false,
-        "execution": "sync",
-        "idempotent": true,
-        "mcp": true,
-        "owner_only": false,
-        "scope": "read"
-      }
-    },
-    {
-      "errors": [
-        {
-          "code": -32006,
-          "data": {
-            "type": "too_large"
-          },
-          "message": "More than 200 000 events"
-        },
-        {
-          "code": -32602,
-          "data": {
-            "type": "invalid_params"
-          },
-          "message": "An event does not have the event shape of `memory.export`"
-        }
-      ],
-      "examples": [
-        {
-          "name": "example",
-          "params": [
-            {
-              "name": "chat_id",
-              "value": "c1"
-            },
-            {
-              "name": "events",
-              "value": []
-            }
-          ],
-          "result": {
-            "name": "result",
-            "value": {
-              "cards": 0,
-              "chat_id": "c1",
-              "events": 0,
-              "storage": "external"
-            }
-          }
-        }
-      ],
-      "name": "memory.import",
-      "paramStructure": "by-name",
-      "params": [
-        {
-          "name": "chat_id",
-          "required": true,
-          "schema": {
-            "description": "The chat: the same value as `session_id` in chat completions",
-            "type": "string"
-          }
-        },
-        {
-          "name": "events",
-          "required": true,
-          "schema": {
-            "description": "The events of `memory.export` (or the `memory_events` an app collected)",
-            "items": true,
-            "type": "array"
-          }
-        }
-      ],
-      "result": {
-        "name": "result",
-        "schema": {
-          "title": "AnyValue"
-        }
-      },
-      "summary": "Gives back a chat an app keeps itself (storage external), held in RAM only",
-      "x-cep": {
-        "destructive": false,
-        "execution": "sync",
-        "idempotent": false,
-        "mcp": false,
-        "owner_only": false,
-        "scope": "write"
-      }
-    },
-    {
-      "errors": [
-        {
-          "code": -32010,
-          "data": {
-            "type": "event_log_unreadable"
-          },
-          "message": "The chat's event log could not be read"
-        }
-      ],
-      "examples": [
-        {
-          "name": "example",
-          "params": [
-            {
-              "name": "chat_id",
-              "value": "c1"
-            }
-          ],
-          "result": {
-            "name": "result",
-            "value": {
-              "cards": [
-                {
-                  "pos": 0,
-                  "role": "user",
-                  "title": "Greeting"
-                }
-              ],
-              "chat_id": "c1",
-              "episodes": [],
-              "graph": {},
-              "tasks": []
-            }
-          }
-        }
-      ],
-      "name": "memory.index",
-      "paramStructure": "by-name",
-      "params": [
-        {
-          "name": "chat_id",
-          "required": true,
-          "schema": {
-            "description": "The chat: the same value as `session_id` in chat completions",
-            "type": "string"
-          }
-        }
-      ],
-      "result": {
-        "name": "result",
-        "schema": {
-          "title": "AnyValue"
-        }
-      },
-      "summary": "A chat's cards (one per visible message, no text), episodes, tasks and graph",
-      "x-cep": {
-        "destructive": false,
-        "execution": "sync",
-        "idempotent": true,
-        "mcp": true,
-        "owner_only": false,
-        "scope": "read"
-      }
-    },
-    {
-      "errors": [
-        {
-          "code": -32602,
-          "data": {
-            "type": "invalid_params"
-          },
-          "message": "`ref` does not look like m:<position>"
-        },
-        {
-          "code": -32004,
-          "data": {
-            "type": "message_not_found"
-          },
-          "message": "No visible message at that position"
-        },
-        {
-          "code": -32010,
-          "data": {
-            "type": "event_log_unreadable"
-          },
-          "message": "The chat's event log could not be read"
-        }
-      ],
-      "examples": [
-        {
-          "name": "example",
-          "params": [
-            {
-              "name": "chat_id",
-              "value": "c1"
-            },
-            {
-              "name": "ref",
-              "value": "m:12"
-            }
-          ],
-          "result": {
-            "name": "result",
-            "value": {
-              "card": {},
-              "chat_id": "c1",
-              "ref": "m:12",
-              "text": "The deploy server listens on port 8443."
-            }
-          }
-        }
-      ],
-      "name": "memory.item",
-      "paramStructure": "by-name",
-      "params": [
-        {
-          "name": "chat_id",
-          "required": true,
-          "schema": {
-            "description": "The chat: the same value as `session_id` in chat completions",
-            "type": "string"
-          }
-        },
-        {
-          "name": "ref",
-          "required": true,
-          "schema": {
-            "description": "A reference from a search result, `m:<position>`",
-            "type": "string"
-          }
-        }
-      ],
-      "result": {
-        "name": "result",
-        "schema": {
-          "title": "AnyValue"
-        }
-      },
-      "summary": "The exact message behind a reference (m:<position>)",
-      "x-cep": {
-        "destructive": false,
-        "execution": "sync",
-        "idempotent": true,
-        "mcp": true,
-        "owner_only": false,
-        "scope": "read"
-      }
-    },
-    {
-      "errors": [
-        {
-          "code": -32010,
-          "data": {
-            "type": "chat_store_unavailable"
-          },
-          "message": "The chat's store could not be reached"
-        }
-      ],
-      "examples": [
-        {
-          "name": "example",
-          "params": [
-            {
-              "name": "chat_id",
-              "value": "c1"
-            },
-            {
-              "name": "limit",
-              "value": 50
-            }
-          ],
-          "result": {
-            "name": "result",
-            "value": {
-              "chat_id": "c1",
-              "messages": [
-                {
-                  "id": "m1",
-                  "sender": "user",
-                  "text": "Hi"
-                },
-                {
-                  "id": "m2",
-                  "sender": "assistant",
-                  "text": "Hello"
-                }
-              ],
-              "total": 2
-            }
-          }
-        }
-      ],
-      "name": "memory.messages",
-      "paramStructure": "by-name",
-      "params": [
-        {
-          "name": "chat_id",
-          "required": true,
-          "schema": {
-            "description": "The chat: the same value as `session_id` in chat completions",
-            "type": "string"
-          }
-        },
-        {
-          "name": "limit",
-          "required": false,
-          "schema": {
-            "default": null,
-            "description": "Most messages, counted from the end (all when left out)",
-            "format": "uint",
-            "minimum": 0,
-            "type": [
-              "integer",
-              "null"
-            ]
-          }
-        },
-        {
-          "name": "offset",
-          "required": false,
-          "schema": {
-            "default": null,
-            "description": "Skip this many of the newest messages first (older pages)",
-            "format": "uint",
-            "minimum": 0,
-            "type": [
-              "integer",
-              "null"
-            ]
-          }
-        }
-      ],
-      "result": {
-        "name": "result",
-        "schema": {
-          "title": "AnyValue"
-        }
-      },
-      "summary": "The app's messages of a chat (newest version of each), oldest first; pages count from the end",
-      "x-cep": {
-        "destructive": false,
-        "execution": "sync",
-        "idempotent": true,
-        "mcp": true,
-        "owner_only": false,
-        "scope": "read"
-      }
-    },
-    {
-      "errors": [
-        {
-          "code": -32010,
-          "data": {
-            "type": "chat_store_unavailable"
-          },
-          "message": "The chat's store could not be reached"
-        }
-      ],
-      "examples": [
-        {
-          "name": "example",
-          "params": [
-            {
-              "name": "chat_id",
-              "value": "c1"
-            },
-            {
-              "name": "limit",
-              "value": 2
-            }
-          ],
-          "result": {
-            "name": "result",
-            "value": {
-              "chat_id": "c1",
-              "events": [
-                {
-                  "kind": "message",
-                  "role": "user",
-                  "seq": 11,
-                  "text": "Hi"
-                },
-                {
-                  "kind": "message",
-                  "role": "assistant",
-                  "seq": 12,
-                  "text": "Hello"
-                }
-              ],
-              "more": true
-            }
-          }
-        }
-      ],
-      "name": "memory.page",
-      "paramStructure": "by-name",
-      "params": [
-        {
-          "name": "chat_id",
-          "required": true,
-          "schema": {
-            "description": "The chat: the same value as `session_id` in chat completions",
-            "type": "string"
-          }
-        },
-        {
-          "name": "before_seq",
-          "required": false,
-          "schema": {
-            "default": null,
-            "description": "Events before this seq; the newest when left out",
-            "format": "uint64",
-            "minimum": 0,
-            "type": [
-              "integer",
-              "null"
-            ]
-          }
-        },
-        {
-          "name": "limit",
-          "required": false,
-          "schema": {
-            "default": null,
-            "description": "Most events (default 100, at most 5000)",
-            "format": "uint",
-            "minimum": 0,
-            "type": [
-              "integer",
-              "null"
-            ]
-          }
-        }
-      ],
-      "result": {
-        "name": "result",
-        "schema": {
-          "title": "AnyValue"
-        }
-      },
-      "summary": "A page of a chat's events from the end, oldest first within the page",
-      "x-cep": {
-        "destructive": false,
-        "execution": "sync",
-        "idempotent": true,
-        "mcp": true,
-        "owner_only": false,
-        "scope": "read"
-      }
-    },
-    {
-      "errors": [
-        {
-          "code": -32602,
-          "data": {
-            "type": "invalid_params"
-          },
-          "message": "`base64` is not valid base64"
-        },
-        {
-          "code": -32006,
-          "data": {
-            "type": "too_large"
-          },
-          "message": "More than 64 MiB"
-        },
-        {
-          "code": -32010,
-          "data": {
-            "type": "chat_store_unavailable"
-          },
-          "message": "The chat's store could not be reached"
-        }
-      ],
-      "examples": [
-        {
-          "name": "example",
-          "params": [
-            {
-              "name": "chat_id",
-              "value": "c1"
-            },
-            {
-              "name": "base64",
-              "value": "aGVsbG8="
-            }
-          ],
-          "result": {
-            "name": "result",
-            "value": {
-              "ref": "sha256:2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824",
-              "size": 5
-            }
-          }
-        }
-      ],
-      "name": "memory.put_blob",
-      "paramStructure": "by-name",
-      "params": [
-        {
-          "name": "chat_id",
-          "required": true,
-          "schema": {
-            "description": "The chat the blob belongs to (its store keeps the blob)",
-            "type": "string"
-          }
-        },
-        {
-          "name": "base64",
-          "required": true,
-          "schema": {
-            "description": "The bytes, base64",
-            "type": "string"
-          }
-        }
-      ],
-      "result": {
-        "name": "result",
-        "schema": {
-          "title": "AnyValue"
-        }
-      },
-      "summary": "Stores bytes for a chat (an attachment) by content; the same bytes are stored once",
-      "x-cep": {
-        "destructive": false,
-        "execution": "sync",
-        "idempotent": true,
-        "mcp": true,
-        "owner_only": false,
-        "scope": "write"
-      }
-    },
-    {
-      "errors": [
-        {
-          "code": -32602,
-          "data": {
-            "type": "invalid_params"
-          },
-          "message": "A message has no string `id`, or an id is sent twice"
-        },
-        {
-          "code": -32006,
-          "data": {
-            "type": "too_large"
-          },
-          "message": "More than 100 000 messages"
-        },
-        {
-          "code": -32010,
-          "data": {
-            "type": "chat_store_unavailable"
-          },
-          "message": "The chat's store could not be reached"
-        }
-      ],
-      "examples": [
-        {
-          "name": "example",
-          "params": [
-            {
-              "name": "chat_id",
-              "value": "c1"
-            },
-            {
-              "name": "messages",
-              "value": [
-                {
-                  "id": "m1",
-                  "sender": "user",
-                  "text": "Hi"
-                }
-              ]
-            },
-            {
-              "name": "write_id",
-              "value": "w_81f2"
-            }
-          ],
-          "result": {
-            "name": "result",
-            "value": {
-              "chat_id": "c1",
-              "total": 1,
-              "written": 1
-            }
-          }
-        }
-      ],
-      "name": "memory.put_messages",
-      "paramStructure": "by-name",
-      "params": [
-        {
-          "name": "chat_id",
-          "required": true,
-          "schema": {
-            "description": "The chat: the same value as `session_id` in chat completions",
-            "type": "string"
-          }
-        },
-        {
-          "name": "messages",
-          "required": true,
-          "schema": {
-            "description": "Message objects, each with a string `id`: new ones are added, changed ones get a new version",
-            "items": true,
-            "type": "array"
-          }
-        },
-        {
-          "name": "replace",
-          "required": false,
-          "schema": {
-            "default": false,
-            "description": "The list is the whole chat: messages missing from it are deleted from the view",
-            "type": "boolean"
-          }
-        },
-        {
-          "name": "write_id",
-          "required": false,
-          "schema": {
-            "default": null,
-            "description": "The same value on a retry: what the first try stored is not stored again",
-            "type": [
-              "string",
-              "null"
-            ]
-          }
-        }
-      ],
-      "result": {
-        "name": "result",
-        "schema": {
-          "title": "AnyValue"
-        }
-      },
-      "summary": "Saves the app's messages of a chat: new and changed ones become new events; nothing is rewritten",
-      "x-cep": {
-        "destructive": false,
-        "execution": "sync",
-        "idempotent": true,
-        "mcp": true,
-        "owner_only": false,
-        "scope": "write"
-      }
-    },
-    {
-      "errors": [],
-      "examples": [
-        {
-          "name": "example",
-          "params": [
-            {
-              "name": "chat_id",
-              "value": "c1"
-            },
-            {
-              "name": "tool",
-              "value": "web-search"
-            }
-          ],
-          "result": {
-            "name": "result",
-            "value": {
-              "chat_id": "c1",
-              "removed": 1
-            }
-          }
-        }
-      ],
-      "name": "memory.revoke_grants",
-      "paramStructure": "by-name",
-      "params": [
-        {
-          "name": "chat_id",
-          "required": true,
-          "schema": {
-            "description": "The chat: the same value as `session_id` in chat completions",
-            "type": "string"
-          }
-        },
-        {
-          "name": "tool",
-          "required": false,
-          "schema": {
-            "default": null,
-            "description": "Only this tool; all of the chat's grants when absent",
-            "type": [
-              "string",
-              "null"
-            ]
-          }
-        }
-      ],
-      "result": {
-        "name": "result",
-        "schema": {
-          "title": "AnyValue"
-        }
-      },
-      "summary": "Asks again for this chat's tools (or one tool)",
-      "x-cep": {
-        "destructive": false,
-        "execution": "sync",
-        "idempotent": false,
-        "mcp": true,
-        "owner_only": false,
-        "scope": "write"
-      }
-    },
-    {
-      "errors": [
-        {
-          "code": -32002,
-          "data": {
-            "type": "forbidden"
-          },
-          "message": "`scope` workspace / all while `config` context `cross_chat` is deny (`data.needs: \"cross_chat\"`)"
-        },
-        {
-          "code": -32602,
-          "data": {
-            "type": "invalid_params"
-          },
-          "message": "`scope` is not chat, workspace or all, or `from` / `to` is not a time or `from` is not before `to`"
-        },
-        {
-          "code": -32010,
-          "data": {
-            "type": "event_log_unreadable"
-          },
-          "message": "The chat's event log could not be read"
-        }
-      ],
-      "examples": [
-        {
-          "name": "example",
-          "params": [
-            {
-              "name": "chat_id",
-              "value": "c1"
-            },
-            {
-              "name": "query",
-              "value": "deploy port"
-            }
-          ],
-          "result": {
-            "name": "result",
-            "value": {
-              "chat_id": "c1",
-              "query": "deploy port",
-              "results": [
-                {
-                  "card": {},
-                  "ref": "m:12",
-                  "score": 3.2,
-                  "why": [
-                    "port"
-                  ]
-                }
-              ]
-            }
-          }
-        }
-      ],
-      "name": "memory.search",
-      "paramStructure": "by-name",
-      "params": [
-        {
-          "name": "chat_id",
-          "required": true,
-          "schema": {
-            "description": "The chat: the same value as `session_id` in chat completions",
-            "type": "string"
-          }
-        },
-        {
-          "name": "query",
-          "required": true,
-          "schema": {
-            "description": "Words to look for (matched against the cards' titles, keywords and text)",
-            "type": "string"
-          }
-        },
-        {
-          "name": "limit",
-          "required": false,
-          "schema": {
-            "default": null,
-            "description": "Most results (default 5; at most 50 in a chat, 20 across chats)",
-            "format": "uint",
-            "minimum": 0,
-            "type": [
-              "integer",
-              "null"
-            ]
-          }
-        },
-        {
-          "name": "scope",
-          "required": false,
-          "schema": {
-            "default": null,
-            "description": "`chat` (default), or `workspace` / `all` to search the other chats (not with cross_chat: deny)",
-            "type": [
-              "string",
-              "null"
-            ]
-          }
-        },
-        {
-          "name": "from",
-          "required": false,
-          "schema": {
-            "default": null,
-            "description": "Only messages from this time: `YYYY-MM-DD` (start of that day on the Engine machine's\nclock), `YYYY-MM-DDTHH:MM` (that clock) or RFC 3339",
-            "type": [
-              "string",
-              "null"
-            ]
-          }
-        },
-        {
-          "name": "to",
-          "required": false,
-          "schema": {
-            "default": null,
-            "description": "Only messages up to this time: `YYYY-MM-DD` (to the end of that day), `YYYY-MM-DDTHH:MM` or\nRFC 3339",
-            "type": [
-              "string",
-              "null"
-            ]
-          }
-        },
-        {
-          "name": "within_hours",
-          "required": false,
-          "schema": {
-            "default": null,
-            "description": "Only messages of this many hours before `to`, or before now without `to`",
-            "format": "uint32",
-            "minimum": 0,
-            "type": [
-              "integer",
-              "null"
-            ]
-          }
-        }
-      ],
-      "result": {
-        "name": "result",
-        "schema": {
-          "title": "AnyValue"
-        }
-      },
-      "summary": "Messages of a chat that fit a query, or text from the other chats",
-      "x-cep": {
-        "destructive": false,
-        "execution": "sync",
-        "idempotent": true,
-        "mcp": true,
-        "owner_only": false,
-        "scope": "read"
-      }
-    },
-    {
-      "errors": [
-        {
-          "code": -32602,
-          "data": {
-            "type": "invalid_params"
-          },
-          "message": "`project_id` or the title is empty or too long"
-        },
-        {
-          "code": -32010,
-          "data": {
-            "type": "chat_store_unavailable"
-          },
-          "message": "The chat's store could not be reached"
-        }
-      ],
-      "examples": [
-        {
-          "name": "example",
-          "params": [
-            {
-              "name": "chat_id",
-              "value": "c1"
-            },
-            {
-              "name": "title",
-              "value": "Quarterly report"
-            },
-            {
-              "name": "project_id",
-              "value": "office-report"
-            }
-          ],
-          "result": {
-            "name": "result",
-            "value": {
-              "id": "c1",
-              "last_seq": 12,
-              "project_id": "office-report",
-              "title": "Quarterly report"
-            }
-          }
-        }
-      ],
-      "name": "memory.set_header",
-      "paramStructure": "by-name",
-      "params": [
-        {
-          "name": "chat_id",
-          "required": true,
-          "schema": {
-            "description": "The chat: the same value as `session_id` in chat completions",
-            "type": "string"
-          }
-        },
-        {
-          "name": "title",
-          "required": false,
-          "schema": {
-            "default": null,
-            "description": "New title; null clears it; leave out to keep it",
-            "type": [
-              "string",
-              "null"
-            ]
-          }
-        },
-        {
-          "name": "project_id",
-          "required": false,
-          "schema": {
-            "default": null,
-            "description": "The project the chat belongs to; null: no project; leave out to keep it",
-            "type": [
-              "string",
-              "null"
-            ]
-          }
-        },
-        {
-          "name": "app",
-          "required": false,
-          "schema": {
-            "default": null,
-            "description": "The app's own fields for this chat (pinned, tags, model, …), replaced whole; null clears"
-          }
-        }
-      ],
-      "result": {
-        "name": "result",
-        "schema": {
-          "title": "AnyValue"
-        }
-      },
-      "summary": "Creates or changes a chat's header (title, project, the app's own fields)",
-      "x-cep": {
-        "destructive": false,
-        "execution": "sync",
-        "idempotent": true,
-        "mcp": true,
-        "owner_only": false,
-        "scope": "write"
       }
     },
     {
@@ -6782,42 +5343,162 @@
       }
     },
     {
-      "errors": [],
+      "errors": [
+        {
+          "code": -32010,
+          "data": {
+            "type": "event_log_unreadable"
+          },
+          "message": "The session's event log could not be removed"
+        }
+      ],
       "examples": [
         {
           "name": "example",
-          "params": [],
+          "params": [
+            {
+              "name": "session_id",
+              "value": "c1"
+            }
+          ],
           "result": {
             "name": "result",
             "value": {
-              "chats": {},
-              "default": {
-                "primary": "files",
-                "replicas": [
-                  "team-pg"
-                ]
+              "events": {
+                "bytes": 2048,
+                "files": 1
               },
-              "projects": {},
-              "stores": {
-                "team-pg": {
-                  "kind": "sql",
-                  "url": "postgres://user:****@db.example/chats"
-                }
-              }
+              "folder_removed": true,
+              "ledger": true,
+              "saved_kv": true,
+              "session_id": "c1"
             }
           }
         }
       ],
-      "name": "storage.chat_config",
+      "name": "sessions.delete",
       "paramStructure": "by-name",
-      "params": [],
+      "params": [
+        {
+          "name": "session_id",
+          "required": true,
+          "schema": {
+            "description": "The session: the same value as `session_id` in chat completions",
+            "type": "string"
+          }
+        }
+      ],
       "result": {
         "name": "result",
         "schema": {
           "title": "AnyValue"
         }
       },
-      "summary": "Chat stores and storage rules, secrets masked",
+      "summary": "Deletes a session's event log, ledger, saved KV, context reports and Chat Map",
+      "x-cep": {
+        "destructive": true,
+        "execution": "sync",
+        "idempotent": false,
+        "mcp": true,
+        "owner_only": false,
+        "scope": "write"
+      }
+    },
+    {
+      "errors": [
+        {
+          "code": -32010,
+          "data": {
+            "type": "event_log_unreadable"
+          },
+          "message": "The session's event log could not be read"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "session_id",
+              "value": "c1"
+            },
+            {
+              "name": "from_seq",
+              "value": 1
+            },
+            {
+              "name": "limit",
+              "value": 2
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "events": [
+                {
+                  "data": {
+                    "role": "user",
+                    "text": "Hi"
+                  },
+                  "kind": "message",
+                  "seq": 1
+                }
+              ],
+              "next_from_seq": 3,
+              "session_id": "c1",
+              "skipped_lines": 0,
+              "total": 40
+            }
+          }
+        }
+      ],
+      "name": "sessions.events",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "session_id",
+          "required": true,
+          "schema": {
+            "description": "The session: the same value as `session_id` in chat completions",
+            "type": "string"
+          }
+        },
+        {
+          "name": "from_seq",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "First seq to return (default 1)",
+            "format": "uint64",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "limit",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "Most events to return (default 500, at most 5000)",
+            "format": "uint",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "A session's event log, oldest first",
       "x-cep": {
         "destructive": false,
         "execution": "sync",
@@ -6825,6 +5506,1279 @@
         "mcp": true,
         "owner_only": false,
         "scope": "read"
+      }
+    },
+    {
+      "errors": [
+        {
+          "code": -32010,
+          "data": {
+            "type": "event_log_unreadable"
+          },
+          "message": "The session's event log could not be read"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "session_id",
+              "value": "c1"
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "cards": [],
+              "events": [],
+              "format": "cluaiz-session-export",
+              "session_id": "c1",
+              "version": 1
+            }
+          }
+        }
+      ],
+      "name": "sessions.export",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "session_id",
+          "required": true,
+          "schema": {
+            "description": "The session: the same value as `session_id` in chat completions",
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "A session's events and cards, for an app's own store",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": true,
+        "mcp": true,
+        "owner_only": false,
+        "scope": "read"
+      }
+    },
+    {
+      "errors": [
+        {
+          "code": -32004,
+          "data": {
+            "type": "blob_not_found"
+          },
+          "message": "No blob with this reference in the session's store"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "session_id",
+              "value": "c1"
+            },
+            {
+              "name": "ref",
+              "value": "sha256:2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824"
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "base64": "aGVsbG8=",
+              "ref": "sha256:2cf2…",
+              "size": 5
+            }
+          }
+        }
+      ],
+      "name": "sessions.get_blob",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "session_id",
+          "required": true,
+          "schema": {
+            "description": "The session the blob belongs to",
+            "type": "string"
+          }
+        },
+        {
+          "name": "ref",
+          "required": true,
+          "schema": {
+            "description": "`sha256:<hex>` from `sessions.put_blob` or an event",
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "Bytes stored for a session, by reference",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": true,
+        "mcp": true,
+        "owner_only": false,
+        "scope": "read"
+      }
+    },
+    {
+      "errors": [],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "session_id",
+              "value": "c1"
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "grants": [
+                {
+                  "minutes_left": 42,
+                  "tool": "web-search"
+                }
+              ],
+              "session_id": "c1"
+            }
+          }
+        }
+      ],
+      "name": "sessions.grants",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "session_id",
+          "required": true,
+          "schema": {
+            "description": "The session: the same value as `session_id` in chat completions",
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "Tools the user allowed for this session, with minutes left",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": true,
+        "mcp": true,
+        "owner_only": false,
+        "scope": "read"
+      }
+    },
+    {
+      "errors": [
+        {
+          "code": -32004,
+          "data": {
+            "type": "session_not_found"
+          },
+          "message": "The session has no header and no events"
+        },
+        {
+          "code": -32010,
+          "data": {
+            "type": "session_store_unavailable"
+          },
+          "message": "The session's store could not be reached"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "session_id",
+              "value": "c1"
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "created": "2026-12-03T10:00:00.000Z",
+              "id": "c1",
+              "last_seq": 12,
+              "project_id": null,
+              "title": "Quarterly report",
+              "updated": "2026-12-03T10:05:00.000Z"
+            }
+          }
+        }
+      ],
+      "name": "sessions.header",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "session_id",
+          "required": true,
+          "schema": {
+            "description": "The session: the same value as `session_id` in chat completions",
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "A session's header: title, project, times, last seq and the app's own fields",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": true,
+        "mcp": true,
+        "owner_only": false,
+        "scope": "read"
+      }
+    },
+    {
+      "errors": [
+        {
+          "code": -32006,
+          "data": {
+            "type": "too_large"
+          },
+          "message": "More than 200 000 events"
+        },
+        {
+          "code": -32602,
+          "data": {
+            "type": "invalid_params"
+          },
+          "message": "An event does not have the event shape of `sessions.export`"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "session_id",
+              "value": "c1"
+            },
+            {
+              "name": "events",
+              "value": []
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "cards": 0,
+              "events": 0,
+              "session_id": "c1",
+              "storage": "external"
+            }
+          }
+        }
+      ],
+      "name": "sessions.import",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "session_id",
+          "required": true,
+          "schema": {
+            "description": "The session: the same value as `session_id` in chat completions",
+            "type": "string"
+          }
+        },
+        {
+          "name": "events",
+          "required": true,
+          "schema": {
+            "description": "The events of `sessions.export` (or the `memory_events` an app collected)",
+            "items": true,
+            "type": "array"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "Gives back a session an app keeps itself (storage external), held in RAM only",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": false,
+        "mcp": false,
+        "owner_only": false,
+        "scope": "write"
+      }
+    },
+    {
+      "errors": [
+        {
+          "code": -32010,
+          "data": {
+            "type": "event_log_unreadable"
+          },
+          "message": "The session's event log could not be read"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "session_id",
+              "value": "c1"
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "cards": [
+                {
+                  "pos": 0,
+                  "role": "user",
+                  "title": "Greeting"
+                }
+              ],
+              "episodes": [],
+              "graph": {},
+              "session_id": "c1",
+              "tasks": []
+            }
+          }
+        }
+      ],
+      "name": "sessions.index",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "session_id",
+          "required": true,
+          "schema": {
+            "description": "The session: the same value as `session_id` in chat completions",
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "A session's cards (one per visible message, no text), episodes, tasks and graph",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": true,
+        "mcp": true,
+        "owner_only": false,
+        "scope": "read"
+      }
+    },
+    {
+      "errors": [
+        {
+          "code": -32602,
+          "data": {
+            "type": "invalid_params"
+          },
+          "message": "`ref` does not look like m:<position>"
+        },
+        {
+          "code": -32004,
+          "data": {
+            "type": "message_not_found"
+          },
+          "message": "No visible message at that position"
+        },
+        {
+          "code": -32010,
+          "data": {
+            "type": "event_log_unreadable"
+          },
+          "message": "The session's event log could not be read"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "session_id",
+              "value": "c1"
+            },
+            {
+              "name": "ref",
+              "value": "m:12"
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "card": {},
+              "ref": "m:12",
+              "session_id": "c1",
+              "text": "The deploy server listens on port 8443."
+            }
+          }
+        }
+      ],
+      "name": "sessions.item",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "session_id",
+          "required": true,
+          "schema": {
+            "description": "The session: the same value as `session_id` in chat completions",
+            "type": "string"
+          }
+        },
+        {
+          "name": "ref",
+          "required": true,
+          "schema": {
+            "description": "A reference from a search result, `m:<position>`",
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "The exact message behind a reference (m:<position>)",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": true,
+        "mcp": true,
+        "owner_only": false,
+        "scope": "read"
+      }
+    },
+    {
+      "errors": [],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "project_id",
+              "value": "office-report"
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "sessions": [
+                {
+                  "created": "2026-12-03T10:00:00.000Z",
+                  "id": "c1",
+                  "last_seq": 12,
+                  "project_id": "office-report",
+                  "title": "Quarterly report",
+                  "updated": "2026-12-03T10:05:00.000Z"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "name": "sessions.list",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "project_id",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "Only the sessions of this project",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "limit",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "Most sessions (default 500, at most 5000)",
+            "format": "uint",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "Stored sessions (their headers), most recently updated first",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": true,
+        "mcp": true,
+        "owner_only": false,
+        "scope": "read"
+      }
+    },
+    {
+      "errors": [
+        {
+          "code": -32010,
+          "data": {
+            "type": "session_store_unavailable"
+          },
+          "message": "The session's store could not be reached"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "session_id",
+              "value": "c1"
+            },
+            {
+              "name": "limit",
+              "value": 50
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "messages": [
+                {
+                  "id": "m1",
+                  "sender": "user",
+                  "text": "Hi"
+                },
+                {
+                  "id": "m2",
+                  "sender": "assistant",
+                  "text": "Hello"
+                }
+              ],
+              "session_id": "c1",
+              "total": 2
+            }
+          }
+        }
+      ],
+      "name": "sessions.messages",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "session_id",
+          "required": true,
+          "schema": {
+            "description": "The session: the same value as `session_id` in chat completions",
+            "type": "string"
+          }
+        },
+        {
+          "name": "limit",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "Most messages, counted from the end (all when left out)",
+            "format": "uint",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "offset",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "Skip this many of the newest messages first (older pages)",
+            "format": "uint",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "The app's messages of a session (newest version of each), oldest first; pages count from the end",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": true,
+        "mcp": true,
+        "owner_only": false,
+        "scope": "read"
+      }
+    },
+    {
+      "errors": [
+        {
+          "code": -32010,
+          "data": {
+            "type": "session_store_unavailable"
+          },
+          "message": "The session's store could not be reached"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "session_id",
+              "value": "c1"
+            },
+            {
+              "name": "limit",
+              "value": 2
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "events": [
+                {
+                  "kind": "message",
+                  "role": "user",
+                  "seq": 11,
+                  "text": "Hi"
+                },
+                {
+                  "kind": "message",
+                  "role": "assistant",
+                  "seq": 12,
+                  "text": "Hello"
+                }
+              ],
+              "more": true,
+              "session_id": "c1"
+            }
+          }
+        }
+      ],
+      "name": "sessions.page",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "session_id",
+          "required": true,
+          "schema": {
+            "description": "The session: the same value as `session_id` in chat completions",
+            "type": "string"
+          }
+        },
+        {
+          "name": "before_seq",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "Events before this seq; the newest when left out",
+            "format": "uint64",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "limit",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "Most events (default 100, at most 5000)",
+            "format": "uint",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "A page of a session's events from the end, oldest first within the page",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": true,
+        "mcp": true,
+        "owner_only": false,
+        "scope": "read"
+      }
+    },
+    {
+      "errors": [
+        {
+          "code": -32602,
+          "data": {
+            "type": "invalid_params"
+          },
+          "message": "`base64` is not valid base64"
+        },
+        {
+          "code": -32006,
+          "data": {
+            "type": "too_large"
+          },
+          "message": "More than 64 MiB"
+        },
+        {
+          "code": -32010,
+          "data": {
+            "type": "session_store_unavailable"
+          },
+          "message": "The session's store could not be reached"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "session_id",
+              "value": "c1"
+            },
+            {
+              "name": "base64",
+              "value": "aGVsbG8="
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "ref": "sha256:2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824",
+              "size": 5
+            }
+          }
+        }
+      ],
+      "name": "sessions.put_blob",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "session_id",
+          "required": true,
+          "schema": {
+            "description": "The session the blob belongs to (its store keeps the blob)",
+            "type": "string"
+          }
+        },
+        {
+          "name": "base64",
+          "required": true,
+          "schema": {
+            "description": "The bytes, base64",
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "Stores bytes for a session (an attachment) by content; the same bytes are stored once",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": true,
+        "mcp": true,
+        "owner_only": false,
+        "scope": "write"
+      }
+    },
+    {
+      "errors": [
+        {
+          "code": -32602,
+          "data": {
+            "type": "invalid_params"
+          },
+          "message": "A message has no string `id`, or an id is sent twice"
+        },
+        {
+          "code": -32006,
+          "data": {
+            "type": "too_large"
+          },
+          "message": "More than 100 000 messages"
+        },
+        {
+          "code": -32010,
+          "data": {
+            "type": "session_store_unavailable"
+          },
+          "message": "The session's store could not be reached"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "session_id",
+              "value": "c1"
+            },
+            {
+              "name": "messages",
+              "value": [
+                {
+                  "id": "m1",
+                  "sender": "user",
+                  "text": "Hi"
+                }
+              ]
+            },
+            {
+              "name": "write_id",
+              "value": "w_81f2"
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "session_id": "c1",
+              "total": 1,
+              "written": 1
+            }
+          }
+        }
+      ],
+      "name": "sessions.put_messages",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "session_id",
+          "required": true,
+          "schema": {
+            "description": "The session: the same value as `session_id` in chat completions",
+            "type": "string"
+          }
+        },
+        {
+          "name": "messages",
+          "required": true,
+          "schema": {
+            "description": "Message objects, each with a string `id`: new ones are added, changed ones get a new version",
+            "items": true,
+            "type": "array"
+          }
+        },
+        {
+          "name": "replace",
+          "required": false,
+          "schema": {
+            "default": false,
+            "description": "The list is the whole session: messages missing from it are deleted from the view",
+            "type": "boolean"
+          }
+        },
+        {
+          "name": "write_id",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "The same value on a retry: what the first try stored is not stored again",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "Saves the app's messages of a session: new and changed ones become new events; nothing is rewritten",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": true,
+        "mcp": true,
+        "owner_only": false,
+        "scope": "write"
+      }
+    },
+    {
+      "errors": [],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "session_id",
+              "value": "c1"
+            },
+            {
+              "name": "tool",
+              "value": "web-search"
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "removed": 1,
+              "session_id": "c1"
+            }
+          }
+        }
+      ],
+      "name": "sessions.revoke_grants",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "session_id",
+          "required": true,
+          "schema": {
+            "description": "The session: the same value as `session_id` in chat completions",
+            "type": "string"
+          }
+        },
+        {
+          "name": "tool",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "Only this tool; all of the session's grants when absent",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "Asks again for this session's tools (or one tool)",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": false,
+        "mcp": true,
+        "owner_only": false,
+        "scope": "write"
+      }
+    },
+    {
+      "errors": [
+        {
+          "code": -32002,
+          "data": {
+            "type": "forbidden"
+          },
+          "message": "`scope` workspace / all while `config` context `cross_chat` is deny (`data.needs: \"cross_chat\"`)"
+        },
+        {
+          "code": -32602,
+          "data": {
+            "type": "invalid_params"
+          },
+          "message": "`scope` is not session, workspace or all, or `from` / `to` is not a time or `from` is not before `to`"
+        },
+        {
+          "code": -32010,
+          "data": {
+            "type": "event_log_unreadable"
+          },
+          "message": "The session's event log could not be read"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "session_id",
+              "value": "c1"
+            },
+            {
+              "name": "query",
+              "value": "deploy port"
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "query": "deploy port",
+              "results": [
+                {
+                  "card": {},
+                  "ref": "m:12",
+                  "score": 3.2,
+                  "why": [
+                    "port"
+                  ]
+                }
+              ],
+              "session_id": "c1"
+            }
+          }
+        }
+      ],
+      "name": "sessions.search",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "session_id",
+          "required": true,
+          "schema": {
+            "description": "The session: the same value as `session_id` in chat completions",
+            "type": "string"
+          }
+        },
+        {
+          "name": "query",
+          "required": true,
+          "schema": {
+            "description": "Words to look for (matched against the cards' titles, keywords and text)",
+            "type": "string"
+          }
+        },
+        {
+          "name": "limit",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "Most results (default 5; at most 50 in a session, 20 across sessions)",
+            "format": "uint",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "scope",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "`session` (default), or `workspace` / `all` to search the other sessions (not with cross_chat: deny)",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "from",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "Only messages from this time: `YYYY-MM-DD` (start of that day on the Engine machine's\nclock), `YYYY-MM-DDTHH:MM` (that clock) or RFC 3339",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "to",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "Only messages up to this time: `YYYY-MM-DD` (to the end of that day), `YYYY-MM-DDTHH:MM` or\nRFC 3339",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "within_hours",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "Only messages of this many hours before `to`, or before now without `to`",
+            "format": "uint32",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "Messages of a session that fit a query, or text from the other sessions",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": true,
+        "mcp": true,
+        "owner_only": false,
+        "scope": "read"
+      }
+    },
+    {
+      "errors": [
+        {
+          "code": -32602,
+          "data": {
+            "type": "invalid_params"
+          },
+          "message": "`project_id` or the title is empty or too long"
+        },
+        {
+          "code": -32010,
+          "data": {
+            "type": "session_store_unavailable"
+          },
+          "message": "The session's store could not be reached"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "session_id",
+              "value": "c1"
+            },
+            {
+              "name": "title",
+              "value": "Quarterly report"
+            },
+            {
+              "name": "project_id",
+              "value": "office-report"
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "id": "c1",
+              "last_seq": 12,
+              "project_id": "office-report",
+              "title": "Quarterly report"
+            }
+          }
+        }
+      ],
+      "name": "sessions.set_header",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "session_id",
+          "required": true,
+          "schema": {
+            "description": "The session: the same value as `session_id` in chat completions",
+            "type": "string"
+          }
+        },
+        {
+          "name": "title",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "New title; null clears it; leave out to keep it",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "project_id",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "The project the session belongs to; null: no project; leave out to keep it",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "app",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "The app's own fields for this session (pinned, tags, model, …), replaced whole; null clears"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "Creates or changes a session's header (title, project, the app's own fields)",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": true,
+        "mcp": true,
+        "owner_only": false,
+        "scope": "write"
       }
     },
     {
@@ -6888,7 +6842,7 @@
         {
           "code": -32010,
           "data": {
-            "type": "chat_store_unavailable"
+            "type": "session_store_unavailable"
           },
           "message": "A store could not be reached"
         }
@@ -6937,11 +6891,11 @@
           }
         },
         {
-          "name": "chat_ids",
+          "name": "session_ids",
           "required": false,
           "schema": {
             "default": null,
-            "description": "Only these chats (all chats of `from` when left out)",
+            "description": "Only these sessions (all sessions of `from` when left out)",
             "items": {
               "type": "string"
             },
@@ -6958,7 +6912,7 @@
           "title": "AnyValue"
         }
       },
-      "summary": "Copies chats from one store to another and checks each copy, as a task (pull from a replica on a new machine)",
+      "summary": "Copies sessions from one store to another and checks each copy, as a task (pull from a replica on a new machine)",
       "x-cep": {
         "destructive": false,
         "execution": "task",
@@ -7021,7 +6975,7 @@
           "title": "AnyValue"
         }
       },
-      "summary": "Removes a named chat store from the settings (its data stays where it is)",
+      "summary": "Removes a named session store from the settings (its data stays where it is)",
       "x-cep": {
         "destructive": false,
         "execution": "sync",
@@ -7029,6 +6983,52 @@
         "mcp": false,
         "owner_only": true,
         "scope": "write"
+      }
+    },
+    {
+      "errors": [],
+      "examples": [
+        {
+          "name": "example",
+          "params": [],
+          "result": {
+            "name": "result",
+            "value": {
+              "default": {
+                "primary": "files",
+                "replicas": [
+                  "team-pg"
+                ]
+              },
+              "projects": {},
+              "sessions": {},
+              "stores": {
+                "team-pg": {
+                  "kind": "sql",
+                  "url": "postgres://user:****@db.example/sessions"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "name": "storage.session_config",
+      "paramStructure": "by-name",
+      "params": [],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "Session stores and storage rules, secrets masked",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": true,
+        "mcp": true,
+        "owner_only": false,
+        "scope": "read"
       }
     },
     {
@@ -7047,7 +7047,7 @@
           "params": [
             {
               "name": "level",
-              "value": "chat"
+              "value": "session"
             },
             {
               "name": "id",
@@ -7064,7 +7064,7 @@
             "name": "result",
             "value": {
               "id": "c1",
-              "level": "chat",
+              "level": "session",
               "resolved": {
                 "assets": null,
                 "primary": "files",
@@ -7081,7 +7081,7 @@
           "name": "level",
           "required": true,
           "schema": {
-            "description": "`default`, `project` or `chat`",
+            "description": "`default`, `project` or `session`",
             "type": "string"
           }
         },
@@ -7090,7 +7090,7 @@
           "required": false,
           "schema": {
             "default": null,
-            "description": "The project or chat id (not for `default`)",
+            "description": "The project or session id (not for `default`)",
             "type": [
               "string",
               "null"
@@ -7102,7 +7102,7 @@
           "required": false,
           "schema": {
             "default": null,
-            "description": "The rule; null removes a project or chat rule (it then follows the next level)"
+            "description": "The rule; null removes a project or session rule (it then follows the next level)"
           }
         }
       ],
@@ -7112,7 +7112,7 @@
           "title": "AnyValue"
         }
       },
-      "summary": "Sets which stores keep chats: the Engine default, one project's chats or one chat",
+      "summary": "Sets which stores keep sessions: the Engine default, one project's sessions or one session",
       "x-cep": {
         "destructive": false,
         "execution": "sync",
@@ -7134,7 +7134,7 @@
         {
           "code": -32010,
           "data": {
-            "type": "chat_store_unavailable"
+            "type": "session_store_unavailable"
           },
           "message": "The store could not be reached with these details"
         }
@@ -7153,7 +7153,7 @@
             },
             {
               "name": "url",
-              "value": "sqlite:C:/Users/me/chats.db"
+              "value": "sqlite:C:/Users/me/sessions.db"
             }
           ],
           "result": {
@@ -7189,7 +7189,7 @@
           "required": false,
           "schema": {
             "default": null,
-            "description": "Connection URL: `sqlite:C:/data/chats.db`, `postgres://…`, `mysql://…`, `mongodb://…`, `s3://bucket/prefix`, `http://…` (plugin)",
+            "description": "Connection URL: `sqlite:C:/data/sessions.db`, `postgres://…`, `mysql://…`, `mongodb://…`, `s3://bucket/prefix`, `http://…` (plugin)",
             "type": [
               "string",
               "null"
@@ -7239,7 +7239,7 @@
           "title": "AnyValue"
         }
       },
-      "summary": "Adds or changes a named chat store; it is connected once before it is saved",
+      "summary": "Adds or changes a named session store; it is connected once before it is saved",
       "x-cep": {
         "destructive": false,
         "execution": "sync",
@@ -7313,7 +7313,7 @@
           "data": {
             "type": "copy_incomplete"
           },
-          "message": "Some chats did not copy; the primary did not change"
+          "message": "Some sessions did not copy; the primary did not change"
         }
       ],
       "examples": [
@@ -7354,7 +7354,7 @@
           "title": "AnyValue"
         }
       },
-      "summary": "Copies every chat to another store, checks the counts, then makes it the default primary, as a task",
+      "summary": "Copies every session to another store, checks the counts, then makes it the default primary, as a task",
       "x-cep": {
         "destructive": false,
         "execution": "task",
@@ -7412,11 +7412,11 @@
               "outboxes": {},
               "replicas": [
                 {
-                  "chats_behind": 0,
                   "events_behind": 0,
                   "last_error": null,
                   "last_synced": "2026-12-03T10:05:00.000Z",
-                  "name": "team-pg"
+                  "name": "team-pg",
+                  "sessions_behind": 0
                 }
               ]
             }
@@ -7447,7 +7447,7 @@
         {
           "code": -32010,
           "data": {
-            "type": "chat_store_unavailable"
+            "type": "session_store_unavailable"
           },
           "message": "The store could not be reached"
         }

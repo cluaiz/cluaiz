@@ -1,12 +1,12 @@
-//! Which store a chat uses: stores are named once in `<CLUAIZ_HOME>/config/storage.json`, and a
+//! Which store a session uses: stores are named once in `<CLUAIZ_HOME>/config/storage.json`, and a
 //! rule picks the primary, the replicas and the assets store at three levels, nearest wins: a single
-//! chat, then its project, then the Engine default. With no file, every chat uses the files store
+//! session, then its project, then the Engine default. With no file, every session uses the files store
 //! (`files`), as before.
 //!
 //! ```json
 //! {
 //!   "stores": {
-//!     "local-db": { "kind": "sql", "url": "sqlite:///C:/data/chats.db" },
+//!     "local-db": { "kind": "sql", "url": "sqlite:///C:/data/sessions.db" },
 //!     "team-pg":  { "kind": "sql", "url": "postgres://user:pass@host/db" },
 //!     "mongo":    { "kind": "document", "url": "mongodb://host", "database": "cluaiz" },
 //!     "bucket":   { "kind": "objects", "url": "s3://bucket/prefix", "options": { "aws_region": "eu-west-1" } },
@@ -14,14 +14,14 @@
 //!   },
 //!   "default":  { "primary": "files", "replicas": ["team-pg"] },
 //!   "projects": { "<project id>": { "primary": "local-db" } },
-//!   "chats":    { "<chat id>": { "never_remote": true } }
+//!   "sessions":    { "<session id>": { "never_remote": true } }
 //! }
 //! ```
 //!
-//! `files` always exists (the built-in event log). `never_remote` keeps a chat on this machine: its
-//! primary and replicas are only local stores (files, SQLite). A chat's project comes from
-//! `memory/routes.json` (chat id → project id), written when a request names the project; it holds
-//! only ids, so it stays on this machine even when files are switched off for chats.
+//! `files` always exists (the built-in event log). `never_remote` keeps a session on this machine: its
+//! primary and replicas are only local stores (files, SQLite). A session's project comes from
+//! `memory/routes.json` (session id → project id), written when a request names the project; it holds
+//! only ids, so it stays on this machine even when files are switched off for sessions.
 
 use super::document::DocumentBackend;
 use super::mirror::{Mirror, ReplicaStatus};
@@ -117,7 +117,7 @@ pub struct Rule {
     /// Store for blobs (attachments, long text); the primary's own when absent
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub assets: Option<String>,
-    /// The chat never leaves this machine
+    /// The session never leaves this machine
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub never_remote: bool,
 }
@@ -132,10 +132,10 @@ pub struct StorageConfig {
     #[serde(default)]
     pub projects: BTreeMap<String, Rule>,
     #[serde(default)]
-    pub chats: BTreeMap<String, Rule>,
+    pub sessions: BTreeMap<String, Rule>,
 }
 
-/// What a chat resolves to
+/// What a session resolves to
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize)]
 pub struct Resolved {
     pub primary: String,
@@ -186,7 +186,7 @@ impl StorageConfig {
             spec.validate().with_context(|| format!("Store '{name}'"))?;
             anyhow::ensure!(name != FILES || spec.kind == "files", "The name 'files' is the built-in files store");
         }
-        let rules = std::iter::once(("default", &self.default)).chain(self.projects.values().map(|r| ("project", r))).chain(self.chats.values().map(|r| ("chat", r)));
+        let rules = std::iter::once(("default", &self.default)).chain(self.projects.values().map(|r| ("project", r))).chain(self.sessions.values().map(|r| ("session", r)));
         for (level, rule) in rules {
             for name in rule.primary.iter().chain(rule.replicas.iter()) {
                 let spec = self.spec(name).with_context(|| format!("A {level} rule names the store '{name}', which does not exist"))?;
@@ -202,9 +202,9 @@ impl StorageConfig {
         Ok(())
     }
 
-    /// The rule for a chat: its own, else its project's, else the default
-    pub fn resolve(&self, chat: &str, project: Option<&str>) -> Resolved {
-        let rule = self.chats.get(chat).or_else(|| project.and_then(|p| self.projects.get(p))).unwrap_or(&self.default);
+    /// The rule for a session: its own, else its project's, else the default
+    pub fn resolve(&self, session: &str, project: Option<&str>) -> Resolved {
+        let rule = self.sessions.get(session).or_else(|| project.and_then(|p| self.projects.get(p))).unwrap_or(&self.default);
         let base = &self.default;
         let primary = rule.primary.clone().or_else(|| base.primary.clone()).unwrap_or_else(|| FILES.to_string());
         let replicas = if rule.primary.is_some() || !rule.replicas.is_empty() || rule.never_remote { rule.replicas.clone() } else { base.replicas.clone() };
@@ -272,20 +272,20 @@ macro_rules! forward {
 
 impl EventStore for SharedFiles {
     forward! {
-        append(chat: &str, events: Vec<crate::memory::NewEvent>) -> Result<Vec<crate::memory::Event>>;
-        put_events(chat: &str, events: Vec<crate::memory::Event>) -> Result<usize>;
-        last_seq(chat: &str) -> Result<u64>;
-        sync(chat: &str) -> Result<()>;
-        read(chat: &str) -> Result<crate::memory::ReadLog>;
-        read_shared(chat: &str) -> Result<Arc<crate::memory::ReadLog>>;
-        read_page(chat: &str, before_seq: Option<u64>, limit: usize) -> Result<crate::memory::Page>;
-        put_blob(chat: &str, bytes: &[u8]) -> Result<String>;
-        get_blob(chat: &str, reference: &str) -> Result<Vec<u8>>;
-        delete_chat(chat: &str) -> Result<crate::memory::DeleteReport>;
-        header(chat: &str) -> Result<Option<crate::memory::ChatHeader>>;
-        set_header(chat: &str, change: crate::memory::HeaderChange) -> Result<crate::memory::ChatHeader>;
-        put_header(header: &crate::memory::ChatHeader) -> Result<()>;
-        list_chats(filter: &crate::memory::ChatFilter) -> Result<Vec<crate::memory::ChatHeader>>;
+        append(session: &str, events: Vec<crate::memory::NewEvent>) -> Result<Vec<crate::memory::Event>>;
+        put_events(session: &str, events: Vec<crate::memory::Event>) -> Result<usize>;
+        last_seq(session: &str) -> Result<u64>;
+        sync(session: &str) -> Result<()>;
+        read(session: &str) -> Result<crate::memory::ReadLog>;
+        read_shared(session: &str) -> Result<Arc<crate::memory::ReadLog>>;
+        read_page(session: &str, before_seq: Option<u64>, limit: usize) -> Result<crate::memory::Page>;
+        put_blob(session: &str, bytes: &[u8]) -> Result<String>;
+        get_blob(session: &str, reference: &str) -> Result<Vec<u8>>;
+        delete_session(session: &str) -> Result<crate::memory::DeleteReport>;
+        header(session: &str) -> Result<Option<crate::memory::SessionHeader>>;
+        set_header(session: &str, change: crate::memory::HeaderChange) -> Result<crate::memory::SessionHeader>;
+        put_header(header: &crate::memory::SessionHeader) -> Result<()>;
+        list_sessions(filter: &crate::memory::SessionFilter) -> Result<Vec<crate::memory::SessionHeader>>;
     }
 }
 
@@ -293,7 +293,7 @@ impl Built {
     fn config(&mut self) -> &StorageConfig {
         if self.config.is_none() {
             self.config = Some(StorageConfig::load().unwrap_or_else(|e| {
-                tracing::warn!("⚠️ [Memory] {:#}; chats use the files store", e);
+                tracing::warn!("⚠️ [Memory] {:#}; sessions use the files store", e);
                 StorageConfig::default()
             }));
         }
@@ -367,7 +367,7 @@ impl Built {
     }
 }
 
-/// The chat under which an event store keeps blobs it holds as an assets store
+/// The session under which an event store keeps blobs it holds as an assets store
 const ASSETS_CHAT: &str = "_assets";
 
 /// An event store's own blobs used as an assets store
@@ -382,18 +382,18 @@ impl BlobStore for EventStoreBlobs {
     }
 }
 
-/// The project a chat belongs to, as recorded by `set_route`
-pub fn route_of(chat: &str) -> Option<String> {
-    BUILT.lock().unwrap_or_else(|e| e.into_inner()).routes().get(chat).cloned()
+/// The project a session belongs to, as recorded by `set_route`
+pub fn route_of(session: &str) -> Option<String> {
+    BUILT.lock().unwrap_or_else(|e| e.into_inner()).routes().get(session).cloned()
 }
 
-/// Records (or clears) the project of a chat, so its project's rule applies
-pub fn set_route(chat: &str, project: Option<&str>) -> Result<()> {
+/// Records (or clears) the project of a session, so its project's rule applies
+pub fn set_route(session: &str, project: Option<&str>) -> Result<()> {
     let mut built = BUILT.lock().unwrap_or_else(|e| e.into_inner());
     let routes = built.routes();
     let changed = match project {
-        Some(p) => routes.insert(chat.to_string(), p.to_string()).as_deref() != Some(p),
-        None => routes.remove(chat).is_some(),
+        Some(p) => routes.insert(session.to_string(), p.to_string()).as_deref() != Some(p),
+        None => routes.remove(session).is_some(),
     };
     if changed {
         let bytes = serde_json::to_vec_pretty(&*routes)?;
@@ -406,24 +406,24 @@ pub fn set_route(chat: &str, project: Option<&str>) -> Result<()> {
     Ok(())
 }
 
-/// What a chat resolves to now
-pub fn resolve_chat(chat: &str) -> Resolved {
-    let project = route_of(chat);
+/// What a session resolves to now
+pub fn resolve_session(session: &str) -> Resolved {
+    let project = route_of(session);
     let mut built = BUILT.lock().unwrap_or_else(|e| e.into_inner());
-    built.config().resolve(chat, project.as_deref())
+    built.config().resolve(session, project.as_deref())
 }
 
-/// The store chain of a chat. When a store cannot be opened (a database is down at start), the
-/// error is returned: callers log it and the chat answer goes on without its log line.
-pub fn chain_for(chat: &str) -> Result<Arc<dyn EventStore>> {
-    let resolved = resolve_chat(chat);
+/// The store chain of a session. When a store cannot be opened (a database is down at start), the
+/// error is returned: callers log it and the session answer goes on without its log line.
+pub fn chain_for(session: &str) -> Result<Arc<dyn EventStore>> {
+    let resolved = resolve_session(session);
     if resolved.primary == FILES && resolved.replicas.is_empty() && resolved.assets.is_none() {
         return Ok(Arc::new(SharedFiles));
     }
     BUILT.lock().unwrap_or_else(|e| e.into_inner()).chain(&resolved)
 }
 
-/// The chain of a resolved rule (all chats of the default rule, for listing)
+/// The chain of a resolved rule (all sessions of the default rule, for listing)
 pub fn chain_of(resolved: &Resolved) -> Result<Arc<dyn EventStore>> {
     if resolved.primary == FILES && resolved.replicas.is_empty() && resolved.assets.is_none() {
         return Ok(Arc::new(SharedFiles));
@@ -436,7 +436,7 @@ pub fn named_store(name: &str) -> Result<Arc<dyn EventStore>> {
     BUILT.lock().unwrap_or_else(|e| e.into_inner()).named(name)
 }
 
-/// Every distinct chain the config can resolve to: the default, each project's and each chat's
+/// Every distinct chain the config can resolve to: the default, each project's and each session's
 pub fn all_rules() -> Vec<Resolved> {
     let mut built = BUILT.lock().unwrap_or_else(|e| e.into_inner());
     let config = built.config().clone();
@@ -444,8 +444,8 @@ pub fn all_rules() -> Vec<Resolved> {
     for project in config.projects.keys() {
         rules.push(config.resolve("", Some(project)));
     }
-    for chat in config.chats.keys() {
-        rules.push(config.resolve(chat, None));
+    for session in config.sessions.keys() {
+        rules.push(config.resolve(session, None));
     }
     rules.sort_by(|a, b| format!("{a:?}").cmp(&format!("{b:?}")));
     rules.dedup();
@@ -489,7 +489,7 @@ mod tests {
             },
             "default": { "primary": "files", "replicas": ["pg"] },
             "projects": { "p1": { "primary": "db" } },
-            "chats": { "private": { "never_remote": true } }
+            "sessions": { "private": { "never_remote": true } }
         }))
         .unwrap()
     }

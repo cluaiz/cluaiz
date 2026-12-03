@@ -1,29 +1,29 @@
 ---
-method: "memory.delete"
+method: "sessions.index"
 transport: "POST /v1/cep"
 category: "ai-inference"
 category_title: "AI & Inference Core"
-group: "memory"
-summary: "Deletes a chat's event log, ledger, saved KV, context reports and Chat Map"
-scope: "write"
+group: "sessions"
+summary: "A session's cards (one per visible message, no text), episodes, tasks and graph"
+scope: "read"
 execution: "sync"
 mcp: true
 owner_only: false
-destructive: true
-idempotent: false
+destructive: false
+idempotent: true
 params:
-  - name: "chat_id"
+  - name: "session_id"
     type: "string"
     req: true
-    desc: "The chat: the same value as `session_id` in chat completions"
+    desc: "The session: the same value as `session_id` in chat completions"
     example: "c1"
 request_payload: |
   {
     "id": 1,
     "jsonrpc": "2.0",
-    "method": "memory.delete",
+    "method": "sessions.index",
     "params": {
-      "chat_id": "c1"
+      "session_id": "c1"
     }
   }
 response: |
@@ -31,50 +31,53 @@ response: |
     "id": 1,
     "jsonrpc": "2.0",
     "result": {
-      "chat_id": "c1",
-      "events": {
-        "bytes": 2048,
-        "files": 1
-      },
-      "folder_removed": true,
-      "ledger": true,
-      "saved_kv": true
+      "cards": [
+        {
+          "pos": 0,
+          "role": "user",
+          "title": "Greeting"
+        }
+      ],
+      "episodes": [],
+      "graph": {},
+      "session_id": "c1",
+      "tasks": []
     }
   }
 errors:
   - code: -32010
     type: "event_log_unreadable"
-    when: "The chat's event log could not be removed"
+    when: "The session's event log could not be read"
 ---
 
-# memory.delete
+# sessions.index
 
-Remove the Engine-owned history and derived state for one conversation. Use this for a deliberate conversation reset, rather than only freeing prompt cache. This is broader than kv.delete and is not an archive/export operation.
+Read a session’s derived Chat Map: compact cards, episodes, tasks and a graph useful for navigation. This is not an embedding vector index, a fresh model response or a substitute for exact message text.
 
 ## Endpoint, execution and permissions
 
 | Property | Contract |
 |---|---|
-| Wire endpoint | `POST /v1/cep`; logical method `memory.delete` |
+| Wire endpoint | `POST /v1/cep`; logical method `sessions.index` |
 | Execution | Synchronous domain result in the JSON-RPC result field |
-| Required scope | `write` |
-| MCP facade | Not exposed by the current read-only MCP facade |
-| Side effects | Destructive; review the target before calling |
+| Required scope | `read` |
+| MCP facade | Eligible for the current read-only MCP facade |
+| Side effects | Read/control behavior described below; this scope alone is not a promise of zero side effects |
 
 Send a Bearer token when API authentication is enabled. Authentication failures are HTTP 401; ordinary CEP method errors are JSON-RPC error objects, normally with HTTP 200. A successful HTTP status alone does not prove the operation succeeded. See [the common CEP contract](../../README.md).
 
 ## How it works
 
-1. Select the event-store backend for chat_id and delete its event log
-2. Delete ledger and saved KV, forget Chat Map, external-store marker, tool grants and kept context reports
-3. Remove the chat folder only when empty; return the actual deletion counters
+1. Load/build the Chat Map for session_id
+2. Build graph relationships from cards and episodes
+3. Return cards, episodes, tasks and graph
 
 ```mermaid
 flowchart TD
     C["Client request"] --> A["Authentication, principal and typed params"]
-    A --> P0["Select the event-store backend for chat_id and delete its event log"]
-    P0 --> P1["Delete ledger and saved KV, forget Chat Map, external-store marker, tool grants and kept context reports"]
-    P1 --> P2["Remove the chat folder only when empty; return the actual deletion counters"]
+    A --> P0["Load/build the Chat Map for session_id"]
+    P0 --> P1["Build graph relationships from cards and episodes"]
+    P1 --> P2["Return cards, episodes, tasks and graph"]
     P2 --> R["JSON-RPC result or explicit error"]
 ```
 
@@ -82,7 +85,7 @@ flowchart TD
 
 | Parameter | Type | Required | Meaning, default and constraints |
 |---|---|---|---|
-| `chat_id` | string | Yes | The chat: the same value as `session_id` in chat completions Use the same chat_id that the client sends as session_id to chat completions. A stream id, note id or title is not a chat id. There is no implicit current-chat target. |
+| `session_id` | string | Yes | The session: the same value as `session_id` in chat completions Use the same session_id that the client sends as session_id to chat completions. A stream id, note id or title is not a session id. |
 
 Unknown top-level method parameters are rejected. `params._meta` is protocol metadata, not a domain option; approval retries must preserve the same method and domain parameters. Where a parameter is optional, omission follows the method-specific rules above rather than implying a universal zero or empty-string default.
 
@@ -98,47 +101,50 @@ This request uses the documented selection. Read the result semantics below befo
 {
   "jsonrpc": "2.0",
   "id": 1,
-  "method": "memory.delete",
+  "method": "sessions.index",
   "params": {
-    "chat_id": "c1"
+    "session_id": "c1"
   }
 }
 ```
 
-### 2. Delete a selected conversation
+### 2. Read another chat map
 
-Obtain this identifier from the conversation you intend to reset. Export important events first; this call has no undo.
+Use a real session id; this does not create a new conversation.
 
 ```json
 {
   "jsonrpc": "2.0",
   "id": 2,
-  "method": "memory.delete",
+  "method": "sessions.index",
   "params": {
-    "chat_id": "conversation-to-reset"
+    "session_id": "conversation-for-navigation"
   }
 }
 ```
 
 ## Response and field meanings
 
-result.chat_id echoes the target. events.files and events.bytes describe removed event-store data. ledger:true means the ledger deletion step was requested, not a count of ledger records. saved_kv is a BOOLEAN: true if at least one KV file was removed, false otherwise. folder_removed reports whether the folder no longer exists. Shared content-addressed blobs are deliberately retained.
+cards holds the navigation records of visible messages; their positions identify m:<position> references. episodes and tasks group conversational context. graph is derived from these structures. Use sessions.item for the exact message rather than treating a card title/summary as the complete source.
 
 The following response is an illustrative shape. IDs, byte counts, timings and array contents depend on the actual request and machine; shortened nested objects are not a second schema or a measured result.
 
 ```json
 {
-  "jsonrpc": "2.0",
   "id": 1,
+  "jsonrpc": "2.0",
   "result": {
-    "chat_id": "c1",
-    "events": {
-      "files": 1,
-      "bytes": 2048
-    },
-    "ledger": true,
-    "saved_kv": true,
-    "folder_removed": true
+    "cards": [
+      {
+        "pos": 0,
+        "role": "user",
+        "title": "Greeting"
+      }
+    ],
+    "session_id": "c1",
+    "episodes": [],
+    "graph": {},
+    "tasks": []
   }
 }
 ```
@@ -150,7 +156,7 @@ The following response is an illustrative shape. IDs, byte counts, timings and a
 | HTTP 401 | Missing/invalid token while authentication is enabled | Supply the configured token; a CEP params change cannot repair authentication |
 | `-32602` / typed params | Missing required fields, wrong JSON types or unknown fields | Correct the request against this page; do not retry the same invalid payload |
 | `-32002` / principal | Required scope/owner/root authorization is absent | Inspect `error.data.needs`; use an authorized caller or permitted target |
-| `-32010` / `event_log_unreadable` | The chat's event log could not be removed | Read the error message, correct the backend/filesystem/configuration condition, then retry deliberately |
+| `-32010` / `event_log_unreadable` | The session's event log could not be read | Read the error message, correct the backend/filesystem/configuration condition, then retry deliberately |
 
 ### Invalid-field example
 
@@ -160,9 +166,9 @@ This is deliberately invalid. The extra field must be removed; it is not an alte
 {
   "jsonrpc": "2.0",
   "id": 90,
-  "method": "memory.delete",
+  "method": "sessions.index",
   "params": {
-    "chat_id": "c1",
+    "session_id": "c1",
     "__unknown_option": true
   }
 }
@@ -193,9 +199,9 @@ import requests
 payload = json.loads(r'''{
   "id": 1,
   "jsonrpc": "2.0",
-  "method": "memory.delete",
+  "method": "sessions.index",
   "params": {
-    "chat_id": "c1"
+    "session_id": "c1"
   }
 }''')
 response = requests.post(
@@ -218,9 +224,9 @@ Use an owner token only in a trusted client. Do not ship it inside a public web 
 const payload = {
   "id": 1,
   "jsonrpc": "2.0",
-  "method": "memory.delete",
+  "method": "sessions.index",
   "params": {
-    "chat_id": "c1"
+    "session_id": "c1"
   }
 };
 const response = await fetch("http://127.0.0.1:8000/v1/cep", {
@@ -237,12 +243,12 @@ console.log(reply.result);
 
 ## Limits, state and related operations
 
-Deletion is sequential, not a database transaction across all owners. If an early store operation fails, do not assume nothing changed. A missing/empty chat can report zero event files and saved_kv:false; absence is not automatically a chat_not_found error. This does not remove an independent App-owned copy of messages, global/workspace notes or shared blobs. Stop a running conversation yourself before resetting its history.
+The map is a derived cache over events; the read may construct it. No query, limit or cross-session scope field is accepted. Indexing metadata is not proof of semantic-search model quality or that every background enrichment has finished.
 
-- [`memory.export`](memory.export.md): use its separate documented contract.
-- [`kv.delete`](../kv/kv.delete.md): use its separate documented contract.
-- [`memory.events`](memory.events.md): use its separate documented contract.
+- [`sessions.events`](sessions.events.md): use its separate documented contract.
+- [`sessions.item`](sessions.item.md): use its separate documented contract.
+- [`sessions.search`](sessions.search.md): use its separate documented contract.
 
 ## Implementation reference
 
-- [api/src/cep/methods/memory.rs](../../../../../api/src/cep/methods/memory.rs)
+- [api/src/cep/methods/sessions.rs](../../../../../api/src/cep/methods/sessions.rs)

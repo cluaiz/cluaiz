@@ -4,7 +4,7 @@ transport: "POST /v1/cep"
 category: "system"
 category_title: "System & Infrastructure"
 group: "storage"
-summary: "Removes a named chat store from the settings (its data stays where it is)"
+summary: "Removes a named session store from the settings (its data stays where it is)"
 scope: "write"
 execution: "sync"
 mcp: false

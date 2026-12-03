@@ -349,9 +349,9 @@ def main():
     def _(r):
         out = {}
         for method in ["system.info", "system.live", "system.ps", "system.plan", "models.list", "models.load_history", "tools.list",
-                       "approvals.list", "memory.search", "notes.list", "workspace.get", "kv.status", "prompts.list", "storage.status",
+                       "approvals.list", "sessions.search", "notes.list", "workspace.get", "kv.status", "prompts.list", "storage.status",
                        "tokens.list", "tasks.list", "providers.list", "context.reports"]:
-            params = {"query": "cluaiz", "chat_id": "run49-cache"} if method == "memory.search" else ({"model": CHAT} if method == "system.plan" else ({"chat_id": "run49-cache"} if method == "context.reports" else {}))
+            params = {"query": "cluaiz", "chat_id": "run49-cache"} if method == "sessions.search" else ({"model": CHAT} if method == "system.plan" else ({"chat_id": "run49-cache"} if method == "context.reports" else {}))
             reply = c.cep(method, **params)
             out[method] = "ok" if isinstance(reply, dict) and "result" in reply else (reply.get("error") if isinstance(reply, dict) else reply)
         bad = {k: v for k, v in out.items() if v != "ok"}

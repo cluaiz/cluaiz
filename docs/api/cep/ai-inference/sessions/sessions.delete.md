@@ -1,35 +1,29 @@
 ---
-method: "memory.import"
+method: "sessions.delete"
 transport: "POST /v1/cep"
 category: "ai-inference"
 category_title: "AI & Inference Core"
-group: "memory"
-summary: "Gives back a chat an app keeps itself (storage external), held in RAM only"
+group: "sessions"
+summary: "Deletes a session's event log, ledger, saved KV, context reports and Chat Map"
 scope: "write"
 execution: "sync"
-mcp: false
+mcp: true
 owner_only: false
-destructive: false
+destructive: true
 idempotent: false
 params:
-  - name: "chat_id"
+  - name: "session_id"
     type: "string"
     req: true
-    desc: "The chat: the same value as `session_id` in chat completions"
+    desc: "The session: the same value as `session_id` in chat completions"
     example: "c1"
-  - name: "events"
-    type: "any[]"
-    req: true
-    desc: "The events of `memory.export` (or the `memory_events` an app collected)"
-    example: []
 request_payload: |
   {
     "id": 1,
     "jsonrpc": "2.0",
-    "method": "memory.import",
+    "method": "sessions.delete",
     "params": {
-      "chat_id": "c1",
-      "events": []
+      "session_id": "c1"
     }
   }
 response: |
@@ -37,49 +31,50 @@ response: |
     "id": 1,
     "jsonrpc": "2.0",
     "result": {
-      "cards": 0,
-      "chat_id": "c1",
-      "events": 0,
-      "storage": "external"
+      "events": {
+        "bytes": 2048,
+        "files": 1
+      },
+      "folder_removed": true,
+      "ledger": true,
+      "saved_kv": true,
+      "session_id": "c1"
     }
   }
 errors:
-  - code: -32006
-    type: "too_large"
-    when: "More than 200 000 events"
-  - code: -32602
-    type: "invalid_params"
-    when: "An event does not have the event shape of `memory.export`"
+  - code: -32010
+    type: "event_log_unreadable"
+    when: "The session's event log could not be removed"
 ---
 
-# memory.import
+# sessions.delete
 
-Make events held by an App available to Engine recall without creating a second permanent history copy. This marks the chat as external and replaces the in-memory external log with the supplied event list.
+Remove the Engine-owned history and derived state for one conversation. Use this for a deliberate conversation reset, rather than only freeing prompt cache. This is broader than kv.delete and is not an archive/export operation.
 
 ## Endpoint, execution and permissions
 
 | Property | Contract |
 |---|---|
-| Wire endpoint | `POST /v1/cep`; logical method `memory.import` |
+| Wire endpoint | `POST /v1/cep`; logical method `sessions.delete` |
 | Execution | Synchronous domain result in the JSON-RPC result field |
 | Required scope | `write` |
 | MCP facade | Not exposed by the current read-only MCP facade |
-| Side effects | Updates the state described below |
+| Side effects | Destructive; review the target before calling |
 
 Send a Bearer token when API authentication is enabled. Authentication failures are HTTP 401; ordinary CEP method errors are JSON-RPC error objects, normally with HTTP 200. A successful HTTP status alone does not prove the operation succeeded. See [the common CEP contract](../../README.md).
 
 ## How it works
 
-1. Reject more than 200000 events and deserialize every event record
-2. Mark chat_id external and load the events into the RAM event store
-3. Invalidate the old Chat Map and rebuild cards from imported events
+1. Select the event-store backend for session_id and delete its event log
+2. Delete ledger and saved KV, forget Chat Map, external-store marker, tool grants and kept context reports
+3. Remove the session folder only when empty; return the actual deletion counters
 
 ```mermaid
 flowchart TD
     C["Client request"] --> A["Authentication, principal and typed params"]
-    A --> P0["Reject more than 200000 events and deserialize every event record"]
-    P0 --> P1["Mark chat_id external and load the events into the RAM event store"]
-    P1 --> P2["Invalidate the old Chat Map and rebuild cards from imported events"]
+    A --> P0["Select the event-store backend for session_id and delete its event log"]
+    P0 --> P1["Delete ledger and saved KV, forget Chat Map, external-store marker, tool grants and kept context reports"]
+    P1 --> P2["Remove the session folder only when empty; return the actual deletion counters"]
     P2 --> R["JSON-RPC result or explicit error"]
 ```
 
@@ -87,8 +82,7 @@ flowchart TD
 
 | Parameter | Type | Required | Meaning, default and constraints |
 |---|---|---|---|
-| `chat_id` | string | Yes | The chat: the same value as `session_id` in chat completions Use the same chat_id that the client sends as session_id to chat completions. A stream id, note id or title is not a chat id. |
-| `events` | any[] | Yes | The events of `memory.export` (or the `memory_events` an app collected) Required array in memory.export event shape; at most 200000 entries. [] is accepted and represents an empty external log. |
+| `session_id` | string | Yes | The session: the same value as `session_id` in chat completions Use the same session_id that the client sends as session_id to chat completions. A stream id, note id or title is not a session id. There is no implicit current-session target. |
 
 Unknown top-level method parameters are rejected. `params._meta` is protocol metadata, not a domain option; approval retries must preserve the same method and domain parameters. Where a parameter is optional, omission follows the method-specific rules above rather than implying a universal zero or empty-string default.
 
@@ -104,45 +98,47 @@ This request uses the documented selection. Read the result semantics below befo
 {
   "jsonrpc": "2.0",
   "id": 1,
-  "method": "memory.import",
+  "method": "sessions.delete",
   "params": {
-    "chat_id": "c1",
-    "events": []
+    "session_id": "c1"
   }
 }
 ```
 
-### 2. Register an empty external chat
+### 2. Delete a selected conversation
 
-Valid empty-state example. For a populated chat, copy the actual events array returned by memory.export without removing required event fields.
+Obtain this identifier from the conversation you intend to reset. Export important events first; this call has no undo.
 
 ```json
 {
   "jsonrpc": "2.0",
   "id": 2,
-  "method": "memory.import",
+  "method": "sessions.delete",
   "params": {
-    "chat_id": "external-chat",
-    "events": []
+    "session_id": "conversation-to-reset"
   }
 }
 ```
 
 ## Response and field meanings
 
-storage:"external" identifies the storage contract. events is the number loaded; cards is the resulting derived visible-card count. The two counts need not match because tool and internal events are not visible message cards.
+result.session_id echoes the target. events.files and events.bytes describe removed event-store data. ledger:true means the ledger deletion step was requested, not a count of ledger records. saved_kv is a BOOLEAN: true if at least one KV file was removed, false otherwise. folder_removed reports whether the folder no longer exists. Shared content-addressed blobs are deliberately retained.
 
 The following response is an illustrative shape. IDs, byte counts, timings and array contents depend on the actual request and machine; shortened nested objects are not a second schema or a measured result.
 
 ```json
 {
-  "id": 1,
   "jsonrpc": "2.0",
+  "id": 1,
   "result": {
-    "cards": 0,
-    "chat_id": "c1",
-    "events": 0,
-    "storage": "external"
+    "session_id": "c1",
+    "events": {
+      "files": 1,
+      "bytes": 2048
+    },
+    "ledger": true,
+    "saved_kv": true,
+    "folder_removed": true
   }
 }
 ```
@@ -154,8 +150,7 @@ The following response is an illustrative shape. IDs, byte counts, timings and a
 | HTTP 401 | Missing/invalid token while authentication is enabled | Supply the configured token; a CEP params change cannot repair authentication |
 | `-32602` / typed params | Missing required fields, wrong JSON types or unknown fields | Correct the request against this page; do not retry the same invalid payload |
 | `-32002` / principal | Required scope/owner/root authorization is absent | Inspect `error.data.needs`; use an authorized caller or permitted target |
-| `-32006` / `too_large` | More than 200 000 events | Reduce the input to the reported limit |
-| `-32602` / `invalid_params` | An event does not have the event shape of `memory.export` | Correct the option/value combination; install required assets where relevant |
+| `-32010` / `event_log_unreadable` | The session's event log could not be removed | Read the error message, correct the backend/filesystem/configuration condition, then retry deliberately |
 
 ### Invalid-field example
 
@@ -165,10 +160,9 @@ This is deliberately invalid. The extra field must be removed; it is not an alte
 {
   "jsonrpc": "2.0",
   "id": 90,
-  "method": "memory.import",
+  "method": "sessions.delete",
   "params": {
-    "chat_id": "c1",
-    "events": [],
+    "session_id": "c1",
     "__unknown_option": true
   }
 }
@@ -199,10 +193,9 @@ import requests
 payload = json.loads(r'''{
   "id": 1,
   "jsonrpc": "2.0",
-  "method": "memory.import",
+  "method": "sessions.delete",
   "params": {
-    "chat_id": "c1",
-    "events": []
+    "session_id": "c1"
   }
 }''')
 response = requests.post(
@@ -225,10 +218,9 @@ Use an owner token only in a trusted client. Do not ship it inside a public web 
 const payload = {
   "id": 1,
   "jsonrpc": "2.0",
-  "method": "memory.import",
+  "method": "sessions.delete",
   "params": {
-    "chat_id": "c1",
-    "events": []
+    "session_id": "c1"
   }
 };
 const response = await fetch("http://127.0.0.1:8000/v1/cep", {
@@ -245,12 +237,12 @@ console.log(reply.result);
 
 ## Limits, state and related operations
 
-External events live in RAM until restart or replacement. The App must retain its own durable copy and import again when necessary. This is not append/merge: pass the desired complete event sequence. Invalid event fields fail typed event deserialization; fabricated role/text-only objects are not export event records.
+Deletion is sequential, not a database transaction across all owners. If an early store operation fails, do not assume nothing changed. A missing/empty session can report zero event files and saved_kv:false; absence is not automatically a session_not_found error. This does not remove an independent App-owned copy of messages, global/workspace notes or shared blobs. Stop a running conversation yourself before resetting its history.
 
-- [`memory.export`](memory.export.md): use its separate documented contract.
-- [`memory.events`](memory.events.md): use its separate documented contract.
-- [`memory.index`](memory.index.md): use its separate documented contract.
+- [`sessions.export`](sessions.export.md): use its separate documented contract.
+- [`kv.delete`](../kv/kv.delete.md): use its separate documented contract.
+- [`sessions.events`](sessions.events.md): use its separate documented contract.
 
 ## Implementation reference
 
-- [api/src/cep/methods/memory.rs](../../../../../api/src/cep/methods/memory.rs)
+- [api/src/cep/methods/sessions.rs](../../../../../api/src/cep/methods/sessions.rs)

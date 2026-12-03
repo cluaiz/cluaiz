@@ -4,7 +4,7 @@ transport: "POST /v1/cep"
 category: "system"
 category_title: "System & Infrastructure"
 group: "storage"
-summary: "Adds or changes a named chat store; it is connected once before it is saved"
+summary: "Adds or changes a named session store; it is connected once before it is saved"
 scope: "write"
 execution: "sync"
 mcp: false
@@ -40,8 +40,8 @@ params:
   - name: "url"
     type: "string | null"
     req: false
-    desc: "Connection URL: `sqlite:C:/data/chats.db`, `postgres://…`, `mysql://…`, `mongodb://…`, `s3://bucket/prefix`, `http://…` (plugin)"
-    example: "sqlite:C:/Users/me/chats.db"
+    desc: "Connection URL: `sqlite:C:/data/sessions.db`, `postgres://…`, `mysql://…`, `mongodb://…`, `s3://bucket/prefix`, `http://…` (plugin)"
+    example: "sqlite:C:/Users/me/sessions.db"
 request_payload: |
   {
     "id": 1,
@@ -50,7 +50,7 @@ request_payload: |
     "params": {
       "kind": "sql",
       "name": "local-db",
-      "url": "sqlite:C:/Users/me/chats.db"
+      "url": "sqlite:C:/Users/me/sessions.db"
     }
   }
 response: |
@@ -67,7 +67,7 @@ errors:
     type: "invalid_params"
     when: "Bad name, kind or URL"
   - code: -32010
-    type: "chat_store_unavailable"
+    type: "session_store_unavailable"
     when: "The store could not be reached with these details"
 ---
 

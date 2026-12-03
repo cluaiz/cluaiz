@@ -27,7 +27,7 @@ matcher (`agents/src/tool_search.rs`) and the chat memory.
 - `recall.rs`: earlier messages outside the visible prompt that fit the current message, scored
   by BM25, shared entities, recency and importance, and limited to a time window when the
   caller gives one (`time.rs`). The Engine reads no time words: the chat model turns "yesterday"
-  into dates in the `recall` tool's arguments, and an API client sends them to `memory.search`.
+  into dates in the `recall` tool's arguments, and an API client sends them to `sessions.search`.
 
 Measured (release, this machine): 20,000 cards built in 265 ms, their index in 28 ms.
 

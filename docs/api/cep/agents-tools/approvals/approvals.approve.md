@@ -306,7 +306,7 @@ Only the owner can decide. An expired/unknown id or an already-decided record fa
 
 - [`approvals.list`](approvals.list.md): use its separate documented contract.
 - [`approvals.reject`](approvals.reject.md): use its separate documented contract.
-- [`memory.grants`](../../ai-inference/memory/memory.grants.md): use its separate documented contract.
+- [`sessions.grants`](../../ai-inference/sessions/sessions.grants.md): use its separate documented contract.
 - [`system.exec`](../../system/system/system.exec.md): use its separate documented contract.
 
 ## Implementation reference

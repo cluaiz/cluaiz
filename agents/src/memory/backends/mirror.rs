@@ -1,17 +1,17 @@
-//! One chat in several stores: the primary takes every write and answers every read; each replica
+//! One session in several stores: the primary takes every write and answers every read; each replica
 //! gets the new events in order from a background sender. A replica's own last seq is its cursor,
 //! so nothing else has to be saved: a replica that was down only falls behind and catches up when
 //! it is back, and the unique event ids make a repeat harmless.
 
-use super::{blob_refs, copy_chat};
+use super::{blob_refs, copy_session};
 use crate::memory::events::{Event, NewEvent};
-use crate::memory::store::{ChatFilter, ChatHeader, DeleteReport, EventStore, HeaderChange, Page, ReadLog};
+use crate::memory::store::{SessionFilter, SessionHeader, DeleteReport, EventStore, HeaderChange, Page, ReadLog};
 use anyhow::Result;
 use std::collections::{BTreeMap, HashSet};
 use std::sync::{Arc, Condvar, Mutex, Weak};
 use std::time::{Duration, Instant};
 
-/// How often every chat is compared with every replica (catch-up after a replica was down)
+/// How often every session is compared with every replica (catch-up after a replica was down)
 const FULL_PASS: Duration = Duration::from_secs(300);
 /// How soon a failed replica is tried again
 const RETRY: Duration = Duration::from_secs(15);
@@ -22,8 +22,8 @@ pub struct ReplicaStatus {
     pub name: String,
     pub last_synced: Option<String>,
     pub last_error: Option<String>,
-    /// Chats and events the replica was missing at the last check
-    pub chats_behind: usize,
+    /// Sessions and events the replica was missing at the last check
+    pub sessions_behind: usize,
     pub events_behind: u64,
 }
 
@@ -57,8 +57,8 @@ impl Mirror {
         self.shared.full_pass();
     }
 
-    fn queue(&self, chat: &str) {
-        self.shared.queue.lock().unwrap().0.insert(chat.to_string());
+    fn queue(&self, session: &str) {
+        self.shared.queue.lock().unwrap().0.insert(session.to_string());
         self.shared.wake.notify_one();
     }
 }
@@ -68,47 +68,47 @@ fn now_rfc3339() -> String {
 }
 
 impl Shared {
-    /// Sends one chat to one replica: the events after the replica's last seq (read from the end
+    /// Sends one session to one replica: the events after the replica's last seq (read from the end
     /// of the primary, so the cost follows what is missing), their blobs, and the header
-    fn send(&self, replica: &dyn EventStore, chat: &str) -> Result<u64> {
-        let have = replica.last_seq(chat)?;
-        let last = self.primary.last_seq(chat)?;
+    fn send(&self, replica: &dyn EventStore, session: &str) -> Result<u64> {
+        let have = replica.last_seq(session)?;
+        let last = self.primary.last_seq(session)?;
         if have >= last {
-            if let Some(header) = self.primary.header(chat)? {
-                if replica.header(chat)?.as_ref() != Some(&header) {
+            if let Some(header) = self.primary.header(session)? {
+                if replica.header(session)?.as_ref() != Some(&header) {
                     replica.put_header(&header)?;
                 }
             }
             return Ok(0);
         }
         if have == 0 {
-            return Ok(copy_chat(&*self.primary, replica, chat)? as u64);
+            return Ok(copy_session(&*self.primary, replica, session)? as u64);
         }
-        let events: Vec<Event> = self.primary.read_page(chat, None, (last - have) as usize)?.events.into_iter().filter(|e| e.seq > have).collect();
+        let events: Vec<Event> = self.primary.read_page(session, None, (last - have) as usize)?.events.into_iter().filter(|e| e.seq > have).collect();
         for event in &events {
             for reference in blob_refs(event) {
-                if replica.get_blob(chat, &reference).is_err() {
-                    replica.put_blob(chat, &self.primary.get_blob(chat, &reference)?)?;
+                if replica.get_blob(session, &reference).is_err() {
+                    replica.put_blob(session, &self.primary.get_blob(session, &reference)?)?;
                 }
             }
         }
-        let added = replica.put_events(chat, events)? as u64;
-        if let Some(header) = self.primary.header(chat)? {
+        let added = replica.put_events(session, events)? as u64;
+        if let Some(header) = self.primary.header(session)? {
             replica.put_header(&header)?;
         }
         Ok(added)
     }
 
-    fn send_chats(&self, chats: &[String]) -> bool {
+    fn send_sessions(&self, sessions: &[String]) -> bool {
         let mut all_ok = true;
         for (name, replica) in &self.replicas {
-            let (mut behind_chats, mut behind_events, mut error) = (0, 0, None);
-            for chat in chats {
-                match self.send(&**replica, chat) {
+            let (mut behind_sessions, mut behind_events, mut error) = (0, 0, None);
+            for session in sessions {
+                match self.send(&**replica, session) {
                     Ok(_) => {}
                     Err(e) => {
-                        behind_chats += 1;
-                        let missing = self.primary.last_seq(chat).unwrap_or(0).saturating_sub(replica.last_seq(chat).unwrap_or(0));
+                        behind_sessions += 1;
+                        let missing = self.primary.last_seq(session).unwrap_or(0).saturating_sub(replica.last_seq(session).unwrap_or(0));
                         behind_events += missing;
                         error = Some(format!("{e:#}"));
                     }
@@ -119,12 +119,12 @@ impl Shared {
             if let Some(e) = error {
                 all_ok = false;
                 entry.last_error = Some(e);
-                entry.chats_behind = behind_chats;
+                entry.sessions_behind = behind_sessions;
                 entry.events_behind = behind_events;
             } else {
                 entry.last_error = None;
                 entry.last_synced = Some(now_rfc3339());
-                entry.chats_behind = 0;
+                entry.sessions_behind = 0;
                 entry.events_behind = 0;
             }
         }
@@ -132,8 +132,8 @@ impl Shared {
     }
 
     fn full_pass(&self) -> bool {
-        let chats: Vec<String> = self.primary.list_chats(&ChatFilter::default()).map(|h| h.into_iter().map(|h| h.id).collect()).unwrap_or_default();
-        self.send_chats(&chats)
+        let sessions: Vec<String> = self.primary.list_sessions(&SessionFilter::default()).map(|h| h.into_iter().map(|h| h.id).collect()).unwrap_or_default();
+        self.send_sessions(&sessions)
     }
 }
 
@@ -142,15 +142,15 @@ fn sender(shared: Weak<Shared>) {
     let mut failed: HashSet<String> = HashSet::new();
     loop {
         let Some(strong) = shared.upgrade() else { return };
-        let (chats, full) = {
+        let (sessions, full) = {
             let mut queue = strong.queue.lock().unwrap();
             if queue.0.is_empty() && !queue.1 && failed.is_empty() {
                 let wait = next_full.saturating_duration_since(Instant::now()).min(RETRY);
                 queue = strong.wake.wait_timeout(queue, wait).unwrap().0;
             }
-            let chats: HashSet<String> = std::mem::take(&mut queue.0);
+            let sessions: HashSet<String> = std::mem::take(&mut queue.0);
             let full = std::mem::take(&mut queue.1) || Instant::now() >= next_full;
-            (chats, full)
+            (sessions, full)
         };
         if full {
             next_full = Instant::now() + FULL_PASS;
@@ -158,10 +158,10 @@ fn sender(shared: Weak<Shared>) {
                 failed.clear();
             }
         } else {
-            let mut list: Vec<String> = chats.into_iter().chain(failed.drain()).collect();
+            let mut list: Vec<String> = sessions.into_iter().chain(failed.drain()).collect();
             list.sort();
             list.dedup();
-            if !list.is_empty() && !strong.send_chats(&list) {
+            if !list.is_empty() && !strong.send_sessions(&list) {
                 failed.extend(list);
                 drop(strong);
                 std::thread::sleep(RETRY.min(Duration::from_secs(1)));
@@ -173,65 +173,65 @@ fn sender(shared: Weak<Shared>) {
 }
 
 impl EventStore for Mirror {
-    fn append(&self, chat: &str, events: Vec<NewEvent>) -> Result<Vec<Event>> {
-        let written = self.shared.primary.append(chat, events)?;
+    fn append(&self, session: &str, events: Vec<NewEvent>) -> Result<Vec<Event>> {
+        let written = self.shared.primary.append(session, events)?;
         if !written.is_empty() {
-            self.queue(chat);
+            self.queue(session);
         }
         Ok(written)
     }
-    fn put_events(&self, chat: &str, events: Vec<Event>) -> Result<usize> {
-        let added = self.shared.primary.put_events(chat, events)?;
-        self.queue(chat);
+    fn put_events(&self, session: &str, events: Vec<Event>) -> Result<usize> {
+        let added = self.shared.primary.put_events(session, events)?;
+        self.queue(session);
         Ok(added)
     }
-    fn last_seq(&self, chat: &str) -> Result<u64> {
-        self.shared.primary.last_seq(chat)
+    fn last_seq(&self, session: &str) -> Result<u64> {
+        self.shared.primary.last_seq(session)
     }
-    fn sync(&self, chat: &str) -> Result<()> {
-        self.shared.primary.sync(chat)?;
-        self.queue(chat);
+    fn sync(&self, session: &str) -> Result<()> {
+        self.shared.primary.sync(session)?;
+        self.queue(session);
         Ok(())
     }
-    fn read(&self, chat: &str) -> Result<ReadLog> {
-        self.shared.primary.read(chat)
+    fn read(&self, session: &str) -> Result<ReadLog> {
+        self.shared.primary.read(session)
     }
-    fn read_shared(&self, chat: &str) -> Result<Arc<ReadLog>> {
-        self.shared.primary.read_shared(chat)
+    fn read_shared(&self, session: &str) -> Result<Arc<ReadLog>> {
+        self.shared.primary.read_shared(session)
     }
-    fn read_page(&self, chat: &str, before_seq: Option<u64>, limit: usize) -> Result<Page> {
-        self.shared.primary.read_page(chat, before_seq, limit)
+    fn read_page(&self, session: &str, before_seq: Option<u64>, limit: usize) -> Result<Page> {
+        self.shared.primary.read_page(session, before_seq, limit)
     }
-    fn put_blob(&self, chat: &str, bytes: &[u8]) -> Result<String> {
-        self.shared.primary.put_blob(chat, bytes)
+    fn put_blob(&self, session: &str, bytes: &[u8]) -> Result<String> {
+        self.shared.primary.put_blob(session, bytes)
     }
-    fn get_blob(&self, chat: &str, reference: &str) -> Result<Vec<u8>> {
-        self.shared.primary.get_blob(chat, reference)
+    fn get_blob(&self, session: &str, reference: &str) -> Result<Vec<u8>> {
+        self.shared.primary.get_blob(session, reference)
     }
-    fn delete_chat(&self, chat: &str) -> Result<DeleteReport> {
-        let report = self.shared.primary.delete_chat(chat)?;
+    fn delete_session(&self, session: &str) -> Result<DeleteReport> {
+        let report = self.shared.primary.delete_session(session)?;
         for (name, replica) in &self.shared.replicas {
-            if let Err(e) = replica.delete_chat(chat) {
-                tracing::warn!("⚠️ [Memory] Chat {} not deleted from replica {}: {:#}", chat, name, e);
+            if let Err(e) = replica.delete_session(session) {
+                tracing::warn!("⚠️ [Memory] Session {} not deleted from replica {}: {:#}", session, name, e);
             }
         }
         Ok(report)
     }
-    fn header(&self, chat: &str) -> Result<Option<ChatHeader>> {
-        self.shared.primary.header(chat)
+    fn header(&self, session: &str) -> Result<Option<SessionHeader>> {
+        self.shared.primary.header(session)
     }
-    fn set_header(&self, chat: &str, change: HeaderChange) -> Result<ChatHeader> {
-        let header = self.shared.primary.set_header(chat, change)?;
-        self.queue(chat);
+    fn set_header(&self, session: &str, change: HeaderChange) -> Result<SessionHeader> {
+        let header = self.shared.primary.set_header(session, change)?;
+        self.queue(session);
         Ok(header)
     }
-    fn put_header(&self, header: &ChatHeader) -> Result<()> {
+    fn put_header(&self, header: &SessionHeader) -> Result<()> {
         self.shared.primary.put_header(header)?;
         self.queue(&header.id);
         Ok(())
     }
-    fn list_chats(&self, filter: &ChatFilter) -> Result<Vec<ChatHeader>> {
-        self.shared.primary.list_chats(filter)
+    fn list_sessions(&self, filter: &SessionFilter) -> Result<Vec<SessionHeader>> {
+        self.shared.primary.list_sessions(filter)
     }
 }
 
@@ -249,7 +249,7 @@ mod tests {
     }
 
     #[test]
-    fn test_one_chat_in_three_replicas_and_a_late_one_catches_up() {
+    fn test_one_session_in_three_replicas_and_a_late_one_catches_up() {
         let root = std::env::temp_dir().join(format!("cluaiz-mirror-test-{}", uuid::Uuid::new_v4().simple()));
         let primary: Arc<dyn EventStore> = Arc::new(Generic::new(RamBackend::default()));
         let r1: Arc<dyn EventStore> = Arc::new(JsonlStore::new(root.join("r1")));

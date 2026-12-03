@@ -1,10 +1,10 @@
 ---
-method: "memory.messages"
+method: "sessions.messages"
 transport: "POST /v1/cep"
 category: "ai-inference"
 category_title: "AI & Inference Core"
-group: "memory"
-summary: "The app's messages of a chat (newest version of each), oldest first; pages count from the end"
+group: "sessions"
+summary: "The app's messages of a session (newest version of each), oldest first; pages count from the end"
 scope: "read"
 execution: "sync"
 mcp: true
@@ -12,11 +12,6 @@ owner_only: false
 destructive: false
 idempotent: true
 params:
-  - name: "chat_id"
-    type: "string"
-    req: true
-    desc: "The chat: the same value as `session_id` in chat completions"
-    example: "c1"
   - name: "limit"
     type: "integer | null"
     req: false
@@ -27,14 +22,19 @@ params:
     req: false
     desc: "Skip this many of the newest messages first (older pages)"
     example: null
+  - name: "session_id"
+    type: "string"
+    req: true
+    desc: "The session: the same value as `session_id` in chat completions"
+    example: "c1"
 request_payload: |
   {
     "id": 1,
     "jsonrpc": "2.0",
-    "method": "memory.messages",
+    "method": "sessions.messages",
     "params": {
-      "chat_id": "c1",
-      "limit": 50
+      "limit": 50,
+      "session_id": "c1"
     }
   }
 response: |
@@ -42,7 +42,6 @@ response: |
     "id": 1,
     "jsonrpc": "2.0",
     "result": {
-      "chat_id": "c1",
       "messages": [
         {
           "id": "m1",
@@ -55,15 +54,16 @@ response: |
           "text": "Hello"
         }
       ],
+      "session_id": "c1",
       "total": 2
     }
   }
 errors:
   - code: -32010
-    type: "chat_store_unavailable"
-    when: "The chat's store could not be reached"
+    type: "session_store_unavailable"
+    when: "The session's store could not be reached"
 ---
 
-# memory.messages
+# sessions.messages
 
-Returns the app's view of a chat: each message object as the app saved it with `memory.put_messages`, in its newest version, in the order the messages first appeared, deleted ones left out. `limit` and `offset` count from the end, so `limit: 50` is the last 50 messages and `offset: 50, limit: 50` the 50 before them.
+Returns the app's view of a session: each message object as the app saved it with `sessions.put_messages`, in its newest version, in the order the messages first appeared, deleted ones left out. `limit` and `offset` count from the end, so `limit: 50` is the last 50 messages and `offset: 50, limit: 50` the 50 before them.

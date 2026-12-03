@@ -1,10 +1,10 @@
 ---
-method: "memory.search"
+method: "sessions.search"
 transport: "POST /v1/cep"
 category: "ai-inference"
 category_title: "AI & Inference Core"
-group: "memory"
-summary: "Messages of a chat that fit a query, or text from the other chats"
+group: "sessions"
+summary: "Messages of a session that fit a query, or text from the other sessions"
 scope: "read"
 execution: "sync"
 mcp: true
@@ -12,11 +12,6 @@ owner_only: false
 destructive: false
 idempotent: true
 params:
-  - name: "chat_id"
-    type: "string"
-    req: true
-    desc: "The chat: the same value as `session_id` in chat completions"
-    example: "c1"
   - name: "from"
     type: "string | null"
     req: false
@@ -25,7 +20,7 @@ params:
   - name: "limit"
     type: "integer | null"
     req: false
-    desc: "Most results (default 5; at most 50 in a chat, 20 across chats)"
+    desc: "Most results (default 5; at most 50 in a session, 20 across sessions)"
     example: null
   - name: "query"
     type: "string"
@@ -35,8 +30,13 @@ params:
   - name: "scope"
     type: "string | null"
     req: false
-    desc: "`chat` (default), or `workspace` / `all` to search the other chats (not with cross_chat: deny)"
+    desc: "`session` (default), or `workspace` / `all` to search the other sessions (not with cross_chat: deny)"
     example: null
+  - name: "session_id"
+    type: "string"
+    req: true
+    desc: "The session: the same value as `session_id` in chat completions"
+    example: "c1"
   - name: "to"
     type: "string | null"
     req: false
@@ -51,10 +51,10 @@ request_payload: |
   {
     "id": 1,
     "jsonrpc": "2.0",
-    "method": "memory.search",
+    "method": "sessions.search",
     "params": {
-      "chat_id": "c1",
-      "query": "deploy port"
+      "query": "deploy port",
+      "session_id": "c1"
     }
   }
 response: |
@@ -62,7 +62,6 @@ response: |
     "id": 1,
     "jsonrpc": "2.0",
     "result": {
-      "chat_id": "c1",
       "query": "deploy port",
       "results": [
         {
@@ -73,7 +72,8 @@ response: |
             "port"
           ]
         }
-      ]
+      ],
+      "session_id": "c1"
     }
   }
 errors:
@@ -82,21 +82,21 @@ errors:
     when: "`scope` workspace / all while `config` context `cross_chat` is deny (`data.needs: \"cross_chat\"`)"
   - code: -32602
     type: "invalid_params"
-    when: "`scope` is not chat, workspace or all, or `from` / `to` is not a time or `from` is not before `to`"
+    when: "`scope` is not session, workspace or all, or `from` / `to` is not a time or `from` is not before `to`"
   - code: -32010
     type: "event_log_unreadable"
-    when: "The chat's event log could not be read"
+    when: "The session's event log could not be read"
 ---
 
-# memory.search
+# sessions.search
 
-Search a chat’s message cards, or request text recalled from other chats. Search is performed by the existing recall owners; this is not the embeddings API and does not create vectors or a persistent collection.
+Search a session’s message cards, or request text recalled from other sessions. Search is performed by the existing recall owners; this is not the embeddings API and does not create vectors or a persistent collection.
 
 ## Endpoint, execution and permissions
 
 | Property | Contract |
 |---|---|
-| Wire endpoint | `POST /v1/cep`; logical method `memory.search` |
+| Wire endpoint | `POST /v1/cep`; logical method `sessions.search` |
 | Execution | Synchronous domain result in the JSON-RPC result field |
 | Required scope | `read` |
 | MCP facade | Eligible for the current read-only MCP facade |
@@ -107,17 +107,17 @@ Send a Bearer token when API authentication is enabled. Authentication failures 
 ## How it works
 
 1. Read the time window from `from`, `to` and `within_hours`, if given; validate scope and enforce cross_chat:deny for workspace/all
-2. For chat scope, score the chat map and return message references/cards
-3. For cross-chat scope, search the selected other-chat range and return recalled text
+2. For session scope, score the chat map and return message references/cards
+3. For cross-session scope, search the selected other-session range and return recalled text
 
-The Engine reads no time words in the query, in any language. "What did we discuss yesterday?" is a query plus `from` / `to` set to yesterday's date; the client (or the chat model, through the `recall` tool) turns the user's words into dates. With a window and no matching words, every message of that time is a candidate. Without a window, one shared word is enough for a search (the recall the Engine does by itself, unasked, needs more).
+The Engine reads no time words in the query, in any language. "What did we discuss yesterday?" is a query plus `from` / `to` set to yesterday's date; the client (or the session model, through the `recall` tool) turns the user's words into dates. With a window and no matching words, every message of that time is a candidate. Without a window, one shared word is enough for a search (the recall the Engine does by itself, unasked, needs more).
 
 ```mermaid
 flowchart TD
     C["Client request"] --> A["Authentication, principal and typed params"]
     A --> P0["Read the time window; validate scope and enforce cross_chat:deny for workspace/all"]
-    P0 --> P1["For chat scope, score the chat map and return message references/cards"]
-    P1 --> P2["For cross-chat scope, search the selected other-chat range and return recalled text"]
+    P0 --> P1["For session scope, score the chat map and return message references/cards"]
+    P1 --> P2["For cross-session scope, search the selected other-session range and return recalled text"]
     P2 --> R["JSON-RPC result or explicit error"]
 ```
 
@@ -125,11 +125,11 @@ flowchart TD
 
 | Parameter | Type | Required | Meaning, default and constraints |
 |---|---|---|---|
-| `chat_id` | string | Yes | The chat: the same value as `session_id` in chat completions Use the same chat_id that the client sends as session_id to chat completions. A stream id, note id or title is not a chat id. For cross-chat search this is the current chat excluded from other-chat results. |
-| `from` | string \| null | No | Only messages from this time. `2026-10-23` starts at midnight of that day on the Engine machine's clock; `2026-10-23T21:00` is that clock's time; RFC 3339 (`2026-10-23T15:30:00Z`, `…+05:30`) keeps its own offset. Omitted: from the start of the chat. |
-| `limit` | integer \| null | No | Most results (default 5; at most 50 in a chat, 20 across chats) Defaults to 5. Same-chat path caps at 50; cross-chat path caps at 20. |
+| `session_id` | string | Yes | The session: the same value as `session_id` in chat completions Use the same session_id that the client sends as session_id to chat completions. A stream id, note id or title is not a session id. For cross-session search this is the current session excluded from other-session results. |
+| `from` | string \| null | No | Only messages from this time. `2026-10-23` starts at midnight of that day on the Engine machine's clock; `2026-10-23T21:00` is that clock's time; RFC 3339 (`2026-10-23T15:30:00Z`, `…+05:30`) keeps its own offset. Omitted: from the start of the session. |
+| `limit` | integer \| null | No | Most results (default 5; at most 50 in a session, 20 across sessions) Defaults to 5. Same-session path caps at 50; cross-session path caps at 20. |
 | `query` | string | Yes | Words to look for (matched against the cards' titles, keywords and text) Required words matched through existing title/keyword/text recall. |
-| `scope` | string \| null | No | `chat` (default), or `workspace` / `all` to search the other chats (not with cross_chat: deny) Omitted or chat: same-chat structured results. workspace or all: other chats. Other strings are rejected. The CEP handler blocks deny, but does not itself request approval for ask. |
+| `scope` | string \| null | No | `session` (default), or `workspace` / `all` to search the other sessions (not with cross_chat: deny) Omitted or session: same-session structured results. workspace or all: other sessions. Other strings are rejected. The CEP handler blocks deny, but does not itself request approval for ask. |
 | `to` | string \| null | No | Only messages up to this time (exclusive). A bare date includes that whole day, so `from` and `to` both `2026-10-23` is that one day. Same formats as `from`. Omitted: up to now. `from` must be before `to`. |
 | `within_hours` | integer \| null | No | Only messages of the last this many hours ("a few hours ago" → 3). Combined with `from`, the later start wins. |
 
@@ -147,9 +147,9 @@ This request uses the documented selection. Read the result semantics below befo
 {
   "jsonrpc": "2.0",
   "id": 1,
-  "method": "memory.search",
+  "method": "sessions.search",
   "params": {
-    "chat_id": "c1",
+    "session_id": "c1",
     "query": "deploy port"
   }
 }
@@ -163,27 +163,27 @@ Returns references/cards from this conversation.
 {
   "jsonrpc": "2.0",
   "id": 2,
-  "method": "memory.search",
+  "method": "sessions.search",
   "params": {
-    "chat_id": "c1",
+    "session_id": "c1",
     "query": "deployment port",
-    "scope": "chat",
+    "scope": "session",
     "limit": 10
   }
 }
 ```
 
-### 3. Search other chats in this workspace
+### 3. Search other sessions in this workspace
 
-Requires cross-chat access not set to deny; returns recalled text rather than the same-chat result array.
+Requires cross-session access not set to deny; returns recalled text rather than the same-session result array.
 
 ```json
 {
   "jsonrpc": "2.0",
   "id": 3,
-  "method": "memory.search",
+  "method": "sessions.search",
   "params": {
-    "chat_id": "c1",
+    "session_id": "c1",
     "query": "deployment port",
     "scope": "workspace",
     "limit": 5
@@ -199,9 +199,9 @@ The client turns the user's words into dates; the query can be the user's own wo
 {
   "jsonrpc": "2.0",
   "id": 4,
-  "method": "memory.search",
+  "method": "sessions.search",
   "params": {
-    "chat_id": "c1",
+    "session_id": "c1",
     "query": "what did we discuss",
     "from": "2026-10-23",
     "to": "2026-10-23"
@@ -217,9 +217,9 @@ The client turns the user's words into dates; the query can be the user's own wo
 {
   "jsonrpc": "2.0",
   "id": 5,
-  "method": "memory.search",
+  "method": "sessions.search",
   "params": {
-    "chat_id": "c1",
+    "session_id": "c1",
     "query": "deploy",
     "from": "2026-10-23T17:00",
     "to": "2026-10-23T21:00"
@@ -231,14 +231,14 @@ The client turns the user's words into dates; the query can be the user's own wo
 {
   "jsonrpc": "2.0",
   "id": 6,
-  "method": "memory.search",
-  "params": { "chat_id": "c1", "query": "deploy", "within_hours": 3 }
+  "method": "sessions.search",
+  "params": { "session_id": "c1", "query": "deploy", "within_hours": 3 }
 }
 ```
 
 ## Response and field meanings
 
-Same-chat result contains results[] with ref, score, why and card. score is a ranking value, not a calibrated probability. Cross-chat result instead includes scope and text; clients must not assume results[] exists for every scope. Resolve a same-chat ref using memory.item.
+Same-session result contains results[] with ref, score, why and card. score is a ranking value, not a calibrated probability. Cross-session result instead includes scope and text; clients must not assume results[] exists for every scope. Resolve a same-session ref using sessions.item.
 
 The following response is an illustrative shape. IDs, byte counts, timings and array contents depend on the actual request and machine; shortened nested objects are not a second schema or a measured result.
 
@@ -247,7 +247,7 @@ The following response is an illustrative shape. IDs, byte counts, timings and a
   "id": 1,
   "jsonrpc": "2.0",
   "result": {
-    "chat_id": "c1",
+    "session_id": "c1",
     "query": "deploy port",
     "results": [
       {
@@ -271,8 +271,8 @@ The following response is an illustrative shape. IDs, byte counts, timings and a
 | `-32602` / typed params | Missing required fields, wrong JSON types or unknown fields | Correct the request against this page; do not retry the same invalid payload |
 | `-32002` / principal | Required scope/owner/root authorization is absent | Inspect `error.data.needs`; use an authorized caller or permitted target |
 | `-32002` / `forbidden` | `scope` workspace / all while `config` context `cross_chat` is deny (`data.needs: "cross_chat"`) | Read the error message, correct the backend/filesystem/configuration condition, then retry deliberately |
-| `-32602` / `invalid_params` | `scope` is not chat, workspace or all, or `from` / `to` is not a time (`"kal"`, `"23 Oct"`) or `from` is not before `to` | Send dates as `YYYY-MM-DD` or `YYYY-MM-DDTHH:MM`; `error.data.example` shows one |
-| `-32010` / `event_log_unreadable` | The chat's event log could not be read | Read the error message, correct the backend/filesystem/configuration condition, then retry deliberately |
+| `-32602` / `invalid_params` | `scope` is not session, workspace or all, or `from` / `to` is not a time (`"kal"`, `"23 Oct"`) or `from` is not before `to` | Send dates as `YYYY-MM-DD` or `YYYY-MM-DDTHH:MM`; `error.data.example` shows one |
+| `-32010` / `event_log_unreadable` | The session's event log could not be read | Read the error message, correct the backend/filesystem/configuration condition, then retry deliberately |
 
 ### Invalid-field example
 
@@ -282,9 +282,9 @@ This is deliberately invalid. The extra field must be removed; it is not an alte
 {
   "jsonrpc": "2.0",
   "id": 90,
-  "method": "memory.search",
+  "method": "sessions.search",
   "params": {
-    "chat_id": "c1",
+    "session_id": "c1",
     "query": "deploy port",
     "__unknown_option": true
   }
@@ -316,9 +316,9 @@ import requests
 payload = json.loads(r'''{
   "id": 1,
   "jsonrpc": "2.0",
-  "method": "memory.search",
+  "method": "sessions.search",
   "params": {
-    "chat_id": "c1",
+    "session_id": "c1",
     "query": "deploy port"
   }
 }''')
@@ -342,9 +342,9 @@ Use an owner token only in a trusted client. Do not ship it inside a public web 
 const payload = {
   "id": 1,
   "jsonrpc": "2.0",
-  "method": "memory.search",
+  "method": "sessions.search",
   "params": {
-    "chat_id": "c1",
+    "session_id": "c1",
     "query": "deploy port"
   }
 };
@@ -362,12 +362,12 @@ console.log(reply.result);
 
 ## Limits, state and related operations
 
-Scope changes both the privacy boundary and the response shape. The CEP implementation only explicitly blocks cross-chat when configuration is deny; do not promise the chat agent’s approval UI is also invoked by this method. A zero/short result is not proof that no relevant message exists.
+Scope changes both the privacy boundary and the response shape. The CEP implementation only explicitly blocks cross-session when configuration is deny; do not promise the session agent’s approval UI is also invoked by this method. A zero/short result is not proof that no relevant message exists.
 
-- [`memory.item`](memory.item.md): use its separate documented contract.
+- [`sessions.item`](sessions.item.md): use its separate documented contract.
 - [`config.get`](../../system/config/config.get.md): use its separate documented contract.
-- [`memory.index`](memory.index.md): use its separate documented contract.
+- [`sessions.index`](sessions.index.md): use its separate documented contract.
 
 ## Implementation reference
 
-- [api/src/cep/methods/memory.rs](../../../../../api/src/cep/methods/memory.rs)
+- [api/src/cep/methods/sessions.rs](../../../../../api/src/cep/methods/sessions.rs)

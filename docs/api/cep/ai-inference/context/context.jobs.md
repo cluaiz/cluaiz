@@ -241,7 +241,7 @@ console.log(reply.result);
 This is a snapshot and can change immediately after it is read. Indexing policy lives in config section context; queue items are not tasks.get identifiers. No run_now, cancel or priority parameter exists here. Do not treat a completed background card as a new visible assistant reply.
 
 - [`config.get`](../../system/config/config.get.md): use its separate documented contract.
-- [`memory.index`](../memory/memory.index.md): use its separate documented contract.
+- [`sessions.index`](../sessions/sessions.index.md): use its separate documented contract.
 - [`context.reports`](context.reports.md): use its separate documented contract.
 
 ## Implementation reference

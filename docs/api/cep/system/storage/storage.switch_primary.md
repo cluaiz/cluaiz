@@ -4,7 +4,7 @@ transport: "POST /v1/cep"
 category: "system"
 category_title: "System & Infrastructure"
 group: "storage"
-summary: "Copies every chat to another store, checks the counts, then makes it the default primary, as a task"
+summary: "Copies every session to another store, checks the counts, then makes it the default primary, as a task"
 scope: "write"
 execution: "task"
 mcp: false
@@ -43,7 +43,7 @@ errors:
     when: "The store does not exist or keeps blobs only"
   - code: -32005
     type: "copy_incomplete"
-    when: "Some chats did not copy; the primary did not change"
+    when: "Some sessions did not copy; the primary did not change"
 ---
 
 # storage.switch_primary

@@ -1,7 +1,7 @@
 //! Saved agent conversations. Each conversation is a chat in the Engine's chat store, like a chat of
 //! the App: its messages are `app.message` events (`cluaiz_agents::memory::app_messages`), its header
 //! names it (`app.source: "cli"`, the working folder, the model, the session id), and its file
-//! checkpoints are in the chat's own folder (`<home>/memory/chats/<chat>/checkpoints/`). So
+//! checkpoints are in the chat's own folder (`<home>/memory/sessions/<session>/checkpoints/`). So
 //! `--continue` and `--resume` pick a conversation up again, and the chat lists, search and storage
 //! rules cover agent conversations too. Only text is kept: an attachment is saved as a short note.
 
@@ -43,7 +43,7 @@ fn chat_of(folder: &Path, id: &str) -> String {
 
 /// Where the checkpoints of session `id` are saved (agent/checkpoints.rs): in its chat's folder
 pub fn checkpoints_dir(folder: &Path, id: &str) -> PathBuf {
-    cluaiz_core::EnvironmentManager::current().chat_dir(&chat_of(folder, id)).join("checkpoints")
+    cluaiz_core::EnvironmentManager::current().session_dir(&chat_of(folder, id)).join("checkpoints")
 }
 
 /// A new session id: the start time, sortable
@@ -90,7 +90,7 @@ pub fn save(folder: &Path, id: &str, model: &str, history: &[ChatMessage<Vec<Pre
 }
 
 /// A saved conversation from the chat store
-fn read(chat: &str, header: &cluaiz_agents::memory::ChatHeader) -> Option<Saved> {
+fn read(chat: &str, header: &cluaiz_agents::memory::SessionHeader) -> Option<Saved> {
     let app = header.app.as_ref()?;
     let store = store_for(chat);
     let messages = app_messages::fold(&store.read_shared(chat).ok()?.events)
@@ -111,7 +111,7 @@ fn read(chat: &str, header: &cluaiz_agents::memory::ChatHeader) -> Option<Saved>
 /// The sessions of this folder, newest first
 pub fn list(folder: &Path) -> Vec<Saved> {
     let key = folder_key(folder);
-    let mut all: Vec<Saved> = cluaiz_agents::memory::all_chats(None)
+    let mut all: Vec<Saved> = cluaiz_agents::memory::all_sessions(None)
         .iter()
         .filter(|h| h.app.as_ref().is_some_and(|a| matches!(a["source"].as_str(), Some("cli" | "agent")) && a["folder_key"] == key.as_str()))
         .filter_map(|h| read(&h.id, h))

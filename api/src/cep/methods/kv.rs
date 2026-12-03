@@ -10,7 +10,7 @@ use serde_json::json;
 
 #[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
-struct ChatId {
+struct SessionId {
     /// The chat: the `session_id` its chat requests send
     chat_id: String,
 }
@@ -20,7 +20,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
         .add(
             "kv.status",
             Meta::new(Scope::Read, "Where saved KV caches are kept, the disk they use, and the saved chats (most recently used first)")
-                .example(json!({}), json!({ "directory": "C:/Users/me/.cluaiz/memory/chats", "bytes": 28774640,
+                .example(json!({}), json!({ "directory": "C:/Users/me/.cluaiz/memory/sessions", "bytes": 28774640,
                     "chats": [{ "chat_id": "c1", "bytes": 28774640, "tokens": 743, "positions": 743,
                         "model": "C:/Users/me/.cluaiz/models/chat/gemma-4-e4b/gemma-4-E4B-it-Q4_K_M.gguf",
                         "key": "C:/Users/me/.cluaiz/models/chat/gemma-4-e4b/gemma-4-E4B-it-Q4_K_M.gguf|ctx=Auto|ngl=None",
@@ -33,7 +33,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
         .add(
             "kv.delete",
             Meta::new(Scope::Write, "Forgets one chat's saved KV").destructive().example(json!({ "chat_id": "c1" }), json!({ "chat_id": "c1", "deleted": true })),
-            |_: CallCtx, _: Call, p: ChatId| async move { Ok(json!({ "chat_id": p.chat_id, "deleted": chat_memory::delete(&p.chat_id) })) },
+            |_: CallCtx, _: Call, p: SessionId| async move { Ok(json!({ "chat_id": p.chat_id, "deleted": chat_memory::delete(&p.chat_id) })) },
         )
         .add(
             "kv.clear",

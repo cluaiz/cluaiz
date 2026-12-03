@@ -1,35 +1,41 @@
 ---
-method: "memory.revoke_grants"
+method: "sessions.events"
 transport: "POST /v1/cep"
 category: "ai-inference"
 category_title: "AI & Inference Core"
-group: "memory"
-summary: "Asks again for this chat's tools (or one tool)"
-scope: "write"
+group: "sessions"
+summary: "A session's event log, oldest first"
+scope: "read"
 execution: "sync"
 mcp: true
 owner_only: false
 destructive: false
-idempotent: false
+idempotent: true
 params:
-  - name: "chat_id"
+  - name: "from_seq"
+    type: "integer | null"
+    req: false
+    desc: "First seq to return (default 1)"
+    example: 1
+  - name: "limit"
+    type: "integer | null"
+    req: false
+    desc: "Most events to return (default 500, at most 5000)"
+    example: 2
+  - name: "session_id"
     type: "string"
     req: true
-    desc: "The chat: the same value as `session_id` in chat completions"
+    desc: "The session: the same value as `session_id` in chat completions"
     example: "c1"
-  - name: "tool"
-    type: "string | null"
-    req: false
-    desc: "Only this tool; all of the chat's grants when absent"
-    example: "web-search"
 request_payload: |
   {
     "id": 1,
     "jsonrpc": "2.0",
-    "method": "memory.revoke_grants",
+    "method": "sessions.events",
     "params": {
-      "chat_id": "c1",
-      "tool": "web-search"
+      "from_seq": 1,
+      "limit": 2,
+      "session_id": "c1"
     }
   }
 response: |
@@ -37,41 +43,56 @@ response: |
     "id": 1,
     "jsonrpc": "2.0",
     "result": {
-      "chat_id": "c1",
-      "removed": 1
+      "events": [
+        {
+          "data": {
+            "role": "user",
+            "text": "Hi"
+          },
+          "kind": "message",
+          "seq": 1
+        }
+      ],
+      "next_from_seq": 3,
+      "session_id": "c1",
+      "skipped_lines": 0,
+      "total": 40
     }
   }
-errors: []
+errors:
+  - code: -32010
+    type: "event_log_unreadable"
+    when: "The session's event log could not be read"
 ---
 
-# memory.revoke_grants
+# sessions.events
 
-Remove remembered tool permission for one chat, forcing later tool use to be assessed again. This does not uninstall, detach or stop the tool, and it is narrower than deleting the chat history.
+Read the ordered event stream of a session. This is the durable/history view used for replay and incremental synchronization, not just the latest assistant message or a model inference request. The selected store may be Engine disk or an App-provided external RAM log.
 
 ## Endpoint, execution and permissions
 
 | Property | Contract |
 |---|---|
-| Wire endpoint | `POST /v1/cep`; logical method `memory.revoke_grants` |
+| Wire endpoint | `POST /v1/cep`; logical method `sessions.events` |
 | Execution | Synchronous domain result in the JSON-RPC result field |
-| Required scope | `write` |
-| MCP facade | Not exposed by the current read-only MCP facade |
-| Side effects | Updates the state described below |
+| Required scope | `read` |
+| MCP facade | Eligible for the current read-only MCP facade |
+| Side effects | Read/control behavior described below; this scope alone is not a promise of zero side effects |
 
 Send a Bearer token when API authentication is enabled. Authentication failures are HTTP 401; ordinary CEP method errors are JSON-RPC error objects, normally with HTTP 200. A successful HTTP status alone does not prove the operation succeeded. See [the common CEP contract](../../README.md).
 
 ## How it works
 
-1. Select all grants or a named tool’s grants for chat_id
-2. Revoke the selected remembered grants
-3. Append a revocation event when something changed and return the count
+1. Read the session event store and count its readable events
+2. Keep events whose sequence is at least from_seq, then take the requested limit
+3. Return events, parse-skip diagnostics and the next sequence cursor
 
 ```mermaid
 flowchart TD
     C["Client request"] --> A["Authentication, principal and typed params"]
-    A --> P0["Select all grants or a named tool’s grants for chat_id"]
-    P0 --> P1["Revoke the selected remembered grants"]
-    P1 --> P2["Append a revocation event when something changed and return the count"]
+    A --> P0["Read the session event store and count its readable events"]
+    P0 --> P1["Keep events whose sequence is at least from_seq, then take the requested limit"]
+    P1 --> P2["Return events, parse-skip diagnostics and the next sequence cursor"]
     P2 --> R["JSON-RPC result or explicit error"]
 ```
 
@@ -79,8 +100,9 @@ flowchart TD
 
 | Parameter | Type | Required | Meaning, default and constraints |
 |---|---|---|---|
-| `chat_id` | string | Yes | The chat: the same value as `session_id` in chat completions Use the same chat_id that the client sends as session_id to chat completions. A stream id, note id or title is not a chat id. |
-| `tool` | string \| null | No | Only this tool; all of the chat's grants when absent Omitted: all remembered grants of this chat. Present: only the exact tool id. |
+| `session_id` | string | Yes | The session: the same value as `session_id` in chat completions Use the same session_id that the client sends as session_id to chat completions. A stream id, note id or title is not a session id. |
+| `from_seq` | integer \| null | No | First seq to return (default 1) Defaults to 1; inclusive lower sequence bound. Use next_from_seq from the preceding response. |
+| `limit` | integer \| null | No | Most events to return (default 500, at most 5000) Defaults to 500; capped at 5000. A value of 0 requests no events, not an unlimited page. |
 
 Unknown top-level method parameters are rejected. `params._meta` is protocol metadata, not a domain option; approval retries must preserve the same method and domain parameters. Where a parameter is optional, omission follows the method-specific rules above rather than implying a universal zero or empty-string default.
 
@@ -96,48 +118,35 @@ This request uses the documented selection. Read the result semantics below befo
 {
   "jsonrpc": "2.0",
   "id": 1,
-  "method": "memory.revoke_grants",
+  "method": "sessions.events",
   "params": {
-    "chat_id": "c1",
-    "tool": "web-search"
+    "session_id": "c1",
+    "from_seq": 1,
+    "limit": 2
   }
 }
 ```
 
-### 2. Revoke one tool
+### 2. Continue a small page
 
-Other remembered tools in the same conversation remain unchanged.
+Use the previous cursor; sequences start at 1 and the filter is inclusive.
 
 ```json
 {
   "jsonrpc": "2.0",
   "id": 2,
-  "method": "memory.revoke_grants",
+  "method": "sessions.events",
   "params": {
-    "chat_id": "c1",
-    "tool": "web-search"
-  }
-}
-```
-
-### 3. Revoke every remembered tool in the chat
-
-Only this conversation is targeted.
-
-```json
-{
-  "jsonrpc": "2.0",
-  "id": 3,
-  "method": "memory.revoke_grants",
-  "params": {
-    "chat_id": "c1"
+    "session_id": "c1",
+    "from_seq": 3,
+    "limit": 2
   }
 }
 ```
 
 ## Response and field meanings
 
-removed counts grants actually revoked. Zero is a valid result when no matching live grant exists. The returned chat_id identifies the conversation whose remembered permission changed.
+total is the count read from the log before paging, not the returned page length. events is oldest first. skipped_lines reports malformed log lines skipped by the store. next_from_seq is last returned seq + 1 when the page reaches limit; otherwise null. A full last page can require one more request to discover the end.
 
 The following response is an illustrative shape. IDs, byte counts, timings and array contents depend on the actual request and machine; shortened nested objects are not a second schema or a measured result.
 
@@ -146,8 +155,20 @@ The following response is an illustrative shape. IDs, byte counts, timings and a
   "id": 1,
   "jsonrpc": "2.0",
   "result": {
-    "chat_id": "c1",
-    "removed": 1
+    "session_id": "c1",
+    "events": [
+      {
+        "data": {
+          "role": "user",
+          "text": "Hi"
+        },
+        "kind": "message",
+        "seq": 1
+      }
+    ],
+    "next_from_seq": 3,
+    "skipped_lines": 0,
+    "total": 40
   }
 }
 ```
@@ -159,6 +180,7 @@ The following response is an illustrative shape. IDs, byte counts, timings and a
 | HTTP 401 | Missing/invalid token while authentication is enabled | Supply the configured token; a CEP params change cannot repair authentication |
 | `-32602` / typed params | Missing required fields, wrong JSON types or unknown fields | Correct the request against this page; do not retry the same invalid payload |
 | `-32002` / principal | Required scope/owner/root authorization is absent | Inspect `error.data.needs`; use an authorized caller or permitted target |
+| `-32010` / `event_log_unreadable` | The session's event log could not be read | Read the error message, correct the backend/filesystem/configuration condition, then retry deliberately |
 
 ### Invalid-field example
 
@@ -168,10 +190,11 @@ This is deliberately invalid. The extra field must be removed; it is not an alte
 {
   "jsonrpc": "2.0",
   "id": 90,
-  "method": "memory.revoke_grants",
+  "method": "sessions.events",
   "params": {
-    "chat_id": "c1",
-    "tool": "web-search",
+    "session_id": "c1",
+    "from_seq": 1,
+    "limit": 2,
     "__unknown_option": true
   }
 }
@@ -202,10 +225,11 @@ import requests
 payload = json.loads(r'''{
   "id": 1,
   "jsonrpc": "2.0",
-  "method": "memory.revoke_grants",
+  "method": "sessions.events",
   "params": {
-    "chat_id": "c1",
-    "tool": "web-search"
+    "session_id": "c1",
+    "from_seq": 1,
+    "limit": 2
   }
 }''')
 response = requests.post(
@@ -228,10 +252,11 @@ Use an owner token only in a trusted client. Do not ship it inside a public web 
 const payload = {
   "id": 1,
   "jsonrpc": "2.0",
-  "method": "memory.revoke_grants",
+  "method": "sessions.events",
   "params": {
-    "chat_id": "c1",
-    "tool": "web-search"
+    "session_id": "c1",
+    "from_seq": 1,
+    "limit": 2
   }
 };
 const response = await fetch("http://127.0.0.1:8000/v1/cep", {
@@ -248,12 +273,12 @@ console.log(reply.result);
 
 ## Limits, state and related operations
 
-Revocation applies to remembered authorization, not necessarily a tool call already in progress. It does not remove pending approval records or reset another conversation. The revocation is logged when entries were removed so replay should not restore them.
+A replay page is not a transaction snapshot across later writes. Preserve event seq and kind/data; do not assume every event is a visible session message. Larger history can require multiple requests. This endpoint does not regenerate answers or search other sessions.
 
-- [`memory.grants`](memory.grants.md): use its separate documented contract.
-- [`approvals.approve`](../../agents-tools/approvals/approvals.approve.md): use its separate documented contract.
-- [`chat.set_tools`](../chat/chat.set_tools.md): use its separate documented contract.
+- [`sessions.export`](sessions.export.md): use its separate documented contract.
+- [`sessions.index`](sessions.index.md): use its separate documented contract.
+- [`sessions.item`](sessions.item.md): use its separate documented contract.
 
 ## Implementation reference
 
-- [api/src/cep/methods/memory.rs](../../../../../api/src/cep/methods/memory.rs)
+- [api/src/cep/methods/sessions.rs](../../../../../api/src/cep/methods/sessions.rs)

@@ -239,7 +239,7 @@ console.log(reply.result);
 A model with thinking disabled or without native reasoning support returns reasoning_unavailable. This is not a request to cancel the answer or to edit the model’s private reasoning text. Do not retry the same unavailable control indefinitely.
 
 - [`chat.tools`](chat.tools.md): use its separate documented contract.
-- [`memory.events`](../memory/memory.events.md): use its separate documented contract.
+- [`sessions.events`](../sessions/sessions.events.md): use its separate documented contract.
 
 ## Implementation reference
 

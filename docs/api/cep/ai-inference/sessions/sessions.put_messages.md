@@ -1,10 +1,10 @@
 ---
-method: "memory.put_messages"
+method: "sessions.put_messages"
 transport: "POST /v1/cep"
 category: "ai-inference"
 category_title: "AI & Inference Core"
-group: "memory"
-summary: "Saves the app's messages of a chat: new and changed ones become new events; nothing is rewritten"
+group: "sessions"
+summary: "Saves the app's messages of a session: new and changed ones become new events; nothing is rewritten"
 scope: "write"
 execution: "sync"
 mcp: true
@@ -12,11 +12,6 @@ owner_only: false
 destructive: false
 idempotent: true
 params:
-  - name: "chat_id"
-    type: "string"
-    req: true
-    desc: "The chat: the same value as `session_id` in chat completions"
-    example: "c1"
   - name: "messages"
     type: "any[]"
     req: true
@@ -25,8 +20,13 @@ params:
   - name: "replace"
     type: "boolean"
     req: false
-    desc: "The list is the whole chat: messages missing from it are deleted from the view"
+    desc: "The list is the whole session: messages missing from it are deleted from the view"
     example: null
+  - name: "session_id"
+    type: "string"
+    req: true
+    desc: "The session: the same value as `session_id` in chat completions"
+    example: "c1"
   - name: "write_id"
     type: "string | null"
     req: false
@@ -36,9 +36,8 @@ request_payload: |
   {
     "id": 1,
     "jsonrpc": "2.0",
-    "method": "memory.put_messages",
+    "method": "sessions.put_messages",
     "params": {
-      "chat_id": "c1",
       "messages": [
         {
           "id": "m1",
@@ -46,6 +45,7 @@ request_payload: |
           "text": "Hi"
         }
       ],
+      "session_id": "c1",
       "write_id": "w_81f2"
     }
   }
@@ -54,7 +54,7 @@ response: |
     "id": 1,
     "jsonrpc": "2.0",
     "result": {
-      "chat_id": "c1",
+      "session_id": "c1",
       "total": 1,
       "written": 1
     }
@@ -67,10 +67,10 @@ errors:
     type: "too_large"
     when: "More than 100 000 messages"
   - code: -32010
-    type: "chat_store_unavailable"
-    when: "The chat's store could not be reached"
+    type: "session_store_unavailable"
+    when: "The session's store could not be reached"
 ---
 
-# memory.put_messages
+# sessions.put_messages
 
-Saves the app's messages of a chat. Each message object needs a string `id`; a new or changed message becomes one `app.message` event, an unchanged one writes nothing, and with `replace: true` a message missing from the list gets a deletion event. Nothing is rewritten. Send the same `write_id` when retrying after a network error, so the first attempt's events are not stored twice. When the chat's remote store cannot be read at that moment, the messages are queued as sent and deletions wait for the next save.
+Saves the app's messages of a session. Each message object needs a string `id`; a new or changed message becomes one `app.message` event, an unchanged one writes nothing, and with `replace: true` a message missing from the list gets a deletion event. Nothing is rewritten. Send the same `write_id` when retrying after a network error, so the first attempt's events are not stored twice. When the session's remote store cannot be read at that moment, the messages are queued as sent and deletions wait for the next save.

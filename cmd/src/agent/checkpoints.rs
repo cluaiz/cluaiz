@@ -54,7 +54,7 @@ struct SavedFile {
 impl Checkpoints {
     /// The checkpoints of one conversation, with the ones saved before (after --continue)
     pub fn open(dir: PathBuf) -> Self {
-        // `<home>/memory/chats/<chat>/checkpoints`: the other chats are two levels up
+        // `<home>/memory/sessions/<session>/checkpoints`: the other chats are two levels up
         if let Some(chats) = dir.parent().and_then(Path::parent) {
             remove_old(chats);
         }

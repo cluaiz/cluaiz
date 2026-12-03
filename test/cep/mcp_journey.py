@@ -45,7 +45,7 @@ def journey(results, call):
     check(results, "write method refused", denied["isError"] and "forbidden" in denied["content"][0]["text"], denied["content"][0]["text"][:90])
     bad = call({"jsonrpc": "2.0", "id": 5, "method": "tools/call", "params": {"name": "system.infoo", "arguments": {}}})
     check(results, "unknown tool", bad.get("error", {}).get("code") == -32602, bad.get("error"))
-    wrong = call({"jsonrpc": "2.0", "id": 6, "method": "tools/call", "params": {"name": "memory.events", "arguments": {"chat": "x"}}})["result"]
+    wrong = call({"jsonrpc": "2.0", "id": 6, "method": "tools/call", "params": {"name": "sessions.events", "arguments": {"chat": "x"}}})["result"]
     check(results, "invalid arguments back to model", wrong["isError"] and "-32602" in wrong["content"][0]["text"], wrong["content"][0]["text"][:90])
 
 

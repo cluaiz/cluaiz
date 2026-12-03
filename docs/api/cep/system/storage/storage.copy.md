@@ -4,7 +4,7 @@ transport: "POST /v1/cep"
 category: "system"
 category_title: "System & Infrastructure"
 group: "storage"
-summary: "Copies chats from one store to another and checks each copy, as a task (pull from a replica on a new machine)"
+summary: "Copies sessions from one store to another and checks each copy, as a task (pull from a replica on a new machine)"
 scope: "write"
 execution: "task"
 mcp: false
@@ -12,16 +12,16 @@ owner_only: true
 destructive: false
 idempotent: false
 params:
-  - name: "chat_ids"
-    type: "array | null"
-    req: false
-    desc: "Only these chats (all chats of `from` when left out)"
-    example: null
   - name: "from"
     type: "string"
     req: true
     desc: "Store to copy from"
     example: "team-pg"
+  - name: "session_ids"
+    type: "array | null"
+    req: false
+    desc: "Only these sessions (all sessions of `from` when left out)"
+    example: null
   - name: "to"
     type: "string"
     req: true
@@ -50,7 +50,7 @@ response: |
   }
 errors:
   - code: -32010
-    type: "chat_store_unavailable"
+    type: "session_store_unavailable"
     when: "A store could not be reached"
 ---
 

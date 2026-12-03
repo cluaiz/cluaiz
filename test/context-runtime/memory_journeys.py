@@ -4,7 +4,7 @@ isolated Engine.
     python memory_journeys.py --exe target/release/cluaiz.exe --home <test home> --workspace <fixture> \
         [--model gemma-4-e4b-it-gguf-Q4_K_M] [--only MEM3,MEM5]
 
-MEM3 and MEM5 import a chat with times and tool steps of their own (CEP `memory.import`),
+MEM3 and MEM5 import a chat with times and tool steps of their own (CEP `sessions.import`),
 so their checks do not depend on the model. MEM6 changes `cross_chat` with
 CEP `config.set` (section context) and sets it back after. The fixture folder holds notes.txt
 ("The secret word is MANGO-42.").
@@ -57,7 +57,7 @@ def import_chat(engine, chat, items):
             fields = dict(fields, pos=pos, source="client" if fields["role"] == "user" else "engine")
             pos += 1
         events.append(dict(event, **fields))
-    return engine.cep("memory.import", chat_id=chat, events=events)
+    return engine.cep("sessions.import", chat_id=chat, events=events)
 
 
 def user(at, text):
@@ -93,11 +93,11 @@ def mem3(engine):
                                ("¿qué puerto usamos?", 2, ("9090", "7070")),
                                ("deploy port", 0, ("7070", "5050"))]:
         day = (today - timedelta(days=back)).strftime("%Y-%m-%d")
-        results = engine.cep("memory.search", chat_id=chat, query=query, limit=5, **{"from": day, "to": day})["results"]
-        texts = [engine.cep("memory.item", chat_id=chat, ref=r["ref"]).get("text", "") for r in results]
+        results = engine.cep("sessions.search", chat_id=chat, query=query, limit=5, **{"from": day, "to": day})["results"]
+        texts = [engine.cep("sessions.item", chat_id=chat, ref=r["ref"]).get("text", "") for r in results]
         rows.append((f"search {query!r} {day}", any(days[back] in t for t in texts) and not any(o in t for t in texts for o in other)))
     try:
-        engine.cep("memory.search", chat_id=chat, query="port", **{"from": "kal"})
+        engine.cep("sessions.search", chat_id=chat, query="port", **{"from": "kal"})
         rows.append(("search from='kal' refused", False))
     except CepCallError as e:
         rows.append(("search from='kal' refused", e.code == -32602))
@@ -113,7 +113,7 @@ def mem3(engine):
         right = "7070" in r["text"] and not any(o in r["text"] for o in ("9090", "5050"))
         rows.append((f"model {question[:24]!r} (date {'sent' if dated else 'not sent'})", right))
         print(f"      {question[:40]!r}: calls {[(c['name'], c['arguments']) for c in r['calls']]} answer {r['text'][-80:]!r}", flush=True)
-    engine.cep("memory.delete", chat_id=chat)
+    engine.cep("sessions.delete", chat_id=chat)
     return all(ok for _, ok in rows), "; ".join(f"{q} {'ok' if ok else 'WRONG'}" for q, ok in rows)
 
 
@@ -138,7 +138,7 @@ def mem5(engine):
     levels = [x.get("level") for x in recalled.get("recalled", [])]
     in_prompt = "returned: stdout: checksum ZEBRA-7781" in prompt
     answer = answer_of(r)
-    engine.cep("memory.delete", chat_id=chat)
+    engine.cep("sessions.delete", chat_id=chat)
     ok = in_prompt and "tool_only" in levels and "ZEBRA-7781" in answer
     return ok, f"{imported.get('cards')} cards; levels {levels}; result in prompt {in_prompt}; answer {answer[-100:]!r}"
 
@@ -165,7 +165,7 @@ def mem6(engine):
         r = engine.stream(dict(body(question, chats["deny"]), stream=True))
         search_status = None
         try:
-            engine.cep("memory.search", chat_id=session("x"), query="codename", scope="all")
+            engine.cep("sessions.search", chat_id=session("x"), query="codename", scope="all")
         except CepCallError as e:
             search_status = e.code
         rows["deny"] = (code not in r["text"] and search_status == -32002, [c["name"] for c in r["calls"]], search_status)
@@ -180,7 +180,7 @@ def mem6(engine):
     finally:
         _set_cross_chat(engine, before)
         for chat in (first, *chats.values()):
-            engine.cep("memory.delete", chat_id=chat)
+            engine.cep("sessions.delete", chat_id=chat)
     ok = rows["allow"][0] and rows["deny"][0] and rows["ask+reject"][0]
     return ok, f"code {code}; " + "; ".join(f"{k}: {v}" for k, v in rows.items())
 
@@ -234,9 +234,9 @@ def enr1(engine):
             r = engine.chat(dict(body("", chat, max_tokens=20), messages=history))
             context = engine_context(r)
             reused[indexer] = context.get("prompt_tokens", 0) - context.get("processed_tokens", 0)
-            card = [c for c in engine.cep("memory.index", chat_id=chat)["cards"] if c.get("enrichment")]
+            card = [c for c in engine.cep("sessions.index", chat_id=chat)["cards"] if c.get("enrichment")]
             details.append(f"{indexer}: job {outcome}, card {bool(card)}, processed {context.get('processed_tokens')} of {context.get('prompt_tokens')}")
-            engine.cep("memory.delete", chat_id=chat)
+            engine.cep("sessions.delete", chat_id=chat)
     finally:
         engine.cep("config.set", section="context", patch={"indexer": before})
     # As much from the cache as without the job: the job's own prompt left no trace in the KV.
@@ -278,7 +278,7 @@ def perf5(engine):
         running = engine.cep("context.jobs").get("running")
         during = _ttft(engine, probe())
         outcome = _wait_job(engine, chat, 30)[0]
-        engine.cep("memory.delete", chat_id=chat)
+        engine.cep("sessions.delete", chat_id=chat)
     finally:
         engine.cep("config.set", section="context", patch={"indexer": before})
     extra_ms = round((during - normal) * 1000)
@@ -307,7 +307,7 @@ def c2(engine):
     # No tool is bound or suggested now: the call can only be in the prompt as the earlier step
     reattached = "read_text_file" in prompt and "The secret word is MANGO-42" in prompt
     answer = answer_of(r3)
-    engine.cep("memory.delete", chat_id=chat)
+    engine.cep("sessions.delete", chat_id=chat)
     ok = any("read_text_file" in c["name"] for c in r["calls"]) and reattached and "MANGO-42" in answer
     return ok, f"first calls {[c['name'] for c in r['calls']]}; step in the 4th prompt {reattached}; answer {answer[-100:]!r}"
 
@@ -341,7 +341,7 @@ def ext1(engine):
     on_disk = bool(stem_hits) or (notes_file.exists() and "Helix" in notes_file.read_text(encoding="utf-8", errors="ignore"))
     seqs = [e.get("seq") for e in got]
     ok = "card_enrichment" in kinds and note is not None and not on_disk and seqs == sorted(set(seqs))
-    engine.cep("memory.delete", chat_id=chat)
+    engine.cep("sessions.delete", chat_id=chat)
     return ok, (f"card job {card_job}; event kinds {sorted(set(kinds))}; note {note and note.get('text')!r} "
                 f"({note and note.get('status')}); seqs unique and in order {seqs == sorted(set(seqs))}; on disk {on_disk}")
 
@@ -374,7 +374,7 @@ def _tell(engine, text, policy, tokens=400):
     request.pop("think_mode")
     r = engine.chat(request)
     calls = [e for e in (r.get("engine") or {}).get("tool_events") or [] if (e.get("function") or {}).get("name") in ("remember", "forget")]
-    engine.cep("memory.delete", chat_id=chat)
+    engine.cep("sessions.delete", chat_id=chat)
     return answer_of(r), calls
 
 
@@ -431,7 +431,7 @@ def _with_message(engine, text, policy):
     """The notes that went with one message (a new chat)"""
     chat = session("recall")
     r = engine.chat(body(text, chat, max_tokens=30, context_policy=policy))
-    engine.cep("memory.delete", chat_id=chat)
+    engine.cep("sessions.delete", chat_id=chat)
     ids = (engine_context(r).get("plan") or r.get("context_report", {}).get("plan") or {}).get("notes", {}).get("with_message", [])
     by_id = {n["id"]: n["text"] for n in engine.cep("notes.list")["notes"]}
     return [by_id.get(i, i) for i in ids]

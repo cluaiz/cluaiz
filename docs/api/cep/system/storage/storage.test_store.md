@@ -37,7 +37,7 @@ response: |
   }
 errors:
   - code: -32010
-    type: "chat_store_unavailable"
+    type: "session_store_unavailable"
     when: "The store could not be reached"
 ---
 

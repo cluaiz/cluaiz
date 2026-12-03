@@ -1,4 +1,4 @@
-//! A chat's visible transcript from its events, and the events a client request adds to it.
+//! A session's visible transcript from its events, and the events a client request adds to it.
 //!
 //! Client messages are matched to the logged transcript by position and key (the client's message
 //! `id`, else a hash of role and text): a new one becomes `message`, a changed one
@@ -40,7 +40,7 @@ pub fn message_key(role: &str, text: &str, id: Option<&str>) -> String {
     format!("h:{:016x}", hasher.finish())
 }
 
-/// The visible transcript (position → message) from the chat's events
+/// The visible transcript (position → message) from the session's events
 pub fn transcript(events: &[Event]) -> BTreeMap<u64, Logged> {
     let mut slots = BTreeMap::new();
     for event in events {
@@ -117,8 +117,8 @@ pub enum Change {
     Retracted(usize, String),
 }
 
-/// The changes a client request makes to the chat's events, from its messages borrowed: a long
-/// chat sends every message with every request, so nothing is copied for the ones that match
+/// The changes a client request makes to the session's events, from its messages borrowed: a long
+/// session sends every message with every request, so nothing is copied for the ones that match
 pub fn changes(events: &[Event], messages: &[SentRef]) -> Vec<Change> {
     // Positions are dense (0, 1, 2, …): a slot per position
     let mut slots: Vec<Option<LoggedRef>> = Vec::with_capacity(messages.len());
@@ -227,7 +227,7 @@ mod tests {
         let events: Vec<Event> = events
             .iter()
             .enumerate()
-            .map(|(i, e)| Event { v: 1, id: format!("ev{i}"), chat: "c".into(), seq: i as u64 + 1, ts: String::new(), kind: e.kind.clone(), data: e.data.clone() })
+            .map(|(i, e)| Event { v: 1, id: format!("ev{i}"), session: "c".into(), seq: i as u64 + 1, ts: String::new(), kind: e.kind.clone(), data: e.data.clone() })
             .collect();
         transcript(&events)
     }
@@ -258,7 +258,7 @@ mod tests {
         let events: Vec<Event> = first
             .iter()
             .enumerate()
-            .map(|(i, e)| Event { v: 1, id: format!("ev{i}"), chat: "c".into(), seq: i as u64 + 1, ts: String::new(), kind: e.kind.clone(), data: e.data.clone() })
+            .map(|(i, e)| Event { v: 1, id: format!("ev{i}"), session: "c".into(), seq: i as u64 + 1, ts: String::new(), kind: e.kind.clone(), data: e.data.clone() })
             .collect();
         // Role case does not count; an edit and a new message do
         let sent: Vec<SentRef> = vec![("User", "hi", None), ("assistant", "hello", None), ("user", "README padho", None), ("assistant", "ok", None)];
@@ -284,7 +284,7 @@ mod tests {
             events
                 .iter()
                 .enumerate()
-                .map(|(i, e)| Event { v: 1, id: format!("ev{i}"), chat: "c".into(), seq: i as u64 + 1, ts: String::new(), kind: e.kind.clone(), data: e.data.clone() })
+                .map(|(i, e)| Event { v: 1, id: format!("ev{i}"), session: "c".into(), seq: i as u64 + 1, ts: String::new(), kind: e.kind.clone(), data: e.data.clone() })
                 .collect()
         };
         let pending = unindexed_turns(&as_events(&events));

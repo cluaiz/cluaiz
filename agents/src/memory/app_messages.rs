@@ -1,5 +1,5 @@
-//! The App's view of a chat, kept in the chat's own event log: each message object as the App
-//! shows it (attachments, tool steps, thinking, reactions, telemetry), so the chat lives in one
+//! The App's view of a session, kept in the session's own event log: each message object as the App
+//! shows it (attachments, tool steps, thinking, reactions, telemetry), so the session lives in one
 //! place for the Engine and the App. A change is a new event; nothing is rewritten.
 //!
 //! - `app.message` `{msg_id, message}`: a message, or its newer version (same `msg_id`)

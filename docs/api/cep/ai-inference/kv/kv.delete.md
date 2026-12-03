@@ -224,7 +224,7 @@ console.log(reply.result);
 The cache helper records successful file removals and can return false for missing or unremovable files without a dedicated exception. This is not chat.cancel and does not promise to erase a currently active in-memory KV state. Event logs, Chat Map and notes are separate.
 
 - [`kv.status`](kv.status.md): use its separate documented contract.
-- [`memory.delete`](../memory/memory.delete.md): use its separate documented contract.
+- [`sessions.delete`](../sessions/sessions.delete.md): use its separate documented contract.
 - [`kv.clear`](kv.clear.md): use its separate documented contract.
 
 ## Implementation reference

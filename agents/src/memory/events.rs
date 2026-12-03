@@ -1,4 +1,4 @@
-//! Events of a chat's log. Every event is one JSON line: `v`, `id`, `chat`, `seq`, `ts`, `kind`
+//! Events of a session's log. Every event is one JSON line: `v`, `id`, `session`, `seq`, `ts`, `kind`
 //! and the kind's own fields.
 //!
 //! Kinds: `message` (user, assistant or system), `message.edited`, `message.retracted`,
@@ -14,8 +14,8 @@ pub const EVENT_VERSION: u32 = 1;
 pub struct Event {
     pub v: u32,
     pub id: String,
-    pub chat: String,
-    /// Position in the chat's log, from 1
+    pub session: String,
+    /// Position in the session's log, from 1
     pub seq: u64,
     /// RFC 3339, UTC
     pub ts: String,

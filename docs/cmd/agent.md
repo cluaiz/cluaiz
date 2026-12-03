@@ -396,7 +396,7 @@ every later one, and the conversation goes back to the same point. `/diff` shows
 last request's files.
 
 Checkpoints are saved with the conversation, in its chat folder
-`~/.cluaiz/memory/chats/<chat>/checkpoints/<n>/` (the content of each file before the
+`~/.cluaiz/memory/sessions/<session>/checkpoints/<n>/` (the content of each file before the
 request, byte for byte), so `/undo` and `/rewind` work after the agent is closed and opened again
 with `--continue` or `--resume`. The last 50 checkpoints of a conversation are kept; a file over
 10 MB is not kept (the line after the request says so), and checkpoints of conversations untouched
@@ -406,7 +406,7 @@ commit by itself: ask it to, and the `git commit` command asks you first like an
 ## Saved conversations
 
 Every conversation is saved after each request as a chat of the Engine, in
-`~/.cluaiz/memory/chats/<chat>/` (text only: attachments are saved as a note), with the working
+`~/.cluaiz/memory/sessions/<session>/` (text only: attachments are saved as a note), with the working
 folder in its header, so the App's chat list and search see agent conversations too.
 
 ```sh

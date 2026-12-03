@@ -92,7 +92,7 @@ The pages are written and checked by `api/tests/cep_docs.rs`. A change to a meth
 ← {"jsonrpc":"2.0","id":1,"result":{"path":"D:/work/notes.txt","size":5,"binary":false,"text":"hello"}}
 ```
 
-- **`method`** is `group.verb`: `fs.read`, `memory.events`, `tools.clear_cache`.
+- **`method`** is `group.verb`: `fs.read`, `sessions.events`, `tools.clear_cache`.
 - **`params`** is always an object, by name. An unknown or misspelt field is an error, never silently ignored.
 - **`params._meta`** carries protocol data: `approval` (an approval id) and `trace` (your own id for logs).
 - **`result`** is the data itself, with no `status` / `success` / `message` wrapper. Success is the presence of `result`.

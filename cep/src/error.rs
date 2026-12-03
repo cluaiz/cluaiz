@@ -87,7 +87,7 @@ impl CepError {
         )
     }
 
-    /// `kind` is the stable type, for example "file_not_found" or "chat_not_found"
+    /// `kind` is the stable type, for example "file_not_found" or "session_not_found"
     pub fn not_found(kind: &str, message: impl Into<String>) -> Self {
         Self::typed(NOT_FOUND, kind, message, Value::Null)
     }

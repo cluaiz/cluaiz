@@ -37,7 +37,7 @@ response: |
           "tokens": 743
         }
       ],
-      "directory": "C:/Users/me/.cluaiz/memory/chats"
+      "directory": "C:/Users/me/.cluaiz/memory/sessions"
     }
   }
 errors: []
@@ -123,7 +123,7 @@ The following response is an illustrative shape. IDs, byte counts, timings and a
         "tokens": 743
       }
     ],
-    "directory": "C:/Users/me/.cluaiz/memory/chats"
+    "directory": "C:/Users/me/.cluaiz/memory/sessions"
   }
 }
 ```

@@ -479,92 +479,92 @@
           {
             "slug": "cep-memory-overview",
             "title": "memory: overview",
-            "file_path": "docs/api/cep/ai-inference/memory/README.md"
+            "file_path": "docs/api/cep/ai-inference/sessions/README.md"
           },
           {
             "slug": "cep-memory-chats",
-            "title": "memory.chats",
-            "file_path": "docs/api/cep/ai-inference/memory/memory.chats.md"
+            "title": "sessions.list",
+            "file_path": "docs/api/cep/ai-inference/sessions/sessions.list.md"
           },
           {
             "slug": "cep-memory-delete",
-            "title": "memory.delete",
-            "file_path": "docs/api/cep/ai-inference/memory/memory.delete.md"
+            "title": "sessions.delete",
+            "file_path": "docs/api/cep/ai-inference/sessions/sessions.delete.md"
           },
           {
             "slug": "cep-memory-events",
-            "title": "memory.events",
-            "file_path": "docs/api/cep/ai-inference/memory/memory.events.md"
+            "title": "sessions.events",
+            "file_path": "docs/api/cep/ai-inference/sessions/sessions.events.md"
           },
           {
             "slug": "cep-memory-export",
-            "title": "memory.export",
-            "file_path": "docs/api/cep/ai-inference/memory/memory.export.md"
+            "title": "sessions.export",
+            "file_path": "docs/api/cep/ai-inference/sessions/sessions.export.md"
           },
           {
             "slug": "cep-memory-get-blob",
-            "title": "memory.get_blob",
-            "file_path": "docs/api/cep/ai-inference/memory/memory.get_blob.md"
+            "title": "sessions.get_blob",
+            "file_path": "docs/api/cep/ai-inference/sessions/sessions.get_blob.md"
           },
           {
             "slug": "cep-memory-grants",
-            "title": "memory.grants",
-            "file_path": "docs/api/cep/ai-inference/memory/memory.grants.md"
+            "title": "sessions.grants",
+            "file_path": "docs/api/cep/ai-inference/sessions/sessions.grants.md"
           },
           {
             "slug": "cep-memory-header",
-            "title": "memory.header",
-            "file_path": "docs/api/cep/ai-inference/memory/memory.header.md"
+            "title": "sessions.header",
+            "file_path": "docs/api/cep/ai-inference/sessions/sessions.header.md"
           },
           {
             "slug": "cep-memory-import",
-            "title": "memory.import",
-            "file_path": "docs/api/cep/ai-inference/memory/memory.import.md"
+            "title": "sessions.import",
+            "file_path": "docs/api/cep/ai-inference/sessions/sessions.import.md"
           },
           {
             "slug": "cep-memory-index",
-            "title": "memory.index",
-            "file_path": "docs/api/cep/ai-inference/memory/memory.index.md"
+            "title": "sessions.index",
+            "file_path": "docs/api/cep/ai-inference/sessions/sessions.index.md"
           },
           {
             "slug": "cep-memory-item",
-            "title": "memory.item",
-            "file_path": "docs/api/cep/ai-inference/memory/memory.item.md"
+            "title": "sessions.item",
+            "file_path": "docs/api/cep/ai-inference/sessions/sessions.item.md"
           },
           {
             "slug": "cep-memory-messages",
-            "title": "memory.messages",
-            "file_path": "docs/api/cep/ai-inference/memory/memory.messages.md"
+            "title": "sessions.messages",
+            "file_path": "docs/api/cep/ai-inference/sessions/sessions.messages.md"
           },
           {
             "slug": "cep-memory-page",
-            "title": "memory.page",
-            "file_path": "docs/api/cep/ai-inference/memory/memory.page.md"
+            "title": "sessions.page",
+            "file_path": "docs/api/cep/ai-inference/sessions/sessions.page.md"
           },
           {
             "slug": "cep-memory-put-blob",
-            "title": "memory.put_blob",
-            "file_path": "docs/api/cep/ai-inference/memory/memory.put_blob.md"
+            "title": "sessions.put_blob",
+            "file_path": "docs/api/cep/ai-inference/sessions/sessions.put_blob.md"
           },
           {
             "slug": "cep-memory-put-messages",
-            "title": "memory.put_messages",
-            "file_path": "docs/api/cep/ai-inference/memory/memory.put_messages.md"
+            "title": "sessions.put_messages",
+            "file_path": "docs/api/cep/ai-inference/sessions/sessions.put_messages.md"
           },
           {
             "slug": "cep-memory-revoke-grants",
-            "title": "memory.revoke_grants",
-            "file_path": "docs/api/cep/ai-inference/memory/memory.revoke_grants.md"
+            "title": "sessions.revoke_grants",
+            "file_path": "docs/api/cep/ai-inference/sessions/sessions.revoke_grants.md"
           },
           {
             "slug": "cep-memory-search",
-            "title": "memory.search",
-            "file_path": "docs/api/cep/ai-inference/memory/memory.search.md"
+            "title": "sessions.search",
+            "file_path": "docs/api/cep/ai-inference/sessions/sessions.search.md"
           },
           {
             "slug": "cep-memory-set-header",
-            "title": "memory.set_header",
-            "file_path": "docs/api/cep/ai-inference/memory/memory.set_header.md"
+            "title": "sessions.set_header",
+            "file_path": "docs/api/cep/ai-inference/sessions/sessions.set_header.md"
           },
           {
             "slug": "cep-notes-confirm",
@@ -1028,8 +1028,8 @@
           },
           {
             "slug": "cep-storage-chat-config",
-            "title": "storage.chat_config",
-            "file_path": "docs/api/cep/system/storage/storage.chat_config.md"
+            "title": "storage.session_config",
+            "file_path": "docs/api/cep/system/storage/storage.session_config.md"
           },
           {
             "slug": "cep-storage-clean",

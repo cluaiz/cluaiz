@@ -259,7 +259,7 @@ Owner/admin required. Unknown/expired requests return approval_not_found and alr
 
 - [`approvals.list`](approvals.list.md): use its separate documented contract.
 - [`approvals.approve`](approvals.approve.md): use its separate documented contract.
-- [`memory.revoke_grants`](../../ai-inference/memory/memory.revoke_grants.md): use its separate documented contract.
+- [`sessions.revoke_grants`](../../ai-inference/sessions/sessions.revoke_grants.md): use its separate documented contract.
 
 ## Implementation reference
 

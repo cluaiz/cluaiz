@@ -214,7 +214,7 @@ Owner and admin scope required. Requests normally expire after five minutes. A l
 
 - [`approvals.approve`](approvals.approve.md): use its separate documented contract.
 - [`approvals.reject`](approvals.reject.md): use its separate documented contract.
-- [`memory.grants`](../../ai-inference/memory/memory.grants.md): use its separate documented contract.
+- [`sessions.grants`](../../ai-inference/sessions/sessions.grants.md): use its separate documented contract.
 
 ## Implementation reference
 

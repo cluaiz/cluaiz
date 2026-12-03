@@ -255,70 +255,70 @@
   "title": "Chat memory (memory.)",
   "description": "The event log the Engine keeps for every chat with a sessionid and the Chat Map built from it: cards, index and recall.",
   "kind": "docs",
-  "path": "docs/api/cep/ai-inference/memory/README.md",
+  "path": "docs/api/cep/ai-inference/sessions/README.md",
   "metadata": true
  },
  {
-  "title": "memory.delete",
+  "title": "sessions.delete",
   "description": "Deletes a chat's event log, ledger, saved KV, context reports and Chat Map",
   "kind": "docs",
-  "path": "docs/api/cep/ai-inference/memory/memory.delete.md",
+  "path": "docs/api/cep/ai-inference/sessions/sessions.delete.md",
   "metadata": true
  },
  {
-  "title": "memory.events",
+  "title": "sessions.events",
   "description": "A chat's event log, oldest first",
   "kind": "docs",
-  "path": "docs/api/cep/ai-inference/memory/memory.events.md",
+  "path": "docs/api/cep/ai-inference/sessions/sessions.events.md",
   "metadata": true
  },
  {
-  "title": "memory.export",
+  "title": "sessions.export",
   "description": "A chat's events and cards, for an app's own store",
   "kind": "docs",
-  "path": "docs/api/cep/ai-inference/memory/memory.export.md",
+  "path": "docs/api/cep/ai-inference/sessions/sessions.export.md",
   "metadata": true
  },
  {
-  "title": "memory.grants",
+  "title": "sessions.grants",
   "description": "Tools the user allowed for this chat, with minutes left",
   "kind": "docs",
-  "path": "docs/api/cep/ai-inference/memory/memory.grants.md",
+  "path": "docs/api/cep/ai-inference/sessions/sessions.grants.md",
   "metadata": true
  },
  {
-  "title": "memory.import",
+  "title": "sessions.import",
   "description": "Gives back a chat an app keeps itself (storage external), held in RAM only",
   "kind": "docs",
-  "path": "docs/api/cep/ai-inference/memory/memory.import.md",
+  "path": "docs/api/cep/ai-inference/sessions/sessions.import.md",
   "metadata": true
  },
  {
-  "title": "memory.index",
+  "title": "sessions.index",
   "description": "A chat's cards (one per visible message, no text), episodes, tasks and graph",
   "kind": "docs",
-  "path": "docs/api/cep/ai-inference/memory/memory.index.md",
+  "path": "docs/api/cep/ai-inference/sessions/sessions.index.md",
   "metadata": true
  },
  {
-  "title": "memory.item",
+  "title": "sessions.item",
   "description": "The exact message behind a reference (m:)",
   "kind": "docs",
-  "path": "docs/api/cep/ai-inference/memory/memory.item.md",
+  "path": "docs/api/cep/ai-inference/sessions/sessions.item.md",
   "metadata": true
  },
  {
-  "title": "memory.revokegrants",
+  "title": "sessions.revokegrants",
   "description": "Asks again for this chat's tools (or one tool)",
   "kind": "docs",
-  "path": "docs/api/cep/ai-inference/memory/memory.revoke_grants.md",
+  "path": "docs/api/cep/ai-inference/sessions/sessions.revoke_grants.md",
   "metadata": true
  },
  {
-  "title": "memory.search",
+  "title": "sessions.search",
   "description": "Messages of a chat that fit a query, or text from the other chats",
   "kind": "docs",
-  "path": "docs/api/cep/ai-inference/memory/memory.search.md",
+  "path": "docs/api/cep/ai-inference/sessions/sessions.search.md",
   "metadata": true
  },
  {

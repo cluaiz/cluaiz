@@ -4,7 +4,7 @@ transport: "POST /v1/cep"
 category: "system"
 category_title: "System & Infrastructure"
 group: "storage"
-summary: "Sets which stores keep chats: the Engine default, one project's chats or one chat"
+summary: "Sets which stores keep sessions: the Engine default, one project's sessions or one session"
 scope: "write"
 execution: "sync"
 mcp: false
@@ -15,17 +15,17 @@ params:
   - name: "id"
     type: "string | null"
     req: false
-    desc: "The project or chat id (not for `default`)"
+    desc: "The project or session id (not for `default`)"
     example: "c1"
   - name: "level"
     type: "string"
     req: true
-    desc: "`default`, `project` or `chat`"
-    example: "chat"
+    desc: "`default`, `project` or `session`"
+    example: "session"
   - name: "rule"
     type: "any"
     req: false
-    desc: "The rule; null removes a project or chat rule (it then follows the next level)"
+    desc: "The rule; null removes a project or session rule (it then follows the next level)"
     example: {"never_remote":true}
 request_payload: |
   {
@@ -34,7 +34,7 @@ request_payload: |
     "method": "storage.set_rule",
     "params": {
       "id": "c1",
-      "level": "chat",
+      "level": "session",
       "rule": {
         "never_remote": true
       }
@@ -46,7 +46,7 @@ response: |
     "jsonrpc": "2.0",
     "result": {
       "id": "c1",
-      "level": "chat",
+      "level": "session",
       "resolved": {
         "assets": null,
         "primary": "files",

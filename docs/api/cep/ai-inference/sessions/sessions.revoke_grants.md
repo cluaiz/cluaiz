@@ -1,29 +1,35 @@
 ---
-method: "memory.grants"
+method: "sessions.revoke_grants"
 transport: "POST /v1/cep"
 category: "ai-inference"
 category_title: "AI & Inference Core"
-group: "memory"
-summary: "Tools the user allowed for this chat, with minutes left"
-scope: "read"
+group: "sessions"
+summary: "Asks again for this session's tools (or one tool)"
+scope: "write"
 execution: "sync"
 mcp: true
 owner_only: false
 destructive: false
-idempotent: true
+idempotent: false
 params:
-  - name: "chat_id"
+  - name: "session_id"
     type: "string"
     req: true
-    desc: "The chat: the same value as `session_id` in chat completions"
+    desc: "The session: the same value as `session_id` in chat completions"
     example: "c1"
+  - name: "tool"
+    type: "string | null"
+    req: false
+    desc: "Only this tool; all of the session's grants when absent"
+    example: "web-search"
 request_payload: |
   {
     "id": 1,
     "jsonrpc": "2.0",
-    "method": "memory.grants",
+    "method": "sessions.revoke_grants",
     "params": {
-      "chat_id": "c1"
+      "session_id": "c1",
+      "tool": "web-search"
     }
   }
 response: |
@@ -31,46 +37,41 @@ response: |
     "id": 1,
     "jsonrpc": "2.0",
     "result": {
-      "chat_id": "c1",
-      "grants": [
-        {
-          "minutes_left": 42,
-          "tool": "web-search"
-        }
-      ]
+      "removed": 1,
+      "session_id": "c1"
     }
   }
 errors: []
 ---
 
-# memory.grants
+# sessions.revoke_grants
 
-Inspect the tool approvals remembered for one conversation. This is the chat-scoped remembered permission view, not a list of pending owner decisions or installed tools.
+Remove remembered tool permission for one session, forcing later tool use to be assessed again. This does not uninstall, detach or stop the tool, and it is narrower than deleting the session history.
 
 ## Endpoint, execution and permissions
 
 | Property | Contract |
 |---|---|
-| Wire endpoint | `POST /v1/cep`; logical method `memory.grants` |
+| Wire endpoint | `POST /v1/cep`; logical method `sessions.revoke_grants` |
 | Execution | Synchronous domain result in the JSON-RPC result field |
-| Required scope | `read` |
-| MCP facade | Eligible for the current read-only MCP facade |
-| Side effects | Read/control behavior described below; this scope alone is not a promise of zero side effects |
+| Required scope | `write` |
+| MCP facade | Not exposed by the current read-only MCP facade |
+| Side effects | Updates the state described below |
 
 Send a Bearer token when API authentication is enabled. Authentication failures are HTTP 401; ordinary CEP method errors are JSON-RPC error objects, normally with HTTP 200. A successful HTTP status alone does not prove the operation succeeded. See [the common CEP contract](../../README.md).
 
 ## How it works
 
-1. Load/replay the selected chat’s remembered grants
-2. Keep the grants whose lifetime is still active
-3. Return tool ids and remaining minutes
+1. Select all grants or a named tool’s grants for session_id
+2. Revoke the selected remembered grants
+3. Append a revocation event when something changed and return the count
 
 ```mermaid
 flowchart TD
     C["Client request"] --> A["Authentication, principal and typed params"]
-    A --> P0["Load/replay the selected chat’s remembered grants"]
-    P0 --> P1["Keep the grants whose lifetime is still active"]
-    P1 --> P2["Return tool ids and remaining minutes"]
+    A --> P0["Select all grants or a named tool’s grants for session_id"]
+    P0 --> P1["Revoke the selected remembered grants"]
+    P1 --> P2["Append a revocation event when something changed and return the count"]
     P2 --> R["JSON-RPC result or explicit error"]
 ```
 
@@ -78,7 +79,8 @@ flowchart TD
 
 | Parameter | Type | Required | Meaning, default and constraints |
 |---|---|---|---|
-| `chat_id` | string | Yes | The chat: the same value as `session_id` in chat completions Use the same chat_id that the client sends as session_id to chat completions. A stream id, note id or title is not a chat id. |
+| `session_id` | string | Yes | The session: the same value as `session_id` in chat completions Use the same session_id that the client sends as session_id to chat completions. A stream id, note id or title is not a session id. |
+| `tool` | string \| null | No | Only this tool; all of the session's grants when absent Omitted: all remembered grants of this session. Present: only the exact tool id. |
 
 Unknown top-level method parameters are rejected. `params._meta` is protocol metadata, not a domain option; approval retries must preserve the same method and domain parameters. Where a parameter is optional, omission follows the method-specific rules above rather than implying a universal zero or empty-string default.
 
@@ -94,31 +96,48 @@ This request uses the documented selection. Read the result semantics below befo
 {
   "jsonrpc": "2.0",
   "id": 1,
-  "method": "memory.grants",
+  "method": "sessions.revoke_grants",
   "params": {
-    "chat_id": "c1"
+    "session_id": "c1",
+    "tool": "web-search"
   }
 }
 ```
 
-### 2. Inspect a selected chat
+### 2. Revoke one tool
 
-Use the same chat id that received the remembered approval.
+Other remembered tools in the same conversation remain unchanged.
 
 ```json
 {
   "jsonrpc": "2.0",
   "id": 2,
-  "method": "memory.grants",
+  "method": "sessions.revoke_grants",
   "params": {
-    "chat_id": "conversation-with-tools"
+    "session_id": "c1",
+    "tool": "web-search"
+  }
+}
+```
+
+### 3. Revoke every remembered tool in the session
+
+Only this conversation is targeted.
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 3,
+  "method": "sessions.revoke_grants",
+  "params": {
+    "session_id": "c1"
   }
 }
 ```
 
 ## Response and field meanings
 
-grants[] entries contain tool and minutes_left. Remaining time is not the original requested lifetime. An empty array means no remembered grants remain for this chat; it does not mean no tools are installed or attached.
+removed counts grants actually revoked. Zero is a valid result when no matching live grant exists. The returned session_id identifies the conversation whose remembered permission changed.
 
 The following response is an illustrative shape. IDs, byte counts, timings and array contents depend on the actual request and machine; shortened nested objects are not a second schema or a measured result.
 
@@ -127,13 +146,8 @@ The following response is an illustrative shape. IDs, byte counts, timings and a
   "id": 1,
   "jsonrpc": "2.0",
   "result": {
-    "chat_id": "c1",
-    "grants": [
-      {
-        "minutes_left": 42,
-        "tool": "web-search"
-      }
-    ]
+    "session_id": "c1",
+    "removed": 1
   }
 }
 ```
@@ -154,9 +168,10 @@ This is deliberately invalid. The extra field must be removed; it is not an alte
 {
   "jsonrpc": "2.0",
   "id": 90,
-  "method": "memory.grants",
+  "method": "sessions.revoke_grants",
   "params": {
-    "chat_id": "c1",
+    "session_id": "c1",
+    "tool": "web-search",
     "__unknown_option": true
   }
 }
@@ -187,9 +202,10 @@ import requests
 payload = json.loads(r'''{
   "id": 1,
   "jsonrpc": "2.0",
-  "method": "memory.grants",
+  "method": "sessions.revoke_grants",
   "params": {
-    "chat_id": "c1"
+    "session_id": "c1",
+    "tool": "web-search"
   }
 }''')
 response = requests.post(
@@ -212,9 +228,10 @@ Use an owner token only in a trusted client. Do not ship it inside a public web 
 const payload = {
   "id": 1,
   "jsonrpc": "2.0",
-  "method": "memory.grants",
+  "method": "sessions.revoke_grants",
   "params": {
-    "chat_id": "c1"
+    "session_id": "c1",
+    "tool": "web-search"
   }
 };
 const response = await fetch("http://127.0.0.1:8000/v1/cep", {
@@ -231,12 +248,12 @@ console.log(reply.result);
 
 ## Limits, state and related operations
 
-This method does not grant anything and has no tool filter. Grants can expire or be revoked between a read and execution. Use approvals.list for pending requests and memory.revoke_grants to revoke remembered chat permission.
+Revocation applies to remembered authorization, not necessarily a tool call already in progress. It does not remove pending approval records or reset another conversation. The revocation is logged when entries were removed so replay should not restore them.
 
-- [`approvals.list`](../../agents-tools/approvals/approvals.list.md): use its separate documented contract.
-- [`memory.revoke_grants`](memory.revoke_grants.md): use its separate documented contract.
-- [`chat.tools`](../chat/chat.tools.md): use its separate documented contract.
+- [`sessions.grants`](sessions.grants.md): use its separate documented contract.
+- [`approvals.approve`](../../agents-tools/approvals/approvals.approve.md): use its separate documented contract.
+- [`session.set_tools`](../session/session.set_tools.md): use its separate documented contract.
 
 ## Implementation reference
 
-- [api/src/cep/methods/memory.rs](../../../../../api/src/cep/methods/memory.rs)
+- [api/src/cep/methods/sessions.rs](../../../../../api/src/cep/methods/sessions.rs)

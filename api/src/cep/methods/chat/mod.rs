@@ -34,7 +34,7 @@ struct Telemetry {
 
 #[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
-struct ChatId {
+struct SessionId {
     /// The chat (`session_id` of its chat requests)
     chat_id: String,
 }
@@ -140,7 +140,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                 json!({ "chat_id": "c1" }),
                 json!({ "chat_id": "c1", "active_tools": [{ "id": "web-search", "turns": 3 }] }),
             ),
-            |_: CallCtx, _: Call, p: ChatId| async move {
+            |_: CallCtx, _: Call, p: SessionId| async move {
                 Ok(json!({ "chat_id": p.chat_id, "active_tools": ToolsEngine::get_session_tools(&p.chat_id) }))
             },
         )

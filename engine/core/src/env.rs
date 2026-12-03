@@ -145,9 +145,9 @@ impl EnvironmentManager {
         self.models_dir().join("stt")
     }
     /// One chat's folder: its log, header, blobs, saved KV (`kv/`) and agent checkpoints
-    /// (`checkpoints/`), all in one place: `<home>/memory/chats/<chat>`
-    pub fn chat_dir(&self, chat_id: &str) -> PathBuf {
-        self.global_dir.join("memory").join("chats").join(chat_stem(chat_id))
+    /// (`checkpoints/`), all in one place: `<home>/memory/sessions/<session>`
+    pub fn session_dir(&self, chat_id: &str) -> PathBuf {
+        self.global_dir.join("memory").join("sessions").join(session_stem(chat_id))
     }
     pub fn tools_dir(&self) -> PathBuf {
         self.global_dir.join("tools")
@@ -412,7 +412,7 @@ mod bin_tests {
 }
 
 /// Folder name for a chat id: the id itself when it is a plain name, else its hash
-pub fn chat_stem(chat_id: &str) -> String {
+pub fn session_stem(chat_id: &str) -> String {
     use std::hash::{Hash, Hasher};
     let plain = !chat_id.is_empty()
         && chat_id.len() <= 64

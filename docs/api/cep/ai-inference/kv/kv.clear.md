@@ -194,7 +194,7 @@ This is a broad destructive cache operation with no subset filter or dry_run opt
 
 - [`kv.status`](kv.status.md): use its separate documented contract.
 - [`kv.delete`](kv.delete.md): use its separate documented contract.
-- [`memory.delete`](../memory/memory.delete.md): use its separate documented contract.
+- [`sessions.delete`](../sessions/sessions.delete.md): use its separate documented contract.
 
 ## Implementation reference
 

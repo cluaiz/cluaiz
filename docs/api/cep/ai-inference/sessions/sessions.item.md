@@ -1,9 +1,9 @@
 ---
-method: "memory.item"
+method: "sessions.item"
 transport: "POST /v1/cep"
 category: "ai-inference"
 category_title: "AI & Inference Core"
-group: "memory"
+group: "sessions"
 summary: "The exact message behind a reference (m:<position>)"
 scope: "read"
 execution: "sync"
@@ -12,24 +12,24 @@ owner_only: false
 destructive: false
 idempotent: true
 params:
-  - name: "chat_id"
-    type: "string"
-    req: true
-    desc: "The chat: the same value as `session_id` in chat completions"
-    example: "c1"
   - name: "ref"
     type: "string"
     req: true
     desc: "A reference from a search result, `m:<position>`"
     example: "m:12"
+  - name: "session_id"
+    type: "string"
+    req: true
+    desc: "The session: the same value as `session_id` in chat completions"
+    example: "c1"
 request_payload: |
   {
     "id": 1,
     "jsonrpc": "2.0",
-    "method": "memory.item",
+    "method": "sessions.item",
     "params": {
-      "chat_id": "c1",
-      "ref": "m:12"
+      "ref": "m:12",
+      "session_id": "c1"
     }
   }
 response: |
@@ -38,8 +38,8 @@ response: |
     "jsonrpc": "2.0",
     "result": {
       "card": {},
-      "chat_id": "c1",
       "ref": "m:12",
+      "session_id": "c1",
       "text": "The deploy server listens on port 8443."
     }
   }
@@ -52,18 +52,18 @@ errors:
     when: "No visible message at that position"
   - code: -32010
     type: "event_log_unreadable"
-    when: "The chat's event log could not be read"
+    when: "The session's event log could not be read"
 ---
 
-# memory.item
+# sessions.item
 
-Resolve a recall reference to the exact visible message behind it. Use this after memory.search when a compact search card is insufficient for a grounded answer.
+Resolve a recall reference to the exact visible message behind it. Use this after sessions.search when a compact search card is insufficient for a grounded answer.
 
 ## Endpoint, execution and permissions
 
 | Property | Contract |
 |---|---|
-| Wire endpoint | `POST /v1/cep`; logical method `memory.item` |
+| Wire endpoint | `POST /v1/cep`; logical method `sessions.item` |
 | Execution | Synchronous domain result in the JSON-RPC result field |
 | Required scope | `read` |
 | MCP facade | Eligible for the current read-only MCP facade |
@@ -90,7 +90,7 @@ flowchart TD
 
 | Parameter | Type | Required | Meaning, default and constraints |
 |---|---|---|---|
-| `chat_id` | string | Yes | The chat: the same value as `session_id` in chat completions Use the same chat_id that the client sends as session_id to chat completions. A stream id, note id or title is not a chat id. |
+| `session_id` | string | Yes | The session: the same value as `session_id` in chat completions Use the same session_id that the client sends as session_id to chat completions. A stream id, note id or title is not a session id. |
 | `ref` | string | Yes | A reference from a search result, `m:<position>` Required string m:<position>. Position is the card/message position, not event seq, an array index from a paginated result or a stream id. |
 
 Unknown top-level method parameters are rejected. `params._meta` is protocol metadata, not a domain option; approval retries must preserve the same method and domain parameters. Where a parameter is optional, omission follows the method-specific rules above rather than implying a universal zero or empty-string default.
@@ -107,9 +107,9 @@ This request uses the documented selection. Read the result semantics below befo
 {
   "jsonrpc": "2.0",
   "id": 1,
-  "method": "memory.item",
+  "method": "sessions.item",
   "params": {
-    "chat_id": "c1",
+    "session_id": "c1",
     "ref": "m:12"
   }
 }
@@ -117,15 +117,15 @@ This request uses the documented selection. Read the result semantics below befo
 
 ### 2. Resolve a reference returned by search
 
-Replace m:0 with a reference actually returned for the selected chat.
+Replace m:0 with a reference actually returned for the selected session.
 
 ```json
 {
   "jsonrpc": "2.0",
   "id": 2,
-  "method": "memory.item",
+  "method": "sessions.item",
   "params": {
-    "chat_id": "c1",
+    "session_id": "c1",
     "ref": "m:0"
   }
 }
@@ -143,7 +143,7 @@ The following response is an illustrative shape. IDs, byte counts, timings and a
   "jsonrpc": "2.0",
   "result": {
     "card": {},
-    "chat_id": "c1",
+    "session_id": "c1",
     "ref": "m:12",
     "text": "The deploy server listens on port 8443."
   }
@@ -159,7 +159,7 @@ The following response is an illustrative shape. IDs, byte counts, timings and a
 | `-32002` / principal | Required scope/owner/root authorization is absent | Inspect `error.data.needs`; use an authorized caller or permitted target |
 | `-32602` / `invalid_params` | `ref` does not look like m:<position> | Correct the option/value combination; install required assets where relevant |
 | `-32004` / `message_not_found` | No visible message at that position | Refresh the relevant inventory/IDs and check whether the resource expired |
-| `-32010` / `event_log_unreadable` | The chat's event log could not be read | Read the error message, correct the backend/filesystem/configuration condition, then retry deliberately |
+| `-32010` / `event_log_unreadable` | The session's event log could not be read | Read the error message, correct the backend/filesystem/configuration condition, then retry deliberately |
 
 ### Invalid-field example
 
@@ -169,9 +169,9 @@ This is deliberately invalid. The extra field must be removed; it is not an alte
 {
   "jsonrpc": "2.0",
   "id": 90,
-  "method": "memory.item",
+  "method": "sessions.item",
   "params": {
-    "chat_id": "c1",
+    "session_id": "c1",
     "ref": "m:12",
     "__unknown_option": true
   }
@@ -203,9 +203,9 @@ import requests
 payload = json.loads(r'''{
   "id": 1,
   "jsonrpc": "2.0",
-  "method": "memory.item",
+  "method": "sessions.item",
   "params": {
-    "chat_id": "c1",
+    "session_id": "c1",
     "ref": "m:12"
   }
 }''')
@@ -229,9 +229,9 @@ Use an owner token only in a trusted client. Do not ship it inside a public web 
 const payload = {
   "id": 1,
   "jsonrpc": "2.0",
-  "method": "memory.item",
+  "method": "sessions.item",
   "params": {
-    "chat_id": "c1",
+    "session_id": "c1",
     "ref": "m:12"
   }
 };
@@ -249,12 +249,12 @@ console.log(reply.result);
 
 ## Limits, state and related operations
 
-Malformed references return invalid_params; a well-formed missing position returns message_not_found. Obtain references from memory.search rather than inventing positions. This method returns one message, not an entire thread or a vector-nearest-neighbor list.
+Malformed references return invalid_params; a well-formed missing position returns message_not_found. Obtain references from sessions.search rather than inventing positions. This method returns one message, not an entire thread or a vector-nearest-neighbor list.
 
-- [`memory.search`](memory.search.md): use its separate documented contract.
-- [`memory.index`](memory.index.md): use its separate documented contract.
-- [`memory.events`](memory.events.md): use its separate documented contract.
+- [`sessions.search`](sessions.search.md): use its separate documented contract.
+- [`sessions.index`](sessions.index.md): use its separate documented contract.
+- [`sessions.events`](sessions.events.md): use its separate documented contract.
 
 ## Implementation reference
 
-- [api/src/cep/methods/memory.rs](../../../../../api/src/cep/methods/memory.rs)
+- [api/src/cep/methods/sessions.rs](../../../../../api/src/cep/methods/sessions.rs)

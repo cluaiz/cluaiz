@@ -43,7 +43,7 @@ flowchart LR
 - **`installed_state.rs`:** `InstalledStateRegistry::{get_registry_path, load, find, id_for_path,
   save, register_model, unregister_model, get_models_for_slot, entry_for_folder,
   sync_from_disk}`.
-- **`vault.rs`:** `ModelVault::{root_dir, chat_dir, ingest_dir, embedding_dir, tts_dir, stt_dir}`.
+- **`vault.rs`:** `ModelVault::{root_dir, session_dir, ingest_dir, embedding_dir, tts_dir, stt_dir}`.
 - **`catalog.rs`:** `ModelCatalog::{load_roster, fetch_external_registry, load_installation_file,
   get_recommendations}`, `REGISTRY_URL` (the model library on jsDelivr).
 - **`discovery.rs`:** `AutonomousDiscovery::index_models(base_path)`; **`provisioner.rs`:**

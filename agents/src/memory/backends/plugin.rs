@@ -3,21 +3,21 @@
 //! like a tool; the Engine never links it.
 //!
 //! Methods (params → result):
-//! - `store.last_seq` `{chat}` → number
-//! - `store.known_ids` `{chat, ids}` → [id]
-//! - `store.insert` `{chat, events}` → true (events already carry id and seq; all or none)
-//! - `store.page` `{chat, before, limit}` → `{events, more}` (oldest first)
-//! - `store.all` `{chat}` → [event]
-//! - `store.get_header` `{chat}` → header or null; `store.put_header` `{header}` → true
+//! - `store.last_seq` `{session}` → number
+//! - `store.known_ids` `{session, ids}` → [id]
+//! - `store.insert` `{session, events}` → true (events already carry id and seq; all or none)
+//! - `store.page` `{session, before, limit}` → `{events, more}` (oldest first)
+//! - `store.all` `{session}` → [event]
+//! - `store.get_header` `{session}` → header or null; `store.put_header` `{header}` → true
 //! - `store.headers` `{}` → [header]
-//! - `store.delete` `{chat}` → `{files, bytes}`
+//! - `store.delete` `{session}` → `{files, bytes}`
 //! - `store.put_blob` `{hash, base64}` → true; `store.get_blob` `{hash}` → base64 or null
 //!
 //! A bearer token, when configured, is sent as `Authorization: Bearer <token>`.
 
 use super::{block, Backend};
 use crate::memory::events::Event;
-use crate::memory::store::{ChatHeader, DeleteReport, Page};
+use crate::memory::store::{SessionHeader, DeleteReport, Page};
 use anyhow::{Context, Result};
 use base64::Engine as _;
 use serde::de::DeserializeOwned;
@@ -59,33 +59,33 @@ impl PluginBackend {
 }
 
 impl Backend for PluginBackend {
-    fn last_seq(&self, chat: &str) -> Result<u64> {
-        self.call("store.last_seq", json!({ "chat": chat }))
+    fn last_seq(&self, session: &str) -> Result<u64> {
+        self.call("store.last_seq", json!({ "session": session }))
     }
-    fn known_ids(&self, chat: &str, ids: &[String]) -> Result<HashSet<String>> {
-        self.call("store.known_ids", json!({ "chat": chat, "ids": ids }))
+    fn known_ids(&self, session: &str, ids: &[String]) -> Result<HashSet<String>> {
+        self.call("store.known_ids", json!({ "session": session, "ids": ids }))
     }
-    fn insert(&self, chat: &str, events: &[Event]) -> Result<()> {
-        self.call::<Value>("store.insert", json!({ "chat": chat, "events": events })).map(|_| ())
+    fn insert(&self, session: &str, events: &[Event]) -> Result<()> {
+        self.call::<Value>("store.insert", json!({ "session": session, "events": events })).map(|_| ())
     }
-    fn page(&self, chat: &str, before: Option<u64>, limit: usize) -> Result<Page> {
-        let reply: Value = self.call("store.page", json!({ "chat": chat, "before": before, "limit": limit }))?;
+    fn page(&self, session: &str, before: Option<u64>, limit: usize) -> Result<Page> {
+        let reply: Value = self.call("store.page", json!({ "session": session, "before": before, "limit": limit }))?;
         Ok(Page { events: serde_json::from_value(reply.get("events").cloned().unwrap_or(json!([])))?, more: reply.get("more").and_then(Value::as_bool).unwrap_or(false) })
     }
-    fn all(&self, chat: &str) -> Result<Vec<Event>> {
-        self.call("store.all", json!({ "chat": chat }))
+    fn all(&self, session: &str) -> Result<Vec<Event>> {
+        self.call("store.all", json!({ "session": session }))
     }
-    fn get_header(&self, chat: &str) -> Result<Option<ChatHeader>> {
-        self.call("store.get_header", json!({ "chat": chat }))
+    fn get_header(&self, session: &str) -> Result<Option<SessionHeader>> {
+        self.call("store.get_header", json!({ "session": session }))
     }
-    fn put_header(&self, header: &ChatHeader) -> Result<()> {
+    fn put_header(&self, header: &SessionHeader) -> Result<()> {
         self.call::<Value>("store.put_header", json!({ "header": header })).map(|_| ())
     }
-    fn headers(&self) -> Result<Vec<ChatHeader>> {
+    fn headers(&self) -> Result<Vec<SessionHeader>> {
         self.call("store.headers", json!({}))
     }
-    fn delete(&self, chat: &str) -> Result<DeleteReport> {
-        let reply: Value = self.call("store.delete", json!({ "chat": chat }))?;
+    fn delete(&self, session: &str) -> Result<DeleteReport> {
+        let reply: Value = self.call("store.delete", json!({ "session": session }))?;
         Ok(DeleteReport { files: reply.get("files").and_then(Value::as_u64).unwrap_or(0) as usize, bytes: reply.get("bytes").and_then(Value::as_u64).unwrap_or(0) })
     }
     fn put_blob(&self, hex: &str, bytes: &[u8]) -> Result<()> {
@@ -101,26 +101,26 @@ impl Backend for PluginBackend {
 /// A store plugin in this process, over a `Backend`: for tests, and as the reference answer of
 /// each method for people who write a plugin
 pub fn answer(backend: &dyn Backend, method: &str, params: &Value) -> Result<Value> {
-    let chat = || params.get("chat").and_then(Value::as_str).unwrap_or_default().to_string();
+    let session = || params.get("session").and_then(Value::as_str).unwrap_or_default().to_string();
     Ok(match method {
-        "store.last_seq" => json!(backend.last_seq(&chat())?),
-        "store.known_ids" => json!(backend.known_ids(&chat(), &serde_json::from_value::<Vec<String>>(params["ids"].clone())?)?),
+        "store.last_seq" => json!(backend.last_seq(&session())?),
+        "store.known_ids" => json!(backend.known_ids(&session(), &serde_json::from_value::<Vec<String>>(params["ids"].clone())?)?),
         "store.insert" => {
-            backend.insert(&chat(), &serde_json::from_value::<Vec<Event>>(params["events"].clone())?)?;
+            backend.insert(&session(), &serde_json::from_value::<Vec<Event>>(params["events"].clone())?)?;
             json!(true)
         }
         "store.page" => {
-            let page = backend.page(&chat(), params.get("before").and_then(Value::as_u64), params.get("limit").and_then(Value::as_u64).unwrap_or(50) as usize)?;
+            let page = backend.page(&session(), params.get("before").and_then(Value::as_u64), params.get("limit").and_then(Value::as_u64).unwrap_or(50) as usize)?;
             json!({ "events": page.events, "more": page.more })
         }
-        "store.all" => json!(backend.all(&chat())?),
-        "store.get_header" => json!(backend.get_header(&chat())?),
+        "store.all" => json!(backend.all(&session())?),
+        "store.get_header" => json!(backend.get_header(&session())?),
         "store.put_header" => {
             backend.put_header(&serde_json::from_value(params["header"].clone())?)?;
             json!(true)
         }
         "store.headers" => json!(backend.headers()?),
-        "store.delete" => json!(backend.delete(&chat())?),
+        "store.delete" => json!(backend.delete(&session())?),
         "store.put_blob" => {
             let bytes = base64::engine::general_purpose::STANDARD.decode(params["base64"].as_str().unwrap_or_default())?;
             backend.put_blob(params["hash"].as_str().unwrap_or_default(), &bytes)?;

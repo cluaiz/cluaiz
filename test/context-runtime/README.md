@@ -373,7 +373,7 @@ Results (2026-10-24, Gemma 4 E4B Q4_K_M, thinking off): 6 of 6 pass, and `journe
 | --- | --- |
 | MEM3 time questions | "kal", "parso", a weekday and "aaj" each found only that day's port (7070, 5050, 5050, 9090) |
 | MEM5 recalling a tool output | the run's result came back at level `tool_only` (`code-interpreter returned: stdout: checksum ZEBRA-7781 …`); the answer gave ZEBRA-7781, which no message had |
-| MEM6 cross-chat | `allow`: the model called `recall` and found the codename; `deny`: CEP `memory.search` with `scope: all` gave `-32002` and the answer had no codename; `ask` with a reject: no codename |
+| MEM6 cross-chat | `allow`: the model called `recall` and found the codename; `deny`: CEP `sessions.search` with `scope: all` gave `-32002` and the answer had no codename; `ask` with a reject: no codename |
 | ENR1 card on the hot KV | the card was written, and the next request processed 9 of 418 tokens (14 of 415 with no job) |
 | PERF5 preemption | first text +81, +228 and +483 ms in three runs (at most the rest of one 64-token chunk, about 650 ms on this machine); before the fix +1,389 ms |
 | C2 earlier tool step in client mode | the 4th turn's prompt had the first turn's `read_text_file` call and its result; the answer quoted the file's first line |

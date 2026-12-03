@@ -187,7 +187,7 @@ fn recent_chats() -> Vec<String> {
 /// Chats written to within `days`, newest first (from the chat headers of every configured store)
 pub fn chats_within(days: u64) -> Vec<String> {
     let since = chrono::Utc::now() - chrono::Duration::days(days as i64);
-    cluaiz_agents::memory::all_chats(None)
+    cluaiz_agents::memory::all_sessions(None)
         .into_iter()
         .filter(|h| chrono::DateTime::parse_from_rfc3339(&h.updated).is_ok_and(|t| t >= since))
         .map(|h| h.id)

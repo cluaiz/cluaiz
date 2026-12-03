@@ -235,7 +235,7 @@ console.log(reply.result);
 Cancellation is cooperative and does not delete saved chat history or undo already executed tool side effects. The current cancellation path also sets the shared native cancel signal; do not claim strict per-model isolation.
 
 - [`chat.tools`](chat.tools.md): use its separate documented contract.
-- [`memory.events`](../memory/memory.events.md): use its separate documented contract.
+- [`sessions.events`](../sessions/sessions.events.md): use its separate documented contract.
 
 ## Implementation reference
 
