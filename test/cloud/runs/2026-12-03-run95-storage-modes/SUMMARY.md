@@ -25,7 +25,7 @@ MariaDB in WSL Ubuntu 24.04.
 | `scripts/e2e_cache.py` (storage.json: Postgres primary, `local_cache: true`, `cache_idle_seconds: 4`) | 12 checks, 0 failed ([e2e_cache.out](e2e_cache.out)) |
 | `scripts/e2e_records.py` (storage.json: Postgres primary) | 7 checks, 0 failed ([e2e_records.out](e2e_records.out)) |
 | `cargo test -p cluaiz-agents --lib memory::` with `CLUAIZ_TEST_POSTGRES_URL` | 44 passed, 1 ignored (Postgres conformance included) |
-| Same with `CLUAIZ_TEST_MYSQL_URL` (MariaDB) | failed to connect, also on the code before this change: `expected to read 4 bytes, got 0 bytes at EOF` (Windows to WSL); not a result of this change |
+| Same with `CLUAIZ_TEST_MYSQL_URL` (MariaDB) | first failed with `expected to read 4 bytes, got 0 bytes at EOF`: WSL had stopped the idle distro. With `wsl -- sleep 300` running beside the test: the server test passed, and `memory::` with Postgres and MariaDB both set: 44 passed, 1 ignored. One earlier full run had `outbox::test_outbox_store_conformance` fail once at `store.rs:804`; it passed alone 3 times and in the next full run |
 
 ## How to rerun
 

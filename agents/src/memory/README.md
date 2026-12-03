@@ -194,8 +194,10 @@ Records (`test/cloud/runs/2026-12-03-run95-storage-modes/scripts/e2e_records.py`
 7 checks, 0 failed: the user, an organisation and a `session_deleted` activity line reach
 `cluaiz_records`, `storage.sync_status` lists the store, an organisation made while Postgres was
 stopped arrives after it starts, and a second role sees only its organisation's records.
-`cargo test -p cluaiz-agents --lib memory::` with `CLUAIZ_TEST_POSTGRES_URL`: 44 passed, 1 ignored. MariaDB from Windows to WSL failed to
-connect on 2026-12-03 with and without this change (`expected to read 4 bytes, got 0 bytes`).
+`cargo test -p cluaiz-agents --lib memory::` with `CLUAIZ_TEST_POSTGRES_URL` and `CLUAIZ_TEST_MYSQL_URL`
+(MariaDB 10.11) set: 44 passed, 1 ignored. When the servers run in WSL, keep a WSL process running
+during the test (`wsl -- sleep 300`): WSL stops an idle distro, and the client then fails with
+`expected to read 4 bytes, got 0 bytes at EOF`.
 
 41 tests in `memory::` (`cargo test -p cluaiz-agents --lib memory::`, 41 passed, 1 ignored on 2026-12-03, Windows 11). The same
 `conformance` test runs on every store: files, RAM, `Generic` over RAM, SQLite, a store plugin over
@@ -225,5 +227,4 @@ Long-session memory through the Engine: `test/context-runtime/memory_suite.py` a
 | Item | Why it matters | Needs |
 |---|---|---|
 | MongoDB and S3 against real servers | the adapters pass the contract only in code review and compile so far | a MongoDB and a MinIO server |
-| MariaDB from Windows to WSL | the conformance test fails to connect on this machine (before and after the org columns) | find the handshake cause, then rerun |
 | Rerun the memory journeys on the current Engine | their results predate later memory changes | a recorded run |
