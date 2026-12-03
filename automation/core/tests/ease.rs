@@ -7,9 +7,9 @@ use cluaiz_automation::validate::validate;
 use common::TestCatalog;
 use serde_json::{json, Value};
 
-fn explained(flow: Value) -> Value {
-    let report = validate(&flow, None, &TestCatalog);
-    explain::explain(&flow, &report, &TestCatalog)
+fn explained(automation: Value) -> Value {
+    let report = validate(&automation, None, &TestCatalog);
+    explain::explain(&automation, &report, &TestCatalog)
 }
 
 #[test]
@@ -30,8 +30,8 @@ fn conditions_in_words() {
 }
 
 #[test]
-fn a_flow_in_words() {
-    let flow = json!({
+fn a_automation_in_words() {
+    let automation = json!({
         "automation": "cluaiz.automation/1",
         "name": "weekly-report",
         "timezone": "Asia/Kolkata",
@@ -44,7 +44,7 @@ fn a_flow_in_words() {
               "else": [{ "fail": "nothing to send" }] }
         ]
     });
-    let out = explained(flow);
+    let out = explained(automation);
     assert_eq!(out["triggers"], json!(["Every Friday at 18:00 (Asia/Kolkata)", "When a file matching *.pdf is created or changed in ~/Inbox"]));
     assert_eq!(
         out["summary"],
@@ -64,7 +64,7 @@ fn a_flow_in_words() {
 
 #[test]
 fn conditions_and_loops_are_said() {
-    let flow = json!({
+    let automation = json!({
         "automation": "cluaiz.automation/1",
         "name": "loops",
         "steps": [
@@ -77,7 +77,7 @@ fn conditions_and_loops_are_said() {
             { "return": { "done": true } }
         ]
     });
-    let out = explained(flow);
+    let out = explained(automation);
     let texts: Vec<&str> = out["steps"].as_array().unwrap().iter().map(|s| s["text"].as_str().unwrap()).collect();
     assert_eq!(texts, vec!["Keep list", "For each item of ${{ vars.list }} (as n), 2 at a time", "Only when n > 1: send the event big", "Wait 5m", "Ask a person “Send it?”", "End the run with done"]);
     assert_eq!(out["triggers"], json!(["By hand"]));

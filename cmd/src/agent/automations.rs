@@ -16,7 +16,7 @@ const CONFIRM_META: &str = "cluaiz/confirm";
 
 #[derive(Debug, Clone)]
 pub struct AutomationTool {
-    /// The function the model calls (`flow_weekly-report`)
+    /// The function the model calls (`automation_weekly-report`)
     pub function: String,
     /// The automation's name
     pub name: String,
@@ -61,8 +61,8 @@ fn message(error: &Value) -> String {
 }
 
 /// Runs an automation and waits for it: its outputs as JSON, or why it did not end
-pub async fn run(flow: &AutomationTool, arguments: &Value) -> Result<String, String> {
-    let params = json!({ "name": flow.name, "inputs": arguments, "trigger": { "kind": "tool", "caller": { "kind": "agent" } } });
+pub async fn run(automation: &AutomationTool, arguments: &Value) -> Result<String, String> {
+    let params = json!({ "name": automation.name, "inputs": arguments, "trigger": { "kind": "tool", "caller": { "kind": "agent" } } });
     let started = cep_reply("automations.run", params).await.map_err(|e| format!("the Cluaiz server did not answer: {e}"))?.map_err(|e| format!("automations.run: {}", message(&e)))?;
     let run_id = started["run_id"].as_str().unwrap_or_default().to_string();
     let task_id = started["task"]["task_id"].as_str().ok_or("automations.run did not return a task")?.to_string();
@@ -71,7 +71,7 @@ pub async fn run(flow: &AutomationTool, arguments: &Value) -> Result<String, Str
             Ok(run) => {
                 return match run["status"].as_str() {
                     Some("succeeded") => Ok(json!({ "run_id": run_id, "status": "succeeded", "outputs": run["outputs"] }).to_string()),
-                    status => Err(format!("the automation {} ended {}: {}", flow.name, status.unwrap_or("?"), run["error"]["message"].as_str().unwrap_or("no error message"))),
+                    status => Err(format!("the automation {} ended {}: {}", automation.name, status.unwrap_or("?"), run["error"]["message"].as_str().unwrap_or("no error message"))),
                 };
             }
             Err(error) if error["data"]["type"] == "timeout" => {
@@ -92,16 +92,16 @@ mod tests {
     use super::*;
 
     #[test]
-    fn listed_flows_become_functions() {
+    fn listed_automations_become_functions() {
         let listed = vec![
             json!({ "name": "automation.weekly-report", "description": "A report", "inputSchema": { "type": "object" }, "_meta": { "cluaiz/confirm": false } }),
             json!({ "name": "fs.read", "description": "Not an automation" }),
         ];
-        let flows = from_listed(&listed);
-        assert_eq!(flows.len(), 1);
-        assert_eq!(flows[0].function, "automation_weekly-report");
-        assert_eq!(flows[0].name, "weekly-report");
-        assert!(!flows[0].confirm);
-        assert_eq!(flows[0].schema["function"]["name"], "automation_weekly-report");
+        let automations = from_listed(&listed);
+        assert_eq!(automations.len(), 1);
+        assert_eq!(automations[0].function, "automation_weekly-report");
+        assert_eq!(automations[0].name, "weekly-report");
+        assert!(!automations[0].confirm);
+        assert_eq!(automations[0].schema["function"]["name"], "automation_weekly-report");
     }
 }

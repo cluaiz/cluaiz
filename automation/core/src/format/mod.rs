@@ -110,9 +110,9 @@ pub fn generated_id(parent: Option<&str>, part: &str, index: usize) -> String {
 }
 
 /// Every step of the automation (`steps`, the automation's `on_error`, and every inner list), depth first
-pub fn walk_steps<'a>(flow: &'a Value, visit: &mut dyn FnMut(&StepRef<'a>)) {
+pub fn walk_steps<'a>(automation: &'a Value, visit: &mut dyn FnMut(&StepRef<'a>)) {
     for top in ["steps", "on_error"] {
-        if let Some(steps) = flow.get(top).and_then(Value::as_array) {
+        if let Some(steps) = automation.get(top).and_then(Value::as_array) {
             walk_list(steps, None, top, &format!("/{top}"), top, &[], visit);
         }
     }

@@ -38,8 +38,8 @@ pub fn parse_tool(text: &str) -> Result<ToolName, String> {
 }
 
 /// Whether an automation gets outside content from its triggers (a webhook body, a poll's answer)
-pub fn outside_triggers(flow: &Value) -> bool {
-    flow.get("on").and_then(Value::as_array).into_iter().flatten().any(|t| t.get("webhook").is_some() || t.get("poll").is_some())
+pub fn outside_triggers(automation: &Value) -> bool {
+    automation.get("on").and_then(Value::as_array).into_iter().flatten().any(|t| t.get("webhook").is_some() || t.get("poll").is_some())
 }
 
 /// The outside-content rule (docs/automation/permissions.md#outside-content-and-ai-steps): a model
@@ -58,9 +58,9 @@ fn literal(value: Option<&Value>) -> Option<&str> {
     value.and_then(Value::as_str).filter(|s| !s.contains("${{"))
 }
 
-pub fn check(flow: &Value, catalog: &dyn Catalog, out: &mut Vec<Problem>) -> Needed {
+pub fn check(automation: &Value, catalog: &dyn Catalog, out: &mut Vec<Problem>) -> Needed {
     let mut needed = Needed::default();
-    let triggers: Vec<&Value> = flow.get("on").and_then(Value::as_array).into_iter().flatten().collect();
+    let triggers: Vec<&Value> = automation.get("on").and_then(Value::as_array).into_iter().flatten().collect();
     needed.outside_content = triggers.iter().any(|t| t.get("webhook").is_some() || t.get("poll").is_some());
     let from_webhook = triggers.iter().any(|t| t.get("webhook").is_some());
     for (i, trigger) in triggers.iter().enumerate() {
@@ -78,10 +78,10 @@ pub fn check(flow: &Value, catalog: &dyn Catalog, out: &mut Vec<Problem>) -> Nee
         }
     }
     let mut referenced: Vec<String> = Vec::new();
-    refs::references_in(flow, &mut referenced);
-    super::graph::expression_paths(flow, &mut referenced);
+    refs::references_in(automation, &mut referenced);
+    super::graph::expression_paths(automation, &mut referenced);
     let mut after_wait = false;
-    format::walk_steps(flow, &mut |step| {
+    format::walk_steps(automation, &mut |step| {
         if matches!(step.kind.key, "wait" | "approve") || step.map.contains_key("approve_before") {
             after_wait = true;
         }
@@ -161,7 +161,7 @@ fn method_node(name: &str, at: &str, catalog: &dyn Catalog, needed: &mut Needed,
     let found = catalog.method(name);
     match &found {
         Some(info) if info.scope.as_deref() == Some("admin") => {
-            out.push(Problem::error("not_callable", at.to_string(), format!("`{name}` needs the admin scope, which is never granted to an automation")));
+            out.push(Problem::error("not_callable", at.to_string(), format!("`{name}` needs the admin project, which is never granted to an automation")));
         }
         Some(info) => needed.scope(info.scope.as_deref().unwrap_or("read")),
         None if !catalog.names().is_empty() => out.push(unknown_node(name, at, catalog)),

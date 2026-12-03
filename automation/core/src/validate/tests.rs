@@ -3,17 +3,17 @@ use crate::host::{NoCatalog, NodeInfo};
 use serde_json::json;
 
 /// The errors only (warnings are checked in their own tests)
-fn problems(flow: Value) -> Vec<(&'static str, String)> {
-    validate(&flow, None, &NoCatalog).problems.into_iter().filter(|p| p.is_error()).map(|p| (p.code, p.path)).collect()
+fn problems(automation: Value) -> Vec<(&'static str, String)> {
+    validate(&automation, None, &NoCatalog).problems.into_iter().filter(|p| p.is_error()).map(|p| (p.code, p.path)).collect()
 }
 
-fn flow(steps: Value) -> Value {
+fn automation(steps: Value) -> Value {
     json!({ "automation": "cluaiz.automation/1", "name": "t", "steps": steps })
 }
 
 #[test]
 fn ids_and_references() {
-    let found = problems(flow(json!([
+    let found = problems(automation(json!([
         { "id": "a", "tool": "mcp:x/one" },
         { "id": "a", "tool": "mcp:x/two" },
         { "id": "c", "ask": "Use ${{ steps.sumary.output }}" },
@@ -27,7 +27,7 @@ fn ids_and_references() {
 
 #[test]
 fn branches_and_loops_scope_their_steps() {
-    let found = problems(flow(json!([
+    let found = problems(automation(json!([
         { "id": "check", "if": true, "then": [{ "id": "inner", "set": { "x": 1 } }, { "id": "uses_inner", "ask": "${{ steps.inner.output }}" }] },
         { "id": "after", "ask": "${{ steps.inner.output }}" },
         { "id": "loop", "each": [1, 2], "as": "row", "do": [{ "id": "per", "ask": "Row ${{ row }} at ${{ index }}" }] },
@@ -39,13 +39,13 @@ fn branches_and_loops_scope_their_steps() {
 
 #[test]
 fn needs_and_cycles() {
-    let parallel = problems(flow(json!([
+    let parallel = problems(automation(json!([
         { "id": "a", "tool": "mcp:x/one" },
         { "id": "b", "needs": [], "tool": "mcp:x/two", "with": { "v": "${{ steps.a.output }}" } },
         { "id": "c", "needs": ["a", "b"], "ask": "${{ steps.a.output }} ${{ steps.b.output }}" }
     ])));
     assert_eq!(parallel, vec![("not_reachable", "/steps/1/with".into())]);
-    let cycle = problems(flow(json!([
+    let cycle = problems(automation(json!([
         { "id": "a", "needs": ["b"], "set": {} },
         { "id": "b", "needs": ["a"], "set": {} },
         { "id": "c", "needs": ["nope"], "set": {} }
@@ -141,7 +141,7 @@ fn nodes_against_what_is_installed() {
 
 #[test]
 fn normalized_and_hash() {
-    let report = validate(&flow(json!([{ "set": {} }])), None, &NoCatalog);
+    let report = validate(&automation(json!([{ "set": {} }])), None, &NoCatalog);
     assert!(report.valid);
     assert_eq!(report.normalized["concurrency"], "queue");
     assert_eq!(report.normalized["limits"]["max_parallel"], 4);

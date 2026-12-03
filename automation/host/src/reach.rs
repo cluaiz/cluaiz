@@ -40,9 +40,9 @@ pub fn short(value: &Value) -> String {
 /// Sends an event: automations with a matching `event` trigger start, and waiting runs see it. Answers
 /// how many automations listen for it.
 pub fn emit(state: &Arc<AppState>, run: &RunInfo, name: &str, data: Value, hops: u64) -> u64 {
-    let from = json!({ "automation": run.flow, "project": run.scope, "run_id": run.run_id });
+    let from = json!({ "automation": run.automation, "project": run.project, "run_id": run.run_id });
     cluaiz_cep::events::publish(EMITTED, json!({ "name": name, "data": data, "from": from, "hops": hops }));
-    service::get(state).triggers.listening_for_emit(name, &run.scope, &run.flow).len() as u64
+    service::get(state).triggers.listening_for_emit(name, &run.project, &run.automation).len() as u64
 }
 
 /// Engine events and automations' events, as runs see them
@@ -131,24 +131,24 @@ pub async fn hook_route(Path((run_id, token)): Path<(String, String)>, request: 
 }
 
 /// A `run` step: the other automation runs with its own permissions and record; its parent points back
-pub async fn run_flow(state: &Arc<AppState>, run: &RunInfo, call: AutomationCall) -> Result<Value, AutomationError> {
+pub async fn run_automation(state: &Arc<AppState>, run: &RunInfo, call: AutomationCall) -> Result<Value, AutomationError> {
     let service = service::get(state);
-    let store = service.store_at(&run.scope);
+    let store = service.store_at(&run.project);
     let file = store.find(&call.name).ok_or_else(|| AutomationError::new(Kind::NotFound, format!("there is no saved automation named {}", call.name)))?;
-    let flow = file.flow.clone().map_err(|problem| AutomationError::new(Kind::InvalidInput, format!("the automation {} does not read: {}", call.name, problem.message)))?;
+    let automation = file.automation.clone().map_err(|problem| AutomationError::new(Kind::InvalidInput, format!("the automation {} does not read: {}", call.name, problem.message)))?;
     let catalog = service.snapshot().await;
-    let report = validate::validate(&flow, Some(&file.name), &catalog);
+    let report = validate::validate(&automation, Some(&file.name), &catalog);
     if !report.valid {
         return Err(AutomationError::new(Kind::InvalidInput, format!("the automation {} has errors; automations.validate lists them", call.name)));
     }
     let settings = store.settings(&file.name);
-    if service::unconfirmed(&flow, &report.permissions_needed, &settings["permissions"]).is_some() {
+    if service::unconfirmed(&automation, &report.permissions_needed, &settings["permissions"]).is_some() {
         return Err(AutomationError::new(Kind::Permission, format!("the automation {} asks for permissions the owner has not confirmed", call.name)));
     }
-    prepare_inputs(&flow, &call.inputs)?;
+    prepare_inputs(&automation, &call.inputs)?;
     let launch = Launch {
-        flow,
-        scope: store.scope(),
+        automation,
+        project: store.project_text(),
         permissions: settings["permissions"].clone(),
         inputs: call.inputs.clone(),
         trigger: json!({ "kind": "run", "by": "run", "parent": call.parent }),
@@ -158,10 +158,10 @@ pub async fn run_flow(state: &Arc<AppState>, run: &RunInfo, call: AutomationCall
         mode: "parallel".into(),
         principal: "owner".into(),
         parent: call.parent.clone(),
-        flow_dir: file.path.parent().map(PathBuf::from),
+        folder: file.path.parent().map(PathBuf::from),
     };
     let launched = service.launch(service.runner(catalog), launch).map_err(step_error)?;
-    tracing::info!("Automation: {} ({}) started {} as run {}", run.flow, run.run_id, call.name, launched.run_id);
+    tracing::info!("Automation: {} ({}) started {} as run {}", run.automation, run.run_id, call.name, launched.run_id);
     if !call.wait {
         return Ok(json!({ "run_id": launched.run_id }));
     }
@@ -183,7 +183,7 @@ pub async fn run_flow(state: &Arc<AppState>, run: &RunInfo, call: AutomationCall
 }
 
 /// The module file: next to the automation file (no absolute paths, no `..`), or an installed plugin's
-fn module_path(module: &str, flow_dir: Option<&std::path::Path>) -> Result<PathBuf, AutomationError> {
+fn module_path(module: &str, folder: Option<&std::path::Path>) -> Result<PathBuf, AutomationError> {
     if let Some(name) = module.strip_prefix("plugin:") {
         let dir = cluaiz_agents::ToolsEngine::resolve_component_dir("plugin", name).ok_or_else(|| AutomationError::new(Kind::NotFound, format!("the plugin {name} is not installed")))?;
         let found = std::fs::read_dir(&dir).into_iter().flatten().flatten().map(|e| e.path()).find(|p| p.extension().is_some_and(|e| e.eq_ignore_ascii_case("wasm")));
@@ -194,13 +194,13 @@ fn module_path(module: &str, flow_dir: Option<&std::path::Path>) -> Result<PathB
     if escapes {
         return Err(AutomationError::new(Kind::Permission, format!("`{module}`: a module is a path inside the automation file's folder, or plugin:<name>")));
     }
-    let dir = flow_dir.ok_or_else(|| AutomationError::new(Kind::InvalidInput, "an unsaved automation has no folder for its module; save it, or use plugin:<name>"))?;
+    let dir = folder.ok_or_else(|| AutomationError::new(Kind::InvalidInput, "an unsaved automation has no folder for its module; save it, or use plugin:<name>"))?;
     Ok(dir.join(relative))
 }
 
 /// A `code` step: the module runs inside the Engine with its limits, reaching only the automation's hosts
 pub async fn code(run: &RunInfo, call: CodeCall) -> Result<Value, AutomationError> {
-    let path = module_path(&call.module, run.flow_dir.as_deref())?;
+    let path = module_path(&call.module, run.folder.as_deref())?;
     let bytes = tokio::fs::read(&path).await.map_err(|e| AutomationError::new(Kind::NotFound, format!("cannot read the module {}: {e}", path.display())))?;
     let payload = serde_json::to_vec(&call.input).unwrap_or_default();
     let budget = Budget { function: call.function, memory_bytes: usize::try_from(call.memory_bytes).unwrap_or(usize::MAX), fuel: call.fuel };

@@ -9,13 +9,13 @@ use serde_json::Value;
 /// Which run is asking, and what it may do
 #[derive(Debug, Clone)]
 pub struct RunInfo {
-    pub flow: String,
-    pub scope: String,
+    pub automation: String,
+    pub project: String,
     pub run_id: String,
     /// The automation's `permissions` (as confirmed by the user)
     pub permissions: Value,
     /// The folder of the automation's file, when known
-    pub flow_dir: Option<std::path::PathBuf>,
+    pub folder: Option<std::path::PathBuf>,
 }
 
 /// What Automation knows about something a step can run
@@ -135,7 +135,7 @@ pub struct AutomationCall {
     pub inputs: Value,
     /// Wait for its outputs, or only start it
     pub wait: bool,
-    /// `{ automation, scope, run_id, depth }` of the run that asks
+    /// `{ automation, project, run_id, depth }` of the run that asks
     pub parent: Value,
     /// The other run has no side effects either
     pub dry_run: bool,
@@ -196,7 +196,7 @@ pub trait StepHost: Send + Sync {
     }
 
     /// Runs another automation; its outputs (or `{ run_id }` when not waiting)
-    async fn run_flow(&self, _run: &RunInfo, _call: AutomationCall) -> Result<Value, AutomationError> {
+    async fn run_automation(&self, _run: &RunInfo, _call: AutomationCall) -> Result<Value, AutomationError> {
         Err(AutomationError::new(crate::Kind::Unavailable, "other automations cannot be run here"))
     }
 

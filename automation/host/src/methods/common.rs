@@ -49,23 +49,23 @@ pub fn io(what: &str, error: std::io::Error) -> CepError {
 
 /// An automation given as `automation` (JSON) or as `text` with `format`; `Err` is a parse problem
 pub enum Given {
-    Parsed { flow: Value, text: String, format: Format },
+    Parsed { automation: Value, text: String, format: Format },
     Broken(Problem),
 }
 
-pub fn given(flow: Option<Value>, text: Option<String>, format: Option<FormatName>) -> Result<Given, CepError> {
-    match (flow, text) {
-        (Some(flow), None) => {
-            let text = serde_json::to_string_pretty(&flow).unwrap_or_default() + "\n";
+pub fn given(automation: Option<Value>, text: Option<String>, format: Option<FormatName>) -> Result<Given, CepError> {
+    match (automation, text) {
+        (Some(automation), None) => {
+            let text = serde_json::to_string_pretty(&automation).unwrap_or_default() + "\n";
             if text.len() > cluaiz_automation::format::parse::MAX_TEXT_BYTES {
                 return Err(typed(code::TOO_LARGE, "too_large", "the automation is over 1 MB", json!({})));
             }
-            Ok(Given::Parsed { flow, text, format: Format::Json })
+            Ok(Given::Parsed { automation, text, format: Format::Json })
         }
         (None, Some(text)) => {
             let format = format.ok_or_else(|| CepError::invalid_params("`format` (json or yaml) is required with `text`", vec![json!({ "path": "format", "message": "required with text" })], None))?.format();
             match parse_text(&text, format) {
-                Ok(flow) => Ok(Given::Parsed { flow, text, format }),
+                Ok(automation) => Ok(Given::Parsed { automation, text, format }),
                 Err(problem) if problem.code == "too_large" => Err(typed(code::TOO_LARGE, "too_large", problem.message, json!({}))),
                 Err(problem) => Ok(Given::Broken(problem)),
             }
@@ -111,13 +111,13 @@ pub fn summary(service: &Service, store: &Store, file: &AutomationFile, warnings
         "enabled": settings["enabled"].as_bool().unwrap_or(false),
         "updated_at": file.modified.map(time_text),
     });
-    match &file.flow {
-        Ok(flow) => {
-            out["description"] = flow.get("description").cloned().unwrap_or(Value::Null);
+    match &file.automation {
+        Ok(automation) => {
+            out["description"] = automation.get("description").cloned().unwrap_or(Value::Null);
             let enabled = out["enabled"].as_bool().unwrap_or(false);
-            out["triggers"] = json!(service.triggers.statuses(&service.paths, &store.scope(), flow, enabled));
-            out["hash"] = json!(cluaiz_automation::validate::hash(flow));
-            out["tags"] = flow.get("meta").and_then(|m| m.get("tags")).cloned().unwrap_or(json!([]));
+            out["triggers"] = json!(service.triggers.statuses(&service.paths, &store.project_text(), automation, enabled));
+            out["hash"] = json!(cluaiz_automation::validate::hash(automation));
+            out["tags"] = automation.get("meta").and_then(|m| m.get("tags")).cloned().unwrap_or(json!([]));
             out["warnings"] = json!(warnings);
         }
         Err(problem) => {
@@ -125,7 +125,7 @@ pub fn summary(service: &Service, store: &Store, file: &AutomationFile, warnings
             out["problems"] = json!([problem]);
         }
     }
-    let last = journal::list_runs(&service.paths, Some(&file.name)).into_iter().find(|r| r.scope == store.scope());
+    let last = journal::list_runs(&service.paths, Some(&file.name)).into_iter().find(|r| r.project == store.project_text());
     out["last_run"] = last.map(|r| json!({ "run_id": r.run_id, "status": r.status, "finished_at": r.finished_at })).unwrap_or(Value::Null);
     out
 }

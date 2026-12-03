@@ -30,25 +30,25 @@ pub struct Report {
 }
 
 /// The hash of an automation's model: `sha256:<hex>`
-pub fn hash(flow: &Value) -> String {
-    let digest = Sha256::digest(flow.to_string().as_bytes());
+pub fn hash(automation: &Value) -> String {
+    let digest = Sha256::digest(automation.to_string().as_bytes());
     format!("sha256:{}", digest.iter().map(|b| format!("{b:02x}")).collect::<String>())
 }
 
 /// `expected_name`: the file name without its suffix, when the automation comes from a file
-pub fn validate(flow: &Value, expected_name: Option<&str>, catalog: &dyn Catalog) -> Report {
+pub fn validate(automation: &Value, expected_name: Option<&str>, catalog: &dyn Catalog) -> Report {
     let mut problems = Vec::new();
-    check::check_flow(flow, &mut problems);
-    if let (Some(expected), Some(name)) = (expected_name, flow.get("name").and_then(Value::as_str)) {
+    check::check_automation(automation, &mut problems);
+    if let (Some(expected), Some(name)) = (expected_name, automation.get("name").and_then(Value::as_str)) {
         if expected != name {
             problems.push(Problem::error("name_mismatch", "/name", format!("the file is named {expected} but `name` is {name}")).fix(Value::from(expected)));
         }
     }
-    graph::check(flow, &mut problems);
-    check_inputs(flow, &mut problems);
-    check_secrets(flow, &mut problems);
-    let needed = uses::check(flow, catalog, &mut problems);
-    let granted = flow.get("permissions");
+    graph::check(automation, &mut problems);
+    check_inputs(automation, &mut problems);
+    check_secrets(automation, &mut problems);
+    let needed = uses::check(automation, catalog, &mut problems);
+    let granted = automation.get("permissions");
     let missing = granted.and_then(|p| needed.missing(p));
     if let Some(missing) = &missing {
         problems.push(Problem::warning("permission_needed", "/permissions", "the automation uses more than its permissions list; saving asks the owner to confirm it").fix(missing.to_value()));
@@ -60,14 +60,14 @@ pub fn validate(flow: &Value, expected_name: Option<&str>, catalog: &dyn Catalog
         permissions_needed: needed.to_value(),
         permissions_missing: missing.map(|m| m.to_value()).unwrap_or(Value::Null),
         outside_content: needed.outside_content,
-        normalized: normalize(flow),
-        hash: hash(flow),
+        normalized: normalize(automation),
+        hash: hash(automation),
         needed,
     }
 }
 
-fn check_inputs(flow: &Value, out: &mut Vec<Problem>) {
-    for (name, input) in flow.get("inputs").and_then(Value::as_object).into_iter().flatten() {
+fn check_inputs(automation: &Value, out: &mut Vec<Problem>) {
+    for (name, input) in automation.get("inputs").and_then(Value::as_object).into_iter().flatten() {
         if let Err(message) = schema::check_schema(input) {
             out.push(Problem::error("bad_inputs_schema", pointer("/inputs", name), message));
         }
@@ -75,8 +75,8 @@ fn check_inputs(flow: &Value, out: &mut Vec<Problem>) {
 }
 
 /// `env:NAME` must name a declared secret, and stands alone in a field that takes a secret
-fn check_secrets(flow: &Value, out: &mut Vec<Problem>) {
-    let declared: Vec<&str> = flow.get("secrets").and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_str).collect();
+fn check_secrets(automation: &Value, out: &mut Vec<Problem>) {
+    let declared: Vec<&str> = automation.get("secrets").and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_str).collect();
     let mut check_ref = |value: &Value, at: String| {
         if let Some(name) = value.as_str().and_then(|t| t.strip_prefix("env:")) {
             if !declared.contains(&name) {
@@ -84,14 +84,14 @@ fn check_secrets(flow: &Value, out: &mut Vec<Problem>) {
             }
         }
     };
-    for (i, trigger) in flow.get("on").and_then(Value::as_array).into_iter().flatten().enumerate() {
+    for (i, trigger) in automation.get("on").and_then(Value::as_array).into_iter().flatten().enumerate() {
         if let Some(secret) = trigger.get("webhook").and_then(|w| w.get("secret")) {
             check_ref(secret, pointer(&pointer(&pointer("/on", i), "webhook"), "secret"));
         }
     }
     let mut in_settings = Vec::new();
     let mut in_text = Vec::new();
-    format::walk_steps(flow, &mut |step| {
+    format::walk_steps(automation, &mut |step| {
         if let Some(settings) = step.map.get("settings").and_then(Value::as_object) {
             for (key, value) in settings {
                 in_settings.push((value.clone(), pointer(&pointer(&step.pointer, "settings"), key)));
@@ -119,8 +119,8 @@ fn find_secret_text(value: &Value, at: &str, out: &mut Vec<String>) {
 }
 
 /// The automation with the defaults filled in, so applications can show what will actually run
-fn normalize(flow: &Value) -> Value {
-    let Some(map) = flow.as_object() else { return flow.clone() };
+fn normalize(automation: &Value) -> Value {
+    let Some(map) = automation.as_object() else { return automation.clone() };
     let mut out = map.clone();
     out.entry("on").or_insert_with(|| json!([]));
     out.entry("inputs").or_insert_with(|| json!({}));

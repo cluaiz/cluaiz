@@ -38,8 +38,8 @@ fn switched_off(settings: &Value) -> Vec<String> {
     settings["disabled_triggers"].as_array().map(|a| a.iter().filter_map(Value::as_str).map(String::from).collect()).unwrap_or_default()
 }
 
-fn known_ids(flow: &Value, asked: &[String]) -> Result<(), CepError> {
-    let ids: Vec<String> = cluaiz_automation::trigger::specs(flow).into_iter().map(|s| s.id).collect();
+fn known_ids(automation: &Value, asked: &[String]) -> Result<(), CepError> {
+    let ids: Vec<String> = cluaiz_automation::trigger::specs(automation).into_iter().map(|s| s.id).collect();
     match asked.iter().find(|id| !ids.contains(id)) {
         Some(id) => Err(CepError::invalid_params(format!("the automation has no trigger `{id}`; its triggers are {}", ids.join(", ")), vec![json!({ "path": "triggers", "message": "unknown trigger id" })], None)),
         None => Ok(()),
@@ -50,13 +50,13 @@ pub async fn enable(ctx: CallCtx, call: Call, params: EnableParams) -> Result<Va
     let service = service::get(&ctx.state);
     let store = service.store().await;
     let file = common::find(&store, &params.name)?;
-    let flow = file.flow.clone().map_err(|problem| common::invalid_automation(&[problem]))?;
-    let report = validate::validate(&flow, Some(&file.name), &service.snapshot().await);
+    let automation = file.automation.clone().map_err(|problem| common::invalid_automation(&[problem]))?;
+    let report = validate::validate(&automation, Some(&file.name), &service.snapshot().await);
     if !report.valid {
         return Err(common::invalid_automation(&report.problems));
     }
     let mut settings = store.settings(&file.name);
-    if let Some(wanted) = service::unconfirmed(&flow, &report.permissions_needed, &settings["permissions"]) {
+    if let Some(wanted) = service::unconfirmed(&automation, &report.permissions_needed, &settings["permissions"]) {
         if !params.permissions_confirmed.unwrap_or(false) {
             return Err(typed(code::CONFLICT, "permissions_unconfirmed", "the file asks for permissions the owner has not confirmed; show them and call again with permissions_confirmed: true", json!({ "permissions_needed": wanted, "permissions_missing": report.permissions_missing })));
         }
@@ -66,16 +66,17 @@ pub async fn enable(ctx: CallCtx, call: Call, params: EnableParams) -> Result<Va
     let mut off = switched_off(&settings);
     match &params.triggers {
         Some(ids) => {
-            known_ids(&flow, ids)?;
+            known_ids(&automation, ids)?;
             off.retain(|id| !ids.contains(id));
         }
         None => off.clear(),
     }
     settings["enabled"] = json!(true);
+    settings["project"] = json!(store.project_text());
     settings["disabled_triggers"] = json!(off);
     settings["hash"] = json!(report.hash);
     store.set_settings(&file.name, &settings).map_err(|e| common::io("cannot keep the automation's settings", e))?;
-    triggers::sync(&service, &file.name, false).await;
+    triggers::sync(&service, &store.project_text(), &file.name, false).await;
     let summary = common::summary(&service, &store, &file, None);
     Ok(json!({ "triggers": summary["triggers"], "automation": summary }))
 }
@@ -87,8 +88,8 @@ pub async fn disable(ctx: CallCtx, _call: Call, params: DisableParams) -> Result
     let mut settings = store.settings(&file.name);
     match &params.triggers {
         Some(ids) => {
-            if let Ok(flow) = &file.flow {
-                known_ids(flow, ids)?;
+            if let Ok(automation) = &file.automation {
+                known_ids(automation, ids)?;
             }
             let mut off = switched_off(&settings);
             off.extend(ids.iter().filter(|id| !off.contains(id)).cloned().collect::<Vec<_>>());
@@ -97,7 +98,7 @@ pub async fn disable(ctx: CallCtx, _call: Call, params: DisableParams) -> Result
         None => settings["enabled"] = json!(false),
     }
     store.set_settings(&file.name, &settings).map_err(|e| common::io("cannot keep the automation's settings", e))?;
-    triggers::sync(&service, &file.name, false).await;
-    let cancelled = if params.cancel_running.unwrap_or(false) { service.cancel_flow(&store.scope(), &file.name) } else { 0 };
+    triggers::sync(&service, &store.project_text(), &file.name, false).await;
+    let cancelled = if params.cancel_running.unwrap_or(false) { service.cancel_automation(&store.project_text(), &file.name) } else { 0 };
     Ok(json!({ "automation": common::summary(&service, &store, &file, None), "runs_cancelled": cancelled }))
 }

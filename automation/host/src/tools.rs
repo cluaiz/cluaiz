@@ -29,8 +29,8 @@ const LOOK_MS: u64 = 1_000;
 struct Offered {
     file: AutomationFile,
     /// The project folder of the automation
-    scope: String,
-    flow: Value,
+    project: String,
+    automation: Value,
     spec: Spec,
     report: Report,
 }
@@ -43,29 +43,29 @@ async fn offered(service: &Service) -> Option<(Vec<Offered>, Snapshot)> {
     let store = service.store().await;
     let mut candidates = Vec::new();
     for file in store.list() {
-        let Ok(flow) = file.flow.clone() else { continue };
+        let Ok(automation) = file.automation.clone() else { continue };
         let settings = store.settings(&file.name);
         if settings["enabled"].as_bool() != Some(true) {
             continue;
         }
         let switched_off: Vec<&str> = settings["disabled_triggers"].as_array().map(|a| a.iter().filter_map(Value::as_str).collect()).unwrap_or_default();
-        let Some(spec) = trigger::specs(&flow).into_iter().find(|s| s.kind == "tool" && s.enabled() && !switched_off.contains(&s.id.as_str())) else { continue };
-        candidates.push((file, flow, spec, settings));
+        let Some(spec) = trigger::specs(&automation).into_iter().find(|s| s.kind == "tool" && s.enabled() && !switched_off.contains(&s.id.as_str())) else { continue };
+        candidates.push((file, automation, spec, settings));
     }
     if candidates.is_empty() {
         return None;
     }
     let catalog = service.snapshot().await;
     let mut out: Vec<Offered> = Vec::new();
-    for (file, flow, spec, settings) in candidates {
+    for (file, automation, spec, settings) in candidates {
         if out.iter().any(|o| o.file.name == file.name) {
             continue;
         }
-        let report = validate::validate(&flow, Some(&file.name), &catalog);
-        if !report.valid || service::unconfirmed(&flow, &report.permissions_needed, &settings["permissions"]).is_some() {
+        let report = validate::validate(&automation, Some(&file.name), &catalog);
+        if !report.valid || service::unconfirmed(&automation, &report.permissions_needed, &settings["permissions"]).is_some() {
             continue;
         }
-        out.push(Offered { file, scope: store.scope(), flow, spec, report });
+        out.push(Offered { file, project: store.project_text(), automation, spec, report });
     }
     Some((out, catalog))
 }
@@ -77,12 +77,12 @@ fn changes(offered: &Offered, catalog: &Snapshot) -> bool {
     !needed.tools.is_empty()
         || needed.methods.iter().any(|m| !catalog.method(m).is_some_and(|i| i.read_only))
         || needed.scopes.iter().any(|s| s == "write" || s == "exec")
-        || offered.flow.get("permissions").and_then(|p| p.get("network")).and_then(Value::as_array).is_some_and(|l| !l.is_empty())
+        || offered.automation.get("permissions").and_then(|p| p.get("network")).and_then(Value::as_array).is_some_and(|l| !l.is_empty())
 }
 
 /// The automation's inputs as a tool's parameters
-fn parameters(flow: &Value) -> Value {
-    let inputs = flow.get("inputs").and_then(Value::as_object).cloned().unwrap_or_default();
+fn parameters(automation: &Value) -> Value {
+    let inputs = automation.get("inputs").and_then(Value::as_object).cloned().unwrap_or_default();
     let required: Vec<&String> = inputs.iter().filter(|(_, s)| s.get("default").is_none()).map(|(k, _)| k).collect();
     json!({ "type": "object", "properties": inputs, "required": required, "additionalProperties": false })
 }
@@ -97,14 +97,14 @@ pub async fn list(state: Arc<AppState>) -> Vec<Value> {
         .iter()
         .map(|o| {
             let name = &o.file.name;
-            let description = o.spec.field("description").or_else(|| o.flow.get("description")).and_then(Value::as_str).map(String::from).unwrap_or_else(|| format!("Runs the automation {name}"));
+            let description = o.spec.field("description").or_else(|| o.automation.get("description")).and_then(Value::as_str).map(String::from).unwrap_or_else(|| format!("Runs the automation {name}"));
             let title = o.spec.field("title").and_then(Value::as_str).unwrap_or(name);
             let changes = changes(o, &catalog);
             json!({
                 "name": format!("{PREFIX}{name}"),
                 "title": title,
                 "description": description,
-                "inputSchema": parameters(&o.flow),
+                "inputSchema": parameters(&o.automation),
                 "annotations": { "title": title, "readOnlyHint": !changes, "destructiveHint": false, "idempotentHint": false, "openWorldHint": changes },
                 "_meta": { CONFIRM_META: must_confirm(o.spec.field("confirm"), changes) },
             })
@@ -145,7 +145,7 @@ pub async fn call(state: Arc<AppState>, tool: String, arguments: Map<String, Val
         return Err(CepError::invalid_params(format!("Unknown tool: {tool} (no enabled automation {name} with a tool trigger)"), Vec::new(), None));
     };
     let inputs = Value::Object(arguments.clone());
-    prepare_inputs(&offered.flow, &inputs).map_err(|error| {
+    prepare_inputs(&offered.automation, &inputs).map_err(|error| {
         let errors = error.details.get("errors").and_then(Value::as_array).cloned().unwrap_or_default();
         CepError::invalid_params(error.message, errors, None)
     })?;
@@ -171,7 +171,7 @@ pub async fn call(state: Arc<AppState>, tool: String, arguments: Map<String, Val
         who["chat_id"] = json!(chat_id);
     }
     let data = json!({ "caller": who, "arguments": inputs });
-    let launched = match triggers::fire(&service, &offered.scope, &name, &offered.spec.id, data).await {
+    let launched = match triggers::fire(&service, &offered.project, &name, &offered.spec.id, data).await {
         Fired::Started(launched) => launched,
         Fired::Filtered => return Err(failed("filtered", format!("the tool trigger's filter did not let this call run {name}"), json!({}))),
         Fired::Duplicate => return Err(failed("duplicate", format!("the same call already ran {name} (dedupe)"), json!({}))),

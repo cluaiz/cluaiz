@@ -1,7 +1,7 @@
 //! What each kind of step does (docs/automation/steps/). Kinds that reach the Engine go through
 //! the [`StepHost`](crate::host::StepHost); the others work on the run's context.
 
-use super::flowing::{Branch, Ends, Together};
+use super::branching::{Branch, Ends, Together};
 use super::step::{cancellable, nested_item, At};
 use super::{RunState, Runner, Stop};
 use crate::error::{AutomationError, Kind};
@@ -115,7 +115,7 @@ impl Runner {
             "wait" => self.wait(st, map, at).await,
             "approve" => self.approve(st, map, at).await,
             "emit" => self.emit(st, map).await,
-            "run" => self.run_flow(st, map).await,
+            "run" => self.run_automation(st, map).await,
             "code" => self.code(st, map).await,
             "agent" => self.agent(st, map).await,
             other => Err(Stop::Fail(AutomationError::not_built(&format!("the `{other}` step")))),

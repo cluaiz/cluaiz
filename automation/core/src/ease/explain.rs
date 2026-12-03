@@ -168,13 +168,13 @@ fn text(value: Option<&Value>) -> String {
     }
 }
 
-fn trigger_words(spec: &Spec, flow: &Value) -> String {
-    let name = flow.get("name").and_then(Value::as_str).unwrap_or("this-automation");
+fn trigger_words(spec: &Spec, automation: &Value) -> String {
+    let name = automation.get("name").and_then(Value::as_str).unwrap_or("this-automation");
     let body = spec.body();
     let mut out = match spec.kind {
         "manual" => "by hand".to_string(),
         "schedule" => {
-            let zone = spec.beside("timezone").or_else(|| flow.get("timezone")).and_then(Value::as_str);
+            let zone = spec.beside("timezone").or_else(|| automation.get("timezone")).and_then(Value::as_str);
             let words = cron_words(body.as_str().unwrap_or_default());
             match zone {
                 Some(zone) => format!("{words} ({zone})"),
@@ -338,7 +338,7 @@ fn list_of(pointer: &str) -> String {
 }
 
 /// What an automation reads, writes, sends, and which models it uses, in words
-fn touches(flow: &Value, report: &Report, catalog: &dyn Catalog) -> Vec<String> {
+fn touches(automation: &Value, report: &Report, catalog: &dyn Catalog) -> Vec<String> {
     let needed = &report.needed;
     let mut out = Vec::new();
     let reads: Vec<String> = needed.methods.iter().filter(|m| catalog.method(m).is_some_and(|i| i.read_only)).cloned().collect();
@@ -359,7 +359,7 @@ fn touches(flow: &Value, report: &Report, catalog: &dyn Catalog) -> Vec<String> 
     if !needed.folders.is_empty() {
         out.push(format!("Folders: {}", names(&needed.folders)));
     }
-    let network: Vec<String> = flow.get("permissions").and_then(|p| p.get("network")).and_then(Value::as_array).map(|l| l.iter().filter_map(Value::as_str).map(String::from).collect()).unwrap_or_default();
+    let network: Vec<String> = automation.get("permissions").and_then(|p| p.get("network")).and_then(Value::as_array).map(|l| l.iter().filter_map(Value::as_str).map(String::from).collect()).unwrap_or_default();
     if !network.is_empty() {
         out.push(format!("Network for code steps: {}", names(&network)));
     }
@@ -374,14 +374,14 @@ fn touches(flow: &Value, report: &Report, catalog: &dyn Catalog) -> Vec<String> 
 }
 
 /// The plain explanation: `{ summary, triggers, steps: [{ id, text, depth, list }], touches, warnings }`
-pub fn explain(flow: &Value, report: &Report, catalog: &dyn Catalog) -> Value {
-    let mut triggers: Vec<String> = specs(flow).iter().map(|s| capital(&trigger_words(s, flow))).collect();
+pub fn explain(automation: &Value, report: &Report, catalog: &dyn Catalog) -> Value {
+    let mut triggers: Vec<String> = specs(automation).iter().map(|s| capital(&trigger_words(s, automation))).collect();
     if triggers.is_empty() {
         triggers.push("By hand".into());
     }
     let mut steps = Vec::new();
     let mut top = Vec::new();
-    walk_steps(flow, &mut |step| {
+    walk_steps(automation, &mut |step| {
         let text = step_words(step, catalog);
         let list = list_of(&step.pointer);
         if step.around.is_empty() && list == "steps" {
@@ -396,5 +396,5 @@ pub fn explain(flow: &Value, report: &Report, catalog: &dyn Catalog) -> Value {
     let start = triggers.iter().map(|t| lower_first(t)).collect::<Vec<_>>().join(" or ");
     let summary = capital(&format!("{start} → {}.", shown.join(" → ")));
     let warnings: Vec<String> = report.problems.iter().filter(|p| !p.is_error()).map(|p| if p.path.is_empty() { p.message.clone() } else { format!("{}: {}", p.path, p.message) }).collect();
-    json!({ "summary": summary, "triggers": triggers, "steps": steps, "touches": touches(flow, report, catalog), "warnings": warnings })
+    json!({ "summary": summary, "triggers": triggers, "steps": steps, "touches": touches(automation, report, catalog), "warnings": warnings })
 }

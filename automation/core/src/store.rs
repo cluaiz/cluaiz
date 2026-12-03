@@ -15,13 +15,13 @@ pub struct AutomationFile {
     pub format: Format,
     pub text: String,
     /// The parsed automation, or why it does not parse
-    pub flow: Result<Value, Problem>,
+    pub automation: Result<Value, Problem>,
     pub modified: Option<std::time::SystemTime>,
 }
 
 /// The automations of one project: `<project>/.agents/automations/<name>.yaml` (or `.json`)
 pub struct Store {
-    /// The project folder; its text is the `scope` of its automations and their runs
+    /// The project folder; its text is the `project` of its automations and their runs
     pub project: PathBuf,
     pub paths: Paths,
 }
@@ -35,7 +35,7 @@ impl Store {
     }
 
     /// The project, as runs and state name it
-    pub fn scope(&self) -> String {
+    pub fn project_text(&self) -> String {
         self.project.display().to_string()
     }
 
@@ -54,7 +54,7 @@ impl Store {
                 let file_name = entry.file_name().to_string_lossy().to_string();
                 let (format, name) = Format::of_file(&file_name)?;
                 let text = std::fs::read_to_string(entry.path()).ok()?;
-                Some(AutomationFile { name: name.to_string(), path: entry.path(), format, flow: parse_text(&text, format), text, modified: entry.metadata().and_then(|m| m.modified()).ok() })
+                Some(AutomationFile { name: name.to_string(), path: entry.path(), format, automation: parse_text(&text, format), text, modified: entry.metadata().and_then(|m| m.modified()).ok() })
             })
             .collect();
         out.sort_by(|a, b| a.name.cmp(&b.name));
@@ -87,7 +87,7 @@ impl Store {
     }
 
     fn settings_path(&self, name: &str) -> PathBuf {
-        self.paths.state_dir(&self.scope(), name).join("settings.json")
+        self.paths.state_dir(&self.project_text(), name).join("settings.json")
     }
 
     /// What the user decided: `{ enabled, permissions, hash }`
@@ -104,15 +104,15 @@ impl Store {
     }
 
     pub fn forget(&self, name: &str) {
-        let _ = std::fs::remove_dir_all(self.paths.state_dir(&self.scope(), name));
+        let _ = std::fs::remove_dir_all(self.paths.state_dir(&self.project_text(), name));
     }
 }
 
 /// The automation text with `permissions` written into it. JSON is written again from the value. YAML
 /// keeps the text as sent, comments too: its top-level `permissions:` block is replaced, or one is
 /// added at the end. Only when that does not read back as intended is the YAML written again.
-pub fn with_permissions(text: &str, format: Format, flow: &Value, permissions: &Value) -> String {
-    let mut updated = flow.clone();
+pub fn with_permissions(text: &str, format: Format, automation: &Value, permissions: &Value) -> String {
+    let mut updated = automation.clone();
     if let Some(map) = updated.as_object_mut() {
         map.insert("permissions".into(), permissions.clone());
     }
@@ -160,15 +160,15 @@ steps: []
     #[test]
     fn permissions_are_written_into_the_text() {
         let text = "# my automation\nflow: cluaiz.automation/1\nname: n\nsteps: [{ set: {} }]\n";
-        let flow = parse_text(text, Format::Yaml).unwrap();
-        let out = with_permissions(text, Format::Yaml, &flow, &json!({ "tools": ["mcp:x/*"] }));
+        let automation = parse_text(text, Format::Yaml).unwrap();
+        let out = with_permissions(text, Format::Yaml, &automation, &json!({ "tools": ["mcp:x/*"] }));
         assert!(out.starts_with("# my automation\n"), "{out}");
         assert_eq!(parse_text(&out, Format::Yaml).unwrap()["permissions"], json!({ "tools": ["mcp:x/*"] }));
         // An existing block is replaced where it is; the comments around it stay
         let text = "# top\nflow: cluaiz.automation/1\nname: n\npermissions:\n  folders: [\"~/a\"]\n# steps follow\nsteps: [{ set: {} }]\n";
-        let flow = parse_text(text, Format::Yaml).unwrap();
+        let automation = parse_text(text, Format::Yaml).unwrap();
         let wanted = json!({ "folders": ["~/a"], "methods": ["fs.read"] });
-        let out = with_permissions(text, Format::Yaml, &flow, &wanted);
+        let out = with_permissions(text, Format::Yaml, &automation, &wanted);
         assert!(out.contains("# top") && out.contains("# steps follow"), "{out}");
         assert_eq!(parse_text(&out, Format::Yaml).unwrap()["permissions"], wanted);
     }

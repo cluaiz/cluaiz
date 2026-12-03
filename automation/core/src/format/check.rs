@@ -20,8 +20,8 @@ pub fn valid_id(id: &str) -> bool {
     ID.is_match(id)
 }
 
-pub fn check_flow(flow: &Value, out: &mut Vec<Problem>) {
-    let Some(map) = flow.as_object() else {
+pub fn check_automation(automation: &Value, out: &mut Vec<Problem>) {
+    let Some(map) = automation.as_object() else {
         out.push(Problem::error("wrong_type", "", "an automation is an object (a YAML mapping)"));
         return;
     };
@@ -43,7 +43,7 @@ pub fn check_flow(flow: &Value, out: &mut Vec<Problem>) {
     if map.get("steps").and_then(Value::as_array).is_some_and(Vec::is_empty) {
         out.push(Problem::error("invalid_value", "/steps", "an automation needs at least one step"));
     }
-    check_fields(map, tables::FLOW, &[], "", out);
+    check_fields(map, tables::AUTOMATION, &[], "", out);
 }
 
 fn check_fields(map: &Map<String, Value>, fields: &[Field], also: &[&Field], path: &str, out: &mut Vec<Problem>) {

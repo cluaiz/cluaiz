@@ -193,7 +193,7 @@ When the task ends, `tasks.result` gives:
       "…": {}
     },
     "problems": [],
-    "cause_outside_flow": false
+    "cause_outside_automation": false
   }
 }
 ```
@@ -204,7 +204,7 @@ When the task ends, `tasks.result` gives:
 | `changes[]` | Each change: JSON Pointer `path`, `before`, `after`, `why`. Automation works them out from the two automations; `why` is the model's reason for that part (`null` when it gave none). A list whose length changed is one change |
 | `automation` | The corrected automation |
 | `problems` | Validation problems left |
-| `cause_outside_flow` | `true` when nothing in the automation can fix it (a key, a tool down, a full disk); `changes` is then empty, `automation` is the automation as it was, and `diagnosis` says what to do |
+| `cause_outside_automation` | `true` when nothing in the automation can fix it (a key, a tool down, a full disk); `changes` is then empty, `automation` is the automation as it was, and `diagnosis` says what to do |
 | `model` | The model that wrote it (`null` when no model was needed) |
 
 ## Errors and recovery

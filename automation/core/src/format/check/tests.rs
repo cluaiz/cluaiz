@@ -1,9 +1,9 @@
 use super::*;
 use serde_json::json;
 
-fn codes(flow: Value) -> Vec<(String, &'static str)> {
+fn codes(automation: Value) -> Vec<(String, &'static str)> {
     let mut out = Vec::new();
-    check_flow(&flow, &mut out);
+    check_automation(&automation, &mut out);
     out.into_iter().map(|p| (p.path, p.code)).collect()
 }
 
@@ -12,8 +12,8 @@ fn base(steps: Value) -> Value {
 }
 
 #[test]
-fn a_good_flow_has_no_problems() {
-    let flow = json!({
+fn a_good_automation_has_no_problems() {
+    let automation = json!({
         "automation": "cluaiz.automation/1", "name": "weekly-issues", "timezone": "Asia/Kolkata",
         "inputs": { "repo": { "type": "string", "default": "my/repo" } },
         "on": [{ "schedule": "0 18 * * 5", "catch_up": "once" }, { "webhook": { "secret": "env:HOOK" } }, { "every": "15m" }],
@@ -27,7 +27,7 @@ fn a_good_flow_has_no_problems() {
         ],
         "ui": { "editor": { "x": 1 } }
     });
-    assert_eq!(codes(flow), vec![]);
+    assert_eq!(codes(automation), vec![]);
 }
 
 #[test]
@@ -36,7 +36,7 @@ fn unknown_and_missing_fields() {
     assert!(problems.contains(&("".into(), "missing_field")));
     assert!(problems.contains(&("/stpes".into(), "unknown_field")));
     let mut out = Vec::new();
-    check_flow(&base(json!([{ "tool": "x", "wiht": {} }])), &mut out);
+    check_automation(&base(json!([{ "tool": "x", "wiht": {} }])), &mut out);
     assert_eq!(out[0].fix, json!("with"));
 }
 
@@ -80,9 +80,9 @@ fn expressions_and_references() {
 
 #[test]
 fn triggers() {
-    let flow = json!({ "automation": "cluaiz.automation/1", "name": "t", "steps": [{ "set": {} }],
+    let automation = json!({ "automation": "cluaiz.automation/1", "name": "t", "steps": [{ "set": {} }],
         "on": [{ "webhook": {} }, { "schedule": "0 25 * * *" }, { "schedule": "0 9 * * mon-fri", "timezone": "Nowhere/City" }, { "file": { "path": "~/in" }, "dedupe_for": "1h" }] });
-    let problems = codes(flow);
+    let problems = codes(automation);
     assert!(problems.contains(&("/on/0/webhook".into(), "webhook_without_secret")));
     assert!(problems.contains(&("/on/1/schedule".into(), "bad_cron")));
     assert!(problems.contains(&("/on/2/timezone".into(), "bad_timezone")));

@@ -5,7 +5,7 @@
 //! holds the run record (`run`), its events the run's events, its folder the files it wrote.
 
 use cluaiz_agents::memory::{directory, store_for, HeaderChange, NewEvent, SessionHeader};
-use cluaiz_automation::journal::{scope_key, RunKey, RunRecord, RunStore};
+use cluaiz_automation::journal::{project_key, RunKey, RunRecord, RunStore};
 use serde_json::{Map, Value};
 use std::path::PathBuf;
 
@@ -15,13 +15,13 @@ const OWNER: &str = "u_owner";
 pub struct SessionRuns;
 
 /// The session of an automation
-pub fn automation_session(scope: &str, automation: &str) -> String {
-    format!("auto_{}_{automation}", scope_key(scope))
+pub fn automation_session(project: &str, automation: &str) -> String {
+    format!("auto_{}_{automation}", project_key(project))
 }
 
 /// The session of one run
 pub fn run_session(key: &RunKey) -> String {
-    format!("{}/runs/{}", automation_session(&key.scope, &key.flow), key.run_id)
+    format!("{}/runs/{}", automation_session(&key.project, &key.automation), key.run_id)
 }
 
 fn sessions_root() -> PathBuf {
@@ -33,16 +33,16 @@ fn other(error: anyhow::Error) -> std::io::Error {
 }
 
 /// Makes the automation's session when it has none yet
-fn ensure_automation(scope: &str, flow: &str) -> std::io::Result<SessionHeader> {
-    let id = automation_session(scope, flow);
+fn ensure_automation(project: &str, automation: &str) -> std::io::Result<SessionHeader> {
+    let id = automation_session(project, automation);
     let store = store_for(&id);
     if let Some(header) = store.header(&id).map_err(other)? {
         return Ok(header);
     }
     let change = HeaderChange {
-        title: Some(Some(flow.to_string())),
+        title: Some(Some(automation.to_string())),
         kind: Some(Some("automation".into())),
-        automation: Some(Some(flow.to_string())),
+        automation: Some(Some(automation.to_string())),
         owner: Some(Some(OWNER.into())),
         org_id: Some(Some(directory::working_org(OWNER))),
         ..Default::default()
@@ -50,9 +50,26 @@ fn ensure_automation(scope: &str, flow: &str) -> std::io::Result<SessionHeader> 
     store.set_header(&id, change).map_err(other)
 }
 
+/// The project folders automations were saved in (`project` of each automation's settings)
+pub fn projects() -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for entry in std::fs::read_dir(sessions_root()).into_iter().flatten().flatten() {
+        if !entry.file_name().to_string_lossy().starts_with("auto_") {
+            continue;
+        }
+        let settings: Option<Value> = std::fs::read(entry.path().join("state").join("settings.json")).ok().and_then(|b| serde_json::from_slice(&b).ok());
+        if let Some(project) = settings.as_ref().and_then(|s| s["project"].as_str()) {
+            if !out.iter().any(|p| p == project) {
+                out.push(project.to_string());
+            }
+        }
+    }
+    out
+}
+
 /// Removes an automation's session: what it kept between runs, and the runs still inside it
-pub fn forget_automation(scope: &str, flow: &str) {
-    let id = automation_session(scope, flow);
+pub fn forget_automation(project: &str, automation: &str) {
+    let id = automation_session(project, automation);
     let _ = store_for(&id).delete_session(&id);
     let _ = std::fs::remove_dir_all(cluaiz_core::EnvironmentManager::current().session_dir(&id));
 }
@@ -67,13 +84,13 @@ impl RunStore for SessionRuns {
     }
 
     fn save(&self, record: &RunRecord) -> std::io::Result<()> {
-        let parent = ensure_automation(&record.scope, &record.flow)?;
+        let parent = ensure_automation(&record.project, &record.automation)?;
         let id = run_session(&record.key());
         let change = HeaderChange {
-            title: Some(Some(format!("{} run", record.flow))),
+            title: Some(Some(format!("{} run", record.automation))),
             kind: Some(Some("run".into())),
             parent: Some(Some(parent.id.clone())),
-            automation: Some(Some(record.flow.clone())),
+            automation: Some(Some(record.automation.clone())),
             run: Some(Some(serde_json::to_value(record).unwrap_or_default())),
             owner: Some(parent.owner.clone()),
             org_id: Some(Some(directory::org_of(&parent))),
@@ -126,7 +143,7 @@ impl RunStore for SessionRuns {
         }
     }
 
-    fn state_dir(&self, scope: &str, flow: &str) -> PathBuf {
-        cluaiz_core::EnvironmentManager::current().session_dir(&automation_session(scope, flow)).join("state")
+    fn state_dir(&self, project: &str, automation: &str) -> PathBuf {
+        cluaiz_core::EnvironmentManager::current().session_dir(&automation_session(project, automation)).join("state")
     }
 }

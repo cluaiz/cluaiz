@@ -1,7 +1,7 @@
 use super::*;
 use chrono::Utc;
 
-fn flow() -> Value {
+fn automation() -> Value {
     json!({
         "automation": "cluaiz.automation/1",
         "name": "orders",
@@ -17,7 +17,7 @@ fn flow() -> Value {
 
 #[test]
 fn ids_kinds_and_switches() {
-    let all = specs(&flow());
+    let all = specs(&automation());
     let ids: Vec<(&str, &str, bool)> = all.iter().map(|s| (s.id.as_str(), s.kind, s.enabled())).collect();
     assert_eq!(ids, vec![("webhook_0", "webhook", true), ("nightly", "schedule", false), ("manual_2", "manual", true)]);
     assert_eq!(all[1].body(), &json!("0 2 * * *"));
@@ -29,9 +29,9 @@ fn ids_kinds_and_switches() {
 fn two_events_with_one_dedupe_value_give_one_run() {
     let dir = tempfile::tempdir().unwrap();
     let paths = Paths::folder(dir.path().to_path_buf());
-    let flow = flow();
-    let owner = Owner { paths: &paths, scope: "user", flow: &flow };
-    let spec = specs(&flow).remove(0);
+    let automation = automation();
+    let owner = Owner { paths: &paths, project: "user", automation: &automation };
+    let spec = specs(&automation).remove(0);
     let now = Utc::now();
     let event = json!({ "body": { "type": "order", "id": "o-1" } });
     match admit(&owner, &spec, event.clone(), now).unwrap() {
@@ -53,8 +53,8 @@ fn two_events_with_one_dedupe_value_give_one_run() {
 fn kept_state_counts_and_errors() {
     let dir = tempfile::tempdir().unwrap();
     let paths = Paths::folder(dir.path().to_path_buf());
-    let flow = flow();
-    let owner = Owner { paths: &paths, scope: "user", flow: &flow };
+    let automation = automation();
+    let owner = Owner { paths: &paths, project: "user", automation: &automation };
     state::count(&owner, "webhook_0", state::Count::Runs);
     state::count(&owner, "webhook_0", state::Count::Runs);
     state::failed(&owner, "webhook_0", "the tool did not answer");
@@ -72,8 +72,8 @@ fn kept_state_counts_and_errors() {
 fn a_filter_that_cannot_be_worked_out_is_an_error() {
     let dir = tempfile::tempdir().unwrap();
     let paths = Paths::folder(dir.path().to_path_buf());
-    let flow = json!({ "name": "f", "on": [{ "manual": {}, "filter": { "var": "trigger.by" } }] });
-    let owner = Owner { paths: &paths, scope: "user", flow: &flow };
-    let spec = specs(&flow).remove(0);
+    let automation = json!({ "name": "f", "on": [{ "manual": {}, "filter": { "var": "trigger.by" } }] });
+    let owner = Owner { paths: &paths, project: "user", automation: &automation };
+    let spec = specs(&automation).remove(0);
     assert!(admit(&owner, &spec, json!({ "by": "cli" }), Utc::now()).is_err());
 }

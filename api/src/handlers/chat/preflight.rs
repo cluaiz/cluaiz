@@ -51,7 +51,7 @@ pub struct PreparedChatContext {
     /// Functions the client runs itself (OpenAI `tools` of type "function"): a call to one is
     /// returned to the client as `tool_calls` instead of being run here
     pub client_tools: Vec<String>,
-    /// Tools of layers outside the Engine (Automation's flows) that fit this message and were
+    /// Tools of layers outside the Engine (Automation's automations) that fit this message and were
     /// offered; a call to one runs in that layer
     pub extension_tools: Vec<super::automations::OfferedTool>,
     /// Chat id and key of the current user message, for recording this turn in the chat's
@@ -946,11 +946,11 @@ impl PreparedChatContext {
             }
         }
 
-        // Saved flows that fit the message, offered as tools, and the ones offered earlier in this
+        // Saved automations that fit the message, offered as tools, and the ones offered earlier in this
         // chat (they stay, so the tool list in the prompt stays the same)
         let mut extension_tools = Vec::new();
         if tools_allowed && !lean_tools {
-            let earlier = ledger.as_ref().map(|saved| saved.offered_flows.clone()).unwrap_or_default();
+            let earlier = ledger.as_ref().map(|saved| saved.offered_automations.clone()).unwrap_or_default();
             let (offered, schemas) = super::automations::offer(state, &initial_user_query, previous_user_query.as_deref(), &earlier).await;
             if !offered.is_empty() {
                 tracing::info!("🧩 [Flows] offered for this message: {:?}", offered.iter().map(|o| o.tool.as_str()).collect::<Vec<_>>());
@@ -1795,9 +1795,9 @@ pub fn tool_event(name: &str, payload: &str, result: &str) -> serde_json::Value 
 fn add_turn(ledger: &mut cluaiz_agents::ChatLedger, ctx: &PreparedChatContext, key: &str, steps: Vec<cluaiz_agents::RecordedStep>) {
     ledger.set_turn(cluaiz_agents::TurnRecord { key: key.to_string(), block: ctx.tool_hint.clone(), steps });
     ledger.notes = Some(ctx.z0_note_ids.clone());
-    for flow in &ctx.extension_tools {
-        if !ledger.offered_flows.contains(&flow.tool) {
-            ledger.offered_flows.push(flow.tool.clone());
+    for automation in &ctx.extension_tools {
+        if !ledger.offered_automations.contains(&automation.tool) {
+            ledger.offered_automations.push(automation.tool.clone());
         }
     }
     for item in &ctx.project_sent {

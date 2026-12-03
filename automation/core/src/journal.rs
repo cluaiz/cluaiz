@@ -13,8 +13,8 @@ use std::sync::Arc;
 /// Which run: its automation (project and name) and its id
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RunKey {
-    pub scope: String,
-    pub flow: String,
+    pub project: String,
+    pub automation: String,
     pub run_id: String,
 }
 
@@ -35,7 +35,7 @@ pub trait RunStore: Send + Sync {
     fn list(&self) -> Vec<RunRecord>;
     fn remove(&self, key: &RunKey) -> std::io::Result<()>;
     /// Values kept between runs of one automation (`changed`/`previous`, idempotency keys, triggers)
-    fn state_dir(&self, scope: &str, flow: &str) -> PathBuf;
+    fn state_dir(&self, project: &str, automation: &str) -> PathBuf;
 }
 
 /// The run store Automation writes to
@@ -56,8 +56,8 @@ impl Paths {
     pub fn root(&self) -> PathBuf {
         self.0.root()
     }
-    pub fn state_dir(&self, scope: &str, flow: &str) -> PathBuf {
-        self.0.state_dir(scope, flow)
+    pub fn state_dir(&self, project: &str, automation: &str) -> PathBuf {
+        self.0.state_dir(project, automation)
     }
     pub fn run_dir(&self, record: &RunRecord) -> PathBuf {
         self.0.dir(&record.key())
@@ -67,9 +67,9 @@ impl Paths {
 /// A short stable name for a project folder, safe in a file or session name: the first 8 hex
 /// characters of the SHA-256 of the folder written with `/`, lower case, no `/` at the end (the same
 /// on every machine and Rust version, so scripts can make it too)
-pub fn scope_key(scope: &str) -> String {
+pub fn project_key(project: &str) -> String {
     use sha2::{Digest, Sha256};
-    let plain = scope.replace('\\', "/").trim_end_matches('/').to_lowercase();
+    let plain = project.replace('\\', "/").trim_end_matches('/').to_lowercase();
     Sha256::digest(plain.as_bytes()).iter().take(4).map(|b| format!("{b:02x}")).collect()
 }
 
@@ -109,8 +109,8 @@ impl RunStore for FolderRuns {
     fn remove(&self, key: &RunKey) -> std::io::Result<()> {
         std::fs::remove_dir_all(self.dir(key))
     }
-    fn state_dir(&self, scope: &str, flow: &str) -> PathBuf {
-        self.root.join("state").join(scope_key(scope)).join(flow)
+    fn state_dir(&self, project: &str, automation: &str) -> PathBuf {
+        self.root.join("state").join(project_key(project)).join(automation)
     }
 }
 
@@ -137,13 +137,10 @@ impl RunStatus {
 pub struct RunRecord {
     pub run_id: String,
     /// The automation's name
-    #[serde(rename = "automation")]
-    pub flow: String,
+    pub automation: String,
     /// The project folder the automation is in
-    #[serde(rename = "project")]
-    pub scope: String,
-    #[serde(rename = "hash")]
-    pub flow_hash: String,
+    pub project: String,
+    pub hash: String,
     pub status: RunStatus,
     /// `{ id, kind, at }`; the whole trigger data is in the run's first event
     pub trigger: Value,
@@ -164,13 +161,13 @@ pub struct RunRecord {
     #[serde(default)]
     pub attempt: u32,
     /// The folder of the automation's file when the run started (`code` modules are found there)
-    #[serde(default, rename = "folder", skip_serializing_if = "Option::is_none")]
-    pub flow_dir: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub folder: Option<String>,
 }
 
 impl RunRecord {
     pub fn key(&self) -> RunKey {
-        RunKey { scope: self.scope.clone(), flow: self.flow.clone(), run_id: self.run_id.clone() }
+        RunKey { project: self.project.clone(), automation: self.automation.clone(), run_id: self.run_id.clone() }
     }
 }
 
@@ -224,8 +221,8 @@ pub struct RunDir {
 const SHORTEST_SECRET: usize = 4;
 
 /// The values of an automation's `secrets` (environment variables) where the run is
-pub fn secret_values(flow: &Value) -> Vec<String> {
-    flow.get("secrets").and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_str).filter_map(|name| std::env::var(name).ok()).filter(|v| v.len() >= SHORTEST_SECRET).collect()
+pub fn secret_values(automation: &Value) -> Vec<String> {
+    automation.get("secrets").and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_str).filter_map(|name| std::env::var(name).ok()).filter(|v| v.len() >= SHORTEST_SECRET).collect()
 }
 
 /// Every secret value inside strings becomes `***`
@@ -249,12 +246,12 @@ pub fn mask(value: &mut Value, secrets: &[String]) {
 
 impl RunDir {
     /// A new run: its record, and its first event with the automation and the whole trigger
-    pub fn create(paths: &Paths, record: &RunRecord, flow: &Value, trigger: &Value) -> std::io::Result<RunDir> {
+    pub fn create(paths: &Paths, record: &RunRecord, automation: &Value, trigger: &Value) -> std::io::Result<RunDir> {
         let mut run = Self::open(paths, record);
-        run.set_secrets(secret_values(flow));
+        run.set_secrets(secret_values(automation));
         std::fs::create_dir_all(run.files())?;
         run.save(record)?;
-        run.append("run_created", json!({ "run_id": record.run_id, "trigger": trigger, "automation": flow }))?;
+        run.append("run_created", json!({ "run_id": record.run_id, "trigger": trigger, "automation": automation }))?;
         Ok(run)
     }
 
@@ -384,8 +381,8 @@ pub fn run_start(paths: &Paths, record: &RunRecord) -> Option<(Value, Value)> {
 }
 
 /// Runs of one automation (or all), newest first
-pub fn list_runs(paths: &Paths, flow: Option<&str>) -> Vec<RunRecord> {
-    let mut out: Vec<RunRecord> = paths.0.list().into_iter().filter(|r| flow.is_none_or(|f| r.flow == f)).collect();
+pub fn list_runs(paths: &Paths, automation: Option<&str>) -> Vec<RunRecord> {
+    let mut out: Vec<RunRecord> = paths.0.list().into_iter().filter(|r| automation.is_none_or(|f| r.automation == f)).collect();
     out.sort_by(|a, b| b.created_at.cmp(&a.created_at).then_with(|| b.run_id.cmp(&a.run_id)));
     out
 }
@@ -399,10 +396,10 @@ pub fn find_run(paths: &Paths, run_id: &str) -> Option<RunRecord> {
 }
 
 /// Removes the oldest finished runs past `keep_runs`, and finished runs older than `keep_days`
-pub fn prune(paths: &Paths, flow: &str, keep_runs: usize, keep_days: i64) -> usize {
+pub fn prune(paths: &Paths, automation: &str, keep_runs: usize, keep_days: i64) -> usize {
     let cutoff = (chrono::Utc::now() - chrono::Duration::days(keep_days)).to_rfc3339_opts(chrono::SecondsFormat::Millis, true);
     let mut removed = 0;
-    for (n, run) in list_runs(paths, Some(flow)).into_iter().enumerate() {
+    for (n, run) in list_runs(paths, Some(automation)).into_iter().enumerate() {
         if run.status.is_finished() && (n >= keep_runs || run.created_at < cutoff) && paths.0.remove(&run.key()).is_ok() {
             removed += 1;
         }
@@ -435,8 +432,8 @@ mod tests {
 
     #[test]
     fn project_keys_are_stable() {
-        assert_eq!(scope_key("C:\\Work\\Reports\\"), scope_key("c:/work/reports"));
+        assert_eq!(project_key("C:\\Work\\Reports\\"), project_key("c:/work/reports"));
         // sha256("c:/work/reports"), first 4 bytes
-        assert_eq!(scope_key("c:/work/reports"), "e6fd4166");
+        assert_eq!(project_key("c:/work/reports"), "e6fd4166");
     }
 }

@@ -4,7 +4,7 @@
 
 mod context;
 mod agent;
-mod flowing;
+mod branching;
 pub(crate) mod kinds;
 mod reaching;
 mod waiting;
@@ -40,8 +40,8 @@ pub type Events = Arc<dyn Fn(Value) + Send + Sync>;
 
 pub struct RunRequest {
     /// The automation, already validated
-    pub flow: Value,
-    pub scope: String,
+    pub automation: Value,
+    pub project: String,
     /// The permissions the user confirmed
     pub permissions: Value,
     pub inputs: Value,
@@ -55,7 +55,7 @@ pub struct RunRequest {
     pub parent: Value,
     pub rerun_of: Value,
     /// The folder of the automation's file: `code` modules are found there
-    pub flow_dir: Option<std::path::PathBuf>,
+    pub folder: Option<std::path::PathBuf>,
 }
 
 /// A run written to disk, ready to start
@@ -234,7 +234,7 @@ impl Runner {
 
     /// Writes the run's folder with status `queued`
     pub fn create(&self, request: RunRequest) -> Result<Created, AutomationError> {
-        let flow_name = request.flow.get("name").and_then(Value::as_str).unwrap_or_default().to_string();
+        let automation_name = request.automation.get("name").and_then(Value::as_str).unwrap_or_default().to_string();
         let mut trigger = request.trigger.clone();
         if let Some(map) = trigger.as_object_mut() {
             map.entry("kind").or_insert(json!("manual"));
@@ -242,9 +242,9 @@ impl Runner {
         }
         let record = RunRecord {
             run_id: request.run_id.clone(),
-            flow: flow_name,
-            scope: request.scope.clone(),
-            flow_hash: crate::validate::hash(&request.flow),
+            automation: automation_name,
+            project: request.project.clone(),
+            hash: crate::validate::hash(&request.automation),
             status: RunStatus::Queued,
             trigger: trigger_summary(&trigger),
             inputs: request.inputs.clone(),
@@ -261,9 +261,9 @@ impl Runner {
             rerun_of: request.rerun_of.clone(),
             dry_run: request.dry_run,
             attempt: 0,
-            flow_dir: request.flow_dir.as_ref().map(|d| d.display().to_string()),
+            folder: request.folder.as_ref().map(|d| d.display().to_string()),
         };
-        let dir = RunDir::create(&self.paths, &record, &request.flow, &trigger).map_err(|e| AutomationError::new(Kind::Unavailable, format!("cannot write the run: {e}")))?;
+        let dir = RunDir::create(&self.paths, &record, &request.automation, &trigger).map_err(|e| AutomationError::new(Kind::Unavailable, format!("cannot write the run: {e}")))?;
         Ok(Created { dir, record, request: RunRequest { trigger, ..request }, resume: None, copy: false })
     }
 
@@ -272,15 +272,15 @@ impl Runner {
         if record.status.is_finished() {
             return None;
         }
-        let (flow, trigger) = journal::run_start(&self.paths, &record)?;
+        let (automation, trigger) = journal::run_start(&self.paths, &record)?;
         let trigger = if trigger.is_object() { trigger } else { json!({ "kind": "manual" }) };
         let journal = journal::read_journal(&self.paths, &record);
         let dir = RunDir::open(&self.paths, &record);
         record.attempt += 1;
         let _ = dir.append("run_resumed", json!({ "attempt": record.attempt }));
         let request = RunRequest {
-            flow,
-            scope: record.scope.clone(),
+            automation,
+            project: record.project.clone(),
             permissions,
             inputs: record.inputs.clone(),
             trigger,
@@ -290,7 +290,7 @@ impl Runner {
             task_id: record.task_id.clone(),
             parent: record.parent.clone(),
             rerun_of: record.rerun_of.clone(),
-            flow_dir: record.flow_dir.clone().map(std::path::PathBuf::from),
+            folder: record.folder.clone().map(std::path::PathBuf::from),
         };
         Some(Created { dir, record, request, resume: Some(journal), copy: false })
     }
@@ -299,7 +299,7 @@ impl Runner {
     /// steps that finished before `from` first started; `from` and what follows run again
     pub fn rerun(&self, request: RunRequest, earlier: &RunRecord, from: &str) -> Result<Created, AutomationError> {
         let mut ids = Vec::new();
-        crate::format::walk_steps(&request.flow, &mut |step| ids.push(step.id.clone()));
+        crate::format::walk_steps(&request.automation, &mut |step| ids.push(step.id.clone()));
         if !ids.iter().any(|id| id == from) {
             return Err(AutomationError::new(Kind::NotFound, format!("the automation has no step `{from}`")));
         }
@@ -315,16 +315,16 @@ impl Runner {
     /// Runs it to the end and returns its final record
     pub async fn execute(&self, created: Created, cancel: Arc<AtomicBool>, events: Events) -> RunRecord {
         let Created { mut dir, mut record, request, resume, copy } = created;
-        let flow = Arc::new(request.flow);
-        dir.set_secrets(journal::secret_values(&flow));
-        let limits = Limits::of(&flow);
-        let zone = Zone::parse(flow.get("timezone").and_then(Value::as_str)).unwrap_or(Zone::Local);
+        let automation = Arc::new(request.automation);
+        dir.set_secrets(journal::secret_values(&automation));
+        let limits = Limits::of(&automation);
+        let zone = Zone::parse(automation.get("timezone").and_then(Value::as_str)).unwrap_or(Zone::Local);
         record.status = RunStatus::Running;
         record.started_at.get_or_insert_with(journal::now_text);
         let hook_token = journal::hook_token(&dir.dir);
         let webhook_url = self.host.webhook_url(&record.run_id, &hook_token);
-        let run_value = json!({ "id": record.run_id, "automation": record.flow, "started_at": record.started_at, "attempt": record.attempt, "webhook_url": webhook_url });
-        let previous = state::previous(&self.paths, &record.scope, &record.flow);
+        let run_value = json!({ "id": record.run_id, "automation": record.automation, "started_at": record.started_at, "attempt": record.attempt, "webhook_url": webhook_url });
+        let previous = state::previous(&self.paths, &record.project, &record.automation);
         let (done, unfinished, waits) = match &resume {
             Some(journal) => (journal.finished_by_key(), journal.unfinished.iter().map(|step| journal::record_key(&step.place, &step.item)).collect(), journal.waiting.clone()),
             None => (HashMap::new(), HashSet::new(), HashMap::new()),
@@ -333,7 +333,7 @@ impl Runner {
             // Steps that finished before the restart are counted once, whether or not run.json saw them
             record.steps_done = done.len() as u64;
         }
-        let info = RunInfo { flow: record.flow.clone(), scope: record.scope.clone(), run_id: record.run_id.clone(), permissions: request.permissions.clone(), flow_dir: request.flow_dir.clone() };
+        let info = RunInfo { automation: record.automation.clone(), project: record.project.clone(), run_id: record.run_id.clone(), permissions: request.permissions.clone(), folder: request.folder.clone() };
         let ctx = Context::new(Value::Null, request.trigger.clone(), run_value, zone, previous, self.paths.root());
         let shared = Shared {
             dir,
@@ -349,7 +349,7 @@ impl Runner {
             clock: RunClock::new(),
             slots: tokio::sync::Semaphore::new(limits.max_parallel),
             hook_token,
-            outside_content: crate::validate::uses::outside_triggers(&flow),
+            outside_content: crate::validate::uses::outside_triggers(&automation),
             copy_records: copy,
         };
         let mut st = RunState { info, ctx, run: Arc::new(shared), stops: vec![cancel] };
@@ -357,12 +357,12 @@ impl Runner {
         let summary = st.run.record.lock().map(|r| r.trigger.clone()).unwrap_or_default();
         st.event("run.started", json!({ "run_id": st.info.run_id, "trigger": summary }));
 
-        let outcome = match prepare_inputs(&flow, &request.inputs) {
+        let outcome = match prepare_inputs(&automation, &request.inputs) {
             Err(error) => Err(Stop::Fail(error)),
             Ok(inputs) => {
                 st.ctx.inputs = inputs.clone();
                 st.update(|r| r.inputs = inputs);
-                let steps = flow.get("steps").and_then(Value::as_array).map(Vec::as_slice).unwrap_or_default();
+                let steps = automation.get("steps").and_then(Value::as_array).map(Vec::as_slice).unwrap_or_default();
                 let watch = timeout_watch(st.run.clone(), limits.timeout_ms);
                 tokio::select! {
                     result = self.run_list(&mut st, steps, None, "steps", "steps", &Value::Null) => result,
@@ -370,7 +370,7 @@ impl Runner {
                 }
             }
         };
-        self.finish(&mut st, &flow, outcome).await;
+        self.finish(&mut st, &automation, outcome).await;
         let record = st.run.record.lock().unwrap_or_else(|e| e.into_inner()).clone();
         // What the run's task returns is masked like its files
         let mut value = serde_json::to_value(&record).unwrap_or_default();
@@ -378,10 +378,10 @@ impl Runner {
         serde_json::from_value(value).unwrap_or(record)
     }
 
-    async fn finish(&self, st: &mut RunState, flow: &Value, outcome: Result<Value, Stop>) {
+    async fn finish(&self, st: &mut RunState, automation: &Value, outcome: Result<Value, Stop>) {
         let (status, outputs, error) = match outcome {
             Ok(_) => {
-                let outputs = match flow.get("outputs") {
+                let outputs = match automation.get("outputs") {
                     Some(outputs) => st.ctx.resolve(outputs).unwrap_or(Value::Null),
                     None => Value::Null,
                 };
@@ -391,7 +391,7 @@ impl Runner {
             Err(Stop::Cancelled) => (RunStatus::Cancelled, Value::Null, Some(AutomationError::new(Kind::Cancelled, "the run was cancelled"))),
             Err(Stop::Fail(error)) => {
                 let mut error = error;
-                if let Some(handlers) = flow.get("on_error").and_then(Value::as_array).filter(|h| !h.is_empty()) {
+                if let Some(handlers) = automation.get("on_error").and_then(Value::as_array).filter(|h| !h.is_empty()) {
                     st.ctx.push_local("error", error.to_value());
                     st.ctx.push_scope();
                     let handled = self.run_list(st, handlers, None, "on_error", "on_error", &Value::Null).await;
@@ -405,7 +405,7 @@ impl Runner {
             }
         };
         if status == RunStatus::Succeeded && !st.run.dry_run {
-            state::keep_previous(&self.paths, &st.info.scope, &st.info.flow, &st.ctx.watched);
+            state::keep_previous(&self.paths, &st.info.project, &st.info.automation, &st.ctx.watched);
         }
         let running_ms = st.run.clock.running_ms();
         st.update(|r| {
@@ -435,8 +435,8 @@ async fn timeout_watch(run: Arc<Shared>, timeout_ms: i64) {
 }
 
 /// The run's inputs: defaults filled in, then checked against `inputs`
-pub fn prepare_inputs(flow: &Value, given: &Value) -> Result<Value, AutomationError> {
-    let declared = flow.get("inputs").and_then(Value::as_object).cloned().unwrap_or_default();
+pub fn prepare_inputs(automation: &Value, given: &Value) -> Result<Value, AutomationError> {
+    let declared = automation.get("inputs").and_then(Value::as_object).cloned().unwrap_or_default();
     let mut inputs = match given {
         Value::Null => Map::new(),
         Value::Object(map) => map.clone(),

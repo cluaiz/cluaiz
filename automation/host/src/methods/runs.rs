@@ -46,27 +46,27 @@ pub async fn run(ctx: CallCtx, call: Call, params: RunParams) -> Result<Value, C
     let service = service::get(&ctx.state);
     let store = service.store().await;
     let catalog = service.snapshot().await;
-    let (flow, scope, expected, confirmed, flow_dir) = match (params.name, params.automation) {
+    let (automation, project, expected, confirmed, folder) = match (params.name, params.automation) {
         (Some(name), None) => {
             let file = common::find(&store, &name)?;
-            let flow = file.flow.clone().map_err(|problem| common::invalid_automation(&[problem]))?;
+            let automation = file.automation.clone().map_err(|problem| common::invalid_automation(&[problem]))?;
             let confirmed = store.settings(&file.name)["permissions"].clone();
-            (flow, store.scope(), Some(file.name), confirmed, file.path.parent().map(std::path::PathBuf::from))
+            (automation, store.project_text(), Some(file.name), confirmed, file.path.parent().map(std::path::PathBuf::from))
         }
-        (None, Some(flow)) => (flow, store.scope(), None, Value::Null, Some(store.dir())),
+        (None, Some(automation)) => (automation, store.project_text(), None, Value::Null, Some(store.dir())),
         _ => return Err(CepError::invalid_params("send `name` (a saved automation) or `automation` (an unsaved one), not both", vec![], None)),
     };
-    let report = validate::validate(&flow, expected.as_deref(), &catalog);
+    let report = validate::validate(&automation, expected.as_deref(), &catalog);
     if !report.valid {
         return Err(common::invalid_automation(&report.problems));
     }
     let granted = if expected.is_some() {
-        if let Some(wanted) = service::unconfirmed(&flow, &report.permissions_needed, &confirmed) {
+        if let Some(wanted) = service::unconfirmed(&automation, &report.permissions_needed, &confirmed) {
             return Err(typed(code::CONFLICT, "permissions_unconfirmed", "the automation asks for permissions the owner has not confirmed (it was changed outside Automation, or never saved with automations.save); save it again with automations.save", json!({ "permissions_needed": wanted, "permissions_confirmed": confirmed })));
         }
         confirmed
     } else {
-        let wanted = permissions::merge(flow.get("permissions").unwrap_or(&Value::Null), &report.permissions_needed);
+        let wanted = permissions::merge(automation.get("permissions").unwrap_or(&Value::Null), &report.permissions_needed);
         if !params.permissions_confirmed.unwrap_or(false) {
             return Err(typed(code::CONFLICT, "permissions_unconfirmed", "an unsaved automation runs only with permissions_confirmed: true", json!({ "permissions_needed": wanted })));
         }
@@ -74,19 +74,19 @@ pub async fn run(ctx: CallCtx, call: Call, params: RunParams) -> Result<Value, C
         wanted
     };
     let inputs = params.inputs.unwrap_or(Value::Null);
-    prepare_inputs(&flow, &inputs).map_err(|error| typed(code::INVALID_PARAMS, "invalid_input", error.message, error.details))?;
+    prepare_inputs(&automation, &inputs).map_err(|error| typed(code::INVALID_PARAMS, "invalid_input", error.message, error.details))?;
     if params.stream.unwrap_or(false) {
         tracing::info!("automations.run: stream is accepted; step.output_delta events are not built yet");
     }
-    let mode = if params.concurrency == Some(RunConcurrency::Parallel) { "parallel".to_string() } else { concurrency(&flow) };
+    let mode = if params.concurrency == Some(RunConcurrency::Parallel) { "parallel".to_string() } else { concurrency(&automation) };
     let mut trigger = params.trigger.unwrap_or_else(|| json!({ "kind": "manual" }));
     if let Some(map) = trigger.as_object_mut() {
         map.entry("kind").or_insert(json!("manual"));
         map.entry("by").or_insert(json!(if call.principal.owner { "cep" } else { call.principal.id.as_str() }));
     }
     let launch = Launch {
-        flow,
-        scope,
+        automation,
+        project,
         permissions: granted,
         inputs,
         trigger,
@@ -95,7 +95,7 @@ pub async fn run(ctx: CallCtx, call: Call, params: RunParams) -> Result<Value, C
         mode,
         principal: call.principal.id.clone(),
         parent: Value::Null,
-        flow_dir,
+        folder,
     };
     let launched = service.launch(service.runner(catalog), launch)?;
     Ok(json!({ "task": launched.task, "run_id": launched.run_id, "status": launched.status }))
@@ -129,7 +129,7 @@ pub async fn runs(ctx: CallCtx, _call: Call, params: RunsParams) -> Result<Value
     let since = params.since.as_deref().and_then(cluaiz_automation::expr::values::parse_time);
     let mut list: Vec<RunRecord> = journal::list_runs(&service.paths, params.name.as_deref())
         .into_iter()
-        .filter(|r| params.project.as_deref().is_none_or(|p| cluaiz_automation::journal::scope_key(&r.scope) == cluaiz_automation::journal::scope_key(p)))
+        .filter(|r| params.project.as_deref().is_none_or(|p| cluaiz_automation::journal::project_key(&r.project) == cluaiz_automation::journal::project_key(p)))
         .filter(|r| params.status.as_ref().is_none_or(|wanted| wanted.iter().any(|w| serde_json::to_value(r.status).ok() == Some(json!(w)))))
         .filter(|r| since.is_none_or(|s| cluaiz_automation::expr::values::parse_time(&r.created_at).is_some_and(|c| c >= s)))
         .collect();
@@ -229,29 +229,29 @@ pub async fn rerun_from(ctx: CallCtx, call: Call, params: RerunParams) -> Result
     if !earlier.status.is_finished() {
         return Err(typed(code::CONFLICT, "run_not_finished", format!("run {} is still {:?}; cancel it or wait for it", earlier.run_id, earlier.status).to_lowercase(), json!({})));
     }
-    let store = service.store_at(&earlier.scope);
-    let file = store.find(&earlier.flow);
-    let flow = match params.automation_version.unwrap_or(AutomationVersion::Current) {
+    let store = service.store_at(&earlier.project);
+    let file = store.find(&earlier.automation);
+    let automation = match params.automation_version.unwrap_or(AutomationVersion::Current) {
         AutomationVersion::Original => original,
-        AutomationVersion::Current => file.as_ref().ok_or_else(|| common::not_found(&earlier.flow))?.flow.clone().map_err(|problem| common::invalid_automation(&[problem]))?,
+        AutomationVersion::Current => file.as_ref().ok_or_else(|| common::not_found(&earlier.automation))?.automation.clone().map_err(|problem| common::invalid_automation(&[problem]))?,
     };
     let catalog = service.snapshot().await;
-    let report = validate::validate(&flow, Some(&earlier.flow), &catalog);
+    let report = validate::validate(&automation, Some(&earlier.automation), &catalog);
     if !report.valid {
         return Err(common::invalid_automation(&report.problems));
     }
-    let confirmed = store.settings(&earlier.flow)["permissions"].clone();
-    if let Some(wanted) = service::unconfirmed(&flow, &report.permissions_needed, &confirmed) {
+    let confirmed = store.settings(&earlier.automation)["permissions"].clone();
+    if let Some(wanted) = service::unconfirmed(&automation, &report.permissions_needed, &confirmed) {
         return Err(typed(code::CONFLICT, "permissions_unconfirmed", "the automation asks for permissions the owner has not confirmed; save it again with automations.save", json!({ "permissions_needed": wanted })));
     }
     let inputs = params.inputs.unwrap_or_else(|| earlier.inputs.clone());
-    prepare_inputs(&flow, &inputs).map_err(|error| typed(code::INVALID_PARAMS, "invalid_input", error.message, error.details))?;
+    prepare_inputs(&automation, &inputs).map_err(|error| typed(code::INVALID_PARAMS, "invalid_input", error.message, error.details))?;
     let mut trigger = if earlier_trigger.is_object() { earlier_trigger } else { json!({ "kind": "manual" }) };
     trigger["by"] = json!("rerun");
-    let mode = concurrency(&flow);
+    let mode = concurrency(&automation);
     let request = RunRequest {
-        flow,
-        scope: earlier.scope.clone(),
+        automation,
+        project: earlier.project.clone(),
         permissions: confirmed,
         inputs,
         trigger,
@@ -261,7 +261,7 @@ pub async fn rerun_from(ctx: CallCtx, call: Call, params: RerunParams) -> Result
         task_id: None,
         parent: earlier.parent.clone(),
         rerun_of: json!(earlier.run_id),
-        flow_dir: file.as_ref().and_then(|f| f.path.parent().map(std::path::PathBuf::from)),
+        folder: file.as_ref().and_then(|f| f.path.parent().map(std::path::PathBuf::from)),
     };
     let runner = service.runner(catalog);
     let created = runner.rerun(request, &earlier, &params.from).map_err(|error| match error.kind.as_str() {

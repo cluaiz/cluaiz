@@ -27,7 +27,7 @@ pub async fn schema(_ctx: CallCtx, _call: Call, params: SchemaParams) -> Result<
     if !tables::VERSIONS.contains(&version.as_str()) {
         return Err(typed(code::INVALID_PARAMS, "unknown_version", format!("`{version}` is not a format this release reads"), json!({ "versions": tables::VERSIONS })));
     }
-    Ok(json!({ "version": version, "versions": tables::VERSIONS, "formats": ["json", "yaml"], "schema": json_schema::flow_schema() }))
+    Ok(json!({ "version": version, "versions": tables::VERSIONS, "formats": ["json", "yaml"], "schema": json_schema::automation_schema() }))
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
@@ -50,21 +50,21 @@ fn report_value(report: &Report) -> Value {
 pub async fn validate(ctx: CallCtx, _call: Call, params: ValidateParams) -> Result<Value, CepError> {
     let service = service::get(&ctx.state);
     let store = service.store().await;
-    let (flow, expected) = match params.name {
+    let (automation, expected) = match params.name {
         Some(name) => {
             let file = common::find(&store, &name)?;
-            match file.flow {
-                Ok(flow) => (flow, Some(file.name)),
+            match file.automation {
+                Ok(automation) => (automation, Some(file.name)),
                 Err(problem) => return Ok(json!({ "valid": false, "problems": [problem] })),
             }
         }
         None => match given(params.automation, params.text, params.format)? {
-            Given::Parsed { flow, .. } => (flow, None),
+            Given::Parsed { automation, .. } => (automation, None),
             Given::Broken(problem) => return Ok(json!({ "valid": false, "problems": [problem] })),
         },
     };
     let catalog = service.snapshot().await;
-    Ok(report_value(&validate::validate(&flow, expected.as_deref(), &catalog)))
+    Ok(report_value(&validate::validate(&automation, expected.as_deref(), &catalog)))
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
@@ -87,16 +87,16 @@ pub struct SaveParams {
 pub async fn save(ctx: CallCtx, call: Call, params: SaveParams) -> Result<Value, CepError> {
     let service = service::get(&ctx.state);
     let store = service.store().await;
-    let (flow, text, format) = match given(params.automation, params.text, params.format)? {
-        Given::Parsed { flow, text, format } => (flow, text, format),
+    let (automation, text, format) = match given(params.automation, params.text, params.format)? {
+        Given::Parsed { automation, text, format } => (automation, text, format),
         Given::Broken(problem) => return Err(common::invalid_automation(&[problem])),
     };
     let catalog = service.snapshot().await;
-    let report = validate::validate(&flow, None, &catalog);
+    let report = validate::validate(&automation, None, &catalog);
     if !report.valid {
         return Err(common::invalid_automation(&report.problems));
     }
-    let name = flow["name"].as_str().unwrap_or_default().to_string();
+    let name = automation["name"].as_str().unwrap_or_default().to_string();
     if let Some(existing) = store.find(&name) {
         if !params.overwrite.unwrap_or(false) {
             return Err(typed(code::CONFLICT, "automation_exists", format!("an automation named {name} exists in this project; send overwrite: true to replace it"), json!({ "path": common::display(&existing.path) })));
@@ -104,7 +104,7 @@ pub async fn save(ctx: CallCtx, call: Call, params: SaveParams) -> Result<Value,
         owner_confirms(&call, &format!("replace the automation file {}", common::display(&existing.path)))?;
     }
     // What the user must have confirmed: what the file lists, and what its steps use
-    let wanted = permissions::merge(flow.get("permissions").unwrap_or(&Value::Null), &report.permissions_needed);
+    let wanted = permissions::merge(automation.get("permissions").unwrap_or(&Value::Null), &report.permissions_needed);
     let confirmed = store.settings(&name)["permissions"].clone();
     if !permissions::covers(&confirmed, &wanted) {
         if !params.permissions_confirmed.unwrap_or(false) {
@@ -112,13 +112,13 @@ pub async fn save(ctx: CallCtx, call: Call, params: SaveParams) -> Result<Value,
         }
         owner_confirms(&call, &format!("let the automation {name} use {wanted}"))?;
     }
-    let covered = flow.get("permissions").is_some_and(|p| permissions::covers(p, &wanted));
-    let text = if covered { text } else { store::with_permissions(&text, format, &flow, &wanted) };
+    let covered = automation.get("permissions").is_some_and(|p| permissions::covers(p, &wanted));
+    let text = if covered { text } else { store::with_permissions(&text, format, &automation, &wanted) };
     let path = store.save(&name, format, &text).map_err(|e| common::io("cannot write the automation file", e))?;
     let enabled = params.enable.unwrap_or(true);
     let switched_off = store.settings(&name)["disabled_triggers"].clone();
-    store.set_settings(&name, &json!({ "enabled": enabled, "permissions": wanted, "hash": report.hash, "disabled_triggers": switched_off })).map_err(|e| common::io("cannot keep the automation's settings", e))?;
-    crate::triggers::sync(&service, &name, false).await;
+    store.set_settings(&name, &json!({ "enabled": enabled, "permissions": wanted, "hash": report.hash, "disabled_triggers": switched_off, "project": store.project_text() })).map_err(|e| common::io("cannot keep the automation's settings", e))?;
+    crate::triggers::sync(&service, &store.project_text(), &name, false).await;
     let file = store.find(&name).ok_or_else(|| common::not_found(&name))?;
     // `permission_needed` is answered by this save: the file now lists what was confirmed
     let warnings: Vec<_> = report.problems.iter().filter(|p| !p.is_error() && p.code != "permission_needed").cloned().collect();
@@ -148,8 +148,8 @@ pub async fn get(ctx: CallCtx, _call: Call, params: GetParams) -> Result<Value, 
     let service = service::get(&ctx.state);
     let store = service.store().await;
     let file = common::find(&store, &params.name)?;
-    let warnings = match &file.flow {
-        Ok(flow) => Some(validate::validate(flow, Some(&file.name), &service.snapshot().await).problems.iter().filter(|p| !p.is_error()).count()),
+    let warnings = match &file.automation {
+        Ok(automation) => Some(validate::validate(automation, Some(&file.name), &service.snapshot().await).problems.iter().filter(|p| !p.is_error()).count()),
         Err(_) => None,
     };
     let view = params.view.unwrap_or(View::Both);
@@ -158,7 +158,7 @@ pub async fn get(ctx: CallCtx, _call: Call, params: GetParams) -> Result<Value, 
         out["text"] = json!(file.text);
     }
     if view != View::Text {
-        out["definition"] = file.flow.clone().unwrap_or(Value::Null);
+        out["definition"] = file.automation.clone().unwrap_or(Value::Null);
     }
     Ok(out)
 }
@@ -178,7 +178,7 @@ pub async fn list(ctx: CallCtx, _call: Call, params: ListParams) -> Result<Value
     let service = service::get(&ctx.state);
     let store = service.store().await;
     let words: Vec<String> = params.query.as_deref().unwrap_or_default().split_whitespace().map(str::to_lowercase).collect();
-    let flows: Vec<Value> = store
+    let automations: Vec<Value> = store
         .list()
         .iter()
         .map(|file| common::summary(&service, &store, file, None))
@@ -189,7 +189,7 @@ pub async fn list(ctx: CallCtx, _call: Call, params: ListParams) -> Result<Value
             words.iter().all(|w| text.contains(w))
         })
         .collect();
-    Ok(json!({ "automations": flows }))
+    Ok(json!({ "automations": automations }))
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
@@ -207,28 +207,28 @@ pub async fn remove(ctx: CallCtx, call: Call, params: RemoveParams) -> Result<Va
     let service = service::get(&ctx.state);
     let store = service.store().await;
     let file = common::find(&store, &params.name)?;
-    let scope = store.scope();
-    let running = service.running(&scope, &file.name);
+    let project = store.project_text();
+    let running = service.running(&project, &file.name);
     let cancelled = if running.is_empty() {
         0
     } else if params.cancel_runs.unwrap_or(false) {
-        service.cancel_flow(&scope, &file.name)
+        service.cancel_automation(&project, &file.name)
     } else {
         return Err(typed(code::CONFLICT, "automation_running", format!("{} run(s) of {} are going; send cancel_runs: true to stop them", running.len(), file.name), json!({ "runs": running })));
     };
     owner_confirms(&call, &format!("delete the automation file {}", common::display(&file.path)))?;
     store.remove(&file).map_err(|e| common::io("cannot remove the automation file", e))?;
-    service.triggers.stop(&scope, &file.name);
+    service.triggers.stop(&project, &file.name);
     store.forget(&file.name);
     let mut removed = 0;
     if !params.keep_runs.unwrap_or(false) {
-        for run in journal::list_runs(&service.paths, Some(&file.name)).into_iter().filter(|r| r.scope == scope && r.status.is_finished()) {
+        for run in journal::list_runs(&service.paths, Some(&file.name)).into_iter().filter(|r| r.project == project && r.status.is_finished()) {
             if service.paths.0.remove(&run.key()).is_ok() {
                 removed += 1;
             }
         }
-        if journal::list_runs(&service.paths, Some(&file.name)).iter().all(|r| r.scope != scope) {
-            crate::runs::forget_automation(&scope, &file.name);
+        if journal::list_runs(&service.paths, Some(&file.name)).iter().all(|r| r.project != project) {
+            crate::runs::forget_automation(&project, &file.name);
         }
     }
     Ok(json!({ "removed": file.name, "project": common::display(&store.project), "runs_removed": removed, "runs_cancelled": cancelled }))

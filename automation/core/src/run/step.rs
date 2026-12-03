@@ -292,7 +292,7 @@ impl Runner {
             }
         }
         if kind.key == "agent" && map.get("allow_untrusted") != Some(&Value::Bool(true)) && self.untrusted(st, map) {
-            let question = format!("Step {} of automation {} is a model that reads outside content and can use tools that send data out. Let it run?", at.id, st.info.flow);
+            let question = format!("Step {} of automation {} is a model that reads outside content and can use tools that send data out. Let it run?", at.id, st.info.automation);
             let answer = self.ask_and_wait(st, &question, at, json!({ "tools": map.get("tools") }), None).await?;
             if answer.approved != Some(true) {
                 return Err(Stop::Fail(AutomationError::new(Kind::ApprovalRejected, "the owner did not let a model with outside content and sending tools run (untrusted_with_tools)")));
@@ -307,12 +307,12 @@ impl Runner {
             None => None,
         };
         if let Some(idem) = &idempotency {
-            if let Some(output) = state::idempotent_output(&self.paths, &st.info.scope, &st.info.flow, idem) {
+            if let Some(output) = state::idempotent_output(&self.paths, &st.info.project, &st.info.automation, idem) {
                 record.detail = json!({ "idempotency_key": idem });
                 return Ok(("reused", output, Map::new()));
             }
             if st.run.unfinished.contains(key) && map.get("on_unknown").and_then(Value::as_str) != Some("repeat") {
-                let question = format!("Step {} of automation {} was running when Automation stopped, so it is not known whether it happened. Run it again?", at.id, st.info.flow);
+                let question = format!("Step {} of automation {} was running when Automation stopped, so it is not known whether it happened. Run it again?", at.id, st.info.automation);
                 if !self.host.ask_owner(&st.info, &question, at.place).await.map_err(Stop::Fail)? {
                     record.detail = json!({ "idempotency_key": idem, "unknown": "the owner chose not to run it again" });
                     return Ok(("unknown", Value::Null, Map::new()));
@@ -373,7 +373,7 @@ impl Runner {
         output = self.keep_large(st, at, output);
         if let Some(idem) = &idempotency {
             if !st.run.dry_run {
-                state::keep_idempotent(&self.paths, &st.info.scope, &st.info.flow, idem, &output);
+                state::keep_idempotent(&self.paths, &st.info.project, &st.info.automation, idem, &output);
             }
         }
         Ok((out.status, output, out.extra))

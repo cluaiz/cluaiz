@@ -44,7 +44,7 @@ pub trait Extension: Send + Sync {
     }
 
     /// Tools the extension offers to MCP clients (`POST /mcp`, next to the Engine's methods) and
-    /// to chats, such as Automation's flows. Their names must not be CEP method names.
+    /// to chats, such as Automation's automations. Their names must not be CEP method names.
     fn tools(&self, _state: Arc<AppState>) -> Option<ToolList> {
         None
     }

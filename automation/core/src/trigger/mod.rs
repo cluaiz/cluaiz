@@ -68,9 +68,9 @@ impl Spec {
 }
 
 /// The triggers of an automation, in the order of `on`
-pub fn specs(flow: &Value) -> Vec<Spec> {
+pub fn specs(automation: &Value) -> Vec<Spec> {
     let kinds: Vec<&'static str> = crate::format::tables::TRIGGERS.iter().map(|t| t.key).collect();
-    flow.get("on")
+    automation.get("on")
         .and_then(Value::as_array)
         .into_iter()
         .flatten()
@@ -98,13 +98,13 @@ pub enum Admit {
 /// The automation a trigger belongs to, for its kept state
 pub struct Owner<'a> {
     pub paths: &'a Paths,
-    pub scope: &'a str,
-    pub flow: &'a Value,
+    pub project: &'a str,
+    pub automation: &'a Value,
 }
 
 impl Owner<'_> {
     pub fn name(&self) -> &str {
-        self.flow.get("name").and_then(Value::as_str).unwrap_or_default()
+        self.automation.get("name").and_then(Value::as_str).unwrap_or_default()
     }
 }
 
@@ -124,7 +124,7 @@ pub fn admit(owner: &Owner, spec: &Spec, data: Value, now: DateTime<Utc>) -> Res
     trigger.insert("id".into(), json!(spec.id));
     trigger.entry("at").or_insert_with(|| json!(time_text(now)));
     let trigger = Value::Object(trigger);
-    let zone = Zone::parse(owner.flow.get("timezone").and_then(Value::as_str)).unwrap_or(Zone::Local);
+    let zone = Zone::parse(owner.automation.get("timezone").and_then(Value::as_str)).unwrap_or(Zone::Local);
     let mut ctx = Context::new(Value::Null, trigger.clone(), Value::Null, zone, Map::new(), owner.paths.root());
     if let Some(filter) = spec.beside("filter") {
         if !ctx.decide(filter)? {

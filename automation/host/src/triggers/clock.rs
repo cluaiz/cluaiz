@@ -36,9 +36,9 @@ async fn start(at: &Place, planned: DateTime<Utc>, caught_up: bool) {
     }
 }
 
-pub async fn run(at: Place, spec: Spec, flow: Value) {
+pub async fn run(at: Place, spec: Spec, automation: Value) {
     let paths = at.service.paths.clone();
-    let owner = Owner { paths: &paths, scope: &at.scope, flow: &flow };
+    let owner = Owner { paths: &paths, project: &at.project, automation: &automation };
     let now = Utc::now();
     // `every` without `starting` counts from the first time the trigger listened
     let since = match state::of(&owner, &at.id).get("since").and_then(Value::as_str).and_then(|t| DateTime::parse_from_rfc3339(t).ok()) {
@@ -50,7 +50,7 @@ pub async fn run(at: Place, spec: Spec, flow: Value) {
             now
         }
     };
-    let clock = match Clock::of(&flow, &spec, since) {
+    let clock = match Clock::of(&automation, &spec, since) {
         Ok(clock) => clock,
         Err(message) => return at.set(|l| *l = super::Live::error(message)),
     };

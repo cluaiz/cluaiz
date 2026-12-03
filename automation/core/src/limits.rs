@@ -22,8 +22,8 @@ pub struct Limits {
 
 impl Limits {
     /// The automation's `limits`, with defaults, held within the caps
-    pub fn of(flow: &Value) -> Limits {
-        let limits = flow.get("limits");
+    pub fn of(automation: &Value) -> Limits {
+        let limits = automation.get("limits");
         let field = |name: &str| limits.and_then(|l| l.get(name));
         let duration = |name: &str, default: i64, most: i64| field(name).and_then(Value::as_str).and_then(|t| parse_duration(t).ok()).unwrap_or(default).clamp(0, most);
         Limits {

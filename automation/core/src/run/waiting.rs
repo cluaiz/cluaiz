@@ -91,7 +91,7 @@ impl Runner {
         if left <= 0 {
             return Ok(OwnerAnswer::default());
         }
-        let asked = OwnerQuestion { question: question.to_string(), target: format!("{} {}", st.info.flow, at.place), details, timeout_ms: Some(left as u64) };
+        let asked = OwnerQuestion { question: question.to_string(), target: format!("{} {}", st.info.automation, at.place), details, timeout_ms: Some(left as u64) };
         let what = json!({ "kind": "approval", "step": at.id, "question": question, "until": time_text(until) });
         let info = st.info.clone();
         self.waiting(st, what, self.host.approval(&info, asked)).await.ok_or(Stop::Cancelled)?.map_err(Stop::Fail)
@@ -113,7 +113,7 @@ impl Runner {
         if let Some(tool) = map.get("notify") {
             let name = refs::to_text(&st.ctx.resolve(tool).map_err(Stop::Fail)?);
             let tool = tool_allowed(&st.info.permissions, &name).map_err(Stop::Fail)?;
-            let message = json!({ "question": question, "with": shown, "automation": st.info.flow, "run_id": st.info.run_id });
+            let message = json!({ "question": question, "with": shown, "automation": st.info.automation, "run_id": st.info.run_id });
             if let Err(error) = self.host.call(&st.info, "tools.call", tools_call_params(&tool, message)).await {
                 // The question stays open in the Engine's approvals even when the message did not go
                 detail = json!({ "notify_failed": error });

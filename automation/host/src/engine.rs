@@ -62,7 +62,7 @@ pub fn principal(run: &RunInfo, workspace: &Path) -> Principal {
             roots.push(root);
         }
     }
-    Principal { id: format!("automation:{}", run.flow), scopes, roots: Some(roots), on_denied: OnDenied::Error, owner: false }
+    Principal { id: format!("automation:{}", run.automation), scopes, roots: Some(roots), on_denied: OnDenied::Error, owner: false }
 }
 
 /// A CEP error as a step error, with its `data` kept in `details`
@@ -230,9 +230,9 @@ impl StepHost for EngineDoor {
             Value::Null => String::new(),
             details => format!(" — {}", crate::reach::short(details)),
         };
-        let target = format!("{} ({}): {}{shown}", run.flow, run.run_id, question.question);
+        let target = format!("{} ({}): {}{shown}", run.automation, run.run_id, question.question);
         let ttl = question.timeout_ms.map(Duration::from_millis);
-        let approval = approvals.request_for(&format!("automation:{}", run.flow), "automations.run", digest, &target, ttl);
+        let approval = approvals.request_for(&format!("automation:{}", run.automation), "automations.run", digest, &target, ttl);
         let answer = self.wait_for(&approval.id, Some(&approval.expires_at)).await;
         Ok(OwnerAnswer { approved: answer.as_ref().map(|d| d.approved), note: answer.and_then(|d| d.feedback) })
     }
@@ -257,8 +257,8 @@ impl StepHost for EngineDoor {
         Some(crate::reach::webhook_url(run_id, token))
     }
 
-    async fn run_flow(&self, run: &RunInfo, call: AutomationCall) -> Result<Value, AutomationError> {
-        crate::reach::run_flow(&self.state, run, call).await
+    async fn run_automation(&self, run: &RunInfo, call: AutomationCall) -> Result<Value, AutomationError> {
+        crate::reach::run_automation(&self.state, run, call).await
     }
 
     async fn code(&self, run: &RunInfo, call: CodeCall) -> Result<Value, AutomationError> {

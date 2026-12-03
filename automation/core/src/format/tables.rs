@@ -87,7 +87,7 @@ pub const CONCURRENCY_OBJECT: &[Field] = &[
 
 pub const RETENTION: &[Field] = &[f("days", Ty::Int, "Days runs are kept"), f("runs", Ty::Int, "Runs kept")];
 
-pub const FLOW: &[Field] = &[
+pub const AUTOMATION: &[Field] = &[
     req("automation", Ty::Text, "The format version: cluaiz.automation/1"),
     req("name", Ty::Text, "1–64 characters: a-z, 0-9, -, _; starts with a letter or digit. Matches the file name"),
     f("description", Ty::Text, "What the automation does"),

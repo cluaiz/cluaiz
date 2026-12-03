@@ -21,11 +21,11 @@ pub enum Clock {
 impl Clock {
     /// The clock of a `schedule` or `every` trigger. `since` is when counting began for an
     /// `every` without `starting` (the trigger's first activation).
-    pub fn of(flow: &Value, spec: &Spec, since: DateTime<Utc>) -> Result<Clock, String> {
+    pub fn of(automation: &Value, spec: &Spec, since: DateTime<Utc>) -> Result<Clock, String> {
         match spec.kind {
             "schedule" => {
                 let line = Cron::parse(spec.body().as_str().unwrap_or_default())?;
-                let zone_name = spec.beside("timezone").or_else(|| flow.get("timezone")).and_then(Value::as_str);
+                let zone_name = spec.beside("timezone").or_else(|| automation.get("timezone")).and_then(Value::as_str);
                 Ok(Clock::Cron { line, zone: Zone::parse(zone_name)? })
             }
             "every" => {
@@ -121,8 +121,8 @@ mod tests {
 
     #[test]
     fn the_trigger_timezone_wins() {
-        let flow = json!({ "timezone": "UTC" });
-        let clock = Clock::of(&flow, &spec(json!({ "schedule": "0 9 * * *", "timezone": "Asia/Kolkata" })), Utc::now()).unwrap();
+        let automation = json!({ "timezone": "UTC" });
+        let clock = Clock::of(&automation, &spec(json!({ "schedule": "0 9 * * *", "timezone": "Asia/Kolkata" })), Utc::now()).unwrap();
         assert_eq!(clock.next_after(at("2026-11-10T00:00:00Z")), Some(at("2026-11-10T09:00:00+05:30")));
     }
 }

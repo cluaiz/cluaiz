@@ -63,12 +63,12 @@ async fn handle(service: &Arc<Service>, name: &str, trigger: Option<&str>, reque
         return (s, r, None);
     }
     // A disabled automation answers as one that does not exist, so the address tells nothing
-    let Some((scope, id, hook)) = service.triggers.hook(name, trigger) else {
+    let Some((project, id, hook)) = service.triggers.hook(name, trigger) else {
         let (s, r) = refuse(StatusCode::NOT_FOUND, "no_hook", "no enabled automation has a webhook at this address");
         return (s, r, None);
     };
-    let flow = json!({ "name": name });
-    let owner = Owner { paths: &service.paths, scope: &scope, flow: &flow };
+    let automation = json!({ "name": name });
+    let owner = Owner { paths: &service.paths, project: &project, automation: &automation };
     let refused = |status: StatusCode, kind: &str, message: &str| {
         state::count(&owner, &id, Count::Refused);
         let (s, r) = refuse(status, kind, message);
@@ -107,7 +107,7 @@ async fn handle(service: &Arc<Service>, name: &str, trigger: Option<&str>, reque
     };
     let pairs: Vec<(String, String)> = headers.iter().filter_map(|(k, v)| Some((k.as_str().to_string(), v.to_str().ok()?.to_string()))).collect();
     let data = webhook::data(&hook, method.as_str(), &pairs, query.as_deref(), body, remote.clone());
-    let (status, response) = match triggers::fire(service, &scope, name, &id, data).await {
+    let (status, response) = match triggers::fire(service, &project, name, &id, data).await {
         Fired::Started(launched) if hook.wait_for_result => result(service, &launched.task, &launched.run_id, launched.status, hook.respond_timeout_ms).await,
         Fired::Started(launched) => (StatusCode::ACCEPTED, answer(StatusCode::ACCEPTED, json!({ "accepted": true, "run_id": launched.run_id, "status": launched.status }))),
         Fired::Filtered => (StatusCode::OK, answer(StatusCode::OK, json!({ "accepted": false, "reason": "filtered" }))),

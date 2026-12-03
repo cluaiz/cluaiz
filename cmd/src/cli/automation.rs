@@ -81,7 +81,7 @@ pub enum AutomationCommand {
     },
     /// An automation in plain words: a saved automation's name, or an automation file
     Explain {
-        flow: String,
+        automation: String,
         /// Let a model write it more naturally
         #[arg(long)]
         model: bool,
@@ -226,19 +226,19 @@ pub async fn execute(command: AutomationCommand) -> Result<()> {
     match command {
         AutomationCommand::List => {
             let listed = cep("automations.list", json!({})).await?;
-            let flows = listed["automations"].as_array().cloned().unwrap_or_default();
-            if flows.is_empty() {
+            let automations = listed["automations"].as_array().cloned().unwrap_or_default();
+            if automations.is_empty() {
                 println!("No automations in this project yet. Save one with `cluaiz automation save <file>`.");
             }
-            for flow in flows {
-                let last = match flow["last_run"]["status"].as_str() {
+            for automation in automations {
+                let last = match automation["last_run"]["status"].as_str() {
                     Some(status) => format!("last run {status}"),
                     None => "never run".into(),
                 };
-                let broken = if flow.get("problems").is_some() { " (does not parse)".red().to_string() } else { String::new() };
-                let state = if flow["enabled"] == json!(true) { "on".green().to_string() } else { "off".dimmed().to_string() };
-                println!("{:<28} {:<8} {state:<4} {}{broken}  {}", flow["name"].as_str().unwrap_or_default().bold(), flow["project"].as_str().unwrap_or_default(), last.dimmed(), flow["description"].as_str().unwrap_or_default());
-                print_triggers(&flow["triggers"]);
+                let broken = if automation.get("problems").is_some() { " (does not parse)".red().to_string() } else { String::new() };
+                let state = if automation["enabled"] == json!(true) { "on".green().to_string() } else { "off".dimmed().to_string() };
+                println!("{:<28} {:<8} {state:<4} {}{broken}  {}", automation["name"].as_str().unwrap_or_default().bold(), automation["project"].as_str().unwrap_or_default(), last.dimmed(), automation["description"].as_str().unwrap_or_default());
+                print_triggers(&automation["triggers"]);
             }
         }
         AutomationCommand::Validate { file } => {
@@ -374,10 +374,10 @@ pub async fn execute(command: AutomationCommand) -> Result<()> {
                 None => println!("\n{text}"),
             }
         }
-        AutomationCommand::Explain { flow, model, language } => {
-            let mut params = match read_file(&flow) {
-                Ok((text, format)) if Path::new(&flow).is_file() => json!({ "text": text, "format": format }),
-                _ => json!({ "name": flow }),
+        AutomationCommand::Explain { automation, model, language } => {
+            let mut params = match read_file(&automation) {
+                Ok((text, format)) if Path::new(&automation).is_file() => json!({ "text": text, "format": format }),
+                _ => json!({ "name": automation }),
             };
             if model {
                 params["mode"] = json!("model");
@@ -399,7 +399,7 @@ pub async fn execute(command: AutomationCommand) -> Result<()> {
             println!("{}", "reading the failed run…".dimmed());
             let fixed = task_outcome(&started, "automations.fix").await?.map_err(|error| eyre!("automations.fix: {}", error["message"].as_str().unwrap_or("failed")))?;
             println!("{}", fixed["diagnosis"].as_str().unwrap_or_default().bold());
-            if fixed["cause_outside_flow"] == json!(true) {
+            if fixed["cause_outside_automation"] == json!(true) {
                 println!("  nothing in the automation can fix this; the diagnosis says what to do");
                 return Ok(());
             }

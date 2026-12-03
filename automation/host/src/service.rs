@@ -32,7 +32,7 @@ struct AutomationRuns {
 pub struct Service {
     pub paths: Paths,
     pub state: Arc<AppState>,
-    flows: Mutex<HashMap<String, AutomationRuns>>,
+    automations: Mutex<HashMap<String, AutomationRuns>>,
     /// What listens for the triggers of enabled automations
     pub triggers: crate::triggers::Triggers,
 }
@@ -42,16 +42,16 @@ static SERVICE: OnceLock<Arc<Service>> = OnceLock::new();
 /// The one Automation service of this server
 pub fn get(state: &Arc<AppState>) -> Arc<Service> {
     SERVICE
-        .get_or_init(|| Arc::new(Service { paths: Paths(Arc::new(crate::runs::SessionRuns)), state: state.clone(), flows: Mutex::new(HashMap::new()), triggers: Default::default() }))
+        .get_or_init(|| Arc::new(Service { paths: Paths(Arc::new(crate::runs::SessionRuns)), state: state.clone(), automations: Mutex::new(HashMap::new()), triggers: Default::default() }))
         .clone()
 }
 
 /// A run to create and start
 pub struct Launch {
     /// The automation, already validated
-    pub flow: Value,
+    pub automation: Value,
     /// The project folder the automation is in
-    pub scope: String,
+    pub project: String,
     /// What the user confirmed
     pub permissions: Value,
     pub inputs: Value,
@@ -62,10 +62,10 @@ pub struct Launch {
     pub mode: String,
     /// Who owns the run's task (sees it with `tasks.get`)
     pub principal: String,
-    /// `{ automation, scope, run_id, depth }` of the run whose `run` step started this one
+    /// `{ automation, project, run_id, depth }` of the run whose `run` step started this one
     pub parent: Value,
     /// The folder of the automation file (`code` modules are found there)
-    pub flow_dir: Option<std::path::PathBuf>,
+    pub folder: Option<std::path::PathBuf>,
 }
 
 pub struct Launched {
@@ -76,14 +76,14 @@ pub struct Launched {
 }
 
 /// The permissions a saved automation asks for, when the user has not confirmed them all
-pub fn unconfirmed(flow: &Value, needed: &Value, confirmed: &Value) -> Option<Value> {
-    let wanted = permissions::merge(flow.get("permissions").unwrap_or(&Value::Null), needed);
+pub fn unconfirmed(automation: &Value, needed: &Value, confirmed: &Value) -> Option<Value> {
+    let wanted = permissions::merge(automation.get("permissions").unwrap_or(&Value::Null), needed);
     (!permissions::covers(confirmed, &wanted)).then_some(wanted)
 }
 
 /// `concurrency` of an automation: the short form or the object's `mode`
-pub fn concurrency(flow: &Value) -> String {
-    match flow.get("concurrency") {
+pub fn concurrency(automation: &Value) -> String {
+    match automation.get("concurrency") {
         Some(Value::String(mode)) => mode.clone(),
         Some(Value::Object(rule)) => rule.get("mode").and_then(Value::as_str).unwrap_or("queue").to_string(),
         _ => "queue".into(),
@@ -91,8 +91,8 @@ pub fn concurrency(flow: &Value) -> String {
 }
 
 impl Service {
-    fn flows(&self) -> std::sync::MutexGuard<'_, HashMap<String, AutomationRuns>> {
-        self.flows.lock().unwrap_or_else(|e| e.into_inner())
+    fn automations(&self) -> std::sync::MutexGuard<'_, HashMap<String, AutomationRuns>> {
+        self.automations.lock().unwrap_or_else(|e| e.into_inner())
     }
 
     /// The automations of the current project (the default workspace when none is chosen)
@@ -115,13 +115,13 @@ impl Service {
     }
 
     /// Runs going for an automation, by run id
-    pub fn running(&self, scope: &str, name: &str) -> Vec<String> {
-        self.flows().get(&format!("{scope}/{name}")).map(|f| f.running.iter().map(|(id, _)| id.clone()).collect()).unwrap_or_default()
+    pub fn running(&self, project: &str, name: &str) -> Vec<String> {
+        self.automations().get(&format!("{project}/{name}")).map(|f| f.running.iter().map(|(id, _)| id.clone()).collect()).unwrap_or_default()
     }
 
-    pub fn cancel_flow(&self, scope: &str, name: &str) -> usize {
-        let flows = self.flows();
-        let Some(runs) = flows.get(&format!("{scope}/{name}")) else { return 0 };
+    pub fn cancel_automation(&self, project: &str, name: &str) -> usize {
+        let automations = self.automations();
+        let Some(runs) = automations.get(&format!("{project}/{name}")) else { return 0 };
         runs.running.iter().for_each(|(_, cancel)| cancel.store(true, Ordering::Relaxed));
         runs.running.len()
     }
@@ -130,14 +130,14 @@ impl Service {
     /// with the task's view.
     pub fn start(self: &Arc<Self>, runner: Runner, mut created: Created, principal: &str, mode: &str) -> Result<Value, CepError> {
         let record = created.record().clone();
-        let key = format!("{}/{}", record.scope, record.flow);
+        let key = format!("{}/{}", record.project, record.automation);
         let gate = {
-            let mut flows = self.flows();
-            let runs = flows.entry(key.clone()).or_insert_with(|| AutomationRuns { gate: Arc::new(Semaphore::new(1)), running: Vec::new(), queued: 0 });
+            let mut automations = self.automations();
+            let runs = automations.entry(key.clone()).or_insert_with(|| AutomationRuns { gate: Arc::new(Semaphore::new(1)), running: Vec::new(), queued: 0 });
             let busy = !runs.running.is_empty() || runs.queued > 0;
             match mode {
-                "skip" if busy => return Err(CepError::conflict("skipped", format!("a run of {} is going (concurrency: skip)", record.flow))),
-                "queue" if runs.queued >= MAX_QUEUED => return Err(CepError::conflict("skipped", format!("{MAX_QUEUED} runs of {} are already queued", record.flow))),
+                "skip" if busy => return Err(CepError::conflict("skipped", format!("a run of {} is going (concurrency: skip)", record.automation))),
+                "queue" if runs.queued >= MAX_QUEUED => return Err(CepError::conflict("skipped", format!("{MAX_QUEUED} runs of {} are already queued", record.automation))),
                 "replace" => runs.running.iter().for_each(|(_, cancel)| cancel.store(true, Ordering::Relaxed)),
                 _ => {}
             }
@@ -153,8 +153,8 @@ impl Service {
             let cancel = handle.cancel_flag();
             let run_id = created.run_id().to_string();
             {
-                let mut flows = service.flows();
-                if let Some(runs) = flows.get_mut(&key) {
+                let mut automations = service.automations();
+                if let Some(runs) = automations.get_mut(&key) {
                     runs.queued = runs.queued.saturating_sub(1);
                     runs.running.push((run_id.clone(), cancel.clone()));
                 }
@@ -170,15 +170,15 @@ impl Service {
             });
             let record = runner.execute(created, cancel, events).await;
             {
-                let mut flows = service.flows();
-                if let Some(runs) = flows.get_mut(&key) {
+                let mut automations = service.automations();
+                if let Some(runs) = automations.get_mut(&key) {
                     runs.running.retain(|(id, _)| id != &run_id);
                 }
             }
-            journal::prune(&service.paths, &record.flow, KEEP_RUNS, KEEP_DAYS);
+            journal::prune(&service.paths, &record.automation, KEEP_RUNS, KEEP_DAYS);
             match record.status {
-                RunStatus::Succeeded => cluaiz_cep::events::publish("automation.finished", json!({ "automation": record.flow, "project": record.scope, "run_id": record.run_id, "outputs": record.outputs })),
-                RunStatus::Failed => cluaiz_cep::events::publish("automation.failed", json!({ "automation": record.flow, "project": record.scope, "run_id": record.run_id, "error": record.error })),
+                RunStatus::Succeeded => cluaiz_cep::events::publish("automation.finished", json!({ "automation": record.automation, "project": record.project, "run_id": record.run_id, "outputs": record.outputs })),
+                RunStatus::Failed => cluaiz_cep::events::publish("automation.failed", json!({ "automation": record.automation, "project": record.project, "run_id": record.run_id, "error": record.error })),
                 _ => {}
             }
             serde_json::to_value(&record).map_err(|_| CepError::internal("automations.run"))
@@ -186,7 +186,7 @@ impl Service {
         let view = match view {
             Ok(view) => view,
             Err(error) => {
-                if let Some(runs) = self.flows().get_mut(&format!("{}/{}", record.scope, record.flow)) {
+                if let Some(runs) = self.automations().get_mut(&format!("{}/{}", record.project, record.automation)) {
                     runs.queued = runs.queued.saturating_sub(1);
                 }
                 return Err(error);
@@ -201,10 +201,10 @@ impl Service {
 
     /// Creates a run and starts it: `automations.run` and every trigger come here
     pub fn launch(self: &Arc<Self>, runner: Runner, launch: Launch) -> Result<Launched, CepError> {
-        let Launch { flow, scope, permissions, inputs, trigger, dry_run, mocks, mode, principal, parent, flow_dir } = launch;
+        let Launch { automation, project, permissions, inputs, trigger, dry_run, mocks, mode, principal, parent, folder } = launch;
         let request = RunRequest {
-            flow,
-            scope: scope.clone(),
+            automation,
+            project: project.clone(),
             permissions,
             inputs,
             trigger,
@@ -214,11 +214,11 @@ impl Service {
             task_id: None,
             parent,
             rerun_of: Value::Null,
-            flow_dir,
+            folder,
         };
         let created = runner.create(request).map_err(|e| CepError::unavailable("automation_storage", e.message))?;
         let run_id = created.run_id().to_string();
-        let queued = mode != "parallel" && !self.running(&scope, &created.record().flow).is_empty();
+        let queued = mode != "parallel" && !self.running(&project, &created.record().automation).is_empty();
         let task = self.start(runner, created, &principal, &mode)?;
         Ok(Launched { task, run_id, status: if queued { "queued" } else { "running" } })
     }
@@ -232,14 +232,14 @@ impl Service {
                 return;
             }
             for run in unfinished {
-                let permissions = service.store_at(&run.scope).settings(&run.flow)["permissions"].clone();
-                let flow = journal::run_start(&service.paths, &run).map(|(flow, _)| flow).unwrap_or(json!({}));
+                let permissions = service.store_at(&run.project).settings(&run.automation)["permissions"].clone();
+                let automation = journal::run_start(&service.paths, &run).map(|(automation, _)| automation).unwrap_or(json!({}));
                 let catalog = service.snapshot().await;
                 let runner = service.runner(catalog);
                 let Some(created) = runner.reopen(run.clone(), permissions) else { continue };
-                match service.start(runner, created, "owner", &concurrency(&flow)) {
-                    Ok(_) => tracing::info!("Automation: run {} of {} goes on after a restart", run.run_id, run.flow),
-                    Err(error) => tracing::warn!("Automation: run {} of {} could not go on: {}", run.run_id, run.flow, error.message),
+                match service.start(runner, created, "owner", &concurrency(&automation)) {
+                    Ok(_) => tracing::info!("Automation: run {} of {} goes on after a restart", run.run_id, run.automation),
+                    Err(error) => tracing::warn!("Automation: run {} of {} could not go on: {}", run.run_id, run.automation, error.message),
                 }
             }
         });

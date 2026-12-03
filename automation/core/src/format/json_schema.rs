@@ -4,7 +4,7 @@
 use super::tables::{self, Field, Ty};
 use serde_json::{json, Map, Value};
 
-pub fn flow_schema() -> Value {
+pub fn automation_schema() -> Value {
     let mut defs = Map::new();
     defs.insert("step".into(), step_schema());
     defs.insert("steps".into(), json!({ "type": "array", "items": { "$ref": "#/$defs/step" } }));
@@ -13,7 +13,7 @@ pub fn flow_schema() -> Value {
         "expression".into(),
         json!({ "description": "true, false, or an object with one operator: { \"gt\": [a, b] } (see automations.nodes for every operator)", "anyOf": [{ "type": "boolean" }, { "type": "object", "minProperties": 1, "maxProperties": 1 }] }),
     );
-    let mut schema = object(tables::FLOW, &[]);
+    let mut schema = object(tables::AUTOMATION, &[]);
     let obj = schema.as_object_mut().map(std::mem::take).unwrap_or_default();
     let mut root = Map::new();
     root.insert("$schema".into(), json!("https://json-schema.org/draft/2020-12/schema"));
@@ -106,7 +106,7 @@ mod tests {
 
     #[test]
     fn schema_has_every_kind_and_trigger() {
-        let schema = flow_schema();
+        let schema = automation_schema();
         assert_eq!(schema["properties"]["automation"]["const"], tables::VERSION);
         assert_eq!(schema["required"], json!(["automation", "name", "steps"]));
         assert_eq!(schema["$defs"]["step"]["oneOf"].as_array().map(Vec::len), Some(tables::KINDS.len()));

@@ -149,16 +149,16 @@ pub fn guide(nodes: &[Value]) -> String {
 }
 
 /// An automation as file text
-pub fn text_of(flow: &Value, format: crate::format::Format) -> String {
+pub fn text_of(automation: &Value, format: crate::format::Format) -> String {
     match format {
-        crate::format::Format::Json => serde_json::to_string_pretty(flow).unwrap_or_default() + "\n",
-        crate::format::Format::Yaml => serde_yaml::to_string(flow).unwrap_or_default(),
+        crate::format::Format::Json => serde_json::to_string_pretty(automation).unwrap_or_default() + "\n",
+        crate::format::Format::Yaml => serde_yaml::to_string(automation).unwrap_or_default(),
     }
 }
 
 /// The answer's shape for a draft: enough for a model held to a schema to write a whole automation
 /// (the validator checks the rest)
-pub fn flow_answer_schema() -> Value {
+pub fn automation_answer_schema() -> Value {
     json!({
         "type": "object",
         "required": ["automation", "name", "steps"],
@@ -179,10 +179,10 @@ pub fn flow_answer_schema() -> Value {
 pub fn fix_answer_schema() -> Value {
     json!({
         "type": "object",
-        "required": ["diagnosis", "cause_outside_flow", "reasons", "automation"],
+        "required": ["diagnosis", "cause_outside_automation", "reasons", "automation"],
         "properties": {
             "diagnosis": { "type": "string" },
-            "cause_outside_flow": { "type": "boolean" },
+            "cause_outside_automation": { "type": "boolean" },
             "reasons": { "type": "array", "items": { "type": "object", "required": ["path", "why"], "properties": { "path": { "type": "string" }, "why": { "type": "string" } } } },
             "automation": { "type": "object" }
         }
@@ -193,7 +193,7 @@ pub fn fix_answer_schema() -> Value {
 pub fn fix_guide(nodes: &[Value]) -> String {
     let guide = guide(nodes).replace("An automation is one JSON object; answer with that object only, no other text.", "Here you correct an automation.");
     format!(
-        "{guide}\n\n# Your answer\nOne JSON object, nothing else: {{ \"diagnosis\": what went wrong in plain words, \"cause_outside_flow\": true when nothing in the automation can fix it (a missing key, a tool that is down, a full disk; then return the automation unchanged), \"reasons\": [{{ \"path\": the JSON Pointer of each part you changed, such as /steps/1/with/repo, \"why\": one line }}], \"automation\": the whole corrected automation }}. Change as little as you can; keep the name, ids and everything that works."
+        "{guide}\n\n# Your answer\nOne JSON object, nothing else: {{ \"diagnosis\": what went wrong in plain words, \"cause_outside_automation\": true when nothing in the automation can fix it (a missing key, a tool that is down, a full disk; then return the automation unchanged), \"reasons\": [{{ \"path\": the JSON Pointer of each part you changed, such as /steps/1/with/repo, \"why\": one line }}], \"automation\": the whole corrected automation }}. Change as little as you can; keep the name, ids and everything that works."
     )
 }
 
@@ -226,7 +226,7 @@ pub fn read_answer(text: &str) -> Option<Value> {
 }
 
 /// A draft answer as an automation: the object itself, or the automation inside `{ "automation": { … } }`
-pub fn flow_of(answer: Value) -> Value {
+pub fn automation_of(answer: Value) -> Value {
     match answer.get("automation") {
         Some(Value::Object(inner)) if inner.contains_key("steps") => Value::Object(inner.clone()),
         _ => answer,
@@ -235,10 +235,10 @@ pub fn flow_of(answer: Value) -> Value {
 
 /// An automation with nothing in it where there must be something: no steps, or a step or trigger that
 /// is an empty object. Some providers answer so when held to a schema with open objects.
-pub fn hollow(flow: &Value) -> bool {
+pub fn hollow(automation: &Value) -> bool {
     let empty = |v: &Value| v.as_object().is_some_and(Map::is_empty);
-    let steps = flow.get("steps").and_then(Value::as_array);
-    steps.is_none_or(|s| s.is_empty() || s.iter().any(empty)) || flow.get("on").and_then(Value::as_array).is_some_and(|t| t.iter().any(empty))
+    let steps = automation.get("steps").and_then(Value::as_array);
+    steps.is_none_or(|s| s.is_empty() || s.iter().any(empty)) || automation.get("on").and_then(Value::as_array).is_some_and(|t| t.iter().any(empty))
 }
 
 /// The problems for the model to correct, one per line
@@ -344,8 +344,8 @@ pub fn with_reasons(changes: Vec<Value>, reasons: &[Value]) -> Vec<Value> {
 }
 
 /// Sample trigger data for a test of a draft, from its first trigger
-pub fn sample_trigger(flow: &Value) -> Value {
-    let specs = crate::trigger::specs(flow);
+pub fn sample_trigger(automation: &Value) -> Value {
+    let specs = crate::trigger::specs(automation);
     let Some(spec) = specs.first() else { return json!({ "kind": "manual", "by": "draft" }) };
     let now = chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Secs, true);
     let mut data = match spec.kind {
@@ -369,9 +369,9 @@ pub fn sample_trigger(flow: &Value) -> Value {
 }
 
 /// Sample inputs for a test: each input's default, or a value of its type
-pub fn sample_inputs(flow: &Value) -> Value {
+pub fn sample_inputs(automation: &Value) -> Value {
     let mut out = Map::new();
-    for (name, schema) in flow.get("inputs").and_then(Value::as_object).into_iter().flatten() {
+    for (name, schema) in automation.get("inputs").and_then(Value::as_object).into_iter().flatten() {
         let value = schema.get("default").cloned().unwrap_or_else(|| match schema.get("enum").and_then(Value::as_array).and_then(|l| l.first()) {
             Some(first) => first.clone(),
             None => match schema.get("type").and_then(Value::as_str) {
@@ -397,7 +397,7 @@ mod tests {
         assert_eq!(read_answer("Here it is: {\"a\": {\"b\": 2}} done").unwrap(), json!({ "a": { "b": 2 } }));
         assert_eq!(read_answer("automation: cluaiz.automation/1\nname: x\nsteps: []\n").unwrap()["name"], "x");
         assert!(read_answer("no object here").is_none());
-        assert_eq!(flow_of(json!({ "automation": { "automation": "cluaiz.automation/1", "steps": [] } }))["automation"], "cluaiz.automation/1");
+        assert_eq!(automation_of(json!({ "automation": { "automation": "cluaiz.automation/1", "steps": [] } }))["automation"], "cluaiz.automation/1");
     }
 
     #[test]
@@ -439,19 +439,19 @@ mod tests {
     }
 
     #[test]
-    fn the_example_is_a_valid_flow() {
-        let flow: Value = serde_json::from_str(EXAMPLE).unwrap();
-        let report = crate::validate::validate(&flow, None, &crate::host::NoCatalog);
+    fn the_example_is_a_valid_automation() {
+        let automation: Value = serde_json::from_str(EXAMPLE).unwrap();
+        let report = crate::validate::validate(&automation, None, &crate::host::NoCatalog);
         assert!(report.valid, "{:?}", report.problems);
     }
 
     #[test]
     fn samples_follow_the_trigger_and_inputs() {
-        let flow = json!({ "on": [{ "file": { "path": "~/Downloads/", "glob": "*.pdf" } }], "inputs": { "n": { "type": "integer" }, "who": { "type": "string", "default": "me" } } });
-        let trigger = sample_trigger(&flow);
+        let automation = json!({ "on": [{ "file": { "path": "~/Downloads/", "glob": "*.pdf" } }], "inputs": { "n": { "type": "integer" }, "who": { "type": "string", "default": "me" } } });
+        let trigger = sample_trigger(&automation);
         assert_eq!(trigger["path"], "~/Downloads/sample.pdf");
         assert_eq!(trigger["kind"], "file");
-        assert_eq!(sample_inputs(&flow), json!({ "n": 1, "who": "me" }));
+        assert_eq!(sample_inputs(&automation), json!({ "n": 1, "who": "me" }));
         assert_eq!(sample_trigger(&json!({}))["kind"], "manual");
     }
 }

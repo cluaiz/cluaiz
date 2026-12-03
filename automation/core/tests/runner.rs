@@ -126,19 +126,19 @@ async fn each_without_stopping_lists_failed_items() {
 #[tokio::test]
 async fn retries_then_succeeds() {
     let b = bench(TestHost { flaky_left: AtomicUsize::new(2), ..Default::default() });
-    let done = run(&b, flow(json!([{ "id": "f", "tool": "mcp:x/flaky", "retry": { "max": 3, "delay": "1ms", "jitter": false } }]))).await;
+    let done = run(&b, automation(json!([{ "id": "f", "tool": "mcp:x/flaky", "retry": { "max": 3, "delay": "1ms", "jitter": false } }]))).await;
     assert_eq!(done.status, RunStatus::Succeeded, "{:?}", done.error);
     let record = &steps_of(&b, &done)[0];
     assert_eq!(record.attempts.len(), 3);
     assert_eq!(record.attempts[0].error.as_ref().map(|e| e.kind.as_str()), Some("network"));
     // A tool error is not retried by default
     let b = bench(TestHost::default());
-    let done = run(&b, flow(json!([{ "tool": "mcp:x/broken", "retry": { "max": 3, "delay": "1ms" } }]))).await;
+    let done = run(&b, automation(json!([{ "tool": "mcp:x/broken", "retry": { "max": 3, "delay": "1ms" } }]))).await;
     assert_eq!((done.status, b.host.calls_to("broken")), (RunStatus::Failed, 1));
 }
 
 #[tokio::test]
-async fn on_error_continue_handlers_and_the_flows_on_error() {
+async fn on_error_continue_handlers_and_the_automations_on_error() {
     let b = bench(TestHost::default());
     let done = run(
         &b,
@@ -171,10 +171,10 @@ async fn on_error_continue_handlers_and_the_flows_on_error() {
 #[tokio::test]
 async fn return_and_fail_end_the_run() {
     let b = bench(TestHost::default());
-    let done = run(&b, flow(json!([{ "if": true, "then": [{ "return": { "early": true } }] }, { "tool": "mcp:x/echo" }]))).await;
+    let done = run(&b, automation(json!([{ "if": true, "then": [{ "return": { "early": true } }] }, { "tool": "mcp:x/echo" }]))).await;
     assert_eq!((done.status, done.outputs.clone()), (RunStatus::Succeeded, json!({ "early": true })));
     assert_eq!(b.host.calls_to("echo"), 0);
-    let done = run(&b, flow(json!([{ "fail": "stock is ${{ run.automation }}", "kind": "out_of_stock", "details": { "n": 1 } }]))).await;
+    let done = run(&b, automation(json!([{ "fail": "stock is ${{ run.automation }}", "kind": "out_of_stock", "details": { "n": 1 } }]))).await;
     let error = done.error.unwrap();
     assert_eq!((error.kind.as_str(), error.message.as_str(), error.details.clone()), ("out_of_stock", "stock is test", json!({ "n": 1 })));
 }
@@ -198,19 +198,19 @@ async fn ask_asks_again_until_the_answer_fits_the_schema() {
 #[tokio::test]
 async fn permissions_are_checked_at_every_step() {
     let b = bench(TestHost::default());
-    let mut r = request(flow(json!([{ "call": "fs.read", "with": { "path": "a" } }, { "tool": "mcp:x/echo" }])), json!({}));
+    let mut r = request(automation(json!([{ "call": "fs.read", "with": { "path": "a" } }, { "tool": "mcp:x/echo" }])), json!({}));
     r.permissions = json!({ "methods": ["fs.read"], "scopes": ["read"] });
     let done = run_with(&b, r).await;
     let error = done.error.unwrap();
     assert_eq!((error.kind.as_str(), error.step.as_deref()), ("permission", Some("_1")));
-    let done = run(&b, flow(json!([{ "call": "tokens.create" }]))).await;
+    let done = run(&b, automation(json!([{ "call": "tokens.create" }]))).await;
     assert_eq!(done.error.unwrap().kind, "not_callable");
 }
 
 #[tokio::test]
 async fn idempotency_key_runs_a_thing_once() {
     let b = bench(TestHost::default());
-    let f = flow(json!([{ "tool": "mcp:mail/send", "with": { "to": "a" }, "idempotency_key": "reply-${{ inputs.message }}" }]));
+    let f = automation(json!([{ "tool": "mcp:mail/send", "with": { "to": "a" }, "idempotency_key": "reply-${{ inputs.message }}" }]));
     let f = json!({ "automation": "cluaiz.automation/1", "name": "test", "inputs": { "message": { "type": "string" } }, "steps": f["steps"] });
     run_with(&b, request(f.clone(), json!({ "message": "m1" }))).await;
     let second = run_with(&b, request(f.clone(), json!({ "message": "m1" }))).await;
@@ -240,7 +240,7 @@ async fn large_results_become_files_and_paths_read_into_them() {
 #[tokio::test]
 async fn dry_runs_and_mocks_do_not_change_anything() {
     let b = bench(TestHost::default());
-    let mut r = request(flow(json!([{ "id": "read", "call": "fs.read", "with": { "path": "a" } }, { "id": "send", "tool": "mcp:mail/send" }, { "id": "note", "call": "notes.create", "with": { "text": "x" } }])), json!({}));
+    let mut r = request(automation(json!([{ "id": "read", "call": "fs.read", "with": { "path": "a" } }, { "id": "send", "tool": "mcp:mail/send" }, { "id": "note", "call": "notes.create", "with": { "text": "x" } }])), json!({}));
     r.dry_run = true;
     r.mocks = [("note".to_string(), json!({ "id": "mocked" }))].into_iter().collect();
     let done = run_with(&b, r).await;
@@ -269,10 +269,10 @@ async fn needs_change_the_order() {
 #[tokio::test]
 async fn step_timeouts_and_cancel() {
     let b = bench(TestHost { slow_ms: 2_000, ..Default::default() });
-    let done = run(&b, flow(json!([{ "tool": "mcp:x/slow", "timeout": "50ms" }]))).await;
+    let done = run(&b, automation(json!([{ "tool": "mcp:x/slow", "timeout": "50ms" }]))).await;
     assert_eq!(done.error.unwrap().kind, "timeout");
     let runner = Runner::new(b.host.clone(), b.paths.clone());
-    let created = runner.create(request(flow(json!([{ "tool": "mcp:x/slow" }, { "tool": "mcp:x/echo" }])), json!({}))).unwrap();
+    let created = runner.create(request(automation(json!([{ "tool": "mcp:x/slow" }, { "tool": "mcp:x/echo" }])), json!({}))).unwrap();
     let cancel = Arc::new(AtomicBool::new(false));
     let flag = cancel.clone();
     tokio::spawn(async move {
@@ -287,7 +287,7 @@ async fn step_timeouts_and_cancel() {
 #[tokio::test]
 async fn a_run_stopped_mid_way_goes_on_without_repeating_finished_steps() {
     let b = bench(TestHost { slow_ms: 60_000, ..Default::default() });
-    let f = flow(json!([
+    let f = automation(json!([
         { "id": "first", "tool": "mcp:x/echo", "with": { "n": 1 } },
         { "id": "mail", "tool": "mcp:x/slow", "idempotency_key": "mail-1" },
         { "id": "last", "set": { "done": true } }
@@ -330,7 +330,7 @@ async fn changed_compares_with_the_last_succeeded_run() {
 #[tokio::test]
 async fn parts_not_built_yet_say_so() {
     let b = bench(TestHost::default());
-    let done = run(&b, flow(json!([{ "agent": "look around", "tools": ["mcp:x/echo"], "tool_search": true }]))).await;
+    let done = run(&b, automation(json!([{ "agent": "look around", "tools": ["mcp:x/echo"], "tool_search": true }]))).await;
     let error = done.error.unwrap();
     assert_eq!(error.kind, "unavailable");
     assert!(error.message.contains("not built yet"), "{}", error.message);

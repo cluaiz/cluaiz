@@ -357,7 +357,7 @@ impl cluaiz_agents::turn::Agent for ApiTurn<'_> {
             return CallRun::Client;
         }
 
-        // A saved flow offered in this turn: it runs in Automation, after the chat's own approval
+        // A saved automation offered in this turn: it runs in Automation, after the chat's own approval
         let extension = ctx.extension_tools.iter().find(|t| t.function == raw_fn_name).cloned();
 
         // find_tools / load_tool / unload_tool, memory and project reads are answered by the Engine
@@ -382,8 +382,8 @@ impl cluaiz_agents::turn::Agent for ApiTurn<'_> {
         } else {
             cluaiz_agents::ToolsEngine::resolve_function_target(raw_fn_name, &[])
         };
-        let (comp_type, comp_name, tool_sub_func) = if let Some(flow) = &extension {
-            ("automation".to_string(), flow.tool.clone(), None)
+        let (comp_type, comp_name, tool_sub_func) = if let Some(automation) = &extension {
+            ("automation".to_string(), automation.tool.clone(), None)
         } else if is_meta_tool {
             ("tools".to_string(), raw_fn_name.to_string(), None)
         } else if let Some(target) = resolved_target {
@@ -421,9 +421,9 @@ impl cluaiz_agents::turn::Agent for ApiTurn<'_> {
             .unwrap_or(cluaiz_agents::SecurityMode::Inherit);
 
         // Human-in-the-loop approval gate; searching other chats asks first (policy cross_chat: ask)
-        let assessment = if let Some(flow) = &extension {
-            // A strict chat asks before every flow; other modes keep the flow's own confirm rule
-            super::authorize::Assessment { requires_approval: flow.confirm || ctx.approval_mode == "strict", capabilities: vec!["flow:run".to_string()] }
+        let assessment = if let Some(automation) = &extension {
+            // A strict chat asks before every automation; other modes keep the automation's own confirm rule
+            super::authorize::Assessment { requires_approval: automation.confirm || ctx.approval_mode == "strict", capabilities: vec!["flow:run".to_string()] }
         } else if is_meta_tool
             && super::recall::needs_cross_chat_approval(meta_name, &meta_payload, ctx.chat_id.as_deref())
         {
@@ -484,8 +484,8 @@ impl cluaiz_agents::turn::Agent for ApiTurn<'_> {
                     "message": "Executing tool in background process"
                 }}
             }])));
-            let executed = if let Some(flow) = &extension {
-                super::automations::run(&self.state, flow, &payload_str, ctx.chat_id.as_deref()).await.map_err(|e| anyhow::anyhow!(e))
+            let executed = if let Some(automation) = &extension {
+                super::automations::run(&self.state, automation, &payload_str, ctx.chat_id.as_deref()).await.map_err(|e| anyhow::anyhow!(e))
             } else if is_meta_tool {
                 let outcome = super::tool_turns::run_meta_tool(&self.state, ctx, &self.tool_turns, session_id.as_deref(), meta_name, &meta_payload).await;
                 if meta_name == cluaiz_agents::LOAD_TOOL_NAME && outcome.text.contains("Loaded tool") {

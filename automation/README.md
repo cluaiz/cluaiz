@@ -120,9 +120,9 @@ own function, fuel and hosts in the WebAssembly runner (`wasm::run_module`, `Net
 Not built yet (read and checked, and a run says so): automation templates as a registry kind, `tools`/`attachments`/`session` on `ask`,
 `tool_search`/`attachments`/`session` on `agent`, `settings` on `tool`, `call` to Engine routes,
 registry suggestions in `automations.draft`'s `missing`, `step.output_delta` streaming, multipart and
-binary webhook bodies, and WebAssembly components (WIT). Triggers listen for the automations of the
-workspace that was current when the server started; automations of other projects run by hand
-(`automations.run` after `workspace.set`) and their runs go on after a restart. When no project is
+binary webhook bodies, and WebAssembly components (WIT). Triggers listen for the automations of every project
+an automation was saved in (the `project` of each automation's settings, `runs::projects`) and of
+the current workspace; the methods and chat tools work on the current project. When no project is
 chosen, the default workspace (`<Cluaiz home>/workspace`) holds the automations (`Service::store`).
 
 ## Tested
@@ -133,7 +133,8 @@ build, port 8011, `e2e_automations.py`): saved into `<project>/.agents/automatio
 is the session `auto_<key>_hello/runs/<run_id>` (`session.json`, `events.jsonl`, `files/`, kind `run`,
 parent the automation's session), its events read with `sessions.events`; a run in a 60 s `wait`
 went on after the server was stopped and started again (`attempt` 1, succeeded); `automations.remove`
-removed its one finished run. 15 checks, 0 failed. `cargo test -p cluaiz-automation`: 71 + 1 + 6 +
+removed its one finished run; a `startup` automation saved in a second project fired after the
+restart while the first project was current. 17 checks, 0 failed. `cargo test -p cluaiz-automation`: 71 + 1 + 6 +
 19 + 20 passed.
 
 `cargo test -p cluaiz-automation` (crate `automation/core`) on 2026-11-22 (Windows 11): unit 71 passed

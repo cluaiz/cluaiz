@@ -97,25 +97,25 @@ pub async fn explain(ctx: CallCtx, call: Call, params: ExplainParams) -> Result<
         // A model runs: the caller needs exec too
         call.principal.allow(Scope::Exec, false)?;
     }
-    let (flow, expected) = match params.name {
+    let (automation, expected) = match params.name {
         Some(name) => {
             let store = service.store().await;
             let file = common::find(&store, &name)?;
-            let flow = file.flow.clone().map_err(|problem| common::invalid_automation(&[problem]))?;
-            (flow, Some(file.name))
+            let automation = file.automation.clone().map_err(|problem| common::invalid_automation(&[problem]))?;
+            (automation, Some(file.name))
         }
         None => match given(params.automation, params.text, params.format)? {
-            Given::Parsed { flow, .. } => (flow, None),
+            Given::Parsed { automation, .. } => (automation, None),
             Given::Broken(problem) => return Err(common::invalid_automation(&[problem])),
         },
     };
     let catalog = service.snapshot().await;
-    let report = validate::validate(&flow, expected.as_deref(), &catalog);
+    let report = validate::validate(&automation, expected.as_deref(), &catalog);
     // A node that is not installed is said in the warnings; other errors make the automation unreadable
     if report.problems.iter().any(|p| p.is_error() && p.code != "unknown_node") {
         return Err(common::invalid_automation(&report.problems));
     }
-    let mut plain = explain::explain(&flow, &report, &catalog);
+    let mut plain = explain::explain(&automation, &report, &catalog);
     if let Some(list) = plain["warnings"].as_array_mut() {
         for problem in report.problems.iter().filter(|p| p.code == "unknown_node") {
             list.push(json!(format!("{}: {}", problem.path, problem.message)));

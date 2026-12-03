@@ -57,6 +57,14 @@ if phase == "before":
     time.sleep(2)
     st = cep("automations.run_get", {"run_id": paused})["run"]["status"]
     check("second run waits", st == "waiting", st)
+    # An automation of another project with a startup trigger: it must fire after a restart even
+    # though that project is not the current one
+    other = PROJECT + "-two"
+    os.makedirs(other, exist_ok=True)
+    cep("workspace.set", {"path": other})
+    boot = "automation: cluaiz.automation/1\nname: boot\non:\n  - startup: {}\nsteps:\n  - set: { up: true }\n"
+    cep("automations.save", {"text": boot, "format": "yaml"})
+    cep("workspace.set", {"path": PROJECT})
     json.dump({"paused": paused}, open(STATE, "w"))
     print("BEFORE DONE, failed:", check.failed)
 else:
@@ -69,6 +77,8 @@ else:
         time.sleep(0.5)
     print("after restart:", json.dumps(got["run"])[:300])
     check("waiting run went on after the restart and finished", got["run"]["status"] == "succeeded" and got["run"]["attempt"] >= 1 and got["run"]["outputs"]["done"] is True, got["run"])
+    boot_runs = cep("automations.runs", {"name": "boot"})["runs"]
+    check("startup trigger of another project fired after the restart", any(r["trigger"]["kind"] == "startup" and r["status"] == "succeeded" for r in boot_runs), boot_runs)
     removed = cep("automations.remove", {"name": "hello"})
     check("remove takes its runs", removed["runs_removed"] == 1, removed)
     print("AFTER DONE, failed:", check.failed)

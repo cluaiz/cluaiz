@@ -24,7 +24,7 @@ Date: 2026-12-03. Machine: Windows 11 laptop, debug build (`cargo build -p cmd`)
 | --- | --- |
 | `cargo test -p cluaiz-automation` | unit 72, docs examples 1, ease 6, power 19, runner 20: all passed |
 | `cargo test -p cmd automations` | 1 passed |
-| `scripts/e2e_automations.py` on an isolated home, port 8011 | 15 checks, 0 failed (save into the project, old method gone, run is a session, events read with `sessions.events`, a run in a 60 s wait goes on after the server is stopped and started again: `attempt` 1, succeeded; remove takes its runs) |
+| `scripts/e2e_automations.py` on an isolated home, port 8011 | 17 checks, 0 failed (a `startup` automation of a second project fires after a restart while another project is current; save into the project, old method gone, run is a session, events read with `sessions.events`, a run in a 60 s wait goes on after the server is stopped and started again: `attempt` 1, succeeded; remove takes its runs) |
 | CEP docs check (`cep_docs.py check`) | 152 files, 0 differ |
 | Owner's home: `scripts/move_flows_to_automations.py` dry run, then `--apply` | 2 automations (`ab`, `new-flow`), 7 runs, 28 events moved; backup `~/.cluaiz-flows-backup-20261203-135825`; `~/.cluaiz/flows` removed |
 | Owner's home, port 8000: `scripts/real_automations.py` | 5 checks, 0 failed: both automations listed, 7 moved runs listed, a moved run reads with its step and trigger, a new run by hand succeeded, 8 runs after it |
@@ -43,9 +43,5 @@ same folder as the test scripts used for runs 92 and 93.
 
 ## Not done in this run
 
-- Triggers listen only for the automations of the workspace that was current when the server
-  started; automations of other projects run by hand.
-- Internal Rust names still say `flow` in places (local variables, `RunRecord.flow` with the JSON
-  name `automation`, the chat ledger's `offered_flows`); the public names are all `automation`.
 - `cargo test -p cluaiz-api` was not run (it builds the native backend); the changed test there is
   the function name of an automation tool.

@@ -25,22 +25,22 @@ pub fn listen(service: Arc<Service>) {
             if event.name == crate::reach::EMITTED {
                 let name = event.data["name"].as_str().unwrap_or_default();
                 let from = &event.data["from"];
-                let from_scope = from["project"].as_str().unwrap_or_default();
-                for (scope, flow, id) in service.triggers.listening_for_emit(name, from_scope, from["automation"].as_str().unwrap_or_default()) {
+                let from_project = from["project"].as_str().unwrap_or_default();
+                for (project, automation, id) in service.triggers.listening_for_emit(name, from_project, from["automation"].as_str().unwrap_or_default()) {
                     let data = json!({ "name": name, "data": event.data["data"], "from": from, "hops": event.data["hops"], "at": event.at });
                     let service = service.clone();
-                    tokio::spawn(async move { super::fire(&service, &scope, &flow, &id, data).await });
+                    tokio::spawn(async move { super::fire(&service, &project, &automation, &id, data).await });
                 }
                 continue;
             }
-            for (scope, name, id) in service.triggers.listening_for(&event.name) {
-                let own = event.data.get("automation").and_then(|f| f.as_str()) == Some(name.as_str()) && event.data.get("project").and_then(|s| s.as_str()) == Some(scope.as_str());
+            for (project, name, id) in service.triggers.listening_for(&event.name) {
+                let own = event.data.get("automation").and_then(|f| f.as_str()) == Some(name.as_str()) && event.data.get("project").and_then(|s| s.as_str()) == Some(project.as_str());
                 if own {
                     continue;
                 }
                 let data = json!({ "event": event.name, "data": event.data, "at": event.at });
                 let service = service.clone();
-                tokio::spawn(async move { super::fire(&service, &scope, &name, &id, data).await });
+                tokio::spawn(async move { super::fire(&service, &project, &name, &id, data).await });
             }
         }
     });

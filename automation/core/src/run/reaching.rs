@@ -67,7 +67,7 @@ impl Runner {
         Ok(KindOut::new(json!({ "name": name, "delivered": delivered }), record_input))
     }
 
-    pub(super) async fn run_flow(&self, st: &mut RunState, map: &Map<String, Value>) -> Result<KindOut, Stop> {
+    pub(super) async fn run_automation(&self, st: &mut RunState, map: &Map<String, Value>) -> Result<KindOut, Stop> {
         let name = refs::to_text(&st.ctx.resolve(&map["run"]).map_err(Stop::Fail)?);
         let inputs = input(st, map, json!({}))?;
         let depth = st.ctx.trigger.get("parent").and_then(|p| p.get("depth")).and_then(Value::as_u64).unwrap_or(0) + 1;
@@ -78,11 +78,11 @@ impl Runner {
             name: name.clone(),
             inputs: inputs.clone(),
             wait: map.get("wait").and_then(Value::as_bool).unwrap_or(true),
-            parent: json!({ "automation": st.info.flow, "project": st.info.scope, "run_id": st.info.run_id, "depth": depth }),
+            parent: json!({ "automation": st.info.automation, "project": st.info.project, "run_id": st.info.run_id, "depth": depth }),
             dry_run: st.run.dry_run,
         };
         let info = st.info.clone();
-        let output = cancellable(st, self.host.run_flow(&info, call)).await.ok_or(Stop::Cancelled)?.map_err(Stop::Fail)?;
+        let output = cancellable(st, self.host.run_automation(&info, call)).await.ok_or(Stop::Cancelled)?.map_err(Stop::Fail)?;
         Ok(KindOut::new(output, json!({ "run": name, "with": inputs })))
     }
 

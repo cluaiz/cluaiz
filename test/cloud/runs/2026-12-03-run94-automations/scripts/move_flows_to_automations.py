@@ -8,7 +8,7 @@ Without --apply it only prints what it would do. With --apply it first copies `<
 - `<home>/flows/<name>.flow.yaml|json` -> `<project>/.agents/automations/<name>.yaml|json`, the
   format line `flow: cluaiz.flow/1` written as `automation: cluaiz.automation/1`;
 - `flows/state/user/<name>/flow.json` (and previous, idempotency, triggers, dedupe) ->
-  `memory/sessions/auto_<key>_<name>/state/` (`flow.json` becomes `settings.json`), with the
+  `memory/sessions/auto_<key>_<name>/state/` (`flow.json` becomes `settings.json`, with `project`), with the
   automation's session header (kind `automation`);
 - `flows/runs/<name>/<run_id>/` -> the session `auto_<key>_<name>/runs/<run_id>`: `session.json`
   (kind `run`, the run record with `automation`, `project`, `hash`, `folder`), `events.jsonl` (the
@@ -86,7 +86,12 @@ for entry in sorted(os.listdir(flows)):
         if os.path.isdir(state_from):
             os.makedirs(os.path.join(auto_dir, "state"), exist_ok=True)
             for f in os.listdir(state_from):
-                shutil.copy2(os.path.join(state_from, f), os.path.join(auto_dir, "state", "settings.json" if f == "flow.json" else f))
+                if f == "flow.json":
+                    settings = json.load(open(os.path.join(state_from, f), encoding="utf-8"))
+                    settings["project"] = project
+                    write_json(os.path.join(auto_dir, "state", "settings.json"), settings)
+                else:
+                    shutil.copy2(os.path.join(state_from, f), os.path.join(auto_dir, "state", f))
     report["automations"].append(name)
 
     runs_from = os.path.join(flows, "runs", name)

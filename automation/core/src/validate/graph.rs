@@ -9,9 +9,9 @@ use std::collections::{BTreeMap, HashSet};
 /// Roots a reference may start with everywhere
 const ROOTS: [&str; 6] = ["inputs", "trigger", "steps", "vars", "run", "now"];
 
-pub fn check(flow: &Value, out: &mut Vec<Problem>) {
+pub fn check(automation: &Value, out: &mut Vec<Problem>) {
     let mut ids: BTreeMap<String, String> = BTreeMap::new();
-    format::walk_steps(flow, &mut |step| {
+    format::walk_steps(automation, &mut |step| {
         if step.explicit_id {
             if let Some(first) = ids.get(&step.id) {
                 out.push(Problem::error("duplicate_id", pointer(&step.pointer, "id"), format!("`{}` is also the id of the step at {first}", step.id)));
@@ -22,14 +22,14 @@ pub fn check(flow: &Value, out: &mut Vec<Problem>) {
     });
     let all: HashSet<String> = ids.keys().cloned().collect();
     let checker = Checker { all: &all };
-    let top = flow.get("steps").and_then(Value::as_array).map(Vec::as_slice).unwrap_or_default();
+    let top = automation.get("steps").and_then(Value::as_array).map(Vec::as_slice).unwrap_or_default();
     checker.list(top, None, "steps", "/steps", &HashSet::new(), &[], out);
     // The automation's on_error runs after a failure: any top-level step may be read
     let top_ids: HashSet<String> = top.iter().enumerate().map(|(i, s)| id_of(s, None, "steps", i)).collect();
-    if let Some(handlers) = flow.get("on_error").and_then(Value::as_array) {
+    if let Some(handlers) = automation.get("on_error").and_then(Value::as_array) {
         checker.list(handlers, None, "on_error", "/on_error", &top_ids, &["error"], out);
     }
-    if let Some(outputs) = flow.get("outputs") {
+    if let Some(outputs) = automation.get("outputs") {
         checker.references(outputs, "/outputs", &top_ids, &[], out);
     }
 }

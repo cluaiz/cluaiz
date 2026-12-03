@@ -12,12 +12,12 @@ use cluaiz_automation::trigger::{state, time_text, Owner, Spec};
 use cluaiz_automation::units::parse_duration;
 use serde_json::{json, Value};
 
-pub async fn run(at: Place, spec: Spec, flow: Value, permissions: Value) {
+pub async fn run(at: Place, spec: Spec, automation: Value, permissions: Value) {
     let paths = at.service.paths.clone();
-    let owner = Owner { paths: &paths, scope: &at.scope, flow: &flow };
+    let owner = Owner { paths: &paths, project: &at.project, automation: &automation };
     let every = spec.text("every").and_then(|e| parse_duration(e).ok()).unwrap_or(cluaiz_automation::trigger::MIN_INTERVAL_MS).max(cluaiz_automation::trigger::MIN_INTERVAL_MS);
-    let zone = Zone::parse(flow.get("timezone").and_then(Value::as_str)).unwrap_or(Zone::Local);
-    let run = RunInfo { flow: at.name.clone(), scope: at.scope.clone(), run_id: format!("poll_{}", at.id), permissions, flow_dir: None };
+    let zone = Zone::parse(automation.get("timezone").and_then(Value::as_str)).unwrap_or(Zone::Local);
+    let run = RunInfo { automation: at.name.clone(), project: at.project.clone(), run_id: format!("poll_{}", at.id), permissions, folder: None };
     loop {
         let started = Utc::now();
         let door = EngineDoor { state: at.service.state.clone(), catalog: at.service.snapshot().await };

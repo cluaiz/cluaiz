@@ -28,7 +28,7 @@ pub struct TestHost {
     pub most_at_once: AtomicUsize,
     pub bus: tokio::sync::broadcast::Sender<HostEvent>,
     pub emitted: Mutex<Vec<(String, Value)>>,
-    pub flows_run: Mutex<Vec<AutomationCall>>,
+    pub automations_run: Mutex<Vec<AutomationCall>>,
     pub hook_requests: Mutex<Vec<Value>>,
     pub tokens_seen: Mutex<Vec<String>>,
     /// What the agent's model does, turn by turn: tool calls, then an answer
@@ -50,7 +50,7 @@ impl Default for TestHost {
             most_at_once: AtomicUsize::new(0),
             bus: tokio::sync::broadcast::channel(64).0,
             emitted: Mutex::default(),
-            flows_run: Mutex::default(),
+            automations_run: Mutex::default(),
             hook_requests: Mutex::default(),
             tokens_seen: Mutex::default(),
             agent_script: Mutex::default(),
@@ -150,7 +150,7 @@ impl StepHost for TestHost {
 
     async fn emit(&self, run: &RunInfo, name: &str, data: Value, _hops: u64) -> Result<u64, AutomationError> {
         self.emitted.lock().unwrap().push((name.to_string(), data.clone()));
-        let _ = self.bus.send(HostEvent { name: name.to_string(), data, from: json!({ "automation": run.flow, "run_id": run.run_id }) });
+        let _ = self.bus.send(HostEvent { name: name.to_string(), data, from: json!({ "automation": run.automation, "run_id": run.run_id }) });
         Ok(1)
     }
 
@@ -175,8 +175,8 @@ impl StepHost for TestHost {
         Some(format!("http://test/v1/hooks/runs/{run_id}/{token}"))
     }
 
-    async fn run_flow(&self, _run: &RunInfo, call: AutomationCall) -> Result<Value, AutomationError> {
-        self.flows_run.lock().unwrap().push(call.clone());
+    async fn run_automation(&self, _run: &RunInfo, call: AutomationCall) -> Result<Value, AutomationError> {
+        self.automations_run.lock().unwrap().push(call.clone());
         match call.name.as_str() {
             "broken" => Err(AutomationError::new(Kind::Tool, "the other automation failed")),
             _ if !call.wait => Ok(json!({ "run_id": "run_child" })),
@@ -207,10 +207,10 @@ pub fn bench(host: TestHost) -> Bench {
 
 pub const ALL: &str = r#"{ "tools": ["*"], "methods": ["*"], "models": ["*"], "scopes": ["read", "write", "exec"], "network": ["api.example.com"] }"#;
 
-pub fn request(flow: Value, inputs: Value) -> RunRequest {
+pub fn request(automation: Value, inputs: Value) -> RunRequest {
     RunRequest {
-        flow,
-        scope: "user".into(),
+        automation,
+        project: "user".into(),
         permissions: serde_json::from_str(ALL).unwrap(),
         inputs,
         trigger: json!({ "kind": "manual", "by": "test" }),
@@ -220,7 +220,7 @@ pub fn request(flow: Value, inputs: Value) -> RunRequest {
         task_id: None,
         parent: Value::Null,
         rerun_of: Value::Null,
-        flow_dir: None,
+        folder: None,
     }
 }
 
@@ -234,11 +234,11 @@ pub async fn run_with(b: &Bench, request: RunRequest) -> RunRecord {
     runner.execute(created, Arc::new(AtomicBool::new(false)), no_events()).await
 }
 
-pub async fn run(b: &Bench, flow: Value) -> RunRecord {
-    run_with(b, request(flow, json!({}))).await
+pub async fn run(b: &Bench, automation: Value) -> RunRecord {
+    run_with(b, request(automation, json!({}))).await
 }
 
-pub fn flow(steps: Value) -> Value {
+pub fn automation(steps: Value) -> Value {
     json!({ "automation": "cluaiz.automation/1", "name": "test", "steps": steps })
 }
 

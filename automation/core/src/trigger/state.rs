@@ -1,5 +1,5 @@
 //! What triggers keep between events, per automation, next to its other state
-//! (`<automations>/state/<scope>/<automation>/`): `triggers.json` holds each trigger's last planned time,
+//! (`<automations>/state/<project>/<automation>/`): `triggers.json` holds each trigger's last planned time,
 //! counters, last error and poll answers; `dedupe.json` the `dedupe` values seen.
 
 use super::{time_text, Owner};
@@ -39,7 +39,7 @@ impl Count {
 
 /// Every trigger's kept state of an automation, by trigger id
 pub fn read(owner: &Owner) -> Map<String, Value> {
-    read_map(&file(owner.paths, owner.scope, owner.name(), "triggers.json"))
+    read_map(&file(owner.paths, owner.project, owner.name(), "triggers.json"))
 }
 
 pub fn of(owner: &Owner, id: &str) -> Value {
@@ -49,7 +49,7 @@ pub fn of(owner: &Owner, id: &str) -> Value {
 /// Changes one trigger's state; triggers of the same automation write one at a time
 pub fn update(owner: &Owner, id: &str, change: impl FnOnce(&mut Map<String, Value>)) {
     let _one_at_a_time = WRITING.lock().unwrap_or_else(|e| e.into_inner());
-    let path = file(owner.paths, owner.scope, owner.name(), "triggers.json");
+    let path = file(owner.paths, owner.project, owner.name(), "triggers.json");
     let mut all = read_map(&path);
     let entry = all.entry(id.to_string()).or_insert_with(|| json!({}));
     if !entry.is_object() {
@@ -106,7 +106,7 @@ pub fn set_last_planned(owner: &Owner, id: &str, time: DateTime<Utc>) {
 /// True the first time `key` is seen for this trigger within `keep_ms`; it is then remembered
 pub fn first_time(owner: &Owner, id: &str, key: &str, keep_ms: i64, now: DateTime<Utc>) -> bool {
     let _one_at_a_time = WRITING.lock().unwrap_or_else(|e| e.into_inner());
-    let path = file(owner.paths, owner.scope, owner.name(), "dedupe.json");
+    let path = file(owner.paths, owner.project, owner.name(), "dedupe.json");
     let mut seen = read_map(&path);
     let now_ms = now.timestamp_millis();
     seen.retain(|_, until| until.as_i64().is_some_and(|until| until > now_ms));

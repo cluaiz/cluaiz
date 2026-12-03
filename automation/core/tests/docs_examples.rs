@@ -36,7 +36,7 @@ fn blocks(text: &str) -> Vec<(String, String)> {
 }
 
 #[test]
-fn every_complete_flow_in_the_docs_has_no_errors() {
+fn every_complete_automation_in_the_docs_has_no_errors() {
     let docs = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/automation");
     let mut files = Vec::new();
     pages(&docs, &mut files);
@@ -54,16 +54,16 @@ fn every_complete_flow_in_the_docs_has_no_errors() {
             if !body.contains("cluaiz.automation/1") || !body.contains("steps") {
                 continue;
             }
-            let Ok(flow) = parse_text(&body, format) else { continue };
+            let Ok(automation) = parse_text(&body, format) else { continue };
             // Only whole automations: a fragment that shows one field is not an automation
-            if flow.get("automation").is_none() || flow.get("name").is_none() {
+            if automation.get("automation").is_none() || automation.get("name").is_none() {
                 continue;
             }
             checked += 1;
-            let report = validate(&flow, None, &NoCatalog);
+            let report = validate(&automation, None, &NoCatalog);
             let errors: Vec<String> = report.problems.iter().filter(|p| p.is_error()).map(|p| format!("{} {}: {}", p.code, p.path, p.message)).collect();
             if !errors.is_empty() {
-                failures.push(format!("{} ({}):\n  {}", file.display(), flow["name"], errors.join("\n  ")));
+                failures.push(format!("{} ({}):\n  {}", file.display(), automation["name"], errors.join("\n  ")));
             }
         }
     }
