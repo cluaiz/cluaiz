@@ -4,6 +4,7 @@
 use super::CallCtx;
 use cluaiz_cep::Registry;
 
+pub mod agents;
 pub mod approvals;
 pub mod audio;
 pub mod audit;
@@ -31,6 +32,7 @@ pub mod workspace;
 
 pub fn registry() -> Registry<CallCtx> {
     let mut registry = Registry::new();
+    agents::register(&mut registry);
     approvals::register(&mut registry);
     audio::register(&mut registry);
     audit::register(&mut registry);

@@ -27,6 +27,15 @@ fn client_message(message: &ExternalMessage, workspace: &str) -> ClientMessage {
     ClientMessage { role: message.role.clone(), text: message.content.text_content(), id: message.id.clone(), extra }
 }
 
+/// The agent that answers in a session: its own name in an agent's session
+/// (`<session>/agents/<name>`), else the main agent
+fn agent_of(chat: &str) -> &str {
+    match chat.rsplit_once("/agents/") {
+        Some((_, name)) if !name.contains('/') => name,
+        _ => "main",
+    }
+}
+
 /// Logs what a client request changed in the chat's transcript
 pub fn ingest_request(chat: &str, messages: &[ExternalMessage], model: &str) -> Vec<cluaiz_agents::memory::Event> {
     let store = cluaiz_agents::memory::store_for(chat);
@@ -45,7 +54,7 @@ pub fn ingest_request(chat: &str, messages: &[ExternalMessage], model: &str) -> 
             .map(|event| {
                 let author = match event.data.get("role").and_then(Value::as_str) {
                     Some("user") => events::user_author(&owner),
-                    _ => events::agent_author("main", model),
+                    _ => events::agent_author(agent_of(chat), model),
                 };
                 event.by(author)
             })
@@ -98,7 +107,7 @@ pub fn ingest_turn(chat: &str, steps: &[RecordedStep], tool_events: &[Value], co
     }
     events.push(transcript::answer_event(answer, answer_pos));
     // Everything of the turn was done by the main agent with this model
-    let author = events::agent_author("main", model);
+    let author = events::agent_author(agent_of(chat), model);
     let events: Vec<NewEvent> = events.into_iter().map(|e| e.by(author.clone())).collect();
     let store = cluaiz_agents::memory::store_for(chat);
     match store.append(chat, events) {

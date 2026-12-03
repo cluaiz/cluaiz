@@ -144,8 +144,8 @@ impl EnvironmentManager {
     pub fn stt_models_dir(&self) -> PathBuf {
         self.models_dir().join("stt")
     }
-    /// One chat's folder: its log, header, blobs, saved KV (`kv/`) and agent checkpoints
-    /// (`checkpoints/`), all in one place: `<home>/memory/sessions/<session>`
+    /// One session's folder: its log, header, blobs, saved KV (`kv/`), checkpoints and its agents
+    /// (`agents/<name>/`), all in one place: `<home>/memory/sessions/<session>`
     pub fn session_dir(&self, chat_id: &str) -> PathBuf {
         self.global_dir.join("memory").join("sessions").join(session_stem(chat_id))
     }
@@ -411,16 +411,37 @@ mod bin_tests {
     }
 }
 
-/// Folder name for a chat id: the id itself when it is a plain name, else its hash
-pub fn session_stem(chat_id: &str) -> String {
+/// Folder of a session id, relative to `memory/sessions`: a plain id is its own folder; a path id
+/// names a session inside another (`<session>/agents/<name>`, `<session>/runs/<run>`, nested) and is
+/// the same path of folders; anything else is a hash
+pub fn session_stem(session_id: &str) -> String {
     use std::hash::{Hash, Hasher};
-    let plain = !chat_id.is_empty()
-        && chat_id.len() <= 64
-        && chat_id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_');
-    if plain {
-        return chat_id.to_owned();
+    let plain = |s: &str| !s.is_empty() && s.len() <= 64 && s.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_');
+    let parts: Vec<&str> = session_id.split('/').collect();
+    let nested = parts.len() >= 3
+        && parts.len() % 2 == 1
+        && parts.len() <= 21
+        && parts.iter().enumerate().all(|(i, p)| if i % 2 == 1 { matches!(*p, "agents" | "runs") } else { plain(p) });
+    if plain(session_id) || nested {
+        return session_id.to_owned();
     }
     let mut hasher = std::collections::hash_map::DefaultHasher::new();
-    chat_id.hash(&mut hasher);
-    format!("chat-{:016x}", hasher.finish())
+    session_id.hash(&mut hasher);
+    format!("session-{:016x}", hasher.finish())
+}
+
+#[cfg(test)]
+mod session_stem_tests {
+    use super::session_stem;
+
+    #[test]
+    fn plain_and_path_ids_are_folders_other_ids_are_hashed() {
+        assert_eq!(session_stem("chat_1"), "chat_1");
+        assert_eq!(session_stem("s1/agents/raman"), "s1/agents/raman");
+        assert_eq!(session_stem("s1/agents/raman/agents/researcher"), "s1/agents/raman/agents/researcher");
+        assert_eq!(session_stem("s1/runs/r_9"), "s1/runs/r_9");
+        for bad in ["s1/../x", "s1/agents/..", "s1/files/x", "/s1", "s1/agents", "a b"] {
+            assert!(session_stem(bad).starts_with("session-"), "{bad}");
+        }
+    }
 }

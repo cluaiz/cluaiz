@@ -351,6 +351,465 @@
         {
           "code": -32004,
           "data": {
+            "type": "agent_not_found"
+          },
+          "message": "No such agent in the session"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "session_id",
+              "value": "s1"
+            },
+            {
+              "name": "name",
+              "value": "raman"
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "deleted": "s1/agents/raman"
+            }
+          }
+        }
+      ],
+      "name": "agents.delete",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "session_id",
+          "required": true,
+          "schema": {
+            "description": "The session the agent is in",
+            "type": "string"
+          }
+        },
+        {
+          "name": "name",
+          "required": true,
+          "schema": {
+            "description": "The agent: its name, or `raman/researcher` for an agent inside another",
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "Deletes an agent: its AGENT.md, its conversation and the agents inside it",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": false,
+        "mcp": true,
+        "owner_only": false,
+        "scope": "write"
+      }
+    },
+    {
+      "errors": [
+        {
+          "code": -32004,
+          "data": {
+            "type": "agent_not_found"
+          },
+          "message": "No such agent in the session"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "session_id",
+              "value": "s1"
+            },
+            {
+              "name": "name",
+              "value": "raman"
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "description": "CTO assistant",
+              "instructions": "You are Raman, the CTO assistant. Answer short.",
+              "model": "qwen3-4b-gguf-Q4_K_M",
+              "name": "raman",
+              "role": "cto",
+              "session_id": "s1/agents/raman"
+            }
+          }
+        }
+      ],
+      "name": "agents.get",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "session_id",
+          "required": true,
+          "schema": {
+            "description": "The session the agent is in",
+            "type": "string"
+          }
+        },
+        {
+          "name": "name",
+          "required": true,
+          "schema": {
+            "description": "The agent: its name, or `raman/researcher` for an agent inside another",
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "One agent of a session: its AGENT.md fields and system prompt",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": true,
+        "mcp": true,
+        "owner_only": false,
+        "scope": "read"
+      }
+    },
+    {
+      "errors": [],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "session_id",
+              "value": "s1"
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "agents": [
+                {
+                  "description": "CTO assistant",
+                  "instructions": "You are Raman, the CTO assistant. Answer short.",
+                  "model": "qwen3-4b-gguf-Q4_K_M",
+                  "name": "raman",
+                  "role": "cto",
+                  "session_id": "s1/agents/raman"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "name": "agents.list",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "session_id",
+          "required": true,
+          "schema": {
+            "description": "The session (or an agent's session, for its own agents)",
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "The agents of a session (or of an agent, for its own agents)",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": true,
+        "mcp": true,
+        "owner_only": false,
+        "scope": "read"
+      }
+    },
+    {
+      "errors": [
+        {
+          "code": -32004,
+          "data": {
+            "type": "agent_not_found"
+          },
+          "message": "No such agent in the session"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "session_id",
+              "value": "s1"
+            },
+            {
+              "name": "name",
+              "value": "raman"
+            },
+            {
+              "name": "message",
+              "value": "Which database for the reports?"
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "answer": "Postgres: the reports need joins.",
+              "model": "qwen3-4b-gguf-Q4_K_M",
+              "name": "raman",
+              "session_id": "s1/agents/raman",
+              "usage": {
+                "completion_tokens": 9,
+                "prompt_tokens": 210
+              }
+            }
+          }
+        }
+      ],
+      "name": "agents.run",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "session_id",
+          "required": true,
+          "schema": {
+            "description": "The session the agent is in",
+            "type": "string"
+          }
+        },
+        {
+          "name": "name",
+          "required": true,
+          "schema": {
+            "description": "The agent: its name, or `raman/researcher`",
+            "type": "string"
+          }
+        },
+        {
+          "name": "message",
+          "required": true,
+          "schema": {
+            "description": "What the agent is asked",
+            "type": "string"
+          }
+        },
+        {
+          "name": "max_tokens",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "Most tokens of the answer",
+            "format": "uint32",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "Sends an agent a message: it answers in its own conversation, with its AGENT.md as the system prompt after the organisation's and the session's rules; the run is recorded in the session",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": false,
+        "mcp": true,
+        "owner_only": false,
+        "scope": "exec"
+      }
+    },
+    {
+      "errors": [
+        {
+          "code": -32602,
+          "data": {
+            "type": "invalid_params"
+          },
+          "message": "The name is not valid, or a new agent has no instructions"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "session_id",
+              "value": "s1"
+            },
+            {
+              "name": "name",
+              "value": "raman"
+            },
+            {
+              "name": "description",
+              "value": "CTO assistant"
+            },
+            {
+              "name": "instructions",
+              "value": "You are Raman, the CTO assistant. Answer short."
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "description": "CTO assistant",
+              "instructions": "You are Raman, the CTO assistant. Answer short.",
+              "model": "qwen3-4b-gguf-Q4_K_M",
+              "name": "raman",
+              "role": "cto",
+              "session_id": "s1/agents/raman"
+            }
+          }
+        }
+      ],
+      "name": "agents.set",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "session_id",
+          "required": true,
+          "schema": {
+            "description": "The session the agent is in",
+            "type": "string"
+          }
+        },
+        {
+          "name": "name",
+          "required": true,
+          "schema": {
+            "description": "The agent: its name, or `raman/researcher` for an agent inside another (made when new)",
+            "type": "string"
+          }
+        },
+        {
+          "name": "description",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "What it does, in one line (the main agent reads it to pick an agent)",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "role",
+          "required": false,
+          "schema": {
+            "default": null,
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "model",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "Installed model id or `<provider>/<model>`; empty: the model of the request that runs it",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "tools",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "`\"all\"` (default), `\"none\"`, or a list of tool ids"
+          }
+        },
+        {
+          "name": "skills",
+          "required": false,
+          "schema": {
+            "default": null,
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "agents",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "Agents of the same session it may call",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "instructions",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "The system prompt (\"You are Raman, the CTO assistant …\")",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "Makes an agent in a session, or changes the fields sent; its conversation is a session inside the session",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": false,
+        "mcp": true,
+        "owner_only": false,
+        "scope": "write"
+      }
+    },
+    {
+      "errors": [
+        {
+          "code": -32004,
+          "data": {
             "type": "approval_not_found"
           },
           "message": "No pending approval with this id, or it expired (5 minutes)"

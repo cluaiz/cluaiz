@@ -74,6 +74,13 @@ pub struct SessionHeader {
     /// Who may open it: `owner` (default), `members`, or `org` (every member of `org_id`)
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub share: Option<String>,
+    /// What it is: `chat` (default), `agent` (an agent's own conversation inside `parent`) or `run`
+    /// (one run of an automation)
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub kind: Option<String>,
+    /// The session this one belongs to (an agent's session, a run's automation session)
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub parent: Option<String>,
 }
 
 /// Which sessions `list_sessions` returns
@@ -93,6 +100,8 @@ pub struct HeaderChange {
     pub owner: Option<Option<String>>,
     pub members: Option<Vec<String>>,
     pub share: Option<Option<String>>,
+    pub kind: Option<Option<String>>,
+    pub parent: Option<Option<String>>,
 }
 
 impl HeaderChange {
@@ -118,6 +127,12 @@ impl HeaderChange {
         }
         if let Some(share) = self.share {
             header.share = share;
+        }
+        if let Some(kind) = self.kind {
+            header.kind = kind;
+        }
+        if let Some(parent) = self.parent {
+            header.parent = parent;
         }
     }
 }

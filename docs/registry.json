@@ -750,6 +750,31 @@
             "slug": "cep-approvals-reject",
             "title": "approvals.reject",
             "file_path": "docs/api/cep/agents-tools/approvals/approvals.reject.md"
+          },
+          {
+            "slug": "cep-agents-delete",
+            "title": "agents.delete",
+            "file_path": "docs/api/cep/agents-tools/agents/agents.delete.md"
+          },
+          {
+            "slug": "cep-agents-get",
+            "title": "agents.get",
+            "file_path": "docs/api/cep/agents-tools/agents/agents.get.md"
+          },
+          {
+            "slug": "cep-agents-list",
+            "title": "agents.list",
+            "file_path": "docs/api/cep/agents-tools/agents/agents.list.md"
+          },
+          {
+            "slug": "cep-agents-run",
+            "title": "agents.run",
+            "file_path": "docs/api/cep/agents-tools/agents/agents.run.md"
+          },
+          {
+            "slug": "cep-agents-set",
+            "title": "agents.set",
+            "file_path": "docs/api/cep/agents-tools/agents/agents.set.md"
           }
         ]
       },

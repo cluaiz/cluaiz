@@ -1,0 +1,296 @@
+//! `agents.*`: agents inside a session (`cluaiz_agents::memory::agents`). Each agent has its own
+//! conversation, a session `<session>/agents/<name>` in the session's folder; `agents.run` sends it a
+//! message through the chat pipeline with its `AGENT.md` as the system prompt, after the
+//! organisation's and the session's rules, and records the run in the parent session.
+
+use super::sessions::{gate, user_of};
+use crate::cep::CallCtx;
+use axum::extract::State;
+use axum::Json;
+use cluaiz_agents::memory::agents::{self, AgentDef};
+use cluaiz_agents::memory::{directory, events, store_for, transcript, HeaderChange, NewEvent};
+use cluaiz_cep::{Call, CepError, Meta, Registry, Scope};
+use schemars::JsonSchema;
+use serde::Deserialize;
+use serde_json::{json, Value};
+
+/// Largest answer read back from the chat pipeline
+const MAX_ANSWER_BYTES: usize = 16 * 1024 * 1024;
+
+#[derive(Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+struct ListParams {
+    /// The session (or an agent's session, for its own agents)
+    session_id: String,
+}
+
+#[derive(Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+struct AgentParams {
+    /// The session the agent is in
+    session_id: String,
+    /// The agent: its name, or `raman/researcher` for an agent inside another
+    name: String,
+}
+
+#[derive(Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+struct SetParams {
+    /// The session the agent is in
+    session_id: String,
+    /// The agent: its name, or `raman/researcher` for an agent inside another (made when new)
+    name: String,
+    /// What it does, in one line (the main agent reads it to pick an agent)
+    #[serde(default)]
+    description: Option<String>,
+    #[serde(default)]
+    role: Option<String>,
+    /// Installed model id or `<provider>/<model>`; empty: the model of the request that runs it
+    #[serde(default)]
+    model: Option<String>,
+    /// `"all"` (default), `"none"`, or a list of tool ids
+    #[serde(default)]
+    tools: Option<Value>,
+    #[serde(default)]
+    skills: Option<Vec<String>>,
+    /// Agents of the same session it may call
+    #[serde(default)]
+    agents: Option<Vec<String>>,
+    /// The system prompt ("You are Raman, the CTO assistant …")
+    #[serde(default)]
+    instructions: Option<String>,
+}
+
+#[derive(Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+struct RunParams {
+    /// The session the agent is in
+    session_id: String,
+    /// The agent: its name, or `raman/researcher`
+    name: String,
+    /// What the agent is asked
+    message: String,
+    /// Most tokens of the answer
+    #[serde(default)]
+    max_tokens: Option<u32>,
+}
+
+fn def_json(def: &AgentDef, session: &str, path: &str) -> Value {
+    let mut value = serde_json::to_value(def).unwrap_or(Value::Null);
+    value["instructions"] = json!(def.instructions);
+    value["session_id"] = json!(agents::agent_session(session, path));
+    value
+}
+
+fn check_path(name: &str) -> Result<(), CepError> {
+    if agents::valid_path(name) {
+        Ok(())
+    } else {
+        Err(CepError::invalid_params("`name` is letters, digits, _ or -, or names inside other agents joined by /", Vec::new(), None))
+    }
+}
+
+fn not_found(name: &str) -> CepError {
+    CepError::not_found("agent_not_found", format!("No agent '{name}' in this session"))
+}
+
+fn failed(e: impl std::fmt::Display) -> CepError {
+    tracing::warn!("⚠️ [Agents] {}", e);
+    CepError::unavailable("session_store_unavailable", format!("The session store could not be used: {e}"))
+}
+
+/// The rules sent before an agent's own: the organisation's, then the session's
+fn rules_for(session: &str) -> String {
+    let header = store_for(session).header(session).ok().flatten().unwrap_or_default();
+    let org = directory::org_of(&header);
+    let mut parts = Vec::new();
+    for file in [directory::org_dir(&org).join("AGENTS.md"), cluaiz_core::EnvironmentManager::current().session_dir(session).join("AGENTS.md")] {
+        if let Ok(text) = std::fs::read_to_string(file) {
+            if !text.trim().is_empty() {
+                parts.push(text.trim().to_string());
+            }
+        }
+    }
+    parts.join("\n\n")
+}
+
+pub fn register(registry: &mut Registry<CallCtx>) {
+    let raman = json!({ "name": "raman", "description": "CTO assistant", "role": "cto", "model": "qwen3-4b-gguf-Q4_K_M", "instructions": "You are Raman, the CTO assistant. Answer short.", "session_id": "s1/agents/raman" });
+    registry
+        .add(
+            "agents.list",
+            Meta::new(Scope::Read, "The agents of a session (or of an agent, for its own agents)").example(json!({ "session_id": "s1" }), json!({ "agents": [raman.clone()] })),
+            |_: CallCtx, call: Call, p: ListParams| async move {
+                gate(&call, &p.session_id).await?;
+                let session = p.session_id;
+                let list = tokio::task::spawn_blocking(move || agents::list(&session).iter().map(|d| def_json(d, &session, &d.name)).collect::<Vec<_>>())
+                    .await
+                    .map_err(|_| CepError::internal("agents.list"))?;
+                Ok(json!({ "agents": list }))
+            },
+        )
+        .add(
+            "agents.get",
+            Meta::new(Scope::Read, "One agent of a session: its AGENT.md fields and system prompt")
+                .error(-32004, "agent_not_found", "No such agent in the session")
+                .example(json!({ "session_id": "s1", "name": "raman" }), raman.clone()),
+            |_: CallCtx, call: Call, p: AgentParams| async move {
+                check_path(&p.name)?;
+                gate(&call, &p.session_id).await?;
+                agents::get(&p.session_id, &p.name).map(|d| def_json(&d, &p.session_id, &p.name)).ok_or_else(|| not_found(&p.name))
+            },
+        )
+        .add(
+            "agents.set",
+            Meta::new(Scope::Write, "Makes an agent in a session, or changes the fields sent; its conversation is a session inside the session")
+                .error(-32602, "invalid_params", "The name is not valid, or a new agent has no instructions")
+                .example(json!({ "session_id": "s1", "name": "raman", "description": "CTO assistant", "instructions": "You are Raman, the CTO assistant. Answer short." }), raman.clone()),
+            |_: CallCtx, call: Call, p: SetParams| async move {
+                check_path(&p.name)?;
+                gate(&call, &p.session_id).await?;
+                let user = user_of(&call);
+                tokio::task::spawn_blocking(move || {
+                    let leaf = p.name.rsplit('/').next().unwrap_or(&p.name).to_string();
+                    // An agent inside another needs that agent first
+                    if let Some((outer, _)) = p.name.rsplit_once('/') {
+                        if agents::get(&p.session_id, outer).is_none() {
+                            return Err(not_found(outer));
+                        }
+                    }
+                    let existing = agents::get(&p.session_id, &p.name);
+                    let mut def = existing.clone().unwrap_or(AgentDef { name: leaf, ..Default::default() });
+                    if let Some(v) = p.description {
+                        def.description = v;
+                    }
+                    if let Some(v) = p.role {
+                        def.role = Some(v).filter(|r| !r.is_empty());
+                    }
+                    if let Some(v) = p.model {
+                        def.model = Some(v).filter(|m| !m.is_empty());
+                    }
+                    if let Some(v) = p.tools {
+                        def.tools = Some(v);
+                    }
+                    if let Some(v) = p.skills {
+                        def.skills = v;
+                    }
+                    if let Some(v) = p.agents {
+                        def.agents = v;
+                    }
+                    if let Some(v) = p.instructions {
+                        def.instructions = v;
+                    }
+                    if def.instructions.trim().is_empty() {
+                        return Err(CepError::invalid_params("An agent needs `instructions` (its system prompt)", Vec::new(), None));
+                    }
+                    agents::save(&p.session_id, &p.name, &def).map_err(failed)?;
+                    // The agent's own session belongs where the session belongs
+                    let id = agents::agent_session(&p.session_id, &p.name);
+                    let parent = store_for(&p.session_id).header(&p.session_id).ok().flatten().unwrap_or_default();
+                    let change = HeaderChange {
+                        title: Some(Some(def.name.clone())),
+                        kind: Some(Some("agent".into())),
+                        parent: Some(Some(p.session_id.clone())),
+                        owner: Some(Some(parent.owner.clone().unwrap_or(user))),
+                        org_id: Some(Some(directory::org_of(&parent))),
+                        share: Some(parent.share.clone()),
+                        members: Some(parent.members.clone()),
+                        ..Default::default()
+                    };
+                    store_for(&id).set_header(&id, change).map_err(failed)?;
+                    Ok(def_json(&def, &p.session_id, &p.name))
+                })
+                .await
+                .map_err(|_| CepError::internal("agents.set"))?
+            },
+        )
+        .add(
+            "agents.delete",
+            Meta::new(Scope::Write, "Deletes an agent: its AGENT.md, its conversation and the agents inside it")
+                .error(-32004, "agent_not_found", "No such agent in the session")
+                .example(json!({ "session_id": "s1", "name": "raman" }), json!({ "deleted": "s1/agents/raman" })),
+            |_: CallCtx, call: Call, p: AgentParams| async move {
+                check_path(&p.name)?;
+                gate(&call, &p.session_id).await?;
+                tokio::task::spawn_blocking(move || {
+                    if agents::get(&p.session_id, &p.name).is_none() {
+                        return Err(not_found(&p.name));
+                    }
+                    let id = agents::agent_session(&p.session_id, &p.name);
+                    let _ = store_for(&id).delete_session(&id);
+                    std::fs::remove_dir_all(cluaiz_core::EnvironmentManager::current().session_dir(&id)).map_err(failed)?;
+                    Ok(json!({ "deleted": id }))
+                })
+                .await
+                .map_err(|_| CepError::internal("agents.delete"))?
+            },
+        )
+        .add(
+            "agents.run",
+            Meta::new(Scope::Exec, "Sends an agent a message: it answers in its own conversation, with its AGENT.md as the system prompt after the organisation's and the session's rules; the run is recorded in the session")
+                .error(-32004, "agent_not_found", "No such agent in the session")
+                .example(
+                    json!({ "session_id": "s1", "name": "raman", "message": "Which database for the reports?" }),
+                    json!({ "name": "raman", "session_id": "s1/agents/raman", "answer": "Postgres: the reports need joins.", "model": "qwen3-4b-gguf-Q4_K_M", "usage": { "prompt_tokens": 210, "completion_tokens": 9 } }),
+                ),
+            |ctx: CallCtx, call: Call, p: RunParams| async move {
+                check_path(&p.name)?;
+                gate(&call, &p.session_id).await?;
+                let (session, name) = (p.session_id.clone(), p.name.clone());
+                let (def, history, system) = tokio::task::spawn_blocking(move || {
+                    let def = agents::get(&session, &name).ok_or_else(|| not_found(&name))?;
+                    let id = agents::agent_session(&session, &name);
+                    let log = store_for(&id).read_shared(&id).map_err(failed)?;
+                    let history: Vec<Value> = transcript::transcript(&log.events)
+                        .into_values()
+                        .filter(|m| m.role != "system")
+                        .map(|m| json!({ "role": m.role, "content": m.text }))
+                        .collect();
+                    let rules = rules_for(&session);
+                    let system = if rules.is_empty() { def.instructions.clone() } else { format!("{rules}\n\n{}", def.instructions) };
+                    Ok::<_, CepError>((def, history, system))
+                })
+                .await
+                .map_err(|_| CepError::internal("agents.run"))??;
+                let id = agents::agent_session(&p.session_id, &p.name);
+                let mut messages = vec![json!({ "role": "system", "content": system })];
+                messages.extend(history);
+                messages.push(json!({ "role": "user", "content": p.message }));
+                let mut body = json!({ "messages": messages, "stream": false, "session_id": id });
+                if let Some(model) = &def.model {
+                    body["model"] = json!(model);
+                }
+                if let Some(max) = p.max_tokens {
+                    body["max_tokens"] = json!(max);
+                }
+                if def.tools.as_ref().and_then(Value::as_str) == Some("none") {
+                    body["tool_choice"] = json!("none");
+                    body["tool_search"] = json!(false);
+                }
+                let request = serde_json::from_value(body).map_err(|e| CepError::invalid_params(format!("the agent's request is not valid: {e}"), Vec::new(), None))?;
+                let response = crate::handlers::chat::chat_completions(State(ctx.state.clone()), Json(request)).await;
+                let status = response.status();
+                let bytes = axum::body::to_bytes(response.into_body(), MAX_ANSWER_BYTES).await.map_err(|_| CepError::internal("agents.run"))?;
+                let answer: Value = serde_json::from_slice(&bytes).unwrap_or_default();
+                if !status.is_success() {
+                    let message = answer["error"]["message"].as_str().unwrap_or("the model did not answer").to_string();
+                    return Err(CepError::unavailable("agent_failed", message));
+                }
+                let text = answer["choices"][0]["message"]["content"].as_str().unwrap_or_default().to_string();
+                let model = answer["model"].as_str().unwrap_or_default().to_string();
+                // The parent session records the run: who was asked what, and the answer
+                let (session, name, asked, said, used) = (p.session_id.clone(), p.name.clone(), p.message.clone(), text.clone(), model.clone());
+                let user = user_of(&call);
+                tokio::task::spawn_blocking(move || {
+                    let store = store_for(&session);
+                    let asked = NewEvent::new("agent.asked", json!({ "agent": name, "session": agents::agent_session(&session, &name), "text": asked })).by(events::user_author(&user));
+                    let answered = NewEvent::new("agent.answered", json!({ "agent": name, "session": agents::agent_session(&session, &name), "text": said })).by(events::agent_author(&name, &used));
+                    let _ = store.append(&session, vec![asked, answered]);
+                    let _ = store.sync(&session);
+                })
+                .await
+                .map_err(|_| CepError::internal("agents.run"))?;
+                Ok(json!({ "name": p.name, "session_id": id, "answer": text, "model": model, "usage": answer["usage"] }))
+            },
+        );
+}

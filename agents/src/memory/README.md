@@ -24,6 +24,7 @@ preferences that outlive a session); **embeddings** of notes and project facts m
 ## Interface
 - **`mod.rs`:** `memory_root()` (`<CLUAIZ_HOME>/memory`), `session_stem(session_id)` (safe folder
   name of a session), re-exports.
+- **`agents.rs`:** agents inside a session: `agents/<name>/AGENT.md` (front matter name, description, role, model, tools, skills, agents; the text after it is the system prompt) next to the agent's own conversation, a session `<session>/agents/<name>` (kind `agent`, `parent`); agents nest (`raman/researcher`). CEP `agents.*` (`api/src/cep/methods/agents.rs`); run 93 `e2e_agents.py`: two agents, one nested, with Qwen3 4B, each answered with its own prompt and remembered its own conversation.
 - **`directory.rs`:** users (`memory/users/<id>/user.json`) and organisations (`memory/orgs/<id>/org.json`, `AGENTS.md`), each user with a personal organisation `org_<user>`; `may_open` / `may_manage` decide who opens a session from its header (`owner`, `org_id`, `share`: owner, members or org, `members`); a header without owner is the local user `u_owner`'s. Used by every `sessions.*` method, `sessions.list` and recall across sessions.
 - **`events.rs`:** `Event` (`v`, `id`, `session`, `seq`, `ts`, `kind` + the kind's fields; `author`: `{"user": <id>}` or `{"agent": <name>, "model": <model>}`, stamped by the chat pipeline, `sessions.put_messages` and the terminal agent),
   `NewEvent`, `EVENT_VERSION` (1). Kinds: `message`, `message.edited`, `message.retracted`,

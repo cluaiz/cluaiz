@@ -14,6 +14,7 @@
 //!
 //! One session, one folder: deleting a session deletes its folder.
 
+pub mod agents;
 pub mod app_messages;
 pub mod backends;
 pub mod directory;

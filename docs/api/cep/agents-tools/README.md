@@ -4,6 +4,11 @@
 
 | Method | Scope | Runs as | Summary |
 |---|---|---|---|
+| [`agents.delete`](./agents/agents.delete.md) | write | sync | Deletes an agent: its AGENT.md, its conversation and the agents inside it |
+| [`agents.get`](./agents/agents.get.md) | read | sync | One agent of a session: its AGENT.md fields and system prompt |
+| [`agents.list`](./agents/agents.list.md) | read | sync | The agents of a session (or of an agent, for its own agents) |
+| [`agents.run`](./agents/agents.run.md) | exec | sync | Sends an agent a message: it answers in its own conversation, with its AGENT.md as the system prompt after the organisation's and the session's rules; the run is recorded in the session |
+| [`agents.set`](./agents/agents.set.md) | write | sync | Makes an agent in a session, or changes the fields sent; its conversation is a session inside the session |
 | [`approvals.approve`](./approvals/approvals.approve.md) | admin | sync | Allows the waiting call; with remember chat, the tool also runs without asking in that chat for a while |
 | [`approvals.list`](./approvals/approvals.list.md) | admin | sync | Approval requests waiting for the owner |
 | [`approvals.reject`](./approvals/approvals.reject.md) | admin | sync | Refuses the waiting call |
