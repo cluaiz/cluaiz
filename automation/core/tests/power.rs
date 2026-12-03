@@ -1,5 +1,5 @@
 //! The steps of the third part of Automation against the test host (tests/common): steps that run
-//! together, loops, waits, approvals, events, other flows, WebAssembly and agents.
+//! together, loops, waits, approvals, events, other automations, WebAssembly and agents.
 
 mod common;
 
@@ -63,7 +63,7 @@ async fn parallel_any_takes_the_first_and_failures_stop_or_not() {
 #[tokio::test]
 async fn max_parallel_holds_for_the_whole_run() {
     let b = bench(slow(150));
-    let f = json!({ "flow": "cluaiz.flow/1", "name": "test", "limits": { "max_parallel": 2 },
+    let f = json!({ "automation": "cluaiz.automation/1", "name": "test", "limits": { "max_parallel": 2 },
         "steps": [{ "id": "all", "each": [1, 2, 3, 4, 5, 6], "parallel": 6, "do": [{ "tool": "mcp:x/slow", "with": { "n": "${{ item }}" } }] }] });
     let done = run(&b, f).await;
     assert_eq!(done.status, RunStatus::Succeeded, "{:?}", done.error);
@@ -114,7 +114,7 @@ async fn repeat_until_and_its_limit() {
 #[tokio::test]
 async fn waiting_does_not_count_toward_the_run_timeout() {
     let b = bench(TestHost::default());
-    let f = json!({ "flow": "cluaiz.flow/1", "name": "test", "limits": { "timeout": "200ms" }, "steps": [{ "wait": { "for": "500ms" } }, { "set": { "after": true } }] });
+    let f = json!({ "automation": "cluaiz.automation/1", "name": "test", "limits": { "timeout": "200ms" }, "steps": [{ "wait": { "for": "500ms" } }, { "set": { "after": true } }] });
     let started = Instant::now();
     let done = run(&b, f).await;
     let wall_ms = started.elapsed().as_millis() as u64;
@@ -128,10 +128,10 @@ async fn waiting_does_not_count_toward_the_run_timeout() {
         "running time {} ms counts the wait (wall time {wall_ms} ms, wait 500 ms)",
         done.running_ms
     );
-    let busy = json!({ "flow": "cluaiz.flow/1", "name": "test", "limits": { "timeout": "200ms" }, "steps": [{ "tool": "mcp:x/slow", "timeout": "5s" }] });
+    let busy = json!({ "automation": "cluaiz.automation/1", "name": "test", "limits": { "timeout": "200ms" }, "steps": [{ "tool": "mcp:x/slow", "timeout": "5s" }] });
     let b = bench(slow(800));
     assert_eq!(run(&b, busy).await.error.unwrap().kind, "limit");
-    let too_long = json!({ "flow": "cluaiz.flow/1", "name": "test", "limits": { "max_wait": "1s" }, "steps": [{ "wait": { "for": "1h" } }] });
+    let too_long = json!({ "automation": "cluaiz.automation/1", "name": "test", "limits": { "max_wait": "1s" }, "steps": [{ "wait": { "for": "1h" } }] });
     assert_eq!(run(&b, too_long).await.error.unwrap().kind, "limit");
 }
 
@@ -149,7 +149,7 @@ async fn wait_for_an_event_sent_by_a_branch() {
     let bus = b.host.bus.clone();
     tokio::spawn(async move {
         tokio::time::sleep(Duration::from_millis(150)).await;
-        let _ = bus.send(cluaiz_automation::host::HostEvent { name: "order.paid".into(), data: json!({ "id": 7 }), from: json!({ "flow": "shop", "run_id": "run_other" }) });
+        let _ = bus.send(cluaiz_automation::host::HostEvent { name: "order.paid".into(), data: json!({ "id": 7 }), from: json!({ "automation": "shop", "run_id": "run_other" }) });
     });
     let done = run(&b, flow(json!([{ "id": "got", "wait": { "event": "order.paid" }, "timeout": "5s" }]))).await;
     assert_eq!(done.status, RunStatus::Succeeded, "{:?}", done.error);
@@ -175,7 +175,7 @@ async fn approve_yes_no_and_no_answer() {
     let b = bench(TestHost::default());
     b.host.owner_says.store(true, Ordering::SeqCst);
     let ask = flow(json!([{ "id": "ok", "approve": "Send ${{ inputs.n }} mails?", "with": { "to": "all" }, "timeout": "1h" }, { "tool": "mcp:x/send" }]));
-    let done = run_with(&b, request(json!({ "flow": "cluaiz.flow/1", "name": "test", "inputs": { "n": { "type": "integer", "default": 3 } }, "steps": ask["steps"] }), json!({}))).await;
+    let done = run_with(&b, request(json!({ "automation": "cluaiz.automation/1", "name": "test", "inputs": { "n": { "type": "integer", "default": 3 } }, "steps": ask["steps"] }), json!({}))).await;
     assert_eq!(done.status, RunStatus::Succeeded, "{:?}", done.error);
     let question = b.host.questions.lock().unwrap()[0].clone();
     assert_eq!((question.question.as_str(), question.details.clone()), ("Send 3 mails?", json!({ "to": "all" })));
@@ -266,7 +266,7 @@ async fn an_agent_at_max_turns_is_asked_for_its_answer() {
 #[tokio::test]
 async fn outside_content_with_sending_tools_waits_for_the_owner() {
     let b = bench(TestHost::default());
-    let f = json!({ "flow": "cluaiz.flow/1", "name": "test", "secrets": ["H"], "on": [{ "webhook": { "secret": "env:H" } }],
+    let f = json!({ "automation": "cluaiz.automation/1", "name": "test", "secrets": ["H"], "on": [{ "webhook": { "secret": "env:H" } }],
         "steps": [{ "agent": "Answer ${{ trigger.body }}", "tools": ["mcp:x/echo", "mcp:x/send"] }] });
     let done = run(&b, f.clone()).await;
     assert_eq!(done.error.unwrap().kind, "approval_rejected");
@@ -287,8 +287,8 @@ async fn a_wait_goes_on_after_a_restart_with_the_time_that_was_left() {
     let run_id = created.run_id().to_string();
     let stopped = tokio::time::timeout(Duration::from_millis(400), runner.execute(created, Arc::new(AtomicBool::new(false)), no_events())).await;
     assert!(stopped.is_err());
-    let dir = b.paths.run_dir("test", &run_id);
-    assert_eq!(journal::read_run(&dir).unwrap().status, RunStatus::Waiting);
+    let dir = journal::find_run(&b.paths, &run_id).unwrap();
+    assert_eq!(dir.status, RunStatus::Waiting);
     let reopened = runner.reopen(dir, serde_json::from_str(ALL).unwrap()).unwrap();
     let started = Instant::now();
     let done = runner.execute(reopened, Arc::new(AtomicBool::new(false)), no_events()).await;
@@ -311,7 +311,7 @@ async fn dry_runs_send_nothing() {
 
 #[test]
 fn the_new_steps_validate() {
-    let f = json!({ "flow": "cluaiz.flow/1", "name": "test", "steps": [
+    let f = json!({ "automation": "cluaiz.automation/1", "name": "test", "steps": [
         { "id": "count", "repeat": [{ "id": "n", "set": { "before": "${{ steps.count.previous }}" } }], "until": { "eq": [{ "var": "round" }, 2] }, "max": 5 },
         { "id": "got", "wait": { "event": "order.paid", "filter": { "eq": [{ "var": "event.data.id" }, 7] } }, "timeout": "1h" },
         { "id": "look", "agent": "Look", "tools": ["mcp:x/echo"], "stop_when": { "gte": [{ "var": "round.index" }, 2] } },
@@ -329,13 +329,13 @@ fn the_new_steps_validate() {
 async fn secret_values_never_reach_the_records() {
     std::env::set_var("POWER_TEST_SECRET", "s3cret-value-xyz");
     let b = bench(TestHost::default());
-    let f = json!({ "flow": "cluaiz.flow/1", "name": "test", "secrets": ["POWER_TEST_SECRET"],
+    let f = json!({ "automation": "cluaiz.automation/1", "name": "test", "secrets": ["POWER_TEST_SECRET"],
         "steps": [{ "id": "leak", "tool": "mcp:x/echo", "with": { "token": "s3cret-value-xyz" } }],
         "outputs": { "said": "${{ steps.leak.output }}" } });
     let done = run(&b, f).await;
     assert_eq!(done.status, RunStatus::Succeeded, "{:?}", done.error);
-    let dir = b.paths.run_dir("test", &done.run_id);
-    let files = std::fs::read_to_string(dir.join("journal.jsonl")).unwrap() + &std::fs::read_to_string(dir.join("run.json")).unwrap();
+    let dir = b.paths.run_dir(&done);
+    let files = std::fs::read_to_string(dir.join("events.jsonl")).unwrap() + &std::fs::read_to_string(dir.join("run.json")).unwrap();
     assert!(!files.contains("s3cret-value-xyz") && files.contains("***"));
     assert!(!done.outputs.to_string().contains("s3cret-value-xyz"));
 }
@@ -356,13 +356,13 @@ async fn rerun_from_a_step_reuses_what_came_before() {
     fixed["steps"][2]["tool"] = json!("mcp:x/send");
     let mut again = request(fixed, json!({}));
     again.rerun_of = json!(failed.run_id);
-    let created = runner.rerun(again, &b.paths.run_dir("test", &failed.run_id), "send").unwrap();
+    let created = runner.rerun(again, &failed, "send").unwrap();
     let done = runner.execute(created, Arc::new(AtomicBool::new(false)), no_events()).await;
     assert_eq!(done.status, RunStatus::Succeeded, "{:?}", done.error);
     assert_eq!(b.host.calls_to("echo"), 1, "steps before `send` are not run again");
     let statuses: Vec<String> = steps_of(&b, &done).into_iter().map(|r| format!("{}:{}", r.id, r.status)).collect();
     assert_eq!(statuses, vec!["first:reused", "keep:reused", "send:succeeded", "after:succeeded"]);
-    assert!(runner.rerun(request(flow(json!([{ "set": {} }])), json!({})), &b.paths.run_dir("test", &failed.run_id), "nope").is_err());
+    assert!(runner.rerun(request(flow(json!([{ "set": {} }])), json!({})), &failed, "nope").is_err());
 }
 
 #[tokio::test]

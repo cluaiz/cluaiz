@@ -1,5 +1,5 @@
 <!-- name: Step approve: a person's yes or no
-description: The approve step: the flow waits for a person to approve or reject, like chat and tool approvals. -->
+description: The approve step: the automation waits for a person to approve or reject, like chat and tool approvals. -->
 
 # `approve`: a person's yes or no
 
@@ -39,19 +39,19 @@ sequenceDiagram
 | `timeout` | duration | The run's `limits.max_wait` | How long to wait |
 | `on_timeout` | `reject`, `approve`, `fail` | `reject` | What a timeout counts as |
 | `on_reject` | `fail`, `continue` | `fail` | `fail`: kind `approval_rejected`. `continue`: the run goes on, the output says no |
-| `notify` | tool name | - | A tool called when the question is asked, to reach the person (such as `mcp:telegram/send`); it gets `{ question, with, flow, run_id }` |
+| `notify` | tool name | - | A tool called when the question is asked, to reach the person (such as `mcp:telegram/send`); it gets `{ question, with, automation, run_id }` |
 | Common fields | | | |
 
 ## How it is answered
 
 The question becomes an Engine approval, like those of chats and tools:
 
-- `approvals.list` shows it with `method: "flow:<name>"` and the step's id; `approvals.approve` and
+- `approvals.list` shows it with `method: "automation:<name>"` and the step's id; `approvals.approve` and
   `approvals.reject` answer it (with `feedback` as the note).
 - The App and the terminal show it where they show other approvals.
 - The run is `waiting` until then; it survives a restart.
 
-Unlike chat approvals (which expire after 5 minutes), a flow's approval lasts until its `timeout`.
+Unlike chat approvals (which expire after 5 minutes), an automation's approval lasts until its `timeout`.
 
 ## Output
 

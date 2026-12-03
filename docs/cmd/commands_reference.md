@@ -187,18 +187,18 @@ cluaiz config set optimization.n_gpu_layers auto
 
 | Command | Description |
 |---------|-------------|
-| `cluaiz flow list` | The flows of the project and your own, with their last run |
-| `cluaiz flow validate <file>` | Check a flow file (`.flow.json`, `.flow.yaml`) without saving it |
-| `cluaiz flow save <file>` | Save a flow file; you confirm the permissions it needs |
-| `cluaiz flow run <name>` | Run a saved flow and wait for it |
-| `cluaiz flow rerun <run-id> --from <step>` | Run a failed run again from one step |
-| `cluaiz flow logs <name>` (`--run <id>`) | The last runs of a flow, or one run's steps |
-| `cluaiz flow enable\|disable <name>` | Turn a flow's triggers on or off |
-| `cluaiz flow remove <name>` | Remove a flow and its runs |
-| `cluaiz flow draft "<request>"` | A model writes a flow from a description; checked and tested, not saved |
-| `cluaiz flow explain <flow>` | A flow in plain words |
-| `cluaiz flow fix <run-id>` | A model proposes a corrected flow for a failed run; nothing is saved |
-| `cluaiz flow nodes [query]` | What steps can use here: installed tools and methods |
+| `cluaiz automation list` | The automations of the current project, with their last run |
+| `cluaiz automation validate <file>` | Check an automation file (`.json`, `.yaml`) without saving it |
+| `cluaiz automation save <file>` | Save an automation file; you confirm the permissions it needs |
+| `cluaiz automation run <name>` | Run a saved automation and wait for it |
+| `cluaiz automation rerun <run-id> --from <step>` | Run a failed run again from one step |
+| `cluaiz automation logs <name>` (`--run <id>`) | The last runs of an automation, or one run's steps |
+| `cluaiz automation enable\|disable <name>` | Turn an automation's triggers on or off |
+| `cluaiz automation remove <name>` | Remove an automation and its runs |
+| `cluaiz automation draft "<request>"` | A model writes an automation from a description; checked and tested, not saved |
+| `cluaiz automation explain <automation>` | An automation in plain words |
+| `cluaiz automation fix <run-id>` | A model proposes a corrected automation for a failed run; nothing is saved |
+| `cluaiz automation nodes [query]` | What steps can use here: installed tools and methods |
 
 The [Automation guide](../automation/guide.md) explains flows step by step.
 

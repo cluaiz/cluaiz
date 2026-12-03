@@ -1,5 +1,5 @@
-//! The easy ways in: the palette of `flows.nodes` (step kinds, triggers, operators), the plain
-//! explanation of `flows.explain`, and what `flows.draft` and `flows.fix` give a model and read
+//! The easy ways in: the palette of `automations.nodes` (step kinds, triggers, operators), the plain
+//! explanation of `automations.explain`, and what `automations.draft` and `automations.fix` give a model and read
 //! back. Everything here is made from the format's own tables, so it never lists a field the
 //! checker does not know.
 

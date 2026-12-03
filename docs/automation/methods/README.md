@@ -1,54 +1,54 @@
 <!-- name: Automation methods
-description: The methods applications use to save, check, run and read flows. -->
+description: The methods applications use to save, check, run and read automations. -->
 
 # Automation methods
 
-Applications save, check, run and read flows through these methods. They are Automation's methods, not the Engine's, but they are called at the same `POST /v1/cep` address in the same JSON-RPC form, so they use the same authentication, scopes, approvals, tasks and audit log. The flow file and how runs behave: [Automation](../README.md). Outside services start flows through the [webhook route](../webhooks.md), which is not JSON-RPC.
+Applications save, check, run and read automations through these methods. They are Automation's methods, not the Engine's, but they are called at the same `POST /v1/cep` address in the same JSON-RPC form, so they use the same authentication, scopes, approvals, tasks and audit log. The automation file and how runs behave: [Automation](../README.md). Outside services start automations through the [webhook route](../webhooks.md), which is not JSON-RPC.
 
 | Method | Scope | Runs as | Summary |
 |---|---|---|---|
-| [`flows.disable`](flows.disable.md) | write | sync | Turns a flow's triggers off; runs in progress go on unless cancelled |
-| [`flows.draft`](flows.draft.md) | exec | task | Writes a flow from a description, using only what is installed; checks it and can test it; does not save |
-| [`flows.enable`](flows.enable.md) | write | sync | Turns a flow's triggers on; confirms new permissions of a changed file |
-| [`flows.explain`](flows.explain.md) | read | sync | A flow in plain words: what starts it, what each step does, what it may touch |
-| [`flows.fix`](flows.fix.md) | exec | task | Proposes a change to a flow from a failed run or from validation problems; does not save |
-| [`flows.get`](flows.get.md) | read | sync | One flow: its summary, its file as text and as JSON, and its triggers' state |
-| [`flows.list`](flows.list.md) | read | sync | The flows of the project and the user, with their state and last run |
-| [`flows.nodes`](flows.nodes.md) | read | sync | Everything a step can run here: installed tools and CEP methods with their input and output schemas; plus step kinds, triggers and operators |
-| [`flows.remove`](flows.remove.md) | write | sync | Removes a flow file, and its runs unless kept |
-| [`flows.rerun_from`](flows.rerun_from.md) | exec | task | Starts a new run that reuses the outputs before one step of an earlier run and runs from that step |
-| [`flows.run`](flows.run.md) | exec | task | Starts a run of a flow (a task): by hand, as a test with sample data, or without side effects |
-| [`flows.run_get`](flows.run_get.md) | read | sync | One run with its trigger data and every step's record: input, output, attempts, tokens |
-| [`flows.runs`](flows.runs.md) | read | sync | Runs of one flow or of all flows, newest first, page by page |
-| [`flows.save`](flows.save.md) | write | sync | Saves a new flow, or replaces one; asks the owner to confirm the permissions it needs |
-| [`flows.schema`](flows.schema.md) | read | sync | The JSON Schema of the flow file, for editors, applications and models |
-| [`flows.validate`](flows.validate.md) | read | sync | Checks a flow without saving it: problems with their place in the file, the permissions it needs, and the flow with defaults filled in |
+| [`automations.disable`](automations.disable.md) | write | sync | Turns an automation's triggers off; runs in progress go on unless cancelled |
+| [`automations.draft`](automations.draft.md) | exec | task | Writes an automation from a description, using only what is installed; checks it and can test it; does not save |
+| [`automations.enable`](automations.enable.md) | write | sync | Turns an automation's triggers on; confirms new permissions of a changed file |
+| [`automations.explain`](automations.explain.md) | read | sync | An automation in plain words: what starts it, what each step does, what it may touch |
+| [`automations.fix`](automations.fix.md) | exec | task | Proposes a change to an automation from a failed run or from validation problems; does not save |
+| [`automations.get`](automations.get.md) | read | sync | One automation: its summary, its file as text and as JSON, and its triggers' state |
+| [`automations.list`](automations.list.md) | read | sync | The automations of the project and the user, with their state and last run |
+| [`automations.nodes`](automations.nodes.md) | read | sync | Everything a step can run here: installed tools and CEP methods with their input and output schemas; plus step kinds, triggers and operators |
+| [`automations.remove`](automations.remove.md) | write | sync | Removes an automation file, and its runs unless kept |
+| [`automations.rerun_from`](automations.rerun_from.md) | exec | task | Starts a new run that reuses the outputs before one step of an earlier run and runs from that step |
+| [`automations.run`](automations.run.md) | exec | task | Starts a run of an automation (a task): by hand, as a test with sample data, or without side effects |
+| [`automations.run_get`](automations.run_get.md) | read | sync | One run with its trigger data and every step's record: input, output, attempts, tokens |
+| [`automations.runs`](automations.runs.md) | read | sync | Runs of one automation or of all automations, newest first, page by page |
+| [`automations.save`](automations.save.md) | write | sync | Saves a new automation, or replaces one; asks the owner to confirm the permissions it needs |
+| [`automations.schema`](automations.schema.md) | read | sync | The JSON Schema of the automation file, for editors, applications and models |
+| [`automations.validate`](automations.validate.md) | read | sync | Checks an automation without saving it: problems with their place in the file, the permissions it needs, and the automation with defaults filled in |
 
 ## Which method for which job
 
 ```mermaid
 flowchart LR
-    NODES["flows.nodes<br/>flows.schema"] --> DRAFT["flows.draft<br/>or an editor"]
-    DRAFT --> VAL["flows.validate"]
-    VAL --> SAVE["flows.save"]
-    SAVE --> EN["flows.enable"]
-    EN --> RUN["trigger or flows.run"]
-    RUN --> SEE["flows.runs<br/>flows.run_get"]
-    SEE -- failed --> FIX["flows.fix"]
+    NODES["automations.nodes<br/>automations.schema"] --> DRAFT["automations.draft<br/>or an editor"]
+    DRAFT --> VAL["automations.validate"]
+    VAL --> SAVE["automations.save"]
+    SAVE --> EN["automations.enable"]
+    EN --> RUN["trigger or automations.run"]
+    RUN --> SEE["automations.runs<br/>automations.run_get"]
+    SEE -- failed --> FIX["automations.fix"]
     FIX --> SAVE
-    SEE -- failed --> RR["flows.rerun_from"]
-    SAVE -. later .-> DIS["flows.disable<br/>flows.remove"]
+    SEE -- failed --> RR["automations.rerun_from"]
+    SAVE -. later .-> DIS["automations.disable<br/>automations.remove"]
 ```
 
 | Job | Methods |
 |---|---|
-| Build an editor or a node palette | `flows.schema`, `flows.nodes`, `flows.validate` |
-| Build from words | `flows.draft`, then `flows.save` |
-| Keep flows | `flows.save`, `flows.get`, `flows.list`, `flows.remove` |
-| Turn triggers on and off | `flows.enable`, `flows.disable` |
-| Run and test | `flows.run` (with `dry_run`, `trigger`, `mocks`), `tasks.get`, `tasks.cancel` |
-| See what happened | `flows.runs`, `flows.run_get` |
-| After a failure | `flows.fix`, `flows.rerun_from` |
-| Explain to a person | `flows.explain` |
+| Build an editor or a node palette | `automations.schema`, `automations.nodes`, `automations.validate` |
+| Build from words | `automations.draft`, then `automations.save` |
+| Keep automations | `automations.save`, `automations.get`, `automations.list`, `automations.remove` |
+| Turn triggers on and off | `automations.enable`, `automations.disable` |
+| Run and test | `automations.run` (with `dry_run`, `trigger`, `mocks`), `tasks.get`, `tasks.cancel` |
+| See what happened | `automations.runs`, `automations.run_get` |
+| After a failure | `automations.fix`, `automations.rerun_from` |
+| Explain to a person | `automations.explain` |
 
 How to call CEP methods (envelope, tokens, tasks): [CEP reference](../../api/cep/README.md). Folder: `docs/automation/methods/`.

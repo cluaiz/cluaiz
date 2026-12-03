@@ -1,4 +1,4 @@
-//! `webhook` triggers: the proof a caller has the flow's secret, and what the request becomes in
+//! `webhook` triggers: the proof a caller has the automation's secret, and what the request becomes in
 //! `trigger` (docs/automation/webhooks.md). The HTTP route itself is the host's.
 
 use super::Spec;

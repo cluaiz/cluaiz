@@ -3,7 +3,7 @@ use chrono::Utc;
 
 fn flow() -> Value {
     json!({
-        "flow": "cluaiz.flow/1",
+        "automation": "cluaiz.automation/1",
         "name": "orders",
         "on": [
             { "webhook": { "secret": "env:H" }, "filter": { "eq": [{ "var": "trigger.body.type" }, "order"] },
@@ -28,7 +28,7 @@ fn ids_kinds_and_switches() {
 #[test]
 fn two_events_with_one_dedupe_value_give_one_run() {
     let dir = tempfile::tempdir().unwrap();
-    let paths = Paths { flows: dir.path().to_path_buf() };
+    let paths = Paths::folder(dir.path().to_path_buf());
     let flow = flow();
     let owner = Owner { paths: &paths, scope: "user", flow: &flow };
     let spec = specs(&flow).remove(0);
@@ -52,7 +52,7 @@ fn two_events_with_one_dedupe_value_give_one_run() {
 #[test]
 fn kept_state_counts_and_errors() {
     let dir = tempfile::tempdir().unwrap();
-    let paths = Paths { flows: dir.path().to_path_buf() };
+    let paths = Paths::folder(dir.path().to_path_buf());
     let flow = flow();
     let owner = Owner { paths: &paths, scope: "user", flow: &flow };
     state::count(&owner, "webhook_0", state::Count::Runs);
@@ -71,7 +71,7 @@ fn kept_state_counts_and_errors() {
 #[test]
 fn a_filter_that_cannot_be_worked_out_is_an_error() {
     let dir = tempfile::tempdir().unwrap();
-    let paths = Paths { flows: dir.path().to_path_buf() };
+    let paths = Paths::folder(dir.path().to_path_buf());
     let flow = json!({ "name": "f", "on": [{ "manual": {}, "filter": { "var": "trigger.by" } }] });
     let owner = Owner { paths: &paths, scope: "user", flow: &flow };
     let spec = specs(&flow).remove(0);

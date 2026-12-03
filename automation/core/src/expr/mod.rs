@@ -1,6 +1,6 @@
 //! Expressions: JSON objects with one operator (docs/automation/expressions.md). They only compute:
 //! no tools, no files, no network, no endless loops. One operator table ([`OPS`]) is read by the
-//! evaluator, by validation and by `flows.schema`.
+//! evaluator, by validation and by `automations.schema`.
 
 mod ops_data;
 mod ops_list;
@@ -196,7 +196,7 @@ impl std::fmt::Display for ExprError {
     }
 }
 
-/// What an evaluation reads: the run's context, the time and zone, and the values the flow's last
+/// What an evaluation reads: the run's context, the time and zone, and the values the automation's last
 /// succeeded run kept for `changed` and `previous`
 pub struct Env<'a> {
     pub root: &'a dyn Source,

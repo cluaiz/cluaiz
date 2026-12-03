@@ -6,7 +6,7 @@
 use super::kinds::{tool_allowed, tools_call_params, KindOut};
 use super::step::{cancellable, At};
 use super::{RunState, Runner, Stop};
-use crate::error::{FlowError, Kind};
+use crate::error::{AutomationError, Kind};
 use crate::expr::values::parse_time;
 use crate::host::{OwnerAnswer, OwnerQuestion};
 use crate::journal::{self, RunStatus};
@@ -39,7 +39,7 @@ async fn sleep_until(until_ms: i64) {
 
 fn duration(map: &Map<String, Value>, field: &str) -> Result<Option<i64>, Stop> {
     match map.get(field).and_then(Value::as_str) {
-        Some(text) => parse_duration(text).map(Some).map_err(|m| Stop::Fail(FlowError::new(Kind::InvalidInput, format!("`{field}`: {m}")))),
+        Some(text) => parse_duration(text).map(Some).map_err(|m| Stop::Fail(AutomationError::new(Kind::InvalidInput, format!("`{field}`: {m}")))),
         None => Ok(None),
     }
 }
@@ -113,7 +113,7 @@ impl Runner {
         if let Some(tool) = map.get("notify") {
             let name = refs::to_text(&st.ctx.resolve(tool).map_err(Stop::Fail)?);
             let tool = tool_allowed(&st.info.permissions, &name).map_err(Stop::Fail)?;
-            let message = json!({ "question": question, "with": shown, "flow": st.info.flow, "run_id": st.info.run_id });
+            let message = json!({ "question": question, "with": shown, "automation": st.info.flow, "run_id": st.info.run_id });
             if let Err(error) = self.host.call(&st.info, "tools.call", tools_call_params(&tool, message)).await {
                 // The question stays open in the Engine's approvals even when the message did not go
                 detail = json!({ "notify_failed": error });
@@ -124,13 +124,13 @@ impl Runner {
             Some(yes) => (yes, "owner"),
             None => match map.get("on_timeout").and_then(Value::as_str) {
                 Some("approve") => (true, "timeout"),
-                Some("fail") => return Err(Stop::Fail(FlowError::new(Kind::Timeout, format!("nobody answered in time: {question}")))),
+                Some("fail") => return Err(Stop::Fail(AutomationError::new(Kind::Timeout, format!("nobody answered in time: {question}")))),
                 _ => (false, "timeout"),
             },
         };
         let output = json!({ "approved": approved, "by": by, "note": answer.note, "at": journal::now_text() });
         if !approved && map.get("on_reject").and_then(Value::as_str) != Some("continue") {
-            let error = FlowError::new(Kind::ApprovalRejected, format!("not approved ({by}): {question}")).with_details(output);
+            let error = AutomationError::new(Kind::ApprovalRejected, format!("not approved ({by}): {question}")).with_details(output);
             return Err(Stop::Fail(error));
         }
         let mut out = KindOut::new(output, input);
@@ -144,12 +144,12 @@ impl Runner {
         let budget = Self::wait_budget(st);
         let continue_on_timeout = map.get("on_timeout").and_then(Value::as_str) == Some("continue");
         let started = now_ms();
-        let too_long = || Stop::Fail(FlowError::new(Kind::Limit, "the wait is longer than limits.max_wait allows"));
+        let too_long = || Stop::Fail(AutomationError::new(Kind::Limit, "the wait is longer than limits.max_wait allows"));
         // A time or a duration
         let fixed = match (duration(&form, "for")?, form.get("until").and_then(Value::as_str)) {
             (Some(ms), _) => Some(ms),
             (None, Some(text)) => {
-                let time = parse_time(text).ok_or_else(|| Stop::Fail(FlowError::new(Kind::InvalidInput, format!("`until`: `{text}` is not a time"))))?;
+                let time = parse_time(text).ok_or_else(|| Stop::Fail(AutomationError::new(Kind::InvalidInput, format!("`until`: `{text}` is not a time"))))?;
                 Some((time.timestamp_millis() - now_ms()).max(0))
             }
             _ => None,
@@ -169,7 +169,7 @@ impl Runner {
         let got = if let Some(name) = form.get("event").and_then(Value::as_str) {
             let what = json!({ "kind": "event", "step": at.id, "event": name, "until": time_text(until) });
             let filter = form.get("filter").cloned();
-            let mut events = self.host.events().ok_or_else(|| Stop::Fail(FlowError::new(Kind::Unavailable, "events are not available here")))?;
+            let mut events = self.host.events().ok_or_else(|| Stop::Fail(AutomationError::new(Kind::Unavailable, "events are not available here")))?;
             let run_id = st.info.run_id.clone();
             let mut ctx = st.ctx.clone();
             let wanted = async move {
@@ -194,7 +194,7 @@ impl Runner {
                         None => true,
                     };
                     if matches {
-                        return Ok::<Option<Value>, FlowError>(Some(seen));
+                        return Ok::<Option<Value>, AutomationError>(Some(seen));
                     }
                 }
             };
@@ -206,7 +206,7 @@ impl Runner {
             let token = st.run.hook_token.clone();
             self.waiting(st, what, self.host.wait_webhook(&info, &token, left)).await.ok_or(Stop::Cancelled)?.map_err(Stop::Fail)?
         } else {
-            return Err(Stop::Fail(FlowError::new(Kind::InvalidInput, "a wait has one of for, until, event or webhook")));
+            return Err(Stop::Fail(AutomationError::new(Kind::InvalidInput, "a wait has one of for, until, event or webhook")));
         };
         match got {
             Some(output) => Ok(KindOut::new(output, Value::Object(form))),
@@ -215,7 +215,7 @@ impl Runner {
                 out.detail = json!({ "timeout": "nothing came in time; on_timeout: continue" });
                 Ok(out)
             }
-            None => Err(Stop::Fail(FlowError::new(Kind::Timeout, "nothing came before the wait's timeout"))),
+            None => Err(Stop::Fail(AutomationError::new(Kind::Timeout, "nothing came before the wait's timeout"))),
         }
     }
 }

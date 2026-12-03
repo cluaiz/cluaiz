@@ -8,13 +8,13 @@ fn codes(flow: Value) -> Vec<(String, &'static str)> {
 }
 
 fn base(steps: Value) -> Value {
-    json!({ "flow": "cluaiz.flow/1", "name": "t", "steps": steps })
+    json!({ "automation": "cluaiz.automation/1", "name": "t", "steps": steps })
 }
 
 #[test]
 fn a_good_flow_has_no_problems() {
     let flow = json!({
-        "flow": "cluaiz.flow/1", "name": "weekly-issues", "timezone": "Asia/Kolkata",
+        "automation": "cluaiz.automation/1", "name": "weekly-issues", "timezone": "Asia/Kolkata",
         "inputs": { "repo": { "type": "string", "default": "my/repo" } },
         "on": [{ "schedule": "0 18 * * 5", "catch_up": "once" }, { "webhook": { "secret": "env:HOOK" } }, { "every": "15m" }],
         "permissions": { "tools": ["mcp:github/*"], "scopes": ["read"] },
@@ -32,7 +32,7 @@ fn a_good_flow_has_no_problems() {
 
 #[test]
 fn unknown_and_missing_fields() {
-    let problems = codes(json!({ "flow": "cluaiz.flow/1", "name": "t", "stpes": [] }));
+    let problems = codes(json!({ "automation": "cluaiz.automation/1", "name": "t", "stpes": [] }));
     assert!(problems.contains(&("".into(), "missing_field")));
     assert!(problems.contains(&("/stpes".into(), "unknown_field")));
     let mut out = Vec::new();
@@ -54,7 +54,7 @@ fn values() {
     assert!(problems.contains(&("/steps/0/timeout".into(), "bad_duration")));
     assert!(problems.contains(&("/steps/0/on_error".into(), "invalid_value")));
     assert!(problems.contains(&("/steps/0/id".into(), "invalid_id")));
-    assert_eq!(codes(json!({ "flow": "cluaiz.flow/9", "name": "Bad Name", "steps": [{ "set": {} }] })).len(), 2);
+    assert_eq!(codes(json!({ "automation": "cluaiz.automation/9", "name": "Bad Name", "steps": [{ "set": {} }] })).len(), 2);
     assert_eq!(codes(base(json!([{ "repeat": [{ "set": {} }], "until": true }])))[0].1, "repeat_without_max");
 }
 
@@ -80,7 +80,7 @@ fn expressions_and_references() {
 
 #[test]
 fn triggers() {
-    let flow = json!({ "flow": "cluaiz.flow/1", "name": "t", "steps": [{ "set": {} }],
+    let flow = json!({ "automation": "cluaiz.automation/1", "name": "t", "steps": [{ "set": {} }],
         "on": [{ "webhook": {} }, { "schedule": "0 25 * * *" }, { "schedule": "0 9 * * mon-fri", "timezone": "Nowhere/City" }, { "file": { "path": "~/in" }, "dedupe_for": "1h" }] });
     let problems = codes(flow);
     assert!(problems.contains(&("/on/0/webhook".into(), "webhook_without_secret")));

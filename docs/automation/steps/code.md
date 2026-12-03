@@ -35,7 +35,7 @@ sequenceDiagram
 
 | Field | Type | Default | Meaning |
 | --- | --- | --- | --- |
-| `code` | string |, (required) | A `.wasm` file, relative to the flow file's folder; or `plugin:<name>` for an installed plugin's module |
+| `code` | string |, (required) | A `.wasm` file, relative to the automation file's folder; or `plugin:<name>` for an installed plugin's module |
 | `fn` | string | `main` | The exported function |
 | `with` | any | `null` | The input, as JSON |
 | `memory` | size | `256MB` (the most) | Memory the module may use |
@@ -64,7 +64,7 @@ Nothing outside its own memory, except these host functions (module `cluaiz`):
 | `now_utc_ms() -> i64` | Always |
 | `utc_offset_minutes() -> i32` | Always |
 | `os_platform() -> i32` | Always |
-| `http_fetch(ptr, len) -> i64` | The host is in the flow's `permissions.network`. The request and answer are JSON, as for plugins |
+| `http_fetch(ptr, len) -> i64` | The host is in the automation's `permissions.network`. The request and answer are JSON, as for plugins |
 
 No files, no programs, no other tools. To work with files, read them in an earlier step and pass
 their contents in `with`; write the answer in a later step.

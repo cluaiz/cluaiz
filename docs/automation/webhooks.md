@@ -1,15 +1,15 @@
 ---
 method: "POST"
-path: "/v1/hooks/{flow}"
+path: "/v1/hooks/{automation}"
 group: "Automation"
 category: "automation"
-summary: "Starts a flow from an outside service (a webhook), proved by the flow's secret"
+summary: "Starts an automation from an outside service (a webhook), proved by the automation's secret"
 params:
-  - name: "flow"
+  - name: "automation"
     in: "path"
     type: "string"
     req: true
-    desc: "The flow's name; `/v1/hooks/{flow}/{trigger}` when the flow has several webhook triggers"
+    desc: "The automation's name; `/v1/hooks/{automation}/{trigger}` when the automation has several webhook triggers"
   - name: "body"
     in: "body"
     type: "any"
@@ -27,7 +27,7 @@ errors:
     when: "The secret header or signature is missing or wrong"
   - status: 404
     type: "no_hook"
-    when: "No enabled flow has a webhook trigger at this address"
+    when: "No enabled automation has a webhook trigger at this address"
   - status: 405
     type: "method_not_allowed"
     when: "The HTTP method is not in the trigger's `methods`"
@@ -39,20 +39,20 @@ errors:
     when: "`concurrency: skip` and a run is going, or the queue is full"
 ---
 
-# Webhooks: `POST /v1/hooks/{flow}`
+# Webhooks: `POST /v1/hooks/{automation}`
 
 Webhooks are the one exception to "every operation is a CEP method": outside services (shops, GitHub, forms, payment providers) send plain HTTP requests and cannot send JSON-RPC. Code: `automation/host/src/webhook.rs` and, for run addresses, `automation/host/src/reach.rs`.
 
-An outside service starts a flow by sending a request to the flow's address. The request proves it
-may do so with the flow's **secret**, not with the Engine's API token: the owner's token never has
+An outside service starts an automation by sending a request to the automation's address. The request proves it
+may do so with the automation's **secret**, not with the Engine's API token: the owner's token never has
 to be given to another service.
 
 ## Addresses
 
 | Address | Starts |
 | --- | --- |
-| `POST /v1/hooks/<flow>` | The flow's webhook trigger |
-| `POST /v1/hooks/<flow>/<trigger id>` | One of several webhook triggers of the flow |
+| `POST /v1/hooks/<automation>` | The automation's webhook trigger |
+| `POST /v1/hooks/<automation>/<trigger id>` | One of several webhook triggers of the automation |
 | `POST /v1/hooks/runs/<run_id>/<token>` | Not a new run: wakes a run waiting in a [`wait` step with `webhook: true`](steps/wait.md#webhook-form). See [Run addresses](#run-addresses) |
 
 The full address an outside service needs is the Cluaiz server's address plus this path, for example
@@ -63,7 +63,7 @@ The full address an outside service needs is the Cluaiz server's address plus th
 
 ```mermaid
 flowchart TD
-    REQ["request arrives"] --> FL{"enabled flow with a webhook<br/>at this address?"}
+    REQ["request arrives"] --> FL{"enabled automation with a webhook<br/>at this address?"}
     FL -- no --> E404["404 no_hook"]
     FL -- yes --> SZ{"body within max_body?"}
     SZ -- no --> E413["413 too_large"]
@@ -86,7 +86,7 @@ The trigger's `signature` field chooses how:
 | `hmac-sha256` | `X-Cluaiz-Signature: sha256=<hex>` (or the header named in `signature_header`, such as `X-Hub-Signature-256`) | The HMAC-SHA256 of the raw body, with the secret as key, compared in constant time |
 
 The secret is the value of `env:NAME` from the trigger. A request that does not prove it gets
-`401` and starts nothing; the attempt is counted on the trigger (`flows.get`).
+`401` and starts nothing; the attempt is counted on the trigger (`automations.get`).
 
 ## The request
 
@@ -119,14 +119,14 @@ Use `respond: accepted` for them, and `dedupe` on the event's id.
 | Status | `error.type` | When |
 | --- | --- | --- |
 | `401` | `bad_secret` | Secret or signature missing or wrong |
-| `404` | `no_hook` | No enabled flow has a webhook at this address (a disabled flow answers the same, so the address does not reveal whether a flow exists) |
+| `404` | `no_hook` | No enabled automation has a webhook at this address (a disabled automation answers the same, so the address does not reveal whether an automation exists) |
 | `405` | `method_not_allowed` | The method is not in `methods` |
 | `413` | `too_large` | Body over `max_body` |
 | `400` | `bad_body` | The body says `application/json` and is not JSON |
 | `415` | `unsupported_media_type` | A body type the trigger does not accept (in this release: multipart and binary bodies) |
 | `429` | `skipped` | `concurrency: skip` and a run is going, or the queue is full; `Retry-After` is set |
-| `500` | `flow_not_started` | The flow cannot run now: it has errors, its permissions are not confirmed, or the trigger's inputs do not fit; the trigger's `last_error` says which |
-| `503` | `automation_starting` | Automation is still loading flows |
+| `500` | `flow_not_started` | The automation cannot run now: it has errors, its permissions are not confirmed, or the trigger's inputs do not fit; the trigger's `last_error` says which |
+| `503` | `automation_starting` | Automation is still loading automations |
 
 Error bodies are `{ "error": { "type", "message" } }`.
 
@@ -142,13 +142,13 @@ A run that sends a link to an outside service and waits for its answer (payments
 ## Security
 
 - The route does not use the API Bearer token, and is the only route that does not. It accepts only
-  requests for enabled flows with a webhook trigger, proved by that trigger's secret.
+  requests for enabled automations with a webhook trigger, proved by that trigger's secret.
 - `api_auth.required`, host, port and CORS stay the owner's settings; this route follows the same
   host and port as the API.
 - A body is outside content: model steps that read it follow the
   [outside-content rule](permissions.md#outside-content-and-ai-steps).
-- Requests are limited per flow (60 per minute by default); more get `429`.
-- Every accepted, refused and failed request is in the audit log with the flow, the trigger and the
+- Requests are limited per automation (60 per minute by default); more get `429`.
+- Every accepted, refused and failed request is in the audit log with the automation, the trigger and the
   caller's address (not the body).
 
 ## Example

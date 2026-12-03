@@ -1,7 +1,7 @@
-//! Flows offered as tools: the `tool` trigger (docs/automation/triggers.md#tool). An enabled flow
-//! with one is listed for MCP clients next to the Engine's methods as `flow.<name>` (MCP tool
-//! names cannot hold the `:` of `flow:<name>`); its parameters are the flow's `inputs`, and a
-//! call runs it and answers with its outputs. A flow that changes things asks the user first.
+//! Automations offered as tools: the `tool` trigger (docs/automation/triggers.md#tool). An enabled automation
+//! with one is listed for MCP clients next to the Engine's methods as `automation.<name>` (MCP tool
+//! names cannot hold the `:` of `automation:<name>`); its parameters are the automation's `inputs`, and a
+//! call runs it and answers with its outputs. An automation that changes things asks the user first.
 
 use crate::catalog::Snapshot;
 use crate::engine::EngineDoor;
@@ -12,7 +12,7 @@ use cluaiz_api::AppState;
 use cluaiz_automation::host::Catalog;
 use cluaiz_automation::journal::{self, RunStatus};
 use cluaiz_automation::run::prepare_inputs;
-use cluaiz_automation::store::{FlowFile, Scope};
+use cluaiz_automation::store::AutomationFile;
 use cluaiz_automation::trigger::{self, Spec};
 use cluaiz_automation::validate::{self, Report};
 use cluaiz_cep::error as code;
@@ -20,37 +20,37 @@ use cluaiz_cep::CepError;
 use serde_json::{json, Map, Value};
 use std::sync::Arc;
 
-/// MCP names of flows start with this
-pub const PREFIX: &str = "flow.";
+/// MCP names of automations start with this
+pub const PREFIX: &str = "automation.";
 /// How often a call looks whether its run waits for a person
 const LOOK_MS: u64 = 1_000;
 
-/// A flow that is offered as a tool now
+/// An automation that is offered as a tool now
 struct Offered {
-    file: FlowFile,
+    file: AutomationFile,
+    /// The project folder of the automation
+    scope: String,
     flow: Value,
     spec: Spec,
     report: Report,
 }
 
-/// Enabled flows with an enabled `tool` trigger, valid, with their permissions confirmed. A
-/// project's flow hides the user's flow of the same name. The catalog snapshot (every method and
-/// tool) is read only when some flow has such a trigger: a chat request asks for this list each
+/// Enabled automations of the current project with an enabled `tool` trigger, valid, with their
+/// permissions confirmed. The catalog snapshot (every method and
+/// tool) is read only when some automation has such a trigger: a chat request asks for this list each
 /// time, and on a 1 vCPU server the snapshot cost about 60 ms of every request (measured 2026-11-20).
 async fn offered(service: &Service) -> Option<(Vec<Offered>, Snapshot)> {
     let store = service.store().await;
     let mut candidates = Vec::new();
-    for scope in [Scope::Project, Scope::User] {
-        for file in store.list(Some(scope)) {
-            let Ok(flow) = file.flow.clone() else { continue };
-            let settings = store.settings(scope, &file.name);
-            if settings["enabled"].as_bool() != Some(true) {
-                continue;
-            }
-            let switched_off: Vec<&str> = settings["disabled_triggers"].as_array().map(|a| a.iter().filter_map(Value::as_str).collect()).unwrap_or_default();
-            let Some(spec) = trigger::specs(&flow).into_iter().find(|s| s.kind == "tool" && s.enabled() && !switched_off.contains(&s.id.as_str())) else { continue };
-            candidates.push((file, flow, spec, settings));
+    for file in store.list() {
+        let Ok(flow) = file.flow.clone() else { continue };
+        let settings = store.settings(&file.name);
+        if settings["enabled"].as_bool() != Some(true) {
+            continue;
         }
+        let switched_off: Vec<&str> = settings["disabled_triggers"].as_array().map(|a| a.iter().filter_map(Value::as_str).collect()).unwrap_or_default();
+        let Some(spec) = trigger::specs(&flow).into_iter().find(|s| s.kind == "tool" && s.enabled() && !switched_off.contains(&s.id.as_str())) else { continue };
+        candidates.push((file, flow, spec, settings));
     }
     if candidates.is_empty() {
         return None;
@@ -65,12 +65,12 @@ async fn offered(service: &Service) -> Option<(Vec<Offered>, Snapshot)> {
         if !report.valid || service::unconfirmed(&flow, &report.permissions_needed, &settings["permissions"]).is_some() {
             continue;
         }
-        out.push(Offered { file, flow, spec, report });
+        out.push(Offered { file, scope: store.scope(), flow, spec, report });
     }
     Some((out, catalog))
 }
 
-/// The flow changes something: it runs tools or programs, calls a method that is not read-only,
+/// The automation changes something: it runs tools or programs, calls a method that is not read-only,
 /// or reaches the network
 fn changes(offered: &Offered, catalog: &Snapshot) -> bool {
     let needed = &offered.report.needed;
@@ -80,7 +80,7 @@ fn changes(offered: &Offered, catalog: &Snapshot) -> bool {
         || offered.flow.get("permissions").and_then(|p| p.get("network")).and_then(Value::as_array).is_some_and(|l| !l.is_empty())
 }
 
-/// The flow's inputs as a tool's parameters
+/// The automation's inputs as a tool's parameters
 fn parameters(flow: &Value) -> Value {
     let inputs = flow.get("inputs").and_then(Value::as_object).cloned().unwrap_or_default();
     let required: Vec<&String> = inputs.iter().filter(|(_, s)| s.get("default").is_none()).map(|(k, _)| k).collect();
@@ -97,7 +97,7 @@ pub async fn list(state: Arc<AppState>) -> Vec<Value> {
         .iter()
         .map(|o| {
             let name = &o.file.name;
-            let description = o.spec.field("description").or_else(|| o.flow.get("description")).and_then(Value::as_str).map(String::from).unwrap_or_else(|| format!("Runs the flow {name}"));
+            let description = o.spec.field("description").or_else(|| o.flow.get("description")).and_then(Value::as_str).map(String::from).unwrap_or_else(|| format!("Runs the automation {name}"));
             let title = o.spec.field("title").and_then(Value::as_str).unwrap_or(name);
             let changes = changes(o, &catalog);
             json!({
@@ -113,7 +113,7 @@ pub async fn list(state: Arc<AppState>) -> Vec<Value> {
 }
 
 /// Whether a call asks the user first. `confirm` is `true` (always), `false` (never), or a mode:
-/// `strict` always, `sandboxed` when the flow changes something, `full_access` never, and `auto`
+/// `strict` always, `sandboxed` when the automation changes something, `full_access` never, and `auto`
 /// the user's agent security mode at the time of the call. Absent, it is `sandboxed`.
 fn must_confirm(confirm: Option<&Value>, changes: bool) -> bool {
     let by_mode = |mode: &str| match mode {
@@ -135,14 +135,14 @@ fn failed(kind: &str, message: impl Into<String>, data: Value) -> CepError {
     CepError::new(code::UNAVAILABLE, message, Some(data))
 }
 
-/// Runs the flow behind `flow.<name>` for an MCP client and waits for its outputs. A run that
+/// Runs the automation behind `automation.<name>` for an MCP client and waits for its outputs. A run that
 /// waits for a person answers with its id and status `waiting`.
 pub async fn call(state: Arc<AppState>, tool: String, arguments: Map<String, Value>, caller: Caller) -> Result<Value, CepError> {
     let name = tool.strip_prefix(PREFIX).unwrap_or(&tool).to_string();
     let service = service::get(&state);
     let found = offered(&service).await.and_then(|(all, catalog)| Some((all.into_iter().find(|o| o.file.name == name)?, catalog)));
     let Some((offered, catalog)) = found else {
-        return Err(CepError::invalid_params(format!("Unknown tool: {tool} (no enabled flow {name} with a tool trigger)"), Vec::new(), None));
+        return Err(CepError::invalid_params(format!("Unknown tool: {tool} (no enabled automation {name} with a tool trigger)"), Vec::new(), None));
     };
     let inputs = Value::Object(arguments.clone());
     prepare_inputs(&offered.flow, &inputs).map_err(|error| {
@@ -153,17 +153,17 @@ pub async fn call(state: Arc<AppState>, tool: String, arguments: Map<String, Val
     // A chat asked the user with its own approval card already
     if confirm && !caller.confirmed {
         let approvals = &state.cep.shared().approvals;
-        let digest = cluaiz_cep::approval::params_digest(&json!({ "flow": name, "inputs": inputs }));
+        let digest = cluaiz_cep::approval::params_digest(&json!({ "automation": name, "inputs": inputs }));
         let who = match caller.kind {
             "chat" => "a chat",
             "agent" => "the coding agent",
             _ => "an MCP client",
         };
-        let target = format!("{who} runs the flow {name} with {}", crate::reach::short(&inputs));
-        let approval = approvals.request_for(caller.kind, "flows.run", digest, &target, None);
+        let target = format!("{who} runs the automation {name} with {}", crate::reach::short(&inputs));
+        let approval = approvals.request_for(caller.kind, "automations.run", digest, &target, None);
         let door = EngineDoor { state: state.clone(), catalog };
         if !door.wait_for(&approval.id, Some(&approval.expires_at)).await.is_some_and(|d| d.approved) {
-            return Err(CepError::new(code::APPROVAL_REQUIRED, format!("the owner did not approve running the flow {name}"), Some(json!({ "type": "approval_rejected", "approval_id": approval.id }))));
+            return Err(CepError::new(code::APPROVAL_REQUIRED, format!("the owner did not approve running the automation {name}"), Some(json!({ "type": "approval_rejected", "approval_id": approval.id }))));
         }
     }
     let mut who = json!({ "kind": caller.kind });
@@ -171,23 +171,22 @@ pub async fn call(state: Arc<AppState>, tool: String, arguments: Map<String, Val
         who["chat_id"] = json!(chat_id);
     }
     let data = json!({ "caller": who, "arguments": inputs });
-    let launched = match triggers::fire(&service, offered.file.scope, &name, &offered.spec.id, data).await {
+    let launched = match triggers::fire(&service, &offered.scope, &name, &offered.spec.id, data).await {
         Fired::Started(launched) => launched,
         Fired::Filtered => return Err(failed("filtered", format!("the tool trigger's filter did not let this call run {name}"), json!({}))),
         Fired::Duplicate => return Err(failed("duplicate", format!("the same call already ran {name} (dedupe)"), json!({}))),
         Fired::Skipped(message) => return Err(failed("skipped", message, json!({}))),
-        Fired::Gone => return Err(failed("flow_gone", format!("the flow {name} was changed or turned off"), json!({}))),
+        Fired::Gone => return Err(failed("automation_gone", format!("the automation {name} was changed or turned off"), json!({}))),
         Fired::Failed(message) => return Err(failed("not_started", message, json!({}))),
     };
     let task_id = launched.task.get("task_id").and_then(Value::as_str).unwrap_or_default().to_string();
-    let run_dir = service.paths.run_dir(&name, &launched.run_id);
     let tasks = &state.cep.shared().tasks;
     loop {
         match tasks.result("owner", &task_id, LOOK_MS).await {
             Ok(record) => return answer(record),
             Err(error) if error.code == code::TIMEOUT => {
-                if let Some(run) = journal::read_run(&run_dir).filter(|r| matches!(r.status, RunStatus::Waiting)) {
-                    return Ok(json!({ "run_id": run.run_id, "status": "waiting", "waiting_for": run.waiting_for, "note": "the run waits for a person; see flows.run_get" }));
+                if let Some(run) = journal::find_run(&service.paths, &launched.run_id).filter(|r| matches!(r.status, RunStatus::Waiting)) {
+                    return Ok(json!({ "run_id": run.run_id, "status": "waiting", "waiting_for": run.waiting_for, "note": "the run waits for a person; see automations.run_get" }));
                 }
             }
             Err(error) => return Err(error),
@@ -200,7 +199,7 @@ fn answer(record: Value) -> Result<Value, CepError> {
         Some("succeeded") => Ok(json!({ "run_id": record["run_id"], "status": "succeeded", "outputs": record["outputs"] })),
         status => {
             let message = record["error"]["message"].as_str().map(String::from).unwrap_or_else(|| format!("the run ended {}", status.unwrap_or("without a status")));
-            Err(failed("flow_failed", message, json!({ "run_id": record["run_id"], "status": status, "error": record["error"] })))
+            Err(failed("automation_failed", message, json!({ "run_id": record["run_id"], "status": status, "error": record["error"] })))
         }
     }
 }

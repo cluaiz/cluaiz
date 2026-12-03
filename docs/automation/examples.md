@@ -1,12 +1,12 @@
-<!-- name: Flow examples
-description: Automation flows from one step to a large flow, ready to copy and adapt. -->
+<!-- name: Automation examples
+description: Automation automations from one step to a large automation, ready to copy and adapt. -->
 
-# Flow examples
+# Automation examples
 
-From one step to a large flow. The tool names (`mcp:notify/send`, `mcp:github/...`) stand for
-whatever MCP servers or plugins you have installed; `flows.nodes` lists yours.
+From one step to a large automation. The tool names (`mcp:notify/send`, `mcp:github/...`) stand for
+whatever MCP servers or plugins you have installed; `automations.nodes` lists yours.
 
-Guide: [Flows](guide.md). Reference: [Automation](README.md).
+Guide: [Automations](guide.md). Reference: [Automation](README.md).
 
 ## 1. One step on a schedule
 
@@ -18,7 +18,7 @@ flowchart LR
 Every hour, a reminder.
 
 ```yaml
-flow: cluaiz.flow/1
+automation: cluaiz.automation/1
 name: water-reminder
 on: [{ schedule: "0 * * * *" }]
 steps:
@@ -36,7 +36,7 @@ flowchart LR
 A PDF arrives in Downloads; its summary goes into your notes.
 
 ```yaml
-flow: cluaiz.flow/1
+automation: cluaiz.automation/1
 name: pdf-to-notes
 on:
   - file: { path: "~/Downloads", glob: "*.pdf" }
@@ -67,7 +67,7 @@ flowchart TD
 Only urgent mails send an alert.
 
 ```yaml
-flow: cluaiz.flow/1
+automation: cluaiz.automation/1
 name: urgent-mail
 on:
   - poll: { tool: mcp:mail/unread, every: 5m }
@@ -107,7 +107,7 @@ A customer message arrives; the model drafts a reply; you approve it before it i
 
 ```json
 {
-  "flow": "cluaiz.flow/1",
+  "automation": "cluaiz.automation/1",
   "name": "support-reply",
   "secrets": ["SHOP_HOOK"],
   "on": [{ "webhook": { "secret": "env:SHOP_HOOK" } }],
@@ -135,7 +135,7 @@ A customer message arrives; the model drafts a reply; you approve it before it i
 }
 ```
 
-The model reads outside text (the customer's message) and the flow can send data out, so the reply
+The model reads outside text (the customer's message) and the automation can send data out, so the reply
 waits for your approval. The `idempotency_key` keeps a resumed run from replying twice.
 
 ## 5. Many items, several at a time, with retries
@@ -151,7 +151,7 @@ flowchart LR
 Translate every row of a sheet, five rows at a time.
 
 ```yaml
-flow: cluaiz.flow/1
+automation: cluaiz.automation/1
 name: translate-sheet
 inputs:
   sheet: { type: string }
@@ -193,7 +193,7 @@ flowchart TD
 Deploy, wait until it is ready (at most 10 minutes), then check the site.
 
 ```yaml
-flow: cluaiz.flow/1
+automation: cluaiz.automation/1
 name: deploy-and-check
 on: [{ manual: {} }]
 steps:
@@ -226,7 +226,7 @@ flowchart LR
 Score leads with your own rules, compiled to WebAssembly from any language.
 
 ```yaml
-flow: cluaiz.flow/1
+automation: cluaiz.automation/1
 name: lead-scoring
 permissions:
   tools: ["mcp:crm/*"]
@@ -248,17 +248,17 @@ steps:
 `score.wasm` receives `{ "leads": [...] }` as JSON and returns `{ "hot": [...] }`. With
 `network: []` it can reach nothing outside.
 
-## 8. A flow as a tool
+## 8. An automation as a tool
 
 ```mermaid
 flowchart LR
-    CALLER(["agent, chat or MCP client<br/>calls flow:release-notes"]) --> G["tool: git/log_since_tag"] --> A["ask: release notes"] --> R["return: notes"] --> CALLER
+    CALLER(["agent, chat or MCP client<br/>calls automation:release-notes"]) --> G["tool: git/log_since_tag"] --> A["ask: release notes"] --> R["return: notes"] --> CALLER
 ```
 
-Offer a flow to the coding agent and to MCP clients; they call it with its inputs.
+Offer an automation to the coding agent and to MCP clients; they call it with its inputs.
 
 ```yaml
-flow: cluaiz.flow/1
+automation: cluaiz.automation/1
 name: release-notes
 description: Writes release notes from the commits since the last tag.
 inputs:
@@ -275,19 +275,19 @@ steps:
   - return: { notes: "${{ steps.notes.output }}" }
 ```
 
-## 9. Flows working together
+## 9. Automations working together
 
 ```mermaid
 flowchart LR
     W(["webhook"]) --> S["order-intake: save_order"] --> EM["emit: order.saved"]
-    EM -. event .-> I(["invoice flow starts"]) --> B["create_invoice"]
+    EM -. event .-> I(["invoice automation starts"]) --> B["create_invoice"]
 ```
 
-One flow sends an event; another starts on it.
+One automation sends an event; another starts on it.
 
 ```yaml
-# order-intake.flow.yaml
-flow: cluaiz.flow/1
+# order-intake.yaml
+automation: cluaiz.automation/1
 name: order-intake
 secrets: [SHOP_HOOK]
 on: [{ webhook: { secret: "env:SHOP_HOOK" } }]
@@ -300,8 +300,8 @@ steps:
 ```
 
 ```yaml
-# invoice.flow.yaml
-flow: cluaiz.flow/1
+# invoice.yaml
+automation: cluaiz.automation/1
 name: invoice
 on: [{ event: order.saved }]
 steps:
@@ -313,20 +313,20 @@ steps:
 
 ```mermaid
 flowchart LR
-    P(["You describe it"]) --> D["flows.draft<br/>uses installed nodes"] --> V["flows.validate"] --> T["dry run with sample data"] --> X["flows.explain"] --> Y{"You agree?"}
-    Y -- yes --> S["flows.save"]
+    P(["You describe it"]) --> D["automations.draft<br/>uses installed nodes"] --> V["automations.validate"] --> T["dry run with sample data"] --> X["automations.explain"] --> Y{"You agree?"}
+    Y -- yes --> S["automations.save"]
     Y -- "no, change it" --> D
 ```
 
 You say: "Every Friday at 6 pm, read this week's closed issues in my repo and send me a short
 report."
 
-`flows.draft` returns a flow like this, checks it, runs it once with sample data, and explains it:
+`automations.draft` returns an automation like this, checks it, runs it once with sample data, and explains it:
 "Every Friday at 18:00 → list the issues closed in the last 7 days → a short report → sent to you."
 You confirm, and it is saved.
 
 ```yaml
-flow: cluaiz.flow/1
+automation: cluaiz.automation/1
 name: weekly-issues
 on: [{ schedule: "0 18 * * 5", timezone: Asia/Kolkata }]
 steps:

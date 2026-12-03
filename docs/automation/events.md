@@ -3,7 +3,7 @@ description: The fields an engine trigger or an event wait receives in trigger.d
 
 # Events
 
-The Engine sends these events: `task.done`, `task.failed`, `approval.requested`, `approval.decided`, `tool.installed`, `tool.removed`, `model.downloaded`, the chat-model load events (`model.load_started`, `model.load_step`, `model.load_retry`, `model.loaded`, `model.load_failed`, `model.load_refused`, `model.unloaded`), `flow.finished`, `flow.failed` and `engine.started` (from `cep/src/events.rs`). A flow's `emit` travels as the Engine event `flow.event` (`{ name, data, from }`).
+The Engine sends these events: `task.done`, `task.failed`, `approval.requested`, `approval.decided`, `tool.installed`, `tool.removed`, `model.downloaded`, the chat-model load events (`model.load_started`, `model.load_step`, `model.load_retry`, `model.loaded`, `model.load_failed`, `model.load_refused`, `model.unloaded`), `automation.finished`, `automation.failed` and `engine.started` (from `cep/src/events.rs`). An automation's `emit` travels as the Engine event `automation.event` (`{ name, data, from }`).
 
 ## How events move
 
@@ -14,7 +14,7 @@ flowchart LR
     TK["CEP tasks"] --> BUS
     AP["approvals"] --> BUS
     TL["tool installs"] --> BUS
-    FL["flow runs: finished, failed, emit"] --> BUS
+    FL["automation runs: finished, failed, emit"] --> BUS
     BUS --> TR["engine and event triggers:<br/>new runs"]
     BUS --> WS["wait steps:<br/>waiting runs go on"]
 ```
@@ -39,20 +39,20 @@ What an [`engine` trigger](triggers.md#engine) or a [`wait`](steps/wait.md) with
 | `approval.requested` | An approval is waiting | `approval_id`, `method`, `principal` |
 | `approval.decided` | An approval was answered | `approval_id`, `status` |
 | `tool.installed`, `tool.removed` | A tool was installed or removed | `kind`, `name` |
-| `flow.finished` | A run of any flow succeeded | `flow`, `run_id`, `outputs` |
-| `flow.failed` | A run of any flow failed | `flow`, `run_id`, `error` |
+| `automation.finished` | A run of any automation succeeded | `automation`, `run_id`, `outputs` |
+| `automation.failed` | A run of any automation failed | `automation`, `run_id`, `error` |
 | `engine.started` | The Engine started | `version` |
 
-A flow's own runs do not start it again through `flow.finished` or `flow.failed` (no loops of one
-flow); `filter` on `trigger.data.flow` picks other flows.
+An automation's own runs do not start it again through `automation.finished` or `automation.failed` (no loops of one
+automation); `filter` on `trigger.data.automation` picks other automations.
 
-Events carry ids and names, not content (no chat text, no file data): a flow that needs content
+Events carry ids and names, not content (no chat text, no file data): an automation that needs content
 reads it with a step, under its own permissions.
 
-## Flow events
+## Automation events
 
 Events sent with [`emit`](steps/emit-return-fail.md#emit): any name not starting with `engine.`;
-`data` is what the step sent; `from` is `{ flow, run_id }`.
+`data` is what the step sent; `from` is `{ automation, run_id }`.
 
 ## Run events
 
@@ -64,7 +64,7 @@ While a run goes, its CEP task reports these events (`tasks.get` with `after`):
 | `run.started` | `run_id`, `trigger` |
 | `step.started` | `id`, `place`, `kind`, `item` |
 | `step.retrying` | `id`, `attempt`, `error`, `next_at` |
-| `step.finished` | `id`, `status`, `ms`, `tokens` (outputs are not in events; read them with `flows.run_get`) |
+| `step.finished` | `id`, `status`, `ms`, `tokens` (outputs are not in events; read them with `automations.run_get`) |
 | `step.output_delta` | `id`, `text`: an `ask` or `agent` answer as it is written, when the run was started with `stream: true` |
 | `run.waiting` | `waiting_for` |
 | `run.resumed` | `after` (what arrived) |

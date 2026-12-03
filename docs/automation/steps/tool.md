@@ -49,8 +49,8 @@ flowchart LR
 | `plugin:<name>` | `plugin:pdf` | The plugin's default function |
 | `skill:<name>` | `skill:code-review` | The skill's instructions (its `SKILL.md`) as text; useful as input to an `ask` step |
 
-`flows.nodes` lists the names on this Engine, with each input and output schema. A tool that is
-not installed is a validation error (`unknown_node`), and `flows.draft` suggests where to get it.
+`automations.nodes` lists the names on this Engine, with each input and output schema. A tool that is
+not installed is a validation error (`unknown_node`), and `automations.draft` suggests where to get it.
 
 ## Input
 
@@ -77,7 +77,7 @@ An MCP answer with `isError: true` fails the step with kind `tool`, and the tool
 | --- | --- |
 | `invalid_input` | `with` does not match the input schema |
 | `tool` | The tool answered with an error |
-| `permission` | The tool is not in `permissions.tools`, or it reaches a folder or host the flow does not allow |
+| `permission` | The tool is not in `permissions.tools`, or it reaches a folder or host the automation does not allow |
 | `approval_rejected` | The tool needs approval (it is destructive, or its settings say so) and the person said no |
 | `timeout` | Longer than `timeout` (default `10m`) |
 | `network` | An MCP server over HTTP could not be reached |

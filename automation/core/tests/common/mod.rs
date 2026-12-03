@@ -3,10 +3,10 @@
 #![allow(dead_code)]
 
 use async_trait::async_trait;
-use cluaiz_automation::host::{AskAnswer, AskRequest, Catalog, CodeCall, FlowCall, HostEvent, NodeInfo, OwnerAnswer, OwnerQuestion, RunInfo, StepHost};
+use cluaiz_automation::host::{AskAnswer, AskRequest, Catalog, CodeCall, AutomationCall, HostEvent, NodeInfo, OwnerAnswer, OwnerQuestion, RunInfo, StepHost};
 use cluaiz_automation::journal::{self, Paths, RunRecord};
 use cluaiz_automation::run::{Events, RunRequest, Runner};
-use cluaiz_automation::{FlowError, Kind};
+use cluaiz_automation::{AutomationError, Kind};
 use serde_json::{json, Map, Value};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
@@ -28,7 +28,7 @@ pub struct TestHost {
     pub most_at_once: AtomicUsize,
     pub bus: tokio::sync::broadcast::Sender<HostEvent>,
     pub emitted: Mutex<Vec<(String, Value)>>,
-    pub flows_run: Mutex<Vec<FlowCall>>,
+    pub flows_run: Mutex<Vec<AutomationCall>>,
     pub hook_requests: Mutex<Vec<Value>>,
     pub tokens_seen: Mutex<Vec<String>>,
     /// What the agent's model does, turn by turn: tool calls, then an answer
@@ -82,7 +82,7 @@ impl Catalog for TestCatalog {
 
 #[async_trait]
 impl StepHost for TestHost {
-    async fn call(&self, _run: &RunInfo, method: &str, params: Value) -> Result<Value, FlowError> {
+    async fn call(&self, _run: &RunInfo, method: &str, params: Value) -> Result<Value, AutomationError> {
         self.calls.lock().unwrap().push((method.to_string(), params.clone()));
         match (method, params.get("fn").and_then(Value::as_str)) {
             ("fs.read", _) => Ok(json!({ "text": format!("contents of {}", params["path"].as_str().unwrap_or_default()) })),
@@ -91,7 +91,7 @@ impl StepHost for TestHost {
             ("tools.call", Some("flaky")) => {
                 if self.flaky_left.load(Ordering::SeqCst) > 0 {
                     self.flaky_left.fetch_sub(1, Ordering::SeqCst);
-                    return Err(FlowError::new(Kind::Network, "the server did not answer"));
+                    return Err(AutomationError::new(Kind::Network, "the server did not answer"));
                 }
                 Ok(json!("ok"))
             }
@@ -108,13 +108,13 @@ impl StepHost for TestHost {
                 Ok(json!(format!("late {n}")))
             }
             ("tools.call", Some("send")) => Ok(json!({ "sent": true })),
-            ("tools.call", Some("broken")) => Err(FlowError::new(Kind::Tool, "no such repo")),
+            ("tools.call", Some("broken")) => Err(AutomationError::new(Kind::Tool, "no such repo")),
             ("tools.call", Some("weather")) => Ok(json!({ "city": params["input"]["city"], "temp": 31 })),
             _ => Ok(Value::Null),
         }
     }
 
-    async fn ask(&self, _run: &RunInfo, request: AskRequest) -> Result<AskAnswer, FlowError> {
+    async fn ask(&self, _run: &RunInfo, request: AskRequest) -> Result<AskAnswer, AutomationError> {
         let attempt = {
             let mut asks = self.asks.lock().unwrap();
             asks.push(request.clone());
@@ -134,7 +134,7 @@ impl StepHost for TestHost {
         Ok(AskAnswer { text, model: request.model.clone().unwrap_or("test-model".into()), prompt_tokens: 10, completion_tokens: 5, ..Default::default() })
     }
 
-    async fn approval(&self, _run: &RunInfo, question: OwnerQuestion) -> Result<OwnerAnswer, FlowError> {
+    async fn approval(&self, _run: &RunInfo, question: OwnerQuestion) -> Result<OwnerAnswer, AutomationError> {
         self.owner_asked.fetch_add(1, Ordering::SeqCst);
         self.questions.lock().unwrap().push(question.clone());
         if self.owner_silent.load(Ordering::SeqCst) {
@@ -148,9 +148,9 @@ impl StepHost for TestHost {
         &TestCatalog
     }
 
-    async fn emit(&self, run: &RunInfo, name: &str, data: Value, _hops: u64) -> Result<u64, FlowError> {
+    async fn emit(&self, run: &RunInfo, name: &str, data: Value, _hops: u64) -> Result<u64, AutomationError> {
         self.emitted.lock().unwrap().push((name.to_string(), data.clone()));
-        let _ = self.bus.send(HostEvent { name: name.to_string(), data, from: json!({ "flow": run.flow, "run_id": run.run_id }) });
+        let _ = self.bus.send(HostEvent { name: name.to_string(), data, from: json!({ "automation": run.flow, "run_id": run.run_id }) });
         Ok(1)
     }
 
@@ -158,7 +158,7 @@ impl StepHost for TestHost {
         Some(self.bus.subscribe())
     }
 
-    async fn wait_webhook(&self, _run: &RunInfo, token: &str, timeout_ms: u64) -> Result<Option<Value>, FlowError> {
+    async fn wait_webhook(&self, _run: &RunInfo, token: &str, timeout_ms: u64) -> Result<Option<Value>, AutomationError> {
         self.tokens_seen.lock().unwrap().push(token.to_string());
         // A request arrives soon unless the test wants a timeout
         if timeout_ms < 100 {
@@ -175,19 +175,19 @@ impl StepHost for TestHost {
         Some(format!("http://test/v1/hooks/runs/{run_id}/{token}"))
     }
 
-    async fn run_flow(&self, _run: &RunInfo, call: FlowCall) -> Result<Value, FlowError> {
+    async fn run_flow(&self, _run: &RunInfo, call: AutomationCall) -> Result<Value, AutomationError> {
         self.flows_run.lock().unwrap().push(call.clone());
         match call.name.as_str() {
-            "broken" => Err(FlowError::new(Kind::Tool, "the other flow failed")),
+            "broken" => Err(AutomationError::new(Kind::Tool, "the other automation failed")),
             _ if !call.wait => Ok(json!({ "run_id": "run_child" })),
             _ => Ok(json!({ "got": call.inputs })),
         }
     }
 
-    async fn code(&self, _run: &RunInfo, call: CodeCall) -> Result<Value, FlowError> {
+    async fn code(&self, _run: &RunInfo, call: CodeCall) -> Result<Value, AutomationError> {
         match call.function.as_str() {
             "fails" => Ok(json!({ "error": { "message": "bad lead" } })),
-            "loops" => Err(FlowError::new(Kind::Limit, "the module ran out of fuel")),
+            "loops" => Err(AutomationError::new(Kind::Limit, "the module ran out of fuel")),
             _ => Ok(json!({ "doubled": call.input["n"].as_i64().unwrap_or(0) * 2, "network": call.network })),
         }
     }
@@ -201,7 +201,7 @@ pub struct Bench {
 
 pub fn bench(host: TestHost) -> Bench {
     let dir = tempfile::tempdir().unwrap();
-    let paths = Paths { flows: dir.path().join("flows") };
+    let paths = Paths::folder(dir.path().join("automations"));
     Bench { _dir: dir, paths, host: Arc::new(host) }
 }
 
@@ -239,9 +239,9 @@ pub async fn run(b: &Bench, flow: Value) -> RunRecord {
 }
 
 pub fn flow(steps: Value) -> Value {
-    json!({ "flow": "cluaiz.flow/1", "name": "test", "steps": steps })
+    json!({ "automation": "cluaiz.automation/1", "name": "test", "steps": steps })
 }
 
 pub fn steps_of(b: &Bench, run: &RunRecord) -> Vec<journal::StepRecord> {
-    journal::read_journal(&b.paths.run_dir(&run.flow, &run.run_id)).finished
+    journal::read_journal(&b.paths, run).finished
 }

@@ -1,37 +1,37 @@
 ---
-method: "flows.get"
+method: "automations.disable"
 transport: "POST /v1/cep"
 category: "automation"
 category_title: "Automation"
-group: "flows"
-summary: "One flow: its summary, its file as text and as JSON, and its triggers' state"
-scope: "read"
+group: "automations"
+summary: "Turns an automation's triggers off; runs in progress go on unless cancelled"
+scope: "write"
 execution: "sync"
-mcp: true
-owner_only: false
+mcp: false
+owner_only: true
 destructive: false
-idempotent: true
+idempotent: false
 params:
-  - name: "as"
-    type: "\"both\" | \"text\" | \"definition\" | null"
+  - name: "cancel_running"
+    type: "boolean | null"
     req: false
-    desc: "What to return besides the summary (default both)"
-    example: "both"
+    desc: "Also cancel runs in progress (default false)"
+    example: false
   - name: "name"
     type: "string"
     req: true
-    desc: "The flow's name"
+    desc: "The automation's name"
     example: "weekly-issues"
-  - name: "scope"
-    type: "\"project\" | \"user\" | null"
+  - name: "triggers"
+    type: "string[] | null"
     req: false
-    desc: "Which flow of that name. Absent: the project's, then the user's"
-    example: "user"
+    desc: "Only these trigger ids (default all)"
+    example: null
 request_payload: |
   {
     "id": 1,
     "jsonrpc": "2.0",
-    "method": "flows.get",
+    "method": "automations.disable",
     "params": {
       "name": "weekly-issues"
     }
@@ -41,13 +41,13 @@ response: |
     "id": 1,
     "jsonrpc": "2.0",
     "result": {
-      "flow": {
+      "automation": {
         "name": "weekly-issues",
-        "scope": "user",
-        "path": "~/.cluaiz/flows/weekly-issues.flow.yaml",
+        "project": "~/work/reports",
+        "path": "~/work/reports/.agents/automations/weekly-issues.yaml",
         "format": "yaml",
         "description": "Every Friday evening, a short report of the issues closed this week.",
-        "enabled": true,
+        "enabled": false,
         "triggers": [
           {
             "id": "schedule_0",
@@ -69,87 +69,42 @@ response: |
           "reports"
         ]
       },
-      "format": "yaml",
-      "text": "flow: cluaiz.flow/1\nname: weekly-issues\n…",
-      "definition": {
-        "flow": "cluaiz.flow/1",
-        "name": "weekly-issues",
-        "on": [
-          {
-            "schedule": "0 18 * * 5"
-          }
-        ],
-        "steps": [
-          {
-            "id": "closed",
-            "tool": "mcp:github/list_issues",
-            "with": {
-              "repo": "my/repo",
-              "state": "closed",
-              "closed_in_last_days": 7
-            }
-          },
-          {
-            "id": "report",
-            "ask": "Write a short weekly report of these closed issues.",
-            "with": {
-              "issues": "${{ steps.closed.output }}"
-            }
-          },
-          {
-            "tool": "mcp:notify/send",
-            "with": {
-              "text": "${{ steps.report.output }}"
-            }
-          }
-        ]
-      },
-      "triggers": [
-        {
-          "id": "schedule_0",
-          "kind": "schedule",
-          "status": "active",
-          "next_at": "2026-11-13T18:00:00+05:30",
-          "last_fired_at": "2026-11-06T18:00:00+05:30",
-          "last_error": null,
-          "skipped": 0
-        }
-      ]
+      "runs_cancelled": 0
     }
   }
 errors:
   - code: -32004
-    type: "flow_not_found"
-    when: "No flow with this name in the scope (or in either scope when `scope` is absent)"
+    type: "automation_not_found"
+    when: "No automation with this name in the current project"
 ---
 
-# flows.get
+# automations.disable
 
-Returns a saved flow. `text` is the file exactly as stored (YAML keeps its comments); `definition` is the same flow as JSON. Trigger states show whether each trigger is active, paused for permissions, or failing (a `poll` that cannot reach its tool).
+Stops listening for the automation's triggers. The automation can still be run by hand. Runs in progress continue unless `cancel_running` is true.
 
 ## Endpoint, execution and permissions
 
 | Property | Contract |
 |---|---|
-| Wire endpoint | `POST /v1/cep`; logical method `flows.get` |
+| Wire endpoint | `POST /v1/cep`; logical method `automations.disable` |
 | Execution | Synchronous: the result is in the JSON-RPC `result` |
-| Required scope | `read` |
-| MCP facade | Listed for MCP clients (read-only) |
-| Called from a flow (`call` step) | Yes |
-| Side effects | None (read-only) |
+| Required scope | `write`; owner principal required |
+| MCP facade | Not exposed to MCP clients |
+| Called from an automation (`call` step) | No (`not_callable`) |
+| Side effects | Changes state as described below |
 
 Send a Bearer token when API authentication is enabled. Authentication failures are HTTP 401; method errors are JSON-RPC error objects with HTTP 200. See [the common CEP contract](../../api/cep/README.md).
 
 ## How it works
 
-1. Find the flow by `name` and `scope`
-2. Read the file, parse it, and attach trigger states and the last run
+1. Stop each trigger
+2. Cancel runs in progress when asked
 
 ```mermaid
 flowchart TD
     C["Client request"] --> A["Authentication, principal and typed params"]
-    A --> P0["Find the flow by name and scope"]
-    P0 --> P1["Read the file, parse it, and attach trigger states and the last run"]
+    A --> P0["Stop each trigger"]
+    P0 --> P1["Cancel runs in progress when asked"]
     P1 --> R["JSON-RPC result or explicit error"]
 ```
 
@@ -157,9 +112,9 @@ flowchart TD
 
 | Parameter | Type | Required | Meaning, default and constraints |
 |---|---|---|---|
-| `name` | string | Yes | The flow's name |
-| `scope` | "project" \| "user" \| null | No | Which flow of that name. Absent: the project's, then the user's |
-| `as` | "both" \| "text" \| "definition" \| null | No | What to return besides the summary (default both) |
+| `name` | string | Yes | The automation's name |
+| `cancel_running` | boolean \| null | No | Also cancel runs in progress (default false) |
+| `triggers` | string[] \| null | No | Only these trigger ids (default all) |
 
 Unknown parameters are rejected (`-32602`). `params._meta` is protocol metadata (such as an approval id), not an option of this method.
 
@@ -167,34 +122,29 @@ Unknown parameters are rejected (`-32602`). `params._meta` is protocol metadata 
 
 Examples describe the contract. Replace names, ids and paths with your own.
 
-### 1. By name
-
-The project's flow first, then the user's.
+### 1. Disable
 
 ```json
 {
   "jsonrpc": "2.0",
   "id": 1,
-  "method": "flows.get",
+  "method": "automations.disable",
   "params": {
     "name": "weekly-issues"
   }
 }
 ```
 
-### 2. Text only
-
-For an editor that shows the file.
+### 2. Disable and stop everything
 
 ```json
 {
   "jsonrpc": "2.0",
   "id": 2,
-  "method": "flows.get",
+  "method": "automations.disable",
   "params": {
-    "name": "weekly-issues",
-    "scope": "user",
-    "as": "text"
+    "name": "support-reply",
+    "cancel_running": true
   }
 }
 ```
@@ -208,13 +158,13 @@ An illustrative answer; ids, times and contents will differ:
   "id": 1,
   "jsonrpc": "2.0",
   "result": {
-    "flow": {
+    "automation": {
       "name": "weekly-issues",
-      "scope": "user",
-      "path": "~/.cluaiz/flows/weekly-issues.flow.yaml",
+      "project": "~/work/reports",
+      "path": "~/work/reports/.agents/automations/weekly-issues.yaml",
       "format": "yaml",
       "description": "Every Friday evening, a short report of the issues closed this week.",
-      "enabled": true,
+      "enabled": false,
       "triggers": [
         {
           "id": "schedule_0",
@@ -236,63 +186,15 @@ An illustrative answer; ids, times and contents will differ:
         "reports"
       ]
     },
-    "format": "yaml",
-    "text": "flow: cluaiz.flow/1\nname: weekly-issues\n…",
-    "definition": {
-      "flow": "cluaiz.flow/1",
-      "name": "weekly-issues",
-      "on": [
-        {
-          "schedule": "0 18 * * 5"
-        }
-      ],
-      "steps": [
-        {
-          "id": "closed",
-          "tool": "mcp:github/list_issues",
-          "with": {
-            "repo": "my/repo",
-            "state": "closed",
-            "closed_in_last_days": 7
-          }
-        },
-        {
-          "id": "report",
-          "ask": "Write a short weekly report of these closed issues.",
-          "with": {
-            "issues": "${{ steps.closed.output }}"
-          }
-        },
-        {
-          "tool": "mcp:notify/send",
-          "with": {
-            "text": "${{ steps.report.output }}"
-          }
-        }
-      ]
-    },
-    "triggers": [
-      {
-        "id": "schedule_0",
-        "kind": "schedule",
-        "status": "active",
-        "next_at": "2026-11-13T18:00:00+05:30",
-        "last_fired_at": "2026-11-06T18:00:00+05:30",
-        "last_error": null,
-        "skipped": 0
-      }
-    ]
+    "runs_cancelled": 0
   }
 }
 ```
 
 | Field | Meaning |
 |---|---|
-| `flow` | The summary (see `flows.list`) |
-| `format` | `json` or `yaml` |
-| `text` | The file's text |
-| `definition` | The flow as JSON |
-| `triggers[]` | `status`: `active`, `disabled`, `waiting_for_permission`, `error`; `next_at` for time triggers; `last_error` (such as a failing poll); `skipped` events dropped by `concurrency` or `filter` |
+| `automation` | The summary, `enabled: false` |
+| `runs_cancelled` | Runs cancelled |
 
 ## Errors and recovery
 
@@ -301,7 +203,7 @@ An illustrative answer; ids, times and contents will differ:
 | HTTP 401 | Missing or wrong token while authentication is on | Send the configured token |
 | `-32602` / `invalid_params` | Missing required fields, wrong types or unknown fields | Correct the request; do not retry it unchanged |
 | `-32002` / `forbidden` | The caller lacks the scope, owner role or roots; `data.needs` says which | Use an authorized caller |
-| `-32004` / `flow_not_found` | No flow with this name in the scope (or in either scope when `scope` is absent) | List flows with `flows.list`; check `scope` |
+| `-32004` / `automation_not_found` | No automation with this name in the current project | List automations with `automations.list`; check the current project (`workspace.get`) |
 
 ### Invalid-field example
 
@@ -311,7 +213,7 @@ Deliberately invalid: the extra field must be removed.
 {
   "jsonrpc": "2.0",
   "id": 90,
-  "method": "flows.get",
+  "method": "automations.disable",
   "params": {
     "name": "weekly-issues",
     "__unknown_option": true
@@ -342,7 +244,7 @@ import requests
 payload = json.loads(r'''{
   "id": 1,
   "jsonrpc": "2.0",
-  "method": "flows.get",
+  "method": "automations.disable",
   "params": {
     "name": "weekly-issues"
   }
@@ -367,7 +269,7 @@ Use an owner token only in a trusted client.
 const payload = {
   "id": 1,
   "jsonrpc": "2.0",
-  "method": "flows.get",
+  "method": "automations.disable",
   "params": {
     "name": "weekly-issues"
   }
@@ -386,12 +288,11 @@ console.log(reply.result);
 
 ## Limits, state and related operations
 
-Read-only. Secrets are never in a flow file, so the text can be shown as it is.
+Owner only. Disabling twice changes nothing. Webhook calls to a disabled automation get `404`.
 
-- [`flows.list`](flows.list.md): every flow
-- [`flows.save`](flows.save.md): change it
+- [`automations.enable`](automations.enable.md): the opposite
 - [Automation](../README.md)
 
 ## Implementation reference
 
-- Code: `automation/host/src/methods/files.rs` (the method) and `automation/core` (the format, checks and runner).
+- Code: `automation/host/src/methods/switch.rs` (the method) and `automation/host/src/triggers/` (what listens).

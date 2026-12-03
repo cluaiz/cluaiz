@@ -82,6 +82,20 @@
         },
         "type": "object"
       },
+      "AutomationVersion": {
+        "oneOf": [
+          {
+            "const": "original",
+            "description": "The automation as the earlier run had it",
+            "type": "string"
+          },
+          {
+            "const": "current",
+            "description": "The automation file as it is now",
+            "type": "string"
+          }
+        ]
+      },
       "Category": {
         "enum": [
           "chat",
@@ -99,20 +113,6 @@
           "model"
         ],
         "type": "string"
-      },
-      "FlowVersion": {
-        "oneOf": [
-          {
-            "const": "original",
-            "description": "The flow as the earlier run had it",
-            "type": "string"
-          },
-          {
-            "const": "current",
-            "description": "The flow file as it is now",
-            "type": "string"
-          }
-        ]
       },
       "FormatName": {
         "enum": [
@@ -139,14 +139,6 @@
             "type": "string"
           }
         ]
-      },
-      "ListScope": {
-        "enum": [
-          "project",
-          "user",
-          "all"
-        ],
-        "type": "string"
       },
       "ModelParams": {
         "additionalProperties": false,
@@ -263,13 +255,6 @@
       "RunConcurrency": {
         "enum": [
           "parallel"
-        ],
-        "type": "string"
-      },
-      "ScopeName": {
-        "enum": [
-          "project",
-          "user"
         ],
         "type": "string"
       },

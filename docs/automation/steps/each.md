@@ -71,7 +71,7 @@ With `batch`, one entry per group.
 
 - A list of more than `limits.result_in_memory` is read from its file as the loop goes; it is not
   held whole in memory.
-- Each item's step records are kept; `flows.run_get` returns them page by page.
+- Each item's step records are kept; `automations.run_get` returns them page by page.
 - Every item counts toward `limits.max_steps` (steps × items).
 - After a restart, finished items are not run again; the loop goes on from the first unfinished item.
 

@@ -1,5 +1,5 @@
 //! Triggers: what starts a run (docs/automation/triggers.md). This module is the part without
-//! clocks, folders or HTTP: which triggers a flow has, cron times and missed times, the checks
+//! clocks, folders or HTTP: which triggers an automation has, cron times and missed times, the checks
 //! every event passes (`filter`, `dedupe`, `inputs`), poll answers, file names and webhook
 //! signatures. Listening is the host's work.
 
@@ -10,7 +10,7 @@ pub mod state;
 pub mod timing;
 pub mod webhook;
 
-use crate::error::FlowError;
+use crate::error::AutomationError;
 use crate::expr::values::Zone;
 use crate::journal::Paths;
 use crate::refs;
@@ -18,7 +18,7 @@ use crate::run::Context;
 use chrono::{DateTime, SecondsFormat, Utc};
 use serde_json::{json, Map, Value};
 
-/// Kinds that start runs in this release. `tool` is checked and saved, and listens once flows
+/// Kinds that start runs in this release. `tool` is checked and saved, and listens once automations
 /// are offered as tools.
 pub const BUILT: &[&str] = &["manual", "schedule", "every", "webhook", "poll", "file", "engine", "event", "tool", "startup"];
 
@@ -67,7 +67,7 @@ impl Spec {
     }
 }
 
-/// The triggers of a flow, in the order of `on`
+/// The triggers of an automation, in the order of `on`
 pub fn specs(flow: &Value) -> Vec<Spec> {
     let kinds: Vec<&'static str> = crate::format::tables::TRIGGERS.iter().map(|t| t.key).collect();
     flow.get("on")
@@ -95,7 +95,7 @@ pub enum Admit {
     Duplicate,
 }
 
-/// The flow a trigger belongs to, for its kept state
+/// The automation a trigger belongs to, for its kept state
 pub struct Owner<'a> {
     pub paths: &'a Paths,
     pub scope: &'a str,
@@ -114,7 +114,7 @@ pub fn time_text(time: DateTime<Utc>) -> String {
 
 /// `filter`, then `dedupe`, then `inputs` (docs/automation/triggers.md#fields-every-trigger-may-have).
 /// `data` is what the kind brought; `kind`, `id` and `at` are added to it.
-pub fn admit(owner: &Owner, spec: &Spec, data: Value, now: DateTime<Utc>) -> Result<Admit, FlowError> {
+pub fn admit(owner: &Owner, spec: &Spec, data: Value, now: DateTime<Utc>) -> Result<Admit, AutomationError> {
     let mut trigger = match data {
         Value::Object(map) => map,
         Value::Null => Map::new(),
@@ -125,7 +125,7 @@ pub fn admit(owner: &Owner, spec: &Spec, data: Value, now: DateTime<Utc>) -> Res
     trigger.entry("at").or_insert_with(|| json!(time_text(now)));
     let trigger = Value::Object(trigger);
     let zone = Zone::parse(owner.flow.get("timezone").and_then(Value::as_str)).unwrap_or(Zone::Local);
-    let mut ctx = Context::new(Value::Null, trigger.clone(), Value::Null, zone, Map::new(), owner.paths.flows.clone());
+    let mut ctx = Context::new(Value::Null, trigger.clone(), Value::Null, zone, Map::new(), owner.paths.root());
     if let Some(filter) = spec.beside("filter") {
         if !ctx.decide(filter)? {
             return Ok(Admit::Filtered);
@@ -140,7 +140,7 @@ pub fn admit(owner: &Owner, spec: &Spec, data: Value, now: DateTime<Utc>) -> Res
     }
     let inputs = match spec.beside("inputs") {
         Some(inputs) => ctx.resolve(inputs)?,
-        // A flow called as a tool: the caller's arguments are its inputs
+        // An automation called as a tool: the caller's arguments are its inputs
         None if spec.kind == "tool" => trigger.get("arguments").cloned().unwrap_or(Value::Null),
         None => Value::Null,
     };

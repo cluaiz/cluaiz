@@ -24,7 +24,7 @@ pub fn check(flow: &Value, out: &mut Vec<Problem>) {
     let checker = Checker { all: &all };
     let top = flow.get("steps").and_then(Value::as_array).map(Vec::as_slice).unwrap_or_default();
     checker.list(top, None, "steps", "/steps", &HashSet::new(), &[], out);
-    // The flow's on_error runs after a failure: any top-level step may be read
+    // The automation's on_error runs after a failure: any top-level step may be read
     let top_ids: HashSet<String> = top.iter().enumerate().map(|(i, s)| id_of(s, None, "steps", i)).collect();
     if let Some(handlers) = flow.get("on_error").and_then(Value::as_array) {
         checker.list(handlers, None, "on_error", "/on_error", &top_ids, &["error"], out);

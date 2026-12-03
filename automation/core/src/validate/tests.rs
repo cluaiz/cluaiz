@@ -8,7 +8,7 @@ fn problems(flow: Value) -> Vec<(&'static str, String)> {
 }
 
 fn flow(steps: Value) -> Value {
-    json!({ "flow": "cluaiz.flow/1", "name": "t", "steps": steps })
+    json!({ "automation": "cluaiz.automation/1", "name": "t", "steps": steps })
 }
 
 #[test]
@@ -56,7 +56,7 @@ fn needs_and_cycles() {
 
 #[test]
 fn on_error_reads_error_and_output_reads_result() {
-    let found = problems(json!({ "flow": "cluaiz.flow/1", "name": "t",
+    let found = problems(json!({ "automation": "cluaiz.automation/1", "name": "t",
         "steps": [{ "id": "fetch", "tool": "mcp:shop/orders", "output": "${{ result.items }}", "on_error": [{ "set": { "why": "${{ error.message }}" } }] }],
         "on_error": [{ "ask": "Failed at ${{ error.step }} after ${{ steps.fetch.status }}" }],
         "outputs": { "orders": "${{ steps.fetch.output }}" } }));
@@ -65,7 +65,7 @@ fn on_error_reads_error_and_output_reads_result() {
 
 #[test]
 fn secrets() {
-    let found = problems(json!({ "flow": "cluaiz.flow/1", "name": "t", "secrets": ["SHOP"],
+    let found = problems(json!({ "automation": "cluaiz.automation/1", "name": "t", "secrets": ["SHOP"],
         "on": [{ "webhook": { "secret": "env:OTHER" } }],
         "steps": [{ "tool": "mcp:x/y", "settings": { "key": "env:SHOP" }, "with": { "token": "env:SHOP" } }] }));
     assert_eq!(found, vec![("unknown_secret", "/on/0/webhook/secret".into()), ("secret_in_text", "/steps/0/with/token".into())]);
@@ -74,7 +74,7 @@ fn secrets() {
 #[test]
 fn permissions_needed_and_missing() {
     let report = validate(
-        &json!({ "flow": "cluaiz.flow/1", "name": "t", "permissions": { "tools": ["mcp:github/*"] },
+        &json!({ "automation": "cluaiz.automation/1", "name": "t", "permissions": { "tools": ["mcp:github/*"] },
             "steps": [{ "tool": "mcp:github/list" }, { "call": "fs.read", "with": { "path": "~/Notes/a.md" } }, { "ask": "x" }, { "call": "tokens.create" }] }),
         None,
         &NoCatalog,
@@ -110,7 +110,7 @@ impl Catalog for Installed {
 #[test]
 fn nodes_against_what_is_installed() {
     let report = validate(
-        &json!({ "flow": "cluaiz.flow/1", "name": "t", "on": [{ "webhook": { "secret": "env:H" } }], "secrets": ["H"],
+        &json!({ "automation": "cluaiz.automation/1", "name": "t", "on": [{ "webhook": { "secret": "env:H" } }], "secrets": ["H"],
             "steps": [
                 { "tool": "mcp:github/create_isue" },
                 { "tool": "mcp:github/create_issue", "with": { "query": "x ${{ trigger.body.q }}" } },

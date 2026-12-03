@@ -1,5 +1,5 @@
-<!-- name: Flow expressions
-description: JSON expressions that decide when, if, switch and until in a flow, and compute values: every operator. -->
+<!-- name: Automation expressions
+description: JSON expressions that decide when, if, switch and until in an automation, and compute values: every operator. -->
 
 # Expressions
 
@@ -235,7 +235,7 @@ number (too large) is an error.
 
 Times are RFC 3339 text (`2026-11-10T18:30:00+05:30`). Durations are as in
 [Limits](limits.md#durations-and-sizes) (`90s`, `2h`, `7d`). Day-of-week and time-of-day operators use
-the flow's `timezone`, or the one given.
+the automation's `timezone`, or the one given.
 
 | Operator | Form | Gives | Example → result |
 | --- | --- | --- | --- |
@@ -255,10 +255,10 @@ the flow's `timezone`, or the one given.
 
 | Operator | Form | Gives |
 | --- | --- | --- |
-| `changed` | `{ changed: "path" }` | Whether the value at the path differs from its value in this flow's last **succeeded** run. `true` on the first run |
+| `changed` | `{ changed: "path" }` | Whether the value at the path differs from its value in this automation's last **succeeded** run. `true` on the first run |
 | `previous` | `{ previous: "path" }` | The value at the path in the last succeeded run, or `null` |
 
-Automation keeps, for each flow, the last values of the paths used in `changed` and `previous`
+Automation keeps, for each automation, the last values of the paths used in `changed` and `previous`
 (not the whole earlier run).
 
 ## Encoding
@@ -282,5 +282,5 @@ file, for example `steps[2].when.all[1].gt: cannot compare text with a number`.
 | Length of a text result | 10 MB |
 | Pattern length | 1,000 characters |
 
-`flows.validate` checks every expression's shape and operator names before a run; types are checked
+`automations.validate` checks every expression's shape and operator names before a run; types are checked
 as far as the schemas of inputs and tools allow, and fully when the expression runs.

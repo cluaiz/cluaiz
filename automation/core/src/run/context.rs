@@ -1,7 +1,7 @@
 //! The run's context: what references and expressions read (docs/automation/references.md#the-context).
 //! Steps are kept per list, so a step inside a branch or a loop item is seen only there.
 
-use crate::error::{FlowError, Kind};
+use crate::error::{AutomationError, Kind};
 use crate::expr::values::{format_time, Zone};
 use crate::expr::{Env, Evaluator, Source};
 use crate::refs::{self, Piece, Segment};
@@ -25,13 +25,13 @@ pub struct Context {
     pub previous: Map<String, Value>,
     /// Paths read by `changed` / `previous` in this run, kept when it succeeds
     pub watched: Vec<(String, Value)>,
-    /// The flows folder: file references are relative to it
-    pub flows_dir: PathBuf,
+    /// The folder run folders are in: file references (`$file`) are relative to it
+    pub files_root: PathBuf,
 }
 
 impl Context {
-    pub fn new(inputs: Value, trigger: Value, run: Value, zone: Zone, previous: Map<String, Value>, flows_dir: PathBuf) -> Self {
-        Self { inputs, trigger, run, vars: Value::Object(Map::new()), scopes: vec![Map::new()], locals: Vec::new(), zone, previous, watched: Vec::new(), flows_dir }
+    pub fn new(inputs: Value, trigger: Value, run: Value, zone: Zone, previous: Map<String, Value>, files_root: PathBuf) -> Self {
+        Self { inputs, trigger, run, vars: Value::Object(Map::new()), scopes: vec![Map::new()], locals: Vec::new(), zone, previous, watched: Vec::new(), files_root }
     }
 
     pub fn push_scope(&mut self) {
@@ -67,7 +67,7 @@ impl Context {
 
     /// The file a file reference names
     pub fn file_path(&self, reference: &Value) -> Option<PathBuf> {
-        reference.get("$file").and_then(Value::as_str).map(|relative| self.flows_dir.join(relative))
+        reference.get("$file").and_then(Value::as_str).map(|relative| self.files_root.join(relative))
     }
 
     /// Reads a JSON file reference, to go on into it with a path
@@ -122,7 +122,7 @@ impl Context {
         }
     }
 
-    fn evaluate(&mut self, expression: &Value, decide: bool) -> Result<Value, FlowError> {
+    fn evaluate(&mut self, expression: &Value, decide: bool) -> Result<Value, AutomationError> {
         let previous = std::mem::take(&mut self.previous);
         let outcome = {
             let env = Env { root: &*self, zone: self.zone, now: Utc::now(), previous: Some(&previous) };
@@ -133,16 +133,16 @@ impl Context {
         self.previous = previous;
         let (value, watched) = outcome;
         self.watched.extend(watched);
-        value.map_err(|e| FlowError::new(Kind::Expression, e.to_string()))
+        value.map_err(|e| AutomationError::new(Kind::Expression, e.to_string()))
     }
 
     /// A decision: `when`, `if`, a case's `when`
-    pub fn decide(&mut self, expression: &Value) -> Result<bool, FlowError> {
+    pub fn decide(&mut self, expression: &Value) -> Result<bool, AutomationError> {
         Ok(self.evaluate(expression, true)? == Value::Bool(true))
     }
 
     /// A value with references and `{ expr: … }` worked out
-    pub fn resolve(&mut self, value: &Value) -> Result<Value, FlowError> {
+    pub fn resolve(&mut self, value: &Value) -> Result<Value, AutomationError> {
         match value {
             Value::String(text) if text.contains("${{") => self.template(text),
             Value::Array(items) => items.iter().map(|v| self.resolve(v)).collect::<Result<_, _>>().map(Value::Array),
@@ -159,10 +159,10 @@ impl Context {
     }
 
     /// A string: a string that is one reference keeps the value's type; others become text
-    pub fn template(&mut self, text: &str) -> Result<Value, FlowError> {
-        let pieces = refs::split_template(text).map_err(|m| FlowError::new(Kind::Expression, m))?;
-        let read = |path: &str| -> Result<Value, FlowError> {
-            let segments = refs::parse_path(path).map_err(|m| FlowError::new(Kind::Expression, m))?;
+    pub fn template(&mut self, text: &str) -> Result<Value, AutomationError> {
+        let pieces = refs::split_template(text).map_err(|m| AutomationError::new(Kind::Expression, m))?;
+        let read = |path: &str| -> Result<Value, AutomationError> {
+            let segments = refs::parse_path(path).map_err(|m| AutomationError::new(Kind::Expression, m))?;
             Ok(self.read_path(&segments))
         };
         if let [Piece::Ref(path)] = pieces.as_slice() {

@@ -1,6 +1,6 @@
-//! Listening for the triggers of enabled flows (docs/automation/triggers.md): clocks, polls,
-//! folders, webhooks and Engine events. Every event goes through [`fire`], which checks the flow,
-//! its permissions and the trigger's `filter` / `dedupe`, then starts a run as `flows.run` does.
+//! Listening for the triggers of enabled automations (docs/automation/triggers.md): clocks, polls,
+//! folders, webhooks and Engine events. Every event goes through [`fire`], which checks the automation,
+//! its permissions and the trigger's `filter` / `dedupe`, then starts a run as `automations.run` does.
 
 mod clock;
 mod events;
@@ -12,7 +12,6 @@ pub use events::listen;
 use crate::service::{self, concurrency, Launch, Launched, Service};
 use cluaiz_automation::journal::Paths;
 use cluaiz_automation::run::prepare_inputs;
-use cluaiz_automation::store::Scope;
 use cluaiz_automation::trigger::webhook::Hook;
 use cluaiz_automation::trigger::{self, state, state::Count, Admit, Owner};
 use cluaiz_automation::validate;
@@ -21,10 +20,10 @@ use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
-/// Webhook requests one flow takes per minute (*proposed*)
+/// Webhook requests one automation takes per minute (*proposed*)
 const HOOKS_PER_MINUTE: u32 = 60;
 
-/// What a trigger is doing now, for `flows.get` and `flows.list`
+/// What a trigger is doing now, for `automations.get` and `automations.list`
 #[derive(Debug, Clone)]
 pub struct Live {
     /// `active`, `disabled`, `waiting_for_permission`, `error`, `not_built`, `manual`
@@ -42,7 +41,7 @@ impl Live {
     }
 }
 
-/// The live state of one flow's triggers, shared with the tasks that listen for them
+/// The live state of one automation's triggers, shared with the tasks that listen for them
 pub type LiveMap = Arc<Mutex<HashMap<String, Live>>>;
 
 pub fn set_live(live: &LiveMap, id: &str, change: impl FnOnce(&mut Live)) {
@@ -56,7 +55,7 @@ struct Active {
     hooks: Vec<(String, Hook)>,
     /// Trigger id → Engine event name
     engine: Vec<(String, String)>,
-    /// Trigger id → the name of a flow's `emit` it starts on
+    /// Trigger id → the name of an automation's `emit` it starts on
     emits: Vec<(String, String)>,
 }
 
@@ -69,14 +68,19 @@ impl Drop for Active {
 #[derive(Default)]
 pub struct Triggers {
     active: Mutex<HashMap<String, Active>>,
-    /// Webhook requests this minute, per flow
+    /// Webhook requests this minute, per automation
     rate: Mutex<HashMap<String, (i64, u32)>>,
-    /// Flows are loaded and listening (webhooks answer `automation_starting` before)
+    /// Automations are loaded and listening (webhooks answer `automation_starting` before)
     pub ready: AtomicBool,
 }
 
-fn key(scope: Scope, name: &str) -> String {
-    format!("{}/{name}", scope.as_str())
+/// `<project>/<name>`: the project folder and the automation's name
+fn key(scope: &str, name: &str) -> String {
+    format!("{scope}/{name}")
+}
+
+fn split_key(key: &str) -> Option<(String, String)> {
+    key.rsplit_once('/').map(|(s, n)| (s.to_string(), n.to_string()))
 }
 
 /// What became of one event
@@ -86,9 +90,9 @@ pub enum Fired {
     Duplicate,
     /// `concurrency: skip` and a run is going, or the queue is full
     Skipped(String),
-    /// The flow is no longer enabled, or has no such trigger
+    /// The automation is no longer enabled, or has no such trigger
     Gone,
-    /// The flow cannot run now (errors, permissions, inputs)
+    /// The automation cannot run now (errors, permissions, inputs)
     Failed(String),
 }
 
@@ -97,15 +101,15 @@ impl Triggers {
         self.active.lock().unwrap_or_else(|e| e.into_inner())
     }
 
-    pub fn stop(&self, scope: Scope, name: &str) {
+    pub fn stop(&self, scope: &str, name: &str) {
         self.active().remove(&key(scope, name));
     }
 
-    /// Each trigger of a flow with its live state and what it kept (counters, last error)
-    pub fn statuses(&self, paths: &Paths, scope: Scope, flow: &Value, enabled: bool) -> Vec<Value> {
+    /// Each trigger of an automation with its live state and what it kept (counters, last error)
+    pub fn statuses(&self, paths: &Paths, scope: &str, flow: &Value, enabled: bool) -> Vec<Value> {
         let name = flow.get("name").and_then(Value::as_str).unwrap_or_default();
         let live: HashMap<String, Live> = self.active().get(&key(scope, name)).map(|a| a.live.lock().unwrap_or_else(|e| e.into_inner()).clone()).unwrap_or_default();
-        let owner = Owner { paths, scope: scope.as_str(), flow };
+        let owner = Owner { paths, scope, flow };
         let kept = state::read(&owner);
         trigger::specs(flow)
             .iter()
@@ -133,12 +137,16 @@ impl Triggers {
             .collect()
     }
 
-    /// The webhook at `/v1/hooks/<name>[/<trigger>]`: the project's flow first. Without a trigger
-    /// id, only a flow with one webhook answers.
-    pub fn hook(&self, name: &str, trigger: Option<&str>) -> Option<(Scope, String, Hook)> {
+    /// The webhook at `/v1/hooks/<name>[/<trigger>]`: the project's automation first. Without a trigger
+    /// id, only an automation with one webhook answers.
+    pub fn hook(&self, name: &str, trigger: Option<&str>) -> Option<(String, String, Hook)> {
         let active = self.active();
-        [Scope::Project, Scope::User].into_iter().find_map(|scope| {
-            let hooks = &active.get(&key(scope, name))?.hooks;
+        active.iter().find_map(|(flow_key, flow)| {
+            let (scope, flow_name) = split_key(flow_key)?;
+            if flow_name != name {
+                return None;
+            }
+            let hooks = &flow.hooks;
             let (id, hook) = match trigger {
                 Some(id) => hooks.iter().find(|(h, _)| h == id)?,
                 None if hooks.len() == 1 => &hooks[0],
@@ -148,33 +156,33 @@ impl Triggers {
         })
     }
 
-    /// Flows waiting for an Engine event: (scope, flow, trigger id)
-    pub fn listening_for(&self, event: &str) -> Vec<(Scope, String, String)> {
+    /// Automations waiting for an Engine event: (scope, automation, trigger id)
+    pub fn listening_for(&self, event: &str) -> Vec<(String, String, String)> {
         let active = self.active();
         let mut out = Vec::new();
         for (flow_key, flow) in active.iter() {
-            let Some((scope, name)) = flow_key.split_once('/').and_then(|(s, n)| Some((Scope::parse(s)?, n.to_string()))) else { continue };
-            out.extend(flow.engine.iter().filter(|(_, e)| e == event).map(|(id, _)| (scope, name.clone(), id.clone())));
+            let Some((scope, name)) = split_key(flow_key) else { continue };
+            out.extend(flow.engine.iter().filter(|(_, e)| e == event).map(|(id, _)| (scope.clone(), name.clone(), id.clone())));
         }
         out
     }
 
-    /// Flows that start on a flow's `emit` of `name`: (scope, flow, trigger id). A flow never
-    /// starts on its own events, so an event cannot start the flow that sends it again and again.
-    pub fn listening_for_emit(&self, name: &str, from_scope: Scope, from_flow: &str) -> Vec<(Scope, String, String)> {
+    /// Automations that start on an automation's `emit` of `name`: (scope, automation, trigger id). An automation never
+    /// starts on its own events, so an event cannot start the automation that sends it again and again.
+    pub fn listening_for_emit(&self, name: &str, from_scope: &str, from_flow: &str) -> Vec<(String, String, String)> {
         let active = self.active();
         let mut out = Vec::new();
         for (flow_key, flow) in active.iter() {
-            let Some((scope, flow_name)) = flow_key.split_once('/').and_then(|(s, n)| Some((Scope::parse(s)?, n.to_string()))) else { continue };
+            let Some((scope, flow_name)) = split_key(flow_key) else { continue };
             if scope == from_scope && flow_name == from_flow {
                 continue;
             }
-            out.extend(flow.emits.iter().filter(|(_, e)| e == name).map(|(id, _)| (scope, flow_name.clone(), id.clone())));
+            out.extend(flow.emits.iter().filter(|(_, e)| e == name).map(|(id, _)| (scope.clone(), flow_name.clone(), id.clone())));
         }
         out
     }
 
-    /// One more webhook request for this flow this minute; `false` past the limit
+    /// One more webhook request for this automation this minute; `false` past the limit
     pub fn take_hook_turn(&self, name: &str) -> bool {
         let minute = chrono::Utc::now().timestamp() / 60;
         let mut rate = self.rate.lock().unwrap_or_else(|e| e.into_inner());
@@ -187,29 +195,30 @@ impl Triggers {
     }
 }
 
-/// Starts listening for every flow's triggers (at start: `startup` triggers run once)
+/// Starts listening for every automation's triggers (at start: `startup` triggers run once)
 pub async fn sync_all(service: &Arc<Service>, startup: bool) {
     let store = service.store().await;
-    for file in store.list(None) {
-        sync(service, file.scope, &file.name, startup).await;
+    for file in store.list() {
+        sync(service, &file.name, startup).await;
     }
     service.triggers.ready.store(true, Ordering::Relaxed);
 }
 
-/// Listens for one flow's triggers as its file and settings say now: after a save, an enable or
+/// Listens for one automation's triggers as its file and settings say now: after a save, an enable or
 /// a disable. Old listeners stop first.
-pub async fn sync(service: &Arc<Service>, scope: Scope, name: &str, startup: bool) {
-    service.triggers.stop(scope, name);
+pub async fn sync(service: &Arc<Service>, name: &str, startup: bool) {
     let store = service.store().await;
-    let Some(file) = store.find(name, Some(scope)) else { return };
+    let scope = store.scope();
+    service.triggers.stop(&scope, name);
+    let Some(file) = store.find(name) else { return };
     let live: LiveMap = Arc::new(Mutex::new(HashMap::new()));
     let mut active = Active { tasks: Vec::new(), live: live.clone(), hooks: Vec::new(), engine: Vec::new(), emits: Vec::new() };
     let Ok(flow) = file.flow else {
-        service.triggers.active().insert(key(scope, name), active);
+        service.triggers.active().insert(key(&scope, name), active);
         return;
     };
     let specs = trigger::specs(&flow);
-    let settings = store.settings(scope, name);
+    let settings = store.settings(name);
     let set_all = |status: Live| {
         let mut map = live.lock().unwrap_or_else(|e| e.into_inner());
         for spec in &specs {
@@ -221,9 +230,9 @@ pub async fn sync(service: &Arc<Service>, scope: Scope, name: &str, startup: boo
     if settings["enabled"].as_bool() != Some(true) {
         set_all(Live::new("disabled"));
     } else if !report.valid {
-        set_all(Live::error("the flow has errors; flows.validate lists them"));
+        set_all(Live::error("the automation has errors; automations.validate lists them"));
     } else if service::unconfirmed(&flow, &report.permissions_needed, &settings["permissions"]).is_some() {
-        set_all(Live { status: "waiting_for_permission", next_at: None, message: Some("the file asks for permissions not confirmed; flows.enable with permissions_confirmed".into()) });
+        set_all(Live { status: "waiting_for_permission", next_at: None, message: Some("the file asks for permissions not confirmed; automations.enable with permissions_confirmed".into()) });
     } else {
         let switched_off: Vec<&str> = settings["disabled_triggers"].as_array().map(|a| a.iter().filter_map(Value::as_str).collect()).unwrap_or_default();
         let permissions = settings["permissions"].clone();
@@ -237,7 +246,7 @@ pub async fn sync(service: &Arc<Service>, scope: Scope, name: &str, startup: boo
                 set_live(&live, &id, |l| *l = Live::new("disabled"));
                 continue;
             }
-            let at = Place { service: service.clone(), scope, name: name.to_string(), live: live.clone(), id: id.clone() };
+            let at = Place { service: service.clone(), scope: scope.clone(), name: name.to_string(), live: live.clone(), id: id.clone() };
             set_live(&live, &id, |l| *l = Live::new("active"));
             match spec.kind {
                 "manual" => set_live(&live, &id, |l| *l = Live::new("manual")),
@@ -257,14 +266,15 @@ pub async fn sync(service: &Arc<Service>, scope: Scope, name: &str, startup: boo
             }
         }
     }
-    service.triggers.active().insert(key(scope, name), active);
+    service.triggers.active().insert(key(&scope, name), active);
 }
 
-/// Where a listening task reports: its flow and trigger
+/// Where a listening task reports: its automation and trigger
 #[derive(Clone)]
 pub struct Place {
     pub service: Arc<Service>,
-    pub scope: Scope,
+    /// The project folder of the automation
+    pub scope: String,
     pub name: String,
     pub live: LiveMap,
     pub id: String,
@@ -276,7 +286,7 @@ impl Place {
     }
 
     pub async fn fire(&self, data: Value) -> Fired {
-        let fired = fire(&self.service, self.scope, &self.name, &self.id, data).await;
+        let fired = fire(&self.service, &self.scope, &self.name, &self.id, data).await;
         if let Fired::Failed(message) = &fired {
             tracing::warn!("Automation: trigger {} of {} did not start a run: {message}", self.id, self.name);
         }
@@ -284,18 +294,18 @@ impl Place {
     }
 }
 
-/// One event of a trigger: the flow is read again, checked, and a run starts if every check passes
-pub async fn fire(service: &Arc<Service>, scope: Scope, name: &str, id: &str, data: Value) -> Fired {
-    let store = service.store().await;
-    let Some(file) = store.find(name, Some(scope)) else { return Fired::Gone };
+/// One event of a trigger: the automation is read again, checked, and a run starts if every check passes
+pub async fn fire(service: &Arc<Service>, scope: &str, name: &str, id: &str, data: Value) -> Fired {
+    let store = service.store_at(scope);
+    let Some(file) = store.find(name) else { return Fired::Gone };
     let Ok(flow) = file.flow else { return Fired::Gone };
-    let settings = store.settings(scope, name);
+    let settings = store.settings(name);
     let switched_off = settings["disabled_triggers"].as_array().is_some_and(|a| a.iter().any(|t| t == id));
     let Some(spec) = trigger::specs(&flow).into_iter().find(|s| s.id == id) else { return Fired::Gone };
     if settings["enabled"].as_bool() != Some(true) || switched_off || !spec.enabled() {
         return Fired::Gone;
     }
-    let owner = Owner { paths: &service.paths, scope: scope.as_str(), flow: &flow };
+    let owner = Owner { paths: &service.paths, scope, flow: &flow };
     let failed = |message: String| {
         state::failed(&owner, id, &message);
         Fired::Failed(message)
@@ -303,7 +313,7 @@ pub async fn fire(service: &Arc<Service>, scope: Scope, name: &str, id: &str, da
     let catalog = service.snapshot().await;
     let report = validate::validate(&flow, Some(name), &catalog);
     if !report.valid {
-        return failed("the flow has errors; flows.validate lists them".into());
+        return failed("the automation has errors; automations.validate lists them".into());
     }
     if service::unconfirmed(&flow, &report.permissions_needed, &settings["permissions"]).is_some() {
         return failed("the file asks for permissions the owner has not confirmed".into());
@@ -325,7 +335,7 @@ pub async fn fire(service: &Arc<Service>, scope: Scope, name: &str, id: &str, da
     }
     let mode = concurrency(&flow);
     let flow_dir = file.path.parent().map(std::path::PathBuf::from);
-    let launch = Launch { flow: flow.clone(), scope, permissions: settings["permissions"].clone(), inputs, trigger: trigger_data, dry_run: false, mocks: Default::default(), mode, principal: "owner".into(), parent: Value::Null, flow_dir };
+    let launch = Launch { flow: flow.clone(), scope: scope.to_string(), permissions: settings["permissions"].clone(), inputs, trigger: trigger_data, dry_run: false, mocks: Default::default(), mode, principal: "owner".into(), parent: Value::Null, flow_dir };
     match service.launch(service.runner(catalog), launch) {
         Ok(launched) => {
             state::count(&owner, id, Count::Runs);

@@ -1,5 +1,5 @@
-//! Flow files and what the user decided about them (docs/automation/file.md#where-flows-are-kept).
-//! A flow is named by `name` and `scope`; without a scope the project's flow is found first.
+//! Automation files of a project and what the user decided about them
+//! (docs/automation/file.md#where-automations-are-kept). Automations live only in projects.
 
 use crate::format::{parse_text, Format};
 use crate::journal::Paths;
@@ -7,64 +7,45 @@ use crate::problem::Problem;
 use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Scope {
-    Project,
-    User,
-}
-
-impl Scope {
-    pub fn parse(text: &str) -> Option<Scope> {
-        match text {
-            "project" => Some(Scope::Project),
-            "user" => Some(Scope::User),
-            _ => None,
-        }
-    }
-    pub fn as_str(self) -> &'static str {
-        match self {
-            Scope::Project => "project",
-            Scope::User => "user",
-        }
-    }
-}
-
-/// A flow file as it is on disk
+/// An automation file as it is on disk
 #[derive(Debug, Clone)]
-pub struct FlowFile {
+pub struct AutomationFile {
     pub name: String,
-    pub scope: Scope,
     pub path: PathBuf,
     pub format: Format,
     pub text: String,
-    /// The parsed flow, or why it does not parse
+    /// The parsed automation, or why it does not parse
     pub flow: Result<Value, Problem>,
     pub modified: Option<std::time::SystemTime>,
 }
 
+/// The automations of one project: `<project>/.agents/automations/<name>.yaml` (or `.json`)
 pub struct Store {
-    /// `<Cluaiz folder>/flows`
-    pub user: PathBuf,
-    /// `<project>/.agents/flows`, when there is a current project
-    pub project: Option<PathBuf>,
+    /// The project folder; its text is the `scope` of its automations and their runs
+    pub project: PathBuf,
     pub paths: Paths,
 }
 
 impl Store {
-    pub fn new(paths: Paths, project_root: Option<&Path>) -> Self {
-        Self { user: paths.flows.clone(), project: project_root.map(|root| root.join(".agents").join("flows")), paths }
+    pub fn new(paths: Paths, project: &Path) -> Self {
+        // One spelling per folder: a Windows path made canonical (`\\?\C:\…`) is the same project
+        let text = project.display().to_string();
+        let project = PathBuf::from(text.strip_prefix(r"\\?\").unwrap_or(&text));
+        Self { project, paths }
     }
 
-    pub fn dir(&self, scope: Scope) -> Option<&Path> {
-        match scope {
-            Scope::User => Some(&self.user),
-            Scope::Project => self.project.as_deref(),
-        }
+    /// The project, as runs and state name it
+    pub fn scope(&self) -> String {
+        self.project.display().to_string()
     }
 
-    fn read_dir(&self, scope: Scope) -> Vec<FlowFile> {
-        let Some(dir) = self.dir(scope) else { return Vec::new() };
-        let mut out: Vec<FlowFile> = std::fs::read_dir(dir)
+    pub fn dir(&self) -> PathBuf {
+        self.project.join(".agents").join("automations")
+    }
+
+    /// The automations of the project, by name
+    pub fn list(&self) -> Vec<AutomationFile> {
+        let mut out: Vec<AutomationFile> = std::fs::read_dir(self.dir())
             .into_iter()
             .flatten()
             .flatten()
@@ -73,42 +54,26 @@ impl Store {
                 let file_name = entry.file_name().to_string_lossy().to_string();
                 let (format, name) = Format::of_file(&file_name)?;
                 let text = std::fs::read_to_string(entry.path()).ok()?;
-                Some(FlowFile {
-                    name: name.to_string(),
-                    scope,
-                    path: entry.path(),
-                    format,
-                    flow: parse_text(&text, format),
-                    text,
-                    modified: entry.metadata().and_then(|m| m.modified()).ok(),
-                })
+                Some(AutomationFile { name: name.to_string(), path: entry.path(), format, flow: parse_text(&text, format), text, modified: entry.metadata().and_then(|m| m.modified()).ok() })
             })
             .collect();
         out.sort_by(|a, b| a.name.cmp(&b.name));
         out
     }
 
-    /// The flows of one scope, or of both (the project's first)
-    pub fn list(&self, scope: Option<Scope>) -> Vec<FlowFile> {
-        match scope {
-            Some(scope) => self.read_dir(scope),
-            None => [Scope::Project, Scope::User].into_iter().flat_map(|s| self.read_dir(s)).collect(),
-        }
+    pub fn find(&self, name: &str) -> Option<AutomationFile> {
+        self.list().into_iter().find(|f| f.name == name)
     }
 
-    pub fn find(&self, name: &str, scope: Option<Scope>) -> Option<FlowFile> {
-        self.list(scope).into_iter().find(|f| f.name == name)
-    }
-
-    /// Writes the text as `<name>.flow.<format>`; another format of the same name is removed
-    pub fn save(&self, scope: Scope, name: &str, format: Format, text: &str) -> std::io::Result<PathBuf> {
-        let dir = self.dir(scope).ok_or_else(|| std::io::Error::new(std::io::ErrorKind::NotFound, "there is no current project"))?;
-        std::fs::create_dir_all(dir)?;
+    /// Writes the text as `<name>.<format>`; another format of the same name is removed
+    pub fn save(&self, name: &str, format: Format, text: &str) -> std::io::Result<PathBuf> {
+        let dir = self.dir();
+        std::fs::create_dir_all(&dir)?;
         let path = dir.join(format!("{name}{}", format.suffix()));
         let temporary = path.with_extension("tmp");
         std::fs::write(&temporary, text)?;
         std::fs::rename(&temporary, &path)?;
-        for other in [".flow.json", ".flow.yaml", ".flow.yml"] {
+        for other in [".json", ".yaml", ".yml"] {
             let old = dir.join(format!("{name}{other}"));
             if old != path && old.exists() {
                 std::fs::remove_file(old)?;
@@ -117,33 +82,33 @@ impl Store {
         Ok(path)
     }
 
-    pub fn remove(&self, file: &FlowFile) -> std::io::Result<()> {
+    pub fn remove(&self, file: &AutomationFile) -> std::io::Result<()> {
         std::fs::remove_file(&file.path)
     }
 
-    fn settings_path(&self, scope: Scope, name: &str) -> PathBuf {
-        self.paths.state_dir(scope.as_str(), name).join("flow.json")
+    fn settings_path(&self, name: &str) -> PathBuf {
+        self.paths.state_dir(&self.scope(), name).join("settings.json")
     }
 
     /// What the user decided: `{ enabled, permissions, hash }`
-    pub fn settings(&self, scope: Scope, name: &str) -> Value {
-        crate::journal::read_json(&self.settings_path(scope, name)).unwrap_or_else(|| json!({ "enabled": false, "permissions": null }))
+    pub fn settings(&self, name: &str) -> Value {
+        crate::journal::read_json(&self.settings_path(name)).unwrap_or_else(|| json!({ "enabled": false, "permissions": null }))
     }
 
-    pub fn set_settings(&self, scope: Scope, name: &str, settings: &Value) -> std::io::Result<()> {
-        let path = self.settings_path(scope, name);
+    pub fn set_settings(&self, name: &str, settings: &Value) -> std::io::Result<()> {
+        let path = self.settings_path(name);
         if let Some(dir) = path.parent() {
             std::fs::create_dir_all(dir)?;
         }
         std::fs::write(path, serde_json::to_vec_pretty(settings).unwrap_or_default())
     }
 
-    pub fn forget(&self, scope: Scope, name: &str) {
-        let _ = std::fs::remove_dir_all(self.paths.state_dir(scope.as_str(), name));
+    pub fn forget(&self, name: &str) {
+        let _ = std::fs::remove_dir_all(self.paths.state_dir(&self.scope(), name));
     }
 }
 
-/// The flow text with `permissions` written into it. JSON is written again from the value. YAML
+/// The automation text with `permissions` written into it. JSON is written again from the value. YAML
 /// keeps the text as sent, comments too: its top-level `permissions:` block is replaced, or one is
 /// added at the end. Only when that does not read back as intended is the YAML written again.
 pub fn with_permissions(text: &str, format: Format, flow: &Value, permissions: &Value) -> String {
@@ -178,27 +143,29 @@ mod tests {
     use super::*;
 
     #[test]
-    fn project_first_and_one_format_per_name() {
+    fn one_format_per_name_in_the_project() {
         let dir = tempfile::tempdir().unwrap();
-        let paths = Paths { flows: dir.path().join("home").join("flows") };
-        let store = Store::new(paths, Some(&dir.path().join("project")));
-        store.save(Scope::User, "news", Format::Json, "{\"flow\":\"cluaiz.flow/1\",\"name\":\"news\",\"steps\":[]}").unwrap();
-        store.save(Scope::Project, "news", Format::Yaml, "flow: cluaiz.flow/1\nname: news\nsteps: []\n").unwrap();
-        assert_eq!(store.find("news", None).unwrap().scope, Scope::Project);
-        assert_eq!(store.find("news", Some(Scope::User)).unwrap().format, Format::Json);
-        store.save(Scope::User, "news", Format::Yaml, "flow: cluaiz.flow/1\nname: news\nsteps: []\n").unwrap();
-        assert_eq!(store.list(Some(Scope::User)).len(), 1);
+        let paths = Paths::folder(dir.path().join("runs"));
+        let store = Store::new(paths, &dir.path().join("project"));
+        store.save("news", Format::Json, "{\"automation\":\"cluaiz.automation/1\",\"name\":\"news\",\"steps\":[]}").unwrap();
+        assert_eq!(store.find("news").unwrap().format, Format::Json);
+        store.save("news", Format::Yaml, "automation: cluaiz.automation/1
+name: news
+steps: []
+").unwrap();
+        assert_eq!(store.list().len(), 1);
+        assert!(dir.path().join("project/.agents/automations/news.yaml").is_file());
     }
 
     #[test]
     fn permissions_are_written_into_the_text() {
-        let text = "# my flow\nflow: cluaiz.flow/1\nname: n\nsteps: [{ set: {} }]\n";
+        let text = "# my automation\nflow: cluaiz.automation/1\nname: n\nsteps: [{ set: {} }]\n";
         let flow = parse_text(text, Format::Yaml).unwrap();
         let out = with_permissions(text, Format::Yaml, &flow, &json!({ "tools": ["mcp:x/*"] }));
-        assert!(out.starts_with("# my flow\n"), "{out}");
+        assert!(out.starts_with("# my automation\n"), "{out}");
         assert_eq!(parse_text(&out, Format::Yaml).unwrap()["permissions"], json!({ "tools": ["mcp:x/*"] }));
         // An existing block is replaced where it is; the comments around it stay
-        let text = "# top\nflow: cluaiz.flow/1\nname: n\npermissions:\n  folders: [\"~/a\"]\n# steps follow\nsteps: [{ set: {} }]\n";
+        let text = "# top\nflow: cluaiz.automation/1\nname: n\npermissions:\n  folders: [\"~/a\"]\n# steps follow\nsteps: [{ set: {} }]\n";
         let flow = parse_text(text, Format::Yaml).unwrap();
         let wanted = json!({ "folders": ["~/a"], "methods": ["fs.read"] });
         let out = with_permissions(text, Format::Yaml, &flow, &wanted);

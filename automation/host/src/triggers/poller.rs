@@ -1,4 +1,4 @@
-//! `poll`: every N minutes run the tool or method as the flow, and start a run when the answer
+//! `poll`: every N minutes run the tool or method as the automation, and start a run when the answer
 //! has something new. A failing poll is recorded on the trigger and tried again next time.
 
 use super::clock::wait_until;
@@ -14,10 +14,10 @@ use serde_json::{json, Value};
 
 pub async fn run(at: Place, spec: Spec, flow: Value, permissions: Value) {
     let paths = at.service.paths.clone();
-    let owner = Owner { paths: &paths, scope: at.scope.as_str(), flow: &flow };
+    let owner = Owner { paths: &paths, scope: &at.scope, flow: &flow };
     let every = spec.text("every").and_then(|e| parse_duration(e).ok()).unwrap_or(cluaiz_automation::trigger::MIN_INTERVAL_MS).max(cluaiz_automation::trigger::MIN_INTERVAL_MS);
     let zone = Zone::parse(flow.get("timezone").and_then(Value::as_str)).unwrap_or(Zone::Local);
-    let run = RunInfo { flow: at.name.clone(), scope: at.scope.as_str().to_string(), run_id: format!("poll_{}", at.id), permissions, flow_dir: None };
+    let run = RunInfo { flow: at.name.clone(), scope: at.scope.clone(), run_id: format!("poll_{}", at.id), permissions, flow_dir: None };
     loop {
         let started = Utc::now();
         let door = EngineDoor { state: at.service.state.clone(), catalog: at.service.snapshot().await };

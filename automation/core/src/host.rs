@@ -2,7 +2,7 @@
 //! [`StepHost`] with the Engine's public doors (CEP methods, the chat pipeline), so every step is
 //! checked by the Engine's scopes, folders and approvals and written to its audit log.
 
-use crate::error::FlowError;
+use crate::error::AutomationError;
 use async_trait::async_trait;
 use serde_json::Value;
 
@@ -12,9 +12,9 @@ pub struct RunInfo {
     pub flow: String,
     pub scope: String,
     pub run_id: String,
-    /// The flow's `permissions` (as confirmed by the user)
+    /// The automation's `permissions` (as confirmed by the user)
     pub permissions: Value,
-    /// The folder of the flow's file, when known
+    /// The folder of the automation's file, when known
     pub flow_dir: Option<std::path::PathBuf>,
 }
 
@@ -103,7 +103,7 @@ pub struct AskAnswer {
 #[derive(Debug, Clone, Default)]
 pub struct OwnerQuestion {
     pub question: String,
-    /// Where in the flow it is asked (for the user's list)
+    /// Where in the automation it is asked (for the user's list)
     pub target: String,
     /// What the user should see to decide
     pub details: Value,
@@ -118,24 +118,24 @@ pub struct OwnerAnswer {
     pub note: Option<String>,
 }
 
-/// Something that happened: an Engine event, or a flow's `emit`
+/// Something that happened: an Engine event, or an automation's `emit`
 #[derive(Debug, Clone)]
 pub struct HostEvent {
     pub name: String,
     pub data: Value,
-    /// `{ flow, run_id }` for an `emit`; `null` for an Engine event
+    /// `{ automation, run_id }` for an `emit`; `null` for an Engine event
     pub from: Value,
 }
 
-/// A `run` step: another flow
+/// A `run` step: another automation
 #[derive(Debug, Clone)]
-pub struct FlowCall {
+pub struct AutomationCall {
+    /// An automation of the same project
     pub name: String,
-    pub scope: Option<String>,
     pub inputs: Value,
     /// Wait for its outputs, or only start it
     pub wait: bool,
-    /// `{ flow, scope, run_id, depth }` of the run that asks
+    /// `{ automation, scope, run_id, depth }` of the run that asks
     pub parent: Value,
     /// The other run has no side effects either
     pub dry_run: bool,
@@ -144,7 +144,7 @@ pub struct FlowCall {
 /// A `code` step: a WebAssembly module
 #[derive(Debug, Clone)]
 pub struct CodeCall {
-    /// A `.wasm` file next to the flow file, or `plugin:<name>`
+    /// A `.wasm` file next to the automation file, or `plugin:<name>`
     pub module: String,
     pub function: String,
     pub input: Value,
@@ -158,26 +158,26 @@ pub struct CodeCall {
 pub trait StepHost: Send + Sync {
     /// Runs a CEP method as the run's principal. A method that runs as a task is waited for and
     /// its result returned.
-    async fn call(&self, run: &RunInfo, method: &str, params: Value) -> Result<Value, FlowError>;
+    async fn call(&self, run: &RunInfo, method: &str, params: Value) -> Result<Value, AutomationError>;
 
     /// One answer from a model through the chat pipeline (installed or a provider's)
-    async fn ask(&self, run: &RunInfo, request: AskRequest) -> Result<AskAnswer, FlowError>;
+    async fn ask(&self, run: &RunInfo, request: AskRequest) -> Result<AskAnswer, AutomationError>;
 
     /// A question to the user, as an approval
-    async fn approval(&self, run: &RunInfo, question: OwnerQuestion) -> Result<OwnerAnswer, FlowError>;
+    async fn approval(&self, run: &RunInfo, question: OwnerQuestion) -> Result<OwnerAnswer, AutomationError>;
 
     /// A yes-or-no question with the Engine's usual time: `false` is a no or no answer
-    async fn ask_owner(&self, run: &RunInfo, question: &str, target: &str) -> Result<bool, FlowError> {
+    async fn ask_owner(&self, run: &RunInfo, question: &str, target: &str) -> Result<bool, AutomationError> {
         let asked = OwnerQuestion { question: question.to_string(), target: target.to_string(), ..Default::default() };
         Ok(self.approval(run, asked).await?.approved == Some(true))
     }
 
     fn catalog(&self) -> &dyn Catalog;
 
-    /// Sends an event to other flows and to waiting runs; how many flows listen for it. `hops` is
-    /// how many events led to this one (a flow started by an event that sends another…).
-    async fn emit(&self, _run: &RunInfo, _name: &str, _data: Value, _hops: u64) -> Result<u64, FlowError> {
-        Err(FlowError::new(crate::Kind::Unavailable, "events cannot be sent here"))
+    /// Sends an event to other automations and to waiting runs; how many automations listen for it. `hops` is
+    /// how many events led to this one (an automation started by an event that sends another…).
+    async fn emit(&self, _run: &RunInfo, _name: &str, _data: Value, _hops: u64) -> Result<u64, AutomationError> {
+        Err(AutomationError::new(crate::Kind::Unavailable, "events cannot be sent here"))
     }
 
     /// Events from now on, for `wait` with `event`
@@ -186,8 +186,8 @@ pub trait StepHost: Send + Sync {
     }
 
     /// Waits for a request to the run's own address (`run.webhook_url`); `None` after `timeout_ms`
-    async fn wait_webhook(&self, _run: &RunInfo, _token: &str, _timeout_ms: u64) -> Result<Option<Value>, FlowError> {
-        Err(FlowError::new(crate::Kind::Unavailable, "run addresses are not served here"))
+    async fn wait_webhook(&self, _run: &RunInfo, _token: &str, _timeout_ms: u64) -> Result<Option<Value>, AutomationError> {
+        Err(AutomationError::new(crate::Kind::Unavailable, "run addresses are not served here"))
     }
 
     /// The run's own address, when the host serves one
@@ -195,13 +195,13 @@ pub trait StepHost: Send + Sync {
         None
     }
 
-    /// Runs another flow; its outputs (or `{ run_id }` when not waiting)
-    async fn run_flow(&self, _run: &RunInfo, _call: FlowCall) -> Result<Value, FlowError> {
-        Err(FlowError::new(crate::Kind::Unavailable, "other flows cannot be run here"))
+    /// Runs another automation; its outputs (or `{ run_id }` when not waiting)
+    async fn run_flow(&self, _run: &RunInfo, _call: AutomationCall) -> Result<Value, AutomationError> {
+        Err(AutomationError::new(crate::Kind::Unavailable, "other automations cannot be run here"))
     }
 
     /// Runs a WebAssembly module's function with JSON in and out
-    async fn code(&self, _run: &RunInfo, _call: CodeCall) -> Result<Value, FlowError> {
-        Err(FlowError::new(crate::Kind::Unavailable, "WebAssembly cannot be run here"))
+    async fn code(&self, _run: &RunInfo, _call: CodeCall) -> Result<Value, AutomationError> {
+        Err(AutomationError::new(crate::Kind::Unavailable, "WebAssembly cannot be run here"))
     }
 }

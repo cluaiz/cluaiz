@@ -81,6 +81,12 @@ pub struct SessionHeader {
     /// The session this one belongs to (an agent's session, a run's automation session)
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub parent: Option<String>,
+    /// The automation a `run` session is a run of (its name)
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub automation: Option<String>,
+    /// A run session's record: status, inputs, outputs, error, times (docs/automation/runs.md)
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub run: Option<Value>,
 }
 
 /// Which sessions `list_sessions` returns
@@ -102,6 +108,8 @@ pub struct HeaderChange {
     pub share: Option<Option<String>>,
     pub kind: Option<Option<String>>,
     pub parent: Option<Option<String>>,
+    pub automation: Option<Option<String>>,
+    pub run: Option<Option<Value>>,
 }
 
 impl HeaderChange {
@@ -133,6 +141,12 @@ impl HeaderChange {
         }
         if let Some(parent) = self.parent {
             header.parent = parent;
+        }
+        if let Some(automation) = self.automation {
+            header.automation = automation;
+        }
+        if let Some(run) = self.run {
+            header.run = run;
         }
     }
 }

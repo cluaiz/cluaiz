@@ -1,4 +1,4 @@
-//! The part of JSON Schema that flows use for `inputs`, `output_schema` and tool inputs: `type`,
+//! The part of JSON Schema that automations use for `inputs`, `output_schema` and tool inputs: `type`,
 //! `enum`, `const`, `properties`, `required`, `additionalProperties`, `items`, `minimum`,
 //! `maximum`, `minLength`, `maxLength`, `minItems`, `maxItems`, `pattern`, `default`. Other
 //! keywords are accepted and not checked.

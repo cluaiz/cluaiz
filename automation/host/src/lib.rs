@@ -1,11 +1,12 @@
 //! Runs Cluaiz Automation next to the Engine. The Engine does not depend on this crate: the
 //! `cluaiz` program installs it before the server starts ([`install`]), and from then on it
-//! serves the `flows.*` methods and reaches the Engine only through its public doors.
+//! serves the `automations.*` methods and reaches the Engine only through its public doors.
 
 mod catalog;
 mod engine;
 mod methods;
 mod reach;
+mod runs;
 mod service;
 mod tools;
 mod triggers;

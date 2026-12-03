@@ -5,7 +5,7 @@ pub mod bench_mtp;
 pub mod component;
 pub mod component_config;
 pub mod config_cmd;
-pub mod flow;
+pub mod automation;
 pub mod ingest;
 pub mod install;
 pub mod keys;

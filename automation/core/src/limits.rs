@@ -21,7 +21,7 @@ pub struct Limits {
 }
 
 impl Limits {
-    /// The flow's `limits`, with defaults, held within the caps
+    /// The automation's `limits`, with defaults, held within the caps
     pub fn of(flow: &Value) -> Limits {
         let limits = flow.get("limits");
         let field = |name: &str| limits.and_then(|l| l.get(name));

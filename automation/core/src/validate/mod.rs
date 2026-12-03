@@ -1,4 +1,4 @@
-//! `flows.validate`: every check in order (docs/automation/validation.md). Errors stop a save;
+//! `automations.validate`: every check in order (docs/automation/validation.md). Errors stop a save;
 //! warnings do not.
 
 mod graph;
@@ -20,7 +20,7 @@ pub struct Report {
     pub valid: bool,
     pub problems: Vec<Problem>,
     pub permissions_needed: Value,
-    /// What `permissions` does not grant (`null` when the flow has no `permissions` yet, or all is granted)
+    /// What `permissions` does not grant (`null` when the automation has no `permissions` yet, or all is granted)
     pub permissions_missing: Value,
     pub outside_content: bool,
     pub normalized: Value,
@@ -29,13 +29,13 @@ pub struct Report {
     pub needed: Needed,
 }
 
-/// The hash of a flow's model: `sha256:<hex>`
+/// The hash of an automation's model: `sha256:<hex>`
 pub fn hash(flow: &Value) -> String {
     let digest = Sha256::digest(flow.to_string().as_bytes());
     format!("sha256:{}", digest.iter().map(|b| format!("{b:02x}")).collect::<String>())
 }
 
-/// `expected_name`: the file name without its suffix, when the flow comes from a file
+/// `expected_name`: the file name without its suffix, when the automation comes from a file
 pub fn validate(flow: &Value, expected_name: Option<&str>, catalog: &dyn Catalog) -> Report {
     let mut problems = Vec::new();
     check::check_flow(flow, &mut problems);
@@ -51,7 +51,7 @@ pub fn validate(flow: &Value, expected_name: Option<&str>, catalog: &dyn Catalog
     let granted = flow.get("permissions");
     let missing = granted.and_then(|p| needed.missing(p));
     if let Some(missing) = &missing {
-        problems.push(Problem::warning("permission_needed", "/permissions", "the flow uses more than its permissions list; saving asks the owner to confirm it").fix(missing.to_value()));
+        problems.push(Problem::warning("permission_needed", "/permissions", "the automation uses more than its permissions list; saving asks the owner to confirm it").fix(missing.to_value()));
     }
     let valid = problems.iter().all(|p| !p.is_error());
     Report {
@@ -80,7 +80,7 @@ fn check_secrets(flow: &Value, out: &mut Vec<Problem>) {
     let mut check_ref = |value: &Value, at: String| {
         if let Some(name) = value.as_str().and_then(|t| t.strip_prefix("env:")) {
             if !declared.contains(&name) {
-                out.push(Problem::error("unknown_secret", at, format!("`{name}` is not in the flow's `secrets`")).fix(json!({ "secrets": [name] })));
+                out.push(Problem::error("unknown_secret", at, format!("`{name}` is not in the automation's `secrets`")).fix(json!({ "secrets": [name] })));
             }
         }
     };
@@ -118,7 +118,7 @@ fn find_secret_text(value: &Value, at: &str, out: &mut Vec<String>) {
     }
 }
 
-/// The flow with the defaults filled in, so applications can show what will actually run
+/// The automation with the defaults filled in, so applications can show what will actually run
 fn normalize(flow: &Value) -> Value {
     let Some(map) = flow.as_object() else { return flow.clone() };
     let mut out = map.clone();

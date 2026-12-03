@@ -1,10 +1,10 @@
 ---
-method: "flows.schema"
+method: "automations.schema"
 transport: "POST /v1/cep"
 category: "automation"
 category_title: "Automation"
-group: "flows"
-summary: "The JSON Schema of the flow file, for editors, applications and models"
+group: "automations"
+summary: "The JSON Schema of the automation file, for editors, applications and models"
 scope: "read"
 execution: "sync"
 mcp: true
@@ -15,13 +15,13 @@ params:
   - name: "version"
     type: "string | null"
     req: false
-    desc: "A format version such as `cluaiz.flow/1`; default the newest"
-    example: "cluaiz.flow/1"
+    desc: "A format version such as `cluaiz.automation/1`; default the newest"
+    example: "cluaiz.automation/1"
 request_payload: |
   {
     "id": 1,
     "jsonrpc": "2.0",
-    "method": "flows.schema",
+    "method": "automations.schema",
     "params": {}
   }
 response: |
@@ -29,9 +29,9 @@ response: |
     "id": 1,
     "jsonrpc": "2.0",
     "result": {
-      "version": "cluaiz.flow/1",
+      "version": "cluaiz.automation/1",
       "versions": [
-        "cluaiz.flow/1"
+        "cluaiz.automation/1"
       ],
       "formats": [
         "json",
@@ -39,16 +39,16 @@ response: |
       ],
       "schema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
-        "title": "Cluaiz flow",
+        "title": "Cluaiz automation",
         "type": "object",
         "required": [
-          "flow",
+          "automation",
           "name",
           "steps"
         ],
         "properties": {
-          "flow": {
-            "const": "cluaiz.flow/1"
+          "automation": {
+            "const": "cluaiz.automation/1"
           },
           "name": {
             "type": "string",
@@ -65,19 +65,19 @@ errors:
     when: "`version` is not one this version of Automation knows"
 ---
 
-# flows.schema
+# automations.schema
 
-Returns the JSON Schema (draft 2020-12) of the flow file for a format version. Editors use it to check files as they are typed, applications to build forms, and `flows.draft` gives it to the model.
+Returns the JSON Schema (draft 2020-12) of the automation file for a format version. Editors use it to check files as they are typed, applications to build forms, and `automations.draft` gives it to the model.
 
 ## Endpoint, execution and permissions
 
 | Property | Contract |
 |---|---|
-| Wire endpoint | `POST /v1/cep`; logical method `flows.schema` |
+| Wire endpoint | `POST /v1/cep`; logical method `automations.schema` |
 | Execution | Synchronous: the result is in the JSON-RPC `result` |
 | Required scope | `read` |
 | MCP facade | Listed for MCP clients (read-only) |
-| Called from a flow (`call` step) | Yes |
+| Called from an automation (`call` step) | Yes |
 | Side effects | None (read-only) |
 
 Send a Bearer token when API authentication is enabled. Authentication failures are HTTP 401; method errors are JSON-RPC error objects with HTTP 200. See [the common CEP contract](../../api/cep/README.md).
@@ -85,13 +85,13 @@ Send a Bearer token when API authentication is enabled. Authentication failures 
 ## How it works
 
 1. Pick the requested format version (default: the newest this version of Automation knows)
-2. Return the schema generated from Automation's own flow types, with descriptions for every field
+2. Return the schema generated from Automation's own automation types, with descriptions for every field
 
 ```mermaid
 flowchart TD
     C["Client request"] --> A["Authentication, principal and typed params"]
     A --> P0["Pick the requested format version (default: the newest this version of Automation knows)"]
-    P0 --> P1["Return the schema generated from Automation's own flow types, with descriptions for every field"]
+    P0 --> P1["Return the schema generated from Automation's own automation types, with descriptions for every field"]
     P1 --> R["JSON-RPC result or explicit error"]
 ```
 
@@ -99,7 +99,7 @@ flowchart TD
 
 | Parameter | Type | Required | Meaning, default and constraints |
 |---|---|---|---|
-| `version` | string \| null | No | A format version such as `cluaiz.flow/1`; default the newest |
+| `version` | string \| null | No | A format version such as `cluaiz.automation/1`; default the newest |
 
 Unknown parameters are rejected (`-32602`). `params._meta` is protocol metadata (such as an approval id), not an option of this method.
 
@@ -115,7 +115,7 @@ Without parameters the newest version is returned.
 {
   "jsonrpc": "2.0",
   "id": 1,
-  "method": "flows.schema",
+  "method": "automations.schema",
   "params": {}
 }
 ```
@@ -128,9 +128,9 @@ Pin the version an editor was built for.
 {
   "jsonrpc": "2.0",
   "id": 2,
-  "method": "flows.schema",
+  "method": "automations.schema",
   "params": {
-    "version": "cluaiz.flow/1"
+    "version": "cluaiz.automation/1"
   }
 }
 ```
@@ -144,9 +144,9 @@ An illustrative answer; ids, times and contents will differ:
   "id": 1,
   "jsonrpc": "2.0",
   "result": {
-    "version": "cluaiz.flow/1",
+    "version": "cluaiz.automation/1",
     "versions": [
-      "cluaiz.flow/1"
+      "cluaiz.automation/1"
     ],
     "formats": [
       "json",
@@ -154,16 +154,16 @@ An illustrative answer; ids, times and contents will differ:
     ],
     "schema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
-      "title": "Cluaiz flow",
+      "title": "Cluaiz automation",
       "type": "object",
       "required": [
-        "flow",
+        "automation",
         "name",
         "steps"
       ],
       "properties": {
-        "flow": {
-          "const": "cluaiz.flow/1"
+        "automation": {
+          "const": "cluaiz.automation/1"
         },
         "name": {
           "type": "string",
@@ -200,7 +200,7 @@ Deliberately invalid: the extra field must be removed.
 {
   "jsonrpc": "2.0",
   "id": 90,
-  "method": "flows.schema",
+  "method": "automations.schema",
   "params": {
     "__unknown_option": true
   }
@@ -230,7 +230,7 @@ import requests
 payload = json.loads(r'''{
   "id": 1,
   "jsonrpc": "2.0",
-  "method": "flows.schema",
+  "method": "automations.schema",
   "params": {}
 }''')
 response = requests.post(
@@ -253,7 +253,7 @@ Use an owner token only in a trusted client.
 const payload = {
   "id": 1,
   "jsonrpc": "2.0",
-  "method": "flows.schema",
+  "method": "automations.schema",
   "params": {}
 };
 const response = await fetch("http://127.0.0.1:8000/v1/cep", {
@@ -272,8 +272,8 @@ console.log(reply.result);
 
 Read-only and fast. The schema changes only with the Cluaiz version; cache it by `version`.
 
-- [`flows.validate`](flows.validate.md): checks a flow against this schema and more
-- [`flows.nodes`](flows.nodes.md): what steps can run
+- [`automations.validate`](automations.validate.md): checks an automation against this schema and more
+- [`automations.nodes`](automations.nodes.md): what steps can run
 - [Automation](../README.md)
 
 ## Implementation reference

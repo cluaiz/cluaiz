@@ -1,6 +1,6 @@
-//! `flows.draft` and `flows.fix`: a model writes or corrects a flow, Automation checks it and
-//! gives the problems back, and nothing is saved (docs/automation/methods/flows.draft.md,
-//! flows.fix.md). Both run as CEP tasks.
+//! `automations.draft` and `automations.fix`: a model writes or corrects an automation, Automation checks it and
+//! gives the problems back, and nothing is saved (docs/automation/methods/automations.draft.md,
+//! automations.fix.md). Both run as CEP tasks.
 
 use super::common::{typed, FormatName};
 use super::{MODEL_FAILED, NOT_FOUND};
@@ -12,8 +12,7 @@ use cluaiz_automation::format::Format;
 use cluaiz_automation::host::{AskAnswer, AskRequest, StepHost};
 use cluaiz_automation::journal::{self, RunStatus};
 use cluaiz_automation::problem::Problem;
-use cluaiz_automation::store::Scope;
-use cluaiz_automation::{permissions, validate, FlowError, Kind};
+use cluaiz_automation::{permissions, validate, AutomationError, Kind};
 use cluaiz_cep::error as code;
 use cluaiz_cep::{Call, CepError, Progress, TaskHandle};
 use schemars::JsonSchema;
@@ -33,7 +32,7 @@ const FIX_ROUNDS: usize = 2;
 const RATE_LIMIT_WAIT: std::time::Duration = std::time::Duration::from_secs(35);
 
 /// A model's error as the method's
-pub fn model_error(error: FlowError) -> CepError {
+pub fn model_error(error: AutomationError) -> CepError {
     let status = error.details.get("status").and_then(Value::as_u64);
     let kind = error.details.get("type").and_then(Value::as_str);
     if status == Some(404) || kind == Some("model_not_found") || error.kind == "not_found" {
@@ -56,7 +55,7 @@ impl<'a> Talk<'a> {
         Talk { door, model, schema_refused: false, used_model: String::new() }
     }
 
-    pub async fn ask(&mut self, messages: &[Value], schema: Option<&Value>) -> Result<AskAnswer, FlowError> {
+    pub async fn ask(&mut self, messages: &[Value], schema: Option<&Value>) -> Result<AskAnswer, AutomationError> {
         let info = cluaiz_automation::host::RunInfo { flow: "draft".into(), scope: "user".into(), run_id: String::new(), permissions: Value::Null, flow_dir: None };
         let request = |schema: Option<&Value>| AskRequest { model: self.model.clone(), messages: messages.to_vec(), output_schema: schema.cloned(), temperature: Some(0.2), ..Default::default() };
         let schema = if self.schema_refused { None } else { schema };
@@ -83,7 +82,7 @@ impl<'a> Talk<'a> {
     }
 
     /// One question; a provider's rate limit per minute is waited out once
-    async fn once(&self, info: &cluaiz_automation::host::RunInfo, request: AskRequest) -> Result<AskAnswer, FlowError> {
+    async fn once(&self, info: &cluaiz_automation::host::RunInfo, request: AskRequest) -> Result<AskAnswer, AutomationError> {
         match self.door.ask(info, request.clone()).await {
             Err(error) if rate_limited(&error) => {
                 tracing::info!("Automation: the model is rate limited; asking again in {} s", RATE_LIMIT_WAIT.as_secs());
@@ -96,7 +95,7 @@ impl<'a> Talk<'a> {
 }
 
 /// A limit per minute, which a short wait gets past. A spending cap or a used-up quota is not one.
-fn rate_limited(error: &FlowError) -> bool {
+fn rate_limited(error: &AutomationError) -> bool {
     let text = error.message.to_lowercase();
     let lasting = ["spending cap", "spend cap", "billing", "quota exceeded", "exceeded your current quota"].iter().any(|w| text.contains(w));
     (error.kind == "rate_limit" || text.contains("(429)")) && !lasting
@@ -132,7 +131,7 @@ impl Language<'_> {
 
 /// A plain explanation rewritten by a model in `language`; the facts stay. Fields the model
 /// leaves out or changes in number keep the plain text.
-pub async fn rewrite(talk: &mut Talk<'_>, plain: Value, language: Language<'_>) -> Result<(Value, String), FlowError> {
+pub async fn rewrite(talk: &mut Talk<'_>, plain: Value, language: Language<'_>) -> Result<(Value, String), AutomationError> {
     let language = language.instruction();
     let shape = json!({
         "type": "object",
@@ -148,12 +147,12 @@ pub async fn rewrite(talk: &mut Talk<'_>, plain: Value, language: Language<'_>) 
     let steps: Vec<Value> = plain["steps"].as_array().into_iter().flatten().map(|s| json!({ "id": s["id"], "text": s["text"] })).collect();
     let given = json!({ "summary": plain["summary"], "triggers": plain["triggers"], "steps": steps, "touches": plain["touches"], "warnings": plain["warnings"] });
     let messages = vec![
-        json!({ "role": "system", "content": format!("You explain automation flows to people. Rewrite the explanation you are given naturally and briefly, {language}. Keep every fact, time and number; keep step ids, tool and method names (such as fs.read or mcp:github/list_issues), event names and paths exactly as written, never translated; add nothing. Answer with JSON of the same shape only.") }),
+        json!({ "role": "system", "content": format!("You explain automations to people. Rewrite the explanation you are given naturally and briefly, {language}. Keep every fact, time and number; keep step ids, tool and method names (such as fs.read or mcp:github/list_issues), event names and paths exactly as written, never translated; add nothing. Answer with JSON of the same shape only.") }),
         user(given.to_string()),
     ];
     let answer = talk.ask(&messages, Some(&shape)).await?;
     let Some(written) = draft::read_answer(&answer.text) else {
-        return Err(FlowError::new(Kind::InvalidOutput, "the model's explanation was not JSON"));
+        return Err(AutomationError::new(Kind::InvalidOutput, "the model's explanation was not JSON"));
     };
     let mut out = plain;
     if let Some(summary) = written["summary"].as_str().filter(|s| !s.trim().is_empty()) {
@@ -180,14 +179,14 @@ fn errors(problems: &[Problem]) -> Vec<&Problem> {
 #[derive(Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct DraftParams {
-    /// What the flow should do, in plain words, in any language
+    /// What the automation should do, in plain words, in any language
     pub request: String,
-    /// The model that writes the flow; default the default chat model
+    /// The model that writes the automation; default the default chat model
     pub model: Option<String>,
     /// Only these nodes may be used (default every installed node); patterns such as `fs.*`
     pub tools: Option<Vec<String>>,
-    /// An existing flow to change instead of writing a new one; `request` says what to change
-    pub flow: Option<Value>,
+    /// An existing automation to change instead of writing a new one; `request` says what to change
+    pub automation: Option<Value>,
     /// The format of the returned `text` (default yaml)
     pub format: Option<FormatName>,
     /// Run it once as a dry run (default true)
@@ -202,11 +201,11 @@ pub struct DraftParams {
 
 pub async fn draft(ctx: CallCtx, call: Call, params: DraftParams) -> Result<Value, CepError> {
     if params.request.trim().is_empty() {
-        return Err(CepError::invalid_params("`request` says what the flow should do", vec![json!({ "path": "request", "message": "empty" })], None));
+        return Err(CepError::invalid_params("`request` says what the automation should do", vec![json!({ "path": "request", "message": "empty" })], None));
     }
     let state = ctx.state.clone();
     let principal = call.principal.clone();
-    let view = ctx.state.cep.shared().tasks.start(&call.principal.id, "flows.draft", Some(TASK_TTL_MS), move |handle| async move { write_draft(state, principal, params, handle).await })?;
+    let view = ctx.state.cep.shared().tasks.start(&call.principal.id, "automations.draft", Some(TASK_TTL_MS), move |handle| async move { write_draft(state, principal, params, handle).await })?;
     Ok(json!({ "task": view }))
 }
 
@@ -224,9 +223,9 @@ async fn write_draft(state: Arc<cluaiz_api::AppState>, principal: Arc<cluaiz_cep
     }
     let door = EngineDoor { state: state.clone(), catalog };
     let mut talk = Talk::new(&door, params.model.clone());
-    let ask_for = match &params.flow {
-        Some(existing) => format!("Change this flow as asked: {}\n\nThe flow:\n{}", params.request.trim(), serde_json::to_string_pretty(existing).unwrap_or_default()),
-        None => format!("Write a flow that does this: {}", params.request.trim()),
+    let ask_for = match &params.automation {
+        Some(existing) => format!("Change this automation as asked: {}\n\nThe automation:\n{}", params.request.trim(), serde_json::to_string_pretty(existing).unwrap_or_default()),
+        None => format!("Write an automation that does this: {}", params.request.trim()),
     };
     let mut messages = vec![json!({ "role": "system", "content": draft::guide(&nodes) }), user(ask_for)];
     let rounds = params.rounds.unwrap_or(3).min(5) as u64;
@@ -234,7 +233,7 @@ async fn write_draft(state: Arc<cluaiz_api::AppState>, principal: Arc<cluaiz_cep
     let mut last_text = String::new();
     let mut best: Option<(Value, validate::Report)> = None;
     for round in 0..=rounds {
-        handle.progress(Progress { done: round, total: Some(rounds + 1), unit: Some("rounds".into()), message: Some(if round == 0 { "writing the flow".into() } else { "correcting the problems".into() }) });
+        handle.progress(Progress { done: round, total: Some(rounds + 1), unit: Some("rounds".into()), message: Some(if round == 0 { "writing the automation".into() } else { "correcting the problems".into() }) });
         if handle.cancel_flag().load(std::sync::atomic::Ordering::Relaxed) {
             return Err(CepError::cancelled());
         }
@@ -242,7 +241,7 @@ async fn write_draft(state: Arc<cluaiz_api::AppState>, principal: Arc<cluaiz_cep
         last_text = answer.text.clone();
         messages.push(assistant(&answer.text));
         let Some(flow) = draft::read_answer(&answer.text).map(draft::flow_of) else {
-            messages.push(user("That was not one JSON object. Answer with the whole flow as one JSON object only."));
+            messages.push(user("That was not one JSON object. Answer with the whole automation as one JSON object only."));
             continue;
         };
         if draft::hollow(&flow) {
@@ -262,11 +261,11 @@ async fn write_draft(state: Arc<cluaiz_api::AppState>, principal: Arc<cluaiz_cep
         }
     }
     let Some((flow, report)) = best else {
-        return Err(typed(MODEL_FAILED, "draft_failed", "the model gave no flow as JSON; try a clearer request or a larger model", json!({ "problems": [], "text": last_text })));
+        return Err(typed(MODEL_FAILED, "draft_failed", "the model gave no automation as JSON; try a clearer request or a larger model", json!({ "problems": [], "text": last_text })));
     };
     if !report.valid && !draft::only_missing(&report.problems) {
         let problems: Vec<&Problem> = errors(&report.problems);
-        return Err(typed(MODEL_FAILED, "draft_failed", format!("after {rounds} correction rounds the flow still has {} error(s); see data.problems", problems.len()), json!({ "problems": report.problems, "text": last_text, "flow": flow })));
+        return Err(typed(MODEL_FAILED, "draft_failed", format!("after {rounds} correction rounds the automation still has {} error(s); see data.problems", problems.len()), json!({ "problems": report.problems, "text": last_text, "automation": flow })));
     }
     // The test: a dry run, only for the user (a draft's reads use permissions nobody confirmed yet)
     let mut test = Value::Null;
@@ -278,7 +277,7 @@ async fn write_draft(state: Arc<cluaiz_api::AppState>, principal: Arc<cluaiz_cep
             test_run_id = json!(run_id);
             test = outcome;
         } else {
-            test = json!({ "skipped": "only the owner's drafts are test-run; run it with flows.run and dry_run: true after saving" });
+            test = json!({ "skipped": "only the owner's drafts are test-run; run it with automations.run and dry_run: true after saving" });
         }
     }
     let plain = explain::explain(&flow, &report, &door.catalog);
@@ -297,7 +296,7 @@ async fn write_draft(state: Arc<cluaiz_api::AppState>, principal: Arc<cluaiz_cep
     let text = draft::text_of(&flow, format);
     let permissions_needed = permissions::merge(flow.get("permissions").unwrap_or(&Value::Null), &report.permissions_needed);
     Ok(json!({
-        "flow": flow,
+        "automation": flow,
         "text": text,
         "format": format.as_str(),
         "explanation": explanation,
@@ -319,7 +318,7 @@ async fn test_run(service: &Arc<service::Service>, principal: &str, flow: &Value
     }
     let launch = Launch {
         flow: flow.clone(),
-        scope: Scope::User,
+        scope: service.store().await.scope(),
         permissions: permissions::merge(flow.get("permissions").unwrap_or(&Value::Null), &report.permissions_needed),
         inputs: draft::sample_inputs(flow),
         trigger,
@@ -339,7 +338,7 @@ async fn test_run(service: &Arc<service::Service>, principal: &str, flow: &Value
     let record = service.state.cep.shared().tasks.result(principal, &task_id, TEST_WAIT_MS).await;
     let outcome = match record {
         Ok(record) => json!({ "status": record["status"], "error": record["error"], "steps_done": record["steps_done"] }),
-        Err(error) if error.code == code::TIMEOUT => json!({ "status": "running", "note": "the dry run takes longer than two minutes; see flows.run_get" }),
+        Err(error) if error.code == code::TIMEOUT => json!({ "status": "running", "note": "the dry run takes longer than two minutes; see automations.run_get" }),
         Err(error) => json!({ "status": "unknown", "error": error.message }),
     };
     (Some(launched.run_id), outcome)
@@ -350,8 +349,8 @@ async fn test_run(service: &Arc<service::Service>, principal: &str, flow: &Value
 pub struct FixParams {
     /// A failed run
     pub run_id: Option<String>,
-    /// A flow with problems (instead of `run_id`)
-    pub flow: Option<Value>,
+    /// An automation with problems (instead of `run_id`)
+    pub automation: Option<Value>,
     /// What the person knows about the failure
     pub note: Option<String>,
     /// Default: the default chat model
@@ -366,7 +365,7 @@ fn shortened(value: &Value) -> Value {
     json!(format!("{}… (shortened)", text.chars().take(RECORD_CHARS).collect::<String>()))
 }
 
-/// What the model is told: the flow and what went wrong
+/// What the model is told: the automation and what went wrong
 struct Failure {
     flow: Value,
     name: Option<String>,
@@ -374,15 +373,14 @@ struct Failure {
 }
 
 fn failure(service: &service::Service, params: &FixParams, catalog: &crate::catalog::Snapshot) -> Result<Result<Failure, Value>, CepError> {
-    match (&params.run_id, &params.flow) {
+    match (&params.run_id, &params.automation) {
         (Some(run_id), None) => {
-            let dir = journal::find_run(&service.paths, run_id).ok_or_else(|| typed(NOT_FOUND, "run_not_found", format!("there is no run {run_id} (it may have been removed by retention)"), json!({})))?;
-            let run = journal::read_run(&dir).ok_or_else(|| CepError::unavailable("automation_storage", "the run's record cannot be read"))?;
+            let run = journal::find_run(&service.paths, run_id).ok_or_else(|| typed(NOT_FOUND, "run_not_found", format!("there is no run {run_id} (it may have been removed by retention)"), json!({})))?;
             if !matches!(run.status, RunStatus::Failed) {
                 return Err(typed(code::CONFLICT, "run_not_failed", format!("run {run_id} did not fail ({})", serde_json::to_value(run.status).unwrap_or_default().as_str().unwrap_or("?")), json!({})));
             }
-            let flow = journal::read_json(&dir.join("flow.json")).ok_or_else(|| CepError::unavailable("automation_storage", "the run's flow cannot be read"))?;
-            let failed: Vec<Value> = journal::read_journal(&dir)
+            let (flow, trigger) = journal::run_start(&service.paths, &run).ok_or_else(|| CepError::unavailable("automation_storage", "the run's first event cannot be read"))?;
+            let failed: Vec<Value> = journal::read_journal(&service.paths, &run)
                 .finished
                 .iter()
                 .filter(|r| serde_json::to_value(&r.status).ok() == Some(json!("failed")))
@@ -391,17 +389,16 @@ fn failure(service: &service::Service, params: &FixParams, catalog: &crate::cata
                     json!({ "id": record["id"], "place": record["place"], "input": shortened(&record["input"]), "error": record["error"], "attempts": record["attempts"] })
                 })
                 .collect();
-            let trigger = journal::read_json(&dir.join("trigger.json")).unwrap_or(Value::Null);
             Ok(Ok(Failure { name: Some(run.flow.clone()), flow, what: json!({ "run_error": run.error, "failed_steps": failed, "trigger": shortened(&trigger) }) }))
         }
         (None, Some(flow)) => {
             let report = validate::validate(flow, None, catalog);
             if report.valid {
-                return Ok(Err(json!({ "diagnosis": "The flow has no problems the checks can find. To fix a failure, send the failed run's run_id.", "changes": [], "flow": flow, "problems": report.problems, "cause_outside_flow": false, "model": null })));
+                return Ok(Err(json!({ "diagnosis": "The automation has no problems the checks can find. To fix a failure, send the failed run's run_id.", "changes": [], "automation": flow, "problems": report.problems, "cause_outside_flow": false, "model": null })));
             }
             Ok(Ok(Failure { name: None, flow: flow.clone(), what: json!({ "problems": errors(&report.problems) }) }))
         }
-        _ => Err(CepError::invalid_params("send `run_id` (a failed run) or `flow` (a flow with problems), not both", vec![], None)),
+        _ => Err(CepError::invalid_params("send `run_id` (a failed run) or `automation` (an automation with problems), not both", vec![], None)),
     }
 }
 
@@ -413,16 +410,16 @@ pub async fn fix(ctx: CallCtx, call: Call, params: FixParams) -> Result<Value, C
             return Err(typed(NOT_FOUND, "model_not_found", format!("the model {model} is not installed"), json!({})));
         }
     }
-    // The run and the flow are read before the task starts, so a wrong run_id is answered at once
+    // The run and the automation are read before the task starts, so a wrong run_id is answered at once
     let failure = match failure(&service, &params, &catalog)? {
         Ok(failure) => failure,
         Err(nothing_to_fix) => {
-            let view = ctx.state.cep.shared().tasks.start(&call.principal.id, "flows.fix", Some(TASK_TTL_MS), move |_| async move { Ok(nothing_to_fix) })?;
+            let view = ctx.state.cep.shared().tasks.start(&call.principal.id, "automations.fix", Some(TASK_TTL_MS), move |_| async move { Ok(nothing_to_fix) })?;
             return Ok(json!({ "task": view }));
         }
     };
     let state = ctx.state.clone();
-    let view = ctx.state.cep.shared().tasks.start(&call.principal.id, "flows.fix", Some(TASK_TTL_MS), move |handle| async move { write_fix(state, catalog, failure, params, handle).await })?;
+    let view = ctx.state.cep.shared().tasks.start(&call.principal.id, "automations.fix", Some(TASK_TTL_MS), move |handle| async move { write_fix(state, catalog, failure, params, handle).await })?;
     Ok(json!({ "task": view }))
 }
 
@@ -431,14 +428,14 @@ async fn write_fix(state: Arc<cluaiz_api::AppState>, catalog: crate::catalog::Sn
     let door = EngineDoor { state, catalog };
     let mut talk = Talk::new(&door, params.model.clone());
     // The model never sees or changes `permissions`: the user confirms those, and they are put
-    // back into the corrected flow as they were
+    // back into the corrected automation as they were
     let permissions = failure.flow.get("permissions").cloned();
     let mut shown = failure.flow.clone();
     if let Some(map) = shown.as_object_mut() {
         map.remove("permissions");
     }
     let mut ask_for = format!(
-        "This flow went wrong. Find why and correct it.\n\nThe flow:\n{}\n\nWhat happened:\n{}",
+        "This automation went wrong. Find why and correct it.\n\nThe automation:\n{}\n\nWhat happened:\n{}",
         serde_json::to_string_pretty(&shown).unwrap_or_default(),
         serde_json::to_string_pretty(&failure.what).unwrap_or_default()
     );
@@ -455,15 +452,15 @@ async fn write_fix(state: Arc<cluaiz_api::AppState>, catalog: crate::catalog::Sn
         last_text = answer.text.clone();
         messages.push(assistant(&answer.text));
         let Some(reply) = draft::read_answer(&answer.text) else {
-            messages.push(user("That was not one JSON object. Answer with { diagnosis, cause_outside_flow, reasons, flow } as one JSON object only."));
+            messages.push(user("That was not one JSON object. Answer with { diagnosis, cause_outside_flow, reasons, automation } as one JSON object only."));
             continue;
         };
         if reply["cause_outside_flow"] == json!(true) {
             let report = validate::validate(&failure.flow, failure.name.as_deref(), &door.catalog);
-            return Ok(json!({ "diagnosis": reply["diagnosis"], "changes": [], "flow": failure.flow, "problems": report.problems, "cause_outside_flow": true, "model": talk.used_model }));
+            return Ok(json!({ "diagnosis": reply["diagnosis"], "changes": [], "automation": failure.flow, "problems": report.problems, "cause_outside_flow": true, "model": talk.used_model }));
         }
-        let Some(mut fixed) = reply.get("flow").filter(|f| f.is_object()).cloned() else {
-            messages.push(user("The answer has no `flow` object. Answer again with the whole corrected flow in `flow`."));
+        let Some(mut fixed) = reply.get("automation").filter(|f| f.is_object()).cloned() else {
+            messages.push(user("The answer has no `automation` object. Answer again with the whole corrected automation in `automation`."));
             continue;
         };
         if draft::hollow(&fixed) {
@@ -481,7 +478,7 @@ async fn write_fix(state: Arc<cluaiz_api::AppState>, catalog: crate::catalog::Sn
         let report = validate::validate(&fixed, failure.name.as_deref(), &door.catalog);
         let valid = report.valid;
         if !valid {
-            messages.push(user(draft::correction(&report.problems).replace("Write the whole flow again with them corrected, as one JSON object.", "Answer again with { diagnosis, cause_outside_flow, reasons, flow }, the flow corrected.")));
+            messages.push(user(draft::correction(&report.problems).replace("Write the whole automation again with them corrected, as one JSON object.", "Answer again with { diagnosis, cause_outside_flow, reasons, automation }, the automation corrected.")));
         }
         last = Some((reply, fixed, report));
         if valid {
@@ -489,9 +486,9 @@ async fn write_fix(state: Arc<cluaiz_api::AppState>, catalog: crate::catalog::Sn
         }
     }
     let Some((reply, fixed, report)) = last else {
-        return Err(typed(MODEL_FAILED, "fix_failed", "the model gave no corrected flow as JSON; try a larger model, or edit the flow by hand", json!({ "text": last_text })));
+        return Err(typed(MODEL_FAILED, "fix_failed", "the model gave no corrected automation as JSON; try a larger model, or edit the automation by hand", json!({ "text": last_text })));
     };
     let reasons: Vec<Value> = reply["reasons"].as_array().cloned().unwrap_or_default();
     let changes = draft::with_reasons(draft::changes(&failure.flow, &fixed), &reasons);
-    Ok(json!({ "diagnosis": reply["diagnosis"], "changes": changes, "flow": fixed, "problems": report.problems, "cause_outside_flow": false, "model": talk.used_model }))
+    Ok(json!({ "diagnosis": reply["diagnosis"], "changes": changes, "automation": fixed, "problems": report.problems, "cause_outside_flow": false, "model": talk.used_model }))
 }

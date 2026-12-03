@@ -1,32 +1,116 @@
-//! Run records on disk (docs/automation/runs.md). Each run is a folder
-//! `<flows folder>/runs/<flow>/<run_id>/` with `run.json`, `journal.jsonl` (one line per event,
-//! flushed before the next step starts), `flow.json` (the version the run used) and `files/`.
-//! Plain files: no database.
+//! Run records (docs/automation/runs.md). A run is a session of the Engine's memory,
+//! `<automation session>/runs/<run_id>`, kept by the host's [`RunStore`]: the session header holds
+//! the run record, the session's events one line per run event (flushed before the next step
+//! starts). The first event, `run_created`, holds the automation as the run used it and the whole
+//! trigger. Files the run writes are in the run's folder (`files/`).
 
-use crate::error::FlowError;
+use crate::error::AutomationError;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
-use std::io::Write;
 use std::path::{Path, PathBuf};
-use std::sync::Mutex;
+use std::sync::Arc;
 
-/// Where Automation keeps runs and per-flow state
-#[derive(Debug, Clone)]
-pub struct Paths {
-    /// `<Cluaiz folder>/flows`: the user's flows, and `runs/`, `state/` below it
-    pub flows: PathBuf,
+/// Which run: its automation (project and name) and its id
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RunKey {
+    pub scope: String,
+    pub flow: String,
+    pub run_id: String,
+}
+
+/// Where runs and per-automation state are kept. The Engine keeps them as sessions; tests and
+/// tools without the Engine use [`FolderRuns`].
+pub trait RunStore: Send + Sync {
+    /// The folder every run folder is inside; file references (`$file`) are relative to it
+    fn root(&self) -> PathBuf;
+    /// The folder of one run (`files/`, the run's webhook token)
+    fn dir(&self, key: &RunKey) -> PathBuf;
+    /// Writes the run record (the run is made when new)
+    fn save(&self, record: &RunRecord) -> std::io::Result<()>;
+    /// One event, durable before this returns
+    fn append(&self, key: &RunKey, event: &str, data: Value) -> std::io::Result<()>;
+    /// The run's events, oldest first: (event, data)
+    fn events(&self, key: &RunKey) -> Vec<(String, Value)>;
+    /// Every run record
+    fn list(&self) -> Vec<RunRecord>;
+    fn remove(&self, key: &RunKey) -> std::io::Result<()>;
+    /// Values kept between runs of one automation (`changed`/`previous`, idempotency keys, triggers)
+    fn state_dir(&self, scope: &str, flow: &str) -> PathBuf;
+}
+
+/// The run store Automation writes to
+#[derive(Clone)]
+pub struct Paths(pub Arc<dyn RunStore>);
+
+impl std::fmt::Debug for Paths {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "Paths({})", self.0.root().display())
+    }
 }
 
 impl Paths {
-    pub fn runs(&self) -> PathBuf {
-        self.flows.join("runs")
+    /// Runs in plain files under `root` ([`FolderRuns`])
+    pub fn folder(root: PathBuf) -> Paths {
+        Paths(Arc::new(FolderRuns { root }))
     }
-    pub fn run_dir(&self, flow: &str, run_id: &str) -> PathBuf {
-        self.runs().join(flow).join(run_id)
+    pub fn root(&self) -> PathBuf {
+        self.0.root()
     }
-    /// Values kept between runs of one flow (`changed`/`previous`, idempotency keys)
     pub fn state_dir(&self, scope: &str, flow: &str) -> PathBuf {
-        self.flows.join("state").join(scope).join(flow)
+        self.0.state_dir(scope, flow)
+    }
+    pub fn run_dir(&self, record: &RunRecord) -> PathBuf {
+        self.0.dir(&record.key())
+    }
+}
+
+/// A short stable name for a project folder, safe in a file or session name: the first 8 hex
+/// characters of the SHA-256 of the folder written with `/`, lower case, no `/` at the end (the same
+/// on every machine and Rust version, so scripts can make it too)
+pub fn scope_key(scope: &str) -> String {
+    use sha2::{Digest, Sha256};
+    let plain = scope.replace('\\', "/").trim_end_matches('/').to_lowercase();
+    Sha256::digest(plain.as_bytes()).iter().take(4).map(|b| format!("{b:02x}")).collect()
+}
+
+/// Runs in plain files under one folder: `<root>/<run_id>/run.json` and `events.jsonl`, state in
+/// `<root>/state/`. For tests and tools without the Engine.
+pub struct FolderRuns {
+    pub root: PathBuf,
+}
+
+impl RunStore for FolderRuns {
+    fn root(&self) -> PathBuf {
+        self.root.clone()
+    }
+    fn dir(&self, key: &RunKey) -> PathBuf {
+        self.root.join(&key.run_id)
+    }
+    fn save(&self, record: &RunRecord) -> std::io::Result<()> {
+        let dir = self.dir(&record.key());
+        std::fs::create_dir_all(&dir)?;
+        write_json(&dir.join("run.json"), &serde_json::to_value(record).unwrap_or_default())
+    }
+    fn append(&self, key: &RunKey, event: &str, data: Value) -> std::io::Result<()> {
+        use std::io::Write;
+        let dir = self.dir(key);
+        std::fs::create_dir_all(&dir)?;
+        let mut file = std::fs::OpenOptions::new().create(true).append(true).open(dir.join("events.jsonl"))?;
+        writeln!(file, "{}", json!({ "at": now_text(), "event": event, "data": data }))?;
+        file.sync_data()
+    }
+    fn events(&self, key: &RunKey) -> Vec<(String, Value)> {
+        let text = std::fs::read_to_string(self.dir(key).join("events.jsonl")).unwrap_or_default();
+        text.lines().filter_map(|l| serde_json::from_str::<Value>(l).ok()).map(|v| (v["event"].as_str().unwrap_or_default().to_string(), v["data"].clone())).collect()
+    }
+    fn list(&self) -> Vec<RunRecord> {
+        std::fs::read_dir(&self.root).into_iter().flatten().flatten().filter_map(|e| read_json(&e.path().join("run.json"))).filter_map(|v| serde_json::from_value(v).ok()).collect()
+    }
+    fn remove(&self, key: &RunKey) -> std::io::Result<()> {
+        std::fs::remove_dir_all(self.dir(key))
+    }
+    fn state_dir(&self, scope: &str, flow: &str) -> PathBuf {
+        self.root.join("state").join(scope_key(scope)).join(flow)
     }
 }
 
@@ -47,19 +131,25 @@ impl RunStatus {
     }
 }
 
-/// `run.json`: the run object of `flows.runs` and `flows.run_get`
+/// The run record (the `run` field of the run's session header): the run object of
+/// `automations.runs` and `automations.run_get`
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct RunRecord {
     pub run_id: String,
+    /// The automation's name
+    #[serde(rename = "automation")]
     pub flow: String,
+    /// The project folder the automation is in
+    #[serde(rename = "project")]
     pub scope: String,
+    #[serde(rename = "hash")]
     pub flow_hash: String,
     pub status: RunStatus,
-    /// `{ id, kind, at }`; the whole trigger data is in `trigger.json`
+    /// `{ id, kind, at }`; the whole trigger data is in the run's first event
     pub trigger: Value,
     pub inputs: Value,
     pub outputs: Value,
-    pub error: Option<FlowError>,
+    pub error: Option<AutomationError>,
     pub waiting_for: Value,
     pub created_at: String,
     pub started_at: Option<String>,
@@ -73,16 +163,22 @@ pub struct RunRecord {
     /// How many times the run was resumed after a restart
     #[serde(default)]
     pub attempt: u32,
-    /// The folder of the flow's file when the run started (`code` modules are found there)
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    /// The folder of the automation's file when the run started (`code` modules are found there)
+    #[serde(default, rename = "folder", skip_serializing_if = "Option::is_none")]
     pub flow_dir: Option<String>,
+}
+
+impl RunRecord {
+    pub fn key(&self) -> RunKey {
+        RunKey { scope: self.scope.clone(), flow: self.flow.clone(), run_id: self.run_id.clone() }
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Attempt {
     pub started_at: String,
     pub ms: u64,
-    pub error: Option<FlowError>,
+    pub error: Option<AutomationError>,
 }
 
 /// One record per step that started (and per item of `each`)
@@ -96,7 +192,7 @@ pub struct StepRecord {
     pub attempts: Vec<Attempt>,
     pub input: Value,
     pub output: Value,
-    pub error: Option<FlowError>,
+    pub error: Option<AutomationError>,
     pub tokens: Value,
     pub model: Option<String>,
     pub detail: Value,
@@ -115,10 +211,11 @@ pub fn now_text() -> String {
     chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true)
 }
 
-/// An open run folder
+/// An open run: its events and record go to the run store, its files to its folder
 pub struct RunDir {
     pub dir: PathBuf,
-    journal: Mutex<std::fs::File>,
+    key: RunKey,
+    store: Paths,
     /// Secret values: written as `***` wherever they appear
     secrets: Vec<String>,
 }
@@ -126,7 +223,7 @@ pub struct RunDir {
 /// Secrets shorter than this are not masked: they would hide ordinary words
 const SHORTEST_SECRET: usize = 4;
 
-/// The values of a flow's `secrets` (environment variables) where the run is
+/// The values of an automation's `secrets` (environment variables) where the run is
 pub fn secret_values(flow: &Value) -> Vec<String> {
     flow.get("secrets").and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_str).filter_map(|name| std::env::var(name).ok()).filter(|v| v.len() >= SHORTEST_SECRET).collect()
 }
@@ -151,24 +248,22 @@ pub fn mask(value: &mut Value, secrets: &[String]) {
 }
 
 impl RunDir {
-    /// A new run: the folder, `flow.json` and `trigger.json`
+    /// A new run: its record, and its first event with the automation and the whole trigger
     pub fn create(paths: &Paths, record: &RunRecord, flow: &Value, trigger: &Value) -> std::io::Result<RunDir> {
-        let dir = paths.run_dir(&record.flow, &record.run_id);
-        std::fs::create_dir_all(dir.join("files"))?;
-        write_json(&dir.join("flow.json"), flow)?;
-        write_json(&dir.join("trigger.json"), trigger)?;
-        let run = Self::open(dir)?;
+        let mut run = Self::open(paths, record);
+        run.set_secrets(secret_values(flow));
+        std::fs::create_dir_all(run.files())?;
         run.save(record)?;
+        run.append("run_created", json!({ "run_id": record.run_id, "trigger": trigger, "automation": flow }))?;
         Ok(run)
     }
 
-    /// An existing run, to go on writing its journal
-    pub fn open(dir: PathBuf) -> std::io::Result<RunDir> {
-        let journal = std::fs::OpenOptions::new().create(true).append(true).open(dir.join("journal.jsonl"))?;
-        Ok(RunDir { dir, journal: Mutex::new(journal), secrets: Vec::new() })
+    /// An existing run, to go on writing its events
+    pub fn open(paths: &Paths, record: &RunRecord) -> RunDir {
+        RunDir { dir: paths.run_dir(record), key: record.key(), store: paths.clone(), secrets: Vec::new() }
     }
 
-    /// Values never written to this run's files
+    /// Values never written to this run's record or events
     pub fn set_secrets(&mut self, secrets: Vec<String>) {
         self.secrets = secrets;
     }
@@ -177,20 +272,18 @@ impl RunDir {
         &self.secrets
     }
 
-    /// Rewrites `run.json` (written to a temporary file first, so it is never half-written)
     pub fn save(&self, record: &RunRecord) -> std::io::Result<()> {
         let mut value = serde_json::to_value(record).unwrap_or_default();
         mask(&mut value, &self.secrets);
-        write_json(&self.dir.join("run.json"), &value)
+        let record: RunRecord = serde_json::from_value(value).map_err(std::io::Error::other)?;
+        self.store.0.save(&record)
     }
 
-    /// One journal line, flushed to disk before the run goes on
+    /// One event, durable before the run goes on
     pub fn append(&self, event: &str, data: Value) -> std::io::Result<()> {
-        let mut line = json!({ "at": now_text(), "event": event, "data": data });
-        mask(&mut line, &self.secrets);
-        let mut file = self.journal.lock().unwrap_or_else(|e| e.into_inner());
-        writeln!(file, "{line}")?;
-        file.sync_data()
+        let mut data = data;
+        mask(&mut data, &self.secrets);
+        self.store.0.append(&self.key, event, data)
     }
 
     pub fn files(&self) -> PathBuf {
@@ -216,10 +309,6 @@ pub fn hook_token(dir: &Path) -> String {
     let token = format!("{}{}", uuid::Uuid::new_v4().simple(), uuid::Uuid::new_v4().simple());
     let _ = std::fs::write(&path, &token);
     token
-}
-
-pub fn read_run(dir: &Path) -> Option<RunRecord> {
-    serde_json::from_slice(&std::fs::read(dir.join("run.json")).ok()?).ok()
 }
 
 pub fn read_json(path: &Path) -> Option<Value> {
@@ -252,27 +341,29 @@ impl Journal {
     }
 }
 
-/// Reads `journal.jsonl`; a last line cut short by a crash is ignored
-pub fn read_journal(dir: &Path) -> Journal {
+/// What the run's events say about its steps
+pub fn read_journal(paths: &Paths, record: &RunRecord) -> Journal {
+    journal_of(&paths.0.events(&record.key()))
+}
+
+/// The same, from events already read
+pub fn journal_of(events: &[(String, Value)]) -> Journal {
     let mut journal = Journal::default();
-    let text = std::fs::read_to_string(dir.join("journal.jsonl")).unwrap_or_default();
     let mut started: Vec<Unfinished> = Vec::new();
-    for line in text.lines() {
-        let Ok(entry) = serde_json::from_str::<Value>(line) else { continue };
-        let data = &entry["data"];
-        match entry["event"].as_str() {
-            Some("step_started") => {
+    for (event, data) in events {
+        match event.as_str() {
+            "step_started" => {
                 if let Some(id) = data["id"].as_str() {
                     journal.started.entry(id.to_string()).or_insert(journal.finished.len());
                 }
                 let text = |key: &str| data[key].as_str().unwrap_or_default().to_string();
                 started.push(Unfinished { id: text("id"), place: text("place"), kind: text("kind"), item: data["item"].clone() });
             }
-            Some("step_waiting") => {
+            "step_waiting" => {
                 let key = record_key(data["place"].as_str().unwrap_or_default(), &data["item"]);
                 journal.waiting.insert(key, data.clone());
             }
-            Some("step_finished") => {
+            "step_finished" => {
                 if let Ok(record) = serde_json::from_value::<StepRecord>(data.clone()) {
                     started.retain(|step| !(step.place == record.place && step.item == record.item));
                     journal.finished.push(record);
@@ -285,28 +376,26 @@ pub fn read_journal(dir: &Path) -> Journal {
     journal
 }
 
-/// Runs of one flow (or all), newest first
+/// The automation as the run used it, and the whole trigger (from `run_created`)
+pub fn run_start(paths: &Paths, record: &RunRecord) -> Option<(Value, Value)> {
+    let events = paths.0.events(&record.key());
+    let (_, data) = events.into_iter().find(|(event, _)| event == "run_created")?;
+    Some((data["automation"].clone(), data["trigger"].clone()))
+}
+
+/// Runs of one automation (or all), newest first
 pub fn list_runs(paths: &Paths, flow: Option<&str>) -> Vec<RunRecord> {
-    let runs = paths.runs();
-    let flows: Vec<PathBuf> = match flow {
-        Some(flow) => vec![runs.join(flow)],
-        None => std::fs::read_dir(&runs).into_iter().flatten().flatten().map(|e| e.path()).filter(|p| p.is_dir()).collect(),
-    };
-    let mut out: Vec<RunRecord> = flows
-        .iter()
-        .flat_map(|dir| std::fs::read_dir(dir).into_iter().flatten().flatten())
-        .filter_map(|entry| read_run(&entry.path()))
-        .collect();
+    let mut out: Vec<RunRecord> = paths.0.list().into_iter().filter(|r| flow.is_none_or(|f| r.flow == f)).collect();
     out.sort_by(|a, b| b.created_at.cmp(&a.created_at).then_with(|| b.run_id.cmp(&a.run_id)));
     out
 }
 
 /// Finds a run by id (ids are unique on this machine)
-pub fn find_run(paths: &Paths, run_id: &str) -> Option<PathBuf> {
+pub fn find_run(paths: &Paths, run_id: &str) -> Option<RunRecord> {
     if !run_id.starts_with("run_") || run_id.contains(['/', '\\', '.']) {
         return None;
     }
-    std::fs::read_dir(paths.runs()).ok()?.flatten().map(|e| e.path().join(run_id)).find(|dir| dir.join("run.json").is_file())
+    paths.0.list().into_iter().find(|r| r.run_id == run_id)
 }
 
 /// Removes the oldest finished runs past `keep_runs`, and finished runs older than `keep_days`
@@ -314,7 +403,7 @@ pub fn prune(paths: &Paths, flow: &str, keep_runs: usize, keep_days: i64) -> usi
     let cutoff = (chrono::Utc::now() - chrono::Duration::days(keep_days)).to_rfc3339_opts(chrono::SecondsFormat::Millis, true);
     let mut removed = 0;
     for (n, run) in list_runs(paths, Some(flow)).into_iter().enumerate() {
-        if run.status.is_finished() && (n >= keep_runs || run.created_at < cutoff) && std::fs::remove_dir_all(paths.run_dir(flow, &run.run_id)).is_ok() {
+        if run.status.is_finished() && (n >= keep_runs || run.created_at < cutoff) && paths.0.remove(&run.key()).is_ok() {
             removed += 1;
         }
     }
@@ -332,18 +421,22 @@ mod tests {
 
     #[test]
     fn a_step_that_has_not_finished_keeps_its_id_and_kind() {
-        let dir = tempfile::tempdir().unwrap();
-        let lines = [
-            json!({ "event": "step_started", "data": { "id": "calc", "place": "steps[0]", "kind": "tool", "item": null } }),
-            json!({ "event": "step_started", "data": { "id": "now", "place": "steps[1]", "kind": "tool", "item": null } }),
-        ];
-        let mut text: String = lines.iter().map(|line| format!("{line}\n")).collect();
         let finished = StepRecord { id: "calc".into(), place: "steps[0]".into(), kind: "tool".into(), status: "succeeded".into(), item: Value::Null, attempts: Vec::new(), input: Value::Null, output: Value::Null, error: None, tokens: Value::Null, model: None, detail: Value::Null };
-        text.push_str(&format!("{}\n", json!({ "event": "step_finished", "data": finished })));
-        std::fs::write(dir.path().join("journal.jsonl"), text).unwrap();
-        let journal = read_journal(dir.path());
+        let events = vec![
+            ("step_started".to_string(), json!({ "id": "calc", "place": "steps[0]", "kind": "tool", "item": null })),
+            ("step_started".to_string(), json!({ "id": "now", "place": "steps[1]", "kind": "tool", "item": null })),
+            ("step_finished".to_string(), serde_json::to_value(finished).unwrap()),
+        ];
+        let journal = journal_of(&events);
         assert_eq!(journal.finished.len(), 1);
         let running: Vec<_> = journal.unfinished.iter().map(|step| (step.id.as_str(), step.place.as_str(), step.kind.as_str())).collect();
         assert_eq!(running, [("now", "steps[1]", "tool")]);
+    }
+
+    #[test]
+    fn project_keys_are_stable() {
+        assert_eq!(scope_key("C:\\Work\\Reports\\"), scope_key("c:/work/reports"));
+        // sha256("c:/work/reports"), first 4 bytes
+        assert_eq!(scope_key("c:/work/reports"), "e6fd4166");
     }
 }

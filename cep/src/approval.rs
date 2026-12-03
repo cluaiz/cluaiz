@@ -238,11 +238,11 @@ mod tests {
     fn test_one_approval_may_stay_open_longer() {
         let store = ApprovalStore::new(Duration::from_millis(0));
         let digest = params_digest(&json!({}));
-        let quick = store.request("flow:f", "flows.run", digest, "x");
-        let long = store.request_for("flow:f", "flows.run", digest, "x", Some(Duration::from_secs(4 * 3600)));
+        let quick = store.request("flow:f", "automations.run", digest, "x");
+        let long = store.request_for("flow:f", "automations.run", digest, "x", Some(Duration::from_secs(4 * 3600)));
         assert!(store.decide(&quick.id, true, None).is_err(), "the usual time has passed");
         assert!(store.decide(&long.id, true, None).is_ok());
-        let capped = store.request_for("flow:f", "flows.run", digest, "x", Some(Duration::from_secs(400 * 24 * 3600)));
+        let capped = store.request_for("flow:f", "automations.run", digest, "x", Some(Duration::from_secs(400 * 24 * 3600)));
         assert!(capped.expires_ms - now_ms() <= MAX_TTL.as_millis() as u64);
     }
 

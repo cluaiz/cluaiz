@@ -1,6 +1,6 @@
-//! What `flows.draft` and `flows.fix` give a model and read back: the format in short, the nodes
-//! installed here, the answer's shape, the problems to correct, and the changes between two flows
-//! (docs/automation/methods/flows.draft.md, flows.fix.md). The host asks the model; this crate
+//! What `automations.draft` and `automations.fix` give a model and read back: the format in short, the nodes
+//! installed here, the answer's shape, the problems to correct, and the changes between two automations
+//! (docs/automation/methods/automations.draft.md, automations.fix.md). The host asks the model; this crate
 //! only writes and reads text.
 
 use crate::expr::OPS;
@@ -75,7 +75,7 @@ fn node_line(node: &Value) -> String {
 }
 
 const EXAMPLE: &str = r#"{
-  "flow": "cluaiz.flow/1",
+  "automation": "cluaiz.automation/1",
   "name": "urgent-notes",
   "description": "Reads each new note in ~/Notes and keeps a list of the urgent ones",
   "on": [{ "file": { "path": "~/Notes", "glob": "*.md" } }],
@@ -91,13 +91,13 @@ const EXAMPLE: &str = r#"{
   ]
 }"#;
 
-/// The system text for writing a flow: the format in short, the nodes, the rules, an example
+/// The system text for writing an automation: the format in short, the nodes, the rules, an example
 pub fn guide(nodes: &[Value]) -> String {
     let mut out = String::from(
-        "You write automation flows for Cluaiz. A flow is one JSON object; answer with that object only, no other text.\n\n\
+        "You write automations for Cluaiz. An automation is one JSON object; answer with that object only, no other text.\n\n\
          # The file\n\
-         - \"flow\": always \"cluaiz.flow/1\". \"name\": lowercase letters, digits, - and _ (1-64, starts with a letter or digit). \"description\": one line.\n\
-         - \"on\": a list of triggers, each an object with one kind key. Leave it out for a flow that is run by hand.\n\
+         - \"automation\": always \"cluaiz.automation/1\". \"name\": lowercase letters, digits, - and _ (1-64, starts with a letter or digit). \"description\": one line.\n\
+         - \"on\": a list of triggers, each an object with one kind key. Leave it out for an automation that is run by hand.\n\
          - \"inputs\" (optional): input name → JSON Schema. \"outputs\" (optional): output name → value.\n\
          - \"steps\": the steps, run top to bottom. Each step is an object with exactly one kind key, plus common fields.\n\n\
          # Values\n\
@@ -148,7 +148,7 @@ pub fn guide(nodes: &[Value]) -> String {
     out
 }
 
-/// A flow as file text
+/// An automation as file text
 pub fn text_of(flow: &Value, format: crate::format::Format) -> String {
     match format {
         crate::format::Format::Json => serde_json::to_string_pretty(flow).unwrap_or_default() + "\n",
@@ -156,14 +156,14 @@ pub fn text_of(flow: &Value, format: crate::format::Format) -> String {
     }
 }
 
-/// The answer's shape for a draft: enough for a model held to a schema to write a whole flow
+/// The answer's shape for a draft: enough for a model held to a schema to write a whole automation
 /// (the validator checks the rest)
 pub fn flow_answer_schema() -> Value {
     json!({
         "type": "object",
-        "required": ["flow", "name", "steps"],
+        "required": ["automation", "name", "steps"],
         "properties": {
-            "flow": { "type": "string", "enum": [tables::VERSION] },
+            "automation": { "type": "string", "enum": [tables::VERSION] },
             "name": { "type": "string" },
             "description": { "type": "string" },
             "on": { "type": "array", "items": { "type": "object" } },
@@ -179,21 +179,21 @@ pub fn flow_answer_schema() -> Value {
 pub fn fix_answer_schema() -> Value {
     json!({
         "type": "object",
-        "required": ["diagnosis", "cause_outside_flow", "reasons", "flow"],
+        "required": ["diagnosis", "cause_outside_flow", "reasons", "automation"],
         "properties": {
             "diagnosis": { "type": "string" },
             "cause_outside_flow": { "type": "boolean" },
             "reasons": { "type": "array", "items": { "type": "object", "required": ["path", "why"], "properties": { "path": { "type": "string" }, "why": { "type": "string" } } } },
-            "flow": { "type": "object" }
+            "automation": { "type": "object" }
         }
     })
 }
 
 /// The system text for a fix: the guide, and what to answer
 pub fn fix_guide(nodes: &[Value]) -> String {
-    let guide = guide(nodes).replace("A flow is one JSON object; answer with that object only, no other text.", "Here you correct a flow.");
+    let guide = guide(nodes).replace("An automation is one JSON object; answer with that object only, no other text.", "Here you correct an automation.");
     format!(
-        "{guide}\n\n# Your answer\nOne JSON object, nothing else: {{ \"diagnosis\": what went wrong in plain words, \"cause_outside_flow\": true when nothing in the flow can fix it (a missing key, a tool that is down, a full disk; then return the flow unchanged), \"reasons\": [{{ \"path\": the JSON Pointer of each part you changed, such as /steps/1/with/repo, \"why\": one line }}], \"flow\": the whole corrected flow }}. Change as little as you can; keep the name, ids and everything that works."
+        "{guide}\n\n# Your answer\nOne JSON object, nothing else: {{ \"diagnosis\": what went wrong in plain words, \"cause_outside_flow\": true when nothing in the automation can fix it (a missing key, a tool that is down, a full disk; then return the automation unchanged), \"reasons\": [{{ \"path\": the JSON Pointer of each part you changed, such as /steps/1/with/repo, \"why\": one line }}], \"automation\": the whole corrected automation }}. Change as little as you can; keep the name, ids and everything that works."
     )
 }
 
@@ -225,15 +225,15 @@ pub fn read_answer(text: &str) -> Option<Value> {
     }
 }
 
-/// A draft answer as a flow: the object itself, or the flow inside `{ "flow": { … } }`
+/// A draft answer as an automation: the object itself, or the automation inside `{ "automation": { … } }`
 pub fn flow_of(answer: Value) -> Value {
-    match answer.get("flow") {
+    match answer.get("automation") {
         Some(Value::Object(inner)) if inner.contains_key("steps") => Value::Object(inner.clone()),
         _ => answer,
     }
 }
 
-/// A flow with nothing in it where there must be something: no steps, or a step or trigger that
+/// An automation with nothing in it where there must be something: no steps, or a step or trigger that
 /// is an empty object. Some providers answer so when held to a schema with open objects.
 pub fn hollow(flow: &Value) -> bool {
     let empty = |v: &Value| v.as_object().is_some_and(Map::is_empty);
@@ -243,7 +243,7 @@ pub fn hollow(flow: &Value) -> bool {
 
 /// The problems for the model to correct, one per line
 pub fn correction(problems: &[Problem]) -> String {
-    let mut out = String::from("The flow has these problems:\n");
+    let mut out = String::from("The automation has these problems:\n");
     for problem in problems.iter().filter(|p| p.is_error()) {
         let place = if problem.path.is_empty() { "the file".to_string() } else { problem.path.clone() };
         out.push_str(&format!("- {place}: {}", problem.message));
@@ -252,11 +252,11 @@ pub fn correction(problems: &[Problem]) -> String {
         }
         out.push('\n');
     }
-    out.push_str("Write the whole flow again with them corrected, as one JSON object.");
+    out.push_str("Write the whole automation again with them corrected, as one JSON object.");
     out
 }
 
-/// Nodes a flow names that are not installed: `[{ need, path, suggestions }]`
+/// Nodes an automation names that are not installed: `[{ need, path, suggestions }]`
 pub fn missing(problems: &[Problem]) -> Vec<Value> {
     let mut out: Vec<Value> = Vec::new();
     for problem in problems.iter().filter(|p| p.code == "unknown_node") {
@@ -300,7 +300,7 @@ fn diff(path: &str, before: &Value, after: &Value, out: &mut Vec<Value>) {
     }
 }
 
-/// The changes from one flow to another, each `{ path, before, after }` with a JSON Pointer. A
+/// The changes from one automation to another, each `{ path, before, after }` with a JSON Pointer. A
 /// list whose length changed is one change.
 pub fn changes(before: &Value, after: &Value) -> Vec<Value> {
     let mut out = Vec::new();
@@ -358,7 +358,7 @@ pub fn sample_trigger(flow: &Value) -> Value {
             json!({ "path": format!("{folder}/sample.{extension}"), "name": "sample", "extension": extension, "event": "created", "size": 0, "modified_at": now })
         }
         "engine" => json!({ "event": spec.body(), "data": {} }),
-        "event" => json!({ "name": spec.body(), "data": {}, "from": { "flow": "sample", "scope": "user", "run_id": "run_sample" }, "hops": 1 }),
+        "event" => json!({ "name": spec.body(), "data": {}, "from": { "automation": "sample", "project": "", "run_id": "run_sample" }, "hops": 1 }),
         "tool" => json!({ "caller": { "kind": "agent" } }),
         _ => json!({}),
     };
@@ -395,9 +395,9 @@ mod tests {
     fn answers_are_read_with_or_without_fences() {
         assert_eq!(read_answer("```json\n{\"a\": 1}\n```").unwrap(), json!({ "a": 1 }));
         assert_eq!(read_answer("Here it is: {\"a\": {\"b\": 2}} done").unwrap(), json!({ "a": { "b": 2 } }));
-        assert_eq!(read_answer("flow: cluaiz.flow/1\nname: x\nsteps: []\n").unwrap()["name"], "x");
+        assert_eq!(read_answer("automation: cluaiz.automation/1\nname: x\nsteps: []\n").unwrap()["name"], "x");
         assert!(read_answer("no object here").is_none());
-        assert_eq!(flow_of(json!({ "flow": { "flow": "cluaiz.flow/1", "steps": [] } }))["flow"], "cluaiz.flow/1");
+        assert_eq!(flow_of(json!({ "automation": { "automation": "cluaiz.automation/1", "steps": [] } }))["automation"], "cluaiz.automation/1");
     }
 
     #[test]
@@ -432,7 +432,7 @@ mod tests {
 
     #[test]
     fn hollow_answers_are_seen() {
-        assert!(hollow(&json!({ "flow": "cluaiz.flow/1", "on": [{}], "steps": [{ "set": {} }] })));
+        assert!(hollow(&json!({ "automation": "cluaiz.automation/1", "on": [{}], "steps": [{ "set": {} }] })));
         assert!(hollow(&json!({ "steps": [{}, {}] })));
         assert!(hollow(&json!({ "name": "x" })));
         assert!(!hollow(&serde_json::from_str(EXAMPLE).unwrap()));

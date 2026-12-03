@@ -1,10 +1,10 @@
 ---
-method: "flows.run"
+method: "automations.run"
 transport: "POST /v1/cep"
 category: "automation"
 category_title: "Automation"
-group: "flows"
-summary: "Starts a run of a flow (a task): by hand, as a test with sample data, or without side effects"
+group: "automations"
+summary: "Starts a run of an automation (a task): by hand, as a test with sample data, or without side effects"
 scope: "exec"
 execution: "task"
 mcp: false
@@ -15,22 +15,22 @@ params:
   - name: "concurrency"
     type: "\"parallel\" | null"
     req: false
-    desc: "`parallel` runs even if another run of this flow is going"
+    desc: "`parallel` runs even if another run of this automation is going"
     example: null
   - name: "dry_run"
     type: "boolean | null"
     req: false
     desc: "No side effects (default false)"
     example: false
-  - name: "flow"
+  - name: "automation"
     type: "object | null"
     req: false
-    desc: "An unsaved flow to run instead (testing from an editor)"
+    desc: "An unsaved automation to run instead (testing from an editor)"
     example: null
   - name: "inputs"
     type: "object | null"
     req: false
-    desc: "The run's inputs, checked against the flow's `inputs`"
+    desc: "The run's inputs, checked against the automation's `inputs`"
     example: {}
   - name: "mocks"
     type: "object | null"
@@ -40,18 +40,13 @@ params:
   - name: "name"
     type: "string | null"
     req: false
-    desc: "The saved flow to run"
+    desc: "The saved automation to run"
     example: "weekly-issues"
   - name: "permissions_confirmed"
     type: "boolean | null"
     req: false
-    desc: "For an inline `flow`: the owner accepts its permissions"
+    desc: "For an inline `automation`: the owner accepts its permissions"
     example: null
-  - name: "scope"
-    type: "\"project\" | \"user\" | null"
-    req: false
-    desc: "Which flow of that name. Absent: the project's, then the user's"
-    example: "user"
   - name: "stream"
     type: "boolean | null"
     req: false
@@ -66,10 +61,10 @@ request_payload: |
   {
     "id": 1,
     "jsonrpc": "2.0",
-    "method": "flows.run",
+    "method": "automations.run",
     "params": {
       "name": "weekly-issues",
-      "scope": "user"
+      "project": "~/work/reports"
     }
   }
 response: |
@@ -79,7 +74,7 @@ response: |
     "result": {
       "task": {
         "task_id": "task_77e1…",
-        "method": "flows.run",
+        "method": "automations.run",
         "status": "working",
         "created_at": "2026-11-10T18:02:11Z",
         "last_updated_at": "2026-11-10T18:02:11Z",
@@ -92,43 +87,43 @@ response: |
   }
 errors:
   - code: -32004
-    type: "flow_not_found"
-    when: "No flow with this name in the scope (or in either scope when `scope` is absent)"
+    type: "automation_not_found"
+    when: "No automation with this name in the current project"
   - code: -32602
-    type: "invalid_flow"
-    when: "The flow has errors; `data.problems` lists them (see Validation)"
+    type: "invalid_automation"
+    when: "The automation has errors; `data.problems` lists them (see Validation)"
   - code: -32602
     type: "invalid_input"
-    when: "The inputs do not match the flow's `inputs`; `data.errors`"
+    when: "The inputs do not match the automation's `inputs`; `data.errors`"
   - code: -32005
     type: "skipped"
     when: "`concurrency: skip` and a run is going"
   - code: -32005
     type: "permissions_unconfirmed"
-    when: "An inline flow's permissions are not confirmed"
+    when: "An inline automation's permissions are not confirmed"
 ---
 
-# flows.run
+# automations.run
 
-Starts one run and answers at once with a task handle and the run id. The run goes as if a trigger had fired. `dry_run` runs the flow without side effects: steps that write, delete, send or run programs are not called, and get the output given in `mocks` (or `null`); steps that only read and model steps run for real unless mocked. Use it to test a flow with sample `trigger` data before enabling it.
+Starts one run and answers at once with a task handle and the run id. The run goes as if a trigger had fired. `dry_run` runs the automation without side effects: steps that write, delete, send or run programs are not called, and get the output given in `mocks` (or `null`); steps that only read and model steps run for real unless mocked. Use it to test an automation with sample `trigger` data before enabling it.
 
 ## Endpoint, execution and permissions
 
 | Property | Contract |
 |---|---|
-| Wire endpoint | `POST /v1/cep`; logical method `flows.run` |
+| Wire endpoint | `POST /v1/cep`; logical method `automations.run` |
 | Execution | A CEP task: the answer is a task handle; `tasks.result` gives the result |
 | Required scope | `exec` |
 | MCP facade | Not exposed to MCP clients |
-| Called from a flow (`call` step) | No (`not_callable`) |
+| Called from an automation (`call` step) | No (`not_callable`) |
 | Side effects | Changes state as described below |
 
 Send a Bearer token when API authentication is enabled. Authentication failures are HTTP 401; method errors are JSON-RPC error objects with HTTP 200. See [the common CEP contract](../../api/cep/README.md).
 
 ## How it works
 
-1. Find the flow (or take `flow` inline; inline flows need their `permissions` confirmed with `permissions_confirmed`)
-2. Check `inputs` against the flow's `inputs`
+1. Find the automation (or take `automation` inline; inline automations need their `permissions` confirmed with `permissions_confirmed`)
+2. Check `inputs` against the automation's `inputs`
 3. Apply `concurrency` (a queued run answers at once with `status: queued`)
 4. Start the run as a CEP task; follow it with `tasks.get`, end it with `tasks.cancel`
 5. `tasks.result` gives the finished run object
@@ -136,8 +131,8 @@ Send a Bearer token when API authentication is enabled. Authentication failures 
 ```mermaid
 flowchart TD
     C["Client request"] --> A["Authentication, principal and typed params"]
-    A --> P0["Find the flow (or take flow inline; inline flows need their permissions confirmed with permissions_confirmed)"]
-    P0 --> P1["Check inputs against the flow's inputs"]
+    A --> P0["Find the automation (or take automation inline; inline automations need their permissions confirmed with permissions_confirmed)"]
+    P0 --> P1["Check inputs against the automation's inputs"]
     P1 --> P2["Apply concurrency (a queued run answers at once with status: queued)"]
     P2 --> P3["Start the run as a CEP task; follow it with tasks.get, end it with tasks.cancel"]
     P3 --> P4["tasks.result gives the finished run object"]
@@ -148,16 +143,15 @@ flowchart TD
 
 | Parameter | Type | Required | Meaning, default and constraints |
 |---|---|---|---|
-| `name` | string \| null | No | The saved flow to run |
-| `scope` | "project" \| "user" \| null | No | Which flow of that name. Absent: the project's, then the user's |
-| `flow` | object \| null | No | An unsaved flow to run instead (testing from an editor) |
-| `inputs` | object \| null | No | The run's inputs, checked against the flow's `inputs` |
+| `name` | string \| null | No | The saved automation to run |
+| `automation` | object \| null | No | An unsaved automation to run instead (testing from an editor) |
+| `inputs` | object \| null | No | The run's inputs, checked against the automation's `inputs` |
 | `trigger` | object \| null | No | Sample trigger data (such as a webhook body) for a test; default `{ kind: "manual" }` |
 | `dry_run` | boolean \| null | No | No side effects (default false) |
 | `mocks` | object \| null | No | Step id → output to use instead of running that step |
-| `permissions_confirmed` | boolean \| null | No | For an inline `flow`: the owner accepts its permissions |
+| `permissions_confirmed` | boolean \| null | No | For an inline `automation`: the owner accepts its permissions |
 | `stream` | boolean \| null | No | Report `step.output_delta` events for model steps (default false) |
-| `concurrency` | "parallel" \| null | No | `parallel` runs even if another run of this flow is going |
+| `concurrency` | "parallel" \| null | No | `parallel` runs even if another run of this automation is going |
 
 Unknown parameters are rejected (`-32602`). `params._meta` is protocol metadata (such as an approval id), not an option of this method.
 
@@ -165,16 +159,16 @@ Unknown parameters are rejected (`-32602`). `params._meta` is protocol metadata 
 
 Examples describe the contract. Replace names, ids and paths with your own.
 
-### 1. Run a saved flow
+### 1. Run a saved automation
 
 ```json
 {
   "jsonrpc": "2.0",
   "id": 1,
-  "method": "flows.run",
+  "method": "automations.run",
   "params": {
     "name": "weekly-issues",
-    "scope": "user"
+    "project": "~/work/reports"
   }
 }
 ```
@@ -187,7 +181,7 @@ Model steps run; the order lookup uses the mock; the reply is not sent.
 {
   "jsonrpc": "2.0",
   "id": 2,
-  "method": "flows.run",
+  "method": "automations.run",
   "params": {
     "name": "support-reply",
     "dry_run": true,
@@ -215,7 +209,7 @@ Model steps run; the order lookup uses the mock; the reply is not sent.
 {
   "jsonrpc": "2.0",
   "id": 3,
-  "method": "flows.run",
+  "method": "automations.run",
   "params": {
     "name": "translate-sheet",
     "inputs": {
@@ -237,7 +231,7 @@ The call answers at once with a task handle:
   "result": {
     "task": {
       "task_id": "task_77e1…",
-      "method": "flows.run",
+      "method": "automations.run",
       "status": "working",
       "created_at": "2026-11-10T18:02:11Z",
       "last_updated_at": "2026-11-10T18:02:11Z",
@@ -253,7 +247,7 @@ The call answers at once with a task handle:
 | Field | Meaning |
 |---|---|
 | `task` | The CEP task (see Long work: tasks in the CEP reference) |
-| `run_id` | The run, for `flows.run_get` |
+| `run_id` | The run, for `automations.run_get` |
 | `status` | `running`, or `queued` when `concurrency` made it wait |
 | `tasks.result` | `{ run }`: the run object when it ended; see Runs and records |
 
@@ -264,11 +258,11 @@ The call answers at once with a task handle:
 | HTTP 401 | Missing or wrong token while authentication is on | Send the configured token |
 | `-32602` / `invalid_params` | Missing required fields, wrong types or unknown fields | Correct the request; do not retry it unchanged |
 | `-32002` / `forbidden` | The caller lacks the scope, owner role or roots; `data.needs` says which | Use an authorized caller |
-| `-32004` / `flow_not_found` | No flow with this name in the scope (or in either scope when `scope` is absent) | List flows with `flows.list`; check `scope` |
-| `-32602` / `invalid_flow` | The flow has errors; `data.problems` lists them (see Validation) | Fix each problem at its `path`; `flows.validate` checks without saving |
-| `-32602` / `invalid_input` | The inputs do not match the flow's `inputs`; `data.errors` | Correct the inputs |
+| `-32004` / `automation_not_found` | No automation with this name in the current project | List automations with `automations.list`; check the current project (`workspace.get`) |
+| `-32602` / `invalid_automation` | The automation has errors; `data.problems` lists them (see Validation) | Fix each problem at its `path`; `automations.validate` checks without saving |
+| `-32602` / `invalid_input` | The inputs do not match the automation's `inputs`; `data.errors` | Correct the inputs |
 | `-32005` / `skipped` | `concurrency: skip` and a run is going | Wait, or pass `concurrency: parallel` |
-| `-32005` / `permissions_unconfirmed` | An inline flow's permissions are not confirmed | Send `permissions_confirmed: true` after showing them |
+| `-32005` / `permissions_unconfirmed` | An inline automation's permissions are not confirmed | Send `permissions_confirmed: true` after showing them |
 
 ### Invalid-field example
 
@@ -278,10 +272,10 @@ Deliberately invalid: the extra field must be removed.
 {
   "jsonrpc": "2.0",
   "id": 90,
-  "method": "flows.run",
+  "method": "automations.run",
   "params": {
     "name": "weekly-issues",
-    "scope": "user",
+    "project": "~/work/reports",
     "__unknown_option": true
   }
 }
@@ -310,10 +304,10 @@ import requests
 payload = json.loads(r'''{
   "id": 1,
   "jsonrpc": "2.0",
-  "method": "flows.run",
+  "method": "automations.run",
   "params": {
     "name": "weekly-issues",
-    "scope": "user"
+    "project": "~/work/reports"
   }
 }''')
 response = requests.post(
@@ -336,10 +330,10 @@ Use an owner token only in a trusted client.
 const payload = {
   "id": 1,
   "jsonrpc": "2.0",
-  "method": "flows.run",
+  "method": "automations.run",
   "params": {
     "name": "weekly-issues",
-    "scope": "user"
+    "project": "~/work/reports"
   }
 };
 const response = await fetch("http://127.0.0.1:8000/v1/cep", {
@@ -358,12 +352,12 @@ A task: poll `tasks.get` (with `after` for events) every `poll_ms`, or call `tas
 
 ## Limits, state and related operations
 
-Needs `exec`. Not available to MCP clients directly; a flow with a `tool` trigger is offered to them as a tool instead. A run started here counts toward `max_running_runs`.
+Needs `exec`. Not available to MCP clients directly; an automation with a `tool` trigger is offered to them as a tool instead. A run started here counts toward `max_running_runs`.
 
-- [`flows.run_get`](flows.run_get.md): the run's steps
+- [`automations.run_get`](automations.run_get.md): the run's steps
 - [`tasks.get`](../../api/cep/system/tasks/tasks.get.md): progress events
 - [`tasks.cancel`](../../api/cep/system/tasks/tasks.cancel.md): stop it
-- [`flows.rerun_from`](flows.rerun_from.md): again from a step
+- [`automations.rerun_from`](automations.rerun_from.md): again from a step
 - [Automation](../README.md)
 
 ## Implementation reference

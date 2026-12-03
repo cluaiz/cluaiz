@@ -1,6 +1,6 @@
 //! What is installed and callable on this Engine, read through the Engine's own methods
 //! (`tools.list`, `models.list`) and its method registry: for checks, dry runs, and the palette
-//! of `flows.nodes`.
+//! of `automations.nodes`.
 
 use cluaiz_api::cep::CallCtx;
 use cluaiz_api::AppState;
@@ -18,7 +18,7 @@ pub struct Snapshot {
     methods: BTreeMap<String, NodeInfo>,
     /// Installed chat models; `None` when the list could not be read
     models: Option<Vec<String>>,
-    /// What a step can run here, as `flows.nodes` lists it
+    /// What a step can run here, as `automations.nodes` lists it
     nodes: Vec<Value>,
 }
 
@@ -54,7 +54,7 @@ impl Snapshot {
     pub async fn read(state: &Arc<AppState>) -> Snapshot {
         let mut snapshot = Snapshot::default();
         for method in state.cep.registry().methods() {
-            // A flow may call what is neither refused to flows nor the user's alone
+            // An automation may call what is neither refused to automations nor the user's alone
             if !permissions::not_callable(method.name) && !method.meta.owner_only && method.meta.scope != Scope::Admin {
                 snapshot.nodes.push(json!({
                     "ref": method.name,

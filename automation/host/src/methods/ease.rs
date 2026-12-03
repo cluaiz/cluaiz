@@ -1,6 +1,6 @@
-//! `flows.nodes` and `flows.explain` (docs/automation/methods/).
+//! `automations.nodes` and `automations.explain` (docs/automation/methods/).
 
-use super::common::{self, given, FormatName, Given, ScopeName};
+use super::common::{self, given, FormatName, Given};
 use super::drafting;
 use crate::service;
 use cluaiz_api::cep::CallCtx;
@@ -74,17 +74,15 @@ pub enum ExplainMode {
 #[derive(Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct ExplainParams {
-    /// A saved flow
+    /// A saved automation
     pub name: Option<String>,
-    /// Which flow of that name. Absent: the project's, then the user's
-    pub scope: Option<ScopeName>,
-    /// The flow as JSON. Send `name`, `flow`, or `text` with `format`
-    pub flow: Option<Value>,
-    /// The flow as JSON or YAML text
+    /// The automation as JSON. Send `name`, `automation`, or `text` with `format`
+    pub automation: Option<Value>,
+    /// The automation as JSON or YAML text
     pub text: Option<String>,
     /// The format of `text`
     pub format: Option<FormatName>,
-    /// plain (default): made from the flow, no model; model: a model writes it more naturally
+    /// plain (default): made from the automation, no model; model: a model writes it more naturally
     pub mode: Option<ExplainMode>,
     /// For `mode: model`: the language to write in (default English)
     pub language: Option<String>,
@@ -102,20 +100,20 @@ pub async fn explain(ctx: CallCtx, call: Call, params: ExplainParams) -> Result<
     let (flow, expected) = match params.name {
         Some(name) => {
             let store = service.store().await;
-            let file = common::find(&store, &name, common::scope_of(params.scope))?;
-            let flow = file.flow.clone().map_err(|problem| common::invalid_flow(&[problem]))?;
+            let file = common::find(&store, &name)?;
+            let flow = file.flow.clone().map_err(|problem| common::invalid_automation(&[problem]))?;
             (flow, Some(file.name))
         }
-        None => match given(params.flow, params.text, params.format)? {
+        None => match given(params.automation, params.text, params.format)? {
             Given::Parsed { flow, .. } => (flow, None),
-            Given::Broken(problem) => return Err(common::invalid_flow(&[problem])),
+            Given::Broken(problem) => return Err(common::invalid_automation(&[problem])),
         },
     };
     let catalog = service.snapshot().await;
     let report = validate::validate(&flow, expected.as_deref(), &catalog);
-    // A node that is not installed is said in the warnings; other errors make the flow unreadable
+    // A node that is not installed is said in the warnings; other errors make the automation unreadable
     if report.problems.iter().any(|p| p.is_error() && p.code != "unknown_node") {
-        return Err(common::invalid_flow(&report.problems));
+        return Err(common::invalid_automation(&report.problems));
     }
     let mut plain = explain::explain(&flow, &report, &catalog);
     if let Some(list) = plain["warnings"].as_array_mut() {

@@ -1,5 +1,5 @@
-//! `POST /v1/hooks/<flow>[/<trigger>]` (docs/automation/webhooks.md): outside services start a
-//! flow by proving its secret. Served without the API token; every answer is in the audit log.
+//! `POST /v1/hooks/<automation>[/<trigger>]` (docs/automation/webhooks.md): outside services start a
+//! automation by proving its secret. Served without the API token; every answer is in the audit log.
 
 use crate::service::{self, Service};
 use crate::triggers::{self, Fired};
@@ -22,8 +22,8 @@ use std::time::Instant;
 
 pub fn routes() -> Router<Arc<AppState>> {
     Router::new()
-        .route("/v1/hooks/{flow}", any(hook))
-        .route("/v1/hooks/{flow}/{trigger}", any(hook))
+        .route("/v1/hooks/{automation}", any(hook))
+        .route("/v1/hooks/{automation}/{trigger}", any(hook))
         .route("/v1/hooks/runs/{run_id}/{token}", axum::routing::post(crate::reach::hook_route))
 }
 
@@ -46,7 +46,7 @@ fn audit(name: &str, trigger: &str, remote: &Option<String>, status: StatusCode,
 async fn hook(State(state): State<Arc<AppState>>, Path(path): Path<HashMap<String, String>>, request: Request) -> Response {
     let started = Instant::now();
     let service = service::get(&state);
-    let name = path.get("flow").cloned().unwrap_or_default();
+    let name = path.get("automation").cloned().unwrap_or_default();
     let remote = request.extensions().get::<ConnectInfo<SocketAddr>>().map(|c| c.0.ip().to_string());
     let (status, response, trigger) = handle(&service, &name, path.get("trigger").map(String::as_str), request, &remote).await;
     if let Some(trigger) = &trigger {
@@ -59,16 +59,16 @@ async fn hook(State(state): State<Arc<AppState>>, Path(path): Path<HashMap<Strin
 async fn handle(service: &Arc<Service>, name: &str, trigger: Option<&str>, request: Request, remote: &Option<String>) -> (StatusCode, Response, Option<String>) {
     let refuse = |status: StatusCode, kind: &str, message: &str| (status, error(status, kind, message));
     if !service.triggers.ready.load(std::sync::atomic::Ordering::Relaxed) {
-        let (s, r) = refuse(StatusCode::SERVICE_UNAVAILABLE, "automation_starting", "Automation is still loading flows");
+        let (s, r) = refuse(StatusCode::SERVICE_UNAVAILABLE, "automation_starting", "Automation is still loading automations");
         return (s, r, None);
     }
-    // A disabled flow answers as one that does not exist, so the address tells nothing
+    // A disabled automation answers as one that does not exist, so the address tells nothing
     let Some((scope, id, hook)) = service.triggers.hook(name, trigger) else {
-        let (s, r) = refuse(StatusCode::NOT_FOUND, "no_hook", "no enabled flow has a webhook at this address");
+        let (s, r) = refuse(StatusCode::NOT_FOUND, "no_hook", "no enabled automation has a webhook at this address");
         return (s, r, None);
     };
     let flow = json!({ "name": name });
-    let owner = Owner { paths: &service.paths, scope: scope.as_str(), flow: &flow };
+    let owner = Owner { paths: &service.paths, scope: &scope, flow: &flow };
     let refused = |status: StatusCode, kind: &str, message: &str| {
         state::count(&owner, &id, Count::Refused);
         let (s, r) = refuse(status, kind, message);
@@ -79,7 +79,7 @@ async fn handle(service: &Arc<Service>, name: &str, trigger: Option<&str>, reque
         return refused(StatusCode::METHOD_NOT_ALLOWED, "method_not_allowed", &format!("this webhook takes {}", hook.methods.join(", ")));
     }
     if !service.triggers.take_hook_turn(name) {
-        let (s, mut r, t) = refused(StatusCode::TOO_MANY_REQUESTS, "skipped", "too many requests for this flow this minute");
+        let (s, mut r, t) = refused(StatusCode::TOO_MANY_REQUESTS, "skipped", "too many requests for this automation this minute");
         r.headers_mut().insert("retry-after", "60".parse().expect("a number"));
         return (s, r, t);
     }
@@ -107,7 +107,7 @@ async fn handle(service: &Arc<Service>, name: &str, trigger: Option<&str>, reque
     };
     let pairs: Vec<(String, String)> = headers.iter().filter_map(|(k, v)| Some((k.as_str().to_string(), v.to_str().ok()?.to_string()))).collect();
     let data = webhook::data(&hook, method.as_str(), &pairs, query.as_deref(), body, remote.clone());
-    let (status, response) = match triggers::fire(service, scope, name, &id, data).await {
+    let (status, response) = match triggers::fire(service, &scope, name, &id, data).await {
         Fired::Started(launched) if hook.wait_for_result => result(service, &launched.task, &launched.run_id, launched.status, hook.respond_timeout_ms).await,
         Fired::Started(launched) => (StatusCode::ACCEPTED, answer(StatusCode::ACCEPTED, json!({ "accepted": true, "run_id": launched.run_id, "status": launched.status }))),
         Fired::Filtered => (StatusCode::OK, answer(StatusCode::OK, json!({ "accepted": false, "reason": "filtered" }))),
@@ -117,8 +117,8 @@ async fn handle(service: &Arc<Service>, name: &str, trigger: Option<&str>, reque
             r.headers_mut().insert("retry-after", "60".parse().expect("a number"));
             (StatusCode::TOO_MANY_REQUESTS, r)
         }
-        Fired::Gone => refuse(StatusCode::NOT_FOUND, "no_hook", "no enabled flow has a webhook at this address"),
-        Fired::Failed(message) => refuse(StatusCode::INTERNAL_SERVER_ERROR, "flow_not_started", &message),
+        Fired::Gone => refuse(StatusCode::NOT_FOUND, "no_hook", "no enabled automation has a webhook at this address"),
+        Fired::Failed(message) => refuse(StatusCode::INTERNAL_SERVER_ERROR, "automation_not_started", &message),
     };
     (status, response, Some(id))
 }

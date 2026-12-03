@@ -1,12 +1,12 @@
 //! `agent`: a model that calls tools for several rounds before it answers
 //! (docs/automation/steps/agent.md). Automation runs the rounds itself: the model gets the tools'
-//! schemas, and every call it makes is run as the flow (its permissions apply), recorded, and
+//! schemas, and every call it makes is run as the automation (its permissions apply), recorded, and
 //! given back to it. At `max_turns` or when `stop_when` holds, it is asked for its final answer.
 
 use super::kinds::{check_answer, tool_allowed, tool_output, tools_call_params, KindOut, STEP_INSTRUCTIONS};
 use super::step::cancellable;
 use super::{RunState, Runner, Stop};
-use crate::error::{FlowError, Kind};
+use crate::error::{AutomationError, Kind};
 use crate::host::{AskAnswer, AskRequest, NodeInfo};
 use crate::validate::uses::{untrusted_with_tools, ToolName};
 use crate::{permissions, refs};
@@ -72,17 +72,17 @@ impl Runner {
     pub(super) async fn agent(&self, st: &mut RunState, map: &Map<String, Value>) -> Result<KindOut, Stop> {
         for field in ["attachments", "session"] {
             if map.get(field).is_some_and(|v| !v.is_null()) {
-                return Err(Stop::Fail(FlowError::not_built(&format!("`{field}` on an agent step"))));
+                return Err(Stop::Fail(AutomationError::not_built(&format!("`{field}` on an agent step"))));
             }
         }
         if map.get("tool_search") == Some(&Value::Bool(true)) {
-            return Err(Stop::Fail(FlowError::not_built("`tool_search` on an agent step")));
+            return Err(Stop::Fail(AutomationError::not_built("`tool_search` on an agent step")));
         }
         let text = |st: &mut RunState, field: &str| -> Result<Option<String>, Stop> { map.get(field).map(|v| st.ctx.resolve(v).map(|v| refs::to_text(&v))).transpose().map_err(Stop::Fail) };
         let instruction = text(st, "agent")?.unwrap_or_default();
         let model = text(st, "model")?;
         if !permissions::allows_model(&st.info.permissions, model.as_deref()) {
-            return Err(Stop::Fail(FlowError::new(Kind::Permission, format!("the model `{}` is not in the flow's permissions.models", model.as_deref().unwrap_or("default (needs *)")))));
+            return Err(Stop::Fail(AutomationError::new(Kind::Permission, format!("the model `{}` is not in the automation's permissions.models", model.as_deref().unwrap_or("default (needs *)")))));
         }
         let data = match map.get("with") {
             Some(with) => st.ctx.resolve(with).map_err(Stop::Fail)?,
@@ -130,7 +130,7 @@ impl Runner {
                 let arguments = call["function"]["arguments"].as_str().map(|a| serde_json::from_str(a).unwrap_or(Value::Null)).unwrap_or_else(|| call["function"]["arguments"].clone());
                 let started = Instant::now();
                 let (tool, result) = match toolbox.tools.iter().find(|(f, _, _)| f == function) {
-                    None => (function.to_string(), Err(FlowError::new(Kind::NotFound, format!("there is no tool {function}; use one of the tools given")))),
+                    None => (function.to_string(), Err(AutomationError::new(Kind::NotFound, format!("there is no tool {function}; use one of the tools given")))),
                     Some((_, name, parts)) => {
                         let input = if arguments.is_object() { arguments.clone() } else { json!({}) };
                         let info = st.info.clone();
@@ -168,7 +168,7 @@ impl Runner {
                 prompt_tokens += answer.prompt_tokens;
                 completion_tokens += answer.completion_tokens;
                 if answer.text.trim().is_empty() {
-                    return Err(Stop::Fail(FlowError::new(Kind::Limit, "max_turns reached and the model gave no answer when asked").with_details(json!({ "rounds": rounds }))));
+                    return Err(Stop::Fail(AutomationError::new(Kind::Limit, "max_turns reached and the model gave no answer when asked").with_details(json!({ "rounds": rounds }))));
                 }
                 answer
             }
@@ -186,7 +186,7 @@ impl Runner {
                     let again = cancellable(st, self.host.ask(&info, request)).await.ok_or(Stop::Cancelled)?.map_err(Stop::Fail)?;
                     prompt_tokens += again.prompt_tokens;
                     completion_tokens += again.completion_tokens;
-                    check_answer(&again.text, schema).map_err(|problems| Stop::Fail(FlowError::new(Kind::InvalidOutput, format!("the answer did not match output_schema: {}", problems.join("; "))).with_details(json!({ "answer": again.text }))))?
+                    check_answer(&again.text, schema).map_err(|problems| Stop::Fail(AutomationError::new(Kind::InvalidOutput, format!("the answer did not match output_schema: {}", problems.join("; "))).with_details(json!({ "answer": again.text }))))?
                 }
             },
         };

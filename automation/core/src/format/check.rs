@@ -22,12 +22,12 @@ pub fn valid_id(id: &str) -> bool {
 
 pub fn check_flow(flow: &Value, out: &mut Vec<Problem>) {
     let Some(map) = flow.as_object() else {
-        out.push(Problem::error("wrong_type", "", "a flow is an object (a YAML mapping)"));
+        out.push(Problem::error("wrong_type", "", "an automation is an object (a YAML mapping)"));
         return;
     };
-    if let Some(version) = map.get("flow").and_then(Value::as_str) {
+    if let Some(version) = map.get("automation").and_then(Value::as_str) {
         if !tables::VERSIONS.contains(&version) {
-            out.push(Problem::error("unknown_version", "/flow", format!("`{version}` is not a format this release reads; use {}", tables::VERSION)).fix(Value::from(tables::VERSION)));
+            out.push(Problem::error("unknown_version", "/automation", format!("`{version}` is not a format this release reads; use {}", tables::VERSION)).fix(Value::from(tables::VERSION)));
         }
     }
     if let Some(name) = map.get("name").and_then(Value::as_str) {
@@ -41,7 +41,7 @@ pub fn check_flow(flow: &Value, out: &mut Vec<Problem>) {
         }
     }
     if map.get("steps").and_then(Value::as_array).is_some_and(Vec::is_empty) {
-        out.push(Problem::error("invalid_value", "/steps", "a flow needs at least one step"));
+        out.push(Problem::error("invalid_value", "/steps", "an automation needs at least one step"));
     }
     check_fields(map, tables::FLOW, &[], "", out);
 }
@@ -281,7 +281,7 @@ fn check_trigger(trigger: &Value, path: &str, out: &mut Vec<Problem>) {
         }
     };
     if def.key == "webhook" && map.get("webhook").and_then(|w| w.get("secret")).is_none() {
-        out.push(Problem::error("webhook_without_secret", pointer(path, "webhook"), "a webhook needs `secret: env:NAME`, so only callers with the secret start the flow"));
+        out.push(Problem::error("webhook_without_secret", pointer(path, "webhook"), "a webhook needs `secret: env:NAME`, so only callers with the secret start the automation"));
     }
     if def.key == "schedule" {
         if let Some(cron) = map.get("schedule").and_then(Value::as_str) {
@@ -300,7 +300,7 @@ fn check_trigger(trigger: &Value, path: &str, out: &mut Vec<Problem>) {
     for (value, at) in intervals {
         if let Some(Ok(ms)) = value.and_then(Value::as_str).map(crate::units::parse_duration) {
             if ms < crate::trigger::MIN_INTERVAL_MS {
-                out.push(Problem::error("invalid_value", at, "an interval is at least 1m, so a flow does not run all the time"));
+                out.push(Problem::error("invalid_value", at, "an interval is at least 1m, so an automation does not run all the time"));
             }
         }
     }

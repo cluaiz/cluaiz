@@ -1,6 +1,6 @@
-//! Tools of layers outside the Engine (Automation's flows, `flow.<name>`) in a chat. They are
+//! Tools of layers outside the Engine (Automation's automations, `automation.<name>`) in a chat. They are
 //! matched to the message like installed tools (`ToolSearch::suggest`), and only those that fit
-//! are offered, so a chat without a fitting flow is as before. A call asks the user on the chat's
+//! are offered, so a chat without a fitting automation is as before. A call asks the user on the chat's
 //! approval card when the tool says so, then runs in the extension.
 
 use crate::cep::extensions::{self, Caller, CONFIRM_META};
@@ -14,7 +14,7 @@ use std::sync::Arc;
 pub struct OfferedTool {
     /// The function name the model calls (letters, digits, `_`, `-`)
     pub function: String,
-    /// The tool's own name (`flow.weekly-report`)
+    /// The tool's own name (`automation.weekly-report`)
     pub tool: String,
     /// The user is asked before it runs
     pub confirm: bool,
@@ -56,7 +56,7 @@ pub async fn offer(
         .filter_map(|t| {
             let name = t["name"].as_str()?;
             let title = t["title"].as_str().unwrap_or_default();
-            // The flow's own name, written as words: `weekly-report` is found by "weekly report"
+            // The automation's own name, written as words: `weekly-report` is found by "weekly report"
             let words = name
                 .split('.')
                 .next_back()
@@ -64,13 +64,13 @@ pub async fn offer(
                 .replace(['-', '_'], " ");
             Some(CatalogEntry::named(
                 name,
-                "flow",
+                "automation",
                 t["description"].as_str().unwrap_or_default(),
                 &[title, words.as_str()],
             ))
         })
         .collect();
-    // Flows offered earlier in this chat first, in their order (the tool list in the prompt stays
+    // Automations offered earlier in this chat first, in their order (the tool list in the prompt stays
     // the same), then the ones that fit this message
     let fitting: Vec<String> = cluaiz_agents::ToolSearch::suggest(&catalog, message, previous)
         .into_iter()
@@ -85,13 +85,13 @@ pub async fn offer(
     }
     let mut offered = Vec::new();
     let mut schemas = Vec::new();
-    // A flow removed since it was offered is left out
+    // An automation removed since it was offered is left out
     for tool in picked.iter().filter_map(|name| tools.iter().find(|t| t["name"].as_str() == Some(name.as_str()))) {
         let name = tool["name"].as_str().unwrap_or_default().to_string();
         let function = function_name(&name);
         schemas.push(json!({ "type": "function", "function": {
             "name": function,
-            "description": format!("{} (a saved flow, {name})", tool["description"].as_str().unwrap_or_default()),
+            "description": format!("{} (a saved automation, {name})", tool["description"].as_str().unwrap_or_default()),
             "parameters": tool["inputSchema"],
         }}));
         offered.push(OfferedTool {
@@ -104,10 +104,10 @@ pub async fn offer(
     (offered, schemas)
 }
 
-/// The hint line naming the offered flows that fit this message (None when none does)
+/// The hint line naming the offered automations that fit this message (None when none does)
 pub fn hint(offered: &[OfferedTool]) -> Option<String> {
     let names: Vec<&str> = offered.iter().filter(|o| o.fits_message).map(|o| o.function.as_str()).collect();
-    (!names.is_empty()).then(|| cluaiz_core::prompts::render("chat.flow_hint", &[("flows", names.join(", ").as_str())]))
+    (!names.is_empty()).then(|| cluaiz_core::prompts::render("chat.automation_hint", &[("automations", names.join(", ").as_str())]))
 }
 
 /// Runs an offered tool for the chat, after the chat's own approval; the text the model reads
@@ -144,7 +144,7 @@ mod tests {
 
     #[test]
     fn names_models_accept() {
-        assert_eq!(function_name("flow.weekly-report"), "flow_weekly-report");
-        assert_eq!(function_name("flow.a_b"), "flow_a_b");
+        assert_eq!(function_name("automation.weekly-report"), "automation_weekly-report");
+        assert_eq!(function_name("automation.a_b"), "automation_a_b");
     }
 }

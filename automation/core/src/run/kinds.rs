@@ -4,7 +4,7 @@
 use super::flowing::{Branch, Ends, Together};
 use super::step::{cancellable, nested_item, At};
 use super::{RunState, Runner, Stop};
-use crate::error::{FlowError, Kind};
+use crate::error::{AutomationError, Kind};
 use crate::expr::values::equal;
 use crate::format::tables::KindDef;
 use crate::host::AskRequest;
@@ -14,7 +14,7 @@ use serde_json::{json, Map, Value};
 use std::time::Duration;
 
 /// The system text every `ask` step starts with (docs/automation/steps/ask.md#what-the-model-receives)
-pub(super) const STEP_INSTRUCTIONS: &str = "You are one step of an automated flow; answer only what is asked.";
+pub(super) const STEP_INSTRUCTIONS: &str = "You are one step of an automated automation; answer only what is asked.";
 
 /// What a kind gives back to the step around it
 pub(super) struct KindOut {
@@ -36,7 +36,7 @@ impl KindOut {
 }
 
 fn fail(kind: Kind, message: impl Into<String>) -> Stop {
-    Stop::Fail(FlowError::new(kind, message))
+    Stop::Fail(AutomationError::new(kind, message))
 }
 
 /// A file reference inside an input becomes the file's full path: tools and methods take paths
@@ -49,11 +49,11 @@ fn paths_for_files(st: &RunState, value: Value) -> Value {
     }
 }
 
-/// A tool the flow may use, split into the parts `tools.call` takes
-pub(crate) fn tool_allowed(permissions: &Value, name: &str) -> Result<ToolName, FlowError> {
-    let tool = parse_tool(name).map_err(|m| FlowError::new(Kind::InvalidInput, m))?;
+/// A tool the automation may use, split into the parts `tools.call` takes
+pub(crate) fn tool_allowed(permissions: &Value, name: &str) -> Result<ToolName, AutomationError> {
+    let tool = parse_tool(name).map_err(|m| AutomationError::new(Kind::InvalidInput, m))?;
     if !permissions::allows_tool(permissions, name) {
-        return Err(FlowError::new(Kind::Permission, format!("`{name}` is not in the flow's permissions.tools")));
+        return Err(AutomationError::new(Kind::Permission, format!("`{name}` is not in the automation's permissions.tools")));
     }
     Ok(tool)
 }
@@ -62,16 +62,16 @@ pub(crate) fn tools_call_params(tool: &ToolName, input: Value) -> Value {
     json!({ "kind": tool.kind, "name": tool.name, "fn": tool.function, "input": input })
 }
 
-/// A method the flow may call
-pub(crate) fn method_allowed(permissions: &Value, method: &str) -> Result<(), FlowError> {
+/// A method the automation may call
+pub(crate) fn method_allowed(permissions: &Value, method: &str) -> Result<(), AutomationError> {
     if permissions::not_callable(method) {
-        return Err(FlowError::new(Kind::NotCallable, format!("`{method}` cannot be called from a flow")));
+        return Err(AutomationError::new(Kind::NotCallable, format!("`{method}` cannot be called from an automation")));
     }
     if permissions::ROUTES.contains(&method) {
-        return Err(FlowError::not_built(&format!("the Engine route `{method}` in a call step")));
+        return Err(AutomationError::not_built(&format!("the Engine route `{method}` in a call step")));
     }
     if !permissions::allows_method(permissions, method) {
-        return Err(FlowError::new(Kind::Permission, format!("`{method}` is not in the flow's permissions.methods")));
+        return Err(AutomationError::new(Kind::Permission, format!("`{method}` is not in the automation's permissions.methods")));
     }
     Ok(())
 }
@@ -108,7 +108,7 @@ impl Runner {
                     Some(details) => st.ctx.resolve(details).map_err(Stop::Fail)?,
                     None => Value::Null,
                 };
-                Err(Stop::Fail(FlowError { kind: error_kind, message, step: None, details }))
+                Err(Stop::Fail(AutomationError { kind: error_kind, message, step: None, details }))
             }
             "parallel" => self.parallel(st, map, at).await,
             "repeat" => self.repeat(st, map, at).await,
@@ -118,7 +118,7 @@ impl Runner {
             "run" => self.run_flow(st, map).await,
             "code" => self.code(st, map).await,
             "agent" => self.agent(st, map).await,
-            other => Err(Stop::Fail(FlowError::not_built(&format!("the `{other}` step")))),
+            other => Err(Stop::Fail(AutomationError::not_built(&format!("the `{other}` step")))),
         }
     }
 
@@ -134,7 +134,7 @@ impl Runner {
         let name = refs::to_text(&st.ctx.resolve(&map["tool"]).map_err(Stop::Fail)?);
         let tool = tool_allowed(&st.info.permissions, &name).map_err(Stop::Fail)?;
         if map.get("settings").is_some_and(|s| s.as_object().is_some_and(|m| !m.is_empty())) {
-            return Err(Stop::Fail(FlowError::not_built("`settings` on a tool step")));
+            return Err(Stop::Fail(AutomationError::not_built("`settings` on a tool step")));
         }
         let input = match map.get("with") {
             Some(with) => st.ctx.resolve(with).map_err(Stop::Fail)?,
@@ -146,7 +146,7 @@ impl Runner {
             let errors = schema::validate(&input, schema_value);
             if !errors.is_empty() {
                 let list: Vec<Value> = errors.iter().map(|e| e.to_value()).collect();
-                return Err(Stop::Fail(FlowError::new(Kind::InvalidInput, format!("the input does not match {name}: {}", errors.iter().map(|e| format!("with{} {}", e.path.replace('/', "."), e.message)).collect::<Vec<_>>().join("; "))).with_details(json!({ "errors": list }))));
+                return Err(Stop::Fail(AutomationError::new(Kind::InvalidInput, format!("the input does not match {name}: {}", errors.iter().map(|e| format!("with{} {}", e.path.replace('/', "."), e.message)).collect::<Vec<_>>().join("; "))).with_details(json!({ "errors": list }))));
             }
         }
         if st.run.dry_run && !info.as_ref().is_some_and(|i| i.read_only) {
@@ -186,7 +186,7 @@ impl Runner {
     async fn ask(&self, st: &mut RunState, map: &Map<String, Value>) -> Result<KindOut, Stop> {
         for field in ["tools", "attachments", "session"] {
             if map.get(field).is_some_and(|v| !v.is_null() && v != &json!([])) {
-                return Err(Stop::Fail(FlowError::not_built(&format!("`{field}` on an ask step"))));
+                return Err(Stop::Fail(AutomationError::not_built(&format!("`{field}` on an ask step"))));
             }
         }
         let text_of = |st: &mut RunState, field: &str| -> Result<Option<String>, Stop> {
@@ -195,7 +195,7 @@ impl Runner {
         let instruction = text_of(st, "ask")?.unwrap_or_default();
         let model = text_of(st, "model")?;
         if !permissions::allows_model(&st.info.permissions, model.as_deref()) {
-            return Err(fail(Kind::Permission, format!("the model `{}` is not in the flow's permissions.models", model.as_deref().unwrap_or("default (needs *)"))));
+            return Err(fail(Kind::Permission, format!("the model `{}` is not in the automation's permissions.models", model.as_deref().unwrap_or("default (needs *)"))));
         }
         let data = match map.get("with") {
             Some(with) => st.ctx.resolve(with).map_err(Stop::Fail)?,
@@ -251,7 +251,7 @@ impl Runner {
                 Err(problems) => problems,
             };
             if tries >= retries {
-                return Err(Stop::Fail(FlowError::new(Kind::InvalidOutput, format!("the answer did not match output_schema: {}", problems.join("; "))).with_details(json!({ "answer": answer.text, "problems": problems }))));
+                return Err(Stop::Fail(AutomationError::new(Kind::InvalidOutput, format!("the answer did not match output_schema: {}", problems.join("; "))).with_details(json!({ "answer": answer.text, "problems": problems }))));
             }
             tries += 1;
             request.user = format!("{user}\n\nYour last answer did not have the required JSON shape: {}. Answer again with JSON only.", problems.join("; "));
@@ -410,7 +410,7 @@ fn parse_json_answer(text: &str) -> Result<Value, String> {
 }
 
 /// What a tool's answer becomes as the step's output (docs/automation/steps/tool.md#output)
-pub(crate) fn tool_output(kind: &str, raw: Value) -> Result<Value, FlowError> {
+pub(crate) fn tool_output(kind: &str, raw: Value) -> Result<Value, AutomationError> {
     if kind == "skill" {
         let text = refs::to_text(&raw);
         return Ok(skill_output(&text));
@@ -418,7 +418,7 @@ pub(crate) fn tool_output(kind: &str, raw: Value) -> Result<Value, FlowError> {
     match raw {
         Value::Object(map) if map.get("isError") == Some(&Value::Bool(true)) => {
             let message = content_text(map.get("content")).unwrap_or_else(|| "the tool reported an error".into());
-            Err(FlowError::new(Kind::Tool, message))
+            Err(AutomationError::new(Kind::Tool, message))
         }
         Value::Object(map) if map.contains_key("structuredContent") => Ok(map["structuredContent"].clone()),
         Value::Object(map) if map.get("content").is_some_and(Value::is_array) => {

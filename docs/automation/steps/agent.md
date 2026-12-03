@@ -56,7 +56,7 @@ All fields of [`ask`](ask.md) (with `agent` in place of `ask` as the instruction
 ## Record
 
 The step's record keeps every round: the calls, their inputs and results, tokens and time.
-`flows.run_get` shows them, so an agent's choices can be read afterwards.
+`automations.run_get` shows them, so an agent's choices can be read afterwards.
 
 ## Output and errors
 

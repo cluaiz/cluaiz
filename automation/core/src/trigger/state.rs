@@ -1,5 +1,5 @@
-//! What triggers keep between events, per flow, next to its other state
-//! (`<flows>/state/<scope>/<flow>/`): `triggers.json` holds each trigger's last planned time,
+//! What triggers keep between events, per automation, next to its other state
+//! (`<automations>/state/<scope>/<automation>/`): `triggers.json` holds each trigger's last planned time,
 //! counters, last error and poll answers; `dedupe.json` the `dedupe` values seen.
 
 use super::{time_text, Owner};
@@ -7,7 +7,7 @@ use crate::run::state::{file, read_map, write_map, WRITING};
 use chrono::{DateTime, Utc};
 use serde_json::{json, Map, Value};
 
-/// What a trigger counts (`flows.get` shows them)
+/// What a trigger counts (`automations.get` shows them)
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Count {
     /// A run was created
@@ -37,7 +37,7 @@ impl Count {
     }
 }
 
-/// Every trigger's kept state of a flow, by trigger id
+/// Every trigger's kept state of an automation, by trigger id
 pub fn read(owner: &Owner) -> Map<String, Value> {
     read_map(&file(owner.paths, owner.scope, owner.name(), "triggers.json"))
 }
@@ -46,7 +46,7 @@ pub fn of(owner: &Owner, id: &str) -> Value {
     read(owner).remove(id).unwrap_or_else(|| json!({}))
 }
 
-/// Changes one trigger's state; triggers of the same flow write one at a time
+/// Changes one trigger's state; triggers of the same automation write one at a time
 pub fn update(owner: &Owner, id: &str, change: impl FnOnce(&mut Map<String, Value>)) {
     let _one_at_a_time = WRITING.lock().unwrap_or_else(|e| e.into_inner());
     let path = file(owner.paths, owner.scope, owner.name(), "triggers.json");
@@ -72,7 +72,7 @@ pub fn count(owner: &Owner, id: &str, what: Count) {
     });
 }
 
-/// A trigger that could not do its work (a poll failed): shown by `flows.get` until it works again
+/// A trigger that could not do its work (a poll failed): shown by `automations.get` until it works again
 pub fn failed(owner: &Owner, id: &str, message: &str) {
     update(owner, id, |state| {
         let counts = state.entry("counts").or_insert_with(|| json!({}));

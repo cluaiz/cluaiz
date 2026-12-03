@@ -1,4 +1,4 @@
-//! The JSON Schema of the flow file (`flows.schema`), made from the same tables the checker reads,
+//! The JSON Schema of the automation file (`automations.schema`), made from the same tables the checker reads,
 //! so the schema and the checks cannot drift apart.
 
 use super::tables::{self, Field, Ty};
@@ -11,16 +11,16 @@ pub fn flow_schema() -> Value {
     defs.insert("trigger".into(), trigger_schema());
     defs.insert(
         "expression".into(),
-        json!({ "description": "true, false, or an object with one operator: { \"gt\": [a, b] } (see flows.nodes for every operator)", "anyOf": [{ "type": "boolean" }, { "type": "object", "minProperties": 1, "maxProperties": 1 }] }),
+        json!({ "description": "true, false, or an object with one operator: { \"gt\": [a, b] } (see automations.nodes for every operator)", "anyOf": [{ "type": "boolean" }, { "type": "object", "minProperties": 1, "maxProperties": 1 }] }),
     );
     let mut schema = object(tables::FLOW, &[]);
     let obj = schema.as_object_mut().map(std::mem::take).unwrap_or_default();
     let mut root = Map::new();
     root.insert("$schema".into(), json!("https://json-schema.org/draft/2020-12/schema"));
-    root.insert("title".into(), json!("Cluaiz flow"));
+    root.insert("title".into(), json!("Cluaiz automation"));
     root.extend(obj);
     if let Some(props) = root.get_mut("properties").and_then(Value::as_object_mut) {
-        props.insert("flow".into(), json!({ "const": tables::VERSION, "description": "The format version" }));
+        props.insert("automation".into(), json!({ "const": tables::VERSION, "description": "The format version" }));
         if let Some(name) = props.get_mut("name").and_then(Value::as_object_mut) {
             name.insert("pattern".into(), json!("^[a-z0-9][a-z0-9_-]{0,63}$"));
         }
@@ -107,8 +107,8 @@ mod tests {
     #[test]
     fn schema_has_every_kind_and_trigger() {
         let schema = flow_schema();
-        assert_eq!(schema["properties"]["flow"]["const"], tables::VERSION);
-        assert_eq!(schema["required"], json!(["flow", "name", "steps"]));
+        assert_eq!(schema["properties"]["automation"]["const"], tables::VERSION);
+        assert_eq!(schema["required"], json!(["automation", "name", "steps"]));
         assert_eq!(schema["$defs"]["step"]["oneOf"].as_array().map(Vec::len), Some(tables::KINDS.len()));
         assert_eq!(schema["$defs"]["trigger"]["oneOf"].as_array().map(Vec::len), Some(tables::TRIGGERS.len()));
         let ask = &schema["$defs"]["step"]["oneOf"][2];

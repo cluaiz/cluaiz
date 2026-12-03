@@ -1,5 +1,5 @@
-//! The flow format: the tables that describe it, the parser, the structure check and the JSON
-//! Schema. Also how steps are found inside a flow: their kind, ids, places and inner lists, used
+//! The automation format: the tables that describe it, the parser, the structure check and the JSON
+//! Schema. Also how steps are found inside an automation: their kind, ids, places and inner lists, used
 //! by validation and by the runner alike.
 
 pub mod check;
@@ -109,7 +109,7 @@ pub fn generated_id(parent: Option<&str>, part: &str, index: usize) -> String {
     }
 }
 
-/// Every step of the flow (`steps`, the flow's `on_error`, and every inner list), depth first
+/// Every step of the automation (`steps`, the automation's `on_error`, and every inner list), depth first
 pub fn walk_steps<'a>(flow: &'a Value, visit: &mut dyn FnMut(&StepRef<'a>)) {
     for top in ["steps", "on_error"] {
         if let Some(steps) = flow.get(top).and_then(Value::as_array) {

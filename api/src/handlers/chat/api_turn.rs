@@ -383,7 +383,7 @@ impl cluaiz_agents::turn::Agent for ApiTurn<'_> {
             cluaiz_agents::ToolsEngine::resolve_function_target(raw_fn_name, &[])
         };
         let (comp_type, comp_name, tool_sub_func) = if let Some(flow) = &extension {
-            ("flow".to_string(), flow.tool.clone(), None)
+            ("automation".to_string(), flow.tool.clone(), None)
         } else if is_meta_tool {
             ("tools".to_string(), raw_fn_name.to_string(), None)
         } else if let Some(target) = resolved_target {
@@ -485,7 +485,7 @@ impl cluaiz_agents::turn::Agent for ApiTurn<'_> {
                 }}
             }])));
             let executed = if let Some(flow) = &extension {
-                super::flows::run(&self.state, flow, &payload_str, ctx.chat_id.as_deref()).await.map_err(|e| anyhow::anyhow!(e))
+                super::automations::run(&self.state, flow, &payload_str, ctx.chat_id.as_deref()).await.map_err(|e| anyhow::anyhow!(e))
             } else if is_meta_tool {
                 let outcome = super::tool_turns::run_meta_tool(&self.state, ctx, &self.tool_turns, session_id.as_deref(), meta_name, &meta_payload).await;
                 if meta_name == cluaiz_agents::LOAD_TOOL_NAME && outcome.text.contains("Loaded tool") {

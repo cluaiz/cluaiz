@@ -56,9 +56,9 @@ is waited for; its task result is the output.
 
 For a chat answer, use [`ask`](ask.md) or [`agent`](agent.md), not a route.
 
-**Not callable from a flow** (`not_callable`): `flows.*` methods that change flows (`flows.save`,
-`flows.remove`, `flows.enable`, `flows.disable`), `flows.draft` and `flows.fix`, `tokens.*`, `system.exec`, `config.set`, and
-`approvals.approve` / `approvals.reject`. A flow does not change its own rules, mint tokens or run
+**Not callable from an automation** (`not_callable`): `automations.*` methods that change automations (`automations.save`,
+`automations.remove`, `automations.enable`, `automations.disable`), `automations.draft` and `automations.fix`, `tokens.*`, `system.exec`, `config.set`, and
+`approvals.approve` / `approvals.reject`. An automation does not change its own rules, mint tokens or run
 programs; use a plugin for a program, through [`tool`](tool.md) or [`code`](code.md).
 
 ## Output
@@ -70,7 +70,7 @@ folder and the output's `audio_data` becomes a [file reference](../references.md
 
 The method must be in `permissions.methods` (`fs.write`, or a group: `fs.*`). Paths in `with` must be
 inside `permissions.folders`. The method's own scope (`read`, `write`, `exec`, `admin`) must be one
-the flow was granted when it was saved. `fs.delete` and overwriting with `fs.write` ask for approval
+the automation was granted when it was saved. `fs.delete` and overwriting with `fs.write` ask for approval
 as they do for any caller.
 
 ## Errors

@@ -8,10 +8,10 @@ use axum::extract::State;
 use axum::Json;
 use cluaiz_api::cep::CallCtx;
 use cluaiz_api::AppState;
-use cluaiz_automation::host::{AskAnswer, AskRequest, Catalog, CodeCall, FlowCall, HostEvent, OwnerAnswer, OwnerQuestion, RunInfo, StepHost};
+use cluaiz_automation::host::{AskAnswer, AskRequest, Catalog, CodeCall, AutomationCall, HostEvent, OwnerAnswer, OwnerQuestion, RunInfo, StepHost};
 use cluaiz_automation::permissions::{self, SCOPE_ORDER};
 use cluaiz_automation::validate::uses::parse_tool;
-use cluaiz_automation::{FlowError, Kind};
+use cluaiz_automation::{AutomationError, Kind};
 use cluaiz_cep::envelope::Meta as CallMeta;
 use cluaiz_cep::error as code;
 use cluaiz_cep::{CepError, OnDenied, Principal, Scope};
@@ -37,7 +37,7 @@ fn expand_home(path: &str) -> PathBuf {
     }
 }
 
-/// The run's principal: the flow's scopes (never admin) and its folders, plus the folders of the
+/// The run's principal: the automation's scopes (never admin) and its folders, plus the folders of the
 /// tools it may run (the Engine checks a tool's folder against the caller's roots)
 pub fn principal(run: &RunInfo, workspace: &Path) -> Principal {
     let list = |field: &str| -> Vec<String> { run.permissions.get(field).and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_str).map(String::from).collect() };
@@ -62,11 +62,11 @@ pub fn principal(run: &RunInfo, workspace: &Path) -> Principal {
             roots.push(root);
         }
     }
-    Principal { id: format!("flow:{}", run.flow), scopes, roots: Some(roots), on_denied: OnDenied::Error, owner: false }
+    Principal { id: format!("automation:{}", run.flow), scopes, roots: Some(roots), on_denied: OnDenied::Error, owner: false }
 }
 
 /// A CEP error as a step error, with its `data` kept in `details`
-pub fn step_error(error: CepError) -> FlowError {
+pub fn step_error(error: CepError) -> AutomationError {
     let kind = match error.code {
         code::INVALID_PARAMS => Kind::InvalidInput,
         code::NOT_FOUND | code::METHOD_NOT_FOUND => Kind::NotFound,
@@ -80,7 +80,7 @@ pub fn step_error(error: CepError) -> FlowError {
     };
     let data = error.data.clone().unwrap_or(Value::Null);
     let kind = if data.get("type").and_then(Value::as_str) == Some("tool_operation_failed") { Kind::Tool } else { kind };
-    FlowError::new(kind, error.message).with_details(data)
+    AutomationError::new(kind, error.message).with_details(data)
 }
 
 impl EngineDoor {
@@ -133,12 +133,12 @@ fn chrono_left_ms(expires_at: &str) -> Option<u64> {
 
 #[async_trait]
 impl StepHost for EngineDoor {
-    async fn call(&self, run: &RunInfo, method: &str, params: Value) -> Result<Value, FlowError> {
+    async fn call(&self, run: &RunInfo, method: &str, params: Value) -> Result<Value, AutomationError> {
         let principal = Arc::new(principal(run, &self.workspace().await));
         let params = match params {
             Value::Object(map) => map,
             Value::Null => Map::new(),
-            other => return Err(FlowError::new(Kind::InvalidInput, format!("params must be an object, not {other}"))),
+            other => return Err(AutomationError::new(Kind::InvalidInput, format!("params must be an object, not {other}"))),
         };
         let mut outcome = self.invoke(&principal, method, params.clone(), None).await;
         // A call that needs the user's approval waits for it, then goes on with that approval
@@ -147,7 +147,7 @@ impl StepHost for EngineDoor {
                 let data = error.data.clone().unwrap_or(Value::Null);
                 let id = data.get("approval_id").and_then(Value::as_str).unwrap_or_default().to_string();
                 if !self.wait_for(&id, data.get("expires_at").and_then(Value::as_str)).await.is_some_and(|d| d.approved) {
-                    return Err(FlowError::new(Kind::ApprovalRejected, format!("the owner did not approve {method}")).with_details(data));
+                    return Err(AutomationError::new(Kind::ApprovalRejected, format!("the owner did not approve {method}")).with_details(data));
                 }
                 outcome = self.invoke(&principal, method, params, Some(id)).await;
             }
@@ -166,7 +166,7 @@ impl StepHost for EngineDoor {
         Ok(result)
     }
 
-    async fn ask(&self, _run: &RunInfo, request: AskRequest) -> Result<AskAnswer, FlowError> {
+    async fn ask(&self, _run: &RunInfo, request: AskRequest) -> Result<AskAnswer, AutomationError> {
         let messages = if request.messages.is_empty() { json!([{ "role": "system", "content": request.system }, { "role": "user", "content": request.user }]) } else { json!(request.messages) };
         let mut body = json!({
             "messages": messages,
@@ -195,10 +195,10 @@ impl StepHost for EngineDoor {
                 body[name] = value;
             }
         }
-        let chat_request = serde_json::from_value(body).map_err(|e| FlowError::new(Kind::InvalidInput, format!("the ask request is not valid: {e}")))?;
+        let chat_request = serde_json::from_value(body).map_err(|e| AutomationError::new(Kind::InvalidInput, format!("the ask request is not valid: {e}")))?;
         let response = cluaiz_api::handlers::chat::chat_completions(State(self.state.clone()), Json(chat_request)).await;
         let status = response.status();
-        let bytes = axum::body::to_bytes(response.into_body(), MAX_ANSWER_BYTES).await.map_err(|e| FlowError::new(Kind::Model, format!("the answer could not be read: {e}")))?;
+        let bytes = axum::body::to_bytes(response.into_body(), MAX_ANSWER_BYTES).await.map_err(|e| AutomationError::new(Kind::Model, format!("the answer could not be read: {e}")))?;
         let answer: Value = serde_json::from_slice(&bytes).unwrap_or_default();
         if !status.is_success() {
             let error = &answer["error"];
@@ -210,7 +210,7 @@ impl StepHost for EngineDoor {
                 (413, _) => Kind::Limit,
                 _ => Kind::Model,
             };
-            return Err(FlowError::new(kind, message).with_details(json!({ "status": status.as_u16(), "type": error["type"] })));
+            return Err(AutomationError::new(kind, message).with_details(json!({ "status": status.as_u16(), "type": error["type"] })));
         }
         let message = &answer["choices"][0]["message"];
         Ok(AskAnswer {
@@ -223,7 +223,7 @@ impl StepHost for EngineDoor {
         })
     }
 
-    async fn approval(&self, run: &RunInfo, question: OwnerQuestion) -> Result<OwnerAnswer, FlowError> {
+    async fn approval(&self, run: &RunInfo, question: OwnerQuestion) -> Result<OwnerAnswer, AutomationError> {
         let approvals = &self.state.cep.shared().approvals;
         let digest = cluaiz_cep::approval::params_digest(&json!({ "run_id": run.run_id, "question": question.question, "target": question.target }));
         let shown = match &question.details {
@@ -232,7 +232,7 @@ impl StepHost for EngineDoor {
         };
         let target = format!("{} ({}): {}{shown}", run.flow, run.run_id, question.question);
         let ttl = question.timeout_ms.map(Duration::from_millis);
-        let approval = approvals.request_for(&format!("flow:{}", run.flow), "flows.run", digest, &target, ttl);
+        let approval = approvals.request_for(&format!("automation:{}", run.flow), "automations.run", digest, &target, ttl);
         let answer = self.wait_for(&approval.id, Some(&approval.expires_at)).await;
         Ok(OwnerAnswer { approved: answer.as_ref().map(|d| d.approved), note: answer.and_then(|d| d.feedback) })
     }
@@ -241,7 +241,7 @@ impl StepHost for EngineDoor {
         &self.catalog
     }
 
-    async fn emit(&self, run: &RunInfo, name: &str, data: Value, hops: u64) -> Result<u64, FlowError> {
+    async fn emit(&self, run: &RunInfo, name: &str, data: Value, hops: u64) -> Result<u64, AutomationError> {
         Ok(crate::reach::emit(&self.state, run, name, data, hops))
     }
 
@@ -249,7 +249,7 @@ impl StepHost for EngineDoor {
         Some(crate::reach::events())
     }
 
-    async fn wait_webhook(&self, run: &RunInfo, token: &str, timeout_ms: u64) -> Result<Option<Value>, FlowError> {
+    async fn wait_webhook(&self, run: &RunInfo, token: &str, timeout_ms: u64) -> Result<Option<Value>, AutomationError> {
         Ok(crate::reach::wait_webhook(&run.run_id, token, timeout_ms).await)
     }
 
@@ -257,11 +257,11 @@ impl StepHost for EngineDoor {
         Some(crate::reach::webhook_url(run_id, token))
     }
 
-    async fn run_flow(&self, run: &RunInfo, call: FlowCall) -> Result<Value, FlowError> {
+    async fn run_flow(&self, run: &RunInfo, call: AutomationCall) -> Result<Value, AutomationError> {
         crate::reach::run_flow(&self.state, run, call).await
     }
 
-    async fn code(&self, run: &RunInfo, call: CodeCall) -> Result<Value, FlowError> {
+    async fn code(&self, run: &RunInfo, call: CodeCall) -> Result<Value, AutomationError> {
         crate::reach::code(run, call).await
     }
 }

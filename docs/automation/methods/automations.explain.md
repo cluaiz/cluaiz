@@ -1,10 +1,10 @@
 ---
-method: "flows.explain"
+method: "automations.explain"
 transport: "POST /v1/cep"
 category: "automation"
 category_title: "Automation"
-group: "flows"
-summary: "A flow in plain words: what starts it, what each step does, what it may touch"
+group: "automations"
+summary: "An automation in plain words: what starts it, what each step does, what it may touch"
 scope: "read"
 execution: "sync"
 mcp: true
@@ -12,11 +12,11 @@ owner_only: false
 destructive: false
 idempotent: true
 params:
-  - name: "flow"
+  - name: "automation"
     type: "object | null"
     req: false
-    desc: "The flow as JSON. Send `flow`, or `text` with `format`"
-    example: {"flow": "cluaiz.flow/1", "name": "weekly-issues", "on": [{"schedule": "0 18 * * 5"}], "steps": [{"id": "closed", "tool": "mcp:github/list_issues", "with": {"repo": "my/repo", "state": "closed", "closed_in_last_days": 7}}, {"id": "report", "ask": "Write a short weekly report of these closed issues.", "with": {"issues": "${{ steps.closed.output }}"}}, {"tool": "mcp:notify/send", "with": {"text": "${{ steps.report.output }}"}}]}
+    desc: "The automation as JSON. Send `automation`, or `text` with `format`"
+    example: {"automation": "cluaiz.automation/1", "name": "weekly-issues", "on": [{"schedule": "0 18 * * 5"}], "steps": [{"id": "closed", "tool": "mcp:github/list_issues", "with": {"repo": "my/repo", "state": "closed", "closed_in_last_days": 7}}, {"id": "report", "ask": "Write a short weekly report of these closed issues.", "with": {"issues": "${{ steps.closed.output }}"}}, {"tool": "mcp:notify/send", "with": {"text": "${{ steps.report.output }}"}}]}
   - name: "language"
     type: "string | null"
     req: false
@@ -30,17 +30,12 @@ params:
   - name: "name"
     type: "string | null"
     req: false
-    desc: "A saved flow"
+    desc: "A saved automation"
     example: "weekly-issues"
-  - name: "scope"
-    type: "\"project\" | \"user\" | null"
-    req: false
-    desc: "Which flow of that name. Absent: the project's, then the user's"
-    example: "user"
   - name: "text"
     type: "string | null"
     req: false
-    desc: "The flow as JSON or YAML text, with `format`"
+    desc: "The automation as JSON or YAML text, with `format`"
     example: null
   - name: "format"
     type: "\"json\" | \"yaml\" | null"
@@ -56,7 +51,7 @@ request_payload: |
   {
     "id": 1,
     "jsonrpc": "2.0",
-    "method": "flows.explain",
+    "method": "automations.explain",
     "params": {
       "name": "weekly-issues"
     }
@@ -94,11 +89,11 @@ response: |
   }
 errors:
   - code: -32004
-    type: "flow_not_found"
-    when: "No flow with this name in the scope (or in either scope when `scope` is absent)"
+    type: "automation_not_found"
+    when: "No automation with this name in the current project"
   - code: -32602
-    type: "invalid_flow"
-    when: "The flow has errors; `data.problems` lists them (see Validation). A tool or method that is not installed is not one: it is said in `warnings`"
+    type: "invalid_automation"
+    when: "The automation has errors; `data.problems` lists them (see Validation). A tool or method that is not installed is not one: it is said in `warnings`"
   - code: -32004
     type: "model_not_found"
     when: "`mode: model` and no such model, or no default chat model"
@@ -107,33 +102,33 @@ errors:
     when: "`mode: model` and the model did not answer"
 ---
 
-# flows.explain
+# automations.explain
 
-Describes a flow for a person. `plain` (default) builds the text from the flow itself: fast, the same every time, no model. `model` asks a model to write it more naturally, in any language.
+Describes an automation for a person. `plain` (default) builds the text from the automation itself: fast, the same every time, no model. `model` asks a model to write it more naturally, in any language.
 
 ## Endpoint, execution and permissions
 
 | Property | Contract |
 |---|---|
-| Wire endpoint | `POST /v1/cep`; logical method `flows.explain` |
+| Wire endpoint | `POST /v1/cep`; logical method `automations.explain` |
 | Execution | Synchronous: the result is in the JSON-RPC `result` |
 | Required scope | `read` |
 | MCP facade | Listed for MCP clients (read-only) |
-| Called from a flow (`call` step) | Yes |
+| Called from an automation (`call` step) | Yes |
 | Side effects | None (read-only) |
 
 Send a Bearer token when API authentication is enabled. Authentication failures are HTTP 401; method errors are JSON-RPC error objects with HTTP 200. See [the common CEP contract](../../api/cep/README.md).
 
 ## How it works
 
-1. Take the flow (saved, or sent)
+1. Take the automation (saved, or sent)
 2. Describe triggers, steps (with conditions and loops), outputs, permissions and warnings
 3. With `mode: model`, let a model rewrite the description
 
 ```mermaid
 flowchart TD
     C["Client request"] --> A["Authentication, principal and typed params"]
-    A --> P0["Take the flow (saved, or sent)"]
+    A --> P0["Take the automation (saved, or sent)"]
     P0 --> P1["Describe triggers, steps (with conditions and loops), outputs, permissions and warnings"]
     P1 --> P2["With mode: model, let a model rewrite the description"]
     P2 --> R["JSON-RPC result or explicit error"]
@@ -143,12 +138,11 @@ flowchart TD
 
 | Parameter | Type | Required | Meaning, default and constraints |
 |---|---|---|---|
-| `name` | string \| null | No | A saved flow |
-| `scope` | "project" \| "user" \| null | No | Which flow of that name. Absent: the project's, then the user's |
-| `flow` | object \| null | No | The flow as JSON. Send `flow`, or `text` with `format` |
+| `name` | string \| null | No | A saved automation |
+| `automation` | object \| null | No | The automation as JSON. Send `automation`, or `text` with `format` |
 | `mode` | "plain" \| "model" \| null | No | How to write it (default plain) |
 | `language` | string \| null | No | For `mode: model`: the language to write in (default English) |
-| `text` | string \| null | No | The flow as JSON or YAML text, with `format` |
+| `text` | string \| null | No | The automation as JSON or YAML text, with `format` |
 | `format` | "json" \| "yaml" \| null | No | The format of `text` |
 | `model` | string \| null | No | For `mode: model`: the model (default the default chat model) |
 
@@ -158,13 +152,13 @@ Unknown parameters are rejected (`-32602`). `params._meta` is protocol metadata 
 
 Examples describe the contract. Replace names, ids and paths with your own.
 
-### 1. A saved flow
+### 1. A saved automation
 
 ```json
 {
   "jsonrpc": "2.0",
   "id": 1,
-  "method": "flows.explain",
+  "method": "automations.explain",
   "params": {
     "name": "weekly-issues"
   }
@@ -177,10 +171,10 @@ Examples describe the contract. Replace names, ids and paths with your own.
 {
   "jsonrpc": "2.0",
   "id": 2,
-  "method": "flows.explain",
+  "method": "automations.explain",
   "params": {
-    "flow": {
-      "flow": "cluaiz.flow/1",
+    "automation": {
+      "automation": "cluaiz.automation/1",
       "name": "weekly-issues",
       "on": [
         {
@@ -261,7 +255,7 @@ An illustrative answer; ids, times and contents will differ:
 | `triggers` | Each trigger in words |
 | `steps[]` | Each step in words, in the file's order: `{ id, text, depth, list }`. `depth` is how far it is nested (0 at the top), `list` the list it is in (`steps`, `then`, `else`, `do`, a branch name, `on_error`) |
 | `touches` | What it reads, writes, sends, and which models |
-| `warnings` | The validation warnings, in words, and the tools or methods the flow names that are not installed |
+| `warnings` | The validation warnings, in words, and the tools or methods the automation names that are not installed |
 | `model` | With `mode: model`: the model that wrote it |
 
 ## Errors and recovery
@@ -271,8 +265,8 @@ An illustrative answer; ids, times and contents will differ:
 | HTTP 401 | Missing or wrong token while authentication is on | Send the configured token |
 | `-32602` / `invalid_params` | Missing required fields, wrong types or unknown fields | Correct the request; do not retry it unchanged |
 | `-32002` / `forbidden` | The caller lacks the scope, owner role or roots; `data.needs` says which | Use an authorized caller |
-| `-32004` / `flow_not_found` | No flow with this name in the scope (or in either scope when `scope` is absent) | List flows with `flows.list`; check `scope` |
-| `-32602` / `invalid_flow` | The flow has errors; `data.problems` lists them (see Validation). A tool or method that is not installed is not one: it is said in `warnings` | Fix each problem at its `path`; `flows.validate` checks without saving |
+| `-32004` / `automation_not_found` | No automation with this name in the current project | List automations with `automations.list`; check the current project (`workspace.get`) |
+| `-32602` / `invalid_automation` | The automation has errors; `data.problems` lists them (see Validation). A tool or method that is not installed is not one: it is said in `warnings` | Fix each problem at its `path`; `automations.validate` checks without saving |
 | `-32004` / `model_not_found` | `mode: model` and no such model, or no default chat model | Install or choose one |
 | `-32010` / `model_unavailable` | `mode: model` and the model did not answer | Try again, or use `mode: plain` |
 
@@ -284,7 +278,7 @@ Deliberately invalid: the extra field must be removed.
 {
   "jsonrpc": "2.0",
   "id": 90,
-  "method": "flows.explain",
+  "method": "automations.explain",
   "params": {
     "name": "weekly-issues",
     "__unknown_option": true
@@ -315,7 +309,7 @@ import requests
 payload = json.loads(r'''{
   "id": 1,
   "jsonrpc": "2.0",
-  "method": "flows.explain",
+  "method": "automations.explain",
   "params": {
     "name": "weekly-issues"
   }
@@ -340,7 +334,7 @@ Use an owner token only in a trusted client.
 const payload = {
   "id": 1,
   "jsonrpc": "2.0",
-  "method": "flows.explain",
+  "method": "automations.explain",
   "params": {
     "name": "weekly-issues"
   }
@@ -359,9 +353,9 @@ console.log(reply.result);
 
 ## Limits, state and related operations
 
-`plain` is read-only and needs no model: the same flow always gets the same words, in English. `model` gives the plain explanation to a model (the default chat model, or `model`) to write again in `language`; it keeps the ids, and a field the model leaves out keeps the plain text. `model` needs `exec` in addition.
+`plain` is read-only and needs no model: the same automation always gets the same words, in English. `model` gives the plain explanation to a model (the default chat model, or `model`) to write again in `language`; it keeps the ids, and a field the model leaves out keeps the plain text. `model` needs `exec` in addition.
 
-- [`flows.draft`](flows.draft.md): uses it for its explanation
+- [`automations.draft`](automations.draft.md): uses it for its explanation
 - [Automation](../README.md)
 
 ## Implementation reference

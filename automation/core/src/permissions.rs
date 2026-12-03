@@ -1,18 +1,18 @@
-//! What a flow may use (docs/automation/permissions.md): the patterns of `permissions`, read the
-//! same way when a flow is saved and when each step runs.
+//! What an automation may use (docs/automation/permissions.md): the patterns of `permissions`, read the
+//! same way when an automation is saved and when each step runs.
 
 use serde_json::{json, Map, Value};
 
 pub const SCOPE_ORDER: [&str; 3] = ["read", "write", "exec"];
 
-/// Methods a flow never calls: a flow does not change its own rules, mint tokens or run programs
+/// Methods an automation never calls: an automation does not change its own rules, mint tokens or run programs
 pub const NOT_CALLABLE: [&str; 11] = [
-    "flows.save",
-    "flows.draft",
-    "flows.fix",
-    "flows.remove",
-    "flows.enable",
-    "flows.disable",
+    "automations.save",
+    "automations.draft",
+    "automations.fix",
+    "automations.remove",
+    "automations.enable",
+    "automations.disable",
     "tokens.*",
     "system.exec",
     "config.set",
@@ -109,7 +109,7 @@ pub fn merge(a: &Value, b: &Value) -> Value {
     Value::Object(out)
 }
 
-/// What a flow uses, collected while it is checked
+/// What an automation uses, collected while it is checked
 #[derive(Debug, Default, Clone)]
 pub struct Needed {
     pub tools: Vec<String>,
@@ -166,7 +166,7 @@ impl Needed {
         Value::Object(map)
     }
 
-    /// What the flow uses that `permissions` does not grant; `None` when all is granted
+    /// What the automation uses that `permissions` does not grant; `None` when all is granted
     pub fn missing(&self, permissions: &Value) -> Option<Needed> {
         let missing = Needed {
             tools: self.tools.iter().filter(|t| !allows_tool(permissions, t)).cloned().collect(),
@@ -194,7 +194,7 @@ mod tests {
         assert!(allows_model(&p, Some("myapi/llama")) && !allows_model(&p, None));
         assert!(allows_scope(&p, "read") && allows_scope(&p, "write") && !allows_scope(&p, "exec"));
         assert!(allows_folder(&p, "~/Notes/a.md") && allows_folder(&p, "~/Notes") && !allows_folder(&p, "~/NotesOld/a"));
-        assert!(not_callable("tokens.create") && not_callable("flows.save") && !not_callable("flows.run"));
+        assert!(not_callable("tokens.create") && not_callable("automations.save") && !not_callable("automations.run"));
     }
 
     #[test]

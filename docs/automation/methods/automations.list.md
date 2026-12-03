@@ -1,10 +1,10 @@
 ---
-method: "flows.list"
+method: "automations.list"
 transport: "POST /v1/cep"
 category: "automation"
 category_title: "Automation"
-group: "flows"
-summary: "The flows of the project and the user, with their state and last run"
+group: "automations"
+summary: "The automations of the project and the user, with their state and last run"
 scope: "read"
 execution: "sync"
 mcp: true
@@ -15,28 +15,23 @@ params:
   - name: "enabled"
     type: "boolean | null"
     req: false
-    desc: "Only enabled, or only disabled flows"
+    desc: "Only enabled, or only disabled automations"
     example: null
   - name: "query"
     type: "string | null"
     req: false
     desc: "Words matched against names and descriptions"
     example: null
-  - name: "scope"
-    type: "\"project\" | \"user\" | \"all\" | null"
-    req: false
-    desc: "Which folders (default all)"
-    example: "all"
   - name: "tag"
     type: "string | null"
     req: false
-    desc: "Only flows with this `meta.tags` entry"
+    desc: "Only automations with this `meta.tags` entry"
     example: null
 request_payload: |
   {
     "id": 1,
     "jsonrpc": "2.0",
-    "method": "flows.list",
+    "method": "automations.list",
     "params": {}
   }
 response: |
@@ -44,11 +39,11 @@ response: |
     "id": 1,
     "jsonrpc": "2.0",
     "result": {
-      "flows": [
+      "automations": [
         {
           "name": "weekly-issues",
-          "scope": "user",
-          "path": "~/.cluaiz/flows/weekly-issues.flow.yaml",
+          "project": "~/work/reports",
+          "path": "~/work/reports/.agents/automations/weekly-issues.yaml",
           "format": "yaml",
           "description": "Every Friday evening, a short report of the issues closed this week.",
           "enabled": true,
@@ -74,9 +69,9 @@ response: |
           ]
         },
         {
-          "name": "broken-flow",
-          "scope": "project",
-          "path": "/project/.agents/flows/broken-flow.flow.json",
+          "name": "broken-automation",
+          "project": "~/work/reports",
+          "path": "/project/.agents/automations/broken.json",
           "format": "json",
           "enabled": false,
           "problems": [
@@ -96,33 +91,33 @@ response: |
 errors: []
 ---
 
-# flows.list
+# automations.list
 
-Lists saved flows. Each entry is a summary: where the file is, whether it is enabled, its triggers, its last run and how many warnings it has.
+Lists saved automations. Each entry is a summary: where the file is, whether it is enabled, its triggers, its last run and how many warnings it has.
 
 ## Endpoint, execution and permissions
 
 | Property | Contract |
 |---|---|
-| Wire endpoint | `POST /v1/cep`; logical method `flows.list` |
+| Wire endpoint | `POST /v1/cep`; logical method `automations.list` |
 | Execution | Synchronous: the result is in the JSON-RPC `result` |
 | Required scope | `read` |
 | MCP facade | Listed for MCP clients (read-only) |
-| Called from a flow (`call` step) | Yes |
+| Called from an automation (`call` step) | Yes |
 | Side effects | None (read-only) |
 
 Send a Bearer token when API authentication is enabled. Authentication failures are HTTP 401; method errors are JSON-RPC error objects with HTTP 200. See [the common CEP contract](../../api/cep/README.md).
 
 ## How it works
 
-1. Read `.agents/flows/` of the current workspace and the user's `flows/` folder
+1. Read `.agents/automations/` of the current project
 2. Parse each file; a file that does not parse is listed with `problems`
 3. Filter and sort by name
 
 ```mermaid
 flowchart TD
     C["Client request"] --> A["Authentication, principal and typed params"]
-    A --> P0["Read .agents/flows/ of the current workspace and the user's flows/ folder"]
+    A --> P0["Read .agents/automations/ of the current project"]
     P0 --> P1["Parse each file; a file that does not parse is listed with problems"]
     P1 --> P2["Filter and sort by name"]
     P2 --> R["JSON-RPC result or explicit error"]
@@ -132,10 +127,9 @@ flowchart TD
 
 | Parameter | Type | Required | Meaning, default and constraints |
 |---|---|---|---|
-| `scope` | "project" \| "user" \| "all" \| null | No | Which folders (default all) |
 | `query` | string \| null | No | Words matched against names and descriptions |
-| `enabled` | boolean \| null | No | Only enabled, or only disabled flows |
-| `tag` | string \| null | No | Only flows with this `meta.tags` entry |
+| `enabled` | boolean \| null | No | Only enabled, or only disabled automations |
+| `tag` | string \| null | No | Only automations with this `meta.tags` entry |
 
 Unknown parameters are rejected (`-32602`). `params._meta` is protocol metadata (such as an approval id), not an option of this method.
 
@@ -143,26 +137,26 @@ Unknown parameters are rejected (`-32602`). `params._meta` is protocol metadata 
 
 Examples describe the contract. Replace names, ids and paths with your own.
 
-### 1. Every flow
+### 1. Every automation
 
 ```json
 {
   "jsonrpc": "2.0",
   "id": 1,
-  "method": "flows.list",
+  "method": "automations.list",
   "params": {}
 }
 ```
 
-### 2. Enabled user flows
+### 2. Enabled user automations
 
 ```json
 {
   "jsonrpc": "2.0",
   "id": 2,
-  "method": "flows.list",
+  "method": "automations.list",
   "params": {
-    "scope": "user",
+    "project": "~/work/reports",
     "enabled": true
   }
 }
@@ -174,7 +168,7 @@ Examples describe the contract. Replace names, ids and paths with your own.
 {
   "jsonrpc": "2.0",
   "id": 3,
-  "method": "flows.list",
+  "method": "automations.list",
   "params": {
     "tag": "reports"
   }
@@ -190,11 +184,11 @@ An illustrative answer; ids, times and contents will differ:
   "id": 1,
   "jsonrpc": "2.0",
   "result": {
-    "flows": [
+    "automations": [
       {
         "name": "weekly-issues",
-        "scope": "user",
-        "path": "~/.cluaiz/flows/weekly-issues.flow.yaml",
+        "project": "~/work/reports",
+        "path": "~/work/reports/.agents/automations/weekly-issues.yaml",
         "format": "yaml",
         "description": "Every Friday evening, a short report of the issues closed this week.",
         "enabled": true,
@@ -220,9 +214,9 @@ An illustrative answer; ids, times and contents will differ:
         ]
       },
       {
-        "name": "broken-flow",
-        "scope": "project",
-        "path": "/project/.agents/flows/broken-flow.flow.json",
+        "name": "broken-automation",
+        "project": "~/work/reports",
+        "path": "/project/.agents/automations/broken.json",
         "format": "json",
         "enabled": false,
         "problems": [
@@ -243,14 +237,14 @@ An illustrative answer; ids, times and contents will differ:
 
 | Field | Meaning |
 |---|---|
-| `flows[].name`, `scope`, `path`, `format` | Which file |
-| `flows[].description`, `tags` | From the file |
-| `flows[].enabled` | Whether its triggers are on |
-| `flows[].triggers[]` | `id`, `kind`, `status`, `next_at` |
-| `flows[].hash`, `updated_at` | The file's hash and time |
-| `flows[].last_run` | `run_id`, `status`, `finished_at`, or `null` |
-| `flows[].warnings` | Number of warnings |
-| `flows[].problems` | Only for a file with errors: why it cannot run |
+| `automations[].name`, `project`, `path`, `format` | Which file |
+| `automations[].description`, `tags` | From the file |
+| `automations[].enabled` | Whether its triggers are on |
+| `automations[].triggers[]` | `id`, `kind`, `status`, `next_at` |
+| `automations[].hash`, `updated_at` | The file's hash and time |
+| `automations[].last_run` | `run_id`, `status`, `finished_at`, or `null` |
+| `automations[].warnings` | Number of warnings |
+| `automations[].problems` | Only for a file with errors: why it cannot run |
 
 ## Errors and recovery
 
@@ -268,7 +262,7 @@ Deliberately invalid: the extra field must be removed.
 {
   "jsonrpc": "2.0",
   "id": 90,
-  "method": "flows.list",
+  "method": "automations.list",
   "params": {
     "__unknown_option": true
   }
@@ -298,7 +292,7 @@ import requests
 payload = json.loads(r'''{
   "id": 1,
   "jsonrpc": "2.0",
-  "method": "flows.list",
+  "method": "automations.list",
   "params": {}
 }''')
 response = requests.post(
@@ -321,7 +315,7 @@ Use an owner token only in a trusted client.
 const payload = {
   "id": 1,
   "jsonrpc": "2.0",
-  "method": "flows.list",
+  "method": "automations.list",
   "params": {}
 };
 const response = await fetch("http://127.0.0.1:8000/v1/cep", {
@@ -340,8 +334,8 @@ console.log(reply.result);
 
 Read-only. Files with errors are listed (not hidden), so they can be fixed.
 
-- [`flows.get`](flows.get.md): one flow in full
-- [`flows.runs`](flows.runs.md): runs of a flow
+- [`automations.get`](automations.get.md): one automation in full
+- [`automations.runs`](automations.runs.md): runs of an automation
 - [Automation](../README.md)
 
 ## Implementation reference

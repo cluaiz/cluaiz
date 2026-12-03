@@ -1,4 +1,4 @@
-//! Time operators. Times are RFC 3339 text; day-of-week and time-of-day use the flow's timezone.
+//! Time operators. Times are RFC 3339 text; day-of-week and time-of-day use the automation's timezone.
 
 use super::values::{format_time, number, parse_time};
 use super::Env;

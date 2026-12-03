@@ -1,9 +1,9 @@
 ---
-method: "flows.nodes"
+method: "automations.nodes"
 transport: "POST /v1/cep"
 category: "automation"
 category_title: "Automation"
-group: "flows"
+group: "automations"
 summary: "Everything a step can run here: installed tools and CEP methods with their input and output schemas; plus step kinds, triggers and operators"
 scope: "read"
 execution: "sync"
@@ -36,7 +36,7 @@ request_payload: |
   {
     "id": 1,
     "jsonrpc": "2.0",
-    "method": "flows.nodes",
+    "method": "automations.nodes",
     "params": {}
   }
 response: |
@@ -131,19 +131,19 @@ response: |
 errors: []
 ---
 
-# flows.nodes
+# automations.nodes
 
-The palette for building flows on this Engine. Every enabled installed tool (MCP servers, plugins, skills) and every CEP method a flow may call is listed with its input schema, its output schema when known, and what it needs. Methods that flows may not call (`not_callable`, owner-only and admin methods) are left out. The Engine routes (`ingest`, `embeddings`, `speech`, `transcription`) are listed once `call` steps can run them. Applications draw their node lists from it; `flows.draft` gives it to the model so it only uses what exists.
+The palette for building automations on this Engine. Every enabled installed tool (MCP servers, plugins, skills) and every CEP method an automation may call is listed with its input schema, its output schema when known, and what it needs. Methods that automations may not call (`not_callable`, owner-only and admin methods) are left out. The Engine routes (`ingest`, `embeddings`, `speech`, `transcription`) are listed once `call` steps can run them. Applications draw their node lists from it; `automations.draft` gives it to the model so it only uses what exists.
 
 ## Endpoint, execution and permissions
 
 | Property | Contract |
 |---|---|
-| Wire endpoint | `POST /v1/cep`; logical method `flows.nodes` |
+| Wire endpoint | `POST /v1/cep`; logical method `automations.nodes` |
 | Execution | Synchronous: the result is in the JSON-RPC `result` |
 | Required scope | `read` |
 | MCP facade | Listed for MCP clients (read-only) |
-| Called from a flow (`call` step) | Yes |
+| Called from an automation (`call` step) | Yes |
 | Side effects | None (read-only) |
 
 Send a Bearer token when API authentication is enabled. Authentication failures are HTTP 401; method errors are JSON-RPC error objects with HTTP 200. See [the common CEP contract](../../api/cep/README.md).
@@ -151,7 +151,7 @@ Send a Bearer token when API authentication is enabled. Authentication failures 
 ## How it works
 
 1. Read installed tools (as `tools.list`) and the CEP registry (as `rpc.discover`)
-2. Leave out disabled tools, and methods flows may not call
+2. Leave out disabled tools, and methods automations may not call
 3. Filter by `kind` and `query`
 4. Add the step kinds, triggers and expression operators, each with its fields
 
@@ -159,7 +159,7 @@ Send a Bearer token when API authentication is enabled. Authentication failures 
 flowchart TD
     C["Client request"] --> A["Authentication, principal and typed params"]
     A --> P0["Read installed tools (as tools.list) and the CEP registry (as rpc.discover)"]
-    P0 --> P1["Leave out disabled tools, and methods flows may not call"]
+    P0 --> P1["Leave out disabled tools, and methods automations may not call"]
     P1 --> P2["Filter by kind and query"]
     P2 --> P3["Add the step kinds, triggers and expression operators, each with its fields"]
     P3 --> R["JSON-RPC result or explicit error"]
@@ -188,7 +188,7 @@ The whole palette.
 {
   "jsonrpc": "2.0",
   "id": 1,
-  "method": "flows.nodes",
+  "method": "automations.nodes",
   "params": {}
 }
 ```
@@ -201,7 +201,7 @@ A search, as an editor's search box would send.
 {
   "jsonrpc": "2.0",
   "id": 2,
-  "method": "flows.nodes",
+  "method": "automations.nodes",
   "params": {
     "kind": "tool",
     "query": "github",
@@ -218,7 +218,7 @@ Names and descriptions only.
 {
   "jsonrpc": "2.0",
   "id": 3,
-  "method": "flows.nodes",
+  "method": "automations.nodes",
   "params": {
     "schemas": false,
     "catalog": false
@@ -353,7 +353,7 @@ Deliberately invalid: the extra field must be removed.
 {
   "jsonrpc": "2.0",
   "id": 90,
-  "method": "flows.nodes",
+  "method": "automations.nodes",
   "params": {
     "__unknown_option": true
   }
@@ -383,7 +383,7 @@ import requests
 payload = json.loads(r'''{
   "id": 1,
   "jsonrpc": "2.0",
-  "method": "flows.nodes",
+  "method": "automations.nodes",
   "params": {}
 }''')
 response = requests.post(
@@ -406,7 +406,7 @@ Use an owner token only in a trusted client.
 const payload = {
   "id": 1,
   "jsonrpc": "2.0",
-  "method": "flows.nodes",
+  "method": "automations.nodes",
   "params": {}
 };
 const response = await fetch("http://127.0.0.1:8000/v1/cep", {
@@ -427,7 +427,7 @@ Read-only. The list changes when tools are installed or removed; `tool.installed
 
 - [`tools.list`](../../api/cep/agents-tools/tools/tools.list.md): installed tools in full
 - [`rpc.discover`](../../api/cep/system/rpc/rpc.discover.md): every CEP method
-- [`flows.schema`](flows.schema.md): the file schema
+- [`automations.schema`](automations.schema.md): the file schema
 - [Automation](../README.md)
 
 ## Implementation reference

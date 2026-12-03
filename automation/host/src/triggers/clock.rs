@@ -1,5 +1,5 @@
 //! `schedule` and `every`: wait for the next planned time, start a run, and run missed times
-//! as `catch_up` says (after Automation was off, the flow disabled, or the computer asleep).
+//! as `catch_up` says (after Automation was off, the automation disabled, or the computer asleep).
 
 use super::{Fired, Place};
 use chrono::{DateTime, Duration, Utc};
@@ -38,7 +38,7 @@ async fn start(at: &Place, planned: DateTime<Utc>, caught_up: bool) {
 
 pub async fn run(at: Place, spec: Spec, flow: Value) {
     let paths = at.service.paths.clone();
-    let owner = Owner { paths: &paths, scope: at.scope.as_str(), flow: &flow };
+    let owner = Owner { paths: &paths, scope: &at.scope, flow: &flow };
     let now = Utc::now();
     // `every` without `starting` counts from the first time the trigger listened
     let since = match state::of(&owner, &at.id).get("since").and_then(Value::as_str).and_then(|t| DateTime::parse_from_rfc3339(t).ok()) {

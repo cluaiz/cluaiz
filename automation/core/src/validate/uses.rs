@@ -1,4 +1,4 @@
-//! What each step uses: nodes that must exist, the permissions the flow needs, and the warnings
+//! What each step uses: nodes that must exist, the permissions the automation needs, and the warnings
 //! about how it uses them (docs/automation/validation.md#warnings).
 
 use crate::format::{self, StepRef};
@@ -37,7 +37,7 @@ pub fn parse_tool(text: &str) -> Result<ToolName, String> {
     Ok(ToolName { kind: kind.to_string(), name: name.to_string(), function })
 }
 
-/// Whether a flow gets outside content from its triggers (a webhook body, a poll's answer)
+/// Whether an automation gets outside content from its triggers (a webhook body, a poll's answer)
 pub fn outside_triggers(flow: &Value) -> bool {
     flow.get("on").and_then(Value::as_array).into_iter().flatten().any(|t| t.get("webhook").is_some() || t.get("poll").is_some())
 }
@@ -150,7 +150,7 @@ fn tool_node(name: &str, at: &str, catalog: &dyn Catalog, needed: &mut Needed, o
 
 fn method_node(name: &str, at: &str, catalog: &dyn Catalog, needed: &mut Needed, out: &mut Vec<Problem>) -> Option<NodeInfo> {
     if permissions::not_callable(name) {
-        out.push(Problem::error("not_callable", at.to_string(), format!("`{name}` cannot be called from a flow: a flow does not change its own rules, mint tokens or run programs")));
+        out.push(Problem::error("not_callable", at.to_string(), format!("`{name}` cannot be called from an automation: an automation does not change its own rules, mint tokens or run programs")));
         return None;
     }
     needed.method(name);
@@ -161,7 +161,7 @@ fn method_node(name: &str, at: &str, catalog: &dyn Catalog, needed: &mut Needed,
     let found = catalog.method(name);
     match &found {
         Some(info) if info.scope.as_deref() == Some("admin") => {
-            out.push(Problem::error("not_callable", at.to_string(), format!("`{name}` needs the admin scope, which is never granted to a flow")));
+            out.push(Problem::error("not_callable", at.to_string(), format!("`{name}` needs the admin scope, which is never granted to an automation")));
         }
         Some(info) => needed.scope(info.scope.as_deref().unwrap_or("read")),
         None if !catalog.names().is_empty() => out.push(unknown_node(name, at, catalog)),

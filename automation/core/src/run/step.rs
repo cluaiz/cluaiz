@@ -4,7 +4,7 @@
 
 use super::kinds::KindOut;
 use super::{state, RunState, Runner, Stop};
-use crate::error::{FlowError, Kind, NEVER_RETRIED};
+use crate::error::{AutomationError, Kind, NEVER_RETRIED};
 use crate::format::{self, generated_id, tables::KindDef};
 use crate::journal::{self, Attempt, StepRecord};
 use crate::units::parse_duration;
@@ -100,7 +100,7 @@ impl Retry {
         })
     }
 
-    fn allows(&self, error: &FlowError, retries_done: usize) -> bool {
+    fn allows(&self, error: &AutomationError, retries_done: usize) -> bool {
         if retries_done >= self.max || NEVER_RETRIED.contains(&error.kind.as_str()) {
             return false;
         }
@@ -110,7 +110,7 @@ impl Retry {
         self.on.iter().any(|k| k == "any" || *k == error.kind)
     }
 
-    fn wait_ms(&self, retry: usize, error: &FlowError) -> u64 {
+    fn wait_ms(&self, retry: usize, error: &AutomationError) -> u64 {
         if self.respect_retry_after {
             if let Some(after) = error.details.get("retry_after_ms").and_then(Value::as_i64) {
                 return after.clamp(0, self.max_delay_ms) as u64;
@@ -185,18 +185,18 @@ impl Runner {
 
     async fn run_step(&self, st: &mut RunState, map: &Map<String, Value>, at: At<'_>) -> Result<Value, Stop> {
         let Ok(kind) = format::step_kind(map) else {
-            return Err(Stop::Fail(FlowError::new(Kind::InvalidInput, format!("the step at {} has no kind", at.place))));
+            return Err(Stop::Fail(AutomationError::new(Kind::InvalidInput, format!("the step at {} has no kind", at.place))));
         };
         if st.cancelled() {
             return Err(Stop::Cancelled);
         }
         let steps_run = st.run.steps_run.fetch_add(1, std::sync::atomic::Ordering::Relaxed) + 1;
         if steps_run > st.run.limits.max_steps {
-            return Err(Stop::Fail(FlowError::new(Kind::Limit, format!("more than limits.max_steps ({}) steps ran", st.run.limits.max_steps)).at_step(at.id)));
+            return Err(Stop::Fail(AutomationError::new(Kind::Limit, format!("more than limits.max_steps ({}) steps ran", st.run.limits.max_steps)).at_step(at.id)));
         }
         let key = journal::record_key(at.place, at.item);
         let reused = st.run.done.lock().unwrap_or_else(|e| e.into_inner()).remove(&key);
-        // The same place holds the same step (a flow changed since may have moved steps)
+        // The same place holds the same step (an automation changed since may have moved steps)
         if let Some(done) = reused.filter(|d| d.id == at.id) {
             self.reuse(st, kind, &done);
             if st.run.copy_records {
@@ -288,14 +288,14 @@ impl Runner {
             let question = refs::to_text(&st.ctx.resolve(question).map_err(Stop::Fail)?);
             let answer = self.ask_and_wait(st, &question, at, Value::Null, None).await?;
             if answer.approved != Some(true) {
-                return Err(Stop::Fail(FlowError::new(Kind::ApprovalRejected, format!("the owner did not approve: {question}"))));
+                return Err(Stop::Fail(AutomationError::new(Kind::ApprovalRejected, format!("the owner did not approve: {question}"))));
             }
         }
         if kind.key == "agent" && map.get("allow_untrusted") != Some(&Value::Bool(true)) && self.untrusted(st, map) {
-            let question = format!("Step {} of flow {} is a model that reads outside content and can use tools that send data out. Let it run?", at.id, st.info.flow);
+            let question = format!("Step {} of automation {} is a model that reads outside content and can use tools that send data out. Let it run?", at.id, st.info.flow);
             let answer = self.ask_and_wait(st, &question, at, json!({ "tools": map.get("tools") }), None).await?;
             if answer.approved != Some(true) {
-                return Err(Stop::Fail(FlowError::new(Kind::ApprovalRejected, "the owner did not let a model with outside content and sending tools run (untrusted_with_tools)")));
+                return Err(Stop::Fail(AutomationError::new(Kind::ApprovalRejected, "the owner did not let a model with outside content and sending tools run (untrusted_with_tools)")));
             }
         }
         if let Some(mock) = map.get("id").and_then(Value::as_str).and_then(|id| st.run.mocks.get(id)) {
@@ -312,7 +312,7 @@ impl Runner {
                 return Ok(("reused", output, Map::new()));
             }
             if st.run.unfinished.contains(key) && map.get("on_unknown").and_then(Value::as_str) != Some("repeat") {
-                let question = format!("Step {} of flow {} was running when Automation stopped, so it is not known whether it happened. Run it again?", at.id, st.info.flow);
+                let question = format!("Step {} of automation {} was running when Automation stopped, so it is not known whether it happened. Run it again?", at.id, st.info.flow);
                 if !self.host.ask_owner(&st.info, &question, at.place).await.map_err(Stop::Fail)? {
                     record.detail = json!({ "idempotency_key": idem, "unknown": "the owner chose not to run it again" });
                     return Ok(("unknown", Value::Null, Map::new()));
@@ -330,7 +330,7 @@ impl Runner {
             let result = match timeout {
                 Some(ms) => match tokio::time::timeout(Duration::from_millis(ms.max(0) as u64), work).await {
                     Ok(result) => result,
-                    Err(_) => Err(Stop::Fail(FlowError::new(Kind::Timeout, format!("the step took longer than its timeout ({} ms)", ms)))),
+                    Err(_) => Err(Stop::Fail(AutomationError::new(Kind::Timeout, format!("the step took longer than its timeout ({} ms)", ms)))),
                 },
                 None => work.await,
             };
@@ -391,7 +391,7 @@ impl Runner {
         let path = st.run.dir.files().join(&name);
         match std::fs::write(&path, text.as_bytes()) {
             Ok(()) => {
-                let relative = format!("runs/{}/{}/files/{name}", st.info.flow, st.info.run_id);
+                let relative = path.strip_prefix(&st.ctx.files_root).unwrap_or(&path).to_string_lossy().replace('\\', "/");
                 refs::file_ref(&relative, text.len() as u64, "application/json")
             }
             Err(error) => {
@@ -402,7 +402,7 @@ impl Runner {
     }
 
     /// On a failed step: `stop` (default) fails the run, `continue` goes on, steps handle it
-    async fn on_error(&self, st: &mut RunState, map: &Map<String, Value>, at: &At<'_>, error: FlowError) -> Result<Value, Stop> {
+    async fn on_error(&self, st: &mut RunState, map: &Map<String, Value>, at: &At<'_>, error: AutomationError) -> Result<Value, Stop> {
         match map.get("on_error") {
             Some(Value::String(mode)) if mode == "continue" => Ok(Value::Null),
             Some(Value::Array(handlers)) => {

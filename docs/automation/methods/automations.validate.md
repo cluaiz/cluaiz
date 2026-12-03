@@ -1,10 +1,10 @@
 ---
-method: "flows.validate"
+method: "automations.validate"
 transport: "POST /v1/cep"
 category: "automation"
 category_title: "Automation"
-group: "flows"
-summary: "Checks a flow without saving it: problems with their place in the file, the permissions it needs, and the flow with defaults filled in"
+group: "automations"
+summary: "Checks an automation without saving it: problems with their place in the file, the permissions it needs, and the automation with defaults filled in"
 scope: "read"
 execution: "sync"
 mcp: true
@@ -12,11 +12,11 @@ owner_only: false
 destructive: false
 idempotent: true
 params:
-  - name: "flow"
+  - name: "automation"
     type: "object | null"
     req: false
-    desc: "The flow as JSON. Send `flow`, or `text` with `format`"
-    example: {"flow": "cluaiz.flow/1", "name": "weekly-issues", "on": [{"schedule": "0 18 * * 5"}], "steps": [{"id": "closed", "tool": "mcp:github/list_issues", "with": {"repo": "my/repo", "state": "closed", "closed_in_last_days": 7}}, {"id": "report", "ask": "Write a short weekly report of these closed issues.", "with": {"issues": "${{ steps.closed.output }}"}}, {"tool": "mcp:notify/send", "with": {"text": "${{ steps.report.output }}"}}]}
+    desc: "The automation as JSON. Send `automation`, or `text` with `format`"
+    example: {"automation": "cluaiz.automation/1", "name": "weekly-issues", "on": [{"schedule": "0 18 * * 5"}], "steps": [{"id": "closed", "tool": "mcp:github/list_issues", "with": {"repo": "my/repo", "state": "closed", "closed_in_last_days": 7}}, {"id": "report", "ask": "Write a short weekly report of these closed issues.", "with": {"issues": "${{ steps.closed.output }}"}}, {"tool": "mcp:notify/send", "with": {"text": "${{ steps.report.output }}"}}]}
   - name: "format"
     type: "\"json\" | \"yaml\" | null"
     req: false
@@ -25,26 +25,21 @@ params:
   - name: "name"
     type: "string | null"
     req: false
-    desc: "Validate a saved flow instead (with `scope`)"
+    desc: "Validate a saved automation of the current project instead"
     example: null
-  - name: "scope"
-    type: "\"project\" | \"user\" | null"
-    req: false
-    desc: "Which flow of that name. Absent: the project's, then the user's"
-    example: "user"
   - name: "text"
     type: "string | null"
     req: false
-    desc: "The flow as JSON or YAML text (comments in YAML are kept on save)"
+    desc: "The automation as JSON or YAML text (comments in YAML are kept on save)"
     example: null
 request_payload: |
   {
     "id": 1,
     "jsonrpc": "2.0",
-    "method": "flows.validate",
+    "method": "automations.validate",
     "params": {
-      "flow": {
-        "flow": "cluaiz.flow/1",
+      "automation": {
+        "automation": "cluaiz.automation/1",
         "name": "weekly-issues",
         "on": [
           {
@@ -112,7 +107,7 @@ response: |
       "permissions_missing": null,
       "outside_content": false,
       "normalized": {
-        "flow": "cluaiz.flow/1",
+        "automation": "cluaiz.automation/1",
         "name": "weekly-issues",
         "…": {}
       },
@@ -125,39 +120,39 @@ errors:
     when: "The text is over 1 MB"
 ---
 
-# flows.validate
+# automations.validate
 
-Runs every check that `flows.save` runs, and returns the problems instead of refusing. Editors call it as the flow is edited; models drafting a flow use it to correct themselves. Nothing is saved or run.
+Runs every check that `automations.save` runs, and returns the problems instead of refusing. Editors call it as the automation is edited; models drafting an automation use it to correct themselves. Nothing is saved or run.
 
 ## Endpoint, execution and permissions
 
 | Property | Contract |
 |---|---|
-| Wire endpoint | `POST /v1/cep`; logical method `flows.validate` |
+| Wire endpoint | `POST /v1/cep`; logical method `automations.validate` |
 | Execution | Synchronous: the result is in the JSON-RPC `result` |
 | Required scope | `read` |
 | MCP facade | Listed for MCP clients (read-only) |
-| Called from a flow (`call` step) | Yes |
+| Called from an automation (`call` step) | Yes |
 | Side effects | None (read-only) |
 
 Send a Bearer token when API authentication is enabled. Authentication failures are HTTP 401; method errors are JSON-RPC error objects with HTTP 200. See [the common CEP contract](../../api/cep/README.md).
 
 ## How it works
 
-1. Parse `flow`, or `text` as JSON or YAML (line and column for parse errors)
+1. Parse `automation`, or `text` as JSON or YAML (line and column for parse errors)
 2. Check the schema, ids, references, `needs`, cycles and expressions
 3. Check every node exists and its `with` matches its input schema
-4. Work out the permissions the flow uses, and follow outside content to model steps
-5. Return the problems, the needed permissions and the normalized flow
+4. Work out the permissions the automation uses, and follow outside content to model steps
+5. Return the problems, the needed permissions and the normalized automation
 
 ```mermaid
 flowchart TD
     C["Client request"] --> A["Authentication, principal and typed params"]
-    A --> P0["Parse flow, or text as JSON or YAML (line and column for parse errors)"]
+    A --> P0["Parse automation, or text as JSON or YAML (line and column for parse errors)"]
     P0 --> P1["Check the schema, ids, references, needs, cycles and expressions"]
     P1 --> P2["Check every node exists and its with matches its input schema"]
-    P2 --> P3["Work out the permissions the flow uses, and follow outside content to model steps"]
-    P3 --> P4["Return the problems, the needed permissions and the normalized flow"]
+    P2 --> P3["Work out the permissions the automation uses, and follow outside content to model steps"]
+    P3 --> P4["Return the problems, the needed permissions and the normalized automation"]
     P4 --> R["JSON-RPC result or explicit error"]
 ```
 
@@ -165,11 +160,10 @@ flowchart TD
 
 | Parameter | Type | Required | Meaning, default and constraints |
 |---|---|---|---|
-| `flow` | object \| null | No | The flow as JSON. Send `flow`, or `text` with `format` |
-| `text` | string \| null | No | The flow as JSON or YAML text (comments in YAML are kept on save) |
+| `automation` | object \| null | No | The automation as JSON. Send `automation`, or `text` with `format` |
+| `text` | string \| null | No | The automation as JSON or YAML text (comments in YAML are kept on save) |
 | `format` | "json" \| "yaml" \| null | No | The format of `text`; required with `text` |
-| `name` | string \| null | No | Validate a saved flow instead (with `scope`) |
-| `scope` | "project" \| "user" \| null | No | Which flow of that name. Absent: the project's, then the user's |
+| `name` | string \| null | No | Validate a saved automation of the current project instead |
 
 Unknown parameters are rejected (`-32602`). `params._meta` is protocol metadata (such as an approval id), not an option of this method.
 
@@ -177,7 +171,7 @@ Unknown parameters are rejected (`-32602`). `params._meta` is protocol metadata 
 
 Examples describe the contract. Replace names, ids and paths with your own.
 
-### 1. A flow as JSON
+### 1. An automation as JSON
 
 The usual call from an editor.
 
@@ -185,10 +179,10 @@ The usual call from an editor.
 {
   "jsonrpc": "2.0",
   "id": 1,
-  "method": "flows.validate",
+  "method": "automations.validate",
   "params": {
-    "flow": {
-      "flow": "cluaiz.flow/1",
+    "automation": {
+      "automation": "cluaiz.automation/1",
       "name": "weekly-issues",
       "on": [
         {
@@ -232,26 +226,26 @@ Text keeps line numbers in problems.
 {
   "jsonrpc": "2.0",
   "id": 2,
-  "method": "flows.validate",
+  "method": "automations.validate",
   "params": {
-    "text": "flow: cluaiz.flow/1\nname: water-reminder\non: [{ schedule: \"0 * * * *\" }]\nsteps:\n  - tool: mcp:notify/send\n    with: { text: \"Drink some water\" }\n",
+    "text": "automation: cluaiz.automation/1\nname: water-reminder\non: [{ schedule: \"0 * * * *\" }]\nsteps:\n  - tool: mcp:notify/send\n    with: { text: \"Drink some water\" }\n",
     "format": "yaml"
   }
 }
 ```
 
-### 3. A saved flow
+### 3. A saved automation
 
-Check a flow after tools changed.
+Check an automation after tools changed.
 
 ```json
 {
   "jsonrpc": "2.0",
   "id": 3,
-  "method": "flows.validate",
+  "method": "automations.validate",
   "params": {
     "name": "weekly-issues",
-    "scope": "user"
+    "project": "~/work/reports"
   }
 }
 ```
@@ -294,7 +288,7 @@ An illustrative answer; ids, times and contents will differ:
     "permissions_missing": null,
     "outside_content": false,
     "normalized": {
-      "flow": "cluaiz.flow/1",
+      "automation": "cluaiz.automation/1",
       "name": "weekly-issues",
       "…": {}
     },
@@ -307,11 +301,11 @@ An illustrative answer; ids, times and contents will differ:
 |---|---|
 | `valid` | `true` when there are no errors (warnings allowed) |
 | `problems[]` | Each problem: `severity`, `code`, `path` (JSON Pointer), `line`/`column` for text, `message`, `fix`. Codes: see Validation |
-| `permissions_needed` | What the flow uses, in the `permissions` shape |
+| `permissions_needed` | What the automation uses, in the `permissions` shape |
 | `permissions_missing` | What it uses beyond its own `permissions` field; `null` when covered |
 | `outside_content` | Whether outside content reaches any step |
-| `normalized` | The flow as JSON with defaults filled in |
-| `hash` | The hash the flow would have when saved |
+| `normalized` | The automation as JSON with defaults filled in |
+| `hash` | The hash the automation would have when saved |
 
 ## Errors and recovery
 
@@ -320,7 +314,7 @@ An illustrative answer; ids, times and contents will differ:
 | HTTP 401 | Missing or wrong token while authentication is on | Send the configured token |
 | `-32602` / `invalid_params` | Missing required fields, wrong types or unknown fields | Correct the request; do not retry it unchanged |
 | `-32002` / `forbidden` | The caller lacks the scope, owner role or roots; `data.needs` says which | Use an authorized caller |
-| `-32006` / `too_large` | The text is over 1 MB | Split the flow; use `run` steps for parts |
+| `-32006` / `too_large` | The text is over 1 MB | Split the automation; use `run` steps for parts |
 
 ### Invalid-field example
 
@@ -330,10 +324,10 @@ Deliberately invalid: the extra field must be removed.
 {
   "jsonrpc": "2.0",
   "id": 90,
-  "method": "flows.validate",
+  "method": "automations.validate",
   "params": {
-    "flow": {
-      "flow": "cluaiz.flow/1",
+    "automation": {
+      "automation": "cluaiz.automation/1",
       "name": "weekly-issues",
       "on": [
         {
@@ -393,10 +387,10 @@ import requests
 payload = json.loads(r'''{
   "id": 1,
   "jsonrpc": "2.0",
-  "method": "flows.validate",
+  "method": "automations.validate",
   "params": {
-    "flow": {
-      "flow": "cluaiz.flow/1",
+    "automation": {
+      "automation": "cluaiz.automation/1",
       "name": "weekly-issues",
       "on": [
         {
@@ -450,10 +444,10 @@ Use an owner token only in a trusted client.
 const payload = {
   "id": 1,
   "jsonrpc": "2.0",
-  "method": "flows.validate",
+  "method": "automations.validate",
   "params": {
-    "flow": {
-      "flow": "cluaiz.flow/1",
+    "automation": {
+      "automation": "cluaiz.automation/1",
       "name": "weekly-issues",
       "on": [
         {
@@ -501,10 +495,10 @@ console.log(reply.result);
 
 ## Limits, state and related operations
 
-Read-only; no tool is called and no model runs. A flow sent as `flow` and as `text` gives the same problems; only `text` has line numbers.
+Read-only; no tool is called and no model runs. An automation sent as `automation` and as `text` gives the same problems; only `text` has line numbers.
 
-- [`flows.save`](flows.save.md): saves after the same checks
-- [`flows.schema`](flows.schema.md): the schema used
+- [`automations.save`](automations.save.md): saves after the same checks
+- [`automations.schema`](automations.schema.md): the schema used
 - [Automation](../README.md)
 
 ## Implementation reference

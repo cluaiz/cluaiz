@@ -1,5 +1,5 @@
-//! Every complete flow in docs/automation is checked by the validator, so the docs and the code
-//! cannot drift apart: a flow the docs show must have no errors.
+//! Every complete automation in docs/automation is checked by the validator, so the docs and the code
+//! cannot drift apart: an automation the docs show must have no errors.
 
 use cluaiz_automation::format::{parse_text, Format};
 use cluaiz_automation::host::NoCatalog;
@@ -51,12 +51,12 @@ fn every_complete_flow_in_the_docs_has_no_errors() {
                 "json" => Format::Json,
                 _ => continue,
             };
-            if !body.contains("cluaiz.flow/1") || !body.contains("steps") {
+            if !body.contains("cluaiz.automation/1") || !body.contains("steps") {
                 continue;
             }
             let Ok(flow) = parse_text(&body, format) else { continue };
-            // Only whole flows: a fragment that shows one field is not a flow
-            if flow.get("flow").is_none() || flow.get("name").is_none() {
+            // Only whole automations: a fragment that shows one field is not an automation
+            if flow.get("automation").is_none() || flow.get("name").is_none() {
                 continue;
             }
             checked += 1;
@@ -67,6 +67,6 @@ fn every_complete_flow_in_the_docs_has_no_errors() {
             }
         }
     }
-    assert!(checked >= 10, "only {checked} flows found in the docs");
-    assert!(failures.is_empty(), "{} of {checked} flows in the docs have errors:\n{}", failures.len(), failures.join("\n"));
+    assert!(checked >= 10, "only {checked} automations found in the docs");
+    assert!(failures.is_empty(), "{} of {checked} automations in the docs have errors:\n{}", failures.len(), failures.join("\n"));
 }

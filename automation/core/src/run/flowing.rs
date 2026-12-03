@@ -5,7 +5,7 @@
 use super::kinds::KindOut;
 use super::step::{cancellable, nested_item, At};
 use super::{RunState, Runner, Stop};
-use crate::error::{FlowError, Kind};
+use crate::error::{AutomationError, Kind};
 use crate::units::parse_duration;
 use futures::stream::{FuturesUnordered, StreamExt};
 use serde_json::{json, Map, Value};
@@ -146,8 +146,8 @@ impl Runner {
             }
         }
         if any && winner.is_none() {
-            let error = first_error.unwrap_or_else(|| FlowError::new(Kind::Failed, "no branch succeeded"));
-            return Err(Stop::Fail(FlowError { kind: error.kind.clone(), message: format!("no branch succeeded: {}", error.message), step: None, details: json!({ "failed": failed }) }));
+            let error = first_error.unwrap_or_else(|| AutomationError::new(Kind::Failed, "no branch succeeded"));
+            return Err(Stop::Fail(AutomationError { kind: error.kind.clone(), message: format!("no branch succeeded: {}", error.message), step: None, details: json!({ "failed": failed }) }));
         }
         if stop_on_error && !any {
             if let Some(error) = first_error {
@@ -202,6 +202,6 @@ impl Runner {
             out.detail = json!({ "until": "never held; on_max: continue" });
             return Ok(out);
         }
-        Err(Stop::Fail(FlowError::new(Kind::Limit, format!("`until` did not hold after {max} rounds (max)"))))
+        Err(Stop::Fail(AutomationError::new(Kind::Limit, format!("`until` did not hold after {max} rounds (max)"))))
     }
 }

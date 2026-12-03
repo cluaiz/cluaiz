@@ -1,5 +1,5 @@
-//! `flows.explain` in its plain form: a flow in words, made from the flow itself, with no model,
-//! the same every time (docs/automation/methods/flows.explain.md).
+//! `automations.explain` in its plain form: an automation in words, made from the automation itself, with no model,
+//! the same every time (docs/automation/methods/automations.explain.md).
 
 use crate::expr::{op_def, Arity};
 use crate::format::{walk_steps, StepRef};
@@ -169,7 +169,7 @@ fn text(value: Option<&Value>) -> String {
 }
 
 fn trigger_words(spec: &Spec, flow: &Value) -> String {
-    let name = flow.get("name").and_then(Value::as_str).unwrap_or("this-flow");
+    let name = flow.get("name").and_then(Value::as_str).unwrap_or("this-automation");
     let body = spec.body();
     let mut out = match spec.kind {
         "manual" => "by hand".to_string(),
@@ -185,7 +185,7 @@ fn trigger_words(spec: &Spec, flow: &Value) -> String {
             Some(start) => format!("every {}, starting {start}", text(Some(body))),
             None => format!("every {}", text(Some(body))),
         },
-        "webhook" => format!("when a request with the flow's secret comes to /v1/hooks/{name}"),
+        "webhook" => format!("when a request with the automation's secret comes to /v1/hooks/{name}"),
         "poll" => {
             let what = spec.field("tool").or_else(|| spec.field("call")).and_then(Value::as_str).unwrap_or("a tool");
             let new = match spec.field("new_when") {
@@ -203,8 +203,8 @@ fn trigger_words(spec: &Spec, flow: &Value) -> String {
             format!("when a file{glob} is {} in {}{deep}", events.join(" or "), text(spec.field("path")))
         }
         "engine" => format!("when the Engine event {} happens", text(Some(body))),
-        "event" => format!("when another flow sends the event {}", text(Some(body))),
-        "tool" => format!("when an MCP client calls it as the tool flow.{name}"),
+        "event" => format!("when another automation sends the event {}", text(Some(body))),
+        "tool" => format!("when an MCP client calls it as the tool automation.{name}"),
         "startup" => "when Automation starts".to_string(),
         other => other.to_string(),
     };
@@ -289,7 +289,7 @@ fn step_words(step: &StepRef, catalog: &dyn Catalog) -> String {
         "approve" => format!("Ask a person {}", quoted(&text(Some(value)))),
         "set" => format!("Keep {}", names(&value.as_object().map(|m| m.keys().cloned().collect::<Vec<_>>()).unwrap_or_default())),
         "run" => {
-            let mut out = format!("Run the flow {}", text(Some(value)));
+            let mut out = format!("Run the automation {}", text(Some(value)));
             if field("wait") == Some(&Value::Bool(false)) {
                 out.push_str(" without waiting for it");
             }
@@ -337,7 +337,7 @@ fn list_of(pointer: &str) -> String {
     }
 }
 
-/// What a flow reads, writes, sends, and which models it uses, in words
+/// What an automation reads, writes, sends, and which models it uses, in words
 fn touches(flow: &Value, report: &Report, catalog: &dyn Catalog) -> Vec<String> {
     let needed = &report.needed;
     let mut out = Vec::new();

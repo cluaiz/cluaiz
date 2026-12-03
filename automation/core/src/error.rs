@@ -5,7 +5,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 /// The error kinds Automation itself reports. A `fail` step may record a kind of its own, so
-/// [`FlowError::kind`] is text.
+/// [`AutomationError::kind`] is text.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Kind {
     Network,
@@ -86,7 +86,7 @@ impl Kind {
 pub const NEVER_RETRIED: [&str; 3] = ["cancelled", "permission", "approval_rejected"];
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct FlowError {
+pub struct AutomationError {
     pub kind: String,
     pub message: String,
     #[serde(default)]
@@ -95,7 +95,7 @@ pub struct FlowError {
     pub details: Value,
 }
 
-impl FlowError {
+impl AutomationError {
     pub fn new(kind: Kind, message: impl Into<String>) -> Self {
         Self { kind: kind.as_str().to_string(), message: message.into(), step: None, details: Value::Null }
     }
@@ -126,10 +126,10 @@ impl FlowError {
     }
 }
 
-impl std::fmt::Display for FlowError {
+impl std::fmt::Display for AutomationError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         write!(f, "{}: {}", self.kind, self.message)
     }
 }
 
-impl std::error::Error for FlowError {}
+impl std::error::Error for AutomationError {}

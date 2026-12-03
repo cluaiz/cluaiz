@@ -2,7 +2,7 @@
 //! something new (docs/automation/triggers.md#poll).
 
 use super::Spec;
-use crate::error::{FlowError, Kind};
+use crate::error::{AutomationError, Kind};
 use crate::expr::values::{equal, Zone};
 use crate::host::{RunInfo, StepHost};
 use crate::journal::Paths;
@@ -16,15 +16,15 @@ use std::collections::HashSet;
 /// Item keys a poll remembers, the newest (*proposed*: 10,000)
 pub const MAX_SEEN: usize = 10_000;
 
-/// Runs the poll's tool or method once, as the flow (its permissions apply)
-pub async fn poll_once(host: &dyn StepHost, run: &RunInfo, spec: &Spec) -> Result<Value, FlowError> {
+/// Runs the poll's tool or method once, as the automation (its permissions apply)
+pub async fn poll_once(host: &dyn StepHost, run: &RunInfo, spec: &Spec) -> Result<Value, AutomationError> {
     let with = spec.field("with").cloned().unwrap_or_else(|| json!({}));
     if let Some(name) = spec.text("tool") {
         let tool = tool_allowed(&run.permissions, name)?;
         let raw = host.call(run, "tools.call", tools_call_params(&tool, with)).await?;
         return tool_output(&tool.kind, raw);
     }
-    let method = spec.text("call").ok_or_else(|| FlowError::new(Kind::InvalidInput, "a poll has `tool` or `call`"))?;
+    let method = spec.text("call").ok_or_else(|| AutomationError::new(Kind::InvalidInput, "a poll has `tool` or `call`"))?;
     method_allowed(&run.permissions, method)?;
     host.call(run, method, with).await
 }
@@ -45,20 +45,20 @@ fn item_key(item: &Value, key: Option<&str>) -> String {
     }
 }
 
-fn items_of(output: &Value, path: Option<&str>) -> Result<Vec<Value>, FlowError> {
+fn items_of(output: &Value, path: Option<&str>) -> Result<Vec<Value>, AutomationError> {
     let list = match path {
-        Some(path) => refs::lookup(output, &refs::parse_path(path).map_err(|m| FlowError::new(Kind::Expression, m))?),
+        Some(path) => refs::lookup(output, &refs::parse_path(path).map_err(|m| AutomationError::new(Kind::Expression, m))?),
         None => output.clone(),
     };
     match list {
         Value::Array(items) => Ok(items),
-        _ => Err(FlowError::new(Kind::InvalidOutput, format!("the poll's answer has no list at `{}`", path.unwrap_or("its top")))),
+        _ => Err(AutomationError::new(Kind::InvalidOutput, format!("the poll's answer has no list at `{}`", path.unwrap_or("its top")))),
     }
 }
 
 /// The answer compared with the one kept: the trigger data when there is something new, and what
 /// to keep for next time (`{ previous, seen }`)
-pub fn compare(spec: &Spec, output: &Value, kept: &Value, paths: &Paths, zone: Zone) -> Result<(Option<Value>, Value), FlowError> {
+pub fn compare(spec: &Spec, output: &Value, kept: &Value, paths: &Paths, zone: Zone) -> Result<(Option<Value>, Value), AutomationError> {
     let new_when = spec.field("new_when").cloned().unwrap_or_else(|| json!("changed"));
     let key = spec.text("key");
     let items_at = spec.text("items");
@@ -79,10 +79,10 @@ pub fn compare(spec: &Spec, output: &Value, kept: &Value, paths: &Paths, zone: Z
             new_items = Value::Array(fresh);
             any
         }
-        Some(other) => return Err(FlowError::new(Kind::InvalidInput, format!("`new_when: {other}`: use changed, new_items or an expression"))),
+        Some(other) => return Err(AutomationError::new(Kind::InvalidInput, format!("`new_when: {other}`: use changed, new_items or an expression"))),
         None => {
             let trigger = json!({ "kind": "poll", "id": spec.id, "output": output, "previous": previous });
-            let mut ctx = Context::new(Value::Null, trigger, Value::Null, zone, Map::new(), paths.flows.clone());
+            let mut ctx = Context::new(Value::Null, trigger, Value::Null, zone, Map::new(), paths.root());
             ctx.decide(&new_when)?
         }
     };
@@ -101,7 +101,7 @@ mod tests {
     }
 
     fn paths() -> Paths {
-        Paths { flows: std::env::temp_dir() }
+        Paths::folder(std::env::temp_dir())
     }
 
     #[test]

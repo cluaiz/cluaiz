@@ -1,12 +1,12 @@
 <!-- name: Cluaiz Automation
-description: Automation runs flows: files of steps that start on a trigger and use the Engine's tools, methods and models. Start page with links to every part. -->
+description: Automation runs automations: files of steps that start on a trigger and use the Engine's tools, methods and models. Start page with links to every part. -->
 
 # Cluaiz Automation
 
-![Automation: cluaiz serve and cluaiz flow start the host; the host runs flows defined by the core crate and reaches the Engine through events, extension routes and tools, long approvals and the WebAssembly runner](../assets/engine/automation-layers.png)
+![Automation: cluaiz serve and cluaiz automation start the host; the host runs automations defined by the core crate and reaches the Engine through events, extension routes and tools, long approvals and the WebAssembly runner](../assets/engine/automation-layers.png)
 
 
-Automation runs **flows**: files of steps that start on a trigger (a time, a file, a webhook, an
+Automation runs **automations**: files of steps that start on a trigger (a time, a file, a webhook, an
 event, a call) and use everything Cluaiz has: installed tools (MCP servers, plugins, skills), the
 Engine's methods, models (installed or a provider's), a person's approval, and your own code in
 WebAssembly.
@@ -23,13 +23,13 @@ them, the same way an application does.
 ```mermaid
 flowchart TD
     subgraph Apps["Applications: the App, editors, scripts, MCP clients, the terminal"]
-        A1["build, save, start and watch flows"]
+        A1["build, save, start and watch automations"]
     end
     subgraph Auto["Cluaiz Automation"]
-        M["flows.* methods"]
+        M["automations.* methods"]
         R["runner: triggers, steps, retries, records"]
         W["WebAssembly sandbox for code steps"]
-        J["run journal on disk"]
+        J["run sessions in memory"]
         M --> R
         R --> W
         R --> J
@@ -48,9 +48,9 @@ flowchart TD
 
 | Layer | Its job | What it does not do |
 | --- | --- | --- |
-| Applications | Draw flows (canvas, layout), show runs, ask the owner to confirm | Run steps |
-| Automation | Read and check flow files, start runs on triggers, run steps in order, retry, wait, record every step | Load models, run tools itself, keep its own permission system |
-| Engine | Models, tools, files, notes, approvals, tasks, audit, scopes | Know that flows exist |
+| Applications | Draw automations (canvas, layout), show runs, ask the owner to confirm | Run steps |
+| Automation | Read and check automation files, start runs on triggers, run steps in order, retry, wait, record every step | Load models, run tools itself, keep its own permission system |
+| Engine | Models, tools, files, notes, approvals, tasks, audit, scopes | Know that automations exist |
 
 Three rules follow from this:
 
@@ -59,8 +59,8 @@ Three rules follow from this:
    the Engine's scopes and folder roots and written to the Engine's audit log, as a call from any
    other program would be. Automation has no back door.
 2. **The Engine does not depend on Automation.** The Engine builds, starts and works without it. A
-   broken flow file or a failed run never stops the Engine.
-3. **What a flow looks like on screen is not Automation's concern.** A flow file has a `ui` field
+   broken automation file or a failed run never stops the Engine.
+3. **What an automation looks like on screen is not Automation's concern.** An automation file has a `ui` field
    for an application's own data; Automation keeps it and never reads it.
 
 Automation is started by `cluaiz serve` next to the Engine, and its methods are called
@@ -89,8 +89,8 @@ flowchart TD
 
 | Page | Covers |
 | --- | --- |
-| [Guide](guide.md) | A first flow, the pieces, ways to build one |
-| [Examples](examples.md) | Ten flows, from one step to a large one, each with a diagram |
+| [Guide](guide.md) | A first automation, the pieces, ways to build one |
+| [Examples](examples.md) | Ten automations, from one step to a large one, each with a diagram |
 | [The file](file.md) | Formats, names, places, every top-level field, versions |
 | [Triggers](triggers.md) | Each of the ten triggers: fields, what it puts in `trigger`, edge cases |
 | [Steps](steps/README.md) | Fields every step has, order and `needs`, ids, statuses |
@@ -98,51 +98,51 @@ flowchart TD
 | [References](references.md) | `${{ path }}`, the run context, types, escaping, file references, secrets |
 | [Expressions](expressions.md) | Every operator: logic, comparison, text, lists, objects, types, numbers, time |
 | [Errors and retries](errors.md) | Error kinds, `retry`, `on_error`, `idempotency_key` |
-| [Permissions and security](permissions.md) | What a flow may do, secrets, code, outside content and AI steps |
+| [Permissions and security](permissions.md) | What an automation may do, secrets, code, outside content and AI steps |
 | [Limits and concurrency](limits.md) | Run limits, data size, `concurrency`, retention |
-| [Runs and records](runs.md) | Run and step records, statuses, the journal, resuming after a restart |
-| [Validation](validation.md) | Every problem code `flows.validate` reports |
-| [Events](events.md) | Engine events a flow can start on, and the events a run reports |
-| [Webhooks](webhooks.md) | `POST /v1/hooks/{flow}`: how outside services start a flow |
-| [Methods](methods/README.md) | The 16 `flows.*` methods, one page each |
+| [Runs and records](runs.md) | Run and step records, statuses, run sessions, resuming after a restart |
+| [Validation](validation.md) | Every problem code `automations.validate` reports |
+| [Events](events.md) | Engine events an automation can start on, and the events a run reports |
+| [Webhooks](webhooks.md) | `POST /v1/hooks/{automation}`: how outside services start an automation |
+| [Methods](methods/README.md) | The 16 `automations.*` methods, one page each |
 
 ## How a run goes
 
 ```mermaid
 stateDiagram-v2
-    [*] --> queued: trigger fires / flows.run
+    [*] --> queued: trigger fires / automations.run
     queued --> running: a slot is free (concurrency)
     running --> waiting: wait / approve / approve_before
     waiting --> running: time, event, webhook or decision arrives
     running --> succeeded: last step done, or return
     running --> failed: a step fails with on_error stop, fail, a limit
-    running --> cancelled: tasks.cancel, concurrency replace, flows.disable with cancel_running
+    running --> cancelled: tasks.cancel, concurrency replace, automations.disable with cancel_running
     waiting --> cancelled
     succeeded --> [*]
     failed --> [*]
     cancelled --> [*]
 ```
 
-1. A trigger fires, or a program calls `flows.run`. The trigger's `filter` and `dedupe` are checked;
+1. A trigger fires, or a program calls `automations.run`. The trigger's `filter` and `dedupe` are checked;
    a run is created with status `queued`.
 2. When `concurrency` allows, the run starts (`running`). It is shown as a CEP task: `tasks.get`
    shows its progress and `tasks.cancel` stops it.
 3. Steps run in order, or as their `needs` say. Before a step starts and after it ends, its record
-   is written to the run's journal.
+   is written to the run's events.
 4. A step that waits (`wait`, `approve`) puts the run in `waiting`. A waiting run holds no worker and
    survives a restart.
-5. The run ends `succeeded`, `failed` or `cancelled`. A failed run runs the flow's `on_error` steps.
+5. The run ends `succeeded`, `failed` or `cancelled`. A failed run runs the automation's `on_error` steps.
 
 ## Words used in these pages
 
 | Word | Meaning |
 | --- | --- |
-| Automation | The layer that runs flows. Not part of the Engine; it uses the Engine |
-| Flow | One file: its triggers, permissions and steps |
-| Run | One execution of a flow, with its own id (`run_…`) and record |
+| Automation | The layer that runs automations. Not part of the Engine; it uses the Engine |
+| Automation | One file: its triggers, permissions and steps |
+| Run | One execution of an automation, with its own id (`run_…`) and record |
 | Step | One item of `steps` (or of a branch inside a step) |
 | Kind | What a step does: the one kind key it has (`tool`, `ask`, `if`…) |
-| Node | Anything a `tool` or `call` step can run: an installed tool, a CEP method, an Engine route (`flows.nodes` lists them) |
+| Node | Anything a `tool` or `call` step can run: an installed tool, a CEP method, an Engine route (`automations.nodes` lists them) |
 | Trigger | What starts a run |
 | Context | The values a run can read: `inputs`, `trigger`, `steps`, `vars`, `run`… |
 | Reference | `${{ path }}` in a string, `{ "var": "path" }` in an expression |

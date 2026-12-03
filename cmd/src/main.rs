@@ -101,10 +101,10 @@ enum CliCommand {
         #[command(subcommand)]
         command: Option<PermissionCommand>,
     },
-    /// Automation: flows that run steps with your tools, models and the Engine's methods
-    Flow {
+    /// Automations of the current project: steps that run with your tools, models and the Engine's methods
+    Automation {
         #[command(subcommand)]
-        command: cli::flow::FlowCommand,
+        command: cli::automation::AutomationCommand,
     },
     /// Model providers (OpenAI-compatible APIs): their models are used as `<provider>/<model>`
     Provider {
@@ -524,7 +524,7 @@ async fn main() -> Result<()> {
                     eprintln!("{} {warning}", "Note:".yellow().bold());
                 }
             }
-            // Automation runs next to the Engine and serves its flows.* methods at /v1/cep
+            // Automation runs next to the Engine and serves its automations.* methods at /v1/cep
             cluaiz_automation_host::install();
             if let Err(e) = cluaiz_api::run_daemon_with_native_endpoint(native_endpoint).await {
                 fail("serve", e);
@@ -679,9 +679,9 @@ async fn main() -> Result<()> {
                 },
             }
         }
-        CliCommand::Flow { command } => {
-            if let Err(e) = cli::flow::execute(command).await {
-                fail("flow", e);
+        CliCommand::Automation { command } => {
+            if let Err(e) = cli::automation::execute(command).await {
+                fail("automation", e);
             }
         }
         CliCommand::Provider { command } => {

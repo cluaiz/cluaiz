@@ -1,10 +1,10 @@
 ---
-method: "flows.enable"
+method: "automations.enable"
 transport: "POST /v1/cep"
 category: "automation"
 category_title: "Automation"
-group: "flows"
-summary: "Turns a flow's triggers on; confirms new permissions of a changed file"
+group: "automations"
+summary: "Turns an automation's triggers on; confirms new permissions of a changed file"
 scope: "write"
 execution: "sync"
 mcp: false
@@ -15,18 +15,13 @@ params:
   - name: "name"
     type: "string"
     req: true
-    desc: "The flow's name"
+    desc: "The automation's name"
     example: "weekly-issues"
   - name: "permissions_confirmed"
     type: "boolean | null"
     req: false
     desc: "The owner accepts the permissions the file asks for"
     example: null
-  - name: "scope"
-    type: "\"project\" | \"user\" | null"
-    req: false
-    desc: "Which flow of that name. Absent: the project's, then the user's"
-    example: "user"
   - name: "triggers"
     type: "string[] | null"
     req: false
@@ -36,7 +31,7 @@ request_payload: |
   {
     "id": 1,
     "jsonrpc": "2.0",
-    "method": "flows.enable",
+    "method": "automations.enable",
     "params": {
       "name": "weekly-issues"
     }
@@ -46,10 +41,10 @@ response: |
     "id": 1,
     "jsonrpc": "2.0",
     "result": {
-      "flow": {
+      "automation": {
         "name": "weekly-issues",
-        "scope": "user",
-        "path": "~/.cluaiz/flows/weekly-issues.flow.yaml",
+        "project": "~/work/reports",
+        "path": "~/work/reports/.agents/automations/weekly-issues.yaml",
         "format": "yaml",
         "description": "Every Friday evening, a short report of the issues closed this week.",
         "enabled": true,
@@ -86,29 +81,29 @@ response: |
   }
 errors:
   - code: -32004
-    type: "flow_not_found"
-    when: "No flow with this name in the scope (or in either scope when `scope` is absent)"
+    type: "automation_not_found"
+    when: "No automation with this name in the current project"
   - code: -32602
-    type: "invalid_flow"
-    when: "The flow has errors; `data.problems` lists them (see Validation)"
+    type: "invalid_automation"
+    when: "The automation has errors; `data.problems` lists them (see Validation)"
   - code: -32005
     type: "permissions_unconfirmed"
     when: "The file asks for permissions not confirmed; `data.permissions_missing`"
 ---
 
-# flows.enable
+# automations.enable
 
-Starts listening for the flow's triggers. When the file asks for more than the owner confirmed (it was changed outside Automation, or it came with a project), the answer is `permissions_unconfirmed` until called with `permissions_confirmed: true`.
+Starts listening for the automation's triggers. When the file asks for more than the owner confirmed (it was changed outside Automation, or it came with a project), the answer is `permissions_unconfirmed` until called with `permissions_confirmed: true`.
 
 ## Endpoint, execution and permissions
 
 | Property | Contract |
 |---|---|
-| Wire endpoint | `POST /v1/cep`; logical method `flows.enable` |
+| Wire endpoint | `POST /v1/cep`; logical method `automations.enable` |
 | Execution | Synchronous: the result is in the JSON-RPC `result` |
 | Required scope | `write`; owner principal required |
 | MCP facade | Not exposed to MCP clients |
-| Called from a flow (`call` step) | No (`not_callable`) |
+| Called from an automation (`call` step) | No (`not_callable`) |
 | Side effects | Changes state as described below |
 
 Send a Bearer token when API authentication is enabled. Authentication failures are HTTP 401; method errors are JSON-RPC error objects with HTTP 200. See [the common CEP contract](../../api/cep/README.md).
@@ -132,8 +127,7 @@ flowchart TD
 
 | Parameter | Type | Required | Meaning, default and constraints |
 |---|---|---|---|
-| `name` | string | Yes | The flow's name |
-| `scope` | "project" \| "user" \| null | No | Which flow of that name. Absent: the project's, then the user's |
+| `name` | string | Yes | The automation's name |
 | `permissions_confirmed` | boolean \| null | No | The owner accepts the permissions the file asks for |
 | `triggers` | string[] \| null | No | Only these trigger ids (default all) |
 
@@ -149,23 +143,23 @@ Examples describe the contract. Replace names, ids and paths with your own.
 {
   "jsonrpc": "2.0",
   "id": 1,
-  "method": "flows.enable",
+  "method": "automations.enable",
   "params": {
     "name": "weekly-issues"
   }
 }
 ```
 
-### 2. Enable a project flow after review
+### 2. Enable a project automation after review
 
 ```json
 {
   "jsonrpc": "2.0",
   "id": 2,
-  "method": "flows.enable",
+  "method": "automations.enable",
   "params": {
     "name": "release-notes",
-    "scope": "project",
+    "project": "~/work/reports",
     "permissions_confirmed": true
   }
 }
@@ -180,10 +174,10 @@ An illustrative answer; ids, times and contents will differ:
   "id": 1,
   "jsonrpc": "2.0",
   "result": {
-    "flow": {
+    "automation": {
       "name": "weekly-issues",
-      "scope": "user",
-      "path": "~/.cluaiz/flows/weekly-issues.flow.yaml",
+      "project": "~/work/reports",
+      "path": "~/work/reports/.agents/automations/weekly-issues.yaml",
       "format": "yaml",
       "description": "Every Friday evening, a short report of the issues closed this week.",
       "enabled": true,
@@ -222,7 +216,7 @@ An illustrative answer; ids, times and contents will differ:
 
 | Field | Meaning |
 |---|---|
-| `flow` | The summary |
+| `automation` | The summary |
 | `triggers[]` | Each trigger's state after enabling; a trigger that could not start has `status: error` and `last_error` |
 
 ## Errors and recovery
@@ -232,8 +226,8 @@ An illustrative answer; ids, times and contents will differ:
 | HTTP 401 | Missing or wrong token while authentication is on | Send the configured token |
 | `-32602` / `invalid_params` | Missing required fields, wrong types or unknown fields | Correct the request; do not retry it unchanged |
 | `-32002` / `forbidden` | The caller lacks the scope, owner role or roots; `data.needs` says which | Use an authorized caller |
-| `-32004` / `flow_not_found` | No flow with this name in the scope (or in either scope when `scope` is absent) | List flows with `flows.list`; check `scope` |
-| `-32602` / `invalid_flow` | The flow has errors; `data.problems` lists them (see Validation) | Fix each problem at its `path`; `flows.validate` checks without saving |
+| `-32004` / `automation_not_found` | No automation with this name in the current project | List automations with `automations.list`; check the current project (`workspace.get`) |
+| `-32602` / `invalid_automation` | The automation has errors; `data.problems` lists them (see Validation) | Fix each problem at its `path`; `automations.validate` checks without saving |
 | `-32005` / `permissions_unconfirmed` | The file asks for permissions not confirmed; `data.permissions_missing` | Show them; call again with `permissions_confirmed: true` |
 
 ### Invalid-field example
@@ -244,7 +238,7 @@ Deliberately invalid: the extra field must be removed.
 {
   "jsonrpc": "2.0",
   "id": 90,
-  "method": "flows.enable",
+  "method": "automations.enable",
   "params": {
     "name": "weekly-issues",
     "__unknown_option": true
@@ -275,7 +269,7 @@ import requests
 payload = json.loads(r'''{
   "id": 1,
   "jsonrpc": "2.0",
-  "method": "flows.enable",
+  "method": "automations.enable",
   "params": {
     "name": "weekly-issues"
   }
@@ -300,7 +294,7 @@ Use an owner token only in a trusted client.
 const payload = {
   "id": 1,
   "jsonrpc": "2.0",
-  "method": "flows.enable",
+  "method": "automations.enable",
   "params": {
     "name": "weekly-issues"
   }
@@ -321,8 +315,8 @@ console.log(reply.result);
 
 Owner only. Enabling twice changes nothing. Missed schedule times while disabled follow `catch_up`.
 
-- [`flows.disable`](flows.disable.md): the opposite
-- [`flows.get`](flows.get.md): trigger states
+- [`automations.disable`](automations.disable.md): the opposite
+- [`automations.get`](automations.get.md): trigger states
 - [Automation](../README.md)
 
 ## Implementation reference

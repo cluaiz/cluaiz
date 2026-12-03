@@ -32,7 +32,7 @@ record):
 | `invalid_input` | A step's input does not match its schema; the run's inputs do not match `inputs` | No |
 | `invalid_output` | A model's answer never matched `output_schema`; a module's answer is not JSON | No |
 | `expression` | An expression could not be worked out (wrong types, not a boolean) | No |
-| `permission` | Something outside the flow's `permissions` | No |
+| `permission` | Something outside the automation's `permissions` | No |
 | `approval_rejected` | A person said no (or a timeout counted as no) | No |
 | `not_found` | A method's target does not exist | No |
 | `conflict` | A method's target is busy or in the wrong state | No |
@@ -40,7 +40,7 @@ record):
 | `code` | A WebAssembly module trapped or reported an error | No |
 | `limit` | A limit was reached: fuel, memory, `max_steps`, `max_turns`, `repeat` `max` | No |
 | `cancelled` | The run was cancelled | Never |
-| `not_callable` | A `call` to a method flows may not use | No |
+| `not_callable` | A `call` to a method automations may not use | No |
 | `failed` | A `fail` step without its own `kind` | No |
 
 ## What happens when a step fails
@@ -51,7 +51,7 @@ flowchart TD
     R -- yes --> W["wait: delay, growing,<br/>or the provider's Retry-After"] --> AGAIN["run the step again"]
     AGAIN --> F
     R -- no --> OE{"step on_error"}
-    OE -- stop --> RF["run failed"] --> FOE["flow on_error steps run"]
+    OE -- stop --> RF["run failed"] --> FOE["automation on_error steps run"]
     OE -- continue --> NEXT["step stays failed, run goes on"]
     OE -- steps --> HS["handler steps run with error"]
     HS -- ok --> NEXT2["run goes on after the failed step"]
@@ -84,11 +84,11 @@ On a step:
 
 | Value | Effect |
 | --- | --- |
-| `stop` (default) | The run fails with this error; the flow's `on_error` steps run |
+| `stop` (default) | The run fails with this error; the automation's `on_error` steps run |
 | `continue` | The step's status stays `failed`, its output is `null`, and the run goes on |
 | A list of steps | They run with `error` set; if they succeed, the run goes on after the failed step. Their last output becomes the failed step's output |
 
-On the flow (top-level `on_error`): steps that run when the run fails, with `error` set. They are
+On the automation (top-level `on_error`): steps that run when the run fails, with `error` set. They are
 for telling someone, cleaning up or recording; the run stays `failed` whatever they do. If they fail
 too, both errors are recorded and nothing else runs.
 
@@ -103,7 +103,7 @@ steps:
         with: { text: "Orders could not be read: ${{ error.message }}" }
 on_error:
   - tool: mcp:notify/send
-    with: { text: "Flow ${{ run.flow }} failed at ${{ error.step }}: ${{ error.message }}" }
+    with: { text: "Automation ${{ run.automation }} failed at ${{ error.step }}: ${{ error.message }}" }
 ```
 
 ## Doing a thing once: `idempotency_key`
@@ -117,9 +117,9 @@ mail or payment twice.
   idempotency_key: "reply-${{ trigger.body.message_id }}"
 ```
 
-- Before the step starts, Automation looks the key up among this flow's succeeded steps. If found,
+- Before the step starts, Automation looks the key up among this automation's succeeded steps. If found,
   the step is not run: its earlier output is used and its record says `reused`.
-- Keys are kept at least 24 hours, and as long as the flow's longest `dedupe_for`.
+- Keys are kept at least 24 hours, and as long as the automation's longest `dedupe_for`.
 - A step whose run stopped *during* the call (Automation stopped mid-call) cannot know whether the
   call happened. On resume, a step with a key is marked `unknown` and, by default, not repeated:
   the run waits for a person to choose (`approvals`), unless the step has `on_unknown: repeat`.
@@ -127,7 +127,7 @@ mail or payment twice.
 
 ```mermaid
 flowchart TD
-    S["step with idempotency_key"] --> L{"key already succeeded<br/>in this flow?"}
+    S["step with idempotency_key"] --> L{"key already succeeded<br/>in this automation?"}
     L -- yes --> RU["not run: earlier output reused"]
     L -- no --> RUN["run it"]
     CR["Automation stopped during the call"] --> RS["on restart: status unknown"]
@@ -138,8 +138,8 @@ flowchart TD
 
 ## After a run failed
 
-- `flows.run_get` shows the failed step, its input, its error and every attempt.
-- `flows.rerun_from` starts a new run that reuses the outputs of the steps before the chosen one and
-  runs from there. See [flows.rerun_from](methods/flows.rerun_from.md).
-- `flows.fix` asks a model for a change to the flow, from the error. See
-  [flows.fix](methods/flows.fix.md).
+- `automations.run_get` shows the failed step, its input, its error and every attempt.
+- `automations.rerun_from` starts a new run that reuses the outputs of the steps before the chosen one and
+  runs from there. See [automations.rerun_from](methods/automations.rerun_from.md).
+- `automations.fix` asks a model for a change to the automation, from the error. See
+  [automations.fix](methods/automations.fix.md).

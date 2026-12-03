@@ -1,10 +1,10 @@
-//! Flow text (JSON or YAML 1.2) to one JSON model (docs/automation/file.md#formats).
+//! Automation text (JSON or YAML 1.2) to one JSON model (docs/automation/file.md#formats).
 
 use crate::problem::Problem;
 use serde::Serialize;
 use serde_json::Value;
 
-/// At most this much text per flow (*proposed* 1 MB)
+/// At most this much text per automation (*proposed* 1 MB)
 pub const MAX_TEXT_BYTES: usize = 1 << 20;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -30,17 +30,17 @@ impl Format {
         }
     }
 
-    /// The file suffix a flow of this format is saved with
+    /// The file suffix an automation of this format is saved with
     pub fn suffix(self) -> &'static str {
         match self {
-            Format::Json => ".flow.json",
-            Format::Yaml => ".flow.yaml",
+            Format::Json => ".json",
+            Format::Yaml => ".yaml",
         }
     }
 
-    /// The format and name of a flow file, from its file name
+    /// The format and name of an automation file, from its file name
     pub fn of_file(file_name: &str) -> Option<(Format, &str)> {
-        [(".flow.json", Format::Json), (".flow.yaml", Format::Yaml), (".flow.yml", Format::Yaml)]
+        [(".json", Format::Json), (".yaml", Format::Yaml), (".yml", Format::Yaml)]
             .iter()
             .find_map(|(suffix, format)| file_name.strip_suffix(suffix).map(|name| (*format, name)))
     }
@@ -50,7 +50,7 @@ impl Format {
 #[allow(clippy::result_large_err)]
 pub fn parse_text(text: &str, format: Format) -> Result<Value, Problem> {
     if text.len() > MAX_TEXT_BYTES {
-        return Err(Problem::error("too_large", "", format!("the text is {} bytes; a flow is at most 1 MB", text.len())));
+        return Err(Problem::error("too_large", "", format!("the text is {} bytes; an automation is at most 1 MB", text.len())));
     }
     match format {
         Format::Json => serde_json::from_str(text)
@@ -103,7 +103,8 @@ mod tests {
 
     #[test]
     fn file_names() {
-        assert_eq!(Format::of_file("news.flow.yml"), Some((Format::Yaml, "news")));
-        assert_eq!(Format::of_file("news.yaml"), None);
+        assert_eq!(Format::of_file("news.yml"), Some((Format::Yaml, "news")));
+        assert_eq!(Format::of_file("news.json"), Some((Format::Json, "news")));
+        assert_eq!(Format::of_file("news.txt"), None);
     }
 }

@@ -1,4 +1,4 @@
-//! Cluaiz Automation: flows that start on a trigger and use the Engine's tools, methods and models.
+//! Cluaiz Automation: automations that start on a trigger and use the Engine's tools, methods and models.
 //! This crate holds no Engine code. Every step that reaches the Engine goes through
 //! [`host::StepHost`], which the Engine side implements (docs/automation/README.md).
 
@@ -19,4 +19,4 @@ pub mod store;
 pub mod units;
 pub mod validate;
 
-pub use error::{FlowError, Kind};
+pub use error::{AutomationError, Kind};

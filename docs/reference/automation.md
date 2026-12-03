@@ -1,28 +1,28 @@
 <!-- name: Automation reference
-description: One-page reference of Automation: flow file, steps, triggers, expressions, methods and limits. -->
+description: One-page reference of Automation: automation file, steps, triggers, expressions, methods and limits. -->
 
 # Automation reference
 
 This page is a quick overview; every part is explained in depth in [docs/automation](../automation/README.md).
 
-Automation runs **flows**: files of steps that start on a trigger and use the Engine's tools,
+Automation runs **automations**: files of steps that start on a trigger and use the Engine's tools,
 methods and models. It is a separate layer, not part of the Engine or the API: it calls the Engine
 through CEP methods and the chat pipeline, like any application.
 [Where Automation sits](../automation/README.md#where-automation-sits)
 
 ```mermaid
 flowchart LR
-    APP["Applications"] -- "flows.* methods" --> AUTO["Automation:<br/>triggers, runner, journal"]
+    APP["Applications"] -- "automations.* methods" --> AUTO["Automation:<br/>triggers, runner, run sessions"]
     OUT["Outside services"] -- "webhook" --> AUTO
     AUTO -- "call, tool" --> CEP["Engine: CEP methods, tools"]
     AUTO -- "ask, agent" --> CHAT["Engine: chat pipeline, models"]
     AUTO -- "code" --> WASM["WebAssembly sandbox"]
 ```
 
-## A flow file
+## An automation file
 
 ```yaml
-flow: cluaiz.flow/1
+automation: cluaiz.automation/1
 name: morning-news
 on:
   - schedule: "0 9 * * *"
@@ -38,24 +38,24 @@ steps:
 | Thing | Value | In depth |
 | --- | --- | --- |
 | Formats | JSON or YAML 1.2, same schema | [The file](../automation/file.md) |
-| File names | `<name>.flow.json`, `<name>.flow.yaml`, `<name>.flow.yml` | [Names](../automation/file.md) |
-| Places | `<project>/.agents/flows/` (project), `~/.cluaiz/flows/` (user) | [Places](../automation/file.md) |
-| Format version | `flow: cluaiz.flow/1` | [Versions](../automation/file.md#versions-of-the-format) |
+| File names | `<name>.json`, `<name>.yaml`, `<name>.yml` | [Names](../automation/file.md) |
+| Places | `<project>/.agents/automations/<name>.yaml`; no project chosen: `~/.cluaiz/workspace/.agents/automations/` | [Places](../automation/file.md) |
+| Format version | `automation: cluaiz.automation/1` | [Versions](../automation/file.md#versions-of-the-format) |
 | Size | At most 1 MB of text | [Validation](../automation/validation.md) |
 
 ## Top-level fields
 
 | Field | Required | Meaning |
 | --- | --- | --- |
-| `flow` | Yes | Format version |
+| `automation` | Yes | Format version |
 | `name` | Yes | 1–64 characters: `a-z`, `0-9`, `-`, `_` |
-| `description` | No | What the flow does |
+| `description` | No | What the automation does |
 | `version` | No | The author's version text |
 | `timezone` | No | IANA name; default the computer's |
 | `inputs` | No | Input name → JSON Schema |
 | `outputs` | No | What the run returns |
 | `on` | No | Triggers; none means started by hand only |
-| `permissions` | No | What the flow may use; computed and confirmed at save |
+| `permissions` | No | What the automation may use; computed and confirmed at save |
 | `secrets` | No | Names of secrets read as `env:NAME` |
 | `limits` | No | `timeout`, `max_wait`, `max_steps`, `max_parallel`, `result_in_memory` |
 | `concurrency` | No | `queue` (default), `skip`, `replace`, `parallel` |
@@ -75,12 +75,12 @@ Order of checks: enabled → the kind's own rules → `filter` → `dedupe` → 
 | `manual` | Someone or something starts it (always possible) | [manual](../automation/triggers.md#manual) |
 | `schedule` | A cron time comes, in a timezone; `catch_up`: `skip`, `once`, `all` | [schedule](../automation/triggers.md#schedule) |
 | `every` | An interval passes (`every: 15m`) | [every](../automation/triggers.md#every) |
-| `webhook` | An outside request with the flow's secret arrives | [webhook](../automation/triggers.md#webhook) |
+| `webhook` | An outside request with the automation's secret arrives | [webhook](../automation/triggers.md#webhook) |
 | `poll` | A tool's answer has something new | [poll](../automation/triggers.md#poll) |
 | `file` | A file appears, changes or goes in a folder | [file](../automation/triggers.md#file) |
 | `engine` | An Engine event: chat finished, model downloaded, task done… | [engine](../automation/triggers.md#engine) |
-| `event` | Another flow sends an event (`emit`) | [event](../automation/triggers.md#event) |
-| `tool` | The flow is called as a tool by the agent, a chat or an MCP client | [tool](../automation/triggers.md#tool) |
+| `event` | Another automation sends an event (`emit`) | [event](../automation/triggers.md#event) |
+| `tool` | The automation is called as a tool by the agent, a chat or an MCP client | [tool](../automation/triggers.md#tool) |
 | `startup` | Automation starts | [startup](../automation/triggers.md#startup) |
 
 ## Steps
@@ -117,7 +117,7 @@ A step has exactly one kind key. Fields every step may have:
 | `wait` | A duration, a time, an event or a webhook | `for`, `until`, `event`, `webhook`, `timeout`, `on_timeout` | [wait](../automation/steps/wait.md) |
 | `approve` | A person's yes or no | `approve`, `with`, `timeout`, `on_timeout`, `on_reject`, `notify` | [approve](../automation/steps/approve.md) |
 | `set` | Values into `vars` | `set` | [set](../automation/steps/set.md) |
-| `run` | Another flow | `run`, `scope`, `with`, `wait` | [run](../automation/steps/run.md) |
+| `run` | Another automation | `run`, `scope`, `with`, `wait` | [run](../automation/steps/run.md) |
 | `emit` | Sends an event | `emit`, `with` | [emit](../automation/steps/emit-return-fail.md#emit) |
 | `return` | Ends the run with outputs | `return` | [return](../automation/steps/emit-return-fail.md#return) |
 | `fail` | Ends the run with an error | `fail`, `kind`, `details` | [fail](../automation/steps/emit-return-fail.md#fail) |
@@ -183,9 +183,9 @@ The error object: `{ kind, message, step, details }`. Retried by default: `netwo
 | `network` | Hosts `code` steps may reach |
 | `models` | Models for `ask` and `agent` |
 | `scopes` | `read`, `write`, `exec`; `admin` is never granted |
-| `outside_content` | The flow handles outside content |
+| `outside_content` | The automation handles outside content |
 
-A run acts as `flow:<name>` with only these. The owner confirms them at save; a changed file asks
+A run acts as `automation:<name>` with only these. The owner confirms them at save; a changed file asks
 again. A model step that reads private data, gets outside content and can send data out gets the
 warning `untrusted_with_tools` and needs approval. [Permissions](../automation/permissions.md)
 
@@ -199,15 +199,15 @@ warning `untrusted_with_tools` and needs approval. [Permissions](../automation/p
 | `max_parallel` | `4` | `64` |
 | `result_in_memory` | `1MB` | `16MB` |
 
-Settings for all flows: `max_running_runs` 16, `max_model_steps` 1, `run_retention_days` 30,
+Settings for all automations: `max_running_runs` 16, `max_model_steps` 1, `run_retention_days` 30,
 `run_retention_count` 200, `max_run_bytes` 1GB. Durations: `500ms`, `30s`, `10m`, `2h`, `7d`,
 `1h30m`. Sizes: `512KB`, `4MB`. [Limits](../automation/limits.md)
 
 ## Runs
 
-Run statuses: `queued`, `running`, `waiting`, `succeeded`, `failed`, `cancelled`. Each run has a
-folder `<Cluaiz folder>/flows/runs/<flow>/<run_id>/` with `run.json`, `journal.jsonl`, `flow.json`
-and `files/`. After a restart, finished steps are kept, and a step with an `idempotency_key` that was
+Run statuses: `queued`, `running`, `waiting`, `succeeded`, `failed`, `cancelled`. Each run is a
+session `auto_<project key>_<name>/runs/<run_id>` (kind `run`): its header holds the run object,
+its events the run's events, its folder `files/`. After a restart, finished steps are kept, and a step with an `idempotency_key` that was
 mid-call becomes `unknown`. [Runs and records](../automation/runs.md)
 
 ## Validation
@@ -229,7 +229,7 @@ Errors stop a save; warnings do not. [Validation](../automation/validation.md)
 - Engine events: `chat.finished`, `model.downloaded`, `model.load_started`, `model.load_step`,
   `model.load_retry`, `model.loaded`, `model.load_failed`, `model.load_refused`, `model.unloaded`, `task.done`,
   `task.failed`, `approval.requested`, `approval.decided`, `tool.installed`, `tool.removed`,
-  `flow.finished`, `flow.failed`, `engine.started`.
+  `automation.finished`, `automation.failed`, `engine.started`.
 - Run events: `run.queued`, `run.started`, `step.started`, `step.retrying`, `step.finished`,
   `step.output_delta`, `run.waiting`, `run.resumed`, `run.finished`.
 
@@ -241,26 +241,26 @@ Called at `POST /v1/cep`, like the Engine's methods. [Methods](../automation/met
 
 | Method | Scope | Does |
 | --- | --- | --- |
-| [`flows.schema`](../automation/methods/flows.schema.md) | read | The flow file's JSON Schema |
-| [`flows.nodes`](../automation/methods/flows.nodes.md) | read | Everything a step can run here, with schemas |
-| [`flows.validate`](../automation/methods/flows.validate.md) | read | Check a flow without saving |
-| [`flows.save`](../automation/methods/flows.save.md) | write | Save a flow; owner confirms permissions |
-| [`flows.get`](../automation/methods/flows.get.md) | read | One flow |
-| [`flows.list`](../automation/methods/flows.list.md) | read | All flows with state and last run |
-| [`flows.remove`](../automation/methods/flows.remove.md) | write | Remove a flow |
-| [`flows.enable`](../automation/methods/flows.enable.md) | write | Turn triggers on |
-| [`flows.disable`](../automation/methods/flows.disable.md) | write | Turn triggers off |
-| [`flows.run`](../automation/methods/flows.run.md) | exec | Start a run (a task); `dry_run`, `mocks` |
-| [`flows.runs`](../automation/methods/flows.runs.md) | read | Runs, newest first |
-| [`flows.run_get`](../automation/methods/flows.run_get.md) | read | One run with every step's record |
-| [`flows.rerun_from`](../automation/methods/flows.rerun_from.md) | exec | Run again from one step |
-| [`flows.draft`](../automation/methods/flows.draft.md) | exec | Write a flow from a description |
-| [`flows.explain`](../automation/methods/flows.explain.md) | read | A flow in plain words |
-| [`flows.fix`](../automation/methods/flows.fix.md) | exec | Propose a fix from a failed run |
+| [`automations.schema`](../automation/methods/automations.schema.md) | read | The automation file's JSON Schema |
+| [`automations.nodes`](../automation/methods/automations.nodes.md) | read | Everything a step can run here, with schemas |
+| [`automations.validate`](../automation/methods/automations.validate.md) | read | Check an automation without saving |
+| [`automations.save`](../automation/methods/automations.save.md) | write | Save an automation; owner confirms permissions |
+| [`automations.get`](../automation/methods/automations.get.md) | read | One automation |
+| [`automations.list`](../automation/methods/automations.list.md) | read | All automations with state and last run |
+| [`automations.remove`](../automation/methods/automations.remove.md) | write | Remove an automation |
+| [`automations.enable`](../automation/methods/automations.enable.md) | write | Turn triggers on |
+| [`automations.disable`](../automation/methods/automations.disable.md) | write | Turn triggers off |
+| [`automations.run`](../automation/methods/automations.run.md) | exec | Start a run (a task); `dry_run`, `mocks` |
+| [`automations.runs`](../automation/methods/automations.runs.md) | read | Runs, newest first |
+| [`automations.run_get`](../automation/methods/automations.run_get.md) | read | One run with every step's record |
+| [`automations.rerun_from`](../automation/methods/automations.rerun_from.md) | exec | Run again from one step |
+| [`automations.draft`](../automation/methods/automations.draft.md) | exec | Write an automation from a description |
+| [`automations.explain`](../automation/methods/automations.explain.md) | read | An automation in plain words |
+| [`automations.fix`](../automation/methods/automations.fix.md) | exec | Propose a fix from a failed run |
 
 ## Webhooks
 
-`POST /v1/hooks/{flow}`: proved by the flow's secret (`X-Cluaiz-Hook-Secret`) or an
+`POST /v1/hooks/{automation}`: proved by the automation's secret (`X-Cluaiz-Hook-Secret`) or an
 HMAC (`X-Cluaiz-Signature: sha256=…`), not by the API token. Answers `202` with `run_id`, or `200`
 with outputs for `respond: result`. Errors: `401`, `404`, `405`, `413`, `415`, `429`, `503`.
 [Webhooks](../automation/webhooks.md)

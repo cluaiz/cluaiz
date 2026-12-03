@@ -334,7 +334,7 @@ def automation_layers() -> Fig:
     f = Fig("engine/automation-layers.png", "Automation", "Where Automation sits",
             "Automation is its own layer: not part of the Engine and not part of the API. It reaches the Engine through small hooks.",
             height=446)
-    f.pill("cli", 348, 0, 400, 52, "cluaiz serve  ·  cluaiz flow", "", "square-terminal", "white")
+    f.pill("cli", 348, 0, 400, 52, "cluaiz serve  ·  cluaiz automation", "", "square-terminal", "white")
     f.group(0, 96, W, 154, "Automation layer", "white")
     f.card("host", 24, 126, 500, 104, "automation/host", "Triggers, runs, records", "workflow", "white", strong=True, mono=True)
     f.card("core", 572, 126, 500, 104, "automation/core", "The flow format, checks and step kinds", "file-code", "light", mono=True)

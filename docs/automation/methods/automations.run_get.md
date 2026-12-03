@@ -1,9 +1,9 @@
 ---
-method: "flows.run_get"
+method: "automations.run_get"
 transport: "POST /v1/cep"
 category: "automation"
 category_title: "Automation"
-group: "flows"
+group: "automations"
 summary: "One run with its trigger data and every step's record: input, output, attempts, tokens"
 scope: "read"
 execution: "sync"
@@ -46,7 +46,7 @@ request_payload: |
   {
     "id": 1,
     "jsonrpc": "2.0",
-    "method": "flows.run_get",
+    "method": "automations.run_get",
     "params": {
       "run_id": "run_8f2c51d0"
     }
@@ -58,8 +58,8 @@ response: |
     "result": {
       "run": {
         "run_id": "run_8f2c51d0",
-        "flow": "weekly-issues",
-        "scope": "user",
+        "automation": "weekly-issues",
+        "project": "~/work/reports",
         "flow_hash": "sha256:4b1e9c…",
         "status": "succeeded",
         "trigger": {
@@ -157,10 +157,10 @@ errors:
     when: "No run with this id (it may have been removed by retention)"
   - code: -32004
     type: "step_not_found"
-    when: "`step` is not a step of this run's flow"
+    when: "`step` is not a step of this run's automation"
 ---
 
-# flows.run_get
+# automations.run_get
 
 Returns a run in full: the run object, the trigger's data, and the step records (for loops, one per item or round, page by page). Large outputs are file references; read them with `fs.read`.
 
@@ -168,11 +168,11 @@ Returns a run in full: the run object, the trigger's data, and the step records 
 
 | Property | Contract |
 |---|---|
-| Wire endpoint | `POST /v1/cep`; logical method `flows.run_get` |
+| Wire endpoint | `POST /v1/cep`; logical method `automations.run_get` |
 | Execution | Synchronous: the result is in the JSON-RPC `result` |
 | Required scope | `read` |
 | MCP facade | Listed for MCP clients (read-only) |
-| Called from a flow (`call` step) | Yes |
+| Called from an automation (`call` step) | Yes |
 | Side effects | None (read-only) |
 
 Send a Bearer token when API authentication is enabled. Authentication failures are HTTP 401; method errors are JSON-RPC error objects with HTTP 200. See [the common CEP contract](../../api/cep/README.md).
@@ -215,7 +215,7 @@ Examples describe the contract. Replace names, ids and paths with your own.
 {
   "jsonrpc": "2.0",
   "id": 1,
-  "method": "flows.run_get",
+  "method": "automations.run_get",
   "params": {
     "run_id": "run_8f2c51d0"
   }
@@ -230,7 +230,7 @@ For a loop: one record per item.
 {
   "jsonrpc": "2.0",
   "id": 2,
-  "method": "flows.run_get",
+  "method": "automations.run_get",
   "params": {
     "run_id": "run_8f2c51d0",
     "step": "summaries"
@@ -246,7 +246,7 @@ Statuses and timings only.
 {
   "jsonrpc": "2.0",
   "id": 3,
-  "method": "flows.run_get",
+  "method": "automations.run_get",
   "params": {
     "run_id": "run_8f2c51d0",
     "io": false
@@ -265,8 +265,8 @@ An illustrative answer; ids, times and contents will differ:
   "result": {
     "run": {
       "run_id": "run_8f2c51d0",
-      "flow": "weekly-issues",
-      "scope": "user",
+      "automation": "weekly-issues",
+      "project": "~/work/reports",
       "flow_hash": "sha256:4b1e9c…",
       "status": "succeeded",
       "trigger": {
@@ -374,8 +374,8 @@ An illustrative answer; ids, times and contents will differ:
 | HTTP 401 | Missing or wrong token while authentication is on | Send the configured token |
 | `-32602` / `invalid_params` | Missing required fields, wrong types or unknown fields | Correct the request; do not retry it unchanged |
 | `-32002` / `forbidden` | The caller lacks the scope, owner role or roots; `data.needs` says which | Use an authorized caller |
-| `-32004` / `run_not_found` | No run with this id (it may have been removed by retention) | List runs with `flows.runs` |
-| `-32004` / `step_not_found` | `step` is not a step of this run's flow | Use an id from the run's `flow.json` |
+| `-32004` / `run_not_found` | No run with this id (it may have been removed by retention) | List runs with `automations.runs` |
+| `-32004` / `step_not_found` | `step` is not a step of this run's automation | Use an id from the run's `automation.json` |
 
 ### Invalid-field example
 
@@ -385,7 +385,7 @@ Deliberately invalid: the extra field must be removed.
 {
   "jsonrpc": "2.0",
   "id": 90,
-  "method": "flows.run_get",
+  "method": "automations.run_get",
   "params": {
     "run_id": "run_8f2c51d0",
     "__unknown_option": true
@@ -416,7 +416,7 @@ import requests
 payload = json.loads(r'''{
   "id": 1,
   "jsonrpc": "2.0",
-  "method": "flows.run_get",
+  "method": "automations.run_get",
   "params": {
     "run_id": "run_8f2c51d0"
   }
@@ -441,7 +441,7 @@ Use an owner token only in a trusted client.
 const payload = {
   "id": 1,
   "jsonrpc": "2.0",
-  "method": "flows.run_get",
+  "method": "automations.run_get",
   "params": {
     "run_id": "run_8f2c51d0"
   }
@@ -462,8 +462,8 @@ console.log(reply.result);
 
 Read-only. Secrets are shown as `env:NAME`; outputs with `secret_output` are masked.
 
-- [`flows.runs`](flows.runs.md): list runs
-- [`flows.rerun_from`](flows.rerun_from.md): again from a step
+- [`automations.runs`](automations.runs.md): list runs
+- [`automations.rerun_from`](automations.rerun_from.md): again from a step
 - [Automation](../README.md)
 
 ## Implementation reference

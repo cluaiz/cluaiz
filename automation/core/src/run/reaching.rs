@@ -1,19 +1,19 @@
-//! Steps that reach beyond the run: `emit` (an event for other flows), `run` (another flow) and
+//! Steps that reach beyond the run: `emit` (an event for other automations), `run` (another automation) and
 //! `code` (a WebAssembly module). The host does the work; these check and shape it
 //! (docs/automation/steps/emit-return-fail.md, run.md, code.md).
 
 use super::kinds::KindOut;
 use super::step::cancellable;
 use super::{RunState, Runner, Stop};
-use crate::error::{FlowError, Kind};
-use crate::host::{CodeCall, FlowCall};
+use crate::error::{AutomationError, Kind};
+use crate::host::{CodeCall, AutomationCall};
 use crate::refs;
 use crate::units::parse_size;
 use serde_json::{json, Map, Value};
 
 /// Event data at most (*proposed*: 1 MB)
 const MAX_EVENT_BYTES: usize = 1 << 20;
-/// Flows started by `run` steps inside each other, at most (*proposed*)
+/// Automations started by `run` steps inside each other, at most (*proposed*)
 pub const MAX_DEPTH: u64 = 8;
 /// A module's memory, at most and by default
 const MAX_MEMORY: u64 = 256 << 20;
@@ -21,7 +21,7 @@ const MAX_MEMORY: u64 = 256 << 20;
 const DEFAULT_FUEL: u64 = 2_000_000_000;
 
 fn fail(kind: Kind, message: impl Into<String>) -> Stop {
-    Stop::Fail(FlowError::new(kind, message))
+    Stop::Fail(AutomationError::new(kind, message))
 }
 
 /// `with`, worked out; `default` when absent
@@ -50,11 +50,11 @@ impl Runner {
         if data.to_string().len() > MAX_EVENT_BYTES {
             return Err(fail(Kind::Limit, "an event's data is at most 1 MB; send a file reference instead"));
         }
-        // Events that start flows that send events: a chain stops at MAX_DEPTH, so two flows that
+        // Events that start automations that send events: a chain stops at MAX_DEPTH, so two automations that
         // start each other cannot go on for ever
         let hops = st.ctx.trigger.get("hops").and_then(Value::as_u64).unwrap_or(0) + 1;
         if hops > MAX_DEPTH {
-            return Err(fail(Kind::Limit, format!("this event would be the {hops}th in a chain of flows starting each other (at most {MAX_DEPTH})")));
+            return Err(fail(Kind::Limit, format!("this event would be the {hops}th in a chain of automations starting each other (at most {MAX_DEPTH})")));
         }
         let record_input = json!({ "emit": name, "with": data });
         if st.run.dry_run {
@@ -72,14 +72,13 @@ impl Runner {
         let inputs = input(st, map, json!({}))?;
         let depth = st.ctx.trigger.get("parent").and_then(|p| p.get("depth")).and_then(Value::as_u64).unwrap_or(0) + 1;
         if depth > MAX_DEPTH {
-            return Err(fail(Kind::Limit, format!("flows started by run steps go {MAX_DEPTH} deep at most")));
+            return Err(fail(Kind::Limit, format!("automations started by run steps go {MAX_DEPTH} deep at most")));
         }
-        let call = FlowCall {
+        let call = AutomationCall {
             name: name.clone(),
-            scope: map.get("scope").and_then(Value::as_str).map(String::from),
             inputs: inputs.clone(),
             wait: map.get("wait").and_then(Value::as_bool).unwrap_or(true),
-            parent: json!({ "flow": st.info.flow, "scope": st.info.scope, "run_id": st.info.run_id, "depth": depth }),
+            parent: json!({ "automation": st.info.flow, "project": st.info.scope, "run_id": st.info.run_id, "depth": depth }),
             dry_run: st.run.dry_run,
         };
         let info = st.info.clone();
@@ -109,7 +108,7 @@ impl Runner {
         let answer = cancellable(st, self.host.code(&info, call)).await.ok_or(Stop::Cancelled)?.map_err(Stop::Fail)?;
         if let Some(error) = answer.as_object().filter(|m| m.len() == 1).and_then(|m| m.get("error")) {
             let message = error.get("message").and_then(Value::as_str).map(String::from).unwrap_or_else(|| refs::to_text(error));
-            return Err(Stop::Fail(FlowError::new(Kind::Code, message).with_details(json!({ "error": error }))));
+            return Err(Stop::Fail(AutomationError::new(Kind::Code, message).with_details(json!({ "error": error }))));
         }
         Ok(KindOut::new(answer, record_input))
     }

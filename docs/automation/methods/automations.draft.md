@@ -1,10 +1,10 @@
 ---
-method: "flows.draft"
+method: "automations.draft"
 transport: "POST /v1/cep"
 category: "automation"
 category_title: "Automation"
-group: "flows"
-summary: "Writes a flow from a description, using only what is installed; checks it and can test it; does not save"
+group: "automations"
+summary: "Writes an automation from a description, using only what is installed; checks it and can test it; does not save"
 scope: "exec"
 execution: "task"
 mcp: false
@@ -12,10 +12,10 @@ owner_only: false
 destructive: false
 idempotent: false
 params:
-  - name: "flow"
+  - name: "automation"
     type: "object | null"
     req: false
-    desc: "An existing flow to change instead of writing a new one; `request` says what to change"
+    desc: "An existing automation to change instead of writing a new one; `request` says what to change"
     example: null
   - name: "format"
     type: "\"yaml\" | \"json\" | null"
@@ -30,12 +30,12 @@ params:
   - name: "model"
     type: "string | null"
     req: false
-    desc: "The model that writes the flow; default the default chat model"
+    desc: "The model that writes the automation; default the default chat model"
     example: null
   - name: "request"
     type: "string"
     req: true
-    desc: "What the flow should do, in plain words, in any language"
+    desc: "What the automation should do, in plain words, in any language"
     example: "When a PDF arrives in Downloads, put a five-line summary in my Notes folder"
   - name: "rounds"
     type: "integer | null"
@@ -61,7 +61,7 @@ request_payload: |
   {
     "id": 1,
     "jsonrpc": "2.0",
-    "method": "flows.draft",
+    "method": "automations.draft",
     "params": {
       "request": "When a PDF arrives in Downloads, put a five-line summary in my Notes folder"
     }
@@ -73,7 +73,7 @@ response: |
     "result": {
       "task": {
         "task_id": "task_77e1…",
-        "method": "flows.draft",
+        "method": "automations.draft",
         "status": "working",
         "created_at": "2026-11-10T18:02:11Z",
         "last_updated_at": "2026-11-10T18:02:11Z",
@@ -88,45 +88,45 @@ errors:
     when: "No such model, or no default chat model"
   - code: -32010
     type: "draft_failed"
-    when: "The model gave no valid flow after `rounds`; `data.problems` and `data.text` hold the last attempt"
+    when: "The model gave no valid automation after `rounds`; `data.problems` and `data.text` hold the last attempt"
   - code: -32010
     type: "model_unavailable"
     when: "The model did not answer"
 ---
 
-# flows.draft
+# automations.draft
 
-The plain-language way to build a flow. A model gets the description, the format in short (every step kind, trigger and operator with its fields, from the same tables the checker uses), the nodes installed on this Engine (`flows.nodes`) and an example, and writes a flow. Its answer is held to the flow's outer shape while it is written (on an installed model as a grammar; a provider that refuses the schema, or answers it with empty objects, is asked again without one), so even a small model writes one JSON object. Automation validates it, gives the problems back to the model to correct (up to `rounds`), optionally runs it once as a `dry_run`, and returns the flow with an explanation. Nothing is saved; save it with `flows.save` after the person agrees.
+The plain-language way to build an automation. A model gets the description, the format in short (every step kind, trigger and operator with its fields, from the same tables the checker uses), the nodes installed on this Engine (`automations.nodes`) and an example, and writes an automation. Its answer is held to the automation's outer shape while it is written (on an installed model as a grammar; a provider that refuses the schema, or answers it with empty objects, is asked again without one), so even a small model writes one JSON object. Automation validates it, gives the problems back to the model to correct (up to `rounds`), optionally runs it once as a `dry_run`, and returns the automation with an explanation. Nothing is saved; save it with `automations.save` after the person agrees.
 
 ## Endpoint, execution and permissions
 
 | Property | Contract |
 |---|---|
-| Wire endpoint | `POST /v1/cep`; logical method `flows.draft` |
+| Wire endpoint | `POST /v1/cep`; logical method `automations.draft` |
 | Execution | A CEP task: the answer is a task handle; `tasks.result` gives the result |
 | Required scope | `exec` |
 | MCP facade | Not exposed to MCP clients |
-| Called from a flow (`call` step) | No (`not_callable`) |
+| Called from an automation (`call` step) | No (`not_callable`) |
 | Side effects | Changes state as described below |
 
 Send a Bearer token when API authentication is enabled. Authentication failures are HTTP 401; method errors are JSON-RPC error objects with HTTP 200. See [the common CEP contract](../../api/cep/README.md).
 
 ## How it works
 
-1. Collect `flows.schema`, `flows.nodes` (filtered by `tools` when given) and the description
-2. Ask the model for a flow (schema-constrained)
+1. Collect `automations.schema`, `automations.nodes` (filtered by `tools` when given) and the description
+2. Ask the model for an automation (schema-constrained)
 3. Validate; give the problems back to the model to correct, up to `rounds` times
 4. When `test` is true, run it as a `dry_run` with `sample` (or generated sample data)
-5. Explain it in plain words (as `flows.explain`)
+5. Explain it in plain words (as `automations.explain`)
 
 ```mermaid
 flowchart TD
     C["Client request"] --> A["Authentication, principal and typed params"]
-    A --> P0["Collect flows.schema, flows.nodes (filtered by tools when given) and the description"]
-    P0 --> P1["Ask the model for a flow (schema-constrained)"]
+    A --> P0["Collect automations.schema, automations.nodes (filtered by tools when given) and the description"]
+    P0 --> P1["Ask the model for an automation (schema-constrained)"]
     P1 --> P2["Validate; give the problems back to the model to correct, up to rounds times"]
     P2 --> P3["When test is true, run it as a dry_run with sample (or generated sample data)"]
-    P3 --> P4["Explain it in plain words (as flows.explain)"]
+    P3 --> P4["Explain it in plain words (as automations.explain)"]
     P4 --> R["JSON-RPC result or explicit error"]
 ```
 
@@ -134,10 +134,10 @@ flowchart TD
 
 | Parameter | Type | Required | Meaning, default and constraints |
 |---|---|---|---|
-| `request` | string | Yes | What the flow should do, in plain words, in any language |
-| `model` | string \| null | No | The model that writes the flow; default the default chat model |
+| `request` | string | Yes | What the automation should do, in plain words, in any language |
+| `model` | string \| null | No | The model that writes the automation; default the default chat model |
 | `tools` | string[] \| null | No | Only these nodes may be used (default every installed node); patterns such as `fs.*` and `mcp:github/*` |
-| `flow` | object \| null | No | An existing flow to change instead of writing a new one; `request` says what to change |
+| `automation` | object \| null | No | An existing automation to change instead of writing a new one; `request` says what to change |
 | `format` | "yaml" \| "json" \| null | No | The format of the returned `text` (default yaml) |
 | `test` | boolean \| null | No | Run it once as a dry run (default true) |
 | `sample` | object \| null | No | Sample trigger data for the test |
@@ -156,24 +156,24 @@ Examples describe the contract. Replace names, ids and paths with your own.
 {
   "jsonrpc": "2.0",
   "id": 1,
-  "method": "flows.draft",
+  "method": "automations.draft",
   "params": {
     "request": "When a PDF arrives in Downloads, put a five-line summary in my Notes folder"
   }
 }
 ```
 
-### 2. Change an existing flow
+### 2. Change an existing automation
 
 ```json
 {
   "jsonrpc": "2.0",
   "id": 2,
-  "method": "flows.draft",
+  "method": "automations.draft",
   "params": {
     "request": "Also send the summary to Telegram",
-    "flow": {
-      "flow": "cluaiz.flow/1",
+    "automation": {
+      "automation": "cluaiz.automation/1",
       "name": "weekly-issues",
       "on": [
         {
@@ -215,7 +215,7 @@ Examples describe the contract. Replace names, ids and paths with your own.
 {
   "jsonrpc": "2.0",
   "id": 3,
-  "method": "flows.draft",
+  "method": "automations.draft",
   "params": {
     "request": "Every morning at 9 send me the weather for Delhi",
     "tools": [
@@ -238,7 +238,7 @@ The call answers at once with a task handle:
   "result": {
     "task": {
       "task_id": "task_77e1…",
-      "method": "flows.draft",
+      "method": "automations.draft",
       "status": "working",
       "created_at": "2026-11-10T18:02:11Z",
       "last_updated_at": "2026-11-10T18:02:11Z",
@@ -256,12 +256,12 @@ When the task ends, `tasks.result` gives:
   "id": 2,
   "jsonrpc": "2.0",
   "result": {
-    "flow": {
-      "flow": "cluaiz.flow/1",
+    "automation": {
+      "automation": "cluaiz.automation/1",
       "name": "pdf-to-notes",
       "…": {}
     },
-    "text": "flow: cluaiz.flow/1\nname: pdf-to-notes\n…",
+    "text": "automation: cluaiz.automation/1\nname: pdf-to-notes\n…",
     "format": "yaml",
     "explanation": {
       "summary": "When a PDF appears in Downloads → read its text → a five-line summary → saved as a note in Notes.",
@@ -293,12 +293,12 @@ When the task ends, `tasks.result` gives:
 | Field | Meaning |
 |---|---|
 | `task` | A CEP task; `tasks.result` gives the fields below |
-| `flow`, `text`, `format` | The drafted flow as JSON and as text |
-| `explanation` | As `flows.explain` |
+| `automation`, `text`, `format` | The drafted automation as JSON and as text |
+| `explanation` | As `automations.explain` |
 | `problems` | Problems left after the correction rounds (none when valid) |
-| `permissions_needed` | What `flows.save` will ask the owner to confirm |
-| `missing` | Tools or methods the flow names that are not installed: `[{ need, path, suggestions }]`. `suggestions` is empty in this release (registry search comes later). A draft whose only errors are these is returned, with them in `problems` |
-| `test_run_id` | The dry run, for `flows.run_get` (`null` when there was none) |
+| `permissions_needed` | What `automations.save` will ask the owner to confirm |
+| `missing` | Tools or methods the automation names that are not installed: `[{ need, path, suggestions }]`. `suggestions` is empty in this release (registry search comes later). A draft whose only errors are these is returned, with them in `problems` |
+| `test_run_id` | The dry run, for `automations.run_get` (`null` when there was none) |
 | `test` | How the dry run ended: `{ status, error, steps_done }`; `{ skipped }` when the caller is not the owner |
 | `model` | The model that wrote it |
 
@@ -310,7 +310,7 @@ When the task ends, `tasks.result` gives:
 | `-32602` / `invalid_params` | Missing required fields, wrong types or unknown fields | Correct the request; do not retry it unchanged |
 | `-32002` / `forbidden` | The caller lacks the scope, owner role or roots; `data.needs` says which | Use an authorized caller |
 | `-32004` / `model_not_found` | No such model, or no default chat model | Install or choose one |
-| `-32010` / `draft_failed` | The model gave no valid flow after `rounds`; `data.problems` and `data.text` hold the last attempt | Try a clearer request, a larger model, or edit the text by hand |
+| `-32010` / `draft_failed` | The model gave no valid automation after `rounds`; `data.problems` and `data.text` hold the last attempt | Try a clearer request, a larger model, or edit the text by hand |
 | `-32010` / `model_unavailable` | The model did not answer (a provider error, a rate limit) | Try again, or choose another `model` |
 
 ### Invalid-field example
@@ -321,7 +321,7 @@ Deliberately invalid: the extra field must be removed.
 {
   "jsonrpc": "2.0",
   "id": 90,
-  "method": "flows.draft",
+  "method": "automations.draft",
   "params": {
     "request": "When a PDF arrives in Downloads, put a five-line summary in my Notes folder",
     "__unknown_option": true
@@ -352,7 +352,7 @@ import requests
 payload = json.loads(r'''{
   "id": 1,
   "jsonrpc": "2.0",
-  "method": "flows.draft",
+  "method": "automations.draft",
   "params": {
     "request": "When a PDF arrives in Downloads, put a five-line summary in my Notes folder"
   }
@@ -377,7 +377,7 @@ Use an owner token only in a trusted client.
 const payload = {
   "id": 1,
   "jsonrpc": "2.0",
-  "method": "flows.draft",
+  "method": "automations.draft",
   "params": {
     "request": "When a PDF arrives in Downloads, put a five-line summary in my Notes folder"
   }
@@ -398,11 +398,11 @@ A task: poll `tasks.get` (with `after` for events) every `poll_ms`, or call `tas
 
 ## Limits, state and related operations
 
-Needs `exec` (a model runs). The model sees node names, descriptions and schemas, never secrets or file contents. The test is a dry run: nothing is written or sent, and reads go only as far as the flow's own permissions. It runs only when the caller is the owner (those permissions are not confirmed yet), waits at most two minutes, and is recorded under the flow's name like any run (`trigger.by: draft`). The task is kept one hour.
+Needs `exec` (a model runs). The model sees node names, descriptions and schemas, never secrets or file contents. The test is a dry run: nothing is written or sent, and reads go only as far as the automation's own permissions. It runs only when the caller is the owner (those permissions are not confirmed yet), waits at most two minutes, and is recorded under the automation's name like any run (`trigger.by: draft`). The task is kept one hour.
 
-- [`flows.save`](flows.save.md): save the draft
-- [`flows.explain`](flows.explain.md): explain any flow
-- [`flows.nodes`](flows.nodes.md): what the model may use
+- [`automations.save`](automations.save.md): save the draft
+- [`automations.explain`](automations.explain.md): explain any automation
+- [`automations.nodes`](automations.nodes.md): what the model may use
 - [Automation](../README.md)
 
 ## Implementation reference

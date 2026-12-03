@@ -1,7 +1,7 @@
-//! The flow format, described once (docs/automation/file.md, steps/, triggers.md). The checker,
-//! the JSON Schema of `flows.schema` and the step-kind list of `flows.nodes` all read these tables.
+//! The automation format, described once (docs/automation/file.md, steps/, triggers.md). The checker,
+//! the JSON Schema of `automations.schema` and the step-kind list of `automations.nodes` all read these tables.
 
-pub const VERSION: &str = "cluaiz.flow/1";
+pub const VERSION: &str = "cluaiz.automation/1";
 pub const VERSIONS: [&str; 1] = [VERSION];
 
 #[derive(Debug, Clone, Copy)]
@@ -66,7 +66,7 @@ pub const PERMISSIONS: &[Field] = &[
     f("network", Ty::List(&Ty::Text), "Hosts code steps may reach (`*.example.com`)"),
     f("models", Ty::List(&Ty::Text), "Models for ask and agent: model ids, `<provider>/*`, or `*`"),
     f("scopes", Ty::List(&Ty::Enum(SCOPES)), "The highest CEP scopes call steps may use; admin is never granted"),
-    f("outside_content", Ty::Bool, "The flow handles outside content (webhooks, web pages, mail)"),
+    f("outside_content", Ty::Bool, "The automation handles outside content (webhooks, web pages, mail)"),
 ];
 
 pub const LIMITS: &[Field] = &[
@@ -88,19 +88,19 @@ pub const CONCURRENCY_OBJECT: &[Field] = &[
 pub const RETENTION: &[Field] = &[f("days", Ty::Int, "Days runs are kept"), f("runs", Ty::Int, "Runs kept")];
 
 pub const FLOW: &[Field] = &[
-    req("flow", Ty::Text, "The format version: cluaiz.flow/1"),
+    req("automation", Ty::Text, "The format version: cluaiz.automation/1"),
     req("name", Ty::Text, "1–64 characters: a-z, 0-9, -, _; starts with a letter or digit. Matches the file name"),
-    f("description", Ty::Text, "What the flow does"),
+    f("description", Ty::Text, "What the automation does"),
     f("version", Ty::Text, "The author's own version text"),
     f("timezone", Ty::Text, "IANA name (Asia/Kolkata); default the computer's"),
     f("inputs", Ty::Map(&Ty::Schema), "Input name → JSON Schema"),
     f("outputs", Ty::Map(&Ty::Any), "Output name → value (references allowed)"),
     f("on", Ty::Triggers, "Triggers"),
-    f("permissions", Ty::Object(PERMISSIONS), "What the flow may use"),
-    f("secrets", Ty::List(&Ty::Text), "Names of the secrets the flow reads as env:NAME"),
+    f("permissions", Ty::Object(PERMISSIONS), "What the automation may use"),
+    f("secrets", Ty::List(&Ty::Text), "Names of the secrets the automation reads as env:NAME"),
     f("limits", Ty::Object(LIMITS), "Run limits"),
-    f("concurrency", Ty::OneOf(&[Ty::Enum(CONCURRENCY_MODES), Ty::Object(CONCURRENCY_OBJECT)]), "When a trigger fires while a run of this flow is going: queue (default), skip, replace, parallel"),
-    f("retention", Ty::Object(RETENTION), "How long this flow's runs are kept"),
+    f("concurrency", Ty::OneOf(&[Ty::Enum(CONCURRENCY_MODES), Ty::Object(CONCURRENCY_OBJECT)]), "When a trigger fires while a run of this automation is going: queue (default), skip, replace, parallel"),
+    f("retention", Ty::Object(RETENTION), "How long this automation's runs are kept"),
     req("steps", Ty::Steps, "At least one step"),
     f("on_error", Ty::Steps, "Steps run when the run fails, with `error` set"),
     f("ui", Ty::Open, "The application's own data; never read by Automation"),
@@ -109,7 +109,7 @@ pub const FLOW: &[Field] = &[
 
 /// Fields every step may have
 pub const COMMON: &[Field] = &[
-    f("id", Ty::Text, "1–64 characters: letters, digits, _; starts with a letter. Unique in the flow"),
+    f("id", Ty::Text, "1–64 characters: letters, digits, _; starts with a letter. Unique in the automation"),
     f("name", Ty::Text, "Text for people"),
     f("when", Ty::Expr, "Checked just before the step; false skips it"),
     f("needs", Ty::List(&Ty::Text), "Ids of steps this one waits for (default the step above)"),
@@ -253,8 +253,8 @@ pub const KINDS: &[KindDef] = &[
     KindDef {
         key: "run",
         ty: Ty::Text,
-        fields: &[f("scope", Ty::Enum(&["project", "user"]), "Which flow of that name"), f("wait", Ty::Bool, "Wait for its outputs (default true)")],
-        desc: "Runs another flow",
+        fields: &[f("wait", Ty::Bool, "Wait for its outputs (default true)")],
+        desc: "Runs another automation",
         runs: true,
     },
     KindDef { key: "emit", ty: Ty::Text, fields: &[], desc: "Sends an event", runs: true },
@@ -318,7 +318,7 @@ pub const TRIGGERS: &[TriggerDef] = &[
             f("max_body", Ty::Size, "Larger bodies get 413 (default 1MB)"),
         ]),
         siblings: &[],
-        desc: "An outside request with the flow's secret arrives",
+        desc: "An outside request with the automation's secret arrives",
     },
     TriggerDef {
         key: "poll",
@@ -349,16 +349,16 @@ pub const TRIGGERS: &[TriggerDef] = &[
         desc: "A file appears, changes or goes",
     },
     TriggerDef { key: "engine", ty: Ty::Text, siblings: &[], desc: "An Engine event" },
-    TriggerDef { key: "event", ty: Ty::Text, siblings: &[], desc: "Another flow sends an event" },
+    TriggerDef { key: "event", ty: Ty::Text, siblings: &[], desc: "Another automation sends an event" },
     TriggerDef {
         key: "tool",
         ty: Ty::Object(&[
             f("description", Ty::Text, "What a calling model reads"),
             f("title", Ty::Text, "Shown in tool lists"),
-            f("confirm", Ty::OneOf(&[Ty::Bool, Ty::Enum(&["auto", "full_access", "sandboxed", "strict"])]), "Ask the owner before a call runs the flow: true, false, or a mode (auto follows the owner's agent security mode at the time of the call)"),
+            f("confirm", Ty::OneOf(&[Ty::Bool, Ty::Enum(&["auto", "full_access", "sandboxed", "strict"])]), "Ask the owner before a call runs the automation: true, false, or a mode (auto follows the owner's agent security mode at the time of the call)"),
         ]),
         siblings: &[],
-        desc: "The flow is called as a tool",
+        desc: "The automation is called as a tool",
     },
     TriggerDef { key: "startup", ty: Ty::Open, siblings: &[], desc: "Automation starts" },
 ];

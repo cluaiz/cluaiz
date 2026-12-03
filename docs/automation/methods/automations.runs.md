@@ -1,10 +1,10 @@
 ---
-method: "flows.runs"
+method: "automations.runs"
 transport: "POST /v1/cep"
 category: "automation"
 category_title: "Automation"
-group: "flows"
-summary: "Runs of one flow or of all flows, newest first, page by page"
+group: "automations"
+summary: "Runs of one automation or of all automations, newest first, page by page"
 scope: "read"
 execution: "sync"
 mcp: true
@@ -25,13 +25,8 @@ params:
   - name: "name"
     type: "string | null"
     req: false
-    desc: "One flow (default every flow)"
+    desc: "One automation (default every automation)"
     example: "weekly-issues"
-  - name: "scope"
-    type: "\"project\" | \"user\" | null"
-    req: false
-    desc: "Which flow of that name. Absent: the project's, then the user's"
-    example: "user"
   - name: "since"
     type: "string | null"
     req: false
@@ -46,7 +41,7 @@ request_payload: |
   {
     "id": 1,
     "jsonrpc": "2.0",
-    "method": "flows.runs",
+    "method": "automations.runs",
     "params": {
       "name": "weekly-issues",
       "limit": 5
@@ -60,8 +55,8 @@ response: |
       "runs": [
         {
           "run_id": "run_8f2c51d0",
-          "flow": "weekly-issues",
-          "scope": "user",
+          "automation": "weekly-issues",
+          "project": "~/work/reports",
           "flow_hash": "sha256:4b1e9c…",
           "status": "succeeded",
           "trigger": {
@@ -91,37 +86,37 @@ response: |
   }
 errors:
   - code: -32004
-    type: "flow_not_found"
-    when: "No flow with this name in the scope (or in either scope when `scope` is absent)"
+    type: "automation_not_found"
+    when: "No automation with this name in the current project"
 ---
 
-# flows.runs
+# automations.runs
 
-Lists run objects without their step records. Use `flows.run_get` for one run in full.
+Lists run objects without their step records. Use `automations.run_get` for one run in full.
 
 ## Endpoint, execution and permissions
 
 | Property | Contract |
 |---|---|
-| Wire endpoint | `POST /v1/cep`; logical method `flows.runs` |
+| Wire endpoint | `POST /v1/cep`; logical method `automations.runs` |
 | Execution | Synchronous: the result is in the JSON-RPC `result` |
 | Required scope | `read` |
 | MCP facade | Listed for MCP clients (read-only) |
-| Called from a flow (`call` step) | Yes |
+| Called from an automation (`call` step) | Yes |
 | Side effects | None (read-only) |
 
 Send a Bearer token when API authentication is enabled. Authentication failures are HTTP 401; method errors are JSON-RPC error objects with HTTP 200. See [the common CEP contract](../../api/cep/README.md).
 
 ## How it works
 
-1. Read run records (`run.json`) of the flow, or of every flow
+1. Read run records (`run.json`) of the automation, or of every automation
 2. Filter by status and time; newest first
 3. Return a page and a cursor
 
 ```mermaid
 flowchart TD
     C["Client request"] --> A["Authentication, principal and typed params"]
-    A --> P0["Read run records (run.json) of the flow, or of every flow"]
+    A --> P0["Read run records (run.json) of the automation, or of every automation"]
     P0 --> P1["Filter by status and time; newest first"]
     P1 --> P2["Return a page and a cursor"]
     P2 --> R["JSON-RPC result or explicit error"]
@@ -131,8 +126,7 @@ flowchart TD
 
 | Parameter | Type | Required | Meaning, default and constraints |
 |---|---|---|---|
-| `name` | string \| null | No | One flow (default every flow) |
-| `scope` | "project" \| "user" \| null | No | Which flow of that name. Absent: the project's, then the user's |
+| `name` | string \| null | No | One automation (default every automation) |
 | `status` | string[] \| null | No | Only these statuses |
 | `since` | string \| null | No | Only runs created at or after this time |
 | `limit` | integer \| null | No | Runs per page, 1–200 (default 20) |
@@ -144,13 +138,13 @@ Unknown parameters are rejected (`-32602`). `params._meta` is protocol metadata 
 
 Examples describe the contract. Replace names, ids and paths with your own.
 
-### 1. Last runs of a flow
+### 1. Last runs of an automation
 
 ```json
 {
   "jsonrpc": "2.0",
   "id": 1,
-  "method": "flows.runs",
+  "method": "automations.runs",
   "params": {
     "name": "weekly-issues",
     "limit": 5
@@ -158,13 +152,13 @@ Examples describe the contract. Replace names, ids and paths with your own.
 }
 ```
 
-### 2. Failed runs of every flow this week
+### 2. Failed runs of every automation this week
 
 ```json
 {
   "jsonrpc": "2.0",
   "id": 2,
-  "method": "flows.runs",
+  "method": "automations.runs",
   "params": {
     "status": [
       "failed"
@@ -182,7 +176,7 @@ Runs waiting for approvals, times or webhooks.
 {
   "jsonrpc": "2.0",
   "id": 3,
-  "method": "flows.runs",
+  "method": "automations.runs",
   "params": {
     "status": [
       "waiting"
@@ -203,8 +197,8 @@ An illustrative answer; ids, times and contents will differ:
     "runs": [
       {
         "run_id": "run_8f2c51d0",
-        "flow": "weekly-issues",
-        "scope": "user",
+        "automation": "weekly-issues",
+        "project": "~/work/reports",
         "flow_hash": "sha256:4b1e9c…",
         "status": "succeeded",
         "trigger": {
@@ -246,7 +240,7 @@ An illustrative answer; ids, times and contents will differ:
 | HTTP 401 | Missing or wrong token while authentication is on | Send the configured token |
 | `-32602` / `invalid_params` | Missing required fields, wrong types or unknown fields | Correct the request; do not retry it unchanged |
 | `-32002` / `forbidden` | The caller lacks the scope, owner role or roots; `data.needs` says which | Use an authorized caller |
-| `-32004` / `flow_not_found` | No flow with this name in the scope (or in either scope when `scope` is absent) | List flows with `flows.list`; check `scope` |
+| `-32004` / `automation_not_found` | No automation with this name in the current project | List automations with `automations.list`; check the current project (`workspace.get`) |
 
 ### Invalid-field example
 
@@ -256,7 +250,7 @@ Deliberately invalid: the extra field must be removed.
 {
   "jsonrpc": "2.0",
   "id": 90,
-  "method": "flows.runs",
+  "method": "automations.runs",
   "params": {
     "name": "weekly-issues",
     "limit": 5,
@@ -288,7 +282,7 @@ import requests
 payload = json.loads(r'''{
   "id": 1,
   "jsonrpc": "2.0",
-  "method": "flows.runs",
+  "method": "automations.runs",
   "params": {
     "name": "weekly-issues",
     "limit": 5
@@ -314,7 +308,7 @@ Use an owner token only in a trusted client.
 const payload = {
   "id": 1,
   "jsonrpc": "2.0",
-  "method": "flows.runs",
+  "method": "automations.runs",
   "params": {
     "name": "weekly-issues",
     "limit": 5
@@ -336,7 +330,7 @@ console.log(reply.result);
 
 Read-only. Runs removed by retention are not listed.
 
-- [`flows.run_get`](flows.run_get.md): one run in full
+- [`automations.run_get`](automations.run_get.md): one run in full
 - [Automation](../README.md)
 
 ## Implementation reference

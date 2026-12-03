@@ -104,7 +104,7 @@ pub fn format_time(time: &DateTime<FixedOffset>) -> String {
     time.to_rfc3339_opts(chrono::SecondsFormat::AutoSi, true)
 }
 
-/// The timezone of day-of-week and time-of-day operators: the flow's, else the computer's
+/// The timezone of day-of-week and time-of-day operators: the automation's, else the computer's
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Zone {
     Local,

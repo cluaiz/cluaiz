@@ -161,25 +161,25 @@ Skills, plugins and MCP servers share one command shape. Aliases: `i` (install),
 
 ## Automation
 
-### `cluaiz flow …`
+### `cluaiz automation …`
 Flows are files of steps that start on a trigger (a time, a folder, a webhook, an event) or by
 hand. See the [Automation guide](../automation/guide.md) and the
 [Automation reference](automation.md).
 
 | Command | What it does | API |
 |---|---|---|
-| `cluaiz flow list` | The flows of the project and your own, with their last run | `flows.list` |
-| `cluaiz flow validate <file>` | Check a flow file (`.flow.json`, `.flow.yaml`) without saving it | `flows.validate` |
-| `cluaiz flow save <file>` | Save a flow file; you confirm the permissions it needs | `flows.save` |
-| `cluaiz flow run <name>` | Run a saved flow and wait for it | `flows.run` |
-| `cluaiz flow rerun <run-id> --from <step>` | Run a failed run again from one step; the steps before it are not run again | `flows.rerun_from` |
-| `cluaiz flow logs <name>` (`--run <id>`) | The last runs of a flow, or one run's steps | `flows.runs`, `flows.run_get` |
-| `cluaiz flow enable\|disable <name>` | Turn a flow's triggers on or off; a disabled flow can still be run by hand | `flows.enable`, `flows.disable` |
-| `cluaiz flow remove <name>` | Remove a flow and its runs | `flows.remove` |
-| `cluaiz flow draft "<request>"` | A model writes a flow from a description; it is checked and tested, not saved | `flows.draft` |
-| `cluaiz flow explain <flow>` | A flow in plain words (a saved flow's name, or a flow file) | `flows.explain` |
-| `cluaiz flow fix <run-id>` | A model reads a failed run and proposes a corrected flow; nothing is saved | `flows.fix` |
-| `cluaiz flow nodes [query]` | What steps can use here: installed tools and methods | `flows.nodes` |
+| `cluaiz automation list` | The automations of the current project, with their last run | `automations.list` |
+| `cluaiz automation validate <file>` | Check an automation file (`.json`, `.yaml`) without saving it | `automations.validate` |
+| `cluaiz automation save <file>` | Save an automation file; you confirm the permissions it needs | `automations.save` |
+| `cluaiz automation run <name>` | Run a saved automation and wait for it | `automations.run` |
+| `cluaiz automation rerun <run-id> --from <step>` | Run a failed run again from one step; the steps before it are not run again | `automations.rerun_from` |
+| `cluaiz automation logs <name>` (`--run <id>`) | The last runs of an automation, or one run's steps | `automations.runs`, `automations.run_get` |
+| `cluaiz automation enable\|disable <name>` | Turn an automation's triggers on or off; a disabled automation can still be run by hand | `automations.enable`, `automations.disable` |
+| `cluaiz automation remove <name>` | Remove an automation and its runs | `automations.remove` |
+| `cluaiz automation draft "<request>"` | A model writes an automation from a description; it is checked and tested, not saved | `automations.draft` |
+| `cluaiz automation explain <automation>` | An automation in plain words (a saved automation's name, or an automation file) | `automations.explain` |
+| `cluaiz automation fix <run-id>` | A model reads a failed run and proposes a corrected automation; nothing is saved | `automations.fix` |
+| `cluaiz automation nodes [query]` | What steps can use here: installed tools and methods | `automations.nodes` |
 
 ---
 

@@ -1,16 +1,16 @@
 <!-- name: Runs and records
-description: The shape of a flow run record returned by flows.runs, flows.run_get and a flows.run task. -->
+description: The shape of an automation run record returned by automations.runs, automations.run_get and a automations.run task. -->
 
 # Runs and records
 
 ## The run object
 
-`flows.runs`, `flows.run_get` and `tasks.result` of a `flows.run` task return runs in this shape:
+`automations.runs`, `automations.run_get` and `tasks.result` of a `automations.run` task return runs in this shape:
 
 ```json
 {
   "run_id": "run_8f2c51d0",
-  "flow": "support-reply",
+  "automation": "support-reply",
   "scope": "user",
   "flow_hash": "sha256:4b1e…",
   "status": "waiting",
@@ -34,10 +34,10 @@ description: The shape of a flow run record returned by flows.runs, flows.run_ge
 | Field | Meaning |
 | --- | --- |
 | `run_id` | `run_` and 8 or more hex characters; unique on this machine |
-| `flow`, `scope` | Which flow |
-| `flow_hash` | The hash of the flow file the run used; a run keeps using that version even if the file changes |
+| `automation`, `scope` | Which automation |
+| `flow_hash` | The hash of the automation file the run used; a run keeps using that version even if the file changes |
 | `status` | `queued`, `running`, `waiting`, `succeeded`, `failed`, `cancelled` |
-| `trigger` | `id`, `kind`, `at`; the full trigger data is in `flows.run_get` |
+| `trigger` | `id`, `kind`, `at`; the full trigger data is in `automations.run_get` |
 | `inputs`, `outputs` | The run's inputs; its outputs once `succeeded` |
 | `error` | The [error object](errors.md#the-error-object) when `failed` |
 | `waiting_for` | When `waiting`: `kind` (`approval`, `time`, `event`, `webhook`, `retry`, `slot`), the step, and until when |
@@ -45,12 +45,12 @@ description: The shape of a flow run record returned by flows.runs, flows.run_ge
 | `steps_done` | Steps finished (all kinds) |
 | `task_id` | The CEP task of the run, for `tasks.get` and `tasks.cancel` |
 | `parent` | `{ run_id, step }` when started by a `run` step |
-| `rerun_of` | `{ run_id, from_step }` for `flows.rerun_from` |
+| `rerun_of` | `{ run_id, from_step }` for `automations.rerun_from` |
 | `dry_run` | `true` for test runs |
 
 ## Step records
 
-`flows.run_get` returns one record per step that started (and per item of `each`, per round of
+`automations.run_get` returns one record per step that started (and per item of `each`, per round of
 `repeat`):
 
 ```json
@@ -63,7 +63,7 @@ description: The shape of a flow run record returned by flows.runs, flows.run_ge
   "attempts": [
     { "started_at": "2026-11-10T18:02:12+05:30", "ms": 3120, "error": null }
   ],
-  "input": { "ask": "Summarise …", "with": { "document": { "$file": "runs/…/files/text.output.json", "bytes": 2210488 } } },
+  "input": { "ask": "Summarise …", "with": { "document": { "$file": "auto_…/runs/run_…/files/text.output.json", "bytes": 2210488 } } },
   "output": "Five lines …",
   "error": null,
   "tokens": { "prompt": 1830, "completion": 142 },
@@ -83,12 +83,12 @@ description: The shape of a flow run record returned by flows.runs, flows.run_ge
 | `tokens`, `model` | For `ask` and `agent` |
 | `detail` | By kind: an agent's rounds, a tool's raw answer size, a sub-run's id, a wait's event |
 
-## The journal
+## Run sessions
 
 ```mermaid
 sequenceDiagram
     participant R as Runner
-    participant J as journal.jsonl
+    participant J as run session events
     participant F as files folder
     R->>J: run created
     R->>J: step started
@@ -98,18 +98,21 @@ sequenceDiagram
     R->>J: run ended
 ```
 
-Each run has a folder: `<Cluaiz folder>/flows/runs/<flow>/<run_id>/`.
+Every automation has a session `auto_<project key>_<name>` (kind `automation`) in the Engine's
+memory, `~/.cluaiz/memory/sessions/`. Its `state/` folder keeps what the automation remembers between
+runs: the owner's settings (enabled, confirmed permissions), `changed` / `previous` values,
+idempotency keys and what triggers keep. Each run is a session inside it,
+`auto_<project key>_<name>/runs/<run_id>` (kind `run`):
 
 | File | Holds |
 | --- | --- |
-| `run.json` | The run object, rewritten when the status changes |
-| `journal.jsonl` | One line per event, appended: run created, step started, attempt ended, step finished, waiting, resumed, ended |
-| `flow.json` | The flow as it was when the run started (the version `flow_hash` names) |
+| `session.json` | The session header: kind `run`, `parent` (the automation's session), `automation`, owner and organisation, and `run`, the run object, rewritten when the status changes |
+| `events.jsonl` | One event per line, appended: `run_created` (with the automation as the run used it, the version `hash` names, and the whole trigger), step started, attempt ended, step finished, waiting, resumed, ended |
 | `files/` | Large values and files steps produced, named `<step>.<what>` |
 
-Lines are written and flushed before the next step starts, so the journal is never behind the run
-by more than the step in progress. The journal is plain JSON lines: it can be read with any tool,
-and nothing needs a database.
+Events are made durable before the next step starts, so the log is never behind the run by more
+than the step in progress. A run reads like any other session (`sessions.events`), and it is kept
+wherever the session store keeps sessions.
 
 ## After a restart
 
@@ -135,8 +138,8 @@ When Automation starts, it reads the runs that were `queued`, `running` or `wait
 | `waiting` for an approval, event or webhook | It keeps waiting; the approval is shown again |
 | `running` | Finished steps are kept. Steps that had started are run again, except a step with an `idempotency_key`, which is marked `unknown` and waits for the owner (see [Doing a thing once](errors.md#doing-a-thing-once-idempotency_key)) |
 
-`trigger.by`, `run.attempt` (how many times the run has been resumed) and the journal record each
-resume.
+`trigger.by`, `run.attempt` (how many times the run has been resumed) and the run's events record
+each resume.
 
 ## Progress while a run goes
 

@@ -931,115 +931,115 @@
   "metadata": true
  },
  {
-  "title": "flows.disable",
+  "title": "automations.disable",
   "description": "Turns a flow's triggers off; runs in progress go on unless cancelled",
   "kind": "docs",
-  "path": "docs/automation/methods/flows.disable.md",
+  "path": "docs/automation/methods/automations.disable.md",
   "metadata": true
  },
  {
-  "title": "flows.draft",
+  "title": "automations.draft",
   "description": "Writes a flow from a description, using only what is installed; checks it and can test it; does not save",
   "kind": "docs",
-  "path": "docs/automation/methods/flows.draft.md",
+  "path": "docs/automation/methods/automations.draft.md",
   "metadata": true
  },
  {
-  "title": "flows.enable",
+  "title": "automations.enable",
   "description": "Turns a flow's triggers on; confirms new permissions of a changed file",
   "kind": "docs",
-  "path": "docs/automation/methods/flows.enable.md",
+  "path": "docs/automation/methods/automations.enable.md",
   "metadata": true
  },
  {
-  "title": "flows.explain",
+  "title": "automations.explain",
   "description": "A flow in plain words: what starts it, what each step does, what it may touch",
   "kind": "docs",
-  "path": "docs/automation/methods/flows.explain.md",
+  "path": "docs/automation/methods/automations.explain.md",
   "metadata": true
  },
  {
-  "title": "flows.fix",
+  "title": "automations.fix",
   "description": "Proposes a change to a flow from a failed run or from validation problems; does not save",
   "kind": "docs",
-  "path": "docs/automation/methods/flows.fix.md",
+  "path": "docs/automation/methods/automations.fix.md",
   "metadata": true
  },
  {
-  "title": "flows.get",
+  "title": "automations.get",
   "description": "One flow: its summary, its file as text and as JSON, and its triggers' state",
   "kind": "docs",
-  "path": "docs/automation/methods/flows.get.md",
+  "path": "docs/automation/methods/automations.get.md",
   "metadata": true
  },
  {
-  "title": "flows.list",
+  "title": "automations.list",
   "description": "The flows of the project and the user, with their state and last run",
   "kind": "docs",
-  "path": "docs/automation/methods/flows.list.md",
+  "path": "docs/automation/methods/automations.list.md",
   "metadata": true
  },
  {
-  "title": "flows.nodes",
+  "title": "automations.nodes",
   "description": "Everything a step can run here: installed tools and CEP methods with their input and output schemas; plus step kinds, triggers and operators",
   "kind": "docs",
-  "path": "docs/automation/methods/flows.nodes.md",
+  "path": "docs/automation/methods/automations.nodes.md",
   "metadata": true
  },
  {
-  "title": "flows.remove",
+  "title": "automations.remove",
   "description": "Removes a flow file, and its runs unless kept",
   "kind": "docs",
-  "path": "docs/automation/methods/flows.remove.md",
+  "path": "docs/automation/methods/automations.remove.md",
   "metadata": true
  },
  {
   "title": "flows.rerunfrom",
   "description": "Starts a new run that reuses the outputs before one step of an earlier run and runs from that step",
   "kind": "docs",
-  "path": "docs/automation/methods/flows.rerun_from.md",
+  "path": "docs/automation/methods/automations.rerun_from.md",
   "metadata": true
  },
  {
-  "title": "flows.run",
+  "title": "automations.run",
   "description": "Starts a run of a flow (a task): by hand, as a test with sample data, or without side effects",
   "kind": "docs",
-  "path": "docs/automation/methods/flows.run.md",
+  "path": "docs/automation/methods/automations.run.md",
   "metadata": true
  },
  {
   "title": "flows.runget",
   "description": "One run with its trigger data and every step's record: input, output, attempts, tokens",
   "kind": "docs",
-  "path": "docs/automation/methods/flows.run_get.md",
+  "path": "docs/automation/methods/automations.run_get.md",
   "metadata": true
  },
  {
-  "title": "flows.runs",
+  "title": "automations.runs",
   "description": "Runs of one flow or of all flows, newest first, page by page",
   "kind": "docs",
-  "path": "docs/automation/methods/flows.runs.md",
+  "path": "docs/automation/methods/automations.runs.md",
   "metadata": true
  },
  {
-  "title": "flows.save",
+  "title": "automations.save",
   "description": "Saves a new flow, or replaces one; asks the owner to confirm the permissions it needs",
   "kind": "docs",
-  "path": "docs/automation/methods/flows.save.md",
+  "path": "docs/automation/methods/automations.save.md",
   "metadata": true
  },
  {
-  "title": "flows.schema",
+  "title": "automations.schema",
   "description": "The JSON Schema of the flow file, for editors, applications and models",
   "kind": "docs",
-  "path": "docs/automation/methods/flows.schema.md",
+  "path": "docs/automation/methods/automations.schema.md",
   "metadata": true
  },
  {
-  "title": "flows.validate",
+  "title": "automations.validate",
   "description": "Checks a flow without saving it: problems with their place in the file, the permissions it needs, and the flow with defaults filled in",
   "kind": "docs",
-  "path": "docs/automation/methods/flows.validate.md",
+  "path": "docs/automation/methods/automations.validate.md",
   "metadata": true
  },
  {
@@ -1058,7 +1058,7 @@
  },
  {
   "title": "Runs and records",
-  "description": "The shape of a flow run record returned by flows.runs, flows.runget and a flows.run task.",
+  "description": "The shape of a flow run record returned by automations.runs, flows.runget and a automations.run task.",
   "kind": "docs",
   "path": "docs/automation/runs.md",
   "metadata": true
@@ -1184,7 +1184,7 @@
  },
  {
   "title": "Flow validation",
-  "description": "What flows.validate and flows.save check, and the errors and warnings they return.",
+  "description": "What automations.validate and automations.save check, and the errors and warnings they return.",
   "kind": "docs",
   "path": "docs/automation/validation.md",
   "metadata": true

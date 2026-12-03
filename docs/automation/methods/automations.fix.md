@@ -1,10 +1,10 @@
 ---
-method: "flows.fix"
+method: "automations.fix"
 transport: "POST /v1/cep"
 category: "automation"
 category_title: "Automation"
-group: "flows"
-summary: "Proposes a change to a flow from a failed run or from validation problems; does not save"
+group: "automations"
+summary: "Proposes a change to an automation from a failed run or from validation problems; does not save"
 scope: "exec"
 execution: "task"
 mcp: false
@@ -12,10 +12,10 @@ owner_only: false
 destructive: false
 idempotent: false
 params:
-  - name: "flow"
+  - name: "automation"
     type: "object | null"
     req: false
-    desc: "A flow with problems (instead of `run_id`)"
+    desc: "An automation with problems (instead of `run_id`)"
     example: null
   - name: "model"
     type: "string | null"
@@ -36,7 +36,7 @@ request_payload: |
   {
     "id": 1,
     "jsonrpc": "2.0",
-    "method": "flows.fix",
+    "method": "automations.fix",
     "params": {
       "run_id": "run_5b07e2c9"
     }
@@ -48,7 +48,7 @@ response: |
     "result": {
       "task": {
         "task_id": "task_77e1…",
-        "method": "flows.fix",
+        "method": "automations.fix",
         "status": "working",
         "created_at": "2026-11-10T18:02:11Z",
         "last_updated_at": "2026-11-10T18:02:11Z",
@@ -69,43 +69,43 @@ errors:
     when: "No model to write the fix"
   - code: -32010
     type: "fix_failed"
-    when: "The model gave no corrected flow; `data.text` holds its last answer"
+    when: "The model gave no corrected automation; `data.text` holds its last answer"
   - code: -32010
     type: "model_unavailable"
     when: "The model did not answer"
 ---
 
-# flows.fix
+# automations.fix
 
-A model reads the failed run (the step, its input, its error, the attempts) or the validation problems, and the flow, and proposes a corrected flow with each change explained. Nothing is saved; show the changes, then save with `flows.save`.
+A model reads the failed run (the step, its input, its error, the attempts) or the validation problems, and the automation, and proposes a corrected automation with each change explained. Nothing is saved; show the changes, then save with `automations.save`.
 
 ## Endpoint, execution and permissions
 
 | Property | Contract |
 |---|---|
-| Wire endpoint | `POST /v1/cep`; logical method `flows.fix` |
+| Wire endpoint | `POST /v1/cep`; logical method `automations.fix` |
 | Execution | A CEP task: the answer is a task handle; `tasks.result` gives the result |
 | Required scope | `exec` |
 | MCP facade | Not exposed to MCP clients |
-| Called from a flow (`call` step) | No (`not_callable`) |
+| Called from an automation (`call` step) | No (`not_callable`) |
 | Side effects | Changes state as described below |
 
 Send a Bearer token when API authentication is enabled. Authentication failures are HTTP 401; method errors are JSON-RPC error objects with HTTP 200. See [the common CEP contract](../../api/cep/README.md).
 
 ## How it works
 
-1. Collect the run's failed step record and the flow version it used (or the problems)
-2. Ask the model for a corrected flow (schema-constrained), with a reason per change
+1. Collect the run's failed step record and the automation version it used (or the problems)
+2. Ask the model for a corrected automation (schema-constrained), with a reason per change
 3. Validate the result; correct up to 2 rounds
-4. Return the changes as a list and the new flow
+4. Return the changes as a list and the new automation
 
 ```mermaid
 flowchart TD
     C["Client request"] --> A["Authentication, principal and typed params"]
-    A --> P0["Collect the run's failed step record and the flow version it used (or the problems)"]
-    P0 --> P1["Ask the model for a corrected flow (schema-constrained), with a reason per change"]
+    A --> P0["Collect the run's failed step record and the automation version it used (or the problems)"]
+    P0 --> P1["Ask the model for a corrected automation (schema-constrained), with a reason per change"]
     P1 --> P2["Validate the result; correct up to 2 rounds"]
-    P2 --> P3["Return the changes as a list and the new flow"]
+    P2 --> P3["Return the changes as a list and the new automation"]
     P3 --> R["JSON-RPC result or explicit error"]
 ```
 
@@ -114,7 +114,7 @@ flowchart TD
 | Parameter | Type | Required | Meaning, default and constraints |
 |---|---|---|---|
 | `run_id` | string \| null | No | A failed run |
-| `flow` | object \| null | No | A flow with problems (instead of `run_id`) |
+| `automation` | object \| null | No | An automation with problems (instead of `run_id`) |
 | `note` | string \| null | No | What the person knows about the failure |
 | `model` | string \| null | No | Default: the default chat model |
 
@@ -130,7 +130,7 @@ Examples describe the contract. Replace names, ids and paths with your own.
 {
   "jsonrpc": "2.0",
   "id": 1,
-  "method": "flows.fix",
+  "method": "automations.fix",
   "params": {
     "run_id": "run_5b07e2c9"
   }
@@ -143,7 +143,7 @@ Examples describe the contract. Replace names, ids and paths with your own.
 {
   "jsonrpc": "2.0",
   "id": 2,
-  "method": "flows.fix",
+  "method": "automations.fix",
   "params": {
     "run_id": "run_5b07e2c9",
     "note": "The repo was renamed to my/new-repo"
@@ -162,7 +162,7 @@ The call answers at once with a task handle:
   "result": {
     "task": {
       "task_id": "task_77e1…",
-      "method": "flows.fix",
+      "method": "automations.fix",
       "status": "working",
       "created_at": "2026-11-10T18:02:11Z",
       "last_updated_at": "2026-11-10T18:02:11Z",
@@ -189,7 +189,7 @@ When the task ends, `tasks.result` gives:
         "why": "The repository was renamed"
       }
     ],
-    "flow": {
+    "automation": {
       "…": {}
     },
     "problems": [],
@@ -201,10 +201,10 @@ When the task ends, `tasks.result` gives:
 | Field | Meaning |
 |---|---|
 | `diagnosis` | What went wrong, in plain words |
-| `changes[]` | Each change: JSON Pointer `path`, `before`, `after`, `why`. Automation works them out from the two flows; `why` is the model's reason for that part (`null` when it gave none). A list whose length changed is one change |
-| `flow` | The corrected flow |
+| `changes[]` | Each change: JSON Pointer `path`, `before`, `after`, `why`. Automation works them out from the two automations; `why` is the model's reason for that part (`null` when it gave none). A list whose length changed is one change |
+| `automation` | The corrected automation |
 | `problems` | Validation problems left |
-| `cause_outside_flow` | `true` when nothing in the flow can fix it (a key, a tool down, a full disk); `changes` is then empty, `flow` is the flow as it was, and `diagnosis` says what to do |
+| `cause_outside_flow` | `true` when nothing in the automation can fix it (a key, a tool down, a full disk); `changes` is then empty, `automation` is the automation as it was, and `diagnosis` says what to do |
 | `model` | The model that wrote it (`null` when no model was needed) |
 
 ## Errors and recovery
@@ -214,10 +214,10 @@ When the task ends, `tasks.result` gives:
 | HTTP 401 | Missing or wrong token while authentication is on | Send the configured token |
 | `-32602` / `invalid_params` | Missing required fields, wrong types or unknown fields | Correct the request; do not retry it unchanged |
 | `-32002` / `forbidden` | The caller lacks the scope, owner role or roots; `data.needs` says which | Use an authorized caller |
-| `-32004` / `run_not_found` | No run with this id (it may have been removed by retention) | List runs with `flows.runs` |
+| `-32004` / `run_not_found` | No run with this id (it may have been removed by retention) | List runs with `automations.runs` |
 | `-32005` / `run_not_failed` | The run did not fail | Use a failed run |
 | `-32004` / `model_not_found` | No model to write the fix | Install or choose one |
-| `-32010` / `fix_failed` | The model gave no corrected flow; `data.text` holds its last answer | Try a larger model, or edit the flow by hand |
+| `-32010` / `fix_failed` | The model gave no corrected automation; `data.text` holds its last answer | Try a larger model, or edit the automation by hand |
 | `-32010` / `model_unavailable` | The model did not answer | Try again |
 
 ### Invalid-field example
@@ -228,7 +228,7 @@ Deliberately invalid: the extra field must be removed.
 {
   "jsonrpc": "2.0",
   "id": 90,
-  "method": "flows.fix",
+  "method": "automations.fix",
   "params": {
     "run_id": "run_5b07e2c9",
     "__unknown_option": true
@@ -259,7 +259,7 @@ import requests
 payload = json.loads(r'''{
   "id": 1,
   "jsonrpc": "2.0",
-  "method": "flows.fix",
+  "method": "automations.fix",
   "params": {
     "run_id": "run_5b07e2c9"
   }
@@ -284,7 +284,7 @@ Use an owner token only in a trusted client.
 const payload = {
   "id": 1,
   "jsonrpc": "2.0",
-  "method": "flows.fix",
+  "method": "automations.fix",
   "params": {
     "run_id": "run_5b07e2c9"
   }
@@ -305,12 +305,12 @@ A task: poll `tasks.get` (with `after` for events) every `poll_ms`, or call `tas
 
 ## Limits, state and related operations
 
-Needs `exec`. The model sees the flow as the run had it, the failed steps' input (shortened to 4000 characters), error and attempts, the trigger data, and the `note`, with secrets masked as in every run record. A `flow` sent without problems gets an answer at once, with no model. The corrected flow keeps the flow's name. The task is kept one hour.
+Needs `exec`. The model sees the automation as the run had it, the failed steps' input (shortened to 4000 characters), error and attempts, the trigger data, and the `note`, with secrets masked as in every run record. A `automation` sent without problems gets an answer at once, with no model. The corrected automation keeps the automation's name. The task is kept one hour.
 
-- [`flows.rerun_from`](flows.rerun_from.md): run again from the failed step after saving
-- [`flows.save`](flows.save.md): save the fix
+- [`automations.rerun_from`](automations.rerun_from.md): run again from the failed step after saving
+- [`automations.save`](automations.save.md): save the fix
 - [Automation](../README.md)
 
 ## Implementation reference
 
-- Code: `automation/host/src/methods/drafting.rs` (the method) and `automation/core/src/ease/draft.rs` (the changes between two flows).
+- Code: `automation/host/src/methods/drafting.rs` (the method) and `automation/core/src/ease/draft.rs` (the changes between two automations).

@@ -1,4 +1,4 @@
-//! A problem `flows.validate` reports (docs/automation/validation.md#the-problem-object).
+//! A problem `automations.validate` reports (docs/automation/validation.md#the-problem-object).
 
 use serde::Serialize;
 use serde_json::Value;
@@ -14,7 +14,7 @@ pub enum Severity {
 pub struct Problem {
     pub severity: Severity,
     pub code: &'static str,
-    /// A JSON Pointer into the flow, the same for JSON and YAML
+    /// A JSON Pointer into the automation, the same for JSON and YAML
     pub path: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub line: Option<usize>,

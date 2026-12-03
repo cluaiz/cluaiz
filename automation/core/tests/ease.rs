@@ -1,4 +1,4 @@
-//! The plain explanation and the palette (docs/automation/methods/flows.explain.md, flows.nodes.md).
+//! The plain explanation and the palette (docs/automation/methods/automations.explain.md, automations.nodes.md).
 
 mod common;
 
@@ -32,7 +32,7 @@ fn conditions_in_words() {
 #[test]
 fn a_flow_in_words() {
     let flow = json!({
-        "flow": "cluaiz.flow/1",
+        "automation": "cluaiz.automation/1",
         "name": "weekly-report",
         "timezone": "Asia/Kolkata",
         "on": [{ "schedule": "0 18 * * 5" }, { "file": { "path": "~/Inbox", "glob": "*.pdf", "events": ["created", "changed"] } }],
@@ -65,7 +65,7 @@ fn a_flow_in_words() {
 #[test]
 fn conditions_and_loops_are_said() {
     let flow = json!({
-        "flow": "cluaiz.flow/1",
+        "automation": "cluaiz.automation/1",
         "name": "loops",
         "steps": [
             { "id": "items", "set": { "list": [1, 2] } },
@@ -93,7 +93,7 @@ fn the_palette_lists_every_kind() {
 
 #[test]
 fn confirm_takes_a_mode() {
-    let with = |confirm: Value| json!({ "flow": "cluaiz.flow/1", "name": "t", "on": [{ "tool": { "confirm": confirm } }], "steps": [{ "set": { "a": 1 } }] });
+    let with = |confirm: Value| json!({ "automation": "cluaiz.automation/1", "name": "t", "on": [{ "tool": { "confirm": confirm } }], "steps": [{ "set": { "a": 1 } }] });
     for ok in [json!(true), json!("auto"), json!("strict"), json!("full_access"), json!("sandboxed")] {
         assert!(validate(&with(ok.clone()), None, &TestCatalog).valid, "{ok}");
     }

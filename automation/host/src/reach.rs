@@ -1,5 +1,5 @@
 //! What a run reaches beyond itself through the host: events (`emit`, and `wait` for one), the
-//! run's own webhook address, other flows (`run`) and WebAssembly modules (`code`).
+//! run's own webhook address, other automations (`run`) and WebAssembly modules (`code`).
 
 use crate::engine::step_error;
 use crate::service::{self, Launch};
@@ -10,11 +10,10 @@ use axum::Json;
 use cluaiz_agents::plugins::net::NetAccess;
 use cluaiz_agents::plugins::wasm::{self, Budget, ModuleError};
 use cluaiz_api::AppState;
-use cluaiz_automation::host::{CodeCall, FlowCall, HostEvent, RunInfo};
+use cluaiz_automation::host::{CodeCall, AutomationCall, HostEvent, RunInfo};
 use cluaiz_automation::run::prepare_inputs;
-use cluaiz_automation::store::Scope;
 use cluaiz_automation::trigger::webhook;
-use cluaiz_automation::{validate, FlowError, Kind};
+use cluaiz_automation::{validate, AutomationError, Kind};
 use cluaiz_cep::error as code;
 use serde_json::{json, Value};
 use std::collections::HashMap;
@@ -22,11 +21,11 @@ use std::path::PathBuf;
 use std::sync::{Arc, Mutex, OnceLock};
 use tokio::sync::{broadcast, oneshot};
 
-/// The Engine event that carries a flow's `emit`: `{ name, data, from }`
-pub const EMITTED: &str = "flow.event";
+/// The Engine event that carries an automation's `emit`: `{ name, data, from }`
+pub const EMITTED: &str = "automation.event";
 /// A request to a run's own address, at most
 const MAX_HOOK_BODY: usize = 1 << 20;
-/// How long a step waits for another flow's run in one `tasks.result` call
+/// How long a step waits for another automation's run in one `tasks.result` call
 const RESULT_WAIT_MS: u64 = 30_000;
 
 /// A value shortened for a line of text (an approval's list entry)
@@ -38,16 +37,15 @@ pub fn short(value: &Value) -> String {
     }
 }
 
-/// Sends an event: flows with a matching `event` trigger start, and waiting runs see it. Answers
-/// how many flows listen for it.
+/// Sends an event: automations with a matching `event` trigger start, and waiting runs see it. Answers
+/// how many automations listen for it.
 pub fn emit(state: &Arc<AppState>, run: &RunInfo, name: &str, data: Value, hops: u64) -> u64 {
-    let from = json!({ "flow": run.flow, "scope": run.scope, "run_id": run.run_id });
+    let from = json!({ "automation": run.flow, "project": run.scope, "run_id": run.run_id });
     cluaiz_cep::events::publish(EMITTED, json!({ "name": name, "data": data, "from": from, "hops": hops }));
-    let scope = Scope::parse(&run.scope).unwrap_or(Scope::User);
-    service::get(state).triggers.listening_for_emit(name, scope, &run.flow).len() as u64
+    service::get(state).triggers.listening_for_emit(name, &run.scope, &run.flow).len() as u64
 }
 
-/// Engine events and flows' events, as runs see them
+/// Engine events and automations' events, as runs see them
 pub fn events() -> broadcast::Receiver<HostEvent> {
     static FORWARD: OnceLock<broadcast::Sender<HostEvent>> = OnceLock::new();
     FORWARD
@@ -132,32 +130,31 @@ pub async fn hook_route(Path((run_id, token)): Path<(String, String)>, request: 
     }
 }
 
-/// A `run` step: the other flow runs with its own permissions and record; its parent points back
-pub async fn run_flow(state: &Arc<AppState>, run: &RunInfo, call: FlowCall) -> Result<Value, FlowError> {
+/// A `run` step: the other automation runs with its own permissions and record; its parent points back
+pub async fn run_flow(state: &Arc<AppState>, run: &RunInfo, call: AutomationCall) -> Result<Value, AutomationError> {
     let service = service::get(state);
-    let store = service.store().await;
-    let scope = call.scope.as_deref().and_then(Scope::parse);
-    let file = store.find(&call.name, scope).ok_or_else(|| FlowError::new(Kind::NotFound, format!("there is no saved flow named {}", call.name)))?;
-    let flow = file.flow.clone().map_err(|problem| FlowError::new(Kind::InvalidInput, format!("the flow {} does not read: {}", call.name, problem.message)))?;
+    let store = service.store_at(&run.scope);
+    let file = store.find(&call.name).ok_or_else(|| AutomationError::new(Kind::NotFound, format!("there is no saved automation named {}", call.name)))?;
+    let flow = file.flow.clone().map_err(|problem| AutomationError::new(Kind::InvalidInput, format!("the automation {} does not read: {}", call.name, problem.message)))?;
     let catalog = service.snapshot().await;
     let report = validate::validate(&flow, Some(&file.name), &catalog);
     if !report.valid {
-        return Err(FlowError::new(Kind::InvalidInput, format!("the flow {} has errors; flows.validate lists them", call.name)));
+        return Err(AutomationError::new(Kind::InvalidInput, format!("the automation {} has errors; automations.validate lists them", call.name)));
     }
-    let settings = store.settings(file.scope, &file.name);
+    let settings = store.settings(&file.name);
     if service::unconfirmed(&flow, &report.permissions_needed, &settings["permissions"]).is_some() {
-        return Err(FlowError::new(Kind::Permission, format!("the flow {} asks for permissions the owner has not confirmed", call.name)));
+        return Err(AutomationError::new(Kind::Permission, format!("the automation {} asks for permissions the owner has not confirmed", call.name)));
     }
     prepare_inputs(&flow, &call.inputs)?;
     let launch = Launch {
         flow,
-        scope: file.scope,
+        scope: store.scope(),
         permissions: settings["permissions"].clone(),
         inputs: call.inputs.clone(),
         trigger: json!({ "kind": "run", "by": "run", "parent": call.parent }),
         dry_run: call.dry_run,
         mocks: Default::default(),
-        // Another flow's run never waits behind its own caller
+        // Another automation's run never waits behind its own caller
         mode: "parallel".into(),
         principal: "owner".into(),
         parent: call.parent.clone(),
@@ -178,40 +175,40 @@ pub async fn run_flow(state: &Arc<AppState>, run: &RunInfo, call: FlowCall) -> R
             Ok(record) => {
                 let error = &record["error"];
                 let kind = error["kind"].as_str().unwrap_or("failed").to_string();
-                let message = format!("the flow {} {}: {}", call.name, record["status"].as_str().unwrap_or("failed"), error["message"].as_str().unwrap_or_default());
-                return Err(FlowError { kind, message, step: None, details: json!({ "run_id": launched.run_id, "error": error }) });
+                let message = format!("the automation {} {}: {}", call.name, record["status"].as_str().unwrap_or("failed"), error["message"].as_str().unwrap_or_default());
+                return Err(AutomationError { kind, message, step: None, details: json!({ "run_id": launched.run_id, "error": error }) });
             }
         }
     }
 }
 
-/// The module file: next to the flow file (no absolute paths, no `..`), or an installed plugin's
-fn module_path(module: &str, flow_dir: Option<&std::path::Path>) -> Result<PathBuf, FlowError> {
+/// The module file: next to the automation file (no absolute paths, no `..`), or an installed plugin's
+fn module_path(module: &str, flow_dir: Option<&std::path::Path>) -> Result<PathBuf, AutomationError> {
     if let Some(name) = module.strip_prefix("plugin:") {
-        let dir = cluaiz_agents::ToolsEngine::resolve_component_dir("plugin", name).ok_or_else(|| FlowError::new(Kind::NotFound, format!("the plugin {name} is not installed")))?;
+        let dir = cluaiz_agents::ToolsEngine::resolve_component_dir("plugin", name).ok_or_else(|| AutomationError::new(Kind::NotFound, format!("the plugin {name} is not installed")))?;
         let found = std::fs::read_dir(&dir).into_iter().flatten().flatten().map(|e| e.path()).find(|p| p.extension().is_some_and(|e| e.eq_ignore_ascii_case("wasm")));
-        return found.ok_or_else(|| FlowError::new(Kind::NotFound, format!("the plugin {name} has no .wasm module")));
+        return found.ok_or_else(|| AutomationError::new(Kind::NotFound, format!("the plugin {name} has no .wasm module")));
     }
     let relative = std::path::Path::new(module);
     let escapes = relative.is_absolute() || relative.components().any(|c| !matches!(c, std::path::Component::Normal(_) | std::path::Component::CurDir));
     if escapes {
-        return Err(FlowError::new(Kind::Permission, format!("`{module}`: a module is a path inside the flow file's folder, or plugin:<name>")));
+        return Err(AutomationError::new(Kind::Permission, format!("`{module}`: a module is a path inside the automation file's folder, or plugin:<name>")));
     }
-    let dir = flow_dir.ok_or_else(|| FlowError::new(Kind::InvalidInput, "an unsaved flow has no folder for its module; save it, or use plugin:<name>"))?;
+    let dir = flow_dir.ok_or_else(|| AutomationError::new(Kind::InvalidInput, "an unsaved automation has no folder for its module; save it, or use plugin:<name>"))?;
     Ok(dir.join(relative))
 }
 
-/// A `code` step: the module runs inside the Engine with its limits, reaching only the flow's hosts
-pub async fn code(run: &RunInfo, call: CodeCall) -> Result<Value, FlowError> {
+/// A `code` step: the module runs inside the Engine with its limits, reaching only the automation's hosts
+pub async fn code(run: &RunInfo, call: CodeCall) -> Result<Value, AutomationError> {
     let path = module_path(&call.module, run.flow_dir.as_deref())?;
-    let bytes = tokio::fs::read(&path).await.map_err(|e| FlowError::new(Kind::NotFound, format!("cannot read the module {}: {e}", path.display())))?;
+    let bytes = tokio::fs::read(&path).await.map_err(|e| AutomationError::new(Kind::NotFound, format!("cannot read the module {}: {e}", path.display())))?;
     let payload = serde_json::to_vec(&call.input).unwrap_or_default();
     let budget = Budget { function: call.function, memory_bytes: usize::try_from(call.memory_bytes).unwrap_or(usize::MAX), fuel: call.fuel };
     let network = NetAccess::for_hosts(call.network);
-    let answer = tokio::task::spawn_blocking(move || wasm::run_module(&bytes, &payload, &budget, network)).await.map_err(|e| FlowError::new(Kind::Code, format!("the module stopped: {e}")))?;
+    let answer = tokio::task::spawn_blocking(move || wasm::run_module(&bytes, &payload, &budget, network)).await.map_err(|e| AutomationError::new(Kind::Code, format!("the module stopped: {e}")))?;
     match answer {
-        Ok(bytes) => serde_json::from_slice(&bytes).map_err(|e| FlowError::new(Kind::InvalidOutput, format!("the module's answer is not JSON: {e}"))),
-        Err(ModuleError::Limit(message)) => Err(FlowError::new(Kind::Limit, message)),
-        Err(ModuleError::Failed(message)) => Err(FlowError::new(Kind::Code, message)),
+        Ok(bytes) => serde_json::from_slice(&bytes).map_err(|e| AutomationError::new(Kind::InvalidOutput, format!("the module's answer is not JSON: {e}"))),
+        Err(ModuleError::Limit(message)) => Err(AutomationError::new(Kind::Limit, message)),
+        Err(ModuleError::Failed(message)) => Err(AutomationError::new(Kind::Code, message)),
     }
 }

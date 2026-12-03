@@ -1,4 +1,4 @@
-//! Values one flow keeps between runs: the paths `changed` / `previous` read, and the outputs of
+//! Values one automation keeps between runs: the paths `changed` / `previous` read, and the outputs of
 //! steps with an `idempotency_key` (kept at least 24 hours). Kept apart from runs, so retention
 //! does not remove them.
 
@@ -17,7 +17,7 @@ pub(crate) fn read_map(path: &PathBuf) -> Map<String, Value> {
     std::fs::read(path).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default()
 }
 
-/// Runs and triggers of the same flow write these files one at a time
+/// Runs and triggers of the same automation write these files one at a time
 pub(crate) static WRITING: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
 pub(crate) fn write_map(path: &PathBuf, map: &Map<String, Value>) {

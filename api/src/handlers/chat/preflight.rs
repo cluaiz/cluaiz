@@ -53,7 +53,7 @@ pub struct PreparedChatContext {
     pub client_tools: Vec<String>,
     /// Tools of layers outside the Engine (Automation's flows) that fit this message and were
     /// offered; a call to one runs in that layer
-    pub extension_tools: Vec<super::flows::OfferedTool>,
+    pub extension_tools: Vec<super::automations::OfferedTool>,
     /// Chat id and key of the current user message, for recording this turn in the chat's
     /// ledger (None for private chats and requests without a session)
     pub ledger_turn: Option<(String, String)>,
@@ -951,10 +951,10 @@ impl PreparedChatContext {
         let mut extension_tools = Vec::new();
         if tools_allowed && !lean_tools {
             let earlier = ledger.as_ref().map(|saved| saved.offered_flows.clone()).unwrap_or_default();
-            let (offered, schemas) = super::flows::offer(state, &initial_user_query, previous_user_query.as_deref(), &earlier).await;
+            let (offered, schemas) = super::automations::offer(state, &initial_user_query, previous_user_query.as_deref(), &earlier).await;
             if !offered.is_empty() {
                 tracing::info!("🧩 [Flows] offered for this message: {:?}", offered.iter().map(|o| o.tool.as_str()).collect::<Vec<_>>());
-                if let Some(line) = super::flows::hint(&offered) {
+                if let Some(line) = super::automations::hint(&offered) {
                     hint_lines.push_str(&format!("{}\n", line));
                 }
                 meta_schemas.extend(schemas);

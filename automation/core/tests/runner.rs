@@ -1,4 +1,4 @@
-//! Runs real flows against the test host (tests/common): from one step to fifty, branches,
+//! Runs real automations against the test host (tests/common): from one step to fifty, branches,
 //! loops, retries, resume after a stop, idempotency, large values.
 
 mod common;
@@ -14,7 +14,7 @@ use std::time::Duration;
 #[tokio::test]
 async fn one_step() {
     let b = bench(TestHost::default());
-    let done = run(&b, json!({ "flow": "cluaiz.flow/1", "name": "test", "steps": [{ "id": "r", "call": "fs.read", "with": { "path": "a.txt" } }], "outputs": { "text": "${{ steps.r.output.text }}" } })).await;
+    let done = run(&b, json!({ "automation": "cluaiz.automation/1", "name": "test", "steps": [{ "id": "r", "call": "fs.read", "with": { "path": "a.txt" } }], "outputs": { "text": "${{ steps.r.output.text }}" } })).await;
     assert_eq!(done.status, RunStatus::Succeeded, "{:?}", done.error);
     assert_eq!(done.outputs, json!({ "text": "contents of a.txt" }));
     assert_eq!(done.steps_done, 1);
@@ -26,7 +26,7 @@ async fn read_a_file_ask_a_model_write_a_note() {
     let done = run_with(
         &b,
         request(
-            json!({ "flow": "cluaiz.flow/1", "name": "notes", "inputs": { "file": { "type": "string" } },
+            json!({ "automation": "cluaiz.automation/1", "name": "notes", "inputs": { "file": { "type": "string" } },
                 "steps": [
                     { "id": "read", "call": "fs.read", "with": { "path": "${{ inputs.file }}" } },
                     { "id": "short", "ask": "Summarise this.", "with": "${{ steps.read.output.text }}", "model": "qwen3-4b" },
@@ -39,7 +39,7 @@ async fn read_a_file_ask_a_model_write_a_note() {
     .await;
     assert_eq!(done.status, RunStatus::Succeeded, "{:?}", done.error);
     let ask = b.host.asks.lock().unwrap()[0].clone();
-    assert!(ask.system.starts_with("You are one step of an automated flow"));
+    assert!(ask.system.starts_with("You are one step of an automated automation"));
     assert_eq!(ask.user, "Summarise this.\n\nData:\ncontents of report.pdf");
     let (_, note) = b.host.calls.lock().unwrap().last().cloned().unwrap();
     assert_eq!(note["text"], "Summary: summary of: Summarise this.");
@@ -52,7 +52,7 @@ async fn read_a_file_ask_a_model_write_a_note() {
 #[tokio::test]
 async fn inputs_are_checked_and_defaults_filled() {
     let b = bench(TestHost::default());
-    let f = json!({ "flow": "cluaiz.flow/1", "name": "test", "inputs": { "days": { "type": "integer", "default": 7 }, "repo": { "type": "string" } },
+    let f = json!({ "automation": "cluaiz.automation/1", "name": "test", "inputs": { "days": { "type": "integer", "default": 7 }, "repo": { "type": "string" } },
         "steps": [{ "set": { "d": "${{ inputs.days }}" } }], "outputs": { "d": "${{ vars.d }}" } });
     let missing = run_with(&b, request(f.clone(), json!({}))).await;
     assert_eq!(missing.status, RunStatus::Failed);
@@ -68,7 +68,7 @@ async fn branches_choose_and_scope_their_steps() {
     let b = bench(TestHost::default());
     let done = run(
         &b,
-        json!({ "flow": "cluaiz.flow/1", "name": "test",
+        json!({ "automation": "cluaiz.automation/1", "name": "test",
             "steps": [
                 { "id": "n", "set": { "total": 6200 } },
                 { "id": "big", "if": { "gt": [{ "var": "vars.total" }, 5000] }, "then": [{ "id": "inner", "set": { "size": "big" } }], "else": [{ "set": { "size": "small" } }] },
@@ -87,7 +87,7 @@ async fn each_runs_per_item_and_collects_outputs() {
     let b = bench(TestHost::default());
     let done = run(
         &b,
-        json!({ "flow": "cluaiz.flow/1", "name": "test",
+        json!({ "automation": "cluaiz.automation/1", "name": "test",
             "steps": [
                 { "id": "rows", "set": { "list": ["a", "b", "c"] } },
                 { "id": "loop", "each": "${{ vars.list }}", "as": "row", "do": [
@@ -112,7 +112,7 @@ async fn each_without_stopping_lists_failed_items() {
     let b = bench(TestHost::default());
     let done = run(
         &b,
-        json!({ "flow": "cluaiz.flow/1", "name": "test",
+        json!({ "automation": "cluaiz.automation/1", "name": "test",
             "steps": [{ "id": "loop", "each": [1, 2, 3], "stop_on_error": false, "do": [
                 { "if": { "eq": [{ "var": "item" }, 2] }, "then": [{ "fail": "item two is bad" }], "else": [{ "set": { "ok": "${{ item }}" } }] }
             ] }],
@@ -142,7 +142,7 @@ async fn on_error_continue_handlers_and_the_flows_on_error() {
     let b = bench(TestHost::default());
     let done = run(
         &b,
-        json!({ "flow": "cluaiz.flow/1", "name": "test",
+        json!({ "automation": "cluaiz.automation/1", "name": "test",
             "steps": [
                 { "id": "a", "tool": "mcp:x/broken", "on_error": "continue" },
                 { "id": "b", "tool": "mcp:x/broken", "on_error": [{ "set": { "why": "${{ error.message }}" } }] },
@@ -156,7 +156,7 @@ async fn on_error_continue_handlers_and_the_flows_on_error() {
     let b = bench(TestHost::default());
     let done = run(
         &b,
-        json!({ "flow": "cluaiz.flow/1", "name": "test",
+        json!({ "automation": "cluaiz.automation/1", "name": "test",
             "steps": [{ "id": "x", "tool": "mcp:x/broken" }, { "tool": "mcp:x/echo" }],
             "on_error": [{ "call": "notes.create", "with": { "text": "failed at ${{ error.step }}: ${{ error.message }}" } }] }),
     )
@@ -174,7 +174,7 @@ async fn return_and_fail_end_the_run() {
     let done = run(&b, flow(json!([{ "if": true, "then": [{ "return": { "early": true } }] }, { "tool": "mcp:x/echo" }]))).await;
     assert_eq!((done.status, done.outputs.clone()), (RunStatus::Succeeded, json!({ "early": true })));
     assert_eq!(b.host.calls_to("echo"), 0);
-    let done = run(&b, flow(json!([{ "fail": "stock is ${{ run.flow }}", "kind": "out_of_stock", "details": { "n": 1 } }]))).await;
+    let done = run(&b, flow(json!([{ "fail": "stock is ${{ run.automation }}", "kind": "out_of_stock", "details": { "n": 1 } }]))).await;
     let error = done.error.unwrap();
     assert_eq!((error.kind.as_str(), error.message.as_str(), error.details.clone()), ("out_of_stock", "stock is test", json!({ "n": 1 })));
 }
@@ -184,7 +184,7 @@ async fn ask_asks_again_until_the_answer_fits_the_schema() {
     let b = bench(TestHost::default());
     let done = run(
         &b,
-        json!({ "flow": "cluaiz.flow/1", "name": "test",
+        json!({ "automation": "cluaiz.automation/1", "name": "test",
             "steps": [{ "id": "label", "ask": "Kind of issue?", "output_schema": { "type": "object", "required": ["kind"], "properties": { "kind": { "enum": ["bug", "feature"] } } } }],
             "outputs": { "kind": "${{ steps.label.output.kind }}" } }),
     )
@@ -211,7 +211,7 @@ async fn permissions_are_checked_at_every_step() {
 async fn idempotency_key_runs_a_thing_once() {
     let b = bench(TestHost::default());
     let f = flow(json!([{ "tool": "mcp:mail/send", "with": { "to": "a" }, "idempotency_key": "reply-${{ inputs.message }}" }]));
-    let f = json!({ "flow": "cluaiz.flow/1", "name": "test", "inputs": { "message": { "type": "string" } }, "steps": f["steps"] });
+    let f = json!({ "automation": "cluaiz.automation/1", "name": "test", "inputs": { "message": { "type": "string" } }, "steps": f["steps"] });
     run_with(&b, request(f.clone(), json!({ "message": "m1" }))).await;
     let second = run_with(&b, request(f.clone(), json!({ "message": "m1" }))).await;
     run_with(&b, request(f, json!({ "message": "m2" }))).await;
@@ -224,7 +224,7 @@ async fn large_results_become_files_and_paths_read_into_them() {
     let b = bench(TestHost::default());
     let done = run(
         &b,
-        json!({ "flow": "cluaiz.flow/1", "name": "test",
+        json!({ "automation": "cluaiz.automation/1", "name": "test",
             "steps": [{ "id": "big", "tool": "mcp:x/big" }, { "set": { "third": "${{ steps.big.output[2].n }}", "count": { "expr": { "size": { "var": "steps.big.output" } } } } }],
             "outputs": { "third": "${{ vars.third }}" } }),
     )
@@ -234,7 +234,7 @@ async fn large_results_become_files_and_paths_read_into_them() {
     let record = &steps_of(&b, &done)[0];
     let file = record.output["$file"].as_str().unwrap();
     assert!(record.output["bytes"].as_u64().unwrap() > 1 << 20);
-    assert!(b.paths.flows.join(file).is_file(), "{file}");
+    assert!(b.paths.root().join(file).is_file(), "{file}");
 }
 
 #[tokio::test]
@@ -254,7 +254,7 @@ async fn needs_change_the_order() {
     let b = bench(TestHost::default());
     let done = run(
         &b,
-        json!({ "flow": "cluaiz.flow/1", "name": "test",
+        json!({ "automation": "cluaiz.automation/1", "name": "test",
             "steps": [
                 { "id": "c", "needs": ["a", "b"], "set": { "c": "${{ steps.a.output.a }}${{ steps.b.output.b }}" } },
                 { "id": "a", "needs": [], "set": { "a": "1" } },
@@ -298,8 +298,8 @@ async fn a_run_stopped_mid_way_goes_on_without_repeating_finished_steps() {
     // Automation stops while `mail` is mid-call: the future is dropped, as in a crash
     let stopped = tokio::time::timeout(Duration::from_millis(300), runner.execute(created, Arc::new(AtomicBool::new(false)), no_events())).await;
     assert!(stopped.is_err());
-    let dir = b.paths.run_dir("test", &run_id);
-    assert_eq!(journal::read_run(&dir).unwrap().status, RunStatus::Running);
+    let dir = journal::find_run(&b.paths, &run_id).unwrap();
+    assert_eq!(dir.status, RunStatus::Running);
     // On restart the user is asked about the step with a key; they say do not repeat it
     b.host.owner_says.store(false, Ordering::SeqCst);
     let reopened = runner.reopen(dir.clone(), serde_json::from_str(ALL).unwrap()).unwrap();
@@ -316,7 +316,7 @@ async fn a_run_stopped_mid_way_goes_on_without_repeating_finished_steps() {
 #[tokio::test]
 async fn changed_compares_with_the_last_succeeded_run() {
     let b = bench(TestHost::default());
-    let f = json!({ "flow": "cluaiz.flow/1", "name": "test", "inputs": { "price": { "type": "integer" } },
+    let f = json!({ "automation": "cluaiz.automation/1", "name": "test", "inputs": { "price": { "type": "integer" } },
         "steps": [{ "set": { "moved": { "expr": { "changed": "inputs.price" } }, "was": { "expr": { "previous": "inputs.price" } } } }],
         "outputs": { "moved": "${{ vars.moved }}", "was": "${{ vars.was }}" } });
     let first = run_with(&b, request(f.clone(), json!({ "price": 10 }))).await;
@@ -343,8 +343,8 @@ async fn fifty_steps() {
     for i in 1..50 {
         steps.push(json!({ "id": format!("s{i}"), "set": { "n": { "expr": { "add": [{ "var": "vars.n" }, 1] } } } }));
     }
-    let done = run(&b, json!({ "flow": "cluaiz.flow/1", "name": "test", "steps": steps, "outputs": { "n": "${{ vars.n }}" } })).await;
+    let done = run(&b, json!({ "automation": "cluaiz.automation/1", "name": "test", "steps": steps, "outputs": { "n": "${{ vars.n }}" } })).await;
     assert_eq!((done.status, done.outputs.clone(), done.steps_done), (RunStatus::Succeeded, json!({ "n": 49 }), 50));
-    let report = cluaiz_automation::validate::validate(&json!({ "flow": "cluaiz.flow/1", "name": "test", "steps": steps }), Some("test"), &cluaiz_automation::host::NoCatalog);
+    let report = cluaiz_automation::validate::validate(&json!({ "automation": "cluaiz.automation/1", "name": "test", "steps": steps }), Some("test"), &cluaiz_automation::host::NoCatalog);
     assert!(report.valid, "{:?}", report.problems);
 }

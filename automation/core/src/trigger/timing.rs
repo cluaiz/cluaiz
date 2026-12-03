@@ -1,5 +1,5 @@
 //! Time triggers: `schedule` (a cron line) and `every` (an interval). When the next time is, and
-//! which planned times were missed while Automation was off or the flow disabled (`catch_up`).
+//! which planned times were missed while Automation was off or the automation disabled (`catch_up`).
 
 use super::cron::Cron;
 use super::Spec;

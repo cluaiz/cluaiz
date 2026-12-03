@@ -1,36 +1,16 @@
-//! What the `flows.*` methods share: names and scopes, reading a flow from params, flow
+//! What the `automations.*` methods share: names and scopes, reading an automation from params, automation
 //! summaries, typed errors, and the user's confirmation of permissions.
 
 use crate::service::Service;
 use cluaiz_automation::format::{parse_text, Format};
 use cluaiz_automation::journal;
 use cluaiz_automation::problem::Problem;
-use cluaiz_automation::store::{FlowFile, Scope, Store};
+use cluaiz_automation::store::{AutomationFile, Store};
 use cluaiz_cep::error as code;
 use cluaiz_cep::{Call, CepError};
 use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::{json, Value};
-
-#[derive(Debug, Clone, Copy, Deserialize, JsonSchema, PartialEq)]
-#[serde(rename_all = "lowercase")]
-pub enum ScopeName {
-    Project,
-    User,
-}
-
-impl ScopeName {
-    pub fn scope(self) -> Scope {
-        match self {
-            ScopeName::Project => Scope::Project,
-            ScopeName::User => Scope::User,
-        }
-    }
-}
-
-pub fn scope_of(name: Option<ScopeName>) -> Option<Scope> {
-    name.map(ScopeName::scope)
-}
 
 #[derive(Debug, Clone, Copy, Deserialize, JsonSchema)]
 #[serde(rename_all = "lowercase")]
@@ -55,19 +35,19 @@ pub fn typed(code: i32, kind: &str, message: impl Into<String>, data: Value) -> 
 }
 
 pub fn not_found(name: &str) -> CepError {
-    typed(code::NOT_FOUND, "flow_not_found", format!("there is no flow named {name}"), json!({}))
+    typed(code::NOT_FOUND, "automation_not_found", format!("there is no automation named {name}"), json!({}))
 }
 
-pub fn invalid_flow(problems: &[Problem]) -> CepError {
+pub fn invalid_automation(problems: &[Problem]) -> CepError {
     let errors = problems.iter().filter(|p| p.is_error()).count();
-    typed(code::INVALID_PARAMS, "invalid_flow", format!("the flow has {errors} error(s); see data.problems"), json!({ "problems": problems }))
+    typed(code::INVALID_PARAMS, "invalid_automation", format!("the automation has {errors} error(s); see data.problems"), json!({ "problems": problems }))
 }
 
 pub fn io(what: &str, error: std::io::Error) -> CepError {
     CepError::unavailable("automation_storage", format!("{what}: {error}"))
 }
 
-/// A flow given as `flow` (JSON) or as `text` with `format`; `Err` is a parse problem
+/// An automation given as `automation` (JSON) or as `text` with `format`; `Err` is a parse problem
 pub enum Given {
     Parsed { flow: Value, text: String, format: Format },
     Broken(Problem),
@@ -78,7 +58,7 @@ pub fn given(flow: Option<Value>, text: Option<String>, format: Option<FormatNam
         (Some(flow), None) => {
             let text = serde_json::to_string_pretty(&flow).unwrap_or_default() + "\n";
             if text.len() > cluaiz_automation::format::parse::MAX_TEXT_BYTES {
-                return Err(typed(code::TOO_LARGE, "too_large", "the flow is over 1 MB", json!({})));
+                return Err(typed(code::TOO_LARGE, "too_large", "the automation is over 1 MB", json!({})));
             }
             Ok(Given::Parsed { flow, text, format: Format::Json })
         }
@@ -90,12 +70,12 @@ pub fn given(flow: Option<Value>, text: Option<String>, format: Option<FormatNam
                 Err(problem) => Ok(Given::Broken(problem)),
             }
         }
-        _ => Err(CepError::invalid_params("send `flow` (JSON) or `text` with `format`, not both", vec![], None)),
+        _ => Err(CepError::invalid_params("send `automation` (JSON) or `text` with `format`, not both", vec![], None)),
     }
 }
 
-pub fn find(store: &Store, name: &str, scope: Option<Scope>) -> Result<FlowFile, CepError> {
-    store.find(name, scope).ok_or_else(|| not_found(name))
+pub fn find(store: &Store, name: &str) -> Result<AutomationFile, CepError> {
+    store.find(name).ok_or_else(|| not_found(name))
 }
 
 /// A path for people: the home folder as `~`
@@ -120,12 +100,12 @@ pub fn owner_confirms(call: &Call, what: &str) -> Result<(), CepError> {
     }
 }
 
-/// The summary of `flows.get`, `flows.list` and `flows.save`
-pub fn summary(service: &Service, store: &Store, file: &FlowFile, warnings: Option<usize>) -> Value {
-    let settings = store.settings(file.scope, &file.name);
+/// The summary of `automations.get`, `automations.list` and `automations.save`
+pub fn summary(service: &Service, store: &Store, file: &AutomationFile, warnings: Option<usize>) -> Value {
+    let settings = store.settings(&file.name);
     let mut out = json!({
         "name": file.name,
-        "scope": file.scope.as_str(),
+        "project": display(&store.project),
         "path": display(&file.path),
         "format": file.format.as_str(),
         "enabled": settings["enabled"].as_bool().unwrap_or(false),
@@ -135,7 +115,7 @@ pub fn summary(service: &Service, store: &Store, file: &FlowFile, warnings: Opti
         Ok(flow) => {
             out["description"] = flow.get("description").cloned().unwrap_or(Value::Null);
             let enabled = out["enabled"].as_bool().unwrap_or(false);
-            out["triggers"] = json!(service.triggers.statuses(&service.paths, file.scope, flow, enabled));
+            out["triggers"] = json!(service.triggers.statuses(&service.paths, &store.scope(), flow, enabled));
             out["hash"] = json!(cluaiz_automation::validate::hash(flow));
             out["tags"] = flow.get("meta").and_then(|m| m.get("tags")).cloned().unwrap_or(json!([]));
             out["warnings"] = json!(warnings);
@@ -145,7 +125,7 @@ pub fn summary(service: &Service, store: &Store, file: &FlowFile, warnings: Opti
             out["problems"] = json!([problem]);
         }
     }
-    let last = journal::list_runs(&service.paths, Some(&file.name)).into_iter().find(|r| r.scope == file.scope.as_str());
+    let last = journal::list_runs(&service.paths, Some(&file.name)).into_iter().find(|r| r.scope == store.scope());
     out["last_run"] = last.map(|r| json!({ "run_id": r.run_id, "status": r.status, "finished_at": r.finished_at })).unwrap_or(Value::Null);
     out
 }

@@ -1,4 +1,4 @@
-<!-- name: Flow references
+<!-- name: Automation references
 description: How a reference reads a value from a run's context (inputs, steps, trigger). -->
 
 # References
@@ -39,7 +39,7 @@ flowchart LR
 | `round` | Inside `repeat` | Inside `repeat` |
 | `error` | `{ kind, message, step, details }` | Inside `on_error` steps |
 | `result` | The step's raw result | Inside that step's `output` only |
-| `run.id`, `run.flow`, `run.started_at`, `run.webhook_url`, `run.attempt` | About this run | Everywhere |
+| `run.id`, `run.automation`, `run.started_at`, `run.webhook_url`, `run.attempt` | About this run | Everywhere |
 | `now` | The current time (RFC 3339) | Everywhere; read when used |
 | `env.<NAME>` | Not available | Secrets are never readable as values; see [Secrets](#secrets) |
 
@@ -53,7 +53,7 @@ flowchart LR
 | `a["key with spaces"]` | A field whose name has other characters | `trigger.headers["x-shop-id"]` |
 
 A path that does not exist (a missing field, an index past the end, a field of `null`) gives `null`,
-not an error. `flows.validate` reports paths to steps that do not exist, or that cannot have run yet.
+not an error. `automations.validate` reports paths to steps that do not exist, or that cannot have run yet.
 
 ## Types in strings
 
@@ -88,7 +88,7 @@ A reference **inside other text** is turned into text:
 `$${{` gives the text `${{`, for writing about references without making one:
 
 ```yaml
-ask: "Explain what $${{ steps.x.output }} means in a flow file."
+ask: "Explain what $${{ steps.x.output }} means in an automation file."
 ```
 
 ## Values are data, never code
@@ -97,7 +97,7 @@ References are resolved into **values** passed to the step. They are never paste
 command's text. A `code` step receives `with` as JSON; a `tool` step receives its arguments as
 JSON. So a webhook body containing `"; rm -rf ~` stays a piece of text.
 
-`flows.validate` warns (`reference_in_code`) when a reference appears inside text that a tool runs
+`automations.validate` warns (`reference_in_code`) when a reference appears inside text that a tool runs
 as code or a command (a tool input marked in its schema as `x-cluaiz-code: true`, such as a shell
 command or an SQL query); pass the value as a separate parameter instead.
 
@@ -127,7 +127,7 @@ and passed on as a file reference:
 
 ## Secrets
 
-A secret is named in the flow's `secrets` and written `env:NAME` in a field that takes a secret: a
+A secret is named in the automation's `secrets` and written `env:NAME` in a field that takes a secret: a
 webhook's `secret`, a tool's `settings`, a `code` step's `secrets`. The value is read
 from the environment, else from `config/.env` of the Cluaiz folder, when the step runs.
 

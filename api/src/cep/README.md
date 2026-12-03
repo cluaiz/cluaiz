@@ -29,7 +29,7 @@ flowchart LR
     FFI["cep_call<br/>ffi/"]
     ENG["engine()<br/>mod.rs"]
     REG["methods::registry()<br/>methods/mod.rs"]
-    EXT["extensions.rs<br/>Automation's flows.*"]
+    EXT["extensions.rs<br/>Automation's automations.*"]
     DISP["cluaiz-cep dispatcher<br/>scope · roots · approval · task · audit"]
     METH["methods/&lt;group&gt;.rs<br/>handler(CallCtx, Call, Params)"]
     STATE["AppState<br/>EngineHost · settings · stores"]
@@ -70,7 +70,7 @@ flowchart LR
   is a CEP method of the same name with its params schema as `inputSchema`; a call goes through
   the same dispatcher. Methods marked `no_mcp` are not offered. Extensions may add tools. Protocol versions: 2026-07-28, 2025-11-25, 2025-06-18, 2025-03-26. `server/discover` answers `supportedVersions`, `capabilities` and `serverInfo`. A request needs no `initialize` (the server keeps no session); a version in `_meta` (`io.modelcontextprotocol/protocolVersion`) or the `MCP-Protocol-Version` header that is not supported gets error -32022 with `data.supported`. No version at all is accepted as before.
 - `extensions.rs`: layers outside the Engine that serve their own methods at `/v1/cep`. The
-  program that starts the server installs them (Automation's `flows.*`); they reach the Engine
+  program that starts the server installs them (Automation's `automations.*`); they reach the Engine
   only through its public doors.
 - `roots.rs`: canonical filesystem paths shared by `fs.*` and attachments; authorization is
   `Call::check_path`.

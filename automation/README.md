@@ -1,18 +1,18 @@
 <!-- name: automation
-description: Cluaiz Automation, a layer outside the Engine: runs flows of steps that use the Engine's tools, methods and models. -->
+description: Cluaiz Automation, a layer outside the Engine: runs automations of steps that use the Engine's tools, methods and models. -->
 
 # Cluaiz Automation (`automation/`)
 
-Automation runs **flows**: files of steps that use the Engine's tools, methods and models. It is
+Automation runs **automations**: files of steps that use the Engine's tools, methods and models. It is
 a separate layer, not part of the Engine and not part of the API. The user docs are in
 [docs/automation](../docs/automation/README.md).
 
-![Automation: cluaiz serve and cluaiz flow start the host; the host runs flows defined by the core crate and reaches the Engine through events, extension routes and tools, long approvals and the WebAssembly runner](../docs/assets/engine/automation-layers.png)
+![Automation: cluaiz serve and cluaiz automation start the host; the host runs automations defined by the core crate and reaches the Engine through events, extension routes and tools, long approvals and the WebAssembly runner](../docs/assets/engine/automation-layers.png)
 
 | Folder | Crate | Job | Depends on |
 | --- | --- | --- | --- |
-| [core/](core/) | `cluaiz-automation` | The flow format and its checks, expressions, the runner, run records, flow files | Nothing of the Engine |
-| [host/](host/) | `cluaiz-automation-host` | The `flows.*` methods, and the `StepHost` that reaches the Engine | `core`, `cluaiz-api`, `cluaiz-cep` |
+| [core/](core/) | `cluaiz-automation` | The automation format and its checks, expressions, the runner, run records, automation files | Nothing of the Engine |
+| [host/](host/) | `cluaiz-automation-host` | The `automations.*` methods, and the `StepHost` that reaches the Engine | `core`, `cluaiz-api`, `cluaiz-cep` |
 
 ## Rules
 
@@ -20,13 +20,13 @@ a separate layer, not part of the Engine and not part of the API. The user docs 
    (`cluaiz_automation_host::install()`); the API offers one extension point for that
    (`api/src/cep/extensions.rs`).
 2. **Steps reach the Engine only through its public doors.** `call` and `tool` steps go through
-   `CepEngine::invoke` as the principal `flow:<name>`, so scopes, folder roots, approvals and the
+   `CepEngine::invoke` as the principal `automation:<name>`, so scopes, folder roots, approvals and the
    audit log are the Engine's own. `ask` steps go through the chat pipeline. There is no other way
    in.
 3. **`core` has no Engine code**, so its tests run without a model or a server
    (`cargo test --release -p cluaiz-automation`).
 4. **The format is described once**: `core/src/format/tables.rs`. The checker, the JSON Schema of
-   `flows.schema` and the step list all read it. Operators are described once in
+   `automations.schema` and the step list all read it. Operators are described once in
    `core/src/expr/mod.rs` (`OPS`).
 
 ## `core/src`
@@ -40,16 +40,16 @@ a separate layer, not part of the Engine and not part of the API. The user docs 
 | `format/mod.rs` | A step's kind, generated ids, inner step lists, walking every step |
 | `validate/mod.rs` | Meaning checks in order, with the problems they report |
 | `validate/graph.rs` | Ids, `needs` and references: which step can read which, cycles, a step read before it can have run |
-| `validate/uses.rs` | What each step uses: tools and methods that must exist (`parse_tool`), the permissions the flow needs, and warnings (outside content reaching tools: `untrusted_with_tools`) |
+| `validate/uses.rs` | What each step uses: tools and methods that must exist (`parse_tool`), the permissions the automation needs, and warnings (outside content reaching tools: `untrusted_with_tools`) |
 | `validate/tests.rs` | Validation tests |
-| `problem.rs` | A problem of `flows.validate`: `code`, `path`, `message`, `severity` (error / warning), an optional `fix` and line / column |
+| `problem.rs` | A problem of `automations.validate`: `code`, `path`, `message`, `severity` (error / warning), an optional `fix` and line / column |
 | `error.rs` | The error of a failed step or run: `{ kind, message, step, details }`; 19 kinds; which are retried by default, and `cancelled`, `permission`, `approval_rejected`, which are never retried |
-| `expr/mod.rs` | Expressions: JSON objects with one operator. The operator table (`OPS`, read by the evaluator, validation and `flows.schema`) and the evaluator; limits: depth 64, 1,000,000 operations, 100,000 list items, 10 MiB of text, 1,000-character patterns. They only compute: no tools, files, network or endless loops |
+| `expr/mod.rs` | Expressions: JSON objects with one operator. The operator table (`OPS`, read by the evaluator, validation and `automations.schema`) and the evaluator; limits: depth 64, 1,000,000 operations, 100,000 list items, 10 MiB of text, 1,000-character patterns. They only compute: no tools, files, network or endless loops |
 | `expr/values.rs` | Rules every operator shares: equality, ordering, numbers, types, times |
 | `expr/ops_data.rs` | Logic (`not`), comparison, types and conversion, numbers, encoding |
 | `expr/ops_text.rs` | Text operators; `null` text is `""`; patterns run in linear time (no look-around or back-references) |
 | `expr/ops_list.rs` | List and object operators on plain values (`some`, `every`, `filter`, `map`, `find_item`, `count` are in the evaluator, since they work out a condition per item) |
-| `expr/ops_time.rs` | Time operators on RFC 3339 text; day of week and time of day in the flow's timezone |
+| `expr/ops_time.rs` | Time operators on RFC 3339 text; day of week and time of day in the automation's timezone |
 | `expr/tests.rs` | Expression tests |
 | `refs.rs` | Paths and `${{ }}` references |
 | `schema.rs` | The part of JSON Schema used for inputs, `output_schema` and tool inputs |
@@ -62,21 +62,21 @@ a separate layer, not part of the Engine and not part of the API. The user docs 
 | `run/flowing.rs` | `parallel`, `repeat`, and branches that run together (`each` with `parallel` too) |
 | `run/waiting.rs` | `wait`, `approve`, and questions to the owner, with deadlines that survive a restart |
 | `run/reaching.rs` | `emit`, `run`, `code` |
-| `run/agent.rs` | `agent`: rounds of tool calls run as the flow, and the outside-content rule |
-| `journal.rs` | Run folders: `run.json`, `journal.jsonl`, `flow.json`, `files/` |
+| `run/agent.rs` | `agent`: rounds of tool calls run as the automation, and the outside-content rule |
+| `journal.rs` | Run records and events behind the `RunStore` trait (the host keeps them as sessions; `FolderRuns` for tests) |
 | `run/state.rs` | Values kept between runs: `changed`/`previous`, idempotency keys |
-| `store.rs` | Flow files in the project and user folders, and the owner's decisions |
-| `trigger/mod.rs` | A flow's triggers, and the checks every event passes: `filter`, `dedupe`, `inputs` |
+| `store.rs` | Automation files in the project and user folders, and the owner's decisions |
+| `trigger/mod.rs` | An automation's triggers, and the checks every event passes: `filter`, `dedupe`, `inputs` |
 | `trigger/cron.rs`, `trigger/timing.rs` | Cron lines in a timezone (daylight saving too), `every`, missed times and `catch_up` |
-| `trigger/poll.rs` | One poll as the flow, and whether its answer is new |
+| `trigger/poll.rs` | One poll as the automation, and whether its answer is new |
 | `trigger/files.rs` | Which files count, and when a touched file settles into an event |
 | `trigger/webhook.rs` | Secrets and HMAC signatures, and a request as `trigger` |
 | `trigger/tests.rs`, `format/check/tests.rs` | Trigger and structure-check tests |
 | `trigger/state.rs` | What triggers keep: last planned times, counters, errors, poll answers, `dedupe` values |
 | `host.rs` | `StepHost` and `Catalog`: what a run asks of the Engine |
-| `ease/mod.rs` | The palette of `flows.nodes`: step kinds, triggers, operators, from the format's tables |
-| `ease/explain.rs` | A flow in plain words, with no model: triggers (cron lines too), steps, conditions, what it touches |
-| `ease/draft.rs` | What `flows.draft` and `flows.fix` give a model and read back: the format in short, the nodes, corrections, changes as JSON Pointers, sample data for a test |
+| `ease/mod.rs` | The palette of `automations.nodes`: step kinds, triggers, operators, from the format's tables |
+| `ease/explain.rs` | An automation in plain words, with no model: triggers (cron lines too), steps, conditions, what it touches |
+| `ease/draft.rs` | What `automations.draft` and `automations.fix` give a model and read back: the format in short, the nodes, corrections, changes as JSON Pointers, sample data for a test |
 
 ## `host/src`
 
@@ -84,19 +84,19 @@ a separate layer, not part of the Engine and not part of the API. The user docs 
 | --- | --- |
 | `lib.rs` | `install()`: the extension the API serves |
 | `service.rs` | Runs as CEP tasks, `concurrency`, runs that go on after a restart |
-| `engine.rs` | The `StepHost`: CEP calls as the flow's principal, `ask` through the chat pipeline, questions to the owner as approvals |
-| `catalog.rs` | What is installed and callable, read through `tools.list`, `models.list` and the method registry; the nodes of `flows.nodes` |
-| `methods/` | `flows.schema`, `validate`, `save`, `get`, `list`, `remove`, `enable`, `disable`, `run`, `rerun_from`, `runs`, `run_get`, `nodes`, `explain`, `draft`, `fix` |
-| `methods/common.rs` | What the methods share: scopes (project / user), reading a flow from params, summaries, typed errors, the owner's confirmation of permissions |
-| `methods/switch.rs` | `flows.enable` / `flows.disable`: a flow's triggers on or off; a disabled flow can still be run by hand |
-| `methods/drafting.rs` | `flows.draft` / `flows.fix` as CEP tasks: a model writes or corrects a flow (`Talk` keeps the conversation, with an answer schema when the model takes one), Automation checks it and gives the problems back, up to `rounds` correction rounds (default 3, at most 5); nothing is saved |
-| `tools.rs` | The `tool` trigger: flows listed as `flow.<name>` for MCP clients, chats and the coding agent, and a call that runs one |
-| `triggers/` | What listens for enabled flows: clocks, polls, folders (`notify`), Engine events; `fire` starts every triggered run |
-| `triggers/clock.rs` | `schedule` and `every`: wait for the next planned time, start a run, run missed times as `catch_up` says (Automation off, flow disabled, computer asleep) |
-| `triggers/poller.rs` | `poll`: every N minutes run the tool or method as the flow; a run starts when the answer has something new; a failing poll is recorded and tried next time |
+| `engine.rs` | The `StepHost`: CEP calls as the automation's principal, `ask` through the chat pipeline, questions to the owner as approvals |
+| `catalog.rs` | What is installed and callable, read through `tools.list`, `models.list` and the method registry; the nodes of `automations.nodes` |
+| `methods/` | `automations.schema`, `validate`, `save`, `get`, `list`, `remove`, `enable`, `disable`, `run`, `rerun_from`, `runs`, `run_get`, `nodes`, `explain`, `draft`, `fix` |
+| `methods/common.rs` | What the methods share: scopes (project / user), reading an automation from params, summaries, typed errors, the owner's confirmation of permissions |
+| `methods/switch.rs` | `automations.enable` / `automations.disable`: an automation's triggers on or off; a disabled automation can still be run by hand |
+| `methods/drafting.rs` | `automations.draft` / `automations.fix` as CEP tasks: a model writes or corrects an automation (`Talk` keeps the conversation, with an answer schema when the model takes one), Automation checks it and gives the problems back, up to `rounds` correction rounds (default 3, at most 5); nothing is saved |
+| `tools.rs` | The `tool` trigger: automations listed as `automation.<name>` for MCP clients, chats and the coding agent, and a call that runs one |
+| `triggers/` | What listens for enabled automations: clocks, polls, folders (`notify`), Engine events; `fire` starts every triggered run |
+| `triggers/clock.rs` | `schedule` and `every`: wait for the next planned time, start a run, run missed times as `catch_up` says (Automation off, automation disabled, computer asleep) |
+| `triggers/poller.rs` | `poll`: every N minutes run the tool or method as the automation; a run starts when the answer has something new; a failing poll is recorded and tried next time |
 | `triggers/watcher.rs` | `file`: the system tells which paths were touched; a file still for `debounce` becomes `created`, `changed` or `removed`; files already there are not new |
-| `webhook.rs` | `POST /v1/hooks/<flow>[/<trigger>]`, served without the API token, proved by the flow's secret |
-| `reach.rs` | Events for `emit` and `wait`, run addresses (`/v1/hooks/runs/...`), other flows, WebAssembly modules |
+| `webhook.rs` | `POST /v1/hooks/<automation>[/<trigger>]`, served without the API token, proved by the automation's secret |
+| `reach.rs` | Events for `emit` and `wait`, run addresses (`/v1/hooks/runs/...`), other automations, WebAssembly modules |
 
 ## Built and not built
 
@@ -107,42 +107,51 @@ with `parallel`, within `limits.max_parallel`), run records with resuming after 
 keep their deadline), secrets masked in records, every trigger (`manual`, `schedule`, `every`,
 `webhook`, `poll`, `file`, `engine`, `event`, `tool` for MCP clients, chats and the coding agent, `startup`) with `filter`,
 `dedupe`, `inputs`, `catch_up` and `jitter`, the sixteen methods above (drafting, explaining and
-fixing flows among them), and `cluaiz flow`.
+fixing automations among them), and `cluaiz automation`.
 
 The Engine side has small, additive pieces for this: Engine events (`cep/src/events.rs`), extension
 routes (`Extension::routes` in `api/src/cep/extensions.rs`, outside the API token check), extension
 tools (`Extension::tools` and `call_tool`, listed by `api/src/cep/mcp.rs` and offered in chats by
-`api/src/handlers/chat/flows.rs` with the `chat.flow_hint` prompt; the terminal agent reads them in
-`cmd/src/agent/flows.rs`), an
+`api/src/handlers/chat/automations.rs` with the `chat.automation_hint` prompt; the terminal agent reads them in
+`cmd/src/agent/automations.rs`), an
 approval open for longer than the usual five minutes (`ApprovalStore::request_for`), and a module's
 own function, fuel and hosts in the WebAssembly runner (`wasm::run_module`, `NetAccess::for_hosts`).
 
-Not built yet (read and checked, and a run says so): flow templates as a registry kind, `tools`/`attachments`/`session` on `ask`,
+Not built yet (read and checked, and a run says so): automation templates as a registry kind, `tools`/`attachments`/`session` on `ask`,
 `tool_search`/`attachments`/`session` on `agent`, `settings` on `tool`, `call` to Engine routes,
-registry suggestions in `flows.draft`'s `missing`, `step.output_delta` streaming, multipart and
-binary webhook bodies, and WebAssembly components (WIT). Project flows listen for the workspace
-that was current when the server started. The default workspace (`<Cluaiz home>/workspace`, open when no
-project is) and the Cluaiz home are not projects: only the user's flows apply there
-(`Service::store`, `EnvironmentManager::is_unchosen_workspace`).
+registry suggestions in `automations.draft`'s `missing`, `step.output_delta` streaming, multipart and
+binary webhook bodies, and WebAssembly components (WIT). Triggers listen for the automations of the
+workspace that was current when the server started; automations of other projects run by hand
+(`automations.run` after `workspace.set`) and their runs go on after a restart. When no project is
+chosen, the default workspace (`<Cluaiz home>/workspace`) holds the automations (`Service::store`).
 
 ## Tested
 
+Automations in projects, runs as sessions, live on an isolated server (2026-12-03, Windows 11, debug
+build, port 8011, `e2e_automations.py`): saved into `<project>/.agents/automations/hello.yaml`, no
+`~/.cluaiz/flows` made, `flows.list` answers "method not found", a run succeeded with its output and
+is the session `auto_<key>_hello/runs/<run_id>` (`session.json`, `events.jsonl`, `files/`, kind `run`,
+parent the automation's session), its events read with `sessions.events`; a run in a 60 s `wait`
+went on after the server was stopped and started again (`attempt` 1, succeeded); `automations.remove`
+removed its one finished run. 15 checks, 0 failed. `cargo test -p cluaiz-automation`: 71 + 1 + 6 +
+19 + 20 passed.
+
 `cargo test -p cluaiz-automation` (crate `automation/core`) on 2026-11-22 (Windows 11): unit 71 passed
-(with `a_step_that_has_not_finished_keeps_its_id_and_kind`: `flows.run_get` gives a running step its id
+(with `a_step_that_has_not_finished_keeps_its_id_and_kind`: `automations.run_get` gives a running step its id
 and kind, which the App's canvas needs to show it); integration 1, 6, 19 and 20 passed. `automation/host` depends on `cluaiz-api` and was not run (native
 backend build).
 
-Flow tools with the lazy snapshot, live on an isolated server (2026-11-21, Windows 11, debug build): with no
-flow saved, the chat preflight's "skills + tools" part went from 15-17 ms to 1-2 ms over 8 requests; a saved
-flow with a `tool` trigger was still listed by MCP `tools/list` as `flow.weekly-report` and offered in a
+Automation tools with the lazy snapshot, live on an isolated server (2026-11-21, Windows 11, debug build): with no
+automation saved, the chat preflight's "skills + tools" part went from 15-17 ms to 1-2 ms over 8 requests; a saved
+automation with a `tool` trigger was still listed by MCP `tools/list` as `automation.weekly-report` and offered in a
 chat ("Please write the weekly report"), which called it.
 
 ## Decisions
 | Decision | Why | Alternative not taken |
 |---|---|---|
-| Automation is its own layer, outside the Engine and the API | flows use the Engine through small additive hooks (events, extension routes and tools) and can change without touching Engine code | flows inside `api` |
-| Not-built features fail with a message that says so | a flow must never look like it ran a step that does not exist | silently skip unknown fields |
-| `tools.rs` reads the catalog snapshot (every method and tool) only when some enabled flow has an enabled `tool` trigger | chats ask for the flow tools on every message; reading the snapshot each time cost 15-17 ms per request on a desktop (debug build) and about 60 ms on a 1 vCPU VPS (measured 2026-11-20); with no such flow it is now 1-2 ms | cache the snapshot (it must follow tool and method changes) |
+| Automation is its own layer, outside the Engine and the API | automations use the Engine through small additive hooks (events, extension routes and tools) and can change without touching Engine code | automations inside `api` |
+| Not-built features fail with a message that says so | an automation must never look like it ran a step that does not exist | silently skip unknown fields |
+| `tools.rs` reads the catalog snapshot (every method and tool) only when some enabled automation has an enabled `tool` trigger | chats ask for the automation tools on every message; reading the snapshot each time cost 15-17 ms per request on a desktop (debug build) and about 60 ms on a 1 vCPU VPS (measured 2026-11-20); with no such automation it is now 1-2 ms | cache the snapshot (it must follow tool and method changes) |
 
 ## Pending
 
@@ -150,4 +159,4 @@ The "Not built yet" list above is the Pending list of this layer, and:
 
 | Item | Seen | Next step |
 |---|---|---|
-| A chat that calls a flow whose `ask` step loads the chat model with other settings gets "Model/configuration changed before execution; retry" on its next step | live, 2026-11-21: "Please write the weekly report" with a flow `weekly-report` (one `ask` step) | the flow's `ask` should run with the chat's loaded settings, or the chat should reload instead of failing |
+| A chat that calls an automation whose `ask` step loads the chat model with other settings gets "Model/configuration changed before execution; retry" on its next step | live, 2026-11-21: "Please write the weekly report" with an automation `weekly-report` (one `ask` step) | the automation's `ask` should run with the chat's loaded settings, or the chat should reload instead of failing |

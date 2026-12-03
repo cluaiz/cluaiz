@@ -111,7 +111,7 @@ pub struct Tools {
     /// How often each call (name and arguments) was made in this request
     pub calls: std::collections::HashMap<String, usize>,
     /// Saved flows offered as tools by the running server (`tool` trigger); none without a server
-    flows: Vec<super::flows::FlowTool>,
+    flows: Vec<super::automations::AutomationTool>,
 }
 
 /// From this many identical calls in one request, the result says so: a small model whose earlier
@@ -203,7 +203,7 @@ impl Tools {
         self.workspace = super::instructions::scan(&self.root);
         // A flow that asks first and that nobody can approve in this run is not offered (as for
         // installed tools): the model would only be refused
-        let mut flows = super::flows::load().await;
+        let mut flows = super::automations::load().await;
         flows.retain(|f| !f.confirm || self.can_be_allowed(&format!("flow:{}", f.name)));
         self.flows = flows;
         if !self.flows.is_empty() {
@@ -305,7 +305,7 @@ impl Tools {
         if flow.confirm {
             self.ask(&format!("flow:{}", flow.name), &format!("flow {}\narguments: {arguments}", flow.name))?;
         }
-        let output = super::flows::run(&flow, arguments).await?;
+        let output = super::automations::run(&flow, arguments).await?;
         Ok((format!("flow {}: {} characters", flow.name, output.len()), output))
     }
 

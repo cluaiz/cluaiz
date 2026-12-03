@@ -13,7 +13,7 @@ mod step;
 
 pub use context::Context;
 
-use crate::error::{FlowError, Kind};
+use crate::error::{AutomationError, Kind};
 use crate::expr::values::Zone;
 use crate::host::{RunInfo, StepHost};
 use crate::journal::{self, Paths, RunDir, RunRecord, RunStatus, StepRecord};
@@ -29,7 +29,7 @@ use std::time::{Duration, Instant};
 #[derive(Debug)]
 pub enum Stop {
     /// A step failed and its `on_error` did not handle it
-    Fail(FlowError),
+    Fail(AutomationError),
     /// A `return` step: the run ends with these outputs
     Return(Value),
     Cancelled,
@@ -39,7 +39,7 @@ pub enum Stop {
 pub type Events = Arc<dyn Fn(Value) + Send + Sync>;
 
 pub struct RunRequest {
-    /// The flow, already validated
+    /// The automation, already validated
     pub flow: Value,
     pub scope: String,
     /// The permissions the user confirmed
@@ -54,7 +54,7 @@ pub struct RunRequest {
     pub task_id: Option<String>,
     pub parent: Value,
     pub rerun_of: Value,
-    /// The folder of the flow's file: `code` modules are found there
+    /// The folder of the automation's file: `code` modules are found there
     pub flow_dir: Option<std::path::PathBuf>,
 }
 
@@ -64,7 +64,7 @@ pub struct Created {
     record: RunRecord,
     request: RunRequest,
     resume: Option<journal::Journal>,
-    /// The records in `resume` come from another run (`flows.rerun_from`): copied into this one
+    /// The records in `resume` come from another run (`automations.rerun_from`): copied into this one
     copy: bool,
 }
 
@@ -102,7 +102,7 @@ pub(crate) struct Shared {
     pub slots: tokio::sync::Semaphore,
     /// The proof of the run's own webhook address (`run.webhook_url`)
     pub hook_token: String,
-    /// The flow's triggers bring outside content (the outside-content rule of `agent` steps)
+    /// The automation's triggers bring outside content (the outside-content rule of `agent` steps)
     pub outside_content: bool,
     /// Reused records come from an earlier run and are written to this run as `reused`
     pub copy_records: bool,
@@ -233,7 +233,7 @@ impl Runner {
     }
 
     /// Writes the run's folder with status `queued`
-    pub fn create(&self, request: RunRequest) -> Result<Created, FlowError> {
+    pub fn create(&self, request: RunRequest) -> Result<Created, AutomationError> {
         let flow_name = request.flow.get("name").and_then(Value::as_str).unwrap_or_default().to_string();
         let mut trigger = request.trigger.clone();
         if let Some(map) = trigger.as_object_mut() {
@@ -263,21 +263,19 @@ impl Runner {
             attempt: 0,
             flow_dir: request.flow_dir.as_ref().map(|d| d.display().to_string()),
         };
-        let dir = RunDir::create(&self.paths, &record, &request.flow, &trigger).map_err(|e| FlowError::new(Kind::Unavailable, format!("cannot write the run's folder: {e}")))?;
-        dir.append("run_created", json!({ "run_id": record.run_id, "trigger": record.trigger })).map_err(|e| FlowError::new(Kind::Unavailable, format!("cannot write the run's journal: {e}")))?;
+        let dir = RunDir::create(&self.paths, &record, &request.flow, &trigger).map_err(|e| AutomationError::new(Kind::Unavailable, format!("cannot write the run: {e}")))?;
         Ok(Created { dir, record, request: RunRequest { trigger, ..request }, resume: None, copy: false })
     }
 
     /// A run that was `queued` or `running` when Automation stopped, ready to go on
-    pub fn reopen(&self, run_dir: std::path::PathBuf, permissions: Value) -> Option<Created> {
-        let mut record = journal::read_run(&run_dir)?;
+    pub fn reopen(&self, mut record: RunRecord, permissions: Value) -> Option<Created> {
         if record.status.is_finished() {
             return None;
         }
-        let flow = journal::read_json(&run_dir.join("flow.json"))?;
-        let trigger = journal::read_json(&run_dir.join("trigger.json")).unwrap_or_else(|| json!({ "kind": "manual" }));
-        let journal = journal::read_journal(&run_dir);
-        let dir = RunDir::open(run_dir).ok()?;
+        let (flow, trigger) = journal::run_start(&self.paths, &record)?;
+        let trigger = if trigger.is_object() { trigger } else { json!({ "kind": "manual" }) };
+        let journal = journal::read_journal(&self.paths, &record);
+        let dir = RunDir::open(&self.paths, &record);
         record.attempt += 1;
         let _ = dir.append("run_resumed", json!({ "attempt": record.attempt }));
         let request = RunRequest {
@@ -299,14 +297,14 @@ impl Runner {
 
     /// A new run of `request` that reuses the records of `earlier` (another run's folder) for the
     /// steps that finished before `from` first started; `from` and what follows run again
-    pub fn rerun(&self, request: RunRequest, earlier: &std::path::Path, from: &str) -> Result<Created, FlowError> {
+    pub fn rerun(&self, request: RunRequest, earlier: &RunRecord, from: &str) -> Result<Created, AutomationError> {
         let mut ids = Vec::new();
         crate::format::walk_steps(&request.flow, &mut |step| ids.push(step.id.clone()));
         if !ids.iter().any(|id| id == from) {
-            return Err(FlowError::new(Kind::NotFound, format!("the flow has no step `{from}`")));
+            return Err(AutomationError::new(Kind::NotFound, format!("the automation has no step `{from}`")));
         }
-        let old = journal::read_journal(earlier);
-        let cut = *old.started.get(from).ok_or_else(|| FlowError::new(Kind::NotFound, format!("the earlier run never reached `{from}`")))?;
+        let old = journal::read_journal(&self.paths, earlier);
+        let cut = *old.started.get(from).ok_or_else(|| AutomationError::new(Kind::NotFound, format!("the earlier run never reached `{from}`")))?;
         let copied = old.finished[..cut.min(old.finished.len())].iter().filter(|r| r.id != from).cloned().collect();
         let mut created = self.create(request)?;
         created.resume = Some(journal::Journal { finished: copied, ..Default::default() });
@@ -325,7 +323,7 @@ impl Runner {
         record.started_at.get_or_insert_with(journal::now_text);
         let hook_token = journal::hook_token(&dir.dir);
         let webhook_url = self.host.webhook_url(&record.run_id, &hook_token);
-        let run_value = json!({ "id": record.run_id, "flow": record.flow, "started_at": record.started_at, "attempt": record.attempt, "webhook_url": webhook_url });
+        let run_value = json!({ "id": record.run_id, "automation": record.flow, "started_at": record.started_at, "attempt": record.attempt, "webhook_url": webhook_url });
         let previous = state::previous(&self.paths, &record.scope, &record.flow);
         let (done, unfinished, waits) = match &resume {
             Some(journal) => (journal.finished_by_key(), journal.unfinished.iter().map(|step| journal::record_key(&step.place, &step.item)).collect(), journal.waiting.clone()),
@@ -336,7 +334,7 @@ impl Runner {
             record.steps_done = done.len() as u64;
         }
         let info = RunInfo { flow: record.flow.clone(), scope: record.scope.clone(), run_id: record.run_id.clone(), permissions: request.permissions.clone(), flow_dir: request.flow_dir.clone() };
-        let ctx = Context::new(Value::Null, request.trigger.clone(), run_value, zone, previous, self.paths.flows.clone());
+        let ctx = Context::new(Value::Null, request.trigger.clone(), run_value, zone, previous, self.paths.root());
         let shared = Shared {
             dir,
             record: Mutex::new(record),
@@ -368,7 +366,7 @@ impl Runner {
                 let watch = timeout_watch(st.run.clone(), limits.timeout_ms);
                 tokio::select! {
                     result = self.run_list(&mut st, steps, None, "steps", "steps", &Value::Null) => result,
-                    _ = watch => Err(Stop::Fail(FlowError::new(Kind::Limit, "the run ran longer than limits.timeout (time spent waiting not counted)"))),
+                    _ = watch => Err(Stop::Fail(AutomationError::new(Kind::Limit, "the run ran longer than limits.timeout (time spent waiting not counted)"))),
                 }
             }
         };
@@ -390,7 +388,7 @@ impl Runner {
                 (RunStatus::Succeeded, outputs, None)
             }
             Err(Stop::Return(value)) => (RunStatus::Succeeded, value, None),
-            Err(Stop::Cancelled) => (RunStatus::Cancelled, Value::Null, Some(FlowError::new(Kind::Cancelled, "the run was cancelled"))),
+            Err(Stop::Cancelled) => (RunStatus::Cancelled, Value::Null, Some(AutomationError::new(Kind::Cancelled, "the run was cancelled"))),
             Err(Stop::Fail(error)) => {
                 let mut error = error;
                 if let Some(handlers) = flow.get("on_error").and_then(Value::as_array).filter(|h| !h.is_empty()) {
@@ -437,12 +435,12 @@ async fn timeout_watch(run: Arc<Shared>, timeout_ms: i64) {
 }
 
 /// The run's inputs: defaults filled in, then checked against `inputs`
-pub fn prepare_inputs(flow: &Value, given: &Value) -> Result<Value, FlowError> {
+pub fn prepare_inputs(flow: &Value, given: &Value) -> Result<Value, AutomationError> {
     let declared = flow.get("inputs").and_then(Value::as_object).cloned().unwrap_or_default();
     let mut inputs = match given {
         Value::Null => Map::new(),
         Value::Object(map) => map.clone(),
-        other => return Err(FlowError::new(Kind::InvalidInput, format!("inputs must be an object, not {other}"))),
+        other => return Err(AutomationError::new(Kind::InvalidInput, format!("inputs must be an object, not {other}"))),
     };
     schema::apply_defaults(&mut inputs, &declared);
     let required: Vec<&String> = declared.iter().filter(|(_, s)| s.get("default").is_none()).map(|(k, _)| k).collect();
@@ -451,7 +449,7 @@ pub fn prepare_inputs(flow: &Value, given: &Value) -> Result<Value, FlowError> {
     if !errors.is_empty() {
         let list: Vec<Value> = errors.iter().map(|e| e.to_value()).collect();
         let text: Vec<String> = errors.iter().map(|e| format!("inputs{}: {}", e.path.replace('/', "."), e.message)).collect();
-        return Err(FlowError::new(Kind::InvalidInput, text.join("; ")).with_details(json!({ "errors": list })));
+        return Err(AutomationError::new(Kind::InvalidInput, text.join("; ")).with_details(json!({ "errors": list })));
     }
     Ok(Value::Object(inputs))
 }

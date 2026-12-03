@@ -1,10 +1,10 @@
 <!-- name: Automation permissions and security
-description: A flow may do only what it lists, and what it lists is confirmed: how flow permissions work. -->
+description: An automation may do only what it lists, and what it lists is confirmed: how automation permissions work. -->
 
 # Permissions and security
 
-A flow runs without anyone watching, often started by outside events. It may therefore do only what
-it lists, and what is listed is confirmed by the owner when the flow is saved.
+An automation runs without anyone watching, often started by outside events. It may therefore do only what
+it lists, and what is listed is confirmed by the owner when the automation is saved.
 
 ## `permissions`
 
@@ -26,8 +26,8 @@ permissions:
 | `folders` | list | Folders that `call` steps (`fs.*`, `ingest`), tools that take paths, and `file` triggers may use | A folder includes everything below it; `~` is the home folder; project-relative paths (`./docs`) are inside the project |
 | `network` | list | Hosts `code` steps may reach with `http_fetch` | `*.example.com` matches sub-domains, not `example.com` itself |
 | `models` | list | Models for `ask` and `agent` | Model ids, `<provider>/*`, or `*` |
-| `scopes` | list | The highest CEP scopes the flow's `call` steps may use | `read`, `write`, `exec`. `admin` is never granted to a flow |
-| `outside_content` | boolean | Declares that the flow handles outside content (see below); `flows.save` sets it when a webhook, poll or web tool is used | |
+| `scopes` | list | The highest CEP scopes the automation's `call` steps may use | `read`, `write`, `exec`. `admin` is never granted to an automation |
+| `outside_content` | boolean | Declares that the automation handles outside content (see below); `automations.save` sets it when a webhook, poll or web tool is used | |
 
 ## How permissions are set
 
@@ -36,37 +36,37 @@ sequenceDiagram
     participant C as Caller such as the App, CLI or a draft
     participant E as Automation
     participant O as Owner
-    C->>E: flows.save
+    C->>E: automations.save
     E->>E: work out what the steps use
     E-->>C: permissions_unconfirmed, with the list
     C->>O: show the list
     O->>C: agree
-    C->>E: flows.save with permissions_confirmed
+    C->>E: automations.save with permissions_confirmed
     E-->>C: saved, the list written into the file
     Note over E: every step is checked again when it runs
 ```
 
-1. When a flow is saved (`flows.save`), Automation works out what its steps and triggers use.
+1. When an automation is saved (`automations.save`), Automation works out what its steps and triggers use.
 2. If the file has no `permissions`, or they do not cover what is used, the save answers with
    `permissions_needed`; the caller shows it to the owner, and saves again with
    `permissions_confirmed: true`. The confirmed list is written into the file.
 3. When the file is changed by hand or by another program and asks for more than was confirmed, the
-   flow's triggers are paused (`waiting_for_permission`) until the owner confirms again
-   (`flows.enable`).
+   automation's triggers are paused (`waiting_for_permission`) until the owner confirms again
+   (`automations.enable`).
 4. At run time, every step is checked again. A step that reaches outside the list fails with kind
    `permission`, naming what is missing.
 
-A project's flow (`.agents/flows/`) comes with the project, possibly from someone else. It is not
+A project's automation (`.agents/automations/`) comes with the project, possibly from someone else. It is not
 enabled until the owner of this Engine confirms its permissions, even if the file lists them.
 
 ## Who a run acts as
 
-A run acts as the principal `flow:<name>`, not as the owner:
+A run acts as the principal `automation:<name>`, not as the owner:
 
 - It has the CEP scopes in `permissions.scopes` (at most `exec`), and the folders in
   `permissions.folders`.
 - Actions that ask the owner for approval in a chat (deleting, overwriting, destructive tools) ask
-  in a flow too; the run waits.
+  in an automation too; the run waits.
 - Every step is written to the audit log with the principal, the method and a hash of the
   parameters.
 
@@ -75,7 +75,7 @@ A run acts as the principal `flow:<name>`, not as the owner:
 - Listed in `secrets`; used as `env:NAME` only in fields that take secrets.
 - Read from the environment, else from `config/.env` of the Cluaiz folder, when the step runs.
 - Never readable with `${{ }}`, never put into text, never in records. Errors are masked.
-- A flow file therefore never holds a secret, and can be shared.
+- An automation file therefore never holds a secret, and can be shared.
 
 ## Code
 
@@ -109,7 +109,7 @@ relied on to ignore them. The danger is when one model step has all three:
 2. it receives **outside content**;
 3. it can **send data out** (a tool that sends mail, posts, uploads or fetches a URL).
 
-`flows.validate` follows where each step's data comes from. When an `ask` or `agent` step has all
+`automations.validate` follows where each step's data comes from. When an `ask` or `agent` step has all
 three, it reports `untrusted_with_tools`, and the step waits for the owner's approval before it runs,
 showing its input and the tools it may use. The owner can remove the approval for that step
 (`allow_untrusted: true` on the step) after reading the warning.
@@ -123,6 +123,6 @@ Ways to avoid the warning:
 
 ## Limits as protection
 
-A flow cannot run forever or use the whole machine: `limits.timeout`, `max_steps`, `max_parallel`,
+An automation cannot run forever or use the whole machine: `limits.timeout`, `max_steps`, `max_parallel`,
 `repeat` `max`, `agent` `max_turns`, fuel and memory for code, and the `concurrency` rule.
 See [Limits and concurrency](limits.md).

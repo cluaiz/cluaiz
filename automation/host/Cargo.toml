@@ -1,6 +1,6 @@
 [package]
 name = "cluaiz-automation-host"
-description = "Runs Cluaiz Automation next to the Engine: its flows.* methods, and the StepHost that reaches the Engine through its public doors (CEP methods, the chat pipeline, approvals)."
+description = "Runs Cluaiz Automation next to the Engine: its automations.* methods, and the StepHost that reaches the Engine through its public doors (CEP methods, the chat pipeline, approvals)."
 version.workspace = true
 edition.workspace = true
 authors.workspace = true
@@ -24,5 +24,6 @@ async-trait = "0.1"
 tracing = "0.1"
 dirs = "5"
 chrono = "0.4"
+anyhow = "1"
 notify = "6.1"
 uuid = { version = "1", features = ["v4"] }

@@ -20,7 +20,7 @@ Cluaiz, or a provider's (`<provider>/<model>`).
 
 ```mermaid
 flowchart TD
-    I["instruction + with"] --> MSG["system: flow rules + system<br/>user: instruction, then the data as JSON"]
+    I["instruction + with"] --> MSG["system: automation rules + system<br/>user: instruction, then the data as JSON"]
     MSG --> MOD{"model"}
     MOD --> LOC["installed model<br/>answer held to the schema"]
     MOD --> PRV["provider's model<br/>schema sent in the request"]
@@ -56,7 +56,7 @@ flowchart TD
 
 ## What the model receives
 
-1. A system message: Automation's step instructions ("You are one step of an automated flow;
+1. A system message: Automation's step instructions ("You are one step of an automated automation;
    answer only what is asked"), then `system`.
 2. A user message: the instruction, then the data:
 
@@ -102,8 +102,8 @@ step, and tools that need approval ask for it. One `ask` allows up to 3 rounds o
 ## Outside content
 
 Text from webhooks, web pages, mails or files from others can carry instructions meant for the
-model. When an `ask` step gets such data **and** can use tools that send data out **and** the flow
-can read private data, `flows.validate` warns (`untrusted_with_tools`) and the step waits for
+model. When an `ask` step gets such data **and** can use tools that send data out **and** the automation
+can read private data, `automations.validate` warns (`untrusted_with_tools`) and the step waits for
 approval before it runs. See [Permissions and security](../permissions.md#outside-content-and-ai-steps).
 
 ## Errors
