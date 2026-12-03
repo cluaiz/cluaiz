@@ -241,6 +241,8 @@ pub fn register(registry: &mut Registry<CallCtx>) {
             |_: CallCtx, call: Call, p: SessionId| async move {
                 super::sessions::gate(&call, &p.session_id).await?;
                 let session = p.session_id;
+                // Recorded first: the line takes the organisation and owner from the header
+                cluaiz_agents::memory::activity::record(json!({ "kind": "session_deleted", "session": session }));
                 let events = cluaiz_agents::memory::store_for(&session).delete_session(&session).map_err(log_error)?;
                 // The saved KV first: the ledger removes the session's whole folder, KV included
                 let kv = cluaiz_runtime::chat_memory::delete(&session);

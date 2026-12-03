@@ -287,6 +287,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                     let answered = NewEvent::new("agent.answered", json!({ "agent": name, "session": agents::agent_session(&session, &name), "text": said })).by(events::agent_author(&name, &used));
                     let _ = store.append(&session, vec![asked, answered]);
                     let _ = store.sync(&session);
+                    cluaiz_agents::memory::activity::record(json!({ "kind": "agent_run", "session": session, "agent": name, "model": used }));
                 })
                 .await
                 .map_err(|_| CepError::internal("agents.run"))?;

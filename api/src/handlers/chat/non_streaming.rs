@@ -106,6 +106,7 @@ pub async fn execute_non_streaming(
         first_token_ms: turn.first_token_ms,
     };
     response["usage"] = super::turn_end::usage(&ctx, req_session_id.as_deref(), context_report.as_ref(), &counts);
+    super::turn_end::record_activity(&ctx, req_session_id.as_deref(), context_report.as_ref(), &counts, tool_turns.steps().as_slice());
     // Engine report (llama.cpp timings + load values) is always sent, like llama-server's "timings"
     response["engine"] = super::types::engine_report(&state.host).await;
     response["context_report"] = super::preflight::context_report(&ctx, &tool_events);

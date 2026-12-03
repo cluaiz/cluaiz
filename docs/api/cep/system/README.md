@@ -4,6 +4,10 @@
 
 | Method | Scope | Runs as | Summary |
 |---|---|---|---|
+| [`activity.day`](./activity/activity.day.md) | read | sync | The actions of one day, oldest first: model calls, tool steps, files, git commands, agent runs, sessions |
+| [`activity.month`](./activity/activity.month.md) | read | sync | Totals of one month: actions by kind, tokens and time per model, agent, tool, organisation, user and project, lines of code, commits and pushes |
+| [`activity.overview`](./activity/activity.overview.md) | read | sync | All-time totals, the same fields as a month |
+| [`activity.rebuild`](./activity/activity.rebuild.md) | admin | sync | Makes every month's totals and the overview again from the day files |
 | [`config.get`](./config/config.get.md) | read | sync | The saved settings: one section, or all of them |
 | [`config.set`](./config/config.set.md) | write | sync | Changes the given fields of one settings section; answers with the section as saved |
 | [`orgs.add_member`](./orgs/orgs.add_member.md) | write | sync | Adds a user to an organisation, or changes their role (admins) |

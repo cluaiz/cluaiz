@@ -349,6 +349,268 @@
     {
       "errors": [
         {
+          "code": -32602,
+          "data": {
+            "type": "invalid_params"
+          },
+          "message": "`date` is not yyyy-mm-dd"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "date",
+              "value": "2026-12-03"
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "date": "2026-12-03",
+              "lines": [
+                {
+                  "agent": "main",
+                  "input_tokens": 1489,
+                  "kind": "model_call",
+                  "model": "qwen3-4b-gguf-Q4_K_M",
+                  "ms": 1535,
+                  "org": "org_u_owner",
+                  "output_tokens": 13,
+                  "session": "s1",
+                  "ts": "2026-12-03T10:15:02.000Z",
+                  "user": "u_owner",
+                  "where": "local"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "name": "activity.day",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "date",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "`yyyy-mm-dd` (UTC); today when left out",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "org_id",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "Only lines of this organisation",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "kind",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "Only lines of this kind (`model_call`, `tool_call`, `file_change`, `command`, `agent_run`, …)",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "The actions of one day, oldest first: model calls, tool steps, files, git commands, agent runs, sessions",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": true,
+        "mcp": true,
+        "owner_only": false,
+        "scope": "read"
+      }
+    },
+    {
+      "errors": [
+        {
+          "code": -32602,
+          "data": {
+            "type": "invalid_params"
+          },
+          "message": "`month` is not yyyy-mm"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "month",
+              "value": "2026-12"
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "month": "2026-12",
+              "totals": {
+                "actions": 42,
+                "commits": 2,
+                "input_tokens": 51200,
+                "kinds": {
+                  "model_call": 20,
+                  "tool_call": 18
+                },
+                "lines_added": 0,
+                "models": {
+                  "qwen3-4b-gguf-Q4_K_M": {
+                    "actions": 20,
+                    "input_tokens": 51200,
+                    "ms": 64000,
+                    "output_tokens": 3100
+                  }
+                },
+                "output_tokens": 3100,
+                "pushes": 1
+              }
+            }
+          }
+        }
+      ],
+      "name": "activity.month",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "month",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "`yyyy-mm` (UTC); this month when left out",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "Totals of one month: actions by kind, tokens and time per model, agent, tool, organisation, user and project, lines of code, commits and pushes",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": true,
+        "mcp": false,
+        "owner_only": true,
+        "scope": "read"
+      }
+    },
+    {
+      "errors": [],
+      "examples": [
+        {
+          "name": "example",
+          "params": [],
+          "result": {
+            "name": "result",
+            "value": {
+              "totals": {
+                "actions": 42,
+                "commits": 2,
+                "input_tokens": 51200,
+                "kinds": {
+                  "model_call": 20,
+                  "tool_call": 18
+                },
+                "lines_added": 0,
+                "models": {
+                  "qwen3-4b-gguf-Q4_K_M": {
+                    "actions": 20,
+                    "input_tokens": 51200,
+                    "ms": 64000,
+                    "output_tokens": 3100
+                  }
+                },
+                "output_tokens": 3100,
+                "pushes": 1
+              }
+            }
+          }
+        }
+      ],
+      "name": "activity.overview",
+      "paramStructure": "by-name",
+      "params": [],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "All-time totals, the same fields as a month",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": true,
+        "mcp": false,
+        "owner_only": true,
+        "scope": "read"
+      }
+    },
+    {
+      "errors": [],
+      "examples": [
+        {
+          "name": "example",
+          "params": [],
+          "result": {
+            "name": "result",
+            "value": {
+              "lines": 1520
+            }
+          }
+        }
+      ],
+      "name": "activity.rebuild",
+      "paramStructure": "by-name",
+      "params": [],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "Makes every month's totals and the overview again from the day files",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": false,
+        "mcp": false,
+        "owner_only": true,
+        "scope": "admin"
+      }
+    },
+    {
+      "errors": [
+        {
           "code": -32004,
           "data": {
             "type": "agent_not_found"

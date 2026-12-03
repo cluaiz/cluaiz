@@ -1195,6 +1195,26 @@
             "slug": "cep-users-switch",
             "title": "users.switch",
             "file_path": "docs/api/cep/system/users/users.switch.md"
+          },
+          {
+            "slug": "cep-activity-day",
+            "title": "activity.day",
+            "file_path": "docs/api/cep/system/activity/activity.day.md"
+          },
+          {
+            "slug": "cep-activity-month",
+            "title": "activity.month",
+            "file_path": "docs/api/cep/system/activity/activity.month.md"
+          },
+          {
+            "slug": "cep-activity-overview",
+            "title": "activity.overview",
+            "file_path": "docs/api/cep/system/activity/activity.overview.md"
+          },
+          {
+            "slug": "cep-activity-rebuild",
+            "title": "activity.rebuild",
+            "file_path": "docs/api/cep/system/activity/activity.rebuild.md"
           }
         ]
       }

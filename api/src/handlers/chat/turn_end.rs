@@ -195,3 +195,44 @@ mod tests {
         assert_eq!(estimate_tokens(400), 100);
     }
 }
+
+/// Records the turn in the activity log: one model call with its tokens and time, each tool step,
+/// the files the steps touched, and a git commit or push a command step made. Only numbers and
+/// names are kept, never the text. A private chat (no session) is recorded without a session.
+pub fn record_activity(ctx: &PreparedChatContext, session_id: Option<&str>, report: Option<&ContextReport>, counts: &TurnCounts, steps: &[cluaiz_agents::RecordedStep]) {
+    use cluaiz_agents::memory::{activity, records};
+    let session = ctx.ledger_turn.as_ref().map(|(chat, _)| chat.as_str()).or(session_id);
+    // The agent's path (`raman`, `raman/researcher`), as `agents.run` names it; else the main agent
+    let path: Vec<&str> = session.map(|s| s.split("/agents/").skip(1).collect()).unwrap_or_default();
+    let agent = if path.is_empty() { "main".to_string() } else { path.join("/") };
+    let local = !ctx.resolved_model_name.contains('/');
+    let base = json!({ "session": session, "agent": agent, "model": ctx.resolved_model_name });
+    let with = |extra: Value| {
+        let mut line = base.clone();
+        if let (Some(line), Value::Object(extra)) = (line.as_object_mut(), extra) {
+            line.extend(extra);
+            line.retain(|_, v| !v.is_null());
+        }
+        line
+    };
+    activity::record(with(json!({
+        "kind": "model_call",
+        "where": if local { "local" } else { "cloud" },
+        "input_tokens": prompt_tokens(ctx, report),
+        "output_tokens": counts.completion_tokens,
+        "ms": ctx.start_time.elapsed().as_millis() as u64,
+    })));
+    for step in steps {
+        let failed = step.result.trim_start().starts_with("Error");
+        activity::record(with(json!({ "kind": "tool_call", "tool": step.name, "status": if failed { "error" } else { "ok" } })));
+        let args = records::call_json(&step.call_xml).and_then(|c| c.get("arguments").cloned()).unwrap_or(Value::Null);
+        for path in records::files_touched(&args) {
+            activity::record(with(json!({ "kind": "file_change", "tool": step.name, "path": path })));
+        }
+        if let Some(command) = args.get("command").and_then(Value::as_str).and_then(activity::git_command) {
+            if !failed {
+                activity::record(with(json!({ "kind": "command", "tool": step.name, "command": command })));
+            }
+        }
+    }
+}

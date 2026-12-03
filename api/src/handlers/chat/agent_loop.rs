@@ -221,12 +221,13 @@ pub async fn execute_streaming_loop(
             "choices": [{"index": 0, "delta": {}, "finish_reason": finish_reason}]
         }).to_string()));
 
+        let counts = super::turn_end::TurnCounts {
+            completion_tokens: overall_token_count,
+            reasoning_tokens: reasoning_tokens_count,
+            first_token_ms: first_ttft_ms,
+        };
+        super::turn_end::record_activity(&ctx, req_session_id.as_deref(), context_report.as_ref(), &counts, tool_turns.steps().as_slice());
         if ctx.send_telemetry || ctx.include_usage {
-            let counts = super::turn_end::TurnCounts {
-                completion_tokens: overall_token_count,
-                reasoning_tokens: reasoning_tokens_count,
-                first_token_ms: first_ttft_ms,
-            };
             let usage = super::turn_end::usage(&ctx, req_session_id.as_deref(), context_report.as_ref(), &counts);
             yield Ok::<_, Infallible>(Event::default().data(json!({
                 "id": req_id_stream.clone(),

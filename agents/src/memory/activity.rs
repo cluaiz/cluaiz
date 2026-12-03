@@ -1,0 +1,215 @@
+//! Activity: one line per action, kept by day, with month and all-time totals.
+//!
+//! ```text
+//! <CLUAIZ_HOME>/memory/activity/
+//!   overview.json                 all-time totals
+//!   <yyyy-mm>/month.json          the month's totals
+//!   <yyyy-mm>/<yyyy-mm-dd>.jsonl  one line per action of that day (UTC)
+//! ```
+//!
+//! A line carries numbers and a pointer (session, seq), never the text of a message:
+//! `{ id, ts, kind, session, org, user, agent, model, where, input_tokens, output_tokens, ms, tool,
+//! status, path, added, removed, command }`. Kinds: `model_call`, `tool_call`, `file_change`,
+//! `command` (git commit / git push), `agent_run`, `automation_run`, `session_created`,
+//! `session_deleted`. The totals are updated with each line and can be made again from the day
+//! files (`rebuild`). Names follow OpenTelemetry GenAI where it has one (model, input and output
+//! tokens), so an export is a mapping.
+
+use anyhow::Result;
+use serde_json::{json, Map, Value};
+use std::io::Write;
+use std::path::PathBuf;
+use std::sync::Mutex;
+
+static WRITE: Mutex<()> = Mutex::new(());
+
+thread_local! {
+    static TEST_ROOT: std::cell::RefCell<Option<PathBuf>> = const { std::cell::RefCell::new(None) };
+}
+
+fn root() -> PathBuf {
+    TEST_ROOT.with(|r| r.borrow().clone()).unwrap_or_else(|| super::memory_root().join("activity"))
+}
+
+fn now() -> String {
+    chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true)
+}
+
+/// Adds the session's organisation and owner to a line that names a session
+fn with_owner(line: &mut Map<String, Value>) {
+    let Some(session) = line.get("session").and_then(Value::as_str).map(str::to_string) else { return };
+    let header = super::store_for(&session).header(&session).ok().flatten().unwrap_or_else(|| super::SessionHeader { id: session.clone(), ..Default::default() });
+    line.entry("org").or_insert_with(|| json!(super::directory::org_of(&header)));
+    line.entry("user").or_insert_with(|| json!(super::directory::owner_of(&header)));
+}
+
+/// Records one action. Never fails the caller: a line that cannot be written is logged and dropped
+pub fn record(line: Value) {
+    if let Err(e) = write(line) {
+        tracing::warn!("⚠️ [Activity] A line was not recorded: {:#}", e);
+    }
+}
+
+fn write(line: Value) -> Result<()> {
+    let Value::Object(mut line) = line else { anyhow::bail!("an activity line is an object") };
+    line.entry("ts").or_insert_with(|| json!(now()));
+    line.entry("id").or_insert_with(|| json!(format!("act_{}", uuid::Uuid::new_v4().simple())));
+    with_owner(&mut line);
+    let ts = line["ts"].as_str().unwrap_or_default().to_string();
+    let (month, day) = (ts.get(..7).unwrap_or("0000-00").to_string(), ts.get(..10).unwrap_or("0000-00-00").to_string());
+    let line = Value::Object(line);
+    let _guard = WRITE.lock().unwrap_or_else(|e| e.into_inner());
+    let dir = root().join(&month);
+    std::fs::create_dir_all(&dir)?;
+    let mut file = std::fs::OpenOptions::new().create(true).append(true).open(dir.join(format!("{day}.jsonl")))?;
+    writeln!(file, "{}", serde_json::to_string(&line)?)?;
+    for path in [dir.join("month.json"), root().join("overview.json")] {
+        let mut totals: Value = std::fs::read(&path).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_else(|| json!({}));
+        add(&mut totals, &line);
+        save(&path, &totals)?;
+    }
+    Ok(())
+}
+
+fn save(path: &PathBuf, value: &Value) -> Result<()> {
+    let temp = path.with_extension("json.part");
+    std::fs::write(&temp, serde_json::to_vec_pretty(value)?)?;
+    std::fs::rename(&temp, path)?;
+    Ok(())
+}
+
+fn bump(slot: &mut Value, key: &str, by: u64) {
+    let current = slot.get(key).and_then(Value::as_u64).unwrap_or(0);
+    slot[key] = json!(current + by);
+}
+
+/// Adds one line to a totals object
+fn add(totals: &mut Value, line: &Value) {
+    if !totals.is_object() {
+        *totals = json!({});
+    }
+    let kind = line["kind"].as_str().unwrap_or("other");
+    let n = |key: &str| line.get(key).and_then(Value::as_u64).unwrap_or(0);
+    bump(totals, "actions", 1);
+    let first = totals.get("first").and_then(Value::as_str).map(str::to_string);
+    let ts = line["ts"].as_str().unwrap_or_default();
+    if first.as_deref().is_none_or(|f| ts < f) {
+        totals["first"] = json!(ts);
+    }
+    totals["last"] = json!(ts);
+    bump(&mut totals["kinds"], kind, 1);
+    // Per model, agent, tool, org, user and project: counts, tokens, time
+    for (group, key) in [("models", "model"), ("agents", "agent"), ("tools", "tool"), ("orgs", "org"), ("users", "user"), ("projects", "project")] {
+        let Some(name) = line.get(key).and_then(Value::as_str).filter(|s| !s.is_empty()) else { continue };
+        let slot = &mut totals[group][name];
+        bump(slot, "actions", 1);
+        bump(slot, "input_tokens", n("input_tokens"));
+        bump(slot, "output_tokens", n("output_tokens"));
+        bump(slot, "ms", n("ms"));
+    }
+    bump(totals, "input_tokens", n("input_tokens"));
+    bump(totals, "output_tokens", n("output_tokens"));
+    bump(totals, "lines_added", n("added"));
+    bump(totals, "lines_removed", n("removed"));
+    if kind == "command" {
+        match line["command"].as_str() {
+            Some("git commit") => bump(totals, "commits", 1),
+            Some("git push") => bump(totals, "pushes", 1),
+            _ => {}
+        }
+    }
+}
+
+/// The lines of one day (`yyyy-mm-dd`), oldest first
+pub fn day(date: &str) -> Vec<Value> {
+    let path = root().join(date.get(..7).unwrap_or_default()).join(format!("{date}.jsonl"));
+    std::fs::read_to_string(path).unwrap_or_default().lines().filter_map(|l| serde_json::from_str(l).ok()).collect()
+}
+
+/// The totals of one month (`yyyy-mm`)
+pub fn month(month: &str) -> Value {
+    std::fs::read(root().join(month).join("month.json")).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_else(|| json!({}))
+}
+
+/// All-time totals
+pub fn overview() -> Value {
+    std::fs::read(root().join("overview.json")).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_else(|| json!({}))
+}
+
+/// Makes every month's totals and the overview again from the day files; returns the lines read
+pub fn rebuild() -> Result<u64> {
+    let _guard = WRITE.lock().unwrap_or_else(|e| e.into_inner());
+    let mut overview = json!({});
+    let mut lines = 0;
+    let mut months: Vec<PathBuf> = std::fs::read_dir(root()).into_iter().flatten().flatten().map(|e| e.path()).filter(|p| p.is_dir()).collect();
+    months.sort();
+    for dir in months {
+        let mut totals = json!({});
+        let mut days: Vec<PathBuf> = std::fs::read_dir(&dir).into_iter().flatten().flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|x| x == "jsonl")).collect();
+        days.sort();
+        for day in days {
+            for line in std::fs::read_to_string(&day).unwrap_or_default().lines().filter_map(|l| serde_json::from_str::<Value>(l).ok()) {
+                add(&mut totals, &line);
+                add(&mut overview, &line);
+                lines += 1;
+            }
+        }
+        save(&dir.join("month.json"), &totals)?;
+    }
+    save(&root().join("overview.json"), &overview)?;
+    Ok(lines)
+}
+
+/// The activity of a git command run by a tool: `git commit` or `git push` when the command is one
+pub fn git_command(command: &str) -> Option<&'static str> {
+    let words: Vec<&str> = command.split_whitespace().collect();
+    let at = words.iter().position(|w| *w == "git")?;
+    // `git -C dir commit …`: the first word after git that is not an option or its value
+    let mut rest = words[at + 1..].iter();
+    while let Some(word) = rest.next() {
+        if *word == "-C" || *word == "-c" {
+            rest.next();
+            continue;
+        }
+        if word.starts_with('-') {
+            continue;
+        }
+        return match *word {
+            "commit" => Some("git commit"),
+            "push" => Some("git push"),
+            _ => None,
+        };
+    }
+    None
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_lines_totals_and_rebuild() {
+        let home = std::env::temp_dir().join(format!("cluaiz-activity-test-{}", uuid::Uuid::new_v4().simple()));
+        TEST_ROOT.with(|r| *r.borrow_mut() = Some(home.clone()));
+        record(json!({ "ts": "2026-12-03T10:00:00.000Z", "kind": "model_call", "org": "org_a", "user": "u_a", "agent": "main", "model": "qwen", "input_tokens": 100, "output_tokens": 10, "ms": 500 }));
+        record(json!({ "ts": "2026-12-03T10:01:00.000Z", "kind": "file_change", "org": "org_a", "user": "u_a", "agent": "main", "path": "a.rs", "added": 5, "removed": 2 }));
+        record(json!({ "ts": "2026-12-04T09:00:00.000Z", "kind": "command", "org": "org_a", "user": "u_a", "command": "git commit" }));
+        record(json!({ "ts": "2027-01-01T09:00:00.000Z", "kind": "model_call", "org": "org_b", "user": "u_b", "model": "qwen", "input_tokens": 50, "output_tokens": 5 }));
+        assert_eq!(day("2026-12-03").len(), 2);
+        let dec = month("2026-12");
+        assert_eq!((dec["actions"].as_u64(), dec["commits"].as_u64(), dec["lines_added"].as_u64()), (Some(3), Some(1), Some(5)));
+        assert_eq!(dec["models"]["qwen"]["input_tokens"], 100);
+        let all = overview();
+        assert_eq!((all["actions"].as_u64(), all["input_tokens"].as_u64()), (Some(4), Some(150)));
+        assert_eq!(all["orgs"]["org_b"]["actions"], 1);
+        // The totals come back the same from the day files
+        std::fs::remove_file(home.join("overview.json")).unwrap();
+        assert_eq!(rebuild().unwrap(), 4);
+        assert_eq!(overview()["input_tokens"], 150);
+        assert_eq!(overview()["first"], "2026-12-03T10:00:00.000Z");
+        assert_eq!(git_command("git -C repo commit -m x"), Some("git commit"));
+        assert_eq!(git_command("cd a && git push origin main"), Some("git push"));
+        assert_eq!(git_command("git status"), None);
+        let _ = std::fs::remove_dir_all(home);
+    }
+}
