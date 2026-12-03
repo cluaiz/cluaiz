@@ -1,0 +1,13 @@
+PASS local copy while in use  [['events.jsonl', 'session.json']]
+PASS events in Postgres  [1]
+PASS org_id and owner columns filled  [org_u_owner|u_owner]
+PASS local copy removed after the session was idle and synced  [gone]
+PASS opening it again reads it back from Postgres  [['app.message']]
+PASS and the local copy is back
+PASS copy kept while events wait in the outbox
+PASS outbox sent the event once the database was back
+PASS then the copy was removed
+PASS RLS: reader with org_u_owner sees the session  [1]
+PASS RLS: reader of another organisation sees nothing  [0]
+PASS RLS: reader without an organisation sees no events  [0]
+DONE, failed: 0

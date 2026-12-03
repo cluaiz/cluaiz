@@ -6,6 +6,7 @@
 //! (seq numbers, client ids stored once, large fields to blobs). So a new kind of database is one
 //! `Backend`, and the rest of the Engine never changes.
 
+pub mod cache;
 pub mod config;
 pub mod document;
 pub mod mirror;

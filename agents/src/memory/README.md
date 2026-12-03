@@ -74,12 +74,14 @@ preferences that outlive a session); **embeddings** of notes and project facts m
     project's sessions; a session without a header is not listed.
 - `backends/`:
   - **Logic:** a store is chosen per session by `config/storage.json` (`backends/config.rs`): named
-    stores, and a rule (primary, replicas, assets store, `never_remote`) at three levels, the session's
+    stores, and a rule (primary, replicas, assets store, `never_remote`, `local_cache`) at three levels, the session's
     own, then its project's (from `memory/routes.json`, session id → project id), then the default.
     No file: everything stays in the files store, as before. Each database adapter is one
     `Backend`: SQL (`sqlx` with its generic driver: one code path for SQLite, Postgres, MySQL;
-    tables `cluaiz_events` with key `(session_id, seq)` and unique `(session_id, id)`, `cluaiz_sessions`,
-    `cluaiz_blobs`), document databases (MongoDB: one document per event, blobs in 8 MiB parts,
+    tables `cluaiz_events` with key `(session_id, seq)` and unique `(session_id, id)`, `cluaiz_sessions`
+    with `org_id` and `owner` columns, `cluaiz_blobs`; on Postgres both session tables have row level
+    security: a database role other than the Engine's sees only the rows of the organisation named
+    by `SET cluaiz.org_id`), document databases (MongoDB: one document per event, blobs in 8 MiB parts,
     because a document is capped at 16 MiB), store plugins (JSON-RPC 2.0 over HTTP, methods
     `store.*` listed in `plugin.rs`), object stores for blobs (`object_store`: local, S3-compatible,
     Google Cloud, Azure).
@@ -89,7 +91,12 @@ preferences that outlive a session); **embeddings** of notes and project facts m
     Replicas sit behind a `Mirror`: the primary takes every write; a background sender copies new
     events, their blobs and the header to each replica, using the replica's own last seq as its
     cursor, and compares every session every 5 minutes. `WithAssets` moves large fields to a separate
-    blob store before the events reach the primary.
+    blob store before the events reach the primary. Storage modes, all from the same rule: `local`
+    (files primary), `mirror` (replicas), `remote` (a remote primary) and `remote_cache` (a remote
+    primary with `local_cache: true`): `backends/cache.rs` keeps a files copy of a session while it is
+    used, writes go to the remote store first and then to the copy with the same ids and seqs, and a
+    session idle for `cache_idle_seconds` (default 1800) loses its copy once the remote store has
+    every event; opening it again fills the copy from the remote store.
   - **Why:** any database without new Engine code per database (one adapter per protocol, a
     plugin for anything else), and one session in several stores at once.
 - `app_messages.rs`:
@@ -140,6 +147,8 @@ preferences that outlive a session); **embeddings** of notes and project facts m
 - **Remote primary down:** new events wait in the outbox (on disk) and are sent when it is back;
   a session never written on this machine while the store is down cannot be numbered, and that
   append fails with a clear error. Reads fail fast with "not reachable now".
+- **Remote store down with `remote_cache`:** the copy stays while events wait in the outbox and is
+  removed only after the store has them all.
 - **Replica down:** it falls behind (`storage.sync_status` shows sessions and events behind) and
   catches up on the next pass; nothing is lost.
 - **A store cannot be opened at start:** the session's calls fail with "session store not available"
@@ -170,6 +179,16 @@ preferences that outlive a session); **embeddings** of notes and project facts m
 
 ## Tested
 
+`remote_cache` and the organisation columns through the Engine (2026-12-03, isolated home, port
+8011, Postgres 16 in WSL, `cache_idle_seconds` 4, `test/cloud/runs/2026-12-03-run95-storage-modes/`):
+12 checks, 0 failed: the copy exists while the session is used, events and `org_id`/`owner` are in
+Postgres, the copy goes after the session is idle, reading it again brings it back from Postgres,
+with Postgres stopped the copy stays while an event waits in the outbox, the event reaches Postgres
+once it is back and then the copy goes; a second database role sees the session only with
+`SET cluaiz.org_id = 'org_u_owner'`, nothing for another organisation and no events without one.
+`memory::backends::sql` conformance on Postgres: 4 passed. MariaDB from Windows to WSL failed to
+connect on 2026-12-03 with and without this change (`expected to read 4 bytes, got 0 bytes`).
+
 41 tests in `memory::` (`cargo test -p cluaiz-agents --lib memory::`, 41 passed, 1 ignored on 2026-12-03, Windows 11). The same
 `conformance` test runs on every store: files, RAM, `Generic` over RAM, SQLite, a store plugin over
 HTTP (with its token checked), the outbox and the mirror. Against real servers (WSL Ubuntu 24.04,
@@ -198,4 +217,6 @@ Long-session memory through the Engine: `test/context-runtime/memory_suite.py` a
 | Item | Why it matters | Needs |
 |---|---|---|
 | MongoDB and S3 against real servers | the adapters pass the contract only in code review and compile so far | a MongoDB and a MinIO server |
+| Users, organisations and activity in remote stores | a second machine or a hosted Engine reads sessions but not who owns them or the activity totals | `cluaiz_records` table / collection and the plugin methods |
+| MariaDB from Windows to WSL | the conformance test fails to connect on this machine (before and after the org columns) | find the handshake cause, then rerun |
 | Rerun the memory journeys on the current Engine | their results predate later memory changes | a recorded run |

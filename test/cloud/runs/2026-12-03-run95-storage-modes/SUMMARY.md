@@ -1,0 +1,35 @@
+# Run 95: storage modes (remote_cache) and organisation columns with row level security
+
+Date: 2026-12-03. Windows 11 laptop, debug build, isolated home, port 8011. Postgres 16 and
+MariaDB in WSL Ubuntu 24.04.
+
+## What changed
+
+- `remote_cache` mode: a rule with a remote primary and `local_cache: true` keeps a files copy of a
+  session while it is used (`agents/src/memory/backends/cache.rs`). Writes go to the remote store
+  (through its outbox) and then to the copy with the same ids and seqs. A session idle for
+  `cache_idle_seconds` (setting, default 1800) loses its copy once the remote store has every event.
+- SQL: `cluaiz_sessions` has `org_id` and `owner` columns. On Postgres, row level security on
+  `cluaiz_sessions` and `cluaiz_events`: a role other than the Engine's (the table owner) sees only
+  rows of the organisation set with `SET cluaiz.org_id = '<org>'`.
+
+## Results
+
+| Test | Result |
+| --- | --- |
+| `scripts/e2e_cache.py` (storage.json: Postgres primary, `local_cache: true`, `cache_idle_seconds: 4`) | 12 checks, 0 failed ([e2e_cache.out](e2e_cache.out)) |
+| `cargo test -p cluaiz-agents --lib memory::` with `CLUAIZ_TEST_POSTGRES_URL` | sql tests 4 passed (Postgres conformance) |
+| Same with `CLUAIZ_TEST_MYSQL_URL` (MariaDB) | failed to connect, also on the code before this change: `expected to read 4 bytes, got 0 bytes at EOF` (Windows to WSL); not a result of this change |
+
+## How to rerun
+
+1. A Postgres database and two roles (`cluaiz_t94` owner, `cluaiz_reader`), both with a password.
+2. `<home>/config/storage.json`:
+   `{ "stores": { "pg": { "kind": "sql", "url": "postgres://cluaiz_t94:<pw>@<wsl ip>:5432/cluaiz_t94" } }, "default": { "primary": "pg", "local_cache": true, "cache_idle_seconds": 4 } }`
+3. `CLUAIZ_HOME=<home> CLUAIZ_PORT=8011 cluaiz serve`, then
+   `CLUAIZ_HOME=<home> PG_PW=<pw> python scripts/e2e_cache.py` (it stops and starts `postgresql` in WSL).
+
+## Not done in this run
+
+- Users, organisations and activity are not yet written to remote stores.
+- MongoDB keeps the header as a document (with `org_id` and `owner` inside); no server was run.

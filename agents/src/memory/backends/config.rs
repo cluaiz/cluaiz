@@ -120,6 +120,13 @@ pub struct Rule {
     /// The session never leaves this machine
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub never_remote: bool,
+    /// `remote_cache`: with a remote primary, keep a local copy of a session while it is in use
+    /// and remove it once the session is idle and the remote store has every event of it
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub local_cache: Option<bool>,
+    /// Seconds without use after which a cached session is closed (default 1800)
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cache_idle_seconds: Option<u32>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -141,6 +148,8 @@ pub struct Resolved {
     pub primary: String,
     pub replicas: Vec<String>,
     pub assets: Option<String>,
+    /// `remote_cache`: seconds a local copy stays after the last use (remote primaries only)
+    pub cache_idle_seconds: Option<u32>,
 }
 
 pub fn config_path() -> PathBuf {
@@ -209,7 +218,10 @@ impl StorageConfig {
         let primary = rule.primary.clone().or_else(|| base.primary.clone()).unwrap_or_else(|| FILES.to_string());
         let replicas = if rule.primary.is_some() || !rule.replicas.is_empty() || rule.never_remote { rule.replicas.clone() } else { base.replicas.clone() };
         let assets = rule.assets.clone().or_else(|| if rule.primary.is_some() { None } else { base.assets.clone() });
-        let mut resolved = Resolved { primary, replicas, assets };
+        let cache = rule.local_cache.or(base.local_cache).unwrap_or(false);
+        let idle = rule.cache_idle_seconds.or(base.cache_idle_seconds).unwrap_or(super::cache::DEFAULT_IDLE_SECONDS);
+        let remote = self.spec(&primary).is_some_and(|s| !s.is_local());
+        let mut resolved = Resolved { primary, replicas, assets, cache_idle_seconds: (cache && remote && !rule.never_remote).then_some(idle) };
         if rule.never_remote {
             let local = |name: &String| self.spec(name).is_some_and(|s| s.is_local());
             if !local(&resolved.primary) {
@@ -343,6 +355,10 @@ impl Built {
             return Ok(store.clone());
         }
         let mut store = self.primary(&resolved.primary)?;
+        if let Some(idle) = resolved.cache_idle_seconds {
+            let raw = self.named(&resolved.primary)?;
+            store = Arc::new(super::cache::Cached::new(store, raw, Arc::new(SharedFiles), idle));
+        }
         if let Some(assets) = &resolved.assets {
             store = Arc::new(WithAssets { inner: store, blobs: self.blob_store(assets)? });
         }
@@ -498,9 +514,9 @@ mod tests {
     fn test_nearest_rule_wins_and_never_remote_stays_local() {
         let config = config();
         config.check().unwrap();
-        assert_eq!(config.resolve("c", None), Resolved { primary: "files".into(), replicas: vec!["pg".into()], assets: None });
-        assert_eq!(config.resolve("c", Some("p1")), Resolved { primary: "db".into(), replicas: vec![], assets: None });
-        assert_eq!(config.resolve("private", Some("p1")), Resolved { primary: "files".into(), replicas: vec![], assets: None });
+        assert_eq!(config.resolve("c", None), Resolved { primary: "files".into(), replicas: vec!["pg".into()], assets: None, cache_idle_seconds: None });
+        assert_eq!(config.resolve("c", Some("p1")), Resolved { primary: "db".into(), replicas: vec![], assets: None, cache_idle_seconds: None });
+        assert_eq!(config.resolve("private", Some("p1")), Resolved { primary: "files".into(), replicas: vec![], assets: None, cache_idle_seconds: None });
         assert_eq!(StorageConfig::default().resolve("c", None).primary, "files");
     }
 

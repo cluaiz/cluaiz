@@ -3,7 +3,8 @@
 //! placeholders and three column types differ per database.
 //!
 //! Tables (created when missing): `cluaiz_events` (one row per event, key `(session_id, seq)`, unique
-//! `(session_id, id)`), `cluaiz_sessions` (the header as JSON) and `cluaiz_blobs` (bytes by sha256).
+//! `(session_id, id)`), `cluaiz_sessions` (the header as JSON, with its `org_id` and `owner` as columns; Postgres hides other
+//! organisations' rows with row level security) and `cluaiz_blobs` (bytes by sha256).
 
 use super::{block, Backend};
 use crate::memory::events::Event;
@@ -109,9 +110,23 @@ impl SqlBackend {
                 "CREATE TABLE IF NOT EXISTS cluaiz_events (session_id VARCHAR(255) NOT NULL, seq BIGINT NOT NULL, id VARCHAR(160) NOT NULL, ts VARCHAR(40) NOT NULL, kind VARCHAR(64) NOT NULL, body {} NOT NULL, PRIMARY KEY (session_id, seq))",
                 d.text_type()
             ),
-            format!("CREATE TABLE IF NOT EXISTS cluaiz_sessions (session_id VARCHAR(255) NOT NULL PRIMARY KEY, updated VARCHAR(40) NOT NULL, header {} NOT NULL)", d.text_type()),
+            format!("CREATE TABLE IF NOT EXISTS cluaiz_sessions (session_id VARCHAR(255) NOT NULL PRIMARY KEY, org_id VARCHAR(255) NOT NULL, owner VARCHAR(255) NOT NULL, updated VARCHAR(40) NOT NULL, header {} NOT NULL)", d.text_type()),
             format!("CREATE TABLE IF NOT EXISTS cluaiz_blobs (hash CHAR(64) NOT NULL PRIMARY KEY, bytes {} NOT NULL)", d.bytes_type()),
         ];
+        // Postgres: rows of other organisations are hidden from every role but the table owner (the
+        // Engine), so a database role made for one organisation (`SET cluaiz.org_id = 'org_x'`) reads
+        // only that organisation's sessions and events
+        let mut statements = statements;
+        if d == Dialect::Postgres {
+            statements.extend([
+                "ALTER TABLE cluaiz_sessions ENABLE ROW LEVEL SECURITY".to_string(),
+                "ALTER TABLE cluaiz_events ENABLE ROW LEVEL SECURITY".to_string(),
+                "DROP POLICY IF EXISTS cluaiz_org ON cluaiz_sessions".to_string(),
+                "CREATE POLICY cluaiz_org ON cluaiz_sessions USING (org_id = current_setting('cluaiz.org_id', true))".to_string(),
+                "DROP POLICY IF EXISTS cluaiz_org ON cluaiz_events".to_string(),
+                "CREATE POLICY cluaiz_org ON cluaiz_events USING (EXISTS (SELECT 1 FROM cluaiz_sessions s WHERE s.session_id = cluaiz_events.session_id AND s.org_id = current_setting('cluaiz.org_id', true)))".to_string(),
+            ]);
+        }
         let pool = self.pool.clone();
         block(async move {
             for sql in statements {
@@ -218,12 +233,13 @@ impl Backend for SqlBackend {
     fn put_header(&self, header: &SessionHeader) -> Result<()> {
         let d = self.dialect;
         let delete = format!("DELETE FROM cluaiz_sessions WHERE session_id = {}", d.p(1));
-        let insert = format!("INSERT INTO cluaiz_sessions (session_id, updated, header) VALUES ({}, {}, {})", d.p(1), d.p(2), d.p(3));
+        let insert = format!("INSERT INTO cluaiz_sessions (session_id, org_id, owner, updated, header) VALUES ({}, {}, {}, {}, {})", d.p(1), d.p(2), d.p(3), d.p(4), d.p(5));
         let (pool, id, updated, body) = (self.pool.clone(), header.id.clone(), header.updated.clone(), serde_json::to_string(header)?);
+        let (org, owner) = (crate::memory::directory::org_of(header), crate::memory::directory::owner_of(header).to_string());
         block(async move {
             let mut tx = pool.begin().await?;
             sqlx::query(&delete).bind(id.clone()).execute(&mut *tx).await?;
-            sqlx::query(&insert).bind(id).bind(updated).bind(body).execute(&mut *tx).await?;
+            sqlx::query(&insert).bind(id).bind(org).bind(owner).bind(updated).bind(body).execute(&mut *tx).await?;
             tx.commit().await
         })
         .context("Could not write the session header")

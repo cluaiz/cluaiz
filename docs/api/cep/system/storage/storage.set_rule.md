@@ -62,4 +62,4 @@ errors:
 
 # storage.set_rule
 
-Sets which stores keep chats: the Engine default, the chats of one project, or one chat; the nearest rule wins. A rule names a `primary`, any number of `replicas`, an `assets` store for blobs, or `never_remote: true` (the chat stays on this machine: only files and SQLite). A remote primary always gets a local outbox, so a network drop never blocks or loses a message. `rule: null` removes a project or chat rule.
+Sets which stores keep chats: the Engine default, the chats of one project, or one chat; the nearest rule wins. A rule names a `primary`, any number of `replicas`, an `assets` store for blobs, or `never_remote: true` (the chat stays on this machine: only files and SQLite). With a remote primary, `local_cache: true` keeps a local copy of a session while it is used and removes it after `cache_idle_seconds` (default 1800) without use, once the remote store has every event. A remote primary always gets a local outbox, so a network drop never blocks or loses a message. `rule: null` removes a project or chat rule.
