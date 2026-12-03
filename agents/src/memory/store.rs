@@ -135,8 +135,8 @@ pub trait EventStore: Send + Sync {
         Ok(Arc::new(self.read(chat)?))
     }
     /// Stores bytes by content; returns the reference (`sha256:<hex>`)
-    fn put_blob(&self, bytes: &[u8]) -> Result<String>;
-    fn get_blob(&self, reference: &str) -> Result<Vec<u8>>;
+    fn put_blob(&self, chat: &str, bytes: &[u8]) -> Result<String>;
+    fn get_blob(&self, chat: &str, reference: &str) -> Result<Vec<u8>>;
     /// Removes the chat's log and header (blobs are shared by content and stay)
     fn delete_chat(&self, chat: &str) -> Result<DeleteReport>;
     /// The last `limit` events before `before_seq` (the newest when `None`), oldest first. A backend
@@ -332,11 +332,11 @@ impl JsonlStore {
     }
 
     /// Large string fields go into blobs: `{"blob": "sha256:…", "size": n}`
-    fn move_large_fields(&self, event: &mut NewEvent) -> Result<()> {
+    fn move_large_fields(&self, chat: &str, event: &mut NewEvent) -> Result<()> {
         for value in event.data.values_mut() {
             if let Value::String(text) = value {
                 if text.len() > BLOB_BYTES {
-                    let reference = self.put_blob(text.as_bytes())?;
+                    let reference = self.put_blob(chat, text.as_bytes())?;
                     *value = serde_json::json!({ "blob": reference, "size": text.len() });
                 }
             }
@@ -483,7 +483,7 @@ impl EventStore for JsonlStore {
                     tracing::warn!("⚠️ [Memory] Field '{}' of a '{}' event dropped (reserved)", reserved, new.kind);
                 }
             }
-            self.move_large_fields(&mut new)?;
+            self.move_large_fields(chat, &mut new)?;
             ready.push(Event {
                 v: EVENT_VERSION,
                 id: new.event_id(),
@@ -577,9 +577,9 @@ impl EventStore for JsonlStore {
         Ok(log)
     }
 
-    fn put_blob(&self, bytes: &[u8]) -> Result<String> {
+    fn put_blob(&self, chat: &str, bytes: &[u8]) -> Result<String> {
         let hex = format!("{:x}", Sha256::digest(bytes));
-        let path = self.blob_path(&hex);
+        let path = self.chat_dir(chat).join("blobs").join(&hex);
         if !path.exists() {
             std::fs::create_dir_all(path.parent().context("blob folder")?)?;
             let temp = path.with_extension("part");
@@ -589,10 +589,15 @@ impl EventStore for JsonlStore {
         Ok(format!("sha256:{hex}"))
     }
 
-    fn get_blob(&self, reference: &str) -> Result<Vec<u8>> {
+    fn get_blob(&self, chat: &str, reference: &str) -> Result<Vec<u8>> {
         let hex = reference.strip_prefix("sha256:").context("not a blob reference")?;
         anyhow::ensure!(hex.len() == 64 && hex.chars().all(|c| c.is_ascii_hexdigit()), "not a blob reference");
-        Ok(std::fs::read(self.blob_path(hex))?)
+        // The chat's own blobs; a chat logged before blobs moved into chats finds its blob in the
+        // old shared folder
+        match std::fs::read(self.chat_dir(chat).join("blobs").join(hex)) {
+            Ok(bytes) => Ok(bytes),
+            Err(_) => Ok(std::fs::read(self.blob_path(hex))?),
+        }
     }
 
     fn delete_chat(&self, chat: &str) -> Result<DeleteReport> {
@@ -730,8 +735,8 @@ pub(crate) mod tests {
         let big = "x".repeat(BLOB_BYTES + 1);
         let stored = store.append(chat, vec![NewEvent::new("tool_result", json!({ "result": big }))]).unwrap();
         let reference = stored[0].data["result"]["blob"].as_str().unwrap().to_string();
-        assert_eq!(store.get_blob(&reference).unwrap(), big.as_bytes());
-        assert!(store.get_blob("sha256:../../etc").is_err());
+        assert_eq!(store.get_blob(chat, &reference).unwrap(), big.as_bytes());
+        assert!(store.get_blob(chat, "sha256:../../etc").is_err());
         // Other chats are apart; deleting removes the log
         assert!(store.read("other-chat").unwrap().events.is_empty());
         assert!(store.delete_chat(chat).unwrap().files >= 1);

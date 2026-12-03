@@ -87,8 +87,8 @@ impl Shared {
         let events: Vec<Event> = self.primary.read_page(chat, None, (last - have) as usize)?.events.into_iter().filter(|e| e.seq > have).collect();
         for event in &events {
             for reference in blob_refs(event) {
-                if replica.get_blob(&reference).is_err() {
-                    replica.put_blob(&self.primary.get_blob(&reference)?)?;
+                if replica.get_blob(chat, &reference).is_err() {
+                    replica.put_blob(chat, &self.primary.get_blob(chat, &reference)?)?;
                 }
             }
         }
@@ -202,11 +202,11 @@ impl EventStore for Mirror {
     fn read_page(&self, chat: &str, before_seq: Option<u64>, limit: usize) -> Result<Page> {
         self.shared.primary.read_page(chat, before_seq, limit)
     }
-    fn put_blob(&self, bytes: &[u8]) -> Result<String> {
-        self.shared.primary.put_blob(bytes)
+    fn put_blob(&self, chat: &str, bytes: &[u8]) -> Result<String> {
+        self.shared.primary.put_blob(chat, bytes)
     }
-    fn get_blob(&self, reference: &str) -> Result<Vec<u8>> {
-        self.shared.primary.get_blob(reference)
+    fn get_blob(&self, chat: &str, reference: &str) -> Result<Vec<u8>> {
+        self.shared.primary.get_blob(chat, reference)
     }
     fn delete_chat(&self, chat: &str) -> Result<DeleteReport> {
         let report = self.shared.primary.delete_chat(chat)?;

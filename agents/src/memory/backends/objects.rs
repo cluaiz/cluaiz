@@ -68,7 +68,7 @@ mod tests {
         let reference = written[0].data["result"]["blob"].as_str().unwrap();
         let (_, hex) = blob_reference(big.as_bytes());
         assert_eq!(blobs.get(&hex).unwrap().unwrap(), big.as_bytes());
-        assert_eq!(store.get_blob(reference).unwrap(), big.as_bytes());
+        assert_eq!(store.get_blob("c", reference).unwrap(), big.as_bytes());
         // The events store got the reference, not the bytes
         assert!(!events_root.join("blobs").exists());
         assert!(blobs.get(&"0".repeat(64)).unwrap().is_none());

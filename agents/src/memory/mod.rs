@@ -7,7 +7,14 @@
 //!   chats/<chat>/events-0001.jsonl.zst   closed segments
 //!   chats/<chat>/chat.json               header: title, project_id, created, updated, last_seq
 //!   chats/<chat>/ledger.json             what the Engine added to each turn (lifecycle::ledger)
-//!   blobs/<sha256[0..2]>/<sha256>        large payloads (tool outputs over 8 KB)
+//!   chats/<chat>/blobs/<sha256>          this chat's large payloads and attachments
+//!   chats/<chat>/kv/memory.*             this chat's saved KV cache (runtime chat_memory; local only)
+//!   chats/<chat>/checkpoints/            file checkpoints of an agent conversation (cmd agent)
+//! ```
+//!
+//! One chat, one folder: deleting a chat deletes its folder. Blobs of chats logged before blobs
+//! moved into chats are still read from the old shared `blobs/<sha256[0..2]>/<sha256>`.
+//! ```text
 //! ```
 
 pub mod app_messages;
@@ -24,7 +31,6 @@ pub use events::{Event, NewEvent};
 pub use external::{is_external, register_external, store_for};
 pub use store::{ChatFilter, ChatHeader, DeleteReport, EventStore, HeaderChange, JsonlStore, Page, ReadLog};
 
-use std::hash::{Hash, Hasher};
 use std::path::PathBuf;
 
 /// `<CLUAIZ_HOME>/memory`
@@ -34,15 +40,7 @@ pub fn memory_root() -> PathBuf {
 
 /// Folder name for a chat id: the id itself when it is a plain name, else its hash
 pub fn chat_stem(chat_id: &str) -> String {
-    let plain = !chat_id.is_empty()
-        && chat_id.len() <= 64
-        && chat_id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_');
-    if plain {
-        return chat_id.to_owned();
-    }
-    let mut hasher = std::collections::hash_map::DefaultHasher::new();
-    chat_id.hash(&mut hasher);
-    format!("chat-{:016x}", hasher.finish())
+    cluaiz_core::chat_stem(chat_id)
 }
 
 /// Headers of every stored chat across the configured stores (each chat once, the newest header

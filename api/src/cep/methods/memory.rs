@@ -235,17 +235,17 @@ pub fn register(registry: &mut Registry<CallCtx>) {
             |_: CallCtx, _: Call, p: ChatId| async move {
                 let chat = p.chat_id;
                 let events = cluaiz_agents::memory::store_for(&chat).delete_chat(&chat).map_err(log_error)?;
-                cluaiz_agents::ChatLedger::delete(&chat);
+                // The saved KV first: the ledger removes the chat's whole folder, KV included
                 let kv = cluaiz_runtime::chat_memory::delete(&chat);
+                cluaiz_agents::ChatLedger::delete(&chat);
                 recall::forget(&chat);
                 cluaiz_agents::memory::external::forget_external(&chat);
                 authorize::forget(&chat);
                 context_plan::forget_reports(&chat);
-                // Shared blobs stay (they are stored by content); an empty chat folder goes
-                let folder = cluaiz_agents::memory::memory_root().join("chats").join(cluaiz_agents::memory::chat_stem(&chat));
-                let folder_left = folder.exists() && std::fs::read_dir(&folder).map(|mut d| d.next().is_some()).unwrap_or(false);
-                if folder.exists() && !folder_left {
-                    let _ = std::fs::remove_dir(&folder);
+                // Everything else of the chat is in its folder (blobs, saved KV, agent checkpoints)
+                let folder = cluaiz_core::EnvironmentManager::current().chat_dir(&chat);
+                if folder.exists() {
+                    let _ = std::fs::remove_dir_all(&folder);
                 }
                 Ok(json!({
                     "chat_id": chat,

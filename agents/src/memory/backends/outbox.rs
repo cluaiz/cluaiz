@@ -176,7 +176,7 @@ impl Shared {
             for reference in blob_refs(event) {
                 let path = self.blob_path(blob_hex(&reference)?);
                 if let Ok(bytes) = std::fs::read(&path) {
-                    self.remote.put_blob(&bytes)?;
+                    self.remote.put_blob(chat, &bytes)?;
                 }
             }
         }
@@ -337,15 +337,15 @@ impl EventStore for Outbox {
         Ok(page)
     }
 
-    fn put_blob(&self, bytes: &[u8]) -> Result<String> {
-        self.shared.remote(|r| r.put_blob(bytes))
+    fn put_blob(&self, chat: &str, bytes: &[u8]) -> Result<String> {
+        self.shared.remote(|r| r.put_blob(chat, bytes))
     }
 
-    fn get_blob(&self, reference: &str) -> Result<Vec<u8>> {
+    fn get_blob(&self, chat: &str, reference: &str) -> Result<Vec<u8>> {
         if let Ok(bytes) = std::fs::read(self.shared.blob_path(blob_hex(reference)?)) {
             return Ok(bytes);
         }
-        self.shared.remote(|r| r.get_blob(reference))
+        self.shared.remote(|r| r.get_blob(chat, reference))
     }
 
     fn delete_chat(&self, chat: &str) -> Result<DeleteReport> {
@@ -425,13 +425,13 @@ mod tests {
             self.check()?;
             self.inner.read_page(chat, before, limit)
         }
-        fn put_blob(&self, bytes: &[u8]) -> Result<String> {
+        fn put_blob(&self, chat: &str, bytes: &[u8]) -> Result<String> {
             self.check()?;
-            self.inner.put_blob(bytes)
+            self.inner.put_blob(chat, bytes)
         }
-        fn get_blob(&self, reference: &str) -> Result<Vec<u8>> {
+        fn get_blob(&self, chat: &str, reference: &str) -> Result<Vec<u8>> {
             self.check()?;
-            self.inner.get_blob(reference)
+            self.inner.get_blob(chat, reference)
         }
         fn delete_chat(&self, chat: &str) -> Result<DeleteReport> {
             self.inner.delete_chat(chat)
@@ -484,7 +484,7 @@ mod tests {
         assert_eq!(events.iter().map(|e| e.seq).collect::<Vec<_>>(), [1, 2, 3]);
         assert_eq!(events[1].id, "m2");
         let reference = events[2].data["result"]["blob"].as_str().unwrap();
-        assert_eq!(remote.inner.get_blob(reference).unwrap(), big.as_bytes());
+        assert_eq!(remote.inner.get_blob("c", reference).unwrap(), big.as_bytes());
         assert_eq!(outbox.status().queued_events, 0);
         assert_eq!(remote.inner.header("c").unwrap().unwrap().last_seq, 3);
         let _ = std::fs::remove_dir_all(dir);

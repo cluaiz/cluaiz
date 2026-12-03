@@ -144,8 +144,14 @@ impl EnvironmentManager {
     pub fn stt_models_dir(&self) -> PathBuf {
         self.models_dir().join("stt")
     }
+    /// Where saved KV caches lived before they moved into each chat's folder (`chat_dir`)
     pub fn kv_cache_dir(&self) -> PathBuf {
         self.local_dir.join("kv_cache")
+    }
+    /// One chat's folder: its log, header, blobs, saved KV (`kv/`) and agent checkpoints
+    /// (`checkpoints/`), all in one place: `<home>/memory/chats/<chat>`
+    pub fn chat_dir(&self, chat_id: &str) -> PathBuf {
+        self.global_dir.join("memory").join("chats").join(chat_stem(chat_id))
     }
     pub fn tools_dir(&self) -> PathBuf {
         self.global_dir.join("tools")
@@ -407,4 +413,18 @@ mod bin_tests {
         assert!(!root.join("backups").join("bin-again").exists());
         let _ = std::fs::remove_dir_all(&root);
     }
+}
+
+/// Folder name for a chat id: the id itself when it is a plain name, else its hash
+pub fn chat_stem(chat_id: &str) -> String {
+    use std::hash::{Hash, Hasher};
+    let plain = !chat_id.is_empty()
+        && chat_id.len() <= 64
+        && chat_id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_');
+    if plain {
+        return chat_id.to_owned();
+    }
+    let mut hasher = std::collections::hash_map::DefaultHasher::new();
+    chat_id.hash(&mut hasher);
+    format!("chat-{:016x}", hasher.finish())
 }

@@ -301,7 +301,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                 let bytes = base64::engine::general_purpose::STANDARD.decode(p.base64.trim()).map_err(|e| CepError::invalid_params(format!("`base64`: {e}"), Vec::new(), None))?;
                 let chat = p.chat_id;
                 tokio::task::spawn_blocking(move || {
-                    let reference = store(&chat).put_blob(&bytes).map_err(store_error)?;
+                    let reference = store(&chat).put_blob(&chat, &bytes).map_err(store_error)?;
                     Ok(json!({ "ref": reference, "size": bytes.len() }))
                 })
                 .await
@@ -317,7 +317,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                 use base64::Engine as _;
                 let chat = p.chat_id;
                 let reference = p.reference;
-                tokio::task::spawn_blocking(move || match store(&chat).get_blob(&reference) {
+                tokio::task::spawn_blocking(move || match store(&chat).get_blob(&chat, &reference) {
                     Ok(bytes) => Ok(json!({ "ref": reference, "size": bytes.len(), "base64": base64::engine::general_purpose::STANDARD.encode(&bytes) })),
                     Err(_) => Err(CepError::not_found("blob_not_found", format!("No blob {reference}"))),
                 })

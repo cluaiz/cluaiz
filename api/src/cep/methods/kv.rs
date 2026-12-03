@@ -20,7 +20,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
         .add(
             "kv.status",
             Meta::new(Scope::Read, "Where saved KV caches are kept, the disk they use, and the saved chats (most recently used first)")
-                .example(json!({}), json!({ "directory": "C:/Users/me/.cluaiz/kv_cache/chats", "bytes": 28774640,
+                .example(json!({}), json!({ "directory": "C:/Users/me/.cluaiz/memory/chats", "bytes": 28774640,
                     "chats": [{ "chat_id": "c1", "bytes": 28774640, "tokens": 743, "positions": 743,
                         "model": "C:/Users/me/.cluaiz/models/chat/gemma-4-e4b/gemma-4-E4B-it-Q4_K_M.gguf",
                         "key": "C:/Users/me/.cluaiz/models/chat/gemma-4-e4b/gemma-4-E4B-it-Q4_K_M.gguf|ctx=Auto|ngl=None",

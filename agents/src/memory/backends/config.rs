@@ -279,8 +279,8 @@ impl EventStore for SharedFiles {
         read(chat: &str) -> Result<crate::memory::ReadLog>;
         read_shared(chat: &str) -> Result<Arc<crate::memory::ReadLog>>;
         read_page(chat: &str, before_seq: Option<u64>, limit: usize) -> Result<crate::memory::Page>;
-        put_blob(bytes: &[u8]) -> Result<String>;
-        get_blob(reference: &str) -> Result<Vec<u8>>;
+        put_blob(chat: &str, bytes: &[u8]) -> Result<String>;
+        get_blob(chat: &str, reference: &str) -> Result<Vec<u8>>;
         delete_chat(chat: &str) -> Result<crate::memory::DeleteReport>;
         header(chat: &str) -> Result<Option<crate::memory::ChatHeader>>;
         set_header(chat: &str, change: crate::memory::HeaderChange) -> Result<crate::memory::ChatHeader>;
@@ -367,15 +367,18 @@ impl Built {
     }
 }
 
+/// The chat under which an event store keeps blobs it holds as an assets store
+const ASSETS_CHAT: &str = "_assets";
+
 /// An event store's own blobs used as an assets store
 struct EventStoreBlobs(Arc<dyn EventStore>);
 
 impl BlobStore for EventStoreBlobs {
     fn put(&self, _hex: &str, bytes: &[u8]) -> Result<()> {
-        self.0.put_blob(bytes).map(|_| ())
+        self.0.put_blob(ASSETS_CHAT, bytes).map(|_| ())
     }
     fn get(&self, hex: &str) -> Result<Option<Vec<u8>>> {
-        Ok(self.0.get_blob(&format!("sha256:{hex}")).ok())
+        Ok(self.0.get_blob(ASSETS_CHAT, &format!("sha256:{hex}")).ok())
     }
 }
 

@@ -54,8 +54,9 @@ struct SavedFile {
 impl Checkpoints {
     /// The checkpoints of one conversation, with the ones saved before (after --continue)
     pub fn open(dir: PathBuf) -> Self {
-        if let Some(parent) = dir.parent() {
-            remove_old(parent);
+        // `<home>/memory/chats/<chat>/checkpoints`: the other chats are two levels up
+        if let Some(chats) = dir.parent().and_then(Path::parent) {
+            remove_old(chats);
         }
         let mut done: Vec<Checkpoint> = std::fs::read_dir(&dir)
             .into_iter()
@@ -253,14 +254,14 @@ fn load(folder: &Path) -> Option<Checkpoint> {
     serde_json::from_str(&text).ok()
 }
 
-/// Removes the checkpoint folders of this folder's conversations not touched for KEEP_DAYS
-fn remove_old(sessions: &Path) {
+/// Removes the checkpoints of conversations not touched for KEEP_DAYS (each chat folder's
+/// `checkpoints/`)
+fn remove_old(chats: &Path) {
     let limit = std::time::Duration::from_secs(KEEP_DAYS * 24 * 3600);
-    for entry in std::fs::read_dir(sessions).into_iter().flatten().flatten() {
-        let path = entry.path();
-        let is_checkpoints = path.extension().is_some_and(|ext| ext == "checkpoints") && path.is_dir();
-        let old = entry.metadata().and_then(|meta| meta.modified()).ok().and_then(|time| time.elapsed().ok()).is_some_and(|age| age > limit);
-        if is_checkpoints && old {
+    for entry in std::fs::read_dir(chats).into_iter().flatten().flatten() {
+        let path = entry.path().join("checkpoints");
+        let old = std::fs::metadata(&path).and_then(|meta| meta.modified()).ok().and_then(|time| time.elapsed().ok()).is_some_and(|age| age > limit);
+        if path.is_dir() && old {
             let _ = std::fs::remove_dir_all(path);
         }
     }

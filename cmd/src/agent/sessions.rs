@@ -1,12 +1,19 @@
-//! Saved agent conversations: one JSON file per session under
-//! `~/.cluaiz/sessions/<folder>-<hash>/<id>.json`, rewritten after every request, so `--continue`
-//! and `--resume` can pick a conversation up again. Only text is kept: an attachment is saved as
-//! a short note, not its bytes.
+//! Saved agent conversations. Each conversation is a chat in the Engine's chat store, like a chat of
+//! the App: its messages are `app.message` events (`cluaiz_agents::memory::app_messages`), its header
+//! names it (`app.source: "agent"`, the working folder, the model, the session id), and its file
+//! checkpoints are in the chat's own folder (`<home>/memory/chats/<chat>/checkpoints/`). So
+//! `--continue` and `--resume` pick a conversation up again, and the chat lists, search and storage
+//! rules cover agent conversations too. Only text is kept: an attachment is saved as a short note.
+//!
+//! Conversations saved by older versions (`<home>/sessions/<folder>-<hash>/<id>.json`) are moved
+//! into the chat store the first time sessions are read; the old file goes once its chat is written.
 
 use std::path::{Path, PathBuf};
 
+use cluaiz_agents::memory::{app_messages, store_for, HeaderChange};
 use cluaiz_core::{media::PreparedPart, ChatMessage};
 use serde::{Deserialize, Serialize};
+use serde_json::{json, Value};
 
 #[derive(Serialize, Deserialize)]
 pub struct Saved {
@@ -25,24 +32,21 @@ pub struct SavedMessage {
     pub text: String,
 }
 
-/// Sessions of one working folder
-fn dir_for(folder: &Path) -> PathBuf {
-    use std::hash::{Hash, Hasher};
-    let mut hasher = std::collections::hash_map::DefaultHasher::new();
-    folder.to_string_lossy().to_lowercase().hash(&mut hasher);
-    let name: String = folder
-        .file_name()
-        .map(|n| n.to_string_lossy().chars().filter(|c| c.is_alphanumeric() || *c == '-' || *c == '_').collect())
-        .unwrap_or_default();
-    cluaiz_core::EnvironmentManager::current()
-        .config_dir()
-        .with_file_name("sessions")
-        .join(format!("{}-{:08x}", name, hasher.finish() as u32))
+/// How a working folder is compared: case and separators do not matter
+fn folder_key(folder: &Path) -> String {
+    folder.to_string_lossy().trim_start_matches(r"\\?\").trim_end_matches(['/', '\\']).replace('\\', "/").to_lowercase()
 }
 
-/// Where the checkpoints of session `id` are saved (agent/checkpoints.rs)
+/// The chat id of session `id` in `folder`: the id, and a hash of the folder (two folders may start
+/// a session in the same second)
+fn chat_of(folder: &Path, id: &str) -> String {
+    let hash = folder_key(folder).bytes().fold(0xcbf2_9ce4_8422_2325_u64, |h, b| (h ^ u64::from(b)).wrapping_mul(0x0000_0100_0000_01b3));
+    format!("agent-{id}-{:08x}", hash as u32)
+}
+
+/// Where the checkpoints of session `id` are saved (agent/checkpoints.rs): in its chat's folder
 pub fn checkpoints_dir(folder: &Path, id: &str) -> PathBuf {
-    dir_for(folder).join(format!("{id}.checkpoints"))
+    cluaiz_core::EnvironmentManager::current().chat_dir(&chat_of(folder, id)).join("checkpoints")
 }
 
 /// A new session id: the start time, sortable
@@ -50,55 +54,71 @@ pub fn new_id() -> String {
     chrono::Local::now().format("%Y%m%d-%H%M%S").to_string()
 }
 
-pub fn save(folder: &Path, id: &str, model: &str, history: &[ChatMessage<Vec<PreparedPart>>]) -> std::io::Result<()> {
-    let messages: Vec<SavedMessage> = history
+fn text_of(message: &ChatMessage<Vec<PreparedPart>>) -> String {
+    message
+        .content
         .iter()
-        .map(|message| SavedMessage {
-            role: message.role.clone(),
-            text: message
-                .content
-                .iter()
-                .map(|part| match part {
-                    PreparedPart::Text { text } => text.as_str(),
-                    _ => "[attachment not saved]",
-                })
-                .collect::<Vec<_>>()
-                .join("\n"),
+        .map(|part| match part {
+            PreparedPart::Text { text } => text.as_str(),
+            _ => "[attachment not saved]",
         })
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+/// Writes a saved conversation into the chat store: only new and changed messages become events
+fn write(saved: &Saved) -> anyhow::Result<()> {
+    let chat = chat_of(Path::new(&saved.folder), &saved.id);
+    let store = store_for(&chat);
+    let wanted: Vec<Value> = saved.messages.iter().enumerate().map(|(i, m)| json!({ "id": format!("m{i}"), "role": m.role, "text": m.text })).collect();
+    let current = app_messages::fold(&store.read_shared(&chat)?.events);
+    let changes = app_messages::changes(&current, &wanted, true).map_err(anyhow::Error::msg)?;
+    store.append(&chat, changes)?;
+    store.sync(&chat)?;
+    let app = json!({ "source": "agent", "folder": saved.folder, "folder_key": folder_key(Path::new(&saved.folder)), "model": saved.model, "session": saved.id });
+    let header = store.header(&chat)?;
+    let title = header.as_ref().and_then(|h| h.title.clone()).filter(|t| !t.is_empty()).unwrap_or_else(|| saved.title.clone());
+    store.set_header(&chat, HeaderChange { title: Some(Some(title)), app: Some(Some(app)), ..Default::default() })?;
+    Ok(())
+}
+
+pub fn save(folder: &Path, id: &str, model: &str, history: &[ChatMessage<Vec<PreparedPart>>]) -> std::io::Result<()> {
+    let messages: Vec<SavedMessage> = history.iter().map(|m| SavedMessage { role: m.role.clone(), text: text_of(m) }).collect();
+    let title = messages.iter().find(|m| m.role == "user").map(|m| m.text.lines().next().unwrap_or_default().chars().take(60).collect()).unwrap_or_default();
+    // Without the `\\?\` prefix a canonical Windows path carries
+    let shown = folder.display().to_string();
+    let shown = shown.strip_prefix(r"\\?\").map(str::to_string).unwrap_or(shown);
+    let saved = Saved { id: id.to_owned(), folder: shown, model: model.to_owned(), updated: String::new(), title, messages };
+    write(&saved).map_err(std::io::Error::other)
+}
+
+/// A saved conversation from the chat store
+fn read(chat: &str, header: &cluaiz_agents::memory::ChatHeader) -> Option<Saved> {
+    let app = header.app.as_ref()?;
+    let store = store_for(chat);
+    let messages = app_messages::fold(&store.read_shared(chat).ok()?.events)
+        .iter()
+        .map(|m| SavedMessage { role: m["role"].as_str().unwrap_or("user").to_string(), text: m["text"].as_str().unwrap_or_default().to_string() })
         .collect();
-    // A session keeps its first title (after /compact the first message is the summary)
-    let title = load(folder, Some(id))
-        .map(|saved| saved.title)
-        .filter(|title| !title.is_empty())
-        .or_else(|| {
-            messages
-                .iter()
-                .find(|m| m.role == "user")
-                .map(|m| m.text.lines().next().unwrap_or_default().chars().take(60).collect())
-        })
-        .unwrap_or_default();
-    let saved = Saved {
-        id: id.to_owned(),
-        folder: folder.display().to_string(),
-        model: model.to_owned(),
-        updated: chrono::Local::now().format("%Y-%m-%d %H:%M").to_string(),
-        title,
+    let updated = chrono::DateTime::parse_from_rfc3339(&header.updated).map(|t| t.with_timezone(&chrono::Local).format("%Y-%m-%d %H:%M").to_string()).unwrap_or_default();
+    Some(Saved {
+        id: app["session"].as_str()?.to_string(),
+        folder: app["folder"].as_str().unwrap_or_default().trim_start_matches(r"\\?\").to_string(),
+        model: app["model"].as_str().unwrap_or_default().to_string(),
+        updated,
+        title: header.title.clone().unwrap_or_default(),
         messages,
-    };
-    let dir = dir_for(folder);
-    std::fs::create_dir_all(&dir)?;
-    let json = serde_json::to_string_pretty(&saved).map_err(std::io::Error::other)?;
-    std::fs::write(dir.join(format!("{id}.json")), json)
+    })
 }
 
 /// The sessions of this folder, newest first
 pub fn list(folder: &Path) -> Vec<Saved> {
-    let mut all: Vec<Saved> = std::fs::read_dir(dir_for(folder))
-        .into_iter()
-        .flatten()
-        .flatten()
-        .filter_map(|entry| std::fs::read_to_string(entry.path()).ok())
-        .filter_map(|text| serde_json::from_str(&text).ok())
+    migrate_old();
+    let key = folder_key(folder);
+    let mut all: Vec<Saved> = cluaiz_agents::memory::all_chats(None)
+        .iter()
+        .filter(|h| h.app.as_ref().is_some_and(|a| a["source"] == "agent" && a["folder_key"] == key.as_str()))
+        .filter_map(|h| read(&h.id, h))
         .collect();
     all.sort_by(|a, b| b.id.cmp(&a.id));
     all
@@ -117,30 +137,64 @@ pub fn history(saved: &Saved) -> Vec<ChatMessage<Vec<PreparedPart>>> {
         .collect()
 }
 
+/// Moves conversations of older versions (`<home>/sessions/`) into the chat store, once per process
+fn migrate_old() {
+    static DONE: std::sync::Once = std::sync::Once::new();
+    DONE.call_once(|| {
+        let root = cluaiz_core::EnvironmentManager::current().config_dir().with_file_name("sessions");
+        let Ok(folders) = std::fs::read_dir(&root) else { return };
+        let mut moved = 0;
+        for dir in folders.flatten().map(|e| e.path()).filter(|p| p.is_dir()) {
+            for file in std::fs::read_dir(&dir).into_iter().flatten().flatten().map(|e| e.path()) {
+                if file.extension().is_none_or(|x| x != "json") {
+                    continue;
+                }
+                let Some(saved) = std::fs::read_to_string(&file).ok().and_then(|t| serde_json::from_str::<Saved>(&t).ok()) else { continue };
+                let chat = chat_of(Path::new(&saved.folder), &saved.id);
+                if let Err(e) = write(&saved) {
+                    tracing::warn!("⚠️ [Agent] Session {} not moved into the chat store: {:#}", file.display(), e);
+                    continue;
+                }
+                // The time it was saved, not the time it was moved
+                if let Ok(Some(mut header)) = store_for(&chat).header(&chat) {
+                    if let Ok(time) = chrono::NaiveDateTime::parse_from_str(&saved.updated, "%Y-%m-%d %H:%M") {
+                        if let Some(local) = time.and_local_timezone(chrono::Local).single() {
+                            header.updated = local.with_timezone(&chrono::Utc).to_rfc3339_opts(chrono::SecondsFormat::Millis, true);
+                            let _ = store_for(&chat).put_header(&header);
+                        }
+                    }
+                }
+                let old_checkpoints = file.with_extension("checkpoints");
+                if old_checkpoints.is_dir() {
+                    let target = checkpoints_dir(Path::new(&saved.folder), &saved.id);
+                    if let Some(parent) = target.parent() {
+                        let _ = std::fs::create_dir_all(parent);
+                    }
+                    if !target.exists() && std::fs::rename(&old_checkpoints, &target).is_err() {
+                        continue;
+                    }
+                }
+                if std::fs::remove_file(&file).is_ok() {
+                    moved += 1;
+                }
+            }
+            let _ = std::fs::remove_dir(&dir);
+        }
+        let _ = std::fs::remove_dir(&root);
+        if moved > 0 {
+            tracing::info!("💬 [Agent] Moved {} saved conversation(s) into the chat store", moved);
+        }
+    });
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
     #[test]
-    fn a_session_is_saved_listed_and_loaded_again() {
-        let home = std::env::temp_dir().join(format!("cluaiz-sessions-{}", std::process::id()));
-        let folder = home.join("project");
-        std::fs::create_dir_all(&folder).unwrap();
-        let history = vec![
-            ChatMessage { role: "user".into(), content: vec![PreparedPart::Text { text: "fix calc.py\nplease".into() }] },
-            ChatMessage { role: "assistant".into(), content: vec![PreparedPart::Text { text: "Done.".into() }] },
-        ];
-        // The saved file is plain JSON: round trip through the same functions
-        let dir = dir_for(&folder);
-        let _ = std::fs::remove_dir_all(&dir);
-        save(&folder, "20261031-120000", "m", &history).unwrap();
-        save(&folder, "20261031-130000", "m", &history[..1]).unwrap();
-        let newest = load(&folder, None).unwrap();
-        assert_eq!(newest.id, "20261031-130000");
-        assert_eq!(newest.title, "fix calc.py");
-        let older = load(&folder, Some("20261031-120000")).unwrap();
-        assert_eq!(super::history(&older).len(), 2);
-        let _ = std::fs::remove_dir_all(&dir);
-        let _ = std::fs::remove_dir_all(&home);
+    fn chat_ids_differ_by_folder_and_spelling_does_not_matter() {
+        assert_eq!(chat_of(Path::new("C:\\Work\\App"), "1"), chat_of(Path::new("c:/work/app/"), "1"));
+        assert_ne!(chat_of(Path::new("C:\\Work\\App"), "1"), chat_of(Path::new("C:\\Work\\Web"), "1"));
+        assert!(chat_of(Path::new("C:\\Work\\App"), "20261031-120000").len() <= 64);
     }
 }

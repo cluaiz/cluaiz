@@ -67,7 +67,7 @@ impl EventStore for MemStore {
             for value in new.data.values_mut() {
                 if let serde_json::Value::String(text) = value {
                     if text.len() > super::store::BLOB_BYTES {
-                        let reference = self.put_blob(text.as_bytes())?;
+                        let reference = self.put_blob(chat, text.as_bytes())?;
                         *value = serde_json::json!({ "blob": reference, "size": text.len() });
                     }
                 }
@@ -109,14 +109,14 @@ impl EventStore for MemStore {
         Ok(ReadLog { events, skipped_lines: 0 })
     }
 
-    fn put_blob(&self, bytes: &[u8]) -> Result<String> {
+    fn put_blob(&self, _chat: &str, bytes: &[u8]) -> Result<String> {
         use sha2::{Digest, Sha256};
         let reference = format!("sha256:{:x}", Sha256::digest(bytes));
         self.blobs.lock().unwrap_or_else(|e| e.into_inner()).insert(reference.clone(), bytes.to_vec());
         Ok(reference)
     }
 
-    fn get_blob(&self, reference: &str) -> Result<Vec<u8>> {
+    fn get_blob(&self, _chat: &str, reference: &str) -> Result<Vec<u8>> {
         self.blobs.lock().unwrap_or_else(|e| e.into_inner()).get(reference).cloned().ok_or_else(|| anyhow::anyhow!("no such blob"))
     }
 
@@ -241,10 +241,10 @@ impl EventStore for Unavailable {
     fn read(&self, _: &str) -> Result<ReadLog> {
         self.fail()
     }
-    fn put_blob(&self, _: &[u8]) -> Result<String> {
+    fn put_blob(&self, _: &str, _: &[u8]) -> Result<String> {
         self.fail()
     }
-    fn get_blob(&self, _: &str) -> Result<Vec<u8>> {
+    fn get_blob(&self, _: &str, _: &str) -> Result<Vec<u8>> {
         self.fail()
     }
     fn delete_chat(&self, _: &str) -> Result<DeleteReport> {

@@ -162,7 +162,7 @@ impl<B: Backend> EventStore for Generic<B> {
             for reserved in ["v", "id", "chat", "seq", "ts", "kind"] {
                 new.data.remove(reserved);
             }
-            move_large_fields(&mut new, &|bytes| self.put_blob(bytes))?;
+            move_large_fields(&mut new, &|bytes| self.put_blob(chat, bytes))?;
             ready.push(Event {
                 v: EVENT_VERSION,
                 id: new.event_id(),
@@ -216,13 +216,13 @@ impl<B: Backend> EventStore for Generic<B> {
         self.backend.page(chat, before_seq, limit)
     }
 
-    fn put_blob(&self, bytes: &[u8]) -> Result<String> {
+    fn put_blob(&self, _chat: &str, bytes: &[u8]) -> Result<String> {
         let (reference, hex) = blob_reference(bytes);
         self.backend.put_blob(&hex, bytes)?;
         Ok(reference)
     }
 
-    fn get_blob(&self, reference: &str) -> Result<Vec<u8>> {
+    fn get_blob(&self, _chat: &str, reference: &str) -> Result<Vec<u8>> {
         self.backend.get_blob(blob_hex(reference)?)?.context("no such blob")
     }
 
@@ -270,7 +270,7 @@ pub struct WithAssets {
 impl EventStore for WithAssets {
     fn append(&self, chat: &str, mut events: Vec<NewEvent>) -> Result<Vec<Event>> {
         for event in &mut events {
-            move_large_fields(event, &|bytes| self.put_blob(bytes))?;
+            move_large_fields(event, &|bytes| self.put_blob(chat, bytes))?;
         }
         self.inner.append(chat, events)
     }
@@ -292,15 +292,15 @@ impl EventStore for WithAssets {
     fn read_page(&self, chat: &str, before_seq: Option<u64>, limit: usize) -> Result<Page> {
         self.inner.read_page(chat, before_seq, limit)
     }
-    fn put_blob(&self, bytes: &[u8]) -> Result<String> {
+    fn put_blob(&self, _chat: &str, bytes: &[u8]) -> Result<String> {
         let (reference, hex) = blob_reference(bytes);
         self.blobs.put(&hex, bytes)?;
         Ok(reference)
     }
-    fn get_blob(&self, reference: &str) -> Result<Vec<u8>> {
+    fn get_blob(&self, chat: &str, reference: &str) -> Result<Vec<u8>> {
         match self.blobs.get(blob_hex(reference)?)? {
             Some(bytes) => Ok(bytes),
-            None => self.inner.get_blob(reference),
+            None => self.inner.get_blob(chat, reference),
         }
     }
     fn delete_chat(&self, chat: &str) -> Result<DeleteReport> {
@@ -327,9 +327,9 @@ pub fn copy_chat(from: &dyn EventStore, to: &dyn EventStore, chat: &str) -> Resu
     let events: Vec<Event> = from.read(chat)?.events.into_iter().filter(|e| e.seq > have).collect();
     for event in &events {
         for reference in blob_refs(event) {
-            if to.get_blob(&reference).is_err() {
-                let bytes = from.get_blob(&reference)?;
-                to.put_blob(&bytes)?;
+            if to.get_blob(chat, &reference).is_err() {
+                let bytes = from.get_blob(chat, &reference)?;
+                to.put_blob(chat, &bytes)?;
             }
         }
     }
@@ -413,7 +413,7 @@ pub(crate) mod tests {
         assert_eq!(copy_chat(&from, &to, "c").unwrap(), 0);
         let event = &to.read("c").unwrap().events[0];
         let reference = event.data["result"]["blob"].as_str().unwrap();
-        assert_eq!(to.get_blob(reference).unwrap(), big.as_bytes());
+        assert_eq!(to.get_blob("c", reference).unwrap(), big.as_bytes());
         assert_eq!(to.header("c").unwrap().unwrap().title.as_deref(), Some("T"));
     }
 }

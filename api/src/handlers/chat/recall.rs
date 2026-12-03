@@ -70,7 +70,7 @@ fn messages(chat: &str, log: &cluaiz_agents::memory::ReadLog) -> Logged {
                     Some(Value::Object(blob)) => blob
                         .get("blob")
                         .and_then(Value::as_str)
-                        .and_then(|reference| store.get_blob(reference).ok())
+                        .and_then(|reference| store.get_blob(chat, reference).ok())
                         .map(|bytes| String::from_utf8_lossy(&bytes).into_owned())
                         .unwrap_or_default(),
                     _ => String::new(),

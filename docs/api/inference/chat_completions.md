@@ -607,7 +607,7 @@ In a chat with `session_id` (not `temporary_chat`), the Engine keeps an append-o
 | `approval` | The user's decision on a tool call that needed approval (`ok`, `reason`) |
 | `context_edit` | `load_tool`, `unload_tool`, `find_tools` calls and compactions |
 
-Messages are matched by position and by the optional `messages[].id` (else a hash of role and text). OpenAI `tool_calls` and `tool_call_id` on messages are accepted and logged as sent. String fields over 8 KB are stored once under `<CLUAIZ_HOME>/memory/blobs/` and referenced from the event; the log is closed and compressed (zstd) every 8 MB. Each event is written when it happens and the file is flushed to disk at the end of every answer; a line cut by a crash is skipped and reported when the log is read.
+Messages are matched by position and by the optional `messages[].id` (else a hash of role and text). OpenAI `tool_calls` and `tool_call_id` on messages are accepted and logged as sent. String fields over 8 KB are stored once in the chat's folder (`<CLUAIZ_HOME>/memory/chats/<chat>/blobs/`) and referenced from the event; the log is closed and compressed (zstd) every 8 MB. Each event is written when it happens and the file is flushed to disk at the end of every answer; a line cut by a crash is skipped and reported when the log is read.
 
 With `history: "engine"` the client sends only the new messages, and the Engine puts the logged transcript in front of them.
 

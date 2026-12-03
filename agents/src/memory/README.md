@@ -160,6 +160,7 @@ preferences that outlive a chat); **embeddings** of notes and project facts made
 | A replica's own last seq is its cursor | nothing else to save or repair; a replica that was down catches up (`test_one_chat_in_three_replicas_and_a_late_one_catches_up`) | a cursor file per replica |
 | The App's messages are events in the chat's log | one place for the chat; the old App file copy rewrote the whole chat on every message | a second store for the App |
 | Pages read the open segment backwards in 256 KiB chunks | opening the last page costs the same at 1,000 and 1,000,000 events (`test_a_million_events_open_and_append_stay_flat`: 21 ms and 39 ms) | parse the whole open segment (1 s at 8 MiB in a debug build) |
+| One folder per chat: log, header, ledger, `blobs/`, `kv/` (saved KV), `checkpoints/` (agent) | the owner's rule (2026-12-03): nothing of a chat scattered across `memory/blobs`, `kv_cache/chats` and `sessions/`; deleting a chat deletes its folder (run 91: `memory.delete` removed log, ledger and 70 MB of KV) | shared content-addressed blobs (the same file in two chats is stored twice now) |
 | Header refreshed in `sync`, not in `append` | one small write per turn instead of one per event | rewrite it on every append |
 | Secrets are redacted before an event is written | the log must not keep keys (`test_secrets_are_redacted`) | redact on read |
 

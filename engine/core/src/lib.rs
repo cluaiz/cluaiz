@@ -16,7 +16,7 @@ pub mod processing;
 pub mod model_assets;
 pub mod providers;
 
-pub use env::{EnvironmentManager, EnvironmentMode};
+pub use env::{chat_stem, EnvironmentManager, EnvironmentMode};
 pub use settings::{
     Settings, ActiveUserSettings, ChatMemorySettings, OptimizationControl, FeatureState, KvCacheQuantization, ContextShiftingMode,
     ContextSetting, SamplerDefaults, LlamaLoadParams, ThinkingBudget, ThinkingLimit, ThinkingPresets, ThinkingShare, AUTO_THINK_SECONDS, AUTO_THINK_FLOOR, THINK_GRACE_MAX, OnnxSettings, set_active_context, active_context_tokens, active_model_path,

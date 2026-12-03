@@ -41,7 +41,7 @@ chunks after an edit are processed again, as with a sliding-window model.
 
 ## 2. On disk: after a model reload, another chat or a restart
 
-After each answer the chat's KV cache is saved to `<CLUAIZ_HOME>/kv_cache/chats/<chat>.kv` with a
+After each answer the chat's KV cache is saved to `<CLUAIZ_HOME>/memory/chats/<chat>/kv/memory.kv` (the chat's own folder; files from the old `kv_cache/chats/` are moved there at start) with a
 JSON record. When the chat continues later, the KV is read back instead of processing the whole
 history.
 
