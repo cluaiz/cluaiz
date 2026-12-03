@@ -114,6 +114,35 @@ Load: llama-server 109 s, cluaiz serve 129-130 s (`loads.txt`). The whole four-p
 134 s for Cluaiz and 165 s for llama.cpp (video lengths). Videos (not in the repository):
 `take1-llamacpp-vs-cluaiz-4-prompts.mp4`, `take2-...`.
 
+## 5. Laptop: the same four-prompt recording on Windows (2026-12-03)
+
+Machine: the owner's laptop, RTX 3050 A Laptop 4 GB (906 MiB already used), 23.7 GB RAM (10.9 GB free at the
+start), Micron NVMe SSD, Ryzen 7 7435HS, Windows 11, used for other work during the run (no memory cap, no page
+cache drop). Model: MiniCPM-V 4.7 35B-A3B Q6_K, 28,513,556,640 bytes (larger than RAM). Cluaiz 0.2.0 release
+(win-x64 + llama-cuda12 + cudart12, SHA256 checked) in an isolated home on port 8011; llama.cpp b12925
+`win-cuda-12.4-x64` on port 8091. Script: `laptop/lap_record.py`.
+
+Cluaiz's plan here: `n_gpu_layers = -1, n_cpu_moe = 40, n_ctx 16384, KV q8_0`, **no MoE cache and no prefetch**
+(no "MoE cache size" or "Expert prefetch" line). llama-server got the same placement and KV type.
+
+| Prompt | llama.cpp take 1 / 2 (first token, t/s) | Cluaiz take 1 / 2 (first token, t/s) |
+|---|---|---|
+| code | 13.9 s, 4.28 / 10.3 s, 4.19 | 46.5 s, 2.85 / 96.4 s, 3.75 |
+| chat | 8.2 s, 9.95 / 7.5 s, 9.63 | 23.1 s, 9.20 / 18.3 s, 9.43 |
+| list | 6.3 s, 4.04 / 4.5 s, 7.01 | 19.4 s, 5.16 / 12.8 s, 6.79 |
+| long | 129.0 s, 7.57 / 69.5 s, 6.25 | 116.4 s, 5.43 / 105.2 s, 7.09 |
+
+On this laptop Cluaiz is not faster: generation is about the same or lower, and the first token is much later.
+
+**Bug found:** after CEP `models.load`, the first chat request unloads the model and loads it again (one "Model
+unloaded" line in each Cluaiz take). `models.load` opened `\?\C:\...\MiniCPM-V-4_7-35B-A3B-Q6_K.gguf` and the chat
+request `C:\...\MiniCPM-V-4_7-35B-A3B-Q6_K.gguf`: the same file under two spellings is treated as a different model
+(`laptop/d1_C.server.log` lines 54, 343, 384). The reload (preflight "model load 36566 ms") is inside the code
+prompt's first token. The first VM try of section 4 is likely the same fault (two paths for one model). Not fixed.
+
+Prompt processing is also slower in Cluaiz here (chat prompt, 32 tokens: 22.0 s vs 8.0 s in llama-server, take 1),
+not explained in this run. The laptop was in use, so the takes vary (llama.cpp list 4.04 vs 7.01 t/s).
+
 ## Answer
 
 - Real test, one load, the four prompts in order: the released Engine 0.2.0 with its defaults generates
@@ -128,6 +157,8 @@ Load: llama-server 109 s, cluaiz serve 129-130 s (`loads.txt`). The whole four-p
   token rate is lower (0.83-0.94x). A post that shows this video must not claim faster generation from it.
 
 ## Not proven / open
+
+- Windows: `models.load` then chat reloads the model (path spelling), and slower prompt processing (section 5).
 
 - Why the recordings and the serve runs disagree on the chat prompt (cache state after different warm-ups).
 - Why Cluaiz with the prefetch off is faster than llama.cpp with the same cache on this model.

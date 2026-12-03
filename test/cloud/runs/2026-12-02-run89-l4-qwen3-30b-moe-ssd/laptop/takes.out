@@ -1,0 +1,41 @@
+d1_L load 25 s
+{"prompt": "code", "ttft_s": 13.89, "chunks": 210, "gen_tps": 4.28}
+
+{"prompt": "chat", "ttft_s": 8.19, "chunks": 154, "gen_tps": 9.95}
+
+{"prompt": "list", "ttft_s": 6.33, "chunks": 240, "gen_tps": 4.04}
+
+{"prompt": "long", "ttft_s": 129.0, "chunks": 128, "gen_tps": 7.57}
+
+
+d1_C load 28 s
+{"prompt": "code", "ttft_s": 46.48, "chunks": 210, "gen_tps": 2.85}
+
+{"prompt": "chat", "ttft_s": 23.08, "chunks": 158, "gen_tps": 9.2}
+
+{"prompt": "list", "ttft_s": 19.38, "chunks": 240, "gen_tps": 5.16}
+
+{"prompt": "long", "ttft_s": 116.43, "chunks": 128, "gen_tps": 5.43}
+
+
+d2_C load 58 s
+{"prompt": "code", "ttft_s": 96.41, "chunks": 210, "gen_tps": 3.75}
+
+{"prompt": "chat", "ttft_s": 18.25, "chunks": 154, "gen_tps": 9.43}
+
+{"prompt": "list", "ttft_s": 12.82, "chunks": 240, "gen_tps": 6.79}
+
+{"prompt": "long", "ttft_s": 105.24, "chunks": 128, "gen_tps": 7.09}
+
+
+d2_L load 23 s
+{"prompt": "code", "ttft_s": 10.28, "chunks": 210, "gen_tps": 4.19}
+
+{"prompt": "chat", "ttft_s": 7.5, "chunks": 154, "gen_tps": 9.63}
+
+{"prompt": "list", "ttft_s": 4.53, "chunks": 240, "gen_tps": 7.01}
+
+{"prompt": "long", "ttft_s": 69.45, "chunks": 128, "gen_tps": 6.25}
+
+
+takes done

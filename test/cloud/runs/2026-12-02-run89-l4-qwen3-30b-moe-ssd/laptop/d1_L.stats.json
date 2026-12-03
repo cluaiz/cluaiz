@@ -1,0 +1,4 @@
+{"prompt": "code", "ttft_s": 13.89, "chunks": 210, "gen_tps": 4.28}
+{"prompt": "chat", "ttft_s": 8.19, "chunks": 154, "gen_tps": 9.95}
+{"prompt": "list", "ttft_s": 6.33, "chunks": 240, "gen_tps": 4.04}
+{"prompt": "long", "ttft_s": 129.0, "chunks": 128, "gen_tps": 7.57}
