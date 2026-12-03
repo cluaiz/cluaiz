@@ -107,12 +107,15 @@ preferences that outlive a chat); **embeddings** of notes and project facts made
 | Edits and deletions are new events, nothing is removed | clients resend the whole conversation; history keeps what changed | rewrite the log |
 | Notes proposed by the model wait for the user | nothing is stored about the user by guessing (`test_proposals_wait_for_the_user`) | store at once |
 | A chat list reads headers, pages read from the end | opening or listing chats must not cost the whole log (`test_full_segments_are_compressed_and_still_read` pages across segments) | read the whole log and cut it |
+| A client may give an event its own id (`NewEvent::with_id`); a repeat of that id is skipped | a retry after a network drop must not store a message twice (`test_a_retry_after_a_restart_is_stored_once`); the store remembers the ids of the open segment plus 10,000 more per chat, so the check does not grow with the chat | look up every id in the whole log |
+| `put_events` copies events with their id and seq; seqs at or below the last are skipped, a gap is refused | replicas and imports can send the same copy twice without harm, and a lost event is noticed instead of renumbered | renumber copied events |
+| The first append after a restart reads only the end of the log | the next seq and recent ids come from the open segment (or the newest closed one), so append time does not grow with the chat | read the whole log once |
 | Header refreshed in `sync`, not in `append` | one small write per turn instead of one per event | rewrite it on every append |
 | Secrets are redacted before an event is written | the log must not keep keys (`test_secrets_are_redacted`) | redact on read |
 
 ## Tested
 
-22 tests in `memory::` (`cargo test -p cluaiz-agents --lib memory::`, 22 passed on 2026-12-03, Windows 11), among them `test_jsonl_store_conformance` (now also pages and headers), `test_sync_keeps_the_header_current`, `test_mem_store_conformance`,
+23 tests in `memory::` (`cargo test -p cluaiz-agents --lib memory::`, 23 passed on 2026-12-03, Windows 11), among them `test_jsonl_store_conformance` (now also pages and headers), `test_sync_keeps_the_header_current`, `test_a_retry_after_a_restart_is_stored_once`, `test_mem_store_conformance`,
 `test_a_line_cut_by_a_crash_is_skipped_and_reported`, `test_full_segments_are_compressed_and_still_read`,
 `test_an_old_log_file_reads_and_is_cleaned_on_the_next_write`, `test_new_edited_and_retracted_messages`,
 `test_changes_from_events_match_diff`, `test_proposals_wait_for_the_user`,
@@ -127,6 +130,5 @@ Long-chat memory through the Engine: `test/context-runtime/memory_suite.py` and 
 
 | Item | Why it matters | Needs |
 |---|---|---|
-| Same event id stored once (retries) | a retry after a network drop must not duplicate an event; needed by mirrors | owner decision: client-sent ids |
 | CEP methods for pages, headers and the chat list | the App reads chats only through CEP | step 1 of the storage plan |
 | Rerun the memory journeys on the current Engine | their results predate later memory changes | a recorded run |

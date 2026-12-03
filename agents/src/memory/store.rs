@@ -21,6 +21,9 @@ pub const SEGMENT_BYTES: u64 = 8 * 1024 * 1024;
 /// String fields longer than this go into blobs, referenced from the event
 pub const BLOB_BYTES: usize = 8 * 1024;
 
+/// Ids remembered per chat for retries, besides the open segment
+const RECENT_IDS: usize = 10_000;
+
 /// Chats whose parsed log stays in RAM (least recently read dropped first)
 const HOT_LOGS: usize = 4;
 
@@ -90,14 +93,34 @@ fn page_of(events: &[Event], before: Option<u64>, limit: usize) -> Page {
     Page { events: events[start..end].to_vec(), more: start > 0 }
 }
 
+/// Events of another store to add after `next_seq - 1`: older ones are already here (a repeat of
+/// a copy is harmless); a gap means events are missing and is refused
+pub fn fresh_events(chat: &str, next_seq: u64, mut events: Vec<Event>) -> Result<Vec<Event>> {
+    events.sort_by_key(|e| e.seq);
+    events.retain(|e| e.seq >= next_seq);
+    events.dedup_by_key(|e| e.seq);
+    for (i, event) in events.iter_mut().enumerate() {
+        anyhow::ensure!(event.seq == next_seq + i as u64, "Events of chat {chat} are missing before seq {}", event.seq);
+        event.chat = chat.to_string();
+    }
+    Ok(events)
+}
+
 fn now_rfc3339() -> String {
     chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true)
 }
 
 /// The backend contract. Every backend must pass `tests::conformance`.
 pub trait EventStore: Send + Sync {
-    /// Appends events to the chat's log, giving each its id, seq and time
+    /// Appends events to the chat's log, giving each its seq and time, and its id unless the client
+    /// gave one. An event whose client id is already stored is skipped and not returned.
     fn append(&self, chat: &str, events: Vec<NewEvent>) -> Result<Vec<Event>>;
+    /// Adds events copied from another store, keeping their id, seq and time. Events at or below
+    /// the chat's last seq are skipped, so sending a copy twice is harmless. Returns how many
+    /// were added.
+    fn put_events(&self, chat: &str, events: Vec<Event>) -> Result<usize>;
+    /// Seq of the chat's last event (0: none)
+    fn last_seq(&self, chat: &str) -> Result<u64>;
     /// Makes the chat's appended events durable (end of a turn)
     fn sync(&self, chat: &str) -> Result<()>;
     /// All events of the chat, oldest first
@@ -128,7 +151,24 @@ pub trait EventStore: Send + Sync {
 /// Per-chat state: next seq and the size of the open segment
 struct ChatState {
     next_seq: u64,
+    /// Ids of the recent events (the open segment and up to `RECENT_IDS` before it), so a retry
+    /// with the same client id is not stored again
+    recent_ids: std::collections::VecDeque<String>,
+    recent_set: std::collections::HashSet<String>,
     open_bytes: u64,
+}
+
+impl ChatState {
+    fn remember(&mut self, id: String) {
+        if self.recent_set.insert(id.clone()) {
+            self.recent_ids.push_back(id);
+            while self.recent_ids.len() > RECENT_IDS {
+                if let Some(old) = self.recent_ids.pop_front() {
+                    self.recent_set.remove(&old);
+                }
+            }
+        }
+    }
 }
 
 /// The built-in backend: `<root>/chats/<chat>/events*.jsonl[.zst]`, `<root>/blobs/`
@@ -269,27 +309,12 @@ impl JsonlStore {
         }
     }
 
-    /// The chat's state, read from its log the first time
-    fn state(&self, chat: &str, guard: &mut Option<ChatState>) -> Result<()> {
-        if guard.is_none() {
-            let log = self.read(chat)?;
-            let open_bytes = std::fs::metadata(self.open_segment(chat)).map(|m| m.len()).unwrap_or(0);
-            *guard = Some(ChatState { next_seq: log.events.last().map_or(1, |e| e.seq + 1), open_bytes });
-        }
-        Ok(())
-    }
-}
-
-impl EventStore for JsonlStore {
-    fn append(&self, chat: &str, events: Vec<NewEvent>) -> Result<Vec<Event>> {
+    /// Writes events that already have their id and seq (the next seqs of the chat, in order)
+    fn write_events(&self, chat: &str, state: &mut ChatState, events: Vec<Event>) -> Result<Vec<Event>> {
         if events.is_empty() {
-            return Ok(Vec::new());
+            return Ok(events);
         }
-        let lock = self.lock(chat);
-        let mut guard = lock.lock().unwrap_or_else(|e| e.into_inner());
         std::fs::create_dir_all(self.chat_dir(chat))?;
-        self.state(chat, &mut guard)?;
-        let state = guard.as_mut().context("chat state")?;
         if state.open_bytes >= self.segment_bytes {
             self.rotate(chat)?;
             state.open_bytes = 0;
@@ -307,10 +332,82 @@ impl EventStore for JsonlStore {
                 state.open_bytes += 1;
             }
         }
-        let now = chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true);
-        let mut written = Vec::with_capacity(events.len());
         let mut buffer = Vec::new();
+        for event in &events {
+            serde_json::to_writer(&mut buffer, event)?;
+            buffer.push(b'\n');
+        }
+        let before = (self.closed_segments(chat).len(), state.open_bytes);
+        file.write_all(&buffer)?;
+        file.flush()?;
+        state.open_bytes += buffer.len() as u64;
+        for event in &events {
+            state.next_seq = state.next_seq.max(event.seq + 1);
+            state.remember(event.id.clone());
+        }
+        // A hot log that matched the files before this write gets the new events
+        let mut hot = self.hot.lock().unwrap_or_else(|e| e.into_inner());
+        if let Some(at) = hot.iter().position(|(id, _, _)| id == chat) {
+            if hot[at].1 == before {
+                hot[at].1 = (before.0, state.open_bytes);
+                Arc::make_mut(&mut hot[at].2).events.extend(events.iter().cloned());
+            } else {
+                hot.remove(at);
+            }
+        }
+        Ok(events)
+    }
+
+    /// The chat's state, read from the end of its log the first time: the open segment, or the
+    /// newest closed segment when the open one is empty. The cost does not grow with the chat.
+    fn state(&self, chat: &str, guard: &mut Option<ChatState>) -> Result<()> {
+        if guard.is_none() {
+            let mut events = Self::read_file(&self.open_segment(chat), false, None)?;
+            if events.is_empty() {
+                if let Some(last) = self.closed_segments(chat).last() {
+                    events = Self::read_file(last, true, None)?;
+                }
+            }
+            let open_bytes = std::fs::metadata(self.open_segment(chat)).map(|m| m.len()).unwrap_or(0);
+            let mut state = ChatState {
+                next_seq: events.iter().map(|e| e.seq).max().map_or(1, |s| s + 1),
+                recent_ids: Default::default(),
+                recent_set: Default::default(),
+                open_bytes,
+            };
+            for event in events {
+                state.remember(event.id);
+            }
+            *guard = Some(state);
+        }
+        Ok(())
+    }
+}
+
+impl EventStore for JsonlStore {
+    fn append(&self, chat: &str, events: Vec<NewEvent>) -> Result<Vec<Event>> {
+        if events.is_empty() {
+            return Ok(Vec::new());
+        }
+        for new in &events {
+            if let Some(id) = &new.id {
+                anyhow::ensure!(super::events::valid_client_id(id), "An event id is 1 to 128 visible characters without spaces");
+            }
+        }
+        let lock = self.lock(chat);
+        let mut guard = lock.lock().unwrap_or_else(|e| e.into_inner());
+        self.state(chat, &mut guard)?;
+        let state = guard.as_mut().context("chat state")?;
+        let now = now_rfc3339();
+        let mut ready = Vec::with_capacity(events.len());
+        let mut batch_ids = std::collections::HashSet::new();
         for mut new in events {
+            // A retry of an event already stored is not stored again
+            if let Some(id) = &new.id {
+                if state.recent_set.contains(id) || !batch_ids.insert(id.clone()) {
+                    continue;
+                }
+            }
             // The kind's own fields cannot overwrite the fields of the event itself
             for reserved in ["v", "id", "chat", "seq", "ts", "kind"] {
                 if new.data.remove(reserved).is_some() {
@@ -318,35 +415,33 @@ impl EventStore for JsonlStore {
                 }
             }
             self.move_large_fields(&mut new)?;
-            let event = Event {
+            ready.push(Event {
                 v: EVENT_VERSION,
-                id: format!("ev_{}", uuid::Uuid::new_v4().simple()),
+                id: new.event_id(),
                 chat: chat.to_string(),
-                seq: state.next_seq,
+                seq: state.next_seq + ready.len() as u64,
                 ts: new.ts.unwrap_or_else(|| now.clone()),
                 kind: new.kind,
                 data: new.data,
-            };
-            state.next_seq += 1;
-            serde_json::to_writer(&mut buffer, &event)?;
-            buffer.push(b'\n');
-            written.push(event);
+            });
         }
-        let before = (self.closed_segments(chat).len(), state.open_bytes);
-        file.write_all(&buffer)?;
-        file.flush()?;
-        state.open_bytes += buffer.len() as u64;
-        // A hot log that matched the files before this append gets the new events
-        let mut hot = self.hot.lock().unwrap_or_else(|e| e.into_inner());
-        if let Some(at) = hot.iter().position(|(id, _, _)| id == chat) {
-            if hot[at].1 == before {
-                hot[at].1 = (before.0, state.open_bytes);
-                Arc::make_mut(&mut hot[at].2).events.extend(written.iter().cloned());
-            } else {
-                hot.remove(at);
-            }
-        }
-        Ok(written)
+        self.write_events(chat, state, ready)
+    }
+
+    fn put_events(&self, chat: &str, events: Vec<Event>) -> Result<usize> {
+        let lock = self.lock(chat);
+        let mut guard = lock.lock().unwrap_or_else(|e| e.into_inner());
+        self.state(chat, &mut guard)?;
+        let state = guard.as_mut().context("chat state")?;
+        let fresh = fresh_events(chat, state.next_seq, events)?;
+        Ok(self.write_events(chat, state, fresh)?.len())
+    }
+
+    fn last_seq(&self, chat: &str) -> Result<u64> {
+        let lock = self.lock(chat);
+        let mut guard = lock.lock().unwrap_or_else(|e| e.into_inner());
+        self.state(chat, &mut guard)?;
+        Ok(guard.as_ref().map_or(0, |s| s.next_seq - 1))
     }
 
     fn sync(&self, chat: &str) -> Result<()> {
@@ -592,6 +687,30 @@ pub(crate) mod tests {
         store.delete_chat("conformance-other").unwrap();
         assert!(store.header(paged).unwrap().is_none());
         assert!(store.list_chats(&ChatFilter::default()).unwrap().is_empty());
+
+        // A retry with the same client id is stored once; a bad id is refused
+        let retry = "conformance-retry";
+        let sent = store.append(retry, vec![message("user", "hi").with_id("msg-1")]).unwrap();
+        assert_eq!((sent[0].id.as_str(), sent[0].seq), ("msg-1", 1));
+        let again = store.append(retry, vec![message("user", "hi").with_id("msg-1"), message("assistant", "hello").with_id("msg-2")]).unwrap();
+        assert_eq!(again.iter().map(|e| e.id.as_str()).collect::<Vec<_>>(), ["msg-2"]);
+        assert_eq!(again[0].seq, 2);
+        assert!(store.append(retry, vec![message("user", "x").with_id("has space")]).is_err());
+        assert_eq!(store.last_seq(retry).unwrap(), 2);
+
+        // A copy into another chat keeps ids and seqs; sending it twice adds nothing; a gap is refused
+        let events = store.read(retry).unwrap().events;
+        let copy = "conformance-copy";
+        assert_eq!(store.put_events(copy, events.clone()).unwrap(), 2);
+        assert_eq!(store.put_events(copy, events.clone()).unwrap(), 0);
+        let copied = store.read(copy).unwrap().events;
+        assert_eq!(copied.iter().map(|e| (e.id.as_str(), e.seq, e.chat.as_str())).collect::<Vec<_>>(), [("msg-1", 1, copy), ("msg-2", 2, copy)]);
+        let mut gap = events[1].clone();
+        gap.seq = 9;
+        assert!(store.put_events(copy, vec![gap]).is_err());
+        assert_eq!(store.append(copy, vec![message("user", "next")]).unwrap()[0].seq, 3);
+        store.delete_chat(retry).unwrap();
+        store.delete_chat(copy).unwrap();
     }
 
     #[test]
@@ -657,6 +776,16 @@ pub(crate) mod tests {
             }
         }
         assert_eq!(seen, (1..=appended as u64).collect::<Vec<_>>());
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn test_a_retry_after_a_restart_is_stored_once() {
+        let (store, root) = temp_store();
+        store.append("c", vec![message("user", "one").with_id("m1")]).unwrap();
+        let fresh = JsonlStore::new(root.clone());
+        assert!(fresh.append("c", vec![message("user", "one").with_id("m1")]).unwrap().is_empty());
+        assert_eq!(fresh.read("c").unwrap().events.len(), 1);
         let _ = std::fs::remove_dir_all(root);
     }
 

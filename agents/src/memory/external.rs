@@ -47,11 +47,19 @@ impl MemStore {
 
 impl EventStore for MemStore {
     fn append(&self, chat: &str, events: Vec<NewEvent>) -> Result<Vec<Event>> {
+        for new in &events {
+            if let Some(id) = &new.id {
+                anyhow::ensure!(super::events::valid_client_id(id), "An event id is 1 to 128 visible characters without spaces");
+            }
+        }
         let mut chats = self.chats.lock().unwrap_or_else(|e| e.into_inner());
         let log = chats.entry(chat.to_string()).or_default();
         let now = chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true);
         let mut written = Vec::new();
         for mut new in events {
+            if new.id.as_ref().is_some_and(|id| log.iter().any(|e| &e.id == id)) {
+                continue;
+            }
             for reserved in ["v", "id", "chat", "seq", "ts", "kind"] {
                 new.data.remove(reserved);
             }
@@ -66,7 +74,7 @@ impl EventStore for MemStore {
             }
             let event = Event {
                 v: EVENT_VERSION,
-                id: format!("ev_{}", uuid::Uuid::new_v4().simple()),
+                id: new.event_id(),
                 chat: chat.to_string(),
                 seq: log.last().map_or(1, |e| e.seq + 1),
                 ts: new.ts.unwrap_or_else(|| now.clone()),
@@ -77,6 +85,19 @@ impl EventStore for MemStore {
             written.push(event);
         }
         Ok(written)
+    }
+
+    fn put_events(&self, chat: &str, events: Vec<Event>) -> Result<usize> {
+        let mut chats = self.chats.lock().unwrap_or_else(|e| e.into_inner());
+        let log = chats.entry(chat.to_string()).or_default();
+        let fresh = super::store::fresh_events(chat, log.last().map_or(1, |e| e.seq + 1), events)?;
+        let added = fresh.len();
+        log.extend(fresh);
+        Ok(added)
+    }
+
+    fn last_seq(&self, chat: &str) -> Result<u64> {
+        Ok(self.chats.lock().unwrap_or_else(|e| e.into_inner()).get(chat).and_then(|l| l.last()).map_or(0, |e| e.seq))
     }
 
     fn sync(&self, _chat: &str) -> Result<()> {
