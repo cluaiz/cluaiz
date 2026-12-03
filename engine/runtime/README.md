@@ -148,10 +148,21 @@ graph LR
 
 `EngineHost` loads the planned placement. When llama.cpp cannot load it for lack of memory (its error line says it could not allocate, or it gives no reason), `Planner::after_failed_load` records the miss and returns the next placement, which is loaded; at most three loads in all (`MAX_LOAD_ATTEMPTS` in `host.rs`), and each retry measures what it takes from the VRAM free right before it. After the first load the weight file is in the system's file cache, so a retry takes seconds, not the minute or more of a first read from a slow disk. llama.cpp's own fallbacks inside one load (fewer GPU layers, CPU only, without mmap or flash attention, in `engine/llama/src/native/core.rs`) still run inside an attempt and are shown as `fallback` steps. Any other failure (for example a drafter model that needs its main model: `dflash requires ctx_other to be set`) is not retried, since a smaller placement fails the same way. The error names every placement tried with llama.cpp's own last error line (`engine/llama/src/native/load_steps.rs`, `LoadFailure`). Every retry line, load event and the plan's explanation name the placement tried, with its GPU layers, `n_cpu_moe` and context (`placement_line` in `host.rs`).
 
+## One model, one load key
+
+`EngineHost::load_key` (`src/host.rs`) decides whether the loaded model can serve a request: the model path plus
+the load-time settings. The path part is the file's canonical form without Windows' `\\?\` prefix
+(`same_file_key`). Why: CEP `models.load` resolves the path (`\\?\C:\...` on Windows, symlinks resolved on Linux)
+while a chat request sends the registry's spelling; with the raw string as the key, the first chat after
+`models.load` unloaded the model and loaded it again (run 89: 34.8 s for an 8-token answer with 0.2.0, 7.2 s
+and one load with the fix, MiniCPM-V 35B-A3B on the Windows laptop,
+`test/cloud/runs/2026-12-02-run89-l4-qwen3-30b-moe-ssd/laptop/verify-*.server.log`). Alternative not taken:
+passing the registry spelling from `models.load`; every caller would have to agree on one spelling.
+
 ## Tests
 
-23 unit tests (`src/`); no `tests/` folder. `cluaiz-runtime` links both backends, so the tests were not
-run on 2026-11-21. Every cloud run loads models through this crate (`test/benchmarks/`).
+21 unit tests (`src/`, 3 of them for `same_file_key`; counted with `grep "#[test]"` on 2026-12-03); no `tests/` folder. `cluaiz-runtime` links both backends, so `cargo test -p cluaiz-runtime` builds llama.cpp again; the tests were not
+run on 2026-11-21 nor on 2026-12-03 (the `same_file_key` fix was checked on the real flow instead, see above). Every cloud run loads models through this crate (`test/benchmarks/`).
 
 ## Pending
 

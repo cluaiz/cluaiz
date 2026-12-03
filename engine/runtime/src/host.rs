@@ -248,10 +248,13 @@ impl EngineHost {
 
     /// Load key: model path + load-time settings (ctx setting, GPU layers, KV setting, FA, batch, mmap, buffer).
     /// It never includes live free memory, so a loaded model is not re-planned on the next message.
+    /// The path part is the file's canonical form, so one file reached by two spellings (CEP `models.load`
+    /// resolves it to `\\?\C:\...` on Windows, a chat request sends the registry's `C:\...`; a symlinked models
+    /// folder on Linux) is one model and is not unloaded and loaded again (run 89).
     pub fn load_key(model_path: &str, settings: &ActiveUserSettings) -> String {
         format!(
             "{}|{}",
-            model_path,
+            same_file_key(model_path),
             settings.optimization.load_fingerprint()
         )
     }
@@ -1181,6 +1184,55 @@ impl EngineHost {
             llama.bench(n_prompt, n_gen, reps)
         })
         .await?
+    }
+}
+
+/// One spelling per file for the load key: the canonical path (symlinks resolved), without Windows' `\\?\`
+/// prefix; the path as given when it cannot be resolved (a file that is gone keeps its old key).
+fn same_file_key(model_path: &str) -> String {
+    let resolved = std::fs::canonicalize(model_path)
+        .map(|p| p.to_string_lossy().into_owned())
+        .unwrap_or_else(|_| model_path.to_string());
+    strip_verbatim(&resolved)
+}
+
+fn strip_verbatim(path: &str) -> String {
+    if let Some(rest) = path.strip_prefix(r"\\?\UNC\") {
+        format!(r"\\{rest}")
+    } else if let Some(rest) = path.strip_prefix(r"\\?\") {
+        rest.to_string()
+    } else {
+        path.to_string()
+    }
+}
+
+#[cfg(test)]
+mod same_file_key_tests {
+    use super::*;
+
+    #[test]
+    fn verbatim_and_plain_spellings_of_one_file_get_one_key() {
+        let dir = std::env::temp_dir().join(format!("cluaiz-load-key-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("model.gguf");
+        std::fs::write(&file, b"x").unwrap();
+        let plain = file.to_string_lossy().to_string();
+        let canonical = std::fs::canonicalize(&file).unwrap().to_string_lossy().to_string();
+        assert_eq!(same_file_key(&plain), same_file_key(&canonical));
+        assert!(!same_file_key(&canonical).starts_with(r"\\?\"));
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn verbatim_prefix_is_removed() {
+        assert_eq!(strip_verbatim(r"\\?\C:\m\a.gguf"), r"C:\m\a.gguf");
+        assert_eq!(strip_verbatim(r"\\?\UNC\srv\share\a.gguf"), r"\\srv\share\a.gguf");
+        assert_eq!(strip_verbatim("/home/u/a.gguf"), "/home/u/a.gguf");
+    }
+
+    #[test]
+    fn a_missing_file_keeps_the_path_as_given() {
+        assert_eq!(same_file_key("/no/such/dir/a.gguf"), "/no/such/dir/a.gguf");
     }
 }
 
