@@ -487,6 +487,11 @@
             "file_path": "docs/api/cep/ai-inference/memory/README.md"
           },
           {
+            "slug": "cep-memory-chats",
+            "title": "memory.chats",
+            "file_path": "docs/api/cep/ai-inference/memory/memory.chats.md"
+          },
+          {
             "slug": "cep-memory-delete",
             "title": "memory.delete",
             "file_path": "docs/api/cep/ai-inference/memory/memory.delete.md"
@@ -502,9 +507,19 @@
             "file_path": "docs/api/cep/ai-inference/memory/memory.export.md"
           },
           {
+            "slug": "cep-memory-get-blob",
+            "title": "memory.get_blob",
+            "file_path": "docs/api/cep/ai-inference/memory/memory.get_blob.md"
+          },
+          {
             "slug": "cep-memory-grants",
             "title": "memory.grants",
             "file_path": "docs/api/cep/ai-inference/memory/memory.grants.md"
+          },
+          {
+            "slug": "cep-memory-header",
+            "title": "memory.header",
+            "file_path": "docs/api/cep/ai-inference/memory/memory.header.md"
           },
           {
             "slug": "cep-memory-import",
@@ -522,6 +537,26 @@
             "file_path": "docs/api/cep/ai-inference/memory/memory.item.md"
           },
           {
+            "slug": "cep-memory-messages",
+            "title": "memory.messages",
+            "file_path": "docs/api/cep/ai-inference/memory/memory.messages.md"
+          },
+          {
+            "slug": "cep-memory-page",
+            "title": "memory.page",
+            "file_path": "docs/api/cep/ai-inference/memory/memory.page.md"
+          },
+          {
+            "slug": "cep-memory-put-blob",
+            "title": "memory.put_blob",
+            "file_path": "docs/api/cep/ai-inference/memory/memory.put_blob.md"
+          },
+          {
+            "slug": "cep-memory-put-messages",
+            "title": "memory.put_messages",
+            "file_path": "docs/api/cep/ai-inference/memory/memory.put_messages.md"
+          },
+          {
             "slug": "cep-memory-revoke-grants",
             "title": "memory.revoke_grants",
             "file_path": "docs/api/cep/ai-inference/memory/memory.revoke_grants.md"
@@ -530,6 +565,11 @@
             "slug": "cep-memory-search",
             "title": "memory.search",
             "file_path": "docs/api/cep/ai-inference/memory/memory.search.md"
+          },
+          {
+            "slug": "cep-memory-set-header",
+            "title": "memory.set_header",
+            "file_path": "docs/api/cep/ai-inference/memory/memory.set_header.md"
           },
           {
             "slug": "cep-notes-confirm",
@@ -727,6 +767,11 @@
             "file_path": "docs/api/cep/filesystem/README.md"
           },
           {
+            "slug": "cep-fs-choose-folder",
+            "title": "fs.choose_folder",
+            "file_path": "docs/api/cep/filesystem/fs/fs.choose_folder.md"
+          },
+          {
             "slug": "cep-fs-copy",
             "title": "fs.copy",
             "file_path": "docs/api/cep/filesystem/fs/fs.copy.md"
@@ -800,6 +845,51 @@
             "slug": "cep-workspace-set",
             "title": "workspace.set",
             "file_path": "docs/api/cep/filesystem/workspace/workspace.set.md"
+          },
+          {
+            "slug": "cep-projects-create",
+            "title": "projects.create",
+            "file_path": "docs/api/cep/filesystem/projects/projects.create.md"
+          },
+          {
+            "slug": "cep-projects-get",
+            "title": "projects.get",
+            "file_path": "docs/api/cep/filesystem/projects/projects.get.md"
+          },
+          {
+            "slug": "cep-projects-groups",
+            "title": "projects.groups",
+            "file_path": "docs/api/cep/filesystem/projects/projects.groups.md"
+          },
+          {
+            "slug": "cep-projects-link",
+            "title": "projects.link",
+            "file_path": "docs/api/cep/filesystem/projects/projects.link.md"
+          },
+          {
+            "slug": "cep-projects-list",
+            "title": "projects.list",
+            "file_path": "docs/api/cep/filesystem/projects/projects.list.md"
+          },
+          {
+            "slug": "cep-projects-open",
+            "title": "projects.open",
+            "file_path": "docs/api/cep/filesystem/projects/projects.open.md"
+          },
+          {
+            "slug": "cep-projects-remove",
+            "title": "projects.remove",
+            "file_path": "docs/api/cep/filesystem/projects/projects.remove.md"
+          },
+          {
+            "slug": "cep-projects-set-groups",
+            "title": "projects.set_groups",
+            "file_path": "docs/api/cep/filesystem/projects/projects.set_groups.md"
+          },
+          {
+            "slug": "cep-projects-update",
+            "title": "projects.update",
+            "file_path": "docs/api/cep/filesystem/projects/projects.update.md"
           }
         ]
       },
@@ -942,14 +1032,59 @@
             "file_path": "docs/api/cep/system/config/config.set.md"
           },
           {
+            "slug": "cep-storage-chat-config",
+            "title": "storage.chat_config",
+            "file_path": "docs/api/cep/system/storage/storage.chat_config.md"
+          },
+          {
             "slug": "cep-storage-clean",
             "title": "storage.clean",
             "file_path": "docs/api/cep/system/storage/storage.clean.md"
           },
           {
+            "slug": "cep-storage-copy",
+            "title": "storage.copy",
+            "file_path": "docs/api/cep/system/storage/storage.copy.md"
+          },
+          {
+            "slug": "cep-storage-remove-store",
+            "title": "storage.remove_store",
+            "file_path": "docs/api/cep/system/storage/storage.remove_store.md"
+          },
+          {
+            "slug": "cep-storage-set-rule",
+            "title": "storage.set_rule",
+            "file_path": "docs/api/cep/system/storage/storage.set_rule.md"
+          },
+          {
+            "slug": "cep-storage-set-store",
+            "title": "storage.set_store",
+            "file_path": "docs/api/cep/system/storage/storage.set_store.md"
+          },
+          {
             "slug": "cep-storage-status",
             "title": "storage.status",
             "file_path": "docs/api/cep/system/storage/storage.status.md"
+          },
+          {
+            "slug": "cep-storage-switch-primary",
+            "title": "storage.switch_primary",
+            "file_path": "docs/api/cep/system/storage/storage.switch_primary.md"
+          },
+          {
+            "slug": "cep-storage-sync-now",
+            "title": "storage.sync_now",
+            "file_path": "docs/api/cep/system/storage/storage.sync_now.md"
+          },
+          {
+            "slug": "cep-storage-sync-status",
+            "title": "storage.sync_status",
+            "file_path": "docs/api/cep/system/storage/storage.sync_status.md"
+          },
+          {
+            "slug": "cep-storage-test-store",
+            "title": "storage.test_store",
+            "file_path": "docs/api/cep/system/storage/storage.test_store.md"
           },
           {
             "slug": "cep-tokens-create",

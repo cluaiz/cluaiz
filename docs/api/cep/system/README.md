@@ -7,8 +7,17 @@
 | [`config.get`](./config/config.get.md) | read | sync | The saved settings: one section, or all of them |
 | [`config.set`](./config/config.set.md) | write | sync | Changes the given fields of one settings section; answers with the section as saved |
 | [`rpc.discover`](./rpc/rpc.discover.md) | read | sync | The OpenRPC description of the methods you may call |
+| [`storage.chat_config`](./storage/storage.chat_config.md) | read | sync | Chat stores and storage rules, secrets masked |
 | [`storage.clean`](./storage/storage.clean.md) | write | sync | Removes cached temporary media |
+| [`storage.copy`](./storage/storage.copy.md) | write | task | Copies chats from one store to another and checks each copy, as a task (pull from a replica on a new machine) |
+| [`storage.remove_store`](./storage/storage.remove_store.md) | write | sync | Removes a named chat store from the settings (its data stays where it is) |
+| [`storage.set_rule`](./storage/storage.set_rule.md) | write | sync | Sets which stores keep chats: the Engine default, one project's chats or one chat |
+| [`storage.set_store`](./storage/storage.set_store.md) | write | sync | Adds or changes a named chat store; it is connected once before it is saved |
 | [`storage.status`](./storage/storage.status.md) | read | sync | Temporary media storage usage |
+| [`storage.switch_primary`](./storage/storage.switch_primary.md) | write | task | Copies every chat to another store, checks the counts, then makes it the default primary, as a task |
+| [`storage.sync_now`](./storage/storage.sync_now.md) | write | task | Sends what waits for replicas and outboxes now, as a task |
+| [`storage.sync_status`](./storage/storage.sync_status.md) | read | sync | Where each replica stands and what waits in each outbox |
+| [`storage.test_store`](./storage/storage.test_store.md) | read | sync | Connects to a named store and does one read |
 | [`system.audit`](./system/system.audit.md) | admin | sync | The newest lines of the CEP audit log, newest first |
 | [`system.events`](./system/system.events.md) | read | sync | Recent Engine events (model loads and unloads, downloads, tasks, approvals, tool installs) after a cursor, with an optional long-poll wait |
 | [`system.exec`](./system/system.exec.md) | admin | sync | Runs a program on the host and returns its output; the owner approves each call |

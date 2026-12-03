@@ -93,6 +93,34 @@
         ],
         "type": "string"
       },
+      "ExplainMode": {
+        "enum": [
+          "plain",
+          "model"
+        ],
+        "type": "string"
+      },
+      "FlowVersion": {
+        "oneOf": [
+          {
+            "const": "original",
+            "description": "The flow as the earlier run had it",
+            "type": "string"
+          },
+          {
+            "const": "current",
+            "description": "The flow file as it is now",
+            "type": "string"
+          }
+        ]
+      },
+      "FormatName": {
+        "enum": [
+          "json",
+          "yaml"
+        ],
+        "type": "string"
+      },
       "Kind": {
         "oneOf": [
           {
@@ -111,6 +139,14 @@
             "type": "string"
           }
         ]
+      },
+      "ListScope": {
+        "enum": [
+          "project",
+          "user",
+          "all"
+        ],
+        "type": "string"
       },
       "ModelParams": {
         "additionalProperties": false,
@@ -141,6 +177,14 @@
           }
         },
         "type": "object"
+      },
+      "NodeKind": {
+        "enum": [
+          "tool",
+          "call",
+          "all"
+        ],
+        "type": "string"
       },
       "Patch": {
         "additionalProperties": false,
@@ -216,6 +260,19 @@
         ],
         "type": "object"
       },
+      "RunConcurrency": {
+        "enum": [
+          "parallel"
+        ],
+        "type": "string"
+      },
+      "ScopeName": {
+        "enum": [
+          "project",
+          "user"
+        ],
+        "type": "string"
+      },
       "Section": {
         "oneOf": [
           {
@@ -272,12 +329,20 @@
           "data"
         ],
         "type": "object"
+      },
+      "View": {
+        "enum": [
+          "both",
+          "text",
+          "definition"
+        ],
+        "type": "string"
       }
     }
   },
   "info": {
     "title": "Cluaiz Engine Protocol",
-    "version": "0.1.0",
+    "version": "0.2.0",
     "x-cep-version": 1
   },
   "methods": [
@@ -314,12 +379,12 @@
               "value": "ap_41c2…"
             },
             {
-              "name": "minutes",
-              "value": 60
-            },
-            {
               "name": "remember",
               "value": "chat"
+            },
+            {
+              "name": "minutes",
+              "value": 60
             }
           ],
           "result": {
@@ -355,11 +420,11 @@
           }
         },
         {
-          "name": "feedback",
+          "name": "remember",
           "required": false,
           "schema": {
             "default": null,
-            "description": "Passed to the waiting call",
+            "description": "\"chat\": also allow this tool in this chat without asking again, for `minutes`",
             "type": [
               "string",
               "null"
@@ -381,11 +446,11 @@
           }
         },
         {
-          "name": "remember",
+          "name": "feedback",
           "required": false,
           "schema": {
             "default": null,
-            "description": "\"chat\": also allow this tool in this chat without asking again, for `minutes`",
+            "description": "Passed to the waiting call",
             "type": [
               "string",
               "null"
@@ -718,11 +783,25 @@
       "paramStructure": "by-name",
       "params": [
         {
-          "name": "input_source",
-          "required": true,
+          "name": "model",
+          "required": false,
           "schema": {
-            "$ref": "#/components/schemas/StrictInputSource",
-            "description": "Input descriptor: text for speech generation, or a local/remote/inline audio source for transcription"
+            "description": "An installed speech or transcription model id (default: the active slot, else the first installed model for the task)",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "task",
+          "required": false,
+          "schema": {
+            "description": "text_to_speech, speech_to_text or speech_translation (default: from `input_source.type`, text = speech)",
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
         {
@@ -737,27 +816,11 @@
           }
         },
         {
-          "name": "keep_alive",
-          "required": false,
+          "name": "input_source",
+          "required": true,
           "schema": {
-            "default": null,
-            "description": "Minutes the model stays loaded after the task: -1 = until replaced, 0 = unload now, N = N minutes",
-            "format": "int32",
-            "type": [
-              "integer",
-              "null"
-            ]
-          }
-        },
-        {
-          "name": "model",
-          "required": false,
-          "schema": {
-            "description": "An installed speech or transcription model id (default: the active slot, else the first installed model for the task)",
-            "type": [
-              "string",
-              "null"
-            ]
+            "$ref": "#/components/schemas/StrictInputSource",
+            "description": "Input descriptor: text for speech generation, or a local/remote/inline audio source for transcription"
           }
         },
         {
@@ -776,12 +839,14 @@
           }
         },
         {
-          "name": "task",
+          "name": "keep_alive",
           "required": false,
           "schema": {
-            "description": "text_to_speech, speech_to_text or speech_translation (default: from `input_source.type`, text = speech)",
+            "default": null,
+            "description": "Minutes the model stays loaded after the task: -1 = until replaced, 0 = unload now, N = N minutes",
+            "format": "int32",
             "type": [
-              "string",
+              "integer",
               "null"
             ]
           }
@@ -935,6 +1000,14 @@
       "paramStructure": "by-name",
       "params": [
         {
+          "name": "stream_id",
+          "required": true,
+          "schema": {
+            "description": "The `id` of the running chat stream (from its SSE chunks)",
+            "type": "string"
+          }
+        },
+        {
           "name": "reason",
           "required": false,
           "schema": {
@@ -944,14 +1017,6 @@
               "string",
               "null"
             ]
-          }
-        },
-        {
-          "name": "stream_id",
-          "required": true,
-          "schema": {
-            "description": "The `id` of the running chat stream (from its SSE chunks)",
-            "type": "string"
           }
         }
       ],
@@ -1009,15 +1074,6 @@
       "paramStructure": "by-name",
       "params": [
         {
-          "name": "all",
-          "required": false,
-          "schema": {
-            "default": false,
-            "description": "Import every App chat that has no Engine event log yet",
-            "type": "boolean"
-          }
-        },
-        {
           "name": "chat_id",
           "required": false,
           "schema": {
@@ -1030,12 +1086,33 @@
           }
         },
         {
+          "name": "all",
+          "required": false,
+          "schema": {
+            "default": false,
+            "description": "Import every App chat that has no Engine event log yet",
+            "type": "boolean"
+          }
+        },
+        {
           "name": "dry_run",
           "required": false,
           "schema": {
             "default": false,
             "description": "Count what would be imported, write nothing",
             "type": "boolean"
+          }
+        },
+        {
+          "name": "roots",
+          "required": false,
+          "schema": {
+            "default": [],
+            "description": "More folders that hold App chats (`<folder>/data/chats` of a workspace the App used)",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
           }
         }
       ],
@@ -1045,7 +1122,7 @@
           "title": "AnyValue"
         }
       },
-      "summary": "Imports the App's old chats (read-only) into the Engine's event logs, as a task",
+      "summary": "Imports the App's old chats (read-only) into the Engine's chat stores: messages, titles and the App's fields, as a task",
       "x-cep": {
         "destructive": false,
         "execution": "task",
@@ -1074,12 +1151,6 @@
               "value": "c1"
             },
             {
-              "name": "detach",
-              "value": [
-                "old-tool"
-              ]
-            },
-            {
               "name": "tools",
               "value": [
                 "web-search",
@@ -1087,6 +1158,12 @@
                   "id": "calc",
                   "turns": 2
                 }
+              ]
+            },
+            {
+              "name": "detach",
+              "value": [
+                "old-tool"
               ]
             }
           ],
@@ -1116,6 +1193,16 @@
           }
         },
         {
+          "name": "tools",
+          "required": false,
+          "schema": {
+            "default": [],
+            "description": "Tools to attach or update: a tool id (its default turns), or `{\"id\", \"turns\"}`",
+            "items": true,
+            "type": "array"
+          }
+        },
+        {
           "name": "detach",
           "required": false,
           "schema": {
@@ -1124,16 +1211,6 @@
             "items": {
               "type": "string"
             },
-            "type": "array"
-          }
-        },
-        {
-          "name": "tools",
-          "required": false,
-          "schema": {
-            "default": [],
-            "description": "Tools to attach or update: a tool id (its default turns), or `{\"id\", \"turns\"}`",
-            "items": true,
             "type": "array"
           }
         }
@@ -1193,6 +1270,14 @@
       "paramStructure": "by-name",
       "params": [
         {
+          "name": "stream_id",
+          "required": true,
+          "schema": {
+            "description": "The `id` of the running chat stream (from its SSE chunks)",
+            "type": "string"
+          }
+        },
+        {
           "name": "reason",
           "required": false,
           "schema": {
@@ -1202,14 +1287,6 @@
               "string",
               "null"
             ]
-          }
-        },
-        {
-          "name": "stream_id",
-          "required": true,
-          "schema": {
-            "description": "The `id` of the running chat stream (from its SSE chunks)",
-            "type": "string"
           }
         }
       ],
@@ -1236,12 +1313,12 @@
           "name": "example",
           "params": [
             {
-              "name": "chat_id",
-              "value": "c1"
-            },
-            {
               "name": "model",
               "value": "qwen3-4b-gguf-Q4_K_M"
+            },
+            {
+              "name": "chat_id",
+              "value": "c1"
             }
           ],
           "result": {
@@ -1258,11 +1335,11 @@
       "paramStructure": "by-name",
       "params": [
         {
-          "name": "chat_id",
+          "name": "model",
           "required": false,
           "schema": {
             "default": null,
-            "description": "The chat whose attached tools are counted (default: \"default\")",
+            "description": "The model whose context window is measured (default: the active chat model, \"default\")",
             "type": [
               "string",
               "null"
@@ -1270,11 +1347,11 @@
           }
         },
         {
-          "name": "model",
+          "name": "chat_id",
           "required": false,
           "schema": {
             "default": null,
-            "description": "The model whose context window is measured (default: the active chat model, \"default\")",
+            "description": "The chat whose attached tools are counted (default: \"default\")",
             "type": [
               "string",
               "null"
@@ -1431,14 +1508,14 @@
           "name": "example",
           "params": [
             {
+              "name": "section",
+              "value": "context"
+            },
+            {
               "name": "patch",
               "value": {
                 "cross_chat": "ask"
               }
-            },
-            {
-              "name": "section",
-              "value": "context"
             }
           ],
           "result": {
@@ -1455,18 +1532,18 @@
       "paramStructure": "by-name",
       "params": [
         {
-          "name": "patch",
-          "required": true,
-          "schema": {
-            "description": "Only the fields to change"
-          }
-        },
-        {
           "name": "section",
           "required": true,
           "schema": {
             "$ref": "#/components/schemas/Section",
             "description": "The section to change"
+          }
+        },
+        {
+          "name": "patch",
+          "required": true,
+          "schema": {
+            "description": "Only the fields to change"
           }
         }
       ],
@@ -1756,6 +1833,47 @@
     {
       "errors": [
         {
+          "code": -32002,
+          "data": {
+            "type": "forbidden"
+          },
+          "message": "The caller is not the owner (`data.needs: \"owner\"`): it opens a dialog on the host"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [],
+          "result": {
+            "name": "result",
+            "value": {
+              "path": "C:/Users/me/Downloads"
+            }
+          }
+        }
+      ],
+      "name": "fs.choose_folder",
+      "paramStructure": "by-name",
+      "params": [],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "Opens the host folder picker and returns the chosen folder; the workspace stays as it is",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": true,
+        "mcp": false,
+        "owner_only": true,
+        "scope": "read"
+      }
+    },
+    {
+      "errors": [
+        {
           "code": -32004,
           "data": {
             "type": "file_not_found"
@@ -1974,15 +2092,6 @@
           }
         },
         {
-          "name": "recursive",
-          "required": false,
-          "schema": {
-            "default": false,
-            "description": "Also list sub-folders, at most 12 levels deep",
-            "type": "boolean"
-          }
-        },
-        {
           "name": "root",
           "required": false,
           "schema": {
@@ -1991,6 +2100,15 @@
               "string",
               "null"
             ]
+          }
+        },
+        {
+          "name": "recursive",
+          "required": false,
+          "schema": {
+            "default": false,
+            "description": "Also list sub-folders, at most 12 levels deep",
+            "type": "boolean"
           }
         }
       ],
@@ -2161,20 +2279,20 @@
       "paramStructure": "by-name",
       "params": [
         {
+          "name": "path",
+          "required": true,
+          "schema": {
+            "description": "Absolute, or relative to the workspace",
+            "type": "string"
+          }
+        },
+        {
           "name": "binary",
           "required": false,
           "schema": {
             "default": false,
             "description": "Always answer `data_base64`, even for UTF-8 text",
             "type": "boolean"
-          }
-        },
-        {
-          "name": "path",
-          "required": true,
-          "schema": {
-            "description": "Absolute, or relative to the workspace",
-            "type": "string"
           }
         }
       ],
@@ -2326,17 +2444,6 @@
       "paramStructure": "by-name",
       "params": [
         {
-          "name": "data_base64",
-          "required": false,
-          "schema": {
-            "description": "The file's content as standard base64 (send this or `text`)",
-            "type": [
-              "string",
-              "null"
-            ]
-          }
-        },
-        {
           "name": "path",
           "required": true,
           "schema": {
@@ -2349,6 +2456,17 @@
           "required": false,
           "schema": {
             "description": "The file's content as UTF-8 text (send this or `data_base64`)",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "data_base64",
+          "required": false,
+          "schema": {
+            "description": "The file's content as standard base64 (send this or `text`)",
             "type": [
               "string",
               "null"
@@ -2490,6 +2608,80 @@
         }
       },
       "summary": "Where saved KV caches are kept, the disk they use, and the saved chats (most recently used first)",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": true,
+        "mcp": true,
+        "owner_only": false,
+        "scope": "read"
+      }
+    },
+    {
+      "errors": [],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "project_id",
+              "value": "office-report"
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "chats": [
+                {
+                  "created": "2026-12-03T10:00:00.000Z",
+                  "id": "c1",
+                  "last_seq": 12,
+                  "project_id": "office-report",
+                  "title": "Quarterly report",
+                  "updated": "2026-12-03T10:05:00.000Z"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "name": "memory.chats",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "project_id",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "Only the chats of this project",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "limit",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "Most chats (default 500, at most 5000)",
+            "format": "uint",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "Stored chats (their headers), most recently updated first",
       "x-cep": {
         "destructive": false,
         "execution": "sync",
@@ -2725,6 +2917,75 @@
       }
     },
     {
+      "errors": [
+        {
+          "code": -32004,
+          "data": {
+            "type": "blob_not_found"
+          },
+          "message": "No blob with this reference in the chat's store"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "chat_id",
+              "value": "c1"
+            },
+            {
+              "name": "ref",
+              "value": "sha256:2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824"
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "base64": "aGVsbG8=",
+              "ref": "sha256:2cf2…",
+              "size": 5
+            }
+          }
+        }
+      ],
+      "name": "memory.get_blob",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "chat_id",
+          "required": true,
+          "schema": {
+            "description": "The chat the blob belongs to",
+            "type": "string"
+          }
+        },
+        {
+          "name": "ref",
+          "required": true,
+          "schema": {
+            "description": "`sha256:<hex>` from `memory.put_blob` or an event",
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "Bytes stored for a chat, by reference",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": true,
+        "mcp": true,
+        "owner_only": false,
+        "scope": "read"
+      }
+    },
+    {
       "errors": [],
       "examples": [
         {
@@ -2768,6 +3029,73 @@
         }
       },
       "summary": "Tools the user allowed for this chat, with minutes left",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": true,
+        "mcp": true,
+        "owner_only": false,
+        "scope": "read"
+      }
+    },
+    {
+      "errors": [
+        {
+          "code": -32004,
+          "data": {
+            "type": "chat_not_found"
+          },
+          "message": "The chat has no header and no events"
+        },
+        {
+          "code": -32010,
+          "data": {
+            "type": "chat_store_unavailable"
+          },
+          "message": "The chat's store could not be reached"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "chat_id",
+              "value": "c1"
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "created": "2026-12-03T10:00:00.000Z",
+              "id": "c1",
+              "last_seq": 12,
+              "project_id": null,
+              "title": "Quarterly report",
+              "updated": "2026-12-03T10:05:00.000Z"
+            }
+          }
+        }
+      ],
+      "name": "memory.header",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "chat_id",
+          "required": true,
+          "schema": {
+            "description": "The chat: the same value as `session_id` in chat completions",
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "A chat's header: title, project, times, last seq and the app's own fields",
       "x-cep": {
         "destructive": false,
         "execution": "sync",
@@ -3005,6 +3333,405 @@
       }
     },
     {
+      "errors": [
+        {
+          "code": -32010,
+          "data": {
+            "type": "chat_store_unavailable"
+          },
+          "message": "The chat's store could not be reached"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "chat_id",
+              "value": "c1"
+            },
+            {
+              "name": "limit",
+              "value": 50
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "chat_id": "c1",
+              "messages": [
+                {
+                  "id": "m1",
+                  "sender": "user",
+                  "text": "Hi"
+                },
+                {
+                  "id": "m2",
+                  "sender": "assistant",
+                  "text": "Hello"
+                }
+              ],
+              "total": 2
+            }
+          }
+        }
+      ],
+      "name": "memory.messages",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "chat_id",
+          "required": true,
+          "schema": {
+            "description": "The chat: the same value as `session_id` in chat completions",
+            "type": "string"
+          }
+        },
+        {
+          "name": "limit",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "Most messages, counted from the end (all when left out)",
+            "format": "uint",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "offset",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "Skip this many of the newest messages first (older pages)",
+            "format": "uint",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "The app's messages of a chat (newest version of each), oldest first; pages count from the end",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": true,
+        "mcp": true,
+        "owner_only": false,
+        "scope": "read"
+      }
+    },
+    {
+      "errors": [
+        {
+          "code": -32010,
+          "data": {
+            "type": "chat_store_unavailable"
+          },
+          "message": "The chat's store could not be reached"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "chat_id",
+              "value": "c1"
+            },
+            {
+              "name": "limit",
+              "value": 2
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "chat_id": "c1",
+              "events": [
+                {
+                  "kind": "message",
+                  "role": "user",
+                  "seq": 11,
+                  "text": "Hi"
+                },
+                {
+                  "kind": "message",
+                  "role": "assistant",
+                  "seq": 12,
+                  "text": "Hello"
+                }
+              ],
+              "more": true
+            }
+          }
+        }
+      ],
+      "name": "memory.page",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "chat_id",
+          "required": true,
+          "schema": {
+            "description": "The chat: the same value as `session_id` in chat completions",
+            "type": "string"
+          }
+        },
+        {
+          "name": "before_seq",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "Events before this seq; the newest when left out",
+            "format": "uint64",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "limit",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "Most events (default 100, at most 5000)",
+            "format": "uint",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "A page of a chat's events from the end, oldest first within the page",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": true,
+        "mcp": true,
+        "owner_only": false,
+        "scope": "read"
+      }
+    },
+    {
+      "errors": [
+        {
+          "code": -32602,
+          "data": {
+            "type": "invalid_params"
+          },
+          "message": "`base64` is not valid base64"
+        },
+        {
+          "code": -32006,
+          "data": {
+            "type": "too_large"
+          },
+          "message": "More than 64 MiB"
+        },
+        {
+          "code": -32010,
+          "data": {
+            "type": "chat_store_unavailable"
+          },
+          "message": "The chat's store could not be reached"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "chat_id",
+              "value": "c1"
+            },
+            {
+              "name": "base64",
+              "value": "aGVsbG8="
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "ref": "sha256:2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824",
+              "size": 5
+            }
+          }
+        }
+      ],
+      "name": "memory.put_blob",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "chat_id",
+          "required": true,
+          "schema": {
+            "description": "The chat the blob belongs to (its store keeps the blob)",
+            "type": "string"
+          }
+        },
+        {
+          "name": "base64",
+          "required": true,
+          "schema": {
+            "description": "The bytes, base64",
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "Stores bytes for a chat (an attachment) by content; the same bytes are stored once",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": true,
+        "mcp": true,
+        "owner_only": false,
+        "scope": "write"
+      }
+    },
+    {
+      "errors": [
+        {
+          "code": -32602,
+          "data": {
+            "type": "invalid_params"
+          },
+          "message": "A message has no string `id`, or an id is sent twice"
+        },
+        {
+          "code": -32006,
+          "data": {
+            "type": "too_large"
+          },
+          "message": "More than 100 000 messages"
+        },
+        {
+          "code": -32010,
+          "data": {
+            "type": "chat_store_unavailable"
+          },
+          "message": "The chat's store could not be reached"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "chat_id",
+              "value": "c1"
+            },
+            {
+              "name": "messages",
+              "value": [
+                {
+                  "id": "m1",
+                  "sender": "user",
+                  "text": "Hi"
+                }
+              ]
+            },
+            {
+              "name": "write_id",
+              "value": "w_81f2"
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "chat_id": "c1",
+              "total": 1,
+              "written": 1
+            }
+          }
+        }
+      ],
+      "name": "memory.put_messages",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "chat_id",
+          "required": true,
+          "schema": {
+            "description": "The chat: the same value as `session_id` in chat completions",
+            "type": "string"
+          }
+        },
+        {
+          "name": "messages",
+          "required": true,
+          "schema": {
+            "description": "Message objects, each with a string `id`: new ones are added, changed ones get a new version",
+            "items": true,
+            "type": "array"
+          }
+        },
+        {
+          "name": "replace",
+          "required": false,
+          "schema": {
+            "default": false,
+            "description": "The list is the whole chat: messages missing from it are deleted from the view",
+            "type": "boolean"
+          }
+        },
+        {
+          "name": "write_id",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "The same value on a retry: what the first try stored is not stored again",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "Saves the app's messages of a chat: new and changed ones become new events; nothing is rewritten",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": true,
+        "mcp": true,
+        "owner_only": false,
+        "scope": "write"
+      }
+    },
+    {
       "errors": [],
       "examples": [
         {
@@ -3136,15 +3863,11 @@
           }
         },
         {
-          "name": "from",
-          "required": false,
+          "name": "query",
+          "required": true,
           "schema": {
-            "default": null,
-            "description": "Only messages from this time: `YYYY-MM-DD` (start of that day on the Engine machine's\nclock), `YYYY-MM-DDTHH:MM` (that clock) or RFC 3339",
-            "type": [
-              "string",
-              "null"
-            ]
+            "description": "Words to look for (matched against the cards' titles, keywords and text)",
+            "type": "string"
           }
         },
         {
@@ -3162,19 +3885,23 @@
           }
         },
         {
-          "name": "query",
-          "required": true,
-          "schema": {
-            "description": "Words to look for (matched against the cards' titles, keywords and text)",
-            "type": "string"
-          }
-        },
-        {
           "name": "scope",
           "required": false,
           "schema": {
             "default": null,
             "description": "`chat` (default), or `workspace` / `all` to search the other chats (not with cross_chat: deny)",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "from",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "Only messages from this time: `YYYY-MM-DD` (start of that day on the Engine machine's\nclock), `YYYY-MM-DDTHH:MM` (that clock) or RFC 3339",
             "type": [
               "string",
               "null"
@@ -3222,6 +3949,111 @@
         "mcp": true,
         "owner_only": false,
         "scope": "read"
+      }
+    },
+    {
+      "errors": [
+        {
+          "code": -32602,
+          "data": {
+            "type": "invalid_params"
+          },
+          "message": "`project_id` or the title is empty or too long"
+        },
+        {
+          "code": -32010,
+          "data": {
+            "type": "chat_store_unavailable"
+          },
+          "message": "The chat's store could not be reached"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "chat_id",
+              "value": "c1"
+            },
+            {
+              "name": "title",
+              "value": "Quarterly report"
+            },
+            {
+              "name": "project_id",
+              "value": "office-report"
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "id": "c1",
+              "last_seq": 12,
+              "project_id": "office-report",
+              "title": "Quarterly report"
+            }
+          }
+        }
+      ],
+      "name": "memory.set_header",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "chat_id",
+          "required": true,
+          "schema": {
+            "description": "The chat: the same value as `session_id` in chat completions",
+            "type": "string"
+          }
+        },
+        {
+          "name": "title",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "New title; null clears it; leave out to keep it",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "project_id",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "The project the chat belongs to; null: no project; leave out to keep it",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "app",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "The app's own fields for this chat (pinned, tags, model, …), replaced whole; null clears"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "Creates or changes a chat's header (title, project, the app's own fields)",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": true,
+        "mcp": true,
+        "owner_only": false,
+        "scope": "write"
       }
     },
     {
@@ -3589,6 +4421,14 @@
       "paramStructure": "by-name",
       "params": [
         {
+          "name": "model",
+          "required": true,
+          "schema": {
+            "description": "An installed model id (from `models.list`)",
+            "type": "string"
+          }
+        },
+        {
           "name": "file",
           "required": false,
           "schema": {
@@ -3597,14 +4437,6 @@
               "string",
               "null"
             ]
-          }
-        },
-        {
-          "name": "model",
-          "required": true,
-          "schema": {
-            "description": "An installed model id (from `models.list`)",
-            "type": "string"
           }
         }
       ],
@@ -3818,16 +4650,16 @@
           "name": "example",
           "params": [
             {
+              "name": "model",
+              "value": "qwen3-30b-a3b-instruct-2507-gguf-Q4_K_M"
+            },
+            {
               "name": "from_seq",
               "value": 1
             },
             {
               "name": "limit",
               "value": 20
-            },
-            {
-              "name": "model",
-              "value": "qwen3-30b-a3b-instruct-2507-gguf-Q4_K_M"
             }
           ],
           "result": {
@@ -3863,6 +4695,18 @@
       "paramStructure": "by-name",
       "params": [
         {
+          "name": "model",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "Only the records of this model id (also one removed since); all when absent",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
           "name": "from_seq",
           "required": false,
           "schema": {
@@ -3886,18 +4730,6 @@
             "minimum": 0,
             "type": [
               "integer",
-              "null"
-            ]
-          }
-        },
-        {
-          "name": "model",
-          "required": false,
-          "schema": {
-            "default": null,
-            "description": "Only the records of this model id (also one removed since); all when absent",
-            "type": [
-              "string",
               "null"
             ]
           }
@@ -4040,18 +4872,6 @@
       "paramStructure": "by-name",
       "params": [
         {
-          "name": "all",
-          "required": false,
-          "schema": {
-            "default": null,
-            "description": "true unloads every loaded model: the chat model and the embedding, speech and ONNX\nresidents (default false)",
-            "type": [
-              "boolean",
-              "null"
-            ]
-          }
-        },
-        {
           "name": "model",
           "required": false,
           "schema": {
@@ -4059,6 +4879,18 @@
             "description": "The loaded model's id (as `system.ps` or `models.list` shows it); give this or `all`",
             "type": [
               "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "all",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "true unloads every loaded model: the chat model and the embedding, speech and ONNX\nresidents (default false)",
+            "type": [
+              "boolean",
               "null"
             ]
           }
@@ -4186,12 +5018,12 @@
           "name": "example",
           "params": [
             {
-              "name": "scope",
-              "value": "workspace"
-            },
-            {
               "name": "text",
               "value": "Prefers tabs over spaces"
+            },
+            {
+              "name": "scope",
+              "value": "workspace"
             }
           ],
           "result": {
@@ -4214,11 +5046,19 @@
       "paramStructure": "by-name",
       "params": [
         {
-          "name": "chat_id",
+          "name": "text",
+          "required": true,
+          "schema": {
+            "description": "1 to 2000 characters",
+            "type": "string"
+          }
+        },
+        {
+          "name": "scope",
           "required": false,
           "schema": {
             "default": null,
-            "description": "The chat, for scope chat",
+            "description": "chat, workspace (default) or global",
             "type": [
               "string",
               "null"
@@ -4226,11 +5066,11 @@
           }
         },
         {
-          "name": "kind",
+          "name": "chat_id",
           "required": false,
           "schema": {
             "default": null,
-            "description": "preference, fact, person, instruction or other",
+            "description": "The chat, for scope chat",
             "type": [
               "string",
               "null"
@@ -4259,11 +5099,11 @@
           }
         },
         {
-          "name": "scope",
+          "name": "user",
           "required": false,
           "schema": {
             "default": null,
-            "description": "chat, workspace (default) or global",
+            "description": "The user of an app the note belongs to (as the chat request's `user`); without it, the\nEngine's own user",
             "type": [
               "string",
               "null"
@@ -4271,19 +5111,11 @@
           }
         },
         {
-          "name": "text",
-          "required": true,
-          "schema": {
-            "description": "1 to 2000 characters",
-            "type": "string"
-          }
-        },
-        {
-          "name": "user",
+          "name": "kind",
           "required": false,
           "schema": {
             "default": null,
-            "description": "The user of an app the note belongs to (as the chat request's `user`); without it, the\nEngine's own user",
+            "description": "preference, fact, person, instruction or other",
             "type": [
               "string",
               "null"
@@ -4409,30 +5241,6 @@
       "paramStructure": "by-name",
       "params": [
         {
-          "name": "chat_id",
-          "required": false,
-          "schema": {
-            "default": null,
-            "description": "Only notes that apply to this chat (with the current workspace)",
-            "type": [
-              "string",
-              "null"
-            ]
-          }
-        },
-        {
-          "name": "kind",
-          "required": false,
-          "schema": {
-            "default": null,
-            "description": "Only notes of this kind: preference, fact, person, instruction or other",
-            "type": [
-              "string",
-              "null"
-            ]
-          }
-        },
-        {
           "name": "scope",
           "required": false,
           "schema": {
@@ -4457,11 +5265,35 @@
           }
         },
         {
+          "name": "chat_id",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "Only notes that apply to this chat (with the current workspace)",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
           "name": "user",
           "required": false,
           "schema": {
             "default": null,
             "description": "Only the notes of this user of an app (the chat request's `user`); without it, every note",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "kind",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "Only notes of this kind: preference, fact, person, instruction or other",
             "type": [
               "string",
               "null"
@@ -4643,6 +5475,571 @@
         }
       },
       "summary": "Pins or unpins a note; pinned notes go into the system prompt of new chats",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": false,
+        "mcp": true,
+        "owner_only": false,
+        "scope": "write"
+      }
+    },
+    {
+      "errors": [
+        {
+          "code": -32602,
+          "data": {
+            "type": "invalid_params"
+          },
+          "message": "The name is empty or too long"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "name",
+              "value": "Office report"
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "id": "office-report-a1b2c3",
+              "kind": "dedicated",
+              "name": "Office report",
+              "revision": 1
+            }
+          }
+        }
+      ],
+      "name": "projects.create",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "name",
+          "required": true,
+          "schema": {
+            "description": "The project's name; its folder is named after it in kebab case",
+            "type": "string"
+          }
+        },
+        {
+          "name": "app",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "The app's own fields (icon, cover, theme, favorite, groups)"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "Creates a project with its own folder in the workspace",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": false,
+        "mcp": true,
+        "owner_only": false,
+        "scope": "write"
+      }
+    },
+    {
+      "errors": [
+        {
+          "code": -32004,
+          "data": {
+            "type": "project_not_found"
+          },
+          "message": "No project with this id"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "id",
+              "value": "office-report-a1b2c3"
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "id": "office-report-a1b2c3",
+              "kind": "dedicated",
+              "name": "Office report",
+              "revision": 1
+            }
+          }
+        }
+      ],
+      "name": "projects.get",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "id",
+          "required": true,
+          "schema": {
+            "description": "The project's id",
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "One project by id",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": true,
+        "mcp": true,
+        "owner_only": false,
+        "scope": "read"
+      }
+    },
+    {
+      "errors": [],
+      "examples": [
+        {
+          "name": "example",
+          "params": [],
+          "result": {
+            "name": "result",
+            "value": {
+              "groups": [
+                {
+                  "id": "g1",
+                  "name": "Office"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "name": "projects.groups",
+      "paramStructure": "by-name",
+      "params": [],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "The Work page's groups",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": true,
+        "mcp": true,
+        "owner_only": false,
+        "scope": "read"
+      }
+    },
+    {
+      "errors": [
+        {
+          "code": -32602,
+          "data": {
+            "type": "invalid_params"
+          },
+          "message": "Not an absolute path to a folder"
+        },
+        {
+          "code": -32002,
+          "data": {
+            "type": "forbidden"
+          },
+          "message": "The folder is outside the caller's roots (`data.needs: \"roots\"`)"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "path",
+              "value": "C:/Users/me/Downloads"
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "created": true,
+              "project": {
+                "id": "downloads-a1b2c3",
+                "kind": "linked",
+                "path": "C:/Users/me/Downloads"
+              }
+            }
+          }
+        }
+      ],
+      "name": "projects.link",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "path",
+          "required": true,
+          "schema": {
+            "description": "An absolute folder path; the project that already has it is returned",
+            "type": "string"
+          }
+        },
+        {
+          "name": "name",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "Name (default: the folder's name)",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "app",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "The app's own fields (icon, cover, theme, favorite, groups), for a new project"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "A folder as a project: the project that already has it, else a new linked project",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": true,
+        "mcp": true,
+        "owner_only": false,
+        "scope": "write"
+      }
+    },
+    {
+      "errors": [],
+      "examples": [
+        {
+          "name": "example",
+          "params": [],
+          "result": {
+            "name": "result",
+            "value": {
+              "projects": [
+                {
+                  "folder": "C:/Users/me/.cluaiz/workspace/office-report",
+                  "id": "office-report-a1b2c3",
+                  "kind": "dedicated",
+                  "name": "Office report",
+                  "revision": 1,
+                  "work_dir": "C:/Users/me/.cluaiz/workspace/office-report"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "name": "projects.list",
+      "paramStructure": "by-name",
+      "params": [],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "Projects of the workspace, newest change first",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": true,
+        "mcp": true,
+        "owner_only": false,
+        "scope": "read"
+      }
+    },
+    {
+      "errors": [
+        {
+          "code": -32004,
+          "data": {
+            "type": "project_not_found"
+          },
+          "message": "No project with this id"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "id",
+              "value": "downloads-a1b2c3"
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "id": "downloads-a1b2c3",
+              "opened": "2026-12-03T10:00:00.000Z"
+            }
+          }
+        }
+      ],
+      "name": "projects.open",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "id",
+          "required": true,
+          "schema": {
+            "description": "The project's id",
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "Records that a project was opened (the IDE's recent folders) and returns it",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": false,
+        "mcp": true,
+        "owner_only": false,
+        "scope": "write"
+      }
+    },
+    {
+      "errors": [
+        {
+          "code": -32004,
+          "data": {
+            "type": "project_not_found"
+          },
+          "message": "No project with this id"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "id",
+              "value": "downloads-a1b2c3"
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "files_kept": true,
+              "id": "downloads-a1b2c3",
+              "removed": true
+            }
+          }
+        }
+      ],
+      "name": "projects.remove",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "id",
+          "required": true,
+          "schema": {
+            "description": "The project's id",
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "Takes a project out of the list; no file is deleted (its project.json is renamed)",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": false,
+        "mcp": true,
+        "owner_only": false,
+        "scope": "write"
+      }
+    },
+    {
+      "errors": [
+        {
+          "code": -32006,
+          "data": {
+            "type": "too_large"
+          },
+          "message": "More than 1 MiB"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "groups",
+              "value": [
+                {
+                  "id": "g1",
+                  "name": "Office"
+                }
+              ]
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "saved": true
+            }
+          }
+        }
+      ],
+      "name": "projects.set_groups",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "groups",
+          "required": true,
+          "schema": {
+            "description": "The Work page's groups as the app keeps them (names, order, colours)"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "Saves the Work page's groups (the whole list)",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": true,
+        "mcp": true,
+        "owner_only": false,
+        "scope": "write"
+      }
+    },
+    {
+      "errors": [
+        {
+          "code": -32004,
+          "data": {
+            "type": "project_not_found"
+          },
+          "message": "No project with this id"
+        },
+        {
+          "code": -32005,
+          "data": {
+            "type": "stale_revision"
+          },
+          "message": "The project changed since it was read"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "id",
+              "value": "office-report-a1b2c3"
+            },
+            {
+              "name": "revision",
+              "value": 1
+            },
+            {
+              "name": "name",
+              "value": "Yearly report"
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "id": "office-report-a1b2c3",
+              "name": "Yearly report",
+              "revision": 2
+            }
+          }
+        }
+      ],
+      "name": "projects.update",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "id",
+          "required": true,
+          "schema": {
+            "description": "The project's id",
+            "type": "string"
+          }
+        },
+        {
+          "name": "revision",
+          "required": true,
+          "schema": {
+            "description": "The revision the caller read; a change to a newer project is refused",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        {
+          "name": "name",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "New name (a dedicated project's folder is renamed with it)",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "app",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "The app's own fields, replaced whole; null clears them; leave out to keep them"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "Renames a project or changes the app's fields; names the revision it read",
       "x-cep": {
         "destructive": false,
         "execution": "sync",
@@ -5178,12 +6575,16 @@
           "name": "example",
           "params": [
             {
-              "name": "api_key_env",
-              "value": "MYAPI_KEY"
+              "name": "name",
+              "value": "myapi"
             },
             {
               "name": "base_url",
               "value": "https://api.example.com/v1"
+            },
+            {
+              "name": "api_key_env",
+              "value": "MYAPI_KEY"
             },
             {
               "name": "models",
@@ -5192,10 +6593,6 @@
                   "context": 32768
                 }
               }
-            },
-            {
-              "name": "name",
-              "value": "myapi"
             }
           ],
           "result": {
@@ -5223,15 +6620,19 @@
       "paramStructure": "by-name",
       "params": [
         {
-          "name": "api_key",
-          "required": false,
+          "name": "name",
+          "required": true,
           "schema": {
-            "default": null,
-            "description": "The key itself, kept in providers.json. Leave both out to keep the current key",
-            "type": [
-              "string",
-              "null"
-            ]
+            "description": "Provider name, the first part of its model names (`myapi` → `myapi/<model>`): letters, digits, - and _",
+            "type": "string"
+          }
+        },
+        {
+          "name": "base_url",
+          "required": true,
+          "schema": {
+            "description": "OpenAI-compatible base URL, such as `https://api.example.com/v1`",
+            "type": "string"
           }
         },
         {
@@ -5247,11 +6648,29 @@
           }
         },
         {
-          "name": "base_url",
-          "required": true,
+          "name": "api_key",
+          "required": false,
           "schema": {
-            "description": "OpenAI-compatible base URL, such as `https://api.example.com/v1`",
-            "type": "string"
+            "default": null,
+            "description": "The key itself, kept in providers.json. Leave both out to keep the current key",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "models",
+          "required": false,
+          "schema": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ModelParams"
+            },
+            "description": "Models to list, with their context size in tokens: `{\"model-name\": {\"context\": 32768}}`",
+            "type": [
+              "object",
+              "null"
+            ]
           }
         },
         {
@@ -5273,28 +6692,6 @@
               "object",
               "null"
             ]
-          }
-        },
-        {
-          "name": "models",
-          "required": false,
-          "schema": {
-            "additionalProperties": {
-              "$ref": "#/components/schemas/ModelParams"
-            },
-            "description": "Models to list, with their context size in tokens: `{\"model-name\": {\"context\": 32768}}`",
-            "type": [
-              "object",
-              "null"
-            ]
-          }
-        },
-        {
-          "name": "name",
-          "required": true,
-          "schema": {
-            "description": "Provider name, the first part of its model names (`myapi` → `myapi/<model>`): letters, digits, - and _",
-            "type": "string"
           }
         }
       ],
@@ -5343,12 +6740,12 @@
           "name": "example",
           "params": [
             {
-              "name": "model",
-              "value": "model-name"
-            },
-            {
               "name": "name",
               "value": "myapi"
+            },
+            {
+              "name": "model",
+              "value": "model-name"
             }
           ],
           "result": {
@@ -5365,15 +6762,11 @@
       "paramStructure": "by-name",
       "params": [
         {
-          "name": "kind",
-          "required": false,
+          "name": "name",
+          "required": true,
           "schema": {
-            "default": null,
-            "description": "Kind for a model whose saved record does not specify one.",
-            "type": [
-              "string",
-              "null"
-            ]
+            "description": "Provider name",
+            "type": "string"
           }
         },
         {
@@ -5389,19 +6782,23 @@
           }
         },
         {
-          "name": "name",
-          "required": true,
-          "schema": {
-            "description": "Provider name",
-            "type": "string"
-          }
-        },
-        {
           "name": "voice",
           "required": false,
           "schema": {
             "default": null,
             "description": "For a text-to-speech model: the voice, when the provider needs one",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "kind",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "Kind for a model whose saved record does not specify one.",
             "type": [
               "string",
               "null"
@@ -5481,6 +6878,52 @@
       }
     },
     {
+      "errors": [],
+      "examples": [
+        {
+          "name": "example",
+          "params": [],
+          "result": {
+            "name": "result",
+            "value": {
+              "chats": {},
+              "default": {
+                "primary": "files",
+                "replicas": [
+                  "team-pg"
+                ]
+              },
+              "projects": {},
+              "stores": {
+                "team-pg": {
+                  "kind": "sql",
+                  "url": "postgres://user:****@db.example/chats"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "name": "storage.chat_config",
+      "paramStructure": "by-name",
+      "params": [],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "Chat stores and storage rules, secrets masked",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": true,
+        "mcp": true,
+        "owner_only": false,
+        "scope": "read"
+      }
+    },
+    {
       "errors": [
         {
           "code": -32005,
@@ -5539,6 +6982,372 @@
     {
       "errors": [
         {
+          "code": -32010,
+          "data": {
+            "type": "chat_store_unavailable"
+          },
+          "message": "A store could not be reached"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "from",
+              "value": "team-pg"
+            },
+            {
+              "name": "to",
+              "value": "files"
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "task": {
+                "status": "working",
+                "task_id": "t_5f0c…"
+              }
+            }
+          }
+        }
+      ],
+      "name": "storage.copy",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "from",
+          "required": true,
+          "schema": {
+            "description": "Store to copy from",
+            "type": "string"
+          }
+        },
+        {
+          "name": "to",
+          "required": true,
+          "schema": {
+            "description": "Store to copy to",
+            "type": "string"
+          }
+        },
+        {
+          "name": "chat_ids",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "Only these chats (all chats of `from` when left out)",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "Copies chats from one store to another and checks each copy, as a task (pull from a replica on a new machine)",
+      "x-cep": {
+        "destructive": false,
+        "execution": "task",
+        "idempotent": false,
+        "mcp": false,
+        "owner_only": true,
+        "scope": "write"
+      }
+    },
+    {
+      "errors": [
+        {
+          "code": -32005,
+          "data": {
+            "type": "store_in_use"
+          },
+          "message": "A rule still names the store"
+        },
+        {
+          "code": -32004,
+          "data": {
+            "type": "store_not_found"
+          },
+          "message": "No store with that name"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "name",
+              "value": "team-pg"
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "name": "team-pg",
+              "removed": true
+            }
+          }
+        }
+      ],
+      "name": "storage.remove_store",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "name",
+          "required": true,
+          "schema": {
+            "description": "The store's name",
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "Removes a named chat store from the settings (its data stays where it is)",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": false,
+        "mcp": false,
+        "owner_only": true,
+        "scope": "write"
+      }
+    },
+    {
+      "errors": [
+        {
+          "code": -32602,
+          "data": {
+            "type": "invalid_params"
+          },
+          "message": "Unknown level, missing id, or the rule names a store that does not exist"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "level",
+              "value": "chat"
+            },
+            {
+              "name": "id",
+              "value": "c1"
+            },
+            {
+              "name": "rule",
+              "value": {
+                "never_remote": true
+              }
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "id": "c1",
+              "level": "chat",
+              "resolved": {
+                "assets": null,
+                "primary": "files",
+                "replicas": []
+              }
+            }
+          }
+        }
+      ],
+      "name": "storage.set_rule",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "level",
+          "required": true,
+          "schema": {
+            "description": "`default`, `project` or `chat`",
+            "type": "string"
+          }
+        },
+        {
+          "name": "id",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "The project or chat id (not for `default`)",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "rule",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "The rule; null removes a project or chat rule (it then follows the next level)"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "Sets which stores keep chats: the Engine default, one project's chats or one chat",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": false,
+        "mcp": false,
+        "owner_only": true,
+        "scope": "write"
+      }
+    },
+    {
+      "errors": [
+        {
+          "code": -32602,
+          "data": {
+            "type": "invalid_params"
+          },
+          "message": "Bad name, kind or URL"
+        },
+        {
+          "code": -32010,
+          "data": {
+            "type": "chat_store_unavailable"
+          },
+          "message": "The store could not be reached with these details"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "name",
+              "value": "local-db"
+            },
+            {
+              "name": "kind",
+              "value": "sql"
+            },
+            {
+              "name": "url",
+              "value": "sqlite:C:/Users/me/chats.db"
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "name": "local-db",
+              "saved": true
+            }
+          }
+        }
+      ],
+      "name": "storage.set_store",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "name",
+          "required": true,
+          "schema": {
+            "description": "The store's name: 1 to 64 letters, digits, - or _ (`files` is the built-in store)",
+            "type": "string"
+          }
+        },
+        {
+          "name": "kind",
+          "required": true,
+          "schema": {
+            "description": "`files`, `sql`, `document`, `objects` or `plugin`",
+            "type": "string"
+          }
+        },
+        {
+          "name": "url",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "Connection URL: `sqlite:C:/data/chats.db`, `postgres://…`, `mysql://…`, `mongodb://…`, `s3://bucket/prefix`, `http://…` (plugin)",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "database",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "Database name (document stores; default `cluaiz`)",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "token",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "Bearer token (plugin stores)",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "options",
+          "required": false,
+          "schema": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "default": {},
+            "description": "Object store options (keys, region, endpoint)",
+            "type": "object"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "Adds or changes a named chat store; it is connected once before it is saved",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": false,
+        "mcp": false,
+        "owner_only": true,
+        "scope": "write"
+      }
+    },
+    {
+      "errors": [
+        {
           "code": -32005,
           "data": {
             "type": "storage_path_invalid"
@@ -5577,6 +7386,205 @@
         }
       },
       "summary": "Temporary media storage usage",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": true,
+        "mcp": true,
+        "owner_only": false,
+        "scope": "read"
+      }
+    },
+    {
+      "errors": [
+        {
+          "code": -32602,
+          "data": {
+            "type": "invalid_params"
+          },
+          "message": "The store does not exist or keeps blobs only"
+        },
+        {
+          "code": -32005,
+          "data": {
+            "type": "copy_incomplete"
+          },
+          "message": "Some chats did not copy; the primary did not change"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "to",
+              "value": "local-db"
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "task": {
+                "status": "working",
+                "task_id": "t_5f0c…"
+              }
+            }
+          }
+        }
+      ],
+      "name": "storage.switch_primary",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "to",
+          "required": true,
+          "schema": {
+            "description": "The store that becomes the default primary",
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "Copies every chat to another store, checks the counts, then makes it the default primary, as a task",
+      "x-cep": {
+        "destructive": false,
+        "execution": "task",
+        "idempotent": false,
+        "mcp": false,
+        "owner_only": true,
+        "scope": "write"
+      }
+    },
+    {
+      "errors": [],
+      "examples": [
+        {
+          "name": "example",
+          "params": [],
+          "result": {
+            "name": "result",
+            "value": {
+              "task": {
+                "status": "working",
+                "task_id": "t_5f0c…"
+              }
+            }
+          }
+        }
+      ],
+      "name": "storage.sync_now",
+      "paramStructure": "by-name",
+      "params": [],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "Sends what waits for replicas and outboxes now, as a task",
+      "x-cep": {
+        "destructive": false,
+        "execution": "task",
+        "idempotent": false,
+        "mcp": true,
+        "owner_only": false,
+        "scope": "write"
+      }
+    },
+    {
+      "errors": [],
+      "examples": [
+        {
+          "name": "example",
+          "params": [],
+          "result": {
+            "name": "result",
+            "value": {
+              "outboxes": {},
+              "replicas": [
+                {
+                  "chats_behind": 0,
+                  "events_behind": 0,
+                  "last_error": null,
+                  "last_synced": "2026-12-03T10:05:00.000Z",
+                  "name": "team-pg"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "name": "storage.sync_status",
+      "paramStructure": "by-name",
+      "params": [],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "Where each replica stands and what waits in each outbox",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": true,
+        "mcp": true,
+        "owner_only": false,
+        "scope": "read"
+      }
+    },
+    {
+      "errors": [
+        {
+          "code": -32010,
+          "data": {
+            "type": "chat_store_unavailable"
+          },
+          "message": "The store could not be reached"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "name",
+              "value": "team-pg"
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "name": "team-pg",
+              "ok": true
+            }
+          }
+        }
+      ],
+      "name": "storage.test_store",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "name",
+          "required": true,
+          "schema": {
+            "description": "The store's name",
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "Connects to a named store and does one read",
       "x-cep": {
         "destructive": false,
         "execution": "sync",
@@ -5798,14 +7806,14 @@
           "name": "example",
           "params": [
             {
+              "name": "program",
+              "value": "git"
+            },
+            {
               "name": "args",
               "value": [
                 "--version"
               ]
-            },
-            {
-              "name": "program",
-              "value": "git"
             }
           ],
           "result": {
@@ -5821,6 +7829,17 @@
       "name": "system.exec",
       "paramStructure": "by-name",
       "params": [
+        {
+          "name": "program",
+          "required": false,
+          "schema": {
+            "description": "The program to run (a name on PATH or a path); not passed through a shell",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
         {
           "name": "args",
           "required": false,
@@ -5838,17 +7857,6 @@
           "required": false,
           "schema": {
             "description": "One shell line instead of `program`; only when permission.json `exec.allow_shell` is on",
-            "type": [
-              "string",
-              "null"
-            ]
-          }
-        },
-        {
-          "name": "program",
-          "required": false,
-          "schema": {
-            "description": "The program to run (a name on PATH or a path); not passed through a shell",
             "type": [
               "string",
               "null"
@@ -6093,19 +8101,6 @@
       "paramStructure": "by-name",
       "params": [
         {
-          "name": "batch_tokens",
-          "required": false,
-          "schema": {
-            "description": "Logical batch size in tokens for the plan (llama.cpp `-b`; default: the saved setting)",
-            "format": "uint32",
-            "minimum": 0,
-            "type": [
-              "integer",
-              "null"
-            ]
-          }
-        },
-        {
           "name": "model",
           "required": true,
           "schema": {
@@ -6125,6 +8120,19 @@
           }
         },
         {
+          "name": "batch_tokens",
+          "required": false,
+          "schema": {
+            "description": "Logical batch size in tokens for the plan (llama.cpp `-b`; default: the saved setting)",
+            "format": "uint32",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        {
           "name": "n_ctx",
           "required": false,
           "schema": {
@@ -6137,10 +8145,10 @@
           }
         },
         {
-          "name": "ram_buffer_gb",
+          "name": "vram_buffer_gb",
           "required": false,
           "schema": {
-            "description": "RAM to keep free, in GB (default: the planner's rule)",
+            "description": "VRAM to keep free, in GB (default: the planner's rule)",
             "format": "double",
             "type": [
               "number",
@@ -6149,10 +8157,10 @@
           }
         },
         {
-          "name": "vram_buffer_gb",
+          "name": "ram_buffer_gb",
           "required": false,
           "schema": {
-            "description": "VRAM to keep free, in GB (default: the planner's rule)",
+            "description": "RAM to keep free, in GB (default: the planner's rule)",
             "format": "double",
             "type": [
               "number",
@@ -6354,12 +8362,12 @@
           "name": "example",
           "params": [
             {
-              "name": "after",
-              "value": 0
-            },
-            {
               "name": "task_id",
               "value": "t_5f0c…"
+            },
+            {
+              "name": "after",
+              "value": 0
             }
           ],
           "result": {
@@ -6380,6 +8388,14 @@
       "paramStructure": "by-name",
       "params": [
         {
+          "name": "task_id",
+          "required": true,
+          "schema": {
+            "description": "The `task.task_id` a task method answered with",
+            "type": "string"
+          }
+        },
+        {
           "name": "after",
           "required": false,
           "schema": {
@@ -6391,14 +8407,6 @@
               "integer",
               "null"
             ]
-          }
-        },
-        {
-          "name": "task_id",
-          "required": true,
-          "schema": {
-            "description": "The `task.task_id` a task method answered with",
-            "type": "string"
           }
         }
       ],
@@ -6683,6 +8691,18 @@
       "paramStructure": "by-name",
       "params": [
         {
+          "name": "token",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "The key itself, or its masked form (at least 4 visible trailing characters)",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
           "name": "index",
           "required": false,
           "schema": {
@@ -6692,18 +8712,6 @@
             "minimum": 0,
             "type": [
               "integer",
-              "null"
-            ]
-          }
-        },
-        {
-          "name": "token",
-          "required": false,
-          "schema": {
-            "default": null,
-            "description": "The key itself, or its masked form (at least 4 visible trailing characters)",
-            "type": [
-              "string",
               "null"
             ]
           }
@@ -6854,20 +8862,20 @@
           "name": "example",
           "params": [
             {
-              "name": "fn",
-              "value": "run"
-            },
-            {
-              "name": "input",
-              "value": {}
-            },
-            {
               "name": "kind",
               "value": "plugin"
             },
             {
               "name": "name",
               "value": "installed-tool"
+            },
+            {
+              "name": "fn",
+              "value": "run"
+            },
+            {
+              "name": "input",
+              "value": {}
             }
           ],
           "result": {
@@ -6881,6 +8889,22 @@
       "name": "tools.call",
       "paramStructure": "by-name",
       "params": [
+        {
+          "name": "kind",
+          "required": true,
+          "schema": {
+            "$ref": "#/components/schemas/Kind",
+            "description": "skill, plugin or mcp"
+          }
+        },
+        {
+          "name": "name",
+          "required": true,
+          "schema": {
+            "description": "The tool's folder name: 1–64 lowercase letters, digits, dots, underscores or hyphens",
+            "type": "string"
+          }
+        },
         {
           "name": "fn",
           "required": false,
@@ -6897,22 +8921,6 @@
           "required": true,
           "schema": {
             "description": "The function's arguments, as JSON"
-          }
-        },
-        {
-          "name": "kind",
-          "required": true,
-          "schema": {
-            "$ref": "#/components/schemas/Kind",
-            "description": "skill, plugin or mcp"
-          }
-        },
-        {
-          "name": "name",
-          "required": true,
-          "schema": {
-            "description": "The tool's folder name: 1–64 lowercase letters, digits, dots, underscores or hyphens",
-            "type": "string"
           }
         }
       ],
@@ -7071,12 +9079,11 @@
       "paramStructure": "by-name",
       "params": [
         {
-          "name": "explain",
-          "required": false,
+          "name": "query",
+          "required": true,
           "schema": {
-            "default": false,
-            "description": "Also answer `evidence`: each matching tool's score, matched words and where they matched",
-            "type": "boolean"
+            "description": "A user message, as the chat would see it",
+            "type": "string"
           }
         },
         {
@@ -7091,11 +9098,12 @@
           }
         },
         {
-          "name": "query",
-          "required": true,
+          "name": "explain",
+          "required": false,
           "schema": {
-            "description": "A user message, as the chat would see it",
-            "type": "string"
+            "default": false,
+            "description": "Also answer `evidence`: each matching tool's score, matched words and where they matched",
+            "type": "boolean"
           }
         }
       ],
@@ -8224,12 +10232,12 @@
           "name": "example",
           "params": [
             {
-              "name": "kind",
-              "value": "workflow"
-            },
-            {
               "name": "name",
               "value": "release"
+            },
+            {
+              "name": "kind",
+              "value": "workflow"
             }
           ],
           "result": {
@@ -8249,6 +10257,14 @@
       "paramStructure": "by-name",
       "params": [
         {
+          "name": "name",
+          "required": true,
+          "schema": {
+            "description": "The item's name, as `workspace.index` lists it (an instruction file by its label, e.g. `.agents/AGENTS.md`)",
+            "type": "string"
+          }
+        },
+        {
           "name": "kind",
           "required": false,
           "schema": {
@@ -8257,14 +10273,6 @@
               "string",
               "null"
             ]
-          }
-        },
-        {
-          "name": "name",
-          "required": true,
-          "schema": {
-            "description": "The item's name, as `workspace.index` lists it (an instruction file by its label, e.g. `.agents/AGENTS.md`)",
-            "type": "string"
           }
         },
         {
@@ -8388,12 +10396,12 @@
           "name": "example",
           "params": [
             {
-              "name": "fact",
-              "value": "The tests run with npm run check."
-            },
-            {
               "name": "name",
               "value": "test-command"
+            },
+            {
+              "name": "fact",
+              "value": "The tests run with npm run check."
             },
             {
               "name": "source",
@@ -8415,6 +10423,14 @@
       "paramStructure": "by-name",
       "params": [
         {
+          "name": "name",
+          "required": true,
+          "schema": {
+            "description": "A short name for the subject, e.g. `deploy-port`; it becomes the file name",
+            "type": "string"
+          }
+        },
+        {
           "name": "fact",
           "required": true,
           "schema": {
@@ -8423,11 +10439,14 @@
           }
         },
         {
-          "name": "name",
-          "required": true,
+          "name": "source",
+          "required": false,
           "schema": {
-            "description": "A short name for the subject, e.g. `deploy-port`; it becomes the file name",
-            "type": "string"
+            "description": "Where it came from, e.g. `Cluaiz App, chat 12` (default: `cep`)",
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
         {
@@ -8447,17 +10466,6 @@
           "schema": {
             "default": null,
             "description": "The name of a live fact this one corrects or updates: its file gets the new text. Without\nit nothing is replaced; `similar` in the result lists facts that may be about the same thing",
-            "type": [
-              "string",
-              "null"
-            ]
-          }
-        },
-        {
-          "name": "source",
-          "required": false,
-          "schema": {
-            "description": "Where it came from, e.g. `Cluaiz App, chat 12` (default: `cep`)",
             "type": [
               "string",
               "null"

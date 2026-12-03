@@ -4,6 +4,7 @@
 
 | Method | Scope | Runs as | Summary |
 |---|---|---|---|
+| [`fs.choose_folder`](./fs/fs.choose_folder.md) | read | sync | Opens the host folder picker and returns the chosen folder; the workspace stays as it is |
 | [`fs.copy`](./fs/fs.copy.md) | write | sync | Copies a file or directory between authorized paths |
 | [`fs.delete`](./fs/fs.delete.md) | write | sync | Deletes a file or directory; a link is removed itself, never its target |
 | [`fs.list`](./fs/fs.list.md) | read | sync | Lists directory entries, optionally recursively |
@@ -12,6 +13,15 @@
 | [`fs.read`](./fs/fs.read.md) | read | sync | Reads a UTF-8 file, or returns base64 for binary data |
 | [`fs.rename`](./fs/fs.rename.md) | write | sync | Moves a file or directory between authorized paths; a link is moved itself |
 | [`fs.write`](./fs/fs.write.md) | write | sync | Writes exactly one of text or data_base64 to a file |
+| [`projects.create`](./projects/projects.create.md) | write | sync | Creates a project with its own folder in the workspace |
+| [`projects.get`](./projects/projects.get.md) | read | sync | One project by id |
+| [`projects.groups`](./projects/projects.groups.md) | read | sync | The Work page's groups |
+| [`projects.link`](./projects/projects.link.md) | write | sync | A folder as a project: the project that already has it, else a new linked project |
+| [`projects.list`](./projects/projects.list.md) | read | sync | Projects of the workspace, newest change first |
+| [`projects.open`](./projects/projects.open.md) | write | sync | Records that a project was opened (the IDE's recent folders) and returns it |
+| [`projects.remove`](./projects/projects.remove.md) | write | sync | Takes a project out of the list; no file is deleted (its project.json is renamed) |
+| [`projects.set_groups`](./projects/projects.set_groups.md) | write | sync | Saves the Work page's groups (the whole list) |
+| [`projects.update`](./projects/projects.update.md) | write | sync | Renames a project or changes the app's fields; names the revision it read |
 | [`workspace.forget`](./workspace/workspace.forget.md) | write | sync | Deletes a fact of the project's memory (`.agents/memory/<name>.md`) the user wants gone |
 | [`workspace.get`](./workspace/workspace.get.md) | read | sync | Returns the current workspace directory |
 | [`workspace.index`](./workspace/workspace.index.md) | read | sync | A project's agent files: AGENTS.md instructions, rules with their trigger, workflows, skills and memory facts, with name and description |

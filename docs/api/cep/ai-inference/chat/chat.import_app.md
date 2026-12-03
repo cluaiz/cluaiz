@@ -4,7 +4,7 @@ transport: "POST /v1/cep"
 category: "ai-inference"
 category_title: "AI & Inference Core"
 group: "chat"
-summary: "Imports the App's old chats (read-only) into the Engine's event logs, as a task"
+summary: "Imports the App's old chats (read-only) into the Engine's chat stores: messages, titles and the App's fields, as a task"
 scope: "write"
 execution: "task"
 mcp: false
@@ -27,6 +27,11 @@ params:
     req: false
     desc: "Count what would be imported, write nothing"
     example: true
+  - name: "roots"
+    type: "string[]"
+    req: false
+    desc: "More folders that hold App chats (`<folder>/data/chats` of a workspace the App used)"
+    example: null
 request_payload: |
   {
     "id": 1,

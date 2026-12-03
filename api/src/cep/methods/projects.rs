@@ -28,6 +28,7 @@ struct Link {
     /// Name (default: the folder's name)
     #[serde(default)]
     name: Option<String>,
+    /// The app's own fields (icon, cover, theme, favorite, groups), for a new project
     #[serde(default)]
     app: Option<Value>,
 }
@@ -35,6 +36,7 @@ struct Link {
 #[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 struct Update {
+    /// The project's id
     id: String,
     /// The revision the caller read; a change to a newer project is refused
     revision: u64,
@@ -54,6 +56,7 @@ fn some<'de, T: Deserialize<'de>, D: serde::Deserializer<'de>>(d: D) -> Result<O
 #[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 struct Id {
+    /// The project's id
     id: String,
 }
 
