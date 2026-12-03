@@ -4,7 +4,7 @@ transport: "POST /v1/cep"
 category: "system"
 category_title: "System & Infrastructure"
 group: "storage"
-summary: "Sends what waits for replicas and outboxes now, as a task"
+summary: "Sends what waits for replicas and outboxes, and changed users, organisations and activity, now, as a task"
 scope: "write"
 execution: "task"
 mcp: true

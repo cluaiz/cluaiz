@@ -5,7 +5,8 @@
 //!
 //! Collections: `cluaiz_events` (`session_id`, `seq`, `id`, `body`; unique `{session_id, seq}` and
 //! `{session_id, id}`), `cluaiz_sessions` (`_id` = session id, `header`), `cluaiz_blobs` (`_id` =
-//! `<sha256>:<part>`, `bytes`).
+//! `<sha256>:<part>`, `bytes`), `cluaiz_records` (`_id` = `<kind>:<id>`, `kind`, `id`, `org_id`, `body`:
+//! users, organisations and activity lines).
 
 use super::{block, Backend};
 use crate::memory::events::Event;
@@ -24,6 +25,7 @@ pub struct DocumentBackend {
     events: Collection<Document>,
     sessions: Collection<Document>,
     blobs: Collection<Document>,
+    records: Collection<Document>,
 }
 
 impl DocumentBackend {
@@ -44,7 +46,7 @@ impl DocumentBackend {
             Ok::<_, mongodb::error::Error>(db)
         })
         .context("Could not connect to the document store")?;
-        Ok(Self { events: db.collection("cluaiz_events"), sessions: db.collection("cluaiz_sessions"), blobs: db.collection("cluaiz_blobs") })
+        Ok(Self { events: db.collection("cluaiz_events"), sessions: db.collection("cluaiz_sessions"), blobs: db.collection("cluaiz_blobs"), records: db.collection("cluaiz_records") })
     }
 
     fn event_of(document: &Document) -> Result<Event> {
@@ -53,6 +55,20 @@ impl DocumentBackend {
 }
 
 impl Backend for DocumentBackend {
+    fn put_record(&self, kind: &str, id: &str, org: &str, body: &str) -> Result<()> {
+        let records = self.records.clone();
+        let key = format!("{kind}:{id}");
+        let document = doc! { "_id": &key, "kind": kind, "id": id, "org_id": org, "body": body };
+        block(async move { records.replace_one(doc! { "_id": key }, document).upsert(true).await }).context("Could not write the record")?;
+        Ok(())
+    }
+
+    fn records(&self, kind: &str) -> Result<Vec<String>> {
+        let (records, kind) = (self.records.clone(), kind.to_string());
+        let found: Vec<Document> = block(async move { records.find(doc! { "kind": kind }).sort(doc! { "id": 1 }).await?.try_collect().await })?;
+        found.iter().map(|d| Ok(d.get_str("body")?.to_string())).collect()
+    }
+
     fn last_seq(&self, session: &str) -> Result<u64> {
         let (events, session) = (self.events.clone(), session.to_string());
         let last = block(async move { events.find_one(doc! { "session_id": session }).sort(doc! { "seq": -1 }).await })?;

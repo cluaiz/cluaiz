@@ -4,7 +4,8 @@
 //!
 //! Tables (created when missing): `cluaiz_events` (one row per event, key `(session_id, seq)`, unique
 //! `(session_id, id)`), `cluaiz_sessions` (the header as JSON, with its `org_id` and `owner` as columns; Postgres hides other
-//! organisations' rows with row level security) and `cluaiz_blobs` (bytes by sha256).
+//! organisations' rows with row level security), `cluaiz_blobs` (bytes by sha256) and `cluaiz_records` (users, organisations and activity
+//! lines: `kind`, `id`, `org_id`, the JSON; row level security on Postgres too).
 
 use super::{block, Backend};
 use crate::memory::events::Event;
@@ -112,6 +113,7 @@ impl SqlBackend {
             ),
             format!("CREATE TABLE IF NOT EXISTS cluaiz_sessions (session_id VARCHAR(255) NOT NULL PRIMARY KEY, org_id VARCHAR(255) NOT NULL, owner VARCHAR(255) NOT NULL, updated VARCHAR(40) NOT NULL, header {} NOT NULL)", d.text_type()),
             format!("CREATE TABLE IF NOT EXISTS cluaiz_blobs (hash CHAR(64) NOT NULL PRIMARY KEY, bytes {} NOT NULL)", d.bytes_type()),
+            format!("CREATE TABLE IF NOT EXISTS cluaiz_records (kind VARCHAR(32) NOT NULL, id VARCHAR(255) NOT NULL, org_id VARCHAR(255) NOT NULL, body {} NOT NULL, PRIMARY KEY (kind, id))", d.text_type()),
         ];
         // Postgres: rows of other organisations are hidden from every role but the table owner (the
         // Engine), so a database role made for one organisation (`SET cluaiz.org_id = 'org_x'`) reads
@@ -123,6 +125,9 @@ impl SqlBackend {
                 "ALTER TABLE cluaiz_events ENABLE ROW LEVEL SECURITY".to_string(),
                 "DROP POLICY IF EXISTS cluaiz_org ON cluaiz_sessions".to_string(),
                 "CREATE POLICY cluaiz_org ON cluaiz_sessions USING (org_id = current_setting('cluaiz.org_id', true))".to_string(),
+                "ALTER TABLE cluaiz_records ENABLE ROW LEVEL SECURITY".to_string(),
+                "DROP POLICY IF EXISTS cluaiz_org ON cluaiz_records".to_string(),
+                "CREATE POLICY cluaiz_org ON cluaiz_records USING (org_id = current_setting('cluaiz.org_id', true))".to_string(),
                 "DROP POLICY IF EXISTS cluaiz_org ON cluaiz_events".to_string(),
                 "CREATE POLICY cluaiz_org ON cluaiz_events USING (EXISTS (SELECT 1 FROM cluaiz_sessions s WHERE s.session_id = cluaiz_events.session_id AND s.org_id = current_setting('cluaiz.org_id', true)))".to_string(),
             ]);
@@ -153,6 +158,27 @@ impl SqlBackend {
 }
 
 impl Backend for SqlBackend {
+    fn put_record(&self, kind: &str, id: &str, org: &str, body: &str) -> Result<()> {
+        let d = self.dialect;
+        let delete = format!("DELETE FROM cluaiz_records WHERE kind = {} AND id = {}", d.p(1), d.p(2));
+        let insert = format!("INSERT INTO cluaiz_records (kind, id, org_id, body) VALUES ({}, {}, {}, {})", d.p(1), d.p(2), d.p(3), d.p(4));
+        let (pool, kind, id, org, body) = (self.pool.clone(), kind.to_string(), id.to_string(), org.to_string(), body.to_string());
+        block(async move {
+            let mut tx = pool.begin().await?;
+            sqlx::query(&delete).bind(kind.clone()).bind(id.clone()).execute(&mut *tx).await?;
+            sqlx::query(&insert).bind(kind).bind(id).bind(org).bind(body).execute(&mut *tx).await?;
+            tx.commit().await
+        })
+        .context("Could not write the record")
+    }
+
+    fn records(&self, kind: &str) -> Result<Vec<String>> {
+        let sql = format!("SELECT body FROM cluaiz_records WHERE kind = {} ORDER BY id", self.dialect.p(1));
+        let (pool, kind) = (self.pool.clone(), kind.to_string());
+        let rows = block(async move { sqlx::query(&sql).bind(kind).fetch_all(&pool).await })?;
+        rows.iter().map(|r| text(r, 0)).collect()
+    }
+
     fn last_seq(&self, session: &str) -> Result<u64> {
         let sql = format!("SELECT COALESCE(MAX(seq), 0) FROM cluaiz_events WHERE session_id = {}", self.dialect.p(1));
         let (pool, session) = (self.pool.clone(), session.to_string());

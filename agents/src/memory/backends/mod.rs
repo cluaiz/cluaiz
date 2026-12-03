@@ -13,6 +13,7 @@ pub mod mirror;
 pub mod objects;
 pub mod outbox;
 pub mod plugin;
+pub mod records;
 pub mod sql;
 
 use super::events::{valid_client_id, Event, NewEvent, EVENT_VERSION};
@@ -101,6 +102,11 @@ pub trait Backend: Send + Sync {
     fn delete(&self, session: &str) -> Result<DeleteReport>;
     fn put_blob(&self, hex: &str, bytes: &[u8]) -> Result<()>;
     fn get_blob(&self, hex: &str) -> Result<Option<Vec<u8>>>;
+    /// Writes (or replaces) one record kept beside the sessions: a user, an organisation or an
+    /// activity line (`kind`), its id, the organisation it belongs to, and its JSON
+    fn put_record(&self, kind: &str, id: &str, org: &str, body: &str) -> Result<()>;
+    /// The JSON of every record of a kind
+    fn records(&self, kind: &str) -> Result<Vec<String>>;
 }
 
 /// Any `Backend` as a full `EventStore`. One writer per session at a time (a lock per session).
@@ -343,9 +349,17 @@ pub(crate) mod tests {
         events: Mutex<HashMap<String, Vec<Event>>>,
         headers: Mutex<HashMap<String, SessionHeader>>,
         blobs: Mutex<HashMap<String, Vec<u8>>>,
+        records: Mutex<std::collections::BTreeMap<(String, String), String>>,
     }
 
     impl Backend for RamBackend {
+        fn put_record(&self, kind: &str, id: &str, _org: &str, body: &str) -> Result<()> {
+            self.records.lock().unwrap().insert((kind.to_string(), id.to_string()), body.to_string());
+            Ok(())
+        }
+        fn records(&self, kind: &str) -> Result<Vec<String>> {
+            Ok(self.records.lock().unwrap().iter().filter(|((k, _), _)| k == kind).map(|(_, v)| v.clone()).collect())
+        }
         fn last_seq(&self, session: &str) -> Result<u64> {
             Ok(self.events.lock().unwrap().get(session).and_then(|l| l.last()).map_or(0, |e| e.seq))
         }

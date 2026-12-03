@@ -96,7 +96,11 @@ preferences that outlive a session); **embeddings** of notes and project facts m
     primary with `local_cache: true`): `backends/cache.rs` keeps a files copy of a session while it is
     used, writes go to the remote store first and then to the copy with the same ids and seqs, and a
     session idle for `cache_idle_seconds` (default 1800) loses its copy once the remote store has
-    every event; opening it again fills the copy from the remote store.
+    every event; opening it again fills the copy from the remote store. Users, organisations and
+    activity lines go to every database store of the default rule as records (`backends/records.rs`,
+    `Backend::put_record`: `cluaiz_records`, kind `user` / `org` / `activity`, with `org_id`); a
+    background thread sends what changed after each change and once a minute, with a per-store
+    cursor in `memory/outbox/_records/`.
   - **Why:** any database without new Engine code per database (one adapter per protocol, a
     plugin for anything else), and one session in several stores at once.
 - `app_messages.rs`:
@@ -186,7 +190,11 @@ Postgres, the copy goes after the session is idle, reading it again brings it ba
 with Postgres stopped the copy stays while an event waits in the outbox, the event reaches Postgres
 once it is back and then the copy goes; a second database role sees the session only with
 `SET cluaiz.org_id = 'org_u_owner'`, nothing for another organisation and no events without one.
-`memory::backends::sql` conformance on Postgres: 4 passed. MariaDB from Windows to WSL failed to
+Records (`test/cloud/runs/2026-12-03-run95-storage-modes/scripts/e2e_records.py`, Postgres primary):
+7 checks, 0 failed: the user, an organisation and a `session_deleted` activity line reach
+`cluaiz_records`, `storage.sync_status` lists the store, an organisation made while Postgres was
+stopped arrives after it starts, and a second role sees only its organisation's records.
+`cargo test -p cluaiz-agents --lib memory::` with `CLUAIZ_TEST_POSTGRES_URL`: 44 passed, 1 ignored. MariaDB from Windows to WSL failed to
 connect on 2026-12-03 with and without this change (`expected to read 4 bytes, got 0 bytes`).
 
 41 tests in `memory::` (`cargo test -p cluaiz-agents --lib memory::`, 41 passed, 1 ignored on 2026-12-03, Windows 11). The same
@@ -217,6 +225,5 @@ Long-session memory through the Engine: `test/context-runtime/memory_suite.py` a
 | Item | Why it matters | Needs |
 |---|---|---|
 | MongoDB and S3 against real servers | the adapters pass the contract only in code review and compile so far | a MongoDB and a MinIO server |
-| Users, organisations and activity in remote stores | a second machine or a hosted Engine reads sessions but not who owns them or the activity totals | `cluaiz_records` table / collection and the plugin methods |
 | MariaDB from Windows to WSL | the conformance test fails to connect on this machine (before and after the org columns) | find the handshake cause, then rerun |
 | Rerun the memory journeys on the current Engine | their results predate later memory changes | a recorded run |

@@ -68,6 +68,7 @@ fn write(line: Value) -> Result<()> {
         add(&mut totals, &line);
         save(&path, &totals)?;
     }
+    super::backends::records::changed();
     Ok(())
 }
 

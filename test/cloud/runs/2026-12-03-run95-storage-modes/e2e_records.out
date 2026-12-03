@@ -1,0 +1,8 @@
+PASS user record in Postgres
+PASS org record in Postgres
+PASS activity line in Postgres
+PASS sync_status shows the records store  [[{'store': 'pg', 'last_synced': '2026-12-03T09:27:41.736Z', 'last_error': None, 'sent': 0}]]
+PASS org made while Postgres was down arrives after it is back
+PASS RLS: reader of org_team_a sees only its own org record  [1]
+PASS RLS: reader of another organisation sees no records  [0]
+DONE, failed: 0

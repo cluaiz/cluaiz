@@ -12,6 +12,8 @@
 //! - `store.headers` `{}` → [header]
 //! - `store.delete` `{session}` → `{files, bytes}`
 //! - `store.put_blob` `{hash, base64}` → true; `store.get_blob` `{hash}` → base64 or null
+//! - `store.put_record` `{kind, id, org_id, body}` → true (replaces); `store.records` `{kind}` → [body]
+//!   (users, organisations and activity lines kept beside the sessions; `body` is JSON text)
 //!
 //! A bearer token, when configured, is sent as `Authorization: Bearer <token>`.
 
@@ -59,6 +61,12 @@ impl PluginBackend {
 }
 
 impl Backend for PluginBackend {
+    fn put_record(&self, kind: &str, id: &str, org: &str, body: &str) -> Result<()> {
+        self.call::<Value>("store.put_record", json!({ "kind": kind, "id": id, "org_id": org, "body": body })).map(|_| ())
+    }
+    fn records(&self, kind: &str) -> Result<Vec<String>> {
+        self.call("store.records", json!({ "kind": kind }))
+    }
     fn last_seq(&self, session: &str) -> Result<u64> {
         self.call("store.last_seq", json!({ "session": session }))
     }

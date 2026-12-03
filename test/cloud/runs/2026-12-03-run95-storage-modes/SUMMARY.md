@@ -13,12 +13,18 @@ MariaDB in WSL Ubuntu 24.04.
   `cluaiz_sessions` and `cluaiz_events`: a role other than the Engine's (the table owner) sees only
   rows of the organisation set with `SET cluaiz.org_id = '<org>'`.
 
+- Users, organisations and activity lines are copied to every database store of the default rule as
+  records (`cluaiz_records` in SQL, the `cluaiz_records` collection in MongoDB, `store.put_record` /
+  `store.records` for plugins), with row level security on Postgres. A background thread sends what
+  changed after each change and once a minute; `storage.sync_status` shows each store.
+
 ## Results
 
 | Test | Result |
 | --- | --- |
 | `scripts/e2e_cache.py` (storage.json: Postgres primary, `local_cache: true`, `cache_idle_seconds: 4`) | 12 checks, 0 failed ([e2e_cache.out](e2e_cache.out)) |
-| `cargo test -p cluaiz-agents --lib memory::` with `CLUAIZ_TEST_POSTGRES_URL` | sql tests 4 passed (Postgres conformance) |
+| `scripts/e2e_records.py` (storage.json: Postgres primary) | 7 checks, 0 failed ([e2e_records.out](e2e_records.out)) |
+| `cargo test -p cluaiz-agents --lib memory::` with `CLUAIZ_TEST_POSTGRES_URL` | 44 passed, 1 ignored (Postgres conformance included) |
 | Same with `CLUAIZ_TEST_MYSQL_URL` (MariaDB) | failed to connect, also on the code before this change: `expected to read 4 bytes, got 0 bytes at EOF` (Windows to WSL); not a result of this change |
 
 ## How to rerun
@@ -31,5 +37,6 @@ MariaDB in WSL Ubuntu 24.04.
 
 ## Not done in this run
 
-- Users, organisations and activity are not yet written to remote stores.
+- An organisation removed from disk keeps its record in the database (records are replaced, not
+  deleted).
 - MongoDB keeps the header as a document (with `org_id` and `owner` inside); no server was run.

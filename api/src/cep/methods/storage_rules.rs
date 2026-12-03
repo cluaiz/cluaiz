@@ -245,25 +245,30 @@ pub fn register(registry: &mut Registry<CallCtx>) {
         )
         .add(
             "storage.sync_status",
-            Meta::new(Scope::Read, "Where each replica stands and what waits in each outbox").example(
+            Meta::new(Scope::Read, "Where each replica stands, what waits in each outbox, and where users, organisations and activity stand in each database store").example(
                 json!({}),
-                json!({ "replicas": [{ "name": "team-pg", "last_synced": "2026-12-03T10:05:00.000Z", "last_error": null, "sessions_behind": 0, "events_behind": 0 }], "outboxes": {} }),
+                json!({ "replicas": [{ "name": "team-pg", "last_synced": "2026-12-03T10:05:00.000Z", "last_error": null, "sessions_behind": 0, "events_behind": 0 }], "outboxes": {}, "records": [{ "store": "team-pg", "last_synced": "2026-12-03T10:05:00.000Z", "last_error": null, "sent": 3 }] }),
             ),
             |_: CallCtx, _: Call, _: NoParams| async move {
                 let (replicas, outboxes) = config::sync_status();
-                Ok(json!({ "replicas": replicas, "outboxes": outboxes }))
+                Ok(json!({ "replicas": replicas, "outboxes": outboxes, "records": cluaiz_agents::memory::backends::records::status() }))
             },
         )
         .add(
             "storage.sync_now",
-            Meta::new(Scope::Write, "Sends what waits for replicas and outboxes now, as a task")
+            Meta::new(Scope::Write, "Sends what waits for replicas and outboxes, and changed users, organisations and activity, now, as a task")
                 .task()
                 .example(json!({}), json!({ "task": { "task_id": "t_5f0c…", "status": "working" } })),
             |_: CallCtx, call: Call, _: NoParams| async move {
                 call.start_task(move |_task| async move {
-                    tokio::task::spawn_blocking(config::sync_now).await.map_err(|_| CepError::internal("storage.sync_now"))?;
+                    tokio::task::spawn_blocking(|| {
+                        config::sync_now();
+                        cluaiz_agents::memory::backends::records::sync_now()
+                    })
+                    .await
+                    .map_err(|_| CepError::internal("storage.sync_now"))?;
                     let (replicas, outboxes) = config::sync_status();
-                    Ok(json!({ "replicas": replicas, "outboxes": outboxes }))
+                    Ok(json!({ "replicas": replicas, "outboxes": outboxes, "records": cluaiz_agents::memory::backends::records::status() }))
                 })
             },
         )

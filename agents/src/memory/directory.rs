@@ -153,7 +153,9 @@ pub fn ensure_user(id: &str) -> Result<User> {
 
 pub fn save_user(user: &User) -> Result<()> {
     anyhow::ensure!(valid_id(&user.id), "not a user id: {}", user.id);
-    write_json(&users_dir().join(&user.id).join("user.json"), user)
+    write_json(&users_dir().join(&user.id).join("user.json"), user)?;
+    super::backends::records::changed();
+    Ok(())
 }
 
 /// The organisation new sessions of the user go to: the active one while the user is still in it,
@@ -180,7 +182,9 @@ pub fn org(id: &str) -> Option<Org> {
 
 pub fn save_org(org: &Org) -> Result<()> {
     anyhow::ensure!(valid_id(&org.id), "not an organisation id: {}", org.id);
-    write_json(&org_dir(&org.id).join("org.json"), org)
+    write_json(&org_dir(&org.id).join("org.json"), org)?;
+    super::backends::records::changed();
+    Ok(())
 }
 
 /// Organisations the user owns or is a member of
