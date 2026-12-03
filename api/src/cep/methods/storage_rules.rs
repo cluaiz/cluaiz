@@ -1,0 +1,338 @@
+//! `storage.*` for chat stores: the named stores and the rules that pick a chat's primary,
+//! replicas and assets store (`<CLUAIZ_HOME>/config/storage.json`), sync state, and copying chats
+//! between stores (a primary switch, a pull from a replica on a new machine).
+//!
+//! Secrets (passwords in URLs, tokens, keys) are written once and never shown back: reads mask
+//! them as `****`, and a `****` sent back keeps the stored value.
+
+use crate::cep::CallCtx;
+use cluaiz_agents::memory::backends::config::{self, Rule, StorageConfig, StoreSpec, FILES};
+use cluaiz_agents::memory::backends::copy_chat;
+use cluaiz_agents::memory::{ChatFilter, EventStore};
+use cluaiz_cep::{Call, CepError, Meta, NoParams, Registry, Scope};
+use schemars::JsonSchema;
+use serde::Deserialize;
+use serde_json::{json, Value};
+use std::collections::BTreeMap;
+use std::sync::Arc;
+
+const MASK: &str = "****";
+
+#[derive(Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+struct SetStore {
+    /// The store's name: 1 to 64 letters, digits, - or _ (`files` is the built-in store)
+    name: String,
+    /// `files`, `sql`, `document`, `objects` or `plugin`
+    kind: String,
+    /// Connection URL: `sqlite:C:/data/chats.db`, `postgres://…`, `mysql://…`, `mongodb://…`, `s3://bucket/prefix`, `http://…` (plugin)
+    #[serde(default)]
+    url: Option<String>,
+    /// Database name (document stores; default `cluaiz`)
+    #[serde(default)]
+    database: Option<String>,
+    /// Bearer token (plugin stores)
+    #[serde(default)]
+    token: Option<String>,
+    /// Object store options (keys, region, endpoint)
+    #[serde(default)]
+    options: BTreeMap<String, String>,
+}
+
+#[derive(Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+struct Name {
+    /// The store's name
+    name: String,
+}
+
+#[derive(Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+struct SetRule {
+    /// `default`, `project` or `chat`
+    level: String,
+    /// The project or chat id (not for `default`)
+    #[serde(default)]
+    id: Option<String>,
+    /// The rule; null removes a project or chat rule (it then follows the next level)
+    #[serde(default)]
+    #[schemars(with = "Option<Value>")]
+    rule: Option<Rule>,
+}
+
+#[derive(Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+struct Copy {
+    /// Store to copy from
+    from: String,
+    /// Store to copy to
+    to: String,
+    /// Only these chats (all chats of `from` when left out)
+    #[serde(default)]
+    chat_ids: Option<Vec<String>>,
+}
+
+#[derive(Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+struct Switch {
+    /// The store that becomes the default primary
+    to: String,
+}
+
+fn config_error(e: impl std::fmt::Display) -> CepError {
+    CepError::invalid_params(format!("{e:#}"), Vec::new(), None)
+}
+
+fn masked(config: &StorageConfig) -> Value {
+    let stores: BTreeMap<String, StoreSpec> = config.stores.iter().map(|(n, s)| (n.clone(), s.masked())).collect();
+    json!({ "stores": stores, "default": config.default, "projects": config.projects, "chats": config.chats, "path": config::config_path() })
+}
+
+/// A masked value sent back keeps what is stored
+fn unmask(new: &mut StoreSpec, old: Option<&StoreSpec>) {
+    let Some(old) = old else { return };
+    if new.token.as_deref() == Some(MASK) {
+        new.token = old.token.clone();
+    }
+    for (key, value) in new.options.iter_mut() {
+        if value == MASK {
+            if let Some(stored) = old.options.get(key) {
+                *value = stored.clone();
+            }
+        }
+    }
+    if let (Some(url), Some(old_url)) = (&new.url, &old.url) {
+        if let (Ok(mut parsed), Ok(stored)) = (reqwest::Url::parse(url), reqwest::Url::parse(old_url)) {
+            if parsed.password() == Some(MASK) {
+                let _ = parsed.set_password(stored.password());
+                new.url = Some(parsed.to_string());
+            }
+        }
+    }
+}
+
+/// Copies chats and checks each one: same event count and last seq in both stores
+fn copy_all(from: &Arc<dyn EventStore>, to: &Arc<dyn EventStore>, chats: Vec<String>, task: &cluaiz_cep::TaskHandle) -> Result<Value, CepError> {
+    let total = chats.len();
+    let (mut copied, mut events, mut failed) = (0, 0usize, Vec::new());
+    for (done, chat) in chats.iter().enumerate() {
+        if task.is_cancelled() {
+            return Err(CepError::cancelled());
+        }
+        let result = copy_chat(&**from, &**to, chat).and_then(|added| {
+            let (a, b) = (from.read(chat)?.events, to.read(chat)?.events);
+            anyhow::ensure!(a.len() == b.len() && a.last().map(|e| e.seq) == b.last().map(|e| e.seq), "after the copy the stores differ: {} and {} events", a.len(), b.len());
+            Ok(added)
+        });
+        match result {
+            Ok(added) => {
+                copied += 1;
+                events += added;
+            }
+            Err(e) => failed.push(json!({ "chat_id": chat, "error": format!("{e:#}") })),
+        }
+        task.progress(cluaiz_cep::Progress { done: done as u64 + 1, total: Some(total as u64), unit: Some("chats".into()), message: None });
+    }
+    Ok(json!({ "chats": total, "checked": copied, "events_added": events, "failed": failed }))
+}
+
+fn chats_of(store: &Arc<dyn EventStore>, only: Option<Vec<String>>) -> Result<Vec<String>, CepError> {
+    match only {
+        Some(ids) => Ok(ids),
+        None => Ok(store.list_chats(&ChatFilter::default()).map_err(|e| CepError::unavailable("chat_store_unavailable", format!("{e:#}")))?.into_iter().map(|h| h.id).collect()),
+    }
+}
+
+fn open(name: &str) -> Result<Arc<dyn EventStore>, CepError> {
+    config::named_store(name).map_err(|e| CepError::unavailable("chat_store_unavailable", format!("Store '{name}': {e:#}")))
+}
+
+pub fn register(registry: &mut Registry<CallCtx>) {
+    registry
+        .add(
+            "storage.chat_config",
+            Meta::new(Scope::Read, "Chat stores and storage rules, secrets masked").example(
+                json!({}),
+                json!({ "stores": { "team-pg": { "kind": "sql", "url": "postgres://user:****@db.example/chats" } }, "default": { "primary": "files", "replicas": ["team-pg"] }, "projects": {}, "chats": {} }),
+            ),
+            |_: CallCtx, _: Call, _: NoParams| async move {
+                let config = StorageConfig::load().map_err(config_error)?;
+                Ok(masked(&config))
+            },
+        )
+        .add(
+            "storage.set_store",
+            Meta::new(Scope::Write, "Adds or changes a named chat store; it is connected once before it is saved")
+                .owner_only()
+                .error(-32602, "invalid_params", "Bad name, kind or URL")
+                .error(-32010, "chat_store_unavailable", "The store could not be reached with these details")
+                .example(json!({ "name": "local-db", "kind": "sql", "url": "sqlite:C:/Users/me/chats.db" }), json!({ "name": "local-db", "saved": true })),
+            |_: CallCtx, _: Call, p: SetStore| async move {
+                tokio::task::spawn_blocking(move || {
+                    let mut config = StorageConfig::load().map_err(config_error)?;
+                    let mut spec = StoreSpec { kind: p.kind, url: p.url, database: p.database, token: p.token, options: p.options };
+                    unmask(&mut spec, config.stores.get(&p.name));
+                    spec.validate().map_err(config_error)?;
+                    test_spec(&p.name, &spec)?;
+                    config.stores.insert(p.name.clone(), spec);
+                    config.save().map_err(config_error)?;
+                    Ok(json!({ "name": p.name, "saved": true }))
+                })
+                .await
+                .map_err(|_| CepError::internal("storage.set_store"))?
+            },
+        )
+        .add(
+            "storage.remove_store",
+            Meta::new(Scope::Write, "Removes a named chat store from the settings (its data stays where it is)")
+                .owner_only()
+                .error(-32005, "store_in_use", "A rule still names the store")
+                .error(-32004, "store_not_found", "No store with that name")
+                .example(json!({ "name": "team-pg" }), json!({ "name": "team-pg", "removed": true })),
+            |_: CallCtx, _: Call, p: Name| async move {
+                let mut config = StorageConfig::load().map_err(config_error)?;
+                if config.stores.remove(&p.name).is_none() {
+                    return Err(CepError::not_found("store_not_found", format!("No store '{}'", p.name)));
+                }
+                if config.check().is_err() {
+                    return Err(CepError::conflict("store_in_use", format!("A rule still names '{}': change the rule first", p.name)));
+                }
+                config.save().map_err(config_error)?;
+                Ok(json!({ "name": p.name, "removed": true }))
+            },
+        )
+        .add(
+            "storage.test_store",
+            Meta::new(Scope::Read, "Connects to a named store and does one read")
+                .error(-32010, "chat_store_unavailable", "The store could not be reached")
+                .example(json!({ "name": "team-pg" }), json!({ "name": "team-pg", "ok": true })),
+            |_: CallCtx, _: Call, p: Name| async move {
+                tokio::task::spawn_blocking(move || {
+                    let config = StorageConfig::load().map_err(config_error)?;
+                    let spec = config.spec(&p.name).ok_or_else(|| CepError::not_found("store_not_found", format!("No store '{}'", p.name)))?;
+                    test_spec(&p.name, &spec)?;
+                    Ok(json!({ "name": p.name, "ok": true }))
+                })
+                .await
+                .map_err(|_| CepError::internal("storage.test_store"))?
+            },
+        )
+        .add(
+            "storage.set_rule",
+            Meta::new(Scope::Write, "Sets which stores keep chats: the Engine default, one project's chats or one chat")
+                .owner_only()
+                .error(-32602, "invalid_params", "Unknown level, missing id, or the rule names a store that does not exist")
+                .example(json!({ "level": "chat", "id": "c1", "rule": { "never_remote": true } }), json!({ "level": "chat", "id": "c1", "resolved": { "primary": "files", "replicas": [], "assets": null } })),
+            |_: CallCtx, _: Call, p: SetRule| async move {
+                let mut config = StorageConfig::load().map_err(config_error)?;
+                let id = || p.id.clone().filter(|i| !i.is_empty()).ok_or_else(|| CepError::invalid_params("`id` is needed for a project or chat rule", Vec::new(), None));
+                match (p.level.as_str(), p.rule) {
+                    ("default", rule) => config.default = rule.unwrap_or_default(),
+                    ("project", Some(rule)) => drop(config.projects.insert(id()?, rule)),
+                    ("project", None) => drop(config.projects.remove(&id()?)),
+                    ("chat", Some(rule)) => drop(config.chats.insert(id()?, rule)),
+                    ("chat", None) => drop(config.chats.remove(&id()?)),
+                    _ => return Err(CepError::invalid_params("`level` is default, project or chat", Vec::new(), None)),
+                }
+                config.save().map_err(config_error)?;
+                let resolved = match p.level.as_str() {
+                    "chat" => config::resolve_chat(&id()?),
+                    "project" => config.resolve("", Some(&id()?)),
+                    _ => config.resolve("", None),
+                };
+                Ok(json!({ "level": p.level, "id": p.id, "resolved": resolved }))
+            },
+        )
+        .add(
+            "storage.sync_status",
+            Meta::new(Scope::Read, "Where each replica stands and what waits in each outbox").example(
+                json!({}),
+                json!({ "replicas": [{ "name": "team-pg", "last_synced": "2026-12-03T10:05:00.000Z", "last_error": null, "chats_behind": 0, "events_behind": 0 }], "outboxes": {} }),
+            ),
+            |_: CallCtx, _: Call, _: NoParams| async move {
+                let (replicas, outboxes) = config::sync_status();
+                Ok(json!({ "replicas": replicas, "outboxes": outboxes }))
+            },
+        )
+        .add(
+            "storage.sync_now",
+            Meta::new(Scope::Write, "Sends what waits for replicas and outboxes now, as a task")
+                .task()
+                .example(json!({}), json!({ "task": { "task_id": "t_5f0c…", "status": "working" } })),
+            |_: CallCtx, call: Call, _: NoParams| async move {
+                call.start_task(move |_task| async move {
+                    tokio::task::spawn_blocking(config::sync_now).await.map_err(|_| CepError::internal("storage.sync_now"))?;
+                    let (replicas, outboxes) = config::sync_status();
+                    Ok(json!({ "replicas": replicas, "outboxes": outboxes }))
+                })
+            },
+        )
+        .add(
+            "storage.copy",
+            Meta::new(Scope::Write, "Copies chats from one store to another and checks each copy, as a task (pull from a replica on a new machine)")
+                .task()
+                .owner_only()
+                .error(-32010, "chat_store_unavailable", "A store could not be reached")
+                .example(json!({ "from": "team-pg", "to": "files" }), json!({ "task": { "task_id": "t_5f0c…", "status": "working" } })),
+            |_: CallCtx, call: Call, p: Copy| async move {
+                call.start_task(move |task| async move {
+                    tokio::task::spawn_blocking(move || {
+                        let (from, to) = (open(&p.from)?, open(&p.to)?);
+                        let chats = chats_of(&from, p.chat_ids)?;
+                        copy_all(&from, &to, chats, &task)
+                    })
+                    .await
+                    .map_err(|_| CepError::internal("storage.copy"))?
+                })
+            },
+        )
+        .add(
+            "storage.switch_primary",
+            Meta::new(Scope::Write, "Copies every chat to another store, checks the counts, then makes it the default primary, as a task")
+                .task()
+                .owner_only()
+                .error(-32602, "invalid_params", "The store does not exist or keeps blobs only")
+                .error(-32005, "copy_incomplete", "Some chats did not copy; the primary did not change")
+                .example(json!({ "to": "local-db" }), json!({ "task": { "task_id": "t_5f0c…", "status": "working" } })),
+            |_: CallCtx, call: Call, p: Switch| async move {
+                let config = StorageConfig::load().map_err(config_error)?;
+                let mut next = config.clone();
+                let old = config.default.primary.clone().unwrap_or_else(|| FILES.to_string());
+                next.default.primary = Some(p.to.clone());
+                next.default.replicas.retain(|r| r != &p.to);
+                next.check().map_err(config_error)?;
+                call.start_task(move |task| async move {
+                    tokio::task::spawn_blocking(move || {
+                        config::sync_now();
+                        let (from, to) = (open(&old)?, open(&p.to)?);
+                        let chats = chats_of(&from, None)?;
+                        let report = copy_all(&from, &to, chats, &task)?;
+                        if report["failed"].as_array().is_some_and(|f| !f.is_empty()) {
+                            return Err(CepError::conflict("copy_incomplete", format!("Some chats did not copy; the primary stays '{old}': {}", report["failed"])));
+                        }
+                        // The old store is kept until the user removes it
+                        next.save().map_err(config_error)?;
+                        Ok(json!({ "from": old, "to": p.to, "copy": report, "switched": true }))
+                    })
+                    .await
+                    .map_err(|_| CepError::internal("storage.switch_primary"))?
+                })
+            },
+        );
+}
+
+/// Opens a store and does one read (objects: one write and read of a small blob)
+fn test_spec(name: &str, spec: &StoreSpec) -> Result<(), CepError> {
+    let fail = |e: anyhow::Error| CepError::unavailable("chat_store_unavailable", format!("Store '{name}': {e:#}"));
+    if spec.kind == "objects" {
+        use cluaiz_agents::memory::backends::BlobStore;
+        let blobs = cluaiz_agents::memory::backends::objects::ObjectBlobs::connect(spec.url.as_deref().unwrap_or_default(), &spec.options).map_err(fail)?;
+        let (_, hex) = cluaiz_agents::memory::backends::blob_reference(b"cluaiz store check");
+        blobs.put(&hex, b"cluaiz store check").map_err(fail)?;
+        blobs.get(&hex).map_err(fail)?;
+        return Ok(());
+    }
+    let store = config::open_store(name, spec).map_err(fail)?;
+    store.last_seq("cluaiz-store-check").map_err(fail)?;
+    Ok(())
+}

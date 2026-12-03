@@ -29,7 +29,7 @@ pub async fn execute_streaming_loop(
                 yield Ok::<_, Infallible>(Event::default().data(chunk.to_string()));
                 yield Ok::<_, Infallible>(Event::default().data("[DONE]"));
             };
-            return Sse::new(stream).into_response();
+            return Sse::new(cluaiz_agents::InProject::current(stream)).into_response();
         }
         HostResponse::Error(err) => {
             if let Some(p) = &ctx.progress {
@@ -43,7 +43,7 @@ pub async fn execute_streaming_loop(
                 yield Ok::<_, Infallible>(Event::default().data(err_chunk.to_string()));
                 yield Ok::<_, Infallible>(Event::default().data("[DONE]"));
             };
-            return Sse::new(stream).into_response();
+            return Sse::new(cluaiz_agents::InProject::current(stream)).into_response();
         }
     };
 
@@ -273,5 +273,5 @@ pub async fn execute_streaming_loop(
         super::turn_end::apply_keep_alive(&state_clone, keep_alive_val).await;
     };
 
-    Sse::new(stream).into_response()
+    Sse::new(cluaiz_agents::InProject::current(stream)).into_response()
 }

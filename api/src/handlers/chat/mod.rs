@@ -62,11 +62,49 @@ pub(crate) fn engine_history(request: &mut types::ExternalChatRequest) {
     }
 }
 
+/// The project a request works in: its `project_id`, else the project its chat was last used
+/// in. A chat that names a project is recorded with it (its header and storage route).
+pub(crate) fn request_project(request: &types::ExternalChatRequest) -> Option<Arc<cluaiz_agents::ProjectDirs>> {
+    let chat = request.session_id.as_deref().filter(|_| request.temporary_chat.is_none());
+    let id = match &request.project_id {
+        Some(id) => {
+            if let Some(chat) = chat {
+                if cluaiz_agents::memory::backends::config::route_of(chat).as_deref() != Some(id) {
+                    let (chat, id) = (chat.to_string(), id.clone());
+                    let remember = move || -> anyhow::Result<()> {
+                        cluaiz_agents::memory::backends::config::set_route(&chat, Some(&id))?;
+                        let change = cluaiz_agents::memory::HeaderChange { project_id: Some(Some(id.clone())), ..Default::default() };
+                        cluaiz_agents::memory::store_for(&chat).set_header(&chat, change)?;
+                        Ok(())
+                    };
+                    if let Err(e) = remember() {
+                        tracing::warn!("⚠️ [Projects] The chat's project was not recorded: {:#}", e);
+                    }
+                }
+            }
+            id.clone()
+        }
+        None => cluaiz_agents::memory::backends::config::route_of(chat?)?,
+    };
+    match cluaiz_agents::workspace::projects::Projects::shared().dirs(&id) {
+        Some(dirs) => Some(Arc::new(dirs)),
+        None => {
+            tracing::warn!("⚠️ [Projects] No project '{}'; the chat uses the open workspace", id);
+            None
+        }
+    }
+}
+
 /// POST /v1/chat/completions (Full OpenAI-compatible endpoint)
 pub async fn chat_completions(
     State(state): State<Arc<AppState>>,
-    Json(mut request): Json<types::ExternalChatRequest>,
+    Json(request): Json<types::ExternalChatRequest>,
 ) -> Response {
+    let project = request_project(&request);
+    cluaiz_agents::ToolsEngine::in_project(project, chat_completions_in(state, request)).await
+}
+
+async fn chat_completions_in(state: Arc<AppState>, mut request: types::ExternalChatRequest) -> Response {
     engine_history(&mut request);
     if request.messages.is_empty() {
         return (

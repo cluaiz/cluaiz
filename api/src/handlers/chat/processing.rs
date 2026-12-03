@@ -63,7 +63,8 @@ pub(super) async fn stream_with_progress(
         let prepare_progress = progress.clone();
         // Preflight contains synchronous native/metadata calls. Polling it inside the HTTP body
         // can delay flushing an already-yielded event; its owned task keeps transport polling separate.
-        let mut prepare = tokio::spawn(async move {
+        // The request's project goes with the work into its own task
+        let mut prepare = tokio::spawn(cluaiz_agents::ToolsEngine::in_project(cluaiz_agents::ToolsEngine::current_project(), async move {
             let ctx = match PreparedChatContext::prepare(&state, &request, &prepare_id, Some(prepare_progress.clone())).await {
                 Ok(ctx) => ctx,
                 Err(response) => {
@@ -73,7 +74,7 @@ pub(super) async fn stream_with_progress(
             };
             let dispatch = ctx.dispatch(&state.host, None, ctx.validated_max_tokens.unwrap_or(DEFAULT_MAX_TOKENS)).await;
             agent_loop::execute_streaming_loop(state.clone(), request, ctx, dispatch).await
-        });
+        }));
         guard.prepare = Some(prepare.abort_handle());
         let mut heartbeat = tokio::time::interval(PROGRESS_HEARTBEAT);
         heartbeat.tick().await;
@@ -147,7 +148,7 @@ pub(super) async fn stream_with_progress(
             (axum::http::header::CONTENT_TYPE, "text/event-stream"),
             (axum::http::header::CACHE_CONTROL, "no-cache"),
         ],
-        Body::from_stream(stream),
+        Body::from_stream(cluaiz_agents::InProject::current(stream)),
     )
         .into_response()
 }

@@ -67,6 +67,11 @@ pub struct ExternalChatRequest {
     pub temporary_chat: Option<TemporaryChatMode>,
     #[serde(default)]
     pub session_id: Option<String>,
+    /// The project this chat works in (`projects.*`): tools run in its folder and its `.agents/`
+    /// files go into the prompt, for this request only. Without it, a chat that named a project
+    /// before keeps that project; else the open workspace.
+    #[serde(default)]
+    pub project_id: Option<String>,
     pub think_mode: Option<serde_json::Value>,
     /// Thinking budget: auto, low, medium, high, max or a number of tokens. Missing = the user's default setting.
     pub reasoning_effort: Option<cluaiz_core::ThinkingBudget>,

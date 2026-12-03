@@ -1,0 +1,210 @@
+//! `projects.*`: the projects in `<CLUAIZ_HOME>/workspace/` (`cluaiz_agents::workspace::projects`).
+//! Work, the IDE and chats share them by id: the IDE's "Open Folder" links a folder as a project,
+//! Work shows it, and a chat request names it with `project_id`. Groups of the Work page are kept
+//! in `<CLUAIZ_HOME>/config/work_groups.json`.
+
+use crate::cep::{roots, CallCtx};
+use cluaiz_agents::workspace::projects::{Found, Projects};
+use cluaiz_cep::{Call, CepError, Meta, NoParams, Registry, Scope};
+use schemars::JsonSchema;
+use serde::Deserialize;
+use serde_json::{json, Value};
+
+#[derive(Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+struct Create {
+    /// The project's name; its folder is named after it in kebab case
+    name: String,
+    /// The app's own fields (icon, cover, theme, favorite, groups)
+    #[serde(default)]
+    app: Option<Value>,
+}
+
+#[derive(Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+struct Link {
+    /// An absolute folder path; the project that already has it is returned
+    path: String,
+    /// Name (default: the folder's name)
+    #[serde(default)]
+    name: Option<String>,
+    #[serde(default)]
+    app: Option<Value>,
+}
+
+#[derive(Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+struct Update {
+    id: String,
+    /// The revision the caller read; a change to a newer project is refused
+    revision: u64,
+    /// New name (a dedicated project's folder is renamed with it)
+    #[serde(default)]
+    name: Option<String>,
+    /// The app's own fields, replaced whole; null clears them; leave out to keep them
+    #[serde(default, deserialize_with = "some")]
+    #[schemars(with = "Option<Value>")]
+    app: Option<Option<Value>>,
+}
+
+fn some<'de, T: Deserialize<'de>, D: serde::Deserializer<'de>>(d: D) -> Result<Option<T>, D::Error> {
+    T::deserialize(d).map(Some)
+}
+
+#[derive(Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+struct Id {
+    id: String,
+}
+
+#[derive(Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+struct Groups {
+    /// The Work page's groups as the app keeps them (names, order, colours)
+    #[schemars(with = "Value")]
+    groups: Value,
+}
+
+fn project_json(found: &Found) -> Value {
+    let mut value = serde_json::to_value(found).unwrap_or(Value::Null);
+    value["folder"] = json!(roots::display(&found.folder));
+    value["work_dir"] = json!(roots::display(&found.work_dir));
+    value
+}
+
+fn failure(e: anyhow::Error) -> CepError {
+    let text = format!("{e:#}");
+    if text.starts_with("project_not_found") {
+        CepError::not_found("project_not_found", "No project with this id")
+    } else if text.starts_with("stale") {
+        CepError::conflict("stale_revision", text)
+    } else {
+        CepError::invalid_params(text, Vec::new(), None)
+    }
+}
+
+fn groups_path() -> std::path::PathBuf {
+    cluaiz_core::EnvironmentManager::current().global_dir.join("config").join("work_groups.json")
+}
+
+async fn blocking<T: Send + 'static>(f: impl FnOnce() -> Result<T, CepError> + Send + 'static) -> Result<T, CepError> {
+    tokio::task::spawn_blocking(f).await.map_err(|_| CepError::internal("projects"))?
+}
+
+pub fn register(registry: &mut Registry<CallCtx>) {
+    registry
+        .add(
+            "projects.list",
+            Meta::new(Scope::Read, "Projects of the workspace, newest change first").example(
+                json!({}),
+                json!({ "projects": [{ "id": "office-report-a1b2c3", "name": "Office report", "kind": "dedicated", "folder": "C:/Users/me/.cluaiz/workspace/office-report", "work_dir": "C:/Users/me/.cluaiz/workspace/office-report", "revision": 1 }] }),
+            ),
+            |_: CallCtx, _: Call, _: NoParams| async move {
+                blocking(|| {
+                    let projects: Vec<Value> = Projects::shared().list().iter().map(project_json).collect();
+                    Ok(json!({ "projects": projects, "root": roots::display(&Projects::default_root()) }))
+                })
+                .await
+            },
+        )
+        .add(
+            "projects.get",
+            Meta::new(Scope::Read, "One project by id")
+                .error(-32004, "project_not_found", "No project with this id")
+                .example(json!({ "id": "office-report-a1b2c3" }), json!({ "id": "office-report-a1b2c3", "name": "Office report", "kind": "dedicated", "revision": 1 })),
+            |_: CallCtx, _: Call, p: Id| async move {
+                blocking(move || Projects::shared().get(&p.id).map(|f| project_json(&f)).ok_or_else(|| CepError::not_found("project_not_found", "No project with this id"))).await
+            },
+        )
+        .add(
+            "projects.create",
+            Meta::new(Scope::Write, "Creates a project with its own folder in the workspace")
+                .error(-32602, "invalid_params", "The name is empty or too long")
+                .example(json!({ "name": "Office report" }), json!({ "id": "office-report-a1b2c3", "name": "Office report", "kind": "dedicated", "revision": 1 })),
+            |_: CallCtx, call: Call, p: Create| async move {
+                let root = Projects::default_root();
+                call.check_path(&root)?;
+                blocking(move || Projects::shared().create(&p.name, p.app).map(|f| project_json(&f)).map_err(failure)).await
+            },
+        )
+        .add(
+            "projects.link",
+            Meta::new(Scope::Write, "A folder as a project: the project that already has it, else a new linked project")
+                .idempotent(true)
+                .error(-32602, "invalid_params", "Not an absolute path to a folder")
+                .error(-32002, "forbidden", "The folder is outside the caller's roots (`data.needs: \"roots\"`)")
+                .example(json!({ "path": "C:/Users/me/Downloads" }), json!({ "created": true, "project": { "id": "downloads-a1b2c3", "kind": "linked", "path": "C:/Users/me/Downloads" } })),
+            |_: CallCtx, call: Call, p: Link| async move {
+                let path = std::path::PathBuf::from(&p.path);
+                if !path.is_absolute() {
+                    return Err(roots::invalid("path", "The folder path must be absolute"));
+                }
+                call.check_path(&path)?;
+                blocking(move || {
+                    let (found, created) = Projects::shared().link(&path, p.name.as_deref(), p.app).map_err(failure)?;
+                    Ok(json!({ "created": created, "project": project_json(&found) }))
+                })
+                .await
+            },
+        )
+        .add(
+            "projects.update",
+            Meta::new(Scope::Write, "Renames a project or changes the app's fields; names the revision it read")
+                .error(-32004, "project_not_found", "No project with this id")
+                .error(-32005, "stale_revision", "The project changed since it was read")
+                .example(json!({ "id": "office-report-a1b2c3", "revision": 1, "name": "Yearly report" }), json!({ "id": "office-report-a1b2c3", "name": "Yearly report", "revision": 2 })),
+            |_: CallCtx, _: Call, p: Update| async move {
+                blocking(move || Projects::shared().update(&p.id, p.revision, p.name.as_deref(), p.app).map(|f| project_json(&f)).map_err(failure)).await
+            },
+        )
+        .add(
+            "projects.open",
+            Meta::new(Scope::Write, "Records that a project was opened (the IDE's recent folders) and returns it")
+                .error(-32004, "project_not_found", "No project with this id")
+                .example(json!({ "id": "downloads-a1b2c3" }), json!({ "id": "downloads-a1b2c3", "opened": "2026-12-03T10:00:00.000Z" })),
+            |_: CallCtx, _: Call, p: Id| async move { blocking(move || Projects::shared().touch(&p.id).map(|f| project_json(&f)).map_err(failure)).await },
+        )
+        .add(
+            "projects.remove",
+            Meta::new(Scope::Write, "Takes a project out of the list; no file is deleted (its project.json is renamed)")
+                .error(-32004, "project_not_found", "No project with this id")
+                .example(json!({ "id": "downloads-a1b2c3" }), json!({ "id": "downloads-a1b2c3", "removed": true, "files_kept": true })),
+            |_: CallCtx, _: Call, p: Id| async move {
+                blocking(move || {
+                    Projects::shared().remove(&p.id).map_err(failure)?;
+                    Ok(json!({ "id": p.id, "removed": true, "files_kept": true }))
+                })
+                .await
+            },
+        )
+        .add(
+            "projects.groups",
+            Meta::new(Scope::Read, "The Work page's groups").example(json!({}), json!({ "groups": [{ "id": "g1", "name": "Office" }] })),
+            |_: CallCtx, _: Call, _: NoParams| async move {
+                let groups = std::fs::read(groups_path()).ok().and_then(|b| serde_json::from_slice::<Value>(&b).ok()).unwrap_or(json!([]));
+                Ok(json!({ "groups": groups }))
+            },
+        )
+        .add(
+            "projects.set_groups",
+            Meta::new(Scope::Write, "Saves the Work page's groups (the whole list)")
+                .idempotent(true)
+                .error(-32006, "too_large", "More than 1 MiB")
+                .example(json!({ "groups": [{ "id": "g1", "name": "Office" }] }), json!({ "saved": true })),
+            |_: CallCtx, _: Call, p: Groups| async move {
+                let bytes = serde_json::to_vec_pretty(&p.groups).map_err(|_| CepError::internal("projects.set_groups"))?;
+                if bytes.len() > 1024 * 1024 {
+                    return Err(CepError::too_large(1024 * 1024, bytes.len() as u64));
+                }
+                let path = groups_path();
+                let write = || -> std::io::Result<()> {
+                    std::fs::create_dir_all(path.parent().unwrap_or(&path))?;
+                    let temp = path.with_extension("json.part");
+                    std::fs::write(&temp, &bytes)?;
+                    std::fs::rename(&temp, &path)
+                };
+                write().map_err(|e| roots::io_error("save work groups", e))?;
+                Ok(json!({ "saved": true }))
+            },
+        );
+}

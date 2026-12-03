@@ -1,0 +1,6 @@
+PASS password masked  [postgres://ctest:****@127.0.0.1:5432/ctest]
+PASS written to postgres
+PASS postgres down: the message is accepted and queued  [{"jsonrpc": "2.0", "id": 7, "result": {"chat_id": "e2e-pg-c18c04", "written": 2, "total": null}} {"replicas": [{"name": "files", "last_synced": "2026-12-03T02:15:14.407Z", "last_error": null, "chats_behind": 0, "events_behind": 0}], "outboxes": {"pg": {"queued_events": 2, "queued_chats": 1, "last_sent": "2026-12-03T02:15:14.611Z", "last_error": null}}}]
+PASS postgres back: the queue empties, both messages there once  [{"replicas": [{"name": "files", "last_synced": "2026-12-03T02:15:32.938Z", "last_error": null, "chats_behind": 0, "events_behind": 0}], "outboxes": {"pg": {"queued_events": 0, "queued_chats": 0, "last_sent": "2026-12-03T02:15:32.395Z", "last_error": null}}}]
+PASS files replica has the chat too
+ALL PASSED 0

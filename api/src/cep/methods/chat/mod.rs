@@ -65,6 +65,9 @@ struct ImportApp {
     /// Count what would be imported, write nothing
     #[serde(default)]
     dry_run: bool,
+    /// More folders that hold App chats (`<folder>/data/chats` of a workspace the App used)
+    #[serde(default)]
+    roots: Vec<String>,
 }
 
 /// A tool to attach: `{"id", "turns", …}`, or just its id with the tool's default turns
@@ -181,7 +184,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
         )
         .add(
             "chat.import_app",
-            Meta::new(Scope::Write, "Imports the App's old chats (read-only) into the Engine's event logs, as a task")
+            Meta::new(Scope::Write, "Imports the App's old chats (read-only) into the Engine's chat stores: messages, titles and the App's fields, as a task")
                 .task()
                 .no_mcp()
                 .error(-32602, "invalid_params", "Neither `chat_id` nor `all: true` was sent")
@@ -191,7 +194,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                     return Err(CepError::invalid_params("Send `chat_id`, or `all: true`", Vec::new(), Some(json!({ "all": true }))));
                 }
                 call.start_task(move |task| async move {
-                    tokio::task::spawn_blocking(move || app_import::import(p.chat_id.as_deref(), p.dry_run, &task))
+                    tokio::task::spawn_blocking(move || app_import::import(p.chat_id.as_deref(), p.dry_run, &p.roots.iter().map(std::path::PathBuf::from).collect::<Vec<_>>(), &task))
                         .await
                         .map_err(|_| CepError::internal("chat.import_app"))
                 })

@@ -191,6 +191,22 @@ pub fn register(registry: &mut Registry<CallCtx>) {
         .example(json!({}), json!({"path": "/project"})),
         |ctx: CallCtx, call: Call, _: NoParams| async move { pick_folder(ctx, call).await },
     );
+    registry.add(
+        "fs.choose_folder",
+        Meta::new(Scope::Read, "Opens the host folder picker and returns the chosen folder; the workspace stays as it is")
+            .owner_only()
+            .error(-32002, "forbidden", "The caller is not the owner (`data.needs: \"owner\"`): it opens a dialog on the host")
+            .example(json!({}), json!({"path": "C:/Users/me/Downloads"})),
+        |_: CallCtx, call: Call, _: NoParams| async move {
+            match choose_folder().await? {
+                Some(path) => {
+                    call.check_path(&path)?;
+                    Ok(json!({"path": roots::display(&path)}))
+                }
+                None => Ok(json!({"path": null})),
+            }
+        },
+    );
 }
 
 async fn blocking<P, F>(
@@ -473,7 +489,8 @@ fn mkdir(call: &Call, workspace: &Path, params: PathParams) -> Result<Value, Cep
     Ok(json!({"path": roots::display(&path)}))
 }
 
-async fn pick_folder(ctx: CallCtx, call: Call) -> Result<Value, CepError> {
+/// The host's folder dialog; the chosen folder, resolved
+async fn choose_folder() -> Result<Option<std::path::PathBuf>, CepError> {
     // rfd owns the platform dialog implementation; keep it off the async worker thread.
     let selected = tokio::task::spawn_blocking(|| {
         let mut dialog = rfd::FileDialog::new().set_title("Open Folder");
@@ -484,10 +501,16 @@ async fn pick_folder(ctx: CallCtx, call: Call) -> Result<Value, CepError> {
     })
     .await
     .map_err(worker_error)?;
-    let Some(path) = selected else {
+    match selected {
+        Some(path) => Ok(Some(roots::resolve(&path.to_string_lossy(), &path, false)?)),
+        None => Ok(None),
+    }
+}
+
+async fn pick_folder(ctx: CallCtx, call: Call) -> Result<Value, CepError> {
+    let Some(path) = choose_folder().await? else {
         return Ok(json!({"path": null}));
     };
-    let path = roots::resolve(&path.to_string_lossy(), &path, false)?;
     call.check_path(&path)?;
     super::workspace::assign(&ctx, &path).await;
     Ok(json!({"path": roots::display(&path)}))

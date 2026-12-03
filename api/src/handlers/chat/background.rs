@@ -184,33 +184,18 @@ fn recent_chats() -> Vec<String> {
     chats_within(COLD_RECENT_DAYS)
 }
 
-/// Chats written to within `days`, newest first, with their ids (read from the first event)
+/// Chats written to within `days`, newest first (from the chat headers of every configured store)
 pub fn chats_within(days: u64) -> Vec<String> {
-    let root = cluaiz_agents::memory::memory_root().join("chats");
-    let mut chats: Vec<(std::time::SystemTime, String)> = std::fs::read_dir(&root)
+    let since = chrono::Utc::now() - chrono::Duration::days(days as i64);
+    cluaiz_agents::memory::all_chats(None)
         .into_iter()
-        .flatten()
-        .flatten()
-        .filter_map(|entry| {
-            let log = entry.path().join("events.jsonl");
-            let modified = std::fs::metadata(&log).and_then(|m| m.modified()).ok()?;
-            if modified.elapsed().ok()?.as_secs() > days * 86_400 {
-                return None;
-            }
-            use std::io::BufRead;
-            let first = std::io::BufReader::new(std::fs::File::open(&log).ok()?).lines().next()?.ok()?;
-            let chat = serde_json::from_str::<Value>(&first).ok()?.get("chat")?.as_str()?.to_string();
-            Some((modified, chat))
-        })
-        .collect();
-    chats.sort_by(|a, b| b.0.cmp(&a.0));
-    chats.into_iter().map(|(_, chat)| chat).collect()
+        .filter(|h| chrono::DateTime::parse_from_rfc3339(&h.updated).is_ok_and(|t| t >= since))
+        .map(|h| h.id)
+        .collect()
 }
 
 /// Turns without a card, as cold jobs (at most `COLD_BATCH`, newest chats first)
 fn scan_unindexed() -> Vec<EnrichJob> {
-    use cluaiz_agents::memory::EventStore;
-    let store = cluaiz_agents::memory::JsonlStore::shared();
     let queued: std::collections::HashSet<(String, usize)> = SCHEDULER
         .queue
         .lock()
@@ -220,7 +205,7 @@ fn scan_unindexed() -> Vec<EnrichJob> {
         .collect();
     let mut jobs = Vec::new();
     for chat in recent_chats() {
-        let Ok(log) = store.read(&chat) else { continue };
+        let Ok(log) = cluaiz_agents::memory::store_for(&chat).read(&chat) else { continue };
         for turn in cluaiz_agents::memory::transcript::unindexed_turns(&log.events) {
             if jobs.len() >= COLD_BATCH {
                 return jobs;

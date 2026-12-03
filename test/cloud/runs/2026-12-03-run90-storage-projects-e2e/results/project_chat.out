@@ -1,0 +1,7 @@
+PASS alpha: the answer has its own code word, not the other  [MANGO]
+PASS alpha: the chat header names its project  [{'id': 'e2e-alpha-064fd6', 'project_id': 'proj-alpha-12f479', 'created': '2026-12-03T02:14:55.857Z', 'updated': '2026-12-03T02:14:56.377Z', 'last_seq': 2}]
+PASS beta: the answer has its own code word, not the other  [ROCKET]
+PASS beta: the chat header names its project  [{'id': 'e2e-beta-deca41', 'project_id': 'proj-beta-701cd7', 'created': '2026-12-03T02:14:55.860Z', 'updated': '2026-12-03T02:14:56.573Z', 'last_seq': 2}]
+PASS a chat keeps its project on the next request  [ROCKET]
+PASS a chat without a project gets no project's code word  [IT SEEMS LIKE YOU'RE ASKING FOR A "CODE WORD," BUT THE QUESTION IS A BIT VAGUE. COULD YOU CLARIFY WHAT KIND OF CODE WORD]
+ALL PASSED 0

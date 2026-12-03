@@ -176,7 +176,7 @@ Scale: `cargo test -p cluaiz-agents --lib memory::store::scale -- --ignored --no
 events; debug build): last page 21 ms at 1,000 events and 39 ms at 1,000,000; first append after a
 restart 25 ms and 19 ms. The first append that closes a full 8 MiB segment compresses it (about 1 s
 in a debug build, once per segment). Through the Engine (isolated home, port 8011): the storage
-end-to-end script (`test/cloud/runs/2026-12-03-storage-projects-e2e/`) passed every check, including
+end-to-end script (`test/cloud/runs/2026-12-03-run90-storage-projects-e2e/`) passed every check, including
 Postgres stopped and started again under a running chat. Among the tests: `test_jsonl_store_conformance` (now also pages and headers), `test_sync_keeps_the_header_current`, `test_a_retry_after_a_restart_is_stored_once`, `test_mem_store_conformance`,
 `test_a_line_cut_by_a_crash_is_skipped_and_reported`, `test_full_segments_are_compressed_and_still_read`,
 `test_an_old_log_file_reads_and_is_cleaned_on_the_next_write`, `test_new_edited_and_retracted_messages`,

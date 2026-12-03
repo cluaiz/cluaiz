@@ -24,7 +24,7 @@ User-facing reference: [chat_completions.md](../../../../docs/api/inference/chat
 
 | File | What it does |
 |---|---|
-| `mod.rs` | entry `chat_completions` (registered in `routes.rs`); `engine_history` applies `storage` (`engine`, `external`, `none`) and `history` (`client`, `engine`) |
+| `mod.rs` | entry `chat_completions` (registered in `routes.rs`); `request_project` finds the request's project (`project_id`, else the project its chat was last used in, `memory/routes.json`) and records a new one in the chat's header; the whole request runs in that project (`ToolsEngine::in_project`; streamed answers through `InProject`, the progress stream's own task gets the same project), so tools run in its folder and its `.agents/` files go into the prompt; `engine_history` applies `storage` (`engine`, `external`, `none`) and `history` (`client`, `engine`) |
 | `types.rs` | the request (`ExternalChatRequest`, OpenAI fields plus the Engine's own), field checks, the live stream registry `ACTIVE_STREAMS` |
 | `processing.rs` | with `stream` and `return_progress`: progress events from before preflight, so file decoding and model load are visible |
 | `preflight.rs` | `PreparedChatContext::prepare` (everything before the first token) and `dispatch`; `TurnMemory`; `context_report`; `media_continuation`. 1,953 lines, over the 800-line limit (Pending) |

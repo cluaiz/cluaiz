@@ -1,0 +1,35 @@
+PASS put_messages writes 25  [{'chat_id': 'e2e-708f7e6c', 'written': 25, 'total': 25}]
+PASS same write again adds nothing  [{'chat_id': 'e2e-708f7e6c', 'written': 0, 'total': 25}]
+PASS a star is one new event  [{'chat_id': 'e2e-708f7e6c', 'written': 1, 'total': 25}]
+PASS a deletion is one event  [{'chat_id': 'e2e-708f7e6c', 'written': 1, 'total': 24}]
+PASS last page of 10
+PASS oldest page
+PASS header set  [{'id': 'e2e-708f7e6c', 'title': 'E2E chat', 'project_id': 'proj-x', 'created': '2026-12-03T02:15:08.080Z', 'updated': '2026-12-03T02:15:08.147Z', 'last_seq': 27, 'app': {'pinned': True}}]
+PASS chat listed under its project  [{'chats': [{'id': 'e2e-708f7e6c', 'title': 'E2E chat', 'project_id': 'proj-x', 'created': '2026-12-03T02:15:08.080Z', 'updated': '2026-12-03T02:15:08.147Z', 'last_seq': 27, 'app': {'pinned': True}}], 'total': 1}]
+PASS event page from the end  [[23, 24, 25, 26, 27]]
+PASS blob round trip
+PASS message without id refused
+PASS delete removes it  [{'chat_id': 'e2e-708f7e6c', 'events': {'files': 2, 'bytes': 5626}, 'ledger': True, 'saved_kv': False, 'folder_removed': True}]
+PASS dedicated project  [C:\Users\<user>\AppData\Local\cluaiz-test\storage-e2e\home\workspace\office-report]
+PASS link once, found again
+PASS linked folder named after id
+PASS rename moves the folder, id stays
+PASS stale revision refused  [{'code': -32005, 'message': 'stale: the project changed since it was read (revision 2 now)', 'data': {'type': 'stale_revision'}}]
+PASS open records the time
+PASS groups saved
+PASS both listed
+PASS remove keeps the files
+PASS store saved
+PASS SQLite only: no chat files on disk
+PASS SQLite only: read back
+PASS replica synced  [{"replicas": [{"name": "files", "last_synced": "2026-12-03T02:15:08.643Z", "last_error": null, "chats_behind": 0, "events_behind": 0}], "outboxes": {}}]
+PASS never_remote resolves to a local store  [{'primary': 'local-db', 'replicas': [], 'assets': None}]
+PASS switch primary copies and checks  [{"task_id": "t_a494481a5ebd4cf09d434accd687309b", "method": "storage.switch_primary", "status": "completed", "created_at": "2026-12-03T02:15:08Z", "last_updated_at": "2026-12-03T02:15:09Z", "ttl_ms": 3600000, "poll_ms": 500, "progress": {"done": 2, "total": 2, "unit": "chats"}, "events": [], "next": 0, "result": {"from": "local-db", "to": "files", "copy": {"chats": 2, "checked": 2, "events_added":]
+PASS after the switch the SQLite chat is in files
+PASS rule naming a missing store refused
+PASS store removed
+PASS dry run lists chats  [44 chats, roots ['C:\\Users\\<user>\\AppData\\Roaming\\cluaiz\\data', 'C:\\Users\\<user>\\.cluaiz\\data\\chats', 'C:\\Users\\<user>\\.cluaiz\\workspace\\data\\chats', 'C:\\Users\\<user>\\my\\you\\data\\chats']]
+PASS import: none failed  [[]]
+PASS second run adds nothing
+PASS every imported chat has all its messages and a header (44 chats, 203 messages)
+ALL PASSED 0
