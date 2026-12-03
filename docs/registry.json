@@ -1165,6 +1165,11 @@
             "slug": "cep-users-me",
             "title": "users.me",
             "file_path": "docs/api/cep/system/users/users.me.md"
+          },
+          {
+            "slug": "cep-users-switch",
+            "title": "users.switch",
+            "file_path": "docs/api/cep/system/users/users.switch.md"
           }
         ]
       }

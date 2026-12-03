@@ -4193,7 +4193,7 @@
           "title": "AnyValue"
         }
       },
-      "summary": "Marks an organisation for deletion in 30 days (admins); nothing is removed now, users and their other organisations stay",
+      "summary": "Marks an organisation for deletion after its `delete_after_days` setting (default 30) (admins); nothing is removed now, users and their other organisations stay",
       "x-cep": {
         "destructive": false,
         "execution": "sync",
@@ -4484,6 +4484,14 @@
               "string",
               "null"
             ]
+          }
+        },
+        {
+          "name": "settings",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "The organisation's own choices, replaced whole: `delete_after_days` (default 30),\n`default_share` for new sessions (`owner`, `members` or `org`)"
           }
         }
       ],
@@ -10585,6 +10593,64 @@
         "mcp": true,
         "owner_only": false,
         "scope": "read"
+      }
+    },
+    {
+      "errors": [
+        {
+          "code": -32004,
+          "data": {
+            "type": "org_not_found"
+          },
+          "message": "No such organisation, or the caller is not a member"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "org_id",
+              "value": "org_acme"
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "working_org": "org_acme"
+            }
+          }
+        }
+      ],
+      "name": "users.switch",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "org_id",
+          "required": false,
+          "schema": {
+            "description": "The organisation to work in; null: the personal organisation",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "Switches the organisation the caller works in (profile switch); new sessions go there",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": false,
+        "mcp": true,
+        "owner_only": false,
+        "scope": "write"
       }
     },
     {

@@ -27,6 +27,11 @@ params:
     req: false
     desc: "The organisation's rules (`AGENTS.md`), replaced whole; sent before every session's own rules"
     example: "Answer in English."
+  - name: "settings"
+    type: "any"
+    req: false
+    desc: "The organisation's own choices, replaced whole: `delete_after_days` (default 30), `default_share` for new sessions (`owner`, `members` or `org`)"
+    example: null
 request_payload: |
   {
     "id": 1,

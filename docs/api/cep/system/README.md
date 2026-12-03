@@ -8,7 +8,7 @@
 | [`config.set`](./config/config.set.md) | write | sync | Changes the given fields of one settings section; answers with the section as saved |
 | [`orgs.add_member`](./orgs/orgs.add_member.md) | write | sync | Adds a user to an organisation, or changes their role (admins) |
 | [`orgs.create`](./orgs/orgs.create.md) | write | sync | Makes an organisation; the caller is its owner and admin |
-| [`orgs.delete`](./orgs/orgs.delete.md) | write | sync | Marks an organisation for deletion in 30 days (admins); nothing is removed now, users and their other organisations stay |
+| [`orgs.delete`](./orgs/orgs.delete.md) | write | sync | Marks an organisation for deletion after its `delete_after_days` setting (default 30) (admins); nothing is removed now, users and their other organisations stay |
 | [`orgs.get`](./orgs/orgs.get.md) | read | sync | One organisation the caller belongs to, with its rules (AGENTS.md) |
 | [`orgs.list`](./orgs/orgs.list.md) | read | sync | Organisations the caller belongs to |
 | [`orgs.remove_member`](./orgs/orgs.remove_member.md) | write | sync | Takes a user out of an organisation (admins); their sessions stay theirs |
@@ -42,5 +42,6 @@
 | [`tokens.revoke`](./tokens/tokens.revoke.md) | admin | sync | Removes an API key; with none left, API authentication turns off (as before) |
 | [`users.list`](./users/users.list.md) | admin | sync | Every user this Engine knows |
 | [`users.me`](./users/users.me.md) | read | sync | The calling user and the organisations they belong to |
+| [`users.switch`](./users/users.switch.md) | write | sync | Switches the organisation the caller works in (profile switch); new sessions go there |
 
 All categories: [CEP reference](../README.md). Folder: `docs/api/cep/system/`.

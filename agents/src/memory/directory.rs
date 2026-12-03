@@ -24,8 +24,8 @@ use super::SessionHeader;
 
 /// The person at the machine
 pub const LOCAL_USER: &str = "u_owner";
-/// Days an organisation stays readable after `orgs.delete`, before its sessions are removed
-pub const DELETE_AFTER_DAYS: i64 = 30;
+/// Days an organisation stays readable after `orgs.delete` when its settings name no other number
+pub const DEFAULT_DELETE_AFTER_DAYS: i64 = 30;
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct User {
@@ -34,6 +34,21 @@ pub struct User {
     pub name: String,
     #[serde(default)]
     pub created: String,
+    /// The organisation the user works in now (profile switch); new sessions go there. `None`: the
+    /// personal organisation
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub active_org: Option<String>,
+}
+
+/// An organisation's own choices; every field has a default, an admin changes them with `orgs.set`
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct OrgSettings {
+    /// Days between `orgs.delete` and the removal (default 30; 0 removes at the next cleanup)
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub delete_after_days: Option<u32>,
+    /// Who may open a new session of the organisation: `owner` (default), `members` or `org`
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub default_share: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -56,6 +71,8 @@ pub struct Org {
     /// Set by `orgs.delete`: after this time (RFC 3339) the organisation and its sessions are removed
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub deleting_after: Option<String>,
+    #[serde(default)]
+    pub settings: OrgSettings,
 }
 
 impl Org {
@@ -125,13 +142,27 @@ pub fn ensure_user(id: &str) -> Result<User> {
     if let Some(user) = user(id) {
         return Ok(user);
     }
-    let user = User { id: id.to_string(), name: if id == LOCAL_USER { "Owner".into() } else { id.to_string() }, created: now() };
+    let user = User { id: id.to_string(), name: if id == LOCAL_USER { "Owner".into() } else { id.to_string() }, created: now(), active_org: None };
     write_json(&users_dir().join(id).join("user.json"), &user)?;
     let personal = personal_org(id);
     if org(&personal).is_none() {
-        save_org(&Org { id: personal, name: format!("{} (personal)", user.name), owner: id.to_string(), members: Vec::new(), created: now(), deleting_after: None })?;
+        save_org(&Org { id: personal, name: format!("{} (personal)", user.name), owner: id.to_string(), members: Vec::new(), created: now(), deleting_after: None, settings: OrgSettings::default() })?;
     }
     Ok(user)
+}
+
+pub fn save_user(user: &User) -> Result<()> {
+    anyhow::ensure!(valid_id(&user.id), "not a user id: {}", user.id);
+    write_json(&users_dir().join(&user.id).join("user.json"), user)
+}
+
+/// The organisation new sessions of the user go to: the active one while the user is still in it,
+/// else the personal one
+pub fn working_org(user: &str) -> String {
+    self::user(user)
+        .and_then(|u| u.active_org)
+        .filter(|org| self::org(org).is_some_and(|o| o.role_of(user).is_some() && o.deleting_after.is_none()))
+        .unwrap_or_else(|| personal_org(user))
 }
 
 pub fn list_users() -> Vec<User> {
@@ -198,10 +229,12 @@ pub fn may_manage(header: &SessionHeader, user: &str) -> bool {
     owner_of(header) == user || org(&org_of(header)).is_some_and(|o| o.role_of(user) == Some("admin"))
 }
 
-/// Marks an organisation for deletion `DELETE_AFTER_DAYS` from now; its sessions stay until then
+/// Marks an organisation for deletion after its `delete_after_days` (default 30); its sessions stay
+/// until then
 pub fn mark_deleting(id: &str) -> Result<Org> {
     let mut org = org(id).with_context(|| format!("no organisation {id}"))?;
-    let after = chrono::Utc::now() + chrono::Duration::days(DELETE_AFTER_DAYS);
+    let days = org.settings.delete_after_days.map_or(DEFAULT_DELETE_AFTER_DAYS, i64::from);
+    let after = chrono::Utc::now() + chrono::Duration::days(days);
     org.deleting_after = Some(after.to_rfc3339_opts(chrono::SecondsFormat::Millis, true));
     save_org(&org)?;
     Ok(org)
@@ -236,6 +269,7 @@ mod tests {
             members: vec![Member { user: "u_sita".into(), role: "member".into() }],
             created: now(),
             deleting_after: None,
+            settings: OrgSettings { delete_after_days: Some(7), default_share: None },
         })
         .unwrap();
 
@@ -263,6 +297,18 @@ mod tests {
         // Deleting marks, nothing is removed
         let marked = mark_deleting("org_acme").unwrap();
         assert!(marked.deleting_after.is_some() && org("org_acme").is_some());
+        // The organisation's own number of days is used, not a fixed one
+        let after = chrono::DateTime::parse_from_rfc3339(marked.deleting_after.as_deref().unwrap()).unwrap();
+        let days = (after.with_timezone(&chrono::Utc) - chrono::Utc::now()).num_hours();
+        assert!((7 * 24 - 1..=7 * 24).contains(&days), "{days}");
+        // Profile switch: the active org while still a member, else the personal one
+        let mut sita = user("u_sita").unwrap();
+        sita.active_org = Some("org_acme".into());
+        save_user(&sita).unwrap();
+        assert_eq!(working_org("u_sita"), "org_u_sita", "an org being deleted is not a working org");
+        sita.active_org = Some("org_nowhere".into());
+        save_user(&sita).unwrap();
+        assert_eq!(working_org("u_sita"), "org_u_sita");
         let _ = std::fs::remove_dir_all(home);
     }
 }

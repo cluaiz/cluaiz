@@ -4,7 +4,7 @@ transport: "POST /v1/cep"
 category: "system"
 category_title: "System & Infrastructure"
 group: "orgs"
-summary: "Marks an organisation for deletion in 30 days (admins); nothing is removed now, users and their other organisations stay"
+summary: "Marks an organisation for deletion after its `delete_after_days` setting (default 30) (admins); nothing is removed now, users and their other organisations stay"
 scope: "write"
 execution: "sync"
 mcp: true

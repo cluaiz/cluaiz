@@ -164,10 +164,12 @@ pub(crate) async fn gate(call: &Call, session: &str) -> Result<(), CepError> {
     .map_err(|_| CepError::internal("session access"))?
 }
 
-/// A session that names no owner becomes the user's, in their personal organisation
+/// A session that names no owner becomes the user's, in the organisation they work in
 fn claim(store: &dyn EventStore, session: &str, user: &str) -> Result<(), CepError> {
     if store.header(session).map_err(store_error)?.is_none_or(|h| h.owner.is_none()) {
-        let change = HeaderChange { owner: Some(Some(user.to_string())), org_id: Some(Some(directory::personal_org(user))), ..Default::default() };
+        let org = directory::working_org(user);
+        let share = directory::org(&org).and_then(|o| o.settings.default_share);
+        let change = HeaderChange { owner: Some(Some(user.to_string())), share: Some(share), org_id: Some(Some(org)), ..Default::default() };
         store.set_header(session, change).map_err(store_error)?;
     }
     Ok(())
@@ -257,7 +259,9 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                     // personal organisation
                     if current.as_ref().is_none_or(|h| h.owner.is_none()) {
                         change.owner = Some(Some(user.clone()));
-                        change.org_id = Some(Some(directory::personal_org(&user)));
+                        let org = directory::working_org(&user);
+                        change.share = Some(directory::org(&org).and_then(|o| o.settings.default_share));
+                        change.org_id = Some(Some(org));
                     }
                     if p.org_id.is_some() || p.share.is_some() || p.members.is_some() {
                         if current.as_ref().is_some_and(|h| !directory::may_manage(h, &user)) {

@@ -55,7 +55,23 @@ r = mcp("sessions.messages", {"session_id": s})
 text = json.dumps(r)
 check("other user: reading it answers not found", "secret plan" not in text and ("not_found" in text or "No session" in text), text[:300])
 
+# Profile switch and the org's own settings
+cep("orgs.set", {"org_id": "org_acme-test", "settings": {"delete_after_days": 7, "default_share": "org"}})
+sw = cep("users.switch", {"org_id": "org_acme-test"})
+check("switched to the org", sw["working_org"] == "org_acme-test" and cep("users.me")["working_org"] == "org_acme-test", sw)
+s2 = "s_" + uuid.uuid4().hex[:8]
+cep("sessions.put_messages", {"session_id": s2, "messages": [{"id": "m1", "sender": "user", "text": "team note"}]})
+h2 = cep("sessions.header", {"session_id": s2})
+check("new session goes to the working org with its default share", h2.get("org_id") == "org_acme-test" and h2.get("share") == "org", h2)
+bad = cep("users.switch", {"org_id": "org_nobody"}, raw=True)
+check("switch to a foreign org refused", "error" in bad, bad)
+check("switch back to personal", cep("users.switch", {"org_id": None})["working_org"] == "org_u_owner")
+cep("sessions.delete", {"session_id": s2})
+
+import datetime
 d = cep("orgs.delete", {"org_id": "org_acme-test"})
+hours = (datetime.datetime.fromisoformat(d["deleting_after"].replace("Z", "+00:00")) - datetime.datetime.now(datetime.timezone.utc)).total_seconds() / 3600
+check("deletion date follows the org's own setting (7 days)", 167 <= hours <= 168, hours)
 check("org marked for deletion, kept", d["deleting_after"] and os.path.isfile(os.path.join(HOME, "memory", "orgs", "org_acme-test", "org.json")), d)
 check("its session still there", cep("sessions.messages", {"session_id": s})["total"] == 1)
 p = cep("orgs.delete", {"org_id": "org_u_owner"}, raw=True)

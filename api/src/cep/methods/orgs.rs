@@ -4,7 +4,7 @@
 
 use super::sessions::user_of;
 use crate::cep::CallCtx;
-use cluaiz_agents::memory::directory::{self, Member, Org};
+use cluaiz_agents::memory::directory::{self, Member, Org, OrgSettings};
 use cluaiz_cep::{Call, CepError, Meta, Registry, Scope};
 use schemars::JsonSchema;
 use serde::Deserialize;
@@ -45,6 +45,18 @@ struct Set {
     /// The organisation's rules (`AGENTS.md`), replaced whole; sent before every session's own rules
     #[serde(default)]
     rules: Option<String>,
+    /// The organisation's own choices, replaced whole: `delete_after_days` (default 30),
+    /// `default_share` for new sessions (`owner`, `members` or `org`)
+    #[serde(default)]
+    #[schemars(with = "Option<Value>")]
+    settings: Option<OrgSettings>,
+}
+
+#[derive(Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+struct Switch {
+    /// The organisation to work in; null: the personal organisation
+    org_id: Option<String>,
 }
 
 #[derive(Deserialize, JsonSchema)]
@@ -109,7 +121,26 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                         .iter()
                         .map(|o| json!({ "id": o.id, "name": o.name, "role": o.role_of(&user), "personal": o.id == directory::personal_org(&o.owner), "deleting_after": o.deleting_after }))
                         .collect();
-                    Ok(json!({ "user": me, "orgs": orgs }))
+                    Ok(json!({ "user": me, "working_org": directory::working_org(&user), "orgs": orgs }))
+                })
+                .await
+            },
+        )
+        .add(
+            "users.switch",
+            Meta::new(Scope::Write, "Switches the organisation the caller works in (profile switch); new sessions go there")
+                .error(-32004, "org_not_found", "No such organisation, or the caller is not a member")
+                .example(json!({ "org_id": "org_acme" }), json!({ "working_org": "org_acme" })),
+            |_: CallCtx, call: Call, p: Switch| async move {
+                let user = user_of(&call);
+                blocking(move || {
+                    let mut me = directory::ensure_user(&user).map_err(failed)?;
+                    if let Some(org) = &p.org_id {
+                        member_org(&user, org)?;
+                    }
+                    me.active_org = p.org_id;
+                    directory::save_user(&me).map_err(failed)?;
+                    Ok(json!({ "working_org": directory::working_org(&user) }))
                 })
                 .await
             },
@@ -172,7 +203,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                         return Err(CepError::conflict("org_exists", format!("Organisation '{id}' exists")));
                     }
                     let created = chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true);
-                    let org = Org { id, name, owner: user, members: Vec::new(), created, deleting_after: None };
+                    let org = Org { id, name, owner: user, members: Vec::new(), created, deleting_after: None, settings: OrgSettings::default() };
                     directory::save_org(&org).map_err(failed)?;
                     Ok(org_json(&org))
                 })
@@ -194,6 +225,13 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                     let mut org = admin_org(&user, &p.org_id)?;
                     if let Some(name) = p.name.map(|n| n.trim().to_string()).filter(|n| !n.is_empty()) {
                         org.name = name;
+                        directory::save_org(&org).map_err(failed)?;
+                    }
+                    if let Some(settings) = p.settings {
+                        if settings.default_share.as_deref().is_some_and(|s| !matches!(s, "owner" | "members" | "org")) {
+                            return Err(CepError::invalid_params("`default_share` is owner, members or org", Vec::new(), None));
+                        }
+                        org.settings = settings;
                         directory::save_org(&org).map_err(failed)?;
                     }
                     if let Some(rules) = p.rules {
@@ -251,7 +289,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
         )
         .add(
             "orgs.delete",
-            Meta::new(Scope::Write, "Marks an organisation for deletion in 30 days (admins); nothing is removed now, users and their other organisations stay")
+            Meta::new(Scope::Write, "Marks an organisation for deletion after its `delete_after_days` setting (default 30) (admins); nothing is removed now, users and their other organisations stay")
                 .error(-32004, "org_not_found", "No such organisation, or the caller is not a member")
                 .error(-32003, "forbidden", "The caller is not an admin of the organisation")
                 .error(-32602, "invalid_params", "A personal organisation is not deleted")
