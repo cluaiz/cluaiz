@@ -1,0 +1,272 @@
+//! `users.*` and `orgs.*`: who the caller is, the organisations they belong to, members and roles,
+//! and an organisation's rules (`AGENTS.md`). Sessions name their organisation and owner in their
+//! header (`sessions.set_header`); nothing here moves or deletes a session.
+
+use super::sessions::user_of;
+use crate::cep::CallCtx;
+use cluaiz_agents::memory::directory::{self, Member, Org};
+use cluaiz_cep::{Call, CepError, Meta, Registry, Scope};
+use schemars::JsonSchema;
+use serde::Deserialize;
+use serde_json::{json, Value};
+
+/// Largest organisation rules file
+const MAX_RULES: usize = 256 * 1024;
+
+#[derive(Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+struct Empty {}
+
+#[derive(Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+struct OrgId {
+    /// The organisation
+    org_id: String,
+}
+
+#[derive(Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+struct Create {
+    /// Shown name
+    name: String,
+    /// Id (`org_` and letters, digits, `_`, `-`); made from the name when left out
+    #[serde(default)]
+    org_id: Option<String>,
+}
+
+#[derive(Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+struct Set {
+    /// The organisation
+    org_id: String,
+    /// New name
+    #[serde(default)]
+    name: Option<String>,
+    /// The organisation's rules (`AGENTS.md`), replaced whole; sent before every session's own rules
+    #[serde(default)]
+    rules: Option<String>,
+}
+
+#[derive(Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+struct MemberParams {
+    /// The organisation
+    org_id: String,
+    /// The user
+    user_id: String,
+    /// `admin` or `member` (default member); ignored by `orgs.remove_member`
+    #[serde(default)]
+    role: Option<String>,
+}
+
+fn failed(e: impl std::fmt::Display) -> CepError {
+    tracing::warn!("⚠️ [Orgs] {}", e);
+    CepError::internal("organisation store")
+}
+
+fn not_found(id: &str) -> CepError {
+    CepError::not_found("org_not_found", format!("No organisation '{id}'"))
+}
+
+/// The organisation if the caller belongs to it (else "not found", its existence is not told)
+fn member_org(user: &str, id: &str) -> Result<Org, CepError> {
+    directory::org(id).filter(|o| o.role_of(user).is_some()).ok_or_else(|| not_found(id))
+}
+
+/// The organisation if the caller is one of its admins
+fn admin_org(user: &str, id: &str) -> Result<Org, CepError> {
+    let org = member_org(user, id)?;
+    if org.role_of(user) != Some("admin") {
+        return Err(CepError::forbidden("org_admin"));
+    }
+    Ok(org)
+}
+
+fn org_json(org: &Org) -> Value {
+    let mut value = serde_json::to_value(org).unwrap_or(Value::Null);
+    value["personal"] = json!(org.id == directory::personal_org(&org.owner));
+    value
+}
+
+async fn blocking<T: Send + 'static>(f: impl FnOnce() -> Result<T, CepError> + Send + 'static) -> Result<T, CepError> {
+    tokio::task::spawn_blocking(f).await.map_err(|_| CepError::internal("organisations"))?
+}
+
+pub fn register(registry: &mut Registry<CallCtx>) {
+    let org_example = json!({ "id": "org_acme", "name": "Acme", "owner": "u_owner", "members": [{ "user": "u_sita", "role": "member" }], "created": "2026-12-03T10:00:00.000Z", "personal": false });
+    registry
+        .add(
+            "users.me",
+            Meta::new(Scope::Read, "The calling user and the organisations they belong to").example(
+                json!({}),
+                json!({ "user": { "id": "u_owner", "name": "Owner" }, "orgs": [{ "id": "org_u_owner", "name": "Owner (personal)", "role": "admin", "personal": true }] }),
+            ),
+            |_: CallCtx, call: Call, _: Empty| async move {
+                let user = user_of(&call);
+                blocking(move || {
+                    let me = directory::ensure_user(&user).map_err(failed)?;
+                    let orgs: Vec<Value> = directory::orgs_of(&user)
+                        .iter()
+                        .map(|o| json!({ "id": o.id, "name": o.name, "role": o.role_of(&user), "personal": o.id == directory::personal_org(&o.owner), "deleting_after": o.deleting_after }))
+                        .collect();
+                    Ok(json!({ "user": me, "orgs": orgs }))
+                })
+                .await
+            },
+        )
+        .add(
+            "users.list",
+            Meta::new(Scope::Admin, "Every user this Engine knows").owner_only().example(json!({}), json!({ "users": [{ "id": "u_owner", "name": "Owner" }] })),
+            |_: CallCtx, _: Call, _: Empty| async move { blocking(|| Ok(json!({ "users": directory::list_users() }))).await },
+        )
+        .add(
+            "orgs.list",
+            Meta::new(Scope::Read, "Organisations the caller belongs to").example(json!({}), json!({ "orgs": [org_example.clone()] })),
+            |_: CallCtx, call: Call, _: Empty| async move {
+                let user = user_of(&call);
+                blocking(move || {
+                    let _ = directory::ensure_user(&user);
+                    Ok(json!({ "orgs": directory::orgs_of(&user).iter().map(org_json).collect::<Vec<_>>() }))
+                })
+                .await
+            },
+        )
+        .add(
+            "orgs.get",
+            Meta::new(Scope::Read, "One organisation the caller belongs to, with its rules (AGENTS.md)")
+                .error(-32004, "org_not_found", "No such organisation, or the caller is not a member")
+                .example(json!({ "org_id": "org_acme" }), json!({ "id": "org_acme", "name": "Acme", "rules": "Answer in English." })),
+            |_: CallCtx, call: Call, p: OrgId| async move {
+                let user = user_of(&call);
+                blocking(move || {
+                    let org = member_org(&user, &p.org_id)?;
+                    let mut value = org_json(&org);
+                    value["rules"] = json!(std::fs::read_to_string(directory::org_dir(&org.id).join("AGENTS.md")).unwrap_or_default());
+                    Ok(value)
+                })
+                .await
+            },
+        )
+        .add(
+            "orgs.create",
+            Meta::new(Scope::Write, "Makes an organisation; the caller is its owner and admin")
+                .error(-32602, "invalid_params", "The name is empty or the id is not valid")
+                .error(-32009, "org_exists", "An organisation with this id exists")
+                .example(json!({ "name": "Acme" }), org_example.clone()),
+            |_: CallCtx, call: Call, p: Create| async move {
+                let user = user_of(&call);
+                let name = p.name.trim().to_string();
+                if name.is_empty() || name.len() > 200 {
+                    return Err(CepError::invalid_params("A name is 1 to 200 characters", Vec::new(), None));
+                }
+                let id = p.org_id.unwrap_or_else(|| {
+                    let slug: String = name.to_lowercase().chars().map(|c| if c.is_ascii_alphanumeric() { c } else { '-' }).collect();
+                    format!("org_{}", slug.trim_matches('-').chars().take(50).collect::<String>())
+                });
+                if !id.starts_with("org_") || !directory::valid_id(&id) {
+                    return Err(CepError::invalid_params("An organisation id is org_ followed by letters, digits, _ or -", Vec::new(), None));
+                }
+                blocking(move || {
+                    directory::ensure_user(&user).map_err(failed)?;
+                    if directory::org(&id).is_some() {
+                        return Err(CepError::conflict("org_exists", format!("Organisation '{id}' exists")));
+                    }
+                    let created = chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true);
+                    let org = Org { id, name, owner: user, members: Vec::new(), created, deleting_after: None };
+                    directory::save_org(&org).map_err(failed)?;
+                    Ok(org_json(&org))
+                })
+                .await
+            },
+        )
+        .add(
+            "orgs.set",
+            Meta::new(Scope::Write, "Changes an organisation's name or rules (admins)")
+                .error(-32004, "org_not_found", "No such organisation, or the caller is not a member")
+                .error(-32003, "forbidden", "The caller is not an admin of the organisation")
+                .example(json!({ "org_id": "org_acme", "rules": "Answer in English." }), org_example.clone()),
+            |_: CallCtx, call: Call, p: Set| async move {
+                let user = user_of(&call);
+                if p.rules.as_ref().is_some_and(|r| r.len() > MAX_RULES) {
+                    return Err(CepError::invalid_params("Rules are at most 256 KiB", Vec::new(), None));
+                }
+                blocking(move || {
+                    let mut org = admin_org(&user, &p.org_id)?;
+                    if let Some(name) = p.name.map(|n| n.trim().to_string()).filter(|n| !n.is_empty()) {
+                        org.name = name;
+                        directory::save_org(&org).map_err(failed)?;
+                    }
+                    if let Some(rules) = p.rules {
+                        std::fs::write(directory::org_dir(&org.id).join("AGENTS.md"), rules).map_err(failed)?;
+                    }
+                    Ok(org_json(&org))
+                })
+                .await
+            },
+        )
+        .add(
+            "orgs.add_member",
+            Meta::new(Scope::Write, "Adds a user to an organisation, or changes their role (admins)")
+                .error(-32004, "org_not_found", "No such organisation, or the caller is not a member")
+                .error(-32003, "forbidden", "The caller is not an admin of the organisation")
+                .example(json!({ "org_id": "org_acme", "user_id": "u_sita", "role": "member" }), org_example.clone()),
+            |_: CallCtx, call: Call, p: MemberParams| async move {
+                let user = user_of(&call);
+                let role = p.role.unwrap_or_else(|| "member".into());
+                if !matches!(role.as_str(), "admin" | "member") || !directory::valid_id(&p.user_id) {
+                    return Err(CepError::invalid_params("`role` is admin or member; `user_id` is a user id", Vec::new(), None));
+                }
+                blocking(move || {
+                    let mut org = admin_org(&user, &p.org_id)?;
+                    if org.id == directory::personal_org(&org.owner) {
+                        return Err(CepError::invalid_params("A personal organisation has no other members", Vec::new(), None));
+                    }
+                    directory::ensure_user(&p.user_id).map_err(failed)?;
+                    org.members.retain(|m| m.user != p.user_id);
+                    if p.user_id != org.owner {
+                        org.members.push(Member { user: p.user_id, role });
+                    }
+                    directory::save_org(&org).map_err(failed)?;
+                    Ok(org_json(&org))
+                })
+                .await
+            },
+        )
+        .add(
+            "orgs.remove_member",
+            Meta::new(Scope::Write, "Takes a user out of an organisation (admins); their sessions stay theirs")
+                .error(-32004, "org_not_found", "No such organisation, or the caller is not a member")
+                .error(-32003, "forbidden", "The caller is not an admin of the organisation")
+                .example(json!({ "org_id": "org_acme", "user_id": "u_sita" }), org_example.clone()),
+            |_: CallCtx, call: Call, p: MemberParams| async move {
+                let user = user_of(&call);
+                blocking(move || {
+                    let mut org = admin_org(&user, &p.org_id)?;
+                    org.members.retain(|m| m.user != p.user_id);
+                    directory::save_org(&org).map_err(failed)?;
+                    Ok(org_json(&org))
+                })
+                .await
+            },
+        )
+        .add(
+            "orgs.delete",
+            Meta::new(Scope::Write, "Marks an organisation for deletion in 30 days (admins); nothing is removed now, users and their other organisations stay")
+                .error(-32004, "org_not_found", "No such organisation, or the caller is not a member")
+                .error(-32003, "forbidden", "The caller is not an admin of the organisation")
+                .error(-32602, "invalid_params", "A personal organisation is not deleted")
+                .example(json!({ "org_id": "org_acme" }), json!({ "id": "org_acme", "deleting_after": "2027-01-02T10:00:00.000Z" })),
+            |_: CallCtx, call: Call, p: OrgId| async move {
+                let user = user_of(&call);
+                blocking(move || {
+                    let org = admin_org(&user, &p.org_id)?;
+                    if org.id == directory::personal_org(&org.owner) {
+                        return Err(CepError::invalid_params("A personal organisation is not deleted", Vec::new(), None));
+                    }
+                    let org = directory::mark_deleting(&org.id).map_err(failed)?;
+                    Ok(org_json(&org))
+                })
+                .await
+            },
+        );
+}

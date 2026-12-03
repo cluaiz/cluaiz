@@ -626,7 +626,15 @@ pub fn current_workspace() -> String {
 pub fn search_other_chats(query: &str, this_chat: &str, workspace: Option<&str>, window: Option<Window>, limit: usize) -> String {
     let mut found: Vec<(f32, String)> = Vec::new();
     let mut searched = 0;
-    let chats: Vec<String> = super::background::chats_within(CROSS_CHAT_DAYS).into_iter().filter(|c| c != this_chat).take(CROSS_CHAT_LIMIT).collect();
+    // Only sessions the owner of this session may open: another user's sessions never come back
+    let header_of = |id: &str| cluaiz_agents::memory::store_for(id).header(id).ok().flatten().unwrap_or_else(|| cluaiz_agents::memory::SessionHeader { id: id.to_string(), ..Default::default() });
+    let me = header_of(this_chat);
+    let user = cluaiz_agents::memory::directory::owner_of(&me).to_string();
+    let chats: Vec<String> = super::background::chats_within(CROSS_CHAT_DAYS)
+        .into_iter()
+        .filter(|c| c != this_chat && cluaiz_agents::memory::directory::may_open(&header_of(c), &user))
+        .take(CROSS_CHAT_LIMIT)
+        .collect();
     for (rank, chat) in chats.iter().enumerate() {
         // "pichli chat": newer chats count more
         let recency = 1.5 * (1.0 - rank as f32 / chats.len().max(1) as f32);

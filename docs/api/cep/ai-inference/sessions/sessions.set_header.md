@@ -17,6 +17,16 @@ params:
     req: false
     desc: "The app's own fields for this session (pinned, tags, model, …), replaced whole; null clears"
     example: null
+  - name: "members"
+    type: "array | null"
+    req: false
+    desc: "Users who may open it when `share` is `members`"
+    example: null
+  - name: "org_id"
+    type: "string | null"
+    req: false
+    desc: "The organisation the session belongs to (one the caller is a member of); a new session gets the caller's personal organisation"
+    example: null
   - name: "project_id"
     type: "string | null"
     req: false
@@ -27,6 +37,11 @@ params:
     req: true
     desc: "The session: the same value as `session_id` in chat completions"
     example: "c1"
+  - name: "share"
+    type: "string | null"
+    req: false
+    desc: "Who may open it: `owner`, `members` (the users in `members`) or `org` (every member of its organisation). Only its owner or an admin of its organisation changes this"
+    example: null
   - name: "title"
     type: "string | null"
     req: false

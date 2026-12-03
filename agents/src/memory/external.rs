@@ -146,15 +146,7 @@ impl EventStore for MemStore {
         let header = headers
             .entry(session.to_string())
             .or_insert_with(|| SessionHeader { id: session.to_string(), created: now.clone(), ..Default::default() });
-        if let Some(title) = change.title {
-            header.title = title;
-        }
-        if let Some(project) = change.project_id {
-            header.project_id = project;
-        }
-        if let Some(app) = change.app {
-            header.app = app;
-        }
+        change.apply(header);
         header.last_seq = header.last_seq.max(last_seq);
         header.updated = now;
         Ok(header.clone())

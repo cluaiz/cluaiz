@@ -26,6 +26,17 @@ flowchart LR
 | [`sessions.delete`](sessions.delete.md) | Removes everything the Engine keeps about a session |
 | [`sessions.grants`](sessions.grants.md) / [`sessions.revoke_grants`](sessions.revoke_grants.md) | Tools allowed in the session without asking |
 
+## Who may open a session
+
+A session's header names its owner and organisation. A session made through `sessions.set_header` or
+`sessions.put_messages` becomes the caller's, in the caller's personal organisation
+(`org_<user>`); a session that names no owner is the local user's (`u_owner`). `sessions.set_header`
+moves it into another organisation the caller belongs to (`org_id`) and shares it: `share: owner`
+(default), `members` (the users in `members`) or `org` (every member). An admin of the organisation
+may open all of its sessions. Every `sessions.*` method answers `session_not_found` for a session the
+caller may not open, and `sessions.list` and recall across sessions leave such sessions out.
+Organisations and members: [`orgs.*`](../../system/orgs/), [`users.me`](../../system/users/users.me.md).
+
 ## Where a session is kept (`storage`)
 
 A chat request's `storage` decides where the Engine keeps the session:

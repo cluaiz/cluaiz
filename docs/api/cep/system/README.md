@@ -6,6 +6,13 @@
 |---|---|---|---|
 | [`config.get`](./config/config.get.md) | read | sync | The saved settings: one section, or all of them |
 | [`config.set`](./config/config.set.md) | write | sync | Changes the given fields of one settings section; answers with the section as saved |
+| [`orgs.add_member`](./orgs/orgs.add_member.md) | write | sync | Adds a user to an organisation, or changes their role (admins) |
+| [`orgs.create`](./orgs/orgs.create.md) | write | sync | Makes an organisation; the caller is its owner and admin |
+| [`orgs.delete`](./orgs/orgs.delete.md) | write | sync | Marks an organisation for deletion in 30 days (admins); nothing is removed now, users and their other organisations stay |
+| [`orgs.get`](./orgs/orgs.get.md) | read | sync | One organisation the caller belongs to, with its rules (AGENTS.md) |
+| [`orgs.list`](./orgs/orgs.list.md) | read | sync | Organisations the caller belongs to |
+| [`orgs.remove_member`](./orgs/orgs.remove_member.md) | write | sync | Takes a user out of an organisation (admins); their sessions stay theirs |
+| [`orgs.set`](./orgs/orgs.set.md) | write | sync | Changes an organisation's name or rules (admins) |
 | [`rpc.discover`](./rpc/rpc.discover.md) | read | sync | The OpenRPC description of the methods you may call |
 | [`storage.clean`](./storage/storage.clean.md) | write | sync | Removes cached temporary media |
 | [`storage.copy`](./storage/storage.copy.md) | write | task | Copies sessions from one store to another and checks each copy, as a task (pull from a replica on a new machine) |
@@ -33,5 +40,7 @@
 | [`tokens.create`](./tokens/tokens.create.md) | admin | sync | Makes a new API key (at most 5) |
 | [`tokens.list`](./tokens/tokens.list.md) | admin | sync | The API keys, and whether API authentication is required |
 | [`tokens.revoke`](./tokens/tokens.revoke.md) | admin | sync | Removes an API key; with none left, API authentication turns off (as before) |
+| [`users.list`](./users/users.list.md) | admin | sync | Every user this Engine knows |
+| [`users.me`](./users/users.me.md) | read | sync | The calling user and the organisations they belong to |
 
 All categories: [CEP reference](../README.md). Folder: `docs/api/cep/system/`.

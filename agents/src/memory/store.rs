@@ -62,6 +62,18 @@ pub struct SessionHeader {
     /// The client's own fields for this session (pinned, tags, model, …), kept as sent
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub app: Option<Value>,
+    /// The organisation the session belongs to (`None`: the owner's personal organisation)
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub org_id: Option<String>,
+    /// The user who made it (`None`: the local user)
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub owner: Option<String>,
+    /// Other users who may open it (`share: members`)
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub members: Vec<String>,
+    /// Who may open it: `owner` (default), `members`, or `org` (every member of `org_id`)
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub share: Option<String>,
 }
 
 /// Which sessions `list_sessions` returns
@@ -77,6 +89,37 @@ pub struct HeaderChange {
     pub title: Option<Option<String>>,
     pub project_id: Option<Option<String>>,
     pub app: Option<Option<Value>>,
+    pub org_id: Option<Option<String>>,
+    pub owner: Option<Option<String>>,
+    pub members: Option<Vec<String>>,
+    pub share: Option<Option<String>>,
+}
+
+impl HeaderChange {
+    /// Sets the fields this change names on `header`
+    pub fn apply(self, header: &mut SessionHeader) {
+        if let Some(title) = self.title {
+            header.title = title;
+        }
+        if let Some(project) = self.project_id {
+            header.project_id = project;
+        }
+        if let Some(app) = self.app {
+            header.app = app;
+        }
+        if let Some(org) = self.org_id {
+            header.org_id = org;
+        }
+        if let Some(owner) = self.owner {
+            header.owner = owner;
+        }
+        if let Some(members) = self.members {
+            header.members = members;
+        }
+        if let Some(share) = self.share {
+            header.share = share;
+        }
+    }
 }
 
 /// Up to `limit` events before `before_seq` (all when `None`), oldest first
@@ -647,15 +690,7 @@ impl EventStore for JsonlStore {
         let now = now_rfc3339();
         let mut header = Self::read_header_file(&self.header_path(session))
             .unwrap_or_else(|| SessionHeader { id: session.to_string(), created: now.clone(), ..Default::default() });
-        if let Some(title) = change.title {
-            header.title = title;
-        }
-        if let Some(project) = change.project_id {
-            header.project_id = project;
-        }
-        if let Some(app) = change.app {
-            header.app = app;
-        }
+        change.apply(&mut header);
         if self.session_dir(session).exists() {
             self.state(session, &mut guard)?;
         }
@@ -749,7 +784,7 @@ pub(crate) mod tests {
 
         // Headers: set, read, filtered list, removed with the session
         let header = store
-            .set_header(paged, HeaderChange { title: Some(Some("Report".into())), project_id: Some(Some("office-report".into())), app: Some(Some(json!({ "pinned": true }))) })
+            .set_header(paged, HeaderChange { title: Some(Some("Report".into())), project_id: Some(Some("office-report".into())), app: Some(Some(json!({ "pinned": true }))), ..Default::default() })
             .unwrap();
         assert_eq!((header.id.as_str(), header.last_seq), (paged, 10));
         store.set_header("conformance-other", HeaderChange { title: Some(Some("Other".into())), ..Default::default() }).unwrap();

@@ -1120,6 +1120,51 @@
             "slug": "cep-rpc-discover",
             "title": "rpc.discover",
             "file_path": "docs/api/cep/system/rpc/rpc.discover.md"
+          },
+          {
+            "slug": "cep-orgs-add-member",
+            "title": "orgs.add_member",
+            "file_path": "docs/api/cep/system/orgs/orgs.add_member.md"
+          },
+          {
+            "slug": "cep-orgs-create",
+            "title": "orgs.create",
+            "file_path": "docs/api/cep/system/orgs/orgs.create.md"
+          },
+          {
+            "slug": "cep-orgs-delete",
+            "title": "orgs.delete",
+            "file_path": "docs/api/cep/system/orgs/orgs.delete.md"
+          },
+          {
+            "slug": "cep-orgs-get",
+            "title": "orgs.get",
+            "file_path": "docs/api/cep/system/orgs/orgs.get.md"
+          },
+          {
+            "slug": "cep-orgs-list",
+            "title": "orgs.list",
+            "file_path": "docs/api/cep/system/orgs/orgs.list.md"
+          },
+          {
+            "slug": "cep-orgs-remove-member",
+            "title": "orgs.remove_member",
+            "file_path": "docs/api/cep/system/orgs/orgs.remove_member.md"
+          },
+          {
+            "slug": "cep-orgs-set",
+            "title": "orgs.set",
+            "file_path": "docs/api/cep/system/orgs/orgs.set.md"
+          },
+          {
+            "slug": "cep-users-list",
+            "title": "users.list",
+            "file_path": "docs/api/cep/system/users/users.list.md"
+          },
+          {
+            "slug": "cep-users-me",
+            "title": "users.me",
+            "file_path": "docs/api/cep/system/users/users.me.md"
           }
         ]
       }

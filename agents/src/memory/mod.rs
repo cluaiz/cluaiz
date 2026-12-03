@@ -16,6 +16,7 @@
 
 pub mod app_messages;
 pub mod backends;
+pub mod directory;
 pub mod events;
 pub mod external;
 pub mod notes;

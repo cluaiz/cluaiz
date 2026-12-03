@@ -123,15 +123,7 @@ fn now_rfc3339() -> String {
 }
 
 fn apply(mut header: SessionHeader, change: HeaderChange) -> SessionHeader {
-    if let Some(title) = change.title {
-        header.title = title;
-    }
-    if let Some(project) = change.project_id {
-        header.project_id = project;
-    }
-    if let Some(app) = change.app {
-        header.app = app;
-    }
+    change.apply(&mut header);
     header
 }
 

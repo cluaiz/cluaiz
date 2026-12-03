@@ -17,6 +17,7 @@ pub mod memory;
 pub mod sessions;
 pub mod models;
 pub mod notes;
+pub mod orgs;
 pub mod prompts;
 pub mod projects;
 pub mod providers;
@@ -42,6 +43,7 @@ pub fn registry() -> Registry<CallCtx> {
     sessions::register(&mut registry);
     models::register(&mut registry);
     notes::register(&mut registry);
+    orgs::register(&mut registry);
     projects::register(&mut registry);
     prompts::register(&mut registry);
     providers::register(&mut registry);

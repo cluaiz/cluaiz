@@ -106,7 +106,8 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                 json!({ "session_id": "c1", "total": 40, "skipped_lines": 0, "next_from_seq": 3,
                         "events": [{ "seq": 1, "kind": "message", "data": { "role": "user", "text": "Hi" } }] }),
             ),
-            |_: CallCtx, _: Call, p: Events| async move {
+            |_: CallCtx, call: Call, p: Events| async move {
+                super::sessions::gate(&call, &p.session_id).await?;
                 let log = cluaiz_agents::memory::store_for(&p.session_id).read(&p.session_id).map_err(log_error)?;
                 let from = p.from_seq.unwrap_or(1);
                 let limit = p.limit.unwrap_or(500).min(5000);
@@ -124,7 +125,8 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                 json!({ "session_id": "c1" }),
                 json!({ "session_id": "c1", "cards": [{ "pos": 0, "role": "user", "title": "Greeting" }], "episodes": [], "tasks": [], "graph": {} }),
             ),
-            |_: CallCtx, _: Call, p: SessionId| async move {
+            |_: CallCtx, call: Call, p: SessionId| async move {
+                super::sessions::gate(&call, &p.session_id).await?;
                 let map = chat_map(&p.session_id)?;
                 let graph = cluaiz_context::memory::build_graph(&map.cards, &map.episodes);
                 Ok(json!({ "session_id": p.session_id, "cards": map.cards, "episodes": map.episodes, "tasks": map.tasks, "graph": graph }))
@@ -140,7 +142,8 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                 json!({ "session_id": "c1", "query": "deploy port" }),
                 json!({ "session_id": "c1", "query": "deploy port", "results": [{ "ref": "m:12", "score": 3.2, "why": ["port"], "card": {} }] }),
             ),
-            |_: CallCtx, _: Call, p: Search| async move {
+            |_: CallCtx, call: Call, p: Search| async move {
+                super::sessions::gate(&call, &p.session_id).await?;
                 let window = cluaiz_context::memory::window(p.from.as_deref(), p.to.as_deref(), p.within_hours, chrono::Utc::now())
                     .map_err(|e| CepError::invalid_params(e, Vec::new(), Some(json!({ "session_id": p.session_id, "query": p.query, "from": "2026-10-23", "to": "2026-10-23" }))))?;
                 if let Some(scope @ ("workspace" | "all")) = p.scope.as_deref() {
@@ -176,7 +179,8 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                 json!({ "session_id": "c1", "ref": "m:12" }),
                 json!({ "session_id": "c1", "ref": "m:12", "card": {}, "text": "The deploy server listens on port 8443." }),
             ),
-            |_: CallCtx, _: Call, p: Item| async move {
+            |_: CallCtx, call: Call, p: Item| async move {
+                super::sessions::gate(&call, &p.session_id).await?;
                 let Some(pos) = p.reference.strip_prefix("m:").and_then(|n| n.parse::<u64>().ok()) else {
                     return Err(CepError::invalid_params("A reference looks like m:<position>", Vec::new(), Some(json!({ "session_id": p.session_id, "ref": "m:12" }))));
                 };
@@ -193,7 +197,8 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                 json!({ "session_id": "c1" }),
                 json!({ "format": "cluaiz-session-export", "version": 1, "session_id": "c1", "events": [], "cards": [] }),
             ),
-            |_: CallCtx, _: Call, p: SessionId| async move {
+            |_: CallCtx, call: Call, p: SessionId| async move {
+                super::sessions::gate(&call, &p.session_id).await?;
                 let log = cluaiz_agents::memory::store_for(&p.session_id).read(&p.session_id).map_err(log_error)?;
                 let cards = recall::chat_map(&p.session_id).map(|map| map.cards.clone()).unwrap_or_default();
                 Ok(json!({ "format": "cluaiz-session-export", "version": 1, "session_id": p.session_id, "events": log.events, "cards": cards }))
@@ -209,7 +214,8 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                 json!({ "session_id": "c1", "events": [] }),
                 json!({ "session_id": "c1", "storage": "external", "events": 0, "cards": 0 }),
             ),
-            |_: CallCtx, _: Call, p: Import| async move {
+            |_: CallCtx, call: Call, p: Import| async move {
+                super::sessions::gate(&call, &p.session_id).await?;
                 if p.events.len() > MAX_IMPORT_EVENTS {
                     return Err(CepError::too_large(MAX_IMPORT_EVENTS as u64, p.events.len() as u64));
                 }
@@ -232,7 +238,8 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                 json!({ "session_id": "c1" }),
                 json!({ "session_id": "c1", "events": { "files": 1, "bytes": 2048 }, "ledger": true, "saved_kv": true, "folder_removed": true }),
             ),
-            |_: CallCtx, _: Call, p: SessionId| async move {
+            |_: CallCtx, call: Call, p: SessionId| async move {
+                super::sessions::gate(&call, &p.session_id).await?;
                 let session = p.session_id;
                 let events = cluaiz_agents::memory::store_for(&session).delete_session(&session).map_err(log_error)?;
                 // The saved KV first: the ledger removes the session's whole folder, KV included
@@ -262,7 +269,8 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                 json!({ "session_id": "c1" }),
                 json!({ "session_id": "c1", "grants": [{ "tool": "web-search", "minutes_left": 42 }] }),
             ),
-            |_: CallCtx, _: Call, p: SessionId| async move {
+            |_: CallCtx, call: Call, p: SessionId| async move {
+                super::sessions::gate(&call, &p.session_id).await?;
                 let grants: Vec<Value> =
                     authorize::grants_of(&p.session_id).into_iter().map(|(tool, minutes)| json!({ "tool": tool, "minutes_left": minutes })).collect();
                 Ok(json!({ "session_id": p.session_id, "grants": grants }))
@@ -274,7 +282,8 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                 json!({ "session_id": "c1", "tool": "web-search" }),
                 json!({ "session_id": "c1", "removed": 1 }),
             ),
-            |_: CallCtx, _: Call, p: Revoke| async move {
+            |_: CallCtx, call: Call, p: Revoke| async move {
+                super::sessions::gate(&call, &p.session_id).await?;
                 let removed = authorize::revoke(&p.session_id, p.tool.as_deref());
                 Ok(json!({ "session_id": p.session_id, "removed": removed }))
             },

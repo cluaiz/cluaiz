@@ -3952,6 +3952,560 @@
     {
       "errors": [
         {
+          "code": -32004,
+          "data": {
+            "type": "org_not_found"
+          },
+          "message": "No such organisation, or the caller is not a member"
+        },
+        {
+          "code": -32003,
+          "data": {
+            "type": "forbidden"
+          },
+          "message": "The caller is not an admin of the organisation"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "org_id",
+              "value": "org_acme"
+            },
+            {
+              "name": "user_id",
+              "value": "u_sita"
+            },
+            {
+              "name": "role",
+              "value": "member"
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "created": "2026-12-03T10:00:00.000Z",
+              "id": "org_acme",
+              "members": [
+                {
+                  "role": "member",
+                  "user": "u_sita"
+                }
+              ],
+              "name": "Acme",
+              "owner": "u_owner",
+              "personal": false
+            }
+          }
+        }
+      ],
+      "name": "orgs.add_member",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "org_id",
+          "required": true,
+          "schema": {
+            "description": "The organisation",
+            "type": "string"
+          }
+        },
+        {
+          "name": "user_id",
+          "required": true,
+          "schema": {
+            "description": "The user",
+            "type": "string"
+          }
+        },
+        {
+          "name": "role",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "`admin` or `member` (default member); ignored by `orgs.remove_member`",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "Adds a user to an organisation, or changes their role (admins)",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": false,
+        "mcp": true,
+        "owner_only": false,
+        "scope": "write"
+      }
+    },
+    {
+      "errors": [
+        {
+          "code": -32602,
+          "data": {
+            "type": "invalid_params"
+          },
+          "message": "The name is empty or the id is not valid"
+        },
+        {
+          "code": -32009,
+          "data": {
+            "type": "org_exists"
+          },
+          "message": "An organisation with this id exists"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "name",
+              "value": "Acme"
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "created": "2026-12-03T10:00:00.000Z",
+              "id": "org_acme",
+              "members": [
+                {
+                  "role": "member",
+                  "user": "u_sita"
+                }
+              ],
+              "name": "Acme",
+              "owner": "u_owner",
+              "personal": false
+            }
+          }
+        }
+      ],
+      "name": "orgs.create",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "name",
+          "required": true,
+          "schema": {
+            "description": "Shown name",
+            "type": "string"
+          }
+        },
+        {
+          "name": "org_id",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "Id (`org_` and letters, digits, `_`, `-`); made from the name when left out",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "Makes an organisation; the caller is its owner and admin",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": false,
+        "mcp": true,
+        "owner_only": false,
+        "scope": "write"
+      }
+    },
+    {
+      "errors": [
+        {
+          "code": -32004,
+          "data": {
+            "type": "org_not_found"
+          },
+          "message": "No such organisation, or the caller is not a member"
+        },
+        {
+          "code": -32003,
+          "data": {
+            "type": "forbidden"
+          },
+          "message": "The caller is not an admin of the organisation"
+        },
+        {
+          "code": -32602,
+          "data": {
+            "type": "invalid_params"
+          },
+          "message": "A personal organisation is not deleted"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "org_id",
+              "value": "org_acme"
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "deleting_after": "2027-01-02T10:00:00.000Z",
+              "id": "org_acme"
+            }
+          }
+        }
+      ],
+      "name": "orgs.delete",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "org_id",
+          "required": true,
+          "schema": {
+            "description": "The organisation",
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "Marks an organisation for deletion in 30 days (admins); nothing is removed now, users and their other organisations stay",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": false,
+        "mcp": true,
+        "owner_only": false,
+        "scope": "write"
+      }
+    },
+    {
+      "errors": [
+        {
+          "code": -32004,
+          "data": {
+            "type": "org_not_found"
+          },
+          "message": "No such organisation, or the caller is not a member"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "org_id",
+              "value": "org_acme"
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "id": "org_acme",
+              "name": "Acme",
+              "rules": "Answer in English."
+            }
+          }
+        }
+      ],
+      "name": "orgs.get",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "org_id",
+          "required": true,
+          "schema": {
+            "description": "The organisation",
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "One organisation the caller belongs to, with its rules (AGENTS.md)",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": true,
+        "mcp": true,
+        "owner_only": false,
+        "scope": "read"
+      }
+    },
+    {
+      "errors": [],
+      "examples": [
+        {
+          "name": "example",
+          "params": [],
+          "result": {
+            "name": "result",
+            "value": {
+              "orgs": [
+                {
+                  "created": "2026-12-03T10:00:00.000Z",
+                  "id": "org_acme",
+                  "members": [
+                    {
+                      "role": "member",
+                      "user": "u_sita"
+                    }
+                  ],
+                  "name": "Acme",
+                  "owner": "u_owner",
+                  "personal": false
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "name": "orgs.list",
+      "paramStructure": "by-name",
+      "params": [],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "Organisations the caller belongs to",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": true,
+        "mcp": true,
+        "owner_only": false,
+        "scope": "read"
+      }
+    },
+    {
+      "errors": [
+        {
+          "code": -32004,
+          "data": {
+            "type": "org_not_found"
+          },
+          "message": "No such organisation, or the caller is not a member"
+        },
+        {
+          "code": -32003,
+          "data": {
+            "type": "forbidden"
+          },
+          "message": "The caller is not an admin of the organisation"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "org_id",
+              "value": "org_acme"
+            },
+            {
+              "name": "user_id",
+              "value": "u_sita"
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "created": "2026-12-03T10:00:00.000Z",
+              "id": "org_acme",
+              "members": [
+                {
+                  "role": "member",
+                  "user": "u_sita"
+                }
+              ],
+              "name": "Acme",
+              "owner": "u_owner",
+              "personal": false
+            }
+          }
+        }
+      ],
+      "name": "orgs.remove_member",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "org_id",
+          "required": true,
+          "schema": {
+            "description": "The organisation",
+            "type": "string"
+          }
+        },
+        {
+          "name": "user_id",
+          "required": true,
+          "schema": {
+            "description": "The user",
+            "type": "string"
+          }
+        },
+        {
+          "name": "role",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "`admin` or `member` (default member); ignored by `orgs.remove_member`",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "Takes a user out of an organisation (admins); their sessions stay theirs",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": false,
+        "mcp": true,
+        "owner_only": false,
+        "scope": "write"
+      }
+    },
+    {
+      "errors": [
+        {
+          "code": -32004,
+          "data": {
+            "type": "org_not_found"
+          },
+          "message": "No such organisation, or the caller is not a member"
+        },
+        {
+          "code": -32003,
+          "data": {
+            "type": "forbidden"
+          },
+          "message": "The caller is not an admin of the organisation"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "org_id",
+              "value": "org_acme"
+            },
+            {
+              "name": "rules",
+              "value": "Answer in English."
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "created": "2026-12-03T10:00:00.000Z",
+              "id": "org_acme",
+              "members": [
+                {
+                  "role": "member",
+                  "user": "u_sita"
+                }
+              ],
+              "name": "Acme",
+              "owner": "u_owner",
+              "personal": false
+            }
+          }
+        }
+      ],
+      "name": "orgs.set",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "org_id",
+          "required": true,
+          "schema": {
+            "description": "The organisation",
+            "type": "string"
+          }
+        },
+        {
+          "name": "name",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "New name",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "rules",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "The organisation's rules (`AGENTS.md`), replaced whole; sent before every session's own rules",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "Changes an organisation's name or rules (admins)",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": false,
+        "mcp": true,
+        "owner_only": false,
+        "scope": "write"
+      }
+    },
+    {
+      "errors": [
+        {
           "code": -32602,
           "data": {
             "type": "invalid_params"
@@ -6027,6 +6581,18 @@
           }
         },
         {
+          "name": "org_id",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "Only the sessions of this organisation",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
           "name": "limit",
           "required": false,
           "schema": {
@@ -6762,6 +7328,45 @@
           "schema": {
             "default": null,
             "description": "The app's own fields for this session (pinned, tags, model, …), replaced whole; null clears"
+          }
+        },
+        {
+          "name": "org_id",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "The organisation the session belongs to (one the caller is a member of); a new session gets\nthe caller's personal organisation",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "share",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "Who may open it: `owner`, `members` (the users in `members`) or `org` (every member of its\norganisation). Only its owner or an admin of its organisation changes this",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "members",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "Users who may open it when `share` is `members`",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
           }
         }
       ],
@@ -9898,6 +10503,88 @@
         "mcp": false,
         "owner_only": false,
         "scope": "write"
+      }
+    },
+    {
+      "errors": [],
+      "examples": [
+        {
+          "name": "example",
+          "params": [],
+          "result": {
+            "name": "result",
+            "value": {
+              "users": [
+                {
+                  "id": "u_owner",
+                  "name": "Owner"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "name": "users.list",
+      "paramStructure": "by-name",
+      "params": [],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "Every user this Engine knows",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": false,
+        "mcp": false,
+        "owner_only": true,
+        "scope": "admin"
+      }
+    },
+    {
+      "errors": [],
+      "examples": [
+        {
+          "name": "example",
+          "params": [],
+          "result": {
+            "name": "result",
+            "value": {
+              "orgs": [
+                {
+                  "id": "org_u_owner",
+                  "name": "Owner (personal)",
+                  "personal": true,
+                  "role": "admin"
+                }
+              ],
+              "user": {
+                "id": "u_owner",
+                "name": "Owner"
+              }
+            }
+          }
+        }
+      ],
+      "name": "users.me",
+      "paramStructure": "by-name",
+      "params": [],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "The calling user and the organisations they belong to",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": true,
+        "mcp": true,
+        "owner_only": false,
+        "scope": "read"
       }
     },
     {

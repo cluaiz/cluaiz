@@ -1,0 +1,69 @@
+---
+method: "orgs.set"
+transport: "POST /v1/cep"
+category: "system"
+category_title: "System & Infrastructure"
+group: "orgs"
+summary: "Changes an organisation's name or rules (admins)"
+scope: "write"
+execution: "sync"
+mcp: true
+owner_only: false
+destructive: false
+idempotent: false
+params:
+  - name: "name"
+    type: "string | null"
+    req: false
+    desc: "New name"
+    example: null
+  - name: "org_id"
+    type: "string"
+    req: true
+    desc: "The organisation"
+    example: "org_acme"
+  - name: "rules"
+    type: "string | null"
+    req: false
+    desc: "The organisation's rules (`AGENTS.md`), replaced whole; sent before every session's own rules"
+    example: "Answer in English."
+request_payload: |
+  {
+    "id": 1,
+    "jsonrpc": "2.0",
+    "method": "orgs.set",
+    "params": {
+      "org_id": "org_acme",
+      "rules": "Answer in English."
+    }
+  }
+response: |
+  {
+    "id": 1,
+    "jsonrpc": "2.0",
+    "result": {
+      "created": "2026-12-03T10:00:00.000Z",
+      "id": "org_acme",
+      "members": [
+        {
+          "role": "member",
+          "user": "u_sita"
+        }
+      ],
+      "name": "Acme",
+      "owner": "u_owner",
+      "personal": false
+    }
+  }
+errors:
+  - code: -32004
+    type: "org_not_found"
+    when: "No such organisation, or the caller is not a member"
+  - code: -32003
+    type: "forbidden"
+    when: "The caller is not an admin of the organisation"
+---
+
+# orgs.set
+
+Changes an organisation's name or its rules (admins only). The rules are kept as `memory/orgs/<id>/AGENTS.md` and are replaced whole.

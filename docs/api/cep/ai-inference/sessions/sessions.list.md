@@ -17,6 +17,11 @@ params:
     req: false
     desc: "Most sessions (default 500, at most 5000)"
     example: null
+  - name: "org_id"
+    type: "string | null"
+    req: false
+    desc: "Only the sessions of this organisation"
+    example: null
   - name: "project_id"
     type: "string | null"
     req: false

@@ -24,6 +24,7 @@ preferences that outlive a session); **embeddings** of notes and project facts m
 ## Interface
 - **`mod.rs`:** `memory_root()` (`<CLUAIZ_HOME>/memory`), `session_stem(session_id)` (safe folder
   name of a session), re-exports.
+- **`directory.rs`:** users (`memory/users/<id>/user.json`) and organisations (`memory/orgs/<id>/org.json`, `AGENTS.md`), each user with a personal organisation `org_<user>`; `may_open` / `may_manage` decide who opens a session from its header (`owner`, `org_id`, `share`: owner, members or org, `members`); a header without owner is the local user `u_owner`'s. Used by every `sessions.*` method, `sessions.list` and recall across sessions.
 - **`events.rs`:** `Event` (`v`, `id`, `session`, `seq`, `ts`, `kind` + the kind's fields),
   `NewEvent`, `EVENT_VERSION` (1). Kinds: `message`, `message.edited`, `message.retracted`,
   `tool_call`, `tool_result`, `approval`, `context_edit` (load, unload, compaction).
@@ -147,6 +148,7 @@ preferences that outlive a session); **embeddings** of notes and project facts m
 ## Decisions
 | Decision | Why | Alternative not taken |
 |---|---|---|
+| Users, organisations and sessions are separate lists; a session names its org and owner in its header | the owner's rule (2026-12-03): deleting an organisation must not delete everything in one step, and one user's sessions never reach another; sessions nested inside an org folder (one delete removes all) |
 | Append-only JSON-lines files | they survive crashes and any tool can read them; a line cut by a crash is skipped and reported (test below) | a database |
 | Edits and deletions are new events, nothing is removed | clients resend the whole conversation; history keeps what changed | rewrite the log |
 | Notes proposed by the model wait for the user | nothing is stored about the user by guessing (`test_proposals_wait_for_the_user`) | store at once |

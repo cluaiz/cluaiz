@@ -1,9 +1,9 @@
-//! `memory.*` for session lists and pages: session headers (title, project, the App's own fields), a page
+//! `sessions.*` for session lists and pages: session headers (title, project, the App's own fields), a page
 //! of events from the end, the App's message view (`app.message` events) and session blobs. The session
 //! lives in the stores its storage rule names (`storage.*`); these methods read and write there.
 
 use crate::cep::CallCtx;
-use cluaiz_agents::memory::{app_messages, store_for, SessionHeader, EventStore, HeaderChange, NewEvent};
+use cluaiz_agents::memory::{app_messages, directory, store_for, SessionHeader, EventStore, HeaderChange, NewEvent};
 use cluaiz_cep::{Call, CepError, Meta, Registry, Scope};
 use schemars::JsonSchema;
 use serde::Deserialize;
@@ -21,6 +21,9 @@ struct Sessions {
     /// Only the sessions of this project
     #[serde(default)]
     project_id: Option<String>,
+    /// Only the sessions of this organisation
+    #[serde(default)]
+    org_id: Option<String>,
     /// Most sessions (default 500, at most 5000)
     #[serde(default)]
     limit: Option<usize>,
@@ -50,6 +53,17 @@ struct SetHeader {
     #[serde(default, deserialize_with = "some")]
     #[schemars(with = "Option<Value>")]
     app: Option<Option<Value>>,
+    /// The organisation the session belongs to (one the caller is a member of); a new session gets
+    /// the caller's personal organisation
+    #[serde(default)]
+    org_id: Option<String>,
+    /// Who may open it: `owner`, `members` (the users in `members`) or `org` (every member of its
+    /// organisation). Only its owner or an admin of its organisation changes this
+    #[serde(default)]
+    share: Option<String>,
+    /// Users who may open it when `share` is `members`
+    #[serde(default)]
+    members: Option<Vec<String>>,
 }
 
 /// A field that is present (even as null) becomes `Some`
@@ -125,6 +139,40 @@ fn store(session: &str) -> Arc<dyn EventStore> {
     store_for(session)
 }
 
+/// The user a call acts for: the owner token is the local user; any other caller (a named token,
+/// an extension) is its own user, so it never sees the owner's sessions
+pub(crate) fn user_of(call: &Call) -> String {
+    if call.principal.owner {
+        return directory::LOCAL_USER.to_string();
+    }
+    let id: String = call.principal.id.chars().map(|c| if c.is_ascii_alphanumeric() { c } else { '_' }).take(60).collect();
+    format!("u_{id}")
+}
+
+/// Refuses a session the caller may not open, as "not found" (its existence is not told). A
+/// session with no header yet is open to anyone who may write: the first header names its owner.
+pub(crate) async fn gate(call: &Call, session: &str) -> Result<(), CepError> {
+    let (user, session) = (user_of(call), session.to_string());
+    tokio::task::spawn_blocking(move || {
+        let _ = directory::ensure_user(&user);
+        match store(&session).header(&session).map_err(store_error)? {
+            Some(header) if !directory::may_open(&header, &user) => Err(CepError::not_found("session_not_found", format!("No session '{session}'"))),
+            _ => Ok(()),
+        }
+    })
+    .await
+    .map_err(|_| CepError::internal("session access"))?
+}
+
+/// A session that names no owner becomes the user's, in their personal organisation
+fn claim(store: &dyn EventStore, session: &str, user: &str) -> Result<(), CepError> {
+    if store.header(session).map_err(store_error)?.is_none_or(|h| h.owner.is_none()) {
+        let change = HeaderChange { owner: Some(Some(user.to_string())), org_id: Some(Some(directory::personal_org(user))), ..Default::default() };
+        store.set_header(session, change).map_err(store_error)?;
+    }
+    Ok(())
+}
+
 fn header_json(header: &SessionHeader) -> Value {
     serde_json::to_value(header).unwrap_or(Value::Null)
 }
@@ -137,9 +185,14 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                 json!({ "project_id": "office-report" }),
                 json!({ "sessions": [{ "id": "c1", "title": "Quarterly report", "project_id": "office-report", "created": "2026-12-03T10:00:00.000Z", "updated": "2026-12-03T10:05:00.000Z", "last_seq": 12 }] }),
             ),
-            |_: CallCtx, _: Call, p: Sessions| async move {
+            |_: CallCtx, call: Call, p: Sessions| async move {
                 let limit = p.limit.unwrap_or(500).min(5000);
-                let sessions = tokio::task::spawn_blocking(move || cluaiz_agents::memory::all_sessions(p.project_id.as_deref()))
+                let user = user_of(&call);
+                let sessions = tokio::task::spawn_blocking(move || {
+                    let mut sessions = cluaiz_agents::memory::all_sessions(p.project_id.as_deref());
+                    sessions.retain(|h| directory::may_open(h, &user) && p.org_id.as_deref().is_none_or(|org| directory::org_of(h) == org));
+                    sessions
+                })
                     .await
                     .map_err(|_| CepError::internal("sessions.list"))?;
                 let total = sessions.len();
@@ -153,7 +206,8 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                 .error(-32004, "session_not_found", "The session has no header and no events")
                 .error(-32010, "session_store_unavailable", "The session's store could not be reached")
                 .example(json!({ "session_id": "c1" }), json!({ "id": "c1", "title": "Quarterly report", "project_id": null, "created": "2026-12-03T10:00:00.000Z", "updated": "2026-12-03T10:05:00.000Z", "last_seq": 12 })),
-            |_: CallCtx, _: Call, p: SessionId| async move {
+            |_: CallCtx, call: Call, p: SessionId| async move {
+                gate(&call, &p.session_id).await?;
                 let session = p.session_id;
                 tokio::task::spawn_blocking(move || {
                     let store = store(&session);
@@ -179,7 +233,9 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                 .error(-32602, "invalid_params", "`project_id` or the title is empty or too long")
                 .error(-32010, "session_store_unavailable", "The session's store could not be reached")
                 .example(json!({ "session_id": "c1", "title": "Quarterly report", "project_id": "office-report" }), json!({ "id": "c1", "title": "Quarterly report", "project_id": "office-report", "last_seq": 12 })),
-            |_: CallCtx, _: Call, p: SetHeader| async move {
+            |_: CallCtx, call: Call, p: SetHeader| async move {
+                gate(&call, &p.session_id).await?;
+                let user = user_of(&call);
                 if let Some(Some(project)) = &p.project_id {
                     if project.is_empty() || project.len() > 128 {
                         return Err(CepError::invalid_params("`project_id` is 1 to 128 characters", Vec::new(), None));
@@ -194,7 +250,39 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                     if let Some(project) = &p.project_id {
                         cluaiz_agents::memory::backends::config::set_route(&session, project.as_deref()).map_err(store_error)?;
                     }
-                    let header = store(&session).set_header(&session, HeaderChange { title: p.title, project_id: p.project_id, app: p.app }).map_err(store_error)?;
+                    let store = store(&session);
+                    let current = store.header(&session).map_err(store_error)?;
+                    let mut change = HeaderChange { title: p.title, project_id: p.project_id, app: p.app, ..Default::default() };
+                    // A session that names no owner yet becomes the caller's, in the caller's
+                    // personal organisation
+                    if current.as_ref().is_none_or(|h| h.owner.is_none()) {
+                        change.owner = Some(Some(user.clone()));
+                        change.org_id = Some(Some(directory::personal_org(&user)));
+                    }
+                    if p.org_id.is_some() || p.share.is_some() || p.members.is_some() {
+                        if current.as_ref().is_some_and(|h| !directory::may_manage(h, &user)) {
+                            return Err(CepError::forbidden("session_owner"));
+                        }
+                        if let Some(org) = &p.org_id {
+                            if !directory::orgs_of(&user).iter().any(|o| &o.id == org) {
+                                return Err(CepError::invalid_params(format!("Not a member of organisation '{org}'"), Vec::new(), None));
+                            }
+                            change.org_id = Some(Some(org.clone()));
+                        }
+                        if let Some(share) = &p.share {
+                            if !matches!(share.as_str(), "owner" | "members" | "org") {
+                                return Err(CepError::invalid_params("`share` is owner, members or org", Vec::new(), None));
+                            }
+                            change.share = Some(Some(share.clone()));
+                        }
+                        if let Some(members) = p.members {
+                            if members.iter().any(|m| !directory::valid_id(m)) {
+                                return Err(CepError::invalid_params("A member is a user id", Vec::new(), None));
+                            }
+                            change.members = Some(members);
+                        }
+                    }
+                    let header = store.set_header(&session, change).map_err(store_error)?;
                     Ok(header_json(&header))
                 })
                 .await
@@ -209,7 +297,8 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                     json!({ "session_id": "c1", "limit": 2 }),
                     json!({ "session_id": "c1", "more": true, "events": [{ "seq": 11, "kind": "message", "role": "user", "text": "Hi" }, { "seq": 12, "kind": "message", "role": "assistant", "text": "Hello" }] }),
                 ),
-            |_: CallCtx, _: Call, p: PageParams| async move {
+            |_: CallCtx, call: Call, p: PageParams| async move {
+                gate(&call, &p.session_id).await?;
                 let limit = p.limit.unwrap_or(100).clamp(1, 5000);
                 let session = p.session_id;
                 tokio::task::spawn_blocking(move || {
@@ -228,7 +317,8 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                     json!({ "session_id": "c1", "limit": 50 }),
                     json!({ "session_id": "c1", "total": 2, "messages": [{ "id": "m1", "sender": "user", "text": "Hi" }, { "id": "m2", "sender": "assistant", "text": "Hello" }] }),
                 ),
-            |_: CallCtx, _: Call, p: Messages| async move {
+            |_: CallCtx, call: Call, p: Messages| async move {
+                gate(&call, &p.session_id).await?;
                 let session = p.session_id;
                 tokio::task::spawn_blocking(move || {
                     let log = store(&session).read_shared(&session).map_err(store_error)?;
@@ -250,7 +340,9 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                 .error(-32006, "too_large", "More than 100 000 messages")
                 .error(-32010, "session_store_unavailable", "The session's store could not be reached")
                 .example(json!({ "session_id": "c1", "messages": [{ "id": "m1", "sender": "user", "text": "Hi" }], "write_id": "w_81f2" }), json!({ "session_id": "c1", "written": 1, "total": 1 })),
-            |_: CallCtx, _: Call, p: PutMessages| async move {
+            |_: CallCtx, call: Call, p: PutMessages| async move {
+                gate(&call, &p.session_id).await?;
+                let user = user_of(&call);
                 if p.messages.len() > MAX_MESSAGES {
                     return Err(CepError::too_large(MAX_MESSAGES as u64, p.messages.len() as u64));
                 }
@@ -278,6 +370,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                     };
                     let written = store.append(&session, events).map_err(store_error)?.len();
                     store.sync(&session).map_err(store_error)?;
+                    claim(&*store, &session, &user)?;
                     let total = store.read_shared(&session).ok().map(|log| app_messages::fold(&log.events).len());
                     Ok(json!({ "session_id": session, "written": written, "total": total }))
                 })
@@ -293,7 +386,8 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                 .error(-32006, "too_large", "More than 64 MiB")
                 .error(-32010, "session_store_unavailable", "The session's store could not be reached")
                 .example(json!({ "session_id": "c1", "base64": "aGVsbG8=" }), json!({ "ref": "sha256:2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824", "size": 5 })),
-            |_: CallCtx, _: Call, p: PutBlob| async move {
+            |_: CallCtx, call: Call, p: PutBlob| async move {
+                gate(&call, &p.session_id).await?;
                 use base64::Engine as _;
                 if p.base64.len() / 4 * 3 > MAX_BLOB + 3 {
                     return Err(CepError::too_large(MAX_BLOB as u64, (p.base64.len() / 4 * 3) as u64));
@@ -313,7 +407,8 @@ pub fn register(registry: &mut Registry<CallCtx>) {
             Meta::new(Scope::Read, "Bytes stored for a session, by reference")
                 .error(-32004, "blob_not_found", "No blob with this reference in the session's store")
                 .example(json!({ "session_id": "c1", "ref": "sha256:2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824" }), json!({ "ref": "sha256:2cf2…", "size": 5, "base64": "aGVsbG8=" })),
-            |_: CallCtx, _: Call, p: GetBlob| async move {
+            |_: CallCtx, call: Call, p: GetBlob| async move {
+                gate(&call, &p.session_id).await?;
                 use base64::Engine as _;
                 let session = p.session_id;
                 let reference = p.reference;
