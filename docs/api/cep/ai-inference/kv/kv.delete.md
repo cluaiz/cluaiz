@@ -4,7 +4,7 @@ transport: "POST /v1/cep"
 category: "ai-inference"
 category_title: "AI & Inference Core"
 group: "kv"
-summary: "Forgets one chat's saved KV"
+summary: "Forgets one session's saved KV"
 scope: "write"
 execution: "sync"
 mcp: true
@@ -12,10 +12,10 @@ owner_only: false
 destructive: true
 idempotent: false
 params:
-  - name: "chat_id"
+  - name: "session_id"
     type: "string"
     req: true
-    desc: "The chat: the `session_id` its chat requests send"
+    desc: "The session: the `session_id` its chat requests send"
     example: "c1"
 request_payload: |
   {
@@ -23,7 +23,7 @@ request_payload: |
     "jsonrpc": "2.0",
     "method": "kv.delete",
     "params": {
-      "chat_id": "c1"
+      "session_id": "c1"
     }
   }
 response: |
@@ -31,8 +31,8 @@ response: |
     "id": 1,
     "jsonrpc": "2.0",
     "result": {
-      "chat_id": "c1",
-      "deleted": true
+      "deleted": true,
+      "session_id": "c1"
     }
   }
 errors: []
@@ -40,7 +40,7 @@ errors: []
 
 # kv.delete
 
-Remove the saved KV files of one conversation without deleting its messages or notes. Use it to force a future prompt rebuild or free that chat’s cache space.
+Remove the saved KV files of one session without deleting its messages or notes. Use it to force a future prompt rebuild or free that session’s cache space.
 
 ## Endpoint, execution and permissions
 
@@ -56,14 +56,14 @@ Send a Bearer token when API authentication is enabled. Authentication failures 
 
 ## How it works
 
-1. Select the saved-cache stem for chat_id
+1. Select the saved-cache stem for session_id
 2. Attempt to remove the matching saved KV files
 3. Return whether any file was successfully removed
 
 ```mermaid
 flowchart TD
     C["Client request"] --> A["Authentication, principal and typed params"]
-    A --> P0["Select the saved-cache stem for chat_id"]
+    A --> P0["Select the saved-cache stem for session_id"]
     P0 --> P1["Attempt to remove the matching saved KV files"]
     P1 --> P2["Return whether any file was successfully removed"]
     P2 --> R["JSON-RPC result or explicit error"]
@@ -73,7 +73,7 @@ flowchart TD
 
 | Parameter | Type | Required | Meaning, default and constraints |
 |---|---|---|---|
-| `chat_id` | string | Yes | The chat: the `session_id` its chat requests send Use the same chat_id that the client sends as session_id to chat completions. A stream id, note id or title is not a chat id. |
+| `session_id` | string | Yes | The session: the `session_id` its chat requests send. A stream id, note id or title is not a session id. |
 
 Unknown top-level method parameters are rejected. `params._meta` is protocol metadata, not a domain option; approval retries must preserve the same method and domain parameters. Where a parameter is optional, omission follows the method-specific rules above rather than implying a universal zero or empty-string default.
 
@@ -91,7 +91,7 @@ This request uses the documented selection. Read the result semantics below befo
   "id": 1,
   "method": "kv.delete",
   "params": {
-    "chat_id": "c1"
+    "session_id": "c1"
   }
 }
 ```
@@ -106,7 +106,7 @@ Read kv.status first if you need to choose from actual saved cache entries.
   "id": 2,
   "method": "kv.delete",
   "params": {
-    "chat_id": "conversation-to-rebuild"
+    "session_id": "conversation-to-rebuild"
   }
 }
 ```
@@ -122,8 +122,8 @@ The following response is an illustrative shape. IDs, byte counts, timings and a
   "id": 1,
   "jsonrpc": "2.0",
   "result": {
-    "chat_id": "c1",
-    "deleted": true
+    "deleted": true,
+    "session_id": "c1"
   }
 }
 ```
@@ -146,7 +146,7 @@ This is deliberately invalid. The extra field must be removed; it is not an alte
   "id": 90,
   "method": "kv.delete",
   "params": {
-    "chat_id": "c1",
+    "session_id": "c1",
     "__unknown_option": true
   }
 }
@@ -179,7 +179,7 @@ payload = json.loads(r'''{
   "jsonrpc": "2.0",
   "method": "kv.delete",
   "params": {
-    "chat_id": "c1"
+    "session_id": "c1"
   }
 }''')
 response = requests.post(
@@ -204,7 +204,7 @@ const payload = {
   "jsonrpc": "2.0",
   "method": "kv.delete",
   "params": {
-    "chat_id": "c1"
+    "session_id": "c1"
   }
 };
 const response = await fetch("http://127.0.0.1:8000/v1/cep", {

@@ -10,7 +10,7 @@
 //! Nothing is lost on a restart or a crash: the chat's event log is the job list. A card is
 //! written only when it is done, and turns without one are found again by a scan ("cold" jobs:
 //! only that turn is sent). Cold jobs run after a longer quiet time, a few at a time, and only
-//! when chat memory is on, because they replace the KV of the chat the user was in (which then
+//! when saved session KV is on, because they replace the KV of the chat the user was in (which then
 //! comes back from disk).
 
 use crate::state::AppState;
@@ -299,10 +299,10 @@ async fn worker(state: Arc<AppState>) {
     }
 }
 
-/// Cold jobs replace the KV of the chat the user was in: only when chat memory keeps it on disk
+/// Cold jobs replace the KV of the chat the user was in: only when its saved KV keeps it on disk
 fn cold_allowed() -> bool {
     let settings = cluaiz_core::Settings::current();
-    settings.chat_memory.enabled && !matches!(settings.context_runtime.indexer.as_str(), "off" | "rules_only")
+    settings.session_kv.enabled && !matches!(settings.context_runtime.indexer.as_str(), "off" | "rules_only")
 }
 
 /// The model and settings a job runs with, when it may run now: policy, a loaded model with GPU
@@ -319,7 +319,7 @@ async fn runnable(state: &Arc<AppState>, job: &EnrichJob) -> Result<(std::path::
         }
     }
     if job.cold && !cold_allowed() {
-        return Err("skipped: chat memory is off");
+        return Err("skipped: saved session KV is off");
     }
     let loaded = state.host.active_model_path.lock().await.clone().ok_or("skipped: no model loaded")?;
     match (&job.model_path, &job.settings) {

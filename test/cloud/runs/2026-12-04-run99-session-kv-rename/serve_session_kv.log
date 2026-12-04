@@ -1,0 +1,4 @@
+2026-12-04T04:17:31.384012Z  INFO 💾 [SessionKv] Saved the KV of session s_kv_rename (49.2 MB) in 64 ms
+2026-12-04T04:17:41.903736Z  INFO 💾 [SessionKv] Saved the KV of session s_kv_rename (51.6 MB) in 74 ms
+2026-12-04T04:17:52.251934Z  INFO 💾 [SessionKv] Restored the KV of session s_kv_rename from disk (691 text tokens)
+2026-12-04T04:18:01.165784Z  INFO 💾 [SessionKv] Saved the KV of session s_kv_rename (54.7 MB) in 85 ms

@@ -1,7 +1,7 @@
 //! 🏛️ Cluaiz Engine Runtime & Model Host (`engine/runtime`)
 //! Central model host governing active execution plans and streaming sessions.
 
-pub mod chat_memory;
+pub mod session_kv;
 pub mod embedding_host;
 pub mod host;
 pub mod load_events;

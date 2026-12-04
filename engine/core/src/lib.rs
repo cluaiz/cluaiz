@@ -18,7 +18,7 @@ pub mod providers;
 
 pub use env::{session_stem, EnvironmentManager, EnvironmentMode};
 pub use settings::{
-    Settings, ActiveUserSettings, ChatMemorySettings, OptimizationControl, FeatureState, KvCacheQuantization, ContextShiftingMode,
+    Settings, ActiveUserSettings, SessionKvSettings, OptimizationControl, FeatureState, KvCacheQuantization, ContextShiftingMode,
     ContextSetting, SamplerDefaults, LlamaLoadParams, ThinkingBudget, ThinkingLimit, ThinkingPresets, ThinkingShare, AUTO_THINK_SECONDS, AUTO_THINK_FLOOR, THINK_GRACE_MAX, OnnxSettings, set_active_context, active_context_tokens, active_model_path,
     DEFAULT_SAFE_VRAM_BUFFER_GB, MIN_SAFE_VRAM_BUFFER_GB, DEFAULT_SAFE_RAM_BUFFER_GB, MIN_SAFE_RAM_BUFFER_GB,
 };

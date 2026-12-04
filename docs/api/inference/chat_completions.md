@@ -702,7 +702,7 @@ delivery prices.
 
 ---
 
-## Chat Memory (saved KV cache per chat)
+## Saved KV cache per session
 
 Send a `session_id` with every request of a chat. After each answer (once per answer, not after every tool step) the engine saves that chat's KV cache to disk and restores it when the chat continues after another chat, a model reload or a restart, so only the new tokens are processed (`engine.context.cache_n`). Private requests (`temporary_chat`) are never saved. Settings, endpoints and measurements: [Chat Memory API](../cep/ai-inference/kv/kv.status.md).
 

@@ -267,21 +267,21 @@
  },
  {
   "title": "kv.clear",
-  "description": "Forgets every chat's saved KV",
+  "description": "Forgets every session's saved KV",
   "kind": "docs",
   "path": "docs/api/cep/ai-inference/kv/kv.clear.md",
   "metadata": true
  },
  {
   "title": "kv.delete",
-  "description": "Forgets one chat's saved KV",
+  "description": "Forgets one session's saved KV",
   "kind": "docs",
   "path": "docs/api/cep/ai-inference/kv/kv.delete.md",
   "metadata": true
  },
  {
   "title": "kv.status",
-  "description": "Where saved KV caches are kept, the disk they use, and the saved chats (most recently used first)",
+  "description": "Where saved KV caches are kept, the disk they use, and the sessions that have one (most recently used first)",
   "kind": "docs",
   "path": "docs/api/cep/ai-inference/kv/kv.status.md",
   "metadata": true

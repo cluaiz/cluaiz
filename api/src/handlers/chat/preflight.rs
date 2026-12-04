@@ -9,7 +9,7 @@ use std::sync::Arc;
 
 pub struct PreparedChatContext {
     pub request_id: String,
-    /// The request's session_id: chat memory on disk is kept per chat
+    /// The request's session_id: the saved KV on disk is kept per session
     pub chat_id: Option<String>,
     pub target_slot: String,
     pub resolved_model_name: String,
@@ -1483,7 +1483,7 @@ impl PreparedChatContext {
 
         Ok(Self {
             request_id: request_id.to_string(),
-            // A temporary (private) chat keeps nothing on disk, so it gets no chat memory
+            // A temporary (private) chat keeps nothing on disk, so it gets no saved KV
             chat_id: request
                 .session_id
                 .clone()
@@ -1638,7 +1638,7 @@ impl TurnMemory {
     /// Saves now, before anything that may unload the model (`keep_alive: 0`)
     pub async fn finish(mut self) {
         if let Some(chat) = self.chat.take().filter(|chat| !cluaiz_agents::memory::is_external(chat)) {
-            self.state.host.save_chat_memory(&chat).await;
+            self.state.host.save_session_kv(&chat).await;
         }
     }
 }
@@ -1648,7 +1648,7 @@ impl Drop for TurnMemory {
         if let Some(chat) = self.chat.take().filter(|chat| !cluaiz_agents::memory::is_external(chat)) {
             let state = Arc::clone(&self.state);
             if let Ok(runtime) = tokio::runtime::Handle::try_current() {
-                runtime.spawn(async move { state.host.save_chat_memory(&chat).await });
+                runtime.spawn(async move { state.host.save_session_kv(&chat).await });
             }
         }
     }

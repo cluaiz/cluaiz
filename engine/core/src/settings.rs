@@ -716,31 +716,32 @@ pub struct ActiveUserSettings {
     /// Shared media source and decoded-buffer limits.
     #[serde(default)]
     pub media: MediaSettings,
-    /// Chat memory: each chat's KV cache saved to disk so it resumes without being processed again.
+    /// Each session's KV cache saved to disk so it resumes without being processed again.
     #[serde(default)]
-    pub chat_memory: ChatMemorySettings,
+    pub session_kv: SessionKvSettings,
     /// Context runtime: how the planner shares the context (a request's `context_policy`
     /// overrides single fields)
     #[serde(default)]
     pub context_runtime: cluaiz_context::Policy,
 }
 
-/// Chat memory on disk (llama-server `--slot-save-path`, managed per chat). After every answer the
-/// engine saves the chat's KV cache in the chat's folder (`kv/`); when that chat is continued later (after
-/// another chat, a model reload or a restart) it is restored instead of processing the whole history.
+/// A session's KV cache on disk (llama-server `--slot-save-path`, managed per session). After every
+/// answer the engine saves the session's KV cache in the session's folder (`kv/`); when that session
+/// is continued later (after another one, a model reload or a restart) it is restored instead of
+/// processing the whole history.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-pub struct ChatMemorySettings {
-    #[serde(default = "ChatMemorySettings::default_enabled")]
+pub struct SessionKvSettings {
+    #[serde(default = "SessionKvSettings::default_enabled")]
     pub enabled: bool,
-    /// Disk the saved chats may use; the least recently used ones are deleted first
-    #[serde(default = "ChatMemorySettings::default_max_disk_gb")]
+    /// Disk the saved KV caches may use; the least recently used ones are deleted first
+    #[serde(default = "SessionKvSettings::default_max_disk_gb")]
     pub max_disk_gb: f64,
-    /// Saved chats unused for this many days are deleted (0 = kept until the disk limit)
-    #[serde(default = "ChatMemorySettings::default_max_age_days")]
+    /// Saved KV caches unused for this many days are deleted (0 = kept until the disk limit)
+    #[serde(default = "SessionKvSettings::default_max_age_days")]
     pub max_age_days: u32,
 }
 
-impl ChatMemorySettings {
+impl SessionKvSettings {
     fn default_enabled() -> bool {
         true
     }
@@ -752,7 +753,7 @@ impl ChatMemorySettings {
     }
 }
 
-impl Default for ChatMemorySettings {
+impl Default for SessionKvSettings {
     fn default() -> Self {
         Self {
             enabled: Self::default_enabled(),
@@ -828,7 +829,7 @@ impl Default for ActiveUserSettings {
             samplers: SamplerDefaults::default(),
             onnx: OnnxSettings::default(),
             media: MediaSettings::default(),
-            chat_memory: ChatMemorySettings::default(),
+            session_kv: SessionKvSettings::default(),
             context_runtime: cluaiz_context::Policy::default(),
         }
     }

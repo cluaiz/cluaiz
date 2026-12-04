@@ -155,7 +155,7 @@ each run into phases by the time-stamped logs).
 ## Boundary with llama.cpp
 
 - The only crate that depends on `llama-engine` is `engine/runtime` (`engine/runtime/Cargo.toml`); 9 of its
-  files use `llama_engine` (`chat_memory.rs`, `embedding_host.rs`, `host.rs`, `lib.rs`, `load_events.rs`,
+  files use `llama_engine` (`session_kv.rs`, `embedding_host.rs`, `host.rs`, `lib.rs`, `load_events.rs`,
   `media_generation.rs`, `native_load.rs`, `speech_host.rs`, `speech_plan.rs`). `engine/models` names it only in
   a doc comment (`src/taxonomy/quantization.rs:343`). Checked with
   `grep -rl "llama_engine" --include=*.rs . | grep -v "^./target\|^./engine/llama/"` on 2026-11-23.

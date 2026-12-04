@@ -4,7 +4,7 @@ transport: "POST /v1/cep"
 category: "ai-inference"
 category_title: "AI & Inference Core"
 group: "kv"
-summary: "Where saved KV caches are kept, the disk they use, and the saved chats (most recently used first)"
+summary: "Where saved KV caches are kept, the disk they use, and the sessions that have one (most recently used first)"
 scope: "read"
 execution: "sync"
 mcp: true
@@ -25,19 +25,19 @@ response: |
     "jsonrpc": "2.0",
     "result": {
       "bytes": 28774640,
-      "chats": [
+      "directory": "C:/Users/me/.cluaiz/memory/sessions",
+      "sessions": [
         {
           "bytes": 28774640,
-          "chat_id": "c1",
           "key": "C:/Users/me/.cluaiz/models/chat/gemma-4-e4b/gemma-4-E4B-it-Q4_K_M.gguf|ctx=Auto|ngl=None",
           "last_used": 1792951094,
           "model": "C:/Users/me/.cluaiz/models/chat/gemma-4-e4b/gemma-4-E4B-it-Q4_K_M.gguf",
           "positions": 743,
           "saved_at": 1792951094,
+          "session_id": "c1",
           "tokens": 743
         }
-      ],
-      "directory": "C:/Users/me/.cluaiz/memory/sessions"
+      ]
     }
   }
 errors: []
@@ -45,7 +45,7 @@ errors: []
 
 # kv.status
 
-Inspect saved per-chat prompt/KV caches on disk. KV is an inference acceleration artifact, separate from durable event history, notes and the chat’s visible transcript.
+Inspect saved per-session prompt/KV caches on disk. KV is an inference acceleration artifact, separate from durable event history, notes and the chat’s visible transcript.
 
 ## Endpoint, execution and permissions
 
@@ -61,16 +61,16 @@ Send a Bearer token when API authentication is enabled. Authentication failures 
 
 ## How it works
 
-1. Read the configured chat-memory directory
-2. Aggregate saved-chat byte usage and stored metadata
-3. Return usage and chats ordered by recent use
+1. Read the configured saved-KV directory
+2. Aggregate saved-session byte usage and stored metadata
+3. Return usage and sessions ordered by recent use
 
 ```mermaid
 flowchart TD
     C["Client request"] --> A["Authentication, principal and typed params"]
-    A --> P0["Read the configured chat-memory directory"]
-    P0 --> P1["Aggregate saved-chat byte usage and stored metadata"]
-    P1 --> P2["Return usage and chats ordered by recent use"]
+    A --> P0["Read the configured saved-KV directory"]
+    P0 --> P1["Aggregate saved-session byte usage and stored metadata"]
+    P1 --> P2["Return usage and sessions ordered by recent use"]
     P2 --> R["JSON-RPC result or explicit error"]
 ```
 
@@ -101,7 +101,7 @@ This request uses the documented selection. Read the result semantics below befo
 
 ## Response and field meanings
 
-directory is the Engine’s saved-KV root; bytes is its reported disk usage. chats[] can include chat_id, bytes, tokens, positions, model, cache key, saved_at and last_used. Model/path/context fingerprints matter: an old cache is not automatically reusable with another package or load setting.
+directory is the Engine’s saved-KV root; bytes is its reported disk usage. sessions[] can include session_id, bytes, tokens, positions, model, cache key, saved_at and last_used. Model/path/context fingerprints matter: an old cache is not automatically reusable with another package or load setting.
 
 The following response is an illustrative shape. IDs, byte counts, timings and array contents depend on the actual request and machine; shortened nested objects are not a second schema or a measured result.
 
@@ -111,19 +111,19 @@ The following response is an illustrative shape. IDs, byte counts, timings and a
   "jsonrpc": "2.0",
   "result": {
     "bytes": 28774640,
-    "chats": [
+    "directory": "C:/Users/me/.cluaiz/memory/sessions",
+    "sessions": [
       {
         "bytes": 28774640,
-        "chat_id": "c1",
         "key": "C:/Users/me/.cluaiz/models/chat/gemma-4-e4b/gemma-4-E4B-it-Q4_K_M.gguf|ctx=Auto|ngl=None",
         "last_used": 1792951094,
         "model": "C:/Users/me/.cluaiz/models/chat/gemma-4-e4b/gemma-4-E4B-it-Q4_K_M.gguf",
         "positions": 743,
         "saved_at": 1792951094,
+        "session_id": "c1",
         "tokens": 743
       }
-    ],
-    "directory": "C:/Users/me/.cluaiz/memory/sessions"
+    ]
   }
 }
 ```
@@ -216,7 +216,7 @@ console.log(reply.result);
 
 ## Limits, state and related operations
 
-No chat_id or model filter is accepted. This is a storage snapshot, not current GPU KV usage or all loaded model sessions. Deleting these files should make later execution rebuild prompt state from history; do not delete history merely to free KV.
+No session_id or model filter is accepted. This is a storage snapshot, not current GPU KV usage or all loaded model sessions. Deleting these files should make later execution rebuild prompt state from history; do not delete history merely to free KV.
 
 - [`kv.delete`](kv.delete.md): use its separate documented contract.
 - [`kv.clear`](kv.clear.md): use its separate documented contract.

@@ -156,7 +156,7 @@ impl NativeSession {
         };
         if written == 0 {
             bail!(
-                "llama.cpp could not save the chat memory to {}",
+                "llama.cpp could not save the session KV to {}",
                 kv.display()
             );
         }
@@ -205,7 +205,7 @@ impl NativeSession {
         self.llama.checkpoints.clear();
         if read == 0 {
             bail!(
-                "llama.cpp could not restore the chat memory from {}",
+                "llama.cpp could not restore the session KV from {}",
                 kv.display()
             );
         }

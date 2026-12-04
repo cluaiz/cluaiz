@@ -18,9 +18,9 @@ How it works: [`sessions.*` overview](./sessions/README.md), [`context.*` overvi
 | [`context.preview`](./context/context.preview.md) | read | sync | The plan and tool choices a chat request would get, without generating (loads the model for its tokenizer) |
 | [`context.report`](./context/context.report.md) | read | sync | One of a chat's last 20 context reports (kept in memory) |
 | [`context.reports`](./context/context.reports.md) | read | sync | Ids of a chat's kept context reports, newest last |
-| [`kv.clear`](./kv/kv.clear.md) | write | sync | Forgets every chat's saved KV |
-| [`kv.delete`](./kv/kv.delete.md) | write | sync | Forgets one chat's saved KV |
-| [`kv.status`](./kv/kv.status.md) | read | sync | Where saved KV caches are kept, the disk they use, and the saved chats (most recently used first) |
+| [`kv.clear`](./kv/kv.clear.md) | write | sync | Forgets every session's saved KV |
+| [`kv.delete`](./kv/kv.delete.md) | write | sync | Forgets one session's saved KV |
+| [`kv.status`](./kv/kv.status.md) | read | sync | Where saved KV caches are kept, the disk they use, and the sessions that have one (most recently used first) |
 | [`notes.confirm`](./notes/notes.confirm.md) | write | sync | A proposed note becomes confirmed. A proposed change does its work: it replaces the note it names, or forgets it; in a project, it rewrites or deletes the fact it names. A workspace note of a project becomes a fact of its `.agents/memory/` |
 | [`notes.create`](./notes/notes.create.md) | write | sync | A note written by the user, confirmed at once. It replaces only the note named in `replaces`; `similar` lists notes that may be about the same thing |
 | [`notes.invalidate`](./notes/notes.invalidate.md) | write | sync | Forgets a note: it leaves the notes (kept out of sight for `notes_history_days`, when set). A proposal is turned down |

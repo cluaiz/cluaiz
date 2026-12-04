@@ -27,10 +27,10 @@ enum GenerationRequest {
         prompt: String,
         expected_key: Option<String>,
         media_lease: Option<crate::media_admission::MediaLease>,
-        /// Chat the request belongs to (the API's session_id), for chat memory on disk
+        /// Session the request belongs to (the API's session_id), for its saved KV on disk
         chat: Option<String>,
         /// Save the chat's KV right after this generation. False for the steps of a turn: the
-        /// API saves once when the turn ends (`save_chat_memory`).
+        /// API saves once when the turn ends (`save_session_kv`).
         persist: bool,
     },
     Media(Box<MediaGeneration>),
@@ -114,7 +114,7 @@ pub struct EngineHost {
     pub last_thinking: Arc<Mutex<Option<ThinkingReport>>>,
     /// What the context rules did in the last finished generation
     pub last_context: Arc<Mutex<Option<ContextReport>>>,
-    /// Chat whose KV cache the context holds now (chat memory on disk)
+    /// Session whose KV cache the context holds now (its saved KV on disk)
     memory_owner: Arc<Mutex<Option<String>>>,
     /// The loaded model's GPU use, to learn its peak from later requests (`cluaiz_plan::margin`)
     gpu_use: Arc<Mutex<Option<GpuUse>>>,
@@ -807,7 +807,7 @@ impl EngineHost {
 
     /// API text requests retain their selected model identity and independent cancellation.
     /// With `persist_memory: false` the chat's KV is not saved after this step; the caller saves
-    /// it once with `save_chat_memory` when the turn ends.
+    /// it once with `save_session_kv` when the turn ends.
     #[allow(clippy::too_many_arguments)]
     pub async fn dispatch_chat_text(
         &self,
@@ -894,8 +894,8 @@ impl EngineHost {
                     return;
                 }
 
-                // Chat memory: when this chat is not the one in the context, restore its saved KV
-                let memory = cluaiz_core::Settings::current().chat_memory;
+                // Saved KV: when this session is not the one in the context, restore its saved KV
+                let memory = cluaiz_core::Settings::current().session_kv;
                 let (chat, pivot, persist) = match &request {
                     GenerationRequest::Text { chat, prompt, persist, .. } => {
                         (chat.clone(), prompt.starts_with("[PIVOT_CONTINUE]"), *persist)
@@ -908,10 +908,10 @@ impl EngineHost {
                     let mut owner = owner_arc.blocking_lock();
                     if *owner != chat {
                         if let Some(id) = &chat {
-                            match crate::chat_memory::restore(llama, id, &memory_key) {
+                            match crate::session_kv::restore(llama, id, &memory_key) {
                                 Ok(Some(tokens)) => {
                                     tracing::info!(
-                                        "💾 [ChatMemory] Restored chat {} from disk ({} text tokens)",
+                                        "💾 [SessionKv] Restored the KV of session {} from disk ({} text tokens)",
                                         id,
                                         tokens.len()
                                     );
@@ -920,7 +920,7 @@ impl EngineHost {
                                 Ok(None) => {}
                                 Err(e) => {
                                     tracing::warn!(
-                                        "💾 [ChatMemory] Could not restore chat {}: {}",
+                                        "💾 [SessionKv] Could not restore the KV of session {}: {}",
                                         id,
                                         e
                                     );
@@ -1029,7 +1029,7 @@ impl EngineHost {
 
     /// Saves `chat`'s KV once its turn has ended, when its last step was not saved and the context
     /// still holds it (another chat may have run since). Waits for a running generation.
-    pub async fn save_chat_memory(&self, chat: &str) {
+    pub async fn save_session_kv(&self, chat: &str) {
         let llama_arc = self.active_session.clone();
         let path_arc = self.active_model_path.clone();
         let fingerprint_arc = self.active_fingerprint.clone();
@@ -1046,7 +1046,7 @@ impl EngineHost {
                 return;
             }
             *unsaved = None;
-            let memory = cluaiz_core::Settings::current().chat_memory;
+            let memory = cluaiz_core::Settings::current().session_kv;
             if !memory.enabled {
                 return;
             }
@@ -1352,7 +1352,7 @@ fn is_better_placement(candidate: &ExecutionPlan, current: &ExecutionPlan) -> bo
     gpu_new > gpu_now || (gpu_new == gpu_now && candidate.context_window > current.context_window)
 }
 
-/// The identity a saved chat KV must match for the loaded model (see `chat_memory::memory_key`)
+/// The identity a saved chat KV must match for the loaded model (see `session_kv::memory_key`)
 fn blocking_memory_key(
     plan: &Mutex<Option<ExecutionPlan>>,
     fingerprint: &Mutex<Option<String>>,
@@ -1363,7 +1363,7 @@ fn blocking_memory_key(
         .as_ref()
         .map(|p| format!("{:?}", p.kv_cache_type))
         .unwrap_or_default();
-    crate::chat_memory::memory_key(fingerprint.blocking_lock().as_deref().unwrap_or_default(), model_path, &kv_type)
+    crate::session_kv::memory_key(fingerprint.blocking_lock().as_deref().unwrap_or_default(), model_path, &kv_type)
 }
 
 /// Writes the chat's KV to disk and logs the result
@@ -1373,17 +1373,17 @@ fn save_chat_kv(
     tokens: &[i32],
     memory_key: &str,
     model_path: &str,
-    memory: &cluaiz_core::ChatMemorySettings,
+    memory: &cluaiz_core::SessionKvSettings,
 ) {
     let started = std::time::Instant::now();
     let positions = llama.context_report().map_or(tokens.len(), |r| r.n_tokens);
-    match crate::chat_memory::save(llama, chat, tokens, positions, memory_key, model_path, memory) {
+    match crate::session_kv::save(llama, chat, tokens, positions, memory_key, model_path, memory) {
         Ok(bytes) => tracing::info!(
-            "💾 [ChatMemory] Saved chat {} ({:.1} MB) in {} ms",
+            "💾 [SessionKv] Saved the KV of session {} ({:.1} MB) in {} ms",
             chat,
             bytes as f64 / 1_048_576.0,
             started.elapsed().as_millis()
         ),
-        Err(e) => tracing::warn!("💾 [ChatMemory] Could not save chat {}: {}", chat, e),
+        Err(e) => tracing::warn!("💾 [SessionKv] Could not save the KV of session {}: {}", chat, e),
     }
 }

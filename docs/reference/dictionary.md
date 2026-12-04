@@ -63,4 +63,4 @@ Terms used across the Cluaiz Engine docs.
 | Approval lifetime | 5 minutes | `cep/src/approval.rs` |
 | API keys | at most 5 | `security/src/permission_schema.rs` |
 | Default API port | 8000 (the owner's setting in `permission.json`) | `security/src/permission_schema.rs` |
-| Saved chat KV caches | 5 GB, 30 days (defaults) | `settings.json` → `chat_memory` |
+| Saved chat KV caches | 5 GB, 30 days (defaults) | `settings.json` → `session_kv` |

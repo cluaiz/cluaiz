@@ -4,7 +4,7 @@ transport: "POST /v1/cep"
 category: "ai-inference"
 category_title: "AI & Inference Core"
 group: "kv"
-summary: "Forgets every chat's saved KV"
+summary: "Forgets every session's saved KV"
 scope: "write"
 execution: "sync"
 mcp: true
@@ -48,16 +48,16 @@ Send a Bearer token when API authentication is enabled. Authentication failures 
 
 ## How it works
 
-1. Enumerate the saved chats through the shared KV usage owner
-2. Attempt each chat’s saved-file deletion
-3. Count chats for which at least one cache file was removed
+1. Enumerate the sessions with a saved KV through the shared KV usage owner
+2. Attempt each session’s saved-file deletion
+3. Count sessions for which at least one cache file was removed
 
 ```mermaid
 flowchart TD
     C["Client request"] --> A["Authentication, principal and typed params"]
-    A --> P0["Enumerate the saved chats through the shared KV usage owner"]
-    P0 --> P1["Attempt each chat’s saved-file deletion"]
-    P1 --> P2["Count chats for which at least one cache file was removed"]
+    A --> P0["Enumerate the sessions with a saved KV through the shared KV usage owner"]
+    P0 --> P1["Attempt each session’s saved-file deletion"]
+    P1 --> P2["Count sessions for which at least one cache file was removed"]
     P2 --> R["JSON-RPC result or explicit error"]
 ```
 
@@ -88,7 +88,7 @@ This request uses the documented selection. Read the result semantics below befo
 
 ## Response and field meanings
 
-deleted is an integer count of chat cache sets with some successful deletion, not a file count, byte count or a promise that every attempted file was removed. Compare kv.status before/after for disk reclamation.
+deleted is an integer count of session cache sets with some successful deletion, not a file count, byte count or a promise that every attempted file was removed. Compare kv.status before/after for disk reclamation.
 
 The following response is an illustrative shape. IDs, byte counts, timings and array contents depend on the actual request and machine; shortened nested objects are not a second schema or a measured result.
 

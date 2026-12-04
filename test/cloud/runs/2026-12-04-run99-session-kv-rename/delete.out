@@ -1,0 +1,4 @@
+PASS kv.delete by session_id  [{'session_id': 's_kv_rename', 'deleted': True}]
+PASS the old chat_id param is refused  [{"jsonrpc": "2.0", "id": 2, "error": {"code": -32602, "message": "Invalid params: unknown field `chat_id`, expected `session_id`", "data": {"type": "invalid_params", "errors": [{"path": "chat_id", "me]
+PASS kv.status no longer lists it
+FAILED 0

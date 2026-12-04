@@ -1,0 +1,6 @@
+config kv: {'kv': {'enabled': True, 'max_disk_gb': 2.0, 'max_age_days': 30}}
+PASS settings.json has session_kv, no chat_memory  [['optimization', 'hardware_preset', 'telemetry_enabled', 'storage_cleanup_policy', 'samplers', 'onnx', 'media', 'session_kv', 'context_runtime']]
+PASS session_kv.max_disk_gb saved
+PASS kv.status lists the session under sessions[].session_id  [{"directory": "<user>/AppData/Local/cluaiz-test/kv-run99/home\\memory\\sessions", "bytes": 54142629, "sessions": [{"session_id": "s_kv_rename", "model": "<user>\\.cluaiz\\models\\chat\\qwen3-4b-gguf-Q4_K_M\\Qwen3-4B-Q4_K_M.gguf", "key": "<user>\\.cluaiz\\models\\chat\\qwe]
+PASS the KV file is in the session's folder
+FAILED 0

@@ -3123,7 +3123,7 @@
           "title": "AnyValue"
         }
       },
-      "summary": "Forgets every chat's saved KV",
+      "summary": "Forgets every session's saved KV",
       "x-cep": {
         "destructive": true,
         "execution": "sync",
@@ -3140,15 +3140,15 @@
           "name": "example",
           "params": [
             {
-              "name": "chat_id",
+              "name": "session_id",
               "value": "c1"
             }
           ],
           "result": {
             "name": "result",
             "value": {
-              "chat_id": "c1",
-              "deleted": true
+              "deleted": true,
+              "session_id": "c1"
             }
           }
         }
@@ -3157,10 +3157,10 @@
       "paramStructure": "by-name",
       "params": [
         {
-          "name": "chat_id",
+          "name": "session_id",
           "required": true,
           "schema": {
-            "description": "The chat: the `session_id` its chat requests send",
+            "description": "The session: the `session_id` its chat requests send",
             "type": "string"
           }
         }
@@ -3171,7 +3171,7 @@
           "title": "AnyValue"
         }
       },
-      "summary": "Forgets one chat's saved KV",
+      "summary": "Forgets one session's saved KV",
       "x-cep": {
         "destructive": true,
         "execution": "sync",
@@ -3191,19 +3191,19 @@
             "name": "result",
             "value": {
               "bytes": 28774640,
-              "chats": [
+              "directory": "C:/Users/me/.cluaiz/memory/sessions",
+              "sessions": [
                 {
                   "bytes": 28774640,
-                  "chat_id": "c1",
                   "key": "C:/Users/me/.cluaiz/models/chat/gemma-4-e4b/gemma-4-E4B-it-Q4_K_M.gguf|ctx=Auto|ngl=None",
                   "last_used": 1792951094,
                   "model": "C:/Users/me/.cluaiz/models/chat/gemma-4-e4b/gemma-4-E4B-it-Q4_K_M.gguf",
                   "positions": 743,
                   "saved_at": 1792951094,
+                  "session_id": "c1",
                   "tokens": 743
                 }
-              ],
-              "directory": "C:/Users/me/.cluaiz/memory/sessions"
+              ]
             }
           }
         }
@@ -3217,7 +3217,7 @@
           "title": "AnyValue"
         }
       },
-      "summary": "Where saved KV caches are kept, the disk they use, and the saved chats (most recently used first)",
+      "summary": "Where saved KV caches are kept, the disk they use, and the sessions that have one (most recently used first)",
       "x-cep": {
         "destructive": false,
         "execution": "sync",

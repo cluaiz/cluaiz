@@ -25,7 +25,7 @@ The schema is `ActiveUserSettings` in `engine/core/src/settings.rs`.
 | `samplers` | Default sampler values (llama.cpp names); a chat request's own values win | [chat completions](../api/inference/chat_completions.md) |
 | `onnx` | ONNX Runtime settings for speech, TTS and vision encoders | [audio speech](../api/inference/audio_speech.md) |
 | `media` | Size limits for images, audio, video and documents | [ingest](../api/inference/ingest.md) |
-| `chat_memory` | Saving each chat's KV cache to disk: `enabled`, `max_disk_gb`, `max_age_days` | [KV cache reuse](../engine/prefix_caching_architecture.md) |
+| `session_kv` | Saving each session's KV cache to disk: `enabled`, `max_disk_gb`, `max_age_days` | [KV cache reuse](../engine/prefix_caching_architecture.md) |
 | `context_runtime` | How the prompt is shared between history, recall, notes and project files (for example `project_files`); a request's `context_policy` overrides single fields | [context](../api/cep/ai-inference/context/README.md) |
 | `telemetry_enabled`, `hardware_preset`, `storage_cleanup_policy` | Top-level switches | `cluaiz config list` |
 
@@ -34,7 +34,7 @@ Examples:
 ```bash
 cluaiz config set optimization.n_gpu_layers 20
 cluaiz config set optimization.custom_context_window 8192
-cluaiz config set chat_memory.max_disk_gb 10
+cluaiz config set session_kv.max_disk_gb 10
 cluaiz config reset
 ```
 

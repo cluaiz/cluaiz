@@ -147,7 +147,7 @@ async fn section_value(ctx: &CallCtx, section: Section) -> Value {
         Section::Optimization => json!(settings.optimization),
         Section::Context => json!(settings.context_runtime),
         Section::Storage => json!({ "cleanup_policy": settings.storage_cleanup_policy }),
-        Section::Kv => json!(settings.chat_memory),
+        Section::Kv => json!(settings.session_kv),
         Section::Engine => {
             let providers = cluaiz_core::providers::Providers::load().ok();
             let schema = clear_missing_slots(ctx, providers.as_ref()).await;
@@ -269,20 +269,20 @@ fn set_kv(patch: Value) -> Result<(), CepError> {
     let patch: KvPatch = serde_json::from_value(patch).map_err(|e| bad_patch(Section::Kv, e))?;
     let mut settings = Settings::current();
     if let Some(enabled) = patch.enabled {
-        settings.chat_memory.enabled = enabled;
+        settings.session_kv.enabled = enabled;
     }
     if let Some(gb) = patch.max_disk_gb {
         if !gb.is_finite() || gb < 0.0 {
             return Err(bad_patch(Section::Kv, "max_disk_gb must be 0 or more"));
         }
-        settings.chat_memory.max_disk_gb = gb;
+        settings.session_kv.max_disk_gb = gb;
     }
     if let Some(days) = patch.max_age_days {
-        settings.chat_memory.max_age_days = days;
+        settings.session_kv.max_age_days = days;
     }
-    let limits = settings.chat_memory.clone();
+    let limits = settings.session_kv.clone();
     Settings::update(settings).map_err(save_error)?;
-    cluaiz_runtime::chat_memory::enforce_limits(&limits, None);
+    cluaiz_runtime::session_kv::enforce_limits(&limits, None);
     Ok(())
 }
 
