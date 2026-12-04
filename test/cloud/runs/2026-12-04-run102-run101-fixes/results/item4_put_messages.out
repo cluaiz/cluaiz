@@ -1,0 +1,9 @@
+wrote 9000 messages in 12.4 s
+without index: first call 2433 ms (written 1, total 9001), same call again 40 ms (written 0)
+with index: first call 222 ms (written 1, total 9002), same call again 54 ms (written 0)
+PASS with the index the first call after a restart is faster  [222 ms vs 2433 ms]
+PASS totals agree (index vs whole log)  [9002 vs 9001]
+PASS a repeated call writes nothing
+PASS replace with 10 messages deletes the rest  [{'session_id': 's_20261204_185715_7mrw', 'written': 8992, 'total': 10}]
+PASS sessions.messages (whole-log fold) agrees with the index  [10]
+5 passed, 0 failed

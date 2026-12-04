@@ -37,6 +37,7 @@ Postgres, MySQL, MongoDB or a store plugin instead, with the same code paths (se
   notes/notes.jsonl                facts and preferences that outlive a chat
   vectors/<model>.json             embeddings, one file per embedding model
   outbox/<store>/<session>/        events waiting for a remote database
+  app_index/<session>.json          App message ids, hashes and the seq they cover (a cache; rebuilt from the log)
   routes.json                      session id -> project id
 ```
 
@@ -130,6 +131,7 @@ Details are in `backends/` under [Files](#files).
 | `directory.rs` | users (`users/<id>/user.json`), organisations (`orgs/<id>/org.json`, `AGENTS.md`), a personal organisation `org_<user>` per user; `may_open` / `may_manage` decide access from the header (`owner`, `org_id`, `share`, `members`); a header without owner belongs to the local user `u_owner` |
 | `activity.rs` | one line per action (model call with tokens and time, tool step, file touched, git commit / push, agent run, session deleted; numbers and a pointer, no text); `month.json`, `overview.json`, rebuildable from the day files; CEP `activity.*` |
 | `app_messages.rs` | The App's message view, initialized from the native transcript for sessions without App events |
+| `app_index.rs` | `AppIndex`: per session the App message ids in view order, a hash of each newest version and the last seq covered; `sessions.put_messages` diffs against it and reads only events after that seq (`catch_up`); a native session, a lower last seq or a missing file reads the log whole once. Run 102 (debug build, 9,000 messages of 3.7 KB): first call after a restart 222 ms with the index, 2,433 ms without (`test/cloud/runs/2026-12-04-run102-run101-fixes/results/item4_put_messages.out`) |
 | `transcript.rs` | `ClientMessage`, `Logged`, `message_key`, `transcript`, `diff`, `Change`, `changes`, `change_events` |
 | `external.rs` | `MemStore`, `register_external`, `forget_external`, `is_external`, `mem_store`, `store_for(session)` |
 | `notes.rs` | `Note`, `Extra`, `NoteStore`, `KINDS` (`preference`, `fact`, `person`, `instruction`, `other`), `FACT_PREFIX`, `normalize_id`, `word_overlap`, `same_subject`, `similar`, `SIMILAR_WORDS` (1/3) |
@@ -364,6 +366,5 @@ Long-session memory through the Engine: `test/context-runtime/memory_suite.py` a
 | Item | Why it matters | Needs |
 |---|---|---|
 | Rerun the memory journeys on the current Engine | their results predate later memory changes | a recorded run |
-| `sessions.put_messages` reads the whole log on each call | it folds every `app.message` to compute changes: 341 ms after a restart at 9,000 messages (3 closed segments), and it grows with the session (run 101) | read only the messages the call names |
 | A remote store never reached since the Engine started | it is opened again on every call (no outbox yet), so each call waits `connect_timeout_seconds` and the write is refused, not queued (run 102) | open the outbox before the first connection succeeds |
 | A long chat with many nested agents through the Engine | the million-event test is on the store alone; no end-to-end run with years of turns and many agents | a recorded long run |

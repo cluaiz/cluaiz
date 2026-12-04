@@ -16,6 +16,7 @@
 
 pub mod activity;
 pub mod agents;
+pub mod app_index;
 pub mod app_messages;
 pub mod backends;
 pub mod directory;

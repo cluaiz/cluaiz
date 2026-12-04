@@ -440,25 +440,42 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                 }
                 let session = p.session_id;
                 tokio::task::spawn_blocking(move || {
+                    use cluaiz_agents::memory::app_index::{self, AppIndex};
                     let store = store(&session);
-                    // A remote primary that is down cannot be read: the messages are queued whole
-                    // (the outbox), deletions wait for the next save that can read the session
-                    let changes = match store.read_shared(&session) {
-                        Ok(log) => app_messages::changes_for_log(&log.events, &p.messages, p.replace),
-                        Err(e) => {
-                            tracing::warn!("⚠️ [Memory] Session {} not readable now ({:#}); saving the messages as sent", session, e);
-                            app_messages::changes(&[], &p.messages, false)
-                        }
-                    }.map_err(|e| CepError::invalid_params(e, Vec::new(), None))?;
+                    // The App message index finds the changes without reading the log, when it covers
+                    // the session's last seq or the newer events can be read after it
+                    let indexed = match (app_index::load(&session), store.last_seq(&session)) {
+                        (Some(index), Ok(seq)) => app_index::catch_up(&*store, &session, index, seq),
+                        _ => None,
+                    };
+                    let (changes, base) = match indexed {
+                        Some(index) => (index.changes(&p.messages, p.replace), Some(index)),
+                        None => match store.read_shared(&session) {
+                            Ok(log) => (app_messages::changes_for_log(&log.events, &p.messages, p.replace), Some(AppIndex::build(&log.events))),
+                            // A remote primary that is down cannot be read: the messages are queued whole
+                            // (the outbox), deletions wait for the next save that can read the session
+                            Err(e) => {
+                                tracing::warn!("⚠️ [Memory] Session {} not readable now ({:#}); saving the messages as sent", session, e);
+                                (app_messages::changes(&[], &p.messages, false), None)
+                            }
+                        },
+                    };
+                    let changes = changes.map_err(|e| CepError::invalid_params(e, Vec::new(), None))?;
                     let changes = app_messages::with_authors(changes, &user, "");
                     let events: Vec<NewEvent> = match &p.write_id {
                         Some(write) => changes.into_iter().enumerate().map(|(i, e)| e.with_id(format!("{write}:{i}"))).collect(),
                         None => changes,
                     };
-                    let written = store.append(&session, events).map_err(store_error)?.len();
+                    let appended = store.append(&session, events).map_err(store_error)?;
+                    let written = appended.len();
                     store.sync(&session).map_err(store_error)?;
                     claim(&*store, &session, &user)?;
-                    let total = store.read_shared(&session).ok().map(|log| app_messages::view(&log.events).len());
+                    let total = base.and_then(|mut index| {
+                        index.apply(&appended);
+                        app_index::save(&session, &index);
+                        (!index.native).then(|| index.total())
+                    });
+                    let total = total.or_else(|| store.read_shared(&session).ok().map(|log| app_messages::view(&log.events).len()));
                     Ok(json!({ "session_id": session, "written": written, "total": total }))
                 })
                 .await
