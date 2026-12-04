@@ -144,6 +144,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
             "agents.set",
             Meta::new(Scope::Write, "Makes an agent in a session, or changes the fields sent; its conversation is a session inside the session")
                 .error(-32602, "invalid_params", "The name is not valid, or a new agent has no instructions")
+                .error(-32004, "session_not_found", "No session with this id: make one with sessions.create")
                 .example(json!({ "session_id": "s1", "name": "raman", "description": "CTO assistant", "instructions": "You are Raman, the CTO assistant. Answer short." }), raman.clone()),
             |_: CallCtx, call: Call, p: SetParams| async move {
                 check_path(&p.name)?;

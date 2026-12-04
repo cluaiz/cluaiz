@@ -42,8 +42,12 @@ Postgres, MySQL, MongoDB or a store plugin instead, with the same code paths (se
 
 A chat's id is made by the Engine (`new_session_id()`, CEP `sessions.create`): `s_20261204_101500_k3p9`
 is its start time and four random letters or digits. Agent sessions keep their path ids
-(`<chat-id>/agents/<name>`). Chat requests, `sessions.put_messages` and `agents.set` still accept an id
-the client made and create its folder (run 101); refusing those is not decided yet.
+(`<chat-id>/agents/<name>`, made by `agents.set`). Every other way in refuses an id the Engine did not
+make, before anything is written: a chat request answers 404 `session_not_found` (also with
+`storage: "external"`; a temporary chat or `storage: "none"` keeps nothing and is not checked), and
+every `sessions.*` / `agents.*` / `notes.*` call that names a session answers CEP `session_not_found`
+(-32004) through `gate` (`api/src/cep/methods/sessions.rs`). A session exists when it has a header or
+events. Run 102: 15 checks, 0 failed (`test/cloud/runs/2026-12-04-run102-run101-fixes/results/item3_session_ids.out`).
 
 Users, organisations and sessions are separate lists. A session names its owner and organisation in
 `session.json`, so deleting an organisation never removes everything in one step, and one user's

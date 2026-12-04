@@ -63,6 +63,9 @@ errors:
   - code: -32602
     type: "invalid_params"
     when: "A message has no string `id`, or an id is sent twice"
+  - code: -32004
+    type: "session_not_found"
+    when: "No session with this id: make one with sessions.create"
   - code: -32006
     type: "too_large"
     when: "More than 100 000 messages"

@@ -169,19 +169,29 @@ pub(crate) fn user_of(call: &Call) -> String {
     format!("u_{id}")
 }
 
-/// Refuses a session the caller may not open, as "not found" (its existence is not told). A
-/// session with no header yet is open to anyone who may write: the first header names its owner.
+/// Refuses a session the caller may not open, as "not found" (its existence is not told), and a
+/// session that does not exist: new sessions come only from `sessions.create` (and `agents.set` for an
+/// agent's own session), so an id a client made up never becomes a folder.
 pub(crate) async fn gate(call: &Call, session: &str) -> Result<(), CepError> {
     let (user, session) = (user_of(call), session.to_string());
     tokio::task::spawn_blocking(move || {
         let _ = directory::ensure_user(&user);
-        match store(&session).header(&session).map_err(store_error)? {
+        let store = store(&session);
+        match store.header(&session).map_err(store_error)? {
             Some(header) if !directory::may_open(&header, &user) => Err(CepError::not_found("session_not_found", format!("No session '{session}'"))),
-            _ => Ok(()),
+            Some(_) => Ok(()),
+            // A log written before headers existed is still a session; it is claimed on its next write
+            None if store.last_seq(&session).map_err(store_error)? > 0 => Ok(()),
+            None => Err(unknown_session(&session)),
         }
     })
     .await
     .map_err(|_| CepError::internal("session access"))?
+}
+
+/// The error for a session id the Engine did not make
+pub(crate) fn unknown_session(session: &str) -> CepError {
+    CepError::not_found("session_not_found", format!("No session '{session}'. Make one with sessions.create and use the id it returns"))
 }
 
 /// A session that names no owner becomes the user's, in the organisation they work in
@@ -413,6 +423,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
             Meta::new(Scope::Write, "Saves the app's messages of a session: new and changed ones become new events; nothing is rewritten")
                 .idempotent(true)
                 .error(-32602, "invalid_params", "A message has no string `id`, or an id is sent twice")
+                .error(-32004, "session_not_found", "No session with this id: make one with sessions.create")
                 .error(-32006, "too_large", "More than 100 000 messages")
                 .error(-32010, "session_store_unavailable", "The session's store could not be reached")
                 .example(json!({ "session_id": "c1", "messages": [{ "id": "m1", "sender": "user", "text": "Hi" }], "write_id": "w_81f2" }), json!({ "session_id": "c1", "written": 1, "total": 1 })),

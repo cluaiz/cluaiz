@@ -846,6 +846,13 @@
             "type": "invalid_params"
           },
           "message": "The name is not valid, or a new agent has no instructions"
+        },
+        {
+          "code": -32004,
+          "data": {
+            "type": "session_not_found"
+          },
+          "message": "No session with this id: make one with sessions.create"
         }
       ],
       "examples": [
@@ -7705,6 +7712,13 @@
             "type": "invalid_params"
           },
           "message": "A message has no string `id`, or an id is sent twice"
+        },
+        {
+          "code": -32004,
+          "data": {
+            "type": "session_not_found"
+          },
+          "message": "No session with this id: make one with sessions.create"
         },
         {
           "code": -32006,

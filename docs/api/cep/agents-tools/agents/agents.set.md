@@ -86,6 +86,9 @@ errors:
   - code: -32602
     type: "invalid_params"
     when: "The name is not valid, or a new agent has no instructions"
+  - code: -32004
+    type: "session_not_found"
+    when: "No session with this id: make one with sessions.create"
 ---
 
 # agents.set

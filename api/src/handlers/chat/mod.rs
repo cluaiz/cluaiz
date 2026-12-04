@@ -96,11 +96,36 @@ pub(crate) fn request_project(request: &types::ExternalChatRequest) -> Option<Ar
     }
 }
 
+/// A request that names a session the Engine did not make is refused (404), before anything is written:
+/// session ids come only from `sessions.create`, also for `storage: "external"`. A temporary chat
+/// (`temporary_chat`, or `storage: "none"`) keeps nothing, so its id is not checked.
+async fn unknown_session(request: &types::ExternalChatRequest) -> Option<Response> {
+    let chat = request.session_id.clone().filter(|_| request.temporary_chat.is_none() && request.storage.as_deref() != Some("none"))?;
+    let lookup = chat.clone();
+    let known = tokio::task::spawn_blocking(move || {
+        let store = cluaiz_agents::memory::store_for(&lookup);
+        Ok::<bool, anyhow::Error>(store.header(&lookup)?.is_some() || store.last_seq(&lookup)? > 0)
+    })
+    .await;
+    let missing = matches!(known, Ok(Ok(false)));
+    let message = match known {
+        Ok(Ok(true)) => return None,
+        Ok(Ok(false)) => format!("No session '{chat}'. Make one with sessions.create and use the id it returns"),
+        Ok(Err(e)) => format!("The session store could not be read for '{chat}': {e:#}"),
+        Err(_) => "The session lookup failed".to_string(),
+    };
+    let (status, code) = if missing { (StatusCode::NOT_FOUND, "session_not_found") } else { (StatusCode::SERVICE_UNAVAILABLE, "session_store_unavailable") };
+    Some((status, Json(json!({ "error": { "message": message, "type": "invalid_request_error", "code": code } }))).into_response())
+}
+
 /// POST /v1/chat/completions (Full OpenAI-compatible endpoint)
 pub async fn chat_completions(
     State(state): State<Arc<AppState>>,
     Json(request): Json<types::ExternalChatRequest>,
 ) -> Response {
+    if let Some(refused) = unknown_session(&request).await {
+        return refused;
+    }
     let project = request_project(&request);
     cluaiz_agents::ToolsEngine::in_project(project, chat_completions_in(state, request)).await
 }

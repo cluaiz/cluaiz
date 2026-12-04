@@ -1,0 +1,16 @@
+PASS chat request with a client-made id: 404 session_not_found  [404 {"error":{"message":"No session 'client_made_1'. Make one with sessions.create and use the id it returns","type":"invali]
+PASS   no folder made
+PASS chat request, storage external, client-made id: 404  [404]
+PASS chat request, storage none: id not checked (nothing kept)  [400]
+PASS   no folder made
+PASS put_messages with a client-made id: session_not_found  [{"jsonrpc": "2.0", "id": 1, "error": {"code": -32004, "message": "No session 'client_made_2'. Make one with sessions.create and use the id it returns", "data": {"type": "session_not_found"}}}]
+PASS   no folder made
+PASS agents.set under a client-made id: session_not_found  [{"jsonrpc": "2.0", "id": 2, "error": {"code": -32004, "message": "No session 'client_made_3'. Make one with sessions.create and use the id it returns", "data": {"type": "session_not_found"}}}]
+PASS   no folders made
+PASS sessions.import (external) with a client-made id: session_not_found  [{"jsonrpc": "2.0", "id": 3, "error": {"code": -32004, "message": "No session 'client_made_4'. Make one with sessions.create and use the id it returns", "data": {"type": "session_not_found"}}}]
+PASS put_messages with a created id works  [{'session_id': 's_20261204_173820_b5mf', 'written': 1, 'total': 1}]
+PASS agents.set with a created id works  [{"name": "poet", "description": "", "instructions": "Write poems.", "session_id": "s_20261204_173820_b5mf/agents/poet"}]
+PASS chat request with the agent's path id passes the id check  [400 {"error":{"message":"Requested model 'none' was not found","type":"invalid_request_error","code":"model_not_found"}}]
+PASS chat request with a created id passes the id check (fails later only for the unknown model)  [400 {"error":{"message":"Requested model 'none' was not found","type":"invalid_request_error","code":"model_not_found"}}]
+PASS chat request, storage external, created id passes  [400]
+15 passed, 0 failed

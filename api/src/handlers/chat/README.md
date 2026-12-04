@@ -13,7 +13,7 @@ User-facing reference: [chat_completions.md](../../../../docs/api/inference/chat
 
 ![One chat request: the request, preflight (model, memory, project files, tools, context plan), dispatch, the agent turn, the approval gate for each tool call, then the answer with its context report](../../../../docs/assets/api/chat-pipeline.png)
 
-1. `mod.rs` applies `storage` and `history`, rejects empty `messages`.
+1. `mod.rs` refuses a `session_id` the Engine did not make (404 `session_not_found`, before anything is written; ids come from CEP `sessions.create`), applies `storage` and `history`, rejects empty `messages`.
 2. `preflight.rs` does everything before the first token (model, memory, project files, tools, context plan).
 3. `agent_loop.rs` (stream) or `non_streaming.rs` (one JSON) runs the turn through `api_turn.rs`.
 4. Each tool call passes the approval gate (`authorize.rs`); `tool_turns.rs` adds the step and generation goes on.
@@ -24,7 +24,7 @@ User-facing reference: [chat_completions.md](../../../../docs/api/inference/chat
 
 | File | What it does |
 |---|---|
-| `mod.rs` | entry `chat_completions` (registered in `routes.rs`); `request_project` finds the request's project (`project_id`, else the project its chat was last used in, `memory/routes.json`) and records a new one in the chat's header; the whole request runs in that project (`ToolsEngine::in_project`; streamed answers through `InProject`, the progress stream's own task gets the same project), so tools run in its folder and its `.agents/` files go into the prompt; `engine_history` applies `storage` (`engine`, `external`, `none`) and `history` (`client`, `engine`) |
+| `mod.rs` | entry `chat_completions` (registered in `routes.rs`); `unknown_session` refuses a session id with no header and no events (temporary chats and `storage: "none"` are not checked); `request_project` finds the request's project (`project_id`, else the project its chat was last used in, `memory/routes.json`) and records a new one in the chat's header; the whole request runs in that project (`ToolsEngine::in_project`; streamed answers through `InProject`, the progress stream's own task gets the same project), so tools run in its folder and its `.agents/` files go into the prompt; `engine_history` applies `storage` (`engine`, `external`, `none`) and `history` (`client`, `engine`) |
 | `types.rs` | the request (`ExternalChatRequest`, OpenAI fields plus the Engine's own), field checks, the live stream registry `ACTIVE_STREAMS` |
 | `processing.rs` | with `stream` and `return_progress`: progress events from before preflight, so file decoding and model load are visible |
 | `preflight.rs` | `PreparedChatContext::prepare` (everything before the first token) and `dispatch`; `TurnMemory`; `context_report`; `media_continuation`. 1,953 lines, over the 800-line limit (Pending) |
