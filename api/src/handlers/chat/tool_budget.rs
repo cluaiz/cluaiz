@@ -3,7 +3,7 @@
 //! A model under [`SMALL_MODEL_PARAMS`] weights gets only the client's own tools, the tools bound to
 //! the chat, and tool search (`find_tools`, `load_tool`, `unload_tool`, `read_tool_file`). The
 //! Engine's other functions (`read_item`, `recall`, `open_memory`, `remember`, `forget`,
-//! `task_update`, saved flows) are left out of the request.
+//! `task_update`, automations) are left out of the request.
 //!
 //! Evidence: run 77 (`test/cloud/runs/2026-11-25-run77-small-model-tool-count`, partial). Llama 3.2
 //! 1B scored 32/40 with only the five client tools and 6/40 when the Engine's context tools came

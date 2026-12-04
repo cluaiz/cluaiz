@@ -223,6 +223,7 @@ pub async fn execute(args: AgentArgs, verbose: bool) -> Result<()> {
         max_steps: args.max_steps.unwrap_or(MAX_STEPS).max(1),
         settings: Default::default(),
         last_message: None,
+        steps: Vec::new(),
     };
     // The agent settings files (global, project, local), then this run's flags on top
     agent.tools.embedder = Some(if agent.session.remote.is_some() {
@@ -343,6 +344,8 @@ struct Agent {
     settings: rules::Settings,
     /// The user's last message, for a short follow-up when matching the project's items
     last_message: Option<String>,
+    /// The tool steps of the request in progress, logged in the session when it ends
+    steps: Vec<sessions::Step>,
 }
 
 impl Agent {
@@ -537,6 +540,7 @@ context    {}", plan.summary(), plan.context_reason)
     async fn turn_prepared(&mut self, text: &str, parts: Vec<PreparedPart>) -> Result<()> {
         self.tools.checkpoints.begin(text, self.history.len());
         self.tools.calls.clear();
+        self.steps.clear();
         let result = if text.trim() == "/compact" {
             self.compact().await
         } else if let Some((name, steps, arguments)) = self.workflow(text) {
@@ -583,6 +587,8 @@ context    {}", plan.summary(), plan.context_reason)
                 self.display.emit(Event::Message("Session".into(), format!("Not saved: {error}")));
             }
         }
+        let steps = std::mem::take(&mut self.steps);
+        sessions::record_steps(self.tools.root(), &self.session_id, &self.session.model_id, &steps);
         result
     }
 
@@ -935,6 +941,8 @@ impl cluaiz_agents::turn::Agent for CliTurn<'_> {
             print::stats(&report);
         }
         agent.note_usage(&report);
+        let (input, output, ms) = report.timings.as_ref().map_or((0, 0, 0), |t| (t.prompt_n.max(0) as u64, t.predicted_n.max(0) as u64, (t.prompt_ms + t.predicted_ms) as u64));
+        sessions::record_model_call(agent.tools.root(), &agent.session_id, &agent.session.model_id, agent.session.provider.is_none(), input, output, ms);
         if report.cancelled || agent.display.interrupted() {
             let said = answer.split(cluaiz_core::tool_calls::OPEN).next().unwrap_or_default().to_owned();
             agent.history.push(message("assistant", said.clone()));
@@ -969,7 +977,9 @@ impl cluaiz_agents::turn::Agent for CliTurn<'_> {
     }
 
     async fn call(&mut self, call: &cluaiz_agents::turn::ToolCall) -> cluaiz_agents::turn::CallRun {
-        cluaiz_agents::turn::CallRun::Done(self.agent.tools.run(&call.name, &call.arguments).await)
+        let result = self.agent.tools.run(&call.name, &call.arguments).await;
+        self.agent.steps.push(sessions::Step { name: call.name.clone(), call: call.raw.clone(), result: result.clone() });
+        cluaiz_agents::turn::CallRun::Done(result)
     }
 
     fn record_answer(&mut self, said: &str, calls: &[cluaiz_agents::turn::ToolCall]) {

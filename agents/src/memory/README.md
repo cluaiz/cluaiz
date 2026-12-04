@@ -151,6 +151,11 @@ preferences that outlive a session); **embeddings** of notes and project facts m
 - **Remote primary down:** new events wait in the outbox (on disk) and are sent when it is back;
   a session never written on this machine while the store is down cannot be numbered, and that
   append fails with a clear error. Reads fail fast with "not reachable now".
+- **Session deleted while the outbox sends it:** each delete is counted per session; a send that
+  read the queue before the delete removes what it sent and leaves the new queue for the next pass,
+  and its failure does not mark the store down. Before this, a stale send could fail and make reads
+  answer "not reachable now" for a while (`test_outbox_store_conformance` failed in about 2 of 5
+  full runs; after the fix 5 of 5 passed).
 - **Remote store down with `remote_cache`:** the copy stays while events wait in the outbox and is
   removed only after the store has them all.
 - **Replica down:** it falls behind (`storage.sync_status` shows sessions and events behind) and

@@ -2,7 +2,7 @@
 //! registry. A tool is a CEP method with the same name, its params schema
 //! as `inputSchema`; a call goes through the same dispatcher as `/v1/cep`. MCP clients act as the
 //! `mcp` principal: read-only methods. Layers outside the Engine may add their own tools
-//! (`Extension::mcp_tools`): Automation offers the flows the user made tools.
+//! (`Extension::mcp_tools`): Automation offers the automations the user made tools.
 
 use super::CallCtx;
 use crate::state::AppState;

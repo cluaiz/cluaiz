@@ -154,7 +154,7 @@ pub struct ExternalChatRequest {
     pub preview: bool,
     /// Set by Ollama's `POST /api/generate` and `POST /api/chat`: only the client's messages and
     /// the client's own function tools go to the model template. No workspace agent files, notes,
-    /// tool suggestions, Engine functions or saved flows are added (Ollama renders only what the
+    /// tool suggestions, Engine functions or automations are added (Ollama renders only what the
     /// client sent). Never read from the body, so `/v1/chat/completions` is not changed by it.
     #[serde(skip)]
     pub plain_prompt: bool,

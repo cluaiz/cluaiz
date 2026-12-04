@@ -159,13 +159,13 @@ steps: []
 
     #[test]
     fn permissions_are_written_into_the_text() {
-        let text = "# my automation\nflow: cluaiz.automation/1\nname: n\nsteps: [{ set: {} }]\n";
+        let text = "# my automation\nautomation: cluaiz.automation/1\nname: n\nsteps: [{ set: {} }]\n";
         let automation = parse_text(text, Format::Yaml).unwrap();
         let out = with_permissions(text, Format::Yaml, &automation, &json!({ "tools": ["mcp:x/*"] }));
         assert!(out.starts_with("# my automation\n"), "{out}");
         assert_eq!(parse_text(&out, Format::Yaml).unwrap()["permissions"], json!({ "tools": ["mcp:x/*"] }));
         // An existing block is replaced where it is; the comments around it stay
-        let text = "# top\nflow: cluaiz.automation/1\nname: n\npermissions:\n  folders: [\"~/a\"]\n# steps follow\nsteps: [{ set: {} }]\n";
+        let text = "# top\nautomation: cluaiz.automation/1\nname: n\npermissions:\n  folders: [\"~/a\"]\n# steps follow\nsteps: [{ set: {} }]\n";
         let automation = parse_text(text, Format::Yaml).unwrap();
         let wanted = json!({ "folders": ["~/a"], "methods": ["fs.read"] });
         let out = with_permissions(text, Format::Yaml, &automation, &wanted);

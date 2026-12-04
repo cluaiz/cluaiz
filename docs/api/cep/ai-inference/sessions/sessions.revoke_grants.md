@@ -252,7 +252,7 @@ Revocation applies to remembered authorization, not necessarily a tool call alre
 
 - [`sessions.grants`](sessions.grants.md): use its separate documented contract.
 - [`approvals.approve`](../../agents-tools/approvals/approvals.approve.md): use its separate documented contract.
-- [`session.set_tools`](../session/session.set_tools.md): use its separate documented contract.
+- [`chat.set_tools`](../chat/chat.set_tools.md): use its separate documented contract.
 
 ## Implementation reference
 

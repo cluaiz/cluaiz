@@ -77,7 +77,7 @@ errors: []
 
 # system.events
 
-Read the Engine's recent events after a cursor, so a client outside the Engine (the App, a script) sees what happened even when it did not start it: a model load moving step by step (`model.load_started`, `model.load_step`, `model.load_retry`, `model.loaded`, `model.load_failed`, `model.load_refused`, `model.unloaded`), a download (`model.downloaded`), a task ending (`task.done`, `task.failed`), an approval (`approval.requested`, `approval.decided`), a tool installed or removed (`tool.installed`, `tool.removed`), a flow (`automation.finished`, `automation.failed`) and `engine.started`. With `wait_ms` the call waits (long-polls) until a new event arrives, so a client does not have to ask again every second.
+Read the Engine's recent events after a cursor, so a client outside the Engine (the App, a script) sees what happened even when it did not start it: a model load moving step by step (`model.load_started`, `model.load_step`, `model.load_retry`, `model.loaded`, `model.load_failed`, `model.load_refused`, `model.unloaded`), a download (`model.downloaded`), a task ending (`task.done`, `task.failed`), an approval (`approval.requested`, `approval.decided`), a tool installed or removed (`tool.installed`, `tool.removed`), an automation (`automation.finished`, `automation.failed`) and `engine.started`. With `wait_ms` the call waits (long-polls) until a new event arrives, so a client does not have to ask again every second.
 
 ## Endpoint, execution and permissions
 

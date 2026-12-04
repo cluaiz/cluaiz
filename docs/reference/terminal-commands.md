@@ -162,7 +162,7 @@ Skills, plugins and MCP servers share one command shape. Aliases: `i` (install),
 ## Automation
 
 ### `cluaiz automation …`
-Flows are files of steps that start on a trigger (a time, a folder, a webhook, an event) or by
+Automations are files of steps that start on a trigger (a time, a folder, a webhook, an event) or by
 hand. See the [Automation guide](../automation/guide.md) and the
 [Automation reference](automation.md).
 

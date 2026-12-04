@@ -235,7 +235,7 @@ This method does not grant anything and has no tool filter. Grants can expire or
 
 - [`approvals.list`](../../agents-tools/approvals/approvals.list.md): use its separate documented contract.
 - [`sessions.revoke_grants`](sessions.revoke_grants.md): use its separate documented contract.
-- [`session.tools`](../session/session.tools.md): use its separate documented contract.
+- [`chat.tools`](../chat/chat.tools.md): use its separate documented contract.
 
 ## Implementation reference
 

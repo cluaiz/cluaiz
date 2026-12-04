@@ -15,7 +15,7 @@ Reference pages for the Cluaiz Engine.
 * **[Terminal commands](terminal-commands.md)**: What each `cluaiz` command does.
 * **[HTTP API](api.md)**: The routes and CEP (`/v1/cep`), with links to every method.
 * **[Engine configuration](engine-configuration.md)**: The settings files and their sections.
-* **[Automation](automation.md)**: Flows on one page: file, triggers, steps, expressions, errors, methods.
+* **[Automation](automation.md)**: Automations on one page: file, triggers, steps, expressions, errors, methods.
 
 ---
 

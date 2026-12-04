@@ -4,6 +4,12 @@
 //! checkpoints are in the chat's own folder (`<home>/memory/sessions/<session>/checkpoints/`). So
 //! `--continue` and `--resume` pick a conversation up again, and the chat lists, search and storage
 //! rules cover agent conversations too. Only text is kept: an attachment is saved as a short note.
+//!
+//! Like an App chat, a request's tool steps are logged in the session as `tool_call` / `tool_result`
+//! events (the Chat Map reads them; secrets in the arguments are taken out), written by the main
+//! agent with the model. Each generation, tool step, file a step names and `git commit` / `git push`
+//! a command step made is one activity line (`cluaiz_agents::memory::activity`): numbers and names,
+//! never the text.
 
 use std::path::{Path, PathBuf};
 
@@ -39,6 +45,58 @@ fn folder_key(folder: &Path) -> String {
 fn chat_of(folder: &Path, id: &str) -> String {
     let hash = folder_key(folder).bytes().fold(0xcbf2_9ce4_8422_2325_u64, |h, b| (h ^ u64::from(b)).wrapping_mul(0x0000_0100_0000_01b3));
     format!("chat_{}_{:04x}", id.replace('-', "_"), (hash ^ (hash >> 32)) as u16)
+}
+
+/// One tool step of a request: the tool, its call as the model wrote it, and the result
+pub struct Step {
+    pub name: String,
+    pub call: String,
+    pub result: String,
+}
+
+fn activity_line(chat: &str, model: &str, extra: Value) -> Value {
+    let mut line = json!({ "session": chat, "agent": "main", "model": model });
+    if let (Some(line), Value::Object(extra)) = (line.as_object_mut(), extra) {
+        line.extend(extra);
+    }
+    line
+}
+
+/// One generation: its tokens and time, local or through a provider
+pub fn record_model_call(folder: &Path, id: &str, model: &str, local: bool, input: u64, output: u64, ms: u64) {
+    let chat = chat_of(folder, id);
+    let line = json!({ "kind": "model_call", "where": if local { "local" } else { "cloud" }, "input_tokens": input, "output_tokens": output, "ms": ms });
+    cluaiz_agents::memory::activity::record(activity_line(&chat, model, line));
+}
+
+/// Logs the request's tool steps in the session and in the activity
+pub fn record_steps(folder: &Path, id: &str, model: &str, steps: &[Step]) {
+    use cluaiz_agents::memory::{activity, events, records, NewEvent};
+    if steps.is_empty() {
+        return;
+    }
+    let chat = chat_of(folder, id);
+    let author = events::agent_author("main", model);
+    let mut logged = Vec::new();
+    for (index, step) in steps.iter().enumerate() {
+        let failed = step.result.trim_start().starts_with("Error");
+        let args = records::call_json(&step.call).and_then(|c| c.get("arguments").cloned()).unwrap_or(Value::Null);
+        let files = records::files_touched(&args);
+        logged.push(NewEvent::new("tool_call", json!({ "step": index, "tool": step.name, "call": records::redact_call(&step.call), "files": files })).by(author.clone()));
+        logged.push(NewEvent::new("tool_result", json!({ "step": index, "tool": step.name, "result": step.result })).by(author.clone()));
+        activity::record(activity_line(&chat, model, json!({ "kind": "tool_call", "tool": step.name, "status": if failed { "error" } else { "ok" } })));
+        for path in &files {
+            activity::record(activity_line(&chat, model, json!({ "kind": "file_change", "tool": step.name, "path": path })));
+        }
+        let commands = args.get("command").and_then(Value::as_str).map(activity::git_commands).unwrap_or_default();
+        for command in commands.into_iter().filter(|_| !failed) {
+            activity::record(activity_line(&chat, model, json!({ "kind": "command", "tool": step.name, "command": command })));
+        }
+    }
+    let store = store_for(&chat);
+    if let Err(error) = store.append(&chat, logged).and_then(|_| store.sync(&chat)) {
+        tracing::warn!("⚠️ [Agent] The tool steps of session {} were not logged: {:#}", chat, error);
+    }
 }
 
 /// Where the checkpoints of session `id` are saved (agent/checkpoints.rs): in its chat's folder

@@ -21,6 +21,41 @@
   "metadata": true
  },
  {
+  "title": "agents.delete",
+  "description": "Deletes an agent: its AGENT.md, its conversation and the agents inside it",
+  "kind": "docs",
+  "path": "docs/api/cep/agents-tools/agents/agents.delete.md",
+  "metadata": true
+ },
+ {
+  "title": "agents.get",
+  "description": "One agent of a session: its AGENT.md fields and system prompt",
+  "kind": "docs",
+  "path": "docs/api/cep/agents-tools/agents/agents.get.md",
+  "metadata": true
+ },
+ {
+  "title": "agents.list",
+  "description": "The agents of a session (or of an agent, for its own agents)",
+  "kind": "docs",
+  "path": "docs/api/cep/agents-tools/agents/agents.list.md",
+  "metadata": true
+ },
+ {
+  "title": "agents.run",
+  "description": "Sends an agent a message: it answers in its own conversation, with its AGENT.md as the system prompt after the organisation's and the session's rules; the run is recorded in the session",
+  "kind": "docs",
+  "path": "docs/api/cep/agents-tools/agents/agents.run.md",
+  "metadata": true
+ },
+ {
+  "title": "agents.set",
+  "description": "Makes an agent in a session, or changes the fields sent; its conversation is a session inside the session",
+  "kind": "docs",
+  "path": "docs/api/cep/agents-tools/agents/agents.set.md",
+  "metadata": true
+ },
+ {
   "title": "approvals.approve",
   "description": "Allows the waiting call; with remember chat, the tool also runs without asking in that chat for a while",
   "kind": "docs",
@@ -252,76 +287,6 @@
   "metadata": true
  },
  {
-  "title": "Chat memory (memory.)",
-  "description": "The event log the Engine keeps for every chat with a sessionid and the Chat Map built from it: cards, index and recall.",
-  "kind": "docs",
-  "path": "docs/api/cep/ai-inference/sessions/README.md",
-  "metadata": true
- },
- {
-  "title": "sessions.delete",
-  "description": "Deletes a chat's event log, ledger, saved KV, context reports and Chat Map",
-  "kind": "docs",
-  "path": "docs/api/cep/ai-inference/sessions/sessions.delete.md",
-  "metadata": true
- },
- {
-  "title": "sessions.events",
-  "description": "A chat's event log, oldest first",
-  "kind": "docs",
-  "path": "docs/api/cep/ai-inference/sessions/sessions.events.md",
-  "metadata": true
- },
- {
-  "title": "sessions.export",
-  "description": "A chat's events and cards, for an app's own store",
-  "kind": "docs",
-  "path": "docs/api/cep/ai-inference/sessions/sessions.export.md",
-  "metadata": true
- },
- {
-  "title": "sessions.grants",
-  "description": "Tools the user allowed for this chat, with minutes left",
-  "kind": "docs",
-  "path": "docs/api/cep/ai-inference/sessions/sessions.grants.md",
-  "metadata": true
- },
- {
-  "title": "sessions.import",
-  "description": "Gives back a chat an app keeps itself (storage external), held in RAM only",
-  "kind": "docs",
-  "path": "docs/api/cep/ai-inference/sessions/sessions.import.md",
-  "metadata": true
- },
- {
-  "title": "sessions.index",
-  "description": "A chat's cards (one per visible message, no text), episodes, tasks and graph",
-  "kind": "docs",
-  "path": "docs/api/cep/ai-inference/sessions/sessions.index.md",
-  "metadata": true
- },
- {
-  "title": "sessions.item",
-  "description": "The exact message behind a reference (m:)",
-  "kind": "docs",
-  "path": "docs/api/cep/ai-inference/sessions/sessions.item.md",
-  "metadata": true
- },
- {
-  "title": "sessions.revokegrants",
-  "description": "Asks again for this chat's tools (or one tool)",
-  "kind": "docs",
-  "path": "docs/api/cep/ai-inference/sessions/sessions.revoke_grants.md",
-  "metadata": true
- },
- {
-  "title": "sessions.search",
-  "description": "Messages of a chat that fit a query, or text from the other chats",
-  "kind": "docs",
-  "path": "docs/api/cep/ai-inference/sessions/sessions.search.md",
-  "metadata": true
- },
- {
   "title": "notes.confirm",
   "description": "A proposed note becomes confirmed. A proposed change does its work: it replaces the note it names, or forgets it; in a project, it rewrites or deletes the fact it names. A workspace note of a project...",
   "kind": "docs",
@@ -399,10 +364,143 @@
   "metadata": true
  },
  {
+  "title": "Sessions (sessions.)",
+  "description": "The event log the Engine keeps for every session with a sessionid and the Chat Map built from it: cards, index and recall.",
+  "kind": "docs",
+  "path": "docs/api/cep/ai-inference/sessions/README.md",
+  "metadata": true
+ },
+ {
+  "title": "sessions.delete",
+  "description": "Deletes a session's event log, ledger, saved KV, context reports and Chat Map",
+  "kind": "docs",
+  "path": "docs/api/cep/ai-inference/sessions/sessions.delete.md",
+  "metadata": true
+ },
+ {
+  "title": "sessions.events",
+  "description": "A session's event log, oldest first",
+  "kind": "docs",
+  "path": "docs/api/cep/ai-inference/sessions/sessions.events.md",
+  "metadata": true
+ },
+ {
+  "title": "sessions.export",
+  "description": "A session's events and cards, for an app's own store",
+  "kind": "docs",
+  "path": "docs/api/cep/ai-inference/sessions/sessions.export.md",
+  "metadata": true
+ },
+ {
+  "title": "sessions.getblob",
+  "description": "Bytes stored for a session, by reference",
+  "kind": "docs",
+  "path": "docs/api/cep/ai-inference/sessions/sessions.get_blob.md",
+  "metadata": true
+ },
+ {
+  "title": "sessions.grants",
+  "description": "Tools the user allowed for this session, with minutes left",
+  "kind": "docs",
+  "path": "docs/api/cep/ai-inference/sessions/sessions.grants.md",
+  "metadata": true
+ },
+ {
+  "title": "sessions.header",
+  "description": "A session's header: title, project, times, last seq and the app's own fields",
+  "kind": "docs",
+  "path": "docs/api/cep/ai-inference/sessions/sessions.header.md",
+  "metadata": true
+ },
+ {
+  "title": "sessions.import",
+  "description": "Gives back a session an app keeps itself (storage external), held in RAM only",
+  "kind": "docs",
+  "path": "docs/api/cep/ai-inference/sessions/sessions.import.md",
+  "metadata": true
+ },
+ {
+  "title": "sessions.index",
+  "description": "A session's cards (one per visible message, no text), episodes, tasks and graph",
+  "kind": "docs",
+  "path": "docs/api/cep/ai-inference/sessions/sessions.index.md",
+  "metadata": true
+ },
+ {
+  "title": "sessions.item",
+  "description": "The exact message behind a reference (m:)",
+  "kind": "docs",
+  "path": "docs/api/cep/ai-inference/sessions/sessions.item.md",
+  "metadata": true
+ },
+ {
+  "title": "sessions.list",
+  "description": "Stored sessions (their headers), most recently updated first",
+  "kind": "docs",
+  "path": "docs/api/cep/ai-inference/sessions/sessions.list.md",
+  "metadata": true
+ },
+ {
+  "title": "sessions.messages",
+  "description": "The app's messages of a session (newest version of each), oldest first; pages count from the end",
+  "kind": "docs",
+  "path": "docs/api/cep/ai-inference/sessions/sessions.messages.md",
+  "metadata": true
+ },
+ {
+  "title": "sessions.page",
+  "description": "A page of a session's events from the end, oldest first within the page",
+  "kind": "docs",
+  "path": "docs/api/cep/ai-inference/sessions/sessions.page.md",
+  "metadata": true
+ },
+ {
+  "title": "sessions.putblob",
+  "description": "Stores bytes for a session (an attachment) by content; the same bytes are stored once",
+  "kind": "docs",
+  "path": "docs/api/cep/ai-inference/sessions/sessions.put_blob.md",
+  "metadata": true
+ },
+ {
+  "title": "sessions.putmessages",
+  "description": "Saves the app's messages of a session: new and changed ones become new events; nothing is rewritten",
+  "kind": "docs",
+  "path": "docs/api/cep/ai-inference/sessions/sessions.put_messages.md",
+  "metadata": true
+ },
+ {
+  "title": "sessions.revokegrants",
+  "description": "Asks again for this session's tools (or one tool)",
+  "kind": "docs",
+  "path": "docs/api/cep/ai-inference/sessions/sessions.revoke_grants.md",
+  "metadata": true
+ },
+ {
+  "title": "sessions.search",
+  "description": "Messages of a session that fit a query, or text from the other sessions",
+  "kind": "docs",
+  "path": "docs/api/cep/ai-inference/sessions/sessions.search.md",
+  "metadata": true
+ },
+ {
+  "title": "sessions.setheader",
+  "description": "Creates or changes a session's header (title, project, the app's own fields)",
+  "kind": "docs",
+  "path": "docs/api/cep/ai-inference/sessions/sessions.set_header.md",
+  "metadata": true
+ },
+ {
   "title": "Filesystem & Workspace",
   "description": "Generated list of the Filesystem & Workspace CEP methods, from the Rust method registry.",
   "kind": "docs",
   "path": "docs/api/cep/filesystem/README.md",
+  "metadata": true
+ },
+ {
+  "title": "fs.choosefolder",
+  "description": "Opens the host folder picker and returns the chosen folder; the workspace stays as it is",
+  "kind": "docs",
+  "path": "docs/api/cep/filesystem/fs/fs.choose_folder.md",
   "metadata": true
  },
  {
@@ -459,6 +557,69 @@
   "description": "Writes exactly one of text or database64 to a file",
   "kind": "docs",
   "path": "docs/api/cep/filesystem/fs/fs.write.md",
+  "metadata": true
+ },
+ {
+  "title": "projects.create",
+  "description": "Creates a project with its own folder in the workspace",
+  "kind": "docs",
+  "path": "docs/api/cep/filesystem/projects/projects.create.md",
+  "metadata": true
+ },
+ {
+  "title": "projects.get",
+  "description": "One project by id",
+  "kind": "docs",
+  "path": "docs/api/cep/filesystem/projects/projects.get.md",
+  "metadata": true
+ },
+ {
+  "title": "projects.groups",
+  "description": "The Work page's groups",
+  "kind": "docs",
+  "path": "docs/api/cep/filesystem/projects/projects.groups.md",
+  "metadata": true
+ },
+ {
+  "title": "projects.link",
+  "description": "A folder as a project: the project that already has it, else a new linked project",
+  "kind": "docs",
+  "path": "docs/api/cep/filesystem/projects/projects.link.md",
+  "metadata": true
+ },
+ {
+  "title": "projects.list",
+  "description": "Projects of the workspace, newest change first",
+  "kind": "docs",
+  "path": "docs/api/cep/filesystem/projects/projects.list.md",
+  "metadata": true
+ },
+ {
+  "title": "projects.open",
+  "description": "Records that a project was opened (the IDE's recent folders) and returns it",
+  "kind": "docs",
+  "path": "docs/api/cep/filesystem/projects/projects.open.md",
+  "metadata": true
+ },
+ {
+  "title": "projects.remove",
+  "description": "Takes a project out of the list; no file is deleted (its project.json is renamed)",
+  "kind": "docs",
+  "path": "docs/api/cep/filesystem/projects/projects.remove.md",
+  "metadata": true
+ },
+ {
+  "title": "projects.setgroups",
+  "description": "Saves the Work page's groups (the whole list)",
+  "kind": "docs",
+  "path": "docs/api/cep/filesystem/projects/projects.set_groups.md",
+  "metadata": true
+ },
+ {
+  "title": "projects.update",
+  "description": "Renames a project or changes the app's fields; names the revision it read",
+  "kind": "docs",
+  "path": "docs/api/cep/filesystem/projects/projects.update.md",
   "metadata": true
  },
  {
@@ -623,6 +784,34 @@
   "metadata": true
  },
  {
+  "title": "activity.day",
+  "description": "The actions of one day, oldest first: model calls, tool steps, files, git commands, agent runs, sessions",
+  "kind": "docs",
+  "path": "docs/api/cep/system/activity/activity.day.md",
+  "metadata": true
+ },
+ {
+  "title": "activity.month",
+  "description": "Totals of one month: actions by kind, tokens and time per model, agent, tool, organisation, user and project, lines of code, commits and pushes",
+  "kind": "docs",
+  "path": "docs/api/cep/system/activity/activity.month.md",
+  "metadata": true
+ },
+ {
+  "title": "activity.overview",
+  "description": "All-time totals, the same fields as a month",
+  "kind": "docs",
+  "path": "docs/api/cep/system/activity/activity.overview.md",
+  "metadata": true
+ },
+ {
+  "title": "activity.rebuild",
+  "description": "Makes every month's totals and the overview again from the day files",
+  "kind": "docs",
+  "path": "docs/api/cep/system/activity/activity.rebuild.md",
+  "metadata": true
+ },
+ {
   "title": "config.get",
   "description": "The saved settings: one section, or all of them",
   "kind": "docs",
@@ -634,6 +823,55 @@
   "description": "Changes the given fields of one settings section; answers with the section as saved",
   "kind": "docs",
   "path": "docs/api/cep/system/config/config.set.md",
+  "metadata": true
+ },
+ {
+  "title": "orgs.addmember",
+  "description": "Adds a user to an organisation, or changes their role (admins)",
+  "kind": "docs",
+  "path": "docs/api/cep/system/orgs/orgs.add_member.md",
+  "metadata": true
+ },
+ {
+  "title": "orgs.create",
+  "description": "Makes an organisation; the caller is its owner and admin",
+  "kind": "docs",
+  "path": "docs/api/cep/system/orgs/orgs.create.md",
+  "metadata": true
+ },
+ {
+  "title": "orgs.delete",
+  "description": "Marks an organisation for deletion after its deleteafterdays setting (default 30) (admins); nothing is removed now, users and their other organisations stay",
+  "kind": "docs",
+  "path": "docs/api/cep/system/orgs/orgs.delete.md",
+  "metadata": true
+ },
+ {
+  "title": "orgs.get",
+  "description": "One organisation the caller belongs to, with its rules (AGENTS.md)",
+  "kind": "docs",
+  "path": "docs/api/cep/system/orgs/orgs.get.md",
+  "metadata": true
+ },
+ {
+  "title": "orgs.list",
+  "description": "Organisations the caller belongs to",
+  "kind": "docs",
+  "path": "docs/api/cep/system/orgs/orgs.list.md",
+  "metadata": true
+ },
+ {
+  "title": "orgs.removemember",
+  "description": "Takes a user out of an organisation (admins); their sessions stay theirs",
+  "kind": "docs",
+  "path": "docs/api/cep/system/orgs/orgs.remove_member.md",
+  "metadata": true
+ },
+ {
+  "title": "orgs.set",
+  "description": "Changes an organisation's name or rules (admins)",
+  "kind": "docs",
+  "path": "docs/api/cep/system/orgs/orgs.set.md",
   "metadata": true
  },
  {
@@ -651,10 +889,73 @@
   "metadata": true
  },
  {
+  "title": "storage.copy",
+  "description": "Copies sessions from one store to another and checks each copy, as a task (pull from a replica on a new machine)",
+  "kind": "docs",
+  "path": "docs/api/cep/system/storage/storage.copy.md",
+  "metadata": true
+ },
+ {
+  "title": "storage.removestore",
+  "description": "Removes a named session store from the settings (its data stays where it is)",
+  "kind": "docs",
+  "path": "docs/api/cep/system/storage/storage.remove_store.md",
+  "metadata": true
+ },
+ {
+  "title": "storage.sessionconfig",
+  "description": "Session stores and storage rules, secrets masked",
+  "kind": "docs",
+  "path": "docs/api/cep/system/storage/storage.session_config.md",
+  "metadata": true
+ },
+ {
+  "title": "storage.setrule",
+  "description": "Sets which stores keep sessions: the Engine default, one project's sessions or one session",
+  "kind": "docs",
+  "path": "docs/api/cep/system/storage/storage.set_rule.md",
+  "metadata": true
+ },
+ {
+  "title": "storage.setstore",
+  "description": "Adds or changes a named session store; it is connected once before it is saved",
+  "kind": "docs",
+  "path": "docs/api/cep/system/storage/storage.set_store.md",
+  "metadata": true
+ },
+ {
   "title": "storage.status",
   "description": "Temporary media storage usage",
   "kind": "docs",
   "path": "docs/api/cep/system/storage/storage.status.md",
+  "metadata": true
+ },
+ {
+  "title": "storage.switchprimary",
+  "description": "Copies every session to another store, checks the counts, then makes it the default primary, as a task",
+  "kind": "docs",
+  "path": "docs/api/cep/system/storage/storage.switch_primary.md",
+  "metadata": true
+ },
+ {
+  "title": "storage.syncnow",
+  "description": "Sends what waits for replicas and outboxes, and changed users, organisations and activity, now, as a task",
+  "kind": "docs",
+  "path": "docs/api/cep/system/storage/storage.sync_now.md",
+  "metadata": true
+ },
+ {
+  "title": "storage.syncstatus",
+  "description": "Where each replica stands, what waits in each outbox, and where users, organisations and activity stand in each database store",
+  "kind": "docs",
+  "path": "docs/api/cep/system/storage/storage.sync_status.md",
+  "metadata": true
+ },
+ {
+  "title": "storage.teststore",
+  "description": "Connects to a named store and does one read",
+  "kind": "docs",
+  "path": "docs/api/cep/system/storage/storage.test_store.md",
   "metadata": true
  },
  {
@@ -760,6 +1061,27 @@
   "description": "Removes an API key; with none left, API authentication turns off (as before)",
   "kind": "docs",
   "path": "docs/api/cep/system/tokens/tokens.revoke.md",
+  "metadata": true
+ },
+ {
+  "title": "users.list",
+  "description": "Every user this Engine knows",
+  "kind": "docs",
+  "path": "docs/api/cep/system/users/users.list.md",
+  "metadata": true
+ },
+ {
+  "title": "users.me",
+  "description": "The calling user and the organisations they belong to",
+  "kind": "docs",
+  "path": "docs/api/cep/system/users/users.me.md",
+  "metadata": true
+ },
+ {
+  "title": "users.switch",
+  "description": "Switches the organisation the caller works in (profile switch); new sessions go there",
+  "kind": "docs",
+  "path": "docs/api/cep/system/users/users.switch.md",
   "metadata": true
  },
  {
@@ -869,7 +1191,7 @@
  },
  {
   "title": "Cluaiz Automation",
-  "description": "Automation runs flows: files of steps that start on a trigger and use the Engine's tools, methods and models. Start page with links to every part.",
+  "description": "Automation runs automations: files of steps that start on a trigger and use the Engine's tools, methods and models. Start page with links to every part.",
   "kind": "docs",
   "path": "docs/automation/README.md",
   "metadata": true
@@ -889,92 +1211,92 @@
   "metadata": true
  },
  {
-  "title": "Flow examples",
-  "description": "Automation flows from one step to a large flow, ready to copy and adapt.",
+  "title": "Automation examples",
+  "description": "Automation automations from one step to a large automation, ready to copy and adapt.",
   "kind": "docs",
   "path": "docs/automation/examples.md",
   "metadata": true
  },
  {
-  "title": "Flow expressions",
-  "description": "JSON expressions that decide when, if, switch and until in a flow, and compute values: every operator.",
+  "title": "Automation expressions",
+  "description": "JSON expressions that decide when, if, switch and until in an automation, and compute values: every operator.",
   "kind": "docs",
   "path": "docs/automation/expressions.md",
   "metadata": true
  },
  {
-  "title": "The flow file",
-  "description": "The flow file format (JSON or YAML, one schema): its top-level fields and how Automation saves it.",
+  "title": "The automation file",
+  "description": "The automation file format (JSON or YAML, one schema): its top-level fields and how Automation saves it.",
   "kind": "docs",
   "path": "docs/automation/file.md",
   "metadata": true
  },
  {
-  "title": "Automation guide: your first flows",
-  "description": "Step by step: write, check and run your first Automation flows.",
+  "title": "Automation guide: your first automations",
+  "description": "Step by step: write, check and run your first Automation automations.",
   "kind": "docs",
   "path": "docs/automation/guide.md",
   "metadata": true
  },
  {
   "title": "Automation limits and concurrency",
-  "description": "The settings that cap runs, steps, time and parallel work for every flow.",
+  "description": "The settings that cap runs, steps, time and parallel work for every automation.",
   "kind": "docs",
   "path": "docs/automation/limits.md",
   "metadata": true
  },
  {
   "title": "Automation methods",
-  "description": "The methods applications use to save, check, run and read flows.",
+  "description": "The methods applications use to save, check, run and read automations.",
   "kind": "docs",
   "path": "docs/automation/methods/README.md",
   "metadata": true
  },
  {
   "title": "automations.disable",
-  "description": "Turns a flow's triggers off; runs in progress go on unless cancelled",
+  "description": "Turns an automation's triggers off; runs in progress go on unless cancelled",
   "kind": "docs",
   "path": "docs/automation/methods/automations.disable.md",
   "metadata": true
  },
  {
   "title": "automations.draft",
-  "description": "Writes a flow from a description, using only what is installed; checks it and can test it; does not save",
+  "description": "Writes an automation from a description, using only what is installed; checks it and can test it; does not save",
   "kind": "docs",
   "path": "docs/automation/methods/automations.draft.md",
   "metadata": true
  },
  {
   "title": "automations.enable",
-  "description": "Turns a flow's triggers on; confirms new permissions of a changed file",
+  "description": "Turns an automation's triggers on; confirms new permissions of a changed file",
   "kind": "docs",
   "path": "docs/automation/methods/automations.enable.md",
   "metadata": true
  },
  {
   "title": "automations.explain",
-  "description": "A flow in plain words: what starts it, what each step does, what it may touch",
+  "description": "An automation in plain words: what starts it, what each step does, what it may touch",
   "kind": "docs",
   "path": "docs/automation/methods/automations.explain.md",
   "metadata": true
  },
  {
   "title": "automations.fix",
-  "description": "Proposes a change to a flow from a failed run or from validation problems; does not save",
+  "description": "Proposes a change to an automation from a failed run or from validation problems; does not save",
   "kind": "docs",
   "path": "docs/automation/methods/automations.fix.md",
   "metadata": true
  },
  {
   "title": "automations.get",
-  "description": "One flow: its summary, its file as text and as JSON, and its triggers' state",
+  "description": "One automation: its summary, its file as text and as JSON, and its triggers' state",
   "kind": "docs",
   "path": "docs/automation/methods/automations.get.md",
   "metadata": true
  },
  {
   "title": "automations.list",
-  "description": "The flows of the project and the user, with their state and last run",
+  "description": "The automations of the project and the user, with their state and last run",
   "kind": "docs",
   "path": "docs/automation/methods/automations.list.md",
   "metadata": true
@@ -988,13 +1310,13 @@
  },
  {
   "title": "automations.remove",
-  "description": "Removes a flow file, and its runs unless kept",
+  "description": "Removes an automation file, and its runs unless kept",
   "kind": "docs",
   "path": "docs/automation/methods/automations.remove.md",
   "metadata": true
  },
  {
-  "title": "flows.rerunfrom",
+  "title": "automations.rerunfrom",
   "description": "Starts a new run that reuses the outputs before one step of an earlier run and runs from that step",
   "kind": "docs",
   "path": "docs/automation/methods/automations.rerun_from.md",
@@ -1002,13 +1324,13 @@
  },
  {
   "title": "automations.run",
-  "description": "Starts a run of a flow (a task): by hand, as a test with sample data, or without side effects",
+  "description": "Starts a run of an automation (a task): by hand, as a test with sample data, or without side effects",
   "kind": "docs",
   "path": "docs/automation/methods/automations.run.md",
   "metadata": true
  },
  {
-  "title": "flows.runget",
+  "title": "automations.runget",
   "description": "One run with its trigger data and every step's record: input, output, attempts, tokens",
   "kind": "docs",
   "path": "docs/automation/methods/automations.run_get.md",
@@ -1016,41 +1338,41 @@
  },
  {
   "title": "automations.runs",
-  "description": "Runs of one flow or of all flows, newest first, page by page",
+  "description": "Runs of one automation or of all automations, newest first, page by page",
   "kind": "docs",
   "path": "docs/automation/methods/automations.runs.md",
   "metadata": true
  },
  {
   "title": "automations.save",
-  "description": "Saves a new flow, or replaces one; asks the owner to confirm the permissions it needs",
+  "description": "Saves a new automation, or replaces one; asks the owner to confirm the permissions it needs",
   "kind": "docs",
   "path": "docs/automation/methods/automations.save.md",
   "metadata": true
  },
  {
   "title": "automations.schema",
-  "description": "The JSON Schema of the flow file, for editors, applications and models",
+  "description": "The JSON Schema of the automation file, for editors, applications and models",
   "kind": "docs",
   "path": "docs/automation/methods/automations.schema.md",
   "metadata": true
  },
  {
   "title": "automations.validate",
-  "description": "Checks a flow without saving it: problems with their place in the file, the permissions it needs, and the flow with defaults filled in",
+  "description": "Checks an automation without saving it: problems with their place in the file, the permissions it needs, and the automation with defaults filled in",
   "kind": "docs",
   "path": "docs/automation/methods/automations.validate.md",
   "metadata": true
  },
  {
   "title": "Automation permissions and security",
-  "description": "A flow may do only what it lists, and what it lists is confirmed: how flow permissions work.",
+  "description": "An automation may do only what it lists, and what it lists is confirmed: how automation permissions work.",
   "kind": "docs",
   "path": "docs/automation/permissions.md",
   "metadata": true
  },
  {
-  "title": "Flow references",
+  "title": "Automation references",
   "description": "How a reference reads a value from a run's context (inputs, steps, trigger).",
   "kind": "docs",
   "path": "docs/automation/references.md",
@@ -1058,14 +1380,14 @@
  },
  {
   "title": "Runs and records",
-  "description": "The shape of a flow run record returned by automations.runs, flows.runget and a automations.run task.",
+  "description": "The shape of an automation run record returned by automations.runs, automations.runget and a automations.run task.",
   "kind": "docs",
   "path": "docs/automation/runs.md",
   "metadata": true
  },
  {
-  "title": "Flow steps",
-  "description": "Every step kind of a flow and the fields all steps share.",
+  "title": "Automation steps",
+  "description": "Every step kind of an automation and the fields all steps share.",
   "kind": "docs",
   "path": "docs/automation/steps/README.md",
   "metadata": true
@@ -1079,7 +1401,7 @@
  },
  {
   "title": "Step approve: a person's yes or no",
-  "description": "The approve step: the flow waits for a person to approve or reject, like chat and tool approvals.",
+  "description": "The approve step: the automation waits for a person to approve or reject, like chat and tool approvals.",
   "kind": "docs",
   "path": "docs/automation/steps/approve.md",
   "metadata": true
@@ -1114,7 +1436,7 @@
  },
  {
   "title": "Steps emit, return, fail",
-  "description": "Send an event other flows can start on or wait for, end a flow with a value, or fail it on purpose.",
+  "description": "Send an event other automations can start on or wait for, end an automation with a value, or fail it on purpose.",
   "kind": "docs",
   "path": "docs/automation/steps/emit-return-fail.md",
   "metadata": true
@@ -1141,8 +1463,8 @@
   "metadata": true
  },
  {
-  "title": "Step run: another flow",
-  "description": "The run step: starts another saved flow with inputs and keeps its result.",
+  "title": "Step run: another automation",
+  "description": "The run step: starts another saved automation with inputs and keeps its result.",
   "kind": "docs",
   "path": "docs/automation/steps/run.md",
   "metadata": true
@@ -1176,14 +1498,14 @@
   "metadata": true
  },
  {
-  "title": "Flow triggers",
-  "description": "What starts a flow: time, file, webhook, event or call triggers and their fields.",
+  "title": "Automation triggers",
+  "description": "What starts an automation: time, file, webhook, event or call triggers and their fields.",
   "kind": "docs",
   "path": "docs/automation/triggers.md",
   "metadata": true
  },
  {
-  "title": "Flow validation",
+  "title": "Automation validation",
   "description": "What automations.validate and automations.save check, and the errors and warnings they return.",
   "kind": "docs",
   "path": "docs/automation/validation.md",
@@ -1191,7 +1513,7 @@
  },
  {
   "title": "POST",
-  "description": "Starts a flow from an outside service (a webhook), proved by the flow's secret",
+  "description": "Starts an automation from an outside service (a webhook), proved by the automation's secret",
   "kind": "docs",
   "path": "docs/automation/webhooks.md",
   "metadata": true
@@ -1387,7 +1709,7 @@
  },
  {
   "title": "Automation reference",
-  "description": "One-page reference of Automation: flow file, steps, triggers, expressions, methods and limits.",
+  "description": "One-page reference of Automation: automation file, steps, triggers, expressions, methods and limits.",
   "kind": "docs",
   "path": "docs/reference/automation.md",
   "metadata": true
@@ -1492,7 +1814,7 @@
  },
  {
   "title": "agents/src/memory",
-  "description": "Chat memory on disk without a database: event logs, durable notes, embeddings of notes and facts, execution records with secrets removed.",
+  "description": "Session memory: event logs in files or any configured store (SQL, document databases, plugins), the App's message view, durable notes, embeddings, execution records with secrets removed.",
   "kind": "readme",
   "path": "agents/src/memory/README.md",
   "metadata": true
@@ -1576,7 +1898,7 @@
  },
  {
   "title": "automation",
-  "description": "Cluaiz Automation, a layer outside the Engine: runs flows of steps that use the Engine's tools, methods and models.",
+  "description": "Cluaiz Automation, a layer outside the Engine: runs automations of steps that use the Engine's tools, methods and models.",
   "kind": "readme",
   "path": "automation/README.md",
   "metadata": true

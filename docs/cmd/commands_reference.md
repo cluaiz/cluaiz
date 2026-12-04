@@ -200,7 +200,7 @@ cluaiz config set optimization.n_gpu_layers auto
 | `cluaiz automation fix <run-id>` | A model proposes a corrected automation for a failed run; nothing is saved |
 | `cluaiz automation nodes [query]` | What steps can use here: installed tools and methods |
 
-The [Automation guide](../automation/guide.md) explains flows step by step.
+The [Automation guide](../automation/guide.md) explains automations step by step.
 
 ---
 

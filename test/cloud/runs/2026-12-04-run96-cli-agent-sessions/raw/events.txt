@@ -1,0 +1,9 @@
+1 app.message  {"user": "u_owner"}
+2 app.message  {"agent": "main", "model": "Qwen3-4B-Q4_K_M.gguf"}
+3 app.message  {"agent": "main", "model": "Qwen3-4B-Q4_K_M.gguf"}
+4 app.message  {"agent": "main", "model": "Qwen3-4B-Q4_K_M.gguf"}
+5 app.message  {"agent": "main", "model": "Qwen3-4B-Q4_K_M.gguf"}
+6 tool_call write_file {"agent": "main", "model": "Qwen3-4B-Q4_K_M.gguf"}
+7 tool_result write_file {"agent": "main", "model": "Qwen3-4B-Q4_K_M.gguf"}
+8 tool_call run_command {"agent": "main", "model": "Qwen3-4B-Q4_K_M.gguf"}
+9 tool_result run_command {"agent": "main", "model": "Qwen3-4B-Q4_K_M.gguf"}

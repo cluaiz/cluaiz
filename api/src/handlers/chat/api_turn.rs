@@ -423,7 +423,7 @@ impl cluaiz_agents::turn::Agent for ApiTurn<'_> {
         // Human-in-the-loop approval gate; searching other chats asks first (policy cross_chat: ask)
         let assessment = if let Some(automation) = &extension {
             // A strict chat asks before every automation; other modes keep the automation's own confirm rule
-            super::authorize::Assessment { requires_approval: automation.confirm || ctx.approval_mode == "strict", capabilities: vec!["flow:run".to_string()] }
+            super::authorize::Assessment { requires_approval: automation.confirm || ctx.approval_mode == "strict", capabilities: vec!["automation:run".to_string()] }
         } else if is_meta_tool
             && super::recall::needs_cross_chat_approval(meta_name, &meta_payload, ctx.chat_id.as_deref())
         {

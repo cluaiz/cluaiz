@@ -161,27 +161,31 @@ pub fn rebuild() -> Result<u64> {
     Ok(lines)
 }
 
-/// The activity of a git command run by a tool: `git commit` or `git push` when the command is one
-pub fn git_command(command: &str) -> Option<&'static str> {
-    let words: Vec<&str> = command.split_whitespace().collect();
-    let at = words.iter().position(|w| *w == "git")?;
-    // `git -C dir commit …`: the first word after git that is not an option or its value
-    let mut rest = words[at + 1..].iter();
-    while let Some(word) = rest.next() {
-        if *word == "-C" || *word == "-c" {
-            rest.next();
-            continue;
+/// The git activity of a command run by a tool: each `git commit` and `git push` it holds, in order,
+/// also after other commands (`git add a; git commit -m x; git push`)
+pub fn git_commands(command: &str) -> Vec<&'static str> {
+    let words: Vec<&str> = command.split_whitespace().map(|w| w.trim_matches(|c| c == ';' || c == '&' || c == '|')).collect();
+    let mut found = Vec::new();
+    for at in words.iter().enumerate().filter(|(_, w)| **w == "git").map(|(i, _)| i) {
+        // `git -C dir commit …`: the first word after git that is not an option or its value
+        let mut rest = words[at + 1..].iter();
+        while let Some(word) = rest.next() {
+            if *word == "-C" || *word == "-c" {
+                rest.next();
+                continue;
+            }
+            if word.starts_with('-') {
+                continue;
+            }
+            match *word {
+                "push" => found.push("git push"),
+                "commit" => found.push("git commit"),
+                _ => {}
+            }
+            break;
         }
-        if word.starts_with('-') {
-            continue;
-        }
-        return match *word {
-            "commit" => Some("git commit"),
-            "push" => Some("git push"),
-            _ => None,
-        };
     }
-    None
+    found
 }
 
 #[cfg(test)]
@@ -208,9 +212,11 @@ mod tests {
         assert_eq!(rebuild().unwrap(), 4);
         assert_eq!(overview()["input_tokens"], 150);
         assert_eq!(overview()["first"], "2026-12-03T10:00:00.000Z");
-        assert_eq!(git_command("git -C repo commit -m x"), Some("git commit"));
-        assert_eq!(git_command("cd a && git push origin main"), Some("git push"));
-        assert_eq!(git_command("git status"), None);
+        assert_eq!(git_commands("git -C repo commit -m x"), ["git commit"]);
+        assert_eq!(git_commands("cd a && git push origin main"), ["git push"]);
+        assert!(git_commands("git status").is_empty());
+        assert_eq!(git_commands("git add a.txt; git commit -m x"), ["git commit"]);
+        assert_eq!(git_commands("git add . && git commit -m x && git push"), ["git commit", "git push"]);
         let _ = std::fs::remove_dir_all(home);
     }
 }

@@ -122,8 +122,8 @@ impl ApprovalStore {
         self.request_for(principal, method, digest, target, None)
     }
 
-    /// A new pending approval, open for `ttl` (at most 90 days) instead of the usual time: a
-    /// flow's `approve` step may wait hours or days for the user
+    /// A new pending approval, open for `ttl` (at most 90 days) instead of the usual time:
+    /// an automation's `approve` step may wait hours or days for the user
     pub fn request_for(&self, principal: &str, method: &str, digest: [u8; 32], target: &str, ttl: Option<Duration>) -> Approval {
         let now = now_ms();
         let ttl = ttl.unwrap_or(self.ttl).min(MAX_TTL);
@@ -238,11 +238,11 @@ mod tests {
     fn test_one_approval_may_stay_open_longer() {
         let store = ApprovalStore::new(Duration::from_millis(0));
         let digest = params_digest(&json!({}));
-        let quick = store.request("flow:f", "automations.run", digest, "x");
-        let long = store.request_for("flow:f", "automations.run", digest, "x", Some(Duration::from_secs(4 * 3600)));
+        let quick = store.request("automation:f", "automations.run", digest, "x");
+        let long = store.request_for("automation:f", "automations.run", digest, "x", Some(Duration::from_secs(4 * 3600)));
         assert!(store.decide(&quick.id, true, None).is_err(), "the usual time has passed");
         assert!(store.decide(&long.id, true, None).is_ok());
-        let capped = store.request_for("flow:f", "automations.run", digest, "x", Some(Duration::from_secs(400 * 24 * 3600)));
+        let capped = store.request_for("automation:f", "automations.run", digest, "x", Some(Duration::from_secs(400 * 24 * 3600)));
         assert!(capped.expires_ms - now_ms() <= MAX_TTL.as_millis() as u64);
     }
 

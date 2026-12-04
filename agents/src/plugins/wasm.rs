@@ -33,7 +33,7 @@ pub fn run_file(path: &Path, payload: &[u8], max_memory_mb: Option<u64>, net: Ne
     run(&std::fs::read(path)?, payload, max_memory_mb, net)
 }
 
-/// What one module call may use (a flow's `code` step names its own)
+/// What one module call may use (an automation's `code` step names its own)
 #[derive(Debug, Clone)]
 pub struct Budget {
     /// The exported function: `(ptr, len) -> (answer_ptr << 32) | answer_len`

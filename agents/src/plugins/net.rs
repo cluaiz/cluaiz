@@ -88,7 +88,7 @@ impl NetAccess {
         access
     }
 
-    /// For a flow's `code` step: only these hosts (`permissions.network`), no secrets or settings
+    /// For an automation's `code` step: only these hosts (`permissions.network`), no secrets or settings
     pub fn for_hosts(hosts: Vec<String>) -> Self {
         let mut access = Self::none();
         // Every request is checked against `hosts`; an empty list reaches nothing
@@ -157,7 +157,7 @@ impl NetAccess {
 
         for _ in 0..=MAX_REDIRECTS {
             if !self.host_allowed(&url) {
-                return refuse("no_permission", format!("{} is not in the flow's permissions.network", url.host_str().unwrap_or_default()));
+                return refuse("no_permission", format!("{} is not in the automation's permissions.network", url.host_str().unwrap_or_default()));
             }
             let addresses = check_target(&url, trusted.as_ref())?;
             let client = client(&url, &addresses, timeout)?;

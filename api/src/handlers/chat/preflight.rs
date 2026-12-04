@@ -953,7 +953,7 @@ impl PreparedChatContext {
             let earlier = ledger.as_ref().map(|saved| saved.offered_automations.clone()).unwrap_or_default();
             let (offered, schemas) = super::automations::offer(state, &initial_user_query, previous_user_query.as_deref(), &earlier).await;
             if !offered.is_empty() {
-                tracing::info!("🧩 [Flows] offered for this message: {:?}", offered.iter().map(|o| o.tool.as_str()).collect::<Vec<_>>());
+                tracing::info!("🧩 [Automations] offered for this message: {:?}", offered.iter().map(|o| o.tool.as_str()).collect::<Vec<_>>());
                 if let Some(line) = super::automations::hint(&offered) {
                     hint_lines.push_str(&format!("{}\n", line));
                 }

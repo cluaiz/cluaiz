@@ -229,10 +229,9 @@ pub fn record_activity(ctx: &PreparedChatContext, session_id: Option<&str>, repo
         for path in records::files_touched(&args) {
             activity::record(with(json!({ "kind": "file_change", "tool": step.name, "path": path })));
         }
-        if let Some(command) = args.get("command").and_then(Value::as_str).and_then(activity::git_command) {
-            if !failed {
-                activity::record(with(json!({ "kind": "command", "tool": step.name, "command": command })));
-            }
+        let commands = args.get("command").and_then(Value::as_str).map(activity::git_commands).unwrap_or_default();
+        for command in commands.into_iter().filter(|_| !failed) {
+            activity::record(with(json!({ "kind": "command", "tool": step.name, "command": command })));
         }
     }
 }

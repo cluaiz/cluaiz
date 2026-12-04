@@ -34,7 +34,7 @@ Every morning at 9: search, summarise with a model, send the summary.
 
 ## Contents
 
-- [How an automation works](#how-a-automation-works)
+- [How an automation works](#how-an-automation-works)
 - [Ways to build one](#ways-to-build-one)
 - [The pieces](#the-pieces)
 - [Data between steps](#data-between-steps)

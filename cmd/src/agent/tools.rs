@@ -204,10 +204,10 @@ impl Tools {
         // An automation that asks first and that nobody can approve in this run is not offered (as for
         // installed tools): the model would only be refused
         let mut automations = super::automations::load().await;
-        automations.retain(|f| !f.confirm || self.can_be_allowed(&format!("flow:{}", f.name)));
+        automations.retain(|f| !f.confirm || self.can_be_allowed(&format!("automation:{}", f.name)));
         self.automations = automations;
         if !self.automations.is_empty() {
-            self.display.emit(Event::Message("Flows".into(), format!("{} saved flow(s) offered as tools: {}", self.automations.len(), self.automations.iter().map(|f| f.name.as_str()).collect::<Vec<_>>().join(", "))));
+            self.display.emit(Event::Message("Automations".into(), format!("{} automation(s) offered as tools: {}", self.automations.len(), self.automations.iter().map(|f| f.name.as_str()).collect::<Vec<_>>().join(", "))));
         }
         if !waiting.is_empty() {
             self.display.emit(Event::Message(
@@ -300,13 +300,13 @@ impl Tools {
     /// One call of a saved automation, on the running server; asked first when the automation says so
     async fn run_automation(&mut self, function: &str, arguments: &Value) -> Result<(String, String), String> {
         let Some(automation) = self.automations.iter().find(|f| f.function == function).cloned() else {
-            return Err(format!("there is no flow {function}"));
+            return Err(format!("there is no automation {function}"));
         };
         if automation.confirm {
-            self.ask(&format!("flow:{}", automation.name), &format!("flow {}\narguments: {arguments}", automation.name))?;
+            self.ask(&format!("automation:{}", automation.name), &format!("automation {}\narguments: {arguments}", automation.name))?;
         }
         let output = super::automations::run(&automation, arguments).await?;
-        Ok((format!("flow {}: {} characters", automation.name, output.len()), output))
+        Ok((format!("automation {}: {} characters", automation.name, output.len()), output))
     }
 
     /// One call of an installed skill, plugin or MCP tool, asked first like a command

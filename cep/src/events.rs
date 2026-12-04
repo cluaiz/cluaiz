@@ -1,6 +1,6 @@
 //! Engine events: short notices that something happened (a task ended, an approval was asked or
 //! answered, a tool was installed, a model load moved a step). Layers outside the Engine subscribe
-//! to them; Automation starts flows on them. Events carry ids and names, never content (no chat
+//! to them; Automation starts automations on them. Events carry ids and names, never content (no chat
 //! text, no file data).
 //!
 //! Two ways to read them:

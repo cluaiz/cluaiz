@@ -37,6 +37,9 @@ struct Shared {
     last_error: Mutex<Option<String>>,
     last_sent: Mutex<Option<String>>,
     down_until: Mutex<Option<std::time::Instant>>,
+    /// Per session: how many times it was deleted here. A send that read the queue before a delete
+    /// sees the number change and does not keep what it sent
+    deletes: Mutex<HashMap<String, u64>>,
 }
 
 pub struct Outbox {
@@ -62,6 +65,7 @@ impl Outbox {
             last_error: Mutex::new(None),
             last_sent: Mutex::new(None),
             down_until: Mutex::new(None),
+            deletes: Mutex::new(HashMap::new()),
         });
         let weak = Arc::downgrade(&shared);
         std::thread::Builder::new().name("cluaiz-outbox".into()).spawn(move || sender(weak)).expect("outbox thread");
@@ -166,31 +170,44 @@ impl Shared {
         self.dir.join("blobs").join(hex)
     }
 
+    fn deletes(&self, session: &str) -> u64 {
+        self.deletes.lock().unwrap_or_else(|e| e.into_inner()).get(session).copied().unwrap_or(0)
+    }
+
     /// Sends one session's queue; returns how many events went out
     fn send_session(&self, session: &str) -> Result<usize> {
-        let pending = self.pending(session)?;
+        let (pending, deletes) = {
+            let lock = self.lock(session);
+            let _guard = lock.lock().unwrap_or_else(|e| e.into_inner());
+            (self.pending(session)?, self.deletes(session))
+        };
         if pending.is_empty() {
             return Ok(0);
         }
-        for event in &pending {
-            for reference in blob_refs(event) {
-                let path = self.blob_path(blob_hex(&reference)?);
-                if let Ok(bytes) = std::fs::read(&path) {
-                    self.remote.put_blob(session, &bytes)?;
+        let sent = (|| -> Result<()> {
+            for event in &pending {
+                for reference in blob_refs(event) {
+                    let path = self.blob_path(blob_hex(&reference)?);
+                    if let Ok(bytes) = std::fs::read(&path) {
+                        self.remote.put_blob(session, &bytes)?;
+                    }
                 }
             }
-        }
-        self.remote.put_events(session, pending.clone())?;
-        self.remote.sync(session)?;
+            self.remote.put_events(session, pending.clone())?;
+            self.remote.sync(session)
+        })();
         let sent_to = pending.last().map_or(0, |e| e.seq);
         // Under the session's lock: keep what was queued while sending
         let lock = self.lock(session);
         let _guard = lock.lock().unwrap_or_else(|e| e.into_inner());
-        // Deleted while it was being sent: what was sent goes too
-        if !self.session_dir(session).join("session").is_file() {
+        // Deleted while it was being sent (and maybe started again): what was sent goes too, and a
+        // new queue of it is sent on the next pass. A failure of such a stale send is not a store
+        // that is down
+        if self.deletes(session) != deletes || !self.session_dir(session).join("session").is_file() {
             self.remote.delete_session(session)?;
             return Ok(0);
         }
+        sent?;
         let left: Vec<Event> = self.pending(session)?.into_iter().filter(|e| e.seq > sent_to).collect();
         if left.is_empty() {
             let _ = std::fs::remove_file(self.session_dir(session).join("pending.jsonl"));
@@ -352,6 +369,7 @@ impl EventStore for Outbox {
         let lock = self.shared.lock(session);
         let mut guard = lock.lock().unwrap_or_else(|e| e.into_inner());
         let _ = std::fs::remove_dir_all(self.shared.session_dir(session));
+        *self.shared.deletes.lock().unwrap_or_else(|e| e.into_inner()).entry(session.to_string()).or_default() += 1;
         *guard = None;
         self.shared.remote.delete_session(session)
     }

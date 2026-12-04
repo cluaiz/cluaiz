@@ -71,11 +71,11 @@
         ]
       },
       {
-        "group": "Your first flow",
+        "group": "Your first automation",
         "pages": [
           {
             "slug": "automation-guide",
-            "title": "🧭 Your First Flows",
+            "title": "🧭 Your First Automations",
             "file_path": "docs/automation/guide.md"
           },
           {
@@ -85,7 +85,7 @@
           },
           {
             "slug": "automation-examples",
-            "title": "📋 Flow Examples",
+            "title": "📋 Automation Examples",
             "file_path": "docs/automation/examples.md"
           }
         ]
@@ -142,11 +142,11 @@
         ]
       },
       {
-        "group": "Flows",
+        "group": "Automations",
         "pages": [
           {
             "slug": "automation-file",
-            "title": "📄 The Flow File",
+            "title": "📄 The Automation File",
             "file_path": "docs/automation/file.md"
           },
           {
@@ -267,7 +267,7 @@
         ]
       },
       {
-        "group": "Running Flows",
+        "group": "Running Automations",
         "pages": [
           {
             "slug": "automation-runs",
@@ -1293,82 +1293,82 @@
             "file_path": "docs/automation/methods/README.md"
           },
           {
-            "slug": "cep-flows-disable",
+            "slug": "cep-automations-disable",
             "title": "automations.disable",
             "file_path": "docs/automation/methods/automations.disable.md"
           },
           {
-            "slug": "cep-flows-draft",
+            "slug": "cep-automations-draft",
             "title": "automations.draft",
             "file_path": "docs/automation/methods/automations.draft.md"
           },
           {
-            "slug": "cep-flows-enable",
+            "slug": "cep-automations-enable",
             "title": "automations.enable",
             "file_path": "docs/automation/methods/automations.enable.md"
           },
           {
-            "slug": "cep-flows-explain",
+            "slug": "cep-automations-explain",
             "title": "automations.explain",
             "file_path": "docs/automation/methods/automations.explain.md"
           },
           {
-            "slug": "cep-flows-fix",
+            "slug": "cep-automations-fix",
             "title": "automations.fix",
             "file_path": "docs/automation/methods/automations.fix.md"
           },
           {
-            "slug": "cep-flows-get",
+            "slug": "cep-automations-get",
             "title": "automations.get",
             "file_path": "docs/automation/methods/automations.get.md"
           },
           {
-            "slug": "cep-flows-list",
+            "slug": "cep-automations-list",
             "title": "automations.list",
             "file_path": "docs/automation/methods/automations.list.md"
           },
           {
-            "slug": "cep-flows-nodes",
+            "slug": "cep-automations-nodes",
             "title": "automations.nodes",
             "file_path": "docs/automation/methods/automations.nodes.md"
           },
           {
-            "slug": "cep-flows-remove",
+            "slug": "cep-automations-remove",
             "title": "automations.remove",
             "file_path": "docs/automation/methods/automations.remove.md"
           },
           {
-            "slug": "cep-flows-rerun-from",
+            "slug": "cep-automations-rerun-from",
             "title": "automations.rerun_from",
             "file_path": "docs/automation/methods/automations.rerun_from.md"
           },
           {
-            "slug": "cep-flows-run",
+            "slug": "cep-automations-run",
             "title": "automations.run",
             "file_path": "docs/automation/methods/automations.run.md"
           },
           {
-            "slug": "cep-flows-run-get",
+            "slug": "cep-automations-run-get",
             "title": "automations.run_get",
             "file_path": "docs/automation/methods/automations.run_get.md"
           },
           {
-            "slug": "cep-flows-runs",
+            "slug": "cep-automations-runs",
             "title": "automations.runs",
             "file_path": "docs/automation/methods/automations.runs.md"
           },
           {
-            "slug": "cep-flows-save",
+            "slug": "cep-automations-save",
             "title": "automations.save",
             "file_path": "docs/automation/methods/automations.save.md"
           },
           {
-            "slug": "cep-flows-schema",
+            "slug": "cep-automations-schema",
             "title": "automations.schema",
             "file_path": "docs/automation/methods/automations.schema.md"
           },
           {
-            "slug": "cep-flows-validate",
+            "slug": "cep-automations-validate",
             "title": "automations.validate",
             "file_path": "docs/automation/methods/automations.validate.md"
           }

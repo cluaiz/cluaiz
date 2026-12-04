@@ -3,7 +3,7 @@ description: The event log the Engine keeps for every session with a session_id 
 
 # Sessions (`sessions.*`)
 
-The Engine keeps an event log for every session sent with a `session_id` (and not `temporary_chat`), and builds a Chat Map from it: one card per message, episodes, open tasks and a graph. Recall in a session, and the `sessions.*` methods, read them. The chat request side is in [Chat Completions](../../../inference/chat_completions.md#session-event-log).
+The Engine keeps an event log for every session sent with a `session_id` (and not `temporary_chat`), and builds a Chat Map from it: one card per message, episodes, open tasks and a graph. Recall in a session, and the `sessions.*` methods, read them. The chat request side is in [Chat Completions](../../../inference/chat_completions.md#chat-event-log).
 
 ```mermaid
 flowchart LR
