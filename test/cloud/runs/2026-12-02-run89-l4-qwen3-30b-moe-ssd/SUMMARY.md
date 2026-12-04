@@ -111,8 +111,9 @@ Second try (`demo-4-prompts/`), no reload in either Cluaiz take (no "Model unloa
 | long | 33.7 s, 13.32 / 33.8 s, 13.47 | 35.1 s, 17.32 / 34.8 s, 17.59 | 1.30x |
 
 Load: llama-server 109 s, cluaiz serve 129-130 s (`loads.txt`). The whole four-prompt sequence ends after about
-134 s for Cluaiz and 165 s for llama.cpp (video lengths). Videos (not in the repository):
-`take1-llamacpp-vs-cluaiz-4-prompts.mp4`, `take2-...`.
+134 s for Cluaiz and 165 s for llama.cpp (video lengths). Take 1 is in the repository as a greyscale GIF
+(4 fps): `test/benchmarks/assets/ssd-streaming-moe/run89-llamacpp-vs-cluaiz-4-prompts.gif`. The MP4 files
+(`take1-llamacpp-vs-cluaiz-4-prompts.mp4`, `take2-...`) are not in the repository.
 
 ## 5. Laptop: the same four-prompt recording on Windows (2026-12-03)
 

@@ -16,6 +16,13 @@ llama.cpp with the same placement and MoE cache** and 1.41-2.23x faster than its
 prompts, median of 3); pp512 0.89x. In side-by-side recordings of one answer after a short warm-up, Cluaiz shows
 the first token 5-7 s earlier and finishes first, but generates at 0.83-0.94x of llama.cpp's rate.
 
+Recording of the run 89 serve test itself (second L4 VM, section 4 of the run report): one load, then the code,
+chat, list and long prompts in order, llama.cpp with the same placement and MoE cache on the left, Cluaiz 0.2.0
+defaults on the right, real time (165 s). Cluaiz generates 1.17-1.41x faster on all four prompts and finishes
+the sequence about 31 s earlier.
+
+![llama.cpp (left) and Cluaiz (right), four prompts, Qwen3-30B-A3B on an L4 with 8 GB VRAM free and 12 GB RAM](assets/ssd-streaming-moe/run89-llamacpp-vs-cluaiz-4-prompts.gif)
+
 ```mermaid
 xychart-beta
     title "Generation t/s, Qwen3.6 35B A3B, L4 8 GB VRAM, 12 GB RAM (run 48, median of 3)"
