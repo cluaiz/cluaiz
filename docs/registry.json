@@ -487,6 +487,11 @@
             "file_path": "docs/api/cep/ai-inference/sessions/sessions.list.md"
           },
           {
+            "slug": "cep-sessions-create",
+            "title": "sessions.create",
+            "file_path": "docs/api/cep/ai-inference/sessions/sessions.create.md"
+          },
+          {
             "slug": "cep-memory-delete",
             "title": "sessions.delete",
             "file_path": "docs/api/cep/ai-inference/sessions/sessions.delete.md"

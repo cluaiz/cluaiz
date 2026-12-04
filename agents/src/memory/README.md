@@ -40,6 +40,11 @@ Postgres, MySQL, MongoDB or a store plugin instead, with the same code paths (se
   routes.json                      session id -> project id
 ```
 
+A chat's id is made by the Engine (`new_session_id()`, CEP `sessions.create`): `s_20261204_101500_k3p9`
+is its start time and four random letters or digits. Agent sessions keep their path ids
+(`<chat-id>/agents/<name>`). Chat requests, `sessions.put_messages` and `agents.set` still accept an id
+the client made and create its folder (run 101); refusing those is not decided yet.
+
 Users, organisations and sessions are separate lists. A session names its owner and organisation in
 `session.json`, so deleting an organisation never removes everything in one step, and one user's
 sessions never reach another user.
@@ -114,7 +119,7 @@ Details are in `backends/` under [Files](#files).
 
 | File | What it gives |
 |---|---|
-| `mod.rs` | `memory_root()` (`<CLUAIZ_HOME>/memory`), `session_stem(id)` (safe folder name), `all_sessions(project)`, re-exports |
+| `mod.rs` | `new_session_id()` (the only place session ids are made: `s_<yyyymmdd>_<hhmmss>_<4 random lowercase letters or digits>`; CEP `sessions.create` and the terminal agent use it), `memory_root()` (`<CLUAIZ_HOME>/memory`), `session_stem(id)` (safe folder name), `all_sessions(project)`, re-exports |
 | `store.rs` | trait `EventStore` (`append`, `sync`, `read`, `read_shared`, `read_page`, `header`, `set_header`, `list_sessions`, blobs, `delete_session`), `JsonlStore`, `ReadLog`, `Page`, `SessionHeader`, `HeaderChange`, `SessionFilter`, `DeleteReport`, `SEGMENT_BYTES` (8 MiB), `BLOB_BYTES` (8 KiB) |
 | `events.rs` | `Event` (`v`, `id`, `session`, `seq`, `ts`, `kind`, `author`), `NewEvent`, `EVENT_VERSION` (1); kinds `message`, `message.edited`, `message.retracted`, `tool_call`, `tool_result`, `approval`, `context_edit` |
 | `agents.rs` | agents of a session: `AGENT.md` front matter (name, description, role, model, tools, skills, agents) and the agent's session `<session>/agents/<name>` (kind `agent`, `parent`); CEP `agents.*` in `api/src/cep/methods/agents.rs` |

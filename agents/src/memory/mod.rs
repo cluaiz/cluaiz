@@ -38,6 +38,15 @@ pub fn memory_root() -> PathBuf {
     cluaiz_core::EnvironmentManager::current().global_dir.join("memory")
 }
 
+/// A new session id, made only by the Engine: `s_<yyyymmdd>_<hhmmss>_<4 random lowercase letters or digits>`
+/// (local time, so ids sort by start time; the random part keeps two sessions of the same second apart)
+pub fn new_session_id() -> String {
+    const ALPHABET: &[u8] = b"abcdefghijklmnopqrstuvwxyz0123456789";
+    let random = uuid::Uuid::new_v4();
+    let tail: String = random.as_bytes()[..4].iter().map(|b| ALPHABET[usize::from(*b) % ALPHABET.len()] as char).collect();
+    format!("s_{}_{}", chrono::Local::now().format("%Y%m%d_%H%M%S"), tail)
+}
+
 /// Folder name for a session id: the id itself when it is a plain name, else its hash
 pub fn session_stem(session_id: &str) -> String {
     cluaiz_core::session_stem(session_id)
@@ -73,4 +82,21 @@ pub fn all_sessions(project: Option<&str>) -> Vec<SessionHeader> {
     let mut sessions: Vec<SessionHeader> = seen.into_values().collect();
     sessions.sort_by(|a, b| b.updated.cmp(&a.updated));
     sessions
+}
+
+#[cfg(test)]
+mod id_tests {
+    #[test]
+    fn test_new_session_ids_have_the_engine_shape_and_differ() {
+        let a = super::new_session_id();
+        let b = super::new_session_id();
+        assert_ne!(a, b);
+        let parts: Vec<&str> = a.split('_').collect();
+        assert_eq!(parts.len(), 4, "{a}");
+        assert_eq!(parts[0], "s");
+        assert!(parts[1].len() == 8 && parts[1].bytes().all(|c| c.is_ascii_digit()), "{a}");
+        assert!(parts[2].len() == 6 && parts[2].bytes().all(|c| c.is_ascii_digit()), "{a}");
+        assert!(parts[3].len() == 4 && parts[3].bytes().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit()), "{a}");
+        assert_eq!(super::session_stem(&a), a, "a new id is its own folder name");
+    }
 }

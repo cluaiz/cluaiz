@@ -17,6 +17,7 @@ flowchart LR
 
 | Method | Does |
 |---|---|
+| [`sessions.create`](sessions.create.md) | A new session with an id made by the Engine |
 | [`sessions.events`](sessions.events.md) | The session's event log, oldest first, a page at a time |
 | [`sessions.index`](sessions.index.md) | The Chat Map: cards (no message text), episodes, tasks, graph |
 | [`sessions.search`](sessions.search.md) | Messages of a session that fit a query, or text from other sessions |
@@ -28,7 +29,10 @@ flowchart LR
 
 ## Who may open a session
 
-A session's header names its owner and organisation. A session made through `sessions.set_header` or
+Session ids are made by the Engine: `sessions.create` answers with a new id
+(`s_<yyyymmdd>_<hhmmss>_<4 random>`), and a client sends that id in later calls.
+
+A session's header names its owner and organisation. A session made through `sessions.create`, `sessions.set_header` or
 `sessions.put_messages` becomes the caller's, in the caller's personal organisation
 (`org_<user>`); a session that names no owner is the local user's (`u_owner`). `sessions.set_header`
 moves it into another organisation the caller belongs to (`org_id`) and shares it: `share: owner`

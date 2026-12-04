@@ -260,7 +260,7 @@ pub async fn execute(args: AgentArgs, verbose: bool) -> Result<()> {
         agent.session_id = saved.id;
     }
     // This conversation's checkpoints, with those saved before it was closed
-    agent.tools.checkpoints = checkpoints::Checkpoints::open(sessions::checkpoints_dir(agent.tools.root(), &agent.session_id));
+    agent.tools.checkpoints = checkpoints::Checkpoints::open(sessions::checkpoints_dir(&agent.session_id));
     // The project's agent files, and the installed skills, plugins and MCP servers
     agent.tools.load_installed(agent.session.plan.context_window as usize).await;
     agent.rebuild_system();
@@ -385,7 +385,7 @@ impl Agent {
                 self.last_message = None;
                 // The cleared conversation stays saved (with its checkpoints); the next request starts a new one
                 self.session_id = sessions::new_id();
-                self.tools.checkpoints = checkpoints::Checkpoints::open(sessions::checkpoints_dir(self.tools.root(), &self.session_id));
+                self.tools.checkpoints = checkpoints::Checkpoints::open(sessions::checkpoints_dir(&self.session_id));
                 "Conversation cleared.".into()
             }
             "/plan" if self.session.provider.is_some() => {
@@ -588,7 +588,7 @@ context    {}", plan.summary(), plan.context_reason)
             }
         }
         let steps = std::mem::take(&mut self.steps);
-        sessions::record_steps(self.tools.root(), &self.session_id, &self.session.model_id, &steps);
+        sessions::record_steps(&self.session_id, &self.session.model_id, &steps);
         result
     }
 
@@ -942,7 +942,7 @@ impl cluaiz_agents::turn::Agent for CliTurn<'_> {
         }
         agent.note_usage(&report);
         let (input, output, ms) = report.timings.as_ref().map_or((0, 0, 0), |t| (t.prompt_n.max(0) as u64, t.predicted_n.max(0) as u64, (t.prompt_ms + t.predicted_ms) as u64));
-        sessions::record_model_call(agent.tools.root(), &agent.session_id, &agent.session.model_id, agent.session.provider.is_none(), input, output, ms);
+        sessions::record_model_call(&agent.session_id, &agent.session.model_id, agent.session.provider.is_none(), input, output, ms);
         if report.cancelled || agent.display.interrupted() {
             let said = answer.split(cluaiz_core::tool_calls::OPEN).next().unwrap_or_default().to_owned();
             agent.history.push(message("assistant", said.clone()));

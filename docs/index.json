@@ -371,6 +371,13 @@
   "metadata": true
  },
  {
+  "title": "sessions.create",
+  "description": "Makes a new session with an id from the Engine (`s_<date>_<time>_<4 random>`); clients never make session ids",
+  "kind": "docs",
+  "path": "docs/api/cep/ai-inference/sessions/sessions.create.md",
+  "metadata": true
+ },
+ {
   "title": "sessions.delete",
   "description": "Deletes a session's event log, ledger, saved KV, context reports and Chat Map",
   "kind": "docs",

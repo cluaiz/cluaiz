@@ -32,6 +32,7 @@ How it works: [`sessions.*` overview](./sessions/README.md), [`context.*` overvi
 | [`prompts.list`](./prompts/prompts.list.md) | read | sync | Every prompt the Engine sends to a model: id, description, variables, the text in use, and whether it is the user's text |
 | [`prompts.reset`](./prompts/prompts.reset.md) | write | sync | Goes back to the default text; the user's text is kept in the history |
 | [`prompts.set`](./prompts/prompts.set.md) | write | sync | Replaces a prompt's text for every later request; the text it replaces is kept in its history |
+| [`sessions.create`](./sessions/sessions.create.md) | write | sync | Makes a new session with an id from the Engine (`s_<date>_<time>_<4 random>`); clients never make session ids |
 | [`sessions.delete`](./sessions/sessions.delete.md) | write | sync | Deletes a session's event log, ledger, saved KV, context reports and Chat Map |
 | [`sessions.events`](./sessions/sessions.events.md) | read | sync | A session's event log, oldest first |
 | [`sessions.export`](./sessions/sessions.export.md) | read | sync | A session's events and cards, for an app's own store |

@@ -6613,6 +6613,132 @@
     {
       "errors": [
         {
+          "code": -32602,
+          "data": {
+            "type": "invalid_params"
+          },
+          "message": "`project_id`, the title, `share` or `kind` is not valid, or the caller is not a member of `org_id`"
+        },
+        {
+          "code": -32010,
+          "data": {
+            "type": "session_store_unavailable"
+          },
+          "message": "The session's store could not be reached"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "title",
+              "value": "Quarterly report"
+            },
+            {
+              "name": "project_id",
+              "value": "office-report"
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "created": "2026-12-04T10:15:00.000Z",
+              "id": "s_20261204_101500_k3p9",
+              "kind": "chat",
+              "last_seq": 0,
+              "org_id": "org_u_owner",
+              "owner": "u_owner",
+              "project_id": "office-report",
+              "title": "Quarterly report",
+              "updated": "2026-12-04T10:15:00.000Z"
+            }
+          }
+        }
+      ],
+      "name": "sessions.create",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "title",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "Title",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "project_id",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "The project the session belongs to",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "org_id",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "The organisation (one the caller is a member of); the caller's working organisation when left out",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "share",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "Who may open it: `owner`, `members` or `org`; the organisation's `default_share` when left out",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "kind",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "`chat` (default) or `run`; an agent's session is made by `agents.set`",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "Makes a new session with an id from the Engine (`s_<date>_<time>_<4 random>`); clients never make session ids",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": false,
+        "mcp": true,
+        "owner_only": false,
+        "scope": "write"
+      }
+    },
+    {
+      "errors": [
+        {
           "code": -32010,
           "data": {
             "type": "event_log_unreadable"

@@ -40,13 +40,6 @@ fn folder_key(folder: &Path) -> String {
     folder.to_string_lossy().trim_start_matches(r"\\?\").trim_end_matches(['/', '\\']).replace('\\', "/").to_lowercase()
 }
 
-/// The chat id of session `id` in `folder`: named like an App chat (`chat_<date>_<time>_<hash>`), with
-/// a short hash of the folder (two folders may start a session in the same second)
-fn chat_of(folder: &Path, id: &str) -> String {
-    let hash = folder_key(folder).bytes().fold(0xcbf2_9ce4_8422_2325_u64, |h, b| (h ^ u64::from(b)).wrapping_mul(0x0000_0100_0000_01b3));
-    format!("chat_{}_{:04x}", id.replace('-', "_"), (hash ^ (hash >> 32)) as u16)
-}
-
 /// One tool step of a request: the tool, its call as the model wrote it, and the result
 pub struct Step {
     pub name: String,
@@ -63,19 +56,17 @@ fn activity_line(chat: &str, model: &str, extra: Value) -> Value {
 }
 
 /// One generation: its tokens and time, local or through a provider
-pub fn record_model_call(folder: &Path, id: &str, model: &str, local: bool, input: u64, output: u64, ms: u64) {
-    let chat = chat_of(folder, id);
+pub fn record_model_call(chat: &str, model: &str, local: bool, input: u64, output: u64, ms: u64) {
     let line = json!({ "kind": "model_call", "where": if local { "local" } else { "cloud" }, "input_tokens": input, "output_tokens": output, "ms": ms });
-    cluaiz_agents::memory::activity::record(activity_line(&chat, model, line));
+    cluaiz_agents::memory::activity::record(activity_line(chat, model, line));
 }
 
 /// Logs the request's tool steps in the session and in the activity
-pub fn record_steps(folder: &Path, id: &str, model: &str, steps: &[Step]) {
+pub fn record_steps(chat: &str, model: &str, steps: &[Step]) {
     use cluaiz_agents::memory::{activity, events, records, NewEvent};
     if steps.is_empty() {
         return;
     }
-    let chat = chat_of(folder, id);
     let author = events::agent_author("main", model);
     let mut logged = Vec::new();
     for (index, step) in steps.iter().enumerate() {
@@ -84,29 +75,30 @@ pub fn record_steps(folder: &Path, id: &str, model: &str, steps: &[Step]) {
         let files = records::files_touched(&args);
         logged.push(NewEvent::new("tool_call", json!({ "step": index, "tool": step.name, "call": records::redact_call(&step.call), "files": files })).by(author.clone()));
         logged.push(NewEvent::new("tool_result", json!({ "step": index, "tool": step.name, "result": step.result })).by(author.clone()));
-        activity::record(activity_line(&chat, model, json!({ "kind": "tool_call", "tool": step.name, "status": if failed { "error" } else { "ok" } })));
+        activity::record(activity_line(chat, model, json!({ "kind": "tool_call", "tool": step.name, "status": if failed { "error" } else { "ok" } })));
         for path in &files {
-            activity::record(activity_line(&chat, model, json!({ "kind": "file_change", "tool": step.name, "path": path })));
+            activity::record(activity_line(chat, model, json!({ "kind": "file_change", "tool": step.name, "path": path })));
         }
         let commands = args.get("command").and_then(Value::as_str).map(activity::git_commands).unwrap_or_default();
         for command in commands.into_iter().filter(|_| !failed) {
-            activity::record(activity_line(&chat, model, json!({ "kind": "command", "tool": step.name, "command": command })));
+            activity::record(activity_line(chat, model, json!({ "kind": "command", "tool": step.name, "command": command })));
         }
     }
-    let store = store_for(&chat);
-    if let Err(error) = store.append(&chat, logged).and_then(|_| store.sync(&chat)) {
+    let store = store_for(chat);
+    if let Err(error) = store.append(chat, logged).and_then(|_| store.sync(chat)) {
         tracing::warn!("⚠️ [Agent] The tool steps of session {} were not logged: {:#}", chat, error);
     }
 }
 
 /// Where the checkpoints of session `id` are saved (agent/checkpoints.rs): in its chat's folder
-pub fn checkpoints_dir(folder: &Path, id: &str) -> PathBuf {
-    cluaiz_core::EnvironmentManager::current().session_dir(&chat_of(folder, id)).join("checkpoints")
+pub fn checkpoints_dir(id: &str) -> PathBuf {
+    cluaiz_core::EnvironmentManager::current().session_dir(id).join("checkpoints")
 }
 
-/// A new session id: the start time, sortable
+/// A new conversation's id, from the Engine's one session id generator; the conversation is saved
+/// as the chat with this id
 pub fn new_id() -> String {
-    chrono::Local::now().format("%Y%m%d-%H%M%S").to_string()
+    cluaiz_agents::memory::new_session_id()
 }
 
 fn text_of(message: &ChatMessage<Vec<PreparedPart>>) -> String {
@@ -123,17 +115,17 @@ fn text_of(message: &ChatMessage<Vec<PreparedPart>>) -> String {
 
 /// Writes a saved conversation into the chat store: only new and changed messages become events
 fn write(saved: &Saved) -> anyhow::Result<()> {
-    let chat = chat_of(Path::new(&saved.folder), &saved.id);
-    let store = store_for(&chat);
+    let chat = saved.id.as_str();
+    let store = store_for(chat);
     let wanted: Vec<Value> = saved.messages.iter().enumerate().map(|(i, m)| json!({ "id": format!("m{i}"), "role": m.role, "text": m.text })).collect();
-    let current = app_messages::fold(&store.read_shared(&chat)?.events);
+    let current = app_messages::fold(&store.read_shared(chat)?.events);
     let changes = app_messages::changes(&current, &wanted, true).map_err(anyhow::Error::msg)?;
-    store.append(&chat, app_messages::with_authors(changes, cluaiz_agents::memory::directory::LOCAL_USER, &saved.model))?;
-    store.sync(&chat)?;
-    let app = json!({ "source": "cli", "folder": saved.folder, "folder_key": folder_key(Path::new(&saved.folder)), "model": saved.model, "session": saved.id });
-    let header = store.header(&chat)?;
+    store.append(chat, app_messages::with_authors(changes, cluaiz_agents::memory::directory::LOCAL_USER, &saved.model))?;
+    store.sync(chat)?;
+    let app = json!({ "source": "cli", "folder": saved.folder, "folder_key": folder_key(Path::new(&saved.folder)), "model": saved.model });
+    let header = store.header(chat)?;
     let title = header.as_ref().and_then(|h| h.title.clone()).filter(|t| !t.is_empty()).unwrap_or_else(|| saved.title.clone());
-    store.set_header(&chat, HeaderChange { title: Some(Some(title)), app: Some(Some(app)), ..Default::default() })?;
+    store.set_header(chat, HeaderChange { title: Some(Some(title)), app: Some(Some(app)), ..Default::default() })?;
     Ok(())
 }
 
@@ -157,7 +149,7 @@ fn read(chat: &str, header: &cluaiz_agents::memory::SessionHeader) -> Option<Sav
         .collect();
     let updated = chrono::DateTime::parse_from_rfc3339(&header.updated).map(|t| t.with_timezone(&chrono::Local).format("%Y-%m-%d %H:%M").to_string()).unwrap_or_default();
     Some(Saved {
-        id: app["session"].as_str()?.to_string(),
+        id: chat.to_string(),
         folder: app["folder"].as_str().unwrap_or_default().trim_start_matches(r"\\?\").to_string(),
         model: app["model"].as_str().unwrap_or_default().to_string(),
         updated,
@@ -196,10 +188,9 @@ mod tests {
     use super::*;
 
     #[test]
-    fn chat_ids_differ_by_folder_and_spelling_does_not_matter() {
-        assert_eq!(chat_of(Path::new("C:\\Work\\App"), "1"), chat_of(Path::new("c:/work/app/"), "1"));
-        assert_ne!(chat_of(Path::new("C:\\Work\\App"), "1"), chat_of(Path::new("C:\\Work\\Web"), "1"));
-        let id = chat_of(Path::new("C:\\Work\\App"), "20261031-120000");
-        assert!(id.starts_with("chat_20261031_120000_") && id.len() == "chat_20261031_120000_abcd".len(), "{id}");
+    fn a_new_conversation_gets_an_engine_session_id() {
+        let id = new_id();
+        assert!(id.starts_with("s_") && id.len() == "s_20261204_120000_ab12".len(), "{id}");
+        assert!(checkpoints_dir(&id).ends_with(std::path::Path::new(&id).join("checkpoints")));
     }
 }

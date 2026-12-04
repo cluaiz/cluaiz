@@ -66,6 +66,26 @@ struct SetHeader {
     members: Option<Vec<String>>,
 }
 
+#[derive(Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+struct CreateSession {
+    /// Title
+    #[serde(default)]
+    title: Option<String>,
+    /// The project the session belongs to
+    #[serde(default)]
+    project_id: Option<String>,
+    /// The organisation (one the caller is a member of); the caller's working organisation when left out
+    #[serde(default)]
+    org_id: Option<String>,
+    /// Who may open it: `owner`, `members` or `org`; the organisation's `default_share` when left out
+    #[serde(default)]
+    share: Option<String>,
+    /// `chat` (default) or `run`; an agent's session is made by `agents.set`
+    #[serde(default)]
+    kind: Option<String>,
+}
+
 /// A field that is present (even as null) becomes `Some`
 fn some<'de, T: Deserialize<'de>, D: serde::Deserializer<'de>>(d: D) -> Result<Option<T>, D::Error> {
     T::deserialize(d).map(Some)
@@ -226,6 +246,58 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                 })
                 .await
                 .map_err(|_| CepError::internal("sessions.header"))?
+            },
+        )
+        .add(
+            "sessions.create",
+            Meta::new(Scope::Write, "Makes a new session with an id from the Engine (`s_<date>_<time>_<4 random>`); clients never make session ids")
+                .idempotent(false)
+                .error(-32602, "invalid_params", "`project_id`, the title, `share` or `kind` is not valid, or the caller is not a member of `org_id`")
+                .error(-32010, "session_store_unavailable", "The session's store could not be reached")
+                .example(
+                    json!({ "title": "Quarterly report", "project_id": "office-report" }),
+                    json!({ "id": "s_20261204_101500_k3p9", "title": "Quarterly report", "project_id": "office-report", "owner": "u_owner", "org_id": "org_u_owner", "kind": "chat", "created": "2026-12-04T10:15:00.000Z", "updated": "2026-12-04T10:15:00.000Z", "last_seq": 0 }),
+                ),
+            |_: CallCtx, call: Call, p: CreateSession| async move {
+                let user = user_of(&call);
+                if p.project_id.as_ref().is_some_and(|project| project.is_empty() || project.len() > 128) {
+                    return Err(CepError::invalid_params("`project_id` is 1 to 128 characters", Vec::new(), None));
+                }
+                if p.title.as_ref().is_some_and(|t| t.len() > 500) {
+                    return Err(CepError::invalid_params("A title is at most 500 characters", Vec::new(), None));
+                }
+                if p.share.as_deref().is_some_and(|share| !matches!(share, "owner" | "members" | "org")) {
+                    return Err(CepError::invalid_params("`share` is owner, members or org", Vec::new(), None));
+                }
+                if p.kind.as_deref().is_some_and(|kind| !matches!(kind, "chat" | "run")) {
+                    return Err(CepError::invalid_params("`kind` is chat or run (an agent's session is made by agents.set)", Vec::new(), None));
+                }
+                tokio::task::spawn_blocking(move || {
+                    let _ = directory::ensure_user(&user);
+                    let org = match p.org_id {
+                        Some(org) if directory::orgs_of(&user).iter().any(|o| o.id == org) => org,
+                        Some(org) => return Err(CepError::invalid_params(format!("Not a member of organisation '{org}'"), Vec::new(), None)),
+                        None => directory::working_org(&user),
+                    };
+                    let share = p.share.or_else(|| directory::org(&org).and_then(|o| o.settings.default_share));
+                    let session = cluaiz_agents::memory::new_session_id();
+                    if let Some(project) = &p.project_id {
+                        cluaiz_agents::memory::backends::config::set_route(&session, Some(project.as_str())).map_err(store_error)?;
+                    }
+                    let change = HeaderChange {
+                        title: p.title.map(Some),
+                        project_id: p.project_id.map(Some),
+                        owner: Some(Some(user)),
+                        org_id: Some(Some(org)),
+                        share: Some(share),
+                        kind: Some(Some(p.kind.unwrap_or_else(|| "chat".into()))),
+                        ..Default::default()
+                    };
+                    let header = store(&session).set_header(&session, change).map_err(store_error)?;
+                    Ok(header_json(&header))
+                })
+                .await
+                .map_err(|_| CepError::internal("sessions.create"))?
             },
         )
         .add(
