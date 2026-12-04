@@ -9,6 +9,10 @@ hook that lets layers outside the Engine (Automation) add their own methods. The
 registry, dispatcher, principals and scopes, approvals, tasks, discovery, audit) is the `cluaiz-cep` crate
 ([`cep/`](../../../cep/)); this folder only registers methods and serves them.
 
+`sessions.messages` reads native Engine and CLI transcripts for sessions
+without App message records. The first App write preserves the visible
+transcript and records edits or deletions in the same session.
+
 ![One CEP call: transport, envelope, registry, principal, method, approval or task, audit](../../../docs/assets/api/cep-call.png)
 
 ## At a glance

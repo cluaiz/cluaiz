@@ -129,7 +129,7 @@ Details are in `backends/` under [Files](#files).
 | `agents.rs` | agents of a session: `AGENT.md` front matter (name, description, role, model, tools, skills, agents) and the agent's session `<session>/agents/<name>` (kind `agent`, `parent`); CEP `agents.*` in `api/src/cep/methods/agents.rs` |
 | `directory.rs` | users (`users/<id>/user.json`), organisations (`orgs/<id>/org.json`, `AGENTS.md`), a personal organisation `org_<user>` per user; `may_open` / `may_manage` decide access from the header (`owner`, `org_id`, `share`, `members`); a header without owner belongs to the local user `u_owner` |
 | `activity.rs` | one line per action (model call with tokens and time, tool step, file touched, git commit / push, agent run, session deleted; numbers and a pointer, no text); `month.json`, `overview.json`, rebuildable from the day files; CEP `activity.*` |
-| `app_messages.rs` | `KIND` (`app.message`), `DELETED`, `fold` (the App's messages as they stand), `changes` |
+| `app_messages.rs` | The App's message view, initialized from the native transcript for sessions without App events |
 | `transcript.rs` | `ClientMessage`, `Logged`, `message_key`, `transcript`, `diff`, `Change`, `changes`, `change_events` |
 | `external.rs` | `MemStore`, `register_external`, `forget_external`, `is_external`, `mem_store`, `store_for(session)` |
 | `notes.rs` | `Note`, `Extra`, `NoteStore`, `KINDS` (`preference`, `fact`, `person`, `instruction`, `other`), `FACT_PREFIX`, `normalize_id`, `word_overlap`, `same_subject`, `similar`, `SIMILAR_WORDS` (1/3) |

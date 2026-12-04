@@ -5,8 +5,8 @@
 //! - `app.message` `{msg_id, message}`: a message, or its newer version (same `msg_id`)
 //! - `app.message.deleted` `{msg_id}`: the message is gone from the App's view
 //!
-//! The Engine's own `message` events (what the model saw) stay apart; recall and the Chat Map read
-//! those, not these.
+//! The Engine's `message` events supply the initial App view for native sessions.
+//! Once the App writes its first edit, the App records own that view.
 
 use super::events::{Event, NewEvent};
 use serde_json::{json, Value};
@@ -14,6 +14,35 @@ use std::collections::HashMap;
 
 pub const KIND: &str = "app.message";
 pub const DELETED: &str = "app.message.deleted";
+
+/// Native conversations can predate App message records. Once the App writes its
+/// view, its records (including deletions) determine what the App displays.
+pub fn native_messages(events: &[Event]) -> Option<Vec<Value>> {
+    if events.iter().any(|event| matches!(event.kind.as_str(), KIND | DELETED)) {
+        return None;
+    }
+    let transcript = super::transcript::transcript(events);
+    let by_id: HashMap<_, _> = events.iter().map(|event| (event.id.as_str(), event)).collect();
+    Some(transcript.into_iter().filter_map(|(position, message)| {
+        if !matches!(message.role.as_str(), "user" | "assistant" | "system") || message.text.is_empty() {
+            return None;
+        }
+        let event = by_id.get(message.event_id.as_str())?;
+        let date = chrono::DateTime::parse_from_rfc3339(&event.ts).map_or(0, |date| date.timestamp_millis());
+        let mut value = json!({ "id": format!("engine-message:{position}"), "sender": message.role, "text": message.text, "date": date, "time": "" });
+        if let Some(author) = event.data.get("author") {
+            value["author"] = author.clone();
+            if let Some(model) = author.get("model").and_then(Value::as_str).filter(|model| !model.is_empty()) {
+                value["model"] = json!(model);
+            }
+        }
+        Some(value)
+    }).collect())
+}
+
+pub fn view(events: &[Event]) -> Vec<Value> {
+    native_messages(events).unwrap_or_else(|| fold(events))
+}
 
 /// The App's messages as they stand now: each message's newest version, in the order the
 /// messages first appeared (after their last deletion), deleted ones left out
@@ -70,6 +99,18 @@ pub fn changes(current: &[Value], wanted: &[Value], replace: bool) -> Result<Vec
     Ok(events)
 }
 
+pub fn changes_for_log(log: &[Event], wanted: &[Value], replace: bool) -> Result<Vec<NewEvent>, String> {
+    if let Some(native) = native_messages(log) {
+        let mut events = changes(&[], &native, false)?;
+        // Keep the App view after the first edit or deletion, including when
+        // the edit removes the last native message.
+        events.extend(changes(&native, wanted, replace)?);
+        Ok(events)
+    } else {
+        changes(&fold(log), wanted, replace)
+    }
+}
+
 /// Marks who wrote each change: a message from the user (`sender` or `role` "user") and a deletion are
 /// the user's; any other message is the main agent's, with the message's own `model` when it has one
 pub fn with_authors(events: Vec<NewEvent>, user: &str, model: &str) -> Vec<NewEvent> {
@@ -93,6 +134,27 @@ pub fn with_authors(events: Vec<NewEvent>, user: &str, model: &str) -> Vec<NewEv
 mod tests {
     use super::*;
     use crate::memory::store::{EventStore, JsonlStore};
+
+    #[test]
+    fn native_transcript_opens_and_its_app_deletions_do_not_resurface() {
+        let root = std::env::temp_dir().join(format!("cluaiz-native-msg-test-{}", uuid::Uuid::new_v4().simple()));
+        let store = JsonlStore::new(root.clone());
+        store.append("c", vec![
+            NewEvent::new("message", json!({ "pos": 0, "role": "user", "text": "First draft" })),
+            NewEvent::new("message.edited", json!({ "pos": 0, "role": "user", "text": "Edited question" })),
+            NewEvent::new("message", json!({ "pos": 1, "role": "assistant", "text": "Saved reply" })),
+            NewEvent::new("message", json!({ "pos": 2, "role": "user", "text": "Retracted question" })),
+            NewEvent::new("message.retracted", json!({ "pos": 2 })),
+        ]).unwrap();
+        let log = store.read("c").unwrap().events;
+        let native = view(&log);
+        assert_eq!(native.len(), 2);
+        assert_eq!(native[0]["text"], "Edited question");
+        assert_eq!(native[1]["text"], "Saved reply");
+        store.append("c", changes_for_log(&log, &[], true).unwrap()).unwrap();
+        assert!(view(&store.read("c").unwrap().events).is_empty());
+        let _ = std::fs::remove_dir_all(root);
+    }
 
     #[test]
     fn test_messages_fold_to_their_newest_version_in_first_order() {

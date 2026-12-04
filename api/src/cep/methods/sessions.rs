@@ -408,7 +408,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                 let session = p.session_id;
                 tokio::task::spawn_blocking(move || {
                     let log = store(&session).read_shared(&session).map_err(store_error)?;
-                    let messages = app_messages::fold(&log.events);
+                    let messages = app_messages::view(&log.events);
                     let total = messages.len();
                     let end = total.saturating_sub(p.offset.unwrap_or(0));
                     let start = p.limit.map_or(0, |l| end.saturating_sub(l));
@@ -443,14 +443,13 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                     let store = store(&session);
                     // A remote primary that is down cannot be read: the messages are queued whole
                     // (the outbox), deletions wait for the next save that can read the session
-                    let (current, replace) = match store.read_shared(&session) {
-                        Ok(log) => (app_messages::fold(&log.events), p.replace),
+                    let changes = match store.read_shared(&session) {
+                        Ok(log) => app_messages::changes_for_log(&log.events, &p.messages, p.replace),
                         Err(e) => {
                             tracing::warn!("⚠️ [Memory] Session {} not readable now ({:#}); saving the messages as sent", session, e);
-                            (Vec::new(), false)
+                            app_messages::changes(&[], &p.messages, false)
                         }
-                    };
-                    let changes = app_messages::changes(&current, &p.messages, replace).map_err(|e| CepError::invalid_params(e, Vec::new(), None))?;
+                    }.map_err(|e| CepError::invalid_params(e, Vec::new(), None))?;
                     let changes = app_messages::with_authors(changes, &user, "");
                     let events: Vec<NewEvent> = match &p.write_id {
                         Some(write) => changes.into_iter().enumerate().map(|(i, e)| e.with_id(format!("{write}:{i}"))).collect(),
@@ -459,7 +458,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                     let written = store.append(&session, events).map_err(store_error)?.len();
                     store.sync(&session).map_err(store_error)?;
                     claim(&*store, &session, &user)?;
-                    let total = store.read_shared(&session).ok().map(|log| app_messages::fold(&log.events).len());
+                    let total = store.read_shared(&session).ok().map(|log| app_messages::view(&log.events).len());
                     Ok(json!({ "session_id": session, "written": written, "total": total }))
                 })
                 .await
