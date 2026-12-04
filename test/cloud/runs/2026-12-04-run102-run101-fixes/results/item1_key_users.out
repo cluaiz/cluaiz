@@ -1,0 +1,39 @@
+PASS old key format: the Engine stops with code 78 and names the move script  [code 78]
+C:\Users\Aryan\AppData\Local\Temp\cluaiz-run102\t1_old\config\permission.json: api_auth.required = True (unchanged)
+  key1: sk-****1111  -> user u_token_key1
+  key2: sk-****2222  -> user u_token_key2
+Dry run: nothing written. Add --apply to write it.
+
+PASS dry run writes nothing
+C:\Users\Aryan\AppData\Local\Temp\cluaiz-run102\t1_old\config\permission.json: api_auth.required = True (unchanged)
+  key1: sk-****1111  -> user u_token_key1
+  key2: sk-****2222  -> user u_token_key2
+Written. The old file is C:\Users\Aryan\AppData\Local\Temp\cluaiz-run102\t1_old\config\permission.json.before-token-names
+
+PASS apply: key1, key2 with the same values; required unchanged  [{'required': True, 'tokens': [{'name': 'key1', 'token': 'sk-cluaiz-test0000aaaa1111'}, {'name': 'key2', 'token': 'sk-cluaiz-test0000bbbb2222'}]}]
+PASS backup kept
+PASS run again: nothing to do
+PASS after the move, auth on: key1 is u_token_key1  [u_token_key1]
+PASS auth on (as the home set it): no key is refused  [401]
+PASS tokens.create with a name  [{'name': 'alice', 'user': 'u_token_alice'}]
+PASS tokens.create refuses a used name
+PASS auth stays off (not changed by tokens.create)
+PASS session token is u_owner
+PASS no token (auth off) is u_owner
+PASS key alice is u_token_alice
+PASS key bob is u_token_bob
+PASS a key cannot create keys (owner only)
+PASS a key cannot list keys
+PASS a key cannot list users (owner only)
+PASS alice's session names her as owner  [u_token_alice]
+PASS alice reads her session
+PASS bob gets session_not_found for it
+PASS bob cannot write to it
+PASS bob's chat request into it: 404 session_not_found  [404]
+PASS bob does not see it in sessions.list
+PASS alice's chat request passes the session check  [400 {"error":{"message":"Requested model 'none' was not found","type":"invalid_reque]
+PASS bob reads a session shared with the organisation
+PASS the owner sees both key users  [['u_owner', 'u_token_alice', 'u_token_bob']]
+PASS tokens.revoke by name
+PASS a revoked key is the owner again only while auth is off (no user)
+28 passed, 0 failed

@@ -67,6 +67,11 @@ pub struct ExternalChatRequest {
     pub temporary_chat: Option<TemporaryChatMode>,
     #[serde(default)]
     pub session_id: Option<String>,
+    /// The memory user the request acts for (`u_owner`, `u_token_<name>`), set by the route from the
+    /// auth middleware's `Caller`, or by `agents.run` from its CEP call; never read from the body.
+    /// `None` (internal callers) is the owner.
+    #[serde(skip)]
+    pub caller_user: Option<String>,
     /// The project this chat works in (`projects.*`): tools run in its folder and its `.agents/`
     /// files go into the prompt, for this request only. Without it, a chat that named a project
     /// before keeps that project; else the open workspace.

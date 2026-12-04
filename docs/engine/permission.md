@@ -26,7 +26,7 @@ from the App settings screen.
 | `api_host` | `0.0.0.0` | Address the server listens on. The `CLUAIZ_HOST` environment variable wins |
 | `connection_protocol` | `http` | Shown by `cluaiz serve` |
 | `api_auth.required` | `false` | `true`: every request needs a bearer token (the session token or an API key) |
-| `api_auth.tokens` | `[]` | API keys, at most 5 (`cluaiz token create|list|remove`) |
+| `api_auth.tokens` | `[]` | API keys, at most 5, each `{ "name": "ci-bot", "token": "sk-cluaiz-…" }` (`cluaiz token create --name ci-bot`, `list`, `remove`). Each key acts as its own user `u_token_<name>`: it sees its own sessions and what is shared with it, not the owner's |
 | `agent_security_mode` | `sandboxed` | Approval rule for tool calls, used by the App, the API chat and the terminal agent: `full_access`, `sandboxed` (workspace-gated) or `strict` |
 | `exec.allow_shell` | `false` | CEP `system.exec` also accepts a shell line, not only a program with arguments |
 | `exec.without_approval` | `false` | CEP `system.exec` runs without the owner's approval of each call |
@@ -54,7 +54,7 @@ Turn tokens on whenever other people or programs can reach the port: on a shared
 server, or when anything on the machine should not use the Engine freely.
 
 ```bash
-cluaiz token create        # makes an API key and turns the guard on (api_auth.required = true)
+cluaiz token create --name ci-bot   # makes an API key named ci-bot and turns the guard on (api_auth.required = true)
 cluaiz token list          # shows the keys (at most 5)
 cluaiz token show --all    # prints them in full
 cluaiz token remove <key>  # removing the last key turns the guard off again
@@ -62,7 +62,13 @@ cluaiz token remove <key>  # removing the last key turns the guard off again
 
 A server that is already running keeps the setting it started with: restart `cluaiz serve` after
 `cluaiz token create` (recorded 2026-11-21: HTTP 200 without a key before the restart, 401 after). The CEP
-method `tokens.create` adds a key to the running server at once but does not turn the guard on.
+method `tokens.create` (owner only) adds a key to the running server at once but does not turn the guard on.
+
+A `permission.json` that lists keys as plain strings (the format before 2026-12-04) stops the Engine at
+start with exit code 78. Move it once with
+`python test/cloud/runs/2026-12-04-run102-run101-fixes/scripts/migrate_api_token_names.py --home <home>` (it
+shows the change; add `--apply` to write it, the old file is kept as `permission.json.before-token-names`):
+the keys keep their values and become `key1`, `key2`, …
 
 With the guard on, every request sends the key as a bearer token:
 

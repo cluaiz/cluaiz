@@ -4,11 +4,11 @@ transport: "POST /v1/cep"
 category: "system"
 category_title: "System & Infrastructure"
 group: "tokens"
-summary: "The API keys, and whether API authentication is required"
+summary: "The API keys with their names, and whether API authentication is required"
 scope: "admin"
 execution: "sync"
 mcp: false
-owner_only: false
+owner_only: true
 destructive: false
 idempotent: false
 params: []
@@ -26,7 +26,10 @@ response: |
     "result": {
       "api_auth_required": false,
       "tokens": [
-        "sk-cluaiz-1f0c…"
+        {
+          "name": "ci-bot",
+          "token": "sk-cluaiz-1f0c…"
+        }
       ]
     }
   }
@@ -35,7 +38,7 @@ errors: []
 
 # tokens.list
 
-Read the API-key inventory and current authentication toggle from permission state. This is an admin endpoint for a trusted owner client; the code returns stored token values, not an automatically masked public list.
+Read the API-key inventory (each key with its name) and current authentication toggle from permission state. Only the owner may call it; the code returns stored token values, not an automatically masked public list.
 
 ## Endpoint, execution and permissions
 
@@ -43,7 +46,7 @@ Read the API-key inventory and current authentication toggle from permission sta
 |---|---|
 | Wire endpoint | `POST /v1/cep`; logical method `tokens.list` |
 | Execution | Synchronous domain result in the JSON-RPC result field |
-| Required scope | `admin` |
+| Required scope | `admin`, owner only |
 | MCP facade | Not exposed by the current read-only MCP facade |
 | Side effects | Updates the state described below |
 
@@ -91,7 +94,7 @@ This request uses the documented selection. Read the result semantics below befo
 
 ## Response and field meanings
 
-tokens is the stored key array, and api_auth_required is the current toggle. The shortened sample keys are illustrative; real results can contain usable secrets. Do not log/share this response as ordinary telemetry.
+tokens is the stored key array (`{name, token}` each), and api_auth_required is the current toggle. The shortened sample keys are illustrative; real results can contain usable secrets. Do not log/share this response as ordinary telemetry.
 
 The following response is an illustrative shape. IDs, byte counts, timings and array contents depend on the actual request and machine; shortened nested objects are not a second schema or a measured result.
 
@@ -102,7 +105,10 @@ The following response is an illustrative shape. IDs, byte counts, timings and a
   "result": {
     "api_auth_required": false,
     "tokens": [
-      "sk-cluaiz-1f0c…"
+      {
+        "name": "ci-bot",
+        "token": "sk-cluaiz-1f0c…"
+      }
     ]
   }
 }

@@ -9915,6 +9915,13 @@
           "message": "There are 5 keys already: revoke one first"
         },
         {
+          "code": -32602,
+          "data": {
+            "type": "invalid_params"
+          },
+          "message": "The name is not valid or is used by another key"
+        },
+        {
           "code": -32010,
           "data": {
             "type": "settings_not_saved"
@@ -9925,35 +9932,58 @@
       "examples": [
         {
           "name": "example",
-          "params": [],
+          "params": [
+            {
+              "name": "name",
+              "value": "ci-bot"
+            }
+          ],
           "result": {
             "name": "result",
             "value": {
               "api_auth_required": false,
+              "name": "ci-bot",
               "token": "sk-cluaiz-1f0c…",
               "tokens": [
-                "sk-cluaiz-1f0c…"
-              ]
+                {
+                  "name": "ci-bot",
+                  "token": "sk-cluaiz-1f0c…"
+                }
+              ],
+              "user": "u_token_ci_bot"
             }
           }
         }
       ],
       "name": "tokens.create",
       "paramStructure": "by-name",
-      "params": [],
+      "params": [
+        {
+          "name": "name",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "The key's name: 1 to 40 letters, digits, - or _, unique; the key acts as the user `u_token_<name>`.\nDefault: the first free `key<N>`",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      ],
       "result": {
         "name": "result",
         "schema": {
           "title": "AnyValue"
         }
       },
-      "summary": "Makes a new API key (at most 5)",
+      "summary": "Makes a new named API key (at most 5); the key acts as its own user u_token_<name>",
       "x-cep": {
         "destructive": false,
         "execution": "sync",
         "idempotent": false,
         "mcp": false,
-        "owner_only": false,
+        "owner_only": true,
         "scope": "admin"
       }
     },
@@ -9968,7 +9998,10 @@
             "value": {
               "api_auth_required": false,
               "tokens": [
-                "sk-cluaiz-1f0c…"
+                {
+                  "name": "ci-bot",
+                  "token": "sk-cluaiz-1f0c…"
+                }
               ]
             }
           }
@@ -9983,13 +10016,13 @@
           "title": "AnyValue"
         }
       },
-      "summary": "The API keys, and whether API authentication is required",
+      "summary": "The API keys with their names, and whether API authentication is required",
       "x-cep": {
         "destructive": false,
         "execution": "sync",
         "idempotent": false,
         "mcp": false,
-        "owner_only": false,
+        "owner_only": true,
         "scope": "admin"
       }
     },
@@ -10058,7 +10091,7 @@
           "required": false,
           "schema": {
             "default": null,
-            "description": "The key itself, or its masked form (at least 4 visible trailing characters)",
+            "description": "The key itself, its name, or its masked form (at least 4 visible trailing characters)",
             "type": [
               "string",
               "null"
@@ -10072,13 +10105,13 @@
           "title": "AnyValue"
         }
       },
-      "summary": "Removes an API key; with none left, API authentication turns off (as before)",
+      "summary": "Removes an API key (by position, name, key or masked key); with none left, API authentication turns off (as before)",
       "x-cep": {
         "destructive": true,
         "execution": "sync",
         "idempotent": false,
         "mcp": false,
-        "owner_only": false,
+        "owner_only": true,
         "scope": "admin"
       }
     },

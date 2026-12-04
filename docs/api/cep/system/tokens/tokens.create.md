@@ -4,20 +4,27 @@ transport: "POST /v1/cep"
 category: "system"
 category_title: "System & Infrastructure"
 group: "tokens"
-summary: "Makes a new API key (at most 5)"
+summary: "Makes a new named API key (at most 5); the key acts as its own user u_token_<name>"
 scope: "admin"
 execution: "sync"
 mcp: false
-owner_only: false
+owner_only: true
 destructive: false
 idempotent: false
-params: []
+params:
+  - name: "name"
+    type: "string | null"
+    req: false
+    desc: "The key's name: 1 to 40 letters, digits, - or _, unique; the key acts as the user `u_token_<name>`. Default: the first free `key<N>`"
+    example: "ci-bot"
 request_payload: |
   {
     "id": 1,
     "jsonrpc": "2.0",
     "method": "tokens.create",
-    "params": {}
+    "params": {
+      "name": "ci-bot"
+    }
   }
 response: |
   {
@@ -25,16 +32,24 @@ response: |
     "jsonrpc": "2.0",
     "result": {
       "api_auth_required": false,
+      "name": "ci-bot",
       "token": "sk-cluaiz-1f0c…",
       "tokens": [
-        "sk-cluaiz-1f0c…"
-      ]
+        {
+          "name": "ci-bot",
+          "token": "sk-cluaiz-1f0c…"
+        }
+      ],
+      "user": "u_token_ci_bot"
     }
   }
 errors:
   - code: -32005
     type: "token_limit"
     when: "There are 5 keys already: revoke one first"
+  - code: -32602
+    type: "invalid_params"
+    when: "The name is not valid or is used by another key"
   - code: -32010
     type: "settings_not_saved"
     when: "permission.json could not be written"
@@ -42,7 +57,7 @@ errors:
 
 # tokens.create
 
-Generate and save one API key using the existing permission owner. Key creation and switching API authentication on are separate actions; this call does not automatically turn the toggle on.
+Generate and save one named API key. The key acts as its own user `u_token_<name>`: it sees its own sessions and what is shared with it, not the owner's, and owner-only methods are refused to it. Only the owner (the session token, or any caller while authentication is off) may call this. Key creation and switching API authentication on are separate actions; this call does not turn the toggle on.
 
 ## Endpoint, execution and permissions
 
@@ -50,7 +65,7 @@ Generate and save one API key using the existing permission owner. Key creation 
 |---|---|
 | Wire endpoint | `POST /v1/cep`; logical method `tokens.create` |
 | Execution | Synchronous domain result in the JSON-RPC result field |
-| Required scope | `admin` |
+| Required scope | `admin`, owner only |
 | MCP facade | Not exposed by the current read-only MCP facade |
 | Side effects | Updates the state described below |
 
@@ -59,14 +74,16 @@ Send a Bearer token when API authentication is enabled. Authentication failures 
 ## How it works
 
 1. Check the maximum of five stored keys
-2. Generate, sanitize and save the updated key list
+2. Take `name`, or the first free `key<N>`; refuse an invalid or used name
+3. Generate, sanitize and save the updated key list
 3. Replace live permission state and return the new token plus inventory
 
 ```mermaid
 flowchart TD
     C["Client request"] --> A["Authentication, principal and typed params"]
     A --> P0["Check the maximum of five stored keys"]
-    P0 --> P1["Generate, sanitize and save the updated key list"]
+    P0 --> N["Check or choose the name"]
+    N --> P1["Generate, sanitize and save the updated key list"]
     P1 --> P2["Replace live permission state and return the new token plus inventory"]
     P2 --> R["JSON-RPC result or explicit error"]
 ```
@@ -75,7 +92,7 @@ flowchart TD
 
 | Parameter | Type | Required | Meaning, default and constraints |
 |---|---|---|---|
-| `params` | object | No fields | Use `{}`. Unknown fields are rejected; do not invent filters or target identifiers. |
+| `name` | string | No | 1 to 40 letters, digits, `-` or `_`, unique among the keys. Default: the first free `key<N>`. The key's user is `u_token_<name>` (characters other than letters and digits become `_`). |
 
 Unknown top-level method parameters are rejected. `params._meta` is protocol metadata, not a domain option; approval retries must preserve the same method and domain parameters. Where a parameter is optional, omission follows the method-specific rules above rather than implying a universal zero or empty-string default.
 
@@ -92,13 +109,15 @@ This request uses the documented selection. Read the result semantics below befo
   "jsonrpc": "2.0",
   "id": 1,
   "method": "tokens.create",
-  "params": {}
+  "params": {
+    "name": "ci-bot"
+  }
 }
 ```
 
 ## Response and field meanings
 
-token is the newly generated usable secret. tokens is the saved current inventory and api_auth_required remains the saved toggle. Store token securely in the client; the displayed shortened example is not a real credential.
+token is the newly generated usable secret, name its name and user the memory user it acts as. tokens is the saved inventory (`{name, token}` each) and api_auth_required remains the saved toggle. Store token securely in the client; the displayed shortened example is not a real credential.
 
 The following response is an illustrative shape. IDs, byte counts, timings and array contents depend on the actual request and machine; shortened nested objects are not a second schema or a measured result.
 
@@ -108,10 +127,15 @@ The following response is an illustrative shape. IDs, byte counts, timings and a
   "jsonrpc": "2.0",
   "result": {
     "api_auth_required": false,
+    "name": "ci-bot",
     "token": "sk-cluaiz-1f0c…",
     "tokens": [
-      "sk-cluaiz-1f0c…"
-    ]
+      {
+        "name": "ci-bot",
+        "token": "sk-cluaiz-1f0c…"
+      }
+    ],
+    "user": "u_token_ci_bot"
   }
 }
 ```
@@ -206,7 +230,7 @@ console.log(reply.result);
 
 ## Limits, state and related operations
 
-At five keys, revoke one first. A save failure is settings_not_saved, not a success you should retry blindly without inspecting inventory. This does not create a separate principal/scope per key in this documentation or rotate the Engine session token.
+At five keys, revoke one first. A save failure is settings_not_saved, not a success you should retry blindly without inspecting inventory. Each key is its own principal `token:<name>` (every scope except owner-only methods). This does not rotate the Engine session token.
 
 - [`tokens.list`](tokens.list.md): use its separate documented contract.
 - [`tokens.revoke`](tokens.revoke.md): use its separate documented contract.

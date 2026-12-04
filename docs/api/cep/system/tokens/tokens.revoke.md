@@ -4,11 +4,11 @@ transport: "POST /v1/cep"
 category: "system"
 category_title: "System & Infrastructure"
 group: "tokens"
-summary: "Removes an API key; with none left, API authentication turns off (as before)"
+summary: "Removes an API key (by position, name, key or masked key); with none left, API authentication turns off (as before)"
 scope: "admin"
 execution: "sync"
 mcp: false
-owner_only: false
+owner_only: true
 destructive: true
 idempotent: false
 params:
@@ -20,7 +20,7 @@ params:
   - name: "token"
     type: "string | null"
     req: false
-    desc: "The key itself, or its masked form (at least 4 visible trailing characters)"
+    desc: "The key itself, its name, or its masked form (at least 4 visible trailing characters)"
     example: null
 request_payload: |
   {
@@ -55,7 +55,7 @@ errors:
 
 # tokens.revoke
 
-Remove one API key by its current one-based position or supported token/masked-token selector. Removing the final configured key also disables api_auth.required to avoid locking clients out.
+Remove one API key by its current one-based position, its name, the key, or its masked form. Only the owner may call it. Removing the final configured key also disables api_auth.required to avoid locking clients out.
 
 ## Endpoint, execution and permissions
 
@@ -63,7 +63,7 @@ Remove one API key by its current one-based position or supported token/masked-t
 |---|---|
 | Wire endpoint | `POST /v1/cep`; logical method `tokens.revoke` |
 | Execution | Synchronous domain result in the JSON-RPC result field |
-| Required scope | `admin` |
+| Required scope | `admin`, owner only |
 | MCP facade | Not exposed by the current read-only MCP facade |
 | Side effects | Destructive; review the target before calling |
 

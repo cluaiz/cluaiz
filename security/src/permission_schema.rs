@@ -45,12 +45,21 @@ pub struct ExecPolicy {
     pub without_approval: bool,
 }
 
+/// One API key and the name of the user it acts as (`u_token_<name>`)
+#[derive(Debug, Serialize, Deserialize, Clone, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct ApiToken {
+    /// 1 to 40 letters, digits, `-` or `_`; unique among the keys
+    pub name: String,
+    pub token: String,
+}
+
 #[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct ApiAuth {
     #[serde(default = "default_require_api_auth")]
     pub required: bool,
     #[serde(default = "default_api_tokens")]
-    pub tokens: Vec<String>,
+    pub tokens: Vec<ApiToken>,
 }
 
 impl Default for ApiAuth {
@@ -62,14 +71,56 @@ impl Default for ApiAuth {
     }
 }
 
+/// Compares two byte strings without stopping at the first difference
+fn constant_time_eq(a: &[u8], b: &[u8]) -> bool {
+    a.len() == b.len() && a.iter().zip(b).fold(0u8, |acc, (x, y)| acc | (x ^ y)) == 0
+}
+
+/// Whether a `permission.json` text still lists API keys as plain strings (the format before keys had
+/// names). The Engine does not read that format: it refuses to start until
+/// `test/cloud/runs/2026-12-04-run102-run101-fixes/scripts/migrate_api_token_names.py` has moved the file (see `load_from`).
+pub fn has_unnamed_tokens(data: &str) -> bool {
+    serde_json::from_str::<serde_json::Value>(data)
+        .ok()
+        .and_then(|v| v.get("api_auth")?.get("tokens")?.as_array().map(|keys| keys.iter().any(|k| k.is_string())))
+        .unwrap_or(false)
+}
+
 impl ApiAuth {
     pub fn generate_token() -> String {
         format!("sk-cluaiz-{}", uuid::Uuid::new_v4().simple())
     }
 
+    /// Whether `name` can name a key: 1 to 40 letters, digits, `-` or `_`
+    pub fn valid_name(name: &str) -> bool {
+        (1..=40).contains(&name.len()) && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
+    }
+
+    /// The first free name of the form `key<N>`
+    pub fn next_name(&self) -> String {
+        (1..).map(|n| format!("key{n}")).find(|name| self.tokens.iter().all(|t| &t.name != name)).unwrap_or_default()
+    }
+
+    /// Adds a key; `name` must be valid and unused
+    pub fn add_token(&mut self, name: &str, token: String) -> Result<(), &'static str> {
+        if !Self::valid_name(name) {
+            return Err("A key name is 1 to 40 letters, digits, - or _");
+        }
+        if self.tokens.iter().any(|t| t.name == name) {
+            return Err("A key with this name exists already");
+        }
+        self.tokens.push(ApiToken { name: name.to_string(), token });
+        Ok(())
+    }
+
+    /// The name of the key `token`, compared in constant time
+    pub fn name_of(&self, token: &str) -> Option<&str> {
+        self.tokens.iter().find(|t| constant_time_eq(t.token.as_bytes(), token.as_bytes())).map(|t| t.name.as_str())
+    }
+
     pub fn sanitize_tokens(&mut self) {
         self.tokens.retain(|t| {
-            let trimmed = t.trim();
+            let trimmed = t.token.trim();
             !trimmed.is_empty() && trimmed != "sk-cluaiz-" && trimmed.len() > 10
         });
     }
@@ -85,20 +136,23 @@ impl ApiAuth {
     }
 
     pub fn masked_tokens(&self) -> Vec<String> {
-        self.tokens.iter().map(|t| Self::mask_token(t)).collect()
+        self.tokens.iter().map(|t| Self::mask_token(&t.token)).collect()
     }
 
     pub fn ensure_valid_token(&mut self) -> Option<String> {
         self.sanitize_tokens();
         if self.required && self.tokens.is_empty() {
             let new_tok = Self::generate_token();
-            self.tokens.push(new_tok.clone());
+            let name = self.next_name();
+            self.tokens.push(ApiToken { name, token: new_tok.clone() });
             Some(new_tok)
         } else {
             None
         }
     }
 
+    /// Removes a key named by its position (from 1), its name, the key itself or its masked form;
+    /// returns the removed key
     pub fn remove_token(&mut self, target: &str) -> Result<String, &'static str> {
         let trimmed = target.trim();
         if trimmed.is_empty() {
@@ -109,16 +163,16 @@ impl ApiAuth {
             if idx >= 1 && idx <= self.tokens.len() {
                 let removed = self.tokens.remove(idx - 1);
                 self.sanitize_tokens();
-                return Ok(removed);
+                return Ok(removed.token);
             } else {
                 return Err("Token index out of range");
             }
         }
 
-        if let Some(pos) = self.tokens.iter().position(|t| t.trim() == trimmed) {
+        if let Some(pos) = self.tokens.iter().position(|t| t.token.trim() == trimmed || t.name == trimmed) {
             let removed = self.tokens.remove(pos);
             self.sanitize_tokens();
-            return Ok(removed);
+            return Ok(removed.token);
         }
 
         if trimmed.contains('•') || trimmed.contains('*') {
@@ -130,7 +184,7 @@ impl ApiAuth {
                 let matching: Vec<usize> = self.tokens
                     .iter()
                     .enumerate()
-                    .filter(|(_, t)| t.ends_with(suffix))
+                    .filter(|(_, t)| t.token.ends_with(suffix))
                     .map(|(i, _)| i)
                     .collect();
 
@@ -142,7 +196,7 @@ impl ApiAuth {
                 }
                 let removed = self.tokens.remove(matching[0]);
                 self.sanitize_tokens();
-                return Ok(removed);
+                return Ok(removed.token);
             }
         }
 
@@ -291,7 +345,7 @@ fn default_lazy_load_model() -> bool { true }
 fn default_enable_kvcache() -> bool { true }
 fn default_model_header_info() -> bool { false }
 fn default_require_api_auth() -> bool { false }
-fn default_api_tokens() -> Vec<String> { Vec::new() }
+fn default_api_tokens() -> Vec<ApiToken> { Vec::new() }
 fn default_api_port() -> u16 { 8000 }
 fn default_agent_security_mode() -> String { "sandboxed".to_string() }
 
@@ -319,6 +373,16 @@ impl PermissionSchema {
                 return Self::default();
             }
         };
+        if has_unnamed_tokens(&data) {
+            // The defaults would turn API authentication off and drop the keys: never run like that
+            eprintln!(
+                "permission.json ({}) lists API keys without names, the format before 2026-12-04. Move it once with
+                   python test/cloud/runs/2026-12-04-run102-run101-fixes/scripts/migrate_api_token_names.py --home <CLUAIZ_HOME>
+                 (it shows the change first; add --apply to write it), then start again.",
+                path.display()
+            );
+            std::process::exit(78);
+        }
         match serde_json::from_str::<Self>(&data) {
             Ok(schema) => schema,
             Err(e) => {
@@ -571,24 +635,39 @@ mod token_and_slot_tests {
     const SAME_END: &str = "sk-cluaiz-test0000cccc2222";
 
     fn auth(tokens: &[&str]) -> ApiAuth {
-        ApiAuth { required: false, tokens: tokens.iter().map(|t| t.to_string()).collect() }
+        ApiAuth { required: false, tokens: tokens.iter().enumerate().map(|(i, t)| ApiToken { name: format!("key{}", i + 1), token: t.to_string() }).collect() }
     }
 
     #[test]
     fn remove_token_by_index_counts_from_one() {
         let mut keys = auth(&[FIRST, SECOND]);
         assert_eq!(keys.remove_token(" 2 "), Ok(SECOND.to_string()));
-        assert_eq!(keys.tokens, [FIRST]);
+        assert_eq!(keys.tokens.iter().map(|t| t.token.as_str()).collect::<Vec<_>>(), [FIRST]);
         assert_eq!(keys.remove_token("0"), Err("Token index out of range"));
         assert_eq!(keys.remove_token("2"), Err("Token index out of range"));
-        assert_eq!(keys.tokens, [FIRST], "a refused index removes nothing");
+        assert_eq!(keys.tokens.iter().map(|t| t.token.as_str()).collect::<Vec<_>>(), [FIRST], "a refused index removes nothing");
+    }
+
+    #[test]
+    fn keys_have_names_and_the_old_string_format_is_detected() {
+        let mut keys = auth(&[FIRST]);
+        assert_eq!(keys.next_name(), "key2");
+        assert_eq!(keys.add_token("ci-bot", SECOND.to_string()), Ok(()));
+        assert_eq!(keys.add_token("ci-bot", SAME_END.to_string()), Err("A key with this name exists already"));
+        assert_eq!(keys.add_token("bad name", SAME_END.to_string()), Err("A key name is 1 to 40 letters, digits, - or _"));
+        assert_eq!(keys.name_of(SECOND), Some("ci-bot"));
+        assert_eq!(keys.name_of("sk-cluaiz-other"), None);
+        assert_eq!(keys.remove_token("ci-bot"), Ok(SECOND.to_string()));
+        assert!(has_unnamed_tokens(r#"{"api_auth":{"required":true,"tokens":["sk-cluaiz-x"]}}"#));
+        assert!(!has_unnamed_tokens(r#"{"api_auth":{"required":true,"tokens":[{"name":"key1","token":"sk-cluaiz-x"}]}}"#));
+        assert!(!has_unnamed_tokens("{}"));
     }
 
     #[test]
     fn remove_token_by_the_full_key() {
         let mut keys = auth(&[FIRST, SECOND]);
         assert_eq!(keys.remove_token(&format!("  {FIRST}  ")), Ok(FIRST.to_string()));
-        assert_eq!(keys.tokens, [SECOND]);
+        assert_eq!(keys.tokens.iter().map(|t| t.token.as_str()).collect::<Vec<_>>(), [SECOND]);
         assert_eq!(keys.remove_token("sk-cluaiz-not-there-1234"), Err("Token not found"));
     }
 
@@ -619,7 +698,7 @@ mod token_and_slot_tests {
         // Today's behaviour: `remove_token` runs `sanitize_tokens` after a removal
         let mut keys = auth(&[FIRST, "short", SECOND]);
         assert_eq!(keys.remove_token(FIRST), Ok(FIRST.to_string()));
-        assert_eq!(keys.tokens, [SECOND]);
+        assert_eq!(keys.tokens.iter().map(|t| t.token.as_str()).collect::<Vec<_>>(), [SECOND]);
     }
 
     #[test]

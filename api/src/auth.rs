@@ -13,6 +13,40 @@ use std::sync::Arc;
 
 use crate::state::AppState;
 
+/// Who sent a request, as the auth middleware found it (a request extension). The session token, the
+/// native pipe and any request while API authentication is off are the owner; a key from
+/// `permission.json` is the user `u_token_<name>` (owner decision 2026-12-04). Auth on/off and which
+/// tokens are valid are unchanged.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Caller {
+    Owner,
+    Token(String),
+}
+
+impl Caller {
+    /// The CEP principal: the owner, or `token:<name>` with every scope but no owner-only methods
+    pub fn principal(&self) -> cluaiz_cep::Principal {
+        match self {
+            Caller::Owner => cluaiz_cep::Principal::owner(),
+            Caller::Token(name) => cluaiz_cep::Principal {
+                id: format!("token:{name}"),
+                scopes: cluaiz_cep::Scope::ALL.to_vec(),
+                roots: None,
+                on_denied: cluaiz_cep::OnDenied::Error,
+                owner: false,
+            },
+        }
+    }
+
+    /// The memory user: `u_owner`, or `u_token_<name>` (the same rule as CEP `user_of`)
+    pub fn user(&self) -> String {
+        match self {
+            Caller::Owner => cluaiz_agents::memory::directory::LOCAL_USER.to_string(),
+            Caller::Token(name) => format!("u_token_{}", name.chars().map(|c| if c.is_ascii_alphanumeric() { c } else { '_' }).take(54).collect::<String>()),
+        }
+    }
+}
+
 /// Constant-time string comparison to prevent timing attacks
 pub fn constant_time_compare(a: &str, b: &str) -> bool {
     let a_bytes = a.as_bytes();
@@ -74,7 +108,7 @@ pub fn extract_bearer_token(req: &Request) -> Option<String> {
 /// Pure Bearer Token Authentication Middleware
 pub async fn auth_middleware(
     State(state): State<Arc<AppState>>,
-    req: Request,
+    mut req: Request,
     next: Next,
 ) -> Result<Response, Response> {
     // 0. Preflight OPTIONS requests always pass to CORS layer
@@ -87,18 +121,19 @@ pub async fn auth_middleware(
     // 1. Extract Bearer Token from Authorization header
     let bearer_token = extract_bearer_token(&req);
 
-    let (is_authenticated, auth_enforced) = {
+    let (is_authenticated, auth_enforced, caller) = {
         let schema = state.permission_schema.read().await;
-        let is_authed = if let Some(ref token) = bearer_token {
-            let is_session_valid = constant_time_compare(token, &state.session_token);
-            let is_configured_valid = schema.api_auth.tokens.iter().any(|t| constant_time_compare(token, t));
-            is_session_valid || is_configured_valid
-        } else {
-            false
+        let (is_authed, caller) = match bearer_token.as_deref() {
+            Some(token) if constant_time_compare(token, &state.session_token) => (true, Caller::Owner),
+            Some(token) => match schema.api_auth.name_of(token) {
+                Some(name) => (true, Caller::Token(name.to_string())),
+                None => (false, Caller::Owner),
+            },
+            None => (false, Caller::Owner),
         };
-        let enforced = schema.api_auth.required;
-        (is_authed, enforced)
+        (is_authed, schema.api_auth.required, caller)
     };
+    req.extensions_mut().insert(caller);
 
     // When API Authentication is disabled (required == false in permission.json), allow all routes freely
     if !auth_enforced {
@@ -139,6 +174,19 @@ fn unauthorized_response(msg: &str) -> Response {
 mod tests {
     use super::*;
     use axum::http::Request;
+
+    #[test]
+    fn test_a_key_is_its_own_user_and_never_the_owner() {
+        let owner = Caller::Owner.principal();
+        assert!(owner.owner);
+        assert_eq!(Caller::Owner.user(), "u_owner");
+        let key = Caller::Token("ci-bot".into());
+        let principal = key.principal();
+        assert_eq!((principal.id.as_str(), principal.owner), ("token:ci-bot", false));
+        assert!(principal.allow(cluaiz_cep::Scope::Admin, true).is_err(), "owner-only methods are refused");
+        assert!(principal.allow(cluaiz_cep::Scope::Write, false).is_ok());
+        assert_eq!(key.user(), "u_token_ci_bot");
+    }
 
     #[test]
     fn test_constant_time_compare() {

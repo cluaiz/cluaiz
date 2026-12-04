@@ -288,6 +288,8 @@ pub(crate) async fn run(
         body["tool_choice"] = json!("none");
         body["tool_search"] = json!(false);
     }
+    // `caller_user` stays None (internal): the caller was already checked on the parent session, and
+    // the agent's session carries the parent's owner and sharing
     let request = serde_json::from_value(body).map_err(|e| CepError::invalid_params(format!("the agent's request is not valid: {e}"), Vec::new(), None))?;
     let started = std::time::Instant::now();
     let response = crate::handlers::chat::chat_completions(State(state), Json(request)).await;

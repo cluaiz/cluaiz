@@ -176,15 +176,19 @@ pub enum TokenCommand {
         #[arg(short, long)]
         all: bool,
     },
-    /// Create a new API access token
-    Create,
+    /// Create a new API access token; it acts as its own user u_token_<name>
+    Create {
+        /// The key's name (1 to 40 letters, digits, - or _); default: the first free key<N>
+        #[arg(long)]
+        name: Option<String>,
+    },
     /// List all configured API tokens
     #[command(alias = "ls")]
     List,
     /// Remove an API access token
     #[command(alias = "rm")]
     Remove {
-        /// The token or token suffix to remove
+        /// The token, its name, its position or its masked form
         token: String,
     },
 }
@@ -627,29 +631,32 @@ async fn main() -> Result<()> {
                         println!("\n  {} All Configured API Tokens ({}/5):", "🔐".cyan().bold(), schema.api_auth.tokens.len());
                         for (idx, token) in schema.api_auth.tokens.iter().enumerate() {
                             let tag = if idx == 0 { " (primary active)".green() } else { "".normal() };
-                            println!("    {}. {}{}", idx + 1, token.bold().green(), tag);
+                            println!("    {}. {}  {}{}", idx + 1, token.name, token.token.bold().green(), tag);
                         }
                         println!("  {} Auth Guard: {}\n", "🛡️".blue(), if schema.api_auth.required { "Enabled".green() } else { "Disabled (Local only)".yellow() });
                     } else {
                         let active_token = &schema.api_auth.tokens[0];
-                        println!("\n  {} Active API Token: {}", "🔑".yellow(), active_token.bold().green());
+                        println!("\n  {} Active API Token ({}): {}", "🔑".yellow(), active_token.name, active_token.token.bold().green());
                         println!("  {} Auth Guard: {}", "🛡️".blue(), if schema.api_auth.required { "Enabled".green() } else { "Disabled (Local only)".yellow() });
                         println!("  {} Total Configured Tokens: {} (run 'cluaiz token show --all' to see all)\n", "🔢".cyan(), schema.api_auth.tokens.len());
                     }
                 }
-                TokenCommand::Create => {
+                TokenCommand::Create { name } => {
                     schema.api_auth.sanitize_tokens();
                     if schema.api_auth.tokens.len() >= 5 {
                         fail("token", "maximum of 5 API keys reached; remove one first");
                     }
                     let new_token = cluaiz_security::ApiAuth::generate_token();
-                    schema.api_auth.tokens.push(new_token.clone());
+                    let name = name.map(|n| n.trim().to_string()).unwrap_or_else(|| schema.api_auth.next_name());
+                    if let Err(e) = schema.api_auth.add_token(&name, new_token.clone()) {
+                        fail("token", e);
+                    }
                     schema.api_auth.required = true;
                     if let Err(e) = schema.save() {
                         fail("token", e);
                     }
                     println!("\n  {} New API Token Created Successfully!", "✨".green().bold());
-                    println!("  {} Token: {}", "🔑".yellow(), new_token.bold().green());
+                    println!("  {} Token ({}): {}", "🔑".yellow(), name, new_token.bold().green());
                     println!("  {} Auth Guard: Enabled\n", "🛡️".blue());
                 }
                 TokenCommand::List => {
@@ -660,7 +667,7 @@ async fn main() -> Result<()> {
                     } else {
                         for (idx, token) in schema.api_auth.tokens.iter().enumerate() {
                             let tag = if idx == 0 { " (primary)".green() } else { "".normal() };
-                            println!("    {}. {}{}", idx + 1, token.bold().green(), tag);
+                            println!("    {}. {}  {}{}", idx + 1, token.name, token.token.bold().green(), tag);
                         }
                     }
                     println!();

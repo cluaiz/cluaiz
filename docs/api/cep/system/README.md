@@ -41,9 +41,9 @@
 | [`tasks.get`](./tasks/tasks.get.md) | read | sync | A task's status, progress and new events |
 | [`tasks.list`](./tasks/tasks.list.md) | read | sync | Your tasks that have not expired, newest first |
 | [`tasks.result`](./tasks/tasks.result.md) | read | sync | A task's final result or error; waits up to wait_ms |
-| [`tokens.create`](./tokens/tokens.create.md) | admin | sync | Makes a new API key (at most 5) |
-| [`tokens.list`](./tokens/tokens.list.md) | admin | sync | The API keys, and whether API authentication is required |
-| [`tokens.revoke`](./tokens/tokens.revoke.md) | admin | sync | Removes an API key; with none left, API authentication turns off (as before) |
+| [`tokens.create`](./tokens/tokens.create.md) | admin | sync | Makes a new named API key (at most 5); the key acts as its own user u_token_<name> |
+| [`tokens.list`](./tokens/tokens.list.md) | admin | sync | The API keys with their names, and whether API authentication is required |
+| [`tokens.revoke`](./tokens/tokens.revoke.md) | admin | sync | Removes an API key (by position, name, key or masked key); with none left, API authentication turns off (as before) |
 | [`users.list`](./users/users.list.md) | admin | sync | Every user this Engine knows |
 | [`users.me`](./users/users.me.md) | read | sync | The calling user and the organisations they belong to |
 | [`users.switch`](./users/users.switch.md) | write | sync | Switches the organisation the caller works in (profile switch); new sessions go there |

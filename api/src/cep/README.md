@@ -65,7 +65,11 @@ flowchart LR
 
 ## Files
 - `http.rs`: `POST /v1/cep`, a request or a batch. Behind the auth middleware like every route,
-  so the owner's `api_auth.required` decides who gets here; whoever does is the owner.
+  so the owner's `api_auth.required` decides who gets here. The middleware names the caller
+  (`auth::Caller`): the session token, or any request while authentication is off, is the owner; an API
+  key is the principal `token:<name>` (every scope, not owner-only methods) and the memory user
+  `u_token_<name>`, so sharing separates people (owner decision 2026-12-04; before, every caller was the
+  owner). Run 102: 28 checks, 0 failed (`test/cloud/runs/2026-12-04-run102-run101-fixes/results/item1_key_users.out`).
 - `mcp.rs`: `POST /mcp`, the Engine as an MCP server (Streamable HTTP, JSON responses). A tool
   is a CEP method of the same name with its params schema as `inputSchema`; a call goes through
   the same dispatcher. Methods marked `no_mcp` are not offered. Extensions may add tools. Protocol versions: 2026-07-28, 2025-11-25, 2025-06-18, 2025-03-26. `server/discover` answers `supportedVersions`, `capabilities` and `serverInfo`. A request needs no `initialize` (the server keeps no session); a version in `_meta` (`io.modelcontextprotocol/protocolVersion`) or the `MCP-Protocol-Version` header that is not supported gets error -32022 with `data.supported`. No version at all is accepted as before.
@@ -100,7 +104,7 @@ flowchart LR
   | `projects.rs` | `projects.list`, `get`, `create`, `link`, `update`, `open`, `remove`, `groups`, `set_groups` | Projects in `<CLUAIZ_HOME>/workspace/` (`.agents/project.json`): Work, the IDE and chats share them by id; `link` returns the project that already has a folder; `update` names the revision it read; `remove` never deletes files |
   | `system.rs` | `system.info`, `live`, `plan`, `ps`, `update_check`, `events` | The Engine and the machine; `events` reads the Engine event ring (`cep/src/events.rs`) by cursor, with a long poll of at most 30 s |
   | `system_exec.rs` | `system.exec` | Runs a program on the host: admin scope, never an MCP tool, the owner's approval on every call; a shell line and no-approval are the owner's choices in permission.json |
-  | `tokens.rs` | `tokens.list`, `create`, `revoke` | API keys in permission.json; never turns auth on or off |
+  | `tokens.rs` | `tokens.list`, `create`, `revoke` | Named API keys in permission.json (`{name, token}`; each key is the user `u_token_<name>`); owner only; never turns auth on or off |
   | `tools.rs` (+ `tools/`) | `tools.list`, `discover`, `install`, `remove`, `get_settings`, `set_settings`, `call`, `files`, `read_file`, `write_file`, `open_file`, `cache`, `clear_cache` | Skills, plugins and MCP servers by `kind` + `name` (see [`tools/README.md`](methods/tools/README.md)) |
   | `workspace.rs` | `workspace.get`, `set`, `index`, `item`, `memory`, `remember`, `forget` | The workspace folder and a project's agent files (`AGENTS.md`, `.agents/`) |
   | `chat/` | `chat.cancel`, `skip_reasoning`, `tools`, `set_tools`, `telemetry` | Control of running chats (`ACTIVE_STREAMS`), their tools and telemetry; `app_import.rs`: read-only import of the App's old chats (every message object, title, project and the App's fields, from every known `data/chats` folder and any `roots` given) into the Engine's chat stores; running it again adds nothing (opt-in, never writes to the App's folders) |

@@ -97,14 +97,23 @@ pub(crate) fn request_project(request: &types::ExternalChatRequest) -> Option<Ar
 }
 
 /// A request that names a session the Engine did not make is refused (404), before anything is written:
-/// session ids come only from `sessions.create`, also for `storage: "external"`. A temporary chat
-/// (`temporary_chat`, or `storage: "none"`) keeps nothing, so its id is not checked.
+/// session ids come only from `sessions.create`, also for `storage: "external"`. So is a session the
+/// caller may not open (`directory::may_open`), with the same answer so its existence is not told. A
+/// temporary chat (`temporary_chat`, or `storage: "none"`) keeps nothing, so its id is not checked.
 async fn unknown_session(request: &types::ExternalChatRequest) -> Option<Response> {
     let chat = request.session_id.clone().filter(|_| request.temporary_chat.is_none() && request.storage.as_deref() != Some("none"))?;
     let lookup = chat.clone();
+    let user = request.caller_user.clone().unwrap_or_else(|| cluaiz_agents::memory::directory::LOCAL_USER.to_string());
     let known = tokio::task::spawn_blocking(move || {
+        use cluaiz_agents::memory::directory;
         let store = cluaiz_agents::memory::store_for(&lookup);
-        Ok::<bool, anyhow::Error>(store.header(&lookup)?.is_some() || store.last_seq(&lookup)? > 0)
+        Ok::<bool, anyhow::Error>(match store.header(&lookup)? {
+            Some(header) => {
+                let _ = directory::ensure_user(&user);
+                directory::may_open(&header, &user)
+            }
+            None => store.last_seq(&lookup)? > 0,
+        })
     })
     .await;
     let missing = matches!(known, Ok(Ok(false)));
@@ -116,6 +125,16 @@ async fn unknown_session(request: &types::ExternalChatRequest) -> Option<Respons
     };
     let (status, code) = if missing { (StatusCode::NOT_FOUND, "session_not_found") } else { (StatusCode::SERVICE_UNAVAILABLE, "session_store_unavailable") };
     Some((status, Json(json!({ "error": { "message": message, "type": "invalid_request_error", "code": code } }))).into_response())
+}
+
+/// The HTTP route: the caller the auth middleware found becomes the request's user
+pub async fn chat_route(
+    State(state): State<Arc<AppState>>,
+    caller: Option<axum::extract::Extension<crate::auth::Caller>>,
+    Json(mut request): Json<types::ExternalChatRequest>,
+) -> Response {
+    request.caller_user = Some(caller.map_or(crate::auth::Caller::Owner, |axum::extract::Extension(c)| c).user());
+    chat_completions(State(state), Json(request)).await
 }
 
 /// POST /v1/chat/completions (Full OpenAI-compatible endpoint)

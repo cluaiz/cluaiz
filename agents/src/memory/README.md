@@ -307,8 +307,14 @@ port 8011; write-up with every number in
   gave the caller `os error 28` and the earlier events stayed readable. `kv.max_disk_gb` 0.0001 removed
   every saved KV and no log. `sessions.delete` removed the chat folder with its agents and KV.
 - `orgs.delete` with `delete_after_days: 0`: the removal job removed the organisation and its sessions
-  and kept the users. Through the API every key is the owner (`u_owner`), so isolation between users was
-  not testable (Pending).
+  and kept the users. Through the API every key was the owner (`u_owner`) then; since run 102 each key
+  is its own user (below).
+
+Run 102 (2026-12-04, Windows 11, isolated homes, port 8011,
+`test/cloud/runs/2026-12-04-run102-run101-fixes/`): two named keys are `u_token_alice` and `u_token_bob`;
+bob gets `session_not_found` for alice's `share: owner` session (read, write, chat request, not listed) and
+reads her `share: org` session after `orgs.add_member`; the session token and requests without a key
+(auth off) are `u_owner` (28 checks, 0 failed).
 
 `remote_cache` and the organisation columns through the Engine (2026-12-03, isolated home, port
 8011, Postgres 16 in WSL, `cache_idle_seconds` 4, `test/cloud/runs/2026-12-03-run95-storage-modes/`):
@@ -355,7 +361,6 @@ Long-session memory through the Engine: `test/context-runtime/memory_suite.py` a
 |---|---|---|
 | Rerun the memory journeys on the current Engine | their results predate later memory changes | a recorded run |
 | `ledger.json` grows with every tool turn | run 101: the whole file is rewritten and the ledger is cloned each turn, so a turn costs 41 ms at 10,000 tool turns and 474 ms at 100,000 (75.4 MB, release build) | a decision on an append-only or split ledger, like the event log |
-| API keys are not separate users | `POST /v1/cep` runs every call as the owner (`api/src/cep/http.rs`), so `share` between users is enforced only for callers that do not exist yet (run 101) | a decision on how a key maps to a user (it touches auth, so the owner decides) |
 | `sessions.put_messages` reads the whole log on each call | it folds every `app.message` to compute changes: 341 ms after a restart at 9,000 messages (3 closed segments), and it grows with the session (run 101) | read only the messages the call names |
 | A remote store never reached since the Engine started | it is opened again on every call (no outbox yet), so each call waits `connect_timeout_seconds` and the write is refused, not queued (run 102) | open the outbox before the first connection succeeds |
 | A long chat with many nested agents through the Engine | the million-event test is on the store alone; no end-to-end run with years of turns and many agents | a recorded long run |

@@ -40,7 +40,8 @@ Two copies of the settings exist at run time:
 | `PermissionSchema::merge_patch(&Value)` | fn | Applies a CEP `config.set` patch: checks every known field first, then writes; unknown fields are ignored |
 | `get_active_{chat,embedding,vision,audio}_model()` | fn | The model ID of a slot (`chat_slot`, `embed_slot`, ...), else the older `chat_models` / `vector_models` field |
 | `set_active_{chat,embedding}_model(id)` | fn | Loads, sets slot and old field, saves |
-| `ApiAuth` | struct | `required` (default `false`) and `tokens`; `generate_token`, `mask_token`, `remove_token`, `ensure_valid_token` |
+| `ApiAuth` | struct | `required` (default `false`) and `tokens` (`ApiToken { name, token }`); `generate_token`, `add_token`, `next_name` (`key<N>`), `name_of`, `mask_token`, `remove_token` (position, name, key or masked key), `ensure_valid_token` |
+| `has_unnamed_tokens` | fn | whether a `permission.json` text still lists keys as plain strings; `load_from` then stops the process (code 78) and names the move script, because the defaults would turn authentication off |
 | `ExecPolicy` | struct | `allow_shell`, `without_approval` for CEP `system.exec`; both `false` by default |
 | `SECURITY_MODES` | const `[SecurityModeInfo; 3]` | `full_access`, `sandboxed` (default), `strict`, with the text a settings screen shows |
 | `chat_security_mode(global, requested)` | fn | The mode one chat request runs in: the stricter of the global mode and the request's `approval_mode` (a chat can only tighten, because any API caller can send the field); an unknown id is an error naming `approval_mode`. Never writes the setting |
@@ -118,6 +119,7 @@ Automation webhooks write the same lines (`automation/host/src/webhook.rs:43`).
 | `merge_tests::a_broken_file_loads_as_defaults_and_is_kept_for_recovery` | an invalid file gives defaults and is copied to `.broken`; a missing file gives defaults | same |
 | `merge_tests::save_replaces_the_file_whole_and_leaves_no_temporary_file` | the saved values load back; no `.tmp` is left | same |
 | `token_and_slot_tests::remove_token_by_index_counts_from_one` | `" 2 "` removes the second key; `0` and a number past the end are refused and remove nothing | same |
+| `token_and_slot_tests::keys_have_names_and_the_old_string_format_is_detected` | `next_name` gives the first free `key<N>`; a used or invalid name is refused; `name_of` finds a key's name; removal by name; `has_unnamed_tokens` is true only for string keys | same |
 | `token_and_slot_tests::remove_token_by_the_full_key` | the full key, with spaces around it, removes that key; an unknown key gives `Token not found` | same |
 | `token_and_slot_tests::remove_token_by_a_masked_suffix` | the masked form the CLI and the App show (`sk-••••2222`, or with `*`) removes the key with that ending | same |
 | `token_and_slot_tests::a_masked_suffix_that_is_short_unknown_or_shared_removes_nothing` | fewer than 4 visible characters, no match, or two keys with the same ending: refused, all keys kept; a blank identifier is refused | same |
