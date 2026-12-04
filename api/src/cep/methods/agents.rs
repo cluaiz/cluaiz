@@ -276,7 +276,8 @@ pub(crate) async fn run(
     messages.extend(history);
     messages.push(json!({ "role": "user", "content": message }));
     let mut body = json!({ "messages": messages, "stream": false, "session_id": id });
-    if let Some(model) = &def.model {
+    // No model of its own: the asking model's (so the main model's turn is not unloaded mid-call)
+    if let Some(model) = def.model.as_deref().or_else(|| asker["model"].as_str().filter(|m| !m.is_empty())) {
         body["model"] = json!(model);
     }
     if let Some(max) = max_tokens {
