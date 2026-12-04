@@ -359,22 +359,24 @@ impl cluaiz_agents::turn::Agent for ApiTurn<'_> {
 
         // A saved automation offered in this turn: it runs in Automation, after the chat's own approval
         let extension = ctx.extension_tools.iter().find(|t| t.function == raw_fn_name).cloned();
+        // One of the session's agents, given a task by the model
+        let agent_call = ctx.agent_tool && raw_fn_name == super::agent_tool::AGENT_RUN_TOOL && extension.is_none();
 
         // find_tools / load_tool / unload_tool, memory and project reads are answered by the Engine
         // itself; a tool called by its id before it was loaded is answered as load_tool
-        let implicit_load = extension.is_none() && super::tool_turns::needs_load(ctx, &self.tool_turns, session_id.as_deref(), raw_fn_name);
-        let is_meta_tool = implicit_load
+        let implicit_load = extension.is_none() && !agent_call && super::tool_turns::needs_load(ctx, &self.tool_turns, session_id.as_deref(), raw_fn_name);
+        let is_meta_tool = !agent_call && (implicit_load
             || (ctx.tool_load_room.is_some() && cluaiz_agents::ToolSearch::is_meta_tool(raw_fn_name))
             || ((ctx.memory_tools || raw_fn_name == super::recall::TASK_UPDATE_TOOL)
                 && ctx.ledger_turn.is_some()
                 && super::recall::is_memory_tool(raw_fn_name))
-            || (ctx.project_read && raw_fn_name == cluaiz_agents::workspace::READ_ITEM);
+            || (ctx.project_read && raw_fn_name == cluaiz_agents::workspace::READ_ITEM));
         let (meta_name, meta_payload) = if implicit_load {
             (cluaiz_agents::LOAD_TOOL_NAME, json!({"id": raw_fn_name, "implicit": true}).to_string())
         } else {
             (raw_fn_name, payload_str.clone())
         };
-        let resolved_target = if is_meta_tool || extension.is_some() {
+        let resolved_target = if is_meta_tool || extension.is_some() || agent_call {
             None
         } else if let Some(ref sid) = session_id {
             cluaiz_agents::ToolsEngine::resolve_function_target_for_session(sid, raw_fn_name)
@@ -384,6 +386,8 @@ impl cluaiz_agents::turn::Agent for ApiTurn<'_> {
         };
         let (comp_type, comp_name, tool_sub_func) = if let Some(automation) = &extension {
             ("automation".to_string(), automation.tool.clone(), None)
+        } else if agent_call {
+            ("agent".to_string(), raw_fn_name.to_string(), None)
         } else if is_meta_tool {
             ("tools".to_string(), raw_fn_name.to_string(), None)
         } else if let Some(target) = resolved_target {
@@ -424,6 +428,9 @@ impl cluaiz_agents::turn::Agent for ApiTurn<'_> {
         let assessment = if let Some(automation) = &extension {
             // A strict chat asks before every automation; other modes keep the automation's own confirm rule
             super::authorize::Assessment { requires_approval: automation.confirm || ctx.approval_mode == "strict", capabilities: vec!["automation:run".to_string()] }
+        } else if agent_call {
+            // The agent's own tool calls ask for approval themselves; a strict chat asks first
+            super::authorize::Assessment { requires_approval: ctx.approval_mode == "strict", capabilities: vec!["agent:run".to_string()] }
         } else if is_meta_tool
             && super::recall::needs_cross_chat_approval(meta_name, &meta_payload, ctx.chat_id.as_deref())
         {
@@ -486,6 +493,12 @@ impl cluaiz_agents::turn::Agent for ApiTurn<'_> {
             }])));
             let executed = if let Some(automation) = &extension {
                 super::automations::run(&self.state, automation, &payload_str, ctx.chat_id.as_deref()).await.map_err(|e| anyhow::anyhow!(e))
+            } else if agent_call {
+                let session = ctx.chat_id.clone().unwrap_or_default();
+                let asking = ctx.resolved_model_name.clone();
+                let text = super::agent_tool::run(self.state.clone(), session, asking, payload_str.clone()).await;
+                self.tool_events.push(super::preflight::tool_event(raw_fn_name, &payload_str, &text));
+                Ok(text)
             } else if is_meta_tool {
                 let outcome = super::tool_turns::run_meta_tool(&self.state, ctx, &self.tool_turns, session_id.as_deref(), meta_name, &meta_payload).await;
                 if meta_name == cluaiz_agents::LOAD_TOOL_NAME && outcome.text.contains("Loaded tool") {

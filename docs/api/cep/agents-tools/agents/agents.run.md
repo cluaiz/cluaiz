@@ -66,4 +66,6 @@ errors:
 
 # agents.run
 
-Sends an agent a message. The agent answers in its own conversation: the system prompt is the organisation's rules, then the session's `AGENTS.md`, then the agent's `AGENT.md`; its earlier messages come from its own log. Its `model` is used when set. The parent session records `agent.asked` and `agent.answered` events with their authors.
+Sends an agent a message. The agent answers in its own conversation: the system prompt is the organisation's rules, then the session's `AGENTS.md`, then the agent's `AGENT.md`; its earlier messages come from its own log. Its `model` is used when set. The parent session records `agent.asked` and `agent.answered` events with their authors, and one `agent_run` activity line (agent, model, time in ms) is written.
+
+The model of a chat can do the same itself: when the request's `session_id` has agents, the chat offers the function `agent_run` (`name`, `message`) with each agent's name and description. Its question is written by `main` (or, inside an agent's own conversation, by that agent) with the model; a strict approval mode asks before the call. Agents nested more than four deep are not offered it.

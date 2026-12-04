@@ -54,6 +54,8 @@ pub struct PreparedChatContext {
     /// Tools of layers outside the Engine (Automation's automations) that fit this message and were
     /// offered; a call to one runs in that layer
     pub extension_tools: Vec<super::automations::OfferedTool>,
+    /// `agent_run` was offered: the chat's session has agents the model may give a task to
+    pub agent_tool: bool,
     /// Chat id and key of the current user message, for recording this turn in the chat's
     /// ledger (None for private chats and requests without a session)
     pub ledger_turn: Option<(String, String)>,
@@ -963,6 +965,16 @@ impl PreparedChatContext {
             }
         }
 
+        // agent_run, when the chat's session has agents (`agents.set`)
+        let mut agent_tool = false;
+        if tools_allowed && !lean_tools {
+            if let Some(schema) = ledger_chat.as_deref().and_then(super::agent_tool::schema) {
+                meta_schemas.push(schema);
+                offer_meta_tools = true;
+                agent_tool = true;
+            }
+        }
+
         if project_read && hint_lines.is_empty() {
             hint_lines = format!("{}\n", cluaiz_core::prompts::text("workspace.read_item_hint"));
         }
@@ -1524,6 +1536,7 @@ impl PreparedChatContext {
             tool_load_room,
             client_tools,
             extension_tools,
+            agent_tool,
             json_prompt,
             prepared_media,
             media_lease,

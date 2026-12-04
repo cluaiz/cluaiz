@@ -236,62 +236,80 @@ pub fn register(registry: &mut Registry<CallCtx>) {
             |ctx: CallCtx, call: Call, p: RunParams| async move {
                 check_path(&p.name)?;
                 gate(&call, &p.session_id).await?;
-                let (session, name) = (p.session_id.clone(), p.name.clone());
-                let (def, history, system) = tokio::task::spawn_blocking(move || {
-                    let def = agents::get(&session, &name).ok_or_else(|| not_found(&name))?;
-                    let id = agents::agent_session(&session, &name);
-                    let log = store_for(&id).read_shared(&id).map_err(failed)?;
-                    let history: Vec<Value> = transcript::transcript(&log.events)
-                        .into_values()
-                        .filter(|m| m.role != "system")
-                        .map(|m| json!({ "role": m.role, "content": m.text }))
-                        .collect();
-                    let rules = rules_for(&session);
-                    let system = if rules.is_empty() { def.instructions.clone() } else { format!("{rules}\n\n{}", def.instructions) };
-                    Ok::<_, CepError>((def, history, system))
-                })
-                .await
-                .map_err(|_| CepError::internal("agents.run"))??;
-                let id = agents::agent_session(&p.session_id, &p.name);
-                let mut messages = vec![json!({ "role": "system", "content": system })];
-                messages.extend(history);
-                messages.push(json!({ "role": "user", "content": p.message }));
-                let mut body = json!({ "messages": messages, "stream": false, "session_id": id });
-                if let Some(model) = &def.model {
-                    body["model"] = json!(model);
-                }
-                if let Some(max) = p.max_tokens {
-                    body["max_tokens"] = json!(max);
-                }
-                if def.tools.as_ref().and_then(Value::as_str) == Some("none") {
-                    body["tool_choice"] = json!("none");
-                    body["tool_search"] = json!(false);
-                }
-                let request = serde_json::from_value(body).map_err(|e| CepError::invalid_params(format!("the agent's request is not valid: {e}"), Vec::new(), None))?;
-                let response = crate::handlers::chat::chat_completions(State(ctx.state.clone()), Json(request)).await;
-                let status = response.status();
-                let bytes = axum::body::to_bytes(response.into_body(), MAX_ANSWER_BYTES).await.map_err(|_| CepError::internal("agents.run"))?;
-                let answer: Value = serde_json::from_slice(&bytes).unwrap_or_default();
-                if !status.is_success() {
-                    let message = answer["error"]["message"].as_str().unwrap_or("the model did not answer").to_string();
-                    return Err(CepError::unavailable("agent_failed", message));
-                }
-                let text = answer["choices"][0]["message"]["content"].as_str().unwrap_or_default().to_string();
-                let model = answer["model"].as_str().unwrap_or_default().to_string();
-                // The parent session records the run: who was asked what, and the answer
-                let (session, name, asked, said, used) = (p.session_id.clone(), p.name.clone(), p.message.clone(), text.clone(), model.clone());
-                let user = user_of(&call);
-                tokio::task::spawn_blocking(move || {
-                    let store = store_for(&session);
-                    let asked = NewEvent::new("agent.asked", json!({ "agent": name, "session": agents::agent_session(&session, &name), "text": asked })).by(events::user_author(&user));
-                    let answered = NewEvent::new("agent.answered", json!({ "agent": name, "session": agents::agent_session(&session, &name), "text": said })).by(events::agent_author(&name, &used));
-                    let _ = store.append(&session, vec![asked, answered]);
-                    let _ = store.sync(&session);
-                    cluaiz_agents::memory::activity::record(json!({ "kind": "agent_run", "session": session, "agent": name, "model": used }));
-                })
-                .await
-                .map_err(|_| CepError::internal("agents.run"))?;
-                Ok(json!({ "name": p.name, "session_id": id, "answer": text, "model": model, "usage": answer["usage"] }))
+                run(ctx.state.clone(), p.session_id, p.name, p.message, p.max_tokens, events::user_author(&user_of(&call))).await
             },
         );
 }
+
+/// Runs agent `name` of `session` with `message`: it answers in its own conversation, with its
+/// AGENT.md as the system prompt after the organisation's and the session's rules. The parent
+/// session records who asked (`asker`, an event author) and the answer, and one `agent_run` activity
+/// line is written. Used by CEP `agents.run` and by the main model's `agent_run` tool.
+pub(crate) async fn run(
+    state: std::sync::Arc<crate::AppState>,
+    session: String,
+    name: String,
+    message: String,
+    max_tokens: Option<u32>,
+    asker: Value,
+) -> Result<Value, CepError> {
+    let (parent, path) = (session.clone(), name.clone());
+    let (def, history, system) = tokio::task::spawn_blocking(move || {
+        let def = agents::get(&parent, &path).ok_or_else(|| not_found(&path))?;
+        let id = agents::agent_session(&parent, &path);
+        let log = store_for(&id).read_shared(&id).map_err(failed)?;
+        let history: Vec<Value> = transcript::transcript(&log.events)
+            .into_values()
+            .filter(|m| m.role != "system")
+            .map(|m| json!({ "role": m.role, "content": m.text }))
+            .collect();
+        let rules = rules_for(&parent);
+        let system = if rules.is_empty() { def.instructions.clone() } else { format!("{rules}
+
+{}", def.instructions) };
+        Ok::<_, CepError>((def, history, system))
+    })
+    .await
+    .map_err(|_| CepError::internal("agents.run"))??;
+    let id = agents::agent_session(&session, &name);
+    let mut messages = vec![json!({ "role": "system", "content": system })];
+    messages.extend(history);
+    messages.push(json!({ "role": "user", "content": message }));
+    let mut body = json!({ "messages": messages, "stream": false, "session_id": id });
+    if let Some(model) = &def.model {
+        body["model"] = json!(model);
+    }
+    if let Some(max) = max_tokens {
+        body["max_tokens"] = json!(max);
+    }
+    if def.tools.as_ref().and_then(Value::as_str) == Some("none") {
+        body["tool_choice"] = json!("none");
+        body["tool_search"] = json!(false);
+    }
+    let request = serde_json::from_value(body).map_err(|e| CepError::invalid_params(format!("the agent's request is not valid: {e}"), Vec::new(), None))?;
+    let started = std::time::Instant::now();
+    let response = crate::handlers::chat::chat_completions(State(state), Json(request)).await;
+    let status = response.status();
+    let bytes = axum::body::to_bytes(response.into_body(), MAX_ANSWER_BYTES).await.map_err(|_| CepError::internal("agents.run"))?;
+    let answer: Value = serde_json::from_slice(&bytes).unwrap_or_default();
+    if !status.is_success() {
+        let message = answer["error"]["message"].as_str().unwrap_or("the model did not answer").to_string();
+        return Err(CepError::unavailable("agent_failed", message));
+    }
+    let text = answer["choices"][0]["message"]["content"].as_str().unwrap_or_default().to_string();
+    let model = answer["model"].as_str().unwrap_or_default().to_string();
+    let ms = started.elapsed().as_millis() as u64;
+    let (said, used, asked_name) = (text.clone(), model.clone(), name.clone());
+    tokio::task::spawn_blocking(move || {
+        let store = store_for(&session);
+        let asked = NewEvent::new("agent.asked", json!({ "agent": name, "session": agents::agent_session(&session, &name), "text": message })).by(asker);
+        let answered = NewEvent::new("agent.answered", json!({ "agent": name, "session": agents::agent_session(&session, &name), "text": said })).by(events::agent_author(&name, &used));
+        let _ = store.append(&session, vec![asked, answered]);
+        let _ = store.sync(&session);
+        cluaiz_agents::memory::activity::record(json!({ "kind": "agent_run", "session": session, "agent": name, "model": used, "ms": ms }));
+    })
+    .await
+    .map_err(|_| CepError::internal("agents.run"))?;
+    Ok(json!({ "name": asked_name, "session_id": id, "answer": text, "model": model, "usage": answer["usage"] }))
+}
+

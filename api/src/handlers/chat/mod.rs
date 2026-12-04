@@ -7,6 +7,7 @@ pub(crate) mod authorize;
 pub(crate) mod background;
 pub(crate) mod context_plan;
 pub(crate) mod automations;
+mod agent_tool;
 pub(crate) mod ingest_events;
 mod live_ledger;
 pub(crate) mod recall;

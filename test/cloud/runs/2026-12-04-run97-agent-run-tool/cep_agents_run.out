@@ -1,0 +1,2 @@
+{"name": "poet", "session_id": "s_cep_run/agents/poet", "answer": "The sky appears blue during the day due to Rayleigh scattering of shorter wavelengths of light.", "model": "qwen3-4b-gguf-Q4_K_M"}
+[('agent.asked', {'user': 'u_owner'}), ('agent.answered', {'agent': 'poet', 'model': 'qwen3-4b-gguf-Q4_K_M'})]

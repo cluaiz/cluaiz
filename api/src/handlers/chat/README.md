@@ -35,6 +35,7 @@ User-facing reference: [chat_completions.md](../../../../docs/api/inference/chat
 | `tool_turns.rs` | each tool step adds one assistant and one tool message and re-renders, so the unchanged start keeps its KV cache; `final_answer`; `media_pivot` (image and audio steps) |
 | `authorize.rs` | `assess`, `request`, `wait`: the approval gate under the request's `approval_mode` |
 | `tool_budget.rs` | small models (under 2 billion weights, llama.cpp's count) get only client tools, bound tools and tool search (`small_model_tools`) |
+| `agent_tool.rs` | `agent_run`: offered when the chat's session has agents; runs one through `agents.run` (boxed future, since the agent's turn goes through this pipeline again), question authored by the asking agent, at most four agents deep |
 | `automations.rs` | saved automations of the current project (`automation.<name>`) offered like tools when they fit |
 | `project.rs` | `~/.cluaiz/AGENTS.md`, the project's `AGENTS.md` and `.agents/` rules, skills and facts, within a share of the context |
 | `ingest_events.rs` | the chat's event log (messages, tool steps, loads, compaction, the answer); temporary chats log nothing |
