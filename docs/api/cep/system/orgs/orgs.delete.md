@@ -49,4 +49,6 @@ errors:
 
 # orgs.delete
 
-Marks an organisation for deletion 30 days from now (admins only). Nothing is removed by the call: its sessions stay readable for admins until then, and users and their other organisations are never touched. A personal organisation is not deleted.
+Marks an organisation for deletion after its `delete_after_days` setting (default 30, set with `orgs.set`) (admins only). Nothing is removed by the call: its sessions stay readable for admins until `deleting_after`, and users and their other organisations are never touched. A personal organisation is not deleted.
+
+The server checks at start and then every hour. Once `deleting_after` has passed it removes every session of the organisation (with its agents, blobs and saved KV, as `sessions.delete` does) and then the organisation's folder (`org.json`, `AGENTS.md`, memory, skills). A user whose active organisation it was goes back to their personal one. When a session cannot be removed, the organisation is kept and the next check tries again.

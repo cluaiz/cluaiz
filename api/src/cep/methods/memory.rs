@@ -240,29 +240,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
             ),
             |_: CallCtx, call: Call, p: SessionId| async move {
                 super::sessions::gate(&call, &p.session_id).await?;
-                let session = p.session_id;
-                // Recorded first: the line takes the organisation and owner from the header
-                cluaiz_agents::memory::activity::record(json!({ "kind": "session_deleted", "session": session }));
-                let events = cluaiz_agents::memory::store_for(&session).delete_session(&session).map_err(log_error)?;
-                // The saved KV first: the ledger removes the session's whole folder, KV included
-                let kv = cluaiz_runtime::chat_memory::delete(&session);
-                cluaiz_agents::ChatLedger::delete(&session);
-                recall::forget(&session);
-                cluaiz_agents::memory::external::forget_external(&session);
-                authorize::forget(&session);
-                context_plan::forget_reports(&session);
-                // Everything else of the session is in its folder (blobs, saved KV, agent checkpoints)
-                let folder = cluaiz_core::EnvironmentManager::current().session_dir(&session);
-                if folder.exists() {
-                    let _ = std::fs::remove_dir_all(&folder);
-                }
-                Ok(json!({
-                    "session_id": session,
-                    "events": { "files": events.files, "bytes": events.bytes },
-                    "ledger": true,
-                    "saved_kv": kv,
-                    "folder_removed": !folder.exists(),
-                }))
+                delete_session(&p.session_id)
             },
         )
         .add(
@@ -290,4 +268,32 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                 Ok(json!({ "session_id": p.session_id, "removed": removed }))
             },
         );
+}
+
+/// Deletes a session with everything of it: event log (in its store), ledger, saved KV, Chat Map,
+/// approvals, context reports and its folder (blobs, agents, checkpoints). Used by `sessions.delete`
+/// and by the removal of a deleted organisation.
+pub(crate) fn delete_session(session: &str) -> Result<Value, CepError> {
+    // Recorded first: the line takes the organisation and owner from the header
+    cluaiz_agents::memory::activity::record(json!({ "kind": "session_deleted", "session": session }));
+    let events = cluaiz_agents::memory::store_for(session).delete_session(session).map_err(log_error)?;
+    // The saved KV first: the ledger removes the session's whole folder, KV included
+    let kv = cluaiz_runtime::chat_memory::delete(session);
+    cluaiz_agents::ChatLedger::delete(session);
+    recall::forget(session);
+    cluaiz_agents::memory::external::forget_external(session);
+    authorize::forget(session);
+    context_plan::forget_reports(session);
+    // Everything else of the session is in its folder (blobs, saved KV, agent checkpoints)
+    let folder = cluaiz_core::EnvironmentManager::current().session_dir(session);
+    if folder.exists() {
+        let _ = std::fs::remove_dir_all(&folder);
+    }
+    Ok(json!({
+        "session_id": session,
+        "events": { "files": events.files, "bytes": events.bytes },
+        "ledger": true,
+        "saved_kv": kv,
+        "folder_removed": !folder.exists(),
+    }))
 }

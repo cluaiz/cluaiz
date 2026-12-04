@@ -308,3 +308,52 @@ pub fn register(registry: &mut Registry<CallCtx>) {
             },
         );
 }
+
+/// How often the server looks for organisations whose deletion date has passed
+const REMOVAL_CHECK: std::time::Duration = std::time::Duration::from_secs(60 * 60);
+
+/// Removes the organisations whose `deleting_after` has passed (`orgs.delete` set it from the org's
+/// `delete_after_days`): every session of the org (with its agents, blobs and saved KV), then the
+/// org's folder. Users stay. Returns the removed org ids with how many sessions went.
+pub(crate) fn remove_due_orgs(now: chrono::DateTime<chrono::Utc>) -> Vec<(String, usize)> {
+    let mut removed = Vec::new();
+    for org in directory::orgs_due(now) {
+        let sessions: Vec<String> = cluaiz_agents::memory::all_sessions(None)
+            .into_iter()
+            .filter(|h| directory::org_of(h) == org.id && !h.id.contains("/agents/"))
+            .map(|h| h.id)
+            .collect();
+        let mut gone = 0;
+        let mut failed = false;
+        for session in &sessions {
+            match super::memory::delete_session(session) {
+                Ok(_) => gone += 1,
+                Err(e) => {
+                    failed = true;
+                    tracing::warn!("⚠️ [Orgs] {}: session {} not removed: {}", org.id, session, e.message);
+                }
+            }
+        }
+        // A session that could not be removed keeps the org, so the next check tries again
+        if failed {
+            continue;
+        }
+        match directory::remove_org(&org.id) {
+            Ok(()) => {
+                tracing::info!("🗑️ [Orgs] {} removed after its deletion date ({} sessions)", org.id, gone);
+                removed.push((org.id, gone));
+            }
+            Err(e) => tracing::warn!("⚠️ [Orgs] {} not removed: {}", org.id, e),
+        }
+    }
+    removed
+}
+
+/// At start and then every hour: removes organisations past their deletion date
+pub async fn removal_job() {
+    let mut tick = tokio::time::interval(REMOVAL_CHECK);
+    loop {
+        tick.tick().await;
+        let _ = tokio::task::spawn_blocking(|| remove_due_orgs(chrono::Utc::now())).await;
+    }
+}

@@ -244,6 +244,43 @@ pub fn mark_deleting(id: &str) -> Result<Org> {
     Ok(org)
 }
 
+/// Organisations whose `deleting_after` has passed at `now`
+pub fn orgs_due(now: chrono::DateTime<chrono::Utc>) -> Vec<Org> {
+    let mut due: Vec<Org> = std::fs::read_dir(orgs_dir())
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter_map(|e| read_json::<Org>(&e.path().join("org.json")))
+        .filter(|o| {
+            o.deleting_after
+                .as_deref()
+                .and_then(|t| chrono::DateTime::parse_from_rfc3339(t).ok())
+                .is_some_and(|t| t <= now)
+        })
+        .collect();
+    due.sort_by(|a, b| a.id.cmp(&b.id));
+    due
+}
+
+/// Removes an organisation's folder (org.json, AGENTS.md, memory, skills); a user whose active
+/// organisation it was goes back to the personal one. Users are never removed with it. The caller
+/// removes its sessions first.
+pub fn remove_org(id: &str) -> Result<()> {
+    anyhow::ensure!(valid_id(id), "not an organisation id: {id}");
+    for mut user in list_users() {
+        if user.active_org.as_deref() == Some(id) {
+            user.active_org = None;
+            save_user(&user)?;
+        }
+    }
+    let dir = org_dir(id);
+    if dir.exists() {
+        std::fs::remove_dir_all(&dir)?;
+    }
+    super::backends::records::changed();
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -313,6 +350,15 @@ mod tests {
         sita.active_org = Some("org_nowhere".into());
         save_user(&sita).unwrap();
         assert_eq!(working_org("u_sita"), "org_u_sita");
+        // Due only once its own date has passed; removal keeps the users
+        sita.active_org = Some("org_acme".into());
+        save_user(&sita).unwrap();
+        assert!(orgs_due(chrono::Utc::now()).is_empty());
+        let later = chrono::Utc::now() + chrono::Duration::days(8);
+        assert_eq!(orgs_due(later).iter().map(|o| o.id.as_str()).collect::<Vec<_>>(), ["org_acme"]);
+        remove_org("org_acme").unwrap();
+        assert!(org("org_acme").is_none() && orgs_due(later).is_empty());
+        assert!(user("u_sita").is_some_and(|u| u.active_org.is_none()) && user("u_ravi").is_some());
         let _ = std::fs::remove_dir_all(home);
     }
 }

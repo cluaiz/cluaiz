@@ -1,0 +1,7 @@
+PASS org_gone folder removed
+PASS org_gone session removed (agents with it)
+PASS org_kept still there (30 days default)
+PASS org_kept session still there
+PASS the owner user stays
+PASS sessions.list has no s_org_gone  [['s_org_kept']]
+FAILED 0

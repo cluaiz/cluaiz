@@ -168,6 +168,7 @@ preferences that outlive a session); **embeddings** of notes and project facts m
 ## Decisions
 | Decision | Why | Alternative not taken |
 |---|---|---|
+| An organisation marked by `orgs.delete` is removed by a server job (at start, then hourly) once its own `deleting_after` has passed: its sessions first (the `sessions.delete` path), then its folder; users stay (`directory::orgs_due`, `remove_org`, run 98) | the date comes from the org's `delete_after_days` setting (default 30), never a constant; a failed session keeps the org for the next check | removing at the `orgs.delete` call (no time to undo) |
 | Users, organisations and sessions are separate lists; a session names its org and owner in its header | the owner's rule (2026-12-03): deleting an organisation must not delete everything in one step, and one user's sessions never reach another; sessions nested inside an org folder (one delete removes all) |
 | Append-only JSON-lines files | they survive crashes and any tool can read them; a line cut by a crash is skipped and reported (test below) | a database |
 | Edits and deletions are new events, nothing is removed | clients resend the whole conversation; history keeps what changed | rewrite the log |
