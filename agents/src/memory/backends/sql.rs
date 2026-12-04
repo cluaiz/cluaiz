@@ -88,7 +88,8 @@ pub struct SqlBackend {
 
 impl SqlBackend {
     /// Connects and creates the tables when missing
-    pub fn connect(url: &str) -> Result<Self> {
+    /// `timeout`: how long a call waits for a connection (`connect_timeout_seconds`)
+    pub fn connect(url: &str, timeout: std::time::Duration) -> Result<Self> {
         let dialect = Dialect::of(url)?;
         sqlx::any::install_default_drivers();
         let mut url = if dialect == Dialect::Sqlite { sqlite_url(url) } else { url.to_string() };
@@ -96,7 +97,7 @@ impl SqlBackend {
             url.push_str(if url.contains('?') { "&mode=rwc" } else { "?mode=rwc" });
         }
         let pool = block(async move {
-            AnyPoolOptions::new().max_connections(if dialect == Dialect::Sqlite { 1 } else { 4 }).acquire_timeout(std::time::Duration::from_secs(10)).connect(&url).await
+            AnyPoolOptions::new().max_connections(if dialect == Dialect::Sqlite { 1 } else { 4 }).acquire_timeout(timeout).connect(&url).await
         })
         .context("Could not connect to the SQL store")?;
         let backend = Self { pool, dialect };
@@ -326,7 +327,7 @@ mod tests {
     fn sqlite() -> (Generic<SqlBackend>, std::path::PathBuf) {
         let path = std::env::temp_dir().join(format!("cluaiz-sql-test-{}.db", uuid::Uuid::new_v4().simple()));
         let url = format!("sqlite://{}", path.to_string_lossy().replace('\\', "/"));
-        (Generic::new(SqlBackend::connect(&url).unwrap()), path)
+        (Generic::new(SqlBackend::connect(&url, std::time::Duration::from_secs(10)).unwrap()), path)
     }
 
     #[test]
@@ -350,7 +351,7 @@ mod tests {
         store.append("c", vec![NewEvent::new("message", serde_json::json!({ "role": "user", "text": "hi" })).with_id("m1")]).unwrap();
         drop(store);
         let url = format!("sqlite://{}", path.to_string_lossy().replace('\\', "/"));
-        let again = Generic::new(SqlBackend::connect(&url).unwrap());
+        let again = Generic::new(SqlBackend::connect(&url, std::time::Duration::from_secs(10)).unwrap());
         assert!(again.append("c", vec![NewEvent::new("message", serde_json::json!({ "role": "user", "text": "hi" })).with_id("m1")]).unwrap().is_empty());
         assert_eq!(again.read("c").unwrap().events.len(), 1);
         drop(again);
@@ -363,7 +364,7 @@ mod tests {
     fn test_server_sql_conformance() {
         for var in ["CLUAIZ_TEST_POSTGRES_URL", "CLUAIZ_TEST_MYSQL_URL"] {
             if let Ok(url) = std::env::var(var) {
-                let store = Generic::new(SqlBackend::connect(&url).unwrap());
+                let store = Generic::new(SqlBackend::connect(&url, std::time::Duration::from_secs(10)).unwrap());
                 crate::memory::store::tests::conformance(&store);
                 eprintln!("{var}: conformance passed");
             }

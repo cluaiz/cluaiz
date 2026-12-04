@@ -1,0 +1,8 @@
+create: sessions.create: {"code": -32010, "message": "The session store could not be used: The session store is not available: Could not connect to the SQL store: pool timed out while waiting for an open conn
+t6_default: create+first 3.01 s, second 3.02 s, reply {'jsonrpc': '2.0', 'id': 2, 'error': {'code': -32010, 'message': 'The session store could not be used: The session store is not available: Could not connect to 
+PASS default: first write within 3 s plus 1.5 s overhead  [3.01 s]
+INFO second write to a store never reached: 3.02 s
+create: sessions.create: {"code": -32010, "message": "The session store could not be used: The session store is not available: Could not connect to the SQL store: pool timed out while waiting for an open conn
+t6_one: create+first 1.01 s, second 1.02 s, reply {'jsonrpc': '2.0', 'id': 2, 'error': {'code': -32010, 'message': 'The session store could not be used: The session store is not available: Could not connect to 
+PASS connect_timeout_seconds 1: first write within 2.5 s  [1.01 s]
+2 passed, 0 failed

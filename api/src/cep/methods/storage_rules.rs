@@ -37,6 +37,12 @@ struct SetStore {
     /// Object store options (keys, region, endpoint)
     #[serde(default)]
     options: BTreeMap<String, String>,
+    /// Seconds a call waits to reach a remote database before it fails (default 3)
+    #[serde(default)]
+    connect_timeout_seconds: Option<u32>,
+    /// Seconds calls fail at once after a failed call, while the outbox retries (default 15)
+    #[serde(default)]
+    down_for_seconds: Option<u32>,
 }
 
 #[derive(Deserialize, JsonSchema)]
@@ -170,7 +176,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
             |_: CallCtx, _: Call, p: SetStore| async move {
                 tokio::task::spawn_blocking(move || {
                     let mut config = StorageConfig::load().map_err(config_error)?;
-                    let mut spec = StoreSpec { kind: p.kind, url: p.url, database: p.database, token: p.token, options: p.options };
+                    let mut spec = StoreSpec { kind: p.kind, url: p.url, database: p.database, token: p.token, options: p.options, connect_timeout_seconds: p.connect_timeout_seconds, down_for_seconds: p.down_for_seconds };
                     unmask(&mut spec, config.stores.get(&p.name));
                     spec.validate().map_err(config_error)?;
                     test_spec(&p.name, &spec)?;

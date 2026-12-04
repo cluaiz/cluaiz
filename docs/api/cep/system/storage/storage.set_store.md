@@ -12,10 +12,20 @@ owner_only: true
 destructive: false
 idempotent: false
 params:
+  - name: "connect_timeout_seconds"
+    type: "integer | null"
+    req: false
+    desc: "Seconds a call waits to reach a remote database before it fails (default 3)"
+    example: null
   - name: "database"
     type: "string | null"
     req: false
     desc: "Database name (document stores; default `cluaiz`)"
+    example: null
+  - name: "down_for_seconds"
+    type: "integer | null"
+    req: false
+    desc: "Seconds calls fail at once after a failed call, while the outbox retries (default 15)"
     example: null
   - name: "kind"
     type: "string"

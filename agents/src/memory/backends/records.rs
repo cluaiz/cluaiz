@@ -85,8 +85,8 @@ fn backend(name: &str, spec: &StoreSpec) -> Result<Arc<dyn Backend>> {
     }
     let url = spec.url.as_deref().unwrap_or_default();
     let backend: Arc<dyn Backend> = match spec.kind.as_str() {
-        "sql" => Arc::new(SqlBackend::connect(url)?),
-        "document" => Arc::new(DocumentBackend::connect(url, spec.database.as_deref())?),
+        "sql" => Arc::new(SqlBackend::connect(url, spec.connect_timeout())?),
+        "document" => Arc::new(DocumentBackend::connect(url, spec.database.as_deref(), spec.connect_timeout())?),
         "plugin" => Arc::new(PluginBackend::connect(url, spec.token.as_deref())?),
         other => anyhow::bail!("The store kind '{other}' keeps no records"),
     };

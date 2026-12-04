@@ -169,7 +169,12 @@ Dependencies: `serde_json`, `zstd`, `sha2`, `chrono`, `cluaiz_core` (home folder
     Google Cloud, Azure).
   - **Flow:** a remote primary sits behind an `Outbox`: an append is written to
     `memory/outbox/<store>/<session>/pending.jsonl` and sent by a background thread; while the store is
-    down, reads answer "unavailable" at once for 15 s instead of waiting, and appends keep working.
+    down, reads answer "unavailable" at once for `down_for_seconds` (default 15) instead of waiting, and
+    appends keep working. A call to a SQL or document database waits at most `connect_timeout_seconds`
+    (default 3) for a connection. Both are per store in `config/storage.json` (and `storage.set_store`);
+    0 is refused. Run 101 measured 10.0 s for the first write with the database down (the old fixed
+    timeout); run 102 measured 3.01 s with the default and 1.01 s with `connect_timeout_seconds: 1`
+    (`test/cloud/runs/2026-12-04-run102-run101-fixes/results/item6_timeouts.out`).
     Replicas sit behind a `Mirror`: the primary takes every write; a background sender copies new
     events, their blobs and the header to each replica, using the replica's own last seq as its
     cursor, and compares every session every 5 minutes. `WithAssets` moves large fields to a separate
@@ -348,4 +353,5 @@ Long-session memory through the Engine: `test/context-runtime/memory_suite.py` a
 | `ledger.json` grows with every tool turn | run 101: the whole file is rewritten and the ledger is cloned each turn, so a turn costs 41 ms at 10,000 tool turns and 474 ms at 100,000 (75.4 MB, release build) | a decision on an append-only or split ledger, like the event log |
 | API keys are not separate users | `POST /v1/cep` runs every call as the owner (`api/src/cep/http.rs`), so `share` between users is enforced only for callers that do not exist yet (run 101) | a decision on how a key maps to a user (it touches auth, so the owner decides) |
 | `sessions.put_messages` reads the whole log on each call | it folds every `app.message` to compute changes: 341 ms after a restart at 9,000 messages (3 closed segments), and it grows with the session (run 101) | read only the messages the call names |
+| A remote store never reached since the Engine started | it is opened again on every call (no outbox yet), so each call waits `connect_timeout_seconds` and the write is refused, not queued (run 102) | open the outbox before the first connection succeeds |
 | A long chat with many nested agents through the Engine | the million-event test is on the store alone; no end-to-end run with years of turns and many agents | a recorded long run |

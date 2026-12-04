@@ -30,12 +30,14 @@ pub struct DocumentBackend {
 
 impl DocumentBackend {
     /// `url`: `mongodb://…` or `mongodb+srv://…`; `database`: the database name (default `cluaiz`)
-    pub fn connect(url: &str, database: Option<&str>) -> Result<Self> {
+    /// `timeout`: server selection and connect timeout (`connect_timeout_seconds`)
+    pub fn connect(url: &str, database: Option<&str>, timeout: std::time::Duration) -> Result<Self> {
         let url = url.to_string();
         let name = database.unwrap_or("cluaiz").to_string();
         let db = block(async move {
             let mut options = mongodb::options::ClientOptions::parse(&url).await?;
-            options.server_selection_timeout = Some(std::time::Duration::from_secs(10));
+            options.server_selection_timeout = Some(timeout);
+            options.connect_timeout = Some(timeout);
             options.app_name = Some("cluaiz".into());
             let client = mongodb::Client::with_options(options)?;
             let db = client.database(&name);
@@ -190,7 +192,7 @@ mod tests {
     #[test]
     fn test_document_store_conformance() {
         if let Ok(url) = std::env::var("CLUAIZ_TEST_MONGODB_URL") {
-            let store = Generic::new(DocumentBackend::connect(&url, Some("cluaiz_test")).unwrap());
+            let store = Generic::new(DocumentBackend::connect(&url, Some("cluaiz_test"), std::time::Duration::from_secs(10)).unwrap());
             crate::memory::store::tests::conformance(&store);
             eprintln!("mongodb: conformance passed");
         }

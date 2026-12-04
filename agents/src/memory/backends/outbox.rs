@@ -24,9 +24,6 @@ use std::time::Duration;
 
 /// How often the sender retries while the remote store is down
 const RETRY: Duration = Duration::from_secs(5);
-/// After a failed call, reads answer "unavailable" at once for this long instead of waiting for
-/// the network again; the sender keeps trying in the background
-const DOWN_FOR: Duration = Duration::from_secs(15);
 
 struct Shared {
     remote: Arc<dyn EventStore>,
@@ -37,6 +34,9 @@ struct Shared {
     last_error: Mutex<Option<String>>,
     last_sent: Mutex<Option<String>>,
     down_until: Mutex<Option<std::time::Instant>>,
+    /// After a failed call, reads answer "unavailable" at once for this long instead of waiting for
+    /// the network again (`down_for_seconds`); the sender keeps trying in the background
+    down_for: Mutex<Duration>,
     /// Per session: how many times it was deleted here. A send that read the queue before a delete
     /// sees the number change and does not keep what it sent
     deletes: Mutex<HashMap<String, u64>>,
@@ -65,11 +65,18 @@ impl Outbox {
             last_error: Mutex::new(None),
             last_sent: Mutex::new(None),
             down_until: Mutex::new(None),
+            down_for: Mutex::new(Duration::from_secs(u64::from(super::config::DEFAULT_DOWN_FOR_SECONDS))),
             deletes: Mutex::new(HashMap::new()),
         });
         let weak = Arc::downgrade(&shared);
         std::thread::Builder::new().name("cluaiz-outbox".into()).spawn(move || sender(weak)).expect("outbox thread");
         Self { shared }
+    }
+
+    /// Sets `down_for_seconds` for this store
+    pub fn with_down_for(self, down_for: Duration) -> Self {
+        *self.shared.down_for.lock().unwrap() = down_for;
+        self
     }
 
     pub fn status(&self) -> OutboxStatus {
@@ -102,7 +109,7 @@ impl Shared {
         }
         let result = call(&*self.remote);
         if result.is_err() {
-            *self.down_until.lock().unwrap() = Some(std::time::Instant::now() + DOWN_FOR);
+            *self.down_until.lock().unwrap() = Some(std::time::Instant::now() + *self.down_for.lock().unwrap());
         }
         result
     }
@@ -253,7 +260,7 @@ impl Shared {
                 }
                 Err(e) => {
                     *self.last_error.lock().unwrap() = Some(format!("{e:#}"));
-                    *self.down_until.lock().unwrap() = Some(std::time::Instant::now() + DOWN_FOR);
+                    *self.down_until.lock().unwrap() = Some(std::time::Instant::now() + *self.down_for.lock().unwrap());
                     return Err(e);
                 }
             }
@@ -514,6 +521,21 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("cluaiz-outbox-test-{}", uuid::Uuid::new_v4().simple()));
         let outbox = Outbox::new(Arc::new(Generic::new(RamBackend::default())), dir.clone());
         crate::memory::store::tests::conformance(&outbox);
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn test_down_for_is_the_store_setting() {
+        let dir = std::env::temp_dir().join(format!("cluaiz-outbox-test-{}", uuid::Uuid::new_v4().simple()));
+        let remote = Arc::new(Flaky { inner: Generic::new(RamBackend::default()), down: AtomicBool::new(true) });
+        let outbox = Outbox::new(remote.clone(), dir.clone()).with_down_for(std::time::Duration::from_millis(300));
+        assert!(outbox.header("c").is_err());
+        remote.down.store(false, Ordering::SeqCst);
+        // Within down_for the outbox answers at once without asking the remote
+        let fast = outbox.header("c").unwrap_err().to_string();
+        assert!(fast.contains("not reachable now"), "{fast}");
+        std::thread::sleep(std::time::Duration::from_millis(400));
+        assert!(outbox.header("c").is_ok());
         let _ = std::fs::remove_dir_all(dir);
     }
 

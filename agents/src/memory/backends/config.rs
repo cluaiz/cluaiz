@@ -56,6 +56,24 @@ pub struct StoreSpec {
     /// Object store options (keys, region, endpoint), named as the object_store crate names them
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub options: BTreeMap<String, String>,
+    /// How long a call waits to reach a remote database (SQL, document) before it fails, in seconds
+    /// (default [`DEFAULT_CONNECT_TIMEOUT_SECONDS`]). The outbox keeps the write either way.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub connect_timeout_seconds: Option<u32>,
+    /// After a failed call, how long calls answer "unavailable" at once instead of waiting for the
+    /// network again, in seconds (default [`DEFAULT_DOWN_FOR_SECONDS`]); the outbox keeps retrying
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub down_for_seconds: Option<u32>,
+}
+
+/// Default of `connect_timeout_seconds`
+pub const DEFAULT_CONNECT_TIMEOUT_SECONDS: u32 = 3;
+/// Default of `down_for_seconds`
+pub const DEFAULT_DOWN_FOR_SECONDS: u32 = 15;
+
+/// A seconds setting: its value when it is 1 or more, else the default (0 is refused by `validate`)
+fn seconds(value: Option<u32>, default: u32) -> std::time::Duration {
+    std::time::Duration::from_secs(u64::from(value.filter(|v| *v > 0).unwrap_or(default)))
 }
 
 impl StoreSpec {
@@ -87,7 +105,19 @@ impl StoreSpec {
         spec
     }
 
+    /// `connect_timeout_seconds`, or its default
+    pub fn connect_timeout(&self) -> std::time::Duration {
+        seconds(self.connect_timeout_seconds, DEFAULT_CONNECT_TIMEOUT_SECONDS)
+    }
+
+    /// `down_for_seconds`, or its default
+    pub fn down_for(&self) -> std::time::Duration {
+        seconds(self.down_for_seconds, DEFAULT_DOWN_FOR_SECONDS)
+    }
+
     pub fn validate(&self) -> Result<()> {
+        anyhow::ensure!(self.connect_timeout_seconds != Some(0), "`connect_timeout_seconds` is 1 or more");
+        anyhow::ensure!(self.down_for_seconds != Some(0), "`down_for_seconds` is 1 or more");
         match self.kind.as_str() {
             "files" => Ok(()),
             "sql" => super::sql::Dialect::of(self.url.as_deref().context("A SQL store needs a url")?).map(|_| ()),
@@ -265,8 +295,8 @@ pub fn open_store(name: &str, spec: &StoreSpec) -> Result<Arc<dyn EventStore>> {
             }
             Arc::new(JsonlStore::new(PathBuf::from(spec.url.as_deref().context("A second files store needs a folder as url")?)))
         }
-        "sql" => Arc::new(Generic::new(SqlBackend::connect(spec.url.as_deref().unwrap_or_default())?)),
-        "document" => Arc::new(Generic::new(DocumentBackend::connect(spec.url.as_deref().unwrap_or_default(), spec.database.as_deref())?)),
+        "sql" => Arc::new(Generic::new(SqlBackend::connect(spec.url.as_deref().unwrap_or_default(), spec.connect_timeout())?)),
+        "document" => Arc::new(Generic::new(DocumentBackend::connect(spec.url.as_deref().unwrap_or_default(), spec.database.as_deref(), spec.connect_timeout())?)),
         "plugin" => Arc::new(Generic::new(PluginBackend::connect(spec.url.as_deref().unwrap_or_default(), spec.token.as_deref())?)),
         "objects" => anyhow::bail!("The object store '{name}' keeps blobs only"),
         other => anyhow::bail!("Unknown store kind '{other}'"),
@@ -345,7 +375,7 @@ impl Built {
         if let Some(outbox) = self.outboxes.get(name) {
             return Ok(outbox.clone());
         }
-        let outbox = Arc::new(Outbox::new(store, crate::memory::memory_root().join("outbox").join(name)));
+        let outbox = Arc::new(Outbox::new(store, crate::memory::memory_root().join("outbox").join(name)).with_down_for(spec.down_for()));
         self.outboxes.insert(name.to_string(), outbox.clone());
         Ok(outbox)
     }
@@ -518,6 +548,19 @@ mod tests {
         assert_eq!(config.resolve("c", Some("p1")), Resolved { primary: "db".into(), replicas: vec![], assets: None, cache_idle_seconds: None });
         assert_eq!(config.resolve("private", Some("p1")), Resolved { primary: "files".into(), replicas: vec![], assets: None, cache_idle_seconds: None });
         assert_eq!(StorageConfig::default().resolve("c", None).primary, "files");
+    }
+
+    #[test]
+    fn test_timeouts_are_settings_with_defaults() {
+        let spec: StoreSpec = serde_json::from_value(serde_json::json!({ "kind": "sql", "url": "postgres://h/db" })).unwrap();
+        assert_eq!((spec.connect_timeout().as_secs(), spec.down_for().as_secs()), (3, 15));
+        let spec: StoreSpec = serde_json::from_value(serde_json::json!({ "kind": "sql", "url": "postgres://h/db", "connect_timeout_seconds": 1, "down_for_seconds": 40 })).unwrap();
+        assert_eq!((spec.connect_timeout().as_secs(), spec.down_for().as_secs()), (1, 40));
+        spec.validate().unwrap();
+        let zero: StoreSpec = serde_json::from_value(serde_json::json!({ "kind": "sql", "url": "postgres://h/db", "connect_timeout_seconds": 0 })).unwrap();
+        assert!(zero.validate().is_err());
+        assert_eq!(zero.connect_timeout().as_secs(), 3);
+        assert!(serde_json::from_value::<StoreSpec>(serde_json::json!({ "kind": "sql", "connect_timeout_seconds": "fast" })).is_err());
     }
 
     #[test]
