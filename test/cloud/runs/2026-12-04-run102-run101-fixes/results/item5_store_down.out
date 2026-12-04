@@ -1,0 +1,6 @@
+PASS 5 messages reached the remote store  [5]
+while down: {"jsonrpc": "2.0", "id": 3, "result": {"session_id": "s_20261204_185947_1aw2", "written": 2, "total": 7}} 0.03 s
+PASS while down the call is accepted and writes only the 2 new messages  [{'session_id': 's_20261204_185947_1aw2', 'written': 2, 'total': 7}]
+PASS after the store is back it has 7 events, not 12  [7]
+PASS the App view has 7 messages  [7]
+4 passed, 0 failed

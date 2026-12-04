@@ -244,6 +244,11 @@ Dependencies: `serde_json`, `zstd`, `sha2`, `chrono`, `cluaiz_core` (home folder
 - **Remote primary down:** new events wait in the outbox (on disk) and are sent when it is back;
   a session never written on this machine while the store is down cannot be numbered, and that
   append fails with a clear error. Reads fail fast with "not reachable now".
+  `sessions.put_messages` then diffs against the session's last App message index (`app_index.rs`), so
+  only new, changed and removed messages are queued. Run 101 queued the whole list again (12 events in
+  the database instead of 7); run 102 (a store plugin switched off and on, `scripts/plugin_store.py`):
+  2 events queued, 7 in the store after it came back (`results/item5_store_down.out`, 4 checks, 0 failed).
+  Without an index (first save of the session on this machine) the messages are still queued as sent.
 - **Session deleted while the outbox sends it:** each delete is counted per session; a send that
   read the queue before the delete removes what it sent and leaves the new queue for the next pass,
   and its failure does not mark the store down. Before this, a stale send could fail and make reads

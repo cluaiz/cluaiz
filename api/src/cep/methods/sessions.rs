@@ -444,7 +444,8 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                     let store = store(&session);
                     // The App message index finds the changes without reading the log, when it covers
                     // the session's last seq or the newer events can be read after it
-                    let indexed = match (app_index::load(&session), store.last_seq(&session)) {
+                    let saved = app_index::load(&session).filter(|index| !index.native);
+                    let indexed = match (saved.clone(), store.last_seq(&session)) {
                         (Some(index), Ok(seq)) => app_index::catch_up(&*store, &session, index, seq),
                         _ => None,
                     };
@@ -452,12 +453,19 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                         Some(index) => (index.changes(&p.messages, p.replace), Some(index)),
                         None => match store.read_shared(&session) {
                             Ok(log) => (app_messages::changes_for_log(&log.events, &p.messages, p.replace), Some(AppIndex::build(&log.events))),
-                            // A remote primary that is down cannot be read: the messages are queued whole
-                            // (the outbox), deletions wait for the next save that can read the session
-                            Err(e) => {
-                                tracing::warn!("⚠️ [Memory] Session {} not readable now ({:#}); saving the messages as sent", session, e);
-                                (app_messages::changes(&[], &p.messages, false), None)
-                            }
+                            // A remote primary that is down cannot be read: the changes against the last
+                            // index are queued (the outbox); without an index the messages are queued as
+                            // sent, and deletions wait for the next save that can read the session
+                            Err(e) => match saved {
+                                Some(index) => {
+                                    tracing::warn!("⚠️ [Memory] Session {} not readable now ({:#}); queuing the changes against its last index", session, e);
+                                    (index.changes(&p.messages, p.replace), Some(index))
+                                }
+                                None => {
+                                    tracing::warn!("⚠️ [Memory] Session {} not readable now ({:#}); saving the messages as sent", session, e);
+                                    (app_messages::changes(&[], &p.messages, false), None)
+                                }
+                            },
                         },
                     };
                     let changes = changes.map_err(|e| CepError::invalid_params(e, Vec::new(), None))?;
