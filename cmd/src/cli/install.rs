@@ -22,6 +22,34 @@ fn non_interactive() -> bool {
     std::env::var(NON_INTERACTIVE_ENV).is_ok() || !io::stdin().is_terminal()
 }
 
+/// The bundle's name in the picker: its quantization tag, or the file when there is none
+fn variant_label(v: &HfVariant) -> &str {
+    if v.quant_tag.is_empty() { &v.variant_id } else { &v.quant_tag }
+}
+
+/// One picker line: quantization, total download size, weight parts and the extra files that come along
+fn variant_line(v: &HfVariant, width: usize) -> String {
+    let lower = |f: &String| f.rsplit('/').next().unwrap_or(f).to_ascii_lowercase();
+    let vision = v.all_files.iter().any(|f| lower(f).contains("mmproj"));
+    let mtp = v.all_files.iter().any(|f| lower(f).starts_with("mtp"));
+    let parts = v.all_files.iter().filter(|f| {
+        let n = lower(f);
+        (n.ends_with(".gguf") || n.ends_with(".onnx") || n.ends_with(".safetensors")) && !n.contains("mmproj") && !n.starts_with("mtp")
+    }).count();
+    let mut extra = Vec::new();
+    if parts > 1 {
+        extra.push(format!("{parts} parts"));
+    }
+    if vision {
+        extra.push("vision".to_string());
+    }
+    if mtp {
+        extra.push("MTP".to_string());
+    }
+    let extra = if extra.is_empty() { String::new() } else { format!("  ({})", extra.join(" + ")) };
+    format!("{:<width$}  {:>8.2} GB{}", variant_label(v), cluaiz_core::gib_to_gb(v.size_gb), extra)
+}
+
 /// The terminal's side of the resolution: printed steps, prompts
 struct Terminal;
 
@@ -59,11 +87,15 @@ impl ResolveUi for Terminal {
         if non_interactive() {
             return Ok(cluaiz_models::fetcher::default_variant(variants));
         }
-        let options: Vec<String> = variants.iter().map(|v| format!("{} ({:.2} GB)", v.variant_id, cluaiz_core::gib_to_gb(v.size_gb))).collect();
-        inquire::Select::new("Select model variant bundle to download:", options)
+        // Smallest first; each line names the bundle by its quantization, not its first file
+        let mut order: Vec<usize> = (0..variants.len()).collect();
+        order.sort_by(|&a, &b| variants[a].size_gb.total_cmp(&variants[b].size_gb));
+        let width = order.iter().map(|&i| variant_label(&variants[i]).len()).max().unwrap_or(0);
+        let options: Vec<String> = order.iter().map(|&i| variant_line(&variants[i], width)).collect();
+        inquire::Select::new("Select a quantization to download:", options)
             .with_page_size(12)
             .raw_prompt()
-            .map(|selected| selected.index)
+            .map(|selected| order[selected.index])
             .map_err(|e| format!("Selection cancelled: {}", e))
     }
 
@@ -442,4 +474,39 @@ fn run_directory_tree_picker(repo_id: &str, raw_items: &[HfTreeItem]) -> Result<
     let _ = execute!(stdout, LeaveAlternateScreen, Show);
     let _ = disable_raw_mode();
     result
+}
+
+#[cfg(test)]
+mod picker_tests {
+    use super::*;
+
+    fn variant(tag: &str, gib: f64, files: &[&str]) -> HfVariant {
+        HfVariant {
+            revision: None,
+            variant_id: format!("Model-{tag}-00001-of-00002.gguf"),
+            format_type: "GGUF".into(),
+            quant_tag: tag.into(),
+            primary_file: files[0].into(),
+            all_files: files.iter().map(|f| f.to_string()).collect(),
+            filename: files[0].into(),
+            size_gb: gib,
+        }
+    }
+
+    #[test]
+    fn line_names_the_quantization_and_what_comes_along() {
+        let v = variant("UD-IQ4_XS", 32.54, &[
+            "UD-IQ4_XS/Model-UD-IQ4_XS-00001-of-00002.gguf",
+            "UD-IQ4_XS/Model-UD-IQ4_XS-00002-of-00002.gguf",
+            "mmproj-F16.gguf",
+            "MTP/mtp-Model-Q8_0.gguf",
+        ]);
+        let line = variant_line(&v, 9);
+        println!("{line}");
+        assert!(line.starts_with("UD-IQ4_XS  "));
+        assert!(line.ends_with("GB  (2 parts + vision + MTP)"));
+        assert!(!line.contains("00001"));
+        let single = variant("Q4_K_M", 4.0, &["Model-Q4_K_M.gguf"]);
+        assert!(variant_line(&single, 6).ends_with(" GB"));
+    }
 }
