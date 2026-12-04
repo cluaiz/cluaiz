@@ -16,7 +16,7 @@ The AI engine where models, voice, vision, memory, tools, agents and workflows w
 <p align="center">
   <a href="https://cluaiz.com/docs"><b>Documentation</b></a> &nbsp;|&nbsp;
   <a href="https://cluaiz.com"><b>Website</b></a> &nbsp;|&nbsp;
-  <a href="https://discord.gg/mab8kBURz"><b>Discord</b></a> &nbsp;|&nbsp;
+  <a href="https://discord.gg/CYU6X9f7vd"><b>Discord</b></a> &nbsp;|&nbsp;
   <a href="https://reddit.com/u/cluaiz"><b>Reddit</b></a> &nbsp;|&nbsp;
   <a href="https://linkedin.com/company/cluaiz"><b>LinkedIn</b></a>
 </p>
@@ -175,7 +175,7 @@ ROCm/HIP, OpenVINO, SYCL and CANN builds are not part of the release yet. Packag
 
 ## Community
 
-Questions, bugs and ideas: [issues](https://github.com/cluaiz/cluaiz/issues) or [Discord](https://discord.gg/mab8kBURz).
+Questions, bugs and ideas: [issues](https://github.com/cluaiz/cluaiz/issues) or [Discord](https://discord.gg/CYU6X9f7vd).
 
 ## License
 

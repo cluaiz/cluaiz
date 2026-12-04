@@ -60,7 +60,7 @@ Skills, plugins and MCP servers live in [cluaiz-tools](https://github.com/cluaiz
 
 ## Stay in touch
 
-- **[Discord](https://discord.gg/mab8kBURz):** talk about Cluaiz and the work on it.
+- **[Discord](https://discord.gg/CYU6X9f7vd):** talk about Cluaiz and the work on it.
 - **GitHub:** watch the repository to hear about new releases.
 
 ## Code of conduct

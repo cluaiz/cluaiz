@@ -102,4 +102,4 @@ this. Choose **More info**, then **Run anyway**.
 
 Open an issue with the command, the full message and `cluaiz --version`:
 [github.com/cluaiz/cluaiz/issues](https://github.com/cluaiz/cluaiz/issues), or ask on
-[Discord](https://discord.gg/mab8kBURz).
+[Discord](https://discord.gg/CYU6X9f7vd).
