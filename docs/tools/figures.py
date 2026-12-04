@@ -290,7 +290,7 @@ def auto_context() -> Fig:
 
 
 def memory_store() -> Fig:
-    f = Fig("engine/memory-store.png", "Agents · memory", "How a chat is stored",
+    f = Fig("engine/memory-store.png", "Agents · memory", "How a message is saved",
             "Every change is a new event in an append-only log. Nothing is deleted; an edit is a new event.", height=350)
     f.card("req", 0, 0, 200, 112, "Chat request", "The messages a client sends", "message-square", "light", num=1)
     f.card("diff", 236, 0, 236, 112, "transcript.rs", "Diff with the log: new, edited, retracted", "git-branch", "light", num=2, mono=True)
@@ -299,12 +299,72 @@ def memory_store() -> Fig:
     f.group(0, 190, W, 160, "On disk", "light", id="disk")
     f.card("ev", 24, 222, 336, 108, "events.jsonl", "`<home>/memory/sessions/<chat>/`; full segments compressed (.zst)", "scroll-text", "light", mono=True)
     f.card("blob", 380, 222, 336, 108, "blobs", "Payloads over 8 KB, stored by sha256", "archive", "mid", mono=True)
-    f.card("notes", 736, 222, 336, 108, "notes, vectors", "`notes.jsonl`; vectors per embedding model", "file-text", "mid", mono=True)
+    f.card("notes", 736, 222, 336, 108, "kv/, ledger.json", "Saved KV and turn ledger, in the same chat folder", "memory-stick", "mid", mono=True)
     f.edge("req", "diff")
     f.edge("diff", "red")
     f.edge("red", "store")
     f.edge("store", "disk", "b", "t", oa=0.5, ob=0.85)
     f.note("With `storage: external` the chat stays in RAM only and nothing is written.")
+    f.source("Details: agents/src/memory/README.md")
+    return f
+
+
+def memory_map() -> Fig:
+    f = Fig("engine/memory-map.png", "Engine · memory", "Everything the Engine saves",
+            "One folder holds all saved data: chats, agents, users, organisations, activity, notes.", height=480)
+    f.group(0, 0, W, 330, "<home>/memory/", "light", id="root")
+    items = [("sessions", "sessions/", "Every chat and every agent run: messages, tool steps, saved KV", "messages-square", "white"),
+             ("users", "users/", "One folder per user: user.json", "user", "light"),
+             ("orgs", "orgs/", "One folder per organisation: org.json, AGENTS.md", "network", "light"),
+             ("activity", "activity/", "One line per action; month and overview totals", "calendar-clock", "light"),
+             ("notes", "notes/", "Facts and preferences that outlive a chat", "file-text", "mid"),
+             ("vectors", "vectors/", "Embeddings, one file per model", "binary", "mid"),
+             ("outbox", "outbox/", "Events waiting for a remote database", "send", "mid"),
+             ("routes", "routes.json", "Which project a session belongs to", "git-branch", "mid")]
+    for i, (id, title, text, ic, tone) in enumerate(items):
+        x = 24 + (i % 4) * 266
+        y = 34 + (i // 4) * 144
+        f.card(id, x, y, 250, 124, title, text, ic if ic != "messages-square" else "message-square", tone, mono=True, strong=id == "sessions")
+    f.card("stores", 198, 360, 700, 120, "Where it is written", "Plain files by default; or SQLite, Postgres, MySQL, MongoDB, a store plugin (config/storage.json)", "database", "light")
+    f.edge("root", "stores", "b", "t")
+    f.source("Details: agents/src/memory/README.md")
+    return f
+
+
+def session_folder() -> Fig:
+    f = Fig("engine/session-folder.png", "Engine · memory", "One chat is one folder",
+            "Each agent of the chat has its own folder with the same files. An agent can have agents of its own.", height=560)
+    f.group(0, 0, W, 560, "sessions/<chat-id>/", "white", id="chat")
+    files = [("session.json", "Title, owner, organisation, last number", "file-json"),
+             ("events.jsonl", "Every message and tool step, one line each", "scroll-text"),
+             ("ledger.json", "What the Engine added to each turn", "list"),
+             ("kv/", "Saved model memory, so the next turn starts fast", "memory-stick")]
+    for i, (title, text, ic) in enumerate(files):
+        f.card(f"c{i}", 24 + i * 266, 34, 250, 110, title, text, ic, "light", mono=True)
+    f.group(24, 170, 1048, 366, "agents/", "light")
+    f.group(48, 204, 480, 300, "agents/poet/", "mid")
+    f.card("pa", 72, 238, 432, 86, "AGENT.md", "Name, model, tools; the text is its prompt", "bot", "white", mono=True)
+    f.card("pb", 72, 336, 432, 140, "session.json, events.jsonl, ledger.json, kv/", "Its own conversation, same files as the chat", "scroll-text", "light", mono=True)
+    f.group(568, 204, 480, 300, "agents/researcher/", "mid")
+    f.card("ra", 592, 232, 432, 86, "AGENT.md + the same files", "Its own conversation", "bot", "white", mono=True)
+    f.group(592, 330, 432, 160, "agents/checker/  (nested)", "dim")
+    f.card("ca", 616, 362, 384, 110, "AGENT.md + the same files", "An agent of the researcher", "bot", "light", mono=True)
+    f.source("Details: agents/src/memory/README.md")
+    return f
+
+
+def long_session() -> Fig:
+    f = Fig("engine/long-session.png", "Engine · memory", "A chat that runs for years",
+            "The log never fills up. Every 8 MB is closed and compressed; the chat keeps its id and its folder.", height=420)
+    f.card("w", 0, 0, 250, 120, "New message", "Added to the end of events.jsonl", "message-square", "white", num=1, strong=True)
+    f.card("full", 282, 0, 250, 120, "events.jsonl reaches 8 MB", "Checked on every write", "ruler", "light", num=2)
+    f.card("zip", 564, 0, 250, 120, "Closed and compressed", "events-0001.jsonl.zst, then 0002, ...", "archive", "light", num=3, mono=True)
+    f.card("fresh", 846, 0, 250, 120, "New empty events.jsonl", "Same chat, same id", "file", "light", num=4)
+    f.edge("w", "full"); f.edge("full", "zip"); f.edge("zip", "fresh")
+    f.card("open", 0, 210, 340, 120, "Opening the chat", "Reads only the end; 21 ms at 1,000 events, 39 ms at 1,000,000", "gauge", "white", strong=True)
+    f.card("page", 378, 210, 340, 120, "Scrolling up", "Older pages come from older files, at most 5,000 events per read", "history", "light")
+    f.card("model", 756, 210, 340, 120, "What the model sees", "The context planner picks what fits; old tool results are compacted", "brain", "mid")
+    f.note("Saved KV is limited for all chats together: 5 GB and 30 days by default (settings), least used removed first.")
     f.source("Details: agents/src/memory/README.md")
     return f
 
@@ -786,5 +846,5 @@ def cloud_run() -> Fig:
 
 
 FIGURES = [terminal_screen, context_plan, chat_pipeline, tool_install, speech_pipeline, media_sources, reader_paths, model_download, from_ollama, install_packs, kv_reuse, moe_placement, two_runtimes, ffi_call, crate_layers, chat_request, hardware_profile, permission_copies, two_walls,
-           agent_turn, plugin_runners, mcp_server_life, auto_context, memory_store, provider_call, automation_layers,
+           agent_turn, plugin_runners, mcp_server_life, auto_context, memory_store, memory_map, session_folder, long_session, provider_call, automation_layers,
            route_map, cep_call, request_queue, thinking_budget, thinking_close, openai_fields, test_kinds, cloud_run]

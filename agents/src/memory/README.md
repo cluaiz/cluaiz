@@ -1,58 +1,135 @@
 <!-- name: agents/src/memory
-description: Session memory: event logs in files or any configured store (SQL, document databases, plugins), the App's message view, durable notes, embeddings, execution records with secrets removed. -->
+description: The Engine's storage layer: chats, agents, users, organisations, activity, notes and embeddings, kept in plain files or in the databases the user configures. -->
 
-# Session memory (`agents/src/memory/`)
+# Memory: everything the Engine saves (`agents/src/memory/`)
 
-Session memory: each session's **event log** (what was said and done, in order, append-only), kept in
-plain files by default or in the stores the user configures (`backends/`: SQLite, Postgres, MySQL,
-MongoDB, a store plugin, object stores for blobs, several at once), from which the Chat Map (cards,
-index, recall) is built; the **App's message view** of each session in the same log
-(`app_messages.rs`); **durable notes** (facts and
-preferences that outlive a session); **embeddings** of notes and project facts made once and kept; and
-**execution records** with secrets taken out. The API chat (`api/src/handlers/chat/`), the CEP `sessions.*` and
-`notes.*` methods and the terminal agent read and write through this folder.
+This folder is the Engine's storage layer. Every chat, every agent run, every user and
+organisation, the activity log, notes and embeddings are saved and read here. The API chat, the CEP `sessions.*`, `agents.*`, `users.*`, `orgs.*`, `activity.*` and `notes.*`
+methods, and the terminal agent all go through it.
 
-## At a glance
+By default everything is plain files under `<CLUAIZ_HOME>/memory/`. A user can send it to SQLite,
+Postgres, MySQL, MongoDB or a store plugin instead, with the same code paths (see
+[Where data is written](#where-data-is-written)).
 
-- **Platform Support:** Windows, Linux, macOS (plain files, `zstd` for closed segments).
-- **Reusability Level:** Internal library of `cluaiz-agents`, public to the API and the CLI.
+![Everything under memory/: sessions, users, orgs, activity, notes, vectors, outbox, routes.json; written to plain files or a configured database](../../../docs/assets/engine/memory-map.png)
 
-## How it works
+## The folder tree on disk
 
-![A chat request is compared with the log (new, edited, retracted), secrets are redacted, and events are appended to events.jsonl; large payloads go to blobs; notes and vectors are separate files](../../../docs/assets/engine/memory-store.png)
+```text
+<CLUAIZ_HOME>/memory/
+  sessions/                        every chat and every agent conversation
+    <chat-id>/                     one chat = one folder; deleting the chat deletes the folder
+      session.json                 header: id, title, owner, org_id, project_id, created, updated, last_seq
+      events.jsonl                 the open log: one JSON line per message or tool step (append-only)
+      events-0001.jsonl.zst        closed logs: each 8 MB of log, compressed (appear in long chats)
+      ledger.json                  what the Engine added to each turn (tool hints, tool steps)
+      blobs/<sha256>               payloads over 8 KB (long tool output, attachments)
+      kv/memory.kv, memory.json    saved KV cache of the model, so the next turn does not recompute
+      checkpoints/                 file checkpoints of a terminal agent run
+      agents/
+        <agent>/                   an agent of this chat
+          AGENT.md                 name, description, model, tools; the text after it is the prompt
+          session.json, events.jsonl, ledger.json, kv/    its own conversation, same files as a chat
+          agents/<child>/          an agent of that agent (nested), same files again
+  users/<user-id>/user.json        one user
+  orgs/<org-id>/org.json           one organisation (+ AGENTS.md, its instructions)
+  activity/<yyyy-mm>/<date>.jsonl  one line per action; month.json and overview.json are totals
+  notes/notes.jsonl                facts and preferences that outlive a chat
+  vectors/<model>.json             embeddings, one file per embedding model
+  outbox/<store>/<session>/        events waiting for a remote database
+  routes.json                      session id -> project id
+```
+
+Users, organisations and sessions are separate lists. A session names its owner and organisation in
+`session.json`, so deleting an organisation never removes everything in one step, and one user's
+sessions never reach another user.
+
+## How a message is saved
+
+![A chat request is compared with the log (new, edited, retracted), secrets are redacted, and events are appended; large payloads go to blobs; KV and ledger sit in the same chat folder](../../../docs/assets/engine/memory-store.png)
+
+1. A client sends the whole conversation (as OpenAI-style APIs do).
+2. `transcript.rs` compares it with the log: a new message becomes `message`, a changed one
+   `message.edited`, a missing one `message.retracted`. Nothing is deleted; an edit is history.
+3. `records.rs` replaces secrets with `[redacted]`.
+4. `store.rs` appends one line per event to `events.jsonl`, with a number (`seq`) and an `author`:
+   `{"user": "u_owner"}` or `{"agent": "main", "model": "qwen3-4b"}`.
+5. Tool steps are logged too (`tool_call`, `tool_result`), and an agent call as `agent.asked` /
+   `agent.answered`. At the end of the turn `sync` puts it on disk and updates `session.json`.
+
+Example: the demo chat `s_demo_20261204` (2026-12-04, Qwen3 4B, three turns) has 21 events. Each turn
+holds the user's message, `agent.asked` and `agent.answered` (researcher or poet), `tool_call`,
+`tool_result` and the main model's answer.
+
+## Agents inside a chat
+
+![One chat folder with session.json, events.jsonl, ledger.json, kv/; agents/poet and agents/researcher each with AGENT.md and the same files; agents/researcher/agents/checker nested](../../../docs/assets/engine/session-folder.png)
+
+An agent is a folder in the chat: `agents/<name>/AGENT.md` plus its own conversation with the same
+files as the chat. It is a session of kind `agent` with a `parent`, so every session feature (log,
+pages, KV, delete) works for it without extra code. An agent can have agents (`researcher/checker`),
+and the same rule repeats at every level.
+
+How it is called: the main model uses the `agent_run` tool, or a client calls CEP `agents.run`. An
+agent without its own model runs on the model that asked (so the main model is not unloaded in the
+middle of its turn). Deleting the chat deletes its agents with it.
+
+## Long chats: what happens at the extreme
+
+![A new message goes to events.jsonl; at 8 MB it is closed and compressed and a new file starts; opening reads only the end; the model sees what the context planner picks](../../../docs/assets/engine/long-session.png)
+
+A chat or agent never "fills up", and a second session is never made. Example: one chat used for two
+years, a million messages, 50 agents, some nested.
+
+| Situation | What happens | Proof |
+|---|---|---|
+| The log reaches 8 MB | it is closed and compressed to `events-0001.jsonl.zst` (then `0002`, ...); a new empty `events.jsonl` starts; same id, same folder | `SEGMENT_BYTES`, `test_full_segments_are_compressed_and_still_read` |
+| Opening the chat | only the end of the log is read: 21 ms at 1,000 events, 39 ms at 1,000,000 | `test_a_million_events_open_and_append_stay_flat` (debug build) |
+| Writing the next message | the next number comes from the open file only; 25 ms and 19 ms after a restart | same test |
+| Scrolling up | older pages come from older files; one read returns at most 5,000 events | `read_page`, CEP `sessions.page` (default 100, at most 5,000) |
+| A retry after a network drop | the same event id is stored once; ids of the open file plus 10,000 more are kept | `test_a_retry_after_a_restart_is_stored_once` |
+| An agent does a lot of work | only its own folder grows, with its own closed files | same store code for every session |
+| Many chats with saved KV | all saved KV together stays under 5 GB and 30 days by default (settings `kv.max_disk_gb`, `kv.max_age_days`); least used goes first; the log is never removed | `engine/runtime/src/session_kv.rs` `enforce_limits` |
+| More messages than the model's context | the log keeps everything; what the model sees is chosen by the context planner (`api/src/handlers/chat/context_plan.rs`): old tool results are compacted, oldest turns dropped only when nothing else fits | `api/src/handlers/chat/README.md` |
+| The disk is full | the append fails with an error to the caller; earlier events stay readable | Failure and recovery below |
+
+There is no fixed maximum per chat; the limit is the disk.
+
+## Where data is written
+
+The store for each session comes from `config/storage.json`. No file means plain files, as above.
+
+| Mode | What it does |
+|---|---|
+| `local` | plain files (the default) |
+| `mirror` | files (or a database) take every write; a background sender copies to each replica |
+| `remote` | a database is the primary; writes wait in `outbox/` on disk while it is down |
+| `remote_cache` | a database primary plus a local copy of a session while it is used; the copy goes after `cache_idle_seconds` (default 1800) |
+
+The rule is chosen at three levels: the session's own, then its project's, then the default.
+Users, organisations and activity lines are also copied to every database store of the default rule.
+Details are in `backends/` under [Files](#files).
 
 ## Interface
-- **`mod.rs`:** `memory_root()` (`<CLUAIZ_HOME>/memory`), `session_stem(session_id)` (safe folder
-  name of a session), re-exports.
-- **`activity.rs`:** one line per action in `memory/activity/<yyyy-mm>/<yyyy-mm-dd>.jsonl` (model call with tokens and time, tool step, file touched, git commit / push, agent run, session deleted; numbers and a pointer, no text), with `month.json` and `overview.json` totals updated per line and rebuildable from the day files. Written by the chat pipeline (`api/src/handlers/chat/turn_end.rs`), `agents.run` and `sessions.delete`; read by CEP `activity.*`. Run 93: 7 lines from a real agents run, month and rebuild totals equal.
-- **`agents.rs`:** agents inside a session: `agents/<name>/AGENT.md` (front matter name, description, role, model, tools, skills, agents; the text after it is the system prompt) next to the agent's own conversation, a session `<session>/agents/<name>` (kind `agent`, `parent`); agents nest (`raman/researcher`). CEP `agents.*` (`api/src/cep/methods/agents.rs`); run 93 `e2e_agents.py`: two agents, one nested, with Qwen3 4B, each answered with its own prompt and remembered its own conversation.
-- **`directory.rs`:** users (`memory/users/<id>/user.json`) and organisations (`memory/orgs/<id>/org.json`, `AGENTS.md`), each user with a personal organisation `org_<user>`; `may_open` / `may_manage` decide who opens a session from its header (`owner`, `org_id`, `share`: owner, members or org, `members`); a header without owner is the local user `u_owner`'s. Used by every `sessions.*` method, `sessions.list` and recall across sessions.
-- **`events.rs`:** `Event` (`v`, `id`, `session`, `seq`, `ts`, `kind` + the kind's fields; `author`: `{"user": <id>}` or `{"agent": <name>, "model": <model>}`, stamped by the chat pipeline, `sessions.put_messages` and the terminal agent),
-  `NewEvent`, `EVENT_VERSION` (1). Kinds: `message`, `message.edited`, `message.retracted`,
-  `tool_call`, `tool_result`, `approval`, `context_edit` (load, unload, compaction).
-- **`store.rs`:** trait `EventStore` (the backend contract: `append`, `sync`, `read`,
-  `read_shared`, `read_page`, `header`, `set_header`, `list_sessions`, blobs, `delete_session`),
-  `JsonlStore` (built-in), `ReadLog`, `Page`, `SessionHeader`, `HeaderChange`, `SessionFilter`,
-  `DeleteReport`, `SEGMENT_BYTES` (8 MiB), `BLOB_BYTES` (8 KiB).
-- **`app_messages.rs`:** `KIND` (`app.message`), `DELETED`, `fold` (the App's messages as they
-  stand), `changes` (the events that turn one list into another).
-- **`backends/`:** `Backend` (what a database adapter provides), `Generic` (any `Backend` as an
-  `EventStore`), `BlobStore`, `WithAssets`, `copy_session`, `block`; `sql::SqlBackend`,
-  `document::DocumentBackend`, `plugin::PluginBackend` (+ `plugin::answer`, the reference answer
-  of each plugin method), `objects::ObjectBlobs`, `mirror::Mirror`, `outbox::Outbox`,
-  `config::{StorageConfig, StoreSpec, Rule, chain_for, set_route, route_of, sync_status, sync_now}`.
-- **`mod.rs`:** also `all_sessions(project)` (headers across every configured store).
-- **`external.rs`:** `MemStore`, `register_external`, `forget_external`, `is_external`,
-  `mem_store`, `store_for(session)` (the store a session uses).
-- **`transcript.rs`:** `ClientMessage`, `Logged`, `message_key`, `transcript`, `diff`,
-  `Change`, `changes`, `change_events`.
-- **`notes.rs`:** `Note`, `Extra`, `NoteStore` (`replace`, …), `KINDS` (`preference`, `fact`,
-  `person`, `instruction`, `other`), `FACT_PREFIX`, `normalize_id`, `word_overlap`,
-  `same_subject`, `similar`, `SIMILAR_WORDS` (1/3).
-- **`vectors.rs`:** `VectorStore`, `model_key`, `text_hash`, `cosine`, `forget_model`.
-- **`records.rs`:** `REDACTED`, `call_json`, `files_touched`, `redact`, `redact_call`.
-- **Export Type:** Public Rust API of `cluaiz-agents`.
-- **Dependencies:** `serde_json`, `zstd`, `sha2`, `chrono`, `cluaiz_core` (home folder).
+
+| File | What it gives |
+|---|---|
+| `mod.rs` | `memory_root()` (`<CLUAIZ_HOME>/memory`), `session_stem(id)` (safe folder name), `all_sessions(project)`, re-exports |
+| `store.rs` | trait `EventStore` (`append`, `sync`, `read`, `read_shared`, `read_page`, `header`, `set_header`, `list_sessions`, blobs, `delete_session`), `JsonlStore`, `ReadLog`, `Page`, `SessionHeader`, `HeaderChange`, `SessionFilter`, `DeleteReport`, `SEGMENT_BYTES` (8 MiB), `BLOB_BYTES` (8 KiB) |
+| `events.rs` | `Event` (`v`, `id`, `session`, `seq`, `ts`, `kind`, `author`), `NewEvent`, `EVENT_VERSION` (1); kinds `message`, `message.edited`, `message.retracted`, `tool_call`, `tool_result`, `approval`, `context_edit` |
+| `agents.rs` | agents of a session: `AGENT.md` front matter (name, description, role, model, tools, skills, agents) and the agent's session `<session>/agents/<name>` (kind `agent`, `parent`); CEP `agents.*` in `api/src/cep/methods/agents.rs` |
+| `directory.rs` | users (`users/<id>/user.json`), organisations (`orgs/<id>/org.json`, `AGENTS.md`), a personal organisation `org_<user>` per user; `may_open` / `may_manage` decide access from the header (`owner`, `org_id`, `share`, `members`); a header without owner belongs to the local user `u_owner` |
+| `activity.rs` | one line per action (model call with tokens and time, tool step, file touched, git commit / push, agent run, session deleted; numbers and a pointer, no text); `month.json`, `overview.json`, rebuildable from the day files; CEP `activity.*` |
+| `app_messages.rs` | `KIND` (`app.message`), `DELETED`, `fold` (the App's messages as they stand), `changes` |
+| `transcript.rs` | `ClientMessage`, `Logged`, `message_key`, `transcript`, `diff`, `Change`, `changes`, `change_events` |
+| `external.rs` | `MemStore`, `register_external`, `forget_external`, `is_external`, `mem_store`, `store_for(session)` |
+| `notes.rs` | `Note`, `Extra`, `NoteStore`, `KINDS` (`preference`, `fact`, `person`, `instruction`, `other`), `FACT_PREFIX`, `normalize_id`, `word_overlap`, `same_subject`, `similar`, `SIMILAR_WORDS` (1/3) |
+| `vectors.rs` | `VectorStore`, `model_key`, `text_hash`, `cosine`, `forget_model` |
+| `records.rs` | `REDACTED`, `call_json`, `files_touched`, `redact`, `redact_call` |
+| `backends/` | `Backend`, `Generic`, `BlobStore`, `WithAssets`, `copy_session`, `block`; `sql::SqlBackend`, `document::DocumentBackend`, `plugin::PluginBackend`, `objects::ObjectBlobs`, `mirror::Mirror`, `outbox::Outbox`, `config::{StorageConfig, StoreSpec, Rule, chain_for, set_route, route_of, sync_status, sync_now}` |
+
+Public Rust API of `cluaiz-agents`, used by the API and the CLI. Runs on Windows, Linux and macOS.
+Dependencies: `serde_json`, `zstd`, `sha2`, `chrono`, `cluaiz_core` (home folder).
 
 ## Files
 - `store.rs`:
@@ -234,3 +311,5 @@ Long-session memory through the Engine: `test/context-runtime/memory_suite.py` a
 |---|---|---|
 | MongoDB and S3 against real servers | the adapters pass the contract only in code review and compile so far | a MongoDB and a MinIO server |
 | Rerun the memory journeys on the current Engine | their results predate later memory changes | a recorded run |
+| `ledger.json` in a chat with very many turns | it is one file per chat, not split like the log; its size and write time at hundreds of thousands of turns are not measured | a scale test like the million-event one |
+| A long chat with many nested agents through the Engine | the million-event test is on the store alone; no end-to-end run with years of turns and many agents | a recorded long run |

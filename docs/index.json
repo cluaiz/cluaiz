@@ -1814,7 +1814,7 @@
  },
  {
   "title": "agents/src/memory",
-  "description": "Session memory: event logs in files or any configured store (SQL, document databases, plugins), the App's message view, durable notes, embeddings, execution records with secrets removed.",
+  "description": "The Engine's storage layer: chats, agents, users, organisations, activity, notes and embeddings, kept in plain files or in the databases the user configures.",
   "kind": "readme",
   "path": "agents/src/memory/README.md",
   "metadata": true
