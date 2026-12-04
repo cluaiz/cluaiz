@@ -1,0 +1,385 @@
+   Compiling serde_core v1.0.228
+   Compiling cfg-if v1.0.4
+   Compiling memchr v2.8.0
+   Compiling equivalent v1.0.2
+   Compiling log v0.4.33
+   Compiling hashbrown v0.17.0
+   Compiling itoa v1.0.18
+   Compiling allocator-api2 v0.2.21
+   Compiling mio v1.2.0
+   Compiling tracing-core v0.1.36
+   Compiling futures-util v0.3.32
+   Compiling tracing v0.1.44
+   Compiling getrandom v0.2.17
+   Compiling zmij v1.0.21
+   Compiling zerocopy v0.8.48
+   Compiling thiserror v2.0.18
+   Compiling hashbrown v0.15.5
+   Compiling serde v1.0.228
+   Compiling indexmap v2.14.0
+   Compiling smallvec v1.15.1
+   Compiling parking_lot_core v0.9.12
+   Compiling parking_lot v0.12.5
+   Compiling bitflags v2.13.2
+   Compiling tokio v1.54.1
+   Compiling either v1.15.0
+   Compiling serde_json v1.0.150
+   Compiling icu_normalizer v2.2.0
+   Compiling getrandom v0.4.2
+   Compiling idna_adapter v1.2.1
+   Compiling syn v3.0.4
+   Compiling ring v0.17.14
+   Compiling ppv-lite86 v0.2.21
+   Compiling idna v1.1.0
+   Compiling rustls-webpki v0.103.16
+   Compiling url v2.5.8
+   Compiling rustls v0.23.46
+   Compiling bumpalo v3.20.2
+   Compiling cranelift-bitset v0.123.20
+   Compiling ipnet v2.12.0
+   Compiling http v1.4.0
+   Compiling getrandom v0.3.4
+   Compiling sha2 v0.10.9
+   Compiling http-body v1.0.1
+   Compiling cranelift-entity v0.123.20
+   Compiling tokio-util v0.7.18
+   Compiling rand_core v0.6.4
+   Compiling chrono v0.4.34
+   Compiling crc32fast v1.5.0
+   Compiling rand_core v0.9.5
+   Compiling uuid v1.24.0
+   Compiling gimli v0.32.3
+   Compiling rustix v1.1.4
+   Compiling h2 v0.4.20
+   Compiling regalloc2 v0.12.2
+   Compiling pulley-interpreter v36.0.20
+   Compiling rand_chacha v0.9.0
+   Compiling rand_chacha v0.3.1
+   Compiling cranelift-bforest v0.123.20
+   Compiling itertools v0.14.0
+   Compiling linux-raw-sys v0.12.1
+   Compiling object v0.37.3
+   Compiling hyper v1.9.0
+   Compiling rand v0.8.6
+   Compiling rayon v1.12.0
+   Compiling rand v0.9.4
+   Compiling tokio-rustls v0.26.4
+   Compiling chacha20 v0.10.2
+   Compiling tokio-stream v0.1.19
+   Compiling serde_urlencoded v0.7.1
+   Compiling darling_core v0.24.1
+   Compiling futures-intrusive v0.5.0
+   Compiling cranelift-codegen v0.123.20
+   Compiling hashlink v0.10.0
+   Compiling num-integer v0.1.46
+   Compiling tower v0.5.3
+   Compiling serde_yaml v0.9.34+deprecated
+   Compiling darling_macro v0.24.1
+   Compiling num-iter v0.1.46
+   Compiling sqlx-core v0.8.6
+   Compiling rand v0.10.3
+   Compiling hyper-util v0.1.20
+   Compiling ahash v0.8.12
+   Compiling wasmparser v0.236.1
+   Compiling cluaiz-context v0.2.0 (/home/<user>/cluaiz/context)
+   Compiling prefix-trie v0.8.4
+   Compiling ref-cast-impl v1.0.27
+   Compiling serde_derive_internals v0.30.0
+   Compiling futures-executor v0.3.32
+   Compiling cobs v0.3.0
+   Compiling md-5 v0.10.6
+   Compiling aho-corasick v1.1.4
+   Compiling libloading v0.8.9
+   Compiling wasmprinter v0.236.1
+   Compiling regex-automata v0.4.14
+   Compiling nom v7.1.3
+   Compiling tower-http v0.6.8
+   Compiling hickory-proto v0.26.3
+   Compiling nvml-wrapper-sys v0.9.1
+   Compiling schemars_derive v1.2.3
+   Compiling postcard v1.1.3
+   Compiling ref-cast v1.0.27
+   Compiling cluaiz-core v0.2.0 (/home/<user>/cluaiz/engine/core)
+   Compiling num-bigint-dig v0.8.6
+   Compiling hyper-rustls v0.27.9
+   Compiling darling v0.24.1
+   Compiling signature v2.2.0
+   Compiling http-body-util v0.1.3
+   Compiling byteorder v1.5.0
+   Compiling foldhash v0.2.0
+   Compiling time v0.3.55
+   Compiling hashbrown v0.16.1
+   Compiling spm_precompiled v0.1.4
+   Compiling schemars v1.2.3
+   Compiling tempfile v3.27.0
+   Compiling moka v0.12.16
+   Compiling monostate v0.1.18
+   Compiling nvml-wrapper v0.12.1
+   Compiling reqwest v0.12.28
+   Compiling rsa v0.9.10
+   Compiling wasmtime-environ v36.0.20
+   Compiling serde_with_macros v3.25.0
+   Compiling onig v6.5.2
+   Compiling compact_str v0.9.0
+   Compiling hickory-net v0.26.3
+   Compiling cranelift-frontend v0.123.20
+   Compiling cranelift-native v0.123.20
+   Compiling regex v1.12.3
+   Compiling rayon-cond v0.4.0
+   Compiling sysinfo v0.30.13
+   Compiling wasm-encoder v0.263.0
+   Compiling sha1 v0.10.7
+   Compiling raw-cpuid v11.6.0
+   Compiling unicode-normalization-alignments v0.1.12
+   Compiling dary_heap v0.3.9
+   Compiling serde_bytes v0.11.19
+   Compiling serde_path_to_error v0.1.20
+   Compiling simd-adler32 v0.3.9
+   Compiling zlib-rs v0.6.8
+   Compiling hickory-resolver v0.26.3
+   Compiling cluaiz-hw v0.2.0 (/home/<user>/cluaiz/engine/hardware)
+   Compiling flate2 v1.1.9
+   Compiling cluaiz-cep v0.2.0 (/home/<user>/cluaiz/cep)
+   Compiling zopfli v0.8.3
+   Compiling tokenizers v0.22.2
+   Compiling sqlx-postgres v0.8.6
+   Compiling bson v2.15.0
+   Compiling sqlx-mysql v0.8.6
+   Compiling sqlx-sqlite v0.8.6
+   Compiling wast v263.0.0
+   Compiling wasmtime-internal-cranelift v36.0.20
+   Compiling nix v0.28.0
+   Compiling serde_with v3.25.0
+   Compiling safetensors v0.8.0
+   Compiling wasmtime-internal-unwinder v36.0.20
+   Compiling futures v0.3.32
+   Compiling memfd v0.6.6
+   Compiling sha1 v0.11.0
+   Compiling sha2 v0.11.3
+   Compiling md-5 v0.11.0
+   Compiling wasmtime-internal-jit-icache-coherence v36.0.20
+   Compiling derive-where v1.7.0
+   Compiling quick-xml v0.38.4
+   Compiling serial2 v0.2.39
+   Compiling wasmtime-internal-asm-macros v36.0.20
+   Compiling typed-path v0.12.3
+   Compiling object_store v0.12.5
+   Compiling zip v9.0.5
+   Compiling portable-pty v0.9.0
+   Compiling wasmtime v36.0.20
+   Compiling mongodb v3.10.2
+   Compiling cluaiz-models v0.2.0 (/home/<user>/cluaiz/engine/models)
+   Compiling wat v1.263.0
+   Compiling sqlx v0.8.6
+   Compiling cluaiz-security v0.2.0 (/home/<user>/cluaiz/security)
+   Compiling cluaiz-agents v0.2.0 (/home/<user>/cluaiz/agents)
+    Finished `release` profile [optimized] target(s) in 11m 00s
+     Running unittests src/lib.rs (target/release/build/cluaiz-agents/2df0b769d230b990/out/cluaiz_agents-2df0b769d230b990)
+
+running 1 test
+test memory::id_tests::test_new_session_ids_have_the_engine_shape_and_differ ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 218 filtered out; finished in 0.00s
+
+   Compiling ort-sys v2.0.0-rc.15
+warning: llama-engine@0.2.0: 🔩 Found local cached llama.cpp at "/home/<user>/cluaiz/engine/llama/llama.cpp"
+warning: llama-engine@0.2.0: In file included from /home/<user>/cluaiz/engine/llama/llama.cpp/common/jinja/parser.h:4,
+warning: llama-engine@0.2.0:                  from /home/<user>/cluaiz/engine/llama/llama.cpp/common/chat.h:7,
+warning: llama-engine@0.2.0:                  from src/ffi/chat_bridge.cpp:4:
+warning: llama-engine@0.2.0: /home/<user>/cluaiz/engine/llama/llama.cpp/common/jinja/runtime.h:770:20: warning: 'std::string jinja::render_string_parts(const value_string&)' defined but not used [-Wunused-function]
+warning: llama-engine@0.2.0:   770 | static std::string render_string_parts(const value_string & parts) {
+warning: llama-engine@0.2.0:       |                    ^~~~~~~~~~~~~~~~~~~
+warning: llama-engine@0.2.0: In file included from /home/<user>/cluaiz/engine/llama/llama.cpp/common/jinja/parser.h:3:
+warning: llama-engine@0.2.0: /home/<user>/cluaiz/engine/llama/llama.cpp/common/jinja/lexer.h:50:20: warning: 'std::string jinja::type_to_string(token::type)' defined but not used [-Wunused-function]
+warning: llama-engine@0.2.0:    50 | static std::string type_to_string(token::type t) {
+warning: llama-engine@0.2.0:       |                    ^~~~~~~~~~~~~~
+warning: llama-engine@0.2.0: 🧿 [Llama-Engine] Industrial CMake Build Complete.
+   Compiling ort v2.0.0-rc.15
+   Compiling onnx-engine v0.2.0 (/home/<user>/cluaiz/engine/onnx)
+   Compiling cluaiz-runtime v0.2.0 (/home/<user>/cluaiz/engine/runtime)
+   Compiling cluaiz-api v0.2.0 (/home/<user>/cluaiz/api)
+   Compiling cluaiz-automation-host v0.2.0 (/home/<user>/cluaiz/automation/host)
+   Compiling cmd v0.2.0 (/home/<user>/cluaiz/cmd)
+warning: variable does not need to be mutable
+   --> cmd/src/core/bootstrapper.rs:101:17
+    |
+101 |             let mut res = std::fs::copy(src, dest);
+    |                 ----^^^
+    |                 |
+    |                 help: remove this `mut`
+    |
+    = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `e`
+   --> cmd/src/core/bootstrapper.rs:102:24
+    |
+102 |             if let Err(ref e) = res {
+    |                        ^^^^^ help: if this is intentional, prefix it with an underscore: `_e`
+    |
+    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: `cmd` (bin "cluaiz" test) generated 2 warnings (2 duplicates)
+warning: `cmd` (bin "cluaiz") generated 2 warnings (run `cargo fix --bin "cluaiz" -p cmd` to apply 2 suggestions)
+warning: unused dependency `winres`
+  --> cmd/Cargo.toml:55:1
+   |
+55 | winres = "0.1"
+   | ^^^^^^^^^^^^^^
+   |
+   = note: `cargo::unused_dependencies` is set to `warn` by default
+help: consider removing the dependency on `winres`
+warning: `cmd` (manifest) generated 1 warning
+    Finished `release` profile [optimized] target(s) in 14m 32s
+     Running unittests src/main.rs (target/release/build/cmd/3671f800d64d1c5d/out/cluaiz-3671f800d64d1c5d)
+
+running 1 test
+test agent::sessions::tests::a_new_conversation_gets_an_engine_session_id ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 68 filtered out; finished in 0.00s
+
+     Running tests/agent_keyboard.rs (target/release/build/cmd/39072801a0e046be/out/agent_keyboard-39072801a0e046be)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+   Compiling log v0.4.33
+   Compiling hashbrown v0.17.0
+   Compiling tokio v1.54.1
+   Compiling rustix v1.1.4
+   Compiling tracing v0.1.44
+   Compiling linux-raw-sys v0.12.1
+   Compiling symphonia-core v0.5.5
+   Compiling indexmap v2.14.0
+   Compiling serde_json v1.0.150
+   Compiling rustls v0.23.46
+   Compiling symphonia-metadata v0.5.5
+   Compiling serde_yaml v0.9.34+deprecated
+   Compiling tokio-util v0.7.18
+   Compiling h2 v0.4.20
+   Compiling tokio-rustls v0.26.4
+   Compiling tower v0.5.3
+   Compiling symphonia-utils-xiph v0.5.5
+   Compiling cluaiz-context v0.2.0 (/home/<user>/cluaiz/context)
+   Compiling tower-http v0.6.8
+   Compiling tempfile v3.27.0
+   Compiling cluaiz-core v0.2.0 (/home/<user>/cluaiz/engine/core)
+   Compiling gimli v0.32.3
+   Compiling hyper v1.9.0
+   Compiling regalloc2 v0.12.2
+   Compiling hyper-util v0.1.20
+   Compiling pulley-interpreter v36.0.20
+   Compiling polling v3.11.0
+   Compiling zopfli v0.8.3
+   Compiling hyper-rustls v0.27.9
+   Compiling reqwest v0.12.28
+   Compiling zip v9.0.5
+   Compiling hashbrown v0.16.1
+   Compiling tokenizers v0.22.2
+   Compiling cluaiz-hw v0.2.0 (/home/<user>/cluaiz/engine/hardware)
+   Compiling cranelift-codegen v0.123.20
+   Compiling async-io v2.6.0
+   Compiling tokio-stream v0.1.19
+   Compiling lopdf v0.42.0
+   Compiling symphonia-format-riff v0.5.5
+   Compiling sqlx-core v0.8.6
+   Compiling wayland-sys v0.31.11
+   Compiling safetensors v0.8.0
+   Compiling object v0.37.3
+   Compiling symphonia-format-ogg v0.5.5
+   Compiling symphonia-bundle-flac v0.5.5
+   Compiling symphonia-format-mkv v0.5.5
+   Compiling symphonia-codec-vorbis v0.5.5
+   Compiling symphonia-format-isomp4 v0.5.5
+   Compiling xattr v1.6.1
+   Compiling symphonia-bundle-mp3 v0.5.5
+   Compiling symphonia-codec-aac v0.5.5
+   Compiling symphonia-codec-adpcm v0.5.5
+   Compiling symphonia-codec-pcm v0.5.5
+   Compiling pdf-extract v0.12.1
+   Compiling symphonia v0.5.5
+   Compiling hickory-proto v0.26.3
+   Compiling wayland-backend v0.3.17
+   Compiling office_oxide v0.1.15
+   Compiling tar v0.4.46
+   Compiling cluaiz-models v0.2.0 (/home/<user>/cluaiz/engine/models)
+   Compiling ort-sys v2.0.0-rc.15
+   Compiling async-signal v0.2.14
+   Compiling schemars v1.2.3
+   Compiling async-process v2.5.0
+   Compiling wayland-client v0.31.15
+   Compiling wasmtime-environ v36.0.20
+   Compiling hickory-net v0.26.3
+   Compiling cranelift-frontend v0.123.20
+   Compiling cranelift-native v0.123.20
+   Compiling sqlx-postgres v0.8.6
+   Compiling hickory-resolver v0.26.3
+   Compiling bson v2.15.0
+   Compiling zbus v5.19.0
+   Compiling sqlx-sqlite v0.8.6
+   Compiling sqlx-mysql v0.8.6
+   Compiling ort v2.0.0-rc.15
+   Compiling wasmtime-internal-cranelift v36.0.20
+   Compiling wayland-protocols v0.32.13
+warning: llama-engine@0.2.0: 🔩 Found local cached llama.cpp at "/home/<user>/cluaiz/engine/llama/llama.cpp"
+warning: llama-engine@0.2.0: In file included from /home/<user>/cluaiz/engine/llama/llama.cpp/common/jinja/parser.h:4,
+warning: llama-engine@0.2.0:                  from /home/<user>/cluaiz/engine/llama/llama.cpp/common/chat.h:7,
+warning: llama-engine@0.2.0:                  from src/ffi/chat_bridge.cpp:4:
+warning: llama-engine@0.2.0: /home/<user>/cluaiz/engine/llama/llama.cpp/common/jinja/runtime.h:770:20: warning: 'std::string jinja::render_string_parts(const value_string&)' defined but not used [-Wunused-function]
+warning: llama-engine@0.2.0:   770 | static std::string render_string_parts(const value_string & parts) {
+warning: llama-engine@0.2.0:       |                    ^~~~~~~~~~~~~~~~~~~
+warning: llama-engine@0.2.0: In file included from /home/<user>/cluaiz/engine/llama/llama.cpp/common/jinja/parser.h:3:
+warning: llama-engine@0.2.0: /home/<user>/cluaiz/engine/llama/llama.cpp/common/jinja/lexer.h:50:20: warning: 'std::string jinja::type_to_string(token::type)' defined but not used [-Wunused-function]
+warning: llama-engine@0.2.0:    50 | static std::string type_to_string(token::type t) {
+warning: llama-engine@0.2.0:       |                    ^~~~~~~~~~~~~~
+warning: llama-engine@0.2.0: 🧿 [Llama-Engine] Industrial CMake Build Complete.
+   Compiling cluaiz-plan v0.2.0 (/home/<user>/cluaiz/engine/plan)
+   Compiling cluaiz-cep v0.2.0 (/home/<user>/cluaiz/cep)
+   Compiling wasmtime-internal-unwinder v36.0.20
+   Compiling async-net v2.0.0
+   Compiling memfd v0.6.6
+   Compiling portable-pty v0.9.0
+   Compiling mongodb v3.10.2
+   Compiling ashpd v0.11.1
+   Compiling object_store v0.12.5
+   Compiling wasmtime v36.0.20
+   Compiling cluaiz-media v0.2.0 (/home/<user>/cluaiz/engine/media)
+   Compiling onnx-engine v0.2.0 (/home/<user>/cluaiz/engine/onnx)
+   Compiling llama-engine v0.2.0 (/home/<user>/cluaiz/engine/llama)
+   Compiling cluaiz-security v0.2.0 (/home/<user>/cluaiz/security)
+   Compiling sqlx v0.8.6
+   Compiling axum-core v0.5.6
+   Compiling cluaiz-agents v0.2.0 (/home/<user>/cluaiz/agents)
+   Compiling axum v0.8.9
+   Compiling rfd v0.15.4
+   Compiling cluaiz-runtime v0.2.0 (/home/<user>/cluaiz/engine/runtime)
+   Compiling cluaiz-api v0.2.0 (/home/<user>/cluaiz/api)
+warning: function `ingest` is never used
+  --> api/tests/support/mod.rs:33:14
+   |
+33 | pub async fn ingest(router: &Router, params: Value) -> Result<std::result::Result<Value, Value>> {
+   |              ^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `cluaiz-api` (test "cep_docs") generated 1 warning
+    Finished `release` profile [optimized] target(s) in 23m 48s
+     Running tests/cep_docs.rs (target/release/build/cluaiz-api/6edbe2b120629cfd/out/cep_docs-6edbe2b120629cfd)
+
+running 1 test
+test test_cep_docs_match_the_registry ... FAILED
+
+failures:
+
+---- test_cep_docs_match_the_registry stdout ----
+Error: docs/registry.json does not list these method pages:
+docs/api/cep/ai-inference/sessions/sessions.create.md
+
+
+failures:
+    test_cep_docs_match_the_registry
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.17s
+
+error: test failed, to rerun pass `-p cluaiz-api --test cep_docs`
+ALLDONE 101

@@ -203,6 +203,45 @@ mod tests {
         assert!(!ledger.tombstone("filesystem"));
     }
 
+    /// What one turn costs as a chat's ledger grows: `get`, `set_turn` and `put` (the whole file is
+    /// rewritten each turn). Each turn has a tool hint and one tool step, like a chat that uses tools
+    /// on every message. Run alone with an isolated home:
+    /// CLUAIZ_HOME=<temp> cargo test -p cluaiz-agents --lib lifecycle::ledger::tests::test_ledger_turn_cost_as_it_grows -- --ignored --nocapture
+    #[test]
+    #[ignore]
+    fn test_ledger_turn_cost_as_it_grows() {
+        let chat = format!("s_ledger_scale_{}", uuid::Uuid::new_v4().simple());
+        let record = |i: usize| TurnRecord {
+            key: turn_key(&format!("user message {i}"), 0),
+            block: format!("<tools_hint>web_search, read_file, write_file: tools for turn {i}</tools_hint>"),
+            steps: vec![step(r#"{"name": "web_search", "arguments": {"query": "weather today"}}"#, &"result words ".repeat(30))],
+        };
+        let mut ledger = ChatLedger::default();
+        let mut done = 0;
+        for target in [1_000usize, 10_000, 50_000, 100_000] {
+            while done < target - 1 {
+                ledger.set_turn(record(done));
+                done += 1;
+            }
+            ChatLedger::put(&chat, ledger.clone());
+            let t = std::time::Instant::now();
+            let mut current = ChatLedger::get(&chat);
+            current.set_turn(record(done));
+            ChatLedger::put(&chat, current.clone());
+            let turn_ms = t.elapsed().as_secs_f64() * 1000.0;
+            done += 1;
+            ledger = current;
+            LEDGERS.lock().unwrap().remove(&chat);
+            let t = std::time::Instant::now();
+            let loaded = ChatLedger::get(&chat);
+            let load_ms = t.elapsed().as_secs_f64() * 1000.0;
+            let bytes = std::fs::metadata(ledger_path(&chat)).unwrap().len();
+            eprintln!("{target} turns: ledger.json {:.1} MB, one turn (get + set_turn + put) {turn_ms:.1} ms, first read after a restart {load_ms:.1} ms", bytes as f64 / 1e6);
+            assert_eq!(loaded.turns.len(), target);
+        }
+        ChatLedger::delete(&chat);
+    }
+
     #[test]
     fn test_empty_turns_are_not_kept() {
         let mut ledger = ChatLedger::default();

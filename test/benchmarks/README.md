@@ -22,5 +22,6 @@ When a newer run covers the same case, the old numbers and the old run folder ar
 | Thinking | [thinking.md](thinking.md) |
 | OS sandbox | [os-sandbox.md](os-sandbox.md) |
 | Workflows | [workflows.md](workflows.md) |
+| Memory and storage: store contract, agents in a chat, long chats, storage modes, failure and recovery | [memory-and-storage.md](memory-and-storage.md) |
 
 Speeds are llama.cpp's own timings in tokens per second (t/s); higher is better.

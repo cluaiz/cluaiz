@@ -1,0 +1,16 @@
+PASS mongo: events reach the database  [5]
+mongo: append with the database down took 10.01s
+outbox files: /memory/outbox/_records/mg.json
+/memory/outbox/mg/s_mode_mongo/pending.jsonl
+/memory/outbox/mg/s_mode_mongo/session
+/memory/outbox/mg/s_mode_mongo/seq
+/memory/outbox/mg/s_mode_mongo/header.json
+PASS mongo: the event waits in the outbox on disk
+mongo: read while down: {"jsonrpc": "2.0", "id": 3, "error": {"code": -32010, "message": "The session store could not be used: The remote session store is not reachable now; new messages wait in the outbox", "data": {"type": "session_store_unavailable"}}}
+FAIL mongo: outbox sends once the database is back  [12]
+orgs.create: {"jsonrpc": "2.0", "id": 4, "result": {"id": "org_mongo", "name": "Org mongo", "owner": "u_owner", "members": [], "created": "2026-12-04T10:23:33.179Z", "settings": {}, "personal": false}}
+delete: {'jsonrpc': '2.0', 'id': 6, 'result': {'session_id': 's_mode_mongo_tmp', 'events': {'files': 1, 'bytes': 0}, 'ledger': True, 'saved_kv': False, 'folder_removed': True}}
+record kinds: ["activity","org","user"]
+PASS mongo: user and org records reach the database  [["activity","org","user"]]
+PASS mongo: activity records reach the database  [["activity","org","user"]]
+FAILED 1

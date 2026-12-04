@@ -1,0 +1,14 @@
+    Finished `test` profile [unoptimized] target(s) in 0.31s
+     Running unittests src/lib.rs (target/debug/build/cluaiz-agents/e2001eee8f4789d9/out/cluaiz_agents-e2001eee8f4789d9)
+
+running 1 test
+1000 turns: ledger.json 0.8 MB, one turn (get + set_turn + put) 24.1 ms, first read after a restart 9.5 ms
+10000 turns: ledger.json 7.5 MB, one turn (get + set_turn + put) 245.2 ms, first read after a restart 92.0 ms
+50000 turns: ledger.json 37.7 MB, one turn (get + set_turn + put) 1290.0 ms, first read after a restart 475.4 ms
+test lifecycle::ledger::tests::test_ledger_turn_cost_as_it_grows has been running for over 60 seconds
+100000 turns: ledger.json 75.4 MB, one turn (get + set_turn + put) 2677.4 ms, first read after a restart 950.1 ms
+test lifecycle::ledger::tests::test_ledger_turn_cost_as_it_grows ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 217 filtered out; finished in 106.02s
+
+exit 0

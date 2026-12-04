@@ -1,0 +1,146 @@
+# Memory and storage
+
+## Answer
+
+| Area | Latest result | Run |
+|---|---|---|
+| Store contract on real servers (Postgres 16, MariaDB, MongoDB 8, S3) | 44 passed, 0 failed; 46 after the fix and the new tests | 101 |
+| One chat, 2 agents, 1 nested agent through the Engine | 24 checks, 0 failed | 101 |
+| Long chat and agent session past 3 closed segments | 10 checks, 0 failed (after a fix in the test script) | 101 |
+| `ledger.json` at 100,000 turns (release build) | 75.4 MB; one turn 474 ms; it grows with every turn | 101 |
+| Users and organisations | 9 checks passed, 1 failed: API keys are not separate users | 101 |
+| Storage modes: mirror, remote, remote_cache, MongoDB primary | 1 Engine bug found and fixed; after the fix every check passed except a count the test script got wrong | 101 |
+| Failure and recovery (crash, full disk, KV limit, delete) | 9 checks, 0 failed | 101 |
+
+Below: every current run of this test type, newest first, in full.
+
+<a id="run-101"></a>
+
+## Run 101 (2026-12-04)
+
+Google Cloud Spot VM `e2-standard-4` (4 vCPU, 16 GB RAM, no GPU), Ubuntu 24.04. Build:
+`cargo build -p cmd --release --no-default-features` (CPU). The plain `cargo build -p cmd --release` turns on
+CUDA by default and stopped with `CUDA Toolkit not found`. Engine commit 799ce4d1 plus the changes listed
+below. Model `unsloth/Qwen3-4B-GGUF:Q4_K_M`. Every Engine ran with its own `CLUAIZ_HOME` on port 8011.
+Servers on the VM: Postgres 16, MariaDB 10.11, MongoDB 8.0, and moto
+(`moto_server`, an S3-compatible server) on port 9000. MinIO was planned, but its download URLs returned
+HTTP 410.
+
+### 1. Store contract on real servers
+
+`cargo test -p cluaiz-agents --lib memory::` with `CLUAIZ_TEST_POSTGRES_URL`, `CLUAIZ_TEST_MYSQL_URL`,
+`CLUAIZ_TEST_MONGODB_URL` and `CLUAIZ_TEST_S3_URL` / `_ENDPOINT` / `_KEY` / `_SECRET` set: **44 passed, 0
+failed, 1 ignored**. The log prints "conformance passed" for Postgres, MySQL and MongoDB, and "s3: blobs
+passed". After the outbox fix the rerun gave 46 passed (`store_contract_after_fix.out`).
+The scale test (debug build, 1,000,000 events) gave: last page 9.5 ms at 1,000 events and 12.3 ms at 1,000,000;
+first append after a restart 10.4 ms and 0.3 ms. The append that closed a full segment took 297 ms.
+
+### 2. Chat with 2 agents and 1 nested agent
+
+`e2e_chat_agents.py` (session `s_e2e_agents_101`): `agents.set` for poet and researcher, and checker under
+researcher. A chat turn used the `agent_run` tool for poet, then `agents.run` for researcher and for
+`researcher/agents/checker`. **24 checks, 0 failed.** The folder tree matches the README: `session.json`,
+`events.jsonl`, `ledger.json` and `kv/memory.kv` in the chat folder; `agents/poet`, `agents/researcher`
+and `agents/researcher/agents/checker` each have `AGENT.md`, their own events and `kv/`. Every event names
+its author. The chat holds `tool_call`, `tool_result`, `agent.asked` and `agent.answered`.
+`activity.day` has `model_call` and `agent_run` lines, and `activity.month` and `overview` are filled.
+On 4 CPU cores, the turns with the 4B model took 392 s and 624 s.
+
+### 3. Long chat at scale
+
+`e2e_long.py`: 9,000 messages of about 3.7 KB went to `s_long_101` and to its agent session
+`s_long_101/agents/worker` with `sessions.put_messages`, 500 messages per call.
+- Both folders have `events-0001.jsonl.zst` to `events-0003.jsonl.zst` plus the open `events.jsonl`
+  (5.9 MB). Each closed 8 MiB segment is about 75 KB compressed. The id and the folder stay the same.
+- Writing took 2.4 s and 2.7 s for 9,000 messages; one call took 0.05 to 0.39 s.
+- Opening the last 50 events took 27 ms and 17 ms; after a restart, 36 ms and 7 ms.
+- After a restart, the first `sessions.put_messages` took 341 ms and 354 ms. That call reads the whole
+  log, every closed segment included, to build the App's message view. The store append itself is
+  flat: about 0.3 ms in test 1.
+- `sessions.page` across all segments returned every event once (9,002 and 9,001, 2 pages of 5,000) in
+  0.62 s and 0.42 s. The first script expected newest-first order inside a page, but a page is
+  oldest-first; the corrected rerun is `t3_pages_rerun.out`.
+- A retry with the same `write_id` was stored once, before and after a restart.
+
+`ledger.json` (Pending item): a chat path with 10,000+ tool turns is not possible on this CPU VM (each
+turn took minutes). So `lifecycle::ledger::tests::test_ledger_turn_cost_as_it_grows` (ignored, new)
+measures the same calls the chat path makes each turn: `get`, `set_turn`, then `put`, which rewrites the
+whole file. Each turn has one tool hint and one tool step. Release build:
+
+| Turns with tool steps | ledger.json | One turn | First read after a restart |
+|---|---|---|---|
+| 1,000 | 0.8 MB | 3.4 ms | 1.4 ms |
+| 10,000 | 7.5 MB | 41.3 ms | 11.4 ms |
+| 50,000 | 37.7 MB | 230.2 ms | 70.5 ms |
+| 100,000 | 75.4 MB | 473.9 ms | 137.2 ms |
+
+The cost of a turn grows with the number of turns: the file is rewritten whole, and `get` clones the
+whole ledger each turn. A debug build is about 5 times slower (2.7 s per turn at 100,000). Only turns with
+a tool hint or tool steps are kept.
+
+### 4. Users and organisations
+
+`e2e_users.py`: **9 passed, 1 failed.**
+- Five `tokens.create` calls worked. The sixth was refused with `token_limit`.
+- `orgs.create`, `orgs.add_member` and `users.switch` worked.
+- Sessions made in the organisation name its `org_id`, the owner and `share` `owner`, `members` or `org`.
+- `orgs.delete` with `delete_after_days: 0` set `deleting_after`. After a restart, the removal job removed
+  the organisation folder and its sessions, and kept the users.
+- **Failed:** two API keys are not two users. `users.me` answered `u_owner` for both keys, because
+  `POST /v1/cep` runs every call as the owner (`api/src/cep/http.rs`: `Principal::owner()`; decision D9 in
+  its header). So "the other user sees only what share allows" cannot be tested through the API. The
+  sharing rule itself (`directory::may_open`) is covered only by unit tests.
+
+### 5. Storage modes through the Engine
+
+`e2e_modes.py`, one fresh home per mode. The script stops and starts the database with `systemctl`.
+
+- **Bug found:** with Postgres (`remote`) or MongoDB stopped, `sessions.put_messages` failed with
+  `pool timed out` or `Server selection timeout` (`t5_before_fix_errors.out`). The outbox would have
+  taken the messages, but the access check and the owner claim read the header from the remote store
+  first. **Fix** (commit 6aee5cf2): the outbox keeps the last header it saw beside its queue and answers
+  header reads from it while the store is down.
+- **mirror:** 6 / 6 passed. The Postgres replica caught up to 5 events, writes kept working with the
+  replica down, and it caught up to 10 after Postgres came back.
+- **remote_cache:** 9 / 9 passed. While the database was down, the append took 0.01 s and waited in
+  `outbox/pg/<session>/pending.jsonl`; it arrived after the restart. The local copy went after
+  `cache_idle_seconds` (4) and came back on the next read.
+- **remote** (5 / 6 passed) and **MongoDB primary** (4 / 5 passed): the event waited in the outbox and reached
+  the database. The first append with the database down took 10.0 s (the driver's connect timeout);
+  later calls fail fast for 15 s. The failed check expected 7 events in the database and found 12. While
+  the store cannot be read, `sessions.put_messages` queues the whole list it was sent (as the comment in
+  `api/src/cep/methods/sessions.rs` says), so the 5 earlier messages are stored again as new versions with
+  the same `msg_id`. The App's message view keeps the newest version of each `msg_id`.
+- **Records:** in all four modes, the user, organisation and activity records reached the database
+  (`cluaiz_records` or the `cluaiz_records` collection).
+
+### 6. Failure and recovery
+
+**9 checks, 0 failed.**
+- **Crash:** `kill -9` during a stream of writes (15,000 events written) left only whole lines. A cut
+  line was then written by hand to stand for a crash mid-line. After a restart, `sessions.events`
+  reported `skipped_lines: 1`, and the next append got seq 15,001.
+- **Full disk:** the session folder was on a 3 MB tmpfs. The write failed with `No space left on
+  device (os error 28)` and an error went to the caller. The 406 earlier events stayed readable. The cut
+  part of the failed write was skipped and reported (`skipped_lines: 1`).
+- **KV limit:** three chats saved 234 MB of KV. Then `config.set` set `kv.max_disk_gb` to 0.0001 and
+  one more turn followed: every saved KV was removed and every `events.jsonl` stayed.
+- **Delete:** `sessions.delete` on the chat of test 2 removed the whole folder: log, ledger, KV and
+  the three agents. The agent session then reads as empty.
+
+### Also in this run: `sessions.create` (commit dfb3394b)
+
+`e2e_session_ids.py`: **12 checks, 0 failed.** Ids are shaped `s_<yyyymmdd>_<hhmmss>_<4>`, and two calls
+give two ids. The header has owner, organisation and kind, and title, project and `kind: run` are kept.
+`session.json` is written and the session is listed. Bad `share`, `kind: agent`, an organisation the caller
+is not in, and a client `session_id` are refused. A chat with the created id logs into it. Found: a chat
+request, `sessions.put_messages` and `agents.set` still create a folder for an id the client made.
+
+### What this run does not prove
+
+- That different users are kept apart through the API: every API caller is the owner.
+- The ledger through 10,000 real chat turns: it was measured with the ledger calls alone.
+- MinIO itself: the S3 test ran against moto.
+- GPU builds, or a database on another machine (all servers were on the VM, on localhost).
+
+Logs, raw results and scripts: [`test/cloud/runs/2026-12-04-run101-memory-e2e-vm/`](../cloud/runs/2026-12-04-run101-memory-e2e-vm/)

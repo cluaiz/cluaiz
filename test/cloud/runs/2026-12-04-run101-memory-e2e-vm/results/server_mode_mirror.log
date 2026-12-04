@@ -1,0 +1,48 @@
+2026-12-04T09:39:05.248113Z  INFO 🛠️ Initializing Tools Engine (Registry & Governance)...
+Starting the Cluaiz API server on http://localhost:8011 ...
+2026-12-04T09:39:05.251112Z  INFO 🔒 [Auth] Initialized local session secret at /home/<user>/h_mode_mirror/session.token
+2026-12-04T09:39:05.270736Z  INFO 🧩 [Llama-Engine] Backends loaded; GPU offload not available, models run on the CPU
+2026-12-04T09:39:05.285846Z  INFO 🌐 Cluaiz API Server running on http://127.0.0.1:8011
+2026-12-04T09:39:06.691152Z  INFO policy "cluaiz_org" for relation "cluaiz_sessions" does not exist, skipping
+2026-12-04T09:39:06.703511Z  INFO policy "cluaiz_org" for relation "cluaiz_records" does not exist, skipping
+2026-12-04T09:39:06.708383Z  INFO policy "cluaiz_org" for relation "cluaiz_events" does not exist, skipping
+2026-12-04T09:39:07.080639Z  INFO relation "cluaiz_events" already exists, skipping
+2026-12-04T09:39:07.099836Z  INFO relation "cluaiz_sessions" already exists, skipping
+2026-12-04T09:39:07.101853Z  INFO relation "cluaiz_blobs" already exists, skipping
+2026-12-04T09:39:07.103108Z  INFO relation "cluaiz_records" already exists, skipping
+2026-12-04T09:39:07.137738Z  INFO relation "cluaiz_events_id" already exists, skipping
+2026-12-04T09:39:15.717308Z  INFO ping on idle connection returned error error=error returned from database: terminating connection due to administrator command
+2026-12-04T09:39:15.808742Z  INFO ping on idle connection returned error error=error returned from database: terminating connection due to administrator command
+2026-12-04T09:39:16.491844Z  INFO ping on idle connection returned error error=error returned from database: terminating connection due to administrator command
+2026-12-04T09:39:16.509326Z  INFO ping on idle connection returned error error=error returned from database: terminating connection due to administrator command
+2026-12-04T10:02:57.228341Z  INFO 🛠️ Initializing Tools Engine (Registry & Governance)...
+Starting the Cluaiz API server on http://localhost:8011 ...
+2026-12-04T10:02:57.229641Z  INFO 🔒 [Auth] Initialized local session secret at /home/<user>/h_mode_mirror/session.token
+2026-12-04T10:02:57.238448Z  INFO 🧩 [Llama-Engine] Backends loaded; GPU offload not available, models run on the CPU
+2026-12-04T10:02:57.245149Z  INFO 🌐 Cluaiz API Server running on http://127.0.0.1:8011
+2026-12-04T10:03:00.422935Z  INFO policy "cluaiz_org" for relation "cluaiz_sessions" does not exist, skipping
+2026-12-04T10:03:00.435491Z  INFO policy "cluaiz_org" for relation "cluaiz_records" does not exist, skipping
+2026-12-04T10:03:00.437759Z  INFO policy "cluaiz_org" for relation "cluaiz_events" does not exist, skipping
+2026-12-04T10:04:11.780853Z  INFO ping on idle connection returned error error=error returned from database: terminating connection due to administrator command
+2026-12-04T10:04:11.792928Z  INFO ping on idle connection returned error error=error returned from database: terminating connection due to administrator command
+2026-12-04T10:04:11.811849Z  INFO relation "cluaiz_events" already exists, skipping
+2026-12-04T10:04:11.820603Z  INFO relation "cluaiz_sessions" already exists, skipping
+2026-12-04T10:04:11.821219Z  INFO relation "cluaiz_blobs" already exists, skipping
+2026-12-04T10:04:11.821730Z  INFO relation "cluaiz_records" already exists, skipping
+2026-12-04T10:04:11.839197Z  INFO relation "cluaiz_events_id" already exists, skipping
+2026-12-04T10:16:40.180440Z  INFO 🛠️ Initializing Tools Engine (Registry & Governance)...
+Starting the Cluaiz API server on http://localhost:8011 ...
+2026-12-04T10:16:40.182937Z  INFO 🔒 [Auth] Initialized local session secret at /home/<user>/h_mode_mirror/session.token
+2026-12-04T10:16:40.191172Z  INFO 🧩 [Llama-Engine] Backends loaded; GPU offload not available, models run on the CPU
+2026-12-04T10:16:40.197237Z  INFO 🌐 Cluaiz API Server running on http://127.0.0.1:8011
+2026-12-04T10:16:43.359460Z  INFO policy "cluaiz_org" for relation "cluaiz_sessions" does not exist, skipping
+2026-12-04T10:16:43.366596Z  INFO policy "cluaiz_org" for relation "cluaiz_records" does not exist, skipping
+2026-12-04T10:16:43.368507Z  INFO policy "cluaiz_org" for relation "cluaiz_events" does not exist, skipping
+2026-12-04T10:16:48.378962Z  WARN acquired connection, but time to acquire exceeded slow threshold aquired_after_secs=4.583755425 slow_acquire_threshold_secs=2.0
+2026-12-04T10:16:48.384181Z  INFO relation "cluaiz_events" already exists, skipping
+2026-12-04T10:16:48.391344Z  INFO relation "cluaiz_sessions" already exists, skipping
+2026-12-04T10:16:48.391724Z  INFO relation "cluaiz_blobs" already exists, skipping
+2026-12-04T10:16:48.392300Z  INFO relation "cluaiz_records" already exists, skipping
+2026-12-04T10:16:48.424067Z  INFO relation "cluaiz_events_id" already exists, skipping
+2026-12-04T10:16:51.778449Z  INFO ping on idle connection returned error error=error returned from database: terminating connection due to administrator command
+2026-12-04T10:16:51.792013Z  INFO ping on idle connection returned error error=error returned from database: terminating connection due to administrator command

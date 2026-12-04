@@ -277,6 +277,30 @@ Dependencies: `serde_json`, `zstd`, `sha2`, `chrono`, `cluaiz_core` (home folder
 
 ## Tested
 
+Run 101 (2026-12-04, Google Cloud `e2-standard-4` CPU VM, Ubuntu 24.04, Qwen3 4B Q4_K_M, isolated homes,
+port 8011; write-up with every number in
+[test/benchmarks/memory-and-storage.md](../../../test/benchmarks/memory-and-storage.md#run-101), logs in
+`test/cloud/runs/2026-12-04-run101-memory-e2e-vm/`):
+- `cargo test -p cluaiz-agents --lib memory::` against Postgres 16, MariaDB 10.11, MongoDB 8.0 and an
+  S3-compatible server (moto): 44 passed; 46 after the fix below.
+- One chat with agents poet and researcher, and checker under researcher (`agent_run` tool, `agents.run`):
+  24 checks, 0 failed. The folder tree is as shown above, every event names its author, and the chat
+  has `tool_call` / `tool_result` / `agent.asked` / `agent.answered`, activity lines and `kv/` in each folder.
+- 9,000 messages in a chat and in its agent session: 3 closed segments each (about 75 KB per 8 MiB),
+  `sessions.page` returned every event once, and the last page opened in 7 to 36 ms. A retry with the
+  same `write_id` was stored once, before and after a restart.
+- `ledger.json` (release build): 7.5 MB and 41 ms per turn at 10,000 tool turns; 75.4 MB and 474 ms at
+  100,000 (`lifecycle::ledger::tests::test_ledger_turn_cost_as_it_grows`, ignored).
+- Storage modes: mirror 6 / 6 and remote_cache 9 / 9 checks passed. remote and the MongoDB primary
+  passed after the outbox header fix (commit 6aee5cf2, see Failure and recovery). Records reached the
+  database in all four modes.
+- Failure: a cut line after a crash was skipped and reported, and the next seq followed. A full disk
+  gave the caller `os error 28` and the earlier events stayed readable. `kv.max_disk_gb` 0.0001 removed
+  every saved KV and no log. `sessions.delete` removed the chat folder with its agents and KV.
+- `orgs.delete` with `delete_after_days: 0`: the removal job removed the organisation and its sessions
+  and kept the users. Through the API every key is the owner (`u_owner`), so isolation between users was
+  not testable (Pending).
+
 `remote_cache` and the organisation columns through the Engine (2026-12-03, isolated home, port
 8011, Postgres 16 in WSL, `cache_idle_seconds` 4, `test/cloud/runs/2026-12-03-run95-storage-modes/`):
 12 checks, 0 failed: the copy exists while the session is used, events and `org_id`/`owner` are in
@@ -299,7 +323,7 @@ HTTP (with its token checked), the outbox and the mirror. Against real servers (
 Postgres 16 and MariaDB, 2026-12-03):
 `CLUAIZ_TEST_POSTGRES_URL=postgres://… CLUAIZ_TEST_MYSQL_URL=mysql://… cargo test -p cluaiz-agents --lib memory::backends::sql -- --nocapture`
 printed "conformance passed" for both. MongoDB (`CLUAIZ_TEST_MONGODB_URL`) and S3
-(`CLUAIZ_TEST_S3_URL`, …) have the same tests, not run yet (no server on this machine).
+(`CLUAIZ_TEST_S3_URL`, `_ENDPOINT`, `_KEY`, `_SECRET`) passed on a Linux VM in run 101 (below).
 Scale: `cargo test -p cluaiz-agents --lib memory::store::scale -- --ignored --nocapture` (1,000,000
 events; debug build): last page 21 ms at 1,000 events and 39 ms at 1,000,000; first append after a
 restart 25 ms and 19 ms. The first append that closes a full 8 MiB segment compresses it (about 1 s
@@ -320,7 +344,8 @@ Long-session memory through the Engine: `test/context-runtime/memory_suite.py` a
 
 | Item | Why it matters | Needs |
 |---|---|---|
-| MongoDB and S3 against real servers | the adapters pass the contract only in code review and compile so far | a MongoDB and a MinIO server |
 | Rerun the memory journeys on the current Engine | their results predate later memory changes | a recorded run |
-| `ledger.json` in a chat with very many turns | it is one file per chat, not split like the log; its size and write time at hundreds of thousands of turns are not measured | a scale test like the million-event one |
+| `ledger.json` grows with every tool turn | run 101: the whole file is rewritten and the ledger is cloned each turn, so a turn costs 41 ms at 10,000 tool turns and 474 ms at 100,000 (75.4 MB, release build) | a decision on an append-only or split ledger, like the event log |
+| API keys are not separate users | `POST /v1/cep` runs every call as the owner (`api/src/cep/http.rs`), so `share` between users is enforced only for callers that do not exist yet (run 101) | a decision on how a key maps to a user (it touches auth, so the owner decides) |
+| `sessions.put_messages` reads the whole log on each call | it folds every `app.message` to compute changes: 341 ms after a restart at 9,000 messages (3 closed segments), and it grows with the session (run 101) | read only the messages the call names |
 | A long chat with many nested agents through the Engine | the million-event test is on the store alone; no end-to-end run with years of turns and many agents | a recorded long run |

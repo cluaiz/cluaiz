@@ -1,0 +1,5 @@
+disk full after 400 messages; error: {"code": -32010, "message": "The session store could not be used: No space left on device (os error 28)", "data": {"type": "session_store_unavailable"}}
+PASS a full disk gives an error to the caller
+read after full: {"jsonrpc": "2.0", "id": 10, "result": {"session_id": "s_full", "total": 406, "skipped_lines": 1, "events": [{"v": 1, "id": "ev_e4170881490347f0908e5eeefb1ec3cc", "session": "s_full", "seq": 1, "ts": "2026-12-04T10:09:44.633Z", "kind": "app.message", "msg_id": "f0", "message": {"id": "f0", "sender":
+PASS earlier events stay readable  [406]
+FAILED 0

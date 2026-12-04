@@ -1,0 +1,34 @@
+2026-12-04T09:39:25.452290Z  INFO 🛠️ Initializing Tools Engine (Registry & Governance)...
+Starting the Cluaiz API server on http://localhost:8011 ...
+2026-12-04T09:39:25.453668Z  INFO 🔒 [Auth] Initialized local session secret at /home/<user>/h_mode_remote/session.token
+2026-12-04T09:39:25.465370Z  INFO 🧩 [Llama-Engine] Backends loaded; GPU offload not available, models run on the CPU
+2026-12-04T09:39:25.475479Z  INFO 🌐 Cluaiz API Server running on http://127.0.0.1:8011
+2026-12-04T09:39:26.696361Z  INFO policy "cluaiz_org" for relation "cluaiz_sessions" does not exist, skipping
+2026-12-04T09:39:26.701227Z  INFO policy "cluaiz_org" for relation "cluaiz_records" does not exist, skipping
+2026-12-04T09:39:26.704968Z  INFO policy "cluaiz_org" for relation "cluaiz_events" does not exist, skipping
+2026-12-04T09:39:28.967537Z  INFO ping on idle connection returned error error=error returned from database: terminating connection due to administrator command
+2026-12-04T10:04:15.620070Z  INFO 🛠️ Initializing Tools Engine (Registry & Governance)...
+Starting the Cluaiz API server on http://localhost:8011 ...
+2026-12-04T10:04:15.621242Z  INFO 🔒 [Auth] Initialized local session secret at /home/<user>/h_mode_remote/session.token
+2026-12-04T10:04:15.629379Z  INFO 🧩 [Llama-Engine] Backends loaded; GPU offload not available, models run on the CPU
+2026-12-04T10:04:15.635531Z  INFO 🌐 Cluaiz API Server running on http://127.0.0.1:8011
+2026-12-04T10:04:18.785848Z  INFO policy "cluaiz_org" for relation "cluaiz_sessions" does not exist, skipping
+2026-12-04T10:04:18.789466Z  INFO policy "cluaiz_org" for relation "cluaiz_records" does not exist, skipping
+2026-12-04T10:04:18.791655Z  INFO policy "cluaiz_org" for relation "cluaiz_events" does not exist, skipping
+2026-12-04T10:17:00.696990Z  INFO 🛠️ Initializing Tools Engine (Registry & Governance)...
+Starting the Cluaiz API server on http://localhost:8011 ...
+2026-12-04T10:17:00.698864Z  INFO 🔒 [Auth] Initialized local session secret at /home/<user>/h_mode_remote/session.token
+2026-12-04T10:17:00.707065Z  INFO 🧩 [Llama-Engine] Backends loaded; GPU offload not available, models run on the CPU
+2026-12-04T10:17:00.713379Z  INFO 🌐 Cluaiz API Server running on http://127.0.0.1:8011
+2026-12-04T10:17:03.857486Z  INFO policy "cluaiz_org" for relation "cluaiz_sessions" does not exist, skipping
+2026-12-04T10:17:03.860267Z  INFO policy "cluaiz_org" for relation "cluaiz_records" does not exist, skipping
+2026-12-04T10:17:03.862079Z  INFO policy "cluaiz_org" for relation "cluaiz_events" does not exist, skipping
+2026-12-04T10:17:06.033715Z  INFO ping on idle connection returned error error=error returned from database: terminating connection due to administrator command
+2026-12-04T10:17:16.036086Z  WARN ⚠️ [Memory] Session s_mode_remote not readable now (The remote session store is not reachable now; new messages wait in the outbox); saving the messages as sent
+2026-12-04T10:17:16.041321Z  INFO ping on idle connection returned error error=error returned from database: terminating connection due to administrator command
+2026-12-04T10:17:16.378403Z  INFO ping on idle connection returned error error=error returned from database: terminating connection due to administrator command
+2026-12-04T10:18:14.823068Z  INFO relation "cluaiz_events" already exists, skipping
+2026-12-04T10:18:14.829713Z  INFO relation "cluaiz_sessions" already exists, skipping
+2026-12-04T10:18:14.830169Z  INFO relation "cluaiz_blobs" already exists, skipping
+2026-12-04T10:18:14.830530Z  INFO relation "cluaiz_records" already exists, skipping
+2026-12-04T10:18:14.846662Z  INFO relation "cluaiz_events_id" already exists, skipping

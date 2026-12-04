@@ -1,0 +1,13 @@
+PASS mirror: files primary has the session
+PASS mirror: replica Postgres catches up  [5]
+sync_status while down: {"replicas": [{"name": "pg", "last_synced": "2026-12-04T10:16:43.520Z", "last_error": null, "sessions_behind": 0, "events_behind": 0}], "outboxes": {}, "records": []}
+PASS mirror: writes keep working with the replica down
+sync_now: {"task": {"task_id": "t_d1141a5fdfca4aa2a7040943216f1537", "method": "storage.sync_now", "status": "working", "created_at": "2026-12-04T10:16:51Z", "last_updated_at": "2026-12-04T10:16:51Z", "ttl_ms": 3600000, "poll_ms": 500}}
+PASS mirror: replica catches up after being down  [10]
+sync_status after: {"replicas": [{"name": "pg", "last_synced": "2026-12-04T10:16:51.799Z", "last_error": null, "sessions_behind": 0, "events_behind": 0}], "outboxes": {}, "records": [{"store": "pg", "last_synced": "2026-12-04T10:16:51.799Z", "last_error": null, "sent": 0}]}
+orgs.create: {"jsonrpc": "2.0", "id": 7, "result": {"id": "org_mirror", "name": "Org mirror", "owner": "u_owner", "members": [], "created": "2026-12-04T10:16:51.867Z", "settings": {}, "personal": false}}
+delete: {'jsonrpc': '2.0', 'id': 9, 'result': {'session_id': 's_mode_mirror_tmp', 'events': {'files': 2, 'bytes': 427}, 'ledger': True, 'saved_kv': False, 'folder_removed': True}}
+record kinds: activity,org,user
+PASS mirror: user and org records reach the database  [activity,org,user]
+PASS mirror: activity records reach the database  [activity,org,user]
+FAILED 0

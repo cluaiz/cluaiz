@@ -1,0 +1,21 @@
+s_long_101: wrote 9000 messages in 2.4s, batch of 500 min 0.05s max 0.23s last 0.23s
+s_long_101: files ['events-0001.jsonl.zst', 'events-0002.jsonl.zst', 'events-0003.jsonl.zst', 'events.jsonl'] sizes [75819, 74823, 74694, 5878500]
+PASS s_long_101: closed segments events-000N.jsonl.zst  [['events-0001.jsonl.zst', 'events-0002.jsonl.zst', 'events-0003.jsonl.zst', 'events.jsonl']]
+PASS s_long_101: one folder, same id
+FAIL s_long_101: sessions.page across segments returns all 9000 in order  [9000 events, 2 pages, 1.19s]
+s_long_101: open (last 50) 27.3 ms
+s_long_101/agents/worker: wrote 9000 messages in 2.7s, batch of 500 min 0.06s max 0.39s last 0.17s
+s_long_101/agents/worker: files ['events-0001.jsonl.zst', 'events-0002.jsonl.zst', 'events-0003.jsonl.zst', 'events.jsonl'] sizes [75718, 74961, 74793, 5899500]
+PASS s_long_101/agents/worker: closed segments events-000N.jsonl.zst  [['events-0001.jsonl.zst', 'events-0002.jsonl.zst', 'events-0003.jsonl.zst', 'events.jsonl']]
+PASS s_long_101/agents/worker: one folder, same id
+FAIL s_long_101/agents/worker: sessions.page across segments returns all 9000 in order  [9000 events, 2 pages, 0.84s]
+s_long_101/agents/worker: open (last 50) 16.9 ms
+retry replies {'session_id': 's_long_101', 'written': 1, 'total': 9001} {'session_id': 's_long_101', 'written': 0, 'total': 9001}
+PASS retry with the same write_id stored once
+FAILED 2
+s_long_101: after restart open 36.0 ms, first append 341.4 ms
+PASS s_long_101: append after restart works and continues seq
+s_long_101/agents/worker: after restart open 7.1 ms, first append 354.0 ms
+PASS s_long_101/agents/worker: append after restart works and continues seq
+PASS retry with the same write_id after a restart stored once
+FAILED 0

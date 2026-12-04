@@ -1,0 +1,9 @@
+last bytes of the log after kill -9:
+0000140   o   r   "   :   {   "   u   s   e   r   "   :   "   u   _   o
+0000160   w   n   e   r   "   }   }  \n
+0000170
+kill -9 left whole lines; a cut line is written by hand to stand for a crash mid-line
+after crash: total 15000 skipped_lines 1
+PASS cut line skipped and reported (skipped_lines >= 1)  [1]
+PASS session keeps working after the crash, next seq follows  [15001]
+FAILED 0

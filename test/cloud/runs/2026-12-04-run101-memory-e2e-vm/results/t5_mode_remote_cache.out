@@ -1,0 +1,18 @@
+PASS remote_cache: events reach the database  [5]
+remote_cache: append with the database down took 0.01s
+outbox files: /memory/outbox/pg/s_mode_remote_cache/pending.jsonl
+/memory/outbox/pg/s_mode_remote_cache/session
+/memory/outbox/pg/s_mode_remote_cache/seq
+/memory/outbox/pg/s_mode_remote_cache/header.json
+PASS remote_cache: the event waits in the outbox on disk
+remote_cache: read while down: {"jsonrpc": "2.0", "id": 3, "result": {"session_id": "s_mode_remote_cache", "more": false, "events": [{"v": 1, "id": "ev_37d3ba4dc6594777af66c9d238919c1e", "session": "s_mode_remote_cache", "seq": 1, "ts": "2026-12-04T10:19:35.998Z", "kind": "app.message", "msg_id": "m0", "message": {"id": "m0", "se
+PASS remote_cache: outbox sends once the database is back  [7]
+PASS remote_cache: local copy while used
+PASS remote_cache: copy goes after cache_idle_seconds  [gone]
+PASS remote_cache: reading brings it back from the database
+orgs.create: {"jsonrpc": "2.0", "id": 5, "result": {"id": "org_remote_cache", "name": "Org remote_cache", "owner": "u_owner", "members": [], "created": "2026-12-04T10:19:56.518Z", "settings": {}, "personal": false
+delete: {'jsonrpc': '2.0', 'id': 7, 'result': {'session_id': 's_mode_remote_cache_tmp', 'events': {'files': 1, 'bytes': 0}, 'ledger': True, 'saved_kv': False, 'folder_removed': True}}
+record kinds: activity,org,user
+PASS remote_cache: user and org records reach the database  [activity,org,user]
+PASS remote_cache: activity records reach the database  [activity,org,user]
+FAILED 0

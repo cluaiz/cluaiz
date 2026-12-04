@@ -1,0 +1,13 @@
+   Compiling cluaiz-agents v0.2.0 (/home/<user>/cluaiz/agents)
+    Finished `release` profile [optimized] target(s) in 2m 37s
+     Running unittests src/lib.rs (target/release/build/cluaiz-agents/2df0b769d230b990/out/cluaiz_agents-2df0b769d230b990)
+
+running 1 test
+1000 turns: ledger.json 0.8 MB, one turn (get + set_turn + put) 3.4 ms, first read after a restart 1.4 ms
+10000 turns: ledger.json 7.5 MB, one turn (get + set_turn + put) 41.3 ms, first read after a restart 11.4 ms
+50000 turns: ledger.json 37.7 MB, one turn (get + set_turn + put) 230.2 ms, first read after a restart 70.5 ms
+100000 turns: ledger.json 75.4 MB, one turn (get + set_turn + put) 473.9 ms, first read after a restart 137.2 ms
+test lifecycle::ledger::tests::test_ledger_turn_cost_as_it_grows ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 219 filtered out; finished in 49.55s
+

@@ -1,0 +1,58 @@
+agents.list {"agents": [{"name": "poet", "description": "Writes short poems on any topic", "tools": "none", "instructions": "You are Poet. Answer only with a poem of four short lines.", "session_id": "s_e2e_agents_101/agents/poet"}, {"name": "researcher", "description": "Answers factual questions in one sentence", "tools": "none", "instructions": "You are Researcher. Answer in one short sentence.", "session_i
+chat 392.1s ANSWER: "Here's the poem the poet created about rain:\n\n```\nThe sky weeps silver threads,  \nEarth drinks, and the world is soft—  \nLeaves blush in the downpour's breath,  \nA hymn the clouds have whispered.\n```\n\nThe imagery evokes the delicate beauty of rain, with whispers from the sky and the earth absorbing "
+researcher: {"name": "researcher", "session_id": "s_e2e_agents_101/agents/researcher", "answer": "The capital of France is Paris.", "model": "qwen3-4b-gguf-Q4_K_M", "usage": {"prompt_tokens": 31, "completion_tokens": 98, "total_tokens": 129, "completion_tokens_details": {"reasoning_tokens": 88}, "time_to_first_
+checker: {"name": "checker", "session_id": "s_e2e_agents_101/agents/researcher/agents/checker", "answer": "TRUE. Paris is the capital of France.", "model": "qwen3-4b-gguf-Q4_K_M", "usage": {"prompt_tokens": 33, "completion_tokens": 145, "total_tokens": 178, "completion_tokens_details": {"reasoning_tokens": 1
+PASS agents.run researcher answered  [s_e2e_agents_101/agents/researcher]
+PASS agents.run nested checker answered  [s_e2e_agents_101/agents/researcher/agents/checker]
+chat 624.4s ANSWER: 'Goodbye, see you.'
+TREE:
+  agents/poet/AGENT.md
+  agents/poet/events.jsonl
+  agents/poet/kv/memory.json
+  agents/poet/kv/memory.kv
+  agents/poet/ledger.json
+  agents/poet/session.json
+  agents/researcher/AGENT.md
+  agents/researcher/agents/checker/AGENT.md
+  agents/researcher/agents/checker/events.jsonl
+  agents/researcher/agents/checker/kv/memory.json
+  agents/researcher/agents/checker/kv/memory.kv
+  agents/researcher/agents/checker/ledger.json
+  agents/researcher/agents/checker/session.json
+  agents/researcher/events.jsonl
+  agents/researcher/kv/memory.json
+  agents/researcher/kv/memory.kv
+  agents/researcher/ledger.json
+  agents/researcher/session.json
+  events.jsonl
+  kv/memory.json
+  kv/memory.kv
+  ledger.json
+  session.json
+PASS file session.json
+PASS file events.jsonl
+PASS file agents/poet/AGENT.md
+PASS file agents/poet/session.json
+PASS file agents/poet/events.jsonl
+PASS file agents/researcher/AGENT.md
+PASS file agents/researcher/events.jsonl
+PASS file agents/researcher/agents/checker/AGENT.md
+PASS file agents/researcher/agents/checker/events.jsonl
+PASS ledger.json in the chat folder
+PASS KV saved in the session folder (kv/)  [['agents/poet/kv/memory.json', 'agents/poet/kv/memory.kv', 'agents/researcher/agents/checker/kv/memory.json', 'agents/researcher/agents/checker/kv/memory.kv', 'agents/researcher/kv/memory.json', 'agents/researcher/kv/memory.kv', 'kv/memory.json', 'kv/memory.kv']]
+KINDS: ['message', 'agent.asked', 'agent.answered', 'context_edit', 'tool_call', 'tool_result', 'message', 'agent.asked', 'agent.answered', 'message', 'message']
+PASS author on every event of the chat
+PASS kind tool_call in the chat
+PASS kind tool_result in the chat
+PASS kind agent.asked in the chat
+PASS kind agent.answered in the chat
+PASS /agents/poet: own events, author on each  [3]
+PASS /agents/researcher: own events, author on each  [5]
+PASS /agents/researcher/agents/checker: own events, author on each  [3]
+activity.day: {"date": "2026-12-04", "lines": [{"session": "s_e2e_agents_101/agents/poet", "agent": "poet", "model": "qwen3-4b-gguf-Q4_K_M", "kind": "model_call", "where": "local", "input_tokens": 32, "output_tokens": 214, "ms": 85481, "ts": "2026-12-04T09:23:24.934Z", "id": "act_66eafb0f2931461e97dae34ec1a5104b", "org": "org_u_owner", "user": "u_owner"}, {"kind": "agent_run", "session": "s_e2e_agents_101", "agent": "poet", "model": "qwen3-4b-gguf-Q4_K_M", "ms": 85537, "ts": "2026-12-04T09:23:24.994Z", "id": 
+activity.month: {"month": "2026-12", "totals": {"actions": 9, "first": "2026-12-04T09:23:24.934Z", "last": "2026-12-04T09:38:24.930Z", "kinds": {"model_call": 5, "agent_run": 3, "tool_call": 1}, "models": {"qwen3-4b-gguf-Q4_K_M": {"actions": 9, "input_tokens": 1648, "output_tokens": 1861, "ms": 1368258}}, "agents": {"poet": {"actions": 2, "input_tokens": 32, "output_tokens": 214, "ms": 171018}, "main": {"actions": 3, "input_tokens": 1552, "output_tokens": 1404, "ms": 993429}, "researcher": {"actions": 2, "input
+activity.overview: {"totals": {"actions": 9, "first": "2026-12-04T09:23:24.934Z", "last": "2026-12-04T09:38:24.930Z", "kinds": {"model_call": 5, "agent_run": 3, "tool_call": 1}, "models": {"qwen3-4b-gguf-Q4_K_M": {"actions": 9, "input_tokens": 1648, "output_tokens": 1861, "ms": 1368258}}, "agents": {"poet": {"actions": 2, "input_tokens": 32, "output_tokens": 214, "ms": 171018}, "main": {"actions": 3, "input_tokens": 1552, "output_tokens": 1404, "ms": 993429}, "researcher": {"actions": 2, "input_tokens": 31, "outpu
+PASS activity.day has model_call lines for the session
+PASS activity.day has agent_run lines
+PASS activity.month and overview not empty
+FAILED 0

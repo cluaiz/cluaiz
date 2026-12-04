@@ -1,0 +1,11 @@
+    Finished `test` profile [unoptimized] target(s) in 1.48s
+     Running unittests src/lib.rs (target/debug/build/cluaiz-agents/e2001eee8f4789d9/out/cluaiz_agents-e2001eee8f4789d9)
+
+running 1 test
+1,000 events: last page 50 events in 9.5 ms, append 0.13 ms, first append after restart 10.4 ms
+1,000,000 events: last page 50 events in 12.3 ms, append 297.32 ms, first append after restart 0.3 ms
+test memory::store::scale::test_a_million_events_open_and_append_stay_flat ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 217 filtered out; finished in 18.05s
+
+exit 0

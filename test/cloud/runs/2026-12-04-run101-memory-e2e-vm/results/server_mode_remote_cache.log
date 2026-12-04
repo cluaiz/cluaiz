@@ -1,0 +1,37 @@
+2026-12-04T09:39:43.459548Z  INFO 🛠️ Initializing Tools Engine (Registry & Governance)...
+Starting the Cluaiz API server on http://localhost:8011 ...
+2026-12-04T09:39:43.461820Z  INFO 🔒 [Auth] Initialized local session secret at /home/<user>/h_mode_remote_cache/session.token
+2026-12-04T09:39:43.481539Z  INFO 🧩 [Llama-Engine] Backends loaded; GPU offload not available, models run on the CPU
+2026-12-04T09:39:43.493322Z  INFO 🌐 Cluaiz API Server running on http://127.0.0.1:8011
+2026-12-04T09:39:54.577178Z  WARN ⚠️ [Memory] Session s_mode_remote_cache: its store cannot be opened: Could not connect to the SQL store: pool timed out while waiting for an open connection
+2026-12-04T10:04:22.612922Z  INFO 🛠️ Initializing Tools Engine (Registry & Governance)...
+Starting the Cluaiz API server on http://localhost:8011 ...
+2026-12-04T10:04:22.614106Z  INFO 🔒 [Auth] Initialized local session secret at /home/<user>/h_mode_remote_cache/session.token
+2026-12-04T10:04:22.622423Z  INFO 🧩 [Llama-Engine] Backends loaded; GPU offload not available, models run on the CPU
+2026-12-04T10:04:22.628825Z  INFO 🌐 Cluaiz API Server running on http://127.0.0.1:8011
+2026-12-04T10:04:25.764810Z  INFO policy "cluaiz_org" for relation "cluaiz_sessions" does not exist, skipping
+2026-12-04T10:04:25.767358Z  INFO policy "cluaiz_org" for relation "cluaiz_records" does not exist, skipping
+2026-12-04T10:04:25.769103Z  INFO policy "cluaiz_org" for relation "cluaiz_events" does not exist, skipping
+2026-12-04T10:04:27.918307Z  INFO ping on idle connection returned error error=error returned from database: terminating connection due to administrator command
+2026-12-04T10:04:28.084693Z  INFO ping on idle connection returned error error=error returned from database: terminating connection due to administrator command
+2026-12-04T10:04:28.092392Z  INFO ping on idle connection returned error error=error returned from database: terminating connection due to administrator command
+2026-12-04T10:04:32.775466Z  INFO 🗂️ [Memory] 1 idle session(s) synced and removed from this machine
+2026-12-04T10:19:32.833707Z  INFO 🛠️ Initializing Tools Engine (Registry & Governance)...
+Starting the Cluaiz API server on http://localhost:8011 ...
+2026-12-04T10:19:32.835672Z  INFO 🔒 [Auth] Initialized local session secret at /home/<user>/h_mode_remote_cache/session.token
+2026-12-04T10:19:32.845354Z  INFO 🧩 [Llama-Engine] Backends loaded; GPU offload not available, models run on the CPU
+2026-12-04T10:19:32.852335Z  INFO 🌐 Cluaiz API Server running on http://127.0.0.1:8011
+2026-12-04T10:19:35.985719Z  INFO policy "cluaiz_org" for relation "cluaiz_sessions" does not exist, skipping
+2026-12-04T10:19:35.988318Z  INFO policy "cluaiz_org" for relation "cluaiz_records" does not exist, skipping
+2026-12-04T10:19:35.990075Z  INFO policy "cluaiz_org" for relation "cluaiz_events" does not exist, skipping
+2026-12-04T10:19:38.157538Z  INFO ping on idle connection returned error error=error returned from database: terminating connection due to administrator command
+2026-12-04T10:19:38.325504Z  INFO ping on idle connection returned error error=error returned from database: terminating connection due to administrator command
+2026-12-04T10:19:38.334356Z  INFO ping on idle connection returned error error=error returned from database: terminating connection due to administrator command
+2026-12-04T10:19:39.010289Z  WARN acquired connection, but time to acquire exceeded slow threshold aquired_after_secs=2.5672833109999997 slow_acquire_threshold_secs=2.0
+2026-12-04T10:19:39.011217Z  INFO relation "cluaiz_events" already exists, skipping
+2026-12-04T10:19:39.018323Z  INFO relation "cluaiz_sessions" already exists, skipping
+2026-12-04T10:19:39.018737Z  INFO relation "cluaiz_blobs" already exists, skipping
+2026-12-04T10:19:39.019245Z  INFO relation "cluaiz_records" already exists, skipping
+2026-12-04T10:19:39.034864Z  INFO relation "cluaiz_events_id" already exists, skipping
+2026-12-04T10:19:42.997488Z  INFO 🗂️ [Memory] 1 idle session(s) synced and removed from this machine
+2026-12-04T10:20:01.001210Z  INFO 🗂️ [Memory] 1 idle session(s) synced and removed from this machine

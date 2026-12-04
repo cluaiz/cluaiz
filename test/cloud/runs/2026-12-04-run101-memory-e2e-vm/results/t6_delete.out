@@ -1,0 +1,5 @@
+before: ['agents', 'events.jsonl', 'kv', 'ledger.json', 'session.json']
+sessions.delete: {"session_id": "s_e2e_agents_101", "events": {"files": 2, "bytes": 3910}, "ledger": true, "saved_kv": true, "folder_removed": true}
+PASS sessions.delete removes the whole folder (agents, kv, ledger)
+PASS the agent session is gone too  [{"jsonrpc": "2.0", "id": 2, "result": {"session_id": "s_e2e_agents_101/agents/poet", "total": 0, "skipped_lines": 0, "events": [], "next_from_seq": null}}]
+FAILED 0

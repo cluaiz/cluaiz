@@ -1,0 +1,8 @@
+# Copied from the first run of e2e_modes.py (before the outbox header fix); those .out files were
+# overwritten by the rerun after the fix. Postgres / MongoDB had been stopped by the script.
+== remote
+PASS remote: events reach the database  [5]
+RuntimeError: sessions.put_messages: {"code": -32010, "message": "The session store could not be used: pool timed out while waiting for an open connection", "data": {"type": "session_store_unavailable"}}
+== mongo
+PASS mongo: events reach the database  [5]
+RuntimeError: sessions.put_messages: {"code": -32010, "message": "The session store could not be used: Kind: Server selection timeout: No available servers. Topology: { Type: Single, Servers: [ { Address: 127.0.0.1:27017, Type: Unknown, Error: Kind: I/O error: Connection refused (os error 111), labels: {\"RetryableError\", \"SystemOverloadedError\"}, source: None, server response: None } ] }, labels: {}, source: None, server response: None", "data": {"type": "session_store_unavailable"}}

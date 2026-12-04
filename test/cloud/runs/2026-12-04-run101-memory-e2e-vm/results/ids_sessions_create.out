@@ -1,0 +1,17 @@
+create {}: {'id': 's_20261204_090139_ja8n', 'created': '2026-12-04T09:01:39.863Z', 'updated': '2026-12-04T09:01:39.863Z', 'last_seq': 0, 'org_id': 'org_u_owner', 'owner': 'u_owner', 'kind': 'chat'}
+create with fields: {'id': 's_20261204_090139_8wut', 'title': 'Report', 'project_id': 'office', 'created': '2026-12-04T09:01:39.869Z', 'updated': '2026-12-04T09:01:39.869Z', 'last_seq': 0, 'org_id': 'org_u_owner', 'owner': 'u_owner', 'kind': 'run'}
+PASS id has the shape s_<date>_<time>_<4>  [['s_20261204_090139_ja8n', 's_20261204_090139_8wut']]
+PASS two creates give two ids
+PASS header: owner, org, kind chat by default  [{'id': 's_20261204_090139_ja8n', 'created': '2026-12-04T09:01:39.863Z', 'updated': '2026-12-04T09:01:39.863Z', 'last_seq': 0, 'org_id': 'org_u_owner', 'owner': 'u_owner', 'kind': 'chat'}]
+PASS header: title, project, kind run kept  [{'id': 's_20261204_090139_8wut', 'title': 'Report', 'project_id': 'office', 'created': '2026-12-04T09:01:39.869Z', 'updated': '2026-12-04T09:01:39.869Z', 'last_seq': 0, 'org_id': 'org_u_owner', 'owner': 'u_owner', 'kind': 'run'}]
+PASS session.json written in its own folder
+PASS listed by sessions.list
+PASS refused: {'share': 'everyone'}  [{"code": -32602, "message": "`share` is owner, members or org", "data": {"type": "invalid_params", "errors": [], "example": null}}]
+PASS refused: {'kind': 'agent'}  [{"code": -32602, "message": "`kind` is chat or run (an agent's session is made by agents.set)", "data": {"type": "invalid_params", "errors": [], "example": null}}]
+PASS refused: {'org_id': 'org_not_mine'}  [{"code": -32602, "message": "Not a member of organisation 'org_not_mine'", "data": {"type": "invalid_params", "errors": [], "example": null}}]
+PASS refused: {'session_id': 'mine'}  [{"code": -32602, "message": "Invalid params: unknown field `session_id`, expected one of `title`, `project_id`, `org_id`, `share`, `kind`", "data": {"type": "invalid_params", "errors": [{"path": "sess]
+PASS a chat request with the created id logs into that session  [2]
+FINDING chat request with client id 'client_made_1' made a folder: True
+FINDING sessions.put_messages with client id 'client_made_2' made a folder: True
+FINDING agents.set with client parent id 'client_made_3' made folders: True
+FAILED 0

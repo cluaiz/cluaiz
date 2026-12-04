@@ -1,0 +1,26 @@
+keys made: 5 listed: 5
+6th tokens.create: {"code": -32005, "message": "At most 5 API keys; revoke one first", "data": {"type": "token_limit"}}
+PASS the 6th key is refused with token_limit
+users.me as key 1 and 2: ['{"user": {"id": "u_owner", "name": "Owner", "created": "2026-12-04T09:38:48.061Z"}, "working_org": "org_u_owner", "orgs": [{"id": "org_u_owner", "name": "Owner (personal)", "role": "admin", "personal"', '{"user": {"id": "u_owner", "name": "Owner", "created": "2026-12-04T09:38:48.061Z"}, "working_org": "org_u_owner", "orgs": [{"id": "org_u_owner", "name": "Owner (personal)", "role": "admin", "personal"']
+FAIL two keys are two different users  [['u_owner', 'u_owner']]
+orgs.create {'id': 'org_team_a', 'name': 'Team A', 'owner': 'u_owner', 'members': [], 'created': '2026-12-04T09:38:48.068Z', 'settings': {}, 'personal': False}
+orgs.get {"id": "org_team_a", "name": "Team A", "owner": "u_owner", "members": [{"user": "u_sita", "role": "member"}], "created": "2026-12-04T09:38:48.068Z", "settings": {}, "personal": false, "rules": ""}
+PASS users.switch to the org  [{'working_org': 'org_team_a'}]
+set_header {"id": "s_share_owner", "created": "2026-12-04T09:38:48.082Z", "updated": "2026-12-04T09:38:48.084Z", "last_seq": 1, "org_id": "org_team_a", "owner": "u_owner", "share": "owner"}
+PASS s_share_owner: header names org, owner and share  [{'org_id': 'org_team_a', 'owner': 'u_owner', 'share': 'owner', 'members': None}]
+set_header {"id": "s_share_members", "created": "2026-12-04T09:38:48.089Z", "updated": "2026-12-04T09:38:48.092Z", "last_seq": 1, "org_id": "org_team_a", "owner": "u_owner", "members": ["u_sita"], "share": "memb
+PASS s_share_members: header names org, owner and share  [{'org_id': 'org_team_a', 'owner': 'u_owner', 'share': 'members', 'members': ['u_sita']}]
+set_header {"id": "s_share_org", "created": "2026-12-04T09:38:48.098Z", "updated": "2026-12-04T09:38:48.101Z", "last_seq": 1, "org_id": "org_team_a", "owner": "u_owner", "share": "org"}
+PASS s_share_org: header names org, owner and share  [{'org_id': 'org_team_a', 'owner': 'u_owner', 'share': 'org', 'members': None}]
+key 2 reads s_share_owner: {"jsonrpc": "2.0", "id": 1, "result": {"session_id": "s_share_owner", "total": 1, "skipped_lines": 0, "events": [{"v": 1, "id": "ev_d1499d0b24fe4b8882315143f89a38d6", "session": "s_share_owner", "seq"
+key 2 reads s_share_members: {"jsonrpc": "2.0", "id": 1, "result": {"session_id": "s_share_members", "total": 1, "skipped_lines": 0, "events": [{"v": 1, "id": "ev_7e54c58f1c8844cea98d3f739425c1a0", "session": "s_share_members", "
+key 2 reads s_share_org: {"jsonrpc": "2.0", "id": 1, "result": {"session_id": "s_share_org", "total": 1, "skipped_lines": 0, "events": [{"v": 1, "id": "ev_6c7508dc95494b6a928b49a13a578841", "session": "s_share_org", "seq": 1,
+orgs.delete {'id': 'org_team_a', 'name': 'Team A', 'owner': 'u_owner', 'members': [{'user': 'u_sita', 'role': 'member'}], 'created': '2026-12-04T09:38:48.068Z', 'deleting_after': '2026-12-04T09:38:48.121Z', 'settings': {'delete_after_days': 0}, 'personal': False}
+PASS orgs.delete gives deleting_after  [{'id': 'org_team_a', 'name': 'Team A', 'owner': 'u_owner', 'members': [{'user': 'u_sita', 'role': 'member'}], 'created': '2026-12-04T09:38:48.068Z', 'deleting_after': '2026-12-04T09:38:48.121Z', 'settings': {'delete_after_days': 0}, 'personal': False}]
+FAILED 1
+PASS after the removal job: org folder gone
+PASS after the removal job: its sessions gone
+users.list [{'id': 'u_owner', 'name': 'Owner', 'created': '2026-12-04T09:38:48.061Z'}, {'id': 'u_sita', 'name': 'u_sita', 'created': '2026-12-04T09:38:48.070Z'}]
+PASS users kept (u_owner, u_sita)
+keys left: 0
+FAILED 0

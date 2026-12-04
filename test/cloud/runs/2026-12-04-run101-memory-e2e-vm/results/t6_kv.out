@@ -1,0 +1,7 @@
+kv before: {'s_kv_a': True, 's_kv_b': True, 's_kv_c': True} {"directory": "/home/<user>/h_fail/memory/sessions", "bytes": 233598348, "sessions": [{"session_id": "s_kv_c", "model": "/home/<user>/models_home/models/chat/qwen3-4b-gguf-Q4_K_M/Qwen3-4B-Q4_K_M.gguf", "key": "/home/<user>/models_home/models/chat/qwen3-4b-gguf-Q4_K_M/Qwen3-4B-Q4_K_M.gguf|ctx=Auto|ngl=None|ncmoe=None|kqv=None|opo=None|kv=Auto|fa=Auto|b=512|ub=512|mmap=true|vbuf=None|t=None/None|mtp=Au
+{'kv': {'enabled': True, 'max_disk_gb': 0.0001, 'max_age_days': 30}}
+kv after a turn with max_disk_gb 0.0001: {'s_kv_a': False, 's_kv_b': False, 's_kv_c': False, 's_kv_d': False} {"directory": "/home/<user>/h_fail/memory/sessions", "bytes": 0, "sessions": []}
+PASS KV was saved before the limit  [{'s_kv_a': True, 's_kv_b': True, 's_kv_c': True}]
+PASS least used KV removed to stay within the limit  [{'s_kv_a': False, 's_kv_b': False, 's_kv_c': False, 's_kv_d': False}]
+PASS the log is never removed
+FAILED 0
