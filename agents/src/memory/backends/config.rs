@@ -347,7 +347,15 @@ impl Built {
             return Ok(store.clone());
         }
         let spec = self.config().spec(name).with_context(|| format!("No store named '{name}'"))?;
-        let store = open_store(name, &spec)?;
+        let store: Arc<dyn EventStore> = if spec.is_local() || spec.kind == "objects" {
+            open_store(name, &spec)?
+        } else {
+            // A remote database is connected on first use and again after a failure, so a database
+            // that is down when the Engine starts gets an outbox like one that goes down later
+            spec.validate()?;
+            let (owned, down_for) = (name.to_string(), spec.down_for());
+            Arc::new(super::lazy::Lazy::new(name, down_for, Box::new(move || open_store(&owned, &spec))))
+        };
         self.stores.insert(name.to_string(), store.clone());
         Ok(store)
     }

@@ -249,6 +249,14 @@ Dependencies: `serde_json`, `zstd`, `sha2`, `chrono`, `cluaiz_core` (home folder
   the database instead of 7); run 102 (a store plugin switched off and on, `scripts/plugin_store.py`):
   2 events queued, 7 in the store after it came back (`results/item5_store_down.out`, 4 checks, 0 failed).
   Without an index (first save of the session on this machine) the messages are still queued as sent.
+- **Remote database down when the Engine starts:** a remote store is connected on first use and again
+  after a failure at most once per `down_for_seconds` (`backends/lazy.rs`), behind the outbox from the
+  start. Before, it could not be opened, so every call waited `connect_timeout_seconds` and writes were
+  refused. Run 102: after a restart with the store down, writes to a known session were queued in 0.04 s
+  and reached the store once it was up (`results/pending_store_down_at_start.out`, 3 checks); with an
+  unreachable SQL host the calls after the first failed in 0.03 to 0.06 s instead of 3 s each
+  (`results/pending_sql_never_reached.out`). A new session still cannot be made while its store has
+  never been reached (the outbox cannot number it).
 - **Session deleted while the outbox sends it:** each delete is counted per session; a send that
   read the queue before the delete removes what it sent and leaves the new queue for the next pass,
   and its failure does not mark the store down. Before this, a stale send could fail and make reads
@@ -371,5 +379,4 @@ Long-session memory through the Engine: `test/context-runtime/memory_suite.py` a
 | Item | Why it matters | Needs |
 |---|---|---|
 | Rerun the memory journeys on the current Engine | their results predate later memory changes | a recorded run |
-| A remote store never reached since the Engine started | it is opened again on every call (no outbox yet), so each call waits `connect_timeout_seconds` and the write is refused, not queued (run 102) | open the outbox before the first connection succeeds |
 | A long chat with many nested agents through the Engine | the million-event test is on the store alone; no end-to-end run with years of turns and many agents | a recorded long run |

@@ -1,0 +1,8 @@
+create: sessions.create: {"code": -32010, "message": "The session store could not be used: The store 'pg' is not reachable", "data": {"type": "session_store_unavailable"}}
+t6_default: create+first 0.01 s, second 0.06 s, reply {'jsonrpc': '2.0', 'id': 2, 'error': {'code': -32010, 'message': 'The session store could not be used: The remote session store is not reachable now; new messag
+PASS default: first write within 3 s plus 1.5 s overhead  [0.01 s]
+INFO second write to a store never reached: 0.06 s
+create: sessions.create: {"code": -32010, "message": "The session store could not be used: The store 'pg' is not reachable", "data": {"type": "session_store_unavailable"}}
+t6_one: create+first 0.01 s, second 0.03 s, reply {'jsonrpc': '2.0', 'id': 2, 'error': {'code': -32010, 'message': 'The session store could not be used: The remote session store is not reachable now; new messag
+PASS connect_timeout_seconds 1: first write within 2.5 s  [0.01 s]
+2 passed, 0 failed

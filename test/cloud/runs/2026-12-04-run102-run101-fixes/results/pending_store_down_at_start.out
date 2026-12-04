@@ -1,0 +1,6 @@
+write 1 while down: {"jsonrpc": "2.0", "id": 3, "result": {"session_id": "s_20261204_190244_j38d", "written": 1, "total": 2}} (0.04 s)
+write 2 while down: {"jsonrpc": "2.0", "id": 4, "result": {"session_id": "s_20261204_190244_j38d", "written": 1, "total": 3}} (0.03 s)
+PASS a write after a restart with the store down is accepted (queued)  [None]
+PASS calls while down do not wait for a connection  [[0.04, 0.03]]
+PASS the queued writes reach the store when it is up  [3]
+3 passed, 0 failed

@@ -9,6 +9,7 @@
 pub mod cache;
 pub mod config;
 pub mod document;
+pub mod lazy;
 pub mod mirror;
 pub mod objects;
 pub mod outbox;
