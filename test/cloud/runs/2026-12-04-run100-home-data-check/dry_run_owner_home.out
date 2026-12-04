@@ -1,0 +1,17 @@
+{
+  "files_to_change": 95,
+  "by_kind": {
+    "settings.json: chat_memory -> session_kv": 1,
+    "kv record chat_id -> session_id": 20,
+    "events": 74
+  },
+  "events_given_author": 557,
+  "kv_records_bytes": 1715874125,
+  "session_folders_without_header": [
+    "s_agents_2308a9",
+    "s_agents_31ec38",
+    "s_agents_787d37"
+  ]
+}
+- config\settings.json : settings.json: chat_memory -> session_kv {'enabled': True, 'max_disk_gb': 5.0, 'max_age_days': 30}
+dry run: nothing changed

@@ -1,0 +1,2 @@
+- config\settings.json : settings.json: chat_memory -> session_kv {'enabled': True, 'max_disk_gb': 5.0, 'max_age_days': 30}
+applied: 95 files changed, backup in <user>\AppData\Local\cluaiz-test\home-move100\backup
