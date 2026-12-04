@@ -131,9 +131,55 @@ fn fields(lines: &mut Vec<String>, indent: usize, object: &Value, examples: &Val
     }
 }
 
+/// The same JSON with every object's keys sorted. `serde_json` keeps insertion order when any crate
+/// in the build turns on its `preserve_order` feature (bson does, through the MongoDB store), so the
+/// pages must not depend on which crates are built together.
+fn sorted(value: &Value) -> Value {
+    match value {
+        Value::Object(map) => {
+            let mut keys: Vec<&String> = map.keys().collect();
+            keys.sort();
+            Value::Object(keys.into_iter().map(|k| (k.clone(), sorted(&map[k]))).collect())
+        }
+        Value::Array(items) => Value::Array(items.iter().map(sorted).collect()),
+        other => other.clone(),
+    }
+}
+
+/// Drops shared schemas no method reaches through `$ref` (directly or through another schema):
+/// which unused ones the registry holds depends on the build, not on the API
+fn keep_used_schemas(discovery: &mut Value) {
+    fn refs(value: &Value, out: &mut Vec<String>) {
+        match value {
+            Value::Object(map) => {
+                if let Some(target) = map.get("$ref").and_then(Value::as_str) {
+                    out.push(target.rsplit('/').next().unwrap_or_default().to_string());
+                }
+                map.values().for_each(|v| refs(v, out));
+            }
+            Value::Array(items) => items.iter().for_each(|v| refs(v, out)),
+            _ => {}
+        }
+    }
+    let schemas = discovery["components"]["schemas"].as_object().cloned().unwrap_or_default();
+    let mut todo = Vec::new();
+    refs(&discovery["methods"], &mut todo);
+    let mut used = std::collections::BTreeSet::new();
+    while let Some(name) = todo.pop() {
+        if used.insert(name.clone()) {
+            if let Some(schema) = schemas.get(&name) {
+                refs(schema, &mut todo);
+            }
+        }
+    }
+    if let Some(map) = discovery["components"]["schemas"].as_object_mut() {
+        map.retain(|name, _| used.contains(name));
+    }
+}
+
 fn block(lines: &mut Vec<String>, key: &str, value: &Value) {
     lines.push(format!("{key}: |"));
-    for line in serde_json::to_string_pretty(value).unwrap_or_default().lines() {
+    for line in serde_json::to_string_pretty(&sorted(value)).unwrap_or_default().lines() {
         lines.push(format!("  {line}"));
     }
 }
@@ -239,6 +285,14 @@ async fn test_cep_docs_match_the_registry() -> Result<()> {
     let workspace = tempfile::tempdir()?;
     let router = cluaiz_api::create_router(cluaiz_api::AppState::new_test_state(workspace.path().to_owned()));
     let discovery = support::cep(&router, "rpc.discover", json!({})).await?.map_err(|e| anyhow!("rpc.discover: {e}"))?;
+    // Keys sorted, and each method's params by name: the same output whichever crates share the build
+    let mut discovery = sorted(&discovery);
+    for method in discovery["methods"].as_array_mut().into_iter().flatten() {
+        if let Some(params) = method["params"].as_array_mut() {
+            params.sort_by(|a, b| a["name"].as_str().cmp(&b["name"].as_str()));
+        }
+    }
+    keep_used_schemas(&mut discovery);
     let schemas = discovery["components"]["schemas"].as_object().cloned().unwrap_or_default();
     let methods = discovery["methods"].as_array().context("methods")?.clone();
     let write = std::env::var_os("CEP_DOCS_WRITE").is_some();

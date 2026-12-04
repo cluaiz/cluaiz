@@ -283,11 +283,16 @@ async fn test_real_symlink_cannot_read_write_list_or_copy_outside_roots() {
 }
 
 #[tokio::test]
-async fn test_discovery_has_all_ten_methods_and_scope_metadata() {
+async fn test_discovery_has_every_fs_method_and_scope_metadata() {
     let f = Fixture::new();
     let document = f.ok("rpc.discover", json!({"group":"fs"})).await;
-    assert_eq!(document["methods"].as_array().unwrap().len(), 8);
     let methods = document["methods"].as_array().unwrap();
+    let mut names: Vec<&str> = methods.iter().filter_map(|m| m["name"].as_str()).collect();
+    names.sort_unstable();
+    assert_eq!(
+        names,
+        ["fs.choose_folder", "fs.copy", "fs.delete", "fs.list", "fs.mkdir", "fs.pick_folder", "fs.read", "fs.rename", "fs.write"]
+    );
     let delete = methods.iter().find(|m| m["name"] == "fs.delete").unwrap();
     assert_eq!(delete["x-cep"]["scope"], "write");
     assert_eq!(delete["x-cep"]["destructive"], true);

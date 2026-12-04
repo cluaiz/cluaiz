@@ -73,3 +73,7 @@ errors:
 ---
 
 # sessions.create
+
+Makes a new session and returns its header. The Engine makes the id (`s_<yyyymmdd>_<hhmmss>_<4 random lowercase letters or digits>`, local time, so ids sort by start time); a client never chooses it. Use the returned `id` as `session_id` in chat requests, `sessions.put_messages` and `agents.set`.
+
+The caller becomes the `owner`. Without `org_id` the session goes into the caller's working organisation (`users.switch`); with `org_id` the caller must be a member. Without `share`, the organisation's `default_share` is used. `kind` is `chat` (default) or `run`; an agent's own session is made by `agents.set`. With `project_id`, the session is routed to that project's storage rule.

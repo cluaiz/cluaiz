@@ -55,12 +55,13 @@ Not covered by the HTTP journeys: interactive folder picking (only a denied non-
 |---|---|
 | `roots_contract.rs` | 10 passed |
 | `folder_picker_contract.rs` | 2 passed, 1 ignored (the desktop dialog check) |
-| `fs_methods_contract.rs` | 13 passed (after the two stale assertions were updated, 2026-11-21) |
+| `fs_methods_contract.rs` | 13 passed (2026-12-04, Windows 11, after the fs method list was updated) |
 
 Two assertions were older than the code and were updated:
 
-- `test_discovery_has_all_ten_methods_and_scope_metadata` now checks the seven `workspace` methods by
-  name (it expected 2; `rpc.discover` returns `forget`, `get`, `index`, `item`, `memory`, `remember`, `set`).
+- `test_discovery_has_every_fs_method_and_scope_metadata` checks the nine `fs` methods and the seven
+  `workspace` methods by name, not by count. It expected 8 `fs` methods until 2026-12-04 and failed CI
+  after `fs.choose_folder` was added (commit 9f5b2de0).
 - `test_workspace_set_reuses_existing_agent_workspace_owner` compares paths without Windows' `\\?\`
   prefix (`plain()`): the reply shows the plain path, while the Engine keeps the canonical form inside
   (`current_workspace_dir`, `ToolsEngine::workspace_dir`). The test checks that both name the same folder.

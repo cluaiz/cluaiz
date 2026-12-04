@@ -82,20 +82,6 @@
         },
         "type": "object"
       },
-      "AutomationVersion": {
-        "oneOf": [
-          {
-            "const": "original",
-            "description": "The automation as the earlier run had it",
-            "type": "string"
-          },
-          {
-            "const": "current",
-            "description": "The automation file as it is now",
-            "type": "string"
-          }
-        ]
-      },
       "Category": {
         "enum": [
           "chat",
@@ -104,20 +90,6 @@
           "vision",
           "tts",
           "stt"
-        ],
-        "type": "string"
-      },
-      "ExplainMode": {
-        "enum": [
-          "plain",
-          "model"
-        ],
-        "type": "string"
-      },
-      "FormatName": {
-        "enum": [
-          "json",
-          "yaml"
         ],
         "type": "string"
       },
@@ -169,14 +141,6 @@
           }
         },
         "type": "object"
-      },
-      "NodeKind": {
-        "enum": [
-          "tool",
-          "call",
-          "all"
-        ],
-        "type": "string"
       },
       "Patch": {
         "additionalProperties": false,
@@ -252,12 +216,6 @@
         ],
         "type": "object"
       },
-      "RunConcurrency": {
-        "enum": [
-          "parallel"
-        ],
-        "type": "string"
-      },
       "Section": {
         "oneOf": [
           {
@@ -314,14 +272,6 @@
           "data"
         ],
         "type": "object"
-      },
-      "View": {
-        "enum": [
-          "both",
-          "text",
-          "definition"
-        ],
-        "type": "string"
       }
     }
   },
@@ -389,11 +339,11 @@
           }
         },
         {
-          "name": "org_id",
+          "name": "kind",
           "required": false,
           "schema": {
             "default": null,
-            "description": "Only lines of this organisation",
+            "description": "Only lines of this kind (`model_call`, `tool_call`, `file_change`, `command`, `agent_run`, …)",
             "type": [
               "string",
               "null"
@@ -401,11 +351,11 @@
           }
         },
         {
-          "name": "kind",
+          "name": "org_id",
           "required": false,
           "schema": {
             "default": null,
-            "description": "Only lines of this kind (`model_call`, `tool_call`, `file_change`, `command`, `agent_run`, …)",
+            "description": "Only lines of this organisation",
             "type": [
               "string",
               "null"
@@ -628,18 +578,18 @@
       "paramStructure": "by-name",
       "params": [
         {
-          "name": "session_id",
-          "required": true,
-          "schema": {
-            "description": "The session the agent is in",
-            "type": "string"
-          }
-        },
-        {
           "name": "name",
           "required": true,
           "schema": {
             "description": "The agent: its name, or `raman/researcher` for an agent inside another",
+            "type": "string"
+          }
+        },
+        {
+          "name": "session_id",
+          "required": true,
+          "schema": {
+            "description": "The session the agent is in",
             "type": "string"
           }
         }
@@ -700,18 +650,18 @@
       "paramStructure": "by-name",
       "params": [
         {
-          "name": "session_id",
-          "required": true,
-          "schema": {
-            "description": "The session the agent is in",
-            "type": "string"
-          }
-        },
-        {
           "name": "name",
           "required": true,
           "schema": {
             "description": "The agent: its name, or `raman/researcher` for an agent inside another",
+            "type": "string"
+          }
+        },
+        {
+          "name": "session_id",
+          "required": true,
+          "schema": {
+            "description": "The session the agent is in",
             "type": "string"
           }
         }
@@ -834,10 +784,24 @@
       "paramStructure": "by-name",
       "params": [
         {
-          "name": "session_id",
+          "name": "max_tokens",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "Most tokens of the answer",
+            "format": "uint32",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "message",
           "required": true,
           "schema": {
-            "description": "The session the agent is in",
+            "description": "What the agent is asked",
             "type": "string"
           }
         },
@@ -850,25 +814,11 @@
           }
         },
         {
-          "name": "message",
+          "name": "session_id",
           "required": true,
           "schema": {
-            "description": "What the agent is asked",
+            "description": "The session the agent is in",
             "type": "string"
-          }
-        },
-        {
-          "name": "max_tokens",
-          "required": false,
-          "schema": {
-            "default": null,
-            "description": "Most tokens of the answer",
-            "format": "uint32",
-            "minimum": 0,
-            "type": [
-              "integer",
-              "null"
-            ]
           }
         }
       ],
@@ -936,19 +886,18 @@
       "paramStructure": "by-name",
       "params": [
         {
-          "name": "session_id",
-          "required": true,
+          "name": "agents",
+          "required": false,
           "schema": {
-            "description": "The session the agent is in",
-            "type": "string"
-          }
-        },
-        {
-          "name": "name",
-          "required": true,
-          "schema": {
-            "description": "The agent: its name, or `raman/researcher` for an agent inside another (made when new)",
-            "type": "string"
+            "default": null,
+            "description": "Agents of the same session it may call",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
           }
         },
         {
@@ -964,10 +913,11 @@
           }
         },
         {
-          "name": "role",
+          "name": "instructions",
           "required": false,
           "schema": {
             "default": null,
+            "description": "The system prompt (\"You are Raman, the CTO assistant …\")",
             "type": [
               "string",
               "null"
@@ -987,11 +937,30 @@
           }
         },
         {
-          "name": "tools",
+          "name": "name",
+          "required": true,
+          "schema": {
+            "description": "The agent: its name, or `raman/researcher` for an agent inside another (made when new)",
+            "type": "string"
+          }
+        },
+        {
+          "name": "role",
           "required": false,
           "schema": {
             "default": null,
-            "description": "`\"all\"` (default), `\"none\"`, or a list of tool ids"
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "session_id",
+          "required": true,
+          "schema": {
+            "description": "The session the agent is in",
+            "type": "string"
           }
         },
         {
@@ -1009,30 +978,11 @@
           }
         },
         {
-          "name": "agents",
+          "name": "tools",
           "required": false,
           "schema": {
             "default": null,
-            "description": "Agents of the same session it may call",
-            "items": {
-              "type": "string"
-            },
-            "type": [
-              "array",
-              "null"
-            ]
-          }
-        },
-        {
-          "name": "instructions",
-          "required": false,
-          "schema": {
-            "default": null,
-            "description": "The system prompt (\"You are Raman, the CTO assistant …\")",
-            "type": [
-              "string",
-              "null"
-            ]
+            "description": "`\"all\"` (default), `\"none\"`, or a list of tool ids"
           }
         }
       ],
@@ -1126,11 +1076,11 @@
           }
         },
         {
-          "name": "remember",
+          "name": "feedback",
           "required": false,
           "schema": {
             "default": null,
-            "description": "\"chat\": also allow this tool in this chat without asking again, for `minutes`",
+            "description": "Passed to the waiting call",
             "type": [
               "string",
               "null"
@@ -1152,11 +1102,11 @@
           }
         },
         {
-          "name": "feedback",
+          "name": "remember",
           "required": false,
           "schema": {
             "default": null,
-            "description": "Passed to the waiting call",
+            "description": "\"chat\": also allow this tool in this chat without asking again, for `minutes`",
             "type": [
               "string",
               "null"
@@ -1489,25 +1439,11 @@
       "paramStructure": "by-name",
       "params": [
         {
-          "name": "model",
-          "required": false,
+          "name": "input_source",
+          "required": true,
           "schema": {
-            "description": "An installed speech or transcription model id (default: the active slot, else the first installed model for the task)",
-            "type": [
-              "string",
-              "null"
-            ]
-          }
-        },
-        {
-          "name": "task",
-          "required": false,
-          "schema": {
-            "description": "text_to_speech, speech_to_text or speech_translation (default: from `input_source.type`, text = speech)",
-            "type": [
-              "string",
-              "null"
-            ]
+            "$ref": "#/components/schemas/StrictInputSource",
+            "description": "Input descriptor: text for speech generation, or a local/remote/inline audio source for transcription"
           }
         },
         {
@@ -1522,11 +1458,27 @@
           }
         },
         {
-          "name": "input_source",
-          "required": true,
+          "name": "keep_alive",
+          "required": false,
           "schema": {
-            "$ref": "#/components/schemas/StrictInputSource",
-            "description": "Input descriptor: text for speech generation, or a local/remote/inline audio source for transcription"
+            "default": null,
+            "description": "Minutes the model stays loaded after the task: -1 = until replaced, 0 = unload now, N = N minutes",
+            "format": "int32",
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "model",
+          "required": false,
+          "schema": {
+            "description": "An installed speech or transcription model id (default: the active slot, else the first installed model for the task)",
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
         {
@@ -1545,14 +1497,12 @@
           }
         },
         {
-          "name": "keep_alive",
+          "name": "task",
           "required": false,
           "schema": {
-            "default": null,
-            "description": "Minutes the model stays loaded after the task: -1 = until replaced, 0 = unload now, N = N minutes",
-            "format": "int32",
+            "description": "text_to_speech, speech_to_text or speech_translation (default: from `input_source.type`, text = speech)",
             "type": [
-              "integer",
+              "string",
               "null"
             ]
           }
@@ -1706,14 +1656,6 @@
       "paramStructure": "by-name",
       "params": [
         {
-          "name": "stream_id",
-          "required": true,
-          "schema": {
-            "description": "The `id` of the running chat stream (from its SSE chunks)",
-            "type": "string"
-          }
-        },
-        {
           "name": "reason",
           "required": false,
           "schema": {
@@ -1723,6 +1665,14 @@
               "string",
               "null"
             ]
+          }
+        },
+        {
+          "name": "stream_id",
+          "required": true,
+          "schema": {
+            "description": "The `id` of the running chat stream (from its SSE chunks)",
+            "type": "string"
           }
         }
       ],
@@ -1803,16 +1753,6 @@
           }
         },
         {
-          "name": "tools",
-          "required": false,
-          "schema": {
-            "default": [],
-            "description": "Tools to attach or update: a tool id (its default turns), or `{\"id\", \"turns\"}`",
-            "items": true,
-            "type": "array"
-          }
-        },
-        {
           "name": "detach",
           "required": false,
           "schema": {
@@ -1821,6 +1761,16 @@
             "items": {
               "type": "string"
             },
+            "type": "array"
+          }
+        },
+        {
+          "name": "tools",
+          "required": false,
+          "schema": {
+            "default": [],
+            "description": "Tools to attach or update: a tool id (its default turns), or `{\"id\", \"turns\"}`",
+            "items": true,
             "type": "array"
           }
         }
@@ -1880,14 +1830,6 @@
       "paramStructure": "by-name",
       "params": [
         {
-          "name": "stream_id",
-          "required": true,
-          "schema": {
-            "description": "The `id` of the running chat stream (from its SSE chunks)",
-            "type": "string"
-          }
-        },
-        {
           "name": "reason",
           "required": false,
           "schema": {
@@ -1897,6 +1839,14 @@
               "string",
               "null"
             ]
+          }
+        },
+        {
+          "name": "stream_id",
+          "required": true,
+          "schema": {
+            "description": "The `id` of the running chat stream (from its SSE chunks)",
+            "type": "string"
           }
         }
       ],
@@ -1945,11 +1895,11 @@
       "paramStructure": "by-name",
       "params": [
         {
-          "name": "model",
+          "name": "chat_id",
           "required": false,
           "schema": {
             "default": null,
-            "description": "The model whose context window is measured (default: the active chat model, \"default\")",
+            "description": "The chat whose attached tools are counted (default: \"default\")",
             "type": [
               "string",
               "null"
@@ -1957,11 +1907,11 @@
           }
         },
         {
-          "name": "chat_id",
+          "name": "model",
           "required": false,
           "schema": {
             "default": null,
-            "description": "The chat whose attached tools are counted (default: \"default\")",
+            "description": "The model whose context window is measured (default: the active chat model, \"default\")",
             "type": [
               "string",
               "null"
@@ -2142,18 +2092,18 @@
       "paramStructure": "by-name",
       "params": [
         {
+          "name": "patch",
+          "required": true,
+          "schema": {
+            "description": "Only the fields to change"
+          }
+        },
+        {
           "name": "section",
           "required": true,
           "schema": {
             "$ref": "#/components/schemas/Section",
             "description": "The section to change"
-          }
-        },
-        {
-          "name": "patch",
-          "required": true,
-          "schema": {
-            "description": "Only the fields to change"
           }
         }
       ],
@@ -2702,6 +2652,15 @@
           }
         },
         {
+          "name": "recursive",
+          "required": false,
+          "schema": {
+            "default": false,
+            "description": "Also list sub-folders, at most 12 levels deep",
+            "type": "boolean"
+          }
+        },
+        {
           "name": "root",
           "required": false,
           "schema": {
@@ -2710,15 +2669,6 @@
               "string",
               "null"
             ]
-          }
-        },
-        {
-          "name": "recursive",
-          "required": false,
-          "schema": {
-            "default": false,
-            "description": "Also list sub-folders, at most 12 levels deep",
-            "type": "boolean"
           }
         }
       ],
@@ -2889,20 +2839,20 @@
       "paramStructure": "by-name",
       "params": [
         {
-          "name": "path",
-          "required": true,
-          "schema": {
-            "description": "Absolute, or relative to the workspace",
-            "type": "string"
-          }
-        },
-        {
           "name": "binary",
           "required": false,
           "schema": {
             "default": false,
             "description": "Always answer `data_base64`, even for UTF-8 text",
             "type": "boolean"
+          }
+        },
+        {
+          "name": "path",
+          "required": true,
+          "schema": {
+            "description": "Absolute, or relative to the workspace",
+            "type": "string"
           }
         }
       ],
@@ -3054,6 +3004,17 @@
       "paramStructure": "by-name",
       "params": [
         {
+          "name": "data_base64",
+          "required": false,
+          "schema": {
+            "description": "The file's content as standard base64 (send this or `text`)",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
           "name": "path",
           "required": true,
           "schema": {
@@ -3066,17 +3027,6 @@
           "required": false,
           "schema": {
             "description": "The file's content as UTF-8 text (send this or `data_base64`)",
-            "type": [
-              "string",
-              "null"
-            ]
-          }
-        },
-        {
-          "name": "data_base64",
-          "required": false,
-          "schema": {
-            "description": "The file's content as standard base64 (send this or `text`)",
             "type": [
               "string",
               "null"
@@ -3592,14 +3542,6 @@
       "paramStructure": "by-name",
       "params": [
         {
-          "name": "model",
-          "required": true,
-          "schema": {
-            "description": "An installed model id (from `models.list`)",
-            "type": "string"
-          }
-        },
-        {
           "name": "file",
           "required": false,
           "schema": {
@@ -3608,6 +3550,14 @@
               "string",
               "null"
             ]
+          }
+        },
+        {
+          "name": "model",
+          "required": true,
+          "schema": {
+            "description": "An installed model id (from `models.list`)",
+            "type": "string"
           }
         }
       ],
@@ -3866,18 +3816,6 @@
       "paramStructure": "by-name",
       "params": [
         {
-          "name": "model",
-          "required": false,
-          "schema": {
-            "default": null,
-            "description": "Only the records of this model id (also one removed since); all when absent",
-            "type": [
-              "string",
-              "null"
-            ]
-          }
-        },
-        {
           "name": "from_seq",
           "required": false,
           "schema": {
@@ -3901,6 +3839,18 @@
             "minimum": 0,
             "type": [
               "integer",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "model",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "Only the records of this model id (also one removed since); all when absent",
+            "type": [
+              "string",
               "null"
             ]
           }
@@ -4043,18 +3993,6 @@
       "paramStructure": "by-name",
       "params": [
         {
-          "name": "model",
-          "required": false,
-          "schema": {
-            "default": null,
-            "description": "The loaded model's id (as `system.ps` or `models.list` shows it); give this or `all`",
-            "type": [
-              "string",
-              "null"
-            ]
-          }
-        },
-        {
           "name": "all",
           "required": false,
           "schema": {
@@ -4062,6 +4000,18 @@
             "description": "true unloads every loaded model: the chat model and the embedding, speech and ONNX\nresidents (default false)",
             "type": [
               "boolean",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "model",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "The loaded model's id (as `system.ps` or `models.list` shows it); give this or `all`",
+            "type": [
+              "string",
               "null"
             ]
           }
@@ -4217,19 +4167,11 @@
       "paramStructure": "by-name",
       "params": [
         {
-          "name": "text",
-          "required": true,
-          "schema": {
-            "description": "1 to 2000 characters",
-            "type": "string"
-          }
-        },
-        {
-          "name": "scope",
+          "name": "chat_id",
           "required": false,
           "schema": {
             "default": null,
-            "description": "chat, workspace (default) or global",
+            "description": "The chat, for scope chat",
             "type": [
               "string",
               "null"
@@ -4237,11 +4179,11 @@
           }
         },
         {
-          "name": "chat_id",
+          "name": "kind",
           "required": false,
           "schema": {
             "default": null,
-            "description": "The chat, for scope chat",
+            "description": "preference, fact, person, instruction or other",
             "type": [
               "string",
               "null"
@@ -4270,11 +4212,11 @@
           }
         },
         {
-          "name": "user",
+          "name": "scope",
           "required": false,
           "schema": {
             "default": null,
-            "description": "The user of an app the note belongs to (as the chat request's `user`); without it, the\nEngine's own user",
+            "description": "chat, workspace (default) or global",
             "type": [
               "string",
               "null"
@@ -4282,11 +4224,19 @@
           }
         },
         {
-          "name": "kind",
+          "name": "text",
+          "required": true,
+          "schema": {
+            "description": "1 to 2000 characters",
+            "type": "string"
+          }
+        },
+        {
+          "name": "user",
           "required": false,
           "schema": {
             "default": null,
-            "description": "preference, fact, person, instruction or other",
+            "description": "The user of an app the note belongs to (as the chat request's `user`); without it, the\nEngine's own user",
             "type": [
               "string",
               "null"
@@ -4412,6 +4362,30 @@
       "paramStructure": "by-name",
       "params": [
         {
+          "name": "chat_id",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "Only notes that apply to this chat (with the current workspace)",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "kind",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "Only notes of this kind: preference, fact, person, instruction or other",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
           "name": "scope",
           "required": false,
           "schema": {
@@ -4436,35 +4410,11 @@
           }
         },
         {
-          "name": "chat_id",
-          "required": false,
-          "schema": {
-            "default": null,
-            "description": "Only notes that apply to this chat (with the current workspace)",
-            "type": [
-              "string",
-              "null"
-            ]
-          }
-        },
-        {
           "name": "user",
           "required": false,
           "schema": {
             "default": null,
             "description": "Only the notes of this user of an app (the chat request's `user`); without it, every note",
-            "type": [
-              "string",
-              "null"
-            ]
-          }
-        },
-        {
-          "name": "kind",
-          "required": false,
-          "schema": {
-            "default": null,
-            "description": "Only notes of this kind: preference, fact, person, instruction or other",
             "type": [
               "string",
               "null"
@@ -4719,14 +4669,6 @@
           }
         },
         {
-          "name": "user_id",
-          "required": true,
-          "schema": {
-            "description": "The user",
-            "type": "string"
-          }
-        },
-        {
           "name": "role",
           "required": false,
           "schema": {
@@ -4736,6 +4678,14 @@
               "string",
               "null"
             ]
+          }
+        },
+        {
+          "name": "user_id",
+          "required": true,
+          "schema": {
+            "description": "The user",
+            "type": "string"
           }
         }
       ],
@@ -5073,14 +5023,6 @@
           }
         },
         {
-          "name": "user_id",
-          "required": true,
-          "schema": {
-            "description": "The user",
-            "type": "string"
-          }
-        },
-        {
           "name": "role",
           "required": false,
           "schema": {
@@ -5090,6 +5032,14 @@
               "string",
               "null"
             ]
+          }
+        },
+        {
+          "name": "user_id",
+          "required": true,
+          "schema": {
+            "description": "The user",
+            "type": "string"
           }
         }
       ],
@@ -5161,14 +5111,6 @@
       "paramStructure": "by-name",
       "params": [
         {
-          "name": "org_id",
-          "required": true,
-          "schema": {
-            "description": "The organisation",
-            "type": "string"
-          }
-        },
-        {
           "name": "name",
           "required": false,
           "schema": {
@@ -5178,6 +5120,14 @@
               "string",
               "null"
             ]
+          }
+        },
+        {
+          "name": "org_id",
+          "required": true,
+          "schema": {
+            "description": "The organisation",
+            "type": "string"
           }
         },
         {
@@ -5251,19 +5201,19 @@
       "paramStructure": "by-name",
       "params": [
         {
-          "name": "name",
-          "required": true,
-          "schema": {
-            "description": "The project's name; its folder is named after it in kebab case",
-            "type": "string"
-          }
-        },
-        {
           "name": "app",
           "required": false,
           "schema": {
             "default": null,
             "description": "The app's own fields (icon, cover, theme, favorite, groups)"
+          }
+        },
+        {
+          "name": "name",
+          "required": true,
+          "schema": {
+            "description": "The project's name; its folder is named after it in kebab case",
+            "type": "string"
           }
         }
       ],
@@ -5422,11 +5372,11 @@
       "paramStructure": "by-name",
       "params": [
         {
-          "name": "path",
-          "required": true,
+          "name": "app",
+          "required": false,
           "schema": {
-            "description": "An absolute folder path; the project that already has it is returned",
-            "type": "string"
+            "default": null,
+            "description": "The app's own fields (icon, cover, theme, favorite, groups), for a new project"
           }
         },
         {
@@ -5442,11 +5392,11 @@
           }
         },
         {
-          "name": "app",
-          "required": false,
+          "name": "path",
+          "required": true,
           "schema": {
-            "default": null,
-            "description": "The app's own fields (icon, cover, theme, favorite, groups), for a new project"
+            "description": "An absolute folder path; the project that already has it is returned",
+            "type": "string"
           }
         }
       ],
@@ -5728,21 +5678,19 @@
       "paramStructure": "by-name",
       "params": [
         {
+          "name": "app",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "The app's own fields, replaced whole; null clears them; leave out to keep them"
+          }
+        },
+        {
           "name": "id",
           "required": true,
           "schema": {
             "description": "The project's id",
             "type": "string"
-          }
-        },
-        {
-          "name": "revision",
-          "required": true,
-          "schema": {
-            "description": "The revision the caller read; a change to a newer project is refused",
-            "format": "uint64",
-            "minimum": 0,
-            "type": "integer"
           }
         },
         {
@@ -5758,11 +5706,13 @@
           }
         },
         {
-          "name": "app",
-          "required": false,
+          "name": "revision",
+          "required": true,
           "schema": {
-            "default": null,
-            "description": "The app's own fields, replaced whole; null clears them; leave out to keep them"
+            "description": "The revision the caller read; a change to a newer project is refused",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
           }
         }
       ],
@@ -6353,19 +6303,15 @@
       "paramStructure": "by-name",
       "params": [
         {
-          "name": "name",
-          "required": true,
+          "name": "api_key",
+          "required": false,
           "schema": {
-            "description": "Provider name, the first part of its model names (`myapi` → `myapi/<model>`): letters, digits, - and _",
-            "type": "string"
-          }
-        },
-        {
-          "name": "base_url",
-          "required": true,
-          "schema": {
-            "description": "OpenAI-compatible base URL, such as `https://api.example.com/v1`",
-            "type": "string"
+            "default": null,
+            "description": "The key itself, kept in providers.json. Leave both out to keep the current key",
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
         {
@@ -6381,29 +6327,11 @@
           }
         },
         {
-          "name": "api_key",
-          "required": false,
+          "name": "base_url",
+          "required": true,
           "schema": {
-            "default": null,
-            "description": "The key itself, kept in providers.json. Leave both out to keep the current key",
-            "type": [
-              "string",
-              "null"
-            ]
-          }
-        },
-        {
-          "name": "models",
-          "required": false,
-          "schema": {
-            "additionalProperties": {
-              "$ref": "#/components/schemas/ModelParams"
-            },
-            "description": "Models to list, with their context size in tokens: `{\"model-name\": {\"context\": 32768}}`",
-            "type": [
-              "object",
-              "null"
-            ]
+            "description": "OpenAI-compatible base URL, such as `https://api.example.com/v1`",
+            "type": "string"
           }
         },
         {
@@ -6425,6 +6353,28 @@
               "object",
               "null"
             ]
+          }
+        },
+        {
+          "name": "models",
+          "required": false,
+          "schema": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ModelParams"
+            },
+            "description": "Models to list, with their context size in tokens: `{\"model-name\": {\"context\": 32768}}`",
+            "type": [
+              "object",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "name",
+          "required": true,
+          "schema": {
+            "description": "Provider name, the first part of its model names (`myapi` → `myapi/<model>`): letters, digits, - and _",
+            "type": "string"
           }
         }
       ],
@@ -6495,11 +6445,15 @@
       "paramStructure": "by-name",
       "params": [
         {
-          "name": "name",
-          "required": true,
+          "name": "kind",
+          "required": false,
           "schema": {
-            "description": "Provider name",
-            "type": "string"
+            "default": null,
+            "description": "Kind for a model whose saved record does not specify one.",
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
         {
@@ -6515,23 +6469,19 @@
           }
         },
         {
+          "name": "name",
+          "required": true,
+          "schema": {
+            "description": "Provider name",
+            "type": "string"
+          }
+        },
+        {
           "name": "voice",
           "required": false,
           "schema": {
             "default": null,
             "description": "For a text-to-speech model: the voice, when the provider needs one",
-            "type": [
-              "string",
-              "null"
-            ]
-          }
-        },
-        {
-          "name": "kind",
-          "required": false,
-          "schema": {
-            "default": null,
-            "description": "Kind for a model whose saved record does not specify one.",
             "type": [
               "string",
               "null"
@@ -6660,23 +6610,11 @@
       "paramStructure": "by-name",
       "params": [
         {
-          "name": "title",
+          "name": "kind",
           "required": false,
           "schema": {
             "default": null,
-            "description": "Title",
-            "type": [
-              "string",
-              "null"
-            ]
-          }
-        },
-        {
-          "name": "project_id",
-          "required": false,
-          "schema": {
-            "default": null,
-            "description": "The project the session belongs to",
+            "description": "`chat` (default) or `run`; an agent's session is made by `agents.set`",
             "type": [
               "string",
               "null"
@@ -6696,6 +6634,18 @@
           }
         },
         {
+          "name": "project_id",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "The project the session belongs to",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
           "name": "share",
           "required": false,
           "schema": {
@@ -6708,11 +6658,11 @@
           }
         },
         {
-          "name": "kind",
+          "name": "title",
           "required": false,
           "schema": {
             "default": null,
-            "description": "`chat` (default) or `run`; an agent's session is made by `agents.set`",
+            "description": "Title",
             "type": [
               "string",
               "null"
@@ -6850,14 +6800,6 @@
       "paramStructure": "by-name",
       "params": [
         {
-          "name": "session_id",
-          "required": true,
-          "schema": {
-            "description": "The session: the same value as `session_id` in chat completions",
-            "type": "string"
-          }
-        },
-        {
           "name": "from_seq",
           "required": false,
           "schema": {
@@ -6883,6 +6825,14 @@
               "integer",
               "null"
             ]
+          }
+        },
+        {
+          "name": "session_id",
+          "required": true,
+          "schema": {
+            "description": "The session: the same value as `session_id` in chat completions",
+            "type": "string"
           }
         }
       ],
@@ -6998,18 +6948,18 @@
       "paramStructure": "by-name",
       "params": [
         {
-          "name": "session_id",
-          "required": true,
-          "schema": {
-            "description": "The session the blob belongs to",
-            "type": "string"
-          }
-        },
-        {
           "name": "ref",
           "required": true,
           "schema": {
             "description": "`sha256:<hex>` from `sessions.put_blob` or an event",
+            "type": "string"
+          }
+        },
+        {
+          "name": "session_id",
+          "required": true,
+          "schema": {
+            "description": "The session the blob belongs to",
             "type": "string"
           }
         }
@@ -7195,20 +7145,20 @@
       "paramStructure": "by-name",
       "params": [
         {
-          "name": "session_id",
-          "required": true,
-          "schema": {
-            "description": "The session: the same value as `session_id` in chat completions",
-            "type": "string"
-          }
-        },
-        {
           "name": "events",
           "required": true,
           "schema": {
             "description": "The events of `sessions.export` (or the `memory_events` an app collected)",
             "items": true,
             "type": "array"
+          }
+        },
+        {
+          "name": "session_id",
+          "required": true,
+          "schema": {
+            "description": "The session: the same value as `session_id` in chat completions",
+            "type": "string"
           }
         }
       ],
@@ -7345,18 +7295,18 @@
       "paramStructure": "by-name",
       "params": [
         {
-          "name": "session_id",
-          "required": true,
-          "schema": {
-            "description": "The session: the same value as `session_id` in chat completions",
-            "type": "string"
-          }
-        },
-        {
           "name": "ref",
           "required": true,
           "schema": {
             "description": "A reference from a search result, `m:<position>`",
+            "type": "string"
+          }
+        },
+        {
+          "name": "session_id",
+          "required": true,
+          "schema": {
+            "description": "The session: the same value as `session_id` in chat completions",
             "type": "string"
           }
         }
@@ -7409,13 +7359,15 @@
       "paramStructure": "by-name",
       "params": [
         {
-          "name": "project_id",
+          "name": "limit",
           "required": false,
           "schema": {
             "default": null,
-            "description": "Only the sessions of this project",
+            "description": "Most sessions (default 500, at most 5000)",
+            "format": "uint",
+            "minimum": 0,
             "type": [
-              "string",
+              "integer",
               "null"
             ]
           }
@@ -7433,15 +7385,13 @@
           }
         },
         {
-          "name": "limit",
+          "name": "project_id",
           "required": false,
           "schema": {
             "default": null,
-            "description": "Most sessions (default 500, at most 5000)",
-            "format": "uint",
-            "minimum": 0,
+            "description": "Only the sessions of this project",
             "type": [
-              "integer",
+              "string",
               "null"
             ]
           }
@@ -7511,14 +7461,6 @@
       "paramStructure": "by-name",
       "params": [
         {
-          "name": "session_id",
-          "required": true,
-          "schema": {
-            "description": "The session: the same value as `session_id` in chat completions",
-            "type": "string"
-          }
-        },
-        {
           "name": "limit",
           "required": false,
           "schema": {
@@ -7544,6 +7486,14 @@
               "integer",
               "null"
             ]
+          }
+        },
+        {
+          "name": "session_id",
+          "required": true,
+          "schema": {
+            "description": "The session: the same value as `session_id` in chat completions",
+            "type": "string"
           }
         }
       ],
@@ -7613,14 +7563,6 @@
       "paramStructure": "by-name",
       "params": [
         {
-          "name": "session_id",
-          "required": true,
-          "schema": {
-            "description": "The session: the same value as `session_id` in chat completions",
-            "type": "string"
-          }
-        },
-        {
           "name": "before_seq",
           "required": false,
           "schema": {
@@ -7646,6 +7588,14 @@
               "integer",
               "null"
             ]
+          }
+        },
+        {
+          "name": "session_id",
+          "required": true,
+          "schema": {
+            "description": "The session: the same value as `session_id` in chat completions",
+            "type": "string"
           }
         }
       ],
@@ -7715,18 +7665,18 @@
       "paramStructure": "by-name",
       "params": [
         {
-          "name": "session_id",
-          "required": true,
-          "schema": {
-            "description": "The session the blob belongs to (its store keeps the blob)",
-            "type": "string"
-          }
-        },
-        {
           "name": "base64",
           "required": true,
           "schema": {
             "description": "The bytes, base64",
+            "type": "string"
+          }
+        },
+        {
+          "name": "session_id",
+          "required": true,
+          "schema": {
+            "description": "The session the blob belongs to (its store keeps the blob)",
             "type": "string"
           }
         }
@@ -7808,14 +7758,6 @@
       "paramStructure": "by-name",
       "params": [
         {
-          "name": "session_id",
-          "required": true,
-          "schema": {
-            "description": "The session: the same value as `session_id` in chat completions",
-            "type": "string"
-          }
-        },
-        {
           "name": "messages",
           "required": true,
           "schema": {
@@ -7831,6 +7773,14 @@
             "default": false,
             "description": "The list is the whole session: messages missing from it are deleted from the view",
             "type": "boolean"
+          }
+        },
+        {
+          "name": "session_id",
+          "required": true,
+          "schema": {
+            "description": "The session: the same value as `session_id` in chat completions",
+            "type": "string"
           }
         },
         {
@@ -7986,19 +7936,15 @@
       "paramStructure": "by-name",
       "params": [
         {
-          "name": "session_id",
-          "required": true,
+          "name": "from",
+          "required": false,
           "schema": {
-            "description": "The session: the same value as `session_id` in chat completions",
-            "type": "string"
-          }
-        },
-        {
-          "name": "query",
-          "required": true,
-          "schema": {
-            "description": "Words to look for (matched against the cards' titles, keywords and text)",
-            "type": "string"
+            "default": null,
+            "description": "Only messages from this time: `YYYY-MM-DD` (start of that day on the Engine machine's\nclock), `YYYY-MM-DDTHH:MM` (that clock) or RFC 3339",
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
         {
@@ -8016,6 +7962,14 @@
           }
         },
         {
+          "name": "query",
+          "required": true,
+          "schema": {
+            "description": "Words to look for (matched against the cards' titles, keywords and text)",
+            "type": "string"
+          }
+        },
+        {
           "name": "scope",
           "required": false,
           "schema": {
@@ -8028,15 +7982,11 @@
           }
         },
         {
-          "name": "from",
-          "required": false,
+          "name": "session_id",
+          "required": true,
           "schema": {
-            "default": null,
-            "description": "Only messages from this time: `YYYY-MM-DD` (start of that day on the Engine machine's\nclock), `YYYY-MM-DDTHH:MM` (that clock) or RFC 3339",
-            "type": [
-              "string",
-              "null"
-            ]
+            "description": "The session: the same value as `session_id` in chat completions",
+            "type": "string"
           }
         },
         {
@@ -8131,19 +8081,34 @@
       "paramStructure": "by-name",
       "params": [
         {
-          "name": "session_id",
-          "required": true,
-          "schema": {
-            "description": "The session: the same value as `session_id` in chat completions",
-            "type": "string"
-          }
-        },
-        {
-          "name": "title",
+          "name": "app",
           "required": false,
           "schema": {
             "default": null,
-            "description": "New title; null clears it; leave out to keep it",
+            "description": "The app's own fields for this session (pinned, tags, model, …), replaced whole; null clears"
+          }
+        },
+        {
+          "name": "members",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "Users who may open it when `share` is `members`",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "org_id",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "The organisation the session belongs to (one the caller is a member of); a new session gets\nthe caller's personal organisation",
             "type": [
               "string",
               "null"
@@ -8163,23 +8128,11 @@
           }
         },
         {
-          "name": "app",
-          "required": false,
+          "name": "session_id",
+          "required": true,
           "schema": {
-            "default": null,
-            "description": "The app's own fields for this session (pinned, tags, model, …), replaced whole; null clears"
-          }
-        },
-        {
-          "name": "org_id",
-          "required": false,
-          "schema": {
-            "default": null,
-            "description": "The organisation the session belongs to (one the caller is a member of); a new session gets\nthe caller's personal organisation",
-            "type": [
-              "string",
-              "null"
-            ]
+            "description": "The session: the same value as `session_id` in chat completions",
+            "type": "string"
           }
         },
         {
@@ -8195,16 +8148,13 @@
           }
         },
         {
-          "name": "members",
+          "name": "title",
           "required": false,
           "schema": {
             "default": null,
-            "description": "Users who may open it when `share` is `members`",
-            "items": {
-              "type": "string"
-            },
+            "description": "New title; null clears it; leave out to keep it",
             "type": [
-              "array",
+              "string",
               "null"
             ]
           }
@@ -8328,14 +8278,6 @@
           }
         },
         {
-          "name": "to",
-          "required": true,
-          "schema": {
-            "description": "Store to copy to",
-            "type": "string"
-          }
-        },
-        {
           "name": "session_ids",
           "required": false,
           "schema": {
@@ -8348,6 +8290,14 @@
               "array",
               "null"
             ]
+          }
+        },
+        {
+          "name": "to",
+          "required": true,
+          "schema": {
+            "description": "Store to copy to",
+            "type": "string"
           }
         }
       ],
@@ -8523,14 +8473,6 @@
       "paramStructure": "by-name",
       "params": [
         {
-          "name": "level",
-          "required": true,
-          "schema": {
-            "description": "`default`, `project` or `session`",
-            "type": "string"
-          }
-        },
-        {
           "name": "id",
           "required": false,
           "schema": {
@@ -8540,6 +8482,14 @@
               "string",
               "null"
             ]
+          }
+        },
+        {
+          "name": "level",
+          "required": true,
+          "schema": {
+            "description": "`default`, `project` or `session`",
+            "type": "string"
           }
         },
         {
@@ -8614,11 +8564,15 @@
       "paramStructure": "by-name",
       "params": [
         {
-          "name": "name",
-          "required": true,
+          "name": "database",
+          "required": false,
           "schema": {
-            "description": "The store's name: 1 to 64 letters, digits, - or _ (`files` is the built-in store)",
-            "type": "string"
+            "default": null,
+            "description": "Database name (document stores; default `cluaiz`)",
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
         {
@@ -8630,27 +8584,23 @@
           }
         },
         {
-          "name": "url",
-          "required": false,
+          "name": "name",
+          "required": true,
           "schema": {
-            "default": null,
-            "description": "Connection URL: `sqlite:C:/data/sessions.db`, `postgres://…`, `mysql://…`, `mongodb://…`, `s3://bucket/prefix`, `http://…` (plugin)",
-            "type": [
-              "string",
-              "null"
-            ]
+            "description": "The store's name: 1 to 64 letters, digits, - or _ (`files` is the built-in store)",
+            "type": "string"
           }
         },
         {
-          "name": "database",
+          "name": "options",
           "required": false,
           "schema": {
-            "default": null,
-            "description": "Database name (document stores; default `cluaiz`)",
-            "type": [
-              "string",
-              "null"
-            ]
+            "additionalProperties": {
+              "type": "string"
+            },
+            "default": {},
+            "description": "Object store options (keys, region, endpoint)",
+            "type": "object"
           }
         },
         {
@@ -8666,15 +8616,15 @@
           }
         },
         {
-          "name": "options",
+          "name": "url",
           "required": false,
           "schema": {
-            "additionalProperties": {
-              "type": "string"
-            },
-            "default": {},
-            "description": "Object store options (keys, region, endpoint)",
-            "type": "object"
+            "default": null,
+            "description": "Connection URL: `sqlite:C:/data/sessions.db`, `postgres://…`, `mysql://…`, `mongodb://…`, `s3://bucket/prefix`, `http://…` (plugin)",
+            "type": [
+              "string",
+              "null"
+            ]
           }
         }
       ],
@@ -9187,17 +9137,6 @@
       "paramStructure": "by-name",
       "params": [
         {
-          "name": "program",
-          "required": false,
-          "schema": {
-            "description": "The program to run (a name on PATH or a path); not passed through a shell",
-            "type": [
-              "string",
-              "null"
-            ]
-          }
-        },
-        {
           "name": "args",
           "required": false,
           "schema": {
@@ -9214,6 +9153,17 @@
           "required": false,
           "schema": {
             "description": "One shell line instead of `program`; only when permission.json `exec.allow_shell` is on",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "program",
+          "required": false,
+          "schema": {
+            "description": "The program to run (a name on PATH or a path); not passed through a shell",
             "type": [
               "string",
               "null"
@@ -9458,6 +9408,19 @@
       "paramStructure": "by-name",
       "params": [
         {
+          "name": "batch_tokens",
+          "required": false,
+          "schema": {
+            "description": "Logical batch size in tokens for the plan (llama.cpp `-b`; default: the saved setting)",
+            "format": "uint32",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        {
           "name": "model",
           "required": true,
           "schema": {
@@ -9477,19 +9440,6 @@
           }
         },
         {
-          "name": "batch_tokens",
-          "required": false,
-          "schema": {
-            "description": "Logical batch size in tokens for the plan (llama.cpp `-b`; default: the saved setting)",
-            "format": "uint32",
-            "minimum": 0,
-            "type": [
-              "integer",
-              "null"
-            ]
-          }
-        },
-        {
           "name": "n_ctx",
           "required": false,
           "schema": {
@@ -9502,10 +9452,10 @@
           }
         },
         {
-          "name": "vram_buffer_gb",
+          "name": "ram_buffer_gb",
           "required": false,
           "schema": {
-            "description": "VRAM to keep free, in GB (default: the planner's rule)",
+            "description": "RAM to keep free, in GB (default: the planner's rule)",
             "format": "double",
             "type": [
               "number",
@@ -9514,10 +9464,10 @@
           }
         },
         {
-          "name": "ram_buffer_gb",
+          "name": "vram_buffer_gb",
           "required": false,
           "schema": {
-            "description": "RAM to keep free, in GB (default: the planner's rule)",
+            "description": "VRAM to keep free, in GB (default: the planner's rule)",
             "format": "double",
             "type": [
               "number",
@@ -9745,14 +9695,6 @@
       "paramStructure": "by-name",
       "params": [
         {
-          "name": "task_id",
-          "required": true,
-          "schema": {
-            "description": "The `task.task_id` a task method answered with",
-            "type": "string"
-          }
-        },
-        {
           "name": "after",
           "required": false,
           "schema": {
@@ -9764,6 +9706,14 @@
               "integer",
               "null"
             ]
+          }
+        },
+        {
+          "name": "task_id",
+          "required": true,
+          "schema": {
+            "description": "The `task.task_id` a task method answered with",
+            "type": "string"
           }
         }
       ],
@@ -10048,18 +9998,6 @@
       "paramStructure": "by-name",
       "params": [
         {
-          "name": "token",
-          "required": false,
-          "schema": {
-            "default": null,
-            "description": "The key itself, or its masked form (at least 4 visible trailing characters)",
-            "type": [
-              "string",
-              "null"
-            ]
-          }
-        },
-        {
           "name": "index",
           "required": false,
           "schema": {
@@ -10069,6 +10007,18 @@
             "minimum": 0,
             "type": [
               "integer",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "token",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "The key itself, or its masked form (at least 4 visible trailing characters)",
+            "type": [
+              "string",
               "null"
             ]
           }
@@ -10247,22 +10197,6 @@
       "paramStructure": "by-name",
       "params": [
         {
-          "name": "kind",
-          "required": true,
-          "schema": {
-            "$ref": "#/components/schemas/Kind",
-            "description": "skill, plugin or mcp"
-          }
-        },
-        {
-          "name": "name",
-          "required": true,
-          "schema": {
-            "description": "The tool's folder name: 1–64 lowercase letters, digits, dots, underscores or hyphens",
-            "type": "string"
-          }
-        },
-        {
           "name": "fn",
           "required": false,
           "schema": {
@@ -10278,6 +10212,22 @@
           "required": true,
           "schema": {
             "description": "The function's arguments, as JSON"
+          }
+        },
+        {
+          "name": "kind",
+          "required": true,
+          "schema": {
+            "$ref": "#/components/schemas/Kind",
+            "description": "skill, plugin or mcp"
+          }
+        },
+        {
+          "name": "name",
+          "required": true,
+          "schema": {
+            "description": "The tool's folder name: 1–64 lowercase letters, digits, dots, underscores or hyphens",
+            "type": "string"
           }
         }
       ],
@@ -10436,11 +10386,12 @@
       "paramStructure": "by-name",
       "params": [
         {
-          "name": "query",
-          "required": true,
+          "name": "explain",
+          "required": false,
           "schema": {
-            "description": "A user message, as the chat would see it",
-            "type": "string"
+            "default": false,
+            "description": "Also answer `evidence`: each matching tool's score, matched words and where they matched",
+            "type": "boolean"
           }
         },
         {
@@ -10455,12 +10406,11 @@
           }
         },
         {
-          "name": "explain",
-          "required": false,
+          "name": "query",
+          "required": true,
           "schema": {
-            "default": false,
-            "description": "Also answer `evidence`: each matching tool's score, matched words and where they matched",
-            "type": "boolean"
+            "description": "A user message, as the chat would see it",
+            "type": "string"
           }
         }
       ],
@@ -11754,14 +11704,6 @@
       "paramStructure": "by-name",
       "params": [
         {
-          "name": "name",
-          "required": true,
-          "schema": {
-            "description": "The item's name, as `workspace.index` lists it (an instruction file by its label, e.g. `.agents/AGENTS.md`)",
-            "type": "string"
-          }
-        },
-        {
           "name": "kind",
           "required": false,
           "schema": {
@@ -11770,6 +11712,14 @@
               "string",
               "null"
             ]
+          }
+        },
+        {
+          "name": "name",
+          "required": true,
+          "schema": {
+            "description": "The item's name, as `workspace.index` lists it (an instruction file by its label, e.g. `.agents/AGENTS.md`)",
+            "type": "string"
           }
         },
         {
@@ -11920,14 +11870,6 @@
       "paramStructure": "by-name",
       "params": [
         {
-          "name": "name",
-          "required": true,
-          "schema": {
-            "description": "A short name for the subject, e.g. `deploy-port`; it becomes the file name",
-            "type": "string"
-          }
-        },
-        {
           "name": "fact",
           "required": true,
           "schema": {
@@ -11936,14 +11878,11 @@
           }
         },
         {
-          "name": "source",
-          "required": false,
+          "name": "name",
+          "required": true,
           "schema": {
-            "description": "Where it came from, e.g. `Cluaiz App, chat 12` (default: `cep`)",
-            "type": [
-              "string",
-              "null"
-            ]
+            "description": "A short name for the subject, e.g. `deploy-port`; it becomes the file name",
+            "type": "string"
           }
         },
         {
@@ -11963,6 +11902,17 @@
           "schema": {
             "default": null,
             "description": "The name of a live fact this one corrects or updates: its file gets the new text. Without\nit nothing is replaced; `similar` in the result lists facts that may be about the same thing",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "source",
+          "required": false,
+          "schema": {
+            "description": "Where it came from, e.g. `Cluaiz App, chat 12` (default: `cep`)",
             "type": [
               "string",
               "null"

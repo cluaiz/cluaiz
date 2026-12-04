@@ -80,7 +80,7 @@ A page such as [`filesystem/fs/fs.read.md`](filesystem/fs/fs.read.md) has two pa
 
 Examples are contract illustrations, not measured successful operations. Replace host paths, installed package IDs, chat/task IDs and tokens with your actual values. Reading documentation must not require executing destructive, installation, token or process examples. A metadata flag such as `destructive` classifies the operation; it is not itself a promise that every caller receives an approval dialog. The method's actual scope, principal and policy checks determine access.
 
-The pages are written and checked by `api/tests/cep_docs.rs`. A change to a method's params, example or errors that is not written to its page fails that test.
+The pages are written and checked by `api/tests/cep_docs.rs`. A change to a method's params, example or errors that is not written to its page fails that test. The generator sorts every object's keys and each method's params by name, and keeps only the shared schemas a method reaches: `serde_json` keeps insertion order when any crate in the build turns on `preserve_order` (bson does), so without sorting the pages changed with the set of crates built together.
 
 ## A call
 
