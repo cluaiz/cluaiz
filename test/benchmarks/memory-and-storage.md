@@ -8,6 +8,7 @@
 | One chat, 2 agents, 1 nested agent through the Engine | 24 checks, 0 failed | 101 |
 | Long chat and agent session past 3 closed segments | 10 checks, 0 failed (after a fix in the test script) | 101 |
 | `ledger.json` at 100,000 turns (release build) | 75.4 MB; one turn 474 ms; it grows with every turn | 101 |
+| `ledger.jsonl` at 100,000 turns (release build, append-only) | 65.9 MB; one turn 8.0 ms; first read after a restart 510 ms | 102 |
 | Users and organisations | 9 checks passed, 1 failed: API keys are not separate users | 101 |
 | Storage modes: mirror, remote, remote_cache, MongoDB primary | 1 Engine bug found and fixed; after the fix every check passed except a count the test script got wrong | 101 |
 | Failure and recovery (crash, full disk, KV limit, delete) | 9 checks, 0 failed | 101 |

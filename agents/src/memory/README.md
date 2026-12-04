@@ -22,14 +22,14 @@ Postgres, MySQL, MongoDB or a store plugin instead, with the same code paths (se
       session.json                 header: id, title, owner, org_id, project_id, created, updated, last_seq
       events.jsonl                 the open log: one JSON line per message or tool step (append-only)
       events-0001.jsonl.zst        closed logs: each 8 MB of log, compressed (appear in long chats)
-      ledger.json                  what the Engine added to each turn (tool hints, tool steps)
+      ledger.jsonl                 what the Engine added to each turn (tool hints, tool steps), append-only
       blobs/<sha256>               payloads over 8 KB (long tool output, attachments)
       kv/memory.kv, memory.json    saved KV cache of the model, so the next turn does not recompute
       checkpoints/                 file checkpoints of a terminal agent run
       agents/
         <agent>/                   an agent of this chat
           AGENT.md                 name, description, model, tools; the text after it is the prompt
-          session.json, events.jsonl, ledger.json, kv/    its own conversation, same files as a chat
+          session.json, events.jsonl, ledger.jsonl, kv/    its own conversation, same files as a chat
           agents/<child>/          an agent of that agent (nested), same files again
   users/<user-id>/user.json        one user
   orgs/<org-id>/org.json           one organisation (+ AGENTS.md, its instructions)
@@ -72,7 +72,7 @@ holds the user's message, `agent.asked` and `agent.answered` (researcher or poet
 
 ## Agents inside a chat
 
-![One chat folder with session.json, events.jsonl, ledger.json, kv/; agents/poet and agents/researcher each with AGENT.md and the same files; agents/researcher/agents/checker nested](../../../docs/assets/engine/session-folder.png)
+![One chat folder with session.json, events.jsonl, ledger.jsonl, kv/; agents/poet and agents/researcher each with AGENT.md and the same files; agents/researcher/agents/checker nested](../../../docs/assets/engine/session-folder.png)
 
 An agent is a folder in the chat: `agents/<name>/AGENT.md` plus its own conversation with the same
 files as the chat. It is a session of kind `agent` with a `parent`, so every session feature (log,
@@ -299,7 +299,11 @@ port 8011; write-up with every number in
   `sessions.page` returned every event once, and the last page opened in 7 to 36 ms. A retry with the
   same `write_id` was stored once, before and after a restart.
 - `ledger.json` (release build): 7.5 MB and 41 ms per turn at 10,000 tool turns; 75.4 MB and 474 ms at
-  100,000 (`lifecycle::ledger::tests::test_ledger_turn_cost_as_it_grows`, ignored).
+  100,000 (`lifecycle::ledger::tests::test_ledger_turn_cost_as_it_grows`, ignored). Since run 102 the
+  ledger is `ledger.jsonl`, append-only with snapshots: 1.2 ms per turn at 10,000 and 8.0 ms at 100,000
+  (65.9 MB; first read after a restart 510 ms), same test, release build, Windows 11
+  (`test/cloud/runs/2026-12-04-run102-run101-fixes/results/item2_ledger_scale_release.out`). Old
+  `ledger.json` files are moved once by `scripts/migrate_ledger_jsonl.py` in that run folder.
 - Storage modes: mirror 6 / 6 and remote_cache 9 / 9 checks passed. remote and the MongoDB primary
   passed after the outbox header fix (commit 6aee5cf2, see Failure and recovery). Records reached the
   database in all four modes.
@@ -360,7 +364,6 @@ Long-session memory through the Engine: `test/context-runtime/memory_suite.py` a
 | Item | Why it matters | Needs |
 |---|---|---|
 | Rerun the memory journeys on the current Engine | their results predate later memory changes | a recorded run |
-| `ledger.json` grows with every tool turn | run 101: the whole file is rewritten and the ledger is cloned each turn, so a turn costs 41 ms at 10,000 tool turns and 474 ms at 100,000 (75.4 MB, release build) | a decision on an append-only or split ledger, like the event log |
 | `sessions.put_messages` reads the whole log on each call | it folds every `app.message` to compute changes: 341 ms after a restart at 9,000 messages (3 closed segments), and it grows with the session (run 101) | read only the messages the call names |
 | A remote store never reached since the Engine started | it is opened again on every call (no outbox yet), so each call waits `connect_timeout_seconds` and the write is refused, not queued (run 102) | open the outbox before the first connection succeeds |
 | A long chat with many nested agents through the Engine | the million-event test is on the store alone; no end-to-end run with years of turns and many agents | a recorded long run |

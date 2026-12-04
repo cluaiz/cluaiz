@@ -6,7 +6,7 @@
 //!   sessions/<session>/events.jsonl            current segment (append-only)
 //!   sessions/<session>/events-0001.jsonl.zst   closed segments
 //!   sessions/<session>/session.json               header: title, project_id, created, updated, last_seq
-//!   sessions/<session>/ledger.json             what the Engine added to each turn (lifecycle::ledger)
+//!   sessions/<session>/ledger.jsonl            what the Engine added to each turn (lifecycle::ledger)
 //!   sessions/<session>/blobs/<sha256>          this session's large payloads and attachments
 //!   sessions/<session>/kv/memory.*             this session's saved KV cache (runtime session_kv; local only)
 //!   sessions/<session>/checkpoints/            file checkpoints of an agent conversation (cmd agent)

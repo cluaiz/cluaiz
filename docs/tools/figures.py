@@ -299,7 +299,7 @@ def memory_store() -> Fig:
     f.group(0, 190, W, 160, "On disk", "light", id="disk")
     f.card("ev", 24, 222, 336, 108, "events.jsonl", "`<home>/memory/sessions/<chat>/`; full segments compressed (.zst)", "scroll-text", "light", mono=True)
     f.card("blob", 380, 222, 336, 108, "blobs", "Payloads over 8 KB, stored by sha256", "archive", "mid", mono=True)
-    f.card("notes", 736, 222, 336, 108, "kv/, ledger.json", "Saved KV and turn ledger, in the same chat folder", "memory-stick", "mid", mono=True)
+    f.card("notes", 736, 222, 336, 108, "kv/, ledger.jsonl", "Saved KV and turn ledger, in the same chat folder", "memory-stick", "mid", mono=True)
     f.edge("req", "diff")
     f.edge("diff", "red")
     f.edge("red", "store")
@@ -337,14 +337,14 @@ def session_folder() -> Fig:
     f.group(0, 0, W, 560, "sessions/<chat-id>/", "white", id="chat")
     files = [("session.json", "Title, owner, organisation, last number", "file-json"),
              ("events.jsonl", "Every message and tool step, one line each", "scroll-text"),
-             ("ledger.json", "What the Engine added to each turn", "list"),
+             ("ledger.jsonl", "What the Engine added to each turn", "list"),
              ("kv/", "Saved model memory, so the next turn starts fast", "memory-stick")]
     for i, (title, text, ic) in enumerate(files):
         f.card(f"c{i}", 24 + i * 266, 34, 250, 110, title, text, ic, "light", mono=True)
     f.group(24, 170, 1048, 366, "agents/", "light")
     f.group(48, 204, 480, 300, "agents/poet/", "mid")
     f.card("pa", 72, 238, 432, 86, "AGENT.md", "Name, model, tools; the text is its prompt", "bot", "white", mono=True)
-    f.card("pb", 72, 336, 432, 140, "session.json, events.jsonl, ledger.json, kv/", "Its own conversation, same files as the chat", "scroll-text", "light", mono=True)
+    f.card("pb", 72, 336, 432, 140, "session.json, events.jsonl, ledger.jsonl, kv/", "Its own conversation, same files as the chat", "scroll-text", "light", mono=True)
     f.group(568, 204, 480, 300, "agents/researcher/", "mid")
     f.card("ra", 592, 232, 432, 86, "AGENT.md + the same files", "Its own conversation", "bot", "white", mono=True)
     f.group(592, 330, 432, 160, "agents/checker/  (nested)", "dim")

@@ -1,0 +1,7 @@
+test result: ok. 10 passed; 0 failed; 1 ignored; 0 measured; 215 filtered out; finished in 1.83s
+
+1000 turns: ledger.jsonl 0.7 MB, one turn (get + set_turn + put) 1.0 ms, first read after a restart 27.7 ms
+10000 turns: ledger.jsonl 6.6 MB, one turn (get + set_turn + put) 1.2 ms, first read after a restart 56.3 ms
+50000 turns: ledger.jsonl 32.9 MB, one turn (get + set_turn + put) 3.8 ms, first read after a restart 230.1 ms
+100000 turns: ledger.jsonl 65.9 MB, one turn (get + set_turn + put) 8.0 ms, first read after a restart 509.9 ms
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 225 filtered out; finished in 86.46s

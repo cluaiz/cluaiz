@@ -1,0 +1,11 @@
+would move: memory\sessions\s_a\ledger.json (1 turns)
+would move: memory\sessions\s_a\agents\poet\ledger.json (0 turns)
+2 ledger.json found, 0 moved, 0 skipped, 0 not valid (dry run: nothing written; add --apply)
+move: memory\sessions\s_a\ledger.json (1 turns)
+move: memory\sessions\s_a\agents\poet\ledger.json (0 turns)
+2 ledger.json found, 2 moved, 0 skipped, 0 not valid
+0 ledger.json found, 0 moved, 0 skipped, 0 not valid (dry run: nothing written; add --apply)
+{"op":"snapshot","ledger":{"turns":[{"key":"k:0","block":"b","steps":[]}],"bindings":[]}}
+agents
+ledger.json.before-jsonl
+ledger.jsonl

@@ -381,11 +381,11 @@ pub fn compact(
     })?;
     let mut compacted = ledger.clone();
     for &t in &plan.blocks {
-        compacted.turns[rendered[t]].block.clear();
+        std::sync::Arc::make_mut(&mut compacted.turns[rendered[t]]).block.clear();
     }
     let mut unloaded_tools = Vec::new();
     for &(t, s) in &plan.results {
-        let step = &mut compacted.turns[rendered[t]].steps[s];
+        let step = &mut std::sync::Arc::make_mut(&mut compacted.turns[rendered[t]]).steps[s];
         // A cleared load is an unload: the note says so, and the caller unbinds the tool
         if let Some(id) = step.loaded_tool() {
             step.result = format!("[Tool '{id}' was unloaded to save context; load it again if needed.]");
