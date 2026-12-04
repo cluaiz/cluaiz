@@ -166,6 +166,24 @@ impl Shared {
         Ok(())
     }
 
+    /// Keeps the session's header here (`header.json` beside its queue) for reads while the store is down
+    fn keep_header(&self, header: &SessionHeader) {
+        let dir = self.session_dir(&header.id);
+        let write = std::fs::create_dir_all(&dir).map_err(anyhow::Error::from).and_then(|_| {
+            let temp = dir.join("header.json.part");
+            std::fs::write(&temp, serde_json::to_vec(header)?)?;
+            std::fs::write(dir.join("session"), &header.id)?;
+            Ok(std::fs::rename(&temp, dir.join("header.json"))?)
+        });
+        if let Err(e) = write {
+            tracing::warn!("⚠️ [Memory] Outbox: the header of {} was not kept here: {:#}", header.id, e);
+        }
+    }
+
+    fn kept_header(&self, session: &str) -> Option<SessionHeader> {
+        serde_json::from_slice(&std::fs::read(self.session_dir(session).join("header.json")).ok()?).ok()
+    }
+
     fn blob_path(&self, hex: &str) -> PathBuf {
         self.dir.join("blobs").join(hex)
     }
@@ -375,11 +393,28 @@ impl EventStore for Outbox {
     }
 
     fn header(&self, session: &str) -> Result<Option<SessionHeader>> {
-        self.shared.remote(|r| r.header(session))
+        match self.shared.remote(|r| r.header(session)) {
+            Ok(header) => {
+                if let Some(header) = &header {
+                    self.shared.keep_header(header);
+                }
+                Ok(header)
+            }
+            // Down: the header this machine saw last, so a session used here keeps working (its
+            // owner and share still decide who may open it)
+            Err(e) => match self.shared.kept_header(session) {
+                Some(mut header) => {
+                    header.last_seq = header.last_seq.max(self.shared.pending(session)?.last().map_or(0, |e| e.seq));
+                    Ok(Some(header))
+                }
+                None => Err(e),
+            },
+        }
     }
 
     fn set_header(&self, session: &str, change: HeaderChange) -> Result<SessionHeader> {
         let mut header = self.shared.remote(|r| r.set_header(session, change))?;
+        self.shared.keep_header(&header);
         // Events still queued here count too
         let queued = self.shared.pending(session)?.last().map_or(0, |e| e.seq);
         if queued > header.last_seq {
@@ -455,9 +490,11 @@ mod tests {
             self.inner.delete_session(session)
         }
         fn header(&self, session: &str) -> Result<Option<SessionHeader>> {
+            self.check()?;
             self.inner.header(session)
         }
         fn set_header(&self, session: &str, change: HeaderChange) -> Result<SessionHeader> {
+            self.check()?;
             self.inner.set_header(session, change)
         }
         fn put_header(&self, header: &SessionHeader) -> Result<()> {
@@ -505,6 +542,28 @@ mod tests {
         assert_eq!(remote.inner.get_blob("c", reference).unwrap(), big.as_bytes());
         assert_eq!(outbox.status().queued_events, 0);
         assert_eq!(remote.inner.header("c").unwrap().unwrap().last_seq, 3);
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    /// Run 101: with Postgres stopped, `sessions.put_messages` failed at the header read (access check
+    /// and owner claim) before the outbox could take the messages
+    #[test]
+    fn test_a_session_used_here_keeps_its_header_while_the_remote_is_down() {
+        let dir = std::env::temp_dir().join(format!("cluaiz-outbox-test-{}", uuid::Uuid::new_v4().simple()));
+        let remote = Arc::new(Flaky { inner: Generic::new(RamBackend::default()), down: AtomicBool::new(false) });
+        let outbox = Outbox::new(remote.clone(), dir.clone());
+        outbox.append("c", vec![message("one")]).unwrap();
+        outbox.flush().unwrap();
+        outbox.set_header("c", HeaderChange { owner: Some(Some("u_sita".into())), ..Default::default() }).unwrap();
+        remote.down.store(true, Ordering::SeqCst);
+        outbox.append("c", vec![message("two")]).unwrap();
+        let header = outbox.header("c").unwrap().unwrap();
+        assert_eq!((header.owner.as_deref(), header.last_seq), (Some("u_sita"), 2));
+        // A session never seen here still fails while the store is down
+        assert!(outbox.header("other").is_err());
+        remote.down.store(false, Ordering::SeqCst);
+        outbox.flush().unwrap();
+        assert_eq!(remote.inner.read("c").unwrap().events.len(), 2);
         let _ = std::fs::remove_dir_all(dir);
     }
 

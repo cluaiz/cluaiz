@@ -238,6 +238,12 @@ Dependencies: `serde_json`, `zstd`, `sha2`, `chrono`, `cluaiz_core` (home folder
   and its failure does not mark the store down. Before this, a stale send could fail and make reads
   answer "not reachable now" for a while (`test_outbox_store_conformance` failed in about 2 of 5
   full runs; after the fix 5 of 5 passed).
+- **Remote primary down, header reads:** the outbox keeps each session's last seen header in
+  `memory/outbox/<store>/<session>/header.json`; while the store is down, the access check and the owner
+  claim read that copy, so `sessions.put_messages` on a session used on this machine is queued instead
+  of failing (run 101: before the fix, Postgres or MongoDB stopped made every `sessions.put_messages`
+  fail with `pool timed out` / `Server selection timeout` at the header read;
+  `test_a_session_used_here_keeps_its_header_while_the_remote_is_down`).
 - **Remote store down with `remote_cache`:** the copy stays while events wait in the outbox and is
   removed only after the store has them all.
 - **Replica down:** it falls behind (`storage.sync_status` shows sessions and events behind) and
