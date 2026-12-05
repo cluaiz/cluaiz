@@ -1,0 +1,77 @@
+    Finished `test` profile [unoptimized] target(s) in 1.41s
+     Running unittests src\lib.rs (target\debug\deps\cluaiz_core-52761bca8508630b.exe)
+
+running 70 tests
+test chat::tests::answer_reserve_follows_max_tokens_within_a_quarter ... ok
+test chat::tests::a_long_earlier_result_goes_before_its_turn ... ok
+test chat::tests::a_tool_result_is_never_left_without_its_call ... ok
+test chat::tests::earlier_turns_are_not_given_up_for_room_that_cannot_be_made ... ok
+test chat::tests::whole_turns_are_dropped_after_the_system_message ... ok
+test chat::tests::modes_choose_how_much_to_free ... ok
+test chat::tests::shift_discards_like_llama_server ... ok
+test chat::tests::the_current_request_is_never_dropped_while_tools_run ... ok
+test contracts::embedding_tests::test_normalize_real_vectors_rejects_empty_zero_and_nonfinite ... ok
+test chat::tests::envelope_has_the_engine_keys ... ok
+test chat::tests::a_long_step_result_goes_before_its_step ... ok
+test chat::tests::output_constraints_follow_llama_server ... ok
+test env::session_stem_tests::plain_and_path_ids_are_folders_other_ids_are_hashed ... ok
+test embeddings::tests::defaults_are_safe_and_patches_merge_and_are_checked ... ok
+test grammar::tests::merge_adds_the_call_where_the_answer_starts ... ok
+test grammar::tests::only_tag_word_triggers_merge ... ok
+test grammar::tests::every_reference_has_a_definition ... ok
+test grammar::tests::prefix_renames_definitions_and_references_only ... ok
+test grammar::tests::rule_names_skip_strings_classes_tokens_counts_and_comments ... ok
+test grammar::tests::merge_needs_the_answer_rule_and_both_roots ... ok
+test media::tests::test_audio_invalid_rate_channels_and_frames_return_errors ... ok
+test media::tests::test_audio_non_finite_samples_return_errors ... ok
+test media::tests::test_audio_valid_stereo_preserves_rate_and_shares_samples ... ok
+test grammar::tests::taken_names_get_free_ones ... ok
+test media::tests::test_image_invalid_dimensions_and_byte_count_return_errors ... ok
+test media::tests::test_image_valid_rgb_keeps_dimensions_and_shares_pixels ... ok
+test media_limits::tests::test_limits_empty_and_maximum_counts_do_not_overflow ... ok
+test media::tests::test_media_old_settings_load_defaults_and_invalid_policy_rejects ... ok
+test media_limits::tests::test_limits_exact_boundary_accepts_and_next_byte_rejects ... ok
+test media_limits::tests::test_limits_json_round_trip_preserves_caller_policy ... ok
+test media_limits::tests::test_limits_zero_configuration_rejects ... ok
+test processing::tests::test_processing_terminal_is_once_and_video_origin_survives_expansion ... ok
+test model_assets::tests::test_manifest_rejects_unsupported_precision_layout_and_missing_codec ... ok
+test model_assets::tests::test_manifest_resolves_mixed_precision_required_assets_only ... ok
+test model_assets::tests::test_manifest_rejects_asset_escape_paths ... ok
+test providers::tests::a_full_name_finds_the_provider_and_keeps_the_rest_as_the_model ... ok
+test providers::tests::keys_are_never_shown_in_full ... ok
+test env::bin_tests::the_default_workspace_and_the_home_are_not_projects ... ok
+test providers::tests::test_provider_media_default_requires_saved_matching_kind ... ok
+test settings::tests::onnx_settings_partial_update ... ok
+test settings::tests::field_list_matches_the_struct ... ok
+test providers::tests::the_file_round_trips_and_type_defaults_to_openai ... ok
+test settings::tests::expert_prefetch_defaults_to_auto_and_is_a_load_setting ... ok
+test settings::tests::partial_update_keeps_other_settings ... ok
+test env::bin_tests::bins_move_to_the_backup_and_json_stays ... ok
+test settings::tests::load_fingerprint_ignores_samplers_but_tracks_load_settings ... ok
+test settings::tests::request_llama_params_override_settings ... ok
+test settings::tests::a_compressed_kv_never_moves_positions ... ok
+test settings::tests::llama_n_ctx_round_trips_through_settings ... ok
+test tool_calls::tests::a_call_without_its_opening_tag_is_still_a_call ... ok
+test settings::tests::thinking_budget_names_numbers_and_auto ... ok
+test tool_calls::tests::a_partial_answer_holds_back_what_may_be_a_call ... ok
+test prompts::tests::a_hand_written_file_without_front_matter_is_its_text ... ok
+test tool_calls::tests::a_repeated_provider_id_is_not_sent_twice ... ok
+test tool_calls::tests::an_installed_model_never_sees_provider_data ... ok
+test tool_calls::tests::calls_become_openai_tool_calls ... ok
+test tool_calls::tests::canonical_calls_round_trip ... ok
+test prompts::tests::chat_memory_texts_are_the_old_texts ... ok
+test providers::tests::a_missing_variable_is_named ... ok
+test units::tests::group_digits_puts_a_comma_every_three_digits ... ok
+test tool_calls::tests::dropped_messages_are_found ... ok
+test tool_calls::tests::text_around_a_call_is_kept_and_broken_blocks_stay_text ... ok
+test tool_calls::tests::tool_results_become_one_user_turn ... ok
+test tool_calls::tests::only_growing_content_is_sent ... ok
+test tool_calls::tests::each_result_answers_its_own_call ... ok
+test tool_calls::tests::what_a_provider_sent_goes_back_only_to_it ... ok
+test providers::tests::test_provider_save_replaces_existing_file ... ok
+test prompts::tests::defaults_are_the_old_texts ... ok
+test env::bin_tests::the_engine_folder_moves_to_config_and_bin_once ... ok
+test prompts::tests::an_override_is_used_and_reset_keeps_it_in_the_history ... ok
+
+test result: ok. 70 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+

@@ -1,0 +1,93 @@
+   Compiling cluaiz-agents v0.2.0 (C:\Users\Aryan\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz\agents)
+    Finished `test` profile [unoptimized] target(s) in 38.12s
+     Running unittests src\lib.rs (target\debug\deps\cluaiz_agents-841e622e308c6cd9.exe)
+
+running 60 tests
+test memory::backends::config::tests::test_timeouts_are_settings_with_defaults ... ok
+test memory::backends::objects::tests::test_s3_blobs ... ok
+test memory::backends::config::tests::test_nearest_rule_wins_and_never_remote_stays_local ... ok
+test memory::agents::tests::test_agent_md_round_trip_and_paths ... ok
+test memory::backends::config::tests::test_bad_configs_are_refused_and_secrets_masked ... ok
+test memory::backends::mirror::tests::test_mirror_store_conformance ... ok
+mongodb: conformance passed
+test memory::backends::document::tests::test_document_store_conformance ... ok
+test memory::backends::plugin::tests::test_plugin_store_conformance ... ok
+test memory::backends::lazy::tests::test_connects_on_first_use_and_retries_after_down_for ... ok
+test memory::backends::sql::tests::test_sqlite_urls_keep_a_windows_drive ... ok
+test memory::backends::tests::test_copy_session_moves_events_blobs_and_header ... ok
+test memory::backends::tests::test_generic_store_conformance ... ok
+
+thread 'memory::backends::outbox::tests::test_down_for_is_the_store_setting' (40832) panicked at agents\src\memory\backends\outbox.rs:539:39:
+called `Result::unwrap_err()` on an `Ok` value: None
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test memory::backends::outbox::tests::test_down_for_is_the_store_setting ... FAILED
+test memory::backends::outbox::tests::test_an_unknown_session_is_refused_while_the_remote_is_down ... ok
+test memory::embeddings::tests::test_embeddings_follow_edits_retractions_compaction_and_models_on_a_backend ... ok
+5,000 messages: index + search in 147 ms, 1342 KiB
+test memory::backends::mirror::tests::test_one_session_in_three_replicas_and_a_late_one_catches_up ... ok
+test memory::embeddings::tests::test_a_big_session_indexes_and_searches ... ok
+test memory::embeddings::tests::test_long_messages_kept_as_blobs_are_embedded ... ok
+test memory::app_messages::tests::native_transcript_opens_and_its_app_deletions_do_not_resurface ... ok
+test memory::embeddings::tests::test_sources_follow_their_settings_and_models ... ok
+test memory::backends::objects::tests::test_blobs_go_to_the_object_store ... ok
+test memory::external::tests::test_external_sessions_use_ram ... ok
+test memory::external::tests::test_mem_store_conformance ... ok
+test memory::external::tests::test_undelivered_events_go_out_once ... ok
+test memory::id_tests::test_new_session_ids_have_the_engine_shape_and_differ ... ok
+test memory::app_index::tests::test_index_changes_match_fold_changes ... ok
+test memory::embeddings::tests::test_project_files_follow_the_include_globs_and_size_limit ... ok
+test memory::app_messages::tests::test_messages_fold_to_their_newest_version_in_first_order ... ok
+test memory::backends::outbox::tests::test_a_session_used_here_keeps_its_header_while_the_remote_is_down ... ok
+test memory::backends::sql::tests::test_sqlite_keeps_events_after_reconnect ... ok
+test memory::notes::tests::test_scopes_and_subjects ... ok
+test memory::records::tests::test_files_from_known_argument_names ... ok
+test memory::records::tests::test_secrets_are_redacted ... ok
+test memory::store::scale::test_a_million_events_open_and_append_stay_flat ... ignored
+test memory::backends::outbox::tests::test_messages_wait_in_the_outbox_while_the_remote_is_down ... ok
+f16 cosine error, worst of 1,000 pairs: 0.000032418407
+test memory::embeddings::tests::test_vectors_round_trip_and_long_texts_are_chunked ... ok
+test memory::directory::tests::test_who_may_open_a_session ... ok
+test memory::app_index::tests::test_catch_up_reads_only_newer_events ... ok
+test memory::notes::tests::test_an_old_log_file_reads_and_is_cleaned_on_the_next_write ... ok
+test memory::notes::tests::test_a_named_replacement_takes_over_and_the_old_note_leaves ... ok
+test memory::store::tests::test_a_retry_after_a_restart_is_stored_once ... ok
+test memory::transcript::tests::test_changes_from_events_match_diff ... ok
+test memory::transcript::tests::test_ids_take_priority_over_text ... ok
+test memory::transcript::tests::test_new_edited_and_retracted_messages ... ok
+test memory::transcript::tests::test_the_engine_answer_coming_back_is_not_an_edit ... ok
+test memory::transcript::tests::test_unindexed_turns_come_back_until_carded ... ok
+test memory::store::tests::test_a_line_cut_by_a_crash_is_skipped_and_reported ... ok
+test memory::notes::tests::test_history_days_keep_replaced_notes_out_of_sight ... ok
+test memory::notes::tests::test_notes_of_an_app_user_stay_theirs ... ok
+test memory::activity::tests::test_lines_totals_and_rebuild ... ok
+test memory::store::tests::test_reserved_fields_cannot_overwrite_the_event ... ok
+test memory::embeddings::tests::test_embeddings_follow_edits_retractions_compaction_and_models_on_jsonl ... ok
+test memory::store::tests::test_sync_keeps_the_header_current ... ok
+test memory::backends::outbox::tests::test_outbox_store_conformance ... ok
+test memory::notes::tests::test_proposals_wait_for_the_user ... ok
+test memory::store::tests::test_jsonl_store_conformance ... ok
+test memory::backends::sql::tests::test_sqlite_store_conformance ... ok
+test memory::store::tests::test_full_segments_are_compressed_and_still_read ... ok
+CLUAIZ_TEST_POSTGRES_URL: conformance passed
+CLUAIZ_TEST_EMBED_POSTGRES_URL: embeddings passed
+
+thread 'memory::backends::sql::tests::test_server_sql_conformance' (4320) panicked at agents\src\memory\backends\sql.rs:375:104:
+called `Result::unwrap()` on an `Err` value: Could not connect to the SQL store
+
+Caused by:
+    pool timed out while waiting for an open connection
+test memory::backends::sql::tests::test_server_sql_conformance ... FAILED
+CLUAIZ_TEST_EMBED_MYSQL_URL: embeddings passed
+mongodb: embeddings passed
+test memory::embeddings::tests::test_embeddings_on_live_databases ... ok
+
+failures:
+
+failures:
+    memory::backends::outbox::tests::test_down_for_is_the_store_setting
+    memory::backends::sql::tests::test_server_sql_conformance
+
+test result: FAILED. 57 passed; 2 failed; 1 ignored; 0 measured; 176 filtered out; finished in 24.39s
+
+error: test failed, to rerun pass `-p cluaiz-agents --lib`
+exit 101

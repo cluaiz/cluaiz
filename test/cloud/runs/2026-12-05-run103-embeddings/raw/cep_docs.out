@@ -1,0 +1,20 @@
+warning: llama-engine@0.2.0: 🔩 Found local cached llama.cpp at "C:\\Users\\Aryan\\my\\Cluaiz-workspace\\Cluaiz-Technologies\\cluaiz\\engine\\llama\\llama.cpp"
+warning: llama-engine@0.2.0: 🧿 [Llama-Engine] Industrial CMake Build Complete.
+   Compiling cluaiz-api v0.2.0 (C:\Users\Aryan\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz\api)
+warning: function `ingest` is never used
+  --> api\tests\support\mod.rs:33:14
+   |
+33 | pub async fn ingest(router: &Router, params: Value) -> Result<std::result::Result<Value, Value>> {
+   |              ^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `cluaiz-api` (test "cep_docs") generated 1 warning
+    Finished `test` profile [unoptimized] target(s) in 51.80s
+     Running tests\cep_docs.rs (target\debug\deps\cep_docs-dc4bc4bbfbb8c4de.exe)
+
+running 1 test
+test test_cep_docs_match_the_registry ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.94s
+

@@ -1,0 +1,12 @@
+3 live notes; 2 vectors kept, 3 skipped (changed, gone or facts)
+dry run: nothing written; add --apply
+ 
+PASS dry run: 2 kept, 3 skipped, nothing written
+3 live notes; 2 vectors kept, 3 skipped (changed, gone or facts)
+written: 4 events to sessions/memory_notes; vectors folder copied to memory\vectors.before-events and removed
+ 
+PASS apply: vectors folder backed up and removed
+PASS run again: nothing to do  [no memory/vectors folder: nothing to do]
+PASS the Engine counts the two moved notes as embedded with the bge key  [{'note': {'model': 'bge-small-en-v1.5-gguf-Q4_K_M@24808576', 'serving': 'bge-small-en-v1.5-gguf-Q4_K_M@24808576', 'chunks': 2, 'embedded': 2}}]
+PASS the memory session is not in sessions.list  [[]]
+5 passed, 0 failed

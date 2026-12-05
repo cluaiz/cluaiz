@@ -12,6 +12,8 @@
 | Users and organisations | 9 checks passed, 1 failed: API keys are not separate users | 101 |
 | Storage modes: mirror, remote, remote_cache, MongoDB primary | 1 Engine bug found and fixed; after the fix every check passed except a count the test script got wrong | 101 |
 | Failure and recovery (crash, full disk, KV limit, delete) | 9 checks, 0 failed | 101 |
+| Embeddings as session events: store tests on Postgres 16, MariaDB 10.11, MongoDB 7 (conformance + embeddings lifecycle) | 59 passed, 0 failed | [103](../cloud/runs/2026-12-05-run103-embeddings/SUMMARY.md) |
+| Embeddings through the Engine: queue, search, edits, deletes, documents, users, model change, restart, 3,000 messages, rate limit | 20 checks, 0 failed; search over 3,000 vectors p50 75 ms (debug build, CPU, query embedded) | [103](../cloud/runs/2026-12-05-run103-embeddings/SUMMARY.md) |
 
 Below: every current run of this test type, newest first, in full.
 
