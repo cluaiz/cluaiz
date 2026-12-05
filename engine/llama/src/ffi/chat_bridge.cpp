@@ -48,8 +48,10 @@ common_chat_templates_inputs inputs_from(const common_json & body) {
     if (body.contains("tools")) {
         inputs.tools = common_chat_tools_parse_oaicompat(body.at("tools"));
     }
-    // "auto", "none" or "required", parsed as llama-server does (server-common.cpp)
-    inputs.tool_choice         = common_chat_tool_choice_parse_oaicompat(body.value("tool_choice", std::string("auto")));
+    // "auto", "none", "required" or a function / allowed_tools object, parsed as llama-server does
+    // (server-common.cpp: the raw value and the parsed tools, since upstream b13004)
+    const common_json tool_choice = body.contains("tool_choice") ? body.at("tool_choice") : common_json("auto");
+    inputs.tool_choice         = common_chat_tool_choice_parse_oaicompat(tool_choice, inputs.tools);
     // The answer's JSON schema: llama.cpp then builds one strict grammar for the answer and the
     // calls (chat-auto-parser-generator.cpp), as llama-server passes response_format
     if (body.contains("json_schema") && body.at("json_schema").is_object()) {
