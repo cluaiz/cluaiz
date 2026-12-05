@@ -1,0 +1,63 @@
+2026-12-05T09:52:47.833586Z  INFO 🛠️ Initializing Tools Engine (Registry & Governance)...
+2026-12-05T09:52:47.869371Z  INFO ⚡ NVIDIA GPU hardware acceleration verified.
+2026-12-05T09:52:48.138383Z  INFO NVIDIA CUDA + cuDNN 9 runtime libraries not installed yet; ONNX models run without CUDA until they are (run `cluaiz calibrate` to install them now)
+2026-12-05T09:52:48.386532Z  INFO 🧩 [Llama-Engine] Backends loaded; GPU offload available
+2026-12-05T09:52:48.418847Z  INFO 
+╔════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╗
+║                                           CLUAIZ RESOURCE EXECUTION PLAN                                           ║
+╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ [MODEL]
+║   • Model ID        : qwen4-35b-a3b-gguf-UD-IQ2_XXS
+║   • Architecture    : qwen4exp | 41 layers | heads 16 | KV heads 2 | head size K 256 / V 256 | 256 experts, 8 active | experts 9.09 GB | hybrid: 11 attention layers with a KV cache, 30 linear-attention layers with a 2.2 MB state
+║   • Weights         : file 23.40 GB (as Hugging Face counts it) | input embeddings 11.00 GB (always CPU) | output head 0.33 GB | vocab 248320
+╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ [CONTEXT]
+║   • Native limit    : 1048576 tokens
+║   • Active context  : 4096 tokens, KV Kv16 (Custom 4096 tokens, KV Kv16, buffer 1.19 GB)
+╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ [HARDWARE]
+║   • GPU             : NVIDIA L4 | free 22.08 of 22.49 GB | buffer kept free 1.19 GB (measured: GPU pool +1.04 GB + 0.15 GB reserve (GPU used by nothing else); estimate corrected by llama.cpp's dry run -0.41 GB)
+║   • RAM             : free 30.22 of 31.35 GB | Cluaiz may use 28.65 GB
+╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ [PLACEMENT]
+║   • Mode            : Full GPU
+║   • llama.cpp       : n_gpu_layers = -1 | n_cpu_moe = 0 | n_ctx = 4096 | KV Kv16 | offload_kqv = 1 | op_offload = 1
+║   • Blocks          : 41 on GPU, 0 in RAM (of 41)
+║   • VRAM            : 10.99 GB (weights + KV 0.15 + logits)
+║   • RAM             : 11.00 GB (incl. KV 0.00)
+║   • Reason         : Full GPU: weights 10.78 + KV 0.15 + buffers 0.06 = 10.99 GB vs usable VRAM 20.89 GB
+║   • Speed           : 70.4 tokens/s generation, 2442.6 tokens/s prompt, measured by cluaiz bench
+╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ [CANDIDATES]
+║   • Full GPU         [FITS]     VRAM 10.99 GB | RAM 11.00 GB | weights 10.78 + KV 0.15 + buffers 0.06 = 10.99 GB vs usable VRAM 20.89 GB | 70.4 t/s measured (prompt 2442.6 t/s)
+║   • MoE split        [FITS]     VRAM 10.99 GB | RAM 11.00 GB | attention/shared 1.69 + KV 0.15 + buffers 0.41 on GPU, experts of 0 / 41 layers in RAM (0.00 GB)
+║   • Weights GPU, KV RAM [FITS]     VRAM 10.84 GB | RAM 11.14 GB | weights 10.78 + buffers 0.06 on GPU, KV 0.15 GB in RAM (attention on CPU, slower as the chat grows)
+║   • GPU + RAM split  [FITS]     VRAM 10.76 GB | RAM 11.23 GB | 40 / 41 blocks + output head on GPU (10.76 GB), 1 blocks in RAM
+║   • CPU only         [FITS]     VRAM  0.00 GB | RAM 22.40 GB | weights 21.78 + KV 0.15 + logits 0.47 = 22.40 GB in RAM | 7.0 t/s measured (prompt 31.9 t/s)
+╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ [SETTINGS]
+║   • batch 512 / ubatch 512 | threads 4 / batch 4 | flash attention Auto | KV setting Auto -> used Kv16 | mmap true
+╚════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╝
+
+2026-12-05T09:52:48.419249Z  INFO 🔮 [MTP] Auto: on with the per-answer guard (no measurement for this placement)
+2026-12-05T09:52:48.419377Z  INFO 📊 [Native-Llama] FFI Parameters: n_gpu_layers = -1, load_mode = 1, n_threads = 4, n_threads_batch = 4
+2026-12-05T09:52:48.419383Z  INFO 🧬 [Native-Llama] Loading model: /home/Aryan/r104/models/UD-IQ2_XXS/Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf | ctx: 4096 tokens
+2026-12-05T09:52:52.104206Z  INFO 🧬 [Native-Llama] Starting DNA Discovery for: "/home/Aryan/r104/models/UD-IQ2_XXS"
+2026-12-05T09:52:52.110265Z  INFO 🧠 [Native-Llama] llama.cpp detected native thinking start tag: "<think>"
+2026-12-05T09:52:52.110274Z  INFO 🧠 [Native-Llama] llama.cpp detected native thinking end tag: "</think>"
+2026-12-05T09:52:52.110278Z  INFO 🎯 [Native-Llama] Hardware Handshake: Context Window strictly locked to: 4096 tokens
+2026-12-05T09:52:52.110286Z  INFO 🧠 [Native-Llama] op_offload = 1
+2026-12-05T09:52:52.110290Z  INFO 🧠 [Native-Llama] KV Cache offloaded to dedicated GPU VRAM (Single Source of Truth).
+2026-12-05T09:52:52.110295Z  INFO 🔍 [Native-Llama] Model Header Truth: is_pure_recurrent=false
+2026-12-05T09:52:52.110299Z  INFO ⚡ [Native-Llama] flash_attn_type=-1 (-1 auto, 0 off, 1 on), threads 4/4
+2026-12-05T09:52:52.188948Z  INFO 🔮 [MTP] Drafting up to 3 tokens per step with the model's 1 NextN layer(s)
+2026-12-05T09:52:52.922626Z  INFO 🔍 [EngineHost] VRAM planned 10.99 GB, taken 11.87 GB | n_ctx planned 4096 created 4096 | n_gpu_layers -1 n_cpu_moe 0
+2026-12-05T09:52:52.922798Z  INFO ✅ [EngineHost] Model successfully loaded into unified process space: /home/Aryan/r104/models/UD-IQ2_XXS/Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf
+  placement  Full GPU
+  GPU        10.99 GB: all 41 blocks, output head, KV
+  RAM        11.00 GB: input embeddings
+  context    4,096 tokens | KV F16 on the GPU
+  llama.cpp  -ngl -1 -c 4096 -ctk f16 -ctv f16
+  reason     Full GPU: weights 10.78 + KV 0.15 + buffers 0.06 = 10.99 GB vs usable VRAM 20.89 GB
+running pp512 on Full GPU (3 runs)...
+running tg128 on Full GPU (3 runs)...

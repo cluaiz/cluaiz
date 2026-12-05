@@ -1,0 +1,276 @@
+ Downloading crates ...
+  Downloaded aws-lc-rs v1.19.0
+  Downloaded aws-lc-sys v0.47.0
+  Downloaded dirs v6.0.0
+  Downloaded dirs-sys v0.5.0
+  Downloaded dunce v1.0.5
+  Downloaded fs_extra v1.3.0
+  Downloaded reqwest v0.13.4
+  Downloaded rustls-platform-verifier v0.7.0
+  Downloaded wasm-encoder v0.263.0
+  Downloaded wasmparser v0.263.0
+  Downloaded wat v1.263.0
+  Downloaded wast v263.0.0
+   Compiling dunce v1.0.5
+   Compiling fs_extra v1.3.0
+   Compiling aws-lc-rs v1.19.0
+   Compiling rustls v0.23.46
+   Compiling hyper-util v0.1.20
+   Compiling llama-engine v0.2.0 (/home/Aryan/r104/src/engine/llama)
+   Compiling ort-sys v2.0.0-rc.15
+   Compiling wasm-encoder v0.263.0
+   Compiling aws-lc-sys v0.47.0
+   Compiling dirs-sys v0.5.0
+   Compiling ort v2.0.0-rc.15
+   Compiling dirs v6.0.0
+   Compiling cluaiz-terminal v0.2.0 (/home/Aryan/r104/src/terminal)
+   Compiling wast v263.0.0
+   Compiling axum v0.8.9
+   Compiling wat v1.263.0
+   Compiling cluaiz-automation v0.2.0 (/home/Aryan/r104/src/automation/core)
+   Compiling cluaiz-cep v0.2.0 (/home/Aryan/r104/src/cep)
+   Compiling cluaiz-security v0.2.0 (/home/Aryan/r104/src/security)
+   Compiling cluaiz-hw v0.2.0 (/home/Aryan/r104/src/engine/hardware)
+   Compiling cluaiz-core v0.2.0 (/home/Aryan/r104/src/engine/core)
+   Compiling cluaiz-context v0.2.0 (/home/Aryan/r104/src/context)
+   Compiling rustls-webpki v0.103.16
+   Compiling tokio-rustls v0.26.4
+   Compiling hyper-rustls v0.27.9
+   Compiling reqwest v0.12.28
+   Compiling sqlx-core v0.8.6
+   Compiling cluaiz-models v0.2.0 (/home/Aryan/r104/src/engine/models)
+   Compiling cluaiz-media v0.2.0 (/home/Aryan/r104/src/engine/media)
+   Compiling cluaiz-plan v0.2.0 (/home/Aryan/r104/src/engine/plan)
+   Compiling sqlx-mysql v0.8.6
+   Compiling sqlx-postgres v0.8.6
+   Compiling sqlx-sqlite v0.8.6
+   Compiling sqlx v0.8.6
+   Compiling object_store v0.12.5
+   Compiling mongodb v3.10.2
+   Compiling onnx-engine v0.2.0 (/home/Aryan/r104/src/engine/onnx)
+   Compiling rustls-platform-verifier v0.7.0
+   Compiling reqwest v0.13.4
+   Compiling cluaiz-builder v0.1.0 (/home/Aryan/r104/src/tools/cluaiz-builder)
+warning: unused import: `Path`
+ --> tools/cluaiz-builder/src/local_ci.rs:2:17
+  |
+2 | use std::path::{Path, PathBuf};
+  |                 ^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+   Compiling plugin_testing v0.2.0 (/home/Aryan/r104/src/test/plugin_testing)
+   Compiling cluaiz-agents v0.2.0 (/home/Aryan/r104/src/agents)
+warning: `cluaiz-builder` (bin "cluaiz-builder" test) generated 1 warning (run `cargo fix --bin "cluaiz-builder" -p cluaiz-builder --tests` to apply 1 suggestion)
+warning: llama-engine@0.2.0: 🔩 Found local cached llama.cpp at "/home/Aryan/r104/src/engine/llama/llama.cpp"
+warning: llama-engine@0.2.0: In file included from /home/Aryan/r104/src/engine/llama/llama.cpp/common/jinja/parser.h:4,
+warning: llama-engine@0.2.0:                  from /home/Aryan/r104/src/engine/llama/llama.cpp/common/chat.h:7,
+warning: llama-engine@0.2.0:                  from src/ffi/chat_bridge.cpp:4:
+warning: llama-engine@0.2.0: /home/Aryan/r104/src/engine/llama/llama.cpp/common/jinja/runtime.h:797:20: warning: 'std::string jinja::render_string_parts(const value_string&)' defined but not used [-Wunused-function]
+warning: llama-engine@0.2.0:   797 | static std::string render_string_parts(const value_string & parts) {
+warning: llama-engine@0.2.0:       |                    ^~~~~~~~~~~~~~~~~~~
+warning: llama-engine@0.2.0: In file included from /home/Aryan/r104/src/engine/llama/llama.cpp/common/jinja/parser.h:3:
+warning: llama-engine@0.2.0: /home/Aryan/r104/src/engine/llama/llama.cpp/common/jinja/lexer.h:49:20: warning: 'std::string jinja::type_to_string(token::type)' defined but not used [-Wunused-function]
+warning: llama-engine@0.2.0:    49 | static std::string type_to_string(token::type t) {
+warning: llama-engine@0.2.0:       |                    ^~~~~~~~~~~~~~
+warning: llama-engine@0.2.0: 🧿 [Llama-Engine] Industrial CMake Build Complete.
+   Compiling cluaiz-runtime v0.2.0 (/home/Aryan/r104/src/engine/runtime)
+   Compiling cluaiz-api v0.2.0 (/home/Aryan/r104/src/api)
+   Compiling cluaiz-automation-host v0.2.0 (/home/Aryan/r104/src/automation/host)
+warning: function `ingest` is never used
+  --> api/tests/support/mod.rs:33:14
+   |
+33 | pub async fn ingest(router: &Router, params: Value) -> Result<std::result::Result<Value, Value>> {
+   |              ^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+   Compiling cmd v0.2.0 (/home/Aryan/r104/src/cmd)
+warning: variable does not need to be mutable
+   --> cmd/src/core/bootstrapper.rs:101:17
+    |
+101 |             let mut res = std::fs::copy(src, dest);
+    |                 ----^^^
+    |                 |
+    |                 help: remove this `mut`
+    |
+    = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `e`
+   --> cmd/src/core/bootstrapper.rs:102:24
+    |
+102 |             if let Err(ref e) = res {
+    |                        ^^^^^ help: if this is intentional, prefix it with an underscore: `_e`
+    |
+    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `cep` is never used
+  --> api/tests/support/mod.rs:40:14
+   |
+40 | pub async fn cep(router: &Router, method: &str, params: Value) -> Result<std::result::Result<Value, Value>> {
+   |              ^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `cluaiz-api` (test "cep_tools_contract") generated 1 warning (1 duplicate)
+warning: `cluaiz-api` (test "cep_audio_contract") generated 1 warning
+warning: `cluaiz-api` (test "cep_models_contract") generated 1 warning (1 duplicate)
+warning: function `cep` is never used
+  --> api/tests/support/mod.rs:40:14
+   |
+40 | pub async fn cep(router: &Router, method: &str, params: Value) -> Result<std::result::Result<Value, Value>> {
+   |              ^^^
+
+warning: `cluaiz-api` (test "cep_docs") generated 1 warning (1 duplicate)
+error[E0277]: expected an `FnOnce(&PdfDocument<'_>)` closure, found `&NativeAssets`
+   --> api/../test/media_regression/artifact_acceptance.rs:508:81
+    |
+508 |     let raster = cluaiz_media::documents::pdf_render::with_document(&text_pdf, &assets, |doc| {
+    |                  --------------------------------------------------             ^^^^^^ expected an `FnOnce(&PdfDocument<'_>)` closure, found `&NativeAssets`
+    |                  |
+    |                  required by a bound introduced by this call
+    |
+    = help: the trait `for<'a, 'b> Fn(&'a PdfDocument<'b>)` is not implemented for `NativeAssets`
+    = note: required for `&NativeAssets` to implement `for<'a, 'b> FnOnce(&'a PdfDocument<'b>)`
+note: required by a bound in `with_document`
+   --> engine/media/src/documents/pdf_render.rs:203:18
+    |
+201 | pub fn with_document<T>(
+202 |     bytes: &[u8],
+203 |     action: impl FnOnce(&PdfDocument<'_>) -> Result<T>,
+    |                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ required by this bound in `with_document`
+
+error[E0277]: expected an `FnOnce(&PdfDocument<'_>)` closure, found `NativeAssets`
+   --> api/../test/media_regression/artifact_acceptance.rs:508:80
+    |
+508 |     let raster = cluaiz_media::documents::pdf_render::with_document(&text_pdf, &assets, |doc| {
+    |                  --------------------------------------------------            ^^^^^^^ expected an `FnOnce(&PdfDocument<'_>)` closure, found `NativeAssets`
+    |                  |
+    |                  required by a bound introduced by this call
+    |
+    = help: the trait `for<'a, 'b> FnOnce(&'a PdfDocument<'b>)` is not implemented for `NativeAssets`
+note: required by a bound in `with_document`
+   --> engine/media/src/documents/pdf_render.rs:203:46
+    |
+201 | pub fn with_document<T>(
+202 |     bytes: &[u8],
+203 |     action: impl FnOnce(&PdfDocument<'_>) -> Result<T>,
+    |                                              ^^^^^^^^^ required by this bound in `with_document`
+
+error[E0061]: this function takes 2 arguments but 3 arguments were supplied
+   --> api/../test/media_regression/artifact_acceptance.rs:508:18
+    |
+508 |       let raster = cluaiz_media::documents::pdf_render::with_document(&text_pdf, &assets, |doc| {
+    |  __________________^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^_____________________-
+509 | |         doc.render_page(1, Default::default())
+510 | |     })?;
+    | |_____- unexpected argument #3
+    |
+note: function defined here
+   --> engine/media/src/documents/pdf_render.rs:201:8
+    |
+201 | pub fn with_document<T>(
+    |        ^^^^^^^^^^^^^
+help: remove the extra argument
+    |
+508 -     let raster = cluaiz_media::documents::pdf_render::with_document(&text_pdf, &assets, |doc| {
+509 -         doc.render_page(1, Default::default())
+510 -     })?;
+508 +     let raster = cluaiz_media::documents::pdf_render::with_document(&text_pdf, &assets)?;
+    |
+
+Some errors have detailed explanations: E0061, E0277.
+For more information about an error, try `rustc --explain E0061`.
+error: could not compile `cluaiz-api` (test "artifact_acceptance") due to 3 previous errors
+warning: build failed, waiting for other jobs to finish...
+warning: `cluaiz-api` (test "reasoning_contract") generated 1 warning (1 duplicate)
+warning: `cluaiz-api` (test "cep_fs_contract") generated 1 warning (1 duplicate)
+warning: `cluaiz-api` (test "media_resource_contract") generated 2 warnings (1 duplicate)
+warning: `cluaiz-api` (test "cep_system_contract") generated 1 warning (1 duplicate)
+warning: `cluaiz-api` (test "video_contract") generated 1 warning (1 duplicate)
+warning: `cluaiz-api` (test "ingest_models") generated 1 warning
+warning: `cmd` (bin "cluaiz") generated 2 warnings (run `cargo fix --bin "cluaiz" -p cmd` to apply 2 suggestions)
+warning: unused dependency `sysinfo`
+  --> api/Cargo.toml:37:1
+   |
+37 | sysinfo = "0.33"
+   | ^^^^^^^^^^^^^^^^
+   |
+   = note: `cargo::unused_dependencies` is set to `warn` by default
+help: consider removing the dependency on `sysinfo`
+warning: `cluaiz-api` (manifest) generated 1 warning
+warning: unused dependency `dirs`
+  --> tools/cluaiz-builder/Cargo.toml:11:1
+   |
+11 | dirs = "6.0.0"
+   | ^^^^^^^^^^^^^^
+   |
+   = note: `cargo::unused_dependencies` is set to `warn` by default
+help: consider removing the dependency on `dirs`
+warning: `cluaiz-builder` (manifest) generated 1 warning
+warning: unused dependency `serde_json`
+  --> context/Cargo.toml:10:1
+   |
+10 | serde_json = "1"
+   | ^^^^^^^^^^^^^^^^
+   |
+   = note: `cargo::unused_dependencies` is set to `warn` by default
+help: consider removing the dependency on `serde_json`
+warning: `cluaiz-context` (manifest) generated 1 warning
+warning: unused dependency `memmap2`
+  --> engine/models/Cargo.toml:21:1
+   |
+21 | memmap2 = "0.9"
+   | ^^^^^^^^^^^^^^^
+   |
+   = note: `cargo::unused_dependencies` is set to `warn` by default
+help: consider removing the dependency on `memmap2`
+warning: unused dependency `safetensors`
+  --> engine/models/Cargo.toml:22:1
+   |
+22 | safetensors = "0.8.0"
+   | ^^^^^^^^^^^^^^^^^^^^^
+   |
+help: consider removing the dependency on `safetensors`
+warning: unused dependency `sha2`
+  --> engine/models/Cargo.toml:17:1
+   |
+17 | sha2 = "0.10"
+   | ^^^^^^^^^^^^^
+   |
+help: consider removing the dependency on `sha2`
+help: to still use for development builds, move to `dev-dependencies`
+warning: unused dependency `tokenizers`
+  --> engine/models/Cargo.toml:23:1
+   |
+23 | tokenizers = { version = "0.22.2", default-features = false, features = ["onig"] }
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+help: consider removing the dependency on `tokenizers`
+warning: unused dependency `uuid`
+  --> engine/models/Cargo.toml:18:1
+   |
+18 | uuid = { version = "1", features = ["v4"] }
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+help: consider removing the dependency on `uuid`
+warning: `cluaiz-models` (manifest) generated 5 warnings
+warning: unused dependency `winres`
+  --> cmd/Cargo.toml:55:1
+   |
+55 | winres = "0.1"
+   | ^^^^^^^^^^^^^^
+   |
+   = note: `cargo::unused_dependencies` is set to `warn` by default
+help: consider removing the dependency on `winres`
+warning: `cmd` (manifest) generated 1 warning
+warning: unused dependency `ndarray`
+  --> engine/onnx/Cargo.toml:24:1
+   |
+24 | ndarray = "0.15"
+   | ^^^^^^^^^^^^^^^^
+   |
+   = note: `cargo::unused_dependencies` is set to `warn` by default
+help: consider removing the dependency on `ndarray`
+warning: `onnx-engine` (manifest) generated 1 warning
+rc 101

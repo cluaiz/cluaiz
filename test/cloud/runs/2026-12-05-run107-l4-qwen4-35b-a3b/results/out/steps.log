@@ -1,0 +1,30 @@
+== 2026-12-05T09:33:49Z show
+== 2026-12-05T09:33:53Z regression (run 89 case)
+== 2026-12-05T09:34:13Z dense model (phi-4-mini)
+== 2026-12-05T09:34:32Z Qwen4 full GPU: bench
+== 2026-12-05T09:36:17Z Qwen4 full GPU: context 4096
+== 2026-12-05T09:36:25Z Qwen4 full GPU: context 16384
+== 2026-12-05T09:36:54Z Qwen4 full GPU: context 32768
+== 2026-12-05T09:37:59Z Qwen4 full GPU: serve round 1
+== 2026-12-05T09:41:44Z Qwen4 full GPU: serve round 2
+== 2026-12-05T09:45:37Z Qwen4 full GPU: serve round 3
+== 2026-12-05T09:49:23Z Qwen4 SSD streaming (run 89 limits)
+== 2026-12-05T09:49:44Z Qwen4 CPU only
+== 2026-12-05T09:51:36Z all done
+== 2026-12-05T09:52:47Z Qwen4 full GPU: pp512 at context 4096
+== 2026-12-05T09:53:01Z Qwen4 full GPU: pp512 at context 8192
+== 2026-12-05T09:53:12Z Qwen4 full GPU: pp512 at context 16384
+== 2026-12-05T09:53:24Z Qwen4 full GPU: pp512 at context 32768
+== 2026-12-05T09:53:35Z Qwen3-30B tool call (full GPU)
+== 2026-12-05T09:55:14Z Qwen4 full GPU serve, MTP off
+== 2026-12-05T09:56:34Z regression (run 89 case)
+== 2026-12-05T10:26:18Z Qwen4 SSD streaming (run 89 limits)
+== 2026-12-05T10:53:34Z pass 2 done
+== 2026-12-05T11:02:24Z release 0.2.0 bench, run 89 case
+== 2026-12-05T11:31:53Z cargo test --workspace --release
+== 2026-12-05T12:40:59Z pass 3 done
+== 2026-12-05T12:41:07Z Qwen4 IQ4_XS full GPU: bench (warm page cache after a first load)
+== 2026-12-05T12:43:41Z Qwen4 IQ4_XS full GPU: serve round 1
+== 2026-12-05T12:45:44Z Qwen4 IQ4_XS full GPU: serve round 2
+== 2026-12-05T12:47:45Z Qwen4 IQ4_XS full GPU: serve round 3
+== 2026-12-05T12:49:46Z pass 4 done

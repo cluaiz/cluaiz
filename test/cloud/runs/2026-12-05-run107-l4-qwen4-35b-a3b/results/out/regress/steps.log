@@ -1,0 +1,12 @@
+== 2026-12-05T09:33:53Z machine
+== 2026-12-05T09:33:53Z official llama.cpp
+official llama.cpp 58bd04a 2026-12-01 hexagon : fix F8_E4M3 INF scale handling in matmul epilogue (#33497)
+version: 1.1.0-dev (build 1, commit 58bd04a)
+cluaiz 0.2.0 (alpha)
+== 2026-12-05T09:33:53Z model and homes
+model /home/Aryan/r89/base/models/chat/qwen3-30b-a3b-instruct-2507-gguf-Q4_K_M/Qwen3-30B-A3B-Instruct-2507-Q4_K_M.gguf on nvme0n1p1
+16K	/home/Aryan/r104/homesA/base
+== 2026-12-05T09:33:53Z VRAM hog
+0 MiB
+python3: can't open file '/home/Aryan/r104/src/test/cloud/remote/ssd_prefetch/vram_hog.py': [Errno 2] No such file or directory
+== 2026-12-05T09:34:13Z vram_hog stopped: /home/Aryan/r104/out/regress/hog.log

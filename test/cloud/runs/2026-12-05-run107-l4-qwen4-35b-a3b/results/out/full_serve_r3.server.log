@@ -1,0 +1,1880 @@
+2026-12-05T09:45:38.901042Z  INFO 🛠️ Initializing Tools Engine (Registry & Governance)...
+2026-12-05T09:45:38.969087Z  INFO ⚡ NVIDIA GPU hardware acceleration verified.
+2026-12-05T09:45:39.687125Z  INFO NVIDIA CUDA + cuDNN 9 runtime libraries not installed yet; ONNX models run without CUDA until they are (run `cluaiz calibrate` to install them now)
+2026-12-05T09:45:39.687230Z DEBUG ℹ️ [cluaiz] Running from workspace binary; global deployment available via dev-sync.
+Starting the Cluaiz API server on http://localhost:8011 ...
+2026-12-05T09:45:39.693476Z  INFO 🔒 [Auth] Initialized local session secret at /home/Aryan/r104/homes2/r3/session.token
+2026-12-05T09:45:40.789208Z DEBUG [llama.cpp] ggml_cuda_init: found 1 CUDA devices (Total VRAM: 22614 MiB):
+2026-12-05T09:45:40.803993Z DEBUG [llama.cpp] Device 0: NVIDIA L4, compute capability 8.9, VMM: yes, VRAM: 22614 MiB
+2026-12-05T09:45:40.807820Z DEBUG [llama.cpp] load_backend: loaded CUDA backend from /home/Aryan/r104/src/target/release/libggml-cuda.so
+2026-12-05T09:45:40.863707Z DEBUG [llama.cpp] load_backend: loaded CPU backend from /home/Aryan/r104/src/target/release/libggml-cpu-cascadelake.so
+2026-12-05T09:45:40.864693Z  INFO 🧩 [Llama-Engine] Backends loaded; GPU offload available
+2026-12-05T09:45:40.919891Z  INFO 🌐 Cluaiz API Server running on http://127.0.0.1:8011
+2026-12-05T09:45:42.073506Z  INFO 
+╔════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╗
+║                                           CLUAIZ RESOURCE EXECUTION PLAN                                           ║
+╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ [MODEL]
+║   • Model ID        : qwen4-35b-a3b-gguf-UD-IQ2_XXS
+║   • Architecture    : qwen4exp | 41 layers | heads 16 | KV heads 2 | head size K 256 / V 256 | 256 experts, 8 active | experts 9.09 GB | hybrid: 11 attention layers with a KV cache, 30 linear-attention layers with a 2.2 MB state
+║   • Weights         : file 23.40 GB (as Hugging Face counts it) | input embeddings 11.00 GB (always CPU) | output head 0.33 GB | vocab 248320
+╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ [CONTEXT]
+║   • Native limit    : 1048576 tokens
+║   • Active context  : 16384 tokens, KV Kv16 (Auto: 16384 tokens, KV Kv16, buffer 1.19 GB)
+╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ [HARDWARE]
+║   • GPU             : NVIDIA L4 | free 22.08 of 22.49 GB | buffer kept free 1.19 GB (measured: GPU pool +1.04 GB + 0.15 GB reserve (GPU used by nothing else); estimate corrected by llama.cpp's dry run -0.41 GB)
+║   • RAM             : free 30.21 of 31.35 GB | Cluaiz may use 28.65 GB
+╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ [PLACEMENT]
+║   • Mode            : Full GPU
+║   • llama.cpp       : n_gpu_layers = -1 | n_cpu_moe = 0 | n_ctx = 16384 | KV Kv16 | offload_kqv = 1 | op_offload = 1
+║   • Blocks          : 41 on GPU, 0 in RAM (of 41)
+║   • VRAM            : 11.25 GB (weights + KV 0.41 + logits)
+║   • RAM             : 11.00 GB (incl. KV 0.00)
+║   • Reason         : Full GPU: weights 10.78 + KV 0.41 + buffers 0.06 = 11.25 GB vs usable VRAM 20.89 GB
+║   • Speed           : 67.4 tokens/s generation, 437.3 tokens/s prompt, measured by cluaiz bench
+╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ [CANDIDATES]
+║   • Full GPU         [FITS]     VRAM 11.25 GB | RAM 11.00 GB | weights 10.78 + KV 0.41 + buffers 0.06 = 11.25 GB vs usable VRAM 20.89 GB | 67.4 t/s measured (prompt 437.3 t/s)
+║   • MoE split        [FITS]     VRAM 11.25 GB | RAM 11.00 GB | attention/shared 1.69 + KV 0.41 + buffers 0.41 on GPU, experts of 0 / 41 layers in RAM (0.00 GB)
+║   • GPU + RAM split  [FITS]     VRAM 11.02 GB | RAM 11.23 GB | 40 / 41 blocks + output head on GPU (11.02 GB), 1 blocks in RAM
+║   • CPU only         [FITS]     VRAM  0.00 GB | RAM 22.66 GB | weights 21.78 + KV 0.41 + logits 0.47 = 22.66 GB in RAM
+╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ [SETTINGS]
+║   • batch 512 / ubatch 512 | threads 4 / batch 4 | flash attention Auto | KV setting Auto -> used Kv16 | mmap true
+╚════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╝
+
+2026-12-05T09:45:42.075215Z  INFO 🔮 [MTP] Auto: on with the per-answer guard (no measurement for this placement)
+2026-12-05T09:45:42.075349Z DEBUG 🆘 [MEMORY TRACE: 1. BEFORE MODEL LOAD] Free RAM: 30.21 GB / 31.35 GB
+2026-12-05T09:45:42.075355Z  INFO 📊 [Native-Llama] FFI Parameters: n_gpu_layers = -1, load_mode = 1, n_threads = 4, n_threads_batch = 4
+2026-12-05T09:45:42.075360Z  INFO 🧬 [Native-Llama] Loading model: /home/Aryan/r104/models/UD-IQ2_XXS/Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf | ctx: 16384 tokens
+2026-12-05T09:45:42.174647Z DEBUG [llama.cpp] llama_model_loader: additional 1 GGUFs metadata loaded.
+2026-12-05T09:45:42.174662Z DEBUG [llama.cpp] llama_model_loader: loaded meta data with 70 key-value pairs and 912 tensors from /home/Aryan/r104/models/UD-IQ2_XXS/Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf (version GGUF V3 (latest))
+2026-12-05T09:45:42.174729Z DEBUG [llama.cpp] llama_model_loader: Dumping metadata keys/values. Note: KV overrides do not apply in this output.
+2026-12-05T09:45:42.175564Z DEBUG [llama.cpp] llama_model_loader: - type  f32:  335 tensors
+2026-12-05T09:45:42.175576Z DEBUG [llama.cpp] llama_model_loader: - type  f16:    1 tensors
+2026-12-05T09:45:42.175580Z DEBUG [llama.cpp] llama_model_loader: - type q8_0:  232 tensors
+2026-12-05T09:45:42.175584Z DEBUG [llama.cpp] llama_model_loader: - type q4_K:  127 tensors
+2026-12-05T09:45:42.175589Z DEBUG [llama.cpp] llama_model_loader: - type q5_K:    1 tensors
+2026-12-05T09:45:42.175593Z DEBUG [llama.cpp] llama_model_loader: - type q6_K:   70 tensors
+2026-12-05T09:45:42.175597Z DEBUG [llama.cpp] llama_model_loader: - type iq2_xxs:   48 tensors
+2026-12-05T09:45:42.175604Z DEBUG [llama.cpp] llama_model_loader: - type iq2_xs:   40 tensors
+2026-12-05T09:45:42.175608Z DEBUG [llama.cpp] llama_model_loader: - type iq3_xxs:    8 tensors
+2026-12-05T09:45:42.175612Z DEBUG [llama.cpp] llama_model_loader: - type iq4_nl:    2 tensors
+2026-12-05T09:45:42.175616Z DEBUG [llama.cpp] llama_model_loader: - type iq2_s:   24 tensors
+2026-12-05T09:45:42.175620Z DEBUG [llama.cpp] llama_model_loader: - type bf16:   24 tensors
+2026-12-05T09:45:42.175627Z DEBUG [llama.cpp] print_info: file format = GGUF V3 (latest)
+2026-12-05T09:45:42.175632Z DEBUG [llama.cpp] print_info: file type   = IQ2_XXS - 2.0625 bpw
+2026-12-05T09:45:42.175638Z DEBUG [llama.cpp] print_info: file size   = 21.78 GiB (3.32 BPW)
+2026-12-05T09:45:42.302000Z DEBUG [llama.cpp] llama_prepare_model_devices: using device CUDA0 (NVIDIA L4) (0000:00:03.0) - 22422 MiB free
+2026-12-05T09:45:42.466443Z DEBUG [llama.cpp] init_tokenizer: initializing tokenizer for type 2
+2026-12-05T09:45:42.492016Z DEBUG [llama.cpp] load: 0 unused tokens
+2026-12-05T09:45:42.492042Z DEBUG [llama.cpp] load: control token: 248075 '<tts_text_bos_single>' is not marked as EOG
+2026-12-05T09:45:42.492047Z DEBUG [llama.cpp] load: control token: 248074 '<tts_text_eod>' is not marked as EOG
+2026-12-05T09:45:42.492051Z DEBUG [llama.cpp] load: control token: 248070 '<|audio_start|>' is not marked as EOG
+2026-12-05T09:45:42.492056Z DEBUG [llama.cpp] load: control token: 248069 '</think>' is not marked as EOG
+2026-12-05T09:45:42.492061Z DEBUG [llama.cpp] load: control token: 248062 '<|fim_suffix|>' is not marked as EOG
+2026-12-05T09:45:42.492066Z DEBUG [llama.cpp] load: control token: 248058 '<tool_call>' is not marked as EOG
+2026-12-05T09:45:42.492070Z DEBUG [llama.cpp] load: control token: 248056 '<|image_pad|>' is not marked as EOG
+2026-12-05T09:45:42.492075Z DEBUG [llama.cpp] load: control token: 248054 '<|vision_end|>' is not marked as EOG
+2026-12-05T09:45:42.492079Z DEBUG [llama.cpp] load: control token: 248053 '<|vision_start|>' is not marked as EOG
+2026-12-05T09:45:42.492085Z DEBUG [llama.cpp] load: control token: 248045 '<|im_start|>' is not marked as EOG
+2026-12-05T09:45:42.492744Z DEBUG [llama.cpp] load: control token: 248073 '<tts_text_bos>' is not marked as EOG
+2026-12-05T09:45:42.492762Z DEBUG [llama.cpp] load: control token: 248055 '<|vision_pad|>' is not marked as EOG
+2026-12-05T09:45:42.492826Z DEBUG [llama.cpp] load: control token: 248066 '<tool_response>' is not marked as EOG
+2026-12-05T09:45:42.493132Z DEBUG [llama.cpp] load: control token: 248049 '<|box_start|>' is not marked as EOG
+2026-12-05T09:45:42.499446Z DEBUG [llama.cpp] load: control token: 248052 '<|quad_end|>' is not marked as EOG
+2026-12-05T09:45:42.501547Z DEBUG [llama.cpp] load: control token: 248076 '<|audio_pad|>' is not marked as EOG
+2026-12-05T09:45:42.501638Z DEBUG [llama.cpp] load: control token: 248059 '</tool_call>' is not marked as EOG
+2026-12-05T09:45:42.503710Z DEBUG [llama.cpp] load: control token: 248060 '<|fim_prefix|>' is not marked as EOG
+2026-12-05T09:45:42.505629Z DEBUG [llama.cpp] load: control token: 248051 '<|quad_start|>' is not marked as EOG
+2026-12-05T09:45:42.508069Z DEBUG [llama.cpp] load: control token: 248072 '<tts_pad>' is not marked as EOG
+2026-12-05T09:45:42.512335Z DEBUG [llama.cpp] load: control token: 248071 '<|audio_end|>' is not marked as EOG
+2026-12-05T09:45:42.513228Z DEBUG [llama.cpp] load: control token: 248050 '<|box_end|>' is not marked as EOG
+2026-12-05T09:45:42.514150Z DEBUG [llama.cpp] load: control token: 248068 '<think>' is not marked as EOG
+2026-12-05T09:45:42.519426Z DEBUG [llama.cpp] load: control token: 248061 '<|fim_middle|>' is not marked as EOG
+2026-12-05T09:45:42.520451Z DEBUG [llama.cpp] load: control token: 248057 '<|video_pad|>' is not marked as EOG
+2026-12-05T09:45:42.521016Z DEBUG [llama.cpp] load: control token: 248067 '</tool_response>' is not marked as EOG
+2026-12-05T09:45:42.522430Z DEBUG [llama.cpp] load: control token: 248048 '<|object_ref_end|>' is not marked as EOG
+2026-12-05T09:45:42.522747Z DEBUG [llama.cpp] load: control token: 248047 '<|object_ref_start|>' is not marked as EOG
+2026-12-05T09:45:42.530008Z DEBUG [llama.cpp] load: printing all EOG tokens:
+2026-12-05T09:45:42.530014Z DEBUG [llama.cpp] load:   - 248044 ('<|endoftext|>')
+2026-12-05T09:45:42.530020Z DEBUG [llama.cpp] load:   - 248046 ('<|im_end|>')
+2026-12-05T09:45:42.530024Z DEBUG [llama.cpp] load:   - 248063 ('<|fim_pad|>')
+2026-12-05T09:45:42.530028Z DEBUG [llama.cpp] load:   - 248064 ('<|repo_name|>')
+2026-12-05T09:45:42.530033Z DEBUG [llama.cpp] load:   - 248065 ('<|file_sep|>')
+2026-12-05T09:45:42.530737Z DEBUG [llama.cpp] load: special tokens cache size = 33
+2026-12-05T09:45:42.578941Z DEBUG [llama.cpp] load: token to piece cache size = 1.7581 MB
+2026-12-05T09:45:42.578977Z DEBUG [llama.cpp] print_info: arch                  = qwen4exp
+2026-12-05T09:45:42.578983Z DEBUG [llama.cpp] print_info: vocab_only            = 0
+2026-12-05T09:45:42.578988Z DEBUG [llama.cpp] print_info: no_alloc              = 0
+2026-12-05T09:45:42.578993Z DEBUG [llama.cpp] print_info: n_ctx_train           = 1048576
+2026-12-05T09:45:42.578998Z DEBUG [llama.cpp] print_info: n_embd_inp            = 2048
+2026-12-05T09:45:42.579002Z DEBUG [llama.cpp] print_info: n_embd                = 2048
+2026-12-05T09:45:42.579008Z DEBUG [llama.cpp] print_info: n_embd_out            = 8192
+2026-12-05T09:45:42.579013Z DEBUG [llama.cpp] print_info: n_layer               = 40
+2026-12-05T09:45:42.579017Z DEBUG [llama.cpp] print_info: n_layer_all           = 41
+2026-12-05T09:45:42.580066Z DEBUG [llama.cpp] print_info: n_head                = 16
+2026-12-05T09:45:42.580074Z DEBUG [llama.cpp] print_info: n_head_kv             = 2
+2026-12-05T09:45:42.580085Z DEBUG [llama.cpp] print_info: n_rot                 = 64
+2026-12-05T09:45:42.580090Z DEBUG [llama.cpp] print_info: n_swa                 = 0
+2026-12-05T09:45:42.580096Z DEBUG [llama.cpp] print_info: is_swa_any            = 0
+2026-12-05T09:45:42.580100Z DEBUG [llama.cpp] print_info: non_causal_type       = 0
+2026-12-05T09:45:42.580104Z DEBUG [llama.cpp] print_info: n_embd_head_k         = 256
+2026-12-05T09:45:42.580109Z DEBUG [llama.cpp] print_info: n_embd_head_v         = 256
+2026-12-05T09:45:42.580115Z DEBUG [llama.cpp] print_info: n_gqa                 = 8
+2026-12-05T09:45:42.580125Z DEBUG [llama.cpp] print_info: n_embd_k_gqa          = 512
+2026-12-05T09:45:42.580132Z DEBUG [llama.cpp] print_info: n_embd_v_gqa          = 512
+2026-12-05T09:45:42.580138Z DEBUG [llama.cpp] print_info: f_norm_eps            = 0.0e+00
+2026-12-05T09:45:42.580143Z DEBUG [llama.cpp] print_info: f_norm_rms_eps        = 1.0e-06
+2026-12-05T09:45:42.580147Z DEBUG [llama.cpp] print_info: f_clamp_kqv           = 0.0e+00
+2026-12-05T09:45:42.580151Z DEBUG [llama.cpp] print_info: f_max_alibi_bias      = 0.0e+00
+2026-12-05T09:45:42.580156Z DEBUG [llama.cpp] print_info: f_logit_scale         = 0.0e+00
+2026-12-05T09:45:42.580160Z DEBUG [llama.cpp] print_info: f_attn_scale          = 0.0e+00
+2026-12-05T09:45:42.580164Z DEBUG [llama.cpp] print_info: f_attn_value_scale    = 0.0000
+2026-12-05T09:45:42.580171Z DEBUG [llama.cpp] print_info: n_ff                  = 0
+2026-12-05T09:45:42.580175Z DEBUG [llama.cpp] print_info: n_expert              = 256
+2026-12-05T09:45:42.580180Z DEBUG [llama.cpp] print_info: n_expert_used         = 8
+2026-12-05T09:45:42.580184Z DEBUG [llama.cpp] print_info: n_expert_groups       = 0
+2026-12-05T09:45:42.580188Z DEBUG [llama.cpp] print_info: n_group_used          = 0
+2026-12-05T09:45:42.580192Z DEBUG [llama.cpp] print_info: causal attn           = 1
+2026-12-05T09:45:42.580196Z DEBUG [llama.cpp] print_info: pooling type          = -1
+2026-12-05T09:45:42.580200Z DEBUG [llama.cpp] print_info: rope type             = 40
+2026-12-05T09:45:42.580204Z DEBUG [llama.cpp] print_info: rope scaling          = linear
+2026-12-05T09:45:42.580209Z DEBUG [llama.cpp] print_info: freq_base_train       = 10000000.0
+2026-12-05T09:45:42.580214Z DEBUG [llama.cpp] print_info: freq_scale_train      = 1
+2026-12-05T09:45:42.580218Z DEBUG [llama.cpp] print_info: n_ctx_orig_yarn       = 1048576
+2026-12-05T09:45:42.580226Z DEBUG [llama.cpp] print_info: rope_yarn_log_mul     = 0.0000
+2026-12-05T09:45:42.580230Z DEBUG [llama.cpp] print_info: rope_finetuned        = unknown
+2026-12-05T09:45:42.580234Z DEBUG [llama.cpp] print_info: mrope sections        = [11, 11, 10, 0]
+2026-12-05T09:45:42.580239Z DEBUG [llama.cpp] print_info: model type            = 35B.A3B
+2026-12-05T09:45:42.580244Z DEBUG [llama.cpp] print_info: model params          = 56.38 B
+2026-12-05T09:45:42.580249Z DEBUG [llama.cpp] print_info: general.name          = Qwen4-35B-A3B
+2026-12-05T09:45:42.580257Z DEBUG [llama.cpp] print_info: vocab type            = BPE
+2026-12-05T09:45:42.580263Z DEBUG [llama.cpp] print_info: n_vocab               = 248320
+2026-12-05T09:45:42.580269Z DEBUG [llama.cpp] print_info: n_merges              = 247587
+2026-12-05T09:45:42.580274Z DEBUG [llama.cpp] print_info: BOS token             = 11 ','
+2026-12-05T09:45:42.580278Z DEBUG [llama.cpp] print_info: EOS token             = 248046 '<|im_end|>'
+2026-12-05T09:45:42.580282Z DEBUG [llama.cpp] print_info: EOT token             = 248046 '<|im_end|>'
+2026-12-05T09:45:42.580286Z DEBUG [llama.cpp] print_info: PAD token             = 248044 '<|endoftext|>'
+2026-12-05T09:45:42.580291Z DEBUG [llama.cpp] print_info: LF token              = 198 'Ċ'
+2026-12-05T09:45:42.580295Z DEBUG [llama.cpp] print_info: FIM PRE token         = 248060 '<|fim_prefix|>'
+2026-12-05T09:45:42.580299Z DEBUG [llama.cpp] print_info: FIM SUF token         = 248062 '<|fim_suffix|>'
+2026-12-05T09:45:42.580303Z DEBUG [llama.cpp] print_info: FIM MID token         = 248061 '<|fim_middle|>'
+2026-12-05T09:45:42.580307Z DEBUG [llama.cpp] print_info: FIM PAD token         = 248063 '<|fim_pad|>'
+2026-12-05T09:45:42.580312Z DEBUG [llama.cpp] print_info: FIM REP token         = 248064 '<|repo_name|>'
+2026-12-05T09:45:42.580316Z DEBUG [llama.cpp] print_info: FIM SEP token         = 248065 '<|file_sep|>'
+2026-12-05T09:45:42.580320Z DEBUG [llama.cpp] print_info: EOG token             = 248044 '<|endoftext|>'
+2026-12-05T09:45:42.580325Z DEBUG [llama.cpp] print_info: EOG token             = 248046 '<|im_end|>'
+2026-12-05T09:45:42.580329Z DEBUG [llama.cpp] print_info: EOG token             = 248063 '<|fim_pad|>'
+2026-12-05T09:45:42.580333Z DEBUG [llama.cpp] print_info: EOG token             = 248064 '<|repo_name|>'
+2026-12-05T09:45:42.580337Z DEBUG [llama.cpp] print_info: EOG token             = 248065 '<|file_sep|>'
+2026-12-05T09:45:42.580342Z DEBUG [llama.cpp] print_info: max token length      = 256
+2026-12-05T09:45:42.580350Z DEBUG [llama.cpp] load_tensors: loading model tensors, this can take a while... (load_mode = mmap)
+2026-12-05T09:45:42.583599Z DEBUG [llama.cpp] add: tensor per_layer_token_embd.weight (size = 10986 MiB) lazy read enabled
+2026-12-05T09:45:42.604718Z DEBUG [llama.cpp] done_getting_tensors: tensor 'token_embd.weight' (iq4_nl) (and 0 others) cannot be used with preferred buffer type CUDA_Host, using CPU instead
+2026-12-05T09:45:42.604762Z DEBUG [llama.cpp] load_tensors: enabling prefetch for 'per_layer_token_embd.weight'
+2026-12-05T09:46:37.892493Z DEBUG [llama.cpp] load_tensors: offloading output layer to GPU
+2026-12-05T09:46:37.892507Z DEBUG [llama.cpp] load_tensors: offloading 40 repeating layers to GPU
+2026-12-05T09:46:37.892514Z DEBUG [llama.cpp] load_tensors: offloaded 42/42 layers to GPU
+2026-12-05T09:46:37.892534Z DEBUG [llama.cpp] load_tensors:        CUDA0 model buffer size = 11043.05 MiB
+2026-12-05T09:46:40.593179Z DEBUG 🆘 [MEMORY TRACE: 2. AFTER MODEL LOAD] Free RAM: 30.01 GB / 31.35 GB
+2026-12-05T09:46:40.593207Z  INFO 🧬 [Native-Llama] Starting DNA Discovery for: "/home/Aryan/r104/models/UD-IQ2_XXS"
+2026-12-05T09:46:40.613779Z  INFO 🧠 [Native-Llama] llama.cpp detected native thinking start tag: "<think>"
+2026-12-05T09:46:40.613787Z  INFO 🧠 [Native-Llama] llama.cpp detected native thinking end tag: "</think>"
+2026-12-05T09:46:40.613802Z  INFO 🎯 [Native-Llama] Hardware Handshake: Context Window strictly locked to: 16384 tokens
+2026-12-05T09:46:40.613826Z  INFO 🧠 [Native-Llama] op_offload = 1
+2026-12-05T09:46:40.613830Z  INFO 🧠 [Native-Llama] KV Cache offloaded to dedicated GPU VRAM (Single Source of Truth).
+2026-12-05T09:46:40.613843Z  INFO 🔍 [Native-Llama] Model Header Truth: is_pure_recurrent=false
+2026-12-05T09:46:40.613847Z  INFO ⚡ [Native-Llama] flash_attn_type=-1 (-1 auto, 0 off, 1 on), threads 4/4
+2026-12-05T09:46:40.613942Z DEBUG 🆘 [MEMORY TRACE: 4. BEFORE CONTEXT CREATION] Free RAM: 30.01 GB / 31.35 GB
+2026-12-05T09:46:40.614043Z DEBUG [llama.cpp] llama_context: constructing llama_context
+2026-12-05T09:46:40.614085Z DEBUG [llama.cpp] llama_context: n_seq_max             = 1
+2026-12-05T09:46:40.614091Z DEBUG [llama.cpp] llama_context: n_ctx                 = 16384
+2026-12-05T09:46:40.614097Z DEBUG [llama.cpp] llama_context: n_ctx_seq             = 16384
+2026-12-05T09:46:40.614101Z DEBUG [llama.cpp] llama_context: n_batch               = 512
+2026-12-05T09:46:40.614105Z DEBUG [llama.cpp] llama_context: n_ubatch              = 512
+2026-12-05T09:46:40.614109Z DEBUG [llama.cpp] llama_context: causal_attn           = 1
+2026-12-05T09:46:40.614115Z DEBUG [llama.cpp] llama_context: flash_attn            = auto
+2026-12-05T09:46:40.614119Z DEBUG [llama.cpp] llama_context: kv_unified            = false
+2026-12-05T09:46:40.614127Z DEBUG [llama.cpp] llama_context: freq_base             = 10000000.0
+2026-12-05T09:46:40.614132Z DEBUG [llama.cpp] llama_context: freq_scale            = 1
+2026-12-05T09:46:40.614136Z DEBUG [llama.cpp] llama_context: n_rs_seq              = 3
+2026-12-05T09:46:40.614140Z DEBUG [llama.cpp] llama_context: rs_replay             = true
+2026-12-05T09:46:40.614144Z DEBUG [llama.cpp] llama_context: n_outputs_max         = 512
+2026-12-05T09:46:40.614148Z DEBUG [llama.cpp] llama_context: n_outputs_max_per_seq = 1
+2026-12-05T09:46:40.614153Z DEBUG [llama.cpp] llama_context: n_ctx_seq (16384) < n_ctx_train (1048576) -- the full capacity of the model will not be utilized
+2026-12-05T09:46:40.615355Z DEBUG [llama.cpp] set_abort_callback: call
+2026-12-05T09:46:40.617383Z DEBUG [llama.cpp] llama_context:  CUDA_Host  output buffer size =     0.95 MiB
+2026-12-05T09:46:40.620969Z DEBUG [llama.cpp] llama_kv_cache:      CUDA0 KV buffer size =   320.00 MiB
+2026-12-05T09:46:40.621047Z DEBUG [llama.cpp] llama_kv_cache: size =  320.00 MiB ( 16384 cells,  10 layers,  1/1 seqs), K (f16):  160.00 MiB, V (f16):  160.00 MiB
+2026-12-05T09:46:40.621053Z DEBUG [llama.cpp] llama_kv_cache: n_rot_k = 0, n_embd_head_k_all = 256
+2026-12-05T09:46:40.621058Z DEBUG [llama.cpp] llama_kv_cache: n_rot_v = 0, n_embd_head_k_all = 256
+2026-12-05T09:46:40.621071Z DEBUG [llama.cpp] llama_memory_recurrent, layer   0: dev = CUDA0
+2026-12-05T09:46:40.621083Z DEBUG [llama.cpp] llama_memory_recurrent, layer   1: dev = CUDA0
+2026-12-05T09:46:40.621089Z DEBUG [llama.cpp] llama_memory_recurrent, layer   2: dev = CUDA0
+2026-12-05T09:46:40.621094Z DEBUG [llama.cpp] llama_memory_recurrent: layer   3: skipped
+2026-12-05T09:46:40.621098Z DEBUG [llama.cpp] llama_memory_recurrent, layer   4: dev = CUDA0
+2026-12-05T09:46:40.621109Z DEBUG [llama.cpp] llama_memory_recurrent, layer   5: dev = CUDA0
+2026-12-05T09:46:40.621114Z DEBUG [llama.cpp] llama_memory_recurrent, layer   6: dev = CUDA0
+2026-12-05T09:46:40.621119Z DEBUG [llama.cpp] llama_memory_recurrent: layer   7: skipped
+2026-12-05T09:46:40.621124Z DEBUG [llama.cpp] llama_memory_recurrent, layer   8: dev = CUDA0
+2026-12-05T09:46:40.621129Z DEBUG [llama.cpp] llama_memory_recurrent, layer   9: dev = CUDA0
+2026-12-05T09:46:40.621134Z DEBUG [llama.cpp] llama_memory_recurrent, layer  10: dev = CUDA0
+2026-12-05T09:46:40.621139Z DEBUG [llama.cpp] llama_memory_recurrent: layer  11: skipped
+2026-12-05T09:46:40.621143Z DEBUG [llama.cpp] llama_memory_recurrent, layer  12: dev = CUDA0
+2026-12-05T09:46:40.621148Z DEBUG [llama.cpp] llama_memory_recurrent, layer  13: dev = CUDA0
+2026-12-05T09:46:40.621154Z DEBUG [llama.cpp] llama_memory_recurrent, layer  14: dev = CUDA0
+2026-12-05T09:46:40.621159Z DEBUG [llama.cpp] llama_memory_recurrent: layer  15: skipped
+2026-12-05T09:46:40.621166Z DEBUG [llama.cpp] llama_memory_recurrent, layer  16: dev = CUDA0
+2026-12-05T09:46:40.621171Z DEBUG [llama.cpp] llama_memory_recurrent, layer  17: dev = CUDA0
+2026-12-05T09:46:40.621176Z DEBUG [llama.cpp] llama_memory_recurrent, layer  18: dev = CUDA0
+2026-12-05T09:46:40.621181Z DEBUG [llama.cpp] llama_memory_recurrent: layer  19: skipped
+2026-12-05T09:46:40.621185Z DEBUG [llama.cpp] llama_memory_recurrent, layer  20: dev = CUDA0
+2026-12-05T09:46:40.621190Z DEBUG [llama.cpp] llama_memory_recurrent, layer  21: dev = CUDA0
+2026-12-05T09:46:40.621195Z DEBUG [llama.cpp] llama_memory_recurrent, layer  22: dev = CUDA0
+2026-12-05T09:46:40.621200Z DEBUG [llama.cpp] llama_memory_recurrent: layer  23: skipped
+2026-12-05T09:46:40.621204Z DEBUG [llama.cpp] llama_memory_recurrent, layer  24: dev = CUDA0
+2026-12-05T09:46:40.621209Z DEBUG [llama.cpp] llama_memory_recurrent, layer  25: dev = CUDA0
+2026-12-05T09:46:40.621214Z DEBUG [llama.cpp] llama_memory_recurrent, layer  26: dev = CUDA0
+2026-12-05T09:46:40.621219Z DEBUG [llama.cpp] llama_memory_recurrent: layer  27: skipped
+2026-12-05T09:46:40.621223Z DEBUG [llama.cpp] llama_memory_recurrent, layer  28: dev = CUDA0
+2026-12-05T09:46:40.621228Z DEBUG [llama.cpp] llama_memory_recurrent, layer  29: dev = CUDA0
+2026-12-05T09:46:40.621233Z DEBUG [llama.cpp] llama_memory_recurrent, layer  30: dev = CUDA0
+2026-12-05T09:46:40.621238Z DEBUG [llama.cpp] llama_memory_recurrent: layer  31: skipped
+2026-12-05T09:46:40.621242Z DEBUG [llama.cpp] llama_memory_recurrent, layer  32: dev = CUDA0
+2026-12-05T09:46:40.621248Z DEBUG [llama.cpp] llama_memory_recurrent, layer  33: dev = CUDA0
+2026-12-05T09:46:40.621252Z DEBUG [llama.cpp] llama_memory_recurrent, layer  34: dev = CUDA0
+2026-12-05T09:46:40.621258Z DEBUG [llama.cpp] llama_memory_recurrent: layer  35: skipped
+2026-12-05T09:46:40.621262Z DEBUG [llama.cpp] llama_memory_recurrent, layer  36: dev = CUDA0
+2026-12-05T09:46:40.621267Z DEBUG [llama.cpp] llama_memory_recurrent, layer  37: dev = CUDA0
+2026-12-05T09:46:40.621272Z DEBUG [llama.cpp] llama_memory_recurrent, layer  38: dev = CUDA0
+2026-12-05T09:46:40.621279Z DEBUG [llama.cpp] llama_memory_recurrent: layer  39: skipped
+2026-12-05T09:46:40.621788Z DEBUG [llama.cpp] llama_memory_recurrent:      CUDA0 RS buffer size =    69.81 MiB
+2026-12-05T09:46:40.621806Z DEBUG [llama.cpp] llama_memory_recurrent: size =   69.81 MiB (     1 cells,  40 layers,  1 seqs  3 rs_seq replay), R (f32):    6.56 MiB, S (f32):   62.84 MiB, P (f32):    0.41 MiB
+2026-12-05T09:46:40.621821Z DEBUG [llama.cpp] operator(): creating indexer KV cache, size = 16384 cells
+2026-12-05T09:46:40.622511Z DEBUG [llama.cpp] llama_kv_cache:      CUDA0 KV buffer size =    80.00 MiB
+2026-12-05T09:46:40.622519Z DEBUG [llama.cpp] llama_kv_cache: size =   80.00 MiB ( 16384 cells,  10 layers,  1/1 seqs), K (f16):   80.00 MiB, V (f16):    0.00 MiB
+2026-12-05T09:46:40.622524Z DEBUG [llama.cpp] llama_kv_cache: n_rot_k = 0, n_embd_head_k_all = 256
+2026-12-05T09:46:40.622529Z DEBUG [llama.cpp] llama_kv_cache: n_rot_v = 0, n_embd_head_k_all = 0
+2026-12-05T09:46:40.622535Z DEBUG [llama.cpp] llama_context: enumerating backends
+2026-12-05T09:46:40.622546Z DEBUG [llama.cpp] llama_context: backend_ptrs.size() = 2
+2026-12-05T09:46:40.622552Z DEBUG [llama.cpp] sched_reserve: reserving ...
+2026-12-05T09:46:40.622598Z DEBUG [llama.cpp] sched_reserve: max_nodes = 29184
+2026-12-05T09:46:40.623758Z DEBUG [llama.cpp] sched_reserve: reserving full memory module
+2026-12-05T09:46:40.623792Z DEBUG [llama.cpp] sched_reserve: worst-case: n_tokens = 512, n_seqs = 1, n_outputs = 1
+2026-12-05T09:46:40.623800Z DEBUG [llama.cpp] graph_reserve: reserving a graph for ubatch with n_tokens =    1, n_seqs =  1, n_outputs =    1
+2026-12-05T09:46:40.634841Z DEBUG [llama.cpp] resolve_fused_ops: Flash Attention enabled
+2026-12-05T09:46:40.634848Z DEBUG [llama.cpp] resolve_fused_ops: resolving fused DeepSeek V4 HC support:
+2026-12-05T09:46:40.634853Z DEBUG [llama.cpp] graph_reserve: reserving a graph for ubatch with n_tokens =    1, n_seqs =  1, n_outputs =    1
+2026-12-05T09:46:40.638757Z DEBUG [llama.cpp] resolve_fused_ops: fused DeepSeek V4 HC pre enabled
+2026-12-05T09:46:40.638765Z DEBUG [llama.cpp] graph_reserve: reserving a graph for ubatch with n_tokens =    1, n_seqs =  1, n_outputs =    1
+2026-12-05T09:46:40.642665Z DEBUG [llama.cpp] resolve_fused_ops: fused DeepSeek V4 HC comb enabled
+2026-12-05T09:46:40.642673Z DEBUG [llama.cpp] graph_reserve: reserving a graph for ubatch with n_tokens =    1, n_seqs =  1, n_outputs =    1
+2026-12-05T09:46:40.646528Z DEBUG [llama.cpp] resolve_fused_ops: fused DeepSeek V4 HC post enabled
+2026-12-05T09:46:40.646533Z DEBUG [llama.cpp] resolve_fused_ops: resolving fused top-k mask support:
+2026-12-05T09:46:40.646538Z DEBUG [llama.cpp] graph_reserve: reserving a graph for ubatch with n_tokens =    1, n_seqs =  1, n_outputs =    1
+2026-12-05T09:46:40.650389Z DEBUG [llama.cpp] resolve_fused_ops: fused top-k mask enabled
+2026-12-05T09:46:40.650397Z DEBUG [llama.cpp] graph_reserve: reserving a graph for ubatch with n_tokens =  512, n_seqs =  1, n_outputs =  512
+2026-12-05T09:46:40.670553Z DEBUG [llama.cpp] graph_reserve: reserving a graph for ubatch with n_tokens =    1, n_seqs =  1, n_outputs =    1
+2026-12-05T09:46:40.676754Z DEBUG [llama.cpp] graph_reserve: reserving a graph for ubatch with n_tokens =  512, n_seqs =  1, n_outputs =  512
+2026-12-05T09:46:40.682793Z DEBUG [llama.cpp] sched_reserve:      CUDA0 compute buffer size =   512.22 MiB
+2026-12-05T09:46:40.682801Z DEBUG [llama.cpp] sched_reserve:  CUDA_Host compute buffer size =    24.36 MiB
+2026-12-05T09:46:40.682808Z DEBUG [llama.cpp] sched_reserve: graph: nodes = 6744, splits = 2, input objects = 6, input tensors = 20
+2026-12-05T09:46:40.682816Z DEBUG [llama.cpp] sched_reserve: reserve took 60.26 ms, sched copies = 1
+2026-12-05T09:46:40.683114Z DEBUG 🆘 [MEMORY TRACE: 5. AFTER CONTEXT CREATION] Free RAM: 30.01 GB / 31.35 GB
+2026-12-05T09:46:40.688736Z DEBUG [llama.cpp] llama_context: constructing llama_context
+2026-12-05T09:46:40.688746Z DEBUG [llama.cpp] llama_context: n_seq_max             = 1
+2026-12-05T09:46:40.688751Z DEBUG [llama.cpp] llama_context: n_ctx                 = 16384
+2026-12-05T09:46:40.688755Z DEBUG [llama.cpp] llama_context: n_ctx_seq             = 16384
+2026-12-05T09:46:40.688759Z DEBUG [llama.cpp] llama_context: n_batch               = 512
+2026-12-05T09:46:40.688763Z DEBUG [llama.cpp] llama_context: n_ubatch              = 512
+2026-12-05T09:46:40.688767Z DEBUG [llama.cpp] llama_context: causal_attn           = 1
+2026-12-05T09:46:40.688772Z DEBUG [llama.cpp] llama_context: flash_attn            = auto
+2026-12-05T09:46:40.688776Z DEBUG [llama.cpp] llama_context: kv_unified            = false
+2026-12-05T09:46:40.688782Z DEBUG [llama.cpp] llama_context: freq_base             = 10000000.0
+2026-12-05T09:46:40.688787Z DEBUG [llama.cpp] llama_context: freq_scale            = 1
+2026-12-05T09:46:40.688791Z DEBUG [llama.cpp] llama_context: n_rs_seq              = 0
+2026-12-05T09:46:40.688795Z DEBUG [llama.cpp] llama_context: rs_replay             = false
+2026-12-05T09:46:40.688800Z DEBUG [llama.cpp] llama_context: n_outputs_max         = 1
+2026-12-05T09:46:40.688803Z DEBUG [llama.cpp] llama_context: n_outputs_max_per_seq = 1
+2026-12-05T09:46:40.688808Z DEBUG [llama.cpp] llama_context: n_ctx_seq (16384) < n_ctx_train (1048576) -- the full capacity of the model will not be utilized
+2026-12-05T09:46:40.689334Z DEBUG [llama.cpp] set_abort_callback: call
+2026-12-05T09:46:40.689501Z DEBUG [llama.cpp] llama_context:  CUDA_Host  output buffer size =     0.95 MiB
+2026-12-05T09:46:40.690050Z DEBUG [llama.cpp] llama_kv_cache:      CUDA0 KV buffer size =    32.00 MiB
+2026-12-05T09:46:40.690059Z DEBUG [llama.cpp] llama_kv_cache: size =   32.00 MiB ( 16384 cells,   1 layers,  1/1 seqs), K (f16):   16.00 MiB, V (f16):   16.00 MiB
+2026-12-05T09:46:40.690065Z DEBUG [llama.cpp] llama_kv_cache: n_rot_k = 0, n_embd_head_k_all = 256
+2026-12-05T09:46:40.690069Z DEBUG [llama.cpp] llama_kv_cache: n_rot_v = 0, n_embd_head_k_all = 256
+2026-12-05T09:46:40.690076Z DEBUG [llama.cpp] llama_memory_recurrent: layer   0: skipped
+2026-12-05T09:46:40.690087Z DEBUG [llama.cpp] llama_memory_recurrent: layer   1: skipped
+2026-12-05T09:46:40.690091Z DEBUG [llama.cpp] llama_memory_recurrent: layer   2: skipped
+2026-12-05T09:46:40.690095Z DEBUG [llama.cpp] llama_memory_recurrent: layer   3: skipped
+2026-12-05T09:46:40.690099Z DEBUG [llama.cpp] llama_memory_recurrent: layer   4: skipped
+2026-12-05T09:46:40.690105Z DEBUG [llama.cpp] llama_memory_recurrent: layer   5: skipped
+2026-12-05T09:46:40.690109Z DEBUG [llama.cpp] llama_memory_recurrent: layer   6: skipped
+2026-12-05T09:46:40.690113Z DEBUG [llama.cpp] llama_memory_recurrent: layer   7: skipped
+2026-12-05T09:46:40.690117Z DEBUG [llama.cpp] llama_memory_recurrent: layer   8: skipped
+2026-12-05T09:46:40.690121Z DEBUG [llama.cpp] llama_memory_recurrent: layer   9: skipped
+2026-12-05T09:46:40.690125Z DEBUG [llama.cpp] llama_memory_recurrent: layer  10: skipped
+2026-12-05T09:46:40.690129Z DEBUG [llama.cpp] llama_memory_recurrent: layer  11: skipped
+2026-12-05T09:46:40.690133Z DEBUG [llama.cpp] llama_memory_recurrent: layer  12: skipped
+2026-12-05T09:46:40.690137Z DEBUG [llama.cpp] llama_memory_recurrent: layer  13: skipped
+2026-12-05T09:46:40.690141Z DEBUG [llama.cpp] llama_memory_recurrent: layer  14: skipped
+2026-12-05T09:46:40.690145Z DEBUG [llama.cpp] llama_memory_recurrent: layer  15: skipped
+2026-12-05T09:46:40.690149Z DEBUG [llama.cpp] llama_memory_recurrent: layer  16: skipped
+2026-12-05T09:46:40.690153Z DEBUG [llama.cpp] llama_memory_recurrent: layer  17: skipped
+2026-12-05T09:46:40.690157Z DEBUG [llama.cpp] llama_memory_recurrent: layer  18: skipped
+2026-12-05T09:46:40.690161Z DEBUG [llama.cpp] llama_memory_recurrent: layer  19: skipped
+2026-12-05T09:46:40.690165Z DEBUG [llama.cpp] llama_memory_recurrent: layer  20: skipped
+2026-12-05T09:46:40.690169Z DEBUG [llama.cpp] llama_memory_recurrent: layer  21: skipped
+2026-12-05T09:46:40.690173Z DEBUG [llama.cpp] llama_memory_recurrent: layer  22: skipped
+2026-12-05T09:46:40.690177Z DEBUG [llama.cpp] llama_memory_recurrent: layer  23: skipped
+2026-12-05T09:46:40.690181Z DEBUG [llama.cpp] llama_memory_recurrent: layer  24: skipped
+2026-12-05T09:46:40.690185Z DEBUG [llama.cpp] llama_memory_recurrent: layer  25: skipped
+2026-12-05T09:46:40.690189Z DEBUG [llama.cpp] llama_memory_recurrent: layer  26: skipped
+2026-12-05T09:46:40.690193Z DEBUG [llama.cpp] llama_memory_recurrent: layer  27: skipped
+2026-12-05T09:46:40.690197Z DEBUG [llama.cpp] llama_memory_recurrent: layer  28: skipped
+2026-12-05T09:46:40.690201Z DEBUG [llama.cpp] llama_memory_recurrent: layer  29: skipped
+2026-12-05T09:46:40.690205Z DEBUG [llama.cpp] llama_memory_recurrent: layer  30: skipped
+2026-12-05T09:46:40.690209Z DEBUG [llama.cpp] llama_memory_recurrent: layer  31: skipped
+2026-12-05T09:46:40.690213Z DEBUG [llama.cpp] llama_memory_recurrent: layer  32: skipped
+2026-12-05T09:46:40.690217Z DEBUG [llama.cpp] llama_memory_recurrent: layer  33: skipped
+2026-12-05T09:46:40.690221Z DEBUG [llama.cpp] llama_memory_recurrent: layer  34: skipped
+2026-12-05T09:46:40.690225Z DEBUG [llama.cpp] llama_memory_recurrent: layer  35: skipped
+2026-12-05T09:46:40.690229Z DEBUG [llama.cpp] llama_memory_recurrent: layer  36: skipped
+2026-12-05T09:46:40.690233Z DEBUG [llama.cpp] llama_memory_recurrent: layer  37: skipped
+2026-12-05T09:46:40.690237Z DEBUG [llama.cpp] llama_memory_recurrent: layer  38: skipped
+2026-12-05T09:46:40.690241Z DEBUG [llama.cpp] llama_memory_recurrent: layer  39: skipped
+2026-12-05T09:46:40.690252Z DEBUG [llama.cpp] llama_memory_recurrent: size =    0.00 MiB (     1 cells,  40 layers,  1 seqs  0 rs_seq), R (f32):    0.00 MiB, S (f32):    0.00 MiB, P (f32):    0.00 MiB
+2026-12-05T09:46:40.690264Z DEBUG [llama.cpp] operator(): creating indexer KV cache, size = 16384 cells
+2026-12-05T09:46:40.690929Z DEBUG [llama.cpp] llama_kv_cache:      CUDA0 KV buffer size =     8.00 MiB
+2026-12-05T09:46:40.690937Z DEBUG [llama.cpp] llama_kv_cache: size =    8.00 MiB ( 16384 cells,   1 layers,  1/1 seqs), K (f16):    8.00 MiB, V (f16):    0.00 MiB
+2026-12-05T09:46:40.690948Z DEBUG [llama.cpp] llama_kv_cache: n_rot_k = 0, n_embd_head_k_all = 256
+2026-12-05T09:46:40.690953Z DEBUG [llama.cpp] llama_kv_cache: n_rot_v = 0, n_embd_head_k_all = 0
+2026-12-05T09:46:40.690959Z DEBUG [llama.cpp] llama_context: enumerating backends
+2026-12-05T09:46:40.690965Z DEBUG [llama.cpp] llama_context: backend_ptrs.size() = 2
+2026-12-05T09:46:40.690970Z DEBUG [llama.cpp] sched_reserve: reserving ...
+2026-12-05T09:46:40.690975Z DEBUG [llama.cpp] sched_reserve: max_nodes = 29184
+2026-12-05T09:46:40.693658Z DEBUG [llama.cpp] sched_reserve: reserving full memory module
+2026-12-05T09:46:40.693675Z DEBUG [llama.cpp] sched_reserve: worst-case: n_tokens = 512, n_seqs = 1, n_outputs = 1
+2026-12-05T09:46:40.693681Z DEBUG [llama.cpp] graph_reserve: reserving a graph for ubatch with n_tokens =    1, n_seqs =  1, n_outputs =    1
+2026-12-05T09:46:40.694027Z DEBUG [llama.cpp] resolve_fused_ops: Flash Attention enabled
+2026-12-05T09:46:40.694032Z DEBUG [llama.cpp] resolve_fused_ops: resolving fused DeepSeek V4 HC support:
+2026-12-05T09:46:40.694037Z DEBUG [llama.cpp] graph_reserve: reserving a graph for ubatch with n_tokens =    1, n_seqs =  1, n_outputs =    1
+2026-12-05T09:46:40.694243Z DEBUG [llama.cpp] resolve_fused_ops: fused DeepSeek V4 HC pre enabled
+2026-12-05T09:46:40.694248Z DEBUG [llama.cpp] graph_reserve: reserving a graph for ubatch with n_tokens =    1, n_seqs =  1, n_outputs =    1
+2026-12-05T09:46:40.694441Z DEBUG [llama.cpp] resolve_fused_ops: fused DeepSeek V4 HC comb enabled
+2026-12-05T09:46:40.694446Z DEBUG [llama.cpp] graph_reserve: reserving a graph for ubatch with n_tokens =    1, n_seqs =  1, n_outputs =    1
+2026-12-05T09:46:40.694669Z DEBUG [llama.cpp] resolve_fused_ops: fused DeepSeek V4 HC post enabled
+2026-12-05T09:46:40.694678Z DEBUG [llama.cpp] resolve_fused_ops: resolving fused top-k mask support:
+2026-12-05T09:46:40.694685Z DEBUG [llama.cpp] graph_reserve: reserving a graph for ubatch with n_tokens =    1, n_seqs =  1, n_outputs =    1
+2026-12-05T09:46:40.694908Z DEBUG [llama.cpp] resolve_fused_ops: fused top-k mask enabled
+2026-12-05T09:46:40.694913Z DEBUG [llama.cpp] graph_reserve: reserving a graph for ubatch with n_tokens =  512, n_seqs =  1, n_outputs =    1
+2026-12-05T09:46:40.706856Z DEBUG [llama.cpp] graph_reserve: reserving a graph for ubatch with n_tokens =    1, n_seqs =  1, n_outputs =    1
+2026-12-05T09:46:40.707214Z DEBUG [llama.cpp] graph_reserve: reserving a graph for ubatch with n_tokens =  512, n_seqs =  1, n_outputs =    1
+2026-12-05T09:46:40.707514Z DEBUG [llama.cpp] sched_reserve:      CUDA0 compute buffer size =   112.61 MiB
+2026-12-05T09:46:40.707520Z DEBUG [llama.cpp] sched_reserve:  CUDA_Host compute buffer size =    24.33 MiB
+2026-12-05T09:46:40.707533Z DEBUG [llama.cpp] sched_reserve: graph: nodes = 164, splits = 2, input objects = 5, input tensors = 14
+2026-12-05T09:46:40.707539Z DEBUG [llama.cpp] sched_reserve: reserve took 16.56 ms, sched copies = 1
+2026-12-05T09:46:40.709665Z DEBUG [llama.cpp] set_sampler: seq_id = 0, sampler = 0x7f8b404257b0
+2026-12-05T09:46:40.710254Z DEBUG [llama.cpp] set_embeddings_nextn: value = 1, masked = 0
+2026-12-05T09:46:40.710258Z DEBUG [llama.cpp] set_embeddings_nextn: value = 1, masked = 1
+2026-12-05T09:46:40.711484Z DEBUG [llama.cpp] set_embeddings_nextn_dev: value = 1
+2026-12-05T09:46:40.711658Z DEBUG [llama.cpp] h_nextn_dev_alloc:      CUDA0 h_nextn buffer size =    16.03 MiB
+2026-12-05T09:46:40.711694Z  INFO 🔮 [MTP] Drafting up to 3 tokens per step with the model's 1 NextN layer(s)
+2026-12-05T09:46:40.712973Z DEBUG [llama.cpp] sched_reserve: reserving ...
+2026-12-05T09:46:40.712987Z DEBUG [llama.cpp] sched_reserve: max_nodes = 29184
+2026-12-05T09:46:40.713005Z DEBUG [llama.cpp] sched_new: reusing scheduler: max_nodes = 29184 (current max_nodes = 29184)
+2026-12-05T09:46:40.713010Z DEBUG [llama.cpp] sched_reserve: reserving full memory module
+2026-12-05T09:46:40.713024Z DEBUG [llama.cpp] sched_reserve: worst-case: n_tokens = 512, n_seqs = 1, n_outputs = 1
+2026-12-05T09:46:40.713030Z DEBUG [llama.cpp] graph_reserve: reserving a graph for ubatch with n_tokens =  512, n_seqs =  1, n_outputs =  512
+2026-12-05T09:46:40.740244Z DEBUG [llama.cpp] graph_reserve: reserving a graph for ubatch with n_tokens =    1, n_seqs =  1, n_outputs =    1
+2026-12-05T09:46:40.746605Z DEBUG [llama.cpp] graph_reserve: reserving a graph for ubatch with n_tokens =  512, n_seqs =  1, n_outputs =  512
+2026-12-05T09:46:40.752868Z DEBUG [llama.cpp] sched_reserve:      CUDA0 compute buffer size =   512.22 MiB
+2026-12-05T09:46:40.752877Z DEBUG [llama.cpp] sched_reserve:  CUDA_Host compute buffer size =    24.37 MiB
+2026-12-05T09:46:40.752885Z DEBUG [llama.cpp] sched_reserve: graph: nodes = 6744, splits = 2, input objects = 7, input tensors = 21
+2026-12-05T09:46:40.752892Z DEBUG [llama.cpp] sched_reserve: reserve took 39.91 ms, sched copies = 1
+2026-12-05T09:46:41.491703Z  INFO 🔍 [EngineHost] VRAM planned 11.25 GB, taken 12.18 GB | n_ctx planned 16384 created 16384 | n_gpu_layers -1 n_cpu_moe 0
+2026-12-05T09:46:41.491859Z  INFO ✅ [EngineHost] Model successfully loaded into unified process space: /home/Aryan/r104/models/UD-IQ2_XXS/Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf
+2026-12-05T09:46:42.209112Z  INFO 🤖 [API] Model override requested. Resolved 'qwen4-35b-a3b-gguf-UD-IQ2_XXS' to "/home/Aryan/r104/base2/models/chat/qwen4-35b-a3b-gguf-UD-IQ2_XXS/Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf"
+2026-12-05T09:46:42.245340Z  INFO 🧮 [Tokens] Conversation 19 tokens (1 messages) counted in 0.12 ms
+2026-12-05T09:46:42.246349Z  INFO ⏱️ [Preflight] 38 ms total | model load 18 ms | registry + template + tags 17 ms | skills + tools 0 ms | rest 0 ms
+2026-12-05T09:46:42.246575Z DEBUG 🔥 [NativeStream] stream_tokens CALLED! prompt len=430
+2026-12-05T09:46:42.252485Z  INFO 📝 [NativeTemplate] llama.cpp native common template rendered prompt (224 bytes) in 0 ms
+2026-12-05T09:46:42.254265Z DEBUG 📝 [NativeTemplate] Answer parser: format "peg-native" | same prompt true
+2026-12-05T09:46:42.254392Z DEBUG 🔍 [KV-Debug] context 42 tokens, 0 from the cache, 42 to process
+2026-12-05T09:46:42.313126Z DEBUG [llama.cpp] sched_reserve: reserving ...
+2026-12-05T09:46:42.313145Z DEBUG [llama.cpp] sched_reserve: max_nodes = 29189
+2026-12-05T09:46:42.328209Z DEBUG [llama.cpp] sched_reserve: reserving full memory module
+2026-12-05T09:46:42.328232Z DEBUG [llama.cpp] sched_reserve: worst-case: n_tokens = 512, n_seqs = 1, n_outputs = 1
+2026-12-05T09:46:42.328240Z DEBUG [llama.cpp] graph_reserve: reserving a graph for ubatch with n_tokens =  512, n_seqs =  1, n_outputs =    1
+2026-12-05T09:46:42.340496Z DEBUG [llama.cpp] graph_reserve: reserving a graph for ubatch with n_tokens =    1, n_seqs =  1, n_outputs =    1
+2026-12-05T09:46:42.340901Z DEBUG [llama.cpp] graph_reserve: reserving a graph for ubatch with n_tokens =  512, n_seqs =  1, n_outputs =    1
+2026-12-05T09:46:42.341228Z DEBUG [llama.cpp] sched_reserve:      CUDA0 compute buffer size =   112.61 MiB
+2026-12-05T09:46:42.341236Z DEBUG [llama.cpp] sched_reserve:  CUDA_Host compute buffer size =    24.33 MiB
+2026-12-05T09:46:42.341243Z DEBUG [llama.cpp] sched_reserve: graph: nodes = 170, splits = 2, input objects = 6, input tensors = 14
+2026-12-05T09:46:42.341249Z DEBUG [llama.cpp] sched_reserve: reserve took 28.11 ms, sched copies = 1
+2026-12-05T09:46:42.441781Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+2026-12-05T09:46:42.441800Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-05T09:46:42.444203Z DEBUG 🎲 [NativeStream] Initial sampled token_id: 71093
+2026-12-05T09:46:44.945007Z DEBUG [llama.cpp] sched_graph_realloc: graph reallocation: nodes = 203 (changed = 0), splits = 2, n_same = 1, n_diff = 0
+2026-12-05T09:46:44.947465Z DEBUG [llama.cpp] sched_graph_realloc: graph reallocation: nodes = 203 (changed = 0), splits = 2, n_same = 2, n_diff = 0
+2026-12-05T09:46:45.642839Z  INFO 🔮 [MTP] 146 of 299 guessed tokens accepted (49%)
+2026-12-05T09:46:45.642892Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-05T09:46:45.642902Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 42 tokens in 188 ms (223.94 t/s) | generation 256 tokens in 3201 ms (79.98 t/s)
+2026-12-05T09:46:45.642920Z  INFO 🧠 [Context] prompt 42 tokens (0 from the cache) | context 298 of 16384 | stop limit
+2026-12-05T09:46:45.647937Z  INFO 🤖 [API] Model override requested. Resolved 'qwen4-35b-a3b-gguf-UD-IQ2_XXS' to "/home/Aryan/r104/base2/models/chat/qwen4-35b-a3b-gguf-UD-IQ2_XXS/Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf"
+2026-12-05T09:46:45.667010Z  INFO 🧮 [Tokens] Conversation 21 tokens (1 messages) counted in 0.06 ms
+2026-12-05T09:46:45.667136Z  INFO ⏱️ [Preflight] 19 ms total | model load 18 ms | registry + template + tags 0 ms | skills + tools 0 ms | rest 0 ms
+2026-12-05T09:46:45.667240Z DEBUG 🔥 [NativeStream] stream_tokens CALLED! prompt len=411
+2026-12-05T09:46:45.668016Z  INFO 📝 [NativeTemplate] llama.cpp native common template rendered prompt (205 bytes) in 0 ms
+2026-12-05T09:46:45.668689Z DEBUG 📝 [NativeTemplate] Answer parser: format "peg-native" | same prompt true
+2026-12-05T09:46:45.669249Z DEBUG 🔍 [KV-Debug] context 44 tokens, 0 from the cache, 44 to process
+2026-12-05T09:46:45.726746Z DEBUG [llama.cpp] sched_graph_realloc: graph reallocation: nodes = 204 (changed = 0), splits = 2, n_same = 3, n_diff = 0
+2026-12-05T09:46:45.782536Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+2026-12-05T09:46:45.782555Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-05T09:46:45.783772Z DEBUG 🎲 [NativeStream] Initial sampled token_id: 32
+2026-12-05T09:46:47.918698Z  INFO 🔮 [MTP] Guard: 57.7 t/s with guesses, 57.7 t/s without; no more guesses in this answer
+2026-12-05T09:46:48.026219Z  INFO 🛑 [NativeStream] EOG reached for token=248046. Gracefully terminating generation.
+2026-12-05T09:46:48.026230Z  INFO 🔮 [MTP] 63 of 204 guessed tokens accepted (31%)
+2026-12-05T09:46:48.026281Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-05T09:46:48.026288Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 44 tokens in 113 ms (387.88 t/s) | generation 145 tokens in 2244 ms (64.63 t/s)
+2026-12-05T09:46:48.026293Z  INFO 🧠 [Context] prompt 44 tokens (0 from the cache) | context 189 of 16384 | stop eos
+2026-12-05T09:46:48.029285Z  INFO 🤖 [API] Model override requested. Resolved 'qwen4-35b-a3b-gguf-UD-IQ2_XXS' to "/home/Aryan/r104/base2/models/chat/qwen4-35b-a3b-gguf-UD-IQ2_XXS/Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf"
+2026-12-05T09:46:48.048330Z  INFO 🧮 [Tokens] Conversation 22 tokens (1 messages) counted in 0.05 ms
+2026-12-05T09:46:48.048451Z  INFO ⏱️ [Preflight] 19 ms total | model load 18 ms | registry + template + tags 0 ms | skills + tools 0 ms | rest 0 ms
+2026-12-05T09:46:48.048586Z DEBUG 🔥 [NativeStream] stream_tokens CALLED! prompt len=448
+2026-12-05T09:46:48.049462Z  INFO 📝 [NativeTemplate] llama.cpp native common template rendered prompt (242 bytes) in 0 ms
+2026-12-05T09:46:48.050156Z DEBUG 📝 [NativeTemplate] Answer parser: format "peg-native" | same prompt true
+2026-12-05T09:46:48.050749Z DEBUG 🔍 [KV-Debug] context 45 tokens, 0 from the cache, 45 to process
+2026-12-05T09:46:48.110677Z DEBUG [llama.cpp] sched_graph_realloc: graph reallocation: nodes = 204 (changed = 0), splits = 2, n_same = 4, n_diff = 0
+2026-12-05T09:46:48.166713Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+2026-12-05T09:46:48.166732Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-05T09:46:48.169285Z DEBUG 🎲 [NativeStream] Initial sampled token_id: 71093
+2026-12-05T09:46:50.024670Z  INFO 🛑 [NativeStream] EOG reached for token=248046. Gracefully terminating generation.
+2026-12-05T09:46:50.024693Z  INFO 🔮 [MTP] 114 of 174 guessed tokens accepted (66%)
+2026-12-05T09:46:50.024750Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-05T09:46:50.024756Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 45 tokens in 116 ms (387.61 t/s) | generation 180 tokens in 1858 ms (96.89 t/s)
+2026-12-05T09:46:50.024773Z  INFO 🧠 [Context] prompt 45 tokens (0 from the cache) | context 225 of 16384 | stop eos
+2026-12-05T09:46:50.027129Z  INFO 🤖 [API] Model override requested. Resolved 'qwen4-35b-a3b-gguf-UD-IQ2_XXS' to "/home/Aryan/r104/base2/models/chat/qwen4-35b-a3b-gguf-UD-IQ2_XXS/Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf"
+2026-12-05T09:46:50.079639Z  INFO 🧮 [Tokens] Conversation 792 tokens (1 messages) counted in 0.72 ms
+2026-12-05T09:46:50.079771Z  INFO ⏱️ [Preflight] 53 ms total | model load 50 ms | registry + template + tags 1 ms | skills + tools 0 ms | rest 0 ms
+2026-12-05T09:46:50.079903Z DEBUG 🔥 [NativeStream] stream_tokens CALLED! prompt len=4256
+2026-12-05T09:46:50.080806Z  INFO 📝 [NativeTemplate] llama.cpp native common template rendered prompt (4034 bytes) in 0 ms
+2026-12-05T09:46:50.081742Z DEBUG 📝 [NativeTemplate] Answer parser: format "peg-native" | same prompt true
+2026-12-05T09:46:50.082913Z DEBUG 🔍 [KV-Debug] context 815 tokens, 0 from the cache, 815 to process
+2026-12-05T09:46:50.363729Z DEBUG [llama.cpp] sched_graph_realloc: graph reallocation: nodes = 204 (changed = 0), splits = 2, n_same = 5, n_diff = 0
+2026-12-05T09:46:51.143444Z DEBUG [llama.cpp] sched_graph_realloc: graph reallocation: nodes = 204 (changed = 0), splits = 2, n_same = 6, n_diff = 0
+2026-12-05T09:46:51.200617Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+2026-12-05T09:46:51.200636Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-05T09:46:51.203312Z DEBUG 🎲 [NativeStream] Initial sampled token_id: 12
+2026-12-05T09:46:52.920864Z  INFO 🔮 [MTP] 68 of 151 guessed tokens accepted (45%)
+2026-12-05T09:46:52.920936Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-05T09:46:52.920943Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 815 tokens in 1118 ms (729.08 t/s) | generation 128 tokens in 1720 ms (74.41 t/s)
+2026-12-05T09:46:52.920949Z  INFO 🧠 [Context] prompt 815 tokens (0 from the cache) | context 943 of 16384 | stop limit
+2026-12-05T09:46:52.923562Z  INFO 🤖 [API] Model override requested. Resolved 'qwen4-35b-a3b-gguf-UD-IQ2_XXS' to "/home/Aryan/r104/base2/models/chat/qwen4-35b-a3b-gguf-UD-IQ2_XXS/Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf"
+2026-12-05T09:46:52.942773Z  INFO 🧮 [Tokens] Conversation 515 tokens (1 messages) counted in 0.22 ms
+2026-12-05T09:46:52.942895Z  INFO ⏱️ [Preflight] 19 ms total | model load 18 ms | registry + template + tags 0 ms | skills + tools 0 ms | rest 0 ms
+2026-12-05T09:46:52.943017Z DEBUG 🔥 [NativeStream] stream_tokens CALLED! prompt len=1765
+2026-12-05T09:46:52.943876Z  INFO 📝 [NativeTemplate] llama.cpp native common template rendered prompt (1559 bytes) in 0 ms
+2026-12-05T09:46:52.944623Z DEBUG 📝 [NativeTemplate] Answer parser: format "peg-native" | same prompt true
+2026-12-05T09:46:52.945618Z DEBUG 🔍 [KV-Debug] context 538 tokens, 0 from the cache, 538 to process
+2026-12-05T09:46:53.180412Z DEBUG [llama.cpp] sched_graph_realloc: graph reallocation: nodes = 204 (changed = 0), splits = 2, n_same = 7, n_diff = 0
+2026-12-05T09:46:53.239758Z DEBUG [llama.cpp] sched_graph_realloc: graph reallocation: nodes = 204 (changed = 0), splits = 2, n_same = 8, n_diff = 0
+2026-12-05T09:46:53.295601Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+2026-12-05T09:46:53.295620Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-05T09:46:53.298249Z DEBUG 🎲 [NativeStream] Initial sampled token_id: 760
+2026-12-05T09:46:53.540470Z  INFO 🔮 [MTP] 4 of 7 guessed tokens accepted (57%)
+2026-12-05T09:46:53.540500Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-05T09:46:53.540507Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 538 tokens in 350 ms (1536.58 t/s) | generation 16 tokens in 245 ms (65.38 t/s)
+2026-12-05T09:46:53.540513Z  INFO 🧠 [Context] prompt 538 tokens (0 from the cache) | context 554 of 16384 | stop limit
+2026-12-05T09:46:53.542775Z  INFO 🤖 [API] Model override requested. Resolved 'qwen4-35b-a3b-gguf-UD-IQ2_XXS' to "/home/Aryan/r104/base2/models/chat/qwen4-35b-a3b-gguf-UD-IQ2_XXS/Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf"
+2026-12-05T09:46:53.562108Z  INFO 🧮 [Tokens] Conversation 2153 tokens (1 messages) counted in 0.62 ms
+2026-12-05T09:46:53.562230Z  INFO ⏱️ [Preflight] 20 ms total | model load 17 ms | registry + template + tags 0 ms | skills + tools 0 ms | rest 0 ms
+2026-12-05T09:46:53.562351Z DEBUG 🔥 [NativeStream] stream_tokens CALLED! prompt len=6048
+2026-12-05T09:46:53.563316Z  INFO 📝 [NativeTemplate] llama.cpp native common template rendered prompt (5842 bytes) in 0 ms
+2026-12-05T09:46:53.564235Z DEBUG 📝 [NativeTemplate] Answer parser: format "peg-native" | same prompt true
+2026-12-05T09:46:53.565436Z DEBUG 🔍 [KV-Debug] context 2176 tokens, 0 from the cache, 2176 to process
+2026-12-05T09:46:53.792915Z DEBUG [llama.cpp] sched_graph_realloc: graph reallocation: nodes = 204 (changed = 0), splits = 2, n_same = 9, n_diff = 0
+2026-12-05T09:46:54.025936Z DEBUG [llama.cpp] sched_graph_realloc: graph reallocation: nodes = 204 (changed = 0), splits = 2, n_same = 10, n_diff = 0
+2026-12-05T09:46:54.259723Z DEBUG [llama.cpp] sched_graph_realloc: graph reallocation: nodes = 204 (changed = 0), splits = 2, n_same = 11, n_diff = 0
+2026-12-05T09:46:54.500910Z DEBUG [llama.cpp] sched_graph_realloc: graph reallocation: nodes = 204 (changed = 0), splits = 2, n_same = 12, n_diff = 0
+2026-12-05T09:46:54.610809Z DEBUG [llama.cpp] sched_graph_realloc: graph reallocation: nodes = 204 (changed = 0), splits = 2, n_same = 13, n_diff = 0
+2026-12-05T09:46:54.668084Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+2026-12-05T09:46:54.668104Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-05T09:46:54.670225Z DEBUG 🎲 [NativeStream] Initial sampled token_id: 760
+2026-12-05T09:46:54.982400Z  INFO 🔮 [MTP] 3 of 9 guessed tokens accepted (33%)
+2026-12-05T09:46:54.982455Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-05T09:46:54.982462Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 2176 tokens in 1103 ms (1973.11 t/s) | generation 16 tokens in 314 ms (50.93 t/s)
+2026-12-05T09:46:54.982468Z  INFO 🧠 [Context] prompt 2176 tokens (0 from the cache) | context 2192 of 16384 | stop limit
+2026-12-05T09:46:54.984777Z  INFO 🤖 [API] Model override requested. Resolved 'qwen4-35b-a3b-gguf-UD-IQ2_XXS' to "/home/Aryan/r104/base2/models/chat/qwen4-35b-a3b-gguf-UD-IQ2_XXS/Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf"
+2026-12-05T09:46:55.003751Z  INFO 🧮 [Tokens] Conversation 13 tokens (1 messages) counted in 0.04 ms
+2026-12-05T09:46:55.003958Z  INFO ⏱️ [Preflight] 19 ms total | model load 17 ms | registry + template + tags 0 ms | skills + tools 0 ms | rest 0 ms
+2026-12-05T09:46:55.004100Z DEBUG 🔥 [NativeStream] stream_tokens CALLED! prompt len=583
+2026-12-05T09:46:55.008658Z DEBUG 🧰 [NativeTools] Rendered prompt:
+<|im_start|>system
+Reasoning effort is set to off.
+
+# Tools
+
+You may call one or more functions to assist with the user query.
+
+You are provided with function signatures within <tools></tools> XML tags:
+<tools>
+{"type": "function", "function": {"name": "get_weather", "description": "Current weather for a city", "parameters": {"type": "object", "properties": {"city": {"type": "string"}}, "required": ["city"]}}}
+</tools>
+
+If you choose to call a function, use exactly this format:
+<tool_call>
+<function={function-name}>
+<parameter={parameter-name}>
+{parameter-value}
+</parameter>
+</function>
+</tool_call><|im_end|>
+<|im_start|>user
+What is the weather in Paris right now? Use the tool.<|im_end|>
+<|im_start|>assistant
+<think></think>
+2026-12-05T09:46:55.009931Z DEBUG 🔍 [KV-Debug] context 179 tokens, 0 from the cache, 179 to process
+2026-12-05T09:46:55.144484Z DEBUG [llama.cpp] sched_graph_realloc: graph reallocation: nodes = 204 (changed = 0), splits = 2, n_same = 14, n_diff = 0
+2026-12-05T09:46:55.201502Z  INFO 🧰 [NativeTools] Format peg-native | grammar on (lazy false, 0 triggers)
+2026-12-05T09:46:55.201520Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-05T09:46:55.202380Z DEBUG 🎲 [NativeStream] Initial sampled token_id: 40
+2026-12-05T09:46:55.705083Z  INFO 🔍 [API] Tool call: plugin 'unknown' (sub_func: None) with payload: {"raw":"<function=get_weather>\n<parameter=city>\nParis\n</parameter>\n</function>"}
+2026-12-05T09:46:55.731550Z  INFO 🛑 [NativeStream] EOG reached for token=248046. Gracefully terminating generation.
+2026-12-05T09:46:55.731573Z  INFO 🔮 [MTP] 15 of 39 guessed tokens accepted (38%)
+2026-12-05T09:46:55.731613Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-05T09:46:55.731619Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 179 tokens in 192 ms (933.72 t/s) | generation 36 tokens in 530 ms (67.93 t/s)
+2026-12-05T09:46:55.731625Z  INFO 🧠 [Context] prompt 179 tokens (0 from the cache) | context 215 of 16384 | stop eos
+2026-12-05T09:48:55.706696Z  WARN ⏱️ [API] Confirmation timed out for tool 'unknown'
+2026-12-05T09:48:55.706941Z  INFO 🔄 [API] Step 1: generating again with the tool result
+2026-12-05T09:48:55.707185Z DEBUG 🔥 [NativeStream] stream_tokens CALLED! prompt len=951
+2026-12-05T09:48:55.709315Z DEBUG 🧰 [NativeTools] Rendered prompt:
+<|im_start|>system
+Reasoning effort is set to off.
+
+# Tools
+
+You may call one or more functions to assist with the user query.
+
+You are provided with function signatures within <tools></tools> XML tags:
+<tools>
+{"type": "function", "function": {"name": "get_weather", "description": "Current weather for a city", "parameters": {"type": "object", "properties": {"city": {"type": "string"}}, "required": ["city"]}}}
+</tools>
+
+If you choose to call a function, use exactly this format:
+<tool_call>
+<function={function-name}>
+<parameter={parameter-name}>
+{parameter-value}
+</parameter>
+</function>
+</tool_call><|im_end|>
+<|im_start|>user
+What is the weather in Paris right now? Use the tool.<|im_end|>
+<|im_start|>assistant
+<think></think><tool_call>
+<function=get_weather>
+<parameter=city>
+Paris
+</parameter>
+</function>
+</tool_call><|im_end|>
+<|im_start|>tool
+{"status":"denied","error":"Permission Denied: User confirmation timed out after 120 seconds. Operation skipped.","message":"User confirmation timed out after 120 seconds. Operation skipped."}
+<|im_end|>
+<|im_start|>assistant
+<think></think>
+2026-12-05T09:48:55.719601Z  INFO 🧠 [Context] Restarted from the checkpoint at 175 tokens (sliding window or recurrent state)
+2026-12-05T09:48:55.719655Z DEBUG 🔍 [KV-Debug] context 259 tokens, 175 from the cache, 84 to process
+2026-12-05T09:48:55.797904Z DEBUG [llama.cpp] sched_graph_realloc: graph reallocation: nodes = 204 (changed = 0), splits = 2, n_same = 15, n_diff = 0
+2026-12-05T09:48:55.852204Z DEBUG [llama.cpp] sched_graph_realloc: graph reallocation: nodes = 204 (changed = 0), splits = 2, n_same = 16, n_diff = 0
+2026-12-05T09:48:55.853438Z  INFO 🧰 [NativeTools] Format peg-native | grammar on (lazy false, 0 triggers)
+2026-12-05T09:48:55.853464Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-05T09:48:55.855731Z DEBUG 🎲 [NativeStream] Initial sampled token_id: 40
+2026-12-05T09:48:56.963606Z  INFO 🛑 [NativeStream] EOG reached for token=248046. Gracefully terminating generation.
+2026-12-05T09:48:56.963630Z  INFO 🔮 [MTP] 40 of 99 guessed tokens accepted (40%)
+2026-12-05T09:48:56.963707Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-05T09:48:56.963716Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 84 tokens in 134 ms (627.22 t/s) | generation 81 tokens in 1110 ms (72.97 t/s)
+2026-12-05T09:48:56.963723Z  INFO 🧠 [Context] prompt 259 tokens (175 from the cache) | context 340 of 16384 | stop eos
+2026-12-05T09:48:57.043708Z  INFO 🤖 [API] Model override requested. Resolved 'qwen4-35b-a3b-gguf-UD-IQ2_XXS' to "/home/Aryan/r104/base2/models/chat/qwen4-35b-a3b-gguf-UD-IQ2_XXS/Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf"
+2026-12-05T09:48:57.063024Z  INFO 🧮 [Tokens] Conversation 19 tokens (1 messages) counted in 0.00 ms
+2026-12-05T09:48:57.063209Z  INFO ⏱️ [Preflight] 20 ms total | model load 18 ms | registry + template + tags 1 ms | skills + tools 0 ms | rest 0 ms
+2026-12-05T09:48:57.063361Z DEBUG 🔥 [NativeStream] stream_tokens CALLED! prompt len=429
+2026-12-05T09:48:57.064216Z  INFO 📝 [NativeTemplate] llama.cpp native common template rendered prompt (217 bytes) in 0 ms
+2026-12-05T09:48:57.064908Z DEBUG 📝 [NativeTemplate] Answer parser: format "peg-native" | same prompt true
+2026-12-05T09:48:57.065945Z DEBUG 🔍 [KV-Debug] context 41 tokens, 0 from the cache, 41 to process
+2026-12-05T09:48:57.119790Z DEBUG [llama.cpp] sched_graph_realloc: graph reallocation: nodes = 204 (changed = 0), splits = 2, n_same = 17, n_diff = 0
+2026-12-05T09:48:57.175008Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+2026-12-05T09:48:57.175027Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-05T09:48:57.175133Z  INFO 🧠 [NativeStream] Auto thinking ceiling 12065 tokens (73.0 t/s for up to 180 s, room 16087)
+2026-12-05T09:48:57.176381Z DEBUG 🎲 [NativeStream] Initial sampled token_id: 760
+2026-12-05T09:48:57.176394Z DEBUG 📤 [NativeStream] Emitting token_id 760: "The"
+2026-12-05T09:48:57.201664Z DEBUG 📤 [NativeStream] Emitting token_id 1156: " user"
+2026-12-05T09:48:57.223926Z DEBUG 📤 [NativeStream] Emitting token_id 6587: " wants"
+2026-12-05T09:48:57.239419Z DEBUG 📤 [NativeStream] Emitting token_id 264: " a"
+2026-12-05T09:48:57.257999Z DEBUG 📤 [NativeStream] Emitting token_id 12654: " Python"
+2026-12-05T09:48:57.273154Z DEBUG 📤 [NativeStream] Emitting token_id 709: " function"
+2026-12-05T09:48:57.287753Z DEBUG 📤 [NativeStream] Emitting token_id 310: " to"
+2026-12-05T09:48:57.303236Z DEBUG 📤 [NativeStream] Emitting token_id 1716: " check"
+2026-12-05T09:48:57.318702Z DEBUG 📤 [NativeStream] Emitting token_id 8593: " prim"
+2026-12-05T09:48:57.357303Z DEBUG 📤 [NativeStream] Emitting token_id 2632: "ality"
+2026-12-05T09:48:57.358068Z DEBUG 📤 [NativeStream] Emitting token_id 11: ","
+2026-12-05T09:48:57.390494Z DEBUG 📤 [NativeStream] Emitting token_id 5346: " plus"
+2026-12-05T09:48:57.391259Z DEBUG 📤 [NativeStream] Emitting token_id 264: " a"
+2026-12-05T09:48:57.392000Z DEBUG 📤 [NativeStream] Emitting token_id 2250: " three"
+2026-12-05T09:48:57.419665Z DEBUG 📤 [NativeStream] Emitting token_id 1284: "-s"
+2026-12-05T09:48:57.420393Z DEBUG 📤 [NativeStream] Emitting token_id 17834: "entence"
+2026-12-05T09:48:57.421115Z DEBUG 📤 [NativeStream] Emitting token_id 15673: " explanation"
+2026-12-05T09:48:57.448516Z DEBUG 📤 [NativeStream] Emitting token_id 13: "."
+2026-12-05T09:48:57.449249Z DEBUG 📤 [NativeStream] Emitting token_id 6558: " Let"
+2026-12-05T09:48:57.449984Z DEBUG 📤 [NativeStream] Emitting token_id 728: " me"
+2026-12-05T09:48:57.480409Z DEBUG 📤 [NativeStream] Emitting token_id 3165: " write"
+2026-12-05T09:48:57.481177Z DEBUG 📤 [NativeStream] Emitting token_id 264: " a"
+2026-12-05T09:48:57.508613Z DEBUG 📤 [NativeStream] Emitting token_id 4101: " clean"
+2026-12-05T09:48:57.509336Z DEBUG 📤 [NativeStream] Emitting token_id 11: ","
+2026-12-05T09:48:57.537199Z DEBUG 📤 [NativeStream] Emitting token_id 4252: " correct"
+2026-12-05T09:48:57.537938Z DEBUG 📤 [NativeStream] Emitting token_id 7873: " implementation"
+2026-12-05T09:48:57.565699Z DEBUG 📤 [NativeStream] Emitting token_id 13: "."
+2026-12-05T09:48:57.566426Z DEBUG 📤 [NativeStream] Emitting token_id 271: "\n\n"
+2026-12-05T09:48:57.567175Z DEBUG 📤 [NativeStream] Emitting token_id 40: "I"
+2026-12-05T09:48:57.594936Z DEBUG 📤 [NativeStream] Emitting token_id 3172: "'ll"
+2026-12-05T09:48:57.595658Z DEBUG 📤 [NativeStream] Emitting token_id 3165: " write"
+2026-12-05T09:48:57.623442Z DEBUG 📤 [NativeStream] Emitting token_id 264: " a"
+2026-12-05T09:48:57.624177Z DEBUG 📤 [NativeStream] Emitting token_id 709: " function"
+2026-12-05T09:48:57.651843Z DEBUG 📤 [NativeStream] Emitting token_id 1608: " using"
+2026-12-05T09:48:57.652579Z DEBUG 📤 [NativeStream] Emitting token_id 8818: " trial"
+2026-12-05T09:48:57.653305Z DEBUG 📤 [NativeStream] Emitting token_id 12436: " division"
+2026-12-05T09:48:57.681576Z DEBUG 📤 [NativeStream] Emitting token_id 685: " up"
+2026-12-05T09:48:57.682328Z DEBUG 📤 [NativeStream] Emitting token_id 310: " to"
+2026-12-05T09:48:57.683071Z DEBUG 📤 [NativeStream] Emitting token_id 17410: " sqrt"
+2026-12-05T09:48:57.711504Z DEBUG 📤 [NativeStream] Emitting token_id 1393: "(n"
+2026-12-05T09:48:57.712239Z DEBUG 📤 [NativeStream] Emitting token_id 681: "),"
+2026-12-05T09:48:57.740273Z DEBUG 📤 [NativeStream] Emitting token_id 440: " with"
+2026-12-05T09:48:57.741003Z DEBUG 📤 [NativeStream] Emitting token_id 279: " the"
+2026-12-05T09:48:57.768374Z DEBUG 📤 [NativeStream] Emitting token_id 220: " "
+2026-12-05T09:48:57.769138Z DEBUG 📤 [NativeStream] Emitting token_id 21: "6"
+2026-12-05T09:48:57.769815Z DEBUG 📤 [NativeStream] Emitting token_id 74: "k"
+2026-12-05T09:48:57.797545Z DEBUG 📤 [NativeStream] Emitting token_id 35793: "±"
+2026-12-05T09:48:57.798297Z DEBUG 📤 [NativeStream] Emitting token_id 16: "1"
+2026-12-05T09:48:57.799041Z DEBUG 📤 [NativeStream] Emitting token_id 24460: " optimization"
+2026-12-05T09:48:57.827410Z DEBUG 📤 [NativeStream] Emitting token_id 466: " or"
+2026-12-05T09:48:57.855501Z DEBUG 📤 [NativeStream] Emitting token_id 1066: " just"
+2026-12-05T09:48:57.856259Z DEBUG 📤 [NativeStream] Emitting token_id 4145: " simple"
+2026-12-05T09:48:57.884243Z DEBUG 📤 [NativeStream] Emitting token_id 220: " "
+2026-12-05T09:48:57.884984Z DEBUG 📤 [NativeStream] Emitting token_id 17: "2"
+2026-12-05T09:48:57.885711Z DEBUG 📤 [NativeStream] Emitting token_id 321: " and"
+2026-12-05T09:48:57.912395Z DEBUG 📤 [NativeStream] Emitting token_id 10016: " odd"
+2026-12-05T09:48:57.940973Z DEBUG 📤 [NativeStream] Emitting token_id 11988: " checks"
+2026-12-05T09:48:57.969390Z DEBUG 📤 [NativeStream] Emitting token_id 13: "."
+2026-12-05T09:48:57.970164Z DEBUG 📤 [NativeStream] Emitting token_id 6558: " Let"
+2026-12-05T09:48:57.998232Z DEBUG 📤 [NativeStream] Emitting token_id 728: " me"
+2026-12-05T09:48:57.998982Z DEBUG 📤 [NativeStream] Emitting token_id 635: " do"
+2026-12-05T09:48:58.027399Z DEBUG 📤 [NativeStream] Emitting token_id 264: " a"
+2026-12-05T09:48:58.056664Z DEBUG 📤 [NativeStream] Emitting token_id 6235: " solid"
+2026-12-05T09:48:58.085582Z DEBUG 📤 [NativeStream] Emitting token_id 2243: " version"
+2026-12-05T09:48:58.086335Z DEBUG 📤 [NativeStream] Emitting token_id 13: "."
+2026-12-05T09:48:58.115081Z DEBUG 📤 [NativeStream] Emitting token_id 271: "\n\n"
+2026-12-05T09:48:58.115837Z DEBUG 📤 [NativeStream] Emitting token_id 71093: "```"
+2026-12-05T09:48:58.116568Z DEBUG 📤 [NativeStream] Emitting token_id 12305: "python"
+2026-12-05T09:48:58.144961Z DEBUG 📤 [NativeStream] Emitting token_id 198: "\n"
+2026-12-05T09:48:58.145717Z DEBUG 📤 [NativeStream] Emitting token_id 727: "def"
+2026-12-05T09:48:58.146443Z DEBUG 📤 [NativeStream] Emitting token_id 369: " is"
+2026-12-05T09:48:58.147184Z DEBUG 📤 [NativeStream] Emitting token_id 36951: "_prime"
+2026-12-05T09:48:58.175616Z DEBUG 📤 [NativeStream] Emitting token_id 1393: "(n"
+2026-12-05T09:48:58.176363Z DEBUG 📤 [NativeStream] Emitting token_id 25: ":"
+2026-12-05T09:48:58.204905Z DEBUG 📤 [NativeStream] Emitting token_id 514: " int"
+2026-12-05T09:48:58.205641Z DEBUG 📤 [NativeStream] Emitting token_id 8: ")"
+2026-12-05T09:48:58.234802Z DEBUG 📤 [NativeStream] Emitting token_id 1411: " ->"
+2026-12-05T09:48:58.235545Z DEBUG 📤 [NativeStream] Emitting token_id 1744: " bool"
+2026-12-05T09:48:58.264017Z DEBUG 📤 [NativeStream] Emitting token_id 25: ":"
+2026-12-05T09:48:58.264753Z DEBUG 📤 [NativeStream] Emitting token_id 198: "\n"
+2026-12-05T09:48:58.265466Z DEBUG 📤 [NativeStream] Emitting token_id 262: "   "
+2026-12-05T09:48:58.266198Z DEBUG 📤 [NativeStream] Emitting token_id 4071: " \"\"\""
+2026-12-05T09:48:58.294369Z DEBUG 📤 [NativeStream] Emitting token_id 5423: "Return"
+2026-12-05T09:48:58.295123Z DEBUG 📤 [NativeStream] Emitting token_id 2912: " True"
+2026-12-05T09:48:58.322943Z DEBUG 📤 [NativeStream] Emitting token_id 413: " if"
+2026-12-05T09:48:58.323690Z DEBUG 📤 [NativeStream] Emitting token_id 307: " n"
+2026-12-05T09:48:58.324409Z DEBUG 📤 [NativeStream] Emitting token_id 369: " is"
+2026-12-05T09:48:58.325144Z DEBUG 📤 [NativeStream] Emitting token_id 264: " a"
+2026-12-05T09:48:58.355174Z DEBUG 📤 [NativeStream] Emitting token_id 9944: " prime"
+2026-12-05T09:48:58.355917Z DEBUG 📤 [NativeStream] Emitting token_id 1324: " number"
+2026-12-05T09:48:58.383592Z DEBUG 📤 [NativeStream] Emitting token_id 11: ","
+2026-12-05T09:48:58.384315Z DEBUG 📤 [NativeStream] Emitting token_id 3439: " False"
+2026-12-05T09:48:58.385051Z DEBUG 📤 [NativeStream] Emitting token_id 5752: " otherwise"
+2026-12-05T09:48:58.412316Z DEBUG 📤 [NativeStream] Emitting token_id 71483: ".\"\"\""
+2026-12-05T09:48:58.413025Z DEBUG 📤 [NativeStream] Emitting token_id 198: "\n"
+2026-12-05T09:48:58.413757Z DEBUG 📤 [NativeStream] Emitting token_id 262: "   "
+2026-12-05T09:48:58.414475Z DEBUG 📤 [NativeStream] Emitting token_id 413: " if"
+2026-12-05T09:48:58.441427Z DEBUG 📤 [NativeStream] Emitting token_id 307: " n"
+2026-12-05T09:48:58.442185Z DEBUG 📤 [NativeStream] Emitting token_id 361: " <"
+2026-12-05T09:48:58.442987Z DEBUG 📤 [NativeStream] Emitting token_id 220: " "
+2026-12-05T09:48:58.443741Z DEBUG 📤 [NativeStream] Emitting token_id 17: "2"
+2026-12-05T09:48:58.470397Z DEBUG 📤 [NativeStream] Emitting token_id 25: ":"
+2026-12-05T09:48:58.471147Z DEBUG 📤 [NativeStream] Emitting token_id 198: "\n"
+2026-12-05T09:48:58.471886Z DEBUG 📤 [NativeStream] Emitting token_id 285: "       "
+2026-12-05T09:48:58.472606Z DEBUG 📤 [NativeStream] Emitting token_id 460: " return"
+2026-12-05T09:48:58.499636Z DEBUG 📤 [NativeStream] Emitting token_id 3439: " False"
+2026-12-05T09:48:58.500357Z DEBUG 📤 [NativeStream] Emitting token_id 198: "\n"
+2026-12-05T09:48:58.501077Z DEBUG 📤 [NativeStream] Emitting token_id 262: "   "
+2026-12-05T09:48:58.527880Z DEBUG 📤 [NativeStream] Emitting token_id 413: " if"
+2026-12-05T09:48:58.528626Z DEBUG 📤 [NativeStream] Emitting token_id 307: " n"
+2026-12-05T09:48:58.529338Z DEBUG 📤 [NativeStream] Emitting token_id 361: " <"
+2026-12-05T09:48:58.556795Z DEBUG 📤 [NativeStream] Emitting token_id 220: " "
+2026-12-05T09:48:58.557518Z DEBUG 📤 [NativeStream] Emitting token_id 19: "4"
+2026-12-05T09:48:58.584977Z DEBUG 📤 [NativeStream] Emitting token_id 25: ":"
+2026-12-05T09:48:58.585709Z DEBUG 📤 [NativeStream] Emitting token_id 670: "         "
+2026-12-05T09:48:58.613773Z DEBUG 📤 [NativeStream] Emitting token_id 653: " #"
+2026-12-05T09:48:58.614494Z DEBUG 📤 [NativeStream] Emitting token_id 220: " "
+2026-12-05T09:48:58.615232Z DEBUG 📤 [NativeStream] Emitting token_id 17: "2"
+2026-12-05T09:48:58.615993Z DEBUG 📤 [NativeStream] Emitting token_id 321: " and"
+2026-12-05T09:48:58.642892Z DEBUG 📤 [NativeStream] Emitting token_id 220: " "
+2026-12-05T09:48:58.643571Z DEBUG 📤 [NativeStream] Emitting token_id 18: "3"
+2026-12-05T09:48:58.644281Z DEBUG 📤 [NativeStream] Emitting token_id 513: " are"
+2026-12-05T09:48:58.672048Z DEBUG 📤 [NativeStream] Emitting token_id 9944: " prime"
+2026-12-05T09:48:58.672778Z DEBUG 📤 [NativeStream] Emitting token_id 198: "\n"
+2026-12-05T09:48:58.673439Z DEBUG 📤 [NativeStream] Emitting token_id 285: "       "
+2026-12-05T09:48:58.674157Z DEBUG 📤 [NativeStream] Emitting token_id 460: " return"
+2026-12-05T09:48:58.701809Z DEBUG 📤 [NativeStream] Emitting token_id 2912: " True"
+2026-12-05T09:48:58.702530Z DEBUG 📤 [NativeStream] Emitting token_id 198: "\n"
+2026-12-05T09:48:58.730120Z DEBUG 📤 [NativeStream] Emitting token_id 262: "   "
+2026-12-05T09:48:58.730853Z DEBUG 📤 [NativeStream] Emitting token_id 413: " if"
+2026-12-05T09:48:58.758007Z DEBUG 📤 [NativeStream] Emitting token_id 307: " n"
+2026-12-05T09:48:58.758774Z DEBUG 📤 [NativeStream] Emitting token_id 984: " %"
+2026-12-05T09:48:58.759493Z DEBUG 📤 [NativeStream] Emitting token_id 220: " "
+2026-12-05T09:48:58.760256Z DEBUG 📤 [NativeStream] Emitting token_id 17: "2"
+2026-12-05T09:48:58.788114Z DEBUG 📤 [NativeStream] Emitting token_id 606: " =="
+2026-12-05T09:48:58.788848Z DEBUG 📤 [NativeStream] Emitting token_id 220: " "
+2026-12-05T09:48:58.816675Z DEBUG 📤 [NativeStream] Emitting token_id 15: "0"
+2026-12-05T09:48:58.817395Z DEBUG 📤 [NativeStream] Emitting token_id 25: ":"
+2026-12-05T09:48:58.844556Z DEBUG 📤 [NativeStream] Emitting token_id 198: "\n"
+2026-12-05T09:48:58.845279Z DEBUG 📤 [NativeStream] Emitting token_id 285: "       "
+2026-12-05T09:48:58.846002Z DEBUG 📤 [NativeStream] Emitting token_id 460: " return"
+2026-12-05T09:48:58.846728Z DEBUG 📤 [NativeStream] Emitting token_id 3439: " False"
+2026-12-05T09:48:58.874306Z DEBUG 📤 [NativeStream] Emitting token_id 198: "\n"
+2026-12-05T09:48:58.875056Z DEBUG 📤 [NativeStream] Emitting token_id 262: "   "
+2026-12-05T09:48:58.875778Z DEBUG 📤 [NativeStream] Emitting token_id 413: " if"
+2026-12-05T09:48:58.902817Z DEBUG 📤 [NativeStream] Emitting token_id 307: " n"
+2026-12-05T09:48:58.903560Z DEBUG 📤 [NativeStream] Emitting token_id 984: " %"
+2026-12-05T09:48:58.904272Z DEBUG 📤 [NativeStream] Emitting token_id 220: " "
+2026-12-05T09:48:58.904990Z DEBUG 📤 [NativeStream] Emitting token_id 18: "3"
+2026-12-05T09:48:58.932115Z DEBUG 📤 [NativeStream] Emitting token_id 606: " =="
+2026-12-05T09:48:58.932842Z DEBUG 📤 [NativeStream] Emitting token_id 220: " "
+2026-12-05T09:48:58.960065Z DEBUG 📤 [NativeStream] Emitting token_id 15: "0"
+2026-12-05T09:48:58.960736Z DEBUG 📤 [NativeStream] Emitting token_id 25: ":"
+2026-12-05T09:48:58.961451Z DEBUG 📤 [NativeStream] Emitting token_id 198: "\n"
+2026-12-05T09:48:58.962180Z DEBUG 📤 [NativeStream] Emitting token_id 285: "       "
+2026-12-05T09:48:58.990018Z DEBUG 📤 [NativeStream] Emitting token_id 460: " return"
+2026-12-05T09:48:58.990773Z DEBUG 📤 [NativeStream] Emitting token_id 3439: " False"
+2026-12-05T09:48:58.991482Z DEBUG 📤 [NativeStream] Emitting token_id 198: "\n"
+2026-12-05T09:48:59.019472Z DEBUG 📤 [NativeStream] Emitting token_id 262: "   "
+2026-12-05T09:48:59.020205Z DEBUG 📤 [NativeStream] Emitting token_id 585: " i"
+2026-12-05T09:48:59.048132Z DEBUG 📤 [NativeStream] Emitting token_id 283: " ="
+2026-12-05T09:48:59.048868Z DEBUG 📤 [NativeStream] Emitting token_id 220: " "
+2026-12-05T09:48:59.049623Z DEBUG 📤 [NativeStream] Emitting token_id 20: "5"
+2026-12-05T09:48:59.077220Z DEBUG 📤 [NativeStream] Emitting token_id 198: "\n"
+2026-12-05T09:48:59.077951Z DEBUG 📤 [NativeStream] Emitting token_id 262: "   "
+2026-12-05T09:48:59.078696Z DEBUG 📤 [NativeStream] Emitting token_id 1345: " while"
+2026-12-05T09:48:59.107063Z DEBUG 📤 [NativeStream] Emitting token_id 585: " i"
+2026-12-05T09:48:59.107796Z DEBUG 📤 [NativeStream] Emitting token_id 348: " *"
+2026-12-05T09:48:59.135313Z DEBUG 📤 [NativeStream] Emitting token_id 585: " i"
+2026-12-05T09:48:59.136050Z DEBUG 📤 [NativeStream] Emitting token_id 2564: " <="
+2026-12-05T09:48:59.163807Z DEBUG 📤 [NativeStream] Emitting token_id 307: " n"
+2026-12-05T09:48:59.164554Z DEBUG 📤 [NativeStream] Emitting token_id 25: ":"
+2026-12-05T09:48:59.191977Z DEBUG 📤 [NativeStream] Emitting token_id 198: "\n"
+2026-12-05T09:48:59.192718Z DEBUG 📤 [NativeStream] Emitting token_id 285: "       "
+2026-12-05T09:48:59.221137Z DEBUG 📤 [NativeStream] Emitting token_id 413: " if"
+2026-12-05T09:48:59.221851Z DEBUG 📤 [NativeStream] Emitting token_id 307: " n"
+2026-12-05T09:48:59.222597Z DEBUG 📤 [NativeStream] Emitting token_id 984: " %"
+2026-12-05T09:48:59.250482Z DEBUG 📤 [NativeStream] Emitting token_id 585: " i"
+2026-12-05T09:48:59.251260Z DEBUG 📤 [NativeStream] Emitting token_id 606: " =="
+2026-12-05T09:48:59.279109Z DEBUG 📤 [NativeStream] Emitting token_id 220: " "
+2026-12-05T09:48:59.279856Z DEBUG 📤 [NativeStream] Emitting token_id 15: "0"
+2026-12-05T09:48:59.280581Z DEBUG 📤 [NativeStream] Emitting token_id 466: " or"
+2026-12-05T09:48:59.307997Z DEBUG 📤 [NativeStream] Emitting token_id 307: " n"
+2026-12-05T09:48:59.308732Z DEBUG 📤 [NativeStream] Emitting token_id 984: " %"
+2026-12-05T09:48:59.309443Z DEBUG 📤 [NativeStream] Emitting token_id 318: " ("
+2026-12-05T09:48:59.337840Z DEBUG 📤 [NativeStream] Emitting token_id 72: "i"
+2026-12-05T09:48:59.338525Z DEBUG 📤 [NativeStream] Emitting token_id 478: " +"
+2026-12-05T09:48:59.366109Z DEBUG 📤 [NativeStream] Emitting token_id 220: " "
+2026-12-05T09:48:59.366820Z DEBUG 📤 [NativeStream] Emitting token_id 17: "2"
+2026-12-05T09:48:59.367535Z DEBUG 📤 [NativeStream] Emitting token_id 8: ")"
+2026-12-05T09:48:59.396090Z DEBUG 📤 [NativeStream] Emitting token_id 606: " =="
+2026-12-05T09:48:59.396832Z DEBUG 📤 [NativeStream] Emitting token_id 220: " "
+2026-12-05T09:48:59.424281Z DEBUG 📤 [NativeStream] Emitting token_id 15: "0"
+2026-12-05T09:48:59.425001Z DEBUG 📤 [NativeStream] Emitting token_id 25: ":"
+2026-12-05T09:48:59.425701Z DEBUG 📤 [NativeStream] Emitting token_id 198: "\n"
+2026-12-05T09:48:59.426424Z DEBUG 📤 [NativeStream] Emitting token_id 309: "           "
+2026-12-05T09:48:59.453921Z DEBUG 📤 [NativeStream] Emitting token_id 460: " return"
+2026-12-05T09:48:59.454692Z DEBUG 📤 [NativeStream] Emitting token_id 3439: " False"
+2026-12-05T09:48:59.455420Z DEBUG 📤 [NativeStream] Emitting token_id 198: "\n"
+2026-12-05T09:48:59.482768Z DEBUG 📤 [NativeStream] Emitting token_id 285: "       "
+2026-12-05T09:48:59.483504Z DEBUG 📤 [NativeStream] Emitting token_id 585: " i"
+2026-12-05T09:48:59.484230Z DEBUG 📤 [NativeStream] Emitting token_id 1373: " +="
+2026-12-05T09:48:59.512089Z DEBUG 📤 [NativeStream] Emitting token_id 220: " "
+2026-12-05T09:48:59.512830Z DEBUG 📤 [NativeStream] Emitting token_id 21: "6"
+2026-12-05T09:48:59.513553Z DEBUG 📤 [NativeStream] Emitting token_id 198: "\n"
+2026-12-05T09:48:59.540810Z DEBUG 📤 [NativeStream] Emitting token_id 262: "   "
+2026-12-05T09:48:59.541549Z DEBUG 📤 [NativeStream] Emitting token_id 460: " return"
+2026-12-05T09:48:59.542274Z DEBUG 📤 [NativeStream] Emitting token_id 2912: " True"
+2026-12-05T09:48:59.569303Z DEBUG 📤 [NativeStream] Emitting token_id 198: "\n"
+2026-12-05T09:48:59.570034Z DEBUG 📤 [NativeStream] Emitting token_id 71093: "```"
+2026-12-05T09:48:59.570767Z DEBUG 📤 [NativeStream] Emitting token_id 271: "\n\n"
+2026-12-05T09:48:59.598987Z DEBUG 📤 [NativeStream] Emitting token_id 11861: "Then"
+2026-12-05T09:48:59.599700Z DEBUG 📤 [NativeStream] Emitting token_id 2250: " three"
+2026-12-05T09:48:59.600413Z DEBUG 📤 [NativeStream] Emitting token_id 22157: " sentences"
+2026-12-05T09:48:59.601131Z DEBUG 📤 [NativeStream] Emitting token_id 24228: " explaining"
+2026-12-05T09:48:59.603957Z DEBUG [llama.cpp] sched_graph_realloc: graph reallocation: nodes = 203 (changed = 0), splits = 2, n_same = 18, n_diff = 0
+2026-12-05T09:48:59.639491Z DEBUG 📤 [NativeStream] Emitting token_id 424: " it"
+2026-12-05T09:48:59.669608Z DEBUG 📤 [NativeStream] Emitting token_id 13: "."
+2026-12-05T09:48:59.670358Z DEBUG 📤 [NativeStream] Emitting token_id 13262: " Keep"
+2026-12-05T09:48:59.698030Z DEBUG 📤 [NativeStream] Emitting token_id 424: " it"
+2026-12-05T09:48:59.698797Z DEBUG 📤 [NativeStream] Emitting token_id 61446: " concise"
+2026-12-05T09:48:59.726828Z DEBUG 📤 [NativeStream] Emitting token_id 13: "."
+2026-12-05T09:48:59.727563Z DEBUG 📤 [NativeStream] Emitting token_id 10380: " Maybe"
+2026-12-05T09:48:59.756170Z DEBUG 📤 [NativeStream] Emitting token_id 884: " add"
+2026-12-05T09:48:59.784305Z DEBUG 📤 [NativeStream] Emitting token_id 264: " a"
+2026-12-05T09:48:59.785046Z DEBUG 📤 [NativeStream] Emitting token_id 9522: " brief"
+2026-12-05T09:48:59.813322Z DEBUG 📤 [NativeStream] Emitting token_id 5020: " note"
+2026-12-05T09:48:59.814060Z DEBUG 📤 [NativeStream] Emitting token_id 883: " about"
+2026-12-05T09:48:59.814794Z DEBUG 📤 [NativeStream] Emitting token_id 22373: " complexity"
+2026-12-05T09:48:59.842864Z DEBUG 📤 [NativeStream] Emitting token_id 13: "."
+2026-12-05T09:48:59.843627Z DEBUG 📤 [NativeStream] Emitting token_id 561: " The"
+2026-12-05T09:48:59.871289Z DEBUG 📤 [NativeStream] Emitting token_id 15673: " explanation"
+2026-12-05T09:48:59.899270Z DEBUG 📤 [NativeStream] Emitting token_id 1902: " must"
+2026-12-05T09:48:59.929114Z DEBUG 📤 [NativeStream] Emitting token_id 381: " be"
+2026-12-05T09:48:59.929854Z DEBUG 📤 [NativeStream] Emitting token_id 6681: " exactly"
+2026-12-05T09:48:59.958217Z DEBUG 📤 [NativeStream] Emitting token_id 2250: " three"
+2026-12-05T09:48:59.958962Z DEBUG 📤 [NativeStream] Emitting token_id 22157: " sentences"
+2026-12-05T09:48:59.959686Z DEBUG 📤 [NativeStream] Emitting token_id 1892: " —"
+2026-12-05T09:48:59.988844Z DEBUG 📤 [NativeStream] Emitting token_id 353: " I"
+2026-12-05T09:48:59.989594Z DEBUG 📤 [NativeStream] Emitting token_id 1220: " should"
+2026-12-05T09:48:59.990320Z DEBUG 📤 [NativeStream] Emitting token_id 381: " be"
+2026-12-05T09:48:59.991062Z DEBUG 📤 [NativeStream] Emitting token_id 16097: " careful"
+2026-12-05T09:49:00.019541Z DEBUG 📤 [NativeStream] Emitting token_id 310: " to"
+2026-12-05T09:49:00.020271Z DEBUG 📤 [NativeStream] Emitting token_id 1698: " count"
+2026-12-05T09:49:00.048351Z DEBUG 📤 [NativeStream] Emitting token_id 13: "."
+2026-12-05T09:49:00.076811Z DEBUG 📤 [NativeStream] Emitting token_id 271: "\n\n"
+2026-12-05T09:49:00.077589Z DEBUG 📤 [NativeStream] Emitting token_id 9764: "Let"
+2026-12-05T09:49:00.078328Z DEBUG 📤 [NativeStream] Emitting token_id 728: " me"
+2026-12-05T09:49:00.107573Z DEBUG 📤 [NativeStream] Emitting token_id 3165: " write"
+2026-12-05T09:49:00.108257Z DEBUG 📤 [NativeStream] Emitting token_id 279: " the"
+2026-12-05T09:49:00.137738Z DEBUG 📤 [NativeStream] Emitting token_id 15673: " explanation"
+2026-12-05T09:49:00.138411Z DEBUG 📤 [NativeStream] Emitting token_id 25: ":"
+2026-12-05T09:49:00.139155Z DEBUG 📤 [NativeStream] Emitting token_id 271: "\n\n"
+2026-12-05T09:49:00.139890Z DEBUG 📤 [NativeStream] Emitting token_id 16: "1"
+2026-12-05T09:49:00.168484Z DEBUG 📤 [NativeStream] Emitting token_id 13: "."
+2026-12-05T09:49:00.169219Z DEBUG 📤 [NativeStream] Emitting token_id 328: " \""
+2026-12-05T09:49:00.169931Z DEBUG 📤 [NativeStream] Emitting token_id 760: "The"
+2026-12-05T09:49:00.198623Z DEBUG 📤 [NativeStream] Emitting token_id 709: " function"
+2026-12-05T09:49:00.199348Z DEBUG 📤 [NativeStream] Emitting token_id 1118: " first"
+2026-12-05T09:49:00.228242Z DEBUG 📤 [NativeStream] Emitting token_id 57409: " rejects"
+2026-12-05T09:49:00.228963Z DEBUG 📤 [NativeStream] Emitting token_id 866: " any"
+2026-12-05T09:49:00.258173Z DEBUG 📤 [NativeStream] Emitting token_id 1324: " number"
+2026-12-05T09:49:00.258914Z DEBUG 📤 [NativeStream] Emitting token_id 3559: " below"
+2026-12-05T09:49:00.287791Z DEBUG 📤 [NativeStream] Emitting token_id 220: " "
+2026-12-05T09:49:00.288525Z DEBUG 📤 [NativeStream] Emitting token_id 17: "2"
+2026-12-05T09:49:00.289242Z DEBUG 📤 [NativeStream] Emitting token_id 11: ","
+2026-12-05T09:49:00.317892Z DEBUG 📤 [NativeStream] Emitting token_id 2394: " since"
+2026-12-05T09:49:00.318660Z DEBUG 📤 [NativeStream] Emitting token_id 47770: " primes"
+2026-12-05T09:49:00.348260Z DEBUG 📤 [NativeStream] Emitting token_id 513: " are"
+2026-12-05T09:49:00.348991Z DEBUG 📤 [NativeStream] Emitting token_id 4364: " defined"
+2026-12-05T09:49:00.377599Z DEBUG 📤 [NativeStream] Emitting token_id 430: " as"
+2026-12-05T09:49:00.405884Z DEBUG 📤 [NativeStream] Emitting token_id 24959: " integers"
+2026-12-05T09:49:00.434607Z DEBUG 📤 [NativeStream] Emitting token_id 6826: " greater"
+2026-12-05T09:49:00.435353Z DEBUG 📤 [NativeStream] Emitting token_id 1056: " than"
+2026-12-05T09:49:00.436075Z DEBUG 📤 [NativeStream] Emitting token_id 220: " "
+2026-12-05T09:49:00.436784Z DEBUG 📤 [NativeStream] Emitting token_id 16: "1"
+2026-12-05T09:49:00.465021Z DEBUG 📤 [NativeStream] Emitting token_id 11: ","
+2026-12-05T09:49:00.465759Z DEBUG 📤 [NativeStream] Emitting token_id 321: " and"
+2026-12-05T09:49:00.466497Z DEBUG 📤 [NativeStream] Emitting token_id 4523: " returns"
+2026-12-05T09:49:00.494764Z DEBUG 📤 [NativeStream] Emitting token_id 2912: " True"
+2026-12-05T09:49:00.495485Z DEBUG 📤 [NativeStream] Emitting token_id 364: " for"
+2026-12-05T09:49:00.523758Z DEBUG 📤 [NativeStream] Emitting token_id 220: " "
+2026-12-05T09:49:00.524496Z DEBUG 📤 [NativeStream] Emitting token_id 17: "2"
+2026-12-05T09:49:00.525184Z DEBUG 📤 [NativeStream] Emitting token_id 321: " and"
+2026-12-05T09:49:00.553263Z DEBUG 📤 [NativeStream] Emitting token_id 220: " "
+2026-12-05T09:49:00.553982Z DEBUG 📤 [NativeStream] Emitting token_id 18: "3"
+2026-12-05T09:49:00.554679Z DEBUG 📤 [NativeStream] Emitting token_id 1521: " because"
+2026-12-05T09:49:00.583086Z DEBUG 📤 [NativeStream] Emitting token_id 781: " they"
+2026-12-05T09:49:00.583813Z DEBUG 📤 [NativeStream] Emitting token_id 2224: "'re"
+2026-12-05T09:49:00.611704Z DEBUG 📤 [NativeStream] Emitting token_id 279: " the"
+2026-12-05T09:49:00.612414Z DEBUG 📤 [NativeStream] Emitting token_id 1132: " only"
+2026-12-05T09:49:00.640039Z DEBUG 📤 [NativeStream] Emitting token_id 47770: " primes"
+2026-12-05T09:49:00.640760Z DEBUG 📤 [NativeStream] Emitting token_id 524: " not"
+2026-12-05T09:49:00.668753Z DEBUG 📤 [NativeStream] Emitting token_id 9469: " covered"
+2026-12-05T09:49:00.697054Z DEBUG 📤 [NativeStream] Emitting token_id 539: " by"
+2026-12-05T09:49:00.697789Z DEBUG 📤 [NativeStream] Emitting token_id 279: " the"
+2026-12-05T09:49:00.698492Z DEBUG 📤 [NativeStream] Emitting token_id 2843: " later"
+2026-12-05T09:49:00.727141Z DEBUG 📤 [NativeStream] Emitting token_id 11988: " checks"
+2026-12-05T09:49:00.727870Z DEBUG 📤 [NativeStream] Emitting token_id 1149: ".\""
+2026-12-05T09:49:00.728591Z DEBUG 📤 [NativeStream] Emitting token_id 198: "\n"
+2026-12-05T09:49:00.729340Z DEBUG 📤 [NativeStream] Emitting token_id 17: "2"
+2026-12-05T09:49:00.757618Z DEBUG 📤 [NativeStream] Emitting token_id 13: "."
+2026-12-05T09:49:00.758361Z DEBUG 📤 [NativeStream] Emitting token_id 328: " \""
+2026-12-05T09:49:00.759102Z DEBUG 📤 [NativeStream] Emitting token_id 2064: "It"
+2026-12-05T09:49:00.787150Z DEBUG 📤 [NativeStream] Emitting token_id 1179: " then"
+2026-12-05T09:49:00.787883Z DEBUG 📤 [NativeStream] Emitting token_id 57825: " eliminates"
+2026-12-05T09:49:00.788573Z DEBUG 📤 [NativeStream] Emitting token_id 660: " all"
+2026-12-05T09:49:00.816620Z DEBUG 📤 [NativeStream] Emitting token_id 62862: " multiples"
+2026-12-05T09:49:00.817299Z DEBUG 📤 [NativeStream] Emitting token_id 314: " of"
+2026-12-05T09:49:00.818009Z DEBUG 📤 [NativeStream] Emitting token_id 220: " "
+2026-12-05T09:49:00.818741Z DEBUG 📤 [NativeStream] Emitting token_id 17: "2"
+2026-12-05T09:49:00.846378Z DEBUG 📤 [NativeStream] Emitting token_id 321: " and"
+2026-12-05T09:49:00.847128Z DEBUG 📤 [NativeStream] Emitting token_id 220: " "
+2026-12-05T09:49:00.847843Z DEBUG 📤 [NativeStream] Emitting token_id 18: "3"
+2026-12-05T09:49:00.876011Z DEBUG 📤 [NativeStream] Emitting token_id 6849: " immediately"
+2026-12-05T09:49:00.904329Z DEBUG 📤 [NativeStream] Emitting token_id 11: ","
+2026-12-05T09:49:00.905076Z DEBUG 📤 [NativeStream] Emitting token_id 321: " and"
+2026-12-05T09:49:00.933220Z DEBUG 📤 [NativeStream] Emitting token_id 1238: " after"
+2026-12-05T09:49:00.933979Z DEBUG 📤 [NativeStream] Emitting token_id 421: " that"
+2026-12-05T09:49:00.934738Z DEBUG 📤 [NativeStream] Emitting token_id 6813: " tests"
+2026-12-05T09:49:00.964118Z DEBUG 📤 [NativeStream] Emitting token_id 1132: " only"
+2026-12-05T09:49:00.964868Z DEBUG 📤 [NativeStream] Emitting token_id 10853: " candidates"
+2026-12-05T09:49:00.992344Z DEBUG 📤 [NativeStream] Emitting token_id 314: " of"
+2026-12-05T09:49:00.993045Z DEBUG 📤 [NativeStream] Emitting token_id 279: " the"
+2026-12-05T09:49:00.993775Z DEBUG 📤 [NativeStream] Emitting token_id 1304: " form"
+2026-12-05T09:49:01.020962Z DEBUG 📤 [NativeStream] Emitting token_id 220: " "
+2026-12-05T09:49:01.021690Z DEBUG 📤 [NativeStream] Emitting token_id 21: "6"
+2026-12-05T09:49:01.022428Z DEBUG 📤 [NativeStream] Emitting token_id 74: "k"
+2026-12-05T09:49:01.050119Z DEBUG 📤 [NativeStream] Emitting token_id 19671: " ±"
+2026-12-05T09:49:01.050870Z DEBUG 📤 [NativeStream] Emitting token_id 220: " "
+2026-12-05T09:49:01.051589Z DEBUG 📤 [NativeStream] Emitting token_id 20: "5"
+2026-12-05T09:49:01.052299Z DEBUG 📤 [NativeStream] Emitting token_id 321: " and"
+2026-12-05T09:49:01.080958Z DEBUG 📤 [NativeStream] Emitting token_id 220: " "
+2026-12-05T09:49:01.081703Z DEBUG 📤 [NativeStream] Emitting token_id 21: "6"
+2026-12-05T09:49:01.082434Z DEBUG 📤 [NativeStream] Emitting token_id 74: "k"
+2026-12-05T09:49:01.109640Z DEBUG 📤 [NativeStream] Emitting token_id 19671: " ±"
+2026-12-05T09:49:01.110366Z DEBUG 📤 [NativeStream] Emitting token_id 220: " "
+2026-12-05T09:49:01.111095Z DEBUG 📤 [NativeStream] Emitting token_id 16: "1"
+2026-12-05T09:49:01.139918Z DEBUG 📤 [NativeStream] Emitting token_id 318: " ("
+2026-12-05T09:49:01.140604Z DEBUG 📤 [NativeStream] Emitting token_id 5174: "ste"
+2026-12-05T09:49:01.169222Z DEBUG 📤 [NativeStream] Emitting token_id 10416: "pping"
+2026-12-05T09:49:01.169961Z DEBUG 📤 [NativeStream] Emitting token_id 539: " by"
+2026-12-05T09:49:01.198487Z DEBUG 📤 [NativeStream] Emitting token_id 220: " "
+2026-12-05T09:49:01.199240Z DEBUG 📤 [NativeStream] Emitting token_id 21: "6"
+2026-12-05T09:49:01.199967Z DEBUG 📤 [NativeStream] Emitting token_id 681: "),"
+2026-12-05T09:49:01.228315Z DEBUG 📤 [NativeStream] Emitting token_id 1521: " because"
+2026-12-05T09:49:01.256960Z DEBUG 📤 [NativeStream] Emitting token_id 1396: " every"
+2026-12-05T09:49:01.257703Z DEBUG 📤 [NativeStream] Emitting token_id 9944: " prime"
+2026-12-05T09:49:01.286166Z DEBUG 📤 [NativeStream] Emitting token_id 6826: " greater"
+2026-12-05T09:49:01.286919Z DEBUG 📤 [NativeStream] Emitting token_id 1056: " than"
+2026-12-05T09:49:01.315488Z DEBUG 📤 [NativeStream] Emitting token_id 220: " "
+2026-12-05T09:49:01.316195Z DEBUG 📤 [NativeStream] Emitting token_id 18: "3"
+2026-12-05T09:49:01.316913Z DEBUG 📤 [NativeStream] Emitting token_id 682: " has"
+2026-12-05T09:49:01.345462Z DEBUG 📤 [NativeStream] Emitting token_id 421: " that"
+2026-12-05T09:49:01.346194Z DEBUG 📤 [NativeStream] Emitting token_id 1304: " form"
+2026-12-05T09:49:01.346925Z DEBUG 📤 [NativeStream] Emitting token_id 1149: ".\""
+2026-12-05T09:49:01.376326Z DEBUG 📤 [NativeStream] Emitting token_id 198: "\n"
+2026-12-05T09:49:01.377063Z DEBUG 📤 [NativeStream] Emitting token_id 18: "3"
+2026-12-05T09:49:01.377777Z DEBUG 📤 [NativeStream] Emitting token_id 13: "."
+2026-12-05T09:49:01.406042Z DEBUG 📤 [NativeStream] Emitting token_id 328: " \""
+2026-12-05T09:49:01.406780Z DEBUG 📤 [NativeStream] Emitting token_id 760: "The"
+2026-12-05T09:49:01.407514Z DEBUG 📤 [NativeStream] Emitting token_id 6136: " loop"
+2026-12-05T09:49:01.408208Z DEBUG 📤 [NativeStream] Emitting token_id 17397: " stops"
+2026-12-05T09:49:01.437422Z DEBUG 📤 [NativeStream] Emitting token_id 2957: " once"
+2026-12-05T09:49:01.466040Z DEBUG 📤 [NativeStream] Emitting token_id 585: " i"
+2026-12-05T09:49:01.466784Z DEBUG 📤 [NativeStream] Emitting token_id 28495: "²"
+2026-12-05T09:49:01.495605Z DEBUG 📤 [NativeStream] Emitting token_id 835: " >"
+2026-12-05T09:49:01.524313Z DEBUG 📤 [NativeStream] Emitting token_id 307: " n"
+2026-12-05T09:49:01.525049Z DEBUG 📤 [NativeStream] Emitting token_id 11: ","
+2026-12-05T09:49:01.553463Z DEBUG 📤 [NativeStream] Emitting token_id 2394: " since"
+2026-12-05T09:49:01.554194Z DEBUG 📤 [NativeStream] Emitting token_id 866: " any"
+2026-12-05T09:49:01.582391Z DEBUG 📤 [NativeStream] Emitting token_id 26816: " composite"
+2026-12-05T09:49:01.583191Z DEBUG 📤 [NativeStream] Emitting token_id 307: " n"
+2026-12-05T09:49:01.611026Z DEBUG 📤 [NativeStream] Emitting token_id 1902: " must"
+2026-12-05T09:49:01.611749Z DEBUG 📤 [NativeStream] Emitting token_id 599: " have"
+2026-12-05T09:49:01.639638Z DEBUG 📤 [NativeStream] Emitting token_id 264: " a"
+2026-12-05T09:49:01.640392Z DEBUG 📤 [NativeStream] Emitting token_id 7911: " factor"
+2026-12-05T09:49:01.641116Z DEBUG 📤 [NativeStream] Emitting token_id 2599: " less"
+2026-12-05T09:49:01.669378Z DEBUG 📤 [NativeStream] Emitting token_id 1056: " than"
+2026-12-05T09:49:01.670109Z DEBUG 📤 [NativeStream] Emitting token_id 466: " or"
+2026-12-05T09:49:01.670838Z DEBUG 📤 [NativeStream] Emitting token_id 5951: " equal"
+2026-12-05T09:49:01.698963Z DEBUG 📤 [NativeStream] Emitting token_id 310: " to"
+2026-12-05T09:49:01.699698Z DEBUG 📤 [NativeStream] Emitting token_id 1141: " its"
+2026-12-05T09:49:01.700418Z DEBUG 📤 [NativeStream] Emitting token_id 9057: " square"
+2026-12-05T09:49:01.728545Z DEBUG 📤 [NativeStream] Emitting token_id 3578: " root"
+2026-12-05T09:49:01.729274Z DEBUG 📤 [NativeStream] Emitting token_id 11: ","
+2026-12-05T09:49:01.757598Z DEBUG 📤 [NativeStream] Emitting token_id 864: " which"
+2026-12-05T09:49:01.786287Z DEBUG 📤 [NativeStream] Emitting token_id 3520: " makes"
+2026-12-05T09:49:01.787043Z DEBUG 📤 [NativeStream] Emitting token_id 279: " the"
+2026-12-05T09:49:01.816142Z DEBUG 📤 [NativeStream] Emitting token_id 1716: " check"
+2026-12-05T09:49:01.816860Z DEBUG 📤 [NativeStream] Emitting token_id 1542: " run"
+2026-12-05T09:49:01.845078Z DEBUG 📤 [NativeStream] Emitting token_id 303: " in"
+2026-12-05T09:49:01.845810Z DEBUG 📤 [NativeStream] Emitting token_id 16757: " roughly"
+2026-12-05T09:49:01.873928Z DEBUG 📤 [NativeStream] Emitting token_id 496: " O"
+2026-12-05T09:49:01.874691Z DEBUG 📤 [NativeStream] Emitting token_id 7: "("
+2026-12-05T09:49:01.875422Z DEBUG 📤 [NativeStream] Emitting token_id 169614: "√"
+2026-12-05T09:49:01.903712Z DEBUG 📤 [NativeStream] Emitting token_id 77: "n"
+2026-12-05T09:49:01.904461Z DEBUG 📤 [NativeStream] Emitting token_id 8: ")"
+2026-12-05T09:49:01.932503Z DEBUG 📤 [NativeStream] Emitting token_id 854: " time"
+2026-12-05T09:49:01.933249Z DEBUG 📤 [NativeStream] Emitting token_id 1149: ".\""
+2026-12-05T09:49:01.961823Z DEBUG 📤 [NativeStream] Emitting token_id 271: "\n\n"
+2026-12-05T09:49:01.962588Z DEBUG 📤 [NativeStream] Emitting token_id 4639: "That"
+2026-12-05T09:49:01.963358Z DEBUG 📤 [NativeStream] Emitting token_id 579: "'s"
+2026-12-05T09:49:01.992766Z DEBUG 📤 [NativeStream] Emitting token_id 2250: " three"
+2026-12-05T09:49:01.993546Z DEBUG 📤 [NativeStream] Emitting token_id 22157: " sentences"
+2026-12-05T09:49:02.021430Z DEBUG 📤 [NativeStream] Emitting token_id 13: "."
+2026-12-05T09:49:02.022178Z DEBUG 📤 [NativeStream] Emitting token_id 7441: " Good"
+2026-12-05T09:49:02.022916Z DEBUG 📤 [NativeStream] Emitting token_id 13: "."
+2026-12-05T09:49:02.050281Z DEBUG 📤 [NativeStream] Emitting token_id 271: "\n\n"
+2026-12-05T09:49:02.051034Z DEBUG 📤 [NativeStream] Emitting token_id 40: "I"
+2026-12-05T09:49:02.051747Z DEBUG 📤 [NativeStream] Emitting token_id 1220: " should"
+2026-12-05T09:49:02.079920Z DEBUG 📤 [NativeStream] Emitting token_id 2945: " present"
+2026-12-05T09:49:02.107939Z DEBUG 📤 [NativeStream] Emitting token_id 1970: " code"
+2026-12-05T09:49:02.136213Z DEBUG 📤 [NativeStream] Emitting token_id 321: " and"
+2026-12-05T09:49:02.167022Z DEBUG 📤 [NativeStream] Emitting token_id 15673: " explanation"
+2026-12-05T09:49:02.167766Z DEBUG 📤 [NativeStream] Emitting token_id 13: "."
+2026-12-05T09:49:02.195876Z DEBUG 📤 [NativeStream] Emitting token_id 10380: " Maybe"
+2026-12-05T09:49:02.224125Z DEBUG 📤 [NativeStream] Emitting token_id 264: " a"
+2026-12-05T09:49:02.224852Z DEBUG 📤 [NativeStream] Emitting token_id 2716: " short"
+2026-12-05T09:49:02.253305Z DEBUG 📤 [NativeStream] Emitting token_id 10121: " usage"
+2026-12-05T09:49:02.254038Z DEBUG 📤 [NativeStream] Emitting token_id 3010: " example"
+2026-12-05T09:49:02.254774Z DEBUG 📤 [NativeStream] Emitting token_id 369: " is"
+2026-12-05T09:49:02.283041Z DEBUG 📤 [NativeStream] Emitting token_id 6699: " fine"
+2026-12-05T09:49:02.283768Z DEBUG 📤 [NativeStream] Emitting token_id 694: " but"
+2026-12-05T09:49:02.311730Z DEBUG 📤 [NativeStream] Emitting token_id 2426: " keep"
+2026-12-05T09:49:02.312472Z DEBUG 📤 [NativeStream] Emitting token_id 424: " it"
+2026-12-05T09:49:02.313193Z DEBUG 📤 [NativeStream] Emitting token_id 16866: " minimal"
+2026-12-05T09:49:02.342215Z DEBUG 📤 [NativeStream] Emitting token_id 1892: " —"
+2026-12-05T09:49:02.342956Z DEBUG 📤 [NativeStream] Emitting token_id 279: " the"
+2026-12-05T09:49:02.343688Z DEBUG 📤 [NativeStream] Emitting token_id 1156: " user"
+2026-12-05T09:49:02.371316Z DEBUG 📤 [NativeStream] Emitting token_id 4439: " asked"
+2026-12-05T09:49:02.372006Z DEBUG 📤 [NativeStream] Emitting token_id 364: " for"
+2026-12-05T09:49:02.400794Z DEBUG 📤 [NativeStream] Emitting token_id 279: " the"
+2026-12-05T09:49:02.428986Z DEBUG 📤 [NativeStream] Emitting token_id 709: " function"
+2026-12-05T09:49:02.429722Z DEBUG 📤 [NativeStream] Emitting token_id 321: " and"
+2026-12-05T09:49:02.458361Z DEBUG 📤 [NativeStream] Emitting token_id 15673: " explanation"
+2026-12-05T09:49:02.459100Z DEBUG 📤 [NativeStream] Emitting token_id 13: "."
+2026-12-05T09:49:02.487913Z DEBUG 📤 [NativeStream] Emitting token_id 353: " I"
+2026-12-05T09:49:02.488651Z DEBUG 📤 [NativeStream] Emitting token_id 3172: "'ll"
+2026-12-05T09:49:02.517153Z DEBUG 📤 [NativeStream] Emitting token_id 884: " add"
+2026-12-05T09:49:02.545522Z DEBUG 📤 [NativeStream] Emitting token_id 264: " a"
+2026-12-05T09:49:02.546245Z DEBUG 📤 [NativeStream] Emitting token_id 13280: " tiny"
+2026-12-05T09:49:02.546972Z DEBUG 📤 [NativeStream] Emitting token_id 3010: " example"
+2026-12-05T09:49:02.547692Z DEBUG 📤 [NativeStream] Emitting token_id 6970: " maybe"
+2026-12-05T09:49:02.576244Z DEBUG 📤 [NativeStream] Emitting token_id 13: "."
+2026-12-05T09:49:02.576961Z DEBUG 📤 [NativeStream] Emitting token_id 13262: " Keep"
+2026-12-05T09:49:02.577678Z DEBUG 📤 [NativeStream] Emitting token_id 424: " it"
+2026-12-05T09:49:02.578394Z DEBUG 📤 [NativeStream] Emitting token_id 15192: " lean"
+2026-12-05T09:49:02.606786Z DEBUG 📤 [NativeStream] Emitting token_id 13: "."
+2026-12-05T09:49:02.607523Z DEBUG 📤 [NativeStream] Emitting token_id 248069: "</think>"
+2026-12-05T09:49:02.818496Z DEBUG [llama.cpp] sched_graph_realloc: graph reallocation: nodes = 203 (changed = 0), splits = 2, n_same = 19, n_diff = 0
+2026-12-05T09:49:05.337753Z  INFO 🔮 [MTP] 424 of 811 guessed tokens accepted (52%)
+2026-12-05T09:49:05.337885Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-05T09:49:05.337892Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 41 tokens in 109 ms (375.08 t/s) | generation 704 tokens in 8163 ms (86.25 t/s)
+2026-12-05T09:49:05.337898Z  INFO 🧠 [Context] prompt 41 tokens (0 from the cache) | context 745 of 16384 | stop limit
+2026-12-05T09:49:05.341558Z  INFO 🤖 [API] Model override requested. Resolved 'qwen4-35b-a3b-gguf-UD-IQ2_XXS' to "/home/Aryan/r104/base2/models/chat/qwen4-35b-a3b-gguf-UD-IQ2_XXS/Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf"
+2026-12-05T09:49:05.360969Z  INFO 🧮 [Tokens] Conversation 21 tokens (1 messages) counted in 0.02 ms
+2026-12-05T09:49:05.361145Z  INFO ⏱️ [Preflight] 20 ms total | model load 18 ms | registry + template + tags 1 ms | skills + tools 0 ms | rest 0 ms
+2026-12-05T09:49:05.361364Z DEBUG 🔥 [NativeStream] stream_tokens CALLED! prompt len=410
+2026-12-05T09:49:05.362375Z  INFO 📝 [NativeTemplate] llama.cpp native common template rendered prompt (198 bytes) in 0 ms
+2026-12-05T09:49:05.363199Z DEBUG 📝 [NativeTemplate] Answer parser: format "peg-native" | same prompt true
+2026-12-05T09:49:05.364051Z DEBUG 🔍 [KV-Debug] context 43 tokens, 0 from the cache, 43 to process
+2026-12-05T09:49:05.417994Z DEBUG [llama.cpp] sched_graph_realloc: graph reallocation: nodes = 204 (changed = 0), splits = 2, n_same = 20, n_diff = 0
+2026-12-05T09:49:05.473273Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+2026-12-05T09:49:05.473298Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-05T09:49:05.473334Z  INFO 🧠 [NativeStream] Auto thinking ceiling 12063 tokens (86.2 t/s for up to 180 s, room 16085)
+2026-12-05T09:49:05.474577Z DEBUG 🎲 [NativeStream] Initial sampled token_id: 760
+2026-12-05T09:49:05.474593Z DEBUG 📤 [NativeStream] Emitting token_id 760: "The"
+2026-12-05T09:49:05.498414Z DEBUG 📤 [NativeStream] Emitting token_id 1156: " user"
+2026-12-05T09:49:05.519955Z DEBUG 📤 [NativeStream] Emitting token_id 6587: " wants"
+2026-12-05T09:49:05.534534Z DEBUG 📤 [NativeStream] Emitting token_id 264: " a"
+2026-12-05T09:49:05.549102Z DEBUG 📤 [NativeStream] Emitting token_id 13983: " plain"
+2026-12-05T09:49:05.564782Z DEBUG 📤 [NativeStream] Emitting token_id 42117: "-language"
+2026-12-05T09:49:05.580402Z DEBUG 📤 [NativeStream] Emitting token_id 15673: " explanation"
+2026-12-05T09:49:05.596080Z DEBUG 📤 [NativeStream] Emitting token_id 314: " of"
+2026-12-05T09:49:05.611857Z DEBUG 📤 [NativeStream] Emitting token_id 1204: " how"
+2026-12-05T09:49:05.648962Z DEBUG 📤 [NativeStream] Emitting token_id 264: " a"
+2026-12-05T09:49:05.680906Z DEBUG 📤 [NativeStream] Emitting token_id 43447: " refrigerator"
+2026-12-05T09:49:05.681687Z DEBUG 📤 [NativeStream] Emitting token_id 4138: " works"
+2026-12-05T09:49:05.709303Z DEBUG 📤 [NativeStream] Emitting token_id 11: ","
+2026-12-05T09:49:05.710036Z DEBUG 📤 [NativeStream] Emitting token_id 883: " about"
+2026-12-05T09:49:05.736709Z DEBUG 📤 [NativeStream] Emitting token_id 220: " "
+2026-12-05T09:49:05.737443Z DEBUG 📤 [NativeStream] Emitting token_id 16: "1"
+2026-12-05T09:49:05.738121Z DEBUG 📤 [NativeStream] Emitting token_id 20: "5"
+2026-12-05T09:49:05.738854Z DEBUG 📤 [NativeStream] Emitting token_id 15: "0"
+2026-12-05T09:49:05.770945Z DEBUG 📤 [NativeStream] Emitting token_id 4105: " words"
+2026-12-05T09:49:05.771686Z DEBUG 📤 [NativeStream] Emitting token_id 13: "."
+2026-12-05T09:49:05.772407Z DEBUG 📤 [NativeStream] Emitting token_id 6558: " Let"
+2026-12-05T09:49:05.800294Z DEBUG 📤 [NativeStream] Emitting token_id 728: " me"
+2026-12-05T09:49:05.801023Z DEBUG 📤 [NativeStream] Emitting token_id 3165: " write"
+2026-12-05T09:49:05.828155Z DEBUG 📤 [NativeStream] Emitting token_id 264: " a"
+2026-12-05T09:49:05.828878Z DEBUG 📤 [NativeStream] Emitting token_id 2708: " clear"
+2026-12-05T09:49:05.829596Z DEBUG 📤 [NativeStream] Emitting token_id 11: ","
+2026-12-05T09:49:05.830315Z DEBUG 📤 [NativeStream] Emitting token_id 15156: " accessible"
+2026-12-05T09:49:05.859102Z DEBUG 📤 [NativeStream] Emitting token_id 15673: " explanation"
+2026-12-05T09:49:05.859826Z DEBUG 📤 [NativeStream] Emitting token_id 17661: " covering"
+2026-12-05T09:49:05.888236Z DEBUG 📤 [NativeStream] Emitting token_id 279: " the"
+2026-12-05T09:49:05.888971Z DEBUG 📤 [NativeStream] Emitting token_id 28417: " refriger"
+2026-12-05T09:49:05.889692Z DEBUG 📤 [NativeStream] Emitting token_id 362: "ation"
+2026-12-05T09:49:05.917774Z DEBUG 📤 [NativeStream] Emitting token_id 10458: " cycle"
+2026-12-05T09:49:05.918449Z DEBUG 📤 [NativeStream] Emitting token_id 25: ":"
+2026-12-05T09:49:05.946697Z DEBUG 📤 [NativeStream] Emitting token_id 56885: " compressor"
+2026-12-05T09:49:05.947431Z DEBUG 📤 [NativeStream] Emitting token_id 23835: " compress"
+2026-12-05T09:49:05.975819Z DEBUG 📤 [NativeStream] Emitting token_id 287: "es"
+2026-12-05T09:49:05.976563Z DEBUG 📤 [NativeStream] Emitting token_id 6605: " gas"
+2026-12-05T09:49:06.005810Z DEBUG 📤 [NativeStream] Emitting token_id 318: " ("
+2026-12-05T09:49:06.034450Z DEBUG 📤 [NativeStream] Emitting token_id 1062: "ref"
+2026-12-05T09:49:06.062823Z DEBUG 📤 [NativeStream] Emitting token_id 61787: "riger"
+2026-12-05T09:49:06.063561Z DEBUG 📤 [NativeStream] Emitting token_id 505: "ant"
+2026-12-05T09:49:06.091851Z DEBUG 📤 [NativeStream] Emitting token_id 681: "),"
+2026-12-05T09:49:06.092596Z DEBUG 📤 [NativeStream] Emitting token_id 424: " it"
+2026-12-05T09:49:06.120880Z DEBUG 📤 [NativeStream] Emitting token_id 5055: " gets"
+2026-12-05T09:49:06.149711Z DEBUG 📤 [NativeStream] Emitting token_id 3882: " hot"
+2026-12-05T09:49:06.150464Z DEBUG 📤 [NativeStream] Emitting token_id 11: ","
+2026-12-05T09:49:06.181850Z DEBUG 📤 [NativeStream] Emitting token_id 18652: " releases"
+2026-12-05T09:49:06.182602Z DEBUG 📤 [NativeStream] Emitting token_id 8364: " heat"
+2026-12-05T09:49:06.183325Z DEBUG 📤 [NativeStream] Emitting token_id 310: " to"
+2026-12-05T09:49:06.210608Z DEBUG 📤 [NativeStream] Emitting token_id 68366: " coils"
+2026-12-05T09:49:06.211340Z DEBUG 📤 [NativeStream] Emitting token_id 4732: " outside"
+2026-12-05T09:49:06.212060Z DEBUG 📤 [NativeStream] Emitting token_id 318: " ("
+2026-12-05T09:49:06.240158Z DEBUG 📤 [NativeStream] Emitting token_id 1371: "back"
+2026-12-05T09:49:06.268421Z DEBUG 📤 [NativeStream] Emitting token_id 314: " of"
+2026-12-05T09:49:06.269134Z DEBUG 📤 [NativeStream] Emitting token_id 36337: " fridge"
+2026-12-05T09:49:06.269848Z DEBUG 📤 [NativeStream] Emitting token_id 681: "),"
+2026-12-05T09:49:06.298343Z DEBUG 📤 [NativeStream] Emitting token_id 1179: " then"
+2026-12-05T09:49:06.327520Z DEBUG 📤 [NativeStream] Emitting token_id 424: " it"
+2026-12-05T09:49:06.356140Z DEBUG 📤 [NativeStream] Emitting token_id 50110: " expands"
+2026-12-05T09:49:06.356880Z DEBUG 📤 [NativeStream] Emitting token_id 62746: "/co"
+2026-12-05T09:49:06.385460Z DEBUG 📤 [NativeStream] Emitting token_id 2971: "ols"
+2026-12-05T09:49:06.386130Z DEBUG 📤 [NativeStream] Emitting token_id 11: ","
+2026-12-05T09:49:06.414511Z DEBUG 📤 [NativeStream] Emitting token_id 4086: " circ"
+2026-12-05T09:49:06.444289Z DEBUG 📤 [NativeStream] Emitting token_id 22433: "ulates"
+2026-12-05T09:49:06.445020Z DEBUG 📤 [NativeStream] Emitting token_id 1472: " through"
+2026-12-05T09:49:06.473305Z DEBUG 📤 [NativeStream] Emitting token_id 57054: " evapor"
+2026-12-05T09:49:06.501627Z DEBUG 📤 [NativeStream] Emitting token_id 824: "ator"
+2026-12-05T09:49:06.502375Z DEBUG 📤 [NativeStream] Emitting token_id 68366: " coils"
+2026-12-05T09:49:06.503117Z DEBUG 📤 [NativeStream] Emitting token_id 4613: " inside"
+2026-12-05T09:49:06.503831Z DEBUG 📤 [NativeStream] Emitting token_id 66833: " absorbing"
+2026-12-05T09:49:06.532532Z DEBUG 📤 [NativeStream] Emitting token_id 8364: " heat"
+2026-12-05T09:49:06.533262Z DEBUG 📤 [NativeStream] Emitting token_id 11: ","
+2026-12-05T09:49:06.561596Z DEBUG 📤 [NativeStream] Emitting token_id 1179: " then"
+2026-12-05T09:49:06.562355Z DEBUG 📤 [NativeStream] Emitting token_id 56885: " compressor"
+2026-12-05T09:49:06.590910Z DEBUG 📤 [NativeStream] Emitting token_id 8213: " runs"
+2026-12-05T09:49:06.619202Z DEBUG 📤 [NativeStream] Emitting token_id 1495: " again"
+2026-12-05T09:49:06.649004Z DEBUG 📤 [NativeStream] Emitting token_id 13: "."
+2026-12-05T09:49:06.649753Z DEBUG 📤 [NativeStream] Emitting token_id 7054: " Also"
+2026-12-05T09:49:06.678100Z DEBUG 📤 [NativeStream] Emitting token_id 6088: " mention"
+2026-12-05T09:49:06.678847Z DEBUG 📤 [NativeStream] Emitting token_id 46415: " insulation"
+2026-12-05T09:49:06.706791Z DEBUG 📤 [NativeStream] Emitting token_id 321: " and"
+2026-12-05T09:49:06.734803Z DEBUG 📤 [NativeStream] Emitting token_id 71550: " thermostat"
+2026-12-05T09:49:06.763319Z DEBUG 📤 [NativeStream] Emitting token_id 13: "."
+2026-12-05T09:49:06.764047Z DEBUG 📤 [NativeStream] Emitting token_id 271: "\n\n"
+2026-12-05T09:49:06.764761Z DEBUG 📤 [NativeStream] Emitting token_id 9764: "Let"
+2026-12-05T09:49:06.792762Z DEBUG 📤 [NativeStream] Emitting token_id 728: " me"
+2026-12-05T09:49:06.793497Z DEBUG 📤 [NativeStream] Emitting token_id 8940: " aim"
+2026-12-05T09:49:06.821455Z DEBUG 📤 [NativeStream] Emitting token_id 364: " for"
+2026-12-05T09:49:06.822168Z DEBUG 📤 [NativeStream] Emitting token_id 3835: " ~"
+2026-12-05T09:49:06.850057Z DEBUG 📤 [NativeStream] Emitting token_id 16: "1"
+2026-12-05T09:49:06.850795Z DEBUG 📤 [NativeStream] Emitting token_id 20: "5"
+2026-12-05T09:49:06.851516Z DEBUG 📤 [NativeStream] Emitting token_id 15: "0"
+2026-12-05T09:49:06.852206Z DEBUG 📤 [NativeStream] Emitting token_id 4105: " words"
+2026-12-05T09:49:06.879886Z DEBUG 📤 [NativeStream] Emitting token_id 13: "."
+2026-12-05T09:49:06.880617Z DEBUG 📤 [NativeStream] Emitting token_id 271: "\n\n"
+2026-12-05T09:49:06.881343Z DEBUG 📤 [NativeStream] Emitting token_id 48401: "Draft"
+2026-12-05T09:49:06.909194Z DEBUG 📤 [NativeStream] Emitting token_id 25: ":"
+2026-12-05T09:49:06.909944Z DEBUG 📤 [NativeStream] Emitting token_id 271: "\n\n"
+2026-12-05T09:49:06.910705Z DEBUG 📤 [NativeStream] Emitting token_id 32: "A"
+2026-12-05T09:49:06.911438Z DEBUG 📤 [NativeStream] Emitting token_id 43447: " refrigerator"
+2026-12-05T09:49:06.939476Z DEBUG 📤 [NativeStream] Emitting token_id 3070: " doesn"
+2026-12-05T09:49:06.940218Z DEBUG 📤 [NativeStream] Emitting token_id 914: "'t"
+2026-12-05T09:49:06.940927Z DEBUG 📤 [NativeStream] Emitting token_id 1236: " make"
+2026-12-05T09:49:06.968354Z DEBUG 📤 [NativeStream] Emitting token_id 8981: " cold"
+2026-12-05T09:49:06.969080Z DEBUG 📤 [NativeStream] Emitting token_id 1892: " —"
+2026-12-05T09:49:06.997159Z DEBUG 📤 [NativeStream] Emitting token_id 424: " it"
+2026-12-05T09:49:06.997902Z DEBUG 📤 [NativeStream] Emitting token_id 10480: " moves"
+2026-12-05T09:49:07.026207Z DEBUG 📤 [NativeStream] Emitting token_id 8364: " heat"
+2026-12-05T09:49:07.026991Z DEBUG 📤 [NativeStream] Emitting token_id 680: " out"
+2026-12-05T09:49:07.055430Z DEBUG 📤 [NativeStream] Emitting token_id 314: " of"
+2026-12-05T09:49:07.056180Z DEBUG 📤 [NativeStream] Emitting token_id 279: " the"
+2026-12-05T09:49:07.056900Z DEBUG 📤 [NativeStream] Emitting token_id 36337: " fridge"
+2026-12-05T09:49:07.085112Z DEBUG 📤 [NativeStream] Emitting token_id 321: " and"
+2026-12-05T09:49:07.085837Z DEBUG 📤 [NativeStream] Emitting token_id 58345: " dumps"
+2026-12-05T09:49:07.114012Z DEBUG 📤 [NativeStream] Emitting token_id 424: " it"
+2026-12-05T09:49:07.114769Z DEBUG 📤 [NativeStream] Emitting token_id 4732: " outside"
+2026-12-05T09:49:07.115497Z DEBUG 📤 [NativeStream] Emitting token_id 13: "."
+2026-12-05T09:49:07.143515Z DEBUG 📤 [NativeStream] Emitting token_id 271: "\n\n"
+2026-12-05T09:49:07.144254Z DEBUG 📤 [NativeStream] Emitting token_id 23705: "Inside"
+2026-12-05T09:49:07.172454Z DEBUG 📤 [NativeStream] Emitting token_id 279: " the"
+2026-12-05T09:49:07.203312Z DEBUG 📤 [NativeStream] Emitting token_id 13876: " walls"
+2026-12-05T09:49:07.204060Z DEBUG 📤 [NativeStream] Emitting token_id 8213: " runs"
+2026-12-05T09:49:07.232165Z DEBUG 📤 [NativeStream] Emitting token_id 264: " a"
+2026-12-05T09:49:07.232912Z DEBUG 📤 [NativeStream] Emitting token_id 6136: " loop"
+2026-12-05T09:49:07.260856Z DEBUG 📤 [NativeStream] Emitting token_id 314: " of"
+2026-12-05T09:49:07.261598Z DEBUG 📤 [NativeStream] Emitting token_id 71390: " tubing"
+2026-12-05T09:49:07.289293Z DEBUG 📤 [NativeStream] Emitting token_id 9896: " filled"
+2026-12-05T09:49:07.290033Z DEBUG 📤 [NativeStream] Emitting token_id 440: " with"
+2026-12-05T09:49:07.290750Z DEBUG 📤 [NativeStream] Emitting token_id 264: " a"
+2026-12-05T09:49:07.291482Z DEBUG 📤 [NativeStream] Emitting token_id 3175: " special"
+2026-12-05T09:49:07.319715Z DEBUG 📤 [NativeStream] Emitting token_id 14058: " liquid"
+2026-12-05T09:49:07.320441Z DEBUG 📤 [NativeStream] Emitting token_id 2512: " called"
+2026-12-05T09:49:07.348652Z DEBUG 📤 [NativeStream] Emitting token_id 28417: " refriger"
+2026-12-05T09:49:07.349377Z DEBUG 📤 [NativeStream] Emitting token_id 505: "ant"
+2026-12-05T09:49:07.350095Z DEBUG 📤 [NativeStream] Emitting token_id 13: "."
+2026-12-05T09:49:07.378995Z DEBUG 📤 [NativeStream] Emitting token_id 357: " A"
+2026-12-05T09:49:07.379736Z DEBUG 📤 [NativeStream] Emitting token_id 13438: " pump"
+2026-12-05T09:49:07.407728Z DEBUG 📤 [NativeStream] Emitting token_id 318: " ("
+2026-12-05T09:49:07.408465Z DEBUG 📤 [NativeStream] Emitting token_id 1719: "the"
+2026-12-05T09:49:07.438409Z DEBUG 📤 [NativeStream] Emitting token_id 56885: " compressor"
+2026-12-05T09:49:07.439158Z DEBUG 📤 [NativeStream] Emitting token_id 8: ")"
+2026-12-05T09:49:07.439895Z DEBUG 📤 [NativeStream] Emitting token_id 42296: " squeez"
+2026-12-05T09:49:07.467908Z DEBUG 📤 [NativeStream] Emitting token_id 287: "es"
+2026-12-05T09:49:07.468644Z DEBUG 📤 [NativeStream] Emitting token_id 411: " this"
+2026-12-05T09:49:07.496943Z DEBUG 📤 [NativeStream] Emitting token_id 14058: " liquid"
+2026-12-05T09:49:07.525244Z DEBUG 📤 [NativeStream] Emitting token_id 1083: " into"
+2026-12-05T09:49:07.553728Z DEBUG 📤 [NativeStream] Emitting token_id 264: " a"
+2026-12-05T09:49:07.554471Z DEBUG 📤 [NativeStream] Emitting token_id 6605: " gas"
+2026-12-05T09:49:07.555198Z DEBUG 📤 [NativeStream] Emitting token_id 13: "."
+2026-12-05T09:49:07.583935Z DEBUG 📤 [NativeStream] Emitting token_id 1158: " Com"
+2026-12-05T09:49:07.612342Z DEBUG 📤 [NativeStream] Emitting token_id 1808: "press"
+2026-12-05T09:49:07.613083Z DEBUG 📤 [NativeStream] Emitting token_id 286: "ing"
+2026-12-05T09:49:07.613806Z DEBUG 📤 [NativeStream] Emitting token_id 424: " it"
+2026-12-05T09:49:07.642029Z DEBUG 📤 [NativeStream] Emitting token_id 3520: " makes"
+2026-12-05T09:49:07.642787Z DEBUG 📤 [NativeStream] Emitting token_id 424: " it"
+2026-12-05T09:49:07.670508Z DEBUG 📤 [NativeStream] Emitting token_id 3882: " hot"
+2026-12-05T09:49:07.671256Z DEBUG 📤 [NativeStream] Emitting token_id 11: ","
+2026-12-05T09:49:07.671982Z DEBUG 📤 [NativeStream] Emitting token_id 748: " so"
+2026-12-05T09:49:07.700037Z DEBUG 📤 [NativeStream] Emitting token_id 424: " it"
+2026-12-05T09:49:07.700774Z DEBUG 📤 [NativeStream] Emitting token_id 26565: " flows"
+2026-12-05T09:49:07.701496Z DEBUG 📤 [NativeStream] Emitting token_id 1472: " through"
+2026-12-05T09:49:07.728847Z DEBUG 📤 [NativeStream] Emitting token_id 68366: " coils"
+2026-12-05T09:49:07.729580Z DEBUG 📤 [NativeStream] Emitting token_id 383: " on"
+2026-12-05T09:49:07.757187Z DEBUG 📤 [NativeStream] Emitting token_id 279: " the"
+2026-12-05T09:49:07.757920Z DEBUG 📤 [NativeStream] Emitting token_id 1142: " back"
+2026-12-05T09:49:07.758678Z DEBUG 📤 [NativeStream] Emitting token_id 466: " or"
+2026-12-05T09:49:07.786901Z DEBUG 📤 [NativeStream] Emitting token_id 5445: " bottom"
+2026-12-05T09:49:07.787634Z DEBUG 📤 [NativeStream] Emitting token_id 314: " of"
+2026-12-05T09:49:07.788359Z DEBUG 📤 [NativeStream] Emitting token_id 279: " the"
+2026-12-05T09:49:07.789078Z DEBUG 📤 [NativeStream] Emitting token_id 36337: " fridge"
+2026-12-05T09:49:07.816229Z DEBUG 📤 [NativeStream] Emitting token_id 11: ","
+2026-12-05T09:49:07.816973Z DEBUG 📤 [NativeStream] Emitting token_id 1332: " where"
+2026-12-05T09:49:07.817688Z DEBUG 📤 [NativeStream] Emitting token_id 264: " a"
+2026-12-05T09:49:07.844750Z DEBUG 📤 [NativeStream] Emitting token_id 8145: " fan"
+2026-12-05T09:49:07.845482Z DEBUG 📤 [NativeStream] Emitting token_id 43695: " blows"
+2026-12-05T09:49:07.873667Z DEBUG 📤 [NativeStream] Emitting token_id 279: " the"
+2026-12-05T09:49:07.874402Z DEBUG 📤 [NativeStream] Emitting token_id 8364: " heat"
+2026-12-05T09:49:07.875139Z DEBUG 📤 [NativeStream] Emitting token_id 3023: " away"
+2026-12-05T09:49:07.903350Z DEBUG 📤 [NativeStream] Emitting token_id 1083: " into"
+2026-12-05T09:49:07.904085Z DEBUG 📤 [NativeStream] Emitting token_id 279: " the"
+2026-12-05T09:49:07.904797Z DEBUG 📤 [NativeStream] Emitting token_id 9488: " kitchen"
+2026-12-05T09:49:07.933363Z DEBUG 📤 [NativeStream] Emitting token_id 13: "."
+2026-12-05T09:49:07.934133Z DEBUG 📤 [NativeStream] Emitting token_id 271: "\n\n"
+2026-12-05T09:49:07.962525Z DEBUG 📤 [NativeStream] Emitting token_id 760: "The"
+2026-12-05T09:49:07.990445Z DEBUG 📤 [NativeStream] Emitting token_id 1381: " now"
+2026-12-05T09:49:07.991201Z DEBUG 📤 [NativeStream] Emitting token_id 21772: "-co"
+2026-12-05T09:49:07.991925Z DEBUG 📤 [NativeStream] Emitting token_id 335: "ol"
+2026-12-05T09:49:07.992644Z DEBUG 📤 [NativeStream] Emitting token_id 14058: " liquid"
+2026-12-05T09:49:08.020579Z DEBUG 📤 [NativeStream] Emitting token_id 1179: " then"
+2026-12-05T09:49:08.021327Z DEBUG 📤 [NativeStream] Emitting token_id 33060: " travels"
+2026-12-05T09:49:08.048747Z DEBUG 📤 [NativeStream] Emitting token_id 1083: " into"
+2026-12-05T09:49:08.077322Z DEBUG 📤 [NativeStream] Emitting token_id 68366: " coils"
+2026-12-05T09:49:08.105561Z DEBUG 📤 [NativeStream] Emitting token_id 4613: " inside"
+2026-12-05T09:49:08.106309Z DEBUG 📤 [NativeStream] Emitting token_id 279: " the"
+2026-12-05T09:49:08.107053Z DEBUG 📤 [NativeStream] Emitting token_id 36337: " fridge"
+2026-12-05T09:49:08.135925Z DEBUG 📤 [NativeStream] Emitting token_id 13: "."
+2026-12-05T09:49:08.136672Z DEBUG 📤 [NativeStream] Emitting token_id 5514: " Here"
+2026-12-05T09:49:08.164909Z DEBUG 📤 [NativeStream] Emitting token_id 424: " it"
+2026-12-05T09:49:08.165645Z DEBUG 📤 [NativeStream] Emitting token_id 57054: " evapor"
+2026-12-05T09:49:08.193974Z DEBUG 📤 [NativeStream] Emitting token_id 942: "ates"
+2026-12-05T09:49:08.194732Z DEBUG 📤 [NativeStream] Emitting token_id 1142: " back"
+2026-12-05T09:49:08.222777Z DEBUG 📤 [NativeStream] Emitting token_id 1083: " into"
+2026-12-05T09:49:08.223521Z DEBUG 📤 [NativeStream] Emitting token_id 264: " a"
+2026-12-05T09:49:08.251637Z DEBUG 📤 [NativeStream] Emitting token_id 6605: " gas"
+2026-12-05T09:49:08.252337Z DEBUG 📤 [NativeStream] Emitting token_id 11: ","
+2026-12-05T09:49:08.253060Z DEBUG 📤 [NativeStream] Emitting token_id 321: " and"
+2026-12-05T09:49:08.281100Z DEBUG 📤 [NativeStream] Emitting token_id 421: " that"
+2026-12-05T09:49:08.309365Z DEBUG 📤 [NativeStream] Emitting token_id 2222: " change"
+2026-12-05T09:49:08.338370Z DEBUG 📤 [NativeStream] Emitting token_id 748: " so"
+2026-12-05T09:49:08.376242Z DEBUG 📤 [NativeStream] Emitting token_id 9518: "aks"
+2026-12-05T09:49:08.376990Z DEBUG 📤 [NativeStream] Emitting token_id 685: " up"
+2026-12-05T09:49:08.379562Z DEBUG [llama.cpp] sched_graph_realloc: graph reallocation: nodes = 203 (changed = 0), splits = 2, n_same = 21, n_diff = 0
+2026-12-05T09:49:08.382016Z DEBUG [llama.cpp] sched_graph_realloc: graph reallocation: nodes = 203 (changed = 0), splits = 2, n_same = 22, n_diff = 0
+2026-12-05T09:49:08.414721Z DEBUG 📤 [NativeStream] Emitting token_id 8364: " heat"
+2026-12-05T09:49:08.415476Z DEBUG 📤 [NativeStream] Emitting token_id 494: " from"
+2026-12-05T09:49:08.446120Z DEBUG 📤 [NativeStream] Emitting token_id 279: " the"
+2026-12-05T09:49:08.446913Z DEBUG 📤 [NativeStream] Emitting token_id 3594: " air"
+2026-12-05T09:49:08.475110Z DEBUG 📤 [NativeStream] Emitting token_id 321: " and"
+2026-12-05T09:49:08.503419Z DEBUG 📤 [NativeStream] Emitting token_id 3487: " food"
+2026-12-05T09:49:08.504144Z DEBUG 📤 [NativeStream] Emitting token_id 2094: " around"
+2026-12-05T09:49:08.533592Z DEBUG 📤 [NativeStream] Emitting token_id 424: " it"
+2026-12-05T09:49:08.534330Z DEBUG 📤 [NativeStream] Emitting token_id 1892: " —"
+2026-12-05T09:49:08.562516Z DEBUG 📤 [NativeStream] Emitting token_id 421: " that"
+2026-12-05T09:49:08.591081Z DEBUG 📤 [NativeStream] Emitting token_id 579: "'s"
+2026-12-05T09:49:08.591805Z DEBUG 📤 [NativeStream] Emitting token_id 1092: " what"
+2026-12-05T09:49:08.620564Z DEBUG 📤 [NativeStream] Emitting token_id 3520: " makes"
+2026-12-05T09:49:08.621305Z DEBUG 📤 [NativeStream] Emitting token_id 279: " the"
+2026-12-05T09:49:08.622040Z DEBUG 📤 [NativeStream] Emitting token_id 68366: " coils"
+2026-12-05T09:49:08.650238Z DEBUG 📤 [NativeStream] Emitting token_id 2579: " feel"
+2026-12-05T09:49:08.678890Z DEBUG 📤 [NativeStream] Emitting token_id 8981: " cold"
+2026-12-05T09:49:08.679624Z DEBUG 📤 [NativeStream] Emitting token_id 13: "."
+2026-12-05T09:49:08.680347Z DEBUG 📤 [NativeStream] Emitting token_id 357: " A"
+2026-12-05T09:49:08.707770Z DEBUG 📤 [NativeStream] Emitting token_id 8145: " fan"
+2026-12-05T09:49:08.735569Z DEBUG 📤 [NativeStream] Emitting token_id 4086: " circ"
+2026-12-05T09:49:08.763574Z DEBUG 📤 [NativeStream] Emitting token_id 22433: "ulates"
+2026-12-05T09:49:08.764315Z DEBUG 📤 [NativeStream] Emitting token_id 279: " the"
+2026-12-05T09:49:08.765051Z DEBUG 📤 [NativeStream] Emitting token_id 81046: " chilled"
+2026-12-05T09:49:08.793950Z DEBUG 📤 [NativeStream] Emitting token_id 3594: " air"
+2026-12-05T09:49:08.794709Z DEBUG 📤 [NativeStream] Emitting token_id 13: "."
+2026-12-05T09:49:08.823253Z DEBUG 📤 [NativeStream] Emitting token_id 271: "\n\n"
+2026-12-05T09:49:08.823988Z DEBUG 📤 [NativeStream] Emitting token_id 760: "The"
+2026-12-05T09:49:08.824066Z  INFO 🔮 [MTP] Guard: 57.8 t/s with guesses, 58.3 t/s without; no more guesses in this answer
+2026-12-05T09:49:08.849305Z DEBUG 📤 [NativeStream] Emitting token_id 6605: " gas"
+2026-12-05T09:49:08.871058Z DEBUG 📤 [NativeStream] Emitting token_id 4523: " returns"
+2026-12-05T09:49:08.886296Z DEBUG 📤 [NativeStream] Emitting token_id 310: " to"
+2026-12-05T09:49:08.902235Z DEBUG 📤 [NativeStream] Emitting token_id 279: " the"
+2026-12-05T09:49:08.917486Z DEBUG 📤 [NativeStream] Emitting token_id 56885: " compressor"
+2026-12-05T09:49:08.933028Z DEBUG 📤 [NativeStream] Emitting token_id 11: ","
+2026-12-05T09:49:08.948229Z DEBUG 📤 [NativeStream] Emitting token_id 864: " which"
+2026-12-05T09:49:08.963584Z DEBUG 📤 [NativeStream] Emitting token_id 42296: " squeez"
+2026-12-05T09:49:08.979136Z DEBUG 📤 [NativeStream] Emitting token_id 287: "es"
+2026-12-05T09:49:08.994372Z DEBUG 📤 [NativeStream] Emitting token_id 424: " it"
+2026-12-05T09:49:09.009808Z DEBUG 📤 [NativeStream] Emitting token_id 1495: " again"
+2026-12-05T09:49:09.025168Z DEBUG 📤 [NativeStream] Emitting token_id 11: ","
+2026-12-05T09:49:09.040509Z DEBUG 📤 [NativeStream] Emitting token_id 321: " and"
+2026-12-05T09:49:09.055834Z DEBUG 📤 [NativeStream] Emitting token_id 279: " the"
+2026-12-05T09:49:09.070602Z DEBUG 📤 [NativeStream] Emitting token_id 10458: " cycle"
+2026-12-05T09:49:09.085393Z DEBUG 📤 [NativeStream] Emitting token_id 42151: " repeats"
+2026-12-05T09:49:09.100170Z DEBUG 📤 [NativeStream] Emitting token_id 13: "."
+2026-12-05T09:49:09.115028Z DEBUG 📤 [NativeStream] Emitting token_id 357: " A"
+2026-12-05T09:49:09.130684Z DEBUG 📤 [NativeStream] Emitting token_id 71550: " thermostat"
+2026-12-05T09:49:09.146131Z DEBUG 📤 [NativeStream] Emitting token_id 30147: " switches"
+2026-12-05T09:49:09.161771Z DEBUG 📤 [NativeStream] Emitting token_id 279: " the"
+2026-12-05T09:49:09.177625Z DEBUG 📤 [NativeStream] Emitting token_id 13438: " pump"
+2026-12-05T09:49:09.193351Z DEBUG 📤 [NativeStream] Emitting token_id 383: " on"
+2026-12-05T09:49:09.209110Z DEBUG 📤 [NativeStream] Emitting token_id 948: " when"
+2026-12-05T09:49:09.224762Z DEBUG 📤 [NativeStream] Emitting token_id 279: " the"
+2026-12-05T09:49:09.240375Z DEBUG 📤 [NativeStream] Emitting token_id 9039: " temperature"
+2026-12-05T09:49:09.255967Z DEBUG 📤 [NativeStream] Emitting token_id 35937: " rises"
+2026-12-05T09:49:09.271605Z DEBUG 📤 [NativeStream] Emitting token_id 321: " and"
+2026-12-05T09:49:09.287779Z DEBUG 📤 [NativeStream] Emitting token_id 974: " off"
+2026-12-05T09:49:09.303535Z DEBUG 📤 [NativeStream] Emitting token_id 948: " when"
+2026-12-05T09:49:09.319290Z DEBUG 📤 [NativeStream] Emitting token_id 424: " it"
+2026-12-05T09:49:09.334908Z DEBUG 📤 [NativeStream] Emitting token_id 579: "'s"
+2026-12-05T09:49:09.350654Z DEBUG 📤 [NativeStream] Emitting token_id 8981: " cold"
+2026-12-05T09:49:09.366178Z DEBUG 📤 [NativeStream] Emitting token_id 3213: " enough"
+2026-12-05T09:49:09.381510Z DEBUG 📤 [NativeStream] Emitting token_id 13: "."
+2026-12-05T09:49:09.397103Z DEBUG 📤 [NativeStream] Emitting token_id 78474: " Thick"
+2026-12-05T09:49:09.413616Z DEBUG 📤 [NativeStream] Emitting token_id 46415: " insulation"
+2026-12-05T09:49:09.429161Z DEBUG 📤 [NativeStream] Emitting token_id 13205: " keeps"
+2026-12-05T09:49:09.444658Z DEBUG 📤 [NativeStream] Emitting token_id 279: " the"
+2026-12-05T09:49:09.460254Z DEBUG 📤 [NativeStream] Emitting token_id 4732: " outside"
+2026-12-05T09:49:09.475757Z DEBUG 📤 [NativeStream] Emitting token_id 8364: " heat"
+2026-12-05T09:49:09.491673Z DEBUG 📤 [NativeStream] Emitting token_id 494: " from"
+2026-12-05T09:49:09.507413Z DEBUG 📤 [NativeStream] Emitting token_id 20127: " sne"
+2026-12-05T09:49:09.523024Z DEBUG 📤 [NativeStream] Emitting token_id 1703: "aking"
+2026-12-05T09:49:09.538829Z DEBUG 📤 [NativeStream] Emitting token_id 303: " in"
+2026-12-05T09:49:09.554644Z DEBUG 📤 [NativeStream] Emitting token_id 11: ","
+2026-12-05T09:49:09.570393Z DEBUG 📤 [NativeStream] Emitting token_id 748: " so"
+2026-12-05T09:49:09.585854Z DEBUG 📤 [NativeStream] Emitting token_id 279: " the"
+2026-12-05T09:49:09.601326Z DEBUG 📤 [NativeStream] Emitting token_id 36337: " fridge"
+2026-12-05T09:49:09.616885Z DEBUG 📤 [NativeStream] Emitting token_id 25710: " stays"
+2026-12-05T09:49:09.632585Z DEBUG 📤 [NativeStream] Emitting token_id 6792: " cool"
+2026-12-05T09:49:09.648096Z DEBUG 📤 [NativeStream] Emitting token_id 440: " with"
+2026-12-05T09:49:09.663553Z DEBUG 📤 [NativeStream] Emitting token_id 1132: " only"
+2026-12-05T09:49:09.679189Z DEBUG 📤 [NativeStream] Emitting token_id 25989: " modest"
+2026-12-05T09:49:09.694795Z DEBUG 📤 [NativeStream] Emitting token_id 4649: " energy"
+2026-12-05T09:49:09.710266Z DEBUG 📤 [NativeStream] Emitting token_id 958: " use"
+2026-12-05T09:49:09.726209Z DEBUG 📤 [NativeStream] Emitting token_id 13: "."
+2026-12-05T09:49:09.741967Z DEBUG 📤 [NativeStream] Emitting token_id 271: "\n\n"
+2026-12-05T09:49:09.757788Z DEBUG 📤 [NativeStream] Emitting token_id 4639: "That"
+2026-12-05T09:49:09.773673Z DEBUG 📤 [NativeStream] Emitting token_id 579: "'s"
+2026-12-05T09:49:09.789001Z DEBUG 📤 [NativeStream] Emitting token_id 883: " about"
+2026-12-05T09:49:09.805275Z DEBUG 📤 [NativeStream] Emitting token_id 220: " "
+2026-12-05T09:49:09.820937Z DEBUG 📤 [NativeStream] Emitting token_id 16: "1"
+2026-12-05T09:49:09.836078Z DEBUG 📤 [NativeStream] Emitting token_id 24: "9"
+2026-12-05T09:49:09.851669Z DEBUG 📤 [NativeStream] Emitting token_id 15: "0"
+2026-12-05T09:49:09.867220Z DEBUG 📤 [NativeStream] Emitting token_id 4105: " words"
+2026-12-05T09:49:09.882594Z DEBUG 📤 [NativeStream] Emitting token_id 13: "."
+2026-12-05T09:49:09.897627Z DEBUG 📤 [NativeStream] Emitting token_id 6558: " Let"
+2026-12-05T09:49:09.912662Z DEBUG 📤 [NativeStream] Emitting token_id 728: " me"
+2026-12-05T09:49:09.927677Z DEBUG 📤 [NativeStream] Emitting token_id 10691: " trim"
+2026-12-05T09:49:09.943576Z DEBUG 📤 [NativeStream] Emitting token_id 264: " a"
+2026-12-05T09:49:09.959380Z DEBUG 📤 [NativeStream] Emitting token_id 2612: " bit"
+2026-12-05T09:49:09.974917Z DEBUG 📤 [NativeStream] Emitting token_id 13: "."
+2026-12-05T09:49:09.990593Z DEBUG 📤 [NativeStream] Emitting token_id 271: "\n\n"
+2026-12-05T09:49:10.005909Z DEBUG 📤 [NativeStream] Emitting token_id 2427: "Count"
+2026-12-05T09:49:10.021405Z DEBUG 📤 [NativeStream] Emitting token_id 16757: " roughly"
+2026-12-05T09:49:10.037045Z DEBUG 📤 [NativeStream] Emitting token_id 13: "."
+2026-12-05T09:49:10.052641Z DEBUG 📤 [NativeStream] Emitting token_id 6558: " Let"
+2026-12-05T09:49:10.068124Z DEBUG 📤 [NativeStream] Emitting token_id 728: " me"
+2026-12-05T09:49:10.083012Z DEBUG 📤 [NativeStream] Emitting token_id 64490: " tighten"
+2026-12-05T09:49:10.098511Z DEBUG 📤 [NativeStream] Emitting token_id 310: " to"
+2026-12-05T09:49:10.114088Z DEBUG 📤 [NativeStream] Emitting token_id 3835: " ~"
+2026-12-05T09:49:10.129560Z DEBUG 📤 [NativeStream] Emitting token_id 16: "1"
+2026-12-05T09:49:10.145023Z DEBUG 📤 [NativeStream] Emitting token_id 20: "5"
+2026-12-05T09:49:10.159946Z DEBUG 📤 [NativeStream] Emitting token_id 15: "0"
+2026-12-05T09:49:10.174947Z DEBUG 📤 [NativeStream] Emitting token_id 13: "."
+2026-12-05T09:49:10.191163Z DEBUG 📤 [NativeStream] Emitting token_id 271: "\n\n"
+2026-12-05T09:49:10.206663Z DEBUG 📤 [NativeStream] Emitting token_id 18770: "Final"
+2026-12-05T09:49:10.222244Z DEBUG 📤 [NativeStream] Emitting token_id 2243: " version"
+2026-12-05T09:49:10.237963Z DEBUG 📤 [NativeStream] Emitting token_id 25: ":"
+2026-12-05T09:49:10.253922Z DEBUG 📤 [NativeStream] Emitting token_id 271: "\n\n"
+2026-12-05T09:49:10.269588Z DEBUG 📤 [NativeStream] Emitting token_id 32: "A"
+2026-12-05T09:49:10.284630Z DEBUG 📤 [NativeStream] Emitting token_id 43447: " refrigerator"
+2026-12-05T09:49:10.299686Z DEBUG 📤 [NativeStream] Emitting token_id 3070: " doesn"
+2026-12-05T09:49:10.314765Z DEBUG 📤 [NativeStream] Emitting token_id 914: "'t"
+2026-12-05T09:49:10.329861Z DEBUG 📤 [NativeStream] Emitting token_id 1236: " make"
+2026-12-05T09:49:10.344934Z DEBUG 📤 [NativeStream] Emitting token_id 8981: " cold"
+2026-12-05T09:49:10.360032Z DEBUG 📤 [NativeStream] Emitting token_id 1892: " —"
+2026-12-05T09:49:10.380536Z DEBUG 📤 [NativeStream] Emitting token_id 424: " it"
+2026-12-05T09:49:10.395583Z DEBUG 📤 [NativeStream] Emitting token_id 10480: " moves"
+2026-12-05T09:49:10.410274Z DEBUG 📤 [NativeStream] Emitting token_id 8364: " heat"
+2026-12-05T09:49:10.425000Z DEBUG 📤 [NativeStream] Emitting token_id 680: " out"
+2026-12-05T09:49:10.439838Z DEBUG 📤 [NativeStream] Emitting token_id 314: " of"
+2026-12-05T09:49:10.454778Z DEBUG 📤 [NativeStream] Emitting token_id 279: " the"
+2026-12-05T09:49:10.469755Z DEBUG 📤 [NativeStream] Emitting token_id 3618: " box"
+2026-12-05T09:49:10.484842Z DEBUG 📤 [NativeStream] Emitting token_id 321: " and"
+2026-12-05T09:49:10.501324Z DEBUG 📤 [NativeStream] Emitting token_id 58345: " dumps"
+2026-12-05T09:49:10.517741Z DEBUG 📤 [NativeStream] Emitting token_id 424: " it"
+2026-12-05T09:49:10.532897Z DEBUG 📤 [NativeStream] Emitting token_id 303: " in"
+2026-12-05T09:49:10.549065Z DEBUG 📤 [NativeStream] Emitting token_id 279: " the"
+2026-12-05T09:49:10.565326Z DEBUG 📤 [NativeStream] Emitting token_id 2956: " room"
+2026-12-05T09:49:10.581219Z DEBUG 📤 [NativeStream] Emitting token_id 13: "."
+2026-12-05T09:49:10.597003Z DEBUG 📤 [NativeStream] Emitting token_id 271: "\n\n"
+2026-12-05T09:49:10.612681Z DEBUG 📤 [NativeStream] Emitting token_id 32: "A"
+2026-12-05T09:49:10.627708Z DEBUG 📤 [NativeStream] Emitting token_id 6136: " loop"
+2026-12-05T09:49:10.643450Z DEBUG 📤 [NativeStream] Emitting token_id 314: " of"
+2026-12-05T09:49:10.659239Z DEBUG 📤 [NativeStream] Emitting token_id 71390: " tubing"
+2026-12-05T09:49:10.674311Z DEBUG 📤 [NativeStream] Emitting token_id 8213: " runs"
+2026-12-05T09:49:10.690022Z DEBUG 📤 [NativeStream] Emitting token_id 1472: " through"
+2026-12-05T09:49:10.705703Z DEBUG 📤 [NativeStream] Emitting token_id 279: " the"
+2026-12-05T09:49:10.721339Z DEBUG 📤 [NativeStream] Emitting token_id 36337: " fridge"
+2026-12-05T09:49:10.737199Z DEBUG 📤 [NativeStream] Emitting token_id 13876: " walls"
+2026-12-05T09:49:10.753133Z DEBUG 📤 [NativeStream] Emitting token_id 11: ","
+2026-12-05T09:49:10.769052Z DEBUG 📤 [NativeStream] Emitting token_id 9896: " filled"
+2026-12-05T09:49:10.784874Z DEBUG 📤 [NativeStream] Emitting token_id 440: " with"
+2026-12-05T09:49:10.800409Z DEBUG 📤 [NativeStream] Emitting token_id 264: " a"
+2026-12-05T09:49:10.815501Z DEBUG 📤 [NativeStream] Emitting token_id 14058: " liquid"
+2026-12-05T09:49:10.831241Z DEBUG 📤 [NativeStream] Emitting token_id 2512: " called"
+2026-12-05T09:49:10.846740Z DEBUG 📤 [NativeStream] Emitting token_id 28417: " refriger"
+2026-12-05T09:49:10.861801Z DEBUG 📤 [NativeStream] Emitting token_id 505: "ant"
+2026-12-05T09:49:10.876959Z DEBUG 📤 [NativeStream] Emitting token_id 13: "."
+2026-12-05T09:49:10.892173Z DEBUG 📤 [NativeStream] Emitting token_id 357: " A"
+2026-12-05T09:49:10.907319Z DEBUG 📤 [NativeStream] Emitting token_id 13438: " pump"
+2026-12-05T09:49:10.922419Z DEBUG 📤 [NativeStream] Emitting token_id 318: " ("
+2026-12-05T09:49:10.937591Z DEBUG 📤 [NativeStream] Emitting token_id 1719: "the"
+2026-12-05T09:49:10.952757Z DEBUG 📤 [NativeStream] Emitting token_id 56885: " compressor"
+2026-12-05T09:49:10.967867Z DEBUG 📤 [NativeStream] Emitting token_id 8: ")"
+2026-12-05T09:49:10.982957Z DEBUG 📤 [NativeStream] Emitting token_id 42296: " squeez"
+2026-12-05T09:49:10.998053Z DEBUG 📤 [NativeStream] Emitting token_id 287: "es"
+2026-12-05T09:49:11.013146Z DEBUG 📤 [NativeStream] Emitting token_id 424: " it"
+2026-12-05T09:49:11.028208Z DEBUG 📤 [NativeStream] Emitting token_id 1083: " into"
+2026-12-05T09:49:11.044028Z DEBUG 📤 [NativeStream] Emitting token_id 264: " a"
+2026-12-05T09:49:11.059720Z DEBUG 📤 [NativeStream] Emitting token_id 6605: " gas"
+2026-12-05T09:49:11.074758Z DEBUG 📤 [NativeStream] Emitting token_id 11: ","
+2026-12-05T09:49:11.089745Z DEBUG 📤 [NativeStream] Emitting token_id 864: " which"
+2026-12-05T09:49:11.105286Z DEBUG 📤 [NativeStream] Emitting token_id 3520: " makes"
+2026-12-05T09:49:11.120288Z DEBUG 📤 [NativeStream] Emitting token_id 424: " it"
+2026-12-05T09:49:11.135924Z DEBUG 📤 [NativeStream] Emitting token_id 3882: " hot"
+2026-12-05T09:49:11.150886Z DEBUG 📤 [NativeStream] Emitting token_id 13: "."
+2026-12-05T09:49:11.166725Z DEBUG 📤 [NativeStream] Emitting token_id 2844: " That"
+2026-12-05T09:49:11.182462Z DEBUG 📤 [NativeStream] Emitting token_id 3882: " hot"
+2026-12-05T09:49:11.198438Z DEBUG 📤 [NativeStream] Emitting token_id 6605: " gas"
+2026-12-05T09:49:11.214062Z DEBUG 📤 [NativeStream] Emitting token_id 26565: " flows"
+2026-12-05T09:49:11.229095Z DEBUG 📤 [NativeStream] Emitting token_id 1472: " through"
+2026-12-05T09:49:11.244204Z DEBUG 📤 [NativeStream] Emitting token_id 68366: " coils"
+2026-12-05T09:49:11.259439Z DEBUG 📤 [NativeStream] Emitting token_id 383: " on"
+2026-12-05T09:49:11.274687Z DEBUG 📤 [NativeStream] Emitting token_id 279: " the"
+2026-12-05T09:49:11.289907Z DEBUG 📤 [NativeStream] Emitting token_id 1142: " back"
+2026-12-05T09:49:11.305149Z DEBUG 📤 [NativeStream] Emitting token_id 314: " of"
+2026-12-05T09:49:11.320376Z DEBUG 📤 [NativeStream] Emitting token_id 279: " the"
+2026-12-05T09:49:11.335569Z DEBUG 📤 [NativeStream] Emitting token_id 36337: " fridge"
+2026-12-05T09:49:11.350717Z DEBUG 📤 [NativeStream] Emitting token_id 11: ","
+2026-12-05T09:49:11.365798Z DEBUG 📤 [NativeStream] Emitting token_id 1332: " where"
+2026-12-05T09:49:11.380891Z DEBUG 📤 [NativeStream] Emitting token_id 264: " a"
+2026-12-05T09:49:11.396024Z DEBUG 📤 [NativeStream] Emitting token_id 8145: " fan"
+2026-12-05T09:49:11.411217Z DEBUG 📤 [NativeStream] Emitting token_id 43695: " blows"
+2026-12-05T09:49:11.426399Z DEBUG 📤 [NativeStream] Emitting token_id 279: " the"
+2026-12-05T09:49:11.441618Z DEBUG 📤 [NativeStream] Emitting token_id 8364: " heat"
+2026-12-05T09:49:11.456867Z DEBUG 📤 [NativeStream] Emitting token_id 1083: " into"
+2026-12-05T09:49:11.473319Z DEBUG 📤 [NativeStream] Emitting token_id 279: " the"
+2026-12-05T09:49:11.489094Z DEBUG 📤 [NativeStream] Emitting token_id 9488: " kitchen"
+2026-12-05T09:49:11.504127Z DEBUG 📤 [NativeStream] Emitting token_id 13: "."
+2026-12-05T09:49:11.519178Z DEBUG 📤 [NativeStream] Emitting token_id 271: "\n\n"
+2026-12-05T09:49:11.534318Z DEBUG 📤 [NativeStream] Emitting token_id 760: "The"
+2026-12-05T09:49:11.549332Z DEBUG 📤 [NativeStream] Emitting token_id 62139: " cooled"
+2026-12-05T09:49:11.565113Z DEBUG 📤 [NativeStream] Emitting token_id 28417: " refriger"
+2026-12-05T09:49:11.580964Z DEBUG 📤 [NativeStream] Emitting token_id 505: "ant"
+2026-12-05T09:49:11.596818Z DEBUG 📤 [NativeStream] Emitting token_id 1179: " then"
+2026-12-05T09:49:11.612670Z DEBUG 📤 [NativeStream] Emitting token_id 33060: " travels"
+2026-12-05T09:49:11.628305Z DEBUG 📤 [NativeStream] Emitting token_id 1083: " into"
+2026-12-05T09:49:11.643337Z DEBUG 📤 [NativeStream] Emitting token_id 68366: " coils"
+2026-12-05T09:49:11.658367Z DEBUG 📤 [NativeStream] Emitting token_id 4613: " inside"
+2026-12-05T09:49:11.673458Z DEBUG 📤 [NativeStream] Emitting token_id 279: " the"
+2026-12-05T09:49:11.688552Z DEBUG 📤 [NativeStream] Emitting token_id 36337: " fridge"
+2026-12-05T09:49:11.703732Z DEBUG 📤 [NativeStream] Emitting token_id 11: ","
+2026-12-05T09:49:11.719001Z DEBUG 📤 [NativeStream] Emitting token_id 1332: " where"
+2026-12-05T09:49:11.734275Z DEBUG 📤 [NativeStream] Emitting token_id 424: " it"
+2026-12-05T09:49:11.750310Z DEBUG 📤 [NativeStream] Emitting token_id 10263: " turns"
+2026-12-05T09:49:11.766149Z DEBUG 📤 [NativeStream] Emitting token_id 1142: " back"
+2026-12-05T09:49:11.781752Z DEBUG 📤 [NativeStream] Emitting token_id 1083: " into"
+2026-12-05T09:49:11.797419Z DEBUG 📤 [NativeStream] Emitting token_id 264: " a"
+2026-12-05T09:49:11.812542Z DEBUG 📤 [NativeStream] Emitting token_id 6605: " gas"
+2026-12-05T09:49:11.827593Z DEBUG 📤 [NativeStream] Emitting token_id 13: "."
+2026-12-05T09:49:11.842679Z DEBUG 📤 [NativeStream] Emitting token_id 2844: " That"
+2026-12-05T09:49:11.858262Z DEBUG 📤 [NativeStream] Emitting token_id 2222: " change"
+2026-12-05T09:49:11.873953Z DEBUG 📤 [NativeStream] Emitting token_id 748: " so"
+2026-12-05T09:49:11.889557Z DEBUG 📤 [NativeStream] Emitting token_id 9518: "aks"
+2026-12-05T09:49:11.904527Z DEBUG 📤 [NativeStream] Emitting token_id 685: " up"
+2026-12-05T09:49:11.919501Z DEBUG 📤 [NativeStream] Emitting token_id 8364: " heat"
+2026-12-05T09:49:11.934443Z DEBUG 📤 [NativeStream] Emitting token_id 494: " from"
+2026-12-05T09:49:11.949416Z DEBUG 📤 [NativeStream] Emitting token_id 279: " the"
+2026-12-05T09:49:11.964382Z DEBUG 📤 [NativeStream] Emitting token_id 14170: " surrounding"
+2026-12-05T09:49:11.979993Z DEBUG 📤 [NativeStream] Emitting token_id 3594: " air"
+2026-12-05T09:49:11.994991Z DEBUG 📤 [NativeStream] Emitting token_id 321: " and"
+2026-12-05T09:49:12.009988Z DEBUG 📤 [NativeStream] Emitting token_id 3487: " food"
+2026-12-05T09:49:12.025031Z DEBUG 📤 [NativeStream] Emitting token_id 1892: " —"
+2026-12-05T09:49:12.040700Z DEBUG 📤 [NativeStream] Emitting token_id 864: " which"
+2026-12-05T09:49:12.056374Z DEBUG 📤 [NativeStream] Emitting token_id 369: " is"
+2026-12-05T09:49:12.072128Z DEBUG 📤 [NativeStream] Emitting token_id 3069: " why"
+2026-12-05T09:49:12.087977Z DEBUG 📤 [NativeStream] Emitting token_id 279: " the"
+2026-12-05T09:49:12.103674Z DEBUG 📤 [NativeStream] Emitting token_id 68366: " coils"
+2026-12-05T09:49:12.119210Z DEBUG 📤 [NativeStream] Emitting token_id 2579: " feel"
+2026-12-05T09:49:12.134203Z DEBUG 📤 [NativeStream] Emitting token_id 8981: " cold"
+2026-12-05T09:49:12.149195Z DEBUG 📤 [NativeStream] Emitting token_id 13: "."
+2026-12-05T09:49:12.164252Z DEBUG 📤 [NativeStream] Emitting token_id 357: " A"
+2026-12-05T09:49:12.179330Z DEBUG 📤 [NativeStream] Emitting token_id 8145: " fan"
+2026-12-05T09:49:12.194412Z DEBUG 📤 [NativeStream] Emitting token_id 4086: " circ"
+2026-12-05T09:49:12.209492Z DEBUG 📤 [NativeStream] Emitting token_id 22433: "ulates"
+2026-12-05T09:49:12.224638Z DEBUG 📤 [NativeStream] Emitting token_id 279: " the"
+2026-12-05T09:49:12.239849Z DEBUG 📤 [NativeStream] Emitting token_id 81046: " chilled"
+2026-12-05T09:49:12.255050Z DEBUG 📤 [NativeStream] Emitting token_id 3594: " air"
+2026-12-05T09:49:12.270134Z DEBUG 📤 [NativeStream] Emitting token_id 13: "."
+2026-12-05T09:49:12.285259Z DEBUG 📤 [NativeStream] Emitting token_id 271: "\n\n"
+2026-12-05T09:49:12.300411Z DEBUG 📤 [NativeStream] Emitting token_id 760: "The"
+2026-12-05T09:49:12.315588Z DEBUG 📤 [NativeStream] Emitting token_id 6605: " gas"
+2026-12-05T09:49:12.330962Z DEBUG 📤 [NativeStream] Emitting token_id 4523: " returns"
+2026-12-05T09:49:12.346252Z DEBUG 📤 [NativeStream] Emitting token_id 310: " to"
+2026-12-05T09:49:12.361499Z DEBUG 📤 [NativeStream] Emitting token_id 279: " the"
+2026-12-05T09:49:12.376875Z DEBUG 📤 [NativeStream] Emitting token_id 56885: " compressor"
+2026-12-05T09:49:12.401063Z DEBUG 📤 [NativeStream] Emitting token_id 321: " and"
+2026-12-05T09:49:12.425119Z DEBUG 📤 [NativeStream] Emitting token_id 5055: " gets"
+2026-12-05T09:49:12.441182Z DEBUG 📤 [NativeStream] Emitting token_id 61995: " squeezed"
+2026-12-05T09:49:12.456553Z DEBUG 📤 [NativeStream] Emitting token_id 1495: " again"
+2026-12-05T09:49:12.472392Z DEBUG 📤 [NativeStream] Emitting token_id 11: ","
+2026-12-05T09:49:12.487694Z DEBUG 📤 [NativeStream] Emitting token_id 321: " and"
+2026-12-05T09:49:12.502601Z DEBUG 📤 [NativeStream] Emitting token_id 279: " the"
+2026-12-05T09:49:12.517553Z DEBUG 📤 [NativeStream] Emitting token_id 10458: " cycle"
+2026-12-05T09:49:12.532653Z DEBUG 📤 [NativeStream] Emitting token_id 42151: " repeats"
+2026-12-05T09:49:12.547788Z DEBUG 📤 [NativeStream] Emitting token_id 13: "."
+2026-12-05T09:49:12.562880Z DEBUG 📤 [NativeStream] Emitting token_id 357: " A"
+2026-12-05T09:49:12.578012Z DEBUG 📤 [NativeStream] Emitting token_id 71550: " thermostat"
+2026-12-05T09:49:12.593152Z DEBUG 📤 [NativeStream] Emitting token_id 10263: " turns"
+2026-12-05T09:49:12.609398Z DEBUG 📤 [NativeStream] Emitting token_id 279: " the"
+2026-12-05T09:49:12.625225Z DEBUG 📤 [NativeStream] Emitting token_id 13438: " pump"
+2026-12-05T09:49:12.640865Z DEBUG 📤 [NativeStream] Emitting token_id 383: " on"
+2026-12-05T09:49:12.655981Z DEBUG 📤 [NativeStream] Emitting token_id 948: " when"
+2026-12-05T09:49:12.671170Z DEBUG 📤 [NativeStream] Emitting token_id 279: " the"
+2026-12-05T09:49:12.686445Z DEBUG 📤 [NativeStream] Emitting token_id 9039: " temperature"
+2026-12-05T09:49:12.701712Z DEBUG 📤 [NativeStream] Emitting token_id 35937: " rises"
+2026-12-05T09:49:12.717039Z DEBUG 📤 [NativeStream] Emitting token_id 321: " and"
+2026-12-05T09:49:12.732407Z DEBUG 📤 [NativeStream] Emitting token_id 974: " off"
+2026-12-05T09:49:12.747733Z DEBUG 📤 [NativeStream] Emitting token_id 948: " when"
+2026-12-05T09:49:12.762972Z DEBUG 📤 [NativeStream] Emitting token_id 424: " it"
+2026-12-05T09:49:12.778155Z DEBUG 📤 [NativeStream] Emitting token_id 579: "'s"
+2026-12-05T09:49:12.793293Z DEBUG 📤 [NativeStream] Emitting token_id 8981: " cold"
+2026-12-05T09:49:12.808451Z DEBUG 📤 [NativeStream] Emitting token_id 3213: " enough"
+2026-12-05T09:49:12.823627Z DEBUG 📤 [NativeStream] Emitting token_id 13: "."
+2026-12-05T09:49:12.838801Z DEBUG 📤 [NativeStream] Emitting token_id 78474: " Thick"
+2026-12-05T09:49:12.853963Z DEBUG 📤 [NativeStream] Emitting token_id 46415: " insulation"
+2026-12-05T09:49:12.869126Z DEBUG 📤 [NativeStream] Emitting token_id 66828: " slows"
+2026-12-05T09:49:12.885017Z DEBUG 📤 [NativeStream] Emitting token_id 8364: " heat"
+2026-12-05T09:49:12.900867Z DEBUG 📤 [NativeStream] Emitting token_id 50083: " leaking"
+2026-12-05T09:49:12.916812Z DEBUG 📤 [NativeStream] Emitting token_id 303: " in"
+2026-12-05T09:49:12.932658Z DEBUG 📤 [NativeStream] Emitting token_id 11: ","
+2026-12-05T09:49:12.948401Z DEBUG 📤 [NativeStream] Emitting token_id 748: " so"
+2026-12-05T09:49:12.963487Z DEBUG 📤 [NativeStream] Emitting token_id 279: " the"
+2026-12-05T09:49:12.978630Z DEBUG 📤 [NativeStream] Emitting token_id 4613: " inside"
+2026-12-05T09:49:12.994430Z DEBUG 📤 [NativeStream] Emitting token_id 25710: " stays"
+2026-12-05T09:49:13.010025Z DEBUG 📤 [NativeStream] Emitting token_id 6792: " cool"
+2026-12-05T09:49:13.025720Z DEBUG 📤 [NativeStream] Emitting token_id 13: "."
+2026-12-05T09:49:13.041319Z DEBUG 📤 [NativeStream] Emitting token_id 271: "\n\n"
+2026-12-05T09:49:13.056421Z DEBUG 📤 [NativeStream] Emitting token_id 4639: "That"
+2026-12-05T09:49:13.071621Z DEBUG 📤 [NativeStream] Emitting token_id 579: "'s"
+2026-12-05T09:49:13.086808Z DEBUG 📤 [NativeStream] Emitting token_id 3835: " ~"
+2026-12-05T09:49:13.102980Z DEBUG 📤 [NativeStream] Emitting token_id 16: "1"
+2026-12-05T09:49:13.118849Z DEBUG 📤 [NativeStream] Emitting token_id 21: "6"
+2026-12-05T09:49:13.134664Z DEBUG 📤 [NativeStream] Emitting token_id 20: "5"
+2026-12-05T09:49:13.150300Z DEBUG 📤 [NativeStream] Emitting token_id 4105: " words"
+2026-12-05T09:49:13.165975Z DEBUG 📤 [NativeStream] Emitting token_id 13: "."
+2026-12-05T09:49:13.181601Z DEBUG 📤 [NativeStream] Emitting token_id 7441: " Good"
+2026-12-05T09:49:13.197473Z DEBUG 📤 [NativeStream] Emitting token_id 3213: " enough"
+2026-12-05T09:49:13.213315Z DEBUG 📤 [NativeStream] Emitting token_id 13: "."
+2026-12-05T09:49:13.229181Z DEBUG 📤 [NativeStream] Emitting token_id 248069: "</think>"
+2026-12-05T09:49:16.089274Z  INFO 🛑 [NativeStream] EOG reached for token=248046. Gracefully terminating generation.
+2026-12-05T09:49:16.089296Z  INFO 🔮 [MTP] 122 of 327 guessed tokens accepted (37%)
+2026-12-05T09:49:16.089414Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-05T09:49:16.089421Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 43 tokens in 109 ms (393.06 t/s) | generation 708 tokens in 10616 ms (66.69 t/s)
+2026-12-05T09:49:16.089426Z  INFO 🧠 [Context] prompt 43 tokens (0 from the cache) | context 751 of 16384 | stop eos
+2026-12-05T09:49:16.091849Z  INFO 🤖 [API] Model override requested. Resolved 'qwen4-35b-a3b-gguf-UD-IQ2_XXS' to "/home/Aryan/r104/base2/models/chat/qwen4-35b-a3b-gguf-UD-IQ2_XXS/Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf"
+2026-12-05T09:49:16.111004Z  INFO 🧮 [Tokens] Conversation 22 tokens (1 messages) counted in 0.00 ms
+2026-12-05T09:49:16.111129Z  INFO ⏱️ [Preflight] 19 ms total | model load 18 ms | registry + template + tags 0 ms | skills + tools 0 ms | rest 0 ms
+2026-12-05T09:49:16.111234Z DEBUG 🔥 [NativeStream] stream_tokens CALLED! prompt len=447
+2026-12-05T09:49:16.112071Z  INFO 📝 [NativeTemplate] llama.cpp native common template rendered prompt (235 bytes) in 0 ms
+2026-12-05T09:49:16.112769Z DEBUG 📝 [NativeTemplate] Answer parser: format "peg-native" | same prompt true
+2026-12-05T09:49:16.113521Z DEBUG 🔍 [KV-Debug] context 44 tokens, 0 from the cache, 44 to process
+2026-12-05T09:49:16.168550Z DEBUG [llama.cpp] sched_graph_realloc: graph reallocation: nodes = 204 (changed = 0), splits = 2, n_same = 23, n_diff = 0
+2026-12-05T09:49:16.223632Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+2026-12-05T09:49:16.223651Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-05T09:49:16.223664Z  INFO 🧠 [NativeStream] Auto thinking ceiling 12004 tokens (66.7 t/s for up to 180 s, room 16084)
+2026-12-05T09:49:16.224884Z DEBUG 🎲 [NativeStream] Initial sampled token_id: 760
+2026-12-05T09:49:16.224894Z DEBUG 📤 [NativeStream] Emitting token_id 760: "The"
+2026-12-05T09:49:16.248728Z DEBUG 📤 [NativeStream] Emitting token_id 1156: " user"
+2026-12-05T09:49:16.264665Z DEBUG 📤 [NativeStream] Emitting token_id 6587: " wants"
+2026-12-05T09:49:16.279490Z DEBUG 📤 [NativeStream] Emitting token_id 264: " a"
+2026-12-05T09:49:16.294369Z DEBUG 📤 [NativeStream] Emitting token_id 4566: " JSON"
+2026-12-05T09:49:16.310450Z DEBUG 📤 [NativeStream] Emitting token_id 1287: " array"
+2026-12-05T09:49:16.325446Z DEBUG 📤 [NativeStream] Emitting token_id 314: " of"
+2026-12-05T09:49:16.340560Z DEBUG 📤 [NativeStream] Emitting token_id 220: " "
+2026-12-05T09:49:16.356408Z DEBUG 📤 [NativeStream] Emitting token_id 16: "1"
+2026-12-05T09:49:16.394409Z DEBUG 📤 [NativeStream] Emitting token_id 15: "0"
+2026-12-05T09:49:16.395171Z DEBUG 📤 [NativeStream] Emitting token_id 7277: " European"
+2026-12-05T09:49:16.427415Z DEBUG 📤 [NativeStream] Emitting token_id 5656: " countries"
+2026-12-05T09:49:16.428165Z DEBUG 📤 [NativeStream] Emitting token_id 440: " with"
+2026-12-05T09:49:16.455746Z DEBUG 📤 [NativeStream] Emitting token_id 836: " their"
+2026-12-05T09:49:16.483870Z DEBUG 📤 [NativeStream] Emitting token_id 6511: " capital"
+2026-12-05T09:49:16.512015Z DEBUG 📤 [NativeStream] Emitting token_id 9432: " cities"
+2026-12-05T09:49:16.512735Z DEBUG 📤 [NativeStream] Emitting token_id 11: ","
+2026-12-05T09:49:16.541248Z DEBUG 📤 [NativeStream] Emitting token_id 440: " with"
+2026-12-05T09:49:16.570245Z DEBUG 📤 [NativeStream] Emitting token_id 6679: " keys"
+2026-12-05T09:49:16.570994Z DEBUG 📤 [NativeStream] Emitting token_id 328: " \""
+2026-12-05T09:49:16.599222Z DEBUG 📤 [NativeStream] Emitting token_id 10818: "country"
+2026-12-05T09:49:16.599950Z DEBUG 📤 [NativeStream] Emitting token_id 1: "\""
+2026-12-05T09:49:16.628553Z DEBUG 📤 [NativeStream] Emitting token_id 321: " and"
+2026-12-05T09:49:16.629299Z DEBUG 📤 [NativeStream] Emitting token_id 328: " \""
+2026-12-05T09:49:16.630010Z DEBUG 📤 [NativeStream] Emitting token_id 62865: "capital"
+2026-12-05T09:49:16.630748Z DEBUG 📤 [NativeStream] Emitting token_id 3158: "\"."
+2026-12-05T09:49:16.658747Z DEBUG 📤 [NativeStream] Emitting token_id 8722: " Simple"
+2026-12-05T09:49:16.659480Z DEBUG 📤 [NativeStream] Emitting token_id 3274: " task"
+2026-12-05T09:49:16.687368Z DEBUG 📤 [NativeStream] Emitting token_id 13: "."
+2026-12-05T09:49:16.688104Z DEBUG 📤 [NativeStream] Emitting token_id 6558: " Let"
+2026-12-05T09:49:16.716126Z DEBUG 📤 [NativeStream] Emitting token_id 728: " me"
+2026-12-05T09:49:16.716866Z DEBUG 📤 [NativeStream] Emitting token_id 7936: " produce"
+2026-12-05T09:49:16.744691Z DEBUG 📤 [NativeStream] Emitting token_id 424: " it"
+2026-12-05T09:49:16.772862Z DEBUG 📤 [NativeStream] Emitting token_id 13: "."
+2026-12-05T09:49:16.773588Z DEBUG 📤 [NativeStream] Emitting token_id 271: "\n\n"
+2026-12-05T09:49:16.774256Z DEBUG 📤 [NativeStream] Emitting token_id 40: "I"
+2026-12-05T09:49:16.802332Z DEBUG 📤 [NativeStream] Emitting token_id 1220: " should"
+2026-12-05T09:49:16.830306Z DEBUG 📤 [NativeStream] Emitting token_id 2468: " output"
+2026-12-05T09:49:16.831057Z DEBUG 📤 [NativeStream] Emitting token_id 2610: " valid"
+2026-12-05T09:49:16.859234Z DEBUG 📤 [NativeStream] Emitting token_id 4566: " JSON"
+2026-12-05T09:49:16.859960Z DEBUG 📤 [NativeStream] Emitting token_id 13: "."
+2026-12-05T09:49:16.888066Z DEBUG 📤 [NativeStream] Emitting token_id 6558: " Let"
+2026-12-05T09:49:16.888796Z DEBUG 📤 [NativeStream] Emitting token_id 728: " me"
+2026-12-05T09:49:16.889521Z DEBUG 📤 [NativeStream] Emitting token_id 3608: " pick"
+2026-12-05T09:49:16.917728Z DEBUG 📤 [NativeStream] Emitting token_id 220: " "
+2026-12-05T09:49:16.918465Z DEBUG 📤 [NativeStream] Emitting token_id 16: "1"
+2026-12-05T09:49:16.919186Z DEBUG 📤 [NativeStream] Emitting token_id 15: "0"
+2026-12-05T09:49:16.919903Z DEBUG 📤 [NativeStream] Emitting token_id 1575: " well"
+2026-12-05T09:49:16.947771Z DEBUG 📤 [NativeStream] Emitting token_id 20654: "-known"
+2026-12-05T09:49:16.948502Z DEBUG 📤 [NativeStream] Emitting token_id 5981: " ones"
+2026-12-05T09:49:16.979454Z DEBUG 📤 [NativeStream] Emitting token_id 13: "."
+2026-12-05T09:49:17.007482Z DEBUG 📤 [NativeStream] Emitting token_id 271: "\n\n"
+2026-12-05T09:49:17.008219Z DEBUG 📤 [NativeStream] Emitting token_id 47358: "France"
+2026-12-05T09:49:17.038015Z DEBUG 📤 [NativeStream] Emitting token_id 471: " -"
+2026-12-05T09:49:17.066421Z DEBUG 📤 [NativeStream] Emitting token_id 11751: " Paris"
+2026-12-05T09:49:17.067207Z DEBUG 📤 [NativeStream] Emitting token_id 198: "\n"
+2026-12-05T09:49:17.096207Z DEBUG 📤 [NativeStream] Emitting token_id 48484: "Germany"
+2026-12-05T09:49:17.096941Z DEBUG 📤 [NativeStream] Emitting token_id 471: " -"
+2026-12-05T09:49:17.097668Z DEBUG 📤 [NativeStream] Emitting token_id 19241: " Berlin"
+2026-12-05T09:49:17.125638Z DEBUG 📤 [NativeStream] Emitting token_id 198: "\n"
+2026-12-05T09:49:17.126375Z DEBUG 📤 [NativeStream] Emitting token_id 68121: "Italy"
+2026-12-05T09:49:17.154979Z DEBUG 📤 [NativeStream] Emitting token_id 471: " -"
+2026-12-05T09:49:17.155710Z DEBUG 📤 [NativeStream] Emitting token_id 21047: " Rome"
+2026-12-05T09:49:17.184288Z DEBUG 📤 [NativeStream] Emitting token_id 198: "\n"
+2026-12-05T09:49:17.185024Z DEBUG 📤 [NativeStream] Emitting token_id 71792: "Spain"
+2026-12-05T09:49:17.185744Z DEBUG 📤 [NativeStream] Emitting token_id 471: " -"
+2026-12-05T09:49:17.186465Z DEBUG 📤 [NativeStream] Emitting token_id 23327: " Madrid"
+2026-12-05T09:49:17.215026Z DEBUG 📤 [NativeStream] Emitting token_id 198: "\n"
+2026-12-05T09:49:17.215756Z DEBUG 📤 [NativeStream] Emitting token_id 6864: "Port"
+2026-12-05T09:49:17.248283Z DEBUG 📤 [NativeStream] Emitting token_id 42715: "ugal"
+2026-12-05T09:49:17.249004Z DEBUG 📤 [NativeStream] Emitting token_id 471: " -"
+2026-12-05T09:49:17.277338Z DEBUG 📤 [NativeStream] Emitting token_id 77916: " Lisbon"
+2026-12-05T09:49:17.278075Z DEBUG 📤 [NativeStream] Emitting token_id 198: "\n"
+2026-12-05T09:49:17.306039Z DEBUG 📤 [NativeStream] Emitting token_id 45: "N"
+2026-12-05T09:49:17.306801Z DEBUG 📤 [NativeStream] Emitting token_id 22874: "etherlands"
+2026-12-05T09:49:17.307529Z DEBUG 📤 [NativeStream] Emitting token_id 471: " -"
+2026-12-05T09:49:17.336356Z DEBUG 📤 [NativeStream] Emitting token_id 36492: " Amsterdam"
+2026-12-05T09:49:17.337092Z DEBUG 📤 [NativeStream] Emitting token_id 198: "\n"
+2026-12-05T09:49:17.337805Z DEBUG 📤 [NativeStream] Emitting token_id 38: "G"
+2026-12-05T09:49:17.365954Z DEBUG 📤 [NativeStream] Emitting token_id 85967: "reece"
+2026-12-05T09:49:17.366717Z DEBUG 📤 [NativeStream] Emitting token_id 471: " -"
+2026-12-05T09:49:17.367439Z DEBUG 📤 [NativeStream] Emitting token_id 44299: " Athens"
+2026-12-05T09:49:17.395095Z DEBUG 📤 [NativeStream] Emitting token_id 198: "\n"
+2026-12-05T09:49:17.395808Z DEBUG 📤 [NativeStream] Emitting token_id 93527: "Sweden"
+2026-12-05T09:49:17.424606Z DEBUG 📤 [NativeStream] Emitting token_id 471: " -"
+2026-12-05T09:49:17.425306Z DEBUG 📤 [NativeStream] Emitting token_id 50332: " Stockholm"
+2026-12-05T09:49:17.453547Z DEBUG 📤 [NativeStream] Emitting token_id 198: "\n"
+2026-12-05T09:49:17.454300Z DEBUG 📤 [NativeStream] Emitting token_id 31580: "Nor"
+2026-12-05T09:49:17.482359Z DEBUG 📤 [NativeStream] Emitting token_id 3017: "way"
+2026-12-05T09:49:17.483116Z DEBUG 📤 [NativeStream] Emitting token_id 471: " -"
+2026-12-05T09:49:17.483832Z DEBUG 📤 [NativeStream] Emitting token_id 55918: " Oslo"
+2026-12-05T09:49:17.512070Z DEBUG 📤 [NativeStream] Emitting token_id 198: "\n"
+2026-12-05T09:49:17.512794Z DEBUG 📤 [NativeStream] Emitting token_id 12834: "Sw"
+2026-12-05T09:49:17.541361Z DEBUG 📤 [NativeStream] Emitting token_id 25578: "itzerland"
+2026-12-05T09:49:17.542104Z DEBUG 📤 [NativeStream] Emitting token_id 471: " -"
+2026-12-05T09:49:17.542832Z DEBUG 📤 [NativeStream] Emitting token_id 13762: " Bern"
+2026-12-05T09:49:17.571609Z DEBUG 📤 [NativeStream] Emitting token_id 271: "\n\n"
+2026-12-05T09:49:17.572319Z DEBUG 📤 [NativeStream] Emitting token_id 40: "I"
+2026-12-05T09:49:17.600495Z DEBUG 📤 [NativeStream] Emitting token_id 3172: "'ll"
+2026-12-05T09:49:17.601232Z DEBUG 📤 [NativeStream] Emitting token_id 2945: " present"
+2026-12-05T09:49:17.629774Z DEBUG 📤 [NativeStream] Emitting token_id 424: " it"
+2026-12-05T09:49:17.630507Z DEBUG 📤 [NativeStream] Emitting token_id 303: " in"
+2026-12-05T09:49:17.658369Z DEBUG 📤 [NativeStream] Emitting token_id 264: " a"
+2026-12-05T09:49:17.659164Z DEBUG 📤 [NativeStream] Emitting token_id 1970: " code"
+2026-12-05T09:49:17.659882Z DEBUG 📤 [NativeStream] Emitting token_id 2424: " block"
+2026-12-05T09:49:17.691895Z DEBUG 📤 [NativeStream] Emitting token_id 13: "."
+2026-12-05T09:49:17.692630Z DEBUG 📤 [NativeStream] Emitting token_id 248069: "</think>"
+2026-12-05T09:49:18.734080Z DEBUG [llama.cpp] sched_graph_realloc: graph reallocation: nodes = 203 (changed = 0), splits = 2, n_same = 24, n_diff = 0
+2026-12-05T09:49:18.736537Z DEBUG [llama.cpp] sched_graph_realloc: graph reallocation: nodes = 203 (changed = 0), splits = 2, n_same = 25, n_diff = 0
+2026-12-05T09:49:19.567305Z  INFO 🛑 [NativeStream] EOG reached for token=248046. Gracefully terminating generation.
+2026-12-05T09:49:19.567325Z  INFO 🔮 [MTP] 171 of 324 guessed tokens accepted (53%)
+2026-12-05T09:49:19.567391Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-05T09:49:19.567397Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 44 tokens in 110 ms (399.04 t/s) | generation 287 tokens in 3344 ms (85.84 t/s)
+2026-12-05T09:49:19.567403Z  INFO 🧠 [Context] prompt 44 tokens (0 from the cache) | context 331 of 16384 | stop eos
+2026-12-05T09:49:19.569643Z  INFO 🤖 [API] Model override requested. Resolved 'qwen4-35b-a3b-gguf-UD-IQ2_XXS' to "/home/Aryan/r104/base2/models/chat/qwen4-35b-a3b-gguf-UD-IQ2_XXS/Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf"
+2026-12-05T09:49:19.589620Z  INFO 🧮 [Tokens] Conversation 792 tokens (1 messages) counted in 0.00 ms
+2026-12-05T09:49:19.589731Z  INFO ⏱️ [Preflight] 20 ms total | model load 18 ms | registry + template + tags 0 ms | skills + tools 0 ms | rest 0 ms
+2026-12-05T09:49:19.589866Z DEBUG 🔥 [NativeStream] stream_tokens CALLED! prompt len=4255
+2026-12-05T09:49:19.590791Z  INFO 📝 [NativeTemplate] llama.cpp native common template rendered prompt (4027 bytes) in 0 ms
+2026-12-05T09:49:19.591693Z DEBUG 📝 [NativeTemplate] Answer parser: format "peg-native" | same prompt true
+2026-12-05T09:49:19.592922Z DEBUG 🔍 [KV-Debug] context 814 tokens, 0 from the cache, 814 to process
+2026-12-05T09:49:19.822711Z DEBUG [llama.cpp] sched_graph_realloc: graph reallocation: nodes = 204 (changed = 0), splits = 2, n_same = 26, n_diff = 0
+2026-12-05T09:49:19.982179Z DEBUG [llama.cpp] sched_graph_realloc: graph reallocation: nodes = 204 (changed = 0), splits = 2, n_same = 27, n_diff = 0
+2026-12-05T09:49:20.039247Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+2026-12-05T09:49:20.039266Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-05T09:49:20.039290Z  INFO 🧠 [NativeStream] Auto thinking ceiling 11581 tokens (85.8 t/s for up to 180 s, room 15442)
+2026-12-05T09:49:20.040515Z DEBUG 🎲 [NativeStream] Initial sampled token_id: 760
+2026-12-05T09:49:20.040528Z DEBUG 📤 [NativeStream] Emitting token_id 760: "The"
+2026-12-05T09:49:20.065343Z DEBUG 📤 [NativeStream] Emitting token_id 1156: " user"
+2026-12-05T09:49:20.087481Z DEBUG 📤 [NativeStream] Emitting token_id 6587: " wants"
+2026-12-05T09:49:20.102263Z DEBUG 📤 [NativeStream] Emitting token_id 264: " a"
+2026-12-05T09:49:20.117124Z DEBUG 📤 [NativeStream] Emitting token_id 4097: " five"
+2026-12-05T09:49:20.132800Z DEBUG 📤 [NativeStream] Emitting token_id 16916: " bullet"
+2026-12-05T09:49:20.148358Z DEBUG 📤 [NativeStream] Emitting token_id 1406: " point"
+2026-12-05T09:49:20.167774Z DEBUG 📤 [NativeStream] Emitting token_id 11782: " summary"
+2026-12-05T09:49:20.183510Z DEBUG 📤 [NativeStream] Emitting token_id 13: "."
+2026-12-05T09:49:20.225066Z DEBUG 📤 [NativeStream] Emitting token_id 6558: " Let"
+2026-12-05T09:49:20.225862Z DEBUG 📤 [NativeStream] Emitting token_id 728: " me"
+2026-12-05T09:49:20.226656Z DEBUG 📤 [NativeStream] Emitting token_id 9464: " cond"
+2026-12-05T09:49:20.259398Z DEBUG 📤 [NativeStream] Emitting token_id 1081: "ense"
+2026-12-05T09:49:20.260218Z DEBUG 📤 [NativeStream] Emitting token_id 13: "."
+2026-12-05T09:49:20.288336Z DEBUG 📤 [NativeStream] Emitting token_id 271: "\n\n"
+2026-12-05T09:49:20.289165Z DEBUG 📤 [NativeStream] Emitting token_id 1536: "Key"
+2026-12-05T09:49:20.289937Z DEBUG 📤 [NativeStream] Emitting token_id 3387: " points"
+2026-12-05T09:49:20.317887Z DEBUG 📤 [NativeStream] Emitting token_id 25: ":"
+2026-12-05T09:49:20.318713Z DEBUG 📤 [NativeStream] Emitting token_id 198: "\n"
+2026-12-05T09:49:20.347320Z DEBUG 📤 [NativeStream] Emitting token_id 16: "1"
+2026-12-05T09:49:20.348105Z DEBUG 📤 [NativeStream] Emitting token_id 13: "."
+2026-12-05T09:49:20.376701Z DEBUG 📤 [NativeStream] Emitting token_id 45462: " Sources"
+2026-12-05T09:49:20.377502Z DEBUG 📤 [NativeStream] Emitting token_id 25: ":"
+2026-12-05T09:49:20.405767Z DEBUG 📤 [NativeStream] Emitting token_id 42936: " reservoir"
+2026-12-05T09:49:20.406598Z DEBUG 📤 [NativeStream] Emitting token_id 82: "s"
+2026-12-05T09:49:20.407391Z DEBUG 📤 [NativeStream] Emitting token_id 11: ","
+2026-12-05T09:49:20.435409Z DEBUG 📤 [NativeStream] Emitting token_id 45720: " wells"
+2026-12-05T09:49:20.463552Z DEBUG 📤 [NativeStream] Emitting token_id 26: ";"
+2026-12-05T09:49:20.494770Z DEBUG 📤 [NativeStream] Emitting token_id 6381: " selection"
+2026-12-05T09:49:20.495515Z DEBUG 📤 [NativeStream] Emitting token_id 12521: " criteria"
+2026-12-05T09:49:20.496290Z DEBUG 📤 [NativeStream] Emitting token_id 13: "."
+2026-12-05T09:49:20.524544Z DEBUG 📤 [NativeStream] Emitting token_id 198: "\n"
+2026-12-05T09:49:20.525357Z DEBUG 📤 [NativeStream] Emitting token_id 17: "2"
+2026-12-05T09:49:20.526195Z DEBUG 📤 [NativeStream] Emitting token_id 13: "."
+2026-12-05T09:49:20.554859Z DEBUG 📤 [NativeStream] Emitting token_id 29856: " Treatment"
+2026-12-05T09:49:20.555661Z DEBUG 📤 [NativeStream] Emitting token_id 25: ":"
+2026-12-05T09:49:20.556447Z DEBUG 📤 [NativeStream] Emitting token_id 21574: " screening"
+2026-12-05T09:49:20.584136Z DEBUG 📤 [NativeStream] Emitting token_id 11: ","
+2026-12-05T09:49:20.584895Z DEBUG 📤 [NativeStream] Emitting token_id 1027: " co"
+2026-12-05T09:49:20.585688Z DEBUG 📤 [NativeStream] Emitting token_id 346: "ag"
+2026-12-05T09:49:20.586554Z DEBUG 📤 [NativeStream] Emitting token_id 2820: "ulation"
+2026-12-05T09:49:20.614834Z DEBUG 📤 [NativeStream] Emitting token_id 6454: "/f"
+2026-12-05T09:49:20.615621Z DEBUG 📤 [NativeStream] Emitting token_id 379: "lo"
+2026-12-05T09:49:20.643762Z DEBUG 📤 [NativeStream] Emitting token_id 620: "cc"
+2026-12-05T09:49:20.644513Z DEBUG 📤 [NativeStream] Emitting token_id 2820: "ulation"
+2026-12-05T09:49:20.672650Z DEBUG 📤 [NativeStream] Emitting token_id 11: ","
+2026-12-05T09:49:20.673456Z DEBUG 📤 [NativeStream] Emitting token_id 50099: " settling"
+2026-12-05T09:49:20.674214Z DEBUG 📤 [NativeStream] Emitting token_id 11: ","
+2026-12-05T09:49:20.702111Z DEBUG 📤 [NativeStream] Emitting token_id 72386: " filtration"
+2026-12-05T09:49:20.702940Z DEBUG 📤 [NativeStream] Emitting token_id 11: ","
+2026-12-05T09:49:20.703711Z DEBUG 📤 [NativeStream] Emitting token_id 27106: " turb"
+2026-12-05T09:49:20.732903Z DEBUG 📤 [NativeStream] Emitting token_id 17964: "idity"
+2026-12-05T09:49:20.733656Z DEBUG 📤 [NativeStream] Emitting token_id 16070: " monitoring"
+2026-12-05T09:49:20.762159Z DEBUG 📤 [NativeStream] Emitting token_id 13: "."
+2026-12-05T09:49:20.763005Z DEBUG 📤 [NativeStream] Emitting token_id 198: "\n"
+2026-12-05T09:49:20.763801Z DEBUG 📤 [NativeStream] Emitting token_id 18: "3"
+2026-12-05T09:49:20.764580Z DEBUG 📤 [NativeStream] Emitting token_id 13: "."
+2026-12-05T09:49:20.794316Z DEBUG 📤 [NativeStream] Emitting token_id 3957: " Dis"
+2026-12-05T09:49:20.795122Z DEBUG 📤 [NativeStream] Emitting token_id 258: "in"
+2026-12-05T09:49:20.795910Z DEBUG 📤 [NativeStream] Emitting token_id 12739: "fection"
+2026-12-05T09:49:20.823882Z DEBUG 📤 [NativeStream] Emitting token_id 321: " and"
+2026-12-05T09:49:20.824668Z DEBUG 📤 [NativeStream] Emitting token_id 32894: " conditioning"
+2026-12-05T09:49:20.855019Z DEBUG 📤 [NativeStream] Emitting token_id 25: ":"
+2026-12-05T09:49:20.855801Z DEBUG 📤 [NativeStream] Emitting token_id 81206: " chlorine"
+2026-12-05T09:49:20.856565Z DEBUG 📤 [NativeStream] Emitting token_id 14: "/"
+2026-12-05T09:49:20.857334Z DEBUG 📤 [NativeStream] Emitting token_id 21556: "UV"
+2026-12-05T09:49:20.885159Z DEBUG 📤 [NativeStream] Emitting token_id 19655: "/o"
+2026-12-05T09:49:20.885947Z DEBUG 📤 [NativeStream] Emitting token_id 8419: "zone"
+2026-12-05T09:49:20.886757Z DEBUG 📤 [NativeStream] Emitting token_id 11: ","
+2026-12-05T09:49:20.915520Z DEBUG 📤 [NativeStream] Emitting token_id 34849: " pH"
+2026-12-05T09:49:20.916266Z DEBUG 📤 [NativeStream] Emitting token_id 26207: " adjustment"
+2026-12-05T09:49:20.917020Z DEBUG 📤 [NativeStream] Emitting token_id 11: ","
+2026-12-05T09:49:20.917796Z DEBUG 📤 [NativeStream] Emitting token_id 53528: " corrosion"
+2026-12-05T09:49:20.947482Z DEBUG 📤 [NativeStream] Emitting token_id 2444: " control"
+2026-12-05T09:49:20.976111Z DEBUG 📤 [NativeStream] Emitting token_id 11: ","
+2026-12-05T09:49:20.976911Z DEBUG 📤 [NativeStream] Emitting token_id 85094: " fluoride"
+2026-12-05T09:49:21.005630Z DEBUG 📤 [NativeStream] Emitting token_id 11: ","
+2026-12-05T09:49:21.006429Z DEBUG 📤 [NativeStream] Emitting token_id 7262: " testing"
+2026-12-05T09:49:21.035663Z DEBUG 📤 [NativeStream] Emitting token_id 13: "."
+2026-12-05T09:49:21.036456Z DEBUG 📤 [NativeStream] Emitting token_id 198: "\n"
+2026-12-05T09:49:21.037240Z DEBUG 📤 [NativeStream] Emitting token_id 19: "4"
+2026-12-05T09:49:21.066003Z DEBUG 📤 [NativeStream] Emitting token_id 13: "."
+2026-12-05T09:49:21.066844Z DEBUG 📤 [NativeStream] Emitting token_id 32788: " Distribution"
+2026-12-05T09:49:21.095797Z DEBUG 📤 [NativeStream] Emitting token_id 25: ":"
+2026-12-05T09:49:21.096600Z DEBUG 📤 [NativeStream] Emitting token_id 41360: " pumps"
+2026-12-05T09:49:21.125196Z DEBUG 📤 [NativeStream] Emitting token_id 11: ","
+2026-12-05T09:49:21.125980Z DEBUG 📤 [NativeStream] Emitting token_id 65835: " mains"
+2026-12-05T09:49:21.154892Z DEBUG 📤 [NativeStream] Emitting token_id 11: ","
+2026-12-05T09:49:21.155688Z DEBUG 📤 [NativeStream] Emitting token_id 5638: " storage"
+2026-12-05T09:49:21.184578Z DEBUG 📤 [NativeStream] Emitting token_id 25042: " tanks"
+2026-12-05T09:49:21.185380Z DEBUG 📤 [NativeStream] Emitting token_id 11: ","
+2026-12-05T09:49:21.215034Z DEBUG 📤 [NativeStream] Emitting token_id 7035: " pressure"
+2026-12-05T09:49:21.215825Z DEBUG 📤 [NativeStream] Emitting token_id 62781: " zoning"
+2026-12-05T09:49:21.244460Z DEBUG 📤 [NativeStream] Emitting token_id 11: ","
+2026-12-05T09:49:21.245255Z DEBUG 📤 [NativeStream] Emitting token_id 35479: " leaks"
+2026-12-05T09:49:21.273969Z DEBUG 📤 [NativeStream] Emitting token_id 13: "."
+2026-12-05T09:49:21.302730Z DEBUG 📤 [NativeStream] Emitting token_id 198: "\n"
+2026-12-05T09:49:21.303515Z DEBUG 📤 [NativeStream] Emitting token_id 20: "5"
+2026-12-05T09:49:21.332197Z DEBUG 📤 [NativeStream] Emitting token_id 13: "."
+2026-12-05T09:49:21.332998Z DEBUG 📤 [NativeStream] Emitting token_id 457: " W"
+2026-12-05T09:49:21.362712Z DEBUG 📤 [NativeStream] Emitting token_id 544: "ast"
+2026-12-05T09:49:21.363505Z DEBUG 📤 [NativeStream] Emitting token_id 45864: "ewater"
+2026-12-05T09:49:21.393040Z DEBUG 📤 [NativeStream] Emitting token_id 25: ":"
+2026-12-05T09:49:21.393814Z DEBUG 📤 [NativeStream] Emitting token_id 21656: " sew"
+2026-12-05T09:49:21.422332Z DEBUG 📤 [NativeStream] Emitting token_id 382: "ers"
+2026-12-05T09:49:21.423120Z DEBUG 📤 [NativeStream] Emitting token_id 11: ","
+2026-12-05T09:49:21.423901Z DEBUG 📤 [NativeStream] Emitting token_id 6179: " treatment"
+2026-12-05T09:49:21.452571Z DEBUG 📤 [NativeStream] Emitting token_id 11: ","
+2026-12-05T09:49:21.453363Z DEBUG 📤 [NativeStream] Emitting token_id 30505: " discharge"
+2026-12-05T09:49:21.481701Z DEBUG 📤 [NativeStream] Emitting token_id 11: ","
+2026-12-05T09:49:21.510602Z DEBUG 📤 [NativeStream] Emitting token_id 25147: " reuse"
+2026-12-05T09:49:21.511395Z DEBUG 📤 [NativeStream] Emitting token_id 303: " in"
+2026-12-05T09:49:21.541716Z DEBUG 📤 [NativeStream] Emitting token_id 8785: " dry"
+2026-12-05T09:49:21.542506Z DEBUG 📤 [NativeStream] Emitting token_id 13211: " regions"
+2026-12-05T09:49:21.543302Z DEBUG 📤 [NativeStream] Emitting token_id 13: "."
+2026-12-05T09:49:21.572184Z DEBUG 📤 [NativeStream] Emitting token_id 271: "\n\n"
+2026-12-05T09:49:21.572981Z DEBUG 📤 [NativeStream] Emitting token_id 35792: "Five"
+2026-12-05T09:49:21.604510Z DEBUG 📤 [NativeStream] Emitting token_id 31969: " bullets"
+2026-12-05T09:49:21.605291Z DEBUG 📤 [NativeStream] Emitting token_id 11: ","
+2026-12-05T09:49:21.634099Z DEBUG 📤 [NativeStream] Emitting token_id 61446: " concise"
+2026-12-05T09:49:21.634903Z DEBUG 📤 [NativeStream] Emitting token_id 13: "."
+2026-12-05T09:49:21.662849Z DEBUG 📤 [NativeStream] Emitting token_id 248069: "</think>"
+2026-12-05T09:49:22.725133Z DEBUG [llama.cpp] sched_graph_realloc: graph reallocation: nodes = 203 (changed = 0), splits = 2, n_same = 28, n_diff = 0
+2026-12-05T09:49:22.727610Z DEBUG [llama.cpp] sched_graph_realloc: graph reallocation: nodes = 203 (changed = 0), splits = 2, n_same = 29, n_diff = 0
+2026-12-05T09:49:23.245441Z  INFO 🔮 [MTP] 138 of 302 guessed tokens accepted (46%)
+2026-12-05T09:49:23.245502Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-05T09:49:23.245509Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 814 tokens in 447 ms (1823.05 t/s) | generation 249 tokens in 3206 ms (77.67 t/s)
+2026-12-05T09:49:23.245527Z  INFO 🧠 [Context] prompt 814 tokens (0 from the cache) | context 1063 of 16384 | stop limit
+Terminated

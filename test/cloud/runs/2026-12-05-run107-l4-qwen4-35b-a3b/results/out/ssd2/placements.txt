@@ -1,0 +1,18 @@
+/home/Aryan/r104/out/ssd2/r1_C-auto-serve.server.log:║   • llama.cpp       : n_gpu_layers = -1 | n_cpu_moe = 41 | n_ctx = 16384 | KV Kv16 | offload_kqv = 1 | op_offload = 1
+/home/Aryan/r104/out/ssd2/r1_C-auto-serve.server.log:║   • MoE cache       : 4.17 GB in VRAM for the experts in RAM | CPU share of the misses 0.9 (moe_cache_size / moe_cache_cpu_share)
+/home/Aryan/r104/out/ssd2/r1_C-auto-serve.server.log:2026-12-05T10:32:49.833206Z DEBUG [llama.cpp] impl:      CUDA0 MoE cache size =  4267.25 MiB for 16640.00 MiB of host experts, 90% of the misses on the CPU
+/home/Aryan/r104/out/ssd2/r1_C-auto.log:║   • llama.cpp       : n_gpu_layers = -1 | n_cpu_moe = 41 | n_ctx = 16384 | KV Kv16 | offload_kqv = 1 | op_offload = 1
+/home/Aryan/r104/out/ssd2/r1_C-auto.log:║   • MoE cache       : 4.17 GB in VRAM for the experts in RAM | CPU share of the misses 0.9 (moe_cache_size / moe_cache_cpu_share)
+/home/Aryan/r104/out/ssd2/r1_C-auto.log:2026-12-05T10:37:15.803319Z DEBUG [llama.cpp] impl:      CUDA0 MoE cache size =  4267.25 MiB for 16640.00 MiB of host experts, 90% of the misses on the CPU
+/home/Aryan/r104/out/ssd2/r2_C-auto-serve.server.log:║   • llama.cpp       : n_gpu_layers = -1 | n_cpu_moe = 41 | n_ctx = 16384 | KV Kv16 | offload_kqv = 1 | op_offload = 1
+/home/Aryan/r104/out/ssd2/r2_C-auto-serve.server.log:║   • MoE cache       : 4.17 GB in VRAM for the experts in RAM | CPU share of the misses 0.9 (moe_cache_size / moe_cache_cpu_share)
+/home/Aryan/r104/out/ssd2/r2_C-auto-serve.server.log:2026-12-05T10:43:22.763239Z DEBUG [llama.cpp] impl:      CUDA0 MoE cache size =  4267.25 MiB for 16640.00 MiB of host experts, 90% of the misses on the CPU
+/home/Aryan/r104/out/ssd2/r2_C-auto.log:║   • llama.cpp       : n_gpu_layers = -1 | n_cpu_moe = 41 | n_ctx = 16384 | KV Kv16 | offload_kqv = 1 | op_offload = 1
+/home/Aryan/r104/out/ssd2/r2_C-auto.log:║   • MoE cache       : 4.17 GB in VRAM for the experts in RAM | CPU share of the misses 0.9 (moe_cache_size / moe_cache_cpu_share)
+/home/Aryan/r104/out/ssd2/r2_C-auto.log:2026-12-05T10:40:19.036274Z DEBUG [llama.cpp] impl:      CUDA0 MoE cache size =  4267.25 MiB for 16640.00 MiB of host experts, 90% of the misses on the CPU
+/home/Aryan/r104/out/ssd2/r3_C-auto-serve.server.log:║   • llama.cpp       : n_gpu_layers = -1 | n_cpu_moe = 41 | n_ctx = 16384 | KV Kv16 | offload_kqv = 1 | op_offload = 1
+/home/Aryan/r104/out/ssd2/r3_C-auto-serve.server.log:║   • MoE cache       : 4.17 GB in VRAM for the experts in RAM | CPU share of the misses 0.9 (moe_cache_size / moe_cache_cpu_share)
+/home/Aryan/r104/out/ssd2/r3_C-auto-serve.server.log:2026-12-05T10:47:49.260780Z DEBUG [llama.cpp] impl:      CUDA0 MoE cache size =  4267.25 MiB for 16640.00 MiB of host experts, 90% of the misses on the CPU
+/home/Aryan/r104/out/ssd2/r3_C-auto.log:║   • llama.cpp       : n_gpu_layers = -1 | n_cpu_moe = 41 | n_ctx = 16384 | KV Kv16 | offload_kqv = 1 | op_offload = 1
+/home/Aryan/r104/out/ssd2/r3_C-auto.log:║   • MoE cache       : 4.17 GB in VRAM for the experts in RAM | CPU share of the misses 0.9 (moe_cache_size / moe_cache_cpu_share)
+/home/Aryan/r104/out/ssd2/r3_C-auto.log:2026-12-05T10:52:13.807252Z DEBUG [llama.cpp] impl:      CUDA0 MoE cache size =  4267.25 MiB for 16640.00 MiB of host experts, 90% of the misses on the CPU

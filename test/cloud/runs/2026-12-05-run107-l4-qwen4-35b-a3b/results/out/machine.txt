@@ -1,0 +1,12 @@
+Linux cluaiz-32gb 6.12.118+deb13-cloud-amd64 #1 SMP PREEMPT_DYNAMIC Debian 6.12.118-1 (2026-11-20) x86_64 GNU/Linux
+8
+               total        used        free      shared  buff/cache   available
+Mem:           32099        1064       27002          14        4327       31035
+Swap:              0           0           0
+name, memory.total [MiB], driver_version, power.limit [W]
+NVIDIA L4, 23034 MiB, 620.70.06, 72.00 W
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/nvme0n1p1  227G  191G   26G  89% /
+cluaiz 0.2.0 (alpha)
+a1041d66 chore(llama): sync the fork with upstream llama.cpp b13004 (Qwen4 support); mtmd audio struct mirrors follow upstream's new fields
+066fed9d2 merge: upstream llama.cpp b13004 (597 commits, Qwen4 support) into cluaiz-main

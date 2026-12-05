@@ -1,0 +1,590 @@
+2026-12-05T10:50:34.733913Z  INFO 🛠️ Initializing Tools Engine (Registry & Governance)...
+2026-12-05T10:50:34.911648Z  INFO ⚡ NVIDIA GPU hardware acceleration verified.
+2026-12-05T10:50:35.620730Z  INFO NVIDIA CUDA + cuDNN 9 runtime libraries not installed yet; ONNX models run without CUDA until they are (run `cluaiz calibrate` to install them now)
+2026-12-05T10:50:35.620841Z DEBUG ℹ️ [cluaiz] Running from workspace binary; global deployment available via dev-sync.
+2026-12-05T10:50:36.225808Z DEBUG [llama.cpp] ggml_cuda_init: found 1 CUDA devices (Total VRAM: 22614 MiB):
+2026-12-05T10:50:36.239620Z DEBUG [llama.cpp] Device 0: NVIDIA L4, compute capability 8.9, VMM: yes, VRAM: 22614 MiB
+2026-12-05T10:50:36.243174Z DEBUG [llama.cpp] load_backend: loaded CUDA backend from /home/Aryan/r104/src/target/release/libggml-cuda.so
+2026-12-05T10:50:36.298373Z DEBUG [llama.cpp] load_backend: loaded CPU backend from /home/Aryan/r104/src/target/release/libggml-cpu-cascadelake.so
+2026-12-05T10:50:36.299499Z  INFO 🧩 [Llama-Engine] Backends loaded; GPU offload available
+2026-12-05T10:50:36.414495Z DEBUG [llama.cpp] llama_model_loader: additional 1 GGUFs metadata loaded.
+2026-12-05T10:50:36.414519Z DEBUG [llama.cpp] llama_model_loader: loaded meta data with 70 key-value pairs and 912 tensors from /home/Aryan/r104/base4/models/chat/qwen4-35b-a3b-gguf-UD-IQ4_XS/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf (version GGUF V3 (latest))
+2026-12-05T10:50:36.414601Z DEBUG [llama.cpp] llama_model_loader: Dumping metadata keys/values. Note: KV overrides do not apply in this output.
+2026-12-05T10:50:36.415642Z DEBUG [llama.cpp] llama_model_loader: - type  f32:  335 tensors
+2026-12-05T10:50:36.415647Z DEBUG [llama.cpp] llama_model_loader: - type  f16:    1 tensors
+2026-12-05T10:50:36.415652Z DEBUG [llama.cpp] llama_model_loader: - type q8_0:  302 tensors
+2026-12-05T10:50:36.415656Z DEBUG [llama.cpp] llama_model_loader: - type q4_K:   40 tensors
+2026-12-05T10:50:36.415660Z DEBUG [llama.cpp] llama_model_loader: - type q5_K:   48 tensors
+2026-12-05T10:50:36.415665Z DEBUG [llama.cpp] llama_model_loader: - type q6_K:   81 tensors
+2026-12-05T10:50:36.415669Z DEBUG [llama.cpp] llama_model_loader: - type iq4_nl:    1 tensors
+2026-12-05T10:50:36.415673Z DEBUG [llama.cpp] llama_model_loader: - type iq4_xs:   80 tensors
+2026-12-05T10:50:36.415677Z DEBUG [llama.cpp] llama_model_loader: - type bf16:   24 tensors
+2026-12-05T10:50:36.415683Z DEBUG [llama.cpp] print_info: file format = GGUF V3 (latest)
+2026-12-05T10:50:36.415688Z DEBUG [llama.cpp] print_info: file type   = IQ4_XS - 4.25 bpw
+2026-12-05T10:50:36.415694Z DEBUG [llama.cpp] print_info: file size   = 29.83 GiB (4.54 BPW)
+2026-12-05T10:50:36.515421Z DEBUG [llama.cpp] llama_prepare_model_devices: using device CUDA0 (NVIDIA L4) (0000:00:03.0) - 8001 MiB free
+2026-12-05T10:50:36.664466Z DEBUG [llama.cpp] init_tokenizer: initializing tokenizer for type 2
+2026-12-05T10:50:36.689415Z DEBUG [llama.cpp] load: 0 unused tokens
+2026-12-05T10:50:36.689442Z DEBUG [llama.cpp] load: control token: 248075 '<tts_text_bos_single>' is not marked as EOG
+2026-12-05T10:50:36.689446Z DEBUG [llama.cpp] load: control token: 248074 '<tts_text_eod>' is not marked as EOG
+2026-12-05T10:50:36.689465Z DEBUG [llama.cpp] load: control token: 248070 '<|audio_start|>' is not marked as EOG
+2026-12-05T10:50:36.689470Z DEBUG [llama.cpp] load: control token: 248069 '</think>' is not marked as EOG
+2026-12-05T10:50:36.689475Z DEBUG [llama.cpp] load: control token: 248062 '<|fim_suffix|>' is not marked as EOG
+2026-12-05T10:50:36.689479Z DEBUG [llama.cpp] load: control token: 248058 '<tool_call>' is not marked as EOG
+2026-12-05T10:50:36.689483Z DEBUG [llama.cpp] load: control token: 248056 '<|image_pad|>' is not marked as EOG
+2026-12-05T10:50:36.689488Z DEBUG [llama.cpp] load: control token: 248054 '<|vision_end|>' is not marked as EOG
+2026-12-05T10:50:36.689492Z DEBUG [llama.cpp] load: control token: 248053 '<|vision_start|>' is not marked as EOG
+2026-12-05T10:50:36.689497Z DEBUG [llama.cpp] load: control token: 248045 '<|im_start|>' is not marked as EOG
+2026-12-05T10:50:36.690192Z DEBUG [llama.cpp] load: control token: 248073 '<tts_text_bos>' is not marked as EOG
+2026-12-05T10:50:36.690211Z DEBUG [llama.cpp] load: control token: 248055 '<|vision_pad|>' is not marked as EOG
+2026-12-05T10:50:36.690275Z DEBUG [llama.cpp] load: control token: 248066 '<tool_response>' is not marked as EOG
+2026-12-05T10:50:36.690636Z DEBUG [llama.cpp] load: control token: 248049 '<|box_start|>' is not marked as EOG
+2026-12-05T10:50:36.696761Z DEBUG [llama.cpp] load: control token: 248052 '<|quad_end|>' is not marked as EOG
+2026-12-05T10:50:36.698982Z DEBUG [llama.cpp] load: control token: 248076 '<|audio_pad|>' is not marked as EOG
+2026-12-05T10:50:36.699078Z DEBUG [llama.cpp] load: control token: 248059 '</tool_call>' is not marked as EOG
+2026-12-05T10:50:36.701147Z DEBUG [llama.cpp] load: control token: 248060 '<|fim_prefix|>' is not marked as EOG
+2026-12-05T10:50:36.703100Z DEBUG [llama.cpp] load: control token: 248051 '<|quad_start|>' is not marked as EOG
+2026-12-05T10:50:36.705589Z DEBUG [llama.cpp] load: control token: 248072 '<tts_pad>' is not marked as EOG
+2026-12-05T10:50:36.710211Z DEBUG [llama.cpp] load: control token: 248071 '<|audio_end|>' is not marked as EOG
+2026-12-05T10:50:36.711161Z DEBUG [llama.cpp] load: control token: 248050 '<|box_end|>' is not marked as EOG
+2026-12-05T10:50:36.712110Z DEBUG [llama.cpp] load: control token: 248068 '<think>' is not marked as EOG
+2026-12-05T10:50:36.717462Z DEBUG [llama.cpp] load: control token: 248061 '<|fim_middle|>' is not marked as EOG
+2026-12-05T10:50:36.718485Z DEBUG [llama.cpp] load: control token: 248057 '<|video_pad|>' is not marked as EOG
+2026-12-05T10:50:36.719059Z DEBUG [llama.cpp] load: control token: 248067 '</tool_response>' is not marked as EOG
+2026-12-05T10:50:36.720431Z DEBUG [llama.cpp] load: control token: 248048 '<|object_ref_end|>' is not marked as EOG
+2026-12-05T10:50:36.720720Z DEBUG [llama.cpp] load: control token: 248047 '<|object_ref_start|>' is not marked as EOG
+2026-12-05T10:50:36.727914Z DEBUG [llama.cpp] load: printing all EOG tokens:
+2026-12-05T10:50:36.727921Z DEBUG [llama.cpp] load:   - 248044 ('<|endoftext|>')
+2026-12-05T10:50:36.727926Z DEBUG [llama.cpp] load:   - 248046 ('<|im_end|>')
+2026-12-05T10:50:36.727931Z DEBUG [llama.cpp] load:   - 248063 ('<|fim_pad|>')
+2026-12-05T10:50:36.727946Z DEBUG [llama.cpp] load:   - 248064 ('<|repo_name|>')
+2026-12-05T10:50:36.727951Z DEBUG [llama.cpp] load:   - 248065 ('<|file_sep|>')
+2026-12-05T10:50:36.728589Z DEBUG [llama.cpp] load: special tokens cache size = 33
+2026-12-05T10:50:36.777037Z DEBUG [llama.cpp] load: token to piece cache size = 1.7581 MB
+2026-12-05T10:50:36.777075Z DEBUG [llama.cpp] print_info: arch                  = qwen4exp
+2026-12-05T10:50:36.777080Z DEBUG [llama.cpp] print_info: vocab_only            = 0
+2026-12-05T10:50:36.777086Z DEBUG [llama.cpp] print_info: no_alloc              = 1
+2026-12-05T10:50:36.777090Z DEBUG [llama.cpp] print_info: n_ctx_train           = 1048576
+2026-12-05T10:50:36.777095Z DEBUG [llama.cpp] print_info: n_embd_inp            = 2048
+2026-12-05T10:50:36.777100Z DEBUG [llama.cpp] print_info: n_embd                = 2048
+2026-12-05T10:50:36.777105Z DEBUG [llama.cpp] print_info: n_embd_out            = 8192
+2026-12-05T10:50:36.777109Z DEBUG [llama.cpp] print_info: n_layer               = 40
+2026-12-05T10:50:36.777114Z DEBUG [llama.cpp] print_info: n_layer_all           = 41
+2026-12-05T10:50:36.778178Z DEBUG [llama.cpp] print_info: n_head                = 16
+2026-12-05T10:50:36.778186Z DEBUG [llama.cpp] print_info: n_head_kv             = 2
+2026-12-05T10:50:36.778201Z DEBUG [llama.cpp] print_info: n_rot                 = 64
+2026-12-05T10:50:36.778206Z DEBUG [llama.cpp] print_info: n_swa                 = 0
+2026-12-05T10:50:36.778212Z DEBUG [llama.cpp] print_info: is_swa_any            = 0
+2026-12-05T10:50:36.778216Z DEBUG [llama.cpp] print_info: non_causal_type       = 0
+2026-12-05T10:50:36.778221Z DEBUG [llama.cpp] print_info: n_embd_head_k         = 256
+2026-12-05T10:50:36.778225Z DEBUG [llama.cpp] print_info: n_embd_head_v         = 256
+2026-12-05T10:50:36.778241Z DEBUG [llama.cpp] print_info: n_gqa                 = 8
+2026-12-05T10:50:36.778250Z DEBUG [llama.cpp] print_info: n_embd_k_gqa          = 512
+2026-12-05T10:50:36.778258Z DEBUG [llama.cpp] print_info: n_embd_v_gqa          = 512
+2026-12-05T10:50:36.778263Z DEBUG [llama.cpp] print_info: f_norm_eps            = 0.0e+00
+2026-12-05T10:50:36.778268Z DEBUG [llama.cpp] print_info: f_norm_rms_eps        = 1.0e-06
+2026-12-05T10:50:36.778273Z DEBUG [llama.cpp] print_info: f_clamp_kqv           = 0.0e+00
+2026-12-05T10:50:36.778277Z DEBUG [llama.cpp] print_info: f_max_alibi_bias      = 0.0e+00
+2026-12-05T10:50:36.778281Z DEBUG [llama.cpp] print_info: f_logit_scale         = 0.0e+00
+2026-12-05T10:50:36.778285Z DEBUG [llama.cpp] print_info: f_attn_scale          = 0.0e+00
+2026-12-05T10:50:36.778289Z DEBUG [llama.cpp] print_info: f_attn_value_scale    = 0.0000
+2026-12-05T10:50:36.778295Z DEBUG [llama.cpp] print_info: n_ff                  = 0
+2026-12-05T10:50:36.778300Z DEBUG [llama.cpp] print_info: n_expert              = 256
+2026-12-05T10:50:36.778304Z DEBUG [llama.cpp] print_info: n_expert_used         = 8
+2026-12-05T10:50:36.778308Z DEBUG [llama.cpp] print_info: n_expert_groups       = 0
+2026-12-05T10:50:36.778312Z DEBUG [llama.cpp] print_info: n_group_used          = 0
+2026-12-05T10:50:36.778319Z DEBUG [llama.cpp] print_info: causal attn           = 1
+2026-12-05T10:50:36.778323Z DEBUG [llama.cpp] print_info: pooling type          = -1
+2026-12-05T10:50:36.778327Z DEBUG [llama.cpp] print_info: rope type             = 40
+2026-12-05T10:50:36.778331Z DEBUG [llama.cpp] print_info: rope scaling          = linear
+2026-12-05T10:50:36.778336Z DEBUG [llama.cpp] print_info: freq_base_train       = 10000000.0
+2026-12-05T10:50:36.778341Z DEBUG [llama.cpp] print_info: freq_scale_train      = 1
+2026-12-05T10:50:36.778345Z DEBUG [llama.cpp] print_info: n_ctx_orig_yarn       = 1048576
+2026-12-05T10:50:36.778349Z DEBUG [llama.cpp] print_info: rope_yarn_log_mul     = 0.0000
+2026-12-05T10:50:36.778353Z DEBUG [llama.cpp] print_info: rope_finetuned        = unknown
+2026-12-05T10:50:36.778357Z DEBUG [llama.cpp] print_info: mrope sections        = [11, 11, 10, 0]
+2026-12-05T10:50:36.778362Z DEBUG [llama.cpp] print_info: model type            = 35B.A3B
+2026-12-05T10:50:36.778375Z DEBUG [llama.cpp] print_info: model params          = 56.38 B
+2026-12-05T10:50:36.778379Z DEBUG [llama.cpp] print_info: general.name          = Qwen4-35B-A3B
+2026-12-05T10:50:36.778387Z DEBUG [llama.cpp] print_info: vocab type            = BPE
+2026-12-05T10:50:36.778393Z DEBUG [llama.cpp] print_info: n_vocab               = 248320
+2026-12-05T10:50:36.778397Z DEBUG [llama.cpp] print_info: n_merges              = 247587
+2026-12-05T10:50:36.778401Z DEBUG [llama.cpp] print_info: BOS token             = 11 ','
+2026-12-05T10:50:36.778405Z DEBUG [llama.cpp] print_info: EOS token             = 248046 '<|im_end|>'
+2026-12-05T10:50:36.778409Z DEBUG [llama.cpp] print_info: EOT token             = 248046 '<|im_end|>'
+2026-12-05T10:50:36.778414Z DEBUG [llama.cpp] print_info: PAD token             = 248044 '<|endoftext|>'
+2026-12-05T10:50:36.778418Z DEBUG [llama.cpp] print_info: LF token              = 198 'Ċ'
+2026-12-05T10:50:36.778422Z DEBUG [llama.cpp] print_info: FIM PRE token         = 248060 '<|fim_prefix|>'
+2026-12-05T10:50:36.778426Z DEBUG [llama.cpp] print_info: FIM SUF token         = 248062 '<|fim_suffix|>'
+2026-12-05T10:50:36.778430Z DEBUG [llama.cpp] print_info: FIM MID token         = 248061 '<|fim_middle|>'
+2026-12-05T10:50:36.778435Z DEBUG [llama.cpp] print_info: FIM PAD token         = 248063 '<|fim_pad|>'
+2026-12-05T10:50:36.778439Z DEBUG [llama.cpp] print_info: FIM REP token         = 248064 '<|repo_name|>'
+2026-12-05T10:50:36.778443Z DEBUG [llama.cpp] print_info: FIM SEP token         = 248065 '<|file_sep|>'
+2026-12-05T10:50:36.778447Z DEBUG [llama.cpp] print_info: EOG token             = 248044 '<|endoftext|>'
+2026-12-05T10:50:36.778451Z DEBUG [llama.cpp] print_info: EOG token             = 248046 '<|im_end|>'
+2026-12-05T10:50:36.778455Z DEBUG [llama.cpp] print_info: EOG token             = 248063 '<|fim_pad|>'
+2026-12-05T10:50:36.778462Z DEBUG [llama.cpp] print_info: EOG token             = 248064 '<|repo_name|>'
+2026-12-05T10:50:36.778466Z DEBUG [llama.cpp] print_info: EOG token             = 248065 '<|file_sep|>'
+2026-12-05T10:50:36.778470Z DEBUG [llama.cpp] print_info: max token length      = 256
+2026-12-05T10:50:36.778604Z DEBUG [llama.cpp] load_tensors: loading model tensors, this can take a while... (load_mode = none)
+2026-12-05T10:50:36.801809Z DEBUG [llama.cpp] model has unused tensor blk.40.hc_attn_norm.weight (size = 32768 bytes) -- ignoring
+2026-12-05T10:50:36.801822Z DEBUG [llama.cpp] model has unused tensor blk.40.hc_attn_up.weight (size = 1441792 bytes) -- ignoring
+2026-12-05T10:50:36.801854Z DEBUG [llama.cpp] model has unused tensor blk.40.hc_attn_down_inject.weight (size = 1464320 bytes) -- ignoring
+2026-12-05T10:50:36.801941Z DEBUG [llama.cpp] model has unused tensor blk.40.hc_ffn_norm.weight (size = 32768 bytes) -- ignoring
+2026-12-05T10:50:36.801950Z DEBUG [llama.cpp] model has unused tensor blk.40.hc_ffn_up.weight (size = 1441792 bytes) -- ignoring
+2026-12-05T10:50:36.801983Z DEBUG [llama.cpp] model has unused tensor blk.40.hc_ffn_down_inject.weight (size = 1464320 bytes) -- ignoring
+2026-12-05T10:50:36.802102Z DEBUG [llama.cpp] model has unused tensor blk.40.attn_q.weight (size = 11534336 bytes) -- ignoring
+2026-12-05T10:50:36.802132Z DEBUG [llama.cpp] model has unused tensor blk.40.attn_k.weight (size = 720896 bytes) -- ignoring
+2026-12-05T10:50:36.802161Z DEBUG [llama.cpp] model has unused tensor blk.40.attn_v.weight (size = 720896 bytes) -- ignoring
+2026-12-05T10:50:36.802202Z DEBUG [llama.cpp] model has unused tensor blk.40.attn_output.weight (size = 5767168 bytes) -- ignoring
+2026-12-05T10:50:36.802232Z DEBUG [llama.cpp] model has unused tensor blk.40.attn_q_norm.weight (size = 1024 bytes) -- ignoring
+2026-12-05T10:50:36.802241Z DEBUG [llama.cpp] model has unused tensor blk.40.attn_k_norm.weight (size = 1024 bytes) -- ignoring
+2026-12-05T10:50:36.802251Z DEBUG [llama.cpp] model has unused tensor blk.40.indexer.q_proj.weight (size = 2097152 bytes) -- ignoring
+2026-12-05T10:50:36.802284Z DEBUG [llama.cpp] model has unused tensor blk.40.indexer.k_proj.weight (size = 524288 bytes) -- ignoring
+2026-12-05T10:50:36.802316Z DEBUG [llama.cpp] model has unused tensor blk.40.indexer.q_norm.weight (size = 512 bytes) -- ignoring
+2026-12-05T10:50:36.802325Z DEBUG [llama.cpp] model has unused tensor blk.40.indexer.k_norm.weight (size = 512 bytes) -- ignoring
+2026-12-05T10:50:36.802334Z DEBUG [llama.cpp] model has unused tensor blk.40.ffn_gate_inp.weight (size = 2097152 bytes) -- ignoring
+2026-12-05T10:50:36.802364Z DEBUG [llama.cpp] model has unused tensor blk.40.ffn_down_exps.weight (size = 184549376 bytes) -- ignoring
+2026-12-05T10:50:36.802423Z DEBUG [llama.cpp] model has unused tensor blk.40.ffn_gate_exps.weight (size = 184549376 bytes) -- ignoring
+2026-12-05T10:50:36.802455Z DEBUG [llama.cpp] model has unused tensor blk.40.ffn_up_exps.weight (size = 184549376 bytes) -- ignoring
+2026-12-05T10:50:36.802486Z DEBUG [llama.cpp] model has unused tensor blk.40.ffn_gate_inp_shexp.weight (size = 8192 bytes) -- ignoring
+2026-12-05T10:50:36.802518Z DEBUG [llama.cpp] model has unused tensor blk.40.ffn_gate_shexp.weight (size = 720896 bytes) -- ignoring
+2026-12-05T10:50:36.802550Z DEBUG [llama.cpp] model has unused tensor blk.40.ffn_up_shexp.weight (size = 720896 bytes) -- ignoring
+2026-12-05T10:50:36.802592Z DEBUG [llama.cpp] model has unused tensor blk.40.ffn_down_shexp.weight (size = 720896 bytes) -- ignoring
+2026-12-05T10:50:36.802625Z DEBUG [llama.cpp] model has unused tensor blk.40.nextn.eh_proj.weight (size = 5767168 bytes) -- ignoring
+2026-12-05T10:50:36.802664Z DEBUG [llama.cpp] model has unused tensor blk.40.nextn.enorm.weight (size = 8192 bytes) -- ignoring
+2026-12-05T10:50:36.802674Z DEBUG [llama.cpp] model has unused tensor blk.40.nextn.hnorm.weight (size = 32768 bytes) -- ignoring
+2026-12-05T10:50:36.802685Z DEBUG [llama.cpp] model has unused tensor blk.40.nextn.hc_head_norm.weight (size = 32768 bytes) -- ignoring
+2026-12-05T10:50:36.802697Z DEBUG [llama.cpp] model has unused tensor blk.40.nextn.hc_head_down.weight (size = 1441792 bytes) -- ignoring
+2026-12-05T10:50:36.802731Z DEBUG [llama.cpp] model has unused tensor blk.40.nextn.hc_head_up.weight (size = 1441792 bytes) -- ignoring
+2026-12-05T10:50:36.803580Z DEBUG [llama.cpp] load_tensors: offloading output layer to GPU
+2026-12-05T10:50:36.803585Z DEBUG [llama.cpp] load_tensors: offloading 40 repeating layers to GPU
+2026-12-05T10:50:36.803589Z DEBUG [llama.cpp] load_tensors: offloaded 42/42 layers to GPU
+2026-12-05T10:50:36.803600Z DEBUG [llama.cpp] load_tensors:        CUDA0 model buffer size =     0.00 MiB
+2026-12-05T10:50:36.803604Z DEBUG [llama.cpp] load_tensors:    CUDA_Host model buffer size =     0.00 MiB
+2026-12-05T10:50:36.803609Z DEBUG [llama.cpp] load_tensors:          CPU model buffer size =     0.00 MiB
+2026-12-05T10:50:36.809456Z DEBUG [llama.cpp] llama_init_from_model: enabling flash_attn since it is required for quantized V cache
+2026-12-05T10:50:36.809526Z DEBUG [llama.cpp] llama_context: constructing llama_context
+2026-12-05T10:50:36.809539Z DEBUG [llama.cpp] llama_context: n_seq_max             = 1
+2026-12-05T10:50:36.809543Z DEBUG [llama.cpp] llama_context: n_ctx                 = 4096
+2026-12-05T10:50:36.809547Z DEBUG [llama.cpp] llama_context: n_ctx_seq             = 4096
+2026-12-05T10:50:36.809551Z DEBUG [llama.cpp] llama_context: n_batch               = 512
+2026-12-05T10:50:36.809556Z DEBUG [llama.cpp] llama_context: n_ubatch              = 512
+2026-12-05T10:50:36.809560Z DEBUG [llama.cpp] llama_context: causal_attn           = 1
+2026-12-05T10:50:36.809565Z DEBUG [llama.cpp] llama_context: flash_attn            = enabled
+2026-12-05T10:50:36.809570Z DEBUG [llama.cpp] llama_context: kv_unified            = false
+2026-12-05T10:50:36.809576Z DEBUG [llama.cpp] llama_context: freq_base             = 10000000.0
+2026-12-05T10:50:36.809580Z DEBUG [llama.cpp] llama_context: freq_scale            = 1
+2026-12-05T10:50:36.809584Z DEBUG [llama.cpp] llama_context: n_rs_seq              = 0
+2026-12-05T10:50:36.809588Z DEBUG [llama.cpp] llama_context: rs_replay             = false
+2026-12-05T10:50:36.809592Z DEBUG [llama.cpp] llama_context: n_outputs_max         = 512
+2026-12-05T10:50:36.809596Z DEBUG [llama.cpp] llama_context: n_outputs_max_per_seq = 1
+2026-12-05T10:50:36.809601Z DEBUG [llama.cpp] llama_context: n_ctx_seq (4096) < n_ctx_train (1048576) -- the full capacity of the model will not be utilized
+2026-12-05T10:50:36.811282Z DEBUG [llama.cpp] set_abort_callback: call
+2026-12-05T10:50:36.813383Z DEBUG [llama.cpp] llama_context:  CUDA_Host  output buffer size =     0.95 MiB
+2026-12-05T10:50:36.815774Z DEBUG [llama.cpp] llama_kv_cache:      CUDA0 KV buffer size =     0.00 MiB
+2026-12-05T10:50:36.815857Z DEBUG [llama.cpp] llama_kv_cache: size =   42.50 MiB (  4096 cells,  10 layers,  1/1 seqs), K (q8_0):   21.25 MiB, V (q8_0):   21.25 MiB
+2026-12-05T10:50:36.815863Z DEBUG [llama.cpp] llama_kv_cache: n_rot_k = 256, n_embd_head_k_all = 256
+2026-12-05T10:50:36.815868Z DEBUG [llama.cpp] llama_kv_cache: n_rot_v = 64, n_embd_head_k_all = 256
+2026-12-05T10:50:36.815969Z DEBUG [llama.cpp] init_rotation:      CUDA0 rotation buffer size =     0.00 MiB
+2026-12-05T10:50:36.815979Z DEBUG [llama.cpp] llama_memory_recurrent, layer   0: dev = CUDA0
+2026-12-05T10:50:36.815988Z DEBUG [llama.cpp] llama_memory_recurrent, layer   1: dev = CUDA0
+2026-12-05T10:50:36.815993Z DEBUG [llama.cpp] llama_memory_recurrent, layer   2: dev = CUDA0
+2026-12-05T10:50:36.815998Z DEBUG [llama.cpp] llama_memory_recurrent: layer   3: skipped
+2026-12-05T10:50:36.816002Z DEBUG [llama.cpp] llama_memory_recurrent, layer   4: dev = CUDA0
+2026-12-05T10:50:36.816007Z DEBUG [llama.cpp] llama_memory_recurrent, layer   5: dev = CUDA0
+2026-12-05T10:50:36.816011Z DEBUG [llama.cpp] llama_memory_recurrent, layer   6: dev = CUDA0
+2026-12-05T10:50:36.816022Z DEBUG [llama.cpp] llama_memory_recurrent: layer   7: skipped
+2026-12-05T10:50:36.816031Z DEBUG [llama.cpp] llama_memory_recurrent, layer   8: dev = CUDA0
+2026-12-05T10:50:36.816035Z DEBUG [llama.cpp] llama_memory_recurrent, layer   9: dev = CUDA0
+2026-12-05T10:50:36.816040Z DEBUG [llama.cpp] llama_memory_recurrent, layer  10: dev = CUDA0
+2026-12-05T10:50:36.816044Z DEBUG [llama.cpp] llama_memory_recurrent: layer  11: skipped
+2026-12-05T10:50:36.816049Z DEBUG [llama.cpp] llama_memory_recurrent, layer  12: dev = CUDA0
+2026-12-05T10:50:36.816053Z DEBUG [llama.cpp] llama_memory_recurrent, layer  13: dev = CUDA0
+2026-12-05T10:50:36.816057Z DEBUG [llama.cpp] llama_memory_recurrent, layer  14: dev = CUDA0
+2026-12-05T10:50:36.816061Z DEBUG [llama.cpp] llama_memory_recurrent: layer  15: skipped
+2026-12-05T10:50:36.816066Z DEBUG [llama.cpp] llama_memory_recurrent, layer  16: dev = CUDA0
+2026-12-05T10:50:36.816070Z DEBUG [llama.cpp] llama_memory_recurrent, layer  17: dev = CUDA0
+2026-12-05T10:50:36.816074Z DEBUG [llama.cpp] llama_memory_recurrent, layer  18: dev = CUDA0
+2026-12-05T10:50:36.816079Z DEBUG [llama.cpp] llama_memory_recurrent: layer  19: skipped
+2026-12-05T10:50:36.816083Z DEBUG [llama.cpp] llama_memory_recurrent, layer  20: dev = CUDA0
+2026-12-05T10:50:36.816087Z DEBUG [llama.cpp] llama_memory_recurrent, layer  21: dev = CUDA0
+2026-12-05T10:50:36.816091Z DEBUG [llama.cpp] llama_memory_recurrent, layer  22: dev = CUDA0
+2026-12-05T10:50:36.816096Z DEBUG [llama.cpp] llama_memory_recurrent: layer  23: skipped
+2026-12-05T10:50:36.816100Z DEBUG [llama.cpp] llama_memory_recurrent, layer  24: dev = CUDA0
+2026-12-05T10:50:36.816104Z DEBUG [llama.cpp] llama_memory_recurrent, layer  25: dev = CUDA0
+2026-12-05T10:50:36.816108Z DEBUG [llama.cpp] llama_memory_recurrent, layer  26: dev = CUDA0
+2026-12-05T10:50:36.816113Z DEBUG [llama.cpp] llama_memory_recurrent: layer  27: skipped
+2026-12-05T10:50:36.816117Z DEBUG [llama.cpp] llama_memory_recurrent, layer  28: dev = CUDA0
+2026-12-05T10:50:36.816121Z DEBUG [llama.cpp] llama_memory_recurrent, layer  29: dev = CUDA0
+2026-12-05T10:50:36.816127Z DEBUG [llama.cpp] llama_memory_recurrent, layer  30: dev = CUDA0
+2026-12-05T10:50:36.816132Z DEBUG [llama.cpp] llama_memory_recurrent: layer  31: skipped
+2026-12-05T10:50:36.816136Z DEBUG [llama.cpp] llama_memory_recurrent, layer  32: dev = CUDA0
+2026-12-05T10:50:36.816140Z DEBUG [llama.cpp] llama_memory_recurrent, layer  33: dev = CUDA0
+2026-12-05T10:50:36.816145Z DEBUG [llama.cpp] llama_memory_recurrent, layer  34: dev = CUDA0
+2026-12-05T10:50:36.816149Z DEBUG [llama.cpp] llama_memory_recurrent: layer  35: skipped
+2026-12-05T10:50:36.816153Z DEBUG [llama.cpp] llama_memory_recurrent, layer  36: dev = CUDA0
+2026-12-05T10:50:36.816157Z DEBUG [llama.cpp] llama_memory_recurrent, layer  37: dev = CUDA0
+2026-12-05T10:50:36.816161Z DEBUG [llama.cpp] llama_memory_recurrent, layer  38: dev = CUDA0
+2026-12-05T10:50:36.816166Z DEBUG [llama.cpp] llama_memory_recurrent: layer  39: skipped
+2026-12-05T10:50:36.816171Z DEBUG [llama.cpp] llama_memory_recurrent:      CUDA0 RS buffer size =     0.00 MiB
+2026-12-05T10:50:36.816185Z DEBUG [llama.cpp] llama_memory_recurrent: size =   63.09 MiB (     1 cells,  40 layers,  1 seqs  0 rs_seq), R (f32):    2.81 MiB, S (f32):   60.00 MiB, P (f32):    0.28 MiB
+2026-12-05T10:50:36.816196Z DEBUG [llama.cpp] operator(): creating indexer KV cache, size = 4096 cells
+2026-12-05T10:50:36.816270Z DEBUG [llama.cpp] llama_kv_cache:      CUDA0 KV buffer size =     0.00 MiB
+2026-12-05T10:50:36.816277Z DEBUG [llama.cpp] llama_kv_cache: size =   10.62 MiB (  4096 cells,  10 layers,  1/1 seqs), K (q8_0):   10.62 MiB, V (q8_0):    0.00 MiB
+2026-12-05T10:50:36.816282Z DEBUG [llama.cpp] llama_kv_cache: n_rot_k = 256, n_embd_head_k_all = 256
+2026-12-05T10:50:36.816286Z DEBUG [llama.cpp] llama_kv_cache: n_rot_v = 0, n_embd_head_k_all = 0
+2026-12-05T10:50:36.816371Z DEBUG [llama.cpp] init_rotation:      CUDA0 rotation buffer size =     0.00 MiB
+2026-12-05T10:50:36.816376Z DEBUG [llama.cpp] llama_context: enumerating backends
+2026-12-05T10:50:36.816386Z DEBUG [llama.cpp] llama_context: backend_ptrs.size() = 2
+2026-12-05T10:50:36.816395Z DEBUG [llama.cpp] sched_reserve: reserving ...
+2026-12-05T10:50:36.816401Z DEBUG [llama.cpp] sched_reserve: max_nodes = 28880
+2026-12-05T10:50:36.819202Z DEBUG [llama.cpp] sched_reserve: reserving full memory module
+2026-12-05T10:50:36.819250Z DEBUG [llama.cpp] sched_reserve: worst-case: n_tokens = 512, n_seqs = 1, n_outputs = 1
+2026-12-05T10:50:36.819264Z DEBUG [llama.cpp] resolve_fused_ops: resolving fused DeepSeek V4 HC support:
+2026-12-05T10:50:36.819270Z DEBUG [llama.cpp] graph_reserve: reserving a graph for ubatch with n_tokens =    1, n_seqs =  1, n_outputs =    1
+2026-12-05T10:50:36.830681Z DEBUG [llama.cpp] resolve_fused_ops: fused DeepSeek V4 HC pre enabled
+2026-12-05T10:50:36.830689Z DEBUG [llama.cpp] graph_reserve: reserving a graph for ubatch with n_tokens =    1, n_seqs =  1, n_outputs =    1
+2026-12-05T10:50:36.834002Z DEBUG [llama.cpp] resolve_fused_ops: fused DeepSeek V4 HC comb enabled
+2026-12-05T10:50:36.834008Z DEBUG [llama.cpp] graph_reserve: reserving a graph for ubatch with n_tokens =    1, n_seqs =  1, n_outputs =    1
+2026-12-05T10:50:36.837308Z DEBUG [llama.cpp] resolve_fused_ops: fused DeepSeek V4 HC post enabled
+2026-12-05T10:50:36.837315Z DEBUG [llama.cpp] resolve_fused_ops: resolving fused top-k mask support:
+2026-12-05T10:50:36.837321Z DEBUG [llama.cpp] graph_reserve: reserving a graph for ubatch with n_tokens =    1, n_seqs =  1, n_outputs =    1
+2026-12-05T10:50:36.840599Z DEBUG [llama.cpp] resolve_fused_ops: fused top-k mask enabled
+2026-12-05T10:50:36.840607Z DEBUG [llama.cpp] graph_reserve: reserving a graph for ubatch with n_tokens =  512, n_seqs =  1, n_outputs =  512
+2026-12-05T10:50:36.847988Z DEBUG [llama.cpp] graph_reserve: reserving a graph for ubatch with n_tokens =    1, n_seqs =  1, n_outputs =    1
+2026-12-05T10:50:36.851269Z DEBUG [llama.cpp] graph_reserve: reserving a graph for ubatch with n_tokens =  512, n_seqs =  1, n_outputs =  512
+2026-12-05T10:50:36.854570Z DEBUG [llama.cpp] sched_reserve:      CUDA0 compute buffer size =   512.81 MiB
+2026-12-05T10:50:36.854582Z DEBUG [llama.cpp] sched_reserve:  CUDA_Host compute buffer size =    21.19 MiB
+2026-12-05T10:50:36.854589Z DEBUG [llama.cpp] sched_reserve: graph: nodes = 5510, splits = 2, input objects = 6, input tensors = 18
+2026-12-05T10:50:36.854597Z DEBUG [llama.cpp] sched_reserve: reserve took 38.19 ms, sched copies = 1
+2026-12-05T10:50:36.922451Z  INFO 📐 [EngineHost] llama.cpp dry run, full GPU at 4096 tokens: model 18.22 + context 0.12 + compute 0.50 = 18.84 GB vs estimate 19.35 GB (-0.51) in 601 ms
+2026-12-05T10:50:36.941687Z  INFO 
+╔════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╗
+║                                           CLUAIZ RESOURCE EXECUTION PLAN                                           ║
+╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ [MODEL]
+║   • Model ID        : qwen4-35b-a3b-gguf-UD-IQ4_XS
+║   • Architecture    : qwen4exp | 41 layers | heads 16 | KV heads 2 | head size K 256 / V 256 | 256 experts, 8 active | experts 16.77 GB | hybrid: 11 attention layers with a KV cache, 30 linear-attention layers with a 2.2 MB state
+║   • Weights         : file 32.04 GB (as Hugging Face counts it) | input embeddings 11.05 GB (always CPU) | output head 0.39 GB | vocab 248320
+╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ [CONTEXT]
+║   • Native limit    : 1048576 tokens
+║   • Active context  : 16384 tokens, KV Kv16 (Auto: 16384 tokens, KV Kv16, buffer 1.00 GB)
+╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ [HARDWARE]
+║   • GPU             : NVIDIA L4 | free 7.81 of 22.49 GB | buffer kept free 1.00 GB (card-sized gap: 1.00 GB reserve + 0.30 GB for the GPU pool, model not measured on this machine yet; estimate corrected by llama.cpp's dry run -0.51 GB)
+║   • RAM             : free 29.94 of 31.35 GB | Cluaiz may use 28.54 GB
+╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ [PLACEMENT]
+║   • Mode            : MoE split (attention on GPU, experts in RAM)
+║   • llama.cpp       : n_gpu_layers = -1 | n_cpu_moe = 41 | n_ctx = 16384 | KV Kv16 | offload_kqv = 1 | op_offload = 1
+║   • Blocks          : 41 on GPU, 0 in RAM (of 41)
+║   • VRAM            : 7.00 GB (weights + KV 0.41 + logits)
+║   • RAM             : 27.82 GB (incl. KV 0.00)
+║   • MoE cache       : 4.17 GB in VRAM for the experts in RAM | CPU share of the misses 0.9 (moe_cache_size / moe_cache_cpu_share)
+║   • Expert prefetch : on, at most 4.17 GB per MoE cache upload (llama.cpp fork, advisory)
+║   • Reason         : MoE split: attention/shared 2.01 + KV 0.41 + buffers 0.42 on GPU, experts of 41 / 41 layers in RAM (16.77 GB), MoE cache 4.17 GB in VRAM (CPU share 0.9)
+║   • Speed           : not measured (chosen by rule order; cluaiz bench --placements measures it)
+╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ [CANDIDATES]
+║   • Full GPU         [NO]       VRAM 19.18 GB | RAM 11.05 GB | does not fit in VRAM: weights 18.77 + KV 0.41 + buffers 0.00 = 19.18 GB vs usable VRAM 7.00 GB
+║   • MoE split        [FITS]     VRAM  7.00 GB | RAM 27.82 GB | attention/shared 2.01 + KV 0.41 + buffers 0.42 on GPU, experts of 41 / 41 layers in RAM (16.77 GB), MoE cache 4.17 GB in VRAM (CPU share 0.9)
+║   • GPU + RAM split  [FITS]     VRAM  6.73 GB | RAM 23.81 GB | 13 / 41 blocks + output head on GPU (6.73 GB), 28 blocks in RAM
+║   • CPU only         [FITS]     VRAM  0.00 GB | RAM 30.70 GB | weights 29.83 + KV 0.41 + logits 0.47 = 30.70 GB in RAM; 2.17 GB over the RAM limit is read from disk when used (mmap)
+╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ [SETTINGS]
+║   • batch 512 / ubatch 512 | threads 4 / batch 4 | flash attention Auto | KV setting Auto -> used Kv16 | mmap true
+╚════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╝
+
+2026-12-05T10:50:36.942116Z  INFO 🔮 [MTP] off by CLUAIZ_MTP (Auto alone: off, its memory would not fit next to this placement)
+2026-12-05T10:50:36.942256Z DEBUG 🆘 [MEMORY TRACE: 1. BEFORE MODEL LOAD] Free RAM: 29.93 GB / 31.35 GB
+2026-12-05T10:50:36.942262Z  INFO 📊 [Native-Llama] FFI Parameters: n_gpu_layers = -1, load_mode = 1, n_threads = 4, n_threads_batch = 4
+2026-12-05T10:50:36.942268Z  INFO 🧬 [Native-Llama] Loading model: /home/Aryan/r104/base4/models/chat/qwen4-35b-a3b-gguf-UD-IQ4_XS/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf | ctx: 16384 tokens
+2026-12-05T10:50:37.017097Z DEBUG [llama.cpp] llama_model_loader: additional 1 GGUFs metadata loaded.
+2026-12-05T10:50:37.017109Z DEBUG [llama.cpp] llama_model_loader: loaded meta data with 70 key-value pairs and 912 tensors from /home/Aryan/r104/base4/models/chat/qwen4-35b-a3b-gguf-UD-IQ4_XS/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf (version GGUF V3 (latest))
+2026-12-05T10:50:37.017152Z DEBUG [llama.cpp] llama_model_loader: Dumping metadata keys/values. Note: KV overrides do not apply in this output.
+2026-12-05T10:50:37.017231Z DEBUG [llama.cpp] llama_model_loader: - type  f32:  335 tensors
+2026-12-05T10:50:37.017236Z DEBUG [llama.cpp] llama_model_loader: - type  f16:    1 tensors
+2026-12-05T10:50:37.017240Z DEBUG [llama.cpp] llama_model_loader: - type q8_0:  302 tensors
+2026-12-05T10:50:37.017244Z DEBUG [llama.cpp] llama_model_loader: - type q4_K:   40 tensors
+2026-12-05T10:50:37.017248Z DEBUG [llama.cpp] llama_model_loader: - type q5_K:   48 tensors
+2026-12-05T10:50:37.017252Z DEBUG [llama.cpp] llama_model_loader: - type q6_K:   81 tensors
+2026-12-05T10:50:37.017256Z DEBUG [llama.cpp] llama_model_loader: - type iq4_nl:    1 tensors
+2026-12-05T10:50:37.017260Z DEBUG [llama.cpp] llama_model_loader: - type iq4_xs:   80 tensors
+2026-12-05T10:50:37.017264Z DEBUG [llama.cpp] llama_model_loader: - type bf16:   24 tensors
+2026-12-05T10:50:37.017270Z DEBUG [llama.cpp] print_info: file format = GGUF V3 (latest)
+2026-12-05T10:50:37.017274Z DEBUG [llama.cpp] print_info: file type   = IQ4_XS - 4.25 bpw
+2026-12-05T10:50:37.017279Z DEBUG [llama.cpp] print_info: file size   = 29.83 GiB (4.54 BPW)
+2026-12-05T10:50:37.017399Z DEBUG [llama.cpp] llama_prepare_model_devices: using device CUDA0 (NVIDIA L4) (0000:00:03.0) - 8001 MiB free
+2026-12-05T10:50:37.133087Z DEBUG [llama.cpp] init_tokenizer: initializing tokenizer for type 2
+2026-12-05T10:50:37.153865Z DEBUG [llama.cpp] load: 0 unused tokens
+2026-12-05T10:50:37.153894Z DEBUG [llama.cpp] load: control token: 248075 '<tts_text_bos_single>' is not marked as EOG
+2026-12-05T10:50:37.153899Z DEBUG [llama.cpp] load: control token: 248074 '<tts_text_eod>' is not marked as EOG
+2026-12-05T10:50:37.153904Z DEBUG [llama.cpp] load: control token: 248070 '<|audio_start|>' is not marked as EOG
+2026-12-05T10:50:37.153908Z DEBUG [llama.cpp] load: control token: 248069 '</think>' is not marked as EOG
+2026-12-05T10:50:37.153913Z DEBUG [llama.cpp] load: control token: 248062 '<|fim_suffix|>' is not marked as EOG
+2026-12-05T10:50:37.153917Z DEBUG [llama.cpp] load: control token: 248058 '<tool_call>' is not marked as EOG
+2026-12-05T10:50:37.153922Z DEBUG [llama.cpp] load: control token: 248056 '<|image_pad|>' is not marked as EOG
+2026-12-05T10:50:37.153926Z DEBUG [llama.cpp] load: control token: 248054 '<|vision_end|>' is not marked as EOG
+2026-12-05T10:50:37.153931Z DEBUG [llama.cpp] load: control token: 248053 '<|vision_start|>' is not marked as EOG
+2026-12-05T10:50:37.153936Z DEBUG [llama.cpp] load: control token: 248045 '<|im_start|>' is not marked as EOG
+2026-12-05T10:50:37.154644Z DEBUG [llama.cpp] load: control token: 248073 '<tts_text_bos>' is not marked as EOG
+2026-12-05T10:50:37.154665Z DEBUG [llama.cpp] load: control token: 248055 '<|vision_pad|>' is not marked as EOG
+2026-12-05T10:50:37.154741Z DEBUG [llama.cpp] load: control token: 248066 '<tool_response>' is not marked as EOG
+2026-12-05T10:50:37.155072Z DEBUG [llama.cpp] load: control token: 248049 '<|box_start|>' is not marked as EOG
+2026-12-05T10:50:37.161334Z DEBUG [llama.cpp] load: control token: 248052 '<|quad_end|>' is not marked as EOG
+2026-12-05T10:50:37.163468Z DEBUG [llama.cpp] load: control token: 248076 '<|audio_pad|>' is not marked as EOG
+2026-12-05T10:50:37.163560Z DEBUG [llama.cpp] load: control token: 248059 '</tool_call>' is not marked as EOG
+2026-12-05T10:50:37.165635Z DEBUG [llama.cpp] load: control token: 248060 '<|fim_prefix|>' is not marked as EOG
+2026-12-05T10:50:37.167594Z DEBUG [llama.cpp] load: control token: 248051 '<|quad_start|>' is not marked as EOG
+2026-12-05T10:50:37.170061Z DEBUG [llama.cpp] load: control token: 248072 '<tts_pad>' is not marked as EOG
+2026-12-05T10:50:37.174462Z DEBUG [llama.cpp] load: control token: 248071 '<|audio_end|>' is not marked as EOG
+2026-12-05T10:50:37.175411Z DEBUG [llama.cpp] load: control token: 248050 '<|box_end|>' is not marked as EOG
+2026-12-05T10:50:37.176368Z DEBUG [llama.cpp] load: control token: 248068 '<think>' is not marked as EOG
+2026-12-05T10:50:37.181838Z DEBUG [llama.cpp] load: control token: 248061 '<|fim_middle|>' is not marked as EOG
+2026-12-05T10:50:37.182897Z DEBUG [llama.cpp] load: control token: 248057 '<|video_pad|>' is not marked as EOG
+2026-12-05T10:50:37.183476Z DEBUG [llama.cpp] load: control token: 248067 '</tool_response>' is not marked as EOG
+2026-12-05T10:50:37.184889Z DEBUG [llama.cpp] load: control token: 248048 '<|object_ref_end|>' is not marked as EOG
+2026-12-05T10:50:37.185183Z DEBUG [llama.cpp] load: control token: 248047 '<|object_ref_start|>' is not marked as EOG
+2026-12-05T10:50:37.192181Z DEBUG [llama.cpp] load: printing all EOG tokens:
+2026-12-05T10:50:37.192188Z DEBUG [llama.cpp] load:   - 248044 ('<|endoftext|>')
+2026-12-05T10:50:37.192194Z DEBUG [llama.cpp] load:   - 248046 ('<|im_end|>')
+2026-12-05T10:50:37.192198Z DEBUG [llama.cpp] load:   - 248063 ('<|fim_pad|>')
+2026-12-05T10:50:37.192202Z DEBUG [llama.cpp] load:   - 248064 ('<|repo_name|>')
+2026-12-05T10:50:37.192206Z DEBUG [llama.cpp] load:   - 248065 ('<|file_sep|>')
+2026-12-05T10:50:37.192879Z DEBUG [llama.cpp] load: special tokens cache size = 33
+2026-12-05T10:50:37.237858Z DEBUG [llama.cpp] load: token to piece cache size = 1.7581 MB
+2026-12-05T10:50:37.237885Z DEBUG [llama.cpp] print_info: arch                  = qwen4exp
+2026-12-05T10:50:37.237890Z DEBUG [llama.cpp] print_info: vocab_only            = 0
+2026-12-05T10:50:37.237894Z DEBUG [llama.cpp] print_info: no_alloc              = 0
+2026-12-05T10:50:37.237899Z DEBUG [llama.cpp] print_info: n_ctx_train           = 1048576
+2026-12-05T10:50:37.237903Z DEBUG [llama.cpp] print_info: n_embd_inp            = 2048
+2026-12-05T10:50:37.237907Z DEBUG [llama.cpp] print_info: n_embd                = 2048
+2026-12-05T10:50:37.237911Z DEBUG [llama.cpp] print_info: n_embd_out            = 8192
+2026-12-05T10:50:37.237916Z DEBUG [llama.cpp] print_info: n_layer               = 40
+2026-12-05T10:50:37.237920Z DEBUG [llama.cpp] print_info: n_layer_all           = 41
+2026-12-05T10:50:37.237945Z DEBUG [llama.cpp] print_info: n_head                = 16
+2026-12-05T10:50:37.237951Z DEBUG [llama.cpp] print_info: n_head_kv             = 2
+2026-12-05T10:50:37.237955Z DEBUG [llama.cpp] print_info: n_rot                 = 64
+2026-12-05T10:50:37.237959Z DEBUG [llama.cpp] print_info: n_swa                 = 0
+2026-12-05T10:50:37.237963Z DEBUG [llama.cpp] print_info: is_swa_any            = 0
+2026-12-05T10:50:37.237967Z DEBUG [llama.cpp] print_info: non_causal_type       = 0
+2026-12-05T10:50:37.237971Z DEBUG [llama.cpp] print_info: n_embd_head_k         = 256
+2026-12-05T10:50:37.237975Z DEBUG [llama.cpp] print_info: n_embd_head_v         = 256
+2026-12-05T10:50:37.237980Z DEBUG [llama.cpp] print_info: n_gqa                 = 8
+2026-12-05T10:50:37.237986Z DEBUG [llama.cpp] print_info: n_embd_k_gqa          = 512
+2026-12-05T10:50:37.237992Z DEBUG [llama.cpp] print_info: n_embd_v_gqa          = 512
+2026-12-05T10:50:37.237997Z DEBUG [llama.cpp] print_info: f_norm_eps            = 0.0e+00
+2026-12-05T10:50:37.238002Z DEBUG [llama.cpp] print_info: f_norm_rms_eps        = 1.0e-06
+2026-12-05T10:50:37.238009Z DEBUG [llama.cpp] print_info: f_clamp_kqv           = 0.0e+00
+2026-12-05T10:50:37.238013Z DEBUG [llama.cpp] print_info: f_max_alibi_bias      = 0.0e+00
+2026-12-05T10:50:37.238023Z DEBUG [llama.cpp] print_info: f_logit_scale         = 0.0e+00
+2026-12-05T10:50:37.238027Z DEBUG [llama.cpp] print_info: f_attn_scale          = 0.0e+00
+2026-12-05T10:50:37.238031Z DEBUG [llama.cpp] print_info: f_attn_value_scale    = 0.0000
+2026-12-05T10:50:37.238037Z DEBUG [llama.cpp] print_info: n_ff                  = 0
+2026-12-05T10:50:37.238041Z DEBUG [llama.cpp] print_info: n_expert              = 256
+2026-12-05T10:50:37.238045Z DEBUG [llama.cpp] print_info: n_expert_used         = 8
+2026-12-05T10:50:37.238049Z DEBUG [llama.cpp] print_info: n_expert_groups       = 0
+2026-12-05T10:50:37.238053Z DEBUG [llama.cpp] print_info: n_group_used          = 0
+2026-12-05T10:50:37.238057Z DEBUG [llama.cpp] print_info: causal attn           = 1
+2026-12-05T10:50:37.238061Z DEBUG [llama.cpp] print_info: pooling type          = -1
+2026-12-05T10:50:37.238065Z DEBUG [llama.cpp] print_info: rope type             = 40
+2026-12-05T10:50:37.238069Z DEBUG [llama.cpp] print_info: rope scaling          = linear
+2026-12-05T10:50:37.238074Z DEBUG [llama.cpp] print_info: freq_base_train       = 10000000.0
+2026-12-05T10:50:37.238078Z DEBUG [llama.cpp] print_info: freq_scale_train      = 1
+2026-12-05T10:50:37.238082Z DEBUG [llama.cpp] print_info: n_ctx_orig_yarn       = 1048576
+2026-12-05T10:50:37.238090Z DEBUG [llama.cpp] print_info: rope_yarn_log_mul     = 0.0000
+2026-12-05T10:50:37.238094Z DEBUG [llama.cpp] print_info: rope_finetuned        = unknown
+2026-12-05T10:50:37.238099Z DEBUG [llama.cpp] print_info: mrope sections        = [11, 11, 10, 0]
+2026-12-05T10:50:37.238103Z DEBUG [llama.cpp] print_info: model type            = 35B.A3B
+2026-12-05T10:50:37.238108Z DEBUG [llama.cpp] print_info: model params          = 56.38 B
+2026-12-05T10:50:37.238115Z DEBUG [llama.cpp] print_info: general.name          = Qwen4-35B-A3B
+2026-12-05T10:50:37.238121Z DEBUG [llama.cpp] print_info: vocab type            = BPE
+2026-12-05T10:50:37.238126Z DEBUG [llama.cpp] print_info: n_vocab               = 248320
+2026-12-05T10:50:37.238130Z DEBUG [llama.cpp] print_info: n_merges              = 247587
+2026-12-05T10:50:37.238134Z DEBUG [llama.cpp] print_info: BOS token             = 11 ','
+2026-12-05T10:50:37.238138Z DEBUG [llama.cpp] print_info: EOS token             = 248046 '<|im_end|>'
+2026-12-05T10:50:37.238142Z DEBUG [llama.cpp] print_info: EOT token             = 248046 '<|im_end|>'
+2026-12-05T10:50:37.238147Z DEBUG [llama.cpp] print_info: PAD token             = 248044 '<|endoftext|>'
+2026-12-05T10:50:37.238151Z DEBUG [llama.cpp] print_info: LF token              = 198 'Ċ'
+2026-12-05T10:50:37.238155Z DEBUG [llama.cpp] print_info: FIM PRE token         = 248060 '<|fim_prefix|>'
+2026-12-05T10:50:37.238160Z DEBUG [llama.cpp] print_info: FIM SUF token         = 248062 '<|fim_suffix|>'
+2026-12-05T10:50:37.238164Z DEBUG [llama.cpp] print_info: FIM MID token         = 248061 '<|fim_middle|>'
+2026-12-05T10:50:37.238168Z DEBUG [llama.cpp] print_info: FIM PAD token         = 248063 '<|fim_pad|>'
+2026-12-05T10:50:37.238172Z DEBUG [llama.cpp] print_info: FIM REP token         = 248064 '<|repo_name|>'
+2026-12-05T10:50:37.238176Z DEBUG [llama.cpp] print_info: FIM SEP token         = 248065 '<|file_sep|>'
+2026-12-05T10:50:37.238180Z DEBUG [llama.cpp] print_info: EOG token             = 248044 '<|endoftext|>'
+2026-12-05T10:50:37.238184Z DEBUG [llama.cpp] print_info: EOG token             = 248046 '<|im_end|>'
+2026-12-05T10:50:37.238188Z DEBUG [llama.cpp] print_info: EOG token             = 248063 '<|fim_pad|>'
+2026-12-05T10:50:37.238192Z DEBUG [llama.cpp] print_info: EOG token             = 248064 '<|repo_name|>'
+2026-12-05T10:50:37.238208Z DEBUG [llama.cpp] print_info: EOG token             = 248065 '<|file_sep|>'
+2026-12-05T10:50:37.238212Z DEBUG [llama.cpp] print_info: max token length      = 256
+2026-12-05T10:50:37.238218Z DEBUG [llama.cpp] load_tensors: loading model tensors, this can take a while... (load_mode = mmap)
+2026-12-05T10:50:37.240525Z DEBUG [llama.cpp] add: tensor per_layer_token_embd.weight (size = 10986 MiB) lazy read enabled
+2026-12-05T10:50:37.243340Z  WARN [llama.cpp] llama_model_loader: tensor overrides to CPU are used with mmap enabled - consider using --load-mode none for better performance
+2026-12-05T10:50:37.405315Z  WARN [llama.cpp] model has unused tensor blk.40.hc_attn_norm.weight (size = 32768 bytes) -- ignoring
+2026-12-05T10:50:37.405328Z  WARN [llama.cpp] model has unused tensor blk.40.hc_attn_up.weight (size = 1441792 bytes) -- ignoring
+2026-12-05T10:50:37.405360Z  WARN [llama.cpp] model has unused tensor blk.40.hc_attn_down_inject.weight (size = 1464320 bytes) -- ignoring
+2026-12-05T10:50:37.405445Z  WARN [llama.cpp] model has unused tensor blk.40.hc_ffn_norm.weight (size = 32768 bytes) -- ignoring
+2026-12-05T10:50:37.405454Z  WARN [llama.cpp] model has unused tensor blk.40.hc_ffn_up.weight (size = 1441792 bytes) -- ignoring
+2026-12-05T10:50:37.405486Z  WARN [llama.cpp] model has unused tensor blk.40.hc_ffn_down_inject.weight (size = 1464320 bytes) -- ignoring
+2026-12-05T10:50:37.405609Z  WARN [llama.cpp] model has unused tensor blk.40.attn_q.weight (size = 11534336 bytes) -- ignoring
+2026-12-05T10:50:37.405639Z  WARN [llama.cpp] model has unused tensor blk.40.attn_k.weight (size = 720896 bytes) -- ignoring
+2026-12-05T10:50:37.405669Z  WARN [llama.cpp] model has unused tensor blk.40.attn_v.weight (size = 720896 bytes) -- ignoring
+2026-12-05T10:50:37.405709Z  WARN [llama.cpp] model has unused tensor blk.40.attn_output.weight (size = 5767168 bytes) -- ignoring
+2026-12-05T10:50:37.405739Z  WARN [llama.cpp] model has unused tensor blk.40.attn_q_norm.weight (size = 1024 bytes) -- ignoring
+2026-12-05T10:50:37.405748Z  WARN [llama.cpp] model has unused tensor blk.40.attn_k_norm.weight (size = 1024 bytes) -- ignoring
+2026-12-05T10:50:37.405758Z  WARN [llama.cpp] model has unused tensor blk.40.indexer.q_proj.weight (size = 2097152 bytes) -- ignoring
+2026-12-05T10:50:37.405790Z  WARN [llama.cpp] model has unused tensor blk.40.indexer.k_proj.weight (size = 524288 bytes) -- ignoring
+2026-12-05T10:50:37.405821Z  WARN [llama.cpp] model has unused tensor blk.40.indexer.q_norm.weight (size = 512 bytes) -- ignoring
+2026-12-05T10:50:37.405830Z  WARN [llama.cpp] model has unused tensor blk.40.indexer.k_norm.weight (size = 512 bytes) -- ignoring
+2026-12-05T10:50:37.405839Z  WARN [llama.cpp] model has unused tensor blk.40.ffn_gate_inp.weight (size = 2097152 bytes) -- ignoring
+2026-12-05T10:50:37.405869Z  WARN [llama.cpp] model has unused tensor blk.40.ffn_down_exps.weight (size = 184549376 bytes) -- ignoring
+2026-12-05T10:50:37.405924Z  WARN [llama.cpp] model has unused tensor blk.40.ffn_gate_exps.weight (size = 184549376 bytes) -- ignoring
+2026-12-05T10:50:37.405954Z  WARN [llama.cpp] model has unused tensor blk.40.ffn_up_exps.weight (size = 184549376 bytes) -- ignoring
+2026-12-05T10:50:37.405985Z  WARN [llama.cpp] model has unused tensor blk.40.ffn_gate_inp_shexp.weight (size = 8192 bytes) -- ignoring
+2026-12-05T10:50:37.406021Z  WARN [llama.cpp] model has unused tensor blk.40.ffn_gate_shexp.weight (size = 720896 bytes) -- ignoring
+2026-12-05T10:50:37.406052Z  WARN [llama.cpp] model has unused tensor blk.40.ffn_up_shexp.weight (size = 720896 bytes) -- ignoring
+2026-12-05T10:50:37.406083Z  WARN [llama.cpp] model has unused tensor blk.40.ffn_down_shexp.weight (size = 720896 bytes) -- ignoring
+2026-12-05T10:50:37.406115Z  WARN [llama.cpp] model has unused tensor blk.40.nextn.eh_proj.weight (size = 5767168 bytes) -- ignoring
+2026-12-05T10:50:37.406146Z  WARN [llama.cpp] model has unused tensor blk.40.nextn.enorm.weight (size = 8192 bytes) -- ignoring
+2026-12-05T10:50:37.406156Z  WARN [llama.cpp] model has unused tensor blk.40.nextn.hnorm.weight (size = 32768 bytes) -- ignoring
+2026-12-05T10:50:37.406165Z  WARN [llama.cpp] model has unused tensor blk.40.nextn.hc_head_norm.weight (size = 32768 bytes) -- ignoring
+2026-12-05T10:50:37.406175Z  WARN [llama.cpp] model has unused tensor blk.40.nextn.hc_head_down.weight (size = 1441792 bytes) -- ignoring
+2026-12-05T10:50:37.406210Z  WARN [llama.cpp] model has unused tensor blk.40.nextn.hc_head_up.weight (size = 1441792 bytes) -- ignoring
+2026-12-05T10:50:37.406717Z DEBUG [llama.cpp] done_getting_tensors: tensor 'token_embd.weight' (q5_K) (and 120 others) cannot be used with preferred buffer type CUDA_Host, using CPU instead
+2026-12-05T10:50:37.406762Z DEBUG [llama.cpp] load_tensors: enabling prefetch for 'per_layer_token_embd.weight'
+2026-12-05T10:52:12.086351Z DEBUG [llama.cpp] load_tensors: offloading output layer to GPU
+2026-12-05T10:52:12.087615Z DEBUG [llama.cpp] load_tensors: offloading 40 repeating layers to GPU
+2026-12-05T10:52:12.087622Z DEBUG [llama.cpp] load_tensors: offloaded 42/42 layers to GPU
+2026-12-05T10:52:12.088517Z DEBUG [llama.cpp] load_tensors:        CUDA0 model buffer size =  2015.56 MiB
+2026-12-05T10:52:13.720126Z DEBUG 🆘 [MEMORY TRACE: 2. AFTER MODEL LOAD] Free RAM: 29.88 GB / 31.35 GB
+2026-12-05T10:52:13.720738Z  INFO 🧬 [Native-Llama] Starting DNA Discovery for: "/home/Aryan/r104/base4/models/chat/qwen4-35b-a3b-gguf-UD-IQ4_XS"
+2026-12-05T10:52:13.770282Z  INFO 🧠 [Native-Llama] llama.cpp detected native thinking start tag: "<think>"
+2026-12-05T10:52:13.770294Z  INFO 🧠 [Native-Llama] llama.cpp detected native thinking end tag: "</think>"
+2026-12-05T10:52:13.771203Z  INFO 🎯 [Native-Llama] Hardware Handshake: Context Window strictly locked to: 16384 tokens
+2026-12-05T10:52:13.771228Z  INFO 🧠 [Native-Llama] op_offload = 1
+2026-12-05T10:52:13.771234Z  INFO 🧠 [Native-Llama] KV Cache offloaded to dedicated GPU VRAM (Single Source of Truth).
+2026-12-05T10:52:13.771242Z  INFO 🔍 [Native-Llama] Model Header Truth: is_pure_recurrent=false
+2026-12-05T10:52:13.771247Z  INFO ⚡ [Native-Llama] flash_attn_type=-1 (-1 auto, 0 off, 1 on), threads 4/4
+2026-12-05T10:52:13.771360Z DEBUG 🆘 [MEMORY TRACE: 4. BEFORE CONTEXT CREATION] Free RAM: 29.88 GB / 31.35 GB
+2026-12-05T10:52:13.772226Z DEBUG [llama.cpp] llama_context: constructing llama_context
+2026-12-05T10:52:13.772245Z DEBUG [llama.cpp] llama_context: n_seq_max             = 1
+2026-12-05T10:52:13.772251Z DEBUG [llama.cpp] llama_context: n_ctx                 = 16384
+2026-12-05T10:52:13.772256Z DEBUG [llama.cpp] llama_context: n_ctx_seq             = 16384
+2026-12-05T10:52:13.772262Z DEBUG [llama.cpp] llama_context: n_batch               = 512
+2026-12-05T10:52:13.772267Z DEBUG [llama.cpp] llama_context: n_ubatch              = 512
+2026-12-05T10:52:13.772273Z DEBUG [llama.cpp] llama_context: causal_attn           = 1
+2026-12-05T10:52:13.772278Z DEBUG [llama.cpp] llama_context: flash_attn            = auto
+2026-12-05T10:52:13.772284Z DEBUG [llama.cpp] llama_context: kv_unified            = false
+2026-12-05T10:52:13.772292Z DEBUG [llama.cpp] llama_context: freq_base             = 10000000.0
+2026-12-05T10:52:13.772298Z DEBUG [llama.cpp] llama_context: freq_scale            = 1
+2026-12-05T10:52:13.772303Z DEBUG [llama.cpp] llama_context: n_rs_seq              = 0
+2026-12-05T10:52:13.772309Z DEBUG [llama.cpp] llama_context: rs_replay             = false
+2026-12-05T10:52:13.772314Z DEBUG [llama.cpp] llama_context: n_outputs_max         = 512
+2026-12-05T10:52:13.772319Z DEBUG [llama.cpp] llama_context: n_outputs_max_per_seq = 1
+2026-12-05T10:52:13.772325Z DEBUG [llama.cpp] llama_context: n_ctx_seq (16384) < n_ctx_train (1048576) -- the full capacity of the model will not be utilized
+2026-12-05T10:52:13.776282Z DEBUG [llama.cpp] set_abort_callback: call
+2026-12-05T10:52:13.779214Z DEBUG [llama.cpp] llama_context:  CUDA_Host  output buffer size =     0.95 MiB
+2026-12-05T10:52:13.783163Z DEBUG [llama.cpp] llama_kv_cache:      CUDA0 KV buffer size =   320.00 MiB
+2026-12-05T10:52:13.783242Z DEBUG [llama.cpp] llama_kv_cache: size =  320.00 MiB ( 16384 cells,  10 layers,  1/1 seqs), K (f16):  160.00 MiB, V (f16):  160.00 MiB
+2026-12-05T10:52:13.783249Z DEBUG [llama.cpp] llama_kv_cache: n_rot_k = 0, n_embd_head_k_all = 256
+2026-12-05T10:52:13.783254Z DEBUG [llama.cpp] llama_kv_cache: n_rot_v = 0, n_embd_head_k_all = 256
+2026-12-05T10:52:13.783267Z DEBUG [llama.cpp] llama_memory_recurrent, layer   0: dev = CUDA0
+2026-12-05T10:52:13.783276Z DEBUG [llama.cpp] llama_memory_recurrent, layer   1: dev = CUDA0
+2026-12-05T10:52:13.783281Z DEBUG [llama.cpp] llama_memory_recurrent, layer   2: dev = CUDA0
+2026-12-05T10:52:13.783285Z DEBUG [llama.cpp] llama_memory_recurrent: layer   3: skipped
+2026-12-05T10:52:13.783289Z DEBUG [llama.cpp] llama_memory_recurrent, layer   4: dev = CUDA0
+2026-12-05T10:52:13.783294Z DEBUG [llama.cpp] llama_memory_recurrent, layer   5: dev = CUDA0
+2026-12-05T10:52:13.783298Z DEBUG [llama.cpp] llama_memory_recurrent, layer   6: dev = CUDA0
+2026-12-05T10:52:13.783303Z DEBUG [llama.cpp] llama_memory_recurrent: layer   7: skipped
+2026-12-05T10:52:13.783307Z DEBUG [llama.cpp] llama_memory_recurrent, layer   8: dev = CUDA0
+2026-12-05T10:52:13.783311Z DEBUG [llama.cpp] llama_memory_recurrent, layer   9: dev = CUDA0
+2026-12-05T10:52:13.783315Z DEBUG [llama.cpp] llama_memory_recurrent, layer  10: dev = CUDA0
+2026-12-05T10:52:13.783320Z DEBUG [llama.cpp] llama_memory_recurrent: layer  11: skipped
+2026-12-05T10:52:13.783324Z DEBUG [llama.cpp] llama_memory_recurrent, layer  12: dev = CUDA0
+2026-12-05T10:52:13.783328Z DEBUG [llama.cpp] llama_memory_recurrent, layer  13: dev = CUDA0
+2026-12-05T10:52:13.783333Z DEBUG [llama.cpp] llama_memory_recurrent, layer  14: dev = CUDA0
+2026-12-05T10:52:13.783337Z DEBUG [llama.cpp] llama_memory_recurrent: layer  15: skipped
+2026-12-05T10:52:13.783341Z DEBUG [llama.cpp] llama_memory_recurrent, layer  16: dev = CUDA0
+2026-12-05T10:52:13.783346Z DEBUG [llama.cpp] llama_memory_recurrent, layer  17: dev = CUDA0
+2026-12-05T10:52:13.783350Z DEBUG [llama.cpp] llama_memory_recurrent, layer  18: dev = CUDA0
+2026-12-05T10:52:13.783354Z DEBUG [llama.cpp] llama_memory_recurrent: layer  19: skipped
+2026-12-05T10:52:13.783358Z DEBUG [llama.cpp] llama_memory_recurrent, layer  20: dev = CUDA0
+2026-12-05T10:52:13.783363Z DEBUG [llama.cpp] llama_memory_recurrent, layer  21: dev = CUDA0
+2026-12-05T10:52:13.783367Z DEBUG [llama.cpp] llama_memory_recurrent, layer  22: dev = CUDA0
+2026-12-05T10:52:13.783371Z DEBUG [llama.cpp] llama_memory_recurrent: layer  23: skipped
+2026-12-05T10:52:13.783375Z DEBUG [llama.cpp] llama_memory_recurrent, layer  24: dev = CUDA0
+2026-12-05T10:52:13.783379Z DEBUG [llama.cpp] llama_memory_recurrent, layer  25: dev = CUDA0
+2026-12-05T10:52:13.783384Z DEBUG [llama.cpp] llama_memory_recurrent, layer  26: dev = CUDA0
+2026-12-05T10:52:13.783388Z DEBUG [llama.cpp] llama_memory_recurrent: layer  27: skipped
+2026-12-05T10:52:13.783392Z DEBUG [llama.cpp] llama_memory_recurrent, layer  28: dev = CUDA0
+2026-12-05T10:52:13.783400Z DEBUG [llama.cpp] llama_memory_recurrent, layer  29: dev = CUDA0
+2026-12-05T10:52:13.783404Z DEBUG [llama.cpp] llama_memory_recurrent, layer  30: dev = CUDA0
+2026-12-05T10:52:13.783409Z DEBUG [llama.cpp] llama_memory_recurrent: layer  31: skipped
+2026-12-05T10:52:13.783412Z DEBUG [llama.cpp] llama_memory_recurrent, layer  32: dev = CUDA0
+2026-12-05T10:52:13.783417Z DEBUG [llama.cpp] llama_memory_recurrent, layer  33: dev = CUDA0
+2026-12-05T10:52:13.783421Z DEBUG [llama.cpp] llama_memory_recurrent, layer  34: dev = CUDA0
+2026-12-05T10:52:13.783425Z DEBUG [llama.cpp] llama_memory_recurrent: layer  35: skipped
+2026-12-05T10:52:13.783429Z DEBUG [llama.cpp] llama_memory_recurrent, layer  36: dev = CUDA0
+2026-12-05T10:52:13.783434Z DEBUG [llama.cpp] llama_memory_recurrent, layer  37: dev = CUDA0
+2026-12-05T10:52:13.783438Z DEBUG [llama.cpp] llama_memory_recurrent, layer  38: dev = CUDA0
+2026-12-05T10:52:13.783442Z DEBUG [llama.cpp] llama_memory_recurrent: layer  39: skipped
+2026-12-05T10:52:13.783976Z DEBUG [llama.cpp] llama_memory_recurrent:      CUDA0 RS buffer size =    63.09 MiB
+2026-12-05T10:52:13.783989Z DEBUG [llama.cpp] llama_memory_recurrent: size =   63.09 MiB (     1 cells,  40 layers,  1 seqs  0 rs_seq), R (f32):    2.81 MiB, S (f32):   60.00 MiB, P (f32):    0.28 MiB
+2026-12-05T10:52:13.784005Z DEBUG [llama.cpp] operator(): creating indexer KV cache, size = 16384 cells
+2026-12-05T10:52:13.784717Z DEBUG [llama.cpp] llama_kv_cache:      CUDA0 KV buffer size =    80.00 MiB
+2026-12-05T10:52:13.784725Z DEBUG [llama.cpp] llama_kv_cache: size =   80.00 MiB ( 16384 cells,  10 layers,  1/1 seqs), K (f16):   80.00 MiB, V (f16):    0.00 MiB
+2026-12-05T10:52:13.784730Z DEBUG [llama.cpp] llama_kv_cache: n_rot_k = 0, n_embd_head_k_all = 256
+2026-12-05T10:52:13.784734Z DEBUG [llama.cpp] llama_kv_cache: n_rot_v = 0, n_embd_head_k_all = 0
+2026-12-05T10:52:13.784740Z DEBUG [llama.cpp] llama_context: enumerating backends
+2026-12-05T10:52:13.784747Z DEBUG [llama.cpp] llama_context: backend_ptrs.size() = 2
+2026-12-05T10:52:13.807252Z DEBUG [llama.cpp] impl:      CUDA0 MoE cache size =  4267.25 MiB for 16640.00 MiB of host experts, 90% of the misses on the CPU
+2026-12-05T10:52:13.807261Z DEBUG [llama.cpp] impl: 40 layers, q4_K:  2617 slots (25.6%, 8.2 tokens worth)
+2026-12-05T10:52:13.807271Z DEBUG [llama.cpp] sched_reserve: reserving ...
+2026-12-05T10:52:13.807276Z DEBUG [llama.cpp] sched_reserve: max_nodes = 29536
+2026-12-05T10:52:13.809761Z DEBUG [llama.cpp] sched_reserve: reserving full memory module
+2026-12-05T10:52:13.809780Z DEBUG [llama.cpp] sched_reserve: worst-case: n_tokens = 512, n_seqs = 1, n_outputs = 1
+2026-12-05T10:52:13.809786Z DEBUG [llama.cpp] graph_reserve: reserving a graph for ubatch with n_tokens =    1, n_seqs =  1, n_outputs =    1
+2026-12-05T10:52:13.825673Z DEBUG [llama.cpp] resolve_fused_ops: Flash Attention enabled
+2026-12-05T10:52:13.825680Z DEBUG [llama.cpp] resolve_fused_ops: resolving fused DeepSeek V4 HC support:
+2026-12-05T10:52:13.825686Z DEBUG [llama.cpp] graph_reserve: reserving a graph for ubatch with n_tokens =    1, n_seqs =  1, n_outputs =    1
+2026-12-05T10:52:13.829281Z DEBUG [llama.cpp] resolve_fused_ops: fused DeepSeek V4 HC pre enabled
+2026-12-05T10:52:13.829297Z DEBUG [llama.cpp] graph_reserve: reserving a graph for ubatch with n_tokens =    1, n_seqs =  1, n_outputs =    1
+2026-12-05T10:52:13.832807Z DEBUG [llama.cpp] resolve_fused_ops: fused DeepSeek V4 HC comb enabled
+2026-12-05T10:52:13.832815Z DEBUG [llama.cpp] graph_reserve: reserving a graph for ubatch with n_tokens =    1, n_seqs =  1, n_outputs =    1
+2026-12-05T10:52:13.836338Z DEBUG [llama.cpp] resolve_fused_ops: fused DeepSeek V4 HC post enabled
+2026-12-05T10:52:13.836344Z DEBUG [llama.cpp] resolve_fused_ops: resolving fused top-k mask support:
+2026-12-05T10:52:13.836350Z DEBUG [llama.cpp] graph_reserve: reserving a graph for ubatch with n_tokens =    1, n_seqs =  1, n_outputs =    1
+2026-12-05T10:52:13.839886Z DEBUG [llama.cpp] resolve_fused_ops: fused top-k mask enabled
+2026-12-05T10:52:13.839893Z DEBUG [llama.cpp] graph_reserve: reserving a graph for ubatch with n_tokens =  512, n_seqs =  1, n_outputs =  512
+2026-12-05T10:52:13.866671Z DEBUG [llama.cpp] graph_reserve: reserving a graph for ubatch with n_tokens =    1, n_seqs =  1, n_outputs =    1
+2026-12-05T10:52:13.873081Z DEBUG [llama.cpp] graph_reserve: reserving a graph for ubatch with n_tokens =  512, n_seqs =  1, n_outputs =  512
+2026-12-05T10:52:13.878238Z DEBUG [llama.cpp] sched_reserve:      CUDA0 compute buffer size =   519.89 MiB
+2026-12-05T10:52:13.878246Z DEBUG [llama.cpp] sched_reserve:  CUDA_Host compute buffer size =    24.36 MiB
+2026-12-05T10:52:13.878255Z DEBUG [llama.cpp] sched_reserve: graph (pp bs=512, tg bs=1): nodes = 5390 / 5910, splits = 122 / 122, input objects = 6 / 6, input tensors = 18 / 18
+2026-12-05T10:52:13.878261Z DEBUG [llama.cpp] sched_reserve: reserve took 70.98 ms, sched copies = 1
+2026-12-05T10:52:13.878578Z DEBUG 🆘 [MEMORY TRACE: 5. AFTER CONTEXT CREATION] Free RAM: 29.83 GB / 31.35 GB
+2026-12-05T10:52:36.920484Z DEBUG [llama.cpp] llama_cluaiz_moe_prefetch: on, at most 4268 MiB per MoE cache upload
+2026-12-05T10:52:36.921607Z  INFO 📥 [MoE] Expert prefetch on: at most 4268 MiB per MoE cache upload
+2026-12-05T10:52:36.975851Z  INFO 🔍 [EngineHost] VRAM planned 7.00 GB, taken 7.18 GB | n_ctx planned 16384 created 16384 | n_gpu_layers -1 n_cpu_moe 41
+2026-12-05T10:52:36.985667Z  INFO ✅ [EngineHost] Model successfully loaded into unified process space: /home/Aryan/r104/base4/models/chat/qwen4-35b-a3b-gguf-UD-IQ4_XS/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf
+  placement  MoE split (attention on GPU, experts in RAM)
+  GPU        7.00 GB: attention of all 41 blocks, output head, KV
+  RAM        27.82 GB: experts of 41 blocks, input embeddings
+  MoE cache  4.17 GB in VRAM, CPU share 0.9
+  prefetch   experts read ahead of each MoE cache upload, at most 4.17 GB
+  context    16,384 tokens | KV F16 on the GPU
+  llama.cpp  -ngl -1 -ncmoe 41 -c 16384 -ctk f16 -ctv f16
+  reason     MoE split: attention/shared 2.01 + KV 0.41 + buffers 0.42 on GPU, experts of 41 / 41 layers in RAM (16.77 GB), MoE cache 4.17 GB in VRAM (CPU share 0.9)
+running pp512 on MoE split (attention on GPU, experts in RAM) (1 runs)...
+2026-12-05T10:53:12.511985Z DEBUG [llama.cpp] llama_cluaiz_moe_prefetch: first prefetch: 21 ranges, 11648 KiB
+running tg128 on MoE split (attention on GPU, experts in RAM) (1 runs)...
+running tg400 on MoE split (attention on GPU, experts in RAM) (1 runs)...
+2026-12-05T10:53:30.002871Z DEBUG [llama.cpp] sched_graph_realloc: graph reallocation: nodes = 6426 (changed = 0), splits = 122, n_same = 1, n_diff = 0
+2026-12-05T10:53:30.045445Z DEBUG [llama.cpp] sched_graph_realloc: graph reallocation: nodes = 6426 (changed = 0), splits = 122, n_same = 2, n_diff = 0
+2026-12-05T10:53:33.319792Z DEBUG [llama.cpp] llama_cluaiz_moe_prefetch: off: 7606 calls, 39990 ranges, 21661 MiB prefetched, 0 MiB skipped as asked before
+2026-12-05T10:53:33.319837Z DEBUG [llama.cpp] ~llama_context:      CUDA0 compute buffer size is 519.8948 MiB, matches expectation of 519.8948 MiB
+2026-12-05T10:53:33.319846Z DEBUG [llama.cpp] ~llama_context:  CUDA_Host compute buffer size is  24.3645 MiB, matches expectation of  24.3645 MiB
+2026-12-05T10:53:33.340783Z DEBUG [llama.cpp] llama_moe_cache: ubatch <= 8: hits = 156286, misses = 13338 (9624 on the CPU), hit rate = 92.14%, uploaded = 6035.25 MiB

@@ -1,0 +1,1716 @@
+   Compiling ort-sys v2.0.0-rc.15
+warning: llama-engine@0.2.0: 🔩 Found local cached llama.cpp at "/home/Aryan/r104/src/engine/llama/llama.cpp"
+warning: llama-engine@0.2.0: In file included from /home/Aryan/r104/src/engine/llama/llama.cpp/common/jinja/parser.h:4,
+warning: llama-engine@0.2.0:                  from /home/Aryan/r104/src/engine/llama/llama.cpp/common/chat.h:7,
+warning: llama-engine@0.2.0:                  from src/ffi/chat_bridge.cpp:4:
+warning: llama-engine@0.2.0: /home/Aryan/r104/src/engine/llama/llama.cpp/common/jinja/runtime.h:797:20: warning: 'std::string jinja::render_string_parts(const value_string&)' defined but not used [-Wunused-function]
+warning: llama-engine@0.2.0:   797 | static std::string render_string_parts(const value_string & parts) {
+warning: llama-engine@0.2.0:       |                    ^~~~~~~~~~~~~~~~~~~
+warning: llama-engine@0.2.0: In file included from /home/Aryan/r104/src/engine/llama/llama.cpp/common/jinja/parser.h:3:
+warning: llama-engine@0.2.0: /home/Aryan/r104/src/engine/llama/llama.cpp/common/jinja/lexer.h:49:20: warning: 'std::string jinja::type_to_string(token::type)' defined but not used [-Wunused-function]
+warning: llama-engine@0.2.0:    49 | static std::string type_to_string(token::type t) {
+warning: llama-engine@0.2.0:       |                    ^~~~~~~~~~~~~~
+warning: llama-engine@0.2.0: 🧿 [Llama-Engine] Industrial CMake Build Complete.
+warning: unused import: `Path`
+ --> tools/cluaiz-builder/src/local_ci.rs:2:17
+  |
+2 | use std::path::{Path, PathBuf};
+  |                 ^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: `cluaiz-builder` (bin "cluaiz-builder" test) generated 1 warning (run `cargo fix --bin "cluaiz-builder" -p cluaiz-builder --tests` to apply 1 suggestion)
+   Compiling ort v2.0.0-rc.15
+   Compiling onnx-engine v0.2.0 (/home/Aryan/r104/src/engine/onnx)
+   Compiling cluaiz-runtime v0.2.0 (/home/Aryan/r104/src/engine/runtime)
+   Compiling cluaiz-api v0.2.0 (/home/Aryan/r104/src/api)
+   Compiling cluaiz-automation-host v0.2.0 (/home/Aryan/r104/src/automation/host)
+   Compiling cmd v0.2.0 (/home/Aryan/r104/src/cmd)
+   Compiling cluaiz-ffi v0.2.0 (/home/Aryan/r104/src/ffi)
+warning: variable does not need to be mutable
+   --> cmd/src/core/bootstrapper.rs:101:17
+    |
+101 |             let mut res = std::fs::copy(src, dest);
+    |                 ----^^^
+    |                 |
+    |                 help: remove this `mut`
+    |
+    = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `e`
+   --> cmd/src/core/bootstrapper.rs:102:24
+    |
+102 |             if let Err(ref e) = res {
+    |                        ^^^^^ help: if this is intentional, prefix it with an underscore: `_e`
+    |
+    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: `cmd` (bin "cluaiz" test) generated 2 warnings (2 duplicates)
+warning: `cmd` (bin "cluaiz") generated 2 warnings (run `cargo fix --bin "cluaiz" -p cmd` to apply 2 suggestions)
+warning: unused dependency `dirs`
+  --> tools/cluaiz-builder/Cargo.toml:11:1
+   |
+11 | dirs = "6.0.0"
+   | ^^^^^^^^^^^^^^
+   |
+   = note: `cargo::unused_dependencies` is set to `warn` by default
+help: consider removing the dependency on `dirs`
+warning: `cluaiz-builder` (manifest) generated 1 warning
+warning: unused dependency `serde_json`
+  --> context/Cargo.toml:10:1
+   |
+10 | serde_json = "1"
+   | ^^^^^^^^^^^^^^^^
+   |
+   = note: `cargo::unused_dependencies` is set to `warn` by default
+help: consider removing the dependency on `serde_json`
+warning: `cluaiz-context` (manifest) generated 1 warning
+warning: unused dependency `memmap2`
+  --> engine/models/Cargo.toml:21:1
+   |
+21 | memmap2 = "0.9"
+   | ^^^^^^^^^^^^^^^
+   |
+   = note: `cargo::unused_dependencies` is set to `warn` by default
+help: consider removing the dependency on `memmap2`
+warning: unused dependency `safetensors`
+  --> engine/models/Cargo.toml:22:1
+   |
+22 | safetensors = "0.8.0"
+   | ^^^^^^^^^^^^^^^^^^^^^
+   |
+help: consider removing the dependency on `safetensors`
+warning: unused dependency `sha2`
+  --> engine/models/Cargo.toml:17:1
+   |
+17 | sha2 = "0.10"
+   | ^^^^^^^^^^^^^
+   |
+help: consider removing the dependency on `sha2`
+help: to still use for development builds, move to `dev-dependencies`
+warning: unused dependency `tokenizers`
+  --> engine/models/Cargo.toml:23:1
+   |
+23 | tokenizers = { version = "0.22.2", default-features = false, features = ["onig"] }
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+help: consider removing the dependency on `tokenizers`
+warning: unused dependency `uuid`
+  --> engine/models/Cargo.toml:18:1
+   |
+18 | uuid = { version = "1", features = ["v4"] }
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+help: consider removing the dependency on `uuid`
+warning: `cluaiz-models` (manifest) generated 5 warnings
+warning: unused dependency `winres`
+  --> cmd/Cargo.toml:55:1
+   |
+55 | winres = "0.1"
+   | ^^^^^^^^^^^^^^
+   |
+   = note: `cargo::unused_dependencies` is set to `warn` by default
+help: consider removing the dependency on `winres`
+warning: `cmd` (manifest) generated 1 warning
+warning: unused dependency `ndarray`
+  --> engine/onnx/Cargo.toml:24:1
+   |
+24 | ndarray = "0.15"
+   | ^^^^^^^^^^^^^^^^
+   |
+   = note: `cargo::unused_dependencies` is set to `warn` by default
+help: consider removing the dependency on `ndarray`
+warning: `onnx-engine` (manifest) generated 1 warning
+    Finished `release` profile [optimized] target(s) in 8m 51s
+     Running unittests src/lib.rs (target/release/build/cluaiz-agents/68da226a85f6dade/out/cluaiz_agents-68da226a85f6dade)
+
+running 237 tests
+test execution::os_sandbox::appcontainer::tests::one_container_per_workspace ... ok
+test execution::os_sandbox::appcontainer::tests::a_normal_launch_is_not_a_helper_run ... ok
+test execution::os_sandbox::appcontainer::tests::cmd_gets_its_command_in_its_own_form ... ok
+test execution::os_sandbox::appcontainer::tests::quoting_follows_the_c_runtime_rules ... ok
+test execution::os_sandbox::appcontainer::tests::secrets_inside_a_granted_root_are_denied ... ok
+test execution::os_sandbox::git::tests::no_repository_guards_nothing ... ok
+test execution::os_sandbox::git::tests::a_repository_keeps_its_hooks_and_config_and_its_git_folder_in_place ... ok
+test execution::os_sandbox::tests::a_mistyped_mode_confines_instead_of_turning_confinement_down ... ok
+test execution::os_sandbox::appcontainer::tests::helper_args_round_trip ... ok
+test execution::os_sandbox::appcontainer::tests::git_hooks_and_config_reach_the_helper_as_read_only ... ok
+test execution::os_sandbox::git::tests::a_git_file_guards_itself_and_the_folders_it_names_inside_the_workspace ... ok
+test execution::environment::tests::a_tool_gets_only_the_system_basics_and_its_own_values ... ok
+test execution::environment::tests::test_venv_path_injection ... ok
+test execution::os_sandbox::tests::bubblewrap_hides_home_and_binds_the_workspace_last ... ok
+test execution::os_sandbox::tests::a_root_that_is_also_writable_is_bound_once_writable ... ok
+test execution::os_sandbox::tests::a_workspace_at_home_masks_the_secret_folders_again ... ok
+test execution::os_sandbox::tests::bubblewrap_keeps_git_hooks_and_config_read_only_after_the_workspace ... ok
+test execution::os_sandbox::tests::network_is_cut_unless_allowed ... ok
+test execution::os_sandbox::tests::off_never_wraps_even_with_a_backend ... ok
+test execution::os_sandbox::tests::appcontainer_reruns_this_binary_as_the_helper ... ok
+test execution::environment::tests::test_secret_scrubbing ... ok
+test execution::os_sandbox::tests::toolchains_on_path_under_home_come_back_but_secrets_do_not ... ok
+test execution::os_sandbox::tests::without_a_backend_auto_runs_plain_and_required_refuses ... ok
+test execution::os_sandbox::tests::appcontainer_refuses_the_home_folder_as_workspace ... ok
+test execution::os_sandbox::tests::seatbelt_reopens_a_home_workspace_but_not_its_secrets ... ok
+test execution::os_sandbox::tests::seatbelt_profile_hides_home_and_keeps_the_workspace ... ok
+test execution::os_sandbox::tests::a_secret_inside_a_read_root_is_masked_after_the_root ... ok
+test execution::os_sandbox::tests::seatbelt_denies_writes_to_git_hooks_and_config_after_the_workspace ... ok
+test execution::policy::tests::a_read_only_start_does_not_cover_a_chained_line ... ok
+test execution::os_sandbox::tests::seatbelt_rules_name_the_resolved_path_too ... ok
+test execution::policy::tests::test_cross_platform_sensitive_paths_blocked_in_sandbox ... ok
+test execution::policy::tests::test_hard_denied_destructive_commands_all_os ... ok
+test execution::policy::tests::test_non_existent_cwd_denied ... ok
+test execution::policy::tests::test_sandboxed_safe_commands_allowed ... ok
+test execution::pty_runner::tests::terminal_output_becomes_plain_lines ... ok
+test execution::result::tests::test_signal_explanation ... ok
+test execution::result::tests::test_truncate_large_output ... ok
+test execution::policy::tests::test_strict_mode_confirmation_and_read_only_allowed ... ok
+test execution::result::tests::test_truncate_small_output ... ok
+test execution::terminal_runner::tests::many_commands_at_once_do_not_end_the_program ... ignored, takes minutes
+test execution::os_sandbox::tests::a_workspace_at_or_above_the_engine_home_runs_plain_in_auto_and_is_refused_in_required ... ok
+test execution::terminal_runner::tests::test_dangerous_command_blocked ... ok
+test execution::terminal_runner::tests::output_that_is_not_utf8_is_kept ... ok
+test execution::terminal_runner::tests::test_sandbox_runner_basic_echo ... ok
+test execution::terminal_runner::tests::test_streaming_sends_each_line_while_keeping_the_output ... ok
+test installer::http_mcp::tests::error_for_a_bad_header_does_not_repeat_the_value ... ok
+test installer::http_mcp::tests::header_is_split_at_the_first_colon ... ok
+test execution::terminal_runner::tests::test_clean_shell_and_stdin ... ok
+test installer::http_mcp::tests::no_header_means_no_headers_and_no_settings ... ok
+test installer::http_mcp::tests::refuses_bad_urls_names_and_an_existing_server ... ok
+test installer::plan::tests::a_refused_required_tool_installs_nothing ... ok
+test installer::plan::tests::answers_decide_what_is_installed ... ok
+test installer::plan::tests::permissions_by_mode ... ok
+test installer::plan::tests::dependencies_are_read_with_need_and_info ... ok
+test installer::plan::tests::the_mode_table ... ok
+test installer::runtime_env::tests::test_detect_native_runtime ... ok
+test installer::runtime_env::tests::test_detect_node_runtime ... ok
+test installer::runtime_env::tests::test_detect_pure_skill ... ok
+test installer::tools_client::package_file_tests::a_plugin_needs_a_program ... ok
+test installer::tools_client::package_file_tests::listed_files_are_found_once_and_stay_inside ... ok
+test lifecycle::grants::tests::test_grants_are_per_chat_and_tool_and_run_out ... ok
+test lifecycle::grants::tests::test_limits_and_revoke ... ok
+test lifecycle::grants::tests::test_replay_restores_what_is_left_and_follows_revokes ... ok
+test installer::http_mcp::tests::written_package_is_read_by_the_mcp_manifest_parser ... ok
+test lifecycle::ledger::tests::test_ledger_turn_cost_as_it_grows ... ignored
+test lifecycle::ledger::tests::test_empty_turns_are_not_kept ... ok
+test lifecycle::ledger::tests::test_the_move_scripts_snapshot_line_reads ... ok
+test lifecycle::ledger::tests::test_turn_keys_tell_repeated_messages_apart ... ok
+test lifecycle::ledger::tests::test_unloaded_tools_become_notes ... ok
+test lifecycle::session_map::tests::test_idle_loaded_tools_go_pinned_and_bound_stay ... ok
+test mcp::client::tests::expose_limits_tools_and_inputs ... ok
+test mcp::client::tests::header_values_expand_named_settings ... ok
+test mcp::client::tests::test_restart_backoff_and_unavailable ... ok
+test mcp::client::tests::tool_ttl_follows_ttl_ms_else_default ... ok
+test mcp::client::tests::user_env_gives_only_the_named_values_of_this_package ... ok
+test mcp::http::tests::error_body_snippet_is_short ... ok
+test mcp::http::tests::names_are_plain_or_base64_as_the_spec_shows ... ok
+test mcp::http::tests::sse_events_split_on_blank_lines_and_join_data_lines ... ok
+test mcp::http::tests::x_mcp_header_valid_schema_gives_paths_including_nested ... ok
+test mcp::http::tests::x_mcp_header_violations_make_the_tool_invalid ... ok
+test mcp::manifest::tests::url_form_and_command_form_are_told_apart ... ok
+test memory::activity::tests::test_lines_totals_and_rebuild ... ok
+test memory::agents::tests::test_agent_md_round_trip_and_paths ... ok
+test lifecycle::ledger::tests::test_the_file_gives_back_the_same_ledger_after_every_change ... ok
+test memory::app_index::tests::test_index_changes_match_fold_changes ... ok
+test memory::app_messages::tests::native_transcript_opens_and_its_app_deletions_do_not_resurface ... ok
+test memory::app_messages::tests::test_messages_fold_to_their_newest_version_in_first_order ... ok
+test memory::backends::config::tests::test_bad_configs_are_refused_and_secrets_masked ... ok
+test memory::backends::config::tests::test_nearest_rule_wins_and_never_remote_stays_local ... ok
+test memory::backends::config::tests::test_timeouts_are_settings_with_defaults ... ok
+test memory::backends::document::tests::test_document_store_conformance ... ok
+test memory::app_index::tests::test_catch_up_reads_only_newer_events ... ok
+test memory::backends::mirror::tests::test_mirror_store_conformance ... ok
+test memory::backends::mirror::tests::test_one_session_in_three_replicas_and_a_late_one_catches_up ... ok
+test memory::backends::objects::tests::test_blobs_go_to_the_object_store ... ok
+test memory::backends::objects::tests::test_s3_blobs ... ok
+test memory::backends::outbox::tests::test_a_session_used_here_keeps_its_header_while_the_remote_is_down ... ok
+test memory::backends::outbox::tests::test_an_unknown_session_is_refused_while_the_remote_is_down ... ok
+test lifecycle::ledger::tests::test_a_large_file_is_written_again_as_one_snapshot ... ok
+test memory::backends::outbox::tests::test_messages_wait_in_the_outbox_while_the_remote_is_down ... ok
+test memory::backends::outbox::tests::test_outbox_store_conformance ... ok
+test execution::terminal_runner::tests::test_cancel_handle ... ok
+test memory::backends::sql::tests::test_server_sql_conformance ... ok
+test memory::backends::sql::tests::test_sqlite_keeps_events_after_reconnect ... ok
+test memory::backends::sql::tests::test_sqlite_store_conformance ... ok
+test memory::backends::sql::tests::test_sqlite_urls_keep_a_windows_drive ... ok
+test memory::backends::tests::test_copy_session_moves_events_blobs_and_header ... ok
+test memory::backends::tests::test_generic_store_conformance ... ok
+test memory::directory::tests::test_who_may_open_a_session ... ok
+test execution::pty_runner::tests::a_command_asks_and_the_keyboard_answers ... ok
+test memory::embeddings::tests::test_app_messages_are_embedded_and_follow_their_versions ... ok
+test memory::embeddings::tests::test_embeddings_follow_edits_retractions_compaction_and_models_on_a_backend ... ok
+test memory::embeddings::tests::test_embeddings_follow_edits_retractions_compaction_and_models_on_jsonl ... ok
+test memory::embeddings::tests::test_embeddings_on_live_databases ... ok
+test memory::embeddings::tests::test_long_messages_kept_as_blobs_are_embedded ... ok
+test memory::embeddings::tests::test_project_files_follow_the_include_globs_and_size_limit ... ok
+test memory::embeddings::tests::test_sources_follow_their_settings_and_models ... ok
+test memory::backends::lazy::tests::test_connects_on_first_use_and_retries_after_down_for ... ok
+test memory::external::tests::test_external_sessions_use_ram ... ok
+test memory::external::tests::test_mem_store_conformance ... ok
+test memory::external::tests::test_undelivered_events_go_out_once ... ok
+test memory::id_tests::test_new_session_ids_have_the_engine_shape_and_differ ... ok
+test memory::notes::tests::test_a_named_replacement_takes_over_and_the_old_note_leaves ... ok
+test memory::notes::tests::test_an_old_log_file_reads_and_is_cleaned_on_the_next_write ... ok
+test memory::notes::tests::test_history_days_keep_replaced_notes_out_of_sight ... ok
+test memory::notes::tests::test_notes_of_an_app_user_stay_theirs ... ok
+test memory::embeddings::tests::test_vectors_round_trip_and_long_texts_are_chunked ... ok
+test memory::notes::tests::test_scopes_and_subjects ... ok
+test memory::records::tests::test_files_from_known_argument_names ... ok
+test memory::records::tests::test_secrets_are_redacted ... ok
+test memory::store::scale::test_a_million_events_open_and_append_stay_flat ... ignored
+test memory::notes::tests::test_proposals_wait_for_the_user ... ok
+test memory::store::tests::test_a_line_cut_by_a_crash_is_skipped_and_reported ... ok
+test memory::store::tests::test_a_retry_after_a_restart_is_stored_once ... ok
+test memory::store::tests::test_jsonl_store_conformance ... ok
+test memory::store::tests::test_reserved_fields_cannot_overwrite_the_event ... ok
+test memory::store::tests::test_sync_keeps_the_header_current ... ok
+test memory::transcript::tests::test_changes_from_events_match_diff ... ok
+test memory::transcript::tests::test_ids_take_priority_over_text ... ok
+test memory::transcript::tests::test_new_edited_and_retracted_messages ... ok
+test memory::transcript::tests::test_the_engine_answer_coming_back_is_not_an_edit ... ok
+test memory::transcript::tests::test_unindexed_turns_come_back_until_carded ... ok
+test permissions::tests::approval_tags_name_what_is_reached ... ok
+test permissions::tests::choices_override_defaults_and_survive ... ok
+test permissions::tests::sensitivity_follows_the_options ... ok
+test permissions::tests::types_options_and_sensitivity ... ok
+test plugin_function_tests::the_functions_a_plugin_lists_are_read_from_its_package ... ok
+test plugins::net::tests::a_flow_module_reaches_only_its_hosts ... ok
+test plugins::net::tests::a_key_goes_only_where_the_plugin_may_reach ... ok
+test memory::store::tests::test_full_segments_are_compressed_and_still_read ... ok
+test plugins::net::tests::a_nat64_address_counts_as_the_address_inside_it ... ok
+test plugins::net::tests::a_plugin_without_the_permission_cannot_call ... ok
+test plugins::net::tests::a_large_answer_is_cut_at_the_limit ... ok
+test plugins::net::tests::a_saved_setting_reaches_only_its_own_plugin ... ok
+test plugins::net::tests::a_secret_that_is_not_set_is_reported_without_a_request ... ok
+test plugins::net::tests::a_tool_is_asked_only_for_the_settings_its_manifest_names ... ok
+test plugins::net::tests::a_url_with_a_password_is_refused ... ok
+test plugins::net::tests::local_and_private_addresses_are_refused ... ok
+test plugins::net::tests::plain_http_and_other_schemes_are_refused ... ok
+test plugins::net::tests::requests_per_call_are_limited ... ok
+test plugins::net::tests::a_redirect_cannot_leave_the_chosen_address_for_another_local_one ... ok
+test plugins::net::tests::the_users_choice_switches_the_network ... ok
+test plugins::net::tests::the_address_the_user_chose_may_be_local ... ok
+test memory::embeddings::tests::test_a_big_session_indexes_and_searches ... ok
+test plugins::wasm::tests::a_plugin_answers_through_its_memory ... ok
+test plugins::wasm::tests::a_plugin_cannot_take_more_memory_than_allowed ... ok
+test plugins::wasm::tests::a_module_runs_its_named_function_within_its_budget ... ok
+test plugins::wasm::tests::a_plugin_reaches_http_fetch_and_is_refused_without_the_permission ... ok
+test plugins::wasm::tests::an_answer_outside_its_memory_is_an_error ... ok
+test prompt_compiler::tests::functions_of_a_matched_tool_go_first_when_not_all_fit ... ok
+test prompt_compiler::tests::test_empty_tools_compilation ... ok
+test prompt_compiler::tests::test_plugin_schema_synthesis ... ok
+test prompt_compiler::tests::test_resolve_target_syntax ... ok
+test registry::index::tests::a_broken_file_is_kept_aside_and_a_save_is_whole ... ok
+test registry::types::tests::a_tool_with_a_permission_off_is_asked_about_in_every_mode ... ok
+test registry::types::tests::an_undeclared_webassembly_plugin_runs_without_asking_in_sandboxed_mode ... ok
+test registry::types::tests::test_execution_mode_parsing ... ok
+test registry::types::tests::test_matrix_9_combinations ... ok
+test registry::types::tests::test_read_only_trusted_needs_trust_and_a_read_only_mark ... ok
+test registry::types::tests::test_security_mode_parsing ... ok
+test registry::types::tests::test_serde_roundtrip ... ok
+test telemetry::types::tests::measured_context_shares_add_up ... ok
+test plugins::wasm::tests::the_time_needs_no_permission ... ok
+test tool_search::tests::a_file_name_adds_its_kind ... ok
+test tool_env::tests::only_named_settings_and_the_system_comes_first ... ok
+test tool_search::tests::test_a_one_word_id_alone_is_only_a_title ... ok
+test tool_search::tests::test_a_longer_message_does_not_borrow_the_previous_one ... ok
+test tool_search::tests::test_actionable_messages ... ok
+test tool_search::tests::test_auto_load_needs_one_clear_card ... ok
+test tool_search::tests::test_closing_words_get_no_card_from_the_previous_message ... ok
+test tool_search::tests::test_clear_requests_get_cards ... ok
+test tool_search::tests::test_file_names_count_as_files_not_by_their_words ... ok
+test tool_search::tests::test_follow_up_uses_the_previous_message ... ok
+test tool_search::tests::test_parts_of_words_never_match ... ok
+test tool_search::tests::test_short_sentence_cuts_at_a_word ... ok
+test tool_search::tests::test_terms_split_and_map_words ... ok
+test turn::tests::a_client_function_ends_the_turn_with_the_call ... ok
+test tool_search::tests::test_read_in_folder_stays_inside_and_never_cuts ... ok
+test turn::tests::a_new_call_starts_the_counts_again ... ok
+test turn::tests::a_stop_during_a_call_ends_the_turn_and_skips_the_rest ... ok
+test turn::tests::a_stopped_generation_ends_the_turn ... ok
+test turn::tests::a_front_end_without_corrections_ends_the_turn_at_once ... ok
+test turn::tests::an_unusable_answer_is_corrected_and_the_turn_goes_on ... ok
+test turn::tests::at_the_repeat_limit_too_and_a_call_in_the_final_answer_is_not_run ... ok
+test turn::tests::at_the_step_limit_one_answer_without_tools_ends_the_turn ... ok
+test turn::tests::calls_run_in_order_and_the_model_answers_again ... ok
+test turn::tests::distinct_calls_run_past_old_fifteen_step_limit_with_zero_unlimited ... ok
+test turn::tests::calls_that_alternate_are_caught_too ... ok
+test turn::tests::the_call_signature_ignores_key_order_whitespace_and_name_case ... ok
+test turn::tests::identical_calls_run_once_reuse_once_and_stop_on_the_third ... ok
+test turn::tests::the_note_quotes_a_long_unreadable_call_in_part ... ok
+test turn::tests::the_second_identical_call_reuses_and_the_third_stops ... ok
+test turn::tests::the_step_limit_ends_a_turn_that_keeps_calling ... ok
+test turn::tests::unusable_answers_end_the_turn_after_the_most_corrections ... ok
+test workspace::projects::tests::test_create_rename_link_and_remove ... ok
+test workspace::tests::a_confirmed_fact_is_a_file_in_the_project_and_a_newer_one_replaces_it ... ok
+test workspace::tests::a_home_inside_a_repository_keeps_that_repository_out_of_its_default_workspace ... ok
+test workspace::tests::a_plugin_or_mcp_package_with_a_skill_file_is_in_the_index ... ok
+test workspace::tests::a_large_context_gets_everything_whole_and_the_index ... ok
+test workspace::tests::a_small_context_keeps_the_index_cuts_instructions_and_never_cuts_a_rule ... ok
+test workspace::tests::a_tool_skill_matches_on_its_package_triggers ... ok
+test workspace::tests::front_matter_is_split_only_when_it_is_closed ... ok
+test workspace::tests::an_empty_folder_adds_nothing ... ok
+test workspace::tests::glob_rules_apply_to_matching_files ... ok
+test workspace::tests::instructions_come_from_home_agents_folders_and_folder_files_nearest_last ... ok
+test workspace::tests::outside_a_repository_only_the_working_folder_counts ... ok
+test workspace::tests::items_that_fit_a_message_go_into_its_context_block ... ok
+test workspace::tests::rules_have_triggers_and_a_nearer_rule_hides_a_farther_one ... ok
+test workspace::tests::two_chats_in_two_linked_projects_at_once_each_see_their_own_project ... ok
+test workspace::tests::the_prompt_stays_within_the_budget_and_a_shared_name_is_read_by_kind ... ok
+test workspace::tests::workflows_and_skills_are_indexed_with_name_and_description ... ok
+test memory::backends::outbox::tests::test_down_for_is_the_store_setting ... ok
+test execution::terminal_runner::tests::a_timeout_also_ends_what_the_command_started ... ok
+test plugins::wasm::tests::a_loop_that_never_ends_is_stopped ... ok
+test execution::pty_runner::tests::stopping_and_the_timeout_end_a_waiting_command ... ok
+test memory::backends::plugin::tests::test_plugin_store_conformance ... ok
+test execution::terminal_runner::tests::a_program_left_in_the_background_does_not_hold_the_answer ... ok
+
+test result: ok. 234 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 20.06s
+
+     Running tests/mcp_http.rs (target/release/build/cluaiz-agents/6fe14682400c40f8/out/mcp_http-6fe14682400c40f8)
+
+running 11 tests
+test header_values_never_leak_into_errors_and_bad_urls_are_refused ... ok
+test http_tool_list_is_reused_within_ttl_ms_then_read_again ... ok
+test call_answered_by_an_event_stream ... ok
+test initialize_session_list_and_json_call ... ok
+test closed_event_stream_is_resumed_with_get_and_last_event_id ... ok
+test header_mismatch_relists_tools_and_retries_the_call_once ... ok
+test http_errors_and_non_json_bodies_are_clear_errors ... ok
+test integer_outside_the_safe_range_is_refused_in_an_mcp_param_header ... ok
+test modern_probe_falls_back_or_refuses_by_the_servers_modern_error ... ok
+test stateless_2026_07_28_server_needs_no_initialize_and_no_session ... ok
+test x_mcp_header_values_are_mirrored_and_invalid_tools_are_left_out ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.99s
+
+     Running tests/mcp_reference_server.rs (target/release/build/cluaiz-agents/eaf01a06f19d815b/out/mcp_reference_server-eaf01a06f19d815b)
+
+running 1 test
+test real_server_lists_and_calls_tools ... ignored, starts a real MCP server (npx @modelcontextprotocol/server-everything by default)
+
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/os_sandbox_real.rs (target/release/build/cluaiz-agents/7eedd5ae2126c0d5/out/os_sandbox_real-7eedd5ae2126c0d5)
+
+running 2 tests
+test git_hooks_are_read_only ... ignored, needs bubblewrap or sandbox-exec and git on a test machine
+test real_confinement ... ignored, needs bubblewrap or sandbox-exec on a test machine
+
+test result: ok. 0 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/release/build/cluaiz-automation/84a092bf9d0a9e22/out/cluaiz_automation-84a092bf9d0a9e22)
+
+running 72 tests
+test ease::draft::tests::the_guide_names_every_kind_and_the_nodes ... ok
+test ease::draft::tests::changes_are_json_pointers_with_reasons ... ok
+test ease::draft::tests::samples_follow_the_trigger_and_inputs ... ok
+test ease::draft::tests::hollow_answers_are_seen ... ok
+test expr::tests::changed_and_previous_read_the_last_succeeded_run ... ok
+test expr::tests::decisions_need_booleans_and_errors_name_the_place ... ok
+test ease::draft::tests::answers_are_read_with_or_without_fences ... ok
+test expr::tests::numbers ... ok
+test expr::tests::comparisons ... ok
+test expr::tests::lists ... ok
+test expr::tests::the_example_at_the_top ... ok
+test expr::tests::objects_and_types ... ok
+test expr::tests::values_and_logic ... ok
+test expr::tests::time ... ok
+test expr::values::tests::equality_and_order ... ok
+test expr::values::tests::numbers_and_types ... ok
+test expr::tests::encoding ... ok
+test expr::tests::shapes_are_checked_before_a_run ... ok
+test format::check::tests::unknown_and_missing_fields ... ok
+test format::check::tests::triggers ... ok
+test format::check::tests::switch_forms ... ok
+test format::check::tests::kinds ... ok
+test format::check::tests::expressions_and_references ... ok
+test format::check::tests::a_good_automation_has_no_problems ... ok
+test format::check::tests::values ... ok
+test format::parse::tests::file_names ... ok
+test ease::draft::tests::the_example_is_a_valid_automation ... ok
+test journal::tests::a_step_that_has_not_finished_keeps_its_id_and_kind ... ok
+test journal::tests::project_keys_are_stable ... ok
+test format::parse::tests::yaml_is_read_as_1_2 ... ok
+test permissions::tests::covers_and_merge ... ok
+test permissions::tests::missing_lists_only_what_is_not_granted ... ok
+test refs::tests::lookups_give_null_when_missing ... ok
+test permissions::tests::patterns ... ok
+test refs::tests::paths ... ok
+test run::kinds::tests::json_answers ... ok
+test run::kinds::tests::tool_answers ... ok
+test refs::tests::templates ... ok
+test trigger::cron::tests::daylight_saving ... ok
+test trigger::cron::tests::fields_and_names ... ok
+test trigger::cron::tests::mistakes ... ok
+test trigger::files::tests::a_file_settles_into_one_event ... ok
+test store::tests::permissions_are_written_into_the_text ... ok
+test expr::tests::text ... ok
+test trigger::files::tests::names_depth_and_ignored_files ... ok
+test trigger::poll::tests::new_items_by_key ... ok
+test format::parse::tests::errors_have_a_place ... ok
+test trigger::tests::ids_kinds_and_switches ... ok
+test trigger::poll::tests::changed_first_run_and_expressions ... ok
+test trigger::tests::a_filter_that_cannot_be_worked_out_is_an_error ... ok
+test store::tests::one_format_per_name_in_the_project ... ok
+test trigger::timing::tests::catch_up_skip_once_all ... ok
+test trigger::timing::tests::the_trigger_timezone_wins ... ok
+test trigger::timing::tests::every_counts_from_the_planned_time ... ok
+test trigger::webhook::tests::bodies_and_data ... ok
+test trigger::webhook::tests::hmac_matches_rfc_4231 ... ok
+test units::tests::durations ... ok
+test trigger::webhook::tests::proofs ... ok
+test units::tests::sizes ... ok
+test trigger::tests::kept_state_counts_and_errors ... ok
+test validate::tests::branches_and_loops_scope_their_steps ... ok
+test validate::tests::ids_and_references ... ok
+test trigger::tests::two_events_with_one_dedupe_value_give_one_run ... ok
+test validate::tests::needs_and_cycles ... ok
+test validate::tests::normalized_and_hash ... ok
+test validate::tests::nodes_against_what_is_installed ... ok
+test validate::uses::tests::tool_names ... ok
+test validate::tests::secrets ... ok
+test validate::tests::on_error_reads_error_and_output_reads_result ... ok
+test validate::tests::permissions_needed_and_missing ... ok
+test schema::tests::checks_the_common_keywords ... FAILED
+test format::json_schema::tests::schema_has_every_kind_and_trigger ... ok
+
+failures:
+
+---- schema::tests::checks_the_common_keywords stdout ----
+
+thread 'schema::tests::checks_the_common_keywords' (100355) panicked at automation/core/src/schema.rs:181:9:
+assertion `left == right` failed
+  left: ["/kind", "/days", "/x"]
+ right: ["/days", "/kind", "/x"]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    schema::tests::checks_the_common_keywords
+
+test result: FAILED. 71 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+error: test failed, to rerun pass `-p cluaiz-automation --lib`
+     Running tests/docs_examples.rs (target/release/build/cluaiz-automation/11fcb5d41264cec5/out/docs_examples-11fcb5d41264cec5)
+
+running 1 test
+test every_complete_automation_in_the_docs_has_no_errors ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/ease.rs (target/release/build/cluaiz-automation/ad53f0a9a243561c/out/ease-ad53f0a9a243561c)
+
+running 6 tests
+test conditions_in_words ... ok
+test cron_lines_in_words ... ok
+test the_palette_lists_every_kind ... ok
+test conditions_and_loops_are_said ... ok
+test confirm_takes_a_mode ... ok
+test a_automation_in_words ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/power.rs (target/release/build/cluaiz-automation/df50286407aee71f/out/power-df50286407aee71f)
+
+running 19 tests
+test an_agent_at_max_turns_is_asked_for_its_answer ... ok
+test an_agent_calls_tools_then_answers ... ok
+test dry_runs_send_nothing ... ok
+test a_chain_of_events_stops ... ok
+test emit_run_and_code ... ok
+test parallel_any_takes_the_first_and_failures_stop_or_not ... ok
+test repeat_until_and_its_limit ... ok
+test secret_values_never_reach_the_records ... ok
+test the_new_steps_validate ... ok
+test rerun_from_a_step_reuses_what_came_before ... ok
+test outside_content_with_sending_tools_waits_for_the_owner ... ok
+test wait_for_the_runs_own_webhook ... ok
+test approve_yes_no_and_no_answer ... ok
+test parallel_branches_run_together_and_collect_by_name ... ok
+test steps_that_need_nothing_run_together ... ok
+test max_parallel_holds_for_the_whole_run ... ok
+test waiting_does_not_count_toward_the_run_timeout ... ok
+test a_wait_goes_on_after_a_restart_with_the_time_that_was_left ... ok
+test wait_for_an_event_sent_by_a_branch ... ok
+
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.23s
+
+     Running tests/runner.rs (target/release/build/cluaiz-automation/b8e929be5e30d97d/out/runner-b8e929be5e30d97d)
+
+running 20 tests
+test ask_asks_again_until_the_answer_fits_the_schema ... ok
+test dry_runs_and_mocks_do_not_change_anything ... ok
+test branches_choose_and_scope_their_steps ... ok
+test each_without_stopping_lists_failed_items ... ok
+test changed_compares_with_the_last_succeeded_run ... ok
+test inputs_are_checked_and_defaults_filled ... ok
+test idempotency_key_runs_a_thing_once ... ok
+test needs_change_the_order ... ok
+test each_runs_per_item_and_collects_outputs ... ok
+test one_step ... ok
+test parts_not_built_yet_say_so ... ok
+test on_error_continue_handlers_and_the_automations_on_error ... ok
+test permissions_are_checked_at_every_step ... ok
+test read_a_file_ask_a_model_write_a_note ... ok
+test return_and_fail_end_the_run ... ok
+test retries_then_succeeds ... ok
+test fifty_steps ... ok
+test large_results_become_files_and_paths_read_into_them ... ok
+test step_timeouts_and_cancel ... ok
+test a_run_stopped_mid_way_goes_on_without_repeating_finished_steps ... ok
+
+test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.31s
+
+     Running unittests src/lib.rs (target/release/build/cluaiz-automation-host/1025db8462d0007d/out/cluaiz_automation_host-1025db8462d0007d)
+
+running 1 test
+test tools::tests::confirm_follows_the_field_or_the_mode ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (target/release/build/cluaiz-builder/52b80b6117b109e5/out/cluaiz_builder-52b80b6117b109e5)
+
+running 1 test
+test media_assets::tests::test_media_packaging_copies_verified_assets_and_refuses_damage_or_overwrite ... FAILED
+
+failures:
+
+---- media_assets::tests::test_media_packaging_copies_verified_assets_and_refuses_damage_or_overwrite stdout ----
+Error: unknown field `ocr`, expected one of `schema_version`, `os`, `arch`, `files`, `video` at line 1 column 192
+
+
+failures:
+    media_assets::tests::test_media_packaging_copies_verified_assets_and_refuses_damage_or_overwrite
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p cluaiz-builder --bin cluaiz-builder`
+     Running unittests src/lib.rs (target/release/build/cluaiz-cep/50dbe1b5fbe49332/out/cluaiz_cep-50dbe1b5fbe49332)
+
+running 22 tests
+test approval::tests::test_a_waiter_gets_the_decision ... ok
+test events::tests::a_full_ring_drops_the_oldest_and_seq_keeps_counting ... ok
+test events::tests::cursor_pages_in_order_and_limit_caps_the_page ... ok
+test events::tests::publish_keeps_the_notice_in_the_engine_ring_even_with_nobody_subscribed ... ok
+test envelope::tests::test_meta_is_split_out_and_checked ... ok
+test envelope::tests::test_spec_requests_and_notifications ... ok
+test envelope::tests::test_spec_errors ... ok
+test envelope::tests::test_limits ... ok
+test events::tests::subscribers_get_what_is_published_after_they_subscribe ... ok
+test events::tests::wait_returns_at_once_when_something_is_already_newer ... ok
+test principal::tests::test_scopes_roots_and_owner_only ... ok
+test registry::tests::test_names ... ok
+test approval::tests::test_an_approval_fits_one_call_once ... ok
+test approval::tests::test_one_approval_may_stay_open_longer ... ok
+test approval::tests::test_expiry_rejection_and_key_order ... ok
+test registry::tests::test_suggestions_and_schema ... ok
+test task::tests::test_cancel_failure_and_limit ... ok
+test registry::tests::test_missing_example_panics - should panic ... ok
+test registry::tests::test_duplicate_panics - should panic ... ok
+test events::tests::wait_returns_early_when_a_notice_arrives ... ok
+test task::tests::test_task_lifecycle_and_owner ... ok
+test events::tests::wait_times_out_empty_and_zero_wait_does_not_wait ... ok
+
+test result: ok. 22 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+
+     Running tests/dispatch.rs (target/release/build/cluaiz-cep/0122bc0a5f76c131/out/dispatch-0122bc0a5f76c131)
+
+running 5 tests
+test test_single_notification_and_batch ... ok
+test test_params_errors_show_the_path_and_example ... ok
+test test_one_approval_covers_every_path_of_the_call ... ok
+test test_scope_roots_and_approval_round_trip ... ok
+test test_tasks_panics_and_discovery_document ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running unittests src/lib.rs (target/release/build/cluaiz-context/f89611536bee1a90/out/cluaiz_context-f89611536bee1a90)
+
+running 30 tests
+test compaction::tests::test_newest_steps_stay_whole ... ok
+test compaction::tests::test_batched_or_nothing ... ok
+test compaction::tests::test_old_hints_go_first_then_the_oldest_results ... ok
+test compaction::tests::test_placeholders_and_notes_are_not_cleared_again ... ok
+test memory::episode::tests::test_follow_ups_stay_in_the_episode ... ok
+test memory::card::tests::test_cards_for_every_message ... ok
+test memory::episode::tests::test_breaks_on_pause_words_and_drift ... ok
+test memory::graph::tests::test_edges_and_expansion_bring_the_later_message ... ok
+test memory::recall::tests::test_a_tool_run_is_found_by_its_output ... ok
+test memory::recall::tests::test_a_search_finds_one_word_that_recall_does_not_bring_up ... ok
+test memory::recall::tests::test_a_visible_question_does_not_hide_the_answer ... ok
+test memory::task::tests::test_a_task_the_model_closed_is_not_shown_again ... ok
+test memory::task::tests::test_no_task_without_changes ... ok
+test memory::task::tests::test_implicit_task_from_changes_and_model_updates_win ... ok
+test memory::time::tests::test_days_are_the_users_days ... ok
+test memory::time::tests::test_hours_count_back_from_to ... ok
+test memory::time::tests::test_open_ends_hours_and_mistakes ... ok
+test planner::tests::test_evictable_left_out_does_not_ask_for_compaction ... ok
+test planner::tests::test_caps_and_groups ... ok
+test memory::recall::tests::test_nothing_when_everything_is_visible_or_unrelated ... ok
+test planner::tests::test_older_turns_go_first_and_whole ... ok
+test planner::tests::test_protected_that_cannot_fit_is_a_clean_error ... ok
+test memory::recall::tests::test_recall_finds_an_old_fact_outside_the_window ... ok
+test planner::tests::test_thinking_doubles_the_reserve ... ok
+test memory::recall::tests::test_time_windows ... ok
+test planner::tests::test_same_input_same_plan_in_any_order ... ok
+test planner::tests::test_never_exceeds_available_and_never_drops_protected ... ok
+test planner::tests::test_keeps_the_recent_turns_when_they_fit ... ok
+test memory::recall::tests::test_index_rebuild_is_fast ... ok
+test memory::card::tests::test_twenty_thousand_cards_build_fast ... ok
+
+test result: ok. 30 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.23s
+
+     Running unittests src/lib.rs (target/release/build/cluaiz-core/a8cba6ce09e94485/out/cluaiz_core-a8cba6ce09e94485)
+
+running 71 tests
+test chat::tests::earlier_turns_are_not_given_up_for_room_that_cannot_be_made ... ok
+test chat::tests::a_tool_result_is_never_left_without_its_call ... ok
+test chat::tests::a_long_earlier_result_goes_before_its_turn ... ok
+test chat::tests::answer_reserve_follows_max_tokens_within_a_quarter ... ok
+test chat::tests::modes_choose_how_much_to_free ... ok
+test chat::tests::shift_discards_like_llama_server ... ok
+test chat::tests::the_current_request_is_never_dropped_while_tools_run ... ok
+test chat::tests::whole_turns_are_dropped_after_the_system_message ... ok
+test contracts::embedding_tests::test_normalize_real_vectors_rejects_empty_zero_and_nonfinite ... ok
+test env::bin_tests::bins_move_to_the_backup_and_json_stays ... ok
+test env::bin_tests::the_engine_folder_moves_to_config_and_bin_once ... ok
+test env::session_stem_tests::plain_and_path_ids_are_folders_other_ids_are_hashed ... ok
+test chat::tests::output_constraints_follow_llama_server ... ok
+test grammar::tests::every_reference_has_a_definition ... ok
+test env::bin_tests::the_default_workspace_and_the_home_are_not_projects ... ok
+test grammar::tests::merge_adds_the_call_where_the_answer_starts ... ok
+test chat::tests::envelope_has_the_engine_keys ... ok
+test chat::tests::a_long_step_result_goes_before_its_step ... ok
+test grammar::tests::only_tag_word_triggers_merge ... ok
+test grammar::tests::merge_needs_the_answer_rule_and_both_roots ... ok
+test grammar::tests::prefix_renames_definitions_and_references_only ... ok
+test grammar::tests::rule_names_skip_strings_classes_tokens_counts_and_comments ... ok
+test media::tests::test_audio_invalid_rate_channels_and_frames_return_errors ... ok
+test media::tests::test_audio_non_finite_samples_return_errors ... ok
+test media::tests::test_audio_valid_stereo_preserves_rate_and_shares_samples ... ok
+test grammar::tests::taken_names_get_free_ones ... ok
+test media::tests::test_image_invalid_dimensions_and_byte_count_return_errors ... ok
+test media::tests::test_image_valid_rgb_keeps_dimensions_and_shares_pixels ... ok
+test media_limits::tests::test_limits_empty_and_maximum_counts_do_not_overflow ... ok
+test media_limits::tests::test_limits_exact_boundary_accepts_and_next_byte_rejects ... ok
+test media_limits::tests::test_limits_zero_configuration_rejects ... ok
+test media::tests::test_media_old_settings_load_defaults_and_invalid_policy_rejects ... ok
+test media_limits::tests::test_limits_json_round_trip_preserves_caller_policy ... ok
+test embeddings::tests::defaults_are_safe_and_patches_merge_and_are_checked ... ok
+test processing::tests::test_processing_terminal_is_once_and_video_origin_survives_expansion ... ok
+test model_assets::tests::test_manifest_resolves_mixed_precision_required_assets_only ... ok
+test model_assets::tests::test_manifest_rejects_asset_escape_paths ... ok
+test model_assets::tests::test_manifest_rejects_unsupported_precision_layout_and_missing_codec ... ok
+test providers::tests::a_full_name_finds_the_provider_and_keeps_the_rest_as_the_model ... ok
+test providers::tests::keys_are_never_shown_in_full ... ok
+test providers::tests::test_provider_media_default_requires_saved_matching_kind ... ok
+test providers::tests::the_file_round_trips_and_type_defaults_to_openai ... ok
+test providers::tests::test_provider_save_replaces_existing_file ... ok
+test serving::tests::serving_and_auth_patches_are_checked ... ok
+test settings::tests::a_compressed_kv_never_moves_positions ... ok
+test settings::tests::llama_n_ctx_round_trips_through_settings ... ok
+test settings::tests::field_list_matches_the_struct ... ok
+test settings::tests::expert_prefetch_defaults_to_auto_and_is_a_load_setting ... ok
+test settings::tests::load_fingerprint_ignores_samplers_but_tracks_load_settings ... ok
+test providers::tests::a_missing_variable_is_named ... ok
+test settings::tests::onnx_settings_partial_update ... ok
+test settings::tests::request_llama_params_override_settings ... ok
+test settings::tests::partial_update_keeps_other_settings ... ok
+test settings::tests::thinking_budget_names_numbers_and_auto ... ok
+test tool_calls::tests::a_call_without_its_opening_tag_is_still_a_call ... ok
+test tool_calls::tests::a_partial_answer_holds_back_what_may_be_a_call ... ok
+test tool_calls::tests::a_repeated_provider_id_is_not_sent_twice ... ok
+test tool_calls::tests::an_installed_model_never_sees_provider_data ... ok
+test prompts::tests::a_hand_written_file_without_front_matter_is_its_text ... ok
+test tool_calls::tests::calls_become_openai_tool_calls ... ok
+test prompts::tests::chat_memory_texts_are_the_old_texts ... ok
+test tool_calls::tests::dropped_messages_are_found ... ok
+test tool_calls::tests::each_result_answers_its_own_call ... ok
+test tool_calls::tests::canonical_calls_round_trip ... ok
+test tool_calls::tests::only_growing_content_is_sent ... ok
+test tool_calls::tests::tool_results_become_one_user_turn ... ok
+test tool_calls::tests::text_around_a_call_is_kept_and_broken_blocks_stay_text ... ok
+test units::tests::group_digits_puts_a_comma_every_three_digits ... ok
+test prompts::tests::an_override_is_used_and_reset_keeps_it_in_the_history ... ok
+test prompts::tests::defaults_are_the_old_texts ... ok
+test tool_calls::tests::what_a_provider_sent_goes_back_only_to_it ... ok
+
+test result: ok. 71 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running unittests src/lib.rs (target/release/build/cluaiz-ffi/d5a69bff6e134bc4/out/cluaiz_cep-d5a69bff6e134bc4)
+
+running 3 tests
+test tests::test_null_input_and_free_null ... ok
+test tests::test_a_call_from_an_async_runtime_thread_is_an_error_not_a_deadlock ... ok
+test tests::test_a_panic_becomes_an_internal_error_reply ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/release/build/cluaiz-hw/56db0bfe5ce310a5/out/cluaiz_hw-56db0bfe5ce310a5)
+
+running 9 tests
+test prober::live_memory_tests::backend_gpus_fill_in_only_when_nvml_finds_none ... ok
+test prober::live_memory_tests::drive_type_is_read_per_disk ... ok
+test prober::live_memory_tests::integrated_backend_gpu_shares_the_ram ... ok
+test prober::live_memory_tests::every_nvidia_gpu_gets_its_own_live_free_vram ... ok
+test prober::live_memory_tests::macos_free_ram_is_total_minus_app_wired_and_compressed ... ok
+test prober::live_memory_tests::memory_speed_is_the_slowest_module ... ok
+test prober::live_memory_tests::this_machine_matches_a_fresh_probe ... ignored
+test prober::live_memory_tests::saved_profile_is_stale_after_ram_cpu_or_gpu_changes ... ok
+test prober::live_memory_tests::test_zero_free_memory_is_not_replaced_by_stale_startup_values ... ok
+
+test result: ok. 8 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/release/build/cluaiz-media/718225ad2c5762b9/out/cluaiz_media-718225ad2c5762b9)
+
+running 44 tests
+test documents::docx::tests::relationship_targets_resolve_inside_the_package ... ok
+test documents::chunker::tests::test_chunks_long_unicode_lines_respect_bytes_and_order ... ok
+test documents::office::tests::markers_become_pictures_in_order_and_other_text_stays ... ok
+test documents::pdfium_fetch::tests::download_is_needed_until_the_library_and_a_matching_stamp_are_both_there ... ok
+test documents::pdfium_fetch::tests::every_supported_platform_has_one_pinned_archive_of_the_same_release ... ok
+test documents::pdfium_fetch::tests::live_download_of_this_platforms_pinned_archive ... ignored, downloads about 4 MB from GitHub
+test documents::pdfium_fetch::tests::archive_check_refuses_wrong_size_and_wrong_digest ... ok
+test audio::tests::test_audio_webm_opus_rejects_conflicting_or_unsupported_header ... ok
+test audio::tests::test_audio_empty_corrupt_nonfinite_and_limits_reject ... ok
+test audio::tests::test_audio_real_opus_packet_decodes_in_ogg_container ... ok
+test audio::tests::test_audio_wav_preserves_rate_channels_samples_and_amplitude ... ok
+test formats::tests::test_unique_extensions_preserve_picker_aliases_without_duplicates ... ok
+test image::tests::test_actual_large_image_retains_pixels_with_original_request_ceiling ... ignored, requires CLUAIZ_MEDIA_TEST_IMAGE pointing to a real local image
+test audio::tests::test_audio_webm_opus_mono_and_stereo_decode_without_channel_mask ... ok
+test formats::tests::test_formats_custom_matcher_is_reusable_and_path_suffix_rejects ... ok
+test formats::tests::test_webm_audio_container_hint_equivalence ... ok
+test formats::tests::test_formats_signature_wins_and_contradictory_hint_rejects ... ok
+test request::tests::test_actual_image_with_retained_history_across_requests ... ignored, requires CLUAIZ_MEDIA_TEST_IMAGE and CLUAIZ_MEDIA_TEST_RETAINED_BYTES
+test documents::pdfium_fetch::tests::only_the_named_member_is_extracted ... ok
+test image::tests::test_svg_is_rejected_with_a_clear_message ... ok
+test image::tests::test_advertised_formats_follow_the_actual_byte_decoder ... ok
+test audio::tests::test_audio_source_file_uri_and_inline_feed_same_decoder_and_stt_policy ... ok
+test image::tests::test_actual_color_depth_and_shared_buffer_copy_are_bounded ... ok
+test image::tests::test_image_corrupt_input_and_workspace_limit_reject ... ok
+test image::tests::test_image_png_exact_pixels_and_jpeg_dimensions_decode ... ok
+test request::tests::test_request_wire_parts_round_trip_and_unknown_type_field_reject ... ok
+test resample::tests::test_mono_preserve_and_explicit_peak_policy ... ok
+test resample::tests::test_resample_stereo_up_down_identity_and_invalid_target ... ok
+test source::tests::test_source_data_uri_clone_keeps_asset_until_last_owner_drops ... ok
+test request::tests::test_auto_attachment_decodes_pixels_and_rejects_unsupported_model ... ok
+test request::tests::test_document_image_policy_keeps_source_code_as_text ... ok
+test request::tests::test_auto_attachment_reuses_document_decoder_and_refuses_unauthorized_path ... ok
+test request::tests::test_preparation_reports_each_real_attachment_and_preserves_origin ... ok
+test request::tests::test_request_order_options_actual_buffers_and_cloned_continuation ... ok
+test tempo::tests::test_tempo_rejects_invalid_input_and_budget ... ok
+test request::tests::test_request_invalid_source_permissions_and_unsupported_provider_reject ... ok
+test wav::tests::test_wav_roundtrip_clipping_and_rejections ... ok
+test source::tests::test_source_oversize_bad_base64_and_denied_local_reject ... ok
+test source::tests::test_source_local_content_preserved_and_original_not_removed ... ok
+test source::tests::test_source_file_uri_and_growing_local_file_obey_limit ... ok
+test tempo::tests::test_tempo_speed_identity_duration_pitch_and_streaming ... ok
+test source::tests::test_source_http_chunked_download_preserves_content_and_cleans_up ... ok
+test source::tests::test_source_http_excess_length_chunked_excess_and_bad_status_reject ... ok
+test request::tests::test_request_aggregate_budget_and_literal_text_markers ... ok
+
+test result: ok. 41 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 0.09s
+
+     Running tests/documents.rs (target/release/build/cluaiz-media/1116e218cfcb687a/out/documents-1116e218cfcb687a)
+
+running 3 tests
+test test_real_pdf_pages_order_partial_and_corruption ... ok
+test test_real_docx_unicode_tables_entities_and_zip_limits ... ok
+test test_document_request_prepares_real_text_in_order_and_drops_source ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/native_documents.rs (target/release/build/cluaiz-media/e3cfdcc4dbbf37e8/out/native_documents-e3cfdcc4dbbf37e8)
+
+running 2 tests
+test real_pdfium_renders_and_only_pages_without_text_need_it ... ignored, downloads the pinned PDFium build from GitHub on first run
+test test_native_manifest_rejects_platform_traversal_hash_and_size ... ok
+
+test result: ok. 1 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/office_documents.rs (target/release/build/cluaiz-media/995e57d7ad84d9d6/out/office_documents-995e57d7ad84d9d6)
+
+running 3 tests
+test print_samples_when_given ... ok
+test word_pictures_keep_their_place_and_unread_drawings_are_marked ... ok
+test spreadsheet_rows_and_slides_are_read_in_order ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/text_documents.rs (target/release/build/cluaiz-media/bb761e6982c52c25/out/text_documents-bb761e6982c52c25)
+
+running 5 tests
+test test_unicode_text_boms_content_and_byte_limits ... ok
+test test_legacy_doc_actual_unicode_ansi_tables_corruption_and_limits ... ok
+test test_legacy_doc_subdocument_order_and_non_word_container_rejection ... ok
+test test_document_extraction_timings_actual_content ... ok
+test test_all_requested_text_code_extensions_prepare_actual_text ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/video.rs (target/release/build/cluaiz-media/dfb2bc11b32fc557/out/video-dfb2bc11b32fc557)
+
+running 1 test
+test real_packaged_video_pixels_timestamps_audio_limits_and_shared_request ... ignored, requires actual CLUAIZ_VIDEO_TEST_PACKAGE / CLUAIZ_VIDEO_TEST_FIXTURES and isolated CLUAIZ_HOME
+
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/release/build/cluaiz-models/6106eb71b457a672/out/cluaiz_models-6106eb71b457a672)
+
+running 49 tests
+test capabilities::tests::test_capabilities_installed_package_read_only ... ignored, read-only audit requires CLUAIZ_CAPABILITY_AUDIT_ROOT
+test capabilities::tests::test_capabilities_attention_value_is_not_vision_and_missing_stays_unknown ... ok
+test fetcher::asset_bundler::tests::a_draft_beside_the_model_is_not_a_variant ... ok
+test fetcher::asset_bundler::tests::a_versioned_or_capitalised_draft_is_not_a_variant ... ok
+test fetcher::asset_bundler::tests::an_mtp_built_into_one_variant_goes_only_with_it ... ok
+test fetcher::asset_bundler::tests::test_package_layout_keeps_pooling_and_rejects_traversal ... ok
+test capabilities::tests::test_capabilities_dimension_hints_remain_unverified_ambiguity_and_precision_selection ... ok
+test capabilities::tests::test_moonshine_raw_waveform_asr_package_detects_audio_and_asr_task ... ok
+test capabilities::tests::test_capabilities_projector_encoders_decide_undeclared_inputs_not_roles ... ok
+test capabilities::tests::test_capabilities_renamed_package_preserves_audio_and_detects_actual_projector ... ok
+test capabilities::tests::test_onnx_package_helpers_nested_refresh_and_category_preservation ... ok
+test fetcher::downloader::tests::test_content_range_and_part_name ... ok
+test fetcher::hf_hub::tests::a_folder_is_not_a_companion_file ... ok
+test fetcher::hf_hub::tests::a_fork_only_quantization_is_left_out_of_the_variants ... ok
+test fetcher::hf_hub::tests::test_bundle_onnx_variants_pairs_moonshine_encoder_and_decoders_by_quant ... ok
+test fetcher::hf_hub::tests::test_int8_bundle_leaves_out_uint8_graphs ... ok
+test fetcher::hf_hub::tests::test_merged_decoder_is_left_out_beside_the_separate_decoders ... ok
+test fetcher::package_bundler::tests::test_repository_missing_stage_fails_before_install ... ok
+test fetcher::package_bundler::tests::test_revision_and_graph_parent_are_preserved_without_registry_schema_change ... ok
+test capabilities::tests::test_capabilities_conflicting_malformed_and_unrelated_companion_reject_support ... ok
+test fetcher::resolve::default_variant_tests::nobody_to_ask_takes_q4_k_m_else_the_smallest ... ok
+test fetcher::package_bundler::tests::test_complete_bundle_replaces_stages_keeps_unrelated_graphs_and_excludes_optional_encoder ... ok
+test fetcher::resolve::tag_tests::a_tag_matches_only_a_whole_name_part ... ok
+test prober::gguf::tests::file_type_numbers_become_llama_cpp_quantization_names ... ok
+test prober::gguf::tests::parameter_count_is_the_sum_of_tensor_elements ... ok
+test prober::gguf::tests::sliding_window_layers_follow_llama_cpp_when_the_file_lists_none ... ok
+test prober::gguf::tests::split_siblings_are_the_other_files_of_the_set_in_their_own_spelling ... ok
+test prober::onnx::tests::test_corrupt_and_model_names_do_not_invent_capabilities ... ok
+test prober::gguf::tests::test_unretained_vocab_strings_preserve_summary_and_reject_truncation ... ok
+test prober::gguf::tests::test_header_cache_is_immutable_and_refreshes_replaced_or_deleted_files ... ok
+test prober::onnx::tests::test_kokoro_graphs_are_tts_with_either_token_input_name ... ok
+test prober::onnx::tests::test_signature_is_content_based_and_external_paths_cannot_escape ... ok
+test capabilities::tests::test_partial_multigraph_package_is_not_ready ... ok
+test registry::installed_state::tests::a_registry_that_cannot_be_read_is_kept_aside_not_overwritten ... ok
+test registry::installed_state::tests::test_registry_primary_selection_excludes_named_helper ... ok
+test registry::installed_state::tests::test_registry_legacy_json_and_versioned_cache_preserve_records ... ok
+test registry::installed_state::tests::test_selected_lookup_reads_new_registry_without_refreshing_unrelated_packages ... ok
+test registry::installed_state::tests::test_registry_old_capability_snapshot_gains_shared_contract_without_file_change ... ok
+test taxonomy::quantization::tests::a_quantization_is_loadable_only_when_its_tensor_type_is_known ... ok
+test taxonomy::quantization::tests::a_gguf_tag_is_its_last_name_part ... ok
+test taxonomy::quantization::tests::a_shard_keeps_its_quant_tag ... ok
+test taxonomy::quantization::tests::every_shard_of_a_split_set_has_the_same_base ... ok
+test taxonomy::quantization::tests::parameters_keep_the_decimal_point ... ok
+test types::dna::tests::test_streaming_reasoning_filter_lifecycle ... ok
+test registry::installed_state::tests::test_registry_refresh_added_removed_projector_changed_config_and_primary ... ok
+test fetcher::downloader::tests::test_a_failed_download_ends_when_nobody_reads_the_events ... ok
+test fetcher::downloader::tests::test_a_stopped_download_keeps_part_and_continues_from_it ... ok
+test fetcher::downloader::tests::test_dropped_connection_continues_from_part_or_starts_over ... ok
+test fetcher::downloader::tests::test_a_download_that_keeps_making_progress_does_not_give_up ... ok
+
+test result: ok. 48 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 14.04s
+
+     Running tests/download_preview.rs (target/release/build/cluaiz-models/2addb2e1cbd2d1d4/out/download_preview-2addb2e1cbd2d1d4)
+
+running 4 tests
+test live_download_preview_metadata ... ignored, read-only HF API/tree check; requires CLUAIZ_PREVIEW_REPO
+test architecture_uses_declared_gguf_then_config_without_generic_guess ... ok
+test bundle_total_includes_shards_companions_metadata_once ... ok
+test a_split_set_is_one_variant_with_every_shard ... ok
+
+test result: ok. 3 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/media_capabilities.rs (target/release/build/cluaiz-models/3abe37178e838ec7/out/media_capabilities-3abe37178e838ec7)
+
+running 3 tests
+test actual_image_helper_completion_uses_selected_repository ... ignored, requires real local image export, explicitly selected source repository and fresh proof-output path
+test actual_onnx_packages_expose_graph_roles_without_loading_sessions ... ignored, requires read-only ONNX fixture model paths
+test actual_same_repository_helper_completion_preserves_pooling_directory ... ignored, requires genuine fixture repository, source graph and network
+
+test result: ok. 0 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/package_install.rs (target/release/build/cluaiz-models/96d260a8ad41a6e1/out/package_install-96d260a8ad41a6e1)
+
+running 2 tests
+test actual_component_selection_and_legacy_primary_resolve_one_package ... ignored, requires CLUAIZ_PACKAGE_REPO and CLUAIZ_PACKAGE_SELECTED_GRAPH; network metadata only
+test actual_fresh_package_install_and_repair_preserve_valid_files ... ignored, requires isolated CLUAIZ_HOME, CLUAIZ_PACKAGE_REPO and explicit CLUAIZ_ALLOW_PACKAGE_DOWNLOAD=1
+
+test result: ok. 0 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/real_geometry.rs (target/release/build/cluaiz-models/49c082bc01d96694/out/real_geometry-49c082bc01d96694)
+
+running 1 test
+test print_real_geometry ... ignored
+
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/registry_resolution.rs (target/release/build/cluaiz-models/e1919bddc54172fd/out/registry_resolution-e1919bddc54172fd)
+
+running 2 tests
+test hf_coordinates_reject_other_hosts_and_path_injection ... ok
+test registry_client_sends_one_request_and_distinguishes_failures ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 41.57s
+
+     Running unittests src/lib.rs (target/release/build/cluaiz-plan/2b450c03862be0c6/out/cluaiz_plan-2b450c03862be0c6)
+
+running 62 tests
+test expert_prefetch::tests::only_on_with_a_moe_cache_prefetches ... ok
+test expert_prefetch::tests::the_environment_overrides_the_setting ... ok
+test expert_prefetch::tests::auto_follows_the_measured_shapes ... ok
+test load_prefetch::tests::auto_follows_its_rule_and_the_environment_overrides_it ... ok
+test media_budget::tests::test_media_budget_no_gpu_and_unknown_gpu_use_cpu ... ok
+test media_budget::tests::test_media_budget_exact_boundaries_and_cpu_fallback ... ok
+test media_budget::tests::test_in_flight_ram_charges_only_the_new_buffers ... ok
+test media_budget::tests::test_media_budget_rejects_missing_estimates_overflow_and_bad_ram ... ok
+test media_budget::tests::test_media_budget_uses_existing_buffer_policy_and_decoded_limit ... ok
+test media_budget::tests::test_request_ram_charges_incremental_buffers_and_reports_boundary ... ok
+test moe_cache::tests::a_tiny_cache_is_not_used ... ok
+test moe_cache::tests::planner::a_gpu_with_room_takes_every_expert_to_ram_and_the_rest_as_cache ... ok
+test moe_cache::tests::planner::a_model_that_fits_the_gpu_gets_no_cache ... ok
+test moe_cache::tests::planner::a_mid_gpu_keeps_expert_layers_beside_a_tenth_as_cache ... ok
+test moe_cache::tests::planner::a_model_read_from_disk_gets_no_cache ... ok
+test moe_cache::tests::planner::a_small_gpu_gives_what_is_left_as_cache ... ok
+test moe_cache::tests::planner::the_users_placement_and_apple_silicon_get_no_cache ... ok
+test moe_cache::tests::planner::forced_on_a_model_read_from_disk_gets_a_cache ... ok
+test moe_cache::tests::the_environment_value_picks_the_mode ... ok
+test moe_cache::tests::the_share_follows_the_run_13_rule ... ok
+test planner::tests::a_hybrid_model_counts_kv_only_for_its_attention_layers ... ok
+test planner::tests::a_failed_load_records_the_miss_and_plans_a_smaller_placement_once ... ok
+test planner::tests::a_gap_from_a_spilled_load_never_plans_more_vram_than_the_gpu_has ... ok
+test planner::tests::a_load_that_fell_back_is_not_planned_the_same_way_again ... ok
+test planner::tests::a_load_that_left_too_little_vram_steps_down_once_and_never_reloads_the_same_plan ... ok
+test planner::tests::a_moe_model_not_measured_stays_on_the_gpu_of_a_small_card ... ok
+test planner::tests::a_measured_model_is_planned_with_its_measurement_not_the_fixed_buffer ... ok
+test planner::tests::a_removed_model_leaves_no_measurements_behind ... ok
+test planner::tests::a_moe_split_gets_the_share_of_the_correction_its_gpu_weights_are ... ok
+test planner::tests::a_placement_measured_faster_replaces_the_rule_order_pick ... ok
+test planner::tests::apple_silicon_puts_the_model_on_the_gpu_and_counts_it_in_ram ... ok
+test planner::tests::auto_never_goes_below_floor ... ok
+test planner::tests::auto_small_model_stays_on_the_gpu_with_q8_before_a_smaller_context ... ok
+test planner::tests::auto_puts_the_kv_in_ram_only_when_the_weights_fit_and_the_kv_does_not ... ok
+test planner::tests::auto_takes_a_smaller_context_on_the_gpu_before_splitting ... ok
+test planner::tests::auto_uses_q4_kv_only_to_keep_the_floor_on_the_gpu ... ok
+test planner::tests::auto_with_plenty_of_vram_takes_the_target_in_f16_not_the_native_limit ... ok
+test planner::tests::buffers_follow_the_rule_only ... ok
+test planner::tests::auto_more_free_vram_never_gives_a_worse_plan ... ok
+test planner::tests::cpu_only_setting_uses_ram ... ok
+test planner::tests::custom_is_exact_and_max_is_native ... ok
+test planner::tests::plan_vram_is_weights_plus_kv_plus_logits ... ok
+test planner::tests::dense_too_big_is_refused_with_numbers ... ok
+test planner::tests::moe_bigger_than_vram_and_ram_is_allowed_via_disk ... ok
+test planner::tests::split_keeps_kv_with_its_layer ... ok
+test planner::tests::split_never_duplicates_full_gpu ... ok
+test planner::tests::split_model_gets_the_split_context_and_never_grows_it_in_ram ... ok
+test planner::tests::the_ram_kept_free_is_5_percent_up_to_4_gb ... ok
+test planner::tests::user_gpu_layers_are_kept_when_no_gpu_is_detected ... ok
+test planner::tests::the_desktop_reserve_is_5_percent_within_its_limits ... ok
+test planner::tests::user_kv_type_is_never_changed ... ok
+test planner::tests::user_placement_is_used_exactly_even_when_over_vram ... ok
+test report::tests::every_candidate_splits_into_weights_kv_and_buffers ... ok
+test report::tests::a_rejected_plan_reports_the_closest_placement_not_zeros ... ok
+test types::tests::block_split_matches_llama_cpp_n_gpu_layers ... ok
+test report::tests::the_report_shows_what_goes_on_each_device_and_the_llama_cpp_flags ... ok
+test planner::tests::a_tight_gap_is_used_only_when_it_puts_more_of_the_model_on_the_gpu ... ok
+test planner::matrix::more_free_vram_never_gives_a_worse_placement ... ok
+test planner::matrix::placement_rules_hold_across_gpus_models_ram_and_settings ... ok
+test report::tests::the_report_holds_for_every_plan_of_the_rule_table ... ok
+test moe_cache::tests::planner::forced_on_changes_only_plans_that_read_from_disk ... ok
+test expert_prefetch::tests::planner::the_setting_changes_no_placement_and_auto_follows_its_rule ... ok
+
+test result: ok. 62 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.28s
+
+     Running tests/real_models.rs (target/release/build/cluaiz-plan/53d3fae6712b97e7/out/real_models-53d3fae6712b97e7)
+
+running 1 test
+test planner_on_installed_models ... ignored
+
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/release/build/cluaiz-runtime/2d4d635be063be44/out/cluaiz_runtime-2d4d635be063be44)
+
+running 25 tests
+test embedding_host::tests::test_embedding_context_honors_auto_max_custom_and_missing_geometry ... ok
+test host::same_file_key_tests::a_missing_file_keeps_the_path_as_given ... ok
+test host::same_file_key_tests::verbatim_prefix_is_removed ... ok
+test host::same_file_key_tests::verbatim_and_plain_spellings_of_one_file_get_one_key ... ok
+test load_events::tests::subscribers_get_steps_with_their_line ... ok
+test load_history::tests::a_broken_line_is_skipped_not_fatal ... ok
+test media_admission::tests::test_admission_keeps_permit_until_last_request_owner_drops ... ok
+test media_admission::tests::test_disconnected_preparation_keeps_permit_until_worker_finishes ... ok
+test media_admission::tests::test_preparation_result_holds_admission_and_error_releases_it ... ok
+test load_history::tests::only_the_newest_are_kept_and_seq_goes_on ... ok
+test media_support::tests::test_support_requires_real_asset_encoder_route_and_pairing ... ok
+test session_kv::tests::key_changes_with_model_settings_and_kv_type ... ok
+test speech_host::tests::test_expiry_cannot_unload_a_newer_request_or_replacement ... ok
+test load_history::tests::records_count_up_and_page_by_model ... ok
+test onnx_host::tests::test_tts_budget_counts_external_weights_once_and_rejects_escape ... ok
+test speech_host::tests::test_speech_admission_is_bounded_and_released_with_worker_lease ... ok
+test speech_plan::tests::test_speech_plan_matches_native_layout_flags_and_decoded_ceiling ... ok
+test speech_plan::tests::test_speech_plan_full_split_codec_cpu_and_explicit_cpu ... ok
+test speech_host::tests::test_speech_residency_key_tracks_assets_and_load_settings_only ... ok
+test speech_host::tests::test_speech_assets_cannot_escape_the_selected_package ... ok
+test speech_plan::tests::test_speech_plan_manual_gpu_refuses_overcommit_and_keeps_host_guard ... ok
+test speech_plan::tests::test_speech_plan_never_emits_unapplied_expert_offload ... ok
+test host::media_generation::tests::test_native_worker_keeps_document_and_image_admission_after_caller_drop ... ok
+test onnx_host::tests::test_expiry_rejects_old_request_and_different_model ... ok
+test media_admission::tests::a_second_request_waits_for_the_first_instead_of_failing ... ok
+
+test result: ok. 25 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+     Running unittests src/lib.rs (target/release/build/cluaiz-security/11a3c8539ffa20c0/out/cluaiz_security-11a3c8539ffa20c0)
+
+running 14 tests
+test permission_schema::merge_tests::os_sandbox_patch_takes_only_known_modes ... ok
+test permission_schema::merge_tests::the_listed_modes_are_the_saved_values_and_one_is_the_default ... ok
+test permission_schema::merge_tests::the_security_mode_and_switches_are_saved_and_a_wrong_value_changes_nothing ... ok
+test permission_schema::merge_tests::save_replaces_the_file_whole_and_leaves_no_temporary_file ... ok
+test permission_schema::token_and_slot_tests::a_masked_suffix_that_is_short_unknown_or_shared_removes_nothing ... ok
+test permission_schema::token_and_slot_tests::chat_mode_only_tightens ... ok
+test permission_schema::token_and_slot_tests::each_slot_getter_takes_the_slot_model_first_then_the_older_field ... ok
+test permission_schema::merge_tests::a_broken_file_loads_as_defaults_and_is_kept_for_recovery ... ok
+test permission_schema::token_and_slot_tests::keys_have_names_and_the_old_string_format_is_detected ... ok
+test permission_schema::token_and_slot_tests::remove_token_by_a_masked_suffix ... ok
+test permission_schema::token_and_slot_tests::remove_token_by_index_counts_from_one ... ok
+test permission_schema::token_and_slot_tests::remove_token_by_the_full_key ... ok
+test permission_schema::token_and_slot_tests::removing_a_key_also_drops_keys_that_are_not_valid ... ok
+test audit::tests::test_lines_rotation_and_no_params ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/release/build/cluaiz-terminal/9f04bcc56e0b0962/out/cluaiz_terminal-9f04bcc56e0b0962)
+
+running 2 tests
+test render::tests::approval_box_separates_the_command_from_its_folder ... ok
+test transcript::tests::blink_tick_restores_once_and_then_goes_idle ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/agent_interaction.rs (target/release/build/cluaiz-terminal/ef4ffe61c0fc6870/out/agent_interaction-ef4ffe61c0fc6870)
+
+running 10 tests
+test test_file_completion_inserts_without_sending_and_preserves_middle_edit ... ok
+test test_oversized_completion_keeps_draft_without_dispatch ... ok
+test test_command_completion_dispatch_and_escape_focus ... ok
+test test_approval_feedback_keeps_case_and_restores_busy_draft ... ok
+test test_suggestions_do_not_capture_permission_or_newline_shortcuts ... ok
+test test_tiny_terminal_cannot_blindly_allow_and_escape_denies ... ok
+test test_long_single_line_draft_grows_inside_the_bounded_composer ... ok
+test test_approval_takes_focus_from_help_and_question_stays_feedback ... ok
+test test_always_allow_in_this_folder_is_offered_only_with_a_rule ... ok
+test test_long_approval_cannot_allow_hidden_operation ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/behavior.rs (target/release/build/cluaiz-terminal/7ae846325a419d48/out/behavior-7ae846325a419d48)
+
+running 37 tests
+test test_brand_header_wraps_long_workspace_and_status ... ok
+test test_attachment_controls_do_not_submit_or_delete_the_draft ... ok
+test test_animation_belongs_to_only_the_active_entry_and_keeps_reading_position ... ok
+test test_empty_input_does_not_submit ... ok
+test test_control_sequences_cannot_reach_rendered_cells ... ok
+test test_editor_navigation_and_undo_use_widget ... ok
+test test_inflight_paste_does_not_submit_a_turn_without_its_attachment ... ok
+test test_brand_falls_back_without_cropping_or_losing_draft ... ok
+test test_brand_blink_rejects_geometry_changes_and_tiny_window_fallback ... ok
+test test_key_release_and_repeat_do_not_submit ... ok
+test test_completed_tool_collapses_and_mouse_reopens_its_full_output ... ok
+test test_multibyte_input_limit_is_bytes_not_characters ... ok
+test test_overlay_owns_paste_and_escape_focus ... ok
+test test_paste_is_text_without_implicit_submission ... ok
+test test_paste_over_limit_preserves_existing_draft ... ok
+test test_permission_shortcut_keeps_draft_and_uses_confirmed_mode ... ok
+test test_logo_preserves_first_row_padding_and_only_skips_blank_edge_lines ... ok
+test test_portable_newline_and_submission_preserve_whitespace ... ok
+test test_intro_scrolls_away_and_returns_once_without_repinning_on_resize ... ok
+test test_large_paste_retains_all_text ... ok
+test test_picker_remains_inside_small_viewport ... ok
+test test_help_scrolls_in_small_windows_and_never_submits ... ok
+test test_help_typing_keeps_first_character_and_backspace_closes ... ok
+test test_resize_anchor_keeps_the_same_logical_line ... ok
+test test_question_help_is_contextual_and_paste_stays_literal ... ok
+test test_retention_and_entry_limits_are_explicit ... ok
+test test_reading_older_output_does_not_jump_on_append ... ok
+test test_role_styles_follow_theme_without_label_detection ... ok
+test test_theme_apply_and_second_open_use_current_selection ... ok
+test test_secondary_content_is_dim_but_answer_is_bright_for_every_theme ... ok
+test test_theme_cancel_restores_original_and_draft ... ok
+test test_stable_id_replaces_display_entry_without_duplicate ... ok
+test test_tiny_and_zero_viewports_are_recoverable ... ok
+test test_thinking_collapses_without_losing_source_or_answer ... ok
+test test_running_thinking_stays_open_until_completed_then_manual_details_work ... ok
+test test_all_themes_render_across_resize_without_losing_draft ... ok
+test test_brand_click_blinks_only_the_visible_logo_without_moving_details ... ok
+
+test result: ok. 37 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/interactive.rs (target/release/build/cluaiz-terminal/cc12cf1b59160818/out/interactive-cc12cf1b59160818)
+
+running 2 tests
+test test_interactive_preview_restores_terminal ... ignored, requires an interactive terminal; Ctrl+Q exits the preview
+test test_real_terminal_cleanup_after_error_and_panic ... ignored, requires an interactive terminal; checks error and expected-panic cleanup
+
+test result: ok. 0 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (target/release/build/cmd/9fed10fdd06d7e55/out/cluaiz-9fed10fdd06d7e55)
+
+running 69 tests
+test agent::attachments::tests::encoded_image_becomes_an_attachment_without_leaking_into_the_draft ... ok
+test agent::automations::tests::listed_automations_become_functions ... ok
+test agent::attachments::tests::text_stays_text_and_quoted_file_drops_keep_spaces_and_order ... ok
+test agent::context_tests::a_small_context_says_what_to_do ... ok
+test agent::context_tests::the_compact_request_carries_the_conversation_that_fits ... ok
+test agent::display::tests::test_disconnected_screen_never_implicitly_approves ... ok
+test agent::completion::tests::test_commands_and_spaced_unicode_files_use_workspace_boundary ... ok
+test agent::checkpoints::tests::changes_are_counted_and_undone ... ok
+test agent::display::tests::test_streamed_tool_markup_is_hidden_by_the_existing_filter ... ok
+test agent::line_diff::tests::a_replaced_file_shows_what_went_and_what_came ... ok
+test agent::line_diff::tests::only_changed_lines_and_their_context_are_shown ... ok
+test agent::rules::tests::an_allow_rule_names_its_tool ... ok
+test agent::rules::tests::chained_commands_are_not_allowed_by_a_rule_and_deny_finds_any_part ... ok
+test agent::commands::tests::test_workflows_become_commands_unless_a_built_in_has_the_name ... ok
+test agent::rules::tests::rules_allow_deny_and_ask ... ok
+test agent::checkpoints::tests::checkpoints_survive_a_restart_and_rewind_several_requests ... ok
+test agent::rules::tests::always_allow_suggests_a_narrow_rule_and_saves_it ... ok
+test agent::terminal_state::tests::a_call_being_written_shows_its_arguments_as_text ... ok
+test agent::terminal_state::tests::a_made_change_stays_open_and_coloured ... ok
+test agent::sessions::tests::a_new_conversation_gets_an_engine_session_id ... ok
+test agent::skills::tests::test_skills_are_listed_with_their_source_and_none_says_where_they_go ... ok
+test agent::rules::tests::settings_files_are_layered_and_bad_ones_are_reported ... ok
+test agent::terminal_state::tests::running_command_shows_its_last_lines_live ... ok
+test agent::instructions::tests::test_init_writes_into_agents_and_never_over_existing_instructions ... ok
+test agent::terminal_state::tests::shell_output_is_shown_whole_and_folds ... ok
+test agent::terminal_state::tests::test_actual_event_roles_and_collapsed_reasoning_keep_answer_separate ... ok
+test agent::terminal_state::tests::test_deltas_update_one_answer_and_failed_tool_has_no_success_label ... ok
+test agent::terminal_state::tests::test_progress_follows_thinking_and_tool_in_conversation_order ... ok
+test agent::terminal_state::tests::test_closing_pending_approval_sends_denial ... ok
+test agent::terminal_state::tests::test_tool_only_turn_does_not_insert_an_empty_assistant_entry ... ok
+test agent::terminal_state::tests::the_footer_shows_the_context_and_speed_live ... ok
+test agent::tools::tests::a_call_row_shows_every_argument ... ok
+test agent::tools::tests::a_read_only_start_does_not_cover_the_rest_of_the_line ... ok
+test agent::tools::tests::empty_optional_arguments_are_left_out ... ok
+test agent::tools::tests::paths_resolve_inside_the_folder ... ok
+test agent::instructions::tests::test_summary_shows_what_went_into_the_prompt_and_where_files_go ... ok
+test agent::tools::tests::a_glob_rule_comes_with_the_first_result_of_a_matching_file ... ok
+test agent::tools::tests::remember_asks_even_in_full_access_and_saves_only_a_confirmed_fact ... ok
+test agent::tools::tests::files_are_read_searched_and_edited ... ok
+test agent::validation::tests::an_unreadable_call_is_quoted_from_its_opening_tag ... ok
+test agent::validation::tests::test_incomplete_and_invalid_calls_are_rejected_before_history ... ok
+test agent::tools::tests::test_denied_write_and_feedback_do_not_mutate_files ... ok
+test agent::tools::tests::strict_read_requires_permission_and_denial_does_not_expose_content ... ok
+test chat::markdown::tests::a_table_is_aligned ... ok
+test agent::validation::tests::test_limit_blocks_complete_calls_and_plain_text_remains_valid ... ok
+test agent::tools::tests::always_allow_saves_the_rule_for_the_folder_and_stops_asking ... ok
+test agent::tools::tests::the_third_identical_call_in_a_request_says_so ... ok
+test agent::tools::tests::test_invalid_arguments_do_not_write_and_failed_command_is_error ... ok
+test chat::markdown::tests::screen_layout_reuses_markdown_without_ansi_or_changing_code ... ok
+test chat::markdown::tests::markers_are_removed_from_a_line ... ok
+test chat::print::tests::tool_call_blocks_are_left_out ... ok
+test chat::provider::tests::a_call_without_a_result_is_answered_and_a_lone_result_is_user_text ... ok
+test chat::provider::tests::calls_and_results_are_paired_for_the_provider ... ok
+test cli::args::tests::llama_short_flags_become_long_names ... ok
+test chat::provider::tests::an_attached_image_and_sound_become_content_parts ... ok
+test chat::provider::tests::a_providers_call_goes_back_to_it_with_its_signature ... ok
+test chat::provider::tests::flags_without_meaning_at_a_provider_are_named_and_c_sets_the_context ... ok
+test cli::args::tests::load_flags_apply_like_llama_params ... ok
+test cli::args::tests::value_parsers ... ok
+test cli::automation::tests::a_piped_yes_with_a_byte_order_mark_counts ... ok
+test cli::install::picker_tests::line_names_the_quantization_and_what_comes_along ... ok
+test cli::keys::tests::set_only_existing_keys ... ok
+test cli::self_cmd::tests::test_newest_release_is_read_from_the_github_list ... ok
+test cli::self_cmd::tests::test_only_a_real_newer_release_counts ... ok
+test cli::self_cmd::tests::test_uninstall_removes_only_the_installer_path_block ... ok
+test cli::config_cmd::tests::set_validates_and_maps_auto_to_null ... ok
+test tests::mcp_add_without_url_fails ... ok
+test tests::mcp_add_parses_name_url_and_repeated_headers ... ok
+test agent::terminal_state::tests::test_all_reasoning_chunks_close_on_answer_ready_or_error_and_can_reopen ... ok
+
+test result: ok. 69 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/agent_keyboard.rs (target/release/build/cmd/0affaff20f713679/out/agent_keyboard-0affaff20f713679)
+
+running 1 test
+test a_user_command_is_answered_on_the_keyboard ... ignored, starts the real agent; needs CLUAIZ_KEYBOARD_HOME
+
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/release/build/llama-engine/1f1716e9d7b73580/out/llama_engine-1f1716e9d7b73580)
+
+running 32 tests
+test ffi::mtmd::bindgen_test_layout_ggml_tensor ... ok
+test ffi::mtmd::bindgen_test_layout_mtmd_context_params ... ok
+test ffi::mtmd::bindgen_test_layout_mtmd_helper_embd_batch ... ok
+test ffi::mtmd::bindgen_test_layout_mtmd_input_part ... ok
+test ffi::mtmd::bindgen_test_layout_mtmd_input_text ... ok
+test moe_override::tests::empty_override_list_is_null ... ok
+test moe_override::tests::patterns_match_llama_cpp_n_cpu_moe ... ok
+test native::load_steps::tests::a_failure_carries_the_last_error_line_and_says_whether_memory_ran_out ... ok
+test native::load_steps::tests::steps_reach_the_observer_once_per_percent_and_only_inside_observe ... ok
+test ffi::mtmd::tests::test_mtmd_audio_copies_pcm_and_native_defaults_link ... ok
+test ffi::mtmd::tests::test_mtmd_image_copies_rgb_and_survives_source_drop ... ok
+test abort_report::tests::long_message_is_cut_on_a_char_boundary ... ok
+test abort_report::tests::write_then_take_renames_and_clears ... ok
+test abort_report::tests::second_crash_replaces_older_prev ... ok
+test native::projection::layout_tests::ffi_structs_match_the_c_headers ... ok
+test native::prompt_cache::tests::an_earlier_prompt_that_shares_more_wins_over_the_current_one ... ok
+test native::prompt_cache::tests::an_entry_that_would_keep_less_than_a_quarter_of_itself_is_skipped ... ok
+test native::prompt_cache::tests::the_oldest_go_first_and_the_limit_holds ... ok
+test native::prompt_cache::tests::the_same_prompt_is_kept_once_and_take_frees_its_bytes ... ok
+test native::session::tests::test_session_encoded_images_change_answers_and_recover_text ... ignored, requires externally supplied CLUAIZ_MEDIA_MODEL and CLUAIZ_MEDIA_PROJECTOR files
+test native::session::tests::test_session_media_online_audio_and_text_regression ... ignored, requires model/projector and CLUAIZ_MEDIA_AUDIO_URL / CLUAIZ_MEDIA_EXPECTED
+test native::session::tests::test_session_real_projector_query_reuse_reload_unload_and_drop ... ignored, requires externally supplied CLUAIZ_MEDIA_MODEL and CLUAIZ_MEDIA_PROJECTOR files
+test native::media::tests::test_media_template_preserves_literal_marker_and_rejects_loss_reorder ... ok
+test native::media::tests::test_native_copy_budget_counts_retained_arcs_instead_of_configured_ceiling ... ok
+test native::speculative::tests::mtp_override_values ... ok
+test native::media::tests::test_projector_load_callback_cancel_and_null_fail_closed ... ok
+test native::stream::stop_tests::stop_strings_end_the_answer_before_them ... ok
+test native::media::tests::test_removing_old_media_turn_preserves_system_current_pixels_and_original_identity ... ok
+test native::speech::tests::test_requested_language_uses_actual_vocabulary_not_an_assumed_model_list ... ok
+test native::media::tests::test_media_audio_uses_shared_mono_rate_and_rejects_unsupported_or_budget ... ok
+test native::media::tests::test_shared_audio_bitmap_prepares_stereo_and_checks_copy_budget ... ok
+test native::core::tests::prompt_chunks_are_full_with_no_small_tail ... ok
+
+test result: ok. 29 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/embedding.rs (target/release/build/llama-engine/f0d577f5ab9fc70c/out/embedding-f0d577f5ab9fc70c)
+
+running 1 test
+test test_real_native_pooled_embeddings_repeat_rank_and_recover ... ignored, requires CLUAIZ_EMBEDDING_MODELS JSON paths and three CLUAIZ_EMBEDDING_TEST_* texts
+
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/speech_stream.rs (target/release/build/llama-engine/b10479c0b5364bf1/out/speech_stream-b10479c0b5364bf1)
+
+running 1 test
+test test_native_speech_progressive_speed_cancel_recovery ... ignored, requires CLUAIZ_TTS_BACKBONE, CLUAIZ_TTS_PROJECTOR, CLUAIZ_TTS_TEXT_FILE, CLUAIZ_TTS_OUT_DIR
+
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/release/build/onnx-engine/4e0a0a9bed102511/out/onnx_engine-4e0a0a9bed102511)
+
+running 72 tests
+test audio::stt::families::tests::language_tokens_are_told_apart_from_task_and_timestamp_tokens ... ok
+test audio::stt::families::tests::long_audio_is_split_at_the_quietest_moment_before_each_window_limit ... ok
+test audio::tts::families::audio8::sampling::tests::test_sampling_rank_filter_and_invalid_logits ... ok
+test audio::tts::families::audio8::steps::tests::test_prefill_can_return_only_final_logits_and_hidden ... ok
+test audio::tts::families::audio8::tests::test_audio8_prefill_differential_fixture ... ignored, requires CLUAIZ_AUDIO8_PACKAGE, CLUAIZ_TTS_TEXT_FILE, CLUAIZ_TTS_OUT_DIR
+test audio::tts::families::audio8::tests::test_audio8_reference_codec_roundtrip ... ignored, requires CLUAIZ_AUDIO8_PACKAGE, CLUAIZ_AUDIO8_VOICE and CLUAIZ_TTS_OUT_DIR
+test audio::stt::families::tests::tokenizer_languages_lists_the_language_tokens_once_each ... ok
+test audio::tts::families::audio8::tests::test_native_audio8_pcm_chunks_recovery_and_cancellation ... ignored, requires CLUAIZ_AUDIO8_PACKAGE, CLUAIZ_TTS_TEXT_FILE and CLUAIZ_TTS_OUT_DIR
+test audio::tts::families::audio8::tests::test_register_audio8_reference_fixture ... ignored, requires CLUAIZ_AUDIO8_PACKAGE, CLUAIZ_AUDIO8_ENCODER, CLUAIZ_TTS_REFERENCE_WAV, CLUAIZ_TTS_TEXT_FILE
+test audio::tts::families::audio8::tests::test_audio8_cache_budget_overflow_and_manifest_contract ... ok
+test audio::tts::families::audio8::voice::tests::test_voice_matrix_shape_range_and_truncation ... ok
+test audio::tts::ipa_dictionary::tests::source_lines_keep_the_first_pronunciation ... ok
+test audio::tts::ipa_dictionary::tests::compiled_file_round_trips ... ok
+test audio::tts::ipa_dictionary::tests::language_codes_resolve_with_base_fallback_and_license_gate ... ok
+test audio::tts::languages::tests::script_picks_the_language_most_letters_use ... ok
+test audio::tts::languages::tests::voice_prefix_resolves_declared_language ... ok
+test audio::tts::ipa_dictionary::tests::sources_parse_and_every_language_is_pinned ... ok
+test audio::tts::numbers::tests::print_readings ... ignored, prints every language's readings for review
+test audio::tts::phoneme_sets::tests::espeak_keeps_ipa_but_moves_stress_and_drops_dark_l ... ok
+test audio::tts::phoneme_sets::tests::misaki_uses_its_diphthong_letters_and_vowel_stress ... ok
+test audio::tts::phoneme_map::tests::speech_requires_content_and_preserves_tokens_with_model_boundary_ids ... ok
+test audio::tts::rbnf::tests::plural_forms_follow_the_cldr_conditions ... ok
+test audio::tts::phoneme_sets::tests::test_missing_tone_sequences_keep_long_contours_and_glottal_stops ... ok
+test audio::tts::rbnf::tests::quotient_remainder_optional_text_and_other_sets ... ok
+test audio::tts::reading::tests::test_pause_join_adds_only_missing_quiet_samples_and_preserves_speech ... ok
+test audio::tts::reading::tests::test_pause_join_caps_only_near_zero_padding_and_keeps_boundary_guards ... ok
+test audio::tts::reading::tests::test_pause_join_detects_low_padding_at_different_signal_gains ... ok
+test audio::tts::capabilities::tests::test_language_is_independent_of_named_voices ... ok
+test audio::tts::numbers::tests::numbers_inside_text_keep_the_words_around_them ... ok
+test audio::tts::reading::tests::test_reading_preserves_content_and_expands_symbols_at_semantic_boundaries ... ok
+test audio::tts::romanized::tests::the_chart_writes_hindi_from_english_letters ... ok
+test audio::tts::rules_g2p::tests::actual_pronunciations_fit_installed_model_symbols ... ignored, requires CLUAIZ_TTS_TEST_MODEL pointing to staged genuine model metadata
+test audio::tts::numbers::tests::every_number_file_says_its_examples ... ok
+test audio::tts::reading::tests::test_operator_labels_exist_for_every_configured_language ... ok
+test audio::tts::romanized::tests::spellings_list_only_words_the_chart_writes_differently ... ok
+test audio::tts::rules_g2p::tests::separators_and_join_controls_preserve_words ... ok
+test audio::tts::rules_g2p::tests::script_and_language_pick_the_rules ... ok
+test audio::tts::rules_g2p::tests::canonical_spellings_keep_the_same_pronunciation ... ok
+test audio::tts::tts_router::tests::test_chunk_long_sentence_keeps_whole_words_and_order ... ok
+test audio::tts::tts_router::tests::test_legacy_text_preserves_nested_bracket_content ... ok
+test audio::tts::tts_router::tests::test_long_sentence_model_token_counts ... ignored, requires CLUAIZ_TTS_TEST_MODEL pointing to staged genuine model metadata
+test audio::tts::tts_router::tests::test_reading_script_selection_preserves_same_script_model_language ... ok
+test audio::tts::tts_router::tests::test_english_words_in_hindi_voice_text_keep_the_model_dictionary ... ok
+test audio::tts::tts_router::tests::test_voice_language_routes_latin_and_non_english_g2p_correctly ... ok
+test cudnn_driver::tests::cuda_provider_is_registered_only_when_every_runtime_library_opens ... ok
+test cudnn_driver::tests::cudnn_parts_are_linked_under_their_full_version ... ok
+test audio::tts::rules_g2p::tests::every_rule_file_says_its_examples ... ok
+test cudnn_driver::tests::curand_is_linux_only_and_cudnn_counts_only_when_installed_for_the_variant ... ok
+test cudnn_driver::tests::ensure_cudnn_ready_skips_when_no_nvidia_gpu ... ok
+test cudnn_driver::tests::live_linux_runtime_loads_from_drivers_dir ... ignored
+test cudnn_driver::tests::live_provision_and_verify_cuda_ep ... ignored
+test cudnn_driver::tests::manifest_parses_both_cuda12_and_cuda13_with_all_four_components ... ok
+test cudnn_driver::tests::leftovers_go_but_the_archive_being_continued_stays ... ok
+test cudnn_driver::tests::provider_binary_inspection_distinguishes_cuda12_and_cuda13 ... ok
+test cudnn_driver::tests::provider_variant_is_recorded_and_reused_until_the_binary_changes ... ok
+test cudnn_driver::tests::archive_verification_and_zip_extraction_only_keep_bin_runtime_dlls ... ok
+test cudnn_driver::tests::sentinel_detection_requires_non_empty_file ... ok
+test cudnn_driver::tests::runtime_list_holds_only_files_of_the_providers_cuda_major ... ok
+test audio::tts::romanized::tests::words_pick_the_language_for_an_english_model ... ok
+test engine::provider_tests::test_cpu_execution_retry_only_accepts_observed_provider_faults ... ok
+test audio::stt::families::moonshine::tests::moonshine_profile_parses_config_and_scales_token_budget_with_audio_duration ... ok
+test media::tests::test_tensor_contract_rejects_wrong_dtype_and_static_shape ... ok
+test text::tests::test_output_rejects_logits_empty_nonfinite_and_zero_vectors ... ok
+test vision::tests::test_processor_respects_layout_values_and_rejects_invalid_contracts ... ok
+test vision::tests::test_shortest_resize_center_crop_preserves_pixels_and_checks_allocation ... ok
+test audio::tts::romanized::tests::every_romanization_file_converts_its_examples ... ok
+test media::tests::test_task_contract_rejects_unimplemented_audio_tasks ... ok
+test engine::provider_tests::test_cpu_provider_executes_real_graph ... ok
+test engine::provider_tests::test_failed_directml_attempt_preserves_cpu_retry_builder ... ok
+test audio::stt::families::moonshine::tests::encode_moonshine_waveform_executes_real_onnx_graph_and_normalizes ... ok
+test engine::provider_tests::test_failed_cuda_registration_preserves_cpu_retry_builder ... ok
+test cudnn_driver::tests::a_cut_download_continues_from_the_bytes_there ... ok
+
+test result: ok. 63 passed; 0 failed; 9 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+     Running tests/media_integration.rs (target/release/build/onnx-engine/0da50726c17df699/out/media_integration-0da50726c17df699)
+
+running 2 tests
+test real_image_graph_signature_and_embedding_driver ... ignored, requires a real external image package with processor/tokenizer assets
+test real_installed_tts_packages_produce_nonempty_waveforms ... ignored, requires CLUAIZ_TTS_TEST_PACKAGES JSON graph paths and CLUAIZ_TTS_TEST_TEXT
+
+test result: ok. 0 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (target/release/build/plugin_testing/2bec3b1e00327e51/out/plugin_testing-2bec3b1e00327e51)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests cluaiz_agents
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests cluaiz_automation
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests cluaiz_automation_host
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests cluaiz_cep
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests cluaiz_context
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests cluaiz_core
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests cluaiz_hw
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests cluaiz_media
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests cluaiz_models
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests cluaiz_plan
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests cluaiz_runtime
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests cluaiz_security
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests cluaiz_terminal
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests llama_engine
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests onnx_engine
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: 2 targets failed:
+    `-p cluaiz-automation --lib`
+    `-p cluaiz-builder --bin cluaiz-builder`
+rc_ws 101
+   Compiling log v0.4.33
+   Compiling hashbrown v0.17.0
+   Compiling tracing-core v0.1.36
+   Compiling mio v1.2.0
+   Compiling rustix v1.1.4
+   Compiling linux-raw-sys v0.12.1
+   Compiling foldhash v0.2.0
+   Compiling object v0.37.3
+   Compiling rustls v0.23.46
+   Compiling symphonia-core v0.5.5
+   Compiling zopfli v0.8.3
+   Compiling regalloc2 v0.12.2
+   Compiling tracing v0.1.44
+   Compiling tokio v1.54.1
+   Compiling indexmap v2.14.0
+   Compiling pulley-interpreter v36.0.20
+   Compiling serde_json v1.0.150
+   Compiling symphonia-metadata v0.5.5
+   Compiling serde_yaml v0.9.34+deprecated
+   Compiling symphonia-utils-xiph v0.5.5
+   Compiling gimli v0.32.3
+   Compiling zip v9.0.5
+   Compiling cluaiz-context v0.2.0 (/home/Aryan/r104/src/context)
+   Compiling tokenizers v0.22.2
+   Compiling tokio-util v0.7.18
+   Compiling h2 v0.4.20
+   Compiling tokio-rustls v0.26.4
+   Compiling tower v0.5.3
+   Compiling cluaiz-core v0.2.0 (/home/Aryan/r104/src/engine/core)
+   Compiling tower-http v0.6.8
+   Compiling tempfile v3.27.0
+   Compiling polling v3.11.0
+   Compiling async-io v2.6.0
+   Compiling cranelift-codegen v0.123.20
+   Compiling tokio-stream v0.1.19
+   Compiling cluaiz-hw v0.2.0 (/home/Aryan/r104/src/engine/hardware)
+   Compiling hashbrown v0.16.1
+   Compiling lopdf v0.42.0
+   Compiling safetensors v0.8.0
+   Compiling hyper v1.9.0
+   Compiling symphonia-format-riff v0.5.5
+   Compiling sqlx-core v0.8.6
+   Compiling wayland-sys v0.31.11
+   Compiling hyper-util v0.1.20
+   Compiling xattr v1.6.1
+   Compiling symphonia-format-mkv v0.5.5
+   Compiling hyper-rustls v0.27.9
+   Compiling reqwest v0.12.28
+   Compiling symphonia-codec-vorbis v0.5.5
+   Compiling symphonia-format-isomp4 v0.5.5
+   Compiling symphonia-format-ogg v0.5.5
+   Compiling symphonia-bundle-flac v0.5.5
+   Compiling symphonia-bundle-mp3 v0.5.5
+   Compiling symphonia-codec-pcm v0.5.5
+   Compiling symphonia-codec-aac v0.5.5
+   Compiling symphonia-codec-adpcm v0.5.5
+   Compiling office_oxide v0.1.15
+   Compiling pdf-extract v0.12.1
+   Compiling hickory-proto v0.26.3
+   Compiling wayland-backend v0.3.17
+   Compiling tar v0.4.46
+   Compiling cluaiz-models v0.2.0 (/home/Aryan/r104/src/engine/models)
+   Compiling symphonia v0.5.5
+   Compiling ort-sys v2.0.0-rc.15
+   Compiling async-signal v0.2.14
+   Compiling schemars v1.2.3
+   Compiling time v0.3.55
+   Compiling async-process v2.5.0
+   Compiling cranelift-frontend v0.123.20
+   Compiling cranelift-native v0.123.20
+   Compiling wayland-client v0.31.15
+   Compiling wasmtime-environ v36.0.20
+   Compiling hickory-net v0.26.3
+   Compiling sqlx-postgres v0.8.6
+   Compiling hickory-resolver v0.26.3
+   Compiling bson v2.15.0
+   Compiling wasmtime-internal-cranelift v36.0.20
+   Compiling zbus v5.19.0
+   Compiling sqlx-sqlite v0.8.6
+   Compiling sqlx-mysql v0.8.6
+   Compiling ort v2.0.0-rc.15
+   Compiling wayland-protocols v0.32.13
+   Compiling wasmtime-internal-unwinder v36.0.20
+   Compiling cluaiz-plan v0.2.0 (/home/Aryan/r104/src/engine/plan)
+warning: llama-engine@0.2.0: 🔩 Found local cached llama.cpp at "/home/Aryan/r104/src/engine/llama/llama.cpp"
+warning: llama-engine@0.2.0: In file included from /home/Aryan/r104/src/engine/llama/llama.cpp/common/jinja/parser.h:4,
+warning: llama-engine@0.2.0:                  from /home/Aryan/r104/src/engine/llama/llama.cpp/common/chat.h:7,
+warning: llama-engine@0.2.0:                  from src/ffi/chat_bridge.cpp:4:
+warning: llama-engine@0.2.0: /home/Aryan/r104/src/engine/llama/llama.cpp/common/jinja/runtime.h:797:20: warning: 'std::string jinja::render_string_parts(const value_string&)' defined but not used [-Wunused-function]
+warning: llama-engine@0.2.0:   797 | static std::string render_string_parts(const value_string & parts) {
+warning: llama-engine@0.2.0:       |                    ^~~~~~~~~~~~~~~~~~~
+warning: llama-engine@0.2.0: In file included from /home/Aryan/r104/src/engine/llama/llama.cpp/common/jinja/parser.h:3:
+warning: llama-engine@0.2.0: /home/Aryan/r104/src/engine/llama/llama.cpp/common/jinja/lexer.h:49:20: warning: 'std::string jinja::type_to_string(token::type)' defined but not used [-Wunused-function]
+warning: llama-engine@0.2.0:    49 | static std::string type_to_string(token::type t) {
+warning: llama-engine@0.2.0:       |                    ^~~~~~~~~~~~~~
+warning: llama-engine@0.2.0: 🧿 [Llama-Engine] Industrial CMake Build Complete.
+   Compiling cluaiz-cep v0.2.0 (/home/Aryan/r104/src/cep)
+   Compiling async-net v2.0.0
+   Compiling memfd v0.6.6
+   Compiling object_store v0.12.5
+   Compiling wasmtime v36.0.20
+   Compiling cluaiz-security v0.2.0 (/home/Aryan/r104/src/security)
+   Compiling portable-pty v0.9.0
+   Compiling ashpd v0.11.1
+   Compiling mongodb v3.10.2
+   Compiling sqlx v0.8.6
+   Compiling axum-core v0.5.6
+   Compiling rfd v0.15.4
+   Compiling axum v0.8.9
+   Compiling cluaiz-agents v0.2.0 (/home/Aryan/r104/src/agents)
+   Compiling cluaiz-media v0.2.0 (/home/Aryan/r104/src/engine/media)
+   Compiling llama-engine v0.2.0 (/home/Aryan/r104/src/engine/llama)
+   Compiling onnx-engine v0.2.0 (/home/Aryan/r104/src/engine/onnx)
+   Compiling cluaiz-runtime v0.2.0 (/home/Aryan/r104/src/engine/runtime)
+   Compiling cluaiz-api v0.2.0 (/home/Aryan/r104/src/api)
+    Finished `release` profile [optimized] target(s) in 7m 08s
+     Running unittests src/lib.rs (target/release/build/cluaiz-api/974e2cd5e0092f08/out/cluaiz_api-974e2cd5e0092f08)
+
+running 119 tests
+test auth::tests::test_session_token_persists_in_selected_environment ... ignored, writes only in an explicitly supplied isolated CLUAIZ_HOME / CLUAIZ_MEDIA_TEST_HOME
+test auth::tests::test_constant_time_compare ... ok
+test auth::tests::test_extract_bearer_token ... ok
+test auth::tests::test_a_key_is_its_own_user_and_never_the_owner ... ok
+test cep::methods::models::tests::unload_takes_one_model_or_all ... ok
+test cep::methods::providers::tests::test_model_patch_preserves_saved_kind_and_catalogue_fields ... ok
+test cep::methods::audio::tests::test_cancellation_closes_worker_receiver_and_sets_preparation_flag ... ok
+test cep::methods::storage::tests::test_storage_missing_is_empty_and_invalid_root_is_an_error ... ok
+test cep::methods::storage::tests::test_storage_counts_actual_files_and_cleanup_results ... ok
+test cep::methods::audio::tests::test_worker_failure_or_missing_completion_is_not_success ... ok
+test cep::methods::audio::tests::test_audio_events_and_final_domain_output ... ok
+test cep::methods::system::tests::test_plan_rejects_invalid_or_unused_fields ... ok
+test cep::methods::system::tests::test_plan_overrides_apply_without_changing_saved_auto_settings ... ok
+test cep::methods::system::tests::test_chat_inputs_mark_positive_capabilities_available_without_session_state ... ok
+test handlers::audio::tests::test_unsupported_audio_options_are_errors ... ok
+test handlers::audio::tests::test_explicit_missing_model_is_not_replaced ... ok
+test handlers::chat::agent_tool::tests::asker_is_main_or_the_agent ... ok
+test handlers::chat::automations::tests::names_models_accept ... ok
+test handlers::chat::agent_tool::tests::too_deep_gets_no_tool ... ok
+test handlers::chat::live_ledger::tests::a_later_turn_of_the_same_conversation_finds_its_ledger_and_another_conversation_does_not ... ok
+test handlers::chat::context_plan::client_call_tests::a_call_the_client_sends_back_reaches_the_prompt ... ok
+test handlers::chat::preflight::media_tool_step_tests::media_step_without_loaded_tools_keeps_the_request_tools ... ok
+test handlers::chat::preflight::usage_option_tests::only_include_usage_true_asks_for_the_usage_chunk ... ok
+test handlers::chat::preflight::media_tool_step_tests::media_final_answer_offers_no_tools_even_with_loaded_ones ... ok
+test handlers::chat::preflight::media_tool_step_tests::media_step_after_load_tool_lists_the_loaded_functions ... ok
+test handlers::chat::tool_budget::tests::a_model_under_two_billion_weights_gets_the_lean_tool_set ... ok
+test handlers::chat::processing::tests::test_dropped_progress_stream_cancels_its_preflight_task ... ok
+test handlers::chat::tool_budget::tests::an_unknown_or_zero_count_never_reduces_tools ... ok
+test handlers::chat::tool_budget::tests::small_model_tools_full_turns_the_rule_off ... ok
+test handlers::chat::tool_budget::tests::the_report_names_what_was_left_out ... ok
+test handlers::chat::tool_budget::tests::two_billion_weights_and_more_keep_every_tool ... ok
+test handlers::chat::tool_budget::tests::tool_search_functions_are_the_meta_schemas ... ok
+test handlers::chat::tool_parser::tests::test_extract_clean_tool_call ... ok
+test handlers::chat::tool_parser::tests::test_extract_markdown_fenced_tool_call ... ok
+test handlers::chat::tool_parser::tests::test_guard_hides_tool_call_markup ... ok
+test handlers::chat::tool_parser::tests::test_guard_releases_text_that_is_not_a_call ... ok
+test handlers::chat::tool_parser::tests::test_no_tool_call ... ok
+test handlers::chat::tool_parser::tests::the_first_of_several_calls_is_taken_with_what_its_provider_sent ... ok
+test handlers::chat::tool_turns::tests::test_each_step_is_added_once ... ok
+test handlers::chat::tool_turns::tests::test_tool_role_detection ... ok
+test handlers::chat::turn_end::tests::no_time_and_no_tokens_give_zero_not_a_division_error ... ok
+test handlers::chat::turn_end::tests::prompt_estimate_only_when_there_is_text ... ok
+test handlers::chat::tool_turns::tests::test_templates_without_tool_role_get_a_user_tool_response ... ok
+test handlers::chat::turn_end::tests::speed_of_a_very_short_answer_uses_the_whole_time ... ok
+test handlers::chat::turn_end::tests::usage_has_the_openai_fields_and_totals ... ok
+test handlers::chat::turn_end::tests::usage_reports_mtp_for_the_last_generation_when_it_drafted ... ok
+test handlers::chat::types::openai_field_tests::approval_mode_tightens_and_names_the_field ... ok
+test handlers::chat::types::openai_field_tests::fields_an_installed_model_cannot_honour_are_named ... ok
+test handlers::chat::types::openai_field_tests::max_completion_tokens_is_the_answer_limit_unless_max_tokens_is_sent ... ok
+test handlers::chat::types::openai_field_tests::logit_bias_takes_token_ids_and_openai_range ... ok
+test handlers::chat::types::openai_field_tests::tool_choice_takes_openai_forms ... ok
+test handlers::chat::types::openai_field_tests::stop_takes_a_string_or_a_list ... ok
+test handlers::embeddings::tests::test_requests_reject_empty_batches_audio_and_unsupported_encoding ... ok
+test handlers::metrics::tests::every_metric_has_help_type_and_a_value ... ok
+test handlers::ollama::tests::keep_alive_numbers_are_seconds_in_ollama ... ok
+test handlers::ollama::tests::an_ollama_chat_becomes_the_openai_request ... ok
+test handlers::ollama::tests::a_generate_prompt_is_one_user_turn_after_the_system_text ... ok
+test handlers::ollama::tests::the_openai_reply_becomes_ollamas_final_object ... ok
+test providers::anthropic::tests::an_image_is_a_base64_block_and_a_lone_answer_gets_a_user_turn_first ... ok
+test providers::anthropic::tests::the_conversation_becomes_messages_with_tool_use_and_results ... ok
+test providers::anthropic::tests::the_request_has_what_claude_takes ... ok
+test providers::aws::tests::a_profile_is_read_from_the_credentials_file ... ok
+test providers::aws::tests::paths_are_encoded_twice_and_queries_once ... ok
+test providers::azure::tests::a_service_principal_asks_for_the_cognitive_services_scope ... ok
+test providers::aws::tests::signatures_match_the_aws_test_suite ... ok
+test providers::azure::tests::the_cli_token_and_its_end_are_read ... ok
+test providers::compat::tests::known_providers_are_told_from_the_url ... ok
+test providers::compat::tests::providers_json_wins_over_the_url ... ok
+test providers::errors::tests::a_model_that_cannot_stop_thinking_is_known ... ok
+test providers::errors::tests::a_refused_call_is_passed_on_to_the_engine ... ok
+test providers::errors::tests::a_refused_optional_field_is_named ... ok
+test providers::errors::tests::each_failure_has_its_kind ... ok
+test handlers::chat::project::tests::a_tool_call_on_a_project_file_brings_its_glob_rules_once ... ok
+test providers::errors::tests::errors_name_the_cause_and_never_the_key ... ok
+test providers::google::tests::form_values_are_encoded ... ok
+test providers::history::tests::nine_character_ids_are_stable_and_distinct ... ok
+test providers::history::tests::each_provider_gets_the_conversation_in_its_own_rules ... ok
+test providers::history::tests::the_oldest_turn_goes_and_the_system_prompt_and_last_turn_stay ... ok
+test providers::http::tests::each_provider_gets_its_key_its_way ... ok
+test providers::media::gemini_speech::tests::test_gemini_no_audio_reason_names_finish_reason_and_text ... ok
+test providers::media::gemini_speech::tests::test_gemini_pcm_response_becomes_wav ... ok
+test providers::media::gemini_speech::tests::test_gemini_speech_endpoint_uses_official_host_only ... ok
+test providers::media::speech::tests::a_streamed_wav_gets_its_real_sizes ... ok
+test providers::media::transcription::tests::a_transcription_request_is_multipart_with_the_audio_last ... ok
+test providers::models::tests::context_sizes_are_read_from_each_providers_field ... ok
+test providers::google::tests::a_service_account_signs_a_token_request_that_verifies ... ok
+test providers::request::tests::every_form_of_thinking_off_can_be_taken_out_again ... ok
+test providers::request::tests::samplers_limit_and_the_requests_own_fields ... ok
+test providers::retry::tests::waits_follow_the_kind_and_the_providers_word ... ok
+test providers::request::tests::thinking_on_off_and_its_level_reach_each_provider_in_its_own_fields ... ok
+test providers::stream::tests::a_character_split_between_chunks_arrives_whole ... ok
+test providers::stream::tests::gemini_thinking_is_taken_out_of_the_answer_with_or_without_tags ... ok
+test providers::tests::a_claude_error_event_is_an_error ... ok
+test providers::stream::tests::streamed_calls_are_put_together_as_each_provider_sends_them ... ok
+test providers::tests::an_empty_answer_is_seen_as_empty ... ok
+test providers::tests::an_error_after_the_start_is_an_error ... ok
+test providers::tests::claude_thinking_text_and_calls_with_the_signature_kept ... ok
+test providers::tests::claude_gets_its_thinking_block_back_before_its_calls ... ok
+test providers::tests::deepseek_reasoning_content_is_thinking ... ok
+test providers::tests::every_fixture_says_where_it_comes_from ... ok
+test providers::tests::gemini_call_after_thinking ... ok
+test providers::tests::gemini_parallel_calls_stay_two_and_the_first_keeps_its_signature ... ok
+test providers::tests::gemini_thoughts_are_thinking_and_the_rest_is_the_answer ... ok
+test providers::tests::mistral_two_whole_calls_in_one_event ... ok
+test providers::tests::groq_thinking_field_then_a_call ... ok
+test providers::tests::openai_call_arguments_in_pieces ... ok
+test providers::tests::openrouter_comments_are_skipped_and_reasoning_is_thinking ... ok
+test providers::tests::think_tags_in_the_text_are_thinking_even_when_cut ... ok
+test providers::tests::urls_and_formats_of_each_platform ... ok
+test routes::tests::test_inline_body_bytes_accounts_for_base64_padding_and_overflow ... ok
+test utils::tests::keep_alive_takes_minutes_or_ollama_durations ... ok
+test cep::methods::models::tests::unload_with_nothing_loaded_lists_nothing ... ok
+test providers::http::tests::headers_carry_the_key_the_version_and_the_files_own ... ok
+test utils::tests::test_standard_relative_missing_and_inline_sources_share_one_boundary ... ok
+test utils::tests::test_standard_local_source_uses_owner_and_shared_canonical_path ... ok
+test providers::aws::tests::a_bedrock_request_is_signed_for_its_region_and_service ... ok
+test handlers::chat::admission::tests::a_full_queue_and_a_long_wait_are_busy ... ok
+test handlers::chat::admission::tests::an_org_limit_leaves_room_for_others ... ok
+test handlers::chat::admission::tests::another_org_goes_next_even_behind_many_turns ... ok
+
+test result: ok. 118 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.13s
+
+rc_api_lib 0

@@ -1,0 +1,40 @@
+== 2026-12-05T10:26:18Z machine
+== 2026-12-05T10:26:18Z official llama.cpp
+official llama.cpp 58bd04a 2026-12-01 hexagon : fix F8_E4M3 INF scale handling in matmul epilogue (#33497)
+version: 1.1.0-dev (build 1, commit 58bd04a)
+cluaiz 0.2.0 (alpha)
+== 2026-12-05T10:26:19Z model and homes
+model /home/Aryan/r104/base4/models/chat/qwen4-35b-a3b-gguf-UD-IQ4_XS/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf on nvme0n1p1
+24K	/home/Aryan/r104/homes4b/base
+== 2026-12-05T10:26:19Z VRAM hog
+0 MiB
+10:26:19 free 21.90 GB, took 13.90 GB, rc 0
+== 2026-12-05T10:26:39Z plans
+default plan:
+║   • llama.cpp       : n_gpu_layers = -1 | n_cpu_moe = 41 | n_ctx = 16384 | KV Kv16 | offload_kqv = 1 | op_offload = 1
+║   • MoE cache       : 4.17 GB in VRAM for the experts in RAM | CPU share of the misses 0.9 (moe_cache_size / moe_cache_cpu_share)
+║   • CPU only         [FITS]     VRAM  0.00 GB | RAM 30.70 GB | weights 29.83 + KV 0.41 + logits 0.47 = 30.70 GB in RAM; 2.15 GB over the RAM limit is read from disk when used (mmap)
+2026-12-05T10:28:21.147175Z DEBUG [llama.cpp] impl:      CUDA0 MoE cache size =  4267.25 MiB for 16640.00 MiB of host experts, 90% of the misses on the CPU
+forced-cache plan:
+║   • llama.cpp       : n_gpu_layers = -1 | n_cpu_moe = 41 | n_ctx = 16384 | KV Kv16 | offload_kqv = 1 | op_offload = 1
+║   • MoE cache       : 4.17 GB in VRAM for the experts in RAM | CPU share of the misses 0.9 (moe_cache_size / moe_cache_cpu_share)
+║   • CPU only         [FITS]     VRAM  0.00 GB | RAM 30.70 GB | weights 29.83 + KV 0.41 + logits 0.47 = 30.70 GB in RAM; 2.15 GB over the RAM limit is read from disk when used (mmap)
+2026-12-05T10:30:35.235481Z DEBUG [llama.cpp] impl:      CUDA0 MoE cache size =  4267.25 MiB for 16640.00 MiB of host experts, 90% of the misses on the CPU
+KV f16, n_ctx 16384, default placement: n_gpu_layers = -1 | n_cpu_moe = 41
+== 2026-12-05T10:31:07Z configs: C-auto-serve C-auto
+== 2026-12-05T10:31:07Z r1_C-auto-serve
+pkill: killing pid 30840 failed: Operation not permitted
+rc 0, major faults 25600, read 50609 MiB from disk, 265 s
+== 2026-12-05T10:35:34Z r1_C-auto
+rc 0, major faults 14185, read 34380 MiB from disk, 182 s
+== 2026-12-05T10:38:37Z r2_C-auto
+rc 0, major faults 14405, read 34386 MiB from disk, 182 s
+== 2026-12-05T10:41:40Z r2_C-auto-serve
+pkill: killing pid 37696 failed: Operation not permitted
+rc 0, major faults 25681, read 50635 MiB from disk, 265 s
+== 2026-12-05T10:46:07Z r3_C-auto-serve
+pkill: killing pid 40587 failed: Operation not permitted
+rc 0, major faults 25462, read 50486 MiB from disk, 265 s
+== 2026-12-05T10:50:33Z r3_C-auto
+rc 0, major faults 14146, read 33953 MiB from disk, 180 s
+== 2026-12-05T10:53:34Z all done

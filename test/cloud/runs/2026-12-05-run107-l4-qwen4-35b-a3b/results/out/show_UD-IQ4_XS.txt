@@ -1,0 +1,60 @@
+MODEL
+  ID            Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf
+  Name          Qwen4-35B-A3B
+  Parameters    256x23B
+  Type          MoE (qwen4exp): 256 experts, 8 active per token
+  Layers        41 blocks | embedding 2048 | heads 16 (KV 2)
+  Context max   1,048,576 tokens
+  File          32.04 GB (as Hugging Face counts it) | /home/Aryan/r104/models/UD-IQ4_XS/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf
+  Parts         attention and shared 2.01 GB | experts 16.77 GB (0.41 GB per block)
+  Supports      text yes | image no | audio no | tools yes | thinking yes (<think> ... </think>)
+
+THIS MACHINE NOW
+  GPU   NVIDIA L4 | 22.49 GB, free 22.08 GB
+  RAM   31.35 GB, free 30.11 GB
+  CPU   Intel(R) Xeon(R) CPU @ 2.20GHz | 4 cores, 8 threads
+
+YOUR SETTINGS (the ones that change the plan)
+  Context          Auto
+  KV cache         Auto (F16 first, then Q8_0)
+  GPU layers       Auto
+
+PLAN: Full GPU
+
+  GPU: NVIDIA L4 (22.49 GB card)
+    Free right now                                               22.08 GB
+    Kept free for the desktop and other apps                  -   1.00 GB
+      1024 MiB rule, model not measured on this machine yet
+    Cluaiz may use                                               21.08 GB
+
+    What goes on the GPU
+      Weights: all 41 blocks, output head                        18.77 GB
+      Chat memory (KV cache) for 16,384 tokens                    0.41 GB
+      Working space llama.cpp needs for its calculations          0.47 GB
+      Total                                                      19.65 GB   fits (1.43 GB left)
+
+  RAM: 31.35 GB
+    Free right now                                               30.11 GB
+    Kept free for the OS and other apps                       -   1.57 GB
+    Cluaiz may use                                               28.55 GB
+
+    What goes in RAM
+      Weights: input embeddings                                  11.05 GB
+      Total                                                      11.05 GB   fits (17.49 GB left)
+
+  SSD: not used
+
+  In one line
+    GPU: all 41 blocks, output head + KV   RAM: input embeddings
+
+  Context     16,384 tokens (Auto: 16384 tokens, KV Kv16, buffer 1.00 GB)
+  KV cache    F16, on the GPU, 0.41 GB
+  llama.cpp   -ngl -1 -c 16384 -ctk f16 -ctv f16
+  Speed       not measured (chosen by rule order; `cluaiz bench --placements` measures it)
+
+OTHER WAYS IT COULD RUN
+  MoE split            yes  GPU 19.65 GB, RAM 11.05 GB | not measured
+  GPU + RAM split      yes  40/41 blocks on GPU | GPU 19.20 GB, RAM 11.50 GB | not measured
+  CPU only             yes  RAM 30.70 GB | 2.16 GB from SSD | not measured
+
+Memory in GB of 1024^3 bytes, as the OS reports RAM and VRAM; file size as Hugging Face counts it

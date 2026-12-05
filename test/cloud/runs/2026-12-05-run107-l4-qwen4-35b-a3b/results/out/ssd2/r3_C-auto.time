@@ -1,0 +1,23 @@
+	Command being timed: "/home/Aryan/r104/src/target/release/cluaiz bench qwen4-35b-a3b-gguf-UD-IQ4_XS --flash-attn auto -t 4 -p 512 -n 128,400 -r 1 -vv"
+	User time (seconds): 65.33
+	System time (seconds): 23.09
+	Percent of CPU this job got: 49%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 2:59.90
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 12839080
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 13778
+	Minor (reclaiming a frame) page faults: 795380
+	Voluntary context switches: 137072
+	Involuntary context switches: 11665
+	Swaps: 0
+	File system inputs: 69514856
+	File system outputs: 504
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0

@@ -1,0 +1,38 @@
+== 2026-12-05T09:56:34Z machine
+== 2026-12-05T09:56:34Z official llama.cpp
+official llama.cpp 58bd04a 2026-12-01 hexagon : fix F8_E4M3 INF scale handling in matmul epilogue (#33497)
+version: 1.1.0-dev (build 1, commit 58bd04a)
+cluaiz 0.2.0 (alpha)
+== 2026-12-05T09:56:35Z model and homes
+model /home/Aryan/r89/base/models/chat/qwen3-30b-a3b-instruct-2507-gguf-Q4_K_M/Qwen3-30B-A3B-Instruct-2507-Q4_K_M.gguf on nvme0n1p1
+16K	/home/Aryan/r104/homesA2/base
+== 2026-12-05T09:56:35Z VRAM hog
+0 MiB
+09:56:35 free 21.90 GB, took 13.90 GB, rc 0
+== 2026-12-05T09:56:55Z plans
+default plan:
+║   • llama.cpp       : n_gpu_layers = -1 | n_cpu_moe = 48 | n_ctx = 16384 | KV Kv16 | offload_kqv = 1 | op_offload = 1
+║   • MoE cache       : 4.44 GB in VRAM for the experts in RAM | CPU share of the misses 0.8 (moe_cache_size / moe_cache_cpu_share)
+2026-12-05T09:58:27.959407Z DEBUG [llama.cpp] impl:      CUDA0 MoE cache size =  4544.65 MiB for 16740.00 MiB of host experts, 80% of the misses on the CPU
+forced-cache plan:
+║   • llama.cpp       : n_gpu_layers = -1 | n_cpu_moe = 48 | n_ctx = 16384 | KV Kv16 | offload_kqv = 1 | op_offload = 1
+║   • MoE cache       : 4.44 GB in VRAM for the experts in RAM | CPU share of the misses 0.8 (moe_cache_size / moe_cache_cpu_share)
+2026-12-05T10:00:31.569988Z DEBUG [llama.cpp] impl:      CUDA0 MoE cache size =  4544.65 MiB for 16740.00 MiB of host experts, 80% of the misses on the CPU
+KV f16, n_ctx 16384, default placement: n_gpu_layers = -1 | n_cpu_moe = 48
+== 2026-12-05T10:01:02Z configs: C-auto-serve C-auto
+== 2026-12-05T10:01:02Z r1_C-auto-serve
+pkill: killing pid 14570 failed: Operation not permitted
+rc 0, major faults 22915, read 52522 MiB from disk, 276 s
+== 2026-12-05T10:05:39Z r1_C-auto
+rc 0, major faults 54958, read 42141 MiB from disk, 226 s
+== 2026-12-05T10:09:27Z r2_C-auto
+rc 0, major faults 55190, read 42186 MiB from disk, 227 s
+== 2026-12-05T10:13:15Z r2_C-auto-serve
+pkill: killing pid 22203 failed: Operation not permitted
+rc 0, major faults 23009, read 52432 MiB from disk, 276 s
+== 2026-12-05T10:17:52Z r3_C-auto-serve
+pkill: killing pid 25103 failed: Operation not permitted
+rc 0, major faults 22733, read 52469 MiB from disk, 276 s
+== 2026-12-05T10:22:29Z r3_C-auto
+rc 0, major faults 55353, read 42316 MiB from disk, 227 s
+== 2026-12-05T10:26:18Z all done

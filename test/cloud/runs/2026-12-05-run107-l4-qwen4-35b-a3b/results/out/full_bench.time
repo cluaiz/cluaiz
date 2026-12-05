@@ -1,0 +1,23 @@
+	Command being timed: "/home/Aryan/r104/src/target/release/cluaiz bench /home/Aryan/r104/models/UD-IQ2_XXS/Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf -p 512,2048 -n 128 -r 3 -v"
+	User time (seconds): 12.61
+	System time (seconds): 7.71
+	Percent of CPU this job got: 19%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 1:43.98
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 12124120
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 2308
+	Minor (reclaiming a frame) page faults: 523874
+	Voluntary context switches: 66215
+	Involuntary context switches: 158
+	Swaps: 0
+	File system inputs: 25382624
+	File system outputs: 200
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0

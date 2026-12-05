@@ -1,0 +1,5 @@
+total 16
+drwxr-xr-x 2 Aryan Aryan 4096 Dec  5 09:33 .
+drwxr-xr-x 3 Aryan Aryan 4096 Dec  5 09:33 ..
+lrwxrwxrwx 1 Aryan Aryan   77 Dec  5 09:33 Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf -> /home/Aryan/r104/models/UD-IQ4_XS/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf
+lrwxrwxrwx 1 Aryan Aryan   77 Dec  5 09:33 Qwen4-35B-A3B-UD-IQ4_XS-00002-of-00002.gguf -> /home/Aryan/r104/models/UD-IQ4_XS/Qwen4-35B-A3B-UD-IQ4_XS-00002-of-00002.gguf
