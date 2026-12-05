@@ -1,0 +1,13 @@
+Linux cluaiz-32gb 6.12.118+deb13-cloud-amd64 #1 SMP PREEMPT_DYNAMIC Debian 6.12.118-1 (2026-11-20) x86_64 GNU/Linux
+8
+               total        used        free      shared  buff/cache   available
+Mem:           32099        1214         511          14       30730       30885
+Swap:              0           0           0
+name, memory.total [MiB], driver_version
+NVIDIA L4, 23034 MiB, 620.70.06
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/nvme0n1p1  227G  187G   31G  86% /
+cluaiz 0.2.0 (alpha)
+329b030dc81a188aeedd4842adcfbc011d579cbbf590eeeb8a6174ff2d2866df  cluaiz-0.2.0-linux-x64-cudart12.tar.gz
+42fad9cae434af294d1d6aebb4443a1f11ddf1fd6eae093d5e6de86a9ec8c60d  cluaiz-0.2.0-linux-x64-llama-cuda12.tar.gz
+ec3d75e3ab0bf60b02c30e67e9fc38359e776ae67f0511a1ea5a10c1511c7867  cluaiz-0.2.0-linux-x64.tar.gz

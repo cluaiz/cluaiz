@@ -1,0 +1,55 @@
+2026-12-05T03:42:39.260813Z  INFO 🛠️ Initializing Tools Engine (Registry & Governance)...
+2026-12-05T03:42:39.299595Z  INFO ⚡ NVIDIA GPU hardware acceleration verified.
+2026-12-05T03:42:39.299750Z  INFO NVIDIA CUDA + cuDNN 9 runtime libraries not installed yet; ONNX models run without CUDA until they are (run `cluaiz calibrate` to install them now)
+2026-12-05T03:42:39.518608Z  INFO 🧩 [Llama-Engine] Backends loaded; GPU offload available
+2026-12-05T03:42:39.973347Z ERROR [llama.cpp] llama_model_load: error loading model: error loading model vocabulary: unknown pre-tokenizer type: 'qwen4'
+2026-12-05T03:42:39.973361Z ERROR [llama.cpp] llama_model_load_from_file_impl: failed to load model
+2026-12-05T03:42:39.979159Z  WARN ⚠️ [EngineHost] llama.cpp dry run failed (llama.cpp could not project the memory of /home/Aryan/r104/models/UD-IQ2_XXS/Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf); the estimate is kept
+2026-12-05T03:42:39.999787Z  INFO 
+╔════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╗
+║                                           CLUAIZ RESOURCE EXECUTION PLAN                                           ║
+╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ [MODEL]
+║   • Model ID        : Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf
+║   • Architecture    : qwen4exp | 41 layers | heads 16 | KV heads 2 | head size K 256 / V 256 | 256 experts, 8 active | experts 9.09 GB | hybrid: 11 attention layers with a KV cache, 30 linear-attention layers with a 2.2 MB state
+║   • Weights         : file 11.88 GB (as Hugging Face counts it) | input embeddings 0.27 GB (always CPU) | output head 0.33 GB | vocab 248320
+╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ [CONTEXT]
+║   • Native limit    : 1048576 tokens
+║   • Active context  : 16384 tokens, KV Kv16 (Auto: 16384 tokens, KV Kv16, buffer 1.00 GB)
+╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ [HARDWARE]
+║   • GPU             : NVIDIA L4 | free 21.90 of 22.49 GB | buffer kept free 1.00 GB (1024 MiB rule, model not measured on this machine yet)
+║   • RAM             : free 29.92 of 31.35 GB | Cluaiz may use 28.46 GB
+╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ [PLACEMENT]
+║   • Mode            : Full GPU
+║   • llama.cpp       : n_gpu_layers = -1 | n_cpu_moe = 0 | n_ctx = 16384 | KV Kv16 | offload_kqv = 1 | op_offload = 1
+║   • Blocks          : 41 on GPU, 0 in RAM (of 41)
+║   • VRAM            : 11.66 GB (weights + KV 0.41 + logits)
+║   • RAM             : 0.27 GB (incl. KV 0.00)
+║   • Reason         : Full GPU: weights 10.78 + KV 0.41 + buffers 0.47 = 11.66 GB vs usable VRAM 21.08 GB
+║   • Speed           : not measured (chosen by rule order; cluaiz bench --placements measures it)
+╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ [CANDIDATES]
+║   • Full GPU         [FITS]     VRAM 11.66 GB | RAM  0.27 GB | weights 10.78 + KV 0.41 + buffers 0.47 = 11.66 GB vs usable VRAM 21.08 GB
+║   • MoE split        [FITS]     VRAM 11.66 GB | RAM  0.27 GB | attention/shared 1.69 + KV 0.41 + buffers 0.47 on GPU, experts of 0 / 41 layers in RAM (0.00 GB)
+║   • GPU + RAM split  [FITS]     VRAM 11.43 GB | RAM  0.50 GB | 40 / 41 blocks + output head on GPU (11.43 GB), 1 blocks in RAM
+║   • CPU only         [FITS]     VRAM  0.00 GB | RAM 11.93 GB | weights 11.05 + KV 0.41 + logits 0.47 = 11.93 GB in RAM
+╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ [SETTINGS]
+║   • batch 512 / ubatch 512 | threads 4 / batch 4 | flash attention Auto | KV setting Auto -> used Kv16 | mmap true
+╚════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╝
+
+2026-12-05T03:42:40.000086Z  INFO 🔮 [MTP] Auto: on with the per-answer guard (no measurement for this placement)
+2026-12-05T03:42:40.000236Z  INFO 📊 [Native-Llama] FFI Parameters: n_gpu_layers = -1, load_mode = 1, n_threads = 4, n_threads_batch = 4
+2026-12-05T03:42:40.000242Z  INFO 🧬 [Native-Llama] Loading model: /home/Aryan/r104/models/UD-IQ2_XXS/Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf | ctx: 16384 tokens
+2026-12-05T03:42:40.191299Z ERROR [llama.cpp] llama_model_load: error loading model: error loading model vocabulary: unknown pre-tokenizer type: 'qwen4'
+2026-12-05T03:42:40.191310Z ERROR [llama.cpp] llama_model_load_from_file_impl: failed to load model
+2026-12-05T03:42:40.191460Z  WARN ⚠️ [Native-Llama] Model Load Failed on GPU. Falling back to CPU-only...
+2026-12-05T03:42:40.375893Z ERROR [llama.cpp] llama_model_load: error loading model: error loading model vocabulary: unknown pre-tokenizer type: 'qwen4'
+2026-12-05T03:42:40.375906Z ERROR [llama.cpp] llama_model_load_from_file_impl: failed to load model
+2026-12-05T03:42:40.376061Z  WARN ⚠️ [Native-Llama] Model Load Failed with mmap. Falling back to RAM allocation (use_mmap = false)...
+2026-12-05T03:42:40.564105Z ERROR [llama.cpp] llama_model_load: error loading model: error loading model vocabulary: unknown pre-tokenizer type: 'qwen4'
+2026-12-05T03:42:40.564142Z ERROR [llama.cpp] llama_model_load_from_file_impl: failed to load model
+error: bench: llama.cpp could not load the model (GpuOnly, -1 GPU layers, n_cpu_moe 0, 16384 tokens: Model Load Failure: llama_model_load_from_file_impl: failed to load model); this is not a lack of memory, so no smaller placement was tried
