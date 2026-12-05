@@ -650,7 +650,16 @@ impl GgufProber {
         let mut token_embd_bytes = 0u64;
         let mut has_output_weight = false;
         let mut vocab_size = 0u32;
-        for t in &header.tensors {
+        // A gguf-split set: llama.cpp loads every file of the set (llama-model-loader.cpp, `files`), so
+        // the weights and the size are the sum over all of them. Qwen4-35B-A3B keeps its 11.5 GB n-gram
+        // table (`per_layer_token_embd.weight`) alone in file 2; counting file 1 only hid it (run 104)
+        let mut file_size_bytes = std::fs::metadata(path)?.len();
+        let mut other_parts: Vec<GgufHeader> = Vec::new();
+        for part in Self::split_siblings(path) {
+            file_size_bytes += std::fs::metadata(&part)?.len();
+            other_parts.push(Self::read_header(&part)?);
+        }
+        for t in header.tensors.iter().chain(other_parts.iter().flat_map(|h| h.tensors.iter())) {
             weights.total += t.size_bytes;
             let block = t
                 .name
@@ -704,10 +713,24 @@ impl GgufProber {
             recurrent_state_bytes,
             expert_count: get_u32("expert_count"),
             expert_used_count: get_u32("expert_used_count"),
-            file_size_bytes: std::fs::metadata(path)?.len(),
+            file_size_bytes,
             vocab_size,
             weights,
         })
+    }
+
+    /// The other files of the gguf-split set `path` belongs to (`<prefix>-NNNNN-of-NNNNN.gguf`, the
+    /// name llama.cpp's `llama_split_path` builds), in index order; empty for a single file. A missing
+    /// part is an error later in llama.cpp too, so it is an error here, not a smaller model.
+    pub fn split_siblings(path: &Path) -> Vec<PathBuf> {
+        let Some(name) = path.file_name().and_then(|n| n.to_str()) else { return Vec::new() };
+        let Some((_, index, count)) = crate::taxonomy::UniversalQuantization::gguf_split(name) else { return Vec::new() };
+        // "-00001-of-00002.gguf" is 20 bytes; the prefix keeps its own spelling
+        let Some(prefix) = name.get(..name.len().saturating_sub(20)) else { return Vec::new() };
+        (1..=count)
+            .filter(|i| *i != index)
+            .map(|i| path.with_file_name(format!("{prefix}-{i:05}-of-{count:05}.gguf")))
+            .collect()
     }
 
     /// Routed-expert tensors, same match as llama.cpp `LLM_FFN_EXPS_REGEX` (`.ffn_(up|down|gate|gate_up)_(ch|)exps`).
@@ -782,6 +805,22 @@ mod tests {
         let header = GgufHeader { tensors: vec![tensor(vec![2048, 50304]), tensor(vec![2048]), tensor(vec![4, 3, 2])], ..Default::default() };
         assert_eq!(header.parameter_count(), 2048 * 50304 + 2048 + 24);
         assert_eq!(GgufHeader::default().parameter_count(), 0);
+    }
+
+    #[test]
+    fn split_siblings_are_the_other_files_of_the_set_in_their_own_spelling() {
+        let p = Path::new("/m/UD-IQ2_XXS/Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf");
+        assert_eq!(
+            GgufProber::split_siblings(p),
+            vec![PathBuf::from("/m/UD-IQ2_XXS/Qwen4-35B-A3B-UD-IQ2_XXS-00002-of-00002.gguf")]
+        );
+        let p3 = Path::new("/m/BF16-00002-of-00003.gguf");
+        assert_eq!(
+            GgufProber::split_siblings(p3),
+            vec![PathBuf::from("/m/BF16-00001-of-00003.gguf"), PathBuf::from("/m/BF16-00003-of-00003.gguf")]
+        );
+        assert!(GgufProber::split_siblings(Path::new("/m/model-Q4_K_M.gguf")).is_empty());
+        assert!(GgufProber::split_siblings(Path::new("/m/model-00001-of-00001.gguf")).is_empty());
     }
 
     #[test]
