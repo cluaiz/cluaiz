@@ -46,6 +46,23 @@ Below: every current run of this test type, newest first, in full.
 
 <a id="run-89"></a>
 
+## Run 107 (2026-12-05)
+
+Qwen4-35B-A3B (`unsloth/Qwen4-35B-A3B-GGUF`), Engine `main` with the llama.cpp fork synced to upstream `b13004`,
+GCP `g2-standard-8` (L4, 8 vCPU, 32 GB RAM, balanced persistent disk). Every quant is two files; the second holds
+only the 11.5 GB per-layer n-gram table, which the planner keeps in RAM. Median of 3, one load per round, greedy.
+
+| Setup | code | chat | list | long | `cluaiz bench` tg128 |
+|---|---|---|---|---|---|
+| UD-IQ4_XS (32 GB of files), whole model on the GPU (19.65 GB) + table in RAM, MTP on | 78.51 | 64.14 | 88.04 | 68.78 | 61.50 |
+| UD-IQ2_XXS (23.4 GB of files), whole model on the GPU (11.66 GB) + table in RAM, MTP on | 80.68 | 65.01 | 95.91 | 75.21 | 67.88 |
+| UD-IQ4_XS, 8 GB VRAM free, 12 GB RAM cgroup, page cache dropped (run 89's limits), MTP off | 9.82 | 26.67 | 22.58 | 24.13 | 25.01 |
+
+With 8 GB of VRAM the planner kept the experts of 41 layers in RAM with a 4,267 MiB MoE cache in VRAM (90% of the
+misses on the CPU) and expert prefetch on; each serve round read about 50 GB from the disk. First token on the
+short prompts: 0.13-0.26 s on the GPU, 4.7-14.0 s with the limits.
+Full report, raw logs, scripts and power log: `test/cloud/runs/2026-12-05-run107-l4-qwen4-35b-a3b/`.
+
 ## Run 89 (2026-12-02)
 
 Released Engine 0.2.0 (`cluaiz-0.2.0-linux-x64` with the CUDA 12 packs, SHA256 checked) against official
@@ -741,6 +758,7 @@ Logs, raw results and scripts: [`test/cloud/runs/2026-11-15-run13-moe-cache/`](.
 
 | Run | Folder |
 |---|---|
+| 107 | [`2026-12-05-run107-l4-qwen4-35b-a3b`](../cloud/runs/2026-12-05-run107-l4-qwen4-35b-a3b/) |
 | 89 | [`2026-12-02-run89-l4-qwen3-30b-moe-ssd`](../cloud/runs/2026-12-02-run89-l4-qwen3-30b-moe-ssd/) |
 | 48 | [`2026-11-23-run48-l4-fair-baselines`](../cloud/runs/2026-11-23-run48-l4-fair-baselines/) |
 | 75 | [`2026-11-25-run75-pp2048-followup`](../cloud/runs/2026-11-25-run75-pp2048-followup/) |

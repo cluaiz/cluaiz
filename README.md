@@ -49,6 +49,9 @@ what you build.
   8 GB VRAM free and a 12 GB RAM limit: Cluaiz generated 19.8-25.1 tokens/s on chat and long prompts with its MoE
   cache and expert prefetch, against 9.1-11.0 for llama.cpp at its defaults (about 2.2x) and 15.9-20.7 for llama.cpp
   with its own MoE cache ([SSD streaming benchmark](test/benchmarks/ssd-streaming-moe.md)).
+- **Qwen4-35B-A3B on one 24 GB GPU.** UD-IQ4_XS (32 GB of files) on an L4: 64-88 tokens/s on the code, chat, list
+  and long prompts with the model on the GPU and its 11 GB n-gram table in RAM; with 8 GB VRAM free and a 12 GB RAM
+  limit, 9.8-26.7 tokens/s streamed from the disk ([run 107](test/benchmarks/ssd-streaming-moe.md#run-107-2026-12-05)).
 - **One engine for chat, voice, vision and embeddings.** Chat, vision, speech, transcription and embeddings share one process, one
   model store and one API, so an app does not wire up a separate server for each.
 - **Works with what you already use.** Any OpenAI client can point at Cluaiz, and MCP clients such as Claude
