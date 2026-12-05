@@ -34,6 +34,7 @@ object_store = { version = "0.12", features = ["aws", "gcp", "azure"] }
 futures = "0.3"
 url = "2"
 base64 = "0.22"
+half = "2"
 
 [target.'cfg(windows)'.dependencies]
 # Job objects: an MCP server and the processes it starts end with the Engine. Authorization, Isolation,

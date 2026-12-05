@@ -20,6 +20,7 @@ pub mod app_index;
 pub mod app_messages;
 pub mod backends;
 pub mod directory;
+pub mod embeddings;
 pub mod events;
 pub mod external;
 pub mod notes;

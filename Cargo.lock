@@ -925,6 +925,7 @@ dependencies = [
  "cluaiz-security",
  "futures",
  "glob",
+ "half",
  "mongodb",
  "object_store",
  "once_cell",

@@ -135,6 +135,7 @@ Details are in `backends/` under [Files](#files).
 | `transcript.rs` | `ClientMessage`, `Logged`, `message_key`, `transcript`, `diff`, `Change`, `changes`, `change_events` |
 | `external.rs` | `MemStore`, `register_external`, `forget_external`, `is_external`, `mem_store`, `store_for(session)` |
 | `notes.rs` | `Note`, `Extra`, `NoteStore`, `KINDS` (`preference`, `fact`, `person`, `instruction`, `other`), `FACT_PREFIX`, `normalize_id`, `word_overlap`, `same_subject`, `similar`, `SIMILAR_WORDS` (1/3) |
+| `embeddings.rs` | event kind `embedding` (`KIND`), `Source` (`chat`, `summary`, `tool`, `note`, `fact`, `agent`, `document`), `Settings` / `SourceSettings`, `Encoding` (`f16b64`, `f32b64`), `encode`, `decode`, `normalise`, `chunks`, `embeddable`, `pending`, `Job`, `Index`, `Filter`, `Hit`, `search` |
 | `vectors.rs` | `VectorStore`, `model_key`, `text_hash`, `cosine`, `forget_model` |
 | `records.rs` | `REDACTED`, `call_json`, `files_touched`, `redact`, `redact_call` |
 | `backends/` | `Backend`, `Generic`, `BlobStore`, `WithAssets`, `copy_session`, `block`; `sql::SqlBackend`, `document::DocumentBackend`, `plugin::PluginBackend`, `objects::ObjectBlobs`, `mirror::Mirror`, `outbox::Outbox`, `config::{StorageConfig, StoreSpec, Rule, chain_for, set_route, route_of, sync_status, sync_now}` |
@@ -232,6 +233,19 @@ Dependencies: `serde_json`, `zstd`, `sha2`, `chrono`, `cluaiz_core` (home folder
   - **Logic:** What a tool call touched (`files_touched`) and the call with secrets replaced by
     `[redacted]` before it is logged.
 
+- `embeddings.rs`:
+  - **Logic:** A vector is an event of kind `embedding` in the session's own log, appended after the
+    event it embeds through the same `EventStore`, so every store (file, SQL, Mongo, objects, plugin)
+    keeps vectors with no code of its own. Fields: `target`, `chunk`, `chunks`, `source`, `model`
+    (`vectors::model_key`), `dims`, `hash`, `enc`, `vec`; author `{"agent": "embedder", "model": <key>}`.
+    `pending` lists the live texts without a vector of the model their source uses (a changed text
+    is embedded again); `Index::build` keeps the newest vector per (target, chunk) of one model key
+    and leaves out targets named by a later `supersedes` or `retracts`; `search` ranks by cosine,
+    only within one model key, filtered by source.
+  - **Settings (defaults):** `enabled` true, `model` "auto", every source on except `tool`, a
+    per-source `model`, `chunk_chars` 2,000, `overlap_chars` 200, `batch` 16, `per_minute` 600,
+    `idle_seconds` 5, `device` "cpu", `max_ram_mb` 256, `encoding` `f16b64`, `normalise` true.
+
 ## Failure and recovery
 - **Crash mid-write:** the cut line is skipped and reported on the next read
   (`ReadLog`); later events are kept.
@@ -282,6 +296,7 @@ Dependencies: `serde_json`, `zstd`, `sha2`, `chrono`, `cluaiz_core` (home folder
 |---|---|---|
 | An organisation marked by `orgs.delete` is removed by a server job (at start, then hourly) once its own `deleting_after` has passed: its sessions first (the `sessions.delete` path), then its folder; users stay (`directory::orgs_due`, `remove_org`, run 98) | the date comes from the org's `delete_after_days` setting (default 30), never a constant; a failed session keeps the org for the next check | removing at the `orgs.delete` call (no time to undo) |
 | Users, organisations and sessions are separate lists; a session names its org and owner in its header | the owner's rule (2026-12-03): deleting an organisation must not delete everything in one step, and one user's sessions never reach another; sessions nested inside an org folder (one delete removes all) |
+| Vectors are `embedding` events in the session log, f16 little-endian in base64, scaled to length 1 | one storage path for chat and vectors on every backend; f16 is 2,048 characters for 768 dims (f32: 4,096; a JSON number list about 7,500) and its worst cosine error on 1,000 random 768-dim pairs was 0.000032 | a vector table per database; JSON float arrays; int8 (needs a scale per vector) |
 | Append-only JSON-lines files | they survive crashes and any tool can read them; a line cut by a crash is skipped and reported (test below) | a database |
 | Edits and deletions are new events, nothing is removed | clients resend the whole conversation; history keeps what changed | rewrite the log |
 | Notes proposed by the model wait for the user | nothing is stored about the user by guessing (`test_proposals_wait_for_the_user`) | store at once |
@@ -369,7 +384,8 @@ Postgres stopped and started again under a running session. Among the tests: `te
 `test_changes_from_events_match_diff`, `test_proposals_wait_for_the_user`,
 `test_a_named_replacement_takes_over_and_the_old_note_leaves`, `test_notes_of_an_app_user_stay_theirs`,
 `test_secrets_are_redacted`, `test_reserved_fields_cannot_overwrite_the_event`,
-`vectors_are_kept_per_text_and_dropped_with_their_model`. Part of `cargo test -p cluaiz-agents`: 161 passed, 1 ignored on 2026-11-21 (Windows 11).
+`vectors_are_kept_per_text_and_dropped_with_their_model`. Embeddings (`embeddings.rs`, 6 tests, 2026-12-05): edits, retractions, compaction summary and a model change on `JsonlStore` (also after a reopen) and on `Generic` (`RamBackend`; Mongo when `CLUAIZ_TEST_MONGODB_URL` is set); 5,000 messages indexed and searched in 162 ms, 1,069 KiB of vectors (26 dims, debug build). `cargo test -p cluaiz-agents --lib`: 232 passed, 3 ignored.
+Part of `cargo test -p cluaiz-agents`: 161 passed, 1 ignored on 2026-11-21 (Windows 11).
 
 Long-session memory through the Engine: `test/context-runtime/memory_suite.py` and `memory_journeys.py`
 (results from October 2026, not rerun since).
@@ -378,5 +394,6 @@ Long-session memory through the Engine: `test/context-runtime/memory_suite.py` a
 
 | Item | Why it matters | Needs |
 |---|---|---|
+| Embeddings wiring: background queue, CEP `embeddings.*`, notes/project sessions and the move of `vectors/*.json`, live runs on Postgres, MySQL, Mongo, MinIO | `embeddings.rs` holds the format, index and search; nothing calls it yet | plan `.agent/plans/2026-12-05-production-ready-plan.md` phases 1-3 |
 | Rerun the memory journeys on the current Engine | their results predate later memory changes | a recorded run |
 | A long chat with many nested agents through the Engine | the million-event test is on the store alone; no end-to-end run with years of turns and many agents | a recorded long run |
