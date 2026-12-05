@@ -1,0 +1,5 @@
+{"concurrency": 1, "requests": 3, "errors": 0, "ttft_p50_s": 0.056, "ttft_p95_s": 0.056, "decode_tps_p50": 80.5, "throughput_tokens_per_s": 79.7, "wall_s": 23.8, "first_error": null}
+{"concurrency": 4, "requests": 12, "errors": 0, "ttft_p50_s": 13.468, "ttft_p95_s": 23.368, "decode_tps_p50": 79.3, "throughput_tokens_per_s": 79.0, "wall_s": 95.3, "first_error": null}
+{"concurrency": 10, "requests": 30, "errors": 0, "ttft_p50_s": 31.424, "ttft_p95_s": 71.821, "decode_tps_p50": 79.4, "throughput_tokens_per_s": 78.8, "wall_s": 253.7, "first_error": null}
+memory.used [MiB]
+5244 MiB

@@ -1,0 +1,12 @@
+# Copied from the session output: the GPU VM (Spot) was preempted before this file was fetched.
+FAIL full queue: 4 answered, 2 busy  [[200, 429, 200, 200, 200, 200]]
+PASS busy comes at once with Retry-After and code busy  [[(0.0, '60')]]
+PASS a turn that waits past queue_timeout_seconds is busy  [{'status': 429, 'waited_s': 2.0}]
+FAIL another organisation's request goes right after the running turn  [['a0', 'a1', 'a2', 'b', 'a3', 'a4']]
+PASS auth.max_api_keys: the 4th key is refused at 3
+3 passed, 2 failed
+# baseline with admission, qwen3-0.6b Q4_K_M on the L4 (LEVELS=1,4,10,50 ROUNDS=2)
+{"concurrency": 1, "requests": 2, "errors": 0, "ttft_p50_s": 0.032, "ttft_p95_s": 0.036, "decode_tps_p50": 315.3, "throughput_tokens_per_s": 305.1, "wall_s": 2.2, "first_error": null}
+{"concurrency": 4, "requests": 8, "errors": 0, "ttft_p50_s": 1.776, "ttft_p95_s": 3.42, "decode_tps_p50": 312.6, "throughput_tokens_per_s": 303.2, "wall_s": 8.7, "first_error": null}
+{"concurrency": 10, "requests": 20, "errors": 0, "ttft_p50_s": 6.03, "ttft_p95_s": 9.692, "decode_tps_p50": 313.0, "throughput_tokens_per_s": 302.9, "wall_s": 23.1, "first_error": null}
+{"concurrency": 50, "requests": 100, "errors": 66, "ttft_p50_s": 9.838, "ttft_p95_s": 20.246, "decode_tps_p50": 310.8, "throughput_tokens_per_s": 279.2, "wall_s": 42.1, "first_error": "HTTP Error 429: Too Many Requests"}

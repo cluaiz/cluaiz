@@ -1,0 +1,6 @@
+PASS full queue: 4 answered, 2 busy  [[429, 429, 200, 200, 200, 200]]
+PASS busy comes at once with Retry-After and code busy  [[(0.0, '60'), (0.0, '60')]]
+PASS a turn that waits past queue_timeout_seconds is busy  [{'status': 429, 'waited_s': 2.0}]
+PASS another organisation's request goes right after the running turn  [['a0', 'b', 'a1', 'a2', 'a3', 'a4']]
+PASS auth.max_api_keys: the 4th key is refused at 3  [{"jsonrpc": "2.0", "id": 10, "error": {"code": -32005, "message": "At most 3 API keys (setting auth.max_api_keys); revoke one first", "data": {"type": "token_li]
+5 passed, 0 failed

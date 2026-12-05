@@ -1,0 +1,18 @@
+== off
+404
+{"jsonrpc":"2.0","id":1,"result":{"ops":{"metrics_enabled":true}}}
+== on
+HTTP/1.1 200 OK
+content-type: text/plain; version=0.0.4
+vary: origin, access-control-request-method, access-control-request-headers
+access-control-allow-origin: *
+content-length: 881
+date: Sat, 05 Dec 2026 06:27:35 GMT
+
+# HELP cluaiz_chat_turns_admitted_total Chat turns that got the loaded model
+# TYPE cluaiz_chat_turns_admitted_total counter
+cluaiz_chat_turns_admitted_total 0
+# HELP cluaiz_chat_turns_busy_total Chat turns answered HTTP 429 busy
+# TYPE cluaiz_chat_turns_busy_total counter
+== health
+{"status":"alive","engine":"Cluaiz Engine","version":"0.2.0","channel":"alpha","message":"Cluaiz Engine is alive and operational.","chat_queued":0,"embedding_queue":"no_model"}

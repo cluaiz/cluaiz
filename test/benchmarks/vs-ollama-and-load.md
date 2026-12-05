@@ -2,6 +2,10 @@
 
 ## Answer
 
+- **Many users on one loaded model, L4 (run 105):** one request at a time: Qwen3 0.6B 304 / 302 / 303 total t/s and
+  Qwen3 4B 79.7 / 79.0 / 78.8 at 1 / 4 / 10 users, first token p95 0.04 / 3.4 / 9.6 s (0.6B); with the admission
+  queue a full queue answers HTTP 429 `busy` at once and another organisation goes next
+  ([run 105](../cloud/runs/2026-12-05-run105-baseline/SUMMARY.md)).
 - **L4, Ollama 0.40.16, same GGUF bytes (run 10):** generation equal where the placement is equal (Qwen3 4B 82.9
   vs 81.9, Gemma 3 12B 30.4 vs 30.6, Mistral 24B 17.1 vs 17.4 t/s). Gemma 4 31B: Ollama kept it fully on the GPU
   (12.8 t/s), Cluaiz's planner split it (8.9 t/s).
