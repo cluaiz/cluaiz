@@ -366,6 +366,44 @@ mod tests {
         let _ = std::fs::remove_file(path);
     }
 
+    /// Two writers on one database (two Engines): every event of both is stored once, seqs 1..n with
+    /// no gap or repeat. On a real server too when CLUAIZ_TEST_EMBED_POSTGRES_URL is set.
+    fn two_writers(url: &str) {
+        let connect = || Generic::new(SqlBackend::connect(url, std::time::Duration::from_secs(30)).unwrap());
+        let (a, b) = (std::sync::Arc::new(connect()), std::sync::Arc::new(connect()));
+        let session = format!("two-{}", uuid::Uuid::new_v4().simple());
+        let writers: Vec<_> = [a.clone(), b.clone()]
+            .into_iter()
+            .enumerate()
+            .map(|(w, store)| {
+                let session = session.clone();
+                std::thread::spawn(move || {
+                    for i in 0..40 {
+                        store.append(&session, vec![NewEvent::new("message", serde_json::json!({ "text": format!("{w}-{i}") }))]).unwrap();
+                    }
+                })
+            })
+            .collect();
+        for w in writers {
+            w.join().unwrap();
+        }
+        let events = a.read(&session).unwrap().events;
+        let seqs: Vec<u64> = events.iter().map(|e| e.seq).collect();
+        assert_eq!(seqs, (1..=80).collect::<Vec<u64>>());
+    }
+
+    #[test]
+    fn test_two_writers_on_one_database_keep_every_event_once() {
+        let (store, path) = sqlite();
+        drop(store);
+        two_writers(&format!("sqlite://{}", path.to_string_lossy().replace('\\', "/")));
+        let _ = std::fs::remove_file(path);
+        if let Ok(url) = std::env::var("CLUAIZ_TEST_EMBED_POSTGRES_URL") {
+            two_writers(&url);
+            eprintln!("postgres: two writers passed");
+        }
+    }
+
     /// Runs the contract against a real server when its URL is set (CLUAIZ_TEST_POSTGRES_URL,
     /// CLUAIZ_TEST_MYSQL_URL); the server needs an empty database
     #[test]

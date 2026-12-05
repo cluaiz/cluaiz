@@ -37,6 +37,38 @@ struct MonthParams {
 #[serde(deny_unknown_fields)]
 struct Empty {}
 
+#[derive(Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+struct UsageParams {
+    /// First day, `yyyy-mm-dd` (UTC)
+    from: String,
+    /// Last day, `yyyy-mm-dd` (UTC), included; at most `ops.usage_max_days` after `from`
+    to: String,
+    /// Only this organisation
+    #[serde(default)]
+    org_id: Option<String>,
+    /// Only this user (a user other than the owner always gets only their own rows)
+    #[serde(default)]
+    user: Option<String>,
+    /// `json` (default) or `csv`
+    #[serde(default)]
+    format: Option<String>,
+}
+
+/// Usage rows as CSV with a header line
+fn usage_csv(rows: &[Value]) -> String {
+    let mut out = String::from("user,model,requests,input_tokens,output_tokens,ms\n");
+    for r in rows {
+        let field = |k: &str| {
+            let text = r[k].as_str().map(str::to_string).unwrap_or_else(|| r[k].to_string());
+            if text.contains([',', '"', '\n']) { format!("\"{}\"", text.replace('"', "\"\"")) } else { text }
+        };
+        out.push_str(&["user", "model", "requests", "input_tokens", "output_tokens", "ms"].map(field).join(","));
+        out.push('\n');
+    }
+    out
+}
+
 fn valid(text: &str, len: usize) -> bool {
     text.len() == len && text.chars().all(|c| c.is_ascii_digit() || c == '-')
 }
@@ -87,6 +119,39 @@ pub fn register(registry: &mut Registry<CallCtx>) {
             },
         )
         .add(
+            "usage.get",
+            Meta::new(Scope::Read, "Model use in a range of days: requests, input and output tokens and time per user and model, from the activity lines; as JSON rows or CSV. The owner sees every user; another user only their own rows")
+                .error(-32602, "invalid_params", "A day is not yyyy-mm-dd, `to` is before `from`, the range is longer than `ops.usage_max_days`, or `format` is unknown")
+                .example(
+                    json!({ "from": "2026-12-01", "to": "2026-12-31", "org_id": "org_u_owner" }),
+                    json!({ "from": "2026-12-01", "to": "2026-12-31", "rows": [{ "user": "u_owner", "model": "qwen3-4b-gguf-Q4_K_M", "requests": 20, "input_tokens": 51200, "output_tokens": 3100, "ms": 64000 }] }),
+                ),
+            |_: CallCtx, call: Call, p: UsageParams| async move {
+                let day = |s: &str| chrono::NaiveDate::parse_from_str(s, "%Y-%m-%d").ok();
+                let (Some(from), Some(to)) = (day(&p.from), day(&p.to)) else {
+                    return Err(CepError::invalid_params("`from` and `to` are yyyy-mm-dd", Vec::new(), None));
+                };
+                let max = cluaiz_core::Settings::current().ops.usage_max_days as i64;
+                if to < from || (to - from).num_days() >= max {
+                    return Err(CepError::invalid_params(format!("`to` must be on or after `from`, at most {max} days (setting ops.usage_max_days)"), Vec::new(), None));
+                }
+                let csv = match p.format.as_deref() {
+                    None | Some("json") => false,
+                    Some("csv") => true,
+                    Some(_) => return Err(CepError::invalid_params("`format` is json or csv", Vec::new(), None)),
+                };
+                let user = if call.principal.owner { p.user.clone() } else { Some(user_of(&call)) };
+                let org = p.org_id.clone();
+                let rows = tokio::task::spawn_blocking(move || activity::usage(from, to, org.as_deref(), user.as_deref()))
+                    .await
+                    .map_err(|_| CepError::internal("usage.get"))?;
+                if csv {
+                    return Ok(json!({ "from": p.from, "to": p.to, "csv": usage_csv(&rows) }));
+                }
+                Ok(json!({ "from": p.from, "to": p.to, "rows": rows }))
+            },
+        )
+        .add(
             "activity.overview",
             Meta::new(Scope::Read, "All-time totals, the same fields as a month").owner_only().example(json!({}), json!({ "totals": totals })),
             |_: CallCtx, _: Call, _: Empty| async move { Ok(json!({ "totals": activity::overview() })) },
@@ -102,4 +167,13 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                 Ok(json!({ "lines": lines }))
             },
         );
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn usage_csv_has_a_header_and_quotes_commas() {
+        let rows = vec![serde_json::json!({ "user": "u_a", "model": "m,1", "requests": 2, "input_tokens": 10, "output_tokens": 1, "ms": 5 })];
+        assert_eq!(super::usage_csv(&rows), "user,model,requests,input_tokens,output_tokens,ms\nu_a,\"m,1\",2,10,1,5\n");
+    }
 }

@@ -15,6 +15,7 @@ pub mod models;
 pub mod ps;
 pub mod provider;
 pub mod pull;
+pub mod restore;
 pub mod rm;
 pub mod self_cmd;
 pub mod run;

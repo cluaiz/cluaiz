@@ -3,7 +3,7 @@
 //! message through the chat pipeline with its `AGENT.md` as the system prompt, after the
 //! organisation's and the session's rules, and records the run in the parent session.
 
-use super::sessions::{gate, user_of};
+use super::sessions::{gate, gate_write, user_of};
 use crate::cep::CallCtx;
 use axum::extract::State;
 use axum::Json;
@@ -148,7 +148,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                 .example(json!({ "session_id": "s1", "name": "raman", "description": "CTO assistant", "instructions": "You are Raman, the CTO assistant. Answer short." }), raman.clone()),
             |_: CallCtx, call: Call, p: SetParams| async move {
                 check_path(&p.name)?;
-                gate(&call, &p.session_id).await?;
+                gate_write(&call, &p.session_id).await?;
                 let user = user_of(&call);
                 tokio::task::spawn_blocking(move || {
                     let leaf = p.name.rsplit('/').next().unwrap_or(&p.name).to_string();
@@ -212,7 +212,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                 .example(json!({ "session_id": "s1", "name": "raman" }), json!({ "deleted": "s1/agents/raman" })),
             |_: CallCtx, call: Call, p: AgentParams| async move {
                 check_path(&p.name)?;
-                gate(&call, &p.session_id).await?;
+                gate_write(&call, &p.session_id).await?;
                 tokio::task::spawn_blocking(move || {
                     if agents::get(&p.session_id, &p.name).is_none() {
                         return Err(not_found(&p.name));
@@ -236,7 +236,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                 ),
             |ctx: CallCtx, call: Call, p: RunParams| async move {
                 check_path(&p.name)?;
-                gate(&call, &p.session_id).await?;
+                gate_write(&call, &p.session_id).await?;
                 run(ctx.state.clone(), p.session_id, p.name, p.message, p.max_tokens, events::user_author(&user_of(&call))).await
             },
         );

@@ -218,7 +218,14 @@ impl Shared {
                     }
                 }
             }
-            self.remote.put_events(session, pending.clone())?;
+            // Appended with their ids, not copied with their seqs: another Engine on the same database
+            // may have taken these seqs since they were numbered here. The store numbers them after its
+            // last event, and an id it already holds (a send that was cut after the write) is skipped.
+            let events = pending
+                .iter()
+                .map(|e| NewEvent { kind: e.kind.clone(), data: e.data.clone(), ts: Some(e.ts.clone()), id: Some(e.id.clone()) })
+                .collect();
+            self.remote.append(session, events)?;
             self.remote.sync(session)
         })();
         let sent_to = pending.last().map_or(0, |e| e.seq);
@@ -426,10 +433,12 @@ impl EventStore for Outbox {
     fn set_header(&self, session: &str, change: HeaderChange) -> Result<SessionHeader> {
         let mut header = self.shared.remote(|r| r.set_header(session, change))?;
         self.shared.keep_header(&header);
-        // Events still queued here count too
+        // Events still queued here count too, and events the sender wrote just now (the store's header
+        // follows its events only at the next sync)
         let queued = self.shared.pending(session)?.last().map_or(0, |e| e.seq);
-        if queued > header.last_seq {
-            header.last_seq = queued;
+        let stored = self.shared.remote(|r| r.last_seq(session)).unwrap_or(0);
+        if queued.max(stored) > header.last_seq {
+            header.last_seq = queued.max(stored);
             self.shared.remote.put_header(&header)?;
         }
         Ok(header)
@@ -526,6 +535,31 @@ mod tests {
         let outbox = Outbox::new(Arc::new(Generic::new(RamBackend::default())), dir.clone());
         crate::memory::store::tests::conformance(&outbox);
         let _ = std::fs::remove_dir_all(dir);
+    }
+
+    /// Two Engines (two outboxes) writing one session of one store: every event once, seqs 1..n
+    #[test]
+    fn test_two_outboxes_on_one_store_keep_every_event_once() {
+        let remote: Arc<dyn EventStore> = Arc::new(Generic::new(RamBackend::default()));
+        let dir = |n: &str| std::env::temp_dir().join(format!("cluaiz-outbox-two-{n}-{}", uuid::Uuid::new_v4().simple()));
+        let (da, db) = (dir("a"), dir("b"));
+        let (a, b) = (Outbox::new(remote.clone(), da.clone()), Outbox::new(remote.clone(), db.clone()));
+        for i in 0..20 {
+            a.append("s", vec![message(&format!("a{i}")).with_id(format!("a{i}"))]).unwrap();
+            b.append("s", vec![message(&format!("b{i}")).with_id(format!("b{i}"))]).unwrap();
+            if i % 3 == 0 {
+                a.flush().unwrap();
+                b.flush().unwrap();
+            }
+        }
+        a.flush().unwrap();
+        b.flush().unwrap();
+        let events = remote.read("s").unwrap().events;
+        assert_eq!(events.iter().map(|e| e.seq).collect::<Vec<_>>(), (1..=40).collect::<Vec<u64>>());
+        let ids: HashSet<String> = events.iter().map(|e| e.id.clone()).collect();
+        assert_eq!(ids.len(), 40);
+        let _ = std::fs::remove_dir_all(da);
+        let _ = std::fs::remove_dir_all(db);
     }
 
     #[test]

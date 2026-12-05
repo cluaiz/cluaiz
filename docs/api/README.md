@@ -31,6 +31,9 @@ Authorization: Bearer <TOKEN>
 ### Supported Tokens
 1. **Configured API Key (`sk-cluaiz-...`):** Created with `cluaiz token` or in the App's Settings; saved in `permission.json`.
 2. **Local Session Token:** Automatically generated on boot and stored in `~/.cluaiz/session.token` with restricted (`0600`) POSIX permissions.
+3. **OpenID Connect token:** with `auth.oidc` set (`config.set` section `auth`: `issuer` (https), `audience`, optional `role_claim`, `jwks_cache_seconds` default 3600), a JWT that the issuer signed (RS256, checked against the keys its `/.well-known/openid-configuration` names) with that audience, not expired, is the user `u_oidc_<hash of sub>`. The App or a proxy signs the user in and sends the token; the Engine has no login page. Off while `issuer` is empty.
+
+API keys a user may hold are limited by `auth.max_api_keys` (default 5). Roles inside an organisation (`orgs.add_member`): `owner`, `admin`, `member`, `viewer` (reads what is shared, writes nothing).
 
 ### Route Enforcement Matrix
 

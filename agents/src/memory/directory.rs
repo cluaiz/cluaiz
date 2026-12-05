@@ -54,7 +54,7 @@ pub struct OrgSettings {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Member {
     pub user: String,
-    /// `admin` or `member`
+    /// `admin`, `member` or `viewer` (the organisation's owner is `owner`, from `Org::owner`)
     pub role: String,
 }
 
@@ -75,12 +75,21 @@ pub struct Org {
     pub settings: OrgSettings,
 }
 
+/// The roles a member can be given; the organisation's owner is `owner`
+pub const ROLES: [&str; 3] = ["admin", "member", "viewer"];
+
 impl Org {
+    /// `owner`, `admin`, `member`, `viewer`, or None for an outsider
     pub fn role_of(&self, user: &str) -> Option<&str> {
         if self.owner == user {
-            return Some("admin");
+            return Some("owner");
         }
         self.members.iter().find(|m| m.user == user).map(|m| m.role.as_str())
+    }
+
+    /// The owner or an admin: manages members, keys and every session of the organisation
+    pub fn is_admin(&self, user: &str) -> bool {
+        matches!(self.role_of(user), Some("owner" | "admin"))
     }
 }
 
@@ -210,27 +219,42 @@ pub fn owner_of(header: &SessionHeader) -> &str {
     header.owner.as_deref().unwrap_or(LOCAL_USER)
 }
 
-/// Whether `user` may open the session: its owner; a listed member when shared with members; any
-/// member of its organisation when shared with the organisation; an admin of its organisation
+/// Whether `user` may open (read) the session: its owner; a listed member when shared with members; any
+/// member of its organisation (viewers too) when shared with the organisation; the organisation's owner
+/// or an admin
 pub fn may_open(header: &SessionHeader, user: &str) -> bool {
+    access(header, user).is_some()
+}
+
+/// Whether `user` may write to the session (messages, documents, its header): as `may_open`, except a
+/// viewer of the organisation, who only reads what is shared with them
+pub fn may_write(header: &SessionHeader, user: &str) -> bool {
+    access(header, user).is_some_and(|role| role != "viewer")
+}
+
+/// The caller's role towards a session it may open (`owner` of the session, or its role in the
+/// session's organisation), None when it may not open it
+fn access(header: &SessionHeader, user: &str) -> Option<String> {
     if owner_of(header) == user {
-        return true;
+        return Some("owner".into());
     }
     let org = org(&org_of(header));
-    let role = org.as_ref().and_then(|o| o.role_of(user));
-    if role == Some("admin") {
-        return true;
+    let role = org.as_ref().and_then(|o| o.role_of(user)).map(str::to_string);
+    if matches!(role.as_deref(), Some("owner" | "admin")) {
+        return role;
     }
-    match header.share.as_deref() {
+    let shared = match header.share.as_deref() {
         Some("members") => header.members.iter().any(|m| m == user),
         Some("org") => role.is_some(),
         _ => false,
-    }
+    };
+    // A listed member outside the organisation reads and writes as a member
+    shared.then(|| role.unwrap_or_else(|| "member".into()))
 }
 
 /// Whether `user` may change who owns or sees the session: its owner or an admin of its organisation
 pub fn may_manage(header: &SessionHeader, user: &str) -> bool {
-    owner_of(header) == user || org(&org_of(header)).is_some_and(|o| o.role_of(user) == Some("admin"))
+    owner_of(header) == user || org(&org_of(header)).is_some_and(|o| o.is_admin(user))
 }
 
 /// Marks an organisation for deletion after its `delete_after_days` (default 30); its sessions stay
@@ -307,7 +331,7 @@ mod tests {
             id: "org_acme".into(),
             name: "Acme".into(),
             owner: "u_ravi".into(),
-            members: vec![Member { user: "u_sita".into(), role: "member".into() }],
+            members: vec![Member { user: "u_sita".into(), role: "member".into() }, Member { user: "u_vee".into(), role: "viewer".into() }],
             created: now(),
             deleting_after: None,
             settings: OrgSettings { delete_after_days: Some(7), default_share: None },
@@ -327,6 +351,14 @@ mod tests {
         let org_wide = header(Some("u_ravi"), Some("org_acme"), Some("org"), &[]);
         assert!(may_open(&org_wide, "u_sita"));
         assert!(!may_open(&org_wide, "u_john"));
+        // Roles: the owner and an admin manage; a viewer reads what is shared but never writes
+        let acme = org("org_acme").unwrap();
+        assert_eq!((acme.role_of("u_ravi"), acme.role_of("u_vee"), acme.role_of("u_john")), (Some("owner"), Some("viewer"), None));
+        assert!(acme.is_admin("u_ravi") && !acme.is_admin("u_sita"));
+        assert!(may_open(&org_wide, "u_vee") && !may_write(&org_wide, "u_vee"));
+        assert!(may_write(&org_wide, "u_sita") && may_write(&private, "u_ravi"));
+        assert!(may_write(&members, "u_john"), "a listed member outside the org writes");
+        assert!(!may_open(&private, "u_vee") && !may_manage(&org_wide, "u_vee"));
         // A session that names no owner is the local user's, in their personal org
         let old = header(None, None, None, &[]);
         assert!(may_open(&old, LOCAL_USER));

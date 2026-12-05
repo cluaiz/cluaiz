@@ -34,17 +34,38 @@ impl ServingSettings {
     }
 }
 
-/// Limits of API access (`auth` in `config/settings.json`)
+/// API access (`auth` in `config/settings.json`): limits and sign-in by OpenID Connect
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct AuthSettings {
     /// API keys the owner may make (`tokens.create`)
     pub max_api_keys: usize,
+    pub oidc: OidcSettings,
 }
 
 impl Default for AuthSettings {
     fn default() -> Self {
-        Self { max_api_keys: 5 }
+        Self { max_api_keys: 5, oidc: OidcSettings::default() }
+    }
+}
+
+/// OpenID Connect: a bearer JWT of this issuer is a user `u_oidc_<hash of sub>`; off while `issuer` is empty
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct OidcSettings {
+    /// The issuer URL (its `/.well-known/openid-configuration` names the keys)
+    pub issuer: String,
+    /// The `aud` a token must name (the client id the App or proxy signs in with)
+    pub audience: String,
+    /// A claim whose value is reported as the user's role (empty: none)
+    pub role_claim: String,
+    /// Seconds the issuer's keys are kept before they are read again
+    pub jwks_cache_seconds: u64,
+}
+
+impl Default for OidcSettings {
+    fn default() -> Self {
+        Self { issuer: String::new(), audience: String::new(), role_claim: String::new(), jwks_cache_seconds: 3600 }
     }
 }
 
@@ -53,6 +74,12 @@ impl AuthSettings {
     pub fn merged_with(&self, patch: &serde_json::Value) -> Result<Self, String> {
         let patch = patch.as_object().ok_or("auth settings update must be a JSON object")?;
         let settings: Self = merge_flat(self, patch)?;
+        // https, or plain http on this machine only (a sign-in service running next to the Engine)
+        let issuer = settings.oidc.issuer.as_str();
+        let local = ["http://127.0.0.1", "http://localhost"].iter().any(|p| issuer.starts_with(p));
+        if !issuer.is_empty() && (settings.oidc.audience.is_empty() || !(issuer.starts_with("https://") || local)) {
+            return Err("auth.oidc needs an https:// issuer (http only on 127.0.0.1 or localhost) and an audience".into());
+        }
         if settings.max_api_keys == 0 || settings.max_api_keys > 10_000 {
             return Err("max_api_keys must be 1 to 10000".into());
         }
@@ -61,12 +88,22 @@ impl AuthSettings {
 }
 
 /// Operations settings (`ops` in `config/settings.json`)
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct OpsSettings {
     /// `GET /metrics` answers in the Prometheus text format (behind the same API auth as every route);
     /// off: 404
     pub metrics_enabled: bool,
+    /// Longest range `usage.get` reads, in days
+    pub usage_max_days: u32,
+    /// Folder `system.backup` writes to; empty: `<CLUAIZ_HOME>/backups`
+    pub backup_dir: String,
+}
+
+impl Default for OpsSettings {
+    fn default() -> Self {
+        Self { metrics_enabled: false, usage_max_days: 366, backup_dir: String::new() }
+    }
 }
 
 impl OpsSettings {

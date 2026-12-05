@@ -3,7 +3,7 @@
 //! `embedding` events in the session logs (`cluaiz_agents::memory::embeddings`); the queue and
 //! search are `crate::handlers::embedding_index`.
 
-use super::sessions::{gate, user_of};
+use super::sessions::{gate, gate_write, user_of};
 use crate::cep::CallCtx;
 use crate::handlers::embedding_index::{self, SearchError, SearchScope};
 use cluaiz_agents::memory::embeddings::{self, Filter, Source};
@@ -234,7 +234,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                 if p.reference.trim().is_empty() || p.reference.len() > 512 || p.text.trim().is_empty() || p.text.chars().count() > MAX_DOCUMENT_CHARS {
                     return Err(CepError::invalid_params("`ref` must be 1 to 512 characters and `text` 1 to 4,000,000", Vec::new(), None));
                 }
-                gate(&call, &p.session_id).await?;
+                gate_write(&call, &p.session_id).await?;
                 tokio::task::spawn_blocking(move || {
                     let store = store_for(&p.session_id);
                     let before = embeddings::live_items(&store.read(&p.session_id).map_err(store_error)?.events, Source::Document).get(&p.reference).map(|(id, _)| id.clone());
@@ -254,7 +254,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                 .error(-32010, "session_store_unavailable", "The session's store could not be reached")
                 .example(json!({ "session_id": "s_20261205_101500_ab12", "ref": "handbook.pdf" }), json!({ "ref": "handbook.pdf", "removed": true })),
             |_: CallCtx, call: Call, p: RemoveDocument| async move {
-                gate(&call, &p.session_id).await?;
+                gate_write(&call, &p.session_id).await?;
                 tokio::task::spawn_blocking(move || {
                     let store = store_for(&p.session_id);
                     let live = embeddings::live_items(&store.read(&p.session_id).map_err(store_error)?.events, Source::Document);

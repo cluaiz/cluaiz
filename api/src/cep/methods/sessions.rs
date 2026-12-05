@@ -173,12 +173,23 @@ pub(crate) fn user_of(call: &Call) -> String {
 /// session that does not exist: new sessions come only from `sessions.create` (and `agents.set` for an
 /// agent's own session), so an id a client made up never becomes a folder.
 pub(crate) async fn gate(call: &Call, session: &str) -> Result<(), CepError> {
+    check(call, session, false).await
+}
+
+/// `gate`, for a method that writes to the session: a viewer of its organisation, who may read it, is
+/// refused (`-32002`, needs `write`)
+pub(crate) async fn gate_write(call: &Call, session: &str) -> Result<(), CepError> {
+    check(call, session, true).await
+}
+
+async fn check(call: &Call, session: &str, write: bool) -> Result<(), CepError> {
     let (user, session) = (user_of(call), session.to_string());
     tokio::task::spawn_blocking(move || {
         let _ = directory::ensure_user(&user);
         let store = store(&session);
         match store.header(&session).map_err(store_error)? {
             Some(header) if !directory::may_open(&header, &user) => Err(CepError::not_found("session_not_found", format!("No session '{session}'"))),
+            Some(header) if write && !directory::may_write(&header, &user) => Err(CepError::forbidden("write")),
             Some(_) => Ok(()),
             // A log written before headers existed is still a session; it is claimed on its next write
             None if store.last_seq(&session).map_err(store_error)? > 0 => Ok(()),
@@ -318,7 +329,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                 .error(-32010, "session_store_unavailable", "The session's store could not be reached")
                 .example(json!({ "session_id": "c1", "title": "Quarterly report", "project_id": "office-report" }), json!({ "id": "c1", "title": "Quarterly report", "project_id": "office-report", "last_seq": 12 })),
             |_: CallCtx, call: Call, p: SetHeader| async move {
-                gate(&call, &p.session_id).await?;
+                gate_write(&call, &p.session_id).await?;
                 let user = user_of(&call);
                 if let Some(Some(project)) = &p.project_id {
                     if project.is_empty() || project.len() > 128 {
@@ -428,7 +439,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                 .error(-32010, "session_store_unavailable", "The session's store could not be reached")
                 .example(json!({ "session_id": "c1", "messages": [{ "id": "m1", "sender": "user", "text": "Hi" }], "write_id": "w_81f2" }), json!({ "session_id": "c1", "written": 1, "total": 1 })),
             |_: CallCtx, call: Call, p: PutMessages| async move {
-                gate(&call, &p.session_id).await?;
+                gate_write(&call, &p.session_id).await?;
                 let user = user_of(&call);
                 if p.messages.len() > MAX_MESSAGES {
                     return Err(CepError::too_large(MAX_MESSAGES as u64, p.messages.len() as u64));
@@ -499,7 +510,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                 .error(-32010, "session_store_unavailable", "The session's store could not be reached")
                 .example(json!({ "session_id": "c1", "base64": "aGVsbG8=" }), json!({ "ref": "sha256:2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824", "size": 5 })),
             |_: CallCtx, call: Call, p: PutBlob| async move {
-                gate(&call, &p.session_id).await?;
+                gate_write(&call, &p.session_id).await?;
                 use base64::Engine as _;
                 if p.base64.len() / 4 * 3 > MAX_BLOB + 3 {
                     return Err(CepError::too_large(MAX_BLOB as u64, (p.base64.len() / 4 * 3) as u64));

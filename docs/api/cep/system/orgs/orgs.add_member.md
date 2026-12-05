@@ -20,7 +20,7 @@ params:
   - name: "role"
     type: "string | null"
     req: false
-    desc: "`admin` or `member` (default member); ignored by `orgs.remove_member`"
+    desc: "`admin`, `member` or `viewer` (default member); ignored by `orgs.remove_member`"
     example: "member"
   - name: "user_id"
     type: "string"
@@ -67,4 +67,4 @@ errors:
 
 # orgs.add_member
 
-Adds a user to an organisation or changes their role, `admin` or `member` (admins only). The user is made if the Engine does not know them yet. A personal organisation has no other members.
+Adds a user to an organisation or changes their role (the owner and admins only). Roles: `admin` manages members and every session of the organisation; `member` opens and writes sessions shared with them or with the organisation; `viewer` opens what is shared with them or with the organisation and writes nothing (a chat or a write method answers `read_only` / needs `write`). The organisation's owner has the role `owner`. The user is made if the Engine does not know them yet. A personal organisation has no other members.

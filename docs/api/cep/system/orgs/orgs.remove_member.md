@@ -20,7 +20,7 @@ params:
   - name: "role"
     type: "string | null"
     req: false
-    desc: "`admin` or `member` (default member); ignored by `orgs.remove_member`"
+    desc: "`admin`, `member` or `viewer` (default member); ignored by `orgs.remove_member`"
     example: null
   - name: "user_id"
     type: "string"

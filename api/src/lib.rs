@@ -2,6 +2,7 @@
 //! Single unified HTTP/SSE gateway.
 
 pub mod auth;
+pub mod auth_oidc;
 pub mod boot;
 pub mod cep;
 pub mod handlers;

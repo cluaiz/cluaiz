@@ -5277,7 +5277,7 @@
           "required": false,
           "schema": {
             "default": null,
-            "description": "`admin` or `member` (default member); ignored by `orgs.remove_member`",
+            "description": "`admin`, `member` or `viewer` (default member); ignored by `orgs.remove_member`",
             "type": [
               "string",
               "null"
@@ -5631,7 +5631,7 @@
           "required": false,
           "schema": {
             "default": null,
-            "description": "`admin` or `member` (default member); ignored by `orgs.remove_member`",
+            "description": "`admin`, `member` or `viewer` (default member); ignored by `orgs.remove_member`",
             "type": [
               "string",
               "null"
@@ -9605,6 +9605,62 @@
       }
     },
     {
+      "errors": [
+        {
+          "code": -32010,
+          "data": {
+            "type": "backup_failed"
+          },
+          "message": "The backup could not be written (the message says why)"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [],
+          "result": {
+            "name": "result",
+            "value": {
+              "bytes": 18234567,
+              "external_stores": [
+                "pg (sql)"
+              ],
+              "files": 412,
+              "path": "C:/Users/me/.cluaiz/backups/cluaiz-backup-20261205-120000-3f9a1c.zip"
+            }
+          }
+        }
+      ],
+      "name": "system.backup",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "with_kv",
+          "required": false,
+          "schema": {
+            "default": false,
+            "description": "Keep each session's saved KV cache too (large; the model makes it again; default false)",
+            "type": "boolean"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "One zip of the home's memory (sessions with their vectors, notes, users, organisations, activity) and config, with a backup.json manifest, in `ops.backup_dir`. Sessions kept in a database or object store are backed up with that store's own tools; the manifest names them. Restore with `cluaiz restore <file>` while the server is stopped",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": false,
+        "mcp": false,
+        "owner_only": true,
+        "scope": "admin"
+      }
+    },
+    {
       "errors": [],
       "examples": [
         {
@@ -11973,6 +12029,124 @@
         "mcp": false,
         "owner_only": false,
         "scope": "write"
+      }
+    },
+    {
+      "errors": [
+        {
+          "code": -32602,
+          "data": {
+            "type": "invalid_params"
+          },
+          "message": "A day is not yyyy-mm-dd, `to` is before `from`, the range is longer than `ops.usage_max_days`, or `format` is unknown"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "from",
+              "value": "2026-12-01"
+            },
+            {
+              "name": "to",
+              "value": "2026-12-31"
+            },
+            {
+              "name": "org_id",
+              "value": "org_u_owner"
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "from": "2026-12-01",
+              "rows": [
+                {
+                  "input_tokens": 51200,
+                  "model": "qwen3-4b-gguf-Q4_K_M",
+                  "ms": 64000,
+                  "output_tokens": 3100,
+                  "requests": 20,
+                  "user": "u_owner"
+                }
+              ],
+              "to": "2026-12-31"
+            }
+          }
+        }
+      ],
+      "name": "usage.get",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "format",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "`json` (default) or `csv`",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "from",
+          "required": true,
+          "schema": {
+            "description": "First day, `yyyy-mm-dd` (UTC)",
+            "type": "string"
+          }
+        },
+        {
+          "name": "org_id",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "Only this organisation",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "to",
+          "required": true,
+          "schema": {
+            "description": "Last day, `yyyy-mm-dd` (UTC), included; at most `ops.usage_max_days` after `from`",
+            "type": "string"
+          }
+        },
+        {
+          "name": "user",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "Only this user (a user other than the owner always gets only their own rows)",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "Model use in a range of days: requests, input and output tokens and time per user and model, from the activity lines; as JSON rows or CSV. The owner sees every user; another user only their own rows",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": true,
+        "mcp": true,
+        "owner_only": false,
+        "scope": "read"
       }
     },
     {

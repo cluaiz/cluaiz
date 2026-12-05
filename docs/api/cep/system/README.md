@@ -30,6 +30,7 @@
 | [`storage.sync_status`](./storage/storage.sync_status.md) | read | sync | Where each replica stands, what waits in each outbox, and where users, organisations and activity stand in each database store |
 | [`storage.test_store`](./storage/storage.test_store.md) | read | sync | Connects to a named store and does one read |
 | [`system.audit`](./system/system.audit.md) | admin | sync | The newest lines of the CEP audit log, newest first |
+| [`system.backup`](./system/system.backup.md) | admin | sync | One zip of the home's memory (sessions with their vectors, notes, users, organisations, activity) and config, with a backup.json manifest, in `ops.backup_dir`. Sessions kept in a database or object store are backed up with that store's own tools; the manifest names them. Restore with `cluaiz restore <file>` while the server is stopped |
 | [`system.events`](./system/system.events.md) | read | sync | Recent Engine events (model loads and unloads, downloads, tasks, approvals, tool installs) after a cursor, with an optional long-poll wait |
 | [`system.exec`](./system/system.exec.md) | admin | sync | Runs a program on the host and returns its output; the owner approves each call |
 | [`system.info`](./system/system.info.md) | read | sync | Engine name and version, CEP version, hardware, and the LAN address |
@@ -44,6 +45,7 @@
 | [`tokens.create`](./tokens/tokens.create.md) | admin | sync | Makes a new named API key (at most `auth.max_api_keys`, default 5); the key acts as its own user u_token_<name> |
 | [`tokens.list`](./tokens/tokens.list.md) | admin | sync | The API keys with their names, and whether API authentication is required |
 | [`tokens.revoke`](./tokens/tokens.revoke.md) | admin | sync | Removes an API key (by position, name, key or masked key); with none left, API authentication turns off (as before) |
+| [`usage.get`](./usage/usage.get.md) | read | sync | Model use in a range of days: requests, input and output tokens and time per user and model, from the activity lines; as JSON rows or CSV. The owner sees every user; another user only their own rows |
 | [`users.list`](./users/users.list.md) | admin | sync | Every user this Engine knows |
 | [`users.me`](./users/users.me.md) | read | sync | The calling user and the organisations they belong to |
 | [`users.switch`](./users/users.switch.md) | write | sync | Switches the organisation the caller works in (profile switch); new sessions go there |

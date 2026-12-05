@@ -26,7 +26,42 @@ struct EventsParams {
     wait_ms: Option<u64>,
 }
 
+#[derive(serde::Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+struct BackupParams {
+    /// Keep each session's saved KV cache too (large; the model makes it again; default false)
+    #[serde(default)]
+    with_kv: bool,
+}
+
 pub fn register(registry: &mut Registry<CallCtx>) {
+    registry.add(
+        "system.backup",
+        Meta::new(
+            Scope::Admin,
+            "One zip of the home's memory (sessions with their vectors, notes, users, organisations, activity) and config, with a backup.json manifest, in `ops.backup_dir`. Sessions kept in a database or object store are backed up with that store's own tools; the manifest names them. Restore with `cluaiz restore <file>` while the server is stopped",
+        )
+        .owner_only()
+        .no_mcp()
+        .error(-32010, "backup_failed", "The backup could not be written (the message says why)")
+        .example(
+            json!({}),
+            json!({ "path": "C:/Users/me/.cluaiz/backups/cluaiz-backup-20261205-120000-3f9a1c.zip", "files": 412, "bytes": 18234567, "external_stores": ["pg (sql)"] }),
+        ),
+        |_: CallCtx, _: Call, p: BackupParams| async move {
+            let home = cluaiz_core::EnvironmentManager::current().global_dir;
+            let dir = match Settings::current().ops.backup_dir.trim() {
+                "" => home.join("backups"),
+                dir => std::path::PathBuf::from(dir),
+            };
+            let report = tokio::task::spawn_blocking(move || cluaiz_agents::memory::backup::create(&home, &dir, p.with_kv))
+                .await
+                .map_err(|_| CepError::internal("system.backup"))?
+                .map_err(|e| CepError::unavailable("backup_failed", format!("The backup was not written: {e:#}")))?;
+            tracing::info!("🗄️ [Backup] {} files ({} bytes) in {}", report.files, report.bytes, report.path.display());
+            Ok(json!({ "path": crate::cep::roots::display(&report.path), "files": report.files, "bytes": report.bytes, "external_stores": report.external_stores }))
+        },
+    );
     registry.add(
         "system.info",
         Meta::new(Scope::Read, "Engine name and version, CEP version, hardware, and the LAN address").example(

@@ -21,6 +21,8 @@ use crate::state::AppState;
 pub enum Caller {
     Owner,
     Token(String),
+    /// A user signed in by OpenID Connect (`auth_oidc`): their memory user id
+    Oidc(String),
 }
 
 impl Caller {
@@ -35,6 +37,14 @@ impl Caller {
                 on_denied: cluaiz_cep::OnDenied::Error,
                 owner: false,
             },
+            Caller::Oidc(user) => cluaiz_cep::Principal {
+                // `user_of` makes `u_oidc_<hash>` of this again
+                id: format!("oidc:{}", user.trim_start_matches("u_oidc_")),
+                scopes: cluaiz_cep::Scope::ALL.to_vec(),
+                roots: None,
+                on_denied: cluaiz_cep::OnDenied::Error,
+                owner: false,
+            },
         }
     }
 
@@ -43,6 +53,7 @@ impl Caller {
         match self {
             Caller::Owner => cluaiz_agents::memory::directory::LOCAL_USER.to_string(),
             Caller::Token(name) => format!("u_token_{}", name.chars().map(|c| if c.is_ascii_alphanumeric() { c } else { '_' }).take(54).collect::<String>()),
+            Caller::Oidc(user) => user.clone(),
         }
     }
 }
@@ -121,7 +132,7 @@ pub async fn auth_middleware(
     // 1. Extract Bearer Token from Authorization header
     let bearer_token = extract_bearer_token(&req);
 
-    let (is_authenticated, auth_enforced, caller) = {
+    let (mut is_authenticated, auth_enforced, mut caller) = {
         let schema = state.permission_schema.read().await;
         let (is_authed, caller) = match bearer_token.as_deref() {
             Some(token) if constant_time_compare(token, &state.session_token) => (true, Caller::Owner),
@@ -133,6 +144,15 @@ pub async fn auth_middleware(
         };
         (is_authed, schema.api_auth.required, caller)
     };
+    // A JWT of the configured OpenID Connect issuer (off while `auth.oidc.issuer` is empty)
+    if !is_authenticated {
+        if let Some(user) = match bearer_token.as_deref() {
+            Some(token) => crate::auth_oidc::verify(token).await,
+            None => None,
+        } {
+            (is_authenticated, caller) = (true, Caller::Oidc(user.user_id()));
+        }
+    }
     req.extensions_mut().insert(caller);
 
     // When API Authentication is disabled (required == false in permission.json), allow all routes freely
@@ -186,6 +206,8 @@ mod tests {
         assert!(principal.allow(cluaiz_cep::Scope::Admin, true).is_err(), "owner-only methods are refused");
         assert!(principal.allow(cluaiz_cep::Scope::Write, false).is_ok());
         assert_eq!(key.user(), "u_token_ci_bot");
+        let person = Caller::Oidc("u_oidc_0123456789abcdef".into());
+        assert_eq!((person.principal().id.as_str(), person.principal().owner, person.user().as_str()), ("oidc:0123456789abcdef", false, "u_oidc_0123456789abcdef"));
     }
 
     #[test]

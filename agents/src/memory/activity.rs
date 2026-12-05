@@ -127,6 +127,32 @@ pub fn day(date: &str) -> Vec<Value> {
     std::fs::read_to_string(path).unwrap_or_default().lines().filter_map(|l| serde_json::from_str(l).ok()).collect()
 }
 
+/// Model use from `from` to `to` (days, both included): one row per user and model with the model
+/// calls, input and output tokens and time, from the `model_call` lines; only the lines of `org` and
+/// of `user` when given. Rows sorted by user, then model.
+pub fn usage(from: chrono::NaiveDate, to: chrono::NaiveDate, org: Option<&str>, user: Option<&str>) -> Vec<Value> {
+    let mut rows: std::collections::BTreeMap<(String, String), (u64, u64, u64, u64)> = std::collections::BTreeMap::new();
+    let mut date = from;
+    while date <= to {
+        for line in day(&date.format("%Y-%m-%d").to_string()) {
+            if line["kind"] != "model_call" || org.is_some_and(|o| line["org"] != o) || user.is_some_and(|u| line["user"] != u) {
+                continue;
+            }
+            let key = (line["user"].as_str().unwrap_or_default().to_string(), line["model"].as_str().unwrap_or_default().to_string());
+            let row = rows.entry(key).or_default();
+            row.0 += 1;
+            row.1 += line["input_tokens"].as_u64().unwrap_or(0);
+            row.2 += line["output_tokens"].as_u64().unwrap_or(0);
+            row.3 += line["ms"].as_u64().unwrap_or(0);
+        }
+        let Some(next) = date.succ_opt() else { break };
+        date = next;
+    }
+    rows.into_iter()
+        .map(|((user, model), (requests, input, output, ms))| json!({ "user": user, "model": model, "requests": requests, "input_tokens": input, "output_tokens": output, "ms": ms }))
+        .collect()
+}
+
 /// The totals of one month (`yyyy-mm`)
 pub fn month(month: &str) -> Value {
     std::fs::read(root().join(month).join("month.json")).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_else(|| json!({}))
@@ -217,6 +243,14 @@ mod tests {
         assert!(git_commands("git status").is_empty());
         assert_eq!(git_commands("git add a.txt; git commit -m x"), ["git commit"]);
         assert_eq!(git_commands("git add . && git commit -m x && git push"), ["git commit", "git push"]);
+        // Usage: model calls per user and model in a range, by organisation
+        record(json!({ "ts": "2026-12-03T11:00:00.000Z", "kind": "model_call", "org": "org_a", "user": "u_a", "model": "qwen", "input_tokens": 20, "output_tokens": 2, "ms": 100 }));
+        let d = |s: &str| chrono::NaiveDate::parse_from_str(s, "%Y-%m-%d").unwrap();
+        let rows = usage(d("2026-12-01"), d("2027-01-31"), None, None);
+        assert_eq!(rows.len(), 2);
+        assert_eq!((rows[0]["user"].as_str(), rows[0]["requests"].as_u64(), rows[0]["input_tokens"].as_u64(), rows[0]["ms"].as_u64()), (Some("u_a"), Some(2), Some(120), Some(600)));
+        assert_eq!(usage(d("2026-12-01"), d("2026-12-31"), Some("org_b"), None).len(), 0);
+        assert_eq!(usage(d("2027-01-01"), d("2027-01-01"), Some("org_b"), Some("u_b"))[0]["output_tokens"], 5);
         let _ = std::fs::remove_dir_all(home);
     }
 }

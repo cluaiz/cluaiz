@@ -64,6 +64,11 @@ enum CliCommand {
         /// Model ID to remove
         model_id: String,
     },
+    /// Put a backup made by CEP `system.backup` back into this home (the server must be stopped)
+    Restore {
+        /// The backup zip
+        file: String,
+    },
     /// Show the model the running server has loaded
     Ps,
     /// Update or uninstall Cluaiz itself (`cluaiz self update`, `cluaiz self uninstall`)
@@ -494,6 +499,12 @@ async fn main() -> Result<()> {
         CliCommand::Pull { model_id } => {
             if let Err(e) = crate::cli::pull::execute(&model_id).await {
                 eprintln!("\n  {} [Cluaiz] Pull Error: {}\n", "❌".red(), e);
+                std::process::exit(1);
+            }
+        }
+        CliCommand::Restore { file } => {
+            if let Err(e) = crate::cli::restore::execute(&file).await {
+                eprintln!("\n  {} [Cluaiz] Restore Error: {}\n", "❌".red(), e);
                 std::process::exit(1);
             }
         }

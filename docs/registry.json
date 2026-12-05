@@ -1255,6 +1255,16 @@
             "slug": "cep-activity-rebuild",
             "title": "activity.rebuild",
             "file_path": "docs/api/cep/system/activity/activity.rebuild.md"
+          },
+          {
+            "slug": "cep-usage-get",
+            "title": "usage.get",
+            "file_path": "docs/api/cep/system/usage/usage.get.md"
+          },
+          {
+            "slug": "cep-system-backup",
+            "title": "system.backup",
+            "file_path": "docs/api/cep/system/system/system.backup.md"
           }
         ]
       }

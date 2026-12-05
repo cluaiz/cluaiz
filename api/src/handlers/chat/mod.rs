@@ -100,7 +100,8 @@ pub(crate) fn request_project(request: &types::ExternalChatRequest) -> Option<Ar
 /// A request that names a session the Engine did not make is refused (404), before anything is written:
 /// session ids come only from `sessions.create`, also for `storage: "external"`. So is a session the
 /// caller may not open (`directory::may_open`), with the same answer so its existence is not told. A
-/// temporary chat (`temporary_chat`, or `storage: "none"`) keeps nothing, so its id is not checked.
+/// temporary chat (`temporary_chat`, or `storage: "none"`) keeps nothing, so its id is not checked. A
+/// viewer of the session's organisation reads it but cannot chat in it (403, `read_only`).
 async fn unknown_session(request: &types::ExternalChatRequest) -> Option<Response> {
     let chat = request.session_id.clone().filter(|_| request.temporary_chat.is_none() && request.storage.as_deref() != Some("none"))?;
     let lookup = chat.clone();
@@ -108,15 +109,20 @@ async fn unknown_session(request: &types::ExternalChatRequest) -> Option<Respons
     let known = tokio::task::spawn_blocking(move || {
         use cluaiz_agents::memory::directory;
         let store = cluaiz_agents::memory::store_for(&lookup);
-        Ok::<bool, anyhow::Error>(match store.header(&lookup)? {
+        Ok::<(bool, bool), anyhow::Error>(match store.header(&lookup)? {
             Some(header) => {
                 let _ = directory::ensure_user(&user);
-                directory::may_open(&header, &user)
+                (directory::may_open(&header, &user), directory::may_write(&header, &user))
             }
-            None => store.last_seq(&lookup)? > 0,
+            None => (store.last_seq(&lookup)? > 0, true),
         })
     })
     .await;
+    if matches!(known, Ok(Ok((true, false)))) {
+        let error = json!({ "error": { "message": format!("Session '{chat}' is read-only for you (viewer)"), "type": "permission_error", "code": "read_only" } });
+        return Some((StatusCode::FORBIDDEN, Json(error)).into_response());
+    }
+    let known = known.map(|r| r.map(|(open, _)| open));
     let missing = matches!(known, Ok(Ok(false)));
     let message = match known {
         Ok(Ok(true)) => return None,

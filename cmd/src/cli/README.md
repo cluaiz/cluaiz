@@ -122,6 +122,7 @@ flowchart LR
 - `mcp_server.rs`: `cluaiz mcp-server`: stdin lines → the running Engine's `/mcp`, replies →
   stdout; logs only on stderr (the MCP stdio transport needs a clean stdout).
 - `storage.rs`: `storage temp-status|temp-clean` (temporary media of the server).
+- `restore.rs`: `cluaiz restore <file>`: a backup of CEP `system.backup` back into this home; refuses while this home's `/health` answers; what the home held moves aside first (`cluaiz_agents::memory::backup::restore`).
 - `self_cmd.rs`: `self update` runs the release's own installer from its tag (picks the GPU pack,
   checks every file; models and settings stay); `self uninstall` removes the Cluaiz home, the
   program folder and the PATH entry (`--keep-models`, `-y`).

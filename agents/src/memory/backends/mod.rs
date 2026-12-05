@@ -121,6 +121,16 @@ pub trait Backend: Send + Sync {
     }
 }
 
+/// Times an append is numbered again when another process took its seq first (two Engines on one
+/// database); past that the append fails and the caller (the outbox) tries later
+const SEQ_RETRIES: usize = 8;
+
+/// A refused insert because the (session, seq) key is taken (SQLite, Postgres, MySQL wording)
+fn is_seq_conflict(e: &anyhow::Error) -> bool {
+    let text = format!("{e:#}");
+    ["UNIQUE constraint", "duplicate key", "Duplicate entry", "E11000"].iter().any(|m| text.contains(m))
+}
+
 /// Any `Backend` as a full `EventStore`. One writer per session at a time (a lock per session).
 pub struct Generic<B: Backend> {
     backend: B,
@@ -159,35 +169,53 @@ impl<B: Backend> EventStore for Generic<B> {
         let lock = self.lock(session);
         let _guard = lock.lock().unwrap_or_else(|e| e.into_inner());
         let given: Vec<String> = events.iter().filter_map(|e| e.id.clone()).collect();
-        let known = if given.is_empty() { HashSet::new() } else { self.backend.known_ids(session, &given)? };
-        let next = self.backend.last_seq(session)? + 1;
-        let now = now_rfc3339();
-        let mut ready: Vec<Event> = Vec::with_capacity(events.len());
-        let mut batch = HashSet::new();
-        for mut new in events {
-            if let Some(id) = &new.id {
-                if known.contains(id) || !batch.insert(id.clone()) {
-                    continue;
-                }
-            }
+        let mut events = events;
+        for new in &mut events {
             for reserved in ["v", "id", "session", "seq", "ts", "kind"] {
                 new.data.remove(reserved);
             }
-            move_large_fields(&mut new, &|bytes| self.put_blob(session, bytes))?;
-            ready.push(Event {
-                v: EVENT_VERSION,
-                id: new.event_id(),
-                session: session.to_string(),
-                seq: next + ready.len() as u64,
-                ts: new.ts.unwrap_or_else(|| now.clone()),
-                kind: new.kind,
-                data: new.data,
-            });
+            move_large_fields(new, &|bytes| self.put_blob(session, bytes))?;
         }
-        if !ready.is_empty() {
-            self.backend.insert(session, &ready)?;
+        let now = now_rfc3339();
+        // Two Engines on one database: the lock above is per process, so another Engine may take the
+        // next seq first. The (session, seq) key refuses the second insert; the events are numbered
+        // again after the other writer's and inserted again.
+        let mut attempt = 0;
+        loop {
+            let known = if given.is_empty() { HashSet::new() } else { self.backend.known_ids(session, &given)? };
+            let next = self.backend.last_seq(session)? + 1;
+            let mut ready: Vec<Event> = Vec::with_capacity(events.len());
+            let mut batch = HashSet::new();
+            for new in &events {
+                if let Some(id) = &new.id {
+                    if known.contains(id) || !batch.insert(id.clone()) {
+                        continue;
+                    }
+                }
+                ready.push(Event {
+                    v: EVENT_VERSION,
+                    id: new.event_id(),
+                    session: session.to_string(),
+                    seq: next + ready.len() as u64,
+                    ts: new.ts.clone().unwrap_or_else(|| now.clone()),
+                    kind: new.kind.clone(),
+                    data: new.data.clone(),
+                });
+            }
+            if ready.is_empty() {
+                return Ok(ready);
+            }
+            match self.backend.insert(session, &ready) {
+                Ok(()) => return Ok(ready),
+                Err(e) if attempt + 1 < SEQ_RETRIES && (is_seq_conflict(&e) || self.backend.last_seq(session).is_ok_and(|last| last >= next)) => {
+                    attempt += 1;
+                    tracing::debug!("🔁 [Store] Session {} got seq {} from another writer; numbering again ({:#})", session, next, e);
+                    // The other writer may still be committing: wait a little longer each time
+                    std::thread::sleep(std::time::Duration::from_millis(5 * attempt as u64));
+                }
+                Err(e) => return Err(e),
+            }
         }
-        Ok(ready)
     }
 
     fn put_events(&self, session: &str, events: Vec<Event>) -> Result<usize> {

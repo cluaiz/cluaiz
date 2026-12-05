@@ -13,7 +13,7 @@ const GROUPS: &[(&str, &[&str])] = &[
     ("This machine", &["status", "calibrate", "bench"]),
     ("Tools", &["skill", "plugin", "mcp"]),
     ("Automation", &["automation"]),
-    ("Documents and storage", &["ingest", "storage"]),
+    ("Documents and storage", &["ingest", "storage", "restore"]),
     ("Settings", &["config"]),
     ("Update and remove", &["self"]),
 ];

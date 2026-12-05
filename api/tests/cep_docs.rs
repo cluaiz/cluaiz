@@ -18,7 +18,7 @@ const CATEGORIES: [(&str, &str, &[&str]); 5] = [
     ("agents-tools", "Agents, MCP & Tools", &["agents", "tools", "approvals"]),
     ("filesystem", "Filesystem & Workspace", &["fs", "workspace", "projects"]),
     ("models", "Models & Engine Vault", &["models", "providers"]),
-    ("system", "System & Infrastructure", &["system", "config", "storage", "users", "orgs", "activity", "tokens", "tasks", "rpc"]),
+    ("system", "System & Infrastructure", &["system", "config", "storage", "users", "orgs", "activity", "usage", "tokens", "tasks", "rpc"]),
 ];
 
 fn docs_dir() -> PathBuf {

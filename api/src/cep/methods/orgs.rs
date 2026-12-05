@@ -66,7 +66,7 @@ struct MemberParams {
     org_id: String,
     /// The user
     user_id: String,
-    /// `admin` or `member` (default member); ignored by `orgs.remove_member`
+    /// `admin`, `member` or `viewer` (default member); ignored by `orgs.remove_member`
     #[serde(default)]
     role: Option<String>,
 }
@@ -88,7 +88,7 @@ fn member_org(user: &str, id: &str) -> Result<Org, CepError> {
 /// The organisation if the caller is one of its admins
 fn admin_org(user: &str, id: &str) -> Result<Org, CepError> {
     let org = member_org(user, id)?;
-    if org.role_of(user) != Some("admin") {
+    if !org.is_admin(user) {
         return Err(CepError::forbidden("org_admin"));
     }
     Ok(org)
@@ -251,8 +251,8 @@ pub fn register(registry: &mut Registry<CallCtx>) {
             |_: CallCtx, call: Call, p: MemberParams| async move {
                 let user = user_of(&call);
                 let role = p.role.unwrap_or_else(|| "member".into());
-                if !matches!(role.as_str(), "admin" | "member") || !directory::valid_id(&p.user_id) {
-                    return Err(CepError::invalid_params("`role` is admin or member; `user_id` is a user id", Vec::new(), None));
+                if !directory::ROLES.contains(&role.as_str()) || !directory::valid_id(&p.user_id) {
+                    return Err(CepError::invalid_params("`role` is admin, member or viewer; `user_id` is a user id", Vec::new(), None));
                 }
                 blocking(move || {
                     let mut org = admin_org(&user, &p.org_id)?;

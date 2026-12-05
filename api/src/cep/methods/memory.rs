@@ -215,7 +215,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                 json!({ "session_id": "c1", "storage": "external", "events": 0, "cards": 0 }),
             ),
             |_: CallCtx, call: Call, p: Import| async move {
-                super::sessions::gate(&call, &p.session_id).await?;
+                super::sessions::gate_write(&call, &p.session_id).await?;
                 if p.events.len() > MAX_IMPORT_EVENTS {
                     return Err(CepError::too_large(MAX_IMPORT_EVENTS as u64, p.events.len() as u64));
                 }
@@ -239,7 +239,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                 json!({ "session_id": "c1", "events": { "files": 1, "bytes": 2048 }, "ledger": true, "saved_kv": true, "folder_removed": true }),
             ),
             |_: CallCtx, call: Call, p: SessionId| async move {
-                super::sessions::gate(&call, &p.session_id).await?;
+                super::sessions::gate_write(&call, &p.session_id).await?;
                 delete_session(&p.session_id)
             },
         )
@@ -263,7 +263,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                 json!({ "session_id": "c1", "removed": 1 }),
             ),
             |_: CallCtx, call: Call, p: Revoke| async move {
-                super::sessions::gate(&call, &p.session_id).await?;
+                super::sessions::gate_write(&call, &p.session_id).await?;
                 let removed = authorize::revoke(&p.session_id, p.tool.as_deref());
                 Ok(json!({ "session_id": p.session_id, "removed": removed }))
             },
