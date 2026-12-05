@@ -312,13 +312,13 @@ async fn set(ctx: &CallCtx, section: Section, patch: Value) -> Result<(), CepErr
             Settings::update(current).map_err(save_error)
         }
         Section::Kv => set_kv(patch),
-        Section::Engine => {
         Section::Embeddings => {
             // Merged over the saved settings, nested objects too; the queue reads them on its next round
             let mut current = Settings::current();
             current.embeddings = current.embeddings.merged_with(&patch).map_err(|e| bad_patch(section, e))?;
             Settings::update(current).map_err(save_error)
         }
+        Section::Engine => {
             let mut patch = patch;
             let slot_updates = patch.as_object_mut().and_then(|patch| patch.remove("active_slot_updates"))
                 .map(serde_json::from_value::<std::collections::HashMap<String, cluaiz_security::SlotConfig>>)
