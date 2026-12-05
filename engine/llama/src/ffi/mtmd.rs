@@ -22,7 +22,7 @@ extern "C" {
 
 /// `enum mtmd_gen_audio_type`: 0 = the projector cannot generate audio
 pub const MTMD_GEN_AUDIO_TYPE_NONE: i32 = 0;
-/// `MTMD_HELPER_GEN_AUDIO_OUTTYPE_PCM`: native mono F32 PCM (mtmd-helper.h enum's first value).
+/// `MTMD_HELPER_GEN_AUDIO_OUTTYPE_PCM`: native F32 PCM, channels interleaved (mtmd-helper.h enum's first value).
 pub const MTMD_HELPER_GEN_AUDIO_OUTTYPE_PCM: i32 = 0;
 /// `MTMD_HELPER_GEN_AUDIO_OUTTYPE_WAV`: 16-bit PCM WAV, mono
 pub const MTMD_HELPER_GEN_AUDIO_OUTTYPE_WAV: i32 = 1;
@@ -33,6 +33,8 @@ pub const MTMD_HELPER_GEN_AUDIO_OUTTYPE_WAV: i32 = 1;
 pub struct mtmd_gen_audio_info {
     pub type_: i32,
     pub sample_rate: i32,
+    /// 1 = mono, 2 = stereo (the PCM output is interleaved)
+    pub n_channels: i32,
     pub model_variant: *const std::ffi::c_char,
     /// Predefined voices (mtmd_gen_audio_voice_name)
     pub n_voices: i32,
@@ -58,12 +60,22 @@ pub struct mtmd_helper_gen_audio_inp {
     /// `enum mtmd_helper_gen_audio_out_mode`, used only when n_past > 0 (0 = auto)
     pub out_mode: i32,
     pub speaker_ref: *mut mtmd_bitmap,
+    /// Transcript of speaker_ref for models that use it to clone the voice; may be null
+    pub speaker_ref_text: *const std::ffi::c_char,
     pub lang: *const std::ffi::c_char,
     pub top_k: i32,
     pub top_p: f32,
     /// Audio frame temperature if the model supports it: < 0 = model default, 0 = greedy
     pub temp: f32,
     pub seed: u32,
+    /// Speaking speed, > 0 (default 1.0 = the model's own pace)
+    pub speed: f32,
+    /// Target loudness in LUFS, < 0 (default 0.0 = the model's own)
+    pub loudness: f32,
+    /// Classifier-free guidance scale (default 0.0 = the model's own)
+    pub cfg_scale: f32,
+    /// Flow-matching solver steps (default 0 = the model's own)
+    pub flow_steps: i32,
     pub out_type: i32,
 }
 
