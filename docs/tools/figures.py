@@ -134,7 +134,7 @@ def chat_request() -> Fig:
     f.edge("load", "stream", "b", "t", ob=0.5)
     f.edge("rt", "stream", "b", "l", label="already loaded: skip 3 to 5", dashed=True, at=0.35)
     f.edge("stream", "ans")
-    f.source("Code: api/src/handlers/chat, engine/runtime/src/host.rs, engine/llama/src/native/stream.rs")
+    f.source("Code: api/src/handlers/chat, engine/runtime/src/host.rs, engine/llama/src/native/stream/")
     return f
 
 
@@ -439,7 +439,7 @@ def kv_reuse() -> Fig:
     f.edge("same", "no", "b", "t", oa=0.5, ob=0.5, label="no")
     f.note("Each reply says what happened: cache_n, processed_tokens and cause (cold, append, edit, history_drop, shift, restart, media).")
     f.note("Limits in settings.json, session_kv: 5 GB on disk and 30 days by default. Private chats (temporary_chat) are not saved.")
-    f.source("Code: engine/llama/src/native/stream.rs, engine/runtime/src/session_kv.rs")
+    f.source("Code: engine/llama/src/native/stream/prefill.rs, engine/runtime/src/session_kv.rs")
     return f
 
 
@@ -775,7 +775,7 @@ def thinking_close() -> Fig:
     f.raw("".join(out))
     f.note("A number of tokens and max close exactly at the budget, with the same sentence.")
     f.note("Run 31: low (2,048 tokens) closed at 2,069 and at 2,124 tokens, both at a line end.", "flask-conical")
-    f.source("Code: engine/llama/src/native/stream.rs, engine/llama/src/ffi/reasoning.rs")
+    f.source("Code: engine/llama/src/native/stream/thinking.rs, engine/llama/src/ffi/reasoning.rs")
     return f
 
 

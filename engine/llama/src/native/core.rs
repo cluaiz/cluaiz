@@ -45,7 +45,7 @@ pub struct NativeLlama {
     /// llama.cpp's MTP drafter over the model's NextN layers (MTP asked for and a model that has
     /// them); freed before the context
     pub mtp: Option<crate::native::speculative::MtpDrafter>,
-    /// Stop drafting in an answer where MTP is slower than plain decoding (Auto; see `stream.rs`)
+    /// Stop drafting in an answer where MTP is slower than plain decoding (Auto; see `stream/mtp_guard.rs`)
     pub mtp_guard: bool,
     /// Decode speed (tokens per second) of the last answer long enough to measure; Auto effort
     /// turns it into a thinking ceiling (`ThinkingBudget::limit`). None until the first such answer.
@@ -653,7 +653,7 @@ impl NativeLlama {
         crate::native::load_steps::clear_error();
         let mut model_params = model_params;
         // MTP asked for: speculative_decoding_mode 1 = on (settings `optimization.mtp = on`), 2 = on with
-        // the per-answer guard (Auto, see `stream.rs` "MTP guard"). The CLUAIZ_MTP test override wins
+        // the per-answer guard (Auto, see `stream/mtp_guard.rs`). The CLUAIZ_MTP test override wins
         // both ways (on without the guard, or off). The NextN layers are left out of a load unless
         // asked for (llama.cpp `load_mtp`)
         let mtp_override = crate::native::speculative::env_override();

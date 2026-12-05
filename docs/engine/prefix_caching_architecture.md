@@ -9,7 +9,7 @@ When a chat continues, most of the new prompt is the same as the last one. The E
 KV cache of the last generation and computes only the tokens that changed. This works like
 llama-server's prompt cache, `--cache-reuse`, context shift and `--slot-save-path`.
 
-Code: `engine/llama/src/native/stream.rs` (matching), `engine/llama/src/native/context.rs` (chunk
+Code: `engine/llama/src/native/stream/prefill.rs` (matching), `engine/llama/src/native/context.rs` (chunk
 reuse, shift), `engine/runtime/src/session_kv.rs` (save to disk).
 
 ## 1. In memory: the same model, the next turn

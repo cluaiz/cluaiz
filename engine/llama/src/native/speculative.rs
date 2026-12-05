@@ -2,7 +2,7 @@
 //! few tokens, the target checks them all in one decode, and every guess it agrees with is a token
 //! gained without a decode of its own. The drafter is llama.cpp's (`common_speculative`, type
 //! `draft-mtp`, as `llama-server --spec-type draft-mtp`), through `ffi/speculative_bridge.cpp`; the
-//! target decode and the check stay in `stream.rs`, so the answer is the one the target would give
+//! target decode and the check stay in `stream/decode.rs`, so the answer is the one the target would give
 //! token by token (a guess is kept only when the target's sampler picks the same token).
 //!
 //! Turned on by the setting `optimization.mtp` (on, or Auto through the runtime's load
