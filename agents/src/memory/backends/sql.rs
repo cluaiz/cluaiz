@@ -135,19 +135,27 @@ impl SqlBackend {
         }
         let pool = self.pool.clone();
         block(async move {
+            // Postgres: two Engines (or tests) starting at once on an empty database would both
+            // create the tables and one would fail on the type catalogue; a transaction-scoped
+            // advisory lock lets one create them while the other waits and then finds them
+            let mut tx = pool.begin().await?;
+            if d == Dialect::Postgres {
+                sqlx::query("SELECT pg_advisory_xact_lock(7243012025)").execute(&mut *tx).await?;
+            }
             for sql in statements {
-                sqlx::query(&sql).execute(&pool).await?;
+                sqlx::query(&sql).execute(&mut *tx).await?;
             }
             // MySQL has no CREATE INDEX IF NOT EXISTS: an existing index is an error to ignore
             let index = match d {
                 Dialect::Mysql => "CREATE UNIQUE INDEX cluaiz_events_id ON cluaiz_events (session_id, id)",
                 _ => "CREATE UNIQUE INDEX IF NOT EXISTS cluaiz_events_id ON cluaiz_events (session_id, id)",
             };
-            if let Err(e) = sqlx::query(index).execute(&pool).await {
+            if let Err(e) = sqlx::query(index).execute(&mut *tx).await {
                 if d != Dialect::Mysql || !e.to_string().contains("Duplicate key name") {
                     return Err(e);
                 }
             }
+            tx.commit().await?;
             Ok::<_, sqlx::Error>(())
         })
         .context("Could not create the session tables")
