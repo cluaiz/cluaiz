@@ -1,0 +1,147 @@
+   Compiling ort-sys v2.0.0-rc.15
+warning: llama-engine@0.2.0: 🔩 Found local cached llama.cpp at "/home/Aryan/cluaiz/engine/llama/llama.cpp"
+warning: llama-engine@0.2.0: In file included from /home/Aryan/cluaiz/engine/llama/llama.cpp/common/jinja/parser.h:4,
+warning: llama-engine@0.2.0:                  from /home/Aryan/cluaiz/engine/llama/llama.cpp/common/chat.h:7,
+warning: llama-engine@0.2.0:                  from src/ffi/chat_bridge.cpp:4:
+warning: llama-engine@0.2.0: /home/Aryan/cluaiz/engine/llama/llama.cpp/common/jinja/runtime.h:770:20: warning: 'std::string jinja::render_string_parts(const value_string&)' defined but not used [-Wunused-function]
+warning: llama-engine@0.2.0:   770 | static std::string render_string_parts(const value_string & parts) {
+warning: llama-engine@0.2.0:       |                    ^~~~~~~~~~~~~~~~~~~
+warning: llama-engine@0.2.0: In file included from /home/Aryan/cluaiz/engine/llama/llama.cpp/common/jinja/parser.h:3:
+warning: llama-engine@0.2.0: /home/Aryan/cluaiz/engine/llama/llama.cpp/common/jinja/lexer.h:50:20: warning: 'std::string jinja::type_to_string(token::type)' defined but not used [-Wunused-function]
+warning: llama-engine@0.2.0:    50 | static std::string type_to_string(token::type t) {
+warning: llama-engine@0.2.0:       |                    ^~~~~~~~~~~~~~
+warning: llama-engine@0.2.0: 🧿 [Llama-Engine] Industrial CMake Build Complete.
+   Compiling cluaiz-agents v0.2.0 (/home/Aryan/cluaiz/agents)
+   Compiling ort v2.0.0-rc.15
+   Compiling onnx-engine v0.2.0 (/home/Aryan/cluaiz/engine/onnx)
+   Compiling cluaiz-runtime v0.2.0 (/home/Aryan/cluaiz/engine/runtime)
+   Compiling cluaiz-api v0.2.0 (/home/Aryan/cluaiz/api)
+    Finished `release` profile [optimized] target(s) in 5m 34s
+     Running unittests src/lib.rs (/home/Aryan/target-b/release/build/cluaiz-api/b783c17ce1d358d7/out/cluaiz_api-b783c17ce1d358d7)
+
+running 121 tests
+test auth::tests::test_session_token_persists_in_selected_environment ... ignored, writes only in an explicitly supplied isolated CLUAIZ_HOME / CLUAIZ_MEDIA_TEST_HOME
+test auth::tests::test_a_key_is_its_own_user_and_never_the_owner ... ok
+test auth::tests::test_constant_time_compare ... ok
+test auth::tests::test_extract_bearer_token ... ok
+test cep::methods::activity::tests::usage_csv_has_a_header_and_quotes_commas ... ok
+test cep::methods::audio::tests::test_cancellation_closes_worker_receiver_and_sets_preparation_flag ... ok
+test cep::methods::providers::tests::test_model_patch_preserves_saved_kind_and_catalogue_fields ... ok
+test cep::methods::audio::tests::test_audio_events_and_final_domain_output ... ok
+test cep::methods::audio::tests::test_worker_failure_or_missing_completion_is_not_success ... ok
+test cep::methods::models::tests::unload_takes_one_model_or_all ... ok
+test cep::methods::system::tests::test_chat_inputs_mark_positive_capabilities_available_without_session_state ... ok
+test cep::methods::system::tests::test_plan_overrides_apply_without_changing_saved_auto_settings ... ok
+test cep::methods::system::tests::test_plan_rejects_invalid_or_unused_fields ... ok
+test handlers::audio::tests::test_explicit_missing_model_is_not_replaced ... ok
+test handlers::audio::tests::test_unsupported_audio_options_are_errors ... ok
+test cep::methods::storage::tests::test_storage_missing_is_empty_and_invalid_root_is_an_error ... ok
+test cep::methods::storage::tests::test_storage_counts_actual_files_and_cleanup_results ... ok
+test handlers::chat::agent_tool::tests::asker_is_main_or_the_agent ... ok
+test handlers::chat::agent_tool::tests::too_deep_gets_no_tool ... ok
+test handlers::chat::automations::tests::names_models_accept ... ok
+test handlers::chat::context_plan::client_call_tests::a_call_the_client_sends_back_reaches_the_prompt ... ok
+test handlers::chat::live_ledger::tests::a_later_turn_of_the_same_conversation_finds_its_ledger_and_another_conversation_does_not ... ok
+test handlers::chat::preflight::media_tool_step_tests::media_final_answer_offers_no_tools_even_with_loaded_ones ... ok
+test handlers::chat::preflight::media_tool_step_tests::media_step_without_loaded_tools_keeps_the_request_tools ... ok
+test handlers::chat::preflight::media_tool_step_tests::media_step_after_load_tool_lists_the_loaded_functions ... ok
+test handlers::chat::preflight::usage_option_tests::only_include_usage_true_asks_for_the_usage_chunk ... ok
+test handlers::chat::processing::tests::test_dropped_progress_stream_cancels_its_preflight_task ... ok
+test handlers::chat::tool_budget::tests::a_model_under_two_billion_weights_gets_the_lean_tool_set ... ok
+test handlers::chat::tool_budget::tests::an_unknown_or_zero_count_never_reduces_tools ... ok
+test handlers::chat::tool_budget::tests::small_model_tools_full_turns_the_rule_off ... ok
+test handlers::chat::tool_budget::tests::the_report_names_what_was_left_out ... ok
+test handlers::chat::tool_budget::tests::tool_search_functions_are_the_meta_schemas ... ok
+test handlers::chat::tool_budget::tests::two_billion_weights_and_more_keep_every_tool ... ok
+test handlers::chat::tool_parser::tests::test_extract_markdown_fenced_tool_call ... ok
+test handlers::chat::tool_parser::tests::test_extract_clean_tool_call ... ok
+test handlers::chat::tool_parser::tests::test_guard_hides_tool_call_markup ... ok
+test handlers::chat::tool_parser::tests::test_guard_releases_text_that_is_not_a_call ... ok
+test handlers::chat::tool_parser::tests::test_no_tool_call ... ok
+test handlers::chat::tool_parser::tests::the_first_of_several_calls_is_taken_with_what_its_provider_sent ... ok
+test handlers::chat::tool_turns::tests::test_templates_without_tool_role_get_a_user_tool_response ... ok
+test handlers::chat::tool_turns::tests::test_each_step_is_added_once ... ok
+test handlers::chat::tool_turns::tests::test_tool_role_detection ... ok
+test handlers::chat::turn_end::tests::prompt_estimate_only_when_there_is_text ... ok
+test handlers::chat::turn_end::tests::no_time_and_no_tokens_give_zero_not_a_division_error ... ok
+test handlers::chat::turn_end::tests::speed_of_a_very_short_answer_uses_the_whole_time ... ok
+test handlers::chat::turn_end::tests::usage_has_the_openai_fields_and_totals ... ok
+test handlers::chat::turn_end::tests::usage_reports_mtp_for_the_last_generation_when_it_drafted ... ok
+test handlers::chat::types::openai_field_tests::fields_an_installed_model_cannot_honour_are_named ... ok
+test handlers::chat::types::openai_field_tests::approval_mode_tightens_and_names_the_field ... ok
+test handlers::chat::types::openai_field_tests::logit_bias_takes_token_ids_and_openai_range ... ok
+test handlers::chat::types::openai_field_tests::max_completion_tokens_is_the_answer_limit_unless_max_tokens_is_sent ... ok
+test handlers::chat::types::openai_field_tests::stop_takes_a_string_or_a_list ... ok
+test handlers::embeddings::tests::test_requests_reject_empty_batches_audio_and_unsupported_encoding ... ok
+test handlers::chat::types::openai_field_tests::tool_choice_takes_openai_forms ... ok
+test handlers::metrics::tests::every_metric_has_help_type_and_a_value ... ok
+test handlers::ollama::tests::a_generate_prompt_is_one_user_turn_after_the_system_text ... ok
+test handlers::ollama::tests::an_ollama_chat_becomes_the_openai_request ... ok
+test handlers::ollama::tests::keep_alive_numbers_are_seconds_in_ollama ... ok
+test handlers::ollama::tests::the_openai_reply_becomes_ollamas_final_object ... ok
+test providers::anthropic::tests::an_image_is_a_base64_block_and_a_lone_answer_gets_a_user_turn_first ... ok
+test handlers::chat::project::tests::a_tool_call_on_a_project_file_brings_its_glob_rules_once ... ok
+test providers::anthropic::tests::the_request_has_what_claude_takes ... ok
+test providers::anthropic::tests::the_conversation_becomes_messages_with_tool_use_and_results ... ok
+test cep::methods::models::tests::unload_with_nothing_loaded_lists_nothing ... ok
+test providers::aws::tests::a_profile_is_read_from_the_credentials_file ... ok
+test providers::aws::tests::paths_are_encoded_twice_and_queries_once ... ok
+test providers::azure::tests::a_service_principal_asks_for_the_cognitive_services_scope ... ok
+test providers::aws::tests::signatures_match_the_aws_test_suite ... ok
+test providers::azure::tests::the_cli_token_and_its_end_are_read ... ok
+test providers::compat::tests::known_providers_are_told_from_the_url ... ok
+test providers::compat::tests::providers_json_wins_over_the_url ... ok
+test providers::errors::tests::a_model_that_cannot_stop_thinking_is_known ... ok
+test providers::errors::tests::a_refused_call_is_passed_on_to_the_engine ... ok
+test providers::errors::tests::a_refused_optional_field_is_named ... ok
+test providers::errors::tests::each_failure_has_its_kind ... ok
+test providers::errors::tests::errors_name_the_cause_and_never_the_key ... ok
+test providers::google::tests::form_values_are_encoded ... ok
+test providers::history::tests::nine_character_ids_are_stable_and_distinct ... ok
+test providers::history::tests::each_provider_gets_the_conversation_in_its_own_rules ... ok
+test providers::history::tests::the_oldest_turn_goes_and_the_system_prompt_and_last_turn_stay ... ok
+test providers::http::tests::each_provider_gets_its_key_its_way ... ok
+test providers::media::gemini_speech::tests::test_gemini_no_audio_reason_names_finish_reason_and_text ... ok
+test providers::media::gemini_speech::tests::test_gemini_pcm_response_becomes_wav ... ok
+test providers::media::gemini_speech::tests::test_gemini_speech_endpoint_uses_official_host_only ... ok
+test providers::media::speech::tests::a_streamed_wav_gets_its_real_sizes ... ok
+test providers::media::transcription::tests::a_transcription_request_is_multipart_with_the_audio_last ... ok
+test providers::google::tests::a_service_account_signs_a_token_request_that_verifies ... ok
+test providers::models::tests::context_sizes_are_read_from_each_providers_field ... ok
+test providers::request::tests::every_form_of_thinking_off_can_be_taken_out_again ... ok
+test providers::request::tests::samplers_limit_and_the_requests_own_fields ... ok
+test providers::retry::tests::waits_follow_the_kind_and_the_providers_word ... ok
+test providers::request::tests::thinking_on_off_and_its_level_reach_each_provider_in_its_own_fields ... ok
+test providers::stream::tests::a_character_split_between_chunks_arrives_whole ... ok
+test providers::stream::tests::gemini_thinking_is_taken_out_of_the_answer_with_or_without_tags ... ok
+test auth_oidc::tests::tokens_are_checked_for_signature_issuer_audience_and_time ... ok
+test providers::tests::a_claude_error_event_is_an_error ... ok
+test providers::tests::an_empty_answer_is_seen_as_empty ... ok
+test providers::stream::tests::streamed_calls_are_put_together_as_each_provider_sends_them ... ok
+test providers::tests::an_error_after_the_start_is_an_error ... ok
+test providers::tests::claude_thinking_text_and_calls_with_the_signature_kept ... ok
+test providers::tests::claude_gets_its_thinking_block_back_before_its_calls ... ok
+test providers::tests::deepseek_reasoning_content_is_thinking ... ok
+test providers::tests::every_fixture_says_where_it_comes_from ... ok
+test providers::tests::gemini_call_after_thinking ... ok
+test providers::tests::gemini_thoughts_are_thinking_and_the_rest_is_the_answer ... ok
+test providers::tests::groq_thinking_field_then_a_call ... ok
+test providers::tests::gemini_parallel_calls_stay_two_and_the_first_keeps_its_signature ... ok
+test providers::tests::mistral_two_whole_calls_in_one_event ... ok
+test providers::tests::openai_call_arguments_in_pieces ... ok
+test providers::tests::openrouter_comments_are_skipped_and_reasoning_is_thinking ... ok
+test providers::tests::think_tags_in_the_text_are_thinking_even_when_cut ... ok
+test providers::tests::urls_and_formats_of_each_platform ... ok
+test routes::tests::test_inline_body_bytes_accounts_for_base64_padding_and_overflow ... ok
+test utils::tests::keep_alive_takes_minutes_or_ollama_durations ... ok
+test providers::http::tests::headers_carry_the_key_the_version_and_the_files_own ... ok
+test providers::aws::tests::a_bedrock_request_is_signed_for_its_region_and_service ... ok
+test utils::tests::test_standard_local_source_uses_owner_and_shared_canonical_path ... ok
+test utils::tests::test_standard_relative_missing_and_inline_sources_share_one_boundary ... ok
+test handlers::chat::admission::tests::a_full_queue_and_a_long_wait_are_busy ... ok
+test handlers::chat::admission::tests::an_org_limit_leaves_room_for_others ... ok
+test handlers::chat::admission::tests::another_org_goes_next_even_behind_many_turns ... ok
+
+test result: ok. 120 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.13s
+
+exit 0

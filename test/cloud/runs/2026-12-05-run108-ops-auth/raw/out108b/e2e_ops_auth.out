@@ -1,0 +1,24 @@
+PASS system.backup writes a zip with the session  [{'path': '/tmp/cluaiz-run108/backup/backups/cluaiz-backup-20261205-160015-cd840a.zip', 'files': 8, 'bytes': 4040, 'external_stores': []}]
+PASS cluaiz restore puts the files back and keeps the old copy aside  [  🗄️ Restored 8 files
+    the earlier copy is kept in /tmp/cluaiz-run108/backup/memory.before-restore-20261205-160015
+    the earlier copy is kept in /tmp/cluaiz-run108/backup/config.before-restore-20261205-160015
+]
+PASS after restore the session's messages are the same  [341]
+PASS restore refuses while the server runs  [
+  ❌ [Cluaiz] Restore Error: the server of this home answers at http://127.0.0.1:8011/health: stop it first, then restore
+
+]
+PASS usage.get: the two chats are counted with their tokens  [[{'user': 'u_owner', 'model': 'qwen3-0.6b-gguf-Q4_K_M', 'requests': 2, 'input_tokens': 31, 'output_tokens': 23, 'ms': 550}]]
+PASS usage.get CSV has the header and a row  [user,model,requests,input_tokens,output_tokens,ms
+u_owner,qwen3-0.6b-gguf-Q4_K_M,2,31,23,550
+]
+PASS usage.get refuses an upside-down range
+PASS viewer: reads the session shared with the organisation
+PASS viewer: a write method is refused (needs write)  [{'jsonrpc': '2.0', 'id': 1, 'error': {'code': -32002, 'message': 'Not allowed: needs write', 'data': {'type': 'forbidden', 'needs': 'write'}}}]
+PASS viewer: a chat in it answers 403 read_only  [(403, {'error': {'message': "Session 's_20261205_160018_53ke' is read-only for you (viewer)", 'type': 'permission_error', 'code': 'read_only'}})]
+PASS OIDC: a token of the issuer is its own user  [{'id': 'u_oidc_976deecc3a29b2d2', 'name': 'u_oidc_976deecc3a29b2d2', 'created': '2026-12-05T16:00:18.333Z'}]
+PASS OIDC: an expired token is not that user
+PASS OIDC: a token for another audience is not that user
+PASS two Engines: seqs 1..n with no gap or repeat  [(32, [1, 2, 3, 4, 5])]
+FAIL two Engines: all 60 messages stored once  [32]
+14 passed, 1 failed

@@ -1,0 +1,35 @@
+   Compiling ort-sys v2.0.0-rc.15
+warning: llama-engine@0.2.0: 🔩 Found local cached llama.cpp at "/home/Aryan/cluaiz/engine/llama/llama.cpp"
+warning: llama-engine@0.2.0: In file included from /home/Aryan/cluaiz/engine/llama/llama.cpp/common/jinja/parser.h:4,
+warning: llama-engine@0.2.0:                  from /home/Aryan/cluaiz/engine/llama/llama.cpp/common/chat.h:7,
+warning: llama-engine@0.2.0:                  from src/ffi/chat_bridge.cpp:4:
+warning: llama-engine@0.2.0: /home/Aryan/cluaiz/engine/llama/llama.cpp/common/jinja/runtime.h:770:20: warning: 'std::string jinja::render_string_parts(const value_string&)' defined but not used [-Wunused-function]
+warning: llama-engine@0.2.0:   770 | static std::string render_string_parts(const value_string & parts) {
+warning: llama-engine@0.2.0:       |                    ^~~~~~~~~~~~~~~~~~~
+warning: llama-engine@0.2.0: In file included from /home/Aryan/cluaiz/engine/llama/llama.cpp/common/jinja/parser.h:3:
+warning: llama-engine@0.2.0: /home/Aryan/cluaiz/engine/llama/llama.cpp/common/jinja/lexer.h:50:20: warning: 'std::string jinja::type_to_string(token::type)' defined but not used [-Wunused-function]
+warning: llama-engine@0.2.0:    50 | static std::string type_to_string(token::type t) {
+warning: llama-engine@0.2.0:       |                    ^~~~~~~~~~~~~~
+warning: llama-engine@0.2.0: 🧿 [Llama-Engine] Industrial CMake Build Complete.
+   Compiling cluaiz-agents v0.2.0 (/home/Aryan/cluaiz/agents)
+   Compiling ort v2.0.0-rc.15
+   Compiling onnx-engine v0.2.0 (/home/Aryan/cluaiz/engine/onnx)
+   Compiling cluaiz-runtime v0.2.0 (/home/Aryan/cluaiz/engine/runtime)
+   Compiling cluaiz-api v0.2.0 (/home/Aryan/cluaiz/api)
+warning: function `ingest` is never used
+  --> api/tests/support/mod.rs:33:14
+   |
+33 | pub async fn ingest(router: &Router, params: Value) -> Result<std::result::Result<Value, Value>> {
+   |              ^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `cluaiz-api` (test "cep_docs") generated 1 warning
+    Finished `release` profile [optimized] target(s) in 5m 05s
+     Running tests/cep_docs.rs (/home/Aryan/target-b/release/build/cluaiz-api/44708ae41ef3d899/out/cep_docs-44708ae41ef3d899)
+
+running 1 test
+test test_cep_docs_match_the_registry ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+

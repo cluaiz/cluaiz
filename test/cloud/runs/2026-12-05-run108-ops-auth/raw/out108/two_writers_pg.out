@@ -1,0 +1,10 @@
+    Finished `release` profile [optimized] target(s) in 0.40s
+     Running unittests src/lib.rs (/home/Aryan/target-b/release/build/cluaiz-agents/b64e983905f549f3/out/cluaiz_agents-b64e983905f549f3)
+
+running 1 test
+postgres: two writers passed
+test memory::backends::sql::tests::test_two_writers_on_one_database_keep_every_event_once ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 238 filtered out; finished in 2.12s
+
+exit 0
