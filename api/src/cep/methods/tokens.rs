@@ -10,7 +10,6 @@ use serde::Deserialize;
 use serde_json::{json, Value};
 
 /// At most this many API keys at once
-const MAX_TOKENS: usize = 5;
 
 #[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -52,11 +51,11 @@ pub fn register(registry: &mut Registry<CallCtx>) {
         )
         .add(
             "tokens.create",
-            Meta::new(Scope::Admin, "Makes a new named API key (at most 5); the key acts as its own user u_token_<name>")
+            Meta::new(Scope::Admin, "Makes a new named API key (at most `auth.max_api_keys`, default 5); the key acts as its own user u_token_<name>")
                 .owner_only()
                 .no_mcp()
                 .idempotent(false)
-                .error(-32005, "token_limit", "There are 5 keys already: revoke one first")
+                .error(-32005, "token_limit", "There are `auth.max_api_keys` keys already: revoke one first or raise the setting")
                 .error(-32602, "invalid_params", "The name is not valid or is used by another key")
                 .error(-32010, "settings_not_saved", "permission.json could not be written")
                 .example(
@@ -65,8 +64,9 @@ pub fn register(registry: &mut Registry<CallCtx>) {
             ),
             |ctx: CallCtx, _: Call, p: Create| async move {
                 let mut schema = ctx.state.permission_schema.read().await.clone();
-                if schema.api_auth.tokens.len() >= MAX_TOKENS {
-                    return Err(CepError::conflict("token_limit", format!("At most {MAX_TOKENS} API keys; revoke one first")));
+                let max = cluaiz_core::Settings::current().auth.max_api_keys;
+                if schema.api_auth.tokens.len() >= max {
+                    return Err(CepError::conflict("token_limit", format!("At most {max} API keys (setting auth.max_api_keys); revoke one first")));
                 }
                 let token = ApiAuth::generate_token();
                 let name = p.name.map(|n| n.trim().to_string()).unwrap_or_else(|| schema.api_auth.next_name());

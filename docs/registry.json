@@ -425,6 +425,11 @@
             "slug": "health",
             "title": "GET /health",
             "file_path": "docs/api/system/health.md"
+          },
+          {
+            "slug": "metrics",
+            "title": "GET /metrics",
+            "file_path": "docs/api/system/metrics.md"
           }
         ]
       },

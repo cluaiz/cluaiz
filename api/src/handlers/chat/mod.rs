@@ -1,6 +1,7 @@
 //! 💬 Chat Completions API Handler (`api/src/handlers/chat/mod.rs`)
 //! Full OpenAI-compatible chat controller with streaming, multi-turn agent tool execution, and thinking filters.
 
+pub mod admission;
 pub mod agent_loop;
 mod api_turn;
 pub(crate) mod authorize;
@@ -150,6 +151,42 @@ pub async fn chat_completions(
     cluaiz_agents::ToolsEngine::in_project(project, chat_completions_in(state, request)).await
 }
 
+/// The model's turn for a request (None for a provider's model, which does not use it), or HTTP 429
+/// `busy` with Retry-After when the queue is full or the wait reached `serving.queue_timeout_seconds`
+async fn admit(request: &types::ExternalChatRequest) -> Result<Option<admission::Turn>, Response> {
+    if request.within_turn || crate::providers::target_for_model(request.model.as_deref()).is_some() {
+        return Ok(None);
+    }
+    let serving = cluaiz_core::Settings::current().serving;
+    let org = match request.session_id.clone() {
+        Some(session) => tokio::task::spawn_blocking(move || {
+            cluaiz_agents::memory::store_for(&session).header(&session).ok().flatten().map(|h| cluaiz_agents::memory::directory::org_of(&h).to_string())
+        })
+        .await
+        .ok()
+        .flatten()
+        .unwrap_or_default(),
+        None => String::new(),
+    };
+    match admission::CHAT.enter(&org, (&serving).into()).await {
+        Ok(turn) => {
+            admission::ADMITTED.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+            Ok(Some(turn))
+        }
+        Err(why) => {
+            admission::BUSY.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+            let retry = serving.queue_timeout_seconds.clamp(1, 60);
+            let message = match why {
+                admission::Busy::Full => "The model is busy and its queue is full; retry later",
+                admission::Busy::Waited => "The model stayed busy for the whole queue wait; retry later",
+            };
+            let mut response = (StatusCode::TOO_MANY_REQUESTS, Json(json!({ "error": { "message": message, "type": "rate_limit_error", "code": "busy" } }))).into_response();
+            response.headers_mut().insert(axum::http::header::RETRY_AFTER, axum::http::HeaderValue::from(retry));
+            Err(response)
+        }
+    }
+}
+
 async fn chat_completions_in(state: Arc<AppState>, mut request: types::ExternalChatRequest) -> Response {
     engine_history(&mut request);
     if request.messages.is_empty() {
@@ -166,17 +203,23 @@ async fn chat_completions_in(state: Arc<AppState>, mut request: types::ExternalC
     }
 
     let req_id = format!("chatcmpl-{}", uuid::Uuid::new_v4().simple());
+    // The loaded model answers one turn at a time: wait for it (or get `busy`) before any work on it
+    let turn = match admit(&request).await {
+        Ok(turn) => turn,
+        Err(busy) => return busy,
+    };
     if request.stream && request.return_progress {
-        return processing::stream_with_progress(state, request, req_id).await;
+        return processing::stream_with_progress(state, request, req_id, turn).await;
     }
 
-    let ctx =
+    let mut ctx =
         match preflight::PreparedChatContext::prepare(&state, &request, &req_id, None)
             .await
         {
             Ok(c) => c,
             Err(early_response) => return early_response,
         };
+    ctx.admission = turn;
 
     // Model is loaded (or reused) inside preflight, before token budgets are computed
     let max_tokens = ctx.validated_max_tokens.unwrap_or(DEFAULT_MAX_TOKENS);

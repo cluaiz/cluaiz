@@ -266,6 +266,48 @@
   "metadata": true
  },
  {
+  "title": "embeddings.get",
+  "description": "The vectors kept for one event of a session: model, dimensions, chunk, source and text hash of each, newest per chunk and model",
+  "kind": "docs",
+  "path": "docs/api/cep/ai-inference/embeddings/embeddings.get.md",
+  "metadata": true
+ },
+ {
+  "title": "embeddings.putdocument",
+  "description": "Keeps a document's text in a session for search (source document): a new ref is added, the same ref with other text replaces it; the queue embeds it by sections",
+  "kind": "docs",
+  "path": "docs/api/cep/ai-inference/embeddings/embeddings.put_document.md",
+  "metadata": true
+ },
+ {
+  "title": "embeddings.reindex",
+  "description": "The background queue reads these sessions again and embeds every text without a vector of its source's current model (after a model or settings change, nothing is needed: the queue notices)",
+  "kind": "docs",
+  "path": "docs/api/cep/ai-inference/embeddings/embeddings.reindex.md",
+  "metadata": true
+ },
+ {
+  "title": "embeddings.removedocument",
+  "description": "Takes a document out of search: a document.retracted event; the log keeps its text",
+  "kind": "docs",
+  "path": "docs/api/cep/ai-inference/embeddings/embeddings.remove_document.md",
+  "metadata": true
+ },
+ {
+  "title": "embeddings.search",
+  "description": "Sessions, notes, project facts and documents most alike a text, by meaning, best first; only what the caller may open",
+  "kind": "docs",
+  "path": "docs/api/cep/ai-inference/embeddings/embeddings.search.md",
+  "metadata": true
+ },
+ {
+  "title": "embeddings.status",
+  "description": "The embedding settings in use, the model of each source, the background queue's counters, and with sessionid that session's coverage per source",
+  "kind": "docs",
+  "path": "docs/api/cep/ai-inference/embeddings/embeddings.status.md",
+  "metadata": true
+ },
+ {
   "title": "kv.clear",
   "description": "Forgets every session's saved KV",
   "kind": "docs",
@@ -372,7 +414,7 @@
  },
  {
   "title": "sessions.create",
-  "description": "Makes a new session with an id from the Engine (`s_<date>_<time>_<4 random>`); clients never make session ids",
+  "description": "Makes a new session with an id from the Engine (s); clients never make session ids",
   "kind": "docs",
   "path": "docs/api/cep/ai-inference/sessions/sessions.create.md",
   "metadata": true
@@ -1051,21 +1093,21 @@
  },
  {
   "title": "tokens.create",
-  "description": "Makes a new API key (at most 5)",
+  "description": "Makes a new named API key (at most auth.maxapikeys, default 5); the key acts as its own user utoken",
   "kind": "docs",
   "path": "docs/api/cep/system/tokens/tokens.create.md",
   "metadata": true
  },
  {
   "title": "tokens.list",
-  "description": "The API keys, and whether API authentication is required",
+  "description": "The API keys with their names, and whether API authentication is required",
   "kind": "docs",
   "path": "docs/api/cep/system/tokens/tokens.list.md",
   "metadata": true
  },
  {
   "title": "tokens.revoke",
-  "description": "Removes an API key; with none left, API authentication turns off (as before)",
+  "description": "Removes an API key (by position, name, key or masked key); with none left, API authentication turns off (as before)",
   "kind": "docs",
   "path": "docs/api/cep/system/tokens/tokens.revoke.md",
   "metadata": true
@@ -1593,6 +1635,13 @@
   "description": "How the Engine runs GGUF models with llama.cpp and speech, vision and embedding models with ONNX Runtime in one process.",
   "kind": "docs",
   "path": "docs/engine/dual_engine_architecture.md",
+  "metadata": true
+ },
+ {
+  "title": "Embeddings",
+  "description": "What the Engine embeds and searches by meaning, how vectors are kept in every session store, the background queue and its settings.",
+  "kind": "docs",
+  "path": "docs/engine/embeddings.md",
   "metadata": true
  },
  {

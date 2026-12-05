@@ -41,7 +41,7 @@
 | [`tasks.get`](./tasks/tasks.get.md) | read | sync | A task's status, progress and new events |
 | [`tasks.list`](./tasks/tasks.list.md) | read | sync | Your tasks that have not expired, newest first |
 | [`tasks.result`](./tasks/tasks.result.md) | read | sync | A task's final result or error; waits up to wait_ms |
-| [`tokens.create`](./tokens/tokens.create.md) | admin | sync | Makes a new named API key (at most 5); the key acts as its own user u_token_<name> |
+| [`tokens.create`](./tokens/tokens.create.md) | admin | sync | Makes a new named API key (at most `auth.max_api_keys`, default 5); the key acts as its own user u_token_<name> |
 | [`tokens.list`](./tokens/tokens.list.md) | admin | sync | The API keys with their names, and whether API authentication is required |
 | [`tokens.revoke`](./tokens/tokens.revoke.md) | admin | sync | Removes an API key (by position, name, key or masked key); with none left, API authentication turns off (as before) |
 | [`users.list`](./users/users.list.md) | admin | sync | Every user this Engine knows |

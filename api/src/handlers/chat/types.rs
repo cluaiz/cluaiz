@@ -163,6 +163,10 @@ pub struct ExternalChatRequest {
     /// client sent). Never read from the body, so `/v1/chat/completions` is not changed by it.
     #[serde(skip)]
     pub plain_prompt: bool,
+    /// Set for an agent the main model runs inside its own turn (`agent_run`): that turn already
+    /// holds the model, so this request does not queue for it (`admission`). Never read from the body.
+    #[serde(skip)]
+    pub within_turn: bool,
     /// llama.cpp load settings for this request (llama.cpp names). Missing = auto (planner + user settings).
     /// A value different from the loaded model's reloads it; n_gpu_layers / n_cpu_moe / offload_kqv bypass the planner.
     #[serde(default)]

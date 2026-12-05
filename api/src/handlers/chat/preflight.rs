@@ -8,6 +8,9 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 pub struct PreparedChatContext {
+    /// The loaded model's turn for this request (`admission`); held until the context is dropped,
+    /// at the end of the answer
+    pub admission: Option<super::admission::Turn>,
     pub request_id: String,
     /// The request's session_id: the saved KV on disk is kept per session
     pub chat_id: Option<String>,
@@ -1482,6 +1485,7 @@ impl PreparedChatContext {
         );
 
         Ok(Self {
+            admission: None,
             request_id: request_id.to_string(),
             // A temporary (private) chat keeps nothing on disk, so it gets no saved KV
             chat_id: request

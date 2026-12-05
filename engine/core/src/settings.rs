@@ -726,6 +726,15 @@ pub struct ActiveUserSettings {
     /// What the Engine embeds, with which model and limits (`crate::embeddings`)
     #[serde(default)]
     pub embeddings: crate::embeddings::EmbeddingSettings,
+    /// How chat requests for the loaded model wait their turn (`crate::serving`)
+    #[serde(default)]
+    pub serving: crate::serving::ServingSettings,
+    /// Limits of API access (`crate::serving::AuthSettings`)
+    #[serde(default)]
+    pub auth: crate::serving::AuthSettings,
+    /// Operations: the `/metrics` route (`crate::serving::OpsSettings`)
+    #[serde(default)]
+    pub ops: crate::serving::OpsSettings,
 }
 
 /// A session's KV cache on disk (llama-server `--slot-save-path`, managed per session). After every
@@ -835,6 +844,9 @@ impl Default for ActiveUserSettings {
             session_kv: SessionKvSettings::default(),
             context_runtime: cluaiz_context::Policy::default(),
             embeddings: crate::embeddings::EmbeddingSettings::default(),
+            serving: crate::serving::ServingSettings::default(),
+            auth: crate::serving::AuthSettings::default(),
+            ops: crate::serving::OpsSettings::default(),
         }
     }
 }

@@ -18,7 +18,7 @@ params:
     desc: "Only the fields to change"
     example: {"cross_chat":"ask"}
   - name: "section"
-    type: "\"gguf\" | \"onnx\" | \"optimization\" | \"context\" | \"storage\" | \"kv\" | \"engine\" | \"embeddings\""
+    type: "\"gguf\" | \"onnx\" | \"optimization\" | \"context\" | \"storage\" | \"kv\" | \"engine\" | \"embeddings\" | \"serving\" | \"auth\" | \"ops\""
     req: true
     desc: "The section to change"
     example: "context"

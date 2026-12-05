@@ -257,6 +257,21 @@
             "const": "embeddings",
             "description": "What the Engine embeds, with which model, the background queue's limits and search",
             "type": "string"
+          },
+          {
+            "const": "serving",
+            "description": "How chat turns wait for the loaded model: queue sizes and wait time",
+            "type": "string"
+          },
+          {
+            "const": "auth",
+            "description": "Limits of API access: how many API keys the owner may make",
+            "type": "string"
+          },
+          {
+            "const": "ops",
+            "description": "Operations: the Prometheus `/metrics` route on or off",
+            "type": "string"
           }
         ]
       },
@@ -10494,7 +10509,7 @@
           "data": {
             "type": "token_limit"
           },
-          "message": "There are 5 keys already: revoke one first"
+          "message": "There are `auth.max_api_keys` keys already: revoke one first or raise the setting"
         },
         {
           "code": -32602,
@@ -10559,7 +10574,7 @@
           "title": "AnyValue"
         }
       },
-      "summary": "Makes a new named API key (at most 5); the key acts as its own user u_token_<name>",
+      "summary": "Makes a new named API key (at most `auth.max_api_keys`, default 5); the key acts as its own user u_token_<name>",
       "x-cep": {
         "destructive": false,
         "execution": "sync",

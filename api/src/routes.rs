@@ -33,6 +33,8 @@ pub fn build_api_router(state: Arc<AppState>) -> Router {
     Router::new()
         // ── 1. Core Health & Info ──
         .route("/health", get(handlers::health::health_check))
+        // Prometheus text, when `ops.metrics_enabled` is on (behind the API auth below)
+        .route("/metrics", get(handlers::metrics::metrics))
         // CEP: every Engine-specific method (docs/api/cep)
         .route("/v1/cep", post(crate::cep::http::handle).layer(from_fn(attachment_body_limit)))
         // ── 2. External Streaming, Embeddings & Audio API ──

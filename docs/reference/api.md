@@ -24,6 +24,7 @@ The default base URL is `http://127.0.0.1:8000`; use your configured host/port. 
 | Models | DELETE | `/api/delete` | `{"model"}` → 200, empty body | [Delete](../api/models/delete_model.md) |
 | Models | DELETE | `/api/delete` | `{"model"}` → 200 with an empty body, or 404 when not installed | [Coming from Ollama](../get-started/coming-from-ollama.md) |
 | System | GET | `/health` | No body → Engine liveness JSON | [Health](../api/system/health.md) |
+| System | GET | `/metrics` | No body → Prometheus text when `ops.metrics_enabled` is on, else 404 | [Metrics](../api/system/metrics.md) |
 | Engine controls | POST | `/v1/cep` | JSON-RPC `method/params` → `result` or `error`; long methods return a task | [CEP](../api/cep/README.md) |
 | MCP | POST | `/mcp` | MCP messages → MCP replies for eligible read-only CEP methods | [MCP facade](../api/cep/README.md#mcp) |
 

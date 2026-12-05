@@ -37,7 +37,7 @@ Authorization: Bearer <TOKEN>
 | Route | Auth Toggle OFF | Auth Toggle ON |
 |---|---|---|
 | `GET /health` | Public | Public |
-| Everything else: `/v1/cep`, `/mcp`, `/v1/chat/completions`, `/v1/embeddings`, `/v1/audio/*`, `/v1/ingest`, `/v1/models`, `/api/*` | Open | **Bearer Token Required (401)** |
+| Everything else: `/metrics`, `/v1/cep`, `/mcp`, `/v1/chat/completions`, `/v1/embeddings`, `/v1/audio/*`, `/v1/ingest`, `/v1/models`, `/api/*` | Open | **Bearer Token Required (401)** |
 
 The current middleware bypasses Bearer checks when `api_auth.required` is false. Examples use a real session or configured token; placeholder API keys are not valid authentication. Direct inference runs as the owner; local sources still pass through shared canonical path resolution. CEP callers additionally have their own scopes/roots. A relative path is resolved on the Engine machine, not the browser.
 
@@ -50,7 +50,7 @@ The current middleware bypasses Bearer checks when `api_auth.required` is false.
 - **Ingest:** [POST /v1/ingest](./inference/ingest.md), one final document-processing response.
 - **Controls:** [POST /v1/cep](./cep/README.md), JSON-RPC methods for files, system, settings, models, model providers, tools, memory, notes, context, audio tasks and approvals.
 - **Model providers:** a model named `<provider>/<model>` from providers.json works in chat, embeddings, speech and transcription; see [Model providers](../engine/providers.md).
-- Model-list/download routes, `/health` and `/mcp` retain their individual contracts. See the [complete twelve-route reference](../reference/api.md).
+- Model-list/download routes, `/health` and `/mcp` retain their individual contracts. See the [complete route reference](../reference/api.md).
 
 These are Cluaiz APIs. Chat and embeddings use familiar route/response shapes. TTS returns a WAV data URI inside JSON; STT takes JSON rather than multipart. Do not assume every option from another provider's SDK is supported.
 

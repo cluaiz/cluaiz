@@ -30,9 +30,15 @@ enum Section {
     Engine,
     /// What the Engine embeds, with which model, the background queue's limits and search
     Embeddings,
+    /// How chat turns wait for the loaded model: queue sizes and wait time
+    Serving,
+    /// Limits of API access: how many API keys the owner may make
+    Auth,
+    /// Operations: the Prometheus `/metrics` route on or off
+    Ops,
 }
 
-const SECTIONS: [Section; 8] = [Section::Gguf, Section::Onnx, Section::Optimization, Section::Context, Section::Storage, Section::Kv, Section::Engine, Section::Embeddings];
+const SECTIONS: [Section; 11] = [Section::Gguf, Section::Onnx, Section::Optimization, Section::Context, Section::Storage, Section::Kv, Section::Engine, Section::Embeddings, Section::Serving, Section::Auth, Section::Ops];
 
 impl Section {
     fn name(self) -> &'static str {
@@ -45,6 +51,9 @@ impl Section {
             Section::Kv => "kv",
             Section::Engine => "engine",
             Section::Embeddings => "embeddings",
+            Section::Serving => "serving",
+            Section::Auth => "auth",
+            Section::Ops => "ops",
         }
     }
 }
@@ -152,6 +161,9 @@ async fn section_value(ctx: &CallCtx, section: Section) -> Value {
         Section::Storage => json!({ "cleanup_policy": settings.storage_cleanup_policy }),
         Section::Kv => json!(settings.session_kv),
         Section::Embeddings => json!(settings.embeddings),
+        Section::Serving => json!(settings.serving),
+        Section::Auth => json!(settings.auth),
+        Section::Ops => json!(settings.ops),
         Section::Engine => {
             let providers = cluaiz_core::providers::Providers::load().ok();
             let schema = clear_missing_slots(ctx, providers.as_ref()).await;
@@ -312,6 +324,21 @@ async fn set(ctx: &CallCtx, section: Section, patch: Value) -> Result<(), CepErr
             Settings::update(current).map_err(save_error)
         }
         Section::Kv => set_kv(patch),
+        Section::Ops => {
+            let mut current = Settings::current();
+            current.ops = current.ops.merged_with(&patch).map_err(|e| bad_patch(section, e))?;
+            Settings::update(current).map_err(save_error)
+        }
+        Section::Auth => {
+            let mut current = Settings::current();
+            current.auth = current.auth.merged_with(&patch).map_err(|e| bad_patch(section, e))?;
+            Settings::update(current).map_err(save_error)
+        }
+        Section::Serving => {
+            let mut current = Settings::current();
+            current.serving = current.serving.merged_with(&patch).map_err(|e| bad_patch(section, e))?;
+            Settings::update(current).map_err(save_error)
+        }
         Section::Embeddings => {
             // Merged over the saved settings, nested objects too; the queue reads them on its next round
             let mut current = Settings::current();

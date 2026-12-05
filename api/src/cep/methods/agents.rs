@@ -290,7 +290,10 @@ pub(crate) async fn run(
     }
     // `caller_user` stays None (internal): the caller was already checked on the parent session, and
     // the agent's session carries the parent's owner and sharing
-    let request = serde_json::from_value(body).map_err(|e| CepError::invalid_params(format!("the agent's request is not valid: {e}"), Vec::new(), None))?;
+    let mut request: crate::handlers::chat::types::ExternalChatRequest =
+        serde_json::from_value(body).map_err(|e| CepError::invalid_params(format!("the agent's request is not valid: {e}"), Vec::new(), None))?;
+    // Asked by a model (its `agent_run` tool): it runs inside that model's turn, which holds the model
+    request.within_turn = asker.get("agent").is_some();
     let started = std::time::Instant::now();
     let response = crate::handlers::chat::chat_completions(State(state), Json(request)).await;
     let status = response.status();

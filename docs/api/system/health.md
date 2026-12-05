@@ -8,6 +8,8 @@ params: []
 response: |
   {
     "channel": "alpha",
+    "chat_queued": 0,
+    "embedding_queue": "idle",
     "engine": "Cluaiz Engine",
     "message": "Cluaiz Engine is alive and operational.",
     "status": "alive",
@@ -20,7 +22,11 @@ errors:
 
 `GET /health`
 
-Checks the core engine status, active memory allocations, and continuous uptime of Cluaiz.
+Answers while the Engine is up, with its version and two queues: `chat_queued` is the number of chat
+turns waiting for the loaded model (the limit is `serving.max_queued`; past it a chat gets HTTP 429
+`busy`), and `embedding_queue` is the state of the background embedding queue (`working`, `idle`,
+`waiting` for its per-minute limit, `off`, or `no_model`). Everything else about the system is CEP
+`system.*`.
 
 ---
 
@@ -35,27 +41,27 @@ Checks the core engine status, active memory allocations, and continuous uptime 
 
 ### 1. cURL
 ```bash
-curl -X GET http://localhost:8080/health
+curl -X GET http://127.0.0.1:8000/health
 ```
 
 ### 2. Python
 ```python
 import requests
 
-response = requests.get("http://localhost:8080/health")
+response = requests.get("http://127.0.0.1:8000/health")
 print(response.json())
 ```
 
 ### 3. JavaScript / Node.js
 ```javascript
-const response = await fetch("http://localhost:8080/health");
+const response = await fetch("http://127.0.0.1:8000/health");
 const data = await response.json();
 console.log(data);
 ```
 
 ### 4. Rust
 ```rust
-let res = reqwest::get("http://localhost:8080/health").await?;
+let res = reqwest::get("http://127.0.0.1:8000/health").await?;
 println!("{:#?}", res.json::<serde_json::Value>().await?);
 ```
 
@@ -65,11 +71,12 @@ println!("{:#?}", res.json::<serde_json::Value>().await?);
 
 ```json
 {
-  "status": "healthy",
-  "uptime_ms": 145020,
-  "components": {
-    "db": "healthy",
-    "gpu": "healthy"
-  }
+  "channel": "alpha",
+  "chat_queued": 0,
+  "embedding_queue": "idle",
+  "engine": "Cluaiz Engine",
+  "message": "Cluaiz Engine is alive and operational.",
+  "status": "alive",
+  "version": "0.2.0"
 }
 ```

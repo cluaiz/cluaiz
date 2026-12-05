@@ -13,7 +13,7 @@ destructive: false
 idempotent: true
 params:
   - name: "section"
-    type: "\"gguf\" | \"onnx\" | \"optimization\" | \"context\" | \"storage\" | \"kv\" | \"engine\" | \"embeddings\" | null"
+    type: "\"gguf\" | \"onnx\" | \"optimization\" | \"context\" | \"storage\" | \"kv\" | \"engine\" | \"embeddings\" | \"serving\" | \"auth\" | \"ops\" | null"
     req: false
     desc: "One section; all of them when absent"
     example: "kv"

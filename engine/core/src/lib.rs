@@ -3,6 +3,7 @@
 
 pub mod embeddings;
 pub mod env;
+pub mod serving;
 pub mod settings;
 pub mod units;
 pub mod contracts;
@@ -18,6 +19,7 @@ pub mod model_assets;
 pub mod providers;
 
 pub use embeddings::{EmbeddingProject, EmbeddingSearch, EmbeddingSettings, EmbeddingSource, EmbeddingSources};
+pub use serving::{AuthSettings, OpsSettings, ServingSettings};
 pub use env::{session_stem, EnvironmentManager, EnvironmentMode};
 pub use settings::{
     Settings, ActiveUserSettings, SessionKvSettings, OptimizationControl, FeatureState, KvCacheQuantization, ContextShiftingMode,

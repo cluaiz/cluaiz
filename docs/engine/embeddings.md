@@ -1,3 +1,6 @@
+<!-- name: Embeddings
+description: What the Engine embeds and searches by meaning, how vectors are kept in every session store, the background queue and its settings. -->
+
 # Embeddings
 
 The Engine embeds what it keeps (chat messages, compaction summaries, notes, project facts, agent

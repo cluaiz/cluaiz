@@ -4,7 +4,7 @@ transport: "POST /v1/cep"
 category: "system"
 category_title: "System & Infrastructure"
 group: "tokens"
-summary: "Makes a new named API key (at most 5); the key acts as its own user u_token_<name>"
+summary: "Makes a new named API key (at most `auth.max_api_keys`, default 5); the key acts as its own user u_token_<name>"
 scope: "admin"
 execution: "sync"
 mcp: false
@@ -46,7 +46,7 @@ response: |
 errors:
   - code: -32005
     type: "token_limit"
-    when: "There are 5 keys already: revoke one first"
+    when: "There are `auth.max_api_keys` keys already: revoke one first or raise the setting"
   - code: -32602
     type: "invalid_params"
     when: "The name is not valid or is used by another key"
@@ -73,7 +73,7 @@ Send a Bearer token when API authentication is enabled. Authentication failures 
 
 ## How it works
 
-1. Check the maximum of five stored keys
+1. Check the maximum of `auth.max_api_keys` stored keys (default 5)
 2. Take `name`, or the first free `key<N>`; refuse an invalid or used name
 3. Generate, sanitize and save the updated key list
 3. Replace live permission state and return the new token plus inventory
@@ -81,7 +81,7 @@ Send a Bearer token when API authentication is enabled. Authentication failures 
 ```mermaid
 flowchart TD
     C["Client request"] --> A["Authentication, principal and typed params"]
-    A --> P0["Check the maximum of five stored keys"]
+    A --> P0["Check the maximum of auth.max_api_keys stored keys"]
     P0 --> N["Check or choose the name"]
     N --> P1["Generate, sanitize and save the updated key list"]
     P1 --> P2["Replace live permission state and return the new token plus inventory"]
@@ -147,7 +147,7 @@ The following response is an illustrative shape. IDs, byte counts, timings and a
 | HTTP 401 | Missing/invalid token while authentication is enabled | Supply the configured token; a CEP params change cannot repair authentication |
 | `-32602` / typed params | Missing required fields, wrong JSON types or unknown fields | Correct the request against this page; do not retry the same invalid payload |
 | `-32002` / principal | Required scope/owner/root authorization is absent | Inspect `error.data.needs`; use an authorized caller or permitted target |
-| `-32005` / `token_limit` | There are 5 keys already: revoke one first | Inspect current state before retrying; avoid a tight retry loop |
+| `-32005` / `token_limit` | There are `auth.max_api_keys` keys already: revoke one first or raise the setting | Inspect current state before retrying; avoid a tight retry loop |
 | `-32010` / `settings_not_saved` | permission.json could not be written | Read the error message, correct the backend/filesystem/configuration condition, then retry deliberately |
 
 ### Invalid-field example
@@ -230,7 +230,7 @@ console.log(reply.result);
 
 ## Limits, state and related operations
 
-At five keys, revoke one first. A save failure is settings_not_saved, not a success you should retry blindly without inspecting inventory. Each key is its own principal `token:<name>` (every scope except owner-only methods). This does not rotate the Engine session token.
+At `auth.max_api_keys` keys (default 5), revoke one first or raise the setting with `config.set` section `auth`. A save failure is settings_not_saved, not a success you should retry blindly without inspecting inventory. Each key is its own principal `token:<name>` (every scope except owner-only methods). This does not rotate the Engine session token.
 
 - [`tokens.list`](tokens.list.md): use its separate documented contract.
 - [`tokens.revoke`](tokens.revoke.md): use its separate documented contract.

@@ -46,6 +46,7 @@ pub(super) async fn stream_with_progress(
     state: Arc<AppState>,
     request: ExternalChatRequest,
     id: String,
+    turn: Option<super::admission::Turn>,
 ) -> Response {
     // Bounded, best-effort observations: a slow UI cannot grow memory or block native work.
     let (sender, mut receiver) = tokio::sync::mpsc::channel(PROGRESS_QUEUE_CAPACITY);
@@ -65,13 +66,14 @@ pub(super) async fn stream_with_progress(
         // can delay flushing an already-yielded event; its owned task keeps transport polling separate.
         // The request's project goes with the work into its own task
         let mut prepare = tokio::spawn(cluaiz_agents::ToolsEngine::in_project(cluaiz_agents::ToolsEngine::current_project(), async move {
-            let ctx = match PreparedChatContext::prepare(&state, &request, &prepare_id, Some(prepare_progress.clone())).await {
+            let mut ctx = match PreparedChatContext::prepare(&state, &request, &prepare_id, Some(prepare_progress.clone())).await {
                 Ok(ctx) => ctx,
                 Err(response) => {
                     prepare_progress.finish(if prepare_progress.cancelled() { ProcessingState::Cancelled } else { ProcessingState::Failed });
                     return response;
                 }
             };
+            ctx.admission = turn;
             let dispatch = ctx.dispatch(&state.host, None, ctx.validated_max_tokens.unwrap_or(DEFAULT_MAX_TOKENS)).await;
             agent_loop::execute_streaming_loop(state.clone(), request, ctx, dispatch).await
         }));

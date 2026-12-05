@@ -292,6 +292,9 @@ errors:
   - status: 413
     type: "request_too_large"
     when: "The body (with inline media) is over the attachment limit"
+  - status: 429
+    type: "rate_limit_error"
+    when: "The loaded model is busy (`code: busy`): its queue is full (`serving.max_queued`, `serving.per_org_max_queued`) or the turn waited `serving.queue_timeout_seconds`; the `Retry-After` header says when to retry"
   - status: 503
     type: "resource_error"
     when: "Earlier attachment requests kept the media pipeline busy for 120 seconds (`code: media_busy`); retry later"
@@ -359,6 +362,22 @@ flowchart LR
     T --> J["stream false: one chat completion JSON"]
     T --> S["stream true: SSE deltas and completion"]
 ```
+
+## Many requests at once
+
+The loaded model answers one chat turn at a time (an agent the model runs with `agent_run` is part of
+its turn). Turns that arrive meanwhile wait in a queue per organisation (the organisation of the
+request's `session_id`); the next turn is taken from the organisations in turn, first come first served
+inside one, so a single request of one organisation waits at most one turn behind another
+organisation's many. A turn that cannot wait gets HTTP 429 with `code: "busy"` and `Retry-After`:
+
+| Setting (`config.set` section `serving`) | Default | What it does |
+|---|---|---|
+| `max_queued` | `64` | Turns that may wait at once |
+| `per_org_max_queued` | `16` | Turns of one organisation that may wait at once (0: no own limit) |
+| `queue_timeout_seconds` | `60` | Longest wait before `busy` |
+
+A provider's model (`<provider>/<model>`) does not queue: it does not use the local model.
 
 ## Endpoint Information
 

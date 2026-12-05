@@ -4,6 +4,7 @@
 pub mod audio;
 pub mod chat;
 pub mod health;
+pub mod metrics;
 pub mod embeddings;
 pub mod embedding_index;
 pub mod models;
