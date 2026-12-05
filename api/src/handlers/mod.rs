@@ -5,6 +5,7 @@ pub mod audio;
 pub mod chat;
 pub mod health;
 pub mod embeddings;
+pub mod embedding_index;
 pub mod models;
 pub mod ollama;
 

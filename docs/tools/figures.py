@@ -313,12 +313,12 @@ def memory_map() -> Fig:
     f = Fig("engine/memory-map.png", "Engine · memory", "Everything the Engine saves",
             "One folder holds all saved data: chats, agents, users, organisations, activity, notes.", height=480)
     f.group(0, 0, W, 330, "<home>/memory/", "light", id="root")
-    items = [("sessions", "sessions/", "Every chat and every agent run: messages, tool steps, saved KV", "messages-square", "white"),
+    items = [("sessions", "sessions/", "Every chat and agent run: messages, tool steps, vectors, saved KV", "messages-square", "white"),
              ("users", "users/", "One folder per user: user.json", "user", "light"),
              ("orgs", "orgs/", "One folder per organisation: org.json, AGENTS.md", "network", "light"),
              ("activity", "activity/", "One line per action; month and overview totals", "calendar-clock", "light"),
              ("notes", "notes/", "Facts and preferences that outlive a chat", "file-text", "mid"),
-             ("vectors", "vectors/", "Embeddings, one file per model", "binary", "mid"),
+             ("vectors", "sessions/memory_*", "Notes and project facts with their vectors", "binary", "mid"),
              ("outbox", "outbox/", "Events waiting for a remote database", "send", "mid"),
              ("routes", "routes.json", "Which project a session belongs to", "git-branch", "mid")]
     for i, (id, title, text, ic, tone) in enumerate(items):

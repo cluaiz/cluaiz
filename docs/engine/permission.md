@@ -122,8 +122,8 @@ them as not working:
 | Field | Default | Why it does nothing |
 |---|---|---|
 | `wasm_firewall` | `auto` | Not read. A `.wasm` plugin always runs closed in, with limits (`agents/src/plugins/wasm.rs`); any other plugin runs as a child process inside the OS sandbox (`os_sandbox`, `agents/src/plugins/executor.rs`) |
-| `vectorize_user_input` | `true` | Messages are not vectorized. Notes use the policy `notes_match` instead |
-| `vectorize_ai_response` | `true` | Answers are not vectorized |
+| `vectorize_user_input` | `true` | Not read. What is embedded is the `embeddings` settings (`config.set` section `embeddings`) |
+| `vectorize_ai_response` | `true` | Not read. Answers are embedded with source `chat` of the `embeddings` settings |
 | `enable_kvcache` | `true` | Saving a chat's KV cache is controlled by `settings.json` → `session_kv.enabled` |
 | `vector_models.vision`, `vector_models.audio` | none | No request path reads them |
 

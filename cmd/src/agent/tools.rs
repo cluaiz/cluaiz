@@ -951,7 +951,7 @@ impl Tools {
             let similar = match self.embedder.clone() {
                 Some(embedder) => {
                     let policy = cluaiz_api::handlers::chat::semantic::saved_policy();
-                    cluaiz_api::handlers::chat::semantic::similar_facts_with(&policy, &self.workspace, &name, &fact, memory::SIMILAR_SHOWN, move |entry, texts| async move {
+                    cluaiz_api::handlers::chat::semantic::similar_facts_with(&policy, &cluaiz_core::Settings::current().embeddings, &self.workspace, &name, &fact, memory::SIMILAR_SHOWN, move |entry, texts| async move {
                         embedder.embed(&entry, texts).await
                     })
                     .await

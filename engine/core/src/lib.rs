@@ -1,6 +1,7 @@
 //! 🧠 Cluaiz Core Engine Library (`engine/core`)
 //! Provides centralized environment resolution, units, contracts, and cached settings.
 
+pub mod embeddings;
 pub mod env;
 pub mod settings;
 pub mod units;
@@ -16,6 +17,7 @@ pub mod processing;
 pub mod model_assets;
 pub mod providers;
 
+pub use embeddings::{EmbeddingProject, EmbeddingSearch, EmbeddingSettings, EmbeddingSource, EmbeddingSources};
 pub use env::{session_stem, EnvironmentManager, EnvironmentMode};
 pub use settings::{
     Settings, ActiveUserSettings, SessionKvSettings, OptimizationControl, FeatureState, KvCacheQuantization, ContextShiftingMode,

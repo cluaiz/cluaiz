@@ -363,7 +363,7 @@ pub async fn notes_for(
     message: &str,
 ) -> (Vec<cluaiz_agents::memory::notes::Note>, Vec<cluaiz_agents::memory::notes::Note>) {
     let all = cluaiz_agents::memory::notes::NoteStore::shared().all();
-    let live_ids: std::collections::HashSet<String> = all.iter().filter(|n| n.is_live()).map(|n| n.id.clone()).collect();
+    let note_items = note_items(&all);
     let live: Vec<_> = all.into_iter().filter(|n| n.is_live() && n.belongs_to(user) && n.applies_to(chat, Some(workspace))).collect();
     let pinned: Vec<_> = live.iter().filter(|n| n.pinned).cloned().collect();
     let others: Vec<_> = live.into_iter().filter(|n| !n.pinned).collect();
@@ -380,8 +380,8 @@ pub async fn notes_for(
             if shared >= 2 || (shared >= 1 && shared * 3 >= terms.len()) { shared } else { 0 }
         })
         .collect();
-    let items: Vec<(String, String)> = others.iter().map(|n| (n.id.clone(), n.text.clone())).collect();
-    let meaning = super::semantic::similarities(state, policy, message, &items, Some(&live_ids)).await;
+    let refs: Vec<String> = others.iter().map(|n| n.id.clone()).collect();
+    let meaning = super::semantic::similarities(state, note_items, message, &refs).await;
     let floor = policy.notes_recall_pct as f32 / 100.0;
     let mut relevant: Vec<(f32, usize, usize)> = (0..others.len())
         .map(|i| (meaning.as_ref().map_or(0.0, |m| m[i]), words[i], i))
@@ -390,6 +390,16 @@ pub async fn notes_for(
     relevant.sort_by(|a, b| b.0.partial_cmp(&a.0).unwrap_or(std::cmp::Ordering::Equal).then(b.1.cmp(&a.1)));
     let chosen: Vec<usize> = relevant.into_iter().take(policy.notes_max as usize).map(|(_, _, i)| i).collect();
     (pinned, chosen.into_iter().map(|i| others[i].clone()).collect())
+}
+
+/// Every live note as an item of the notes memory session
+pub fn note_items(all: &[cluaiz_agents::memory::notes::Note]) -> super::semantic::Items {
+    super::semantic::Items {
+        session: cluaiz_agents::memory::embeddings::NOTES_SESSION.to_string(),
+        source: cluaiz_agents::memory::embeddings::Source::Note,
+        all: all.iter().filter(|n| n.is_live()).map(|n| (n.id.clone(), n.text.clone())).collect(),
+        prefix: "",
+    }
 }
 
 /// The notes part of the system prompt
@@ -890,8 +900,8 @@ pub async fn similar_notes<'a>(
 ) -> Vec<&'a cluaiz_agents::memory::notes::Note> {
     let candidates: Vec<&cluaiz_agents::memory::notes::Note> =
         all.iter().filter(|n| n.is_live() && n.scope == scope && n.owner.as_deref() == owner && n.belongs_to(user)).collect();
-    let items: Vec<(String, String)> = candidates.iter().map(|n| (n.id.clone(), n.text.clone())).collect();
-    match super::semantic::similarities(state, policy, text, &items, None).await {
+    let refs: Vec<String> = candidates.iter().map(|n| n.id.clone()).collect();
+    match super::semantic::similarities(state, note_items(all), text, &refs).await {
         Some(scores) => top(candidates, &scores, policy.notes_similar_pct),
         None => cluaiz_agents::memory::notes::similar(all, text, scope, owner, user, SIMILAR_SHOWN).into_iter().map(|(note, _)| note).collect(),
     }
@@ -901,7 +911,7 @@ pub async fn similar_notes<'a>(
 async fn similar_facts(state: &crate::AppState, policy: &cluaiz_context::Policy, workspace: &cluaiz_agents::workspace::Workspace, text: &str) -> Vec<String> {
     use cluaiz_agents::memory::notes::FACT_PREFIX;
     let host = state.host.clone();
-    let chosen = super::semantic::similar_facts_with(policy, workspace, "", text, SIMILAR_SHOWN, |entry, texts| async move {
+    let chosen = super::semantic::similar_facts_with(policy, &cluaiz_core::Settings::current().embeddings, workspace, "", text, SIMILAR_SHOWN, |entry, texts| async move {
         crate::handlers::embeddings::embed_texts(&host, &entry, texts).await
     })
     .await;

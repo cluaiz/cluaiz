@@ -18,6 +18,12 @@ How it works: [`sessions.*` overview](./sessions/README.md), [`context.*` overvi
 | [`context.preview`](./context/context.preview.md) | read | sync | The plan and tool choices a chat request would get, without generating (loads the model for its tokenizer) |
 | [`context.report`](./context/context.report.md) | read | sync | One of a chat's last 20 context reports (kept in memory) |
 | [`context.reports`](./context/context.reports.md) | read | sync | Ids of a chat's kept context reports, newest last |
+| [`embeddings.get`](./embeddings/embeddings.get.md) | read | sync | The vectors kept for one event of a session: model, dimensions, chunk, source and text hash of each, newest per chunk and model |
+| [`embeddings.put_document`](./embeddings/embeddings.put_document.md) | write | sync | Keeps a document's text in a session for search (source document): a new `ref` is added, the same `ref` with other text replaces it; the queue embeds it by sections |
+| [`embeddings.reindex`](./embeddings/embeddings.reindex.md) | write | sync | The background queue reads these sessions again and embeds every text without a vector of its source's current model (after a model or settings change, nothing is needed: the queue notices) |
+| [`embeddings.remove_document`](./embeddings/embeddings.remove_document.md) | write | sync | Takes a document out of search: a `document.retracted` event; the log keeps its text |
+| [`embeddings.search`](./embeddings/embeddings.search.md) | read | sync | Sessions, notes, project facts and documents most alike a text, by meaning, best first; only what the caller may open |
+| [`embeddings.status`](./embeddings/embeddings.status.md) | read | sync | The embedding settings in use, the model of each source, the background queue's counters, and with `session_id` that session's coverage per source |
 | [`kv.clear`](./kv/kv.clear.md) | write | sync | Forgets every session's saved KV |
 | [`kv.delete`](./kv/kv.delete.md) | write | sync | Forgets one session's saved KV |
 | [`kv.status`](./kv/kv.status.md) | read | sync | Where saved KV caches are kept, the disk they use, and the sessions that have one (most recently used first) |

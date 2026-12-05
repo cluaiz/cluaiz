@@ -252,6 +252,11 @@
             "const": "engine",
             "description": "permission.json: model slots, API port and host, authentication, agent security mode",
             "type": "string"
+          },
+          {
+            "const": "embeddings",
+            "description": "What the Engine embeds, with which model, the background queue's limits and search",
+            "type": "string"
           }
         ]
       },
@@ -2388,6 +2393,583 @@
         }
       },
       "summary": "Ids of a chat's kept context reports, newest last",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": true,
+        "mcp": true,
+        "owner_only": false,
+        "scope": "read"
+      }
+    },
+    {
+      "errors": [
+        {
+          "code": -32004,
+          "data": {
+            "type": "session_not_found"
+          },
+          "message": "The caller may not open the session, or it does not exist"
+        },
+        {
+          "code": -32010,
+          "data": {
+            "type": "session_store_unavailable"
+          },
+          "message": "The session's store could not be reached"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "session_id",
+              "value": "s_20261205_101500_ab12"
+            },
+            {
+              "name": "target",
+              "value": "ev_1f2e"
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "vectors": [
+                {
+                  "chunk": 0,
+                  "chunks": 1,
+                  "dims": 768,
+                  "hash": "8c3f1a2b4d5e6f70",
+                  "live": true,
+                  "model": "embeddinggemma-300m@313524224",
+                  "seq": 4,
+                  "source": "chat"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "name": "embeddings.get",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "include_vector",
+          "required": false,
+          "schema": {
+            "default": false,
+            "description": "Include the vectors' numbers (default false)",
+            "type": "boolean"
+          }
+        },
+        {
+          "name": "session_id",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "target",
+          "required": true,
+          "schema": {
+            "description": "The event whose vectors are wanted",
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "The vectors kept for one event of a session: model, dimensions, chunk, source and text hash of each, newest per chunk and model",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": true,
+        "mcp": true,
+        "owner_only": false,
+        "scope": "read"
+      }
+    },
+    {
+      "errors": [
+        {
+          "code": -32602,
+          "data": {
+            "type": "invalid_params"
+          },
+          "message": "`ref` or `text` is empty or too long"
+        },
+        {
+          "code": -32004,
+          "data": {
+            "type": "session_not_found"
+          },
+          "message": "The caller may not open the session, or it does not exist"
+        },
+        {
+          "code": -32010,
+          "data": {
+            "type": "session_store_unavailable"
+          },
+          "message": "The session's store could not be reached"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "session_id",
+              "value": "s_20261205_101500_ab12"
+            },
+            {
+              "name": "ref",
+              "value": "handbook.pdf"
+            },
+            {
+              "name": "text",
+              "value": "# Leave\nTwenty days a year."
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "changed": true,
+              "event": "ev_77aa",
+              "ref": "handbook.pdf"
+            }
+          }
+        }
+      ],
+      "name": "embeddings.put_document",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "ref",
+          "required": true,
+          "schema": {
+            "description": "The document's own key in the session (a file name, a URL); the same key replaces its text",
+            "type": "string"
+          }
+        },
+        {
+          "name": "session_id",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "text",
+          "required": true,
+          "schema": {
+            "description": "The document's text, 1 to 4,000,000 characters (an extraction from `/v1/files/ingest`)",
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "Keeps a document's text in a session for search (source document): a new `ref` is added, the same `ref` with other text replaces it; the queue embeds it by sections",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": false,
+        "mcp": true,
+        "owner_only": false,
+        "scope": "write"
+      }
+    },
+    {
+      "errors": [
+        {
+          "code": -32004,
+          "data": {
+            "type": "session_not_found"
+          },
+          "message": "The caller may not open the session, or it does not exist"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "session_id",
+              "value": "s_20261205_101500_ab12"
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "sessions_marked": 1
+            }
+          }
+        }
+      ],
+      "name": "embeddings.reindex",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "session_id",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "Only this session; without it, every session",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "The background queue reads these sessions again and embeds every text without a vector of its source's current model (after a model or settings change, nothing is needed: the queue notices)",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": false,
+        "mcp": true,
+        "owner_only": false,
+        "scope": "write"
+      }
+    },
+    {
+      "errors": [
+        {
+          "code": -32004,
+          "data": {
+            "type": "document_not_found"
+          },
+          "message": "The session has no live document with this `ref`"
+        },
+        {
+          "code": -32004,
+          "data": {
+            "type": "session_not_found"
+          },
+          "message": "The caller may not open the session, or it does not exist"
+        },
+        {
+          "code": -32010,
+          "data": {
+            "type": "session_store_unavailable"
+          },
+          "message": "The session's store could not be reached"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "session_id",
+              "value": "s_20261205_101500_ab12"
+            },
+            {
+              "name": "ref",
+              "value": "handbook.pdf"
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "ref": "handbook.pdf",
+              "removed": true
+            }
+          }
+        }
+      ],
+      "name": "embeddings.remove_document",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "ref",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "session_id",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "Takes a document out of search: a `document.retracted` event; the log keeps its text",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": false,
+        "mcp": true,
+        "owner_only": false,
+        "scope": "write"
+      }
+    },
+    {
+      "errors": [
+        {
+          "code": -32602,
+          "data": {
+            "type": "invalid_params"
+          },
+          "message": "`query` is empty or too long, `k` is out of range, or a source is unknown"
+        },
+        {
+          "code": -32010,
+          "data": {
+            "type": "embedding_model_missing"
+          },
+          "message": "No installed embedding model for the requested sources"
+        },
+        {
+          "code": -32010,
+          "data": {
+            "type": "embedding_failed"
+          },
+          "message": "The embedding model could not embed the query"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "query",
+              "value": "which port do deploys use?"
+            },
+            {
+              "name": "k",
+              "value": 3
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "results": [
+                {
+                  "chunk": 0,
+                  "model": "embeddinggemma-300m@313524224",
+                  "score": 0.82,
+                  "session": "s_20261205_101500_ab12",
+                  "source": "chat",
+                  "target": "ev_1f2e",
+                  "text": "Deploys go to port 8011."
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "name": "embeddings.search",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "k",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "Results, 1 to 100 (default `embeddings.search.k`)",
+            "format": "uint",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "min_score",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "Lowest similarity, -1 to 1 (default `embeddings.search.min_score`)",
+            "format": "float",
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "org_id",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "Only the sessions of this organisation",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "project_id",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "Only the sessions of this project",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "query",
+          "required": true,
+          "schema": {
+            "description": "The text to search for, 1 to 8000 characters",
+            "type": "string"
+          }
+        },
+        {
+          "name": "session_id",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "Only this session",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "since",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "Only vectors written at or after this time (RFC 3339)",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "sources",
+          "required": false,
+          "schema": {
+            "default": [],
+            "description": "Only these sources: chat, summary, tool, note, fact, agent, document (default: all that are on)",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        {
+          "name": "user",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "The notes of this user of an app (as the chat request's `user`); without it, the Engine's own user's",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "Sessions, notes, project facts and documents most alike a text, by meaning, best first; only what the caller may open",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": true,
+        "mcp": true,
+        "owner_only": false,
+        "scope": "read"
+      }
+    },
+    {
+      "errors": [
+        {
+          "code": -32004,
+          "data": {
+            "type": "session_not_found"
+          },
+          "message": "The caller may not open the session, or it does not exist"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [],
+          "result": {
+            "name": "result",
+            "value": {
+              "enabled": true,
+              "queue": {
+                "batches": 30,
+                "errors": 0,
+                "running": true,
+                "sessions_checked": 12,
+                "sessions_waiting": 0,
+                "state": "idle",
+                "texts_embedded": 120
+              },
+              "sources": {
+                "chat": {
+                  "enabled": true,
+                  "model": "embeddinggemma-300m@313524224"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "name": "embeddings.status",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "session_id",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "Coverage of this session per source",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "The embedding settings in use, the model of each source, the background queue's counters, and with `session_id` that session's coverage per source",
       "x-cep": {
         "destructive": false,
         "execution": "sync",

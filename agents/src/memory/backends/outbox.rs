@@ -360,6 +360,10 @@ impl EventStore for Outbox {
         Ok(())
     }
 
+    fn vector_search(&self, query: &crate::memory::embeddings::VectorQuery) -> Result<Option<Vec<crate::memory::embeddings::Hit>>> {
+        self.shared.remote(|r| r.vector_search(query))
+    }
+
     fn read(&self, session: &str) -> Result<ReadLog> {
         let mut log = self.shared.remote(|r| r.read(session))?;
         let have = log.events.last().map_or(0, |e| e.seq);

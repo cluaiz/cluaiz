@@ -63,6 +63,9 @@ impl EventStore for Lazy {
     fn read(&self, session: &str) -> Result<ReadLog> {
         self.store()?.read(session)
     }
+    fn vector_search(&self, query: &crate::memory::embeddings::VectorQuery) -> Result<Option<Vec<crate::memory::embeddings::Hit>>> {
+        self.store()?.vector_search(query)
+    }
     fn read_shared(&self, session: &str) -> Result<Arc<ReadLog>> {
         self.store()?.read_shared(session)
     }

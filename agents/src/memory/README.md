@@ -11,7 +11,7 @@ By default everything is plain files under `<CLUAIZ_HOME>/memory/`. A user can s
 Postgres, MySQL, MongoDB or a store plugin instead, with the same code paths (see
 [Where data is written](#where-data-is-written)).
 
-![Everything under memory/: sessions, users, orgs, activity, notes, vectors, outbox, routes.json; written to plain files or a configured database](../../../docs/assets/engine/memory-map.png)
+![Everything under memory/: sessions (with their vectors), users, orgs, activity, notes, memory sessions, outbox, routes.json; written to plain files or a configured database](../../../docs/assets/engine/memory-map.png)
 
 ## The folder tree on disk
 
@@ -35,7 +35,8 @@ Postgres, MySQL, MongoDB or a store plugin instead, with the same code paths (se
   orgs/<org-id>/org.json           one organisation (+ AGENTS.md, its instructions)
   activity/<yyyy-mm>/<date>.jsonl  one line per action; month.json and overview.json are totals
   notes/notes.jsonl                facts and preferences that outlive a chat
-  vectors/<model>.json             embeddings, one file per embedding model
+  sessions/memory_notes/           notes as items with their vectors (a memory session, not listed)
+  sessions/memory_project_<hash>/  one project's facts and files with their vectors
   outbox/<store>/<session>/        events waiting for a remote database
   app_index/<session>.json          App message ids, hashes and the seq they cover (a cache; rebuilt from the log)
   routes.json                      session id -> project id
@@ -135,8 +136,7 @@ Details are in `backends/` under [Files](#files).
 | `transcript.rs` | `ClientMessage`, `Logged`, `message_key`, `transcript`, `diff`, `Change`, `changes`, `change_events` |
 | `external.rs` | `MemStore`, `register_external`, `forget_external`, `is_external`, `mem_store`, `store_for(session)` |
 | `notes.rs` | `Note`, `Extra`, `NoteStore`, `KINDS` (`preference`, `fact`, `person`, `instruction`, `other`), `FACT_PREFIX`, `normalize_id`, `word_overlap`, `same_subject`, `similar`, `SIMILAR_WORDS` (1/3) |
-| `embeddings.rs` | event kind `embedding` (`KIND`), `Source` (`chat`, `summary`, `tool`, `note`, `fact`, `agent`, `document`), `Settings` / `SourceSettings`, `Encoding` (`f16b64`, `f32b64`), `encode`, `decode`, `normalise`, `chunks`, `embeddable`, `pending`, `Job`, `Index`, `Filter`, `Hit`, `search` |
-| `vectors.rs` | `VectorStore`, `model_key`, `text_hash`, `cosine`, `forget_model` |
+| `embeddings.rs` | event kind `embedding` (`KIND`), `Source` (`chat`, `summary`, `tool`, `note`, `fact`, `agent`, `document`), `Encoding` (`f16b64`, `f32b64`), `model_key`, `text_hash`, `cosine`, `encode`, `decode`, `normalise`, `chunks`, `sections`, `embeddable`, `dead_targets`, `pending`, `coverage`, `active_model`, `chunk_text`, `Job`, `Index`, `Filter`, `Hit`, `VectorQuery`, `search`, memory sessions (`MEMORY_KIND`, `NOTES_SESSION`, `project_session`, `live_items`, `sync_items`, `item_scores`, `project_files`), `sync_document`, `resolve_texts`; settings are `cluaiz_core::EmbeddingSettings` |
 | `records.rs` | `REDACTED`, `call_json`, `files_touched`, `redact`, `redact_call` |
 | `backends/` | `Backend`, `Generic`, `BlobStore`, `WithAssets`, `copy_session`, `block`; `sql::SqlBackend`, `document::DocumentBackend`, `plugin::PluginBackend`, `objects::ObjectBlobs`, `mirror::Mirror`, `outbox::Outbox`, `config::{StorageConfig, StoreSpec, Rule, chain_for, set_route, route_of, sync_status, sync_now}` |
 
@@ -223,12 +223,6 @@ Dependencies: `serde_json`, `zstd`, `sha2`, `chrono`, `cluaiz_core` (home folder
     overlap ≥ 1/3) so they can be shown first. With `history_days`, replaced or forgotten notes
     stay as `superseded` / `invalidated` for that many days, never shown to the model.
   - **Why:** Nothing is replaced by guessing.
-- `vectors.rs`:
-  - **Logic:** One file per embedding model (`memory/vectors/<model>.json`), read into RAM on
-    first use; a vector is keyed by note id (or `fact:<path>`) and the hash of the text it was
-    made from. A note is embedded when new or changed, never again per message.
-  - **Flow:** `model_key` includes the model file's size, so a new file of the same model gets
-    its own vectors; `forget_model` deletes them when the model is removed.
 - `records.rs`:
   - **Logic:** What a tool call touched (`files_touched`) and the call with secrets replaced by
     `[redacted]` before it is logged.
@@ -237,14 +231,25 @@ Dependencies: `serde_json`, `zstd`, `sha2`, `chrono`, `cluaiz_core` (home folder
   - **Logic:** A vector is an event of kind `embedding` in the session's own log, appended after the
     event it embeds through the same `EventStore`, so every store (file, SQL, Mongo, objects, plugin)
     keeps vectors with no code of its own. Fields: `target`, `chunk`, `chunks`, `source`, `model`
-    (`vectors::model_key`), `dims`, `hash`, `enc`, `vec`; author `{"agent": "embedder", "model": <key>}`.
-    `pending` lists the live texts without a vector of the model their source uses (a changed text
-    is embedded again); `Index::build` keeps the newest vector per (target, chunk) of one model key
-    and leaves out targets named by a later `supersedes` or `retracts`; `search` ranks by cosine,
-    only within one model key, filtered by source.
-  - **Settings (defaults):** `enabled` true, `model` "auto", every source on except `tool`, a
-    per-source `model`, `chunk_chars` 2,000, `overlap_chars` 200, `batch` 16, `per_minute` 600,
-    `idle_seconds` 5, `device` "cpu", `max_ram_mb` 256, `encoding` `f16b64`, `normalise` true.
+    (`model_key`: id and file size), `dims`, `hash`, `enc`, `vec`; author `{"agent": "embedder", "model": <key>}`.
+    Embeddable: `message` / `message.edited` (user, assistant), the App's `app.message` (not system
+    or tool), compaction summaries (`context_edit` op `compaction`, `detail.summary`), `tool_result`,
+    and items `note` / `fact` / `document` (`ref`, `text`). `pending` lists the live texts without a
+    vector of the model their source uses (a changed text is embedded again); `Index::build` keeps
+    the newest vector per (target, chunk) of one model key and leaves out dead targets (a later
+    `supersedes` or `retracts`, an `app.message` replaced by a newer version of its `msg_id` or
+    deleted); `search` ranks by dot product of normalised vectors, only within one model key,
+    filtered by source and time. `active_model` keeps an old key serving a session until the new
+    one covers `switch_at_coverage` of its chunks.
+  - **Memory sessions:** notes in `memory_notes`, each project's facts and files in
+    `memory_project_<hash of the root>`, header kind `memory` (left out of `sessions.list`).
+    `sync_items` adds, replaces (`.edited`, superseding) and, for a complete list of a ref prefix,
+    retracts items; a note matched in chat costs one query embedding plus its own if missing.
+  - **Long texts:** fields over 8 KiB are blobs; `resolve_texts` reads them back before
+    chunking. `embedding` events themselves are never moved to blobs (`backends::move_large_fields`):
+    every search reads them.
+  - **Settings:** `config.set` section `embeddings` (`engine/core/src/embeddings.rs`,
+    `docs/engine/embeddings.md`). The queue and search are in `api/src/handlers/embedding_index.rs`.
 
 ## Failure and recovery
 - **Crash mid-write:** the cut line is skipped and reported on the next read
@@ -383,8 +388,8 @@ Postgres stopped and started again under a running session. Among the tests: `te
 `test_an_old_log_file_reads_and_is_cleaned_on_the_next_write`, `test_new_edited_and_retracted_messages`,
 `test_changes_from_events_match_diff`, `test_proposals_wait_for_the_user`,
 `test_a_named_replacement_takes_over_and_the_old_note_leaves`, `test_notes_of_an_app_user_stay_theirs`,
-`test_secrets_are_redacted`, `test_reserved_fields_cannot_overwrite_the_event`,
-`vectors_are_kept_per_text_and_dropped_with_their_model`. Embeddings (`embeddings.rs`, 6 tests, 2026-12-05): edits, retractions, compaction summary and a model change on `JsonlStore` (also after a reopen) and on `Generic` (`RamBackend`; Mongo when `CLUAIZ_TEST_MONGODB_URL` is set); 5,000 messages indexed and searched in 162 ms, 1,069 KiB of vectors (26 dims, debug build). `cargo test -p cluaiz-agents --lib`: 232 passed, 3 ignored.
+`test_secrets_are_redacted`, `test_reserved_fields_cannot_overwrite_the_event`.
+Embeddings (`embeddings.rs`, 9 tests, 2026-12-05): edits, retractions, compaction summary, a model change and memory items on `JsonlStore` (also after a reopen), `Generic` (`RamBackend`), the plugin store, and live Postgres 16, MariaDB 10.11 and MongoDB 7 (`CLUAIZ_TEST_EMBED_POSTGRES_URL`, `CLUAIZ_TEST_EMBED_MYSQL_URL`, `CLUAIZ_TEST_MONGODB_URL`); App messages; long messages from blobs; project files; 5,000 messages indexed and searched in 147 ms (26 dims). Through the Engine (run 103, `test/cloud/runs/2026-12-05-run103-embeddings/`): 20 checks, 0 failed, search over 3,000 vectors p50 75 ms; the move of `vectors/*.json`: 5 checks. Rerun: `bash test/cloud/runs/2026-12-05-run103-embeddings/scripts/run_store_tests.sh <out>`.
 Part of `cargo test -p cluaiz-agents`: 161 passed, 1 ignored on 2026-11-21 (Windows 11).
 
 Long-session memory through the Engine: `test/context-runtime/memory_suite.py` and `memory_journeys.py`
@@ -394,6 +399,6 @@ Long-session memory through the Engine: `test/context-runtime/memory_suite.py` a
 
 | Item | Why it matters | Needs |
 |---|---|---|
-| Embeddings wiring: background queue, CEP `embeddings.*`, notes/project sessions and the move of `vectors/*.json`, live runs on Postgres, MySQL, Mongo, MinIO | `embeddings.rs` holds the format, index and search; nothing calls it yet | plan `.agent/plans/2026-12-05-production-ready-plan.md` phases 1-3 |
+| Old vector lines of a removed or replaced model stay in the logs | they are never read (another model key) but take disk until the session is deleted | a compaction of embedding lines per model |
 | Rerun the memory journeys on the current Engine | their results predate later memory changes | a recorded run |
 | A long chat with many nested agents through the Engine | the million-event test is on the store alone; no end-to-end run with years of turns and many agents | a recorded long run |

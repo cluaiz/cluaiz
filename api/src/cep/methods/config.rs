@@ -28,9 +28,11 @@ enum Section {
     Kv,
     /// permission.json: model slots, API port and host, authentication, agent security mode
     Engine,
+    /// What the Engine embeds, with which model, the background queue's limits and search
+    Embeddings,
 }
 
-const SECTIONS: [Section; 7] = [Section::Gguf, Section::Onnx, Section::Optimization, Section::Context, Section::Storage, Section::Kv, Section::Engine];
+const SECTIONS: [Section; 8] = [Section::Gguf, Section::Onnx, Section::Optimization, Section::Context, Section::Storage, Section::Kv, Section::Engine, Section::Embeddings];
 
 impl Section {
     fn name(self) -> &'static str {
@@ -42,6 +44,7 @@ impl Section {
             Section::Storage => "storage",
             Section::Kv => "kv",
             Section::Engine => "engine",
+            Section::Embeddings => "embeddings",
         }
     }
 }
@@ -148,6 +151,7 @@ async fn section_value(ctx: &CallCtx, section: Section) -> Value {
         Section::Context => json!(settings.context_runtime),
         Section::Storage => json!({ "cleanup_policy": settings.storage_cleanup_policy }),
         Section::Kv => json!(settings.session_kv),
+        Section::Embeddings => json!(settings.embeddings),
         Section::Engine => {
             let providers = cluaiz_core::providers::Providers::load().ok();
             let schema = clear_missing_slots(ctx, providers.as_ref()).await;
@@ -309,6 +313,12 @@ async fn set(ctx: &CallCtx, section: Section, patch: Value) -> Result<(), CepErr
         }
         Section::Kv => set_kv(patch),
         Section::Engine => {
+        Section::Embeddings => {
+            // Merged over the saved settings, nested objects too; the queue reads them on its next round
+            let mut current = Settings::current();
+            current.embeddings = current.embeddings.merged_with(&patch).map_err(|e| bad_patch(section, e))?;
+            Settings::update(current).map_err(save_error)
+        }
             let mut patch = patch;
             let slot_updates = patch.as_object_mut().and_then(|patch| patch.remove("active_slot_updates"))
                 .map(serde_json::from_value::<std::collections::HashMap<String, cluaiz_security::SlotConfig>>)

@@ -43,7 +43,6 @@ flowchart LR
 | `indexer` | `"auto"` | Idle-time cards written by the model (title, motive, summary, keywords): `auto` when the model has GPU layers, `always`, `rules_only` (cards by rules only) or `off` |
 | `notes` | `"ask"` | Notes the model proposes with `remember`: `ask` (proposed until the user confirms), `auto` (confirmed at once), `off` (no `remember`). See [notes](../notes/notes.list.md) |
 | `notes_change` | `"ask"` | The model replacing a note it names (`remember` with `replaces`) or forgetting one (`forget`): `ask` (proposed until the user confirms), `auto` (done at once), `off` (it cannot; `forget` is not offered). A project fact always waits for the user |
-| `notes_match` | `"auto"` | How notes are matched to a message and to a new note: `auto` (by meaning with an installed embedding model, the first by id when there are several; by words when there is none, or it is busy or fails), `words`, or the id of an installed embedding model. Each note is embedded once and kept in `memory/vectors/<model>.json`; a message costs one embedding. Removing the model deletes its vectors |
 | `notes_similar_pct` | `50` | Similarity (cosine × 100) from which a kept note is shown as maybe repeating a new one; the model decides. Tuned for EmbeddingGemma-300M; another model may need another value |
 | `notes_recall_pct` | `50` | Similarity from which a note goes with a message (notes that share words go too). Tuned for EmbeddingGemma-300M |
 | `notes_max` | `3` | Most notes that go with one message, pinned ones aside (at most 20) |

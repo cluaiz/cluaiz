@@ -17,6 +17,7 @@ pub mod plugin;
 pub mod records;
 pub mod sql;
 
+use super::embeddings::{Hit, VectorQuery};
 use super::events::{valid_client_id, Event, NewEvent, EVENT_VERSION};
 use super::store::{fresh_events, SessionFilter, SessionHeader, DeleteReport, EventStore, HeaderChange, Page, ReadLog, BLOB_BYTES};
 use anyhow::{Context, Result};
@@ -68,8 +69,13 @@ pub fn blob_refs(event: &Event) -> Vec<String> {
     event.data.values().filter_map(|v| v.get("blob").and_then(Value::as_str)).filter(|r| blob_hex(r).is_ok()).map(str::to_string).collect()
 }
 
-/// String fields longer than `BLOB_BYTES` become blob references, stored with `put`
+/// String fields longer than `BLOB_BYTES` become blob references, stored with `put`. Vectors
+/// (`embedding` events) stay in the event: every search reads them, and a blob read per vector
+/// would make search wait on the blob store.
 pub fn move_large_fields(event: &mut NewEvent, put: &dyn Fn(&[u8]) -> Result<String>) -> Result<()> {
+    if event.kind == crate::memory::embeddings::KIND {
+        return Ok(());
+    }
     for value in event.data.values_mut() {
         if let Value::String(text) = value {
             if text.len() > BLOB_BYTES {
@@ -108,6 +114,11 @@ pub trait Backend: Send + Sync {
     fn put_record(&self, kind: &str, id: &str, org: &str, body: &str) -> Result<()>;
     /// The JSON of every record of a kind
     fn records(&self, kind: &str) -> Result<Vec<String>>;
+    /// Searches vectors inside the store when it can (pgvector, a plugin); None: the Engine searches
+    /// (`embeddings::search`). Asked only when `embeddings.search.backend_native` is on.
+    fn vector_search(&self, _query: &VectorQuery) -> Result<Option<Vec<Hit>>> {
+        Ok(None)
+    }
 }
 
 /// Any `Backend` as a full `EventStore`. One writer per session at a time (a lock per session).
@@ -208,6 +219,9 @@ impl<B: Backend> EventStore for Generic<B> {
         Ok(())
     }
 
+    fn vector_search(&self, query: &VectorQuery) -> Result<Option<Vec<Hit>>> {
+        self.backend.vector_search(query)
+    }
     fn read(&self, session: &str) -> Result<ReadLog> {
         Ok(ReadLog { events: self.backend.all(session)?, skipped_lines: 0 })
     }
@@ -282,6 +296,9 @@ impl EventStore for WithAssets {
     }
     fn sync(&self, session: &str) -> Result<()> {
         self.inner.sync(session)
+    }
+    fn vector_search(&self, query: &VectorQuery) -> Result<Option<Vec<Hit>>> {
+        self.inner.vector_search(query)
     }
     fn read(&self, session: &str) -> Result<ReadLog> {
         self.inner.read(session)

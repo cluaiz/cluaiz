@@ -40,7 +40,7 @@ User-facing reference: [chat_completions.md](../../../../docs/api/inference/chat
 | `project.rs` | `~/.cluaiz/AGENTS.md`, the project's `AGENTS.md` and `.agents/` rules, skills and facts, within a share of the context |
 | `ingest_events.rs` | the chat's event log (messages, tool steps, loads, compaction, the answer); temporary chats log nothing |
 | `recall.rs` | auto-recall of earlier messages left out of the prompt; the Chat Map of up to 4 chats in RAM |
-| `semantic.rs` | notes and project facts matched by meaning (embedding model); word matching when it is missing or busy |
+| `semantic.rs` | notes and project facts matched by meaning (the `embeddings` settings' model for sources `note` and `fact`); items and vectors live in the memory sessions `memory_notes` and `memory_project_<hash>`; word matching when the source is off or the model is missing or busy |
 | `context_plan.rs` | how earlier turns are rendered, ledger compaction, the context report plan; `media_first` |
 | `live_ledger.rs` | the ledger of a chat without a session id, in memory, so earlier turns render the same and the KV cache is reused (`preflight.rs:493`) |
 | `background.rs` | idle-time card enrichment (title, motive, summary, at most 80 tokens, thinking off); stops when a request arrives |

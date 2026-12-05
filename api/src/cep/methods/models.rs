@@ -531,7 +531,6 @@ pub(crate) async fn remove_installed(
     }
     worker(move || {
         cluaiz_runtime::vram_use::forget_model(&entry.id);
-        crate::handlers::chat::semantic::forget_model(&entry.id);
         cluaiz_models::ModelDownloader::uninstall(&entry.id)
             .map_err(|error| CepError::unavailable("model_remove_failed", error))
     })

@@ -222,7 +222,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                 let user = user_of(&call);
                 let sessions = tokio::task::spawn_blocking(move || {
                     let mut sessions = cluaiz_agents::memory::all_sessions(p.project_id.as_deref());
-                    sessions.retain(|h| directory::may_open(h, &user) && p.org_id.as_deref().is_none_or(|org| directory::org_of(h) == org));
+                    sessions.retain(|h| h.kind.as_deref() != Some(cluaiz_agents::memory::embeddings::MEMORY_KIND) && directory::may_open(h, &user) && p.org_id.as_deref().is_none_or(|org| directory::org_of(h) == org));
                     sessions
                 })
                     .await

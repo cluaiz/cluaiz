@@ -12,6 +12,7 @@ pub mod audit;
 pub mod chat;
 pub mod config;
 pub mod context;
+pub mod embeddings;
 pub mod fs;
 mod fs_picker;
 pub mod kv;
@@ -41,6 +42,7 @@ pub fn registry() -> Registry<CallCtx> {
     chat::register(&mut registry);
     config::register(&mut registry);
     context::register(&mut registry);
+    embeddings::register(&mut registry);
     fs::register(&mut registry);
     kv::register(&mut registry);
     memory::register(&mut registry);

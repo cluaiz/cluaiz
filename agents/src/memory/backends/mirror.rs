@@ -196,6 +196,9 @@ impl EventStore for Mirror {
     fn read(&self, session: &str) -> Result<ReadLog> {
         self.shared.primary.read(session)
     }
+    fn vector_search(&self, query: &crate::memory::embeddings::VectorQuery) -> Result<Option<Vec<crate::memory::embeddings::Hit>>> {
+        self.shared.primary.vector_search(query)
+    }
     fn read_shared(&self, session: &str) -> Result<Arc<ReadLog>> {
         self.shared.primary.read_shared(session)
     }

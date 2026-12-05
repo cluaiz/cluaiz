@@ -723,6 +723,9 @@ pub struct ActiveUserSettings {
     /// overrides single fields)
     #[serde(default)]
     pub context_runtime: cluaiz_context::Policy,
+    /// What the Engine embeds, with which model and limits (`crate::embeddings`)
+    #[serde(default)]
+    pub embeddings: crate::embeddings::EmbeddingSettings,
 }
 
 /// A session's KV cache on disk (llama-server `--slot-save-path`, managed per session). After every
@@ -831,6 +834,7 @@ impl Default for ActiveUserSettings {
             media: MediaSettings::default(),
             session_kv: SessionKvSettings::default(),
             context_runtime: cluaiz_context::Policy::default(),
+            embeddings: crate::embeddings::EmbeddingSettings::default(),
         }
     }
 }

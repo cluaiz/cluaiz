@@ -67,14 +67,24 @@ pub(crate) fn is_embedding_model(
         )
     })
 }
-/// Embeds texts with an installed embedding model for the Engine's own use (note matching); the
-/// same hosts as `/v1/embeddings`. A GGUF model busy with another request is waited for, in line.
+/// Embeds texts with an installed embedding model for the Engine's own use (note matching, the
+/// embedding queue, search); the same hosts as `/v1/embeddings`, on the device of the `embeddings`
+/// settings ("cpu": no GPU layers, "gpu": all, "auto": the planner). A GGUF model busy with another
+/// request is waited for, in line.
 pub async fn embed_texts(
     host: &cluaiz_runtime::EngineHost,
     entry: &cluaiz_models::types::manifest::ModelRegistryEntry,
     texts: Vec<String>,
 ) -> anyhow::Result<Vec<Vec<f32>>> {
-    let settings = cluaiz_core::Settings::current();
+    let mut settings = cluaiz_core::Settings::current();
+    match settings.embeddings.device.as_str() {
+        "cpu" => settings.optimization.n_gpu_layers = Some(0),
+        "gpu" => settings.optimization.n_gpu_layers = Some(-1),
+        _ => {}
+    }
+    if settings.embeddings.device == "cpu" {
+        settings.onnx.n_gpu_layers = 0;
+    }
     let outputs = if entry.format_type.eq_ignore_ascii_case("gguf") {
         let admission = host.embeddings.acquire().await.ok_or_else(|| anyhow::anyhow!("the embedding model stayed busy too long"))?;
         host.embeddings.embed(entry.clone(), texts, settings, None, admission).await?.into_iter().map(|o| o.vector).collect()

@@ -189,6 +189,7 @@ pub fn chats_within(days: u64) -> Vec<String> {
     let since = chrono::Utc::now() - chrono::Duration::days(days as i64);
     cluaiz_agents::memory::all_sessions(None)
         .into_iter()
+        .filter(|h| h.kind.as_deref() != Some(cluaiz_agents::memory::embeddings::MEMORY_KIND))
         .filter(|h| chrono::DateTime::parse_from_rfc3339(&h.updated).is_ok_and(|t| t >= since))
         .map(|h| h.id)
         .collect()

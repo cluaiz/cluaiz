@@ -142,6 +142,7 @@ pub async fn chat_completions(
     State(state): State<Arc<AppState>>,
     Json(request): Json<types::ExternalChatRequest>,
 ) -> Response {
+    crate::handlers::embedding_index::touch_chat();
     if let Some(refused) = unknown_session(&request).await {
         return refused;
     }

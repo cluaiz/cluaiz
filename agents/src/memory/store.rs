@@ -206,6 +206,11 @@ pub trait EventStore: Send + Sync {
     fn read_shared(&self, session: &str) -> Result<Arc<ReadLog>> {
         Ok(Arc::new(self.read(session)?))
     }
+    /// Searches vectors inside the store when it can (pgvector, a plugin); None: the Engine searches
+    /// (`embeddings::search`). Asked only when `embeddings.search.backend_native` is on.
+    fn vector_search(&self, _query: &super::embeddings::VectorQuery) -> Result<Option<Vec<super::embeddings::Hit>>> {
+        Ok(None)
+    }
     /// Stores bytes by content; returns the reference (`sha256:<hex>`)
     fn put_blob(&self, session: &str, bytes: &[u8]) -> Result<String>;
     fn get_blob(&self, session: &str, reference: &str) -> Result<Vec<u8>>;
@@ -405,15 +410,7 @@ impl JsonlStore {
 
     /// Large string fields go into blobs: `{"blob": "sha256:…", "size": n}`
     fn move_large_fields(&self, session: &str, event: &mut NewEvent) -> Result<()> {
-        for value in event.data.values_mut() {
-            if let Value::String(text) = value {
-                if text.len() > BLOB_BYTES {
-                    let reference = self.put_blob(session, text.as_bytes())?;
-                    *value = serde_json::json!({ "blob": reference, "size": text.len() });
-                }
-            }
-        }
-        Ok(())
+        super::backends::move_large_fields(event, &|bytes| self.put_blob(session, bytes))
     }
 
     /// Closes the open segment: compressed to the next `events-NNNN.jsonl.zst`

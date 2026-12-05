@@ -85,7 +85,7 @@ Answer, before anything is downloaded, which embedding model fits beside the use
 where it would run. An install screen calls it when the user installs a chat model: the App (or the
 website catalog) sends the embedding models it offers, in its own order of preference, and shows
 the one marked `recommended`. Notes are matched by meaning with the embedding model that is
-installed (policy `notes_match`); without one, by words.
+installed (settings `embeddings.model`, see [`embeddings.status`](../../ai-inference/embeddings/embeddings.status.md)); without one, by words.
 
 ## Endpoint, execution and permissions
 

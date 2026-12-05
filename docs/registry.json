@@ -602,6 +602,36 @@
             "file_path": "docs/api/cep/ai-inference/notes/notes.move.md"
           },
           {
+            "slug": "cep-embeddings-search",
+            "title": "embeddings.search",
+            "file_path": "docs/api/cep/ai-inference/embeddings/embeddings.search.md"
+          },
+          {
+            "slug": "cep-embeddings-get",
+            "title": "embeddings.get",
+            "file_path": "docs/api/cep/ai-inference/embeddings/embeddings.get.md"
+          },
+          {
+            "slug": "cep-embeddings-status",
+            "title": "embeddings.status",
+            "file_path": "docs/api/cep/ai-inference/embeddings/embeddings.status.md"
+          },
+          {
+            "slug": "cep-embeddings-reindex",
+            "title": "embeddings.reindex",
+            "file_path": "docs/api/cep/ai-inference/embeddings/embeddings.reindex.md"
+          },
+          {
+            "slug": "cep-embeddings-put-document",
+            "title": "embeddings.put_document",
+            "file_path": "docs/api/cep/ai-inference/embeddings/embeddings.put_document.md"
+          },
+          {
+            "slug": "cep-embeddings-remove-document",
+            "title": "embeddings.remove_document",
+            "file_path": "docs/api/cep/ai-inference/embeddings/embeddings.remove_document.md"
+          },
+          {
             "slug": "cep-prompts-get",
             "title": "prompts.get",
             "file_path": "docs/api/cep/ai-inference/prompts/prompts.get.md"

@@ -61,6 +61,10 @@ impl PluginBackend {
 }
 
 impl Backend for PluginBackend {
+    /// `store.vector_search`: the plugin's hits, or null when it leaves search to the Engine
+    fn vector_search(&self, query: &crate::memory::embeddings::VectorQuery) -> Result<Option<Vec<crate::memory::embeddings::Hit>>> {
+        self.call("store.vector_search", json!({ "query": query }))
+    }
     fn put_record(&self, kind: &str, id: &str, org: &str, body: &str) -> Result<()> {
         self.call::<Value>("store.put_record", json!({ "kind": kind, "id": id, "org_id": org, "body": body })).map(|_| ())
     }
@@ -135,6 +139,7 @@ pub fn answer(backend: &dyn Backend, method: &str, params: &Value) -> Result<Val
             json!(true)
         }
         "store.get_blob" => json!(backend.get_blob(params["hash"].as_str().unwrap_or_default())?.map(|b| base64::engine::general_purpose::STANDARD.encode(b))),
+        "store.vector_search" => json!(backend.vector_search(&serde_json::from_value(params["query"].clone())?)?),
         other => anyhow::bail!("unknown method {other}"),
     })
 }
@@ -144,6 +149,7 @@ mod tests {
     use super::*;
     use crate::memory::backends::tests::RamBackend;
     use crate::memory::backends::Generic;
+    use crate::memory::store::EventStore;
     use std::io::{BufRead, BufReader, Read, Write};
     use std::sync::Arc;
 
@@ -202,5 +208,9 @@ mod tests {
         let store = Generic::new(PluginBackend::connect(&url, Some("secret-token")).unwrap());
         crate::memory::store::tests::conformance(&store);
         assert!(PluginBackend::connect(&url, Some("wrong")).is_err());
+        crate::memory::embeddings::tests::lifecycle(&store);
+        // A plugin that leaves search to the Engine answers null
+        let query = crate::memory::embeddings::VectorQuery { sessions: vec!["c".into()], model: "m@1".into(), vector: vec![1.0], filter: Default::default(), min_score: 0.0, k: 3 };
+        assert_eq!(store.vector_search(&query).unwrap(), None);
     }
 }

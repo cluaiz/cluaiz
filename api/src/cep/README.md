@@ -101,6 +101,7 @@ flowchart LR
   | `orgs.rs` | `orgs.list`, `get`, `create`, `set`, `add_member`, `remove_member`, `delete` | Organisations; `delete` marks one, and `removal_job` (spawned at start, checks hourly) removes its sessions and folder once its own `deleting_after` has passed |
   | `agents.rs` | `agents.list`, `get`, `set`, `delete`, `run` | Agents inside a session; `run` is shared with the chat's `agent_run` tool |
   | `notes.rs` | `notes.list`, `create`, `confirm`, `pin`, `move`, `invalidate` | Durable notes that outlive a chat |
+  | `embeddings.rs` | `embeddings.search`, `get`, `status`, `reindex`, `put_document`, `remove_document` | Search by meaning over what the caller may open; vectors of an event; queue and coverage; documents kept for search (`handlers/embedding_index.rs`) |
   | `prompts.rs` | `prompts.list`, `get`, `set`, `reset`, `history` | The instructions the Engine itself sends to a model, each with an id and a default |
   | `providers.rs` | `providers.list`, `set`, `remove`, `models`, `test` | providers.json; replies never hold a key, only where it comes from; a `warning` when auth is off and keys are set |
   | `storage.rs` | `storage.status`, `clean` | Temporary media |
