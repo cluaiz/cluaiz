@@ -14,6 +14,7 @@
 | Failure and recovery (crash, full disk, KV limit, delete) | 9 checks, 0 failed | 101 |
 | Embeddings as session events: store tests on Postgres 16, MariaDB 10.11, MongoDB 7 (conformance + embeddings lifecycle) | 59 passed, 0 failed | [103](../cloud/runs/2026-12-05-run103-embeddings/SUMMARY.md) |
 | Embeddings through the Engine: queue, search, edits, deletes, documents, users, model change, restart, 3,000 messages, rate limit | 20 checks, 0 failed; search over 3,000 vectors p50 75 ms (debug build, CPU, query embedded) | [103](../cloud/runs/2026-12-05-run103-embeddings/SUMMARY.md) |
+| Embeddings on cloud VMs: S3 (moto) store tests, Postgres and MongoDB+S3 primaries, small e2-medium with defaults, L4 GPU, kill -9 mid-queue | 60 store tests and 5 × 20 end-to-end checks, 0 failed; small machine peak RSS 110 MB; kill -9: 0 lost, 0 duplicate vectors | [104](../cloud/runs/2026-12-05-run104-embeddings-vm/SUMMARY.md) |
 
 Below: every current run of this test type, newest first, in full.
 

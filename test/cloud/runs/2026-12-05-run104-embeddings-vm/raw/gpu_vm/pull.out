@@ -1,0 +1,49 @@
+
+  ⚙️ [cluaiz] Initializing Kernel for 'CompendiumLabs/bge-small-en-v1.5-gguf'...
+  🔍 Scanning HuggingFace Hub for 'CompendiumLabs/bge-small-en-v1.5-gguf'...
+  📡 Fetching precise metadata...
+
+  📋 Model Metadata Summary:
+    ├─ 🆔 ID: bge-small-en-v1.5-gguf-Q4_K_M
+    ├─ 📦 Format: GGUF
+    ├─ 🏷️  Precision / Quant Tag: Q4_K_M
+    ├─ 🧠 Architecture: bert
+    ├─ 📁 Category: embedding
+    ├─ 💾 Total Download Size: 0.02 GB
+    └─ 📁 Files to Download (1 files):
+       └─ ⚖️  bge-small-en-v1.5-q4_k_m.gguf
+   ├─ [1/1] Downloading bge-small-en-v1.5-q4_k_m.gguf
+
+  ✅ Model downloaded and registered successfully!
+  ┌─────────────────────────────────────────────────────────────┐
+  │ 🆔 Registered ID:  bge-small-en-v1.5-gguf-Q4_K_M
+  │ 📁 Vault Path:     /home/Aryan/homes/models/models/embedding/bge-small-en-v1.5-gguf-Q4_K_M
+  │ 🚀 Run Command:   cluaiz run bge-small-en-v1.5-gguf-Q4_K_M
+  └─────────────────────────────────────────────────────────────┘
+
+
+  ⚙️ [cluaiz] Initializing Kernel for 'second-state/All-MiniLM-L6-v2-Embedding-GGUF'...
+  🔍 Scanning HuggingFace Hub for 'second-state/All-MiniLM-L6-v2-Embedding-GGUF'...
+  📡 Fetching precise metadata...
+
+  📋 Model Metadata Summary:
+    ├─ 🆔 ID: all-minilm-l6-v2-embedding-gguf-Q4_K_M
+    ├─ 📦 Format: GGUF
+    ├─ 🏷️  Precision / Quant Tag: Q4_K_M
+    ├─ 🧠 Architecture: bert
+    ├─ 📁 Category: embedding
+    ├─ 💾 Total Download Size: 0.02 GB
+    └─ 📁 Files to Download (2 files):
+       ├─ ⚖️  all-MiniLM-L6-v2-Q4_K_M.gguf
+       └─ 📄 config.json
+   ├─ [1/2] Downloading all-MiniLM-L6-v2-Q4_K_M.gguf
+   ├─ [2/2] Downloading config.json
+
+  ✅ Model downloaded and registered successfully!
+  ┌─────────────────────────────────────────────────────────────┐
+  │ 🆔 Registered ID:  all-minilm-l6-v2-embedding-gguf-Q4_K_M
+  │ 📁 Vault Path:     /home/Aryan/homes/models/models/embedding/all-minilm-l6-v2-embedding-gguf-Q4_K_M
+  │ 🚀 Run Command:   cluaiz run all-minilm-l6-v2-embedding-gguf-Q4_K_M
+  └─────────────────────────────────────────────────────────────┘
+
+exit 0

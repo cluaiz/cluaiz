@@ -1,0 +1,7 @@
+killed with 416 of 1500 embedded
+PASS the kill came in the middle of the session  [416]
+after restart: 1500 of 1500 in 14 s
+PASS after the restart every message has a vector  [1500]
+embedding lines: 1500, distinct (target, chunk, model): 1500, duplicates: 0
+PASS no duplicate vector lines  [{'distinct': 1500, 'dups': 0}]
+3 passed, 0 failed

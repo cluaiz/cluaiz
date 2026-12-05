@@ -1,0 +1,26 @@
+PASS queue embedded the App messages  [{"chat": {"model": "bge-small-en-v1.5-gguf-Q4_K_M@24808576", "serving": "bge-small-en-v1.5-gguf-Q4_K_M@24808576", "chunks": 8, "embedded": 8}}]
+first embedding of 10 messages: 2.0 s
+PASS search by meaning: port question finds the deploy message  [{'session': 's_20261205_052512_nmou', 'target': 'ev_0de770688af84585bfd7fd8f7d213bef', 'chunk': 0, 'source': 'chat', 'score': 0.7567980289459229, 'model': 'bge-small-en-v1.5-gguf-Q4_K_M@24808576', 'text': 'Deploys go to port 8011 on the staging box.'}]
+PASS search by meaning: birthday  [My daughter's birthday is on the 14th of March.]
+PASS session filter keeps other sessions out  [['s_20261205_052512_nmou', 's_20261205_052512_nmou', 's_20261205_052512_nmou']]
+PASS edit: the new text is found, the old one is gone  [['Deploys now go to port 9443 on the production box.', 'Noted.', 'The database backups run every night at 2 am.']]
+PASS delete: the deleted message leaves search  [['Got it.', 'Fine. Anything else?', 'Okay.']]
+PASS document: found by section  [[{'session': 's_20261205_052512_nmou', 'target': 'ev_4facb397cebc428f96832d28ae7b2dba', 'chunk': 0, 'source': 'document', 'score': 0.6904289722442627, 'model': 'bge-small-en-v1.5-gguf-Q4_K_M@24808576', 'text': '# Leave policy\nEveryone gets twenty days of paid leave a year.', 'item': 'handbook.md'}]]
+PASS document removed: gone from search  [[]]
+PASS embeddings.get: one f16 vector of 384 dims  [{'model': 'bge-small-en-v1.5-gguf-Q4_K_M@24808576', 'dims': 384, 'live': True}]
+PASS org isolation: alice sees only her session  [['s_20261205_052518_g755']]
+PASS org isolation: the owner does not see alice's session  [['s_20261205_052512_nmou', 's_20261205_052512_nmou', 's_20261205_052512_nmou', 's_20261205_052512_nmou', 's_20261205_052512_nmou']]
+PASS alice naming the owner's session is refused  [{"jsonrpc": "2.0", "id": 44, "error": {"code": -32004, "message": "No session 's_20261205_052512_nmou'", "data": {"type"]
+PASS model change: the source's model key changes  [bge-small-en-v1.5-gguf-Q4_K_M@24808576 -> all-minilm-l6-v2-embedding-gguf-Q4_K_M@20999104]
+PASS during reindex: search still answers from the old model  [{'serving': 'bge-small-en-v1.5-gguf-Q4_K_M@24808576', 'embedded': 0, 'hit_model': 'bge-small-en-v1.5-gguf-Q4_K_M@24808576'}]
+PASS after reindex: the new model serves  [{'serving': 'all-minilm-l6-v2-embedding-gguf-Q4_K_M@20999104', 'text': 'Deploys now go to port 9443 on the production box.'}]
+PASS restart: the queue reads every session and embeds nothing again  [{'running': True, 'state': 'idle', 'texts_embedded': 0, 'batches': 0, 'errors': 0, 'last_error': None, 'sessions_checked': 3, 'sessions_waiting': 0, 'last_batch_ms': 0}]
+PASS restart: search answers at once  [[{'session': 's_20261205_052512_nmou', 'target': 'ev_f92d4765b3ec4153ba577e2acd7ab2fb', 'chunk': 0, 'source': 'chat', 'score': 0.6272950172424316, 'model': 'all-minilm-l6-v2-embedding-gguf-Q4_K_M@20999104', 'text': 'Deploys now go to port 9443 on the production box.'}]]
+restart rescan of 3 sessions: 3.0 s
+PASS big session: 1000 messages embedded  [{'model': 'all-minilm-l6-v2-embedding-gguf-Q4_K_M@20999104', 'serving': 'all-minilm-l6-v2-embedding-gguf-Q4_K_M@20999104', 'chunks': 1000, 'embedded': 1000}]
+big session: 1000 messages in 59.6 s = 16.8 texts/s (model all-minilm-l6-v2-embedding-gguf-Q4_K_M@20999104, CPU, debug build); queue {"running": true, "state": "idle", "texts_embedded": 1000, "batches": 125, "errors": 0, "last_error": null, "sessions_checked": 5, "sessions_waiting": 1, "last_batch_ms": 57}
+PASS big session: the needle is found  [The spare house key is under the blue flower pot.]
+big session search (1000 vectors): p50 36 ms, max 59 ms (includes embedding the query)
+rate limit 60/min, (seconds, texts embedded): [(15, 0), (30, 0), (45, 0), (60, 60), (75, 60), (90, 60), (105, 60), (120, 100), (135, 100)]
+PASS rate limit: 60 texts a minute at most, and it keeps going  [[(15, 0), (30, 0), (45, 0), (60, 60), (75, 60), (90, 60), (105, 60), (120, 100), (135, 100)]]
+20 passed, 0 failed
