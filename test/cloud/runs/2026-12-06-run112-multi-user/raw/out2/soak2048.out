@@ -1,0 +1,4 @@
+{"minute": 11.5, "done": 62, "errors": 0, "tokens_per_s": 4.8, "rss_mb": 2522, "first_error": null}
+{"minute": 12.0, "done": 68, "errors": 0, "tokens_per_s": 33.4, "rss_mb": 2522, "first_error": null}
+{"minute": 12.5, "done": 70, "errors": 0, "tokens_per_s": 13.4, "rss_mb": 2522, "first_error": null}
+{"final": {"done": 70, "errors": 0, "tokens": 9110, "first_error": null}}

@@ -48,8 +48,8 @@ the whole sequence is in `raw/pipeline.log`.
 ## Follow-up: soak with slots of 2,048 tokens
 
 `scripts/ctxcheck.sh`, 16 users, 8 slots of 2,048 tokens, 10 minutes (`~/r112/out2/soak2048.out` on the VM):
-not finished when this summary was written; at minute 1.5: 5 requests done, 0 errors, resident memory 2,519 MB.
-Its result is to be copied into `raw/out2/` from the VM disk.
+70 requests done, 0 errors, 9,110 tokens; resident memory 2,522 MB from minute 1.5 to the end (no growth).
+The last lines of the result are in `raw/out2/soak2048.out`.
 
 ## Not done
 
