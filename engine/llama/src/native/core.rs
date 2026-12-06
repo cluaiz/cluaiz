@@ -10,7 +10,11 @@ pub struct NativeLlama {
     pub model_ptr: *mut std::ffi::c_void,
     pub ctx_ptr: *mut std::ffi::c_void,
     pub interrupt_signal: Arc<AtomicBool>,
+    /// Context tokens of one slot (what one request may use): the context divided by `n_slots`, as
+    /// llama.cpp divides a non-unified KV among its sequences (`n_ctx_seq`)
     pub n_ctx: u32,
+    /// KV sequences the context holds (llama.cpp `n_seq_max`, the `serving.slots` setting)
+    pub n_slots: u32,
     pub n_batch: u32,
     pub kv_cache_quantization_mode: u8,
     pub context_shifting_mode: u8,
@@ -52,6 +56,19 @@ pub struct NativeLlama {
     pub decode_per_second: Option<f64>,
     /// Cap of the fork's MoE expert prefetch for this context (0 = off); see `set_moe_prefetch`
     moe_prefetch_bytes: usize,
+}
+
+/// Context tokens of one slot. One slot: the requested context, as before slots existed. More: what
+/// llama.cpp gave each sequence (`llama_n_ctx_seq`: an equal part of a non-unified KV, padded to 256).
+///
+/// # Safety
+/// `ctx` is a live context.
+pub(crate) unsafe fn slot_context(ctx: *mut std::ffi::c_void, n_ctx: u32, n_seq_max: u32) -> u32 {
+    if n_seq_max <= 1 {
+        n_ctx
+    } else {
+        llama_cpp::llama_n_ctx_seq(ctx)
+    }
 }
 
 /// The request does not fit the context (llama-server's `exceed_context_size_error`). It is raised
@@ -894,7 +911,8 @@ impl NativeLlama {
             model_ptr,
             ctx_ptr,
             interrupt_signal: Arc::new(AtomicBool::new(false)),
-            n_ctx: ctx_params.n_ctx,
+            n_ctx: unsafe { slot_context(ctx_ptr, ctx_params.n_ctx, ctx_params.n_seq_max) },
+            n_slots: ctx_params.n_seq_max.max(1),
             n_batch: if ctx_params.n_ctx == 0 {
                 ctx_params.n_batch
             } else {
@@ -996,8 +1014,10 @@ impl NativeLlama {
         if self.model_ptr.is_null() {
             return Err(anyhow::anyhow!("Cannot resize context: Model not loaded"));
         }
+        // The slots stay as loaded
+        ctx_params.n_seq_max = self.n_slots;
         // 🛡️ Skip redundant context re-allocations if parameters are unchanged
-        if self.n_ctx == ctx_params.n_ctx
+        if self.n_ctx * self.n_slots == ctx_params.n_ctx
             && self.n_batch == ctx_params.n_batch
             && !self.ctx_ptr.is_null()
         {
@@ -1026,7 +1046,7 @@ impl NativeLlama {
             if self.moe_prefetch_bytes > 0 {
                 llama_cpp::llama_cluaiz_set_moe_prefetch(self.ctx_ptr, self.moe_prefetch_bytes);
             }
-            self.n_ctx = ctx_params.n_ctx;
+            self.n_ctx = slot_context(self.ctx_ptr, ctx_params.n_ctx, self.n_slots);
             self.keys_can_shift = cluaiz_core::KvCacheQuantization::keys_can_shift(ctx_params.type_k);
             self.n_batch = if ctx_params.n_ctx == 0 {
                 ctx_params.n_batch

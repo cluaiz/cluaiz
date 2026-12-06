@@ -219,6 +219,10 @@ extern "C" {
     /// Context size llama.cpp actually created (after its own padding).
     pub fn llama_n_ctx(ctx: *const std::ffi::c_void) -> u32;
 
+    /// Context of one sequence: `n_ctx / n_seq_max` padded to 256 for a non-unified KV, `n_ctx` for a
+    /// unified one.
+    pub fn llama_n_ctx_seq(ctx: *const std::ffi::c_void) -> u32;
+
     /// Micro-batch size of the context (tokens computed per graph run).
     pub fn llama_n_ubatch(ctx: *const std::ffi::c_void) -> u32;
 

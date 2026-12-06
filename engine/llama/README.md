@@ -673,6 +673,31 @@ grows, and MTP can lose, when:
 | Live API contract proof for MTP usage | A model with working MTP is needed to exercise both response modes | Run the ignored `mtp_contract` test with a model path and fresh isolated home |
 | Prompt cache under load | measured with one request at a time only; run 40's 4-at-once gap is not rerun with it on, and the 4 unit tests in `prompt_cache.rs` were not run (the llama suite is not run on the dev machine) | run 40's ticket test with `CLUAIZ_PROMPT_CACHE_MB` set, and the unit tests in CI |
 
+## Slots: several KV sequences in one context (`serving.slots`)
+
+The base for serving several users from one loaded model, as llama-server's `--parallel` slots do.
+
+- **Settings, not constants.** `serving.slots` (default 1, 1 to 256 = llama.cpp `LLAMA_MAX_SEQ`) becomes the
+  context's `n_seq_max`; `serving.ctx_per_slot` (default 0) sets each slot's context, 0 lets the slots share the
+  planned context. Both are read when a model loads (`engine/runtime/src/native_load.rs`). Not chosen: a fixed
+  slot count, or one context per user (one copy of the compute buffers per user).
+- **`NativeLlama::n_ctx` is one slot's context.** With one slot it is the requested context, exactly as before.
+  With more it is `llama_n_ctx_seq`, what llama.cpp gives each sequence of a non-unified KV (`n_ctx / n_seq_max`
+  padded to 256; a unified KV gives every sequence the whole context). `n_slots` keeps the count.
+- **Tested** (owner's laptop, CPU, debug build, `cargo build -p cmd --no-default-features`): the run 106
+  golden script (`test/cloud/runs/2026-12-06-run109-tool-parse/scripts/golden.py`, 14 cases at temperature 0)
+  with the default of 1 slot gave the same text, tool calls, token counts and context reports twice, and the
+  same as `test/cloud/runs/2026-12-05-run106-stream-split/raw/golden_before_cpu_1.json` (14 of 14). Rerun:
+  `CLUAIZ_BIN=<built cluaiz> RUN_HOME=<models home> python golden.py <name> cpu`, then `compare.py`.
+
+### Pending
+
+| Item | State | Next |
+|---|---|---|
+| Requests in parallel | the context holds the slots, but the admission queue still runs one turn at a time | the step scheduler (one `llama_decode` over all slots), not approved yet |
+| Memory planning | the planner sizes the KV for the planned context; `ctx_per_slot` times the slots can be larger | count the slots in the plan |
+| More than one slot | not measured; one slot only | a load test with the scheduler |
+
 ## Where the open items are
 
 Each topic keeps its own Pending table next to the facts it is about:
@@ -680,5 +705,5 @@ Each topic keeps its own Pending table next to the facts it is about:
 [RAM prompt cache](#ram-prompt-cache-off-by-default),
 [MoE expert prefetch](#moe-expert-prefetch-llamacpp-fork-off-unless-the-plan-sets-a-cap),
 [load prefetch skip](#load-prefetch-skip-for-cpu-mapped-weights-llamacpp-fork-off-unless-the-plan-turns-it-on),
-[MTP](#pending). Speed gaps against llama.cpp that are not closed: the Windows CPU prompt gap (5%, run 54) and
+[MTP](#pending), [slots](#slots-several-kv-sequences-in-one-context-servingslots). Speed gaps against llama.cpp that are not closed: the Windows CPU prompt gap (5%, run 54) and
 pp2048 on disk-read models (0.91-0.94x, run 75), both above.

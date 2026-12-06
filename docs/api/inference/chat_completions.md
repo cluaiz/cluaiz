@@ -376,6 +376,8 @@ organisation's many. A turn that cannot wait gets HTTP 429 with `code: "busy"` a
 | `max_queued` | `64` | Turns that may wait at once |
 | `per_org_max_queued` | `16` | Turns of one organisation that may wait at once (0: no own limit) |
 | `queue_timeout_seconds` | `60` | Longest wait before `busy` |
+| `slots` | `1` | KV sequences the loaded model's context holds (llama-server `--parallel`), 1 to 256; read when a model loads |
+| `ctx_per_slot` | `0` | Context tokens of each slot; 0: the slots share the planned context; read when a model loads |
 
 A provider's model (`<provider>/<model>`) does not queue: it does not use the local model.
 

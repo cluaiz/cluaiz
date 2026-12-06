@@ -151,7 +151,10 @@ fn native_params(
     let moe_overrides = llama_engine::moe_override::CpuMoeOverrides::new(placement.n_cpu_moe);
     model_params.tensor_buft_overrides = moe_overrides.as_ptr();
 
-    ctx_params.n_ctx = placement.n_ctx;
+    // Slots (llama-server `--parallel`): one KV sequence per slot. The context is the planned one
+    // shared by the slots, or `ctx_per_slot` for each; one slot loads exactly as before slots existed.
+    ctx_params.n_ctx = settings.serving.context_tokens(placement.n_ctx);
+    ctx_params.n_seq_max = settings.serving.slots.clamp(1, cluaiz_core::MAX_SLOTS);
     // Sliding-window layers keep only their window (+ a batch) of cells, as llama-server and the
     // planner's KV size (`ModelGeometry::kv_layer_bytes`) assume. llama.cpp's context default is
     // the full context for them: on Gemma 4 26B at 4096 tokens, Q8 KV, that is 479 MiB of KV

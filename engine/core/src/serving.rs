@@ -14,11 +14,21 @@ pub struct ServingSettings {
     pub per_org_max_queued: usize,
     /// Seconds a turn may wait for the model before it gets HTTP 429 `busy`
     pub queue_timeout_seconds: u64,
+    /// Sequences the loaded model's context holds at once (llama-server `--parallel`): llama.cpp's
+    /// `n_seq_max`. 1 keeps one KV sequence, the Engine's behaviour before slots existed. Read when a
+    /// model loads.
+    pub slots: u32,
+    /// Context tokens of each slot; 0: the model's planned context is shared by the slots (llama-server
+    /// divides `--ctx-size` by `--parallel` the same way). Read when a model loads.
+    pub ctx_per_slot: u32,
 }
+
+/// Most slots one context may hold (llama.cpp's `LLAMA_MAX_SEQ`)
+pub const MAX_SLOTS: u32 = 256;
 
 impl Default for ServingSettings {
     fn default() -> Self {
-        Self { max_queued: 64, per_org_max_queued: 16, queue_timeout_seconds: 60 }
+        Self { max_queued: 64, per_org_max_queued: 16, queue_timeout_seconds: 60, slots: 1, ctx_per_slot: 0 }
     }
 }
 
@@ -30,7 +40,19 @@ impl ServingSettings {
         if settings.queue_timeout_seconds == 0 {
             return Err("queue_timeout_seconds must be at least 1".into());
         }
+        if settings.slots == 0 || settings.slots > MAX_SLOTS {
+            return Err(format!("slots must be 1 to {MAX_SLOTS}"));
+        }
         Ok(settings)
+    }
+
+    /// The context the model loads with: `ctx_per_slot` for each slot, or the planned context `planned`
+    /// when no per-slot size is set (the slots share it)
+    pub fn context_tokens(&self, planned: u32) -> u32 {
+        match self.ctx_per_slot {
+            0 => planned,
+            per_slot => per_slot.saturating_mul(self.slots.max(1)),
+        }
     }
 }
 
@@ -133,7 +155,15 @@ mod tests {
         let s = ServingSettings::default().merged_with(&serde_json::json!({ "max_queued": 2 })).unwrap();
         assert_eq!((s.max_queued, s.per_org_max_queued, s.queue_timeout_seconds), (2, 16, 60));
         assert!(ServingSettings::default().merged_with(&serde_json::json!({ "queue_timeout_seconds": 0 })).is_err());
-        assert!(ServingSettings::default().merged_with(&serde_json::json!({ "slots": 2 })).is_err());
+        assert!(ServingSettings::default().merged_with(&serde_json::json!({ "unknown": 2 })).is_err());
+        let s = ServingSettings::default().merged_with(&serde_json::json!({ "slots": 4 })).unwrap();
+        assert_eq!((s.slots, s.context_tokens(8192)), (4, 8192));
+        assert!(ServingSettings::default().merged_with(&serde_json::json!({ "slots": 0 })).is_err());
+        assert!(ServingSettings::default().merged_with(&serde_json::json!({ "slots": 257 })).is_err());
+        let s = ServingSettings::default().merged_with(&serde_json::json!({ "slots": 4, "ctx_per_slot": 2048 })).unwrap();
+        assert_eq!(s.context_tokens(8192), 8192);
+        // One slot and no per-slot size: the planned context, as before slots
+        assert_eq!(ServingSettings::default().context_tokens(4096), 4096);
         assert_eq!(AuthSettings::default().merged_with(&serde_json::json!({ "max_api_keys": 50 })).unwrap().max_api_keys, 50);
         assert!(AuthSettings::default().merged_with(&serde_json::json!({ "max_api_keys": 0 })).is_err());
     }
