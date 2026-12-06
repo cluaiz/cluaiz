@@ -265,7 +265,7 @@
           },
           {
             "const": "auth",
-            "description": "Limits of API access: how many API keys the owner may make",
+            "description": "API access: how many keys, how keys are stored, rate limits, the access log, alerts, App access, OpenID Connect",
             "type": "string"
           },
           {
@@ -290,6 +290,27 @@
         "required": [
           "type",
           "data"
+        ],
+        "type": "object"
+      },
+      "Window": {
+        "additionalProperties": false,
+        "description": "One limit: at most `max_requests` per window of `window_seconds`",
+        "properties": {
+          "max_requests": {
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "window_seconds": {
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "max_requests",
+          "window_seconds"
         ],
         "type": "object"
       }
@@ -7171,6 +7192,321 @@
           "data": {
             "type": "invalid_params"
           },
+          "message": "`result` is not a known result"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "result",
+              "value": "bad_key"
+            },
+            {
+              "name": "limit",
+              "value": 1
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "lines": [
+                {
+                  "ip": "192.168.1.20",
+                  "key": "unknown",
+                  "result": "bad_key",
+                  "route": "/v1/models",
+                  "ts": "2026-12-06T10:01:00.000Z",
+                  "user_agent": "curl/8.4"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "name": "security.access",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "from",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "RFC 3339 UTC (`2026-12-06T10:00:00Z`): lines at or after",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "ip",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "Only this client address",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "key",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "Only this key name (`unknown` for wrong keys)",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "limit",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "How many of the newest matching lines (default 100, at most 1000)",
+            "format": "uint",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "result",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "Only this result: ok, bad_key, expired, rate_limited, source_denied, scope_denied, app_denied",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "to",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "RFC 3339 UTC: lines before",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "Access log lines (time, key or unknown, client address, user agent, route, result), newest first, with filters; never a key or a body",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": false,
+        "mcp": false,
+        "owner_only": true,
+        "scope": "admin"
+      }
+    },
+    {
+      "errors": [],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "unread_only",
+              "value": true
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "alerts": [
+                {
+                  "at": "2026-12-06T10:05:00+00:00",
+                  "id": 3,
+                  "ip": "192.168.1.30",
+                  "key": "ci-bot",
+                  "kind": "new_ip",
+                  "message": "API key 'ci-bot' was used from a new address 192.168.1.30",
+                  "read": false
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "name": "security.alerts",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "limit",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "How many of the newest (default 100, at most 500)",
+            "format": "uint",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "unread_only",
+          "required": false,
+          "schema": {
+            "default": false,
+            "description": "Only alerts not marked read",
+            "type": "boolean"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "Security alerts (rate_limited, bad_key_burst, new_ip, expires_soon), newest first; each is also the event security.alert",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": false,
+        "mcp": false,
+        "owner_only": true,
+        "scope": "admin"
+      }
+    },
+    {
+      "errors": [],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "ids",
+              "value": [
+                3
+              ]
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "marked": 1
+            }
+          }
+        }
+      ],
+      "name": "security.alerts_read",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "ids",
+          "required": false,
+          "schema": {
+            "default": [],
+            "description": "Alert ids; empty or absent: every alert",
+            "items": {
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "type": "array"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "Marks security alerts read (all when `ids` is empty)",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": false,
+        "mcp": false,
+        "owner_only": true,
+        "scope": "admin"
+      }
+    },
+    {
+      "errors": [],
+      "examples": [
+        {
+          "name": "example",
+          "params": [],
+          "result": {
+            "name": "result",
+            "value": {
+              "ips": {
+                "192.168.1.20": {
+                  "denied": 3,
+                  "known": false,
+                  "last_seen": "2026-12-06T10:01:00.000Z",
+                  "requests": 3,
+                  "results": {
+                    "bad_key": 3
+                  }
+                }
+              },
+              "keys": {
+                "ci-bot": {
+                  "denied": 1,
+                  "last_seen": "2026-12-06T10:02:00.000Z",
+                  "requests": 12,
+                  "results": {
+                    "ok": 11,
+                    "rate_limited": 1
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "name": "security.summary",
+      "paramStructure": "by-name",
+      "params": [],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "Per key and per client address: requests, denials, counts per result and last seen; an address that never signed in with a valid key is known: false",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": false,
+        "mcp": false,
+        "owner_only": true,
+        "scope": "admin"
+      }
+    },
+    {
+      "errors": [
+        {
+          "code": -32602,
+          "data": {
+            "type": "invalid_params"
+          },
           "message": "`project_id`, the title, `share` or `kind` is not valid, or the caller is not a member of `org_id`"
         },
         {
@@ -10572,7 +10908,7 @@
           "data": {
             "type": "invalid_params"
           },
-          "message": "The name is not valid or is used by another key"
+          "message": "The name, expiry, sources, a scope, a group or a limit is not valid"
         },
         {
           "code": -32010,
@@ -10589,18 +10925,43 @@
             {
               "name": "name",
               "value": "ci-bot"
+            },
+            {
+              "name": "expires_in_days",
+              "value": 30
+            },
+            {
+              "name": "sources",
+              "value": "loopback"
+            },
+            {
+              "name": "scopes",
+              "value": [
+                "read"
+              ]
             }
           ],
           "result": {
             "name": "result",
             "value": {
               "api_auth_required": false,
+              "key_storage": "hash",
               "name": "ci-bot",
               "token": "sk-cluaiz-1f0c…",
               "tokens": [
                 {
+                  "created_at": "2026-12-06T10:00:00+00:00",
+                  "expired": false,
+                  "expires_at": null,
+                  "groups": [],
+                  "hint": "sk-cluaiz-…9a1f",
+                  "last_used_at": null,
+                  "limits": [],
                   "name": "ci-bot",
-                  "token": "sk-cluaiz-1f0c…"
+                  "rate_limits": null,
+                  "scopes": [],
+                  "sources": "any",
+                  "stored": "hash"
                 }
               ],
               "user": "u_token_ci_bot"
@@ -10612,11 +10973,93 @@
       "paramStructure": "by-name",
       "params": [
         {
+          "name": "expires_at",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "Or a custom expiry: RFC 3339, or a date YYYY-MM-DD (the end of that day, UTC); must be in the future",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "expires_in_days",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "Days until the key expires: 7, 30 or 90. Default: no expiry",
+            "format": "uint32",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "groups",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "CEP method groups the key may call, e.g. [\"models\", \"sessions\"]. Default: all",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        {
           "name": "name",
           "required": false,
           "schema": {
             "default": null,
             "description": "The key's name: 1 to 40 letters, digits, - or _, unique; the key acts as the user `u_token_<name>`.\nDefault: the first free `key<N>`",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "rate_limits",
+          "required": false,
+          "schema": {
+            "description": "The key's own limits, e.g. [{\"max_requests\": 60, \"window_seconds\": 60}]; replace `auth.rate_limit.limits`",
+            "items": {
+              "$ref": "#/components/schemas/Window"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "scopes",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "CEP scopes the key may use: read, write, exec, admin. Default: all",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "sources",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "`any` (default, from every address the Engine listens on) or `loopback` (only from this machine)",
             "type": [
               "string",
               "null"
@@ -10630,7 +11073,7 @@
           "title": "AnyValue"
         }
       },
-      "summary": "Makes a new named API key (at most `auth.max_api_keys`, default 5); the key acts as its own user u_token_<name>",
+      "summary": "Makes a new named API key (at most `auth.max_api_keys`, default 5) with an optional expiry, sources, scopes, groups and limits; the key is in this reply",
       "x-cep": {
         "destructive": false,
         "execution": "sync",
@@ -10650,10 +11093,21 @@
             "name": "result",
             "value": {
               "api_auth_required": false,
+              "key_storage": "hash",
               "tokens": [
                 {
+                  "created_at": "2026-12-06T10:00:00+00:00",
+                  "expired": false,
+                  "expires_at": null,
+                  "groups": [],
+                  "hint": "sk-cluaiz-…9a1f",
+                  "last_used_at": null,
+                  "limits": [],
                   "name": "ci-bot",
-                  "token": "sk-cluaiz-1f0c…"
+                  "rate_limits": null,
+                  "scopes": [],
+                  "sources": "any",
+                  "stored": "hash"
                 }
               ]
             }
@@ -10669,7 +11123,7 @@
           "title": "AnyValue"
         }
       },
-      "summary": "The API keys with their names, and whether API authentication is required",
+      "summary": "The API keys (name, hint, created, expiry, last use, sources, scopes, groups, limits with remaining requests and reset time); never a key itself",
       "x-cep": {
         "destructive": false,
         "execution": "sync",
@@ -10716,7 +11170,8 @@
             "name": "result",
             "value": {
               "api_auth_required": false,
-              "revoked_token": "sk-cluaiz-1f0c…",
+              "key_storage": "hash",
+              "revoked": "ci-bot",
               "tokens": []
             }
           }
@@ -10744,7 +11199,7 @@
           "required": false,
           "schema": {
             "default": null,
-            "description": "The key itself, its name, or its masked form (at least 4 visible trailing characters)",
+            "description": "The key's name, the key itself, or its hint (at least 4 visible trailing characters)",
             "type": [
               "string",
               "null"
@@ -10758,9 +11213,228 @@
           "title": "AnyValue"
         }
       },
-      "summary": "Removes an API key (by position, name, key or masked key); with none left, API authentication turns off (as before)",
+      "summary": "Removes an API key (by position, name, key or hint); with none left, API authentication turns off (as before)",
       "x-cep": {
         "destructive": true,
+        "execution": "sync",
+        "idempotent": false,
+        "mcp": false,
+        "owner_only": true,
+        "scope": "admin"
+      }
+    },
+    {
+      "errors": [
+        {
+          "code": -32602,
+          "data": {
+            "type": "invalid_params"
+          },
+          "message": "Neither `token` nor `index` was sent, or the expiry is not valid"
+        },
+        {
+          "code": -32004,
+          "data": {
+            "type": "token_not_found"
+          },
+          "message": "No key matches"
+        },
+        {
+          "code": -32010,
+          "data": {
+            "type": "settings_not_saved"
+          },
+          "message": "permission.json could not be written"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "token",
+              "value": "ci-bot"
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "api_auth_required": false,
+              "key_storage": "hash",
+              "name": "ci-bot",
+              "token": "sk-cluaiz-77e2…",
+              "tokens": [
+                {
+                  "created_at": "2026-12-06T10:00:00+00:00",
+                  "expired": false,
+                  "expires_at": null,
+                  "groups": [],
+                  "hint": "sk-cluaiz-…9a1f",
+                  "last_used_at": null,
+                  "limits": [],
+                  "name": "ci-bot",
+                  "rate_limits": null,
+                  "scopes": [],
+                  "sources": "any",
+                  "stored": "hash"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "name": "tokens.rotate",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "expires_at",
+          "required": false,
+          "schema": {
+            "default": null,
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "expires_in_days",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "A new expiry; default: the same lifetime as before, counted from now",
+            "format": "uint32",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "index",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "Or its position in `tokens.list`, from 1",
+            "format": "uint",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "token",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "The key's name, or its hint",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "Replaces a key with a new one under the same name and rules; the old key stops working at once. The new key is in this reply",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": false,
+        "mcp": false,
+        "owner_only": true,
+        "scope": "admin"
+      }
+    },
+    {
+      "errors": [
+        {
+          "code": -32602,
+          "data": {
+            "type": "invalid_params"
+          },
+          "message": "Neither `token` nor `index` was sent"
+        },
+        {
+          "code": -32004,
+          "data": {
+            "type": "token_not_found"
+          },
+          "message": "No key matches"
+        },
+        {
+          "code": -32005,
+          "data": {
+            "type": "key_hashed"
+          },
+          "message": "The key is stored as a hash: it cannot be shown again; rotate it for a new key"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "token",
+              "value": "ci-bot"
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "name": "ci-bot",
+              "token": "sk-cluaiz-1f0c…"
+            }
+          }
+        }
+      ],
+      "name": "tokens.show",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "index",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "Or its position in `tokens.list`, from 1",
+            "format": "uint",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "token",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "The key's name, the key itself, or its hint (at least 4 visible trailing characters)",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "The full key of a key stored plain (`auth.key_storage` = plain); a hashed key cannot be shown. Audited",
+      "x-cep": {
+        "destructive": false,
         "execution": "sync",
         "idempotent": false,
         "mcp": false,

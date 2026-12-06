@@ -5,10 +5,10 @@ use axum::{
     extract::{Request, State},
     http::StatusCode,
     middleware::Next,
-    response::{IntoResponse, Response},
-    Json,
+    response::Response,
+
 };
-use serde_json::json;
+
 use std::sync::Arc;
 
 use crate::state::AppState;
@@ -20,9 +20,30 @@ use crate::state::AppState;
 #[derive(Debug, Clone, PartialEq)]
 pub enum Caller {
     Owner,
-    Token(String),
+    Token(KeyCaller),
     /// A user signed in by OpenID Connect (`auth_oidc`): their memory user id
     Oidc(String),
+}
+
+/// A request signed in with an API key: the key's name and what it may call
+#[derive(Debug, Clone, PartialEq)]
+pub struct KeyCaller {
+    pub name: String,
+    /// Empty: every scope (as before per-key scopes)
+    pub scopes: Vec<cluaiz_cep::Scope>,
+    /// Empty: every CEP method group
+    pub groups: Vec<String>,
+}
+
+impl KeyCaller {
+    pub fn named(name: &str) -> Self {
+        Self { name: name.to_string(), scopes: Vec::new(), groups: Vec::new() }
+    }
+
+    pub fn of(key: &cluaiz_security::ApiToken) -> Self {
+        let scopes = cluaiz_cep::Scope::ALL.into_iter().filter(|s| key.scopes.iter().any(|k| k == s.name())).collect();
+        Self { name: key.name.clone(), scopes, groups: key.groups.clone() }
+    }
 }
 
 impl Caller {
@@ -30,14 +51,16 @@ impl Caller {
     pub fn principal(&self) -> cluaiz_cep::Principal {
         match self {
             Caller::Owner => cluaiz_cep::Principal::owner(),
-            Caller::Token(name) => cluaiz_cep::Principal {
-                id: format!("token:{name}"),
-                scopes: cluaiz_cep::Scope::ALL.to_vec(),
+            Caller::Token(key) => cluaiz_cep::Principal {
+                groups: (!key.groups.is_empty()).then(|| key.groups.clone()),
+                id: format!("token:{}", key.name),
+                scopes: if key.scopes.is_empty() { cluaiz_cep::Scope::ALL.to_vec() } else { key.scopes.clone() },
                 roots: None,
                 on_denied: cluaiz_cep::OnDenied::Error,
                 owner: false,
             },
             Caller::Oidc(user) => cluaiz_cep::Principal {
+                groups: None,
                 // `user_of` makes `u_oidc_<hash>` of this again
                 id: format!("oidc:{}", user.trim_start_matches("u_oidc_")),
                 scopes: cluaiz_cep::Scope::ALL.to_vec(),
@@ -52,7 +75,7 @@ impl Caller {
     pub fn user(&self) -> String {
         match self {
             Caller::Owner => cluaiz_agents::memory::directory::LOCAL_USER.to_string(),
-            Caller::Token(name) => format!("u_token_{}", name.chars().map(|c| if c.is_ascii_alphanumeric() { c } else { '_' }).take(54).collect::<String>()),
+            Caller::Token(key) => format!("u_token_{}", key.name.chars().map(|c| if c.is_ascii_alphanumeric() { c } else { '_' }).take(54).collect::<String>()),
             Caller::Oidc(user) => user.clone(),
         }
     }
@@ -116,28 +139,52 @@ pub fn extract_bearer_token(req: &Request) -> Option<String> {
         })
 }
 
-/// Pure Bearer Token Authentication Middleware
+/// The client of a request, for the key checks and the access log
+fn client_of(req: &Request) -> crate::auth_guard::Client {
+    let peer = req.extensions().get::<axum::extract::ConnectInfo<std::net::SocketAddr>>().map(|c| c.0.ip());
+    let user_agent = req.headers().get(axum::http::header::USER_AGENT).and_then(|v| v.to_str().ok()).unwrap_or("").chars().take(200).collect();
+    crate::auth_guard::Client {
+        ip: peer.map_or_else(|| "local".to_string(), |ip| ip.to_canonical().to_string()),
+        loopback: peer.is_none_or(|ip| ip.to_canonical().is_loopback()),
+        user_agent,
+        route: req.uri().path().chars().take(200).collect(),
+    }
+}
+
+/// Bearer authentication. The session token is the owner; a key from `permission.json` is checked for
+/// expiry, source and limits (`auth_guard`); an OpenID Connect JWT is a signed-in user. Auth on/off and
+/// which tokens are valid are the owner's settings and are not changed here.
 pub async fn auth_middleware(
     State(state): State<Arc<AppState>>,
     mut req: Request,
     next: Next,
 ) -> Result<Response, Response> {
-    // 0. Preflight OPTIONS requests always pass to CORS layer
+    use crate::auth_guard as guard;
+    // Preflight OPTIONS requests always pass to the CORS layer
     if req.method() == axum::http::Method::OPTIONS {
         return Ok(next.run(req).await);
     }
+    let settings = cluaiz_core::Settings::current().auth;
+    let client = client_of(&req);
+    if !settings.app_access && guard::is_app_origin(req.headers()) {
+        client.log(&settings, "app", "app_denied");
+        return Err(guard::refuse(StatusCode::FORBIDDEN, "app_access_off", "The Engine setting auth.app_access is off: the App may not connect"));
+    }
+    if let Some(refused) = guard::failed_blocked(&settings, &client) {
+        return Err(refused);
+    }
 
-    let path = req.uri().path().to_string();
-
-    // 1. Extract Bearer Token from Authorization header
     let bearer_token = extract_bearer_token(&req);
-
+    let mut window = None;
     let (mut is_authenticated, auth_enforced, mut caller) = {
         let schema = state.permission_schema.read().await;
         let (is_authed, caller) = match bearer_token.as_deref() {
             Some(token) if constant_time_compare(token, &state.session_token) => (true, Caller::Owner),
-            Some(token) => match schema.api_auth.name_of(token) {
-                Some(name) => (true, Caller::Token(name.to_string())),
+            Some(token) => match schema.api_auth.find(token) {
+                Some(key) => {
+                    window = guard::check_key(&settings, &client, key)?;
+                    (true, Caller::Token(KeyCaller::of(key)))
+                }
                 None => (false, Caller::Owner),
             },
             None => (false, Caller::Owner),
@@ -153,41 +200,34 @@ pub async fn auth_middleware(
             (is_authenticated, caller) = (true, Caller::Oidc(user.user_id()));
         }
     }
+    if !is_authenticated && bearer_token.is_some() {
+        guard::wrong_key(&settings, &client);
+    }
+    let key_name = match &caller {
+        Caller::Token(key) => Some(key.name.clone()),
+        _ => None,
+    };
     req.extensions_mut().insert(caller);
 
-    // When API Authentication is disabled (required == false in permission.json), allow all routes freely
-    if !auth_enforced {
-        return Ok(next.run(req).await);
+    // While API authentication is off every route is open; with it on, a valid token or the public
+    // /health probe passes
+    if !auth_enforced || is_authenticated || req.uri().path() == "/health" {
+        let mut response = match key_name {
+            Some(name) => crate::cep::http::CLIENT.scope((name, client.ip.clone()), next.run(req)).await,
+            None => next.run(req).await,
+        };
+        if let Some(window) = window {
+            guard::limit_headers(response.headers_mut(), &window);
+        }
+        return Ok(response);
     }
-
-    // 3. If request is authenticated with a valid token, allow immediately
-    if is_authenticated {
-        return Ok(next.run(req).await);
-    }
-
-    // 4. Public probe: health always passes
-    let is_probe = path == "/health";
-    if is_probe {
-        return Ok(next.run(req).await);
-    }
-
-    // 5. Universal API Authentication enforcement:
-    if auth_enforced {
-        return Err(unauthorized_response(
-            "API Authentication is required. Provide a valid Bearer token in the Authorization header.",
-        ));
-    }
-
-    // 6. When API Auth is not enforced (local dev without tokens), allow naturally
-    Ok(next.run(req).await)
+    Err(unauthorized_response(
+        "API Authentication is required. Provide a valid Bearer token in the Authorization header.",
+    ))
 }
 
 fn unauthorized_response(msg: &str) -> Response {
-    let body = Json(json!({
-        "error": "Unauthorized",
-        "message": msg
-    }));
-    (StatusCode::UNAUTHORIZED, body).into_response()
+    crate::auth_guard::refuse(StatusCode::UNAUTHORIZED, "unauthorized", msg)
 }
 
 #[cfg(test)]
@@ -200,12 +240,16 @@ mod tests {
         let owner = Caller::Owner.principal();
         assert!(owner.owner);
         assert_eq!(Caller::Owner.user(), "u_owner");
-        let key = Caller::Token("ci-bot".into());
+        let key = Caller::Token(KeyCaller::named("ci-bot"));
         let principal = key.principal();
         assert_eq!((principal.id.as_str(), principal.owner), ("token:ci-bot", false));
         assert!(principal.allow(cluaiz_cep::Scope::Admin, true).is_err(), "owner-only methods are refused");
         assert!(principal.allow(cluaiz_cep::Scope::Write, false).is_ok());
         assert_eq!(key.user(), "u_token_ci_bot");
+        // A key limited to read and the models group
+        let limited = Caller::Token(KeyCaller { name: "r".into(), scopes: vec![cluaiz_cep::Scope::Read], groups: vec!["models".into()] }).principal();
+        assert!(limited.allow(cluaiz_cep::Scope::Write, false).is_err());
+        assert!(limited.allows_method("models.list") && !limited.allows_method("fs.read"));
         let person = Caller::Oidc("u_oidc_0123456789abcdef".into());
         assert_eq!((person.principal().id.as_str(), person.principal().owner, person.user().as_str()), ("oidc:0123456789abcdef", false, "u_oidc_0123456789abcdef"));
     }

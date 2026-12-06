@@ -1162,6 +1162,36 @@
             "file_path": "docs/api/cep/system/tokens/tokens.revoke.md"
           },
           {
+            "slug": "cep-tokens-rotate",
+            "title": "tokens.rotate",
+            "file_path": "docs/api/cep/system/tokens/tokens.rotate.md"
+          },
+          {
+            "slug": "cep-tokens-show",
+            "title": "tokens.show",
+            "file_path": "docs/api/cep/system/tokens/tokens.show.md"
+          },
+          {
+            "slug": "cep-security-access",
+            "title": "security.access",
+            "file_path": "docs/api/cep/system/security/security.access.md"
+          },
+          {
+            "slug": "cep-security-alerts",
+            "title": "security.alerts",
+            "file_path": "docs/api/cep/system/security/security.alerts.md"
+          },
+          {
+            "slug": "cep-security-alerts-read",
+            "title": "security.alerts_read",
+            "file_path": "docs/api/cep/system/security/security.alerts_read.md"
+          },
+          {
+            "slug": "cep-security-summary",
+            "title": "security.summary",
+            "file_path": "docs/api/cep/system/security/security.summary.md"
+          },
+          {
             "slug": "cep-tasks-cancel",
             "title": "tasks.cancel",
             "file_path": "docs/api/cep/system/tasks/tasks.cancel.md"

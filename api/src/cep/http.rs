@@ -17,6 +17,12 @@ use cluaiz_cep::{envelope, CepError};
 use serde_json::Value;
 use std::sync::Arc;
 
+tokio::task_local! {
+    /// The API key name and client address of the request being served (set by the auth middleware
+    /// for key requests), so a refused CEP call can be written to the access log
+    pub static CLIENT: (String, String);
+}
+
 fn is_json(headers: &HeaderMap) -> bool {
     headers
         .get(header::CONTENT_TYPE)

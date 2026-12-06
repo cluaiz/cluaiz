@@ -28,6 +28,7 @@ pub mod storage;
 pub mod storage_rules;
 pub mod system;
 pub mod system_exec;
+pub mod security;
 pub mod tokens;
 pub mod tools;
 pub mod workspace;
@@ -57,6 +58,7 @@ pub fn registry() -> Registry<CallCtx> {
     storage_rules::register(&mut registry);
     system::register(&mut registry);
     system_exec::register(&mut registry);
+    security::register(&mut registry);
     tokens::register(&mut registry);
     tools::register(&mut registry);
     workspace::register(&mut registry);

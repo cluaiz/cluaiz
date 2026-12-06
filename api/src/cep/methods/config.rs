@@ -32,7 +32,7 @@ enum Section {
     Embeddings,
     /// How chat turns wait for the loaded model: queue sizes and wait time
     Serving,
-    /// Limits of API access: how many API keys the owner may make
+    /// API access: how many keys, how keys are stored, rate limits, the access log, alerts, App access, OpenID Connect
     Auth,
     /// Operations: the Prometheus `/metrics` route on or off
     Ops,
@@ -392,8 +392,15 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                 json!({ "context": { "cross_chat": "ask" } }),
             ),
             |ctx: CallCtx, _: Call, p: Set| async move {
+                let storage_before = Settings::current().auth.key_storage;
                 set(&ctx, p.section, p.patch).await?;
                 let mut out = serde_json::Map::new();
+                if p.section == Section::Auth {
+                    let storage_after = Settings::current().auth.key_storage;
+                    if let Some(note) = super::tokens::key_storage_switched(&ctx, storage_before, storage_after).await? {
+                        out.insert("note".to_string(), json!(note));
+                    }
+                }
                 out.insert(p.section.name().to_string(), section_value(&ctx, p.section).await);
                 Ok(Value::Object(out))
             },

@@ -1015,6 +1015,13 @@
   "metadata": true
  },
  {
+  "title": "system.backup",
+  "description": "One zip of the home's memory (sessions with their vectors, notes, users, organisations, activity) and config, with a backup.json manifest, in ops.backupdir. Sessions kept in a database or object...",
+  "kind": "docs",
+  "path": "docs/api/cep/system/system/system.backup.md",
+  "metadata": true
+ },
+ {
   "title": "system.events",
   "description": "Recent Engine events (model loads and unloads, downloads, tasks, approvals, tool installs) after a cursor, with an optional long-poll wait",
   "kind": "docs",
@@ -1093,23 +1100,30 @@
  },
  {
   "title": "tokens.create",
-  "description": "Makes a new named API key (at most auth.maxapikeys, default 5); the key acts as its own user utoken",
+  "description": "Makes a new named API key (at most auth.maxapikeys, default 5) with an optional expiry, sources, scopes, groups and limits; the key is in this reply",
   "kind": "docs",
   "path": "docs/api/cep/system/tokens/tokens.create.md",
   "metadata": true
  },
  {
   "title": "tokens.list",
-  "description": "The API keys with their names, and whether API authentication is required",
+  "description": "The API keys (name, hint, created, expiry, last use, sources, scopes, groups, limits with remaining requests and reset time); never a key itself",
   "kind": "docs",
   "path": "docs/api/cep/system/tokens/tokens.list.md",
   "metadata": true
  },
  {
   "title": "tokens.revoke",
-  "description": "Removes an API key (by position, name, key or masked key); with none left, API authentication turns off (as before)",
+  "description": "Removes an API key (by position, name, key or hint); with none left, API authentication turns off (as before)",
   "kind": "docs",
   "path": "docs/api/cep/system/tokens/tokens.revoke.md",
+  "metadata": true
+ },
+ {
+  "title": "usage.get",
+  "description": "Model use in a range of days: requests, input and output tokens and time per user and model, from the activity lines; as JSON rows or CSV. The owner sees every user; another user only their own rows",
+  "kind": "docs",
+  "path": "docs/api/cep/system/usage/usage.get.md",
   "metadata": true
  },
  {
@@ -1208,6 +1222,13 @@
   "description": "Whether the Engine is up; the only route that is always open",
   "kind": "docs",
   "path": "docs/api/system/health.md",
+  "metadata": true
+ },
+ {
+  "title": "GET",
+  "description": "Counters and gauges in the Prometheus text format, when the setting ops.metricsenabled is on",
+  "kind": "docs",
+  "path": "docs/api/system/metrics.md",
   "metadata": true
  },
  {
@@ -2171,7 +2192,7 @@
  },
  {
   "title": "security",
-  "description": "The data side of security: permission.json (listen address, API keys, approval and sandbox modes) and the CEP audit log.",
+  "description": "The data side of security: permission.json (listen address, API keys, approval and sandbox modes), key hashing and expiry, request limits, the access log, security alerts and the CEP audit log.",
   "kind": "readme",
   "path": "security/README.md",
   "metadata": true

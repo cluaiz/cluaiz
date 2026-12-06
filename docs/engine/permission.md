@@ -55,8 +55,8 @@ server, or when anything on the machine should not use the Engine freely.
 
 ```bash
 cluaiz token create --name ci-bot   # makes an API key named ci-bot and turns the guard on (api_auth.required = true)
-cluaiz token list          # shows the keys (at most 5)
-cluaiz token show --all    # prints them in full
+cluaiz token list          # shows the keys by name and hint (at most auth.max_api_keys, default 5)
+cluaiz token show --all    # prints plain keys in full; a hashed key only by its hint
 cluaiz token remove <key>  # removing the last key turns the guard off again
 ```
 
@@ -85,6 +85,68 @@ curl http://localhost:8000/v1/models -H "Authorization: Bearer <your key>"
 
 The code: `security/src/permission_schema.rs` (defaults), `api/src/lib.rs` (host and port),
 `api/src/auth.rs` (the token check).
+
+### API key security
+
+Each rule below is a setting. The defaults keep the behaviour from before the rules existed. Change the
+`auth` settings with `config.set` section `auth` (or `cluaiz config`); change a key's own rules when you
+make it with `tokens.create`.
+
+| Setting | Default | What it does |
+|---|---|---|
+| `auth.key_storage` | `plain` | `plain` keeps each key in `permission.json`, so `tokens.show` can show it again. `hash` keeps only its SHA-256 and a hint (`sk-cluaiz-…9a1f`); the key is shown once, in the `tokens.create` or `tokens.rotate` reply |
+| `auth.rate_limit.enabled` | `false` | Turns on `limits` for keys without their own limits, and `failed_auth_per_minute` |
+| `auth.rate_limit.limits` | `[{"max_requests": 60, "window_seconds": 60}]` | At most `max_requests` per window of `window_seconds`. Several at once work, for example per minute and per day |
+| `auth.rate_limit.failed_auth_per_minute` | `20` | Wrong keys one client address may send per minute; more get HTTP 429 `too_many_failed_auth` |
+| `auth.access_log` | `denials` | `denials`, `all` or `off`: what goes into `access.jsonl` in the Cluaiz home |
+| `auth.alert_bad_keys_per_minute` | `10` | Wrong keys from one address in one minute that raise a `bad_key_burst` alert |
+| `auth.alert_expiry_days` | `7` | A key used within this many days of its expiry raises an `expires_soon` alert |
+| `auth.app_access` | `true` | Off: requests whose `Origin` is the App's window (`tauri://localhost`, `http://tauri.localhost`, `https://tauri.localhost`) get HTTP 403 `app_access_off` |
+
+Per key (`tokens.create`):
+
+- `expires_in_days` 7, 30 or 90, or `expires_at` (a date or an RFC 3339 time). Default: no expiry. An
+  expired key gets HTTP 401 with `"code": "token_expired"`.
+- `sources`: `any` (default) or `loopback` (only from this machine). A loopback key used from another
+  address gets HTTP 403 `source_not_allowed`.
+- `scopes` (`read`, `write`, `exec`, `admin`) and `groups` (CEP method groups such as `models`, `sessions`):
+  which CEP methods the key may call. Default: all. A refused call is the CEP error `forbidden`. These
+  limit CEP (`/v1/cep`) only: the OpenAI and Ollama style routes (`/v1/chat/completions`, `/api/chat`, ...)
+  stay open to every valid key.
+- `rate_limits`: the key's own list of limits. It replaces `auth.rate_limit.limits` for this key and
+  applies even while `auth.rate_limit.enabled` is off.
+
+Switching `auth.key_storage` from `plain` to `hash` converts every stored key at once. The Engine first copies
+`permission.json` to `permission.json.bak-<time>`; the `config.set` reply has a `note` with the count and the
+backup path. Delete that backup when you no longer need it: it holds the plain keys. Switching back from
+`hash` to `plain` cannot bring keys back, because a hash cannot be turned into a key: hashed keys stay hashed
+and keep working, and new or rotated keys are stored plain. A lost hashed key is replaced with
+`tokens.rotate`, the way GitHub, Stripe and OpenAI handle lost keys.
+
+**Request limits.** The limits use fixed windows counted from the Unix epoch: a window of 3600 seconds runs
+from one full hour to the next. The reset time is therefore exact and the same for every client. Up to twice
+a limit can pass around a window's edge (the end of one window and the start of the next). A request over a
+limit gets HTTP 429 with `Retry-After` (seconds) and `X-RateLimit-Limit`, `X-RateLimit-Remaining` and
+`X-RateLimit-Reset` (Unix seconds). A request inside the limits carries the same three headers for its
+tightest window. `tokens.list` shows each limit's `remaining` and `reset_at`. The counters live in memory
+and start again when the Engine restarts. The access log is for people to read; the limits never count from it.
+
+**What cannot be enforced.** A client name or `User-Agent` header can be faked, so "only the CLI" or "only the
+App" cannot be enforced for an API key. The real controls are `sources: loopback`, `scopes` and `groups`, and
+the owner's session token, which only programs that can read the Cluaiz home have. `auth.app_access` checks
+the browser `Origin` header: the App's window sends it and cannot change it, but any program outside a
+browser can send any `Origin` or none, so it stops the App, not a determined client.
+
+**Access log and alerts.** One JSON line per outcome (time, key name or `unknown`, client address, user
+agent, route, result: `ok`, `bad_key`, `expired`, `rate_limited`, `source_denied`, `scope_denied`,
+`app_denied`) goes to `access.jsonl`, rotated at 10 MB with 3 old files kept. It never holds a key or a request
+body. Read it with `security.access` (filters: key, address, result, from, to) and `security.summary` (per
+key and address; an address that never signed in with a valid key is `known: false`). Alerts (`rate_limited`,
+`bad_key_burst`, `new_ip`, `expires_soon`) are sent as the Engine event `security.alert` (`system.events`)
+and kept in `security-alerts.json`: `security.alerts`, `security.alerts_read`, `cluaiz security alerts`.
+The same alert is not raised again within 10 minutes. A key's last use is kept in
+`config/api_key_usage.json` (written at most once a minute) and shown by `tokens.list`.
+
 
 ## Approvals and the OS sandbox
 

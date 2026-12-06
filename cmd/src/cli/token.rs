@@ -1,0 +1,141 @@
+//! `cluaiz token` (API keys in permission.json) and `cluaiz security alerts` (the Engine's security
+//! alerts file). Both work on the files of the selected home, with or without a running Engine; a
+//! running Engine reads permission.json again only when it restarts or through CEP `tokens.*`.
+
+use clap::Subcommand;
+use colored::Colorize;
+
+#[derive(Subcommand)]
+pub enum TokenCommand {
+    /// Show a key: the full key of a key stored plain, only the hint of a hashed key
+    Show {
+        /// Show every key
+        #[arg(short, long)]
+        all: bool,
+    },
+    /// Create a new API key; it acts as its own user u_token_<name>
+    Create {
+        /// The key's name (1 to 40 letters, digits, - or _); default: the first free key<N>
+        #[arg(long)]
+        name: Option<String>,
+    },
+    /// List the keys (name, hint, expiry)
+    #[command(alias = "ls")]
+    List,
+    /// Remove an API key
+    #[command(alias = "rm")]
+    Remove {
+        /// The key, its name, its position or its hint
+        token: String,
+    },
+}
+
+#[derive(Subcommand)]
+pub enum SecurityCommand {
+    /// Security alerts (rate limit hit, wrong-key burst, new address, key expires soon), newest first
+    Alerts {
+        /// Only alerts not marked read
+        #[arg(long)]
+        unread: bool,
+        /// Mark every alert read after showing them
+        #[arg(long)]
+        mark_read: bool,
+    },
+}
+
+fn fail(error: impl std::fmt::Display) -> ! {
+    eprintln!("{} token: {}", "error:".red().bold(), error);
+    std::process::exit(1);
+}
+
+fn line(idx: usize, key: &cluaiz_security::ApiToken, full: bool) {
+    let shown = match (&key.token, full) {
+        (Some(token), true) => token.clone(),
+        _ => key.shown_hint(),
+    };
+    let stored = if key.hash.is_some() { "hash" } else { "plain" };
+    let expiry = key.expires_at.as_deref().unwrap_or("never");
+    println!("    {}. {}  {}  (stored {stored}, expires {expiry})", idx + 1, key.name, shown.bold().green());
+}
+
+pub fn execute(command: TokenCommand) {
+    let mut schema = cluaiz_security::PermissionSchema::load();
+    let settings = cluaiz_core::Settings::current().auth;
+    schema.api_auth.sanitize_tokens();
+    let guard = if schema.api_auth.required { "Enabled".green() } else { "Disabled (Local only)".yellow() };
+    match command {
+        TokenCommand::Show { all } => {
+            if schema.api_auth.tokens.is_empty() {
+                println!("\n  No API tokens configured. Run '{}' to create one.\n", "cluaiz token create".bold().green());
+                return;
+            }
+            let count = if all { schema.api_auth.tokens.len() } else { 1 };
+            println!("\n  API keys ({}/{}):", schema.api_auth.tokens.len(), settings.max_api_keys);
+            for (idx, key) in schema.api_auth.tokens.iter().take(count).enumerate() {
+                line(idx, key, true);
+            }
+            if schema.api_auth.tokens.iter().any(|k| k.hash.is_some()) {
+                println!("  A key stored as a hash cannot be shown again; rotate it (CEP tokens.rotate) for a new one.");
+            }
+            println!("  Auth Guard: {guard}\n");
+        }
+        TokenCommand::Create { name } => {
+            if schema.api_auth.tokens.len() >= settings.max_api_keys {
+                fail(format!("maximum of {} API keys reached (setting auth.max_api_keys); remove one first", settings.max_api_keys));
+            }
+            let token = cluaiz_security::ApiAuth::generate_token();
+            let name = name.map(|n| n.trim().to_string()).unwrap_or_else(|| schema.api_auth.next_name());
+            let key = cluaiz_security::ApiToken::new(&name, &token, settings.key_storage, chrono::Utc::now());
+            if let Err(e) = schema.api_auth.add(key) {
+                fail(e);
+            }
+            schema.api_auth.required = true;
+            if let Err(e) = schema.save() {
+                fail(e);
+            }
+            println!("\n  New API key ({name}): {}", token.bold().green());
+            if settings.key_storage == cluaiz_core::KeyStorage::Hash {
+                println!("  Copy it now: it is stored as a hash and is not shown again.");
+            }
+            println!("  Auth Guard: Enabled\n");
+        }
+        TokenCommand::List => {
+            println!("\n  API keys ({}/{}):", schema.api_auth.tokens.len(), settings.max_api_keys);
+            for (idx, key) in schema.api_auth.tokens.iter().enumerate() {
+                line(idx, key, false);
+            }
+            println!();
+        }
+        TokenCommand::Remove { token } => match schema.api_auth.remove_token(&token) {
+            Ok(removed) => {
+                if schema.api_auth.tokens.is_empty() {
+                    schema.api_auth.required = false;
+                }
+                if let Err(e) = schema.save() {
+                    fail(e);
+                }
+                println!("  Key '{}' removed.", removed.name);
+            }
+            Err(err) => fail(err),
+        },
+    }
+}
+
+pub fn security(command: SecurityCommand) {
+    match command {
+        SecurityCommand::Alerts { unread, mark_read } => {
+            let alerts = cluaiz_security::alerts::Alerts::in_home();
+            let list = alerts.list(unread, 100);
+            if list.is_empty() {
+                println!("  No security alerts.");
+            }
+            for alert in &list {
+                let mark = if alert.read { " " } else { "*" };
+                println!("  {mark} #{} {} [{}] {}", alert.id, alert.at, alert.kind.yellow(), alert.message);
+            }
+            if mark_read {
+                println!("  Marked {} alerts read.", alerts.mark_read(&[]));
+            }
+        }
+    }
+}
