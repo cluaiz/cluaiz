@@ -1,0 +1,9 @@
+e063491b test(teams): run 108, backup and restore, usage, viewer, OpenID Connect and two Engines on Postgres through running Engines
+066fed9d merge: upstream llama.cpp b13004 (597 commits, Qwen4 support) into cluaiz-main
+ api/src/cep/README.md                    | 286 +++++------
+ api/src/cep/methods/config.rs            | 801 +++++++++++++++---------------
+ docs/api/cep/system/config/config.get.md |   1 +
+ engine/llama/src/ffi/chat.rs             | 365 ++++++++------
+ engine/llama/src/ffi/chat_bridge.cpp     | 821 ++++++++++++++++---------------
+ engine/llama/src/native/stream/output.rs | 594 +++++++++++-----------
+ 6 files changed, 1475 insertions(+), 1393 deletions(-)

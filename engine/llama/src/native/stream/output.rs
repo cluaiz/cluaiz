@@ -43,6 +43,8 @@ pub(super) struct Output {
     utf8_buffer: Vec<u8>,
     /// Everything generated (thinking included), for the parser
     pub generated: String,
+    /// The token of each piece of `generated` (llama.cpp's parser reads special tokens by id)
+    spans: crate::ffi::chat::TokenSpans,
     /// The answer part, as written
     answer_raw: String,
     /// Answer text held back while it could be the start of a request `stop` string
@@ -78,6 +80,7 @@ impl Output {
             return Flow::Go;
         }
         self.utf8_buffer.extend_from_slice(&buf[..n_bytes as usize]);
+        self.spans.push(token, n_bytes as usize);
         let mut piece = String::new();
         match std::str::from_utf8(&self.utf8_buffer) {
             Ok(s) => {
@@ -149,9 +152,10 @@ impl Output {
             if let Some(stop) = rules.additional_stops.iter().find(|stop| self.answer_raw.contains(stop.as_str())) {
                 let cut = self.generated.len() - (self.answer_raw.len() - self.answer_raw.find(stop.as_str()).unwrap_or(self.answer_raw.len()));
                 self.generated.truncate(cut);
+                self.spans.truncate(cut);
                 return Flow::Stop("stop");
             }
-            let parsed = parser.parse(&self.generated, true).ok();
+            let parsed = parser.parse(&self.generated, &self.spans, true).ok();
             // The call being written is not sent yet: a terminal shows it as progress
             if let Some(call) = parsed.as_ref().and_then(|p| p["tool_calls"].as_array()).and_then(|calls| calls.last()) {
                 cluaiz_core::live::set_call(call["name"].as_str().unwrap_or_default(), call["arguments"].as_str().unwrap_or_default());
@@ -207,7 +211,7 @@ impl Output {
         if stop == "cancel" {
             return;
         }
-        match parser.parse(&self.generated, false) {
+        match parser.parse(&self.generated, &self.spans, false) {
             Ok(parsed) => {
                 let content = parsed["content"].as_str().unwrap_or_default();
                 let mut calls = parsed["tool_calls"].as_array().cloned().unwrap_or_default();

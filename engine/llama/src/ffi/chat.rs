@@ -11,7 +11,7 @@ unsafe extern "C" {
     fn cluaiz_chat_apply(tmpls: *const c_void, request: *const c_char) -> *mut c_char;
     fn cluaiz_chat_parser_init(tmpls: *const c_void, apply: *const c_char) -> *mut c_void;
     fn cluaiz_chat_parser_free(parser: *mut c_void);
-    fn cluaiz_chat_parse(parser: *const c_void, text: *const c_char, partial: bool) -> *mut c_char;
+    fn cluaiz_chat_parse(parser: *const c_void, text: *const c_char, tokens: *const i32, lens: *const u32, n_spans: usize, partial: bool) -> *mut c_char;
     fn cluaiz_chat_string_free(text: *mut c_char);
     fn cluaiz_json_schema_grammar(schema: *const c_char) -> *mut c_char;
     fn cluaiz_tool_grammar_init(vocab: *const c_void, apply: *const c_char) -> *mut c_void;
@@ -67,6 +67,34 @@ impl Drop for ChatTools {
 /// Reads the model's output back into content and tool calls (one generation)
 pub struct ChatParser(*mut c_void);
 
+/// The tokens of a generated text and the bytes each wrote, in order (`ChatParser::parse`)
+#[derive(Debug, Default, Clone)]
+pub struct TokenSpans {
+    tokens: Vec<i32>,
+    lens: Vec<u32>,
+}
+
+impl TokenSpans {
+    /// The token wrote `bytes` more bytes of the text
+    pub fn push(&mut self, token: i32, bytes: usize) {
+        if bytes > 0 {
+            self.tokens.push(token);
+            self.lens.push(bytes as u32);
+        }
+    }
+
+    /// Keeps only the spans inside the first `len` bytes (the text was cut there)
+    pub fn truncate(&mut self, len: usize) {
+        let mut at = 0usize;
+        let keep = self.lens.iter().take_while(|l| {
+            at += **l as usize;
+            at <= len
+        }).count();
+        self.tokens.truncate(keep);
+        self.lens.truncate(keep);
+    }
+}
+
 impl ChatParser {
     /// `apply`: what `tools.apply` returned (the parser is that render's, kept by `tools`)
     pub fn new(tools: &ChatTools, apply: &Value) -> Result<Self> {
@@ -79,11 +107,13 @@ impl ChatParser {
         Ok(Self(parser))
     }
 
-    /// `text`: everything generated so far, thinking included. `partial` while generating.
-    pub fn parse(&self, text: &str, partial: bool) -> Result<Value> {
+    /// `text`: everything generated so far, thinking included; `spans`: the token each piece of it
+    /// came from and that piece's length in bytes, in order (llama.cpp's parser matches special tokens,
+    /// such as a template's tool-call tags, by id). `partial` while generating.
+    pub fn parse(&self, text: &str, spans: &TokenSpans, partial: bool) -> Result<Value> {
         let text = CString::new(text).map_err(|_| anyhow!("output holds a NUL byte"))?;
-        // SAFETY: live parser; the string lives for the call
-        unsafe { take_json(cluaiz_chat_parse(self.0, text.as_ptr(), partial)) }
+        // SAFETY: live parser; the string and both arrays live for the call
+        unsafe { take_json(cluaiz_chat_parse(self.0, text.as_ptr(), spans.tokens.as_ptr(), spans.lens.as_ptr(), spans.tokens.len(), partial)) }
     }
 }
 
@@ -157,4 +187,23 @@ pub fn json_or_call_spec(tools: &ChatTools, tool_apply: &Value, schema: &Value) 
     spec["grammar"] = Value::String(merged);
     spec["triggers"] = Value::Array(Vec::new());
     Ok(spec)
+}
+
+#[cfg(test)]
+mod span_tests {
+    use super::TokenSpans;
+
+    #[test]
+    fn spans_follow_a_cut_text() {
+        let mut spans = TokenSpans::default();
+        spans.push(10, 3);
+        spans.push(11, 0);
+        spans.push(12, 4);
+        spans.push(13, 2);
+        assert_eq!((spans.tokens.clone(), spans.lens.clone()), (vec![10, 12, 13], vec![3, 4, 2]));
+        spans.truncate(8);
+        assert_eq!((spans.tokens.clone(), spans.lens.clone()), (vec![10, 12], vec![3, 4]));
+        spans.truncate(2);
+        assert!(spans.tokens.is_empty());
+    }
 }

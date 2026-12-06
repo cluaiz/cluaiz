@@ -1,0 +1,15 @@
+SAME think_on                 tok/s    50.8 vs    54.7
+SAME think_off                tok/s    66.6 vs    70.5
+SAME tool_call                tok/s    55.5 vs    61.5
+SAME tool_required            tok/s    56.3 vs    54.6
+SAME json_schema              tok/s    68.9 vs    68.8
+SAME stop_string              tok/s    67.8 vs    69.7
+SAME stream_tokens_speed      tok/s    64.7 vs    64.2
+SAME image                    tok/s    47.3 vs    47.4
+SAME session_turn1            tok/s    40.5 vs    39.5
+SAME session_turn2            tok/s    40.8 vs    40.5
+SAME session_after_restart    tok/s    65.2 vs    57.2
+DIFF mtp                      tok/s    22.2 vs    22.1  differs: ['reasoning']
+SAME history_drop             tok/s    42.4 vs    43.4
+SAME context_shift            tok/s    44.2 vs    45.5
+DIFFERENCES FOUND

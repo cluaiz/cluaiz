@@ -1,0 +1,55 @@
+   Compiling llama-engine v0.2.0 (/home/Aryan/cluaiz/engine/llama)
+warning: llama-engine@0.2.0: 🔩 Found local cached llama.cpp at "/home/Aryan/cluaiz/engine/llama/llama.cpp"
+warning: llama-engine@0.2.0: In file included from /home/Aryan/cluaiz/engine/llama/llama.cpp/common/jinja/parser.h:4,
+warning: llama-engine@0.2.0:                  from /home/Aryan/cluaiz/engine/llama/llama.cpp/common/chat.h:7,
+warning: llama-engine@0.2.0:                  from src/ffi/chat_bridge.cpp:4:
+warning: llama-engine@0.2.0: /home/Aryan/cluaiz/engine/llama/llama.cpp/common/jinja/runtime.h:797:20: warning: 'std::string jinja::render_string_parts(const value_string&)' defined but not used [-Wunused-function]
+warning: llama-engine@0.2.0:   797 | static std::string render_string_parts(const value_string & parts) {
+warning: llama-engine@0.2.0:       |                    ^~~~~~~~~~~~~~~~~~~
+warning: llama-engine@0.2.0: In file included from /home/Aryan/cluaiz/engine/llama/llama.cpp/common/jinja/parser.h:3:
+warning: llama-engine@0.2.0: /home/Aryan/cluaiz/engine/llama/llama.cpp/common/jinja/lexer.h:49:20: warning: 'std::string jinja::type_to_string(token::type)' defined but not used [-Wunused-function]
+warning: llama-engine@0.2.0:    49 | static std::string type_to_string(token::type t) {
+warning: llama-engine@0.2.0:       |                    ^~~~~~~~~~~~~~
+warning: llama-engine@0.2.0: 🧿 [Llama-Engine] Industrial CMake Build Complete.
+    Finished `release` profile [optimized] target(s) in 1m 08s
+     Running unittests src/lib.rs (/home/Aryan/target-h/release/build/llama-engine/4516d8291d5039d3/out/llama_engine-4516d8291d5039d3)
+
+running 34 tests
+test ffi::mtmd::bindgen_test_layout_ggml_tensor ... ok
+test ffi::mtmd::bindgen_test_layout_mtmd_context_params ... ok
+test abort_report::tests::long_message_is_cut_on_a_char_boundary ... ok
+test ffi::mtmd::bindgen_test_layout_mtmd_helper_embd_batch ... ok
+test ffi::chat::span_tests::spans_follow_a_cut_text ... ok
+test ffi::mtmd::bindgen_test_layout_mtmd_input_part ... ok
+test ffi::mtmd::bindgen_test_layout_mtmd_input_text ... ok
+test ffi::mtmd::tests::test_mtmd_audio_copies_pcm_and_native_defaults_link ... ok
+test ffi::mtmd::tests::test_mtmd_image_copies_rgb_and_survives_source_drop ... ok
+test moe_override::tests::empty_override_list_is_null ... ok
+test moe_override::tests::patterns_match_llama_cpp_n_cpu_moe ... ok
+test native::load_steps::tests::steps_reach_the_observer_once_per_percent_and_only_inside_observe ... ok
+test native::media::tests::test_media_template_preserves_literal_marker_and_rejects_loss_reorder ... ok
+test native::load_steps::tests::a_failure_carries_the_last_error_line_and_says_whether_memory_ran_out ... ok
+test native::media::tests::test_native_copy_budget_counts_retained_arcs_instead_of_configured_ceiling ... ok
+test native::media::tests::test_projector_load_callback_cancel_and_null_fail_closed ... ok
+test native::media::tests::test_removing_old_media_turn_preserves_system_current_pixels_and_original_identity ... ok
+test native::prompt_cache::tests::an_earlier_prompt_that_shares_more_wins_over_the_current_one ... ok
+test native::prompt_cache::tests::an_entry_that_would_keep_less_than_a_quarter_of_itself_is_skipped ... ok
+test native::projection::layout_tests::ffi_structs_match_the_c_headers ... ok
+test native::session::tests::test_session_encoded_images_change_answers_and_recover_text ... ignored, requires externally supplied CLUAIZ_MEDIA_MODEL and CLUAIZ_MEDIA_PROJECTOR files
+test native::session::tests::test_session_media_online_audio_and_text_regression ... ignored, requires model/projector and CLUAIZ_MEDIA_AUDIO_URL / CLUAIZ_MEDIA_EXPECTED
+test native::session::tests::test_session_real_projector_query_reuse_reload_unload_and_drop ... ignored, requires externally supplied CLUAIZ_MEDIA_MODEL and CLUAIZ_MEDIA_PROJECTOR files
+test native::prompt_cache::tests::the_oldest_go_first_and_the_limit_holds ... ok
+test native::media::tests::test_shared_audio_bitmap_prepares_stereo_and_checks_copy_budget ... ok
+test native::media::tests::test_media_audio_uses_shared_mono_rate_and_rejects_unsupported_or_budget ... ok
+test native::speculative::tests::mtp_override_values ... ok
+test native::stream::output::stop_tests::stop_strings_end_the_answer_before_them ... ok
+test native::prompt_cache::tests::the_same_prompt_is_kept_once_and_take_frees_its_bytes ... ok
+test native::stream::request::tests::plain_text_envelopes_and_continuations_are_read ... ok
+test native::speech::tests::test_requested_language_uses_actual_vocabulary_not_an_assumed_model_list ... ok
+test native::core::tests::prompt_chunks_are_full_with_no_small_tail ... ok
+test abort_report::tests::write_then_take_renames_and_clears ... ok
+test abort_report::tests::second_crash_replaces_older_prev ... ok
+
+test result: ok. 31 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+exit 0

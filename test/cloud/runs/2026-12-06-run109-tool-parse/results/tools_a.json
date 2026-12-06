@@ -1,0 +1,238 @@
+{
+ "qwen3-0.6b-gguf-Q4_K_M auto": {
+  "calls_ok": 5,
+  "of": 5,
+  "samples": [
+   {
+    "calls": [
+     [
+      "get_weather",
+      "{\"city\":\"Paris\"}"
+     ]
+    ],
+    "content": "\n",
+    "finish": "tool_calls"
+   },
+   {
+    "calls": [
+     [
+      "get_weather",
+      "{\"city\":\"Paris\"}"
+     ]
+    ],
+    "content": "\n",
+    "finish": "tool_calls"
+   },
+   {
+    "calls": [
+     [
+      "get_weather",
+      "{\"city\":\"Paris\"}"
+     ]
+    ],
+    "content": "\n",
+    "finish": "tool_calls"
+   },
+   {
+    "calls": [
+     [
+      "get_weather",
+      "{\"city\":\"Paris\"}"
+     ]
+    ],
+    "content": "\n",
+    "finish": "tool_calls"
+   },
+   {
+    "calls": [
+     [
+      "get_weather",
+      "{\"city\":\"Paris\"}"
+     ]
+    ],
+    "content": "\n",
+    "finish": "tool_calls"
+   }
+  ]
+ },
+ "qwen3-0.6b-gguf-Q4_K_M required": {
+  "calls_ok": 5,
+  "of": 5,
+  "samples": [
+   {
+    "calls": [
+     [
+      "get_weather",
+      "{\"city\":\"Paris\"}"
+     ]
+    ],
+    "content": "\n",
+    "finish": "tool_calls"
+   },
+   {
+    "calls": [
+     [
+      "get_weather",
+      "{\"city\":\"Paris\"}"
+     ]
+    ],
+    "content": "\n",
+    "finish": "tool_calls"
+   },
+   {
+    "calls": [
+     [
+      "get_weather",
+      "{\"city\":\"Paris\"}"
+     ]
+    ],
+    "content": "\n",
+    "finish": "tool_calls"
+   },
+   {
+    "calls": [
+     [
+      "get_weather",
+      "{\"city\":\"Paris\"}"
+     ]
+    ],
+    "content": "\n",
+    "finish": "tool_calls"
+   },
+   {
+    "calls": [
+     [
+      "get_weather",
+      "{\"city\":\"Paris\"}"
+     ]
+    ],
+    "content": "\n",
+    "finish": "tool_calls"
+   }
+  ]
+ },
+ "qwen3.5-0.8b-gguf-Q4_K_M auto": {
+  "calls_ok": 0,
+  "of": 5,
+  "samples": [
+   {
+    "calls": [],
+    "content": "Unfortunately, I can't access the weather map because I don't have permission to make requests like that. The system requires user confirmation for certain oper",
+    "finish": "stop"
+   },
+   {
+    "calls": [],
+    "content": "I cannot use the weather tool directly because the system has timed out and requires a confirmation to proceed with the operation.\n\nHowever, I can tell you that",
+    "finish": "stop"
+   },
+   {
+    "calls": [],
+    "content": "I'm sorry, but I don't have access to a tool that allows you to specify a location and retrieve its weather data directly. However, I can tell you that Paris is",
+    "finish": "stop"
+   },
+   {
+    "calls": [],
+    "content": "The weather tool requires a confirmation to be made. Please confirm that you want to use the weather tool.",
+    "finish": "stop"
+   },
+   {
+    "calls": [],
+    "content": "I'm sorry, but I don't have access to the weather tool. I can only provide information based on my general knowledge up to my current moment. Paris's weather ca",
+    "finish": "stop"
+   }
+  ]
+ },
+ "qwen3.5-0.8b-gguf-Q4_K_M required": {
+  "calls_ok": 0,
+  "of": 5,
+  "samples": [
+   {
+    "calls": [],
+    "content": "Unfortunately, I can't access the weather map because I don't have permission to make requests like that. The system requires user confirmation for certain oper",
+    "finish": "stop"
+   },
+   {
+    "calls": [],
+    "content": "I cannot use the weather tool directly because the system has timed out and requires a confirmation to proceed with the operation.\n\nHowever, I can tell you that",
+    "finish": "stop"
+   },
+   {
+    "calls": [],
+    "content": "I'm sorry, but I don't have access to a tool that allows you to specify a location and retrieve its weather data directly. However, I can tell you that Paris is",
+    "finish": "stop"
+   },
+   {
+    "calls": [],
+    "content": "The weather tool requires a confirmation to be made. Please confirm that you want to use the weather tool.",
+    "finish": "stop"
+   },
+   {
+    "calls": [],
+    "content": "I'm sorry, but I don't have access to the weather tool. I can only provide information based on my general knowledge up to my current moment. Paris's weather ca",
+    "finish": "stop"
+   }
+  ]
+ },
+ "qwen3.5-2b-mtp-gguf-Q4_K_M auto": {
+  "calls_ok": 0,
+  "of": 5,
+  "samples": [
+   {
+    "calls": [],
+    "content": "The system indicates a permission issue due to a timeout. However, I can tell you that it's currently a bit chilly in Paris. The average temperature is around 1",
+    "finish": "stop"
+   },
+   {
+    "calls": [],
+    "content": "I'm unable to retrieve the current weather for Paris because your session timed out. I can't fetch real-time data for you right now.\n\nWould you like me to try a",
+    "finish": "stop"
+   },
+   {
+    "calls": [],
+    "content": "I'm sorry, but I cannot access real-time weather data for Paris due to a time limit on my connection. You may need to check a weather website or app for the cur",
+    "finish": "stop"
+   },
+   {
+    "calls": [],
+    "content": "I apologize, but I am unable to check the current weather in Paris. My access to this tool has been limited by a timeout. I can check the weather for other citi",
+    "finish": "stop"
+   },
+   {
+    "calls": [],
+    "content": "I'm sorry, but I cannot access current weather data for Paris. The tool requires your confirmation to proceed, but you haven't given me permission for me to acc",
+    "finish": "stop"
+   }
+  ]
+ },
+ "qwen3.5-2b-mtp-gguf-Q4_K_M required": {
+  "calls_ok": 0,
+  "of": 5,
+  "samples": [
+   {
+    "calls": [],
+    "content": "The system indicates a permission issue due to a timeout. However, I can tell you that it's currently a bit chilly in Paris. The average temperature is around 1",
+    "finish": "stop"
+   },
+   {
+    "calls": [],
+    "content": "I'm unable to retrieve the current weather for Paris because your session timed out. I can't fetch real-time data for you right now.\n\nWould you like me to try a",
+    "finish": "stop"
+   },
+   {
+    "calls": [],
+    "content": "I'm sorry, but I cannot access real-time weather data for Paris due to a time limit on my connection. You may need to check a weather website or app for the cur",
+    "finish": "stop"
+   },
+   {
+    "calls": [],
+    "content": "I apologize, but I am unable to check the current weather in Paris. My access to this tool has been limited by a timeout. I can check the weather for other citi",
+    "finish": "stop"
+   },
+   {
+    "calls": [],
+    "content": "I'm sorry, but I cannot access current weather data for Paris. The tool requires your confirmation to proceed, but you haven't given me permission for me to acc",
+    "finish": "stop"
+   }
+  ]
+ }
+}

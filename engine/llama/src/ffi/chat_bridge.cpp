@@ -70,11 +70,14 @@ common_chat_templates_inputs inputs_from(const common_json & body) {
     return inputs;
 }
 
-// How llama.cpp reads the output of one render back (format, generation prompt, PEG parser)
-common_chat_parser_params parser_params_from(common_chat_params & params) {
+// How llama.cpp reads the output of one render back (format, generation prompt, PEG parser). The
+// generation prompt is tokenized as llama-server's chat session does (common_chat_session): a PEG
+// parser built from the model's vocabulary matches special tokens by id, not by their text.
+common_chat_parser_params parser_params_from(common_chat_params & params, const llama_vocab * vocab) {
     common_chat_parser_params out;
     out.format            = params.format;
-    out.generation_prompt = common_chat_input(params.generation_prompt);
+    out.generation_prompt = vocab ? common_chat_input_tokenize(vocab, params.generation_prompt)
+                                  : common_chat_input(params.generation_prompt);
     out.parser            = std::move(params.parser);
     return out;
 }
@@ -85,6 +88,7 @@ common_chat_parser_params parser_params_from(common_chat_params & params) {
 // its parser here, labelled with a serial that cluaiz_chat_apply returns, for the parser to take
 struct cluaiz_chat_templates {
     common_chat_templates_ptr tmpls;
+    const llama_vocab * vocab = nullptr;
     mutable std::mutex m;
     mutable uint64_t serial = 0;
     mutable std::unique_ptr<common_chat_parser_params> last;
@@ -94,6 +98,26 @@ struct cluaiz_chat_parser {
     common_chat_parser_params params;
 };
 
+// The generated text with the token each piece came from (`tokens[i]` wrote the next `lens[i]` bytes),
+// as llama-server builds it token by token (slot.generated.append(piece, token)). Bytes past the
+// spans (a piece still being decoded) go in as plain text.
+static common_chat_input generated_input(const char * text, const int32_t * tokens, const uint32_t * lens, size_t n) {
+    const std::string all(text);
+    if (!tokens || !lens) {
+        return common_chat_input(all);
+    }
+    common_chat_input input;
+    size_t at = 0;
+    for (size_t i = 0; i < n && at + lens[i] <= all.size(); i++) {
+        input.append(all.substr(at, lens[i]), tokens[i]);
+        at += lens[i];
+    }
+    if (at < all.size()) {
+        input.append(common_chat_input(all.substr(at)));
+    }
+    return input;
+}
+
 extern "C" cluaiz_chat_templates * cluaiz_chat_templates_init(const llama_model * model, const char * custom_tmpl) noexcept {
     try {
         auto tmpls = common_chat_templates_init(model, custom_tmpl ? custom_tmpl : "");
@@ -102,6 +126,7 @@ extern "C" cluaiz_chat_templates * cluaiz_chat_templates_init(const llama_model 
         }
         auto out = new cluaiz_chat_templates;
         out->tmpls = std::move(tmpls);
+        out->vocab = model ? llama_model_get_vocab(model) : nullptr;
         return out;
     } catch (...) {
         return nullptr;
@@ -159,7 +184,7 @@ extern "C" char * cluaiz_chat_apply(const cluaiz_chat_templates * tmpls, const c
         out["additional_stops"] = stops;
         {
             std::lock_guard<std::mutex> lock(tmpls->m);
-            tmpls->last = std::make_unique<common_chat_parser_params>(parser_params_from(params));
+            tmpls->last = std::make_unique<common_chat_parser_params>(parser_params_from(params, tmpls->vocab));
             out["parser_serial"] = ++tmpls->serial;
         }
         return dup_string(out.dump_safe());
@@ -187,7 +212,7 @@ extern "C" cluaiz_chat_parser * cluaiz_chat_parser_init(const cluaiz_chat_templa
             }
         }
         auto params = common_chat_templates_apply(tmpls->tmpls.get(), inputs_from(body.at("request")));
-        parser->params = parser_params_from(params);
+        parser->params = parser_params_from(params, tmpls->vocab);
         return parser.release();
     } catch (...) {
         return nullptr;
@@ -198,14 +223,16 @@ extern "C" void cluaiz_chat_parser_free(cluaiz_chat_parser * parser) noexcept {
     delete parser;
 }
 
-// The model's output so far (everything it generated, thinking included): {"content",
-// "reasoning_content", "tool_calls": [{"name", "arguments", "id"}]} or {"error"}
-extern "C" char * cluaiz_chat_parse(const cluaiz_chat_parser * parser, const char * text, bool partial) noexcept {
+// The model's output so far (everything it generated, thinking included) with the token of each
+// piece (see generated_input; null spans: text only): {"content", "reasoning_content",
+// "tool_calls": [{"name", "arguments", "id"}]} or {"error"}
+extern "C" char * cluaiz_chat_parse(const cluaiz_chat_parser * parser, const char * text, const int32_t * tokens,
+                                    const uint32_t * lens, size_t n_spans, bool partial) noexcept {
     if (!parser || !text) {
         return error_json("no parser");
     }
     try {
-        const auto msg = common_chat_parse(common_chat_input(std::string(text)), partial, parser->params);
+        const auto msg = common_chat_parse(generated_input(text, tokens, lens, n_spans), partial, parser->params);
         auto out = common_json::object();
         out["content"]           = msg.content;
         out["reasoning_content"] = msg.reasoning_content;

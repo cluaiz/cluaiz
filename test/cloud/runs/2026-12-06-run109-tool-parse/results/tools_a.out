@@ -1,0 +1,6 @@
+qwen3-0.6b-gguf-Q4_K_M           auto      5/5
+qwen3-0.6b-gguf-Q4_K_M           required  5/5
+qwen3.5-0.8b-gguf-Q4_K_M         auto      0/5
+qwen3.5-0.8b-gguf-Q4_K_M         required  0/5
+qwen3.5-2b-mtp-gguf-Q4_K_M       auto      0/5
+qwen3.5-2b-mtp-gguf-Q4_K_M       required  0/5
