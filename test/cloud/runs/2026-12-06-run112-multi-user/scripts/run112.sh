@@ -25,7 +25,7 @@ case "$1" in
   build)
     mkdir -p $R && cd $R
     [ -d $SRC ] || git clone -q https://github.com/cluaiz/cluaiz.git $SRC
-    cd $SRC && git fetch -q $R/mu.bundle feat/multi-user:feat/multi-user && git checkout -q -f feat/multi-user
+    cd $SRC && git checkout -q --detach && git fetch -q -f $R/mu.bundle feat/multi-user:feat/multi-user && git checkout -q -f feat/multi-user
     pin=$(git ls-tree HEAD engine/llama/llama.cpp | awk '{print $3}')
     [ -d engine/llama/llama.cpp/.git ] || { rm -rf engine/llama/llama.cpp; git clone -q https://github.com/cluaiz/llama.cpp.git engine/llama/llama.cpp; }
     git -C engine/llama/llama.cpp fetch -q origin $pin 2>/dev/null; git -C engine/llama/llama.cpp checkout -q -f $pin
