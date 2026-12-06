@@ -63,12 +63,80 @@ pub struct AuthSettings {
     /// API keys the owner may make (`tokens.create`)
     pub max_api_keys: usize,
     pub oidc: OidcSettings,
+    /// How `permission.json` keeps API keys: `plain` (the key itself, so `tokens.show` can show it again)
+    /// or `hash` (only its SHA-256 and a hint; the key is shown once, when it is made)
+    pub key_storage: KeyStorage,
+    /// Requests whose `Origin` is the App's (Tauri) origin are served; off: refused with HTTP 403
+    pub app_access: bool,
+    pub rate_limit: RateLimitSettings,
+    /// What goes into the access log (`access.jsonl`): `denials` (refused sign-ins and calls), `all`
+    /// (every request with a key or a wrong key) or `off`
+    pub access_log: AccessLogMode,
+    /// Wrong keys from one client address in one minute that raise a `bad_key_burst` alert
+    pub alert_bad_keys_per_minute: u64,
+    /// A key that expires within this many days raises an `expires_soon` alert when it is used
+    pub alert_expiry_days: u32,
+}
+
+/// `auth.access_log`
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum AccessLogMode {
+    #[default]
+    Denials,
+    All,
+    Off,
 }
 
 impl Default for AuthSettings {
     fn default() -> Self {
-        Self { max_api_keys: 5, oidc: OidcSettings::default() }
+        Self { max_api_keys: 5, oidc: OidcSettings::default(), key_storage: KeyStorage::Plain, app_access: true, rate_limit: RateLimitSettings::default(), access_log: AccessLogMode::Denials, alert_bad_keys_per_minute: 10, alert_expiry_days: 7 }
     }
+}
+
+/// How API keys are kept in `permission.json`
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum KeyStorage {
+    #[default]
+    Plain,
+    Hash,
+}
+
+/// One request limit: at most `max_requests` in each window of `window_seconds` (60 per minute, 1000 per
+/// hour, 100 per 7 days...)
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RateWindow {
+    pub max_requests: u64,
+    pub window_seconds: u64,
+}
+
+/// Request limits for API keys (`auth.rate_limit`); off by default. Fixed windows counted from the Unix
+/// epoch, so the reset time of every window is exact (see `security/src/rate_limit.rs`).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct RateLimitSettings {
+    /// Apply `limits` to keys without their own, and `failed_auth_per_minute` to client addresses
+    pub enabled: bool,
+    /// Every limit applies at once (for example per minute and per day)
+    pub limits: Vec<RateWindow>,
+    /// Requests with a wrong key that one client address may send per minute; more get HTTP 429
+    pub failed_auth_per_minute: u64,
+}
+
+impl Default for RateLimitSettings {
+    fn default() -> Self {
+        Self { enabled: false, limits: vec![RateWindow { max_requests: 60, window_seconds: 60 }], failed_auth_per_minute: 20 }
+    }
+}
+
+/// Checks a list of limits (the global one or a key's own)
+pub fn check_windows(limits: &[RateWindow]) -> Result<(), String> {
+    if limits.iter().any(|w| w.max_requests == 0 || w.window_seconds == 0) {
+        return Err("each limit needs max_requests and window_seconds of at least 1".into());
+    }
+    Ok(())
 }
 
 /// OpenID Connect: a bearer JWT of this issuer is a user `u_oidc_<hash of sub>`; off while `issuer` is empty
@@ -104,6 +172,13 @@ impl AuthSettings {
         }
         if settings.max_api_keys == 0 || settings.max_api_keys > 10_000 {
             return Err("max_api_keys must be 1 to 10000".into());
+        }
+        check_windows(&settings.rate_limit.limits).map_err(|e| format!("rate_limit: {e}"))?;
+        if settings.rate_limit.failed_auth_per_minute == 0 {
+            return Err("rate_limit.failed_auth_per_minute must be at least 1".into());
+        }
+        if settings.alert_bad_keys_per_minute == 0 {
+            return Err("alert_bad_keys_per_minute must be at least 1".into());
         }
         Ok(settings)
     }
@@ -166,5 +241,15 @@ mod tests {
         assert_eq!(ServingSettings::default().context_tokens(4096), 4096);
         assert_eq!(AuthSettings::default().merged_with(&serde_json::json!({ "max_api_keys": 50 })).unwrap().max_api_keys, 50);
         assert!(AuthSettings::default().merged_with(&serde_json::json!({ "max_api_keys": 0 })).is_err());
+        // New auth settings keep today's behaviour by default
+        let auth = AuthSettings::default();
+        assert_eq!((auth.key_storage, auth.app_access, auth.rate_limit.enabled), (KeyStorage::Plain, true, false));
+        let patch = serde_json::json!({ "key_storage": "hash", "rate_limit": { "enabled": true, "limits": [
+            { "max_requests": 60, "window_seconds": 60 }, { "max_requests": 5000, "window_seconds": 86400 } ] } });
+        let auth = auth.merged_with(&patch).unwrap();
+        assert_eq!((auth.key_storage, auth.rate_limit.enabled, auth.rate_limit.limits.len()), (KeyStorage::Hash, true, 2));
+        assert!(AuthSettings::default().merged_with(&serde_json::json!({ "key_storage": "other" })).is_err());
+        let zero = serde_json::json!({ "rate_limit": { "limits": [{ "max_requests": 0, "window_seconds": 60 }] } });
+        assert!(AuthSettings::default().merged_with(&zero).is_err());
     }
 }
