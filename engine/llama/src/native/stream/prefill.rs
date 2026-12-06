@@ -100,7 +100,7 @@ pub(super) unsafe fn decode_from(
 unsafe fn restart_at_checkpoint(llama: &NativeLlama, seq: i32, n_past: usize) -> usize {
     let ctx = llama.ctx_ptr;
     llama
-        .checkpoints
+        .slots[seq as usize].checkpoints
         .iter()
         .rev()
         .find(|c| c.n_tokens > 0 && c.n_tokens as usize <= n_past)
@@ -130,7 +130,7 @@ unsafe fn continuation_start(llama: &mut NativeLlama, cached: &mut Vec<i32>, inp
             cached.drain(n_keep..n_keep + n_discard);
             start -= n_discard;
             // Positions moved: no checkpoint describes this KV any more
-            llama.checkpoints.clear();
+            llama.slots[seq as usize].checkpoints.clear();
             report.shifted_tokens += n_discard;
             report.truncated = true;
             info!("🌊 [Context] Shifted out {} tokens so the continuation fits {} tokens of context", n_discard, n_ctx);
@@ -143,7 +143,7 @@ unsafe fn continuation_start(llama: &mut NativeLlama, cached: &mut Vec<i32>, inp
             n_ctx
         );
     }
-    llama.checkpoints.retain(|c| c.n_tokens as usize <= start);
+    llama.slots[seq as usize].checkpoints.retain(|c| c.n_tokens as usize <= start);
     Ok(start)
 }
 
@@ -177,7 +177,7 @@ unsafe fn swap_with_prompt_cache(llama: &mut NativeLlama, seq: i32, cached: &mut
     if let Some(entry) = best.and_then(|i| llama.prompt_cache.take(i)) {
         llama_cpp::llama_memory_seq_rm(mem, seq, -1, -1);
         let restored = llama_cpp::llama_state_seq_set_data_ext(llama.ctx_ptr, entry.data.as_ptr(), entry.data.len(), seq, 0) == entry.data.len();
-        llama.checkpoints.clear();
+        llama.slots[seq as usize].checkpoints.clear();
         if restored {
             info!(
                 "🗂️ [PromptCache] Restored an earlier prompt: {} tokens shared, against {} with the last one ({:.1} MB state, {} kept)",
@@ -248,7 +248,7 @@ unsafe fn reuse(llama: &mut NativeLlama, cached: &mut Vec<i32>, input: &PrefillI
     if n_past == 0 {
         llama_cpp::llama_memory_seq_rm(mem, seq, -1, -1);
     }
-    llama.checkpoints.retain(|c| c.n_tokens as usize <= n_past);
+    llama.slots[seq as usize].checkpoints.retain(|c| c.n_tokens as usize <= n_past);
     cached.truncate(n_past);
     (n_past, common_prefix)
 }
@@ -311,7 +311,7 @@ pub(super) unsafe fn prefill_text(
     let mut prefilled = decode(llama, batch, &new_tokens[..split], n_past);
     if prefilled && split > 0 {
         if let Some(checkpoint) = crate::native::context::take_checkpoint(llama.ctx_ptr, seq, (n_past + split) as i32) {
-            crate::native::context::remember_checkpoint(&mut llama.checkpoints, checkpoint);
+            crate::native::context::remember_checkpoint(&mut llama.slots[seq as usize].checkpoints, checkpoint);
         }
     }
     prefilled = prefilled && decode(llama, batch, &new_tokens[split..], n_past + split);
@@ -319,10 +319,10 @@ pub(super) unsafe fn prefill_text(
         // Stopped for a request: the KV keeps the cached prefix, the rest of this prompt goes
         if llama_cpp::llama_memory_seq_rm(mem, seq, n_past as i32, -1) {
             cached.truncate(n_past);
-            llama.checkpoints.retain(|c| c.n_tokens as usize <= n_past);
+            llama.slots[seq as usize].checkpoints.retain(|c| c.n_tokens as usize <= n_past);
         } else {
             llama_cpp::llama_memory_seq_rm(mem, seq, -1, -1);
-            llama.checkpoints.clear();
+            llama.slots[seq as usize].checkpoints.clear();
             cached.clear();
         }
         return Ok(Prefilled::Stopped(cached));
@@ -330,7 +330,7 @@ pub(super) unsafe fn prefill_text(
     if !prefilled {
         tracing::warn!("⚠️ [Llama-Lib] Delta prefill failed (KV cache mismatch). Falling back to full prefill from scratch...");
         llama_cpp::llama_memory_seq_rm(mem, seq, -1, -1);
-        llama.checkpoints.clear();
+        llama.slots[seq as usize].checkpoints.clear();
         report.cache_n = 0;
         if !decode(llama, batch, &cached, 0) {
             return Err(anyhow::anyhow!("Fatal: Full prefill fallback failed"));

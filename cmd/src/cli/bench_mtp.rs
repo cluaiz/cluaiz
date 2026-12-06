@@ -49,7 +49,7 @@ impl Output for Collect {
 }
 
 /// One answer: speeds as the Engine reports them (with MTP the stream times prompt and generation
-/// itself, see `NativeLlama::mtp_timings`)
+/// itself, see `Slot::mtp_timings` in engine/llama/src/native/slot.rs)
 #[derive(Clone, Default)]
 struct Answer {
     text: String,

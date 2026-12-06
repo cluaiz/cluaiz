@@ -62,7 +62,7 @@ pub(super) unsafe fn generate(
     // drafter reading every chunk (its cost on long prompts), up to the moment the last chunk has
     // finished on the device. llama.cpp's counters see only the target's decodes, and only after a
     // synchronize, so they missed chunks (0.0 t/s in a split placement). The generation is timed here too
-    // (see `NativeLlama::mtp_timings`)
+    // (see `Slot::mtp_timings`)
     let prompt_timings = mtp.map(|_| {
         llama_cpp::llama_synchronize(llama.ctx_ptr);
         let ms = prefill_started.elapsed().as_secs_f64() * 1000.0;
@@ -119,7 +119,7 @@ pub(super) unsafe fn generate(
         } else {
             seq.n_gen += 1;
         }
-        if !super::context_shift::keep_room(llama.ctx_ptr, &mut llama.checkpoints, seq, gen, &mut mtp) {
+        if !super::context_shift::keep_room(llama.ctx_ptr, &mut llama.slots[gen.seq_id as usize].checkpoints, seq, gen, &mut mtp) {
             break;
         }
         // MTP: the token just handled was the next guess and the target agrees: it is in the KV already,
@@ -223,7 +223,7 @@ pub(super) unsafe fn generate(
     }
     if let (Some(m), Some(before)) = (llama.mtp.as_ref(), mtp_before) {
         if let Some(timings) = super::mtp_guard::report(m, before, seq, prompt_timings, generation_started) {
-            llama.mtp_timings = Some(timings);
+            llama.slots[gen.seq_id as usize].mtp_timings = Some(timings);
         }
     }
     Ok(())

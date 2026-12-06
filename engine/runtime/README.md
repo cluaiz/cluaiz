@@ -59,7 +59,7 @@ graph TD
 
 | Module | Responsibility |
 |---|---|
-| [`host.rs`](src/host.rs) | Unified engine host for model preparation and streaming dispatch. |
+| [`host.rs`](src/host.rs) | Unified engine host for model preparation and streaming dispatch. The active context it reports is one slot's (`NativeLlama::n_ctx`); the load warning compares the plan with all slots together. |
 | [`native_load.rs`](src/native_load.rs) | Synchronous translation of the chat execution plan into native model/context parameters. Slots: `serving.slots` becomes llama.cpp `n_seq_max` and the context is `ServingSettings::context_tokens` (the planned context, or `ctx_per_slot` times the slots); with the default of 1 slot the parameters are the same as before slots existed. After a chat load with a MoE cache it is the only caller of `NativeLlama::set_moe_prefetch` with the plan's `expert_prefetch_bytes` (the fork's setter needs the context, so it cannot be a context param); log line `📥 [MoE] Expert prefetch on: at most N MiB per MoE cache upload`. Off (no call) when the value is 0 or for embedding loads. For a chat plan that reads from disk it also asks `cluaiz_plan::load_prefetch::lazy_host_weights` and, when true, sets the fork's thread-local `llama_cluaiz_set_lazy_host_weights` right before `NativeLlama::load` and resets it right after (Auto off; `CLUAIZ_LAZY_HOST_WEIGHTS=on` for tests, run 61). |
 | [`media_admission.rs`](src/media_admission.rs) | Per-host prepared-chat permit and owned preparation lifetime; separate from byte budgets and model planning. |
 | [`media_generation.rs`](src/media_generation.rs) | Native prepared dispatch, retained admission and selected-package execution, as a child of the host. |

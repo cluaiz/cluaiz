@@ -87,12 +87,12 @@ impl NativeSession {
 
     /// Thinking report for the most recent generation.
     pub fn thinking_report(&self) -> Option<super::core::ThinkingReport> {
-        self.llama.last_thinking.clone()
+        self.llama.slot(super::context::FIRST_SLOT).last_thinking.clone()
     }
 
     /// Context report for the most recent generation.
     pub fn context_report(&self) -> Option<super::core::ContextReport> {
-        self.llama.last_context.clone()
+        self.llama.slot(super::context::FIRST_SLOT).last_context.clone()
     }
 
     /// The vocabulary, for counting tokens outside the generation lock. Valid while this session
@@ -168,7 +168,7 @@ impl NativeSession {
         }
         // The newest sliding-window checkpoint, so a restored chat can restart before its last answer
         let checkpoint = base.with_extension("ckpt");
-        match self.llama.checkpoints.last() {
+        match self.llama.slot(super::context::FIRST_SLOT).checkpoints.last() {
             Some(c) => {
                 let mut bytes = c.n_tokens.to_le_bytes().to_vec();
                 bytes.extend_from_slice(&c.data);
@@ -203,7 +203,7 @@ impl NativeSession {
             )
         };
         self.media_cache.clear();
-        self.llama.checkpoints.clear();
+        self.llama.slot_mut(super::context::FIRST_SLOT).checkpoints.clear();
         if read == 0 {
             bail!(
                 "llama.cpp could not restore the session KV from {}",
@@ -213,7 +213,7 @@ impl NativeSession {
         if let Ok(bytes) = std::fs::read(base.with_extension("ckpt")) {
             if bytes.len() > 4 {
                 let n_tokens = i32::from_le_bytes([bytes[0], bytes[1], bytes[2], bytes[3]]);
-                self.llama.checkpoints.push(super::context::Checkpoint {
+                self.llama.slot_mut(super::context::FIRST_SLOT).checkpoints.push(super::context::Checkpoint {
                     n_tokens,
                     data: bytes[4..].to_vec(),
                 });
@@ -555,7 +555,7 @@ impl NativeSession {
             bail!("Media generation cancelled/stopped by consumer");
         }
         // The KV now holds the prompt layout plus the answer tokens that were decoded
-        if let Some(report) = &self.llama.last_context {
+        if let Some(report) = &self.llama.slot(super::context::FIRST_SLOT).last_context {
             let decoded = report.n_tokens.saturating_sub(report.prompt_tokens);
             let start = media.prompt_text_tokens.min(history.len());
             let end = (start + decoded).min(history.len());
@@ -845,6 +845,7 @@ mod tests {
             session.stream_prepared(prepared, 32, &dna, &settings, collect(&output))?;
             let report = session
                 .llama
+                .slot(super::super::context::FIRST_SLOT)
                 .last_context
                 .clone()
                 .context("Media context report missing")?;
@@ -904,6 +905,7 @@ mod tests {
         session.stream_prepared(follow_up, 32, &dna, &settings, collect(&output))?;
         let report = session
             .llama
+            .slot(super::super::context::FIRST_SLOT)
             .last_context
             .clone()
             .context("Media context report missing")?;

@@ -32,20 +32,12 @@ pub struct NativeLlama {
     /// The same templates parsed for native tool calls, on the first request with tools
     /// (with the template they were built from); freed before the model
     chat_tools: Option<(Option<String>, crate::ffi::chat::ChatTools)>,
-    /// Thinking budget and use of the last generation (None when the model did not think)
-    pub last_thinking: Option<ThinkingReport>,
-    /// What the context rules did in the last generation
-    pub last_context: Option<ContextReport>,
-    /// Sliding-window checkpoints of the current KV (llama-server context checkpoints), oldest first
-    pub checkpoints: Vec<crate::native::context::Checkpoint>,
+    /// What each slot keeps of its own requests (checkpoints, last reports), one per KV sequence
+    pub slots: Vec<crate::native::slot::Slot>,
     /// KV of earlier prompts in RAM (llama-server `--cache-ram`, `prompt_cache.rs`)
     pub prompt_cache: crate::native::prompt_cache::PromptCache,
     /// Positions in the KV can be moved (not with quantized keys, see `keys_can_shift`)
     pub keys_can_shift: bool,
-    /// Timings of the last generation when MTP drafted in it. llama.cpp counts every decode of more
-    /// than one token as prompt processing (`llama-context.cpp`, `n_queued_tokens > 1`), so a check of
-    /// guesses would land in the prompt numbers; the stream measures generation itself then.
-    pub mtp_timings: Option<GenerationTimings>,
     /// llama.cpp's MTP drafter over the model's NextN layers (MTP asked for and a model that has
     /// them); freed before the context
     pub mtp: Option<crate::native::speculative::MtpDrafter>,
@@ -271,9 +263,9 @@ impl NativeLlama {
         }
     }
 
-    /// Starts a new timing window (call before a generation).
-    pub fn reset_timings(&mut self) {
-        self.mtp_timings = None;
+    /// Starts a new timing window for a generation in slot `seq`
+    pub fn reset_timings(&mut self, seq: i32) {
+        self.slot_mut(seq).mtp_timings = None;
         unsafe { llama_cpp::llama_perf_context_reset(self.ctx_ptr) }
     }
 
@@ -297,7 +289,7 @@ impl NativeLlama {
     /// before each run. Returns the wall time of each run in nanoseconds (same clock window as llama-bench).
     pub fn bench(&mut self, n_prompt: usize, n_gen: usize, reps: usize) -> anyhow::Result<Vec<u64>> {
         // The benchmark replaces the KV: no checkpoint of a chat stays valid
-        self.checkpoints.clear();
+        self.slots.iter_mut().for_each(|s| s.checkpoints.clear());
         if n_prompt + n_gen > self.n_ctx as usize {
             return Err(anyhow::anyhow!(
                 "{} prompt + {} generated tokens do not fit the context of {} tokens", n_prompt, n_gen, self.n_ctx
@@ -372,9 +364,21 @@ impl NativeLlama {
         }
     }
 
-    /// llama.cpp timing counters since the last `reset_timings`.
+    /// The slot with KV sequence id `seq` (an id below `n_slots`; checked when a request starts)
+    pub fn slot(&self, seq: i32) -> &crate::native::slot::Slot {
+        &self.slots[seq as usize]
+    }
+
+    pub fn slot_mut(&mut self, seq: i32) -> &mut crate::native::slot::Slot {
+        &mut self.slots[seq as usize]
+    }
+
+    /// llama.cpp timing counters since the last `reset_timings`. llama.cpp counts every decode of more
+    /// than one token as prompt processing (`llama-context.cpp`, `n_queued_tokens > 1`), so a check of
+    /// MTP guesses would land in the prompt numbers; the stream measures generation itself then (the
+    /// first slot's `mtp_timings`, the only slot MTP drafts in).
     pub fn timings(&self) -> GenerationTimings {
-        if let Some(measured) = self.mtp_timings {
+        if let Some(measured) = self.slot(crate::native::context::FIRST_SLOT).mtp_timings {
             return measured;
         }
         let d = unsafe { llama_cpp::llama_perf_context(self.ctx_ptr) };
@@ -927,14 +931,11 @@ impl NativeLlama {
             chat_templates: crate::native::templater::parse_templates(model_ptr, dna.chat_template.as_deref()),
             chat_templates_src: dna.chat_template.clone(),
             chat_tools: None,
-            last_thinking: None,
-            last_context: None,
-            checkpoints: Vec::new(),
+            slots: crate::native::slot::Slot::all(ctx_params.n_seq_max),
             prompt_cache: crate::native::prompt_cache::PromptCache::from_env(),
             keys_can_shift: cluaiz_core::KvCacheQuantization::keys_can_shift(ctx_params.type_k),
             mtp: None,
             mtp_guard,
-            mtp_timings: None,
             decode_per_second: None,
             moe_prefetch_bytes: 0,
         };

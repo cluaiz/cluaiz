@@ -56,6 +56,7 @@ graph TD
 | [`native/session.rs`](src/native/session.rs) | Paired model/projector lifetime, memory preflight, prepared media/text generation and pointer-free model telemetry used by EngineHost. |
 | [`native/media.rs`](src/native/media.rs) | Private projector/bitmap/chunk owners, queried audio preparation, template association and native encoder prefill. |
 | [`native/context.rs`](src/native/context.rs) | Shared native batch ownership and context shifting. |
+| [`native/slot.rs`](src/native/slot.rs) | One `Slot` per KV sequence: its checkpoints and the reports of its last answer ([Slots](#slots-several-kv-sequences-in-one-context-servingslots)). |
 | [`native/prompt_cache.rs`](src/native/prompt_cache.rs) | RAM prompt cache (llama-server `--cache-ram`): earlier prompts' sequence states and the selection rule; off unless `CLUAIZ_PROMPT_CACHE_MB` is set. |
 | [`native/speech.rs`](src/native/speech.rs) | Experimental libmtmd speech generator, independent backbone/projector, vocabulary-derived language guard and optional authorized speaker PCM through the shared bitmap owner. |
 | [`ffi/reasoning.rs`](src/ffi/reasoning.rs), [`ffi/reasoning_bridge.cpp`](src/ffi/reasoning_bridge.cpp) | Narrow C ABI to the pinned upstream reasoning-budget sampler; no copied budget state machine. |
@@ -688,15 +689,25 @@ The base for serving several users from one loaded model, as llama-server's `--p
   removals, context shift, chunk reuse (`context::shift_context`, `reuse_cache_chunks`), checkpoints
   (`take_checkpoint`, `load_checkpoint`) and the RAM prompt cache's sequence state all take it; nothing in
   `stream/` writes sequence 0 by itself. A slot that does not exist is an error before the KV is touched.
+- **What a request leaves behind belongs to its slot** (`native/slot.rs`, `Slot`): the sliding-window
+  checkpoints of its sequence and the reports of its last answer (`last_context`, `last_thinking`,
+  `mtp_timings`) moved from `NativeLlama` into `NativeLlama::slots`, one `Slot` per sequence id, like
+  llama-server's `server_slot`. So one slot's checkpoint is never loaded into another's sequence. The session
+  API (`context_report`, `thinking_report`, `timings`) reads the first slot. Still shared: the model, the
+  context, the batch size, `interrupt_signal` (a stop for the whole model) and the RAM prompt cache.
 - **Media, the saved session KV and MTP use the first slot** (`context::FIRST_SLOT`). The mtmd evaluation,
   `save_memory` / `restore_memory` and MTP's drafter (one draft context, positions of one sequence) follow
   one sequence. A media request in another slot is refused; in another slot a text request generates without
   MTP. Not chosen: one drafter per slot (one more draft context per slot).
 - **Tested** (owner's laptop, CPU, debug build, `cargo build -p cmd --no-default-features`): the run 106
   golden script (`test/cloud/runs/2026-12-06-run109-tool-parse/scripts/golden.py`, 14 cases at temperature 0)
-  with the default of 1 slot, after the settings and again after the sequence id per slot, gave the same text, tool calls, token counts and context reports twice, and the
+  with the default of 1 slot, after the settings, after the sequence id per slot and after the move into `Slot`, gave the same text, tool calls, token counts and context reports twice, and the
   same as `test/cloud/runs/2026-12-05-run106-stream-split/raw/golden_before_cpu_1.json` (14 of 14). Rerun:
   `CLUAIZ_BIN=<built cluaiz> RUN_HOME=<models home> python golden.py <name> cpu`, then `compare.py`.
+- **Four slots, one request** (same laptop, Qwen3-0.6B, `serving.slots` 4, no `ctx_per_slot`): the planned
+  4096 tokens became 4 sequences of 1024 (`context 71 of 1024` in the log) and the answer finished normally.
+  Its text differs from the one-slot answer after the first line: the KV and attention run over a
+  different layout, so greedy decoding can pick other tokens.
 
 ### Pending
 
@@ -706,6 +717,7 @@ The base for serving several users from one loaded model, as llama-server's `--p
 | Memory planning | the planner sizes the KV for the planned context; `ctx_per_slot` times the slots can be larger | count the slots in the plan |
 | More than one slot | not measured; one slot only | a load test with the scheduler |
 | MTP and media in every slot | first slot only | a drafter state and a media layout per slot |
+| Stop per slot | `interrupt_signal` stops whatever runs on the model | a stop flag per slot, with the scheduler |
 
 ## Where the open items are
 

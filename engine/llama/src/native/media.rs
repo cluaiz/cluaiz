@@ -747,7 +747,7 @@ impl MediaInput {
                 if llama_cpp::llama_memory_seq_pos_min(memory, 0) > (keep - n_swa).max(0) {
                     let ctx = llama.ctx_ptr;
                     (keep, first, skip) = llama
-                        .checkpoints
+                        .slots[super::context::FIRST_SLOT as usize].checkpoints
                         .iter()
                         .rev()
                         .filter(|c| c.n_tokens > 0 && c.n_tokens <= keep)
@@ -769,7 +769,7 @@ impl MediaInput {
                 llama_cpp::llama_memory_clear(memory, true);
                 (first, skip) = (0, 0);
             }
-            llama.checkpoints.retain(|c| c.n_tokens <= keep);
+            llama.slots[super::context::FIRST_SLOT as usize].checkpoints.retain(|c| c.n_tokens <= keep);
             report.cache_n = keep as usize;
             let mut n_past = keep;
             let mut processed = layout[..first]
@@ -833,7 +833,7 @@ impl MediaInput {
                         if let Some(checkpoint) =
                             super::context::take_checkpoint(llama.ctx_ptr, super::context::FIRST_SLOT, n_past)
                         {
-                            super::context::remember_checkpoint(&mut llama.checkpoints, checkpoint);
+                            super::context::remember_checkpoint(&mut llama.slots[super::context::FIRST_SLOT as usize].checkpoints, checkpoint);
                         }
                     }
                     if code == 0 {
@@ -900,7 +900,7 @@ impl MediaInput {
                 };
                 if code != 0 || llama.interrupt_signal.load(Ordering::Acquire) {
                     llama_cpp::llama_memory_clear(memory, true);
-                    llama.checkpoints.clear();
+                    llama.slots[super::context::FIRST_SLOT as usize].checkpoints.clear();
                     bail!("Native media evaluation failed/cancelled with code {code}");
                 }
                 processed += mtmd::mtmd_input_chunk_get_n_tokens(chunk) as u64;

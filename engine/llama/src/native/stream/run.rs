@@ -49,7 +49,7 @@ pub(super) fn run(
         if !is_media {
             llama.interrupt_signal.store(false, Ordering::SeqCst);
         }
-        llama.reset_timings();
+        llama.reset_timings(seq_id);
         tracing::debug!("🔥 [NativeStream] stream_tokens CALLED! prompt len={}", prompt.len());
         let request = Request::parse(prompt);
         let is_pivot = request.is_pivot;
@@ -173,7 +173,7 @@ pub(super) fn run(
                     report.stop = "cancel";
                     report.n_tokens = cached.len();
                     info!("🛑 [NativeStream] Stopped while processing the prompt; {} cached tokens kept", cached.len());
-                    llama.last_context = Some(report);
+                    llama.slot_mut(seq_id).last_context = Some(report);
                     return Ok(cached);
                 }
             }
@@ -245,7 +245,7 @@ pub(super) fn run(
         let stop = seq.report.stop;
         seq.output.finish(stop, &rules, &mut *callback);
 
-        llama.last_thinking = seq.think.thought.then(|| crate::native::core::ThinkingReport {
+        llama.slot_mut(seq_id).last_thinking = seq.think.thought.then(|| crate::native::core::ThinkingReport {
             effort: thinking_budget,
             budget_tokens: limit.tokens,
             capped: limit.capped,
@@ -274,7 +274,7 @@ pub(super) fn run(
             report.stop,
             if report.truncated { " | truncated" } else { "" }
         );
-        llama.last_context = Some(report);
+        llama.slot_mut(seq_id).last_context = Some(report);
         Ok(history)
     }
 }

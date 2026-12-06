@@ -634,12 +634,16 @@ impl EngineHost {
             );
         }
 
+        // The context of one request: one slot's part (the whole context with one slot)
         let actual_n_ctx = llama.n_ctx;
         cluaiz_core::set_active_context(Some((model_path.to_string(), actual_n_ctx)));
-        if actual_n_ctx != n_ctx {
+        let created = actual_n_ctx.saturating_mul(llama.n_slots);
+        if created != n_ctx {
             tracing::warn!(
-                "⚠️ [EngineHost] Planned n_ctx {} but llama.cpp created {}",
+                "⚠️ [EngineHost] Planned n_ctx {} but llama.cpp created {} ({} slots of {})",
                 n_ctx,
+                created,
+                llama.n_slots,
                 actual_n_ctx
             );
         }
