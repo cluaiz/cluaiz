@@ -784,7 +784,13 @@ impl EngineHost {
     }
 
     fn batch_shared(&self) -> batch_host::Shared {
-        batch_host::Shared { session: self.active_session.clone(), dna: self.dna.clone(), queue: self.batch.clone(), slots: self.slots.clone() }
+        batch_host::Shared {
+            session: self.active_session.clone(),
+            dna: self.dna.clone(),
+            queue: self.batch.clone(),
+            fingerprint: self.active_fingerprint.clone(),
+            slots: self.slots.clone(),
+        }
     }
 
     async fn unload_model_alone(&self) {
@@ -1107,7 +1113,7 @@ impl EngineHost {
         *self.memory_owner.lock().await = None;
         let reports = batch_host::Reports { timings: self.last_timings.clone(), thinking: self.last_thinking.clone(), context: self.last_context.clone() };
         let keep = media_lease.map(|lease| Box::new(lease) as Box<dyn std::any::Any + Send>);
-        let job = batch_host::text_job(prompt, max_tokens, cancel, skip, tx, reports, keep);
+        let job = batch_host::text_job(prompt, expected_key, max_tokens, cancel, skip, tx, reports, keep);
         batch_host::submit(&self.batch_shared(), job);
         HostResponse::TokenStream(rx)
     }

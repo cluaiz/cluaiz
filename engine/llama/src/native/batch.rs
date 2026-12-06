@@ -33,6 +33,9 @@ use std::time::{Duration, Instant};
 pub struct Job {
     pub prompt: String,
     pub max_tokens: usize,
+    /// The load key the request was prepared for; the host checks it against the loaded model before
+    /// the request takes a slot (None: any model)
+    pub key: Option<String>,
     /// Receives the answer's text; false stops the answer
     pub callback: cluaiz_core::contracts::StreamCallback,
     pub cancel: Arc<AtomicBool>,
@@ -255,7 +258,7 @@ impl Scheduler {
                 fail(job, -1, anyhow::anyhow!("No free slot"));
                 continue;
             };
-            let Job { prompt, max_tokens, mut callback, cancel, skip_reasoning, done } = job;
+            let Job { prompt, max_tokens, mut callback, cancel, skip_reasoning, done, .. } = job;
             let cached = std::mem::take(&mut llama.slot_mut(seq_id).tokens);
             tracing::info!("🧵 [Batch] Slot {} takes a request ({} tokens of its last one in the KV, {} running)", seq_id, cached.len(), self.running.len());
             let started = Instant::now();
@@ -373,6 +376,7 @@ mod tests {
         Job {
             prompt: String::new(),
             max_tokens: 1,
+            key: None,
             callback: Box::new(|_| true),
             cancel: Arc::new(AtomicBool::new(false)),
             skip_reasoning: None,

@@ -40,14 +40,18 @@ pub(crate) struct Shared {
     pub session: Arc<Mutex<Option<NativeSession>>>,
     pub dna: Arc<Mutex<StructuralDNA>>,
     pub queue: Arc<Queue>,
+    /// Load key of the loaded model (None: none loaded)
+    pub fingerprint: Arc<Mutex<Option<String>>>,
     /// Slots of the loaded model (1 when none is loaded)
     pub slots: Arc<AtomicU32>,
 }
 
 /// A text request as a job: its text goes to `tx`, its end to the reports. `keep` lives until it ends
 /// (a media lease).
+#[allow(clippy::too_many_arguments)]
 pub(crate) fn text_job(
     prompt: String,
+    key: Option<String>,
     max_tokens: usize,
     cancel: Arc<AtomicBool>,
     skip: Option<Arc<AtomicBool>>,
@@ -60,6 +64,7 @@ pub(crate) fn text_job(
     Job {
         prompt,
         max_tokens,
+        key,
         callback: Box::new(move |token: String| {
             if stop.load(Ordering::SeqCst) || cluaiz_core::GLOBAL_CANCEL_SIGNAL.load(Ordering::SeqCst) {
                 return false;
@@ -108,6 +113,12 @@ pub(crate) fn spawn_scheduler(shared: Shared) {
             };
             // One step per lock: other work on the session waits at most one step
             let mut guard = shared.session.blocking_lock();
+            // A request prepared for another model (switched meanwhile) fails as on the path alone
+            let loaded = shared.fingerprint.blocking_lock().clone();
+            let (jobs, stale): (Vec<Job>, Vec<Job>) = jobs.into_iter().partition(|j| j.key.is_none() || (guard.is_some() && j.key == loaded));
+            for job in stale {
+                (job.done)(JobDone { result: Err(anyhow::anyhow!("Model/configuration changed before execution; retry")), context: None, thinking: None, timings: None, slot: -1 });
+            }
             let Some(session) = guard.as_mut() else {
                 scheduler.abort("No model loaded in EngineHost");
                 for job in jobs {
