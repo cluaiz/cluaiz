@@ -1,0 +1,3 @@
+{"tag": "one_slot_ctx1024", "ok": false, "http": 400, "body": "{\"error\":{\"message\":\"request (1108 tokens) exceeds the available context size (1024 tokens), try increasing it\",\"type\":\"exceed_context_size_error\",\"code\":null}}"}
+{"tag": "slots8_ctx1024", "ok": false, "http": 400, "body": "{\"error\":{\"message\":\"request (1108 tokens) exceeds the available context size (1024 tokens), try increasing it\",\"type\":\"exceed_context_size_error\",\"code\":null}}"}
+{"tag": "slots8_ctx2048", "ok": true, "prompt_tokens": 1108}

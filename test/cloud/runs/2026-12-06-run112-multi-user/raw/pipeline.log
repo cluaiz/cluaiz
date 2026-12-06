@@ -1,0 +1,48 @@
+	Exit status: 0
+exit 0
+STEP_DONE build
+exit 0
+STEP_DONE buildbase
+  └─────────────────────────────────────────────────────────────┘
+
+STEP_DONE pull
+  └─────────────────────────────────────────────────────────────┘
+
+STEP_DONE pull2
+{"tag": "base_r1", "requests": 6, "gen_tps_median": 41.91, "gen_tps_all": [39.11, 43.29, 43.89, 40.52, 41.57, 42.25], "prompt_tps_median": 134.2, "prompt_s_median": 0.136}
+{"tag": "new_r1", "requests": 6, "gen_tps_median": 43.17, "gen_tps_all": [40.28, 44.37, 44.77, 40.77, 43.81, 42.52], "prompt_tps_median": 134.6, "prompt_s_median": 0.14}
+{"tag": "new4_r1", "requests": 6, "gen_tps_median": 42.19, "gen_tps_all": [38.26, 43.44, 43.21, 39.9, 42.18, 42.2], "prompt_tps_median": 133.9, "prompt_s_median": 0.137}
+{"tag": "base_r2", "requests": 6, "gen_tps_median": 42.47, "gen_tps_all": [39.8, 43.49, 43.86, 39.9, 41.67, 43.26], "prompt_tps_median": 135.5, "prompt_s_median": 0.137}
+{"tag": "new_r2", "requests": 6, "gen_tps_median": 42.1, "gen_tps_all": [39.03, 44.23, 43.56, 39.68, 41.06, 43.14], "prompt_tps_median": 134.1, "prompt_s_median": 0.137}
+{"tag": "new4_r2", "requests": 6, "gen_tps_median": 42.11, "gen_tps_all": [39.11, 42.0, 42.22, 39.2, 42.23, 42.93], "prompt_tps_median": 136.5, "prompt_s_median": 0.135}
+{"tag": "base_r3", "requests": 6, "gen_tps_median": 42.96, "gen_tps_all": [39.81, 44.19, 43.39, 40.29, 42.52, 43.91], "prompt_tps_median": 134.6, "prompt_s_median": 0.14}
+{"tag": "new_r3", "requests": 6, "gen_tps_median": 41.94, "gen_tps_all": [40.31, 43.47, 43.17, 39.96, 41.71, 42.16], "prompt_tps_median": 134.1, "prompt_s_median": 0.137}
+{"tag": "new4_r3", "requests": 6, "gen_tps_median": 43.02, "gen_tps_all": [39.53, 43.47, 43.86, 40.79, 42.58, 43.6], "prompt_tps_median": 136.3, "prompt_s_median": 0.133}
+STEP_DONE speed
+tail: option used in invalid context -- 1
+STEP_DONE golden
+{"level": 1, "rounds": 3, "total_tps": 37.2, "user_tps_p50": 38.9, "ttft_p50_s": 0.149, "ttft_p95_s": 0.149, "errors": 0, "requests": 3}
+{"level": 4, "rounds": 3, "total_tps": 36.0, "user_tps_p50": 37.9, "ttft_p50_s": 4.439, "ttft_p95_s": 6.724, "errors": 0, "requests": 12}
+{"level": 10, "rounds": 3, "total_tps": 36.2, "user_tps_p50": 38.3, "ttft_p50_s": 7.345, "ttft_p95_s": 18.585, "errors": 0, "requests": 30}
+{"level": 50, "rounds": 3, "total_tps": 35.4, "user_tps_p50": 37.9, "ttft_p50_s": 55.78, "ttft_p95_s": 108.071, "errors": 0, "requests": 150}
+{"level": 100, "rounds": 3, "total_tps": 36.0, "user_tps_p50": 38.2, "ttft_p50_s": 106.856, "ttft_p95_s": 202.546, "errors": 0, "requests": 300}
+STEP_DONE ladder
+{"level": 1, "rounds": 3, "total_tps": 36.9, "user_tps_p50": 38.5, "ttft_p50_s": 0.147, "ttft_p95_s": 0.147, "errors": 0, "requests": 3}
+{"level": 4, "rounds": 3, "total_tps": 47.6, "user_tps_p50": 15.4, "ttft_p50_s": 0.615, "ttft_p95_s": 0.799, "errors": 0, "requests": 12}
+{"level": 10, "rounds": 3, "total_tps": 42.9, "user_tps_p50": 4.9, "ttft_p50_s": 1.069, "ttft_p95_s": 2.519, "errors": 0, "requests": 30}
+{"level": 50, "rounds": 3, "total_tps": 43.5, "user_tps_p50": 1.6, "ttft_p50_s": 10.308, "ttft_p95_s": 63.096, "errors": 0, "requests": 150}
+{"level": 100, "rounds": 3, "total_tps": 42.6, "user_tps_p50": 1.5, "ttft_p50_s": 62.341, "ttft_p95_s": 138.645, "errors": 0, "requests": 300}
+STEP_DONE ladder
+PASS cancel: closed clients free their slots | {"first": [{"closed": true, "text": "Here is a list from"}, {"closed": true, "text": "Here is the sequence from"}, {"closed": true, "text": "Here is a list from"}, {"text": "Here is the sequence from 1 to"}, {"text": "Here is a list from **1 to 200"}, {
+PASS too long: an error for it, answers for the others | [{"http": 400, "body": "{\"error\":{\"message\":\"request (28906 tokens) exceeds the available context size (1024 tokens), try increasing it\",\"type\":\"exceed_context_size_error\",\"code\":null}}"}, {"text": "A fruit is a fruit.", "finish": 
+PASS full queue: HTTP 429 beyond slots + queue, answers for the rest | {"sent": 16, "busy": 4, "answered": 12, "other": [], "wall_s": 10.5}
+PASS same prompt x8: all answer | {"distinct_texts": 8, "first": {"text": "Three rivers in India are:  \n1. Ganges (Ganga) – the most significant and sacred river.  \n2. Ghatkhand River – a major river in the central part of", "finish": "length"}}
+PASS model switch: answers or the path-alone error, never 'No model loaded' | ["From 1 to 60, counting without", "From 1 to 60, the numbers are:", "From 1 to 60, the numbers are:", "Sure! How about **Earth**?", "From 1 to 60, the numbers are:"]
+{"fails": 0}
+exit 0
+STEP_DONE edge
+{"minute": 31.5, "done": 238, "errors": 37, "tokens_per_s": 27.7, "rss_mb": 1398, "first_error": "{\"message\": \"request (1161 tokens) exceeds the available context size (1024 tokens), try increasing it\", \"type\": \"exceed_context_size_error\"}"}
+{"minute": 32.0, "done": 240, "errors": 37, "tokens_per_s": 15.0, "rss_mb": 1399, "first_error": "{\"message\": \"request (1161 tokens) exceeds the available context size (1024 tokens), try increasing it\", \"type\": \"exceed_context_size_error\"}"}
+{"final": {"done": 240, "errors": 37, "tokens": 32115, "first_error": "{\"message\": \"request (1161 tokens) exceeds the available context size (1024 tokens), try increasing it\", \"type\": \"exceed_context_size_error\"}"}}
+STEP_DONE soak
+ALL_DONE

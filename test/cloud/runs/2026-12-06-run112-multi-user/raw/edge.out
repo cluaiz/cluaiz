@@ -1,0 +1,7 @@
+PASS cancel: closed clients free their slots | {"first": [{"closed": true, "text": "Here is a list from"}, {"closed": true, "text": "Here is the sequence from"}, {"closed": true, "text": "Here is a list from"}, {"text": "Here is the sequence from 1 to"}, {"text": "Here is a list from **1 to 200"}, {"text": "Here is a list from **1 to 200"}], "after": ["The answer is: **Blu", "The color is **green", "A color.", "One example of a col", "One example of a col", "1. Blue  \n2. Red  \n3"]}
+PASS too long: an error for it, answers for the others | [{"http": 400, "body": "{\"error\":{\"message\":\"request (28906 tokens) exceeds the available context size (1024 tokens), try increasing it\",\"type\":\"exceed_context_size_error\",\"code\":null}}"}, {"text": "A fruit is a fruit.", "finish": "stop"}, {"text": "A fruit is a fruit.", "finish": "stop"}, {"text": "A fruit is a fruit.", "finish": "stop"}]
+PASS full queue: HTTP 429 beyond slots + queue, answers for the rest | {"sent": 16, "busy": 4, "answered": 12, "other": [], "wall_s": 10.5}
+PASS same prompt x8: all answer | {"distinct_texts": 8, "first": {"text": "Three rivers in India are:  \n1. Ganges (Ganga) – the most significant and sacred river.  \n2. Ghatkhand River – a major river in the central part of", "finish": "length"}}
+PASS model switch: answers or the path-alone error, never 'No model loaded' | ["From 1 to 60, counting without", "From 1 to 60, the numbers are:", "From 1 to 60, the numbers are:", "Sure! How about **Earth**?", "From 1 to 60, the numbers are:"]
+{"fails": 0}
+exit 0

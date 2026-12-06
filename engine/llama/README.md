@@ -728,6 +728,10 @@ The base for serving several users from one loaded model, as llama-server's `--p
   with the default of 1 slot, after the settings, after the sequence id per slot and after the move into `Slot`, gave the same text, tool calls, token counts and context reports twice, and the
   same as `test/cloud/runs/2026-12-05-run106-stream-split/raw/golden_before_cpu_1.json` (14 of 14). Rerun:
   `CLUAIZ_BIN=<built cluaiz> RUN_HOME=<models home> python golden.py <name> cpu`, then `compare.py`.
+- **Run 112** (`test/cloud/runs/2026-12-06-run112-multi-user`, 4-vCPU CPU VM, Qwen3-0.6B, release build): one user
+  42.1 t/s against 42.5 for the old build; the 14 golden cases at one slot the same as the old build; 32 slots
+  raised the total from 36 to 43-48 t/s and cut the first token at 10 users from 7.3 s to 1.1 s (p50), 0 errors
+  in 990 requests; edge cases 5 of 5 (cancel, a too-long prompt, 429, equal prompts, model switch).
 - **Shared steps, CPU smoke** (same laptop, debug build, Qwen3-0.6B, `serving.slots` 4): 4 different
   questions at once all answered right (144, Paris, three colours, "tac"); 8 counting requests at once (4 waited
   for a slot) answered with 0 errors in 5.2 s; follow-ups reused their slot's KV (`9 from the cache`); with
@@ -745,7 +749,7 @@ The base for serving several users from one loaded model, as llama-server's `--p
 |---|---|---|
 | Prompts in the step's batch | a new request's prompt runs in its own decodes; the other slots wait for it | prompt chunks mixed into the step's batch, as llama-server does |
 | Memory planning | the planner sizes the KV for the planned context; `ctx_per_slot` times the slots can be larger | count the slots in the plan |
-| Load on a GPU | CPU smoke only (below) | the L4 ladder of 1 to 100 users |
+| Load on a GPU | run 112 measured a 4-vCPU CPU VM only (32 slots: 36.9-47.6 total t/s against 35.4-37.2 with one slot) | the L4 ladder of 1 to 100 users, when the project's one GPU is free |
 | MTP and media in every slot | they run alone (MTP only when nobody else runs or waits) | a drafter state and a media layout per slot |
 | Stop per slot | `interrupt_signal` stops whatever runs on the model | a stop flag per slot, with the scheduler |
 

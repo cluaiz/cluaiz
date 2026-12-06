@@ -1,0 +1,250 @@
+   Compiling office_oxide v0.1.15
+   Compiling ort-sys v2.0.0-rc.15
+   Compiling zbus v5.19.0
+   Compiling rustfft v6.4.1
+   Compiling ort v2.0.0-rc.15
+   Compiling sqlx-mysql v0.8.6
+   Compiling serde_with v3.25.0
+   Compiling rustc_version_runtime v0.3.0
+   Compiling wasmtime-internal-cranelift v36.0.20
+   Compiling zstd-safe v8.2.0
+   Compiling mongodb-internal-macros v3.10.2
+   Compiling wasmtime v36.0.20
+   Compiling nix v0.28.0
+   Compiling cluaiz-cep v0.2.0 (/home/Aryan/r112/src/cep)
+   Compiling wayland-protocols v0.32.13
+   Compiling crossterm v0.29.0
+   Compiling llama-engine v0.2.0 (/home/Aryan/r112/src/engine/llama)
+   Compiling wasmtime-internal-unwinder v36.0.20
+   Compiling cluaiz-plan v0.2.0 (/home/Aryan/r112/src/engine/plan)
+   Compiling async-fs v2.2.0
+   Compiling macro_magic v0.5.1
+   Compiling async-net v2.0.0
+   Compiling ndarray v0.15.6
+   Compiling hmac v0.13.0
+   Compiling sha1 v0.11.0
+   Compiling sha2 v0.11.3
+   Compiling pbkdf2 v0.13.0
+   Compiling md-5 v0.11.0
+   Compiling filedescriptor v0.8.3
+   Compiling wasmtime-internal-jit-icache-coherence v36.0.20
+   Compiling rustls-pemfile v2.2.0
+   Compiling sharded-slab v0.1.7
+   Compiling memfd v0.6.6
+   Compiling derive-where v1.7.0
+   Compiling tracing-log v0.2.0
+   Compiling quick-xml v0.38.4
+   Compiling line-clipping v0.3.8
+   Compiling serial2 v0.2.39
+   Compiling wasmtime-internal-asm-macros v36.0.20
+   Compiling utf8parse v0.2.2
+   Compiling owo-colors v4.3.0
+   Compiling wasmtime-internal-slab v36.0.20
+   Compiling nu-ansi-term v0.50.3
+   Compiling cfg_aliases v0.2.1
+   Compiling take_mut v0.2.2
+   Compiling raw-window-handle v0.6.2
+   Compiling shell-words v1.1.1
+   Compiling glob v0.3.3
+   Compiling chrono-tz v0.10.4
+   Compiling humantime v2.4.0
+   Compiling rfd v0.15.4
+   Compiling object_store v0.12.5
+   Compiling portable-pty v0.9.0
+   Compiling ashpd v0.11.1
+   Compiling mongodb v3.10.2
+   Compiling nix v0.31.3
+   Compiling tracing-subscriber v0.3.23
+   Compiling cluaiz-media v0.2.0 (/home/Aryan/r112/src/engine/media)
+   Compiling onnx-engine v0.2.0 (/home/Aryan/r112/src/engine/onnx)
+   Compiling anstyle-parse v1.0.0
+   Compiling ratatui-widgets v0.3.2
+   Compiling ratatui-crossterm v0.1.2
+   Compiling cluaiz-security v0.2.0 (/home/Aryan/r112/src/security)
+   Compiling zstd v0.14.3
+   Compiling sqlx v0.8.6
+   Compiling phf v0.12.1
+   Compiling inotify-sys v0.1.8
+   Compiling axum-core v0.5.6
+   Compiling toml v0.5.11
+   Compiling async-stream-impl v0.3.6
+   Compiling axum-macros v0.5.1
+   Compiling urlencoding v2.1.3
+   Compiling eyre v0.6.12
+   Compiling matchit v0.8.4
+   Compiling rustix v0.38.44
+   Compiling color-spantrace v0.3.0
+   Compiling is_terminal_polyfill v1.70.2
+   Compiling anstyle v1.0.14
+   Compiling pollster v0.4.0
+   Compiling anstyle-query v1.1.5
+   Compiling colorchoice v1.0.5
+   Compiling pxfm v0.1.30
+   Compiling moxcms v0.8.1
+   Compiling anstream v1.0.0
+   Compiling axum v0.8.9
+   Compiling async-stream v0.3.6
+   Compiling winres v0.1.12
+   Compiling inotify v0.9.6
+   Compiling cluaiz-agents v0.2.0 (/home/Aryan/r112/src/agents)
+   Compiling tracing-error v0.2.1
+   Compiling png v0.18.1
+   Compiling addr2line v0.25.1
+   Compiling sysinfo v0.33.1
+   Compiling gethostname v1.1.0
+   Compiling linux-raw-sys v0.4.15
+   Compiling byteorder-lite v0.1.0
+   Compiling x11rb-protocol v0.13.2
+   Compiling indenter v0.3.4
+   Compiling rustc-demangle v0.1.27
+   Compiling unicode-linebreak v0.1.5
+   Compiling clap_lex v1.1.0
+   Compiling clap_builder v4.6.0
+   Compiling x11rb v0.13.2
+   Compiling textwrap v0.16.2
+   Compiling backtrace v0.3.76
+   Compiling image v0.25.10
+   Compiling cluaiz-automation v0.2.0 (/home/Aryan/r112/src/automation/core)
+   Compiling notify v6.1.1
+   Compiling cmd v0.2.0 (/home/Aryan/r112/src/cmd)
+   Compiling ratatui-textarea v0.9.3
+   Compiling ratatui v0.30.2
+   Compiling fuzzy-matcher v0.3.7
+   Compiling crossterm v0.25.0
+   Compiling fxhash v0.2.1
+   Compiling newline-converter v0.3.0
+   Compiling clap_derive v4.6.1
+   Compiling unicode-width v0.1.14
+   Compiling inquire v0.7.5
+   Compiling clap v4.6.1
+   Compiling cluaiz-terminal v0.2.0 (/home/Aryan/r112/src/terminal)
+   Compiling color-eyre v0.6.5
+   Compiling ctrlc v3.5.2
+   Compiling crossterm v0.28.1
+   Compiling arboard v3.7.0
+   Compiling colored v2.2.0
+warning: llama-engine@0.2.0: 🔩 Found local cached llama.cpp at "/home/Aryan/r112/src/engine/llama/llama.cpp"
+warning: llama-engine@0.2.0: In file included from /home/Aryan/r112/src/engine/llama/llama.cpp/common/jinja/parser.h:4,
+warning: llama-engine@0.2.0:                  from /home/Aryan/r112/src/engine/llama/llama.cpp/common/chat.h:7,
+warning: llama-engine@0.2.0:                  from src/ffi/chat_bridge.cpp:4:
+warning: llama-engine@0.2.0: /home/Aryan/r112/src/engine/llama/llama.cpp/common/jinja/runtime.h:797:20: warning: 'std::string jinja::render_string_parts(const value_string&)' defined but not used [-Wunused-function]
+warning: llama-engine@0.2.0:   797 | static std::string render_string_parts(const value_string & parts) {
+warning: llama-engine@0.2.0:       |                    ^~~~~~~~~~~~~~~~~~~
+warning: llama-engine@0.2.0: In file included from /home/Aryan/r112/src/engine/llama/llama.cpp/common/jinja/parser.h:3:
+warning: llama-engine@0.2.0: /home/Aryan/r112/src/engine/llama/llama.cpp/common/jinja/lexer.h:49:20: warning: 'std::string jinja::type_to_string(token::type)' defined but not used [-Wunused-function]
+warning: llama-engine@0.2.0:    49 | static std::string type_to_string(token::type t) {
+warning: llama-engine@0.2.0:       |                    ^~~~~~~~~~~~~~
+warning: llama-engine@0.2.0: 🧿 [Llama-Engine] Industrial CMake Build Complete.
+   Compiling cluaiz-runtime v0.2.0 (/home/Aryan/r112/src/engine/runtime)
+   Compiling cluaiz-api v0.2.0 (/home/Aryan/r112/src/api)
+   Compiling cluaiz-automation-host v0.2.0 (/home/Aryan/r112/src/automation/host)
+warning: variable does not need to be mutable
+   --> cmd/src/core/bootstrapper.rs:101:17
+    |
+101 |             let mut res = std::fs::copy(src, dest);
+    |                 ----^^^
+    |                 |
+    |                 help: remove this `mut`
+    |
+    = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `e`
+   --> cmd/src/core/bootstrapper.rs:102:24
+    |
+102 |             if let Err(ref e) = res {
+    |                        ^^^^^ help: if this is intentional, prefix it with an underscore: `_e`
+    |
+    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: `cmd` (bin "cluaiz") generated 2 warnings (run `cargo fix --bin "cluaiz" -p cmd` to apply 2 suggestions)
+warning: unused dependency `winres`
+  --> cmd/Cargo.toml:55:1
+   |
+55 | winres = "0.1"
+   | ^^^^^^^^^^^^^^
+   |
+   = note: `cargo::unused_dependencies` is set to `warn` by default
+help: consider removing the dependency on `winres`
+warning: `cmd` (manifest) generated 1 warning
+    Finished `release` profile [optimized] target(s) in 17m 13s
+	Command being timed: "cargo build -p cmd --release --no-default-features"
+	User time (seconds): 3406.46
+	System time (seconds): 141.63
+	Percent of CPU this job got: 343%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 17:13.44
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 2577708
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 15048
+	Minor (reclaiming a frame) page faults: 32245427
+	Voluntary context switches: 55010
+	Involuntary context switches: 66327
+	Swaps: 0
+	File system inputs: 3144504
+	File system outputs: 4199624
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
+exit 0
+   Compiling cluaiz-core v0.2.0 (/home/Aryan/r112/src/engine/core)
+   Compiling ort-sys v2.0.0-rc.15
+warning: llama-engine@0.2.0: 🔩 Found local cached llama.cpp at "/home/Aryan/r112/src/engine/llama/llama.cpp"
+warning: llama-engine@0.2.0: In file included from /home/Aryan/r112/src/engine/llama/llama.cpp/common/jinja/parser.h:4,
+warning: llama-engine@0.2.0:                  from /home/Aryan/r112/src/engine/llama/llama.cpp/common/chat.h:7,
+warning: llama-engine@0.2.0:                  from src/ffi/chat_bridge.cpp:4:
+warning: llama-engine@0.2.0: /home/Aryan/r112/src/engine/llama/llama.cpp/common/jinja/runtime.h:797:20: warning: 'std::string jinja::render_string_parts(const value_string&)' defined but not used [-Wunused-function]
+warning: llama-engine@0.2.0:   797 | static std::string render_string_parts(const value_string & parts) {
+warning: llama-engine@0.2.0:       |                    ^~~~~~~~~~~~~~~~~~~
+warning: llama-engine@0.2.0: In file included from /home/Aryan/r112/src/engine/llama/llama.cpp/common/jinja/parser.h:3:
+warning: llama-engine@0.2.0: /home/Aryan/r112/src/engine/llama/llama.cpp/common/jinja/lexer.h:49:20: warning: 'std::string jinja::type_to_string(token::type)' defined but not used [-Wunused-function]
+warning: llama-engine@0.2.0:    49 | static std::string type_to_string(token::type t) {
+warning: llama-engine@0.2.0:       |                    ^~~~~~~~~~~~~~
+warning: llama-engine@0.2.0: 🧿 [Llama-Engine] Industrial CMake Build Complete.
+   Compiling ort v2.0.0-rc.15
+   Compiling cluaiz-hw v0.2.0 (/home/Aryan/r112/src/engine/hardware)
+   Compiling cluaiz-media v0.2.0 (/home/Aryan/r112/src/engine/media)
+   Compiling cluaiz-models v0.2.0 (/home/Aryan/r112/src/engine/models)
+   Compiling onnx-engine v0.2.0 (/home/Aryan/r112/src/engine/onnx)
+   Compiling cluaiz-plan v0.2.0 (/home/Aryan/r112/src/engine/plan)
+   Compiling llama-engine v0.2.0 (/home/Aryan/r112/src/engine/llama)
+   Compiling cluaiz-security v0.2.0 (/home/Aryan/r112/src/security)
+   Compiling cluaiz-agents v0.2.0 (/home/Aryan/r112/src/agents)
+   Compiling cluaiz-runtime v0.2.0 (/home/Aryan/r112/src/engine/runtime)
+   Compiling cluaiz-api v0.2.0 (/home/Aryan/r112/src/api)
+   Compiling cluaiz-automation-host v0.2.0 (/home/Aryan/r112/src/automation/host)
+   Compiling cmd v0.2.0 (/home/Aryan/r112/src/cmd)
+warning: variable does not need to be mutable
+   --> cmd/src/core/bootstrapper.rs:101:17
+    |
+101 |             let mut res = std::fs::copy(src, dest);
+    |                 ----^^^
+    |                 |
+    |                 help: remove this `mut`
+    |
+    = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `e`
+   --> cmd/src/core/bootstrapper.rs:102:24
+    |
+102 |             if let Err(ref e) = res {
+    |                        ^^^^^ help: if this is intentional, prefix it with an underscore: `_e`
+    |
+    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: `cmd` (bin "cluaiz") generated 2 warnings (run `cargo fix --bin "cluaiz" -p cmd` to apply 2 suggestions)
+warning: unused dependency `winres`
+  --> cmd/Cargo.toml:55:1
+   |
+55 | winres = "0.1"
+   | ^^^^^^^^^^^^^^
+   |
+   = note: `cargo::unused_dependencies` is set to `warn` by default
+help: consider removing the dependency on `winres`
+warning: `cmd` (manifest) generated 1 warning
+    Finished `release` profile [optimized] target(s) in 6m 56s
+exit 0 (rebuilt new)

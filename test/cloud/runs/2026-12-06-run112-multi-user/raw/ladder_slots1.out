@@ -1,0 +1,20 @@
+{"users": 1, "round": 1, "requests": 1, "errors": 0, "total_tps": 39.1, "user_tps_p50": 39.1, "ttft_p50_s": 0.029, "ttft_p95_s": 0.029, "tokens": 94, "wall_s": 2.41, "first_error": null}
+{"users": 1, "round": 2, "requests": 1, "errors": 0, "total_tps": 37.2, "user_tps_p50": 38.9, "ttft_p50_s": 0.149, "ttft_p95_s": 0.149, "tokens": 103, "wall_s": 2.77, "first_error": null}
+{"users": 1, "round": 3, "requests": 1, "errors": 0, "total_tps": 35.2, "user_tps_p50": 37.1, "ttft_p50_s": 0.164, "ttft_p95_s": 0.164, "tokens": 94, "wall_s": 2.67, "first_error": null}
+{"level": 1, "rounds": 3, "total_tps": 37.2, "user_tps_p50": 38.9, "ttft_p50_s": 0.149, "ttft_p95_s": 0.149, "errors": 0, "requests": 3}
+{"users": 4, "round": 1, "requests": 4, "errors": 0, "total_tps": 36.0, "user_tps_p50": 38.7, "ttft_p50_s": 4.235, "ttft_p95_s": 5.551, "tokens": 248, "wall_s": 6.89, "first_error": null}
+{"users": 4, "round": 2, "requests": 4, "errors": 0, "total_tps": 36.3, "user_tps_p50": 37.9, "ttft_p50_s": 5.168, "ttft_p95_s": 7.915, "tokens": 362, "wall_s": 9.97, "first_error": null}
+{"users": 4, "round": 3, "requests": 4, "errors": 0, "total_tps": 35.4, "user_tps_p50": 37.9, "ttft_p50_s": 4.439, "ttft_p95_s": 6.724, "tokens": 284, "wall_s": 8.01, "first_error": null}
+{"level": 4, "rounds": 3, "total_tps": 36.0, "user_tps_p50": 37.9, "ttft_p50_s": 4.439, "ttft_p95_s": 6.724, "errors": 0, "requests": 12}
+{"users": 10, "round": 1, "requests": 10, "errors": 0, "total_tps": 36.8, "user_tps_p50": 38.7, "ttft_p50_s": 7.345, "ttft_p95_s": 17.53, "tokens": 724, "wall_s": 19.69, "first_error": null}
+{"users": 10, "round": 2, "requests": 10, "errors": 0, "total_tps": 36.2, "user_tps_p50": 38.0, "ttft_p50_s": 9.821, "ttft_p95_s": 19.974, "tokens": 819, "wall_s": 22.62, "first_error": null}
+{"users": 10, "round": 3, "requests": 10, "errors": 0, "total_tps": 36.0, "user_tps_p50": 38.3, "ttft_p50_s": 6.882, "ttft_p95_s": 18.585, "tokens": 727, "wall_s": 20.2, "first_error": null}
+{"level": 10, "rounds": 3, "total_tps": 36.2, "user_tps_p50": 38.3, "ttft_p50_s": 7.345, "ttft_p95_s": 18.585, "errors": 0, "requests": 30}
+{"users": 50, "round": 1, "requests": 50, "errors": 0, "total_tps": 32.0, "user_tps_p50": 37.9, "ttft_p50_s": 60.2, "ttft_p95_s": 111.671, "tokens": 3770, "wall_s": 117.97, "first_error": null}
+{"users": 50, "round": 2, "requests": 50, "errors": 0, "total_tps": 35.4, "user_tps_p50": 37.6, "ttft_p50_s": 55.78, "ttft_p95_s": 108.071, "tokens": 4076, "wall_s": 115.05, "first_error": null}
+{"users": 50, "round": 3, "requests": 50, "errors": 0, "total_tps": 35.7, "user_tps_p50": 37.9, "ttft_p50_s": 53.169, "ttft_p95_s": 105.132, "tokens": 3953, "wall_s": 110.6, "first_error": null}
+{"level": 50, "rounds": 3, "total_tps": 35.4, "user_tps_p50": 37.9, "ttft_p50_s": 55.78, "ttft_p95_s": 108.071, "errors": 0, "requests": 150}
+{"users": 100, "round": 1, "requests": 100, "errors": 0, "total_tps": 36.0, "user_tps_p50": 38.0, "ttft_p50_s": 103.874, "ttft_p95_s": 197.348, "tokens": 7586, "wall_s": 211.0, "first_error": null}
+{"users": 100, "round": 2, "requests": 100, "errors": 0, "total_tps": 36.0, "user_tps_p50": 38.2, "ttft_p50_s": 112.448, "ttft_p95_s": 205.707, "tokens": 7881, "wall_s": 218.74, "first_error": null}
+{"users": 100, "round": 3, "requests": 100, "errors": 0, "total_tps": 36.6, "user_tps_p50": 38.8, "ttft_p50_s": 106.856, "ttft_p95_s": 202.546, "tokens": 7963, "wall_s": 217.33, "first_error": null}
+{"level": 100, "rounds": 3, "total_tps": 36.0, "user_tps_p50": 38.2, "ttft_p50_s": 106.856, "ttft_p95_s": 202.546, "errors": 0, "requests": 300}
