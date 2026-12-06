@@ -14,6 +14,8 @@ use llama_engine::{
 use std::sync::Arc;
 use tokio::sync::{mpsc, Mutex};
 
+#[path = "batch_host.rs"]
+mod batch_host;
 #[path = "media_generation.rs"]
 mod media_generation;
 #[path = "native_load.rs"]
@@ -128,6 +130,11 @@ pub struct EngineHost {
     /// hash -> tokens; earlier messages come back every turn). Cleared under the write lock before
     /// the session is dropped, so no count runs on a freed model.
     vocab: Arc<std::sync::RwLock<Option<TokenCounter>>>,
+    /// Text requests waiting for a slot of the shared steps (`batch_host`), and the gate for work that
+    /// needs the model alone
+    batch: Arc<llama_engine::native::batch::Queue>,
+    /// Slots of the loaded model (`serving.slots` at its load); 1 when none is loaded
+    slots: Arc<std::sync::atomic::AtomicU32>,
 }
 
 /// Token counting for the loaded model
@@ -179,6 +186,8 @@ impl EngineHost {
             thinking_tags_cache: Arc::new(Mutex::new(None)),
             plan_report: Arc::new(Mutex::new(None)),
             vocab: Arc::new(std::sync::RwLock::new(None)),
+            batch: Arc::new(Default::default()),
+            slots: Arc::new(std::sync::atomic::AtomicU32::new(1)),
         }
     }
 
@@ -702,6 +711,7 @@ impl EngineHost {
         let session = NativeSession::new(llama)?;
         *self.vocab.write().unwrap_or_else(|e| e.into_inner()) =
             Some(TokenCounter { vocab: session.vocab(), counted: Default::default() });
+        self.slots.store(session.slots(), std::sync::atomic::Ordering::Release);
         *llama_guard = Some(session);
 
         let mut path_guard = self.active_model_path.lock().await;
@@ -756,6 +766,23 @@ impl EngineHost {
     }
 
     async fn unload_model_inner(&self) {
+        // Running shared-step requests finish first; none starts until the model is gone
+        let _gate = self.exclusive().await;
+        self.unload_model_alone().await;
+        self.slots.store(1, std::sync::atomic::Ordering::Release);
+    }
+
+    /// Waits until no shared-step request runs and keeps new ones out while the gate lives (`batch_host`)
+    async fn exclusive(&self) -> Option<batch_host::Gate> {
+        let shared = self.batch_shared();
+        tokio::task::spawn_blocking(move || batch_host::Gate::take(shared)).await.ok()
+    }
+
+    fn batch_shared(&self) -> batch_host::Shared {
+        batch_host::Shared { session: self.active_session.clone(), dna: self.dna.clone(), queue: self.batch.clone(), slots: self.slots.clone() }
+    }
+
+    async fn unload_model_alone(&self) {
         let started = std::time::Instant::now();
         let mut llama_guard = self.active_session.lock().await;
         let was_loaded = llama_guard.is_some();
@@ -846,7 +873,17 @@ impl EngineHost {
         cancel: Option<Arc<std::sync::atomic::AtomicBool>>,
         skip: Option<Arc<std::sync::atomic::AtomicBool>>,
     ) -> HostResponse {
+        // More than one slot: a text request shares the model's steps with others (`batch_host`).
+        // Media and continuations run alone, after the running requests (`Queue::exclusive`).
+        let shared_steps = self.slots.load(std::sync::atomic::Ordering::Acquire) > 1;
+        let request = match request {
+            GenerationRequest::Text { prompt, expected_key, media_lease, .. } if shared_steps && !prompt.starts_with("[PIVOT_CONTINUE]") => {
+                return self.dispatch_shared(prompt, expected_key, media_lease, max_tokens, cancel, skip).await;
+            }
+            other => other,
+        };
         let (tx, rx) = mpsc::channel::<String>(128);
+        let shared = shared_steps.then(|| self.batch_shared());
 
         let llama_arc = self.active_session.clone();
         let path_arc = self.active_model_path.clone();
@@ -861,6 +898,8 @@ impl EngineHost {
         let plan_arc = self.current_plan.clone();
 
         tokio::task::spawn_blocking(move || {
+            // With slots, this request runs alone: after the shared-step requests, before new ones
+            let _gate = shared.map(batch_host::Gate::take);
             let mut llama_guard = llama_arc.blocking_lock();
             if let Some(ref mut llama) = *llama_guard {
                 let dna_guard = dna_arc.blocking_lock();
@@ -1026,8 +1065,42 @@ impl EngineHost {
             } else {
                 let _ = tx.blocking_send(error_token("No model loaded in EngineHost"));
             }
+            // The session lock goes before the gate opens for the scheduler
+            drop(llama_guard);
         });
 
+        HostResponse::TokenStream(rx)
+    }
+
+    /// A text request for the shared steps: checked like one that runs alone, then queued for a slot
+    async fn dispatch_shared(
+        &self,
+        prompt: String,
+        expected_key: Option<String>,
+        media_lease: Option<crate::media_admission::MediaLease>,
+        max_tokens: usize,
+        cancel: Option<Arc<std::sync::atomic::AtomicBool>>,
+        skip: Option<Arc<std::sync::atomic::AtomicBool>>,
+    ) -> HostResponse {
+        let (tx, rx) = mpsc::channel::<String>(128);
+        let cancel = cancel.unwrap_or_default();
+        let changed = match &expected_key {
+            Some(key) => self.active_fingerprint.lock().await.as_deref() != Some(key.as_str()),
+            None => false,
+        };
+        if changed || cancel.load(std::sync::atomic::Ordering::Acquire) {
+            let message = if changed { "Model/configuration changed before execution; retry" } else { "Request cancelled before execution" };
+            let _ = tx.send(error_token(message)).await;
+            return HostResponse::TokenStream(rx);
+        }
+        // The first slot's KV is the shared steps' now: the token list and saved-KV owner of a request
+        // alone no longer describe it
+        self.last_prefilled_tokens.lock().await.clear();
+        *self.memory_owner.lock().await = None;
+        let reports = batch_host::Reports { timings: self.last_timings.clone(), thinking: self.last_thinking.clone(), context: self.last_context.clone() };
+        let keep = media_lease.map(|lease| Box::new(lease) as Box<dyn std::any::Any + Send>);
+        let job = batch_host::text_job(prompt, max_tokens, cancel, skip, tx, reports, keep);
+        batch_host::submit(&self.batch_shared(), job);
         HostResponse::TokenStream(rx)
     }
 
@@ -1178,7 +1251,9 @@ impl EngineHost {
         let llama_arc = self.active_session.clone();
         let tokens_arc = self.last_prefilled_tokens.clone();
         let owner_arc = self.memory_owner.clone();
-        tokio::task::spawn_blocking(move || {
+        // The benchmark clears the whole KV: the shared-step requests finish first
+        let gate = self.exclusive().await;
+        let result = tokio::task::spawn_blocking(move || {
             let mut guard = llama_arc.blocking_lock();
             let llama = guard
                 .as_mut()
@@ -1187,7 +1262,9 @@ impl EngineHost {
             *owner_arc.blocking_lock() = None;
             llama.bench(n_prompt, n_gen, reps)
         })
-        .await?
+        .await;
+        drop(gate);
+        result?
     }
 }
 

@@ -1,5 +1,6 @@
-//! Who generates next on the loaded model. The model answers one chat turn at a time; turns that
-//! arrive meanwhile wait in a queue per organisation, and the next turn is taken from the
+//! Who generates next on the loaded model. The model answers as many chat turns at once as it has
+//! slots (`serving.slots`, default 1: one turn at a time; with more, the turns share the model's steps,
+//! `engine/runtime/src/batch_host.rs`); turns that arrive meanwhile wait in a queue per organisation, and the next turn is taken from the
 //! organisations in turn (round robin), first come first served inside one. So one organisation
 //! with many requests does not hold back another's single request for longer than one turn.
 //!
@@ -21,7 +22,8 @@ pub struct Admission {
 
 #[derive(Default)]
 struct State {
-    running: bool,
+    /// Turns that hold a slot now
+    running: usize,
     /// Organisation → waiting turns, oldest first
     waiting: HashMap<String, VecDeque<(u64, oneshot::Sender<()>)>>,
     /// Organisations in the order they are served next
@@ -65,9 +67,12 @@ pub struct Turn {
 impl Drop for Turn {
     fn drop(&mut self) {
         let mut state = self.admission.state.lock().unwrap_or_else(|e| e.into_inner());
+        // The slot goes to the next waiting turn, else it is free
         if !state.pass_on() {
-            state.running = false;
-            state.running_org = None;
+            state.running = state.running.saturating_sub(1);
+            if state.running == 0 {
+                state.running_org = None;
+            }
         }
     }
 }
@@ -87,11 +92,18 @@ pub struct Limits {
     pub max_queued: usize,
     pub per_org_max_queued: usize,
     pub timeout: Duration,
+    /// Turns that may run at once (the slots)
+    pub capacity: usize,
 }
 
 impl From<&cluaiz_core::ServingSettings> for Limits {
     fn from(s: &cluaiz_core::ServingSettings) -> Self {
-        Self { max_queued: s.max_queued, per_org_max_queued: s.per_org_max_queued, timeout: Duration::from_secs(s.queue_timeout_seconds) }
+        Self {
+            max_queued: s.max_queued,
+            per_org_max_queued: s.per_org_max_queued,
+            timeout: Duration::from_secs(s.queue_timeout_seconds),
+            capacity: s.slots.max(1) as usize,
+        }
     }
 }
 
@@ -100,8 +112,8 @@ impl Admission {
     pub async fn enter(&'static self, org: &str, limits: Limits) -> Result<Turn, Busy> {
         let (id, rx) = {
             let mut state = self.state.lock().unwrap_or_else(|e| e.into_inner());
-            if !state.running && state.queued() == 0 {
-                state.running = true;
+            if state.running < limits.capacity.max(1) && state.queued() == 0 {
+                state.running += 1;
                 state.running_org = Some(org.to_string());
                 return Ok(Turn { admission: self });
             }
@@ -159,7 +171,7 @@ mod tests {
     use std::sync::Arc;
 
     fn limits(max: usize, per_org: usize, ms: u64) -> Limits {
-        Limits { max_queued: max, per_org_max_queued: per_org, timeout: Duration::from_millis(ms) }
+        Limits { max_queued: max, per_org_max_queued: per_org, timeout: Duration::from_millis(ms), capacity: 1 }
     }
 
     fn leak() -> &'static Admission {
@@ -247,5 +259,20 @@ mod tests {
         tokio::time::sleep(Duration::from_millis(20)).await;
         assert_eq!(a.enter("x", limits(10, 1, 50)).await.err(), Some(Busy::Full));
         assert_eq!(a.enter("y", limits(10, 1, 50)).await.err(), Some(Busy::Waited), "y may queue (and here times out)");
+    }
+
+    #[tokio::test]
+    async fn as_many_turns_run_as_the_model_has_slots() {
+        let a = leak();
+        let two = Limits { capacity: 2, ..limits(10, 0, 50) };
+        let first = a.enter("org_a", two).await.unwrap();
+        let _second = a.enter("org_b", two).await.unwrap();
+        // The third waits for a slot and gets it when one ends
+        let waiting = tokio::spawn(async move { a.enter("org_c", Limits { capacity: 2, ..limits(10, 0, 5_000) }).await.is_ok() });
+        tokio::time::sleep(Duration::from_millis(10)).await;
+        assert_eq!(a.queued(), 1);
+        drop(first);
+        assert!(waiting.await.unwrap());
+        assert_eq!(a.queued(), 0);
     }
 }

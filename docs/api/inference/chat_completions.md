@@ -365,8 +365,8 @@ flowchart LR
 
 ## Many requests at once
 
-The loaded model answers one chat turn at a time (an agent the model runs with `agent_run` is part of
-its turn). Turns that arrive meanwhile wait in a queue per organisation (the organisation of the
+The loaded model answers as many chat turns at once as `serving.slots` (default 1; an agent the model runs
+with `agent_run` is part of its turn). Turns that arrive meanwhile wait in a queue per organisation (the organisation of the
 request's `session_id`); the next turn is taken from the organisations in turn, first come first served
 inside one, so a single request of one organisation waits at most one turn behind another
 organisation's many. A turn that cannot wait gets HTTP 429 with `code: "busy"` and `Retry-After`:
@@ -376,7 +376,7 @@ organisation's many. A turn that cannot wait gets HTTP 429 with `code: "busy"` a
 | `max_queued` | `64` | Turns that may wait at once |
 | `per_org_max_queued` | `16` | Turns of one organisation that may wait at once (0: no own limit) |
 | `queue_timeout_seconds` | `60` | Longest wait before `busy` |
-| `slots` | `1` | KV sequences the loaded model's context holds (llama-server `--parallel`), 1 to 256; read when a model loads |
+| `slots` | `1` | Turns answered at once on the loaded model (llama-server `--parallel`): each gets its own KV sequence and they share one decode per step; 1 to 256, read when a model loads. With more than 1, image and audio requests run alone between them and a session's saved KV is not used |
 | `ctx_per_slot` | `0` | Context tokens of each slot; 0: the slots share the planned context; read when a model loads |
 
 A provider's model (`<provider>/<model>`) does not queue: it does not use the local model.
