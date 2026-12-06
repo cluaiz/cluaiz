@@ -44,6 +44,9 @@ it; the change comes with the fork update.
   (`cluaiz-32gb`); the local laptop GPU runs above are of the old code only.
 - At HEAD (fork b13004): the Linux CPU build failed to link (`common_peg_parser_builder::token`,
   `jinja::string::all_parts_are_input` undefined), so this run used the commit before the fork update.
+  Correction (run 109, 2026-12-06): that failure came from a stale target folder on the VM. HEAD with
+  fork b13004 built and linked on Linux from a clean folder in run 109 (first pass; the kept
+  `2026-12-06-run109-tool-parse/results/build_a.out` is a later build in the same folder, exit 0).
 
 ## Rerun
 

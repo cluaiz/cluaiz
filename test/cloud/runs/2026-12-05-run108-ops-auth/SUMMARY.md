@@ -2,7 +2,7 @@
 
 GCP `e2-standard-8` (8 vCPU, 32 GB), Ubuntu 24.04, release CPU build (`--no-default-features`) of the
 working tree over commit 3fe21415 with the stream split (run 106) and llama.cpp fork 96b0cfb2 (the fork
-update a1041d66 does not link on Linux, see run 106). Servers on the VM: Postgres 16, MariaDB 10.11,
+update a1041d66 failed to link on that VM, see run 106; run 109 found the cause was a stale target folder). Servers on the VM: Postgres 16, MariaDB 10.11,
 MongoDB 8, moto (S3). Isolated homes under `/tmp/cluaiz-run108`, ports 8011 and 8012. Chat model:
 Qwen3-0.6B Q4_K_M. Three passes; each pass fixed what the one before found.
 
