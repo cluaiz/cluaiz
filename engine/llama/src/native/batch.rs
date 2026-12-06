@@ -113,6 +113,12 @@ impl Queue {
         Next::Jobs(state.jobs.drain(..n).collect())
     }
 
+    /// No scheduler runs and no request waits: a request may run alone without holding anyone back
+    pub fn idle(&self) -> bool {
+        let state = self.lock();
+        !state.serving && state.jobs.is_empty()
+    }
+
     /// Requests waiting for a slot
     pub fn waiting(&self) -> usize {
         self.lock().jobs.len()

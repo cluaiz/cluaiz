@@ -135,6 +135,8 @@ pub struct EngineHost {
     batch: Arc<llama_engine::native::batch::Queue>,
     /// Slots of the loaded model (`serving.slots` at its load); 1 when none is loaded
     slots: Arc<std::sync::atomic::AtomicU32>,
+    /// The loaded model drafts with MTP
+    mtp: Arc<std::sync::atomic::AtomicBool>,
 }
 
 /// Token counting for the loaded model
@@ -188,6 +190,7 @@ impl EngineHost {
             vocab: Arc::new(std::sync::RwLock::new(None)),
             batch: Arc::new(Default::default()),
             slots: Arc::new(std::sync::atomic::AtomicU32::new(1)),
+            mtp: Arc::new(std::sync::atomic::AtomicBool::new(false)),
         }
     }
 
@@ -712,6 +715,7 @@ impl EngineHost {
         *self.vocab.write().unwrap_or_else(|e| e.into_inner()) =
             Some(TokenCounter { vocab: session.vocab(), counted: Default::default() });
         self.slots.store(session.slots(), std::sync::atomic::Ordering::Release);
+        self.mtp.store(session.has_mtp(), std::sync::atomic::Ordering::Release);
         *llama_guard = Some(session);
 
         let mut path_guard = self.active_model_path.lock().await;
@@ -770,6 +774,7 @@ impl EngineHost {
         let _gate = self.exclusive().await;
         self.unload_model_alone().await;
         self.slots.store(1, std::sync::atomic::Ordering::Release);
+        self.mtp.store(false, std::sync::atomic::Ordering::Release);
     }
 
     /// Waits until no shared-step request runs and keeps new ones out while the gate lives (`batch_host`)
@@ -874,10 +879,13 @@ impl EngineHost {
         skip: Option<Arc<std::sync::atomic::AtomicBool>>,
     ) -> HostResponse {
         // More than one slot: a text request shares the model's steps with others (`batch_host`).
-        // Media and continuations run alone, after the running requests (`Queue::exclusive`).
+        // Media and continuations run alone, after the running requests (`Queue::exclusive`). So does a
+        // request on an MTP model while nobody else runs or waits: MTP's drafter follows one sequence,
+        // and one user keeps its speed; with others present it shares the steps without drafting.
         let shared_steps = self.slots.load(std::sync::atomic::Ordering::Acquire) > 1;
+        let mtp_alone = self.mtp.load(std::sync::atomic::Ordering::Acquire) && self.batch.idle();
         let request = match request {
-            GenerationRequest::Text { prompt, expected_key, media_lease, .. } if shared_steps && !prompt.starts_with("[PIVOT_CONTINUE]") => {
+            GenerationRequest::Text { prompt, expected_key, media_lease, .. } if shared_steps && !mtp_alone && !prompt.starts_with("[PIVOT_CONTINUE]") => {
                 return self.dispatch_shared(prompt, expected_key, media_lease, max_tokens, cancel, skip).await;
             }
             other => other,

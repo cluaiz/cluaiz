@@ -709,6 +709,12 @@ The base for serving several users from one loaded model, as llama-server's `--p
   and the benchmark run alone after the running requests (`Queue::exclusive`), because they follow or clear one
   sequence. Each request's timings are its own wall clock (prompt and generation); llama.cpp's counters cover
   every slot of a step.
+- **MTP and media run alone.** On a model that drafts with MTP, a text request runs alone (old path, slot 0,
+  with MTP) when no other request runs or waits (`Queue::idle`); with others present it shares the steps without
+  drafting. Media requests always run alone between shared steps. Tested (laptop CPU, Qwen3.5-2B-MTP,
+  `serving.slots` 4, `CLUAIZ_MTP=on`): one request alone drafted 192 and kept 126 guesses, and its text was the
+  same as the one-slot golden case `mtp`; three requests at once all answered. Not chosen: one drafter per slot
+  (a draft context per slot).
 - **Answers in a step are not bit-identical to the same answer alone.** The matrix sizes change with the number
   of slots in a step, so floating-point sums differ and greedy decoding can pick another token after a few
   lines (CPU smoke below: four identical prompts at once gave answers equal in their first line). llama-server
@@ -740,7 +746,7 @@ The base for serving several users from one loaded model, as llama-server's `--p
 | Prompts in the step's batch | a new request's prompt runs in its own decodes; the other slots wait for it | prompt chunks mixed into the step's batch, as llama-server does |
 | Memory planning | the planner sizes the KV for the planned context; `ctx_per_slot` times the slots can be larger | count the slots in the plan |
 | Load on a GPU | CPU smoke only (below) | the L4 ladder of 1 to 100 users |
-| MTP and media in every slot | first slot only | a drafter state and a media layout per slot |
+| MTP and media in every slot | they run alone (MTP only when nobody else runs or waits) | a drafter state and a media layout per slot |
 | Stop per slot | `interrupt_signal` stops whatever runs on the model | a stop flag per slot, with the scheduler |
 
 ## Where the open items are

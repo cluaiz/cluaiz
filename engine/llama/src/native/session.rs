@@ -112,6 +112,11 @@ impl NativeSession {
         super::templater::extract_thinking_tags_native(self.llama.model_ptr, template)
     }
 
+    /// The model drafts with MTP (its drafter follows one sequence: such requests run alone)
+    pub fn has_mtp(&self) -> bool {
+        self.llama.mtp.is_some()
+    }
+
     /// Slots (KV sequences) of the loaded context (`serving.slots` at load)
     pub fn slots(&self) -> u32 {
         self.llama.n_slots
