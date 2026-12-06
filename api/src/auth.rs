@@ -170,11 +170,17 @@ pub async fn auth_middleware(
         client.log(&settings, "app", "app_denied");
         return Err(guard::refuse(StatusCode::FORBIDDEN, "app_access_off", "The Engine setting auth.app_access is off: the App may not connect"));
     }
-    if let Some(refused) = guard::failed_blocked(&settings, &client) {
-        return Err(refused);
+    let bearer_token = extract_bearer_token(&req);
+    // An address over its wrong-key limit is refused before any key is checked, so a guess in that
+    // time cannot succeed. The owner's session token still passes: it is a local secret, and an
+    // attacker on the same address must not lock the owner out.
+    let is_session = bearer_token.as_deref().is_some_and(|t| constant_time_compare(t, &state.session_token));
+    if !is_session {
+        if let Some(refused) = guard::failed_blocked(&settings, &client) {
+            return Err(refused);
+        }
     }
 
-    let bearer_token = extract_bearer_token(&req);
     let mut window = None;
     let (mut is_authenticated, auth_enforced, mut caller) = {
         let schema = state.permission_schema.read().await;

@@ -931,6 +931,34 @@
   "metadata": true
  },
  {
+  "title": "security.access",
+  "description": "Access log lines (time, key or unknown, client address, user agent, route, result), newest first, with filters; never a key or a body",
+  "kind": "docs",
+  "path": "docs/api/cep/system/security/security.access.md",
+  "metadata": true
+ },
+ {
+  "title": "security.alerts",
+  "description": "Security alerts (ratelimited, badkeyburst, newip, expiressoon), newest first; each is also the event security.alert",
+  "kind": "docs",
+  "path": "docs/api/cep/system/security/security.alerts.md",
+  "metadata": true
+ },
+ {
+  "title": "security.alertsread",
+  "description": "Marks security alerts read (all when ids is empty)",
+  "kind": "docs",
+  "path": "docs/api/cep/system/security/security.alerts_read.md",
+  "metadata": true
+ },
+ {
+  "title": "security.summary",
+  "description": "Per key and per client address: requests, denials, counts per result and last seen; an address that never signed in with a valid key is known: false",
+  "kind": "docs",
+  "path": "docs/api/cep/system/security/security.summary.md",
+  "metadata": true
+ },
+ {
   "title": "storage.clean",
   "description": "Removes cached temporary media",
   "kind": "docs",
@@ -1117,6 +1145,20 @@
   "description": "Removes an API key (by position, name, key or hint); with none left, API authentication turns off (as before)",
   "kind": "docs",
   "path": "docs/api/cep/system/tokens/tokens.revoke.md",
+  "metadata": true
+ },
+ {
+  "title": "tokens.rotate",
+  "description": "Replaces a key with a new one under the same name and rules; the old key stops working at once. The new key is in this reply",
+  "kind": "docs",
+  "path": "docs/api/cep/system/tokens/tokens.rotate.md",
+  "metadata": true
+ },
+ {
+  "title": "tokens.show",
+  "description": "The full key of a key stored plain (auth.keystorage = plain); a hashed key cannot be shown. Audited",
+  "kind": "docs",
+  "path": "docs/api/cep/system/tokens/tokens.show.md",
   "metadata": true
  },
  {

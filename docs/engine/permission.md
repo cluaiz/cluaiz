@@ -97,7 +97,7 @@ make it with `tokens.create`.
 | `auth.key_storage` | `plain` | `plain` keeps each key in `permission.json`, so `tokens.show` can show it again. `hash` keeps only its SHA-256 and a hint (`sk-cluaiz-…9a1f`); the key is shown once, in the `tokens.create` or `tokens.rotate` reply |
 | `auth.rate_limit.enabled` | `false` | Turns on `limits` for keys without their own limits, and `failed_auth_per_minute` |
 | `auth.rate_limit.limits` | `[{"max_requests": 60, "window_seconds": 60}]` | At most `max_requests` per window of `window_seconds`. Several at once work, for example per minute and per day |
-| `auth.rate_limit.failed_auth_per_minute` | `20` | Wrong keys one client address may send per minute; more get HTTP 429 `too_many_failed_auth` |
+| `auth.rate_limit.failed_auth_per_minute` | `20` | Wrong keys one client address may send per minute; more get HTTP 429 `too_many_failed_auth`, and every API key from that address is refused until the minute ends; the owner's session token still passes |
 | `auth.access_log` | `denials` | `denials`, `all` or `off`: what goes into `access.jsonl` in the Cluaiz home |
 | `auth.alert_bad_keys_per_minute` | `10` | Wrong keys from one address in one minute that raise a `bad_key_burst` alert |
 | `auth.alert_expiry_days` | `7` | A key used within this many days of its expiry raises an `expires_soon` alert |
