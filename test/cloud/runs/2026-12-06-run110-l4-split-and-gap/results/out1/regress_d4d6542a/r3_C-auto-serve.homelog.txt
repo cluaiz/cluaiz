@@ -1,0 +1,11 @@
+║   • llama.cpp       : n_gpu_layers = -1 | n_cpu_moe = 48 | n_ctx = 16384 | KV Kv16 | offload_kqv = 1 | op_offload = 1
+2026-12-06T07:30:00.300885Z  INFO 📊 [Native-Llama] FFI Parameters: n_gpu_layers = -1, load_mode = 1, n_threads = 4, n_threads_batch = 4
+2026-12-06T07:31:29.506643Z DEBUG [llama.cpp] impl:      CUDA0 MoE cache size =  4544.65 MiB for 16740.00 MiB of host experts, 80% of the misses on the CPU
+2026-12-06T07:31:51.780959Z DEBUG [llama.cpp] llama_cluaiz_moe_prefetch: on, at most 4547 MiB per MoE cache upload
+2026-12-06T07:31:51.924867Z DEBUG [llama.cpp] llama_cluaiz_moe_prefetch: first prefetch: 246 ranges, 245016 KiB
+2026-12-06T07:32:34.102245Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 27 tokens in 17284 ms (1.56 t/s) | generation 160 tokens in 24786 ms (6.46 t/s)
+2026-12-06T07:32:48.651444Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 26 tokens in 8853 ms (2.94 t/s) | generation 168 tokens in 5403 ms (31.10 t/s)
+2026-12-06T07:33:09.809957Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 27 tokens in 6213 ms (4.35 t/s) | generation 178 tokens in 14782 ms (12.04 t/s)
+2026-12-06T07:33:48.588921Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 789 tokens in 31282 ms (25.22 t/s) | generation 128 tokens in 7273 ms (17.60 t/s)
+2026-12-06T07:34:17.340094Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 520 tokens in 26513 ms (19.61 t/s) | generation 14 tokens in 2096 ms (6.68 t/s)
+2026-12-06T07:34:33.628082Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 2156 tokens in 15117 ms (142.63 t/s) | generation 13 tokens in 1010 ms (12.87 t/s)

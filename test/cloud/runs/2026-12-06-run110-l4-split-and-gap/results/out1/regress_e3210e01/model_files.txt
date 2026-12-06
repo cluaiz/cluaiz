@@ -1,0 +1,5 @@
+total 18121784
+drwxrwxr-x 2 Aryan Aryan        4096 Nov 15 08:38 .
+drwxrwxr-x 7 Aryan Aryan        4096 Nov 15 16:05 ..
+-rw-rw-r-- 1 Aryan Aryan 18556686752 Nov 15 08:38 Qwen3-30B-A3B-Instruct-2507-Q4_K_M.gguf
+-rw-rw-r-- 1 Aryan Aryan        1012 Nov 15 08:38 model_manifest.json
