@@ -7,6 +7,8 @@ use super::sequence::{set_grammar, Sequence};
 use crate::ffi::llama_cpp;
 use crate::native::core::NativeLlama;
 use std::sync::atomic::{AtomicBool, Ordering};
+use crate::ffi::reasoning::ReasoningHandle;
+use crate::native::speculative::MtpDrafter;
 use tracing::info;
 
 /// What stays fixed while one sequence generates
@@ -47,9 +49,7 @@ pub(super) unsafe fn generate(
     callback: &mut dyn FnMut(String) -> bool,
 ) -> anyhow::Result<()> {
     let mem = llama_cpp::llama_get_memory(llama.ctx_ptr);
-    let (vocab, n_vocab, n_ctx, max_tokens) = (gen.vocab, gen.n_vocab, gen.n_ctx, gen.max_tokens);
-    let sampler = cons.sampler.sampler;
-    let skip_requested = || gen.skip_reasoning.is_some_and(|signal| signal.load(Ordering::Acquire));
+    let (n_ctx, max_tokens) = (gen.n_ctx, gen.max_tokens);
 
     // MTP (not with media in the prompt: the drafter did not see it)
     // MTP's drafter follows one sequence: the first slot's
@@ -72,54 +72,14 @@ pub(super) unsafe fn generate(
     let generation_started = std::time::Instant::now();
     seq.guard = super::mtp_guard::Guard::new(mtp.is_some() && llama.mtp_guard);
 
-    reasoning.poll(skip_requested(), false, &mut seq.ended_by);
-    let mut next_token_id = crate::native::sampler::sample_token(sampler, cons.checked_grammar, llama.ctx_ptr, n_vocab);
+    let mut next_token_id = first_token(llama.ctx_ptr, seq, gen, cons, reasoning);
     tracing::debug!("🎲 [NativeStream] Initial sampled token_id: {}", next_token_id);
 
     loop {
-        if seq.n_gen >= max_tokens as i32 {
-            seq.report.stop = "limit";
+        if !before_token(llama, seq, gen, cons, rules, reasoning, &mut next_token_id) {
             break;
         }
-        // Checked on every token: while a tool call is being written nothing reaches the callback, so a
-        // stop asked for then would wait for the whole call
-        if llama.interrupt_signal.load(Ordering::SeqCst) || gen.cancel.unwrap_or(&cluaiz_core::GLOBAL_CANCEL_SIGNAL).load(Ordering::SeqCst) {
-            seq.report.stop = "cancel";
-            break;
-        }
-        // Upstream standard: check if token is end of generation
-        if llama_cpp::llama_vocab_is_eog(vocab, next_token_id) {
-            // The model ended while its thinking was still open: its answer or tool call is inside the
-            // thinking, where no parser takes it and the user sees nothing. Thinking is closed for it once,
-            // as the thinking budget closes it (llama.cpp's reasoning sampler writes the template's end
-            // tag), and the model goes on outside it.
-            if seq.think.in_block && !rules.think_end_tag.is_empty() && !seq.closed_open_thinking && reasoning.force() {
-                seq.closed_open_thinking = true;
-                seq.ended_by = "closed";
-                info!("🧠 [NativeStream] The model ended inside its thinking; thinking closed so it answers outside it");
-                next_token_id = crate::native::sampler::sample_token_at(sampler, cons.checked_grammar, llama.ctx_ptr, n_vocab, seq.row);
-                continue;
-            }
-            tracing::info!("🛑 [NativeStream] EOG reached for token={}. Gracefully terminating generation.", next_token_id);
-            break;
-        }
-        // sample_token already accepted this token into the chain (penalties see it once)
-        seq.history.push(next_token_id);
-        seq.tokens_out += 1;
-        let Sequence { output, think, grammar_active, .. } = &mut *seq;
-        let mut wake = |active: bool, replay: &str| set_grammar(grammar_active, cons.tool_grammar, vocab, active, replay);
-        if let Flow::Stop(reason) = output.push_token(vocab, next_token_id, think, rules, &mut wake, callback) {
-            seq.report.stop = reason;
-            break;
-        }
-        cluaiz_core::live::token();
-        if seq.think.in_block {
-            seq.think.tokens += 1;
-            seq.think.thought = true;
-        } else {
-            seq.n_gen += 1;
-        }
-        if !super::context_shift::keep_room(llama.ctx_ptr, &mut llama.slots[gen.seq_id as usize].checkpoints, seq, gen, &mut mtp) {
+        if !keep_token(llama.ctx_ptr, &mut llama.slots[gen.seq_id as usize].checkpoints, seq, gen, cons, rules, next_token_id, &mut mtp, callback) {
             break;
         }
         // MTP: the token just handled was the next guess and the target agrees: it is in the KV already,
@@ -206,12 +166,7 @@ pub(super) unsafe fn generate(
                 seq.row = 0;
             }
         }
-        // Sample next token. A spent budget closes thinking at the end of a line (the hard limit
-        // budget + grace is the sampler's own backstop).
-        let line_done = seq.think.line_end && gen.grace > 0 && seq.think.tokens >= gen.max_think_tokens;
-        reasoning.poll(skip_requested(), line_done, &mut seq.ended_by);
-        seq.think.line_end = false;
-        next_token_id = crate::native::sampler::sample_token_at(sampler, cons.checked_grammar, llama.ctx_ptr, n_vocab, seq.row);
+        next_token_id = next_token(llama.ctx_ptr, seq, gen, cons, reasoning);
     }
 
     // Guesses left unchecked when generation stopped leave the KV
@@ -227,4 +182,104 @@ pub(super) unsafe fn generate(
         }
     }
     Ok(())
+}
+
+/// The first token of the answer, from the prompt's last logits
+///
+/// # Safety
+/// `ctx` holds the logits of the sequence's last prompt token; `cons` and `reasoning` belong to it.
+pub(super) unsafe fn first_token(ctx: *mut std::ffi::c_void, seq: &mut Sequence, gen: &Gen, cons: &Constraints, reasoning: &ReasoningHandle) -> i32 {
+    reasoning.poll(skip_requested(gen), false, &mut seq.ended_by);
+    crate::native::sampler::sample_token(cons.sampler.sampler, cons.checked_grammar, ctx, gen.n_vocab)
+}
+
+/// The next token, from the sequence's row of the last decode. A spent budget closes thinking at the
+/// end of a line (the hard limit budget + grace is the sampler's own backstop).
+///
+/// # Safety
+/// The last decode gave logits for `seq.row`; `cons` and `reasoning` belong to the sequence.
+pub(super) unsafe fn next_token(ctx: *mut std::ffi::c_void, seq: &mut Sequence, gen: &Gen, cons: &Constraints, reasoning: &ReasoningHandle) -> i32 {
+    let line_done = seq.think.line_end && gen.grace > 0 && seq.think.tokens >= gen.max_think_tokens;
+    reasoning.poll(skip_requested(gen), line_done, &mut seq.ended_by);
+    seq.think.line_end = false;
+    crate::native::sampler::sample_token_at(cons.sampler.sampler, cons.checked_grammar, ctx, gen.n_vocab, seq.row)
+}
+
+fn skip_requested(gen: &Gen) -> bool {
+    gen.skip_reasoning.is_some_and(|signal| signal.load(Ordering::Acquire))
+}
+
+/// Before `token` is kept: the answer's limit, a stop, the model's end. A model that ends inside its
+/// thinking has its thinking closed once and `token` is sampled again from the same row. false: the
+/// answer ends here (`seq.report.stop` says why, "eos" stays for the model's end).
+///
+/// # Safety
+/// The logits of `seq.row` are still those of the last decode.
+pub(super) unsafe fn before_token(llama: &NativeLlama, seq: &mut Sequence, gen: &Gen, cons: &Constraints, rules: &Rules, reasoning: &ReasoningHandle, token: &mut i32) -> bool {
+    loop {
+        if seq.n_gen >= gen.max_tokens as i32 {
+            seq.report.stop = "limit";
+            return false;
+        }
+        // Checked on every token: while a tool call is being written nothing reaches the callback, so a
+        // stop asked for then would wait for the whole call
+        if llama.interrupt_signal.load(Ordering::SeqCst) || gen.cancel.unwrap_or(&cluaiz_core::GLOBAL_CANCEL_SIGNAL).load(Ordering::SeqCst) {
+            seq.report.stop = "cancel";
+            return false;
+        }
+        // Upstream standard: check if token is end of generation
+        if !llama_cpp::llama_vocab_is_eog(gen.vocab, *token) {
+            return true;
+        }
+        // The model ended while its thinking was still open: its answer or tool call is inside the
+        // thinking, where no parser takes it and the user sees nothing. Thinking is closed for it once,
+        // as the thinking budget closes it (llama.cpp's reasoning sampler writes the template's end
+        // tag), and the model goes on outside it.
+        if seq.think.in_block && !rules.think_end_tag.is_empty() && !seq.closed_open_thinking && reasoning.force() {
+            seq.closed_open_thinking = true;
+            seq.ended_by = "closed";
+            info!("🧠 [NativeStream] The model ended inside its thinking; thinking closed so it answers outside it");
+            *token = crate::native::sampler::sample_token_at(cons.sampler.sampler, cons.checked_grammar, llama.ctx_ptr, gen.n_vocab, seq.row);
+            continue;
+        }
+        tracing::info!("🛑 [NativeStream] EOG reached for token={}. Gracefully terminating generation.", *token);
+        return false;
+    }
+}
+
+/// Keeps `token`: the history, the text sent out, the thinking counts, room in the context for the next
+/// one. false: the answer ends here.
+///
+/// # Safety
+/// `ctx` is the context the sequence generates in; `checkpoints` are its slot's.
+#[allow(clippy::too_many_arguments)]
+pub(super) unsafe fn keep_token(
+    ctx: *mut std::ffi::c_void,
+    checkpoints: &mut Vec<crate::native::context::Checkpoint>,
+    seq: &mut Sequence,
+    gen: &Gen,
+    cons: &Constraints,
+    rules: &Rules,
+    token: i32,
+    mtp: &mut Option<&MtpDrafter>,
+    callback: &mut dyn FnMut(String) -> bool,
+) -> bool {
+    // sample_token already accepted this token into the chain (penalties see it once)
+    seq.history.push(token);
+    seq.tokens_out += 1;
+    let vocab = gen.vocab;
+    let Sequence { output, think, grammar_active, .. } = &mut *seq;
+    let mut wake = |active: bool, replay: &str| set_grammar(grammar_active, cons.tool_grammar, vocab, active, replay);
+    if let Flow::Stop(reason) = output.push_token(vocab, token, think, rules, &mut wake, callback) {
+        seq.report.stop = reason;
+        return false;
+    }
+    cluaiz_core::live::token();
+    if seq.think.in_block {
+        seq.think.tokens += 1;
+        seq.think.thought = true;
+    } else {
+        seq.n_gen += 1;
+    }
+    super::context_shift::keep_room(ctx, checkpoints, seq, gen, mtp)
 }

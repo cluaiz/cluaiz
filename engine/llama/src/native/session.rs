@@ -112,6 +112,42 @@ impl NativeSession {
         super::templater::extract_thinking_tags_native(self.llama.model_ptr, template)
     }
 
+    /// Slots (KV sequences) of the loaded context (`serving.slots` at load)
+    pub fn slots(&self) -> u32 {
+        self.llama.n_slots
+    }
+
+    /// A request alone on the model uses the first slot with the host's token list: the shared steps'
+    /// list of that slot no longer describes its KV
+    fn forget_first_slot(&mut self) {
+        let slot = self.llama.slot_mut(super::context::FIRST_SLOT);
+        slot.tokens.clear();
+        slot.prompt.clear();
+    }
+
+    /// Shared steps (`batch`): free slots for new requests
+    pub fn batch_free(&self, scheduler: &super::batch::Scheduler) -> usize {
+        scheduler.free(&self.llama)
+    }
+
+    /// Shared steps: puts requests into free slots (prompts processed, first tokens sampled)
+    pub fn batch_admit(&mut self, scheduler: &mut super::batch::Scheduler, dna: &StructuralDNA, jobs: Vec<super::batch::Job>) {
+        if jobs.is_empty() {
+            return;
+        }
+        // The first slot's KV changes: a media layout kept for it no longer holds
+        self.media_cache.clear();
+        // SAFETY: the session owns a loaded model and context for its whole life; the host keeps the
+        // same session for as long as the scheduler has requests (`batch::Queue::exclusive` before unload).
+        unsafe { scheduler.admit(&mut self.llama, dna, jobs) }
+    }
+
+    /// Shared steps: one step over every running request
+    pub fn batch_step(&mut self, scheduler: &mut super::batch::Scheduler) {
+        // SAFETY: as in `batch_admit`.
+        unsafe { scheduler.step(&mut self.llama) }
+    }
+
     /// Text generation keeps the existing prefill/prefix-cache behavior.
     pub fn stream_text(
         &mut self,
@@ -123,6 +159,7 @@ impl NativeSession {
     ) -> Result<Vec<i32>> {
         // The text path keeps its own token list of the KV; a media layout no longer describes it
         self.media_cache.clear();
+        self.forget_first_slot();
         super::stream::stream_tokens_with_media(
             &mut self.llama,
             prompt,
@@ -493,6 +530,10 @@ impl NativeSession {
         let (text, mut media) = MediaInput::prepare(request, projector.support(), limits)?;
         media.progress = self.progress.clone();
         media.cached = std::mem::take(&mut self.media_cache);
+        // Media runs alone in the first slot: the shared steps' token list of it no longer holds
+        let first = self.llama.slot_mut(super::context::FIRST_SLOT);
+        first.tokens.clear();
+        first.prompt.clear();
         let prompt = serde_json::to_string(&text)?;
         let stopped = Arc::new(AtomicBool::new(false));
         let consumer_stop = Arc::clone(&stopped);

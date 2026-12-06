@@ -2,7 +2,8 @@
 //! (`request`), thinking (`thinking`), the chat template (`template`), fitting the history into the
 //! context (`fit`), the prompt into the KV (`prefill`), the answer's grammar and sampler
 //! (`constraints`), the loop (`decode`), a full context while answering (`context_shift`), MTP's guard
-//! and numbers (`mtp_guard`), the text sent out (`output`); the per-answer state is one `Sequence`.
+//! and numbers (`mtp_guard`), the text sent out (`output`); the per-answer state is one `Sequence`. A
+//! request that shares the model with others steps through `step` (driven by `crate::native::batch`).
 
 mod constraints;
 mod context_shift;
@@ -15,7 +16,8 @@ mod request;
 mod sequence;
 mod template;
 mod thinking;
-mod run;
+pub(crate) mod run;
+mod step;
 
 use crate::native::core::NativeLlama;
 use crate::native::media::{MediaInput, Projector};

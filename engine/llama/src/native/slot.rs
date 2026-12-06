@@ -19,6 +19,11 @@ pub struct Slot {
     pub last_thinking: Option<ThinkingReport>,
     /// Timings of this slot's last generation when MTP drafted in it (see `NativeLlama::timings`)
     pub mtp_timings: Option<GenerationTimings>,
+    /// The tokens this slot's KV sequence holds after its last shared-step request (`batch`); its next
+    /// request reuses their common prefix. A request alone on the model keeps its own list (the host's).
+    pub tokens: Vec<i32>,
+    /// The raw request text of that request, to give a follow-up the slot that holds its prefix
+    pub prompt: String,
 }
 
 impl Slot {

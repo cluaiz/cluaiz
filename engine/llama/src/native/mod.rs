@@ -4,6 +4,7 @@
 pub mod core;
 pub mod stream;
 pub mod sampler;
+pub mod batch;
 pub mod context;
 pub mod slot;
 pub mod prompt_cache;

@@ -1,5 +1,7 @@
 //! One request from start to end: read it, render and fit the prompt, bring the KV in line (text or
-//! media prefill), build the answer's constraints, generate, and report what happened.
+//! media prefill), build the answer's constraints (`start`), generate, and report what happened
+//! (`finish`). A request alone on the model (`run`) generates with `decode::generate`; requests that
+//! share the model step together in `crate::native::batch`, between the same `start` and `finish`.
 
 use super::constraints::{Constraints, Shape};
 use super::decode::Gen;
@@ -11,15 +13,91 @@ use super::template::Renderer;
 use super::thinking::ThinkPlan;
 use super::StreamOptions;
 use crate::ffi::llama_cpp;
+use crate::ffi::reasoning::ReasoningHandle;
 use crate::native::context::SafeBatch;
-use crate::native::core::{ContextReport, NativeLlama};
+use crate::native::core::{ContextReport, GenerationTimings, NativeLlama};
+use crate::native::media::{MediaInput, Projector};
 use cluaiz_models::types::StructuralDNA;
-use std::sync::atomic::Ordering;
+use std::sync::atomic::{AtomicBool, Ordering};
 use tracing::info;
 
 /// An answer shorter than this does not update the decode speed Auto effort uses (start-up costs
 /// dominate a few tokens)
 const MIN_TOKENS_FOR_SPEED: i32 = 32;
+
+/// One request after its prompt is in the KV: everything its generation reads and changes. It owns the
+/// request, the thinking plan and the samplers, so several of them can be held at once (one per slot).
+pub(crate) struct Active {
+    request: Request,
+    think: ThinkPlan,
+    cons: Constraints,
+    reasoning: ReasoningHandle,
+    pub(super) seq: Sequence,
+    native_tools: bool,
+    max_tokens: usize,
+    n_ctx: usize,
+    add_bos: bool,
+    can_shift: bool,
+    shifting: cluaiz_core::ContextShiftingMode,
+    is_media: bool,
+    vocab: *const std::ffi::c_void,
+    n_vocab: i32,
+    limit: cluaiz_core::ThinkingLimit,
+    thinking_budget: cluaiz_core::ThinkingBudget,
+    mtp_allowed: bool,
+    prefill_started: std::time::Instant,
+    pub(crate) seq_id: i32,
+}
+
+/// How `start` ended
+pub(crate) enum Started {
+    /// The prompt is in the KV; the first token is sampled by the generation
+    Ready(Box<Active>),
+    /// A stop came while the prompt was processed: the KV keeps these tokens
+    Stopped(Vec<i32>),
+}
+
+/// The rules the text side follows, read from what the request owns
+pub(super) fn rules_of<'a>(think: &'a ThinkPlan, cons: &'a Constraints, request: &'a Request, native_tools: bool) -> Rules<'a> {
+    Rules {
+        think_start_tag: &think.start_tag,
+        think_end_tag: &think.end_tag,
+        suppress_thinking: think.suppress,
+        native_parser: cons.native_parser.as_ref(),
+        native_tools,
+        additional_stops: &cons.additional_stops,
+        req_stops: &request.stops,
+        template_strict: cons.template_strict,
+        grammar_lazy: cons.grammar_lazy,
+    }
+}
+
+impl Active {
+    /// What stays fixed while this request generates
+    pub(super) fn gen<'a>(&self, skip_reasoning: Option<&'a AtomicBool>, cancel: Option<&'a AtomicBool>) -> Gen<'a> {
+        Gen {
+            max_tokens: self.max_tokens,
+            n_ctx: self.n_ctx,
+            add_bos: self.add_bos,
+            can_shift: self.can_shift,
+            shifting: self.shifting,
+            is_media: self.is_media,
+            vocab: self.vocab,
+            n_vocab: self.n_vocab,
+            max_think_tokens: self.limit.tokens,
+            grace: self.limit.grace,
+            skip_reasoning,
+            cancel,
+            seq_id: self.seq_id,
+        }
+    }
+
+    /// The parts one generation step reads: the sequence (changed), its constraints, rules and reasoning
+    pub(super) fn parts(&mut self) -> (&mut Sequence, &Constraints, Rules<'_>, &ReasoningHandle) {
+        let rules = rules_of(&self.think, &self.cons, &self.request, self.native_tools);
+        (&mut self.seq, &self.cons, rules, &self.reasoning)
+    }
+}
 
 pub(super) fn run(
     llama: &mut NativeLlama,
@@ -31,6 +109,40 @@ pub(super) fn run(
     options: StreamOptions<'_>,
 ) -> anyhow::Result<Vec<i32>> {
     let StreamOptions { media, skip_reasoning, cancel, seq_id } = options;
+    // SAFETY: exclusively borrowed, initialized model/context; native batch/sampler owners retain their
+    // allocations through every decode and release them once.
+    unsafe {
+        let mut safe_batch = SafeBatch { batch: llama_cpp::llama_batch_init(llama.n_batch as i32, 0, 1) };
+        let mut active = match start(llama, prompt, max_tokens, dna, last_prefilled_tokens, &mut *callback, media, cancel, seq_id, &mut safe_batch.batch)? {
+            Started::Ready(active) => active,
+            Started::Stopped(cached) => return Ok(cached),
+        };
+        let gen = active.gen(skip_reasoning, cancel);
+        let (mtp_allowed, prefill_started) = (active.mtp_allowed, active.prefill_started);
+        let (seq, cons, rules, reasoning) = active.parts();
+        super::decode::generate(llama, seq, &mut safe_batch.batch, &gen, cons, &rules, reasoning, mtp_allowed, prefill_started, &mut *callback)?;
+        Ok(finish(llama, *active, None, &mut *callback))
+    }
+}
+
+/// Reads the request, renders and fits its prompt, brings the slot's KV in line and builds the
+/// answer's constraints
+///
+/// # Safety
+/// `llama` holds a loaded model and context; `batch` has room for `llama.n_batch` tokens.
+#[allow(clippy::too_many_arguments)]
+pub(crate) unsafe fn start(
+    llama: &mut NativeLlama,
+    prompt: &str,
+    max_tokens: usize,
+    dna: &StructuralDNA,
+    last_prefilled_tokens: &[i32],
+    callback: &mut dyn FnMut(String) -> bool,
+    media: Option<(&mut MediaInput, &mut Projector)>,
+    cancel: Option<&AtomicBool>,
+    seq_id: i32,
+    batch: &mut llama_cpp::LlamaBatch,
+) -> anyhow::Result<Started> {
     let is_media = media.is_some();
     // A slot is one KV sequence of the context; media prompts are evaluated into the first one only
     if seq_id < 0 || seq_id as u32 >= llama.n_slots {
@@ -42,9 +154,7 @@ pub(super) fn run(
     if is_media && !last_prefilled_tokens.is_empty() {
         anyhow::bail!("Text-only prefix reuse is unavailable for media requests");
     }
-    // SAFETY: exclusively borrowed, initialized model/context; native batch/sampler owners retain their
-    // allocations through every decode and release them once.
-    unsafe {
+    {
         // 🛑 ROOT FIX: Reset interrupt signal when entering generation to ensure pivot works!
         if !is_media {
             llama.interrupt_signal.store(false, Ordering::SeqCst);
@@ -142,7 +252,6 @@ pub(super) fn run(
         }
         let prompt_opens_thinking = think.prompt_opens(&formatted_prompt, is_pivot);
 
-        let mut safe_batch = SafeBatch { batch: llama_cpp::llama_batch_init(llama.n_batch as i32, 0, 1) };
         // Wall clock of the prompt decodes (with MTP the prompt numbers are this)
         let mut prefill_started = std::time::Instant::now();
         let (full_prompt_tokens, n_cur) = if let Some((input, projector)) = media {
@@ -164,7 +273,7 @@ pub(super) fn run(
                 cancel,
                 seq_id,
             };
-            match super::prefill::prefill_text(llama, &mut safe_batch.batch, &input, &mut report)? {
+            match super::prefill::prefill_text(llama, batch, &input, &mut report)? {
                 Prefilled::Ready { tokens, n_cur, started } => {
                     prefill_started = started;
                     (tokens, n_cur)
@@ -174,7 +283,7 @@ pub(super) fn run(
                     report.n_tokens = cached.len();
                     info!("🛑 [NativeStream] Stopped while processing the prompt; {} cached tokens kept", cached.len());
                     llama.slot_mut(seq_id).last_context = Some(report);
-                    return Ok(cached);
+                    return Ok(Started::Stopped(cached));
                 }
             }
         };
@@ -206,18 +315,7 @@ pub(super) fn run(
             prompt_opens_thinking,
         )?;
         cons.sampler.sampler = root;
-        let rules = Rules {
-            think_start_tag: &think.start_tag,
-            think_end_tag: &think.end_tag,
-            suppress_thinking: think.suppress,
-            native_parser: cons.native_parser.as_ref(),
-            native_tools: native_tools.is_some(),
-            additional_stops: &cons.additional_stops,
-            req_stops: &request.stops,
-            template_strict: cons.template_strict,
-            grammar_lazy: cons.grammar_lazy,
-        };
-        let mut seq = Sequence::new(full_prompt_tokens, n_cur, report, Output::new(&rules));
+        let mut seq = Sequence::new(full_prompt_tokens, n_cur, report, Output::new(&rules_of(&think, &cons, &request, native_tools.is_some())));
         // The prompt's own thinking end tag (thinking off) is not output: nothing to replay
         set_grammar(&mut seq.grammar_active, cons.tool_grammar, vocab, cons.template_strict || !prompt_opens_thinking, "");
         if prompt_opens_thinking {
@@ -226,7 +324,13 @@ pub(super) fn run(
                 let _ = callback(think.start_tag.clone());
             }
         }
-        let gen = Gen {
+        Ok(Started::Ready(Box::new(Active {
+            request,
+            think,
+            cons,
+            reasoning,
+            seq,
+            native_tools: native_tools.is_some(),
             max_tokens,
             n_ctx,
             add_bos,
@@ -235,15 +339,30 @@ pub(super) fn run(
             is_media,
             vocab,
             n_vocab,
-            max_think_tokens: limit.tokens,
-            grace: limit.grace,
-            skip_reasoning,
-            cancel,
+            limit,
+            thinking_budget,
+            mtp_allowed: !is_media && !is_pivot,
+            prefill_started,
             seq_id,
-        };
-        super::decode::generate(llama, &mut seq, &mut safe_batch.batch, &gen, &cons, &rules, &reasoning, !is_media && !is_pivot, prefill_started, &mut *callback)?;
+        })))
+    }
+}
+
+/// Ends the answer's text and keeps its reports in the slot; returns the tokens the KV holds. `measured`
+/// are the request's own timings when it shared the model (llama.cpp's counters cover every slot then).
+///
+/// # Safety
+/// `llama` is the model and context `active` generated in.
+pub(crate) unsafe fn finish(
+    llama: &mut NativeLlama,
+    active: Active,
+    measured: Option<GenerationTimings>,
+    callback: &mut dyn FnMut(String) -> bool,
+) -> Vec<i32> {
+    let Active { request, think, cons, mut seq, native_tools, n_ctx, limit, thinking_budget, seq_id, .. } = active;
+    {
         let stop = seq.report.stop;
-        seq.output.finish(stop, &rules, &mut *callback);
+        seq.output.finish(stop, &rules_of(&think, &cons, &request, native_tools), &mut *callback);
 
         llama.slot_mut(seq_id).last_thinking = seq.think.thought.then(|| crate::native::core::ThinkingReport {
             effort: thinking_budget,
@@ -252,7 +371,7 @@ pub(super) fn run(
             used_tokens: seq.think.tokens,
             ended_by: seq.ended_by,
         });
-        let t = llama.timings();
+        let t = measured.unwrap_or_else(|| llama.timings());
         // Remembered for Auto effort; very short answers give a noisy speed and are skipped
         if t.predicted_n >= MIN_TOKENS_FOR_SPEED && t.predicted_per_second > 0.0 {
             llama.decode_per_second = Some(t.predicted_per_second);
@@ -275,6 +394,6 @@ pub(super) fn run(
             if report.truncated { " | truncated" } else { "" }
         );
         llama.slot_mut(seq_id).last_context = Some(report);
-        Ok(history)
+        history
     }
 }
