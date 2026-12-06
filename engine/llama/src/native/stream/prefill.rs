@@ -29,6 +29,8 @@ pub(super) struct PrefillInput<'a> {
     pub kv_reuse: Option<&'a str>,
     pub background: bool,
     pub cancel: Option<&'a AtomicBool>,
+    /// The slot's KV sequence id
+    pub seq_id: i32,
 }
 
 /// How prefill ended
@@ -49,6 +51,7 @@ pub(super) unsafe fn decode_from(
     batch: &mut llama_cpp::LlamaBatch,
     tokens: &[i32],
     start_pos: usize,
+    seq_id: i32,
     background: bool,
     cancel: Option<&AtomicBool>,
     stopped: &std::cell::Cell<bool>,
@@ -71,7 +74,7 @@ pub(super) unsafe fn decode_from(
             *batch.token.add(i) = *token;
             *batch.pos.add(i) = (start_pos + index) as i32;
             *batch.n_seq_id.add(i) = 1;
-            *(*batch.seq_id.add(i)).add(0) = 0;
+            *(*batch.seq_id.add(i)).add(0) = seq_id;
             *batch.logits.add(i) = i8::from(index + 1 == tokens.len());
         }
         batch.n_tokens = chunk.len() as i32;
@@ -80,8 +83,9 @@ pub(super) unsafe fn decode_from(
             tracing::warn!("⚠️ [Llama-Lib] Prefill chunk decode failed with code {} at position {}", rc, start_pos + chunk_start);
             return false;
         }
-        // MTP: the drafter sees every target decode, prompt chunks included (llama-server)
-        if let Some(mtp) = llama.mtp.as_ref() {
+        // MTP: the drafter sees every target decode, prompt chunks included (llama-server); it follows
+        // the first slot only
+        if let Some(mtp) = llama.mtp.as_ref().filter(|_| seq_id == crate::native::context::FIRST_SLOT) {
             let pos0 = (start_pos + chunk_start) as i32;
             mtp.seq_rm(pos0);
             if !mtp.process_run(chunk, pos0, chunk_start + chunk.len() == tokens.len()) {
@@ -93,14 +97,14 @@ pub(super) unsafe fn decode_from(
 }
 
 /// The newest checkpoint at or before `n_past` that loads, as the number of tokens it covers (0: none)
-unsafe fn restart_at_checkpoint(llama: &NativeLlama, n_past: usize) -> usize {
+unsafe fn restart_at_checkpoint(llama: &NativeLlama, seq: i32, n_past: usize) -> usize {
     let ctx = llama.ctx_ptr;
     llama
         .checkpoints
         .iter()
         .rev()
         .find(|c| c.n_tokens > 0 && c.n_tokens as usize <= n_past)
-        .filter(|c| crate::native::context::load_checkpoint(ctx, c))
+        .filter(|c| crate::native::context::load_checkpoint(ctx, seq, c))
         .map_or(0, |c| c.n_tokens as usize)
 }
 
@@ -109,10 +113,11 @@ unsafe fn restart_at_checkpoint(llama: &NativeLlama, n_past: usize) -> usize {
 unsafe fn continuation_start(llama: &mut NativeLlama, cached: &mut Vec<i32>, input: &PrefillInput, report: &mut ContextReport) -> anyhow::Result<usize> {
     let mem = llama_cpp::llama_get_memory(llama.ctx_ptr);
     let n_ctx = input.n_ctx;
-    let mut start = (llama_cpp::llama_memory_seq_pos_max(mem, 0) + 1).max(0) as usize;
+    let seq = input.seq_id;
+    let mut start = (llama_cpp::llama_memory_seq_pos_max(mem, seq) + 1).max(0) as usize;
     if cached.len() != start {
         // The cache's tokens are unknown (an earlier generation failed): start from it alone
-        llama_cpp::llama_memory_seq_rm(mem, 0, -1, -1);
+        llama_cpp::llama_memory_seq_rm(mem, seq, -1, -1);
         cached.clear();
         start = 0;
     }
@@ -121,7 +126,7 @@ unsafe fn continuation_start(llama: &mut NativeLlama, cached: &mut Vec<i32>, inp
     if needed > 0 && input.can_shift {
         if let Some(discard) = cluaiz_core::shift_discard(input.shifting, n_ctx, start.saturating_sub(n_keep)) {
             let n_discard = discard.max(needed).min(start - n_keep - 1);
-            crate::native::context::shift_context(llama.ctx_ptr, start as i32, n_keep as i32, n_discard as i32);
+            crate::native::context::shift_context(llama.ctx_ptr, seq, start as i32, n_keep as i32, n_discard as i32);
             cached.drain(n_keep..n_keep + n_discard);
             start -= n_discard;
             // Positions moved: no checkpoint describes this KV any more
@@ -146,7 +151,7 @@ unsafe fn continuation_start(llama: &mut NativeLlama, cached: &mut Vec<i32>, inp
 /// its state is kept, and an earlier prompt that shares more with this one is restored. Only for a plain
 /// KV: a sliding-window or recurrent state and MTP's own draft context do not come back whole from one
 /// sequence state.
-unsafe fn swap_with_prompt_cache(llama: &mut NativeLlama, cached: &mut Vec<i32>, prompt_tokens: &[i32]) {
+unsafe fn swap_with_prompt_cache(llama: &mut NativeLlama, seq: i32, cached: &mut Vec<i32>, prompt_tokens: &[i32]) {
     let mem = llama_cpp::llama_get_memory(llama.ctx_ptr);
     let plain_kv = llama_cpp::llama_model_n_swa(llama.model_ptr) == 0
         && !llama_cpp::llama_model_is_recurrent(llama.model_ptr)
@@ -159,10 +164,10 @@ unsafe fn swap_with_prompt_cache(llama: &mut NativeLlama, cached: &mut Vec<i32>,
     // The context will lose its tail: keep it first, as llama-server keeps an idle slot
     if lcp < cached.len() && !cached.is_empty() {
         let ctx = llama.ctx_ptr;
-        let size = llama_cpp::llama_state_seq_get_size_ext(ctx, 0, 0);
+        let size = llama_cpp::llama_state_seq_get_size_ext(ctx, seq, 0);
         if size > 0 {
             let mut data = vec![0_u8; size];
-            if llama_cpp::llama_state_seq_get_data_ext(ctx, data.as_mut_ptr(), size, 0, 0) == size {
+            if llama_cpp::llama_state_seq_get_data_ext(ctx, data.as_mut_ptr(), size, seq, 0) == size {
                 llama.prompt_cache.put(cached.clone(), data);
             }
         }
@@ -170,8 +175,8 @@ unsafe fn swap_with_prompt_cache(llama: &mut NativeLlama, cached: &mut Vec<i32>,
     // Chosen after keeping the context: keeping may drop the oldest entries
     let best = llama.prompt_cache.best(prompt_tokens, cached);
     if let Some(entry) = best.and_then(|i| llama.prompt_cache.take(i)) {
-        llama_cpp::llama_memory_seq_rm(mem, 0, -1, -1);
-        let restored = llama_cpp::llama_state_seq_set_data_ext(llama.ctx_ptr, entry.data.as_ptr(), entry.data.len(), 0, 0) == entry.data.len();
+        llama_cpp::llama_memory_seq_rm(mem, seq, -1, -1);
+        let restored = llama_cpp::llama_state_seq_set_data_ext(llama.ctx_ptr, entry.data.as_ptr(), entry.data.len(), seq, 0) == entry.data.len();
         llama.checkpoints.clear();
         if restored {
             info!(
@@ -184,7 +189,7 @@ unsafe fn swap_with_prompt_cache(llama: &mut NativeLlama, cached: &mut Vec<i32>,
             *cached = entry.tokens;
         } else {
             // The KV is empty now: start from nothing
-            llama_cpp::llama_memory_seq_rm(mem, 0, -1, -1);
+            llama_cpp::llama_memory_seq_rm(mem, seq, -1, -1);
             cached.clear();
         }
     }
@@ -195,7 +200,8 @@ unsafe fn swap_with_prompt_cache(llama: &mut NativeLlama, cached: &mut Vec<i32>,
 unsafe fn reuse(llama: &mut NativeLlama, cached: &mut Vec<i32>, input: &PrefillInput, report: &mut ContextReport) -> (usize, usize) {
     let mem = llama_cpp::llama_get_memory(llama.ctx_ptr);
     let prompt_tokens = input.prompt_tokens;
-    swap_with_prompt_cache(llama, cached, prompt_tokens);
+    let seq = input.seq_id;
+    swap_with_prompt_cache(llama, seq, cached, prompt_tokens);
     // Reuse the KV cache: the common prefix, then (llama-server `--cache-reuse`) shared chunks after it,
     // such as the history left after old turns were dropped
     let mut n_past = cached.iter().zip(prompt_tokens).take_while(|(a, b)| a == b).count();
@@ -211,7 +217,7 @@ unsafe fn reuse(llama: &mut NativeLlama, cached: &mut Vec<i32>, input: &PrefillI
     };
     if chunk_reuse && input.can_shift && n_past < cached.len() && n_past < prompt_tokens.len() {
         let prefix = n_past;
-        n_past = crate::native::context::reuse_cache_chunks(llama.ctx_ptr, cached, prompt_tokens, n_past, CACHE_REUSE_MIN_CHUNK);
+        n_past = crate::native::context::reuse_cache_chunks(llama.ctx_ptr, seq, cached, prompt_tokens, n_past, CACHE_REUSE_MIN_CHUNK);
         report.kv_reuse = "chunk";
         report.reused_chunk_tokens = n_past - prefix;
     }
@@ -222,8 +228,8 @@ unsafe fn reuse(llama: &mut NativeLlama, cached: &mut Vec<i32>, input: &PrefillI
     // again (llama-server's context checkpoints)
     if n_past > 0 {
         let n_swa = llama_cpp::llama_model_n_swa(llama.model_ptr).max(1);
-        if llama_cpp::llama_memory_seq_pos_min(mem, 0) > (n_past as i32 - n_swa).max(0) {
-            n_past = restart_at_checkpoint(llama, n_past);
+        if llama_cpp::llama_memory_seq_pos_min(mem, seq) > (n_past as i32 - n_swa).max(0) {
+            n_past = restart_at_checkpoint(llama, seq, n_past);
             if n_past > 0 {
                 info!("🧠 [Context] Restarted from the checkpoint at {} tokens (sliding window or recurrent state)", n_past);
             }
@@ -231,16 +237,16 @@ unsafe fn reuse(llama: &mut NativeLlama, cached: &mut Vec<i32>, input: &PrefillI
     }
     // Recurrent memory cannot drop a tail: it restarts at the newest checkpoint inside the prefix
     // (llama-server's context checkpoints), else it starts over
-    if n_past > 0 && !llama_cpp::llama_memory_seq_rm(mem, 0, n_past as i32, -1) {
-        n_past = restart_at_checkpoint(llama, n_past);
-        if n_past > 0 && llama_cpp::llama_memory_seq_rm(mem, 0, n_past as i32, -1) {
+    if n_past > 0 && !llama_cpp::llama_memory_seq_rm(mem, seq, n_past as i32, -1) {
+        n_past = restart_at_checkpoint(llama, seq, n_past);
+        if n_past > 0 && llama_cpp::llama_memory_seq_rm(mem, seq, n_past as i32, -1) {
             info!("🧠 [Context] Restarted from the checkpoint at {} tokens (recurrent state)", n_past);
         } else {
             n_past = 0;
         }
     }
     if n_past == 0 {
-        llama_cpp::llama_memory_seq_rm(mem, 0, -1, -1);
+        llama_cpp::llama_memory_seq_rm(mem, seq, -1, -1);
     }
     llama.checkpoints.retain(|c| c.n_tokens as usize <= n_past);
     cached.truncate(n_past);
@@ -258,6 +264,7 @@ pub(super) unsafe fn prefill_text(
     report: &mut ContextReport,
 ) -> anyhow::Result<Prefilled> {
     let mem = llama_cpp::llama_get_memory(llama.ctx_ptr);
+    let seq = input.seq_id;
     let prompt_tokens = input.prompt_tokens;
     let mut cached = input.cached.to_vec();
     let cached_before = cached.len();
@@ -290,7 +297,7 @@ pub(super) unsafe fn prefill_text(
     // The request was stopped between two prompt chunks
     let stopped = std::cell::Cell::new(false);
     let decode = |llama: &NativeLlama, batch: &mut llama_cpp::LlamaBatch, tokens: &[i32], start: usize| {
-        decode_from(llama, batch, tokens, start, input.background, input.cancel, &stopped)
+        decode_from(llama, batch, tokens, start, seq, input.background, input.cancel, &stopped)
     };
     // Sliding-window and recurrent (or hybrid) models cannot roll their KV back: checkpoint a few
     // tokens before the prompt end, so the next turn can restart there when its history differs from
@@ -303,18 +310,18 @@ pub(super) unsafe fn prefill_text(
     let started = std::time::Instant::now();
     let mut prefilled = decode(llama, batch, &new_tokens[..split], n_past);
     if prefilled && split > 0 {
-        if let Some(checkpoint) = crate::native::context::take_checkpoint(llama.ctx_ptr, (n_past + split) as i32) {
+        if let Some(checkpoint) = crate::native::context::take_checkpoint(llama.ctx_ptr, seq, (n_past + split) as i32) {
             crate::native::context::remember_checkpoint(&mut llama.checkpoints, checkpoint);
         }
     }
     prefilled = prefilled && decode(llama, batch, &new_tokens[split..], n_past + split);
     if stopped.get() {
         // Stopped for a request: the KV keeps the cached prefix, the rest of this prompt goes
-        if llama_cpp::llama_memory_seq_rm(mem, 0, n_past as i32, -1) {
+        if llama_cpp::llama_memory_seq_rm(mem, seq, n_past as i32, -1) {
             cached.truncate(n_past);
             llama.checkpoints.retain(|c| c.n_tokens as usize <= n_past);
         } else {
-            llama_cpp::llama_memory_seq_rm(mem, 0, -1, -1);
+            llama_cpp::llama_memory_seq_rm(mem, seq, -1, -1);
             llama.checkpoints.clear();
             cached.clear();
         }
@@ -322,7 +329,7 @@ pub(super) unsafe fn prefill_text(
     }
     if !prefilled {
         tracing::warn!("⚠️ [Llama-Lib] Delta prefill failed (KV cache mismatch). Falling back to full prefill from scratch...");
-        llama_cpp::llama_memory_seq_rm(mem, 0, -1, -1);
+        llama_cpp::llama_memory_seq_rm(mem, seq, -1, -1);
         llama.checkpoints.clear();
         report.cache_n = 0;
         if !decode(llama, batch, &cached, 0) {

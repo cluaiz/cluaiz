@@ -24,6 +24,8 @@ pub(super) struct Gen<'a> {
     pub grace: usize,
     pub skip_reasoning: Option<&'a AtomicBool>,
     pub cancel: Option<&'a AtomicBool>,
+    /// The slot's KV sequence id
+    pub seq_id: i32,
 }
 
 /// One step of the sequence: sample, emit, decode
@@ -50,7 +52,8 @@ pub(super) unsafe fn generate(
     let skip_requested = || gen.skip_reasoning.is_some_and(|signal| signal.load(Ordering::Acquire));
 
     // MTP (not with media in the prompt: the drafter did not see it)
-    let mut mtp = llama.mtp.as_ref().filter(|_| mtp_allowed);
+    // MTP's drafter follows one sequence: the first slot's
+    let mut mtp = llama.mtp.as_ref().filter(|_| mtp_allowed && gen.seq_id == crate::native::context::FIRST_SLOT);
     if let Some(m) = mtp {
         m.begin(&seq.history);
     }
@@ -138,7 +141,7 @@ pub(super) unsafe fn generate(
                     m.accept(j);
                     m.seq_rm(seq.n_cur);
                 }
-                if refused && !llama_cpp::llama_memory_seq_rm(mem, 0, seq.n_cur, -1) {
+                if refused && !llama_cpp::llama_memory_seq_rm(mem, gen.seq_id, seq.n_cur, -1) {
                     tracing::error!("❌ [MTP] The target could not drop refused guesses at {}", seq.n_cur);
                     seq.report.stop = "error";
                     break;
@@ -177,7 +180,7 @@ pub(super) unsafe fn generate(
                 *batch.token.add(i) = *token;
                 *batch.pos.add(i) = seq.n_cur + i as i32;
                 *batch.n_seq_id.add(i) = 1;
-                *(*batch.seq_id.add(i)).add(0) = 0;
+                *(*batch.seq_id.add(i)).add(0) = gen.seq_id;
                 *batch.logits.add(i) = 1;
             }
             batch.n_tokens = batch_tokens.len() as i32;
@@ -216,7 +219,7 @@ pub(super) unsafe fn generate(
         if let Some(m) = mtp {
             m.seq_rm(seq.n_cur);
         }
-        llama_cpp::llama_memory_seq_rm(mem, 0, seq.n_cur, -1);
+        llama_cpp::llama_memory_seq_rm(mem, gen.seq_id, seq.n_cur, -1);
     }
     if let (Some(m), Some(before)) = (llama.mtp.as_ref(), mtp_before) {
         if let Some(timings) = super::mtp_guard::report(m, before, seq, prompt_timings, generation_started) {

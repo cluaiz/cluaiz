@@ -684,9 +684,17 @@ The base for serving several users from one loaded model, as llama-server's `--p
 - **`NativeLlama::n_ctx` is one slot's context.** With one slot it is the requested context, exactly as before.
   With more it is `llama_n_ctx_seq`, what llama.cpp gives each sequence of a non-unified KV (`n_ctx / n_seq_max`
   padded to 256; a unified KV gives every sequence the whole context). `n_slots` keeps the count.
+- **A request names its slot.** `StreamOptions::seq_id` is the KV sequence a request uses: its batches, KV
+  removals, context shift, chunk reuse (`context::shift_context`, `reuse_cache_chunks`), checkpoints
+  (`take_checkpoint`, `load_checkpoint`) and the RAM prompt cache's sequence state all take it; nothing in
+  `stream/` writes sequence 0 by itself. A slot that does not exist is an error before the KV is touched.
+- **Media, the saved session KV and MTP use the first slot** (`context::FIRST_SLOT`). The mtmd evaluation,
+  `save_memory` / `restore_memory` and MTP's drafter (one draft context, positions of one sequence) follow
+  one sequence. A media request in another slot is refused; in another slot a text request generates without
+  MTP. Not chosen: one drafter per slot (one more draft context per slot).
 - **Tested** (owner's laptop, CPU, debug build, `cargo build -p cmd --no-default-features`): the run 106
   golden script (`test/cloud/runs/2026-12-06-run109-tool-parse/scripts/golden.py`, 14 cases at temperature 0)
-  with the default of 1 slot gave the same text, tool calls, token counts and context reports twice, and the
+  with the default of 1 slot, after the settings and again after the sequence id per slot, gave the same text, tool calls, token counts and context reports twice, and the
   same as `test/cloud/runs/2026-12-05-run106-stream-split/raw/golden_before_cpu_1.json` (14 of 14). Rerun:
   `CLUAIZ_BIN=<built cluaiz> RUN_HOME=<models home> python golden.py <name> cpu`, then `compare.py`.
 
@@ -697,6 +705,7 @@ The base for serving several users from one loaded model, as llama-server's `--p
 | Requests in parallel | the context holds the slots, but the admission queue still runs one turn at a time | the step scheduler (one `llama_decode` over all slots), not approved yet |
 | Memory planning | the planner sizes the KV for the planned context; `ctx_per_slot` times the slots can be larger | count the slots in the plan |
 | More than one slot | not measured; one slot only | a load test with the scheduler |
+| MTP and media in every slot | first slot only | a drafter state and a media layout per slot |
 
 ## Where the open items are
 

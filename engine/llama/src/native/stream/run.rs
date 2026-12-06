@@ -30,8 +30,15 @@ pub(super) fn run(
     mut callback: Box<dyn FnMut(String) -> bool + Send + 'static>,
     options: StreamOptions<'_>,
 ) -> anyhow::Result<Vec<i32>> {
-    let StreamOptions { media, skip_reasoning, cancel } = options;
+    let StreamOptions { media, skip_reasoning, cancel, seq_id } = options;
     let is_media = media.is_some();
+    // A slot is one KV sequence of the context; media prompts are evaluated into the first one only
+    if seq_id < 0 || seq_id as u32 >= llama.n_slots {
+        anyhow::bail!("slot {seq_id} does not exist: the context holds {} slots", llama.n_slots);
+    }
+    if is_media && seq_id != crate::native::context::FIRST_SLOT {
+        anyhow::bail!("Media requests run in the first slot only");
+    }
     if is_media && !last_prefilled_tokens.is_empty() {
         anyhow::bail!("Text-only prefix reuse is unavailable for media requests");
     }
@@ -51,9 +58,9 @@ pub(super) fn run(
         if !is_pivot && !is_media {
             if !last_prefilled_tokens.is_empty() {
                 // Keep the loaded KV cache sequence, only remove anything AFTER the loaded tokens
-                llama_cpp::llama_memory_seq_rm(mem, 0, last_prefilled_tokens.len() as i32, -1);
+                llama_cpp::llama_memory_seq_rm(mem, seq_id, last_prefilled_tokens.len() as i32, -1);
             } else {
-                llama_cpp::llama_memory_seq_rm(mem, 0, -1, -1);
+                llama_cpp::llama_memory_seq_rm(mem, seq_id, -1, -1);
             }
         }
         let think = ThinkPlan::decide(llama, dna, &request);
@@ -155,6 +162,7 @@ pub(super) fn run(
                 kv_reuse: request.kv_reuse.as_deref(),
                 background: request.background,
                 cancel,
+                seq_id,
             };
             match super::prefill::prefill_text(llama, &mut safe_batch.batch, &input, &mut report)? {
                 Prefilled::Ready { tokens, n_cur, started } => {
@@ -231,6 +239,7 @@ pub(super) fn run(
             grace: limit.grace,
             skip_reasoning,
             cancel,
+            seq_id,
         };
         super::decode::generate(llama, &mut seq, &mut safe_batch.batch, &gen, &cons, &rules, &reasoning, !is_media && !is_pivot, prefill_started, &mut *callback)?;
         let stop = seq.report.stop;

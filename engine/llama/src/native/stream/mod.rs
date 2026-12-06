@@ -27,6 +27,9 @@ pub(crate) struct StreamOptions<'a> {
     /// The request's stop flag, read between prompt chunks too (a token callback only runs once
     /// the prompt is processed)
     pub cancel: Option<&'a std::sync::atomic::AtomicBool>,
+    /// The slot (KV sequence id) the request generates in, below `NativeLlama::n_slots`. Media
+    /// requests and MTP use `context::FIRST_SLOT` only.
+    pub seq_id: i32,
 }
 
 pub fn stream_tokens(
@@ -37,7 +40,7 @@ pub fn stream_tokens(
     last_prefilled_tokens: &[i32],
     callback: Box<dyn FnMut(String) -> bool + Send + 'static>,
 ) -> anyhow::Result<Vec<i32>> {
-    stream_tokens_with_media(llama, prompt, max_tokens, dna, last_prefilled_tokens, callback, StreamOptions { media: None, skip_reasoning: None, cancel: None })
+    stream_tokens_with_media(llama, prompt, max_tokens, dna, last_prefilled_tokens, callback, StreamOptions { media: None, skip_reasoning: None, cancel: None, seq_id: crate::native::context::FIRST_SLOT })
 }
 
 /// Shared template/sampler loop; only prefill differs for typed media requests.

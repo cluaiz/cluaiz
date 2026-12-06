@@ -134,6 +134,7 @@ impl NativeSession {
                 media: None,
                 skip_reasoning: self.skip_reasoning.as_deref(),
                 cancel: self.cancel.as_deref(),
+                seq_id: super::context::FIRST_SLOT,
             },
         )
     }
@@ -512,6 +513,7 @@ impl NativeSession {
                 media: Some((&mut media, projector)),
                 skip_reasoning: self.skip_reasoning.as_deref(),
                 cancel: self.cancel.as_deref(),
+                seq_id: super::context::FIRST_SLOT,
             },
         );
         if gpu {

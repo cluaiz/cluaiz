@@ -28,7 +28,7 @@ pub(super) unsafe fn keep_room(
     let longer_answer_asked = gen.max_tokens < n_ctx;
     match cluaiz_core::shift_discard(gen.shifting, n_ctx, n_left).filter(|_| gen.can_shift && longer_answer_asked) {
         Some(n_discard) => {
-            crate::native::context::shift_context(ctx, n_cur, n_keep as i32, n_discard as i32);
+            crate::native::context::shift_context(ctx, gen.seq_id, n_cur, n_keep as i32, n_discard as i32);
             checkpoints.clear();
             // The draft context's positions no longer match: no guesses for the rest
             if let Some(m) = mtp.take() {

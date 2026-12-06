@@ -752,7 +752,7 @@ impl MediaInput {
                         .rev()
                         .filter(|c| c.n_tokens > 0 && c.n_tokens <= keep)
                         .find_map(|c| text_position(&layout, c.n_tokens).map(|(i, o)| (c, i, o)))
-                        .filter(|(c, _, _)| super::context::load_checkpoint(ctx, c))
+                        .filter(|(c, _, _)| super::context::load_checkpoint(ctx, super::context::FIRST_SLOT, c))
                         .map_or((0, 0, 0), |(c, i, o)| (c.n_tokens, i, o));
                     if keep > 0 {
                         tracing::info!(
@@ -831,7 +831,7 @@ impl MediaInput {
                     let mut code = decode_text(llama, &rest[..split], &mut n_past, false);
                     if code == 0 && split > 0 {
                         if let Some(checkpoint) =
-                            super::context::take_checkpoint(llama.ctx_ptr, n_past)
+                            super::context::take_checkpoint(llama.ctx_ptr, super::context::FIRST_SLOT, n_past)
                         {
                             super::context::remember_checkpoint(&mut llama.checkpoints, checkpoint);
                         }
