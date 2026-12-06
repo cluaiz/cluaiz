@@ -28,7 +28,7 @@ zstd = "0.14"
 sha2 = "0.10"
 # Chat storage backends (memory/backends): one SQL adapter for SQLite, Postgres and MySQL, one for
 # MongoDB, one object-store adapter for blobs (local disk, S3-compatible, Google Cloud, Azure)
-sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio", "tls-rustls", "any", "sqlite", "postgres", "mysql"] }
+sqlx = { version = "0.9", default-features = false, features = ["runtime-tokio", "tls-rustls", "any", "sqlite", "postgres", "mysql"] }
 mongodb = "3"
 object_store = { version = "0.12", features = ["aws", "gcp", "azure"] }
 futures = "0.3"

@@ -12,6 +12,9 @@ use crate::memory::events::Event;
 use crate::memory::store::{SessionHeader, DeleteReport, Page};
 use anyhow::{Context, Result};
 use sqlx::any::{AnyPoolOptions, AnyRow};
+// Every dynamic query here is built from constant SQL and the dialect's numbered placeholders
+// (`$1` or `?`); values always go through `bind`, never into the text (sqlx 0.9 asks for this marker)
+use sqlx::AssertSqlSafe;
 use sqlx::{AnyPool, Row};
 use std::collections::HashSet;
 
@@ -143,7 +146,7 @@ impl SqlBackend {
                 sqlx::query("SELECT pg_advisory_xact_lock(7243012025)").execute(&mut *tx).await?;
             }
             for sql in statements {
-                sqlx::query(&sql).execute(&mut *tx).await?;
+                sqlx::query(AssertSqlSafe(sql.as_str())).execute(&mut *tx).await?;
             }
             // MySQL has no CREATE INDEX IF NOT EXISTS: an existing index is an error to ignore
             let index = match d {
@@ -174,8 +177,8 @@ impl Backend for SqlBackend {
         let (pool, kind, id, org, body) = (self.pool.clone(), kind.to_string(), id.to_string(), org.to_string(), body.to_string());
         block(async move {
             let mut tx = pool.begin().await?;
-            sqlx::query(&delete).bind(kind.clone()).bind(id.clone()).execute(&mut *tx).await?;
-            sqlx::query(&insert).bind(kind).bind(id).bind(org).bind(body).execute(&mut *tx).await?;
+            sqlx::query(AssertSqlSafe(delete.as_str())).bind(kind.clone()).bind(id.clone()).execute(&mut *tx).await?;
+            sqlx::query(AssertSqlSafe(insert.as_str())).bind(kind).bind(id).bind(org).bind(body).execute(&mut *tx).await?;
             tx.commit().await
         })
         .context("Could not write the record")
@@ -184,14 +187,14 @@ impl Backend for SqlBackend {
     fn records(&self, kind: &str) -> Result<Vec<String>> {
         let sql = format!("SELECT body FROM cluaiz_records WHERE kind = {} ORDER BY id", self.dialect.p(1));
         let (pool, kind) = (self.pool.clone(), kind.to_string());
-        let rows = block(async move { sqlx::query(&sql).bind(kind).fetch_all(&pool).await })?;
+        let rows = block(async move { sqlx::query(AssertSqlSafe(sql.as_str())).bind(kind).fetch_all(&pool).await })?;
         rows.iter().map(|r| text(r, 0)).collect()
     }
 
     fn last_seq(&self, session: &str) -> Result<u64> {
         let sql = format!("SELECT COALESCE(MAX(seq), 0) FROM cluaiz_events WHERE session_id = {}", self.dialect.p(1));
         let (pool, session) = (self.pool.clone(), session.to_string());
-        let max: i64 = block(async move { sqlx::query(&sql).bind(session).fetch_one(&pool).await?.try_get::<i64, _>(0) })?;
+        let max: i64 = block(async move { sqlx::query(AssertSqlSafe(sql.as_str())).bind(session).fetch_one(&pool).await?.try_get::<i64, _>(0) })?;
         Ok(max as u64)
     }
 
@@ -201,7 +204,7 @@ impl Backend for SqlBackend {
         let sql = format!("SELECT id FROM cluaiz_events WHERE session_id = {} AND id IN ({})", d.p(1), marks.join(", "));
         let (pool, session, ids) = (self.pool.clone(), session.to_string(), ids.to_vec());
         block(async move {
-            let mut query = sqlx::query(&sql).bind(session);
+            let mut query = sqlx::query(AssertSqlSafe(sql.as_str())).bind(session);
             for id in ids {
                 query = query.bind(id);
             }
@@ -231,7 +234,7 @@ impl Backend for SqlBackend {
         block(async move {
             let mut tx = pool.begin().await?;
             for (seq, id, ts, kind, body) in rows {
-                sqlx::query(&sql).bind(session.clone()).bind(seq).bind(id).bind(ts).bind(kind).bind(body).execute(&mut *tx).await?;
+                sqlx::query(AssertSqlSafe(sql.as_str())).bind(session.clone()).bind(seq).bind(id).bind(ts).bind(kind).bind(body).execute(&mut *tx).await?;
             }
             tx.commit().await
         })
@@ -244,7 +247,7 @@ impl Backend for SqlBackend {
         // One row more than asked tells whether older events exist
         let sql = format!("SELECT body FROM cluaiz_events WHERE session_id = {} AND seq < {} ORDER BY seq DESC LIMIT {}", d.p(1), d.p(2), limit + 1);
         let (pool, session) = (self.pool.clone(), session.to_string());
-        let rows = block(async move { sqlx::query(&sql).bind(session).bind(before).fetch_all(&pool).await })?;
+        let rows = block(async move { sqlx::query(AssertSqlSafe(sql.as_str())).bind(session).bind(before).fetch_all(&pool).await })?;
         let more = rows.len() > limit;
         let mut events = rows.iter().take(limit).map(Self::event_of).collect::<Result<Vec<_>>>()?;
         events.reverse();
@@ -254,14 +257,14 @@ impl Backend for SqlBackend {
     fn all(&self, session: &str) -> Result<Vec<Event>> {
         let sql = format!("SELECT body FROM cluaiz_events WHERE session_id = {} ORDER BY seq", self.dialect.p(1));
         let (pool, session) = (self.pool.clone(), session.to_string());
-        let rows = block(async move { sqlx::query(&sql).bind(session).fetch_all(&pool).await })?;
+        let rows = block(async move { sqlx::query(AssertSqlSafe(sql.as_str())).bind(session).fetch_all(&pool).await })?;
         rows.iter().map(Self::event_of).collect()
     }
 
     fn get_header(&self, session: &str) -> Result<Option<SessionHeader>> {
         let sql = format!("SELECT header FROM cluaiz_sessions WHERE session_id = {}", self.dialect.p(1));
         let (pool, session) = (self.pool.clone(), session.to_string());
-        let row = block(async move { sqlx::query(&sql).bind(session).fetch_optional(&pool).await })?;
+        let row = block(async move { sqlx::query(AssertSqlSafe(sql.as_str())).bind(session).fetch_optional(&pool).await })?;
         row.map(|r| Ok(serde_json::from_str(&text(&r, 0)?)?)).transpose()
     }
 
@@ -273,8 +276,8 @@ impl Backend for SqlBackend {
         let (org, owner) = (crate::memory::directory::org_of(header), crate::memory::directory::owner_of(header).to_string());
         block(async move {
             let mut tx = pool.begin().await?;
-            sqlx::query(&delete).bind(id.clone()).execute(&mut *tx).await?;
-            sqlx::query(&insert).bind(id).bind(org).bind(owner).bind(updated).bind(body).execute(&mut *tx).await?;
+            sqlx::query(AssertSqlSafe(delete.as_str())).bind(id.clone()).execute(&mut *tx).await?;
+            sqlx::query(AssertSqlSafe(insert.as_str())).bind(id).bind(org).bind(owner).bind(updated).bind(body).execute(&mut *tx).await?;
             tx.commit().await
         })
         .context("Could not write the session header")
@@ -293,8 +296,8 @@ impl Backend for SqlBackend {
         let (pool, session) = (self.pool.clone(), session.to_string());
         let rows = block(async move {
             let mut tx = pool.begin().await?;
-            let removed = sqlx::query(&events).bind(session.clone()).execute(&mut *tx).await?.rows_affected();
-            sqlx::query(&header).bind(session).execute(&mut *tx).await?;
+            let removed = sqlx::query(AssertSqlSafe(events.as_str())).bind(session.clone()).execute(&mut *tx).await?.rows_affected();
+            sqlx::query(AssertSqlSafe(header.as_str())).bind(session).execute(&mut *tx).await?;
             tx.commit().await?;
             Ok::<_, sqlx::Error>(removed)
         })?;
@@ -308,7 +311,7 @@ impl Backend for SqlBackend {
         let d = self.dialect;
         let sql = format!("INSERT INTO cluaiz_blobs (hash, bytes) VALUES ({}, {})", d.p(1), d.p(2));
         let (pool, hex, bytes) = (self.pool.clone(), hex.to_string(), bytes.to_vec());
-        let result = block(async move { sqlx::query(&sql).bind(hex).bind(bytes).execute(&pool).await });
+        let result = block(async move { sqlx::query(AssertSqlSafe(sql.as_str())).bind(hex).bind(bytes).execute(&pool).await });
         match result {
             Ok(_) => Ok(()),
             // Another writer stored the same content first
@@ -320,7 +323,7 @@ impl Backend for SqlBackend {
     fn get_blob(&self, hex: &str) -> Result<Option<Vec<u8>>> {
         let sql = format!("SELECT bytes FROM cluaiz_blobs WHERE hash = {}", self.dialect.p(1));
         let (pool, hex) = (self.pool.clone(), hex.to_string());
-        let row = block(async move { sqlx::query(&sql).bind(hex).fetch_optional(&pool).await })?;
+        let row = block(async move { sqlx::query(AssertSqlSafe(sql.as_str())).bind(hex).fetch_optional(&pool).await })?;
         row.map(|r| r.try_get::<Vec<u8>, _>(0).map_err(Into::into)).transpose()
     }
 }
