@@ -112,6 +112,11 @@ impl<Ctx: Clone + Send + 'static> Engine<Ctx> {
             self.record(&principal, entry.name, Some(entry.meta.scope), digest, Some(denied.code), started);
             return Err(denied);
         }
+        if !principal.allows_method(entry.name) {
+            let denied = CepError::forbidden(&format!("group {}", entry.name.split('.').next().unwrap_or(entry.name)));
+            self.record(&principal, entry.name, Some(entry.meta.scope), digest, Some(denied.code), started);
+            return Err(denied);
+        }
         let call = Call::new(principal.clone(), entry.name, digest, meta.approval, self.shared.clone());
         let future = (entry.handler)(ctx, call, Value::Object(params));
         // A panic in a method becomes an internal error, never a dropped connection

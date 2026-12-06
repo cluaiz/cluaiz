@@ -89,7 +89,7 @@ async fn test_plan_path_roots_and_storage_write_scope_are_checked() -> Result<()
     let state = Arc::new(cluaiz_api::AppState::new_test_state(
         workspace.path().to_owned(),
     ));
-    let principal = Arc::new(Principal {
+    let principal = Arc::new(Principal { groups: None,
         id: "token:system-contract".into(),
         scopes: vec![Scope::Read],
         roots: Some(vec![std::fs::canonicalize(workspace.path())?]),

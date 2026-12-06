@@ -192,7 +192,7 @@ async fn test_models_registry_inspect_remove_validation_and_retired_routes() -> 
             .unwrap_err();
         assert_eq!(error["code"], -32602, "{error}");
     }
-    let principal = Arc::new(Principal {
+    let principal = Arc::new(Principal { groups: None,
         id: "token:model-test".into(),
         scopes: vec![Scope::Read, Scope::Write],
         roots: Some(vec![workspace.path().canonicalize()?]),

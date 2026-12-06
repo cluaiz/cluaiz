@@ -62,7 +62,7 @@ impl Fixture {
     }
 
     fn principal(&self, scopes: Vec<Scope>) -> Arc<Principal> {
-        Arc::new(Principal {
+        Arc::new(Principal { groups: None,
             id: "token:fs-contract".into(),
             scopes,
             roots: Some(vec![fs::canonicalize(self.root.path()).unwrap()]),

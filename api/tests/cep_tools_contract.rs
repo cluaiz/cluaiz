@@ -331,7 +331,7 @@ async fn test_tools_install_task_files_settings_cache_execution_and_boundaries()
     let files = ok(&router, "tools.files", json!({"kind":"skill","name":name})).await?;
     assert_eq!(files["truncated"], true);
     assert_eq!(files["skipped"], 1);
-    let principal = Arc::new(Principal {
+    let principal = Arc::new(Principal { groups: None,
         id: "token:tool-contract".into(),
         scopes: vec![Scope::Read, Scope::Write, Scope::Exec],
         roots: Some(vec![workspace.path().canonicalize()?]),

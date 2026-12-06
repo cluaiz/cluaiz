@@ -53,13 +53,16 @@ pub struct Principal {
     pub on_denied: OnDenied,
     /// Only the user approves, and only the user opens UI on the host
     pub owner: bool,
+    /// CEP method groups (the part of a method name before the dot) this principal may call;
+    /// `None` = every group. An API key's `groups` setting.
+    pub groups: Option<Vec<String>>,
 }
 
 impl Principal {
     /// The person at the machine: the session token, the native pipe, the in-process library, or
     /// any caller while API authentication is off (the user's setting)
     pub fn owner() -> Self {
-        Self { id: "owner".into(), scopes: Scope::ALL.to_vec(), roots: None, on_denied: OnDenied::Error, owner: true }
+        Self { id: "owner".into(), scopes: Scope::ALL.to_vec(), roots: None, on_denied: OnDenied::Error, owner: true, groups: None }
     }
 
     pub fn has(&self, scope: Scope) -> bool {
@@ -77,6 +80,12 @@ impl Principal {
         Ok(())
     }
 
+    /// Whether the method `method` is in one of the allowed groups
+    pub fn allows_method(&self, method: &str) -> bool {
+        let group = method.split('.').next().unwrap_or(method);
+        self.groups.as_ref().is_none_or(|groups| groups.iter().any(|g| g == group))
+    }
+
     /// Whether a resolved (canonical) path is inside the roots
     pub fn within_roots(&self, path: &Path) -> bool {
         match &self.roots {
@@ -92,7 +101,7 @@ mod tests {
     use crate::error::FORBIDDEN;
 
     fn token(scopes: &[Scope], roots: &[&str]) -> Principal {
-        Principal {
+        Principal { groups: None,
             id: "token:t".into(),
             scopes: scopes.to_vec(),
             roots: Some(roots.iter().map(PathBuf::from).collect()),
@@ -116,5 +125,14 @@ mod tests {
         assert!(!reader.within_roots(Path::new("/workshop/a.txt")));
         assert!(!reader.within_roots(Path::new("/other")));
         assert!(owner.within_roots(Path::new("/anything")));
+    }
+
+    #[test]
+    fn groups_limit_which_methods_a_principal_calls() {
+        let mut key = token(&Scope::ALL, &["/"]);
+        assert!(key.allows_method("models.list"), "no groups: every group");
+        key.groups = Some(vec!["models".into(), "chat".into()]);
+        assert!(key.allows_method("models.list") && key.allows_method("chat.send"));
+        assert!(!key.allows_method("fs.read") && !key.allows_method("modelsx.list"));
     }
 }
