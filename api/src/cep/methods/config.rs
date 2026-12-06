@@ -180,6 +180,7 @@ async fn section_value(ctx: &CallCtx, section: Section) -> Value {
             }
             engine["api_port"] = json!(live_port);
             engine["saved_api_port"] = json!(schema.api_port);
+            engine["max_attachment_bytes"] = json!(settings.media.limits.max_input_bytes());
             // What a settings screen should not offer as working switches
             engine["unused_fields"] = json!(cluaiz_security::UNUSED_FIELDS);
             // The values of agent_security_mode and what each does, so a settings screen shows these rules

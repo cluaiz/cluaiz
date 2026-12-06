@@ -102,6 +102,7 @@ This request uses the documented selection. Read the result semantics below befo
 ### 2. Read every section
 
 Use only in a trusted client because the engine section can contain security settings.
+The read-only `engine.max_attachment_bytes` reports the current encoded source limit per attachment, in bytes.
 
 ```json
 {
