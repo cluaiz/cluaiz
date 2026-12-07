@@ -119,6 +119,9 @@ pub fn failed_blocked(settings: &AuthSettings, client: &Client) -> Option<Respon
     }
     let limited = FAILED.blocked(&client.ip, &failed_window(settings), unix_now())?;
     client.log(settings, "unknown", "rate_limited");
+    // A blocked attempt is still a wrong key: count it for the alert, or a failed-auth limit below
+    // the alert level would hide every burst (run 114)
+    count_for_alert(settings, client, unix_now());
     Some(too_many("too_many_failed_auth", &limited))
 }
 
@@ -129,6 +132,11 @@ pub fn wrong_key(settings: &AuthSettings, client: &Client) {
     if settings.rate_limit.enabled {
         let _ = FAILED.take(&client.ip, &failed_window(settings), now);
     }
+    count_for_alert(settings, client, now);
+}
+
+/// Counts one wrong key toward `bad_key_burst` and raises it past `auth.alert_bad_keys_per_minute`
+fn count_for_alert(settings: &AuthSettings, client: &Client, now: u64) {
     let alert = [RateWindow { max_requests: settings.alert_bad_keys_per_minute, window_seconds: 60 }];
     if FAILED_FOR_ALERT.take(&client.ip, &alert, now).is_err() {
         let message = format!("More than {} wrong API keys in one minute from {}", settings.alert_bad_keys_per_minute, client.ip);
@@ -217,6 +225,23 @@ mod tests {
         assert_eq!(h.get("x-ratelimit-limit").unwrap(), "2");
         assert_eq!(h.get("x-ratelimit-remaining").unwrap(), "0");
         assert_eq!(key_windows(&settings, &key)[0].remaining, 0);
+    }
+
+    #[test]
+    fn a_burst_raises_its_alert_even_when_the_failed_auth_limit_is_below_the_alert_level() {
+        let mut settings = quiet();
+        settings.rate_limit.enabled = true;
+        settings.rate_limit.failed_auth_per_minute = 3;
+        settings.alert_bad_keys_per_minute = 5;
+        let ip = "10.11.12.13";
+        let from = client(ip, false);
+        for _ in 0..12 {
+            if failed_blocked(&settings, &from).is_none() {
+                wrong_key(&settings, &from);
+            }
+        }
+        let burst = ALERTS.list(false, 1000).into_iter().any(|a| a.kind == "bad_key_burst" && a.ip.as_deref() == Some(ip));
+        assert!(burst, "run 114: blocked attempts must still count toward bad_key_burst");
     }
 
     #[test]

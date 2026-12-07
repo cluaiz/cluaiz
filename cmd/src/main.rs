@@ -555,6 +555,15 @@ async fn main() -> Result<()> {
         }
         CliCommand::Model { command } => match command {
             ModelCommand::SetChat { model_id } => {
+                // Only an installed model or a provider's model; an unknown id would break `cluaiz agent` later (run 114)
+                let model_id = if chat::provider::find(&model_id).is_some() {
+                    model_id
+                } else {
+                    match cli::models::resolve_installed(&model_id) {
+                        Ok((_, id)) => id,
+                        Err(e) => fail("model", e),
+                    }
+                };
                 cluaiz_security::PermissionSchema::set_active_chat_model(model_id.clone());
                 println!("Active chat model: {}", model_id);
             }
