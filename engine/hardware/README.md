@@ -58,7 +58,14 @@ change.
   - **Cache layers:** an in-process `RwLock<Option<SystemInfo>>`, then `hardware_profile.json` in the
     home's `config/`. The deep probe (memory benchmark, PowerShell/WMI calls) takes
     seconds, so it runs once per machine, not per process.
-  - **Live memory:** `live_snapshot` opens one NVML session and reads, for every NVIDIA GPU, its free
+  - **One NVML session per process:** `NVML` (a `Lazy`) calls `nvmlInit` once and is never shut
+    down. Before 2026-12-07 every reading (`quick_facts`, `live_snapshot`, `probe_gpus`) called
+    `Nvml::init` and dropped it. Run 115 on an L4 GPU saw one eventfd stay open per chat or tool request
+    (each request reads free VRAM through `probe_live_memory`); 966 of 1,017 descriptors were eventfds
+    and the Engine stopped at the 1,024 open-file limit. Run 116 on a CPU VM (no NVML) found no leak with
+    the old code (20 chats: eventfd count 1 before and after), so the per-request driver session is the
+    GPU-only code on that path. Confirming the count stays flat on a GPU is in Pending.
+  - **Live memory:** `live_snapshot` uses that session and reads, for every NVIDIA GPU, its free
     memory and whether any other process or a display uses it; `apply_memory_snapshot` writes each
     reading into the GPU with the same NVML index (a Metal or Vulkan backend GPU has no NVML reading
     and keeps its numbers) (`used_only_by_this_process`: no active display, not a
@@ -88,6 +95,7 @@ numbers come from CEP `system.live`.
 | macOS free RAM computed from `host_statistics64` | sysinfo's figure was 0 on a compressed-memory Mac (above) | trust sysinfo |
 | No disk speed test (removed 2026-11-22, with `read_speed_mbps` / `write_speed_mbps`) | it wrote 5 MB to the drive root, which fails without admin rights on Windows (0 in a saved profile on 2026-11-21); the file was read back right after it was written, so the read number may come from the OS file cache (not measured); and no code read the two fields (searched in the Engine and `cluaiz-app` on 2026-11-22: only saved profiles had them) | write the test file in the Cluaiz home |
 | `drive_type` from sysinfo's per-disk `DiskKind` (since 2026-11-22) | the old code asked PowerShell for the first physical disk's media type and gave that to every drive, prefixed "NVMe/"; on Linux it read `nvme0n1` for every drive | `Get-PhysicalDisk` joined to each volume per drive letter (more PowerShell calls, Windows only) |
+| One NVML session for the process (2026-12-07) | an init/shutdown pair per reading left an eventfd open on CUDA machines (run 115); one session is also faster | raise the open-file limit (hides the leak) |
 | `used_only_by_cluaiz` is `None` when unreadable | the planner then keeps its normal margin rather than guessing a smaller one | default to `false` or `true` |
 
 ## Tested
@@ -102,6 +110,7 @@ numbers come from CEP `system.live`.
 | `memory_speed_is_the_slowest_module` | the memory speed is the slowest module's number; blank, zero and non-number lines are skipped; nothing readable gives 0 |
 | `backend_gpus_fill_in_only_when_nvml_finds_none` | Metal/Vulkan devices are used only when NVML found nothing |
 | `integrated_backend_gpu_shares_the_ram` | an integrated GPU marks the memory as unified |
+| `live_readings_leave_no_descriptor_open` (Linux) | 200 live readings leave the process's eventfd count unchanged; it proves the fix only on a machine with an NVIDIA driver (on a CPU machine NVML is absent and the count is flat either way) |
 | `this_machine_matches_a_fresh_probe` (ignored) | a fresh deep probe on this machine is not seen as a change; run with `--ignored` |
 
 Result on 2026-11-22 (Windows 11): 8 passed, 1 ignored. On that machine `Get-CimInstance Win32_PhysicalMemory` gave two modules with `Speed` 4800 and `ConfiguredClockSpeed` 4800.
@@ -134,6 +143,7 @@ through Vulkan on Windows.
 
 | Item | Why it matters | Needs |
 |---|---|---|
+| The eventfd fix is not yet checked on a CUDA machine | the leak appears only with an NVIDIA driver; the CPU VM of run 116 has none | run `cargo test -p cluaiz-hw live_readings` and 500 chat requests with an eventfd count on a GPU VM |
 | The multi-GPU reading is checked by a unit test only | the dev machine has one GPU; two real NVIDIA GPUs were not tested | a run on a machine with two NVIDIA GPUs |
 | `drive_type` does not say NVMe or SATA | a reader cannot tell the bus | `Get-PhysicalDisk` `BusType` per volume |
 | Reported-only estimates (`boost_clock_mhz`, `gflops_fp32`, `estimated_vram_bandwidth_gbps`) | they are marked as estimates in the code (`types.rs`) and here, but the JSON field names do not say so | rename them in a versioned API change, or remove them (the App may read them) |

@@ -10,6 +10,12 @@ use crate::types::{SystemInfo, CpuSubsystem, MemorySubsystem, StorageSubsystem, 
 
 static CACHED_HARDWARE: Lazy<RwLock<Option<SystemInfo>>> = Lazy::new(|| RwLock::new(None));
 
+/// One NVML session for the life of the process. The live VRAM reading runs on every chat request;
+/// with an `nvmlInit` / `nvmlShutdown` pair per reading, run 115 (L4 GPU) saw one eventfd stay open per
+/// request until the 1,024 file limit, and a CPU machine (no NVML) saw none. `None` when NVML is not there.
+#[cfg(not(target_os = "macos"))]
+static NVML: Lazy<Option<nvml_wrapper::Nvml>> = Lazy::new(|| nvml_wrapper::Nvml::init().ok());
+
 /// GPUs that llama.cpp itself can use (Metal, Vulkan), with their free memory read when called.
 /// NVML sees NVIDIA GPUs only, so these are taken when it finds none. Set by the engine once its
 /// backends are loaded (`set_backend_gpus`); never saved in `hardware_profile.json`.
@@ -99,7 +105,7 @@ impl HardwareProber {
         );
         let mut gpus = Vec::new();
         #[cfg(not(target_os = "macos"))]
-        if let Ok(nvml) = nvml_wrapper::Nvml::init() {
+        if let Some(nvml) = NVML.as_ref() {
             for i in 0..nvml.device_count().unwrap_or(0) {
                 if let Ok(device) = nvml.device_by_index(i) {
                     let name = device.name().unwrap_or_else(|_| "NVIDIA GPU".into());
@@ -196,7 +202,7 @@ impl HardwareProber {
         let mut gpus = Vec::new();
         #[cfg(not(target_os = "macos"))]
         {
-            if let Ok(nvml) = nvml_wrapper::Nvml::init() {
+            if let Some(nvml) = NVML.as_ref() {
                 for index in 0..nvml.device_count().unwrap_or(0) {
                     if let Ok(device) = nvml.device_by_index(index) {
                         gpus.push(LiveGpu {
@@ -562,7 +568,7 @@ impl HardwareProber {
         let mut gpus = Vec::new();
         #[cfg(not(target_os = "macos"))]
         {
-            if let Ok(nvml) = nvml_wrapper::Nvml::init() {
+            if let Some(nvml) = NVML.as_ref() {
                 if let Ok(count) = nvml.device_count() {
                     for i in 0..count {
                         if let Ok(device) = nvml.device_by_index(i) {
@@ -673,6 +679,26 @@ fn activity_monitor_available(total: u64, page: u64, [internal, purgeable, wired
 #[cfg(test)]
 mod live_memory_tests {
     use super::*;
+
+    /// Run 115: one eventfd stayed open per request on a CUDA machine. With the one process-wide NVML
+    /// session, 200 live readings must leave no eventfd behind.
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn live_readings_leave_no_descriptor_open() {
+        let eventfds = || {
+            std::fs::read_dir("/proc/self/fd")
+                .unwrap()
+                .filter_map(|entry| std::fs::read_link(entry.ok()?.path()).ok())
+                .filter(|target| target.to_string_lossy().contains("eventfd"))
+                .count()
+        };
+        HardwareProber::probe_live_memory();
+        let before = eventfds();
+        for _ in 0..200 {
+            HardwareProber::probe_live_memory();
+        }
+        assert_eq!(eventfds(), before);
+    }
     #[test]
     fn test_zero_free_memory_is_not_replaced_by_stale_startup_values() {
         let mut info = SystemInfo::default();
