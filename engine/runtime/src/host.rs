@@ -130,6 +130,12 @@ pub struct EngineHost {
     /// hash -> tokens; earlier messages come back every turn). Cleared under the write lock before
     /// the session is dropped, so no count runs on a freed model.
     vocab: Arc<std::sync::RwLock<Option<TokenCounter>>>,
+    /// llama.cpp's description of the loaded model, read at load: a request's preflight reads it
+    /// without waiting for a generation that holds the session (an MTP request alone holds it to its end)
+    description: Arc<std::sync::RwLock<Option<ModelDescription>>>,
+    /// The loaded model's chat template and its thinking tags, copied from its DNA at load, for the
+    /// same reason (a generation holds the DNA lock to its end)
+    template_tags: Arc<std::sync::RwLock<Option<(Option<String>, ThinkingTags)>>>,
     /// Text requests waiting for a slot of the shared steps (`batch_host`), and the gate for work that
     /// needs the model alone
     batch: Arc<llama_engine::native::batch::Queue>,
@@ -188,6 +194,8 @@ impl EngineHost {
             thinking_tags_cache: Arc::new(Mutex::new(None)),
             plan_report: Arc::new(Mutex::new(None)),
             vocab: Arc::new(std::sync::RwLock::new(None)),
+            description: Arc::new(std::sync::RwLock::new(None)),
+            template_tags: Arc::new(std::sync::RwLock::new(None)),
             batch: Arc::new(Default::default()),
             slots: Arc::new(std::sync::atomic::AtomicU32::new(1)),
             mtp: Arc::new(std::sync::atomic::AtomicBool::new(false)),
@@ -225,21 +233,22 @@ impl EngineHost {
     /// Dynamically resolves thinking start and end markers directly from llama.cpp's native template engine
     /// Each lookup parses the whole template in llama.cpp, so the result is kept per template for the loaded model.
     pub async fn get_thinking_tags(&self, custom_tmpl: Option<&str>) -> ThinkingTags {
-        let llama_guard = self.active_session.lock().await;
-        if llama_guard.is_some() {
+        // The fingerprint is set and cleared with the session, under its lock: "a model is loaded"
+        // without waiting for a generation that holds the session
+        if self.active_fingerprint.lock().await.is_some() {
             // Read once at load for the loaded model's template: reuse instead of re-parsing it per message
-            let dna = self.dna.lock().await;
-            if custom_tmpl == dna.chat_template.as_deref() {
-                let tag = |t: &str| Some(t.to_string()).filter(|t| !t.is_empty());
-                return (tag(&dna.think_tag_schema), tag(&dna.think_end_schema));
+            if let Some((tmpl, tags)) = self.template_tags.read().unwrap_or_else(|e| e.into_inner()).as_ref() {
+                if tmpl.as_deref() == custom_tmpl {
+                    return tags.clone();
+                }
             }
-            drop(dna);
             if let Some((tmpl, tags)) = self.thinking_tags_cache.lock().await.as_ref() {
                 if tmpl.as_deref() == custom_tmpl {
                     return tags.clone();
                 }
             }
         }
+        let llama_guard = self.active_session.lock().await;
         let tags = match llama_guard.as_ref() {
             Some(session) => session.thinking_tags(custom_tmpl),
             None => extract_thinking_tags_native(std::ptr::null(), custom_tmpl),
@@ -253,9 +262,8 @@ impl EngineHost {
 
     /// Checks if a model at the specified path is currently resident in memory
     pub async fn is_model_loaded(&self, model_path: &str) -> bool {
-        let llama_guard = self.active_session.lock().await;
-        let path_guard = self.active_model_path.lock().await;
-        llama_guard.is_some() && path_guard.as_deref() == Some(model_path)
+        // The path is set and cleared with the session, under its lock (see `get_thinking_tags`)
+        self.active_model_path.lock().await.as_deref() == Some(model_path)
     }
 
     /// Load key: model path + load-time settings (ctx setting, GPU layers, KV setting, FA, batch, mmap, buffer).
@@ -273,9 +281,8 @@ impl EngineHost {
 
     /// Checks if a model is resident matching the exact load parameters fingerprint
     pub async fn is_model_loaded_with_fingerprint(&self, fingerprint: &str) -> bool {
-        let llama_guard = self.active_session.lock().await;
-        let fp_guard = self.active_fingerprint.lock().await;
-        llama_guard.is_some() && fp_guard.as_deref() == Some(fingerprint)
+        // The fingerprint is set and cleared with the session, under its lock (see `get_thinking_tags`)
+        self.active_fingerprint.lock().await.as_deref() == Some(fingerprint)
     }
 
     /// Single entry point for "make this model ready": the only place that plans + loads.
@@ -716,6 +723,14 @@ impl EngineHost {
             Some(TokenCounter { vocab: session.vocab(), counted: Default::default() });
         self.slots.store(session.slots(), std::sync::atomic::Ordering::Release);
         self.mtp.store(session.has_mtp(), std::sync::atomic::Ordering::Release);
+        let (desc, size_bytes, n_params) = session.describe();
+        *self.description.write().unwrap_or_else(|e| e.into_inner()) = Some(ModelDescription { desc, size_bytes, n_params });
+        {
+            let dna = self.dna.lock().await;
+            let tag = |t: &str| Some(t.to_string()).filter(|t| !t.is_empty());
+            *self.template_tags.write().unwrap_or_else(|e| e.into_inner()) =
+                Some((dna.chat_template.clone(), (tag(&dna.think_tag_schema), tag(&dna.think_end_schema))));
+        }
         *llama_guard = Some(session);
 
         let mut path_guard = self.active_model_path.lock().await;
@@ -799,6 +814,8 @@ impl EngineHost {
         let was_loaded = llama_guard.is_some();
         // Counting stops before the model is freed (waits for a count already running)
         *self.vocab.write().unwrap_or_else(|e| e.into_inner()) = None;
+        *self.description.write().unwrap_or_else(|e| e.into_inner()) = None;
+        *self.template_tags.write().unwrap_or_else(|e| e.into_inner()) = None;
         *llama_guard = None;
         let model = self.active_model_id.lock().await.take();
         cluaiz_core::set_active_context(None);
@@ -1253,15 +1270,7 @@ impl EngineHost {
 
     /// llama.cpp's description of the loaded model (None when nothing is loaded)
     pub async fn model_description(&self) -> Option<ModelDescription> {
-        let guard = self.active_session.lock().await;
-        guard.as_ref().map(|l| {
-            let (desc, size_bytes, n_params) = l.describe();
-            ModelDescription {
-                desc,
-                size_bytes,
-                n_params,
-            }
-        })
+        self.description.read().unwrap_or_else(|e| e.into_inner()).clone()
     }
 
     /// llama-bench's measurement on the loaded model: `n_prompt` random tokens decoded in batches,
