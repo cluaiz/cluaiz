@@ -1,5 +1,5 @@
 //! Every chat-model load, refusal, failure and unload of this machine, one JSON line each in
-//! `engine/load_history.jsonl` beside `vram_margins.json`, so the CLI and apps can show what
+//! `<home>/config/load_history.jsonl` beside `vram_margins.json`, so the CLI and apps can show what
 //! happened and how long it took. Only the newest `KEPT` records stay. Holds ids, numbers and error
 //! text, never chat content.
 
