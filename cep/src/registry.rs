@@ -196,11 +196,12 @@ pub struct Registry<Ctx> {
     methods: BTreeMap<&'static str, Method<Ctx>>,
 }
 
-/// Verbs one meaning each (2026-12-07, run of the beta naming check): a record that goes away is
-/// `delete`; the opposite of `install` is `uninstall`, of `link` is `unlink`, of `set_*` is
-/// `unset_*`. `remove` alone said any of these, so it is refused (only `orgs.remove_member`, the
-/// pair of `add_member`, keeps it).
-const REFUSED_VERBS: [&str; 2] = ["remove", "remove_"];
+/// A verb has one meaning (2026-12-07): a record that goes away is `delete`; the opposite of
+/// `install` is `uninstall`, of `link` is `unlink`, of `set_*` is `unset_*`. `remove` said any of
+/// these, so it is refused; only `remove_member`, the pair of `add_member`, keeps it.
+fn refused_verb(verb: &str) -> bool {
+    verb == "remove" || (verb.starts_with("remove_") && verb != "remove_member")
+}
 
 /// `group.verb`, lowercase snake_case; `rpc.` is reserved for `rpc.discover`
 pub fn valid_name(name: &str) -> bool {
@@ -211,8 +212,7 @@ pub fn valid_name(name: &str) -> bool {
     match name.split_once('.') {
         Some(("rpc", verb)) => verb == "discover",
         Some((group, verb)) => {
-            let refused = verb != "remove_member" && REFUSED_VERBS.iter().any(|r| verb == *r || (r.ends_with('_') && verb.starts_with(r)));
-            word(group) && word(verb) && !verb.contains('.') && !refused
+            word(group) && word(verb) && !verb.contains('.') && !refused_verb(verb)
         }
         None => false,
     }
@@ -246,7 +246,7 @@ impl<Ctx: Send + 'static> Registry<Ctx> {
         F: Fn(Ctx, Call, P) -> Fut + Send + Sync + 'static,
         Fut: Future<Output = Result<R, CepError>> + Send + 'static,
     {
-        assert!(valid_name(name), "CEP method name `{name}` is not group.verb with an allowed verb (see REFUSED_VERBS)");
+        assert!(valid_name(name), "CEP method name `{name}` is not group.verb with an allowed verb (see refused_verb)");
         assert!(!self.methods.contains_key(name), "CEP method `{name}` registered twice");
         assert!(!meta.example_result.is_null(), "CEP method `{name}` has no example");
         assert!(

@@ -44,7 +44,15 @@ impl InstalledStateRegistry {
     }
 
     /// Loads the registry from `model_registry.json` (parsed again only when it changed).
+    /// Reads without `UPDATE` (a write is a rename, so a reader never sees half a file); takes it
+    /// only when a model is gone or capabilities changed and the file must be written.
     pub fn load() -> ModelRegistry {
+        let mut reg = Self::read_snapshot();
+        let removed = Self::drop_missing(&mut reg);
+        let refreshed = Self::refresh_capabilities(&mut reg);
+        if !removed && !refreshed {
+            return reg;
+        }
         Self::update(|_| false).0
     }
 
