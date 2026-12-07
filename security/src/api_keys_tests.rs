@@ -89,13 +89,11 @@ fn keys_are_found_by_position_name_key_or_hint() {
 }
 
 #[test]
-fn names_are_checked_and_the_old_string_format_is_detected() {
+fn names_are_checked() {
     let mut keys = auth(&[FIRST], KeyStorage::Plain);
     assert_eq!(keys.next_name(), "key2");
     assert_eq!(keys.add(ApiToken::new("key1", SECOND, KeyStorage::Plain, now())), Err("A key with this name exists already"));
     assert_eq!(keys.add(ApiToken::new("bad name", SECOND, KeyStorage::Plain, now())), Err("A key name is 1 to 40 letters, digits, - or _"));
-    assert!(has_unnamed_tokens(r#"{"api_auth":{"required":true,"tokens":["sk-cluaiz-x"]}}"#));
-    assert!(!has_unnamed_tokens(r#"{"api_auth":{"required":true,"tokens":[{"name":"key1","token":"sk-cluaiz-x"}]}}"#));
 }
 
 #[test]

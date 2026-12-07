@@ -175,16 +175,6 @@ impl Default for ApiAuth {
     }
 }
 
-/// Whether a `permission.json` text still lists API keys as plain strings (the format before keys had
-/// names). The Engine does not read that format: it refuses to start until
-/// `test/cloud/runs/2026-12-04-run102-run101-fixes/scripts/migrate_api_token_names.py` has moved the file (see `load_from`).
-pub fn has_unnamed_tokens(data: &str) -> bool {
-    serde_json::from_str::<serde_json::Value>(data)
-        .ok()
-        .and_then(|v| v.get("api_auth")?.get("tokens")?.as_array().map(|keys| keys.iter().any(|k| k.is_string())))
-        .unwrap_or(false)
-}
-
 impl ApiAuth {
     pub fn generate_token() -> String {
         format!("{KEY_PREFIX}{}", uuid::Uuid::new_v4().simple())

@@ -46,7 +46,6 @@ Two copies of the settings exist at run time:
 | `AccessLog` (`access_log.rs`) | struct | `access.jsonl`: `record`, `query` (filters), `summary`, `seen_ips`; rotated like the audit file |
 | `Alerts` (`alerts.rs`) | struct | `security-alerts.json` (newest 500): `raise` (also the event `security.alert`; no repeat within 10 minutes), `list`, `mark_read` |
 | `key_usage` | module | last use per key in `config/api_key_usage.json`, written at most once a minute |
-| `has_unnamed_tokens` | fn | whether a `permission.json` text still lists keys as plain strings; `load_from` then stops the process (code 78) and names the move script, because the defaults would turn authentication off |
 | `ExecPolicy` | struct | `allow_shell`, `without_approval` for CEP `system.exec`; both `false` by default |
 | `SECURITY_MODES` | const `[SecurityModeInfo; 3]` | `full_access`, `sandboxed` (default), `strict`, with the text a settings screen shows |
 | `chat_security_mode(global, requested)` | fn | The mode one chat request runs in: the stricter of the global mode and the request's `approval_mode` (a chat can only tighten, because any API caller can send the field); an unknown id is an error naming `approval_mode`. Never writes the setting |
@@ -150,7 +149,7 @@ Automation webhooks write the same lines (`automation/host/src/webhook.rs:43`).
 | `api_keys::tests::expiry_is_checked_and_a_broken_date_counts_as_expired` | no expiry never expires; past time expired; a date is the end of that day; a broken value is expired | same |
 | `api_keys::tests::the_public_view_never_holds_the_key_or_its_hash` | the `tokens.list` view of plain and hashed keys holds neither | same |
 | `api_keys::tests::keys_are_found_by_position_name_key_or_hint` | position from 1, name, full key, `sk-****1111`, `sk-cluaiz-…2222`; short or shared hints refused | same |
-| `api_keys::tests::names_are_checked_and_the_old_string_format_is_detected` | used or invalid names refused; `has_unnamed_tokens` true only for string keys | same |
+| `api_keys::tests::names_are_checked` | used or invalid names refused | same |
 | `api_keys::tests::sanitize_drops_records_without_a_usable_key` | short plain keys and non-hex hashes are dropped | same |
 | `rate_limit::tests::a_fixed_window_refuses_past_the_limit_and_names_the_exact_reset` | 3 per 60 s: the 4th at second 1010 is refused with reset 1020 and Retry-After 10; the next window starts empty; callers are separate | same |
 | `rate_limit::tests::several_limits_apply_at_once_and_a_refusal_counts_nothing` | per minute and per day together; a refused request counts nothing; 100 per 7 days resets at 604800 | same |

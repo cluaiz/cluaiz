@@ -45,7 +45,7 @@ pub struct ExecPolicy {
     pub without_approval: bool,
 }
 
-pub use crate::api_keys::{ApiAuth, ApiToken, has_unnamed_tokens};
+pub use crate::api_keys::{ApiAuth, ApiToken};
 
 /// Fields kept only so existing `permission.json` files and the App's settings screen keep
 /// working: nothing in the Engine acts on them. CEP `config.get` lists them for the App.
@@ -214,16 +214,6 @@ impl PermissionSchema {
                 return Self::default();
             }
         };
-        if has_unnamed_tokens(&data) {
-            // The defaults would turn API authentication off and drop the keys: never run like that
-            eprintln!(
-                "permission.json ({}) lists API keys without names, the format before 2026-12-04. Move it once with
-                   python test/cloud/runs/2026-12-04-run102-run101-fixes/scripts/migrate_api_token_names.py --home <CLUAIZ_HOME>
-                 (it shows the change first; add --apply to write it), then start again.",
-                path.display()
-            );
-            std::process::exit(78);
-        }
         match serde_json::from_str::<Self>(&data) {
             Ok(schema) => schema,
             Err(e) => {
