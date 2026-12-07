@@ -87,8 +87,9 @@ pub enum CallRun {
 pub enum Ended {
     /// An answer without calls
     Answered(String),
-    /// A call the client runs itself; `said` came before it
-    ClientCall { said: String, call: ToolCall },
+    /// Calls the client runs itself (more than one with OpenAI `parallel_tool_calls`), in the
+    /// answer's order; `said` came before them. The answer's other calls ran first.
+    ClientCall { said: String, calls: Vec<ToolCall> },
     /// Stopped; `said` is the text of the step that was stopped
     Stopped(String),
     /// `max_steps` generations made calls; the last results are in the conversation
@@ -259,6 +260,7 @@ async fn steps<A: Agent>(agent: &mut A, max_steps: usize) -> anyhow::Result<Ende
         };
         corrections = 0;
         agent.record_answer(&said, &calls);
+        let mut client = Vec::new();
         for call in &calls {
             if agent.stopped() {
                 return Ok(Ended::Stopped(said));
@@ -284,9 +286,12 @@ async fn steps<A: Agent>(agent: &mut A, max_steps: usize) -> anyhow::Result<Ende
                     repeats.ran(&sig, &result);
                     agent.record_result(call, &result);
                 }
-                CallRun::Client => return Ok(Ended::ClientCall { said, call: call.clone() }),
+                CallRun::Client => client.push(call.clone()),
                 CallRun::Stop => return Ok(Ended::Stopped(said)),
             }
+        }
+        if !client.is_empty() {
+            return Ok(Ended::ClientCall { said, calls: client });
         }
     }
     Ok(Ended::StepLimit)
@@ -381,7 +386,17 @@ mod tests {
         agent.client = vec!["get_weather"];
         assert_eq!(
             run(&mut agent, 5).await.unwrap(),
-            Ended::ClientCall { said: "checking".into(), call: call("get_weather") }
+            Ended::ClientCall { said: "checking".into(), calls: vec![call("get_weather")] }
+        );
+    }
+
+    #[tokio::test]
+    async fn parallel_client_functions_all_end_the_turn_together() {
+        let mut agent = script(vec![answer("checking", &["get_weather", "get_weather"])]);
+        agent.client = vec!["get_weather"];
+        assert_eq!(
+            run(&mut agent, 5).await.unwrap(),
+            Ended::ClientCall { said: "checking".into(), calls: vec![call("get_weather"), call("get_weather")] }
         );
     }
 

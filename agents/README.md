@@ -27,6 +27,12 @@ what was wrong and answers again, at most `MOST_CORRECTIONS` (2) times in a row 
 that repeats an earlier one with the same arguments is not run again (the earlier result comes back,
 marked as a repeat); the third identical call ends the tool steps (see Decisions).
 
+An answer with several calls (OpenAI `parallel_tool_calls`) runs them in order; the calls the client
+runs itself are collected and end the turn together (`Ended::ClientCall { calls }`, since 2026-12-07;
+before, the first client call ended the turn and the others were lost). Test:
+`parallel_client_functions_all_end_the_turn_together` (`cargo test -p cluaiz-agents --lib turn::`: 18
+passed on Windows 11, 2026-12-07).
+
 ## Modules
 
 Module-by-module detail (files, rules, numbers): [`src/README.md`](src/README.md). Folders with their

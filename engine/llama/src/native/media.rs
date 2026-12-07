@@ -479,6 +479,7 @@ impl MediaInput {
                 response_format: request.response_format,
                 tools: request.tools,
                 tool_choice: request.tool_choice,
+                parallel_tool_calls: request.parallel_tool_calls,
                 stop: request.stop,
                 logit_bias: request.logit_bias,
             },

@@ -118,6 +118,9 @@ pub struct ExternalChatRequest {
     pub top_logprobs: Option<u64>,
     pub tools: Option<Vec<serde_json::Value>>,
     pub tool_choice: Option<serde_json::Value>,
+    /// OpenAI `parallel_tool_calls`: true lets one answer hold several calls, which all come back
+    /// in `tool_calls`; missing or false: one call per answer (llama-server's default)
+    pub parallel_tool_calls: Option<bool>,
     /// Maximum tool-call generations in one turn (`0` = unlimited; default `100`). A value that is
     /// not a whole number of zero or more is ignored, so the default applies
     #[serde(default, deserialize_with = "steps_or_default")]

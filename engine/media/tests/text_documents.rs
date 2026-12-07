@@ -100,6 +100,7 @@ async fn test_all_requested_text_code_extensions_prepare_actual_text() -> Result
             response_format: None,
             tools: None,
             tool_choice: None,
+            parallel_tool_calls: false,
             stop: Vec::new(),
             logit_bias: Vec::new(),
         };

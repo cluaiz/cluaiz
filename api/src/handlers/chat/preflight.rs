@@ -1377,6 +1377,7 @@ impl PreparedChatContext {
             // this struct (`prepared_media` below) and needs the same function schemas
             tools: (!template_tools.is_empty()).then(|| json!(template_tools)),
             tool_choice: (tool_choice.mode != "auto" && !template_tools.is_empty()).then(|| tool_choice.mode.to_string()),
+            parallel_tool_calls: request.parallel_tool_calls == Some(true) && !template_tools.is_empty(),
             stop: request.stop.clone().map(|s| s.into_vec()).unwrap_or_default(),
             logit_bias: logit_bias.clone(),
         };
@@ -1938,6 +1939,7 @@ mod media_tool_step_tests {
             response_format: None,
             tools: Some(json!([function("load_tool")])),
             tool_choice: Some("required".into()),
+            parallel_tool_calls: false,
             stop: Vec::new(),
             logit_bias: Vec::new(),
         }

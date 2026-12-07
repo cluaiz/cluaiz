@@ -230,6 +230,7 @@ pub(crate) unsafe fn start(
             dna,
             native_tools: native_tools.clone(),
             tool_choice: tool_choice.clone(),
+            parallel_tool_calls: request.parallel_tool_calls,
             template_schema: template_schema.clone(),
             enable_thinking: think.enable,
             is_pivot,
