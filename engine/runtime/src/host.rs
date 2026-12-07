@@ -886,12 +886,20 @@ impl EngineHost {
     ) -> HostResponse {
         // More than one slot: a text request shares the model's steps with others (`batch_host`).
         // Media and continuations run alone, after the running requests (`Queue::exclusive`). So does a
-        // request on an MTP model while nobody else runs or waits: MTP's drafter follows one sequence,
-        // and one user keeps its speed; with others present it shares the steps without drafting.
+        // request on an MTP model while nobody else runs, waits or runs alone (`Queue::alone` claims the
+        // model in the same check): MTP's drafter follows one sequence, and one user keeps its speed;
+        // with others present it shares the steps without drafting.
         let shared_steps = self.slots.load(std::sync::atomic::Ordering::Acquire) > 1;
-        let mtp_alone = self.mtp.load(std::sync::atomic::Ordering::Acquire) && self.batch.idle();
+        let alone = match &request {
+            GenerationRequest::Text { prompt, .. }
+                if shared_steps && self.mtp.load(std::sync::atomic::Ordering::Acquire) && !prompt.starts_with("[PIVOT_CONTINUE]") =>
+            {
+                self.batch.alone()
+            }
+            _ => None,
+        };
         let request = match request {
-            GenerationRequest::Text { prompt, expected_key, media_lease, .. } if shared_steps && !mtp_alone && !prompt.starts_with("[PIVOT_CONTINUE]") => {
+            GenerationRequest::Text { prompt, expected_key, media_lease, .. } if shared_steps && alone.is_none() && !prompt.starts_with("[PIVOT_CONTINUE]") => {
                 return self.dispatch_shared(prompt, expected_key, media_lease, max_tokens, cancel, skip).await;
             }
             other => other,
@@ -913,7 +921,10 @@ impl EngineHost {
 
         tokio::task::spawn_blocking(move || {
             // With slots, this request runs alone: after the shared-step requests, before new ones
-            let _gate = shared.map(batch_host::Gate::take);
+            let _gate = shared.map(|shared| match alone {
+                Some(exclusive) => batch_host::Gate::held(shared, exclusive),
+                None => batch_host::Gate::take(shared),
+            });
             let mut llama_guard = llama_arc.blocking_lock();
             if let Some(ref mut llama) = *llama_guard {
                 let dna_guard = dna_arc.blocking_lock();

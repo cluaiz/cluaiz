@@ -150,6 +150,11 @@ impl Gate {
     pub(crate) fn take(shared: Shared) -> Self {
         Self { exclusive: Some(shared.queue.exclusive()), shared }
     }
+
+    /// The model already claimed by `Queue::alone`
+    pub(crate) fn held(shared: Shared, exclusive: Exclusive) -> Self {
+        Self { exclusive: Some(exclusive), shared }
+    }
 }
 
 impl Drop for Gate {
