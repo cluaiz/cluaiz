@@ -157,9 +157,9 @@ async fn section_value(ctx: &CallCtx, section: Section) -> Value {
         }
         Section::Onnx => json!(settings.onnx),
         Section::Optimization => json!(settings.optimization),
-        Section::Context => json!(settings.context_runtime),
+        Section::Context => json!(settings.context),
         Section::Storage => json!({ "cleanup_policy": settings.storage_cleanup_policy }),
-        Section::Kv => json!(settings.session_kv),
+        Section::Kv => json!(settings.kv),
         Section::Embeddings => json!(settings.embeddings),
         Section::Serving => json!(settings.serving),
         Section::Auth => json!(settings.auth),
@@ -259,7 +259,7 @@ fn set_context(patch: Value) -> Result<(), CepError> {
         return Err(bad_patch(Section::Context, "the patch must be an object"));
     };
     let mut settings = Settings::current();
-    let mut value = serde_json::to_value(&settings.context_runtime).unwrap_or_default();
+    let mut value = serde_json::to_value(&settings.context).unwrap_or_default();
     for (key, field) in fields {
         if value.get(key).is_none() {
             return Err(bad_patch(Section::Context, format!("unknown field '{key}'")));
@@ -271,13 +271,13 @@ fn set_context(patch: Value) -> Result<(), CepError> {
         .filter(context_plan::valid)
         .ok_or_else(|| bad_patch(Section::Context, "percentages must be whole numbers from 0 to 100 and recent_turns_min at most 50"))?;
     let path = cluaiz_core::EnvironmentManager::current().config_dir().join("settings.json");
-    let has_section = std::fs::read_to_string(&path).is_ok_and(|text| text.contains("\"context_runtime\""));
+    let has_section = std::fs::read_to_string(&path).is_ok_and(|text| text.contains("\"context\""));
     if path.exists() && !has_section {
         let backup = path.with_file_name(format!("settings.json.bak-{}", chrono::Local::now().format("%Y%m%d-%H%M%S")));
         std::fs::copy(&path, &backup).map_err(|e| save_error(format!("could not back up settings.json: {e}")))?;
         tracing::info!("🗂️ [Context] Backed up settings.json to {:?}", backup);
     }
-    settings.context_runtime = policy;
+    settings.context = policy;
     Settings::update(settings).map_err(save_error)
 }
 
@@ -286,18 +286,18 @@ fn set_kv(patch: Value) -> Result<(), CepError> {
     let patch: KvPatch = serde_json::from_value(patch).map_err(|e| bad_patch(Section::Kv, e))?;
     let mut settings = Settings::current();
     if let Some(enabled) = patch.enabled {
-        settings.session_kv.enabled = enabled;
+        settings.kv.enabled = enabled;
     }
     if let Some(gb) = patch.max_disk_gb {
         if !gb.is_finite() || gb < 0.0 {
             return Err(bad_patch(Section::Kv, "max_disk_gb must be 0 or more"));
         }
-        settings.session_kv.max_disk_gb = gb;
+        settings.kv.max_disk_gb = gb;
     }
     if let Some(days) = patch.max_age_days {
-        settings.session_kv.max_age_days = days;
+        settings.kv.max_age_days = days;
     }
-    let limits = settings.session_kv.clone();
+    let limits = settings.kv.clone();
     Settings::update(settings).map_err(save_error)?;
     cluaiz_runtime::session_kv::enforce_limits(&limits, None);
     Ok(())

@@ -71,7 +71,7 @@ pub fn note_project(note: &cluaiz_agents::memory::notes::Note) -> Option<std::pa
 
 /// [`note_project`] for a note of `scope` and `owner` that is not written yet
 pub fn project_for(scope: &str, owner: Option<&str>) -> Option<std::path::PathBuf> {
-    if scope != "workspace" || cluaiz_core::Settings::current().context_runtime.project_files == "off" {
+    if scope != "workspace" || cluaiz_core::Settings::current().context.project_files == "off" {
         return None;
     }
     let dir = std::path::PathBuf::from(owner?);

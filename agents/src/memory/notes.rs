@@ -196,7 +196,7 @@ fn now() -> String {
 
 /// Days a superseded / invalidated note is kept, from settings (0: removed at once)
 pub fn history_days() -> u32 {
-    cluaiz_core::Settings::current().context_runtime.notes_history_days
+    cluaiz_core::Settings::current().context.notes_history_days
 }
 
 impl NoteStore {

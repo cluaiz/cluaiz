@@ -527,7 +527,7 @@ pub async fn run_memory_tool(state: &crate::AppState, chat: &str, name: &str, ar
         Err(e) => return format!("recall: {e}."),
     };
     if matches!(scope.as_str(), "workspace" | "all") {
-        if cluaiz_core::Settings::current().context_runtime.cross_chat == "deny" {
+        if cluaiz_core::Settings::current().context.cross_chat == "deny" {
             return cluaiz_core::prompts::text("chat.recall_cross_chat_off");
         }
         let workspace = (scope == "workspace").then(current_workspace);
@@ -538,7 +538,7 @@ pub async fn run_memory_tool(state: &crate::AppState, chat: &str, name: &str, ar
     let hits = cluaiz_context::memory::search(&map.cards, &map.index, &query, &asking, window, 5);
     let hits = expand(&hits, &map.cards, &asking, 7);
     if hits.is_empty() {
-        let cross_chat = cluaiz_core::Settings::current().context_runtime.cross_chat;
+        let cross_chat = cluaiz_core::Settings::current().context.cross_chat;
         // A chat with nothing before this message can only mean another chat: with allow it runs
         // here, with ask the user approved it before this call (needs_cross_chat_approval)
         if map.only_this_message() && cross_chat != "deny" {
@@ -614,7 +614,7 @@ const CROSS_CHAT_DAYS: u64 = 90;
 /// scope workspace or all, or any recall from a chat with nothing before its current message
 /// (which [`run_memory_tool`] answers from the other chats)
 pub fn needs_cross_chat_approval(name: &str, payload: &str, chat: Option<&str>) -> bool {
-    if name != RECALL_TOOL || cluaiz_core::Settings::current().context_runtime.cross_chat != "ask" {
+    if name != RECALL_TOOL || cluaiz_core::Settings::current().context.cross_chat != "ask" {
         return false;
     }
     let scope = serde_json::from_str::<Value>(payload).ok().and_then(|args| args.get("scope").and_then(Value::as_str).map(str::to_string));

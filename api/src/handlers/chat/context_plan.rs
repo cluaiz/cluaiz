@@ -237,10 +237,10 @@ pub fn prepend_text(content: &mut MessageContent, block: &str) {
     }
 }
 
-/// The planner policy of a request: the settings' `context_runtime`, with the request's
+/// The planner policy of a request: the settings' `context`, with the request's
 /// `context_policy` fields on top. Unknown keys and invalid values are ignored with a warning.
 pub fn policy(overrides: Option<&serde_json::Value>) -> Policy {
-    let base = cluaiz_core::Settings::current().context_runtime;
+    let base = cluaiz_core::Settings::current().context;
     let Some(overrides) = overrides else { return base };
     let Some(fields) = overrides.as_object() else {
         tracing::warn!("⚠️ [Context] context_policy must be an object; ignored");

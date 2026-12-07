@@ -438,7 +438,7 @@ def kv_reuse() -> Fig:
     f.edge("same", "yes", "b", "t", oa=0.5, ob=0.5, label="yes")
     f.edge("same", "no", "b", "t", oa=0.5, ob=0.5, label="no")
     f.note("Each reply says what happened: cache_n, processed_tokens and cause (cold, append, edit, history_drop, shift, restart, media).")
-    f.note("Limits in settings.json, session_kv: 5 GB on disk and 30 days by default. Private chats (temporary_chat) are not saved.")
+    f.note("Limits in settings.json, kv: 5 GB on disk and 30 days by default. Private chats (temporary_chat) are not saved.")
     f.source("Code: engine/llama/src/native/stream/prefill.rs, engine/runtime/src/session_kv.rs")
     return f
 

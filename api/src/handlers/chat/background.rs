@@ -147,7 +147,7 @@ pub fn status() -> Value {
         .map(|job| json!({ "chat_id": job.chat, "answer_pos": job.answer_pos, "kind": if job.cold { "cold" } else { "hot" } }))
         .collect();
     json!({
-        "indexer": cluaiz_core::Settings::current().context_runtime.indexer,
+        "indexer": cluaiz_core::Settings::current().context.indexer,
         "requests_in_flight": SCHEDULER.foreground.load(Ordering::SeqCst),
         "running": SCHEDULER.running.lock().unwrap_or_else(|e| e.into_inner()).is_some(),
         "queue": queue,
@@ -303,13 +303,13 @@ async fn worker(state: Arc<AppState>) {
 /// Cold jobs replace the KV of the chat the user was in: only when its saved KV keeps it on disk
 fn cold_allowed() -> bool {
     let settings = cluaiz_core::Settings::current();
-    settings.session_kv.enabled && !matches!(settings.context_runtime.indexer.as_str(), "off" | "rules_only")
+    settings.kv.enabled && !matches!(settings.context.indexer.as_str(), "off" | "rules_only")
 }
 
 /// The model and settings a job runs with, when it may run now: policy, a loaded model with GPU
 /// layers (or the policy allows CPU), and for a hot job the same model that answered
 async fn runnable(state: &Arc<AppState>, job: &EnrichJob) -> Result<(std::path::PathBuf, cluaiz_core::ActiveUserSettings), &'static str> {
-    match cluaiz_core::Settings::current().context_runtime.indexer.as_str() {
+    match cluaiz_core::Settings::current().context.indexer.as_str() {
         "off" | "rules_only" => return Err("skipped: indexer policy"),
         "always" => {}
         _ => {

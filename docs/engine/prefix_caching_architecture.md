@@ -46,7 +46,7 @@ JSON record. When the chat continues later, the KV is read back instead of proce
 history.
 
 - A saved KV is restored only for the exact model file and load settings it was made with.
-- Limits come from `settings.json` → `session_kv`: `enabled` (default `true`), `max_disk_gb`
+- Limits come from `settings.json` → `kv`: `enabled` (default `true`), `max_disk_gb`
   (default `5.0`, least recently used chats are deleted first) and `max_age_days` (default `30`).
 - Private chats (`temporary_chat`) are not saved.
 - CEP `kv.status`, `kv.delete`, `kv.clear` show and remove the saved KV of sessions.

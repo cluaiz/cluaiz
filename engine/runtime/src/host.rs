@@ -952,7 +952,7 @@ impl EngineHost {
                 }
 
                 // Saved KV: when this session is not the one in the context, restore its saved KV
-                let memory = cluaiz_core::Settings::current().session_kv;
+                let memory = cluaiz_core::Settings::current().kv;
                 let (chat, pivot, persist) = match &request {
                     GenerationRequest::Text { chat, prompt, persist, .. } => {
                         (chat.clone(), prompt.starts_with("[PIVOT_CONTINUE]"), *persist)
@@ -1137,7 +1137,7 @@ impl EngineHost {
                 return;
             }
             *unsaved = None;
-            let memory = cluaiz_core::Settings::current().session_kv;
+            let memory = cluaiz_core::Settings::current().kv;
             if !memory.enabled {
                 return;
             }

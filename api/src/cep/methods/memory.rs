@@ -147,7 +147,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                 let window = cluaiz_context::memory::window(p.from.as_deref(), p.to.as_deref(), p.within_hours, chrono::Utc::now())
                     .map_err(|e| CepError::invalid_params(e, Vec::new(), Some(json!({ "session_id": p.session_id, "query": p.query, "from": "2026-10-23", "to": "2026-10-23" }))))?;
                 if let Some(scope @ ("workspace" | "all")) = p.scope.as_deref() {
-                    if cluaiz_core::Settings::current().context_runtime.cross_chat == "deny" {
+                    if cluaiz_core::Settings::current().context.cross_chat == "deny" {
                         return Err(CepError::forbidden("cross_chat"));
                     }
                     let workspace = (scope == "workspace").then(recall::current_workspace);
