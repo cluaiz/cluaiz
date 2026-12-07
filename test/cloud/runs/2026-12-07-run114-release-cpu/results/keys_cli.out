@@ -1,0 +1,50 @@
+
+  API keys (12/30):
+    1. plainkey  sk-cluaiz-…02c0  (stored hash, expires never)
+    2. hkey  sk-cluaiz-…683c  (stored hash, expires never)
+    3. ci  sk-cluaiz-…f160  (stored hash, expires never)
+    4. two  sk-cluaiz-…1f0a  (stored hash, expires never)
+    5. glob  sk-cluaiz-…1b1d  (stored hash, expires never)
+    6. local  sk-cluaiz-…9c69  (stored hash, expires never)
+    7. anysrc  sk-cluaiz-…9420  (stored hash, expires never)
+    8. reader  sk-cluaiz-…5e00  (stored hash, expires never)
+    9. week  sk-cluaiz-…c7cc  (stored hash, expires 2026-12-14T03:58:27.032839599+00:00)
+    10. cli  sk-cluaiz-…86f9  (stored hash, expires never)
+    11. soon  sk-cluaiz-…ca26  (stored hash, expires 2027-01-06T03:58:36.190632062+00:00)
+    12. good  sk-cluaiz-…dc8d  (stored hash, expires never)
+
+exit 0
+
+  API keys (12/30):
+    1. plainkey  sk-cluaiz-…02c0  (stored hash, expires never)
+    2. hkey  sk-cluaiz-…683c  (stored hash, expires never)
+    3. ci  sk-cluaiz-…f160  (stored hash, expires never)
+    4. two  sk-cluaiz-…1f0a  (stored hash, expires never)
+    5. glob  sk-cluaiz-…1b1d  (stored hash, expires never)
+    6. local  sk-cluaiz-…9c69  (stored hash, expires never)
+    7. anysrc  sk-cluaiz-…9420  (stored hash, expires never)
+    8. reader  sk-cluaiz-…5e00  (stored hash, expires never)
+    9. week  sk-cluaiz-…c7cc  (stored hash, expires 2026-12-14T03:58:27.032839599+00:00)
+    10. cli  sk-cluaiz-…86f9  (stored hash, expires never)
+    11. soon  sk-cluaiz-…ca26  (stored hash, expires 2027-01-06T03:58:36.190632062+00:00)
+    12. good  sk-cluaiz-…dc8d  (stored hash, expires never)
+  A key stored as a hash cannot be shown again; rotate it (CEP tokens.rotate) for a new one.
+  Auth Guard: Enabled
+
+exit 0
+  * #15 2026-12-07T03:58:30.186779776+00:00 [expires_soon] API key 'soon' expires at 2026-12-07T03:58:34.184728+00:00
+  * #14 2026-12-07T03:58:30.186779776+00:00 [new_ip] API key 'soon' was used from a new address 127.0.0.1
+    #13 2026-12-07T03:58:27.033927779+00:00 [expires_soon] API key 'week' expires at 2026-12-14T03:58:27.032839599+00:00
+    #12 2026-12-07T03:58:27.033927779+00:00 [new_ip] API key 'week' was used from a new address 127.0.0.1
+    #11 2026-12-07T03:58:27.026865379+00:00 [new_ip] API key 'reader' was used from a new address 127.0.0.1
+    #10 2026-12-07T03:58:27.024241139+00:00 [new_ip] API key 'anysrc' was used from a new address 10.128.0.28
+    #9 2026-12-07T03:58:27.021712910+00:00 [new_ip] API key 'local' was used from a new address 127.0.0.1
+    #8 2026-12-07T03:58:27.015910231+00:00 [rate_limited] API key 'glob' hit its limit of 2 requests per 60 seconds
+    #7 2026-12-07T03:58:27.014384231+00:00 [new_ip] API key 'glob' was used from a new address 127.0.0.1
+    #6 2026-12-07T03:58:27.010534401+00:00 [rate_limited] API key 'two' hit its limit of 2 requests per 86400 seconds
+    #5 2026-12-07T03:58:27.009243232+00:00 [new_ip] API key 'two' was used from a new address 127.0.0.1
+    #4 2026-12-07T03:58:27.006022002+00:00 [rate_limited] API key 'ci' hit its limit of 3 requests per 60 seconds
+    #3 2026-12-07T03:58:27.003787462+00:00 [new_ip] API key 'ci' was used from a new address 127.0.0.1
+    #2 2026-12-07T03:58:27.000210462+00:00 [new_ip] API key 'hkey' was used from a new address 127.0.0.1
+    #1 2026-12-07T03:58:26.997505523+00:00 [new_ip] API key 'plainkey' was used from a new address 127.0.0.1
+exit 0

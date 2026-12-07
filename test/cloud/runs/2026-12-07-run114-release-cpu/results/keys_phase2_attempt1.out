@@ -1,0 +1,10 @@
+PASS auth on: no key -> 401  [(401, 'unauthorized')]
+PASS expiry: 200 before, 401 token_expired after  [(200, 401, 'token_expired')]
+PASS rotate an expired key -> new key works, old key 401  [None]
+PASS auth on: an unknown key -> 401  [(401, 'unauthorized')]
+PASS wrong keys: 401 then 429 too_many_failed_auth with Retry-After  [([401, 401, 401, 401, 401, 429, 429, 429], 429, 'too_many_failed_auth', '52')]
+PASS during the block a valid API key from that address is refused
+PASS during the block the owner session token passes
+FAIL bad_key_burst alert  [['expires_soon', 'new_ip']]
+PASS no key text in access log, alerts, usage or server log  [3]
+RESULT 1 failed: ['bad_key_burst alert']

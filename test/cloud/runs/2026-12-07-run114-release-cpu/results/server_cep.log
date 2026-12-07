@@ -1,0 +1,7 @@
+2026-12-07T02:31:45.647959Z  INFO 🛠️ Initializing Tools Engine (Registry & Governance)...
+Starting the Cluaiz API server on http://localhost:8011 ...
+2026-12-07T02:31:45.765200Z  INFO 🔒 [Auth] Initialized local session secret at /home/<user>/r114/homes/cep/session.token
+2026-12-07T02:31:45.777786Z  INFO 🧩 [Llama-Engine] Backends loaded; GPU offload not available, models run on the CPU
+2026-12-07T02:31:45.789327Z  INFO 🌐 Cluaiz API Server running on http://127.0.0.1:8011
+2026-12-07T02:31:47.731196Z  INFO 🗺️ [Memory] Chat map of s_20261207_023147_4u2z built: 0 cards in 0 ms
+2026-12-07T02:31:47.743066Z  INFO 🗺️ [Memory] Chat map of s_20261207_023147_c14k built: 0 cards in 0 ms

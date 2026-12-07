@@ -1,0 +1,111 @@
+== journeys 02:32:11
+==> /home/<user>/r114/out/cep_journeys.out <==
+KeyError: 'result'
+exit 1
+
+==> /home/<user>/r114/out/mcp_journey.out <==
+14 of 14 passed
+exit 0
+
+==> /home/<user>/r114/out/wave_b_fs.out <==
+ValueError: Seed must be an existing isolated test home, not ~/.cluaiz
+exit 1
+
+==> /home/<user>/r114/out/wave_b_models.out <==
+ValueError: Seed must be an existing isolated test home, not ~/.cluaiz
+exit 1
+
+==> /home/<user>/r114/out/wave_b_system.out <==
+ValueError: Seed must be an existing isolated test home, not ~/.cluaiz
+exit 1
+
+==> /home/<user>/r114/out/wave_b_tools.out <==
+ValueError: Seed must be an existing isolated test home, not ~/.cluaiz
+exit 1
+STEP_DONE journeys
+== tools 02:32:15
+RESULT 8 passed, 69 failed
+STEP_DONE tools
+== cli 02:32:17
+RESULT 137 passed, 10 failed
+STEP_DONE cli
+== ops 02:33:36
+13 passed, 0 failed
+STEP_DONE ops
+== orgs 02:33:42
+1
+STEP_DONE orgs
+== embed 02:33:44
+PASS rate limit: 60 texts a minute at most, and it keeps going  [[(15, 0), (30, 0), (45, 0), (60, 60), (75, 60), (90, 60), (105, 60), (120, 100), (135, 100)]]
+20 passed, 0 failed
+exit 0
+STEP_DONE embed
+== ladder 1 02:40:09
+{"level": 1, "rounds": 2, "total_tps": 24.75, "user_tps_p50": 26.35, "ttft_p50_s": 0.196, "ttft_p95_s": 0.196, "errors": 0, "requests": 2}
+{"level": 4, "rounds": 2, "total_tps": 25.9, "user_tps_p50": 29.3, "ttft_p50_s": 4.9405, "ttft_p95_s": 7.337, "errors": 0, "requests": 8}
+{"level": 8, "rounds": 2, "total_tps": 26.9, "user_tps_p50": 29.5, "ttft_p50_s": 9.1965, "ttft_p95_s": 16.5295, "errors": 0, "requests": 16}
+{"level": 16, "rounds": 2, "total_tps": 25.450000000000003, "user_tps_p50": 28.85, "ttft_p50_s": 19.831000000000003, "ttft_p95_s": 34.331, "errors": 0, "requests": 32}
+STEP_DONE ladder
+== ladder 4 02:42:37
+{"level": 1, "rounds": 2, "total_tps": 27.15, "user_tps_p50": 28.9, "ttft_p50_s": 0.1815, "ttft_p95_s": 0.1815, "errors": 0, "requests": 2}
+{"level": 4, "rounds": 2, "total_tps": 29.1, "user_tps_p50": 8.75, "ttft_p50_s": 1.1675, "ttft_p95_s": 1.4500000000000002, "errors": 0, "requests": 8}
+{"level": 8, "rounds": 2, "total_tps": 30.3, "user_tps_p50": 8.05, "ttft_p50_s": 7.869999999999999, "ttft_p95_s": 9.631499999999999, "errors": 0, "requests": 16}
+{"level": 16, "rounds": 2, "total_tps": 30.549999999999997, "user_tps_p50": 8.1, "ttft_p50_s": 15.447500000000002, "ttft_p95_s": 26.2695, "errors": 0, "requests": 32}
+STEP_DONE ladder
+== edge 1 02:44:46
+FAIL cancel: closed clients free their slots | {"first": [{"closed": true, "text": "Here is a list from"}, {"closed": true, "text": "Here is the sequence from"}, {"closed": true, "text": "Here is a li
+PASS too long: an error for it, answers for the others | [{"http": 400, "body": "{\"error\":{\"message\":\"request (28906 tokens) exceeds the available context size (1024 tokens), try increasing it\",
+PASS full queue: HTTP 429 beyond slots + queue, answers for the rest | {"sent": 9, "busy": 4, "answered": 5, "other": [], "wall_s": 5.4}
+FAIL same prompt x8: all answer | {"distinct_texts": 2, "first": {"text": "Three rivers in India are:  \n1. Ganges (Ganga) – the most significant and sacred river.  \n2. Ghatganga – a major river 
+PASS model switch: answers or the path-alone error, never 'No model loaded' | ["From 1 to 60, counting without", "From 1 to 60, the numbers are:", "From 1 to 60, the numbers are:", "Sure! How about **
+exit 2
+STEP_DONE edge
+== edge 4 02:46:10
+PASS cancel: closed clients free their slots | {"first": [{"closed": true, "text": "Here is a list from"}, {"closed": true, "text": "Here is the sequence from"}, {"closed": true, "text": "Here is a li
+PASS too long: an error for it, answers for the others | [{"http": 400, "body": "{\"error\":{\"message\":\"request (28906 tokens) exceeds the available context size (1024 tokens), try increasing it\",
+PASS full queue: HTTP 429 beyond slots + queue, answers for the rest | {"sent": 12, "busy": 4, "answered": 8, "other": [], "wall_s": 7.5}
+PASS same prompt x8: all answer | {"distinct_texts": 4, "first": {"text": "Three rivers in India are:  \n1. Ganges (Ganga) – the largest river in India.  \n2. Ghatganga – a major river in the cent
+PASS model switch: answers or the path-alone error, never 'No model loaded' | ["From 1 to 60, counting without", "From 1 to 60, the numbers are:", "From 1 to 60, the numbers are:", "Sure! How about **
+exit 0
+STEP_DONE edge
+== keys 02:52:56
+tail: option used in invalid context -- 1
+
+  API keys (5/5):
+    1. plainkey  sk-cluaiz-…8849  (stored hash, expires never)
+    2. hkey  sk-cluaiz-…ad2c  (stored hash, expires never)
+    3. ci  sk-cluaiz-…6ace  (stored hash, expires never)
+    4. two  sk-cluaiz-…b4ff  (stored hash, expires never)
+    5. glob  sk-cluaiz-…2e3c  (stored hash, expires never)
+
+exit 0
+
+  API keys (5/5):
+    1. plainkey  sk-cluaiz-…8849  (stored hash, expires never)
+    2. hkey  sk-cluaiz-…ad2c  (stored hash, expires never)
+    3. ci  sk-cluaiz-…6ace  (stored hash, expires never)
+    4. two  sk-cluaiz-…b4ff  (stored hash, expires never)
+    5. glob  sk-cluaiz-…2e3c  (stored hash, expires never)
+  A key stored as a hash cannot be shown again; rotate it (CEP tokens.rotate) for a new one.
+  Auth Guard: Disabled (Local only)
+
+exit 0
+  * #7 2026-12-07T02:52:58.004722524+00:00 [rate_limited] API key 'glob' hit its limit of 2 requests per 60 seconds
+  * #6 2026-12-07T02:52:58.003532524+00:00 [new_ip] API key 'glob' was used from a new address 127.0.0.1
+  * #5 2026-12-07T02:52:58.000314704+00:00 [rate_limited] API key 'two' hit its limit of 2 requests per 86400 seconds
+  * #4 2026-12-07T02:52:57.998807734+00:00 [new_ip] API key 'two' was used from a new address 127.0.0.1
+  * #3 2026-12-07T02:52:57.995456744+00:00 [rate_limited] API key 'ci' hit its limit of 3 requests per 60 seconds
+  * #2 2026-12-07T02:52:57.993541784+00:00 [new_ip] API key 'ci' was used from a new address 127.0.0.1
+  * #1 2026-12-07T02:52:57.988519353+00:00 [new_ip] API key 'plainkey' was used from a new address 127.0.0.1
+exit 0
+STEP_DONE keys
+== soak 02:53:03
+{"minute": 29.5, "done": 198, "errors": 0, "tokens_per_s": 1.0, "rss_mb": 1622, "first_error": null}
+{"minute": 30.0, "done": 203, "errors": 0, "tokens_per_s": 12.5, "rss_mb": 1622, "first_error": null}
+{"minute": 30.5, "done": 207, "errors": 0, "tokens_per_s": 18.2, "rss_mb": 1618, "first_error": null}
+{"final": {"done": 207, "errors": 0, "tokens": 26833, "first_error": null}}
+STEP_DONE soak
+== units 03:23:35
+tail: option used in invalid context -- 1
+STEP_DONE units
+PIPELINE_DONE 03:34:06

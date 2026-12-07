@@ -1,0 +1,12 @@
+{"level": 1, "rounds": 2, "total_tps": 40.099999999999994, "user_tps_p50": 41.6, "ttft_p50_s": 0.081, "ttft_p95_s": 0.081, "errors": 0, "requests": 2}
+{"level": 4, "rounds": 2, "total_tps": 38.5, "user_tps_p50": 41.55, "ttft_p50_s": 3.106, "ttft_p95_s": 4.773, "errors": 0, "requests": 8}
+{"level": 8, "rounds": 2, "total_tps": 38.2, "user_tps_p50": 41.8, "ttft_p50_s": 6.2605, "ttft_p95_s": 11.370000000000001, "errors": 0, "requests": 16}
+{"level": 16, "rounds": 2, "total_tps": 38.599999999999994, "user_tps_p50": 41.45, "ttft_p50_s": 12.9165, "ttft_p95_s": 22.5995, "errors": 0, "requests": 32}
+STEP_DONE ladder
+{"level": 1, "rounds": 2, "total_tps": 39.75, "user_tps_p50": 41.35, "ttft_p50_s": 0.0875, "ttft_p95_s": 0.0875, "errors": 0, "requests": 2}
+{"level": 4, "rounds": 2, "total_tps": 51.7, "user_tps_p50": 15.100000000000001, "ttft_p50_s": 0.5820000000000001, "ttft_p95_s": 0.7905, "errors": 0, "requests": 8}
+{"level": 8, "rounds": 2, "total_tps": 49.8, "user_tps_p50": 13.55, "ttft_p50_s": 4.3975, "ttft_p95_s": 5.811, "errors": 0, "requests": 16}
+{"level": 16, "rounds": 2, "total_tps": 46.45, "user_tps_p50": 13.0, "ttft_p50_s": 10.255500000000001, "ttft_p95_s": 16.4265, "errors": 0, "requests": 32}
+/home/<user>/r114/scripts/run114.sh: line 96: syntax error near unexpected token `;;'
+/home/<user>/r114/scripts/run114.sh: line 96: `head -30 ;;'
+PIPE4_DONE

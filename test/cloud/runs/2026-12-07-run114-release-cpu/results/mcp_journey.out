@@ -1,0 +1,19 @@
+-- HTTP /mcp
+PASS initialize negotiates              {'name': 'cluaiz-engine', 'title': 'Cluaiz Engine', 'version': '0.2.0'}
+PASS initialized notification           no reply
+PASS tools/list is read-only            75 tools, e.g. ['activity.day', 'agents.get', 'agents.list', 'audio.languages', 'audio.run']
+PASS tools/call system.info             0.2.0
+PASS write method refused               {"error":{"code":-32002,"message":"Not allowed: needs write","data":{"type":"forbidden","n
+PASS unknown tool                       {'code': -32602, 'message': 'Unknown tool: system.infoo', 'data': {'type': 'invalid_params', 'errors': [], 'example': None}}
+PASS invalid arguments back to model    {"error":{"code":-32602,"message":"Invalid params: unknown field `chat`, expected one of `
+-- stdio: cluaiz mcp-server
+PASS initialize negotiates              {'name': 'cluaiz-engine', 'title': 'Cluaiz Engine', 'version': '0.2.0'}
+PASS initialized notification           no reply
+PASS tools/list is read-only            75 tools, e.g. ['activity.day', 'agents.get', 'agents.list', 'audio.languages', 'audio.run']
+PASS tools/call system.info             0.2.0
+PASS write method refused               {"error":{"code":-32002,"message":"Not allowed: needs write","data":{"type":"forbidden","n
+PASS unknown tool                       {'code': -32602, 'message': 'Unknown tool: system.infoo', 'data': {'type': 'invalid_params', 'errors': [], 'example': None}}
+PASS invalid arguments back to model    {"error":{"code":-32602,"message":"Invalid params: unknown field `chat`, expected one of `
+
+14 of 14 passed
+exit 0

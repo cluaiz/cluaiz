@@ -1,0 +1,5 @@
+27
+FAIL switched to the org  [{'working_org': 'org_u_owner'}]
+FAIL new session goes to the working org with its default share  [{'id': 's_20261207_034036_m3f6', 'title': 'team', 'created': '2026-12-07T03:40:36.657Z', 'updated': '2026-12-07T03:40:36.657Z', 'last_seq': 0, 'org_id': 'org_u_owner', 'owner': 'u_owner', 'kind': 'chat'}]
+STEP_DONE orgs
+PIPE3_DONE

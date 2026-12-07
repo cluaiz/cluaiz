@@ -1,0 +1,12 @@
+⚠ Linux detected. If browser fails to launch, run:
+  agent-browser install --with-deps
+
+Installing Chrome...
+  Downloading Chrome 158.0.8127.107 for linux64
+  https://storage.googleapis.com/chrome-for-testing-public/158.0.8127.107/linux64/chrome-linux64.zip
+  10/198 MB (5%)  20/198 MB (10%)  30/198 MB (15%)  40/198 MB (20%)  50/198 MB (25%)  60/198 MB (30%)  69/198 MB (35%)  79/198 MB (40%)  89/198 MB (45%)  99/198 MB (50%)  109/198 MB (55%)  119/198 MB (60%)  129/198 MB (65%)  139/198 MB (70%)  149/198 MB (75%)  159/198 MB (80%)  169/198 MB (85%)  179/198 MB (90%)  188/198 MB (95%)  198/198 MB (100%)
+✓ Chrome 158.0.8127.107 installed successfully
+  Location: /home/<user>/.agent-browser/browsers/chrome-158.0.8127.107
+
+Note: If you see "shared library" errors when running, use:
+  agent-browser install --with-deps

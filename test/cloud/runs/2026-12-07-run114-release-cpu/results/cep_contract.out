@@ -1,0 +1,26 @@
+PASS GET /health 200  [b'{"status":"alive","engine":"Cluaiz Engine","version":"0.2.0","channel":"alpha","message":"Cluaiz Engine is alive and operational.","chat_queued":0,"embedding_queue":"off"}']
+PASS GET /metrics 200 with Prometheus lines  [200 881 bytes, 6 TYPE lines]
+INFO /metrics without a token: 200
+PASS GET /v1/models 200  [b'{"object":"list","data":[{"id":"qwen3-1.7b-gguf-Q4_K_M","object":"model","created":1796610706,"owned_by":"cluaiz","permission":[],"root":"qwen3-1.7b-g']
+PASS parse error -32700  [(200, b'{"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}')]
+PASS unknown method -32601  [{'jsonrpc': '2.0', 'id': 1, 'error': {'code': -32601, 'message': 'Method not found: nope.nothing', 'data': {'did_you_mean': [], 'group_methods': []}}}]
+PASS missing required param -32602  [{'jsonrpc': '2.0', 'id': 1, 'error': {'code': -32602, 'message': 'Invalid params: missing field `session_id`', 'data': {'type': 'invalid_params', 'errors': [{'path': '', 'message': 'missing field `session_id`'}], 'example': {'session_id': 'c1', 'limit': 50}}}}]
+INFO batch request: 200 b'[{"jsonrpc":"2.0","id":1,"result":{"engine":"Cluaiz Engine","version":"0.2.0","channel":"alpha","cep_version":1,"hardware":{"os_name":"Ubuntu","os_version":"24.04","hostname":"cluaiz-mu-cpu.us-central'
+INFO docs: 155 in openrpc.json + 16 automations.* pages in docs/automation/methods
+PASS rpc.discover methods == documented methods (openrpc.json + docs/automation/methods)  [live 171, docs 171, only live [], only docs []]
+PASS unknown parameter -> -32602 on all 171 methods  [[]]
+PASS read methods with documented examples: no internal error  [[]]
+PASS read methods with documented examples: no dropped connection  [[]]
+INFO read examples: 40 results, 30 typed errors (example ids that do not exist here)
+PASS server still healthy after the sweep
+PASS sessions.messages returns the 10 messages  [10]
+PASS putting the same message ids again does not duplicate  [10]
+INFO sessions.page keys: ['session_id', 'more', 'events']
+INFO sessions.search over plain messages (no cards, embeddings off): {"session_id": "s_20261207_023147_4u2z", "query": "deploy port", "results": []}
+PASS sessions.set_header -> header title  [{"id": "s_20261207_023147_4u2z", "title": "renamed run114", "created": "2026-12-07T02:31:47.715Z", "updated": "2026-12-07T02:31:47.732Z", "last_seq": 10, "org_id": "org_u_owner", "owner": "u_owner", "]
+PASS sessions.list has the session
+PASS sessions.export has events  [10]
+PASS sessions.import into a new session gives the same 10 messages  [('{"jsonrpc": "2.0", "id": 1, "result": {"session_id": "s_20261207_023147_c14k", "storage": "external", "events": 10, "cards": 0}}', 10)]
+PASS deleted session is gone  [{"jsonrpc": "2.0", "id": 1, "error": {"code": -32004, "message": "No session 's_20261207_023147_c14k'. Make one with sessions.create and use the id it returns", "data": {"type": "session_not_found"}}}]
+RESULT 0 failed: []
+exit 0

@@ -1,0 +1,197 @@
+Every command (`cluaiz <command> -h` for a command's options)
+
+Chat and agent
+  cluaiz agent [WORDS]... [options]
+      Coding agent in this folder: reads, searches and edits files, runs commands (asks first)
+  cluaiz run [MODEL] [WORDS]... [options]
+      Chat with a model, or answer one prompt (`cluaiz run <model> "<prompt>"`)
+
+Models
+  cluaiz pull <MODEL_ID>
+      Download and register a model into the local vault
+  cluaiz list (also: ls)
+      List installed models
+  cluaiz show <MODEL> [options]
+      Show a model's details and the plan it would get on this machine
+  cluaiz rm <MODEL_ID>
+      Remove a model from the local vault
+  cluaiz model <command>
+      Choose the default chat / vector model
+    cluaiz model set-chat <MODEL_ID>
+        Set active chat model
+    cluaiz model set-vector <MODEL_ID>
+        Set active vector model
+  cluaiz provider <command>
+      Model providers (OpenAI-compatible APIs): their models are used as `<provider>/<model>`
+    cluaiz provider add <NAME> --url <URL> [options]
+        Add a provider, or change one: its URL and where its key comes from
+    cluaiz provider list
+        List the providers
+    cluaiz provider remove <NAME>
+        Remove a provider
+    cluaiz provider models <NAME> [FILTER]
+        The models a provider offers, with their context size
+    cluaiz provider test <NAME> [MODEL] [options]
+        Send one short request: the URL, the key and a model work
+  cluaiz ps
+      Show the model the running server has loaded
+
+Server
+  cluaiz serve [options]
+      Start the API server
+  cluaiz mcp-server
+      MCP server over stdio for MCP clients (Claude Desktop, Cursor), backed by the running server
+  cluaiz token <command>
+      Manage API access tokens
+    cluaiz token show [options]
+        Show active API token from permission.json
+    cluaiz token create [options]
+        Create a new API access token; it acts as its own user u_token_<name>
+    cluaiz token list
+        List all configured API tokens
+    cluaiz token remove <TOKEN>
+        Remove an API access token
+  cluaiz permission [command]
+      View and change engine permissions (permission.json)
+    cluaiz permission telemetry <STATUS>
+        Usage telemetry in chat responses: on or off
+    cluaiz permission lazy-load <STATUS>
+        Load the chat model on first use instead of at server start: on or off
+    cluaiz permission port <NUMBER>
+        API server port
+    cluaiz permission os-sandbox <MODE>
+        OS sandbox for agent commands and tools: auto, required or off
+
+This machine
+  cluaiz status
+      Show the hardware the planner sees
+  cluaiz calibrate
+      Re-scan the hardware (after a hardware or driver change)
+  cluaiz bench <MODEL> [options]
+      Measure prompt and generation speed (llama-bench)
+
+Tools
+  cluaiz skill <command>
+      Manage skills
+    cluaiz skill install <COMPONENT_NAME> [options]
+        Install a component from the cluaiz-tools registry
+    cluaiz skill add <NAME> --url <URL> [options]
+        Add an MCP server by its address (`cluaiz mcp add <name> --url <url>`), without a download
+    cluaiz skill permission <COMPONENT_ID> [PERMISSION] [STATE]
+        Show a component's permissions, or switch one on or off
+    cluaiz skill list
+        List all locally installed components
+    cluaiz skill cache <command>
+        Manage Global Dual-Cache Artifacts
+      cluaiz skill cache ls
+          List all active and orphaned dual-caches
+      cluaiz skill cache clear [COMPONENT_ID] [options]
+          Clear caches
+    cluaiz skill remove <COMPONENT_NAME>
+        Remove an installed component
+    cluaiz skill config [COMPONENT_ID] [KEY] [VALUE]
+        View or change a component's settings (asks for missing values)
+  cluaiz plugin <command>
+      Manage plugins
+    cluaiz plugin install <COMPONENT_NAME> [options]
+        Install a component from the cluaiz-tools registry
+    cluaiz plugin add <NAME> --url <URL> [options]
+        Add an MCP server by its address (`cluaiz mcp add <name> --url <url>`), without a download
+    cluaiz plugin permission <COMPONENT_ID> [PERMISSION] [STATE]
+        Show a component's permissions, or switch one on or off
+    cluaiz plugin list
+        List all locally installed components
+    cluaiz plugin cache <command>
+        Manage Global Dual-Cache Artifacts
+      cluaiz plugin cache ls
+          List all active and orphaned dual-caches
+      cluaiz plugin cache clear [COMPONENT_ID] [options]
+          Clear caches
+    cluaiz plugin remove <COMPONENT_NAME>
+        Remove an installed component
+    cluaiz plugin config [COMPONENT_ID] [KEY] [VALUE]
+        View or change a component's settings (asks for missing values)
+  cluaiz mcp <command>
+      Manage Model Context Protocol (MCP) integrations
+    cluaiz mcp install <COMPONENT_NAME> [options]
+        Install a component from the cluaiz-tools registry
+    cluaiz mcp add <NAME> --url <URL> [options]
+        Add an MCP server by its address (`cluaiz mcp add <name> --url <url>`), without a download
+    cluaiz mcp permission <COMPONENT_ID> [PERMISSION] [STATE]
+        Show a component's permissions, or switch one on or off
+    cluaiz mcp list
+        List all locally installed components
+    cluaiz mcp cache <command>
+        Manage Global Dual-Cache Artifacts
+      cluaiz mcp cache ls
+          List all active and orphaned dual-caches
+      cluaiz mcp cache clear [COMPONENT_ID] [options]
+          Clear caches
+    cluaiz mcp remove <COMPONENT_NAME>
+        Remove an installed component
+    cluaiz mcp config [COMPONENT_ID] [KEY] [VALUE]
+        View or change a component's settings (asks for missing values)
+
+Automation
+  cluaiz automation <command>
+      Automations of the current project: steps that run with your tools, models and the Engine's methods
+    cluaiz automation list
+        The automations of the current project, with their last run
+    cluaiz automation validate <FILE>
+        Check an automation file (.json, .yaml) without saving it
+    cluaiz automation save <FILE> [options]
+        Save an automation file; you confirm the permissions it needs
+    cluaiz automation run <NAME> [options]
+        Run a saved automation and wait for it
+    cluaiz automation rerun <RUN_ID> --from <FROM> [options]
+        Run a failed run again from one step; the steps before it are not run again
+    cluaiz automation logs <NAME> [options]
+        The last runs of an automation, or one run's steps with --run
+    cluaiz automation enable <NAME>
+        Turn an automation's triggers on (schedules, folders, webhooks…)
+    cluaiz automation disable <NAME>
+        Turn an automation's triggers off; it can still be run by hand
+    cluaiz automation remove <NAME>
+        Remove an automation and its runs
+    cluaiz automation draft <REQUEST> [options]
+        Write an automation from a description with a model; it is checked and tested, not saved
+    cluaiz automation explain <AUTOMATION> [options]
+        An automation in plain words: a saved automation's name, or an automation file
+    cluaiz automation fix <RUN_ID> [options]
+        A model reads a failed run and proposes a corrected automation; nothing is saved
+    cluaiz automation nodes [QUERY]
+        What steps can use here: installed tools and methods
+
+Documents and storage
+  cluaiz ingest <FILE_PATH>
+      Ingest a document for semantic chunking and RAG
+  cluaiz storage <command>
+      Manage temporary storage and media of the running server
+    cluaiz storage temp-status
+        Show current temporary media storage usage
+    cluaiz storage temp-clean
+        Clean all temporary media storage
+  cluaiz restore <FILE>
+      Put a backup made by CEP `system.backup` back into this home (the server must be stopped)
+
+Settings
+  cluaiz config <command>
+      View and change engine settings (settings.json)
+    cluaiz config list (also: ls)
+        Show every setting and its value
+    cluaiz config get <KEY>
+        Show one setting, e.g. `optimization.n_gpu_layers`
+    cluaiz config set <KEY> <VALUE>
+        Change one setting; `auto` or `null` = automatic / model default
+    cluaiz config reset [KEY]
+        Reset one setting to its default, or every setting (settings.json is backed up first)
+    cluaiz config path
+        Print the path of settings.json
+
+Update and remove
+  cluaiz self <command>
+      Update or uninstall Cluaiz itself (`cluaiz self update`, `cluaiz self uninstall`)
+    cluaiz self update [options]
+        Update Cluaiz to the newest release (models and settings stay)
+    cluaiz self uninstall [options]
+        Remove Cluaiz: its folder, its models (unless --keep-models) and its PATH entry

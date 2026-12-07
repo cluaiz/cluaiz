@@ -1,0 +1,492 @@
+[
+ {
+  "kind": "plugin",
+  "tool": "math",
+  "fn": "install",
+  "ok": true,
+  "detail": "1.0 s {\"jsonrpc\": \"2.0\", \"id\": 1, \"result\": {\"id\": \"math\", \"name\": \"math\", \"category\": \"plugin\", \"version\": \"1.0.0\", \"description\": \"Evaluates math expressi"
+ },
+ {
+  "kind": "plugin",
+  "tool": "math",
+  "fn": "math_evaluate",
+  "ok": true,
+  "detail": "0.2 s {\"status\": \"success\", \"expression\": \"2*(3+4)\", \"result\": 14.0, \"formatted\": \"14\"}"
+ },
+ {
+  "kind": "plugin",
+  "tool": "math",
+  "fn": "math_convert",
+  "ok": true,
+  "detail": "0.2 s {\"status\": \"success\", \"value\": 1.0, \"from\": \"km\", \"to\": \"m\", \"quantity\": \"length\", \"result\": 1000.0, \"formatted\": \"1000\"}"
+ },
+ {
+  "kind": "plugin",
+  "tool": "text",
+  "fn": "install",
+  "ok": true,
+  "detail": "1.0 s {\"jsonrpc\": \"2.0\", \"id\": 1, \"result\": {\"id\": \"text\", \"name\": \"text\", \"category\": \"plugin\", \"version\": \"1.0.0\", \"description\": \"Exact text work: MD5, S"
+ },
+ {
+  "kind": "plugin",
+  "tool": "text",
+  "fn": "text_transform",
+  "ok": true,
+  "detail": "0.8 s {\"status\": \"success\", \"action\": \"case\", \"result\": \"HELLO WORLD\"}"
+ },
+ {
+  "kind": "plugin",
+  "tool": "rank",
+  "fn": "install",
+  "ok": true,
+  "detail": "1.0 s {\"jsonrpc\": \"2.0\", \"id\": 1, \"result\": {\"id\": \"rank\", \"name\": \"rank\", \"category\": \"plugin\", \"version\": \"1.0.0\", \"description\": \"Ranks texts passed to i"
+ },
+ {
+  "kind": "plugin",
+  "tool": "rank",
+  "fn": "rank_documents",
+  "ok": true,
+  "detail": "0.1 s {\"status\": \"success\", \"query\": \"cat food\", \"total_hits\": 1, \"results\": [{\"id\": \"2\", \"title\": \"cats\", \"snippet\": \"cats eat fish\", \"score\": 6.0}]}"
+ },
+ {
+  "kind": "plugin",
+  "tool": "time",
+  "fn": "install",
+  "ok": true,
+  "detail": "1.0 s {\"jsonrpc\": \"2.0\", \"id\": 1, \"result\": {\"id\": \"time\", \"name\": \"time\", \"category\": \"plugin\", \"version\": \"1.0.0\", \"description\": \"The current date and ti"
+ },
+ {
+  "kind": "plugin",
+  "tool": "time",
+  "fn": "time_now",
+  "ok": true,
+  "detail": "0.4 s {\"abbreviation\": \"UTC\", \"date\": \"2026-12-07\", \"day_of_week\": \"Monday\", \"daylight_saving\": false, \"iso_8601\": \"2026-12-07T04:02:22+00:00\", \"status\": \"success\", \"time\": \"04:02:22\", \"time_12h\": \"04:02 AM\", \"timestamp_ms\": 1796616142020, \"timezone\": \"UTC\", \"utc\": \"2026-12-07T04:02:22Z\", \"utc_offse"
+ },
+ {
+  "kind": "plugin",
+  "tool": "time",
+  "fn": "time_convert",
+  "ok": true,
+  "detail": "0.3 s {\"from\": {\"abbreviation\": \"UTC\", \"date\": \"2026-12-07\", \"day_of_week\": \"Monday\", \"daylight_saving\": false, \"iso_8601\": \"2026-12-07T10:00:00+00:00\", \"time\": \"10:00:00\", \"time_12h\": \"10:00 AM\", \"timezone\": \"UTC\", \"utc_offset\": \"+00:00\"}, \"results\": [{\"abbreviation\": \"IST\", \"date\": \"2026-12-07\", \""
+ },
+ {
+  "kind": "plugin",
+  "tool": "time",
+  "fn": "date_calc",
+  "ok": true,
+  "detail": "0.3 s {\"date\": \"2026-12-07\", \"day_of_week\": \"Monday\", \"day_of_year\": 341, \"iso_week\": \"2026-W50\", \"leap_year\": false, \"result\": {\"date\": \"2026-12-10\", \"day_of_week\": \"Thursday\", \"day_of_year\": 344, \"iso_week\": \"2026-W50\", \"leap_year\": false}, \"status\": \"success\"}"
+ },
+ {
+  "kind": "plugin",
+  "tool": "time",
+  "fn": "calendar",
+  "ok": true,
+  "detail": "0.3 s {\"calendar\": \"   December 2026    \\nMo Tu We Th Fr Sa Su\\n    1  2  3  4  5  6\\n 7  8  9 10 11 12 13\\n14 15 16 17 18 19 20\\n21 22 23 24 25 26 27\\n28 29 30 31\\n\", \"days\": 31, \"first_day\": \"Tuesday\", \"last_day\": \"Thursday\", \"month\": \"2026-12\", \"name\": \"December 2026\", \"status\": \"success\", \"today"
+ },
+ {
+  "kind": "plugin",
+  "tool": "time",
+  "fn": "countdown",
+  "ok": true,
+  "detail": "0.4 s {\"days\": 1120, \"hours\": 19, \"minutes\": 57, \"note\": \"Counted with this computer's current UTC offset; a daylight-saving change before the target is not known\", \"now\": {\"date\": \"2026-12-07\", \"day_of_week\": \"Monday\", \"iso_8601\": \"2026-12-07T04:02:23+00:00\", \"time\": \"04:02:23\", \"time_12h\": \"04:02 "
+ },
+ {
+  "kind": "plugin",
+  "tool": "time",
+  "fn": "holidays",
+  "ok": true,
+  "detail": "0.4 s {\"error\": \"The holiday service has no public holidays for IN. It does not cover every country; tell the user, and do not guess dates\", \"status\": \"error\"}"
+ },
+ {
+  "kind": "plugin",
+  "tool": "web-search",
+  "fn": "install",
+  "ok": true,
+  "detail": "1.0 s {\"jsonrpc\": \"2.0\", \"id\": 1, \"result\": {\"id\": \"web-search\", \"name\": \"web-search\", \"category\": \"plugin\", \"version\": \"1.0.0\", \"description\": \"Searches th"
+ },
+ {
+  "kind": "plugin",
+  "tool": "web-search",
+  "fn": "web_search",
+  "ok": true,
+  "detail": "1.2 s {\"next\": \"Use web_fetch with a result's url to read that page.\", \"provider\": \"duckduckgo\", \"results\": [{\"snippet\": \"LLM inference in C/C++. Contribute to ggml-org/llama.cpp development by creating an account on GitHub.\", \"title\": \"GitHub - ggml-org/llama.cpp: LLM inference in C/C++\", \"url\": \"h"
+ },
+ {
+  "kind": "plugin",
+  "tool": "web-search",
+  "fn": "web_fetch",
+  "ok": true,
+  "detail": "0.7 s {\"content\": \"This domain is for use in documentation examples without needing permission. This is not a service; avoid relying on it for testing and monitoring purposes.\", \"description\": \"\", \"status\": \"success\", \"title\": \"Example Domain\", \"truncated\": false, \"url\": \"https://example.com/\"}"
+ },
+ {
+  "kind": "plugin",
+  "tool": "ocr",
+  "fn": "install",
+  "ok": true,
+  "detail": "2.0 s {\"jsonrpc\": \"2.0\", \"id\": 1, \"result\": {\"id\": \"ocr\", \"name\": \"ocr\", \"category\": \"plugin\", \"version\": \"1.0.1\", \"description\": \"Reads the text in an imag"
+ },
+ {
+  "kind": "plugin",
+  "tool": "ocr",
+  "fn": "ocr_languages",
+  "ok": true,
+  "detail": "0.1 s {\"exit_code\": 0, \"stdout\": \"{\\n  \\\"status\\\": \\\"ok\\\",\\n  \\\"source\\\": \\\"https://github.com/tesseract-ocr/tessdata_fast/tree/4.1.0\\\",\\n  \\\"folder\\\": \\\"/home/<user>/r114/homes/tools/tools/plugins/ocr/data/tessdata\\\",\\n  \\\"languages\\\": [\\n    {\\n      \\\"code\\\": \\\"ara\\\",\\n      \\\"name\\\": \\\"Arabic\\\",\\"
+ },
+ {
+  "kind": "plugin",
+  "tool": "ocr",
+  "fn": "ocr_read",
+  "ok": true,
+  "detail": "0.4 s {\"exit_code\": 0, \"stdout\": \"{\\n  \\\"status\\\": \\\"ok\\\",\\n  \\\"text\\\": \\\"HELLO OCR 114\\\",\\n  \\\"characters\\\": 13,\\n  \\\"languages\\\": \\\"eng\\\",\\n  \\\"file\\\": \\\"/home/<user>/r114/homes/tools/workspace/tools_work/text.png\\\",\\n  \\\"tesseract\\\": \\\"5.3.4\\\",\\n  \\\"downloaded\\\": [\\n    {\\n      \\\"code\\\": \\\"eng\\\","
+ },
+ {
+  "kind": "mcp",
+  "tool": "everything",
+  "fn": "install",
+  "ok": true,
+  "detail": "1.0 s {\"jsonrpc\": \"2.0\", \"id\": 1, \"result\": {\"id\": \"everything\", \"name\": \"everything\", \"category\": \"mcp\", \"version\": \"1.0.0\", \"description\": \"The official M"
+ },
+ {
+  "kind": "mcp",
+  "tool": "everything",
+  "fn": "echo",
+  "ok": true,
+  "detail": "1.0 s {\"content\": [{\"type\": \"text\", \"text\": \"Echo: run114\"}]}"
+ },
+ {
+  "kind": "mcp",
+  "tool": "everything",
+  "fn": "get-sum",
+  "ok": true,
+  "detail": "0.0 s {\"content\": [{\"type\": \"text\", \"text\": \"The sum of 2 and 5 is 7.\"}]}"
+ },
+ {
+  "kind": "mcp",
+  "tool": "filesystem",
+  "fn": "install",
+  "ok": true,
+  "detail": "2.0 s {\"jsonrpc\": \"2.0\", \"id\": 1, \"result\": {\"id\": \"filesystem\", \"name\": \"filesystem\", \"category\": \"mcp\", \"version\": \"1.0.0\", \"description\": \"Reads, writes "
+ },
+ {
+  "kind": "mcp",
+  "tool": "filesystem",
+  "fn": "list_directory",
+  "ok": true,
+  "detail": "1.0 s {\"content\": [{\"type\": \"text\", \"text\": \"[DIR] scratch\\n[DIR] tools_work\"}], \"structuredContent\": {\"content\": \"[DIR] scratch\\n[DIR] tools_work\"}}"
+ },
+ {
+  "kind": "mcp",
+  "tool": "filesystem",
+  "fn": "read_text_file",
+  "ok": true,
+  "detail": "0.0 s {\"content\": [{\"type\": \"text\", \"text\": \"hello from run 114\\n\"}], \"structuredContent\": {\"content\": \"hello from run 114\\n\"}}"
+ },
+ {
+  "kind": "mcp",
+  "tool": "filesystem",
+  "fn": "write_file",
+  "ok": true,
+  "detail": "0.0 s {\"content\": [{\"type\": \"text\", \"text\": \"Successfully wrote to /home/<user>/r114/homes/tools/workspace/tools_work/w.txt\"}], \"structuredContent\": {\"content\": \"Successfully wrote to /home/<user>/r114/homes/tools/workspace/tools_work/w.txt\"}}"
+ },
+ {
+  "kind": "mcp",
+  "tool": "filesystem",
+  "fn": "get_file_info",
+  "ok": true,
+  "detail": "0.0 s {\"content\": [{\"type\": \"text\", \"text\": \"size: 19\\ncreated: Mon Dec 07 2026 04:02:16 GMT+0000 (Coordinated Universal Time)\\nmodified: Mon Dec 07 2026 04:02:16 GMT+0000 (Coordinated Universal Time)\\naccessed: Mon Dec 07 2026 04:02:34 GMT+0000 (Coordinated Universal Time)\\nisDirectory: false\\nisFi"
+ },
+ {
+  "kind": "mcp",
+  "tool": "filesystem",
+  "fn": "create_directory",
+  "ok": true,
+  "detail": "0.0 s {\"content\": [{\"type\": \"text\", \"text\": \"Successfully created directory /home/<user>/r114/homes/tools/workspace/tools_work/d\"}], \"structuredContent\": {\"content\": \"Successfully created directory /home/<user>/r114/homes/tools/workspace/tools_work/d\"}}"
+ },
+ {
+  "kind": "mcp",
+  "tool": "filesystem",
+  "fn": "search_files",
+  "ok": true,
+  "detail": "0.0 s {\"content\": [{\"type\": \"text\", \"text\": \"/home/<user>/r114/homes/tools/workspace/tools_work/hello.txt\"}], \"structuredContent\": {\"content\": \"/home/<user>/r114/homes/tools/workspace/tools_work/hello.txt\"}}"
+ },
+ {
+  "kind": "mcp",
+  "tool": "filesystem",
+  "fn": "directory_tree",
+  "ok": true,
+  "detail": "0.0 s {\"content\": [{\"type\": \"text\", \"text\": \"[\\n  {\\n    \\\"name\\\": \\\".git\\\",\\n    \\\"type\\\": \\\"directory\\\",\\n    \\\"children\\\": [\\n      {\\n        \\\"name\\\": \\\"HEAD\\\",\\n        \\\"type\\\": \\\"file\\\"\\n      },\\n      {\\n        \\\"name\\\": \\\"branches\\\",\\n        \\\"type\\\": \\\"directory\\\",\\n        \\\"children\\"
+ },
+ {
+  "kind": "mcp",
+  "tool": "filesystem",
+  "fn": "read_multiple_files",
+  "ok": true,
+  "detail": "0.0 s {\"content\": [{\"type\": \"text\", \"text\": \"/home/<user>/r114/homes/tools/workspace/tools_work/hello.txt:\\nhello from run 114\\n\\n\"}], \"structuredContent\": {\"content\": \"/home/<user>/r114/homes/tools/workspace/tools_work/hello.txt:\\nhello from run 114\\n\\n\"}}"
+ },
+ {
+  "kind": "mcp",
+  "tool": "filesystem",
+  "fn": "edit_file",
+  "ok": true,
+  "detail": "0.0 s {\"content\": [{\"type\": \"text\", \"text\": \"```diff\\nIndex: /home/<user>/r114/homes/tools/workspace/tools_work/w.txt\\n===================================================================\\n--- /home/<user>/r114/homes/tools/workspace/tools_work/w.txt\\toriginal\\n+++ /home/<user>/r114/homes/tools/workspace"
+ },
+ {
+  "kind": "mcp",
+  "tool": "filesystem",
+  "fn": "copy_file",
+  "ok": true,
+  "detail": "0.0 s {\"content\": [{\"type\": \"text\", \"text\": \"Successfully copied /home/<user>/r114/homes/tools/workspace/tools_work/w.txt to /home/<user>/r114/homes/tools/workspace/tools_work/w2.txt\"}], \"structuredContent\": {\"content\": \"Successfully copied /home/<user>/r114/homes/tools/workspace/tools_work/w.txt to /h"
+ },
+ {
+  "kind": "mcp",
+  "tool": "filesystem",
+  "fn": "move_file",
+  "ok": true,
+  "detail": "0.0 s {\"content\": [{\"type\": \"text\", \"text\": \"Successfully moved /home/<user>/r114/homes/tools/workspace/tools_work/w2.txt to /home/<user>/r114/homes/tools/workspace/tools_work/w3.txt\"}], \"structuredContent\": {\"content\": \"Successfully moved /home/<user>/r114/homes/tools/workspace/tools_work/w2.txt to /h"
+ },
+ {
+  "kind": "mcp",
+  "tool": "git",
+  "fn": "install",
+  "ok": true,
+  "detail": "2.0 s {\"jsonrpc\": \"2.0\", \"id\": 1, \"result\": {\"id\": \"git\", \"name\": \"git\", \"category\": \"mcp\", \"version\": \"1.0.0\", \"description\": \"Reads a Git repository, and "
+ },
+ {
+  "kind": "mcp",
+  "tool": "git",
+  "fn": "git_status",
+  "ok": true,
+  "detail": "0.8 s {\"content\": [{\"text\": \"Repository status:\\nOn branch master\\n\\nNo commits yet\\n\\nUntracked files:\\n  (use \\\"git add <file>...\\\" to include in what will be committed)\\n\\thello.txt\\n\\ttext.png\\n\\tw.txt\\n\\tw3.txt\\n\\nnothing added to commit but untracked files present (use \\\"git add\\\" to track)\", "
+ },
+ {
+  "kind": "mcp",
+  "tool": "fetch",
+  "fn": "install",
+  "ok": true,
+  "detail": "1.0 s {\"jsonrpc\": \"2.0\", \"id\": 1, \"result\": {\"id\": \"fetch\", \"name\": \"fetch\", \"category\": \"mcp\", \"version\": \"1.0.0\", \"description\": \"Fetches a web page and r"
+ },
+ {
+  "kind": "mcp",
+  "tool": "fetch",
+  "fn": "fetch",
+  "ok": true,
+  "detail": "1.2 s {\"content\": [{\"text\": \"Contents of https://example.com/:\\n<p>Example Domain</p>\\n\\nThis domain is for use in documentation examples without needing permission. This is not a service; avoid relying on it for testing and monitoring purposes.\", \"type\": \"text\"}], \"isError\": false}"
+ },
+ {
+  "kind": "mcp",
+  "tool": "documents",
+  "fn": "install",
+  "ok": true,
+  "detail": "2.0 s {\"jsonrpc\": \"2.0\", \"id\": 1, \"result\": {\"id\": \"documents\", \"name\": \"documents\", \"category\": \"mcp\", \"version\": \"1.0.0\", \"description\": \"Reads PDF, Word,"
+ },
+ {
+  "kind": "mcp",
+  "tool": "documents",
+  "fn": "convert_to_markdown",
+  "ok": true,
+  "detail": "1.7 s {\"content\": [{\"text\": \"hello from run 114\\n\", \"type\": \"text\"}], \"isError\": false, \"structuredContent\": {\"result\": \"hello from run 114\\n\"}}"
+ },
+ {
+  "kind": "mcp",
+  "tool": "context7",
+  "fn": "install",
+  "ok": true,
+  "detail": "1.0 s {\"jsonrpc\": \"2.0\", \"id\": 1, \"result\": {\"id\": \"context7\", \"name\": \"context7\", \"category\": \"mcp\", \"version\": \"1.0.0\", \"description\": \"Looks up current d"
+ },
+ {
+  "kind": "mcp",
+  "tool": "context7",
+  "fn": "resolve-library-id",
+  "ok": true,
+  "detail": "2.9 s {\"content\": [{\"type\": \"text\", \"text\": \"Available Libraries:\\n\\n- Title: React\\n- Context7-compatible library ID: /reactjs/react.dev\\n- Description: React.dev is the official documentation website for React, a JavaScript library for building user interfaces, providing guides, API references, an"
+ },
+ {
+  "kind": "mcp",
+  "tool": "browser",
+  "fn": "install",
+  "ok": true,
+  "detail": "2.0 s {\"jsonrpc\": \"2.0\", \"id\": 1, \"result\": {\"id\": \"browser\", \"name\": \"browser\", \"category\": \"mcp\", \"version\": \"1.0.0\", \"description\": \"Opens web pages in a"
+ },
+ {
+  "kind": "mcp",
+  "tool": "browser",
+  "fn": "agent_browser_open",
+  "ok": false,
+  "detail": "3.0 s {\"jsonrpc\": \"2.0\", \"id\": 1, \"error\": {\"code\": -32010, \"message\": \"MCP tool 'agent_browser_open' failed: Auto-launch failed: Chrome exited early (exit code: unknown) without writing DevToolsActivePort\\n(also tried parsing stderr) Chrome exited before providing DevTools URL\\nChrome stderr:\\n  [4"
+ },
+ {
+  "kind": "mcp",
+  "tool": "browser",
+  "fn": "agent_browser_get_url",
+  "ok": false,
+  "detail": "1.6 s {\"jsonrpc\": \"2.0\", \"id\": 1, \"error\": {\"code\": -32010, \"message\": \"MCP tool 'agent_browser_get_url' failed: Auto-launch failed: Chrome exited early (exit code: unknown) without writing DevToolsActivePort\\n(also tried parsing stderr) Chrome exited before providing DevTools URL\\nChrome stderr:\\n "
+ },
+ {
+  "kind": "mcp",
+  "tool": "browser",
+  "fn": "agent_browser_get_text",
+  "ok": false,
+  "detail": "1.6 s {\"jsonrpc\": \"2.0\", \"id\": 1, \"error\": {\"code\": -32010, \"message\": \"MCP tool 'agent_browser_get_text' failed: Auto-launch failed: Chrome exited early (exit code: unknown) without writing DevToolsActivePort\\n(also tried parsing stderr) Chrome exited before providing DevTools URL\\nChrome stderr:\\n"
+ },
+ {
+  "kind": "mcp",
+  "tool": "browser",
+  "fn": "agent_browser_close",
+  "ok": true,
+  "detail": "0.0 s {\"content\": [{\"text\": \"{\\n  \\\"_boundary\\\": {\\n    \\\"nonce\\\": \\\"2b3a4eaeeb08d7a2d61b401de4acd743\\\",\\n    \\\"origin\\\": \\\"unknown\\\"\\n  },\\n  \\\"data\\\": {\\n    \\\"closed\\\": true,\\n    \\\"lifecycle\\\": {\\n      \\\"effectiveLaunch\\\": {\\n        \\\"browserLaunched\\\": false,\\n        \\\"engine\\\": \\\"chrome\\\",\\"
+ },
+ {
+  "kind": "skill",
+  "tool": "code-reviewer",
+  "fn": "install",
+  "ok": true,
+  "detail": "2.0 s {\"jsonrpc\": \"2.0\", \"id\": 1, \"result\": {\"id\": \"code-reviewer\", \"name\": \"code-reviewer\", \"category\": \"skill\", \"version\": \"1.0.0\", \"description\": \"Review"
+ },
+ {
+  "kind": "skill",
+  "tool": "code-reviewer",
+  "fn": "read SKILL.md",
+  "ok": true,
+  "detail": "5778 chars"
+ },
+ {
+  "kind": "skill",
+  "tool": "code-interpreter",
+  "fn": "install",
+  "ok": true,
+  "detail": "2.0 s {\"jsonrpc\": \"2.0\", \"id\": 1, \"result\": {\"id\": \"code-interpreter\", \"name\": \"code-interpreter\", \"category\": \"skill\", \"version\": \"1.0.0\", \"description\": \""
+ },
+ {
+  "kind": "skill",
+  "tool": "code-interpreter",
+  "fn": "read SKILL.md",
+  "ok": true,
+  "detail": "2842 chars"
+ },
+ {
+  "kind": "skill",
+  "tool": "tool-creator",
+  "fn": "install",
+  "ok": true,
+  "detail": "2.0 s {\"jsonrpc\": \"2.0\", \"id\": 1, \"result\": {\"id\": \"tool-creator\", \"name\": \"tool-creator\", \"category\": \"skill\", \"version\": \"1.0.0\", \"description\": \"Creates "
+ },
+ {
+  "kind": "skill",
+  "tool": "tool-creator",
+  "fn": "read SKILL.md",
+  "ok": true,
+  "detail": "5445 chars"
+ },
+ {
+  "kind": "skill",
+  "tool": "learn-cluaiz",
+  "fn": "install",
+  "ok": true,
+  "detail": "1.0 s {\"jsonrpc\": \"2.0\", \"id\": 1, \"result\": {\"id\": \"learn-cluaiz\", \"name\": \"learn-cluaiz\", \"category\": \"skill\", \"version\": \"1.0.0\", \"description\": \"Explains"
+ },
+ {
+  "kind": "skill",
+  "tool": "learn-cluaiz",
+  "fn": "read SKILL.md",
+  "ok": true,
+  "detail": "4895 chars"
+ },
+ {
+  "kind": "skill",
+  "tool": "git-assistant",
+  "fn": "install",
+  "ok": true,
+  "detail": "2.0 s {\"jsonrpc\": \"2.0\", \"id\": 1, \"result\": {\"id\": \"git-assistant\", \"name\": \"git-assistant\", \"category\": \"skill\", \"version\": \"1.0.0\", \"description\": \"Works "
+ },
+ {
+  "kind": "skill",
+  "tool": "git-assistant",
+  "fn": "read SKILL.md",
+  "ok": true,
+  "detail": "5433 chars"
+ },
+ {
+  "kind": "skill",
+  "tool": "speech",
+  "fn": "install",
+  "ok": true,
+  "detail": "2.0 s {\"jsonrpc\": \"2.0\", \"id\": 1, \"result\": {\"id\": \"speech\", \"name\": \"speech\", \"category\": \"skill\", \"version\": \"1.0.0\", \"description\": \"Turns an audio file "
+ },
+ {
+  "kind": "skill",
+  "tool": "speech",
+  "fn": "read SKILL.md",
+  "ok": true,
+  "detail": "2317 chars"
+ },
+ {
+  "kind": "skill",
+  "tool": "github",
+  "fn": "install",
+  "ok": true,
+  "detail": "2.0 s {\"jsonrpc\": \"2.0\", \"id\": 1, \"result\": {\"id\": \"github\", \"name\": \"github\", \"category\": \"skill\", \"version\": \"1.0.0\", \"description\": \"Works with GitHub: i"
+ },
+ {
+  "kind": "skill",
+  "tool": "github",
+  "fn": "read SKILL.md",
+  "ok": true,
+  "detail": "4325 chars"
+ },
+ {
+  "kind": "skill",
+  "tool": "build-feature",
+  "fn": "install",
+  "ok": true,
+  "detail": "1.0 s {\"jsonrpc\": \"2.0\", \"id\": 1, \"result\": {\"id\": \"build-feature\", \"name\": \"build-feature\", \"category\": \"skill\", \"version\": \"1.0.0\", \"description\": \"A way "
+ },
+ {
+  "kind": "skill",
+  "tool": "build-feature",
+  "fn": "read SKILL.md",
+  "ok": true,
+  "detail": "4012 chars"
+ },
+ {
+  "kind": "skill",
+  "tool": "frontend-design",
+  "fn": "install",
+  "ok": true,
+  "detail": "1.0 s {\"jsonrpc\": \"2.0\", \"id\": 1, \"result\": {\"id\": \"frontend-design\", \"name\": \"frontend-design\", \"category\": \"skill\", \"version\": \"1.0.0\", \"description\": \"De"
+ },
+ {
+  "kind": "skill",
+  "tool": "frontend-design",
+  "fn": "read SKILL.md",
+  "ok": true,
+  "detail": "4788 chars"
+ },
+ {
+  "kind": "skill",
+  "tool": "deep-research",
+  "fn": "install",
+  "ok": true,
+  "detail": "2.0 s {\"jsonrpc\": \"2.0\", \"id\": 1, \"result\": {\"id\": \"deep-research\", \"name\": \"deep-research\", \"category\": \"skill\", \"version\": \"1.0.0\", \"description\": \"Plans "
+ },
+ {
+  "kind": "skill",
+  "tool": "deep-research",
+  "fn": "read SKILL.md",
+  "ok": true,
+  "detail": "3807 chars"
+ },
+ {
+  "kind": "skill",
+  "tool": "workflow-management",
+  "fn": "install",
+  "ok": true,
+  "detail": "2.0 s {\"jsonrpc\": \"2.0\", \"id\": 1, \"result\": {\"id\": \"workflow-management\", \"name\": \"workflow-management\", \"category\": \"skill\", \"version\": \"1.0.0\", \"descripti"
+ },
+ {
+  "kind": "skill",
+  "tool": "workflow-management",
+  "fn": "read SKILL.md",
+  "ok": true,
+  "detail": "5244 chars"
+ }
+]

@@ -1,0 +1,35 @@
+PASS owner is u_owner with a personal org  [{'user': {'id': 'u_owner', 'name': 'Owner', 'created': '2026-12-07T03:57:21.102Z'}, 'working_org': 'org_u_owner', 'orgs': [{'id': 'org_u_owner', 'name': 'Owner (personal)', 'role': 'owner', 'personal': True, 'deleting_after': None}]}]
+PASS new session owned by the caller in the personal org  [{'id': 's_20261207_035721_7vw6', 'title': 'Private', 'created': '2026-12-07T03:57:21.104Z', 'updated': '2026-12-07T03:57:21.110Z', 'last_seq': 1, 'org_id': 'org_u_owner', 'owner': 'u_owner', 'kind': 'chat'}]
+PASS org created  [{'id': 'org_acme-test', 'name': 'Acme Test', 'owner': 'u_owner', 'members': [], 'created': '2026-12-07T03:57:21.117Z', 'settings': {}, 'personal': False}]
+PASS same id refused org_exists  [{'jsonrpc': '2.0', 'id': 1, 'error': {'code': -32005, 'message': "Organisation 'org_acme-test' exists", 'data': {'type': 'org_exists'}}}]
+PASS three members with their roles  [[{'user': 'u_token_ana', 'role': 'admin'}, {'user': 'u_token_mem', 'role': 'member'}, {'user': 'u_token_vic', 'role': 'viewer'}]]
+PASS rules saved
+PASS orgs.list has it
+PASS users.list has the members
+PASS session moved to the org and shared with it  [{'id': 's_20261207_035721_7vw6', 'title': 'Private', 'created': '2026-12-07T03:57:21.104Z', 'updated': '2026-12-07T03:57:21.130Z', 'last_seq': 1, 'org_id': 'org_acme-test', 'owner': 'u_owner', 'share': 'org', 'kind': 'chat'}]
+PASS moving to an org the caller is not in refused  [{'jsonrpc': '2.0', 'id': 1, 'error': {'code': -32602, 'message': "Not a member of organisation 'org_nobody'", 'data': {'type': 'invalid_params', 'errors': [], 'example': None}}}]
+PASS admin: reads the shared session  [{"jsonrpc": "2.0", "id": 1, "result": {"session_id": "s_20261207_035721_7vw6", "total": 1, "messages": [{"id": "m1", "sender": "user", "text": "secret plan"}]}}]
+PASS member: reads the shared session  [{"jsonrpc": "2.0", "id": 1, "result": {"session_id": "s_20261207_035721_7vw6", "total": 1, "messages": [{"id": "m1", "sender": "user", "text": "secret plan"}]}}]
+PASS viewer: reads the shared session  [{"jsonrpc": "2.0", "id": 1, "result": {"session_id": "s_20261207_035721_7vw6", "total": 1, "messages": [{"id": "m1", "sender": "user", "text": "secret plan"}]}}]
+PASS outsider: cannot read it  [{"jsonrpc": "2.0", "id": 1, "error": {"code": -32004, "message": "No session 's_20261207_035721_7vw6'", "data": {"type": "session_not_found"}}}]
+PASS outsider: not in sessions.list
+PASS member: can write to the shared session  [{'jsonrpc': '2.0', 'id': 1, 'result': {'session_id': 's_20261207_035721_7vw6', 'written': 1, 'total': 2}}]
+PASS member: can chat in it  [(200, '{"id": "chatcmpl-db4764a22352469288082483f273e634", "object": "chat.completion", "created": 1796615843, "model": "qwen3-0.6b-gguf-Q4_K_M", "choices": [{"index": 0, "message": {"role": "assistant", "co')]
+PASS viewer: write refused -32002 needs write  [{'jsonrpc': '2.0', 'id': 1, 'error': {'code': -32002, 'message': 'Not allowed: needs write', 'data': {'type': 'forbidden', 'needs': 'write'}}}]
+PASS viewer: chat refused 403 read_only  [(403, {'error': {'message': "Session 's_20261207_035721_7vw6' is read-only for you (viewer)", 'type': 'permission_error', 'code': 'read_only'}})]
+PASS member: cannot add members  [{'jsonrpc': '2.0', 'id': 1, 'error': {'code': -32002, 'message': 'Not allowed: needs org_admin', 'data': {'type': 'forbidden', 'needs': 'org_admin'}}}]
+INFO admin adds a member: {"jsonrpc": "2.0", "id": 1, "result": {"id": "org_acme-test", "name": "Acme Test", "owner": "u_owner", "members": [{"user": "u_token_ana", "role": "admin"}, {"user": "u_token_mem", "role": "member"}, {"user": "u_token_vic", "role": "viewer"}, {"user": "u_token_out", "role": "viewer"}], "created": "2
+INFO after the admin's add, outsider reads: True
+INFO admin deletes the org: {"jsonrpc": "2.0", "id": 1, "result": {"id": "org_acme-test", "name": "Acme Test", "owner": "u_owner", "members": [{"user": "u_token_ana", "role": "admin"}, {"user": "u_token_mem", "role": "member"}, 
+PASS owner removes a member  [{'jsonrpc': '2.0', 'id': 1, 'result': {'id': 'org_acme-test', 'name': 'Acme Test', 'owner': 'u_owner', 'members': [{'user': 'u_token_ana', 'role': 'admin'}, {'user': 'u_token_vic', 'role': 'viewer'}, {'user': 'u_token_out', 'role': 'viewer'}], 'created': '2026-12-07T03:57:21.117Z', 'deleting_after':]
+PASS removed member can no longer read  [{"jsonrpc": "2.0", "id": 1, "error": {"code": -32004, "message": "No session 's_20261207_035721_7vw6'", "data": {"type": "session_not_found"}}}]
+INFO users.switch to the org marked for deletion: {"jsonrpc": "2.0", "id": 1, "result": {"working_org": "org_u_owner"}}
+PASS switched to the org  [{'working_org': 'org_beta-test'}]
+PASS new session goes to the working org with its default share  [{'id': 's_20261207_035723_8a3r', 'title': 'team', 'created': '2026-12-07T03:57:23.487Z', 'updated': '2026-12-07T03:57:23.487Z', 'last_seq': 0, 'org_id': 'org_beta-test', 'owner': 'u_owner', 'share': 'org', 'kind': 'chat'}]
+PASS switch to a foreign org refused
+PASS switch back to personal
+PASS deletion date follows the org's own setting (7 days)  [167.99999972527777]
+PASS the first org's session still there
+PASS personal org cannot be deleted
+RESULT 0 failed: []
+exit 0

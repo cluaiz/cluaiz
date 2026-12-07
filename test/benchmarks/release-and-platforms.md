@@ -4,6 +4,7 @@
 
 | Area | Latest result | Run |
 |---|---|---|
+| Non-GPU release checks for 0.3.0 beta on a 4-vCPU CPU VM (main 18841d16 and branch `feat/key-security`): CEP contract, every registry tool, every CLI command, queue and slots, 30-minute soak, embeddings, sessions, orgs and roles, usage, backup and restore, API key security | CEP 18 / 18 (171 methods); tools 67 / 70 (`browser`: Chrome does not start on the VM); CLI 146 / 147 (`model set-chat` takes a model that is not installed); soak 207 requests, 0 errors, RSS 1,618-1,622 MB; embeddings 20 / 20; orgs 29 / 29; ops 13 / 13; key security 40 / 41 (no `bad_key_burst` when the failed-auth limit is below the alert level) | [114](../cloud/runs/2026-12-07-run114-release-cpu/SUMMARY.md) |
 | Release 0.2.0 on the Windows laptop (RTX 3050 4 GB): one-command install into a separate folder, 4 models, chat, speech, transcription, embeddings, mixed rounds, a flow | install 135 s, 4 / 4 packs checksum OK; checks 17 / 17 twice; chat 38-40 t/s after a restart; flow run and logs pass; a `"y"` piped from PowerShell 5.1 into `flow save` was refused (fixed after this run) | 88 |
 | Release 0.2.0 on a fresh 16 GB L4 VM (Ubuntu 24.04): one-command install, 3 chat models, ONNX and GGUF speech, transcription, embeddings, mixed rounds, a flow | install 40 s, 4 / 4 packs checksum OK; checks 35 / 35; flow validate, save, run and logs pass; ONNX on CUDA after the first calls | 87 |
 | Linux release build (Debian 13, CUDA, L4): end-to-end and 2-hour soak | HTTP 40 / 41 (`chat_vision` text first, fixed in run 76), tools 8 / 8, CEP 8 / 8, MCP 14 / 14; soak 210 / 249 (`max_tokens` fixed in run 78, `long_input` 180 s timeouts under load) | 72 |
@@ -468,6 +469,7 @@ Logs, raw results and scripts: [`test/mac/runs/2026-10-28-m5-air-16gb/`](../mac/
 
 | Run | Folder |
 |---|---|
+| 114 | [`2026-12-07-run114-release-cpu`](../cloud/runs/2026-12-07-run114-release-cpu/) |
 | 72 | [`2026-11-25-run72-linux-release-soak`](../cloud/runs/2026-11-25-run72-linux-release-soak/) |
 | 53 | [`2026-11-23-run53-api-matrix`](../cloud/runs/2026-11-23-run53-api-matrix/) |
 | 19 | [`2026-11-16-run19-vps-deep`](../cloud/runs/2026-11-16-run19-vps-deep/) |

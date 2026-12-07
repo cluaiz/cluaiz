@@ -1,0 +1,33 @@
+tail: option used in invalid context -- 1
+
+  API keys (12/30):
+    1. plainkey  sk-cluaiz-…8cd2  (stored hash, expires never)
+    2. hkey  sk-cluaiz-…e309  (stored hash, expires never)
+    3. ci  sk-cluaiz-…6c66  (stored hash, expires never)
+    4. two  sk-cluaiz-…bd5e  (stored hash, expires never)
+    5. glob  sk-cluaiz-…fd6d  (stored hash, expires never)
+    6. local  sk-cluaiz-…bf0d  (stored hash, expires never)
+    7. anysrc  sk-cluaiz-…dc73  (stored hash, expires never)
+    8. reader  sk-cluaiz-…365c  (stored hash, expires never)
+    9. week  sk-cluaiz-…7b07  (stored hash, expires 2026-12-14T03:43:59.126383972+00:00)
+    10. cli  sk-cluaiz-…f81e  (stored hash, expires never)
+    11. soon  sk-cluaiz-…fc94  (stored hash, expires 2027-01-06T03:44:08.289550364+00:00)
+    12. good  sk-cluaiz-…7b63  (stored hash, expires never)
+
+exit 0
+
+  API keys (12/30):
+    1. plainkey  sk-cluaiz-…8cd2  (stored hash, expires never)
+    2. hkey  sk-cluaiz-…e309  (stored hash, expires never)
+    3. ci  sk-cluaiz-…6c66  (stored hash, expires never)
+    4. two  sk-cluaiz-…bd5e  (stored hash, expires never)
+    5. glob  sk-cluaiz-…fd6d  (stored hash, expires never)
+    6. local  sk-cluaiz-…bf0d  (stored hash, expires never)
+    7. anysrc  sk-cluaiz-…dc73  (stored hash, expires never)
+    8. reader  sk-cluaiz-…365c  (stored hash, expires never)
+    9. week  sk-cluaiz-…7b07  (stored hash, expires 2026-12-14T03:43:59.126383972+00:00)
+    10. cli  sk-cluaiz-…f81e  (stored hash, expires never)
+    11. soon  sk-cluaiz-…fc94  (stored hash, expires 2027-01-06T03:44:08.289550364+00:00)
+    12. good  sk-cluaiz-…7b63  (stored hash, expires never)
+STEP_DONE keys
+PIPE5_DONE

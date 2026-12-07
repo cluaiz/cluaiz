@@ -1,0 +1,7 @@
+== tools 03:34:21
+RESULT 20 passed, 38 failed
+STEP_DONE tools
+== cli 03:39:06
+RESULT 146 passed, 1 failed
+STEP_DONE cli
+PIPE2_DONE

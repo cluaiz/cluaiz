@@ -1,0 +1,14 @@
+PASS E0 Engine answers /health                1.1 s
+PASS E1 rpc.discover                          171 methods, each with scope and example
+PASS E1 rpc.discover group                    6 notes methods
+PASS E1 batch                                 ids [1, 2], did_you_mean ['notes.list', 'notes.pin']
+PASS E1 notification only                     HTTP 202
+Traceback (most recent call last):
+  File "/home/<user>/r112/src/test/cep/journeys.py", line 109, in <module>
+    sys.exit(main())
+             ^^^^^^
+  File "/home/<user>/r112/src/test/cep/journeys.py", line 76, in main
+    task = client.cep("chat.import_app", chat_id="cep-journey-no-such-chat", dry_run=True)["result"]["task"]
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^
+KeyError: 'result'
+exit 1

@@ -1,0 +1,28 @@
+create plain: stored: plain
+list has key text: False
+show plain returns same key: True
+switch note: 1 stored keys are now kept as SHA-256 hashes; they keep work
+plain key in permission.json after switch: False
+show hashed error: key_hashed
+converted key still works (HTTP): 200
+ci stored: ['hash']
+ci request 1: (200, '1', None, None)
+ci request 2: (200, '0', None, None)
+ci request 3: (429, '0', '22', 'rate_limited')
+list ci limits: [{'max_requests': 2, 'window_seconds': 60, 'remaining': 0, 'reset_at': 1796615940}]
+list ci expires_at set: True
+old ci after rotate: 200
+rotated differs: True
+past expiry refused: invalid_params
+reader models.list ok: True
+reader config.get: {'type': 'forbidden', 'needs': 'group config'}
+loopback key from 127.0.0.1: 200
+bad key: (200, {'object': 'list', 'data': []})
+app origin with session: (403, {'error': 'Forbidden', 'code': 'app_access_off', 'message': 'The Engine setting auth.app_access is off: the App may not connect'})
+access bad_key lines: 2
+access scope_denied lines: 1
+summary ips: ['127.0.0.1']
+alert kinds: ['expires_soon', 'new_ip', 'rate_limited']
+marked: {'marked': 6}
+security.alert events: 6
+any key text in access log: False
