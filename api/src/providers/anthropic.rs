@@ -102,6 +102,17 @@ pub fn body(compat: &Compat, parts: ChatParts) -> Value {
                 };
             }
             "user" => body["metadata"] = json!({ "user_id": value }),
+            "tool_choice" if body.get("tools").is_some() => {
+                body["tool_choice"] = match value.as_str() {
+                    Some("none") => json!({ "type": "none" }),
+                    Some("required") => json!({ "type": "any" }),
+                    Some("auto") => json!({ "type": "auto" }),
+                    _ => match value.pointer("/function/name").and_then(Value::as_str) {
+                        Some(name) => json!({ "type": "tool", "name": name }),
+                        None => continue,
+                    },
+                };
+            }
             _ => {}
         }
     }
@@ -550,6 +561,22 @@ mod tests {
         );
         assert_eq!(vertex["anthropic_version"], VERTEX_VERSION);
         assert!(vertex.get("model").is_none());
+    }
+
+    #[test]
+    fn tool_choice_uses_anthropic_names() {
+        let tools = json!([{ "type": "function", "function": { "name": "read_file" } }]);
+        for (choice, expected) in [
+            (json!("none"), json!({ "type": "none" })),
+            (json!("required"), json!({ "type": "any" })),
+            (json!({ "type": "function", "function": { "name": "read_file" } }), json!({ "type": "tool", "name": "read_file" })),
+        ] {
+            let mut parts = parts(vec![json!({ "role": "user", "content": "hi" })], "auto", Some(&tools));
+            let mut extra = Map::new();
+            extra.insert("tool_choice".into(), choice);
+            parts.extra = Some(Box::leak(Box::new(extra)));
+            assert_eq!(body(&Compat::default(), parts)["tool_choice"], expected);
+        }
     }
 
     #[test]

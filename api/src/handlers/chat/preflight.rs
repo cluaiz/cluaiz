@@ -226,6 +226,18 @@ impl PreparedChatContext {
             if let Some(user) = request.user.as_ref() {
                 extra.insert("user".into(), json!(user));
             }
+            if let Some(choice) = request.tool_choice.as_ref().filter(|v| !v.is_null()) {
+                extra.insert("tool_choice".into(), choice.clone());
+            }
+            if let Some(n) = request.n {
+                extra.insert("n".into(), json!(n));
+            }
+            if let Some(logprobs) = request.logprobs {
+                extra.insert("logprobs".into(), json!(logprobs));
+            }
+            if let Some(top_logprobs) = request.top_logprobs {
+                extra.insert("top_logprobs".into(), json!(top_logprobs));
+            }
             Arc::new(crate::providers::ProviderRun::new(target, request.answer_limit(), extra))
         });
         if let Some(run) = &provider {

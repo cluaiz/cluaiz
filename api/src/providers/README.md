@@ -64,7 +64,9 @@ through this folder, so they send and read the same.
     `drop_oldest_turn` removes the oldest whole turn when a request does not fit.
 - `request.rs`:
   - **Logic:** `chat_body` writes samplers, the answer limit, tools, the answer schema and
-    thinking. `Thinking::of(mode, budget)` maps `on`/`off`/`auto` and a budget to a mode and an
+    thinking. For OpenAI-format providers, the chat handler also passes the request's own
+    `tool_choice`, `n`, `logprobs` and `top_logprobs` through `ChatParts.extra`; the request's
+    values are written last. `Thinking::of(mode, budget)` maps `on`/`off`/`auto` and a budget to a mode and an
     effort level. `add_thinking` writes thinking in the provider's own field;
     `drop_thinking_off` removes every "do not think" field again.
   - **Flow:** Same function for the server and the terminal.
@@ -72,7 +74,8 @@ through this folder, so they send and read the same.
   - **Logic:** The Anthropic Messages request and its stream (Claude API, Bedrock, Vertex AI).
   - **Flow:** System prompt as its own field; calls as `tool_use`, results as `tool_result` in one
     user message; `max_tokens` always set; thinking as `adaptive` with `output_config.effort`;
-    thinking blocks go back with their `signature` before that answer's calls.
+    thinking blocks go back with their `signature` before that answer's calls. OpenAI
+    `tool_choice` is mapped to Anthropic's `auto`, `none`, `any` or named `tool` form when tools exist.
 - `http.rs`:
   - **Logic:** One shared `reqwest` client; `Auth` decides how the key is sent (Bearer,
     `api-key`, `x-api-key`, Google token, Entra token, AWS signature, none).
@@ -173,8 +176,12 @@ through this folder, so they send and read the same.
 
 ## Tests
 
-49 unit tests in this folder (`src/providers/tests/` and inline). `api` builds both native backends, so none of these tests were run on 2026-11-21 (see `api/README.md`, Tests). Real provider calls
-need keys and are not part of the tests.
+The request builder's inline test checks the four forwarded fields in the OpenAI-format body.
+Run it with `cargo test --release -p cluaiz-api --lib samplers_limit_and_the_requests_own_fields`.
+The Anthropic Messages format has its own request body and does not accept OpenAI's `n` or
+logprobs fields. The stream decoder reads the first choice of an OpenAI-format response; it does
+not expose additional choices or token logprobs in the Engine response. A provider may reject a
+field that its model does not support.
 
 ## Pending
 
