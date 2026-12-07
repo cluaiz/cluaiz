@@ -82,6 +82,20 @@
         },
         "type": "object"
       },
+      "AutomationVersion": {
+        "oneOf": [
+          {
+            "const": "original",
+            "description": "The automation as the earlier run had it",
+            "type": "string"
+          },
+          {
+            "const": "current",
+            "description": "The automation file as it is now",
+            "type": "string"
+          }
+        ]
+      },
       "Category": {
         "enum": [
           "chat",
@@ -90,6 +104,20 @@
           "vision",
           "tts",
           "stt"
+        ],
+        "type": "string"
+      },
+      "ExplainMode": {
+        "enum": [
+          "plain",
+          "model"
+        ],
+        "type": "string"
+      },
+      "FormatName": {
+        "enum": [
+          "json",
+          "yaml"
         ],
         "type": "string"
       },
@@ -141,6 +169,14 @@
           }
         },
         "type": "object"
+      },
+      "NodeKind": {
+        "enum": [
+          "tool",
+          "call",
+          "all"
+        ],
+        "type": "string"
       },
       "Patch": {
         "additionalProperties": false,
@@ -215,6 +251,12 @@
           "bytes"
         ],
         "type": "object"
+      },
+      "RunConcurrency": {
+        "enum": [
+          "parallel"
+        ],
+        "type": "string"
       },
       "Section": {
         "oneOf": [
@@ -292,6 +334,14 @@
           "data"
         ],
         "type": "object"
+      },
+      "View": {
+        "enum": [
+          "both",
+          "text",
+          "definition"
+        ],
+        "type": "string"
       },
       "Window": {
         "additionalProperties": false,
@@ -1663,6 +1713,1938 @@
         }
       },
       "summary": "Voice inventory and speech capabilities without loading weights",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": true,
+        "mcp": true,
+        "owner_only": false,
+        "scope": "read"
+      }
+    },
+    {
+      "errors": [
+        {
+          "code": -32004,
+          "data": {
+            "type": "automation_not_found"
+          },
+          "message": "No automation with this name in the current project"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "name",
+              "value": "weekly-issues"
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "automation": {
+                "enabled": true,
+                "format": "yaml",
+                "hash": "sha256:4b1e…",
+                "last_run": null,
+                "name": "weekly-issues",
+                "path": "~/work/reports/.agents/automations/weekly-issues.yaml",
+                "project": "~/work/reports",
+                "tags": [],
+                "triggers": [
+                  {
+                    "id": "manual_0",
+                    "kind": "manual",
+                    "status": "manual"
+                  }
+                ],
+                "warnings": 0
+              },
+              "runs_cancelled": 0
+            }
+          }
+        }
+      ],
+      "name": "automations.disable",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "cancel_running",
+          "required": false,
+          "schema": {
+            "description": "Also cancel runs in progress (default false)",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "name",
+          "required": true,
+          "schema": {
+            "description": "The automation's name",
+            "type": "string"
+          }
+        },
+        {
+          "name": "triggers",
+          "required": false,
+          "schema": {
+            "description": "Only these trigger ids (default all)",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "Turns an automation's triggers off; runs in progress go on unless cancelled",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": false,
+        "mcp": false,
+        "owner_only": true,
+        "scope": "write"
+      }
+    },
+    {
+      "errors": [
+        {
+          "code": -32004,
+          "data": {
+            "type": "model_not_found"
+          },
+          "message": "No such model, or no default chat model"
+        },
+        {
+          "code": -32010,
+          "data": {
+            "type": "draft_failed"
+          },
+          "message": "The model gave no valid automation after `rounds`; `data.problems` and `data.text` hold the last attempt"
+        },
+        {
+          "code": -32010,
+          "data": {
+            "type": "model_unavailable"
+          },
+          "message": "The model did not answer"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "request",
+              "value": "When a PDF arrives in Downloads, put a five-line summary in my Notes folder"
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "task": {
+                "method": "automations.draft",
+                "status": "working",
+                "task_id": "t_…"
+              }
+            }
+          }
+        }
+      ],
+      "name": "automations.draft",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "automation",
+          "required": false,
+          "schema": {
+            "description": "An existing automation to change instead of writing a new one; `request` says what to change"
+          }
+        },
+        {
+          "name": "format",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FormatName"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The format of the returned `text` (default yaml)"
+          }
+        },
+        {
+          "name": "language",
+          "required": false,
+          "schema": {
+            "description": "Language of the explanation (default: the request's)",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "model",
+          "required": false,
+          "schema": {
+            "description": "The model that writes the automation; default the default chat model",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "request",
+          "required": true,
+          "schema": {
+            "description": "What the automation should do, in plain words, in any language",
+            "type": "string"
+          }
+        },
+        {
+          "name": "rounds",
+          "required": false,
+          "schema": {
+            "description": "Correction rounds after validation, 0–5 (default 3)",
+            "format": "uint32",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "sample",
+          "required": false,
+          "schema": {
+            "description": "Sample trigger data for the test"
+          }
+        },
+        {
+          "name": "test",
+          "required": false,
+          "schema": {
+            "description": "Run it once as a dry run (default true)",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "tools",
+          "required": false,
+          "schema": {
+            "description": "Only these nodes may be used (default every installed node); patterns such as `fs.*`",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "Writes an automation from a description, using only what is installed; checks it and can test it; does not save",
+      "x-cep": {
+        "destructive": false,
+        "execution": "task",
+        "idempotent": false,
+        "mcp": false,
+        "owner_only": false,
+        "scope": "exec"
+      }
+    },
+    {
+      "errors": [
+        {
+          "code": -32004,
+          "data": {
+            "type": "automation_not_found"
+          },
+          "message": "No automation with this name in the current project"
+        },
+        {
+          "code": -32602,
+          "data": {
+            "type": "invalid_automation"
+          },
+          "message": "The automation has errors; `data.problems` lists them"
+        },
+        {
+          "code": -32005,
+          "data": {
+            "type": "permissions_unconfirmed"
+          },
+          "message": "The file asks for permissions not confirmed; `data.permissions_missing`"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "name",
+              "value": "weekly-issues"
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "automation": {
+                "enabled": true,
+                "format": "yaml",
+                "hash": "sha256:4b1e…",
+                "last_run": null,
+                "name": "weekly-issues",
+                "path": "~/work/reports/.agents/automations/weekly-issues.yaml",
+                "project": "~/work/reports",
+                "tags": [],
+                "triggers": [
+                  {
+                    "id": "manual_0",
+                    "kind": "manual",
+                    "status": "manual"
+                  }
+                ],
+                "warnings": 0
+              },
+              "triggers": [
+                {
+                  "id": "schedule_0",
+                  "kind": "schedule",
+                  "next_at": "2026-11-13T12:30:00.000Z",
+                  "status": "active"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "name": "automations.enable",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "name",
+          "required": true,
+          "schema": {
+            "description": "The automation's name",
+            "type": "string"
+          }
+        },
+        {
+          "name": "permissions_confirmed",
+          "required": false,
+          "schema": {
+            "description": "The user accepts the permissions the file asks for",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "triggers",
+          "required": false,
+          "schema": {
+            "description": "Only these trigger ids (default all)",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "Turns an automation's triggers on; confirms new permissions of a changed file",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": false,
+        "mcp": false,
+        "owner_only": true,
+        "scope": "write"
+      }
+    },
+    {
+      "errors": [
+        {
+          "code": -32004,
+          "data": {
+            "type": "automation_not_found"
+          },
+          "message": "No automation with this name in the current project"
+        },
+        {
+          "code": -32602,
+          "data": {
+            "type": "invalid_automation"
+          },
+          "message": "The automation has errors; `data.problems` lists them"
+        },
+        {
+          "code": -32004,
+          "data": {
+            "type": "model_not_found"
+          },
+          "message": "`mode: model` and no such model, or no default chat model"
+        },
+        {
+          "code": -32010,
+          "data": {
+            "type": "model_unavailable"
+          },
+          "message": "`mode: model` and the model did not answer"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "name",
+              "value": "weekly-issues"
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "steps": [
+                {
+                  "depth": 0,
+                  "id": "closed",
+                  "list": "steps",
+                  "text": "Run mcp:github/list_issues with repo"
+                }
+              ],
+              "summary": "Every Friday at 18:00 → run mcp:github/list_issues with repo → a model answers “Write a short weekly report.”",
+              "touches": [
+                "Runs tools: mcp:github/list_issues"
+              ],
+              "triggers": [
+                "Every Friday at 18:00"
+              ],
+              "warnings": []
+            }
+          }
+        }
+      ],
+      "name": "automations.explain",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "automation",
+          "required": false,
+          "schema": {
+            "description": "The automation as JSON. Send `name`, `automation`, or `text` with `format`"
+          }
+        },
+        {
+          "name": "format",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FormatName"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The format of `text`"
+          }
+        },
+        {
+          "name": "language",
+          "required": false,
+          "schema": {
+            "description": "For `mode: model`: the language to write in (default English)",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "mode",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ExplainMode"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "plain (default): made from the automation, no model; model: a model writes it more naturally"
+          }
+        },
+        {
+          "name": "model",
+          "required": false,
+          "schema": {
+            "description": "For `mode: model`: the model (default the default chat model)",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "name",
+          "required": false,
+          "schema": {
+            "description": "A saved automation",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "text",
+          "required": false,
+          "schema": {
+            "description": "The automation as JSON or YAML text",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "An automation in plain words: what starts it, what each step does, what it may touch",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": true,
+        "mcp": true,
+        "owner_only": false,
+        "scope": "read"
+      }
+    },
+    {
+      "errors": [
+        {
+          "code": -32004,
+          "data": {
+            "type": "run_not_found"
+          },
+          "message": "No run with this id (it may have been removed by retention)"
+        },
+        {
+          "code": -32005,
+          "data": {
+            "type": "run_not_failed"
+          },
+          "message": "The run did not fail"
+        },
+        {
+          "code": -32004,
+          "data": {
+            "type": "model_not_found"
+          },
+          "message": "No model to write the fix"
+        },
+        {
+          "code": -32010,
+          "data": {
+            "type": "fix_failed"
+          },
+          "message": "The model gave no corrected automation; `data.text` holds its last answer"
+        },
+        {
+          "code": -32010,
+          "data": {
+            "type": "model_unavailable"
+          },
+          "message": "The model did not answer"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "run_id",
+              "value": "run_5b07e2c9"
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "task": {
+                "method": "automations.fix",
+                "status": "working",
+                "task_id": "t_…"
+              }
+            }
+          }
+        }
+      ],
+      "name": "automations.fix",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "automation",
+          "required": false,
+          "schema": {
+            "description": "An automation with problems (instead of `run_id`)"
+          }
+        },
+        {
+          "name": "model",
+          "required": false,
+          "schema": {
+            "description": "Default: the default chat model",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "note",
+          "required": false,
+          "schema": {
+            "description": "What the person knows about the failure",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "run_id",
+          "required": false,
+          "schema": {
+            "description": "A failed run",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "Proposes a change to an automation from a failed run or from validation problems; does not save",
+      "x-cep": {
+        "destructive": false,
+        "execution": "task",
+        "idempotent": false,
+        "mcp": false,
+        "owner_only": false,
+        "scope": "exec"
+      }
+    },
+    {
+      "errors": [
+        {
+          "code": -32004,
+          "data": {
+            "type": "automation_not_found"
+          },
+          "message": "No automation with this name in the current project"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "name",
+              "value": "weekly-issues"
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "automation": {
+                "enabled": true,
+                "format": "yaml",
+                "hash": "sha256:4b1e…",
+                "last_run": null,
+                "name": "weekly-issues",
+                "path": "~/work/reports/.agents/automations/weekly-issues.yaml",
+                "project": "~/work/reports",
+                "tags": [],
+                "triggers": [
+                  {
+                    "id": "manual_0",
+                    "kind": "manual",
+                    "status": "manual"
+                  }
+                ],
+                "warnings": 0
+              },
+              "definition": {
+                "automation": "cluaiz.automation/1"
+              },
+              "format": "yaml",
+              "text": "automation: cluaiz.automation/1\n…"
+            }
+          }
+        }
+      ],
+      "name": "automations.get",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "as",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/View"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What to return besides the summary (default both)"
+          }
+        },
+        {
+          "name": "name",
+          "required": true,
+          "schema": {
+            "description": "The automation's name",
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "One automation: its summary, its file as text and as JSON, and its triggers' state",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": true,
+        "mcp": true,
+        "owner_only": false,
+        "scope": "read"
+      }
+    },
+    {
+      "errors": [],
+      "examples": [
+        {
+          "name": "example",
+          "params": [],
+          "result": {
+            "name": "result",
+            "value": {
+              "automations": [
+                {
+                  "enabled": true,
+                  "format": "yaml",
+                  "hash": "sha256:4b1e…",
+                  "last_run": null,
+                  "name": "weekly-issues",
+                  "path": "~/work/reports/.agents/automations/weekly-issues.yaml",
+                  "project": "~/work/reports",
+                  "tags": [],
+                  "triggers": [
+                    {
+                      "id": "manual_0",
+                      "kind": "manual",
+                      "status": "manual"
+                    }
+                  ],
+                  "warnings": 0
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "name": "automations.list",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "enabled",
+          "required": false,
+          "schema": {
+            "description": "Only enabled, or only disabled automations",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "query",
+          "required": false,
+          "schema": {
+            "description": "Words matched against names and descriptions",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "tag",
+          "required": false,
+          "schema": {
+            "description": "Only automations with this `meta.tags` entry",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "The automations of the current project, with their state and last run",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": true,
+        "mcp": true,
+        "owner_only": false,
+        "scope": "read"
+      }
+    },
+    {
+      "errors": [],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "kind",
+              "value": "tool"
+            },
+            {
+              "name": "query",
+              "value": "github"
+            },
+            {
+              "name": "catalog",
+              "value": false
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "nodes": [
+                {
+                  "description": "Creates an issue in a repository",
+                  "destructive": false,
+                  "input_schema": {
+                    "type": "object"
+                  },
+                  "needs_approval": false,
+                  "output_schema": null,
+                  "ref": "mcp:github/create_issue",
+                  "sends": true,
+                  "source": "mcp",
+                  "step": "tool",
+                  "title": "create_issue"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "name": "automations.nodes",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "catalog",
+          "required": false,
+          "schema": {
+            "description": "Include `steps`, `triggers` and `operators` (default true)",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "kind",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NodeKind"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Only tools, only methods, or both (default)"
+          }
+        },
+        {
+          "name": "query",
+          "required": false,
+          "schema": {
+            "description": "Words matched against names and descriptions; every word must match",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "schemas",
+          "required": false,
+          "schema": {
+            "description": "Include input and output schemas (default true); false makes a short list",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "Everything a step can run here: installed tools and CEP methods with their input and output schemas; plus step kinds, triggers and operators",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": true,
+        "mcp": true,
+        "owner_only": false,
+        "scope": "read"
+      }
+    },
+    {
+      "errors": [
+        {
+          "code": -32004,
+          "data": {
+            "type": "automation_not_found"
+          },
+          "message": "No automation with this name in the current project"
+        },
+        {
+          "code": -32005,
+          "data": {
+            "type": "automation_running"
+          },
+          "message": "Runs are going; `data.runs` lists them"
+        },
+        {
+          "code": -32003,
+          "data": {
+            "type": "approval_required"
+          },
+          "message": "A caller other than the owner deletes an automation file"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "name",
+              "value": "water-reminder"
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "project": "~/work/reports",
+              "removed": "water-reminder",
+              "runs_cancelled": 0,
+              "runs_removed": 12
+            }
+          }
+        }
+      ],
+      "name": "automations.remove",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "cancel_runs",
+          "required": false,
+          "schema": {
+            "description": "Cancel runs in progress first (default false)",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "keep_runs",
+          "required": false,
+          "schema": {
+            "description": "Keep the run records (default false)",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "name",
+          "required": true,
+          "schema": {
+            "description": "The automation's name",
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "Removes an automation file, and its runs unless kept",
+      "x-cep": {
+        "destructive": true,
+        "execution": "sync",
+        "idempotent": false,
+        "mcp": true,
+        "owner_only": false,
+        "scope": "write"
+      }
+    },
+    {
+      "errors": [
+        {
+          "code": -32004,
+          "data": {
+            "type": "run_not_found"
+          },
+          "message": "No run with this id (it may have been removed by retention)"
+        },
+        {
+          "code": -32004,
+          "data": {
+            "type": "step_not_found"
+          },
+          "message": "`from` is not a step of the automation, or the earlier run never reached it"
+        },
+        {
+          "code": -32005,
+          "data": {
+            "type": "run_not_finished"
+          },
+          "message": "The earlier run is still queued, running or waiting"
+        },
+        {
+          "code": -32602,
+          "data": {
+            "type": "invalid_automation"
+          },
+          "message": "The automation has errors; `data.problems` lists them"
+        },
+        {
+          "code": -32005,
+          "data": {
+            "type": "permissions_unconfirmed"
+          },
+          "message": "The automation's permissions are not confirmed"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "run_id",
+              "value": "run_8f2c51d0e1a4"
+            },
+            {
+              "name": "from",
+              "value": "report"
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "from": "report",
+              "rerun_of": "run_8f2c51d0e1a4",
+              "run_id": "run_c0a91e3f77b2",
+              "task": {
+                "status": "working",
+                "task_id": "t_…"
+              }
+            }
+          }
+        }
+      ],
+      "name": "automations.rerun_from",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "automation_version",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AutomationVersion"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Which automation to run (default current)"
+          }
+        },
+        {
+          "name": "from",
+          "required": true,
+          "schema": {
+            "description": "The step id to start from",
+            "type": "string"
+          }
+        },
+        {
+          "name": "inputs",
+          "required": false,
+          "schema": {
+            "description": "Replace the run's inputs"
+          }
+        },
+        {
+          "name": "run_id",
+          "required": true,
+          "schema": {
+            "description": "The earlier run (any status but queued, running or waiting)",
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "Starts a new run that reuses the outputs before one step of an earlier run and runs from that step",
+      "x-cep": {
+        "destructive": false,
+        "execution": "task",
+        "idempotent": false,
+        "mcp": false,
+        "owner_only": false,
+        "scope": "exec"
+      }
+    },
+    {
+      "errors": [
+        {
+          "code": -32004,
+          "data": {
+            "type": "automation_not_found"
+          },
+          "message": "No automation with this name in the current project"
+        },
+        {
+          "code": -32602,
+          "data": {
+            "type": "invalid_automation"
+          },
+          "message": "The automation has errors; `data.problems` lists them"
+        },
+        {
+          "code": -32602,
+          "data": {
+            "type": "invalid_input"
+          },
+          "message": "The inputs do not match the automation's `inputs`; `data.errors`"
+        },
+        {
+          "code": -32005,
+          "data": {
+            "type": "skipped"
+          },
+          "message": "`concurrency: skip` and a run is going, or the queue is full"
+        },
+        {
+          "code": -32005,
+          "data": {
+            "type": "permissions_unconfirmed"
+          },
+          "message": "The automation's permissions are not confirmed"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "name",
+              "value": "weekly-issues"
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "run_id": "run_8f2c51d0e1a4",
+              "status": "running",
+              "task": {
+                "status": "working",
+                "task_id": "t_…"
+              }
+            }
+          }
+        }
+      ],
+      "name": "automations.run",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "automation",
+          "required": false,
+          "schema": {
+            "description": "An unsaved automation to run instead (testing from an editor)"
+          }
+        },
+        {
+          "name": "concurrency",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RunConcurrency"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "`parallel` runs even if another run of this automation is going"
+          }
+        },
+        {
+          "name": "dry_run",
+          "required": false,
+          "schema": {
+            "description": "No side effects (default false)",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "inputs",
+          "required": false,
+          "schema": {
+            "description": "The run's inputs, checked against the automation's `inputs`"
+          }
+        },
+        {
+          "name": "mocks",
+          "required": false,
+          "schema": {
+            "additionalProperties": true,
+            "description": "Step id → output to use instead of running that step",
+            "type": [
+              "object",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "name",
+          "required": false,
+          "schema": {
+            "description": "The saved automation to run",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "permissions_confirmed",
+          "required": false,
+          "schema": {
+            "description": "For an inline `automation`: the user accepts its permissions",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "stream",
+          "required": false,
+          "schema": {
+            "description": "Report `step.output_delta` events for model steps (default false)",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "trigger",
+          "required": false,
+          "schema": {
+            "description": "Sample trigger data for a test; default `{ kind: \"manual\" }`"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "Starts a run of an automation (a task): by hand, as a test with sample data, or without side effects",
+      "x-cep": {
+        "destructive": false,
+        "execution": "task",
+        "idempotent": false,
+        "mcp": false,
+        "owner_only": false,
+        "scope": "exec"
+      }
+    },
+    {
+      "errors": [
+        {
+          "code": -32004,
+          "data": {
+            "type": "run_not_found"
+          },
+          "message": "No run with this id (it may have been removed by retention)"
+        },
+        {
+          "code": -32004,
+          "data": {
+            "type": "step_not_found"
+          },
+          "message": "`step` is not a step of this run's automation"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "run_id",
+              "value": "run_8f2c51d0e1a4"
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "next": null,
+              "run": {
+                "run_id": "run_8f2c51d0e1a4",
+                "status": "succeeded"
+              },
+              "steps": [],
+              "trigger": {
+                "kind": "manual"
+              }
+            }
+          }
+        }
+      ],
+      "name": "automations.run_get",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "after",
+          "required": false,
+          "schema": {
+            "description": "Cursor from the previous page",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "io",
+          "required": false,
+          "schema": {
+            "description": "Include inputs and outputs in step records (default true)",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "limit",
+          "required": false,
+          "schema": {
+            "description": "Step records per page, 1–1000 (default 200)",
+            "format": "uint32",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "run_id",
+          "required": true,
+          "schema": {
+            "description": "The run",
+            "type": "string"
+          }
+        },
+        {
+          "name": "step",
+          "required": false,
+          "schema": {
+            "description": "Only this step's records (all its items)",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "steps",
+          "required": false,
+          "schema": {
+            "description": "Include step records (default true)",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "One run with its trigger data and every step's record: input, output, attempts, tokens",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": true,
+        "mcp": true,
+        "owner_only": false,
+        "scope": "read"
+      }
+    },
+    {
+      "errors": [
+        {
+          "code": -32004,
+          "data": {
+            "type": "automation_not_found"
+          },
+          "message": "`name` names no automation and no runs"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "name",
+              "value": "weekly-issues"
+            },
+            {
+              "name": "limit",
+              "value": 20
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "next": null,
+              "runs": []
+            }
+          }
+        }
+      ],
+      "name": "automations.runs",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "after",
+          "required": false,
+          "schema": {
+            "description": "The `next` cursor of the previous page",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "limit",
+          "required": false,
+          "schema": {
+            "description": "Runs per page, 1–200 (default 20)",
+            "format": "uint32",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "name",
+          "required": false,
+          "schema": {
+            "description": "One automation (default every automation)",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "project",
+          "required": false,
+          "schema": {
+            "description": "Only runs of automations of this project folder (default every project)",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "since",
+          "required": false,
+          "schema": {
+            "description": "Only runs created at or after this time",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "status",
+          "required": false,
+          "schema": {
+            "description": "Only these statuses",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "Runs of one automation or of all automations, newest first, page by page",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": true,
+        "mcp": true,
+        "owner_only": false,
+        "scope": "read"
+      }
+    },
+    {
+      "errors": [
+        {
+          "code": -32602,
+          "data": {
+            "type": "invalid_automation"
+          },
+          "message": "The automation has errors; `data.problems` lists them"
+        },
+        {
+          "code": -32005,
+          "data": {
+            "type": "permissions_unconfirmed"
+          },
+          "message": "The automation needs permissions that are not confirmed; `data.permissions_needed`"
+        },
+        {
+          "code": -32005,
+          "data": {
+            "type": "automation_exists"
+          },
+          "message": "An automation of this name exists in the current project"
+        },
+        {
+          "code": -32003,
+          "data": {
+            "type": "approval_required"
+          },
+          "message": "A caller other than the owner replaces a file or confirms permissions"
+        },
+        {
+          "code": -32006,
+          "data": {
+            "type": "too_large"
+          },
+          "message": "The text is over 1 MB"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "text",
+              "value": "automation: cluaiz.automation/1\nname: hello\nsteps:\n  - set: { greeting: hi }\n"
+            },
+            {
+              "name": "format",
+              "value": "yaml"
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "automation": {
+                "enabled": true,
+                "format": "yaml",
+                "hash": "sha256:4b1e…",
+                "last_run": null,
+                "name": "weekly-issues",
+                "path": "~/work/reports/.agents/automations/weekly-issues.yaml",
+                "project": "~/work/reports",
+                "tags": [],
+                "triggers": [
+                  {
+                    "id": "manual_0",
+                    "kind": "manual",
+                    "status": "manual"
+                  }
+                ],
+                "warnings": 0
+              },
+              "permissions": {},
+              "problems": []
+            }
+          }
+        }
+      ],
+      "name": "automations.save",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "automation",
+          "required": false,
+          "schema": {
+            "description": "The automation as JSON. Send `automation`, or `text` with `format`"
+          }
+        },
+        {
+          "name": "enable",
+          "required": false,
+          "schema": {
+            "description": "Turn its triggers on after saving (default true)",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "format",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FormatName"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The format of `text`"
+          }
+        },
+        {
+          "name": "overwrite",
+          "required": false,
+          "schema": {
+            "description": "Replace an automation of the same name; default false",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "permissions_confirmed",
+          "required": false,
+          "schema": {
+            "description": "The user accepted `permissions_needed` from the last answer",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "text",
+          "required": false,
+          "schema": {
+            "description": "The automation as JSON or YAML text (YAML comments are kept)",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "Saves a new automation, or replaces one; the owner confirms the permissions it needs",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": false,
+        "mcp": true,
+        "owner_only": false,
+        "scope": "write"
+      }
+    },
+    {
+      "errors": [
+        {
+          "code": -32602,
+          "data": {
+            "type": "unknown_version"
+          },
+          "message": "`version` is not one this release of Automation knows"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [],
+          "result": {
+            "name": "result",
+            "value": {
+              "formats": [
+                "json",
+                "yaml"
+              ],
+              "schema": {
+                "title": "Cluaiz automation"
+              },
+              "version": "cluaiz.automation/1",
+              "versions": [
+                "cluaiz.automation/1"
+              ]
+            }
+          }
+        }
+      ],
+      "name": "automations.schema",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "version",
+          "required": false,
+          "schema": {
+            "description": "A format version such as `cluaiz.automation/1`; default the newest",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "The JSON Schema of the automation file, for editors, applications and models",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": true,
+        "mcp": true,
+        "owner_only": false,
+        "scope": "read"
+      }
+    },
+    {
+      "errors": [
+        {
+          "code": -32006,
+          "data": {
+            "type": "too_large"
+          },
+          "message": "The text is over 1 MB"
+        },
+        {
+          "code": -32004,
+          "data": {
+            "type": "automation_not_found"
+          },
+          "message": "`name` names no automation"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "automation",
+              "value": {
+                "automation": "cluaiz.automation/1",
+                "name": "hello",
+                "steps": [
+                  {
+                    "set": {
+                      "greeting": "hi"
+                    }
+                  }
+                ]
+              }
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "hash": "sha256:…",
+              "normalized": {
+                "name": "hello"
+              },
+              "outside_content": false,
+              "permissions_missing": null,
+              "permissions_needed": {},
+              "problems": [],
+              "valid": true
+            }
+          }
+        }
+      ],
+      "name": "automations.validate",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "automation",
+          "required": false,
+          "schema": {
+            "description": "The automation as JSON. Send `automation`, or `text` with `format`"
+          }
+        },
+        {
+          "name": "format",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FormatName"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The format of `text`"
+          }
+        },
+        {
+          "name": "name",
+          "required": false,
+          "schema": {
+            "description": "Validate a saved automation of the current project instead",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "text",
+          "required": false,
+          "schema": {
+            "description": "The automation as JSON or YAML text",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "Checks an automation without saving it: problems with their place, the permissions it needs, the automation with defaults",
       "x-cep": {
         "destructive": false,
         "execution": "sync",
