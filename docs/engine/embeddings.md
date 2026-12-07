@@ -69,6 +69,18 @@ shows them.
 | `search.cache_mb` | `256` | RAM of indexes kept between searches |
 | `search.backend_native` | `false` | Ask a store that can search itself (a plugin with `store.vector_search`) first |
 
+## Which memory to use
+
+Three method groups keep what a client wants the AI to remember. Each has one job:
+
+| Group | What it keeps | Where | Use it for |
+|---|---|---|---|
+| `sessions.*` | one conversation: every message, in order | `memory/sessions/<id>/` | a chat and its history; `sessions.create` makes the id |
+| `notes.*` | short facts about the user or the work that outlive a chat | the Engine's notes | "the user prefers metric units"; the AI proposes, the user confirms |
+| `workspace.remember` / `forget` / `memory` | facts about one project, as files in that project | `.agents/memory/<name>.md` in the project folder | facts that belong to the code or project and travel with its folder |
+
+All three are searched by meaning through the embeddings described above, each by its own source.
+
 ## Methods
 
 [`embeddings.search`](../api/cep/ai-inference/embeddings/embeddings.search.md),
