@@ -19,10 +19,6 @@ pub struct SlotConfig {
 pub struct ModelSelection {
     #[serde(default)]
     pub text: Option<String>,
-    #[serde(default)]
-    pub vision: Option<String>,
-    #[serde(default)]
-    pub audio: Option<String>,
 }
 
 fn default_connection_protocol() -> String {
@@ -47,16 +43,6 @@ pub struct ExecPolicy {
 
 pub use crate::api_keys::{ApiAuth, ApiToken};
 
-/// Fields kept only so existing `permission.json` files and the App's settings screen keep
-/// working: nothing in the Engine acts on them. CEP `config.get` lists them for the App.
-pub const UNUSED_FIELDS: [&str; 6] = [
-    "wasm_firewall",
-    "vectorize_user_input",
-    "vectorize_ai_response",
-    "enable_kvcache",
-    "vector_models.vision",
-    "vector_models.audio",
-];
 
 /// One value of `agent_security_mode` and what the Engine does in it. CEP `config.get` sends
 /// these, so a settings screen shows the Engine's own rules. The runtime rules are in
@@ -115,22 +101,10 @@ pub struct PermissionSchema {
     pub vector_models: ModelSelection,
     #[serde(default)]
     pub chat_models: ModelSelection,
-    /// Not used: see [`UNUSED_FIELDS`]
-    #[serde(default = "default_wasm_firewall")]
-    pub wasm_firewall: String,
-    /// Not used: see [`UNUSED_FIELDS`]
-    #[serde(default = "default_vectorize_user_input")]
-    pub vectorize_user_input: bool,
-    /// Not used: see [`UNUSED_FIELDS`]
-    #[serde(default = "default_vectorize_ai_response")]
-    pub vectorize_ai_response: bool,
     #[serde(default = "default_stream_telemetry")]
     pub stream_telemetry: bool,
     #[serde(default = "default_lazy_load_model")]
     pub lazy_load_model: bool,
-    /// Not used: see [`UNUSED_FIELDS`]
-    #[serde(default = "default_enable_kvcache")]
-    pub enable_kvcache: bool,
     #[serde(default = "default_model_header_info")]
     pub model_header_info: bool,
     #[serde(default = "default_api_port")]
@@ -161,12 +135,8 @@ impl Default for PermissionSchema {
             active_slots: HashMap::new(),
             vector_models: ModelSelection::default(),
             chat_models: ModelSelection::default(),
-            wasm_firewall: default_wasm_firewall(),
-            vectorize_user_input: default_vectorize_user_input(),
-            vectorize_ai_response: default_vectorize_ai_response(),
             stream_telemetry: default_stream_telemetry(),
             lazy_load_model: default_lazy_load_model(),
-            enable_kvcache: default_enable_kvcache(),
             model_header_info: default_model_header_info(),
             api_port: default_api_port(),
             api_host: default_api_host(),
@@ -179,13 +149,9 @@ impl Default for PermissionSchema {
     }
 }
 
-fn default_wasm_firewall() -> String { "auto".to_string() }
 fn default_os_sandbox() -> String { "auto".to_string() }
-fn default_vectorize_user_input() -> bool { true }
-fn default_vectorize_ai_response() -> bool { true }
 fn default_stream_telemetry() -> bool { false }
 fn default_lazy_load_model() -> bool { true }
-fn default_enable_kvcache() -> bool { true }
 fn default_model_header_info() -> bool { false }
 fn default_api_port() -> u16 { 8000 }
 fn default_agent_security_mode() -> String { "sandboxed".to_string() }
@@ -264,23 +230,6 @@ impl PermissionSchema {
         self.vector_models.text.clone()
     }
 
-    pub fn get_active_vision_model(&self) -> Option<String> {
-        if let Some(slot) = self.active_slots.get("vision_slot") {
-            if slot.model_id.is_some() {
-                return slot.model_id.clone();
-            }
-        }
-        self.vector_models.vision.clone()
-    }
-
-    pub fn get_active_audio_model(&self) -> Option<String> {
-        if let Some(slot) = self.active_slots.get("audio_slot") {
-            if slot.model_id.is_some() {
-                return slot.model_id.clone();
-            }
-        }
-        self.vector_models.audio.clone()
-    }
 
     pub fn set_active_chat_model(model_id: String) {
         let mut schema = Self::load();
@@ -322,21 +271,14 @@ impl PermissionSchema {
         };
         let modes: Vec<&str> = SECURITY_MODES.iter().map(|m| m.id).collect();
         let mode = text("agent_security_mode", &modes)?;
-        let firewall = text("wasm_firewall", &["auto", "strict", "off"])?;
         let os_sandbox = text("os_sandbox", &OS_SANDBOX_MODES)?;
         let flags = [
-            ("vectorize_user_input", flag("vectorize_user_input")?),
-            ("vectorize_ai_response", flag("vectorize_ai_response")?),
             ("stream_telemetry", flag("stream_telemetry")?),
             ("lazy_load_model", flag("lazy_load_model")?),
-            ("enable_kvcache", flag("enable_kvcache")?),
             ("model_header_info", flag("model_header_info")?),
         ];
         if let Some(mode) = mode {
             self.agent_security_mode = mode;
-        }
-        if let Some(firewall) = firewall {
-            self.wasm_firewall = firewall;
         }
         if let Some(os_sandbox) = os_sandbox {
             self.os_sandbox = os_sandbox;
@@ -344,11 +286,8 @@ impl PermissionSchema {
         for (name, value) in flags {
             let Some(value) = value else { continue };
             match name {
-                "vectorize_user_input" => self.vectorize_user_input = value,
-                "vectorize_ai_response" => self.vectorize_ai_response = value,
                 "stream_telemetry" => self.stream_telemetry = value,
                 "lazy_load_model" => self.lazy_load_model = value,
-                "enable_kvcache" => self.enable_kvcache = value,
                 _ => self.model_header_info = value,
             }
         }
@@ -464,33 +403,24 @@ mod token_and_slot_tests {
     fn each_slot_getter_takes_the_slot_model_first_then_the_older_field() {
         let mut schema = PermissionSchema::default();
         schema.active_slots.clear();
-        schema.chat_models = ModelSelection { text: Some("chat-old".into()), vision: None, audio: None };
-        schema.vector_models = ModelSelection {
-            text: Some("embed-old".into()),
-            vision: Some("vision-old".into()),
-            audio: Some("audio-old".into()),
-        };
+        schema.chat_models = ModelSelection { text: Some("chat-old".into()) };
+        schema.vector_models = ModelSelection { text: Some("embed-old".into()) };
         // No slot: the older field
         assert_eq!(schema.get_active_chat_model().as_deref(), Some("chat-old"));
         assert_eq!(schema.get_active_embedding_model().as_deref(), Some("embed-old"));
-        assert_eq!(schema.get_active_vision_model().as_deref(), Some("vision-old"));
-        assert_eq!(schema.get_active_audio_model().as_deref(), Some("audio-old"));
 
         // A slot without a model: still the older field
-        for slot in ["chat_slot", "embed_slot", "vision_slot", "audio_slot"] {
+        for slot in ["chat_slot", "embed_slot"] {
             schema.active_slots.insert(slot.into(), SlotConfig::default());
         }
         assert_eq!(schema.get_active_chat_model().as_deref(), Some("chat-old"));
-        assert_eq!(schema.get_active_audio_model().as_deref(), Some("audio-old"));
 
         // A slot with a model wins
-        for (slot, model) in [("chat_slot", "chat-new"), ("embed_slot", "embed-new"), ("vision_slot", "vision-new"), ("audio_slot", "audio-new")] {
+        for (slot, model) in [("chat_slot", "chat-new"), ("embed_slot", "embed-new")] {
             schema.active_slots.insert(slot.into(), SlotConfig { model_id: Some(model.into()), ..Default::default() });
         }
         assert_eq!(schema.get_active_chat_model().as_deref(), Some("chat-new"));
         assert_eq!(schema.get_active_embedding_model().as_deref(), Some("embed-new"));
-        assert_eq!(schema.get_active_vision_model().as_deref(), Some("vision-new"));
-        assert_eq!(schema.get_active_audio_model().as_deref(), Some("audio-new"));
 
         // Neither: none
         let mut empty = PermissionSchema::default();

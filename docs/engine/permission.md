@@ -175,21 +175,6 @@ An approval says "yes, run it"; the sandbox still applies after that. Platform d
 limits: [agents/src/execution/README.md](../../agents/src/execution/README.md#os-sandbox-os_sandboxrs-2026-11-20).
 Messages and fixes: [Troubleshooting](../get-started/troubleshooting.md#agent-commands-and-tools).
 
-## Fields that do nothing
-
-Existing files and the App settings screen may still hold these, so they are read and saved, but
-no Engine code acts on them and `cluaiz permission` no longer shows or changes them. CEP
-`config.get` lists them under `engine.unused_fields`, so a settings screen can hide them or mark
-them as not working:
-
-| Field | Default | Why it does nothing |
-|---|---|---|
-| `wasm_firewall` | `auto` | Not read. A `.wasm` plugin always runs closed in, with limits (`agents/src/plugins/wasm.rs`); any other plugin runs as a child process inside the OS sandbox (`os_sandbox`, `agents/src/plugins/executor.rs`) |
-| `vectorize_user_input` | `true` | Not read. What is embedded is the `embeddings` settings (`config.set` section `embeddings`) |
-| `vectorize_ai_response` | `true` | Not read. Answers are embedded with source `chat` of the `embeddings` settings |
-| `enable_kvcache` | `true` | Saving a chat's KV cache is controlled by `settings.json` → `kv.enabled` |
-| `vector_models.vision`, `vector_models.audio` | none | No request path reads them |
-
 ## Related
 
 - Execution policy for commands: `agents/src/execution/policy.rs` (destructive commands are always refused).

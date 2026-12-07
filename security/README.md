@@ -50,7 +50,6 @@ Two copies of the settings exist at run time:
 | `SECURITY_MODES` | const `[SecurityModeInfo; 3]` | `full_access`, `sandboxed` (default), `strict`, with the text a settings screen shows |
 | `chat_security_mode(global, requested)` | fn | The mode one chat request runs in: the stricter of the global mode and the request's `approval_mode` (a chat can only tighten, because any API caller can send the field); an unknown id is an error naming `approval_mode`. Never writes the setting |
 | `OS_SANDBOX_MODES` | const | `auto` (default), `required`, `off` |
-| `UNUSED_FIELDS` | const | Six fields kept only so old files and the App's screen keep working; nothing in the Engine acts on them |
 | `AuditFile` | struct, implements `cluaiz_cep::Audit` | Append-only JSON-lines log with rotation; `in_home()`, `recent(limit)` |
 
 ### `permission.json` fields and who reads them
@@ -69,7 +68,6 @@ Two copies of the settings exist at run time:
 | `stream_telemetry` | `false` | chat preflight (usage in every stream) |
 | `model_header_info` | `false` | `api/src/handlers/chat/turn_end.rs`, `agent_loop.rs` |
 | `chat_models`, `vector_models` | empty | fallback of the slot getters only |
-| `wasm_firewall`, `vectorize_*`, `enable_kvcache`, `vector_models.vision/audio` | various | nothing (`UNUSED_FIELDS`) |
 
 User-facing description of the same fields: [docs/engine/permission.md](../docs/engine/permission.md).
 
@@ -131,7 +129,6 @@ Automation webhooks write the same lines (`automation/host/src/webhook.rs:43`).
 | `merge_patch` validates all fields before writing any | A patch with one bad value changed half the settings before (test `the_security_mode_and_switches_are_saved_and_a_wrong_value_changes_nothing`) | Apply field by field |
 | Address fields not patchable over CEP | A remote caller with a key could otherwise move or expose the server | Allow with `admin` scope |
 | Audit stores `params_sha256`, not params | Params can hold secrets and user text | Store params, redact by pattern |
-| Unused fields kept, listed in `UNUSED_FIELDS` | Removing them breaks the App's settings screen and old files; listing them stops the next developer from wiring them by mistake | Delete them |
 
 ## Tested
 

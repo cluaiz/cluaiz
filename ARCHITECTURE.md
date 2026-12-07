@@ -84,9 +84,6 @@ in our tests they matched worse than word matching.
 - No OS confinement on Windows in the default `os_sandbox: auto`: agent commands, MCP servers and
   native plugins are confined on Linux (bubblewrap) and macOS (sandbox-exec) only; on Windows an
   AppContainer is used with `os_sandbox: required` (`agents/src/execution/os_sandbox.rs`).
-- Some `permission.json` settings do nothing (`wasm_firewall`, `vectorize_user_input`,
-  `vectorize_ai_response`, `enable_kvcache`, `vector_models.vision`, `vector_models.audio`). They are
-  kept for existing files and the App, and CEP `config.get` lists them as `engine.unused_fields`.
 
 ## More
 
