@@ -1,0 +1,10 @@
+	Page size (bytes): 4096
+	Exit status: 0
+exit 0
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 6:53.32
+	Maximum resident set size (kbytes): 2603760
+STEP_DONE build 14:52:44
+PASS 4 users together 58.2 s for 800 tokens (13.7 t/s); one alone 25.55 s x 4 = 102.2 s
+server log: 6 [Batch] lines, 4 [MTP] lines
+STEP_DONE mtp 14:54:10
+PIPELINE3_DONE

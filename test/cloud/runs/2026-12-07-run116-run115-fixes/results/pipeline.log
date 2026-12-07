@@ -1,0 +1,16 @@
+{"parallel_tool_calls": null, "seed": 5, "ok": true, "calls": 1, "cities": ["Paris"], "finish": "tool_calls"}
+PASS two calls for two cities: parallel_tool_calls true 5/5, absent 0/5
+      5 Parsed 1 call(s): ["get_weather"]
+      5 Parsed 2 call(s): ["get_weather", "get_weather"]
+STEP_DONE tools 14:04:28
+FAIL 4 users together 101.2 s for 800 tokens (7.9 t/s); one alone 26.46 s x 4 = 105.8 s
+server log: 0 [Batch] lines, 7 [MTP] lines
+STEP_DONE mtp 14:06:38
+FAIL switches 6/50, user requests 8/8, registry same True, broken/tmp files 0
+registry read warnings: 0
+STEP_DONE switch 14:07:03
+PASS eventfd 1 -> 1, fds 11 -> 11, errors 0
+STEP_DONE fd 14:24:47
+PASS eventfd 1 -> 1, fds 11 -> 11, errors 0
+STEP_DONE oldfd 14:28:23
+PIPELINE_DONE

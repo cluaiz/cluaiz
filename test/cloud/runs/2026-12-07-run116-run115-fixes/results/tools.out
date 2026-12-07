@@ -1,0 +1,13 @@
+{"parallel_tool_calls": true, "seed": 1, "ok": true, "calls": 2, "cities": ["Paris", "Tokyo"], "finish": "tool_calls"}
+{"parallel_tool_calls": true, "seed": 2, "ok": true, "calls": 2, "cities": ["Paris", "Tokyo"], "finish": "tool_calls"}
+{"parallel_tool_calls": true, "seed": 3, "ok": true, "calls": 2, "cities": ["Paris", "Tokyo"], "finish": "tool_calls"}
+{"parallel_tool_calls": true, "seed": 4, "ok": true, "calls": 2, "cities": ["Paris", "Tokyo"], "finish": "tool_calls"}
+{"parallel_tool_calls": true, "seed": 5, "ok": true, "calls": 2, "cities": ["Paris", "Tokyo"], "finish": "tool_calls"}
+{"parallel_tool_calls": null, "seed": 1, "ok": true, "calls": 1, "cities": ["Paris"], "finish": "tool_calls"}
+{"parallel_tool_calls": null, "seed": 2, "ok": true, "calls": 1, "cities": ["Paris"], "finish": "tool_calls"}
+{"parallel_tool_calls": null, "seed": 3, "ok": true, "calls": 1, "cities": ["Paris"], "finish": "tool_calls"}
+{"parallel_tool_calls": null, "seed": 4, "ok": true, "calls": 1, "cities": ["Paris"], "finish": "tool_calls"}
+{"parallel_tool_calls": null, "seed": 5, "ok": true, "calls": 1, "cities": ["Paris"], "finish": "tool_calls"}
+PASS two calls for two cities: parallel_tool_calls true 5/5, absent 0/5
+      5 Parsed 1 call(s): ["get_weather"]
+      5 Parsed 2 call(s): ["get_weather", "get_weather"]
