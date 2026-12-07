@@ -1,0 +1,12 @@
+{"id":"chatcmpl-c2a2facb25cc46ffb4c0bdc1db649e7e","object":"chat.completion","created":1796632430,"model":"qwen3-0.6b-gguf-Q4_K_M","choices":[{"index":0,"message":{"role":"assistant","content":"The planet is **Earth**."},"finish_reason":"stop"}],"usage":{"prompt_tokens":16,"completion_tokens":7,"total_tokens":23,"completion_tokens_details":{"reasoning_tokens":0},"time_to_first_token_ms":41,"total_
+
+{"id":"chatcmpl-feda973259af420b8d31d5980cbe1cda","object":"chat.completion","created":1796632434,"model":"qwen4-35b-a3b-gguf-UD-IQ2_XXS","choices":[{"index":0,"message":{"role":"assistant","content":"Mars."},"finish_reason":"stop"}],"usage":{"prompt_tokens":27,"completion_tokens":3,"total_tokens":30,"completion_tokens_details":{"reasoning_tokens":0},"time_to_first_token_ms":149,"total_time_ms":22
+
+║   • Reason         : User setting: planner bypassed: n_gpu_layers -1 n_cpu_moe 0 offload_kqv 1 -> estimate VRAM 11.59 of usable 20.61 GB
+║   • User setting     [FITS]     VRAM 11.59 GB | RAM 11.00 GB | planner bypassed: n_gpu_layers -1 n_cpu_moe 0 offload_kqv 1 -> estimate VRAM 11.59 of usable 20.61 GB
+2026-12-07T08:33:50.183380Z  INFO 📊 [Native-Llama] FFI Parameters: n_gpu_layers = -1, load_mode = 1, n_threads = 4, n_threads_batch = 4
+2026-12-07T08:33:50.183386Z  INFO 🧬 [Native-Llama] Loading model: /home/Aryan/r115/home/models/chat/qwen4-35b-a3b-gguf-UD-IQ2_XXS/Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf | ctx: 2048 tokens
+2026-12-07T08:33:53.796944Z  INFO 🧠 [Native-Llama] op_offload = 1
+2026-12-07T08:33:53.796949Z  INFO 🧠 [Native-Llama] KV Cache offloaded to dedicated GPU VRAM (Single Source of Truth).
+2026-12-07T08:33:54.403336Z  INFO ✅ [EngineHost] Model successfully loaded into unified process space: /home/Aryan/r115/home/models/chat/qwen4-35b-a3b-gguf-UD-IQ2_XXS/Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf
+2026-12-07T08:33:54.428748Z  INFO ⏱️ [Preflight] 4351 ms total | model load 4344 ms | registry + template + tags 6 ms | skills + tools 0 ms | rest 0 ms

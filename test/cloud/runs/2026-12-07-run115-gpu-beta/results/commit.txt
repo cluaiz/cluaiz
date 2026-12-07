@@ -1,0 +1,2 @@
+5a527a24 test(release): run 114, non-GPU release checks on a CPU VM: CEP contract, every tool and CLI command, slots, soak, orgs, backup, key security branch
+066fed9d2 merge: upstream llama.cpp b13004 (597 commits, Qwen4 support) into cluaiz-main

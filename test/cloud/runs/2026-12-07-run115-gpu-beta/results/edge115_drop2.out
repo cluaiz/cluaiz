@@ -1,0 +1,2 @@
+PASS client disconnect before the first token frees the slot | {"answered": 12, "of": 12, "wall_s": 0.5, "sample": [{"text": "The answer is: **Blue**.", "finish": "stop", "mtp": null, "tps": 67.82001439666311, "wall_s": 0.26}, {"text": "The answer is: **Blue**.", "finish": "stop", "mtp": null, "tps": 277.3307360385468, "wall_s": 0.08}]}
+{"fails": 0}

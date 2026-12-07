@@ -1,0 +1,24 @@
+qwen4-35b-a3b-gguf-UD-IQ2_XXS single stream=False think=off                      5/5
+qwen4-35b-a3b-gguf-UD-IQ2_XXS single stream=False think=on                       5/5
+qwen4-35b-a3b-gguf-UD-IQ2_XXS single stream=True think=off                       5/5
+qwen4-35b-a3b-gguf-UD-IQ2_XXS single stream=True think=on                        5/5
+qwen4-35b-a3b-gguf-UD-IQ2_XXS parallel stream=False                              0/5
+qwen4-35b-a3b-gguf-UD-IQ2_XXS parallel stream=True                               0/5
+qwen4-35b-a3b-gguf-UD-IQ2_XXS multi-turn stream=False                            5/5
+qwen4-35b-a3b-gguf-UD-IQ2_XXS multi-turn stream=True                             5/5
+qwen3.5-2b-mtp-gguf-Q4_K_M single stream=False think=off                         5/5
+qwen3.5-2b-mtp-gguf-Q4_K_M single stream=False think=on                          5/5
+qwen3.5-2b-mtp-gguf-Q4_K_M single stream=True think=off                          5/5
+qwen3.5-2b-mtp-gguf-Q4_K_M single stream=True think=on                           5/5
+qwen3.5-2b-mtp-gguf-Q4_K_M parallel stream=False                                 0/5
+qwen3.5-2b-mtp-gguf-Q4_K_M parallel stream=True                                  0/5
+qwen3.5-2b-mtp-gguf-Q4_K_M multi-turn stream=False                               5/5
+qwen3.5-2b-mtp-gguf-Q4_K_M multi-turn stream=True                                5/5
+qwen3.5-0.8b-gguf-Q4_K_M single stream=False think=off                           5/5
+qwen3.5-0.8b-gguf-Q4_K_M single stream=False think=on                            4/5
+qwen3.5-0.8b-gguf-Q4_K_M single stream=True think=off                            5/5
+qwen3.5-0.8b-gguf-Q4_K_M single stream=True think=on                             4/5
+qwen3.5-0.8b-gguf-Q4_K_M parallel stream=False                                   0/5
+qwen3.5-0.8b-gguf-Q4_K_M parallel stream=True                                    0/5
+qwen3.5-0.8b-gguf-Q4_K_M multi-turn stream=False                                 5/5
+qwen3.5-0.8b-gguf-Q4_K_M multi-turn stream=True                                  5/5

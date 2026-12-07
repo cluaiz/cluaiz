@@ -1,0 +1,10 @@
+PASS 429 busy carries Retry-After | {"sent": 18, "busy": 6, "retry_after_values": ["60"], "busy_body": "{\"error\":{\"message\":\"The model is busy and its queue is full; retry later\",\"type\":\"rate_limit_error\",\"code\":\"busy\"}}"}
+{"fails": 0}
+FAIL client disconnect before the first token frees the slot | {"answered": 12, "of": 16, "wall_s": 0.5, "sample": [{"text": "The answer is: **Blue**.", "finish": "stop", "mtp": null, "tps": 62.26370680051599, "wall_s": 0.29}, {"text": "The answer is: **Blue**.", "finish": "stop", "mtp": null, "tps": 275.3247963603163, "wall_s": 0.08}]}
+{"fails": 1}
+Traceback (most recent call last):
+  File "/home/Aryan/r115/scripts/edge115.py", line 89, in <module>
+    from PIL import Image
+ModuleNotFoundError: No module named 'PIL'
+PASS MTP model: alone and with slots + 1 turns at once, all answer | {"lone": {"mtp": {"drafted": 165, "accepted": 106, "stopped": false}, "tps": 178.87667856805794, "wall_s": 0.96}, "together": [{"mtp": {"drafted": 168, "accepted": 105, "stopped": false}, "tps": 178.90314180829313, "wall_s": 1.65, "http": null, "error": null}, {"mtp": {"drafted": 111, "accepted": 78, "stopped": false}, "tps": 191.25799086919966, "wall_s": 0.69, "http": null, "error": null}, {"mtp": {"drafted": 90, "accepted": 66, "stopped": false}, "tps": 199.0986005934538, "wall_s": 2.2, "http": null, "error": null}, {"mtp": {"drafted": 138, "accepted": 86, "stopped": false}, "tps": 178.85639180368747, "wall_s": 3.6, "http": null, "error": null}, {"mtp": {"drafted": 102, "accepted": 67, "stopped": false}, "tps": 185.9483860990665, "wall_s": 2.81, "http": null, "error": null}]}
+{"fails": 0}

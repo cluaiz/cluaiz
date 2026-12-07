@@ -1,0 +1,6 @@
+name, driver_version, memory.total [MiB]
+NVIDIA L4, 620.70.06, 23034 MiB
+8
+               total        used        free      shared  buff/cache   available
+Mem:              31           1          22           0           8          30
+Swap:              0           0           0

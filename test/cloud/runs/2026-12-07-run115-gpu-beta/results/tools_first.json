@@ -1,0 +1,1694 @@
+{
+ "qwen4-35b-a3b-gguf-UD-IQ2_XXS single stream=False think=off": {
+  "ok": 5,
+  "of": 5,
+  "samples": [
+   {
+    "calls": [
+     [
+      "get_weather",
+      "{\"city\":\"Paris\"}",
+      "call_1796631208177"
+     ]
+    ],
+    "content": "Let me check that for you.\n",
+    "finish": "tool_calls"
+   },
+   {
+    "calls": [
+     [
+      "get_weather",
+      "{\"city\":\"Paris\"}",
+      "call_1796631208761"
+     ]
+    ],
+    "content": "I'll check the weather in Paris for you right now.\n",
+    "finish": "tool_calls"
+   },
+   {
+    "calls": [
+     [
+      "get_weather",
+      "{\"city\":\"Paris\"}",
+      "call_1796631209326"
+     ]
+    ],
+    "content": "I'll check the weather in Paris for you right now.\n",
+    "finish": "tool_calls"
+   },
+   {
+    "calls": [
+     [
+      "get_weather",
+      "{\"city\":\"Paris\"}",
+      "call_1796631209735"
+     ]
+    ],
+    "content": "\n",
+    "finish": "tool_calls"
+   },
+   {
+    "calls": [
+     [
+      "get_weather",
+      "{\"city\":\"Paris\"}",
+      "call_1796631210303"
+     ]
+    ],
+    "content": "I'll check the weather in Paris for you right now.\n",
+    "finish": "tool_calls"
+   }
+  ]
+ },
+ "qwen4-35b-a3b-gguf-UD-IQ2_XXS single stream=False think=on": {
+  "ok": 5,
+  "of": 5,
+  "samples": [
+   {
+    "calls": [
+     [
+      "get_weather",
+      "{\"city\":\"Paris\"}",
+      "call_1796631210957"
+     ]
+    ],
+    "content": "",
+    "finish": "tool_calls"
+   },
+   {
+    "calls": [
+     [
+      "get_weather",
+      "{\"city\":\"Paris\"}",
+      "call_1796631211508"
+     ]
+    ],
+    "content": "",
+    "finish": "tool_calls"
+   },
+   {
+    "calls": [
+     [
+      "get_weather",
+      "{\"city\":\"Paris\"}",
+      "call_1796631212141"
+     ]
+    ],
+    "content": "",
+    "finish": "tool_calls"
+   },
+   {
+    "calls": [
+     [
+      "get_weather",
+      "{\"city\":\"Paris\"}",
+      "call_1796631212741"
+     ]
+    ],
+    "content": "",
+    "finish": "tool_calls"
+   },
+   {
+    "calls": [
+     [
+      "get_weather",
+      "{\"city\":\"Paris\"}",
+      "call_1796631213428"
+     ]
+    ],
+    "content": "",
+    "finish": "tool_calls"
+   }
+  ]
+ },
+ "qwen4-35b-a3b-gguf-UD-IQ2_XXS single stream=True think=off": {
+  "ok": 5,
+  "of": 5,
+  "samples": [
+   {
+    "calls": [
+     [
+      "get_weather",
+      "{\"city\":\"Paris\"}",
+      "call_1796631214021"
+     ]
+    ],
+    "content": "Let me check that for you.",
+    "finish": "tool_calls"
+   },
+   {
+    "calls": [
+     [
+      "get_weather",
+      "{\"city\":\"Paris\"}",
+      "call_1796631214590"
+     ]
+    ],
+    "content": "I'll check the weather in Paris for you right now.",
+    "finish": "tool_calls"
+   },
+   {
+    "calls": [
+     [
+      "get_weather",
+      "{\"city\":\"Paris\"}",
+      "call_1796631215164"
+     ]
+    ],
+    "content": "I'll check the weather in Paris for you right now.",
+    "finish": "tool_calls"
+   },
+   {
+    "calls": [
+     [
+      "get_weather",
+      "{\"city\":\"Paris\"}",
+      "call_1796631215571"
+     ]
+    ],
+    "content": "",
+    "finish": "tool_calls"
+   },
+   {
+    "calls": [
+     [
+      "get_weather",
+      "{\"city\":\"Paris\"}",
+      "call_1796631216142"
+     ]
+    ],
+    "content": "I'll check the weather in Paris for you right now.",
+    "finish": "tool_calls"
+   }
+  ]
+ },
+ "qwen4-35b-a3b-gguf-UD-IQ2_XXS single stream=True think=on": {
+  "ok": 5,
+  "of": 5,
+  "samples": [
+   {
+    "calls": [
+     [
+      "get_weather",
+      "{\"city\":\"Paris\"}",
+      "call_1796631216782"
+     ]
+    ],
+    "content": "",
+    "finish": "tool_calls"
+   },
+   {
+    "calls": [
+     [
+      "get_weather",
+      "{\"city\":\"Paris\"}",
+      "call_1796631217325"
+     ]
+    ],
+    "content": "",
+    "finish": "tool_calls"
+   },
+   {
+    "calls": [
+     [
+      "get_weather",
+      "{\"city\":\"Paris\"}",
+      "call_1796631217950"
+     ]
+    ],
+    "content": "",
+    "finish": "tool_calls"
+   },
+   {
+    "calls": [
+     [
+      "get_weather",
+      "{\"city\":\"Paris\"}",
+      "call_1796631218551"
+     ]
+    ],
+    "content": "",
+    "finish": "tool_calls"
+   },
+   {
+    "calls": [
+     [
+      "get_weather",
+      "{\"city\":\"Paris\"}",
+      "call_1796631219229"
+     ]
+    ],
+    "content": "",
+    "finish": "tool_calls"
+   }
+  ]
+ },
+ "qwen4-35b-a3b-gguf-UD-IQ2_XXS parallel stream=False": {
+  "ok": 0,
+  "of": 5,
+  "samples": [
+   {
+    "calls": [
+     [
+      "get_weather",
+      "{\"city\":\"Paris\"}",
+      "call_1796631219921"
+     ]
+    ],
+    "content": "I'll check the weather for both cities.\n",
+    "finish": "tool_calls"
+   },
+   {
+    "calls": [
+     [
+      "get_weather",
+      "{\"city\":\"Paris\"}",
+      "call_1796631220365"
+     ]
+    ],
+    "content": "\n",
+    "finish": "tool_calls"
+   },
+   {
+    "calls": [
+     [
+      "get_weather",
+      "{\"city\":\"Paris\"}",
+      "call_1796631220812"
+     ]
+    ],
+    "content": "\n",
+    "finish": "tool_calls"
+   },
+   {
+    "calls": [
+     [
+      "get_weather",
+      "{\"city\":\"Paris\"}",
+      "call_1796631221259"
+     ]
+    ],
+    "content": "\n",
+    "finish": "tool_calls"
+   },
+   {
+    "calls": [
+     [
+      "get_weather",
+      "{\"city\":\"Paris\"}",
+      "call_1796631221704"
+     ]
+    ],
+    "content": "\n",
+    "finish": "tool_calls"
+   }
+  ]
+ },
+ "qwen4-35b-a3b-gguf-UD-IQ2_XXS parallel stream=True": {
+  "ok": 0,
+  "of": 5,
+  "samples": [
+   {
+    "calls": [
+     [
+      "get_weather",
+      "{\"city\":\"Paris\"}",
+      "call_1796631222235"
+     ]
+    ],
+    "content": "I'll check the weather for both cities.",
+    "finish": "tool_calls"
+   },
+   {
+    "calls": [
+     [
+      "get_weather",
+      "{\"city\":\"Paris\"}",
+      "call_1796631222681"
+     ]
+    ],
+    "content": "",
+    "finish": "tool_calls"
+   },
+   {
+    "calls": [
+     [
+      "get_weather",
+      "{\"city\":\"Paris\"}",
+      "call_1796631223126"
+     ]
+    ],
+    "content": "",
+    "finish": "tool_calls"
+   },
+   {
+    "calls": [
+     [
+      "get_weather",
+      "{\"city\":\"Paris\"}",
+      "call_1796631223570"
+     ]
+    ],
+    "content": "",
+    "finish": "tool_calls"
+   },
+   {
+    "calls": [
+     [
+      "get_weather",
+      "{\"city\":\"Paris\"}",
+      "call_1796631224015"
+     ]
+    ],
+    "content": "",
+    "finish": "tool_calls"
+   }
+  ]
+ },
+ "qwen4-35b-a3b-gguf-UD-IQ2_XXS multi-turn stream=False": {
+  "ok": 5,
+  "of": 5,
+  "samples": [
+   {
+    "first": {
+     "calls": [
+      [
+       "get_weather",
+       "{\"city\":\"Paris\"}",
+       "call_1796631224603"
+      ]
+     ],
+     "content": "Let me check that for you.\n",
+     "finish": "tool_calls"
+    },
+    "second": {
+     "calls": [],
+     "content": "It is currently light rain in Paris, with a temperature of 17°C.",
+     "finish": "stop"
+    },
+    "used_result": true
+   },
+   {
+    "first": {
+     "calls": [
+      [
+       "get_weather",
+       "{\"city\":\"Paris\"}",
+       "call_1796631225577"
+      ]
+     ],
+     "content": "I'll check the weather in Paris for you right now.\n",
+     "finish": "tool_calls"
+    },
+    "second": {
+     "calls": [],
+     "content": "The current weather in Paris is 17°C with light rain.",
+     "finish": "stop"
+    },
+    "used_result": true
+   },
+   {
+    "first": {
+     "calls": [
+      [
+       "get_weather",
+       "{\"city\":\"Paris\"}",
+       "call_1796631226541"
+      ]
+     ],
+     "content": "I'll check the weather in Paris for you right now.\n",
+     "finish": "tool_calls"
+    },
+    "second": {
+     "calls": [],
+     "content": "The current weather in Paris is **17°C** with **light rain**. 🌧️",
+     "finish": "stop"
+    },
+    "used_result": true
+   },
+   {
+    "first": {
+     "calls": [
+      [
+       "get_weather",
+       "{\"city\":\"Paris\"}",
+       "call_1796631227440"
+      ]
+     ],
+     "content": "\n",
+     "finish": "tool_calls"
+    },
+    "second": {
+     "calls": [],
+     "content": "The weather in Paris right now is 17°C with light rain.",
+     "finish": "stop"
+    },
+    "used_result": true
+   },
+   {
+    "first": {
+     "calls": [
+      [
+       "get_weather",
+       "{\"city\":\"Paris\"}",
+       "call_1796631228385"
+      ]
+     ],
+     "content": "I'll check the weather in Paris for you right now.\n",
+     "finish": "tool_calls"
+    },
+    "second": {
+     "calls": [],
+     "content": "The current weather in Paris is **17°C** with **light rain**.",
+     "finish": "stop"
+    },
+    "used_result": true
+   }
+  ]
+ },
+ "qwen4-35b-a3b-gguf-UD-IQ2_XXS multi-turn stream=True": {
+  "ok": 5,
+  "of": 5,
+  "samples": [
+   {
+    "first": {
+     "calls": [
+      [
+       "get_weather",
+       "{\"city\":\"Paris\"}",
+       "call_1796631229257"
+      ]
+     ],
+     "content": "Let me check that for you.\n",
+     "finish": "tool_calls"
+    },
+    "second": {
+     "calls": [],
+     "content": "It is currently light rain in Paris, with a temperature of 17°C.",
+     "finish": "stop"
+    },
+    "used_result": true
+   },
+   {
+    "first": {
+     "calls": [
+      [
+       "get_weather",
+       "{\"city\":\"Paris\"}",
+       "call_1796631230212"
+      ]
+     ],
+     "content": "I'll check the weather in Paris for you right now.\n",
+     "finish": "tool_calls"
+    },
+    "second": {
+     "calls": [],
+     "content": "The current weather in Paris is 17°C with light rain.",
+     "finish": "stop"
+    },
+    "used_result": true
+   },
+   {
+    "first": {
+     "calls": [
+      [
+       "get_weather",
+       "{\"city\":\"Paris\"}",
+       "call_1796631231165"
+      ]
+     ],
+     "content": "I'll check the weather in Paris for you right now.\n",
+     "finish": "tool_calls"
+    },
+    "second": {
+     "calls": [],
+     "content": "The current weather in Paris is **17°C** with **light rain**. 🌧️",
+     "finish": "stop"
+    },
+    "used_result": true
+   },
+   {
+    "first": {
+     "calls": [
+      [
+       "get_weather",
+       "{\"city\":\"Paris\"}",
+       "call_1796631232056"
+      ]
+     ],
+     "content": "\n",
+     "finish": "tool_calls"
+    },
+    "second": {
+     "calls": [],
+     "content": "The weather in Paris right now is 17°C with light rain.",
+     "finish": "stop"
+    },
+    "used_result": true
+   },
+   {
+    "first": {
+     "calls": [
+      [
+       "get_weather",
+       "{\"city\":\"Paris\"}",
+       "call_1796631232989"
+      ]
+     ],
+     "content": "I'll check the weather in Paris for you right now.\n",
+     "finish": "tool_calls"
+    },
+    "second": {
+     "calls": [],
+     "content": "The current weather in Paris is **17°C** with **light rain**.",
+     "finish": "stop"
+    },
+    "used_result": true
+   }
+  ]
+ },
+ "qwen3.5-2b-mtp-gguf-Q4_K_M single stream=False think=off": {
+  "ok": 5,
+  "of": 5,
+  "samples": [
+   {
+    "calls": [
+     [
+      "get_weather",
+      "{\"city\":\"Paris\"}",
+      "call_1796631235228"
+     ]
+    ],
+    "content": "\n",
+    "finish": "tool_calls"
+   },
+   {
+    "calls": [
+     [
+      "get_weather",
+      "{\"city\":\"Paris\"}",
+      "call_1796631235416"
+     ]
+    ],
+    "content": "\n",
+    "finish": "tool_calls"
+   },
+   {
+    "calls": [
+     [
+      "get_weather",
+      "{\"city\":\"Paris\"}",
+      "call_1796631235605"
+     ]
+    ],
+    "content": "\n",
+    "finish": "tool_calls"
+   },
+   {
+    "calls": [
+     [
+      "get_weather",
+      "{\"city\":\"Paris\"}",
+      "call_1796631235792"
+     ]
+    ],
+    "content": "\n",
+    "finish": "tool_calls"
+   },
+   {
+    "calls": [
+     [
+      "get_weather",
+      "{\"city\":\"Paris\"}",
+      "call_1796631235979"
+     ]
+    ],
+    "content": "\n",
+    "finish": "tool_calls"
+   }
+  ]
+ },
+ "qwen3.5-2b-mtp-gguf-Q4_K_M single stream=False think=on": {
+  "ok": 5,
+  "of": 5,
+  "samples": [
+   {
+    "calls": [
+     [
+      "get_weather",
+      "{\"city\":\"Paris\"}",
+      "call_1796631236436"
+     ]
+    ],
+    "content": "",
+    "finish": "tool_calls"
+   },
+   {
+    "calls": [
+     [
+      "get_weather",
+      "{\"city\":\"Paris\"}",
+      "call_1796631236949"
+     ]
+    ],
+    "content": "",
+    "finish": "tool_calls"
+   },
+   {
+    "calls": [
+     [
+      "get_weather",
+      "{\"city\":\"Paris\"}",
+      "call_1796631237399"
+     ]
+    ],
+    "content": "",
+    "finish": "tool_calls"
+   },
+   {
+    "calls": [
+     [
+      "get_weather",
+      "{\"city\":\"Paris\"}",
+      "call_1796631237852"
+     ]
+    ],
+    "content": "",
+    "finish": "tool_calls"
+   },
+   {
+    "calls": [
+     [
+      "get_weather",
+      "{\"city\":\"Paris\"}",
+      "call_1796631238349"
+     ]
+    ],
+    "content": "",
+    "finish": "tool_calls"
+   }
+  ]
+ },
+ "qwen3.5-2b-mtp-gguf-Q4_K_M single stream=True think=off": {
+  "ok": 5,
+  "of": 5,
+  "samples": [
+   {
+    "calls": [
+     [
+      "get_weather",
+      "{\"city\":\"Paris\"}",
+      "call_1796631238537"
+     ]
+    ],
+    "content": "",
+    "finish": "tool_calls"
+   },
+   {
+    "calls": [
+     [
+      "get_weather",
+      "{\"city\":\"Paris\"}",
+      "call_1796631238725"
+     ]
+    ],
+    "content": "",
+    "finish": "tool_calls"
+   },
+   {
+    "calls": [
+     [
+      "get_weather",
+      "{\"city\":\"Paris\"}",
+      "call_1796631238913"
+     ]
+    ],
+    "content": "",
+    "finish": "tool_calls"
+   },
+   {
+    "calls": [
+     [
+      "get_weather",
+      "{\"city\":\"Paris\"}",
+      "call_1796631239102"
+     ]
+    ],
+    "content": "",
+    "finish": "tool_calls"
+   },
+   {
+    "calls": [
+     [
+      "get_weather",
+      "{\"city\":\"Paris\"}",
+      "call_1796631239291"
+     ]
+    ],
+    "content": "",
+    "finish": "tool_calls"
+   }
+  ]
+ },
+ "qwen3.5-2b-mtp-gguf-Q4_K_M single stream=True think=on": {
+  "ok": 5,
+  "of": 5,
+  "samples": [
+   {
+    "calls": [
+     [
+      "get_weather",
+      "{\"city\":\"Paris\"}",
+      "call_1796631239744"
+     ]
+    ],
+    "content": "",
+    "finish": "tool_calls"
+   },
+   {
+    "calls": [
+     [
+      "get_weather",
+      "{\"city\":\"Paris\"}",
+      "call_1796631240253"
+     ]
+    ],
+    "content": "",
+    "finish": "tool_calls"
+   },
+   {
+    "calls": [
+     [
+      "get_weather",
+      "{\"city\":\"Paris\"}",
+      "call_1796631240703"
+     ]
+    ],
+    "content": "",
+    "finish": "tool_calls"
+   },
+   {
+    "calls": [
+     [
+      "get_weather",
+      "{\"city\":\"Paris\"}",
+      "call_1796631241153"
+     ]
+    ],
+    "content": "",
+    "finish": "tool_calls"
+   },
+   {
+    "calls": [
+     [
+      "get_weather",
+      "{\"city\":\"Paris\"}",
+      "call_1796631241648"
+     ]
+    ],
+    "content": "",
+    "finish": "tool_calls"
+   }
+  ]
+ },
+ "qwen3.5-2b-mtp-gguf-Q4_K_M parallel stream=False": {
+  "ok": 0,
+  "of": 5,
+  "samples": [
+   {
+    "calls": [
+     [
+      "get_weather",
+      "{\"city\":\"Paris\"}",
+      "call_1796631241918"
+     ]
+    ],
+    "content": "\n",
+    "finish": "tool_calls"
+   },
+   {
+    "calls": [
+     [
+      "get_weather",
+      "{\"city\":\"Paris\"}",
+      "call_1796631242150"
+     ]
+    ],
+    "content": "\n",
+    "finish": "tool_calls"
+   },
+   {
+    "calls": [
+     [
+      "get_weather",
+      "{\"city\":\"Paris\"}",
+      "call_1796631242384"
+     ]
+    ],
+    "content": "\n",
+    "finish": "tool_calls"
+   },
+   {
+    "calls": [
+     [
+      "get_weather",
+      "{\"city\":\"Paris\"}",
+      "call_1796631242617"
+     ]
+    ],
+    "content": "\n",
+    "finish": "tool_calls"
+   },
+   {
+    "calls": [
+     [
+      "get_weather",
+      "{\"city\":\"Paris\"}",
+      "call_1796631242850"
+     ]
+    ],
+    "content": "\n",
+    "finish": "tool_calls"
+   }
+  ]
+ },
+ "qwen3.5-2b-mtp-gguf-Q4_K_M parallel stream=True": {
+  "ok": 0,
+  "of": 5,
+  "samples": [
+   {
+    "calls": [
+     [
+      "get_weather",
+      "{\"city\":\"Paris\"}",
+      "call_1796631243084"
+     ]
+    ],
+    "content": "",
+    "finish": "tool_calls"
+   },
+   {
+    "calls": [
+     [
+      "get_weather",
+      "{\"city\":\"Paris\"}",
+      "call_1796631243319"
+     ]
+    ],
+    "content": "",
+    "finish": "tool_calls"
+   },
+   {
+    "calls": [
+     [
+      "get_weather",
+      "{\"city\":\"Paris\"}",
+      "call_1796631243554"
+     ]
+    ],
+    "content": "",
+    "finish": "tool_calls"
+   },
+   {
+    "calls": [
+     [
+      "get_weather",
+      "{\"city\":\"Paris\"}",
+      "call_1796631243786"
+     ]
+    ],
+    "content": "",
+    "finish": "tool_calls"
+   },
+   {
+    "calls": [
+     [
+      "get_weather",
+      "{\"city\":\"Paris\"}",
+      "call_1796631244017"
+     ]
+    ],
+    "content": "",
+    "finish": "tool_calls"
+   }
+  ]
+ },
+ "qwen3.5-2b-mtp-gguf-Q4_K_M multi-turn stream=False": {
+  "ok": 5,
+  "of": 5,
+  "samples": [
+   {
+    "first": {
+     "calls": [
+      [
+       "get_weather",
+       "{\"city\":\"Paris\"}",
+       "call_1796631244237"
+      ]
+     ],
+     "content": "\n",
+     "finish": "tool_calls"
+    },
+    "second": {
+     "calls": [],
+     "content": "The weather in Paris right now is light rain, with a temperature of 17°C.",
+     "finish": "stop"
+    },
+    "used_result": true
+   },
+   {
+    "first": {
+     "calls": [
+      [
+       "get_weather",
+       "{\"city\":\"Paris\"}",
+       "call_1796631244619"
+      ]
+     ],
+     "content": "\n",
+     "finish": "tool_calls"
+    },
+    "second": {
+     "calls": [],
+     "content": "The weather in Paris right now is **light rain** with a temperature of **17°C (63°F)**.",
+     "finish": "stop"
+    },
+    "used_result": true
+   },
+   {
+    "first": {
+     "calls": [
+      [
+       "get_weather",
+       "{\"city\":\"Paris\"}",
+       "call_1796631245027"
+      ]
+     ],
+     "content": "\n",
+     "finish": "tool_calls"
+    },
+    "second": {
+     "calls": [],
+     "content": "The weather in Paris right now is **light rain**, with a temperature of **17°C**.",
+     "finish": "stop"
+    },
+    "used_result": true
+   },
+   {
+    "first": {
+     "calls": [
+      [
+       "get_weather",
+       "{\"city\":\"Paris\"}",
+       "call_1796631245405"
+      ]
+     ],
+     "content": "\n",
+     "finish": "tool_calls"
+    },
+    "second": {
+     "calls": [],
+     "content": "The weather in Paris right now is light rain, with a temperature of 17°C.",
+     "finish": "stop"
+    },
+    "used_result": true
+   },
+   {
+    "first": {
+     "calls": [
+      [
+       "get_weather",
+       "{\"city\":\"Paris\"}",
+       "call_1796631245782"
+      ]
+     ],
+     "content": "\n",
+     "finish": "tool_calls"
+    },
+    "second": {
+     "calls": [],
+     "content": "The weather in Paris right now is light rain, with a temperature of 17°C.",
+     "finish": "stop"
+    },
+    "used_result": true
+   }
+  ]
+ },
+ "qwen3.5-2b-mtp-gguf-Q4_K_M multi-turn stream=True": {
+  "ok": 5,
+  "of": 5,
+  "samples": [
+   {
+    "first": {
+     "calls": [
+      [
+       "get_weather",
+       "{\"city\":\"Paris\"}",
+       "call_1796631246158"
+      ]
+     ],
+     "content": "\n",
+     "finish": "tool_calls"
+    },
+    "second": {
+     "calls": [],
+     "content": "The weather in Paris right now is light rain, with a temperature of 17°C.",
+     "finish": "stop"
+    },
+    "used_result": true
+   },
+   {
+    "first": {
+     "calls": [
+      [
+       "get_weather",
+       "{\"city\":\"Paris\"}",
+       "call_1796631246535"
+      ]
+     ],
+     "content": "\n",
+     "finish": "tool_calls"
+    },
+    "second": {
+     "calls": [],
+     "content": "The weather in Paris right now is **light rain** with a temperature of **17°C (63°F)**.",
+     "finish": "stop"
+    },
+    "used_result": true
+   },
+   {
+    "first": {
+     "calls": [
+      [
+       "get_weather",
+       "{\"city\":\"Paris\"}",
+       "call_1796631246943"
+      ]
+     ],
+     "content": "\n",
+     "finish": "tool_calls"
+    },
+    "second": {
+     "calls": [],
+     "content": "The weather in Paris right now is **light rain**, with a temperature of **17°C**.",
+     "finish": "stop"
+    },
+    "used_result": true
+   },
+   {
+    "first": {
+     "calls": [
+      [
+       "get_weather",
+       "{\"city\":\"Paris\"}",
+       "call_1796631247323"
+      ]
+     ],
+     "content": "\n",
+     "finish": "tool_calls"
+    },
+    "second": {
+     "calls": [],
+     "content": "The weather in Paris right now is light rain, with a temperature of 17°C.",
+     "finish": "stop"
+    },
+    "used_result": true
+   },
+   {
+    "first": {
+     "calls": [
+      [
+       "get_weather",
+       "{\"city\":\"Paris\"}",
+       "call_1796631247701"
+      ]
+     ],
+     "content": "\n",
+     "finish": "tool_calls"
+    },
+    "second": {
+     "calls": [],
+     "content": "The weather in Paris right now is light rain, with a temperature of 17°C.",
+     "finish": "stop"
+    },
+    "used_result": true
+   }
+  ]
+ },
+ "qwen3.5-0.8b-gguf-Q4_K_M single stream=False think=off": {
+  "ok": 5,
+  "of": 5,
+  "samples": [
+   {
+    "calls": [
+     [
+      "get_weather",
+      "{\"city\":\"Paris\"}",
+      "call_1796631249367"
+     ]
+    ],
+    "content": "I will use my tool to check the current weather in Paris.\n",
+    "finish": "tool_calls"
+   },
+   {
+    "calls": [
+     [
+      "get_weather",
+      "{\"city\":\"Paris\"}",
+      "call_1796631249504"
+     ]
+    ],
+    "content": "\n",
+    "finish": "tool_calls"
+   },
+   {
+    "calls": [
+     [
+      "get_weather",
+      "{\"city\":\"Paris\"}",
+      "call_1796631249642"
+     ]
+    ],
+    "content": "\n",
+    "finish": "tool_calls"
+   },
+   {
+    "calls": [
+     [
+      "get_weather",
+      "{\"city\":\"Paris\"}",
+      "call_1796631249779"
+     ]
+    ],
+    "content": "\n",
+    "finish": "tool_calls"
+   },
+   {
+    "calls": [
+     [
+      "get_weather",
+      "{\"city\":\"Paris\"}",
+      "call_1796631249915"
+     ]
+    ],
+    "content": "\n",
+    "finish": "tool_calls"
+   }
+  ]
+ },
+ "qwen3.5-0.8b-gguf-Q4_K_M single stream=False think=on": {
+  "ok": 4,
+  "of": 5,
+  "samples": [
+   {
+    "calls": [
+     [
+      "get_weather",
+      "{\"city\":\"Paris\"}",
+      "call_1796631250440"
+     ]
+    ],
+    "content": "",
+    "finish": "tool_calls"
+   },
+   {
+    "calls": [
+     [
+      "get_weather",
+      "{\"city\":\"Paris\"}",
+      "call_1796631250836"
+     ]
+    ],
+    "content": "",
+    "finish": "tool_calls"
+   },
+   {
+    "calls": [
+     [
+      "get_weather",
+      "{\"city\":\"Paris\"}",
+      "call_1796631251764"
+     ]
+    ],
+    "content": "",
+    "finish": "tool_calls"
+   },
+   {
+    "calls": [
+     [
+      "get_weather",
+      "{\"city\":\"Paris\"}",
+      "call_1796631252839"
+     ]
+    ],
+    "content": "",
+    "finish": "tool_calls"
+   },
+   {
+    "calls": [],
+    "content": "I can't directly call the weather tool without knowing the city name. Could you please provide me with the name of the city you'd like me to check? For example, if you want to check weather in Paris, you could say \"Paris\" or tell me the city name.",
+    "finish": "stop"
+   }
+  ]
+ },
+ "qwen3.5-0.8b-gguf-Q4_K_M single stream=True think=off": {
+  "ok": 5,
+  "of": 5,
+  "samples": [
+   {
+    "calls": [
+     [
+      "get_weather",
+      "{\"city\":\"Paris\"}",
+      "call_1796631254152"
+     ]
+    ],
+    "content": "I will use my tool to check the current weather in Paris.",
+    "finish": "tool_calls"
+   },
+   {
+    "calls": [
+     [
+      "get_weather",
+      "{\"city\":\"Paris\"}",
+      "call_1796631254288"
+     ]
+    ],
+    "content": "",
+    "finish": "tool_calls"
+   },
+   {
+    "calls": [
+     [
+      "get_weather",
+      "{\"city\":\"Paris\"}",
+      "call_1796631254424"
+     ]
+    ],
+    "content": "",
+    "finish": "tool_calls"
+   },
+   {
+    "calls": [
+     [
+      "get_weather",
+      "{\"city\":\"Paris\"}",
+      "call_1796631254561"
+     ]
+    ],
+    "content": "",
+    "finish": "tool_calls"
+   },
+   {
+    "calls": [
+     [
+      "get_weather",
+      "{\"city\":\"Paris\"}",
+      "call_1796631254698"
+     ]
+    ],
+    "content": "",
+    "finish": "tool_calls"
+   }
+  ]
+ },
+ "qwen3.5-0.8b-gguf-Q4_K_M single stream=True think=on": {
+  "ok": 4,
+  "of": 5,
+  "samples": [
+   {
+    "calls": [
+     [
+      "get_weather",
+      "{\"city\":\"Paris\"}",
+      "call_1796631255224"
+     ]
+    ],
+    "content": "",
+    "finish": "tool_calls"
+   },
+   {
+    "calls": [
+     [
+      "get_weather",
+      "{\"city\":\"Paris\"}",
+      "call_1796631255621"
+     ]
+    ],
+    "content": "",
+    "finish": "tool_calls"
+   },
+   {
+    "calls": [
+     [
+      "get_weather",
+      "{\"city\":\"Paris\"}",
+      "call_1796631256553"
+     ]
+    ],
+    "content": "",
+    "finish": "tool_calls"
+   },
+   {
+    "calls": [
+     [
+      "get_weather",
+      "{\"city\":\"Paris\"}",
+      "call_1796631257629"
+     ]
+    ],
+    "content": "",
+    "finish": "tool_calls"
+   },
+   {
+    "calls": [],
+    "content": "I can't directly call the weather tool without knowing the city name. Could you please provide me with the name of the city you'd like me to check? For example, if you want to check weather in Paris, you could say \"Paris\" or tell me the city name.",
+    "finish": "stop"
+   }
+  ]
+ },
+ "qwen3.5-0.8b-gguf-Q4_K_M parallel stream=False": {
+  "ok": 0,
+  "of": 5,
+  "samples": [
+   {
+    "calls": [
+     [
+      "get_weather",
+      "{\"city\":\"Paris\"}",
+      "call_1796631258961"
+     ]
+    ],
+    "content": "\n",
+    "finish": "tool_calls"
+   },
+   {
+    "calls": [
+     [
+      "get_weather",
+      "{\"city\":\"Paris\"}",
+      "call_1796631259146"
+     ]
+    ],
+    "content": "\n",
+    "finish": "tool_calls"
+   },
+   {
+    "calls": [
+     [
+      "get_weather",
+      "{\"city\":\"Paris\"}",
+      "call_1796631259333"
+     ]
+    ],
+    "content": "\n",
+    "finish": "tool_calls"
+   },
+   {
+    "calls": [
+     [
+      "get_weather",
+      "{\"city\":\"Paris\"}",
+      "call_1796631259520"
+     ]
+    ],
+    "content": "\n",
+    "finish": "tool_calls"
+   },
+   {
+    "calls": [
+     [
+      "get_weather",
+      "{\"city\":\"Paris\"}",
+      "call_1796631259705"
+     ]
+    ],
+    "content": "\n",
+    "finish": "tool_calls"
+   }
+  ]
+ },
+ "qwen3.5-0.8b-gguf-Q4_K_M parallel stream=True": {
+  "ok": 0,
+  "of": 5,
+  "samples": [
+   {
+    "calls": [
+     [
+      "get_weather",
+      "{\"city\":\"Paris\"}",
+      "call_1796631259890"
+     ]
+    ],
+    "content": "",
+    "finish": "tool_calls"
+   },
+   {
+    "calls": [
+     [
+      "get_weather",
+      "{\"city\":\"Paris\"}",
+      "call_1796631260077"
+     ]
+    ],
+    "content": "",
+    "finish": "tool_calls"
+   },
+   {
+    "calls": [
+     [
+      "get_weather",
+      "{\"city\":\"Paris\"}",
+      "call_1796631260264"
+     ]
+    ],
+    "content": "",
+    "finish": "tool_calls"
+   },
+   {
+    "calls": [
+     [
+      "get_weather",
+      "{\"city\":\"Paris\"}",
+      "call_1796631260449"
+     ]
+    ],
+    "content": "",
+    "finish": "tool_calls"
+   },
+   {
+    "calls": [
+     [
+      "get_weather",
+      "{\"city\":\"Paris\"}",
+      "call_1796631260634"
+     ]
+    ],
+    "content": "",
+    "finish": "tool_calls"
+   }
+  ]
+ },
+ "qwen3.5-0.8b-gguf-Q4_K_M multi-turn stream=False": {
+  "ok": 5,
+  "of": 5,
+  "samples": [
+   {
+    "first": {
+     "calls": [
+      [
+       "get_weather",
+       "{\"city\":\"Paris\"}",
+       "call_1796631260841"
+      ]
+     ],
+     "content": "I will use my tool to check the current weather in Paris.\n",
+     "finish": "tool_calls"
+    },
+    "second": {
+     "calls": [],
+     "content": "Currently in Paris, the weather is **light rain**. The temperature is 17°C, and it is currently cloudy with light rain.",
+     "finish": "stop"
+    },
+    "used_result": true
+   },
+   {
+    "first": {
+     "calls": [
+      [
+       "get_weather",
+       "{\"city\":\"Paris\"}",
+       "call_1796631261140"
+      ]
+     ],
+     "content": "\n",
+     "finish": "tool_calls"
+    },
+    "second": {
+     "calls": [],
+     "content": "The weather in Paris is currently **light rain** with a temperature of **17°C**.",
+     "finish": "stop"
+    },
+    "used_result": true
+   },
+   {
+    "first": {
+     "calls": [
+      [
+       "get_weather",
+       "{\"city\":\"Paris\"}",
+       "call_1796631261400"
+      ]
+     ],
+     "content": "\n",
+     "finish": "tool_calls"
+    },
+    "second": {
+     "calls": [],
+     "content": "The weather in Paris is currently light rain. The temperature is 17 degrees Celsius.",
+     "finish": "stop"
+    },
+    "used_result": true
+   },
+   {
+    "first": {
+     "calls": [
+      [
+       "get_weather",
+       "{\"city\":\"Paris\"}",
+       "call_1796631261656"
+      ]
+     ],
+     "content": "\n",
+     "finish": "tool_calls"
+    },
+    "second": {
+     "calls": [],
+     "content": "It is currently **light rain** in Paris, with a temperature of **17°C**.",
+     "finish": "stop"
+    },
+    "used_result": true
+   },
+   {
+    "first": {
+     "calls": [
+      [
+       "get_weather",
+       "{\"city\":\"Paris\"}",
+       "call_1796631261915"
+      ]
+     ],
+     "content": "\n",
+     "finish": "tool_calls"
+    },
+    "second": {
+     "calls": [],
+     "content": "The weather in Paris is currently light rain at a temperature of 17°C.",
+     "finish": "stop"
+    },
+    "used_result": true
+   }
+  ]
+ },
+ "qwen3.5-0.8b-gguf-Q4_K_M multi-turn stream=True": {
+  "ok": 5,
+  "of": 5,
+  "samples": [
+   {
+    "first": {
+     "calls": [
+      [
+       "get_weather",
+       "{\"city\":\"Paris\"}",
+       "call_1796631262223"
+      ]
+     ],
+     "content": "I will use my tool to check the current weather in Paris.\n",
+     "finish": "tool_calls"
+    },
+    "second": {
+     "calls": [],
+     "content": "Currently in Paris, the weather is **light rain**. The temperature is 17°C, and it is currently cloudy with light rain.",
+     "finish": "stop"
+    },
+    "used_result": true
+   },
+   {
+    "first": {
+     "calls": [
+      [
+       "get_weather",
+       "{\"city\":\"Paris\"}",
+       "call_1796631262522"
+      ]
+     ],
+     "content": "\n",
+     "finish": "tool_calls"
+    },
+    "second": {
+     "calls": [],
+     "content": "The weather in Paris is currently **light rain** with a temperature of **17°C**.",
+     "finish": "stop"
+    },
+    "used_result": true
+   },
+   {
+    "first": {
+     "calls": [
+      [
+       "get_weather",
+       "{\"city\":\"Paris\"}",
+       "call_1796631262784"
+      ]
+     ],
+     "content": "\n",
+     "finish": "tool_calls"
+    },
+    "second": {
+     "calls": [],
+     "content": "The weather in Paris is currently light rain. The temperature is 17 degrees Celsius.",
+     "finish": "stop"
+    },
+    "used_result": true
+   },
+   {
+    "first": {
+     "calls": [
+      [
+       "get_weather",
+       "{\"city\":\"Paris\"}",
+       "call_1796631263040"
+      ]
+     ],
+     "content": "\n",
+     "finish": "tool_calls"
+    },
+    "second": {
+     "calls": [],
+     "content": "It is currently **light rain** in Paris, with a temperature of **17°C**.",
+     "finish": "stop"
+    },
+    "used_result": true
+   },
+   {
+    "first": {
+     "calls": [
+      [
+       "get_weather",
+       "{\"city\":\"Paris\"}",
+       "call_1796631263300"
+      ]
+     ],
+     "content": "\n",
+     "finish": "tool_calls"
+    },
+    "second": {
+     "calls": [],
+     "content": "The weather in Paris is currently light rain at a temperature of 17°C.",
+     "finish": "stop"
+    },
+    "used_result": true
+   }
+  ]
+ }
+}

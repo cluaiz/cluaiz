@@ -1,0 +1,37 @@
+/home/Aryan/r115/out/golden_q3_s1_seq.json written 3367 chars
+/home/Aryan/r115/out/golden_q3_s8_seq.json written 3367 chars
+/home/Aryan/r115/out/golden_q3_s8_par.json written 3365 chars
+/home/Aryan/r115/out/golden_q3_s1_seq2.json written 3367 chars
+== q3 s1_seq vs s1_seq2
+8/8 SAME
+== q3 s1_seq vs s8_seq
+8/8 SAME
+== q3 s1_seq vs s8_par
+DIFF 'List the first ten prime numbers and their sum.' first difference at char 200: '9 + 23 + 29 = 149\n$$\n\nSo, the first ten prime numbers and their sum ar' vs '9 + 23 + 29 = 149\n$$\n\nSo, the list is:\n\n- First 10 prime numbers: **2,'
+DIFF 'Give three tips for a job interview.' first difference at char 258: ' Smile, keep your eyes on the interviewer, and express enthusiasm for ' vs ' Smile, keep your eyes on the goal, and demonstrate your enthusiasm fo'
+DIFF 'Describe the water cycle for a child.' first difference at char 415: ' A hot summer day, water from rivers, lakes, and oceans rises into the' vs ' A hot summer day, water from lakes and rivers rises into the sky.*\n\n2'
+5/8 SAME
+/home/Aryan/r115/out/golden_q4_s1_seq.json written 3997 chars
+/home/Aryan/r115/out/golden_q4_s8_seq.json written 3997 chars
+/home/Aryan/r115/out/golden_q4_s8_par.json written 3997 chars
+/home/Aryan/r115/out/golden_q4_s1_seq2.json written 3997 chars
+== q4 s1_seq vs s1_seq2
+8/8 SAME
+== q4 s1_seq vs s8_seq
+8/8 SAME
+== q4 s1_seq vs s8_par
+8/8 SAME
+/home/Aryan/r115/out/golden_q4mtpoff_s1_seq.json written 3776 chars
+/home/Aryan/r115/out/golden_q4mtpoff_s8_seq.json written 3776 chars
+/home/Aryan/r115/out/golden_q4mtpoff_s8_par.json written 3913 chars
+/home/Aryan/r115/out/golden_q4mtpoff_s1_seq2.json written 3776 chars
+== q4mtpoff s1_seq vs s1_seq2
+8/8 SAME
+== q4mtpoff s1_seq vs s8_seq
+8/8 SAME
+== q4mtpoff s1_seq vs s8_par
+DIFF 'Explain how a bicycle gear works in five sentences' first difference at char 276: 'fective gear ratio. A smaller chainring paired with a larger rear spro' vs 'fective gear ratio. A smaller sprocket in the rear makes pedaling hard'
+DIFF 'What is the capital of Australia, and why not Sydn' first difference at char 244: 'urne** (Victoria) — were both strong candidates for the capital. Howev' vs 'urne** (Victoria) — were both vying to become the national capital. Ra'
+DIFF 'Give three tips for a job interview.' first difference at char 24: '1. Research the company thoroughly before the interview—understa' vs '1. Research the company and role beforehand — understand their m'
+DIFF 'Describe the water cycle for a child.' first difference at char 231: 'urns into tiny, invisible gas (water vapor) and floats up into the sky' vs 'urns into tiny, invisible gas called **water vapor** and floats up int'
+4/8 SAME

@@ -1,0 +1,17 @@
+{"users": 1, "round": 1, "requests": 1, "errors": 0, "total_tps": 59.7, "user_tps_p50": 61.2, "ttft_p50_s": 0.059, "ttft_p95_s": 0.059, "tokens": 108, "wall_s": 1.81, "first_error": null}
+{"level": 1, "rounds": 1, "total_tps": 59.7, "user_tps_p50": 61.2, "ttft_p50_s": 0.059, "ttft_p95_s": 0.059, "errors": 0, "requests": 1}
+{"users": 2, "round": 1, "requests": 2, "errors": 0, "total_tps": 62.4, "user_tps_p50": 66.0, "ttft_p50_s": 0.132, "ttft_p95_s": 2.024, "tokens": 236, "wall_s": 3.78, "first_error": null}
+{"level": 2, "rounds": 1, "total_tps": 62.4, "user_tps_p50": 66.0, "ttft_p50_s": 0.132, "ttft_p95_s": 2.024, "errors": 0, "requests": 2}
+{"users": 4, "round": 1, "requests": 4, "errors": 0, "total_tps": 60.8, "user_tps_p50": 62.8, "ttft_p50_s": 3.925, "ttft_p95_s": 5.988, "tokens": 471, "wall_s": 7.75, "first_error": null}
+{"level": 4, "rounds": 1, "total_tps": 60.8, "user_tps_p50": 62.8, "ttft_p50_s": 3.925, "ttft_p95_s": 5.988, "errors": 0, "requests": 4}
+{"users": 8, "round": 1, "requests": 8, "errors": 0, "total_tps": 61.4, "user_tps_p50": 64.3, "ttft_p50_s": 7.46, "ttft_p95_s": 13.337, "tokens": 931, "wall_s": 15.16, "first_error": null}
+{"level": 8, "rounds": 1, "total_tps": 61.4, "user_tps_p50": 64.3, "ttft_p50_s": 7.46, "ttft_p95_s": 13.337, "errors": 0, "requests": 8}
+{"users": 16, "round": 1, "requests": 16, "errors": 0, "total_tps": 60.7, "user_tps_p50": 63.0, "ttft_p50_s": 14.563, "ttft_p95_s": 25.634, "tokens": 1787, "wall_s": 29.46, "first_error": null}
+{"level": 16, "rounds": 1, "total_tps": 60.7, "user_tps_p50": 63.0, "ttft_p50_s": 14.563, "ttft_p95_s": 25.634, "errors": 0, "requests": 16}
+{"users": 32, "round": 1, "requests": 32, "errors": 0, "total_tps": 60.6, "user_tps_p50": 63.3, "ttft_p50_s": 30.657, "ttft_p95_s": 54.981, "tokens": 3658, "wall_s": 60.37, "first_error": null}
+{"level": 32, "rounds": 1, "total_tps": 60.6, "user_tps_p50": 63.3, "ttft_p50_s": 30.657, "ttft_p95_s": 54.981, "errors": 0, "requests": 32}
+{"users": 64, "round": 1, "requests": 64, "errors": 0, "total_tps": 60.0, "user_tps_p50": 62.4, "ttft_p50_s": 60.8, "ttft_p95_s": 115.325, "tokens": 7351, "wall_s": 122.46, "first_error": null}
+{"level": 64, "rounds": 1, "total_tps": 60.0, "user_tps_p50": 62.4, "ttft_p50_s": 60.8, "ttft_p95_s": 115.325, "errors": 0, "requests": 64}
+{"users": 100, "round": 1, "requests": 100, "errors": 0, "total_tps": 60.5, "user_tps_p50": 62.7, "ttft_p50_s": 99.095, "ttft_p95_s": 183.365, "tokens": 11826, "wall_s": 195.55, "first_error": null}
+{"level": 100, "rounds": 1, "total_tps": 60.5, "user_tps_p50": 62.7, "ttft_p50_s": 99.095, "ttft_p95_s": 183.365, "errors": 0, "requests": 100}
+{"vram_peak_mib": 16092}

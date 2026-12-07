@@ -1,0 +1,7 @@
+start 13
+plain              x50 eventfd=63
+temperature 0      x50 eventfd=113
+temperature 0.7    x50 eventfd=163
+seed               x50 eventfd=213
+seed per request   x50 eventfd=263
+stream             x50 eventfd=313

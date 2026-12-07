@@ -11,6 +11,12 @@
   106.9 s. `serving.slots` 32 (1,024 tokens each): 36.9 / 47.6 / 42.9 / 43.5 / 42.6 total t/s, first token p50 0.15 /
   0.62 / 1.07 / 10.3 / 62.3 s; 0 errors in 990 requests. One user: 42.5 t/s old build, 42.1 new
   ([run 112](../cloud/runs/2026-12-06-run112-multi-user/SUMMARY.md)).
+- **Many users with slots, L4 GPU (run 115):** Qwen3 0.6B, 2 rounds, medians, 0 errors in 6,180 requests. Total t/s
+  283-291 for one user at every slot count; best 435-460 at 4-8 users; 330-380 at 16-100 users whatever the slots.
+  First token p50 at 32 users 4.6 s with one slot, 0.7-0.8 s with 32 slots. Qwen4-35B-A3B (an MTP model): 59-64
+  t/s at every level and slot count, because each request runs alone with MTP; with `CLUAIZ_MTP=off` 116 t/s at 8
+  users and first token p50 3.3 s at 32 users on 32 slots
+  ([run 115](../cloud/runs/2026-12-07-run115-gpu-beta/SUMMARY.md)).
 - **L4, Ollama 0.40.16, same GGUF bytes (run 10):** generation equal where the placement is equal (Qwen3 4B 82.9
   vs 81.9, Gemma 3 12B 30.4 vs 30.6, Mistral 24B 17.1 vs 17.4 t/s). Gemma 4 31B: Ollama kept it fully on the GPU
   (12.8 t/s), Cluaiz's planner split it (8.9 t/s).
@@ -259,6 +265,7 @@ method: [run 40](#run-40).
 | [26](#run-26) | 2026-11-20/21 | same VPS, web app + PostgreSQL | ramps 1-32 at once, 1-hour soaks, native and Docker; a host CPU cap fell between engines |
 | [40](vs-ollama-and-load.md#run-40) | 2026-11-21/22 | Google Cloud 2 vCPU, 4 GB and 8 GB; Node.js website with 20 users | Cluaiz and Ollama interleaved, two rounds; embeddings and speech at 1, 2, 4 at once |
 | [112](../cloud/runs/2026-12-06-run112-multi-user/SUMMARY.md) | 2026-12-06 | Google Cloud `e2-standard-4` (4 vCPU, 16 GB), CPU build | `serving.slots` 1 against 32 at 1-100 users; one-user speed old against new; golden at one slot; edge cases; 30-minute soak |
+| [115](../cloud/runs/2026-12-07-run115-gpu-beta/SUMMARY.md) | 2026-12-07 | Google Cloud `g2-standard-8`, NVIDIA L4, CUDA build | `serving.slots` 1-32 x 1,024-4,096 tokens at 1-100 users, Qwen3 0.6B and Qwen4-35B-A3B; tool calls; edge cases; golden slots 1 against 8; soaks |
 | [40, VPS part](../cloud/runs/2026-11-22-run40-cluaiz-ollama-website/hostinger-vps-partial/tables.md.txt) | 2026-11-21 | the run 15 VPS | first attempt of run 40, stopped when the host's CPU credits ran out |
 
 #### The short answer

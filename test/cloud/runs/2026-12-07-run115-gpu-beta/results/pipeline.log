@@ -1,0 +1,698 @@
+== 08:12:25 start tools
+qwen4-35b-a3b-gguf-UD-IQ2_XXS single stream=False think=off                      5/5
+qwen4-35b-a3b-gguf-UD-IQ2_XXS single stream=False think=on                       5/5
+qwen4-35b-a3b-gguf-UD-IQ2_XXS single stream=True think=off                       5/5
+qwen4-35b-a3b-gguf-UD-IQ2_XXS single stream=True think=on                        5/5
+qwen4-35b-a3b-gguf-UD-IQ2_XXS parallel stream=False                              0/5
+qwen4-35b-a3b-gguf-UD-IQ2_XXS parallel stream=True                               0/5
+qwen4-35b-a3b-gguf-UD-IQ2_XXS multi-turn stream=False                            5/5
+qwen4-35b-a3b-gguf-UD-IQ2_XXS multi-turn stream=True                             5/5
+qwen3.5-2b-mtp-gguf-Q4_K_M single stream=False think=off                         5/5
+qwen3.5-2b-mtp-gguf-Q4_K_M single stream=False think=on                          5/5
+qwen3.5-2b-mtp-gguf-Q4_K_M single stream=True think=off                          5/5
+qwen3.5-2b-mtp-gguf-Q4_K_M single stream=True think=on                           5/5
+qwen3.5-2b-mtp-gguf-Q4_K_M parallel stream=False                                 0/5
+qwen3.5-2b-mtp-gguf-Q4_K_M parallel stream=True                                  0/5
+qwen3.5-2b-mtp-gguf-Q4_K_M multi-turn stream=False                               5/5
+qwen3.5-2b-mtp-gguf-Q4_K_M multi-turn stream=True                                5/5
+qwen3.5-0.8b-gguf-Q4_K_M single stream=False think=off                           5/5
+qwen3.5-0.8b-gguf-Q4_K_M single stream=False think=on                            4/5
+qwen3.5-0.8b-gguf-Q4_K_M single stream=True think=off                            5/5
+qwen3.5-0.8b-gguf-Q4_K_M single stream=True think=on                             4/5
+qwen3.5-0.8b-gguf-Q4_K_M parallel stream=False                                   0/5
+qwen3.5-0.8b-gguf-Q4_K_M parallel stream=True                                    0/5
+qwen3.5-0.8b-gguf-Q4_K_M multi-turn stream=False                                 5/5
+qwen3.5-0.8b-gguf-Q4_K_M multi-turn stream=True                                  5/5
+STEP_DONE tools 08:14:29
+PIPELINE_DONE 08:14:29
+== 08:16:28 start tools
+qwen4-35b-a3b-gguf-UD-IQ2_XXS single stream=False think=off                      5/5
+qwen4-35b-a3b-gguf-UD-IQ2_XXS single stream=False think=on                       5/5
+qwen4-35b-a3b-gguf-UD-IQ2_XXS single stream=True think=off                       5/5
+qwen4-35b-a3b-gguf-UD-IQ2_XXS single stream=True think=on                        5/5
+qwen4-35b-a3b-gguf-UD-IQ2_XXS parallel stream=False                              0/5
+qwen4-35b-a3b-gguf-UD-IQ2_XXS parallel stream=True                               0/5
+qwen4-35b-a3b-gguf-UD-IQ2_XXS multi-turn stream=False                            5/5
+qwen4-35b-a3b-gguf-UD-IQ2_XXS multi-turn stream=True                             5/5
+qwen3.5-2b-mtp-gguf-Q4_K_M single stream=False think=off                         5/5
+qwen3.5-2b-mtp-gguf-Q4_K_M single stream=False think=on                          5/5
+qwen3.5-2b-mtp-gguf-Q4_K_M single stream=True think=off                          5/5
+qwen3.5-2b-mtp-gguf-Q4_K_M single stream=True think=on                           5/5
+qwen3.5-2b-mtp-gguf-Q4_K_M parallel stream=False                                 0/5
+qwen3.5-2b-mtp-gguf-Q4_K_M parallel stream=True                                  0/5
+qwen3.5-2b-mtp-gguf-Q4_K_M multi-turn stream=False                               5/5
+qwen3.5-2b-mtp-gguf-Q4_K_M multi-turn stream=True                                5/5
+qwen3.5-0.8b-gguf-Q4_K_M single stream=False think=off                           5/5
+qwen3.5-0.8b-gguf-Q4_K_M single stream=False think=on                            4/5
+qwen3.5-0.8b-gguf-Q4_K_M single stream=True think=off                            5/5
+qwen3.5-0.8b-gguf-Q4_K_M single stream=True think=on                             4/5
+qwen3.5-0.8b-gguf-Q4_K_M parallel stream=False                                   0/5
+qwen3.5-0.8b-gguf-Q4_K_M parallel stream=True                                    0/5
+qwen3.5-0.8b-gguf-Q4_K_M multi-turn stream=False                                 5/5
+qwen3.5-0.8b-gguf-Q4_K_M multi-turn stream=True                                  5/5
+STEP_DONE tools 08:17:35
+== 08:17:35 start edge
+PASS cancel: closed clients free their slots | {"first": [{"closed": true, "text": "Here is the sequence from"}, {"closed": true, "text": "Here is the sequence from"}, {"closed": true, "text": "Here is a list from"}, {"text": "Here is a list from **1 to 200"}, {"text": "Here is a list from **1 to 200"}, {"text": "Here is a list from **1 to 200"}], "after": ["The answer is: **Blu", "The answer is: 
+PASS too long: an error for it, answers for the others | [{"http": 400, "body": "{\"error\":{\"message\":\"request (28906 tokens) exceeds the available context size (1024 tokens), try increasing it\",\"type\":\"exceed_context_size_error\",\"code\":null}}"}, {"text": "A fruit is a fruit.", "finish": "stop"}, {"text": "Apples.", "finish": "stop"}, {"text": "A fruit is a fruit.", "finish": "stop"}]
+PASS full queue: HTTP 429 beyond slots + queue, answers for the rest | {"sent": 16, "busy": 4, "answered": 12, "other": [], "wall_s": 1.2}
+PASS same prompt x8: all answer | {"distinct_texts": 4, "first": {"text": "Three rivers in India are:  \n1. Ganges (Ganga) – the most significant and sacred river.  \n2. Ghatganga – a tributary of the Ganges.", "finish": "length"}}
+PASS model switch: answers or the path-alone error, never 'No model loaded' | ["From 1 to 60, counting is stra", "From 1 to 60, the numbers are:", "From 1 to 60, the numbers are:", "Sure! Here's a name of a plane", "From 1 to 60, the numbers are:"]
+{"fails": 0}
+exit 0
+PASS 429 busy carries Retry-After | {"sent": 18, "busy": 6, "retry_after_values": ["60"], "busy_body": "{\"error\":{\"message\":\"The model is busy and its queue is full; retry later\",\"type\":\"rate_limit_error\",\"code\":\"busy\"}}"}
+{"fails": 0}
+FAIL client disconnect before the first token frees the slot | {"answered": 12, "of": 16, "wall_s": 0.5, "sample": [{"text": "The answer is: **Blue**.", "finish": "stop", "mtp": null, "tps": 62.26370680051599, "wall_s": 0.29}, {"text": "The answer is: **Blue**.", "finish": "stop", "mtp": null, "tps": 275.3247963603163, "wall_s": 0.08}]}
+{"fails": 1}
+Traceback (most recent call last):
+  File "/home/Aryan/r115/scripts/edge115.py", line 89, in <module>
+    from PIL import Image
+ModuleNotFoundError: No module named 'PIL'
+PASS MTP model: alone and with slots + 1 turns at once, all answer | {"lone": {"mtp": {"drafted": 165, "accepted": 106, "stopped": false}, "tps": 178.87667856805794, "wall_s": 0.96}, "together": [{"mtp": {"drafted": 168, "accepted": 105, "stopped": false}, "tps": 178.90314180829313, "wall_s": 1.65, "http": null, "error": null}, {"mtp": {"drafted": 111, "accepted": 78, "stopped": false}, "tps": 191
+{"fails": 0}
+PASS cancel: closed clients free their slots | {"first": [{"closed": true, "text": "Here is the sequence from"}, {"closed": true, "text": "Here is the sequence from"}, {"closed": true, "text": "Here is a list from"}, {"text": "Here is a list from **1 to 200"}, {"text": "Here is a list from **1 to 200"}, {"text": "Here is a list from **1 to 200"}], "after": ["The answer is: **Blu", "The answer is: 
+PASS too long: an error for it, answers for the others | [{"http": 400, "body": "{\"error\":{\"message\":\"request (28906 tokens) exceeds the available context size (2048 tokens), try increasing it\",\"type\":\"exceed_context_size_error\",\"code\":null}}"}, {"text": "A fruit is a fruit.", "finish": "stop"}, {"text": "Banana.", "finish": "stop"}, {"text": "A fruit is a fruit.", "finish": "stop"}]
+PASS full queue: HTTP 429 beyond slots + queue, answers for the rest | {"sent": 76, "busy": 4, "answered": 72, "other": [], "wall_s": 7.2}
+PASS same prompt x8: all answer | {"distinct_texts": 4, "first": {"text": "Three rivers in India are:  \n1. Ganges (Ganga) – the most significant and sacred river.  \n2. Ghatganga – a tributary of the Ganges.", "finish": "length"}}
+FAIL model switch: answers or the path-alone error, never 'No model loaded' | ["From 1 to 60, counting aloud, ", "From 1 to 60, the numbers are:", "From 1 to 60, the numbers are:", {"http": 500, "body": "{\"error\":{\"message\":\"Model could not be loaded: GGUF has no general.architecture: /home/Aryan/r115/home/models/chat/qwen4-35b-a3b-gguf-UD-IQ2_XXS/Qwen4-35B-A3B-UD-IQ2_XXS-00002-of-00002.gguf\
+{"fails": 1}
+exit 1
+STEP_DONE edge 08:18:46
+== 08:18:46 start golden qwen3-0.6b-gguf-Q4_K_M q3
+== q3 s1_seq vs s1_seq2
+8/8 SAME
+== q3 s1_seq vs s8_seq
+8/8 SAME
+== q3 s1_seq vs s8_par
+--
+5/8 SAME
+STEP_DONE golden 08:19:31
+== 08:19:31 start golden qwen4-35b-a3b-gguf-UD-IQ2_XXS q4
+== q3 s1_seq vs s1_seq2
+8/8 SAME
+== q3 s1_seq vs s8_seq
+8/8 SAME
+== q3 s1_seq vs s8_par
+--
+5/8 SAME
+--
+== q4 s1_seq vs s1_seq2
+8/8 SAME
+== q4 s1_seq vs s8_seq
+8/8 SAME
+== q4 s1_seq vs s8_par
+8/8 SAME
+STEP_DONE golden 08:21:15
+PIPELINE_DONE 08:21:15
+== 08:33:35 start switch 8
+{"id":"chatcmpl-972a689014564a46b2868802c3fc35de","object":"chat.completion","created":1796632417,"model":"qwen3-0.6b-gguf-Q4_K_M","choices":[{"index":0,"message":{"role":"assistant","content":"Of course! Here's a planet name"},"finish_reason":"length"}],"usage":{"prompt_tokens":16,"completion_tokens":8,"total_tokens":24,"completion_tokens_details":{"reasoning_tokens":0},"time_to_first_token_ms":4
+
+{"id":"chatcmpl-798dbb342790496b98def2616719bcdd","object":"chat.completion","created":1796632422,"model":"qwen4-35b-a3b-gguf-UD-IQ2_XXS","choices":[{"index":0,"message":{"role":"assistant","content":"Mars"},"finish_reason":"stop"}],"usage":{"prompt_tokens":27,"completion_tokens":2,"total_tokens":29,"completion_tokens_details":{"reasoning_tokens":0},"time_to_first_token_ms":161,"total_time_ms":225
+
+║   • Reason         : User setting: planner bypassed: n_gpu_layers -1 n_cpu_moe 0 offload_kqv 1 -> estimate VRAM 11.59 of usable 20.61 GB
+║   • User setting     [FITS]     VRAM 11.59 GB | RAM 11.00 GB | planner bypassed: n_gpu_layers -1 n_cpu_moe 0 offload_kqv 1 -> estimate VRAM 11.59 of usable 20.61 GB
+2026-12-07T08:33:37.793927Z  INFO 📊 [Native-Llama] FFI Parameters: n_gpu_layers = -1, load_mode = 1, n_threads = 4, n_threads_batch = 4
+2026-12-07T08:33:37.793933Z  INFO 🧬 [Native-Llama] Loading model: /home/Aryan/r115/home/models/chat/qwen4-35b-a3b-gguf-UD-IQ2_XXS/Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf | ctx: 16384 tokens
+2026-12-07T08:33:41.435592Z  INFO 🧠 [Native-Llama] op_offload = 1
+2026-12-07T08:33:41.435605Z  INFO 🧠 [Native-Llama] KV Cache offloaded to dedicated GPU VRAM (Single Source of Truth).
+2026-12-07T08:33:42.075017Z  INFO ✅ [EngineHost] Model successfully loaded into unified process space: /home/Aryan/r115/home/models/chat/qwen4-35b-a3b-gguf-UD-IQ2_XXS/Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf
+2026-12-07T08:33:42.099432Z  INFO ⏱️ [Preflight] 4414 ms total | model load 4407 ms | registry + template + tags 6 ms | skills + tools 0 ms | rest 0 ms
+STEP_DONE switch 08:33:48
+== 08:33:48 start switch 1
+{"id":"chatcmpl-c2a2facb25cc46ffb4c0bdc1db649e7e","object":"chat.completion","created":1796632430,"model":"qwen3-0.6b-gguf-Q4_K_M","choices":[{"index":0,"message":{"role":"assistant","content":"The planet is **Earth**."},"finish_reason":"stop"}],"usage":{"prompt_tokens":16,"completion_tokens":7,"total_tokens":23,"completion_tokens_details":{"reasoning_tokens":0},"time_to_first_token_ms":41,"total_
+
+{"id":"chatcmpl-feda973259af420b8d31d5980cbe1cda","object":"chat.completion","created":1796632434,"model":"qwen4-35b-a3b-gguf-UD-IQ2_XXS","choices":[{"index":0,"message":{"role":"assistant","content":"Mars."},"finish_reason":"stop"}],"usage":{"prompt_tokens":27,"completion_tokens":3,"total_tokens":30,"completion_tokens_details":{"reasoning_tokens":0},"time_to_first_token_ms":149,"total_time_ms":22
+
+║   • Reason         : User setting: planner bypassed: n_gpu_layers -1 n_cpu_moe 0 offload_kqv 1 -> estimate VRAM 11.59 of usable 20.61 GB
+║   • User setting     [FITS]     VRAM 11.59 GB | RAM 11.00 GB | planner bypassed: n_gpu_layers -1 n_cpu_moe 0 offload_kqv 1 -> estimate VRAM 11.59 of usable 20.61 GB
+2026-12-07T08:33:50.183380Z  INFO 📊 [Native-Llama] FFI Parameters: n_gpu_layers = -1, load_mode = 1, n_threads = 4, n_threads_batch = 4
+2026-12-07T08:33:50.183386Z  INFO 🧬 [Native-Llama] Loading model: /home/Aryan/r115/home/models/chat/qwen4-35b-a3b-gguf-UD-IQ2_XXS/Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf | ctx: 2048 tokens
+2026-12-07T08:33:53.796944Z  INFO 🧠 [Native-Llama] op_offload = 1
+2026-12-07T08:33:53.796949Z  INFO 🧠 [Native-Llama] KV Cache offloaded to dedicated GPU VRAM (Single Source of Truth).
+2026-12-07T08:33:54.403336Z  INFO ✅ [EngineHost] Model successfully loaded into unified process space: /home/Aryan/r115/home/models/chat/qwen4-35b-a3b-gguf-UD-IQ2_XXS/Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf
+2026-12-07T08:33:54.428748Z  INFO ⏱️ [Preflight] 4351 ms total | model load 4344 ms | registry + template + tags 6 ms | skills + tools 0 ms | rest 0 ms
+STEP_DONE switch 08:34:00
+== 08:34:00 start edgefix
+PASS client disconnect before the first token frees the slot | {"answered": 12, "of": 12, "wall_s": 0.5, "sample": [{"text": "The answer is: **Blue**.", "finish": "stop", "mtp": null, "tps": 67.82001439666311, "wall_s": 0.26}, {"text": "The answer is: **Blue**.", "finish": "stop", "mtp": null, "tps": 277.3307360385468, "wall_s": 0.08}]}
+{"fails": 0}
+PASS image turn alone while text turns run | {"image": {"text": " red", "finish": "stop", "mtp": null, "tps": 180.57060310581437, "wall_s": 1.11}, "text": [{"text": "```text\n1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n13\n14", "finish": "stop", "mtp": null, "tps": 215.04495513357244, "wall_s": 1.8}, {"text": "```text\n1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n```", "finish": "stop", "mtp": null, "tps": 128.29949041097885, "wall_s": 0.41}, {"text": "```text\n1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n```", "finish": "stop", "mtp": null, "tps": 116.1119486985948, "wall_s": 0.38}]}
+{"fails": 0}
+STEP_DONE edgefix 08:34:21
+== 08:34:21 start tools
+qwen4-35b-a3b-gguf-UD-IQ2_XXS single stream=False think=off                      5/5
+qwen4-35b-a3b-gguf-UD-IQ2_XXS single stream=False think=on                       5/5
+qwen4-35b-a3b-gguf-UD-IQ2_XXS single stream=True think=off                       5/5
+qwen4-35b-a3b-gguf-UD-IQ2_XXS single stream=True think=on                        5/5
+qwen4-35b-a3b-gguf-UD-IQ2_XXS parallel stream=False parallel_tool_calls=None     0/5
+qwen4-35b-a3b-gguf-UD-IQ2_XXS parallel stream=True parallel_tool_calls=None      0/5
+qwen4-35b-a3b-gguf-UD-IQ2_XXS parallel stream=False parallel_tool_calls=True     0/5
+qwen4-35b-a3b-gguf-UD-IQ2_XXS parallel stream=True parallel_tool_calls=True      0/5
+qwen4-35b-a3b-gguf-UD-IQ2_XXS multi-turn stream=False                            5/5
+qwen4-35b-a3b-gguf-UD-IQ2_XXS multi-turn stream=True                             5/5
+qwen3.5-2b-mtp-gguf-Q4_K_M single stream=False think=off                         5/5
+qwen3.5-2b-mtp-gguf-Q4_K_M single stream=False think=on                          5/5
+qwen3.5-2b-mtp-gguf-Q4_K_M single stream=True think=off                          5/5
+qwen3.5-2b-mtp-gguf-Q4_K_M single stream=True think=on                           5/5
+qwen3.5-2b-mtp-gguf-Q4_K_M parallel stream=False parallel_tool_calls=None        0/5
+qwen3.5-2b-mtp-gguf-Q4_K_M parallel stream=True parallel_tool_calls=None         0/5
+qwen3.5-2b-mtp-gguf-Q4_K_M parallel stream=False parallel_tool_calls=True        0/5
+qwen3.5-2b-mtp-gguf-Q4_K_M parallel stream=True parallel_tool_calls=True         0/5
+qwen3.5-2b-mtp-gguf-Q4_K_M multi-turn stream=False                               5/5
+qwen3.5-2b-mtp-gguf-Q4_K_M multi-turn stream=True                                5/5
+qwen3.5-0.8b-gguf-Q4_K_M single stream=False think=off                           5/5
+qwen3.5-0.8b-gguf-Q4_K_M single stream=False think=on                            4/5
+qwen3.5-0.8b-gguf-Q4_K_M single stream=True think=off                            5/5
+qwen3.5-0.8b-gguf-Q4_K_M single stream=True think=on                             4/5
+qwen3.5-0.8b-gguf-Q4_K_M parallel stream=False parallel_tool_calls=None          0/5
+qwen3.5-0.8b-gguf-Q4_K_M parallel stream=True parallel_tool_calls=None           0/5
+qwen3.5-0.8b-gguf-Q4_K_M parallel stream=False parallel_tool_calls=True          0/5
+qwen3.5-0.8b-gguf-Q4_K_M parallel stream=True parallel_tool_calls=True           0/5
+qwen3.5-0.8b-gguf-Q4_K_M multi-turn stream=False                                 5/5
+qwen3.5-0.8b-gguf-Q4_K_M multi-turn stream=True                                  5/5
+STEP_DONE tools 08:35:36
+PIPELINE_DONE 08:35:36
+== 08:40:51 start switchmoe a
+PASS cancel: closed clients free their slots | {"first": [{"closed": true, "text": "Here is a list from"}, {"closed": true, "text": "Here is the sequence from"}, {"closed": true, "text": "Here is a list from"}, {"text": "Here is the sequence from 1 to"}, {"text": "Here is a list from **1 to 200"}, {
+PASS too long: an error for it, answers for the others | [{"http": 400, "body": "{\"error\":{\"message\":\"request (28906 tokens) exceeds the available context size (2048 tokens), try increasing it\",\"type\":\"exceed_context_size_error\",\"code\":null}}"}, {"text": "A fruit is a fruit.", "finish": 
+PASS full queue: HTTP 429 beyond slots + queue, answers for the rest | {"sent": 76, "busy": 4, "answered": 72, "other": [], "wall_s": 7.0}
+PASS same prompt x8: all answer | {"distinct_texts": 4, "first": {"text": "Three rivers in India are:  \n1. Ganges (Ganga) – the most significant and sacred river.  \n2. Ghatgad River – a major river in the central part of", "finish": "length"}}
+FAIL model switch: answers or the path-alone error, never 'No model loaded' | ["From 1 to 60, counting aloud, ", "From 1 to 60, the numbers are:", "From 1 to 60, the numbers are:", {"http": 500, "body": "{\"error\":{\"message\":\"Model could not be loaded: GGUF has no general.architecture: /home/Ary
+{"fails": 1}
+exit 1
+5
+hardware_profile.json
+load_history.jsonl
+model_registry.json.broken-1796631472
+model_registry.json.broken-1796631510
+model_registry.json.broken-1796632864
+permission.json
+settings.json
+tools_registry.json
+vram_margins.json
+STEP_DONE switchmoe 08:41:12
+== 08:41:12 start switchmoe b
+PASS cancel: closed clients free their slots | {"first": [{"closed": true, "text": "Here is the sequence from"}, {"closed": true, "text": "Here is the sequence from"}, {"closed": true, "text": "Here is a list from"}, {"text": "Here is a list from **1 to 200"}, {"text": "Here is a list from **1 to 20
+PASS too long: an error for it, answers for the others | [{"http": 400, "body": "{\"error\":{\"message\":\"request (28906 tokens) exceeds the available context size (2048 tokens), try increasing it\",\"type\":\"exceed_context_size_error\",\"code\":null}}"}, {"text": "A fruit is a fruit.", "finish": 
+PASS full queue: HTTP 429 beyond slots + queue, answers for the rest | {"sent": 76, "busy": 4, "answered": 72, "other": [], "wall_s": 7.4}
+PASS same prompt x8: all answer | {"distinct_texts": 2, "first": {"text": "Three rivers in India are:  \n1. Ganges (Ganga) – the most significant and sacred river.  \n2. Ghatganga – a tributary of the Ganges.", "finish": "length"}}
+PASS model switch: answers or the path-alone error, never 'No model loaded' | ["From 1 to 60, counting aloud, ", "From 1 to 60, the numbers are:", "From 1 to 60, the numbers are:", "Mars", "From 1 to 60, the numbers are:"]
+{"fails": 0}
+exit 0
+0
+hardware_profile.json
+load_history.jsonl
+model_registry.json
+model_registry.json.broken-1796631472
+model_registry.json.broken-1796631510
+model_registry.json.broken-1796632864
+permission.json
+settings.json
+tools_registry.json
+vram_margins.json
+STEP_DONE switchmoe 08:41:37
+== 08:41:37 start switchmoe c
+PASS cancel: closed clients free their slots | {"first": [{"closed": true, "text": "Here is the sequence from"}, {"closed": true, "text": "Here is the sequence from"}, {"closed": true, "text": "Here is a list from"}, {"text": "Here is a list from **1 to 200"}, {"text": "Here is a list from **1 to 20
+PASS too long: an error for it, answers for the others | [{"http": 400, "body": "{\"error\":{\"message\":\"request (28906 tokens) exceeds the available context size (2048 tokens), try increasing it\",\"type\":\"exceed_context_size_error\",\"code\":null}}"}, {"text": "A fruit is a fruit.", "finish": 
+PASS full queue: HTTP 429 beyond slots + queue, answers for the rest | {"sent": 76, "busy": 4, "answered": 72, "other": [], "wall_s": 7.3}
+PASS same prompt x8: all answer | {"distinct_texts": 4, "first": {"text": "Three rivers in India are:  \n1. Ganges (Ganga) – the most significant and sacred river.  \n2. Ghatganga – a tributary of the Ganges.", "finish": "length"}}
+PASS model switch: answers or the path-alone error, never 'No model loaded' | ["From 1 to 60, counting is stra", "From 1 to 60, the numbers are:", "From 1 to 60, the numbers are:", "Mars", "From 1 to 60, the numbers are:"]
+{"fails": 0}
+exit 0
+0
+hardware_profile.json
+load_history.jsonl
+model_registry.json
+model_registry.json.broken-1796631472
+model_registry.json.broken-1796631510
+model_registry.json.broken-1796632864
+permission.json
+settings.json
+tools_registry.json
+vram_margins.json
+STEP_DONE switchmoe 08:42:02
+== 08:42:02 start ladders qwen3-0.6b-gguf-Q4_K_M q3 2
+== q3_s1_c1024
+{"level": 1, "rounds": 2, "total_tps": 286.75, "user_tps_p50": 311.65, "ttft_p50_s": 0.0295, "ttft_p95_s": 0.0295, "errors": 0, "requests": 2}
+{"level": 2, "rounds": 2, "total_tps": 272.75, "user_tps_p50": 307.85, "ttft_p50_s": 0.0305, "ttft_p95_s": 0.28500000000000003, "errors": 0, "requests": 4}
+{"level": 4, "rounds": 2, "total_tps": 277.15, "user_tps_p50": 307.35, "ttft_p50_s": 0.623, "ttft_p95_s": 0.872, "errors": 0, "requests": 8}
+{"level": 8, "rounds": 2, "total_tps": 277.8, "user_tps_p50": 307.5, "ttft_p50_s": 1.071, "ttft_p95_s": 2.0010000000000003, "errors": 0, "requests": 16}
+{"level": 16, "rounds": 2, "total_tps": 279.9, "user_tps_p50": 309.75, "ttft_p50_s": 2.306, "ttft_p95_s": 3.963, "errors": 0, "requests": 32}
+{"level": 32, "rounds": 2, "total_tps": 280.4, "user_tps_p50": 308.25, "ttft_p50_s": 4.593500000000001, "ttft_p95_s": 8.258500000000002, "errors": 0, "requests": 64}
+{"level": 64, "rounds": 2, "total_tps": 280.8, "user_tps_p50": 309.65, "ttft_p50_s": 9.2725, "ttft_p95_s": 17.1335, "errors": 0, "requests": 128}
+{"level": 100, "rounds": 2, "total_tps": 280.65, "user_tps_p50": 309.4, "ttft_p50_s": 14.0815, "ttft_p95_s": 26.8955, "errors": 0, "requests": 200}
+{"vram_peak_mib": 1014}
+STEP_DONE ladder 08:44:28
+== q3_s4_c1024
+{"level": 1, "rounds": 2, "total_tps": 283.7, "user_tps_p50": 307.04999999999995, "ttft_p50_s": 0.028999999999999998, "ttft_p95_s": 0.028999999999999998, "errors": 0, "requests": 2}
+{"level": 2, "rounds": 2, "total_tps": 378.6, "user_tps_p50": 239.5, "ttft_p50_s": 0.037, "ttft_p95_s": 0.07999999999999999, "errors": 0, "requests": 4}
+{"level": 4, "rounds": 2, "total_tps": 448.1, "user_tps_p50": 149.5, "ttft_p50_s": 0.10300000000000001, "ttft_p95_s": 0.131, "errors": 0, "requests": 8}
+{"level": 8, "rounds": 2, "total_tps": 306.20000000000005, "user_tps_p50": 87.15, "ttft_p50_s": 0.954, "ttft_p95_s": 1.3155000000000001, "errors": 0, "requests": 16}
+{"level": 16, "rounds": 2, "total_tps": 327.55, "user_tps_p50": 95.5, "ttft_p50_s": 1.793, "ttft_p95_s": 3.091, "errors": 0, "requests": 32}
+{"level": 32, "rounds": 2, "total_tps": 296.4, "user_tps_p50": 80.45, "ttft_p50_s": 3.8095, "ttft_p95_s": 7.0445, "errors": 0, "requests": 64}
+{"level": 64, "rounds": 2, "total_tps": 309.5, "user_tps_p50": 80.1, "ttft_p50_s": 7.7255, "ttft_p95_s": 15.342500000000001, "errors": 0, "requests": 128}
+{"level": 100, "rounds": 2, "total_tps": 303.70000000000005, "user_tps_p50": 80.4, "ttft_p50_s": 12.7035, "ttft_p95_s": 24.5925, "errors": 0, "requests": 200}
+{"vram_peak_mib": 1352}
+STEP_DONE ladder 08:46:42
+== q3_s8_c1024
+{"level": 1, "rounds": 2, "total_tps": 284.2, "user_tps_p50": 308.8, "ttft_p50_s": 0.03, "ttft_p95_s": 0.03, "errors": 0, "requests": 2}
+{"level": 2, "rounds": 2, "total_tps": 360.6, "user_tps_p50": 240.55, "ttft_p50_s": 0.0385, "ttft_p95_s": 0.08249999999999999, "errors": 0, "requests": 4}
+{"level": 4, "rounds": 2, "total_tps": 437.70000000000005, "user_tps_p50": 150.55, "ttft_p50_s": 0.10250000000000001, "ttft_p95_s": 0.131, "errors": 0, "requests": 8}
+{"level": 8, "rounds": 2, "total_tps": 436.55, "user_tps_p50": 73.3, "ttft_p50_s": 0.178, "ttft_p95_s": 0.2835, "errors": 0, "requests": 16}
+{"level": 16, "rounds": 2, "total_tps": 319.7, "user_tps_p50": 45.099999999999994, "ttft_p50_s": 1.722, "ttft_p95_s": 2.34, "errors": 0, "requests": 32}
+{"level": 32, "rounds": 2, "total_tps": 320.65, "user_tps_p50": 43.1, "ttft_p50_s": 3.4370000000000003, "ttft_p95_s": 6.4465, "errors": 0, "requests": 64}
+{"level": 64, "rounds": 2, "total_tps": 319.2, "user_tps_p50": 41.7, "ttft_p50_s": 6.4830000000000005, "ttft_p95_s": 14.175, "errors": 0, "requests": 128}
+{"level": 100, "rounds": 2, "total_tps": 322.95, "user_tps_p50": 41.75, "ttft_p50_s": 10.9985, "ttft_p95_s": 22.241500000000002, "errors": 0, "requests": 200}
+{"vram_peak_mib": 1802}
+STEP_DONE ladder 08:48:50
+== q3_s16_c1024
+{"level": 1, "rounds": 2, "total_tps": 285.1, "user_tps_p50": 309.25, "ttft_p50_s": 0.028999999999999998, "ttft_p95_s": 0.028999999999999998, "errors": 0, "requests": 2}
+{"level": 2, "rounds": 2, "total_tps": 364.55, "user_tps_p50": 240.0, "ttft_p50_s": 0.03, "ttft_p95_s": 0.075, "errors": 0, "requests": 4}
+{"level": 4, "rounds": 2, "total_tps": 341.45000000000005, "user_tps_p50": 107.80000000000001, "ttft_p50_s": 0.11, "ttft_p95_s": 0.14600000000000002, "errors": 0, "requests": 8}
+{"level": 8, "rounds": 2, "total_tps": 374.85, "user_tps_p50": 65.05, "ttft_p50_s": 0.17, "ttft_p95_s": 0.287, "errors": 0, "requests": 16}
+{"level": 16, "rounds": 2, "total_tps": 357.1, "user_tps_p50": 28.7, "ttft_p50_s": 0.3825, "ttft_p95_s": 0.6225, "errors": 0, "requests": 32}
+{"level": 32, "rounds": 2, "total_tps": 328.9, "user_tps_p50": 23.35, "ttft_p50_s": 2.0380000000000003, "ttft_p95_s": 4.66, "errors": 0, "requests": 64}
+{"level": 64, "rounds": 2, "total_tps": 328.2, "user_tps_p50": 22.25, "ttft_p50_s": 5.4215, "ttft_p95_s": 12.5665, "errors": 0, "requests": 128}
+{"level": 100, "rounds": 2, "total_tps": 337.7, "user_tps_p50": 22.5, "ttft_p50_s": 9.475999999999999, "ttft_p95_s": 19.7835, "errors": 0, "requests": 200}
+{"vram_peak_mib": 2698}
+STEP_DONE ladder 08:50:54
+== q3_s32_c1024
+{"level": 1, "rounds": 2, "total_tps": 283.0, "user_tps_p50": 307.25, "ttft_p50_s": 0.0295, "ttft_p95_s": 0.0295, "errors": 0, "requests": 2}
+{"level": 2, "rounds": 2, "total_tps": 293.45, "user_tps_p50": 179.75, "ttft_p50_s": 0.0305, "ttft_p95_s": 0.0735, "errors": 0, "requests": 4}
+{"level": 4, "rounds": 2, "total_tps": 343.7, "user_tps_p50": 114.0, "ttft_p50_s": 0.107, "ttft_p95_s": 0.1395, "errors": 0, "requests": 8}
+{"level": 8, "rounds": 2, "total_tps": 358.70000000000005, "user_tps_p50": 58.2, "ttft_p50_s": 0.20650000000000002, "ttft_p95_s": 0.3155, "errors": 0, "requests": 16}
+{"level": 16, "rounds": 2, "total_tps": 354.35, "user_tps_p50": 28.1, "ttft_p50_s": 0.367, "ttft_p95_s": 0.6174999999999999, "errors": 0, "requests": 32}
+{"level": 32, "rounds": 2, "total_tps": 347.95, "user_tps_p50": 14.299999999999999, "ttft_p50_s": 0.813, "ttft_p95_s": 1.7815, "errors": 0, "requests": 64}
+{"level": 64, "rounds": 2, "total_tps": 335.45000000000005, "user_tps_p50": 12.0, "ttft_p50_s": 4.5725, "ttft_p95_s": 9.709, "errors": 0, "requests": 128}
+{"level": 100, "rounds": 2, "total_tps": 353.05, "user_tps_p50": 12.100000000000001, "ttft_p50_s": 7.635, "ttft_p95_s": 17.0225, "errors": 0, "requests": 200}
+{"vram_peak_mib": 4490}
+STEP_DONE ladder 08:52:55
+== q3_s1_c2048
+{"level": 1, "rounds": 2, "total_tps": 288.15, "user_tps_p50": 311.75, "ttft_p50_s": 0.028, "ttft_p95_s": 0.028, "errors": 0, "requests": 2}
+{"level": 2, "rounds": 2, "total_tps": 273.3, "user_tps_p50": 306.70000000000005, "ttft_p50_s": 0.029, "ttft_p95_s": 0.238, "errors": 0, "requests": 4}
+{"level": 4, "rounds": 2, "total_tps": 278.75, "user_tps_p50": 307.70000000000005, "ttft_p50_s": 0.6479999999999999, "ttft_p95_s": 0.9315, "errors": 0, "requests": 8}
+{"level": 8, "rounds": 2, "total_tps": 280.2, "user_tps_p50": 308.5, "ttft_p50_s": 1.1935, "ttft_p95_s": 2.024, "errors": 0, "requests": 16}
+{"level": 16, "rounds": 2, "total_tps": 280.65, "user_tps_p50": 308.35, "ttft_p50_s": 2.284, "ttft_p95_s": 3.9604999999999997, "errors": 0, "requests": 32}
+{"level": 32, "rounds": 2, "total_tps": 280.65, "user_tps_p50": 308.0, "ttft_p50_s": 4.612, "ttft_p95_s": 8.4055, "errors": 0, "requests": 64}
+{"level": 64, "rounds": 2, "total_tps": 281.15, "user_tps_p50": 309.05, "ttft_p50_s": 9.23, "ttft_p95_s": 16.861, "errors": 0, "requests": 128}
+{"level": 100, "rounds": 2, "total_tps": 282.5, "user_tps_p50": 309.79999999999995, "ttft_p50_s": 14.8525, "ttft_p95_s": 27.039499999999997, "errors": 0, "requests": 200}
+{"vram_peak_mib": 1128}
+STEP_DONE ladder 08:55:20
+== q3_s4_c2048
+{"level": 1, "rounds": 2, "total_tps": 285.20000000000005, "user_tps_p50": 309.4, "ttft_p50_s": 0.029, "ttft_p95_s": 0.029, "errors": 0, "requests": 2}
+{"level": 2, "rounds": 2, "total_tps": 296.55, "user_tps_p50": 181.8, "ttft_p50_s": 0.0285, "ttft_p95_s": 0.074, "errors": 0, "requests": 4}
+{"level": 4, "rounds": 2, "total_tps": 395.6, "user_tps_p50": 141.85, "ttft_p50_s": 0.098, "ttft_p95_s": 0.125, "errors": 0, "requests": 8}
+{"level": 8, "rounds": 2, "total_tps": 296.5, "user_tps_p50": 85.7, "ttft_p50_s": 0.7015, "ttft_p95_s": 1.3679999999999999, "errors": 0, "requests": 16}
+{"level": 16, "rounds": 2, "total_tps": 338.75, "user_tps_p50": 88.25, "ttft_p50_s": 1.647, "ttft_p95_s": 2.7584999999999997, "errors": 0, "requests": 32}
+{"level": 32, "rounds": 2, "total_tps": 314.9, "user_tps_p50": 85.4, "ttft_p50_s": 3.7255000000000003, "ttft_p95_s": 7.042, "errors": 0, "requests": 64}
+{"level": 64, "rounds": 2, "total_tps": 327.35, "user_tps_p50": 86.1, "ttft_p50_s": 7.7455, "ttft_p95_s": 14.314, "errors": 0, "requests": 128}
+{"level": 100, "rounds": 2, "total_tps": 314.25, "user_tps_p50": 81.69999999999999, "ttft_p50_s": 12.122, "ttft_p95_s": 23.589, "errors": 0, "requests": 200}
+{"vram_peak_mib": 1802}
+STEP_DONE ladder 08:57:30
+== q3_s8_c2048
+{"level": 1, "rounds": 2, "total_tps": 286.54999999999995, "user_tps_p50": 309.6, "ttft_p50_s": 0.0275, "ttft_p95_s": 0.0275, "errors": 0, "requests": 2}
+{"level": 2, "rounds": 2, "total_tps": 275.65, "user_tps_p50": 183.14999999999998, "ttft_p50_s": 0.028, "ttft_p95_s": 0.0685, "errors": 0, "requests": 4}
+{"level": 4, "rounds": 2, "total_tps": 446.65000000000003, "user_tps_p50": 147.05, "ttft_p50_s": 0.107, "ttft_p95_s": 0.134, "errors": 0, "requests": 8}
+{"level": 8, "rounds": 2, "total_tps": 460.35, "user_tps_p50": 77.45, "ttft_p50_s": 0.1745, "ttft_p95_s": 0.278, "errors": 0, "requests": 16}
+{"level": 16, "rounds": 2, "total_tps": 353.95, "user_tps_p50": 52.1, "ttft_p50_s": 1.1615, "ttft_p95_s": 2.1855, "errors": 0, "requests": 32}
+{"level": 32, "rounds": 2, "total_tps": 334.15, "user_tps_p50": 43.95, "ttft_p50_s": 2.7954999999999997, "ttft_p95_s": 6.1325, "errors": 0, "requests": 64}
+{"level": 64, "rounds": 2, "total_tps": 347.15, "user_tps_p50": 45.85, "ttft_p50_s": 6.3235, "ttft_p95_s": 12.977, "errors": 0, "requests": 128}
+{"level": 100, "rounds": 2, "total_tps": 337.1, "user_tps_p50": 44.25, "ttft_p50_s": 11.1065, "ttft_p95_s": 21.389499999999998, "errors": 0, "requests": 200}
+{"vram_peak_mib": 2700}
+STEP_DONE ladder 08:59:31
+== q3_s16_c2048
+{"level": 1, "rounds": 2, "total_tps": 287.04999999999995, "user_tps_p50": 309.85, "ttft_p50_s": 0.027, "ttft_p95_s": 0.027, "errors": 0, "requests": 2}
+{"level": 2, "rounds": 2, "total_tps": 299.2, "user_tps_p50": 182.95, "ttft_p50_s": 0.028, "ttft_p95_s": 0.07100000000000001, "errors": 0, "requests": 4}
+{"level": 4, "rounds": 2, "total_tps": 383.6, "user_tps_p50": 125.1, "ttft_p50_s": 0.10450000000000001, "ttft_p95_s": 0.137, "errors": 0, "requests": 8}
+{"level": 8, "rounds": 2, "total_tps": 375.1, "user_tps_p50": 63.25, "ttft_p50_s": 0.1755, "ttft_p95_s": 0.277, "errors": 0, "requests": 16}
+{"level": 16, "rounds": 2, "total_tps": 328.35, "user_tps_p50": 25.7, "ttft_p50_s": 0.376, "ttft_p95_s": 0.6435, "errors": 0, "requests": 32}
+{"level": 32, "rounds": 2, "total_tps": 328.65, "user_tps_p50": 22.450000000000003, "ttft_p50_s": 2.459, "ttft_p95_s": 5.018000000000001, "errors": 0, "requests": 64}
+{"level": 64, "rounds": 2, "total_tps": 349.05, "user_tps_p50": 23.5, "ttft_p50_s": 5.5809999999999995, "ttft_p95_s": 12.09, "errors": 0, "requests": 128}
+{"level": 100, "rounds": 2, "total_tps": 341.05, "user_tps_p50": 22.7, "ttft_p50_s": 9.5655, "ttft_p95_s": 20.252, "errors": 0, "requests": 200}
+{"vram_peak_mib": 4492}
+STEP_DONE ladder 09:01:34
+== q3_s32_c2048
+{"level": 1, "rounds": 2, "total_tps": 286.3, "user_tps_p50": 308.95, "ttft_p50_s": 0.027, "ttft_p95_s": 0.027, "errors": 0, "requests": 2}
+{"level": 2, "rounds": 2, "total_tps": 383.75, "user_tps_p50": 243.4, "ttft_p50_s": 0.035, "ttft_p95_s": 0.077, "errors": 0, "requests": 4}
+{"level": 4, "rounds": 2, "total_tps": 446.3, "user_tps_p50": 149.7, "ttft_p50_s": 0.095, "ttft_p95_s": 0.1215, "errors": 0, "requests": 8}
+{"level": 8, "rounds": 2, "total_tps": 431.95000000000005, "user_tps_p50": 78.6, "ttft_p50_s": 0.1625, "ttft_p95_s": 0.2725, "errors": 0, "requests": 16}
+{"level": 16, "rounds": 2, "total_tps": 366.2, "user_tps_p50": 29.35, "ttft_p50_s": 0.357, "ttft_p95_s": 0.604, "errors": 0, "requests": 32}
+{"level": 32, "rounds": 2, "total_tps": 378.15, "user_tps_p50": 15.1, "ttft_p50_s": 0.716, "ttft_p95_s": 1.601, "errors": 0, "requests": 64}
+{"level": 64, "rounds": 2, "total_tps": 340.4, "user_tps_p50": 12.05, "ttft_p50_s": 4.4815, "ttft_p95_s": 10.3475, "errors": 0, "requests": 128}
+{"level": 100, "rounds": 2, "total_tps": 346.15, "user_tps_p50": 11.9, "ttft_p50_s": 7.4505, "ttft_p95_s": 17.432000000000002, "errors": 0, "requests": 200}
+{"vram_peak_mib": 8076}
+STEP_DONE ladder 09:03:34
+== q3_s1_c4096
+{"level": 1, "rounds": 2, "total_tps": 291.0, "user_tps_p50": 314.4, "ttft_p50_s": 0.027, "ttft_p95_s": 0.027, "errors": 0, "requests": 2}
+{"level": 2, "rounds": 2, "total_tps": 276.65, "user_tps_p50": 310.1, "ttft_p50_s": 0.035, "ttft_p95_s": 0.356, "errors": 0, "requests": 4}
+{"level": 4, "rounds": 2, "total_tps": 281.7, "user_tps_p50": 309.7, "ttft_p50_s": 0.539, "ttft_p95_s": 0.8065, "errors": 0, "requests": 8}
+{"level": 8, "rounds": 2, "total_tps": 283.0, "user_tps_p50": 311.25, "ttft_p50_s": 1.0474999999999999, "ttft_p95_s": 1.9455, "errors": 0, "requests": 16}
+{"level": 16, "rounds": 2, "total_tps": 283.0, "user_tps_p50": 310.6, "ttft_p50_s": 2.2569999999999997, "ttft_p95_s": 3.8555, "errors": 0, "requests": 32}
+{"level": 32, "rounds": 2, "total_tps": 284.4, "user_tps_p50": 311.0, "ttft_p50_s": 4.5954999999999995, "ttft_p95_s": 8.201, "errors": 0, "requests": 64}
+{"level": 64, "rounds": 2, "total_tps": 284.05, "user_tps_p50": 311.54999999999995, "ttft_p50_s": 9.1695, "ttft_p95_s": 17.0345, "errors": 0, "requests": 128}
+{"level": 100, "rounds": 2, "total_tps": 284.85, "user_tps_p50": 311.7, "ttft_p50_s": 14.3905, "ttft_p95_s": 26.787, "errors": 0, "requests": 200}
+{"vram_peak_mib": 1354}
+STEP_DONE ladder 09:05:58
+== q3_s4_c4096
+{"level": 1, "rounds": 2, "total_tps": 286.9, "user_tps_p50": 309.3, "ttft_p50_s": 0.027, "ttft_p95_s": 0.027, "errors": 0, "requests": 2}
+{"level": 2, "rounds": 2, "total_tps": 387.2, "user_tps_p50": 243.25, "ttft_p50_s": 0.035, "ttft_p95_s": 0.07550000000000001, "errors": 0, "requests": 4}
+{"level": 4, "rounds": 2, "total_tps": 434.65, "user_tps_p50": 151.85, "ttft_p50_s": 0.1005, "ttft_p95_s": 0.1275, "errors": 0, "requests": 8}
+{"level": 8, "rounds": 2, "total_tps": 350.55, "user_tps_p50": 105.45, "ttft_p50_s": 0.488, "ttft_p95_s": 1.048, "errors": 0, "requests": 16}
+{"level": 16, "rounds": 2, "total_tps": 315.05, "user_tps_p50": 86.95, "ttft_p50_s": 1.737, "ttft_p95_s": 3.1195, "errors": 0, "requests": 32}
+{"level": 32, "rounds": 2, "total_tps": 332.75, "user_tps_p50": 91.05000000000001, "ttft_p50_s": 3.5220000000000002, "ttft_p95_s": 6.662, "errors": 0, "requests": 64}
+{"level": 64, "rounds": 2, "total_tps": 312.5, "user_tps_p50": 81.4, "ttft_p50_s": 7.421, "ttft_p95_s": 14.5165, "errors": 0, "requests": 128}
+{"level": 100, "rounds": 2, "total_tps": 315.1, "user_tps_p50": 83.75, "ttft_p50_s": 12.172, "ttft_p95_s": 23.609499999999997, "errors": 0, "requests": 200}
+{"vram_peak_mib": 2700}
+STEP_DONE ladder 09:08:08
+== q3_s8_c4096
+{"level": 1, "rounds": 2, "total_tps": 287.35, "user_tps_p50": 310.1, "ttft_p50_s": 0.0275, "ttft_p95_s": 0.0275, "errors": 0, "requests": 2}
+{"level": 2, "rounds": 2, "total_tps": 370.95, "user_tps_p50": 245.3, "ttft_p50_s": 0.036, "ttft_p95_s": 0.078, "errors": 0, "requests": 4}
+{"level": 4, "rounds": 2, "total_tps": 414.3, "user_tps_p50": 144.25, "ttft_p50_s": 0.099, "ttft_p95_s": 0.1255, "errors": 0, "requests": 8}
+{"level": 8, "rounds": 2, "total_tps": 388.75, "user_tps_p50": 60.65, "ttft_p50_s": 0.187, "ttft_p95_s": 0.2755, "errors": 0, "requests": 16}
+{"level": 16, "rounds": 2, "total_tps": 320.3, "user_tps_p50": 47.0, "ttft_p50_s": 1.3485, "ttft_p95_s": 2.605, "errors": 0, "requests": 32}
+{"level": 32, "rounds": 2, "total_tps": 348.0, "user_tps_p50": 45.95, "ttft_p50_s": 2.699, "ttft_p95_s": 5.874, "errors": 0, "requests": 64}
+{"level": 64, "rounds": 2, "total_tps": 336.3, "user_tps_p50": 44.25, "ttft_p50_s": 6.509, "ttft_p95_s": 13.0955, "errors": 0, "requests": 128}
+{"level": 100, "rounds": 2, "total_tps": 338.4, "user_tps_p50": 44.6, "ttft_p50_s": 10.57, "ttft_p95_s": 20.639499999999998, "errors": 0, "requests": 200}
+{"vram_peak_mib": 4492}
+STEP_DONE ladder 09:10:09
+== q3_s16_c4096
+{"level": 1, "rounds": 2, "total_tps": 288.4, "user_tps_p50": 311.0, "ttft_p50_s": 0.027, "ttft_p95_s": 0.027, "errors": 0, "requests": 2}
+{"level": 2, "rounds": 2, "total_tps": 299.79999999999995, "user_tps_p50": 183.15, "ttft_p50_s": 0.029, "ttft_p95_s": 0.07100000000000001, "errors": 0, "requests": 4}
+{"level": 4, "rounds": 2, "total_tps": 425.85, "user_tps_p50": 145.9, "ttft_p50_s": 0.10200000000000001, "ttft_p95_s": 0.1285, "errors": 0, "requests": 8}
+{"level": 8, "rounds": 2, "total_tps": 428.8, "user_tps_p50": 73.95, "ttft_p50_s": 0.182, "ttft_p95_s": 0.28200000000000003, "errors": 0, "requests": 16}
+{"level": 16, "rounds": 2, "total_tps": 353.85, "user_tps_p50": 28.8, "ttft_p50_s": 0.3705, "ttft_p95_s": 0.609, "errors": 0, "requests": 32}
+{"level": 32, "rounds": 2, "total_tps": 334.95000000000005, "user_tps_p50": 23.6, "ttft_p50_s": 2.6864999999999997, "ttft_p95_s": 4.7715, "errors": 0, "requests": 64}
+{"level": 64, "rounds": 2, "total_tps": 338.45, "user_tps_p50": 22.75, "ttft_p50_s": 5.651, "ttft_p95_s": 12.1235, "errors": 0, "requests": 128}
+{"level": 100, "rounds": 2, "total_tps": 339.3, "user_tps_p50": 22.549999999999997, "ttft_p50_s": 10.1065, "ttft_p95_s": 20.616500000000002, "errors": 0, "requests": 200}
+{"vram_peak_mib": 8078}
+STEP_DONE ladder 09:12:13
+== q3_s32_c4096
+{"level": 1, "rounds": 2, "total_tps": 287.54999999999995, "user_tps_p50": 310.25, "ttft_p50_s": 0.027, "ttft_p95_s": 0.027, "errors": 0, "requests": 2}
+{"level": 2, "rounds": 2, "total_tps": 383.2, "user_tps_p50": 243.7, "ttft_p50_s": 0.035500000000000004, "ttft_p95_s": 0.0765, "errors": 0, "requests": 4}
+{"level": 4, "rounds": 2, "total_tps": 380.6, "user_tps_p50": 121.75, "ttft_p50_s": 0.10400000000000001, "ttft_p95_s": 0.1365, "errors": 0, "requests": 8}
+{"level": 8, "rounds": 2, "total_tps": 453.1, "user_tps_p50": 82.80000000000001, "ttft_p50_s": 0.16949999999999998, "ttft_p95_s": 0.268, "errors": 0, "requests": 16}
+{"level": 16, "rounds": 2, "total_tps": 340.54999999999995, "user_tps_p50": 26.8, "ttft_p50_s": 0.3685, "ttft_p95_s": 0.6355, "errors": 0, "requests": 32}
+{"level": 32, "rounds": 2, "total_tps": 369.25, "user_tps_p50": 15.8, "ttft_p50_s": 0.7805, "ttft_p95_s": 1.6595, "errors": 0, "requests": 64}
+{"level": 64, "rounds": 2, "total_tps": 341.9, "user_tps_p50": 12.2, "ttft_p50_s": 3.318, "ttft_p95_s": 9.5985, "errors": 0, "requests": 128}
+{"level": 100, "rounds": 2, "total_tps": 346.65, "user_tps_p50": 11.850000000000001, "ttft_p50_s": 7.948499999999999, "ttft_p95_s": 17.573500000000003, "errors": 0, "requests": 200}
+{"vram_peak_mib": 15246}
+STEP_DONE ladder 09:14:12
+STEP_DONE ladders 09:14:12
+== 09:14:12 start ladders qwen4-35b-a3b-gguf-UD-IQ2_XXS q4 1
+== q4_s1_c1024
+{"level": 1, "rounds": 1, "total_tps": 59.6, "user_tps_p50": 61.1, "ttft_p50_s": 0.06, "ttft_p95_s": 0.06, "errors": 0, "requests": 1}
+{"level": 2, "rounds": 1, "total_tps": 62.7, "user_tps_p50": 65.4, "ttft_p50_s": 0.061, "ttft_p95_s": 1.94, "errors": 0, "requests": 2}
+{"level": 4, "rounds": 1, "total_tps": 59.7, "user_tps_p50": 62.1, "ttft_p50_s": 4.233, "ttft_p95_s": 6.128, "errors": 0, "requests": 4}
+{"level": 8, "rounds": 1, "total_tps": 60.6, "user_tps_p50": 63.4, "ttft_p50_s": 7.961, "ttft_p95_s": 13.26, "errors": 0, "requests": 8}
+{"level": 16, "rounds": 1, "total_tps": 59.8, "user_tps_p50": 63.3, "ttft_p50_s": 14.392, "ttft_p95_s": 25.963, "errors": 0, "requests": 16}
+{"level": 32, "rounds": 1, "total_tps": 59.9, "user_tps_p50": 62.6, "ttft_p50_s": 30.468, "ttft_p95_s": 56.149, "errors": 0, "requests": 32}
+{"level": 64, "rounds": 1, "total_tps": 59.8, "user_tps_p50": 62.5, "ttft_p50_s": 63.893, "ttft_p95_s": 116.715, "errors": 0, "requests": 64}
+{"level": 100, "rounds": 1, "total_tps": 60.1, "user_tps_p50": 62.9, "ttft_p50_s": 98.37, "ttft_p95_s": 185.532, "errors": 0, "requests": 100}
+{"vram_peak_mib": 12130}
+STEP_DONE ladder 09:21:49
+== q4_s4_c1024
+{"level": 1, "rounds": 1, "total_tps": 59.8, "user_tps_p50": 61.3, "ttft_p50_s": 0.059, "ttft_p95_s": 0.059, "errors": 0, "requests": 1}
+{"level": 2, "rounds": 1, "total_tps": 62.7, "user_tps_p50": 66.4, "ttft_p50_s": 0.132, "ttft_p95_s": 2.015, "errors": 0, "requests": 2}
+{"level": 4, "rounds": 1, "total_tps": 61.3, "user_tps_p50": 63.2, "ttft_p50_s": 3.894, "ttft_p95_s": 5.764, "errors": 0, "requests": 4}
+{"level": 8, "rounds": 1, "total_tps": 61.6, "user_tps_p50": 64.6, "ttft_p50_s": 7.651, "ttft_p95_s": 12.895, "errors": 0, "requests": 8}
+{"level": 16, "rounds": 1, "total_tps": 60.7, "user_tps_p50": 63.0, "ttft_p50_s": 14.699, "ttft_p95_s": 26.587, "errors": 0, "requests": 16}
+{"level": 32, "rounds": 1, "total_tps": 60.6, "user_tps_p50": 62.9, "ttft_p50_s": 31.087, "ttft_p95_s": 55.1, "errors": 0, "requests": 32}
+{"level": 64, "rounds": 1, "total_tps": 60.4, "user_tps_p50": 62.8, "ttft_p50_s": 60.158, "ttft_p95_s": 115.45, "errors": 0, "requests": 64}
+{"level": 100, "rounds": 1, "total_tps": 60.5, "user_tps_p50": 62.7, "ttft_p50_s": 99.461, "ttft_p95_s": 182.515, "errors": 0, "requests": 100}
+{"vram_peak_mib": 12414}
+STEP_DONE ladder 09:29:22
+== q4_s8_c1024
+{"level": 1, "rounds": 1, "total_tps": 59.7, "user_tps_p50": 61.2, "ttft_p50_s": 0.06, "ttft_p95_s": 0.06, "errors": 0, "requests": 1}
+{"level": 2, "rounds": 1, "total_tps": 62.5, "user_tps_p50": 66.2, "ttft_p50_s": 0.133, "ttft_p95_s": 2.018, "errors": 0, "requests": 2}
+{"level": 4, "rounds": 1, "total_tps": 61.4, "user_tps_p50": 63.9, "ttft_p50_s": 4.007, "ttft_p95_s": 5.892, "errors": 0, "requests": 4}
+{"level": 8, "rounds": 1, "total_tps": 61.8, "user_tps_p50": 64.3, "ttft_p50_s": 7.315, "ttft_p95_s": 13.047, "errors": 0, "requests": 8}
+{"level": 16, "rounds": 1, "total_tps": 60.5, "user_tps_p50": 63.0, "ttft_p50_s": 14.816, "ttft_p95_s": 26.658, "errors": 0, "requests": 16}
+{"level": 32, "rounds": 1, "total_tps": 60.6, "user_tps_p50": 63.0, "ttft_p50_s": 30.373, "ttft_p95_s": 54.29, "errors": 0, "requests": 32}
+{"level": 64, "rounds": 1, "total_tps": 60.5, "user_tps_p50": 62.8, "ttft_p50_s": 60.721, "ttft_p95_s": 113.992, "errors": 0, "requests": 64}
+{"level": 100, "rounds": 1, "total_tps": 60.6, "user_tps_p50": 62.9, "ttft_p50_s": 97.525, "ttft_p95_s": 183.176, "errors": 0, "requests": 100}
+{"vram_peak_mib": 12784}
+STEP_DONE ladder 09:36:54
+== q4_s16_c1024
+{"level": 1, "rounds": 1, "total_tps": 59.8, "user_tps_p50": 61.3, "ttft_p50_s": 0.06, "ttft_p95_s": 0.06, "errors": 0, "requests": 1}
+{"level": 2, "rounds": 1, "total_tps": 62.7, "user_tps_p50": 66.4, "ttft_p50_s": 0.132, "ttft_p95_s": 2.013, "errors": 0, "requests": 2}
+{"level": 4, "rounds": 1, "total_tps": 61.4, "user_tps_p50": 63.5, "ttft_p50_s": 4.045, "ttft_p95_s": 5.913, "errors": 0, "requests": 4}
+{"level": 8, "rounds": 1, "total_tps": 61.6, "user_tps_p50": 63.9, "ttft_p50_s": 7.248, "ttft_p95_s": 13.237, "errors": 0, "requests": 8}
+{"level": 16, "rounds": 1, "total_tps": 60.6, "user_tps_p50": 62.8, "ttft_p50_s": 14.963, "ttft_p95_s": 26.873, "errors": 0, "requests": 16}
+{"level": 32, "rounds": 1, "total_tps": 60.5, "user_tps_p50": 63.3, "ttft_p50_s": 30.765, "ttft_p95_s": 54.841, "errors": 0, "requests": 32}
+{"level": 64, "rounds": 1, "total_tps": 60.4, "user_tps_p50": 62.9, "ttft_p50_s": 60.377, "ttft_p95_s": 114.065, "errors": 0, "requests": 64}
+{"level": 100, "rounds": 1, "total_tps": 60.5, "user_tps_p50": 62.8, "ttft_p50_s": 96.674, "ttft_p95_s": 182.828, "errors": 0, "requests": 100}
+{"vram_peak_mib": 13566}
+STEP_DONE ladder 09:44:27
+== q4_s32_c1024
+{"level": 1, "rounds": 1, "total_tps": 59.4, "user_tps_p50": 60.9, "ttft_p50_s": 0.061, "ttft_p95_s": 0.061, "errors": 0, "requests": 1}
+{"level": 2, "rounds": 1, "total_tps": 62.3, "user_tps_p50": 65.9, "ttft_p50_s": 0.132, "ttft_p95_s": 2.031, "errors": 0, "requests": 2}
+{"level": 4, "rounds": 1, "total_tps": 61.5, "user_tps_p50": 63.7, "ttft_p50_s": 3.892, "ttft_p95_s": 5.899, "errors": 0, "requests": 4}
+{"level": 8, "rounds": 1, "total_tps": 61.0, "user_tps_p50": 64.1, "ttft_p50_s": 7.951, "ttft_p95_s": 13.233, "errors": 0, "requests": 8}
+{"level": 16, "rounds": 1, "total_tps": 60.5, "user_tps_p50": 62.8, "ttft_p50_s": 15.005, "ttft_p95_s": 26.428, "errors": 0, "requests": 16}
+{"level": 32, "rounds": 1, "total_tps": 60.4, "user_tps_p50": 62.4, "ttft_p50_s": 29.982, "ttft_p95_s": 54.404, "errors": 0, "requests": 32}
+{"level": 64, "rounds": 1, "total_tps": 60.5, "user_tps_p50": 62.8, "ttft_p50_s": 61.039, "ttft_p95_s": 114.717, "errors": 0, "requests": 64}
+{"level": 100, "rounds": 1, "total_tps": 60.6, "user_tps_p50": 62.7, "ttft_p50_s": 99.187, "ttft_p95_s": 182.082, "errors": 0, "requests": 100}
+{"vram_peak_mib": 15148}
+STEP_DONE ladder 09:52:00
+== q4_s1_c2048
+{"level": 1, "rounds": 1, "total_tps": 59.8, "user_tps_p50": 61.3, "ttft_p50_s": 0.06, "ttft_p95_s": 0.06, "errors": 0, "requests": 1}
+{"level": 2, "rounds": 1, "total_tps": 62.6, "user_tps_p50": 66.8, "ttft_p50_s": 0.133, "ttft_p95_s": 2.018, "errors": 0, "requests": 2}
+{"level": 4, "rounds": 1, "total_tps": 61.6, "user_tps_p50": 64.5, "ttft_p50_s": 3.998, "ttft_p95_s": 5.883, "errors": 0, "requests": 4}
+{"level": 8, "rounds": 1, "total_tps": 61.4, "user_tps_p50": 64.9, "ttft_p50_s": 7.749, "ttft_p95_s": 13.053, "errors": 0, "requests": 8}
+{"level": 16, "rounds": 1, "total_tps": 60.9, "user_tps_p50": 64.7, "ttft_p50_s": 14.673, "ttft_p95_s": 26.129, "errors": 0, "requests": 16}
+{"level": 32, "rounds": 1, "total_tps": 60.7, "user_tps_p50": 63.1, "ttft_p50_s": 28.998, "ttft_p95_s": 54.316, "errors": 0, "requests": 32}
+{"level": 64, "rounds": 1, "total_tps": 60.3, "user_tps_p50": 63.5, "ttft_p50_s": 61.91, "ttft_p95_s": 115.248, "errors": 0, "requests": 64}
+{"level": 100, "rounds": 1, "total_tps": 60.8, "user_tps_p50": 63.5, "ttft_p50_s": 97.947, "ttft_p95_s": 183.192, "errors": 0, "requests": 100}
+{"vram_peak_mib": 12148}
+STEP_DONE ladder 09:59:32
+== q4_s4_c2048
+{"level": 1, "rounds": 1, "total_tps": 59.7, "user_tps_p50": 61.2, "ttft_p50_s": 0.06, "ttft_p95_s": 0.06, "errors": 0, "requests": 1}
+{"level": 2, "rounds": 1, "total_tps": 63.8, "user_tps_p50": 66.4, "ttft_p50_s": 0.061, "ttft_p95_s": 1.935, "errors": 0, "requests": 2}
+{"level": 4, "rounds": 1, "total_tps": 61.8, "user_tps_p50": 63.1, "ttft_p50_s": 3.814, "ttft_p95_s": 5.687, "errors": 0, "requests": 4}
+{"level": 8, "rounds": 1, "total_tps": 61.3, "user_tps_p50": 64.3, "ttft_p50_s": 7.26, "ttft_p95_s": 13.036, "errors": 0, "requests": 8}
+{"level": 16, "rounds": 1, "total_tps": 60.6, "user_tps_p50": 62.8, "ttft_p50_s": 15.761, "ttft_p95_s": 26.925, "errors": 0, "requests": 16}
+{"level": 32, "rounds": 1, "total_tps": 60.4, "user_tps_p50": 62.8, "ttft_p50_s": 30.389, "ttft_p95_s": 54.937, "errors": 0, "requests": 32}
+{"level": 64, "rounds": 1, "total_tps": 60.5, "user_tps_p50": 62.9, "ttft_p50_s": 61.764, "ttft_p95_s": 114.063, "errors": 0, "requests": 64}
+{"level": 100, "rounds": 1, "total_tps": 60.7, "user_tps_p50": 62.8, "ttft_p50_s": 96.586, "ttft_p95_s": 181.996, "errors": 0, "requests": 100}
+{"vram_peak_mib": 12504}
+STEP_DONE ladder 10:07:02
+== q4_s8_c2048
+{"level": 1, "rounds": 1, "total_tps": 59.9, "user_tps_p50": 61.4, "ttft_p50_s": 0.06, "ttft_p95_s": 0.06, "errors": 0, "requests": 1}
+{"level": 2, "rounds": 1, "total_tps": 62.7, "user_tps_p50": 66.3, "ttft_p50_s": 0.131, "ttft_p95_s": 2.014, "errors": 0, "requests": 2}
+{"level": 4, "rounds": 1, "total_tps": 61.1, "user_tps_p50": 63.3, "ttft_p50_s": 4.04, "ttft_p95_s": 5.935, "errors": 0, "requests": 4}
+{"level": 8, "rounds": 1, "total_tps": 61.6, "user_tps_p50": 64.5, "ttft_p50_s": 7.294, "ttft_p95_s": 13.31, "errors": 0, "requests": 8}
+{"level": 16, "rounds": 1, "total_tps": 60.5, "user_tps_p50": 63.1, "ttft_p50_s": 14.405, "ttft_p95_s": 26.141, "errors": 0, "requests": 16}
+{"level": 32, "rounds": 1, "total_tps": 60.7, "user_tps_p50": 63.3, "ttft_p50_s": 29.959, "ttft_p95_s": 54.705, "errors": 0, "requests": 32}
+{"level": 64, "rounds": 1, "total_tps": 60.5, "user_tps_p50": 63.0, "ttft_p50_s": 61.925, "ttft_p95_s": 114.97, "errors": 0, "requests": 64}
+{"level": 100, "rounds": 1, "total_tps": 60.6, "user_tps_p50": 62.9, "ttft_p50_s": 99.388, "ttft_p95_s": 183.526, "errors": 0, "requests": 100}
+{"vram_peak_mib": 13008}
+STEP_DONE ladder 10:14:35
+== q4_s16_c2048
+{"level": 1, "rounds": 1, "total_tps": 59.9, "user_tps_p50": 61.4, "ttft_p50_s": 0.06, "ttft_p95_s": 0.06, "errors": 0, "requests": 1}
+{"level": 2, "rounds": 1, "total_tps": 63.8, "user_tps_p50": 66.4, "ttft_p50_s": 0.06, "ttft_p95_s": 1.935, "errors": 0, "requests": 2}
+{"level": 4, "rounds": 1, "total_tps": 61.4, "user_tps_p50": 63.4, "ttft_p50_s": 3.891, "ttft_p95_s": 5.922, "errors": 0, "requests": 4}
+{"level": 8, "rounds": 1, "total_tps": 61.4, "user_tps_p50": 64.9, "ttft_p50_s": 7.511, "ttft_p95_s": 13.341, "errors": 0, "requests": 8}
+{"level": 16, "rounds": 1, "total_tps": 60.5, "user_tps_p50": 62.4, "ttft_p50_s": 14.218, "ttft_p95_s": 26.174, "errors": 0, "requests": 16}
+{"level": 32, "rounds": 1, "total_tps": 60.7, "user_tps_p50": 62.8, "ttft_p50_s": 30.874, "ttft_p95_s": 55.294, "errors": 0, "requests": 32}
+{"level": 64, "rounds": 1, "total_tps": 60.5, "user_tps_p50": 62.9, "ttft_p50_s": 61.186, "ttft_p95_s": 114.306, "errors": 0, "requests": 64}
+{"level": 100, "rounds": 1, "total_tps": 60.6, "user_tps_p50": 62.9, "ttft_p50_s": 97.329, "ttft_p95_s": 181.905, "errors": 0, "requests": 100}
+{"vram_peak_mib": 14032}
+STEP_DONE ladder 10:22:07
+== q4_s32_c2048
+{"level": 1, "rounds": 1, "total_tps": 59.7, "user_tps_p50": 61.2, "ttft_p50_s": 0.059, "ttft_p95_s": 0.059, "errors": 0, "requests": 1}
+{"level": 2, "rounds": 1, "total_tps": 62.4, "user_tps_p50": 66.0, "ttft_p50_s": 0.132, "ttft_p95_s": 2.024, "errors": 0, "requests": 2}
+{"level": 4, "rounds": 1, "total_tps": 60.8, "user_tps_p50": 62.8, "ttft_p50_s": 3.925, "ttft_p95_s": 5.988, "errors": 0, "requests": 4}
+{"level": 8, "rounds": 1, "total_tps": 61.4, "user_tps_p50": 64.3, "ttft_p50_s": 7.46, "ttft_p95_s": 13.337, "errors": 0, "requests": 8}
+{"level": 16, "rounds": 1, "total_tps": 60.7, "user_tps_p50": 63.0, "ttft_p50_s": 14.563, "ttft_p95_s": 25.634, "errors": 0, "requests": 16}
+{"level": 32, "rounds": 1, "total_tps": 60.6, "user_tps_p50": 63.3, "ttft_p50_s": 30.657, "ttft_p95_s": 54.981, "errors": 0, "requests": 32}
+{"level": 64, "rounds": 1, "total_tps": 60.0, "user_tps_p50": 62.4, "ttft_p50_s": 60.8, "ttft_p95_s": 115.325, "errors": 0, "requests": 64}
+{"level": 100, "rounds": 1, "total_tps": 60.5, "user_tps_p50": 62.7, "ttft_p50_s": 99.095, "ttft_p95_s": 183.365, "errors": 0, "requests": 100}
+{"vram_peak_mib": 16092}
+STEP_DONE ladder 10:29:41
+== q4_s1_c4096
+{"level": 1, "rounds": 1, "total_tps": 59.7, "user_tps_p50": 61.2, "ttft_p50_s": 0.06, "ttft_p95_s": 0.06, "errors": 0, "requests": 1}
+{"level": 2, "rounds": 1, "total_tps": 62.6, "user_tps_p50": 66.7, "ttft_p50_s": 0.133, "ttft_p95_s": 2.017, "errors": 0, "requests": 2}
+{"level": 4, "rounds": 1, "total_tps": 61.5, "user_tps_p50": 63.9, "ttft_p50_s": 3.874, "ttft_p95_s": 5.904, "errors": 0, "requests": 4}
+{"level": 8, "rounds": 1, "total_tps": 61.4, "user_tps_p50": 64.8, "ttft_p50_s": 7.997, "ttft_p95_s": 13.857, "errors": 0, "requests": 8}
+{"level": 16, "rounds": 1, "total_tps": 60.8, "user_tps_p50": 63.3, "ttft_p50_s": 15.072, "ttft_p95_s": 26.599, "errors": 0, "requests": 16}
+{"level": 32, "rounds": 1, "total_tps": 60.6, "user_tps_p50": 63.7, "ttft_p50_s": 30.506, "ttft_p95_s": 54.312, "errors": 0, "requests": 32}
+{"level": 64, "rounds": 1, "total_tps": 60.4, "user_tps_p50": 63.4, "ttft_p50_s": 61.741, "ttft_p95_s": 115.231, "errors": 0, "requests": 64}
+{"level": 100, "rounds": 1, "total_tps": 60.8, "user_tps_p50": 63.7, "ttft_p50_s": 95.826, "ttft_p95_s": 181.316, "errors": 0, "requests": 100}
+{"vram_peak_mib": 12204}
+STEP_DONE ladder 10:37:13
+== q4_s4_c4096
+{"level": 1, "rounds": 1, "total_tps": 59.8, "user_tps_p50": 61.3, "ttft_p50_s": 0.06, "ttft_p95_s": 0.06, "errors": 0, "requests": 1}
+{"level": 2, "rounds": 1, "total_tps": 63.9, "user_tps_p50": 66.4, "ttft_p50_s": 0.061, "ttft_p95_s": 1.936, "errors": 0, "requests": 2}
+{"level": 4, "rounds": 1, "total_tps": 61.3, "user_tps_p50": 63.3, "ttft_p50_s": 4.075, "ttft_p95_s": 5.93, "errors": 0, "requests": 4}
+{"level": 8, "rounds": 1, "total_tps": 61.9, "user_tps_p50": 64.3, "ttft_p50_s": 7.702, "ttft_p95_s": 12.891, "errors": 0, "requests": 8}
+{"level": 16, "rounds": 1, "total_tps": 60.8, "user_tps_p50": 63.2, "ttft_p50_s": 14.403, "ttft_p95_s": 26.189, "errors": 0, "requests": 16}
+{"level": 32, "rounds": 1, "total_tps": 60.5, "user_tps_p50": 62.8, "ttft_p50_s": 30.379, "ttft_p95_s": 54.487, "errors": 0, "requests": 32}
+{"level": 64, "rounds": 1, "total_tps": 60.6, "user_tps_p50": 63.0, "ttft_p50_s": 62.047, "ttft_p95_s": 113.787, "errors": 0, "requests": 64}
+{"level": 100, "rounds": 1, "total_tps": 60.8, "user_tps_p50": 62.9, "ttft_p50_s": 97.508, "ttft_p95_s": 182.477, "errors": 0, "requests": 100}
+{"vram_peak_mib": 12728}
+STEP_DONE ladder 10:44:45
+== q4_s8_c4096
+{"level": 1, "rounds": 1, "total_tps": 59.8, "user_tps_p50": 61.3, "ttft_p50_s": 0.06, "ttft_p95_s": 0.06, "errors": 0, "requests": 1}
+{"level": 2, "rounds": 1, "total_tps": 62.5, "user_tps_p50": 66.2, "ttft_p50_s": 0.133, "ttft_p95_s": 2.021, "errors": 0, "requests": 2}
+{"level": 4, "rounds": 1, "total_tps": 61.6, "user_tps_p50": 63.3, "ttft_p50_s": 3.823, "ttft_p95_s": 5.721, "errors": 0, "requests": 4}
+{"level": 8, "rounds": 1, "total_tps": 61.2, "user_tps_p50": 64.4, "ttft_p50_s": 7.459, "ttft_p95_s": 13.407, "errors": 0, "requests": 8}
+{"level": 16, "rounds": 1, "total_tps": 60.6, "user_tps_p50": 63.2, "ttft_p50_s": 14.595, "ttft_p95_s": 26.219, "errors": 0, "requests": 16}
+{"level": 32, "rounds": 1, "total_tps": 60.4, "user_tps_p50": 62.8, "ttft_p50_s": 29.721, "ttft_p95_s": 54.27, "errors": 0, "requests": 32}
+{"level": 64, "rounds": 1, "total_tps": 60.1, "user_tps_p50": 62.6, "ttft_p50_s": 60.898, "ttft_p95_s": 114.069, "errors": 0, "requests": 64}
+{"level": 100, "rounds": 1, "total_tps": 60.6, "user_tps_p50": 62.8, "ttft_p50_s": 98.278, "ttft_p95_s": 181.84, "errors": 0, "requests": 100}
+{"vram_peak_mib": 13474}
+STEP_DONE ladder 10:52:16
+== q4_s16_c4096
+{"level": 1, "rounds": 1, "total_tps": 59.9, "user_tps_p50": 61.3, "ttft_p50_s": 0.059, "ttft_p95_s": 0.059, "errors": 0, "requests": 1}
+{"level": 2, "rounds": 1, "total_tps": 62.6, "user_tps_p50": 66.3, "ttft_p50_s": 0.131, "ttft_p95_s": 2.015, "errors": 0, "requests": 2}
+{"level": 4, "rounds": 1, "total_tps": 61.6, "user_tps_p50": 63.8, "ttft_p50_s": 3.996, "ttft_p95_s": 5.876, "errors": 0, "requests": 4}
+{"level": 8, "rounds": 1, "total_tps": 62.1, "user_tps_p50": 65.1, "ttft_p50_s": 7.701, "ttft_p95_s": 13.22, "errors": 0, "requests": 8}
+{"level": 16, "rounds": 1, "total_tps": 60.6, "user_tps_p50": 62.5, "ttft_p50_s": 15.661, "ttft_p95_s": 26.793, "errors": 0, "requests": 16}
+{"level": 32, "rounds": 1, "total_tps": 60.8, "user_tps_p50": 63.5, "ttft_p50_s": 29.928, "ttft_p95_s": 55.263, "errors": 0, "requests": 32}
+{"level": 64, "rounds": 1, "total_tps": 60.5, "user_tps_p50": 62.6, "ttft_p50_s": 60.089, "ttft_p95_s": 114.59, "errors": 0, "requests": 64}
+{"level": 100, "rounds": 1, "total_tps": 60.6, "user_tps_p50": 62.8, "ttft_p50_s": 96.918, "ttft_p95_s": 181.587, "errors": 0, "requests": 100}
+{"vram_peak_mib": 14964}
+STEP_DONE ladder 10:59:49
+== q4_s32_c4096
+{"level": 1, "rounds": 1, "total_tps": 59.4, "user_tps_p50": 60.9, "ttft_p50_s": 0.061, "ttft_p95_s": 0.061, "errors": 0, "requests": 1}
+{"level": 2, "rounds": 1, "total_tps": 62.2, "user_tps_p50": 65.9, "ttft_p50_s": 0.133, "ttft_p95_s": 2.028, "errors": 0, "requests": 2}
+{"level": 4, "rounds": 1, "total_tps": 61.7, "user_tps_p50": 62.7, "ttft_p50_s": 3.823, "ttft_p95_s": 5.886, "errors": 0, "requests": 4}
+{"level": 8, "rounds": 1, "total_tps": 61.3, "user_tps_p50": 64.5, "ttft_p50_s": 7.545, "ttft_p95_s": 13.338, "errors": 0, "requests": 8}
+{"level": 16, "rounds": 1, "total_tps": 60.2, "user_tps_p50": 62.7, "ttft_p50_s": 15.572, "ttft_p95_s": 26.537, "errors": 0, "requests": 16}
+{"level": 32, "rounds": 1, "total_tps": 60.4, "user_tps_p50": 62.7, "ttft_p50_s": 30.401, "ttft_p95_s": 55.229, "errors": 0, "requests": 32}
+{"level": 64, "rounds": 1, "total_tps": 60.3, "user_tps_p50": 62.5, "ttft_p50_s": 61.036, "ttft_p95_s": 115.627, "errors": 0, "requests": 64}
+{"level": 100, "rounds": 1, "total_tps": 60.3, "user_tps_p50": 62.6, "ttft_p50_s": 98.721, "ttft_p95_s": 184.315, "errors": 0, "requests": 100}
+{"vram_peak_mib": 17974}
+STEP_DONE ladder 11:07:24
+STEP_DONE ladders 11:07:24
+== 11:07:24 start soak 45
+Terminated
+{"minute": 14.0, "chat": {"done": 348, "errors": 1}, "tool": {"done": 965, "errors": 2}, "embed": {"done": 199875, "errors": 859}, "tool_calls_ok": 965, "chat_tokens_per_s": 53.9, "rss_mb": 979, "vram_mib": 4564, "errors_seen": ["embed HTTP 404 {\"status\":\"error\",\"error\":{\"type\":\"model_not_found\",\"message\":\"Selected embedding model is not installed\",\"details\":null}}", "embed HTTP 404 {\"status\":\"error\",\"error\":{\"type\":\"model_not_found\",\"message\":\"Selected embedding model is not installed\",\"details\":null}}", "embed HTTP 404 {\"status\":\"error\",\"error\":{\"type\":\"model_not_found\",\"message\":\"Selected embedding model is not installed\",\"details\":null}}"]}
+{"minute": 14.5, "chat": {"done": 360, "errors": 1}, "tool": {"done": 1007, "errors": 2}, "embed": {"done": 199893, "errors": 988}, "tool_calls_ok": 1007, "chat_tokens_per_s": 53.8, "rss_mb": 980, "vram_mib": 4564, "errors_seen": ["embed HTTP 404 {\"status\":\"error\",\"error\":{\"type\":\"model_not_found\",\"message\":\"Selected embedding model is not installed\",\"details\":null}}", "embed HTTP 404 {\"status\":\"error\",\"error\":{\"type\":\"model_not_found\",\"message\":\"Selected embedding model is not installed\",\"details\":null}}", "embed HTTP 404 {\"status\":\"error\",\"error\":{\"type\":\"model_not_found\",\"message\":\"Selected embedding model is not installed\",\"details\":null}}"]}
+{"minute": 15.0, "chat": {"done": 373, "errors": 1}, "tool": {"done": 1047, "errors": 3}, "embed": {"done": 199906, "errors": 1124}, "tool_calls_ok": 1047, "chat_tokens_per_s": 74.7, "rss_mb": 983, "vram_mib": 4564, "errors_seen": ["embed HTTP 404 {\"status\":\"error\",\"error\":{\"type\":\"model_not_found\",\"message\":\"Selected embedding model is not installed\",\"details\":null}}", "embed HTTP 404 {\"status\":\"error\",\"error\":{\"type\":\"model_not_found\",\"message\":\"Selected embedding model is not installed\",\"details\":null}}", "embed HTTP 404 {\"status\":\"error\",\"error\":{\"type\":\"model_not_found\",\"message\":\"Selected embedding model is not installed\",\"details\":null}}"]}
+/home/Aryan/r115/scripts/run115.sh: line 94: syntax error near unexpected token `('
+/home/Aryan/r115/scripts/run115.sh: line 94: `    for n in 100 400 500 1000 2000; do for i in $(seq $n); do curl -s -o /dev/null http://127.0.0.1:8011/v1/embeddings -H 'Content-Type: application/json' -d "{\"model\":\"$EMB\",\"input\":\"sentence $i\"}"; done; fds "after +$n embeddings (sequential)"; done'
+== 11:23:40 start fdrepro
+/home/Aryan/r115/scripts/run115.sh: line 21: [: : integer expression expected
+ls: cannot access '/proc/75163/fd': No such file or directory
+ls: cannot access '/proc/75163/fd': No such file or directory
+/home/Aryan/r115/scripts/run115.sh: line 24: kill: (75163) - No such process
+start fds=30 eventfd=6
+after +100 embeddings (sequential) fds=53 eventfd=11
+after +400 embeddings (sequential) fds=53 eventfd=11
+after +500 embeddings (sequential) fds=53 eventfd=11
+after +1000 embeddings (sequential) fds=53 eventfd=11
+after +2000 embeddings (sequential) fds=53 eventfd=11
+after +200 chat fds=57 eventfd=15
+after +2000 embeddings (8 parallel clients), read by hand before stop: fds=57 eventfd=15
+after +2000 embeddings (8 parallel clients) fds=0 eventfd=0
+STEP_DONE fdrepro 11:33:57
+== 11:33:57 start soak 45 soak_chat_tools
+Terminated
+{"minute": 13.0, "chat": {"done": 261, "errors": 290}, "tool": {"done": 707, "errors": 243}, "tool_calls_ok": 707, "chat_tokens_per_s": 0.0, "rss_mb": 819, "vram_mib": 4500, "errors_seen": ["tool HTTP 400 {\"error\":{\"message\":\"Requested model 'qwen3-0.6b-gguf-Q4_K_M' was not found\",\"type\":\"invalid_request_error\",\"code\":\"model_not_found\"}}", "tool HTTP 400 {\"error\":{\"message\":\"Requested model 'qwen3-0.6b-gguf-Q4_K_M' was not found\",\"type\":\"invalid_request_error\",\"code\":\"model_not_found\"}}", "chat {\"message\": \"Requested model 'qwen3-0.6b-gguf-Q4_K_M' was not found\", \"type\": \"invalid_request_error\", \"code\": \"model_not_found\"}"]}
+{"minute": 13.5, "chat": {"done": 262, "errors": 325}, "tool": {"done": 707, "errors": 271}, "tool_calls_ok": 707, "chat_tokens_per_s": 5.1, "rss_mb": 819, "vram_mib": 4500, "errors_seen": ["tool HTTP 400 {\"error\":{\"message\":\"Requested model 'qwen3-0.6b-gguf-Q4_K_M' was not found\",\"type\":\"invalid_request_error\",\"code\":\"model_not_found\"}}", "tool HTTP 400 {\"error\":{\"message\":\"Requested model 'qwen3-0.6b-gguf-Q4_K_M' was not found\",\"type\":\"invalid_request_error\",\"code\":\"model_not_found\"}}", "chat {\"message\": \"Requested model 'qwen3-0.6b-gguf-Q4_K_M' was not found\", \"type\": \"invalid_request_error\", \"code\": \"model_not_found\"}"]}
+{"minute": 14.0, "chat": {"done": 262, "errors": 359}, "tool": {"done": 707, "errors": 297}, "tool_calls_ok": 707, "chat_tokens_per_s": 0.0, "rss_mb": 819, "vram_mib": 4500, "errors_seen": ["tool HTTP 400 {\"error\":{\"message\":\"Requested model 'qwen3-0.6b-gguf-Q4_K_M' was not found\",\"type\":\"invalid_request_error\",\"code\":\"model_not_found\"}}", "tool HTTP 400 {\"error\":{\"message\":\"Requested model 'qwen3-0.6b-gguf-Q4_K_M' was not found\",\"type\":\"invalid_request_error\",\"code\":\"model_not_found\"}}", "chat {\"message\": \"Requested model 'qwen3-0.6b-gguf-Q4_K_M' was not found\", \"type\": \"invalid_request_error\", \"code\": \"model_not_found\"}"]}
+STEP_DONE soak 11:48:41
+== 11:48:41 start ladder qwen4-35b-a3b-gguf-UD-IQ2_XXS q4mtpoff_s8_c2048 8 2048 1,2,4,8,16,32,64,100 1
+== q4mtpoff_s8_c2048
+{"level": 1, "rounds": 1, "total_tps": 65.8, "user_tps_p50": 67.6, "ttft_p50_s": 0.059, "ttft_p95_s": 0.059, "errors": 0, "requests": 1}
+{"level": 2, "rounds": 1, "total_tps": 97.8, "user_tps_p50": 52.1, "ttft_p50_s": 0.057, "ttft_p95_s": 0.24, "errors": 0, "requests": 2}
+{"level": 4, "rounds": 1, "total_tps": 80.0, "user_tps_p50": 21.7, "ttft_p50_s": 0.36, "ttft_p95_s": 0.502, "errors": 0, "requests": 4}
+{"level": 8, "rounds": 1, "total_tps": 115.5, "user_tps_p50": 15.9, "ttft_p50_s": 0.707, "ttft_p95_s": 1.166, "errors": 0, "requests": 8}
+{"level": 16, "rounds": 1, "total_tps": 82.0, "user_tps_p50": 11.5, "ttft_p50_s": 7.558, "ttft_p95_s": 12.539, "errors": 0, "requests": 16}
+{"level": 32, "rounds": 1, "total_tps": 80.4, "user_tps_p50": 10.6, "ttft_p50_s": 20.425, "ttft_p95_s": 37.298, "errors": 0, "requests": 32}
+{"level": 64, "rounds": 1, "total_tps": 78.5, "user_tps_p50": 9.9, "ttft_p50_s": 45.515, "ttft_p95_s": 86.456, "errors": 0, "requests": 64}
+{"level": 100, "rounds": 1, "total_tps": 74.7, "user_tps_p50": 9.3, "ttft_p50_s": 73.616, "ttft_p95_s": 144.866, "errors": 0, "requests": 100}
+{"vram_peak_mib": 12294}
+STEP_DONE ladder 11:54:45
+== 11:54:45 start ladder qwen4-35b-a3b-gguf-UD-IQ2_XXS q4mtpoff_s32_c2048 32 2048 1,2,4,8,16,32,64,100 1
+== q4mtpoff_s32_c2048
+{"level": 1, "rounds": 1, "total_tps": 65.8, "user_tps_p50": 67.6, "ttft_p50_s": 0.058, "ttft_p95_s": 0.058, "errors": 0, "requests": 1}
+{"level": 2, "rounds": 1, "total_tps": 97.8, "user_tps_p50": 53.5, "ttft_p50_s": 0.122, "ttft_p95_s": 0.301, "errors": 0, "requests": 2}
+{"level": 4, "rounds": 1, "total_tps": 79.3, "user_tps_p50": 21.0, "ttft_p50_s": 0.423, "ttft_p95_s": 0.564, "errors": 0, "requests": 4}
+{"level": 8, "rounds": 1, "total_tps": 115.8, "user_tps_p50": 16.0, "ttft_p50_s": 0.692, "ttft_p95_s": 1.15, "errors": 0, "requests": 8}
+{"level": 16, "rounds": 1, "total_tps": 102.2, "user_tps_p50": 7.4, "ttft_p50_s": 1.325, "ttft_p95_s": 2.612, "errors": 0, "requests": 16}
+{"level": 32, "rounds": 1, "total_tps": 110.9, "user_tps_p50": 4.2, "ttft_p50_s": 3.255, "ttft_p95_s": 7.085, "errors": 0, "requests": 32}
+{"level": 64, "rounds": 1, "total_tps": 84.8, "user_tps_p50": 2.9, "ttft_p50_s": 32.633, "ttft_p95_s": 55.44, "errors": 0, "requests": 64}
+{"level": 100, "rounds": 1, "total_tps": 83.8, "user_tps_p50": 2.9, "ttft_p50_s": 47.755, "ttft_p95_s": 101.616, "errors": 0, "requests": 100}
+{"vram_peak_mib": 15022}
+STEP_DONE ladder 12:00:07
+PIPELINE_DONE 12:00:07
+== 12:00:12 start fd2
+start {'fds': 55, 'eventfd': 13}
+tools_seq x150 {'fds': 205, 'eventfd': 163}
+chat_par_ns x160 {'fds': 365, 'eventfd': 323}
+chat_par_st x160 {'fds': 525, 'eventfd': 483}
+tools_par x160 {'fds': 685, 'eventfd': 643}
+STEP_DONE fd2 12:03:40
+== 12:03:40 start golden qwen4-35b-a3b-gguf-UD-IQ2_XXS q4mtpoff
+== q3 s1_seq vs s1_seq2
+8/8 SAME
+== q3 s1_seq vs s8_seq
+8/8 SAME
+== q3 s1_seq vs s8_par
+--
+5/8 SAME
+--
+== q4 s1_seq vs s1_seq2
+8/8 SAME
+== q4 s1_seq vs s8_seq
+8/8 SAME
+== q4 s1_seq vs s8_par
+8/8 SAME
+--
+== q4mtpoff s1_seq vs s1_seq2
+8/8 SAME
+== q4mtpoff s1_seq vs s8_seq
+8/8 SAME
+== q4mtpoff s1_seq vs s8_par
+--
+4/8 SAME
+STEP_DONE golden 12:05:29
+PIPELINE_DONE 12:05:29
+== 12:05:42 start fd3 8
+start 13
+plain              x50 eventfd=63
+temperature 0      x50 eventfd=113
+temperature 0.7    x50 eventfd=163
+seed               x50 eventfd=213
+seed per request   x50 eventfd=263
+stream             x50 eventfd=313
+STEP_DONE fd3 12:06:06
+== 12:06:06 start fd3 1
+start 13
+plain              x50 eventfd=63
+temperature 0      x50 eventfd=113
+temperature 0.7    x50 eventfd=163
+seed               x50 eventfd=213
+seed per request   x50 eventfd=263
+stream             x50 eventfd=313
+STEP_DONE fd3 12:06:30
+PIPELINE_DONE 12:06:30
+== 12:08:14 start fd4
+start eventfd=6
+default x50 eventfd=62
+close x50 eventfd=112
+ua x50 eventfd=162
+both x50 eventfd=212
+STEP_DONE fd4 12:08:33
+== 12:09:22 start soak 45 soak_mixed_ulimit65536
+ls: cannot access '/proc/97283/fd/456': No such file or directory
+ls: cannot access '/proc/97283/fd/342': No such file or directory
+ls: cannot access '/proc/97283/fd/568': No such file or directory
+ls: cannot access '/proc/97283/fd/896': No such file or directory
+ls: cannot access '/proc/97283/fd/1355': No such file or directory
+ls: cannot access '/proc/97283/fd/1695': No such file or directory
+ls: cannot access '/proc/97283/fd/1784': No such file or directory
+ls: cannot access '/proc/97283/fd/1799': No such file or directory
+ls: cannot access '/proc/97283/fd/2117': No such file or directory
+ls: cannot access '/proc/97283/fd/2325': No such file or directory
+ls: cannot access '/proc/97283/fd/2415': No such file or directory
+ls: cannot access '/proc/97283/fd/2959': No such file or directory
+ls: cannot access '/proc/97283/fd/3041': No such file or directory
+ls: cannot access '/proc/97283/fd/3082': No such file or directory
+ls: cannot access '/proc/97283/fd/3125': No such file or directory
+ls: cannot access '/proc/97283/fd/3432': No such file or directory
+{"minute": 45.0, "chat": {"done": 950, "errors": 0}, "tool": {"done": 2712, "errors": 0}, "embed": {"done": 828620, "errors": 0}, "tool_calls_ok": 2712, "chat_tokens_per_s": 51.4, "rss_mb": 988, "vram_mib": 4564, "errors_seen": []}
+{"minute": 45.5, "chat": {"done": 955, "errors": 0}, "tool": {"done": 2715, "errors": 0}, "embed": {"done": 828620, "errors": 0}, "tool_calls_ok": 2715, "chat_tokens_per_s": 29.1, "rss_mb": 977, "vram_mib": 4564, "errors_seen": []}
+{"final": {"chat": {"done": 955, "errors": 0}, "tool": {"done": 2715, "errors": 0}, "embed": {"done": 828620, "errors": 0}, "tokens": 130116, "tool_calls_ok": 2715}, "first_errors": []}
+STEP_DONE soak 12:55:08
+PIPELINE_DONE 12:55:08

@@ -1,0 +1,3 @@
+2026-12-07T09:59:32.591829Z  INFO 🧩 [Llama-Engine] Backends loaded; GPU offload available
+║   • llama.cpp       : n_gpu_layers = -1 | n_cpu_moe = 0 | n_ctx = 16384 | KV Kv16 | offload_kqv = 1 | op_offload = 1
+║   • Reason         : User setting: planner bypassed: n_gpu_layers -1 n_cpu_moe 0 offload_kqv 1 -> estimate VRAM 11.59 of usable 18.73 GB

@@ -1,0 +1,88 @@
+Exception in thread Thread-3 (user):
+Exception in thread Thread-6 (user):
+Exception in thread Thread-9 (user):
+Exception in thread Thread-12 (user):
+Traceback (most recent call last):
+Traceback (most recent call last):
+Traceback (most recent call last):
+Traceback (most recent call last):
+Exception in thread Thread-15 (user):
+Traceback (most recent call last):
+  File "/usr/lib/python3.13/threading.py", line 1043, in _bootstrap_inner
+    self.run()
+    ~~~~~~~~^^
+  File "/usr/lib/python3.13/threading.py", line 994, in run
+    self._target(*self._args, **self._kwargs)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/Aryan/r115/scripts/soak115.py", line 44, in user
+    kind = KINDS[u % 3]
+           ~~~~~^^^^^^^
+IndexError: tuple index out of range
+  File "/usr/lib/python3.13/threading.py", line 1043, in _bootstrap_inner
+    self.run()
+    ~~~~~~~~^^
+  File "/usr/lib/python3.13/threading.py", line 1043, in _bootstrap_inner
+    self.run()
+    ~~~~~~~~^^
+  File "/usr/lib/python3.13/threading.py", line 994, in run
+    self._target(*self._args, **self._kwargs)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.13/threading.py", line 1043, in _bootstrap_inner
+    self.run()
+    ~~~~~~~~^^
+  File "/usr/lib/python3.13/threading.py", line 994, in run
+    self._target(*self._args, **self._kwargs)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/Aryan/r115/scripts/soak115.py", line 44, in user
+    kind = KINDS[u % 3]
+           ~~~~~^^^^^^^
+  File "/home/Aryan/r115/scripts/soak115.py", line 44, in user
+    kind = KINDS[u % 3]
+           ~~~~~^^^^^^^
+IndexError: tuple index out of range
+  File "/usr/lib/python3.13/threading.py", line 1043, in _bootstrap_inner
+    self.run()
+    ~~~~~~~~^^
+  File "/usr/lib/python3.13/threading.py", line 994, in run
+    self._target(*self._args, **self._kwargs)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+IndexError: tuple index out of range
+  File "/usr/lib/python3.13/threading.py", line 994, in run
+    self._target(*self._args, **self._kwargs)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/Aryan/r115/scripts/soak115.py", line 44, in user
+    kind = KINDS[u % 3]
+           ~~~~~^^^^^^^
+  File "/home/Aryan/r115/scripts/soak115.py", line 44, in user
+    kind = KINDS[u % 3]
+           ~~~~~^^^^^^^
+IndexError: tuple index out of range
+IndexError: tuple index out of range
+{"minute": 0.5, "chat": {"done": 12, "errors": 0}, "tool": {"done": 37, "errors": 0}, "tool_calls_ok": 37, "chat_tokens_per_s": 48.0, "rss_mb": 787, "vram_mib": 4494, "errors_seen": []}
+{"minute": 1.0, "chat": {"done": 23, "errors": 0}, "tool": {"done": 75, "errors": 0}, "tool_calls_ok": 75, "chat_tokens_per_s": 58.5, "rss_mb": 788, "vram_mib": 4494, "errors_seen": []}
+{"minute": 1.5, "chat": {"done": 38, "errors": 0}, "tool": {"done": 114, "errors": 0}, "tool_calls_ok": 114, "chat_tokens_per_s": 60.5, "rss_mb": 788, "vram_mib": 4494, "errors_seen": []}
+{"minute": 2.0, "chat": {"done": 51, "errors": 0}, "tool": {"done": 152, "errors": 0}, "tool_calls_ok": 152, "chat_tokens_per_s": 62.5, "rss_mb": 788, "vram_mib": 4494, "errors_seen": []}
+{"minute": 2.5, "chat": {"done": 64, "errors": 0}, "tool": {"done": 190, "errors": 0}, "tool_calls_ok": 190, "chat_tokens_per_s": 56.3, "rss_mb": 787, "vram_mib": 4500, "errors_seen": []}
+{"minute": 3.0, "chat": {"done": 80, "errors": 0}, "tool": {"done": 226, "errors": 0}, "tool_calls_ok": 226, "chat_tokens_per_s": 63.5, "rss_mb": 788, "vram_mib": 4500, "errors_seen": []}
+{"minute": 3.5, "chat": {"done": 92, "errors": 0}, "tool": {"done": 259, "errors": 0}, "tool_calls_ok": 259, "chat_tokens_per_s": 55.9, "rss_mb": 782, "vram_mib": 4500, "errors_seen": []}
+{"minute": 4.0, "chat": {"done": 104, "errors": 0}, "tool": {"done": 293, "errors": 0}, "tool_calls_ok": 293, "chat_tokens_per_s": 52.7, "rss_mb": 781, "vram_mib": 4500, "errors_seen": []}
+{"minute": 4.5, "chat": {"done": 118, "errors": 0}, "tool": {"done": 326, "errors": 0}, "tool_calls_ok": 326, "chat_tokens_per_s": 54.6, "rss_mb": 789, "vram_mib": 4500, "errors_seen": []}
+{"minute": 5.0, "chat": {"done": 128, "errors": 0}, "tool": {"done": 359, "errors": 0}, "tool_calls_ok": 359, "chat_tokens_per_s": 42.0, "rss_mb": 789, "vram_mib": 4500, "errors_seen": []}
+{"minute": 5.5, "chat": {"done": 142, "errors": 0}, "tool": {"done": 395, "errors": 0}, "tool_calls_ok": 395, "chat_tokens_per_s": 59.6, "rss_mb": 784, "vram_mib": 4500, "errors_seen": []}
+{"minute": 6.0, "chat": {"done": 154, "errors": 0}, "tool": {"done": 429, "errors": 0}, "tool_calls_ok": 429, "chat_tokens_per_s": 51.1, "rss_mb": 786, "vram_mib": 4500, "errors_seen": []}
+{"minute": 6.5, "chat": {"done": 167, "errors": 0}, "tool": {"done": 464, "errors": 0}, "tool_calls_ok": 464, "chat_tokens_per_s": 55.0, "rss_mb": 786, "vram_mib": 4500, "errors_seen": []}
+{"minute": 7.0, "chat": {"done": 177, "errors": 0}, "tool": {"done": 496, "errors": 0}, "tool_calls_ok": 496, "chat_tokens_per_s": 51.0, "rss_mb": 793, "vram_mib": 4500, "errors_seen": []}
+{"minute": 7.5, "chat": {"done": 188, "errors": 0}, "tool": {"done": 529, "errors": 0}, "tool_calls_ok": 529, "chat_tokens_per_s": 53.4, "rss_mb": 791, "vram_mib": 4500, "errors_seen": []}
+{"minute": 8.0, "chat": {"done": 201, "errors": 0}, "tool": {"done": 563, "errors": 0}, "tool_calls_ok": 563, "chat_tokens_per_s": 53.8, "rss_mb": 801, "vram_mib": 4500, "errors_seen": []}
+{"minute": 8.5, "chat": {"done": 215, "errors": 0}, "tool": {"done": 596, "errors": 0}, "tool_calls_ok": 596, "chat_tokens_per_s": 47.8, "rss_mb": 801, "vram_mib": 4500, "errors_seen": []}
+{"minute": 9.0, "chat": {"done": 227, "errors": 0}, "tool": {"done": 632, "errors": 0}, "tool_calls_ok": 632, "chat_tokens_per_s": 55.7, "rss_mb": 797, "vram_mib": 4500, "errors_seen": []}
+{"minute": 9.5, "chat": {"done": 241, "errors": 0}, "tool": {"done": 665, "errors": 0}, "tool_calls_ok": 665, "chat_tokens_per_s": 52.7, "rss_mb": 805, "vram_mib": 4500, "errors_seen": []}
+{"minute": 10.0, "chat": {"done": 253, "errors": 0}, "tool": {"done": 699, "errors": 0}, "tool_calls_ok": 699, "chat_tokens_per_s": 45.6, "rss_mb": 797, "vram_mib": 4500, "errors_seen": []}
+{"minute": 10.5, "chat": {"done": 261, "errors": 44}, "tool": {"done": 707, "errors": 39}, "tool_calls_ok": 707, "chat_tokens_per_s": 34.3, "rss_mb": 819, "vram_mib": 4500, "errors_seen": ["tool HTTP 400 {\"error\":{\"message\":\"Requested model 'qwen3-0.6b-gguf-Q4_K_M' was not found\",\"type\":\"invalid_request_error\",\"code\":\"model_not_found\"}}", "tool HTTP 400 {\"error\":{\"message\":\"Requested model 'qwen3-0.6b-gguf-Q4_K_M' was not found\",\"type\":\"invalid_request_error\",\"code\":\"model_not_found\"}}", "chat {\"message\": \"Requested model 'qwen3-0.6b-gguf-Q4_K_M' was not found\", \"type\": \"invalid_request_error\", \"code\": \"model_not_found\"}"]}
+{"minute": 11.0, "chat": {"done": 261, "errors": 93}, "tool": {"done": 707, "errors": 80}, "tool_calls_ok": 707, "chat_tokens_per_s": 0.0, "rss_mb": 819, "vram_mib": 4500, "errors_seen": ["tool HTTP 400 {\"error\":{\"message\":\"Requested model 'qwen3-0.6b-gguf-Q4_K_M' was not found\",\"type\":\"invalid_request_error\",\"code\":\"model_not_found\"}}", "tool HTTP 400 {\"error\":{\"message\":\"Requested model 'qwen3-0.6b-gguf-Q4_K_M' was not found\",\"type\":\"invalid_request_error\",\"code\":\"model_not_found\"}}", "chat {\"message\": \"Requested model 'qwen3-0.6b-gguf-Q4_K_M' was not found\", \"type\": \"invalid_request_error\", \"code\": \"model_not_found\"}"]}
+{"minute": 11.5, "chat": {"done": 261, "errors": 144}, "tool": {"done": 707, "errors": 119}, "tool_calls_ok": 707, "chat_tokens_per_s": 0.0, "rss_mb": 819, "vram_mib": 4500, "errors_seen": ["tool HTTP 400 {\"error\":{\"message\":\"Requested model 'qwen3-0.6b-gguf-Q4_K_M' was not found\",\"type\":\"invalid_request_error\",\"code\":\"model_not_found\"}}", "tool HTTP 400 {\"error\":{\"message\":\"Requested model 'qwen3-0.6b-gguf-Q4_K_M' was not found\",\"type\":\"invalid_request_error\",\"code\":\"model_not_found\"}}", "chat {\"message\": \"Requested model 'qwen3-0.6b-gguf-Q4_K_M' was not found\", \"type\": \"invalid_request_error\", \"code\": \"model_not_found\"}"]}
+{"minute": 12.0, "chat": {"done": 261, "errors": 193}, "tool": {"done": 707, "errors": 160}, "tool_calls_ok": 707, "chat_tokens_per_s": 0.0, "rss_mb": 819, "vram_mib": 4500, "errors_seen": ["tool HTTP 400 {\"error\":{\"message\":\"Requested model 'qwen3-0.6b-gguf-Q4_K_M' was not found\",\"type\":\"invalid_request_error\",\"code\":\"model_not_found\"}}", "tool HTTP 400 {\"error\":{\"message\":\"Requested model 'qwen3-0.6b-gguf-Q4_K_M' was not found\",\"type\":\"invalid_request_error\",\"code\":\"model_not_found\"}}", "chat {\"message\": \"Requested model 'qwen3-0.6b-gguf-Q4_K_M' was not found\", \"type\": \"invalid_request_error\", \"code\": \"model_not_found\"}"]}
+{"minute": 12.5, "chat": {"done": 261, "errors": 242}, "tool": {"done": 707, "errors": 201}, "tool_calls_ok": 707, "chat_tokens_per_s": 0.0, "rss_mb": 819, "vram_mib": 4500, "errors_seen": ["tool HTTP 400 {\"error\":{\"message\":\"Requested model 'qwen3-0.6b-gguf-Q4_K_M' was not found\",\"type\":\"invalid_request_error\",\"code\":\"model_not_found\"}}", "tool HTTP 400 {\"error\":{\"message\":\"Requested model 'qwen3-0.6b-gguf-Q4_K_M' was not found\",\"type\":\"invalid_request_error\",\"code\":\"model_not_found\"}}", "chat {\"message\": \"Requested model 'qwen3-0.6b-gguf-Q4_K_M' was not found\", \"type\": \"invalid_request_error\", \"code\": \"model_not_found\"}"]}
+{"minute": 13.0, "chat": {"done": 261, "errors": 290}, "tool": {"done": 707, "errors": 243}, "tool_calls_ok": 707, "chat_tokens_per_s": 0.0, "rss_mb": 819, "vram_mib": 4500, "errors_seen": ["tool HTTP 400 {\"error\":{\"message\":\"Requested model 'qwen3-0.6b-gguf-Q4_K_M' was not found\",\"type\":\"invalid_request_error\",\"code\":\"model_not_found\"}}", "tool HTTP 400 {\"error\":{\"message\":\"Requested model 'qwen3-0.6b-gguf-Q4_K_M' was not found\",\"type\":\"invalid_request_error\",\"code\":\"model_not_found\"}}", "chat {\"message\": \"Requested model 'qwen3-0.6b-gguf-Q4_K_M' was not found\", \"type\": \"invalid_request_error\", \"code\": \"model_not_found\"}"]}
+{"minute": 13.5, "chat": {"done": 262, "errors": 325}, "tool": {"done": 707, "errors": 271}, "tool_calls_ok": 707, "chat_tokens_per_s": 5.1, "rss_mb": 819, "vram_mib": 4500, "errors_seen": ["tool HTTP 400 {\"error\":{\"message\":\"Requested model 'qwen3-0.6b-gguf-Q4_K_M' was not found\",\"type\":\"invalid_request_error\",\"code\":\"model_not_found\"}}", "tool HTTP 400 {\"error\":{\"message\":\"Requested model 'qwen3-0.6b-gguf-Q4_K_M' was not found\",\"type\":\"invalid_request_error\",\"code\":\"model_not_found\"}}", "chat {\"message\": \"Requested model 'qwen3-0.6b-gguf-Q4_K_M' was not found\", \"type\": \"invalid_request_error\", \"code\": \"model_not_found\"}"]}
+{"minute": 14.0, "chat": {"done": 262, "errors": 359}, "tool": {"done": 707, "errors": 297}, "tool_calls_ok": 707, "chat_tokens_per_s": 0.0, "rss_mb": 819, "vram_mib": 4500, "errors_seen": ["tool HTTP 400 {\"error\":{\"message\":\"Requested model 'qwen3-0.6b-gguf-Q4_K_M' was not found\",\"type\":\"invalid_request_error\",\"code\":\"model_not_found\"}}", "tool HTTP 400 {\"error\":{\"message\":\"Requested model 'qwen3-0.6b-gguf-Q4_K_M' was not found\",\"type\":\"invalid_request_error\",\"code\":\"model_not_found\"}}", "chat {\"message\": \"Requested model 'qwen3-0.6b-gguf-Q4_K_M' was not found\", \"type\": \"invalid_request_error\", \"code\": \"model_not_found\"}"]}

@@ -1,0 +1,80 @@
+   Compiling cluaiz-core v0.2.0 (/home/Aryan/r104/src/engine/core)
+   Compiling ort-sys v2.0.0-rc.15
+   Compiling llama-engine v0.2.0 (/home/Aryan/r104/src/engine/llama)
+   Compiling ort v2.0.0-rc.15
+   Compiling cluaiz-hw v0.2.0 (/home/Aryan/r104/src/engine/hardware)
+   Compiling cluaiz-media v0.2.0 (/home/Aryan/r104/src/engine/media)
+   Compiling cluaiz-security v0.2.0 (/home/Aryan/r104/src/security)
+   Compiling cluaiz-models v0.2.0 (/home/Aryan/r104/src/engine/models)
+   Compiling onnx-engine v0.2.0 (/home/Aryan/r104/src/engine/onnx)
+   Compiling cluaiz-plan v0.2.0 (/home/Aryan/r104/src/engine/plan)
+   Compiling cluaiz-agents v0.2.0 (/home/Aryan/r104/src/agents)
+warning: llama-engine@0.2.0: 🔩 Found local cached llama.cpp at "/home/Aryan/r104/src/engine/llama/llama.cpp"
+warning: llama-engine@0.2.0: In file included from /home/Aryan/r104/src/engine/llama/llama.cpp/common/jinja/parser.h:4,
+warning: llama-engine@0.2.0:                  from /home/Aryan/r104/src/engine/llama/llama.cpp/common/chat.h:7,
+warning: llama-engine@0.2.0:                  from src/ffi/chat_bridge.cpp:4:
+warning: llama-engine@0.2.0: /home/Aryan/r104/src/engine/llama/llama.cpp/common/jinja/runtime.h:797:20: warning: 'std::string jinja::render_string_parts(const value_string&)' defined but not used [-Wunused-function]
+warning: llama-engine@0.2.0:   797 | static std::string render_string_parts(const value_string & parts) {
+warning: llama-engine@0.2.0:       |                    ^~~~~~~~~~~~~~~~~~~
+warning: llama-engine@0.2.0: In file included from /home/Aryan/r104/src/engine/llama/llama.cpp/common/jinja/parser.h:3:
+warning: llama-engine@0.2.0: /home/Aryan/r104/src/engine/llama/llama.cpp/common/jinja/lexer.h:49:20: warning: 'std::string jinja::type_to_string(token::type)' defined but not used [-Wunused-function]
+warning: llama-engine@0.2.0:    49 | static std::string type_to_string(token::type t) {
+warning: llama-engine@0.2.0:       |                    ^~~~~~~~~~~~~~
+warning: llama-engine@0.2.0: 🧿 [Llama-Engine] Industrial CMake Build Complete.
+   Compiling cluaiz-runtime v0.2.0 (/home/Aryan/r104/src/engine/runtime)
+   Compiling cluaiz-api v0.2.0 (/home/Aryan/r104/src/api)
+   Compiling cluaiz-automation-host v0.2.0 (/home/Aryan/r104/src/automation/host)
+   Compiling cmd v0.2.0 (/home/Aryan/r104/src/cmd)
+warning: variable does not need to be mutable
+   --> cmd/src/core/bootstrapper.rs:101:17
+    |
+101 |             let mut res = std::fs::copy(src, dest);
+    |                 ----^^^
+    |                 |
+    |                 help: remove this `mut`
+    |
+    = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `e`
+   --> cmd/src/core/bootstrapper.rs:102:24
+    |
+102 |             if let Err(ref e) = res {
+    |                        ^^^^^ help: if this is intentional, prefix it with an underscore: `_e`
+    |
+    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: `cmd` (bin "cluaiz") generated 2 warnings (run `cargo fix --bin "cluaiz" -p cmd` to apply 2 suggestions)
+warning: unused dependency `winres`
+  --> cmd/Cargo.toml:55:1
+   |
+55 | winres = "0.1"
+   | ^^^^^^^^^^^^^^
+   |
+   = note: `cargo::unused_dependencies` is set to `warn` by default
+help: consider removing the dependency on `winres`
+warning: `cmd` (manifest) generated 1 warning
+    Finished `release` profile [optimized] target(s) in 6m 01s
+	Command being timed: "cargo build -p cmd --release"
+	User time (seconds): 1472.80
+	System time (seconds): 24.14
+	Percent of CPU this job got: 413%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 6:02.00
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 3704500
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 11184
+	Minor (reclaiming a frame) page faults: 2777245
+	Voluntary context switches: 33501
+	Involuntary context switches: 38502
+	Swaps: 0
+	File system inputs: 3415424
+	File system outputs: 2167288
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
+exit 0

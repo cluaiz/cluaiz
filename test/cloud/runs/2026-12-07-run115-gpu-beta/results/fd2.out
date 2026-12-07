@@ -1,0 +1,5 @@
+start {'fds': 55, 'eventfd': 13}
+tools_seq x150 {'fds': 205, 'eventfd': 163}
+chat_par_ns x160 {'fds': 365, 'eventfd': 323}
+chat_par_st x160 {'fds': 525, 'eventfd': 483}
+tools_par x160 {'fds': 685, 'eventfd': 643}

@@ -1,0 +1,9 @@
+start fds=30 eventfd=6
+after +100 embeddings (sequential) fds=53 eventfd=11
+after +400 embeddings (sequential) fds=53 eventfd=11
+after +500 embeddings (sequential) fds=53 eventfd=11
+after +1000 embeddings (sequential) fds=53 eventfd=11
+after +2000 embeddings (sequential) fds=53 eventfd=11
+after +200 chat fds=57 eventfd=15
+after +2000 embeddings (8 parallel clients), read by hand before stop: fds=57 eventfd=15
+after +2000 embeddings (8 parallel clients) fds=0 eventfd=0
