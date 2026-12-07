@@ -25,7 +25,7 @@ the same list as OpenRPC: [`docs/api/cep/openrpc.json`](../docs/api/cep/openrpc.
 | `envelope.rs` | JSON-RPC 2.0 parsing and responses: by-name params only, the `params._meta` split, batch and depth limits |
 | `error.rs` | `CepError`, the standard codes, server codes -32001..-32010 with a stable `data.type` |
 | `registry.rs` | `Registry<Ctx>`, `Meta`, `Call`. A method's params type is its schema (schemars). Bad names, duplicates and missing examples panic at start. |
-| `principal.rs` | `Principal`, `Scope` (read / write / exec / admin), roots, the owner |
+| `principal.rs` | `Principal`, `Scope` (read / write / exec / admin), roots, the owner, and `groups`: the CEP method groups (the part of a method name before the dot) a principal may call, `None` for all. An API key's `groups` setting fills it; `dispatch.rs` refuses a method outside them with `forbidden`, and `discover.rs` leaves it out of `rpc.discover` |
 | `approval.rs` | Approvals bound to principal + method + params hash, used once, with expiry; waiters for the chat agent loop |
 | `task.rs` | Tasks for long work: working / completed / failed / cancelled, progress, an events cursor, per-principal limit |
 | `discover.rs` | The OpenRPC document, filtered to what the caller may call |
@@ -61,6 +61,7 @@ Rules for every method:
 | The protocol crate knows nothing about HTTP, models or Engine state | one method set serves HTTP, the C ABI and MCP; the crate's tests need no CUDA build | protocol code inside `api` |
 | A method's params type is its schema (schemars), with `deny_unknown_fields` | the schema in `rpc.discover` cannot drift from the code, and a misspelled field is an error, not ignored | hand-written schemas |
 | Approvals bound to principal + method + params hash, used once, with expiry | an approval for one call cannot be replayed for another (`test_an_approval_fits_one_call_once`) | approve a method for a time |
+| A key's `groups` limit is checked in `dispatch.rs` after the scope check, and `rpc.discover` lists only allowed groups | scopes say what kind of action (read, write); groups say which part of the Engine (`models`, `sessions`), so an owner can give a key chat access without file access (`groups_limit_which_methods_a_principal_calls`) | a list of single method names per key (long, and breaks when a method is added) |
 | Bad names, duplicates and missing examples panic at start | a broken registry is found when the Engine starts, not by a client | warn and continue |
 | A panic inside a method becomes error `-32603` | one broken method must not drop the connection (`dispatch.rs`) | let it propagate |
 | Events also go into a bounded ring with a `seq`, read by cursor (`system.events`) | a client outside the process (the App) sees a load the CLI or a chat started; the cursor lets it page and long-poll without missing what came in between | a server-sent event stream per client (a second transport beside JSON-RPC, and it loses what came while the client was away) |
@@ -82,7 +83,7 @@ Tests: `test_an_approval_fits_one_call_once`, `test_one_approval_may_stay_open_l
 `test_names`, `test_suggestions_and_schema`, `test_task_lifecycle_and_owner`, `test_cancel_failure_and_limit`,
 `test_single_notification_and_batch`, `test_params_errors_show_the_path_and_example`,
 `test_scope_roots_and_approval_round_trip`, `test_tasks_panics_and_discovery_document`,
-`test_one_approval_covers_every_path_of_the_call`, and the event tests above.
+`test_one_approval_covers_every_path_of_the_call`, `groups_limit_which_methods_a_principal_calls` (added 2026-12-07, run in the key security work), and the event tests above.
 
 End to end over HTTP, MCP and the C ABI: `test/cep/` (see [`test/README.md`](../test/README.md)).
 
