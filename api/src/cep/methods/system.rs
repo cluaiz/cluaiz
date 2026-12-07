@@ -159,11 +159,11 @@ pub fn register(registry: &mut Registry<CallCtx>) {
             json!({"model_info":{"model_id":"bonsai-27b-gguf-q1_0","architecture":"qwen35","context_window":262144,"total_layers":64,
                                  "model_size_gb":3.54,"inputs":[{"type":"text","available":true}],"outputs":["text"]},
                    "execution_plan":{"context_window":4096,"context_reason":"Auto: floor 4096 tokens, KV Kv8; model does not fit on one device",
-                                     "gpu_layers":16,"n_gpu_layers":17,"batch_size":512,"kv_cache_type":"Kv8",
+                                     "gpu_layers":16,"n_gpu_layers":17,"batch_size":512,"kv_cache_type":"kv8",
                                      "kv_cache_location":"vram + ram (next to each layer)",
                                      "decision_reason":"GPU + RAM split: 16 / 64 blocks + output head on GPU (1.57 GB), 48 blocks in RAM",
                                      "model_memory_breakdown":{"vram_gb":1.57,"ram_gb":2.96,"kv_cache_vram_gb":0.13,"kv_cache_ram_gb":0.4}},
-                   "active_user_settings":{"flash_attention":"Auto","kv_cache_quantization":"Auto"},
+                   "active_user_settings":{"flash_attention":"auto","kv_cache_quantization":"auto"},
                    "hardware_info":{},"candidates":[]}),
         ),
         |ctx: CallCtx, call: Call, payload: PlanRequest| async move {

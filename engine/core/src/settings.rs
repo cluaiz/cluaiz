@@ -8,13 +8,11 @@ use crate::env::EnvironmentManager;
 use crate::media::MediaSettings;
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Default)]
+#[serde(rename_all = "lowercase")]
 pub enum FeatureState {
-    #[serde(alias = "on")]
     On,
-    #[serde(alias = "off")]
     Off,
     #[default]
-    #[serde(alias = "auto")]
     Auto,
 }
 
@@ -34,15 +32,12 @@ impl FeatureState {
 }
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Default)]
+#[serde(rename_all = "lowercase")]
 pub enum KvCacheQuantization {
     #[default]
-    #[serde(rename = "Auto", alias = "auto")]
     Auto,
-    #[serde(rename = "Kv16", alias = "kv16")]
     Kv16,
-    #[serde(rename = "Kv8", alias = "kv8")]
     Kv8,
-    #[serde(rename = "Kv4", alias = "kv4")]
     Kv4,
 }
 
@@ -84,19 +79,14 @@ impl KvCacheQuantization {
 /// freeing at least 5 / 10 / 25 / 50% of the context each time; Auto frees what is needed, sized by
 /// whether the model's KV cache can shift.
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Default)]
+#[serde(rename_all = "lowercase")]
 pub enum ContextShiftingMode {
     #[default]
-    #[serde(rename = "Auto", alias = "auto")]
     Auto,
-    #[serde(rename = "Off", alias = "off")]
     Off,
-    #[serde(rename = "Minimal", alias = "minimal")]
     Minimal,
-    #[serde(rename = "Standard", alias = "standard", alias = "on", alias = "On")]
     Standard,
-    #[serde(rename = "Aggressive", alias = "aggressive")]
     Aggressive,
-    #[serde(rename = "Extreme", alias = "extreme")]
     Extreme,
 }
 
@@ -130,7 +120,7 @@ pub struct OptimizationControl {
     #[serde(default)]
     pub use_mmap: Option<bool>,
     /// Direct context window override in tokens. None = dynamic auto derivation, Some(4096) = exact 4096 tokens, Some(0) = max native context.
-    #[serde(default, alias = "custom_n_ctx", alias = "n_ctx")]
+    #[serde(default)]
     pub custom_context_window: Option<u32>,
     /// llama.cpp `--n-cpu-moe`: experts of the first N blocks stay in RAM. None = planner decides.
     #[serde(default)]
@@ -492,49 +482,18 @@ impl OptimizationControl {
     }
 
     /// Applies a partial update (only the keys a client changed) on top of these settings.
-    /// Keys may use a field's serde alias; the patch value then replaces the saved one.
     pub fn merged_with(&self, patch: &serde_json::Value) -> Result<Self, String> {
         let patch = patch.as_object().ok_or("settings update must be a JSON object")?;
         let mut merged = serde_json::to_value(self).map_err(|e| e.to_string())?;
         // Only settings that exist: an unknown key is a typo or a removed setting, never silently ignored
-        let known = Self::default().merged_keys_with_aliases();
-        if let Some(unknown) = patch.keys().find(|k| !known.contains(&k.as_str())) {
+        if let Some(unknown) = patch.keys().find(|k| !OPTIMIZATION_FIELDS.contains(&k.as_str())) {
             return Err(format!("unknown setting `{}`", unknown));
         }
         let fields = merged.as_object_mut().ok_or("settings are not a JSON object")?;
         for (key, value) in patch {
             fields.insert(key.clone(), value.clone());
         }
-        // An alias in the patch and the saved canonical key are the same field to serde ("duplicate
-        // field `x`"): drop the saved key named in that error and retry; serde decides, no alias list here.
-        for _ in 0..=patch.len() {
-            match serde_json::from_value::<Self>(merged.clone()) {
-                Ok(settings) => return Ok(settings),
-                Err(e) => {
-                    let msg = e.to_string();
-                    let duplicate = msg
-                        .strip_prefix("duplicate field `")
-                        .and_then(|rest| rest.split('`').next())
-                        .filter(|field| !patch.contains_key(*field))
-                        .map(str::to_string);
-                    let removed = match (duplicate, merged.as_object_mut()) {
-                        (Some(field), Some(fields)) => fields.remove(&field).is_some(),
-                        _ => false,
-                    };
-                    if !removed {
-                        return Err(msg);
-                    }
-                }
-            }
-        }
-        Err("settings update could not be applied".into())
-    }
-
-    /// Every key a settings update may use: the field names plus their serde aliases.
-    fn merged_keys_with_aliases(&self) -> Vec<&'static str> {
-        let mut keys: Vec<&'static str> = OPTIMIZATION_FIELDS.to_vec();
-        keys.extend_from_slice(&["custom_n_ctx", "n_ctx"]); // aliases of custom_context_window
-        keys
+        serde_json::from_value::<Self>(merged).map_err(|e| e.to_string())
     }
 
     /// (n_threads, n_threads_batch) like llama.cpp's CLI: physical cores, batch = generation threads.
@@ -595,7 +554,6 @@ impl Default for OptimizationControl {
 pub struct LlamaLoadParams {
     /// 0 = Auto, -1 = Max (native), N = exactly N tokens
     pub n_ctx: Option<i64>,
-    #[serde(alias = "ngl")]
     pub n_gpu_layers: Option<i32>,
     pub n_cpu_moe: Option<u32>,
     /// "auto", "f16", "q8_0", "q4_0"

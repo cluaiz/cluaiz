@@ -258,7 +258,7 @@ response: |
         "placement": "Hybrid",
         "n_gpu_layers": 11,
         "n_ctx": 6912,
-        "cache_type": "Kv8"
+        "cache_type": "kv8"
       },
       "timings": {
         "predicted_n": 1

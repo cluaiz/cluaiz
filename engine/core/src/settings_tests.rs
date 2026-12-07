@@ -187,7 +187,7 @@ fn field_list_matches_the_struct() {
     );
     // an old settings.json that still has removed keys loads (they are dropped on the next save)
     let old: OptimizationControl = serde_json::from_value(
-        serde_json::json!({ "speculative_decoding": "On", "think_mode": "On" }),
+        serde_json::json!({ "speculative_decoding": "on", "think_mode": "on" }),
     )
     .unwrap();
     assert_eq!(old.think_mode, FeatureState::On);
@@ -215,9 +215,9 @@ fn partial_update_keeps_other_settings() {
     assert_eq!(updated.flash_attention, FeatureState::On);
     assert_eq!(updated.custom_vram_buffer_gb, Some(0.5));
 
-    // a key given by its alias replaces the saved field
+    // the context window by its one name
     let updated = saved
-        .merged_with(&serde_json::json!({ "n_ctx": 8192 }))
+        .merged_with(&serde_json::json!({ "custom_context_window": 8192 }))
         .unwrap();
     assert_eq!(updated.context_setting(), ContextSetting::Custom(8192));
 
@@ -226,10 +226,10 @@ fn partial_update_keeps_other_settings() {
         .merged_with(&serde_json::json!({ "think_mode": "sometimes" }))
         .is_err());
     assert!(saved
-        .merged_with(&serde_json::json!({ "speculative_decoding": "On" }))
+        .merged_with(&serde_json::json!({ "speculative_decoding": "on" }))
         .is_err());
     assert!(saved
-        .merged_with(&serde_json::json!({ "flash_atention": "On" }))
+        .merged_with(&serde_json::json!({ "flash_atention": "on" }))
         .is_err());
     assert!(saved
         .merged_with(&serde_json::json!(["think_mode"]))
@@ -239,7 +239,7 @@ fn partial_update_keeps_other_settings() {
 #[test]
 fn request_llama_params_override_settings() {
     let p: LlamaLoadParams = serde_json::from_str(
-        r#"{"n_ctx": 8192, "ngl": 20, "cache_type_k": "q8_0", "cache_type_v": "q8_0", "flash_attn": "on", "n_threads": 6}"#,
+        r#"{"n_ctx": 8192, "n_gpu_layers": 20, "cache_type_k": "q8_0", "cache_type_v": "q8_0", "flash_attn": "on", "n_threads": 6}"#,
     ).unwrap();
     let mut opt = OptimizationControl::default();
     p.apply_to(&mut opt).unwrap();
@@ -279,7 +279,7 @@ fn a_compressed_kv_never_moves_positions() {
 #[test]
 fn expert_prefetch_defaults_to_auto_and_is_a_load_setting() {
     // settings.json from before the setting existed loads as Auto (off until measured)
-    let old: OptimizationControl = serde_json::from_value(serde_json::json!({ "mtp": "On" })).unwrap();
+    let old: OptimizationControl = serde_json::from_value(serde_json::json!({ "mtp": "on" })).unwrap();
     assert_eq!(old.expert_prefetch, FeatureState::Auto);
     assert_eq!(OptimizationControl::default().expert_prefetch, FeatureState::Auto);
     let on = old.merged_with(&serde_json::json!({ "expert_prefetch": "on" })).unwrap();

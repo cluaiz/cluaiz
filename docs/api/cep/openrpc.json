@@ -12376,8 +12376,8 @@
             "name": "result",
             "value": {
               "active_user_settings": {
-                "flash_attention": "Auto",
-                "kv_cache_quantization": "Auto"
+                "flash_attention": "auto",
+                "kv_cache_quantization": "auto"
               },
               "candidates": [],
               "execution_plan": {
@@ -12387,7 +12387,7 @@
                 "decision_reason": "GPU + RAM split: 16 / 64 blocks + output head on GPU (1.57 GB), 48 blocks in RAM",
                 "gpu_layers": 16,
                 "kv_cache_location": "vram + ram (next to each layer)",
-                "kv_cache_type": "Kv8",
+                "kv_cache_type": "kv8",
                 "model_memory_breakdown": {
                   "kv_cache_ram_gb": 0.4,
                   "kv_cache_vram_gb": 0.13,
