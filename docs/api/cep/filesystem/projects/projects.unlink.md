@@ -1,5 +1,5 @@
 ---
-method: "projects.remove"
+method: "projects.unlink"
 transport: "POST /v1/cep"
 category: "filesystem"
 category_title: "Filesystem & Workspace"
@@ -21,7 +21,7 @@ request_payload: |
   {
     "id": 1,
     "jsonrpc": "2.0",
-    "method": "projects.remove",
+    "method": "projects.unlink",
     "params": {
       "id": "downloads-a1b2c3"
     }
@@ -42,6 +42,6 @@ errors:
     when: "No project with this id"
 ---
 
-# projects.remove
+# projects.unlink
 
 Takes a project out of the list without deleting any file: its `project.json` is renamed to `project.removed.json`. The folder and, for a linked project, the linked files stay.

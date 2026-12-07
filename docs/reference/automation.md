@@ -247,7 +247,7 @@ Called at `POST /v1/cep`, like the Engine's methods. [Methods](../automation/met
 | [`automations.save`](../automation/methods/automations.save.md) | write | Save an automation; owner confirms permissions |
 | [`automations.get`](../automation/methods/automations.get.md) | read | One automation |
 | [`automations.list`](../automation/methods/automations.list.md) | read | All automations with state and last run |
-| [`automations.remove`](../automation/methods/automations.remove.md) | write | Remove an automation |
+| [`automations.delete`](../automation/methods/automations.delete.md) | write | Remove an automation |
 | [`automations.enable`](../automation/methods/automations.enable.md) | write | Turn triggers on |
 | [`automations.disable`](../automation/methods/automations.disable.md) | write | Turn triggers off |
 | [`automations.run`](../automation/methods/automations.run.md) | exec | Start a run (a task); `dry_run`, `mocks` |

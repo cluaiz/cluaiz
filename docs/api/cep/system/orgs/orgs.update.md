@@ -1,5 +1,5 @@
 ---
-method: "orgs.set"
+method: "orgs.update"
 transport: "POST /v1/cep"
 category: "system"
 category_title: "System & Infrastructure"
@@ -36,7 +36,7 @@ request_payload: |
   {
     "id": 1,
     "jsonrpc": "2.0",
-    "method": "orgs.set",
+    "method": "orgs.update",
     "params": {
       "org_id": "org_acme",
       "rules": "Answer in English."
@@ -69,6 +69,6 @@ errors:
     when: "The caller is not an admin of the organisation"
 ---
 
-# orgs.set
+# orgs.update
 
 Changes an organisation's name or its rules (admins only). The rules are kept as `memory/orgs/<id>/AGENTS.md` and are replaced whole.

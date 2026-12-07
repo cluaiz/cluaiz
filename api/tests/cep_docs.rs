@@ -2,7 +2,9 @@
 //! docs and the code cannot drift. Each method has its own page,
 //! `docs/api/cep/<category>/<group>/<method>.md`: the block between the two `---` lines is
 //! generated (the payload data an app reads: params, request, response, errors), the text under it
-//! is written by hand and kept. `openrpc.json` and each category's `README.md` index are generated.
+//! is written by hand and kept. Each category's `README.md` index is generated. `openrpc.json` has one owner,
+//! `docs/api/cep/generate_openrpc.py`, which reads `rpc.discover` from a real server (this test's router has
+//! no automation host, so its list would miss the `automations.*` methods).
 //!
 //! Check (fails when a page is stale):  cargo test --release -p cluaiz-api --test cep_docs
 //! Write:                               CEP_DOCS_WRITE=1 cargo test --release -p cluaiz-api --test cep_docs
@@ -298,8 +300,6 @@ async fn test_cep_docs_match_the_registry() -> Result<()> {
     let write = std::env::var_os("CEP_DOCS_WRITE").is_some();
     let dir = docs_dir();
     let mut expected: Vec<(PathBuf, String)> = Vec::new();
-
-    expected.push((dir.join("openrpc.json"), serde_json::to_string_pretty(&discovery)? + "\n"));
     for (folder, title, groups) in CATEGORIES {
         let in_category: Vec<&Value> = methods
             .iter()

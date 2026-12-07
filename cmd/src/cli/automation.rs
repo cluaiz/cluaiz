@@ -338,7 +338,7 @@ pub async fn execute(command: AutomationCommand) -> Result<()> {
             print_triggers(&disabled["automation"]["triggers"]);
         }
         AutomationCommand::Remove { name } => {
-            let removed = cep("automations.remove", json!({ "name": name })).await?;
+            let removed = cep("automations.delete", json!({ "name": name })).await?;
             println!("removed {} and {} runs", removed["removed"].as_str().unwrap_or_default(), removed["runs_removed"]);
         }
         AutomationCommand::Draft { request, out, model, no_test } => {

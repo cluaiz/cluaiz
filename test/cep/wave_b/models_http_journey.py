@@ -107,10 +107,10 @@ def main():
         inspected = engine.cep("models.inspect", model=selected["id"])
         check("real GGUF header", bool(inspected["metadata"].get("general.architecture"))
               and len(inspected["tensors"]) > 0 and inspected["model"] == selected["id"])
-        for method in ("models.load", "models.inspect", "models.remove", "models.download"):
+        for method in ("models.load", "models.inspect", "models.delete", "models.download"):
             for model in ("../escape", "a/b", "a\\b", "a\0b"):
                 error(method, {"model": model}, -32602)
-        for method in ("models.load", "models.inspect", "models.remove"):
+        for method in ("models.load", "models.inspect", "models.delete"):
             error(method, {"model": "missing-" + uuid.uuid4().hex}, -32004)
         error("models.download", {"model": "registry-" + uuid.uuid4().hex}, -32007)
         error("models.inspect", {"model": selected["id"], "file": "../escape.gguf"}, -32602)
@@ -126,14 +126,14 @@ def main():
             check("loaded model reported", any(e["model_id"] == load_entry["id"] for e in active))
             report["load_ms"] = loaded["loaded_ms"]
             report["real_model_load_completed"] = True
-        result = engine.cep("models.remove", model=fixture_id)
+        result = engine.cep("models.delete", model=fixture_id)
         check("only disposable directory removed", result["model"] == fixture_id and not fixture.exists())
         check("registry removed", fixture_id not in json.loads(registry_path.read_text(encoding="utf-8"))["installed_models"])
         check("external model remains", Path(selected["local_dir"]).is_dir())
         if load_allowed:
             check("unrelated removal preserves loaded model", any(e["model_id"] == load_entry["id"]
                   for e in engine.cep("system.ps")["active_processes"]))
-            removed = engine.cep("models.remove", model=load_entry["id"])
+            removed = engine.cep("models.delete", model=load_entry["id"])
             check("loaded test package removed", removed["model"] == load_entry["id"]
                   and not Path(load_entry["local_dir"]).exists())
             check("loaded test package unloaded first", engine.cep("system.ps")["active_processes"] == [])

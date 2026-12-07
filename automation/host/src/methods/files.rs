@@ -1,4 +1,4 @@
-//! `automations.schema`, `automations.validate`, `automations.save`, `automations.get`, `automations.list`, `automations.remove`
+//! `automations.schema`, `automations.validate`, `automations.save`, `automations.get`, `automations.list`, `automations.delete`
 //! (docs/automation/methods/).
 
 use super::common::{self, given, owner_confirms, typed, FormatName, Given};

@@ -55,7 +55,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
         lifecycle::install,
     );
     registry.add(
-        "tools.remove",
+        "tools.uninstall",
         Meta::new(
             Scope::Write,
             "Remove an installed tool and update its registry",

@@ -54,7 +54,7 @@ command and subcommand at once; `cluaiz help <command> all` lists one command's.
 
 ### `cluaiz rm <model>`
 * Deletes a model's folder and its registry entry.
-* API: CEP `models.remove`.
+* API: CEP `models.delete`.
 
 ### `cluaiz model set-chat <id>` / `cluaiz model set-vector <id>`
 * Sets the default chat model or embedding model in `permission.json`. `/v1/embeddings` and
@@ -91,7 +91,7 @@ command and subcommand at once; `cluaiz help <command> all` lists one command's.
   `<provider>/<model>` in `run`, `agent -m`, `/v1/chat/completions`, `/v1/embeddings` and
   `/v1/audio/*`. See
   [Model providers](../engine/providers.md).
-* API: CEP `providers.set`, `providers.list`, `providers.models`, `providers.test`, `providers.remove`.
+* API: CEP `providers.set`, `providers.list`, `providers.models`, `providers.test`, `providers.delete`.
 
 ### `cluaiz permission [name value]`
 * Without arguments: shows the values. With a name: changes one (`telemetry`, `lazy-load`,
@@ -130,7 +130,7 @@ Skills, plugins and MCP servers share one command shape. Aliases: `i` (install),
 |---|---|---|
 | `cluaiz skill\|plugin\|mcp install <name>` | Download and install from the Cluaiz Tools registry | `tools.install` |
 | `cluaiz skill\|plugin\|mcp list` | Installed ones | `tools.list` |
-| `cluaiz skill\|plugin\|mcp remove <name>` | Remove one | `tools.remove` |
+| `cluaiz skill\|plugin\|mcp remove <name>` | Remove one | `tools.uninstall` |
 | `cluaiz skill\|plugin\|mcp cache …` | Cached files of a tool | `tools.cache`, `tools.clear_cache` |
 | `cluaiz skill\|plugin\|mcp config <name>` | View or change a tool's settings | `tools.get_settings`, `tools.set_settings` |
 | `cluaiz skill\|plugin\|mcp permission <name> [permission] [on\|off]` | Show a tool's permissions, or switch one on or off | `tools.get_settings`, `tools.set_settings` (`permissions`) |
@@ -175,7 +175,7 @@ hand. See the [Automation guide](../automation/guide.md) and the
 | `cluaiz automation rerun <run-id> --from <step>` | Run a failed run again from one step; the steps before it are not run again | `automations.rerun_from` |
 | `cluaiz automation logs <name>` (`--run <id>`) | The last runs of an automation, or one run's steps | `automations.runs`, `automations.run_get` |
 | `cluaiz automation enable\|disable <name>` | Turn an automation's triggers on or off; a disabled automation can still be run by hand | `automations.enable`, `automations.disable` |
-| `cluaiz automation remove <name>` | Remove an automation and its runs | `automations.remove` |
+| `cluaiz automation remove <name>` | Remove an automation and its runs | `automations.delete` |
 | `cluaiz automation draft "<request>"` | A model writes an automation from a description; it is checked and tested, not saved | `automations.draft` |
 | `cluaiz automation explain <automation>` | An automation in plain words (a saved automation's name, or an automation file) | `automations.explain` |
 | `cluaiz automation fix <run-id>` | A model reads a failed run and proposes a corrected automation; nothing is saved | `automations.fix` |

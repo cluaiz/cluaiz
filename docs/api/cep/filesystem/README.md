@@ -19,8 +19,8 @@
 | [`projects.link`](./projects/projects.link.md) | write | sync | A folder as a project: the project that already has it, else a new linked project |
 | [`projects.list`](./projects/projects.list.md) | read | sync | Projects of the workspace, newest change first |
 | [`projects.open`](./projects/projects.open.md) | write | sync | Records that a project was opened (the IDE's recent folders) and returns it |
-| [`projects.remove`](./projects/projects.remove.md) | write | sync | Takes a project out of the list; no file is deleted (its project.json is renamed) |
 | [`projects.set_groups`](./projects/projects.set_groups.md) | write | sync | Saves the Work page's groups (the whole list) |
+| [`projects.unlink`](./projects/projects.unlink.md) | write | sync | Takes a project out of the list; no file is deleted (its project.json is renamed) |
 | [`projects.update`](./projects/projects.update.md) | write | sync | Renames a project or changes the app's fields; names the revision it read |
 | [`workspace.forget`](./workspace/workspace.forget.md) | write | sync | Deletes a fact of the project's memory (`.agents/memory/<name>.md`) the user wants gone |
 | [`workspace.get`](./workspace/workspace.get.md) | read | sync | Returns the current workspace directory |

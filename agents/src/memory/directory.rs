@@ -40,7 +40,7 @@ pub struct User {
     pub active_org: Option<String>,
 }
 
-/// An organisation's own choices; every field has a default, an admin changes them with `orgs.set`
+/// An organisation's own choices; every field has a default, an admin changes them with `orgs.update`
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct OrgSettings {
     /// Days between `orgs.delete` and the removal (default 30; 0 removes at the next cleanup)

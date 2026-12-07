@@ -16,7 +16,7 @@
 | [`orgs.get`](./orgs/orgs.get.md) | read | sync | One organisation the caller belongs to, with its rules (AGENTS.md) |
 | [`orgs.list`](./orgs/orgs.list.md) | read | sync | Organisations the caller belongs to |
 | [`orgs.remove_member`](./orgs/orgs.remove_member.md) | write | sync | Takes a user out of an organisation (admins); their sessions stay theirs |
-| [`orgs.set`](./orgs/orgs.set.md) | write | sync | Changes an organisation's name or rules (admins) |
+| [`orgs.update`](./orgs/orgs.update.md) | write | sync | Changes an organisation's name or rules (admins) |
 | [`rpc.discover`](./rpc/rpc.discover.md) | read | sync | The OpenRPC description of the methods you may call |
 | [`security.access`](./security/security.access.md) | admin | sync | Access log lines (time, key or unknown, client address, user agent, route, result), newest first, with filters; never a key or a body |
 | [`security.alerts`](./security/security.alerts.md) | admin | sync | Security alerts (rate_limited, bad_key_burst, new_ip, expires_soon), newest first; each is also the event security.alert |
@@ -24,7 +24,6 @@
 | [`security.summary`](./security/security.summary.md) | admin | sync | Per key and per client address: requests, denials, counts per result and last seen; an address that never signed in with a valid key is known: false |
 | [`storage.clean`](./storage/storage.clean.md) | write | sync | Removes cached temporary media |
 | [`storage.copy`](./storage/storage.copy.md) | write | task | Copies sessions from one store to another and checks each copy, as a task (pull from a replica on a new machine) |
-| [`storage.remove_store`](./storage/storage.remove_store.md) | write | sync | Removes a named session store from the settings (its data stays where it is) |
 | [`storage.session_config`](./storage/storage.session_config.md) | read | sync | Session stores and storage rules, secrets masked |
 | [`storage.set_rule`](./storage/storage.set_rule.md) | write | sync | Sets which stores keep sessions: the Engine default, one project's sessions or one session |
 | [`storage.set_store`](./storage/storage.set_store.md) | write | sync | Adds or changes a named session store; it is connected once before it is saved |
@@ -33,6 +32,7 @@
 | [`storage.sync_now`](./storage/storage.sync_now.md) | write | task | Sends what waits for replicas and outboxes, and changed users, organisations and activity, now, as a task |
 | [`storage.sync_status`](./storage/storage.sync_status.md) | read | sync | Where each replica stands, what waits in each outbox, and where users, organisations and activity stand in each database store |
 | [`storage.test_store`](./storage/storage.test_store.md) | read | sync | Connects to a named store and does one read |
+| [`storage.unset_store`](./storage/storage.unset_store.md) | write | sync | Removes a named session store from the settings (its data stays where it is) |
 | [`system.audit`](./system/system.audit.md) | admin | sync | The newest lines of the CEP audit log, newest first |
 | [`system.backup`](./system/system.backup.md) | admin | sync | One zip of the home's memory (sessions with their vectors, notes, users, organisations, activity) and config, with a backup.json manifest, in `ops.backup_dir`. Sessions kept in a database or object store are backed up with that store's own tools; the manifest names them. Restore with `cluaiz restore <file>` while the server is stopped |
 | [`system.events`](./system/system.events.md) | read | sync | Recent Engine events (model loads and unloads, downloads, tasks, approvals, tool installs) after a cursor, with an optional long-poll wait |

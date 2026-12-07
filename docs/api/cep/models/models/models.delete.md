@@ -1,5 +1,5 @@
 ---
-method: "models.remove"
+method: "models.delete"
 transport: "POST /v1/cep"
 category: "models"
 category_title: "Models & Engine Vault"
@@ -21,7 +21,7 @@ request_payload: |
   {
     "id": 1,
     "jsonrpc": "2.0",
-    "method": "models.remove",
+    "method": "models.delete",
     "params": {
       "model": "installed-model"
     }
@@ -53,7 +53,7 @@ errors:
     when: "The folder or the registry entry could not be removed"
 ---
 
-# models.remove
+# models.delete
 
 Uninstall a registered model package, including unregistering it. Use this to reclaim an installed package deliberately; it is not only an unload or deletion of a single quantization file.
 
@@ -61,7 +61,7 @@ Uninstall a registered model package, including unregistering it. Use this to re
 
 | Property | Contract |
 |---|---|
-| Wire endpoint | `POST /v1/cep`; logical method `models.remove` |
+| Wire endpoint | `POST /v1/cep`; logical method `models.delete` |
 | Execution | Synchronous domain result in the JSON-RPC result field |
 | Required scope | `write` |
 | MCP facade | Not exposed by the current read-only MCP facade |
@@ -104,7 +104,7 @@ This request uses the documented selection. Read the result semantics below befo
 {
   "jsonrpc": "2.0",
   "id": 1,
-  "method": "models.remove",
+  "method": "models.delete",
   "params": {
     "model": "installed-model"
   }
@@ -119,7 +119,7 @@ Confirm that this is the intended installed id and that no active work needs its
 {
   "jsonrpc": "2.0",
   "id": 2,
-  "method": "models.remove",
+  "method": "models.delete",
   "params": {
     "model": "<installed-id-to-remove>"
   }
@@ -163,7 +163,7 @@ This is deliberately invalid. The extra field must be removed; it is not an alte
 {
   "jsonrpc": "2.0",
   "id": 90,
-  "method": "models.remove",
+  "method": "models.delete",
   "params": {
     "model": "installed-model",
     "__unknown_option": true
@@ -196,7 +196,7 @@ import requests
 payload = json.loads(r'''{
   "id": 1,
   "jsonrpc": "2.0",
-  "method": "models.remove",
+  "method": "models.delete",
   "params": {
     "model": "installed-model"
   }
@@ -221,7 +221,7 @@ Use an owner token only in a trusted client. Do not ship it inside a public web 
 const payload = {
   "id": 1,
   "jsonrpc": "2.0",
-  "method": "models.remove",
+  "method": "models.delete",
   "params": {
     "model": "installed-model"
   }

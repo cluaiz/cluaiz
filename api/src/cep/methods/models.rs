@@ -432,7 +432,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
         },
     );
     registry.add(
-        "models.remove",
+        "models.delete",
         Meta::new(
             Scope::Write,
             "Unloads the selected model if active and removes its installed package",
@@ -515,7 +515,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
 
 /// Removes an installed model: unloads it first when it is the loaded chat model, forgets its saved
 /// VRAM use and semantic vectors, then deletes its folder and registry entry (as `cluaiz rm` does).
-/// The one delete path of CEP `models.remove` and Ollama's `DELETE /api/delete`.
+/// The one delete path of CEP `models.delete` and Ollama's `DELETE /api/delete`.
 pub(crate) async fn remove_installed(
     state: &crate::AppState,
     entry: ModelRegistryEntry,

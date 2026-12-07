@@ -211,7 +211,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
             },
         )
         .add(
-            "orgs.set",
+            "orgs.update",
             Meta::new(Scope::Write, "Changes an organisation's name or rules (admins)")
                 .error(-32004, "org_not_found", "No such organisation, or the caller is not a member")
                 .error(-32003, "forbidden", "The caller is not an admin of the organisation")

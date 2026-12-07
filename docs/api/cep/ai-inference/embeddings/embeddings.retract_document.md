@@ -1,5 +1,5 @@
 ---
-method: "embeddings.remove_document"
+method: "embeddings.retract_document"
 transport: "POST /v1/cep"
 category: "ai-inference"
 category_title: "AI & Inference Core"
@@ -26,7 +26,7 @@ request_payload: |
   {
     "id": 1,
     "jsonrpc": "2.0",
-    "method": "embeddings.remove_document",
+    "method": "embeddings.retract_document",
     "params": {
       "ref": "handbook.pdf",
       "session_id": "s_20261205_101500_ab12"
@@ -53,7 +53,7 @@ errors:
     when: "The session's store could not be reached"
 ---
 
-# embeddings.remove_document
+# embeddings.retract_document
 
 Takes a document out of search. A `document.retracted` event names the document's live event; its vectors leave search at once. The log keeps the text, as it keeps every event; deleting the session removes everything.
 

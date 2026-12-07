@@ -22,8 +22,8 @@
 | [`tools.list`](./tools/tools.list.md) | read | sync | Installed tools with settings and known function schemas |
 | [`tools.open_file`](./tools/tools.open_file.md) | read | sync | Ask the local file editor to open a tool file (owner only) |
 | [`tools.read_file`](./tools/tools.read_file.md) | read | sync | Read a UTF-8 file inside an installed tool package |
-| [`tools.remove`](./tools/tools.remove.md) | write | sync | Remove an installed tool and update its registry |
 | [`tools.set_settings`](./tools/tools.set_settings.md) | write | sync | Validate and save a tool settings patch |
+| [`tools.uninstall`](./tools/tools.uninstall.md) | write | sync | Remove an installed tool and update its registry |
 | [`tools.write_file`](./tools/tools.write_file.md) | write | sync | Write SKILL.md or package.json in an installed tool package |
 
 All categories: [CEP reference](../README.md). Folder: `docs/api/cep/agents-tools/`.

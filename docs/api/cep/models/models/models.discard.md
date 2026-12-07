@@ -128,7 +128,7 @@ Unknown parameters are rejected.
 | `-32602` / `invalid_params` | `model` is empty, too long or has control characters | Send the reference used for `models.download` |
 | `-32005` / `provider_model` | The model is a provider's | Providers have nothing to download |
 | `-32005` / `pull_running` | The download is still running | Stop it with `tasks.cancel`, then call again |
-| `-32010` / `discard_failed` | Resolving failed, the folder holds an installed model, or a file is in use | Read the message; use `models.remove` for an installed model |
+| `-32010` / `discard_failed` | Resolving failed, the folder holds an installed model, or a file is in use | Read the message; use `models.delete` for an installed model |
 
 ## cURL
 
@@ -186,7 +186,7 @@ console.log(reply.result);
 Deleting cannot be undone; calling it again when nothing is left answers `"removed": null`. Resolving the reference works as in `models.download`, so a Hugging Face reference may need the network to find its files.
 
 - [`models.download`](models.download.md): start or continue a download.
-- [`models.remove`](models.remove.md): delete an installed model.
+- [`models.delete`](models.delete.md): delete an installed model.
 - [`tasks.cancel`](../../system/tasks/tasks.cancel.md): stop a running download first.
 
 ## Implementation reference

@@ -1,5 +1,5 @@
 ---
-method: "providers.remove"
+method: "providers.delete"
 transport: "POST /v1/cep"
 category: "models"
 category_title: "Models & Engine Vault"
@@ -21,7 +21,7 @@ request_payload: |
   {
     "id": 1,
     "jsonrpc": "2.0",
-    "method": "providers.remove",
+    "method": "providers.delete",
     "params": {
       "name": "myapi"
     }
@@ -43,7 +43,7 @@ errors:
     when: "providers.json could not be written"
 ---
 
-# providers.remove
+# providers.delete
 
 Removes a provider from `config/providers.json`. A key kept in the file goes with it; an environment variable named in `api_key_env` is not touched.
 
@@ -51,7 +51,7 @@ Removes a provider from `config/providers.json`. A key kept in the file goes wit
 
 | Property | Contract |
 |---|---|
-| Wire endpoint | `POST /v1/cep`; logical method `providers.remove` |
+| Wire endpoint | `POST /v1/cep`; logical method `providers.delete` |
 | Execution | Synchronous domain result in the JSON-RPC result field |
 | Required scope | `admin` |
 | MCP facade | Not exposed: it reads or changes the provider settings |
@@ -90,7 +90,7 @@ Unknown parameters are rejected.
 {
   "jsonrpc": "2.0",
   "id": 1,
-  "method": "providers.remove",
+  "method": "providers.delete",
   "params": {
     "name": "myapi"
   }
@@ -132,7 +132,7 @@ import json
 import os
 import requests
 
-payload = {"jsonrpc": "2.0", "id": 1, "method": "providers.remove", "params": {"name": "myapi"}}
+payload = {"jsonrpc": "2.0", "id": 1, "method": "providers.delete", "params": {"name": "myapi"}}
 response = requests.post(
     "http://127.0.0.1:8000/v1/cep",
     headers={"Authorization": "Bearer " + os.environ["CLUAIZ_TOKEN"]},
@@ -150,7 +150,7 @@ print(reply["result"])
 Use an owner token only in a trusted client. Do not ship it inside a public web page.
 
 ```javascript
-const payload = { jsonrpc: "2.0", id: 1, method: "providers.remove", params: { name: "myapi" } };
+const payload = { jsonrpc: "2.0", id: 1, method: "providers.delete", params: { name: "myapi" } };
 const response = await fetch("http://127.0.0.1:8000/v1/cep", {
   method: "POST",
   headers: { "content-type": "application/json", authorization: `Bearer ${process.env.CLUAIZ_TOKEN}` },

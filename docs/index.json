@@ -147,10 +147,10 @@
   "metadata": true
  },
  {
-  "title": "tools.remove",
+  "title": "tools.uninstall",
   "description": "Remove an installed tool and update its registry",
   "kind": "docs",
-  "path": "docs/api/cep/agents-tools/tools/tools.remove.md",
+  "path": "docs/api/cep/agents-tools/tools/tools.uninstall.md",
   "metadata": true
  },
  {
@@ -290,7 +290,7 @@
   "title": "embeddings.removedocument",
   "description": "Takes a document out of search: a document.retracted event; the log keeps its text",
   "kind": "docs",
-  "path": "docs/api/cep/ai-inference/embeddings/embeddings.remove_document.md",
+  "path": "docs/api/cep/ai-inference/embeddings/embeddings.retract_document.md",
   "metadata": true
  },
  {
@@ -651,10 +651,10 @@
   "metadata": true
  },
  {
-  "title": "projects.remove",
+  "title": "projects.unlink",
   "description": "Takes a project out of the list; no file is deleted (its project.json is renamed)",
   "kind": "docs",
-  "path": "docs/api/cep/filesystem/projects/projects.remove.md",
+  "path": "docs/api/cep/filesystem/projects/projects.unlink.md",
   "metadata": true
  },
  {
@@ -777,10 +777,10 @@
   "metadata": true
  },
  {
-  "title": "models.remove",
+  "title": "models.delete",
   "description": "Unloads the selected model if active and removes its installed package",
   "kind": "docs",
-  "path": "docs/api/cep/models/models/models.remove.md",
+  "path": "docs/api/cep/models/models/models.delete.md",
   "metadata": true
  },
  {
@@ -805,10 +805,10 @@
   "metadata": true
  },
  {
-  "title": "providers.remove",
+  "title": "providers.delete",
   "description": "Removes a provider, with its key if it was kept in the file",
   "kind": "docs",
-  "path": "docs/api/cep/models/providers/providers.remove.md",
+  "path": "docs/api/cep/models/providers/providers.delete.md",
   "metadata": true
  },
  {
@@ -917,10 +917,10 @@
   "metadata": true
  },
  {
-  "title": "orgs.set",
+  "title": "orgs.update",
   "description": "Changes an organisation's name or rules (admins)",
   "kind": "docs",
-  "path": "docs/api/cep/system/orgs/orgs.set.md",
+  "path": "docs/api/cep/system/orgs/orgs.update.md",
   "metadata": true
  },
  {
@@ -976,7 +976,7 @@
   "title": "storage.removestore",
   "description": "Removes a named session store from the settings (its data stays where it is)",
   "kind": "docs",
-  "path": "docs/api/cep/system/storage/storage.remove_store.md",
+  "path": "docs/api/cep/system/storage/storage.unset_store.md",
   "metadata": true
  },
  {
@@ -1421,10 +1421,10 @@
   "metadata": true
  },
  {
-  "title": "automations.remove",
+  "title": "automations.delete",
   "description": "Removes an automation file, and its runs unless kept",
   "kind": "docs",
-  "path": "docs/automation/methods/automations.remove.md",
+  "path": "docs/automation/methods/automations.delete.md",
   "metadata": true
  },
  {

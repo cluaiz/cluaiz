@@ -1,5 +1,5 @@
 ---
-method: "tools.remove"
+method: "tools.uninstall"
 transport: "POST /v1/cep"
 category: "agents-tools"
 category_title: "Agents, MCP & Tools"
@@ -26,7 +26,7 @@ request_payload: |
   {
     "id": 1,
     "jsonrpc": "2.0",
-    "method": "tools.remove",
+    "method": "tools.uninstall",
     "params": {
       "kind": "skill",
       "name": "installed-tool"
@@ -56,7 +56,7 @@ errors:
     when: "The installer, registry or tool itself failed (its message is passed on)"
 ---
 
-# tools.remove
+# tools.uninstall
 
 Uninstall a selected installed tool using the existing component installer/registry owner. It is broader than clearing cache and narrower than deleting all packages of a kind.
 
@@ -64,7 +64,7 @@ Uninstall a selected installed tool using the existing component installer/regis
 
 | Property | Contract |
 |---|---|
-| Wire endpoint | `POST /v1/cep`; logical method `tools.remove` |
+| Wire endpoint | `POST /v1/cep`; logical method `tools.uninstall` |
 | Execution | Synchronous domain result in the JSON-RPC result field |
 | Required scope | `write` |
 | MCP facade | Not exposed by the current read-only MCP facade |
@@ -108,7 +108,7 @@ This request uses the documented selection. Read the result semantics below befo
 {
   "jsonrpc": "2.0",
   "id": 1,
-  "method": "tools.remove",
+  "method": "tools.uninstall",
   "params": {
     "kind": "skill",
     "name": "installed-tool"
@@ -124,7 +124,7 @@ Select a real installed name, not the MCP function exported inside it.
 {
   "jsonrpc": "2.0",
   "id": 2,
-  "method": "tools.remove",
+  "method": "tools.uninstall",
   "params": {
     "kind": "mcp",
     "name": "installed-server"
@@ -169,7 +169,7 @@ This is deliberately invalid. The extra field must be removed; it is not an alte
 {
   "jsonrpc": "2.0",
   "id": 90,
-  "method": "tools.remove",
+  "method": "tools.uninstall",
   "params": {
     "kind": "skill",
     "name": "installed-tool",
@@ -203,7 +203,7 @@ import requests
 payload = json.loads(r'''{
   "id": 1,
   "jsonrpc": "2.0",
-  "method": "tools.remove",
+  "method": "tools.uninstall",
   "params": {
     "kind": "skill",
     "name": "installed-tool"
@@ -229,7 +229,7 @@ Use an owner token only in a trusted client. Do not ship it inside a public web 
 const payload = {
   "id": 1,
   "jsonrpc": "2.0",
-  "method": "tools.remove",
+  "method": "tools.uninstall",
   "params": {
     "kind": "skill",
     "name": "installed-tool"

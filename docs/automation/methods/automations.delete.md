@@ -1,5 +1,5 @@
 ---
-method: "automations.remove"
+method: "automations.delete"
 transport: "POST /v1/cep"
 category: "automation"
 category_title: "Automation"
@@ -31,7 +31,7 @@ request_payload: |
   {
     "id": 1,
     "jsonrpc": "2.0",
-    "method": "automations.remove",
+    "method": "automations.delete",
     "params": {
       "name": "water-reminder",
       "project": "~/work/reports"
@@ -60,7 +60,7 @@ errors:
     when: "Deleting a file needs the owner's approval"
 ---
 
-# automations.remove
+# automations.delete
 
 Deletes an automation file after the owner's approval. Its triggers stop at once. Its run records are removed too, unless `keep_runs` is true. An automation with a run in progress is not removed unless `cancel_runs` is true.
 
@@ -68,7 +68,7 @@ Deletes an automation file after the owner's approval. Its triggers stop at once
 
 | Property | Contract |
 |---|---|
-| Wire endpoint | `POST /v1/cep`; logical method `automations.remove` |
+| Wire endpoint | `POST /v1/cep`; logical method `automations.delete` |
 | Execution | Synchronous: the result is in the JSON-RPC `result` |
 | Required scope | `write`; owner principal required |
 | MCP facade | Not exposed to MCP clients |
@@ -116,7 +116,7 @@ Asks for approval.
 {
   "jsonrpc": "2.0",
   "id": 1,
-  "method": "automations.remove",
+  "method": "automations.delete",
   "params": {
     "name": "water-reminder",
     "project": "~/work/reports"
@@ -130,7 +130,7 @@ Asks for approval.
 {
   "jsonrpc": "2.0",
   "id": 2,
-  "method": "automations.remove",
+  "method": "automations.delete",
   "params": {
     "name": "weekly-issues",
     "project": "~/work/reports",
@@ -181,7 +181,7 @@ Deliberately invalid: the extra field must be removed.
 {
   "jsonrpc": "2.0",
   "id": 90,
-  "method": "automations.remove",
+  "method": "automations.delete",
   "params": {
     "name": "water-reminder",
     "project": "~/work/reports",
@@ -213,7 +213,7 @@ import requests
 payload = json.loads(r'''{
   "id": 1,
   "jsonrpc": "2.0",
-  "method": "automations.remove",
+  "method": "automations.delete",
   "params": {
     "name": "water-reminder",
     "project": "~/work/reports"
@@ -239,7 +239,7 @@ Use an owner token only in a trusted client.
 const payload = {
   "id": 1,
   "jsonrpc": "2.0",
-  "method": "automations.remove",
+  "method": "automations.delete",
   "params": {
     "name": "water-reminder",
     "project": "~/work/reports"

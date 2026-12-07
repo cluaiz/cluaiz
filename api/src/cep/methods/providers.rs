@@ -211,7 +211,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
             },
         )
         .add(
-            "providers.remove",
+            "providers.delete",
             Meta::new(Scope::Admin, "Removes a provider, with its key if it was kept in the file")
                 .no_mcp()
                 .destructive()

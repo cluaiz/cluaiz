@@ -189,7 +189,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
             },
         )
         .add(
-            "storage.remove_store",
+            "storage.unset_store",
             Meta::new(Scope::Write, "Removes a named session store from the settings (its data stays where it is)")
                 .owner_only()
                 .error(-32005, "store_in_use", "A rule still names the store")

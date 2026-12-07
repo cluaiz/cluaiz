@@ -1730,6 +1730,100 @@
             "type": "automation_not_found"
           },
           "message": "No automation with this name in the current project"
+        },
+        {
+          "code": -32005,
+          "data": {
+            "type": "automation_running"
+          },
+          "message": "Runs are going; `data.runs` lists them"
+        },
+        {
+          "code": -32003,
+          "data": {
+            "type": "approval_required"
+          },
+          "message": "A caller other than the owner deletes an automation file"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "name",
+              "value": "water-reminder"
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "project": "~/work/reports",
+              "removed": "water-reminder",
+              "runs_cancelled": 0,
+              "runs_removed": 12
+            }
+          }
+        }
+      ],
+      "name": "automations.delete",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "cancel_runs",
+          "required": false,
+          "schema": {
+            "description": "Cancel runs in progress first (default false)",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "keep_runs",
+          "required": false,
+          "schema": {
+            "description": "Keep the run records (default false)",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "name",
+          "required": true,
+          "schema": {
+            "description": "The automation's name",
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "Removes an automation file, and its runs unless kept",
+      "x-cep": {
+        "destructive": true,
+        "execution": "sync",
+        "idempotent": false,
+        "mcp": true,
+        "owner_only": false,
+        "scope": "write"
+      }
+    },
+    {
+      "errors": [
+        {
+          "code": -32004,
+          "data": {
+            "type": "automation_not_found"
+          },
+          "message": "No automation with this name in the current project"
         }
       ],
       "examples": [
@@ -2670,100 +2764,6 @@
         "mcp": true,
         "owner_only": false,
         "scope": "read"
-      }
-    },
-    {
-      "errors": [
-        {
-          "code": -32004,
-          "data": {
-            "type": "automation_not_found"
-          },
-          "message": "No automation with this name in the current project"
-        },
-        {
-          "code": -32005,
-          "data": {
-            "type": "automation_running"
-          },
-          "message": "Runs are going; `data.runs` lists them"
-        },
-        {
-          "code": -32003,
-          "data": {
-            "type": "approval_required"
-          },
-          "message": "A caller other than the owner deletes an automation file"
-        }
-      ],
-      "examples": [
-        {
-          "name": "example",
-          "params": [
-            {
-              "name": "name",
-              "value": "water-reminder"
-            }
-          ],
-          "result": {
-            "name": "result",
-            "value": {
-              "project": "~/work/reports",
-              "removed": "water-reminder",
-              "runs_cancelled": 0,
-              "runs_removed": 12
-            }
-          }
-        }
-      ],
-      "name": "automations.remove",
-      "paramStructure": "by-name",
-      "params": [
-        {
-          "name": "cancel_runs",
-          "required": false,
-          "schema": {
-            "description": "Cancel runs in progress first (default false)",
-            "type": [
-              "boolean",
-              "null"
-            ]
-          }
-        },
-        {
-          "name": "keep_runs",
-          "required": false,
-          "schema": {
-            "description": "Keep the run records (default false)",
-            "type": [
-              "boolean",
-              "null"
-            ]
-          }
-        },
-        {
-          "name": "name",
-          "required": true,
-          "schema": {
-            "description": "The automation's name",
-            "type": "string"
-          }
-        }
-      ],
-      "result": {
-        "name": "result",
-        "schema": {
-          "title": "AnyValue"
-        }
-      },
-      "summary": "Removes an automation file, and its runs unless kept",
-      "x-cep": {
-        "destructive": true,
-        "execution": "sync",
-        "idempotent": false,
-        "mcp": true,
-        "owner_only": false,
-        "scope": "write"
       }
     },
     {
@@ -4712,7 +4712,7 @@
           }
         }
       ],
-      "name": "embeddings.remove_document",
+      "name": "embeddings.retract_document",
       "paramStructure": "by-name",
       "params": [
         {
@@ -5787,6 +5787,90 @@
     {
       "errors": [
         {
+          "code": -32004,
+          "data": {
+            "type": "model_not_found"
+          },
+          "message": "No installed model with this id, or its weight file is missing"
+        },
+        {
+          "code": -32005,
+          "data": {
+            "type": "provider_model"
+          },
+          "message": "The model is a provider's (`<provider>/<model>` in providers.json); this method works on installed models only"
+        },
+        {
+          "code": -32602,
+          "data": {
+            "type": "invalid_params"
+          },
+          "message": "`model` is empty or looks like a path"
+        },
+        {
+          "code": -32002,
+          "data": {
+            "type": "forbidden"
+          },
+          "message": "The model's folder is outside the caller's roots (`data.needs: \"roots\"`)"
+        },
+        {
+          "code": -32010,
+          "data": {
+            "type": "model_remove_failed"
+          },
+          "message": "The folder or the registry entry could not be removed"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "model",
+              "value": "installed-model"
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "dir": "models/chat/installed-model",
+              "model": "installed-model"
+            }
+          }
+        }
+      ],
+      "name": "models.delete",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "model",
+          "required": true,
+          "schema": {
+            "description": "An installed model id (from `models.list`)",
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "Unloads the selected model if active and removes its installed package",
+      "x-cep": {
+        "destructive": true,
+        "execution": "sync",
+        "idempotent": false,
+        "mcp": true,
+        "owner_only": false,
+        "scope": "write"
+      }
+    },
+    {
+      "errors": [
+        {
           "code": -32602,
           "data": {
             "type": "invalid_params"
@@ -6477,90 +6561,6 @@
         "mcp": true,
         "owner_only": false,
         "scope": "read"
-      }
-    },
-    {
-      "errors": [
-        {
-          "code": -32004,
-          "data": {
-            "type": "model_not_found"
-          },
-          "message": "No installed model with this id, or its weight file is missing"
-        },
-        {
-          "code": -32005,
-          "data": {
-            "type": "provider_model"
-          },
-          "message": "The model is a provider's (`<provider>/<model>` in providers.json); this method works on installed models only"
-        },
-        {
-          "code": -32602,
-          "data": {
-            "type": "invalid_params"
-          },
-          "message": "`model` is empty or looks like a path"
-        },
-        {
-          "code": -32002,
-          "data": {
-            "type": "forbidden"
-          },
-          "message": "The model's folder is outside the caller's roots (`data.needs: \"roots\"`)"
-        },
-        {
-          "code": -32010,
-          "data": {
-            "type": "model_remove_failed"
-          },
-          "message": "The folder or the registry entry could not be removed"
-        }
-      ],
-      "examples": [
-        {
-          "name": "example",
-          "params": [
-            {
-              "name": "model",
-              "value": "installed-model"
-            }
-          ],
-          "result": {
-            "name": "result",
-            "value": {
-              "dir": "models/chat/installed-model",
-              "model": "installed-model"
-            }
-          }
-        }
-      ],
-      "name": "models.remove",
-      "paramStructure": "by-name",
-      "params": [
-        {
-          "name": "model",
-          "required": true,
-          "schema": {
-            "description": "An installed model id (from `models.list`)",
-            "type": "string"
-          }
-        }
-      ],
-      "result": {
-        "name": "result",
-        "schema": {
-          "title": "AnyValue"
-        }
-      },
-      "summary": "Unloads the selected model if active and removes its installed package",
-      "x-cep": {
-        "destructive": true,
-        "execution": "sync",
-        "idempotent": false,
-        "mcp": true,
-        "owner_only": false,
-        "scope": "write"
       }
     },
     {
@@ -7714,7 +7714,7 @@
           }
         }
       ],
-      "name": "orgs.set",
+      "name": "orgs.update",
       "paramStructure": "by-name",
       "params": [
         {
@@ -8124,63 +8124,6 @@
     {
       "errors": [
         {
-          "code": -32004,
-          "data": {
-            "type": "project_not_found"
-          },
-          "message": "No project with this id"
-        }
-      ],
-      "examples": [
-        {
-          "name": "example",
-          "params": [
-            {
-              "name": "id",
-              "value": "downloads-a1b2c3"
-            }
-          ],
-          "result": {
-            "name": "result",
-            "value": {
-              "files_kept": true,
-              "id": "downloads-a1b2c3",
-              "removed": true
-            }
-          }
-        }
-      ],
-      "name": "projects.remove",
-      "paramStructure": "by-name",
-      "params": [
-        {
-          "name": "id",
-          "required": true,
-          "schema": {
-            "description": "The project's id",
-            "type": "string"
-          }
-        }
-      ],
-      "result": {
-        "name": "result",
-        "schema": {
-          "title": "AnyValue"
-        }
-      },
-      "summary": "Takes a project out of the list; no file is deleted (its project.json is renamed)",
-      "x-cep": {
-        "destructive": false,
-        "execution": "sync",
-        "idempotent": false,
-        "mcp": true,
-        "owner_only": false,
-        "scope": "write"
-      }
-    },
-    {
-      "errors": [
-        {
           "code": -32006,
           "data": {
             "type": "too_large"
@@ -8232,6 +8175,63 @@
         "destructive": false,
         "execution": "sync",
         "idempotent": true,
+        "mcp": true,
+        "owner_only": false,
+        "scope": "write"
+      }
+    },
+    {
+      "errors": [
+        {
+          "code": -32004,
+          "data": {
+            "type": "project_not_found"
+          },
+          "message": "No project with this id"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "id",
+              "value": "downloads-a1b2c3"
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "files_kept": true,
+              "id": "downloads-a1b2c3",
+              "removed": true
+            }
+          }
+        }
+      ],
+      "name": "projects.unlink",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "id",
+          "required": true,
+          "schema": {
+            "description": "The project's id",
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "Takes a project out of the list; no file is deleted (its project.json is renamed)",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": false,
         "mcp": true,
         "owner_only": false,
         "scope": "write"
@@ -8666,6 +8666,68 @@
       }
     },
     {
+      "errors": [
+        {
+          "code": -32004,
+          "data": {
+            "type": "provider_not_found"
+          },
+          "message": "No provider has this name"
+        },
+        {
+          "code": -32010,
+          "data": {
+            "type": "settings_not_saved"
+          },
+          "message": "providers.json could not be written"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "name",
+              "value": "myapi"
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "removed": "myapi"
+            }
+          }
+        }
+      ],
+      "name": "providers.delete",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "name",
+          "required": true,
+          "schema": {
+            "description": "Provider name",
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "Removes a provider, with its key if it was kept in the file",
+      "x-cep": {
+        "destructive": true,
+        "execution": "sync",
+        "idempotent": false,
+        "mcp": false,
+        "owner_only": false,
+        "scope": "admin"
+      }
+    },
+    {
       "errors": [],
       "examples": [
         {
@@ -8774,68 +8836,6 @@
       "summary": "The models a provider offers (its GET /models), with the context size it reports",
       "x-cep": {
         "destructive": false,
-        "execution": "sync",
-        "idempotent": false,
-        "mcp": false,
-        "owner_only": false,
-        "scope": "admin"
-      }
-    },
-    {
-      "errors": [
-        {
-          "code": -32004,
-          "data": {
-            "type": "provider_not_found"
-          },
-          "message": "No provider has this name"
-        },
-        {
-          "code": -32010,
-          "data": {
-            "type": "settings_not_saved"
-          },
-          "message": "providers.json could not be written"
-        }
-      ],
-      "examples": [
-        {
-          "name": "example",
-          "params": [
-            {
-              "name": "name",
-              "value": "myapi"
-            }
-          ],
-          "result": {
-            "name": "result",
-            "value": {
-              "removed": "myapi"
-            }
-          }
-        }
-      ],
-      "name": "providers.remove",
-      "paramStructure": "by-name",
-      "params": [
-        {
-          "name": "name",
-          "required": true,
-          "schema": {
-            "description": "Provider name",
-            "type": "string"
-          }
-        }
-      ],
-      "result": {
-        "name": "result",
-        "schema": {
-          "title": "AnyValue"
-        }
-      },
-      "summary": "Removes a provider, with its key if it was kept in the file",
-      "x-cep": {
-        "destructive": true,
         "execution": "sync",
         "idempotent": false,
         "mcp": false,
@@ -11247,69 +11247,6 @@
       }
     },
     {
-      "errors": [
-        {
-          "code": -32005,
-          "data": {
-            "type": "store_in_use"
-          },
-          "message": "A rule still names the store"
-        },
-        {
-          "code": -32004,
-          "data": {
-            "type": "store_not_found"
-          },
-          "message": "No store with that name"
-        }
-      ],
-      "examples": [
-        {
-          "name": "example",
-          "params": [
-            {
-              "name": "name",
-              "value": "team-pg"
-            }
-          ],
-          "result": {
-            "name": "result",
-            "value": {
-              "name": "team-pg",
-              "removed": true
-            }
-          }
-        }
-      ],
-      "name": "storage.remove_store",
-      "paramStructure": "by-name",
-      "params": [
-        {
-          "name": "name",
-          "required": true,
-          "schema": {
-            "description": "The store's name",
-            "type": "string"
-          }
-        }
-      ],
-      "result": {
-        "name": "result",
-        "schema": {
-          "title": "AnyValue"
-        }
-      },
-      "summary": "Removes a named session store from the settings (its data stays where it is)",
-      "x-cep": {
-        "destructive": false,
-        "execution": "sync",
-        "idempotent": false,
-        "mcp": false,
-        "owner_only": true,
-        "scope": "write"
-      }
-    },
-    {
       "errors": [],
       "examples": [
         {
@@ -11856,6 +11793,69 @@
         "mcp": true,
         "owner_only": false,
         "scope": "read"
+      }
+    },
+    {
+      "errors": [
+        {
+          "code": -32005,
+          "data": {
+            "type": "store_in_use"
+          },
+          "message": "A rule still names the store"
+        },
+        {
+          "code": -32004,
+          "data": {
+            "type": "store_not_found"
+          },
+          "message": "No store with that name"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "name",
+              "value": "team-pg"
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "name": "team-pg",
+              "removed": true
+            }
+          }
+        }
+      ],
+      "name": "storage.unset_store",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "name",
+          "required": true,
+          "schema": {
+            "description": "The store's name",
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "Removes a named session store from the settings (its data stays where it is)",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": false,
+        "mcp": false,
+        "owner_only": true,
+        "scope": "write"
       }
     },
     {
@@ -14400,95 +14400,6 @@
           "data": {
             "type": "invalid_params"
           },
-          "message": "`name` is not 1–64 lowercase letters, digits, dots, underscores or hyphens"
-        },
-        {
-          "code": -32002,
-          "data": {
-            "type": "forbidden"
-          },
-          "message": "The tool folder is outside the caller's roots (`data.needs: \"roots\"`)"
-        },
-        {
-          "code": -32010,
-          "data": {
-            "type": "tool_operation_failed"
-          },
-          "message": "The installer, registry or tool itself failed (its message is passed on)"
-        }
-      ],
-      "examples": [
-        {
-          "name": "example",
-          "params": [
-            {
-              "name": "kind",
-              "value": "skill"
-            },
-            {
-              "name": "name",
-              "value": "installed-tool"
-            }
-          ],
-          "result": {
-            "name": "result",
-            "value": {
-              "kind": "skill",
-              "name": "installed-tool"
-            }
-          }
-        }
-      ],
-      "name": "tools.remove",
-      "paramStructure": "by-name",
-      "params": [
-        {
-          "name": "kind",
-          "required": true,
-          "schema": {
-            "$ref": "#/components/schemas/Kind",
-            "description": "skill, plugin or mcp"
-          }
-        },
-        {
-          "name": "name",
-          "required": true,
-          "schema": {
-            "description": "The tool's folder name: 1–64 lowercase letters, digits, dots, underscores or hyphens",
-            "type": "string"
-          }
-        }
-      ],
-      "result": {
-        "name": "result",
-        "schema": {
-          "title": "AnyValue"
-        }
-      },
-      "summary": "Remove an installed tool and update its registry",
-      "x-cep": {
-        "destructive": true,
-        "execution": "sync",
-        "idempotent": false,
-        "mcp": true,
-        "owner_only": false,
-        "scope": "write"
-      }
-    },
-    {
-      "errors": [
-        {
-          "code": -32004,
-          "data": {
-            "type": "tool_not_found"
-          },
-          "message": "No installed tool of this kind and name"
-        },
-        {
-          "code": -32602,
-          "data": {
-            "type": "invalid_params"
-          },
           "message": "An unknown `security_mode` / `execution_mode`, a bad `name`, or a `user_settings` name or permission the tool does not ask for"
         },
         {
@@ -14589,6 +14500,95 @@
         "execution": "sync",
         "idempotent": false,
         "mcp": false,
+        "owner_only": false,
+        "scope": "write"
+      }
+    },
+    {
+      "errors": [
+        {
+          "code": -32004,
+          "data": {
+            "type": "tool_not_found"
+          },
+          "message": "No installed tool of this kind and name"
+        },
+        {
+          "code": -32602,
+          "data": {
+            "type": "invalid_params"
+          },
+          "message": "`name` is not 1–64 lowercase letters, digits, dots, underscores or hyphens"
+        },
+        {
+          "code": -32002,
+          "data": {
+            "type": "forbidden"
+          },
+          "message": "The tool folder is outside the caller's roots (`data.needs: \"roots\"`)"
+        },
+        {
+          "code": -32010,
+          "data": {
+            "type": "tool_operation_failed"
+          },
+          "message": "The installer, registry or tool itself failed (its message is passed on)"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "kind",
+              "value": "skill"
+            },
+            {
+              "name": "name",
+              "value": "installed-tool"
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "kind": "skill",
+              "name": "installed-tool"
+            }
+          }
+        }
+      ],
+      "name": "tools.uninstall",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "kind",
+          "required": true,
+          "schema": {
+            "$ref": "#/components/schemas/Kind",
+            "description": "skill, plugin or mcp"
+          }
+        },
+        {
+          "name": "name",
+          "required": true,
+          "schema": {
+            "description": "The tool's folder name: 1–64 lowercase letters, digits, dots, underscores or hyphens",
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "Remove an installed tool and update its registry",
+      "x-cep": {
+        "destructive": true,
+        "execution": "sync",
+        "idempotent": false,
+        "mcp": true,
         "owner_only": false,
         "scope": "write"
       }

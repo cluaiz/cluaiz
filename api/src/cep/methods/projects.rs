@@ -168,7 +168,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
             |_: CallCtx, _: Call, p: Id| async move { blocking(move || Projects::shared().touch(&p.id).map(|f| project_json(&f)).map_err(failure)).await },
         )
         .add(
-            "projects.remove",
+            "projects.unlink",
             Meta::new(Scope::Write, "Takes a project out of the list; no file is deleted (its project.json is renamed)")
                 .error(-32004, "project_not_found", "No project with this id")
                 .example(json!({ "id": "downloads-a1b2c3" }), json!({ "id": "downloads-a1b2c3", "removed": true, "files_kept": true })),

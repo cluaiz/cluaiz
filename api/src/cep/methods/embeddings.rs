@@ -247,7 +247,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
             },
         )
         .add(
-            "embeddings.remove_document",
+            "embeddings.retract_document",
             Meta::new(Scope::Write, "Takes a document out of search: a `document.retracted` event; the log keeps its text")
                 .error(-32004, "document_not_found", "The session has no live document with this `ref`")
                 .error(-32004, "session_not_found", "The caller may not open the session, or it does not exist")
@@ -265,7 +265,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                     Ok(json!({ "ref": p.reference, "removed": true }))
                 })
                 .await
-                .map_err(|_| CepError::internal("embeddings.remove_document"))?
+                .map_err(|_| CepError::internal("embeddings.retract_document"))?
             },
         );
 }

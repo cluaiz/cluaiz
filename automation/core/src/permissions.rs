@@ -10,7 +10,7 @@ pub const NOT_CALLABLE: [&str; 11] = [
     "automations.save",
     "automations.draft",
     "automations.fix",
-    "automations.remove",
+    "automations.delete",
     "automations.enable",
     "automations.disable",
     "tokens.*",

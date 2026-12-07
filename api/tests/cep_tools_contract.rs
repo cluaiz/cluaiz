@@ -266,7 +266,7 @@ async fn test_tools_install_task_files_settings_cache_execution_and_boundaries()
     for bad in ["../escape", "a/b", "a\\b", "UPPER", "a@1", "", "nul\0name"] {
         for (method, extra) in [
             ("tools.install", json!({})),
-            ("tools.remove", json!({})),
+            ("tools.uninstall", json!({})),
             ("tools.files", json!({})),
             ("tools.get_settings", json!({})),
             ("tools.cache", json!({})),
@@ -404,7 +404,7 @@ async fn test_tools_install_task_files_settings_cache_execution_and_boundaries()
         .unwrap_err()["code"],
         -32602
     );
-    ok(&router, "tools.remove", json!({"kind":"skill","name":name})).await?;
+    ok(&router, "tools.uninstall", json!({"kind":"skill","name":name})).await?;
     assert!(!tool_dir.exists());
     assert_eq!(
         std::fs::read_to_string(outside.path().join("secret.md"))?,

@@ -132,7 +132,7 @@ build, port 8011, `e2e_automations.py`): saved into `<project>/.agents/automatio
 `~/.cluaiz/flows` made, `flows.list` answers "method not found", a run succeeded with its output and
 is the session `auto_<key>_hello/runs/<run_id>` (`session.json`, `events.jsonl`, `files/`, kind `run`,
 parent the automation's session), its events read with `sessions.events`; a run in a 60 s `wait`
-went on after the server was stopped and started again (`attempt` 1, succeeded); `automations.remove`
+went on after the server was stopped and started again (`attempt` 1, succeeded); `automations.delete`
 removed its one finished run; a `startup` automation saved in a second project fired after the
 restart while the first project was current. 17 checks, 0 failed. `cargo test -p cluaiz-automation`: 71 + 1 + 6 +
 19 + 20 passed.

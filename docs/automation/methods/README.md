@@ -15,7 +15,7 @@ Applications save, check, run and read automations through these methods. They a
 | [`automations.get`](automations.get.md) | read | sync | One automation: its summary, its file as text and as JSON, and its triggers' state |
 | [`automations.list`](automations.list.md) | read | sync | The automations of the project and the user, with their state and last run |
 | [`automations.nodes`](automations.nodes.md) | read | sync | Everything a step can run here: installed tools and CEP methods with their input and output schemas; plus step kinds, triggers and operators |
-| [`automations.remove`](automations.remove.md) | write | sync | Removes an automation file, and its runs unless kept |
+| [`automations.delete`](automations.delete.md) | write | sync | Removes an automation file, and its runs unless kept |
 | [`automations.rerun_from`](automations.rerun_from.md) | exec | task | Starts a new run that reuses the outputs before one step of an earlier run and runs from that step |
 | [`automations.run`](automations.run.md) | exec | task | Starts a run of an automation (a task): by hand, as a test with sample data, or without side effects |
 | [`automations.run_get`](automations.run_get.md) | read | sync | One run with its trigger data and every step's record: input, output, attempts, tokens |
@@ -37,14 +37,14 @@ flowchart LR
     SEE -- failed --> FIX["automations.fix"]
     FIX --> SAVE
     SEE -- failed --> RR["automations.rerun_from"]
-    SAVE -. later .-> DIS["automations.disable<br/>automations.remove"]
+    SAVE -. later .-> DIS["automations.disable<br/>automations.delete"]
 ```
 
 | Job | Methods |
 |---|---|
 | Build an editor or a node palette | `automations.schema`, `automations.nodes`, `automations.validate` |
 | Build from words | `automations.draft`, then `automations.save` |
-| Keep automations | `automations.save`, `automations.get`, `automations.list`, `automations.remove` |
+| Keep automations | `automations.save`, `automations.get`, `automations.list`, `automations.delete` |
 | Turn triggers on and off | `automations.enable`, `automations.disable` |
 | Run and test | `automations.run` (with `dry_run`, `trigger`, `mocks`), `tasks.get`, `tasks.cancel` |
 | See what happened | `automations.runs`, `automations.run_get` |

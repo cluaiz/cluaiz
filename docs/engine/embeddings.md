@@ -76,7 +76,7 @@ shows them.
 [`embeddings.status`](../api/cep/ai-inference/embeddings/embeddings.status.md),
 [`embeddings.reindex`](../api/cep/ai-inference/embeddings/embeddings.reindex.md),
 [`embeddings.put_document`](../api/cep/ai-inference/embeddings/embeddings.put_document.md),
-[`embeddings.remove_document`](../api/cep/ai-inference/embeddings/embeddings.remove_document.md).
+[`embeddings.retract_document`](../api/cep/ai-inference/embeddings/embeddings.retract_document.md).
 
 ## Store plugins
 

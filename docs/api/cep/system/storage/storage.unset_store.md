@@ -1,5 +1,5 @@
 ---
-method: "storage.remove_store"
+method: "storage.unset_store"
 transport: "POST /v1/cep"
 category: "system"
 category_title: "System & Infrastructure"
@@ -21,7 +21,7 @@ request_payload: |
   {
     "id": 1,
     "jsonrpc": "2.0",
-    "method": "storage.remove_store",
+    "method": "storage.unset_store",
     "params": {
       "name": "team-pg"
     }
@@ -44,6 +44,6 @@ errors:
     when: "No store with that name"
 ---
 
-# storage.remove_store
+# storage.unset_store
 
 Removes a named store from the settings. Its data stays where it is. Refused while a rule still names the store.
