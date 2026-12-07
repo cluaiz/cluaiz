@@ -939,7 +939,7 @@
  },
  {
   "title": "security.alerts",
-  "description": "Security alerts (ratelimited, badkeyburst, newip, expiressoon), newest first; each is also the event security.alert",
+  "description": "Security alerts (ratelimited, badkeyburst, newip, expiressoon), newest first; each is also the event security.alert_raised",
   "kind": "docs",
   "path": "docs/api/cep/system/security/security.alerts.md",
   "metadata": true

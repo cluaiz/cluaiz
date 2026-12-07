@@ -4,7 +4,7 @@ transport: "POST /v1/cep"
 category: "system"
 category_title: "System & Infrastructure"
 group: "security"
-summary: "Security alerts (rate_limited, bad_key_burst, new_ip, expires_soon), newest first; each is also the event security.alert"
+summary: "Security alerts (rate_limited, bad_key_burst, new_ip, expires_soon), newest first; each is also the event security.alert_raised"
 scope: "admin"
 execution: "sync"
 mcp: false
@@ -61,6 +61,6 @@ Lists security alerts, newest first. The Engine raises an alert when:
 - a key is used from an address it never used before (`new_ip`);
 - a key is used within `auth.alert_expiry_days` (default 7) of its expiry (`expires_soon`).
 
-The same alert (kind, key and address) is not raised again within 10 minutes. Each alert is also sent as the Engine event `security.alert`, which clients read with [`system.events`](../system/system.events.md). The App shows these events the way it shows agent notifications, and the CLI shows the list with `cluaiz security alerts`. Alerts are kept in `security-alerts.json` in the Cluaiz home (the newest 500), so they survive a restart; the event ring does not.
+The same alert (kind, key and address) is not raised again within 10 minutes. Each alert is also sent as the Engine event `security.alert_raised`, which clients read with [`system.events`](../system/system.events.md). The App shows these events the way it shows agent notifications, and the CLI shows the list with `cluaiz security alerts`. Alerts are kept in `security-alerts.json` in the Cluaiz home (the newest 500), so they survive a restart; the event ring does not.
 
 `unread_only` returns only alerts not marked read; `limit` is 100 by default, at most 500. Mark alerts read with [`security.alerts_read`](security.alerts_read.md).

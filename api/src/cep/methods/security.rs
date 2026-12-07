@@ -93,7 +93,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
         )
         .add(
             "security.alerts",
-            Meta::new(Scope::Admin, "Security alerts (rate_limited, bad_key_burst, new_ip, expires_soon), newest first; each is also the event security.alert")
+            Meta::new(Scope::Admin, "Security alerts (rate_limited, bad_key_burst, new_ip, expires_soon), newest first; each is also the event security.alert_raised")
                 .owner_only()
                 .no_mcp()
                 .example(

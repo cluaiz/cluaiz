@@ -9363,7 +9363,7 @@
           "title": "AnyValue"
         }
       },
-      "summary": "Security alerts (rate_limited, bad_key_burst, new_ip, expires_soon), newest first; each is also the event security.alert",
+      "summary": "Security alerts (rate_limited, bad_key_burst, new_ip, expires_soon), newest first; each is also the event security.alert_raised",
       "x-cep": {
         "destructive": false,
         "execution": "sync",

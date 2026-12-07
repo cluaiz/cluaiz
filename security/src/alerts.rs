@@ -1,6 +1,6 @@
 //! Security alerts: a rate limit was hit, a burst of wrong keys came from one address, a key was used
 //! from a new address, a key expires soon. Each alert is also sent as the Engine event
-//! `security.alert` (CEP `system.events`), the way agent and task notices reach the App. Events live in
+//! `security.alert_raised` (CEP `system.events`), the way agent and task notices reach the App. Events live in
 //! memory only and have no read state, so alerts are also kept in `security-alerts.json` (the newest
 //! 500) for CEP `security.alerts` and `cluaiz security alerts`. The same alert (kind and subject) is not
 //! raised again within `REPEAT_SECONDS`.
@@ -88,7 +88,7 @@ impl Alerts {
         let over = alerts.len().saturating_sub(KEEP);
         alerts.drain(..over);
         self.save(&alerts);
-        cluaiz_cep::events::publish("security.alert", serde_json::to_value(&alert).unwrap_or_default());
+        cluaiz_cep::events::publish("security.alert_raised", serde_json::to_value(&alert).unwrap_or_default());
         Some(alert)
     }
 

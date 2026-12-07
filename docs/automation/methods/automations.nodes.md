@@ -423,7 +423,7 @@ console.log(reply.result);
 
 ## Limits, state and related operations
 
-Read-only. The list changes when tools are installed or removed; `tool.installed` and `tool.removed` events tell an application to read it again.
+Read-only. The list changes when tools are installed or removed; `tool.installed` and `tool.uninstalled` events tell an application to read it again.
 
 - [`tools.list`](../../api/cep/agents-tools/tools/tools.list.md): installed tools in full
 - [`rpc.discover`](../../api/cep/system/rpc/rpc.discover.md): every CEP method

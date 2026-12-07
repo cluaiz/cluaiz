@@ -44,7 +44,7 @@ Two copies of the settings exist at run time:
 | `ApiAuth` (`api_keys.rs`) | struct | `required` (default `false`) and `tokens`; `generate_token`, `add`, `next_name` (`key<N>`), `find` (compares every key in constant time), `name_of`, `hash_all`, `position` / `remove_token` (position, name, key or hint) |
 | `Limiter` (`rate_limit.rs`) | struct | "At most N per window" counters per caller, several windows at once; `take`, `blocked`, `peek` with exact `reset_at` |
 | `AccessLog` (`access_log.rs`) | struct | `access.jsonl`: `record`, `query` (filters), `summary`, `seen_ips`; rotated like the audit file |
-| `Alerts` (`alerts.rs`) | struct | `security-alerts.json` (newest 500): `raise` (also the event `security.alert`; no repeat within 10 minutes), `list`, `mark_read` |
+| `Alerts` (`alerts.rs`) | struct | `security-alerts.json` (newest 500): `raise` (also the event `security.alert_raised`; no repeat within 10 minutes), `list`, `mark_read` |
 | `key_usage` | module | last use per key in `config/api_key_usage.json`, written at most once a minute |
 | `ExecPolicy` | struct | `allow_shell`, `without_approval` for CEP `system.exec`; both `false` by default |
 | `SECURITY_MODES` | const `[SecurityModeInfo; 3]` | `full_access`, `sandboxed` (default), `strict`, with the text a settings screen shows |

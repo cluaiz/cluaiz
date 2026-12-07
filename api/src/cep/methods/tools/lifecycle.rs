@@ -102,7 +102,7 @@ pub async fn remove(ctx: CallCtx, call: Call, target: Target) -> Result<Value, C
     ToolsInstaller::remove_component(target.kind.as_str(), &target.name)
         .await
         .map_err(common::unavailable)?;
-    cluaiz_cep::events::publish("tool.removed", json!({"kind":target.kind,"name":target.name}));
+    cluaiz_cep::events::publish("tool.uninstalled", json!({"kind":target.kind,"name":target.name}));
     Ok(json!({"kind":target.kind,"name":target.name}))
 }
 

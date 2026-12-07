@@ -143,7 +143,7 @@ agent, route, result: `ok`, `bad_key`, `expired`, `rate_limited`, `source_denied
 `app_denied`) goes to `access.jsonl`, rotated at 10 MB with 3 old files kept. It never holds a key or a request
 body. Read it with `security.access` (filters: key, address, result, from, to) and `security.summary` (per
 key and address; an address that never signed in with a valid key is `known: false`). Alerts (`rate_limited`,
-`bad_key_burst`, `new_ip`, `expires_soon`) are sent as the Engine event `security.alert` (`system.events`)
+`bad_key_burst`, `new_ip`, `expires_soon`) are sent as the Engine event `security.alert_raised` (`system.events`)
 and kept in `security-alerts.json`: `security.alerts`, `security.alerts_read`, `cluaiz security alerts`.
 The same alert is not raised again within 10 minutes. A key's last use is kept in
 `config/api_key_usage.json` (written at most once a minute) and shown by `tokens.list`.

@@ -3,7 +3,7 @@ description: The fields an engine trigger or an event wait receives in trigger.d
 
 # Events
 
-The Engine sends these events: `task.done`, `task.failed`, `approval.requested`, `approval.decided`, `tool.installed`, `tool.removed`, `model.downloaded`, the chat-model load events (`model.load_started`, `model.load_step`, `model.load_retry`, `model.loaded`, `model.load_failed`, `model.load_refused`, `model.unloaded`), `automation.finished`, `automation.failed` and `engine.started` (from `cep/src/events.rs`). An automation's `emit` travels as the Engine event `automation.event` (`{ name, data, from }`).
+The Engine sends these events: `task.done`, `task.failed`, `approval.requested`, `approval.decided`, `tool.installed`, `tool.uninstalled`, `model.downloaded`, the chat-model load events (`model.load_started`, `model.load_step`, `model.load_retry`, `model.loaded`, `model.load_failed`, `model.load_refused`, `model.unloaded`), `automation.finished`, `automation.failed` and `engine.started` (from `cep/src/events.rs`). An automation's `emit` travels as the Engine event `automation.event` (`{ name, data, from }`).
 
 ## How events move
 
@@ -38,7 +38,7 @@ What an [`engine` trigger](triggers.md#engine) or a [`wait`](steps/wait.md) with
 | `task.failed` | A CEP task failed | `task_id`, `method`, `error` |
 | `approval.requested` | An approval is waiting | `approval_id`, `method`, `principal` |
 | `approval.decided` | An approval was answered | `approval_id`, `status` |
-| `tool.installed`, `tool.removed` | A tool was installed or removed | `kind`, `name` |
+| `tool.installed`, `tool.uninstalled` | A tool was installed or removed | `kind`, `name` |
 | `automation.finished` | A run of any automation succeeded | `automation`, `run_id`, `outputs` |
 | `automation.failed` | A run of any automation failed | `automation`, `run_id`, `error` |
 | `engine.started` | The Engine started | `version` |

@@ -19,7 +19,7 @@
 | [`orgs.update`](./orgs/orgs.update.md) | write | sync | Changes an organisation's name or rules (admins) |
 | [`rpc.discover`](./rpc/rpc.discover.md) | read | sync | The OpenRPC description of the methods you may call |
 | [`security.access`](./security/security.access.md) | admin | sync | Access log lines (time, key or unknown, client address, user agent, route, result), newest first, with filters; never a key or a body |
-| [`security.alerts`](./security/security.alerts.md) | admin | sync | Security alerts (rate_limited, bad_key_burst, new_ip, expires_soon), newest first; each is also the event security.alert |
+| [`security.alerts`](./security/security.alerts.md) | admin | sync | Security alerts (rate_limited, bad_key_burst, new_ip, expires_soon), newest first; each is also the event security.alert_raised |
 | [`security.alerts_read`](./security/security.alerts_read.md) | admin | sync | Marks security alerts read (all when `ids` is empty) |
 | [`security.summary`](./security/security.summary.md) | admin | sync | Per key and per client address: requests, denials, counts per result and last seen; an address that never signed in with a valid key is known: false |
 | [`storage.clean`](./storage/storage.clean.md) | write | sync | Removes cached temporary media |
