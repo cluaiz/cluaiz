@@ -82,7 +82,9 @@ def main():
         missing = call("fs.read", {"path": "missing.txt"}, -32004)
         check("missing file type", missing.get("data", {}).get("type") == "file_not_found")
         discovery = call("rpc.discover", {"group": "fs"})
-        check("all eight fs methods", len(discovery.get("methods", [])) == 8)
+        names = {method["name"] for method in discovery.get("methods", [])}
+        check("all nine fs methods including fs.choose_folder",
+              len(names) == 9 and "fs.choose_folder" in names)
     except Exception as error:
         failure = error
         report["failure"] = {"type": type(error).__name__, "message": str(error)}
