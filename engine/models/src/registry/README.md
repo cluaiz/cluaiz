@@ -84,11 +84,24 @@ flowchart LR
   next save does not write over it), a warning goes to the log, and the folders are registered
   again. Values that existed only in the old entries (such as a chosen id) are rebuilt from the
   files; the old file still holds them.
-- **Crash while saving:** `save` writes a temporary file and renames it, so the file is never
+- **Crash while saving:** every write goes to a temporary file of its own
+  (`model_registry.json.<pid>-<n>.tmp`) and is renamed over the registry, so the file is never
   left half written.
+- **Two changes at once (since 2026-12-07):** `load`, `register_model`, `unregister_model`,
+  `sync_from_disk` and `save` hold one lock (`UPDATE`) from the read to the write, so one change
+  never writes over another. Before, every writer used the same `model_registry.json.tmp`: in run 115
+  (4 users and a switch to a split model at once) a second writer emptied that file while the first
+  renamed it, readers found an empty file ("EOF ... line 1 column 0"), set it aside as `.broken-*`
+  and registered the folders again, losing `huggingface_repo`, the quantization and the split
+  model's main file. Not taken: retrying a failed parse (it hides a real broken file) or a lock file
+  on disk (no other process writes the registry).
 - **Library not reachable:** `fetch_external_registry` returns the error; the local roster still
   works.
 
 ## Tests
 
-Part of `cargo test -p cluaiz-models` (2026-11-21 (Windows 11): 50 passed, 8 ignored). Pending items: [`models/README.md`](../../README.md#pending).
+Part of `cargo test -p cluaiz-models` (2026-11-21 (Windows 11): 50 passed, 8 ignored).
+`readers_during_writes_always_see_a_whole_registry` (2026-12-07): 4 threads write the registry 100
+times each while 4 threads read it 200 times each; every read has both entries with their saved
+`huggingface_repo`, and no temporary or `.broken-*` file is left (`cargo test -p cluaiz-models --lib
+registry`: 8 passed on Windows 11). End to end: run 116 (50 model switches under load). Pending items: [`models/README.md`](../../README.md#pending).
