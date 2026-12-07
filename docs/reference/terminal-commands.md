@@ -82,8 +82,8 @@ command and subcommand at once; `cluaiz help <command> all` lists one command's.
 * MCP over stdio for MCP clients (`"command": "cluaiz", "args": ["mcp-server"]`), backed by the
   running server's `/mcp`. Read-only methods only.
 
-### `cluaiz token show|create|list|remove`
-* The session token and API keys (at most 5).
+### `cluaiz token session|show|create|list|remove`
+* `session` prints the owner session token (new on every Engine start); the others manage API keys (at most 5).
 * API: CEP `tokens.create`, `tokens.list`, `tokens.revoke`.
 
 ### `cluaiz provider add|list|models|test|remove`

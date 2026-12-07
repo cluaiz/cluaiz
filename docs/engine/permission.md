@@ -79,7 +79,8 @@ curl http://localhost:8000/v1/models -H "Authorization: Bearer <your key>"
 - `/health` always answers without a token, so uptime checks keep working.
 - A program on the same computer can use the session token instead of an API key. The Engine writes a
   new one to `session.token` in the Cluaiz home (`~/.cluaiz/session.token`) each time it starts, and
-  the App reads it from there.
+  the App reads it from there. `cluaiz token session` prints it (for example to paste into the App in a
+  browser, which cannot read files). The Engine never creates an API key on its own.
 - When tokens are off and provider keys are saved, `cluaiz serve` prints a warning: anyone who can reach
   the port can then use those keys.
 

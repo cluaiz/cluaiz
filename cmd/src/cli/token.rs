@@ -7,6 +7,9 @@ use colored::Colorize;
 
 #[derive(Subcommand)]
 pub enum TokenCommand {
+    /// Show the owner's session token: the Engine writes a new one to session.token in the Cluaiz
+    /// home each time it starts; local clients (the App in a browser) connect with it
+    Session,
     /// Show a key: the full key of a key stored plain, only the hint of a hashed key
     Show {
         /// Show every key
@@ -64,9 +67,10 @@ pub fn execute(command: TokenCommand) {
     schema.api_auth.sanitize_tokens();
     let guard = if schema.api_auth.required { "Enabled".green() } else { "Disabled (Local only)".yellow() };
     match command {
+        TokenCommand::Session => session(),
         TokenCommand::Show { all } => {
             if schema.api_auth.tokens.is_empty() {
-                println!("\n  No API tokens configured. Run '{}' to create one.\n", "cluaiz token create".bold().green());
+                println!("\n  No API tokens configured. Run '{}' to create one, or '{}' for the owner's session token.\n", "cluaiz token create".bold().green(), "cluaiz token session".bold().green());
                 return;
             }
             let count = if all { schema.api_auth.tokens.len() } else { 1 };
@@ -137,5 +141,17 @@ pub fn security(command: SecurityCommand) {
                 println!("  Marked {} alerts read.", alerts.mark_read(&[]));
             }
         }
+    }
+}
+
+/// Prints the session token of the selected home, or says how to get one
+fn session() {
+    let Some(path) = cluaiz_api::auth::session_token_path() else { fail("no Cluaiz home") };
+    match std::fs::read_to_string(&path) {
+        Ok(token) if !token.trim().is_empty() => {
+            println!("\n  Session token (owner, replaced each time the Engine starts):\n    {}", token.trim().bold().green());
+            println!("  File: {}\n", path.display());
+        }
+        _ => println!("\n  No session token yet: start the Engine ('{}'); it writes one to {}\n", "cluaiz serve".bold().green(), path.display()),
     }
 }

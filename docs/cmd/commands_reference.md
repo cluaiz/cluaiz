@@ -76,6 +76,7 @@ cluaiz model set-chat gemma4:e2b
 | `cluaiz permission os-sandbox auto\|required\|off` | OS sandbox for agent commands and tools (`auto`: Linux and macOS confine, Windows does not; `required`: confine everywhere or refuse) |
 | `cluaiz permission telemetry on\|off` | Usage details in chat responses |
 | `cluaiz permission lazy-load on\|off` | Load the chat model on first use, or at server start |
+| `cluaiz token session` | The owner session token (from `session.token`, new on every Engine start) |
 | `cluaiz token show` (`--all`) | The active API token and whether auth is on |
 | `cluaiz token create` | New `sk-cluaiz-…` API key (at most 5) |
 | `cluaiz token list` (`ls`) | All API keys |

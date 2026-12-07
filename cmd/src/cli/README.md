@@ -122,7 +122,7 @@ flowchart LR
 - `mcp_server.rs`: `cluaiz mcp-server`: stdin lines → the running Engine's `/mcp`, replies →
   stdout; logs only on stderr (the MCP stdio transport needs a clean stdout).
 - `storage.rs`: `storage temp-status|temp-clean` (temporary media of the server).
-- `token.rs`: `token show|create|list|remove` (API keys in `permission.json`; a hashed key shows only its hint, `auth.key_storage` decides how `create` stores a key) and `security alerts [--unread] [--mark-read]` (reads the Engine's `security-alerts.json`; the Engine owns the record, the CLI only shows it). Moved out of `main.rs` to keep that file under 800 lines.
+- `token.rs`: `token session|show|create|list|remove` (`session` prints the owner session token from `session.token`, new on every Engine start, so a local client such as the App in a browser can connect while `api_auth.required` is on) (API keys in `permission.json`; a hashed key shows only its hint, `auth.key_storage` decides how `create` stores a key) and `security alerts [--unread] [--mark-read]` (reads the Engine's `security-alerts.json`; the Engine owns the record, the CLI only shows it). Moved out of `main.rs` to keep that file under 800 lines.
 - `restore.rs`: `cluaiz restore <file>`: a backup of CEP `system.backup` back into this home; refuses while this home's `/health` answers; what the home held moves aside first (`cluaiz_agents::memory::backup::restore`).
 - `self_cmd.rs`: `self update` runs the release's own installer from its tag (picks the GPU pack,
   checks every file; models and settings stay); `self uninstall` removes the Cluaiz home, the
