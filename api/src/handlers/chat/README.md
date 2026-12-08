@@ -15,6 +15,8 @@ The existing application-user and scope filters still select visible notes.
 The `agent_run` schema reads direct agent definitions from their primary. Read
 failures stop preparation with `agents_unavailable`; a tool call reports its store
 error instead of treating an unavailable definition as absent.
+Project selection reads primary metadata. A store failure returns
+`project_unavailable` instead of selecting the open workspace.
 
 ## How one request flows
 

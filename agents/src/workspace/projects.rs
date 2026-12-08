@@ -1,5 +1,6 @@
 //! Projects: one folder each in `<CLUAIZ_HOME>/workspace/`, described by `.agents/project.json`.
-//! The list is read from those files each time; nothing else stores it.
+//! Files remain in the project. With database primary, metadata is also a project record and
+//! reads use that record; local files identify this machine's folder without overriding metadata.
 //!
 //! - A **dedicated** project keeps its files in its folder, named after the project in kebab case
 //!   (`office-report`). Renaming the project renames the folder.
@@ -16,9 +17,13 @@ use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::path::{Path, PathBuf};
+use crate::memory::{backends::records, directory};
 
 pub const FILE: &str = "project.json";
 const REMOVED: &str = "project.removed.json";
+static FOLDERS: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+pub(super) fn lock() -> std::sync::MutexGuard<'static, ()> { FOLDERS.lock().unwrap_or_else(|error| error.into_inner()) }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Project {
@@ -132,6 +137,12 @@ impl Projects {
     }
 
     fn write(folder: &Path, project: &Project) -> Result<()> {
+        let body = serde_json::to_string(project)?;
+        records::put_native("project", &project.id, &directory::personal_org(directory::LOCAL_USER), &body)?;
+        Self::write_file(folder, project)
+    }
+
+    fn write_file(folder: &Path, project: &Project) -> Result<()> {
         let dir = folder.join(".agents");
         std::fs::create_dir_all(&dir)?;
         let temp = dir.join("project.json.part");
@@ -141,7 +152,7 @@ impl Projects {
     }
 
     /// Every project, newest change first
-    pub fn list(&self) -> Vec<Found> {
+    fn local(&self) -> Vec<Found> {
         let mut found: Vec<Found> = std::fs::read_dir(&self.root)
             .into_iter()
             .flatten()
@@ -153,8 +164,43 @@ impl Projects {
         found
     }
 
-    pub fn get(&self, id: &str) -> Option<Found> {
-        self.list().into_iter().find(|f| f.project.id == id)
+    fn stored(&self, id: &str, body: &str) -> Result<Found> {
+        let project: Project = serde_json::from_str(body)?;
+        anyhow::ensure!(project.id == id && !id.is_empty(), "Stored project id mismatch");
+        let mut parts = Path::new(id).components();
+        anyhow::ensure!(matches!(parts.next(), Some(std::path::Component::Normal(_))) && parts.next().is_none() && !id.contains(['/', '\\', ':']), "Invalid stored project id");
+        anyhow::ensure!(matches!(project.kind.as_str(), "dedicated" | "linked"), "Invalid stored project kind");
+        let local = self.local().into_iter().find(|f| f.project.id == id).map(|f| f.folder);
+        let folder = local.clone().unwrap_or_else(|| self.free_folder(id));
+        let work_dir = if project.kind == "linked" { PathBuf::from(project.path.as_ref().context("Linked project path")?) } else { folder.clone() };
+        anyhow::ensure!(work_dir.is_absolute(), "Invalid stored project path");
+        if local.is_none() { Self::write_file(&folder, &project)?; }
+        Ok(Found { project, folder, work_dir })
+    }
+
+    pub fn list(&self) -> Result<Vec<Found>> {
+        let _guard = lock();
+        self.list_inner()
+    }
+
+    pub(super) fn list_inner(&self) -> Result<Vec<Found>> {
+        let mut found = Vec::new();
+        for local in self.local() { if records::files_primary("project", &local.project.id)? { found.push(local); } }
+        for (id, body) in records::list_with_ids("project")? {
+            if !records::files_primary("project", &id)? { found.push(self.stored(&id, &body)?); }
+        }
+        found.sort_by(|a, b| b.project.updated.cmp(&a.project.updated));
+        Ok(found)
+    }
+
+    pub fn get(&self, id: &str) -> Result<Option<Found>> {
+        let _guard = lock();
+        self.get_inner(id)
+    }
+
+    pub(super) fn get_inner(&self, id: &str) -> Result<Option<Found>> {
+        if records::files_primary("project", id)? { return Ok(self.local().into_iter().find(|f| f.project.id == id)); }
+        records::get("project", id)?.map(|body| self.stored(id, &body)).transpose()
     }
 
     /// A free folder name: `base`, else `base-2`, `base-3`, …
@@ -172,6 +218,7 @@ impl Projects {
 
     /// A new dedicated project: a new folder named after it
     pub fn create(&self, name: &str, app: Option<Value>) -> Result<Found> {
+        let _guard = lock();
         let name = check_name(name)?;
         std::fs::create_dir_all(&self.root)?;
         let folder = self.free_folder(&kebab(&name));
@@ -185,9 +232,10 @@ impl Projects {
     /// A folder as a project: the project that already has it, else a new linked one (a folder
     /// inside the workspace that is a dedicated project's folder is that project)
     pub fn link(&self, path: &Path, name: Option<&str>, app: Option<Value>) -> Result<(Found, bool)> {
+        let _guard = lock();
         anyhow::ensure!(path.is_absolute(), "The folder path must be absolute");
         anyhow::ensure!(path.is_dir(), "No folder at {}", path.display());
-        if let Some(existing) = self.list().into_iter().find(|f| same_place(&f.work_dir, path)) {
+        if let Some(existing) = self.list_inner()?.into_iter().find(|f| same_place(&f.work_dir, path)) {
             return Ok((existing, false));
         }
         anyhow::ensure!(!same_place(path, &self.root), "The workspace folder itself cannot be a project");
@@ -208,15 +256,17 @@ impl Projects {
     /// Changes a project. `revision` must be the one the caller read; a stale change is refused.
     /// A new name renames a dedicated project's folder.
     pub fn update(&self, id: &str, revision: u64, name: Option<&str>, app: Option<Option<Value>>) -> Result<Found> {
-        let found = self.get(id).context("project_not_found")?;
+        let _guard = lock();
+        let found = self.get_inner(id)?.context("project_not_found")?;
         anyhow::ensure!(found.project.revision == revision, "stale: the project changed since it was read (revision {} now)", found.project.revision);
         let mut project = found.project.clone();
+        let next_revision = project.revision.checked_add(1).context("Project revision exhausted")?;
         let mut folder = found.folder.clone();
         if let Some(name) = name {
             let name = check_name(name)?;
             if project.kind == "dedicated" && kebab(&name) != kebab(&project.name) {
                 let target = self.free_folder(&kebab(&name));
-                std::fs::rename(&folder, &target).context("The project folder could not be renamed (a file in it may be open)")?;
+                if folder.exists() { std::fs::rename(&folder, &target).context("The project folder could not be renamed (a file in it may be open)")?; }
                 folder = target;
             }
             project.name = name;
@@ -224,7 +274,7 @@ impl Projects {
         if let Some(app) = app {
             project.app = app;
         }
-        project.revision += 1;
+        project.revision = next_revision;
         project.updated = now();
         Self::write(&folder, &project)?;
         Ok(Self::read(&folder).context("project written")?)
@@ -232,7 +282,8 @@ impl Projects {
 
     /// Records that the project was opened (IDE recent folders)
     pub fn touch(&self, id: &str) -> Result<Found> {
-        let found = self.get(id).context("project_not_found")?;
+        let _guard = lock();
+        let found = self.get_inner(id)?.context("project_not_found")?;
         let mut project = found.project.clone();
         project.opened = Some(now());
         Self::write(&found.folder, &project)?;
@@ -241,21 +292,25 @@ impl Projects {
 
     /// Takes the project out of the list; no file of the user is deleted
     pub fn remove(&self, id: &str) -> Result<Found> {
-        let found = self.get(id).context("project_not_found")?;
+        let _guard = lock();
+        let found = self.get_inner(id)?.context("project_not_found")?;
+        records::delete_native("project", id)?;
         let dir = found.folder.join(".agents");
+        std::fs::create_dir_all(&dir)?;
         let target = dir.join(REMOVED);
         if target.exists() {
             std::fs::remove_file(&target)?;
         }
-        std::fs::rename(dir.join(FILE), target)?;
+        if dir.join(FILE).exists() { std::fs::rename(dir.join(FILE), target)?; }
+        else { std::fs::write(target, serde_json::to_vec_pretty(&found.project)?)?; }
         Ok(found)
     }
 
     /// The working folder and the agent folder of a project, for a chat request
-    pub fn dirs(&self, id: &str) -> Option<crate::ProjectDirs> {
-        let found = self.get(id)?;
+    pub fn dirs(&self, id: &str) -> Result<Option<crate::ProjectDirs>> {
+        let Some(found) = self.get(id)? else { return Ok(None) };
         let agents_home = (found.work_dir != found.folder).then(|| found.folder.clone());
-        Some(crate::ProjectDirs { id: id.to_string(), work: found.work_dir, agents_home })
+        Ok(Some(crate::ProjectDirs { id: id.to_string(), work: found.work_dir, agents_home }))
     }
 }
 
@@ -263,9 +318,18 @@ impl Projects {
 mod tests {
     use super::*;
 
-    fn temp() -> (Projects, PathBuf) {
+    #[cfg(test)]
+    struct CheckedProjects(Projects);
+    impl std::ops::Deref for CheckedProjects { type Target = Projects; fn deref(&self) -> &Projects { &self.0 } }
+    impl CheckedProjects {
+        fn list(&self) -> Vec<Found> { self.0.list().expect("project list") }
+        fn dirs(&self, id: &str) -> Option<crate::ProjectDirs> { self.0.dirs(id).expect("project dirs") }
+    }
+
+
+    fn temp() -> (CheckedProjects, PathBuf) {
         let root = std::env::temp_dir().join(format!("cluaiz-projects-test-{}", uuid::Uuid::new_v4().simple()));
-        (Projects::new(root.join("workspace")), root)
+        (CheckedProjects(Projects::new(root.join("workspace"))), root)
     }
 
     #[test]
@@ -303,3 +367,11 @@ mod tests {
         let _ = std::fs::remove_dir_all(root);
     }
 }
+
+#[cfg(test)]
+#[path = "test_projects_primary.rs"]
+mod primary_tests;
+
+#[cfg(test)]
+#[path = "test_project_concurrency.rs"]
+mod concurrency_tests;

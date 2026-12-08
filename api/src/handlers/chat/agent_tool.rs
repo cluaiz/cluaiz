@@ -92,8 +92,9 @@ mod tests {
     }
 
     #[test]
-    fn too_deep_gets_no_tool() {
+    fn too_deep_gets_no_tool() -> anyhow::Result<()> {
         let deep = "s/agents/a/agents/b/agents/c/agents/d";
-        assert!(schema(deep).is_none());
+        assert!(schema(deep)?.is_none());
+        Ok(())
     }
 }

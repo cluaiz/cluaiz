@@ -66,7 +66,7 @@ pub(crate) fn engine_history(request: &mut types::ExternalChatRequest) {
 
 /// The project a request works in: its `project_id`, else the project its chat was last used
 /// in. A chat that names a project is recorded with it (its header and storage route).
-pub(crate) fn request_project(request: &types::ExternalChatRequest) -> Option<Arc<cluaiz_agents::ProjectDirs>> {
+pub(crate) fn request_project(request: &types::ExternalChatRequest) -> anyhow::Result<Option<Arc<cluaiz_agents::ProjectDirs>>> {
     let chat = request.session_id.as_deref().filter(|_| request.temporary_chat.is_none());
     let id = match &request.project_id {
         Some(id) => {
@@ -86,13 +86,13 @@ pub(crate) fn request_project(request: &types::ExternalChatRequest) -> Option<Ar
             }
             id.clone()
         }
-        None => cluaiz_agents::memory::backends::config::route_of(chat?)?,
+        None => match chat.and_then(cluaiz_agents::memory::backends::config::route_of) { Some(id) => id, None => return Ok(None) },
     };
-    match cluaiz_agents::workspace::projects::Projects::shared().dirs(&id) {
-        Some(dirs) => Some(Arc::new(dirs)),
+    match cluaiz_agents::workspace::projects::Projects::shared().dirs(&id)? {
+        Some(dirs) => Ok(Some(Arc::new(dirs))),
         None => {
             tracing::warn!("⚠️ [Projects] No project '{}'; the chat uses the open workspace", id);
-            None
+            Ok(None)
         }
     }
 }
@@ -153,7 +153,10 @@ pub async fn chat_completions(
     if let Some(refused) = unknown_session(&request).await {
         return refused;
     }
-    let project = request_project(&request);
+    let project = match request_project(&request) {
+        Ok(project) => project,
+        Err(error) => return preflight::error_response(&request, "project", format!("The project store could not be read: {error}"), "server_error", Some("project_unavailable")),
+    };
     cluaiz_agents::ToolsEngine::in_project(project, chat_completions_in(state, request)).await
 }
 

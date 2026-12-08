@@ -93,6 +93,8 @@ fn entries(kind: &str, prefix: Option<&str>) -> Result<Vec<Record>> {
 
 pub fn list(kind: &str) -> Result<Vec<String>> { Ok(entries(kind, None)?.into_iter().map(|record| record.body).collect()) }
 
+pub fn list_with_ids(kind: &str) -> Result<Vec<(String, String)>> { Ok(entries(kind, None)?.into_iter().map(|record| (record.id, record.body)).collect()) }
+
 pub fn list_prefix_for_org(kind: &str, prefix: &str, org: &str) -> Result<Vec<(String, String)>> {
     Ok(entries(kind, Some(prefix))?.into_iter().filter(|record| record.org_id == org).map(|record| (record.id, record.body)).collect())
 }

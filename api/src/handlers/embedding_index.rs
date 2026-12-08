@@ -176,7 +176,11 @@ pub fn sync_projects(settings: &EmbeddingSettings) -> usize {
         return 0;
     }
     let mut synced = 0;
-    for project in cluaiz_agents::workspace::projects::Projects::shared().list() {
+    let projects = match cluaiz_agents::workspace::projects::Projects::shared().list() {
+        Ok(projects) => projects,
+        Err(error) => { tracing::warn!("Project index store could not be read: {error:#}"); return 0; }
+    };
+    for project in projects {
         let workspace = cluaiz_agents::workspace::Workspace::for_folder(&project.work_dir, &[]);
         let mut items = semantic::fact_items(&workspace);
         let facts: HashSet<String> = workspace.memory.iter().map(|i| i.path.to_string_lossy().replace('\\', "/")).collect();

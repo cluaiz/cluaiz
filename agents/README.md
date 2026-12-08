@@ -51,6 +51,10 @@ own README:
 
 ## Tested
 
+Project checks cover two homes with a SQLite primary/replica, occupied folders,
+concurrent same-revision updates and reads racing with rename. Commands and
+raw output are recorded in [memory and storage](../test/benchmarks/memory-and-storage.md).
+
 | Run | Result (2026-11-21, Windows 11) |
 |---|---|
 | `cargo test -p cluaiz-agents` (unit tests in `src/`) | 161 passed, 1 ignored |
@@ -71,6 +75,10 @@ Live checks through the Engine: tool routing and tool-call format in
 | Project instructions share one 8,000-character budget, nearest files first | `AGENTS.md` files from several folder levels must not crowd out the conversation (`src/workspace/instructions.rs:13`) | include every file in full |
 
 ## Pending
+
+| Workspace item | Behavior | Follow-up |
+|---|---|---|
+| Separate Engines editing the same project on one database | Last write wins; one Engine serializes its own project operations | No new database version-check code |
 
 | Item | Why it matters | Needs |
 |---|---|---|

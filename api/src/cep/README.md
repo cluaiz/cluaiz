@@ -24,6 +24,8 @@ read failures return `notes_unavailable` instead of an empty note list.
 Agent-definition reads and writes use their configured primary, retaining the
 existing session gates. Session/agent deletion clears descendant definition
 records before the existing session cleanup. Definition-store errors propagate.
+Project methods read primary metadata and return store errors instead of falling
+back to stale local JSON. Mutations retain the project's portable metadata file.
 
 ![One CEP call: transport, envelope, registry, principal, method, approval or task, audit](../../../docs/assets/api/cep-call.png)
 

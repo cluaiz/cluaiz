@@ -408,7 +408,8 @@ fn a_home_inside_a_repository_keeps_that_repository_out_of_its_default_workspace
 }
 
 #[tokio::test]
-async fn two_chats_in_two_linked_projects_at_once_each_see_their_own_project() {
+async fn two_chats_in_two_linked_projects_at_once_each_see_their_own_project() -> anyhow::Result<()> {
+    use anyhow::Context;
     use std::sync::Arc;
     let base = base("two-projects");
     let projects = projects::Projects::new(base.join("home").join("workspace"));
@@ -419,7 +420,7 @@ async fn two_chats_in_two_linked_projects_at_once_each_see_their_own_project() {
         let (found, _) = projects.link(&outside, None, None).unwrap();
         write(&found.folder.join(".agents/skills/deploy/SKILL.md"), &format!("---\nname: deploy\ndescription: deploy\n---\n{text}"));
         write(&found.folder.join(".agents/AGENTS.md"), &format!("{name} project rules"));
-        dirs.push(Arc::new(projects.dirs(&found.project.id).unwrap()));
+        dirs.push(Arc::new(projects.dirs(&found.project.id)?.context("project dirs")?));
     }
     let run = |project: Arc<crate::ProjectDirs>| {
         tokio::spawn(crate::ToolsEngine::in_project(Some(project), async move {
@@ -441,4 +442,5 @@ async fn two_chats_in_two_linked_projects_at_once_each_see_their_own_project() {
     // Outside a project scope the open workspace applies again
     assert!(crate::ToolsEngine::current_project().is_none());
     let _ = std::fs::remove_dir_all(base);
+    Ok(())
 }

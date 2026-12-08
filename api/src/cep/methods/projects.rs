@@ -104,7 +104,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
             ),
             |_: CallCtx, _: Call, _: NoParams| async move {
                 blocking(|| {
-                    let projects: Vec<Value> = Projects::shared().list().iter().map(project_json).collect();
+                    let projects: Vec<Value> = Projects::shared().list().map_err(failure)?.iter().map(project_json).collect();
                     Ok(json!({ "projects": projects, "root": roots::display(&Projects::default_root()) }))
                 })
                 .await
@@ -116,7 +116,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                 .error(-32004, "project_not_found", "No project with this id")
                 .example(json!({ "id": "office-report-a1b2c3" }), json!({ "id": "office-report-a1b2c3", "name": "Office report", "kind": "dedicated", "revision": 1 })),
             |_: CallCtx, _: Call, p: Id| async move {
-                blocking(move || Projects::shared().get(&p.id).map(|f| project_json(&f)).ok_or_else(|| CepError::not_found("project_not_found", "No project with this id"))).await
+                blocking(move || Projects::shared().get(&p.id).map_err(failure)?.map(|f| project_json(&f)).ok_or_else(|| CepError::not_found("project_not_found", "No project with this id"))).await
             },
         )
         .add(
