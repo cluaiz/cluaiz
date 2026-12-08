@@ -64,7 +64,7 @@ impl State {
             if self.running > 0 && *model != self.model {
                 return;
             }
-            let (_, model, tx) = queue.pop_front().expect("front checked above");
+            let Some((_, model, tx)) = queue.pop_front() else { continue };
             let empty = queue.is_empty();
             self.order.pop_front();
             if empty {
