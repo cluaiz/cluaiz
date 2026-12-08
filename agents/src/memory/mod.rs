@@ -102,3 +102,6 @@ mod id_tests {
         assert_eq!(super::session_stem(&a), a, "a new id is its own folder name");
     }
 }
+
+#[cfg(test)]
+pub(crate) mod test_home;

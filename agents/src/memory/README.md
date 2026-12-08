@@ -36,27 +36,45 @@ and the HTTP plugin fixture. The existing server SQL and MongoDB conformance tes
 also call this contract when their test database URLs are supplied. Server test
 execution and primary routing are not established by the local contract tests.
 
-## EventStore record bridge
+## Record operations in the existing outbox
 
-EventStore exposes the same record operations as Backend. Generic and Lazy delegate
-to the configured adapter; unsupported adapters fail explicitly. The record bridge
-test exercises create, read, list and delete through both wrappers.
+`EventStore` exposes the database record primitives through `Generic` and `Lazy`.
+Stores without record support return an explicit error. The existing `Outbox` stores
+put/delete operations in its own `pending.jsonl` format under the reserved internal
+`_record_operations` session. It uses the same durable writer, locks, retry thread,
+flush and status counters as session events; there is no second queue or sender.
+Record queue identifiers, including case variants, are refused by chat/session methods.
+Record operation payloads remain inline, including long text bodies, and never enter
+the remote chat event log. Replay keeps put/delete order; a retry is idempotent.
+Directory-level queue locks serialize senders across reopened outbox handles. Local
+enqueue does not hold a network-send lock. Cached sequence state advances after the
+durable pending write, before fallible metadata writes.
+Record reads flush pending operations first and then read the remote store. A failed
+flush is an error, not an empty result. An unseen record queue starts locally even
+when the remote database cannot be reached; chat sequence rules are unchanged.
 
-## Outbox handle lifecycle
+The record layer serializes each mutation across its primary and replica destinations.
+It resolves session/project/default rules, writes the primary then
+replicas and reads the current primary. `config::record_store` reuses the existing
+store/outbox instance. Files use `JsonlStore` record files, keyed by hashes so record
+ids cannot escape their folder. Bodies carry an envelope with id, org_id and text;
+there is no old-format reader. `get_for_org` and `list_for_org` filter before returning
+bodies. Unscoped reads are internal operations for trusted owners and copy jobs.
 
-Outbox handles for one directory share session state, deletion generations and
-sender serialization. Dropping a handle stops its retry worker without blocking
-local writes. In-flight sends complete before the reopened handle sends new data.
-The shared-directory regression checks concurrent writes and a dropped handle.
+Record mutations visit the primary before replicas. If a replica operation fails
+after the primary write succeeds, the caller receives that error and the primary
+remains written. Earlier successful destinations are not rolled back. Callers can
+retry the same put or delete; these operations replace by id or delete idempotently.
 
-## Queued record operations
+Users and organisations issue direct record writes before their current file write;
+activity writes its record after its local log. Their database read switch is the next piece. Notes, agents and project
+owners are not redirected by this change yet. The old one-way sender and its separate
+cursor/status are removed; storage sync now reports the existing outboxes only.
+Rerun: `cargo test -p cluaiz-agents --lib memory::backends::outbox::`.
 
-Record puts and deletes share the existing pending.jsonl writer and retry thread.
-The internal queue identifier and case variants are refused by session methods.
-Sender snapshots and acknowledgements use short queue locks; a paused remote call
-does not block durable local enqueue. Sequence state advances after pending data
-is synced and before metadata writes. Reads flush queued operations first. Tests
-cover down/reopen, ordering, long bodies, paused sends, namespace and metadata errors.
+The 2026-12-08 local memory suite ran 78 tests: 77 passed, none failed, and the
+existing scale test was ignored. Setup, coverage and the live-database limits are
+recorded in [Memory and storage, run 120](../../../test/benchmarks/memory-and-storage.md#run-120-2026-12-08-record-layer-and-outbox).
 
 ## The folder tree on disk
 
@@ -237,10 +255,9 @@ Dependencies: `serde_json`, `zstd`, `sha2`, `chrono`, `cluaiz_core` (home folder
     used, writes go to the remote store first and then to the copy with the same ids and seqs, and a
     session idle for `cache_idle_seconds` (default 1800) loses its copy once the remote store has
     every event; opening it again fills the copy from the remote store. Users, organisations and
-    activity lines go to every database store of the default rule as records (`backends/records.rs`,
-    `Backend::put_record`: `cluaiz_records`, kind `user` / `org` / `activity`, with `org_id`); a
-    background thread sends what changed after each change and once a minute, with a per-store
-    cursor in `memory/outbox/_records/`.
+    activity use direct record writes (`backends/records.rs`) through the configured primary and
+    replicas. Remote record writes share the session outbox worker, without a separate sender
+    or per-store file-change cursor.
   - **Why:** any database without new Engine code per database (one adapter per protocol, a
     plugin for anything else), and one session in several stores at once.
 - `app_messages.rs`:

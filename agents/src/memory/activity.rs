@@ -15,7 +15,7 @@
 //! files (`rebuild`). Names follow OpenTelemetry GenAI where it has one (model, input and output
 //! tokens), so an export is a mapping.
 
-use anyhow::Result;
+use anyhow::{Context, Result};
 use serde_json::{json, Map, Value};
 use std::io::Write;
 use std::path::PathBuf;
@@ -68,7 +68,7 @@ fn write(line: Value) -> Result<()> {
         add(&mut totals, &line);
         save(&path, &totals)?;
     }
-    super::backends::records::changed();
+    super::backends::records::put("activity", line["id"].as_str().context("activity id")?, line["org"].as_str().unwrap_or_default(), &serde_json::to_string(&line)?)?;
     Ok(())
 }
 
@@ -219,7 +219,8 @@ mod tests {
     use super::*;
 
     #[test]
-    fn test_lines_totals_and_rebuild() {
+    fn test_lines_totals_and_rebuild() -> Result<()> {
+        if !crate::memory::test_home::run("memory::activity::tests::test_lines_totals_and_rebuild")? { return Ok(()); }
         let home = std::env::temp_dir().join(format!("cluaiz-activity-test-{}", uuid::Uuid::new_v4().simple()));
         TEST_ROOT.with(|r| *r.borrow_mut() = Some(home.clone()));
         record(json!({ "ts": "2026-12-03T10:00:00.000Z", "kind": "model_call", "org": "org_a", "user": "u_a", "agent": "main", "model": "qwen", "input_tokens": 100, "output_tokens": 10, "ms": 500 }));
@@ -252,5 +253,6 @@ mod tests {
         assert_eq!(usage(d("2026-12-01"), d("2026-12-31"), Some("org_b"), None).len(), 0);
         assert_eq!(usage(d("2027-01-01"), d("2027-01-01"), Some("org_b"), Some("u_b"))[0]["output_tokens"], 5);
         let _ = std::fs::remove_dir_all(home);
+            Ok(())
     }
 }

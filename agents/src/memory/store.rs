@@ -16,6 +16,9 @@ use std::io::{BufRead, BufReader, Read, Write};
 use std::path::PathBuf;
 use std::sync::{Arc, LazyLock, Mutex};
 
+#[path = "store_files.rs"]
+mod files;
+
 /// A segment is closed (and compressed) past this size
 pub const SEGMENT_BYTES: u64 = 8 * 1024 * 1024;
 /// String fields longer than this go into blobs, referenced from the event
@@ -525,6 +528,10 @@ impl JsonlStore {
 }
 
 impl EventStore for JsonlStore {
+    fn put_record(&self, kind: &str, id: &str, org: &str, body: &str) -> Result<()> { self.put_file_record(kind, id, org, body) }
+    fn record(&self, kind: &str, id: &str) -> Result<Option<String>> { self.file_record(kind, id) }
+    fn records(&self, kind: &str) -> Result<Vec<String>> { self.file_records(kind) }
+    fn delete_record(&self, kind: &str, id: &str) -> Result<()> { self.delete_file_record(kind, id) }
     fn append(&self, session: &str, events: Vec<NewEvent>) -> Result<Vec<Event>> {
         if events.is_empty() {
             return Ok(Vec::new());

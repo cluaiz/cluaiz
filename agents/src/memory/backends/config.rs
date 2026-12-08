@@ -314,6 +314,10 @@ macro_rules! forward {
 
 impl EventStore for SharedFiles {
     forward! {
+        put_record(kind: &str, id: &str, org: &str, body: &str) -> Result<()>;
+        record(kind: &str, id: &str) -> Result<Option<String>>;
+        records(kind: &str) -> Result<Vec<String>>;
+        delete_record(kind: &str, id: &str) -> Result<()>;
         append(session: &str, events: Vec<crate::memory::NewEvent>) -> Result<Vec<crate::memory::Event>>;
         put_events(session: &str, events: Vec<crate::memory::Event>) -> Result<usize>;
         last_seq(session: &str) -> Result<u64>;
@@ -347,7 +351,7 @@ impl Built {
             return Ok(store.clone());
         }
         let spec = self.config().spec(name).with_context(|| format!("No store named '{name}'"))?;
-        let store: Arc<dyn EventStore> = if spec.is_local() || spec.kind == "objects" {
+        let store: Arc<dyn EventStore> = if spec.kind == "files" || spec.kind == "objects" {
             open_store(name, &spec)?
         } else {
             // A remote database is connected on first use and again after a failure, so a database
@@ -380,10 +384,14 @@ impl Built {
         if spec.is_local() {
             return Ok(store);
         }
+        self.queued(name, store, spec.down_for())
+    }
+
+    fn queued(&mut self, name: &str, store: Arc<dyn EventStore>, down_for: std::time::Duration) -> Result<Arc<dyn EventStore>> {
         if let Some(outbox) = self.outboxes.get(name) {
             return Ok(outbox.clone());
         }
-        let outbox = Arc::new(Outbox::new(store, crate::memory::memory_root().join("outbox").join(name)).with_down_for(spec.down_for()));
+        let outbox = Arc::new(Outbox::new(store, crate::memory::memory_root().join("outbox").join(name)).with_down_for(down_for));
         self.outboxes.insert(name.to_string(), outbox.clone());
         Ok(outbox)
     }
@@ -483,6 +491,15 @@ pub fn chain_of(resolved: &Resolved) -> Result<Arc<dyn EventStore>> {
         return Ok(Arc::new(SharedFiles));
     }
     BUILT.lock().unwrap_or_else(|e| e.into_inner()).chain(resolved)
+}
+
+/// A named primary with its existing outbox; records share that queue and sender.
+pub fn record_store(name: &str) -> Result<Arc<dyn EventStore>> {
+    let mut built = BUILT.lock().unwrap_or_else(|error| error.into_inner());
+    let spec = built.config().spec(name).context("record store")?;
+    let store = built.named(name)?;
+    if spec.kind == "files" { return Ok(store); }
+    built.queued(name, store, spec.down_for())
 }
 
 /// One named store, opened (for copies, tests and pulls)

@@ -148,11 +148,12 @@ pub fn user(id: &str) -> Option<User> {
 /// The user, made with its personal organisation the first time it is asked for
 pub fn ensure_user(id: &str) -> Result<User> {
     anyhow::ensure!(valid_id(id), "not a user id: {id}");
-    if let Some(user) = user(id) {
-        return Ok(user);
+    let existing = user(id);
+    if let Some(user) = existing.as_ref().filter(|_| org(&personal_org(id)).is_some()) {
+        return Ok(user.clone());
     }
-    let user = User { id: id.to_string(), name: if id == LOCAL_USER { "Owner".into() } else { id.to_string() }, created: now(), active_org: None };
-    write_json(&users_dir().join(id).join("user.json"), &user)?;
+    let user = existing.unwrap_or_else(|| User { id: id.to_string(), name: if id == LOCAL_USER { "Owner".into() } else { id.to_string() }, created: now(), active_org: None });
+    save_user(&user)?;
     let personal = personal_org(id);
     if org(&personal).is_none() {
         save_org(&Org { id: personal, name: format!("{} (personal)", user.name), owner: id.to_string(), members: Vec::new(), created: now(), deleting_after: None, settings: OrgSettings::default() })?;
@@ -162,8 +163,8 @@ pub fn ensure_user(id: &str) -> Result<User> {
 
 pub fn save_user(user: &User) -> Result<()> {
     anyhow::ensure!(valid_id(&user.id), "not a user id: {}", user.id);
+    super::backends::records::put("user", &user.id, &personal_org(&user.id), &serde_json::to_string(user)?)?;
     write_json(&users_dir().join(&user.id).join("user.json"), user)?;
-    super::backends::records::changed();
     Ok(())
 }
 
@@ -191,8 +192,8 @@ pub fn org(id: &str) -> Option<Org> {
 
 pub fn save_org(org: &Org) -> Result<()> {
     anyhow::ensure!(valid_id(&org.id), "not an organisation id: {}", org.id);
+    super::backends::records::put("org", &org.id, &org.id, &serde_json::to_string(org)?)?;
     write_json(&org_dir(&org.id).join("org.json"), org)?;
-    super::backends::records::changed();
     Ok(())
 }
 
@@ -301,7 +302,7 @@ pub fn remove_org(id: &str) -> Result<()> {
     if dir.exists() {
         std::fs::remove_dir_all(&dir)?;
     }
-    super::backends::records::changed();
+    super::backends::records::delete("org", id)?;
     Ok(())
 }
 
@@ -321,7 +322,28 @@ mod tests {
     }
 
     #[test]
-    fn test_who_may_open_a_session() {
+    fn test_user_initialization_retries_missing_personal_org() -> Result<()> {
+        if !crate::memory::test_home::run("memory::directory::tests::test_user_initialization_retries_missing_personal_org")? { return Ok(()); }
+        let home = std::env::temp_dir().join(format!("cluaiz-user-retry-{}", uuid::Uuid::new_v4().simple()));
+        TEST_ROOT.with(|root| *root.borrow_mut() = Some(home.clone()));
+        let personal = org_dir(&personal_org("u_retry"));
+        std::fs::create_dir_all(personal.parent().context("org parent")?)?;
+        std::fs::write(&personal, "blocks directory creation")?;
+        assert!(ensure_user("u_retry").is_err());
+        let first = user("u_retry").context("user was saved before org failure")?;
+        assert!(org(&personal_org("u_retry")).is_none());
+        std::fs::remove_file(&personal)?;
+        let retried = ensure_user("u_retry")?;
+        assert_eq!(retried.created, first.created);
+        assert!(org(&personal_org("u_retry")).is_some());
+        std::fs::remove_dir_all(home)?;
+        TEST_ROOT.with(|root| *root.borrow_mut() = None);
+        Ok(())
+    }
+
+    #[test]
+    fn test_who_may_open_a_session() -> Result<()> {
+        if !crate::memory::test_home::run("memory::directory::tests::test_who_may_open_a_session")? { return Ok(()); }
         let home = std::env::temp_dir().join(format!("cluaiz-directory-test-{}", uuid::Uuid::new_v4().simple()));
         TEST_ROOT.with(|r| *r.borrow_mut() = Some(home.clone()));
         ensure_user("u_ravi").unwrap();
@@ -392,5 +414,6 @@ mod tests {
         assert!(org("org_acme").is_none() && orgs_due(later).is_empty());
         assert!(user("u_sita").is_some_and(|u| u.active_org.is_none()) && user("u_ravi").is_some());
         let _ = std::fs::remove_dir_all(home);
+            Ok(())
     }
 }

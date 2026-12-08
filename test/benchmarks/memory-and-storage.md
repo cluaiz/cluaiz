@@ -4,6 +4,7 @@
 
 | Area | Latest result | Run |
 |---|---|---|
+| Record layer, existing outbox and local storage regressions | 77 passed, 0 failed, 1 existing ignored test; no live server database run | 120 |
 | Store contract on real servers (Postgres 16, MariaDB, MongoDB 8, S3) | 44 passed, 0 failed; 46 after the fix and the new tests | 101 |
 | One chat, 2 agents, 1 nested agent through the Engine | 24 checks, 0 failed | 101 |
 | Long chat and agent session past 3 closed segments | 10 checks, 0 failed (after a fix in the test script) | 101 |
@@ -17,6 +18,45 @@
 | Embeddings on cloud VMs: S3 (moto) store tests, Postgres and MongoDB+S3 primaries, small e2-medium with defaults, L4 GPU, kill -9 mid-queue | 60 store tests and 5 × 20 end-to-end checks, 0 failed; small machine peak RSS 110 MB; kill -9: 0 lost, 0 duplicate vectors | [104](../cloud/runs/2026-12-05-run104-embeddings-vm/SUMMARY.md) |
 
 Below: every current run of this test type, newest first, in full.
+
+## Run 120 (2026-12-08): record layer and outbox
+
+The local memory suite reported `77 passed; 0 failed; 1 ignored` in 9.44 seconds.
+It exercised the record bridge, SQLite primary and replica routing, files CRUD,
+organisation filtering, stale-primary exclusion, and malformed-envelope errors.
+Outbox regressions covered a database unavailable before the first write, reopen
+and ordered replay, large bodies, writes during a paused remote send, metadata
+failure, recovery without readable session metadata after reopening, concurrent
+handles, and refusal of internal queue session identifiers.
+The directory regression retried user initialization after a failed personal-org write.
+
+Setup: Windows 11 Home Single Language 10.0.26300; AMD Ryzen 7 7435HS;
+25,439,199,232 bytes reported physical RAM; NVIDIA GeForce RTX 3050 A Laptop GPU,
+4,094 MiB VRAM. These storage tests use no model or GPU inference. Rust and Cargo
+1.94.1; Engine base `d75cd527` with the uncommitted database-parity record-layer
+changes. Each environment-sensitive test used an isolated child-process
+`CLUAIZ_HOME`; no Engine HTTP server was started.
+
+Command from the Engine repository:
+
+```powershell
+./test/cloud/runs/2026-12-08-run120-record-layer/run.ps1
+```
+
+The harness ran 78 tests, with 177 tests filtered out. The million-event scale test
+was already ignored and was not run. Server-URL-dependent tests may return without
+connecting when their environment variables are absent; their harness result is
+not evidence of live Postgres, MySQL, MongoDB or S3 testing. This run does not prove
+database reads through every domain API, two-Engine visibility, or storage.copy;
+those remain separate steps in the database-parity plan. Duration is a single
+functional test run, not a performance comparison.
+
+`cargo build -p cmd` exited 0. `build.txt` includes the initial native compilation;
+`build-final.txt` verifies the latest source after the metadata recovery change.
+The resulting debug executable's SHA-256 is recorded in `setup.json` with the setup.
+
+Raw output and rerun script:
+[`2026-12-08-run120-record-layer/`](../cloud/runs/2026-12-08-run120-record-layer/).
 
 <a id="run-101"></a>
 
