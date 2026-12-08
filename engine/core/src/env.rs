@@ -31,7 +31,6 @@ impl EnvironmentManager {
                         local_dir: parent.to_path_buf(),
                         global_dir: parent.to_path_buf(),
                     };
-                    mgr.migrate_engine_folder();
                     return mgr;
                 }
             }
@@ -44,7 +43,6 @@ impl EnvironmentManager {
                 local_dir: PathBuf::from(&env_path),
                 global_dir: PathBuf::from(&env_path),
             };
-            mgr.migrate_engine_folder();
             return mgr;
         }
 
@@ -62,7 +60,6 @@ impl EnvironmentManager {
             local_dir: global_path.clone(),
             global_dir: global_path,
         };
-        mgr.migrate_engine_folder();
         let _ = mgr.ensure_env_file();
         mgr.load_env();
         mgr
@@ -269,48 +266,6 @@ impl EnvironmentManager {
         }
         Ok(dir)
     }
-
-    /// Early builds had an `engine/` folder in the home: settings in `engine/config`, downloaded NVIDIA
-    /// libraries in `engine/drivers`, the native media package in `engine/media` and VRAM
-    /// measurements in `engine/vram_margins.json`. They move once, at the first start of a newer
-    /// build, to `config/`, `bin/`, `bin/media/` and `config/`. An item already at its new place is
-    /// left in `engine/` (nothing is overwritten); `engine/` is removed when it is empty.
-    fn migrate_engine_folder(&self) {
-        static DONE: std::sync::Once = std::sync::Once::new();
-        DONE.call_once(|| migrate_engine_folder(&self.local_dir));
-    }
-}
-
-fn migrate_engine_folder(home: &Path) {
-    let engine = home.join("engine");
-    if !engine.is_dir() {
-        return;
-    }
-    let move_entries = |from: &Path, to: &Path| {
-        let Ok(entries) = std::fs::read_dir(from) else { return };
-        if std::fs::create_dir_all(to).is_err() {
-            return;
-        }
-        for entry in entries.flatten() {
-            let target = to.join(entry.file_name());
-            // A library a running Cluaiz has loaded cannot move now: it moves at a later start
-            if !target.exists() {
-                let _ = std::fs::rename(entry.path(), &target);
-            }
-        }
-        let _ = std::fs::remove_dir(from);
-    };
-    move_entries(&engine.join("config"), &home.join("config"));
-    move_entries(&engine.join("drivers"), &home.join("bin"));
-    let (media, new_media) = (engine.join("media"), home.join("bin").join("media"));
-    if media.is_dir() && !new_media.exists() && std::fs::create_dir_all(home.join("bin")).is_ok() {
-        let _ = std::fs::rename(&media, &new_media);
-    }
-    let (margins, new_margins) = (engine.join("vram_margins.json"), home.join("config").join("vram_margins.json"));
-    if margins.is_file() && !new_margins.exists() && std::fs::create_dir_all(home.join("config")).is_ok() {
-        let _ = std::fs::rename(&margins, &new_margins);
-    }
-    let _ = std::fs::remove_dir(&engine);
 }
 
 /// Moves every `*.bin` file of `dir` into `backup` (created when needed); returns the new paths
@@ -351,39 +306,6 @@ mod bin_tests {
         assert!(env.is_unchosen_workspace(&home));
         assert!(env.is_unchosen_workspace(&home.join("workspace").join("..").join("workspace")), "another spelling of the same folder");
         assert!(!env.is_unchosen_workspace(&project));
-        let _ = std::fs::remove_dir_all(&home);
-    }
-
-    #[test]
-    fn the_engine_folder_moves_to_config_and_bin_once() {
-        let home = std::env::temp_dir().join(format!("cluaiz-layout-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&home);
-        let engine = home.join("engine");
-        for dir in ["config", "drivers", "media"] {
-            std::fs::create_dir_all(engine.join(dir)).unwrap();
-        }
-        std::fs::write(engine.join("config").join("settings.json"), b"{}").unwrap();
-        std::fs::write(engine.join("drivers").join("cudnn64_9.dll"), b"x").unwrap();
-        std::fs::write(engine.join("media").join("native-assets.json"), b"{}").unwrap();
-        std::fs::write(engine.join("vram_margins.json"), b"{}").unwrap();
-        // The installer already put the GPU pack in bin: it stays
-        std::fs::create_dir_all(home.join("bin")).unwrap();
-        std::fs::write(home.join("bin").join("ggml-cuda.dll"), b"pack").unwrap();
-
-        migrate_engine_folder(&home);
-        assert!(home.join("config").join("settings.json").is_file());
-        assert!(home.join("config").join("vram_margins.json").is_file());
-        assert!(home.join("bin").join("cudnn64_9.dll").is_file());
-        assert!(home.join("bin").join("ggml-cuda.dll").is_file());
-        assert!(home.join("bin").join("media").join("native-assets.json").is_file());
-        assert!(!engine.exists());
-
-        // An item already at its new place is not overwritten, and engine/ stays for it
-        std::fs::create_dir_all(engine.join("config")).unwrap();
-        std::fs::write(engine.join("config").join("settings.json"), b"old").unwrap();
-        migrate_engine_folder(&home);
-        assert_eq!(std::fs::read(home.join("config").join("settings.json")).unwrap(), b"{}");
-        assert!(engine.join("config").join("settings.json").is_file());
         let _ = std::fs::remove_dir_all(&home);
     }
 

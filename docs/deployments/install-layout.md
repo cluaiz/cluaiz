@@ -204,10 +204,6 @@ No GPU packs for ARM64.
 └── reports/
 ```
 
-Early builds also had an `engine/` folder: `engine/config/` (now `config/`), `engine/drivers/` (now in
-`bin/`), `engine/media/` (now `bin/media/`) and `engine/vram_margins.json` (now in `config/`). A newer `cluaiz`
-moves them at its first start and removes `engine/`.
-
 `CLUAIZ_HOME` moves this whole tree (used by tests). The installer's `CLUAIZ_INSTALL_DIR` moves only `bin`.
 
 ## Who loads what, and from where
