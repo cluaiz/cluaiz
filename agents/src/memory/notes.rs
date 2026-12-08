@@ -1,6 +1,6 @@
 //! Durable notes (architecture §11.8): facts and preferences that outlive a session.
 //!
-//! The notes live in `<CLUAIZ_HOME>/memory/notes/notes.jsonl`, one JSON line per note, and the
+//! With files primary, notes live in `<CLUAIZ_HOME>/memory/notes/notes.jsonl`, one JSON line per note, and the
 //! file always holds the current notes only: a change rewrites it. A note is `proposed` (by the
 //! model through `remember`, waiting for the user), `confirmed` or `active`.
 //!
@@ -9,12 +9,15 @@
 //! about the same thing, so they can be shown first. A replaced or forgotten note leaves the file
 //! at once, or, when `history_days` is set, stays there as `superseded` / `invalidated` (never
 //! shown to the model) for that many days. Scope: one session, a workspace, or every session.
+//! Database primaries keep one record per note and a highest-number record in the existing
+//! record layer. Reads and mutations return store errors without a file fallback.
 
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashSet};
 use std::io::Write;
 use std::path::PathBuf;
 use std::sync::{LazyLock, Mutex};
+use super::backends::records;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Note {
@@ -208,22 +211,37 @@ impl NoteStore {
         &NOTES
     }
 
-    fn read(&self) -> Vec<Note> {
+    fn read(&self) -> anyhow::Result<Vec<Note>> {
+        if !records::default_files_primary()? {
+            let notes = records::list("note")?.into_iter().map(|body| Ok(serde_json::from_str(&body)?)).collect::<anyhow::Result<Vec<Note>>>()?;
+            return Ok(fold(&notes));
+        }
         let lines: Vec<Note> = std::fs::read_to_string(&self.path)
             .map(|text| text.lines().filter_map(|l| serde_json::from_str(l).ok()).collect())
             .unwrap_or_default();
-        fold(&lines)
+        Ok(fold(&lines))
     }
 
     /// Writes the notes as the whole file (through a temporary file, so a crash never leaves half
     /// of it), first dropping dead notes older than `history_days`
     fn write(&self, notes: &mut Vec<Note>, history_days: u32) -> anyhow::Result<()> {
+        let previous = self.read()?;
+        let highest = self.highest(notes)?;
         let cutoff = chrono::Utc::now() - chrono::Duration::days(history_days as i64);
         notes.retain(|n| {
             !n.is_dead()
                 || history_days > 0
                     && n.invalid_at.as_deref().or(Some(n.updated_at.as_str())).and_then(|t| chrono::DateTime::parse_from_rfc3339(t).ok()).is_some_and(|t| t > cutoff)
         });
+        records::put("note_sequence", "highest", &super::directory::personal_org(super::directory::LOCAL_USER), &highest.to_string())?;
+        let mut changed: Vec<&Note> = notes.iter().filter(|note| !previous.contains(note)).collect();
+        changed.sort_by_key(|note| note.is_dead());
+        for note in changed {
+            let org = super::directory::personal_org(note.user.as_deref().unwrap_or(super::directory::LOCAL_USER));
+            records::put("note", &note.id, &org, &serde_json::to_string(note)?)?;
+        }
+        for old in previous.iter().filter(|old| !notes.iter().any(|note| note.id == old.id)) { records::delete("note", &old.id)?; }
+        if !records::default_files_primary()? { return Ok(()); }
         if let Some(dir) = self.path.parent() {
             std::fs::create_dir_all(dir)?;
         }
@@ -232,7 +250,6 @@ impl NoteStore {
             serde_json::to_writer(&mut buffer, note)?;
             buffer.push(b'\n');
         }
-        let highest = self.highest(notes);
         let temporary = self.path.with_extension("jsonl.tmp");
         let mut file = std::fs::File::create(&temporary)?;
         file.write_all(&buffer)?;
@@ -249,17 +266,19 @@ impl NoteStore {
         self.path.with_extension("seq")
     }
 
-    fn highest(&self, notes: &[Note]) -> u64 {
-        let kept = std::fs::read_to_string(self.seq_path()).ok().and_then(|t| t.trim().parse::<u64>().ok()).unwrap_or(0);
-        notes.iter().filter_map(|n| n.id.strip_prefix("n:")?.parse::<u64>().ok()).max().unwrap_or(0).max(kept)
+    fn highest(&self, notes: &[Note]) -> anyhow::Result<u64> {
+        let kept = if records::default_files_primary()? {
+            std::fs::read_to_string(self.seq_path()).ok().and_then(|t| t.trim().parse::<u64>().ok()).unwrap_or(0)
+        } else { records::get("note_sequence", "highest")?.map(|body| body.parse::<u64>()).transpose()?.unwrap_or(0) };
+        Ok(notes.iter().filter_map(|n| n.id.strip_prefix("n:")?.parse::<u64>().ok()).max().unwrap_or(0).max(kept))
     }
 
-    fn next_id(&self, notes: &[Note]) -> String {
-        format!("n:{}", self.highest(notes) + 1)
+    fn next_id(&self, notes: &[Note]) -> anyhow::Result<String> {
+        Ok(format!("n:{}", self.highest(notes)?.checked_add(1).ok_or_else(|| anyhow::anyhow!("Note sequence exhausted"))?))
     }
 
     /// Every note in its current state
-    pub fn all(&self) -> Vec<Note> {
+    pub fn all(&self) -> anyhow::Result<Vec<Note>> {
         let _guard = self.lock.lock().unwrap_or_else(|e| e.into_inner());
         self.read()
     }
@@ -296,10 +315,10 @@ impl NoteStore {
         history_days: u32,
     ) -> anyhow::Result<Note> {
         let _guard = self.lock.lock().unwrap_or_else(|e| e.into_inner());
-        let mut notes = self.read();
+        let mut notes = self.read()?;
         let time = now();
         let note = Note {
-            id: self.next_id(&notes),
+            id: self.next_id(&notes)?,
             scope: scope.to_string(),
             owner: owner.map(str::to_string),
             text: text.trim().to_string(),
@@ -329,12 +348,12 @@ impl NoteStore {
     #[allow(clippy::too_many_arguments)]
     pub fn replace(&self, id: &str, text: &str, status: &str, by: &str, sources: Vec<String>, history_days: u32) -> anyhow::Result<Option<Change>> {
         let _guard = self.lock.lock().unwrap_or_else(|e| e.into_inner());
-        let mut notes = self.read();
+        let mut notes = self.read()?;
         let id = normalize_id(id);
         let Some(old) = notes.iter().find(|n| n.id == id && n.is_live()).cloned() else { return Ok(None) };
         let time = now();
         let mut note = Note {
-            id: self.next_id(&notes),
+            id: self.next_id(&notes)?,
             text: text.trim().to_string(),
             status: status.to_string(),
             valid_from: time.clone(),
@@ -364,13 +383,13 @@ impl NoteStore {
     /// no live note `id`.
     pub fn forget(&self, id: &str, status: &str, by: &str, history_days: u32) -> anyhow::Result<Option<Change>> {
         let _guard = self.lock.lock().unwrap_or_else(|e| e.into_inner());
-        let mut notes = self.read();
+        let mut notes = self.read()?;
         let id = normalize_id(id);
         let Some(old) = notes.iter().find(|n| n.id == id && n.is_live()).cloned() else { return Ok(None) };
         let time = now();
         if status == "proposed" {
             let proposal = Note {
-                id: self.next_id(&notes),
+                id: self.next_id(&notes)?,
                 status: "proposed".into(),
                 valid_from: time.clone(),
                 invalid_at: None,
@@ -398,10 +417,10 @@ impl NoteStore {
     #[allow(clippy::too_many_arguments)]
     pub fn propose_for_fact(&self, text: &str, scope: &str, owner: Option<&str>, target: &str, forget: bool, sources: Vec<String>, extra: Extra, history_days: u32) -> anyhow::Result<Note> {
         let _guard = self.lock.lock().unwrap_or_else(|e| e.into_inner());
-        let mut notes = self.read();
+        let mut notes = self.read()?;
         let time = now();
         let note = Note {
-            id: self.next_id(&notes),
+            id: self.next_id(&notes)?,
             scope: scope.to_string(),
             owner: owner.map(str::to_string),
             text: text.trim().to_string(),
@@ -437,7 +456,7 @@ impl NoteStore {
     /// now) and is kept as `moved` for `history_days` only
     pub fn mark_moved(&self, id: &str, path: &str, history_days: u32) -> anyhow::Result<Option<Note>> {
         let _guard = self.lock.lock().unwrap_or_else(|e| e.into_inner());
-        let mut notes = self.read();
+        let mut notes = self.read()?;
         let Some(note) = notes.iter_mut().find(|n| n.id == id) else { return Ok(None) };
         note.status = "moved".into();
         note.moved_to = Some(path.to_string());
@@ -454,7 +473,7 @@ impl NoteStore {
     /// - Invalidating a note forgets it; invalidating a proposal turns it down.
     pub fn update(&self, id: &str, status: Option<&str>, pinned: Option<bool>, history_days: u32) -> anyhow::Result<Option<Change>> {
         let _guard = self.lock.lock().unwrap_or_else(|e| e.into_inner());
-        let mut notes = self.read();
+        let mut notes = self.read()?;
         let id = normalize_id(id);
         let Some(mut note) = notes.iter().find(|n| n.id == id).cloned() else { return Ok(None) };
         let time = now();
@@ -511,12 +530,18 @@ impl NoteStore {
 mod tests {
     use super::*;
 
-    fn store() -> (NoteStore, PathBuf) {
+    #[cfg(test)]
+    struct CheckedStore(NoteStore);
+    impl std::ops::Deref for CheckedStore { type Target = NoteStore; fn deref(&self) -> &NoteStore { &self.0 } }
+    impl CheckedStore { fn all(&self) -> Vec<Note> { self.0.all().expect("notes read") } }
+
+
+    fn store() -> (CheckedStore, PathBuf) {
         let dir = std::env::temp_dir().join(format!("cluaiz-notes-test-{}", uuid::Uuid::new_v4().simple()));
-        (NoteStore::new(dir.join("notes.jsonl")), dir)
+        (CheckedStore(NoteStore::new(dir.join("notes.jsonl"))), dir)
     }
 
-    fn add(notes: &NoteStore, text: &str, status: &str) -> Note {
+    fn add(notes: &CheckedStore, text: &str, status: &str) -> Note {
         notes.add(text, "workspace", None, status, false, "user", vec![], 0).unwrap()
     }
 
@@ -672,3 +697,7 @@ mod tests {
         assert_eq!(normalize_id("7"), "n:7");
     }
 }
+
+#[cfg(test)]
+#[path = "test_notes_primary.rs"]
+mod primary_tests;

@@ -9,6 +9,10 @@ prompt, runs the model and its tool steps, and returns the answer with thinking 
 
 User-facing reference: [chat_completions.md](../../../../docs/api/inference/chat_completions.md).
 
+Note recall reads the configured primary. A note-store error stops preparation
+with `notes_unavailable`; remember/forget tools return their storage failure.
+The existing application-user and scope filters still select visible notes.
+
 ## How one request flows
 
 ![One chat request: the request, preflight (model, memory, project files, tools, context plan), dispatch, the agent turn, the approval gate for each tool call, then the answer with its context report](../../../../docs/assets/api/chat-pipeline.png)

@@ -4,6 +4,7 @@
 
 | Area | Latest result | Run |
 |---|---|---|
+| Notes in primary SQLite, replicas and interrupted mutations | 8 note tests passed; full memory suite 81 passed, 0 failed, 1 existing ignored | 122 |
 | Users, organisations and activity read from the primary database | 79 passed, 0 failed, 1 existing ignored test; two isolated homes sharing SQLite | 121 |
 | Record layer, existing outbox and local storage regressions | 77 passed, 0 failed, 1 existing ignored test; no live server database run | 120 |
 | Store contract on real servers (Postgres 16, MariaDB, MongoDB 8, S3) | 44 passed, 0 failed; 46 after the fix and the new tests | 101 |
@@ -19,6 +20,59 @@
 | Embeddings on cloud VMs: S3 (moto) store tests, Postgres and MongoDB+S3 primaries, small e2-medium with defaults, L4 GPU, kill -9 mid-queue | 60 store tests and 5 × 20 end-to-end checks, 0 failed; small machine peak RSS 110 MB; kill -9: 0 lost, 0 duplicate vectors | [104](../cloud/runs/2026-12-05-run104-embeddings-vm/SUMMARY.md) |
 
 Below: every current run of this test type, newest first, in full.
+
+## Run 122 (2026-12-08): notes primary
+
+The focused notes suite reported `8 passed; 0 failed` in 4.83 seconds. The final
+memory suite reported `81 passed; 0 failed; 1 ignored` in 20.72 seconds: 82 tests
+run, 177 filtered out. The existing million-event scale test stayed ignored.
+
+Base commit `88b7054f` plus uncommitted notes-primary changes. Same Windows 11,
+Ryzen 7 7435HS, 25,439,199,232-byte physical RAM machine and Rust/Cargo 1.94.1 as
+run 121. Tests used isolated `CLUAIZ_HOME` values, local SQLite primary/replica
+databases and sequential child homes A/B. No HTTP server, model, provider keys or
+GPU inference were used.
+The final `cargo build -p cmd` exited 0 in 50.21 seconds. Its raw output and the
+resulting debug binary's SHA-256 are recorded with the run setup.
+
+The six existing local note tests retained their assertions. A test-only wrapper
+fails on the new `Result` errors before returning the list expected by those
+assertions. The database test covers create/read/replace, confirmation and forget
+proposals, pin changes, retained history and pruning, project-fact movement,
+application-user and scope helpers, deletion through an empty store, and continued
+numbering (`n:5` after deleting all earlier notes). Both SQLite destinations have
+equal note records at successful phase boundaries. Malformed note JSON, invalid
+or exhausted sequence metadata and unavailable primary reads/mutations return errors.
+
+The other database test creates SQLite triggers that reject the replacement or
+confirmed-proposal insert. A direct primary read checks the original remains
+live. Dropping the trigger and reopening the configured stores lets the same
+outbox finish, leaving one live replacement. An independent source review found
+the initial retirement-first ordering; changed live/proposed records now precede
+dead versions and deletions. The follow-up source review reported no further
+blocking finding. This does not establish transaction atomicity: interrupted
+mutations can temporarily retain both versions.
+
+Writers wait for the existing outbox to deliver before a second home reads.
+Simultaneous Engine writers and a cross-process atomic note-number allocator were
+not tested; the existing Backend contract has no atomic increment. Reads during
+primary failure return errors rather than consulting a stale local note file.
+No data import or storage.copy implementation is included in this piece.
+
+Rerun from the repository:
+
+```powershell
+./test/cloud/runs/2026-12-08-run122-notes-primary/run.ps1
+```
+
+The full code gate reports only pre-existing file-length alerts: preflight.rs
+has 1,984 lines before and after this change; recall.rs has 933 before and after.
+Writing gate and whitespace checks pass. No gate thresholds were changed. Claude
+review and owner acceptance of this piece remain pending. Live server databases,
+CEP/chat HTTP behaviour and other operating systems were not exercised.
+
+Raw output, exact setup and rerun script:
+[`2026-12-08-run122-notes-primary/`](../cloud/runs/2026-12-08-run122-notes-primary/).
 
 ## Run 121 (2026-12-08): directory and activity primary reads
 

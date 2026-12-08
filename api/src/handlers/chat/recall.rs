@@ -361,14 +361,14 @@ pub async fn notes_for(
     chat: Option<&str>,
     workspace: &str,
     message: &str,
-) -> (Vec<cluaiz_agents::memory::notes::Note>, Vec<cluaiz_agents::memory::notes::Note>) {
-    let all = cluaiz_agents::memory::notes::NoteStore::shared().all();
+) -> anyhow::Result<(Vec<cluaiz_agents::memory::notes::Note>, Vec<cluaiz_agents::memory::notes::Note>)> {
+    let all = cluaiz_agents::memory::notes::NoteStore::shared().all()?;
     let note_items = note_items(&all);
     let live: Vec<_> = all.into_iter().filter(|n| n.is_live() && n.belongs_to(user) && n.applies_to(chat, Some(workspace))).collect();
     let pinned: Vec<_> = live.iter().filter(|n| n.pinned).cloned().collect();
     let others: Vec<_> = live.into_iter().filter(|n| !n.pinned).collect();
     if others.is_empty() || message.trim().is_empty() {
-        return (pinned, Vec::new());
+        return Ok((pinned, Vec::new()));
     }
     let query: std::collections::HashSet<String> = cluaiz_context::analyze::terms(message).into_iter().collect();
     let words: Vec<usize> = others
@@ -389,7 +389,7 @@ pub async fn notes_for(
         .collect();
     relevant.sort_by(|a, b| b.0.partial_cmp(&a.0).unwrap_or(std::cmp::Ordering::Equal).then(b.1.cmp(&a.1)));
     let chosen: Vec<usize> = relevant.into_iter().take(policy.notes_max as usize).map(|(_, _, i)| i).collect();
-    (pinned, chosen.into_iter().map(|i| others[i].clone()).collect())
+    Ok((pinned, chosen.into_iter().map(|i| others[i].clone()).collect()))
 }
 
 /// Every live note as an item of the notes memory session
@@ -765,7 +765,7 @@ async fn notes_tool(state: &crate::AppState, chat: &str, name: &str, args: &Valu
     let kind = Some(arg("kind").to_ascii_lowercase()).filter(|k| KINDS.contains(&k.as_str()));
     let extra = Extra { user: user.map(str::to_string), kind: kind.clone() };
     // A note of another user of the app is not there for this one
-    let theirs = |id: &str| NoteStore::shared().all().iter().any(|n| n.id == notes::normalize_id(id) && !n.belongs_to(user));
+    let theirs = |id: &str| NoteStore::shared().all().map(|all| all.iter().any(|n| n.id == notes::normalize_id(id) && !n.belongs_to(user)));
     let scope = match arg("scope").as_str() {
         "chat" => "chat",
         "global" => "global",
@@ -803,7 +803,7 @@ async fn notes_tool(state: &crate::AppState, chat: &str, name: &str, args: &Valu
         }
         let status = if policy.notes_change == "auto" { "confirmed" } else { "proposed" };
         let id = notes::normalize_id(&target);
-        if theirs(&id) {
+        if match theirs(&id) { Ok(theirs) => theirs, Err(error) => return failed(error) } {
             return render("chat.note_not_found", &[("id", id.as_str())]);
         }
         return match NoteStore::shared().forget(&id, status, "model", history) {
@@ -843,7 +843,7 @@ async fn notes_tool(state: &crate::AppState, chat: &str, name: &str, args: &Valu
         if !replaces.is_empty() {
             return saved;
         }
-        let all: Vec<_> = store.all().into_iter().filter(|n| n.id != note.id).collect();
+        let all: Vec<_> = match store.all() { Ok(all) => all, Err(error) => return failed(error) }.into_iter().filter(|n| n.id != note.id).collect();
         let mut lines: Vec<String> = similar_notes(state, policy, &all, &text, scope, owner.as_deref(), user).await.iter().map(|n| format!("[{} · {}] {}", n.id, note_date(n), n.text)).collect();
         if let Some(dir) = &project {
             let workspace = super::project::scan(dir);
@@ -871,7 +871,7 @@ async fn notes_tool(state: &crate::AppState, chat: &str, name: &str, args: &Valu
     }
     let status = if policy.notes_change == "auto" && project.is_none() { "confirmed" } else { "proposed" };
     let id = notes::normalize_id(&replaces);
-    if theirs(&id) {
+    if match theirs(&id) { Ok(theirs) => theirs, Err(error) => return failed(error) } {
         return render("chat.note_not_found", &[("id", id.as_str())]);
     }
     match store.replace(&id, &text, status, "model", sources, history) {

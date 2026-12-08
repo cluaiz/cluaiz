@@ -1,0 +1,31 @@
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\<user>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\target\debug\incremental\cluaiz_core-1n6tnpks7eq3e\s-hovuf2huve-065i0wf-working`
+
+warning: `cluaiz-core` (lib) generated 1 warning
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\<user>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\target\debug\incremental\cluaiz_cep-3dd35u5r99ilf\s-hovuf2sdz6-1vjkk4w-working`
+
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\<user>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\target\debug\incremental\cluaiz_hw-1n7igeuhjc9iu\s-hovuf71fo2-0tawvng-working`
+
+warning: `cluaiz-cep` (lib) generated 1 warning
+warning: `cluaiz-hw` (lib) generated 1 warning
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\<user>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\target\debug\incremental\cluaiz_security-0q19vr6aes91f\s-hovuf71ns4-1619fk6-working`
+
+warning: `cluaiz-security` (lib) generated 1 warning
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\<user>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\target\debug\incremental\cluaiz_models-2p37wz3oy55yk\s-hovuf8mf7y-0ups6j0-working`
+
+warning: `cluaiz-models` (lib) generated 1 warning
+   Compiling cluaiz-agents v0.2.0 (<user>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\agents)
+    Finished `test` profile [unoptimized] target(s) in 23.21s
+     Running unittests src\lib.rs (target\debug\deps\cluaiz_agents-a21b31d3e7352c6c.exe)
+
+running 8 tests
+test memory::notes::primary_tests::test_interrupted_replacement_keeps_a_live_note ... ok
+test memory::notes::primary_tests::test_notes_primary_across_two_homes ... ok
+test memory::notes::tests::test_a_named_replacement_takes_over_and_the_old_note_leaves ... ok
+test memory::notes::tests::test_an_old_log_file_reads_and_is_cleaned_on_the_next_write ... ok
+test memory::notes::tests::test_history_days_keep_replaced_notes_out_of_sight ... ok
+test memory::notes::tests::test_notes_of_an_app_user_stay_theirs ... ok
+test memory::notes::tests::test_proposals_wait_for_the_user ... ok
+test memory::notes::tests::test_scopes_and_subjects ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 251 filtered out; finished in 4.83s
+

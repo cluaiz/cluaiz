@@ -73,8 +73,8 @@ lookup error. Their writes still precede the local file write. Activity writes i
 record after its local log. Its day, month, overview and usage reads use primary
 records, sorted by timestamp and id. Rebuild derives local total caches from those
 records; database failures or invalid timestamps fail without reading stale files.
-Usage fetches database records once per query. Notes, agents and project
-owners are not redirected by this change yet. The old one-way sender and its separate
+Usage fetches database records once per query. Notes use the primary store as
+described below. Agents and project owners remain separate steps. The old one-way sender and its separate
 cursor/status are removed; storage sync now reports the existing outboxes only.
 Rerun: `cargo test -p cluaiz-agents --lib memory::backends::outbox::`.
 
@@ -87,6 +87,41 @@ and the existing scale test was ignored. Two isolated homes sharing SQLite cover
 profile and membership reads, deletion, activity totals, malformed records and
 unavailable primaries. See [run 121](../../../test/benchmarks/memory-and-storage.md#run-121-2026-12-08-directory-and-activity-primary-reads)
 for delivery boundaries, the command and the cases not exercised.
+
+## Notes in the primary store
+
+`NoteStore` reads individual `note` records when a database is primary. Files
+primary keeps the existing `notes.jsonl` and `notes.seq` behaviour. Changed notes
+go through the same record layer to the primary and replicas; pruning history
+deletes the corresponding records. Changing primary does not import an old note
+file. The explicit storage-copy step owns moving existing data.
+
+The `note_sequence` record `highest` preserves the highest issued number after
+the last note is deleted. It is written before note changes and uses their
+existing outbox. Database mode reads it instead of a local sequence file. Notes
+retain their application user and existing scope filters; their record organisation
+is that user's personal organisation (the local owner's when no user is named).
+Proposals, confirmation, pinning, history and movement to project facts use the
+existing note state transitions.
+
+Mutations remain single-writer read/modify/write operations. The Backend record
+contract has no cross-process atomic increment or multi-record transaction. The
+two-home test uses sequential writers and waits for delivery before the next
+process reads. It does not establish concurrent Engine writes or atomic note
+updates. Earlier record operations can remain written after a later failure,
+following the documented primary/replica partial-write behaviour.
+Changed live/proposed notes are queued before dead versions or deletions. The
+replacement is saved before its original is retired.
+SQLite trigger failures cover replacement and proposal confirmation; removing the
+trigger and reopening the configured stores lets the existing outbox finish.
+
+Note reads return `Result`. CEP returns `notes_unavailable`, chat preparation
+returns a store error, note tools report failures, and embedding search propagates
+the error. Those paths do not fall back to stale local notes in database mode.
+Rerun: `cargo test -p cluaiz-agents --lib memory::notes:: -- --nocapture --test-threads=1`.
+The local suite reported 8 note tests passed and 81 memory tests passed, with the
+existing scale test ignored. Setup, raw output and test limits are in
+[run 122](../../../test/benchmarks/memory-and-storage.md#run-122-2026-12-08-notes-primary).
 
 ## The folder tree on disk
 

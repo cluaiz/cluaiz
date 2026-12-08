@@ -616,7 +616,7 @@ impl PreparedChatContext {
         let (pinned_notes, relevant_notes) = if request.plain_prompt {
             (Vec::new(), Vec::new())
         } else {
-            super::recall::notes_for(state, &policy, note_user.as_deref(), ledger_chat.as_deref(), &workspace, &note_query).await
+            super::recall::notes_for(state, &policy, note_user.as_deref(), ledger_chat.as_deref(), &workspace, &note_query).await.map_err(|error| error_response(request, request_id, format!("The notes store could not be read: {error}"), "server_error", Some("notes_unavailable")))?
         };
         let starting = ledger.as_ref().is_none_or(|saved| saved.turns.is_empty() && saved.notes.is_none())
             && request.messages.iter().filter(|m| !m.role.eq_ignore_ascii_case("system")).count() <= 1;
