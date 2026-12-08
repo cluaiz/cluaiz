@@ -1,0 +1,50 @@
+== fd 05:21:16
+PASS eventfd 6 -> 6 (max 6), fds 53 -> 53, errors 0
+Too many open files lines: 0
+STEP_DONE fd 05:26:18
+== soak 05:26:18
+ls: cannot access '/proc/3685/fd/42': No such file or directory
+ls: cannot access '/proc/3685/fd/49': No such file or directory
+ls: cannot access '/proc/3685/fd/49': No such file or directory
+ls: cannot access '/proc/3685/fd/70': No such file or directory
+ls: cannot access '/proc/3685/fd/41': No such file or directory
+ls: cannot access '/proc/3685/fd/33': No such file or directory
+ls: cannot access '/proc/3685/fd/34': No such file or directory
+ls: cannot access '/proc/3685/fd/39': No such file or directory
+ls: cannot access '/proc/3685/fd/47': No such file or directory
+ls: cannot access '/proc/3685/fd/32': No such file or directory
+ls: cannot access '/proc/3685/fd/36': No such file or directory
+ls: cannot access '/proc/3685/fd/49': No such file or directory
+{"final": {"chat": {"done": 564, "errors": 0}, "tool": {"done": 1724, "errors": 0}, "embed": {"done": 0, "errors": 889010}, "tokens": 76320, "tool_calls_ok": 1724}, "first_errors": ["embed HTTP 500 {\"status\":\"error\",\"error\":{\"type\":\"embedding_failed\",\"message\":\"Embedding file is outside its package\",\"details\":null}}", "embed HTTP 500 {\"status\":\"error\",\"error\":{\"type\":\"embedding_failed\",\"message\":\"Embedding file is outside its package\",\"details\":null}}", "embed HTTP 500 {\"status\":\"error\",\"error\":{\"type\":\"embedding_failed\",\"message\":\"Embedding file is outside its package\",\"details\":null}}", "embed HTTP 500 {\"status\":\"error\",\"error\":{\"type\":\"embedding_failed\",\"message\":\"Embedding file is outside its package\",\"details\":null}}", "embed HTTP 500 {\"status\":\"error\",\"error\":{\"type\":\"embedding_failed\",\"message\":\"Embedding file is outside its package\",\"details\":null}}", "embed HTTP 500 {\"status\":\"error\",\"error\":{\"type\":\"embedding_failed\",\"message\":\"Embedding file is outside its package\",\"details\":null}}", "embed HTTP 500 {\"status\":\"error\",\"error\":{\"type\":\"embedding_failed\",\"message\":\"Embedding file is outside its package\",\"details\":null}}", "embed HTTP 500 {\"status\":\"error\",\"error\":{\"type\":\"embedding_failed\",\"message\":\"Embedding file is outside its package\",\"details\":null}}", "embed HTTP 500 {\"status\":\"error\",\"error\":{\"type\":\"embedding_failed\",\"message\":\"Embedding file is outside its package\",\"details\":null}}", "embed HTTP 500 {\"status\":\"error\",\"error\":{\"type\":\"embedding_failed\",\"message\":\"Embedding file is outside its package\",\"details\":null}}"]}
+panic lines: 0, Too many open files lines: 0
+STEP_DONE soak 05:56:56
+== switch 05:56:56
+PASS switch requests ok 10/20, 'general.architecture' errors 0, user requests 835/840 ok, registry same True, leftovers 0
+server log: 0 general.architecture lines, 0 'could not be read' lines
+STEP_DONE switch 05:59:15
+== ladq35m 05:59:15
+{"level": 1, "rounds": 2, "total_tps": 115.3, "user_tps_p50": 118.75, "ttft_p50_s": 0.0355, "ttft_p95_s": 0.0355, "errors": 0, "requests": 2}
+{"level": 4, "rounds": 2, "total_tps": 169.85, "user_tps_p50": 80.8, "ttft_p50_s": 0.977, "ttft_p95_s": 0.977, "errors": 0, "requests": 8}
+{"level": 8, "rounds": 2, "total_tps": 198.5, "user_tps_p50": 35.95, "ttft_p50_s": 1.1515, "ttft_p95_s": 1.1520000000000001, "errors": 0, "requests": 16}
+{"level": 16, "rounds": 2, "total_tps": 172.3, "user_tps_p50": 24.95, "ttft_p50_s": 1.2175, "ttft_p95_s": 6.689500000000001, "errors": 0, "requests": 32}
+server log: 100 [Batch] lines, 11 [MTP] lines
+STEP_DONE ladder 06:00:12
+== ladq4 06:00:12
+{"level": 1, "rounds": 2, "total_tps": 58.25, "user_tps_p50": 60.0, "ttft_p50_s": 0.08449999999999999, "ttft_p95_s": 0.08449999999999999, "errors": 0, "requests": 2}
+{"level": 4, "rounds": 2, "total_tps": 79.85, "user_tps_p50": 35.3, "ttft_p50_s": 2.577, "ttft_p95_s": 2.577, "errors": 0, "requests": 8}
+{"level": 8, "rounds": 2, "total_tps": 85.9, "user_tps_p50": 15.8, "ttft_p50_s": 2.8605, "ttft_p95_s": 2.8609999999999998, "errors": 0, "requests": 16}
+{"level": 16, "rounds": 2, "total_tps": 80.05, "user_tps_p50": 11.9, "ttft_p50_s": 2.883, "ttft_p95_s": 15.564, "errors": 0, "requests": 32}
+server log: 100 [Batch] lines, 11 [MTP] lines
+STEP_DONE ladder 06:01:58
+== ladq4off 06:01:58
+{"level": 1, "rounds": 2, "total_tps": 63.6, "user_tps_p50": 66.25, "ttft_p50_s": 0.0765, "ttft_p95_s": 0.0765, "errors": 0, "requests": 2}
+{"level": 4, "rounds": 2, "total_tps": 130.60000000000002, "user_tps_p50": 38.2, "ttft_p50_s": 0.4375, "ttft_p95_s": 0.4375, "errors": 0, "requests": 8}
+{"level": 8, "rounds": 2, "total_tps": 112.55, "user_tps_p50": 16.3, "ttft_p50_s": 0.84, "ttft_p95_s": 0.84, "errors": 0, "requests": 16}
+{"level": 16, "rounds": 2, "total_tps": 80.0, "user_tps_p50": 10.95, "ttft_p50_s": 10.201, "ttft_p95_s": 12.9625, "errors": 0, "requests": 32}
+server log: 118 [Batch] lines, 1 [MTP] lines
+STEP_DONE ladder 06:03:31
+== tools 06:03:31
+PASS qwen4-35b-a3b-gguf-UD-IQ2_XXS: two calls stream off 5/5, stream on 5/5
+PASS qwen3.5-2b-mtp-gguf-Q4_K_M: two calls stream off 5/5, stream on 5/5
+STEP_DONE tools 06:03:53
+PIPELINE_DONE 06:03:53

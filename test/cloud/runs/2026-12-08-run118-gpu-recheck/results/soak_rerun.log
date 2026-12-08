@@ -1,0 +1,12 @@
+ls: cannot access '/proc/6281/fd/39': No such file or directory
+ls: cannot access '/proc/6281/fd/44': No such file or directory
+ls: cannot access '/proc/6281/fd/35': No such file or directory
+ls: cannot access '/proc/6281/fd/35': No such file or directory
+ls: cannot access '/proc/6281/fd/47': No such file or directory
+ls: cannot access '/proc/6281/fd/35': No such file or directory
+ls: cannot access '/proc/6281/fd/38': No such file or directory
+ls: cannot access '/proc/6281/fd/44': No such file or directory
+ls: cannot access '/proc/6281/fd/45': No such file or directory
+{"final": {"chat": {"done": 678, "errors": 0}, "tool": {"done": 2055, "errors": 0}, "embed": {"done": 529809, "errors": 0}, "tokens": 91373, "tool_calls_ok": 2055}, "first_errors": []}
+panic lines: 0, Too many open files lines: 0
+STEP_DONE soak 06:41:16

@@ -1,0 +1,13 @@
+{"users": 1, "round": 1, "requests": 1, "errors": 0, "total_tps": 113.5, "user_tps_p50": 115.9, "ttft_p50_s": 0.027, "ttft_p95_s": 0.027, "tokens": 101, "wall_s": 0.89, "first_error": null}
+{"users": 1, "round": 2, "requests": 1, "errors": 0, "total_tps": 117.1, "user_tps_p50": 121.6, "ttft_p50_s": 0.044, "ttft_p95_s": 0.044, "tokens": 118, "wall_s": 1.01, "first_error": null}
+{"level": 1, "rounds": 2, "total_tps": 115.3, "user_tps_p50": 118.75, "ttft_p50_s": 0.0355, "ttft_p95_s": 0.0355, "errors": 0, "requests": 2}
+{"users": 4, "round": 1, "requests": 4, "errors": 0, "total_tps": 196.5, "user_tps_p50": 102.7, "ttft_p50_s": 1.025, "ttft_p95_s": 1.025, "tokens": 431, "wall_s": 2.19, "first_error": null}
+{"users": 4, "round": 2, "requests": 4, "errors": 0, "total_tps": 143.2, "user_tps_p50": 58.9, "ttft_p50_s": 0.929, "ttft_p95_s": 0.929, "tokens": 412, "wall_s": 2.88, "first_error": null}
+{"level": 4, "rounds": 2, "total_tps": 169.85, "user_tps_p50": 80.8, "ttft_p50_s": 0.977, "ttft_p95_s": 0.977, "errors": 0, "requests": 8}
+{"users": 8, "round": 1, "requests": 8, "errors": 0, "total_tps": 212.0, "user_tps_p50": 39.0, "ttft_p50_s": 1.077, "ttft_p95_s": 1.078, "tokens": 887, "wall_s": 4.18, "first_error": null}
+{"users": 8, "round": 2, "requests": 8, "errors": 0, "total_tps": 185.0, "user_tps_p50": 32.9, "ttft_p50_s": 1.226, "ttft_p95_s": 1.226, "tokens": 880, "wall_s": 4.76, "first_error": null}
+{"level": 8, "rounds": 2, "total_tps": 198.5, "user_tps_p50": 35.95, "ttft_p50_s": 1.1515, "ttft_p95_s": 1.1520000000000001, "errors": 0, "requests": 16}
+{"users": 16, "round": 1, "requests": 16, "errors": 0, "total_tps": 181.1, "user_tps_p50": 26.7, "ttft_p50_s": 1.04, "ttft_p95_s": 5.783, "tokens": 1832, "wall_s": 10.11, "first_error": null}
+{"users": 16, "round": 2, "requests": 16, "errors": 0, "total_tps": 163.5, "user_tps_p50": 23.2, "ttft_p50_s": 1.395, "ttft_p95_s": 7.596, "tokens": 1746, "wall_s": 10.68, "first_error": null}
+{"level": 16, "rounds": 2, "total_tps": 172.3, "user_tps_p50": 24.95, "ttft_p50_s": 1.2175, "ttft_p95_s": 6.689500000000001, "errors": 0, "requests": 32}
+server log: 100 [Batch] lines, 11 [MTP] lines

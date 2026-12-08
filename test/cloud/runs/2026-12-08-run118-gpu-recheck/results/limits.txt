@@ -1,0 +1,21 @@
+ulimit -n in this shell: 1024
+ulimit -n in this shell: 1024
+ulimit -n in this shell: 1024
+ulimit -n in this shell: 1024
+open-file limit of the Engine: Max open files            524288               524288               files     
+ulimit -n in this shell: 1024
+open-file limit of the Engine: Max open files            1024                 524288               files     
+ulimit -n in this shell: 1024
+open-file limit of the Engine: Max open files            1024                 524288               files     
+ulimit -n in this shell: 1024
+open-file limit of the Engine: Max open files            1024                 524288               files     
+ulimit -n in this shell: 1024
+open-file limit of the Engine: Max open files            1024                 524288               files     
+ulimit -n in this shell: 1024
+open-file limit of the Engine: Max open files            1024                 524288               files     
+ulimit -n in this shell: 1024
+open-file limit of the Engine: Max open files            1024                 524288               files     
+ulimit -n in this shell: 1024
+open-file limit of the Engine: Max open files            1024                 524288               files     
+ulimit -n in this shell: 1024
+open-file limit of the Engine: Max open files            1024                 524288               files     
