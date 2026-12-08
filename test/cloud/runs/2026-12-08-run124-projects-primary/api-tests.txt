@@ -1,0 +1,27 @@
+warning: use of deprecated method `cc::Tool::env`: use `get_envs` instead
+   --> engine\llama\build.rs:398:26
+    |
+398 |     let inherited = msvc.env().iter().find(|(k, _)| k.eq_ignore_ascii_case("PATH")).map(|(_, v)| v.clone());
+    |                          ^^^
+    |
+    = note: `#[warn(deprecated)]` on by default
+
+warning: `llama-engine` (build script) generated 1 warning
+warning: llama-engine@0.2.0: 🔩 Found local cached llama.cpp at "<user>\\my\\Cluaiz-workspace\\Cluaiz-Technologies\\cluaiz-keys\\engine\\llama\\llama.cpp"
+warning: llama-engine@0.2.0: 🧿 [Llama-Engine] Industrial CMake Build Complete.
+   Compiling cluaiz-agents v0.2.0 (<user>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\agents)
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\<user>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\target\debug\incremental\cluaiz_agents-23fpqyivhsao5\s-how9s2n3r9-10xrxml-working`
+
+warning: `cluaiz-agents` (lib) generated 1 warning
+   Compiling cluaiz-api v0.2.0 (<user>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\api)
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\<user>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\target\debug\incremental\cluaiz_api-2mzucw65kyhxa\s-how9sg8swz-0nm9gm1-working`
+
+warning: `cluaiz-api` (lib test) generated 1 warning
+    Finished `test` profile [unoptimized] target(s) in 5m 16s
+     Running unittests src\lib.rs (target\debug\deps\cluaiz_api-bb2c97aa9850817e.exe)
+
+running 1 test
+test cep::methods::workspace::tests::failed_primary_is_not_a_successful_empty_workspace ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 133 filtered out; finished in 0.00s
+

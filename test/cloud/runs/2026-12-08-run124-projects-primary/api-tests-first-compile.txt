@@ -1,0 +1,98 @@
+   Compiling indexmap v2.14.2
+   Compiling tokio v1.54.1
+   Compiling rustls v0.23.48
+   Compiling tempfile v3.27.0
+   Compiling md-5 v0.10.6
+   Compiling regalloc2 v0.12.2
+   Compiling pulley-interpreter v36.0.24
+   Compiling zopfli v0.8.4
+   Compiling wasmparser v0.236.1
+   Compiling hickory-proto v0.26.4
+warning: use of deprecated method `cc::Tool::env`: use `get_envs` instead
+   --> engine\llama\build.rs:398:26
+    |
+398 |     let inherited = msvc.env().iter().find(|(k, _)| k.eq_ignore_ascii_case("PATH")).map(|(_, v)| v.clone());
+    |                          ^^^
+    |
+    = note: `#[warn(deprecated)]` on by default
+
+warning: `llama-engine` (build script) generated 1 warning
+   Compiling ort v2.0.0-rc.15
+warning: llama-engine@0.2.0: 🔩 Found local cached llama.cpp at "<user>\\my\\Cluaiz-workspace\\Cluaiz-Technologies\\cluaiz-keys\\engine\\llama\\llama.cpp"
+warning: llama-engine@0.2.0: 🧿 [Llama-Engine] Industrial CMake Build Complete.
+   Compiling axum-core v0.5.6
+   Compiling sysinfo v0.33.1
+   Compiling rfd v0.15.4
+   Compiling serde_json v1.0.156
+   Compiling serde_yaml v0.9.34+deprecated
+   Compiling gimli v0.32.3
+   Compiling zip v9.9.0
+   Compiling object v0.37.3
+   Compiling lopdf v0.42.0
+   Compiling cluaiz-context v0.2.0 (<user>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\context)
+   Compiling tokenizers v0.22.2
+   Compiling safetensors v0.8.0
+   Compiling schemars v1.2.3
+   Compiling bson v2.15.0
+   Compiling cluaiz-core v0.2.0 (<user>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\engine\core)
+   Compiling office_oxide v0.1.15
+   Compiling pdf-extract v0.12.1
+   Compiling cluaiz-hw v0.2.0 (<user>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\engine\hardware)
+   Compiling wasmprinter v0.236.1
+   Compiling tokio-util v0.7.20
+   Compiling tokio-rustls v0.26.6
+   Compiling tower v0.5.3
+   Compiling tokio-stream v0.1.19
+   Compiling cranelift-codegen v0.123.24
+   Compiling hickory-net v0.26.4
+   Compiling cluaiz-cep v0.2.0 (<user>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\cep)
+   Compiling sqlx-core v0.9.1
+   Compiling h2 v0.4.21
+   Compiling tower-http v0.6.11
+   Compiling wasmtime-environ v36.0.24
+   Compiling hickory-resolver v0.26.4
+   Compiling cluaiz-security v0.2.0 (<user>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\security)
+   Compiling mongodb v3.10.2
+   Compiling sqlx-sqlite v0.9.1
+   Compiling sqlx-postgres v0.9.1
+   Compiling sqlx-mysql v0.9.1
+   Compiling hyper v1.13.0
+   Compiling hyper-util v0.1.21
+   Compiling sqlx v0.9.1
+   Compiling hyper-rustls v0.27.10
+   Compiling axum v0.8.9
+   Compiling reqwest v0.12.28
+   Compiling cluaiz-models v0.2.0 (<user>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\engine\models)
+   Compiling cluaiz-media v0.2.0 (<user>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\engine\media)
+   Compiling object_store v0.12.5
+   Compiling onnx-engine v0.2.0 (<user>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\engine\onnx)
+   Compiling cluaiz-plan v0.2.0 (<user>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\engine\plan)
+   Compiling llama-engine v0.2.0 (<user>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\engine\llama)
+   Compiling cranelift-frontend v0.123.24
+   Compiling cranelift-native v0.123.24
+   Compiling wasmtime-internal-unwinder v36.0.24
+   Compiling wasmtime-internal-cranelift v36.0.24
+   Compiling cluaiz-runtime v0.2.0 (<user>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\engine\runtime)
+   Compiling wasmtime v36.0.24
+   Compiling cluaiz-agents v0.2.0 (<user>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\agents)
+   Compiling cluaiz-api v0.2.0 (<user>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\api)
+error[E0599]: no method named `is_none` found for enum `Result<T, E>` in the current scope
+  --> api\src\handlers\chat\agent_tool.rs:97:30
+   |
+97 |         assert!(schema(deep).is_none());
+   |                              ^^^^^^^
+   |
+note: the method `is_none` exists on the type `std::option::Option<serde_json::Value>`
+  --> /rustc/e408947bfd200af42db322daf0fadfe7e26d3bd1/library\core\src\option.rs:684:4
+help: consider using `Result::expect` to unwrap the `std::option::Option<serde_json::Value>` value, panicking if the value is a `Result::Err`
+   |
+97 |         assert!(schema(deep).expect("REASON").is_none());
+   |                             +++++++++++++++++
+help: there is a method `is_ok` with a similar name
+   |
+97 -         assert!(schema(deep).is_none());
+97 +         assert!(schema(deep).is_ok());
+   |
+
+For more information about this error, try `rustc --explain E0599`.
+error: could not compile `cluaiz-api` (lib test) due to 1 previous error

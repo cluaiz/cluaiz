@@ -202,6 +202,9 @@ impl Workspace {
     pub fn read_item(&self, name: &str, kind: Option<&str>) -> Result<(String, String), String> {
         let wanted = name.trim().trim_start_matches('/');
         let kind = kind.and_then(Kind::parse);
+        if (kind == Some(Kind::Memory) || kind.is_none() && self.find(wanted, kind).is_none()) && self.memory_error.is_some() {
+            return Err(self.memory_error.clone().unwrap_or_default());
+        }
         if let Some(item) = self.find(wanted, kind) {
             let body = item.body()?;
             let heading = match item.kind {

@@ -51,9 +51,10 @@ own README:
 
 ## Tested
 
-Project checks cover two homes with a SQLite primary/replica, occupied folders,
-concurrent same-revision updates and reads racing with rename. Commands and
-raw output are recorded in [memory and storage](../test/benchmarks/memory-and-storage.md).
+The project/database checks passed 25 workspace tests, including same-Engine
+concurrent updates, duplicate creates and rename/read/write races in both files
+and SQLite primary modes. Counts overlap with the memory regression suite. Commands,
+setup and raw-output links are in [memory and storage](../test/benchmarks/memory-and-storage.md#run-124-2026-12-08-projects-and-project-memory).
 
 | Run | Result (2026-11-21, Windows 11) |
 |---|---|
@@ -76,12 +77,9 @@ Live checks through the Engine: tool routing and tool-call format in
 
 ## Pending
 
-| Workspace item | Behavior | Follow-up |
-|---|---|---|
-| Separate Engines editing the same project on one database | Last write wins; one Engine serializes its own project operations | No new database version-check code |
-
 | Item | Why it matters | Needs |
 |---|---|---|
+| Separate Engines editing the same project on one database | Last write wins; operation locks apply within one Engine only | No new database version checks in this change |
 | No README in `lifecycle/`, `skills/`, `telemetry/`, `workspace/` | covered only by rows in `src/README.md` | own READMEs if those rows grow |
 | macOS confinement never run on a Mac | see `src/execution/README.md` | a real-Mac run |
 | Repeat guard (reuse on the 2nd identical call, stop on the 3rd) has no live proof yet | only unit tests (`turn::tests`) and a replay of run 77's logged calls; with client `tools` in the request the turn still ends without a final answer (`ApiTurn::prepare_final_answer`), as before | rerun run 77's B setup with Llama 3.2 1B and 3B: loop prompts, steps and the Paris request |

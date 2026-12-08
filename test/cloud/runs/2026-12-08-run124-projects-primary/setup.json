@@ -1,0 +1,62 @@
+{
+  "os": "Windows 11 Home Single Language 10.0.26300",
+  "cpu": "AMD Ryzen 7 7435HS",
+  "physical_ram_bytes": 25439199232,
+  "gpu": "NVIDIA GeForce RTX 3050 A Laptop GPU",
+  "vram_mib": 4094,
+  "rustc": "1.94.1 (e408947bf 2026-03-25)",
+  "cargo": "1.94.1 (29ea6fb6a 2026-03-24)",
+  "started": "2026-12-08",
+  "completed": "2026-12-09",
+  "base_commit": "ac4a9475a3ea831e889895a67a6128c398e9fa55",
+  "project_commit": "324038a3",
+  "project_binary_sha256": "b658bf8e446751308307ac6739df3160d7722d24b3e0364e3b9dda55e4c0d69f",
+  "source_trees": {
+    "base": "ac4a9475a3ea831e889895a67a6128c398e9fa55",
+    "6a-projects": "b3d1e2e74e6a50382c50e39b3a3bae0bb0c12f61",
+    "6b-project-memory": "5d8f64bebffc3984a0ab6de612dee2288b908e88"
+  },
+  "tests": {
+    "projects_6a": {
+      "passed": 20,
+      "failed": 0,
+      "ignored": 0,
+      "seconds": 16.58
+    },
+    "workspace": {
+      "passed": 25,
+      "failed": 0,
+      "ignored": 0,
+      "seconds": 5.01
+    },
+    "memory": {
+      "passed": 84,
+      "failed": 0,
+      "ignored": 1,
+      "seconds": 29.12
+    },
+    "api_guard": {
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "seconds": 0.0
+    },
+    "agent_depth": {
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "seconds": 0.0
+    }
+  },
+  "builds": {
+    "6a": "2m 47s",
+    "6b": "1m 50s"
+  },
+  "build_command": "cargo build -p cmd",
+  "binary_sha256": "5d80e20760e866bd5d4099dcce9384819b75ca001b3012920c247edefce4d0d9",
+  "isolation": "Unique CLUAIZ_HOME; SQLite primary and replica; synthetic local plugin servers only; no Engine HTTP server or model",
+  "separate_engines": "Last write wins by owner decision; no new database version-check protocol",
+  "review": "Fresh read-only critique: no remaining P1/P2 in the lock, linked refresh or split packaging; runtime counts from local test logs",
+  "gate": "6a exit1 equivalent assertion adaptation; 6b exit1 existing preflight length; both alerts explicitly reported, no assertion removed/weakened; writing pass",
+  "no_push": true
+}

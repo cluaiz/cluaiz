@@ -27,6 +27,47 @@ use std::path::PathBuf;
 use cluaiz_core::prompts;
 
 use super::{split_front_matter, Kind, Workspace};
+use crate::memory::{backends::records, directory};
+
+fn scope(workspace: &Workspace) -> Result<(String, String), String> {
+    Ok((match &workspace.memory_project { Some(id) => id.clone(), None => project_id(&workspace.root, &workspace.root)? }, directory::personal_org(directory::LOCAL_USER)))
+}
+
+fn project_id(dir: &std::path::Path, root: &std::path::Path) -> Result<String, String> {
+    let id = if let Some(project) = crate::ToolsEngine::current_project().filter(|project| super::same_file(&project.work, dir)) { project.id.clone() }
+    else if dir.join(".agents/project.json").is_file() {
+        let text = std::fs::read(dir.join(".agents/project.json")).map_err(|error| error.to_string())?;
+        serde_json::from_slice::<super::projects::Project>(&text).map_err(|error| error.to_string())?.id
+    } else {
+        super::projects::Projects::shared().list_inner().map_err(|error| error.to_string())?.into_iter()
+            .find(|found| super::same_file(&found.work_dir, dir)).map(|found| found.project.id)
+            .unwrap_or_else(|| format!("folder_{}", crate::memory::session_stem(&root.to_string_lossy())))
+    };
+    Ok(id)
+}
+
+fn primary(workspace: &Workspace) -> Result<Option<Workspace>, String> {
+    let (id, org) = scope(workspace)?;
+    let prefix = format!("{id}/");
+    if records::files_primary("project_memory", &prefix).map_err(|error| error.to_string())? { return Ok(None); }
+    let mut current = Workspace { root: workspace.root.clone(), memory_project: Some(id), ..Default::default() };
+    for (key, text) in records::list_prefix_for_org("project_memory", &prefix, &org).map_err(|error| error.to_string())? {
+        let name = key.strip_prefix(&prefix).ok_or("Invalid project memory id")?;
+        if name != slug(name) { return Err("Invalid stored project memory name".into()); }
+        if split_front_matter(&text).0.get("name").and_then(|value| value.as_str()) != Some(name) { return Err("Stored project memory name mismatch".into()); }
+        let path = folder(&current).join(format!("{name}.md"));
+        let mut item = super::item_text(Kind::Memory, &path, ".agents/memory", &mut current.problems, &text).ok_or("Invalid project memory item")?;
+        item.record = Some((key, org.clone()));
+        current.memory.push(item);
+    }
+    Ok(Some(current))
+}
+
+pub(super) fn load(workspace: &mut Workspace, dir: &std::path::Path) -> Result<(), String> {
+    workspace.memory_project = Some(project_id(dir, &workspace.root)?);
+    if let Some(current) = primary(workspace)? { workspace.memory = current.memory; }
+    Ok(())
+}
 
 /// The name of the tool the model saves a fact with
 pub const REMEMBER: &str = "remember";
@@ -68,17 +109,19 @@ pub fn folder(workspace: &Workspace) -> PathBuf {
     workspace.root.join(".agents").join(Kind::Memory.folder())
 }
 
-/// The file a new fact of this name goes to: never one that is there (a corrected fact rewrites its
-/// own file in `save`, so no old file stays behind)
+/// The requested fact path. `save` rejects an existing name unless `replaces` names it.
 pub fn path_for(workspace: &Workspace, name: &str) -> PathBuf {
-    let dir = folder(workspace);
-    let mut file_name = name.to_owned();
-    let mut n = 2;
-    while dir.join(format!("{file_name}.md")).exists() {
-        file_name = format!("{name}-{n}");
-        n += 1;
-    }
-    dir.join(format!("{file_name}.md"))
+    folder(workspace).join(format!("{name}.md"))
+}
+
+fn refresh(workspace: &Workspace) -> Result<Workspace, String> {
+    let (id, _) = scope(workspace)?;
+    let project = super::projects::Projects::shared().get_inner(&id).map_err(|error| error.to_string())?;
+    let dir = project.as_ref().map(|found| found.work_dir.as_path()).unwrap_or_else(|| workspace.scan_dir.as_deref().unwrap_or(&workspace.root));
+    let home = project.as_ref().filter(|found| found.work_dir != found.folder).map(|found| found.folder.as_path()).or(workspace.project_home.as_deref());
+    let current = Workspace::scan_inner(dir, super::Homes { cluaiz: workspace.cluaiz_home.as_deref(), project: home, ..Default::default() }, &[]);
+    if let Some(error) = &current.memory_error { return Err(error.clone()); }
+    Ok(current)
 }
 
 /// The fact checked as it would be saved: its file name and text, or why it cannot be saved
@@ -123,7 +166,15 @@ pub fn live<'a>(workspace: &'a Workspace, name: &str) -> Option<&'a super::Item>
 /// Writes a confirmed fact (the user said yes). With `replaces`, the live fact of that name gets
 /// the new text in its own file (it keeps its name and `created`); without, a new file.
 pub fn save(workspace: &Workspace, name: &str, fact: &str, source: &str, replaces: Option<&str>) -> Result<Saved, String> {
+    let _guard = super::projects::lock();
+    let current = refresh(workspace)?;
+    let workspace = &current;
     let (name, fact) = prepare(name, fact)?;
+    let (project, _) = scope(workspace)?;
+    let files = records::files_primary("project_memory", &format!("{project}/")).map_err(|error| error.to_string())?;
+    if replaces.is_none() && (workspace.memory.iter().any(|item| item.name.eq_ignore_ascii_case(&name)) || files && path_for(workspace, &name).exists()) {
+        return Err(format!("Project memory fact {name} already exists; use replaces to edit it"));
+    }
     let old = match replaces {
         Some(target) => Some(live(workspace, target).ok_or_else(|| format!("there is no fact named {target} to replace"))?),
         None => None,
@@ -134,8 +185,7 @@ pub fn save(workspace: &Workspace, name: &str, fact: &str, source: &str, replace
     let file_name = path.file_stem().map(|stem| stem.to_string_lossy().to_string()).unwrap_or(name);
     let description: String = fact.lines().next().unwrap_or_default().trim().chars().take(super::DESCRIPTION_CHARS).collect();
     let now = chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Secs, true);
-    let created = old
-        .and_then(|item| std::fs::read_to_string(&item.path).ok())
+    let created = old.map(|item| item.text()).transpose()?
         .and_then(|text| split_front_matter(&text).0.get("created").and_then(|v| v.as_str()).map(str::to_owned))
         .unwrap_or_else(|| now.clone());
     let mut front = serde_yaml::Mapping::new();
@@ -150,14 +200,20 @@ pub fn save(workspace: &Workspace, name: &str, fact: &str, source: &str, replace
     if old.is_some() {
         put("updated", &now);
     }
-    write(&path, &front, &fact)?;
+    write(workspace, &path, &front, &fact)?;
     Ok(Saved { name: file_name, path, replaced: old.map(|item| vec![item.name.clone()]).unwrap_or_default() })
 }
 
 /// Deletes the live fact named `name` (the user said yes). Returns its file.
 pub fn forget(workspace: &Workspace, name: &str) -> Result<PathBuf, String> {
+    let _guard = super::projects::lock();
+    let current = refresh(workspace)?;
+    let workspace = &current;
     let item = live(workspace, name).ok_or_else(|| format!("there is no fact named {name}"))?;
-    std::fs::remove_file(&item.path).map_err(|error| format!("{}: {error}", item.path.display()))?;
+    let (project, _) = scope(workspace)?;
+    let file = item.path.file_stem().and_then(|stem| stem.to_str()).ok_or("Invalid fact path")?;
+    records::delete_native("project_memory", &format!("{project}/{file}")).map_err(|error| error.to_string())?;
+    match std::fs::remove_file(&item.path) { Ok(()) => {}, Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}, Err(error) => return Err(format!("{}: {error}", item.path.display())) }
     Ok(item.path.clone())
 }
 
@@ -168,9 +224,13 @@ pub fn similar_text(items: &[&super::Item]) -> String {
     prompts::render("workspace.remember_similar", &[("facts", &lines.join("\n"))])
 }
 
-fn write(path: &std::path::Path, front: &serde_yaml::Mapping, body: &str) -> Result<(), String> {
+fn write(workspace: &Workspace, path: &std::path::Path, front: &serde_yaml::Mapping, body: &str) -> Result<(), String> {
     let yaml = serde_yaml::to_string(front).map_err(|error| error.to_string())?;
-    std::fs::write(path, format!("---\n{yaml}---\n{}\n", body.trim())).map_err(|error| format!("{}: {error}", path.display()))
+    let text = format!("---\n{yaml}---\n{}\n", body.trim());
+    let (project, org) = scope(workspace)?;
+    let name = path.file_stem().and_then(|stem| stem.to_str()).ok_or("Invalid fact path")?;
+    records::put_native("project_memory", &format!("{project}/{name}"), &org, &text).map_err(|error| error.to_string())?;
+    std::fs::write(path, text).map_err(|error| format!("{}: {error}", path.display()))
 }
 
 /// The `remember` schema
@@ -210,3 +270,7 @@ pub fn forget_schema() -> serde_json::Value {
         }
     })
 }
+
+#[cfg(test)]
+#[path = "test_memory_primary.rs"]
+mod primary_tests;

@@ -4,6 +4,7 @@
 
 | Area | Latest result | Run |
 |---|---|---|
+| Projects and facts: files plus primary SQLite, whole-operation locks | 25 workspace; 84 memory; 1 API guard; 2 depth tests passed; separate Engines remain last write wins | 124 |
 | Agent definitions in primary SQLite; native note duplicates and replica retry | 3 focused tests passed; full memory suite 83 passed, 0 failed, 1 existing ignored | 123 |
 | Notes in primary SQLite, replicas and interrupted mutations | 8 note tests passed; full memory suite 81 passed, 0 failed, 1 existing ignored | 122 |
 | Users, organisations and activity read from the primary database | 79 passed, 0 failed, 1 existing ignored test; two isolated homes sharing SQLite | 121 |
@@ -21,6 +22,91 @@
 | Embeddings on cloud VMs: S3 (moto) store tests, Postgres and MongoDB+S3 primaries, small e2-medium with defaults, L4 GPU, kill -9 mid-queue | 60 store tests and 5 × 20 end-to-end checks, 0 failed; small machine peak RSS 110 MB; kill -9: 0 lost, 0 duplicate vectors | [104](../cloud/runs/2026-12-05-run104-embeddings-vm/SUMMARY.md) |
 
 Below: every current run of this test type, newest first, in full.
+
+## Run 124 (2026-12-08): projects and project memory
+
+Completed 2026-12-09 after the owner's lock/retry review. Project metadata and
+confirmed facts retain native files and use the configured primary, replicas and
+existing outbox. Database-primary reads use the stored bodies and report errors
+instead of falling back to stale native facts. No import, migration or old-record
+cleanup was added. Commit 5 is `ac4a9475`; the source trees for the separate
+6a/6b commits are recorded in `setup.json`.
+
+Windows 11 Home Single Language 10.0.26300, Ryzen 7 7435HS, 25,439,199,232 bytes
+physical RAM, RTX 3050 A Laptop GPU with 4,094 MiB VRAM, Rust/Cargo 1.94.1.
+No model, provider or GPU inference was used. Tests used unique `CLUAIZ_HOME`
+values, local SQLite primaries/replicas and synthetic local plugin servers.
+No Engine HTTP server, owner home, port 8000 or live remote SQL/Mongo server run.
+
+| Check | Passed | Failed | Ignored | Test seconds |
+|---|---:|---:|---:|---:|
+| 6a project-only tree: workspace suite | 20 | 0 | 0 | 16.58 |
+| 6b full workspace suite | 25 | 0 | 0 | 5.01 |
+| Memory regression | 84 | 0 | 1 | 29.12 |
+| CEP failed-primary guard | 1 | 0 | 0 | 0.0 |
+| Agent-tool depth checks | 2 | 0 | 0 | 0.0 |
+
+Counts overlap and must not be added. The existing million-event test remained
+ignored. `cargo build -p cmd` passed for 6a in 2m 47s and for 6b in
+1m 50s. The final binary SHA-256 is `5d80e20760e866bd5d4099dcce9384819b75ca001b3012920c247edefce4d0d9`.
+
+One process-local lock covers complete project operations (lookup, revision
+check, rename, database/replica write, native metadata). Workspace scans and fact
+save/forget share it. Locked helpers never reacquire it. Memory writes resolve
+the current project folder again, so a workspace captured before rename does
+not recreate the old folder. Linked projects retain their private agent folder.
+The same existing record/outbox paths are reused; no second queue or database
+version protocol was added.
+
+The three owner-requested risk tests run in child processes with both files and
+SQLite primaries, each with a SQLite replica:
+
+| Risk | Regression check |
+|---|---|
+| Two requests edit one project revision | Barrier-coordinated updates: one succeeds, one reports stale; revision and name match the winner |
+| Two requests create one fact name | One succeeds, one reports `already exists`; exactly one fact and its native body match the winner |
+| Rename races with reads | 32 renames and 64 repeated reads leave one folder/locator and retain the user file; a second case also saves 16 facts through a pre-rename workspace and checks every native fact file |
+
+Other cases: two homes sharing SQLite; primary/replica equality; immutable-id
+folder location; occupied-folder metadata and user-file retention; eight first
+readers selecting one locator; stale native facts; explicit replacement and
+created-time preservation; deletion; 60-character name duplicate rejection;
+org/project filters; malformed/traversal data; unavailable stores and outbox
+recovery; files-primary replicas without duplicate generic native records; Git
+subdirectory linked scopes and private linked-home fact replace/read/delete.
+Default-workspace refresh inside an enclosing Git repository retains its original
+Cluaiz-home boundary: save/read/delete stay inside that workspace.
+
+Separate Engine processes editing one project on one database remain **last write
+wins**, as requested by the owner. The lock coordinates requests in one Engine.
+Revision checking at the database write was not added. A later replica/native
+file error can leave earlier record writes committed; the accepted ordering and
+outbox behavior are documented, with no cross-store transaction claim.
+
+The code gate still reports the known existing preflight file length. Its other
+alert quotes `assert!(schema(deep).is_none());`; the current test retains
+`assert!(schema(deep)?.is_none());` and returns `Result`, preserving the same
+assertion while propagating errors. The owner explicitly required showing this
+line and keeping all assertions. The prerequisite correction is in 6a so that
+API tests compile independently. No assert was removed or weakened. A distinct
+fact in the older test now supplies its distinct name explicitly; its original
+path and delete assertions remain and a duplicate-name rejection was added.
+
+Fresh read-only review found no remaining P1/P2 in the operation lock, linked
+refresh or split packaging. Writing/diff/stub checks are recorded alongside the
+local ignored review diffs in `.agent/backups/database-parity-commit6/`.
+The gate's alerts were not suppressed. Earlier sandbox socket error 10013 and
+test compilation failures remain in their raw logs; the isolated final runs
+passed without weakening checks. The documentation-index command found existing
+method ordering drift; its unrelated reorder was inspected and restored.
+
+Rerun: `test/cloud/runs/2026-12-08-run124-projects-primary/run.ps1 -Build`.
+The memory regression needs local socket access for its synthetic plugin tests.
+No live CEP/model chat, multiple-Engine atomicity or remote-database acceptance
+is claimed. No push was performed.
+
+Raw logs, rerun script and setup: [run 124](../cloud/runs/2026-12-08-run124-projects-primary/).
+No raw file exceeds 1 MB.
 
 ## Run 123 (2026-12-08): agent definitions and native records
 

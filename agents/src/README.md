@@ -3,21 +3,34 @@ description: Source map of the cluaiz-agents crate: tool logic, turn lifecycle, 
 
 # Agents crate source (`agents/src/`)
 
-Project metadata uses its configured record primary and retains `.agents/project.json`.
-Database reads use the stored Project body; a native metadata copy locates this
-home's folder by immutable id. A first read allocates a free folder and writes
-only the authoritative metadata copy, keeping occupied folders and user files.
-One process-local lock spans lookup, revision check, rename and both writes.
-Locked helpers do not reacquire it. Reads report store failures; unlink retracts
-the record and archives metadata without deleting user files. No import or cleanup.
-Record writes precede the native copy; later replica/file errors can leave earlier
-writes committed. Inspect the primary before retrying. The existing outbox is reused.
+Project metadata uses the configured record primary while retaining `.agents/project.json`.
+On a second home without a local project folder, a dedicated project's id supplies
+its local folder name; an existing local folder is located by id. Database failures
+return errors, and unlink retracts the record while keeping user files and archived
+metadata. These reads do not import old project files into a database.
+The first database read on a home writes a native metadata copy as its folder
+locator, using a suffix for an occupied folder. It does not rewrite the database
+or copy the project's user files. One process-local lock covers each complete
+project operation, including lookup, rename, record write and native publication.
+Memory scans, save and forget use that same lock; after a rename they resolve the
+current project folder before accessing facts. Helpers called under the lock do
+not acquire it again. This serializes requests within one Engine, rather than
+trying to coordinate separate processes or add a backend transaction protocol.
 
-## Workspace pending
+Confirmed project facts retain their Markdown files and send the same text to the
+configured record primary and replicas. Database-primary reads replace the native
+fact index; unreadable records return an error rather than local facts. Registered
+projects use their id even when linked below a repository root. Unregistered
+folders use the existing session-stem helper on the workspace root. Rules,
+workflows, skills and instructions continue to come from their existing files.
+Creating a fact whose name already exists returns `already exists`. Editing needs
+the explicit `replaces` name. Refresh keeps linked projects' private agent folder.
+It also keeps the original Cluaiz-home boundary, so a default workspace inside a
+Git checkout does not move its facts into that checkout on refresh.
 
-| Item | Current behavior | Next step |
-|---|---|---|
-| Separate Engines editing the same project on one database | Last write wins; operation locks apply within one Engine only | No database version-check code in this change |
+Record destinations are written before the native copy. A later replica or file
+error can leave the primary written; retry or inspect that primary before another
+edit. The existing outbox handles unavailable destinations; this adds no queue.
 
 Where each part of the `cluaiz-agents` crate lives: tool logic (skills, plugins, MCP, registry), the agent
 turn, chat memory and the project's `.agents/` files. Decisions, tests and open items for the whole crate
@@ -39,7 +52,7 @@ are in [`../README.md`](../README.md); folders with their own README are linked 
 | **Execution** | [`execution/`](./execution/) | Command execution: approval policy (destructive commands are always refused), the terminal runner, and OS confinement of commands, MCP servers and native plugins ([README](./execution/README.md)). |
 | **Registry** | [`registry/`](./registry/) | Manages `tools_registry.json` (kept in RAM; JSON only, no `.bin` cache). Auto-probes `~/.cluaiz/tools/`. |
 | **Installer** | [`installer/`](./installer/) | Downloads, caches, installs, and uninstalls packages from Cluaiz Tools. `plan.rs` builds the install plan first: the tool, its dependencies (`required`, `recommended`, `optional`) and their permissions, each installed, asked or only suggested by the user's agent mode. |
-| **Workspace** | [`workspace/`](./workspace/) | A project's agent files: `AGENTS.md` (home, `.agents/`, folder files), and `rules/`, `workflows/`, `skills/` of each `.agents/` (or `.agent/`) folder up to the repository root and `~/.agents/` (the Cluaiz home and its default workspace are their own root: a home inside a repository never reads that repository's files, `agent_folders` in `mod.rs`), with name, description and rule trigger, and the project's memory (`.agents/memory/*.md`, facts saved with `remember` after the user confirms; a newer fact on the same subject supersedes the older, both kept). One index, built from the files each time; `matching.rs` finds the items that fit a message (the `tool_search` matcher) or a file (glob rules). Used by the terminal agent and by the API chat (setting `project_files`). **Projects** (`projects.rs`): one folder each in `<CLUAIZ_HOME>/workspace/` with `.agents/project.json` (id that never changes, name, `dedicated` or `linked` with a `path`, revision, the app's own fields); the list is read from the configured primary; a rename renames a dedicated project's folder; removing renames `project.json` to `project.removed.json`, so no file of the user is deleted. A chat request that names a project runs in it for that request only (`ToolsEngine::in_project`, a task-local scope, and `InProject` for streamed answers): `workspace_dir()` is the project's folder and a linked project's own `.agents/` is the nearest agent folder, so two chats in two projects at once never see each other's files (`two_chats_in_two_linked_projects_at_once_each_see_their_own_project`). Files: `mod.rs` (the index: `Kind`, `Trigger`, `Item`), `instructions.rs` (the AGENTS.md files, with `CLAUDE.md` / `GEMINI.md` as alternatives, sharing one 8,000-character budget that the nearest files take first), `prompt.rs` (the workspace in the system prompt within `budget_for(n_ctx)`: instructions, then an index of rules, workflows, skills and facts the model reads with `read_item`), `matching.rs`, `memory.rs`, `projects.rs`, `tests.rs`, `test_projects_primary.rs`, `test_project_concurrency.rs`. |
+| **Workspace** | [`workspace/`](./workspace/) | A project's agent files: `AGENTS.md` (home, `.agents/`, folder files), and `rules/`, `workflows/`, `skills/` of each `.agents/` (or `.agent/`) folder up to the repository root and `~/.agents/` (the Cluaiz home and its default workspace are their own root: a home inside a repository never reads that repository's files, `agent_folders` in `mod.rs`), with name, description and rule trigger, and the project's memory (`.agents/memory/*.md`, facts saved with `remember` after the user confirms; a newer fact on the same subject rewrites that fact in place). Facts use their database primary when configured; other items still use files. One index, rebuilt each time; `matching.rs` finds the items that fit a message (the `tool_search` matcher) or a file (glob rules). Used by the terminal agent and by the API chat (setting `project_files`). **Projects** (`projects.rs`): one folder each in `<CLUAIZ_HOME>/workspace/` with `.agents/project.json` (id that never changes, name, `dedicated` or `linked` with a `path`, revision, the app's own fields); the list is read from the configured primary (native JSON for files); a rename renames a dedicated project's folder; removing renames `project.json` to `project.removed.json`, so no file of the user is deleted. A chat request that names a project runs in it for that request only (`ToolsEngine::in_project`, a task-local scope, and `InProject` for streamed answers): `workspace_dir()` is the project's folder and a linked project's own `.agents/` is the nearest agent folder, so two chats in two projects at once never see each other's files (`two_chats_in_two_linked_projects_at_once_each_see_their_own_project`). Files: `mod.rs` (the index: `Kind`, `Trigger`, `Item`), `instructions.rs` (the AGENTS.md files, with `CLAUDE.md` / `GEMINI.md` as alternatives, sharing one 8,000-character budget that the nearest files take first), `prompt.rs` (the workspace in the system prompt within `budget_for(n_ctx)`: instructions, then an index of rules, workflows, skills and facts the model reads with `read_item`), `matching.rs`, `memory.rs`, `projects.rs`, `tests.rs`, `test_projects_primary.rs`, `test_memory_primary.rs`, `test_project_concurrency.rs`, `test_project_memory_concurrency.rs`. |
 | **Skills** | [`skills/`](./skills/) | `parser.rs`: a `SKILL.md`'s YAML front matter (`SkillMetadata`) and instruction body (`ParsedSkill`). `instructions.rs`: the parsed instructions of each enabled skill, shared in RAM (`SkillInstructions::shared`, `get`). Which skills a request gets is decided in `tool_search.rs`. |
 | **Plugins** | [`plugins/`](./plugins/) | Parses `package.json`. A `.wasm` plugin runs inside the Engine, closed in, with memory and instruction limits; any other runs as a child process, confined by the OS sandbox where it is enabled (`plugins/executor.rs:60-65`, `execution/os_sandbox.rs`). |
 | **MCP** | [`mcp/`](./mcp/README.md) | MCP client: long-lived server processes, timeouts, idle stop, crash backoff ([README](./mcp/README.md)). |
@@ -61,3 +74,9 @@ are in [`../README.md`](../README.md); folders with their own README are linked 
     └── mcp/                             <── Installed MCP Servers
         └── <server-id>/package.json
 ```
+
+## Workspace pending
+
+| Item | Current behavior | Next step |
+|---|---|---|
+| Separate Engines editing the same project on one database | Last write wins; locks coordinate requests within one Engine only | No database version-check code in this change |

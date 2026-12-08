@@ -375,3 +375,7 @@ mod primary_tests;
 #[cfg(test)]
 #[path = "test_project_concurrency.rs"]
 mod concurrency_tests;
+
+#[cfg(test)]
+#[path = "test_project_memory_concurrency.rs"]
+mod memory_concurrency_tests;

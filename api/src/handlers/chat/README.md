@@ -17,6 +17,9 @@ failures stop preparation with `agents_unavailable`; a tool call reports its sto
 error instead of treating an unavailable definition as absent.
 Project selection reads primary metadata. A store failure returns
 `project_unavailable` instead of selecting the open workspace.
+Project-memory reads also use their primary. A failure stops preparation with
+`project_memory_unavailable`; the embedding index skips that failed project
+instead of retracting its facts from an empty scan.
 
 ## How one request flows
 

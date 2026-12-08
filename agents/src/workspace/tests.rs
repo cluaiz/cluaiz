@@ -213,7 +213,7 @@ fn the_prompt_stays_within_the_budget_and_a_shared_name_is_read_by_kind() {
 }
 
 #[test]
-fn a_confirmed_fact_is_a_file_in_the_project_and_a_newer_one_replaces_it() {
+fn a_confirmed_fact_is_a_file_in_the_project_and_a_newer_one_replaces_it() -> anyhow::Result<()> {
     let base = base("memory");
     let (user, repo) = (base.join("user"), base.join("repo"));
     std::fs::create_dir_all(repo.join(".git")).unwrap();
@@ -257,8 +257,9 @@ fn a_confirmed_fact_is_a_file_in_the_project_and_a_newer_one_replaces_it() {
     assert_eq!(workspace.memory.len(), 1);
     assert!(memory::save(&workspace, "x", "y", "test", Some("no-such-fact")).is_err());
 
-    // A separate fact with a taken name gets its own file
-    let third = memory::save(&workspace, "deploy-port", "Tests use the build profile release.", "test", None).unwrap();
+    // An existing name needs explicit replacement; a separate fact needs its own name.
+    assert!(matches!(memory::save(&workspace, "deploy-port", "Must not overwrite.", "test", None), Err(error) if error.contains("already exists")));
+    let third = memory::save(&workspace, "deploy-port-2", "Tests use the build profile release.", "test", None).map_err(anyhow::Error::msg)?;
     assert_eq!(third.path, repo.join(".agents/memory/deploy-port-2.md"));
     // Forgotten: the file is gone
     let workspace = Workspace::scan(&repo, homes, &[]);
@@ -266,6 +267,7 @@ fn a_confirmed_fact_is_a_file_in_the_project_and_a_newer_one_replaces_it() {
     assert!(!third.path.exists());
     assert!(memory::forget(&workspace, "deploy-port-2").is_err() || !third.path.exists());
     let _ = std::fs::remove_dir_all(base);
+    Ok(())
 }
 
 #[test]

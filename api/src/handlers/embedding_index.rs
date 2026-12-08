@@ -182,6 +182,7 @@ pub fn sync_projects(settings: &EmbeddingSettings) -> usize {
     };
     for project in projects {
         let workspace = cluaiz_agents::workspace::Workspace::for_folder(&project.work_dir, &[]);
+        if let Some(error) = &workspace.memory_error { tracing::warn!("Project memory index could not be read: {error}"); continue; }
         let mut items = semantic::fact_items(&workspace);
         let facts: HashSet<String> = workspace.memory.iter().map(|i| i.path.to_string_lossy().replace('\\', "/")).collect();
         let root = workspace.root.to_string_lossy().replace('\\', "/");

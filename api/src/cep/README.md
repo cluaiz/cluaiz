@@ -3,6 +3,11 @@ description: The Engine side of CEP (JSON-RPC 2.0): method context, every Engine
 
 # CEP methods of the Engine (`api/src/cep/`)
 
+Workspace scans return `project_memory_unavailable` when their fact primary
+cannot be read; `workspace.memory` also returns item-read errors rather than
+successful empty text. Remember and forget retain native Markdown copies and
+use the existing project-scoped record primary, replicas and outbox.
+
 The Engine side of CEP (Cluaiz Engine Protocol, JSON-RPC 2.0): the context every method gets, every method of
 the Engine (one file per group in `methods/`), the HTTP door `POST /v1/cep`, the MCP door `POST /mcp`, and the
 hook that lets layers outside the Engine (Automation) add their own methods. The protocol itself (envelope,
