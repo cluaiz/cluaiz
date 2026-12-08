@@ -711,8 +711,10 @@ impl EngineHost {
             }
             if vram_delta > plan.vram_budget_gb + plan.vram_buffer_gb {
                 tracing::warn!(
-                    "⚠️ [EngineHost] Took {:.2} GB VRAM, more than plan + buffer ({:.2} GB): Windows may move the rest to shared GPU memory",
-                    vram_delta, plan.vram_budget_gb + plan.vram_buffer_gb
+                    "⚠️ [EngineHost] Took {:.2} GB VRAM, more than plan + buffer ({:.2} GB): {}",
+                    vram_delta, plan.vram_budget_gb + plan.vram_buffer_gb,
+                    // Only the Windows driver spills VRAM into shared system memory; elsewhere the next allocation fails
+                    if cfg!(windows) { "Windows may move the rest to shared GPU memory" } else { "a later allocation may run out of VRAM" }
                 );
             }
         }

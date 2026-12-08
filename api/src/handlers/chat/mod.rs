@@ -159,7 +159,7 @@ pub async fn chat_completions(
 
 /// The model's turn for a request (None for a provider's model, which does not use it), or HTTP 429
 /// `busy` with Retry-After when the queue is full or the wait reached `serving.queue_timeout_seconds`
-async fn admit(request: &types::ExternalChatRequest) -> Result<Option<admission::Turn>, Response> {
+async fn admit(state: &AppState, request: &types::ExternalChatRequest) -> Result<Option<admission::Turn>, Response> {
     if request.within_turn || crate::providers::target_for_model(request.model.as_deref()).is_some() {
         return Ok(None);
     }
@@ -174,7 +174,12 @@ async fn admit(request: &types::ExternalChatRequest) -> Result<Option<admission:
         .unwrap_or_default(),
         None => String::new(),
     };
-    match admission::CHAT.enter(&org, (&serving).into()).await {
+    // The model the turn will load: its own, else the chat slot's (a switch waits for the running turns)
+    let model = match request.model.as_deref().map(str::trim).filter(|m| !m.is_empty()) {
+        Some(model) => model.to_string(),
+        None => state.permission_schema.read().await.active_slots.get("chat_slot").and_then(|slot| slot.model_id.clone()).unwrap_or_default(),
+    };
+    match admission::CHAT.enter(&org, &model, (&serving).into()).await {
         Ok(turn) => {
             admission::ADMITTED.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
             Ok(Some(turn))
@@ -210,7 +215,7 @@ async fn chat_completions_in(state: Arc<AppState>, mut request: types::ExternalC
 
     let req_id = format!("chatcmpl-{}", uuid::Uuid::new_v4().simple());
     // The loaded model answers one turn at a time: wait for it (or get `busy`) before any work on it
-    let turn = match admit(&request).await {
+    let turn = match admit(&state, &request).await {
         Ok(turn) => turn,
         Err(busy) => return busy,
     };

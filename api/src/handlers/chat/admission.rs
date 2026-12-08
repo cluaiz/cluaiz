@@ -8,6 +8,11 @@
 //! `serving.per_org_max_queued`) or that waited `serving.queue_timeout_seconds` gets HTTP 429 with
 //! `code: "busy"` and a Retry-After header, never an endless wait. A provider's model is not queued:
 //! it does not use the local model.
+//!
+//! Turns of one model share it; a turn for another model waits until every running turn has ended,
+//! and turns that arrive after it wait behind it. So a model switch never unloads a model a turn
+//! is still using (run 118: the switched-to model was unloaded 104 ms after its load by the next
+//! turn of the old model, and its own turn failed with "No model loaded in EngineHost").
 
 use std::collections::{HashMap, VecDeque};
 use std::sync::{LazyLock, Mutex};
@@ -24,8 +29,12 @@ pub struct Admission {
 struct State {
     /// Turns that hold a slot now
     running: usize,
-    /// Organisation → waiting turns, oldest first
-    waiting: HashMap<String, VecDeque<(u64, oneshot::Sender<()>)>>,
+    /// The model of the running turns (kept after they end, until a turn of another model starts)
+    model: String,
+    /// Turns that may run at once, from the latest `enter`
+    capacity: usize,
+    /// Organisation → waiting turns (id, model), oldest first
+    waiting: HashMap<String, VecDeque<(u64, String, oneshot::Sender<()>)>>,
     /// Organisations in the order they are served next
     order: VecDeque<String>,
     /// The organisation whose turn runs now: an organisation that starts waiting goes ahead of it
@@ -38,24 +47,37 @@ impl State {
         self.waiting.values().map(VecDeque::len).sum()
     }
 
-    /// Hands the model to the next waiting turn, organisations in turn; false when none waits
-    fn pass_on(&mut self) -> bool {
-        while let Some(org) = self.order.pop_front() {
-            let Some(queue) = self.waiting.get_mut(&org) else { continue };
-            while let Some((_, tx)) = queue.pop_front() {
-                if tx.send(()).is_ok() {
-                    self.running_org = Some(org.clone());
-                    if queue.is_empty() {
-                        self.waiting.remove(&org);
-                    } else {
-                        self.order.push_back(org);
-                    }
-                    return true;
-                }
+    /// Starts waiting turns while slots are free, organisations in turn. A turn for another model
+    /// starts only when none runs, and the turns behind it wait for it.
+    fn pass_on(&mut self) {
+        while self.running < self.capacity.max(1) {
+            let Some(org) = self.order.front().cloned() else { return };
+            let Some(queue) = self.waiting.get_mut(&org) else {
+                self.order.pop_front();
+                continue;
+            };
+            let Some((_, model, _)) = queue.front() else {
+                self.waiting.remove(&org);
+                self.order.pop_front();
+                continue;
+            };
+            if self.running > 0 && *model != self.model {
+                return;
             }
-            self.waiting.remove(&org);
+            let (_, model, tx) = queue.pop_front().expect("front checked above");
+            let empty = queue.is_empty();
+            self.order.pop_front();
+            if empty {
+                self.waiting.remove(&org);
+            } else {
+                self.order.push_back(org.clone());
+            }
+            if tx.send(()).is_ok() {
+                self.running += 1;
+                self.model = model;
+                self.running_org = Some(org);
+            }
         }
-        false
     }
 }
 
@@ -67,13 +89,12 @@ pub struct Turn {
 impl Drop for Turn {
     fn drop(&mut self) {
         let mut state = self.admission.state.lock().unwrap_or_else(|e| e.into_inner());
-        // The slot goes to the next waiting turn, else it is free
-        if !state.pass_on() {
-            state.running = state.running.saturating_sub(1);
-            if state.running == 0 {
-                state.running_org = None;
-            }
+        state.running = state.running.saturating_sub(1);
+        if state.running == 0 {
+            state.running_org = None;
         }
+        // The slot goes to the next waiting turn, if it may start now
+        state.pass_on();
     }
 }
 
@@ -108,12 +129,14 @@ impl From<&cluaiz_core::ServingSettings> for Limits {
 }
 
 impl Admission {
-    /// Waits for the model on behalf of `org`
-    pub async fn enter(&'static self, org: &str, limits: Limits) -> Result<Turn, Busy> {
+    /// Waits for `model` on behalf of `org`
+    pub async fn enter(&'static self, org: &str, model: &str, limits: Limits) -> Result<Turn, Busy> {
         let (id, rx) = {
             let mut state = self.state.lock().unwrap_or_else(|e| e.into_inner());
-            if state.running < limits.capacity.max(1) && state.queued() == 0 {
+            state.capacity = limits.capacity.max(1);
+            if state.running < state.capacity && state.queued() == 0 && (state.running == 0 || state.model == model) {
                 state.running += 1;
+                state.model = model.to_string();
                 state.running_org = Some(org.to_string());
                 return Ok(Turn { admission: self });
             }
@@ -133,7 +156,7 @@ impl Admission {
                     _ => state.order.push_back(org.to_string()),
                 }
             }
-            state.waiting.entry(org.to_string()).or_default().push_back((id, tx));
+            state.waiting.entry(org.to_string()).or_default().push_back((id, model.to_string(), tx));
             (id, rx)
         };
         match tokio::time::timeout(limits.timeout, rx).await {
@@ -141,12 +164,14 @@ impl Admission {
             _ => {
                 let mut state = self.state.lock().unwrap_or_else(|e| e.into_inner());
                 if let Some(queue) = state.waiting.get_mut(org) {
-                    queue.retain(|(waiting, _)| *waiting != id);
+                    queue.retain(|(waiting, _, _)| *waiting != id);
                     if queue.is_empty() {
                         state.waiting.remove(org);
                         state.order.retain(|o| o != org);
                     }
                 }
+                // A turn of another model that waited at the head may have kept others back
+                state.pass_on();
                 Err(Busy::Waited)
             }
         }
@@ -181,13 +206,13 @@ mod tests {
     #[tokio::test]
     async fn another_org_goes_next_even_behind_many_turns() {
         let a = leak();
-        let first = a.enter("org_a", limits(100, 0, 5_000)).await.unwrap();
+        let first = a.enter("org_a", "m", limits(100, 0, 5_000)).await.unwrap();
         let order = Arc::new(Mutex::new(Vec::new()));
         let mut tasks = Vec::new();
         for i in 0..5 {
             let order = order.clone();
             tasks.push(tokio::spawn(async move {
-                let turn = a.enter("org_a", limits(100, 0, 5_000)).await.unwrap();
+                let turn = a.enter("org_a", "m", limits(100, 0, 5_000)).await.unwrap();
                 order.lock().unwrap().push(format!("a{i}"));
                 tokio::time::sleep(Duration::from_millis(5)).await;
                 drop(turn);
@@ -196,7 +221,7 @@ mod tests {
         }
         let o = order.clone();
         tasks.push(tokio::spawn(async move {
-            let turn = a.enter("org_b", limits(100, 0, 5_000)).await.unwrap();
+            let turn = a.enter("org_b", "m", limits(100, 0, 5_000)).await.unwrap();
             o.lock().unwrap().push("b".into());
             drop(turn);
         }));
@@ -209,13 +234,13 @@ mod tests {
         let order = order.lock().unwrap().clone();
         assert_eq!(order[0], "b", "b goes right after the running turn of org_a: {order:?}");
         // The same once org_a's turns have started: a new organisation goes next
-        let held = a.enter("org_a", limits(100, 0, 5_000)).await.unwrap();
+        let held = a.enter("org_a", "m", limits(100, 0, 5_000)).await.unwrap();
         let o2 = Arc::new(Mutex::new(Vec::new()));
         let mut t2 = Vec::new();
         for i in 0..3 {
             let o2 = o2.clone();
             t2.push(tokio::spawn(async move {
-                let turn = a.enter("org_a", limits(100, 0, 5_000)).await.unwrap();
+                let turn = a.enter("org_a", "m", limits(100, 0, 5_000)).await.unwrap();
                 o2.lock().unwrap().push(format!("a{i}"));
                 tokio::time::sleep(Duration::from_millis(20)).await;
                 drop(turn);
@@ -226,7 +251,7 @@ mod tests {
         tokio::time::sleep(Duration::from_millis(5)).await; // a0 runs now
         let o = o2.clone();
         t2.push(tokio::spawn(async move {
-            let turn = a.enter("org_c", limits(100, 0, 5_000)).await.unwrap();
+            let turn = a.enter("org_c", "m", limits(100, 0, 5_000)).await.unwrap();
             o.lock().unwrap().push("c".into());
             drop(turn);
         }));
@@ -240,39 +265,78 @@ mod tests {
     #[tokio::test]
     async fn a_full_queue_and_a_long_wait_are_busy() {
         let a = leak();
-        let held = a.enter("o", limits(1, 0, 1_000)).await.unwrap();
-        let waiting = tokio::spawn(async move { a.enter("o", limits(1, 0, 1_000)).await.map(|_| ()) });
+        let held = a.enter("o", "m", limits(1, 0, 1_000)).await.unwrap();
+        let waiting = tokio::spawn(async move { a.enter("o", "m", limits(1, 0, 1_000)).await.map(|_| ()) });
         tokio::time::sleep(Duration::from_millis(20)).await;
-        assert_eq!(a.enter("o", limits(1, 0, 1_000)).await.err(), Some(Busy::Full));
-        assert_eq!(a.enter("p", limits(10, 1, 50)).await.err(), Some(Busy::Waited));
+        assert_eq!(a.enter("o", "m", limits(1, 0, 1_000)).await.err(), Some(Busy::Full));
+        assert_eq!(a.enter("p", "m", limits(10, 1, 50)).await.err(), Some(Busy::Waited));
         drop(held);
         assert!(waiting.await.unwrap().is_ok());
         // The model is free again after the waiting turn ended
-        assert!(a.enter("o", limits(1, 0, 50)).await.is_ok());
+        assert!(a.enter("o", "m", limits(1, 0, 50)).await.is_ok());
     }
 
     #[tokio::test]
     async fn an_org_limit_leaves_room_for_others() {
         let a = leak();
-        let _held = a.enter("x", limits(10, 1, 2_000)).await.unwrap();
-        let _w = tokio::spawn(async move { a.enter("x", limits(10, 1, 2_000)).await.map(|_| ()) });
+        let _held = a.enter("x", "m", limits(10, 1, 2_000)).await.unwrap();
+        let _w = tokio::spawn(async move { a.enter("x", "m", limits(10, 1, 2_000)).await.map(|_| ()) });
         tokio::time::sleep(Duration::from_millis(20)).await;
-        assert_eq!(a.enter("x", limits(10, 1, 50)).await.err(), Some(Busy::Full));
-        assert_eq!(a.enter("y", limits(10, 1, 50)).await.err(), Some(Busy::Waited), "y may queue (and here times out)");
+        assert_eq!(a.enter("x", "m", limits(10, 1, 50)).await.err(), Some(Busy::Full));
+        assert_eq!(a.enter("y", "m", limits(10, 1, 50)).await.err(), Some(Busy::Waited), "y may queue (and here times out)");
     }
 
     #[tokio::test]
     async fn as_many_turns_run_as_the_model_has_slots() {
         let a = leak();
         let two = Limits { capacity: 2, ..limits(10, 0, 50) };
-        let first = a.enter("org_a", two).await.unwrap();
-        let _second = a.enter("org_b", two).await.unwrap();
+        let first = a.enter("org_a", "m", two).await.unwrap();
+        let _second = a.enter("org_b", "m", two).await.unwrap();
         // The third waits for a slot and gets it when one ends
-        let waiting = tokio::spawn(async move { a.enter("org_c", Limits { capacity: 2, ..limits(10, 0, 5_000) }).await.is_ok() });
+        let waiting = tokio::spawn(async move { a.enter("org_c", "m", Limits { capacity: 2, ..limits(10, 0, 5_000) }).await.is_ok() });
         tokio::time::sleep(Duration::from_millis(10)).await;
         assert_eq!(a.queued(), 1);
         drop(first);
         assert!(waiting.await.unwrap());
         assert_eq!(a.queued(), 0);
+    }
+
+    #[tokio::test]
+    async fn a_turn_for_another_model_waits_for_the_running_turns_and_the_rest_wait_behind_it() {
+        let a = leak();
+        let four = Limits { capacity: 4, ..limits(10, 0, 5_000) };
+        let old = a.enter("o", "small", four).await.unwrap();
+        let order: Arc<Mutex<Vec<(&'static str, bool)>>> = Arc::new(Mutex::new(Vec::new()));
+        // (model, start or end) in the order they happen
+        let turn_of = |org: &'static str, model: &'static str, order: Arc<Mutex<Vec<(&'static str, bool)>>>| {
+            tokio::spawn(async move {
+                let turn = a.enter(org, model, four).await.unwrap();
+                order.lock().unwrap().push((model, true));
+                tokio::time::sleep(Duration::from_millis(20)).await;
+                order.lock().unwrap().push((model, false));
+                drop(turn);
+            })
+        };
+        let switch = turn_of("o", "big", order.clone());
+        tokio::time::sleep(Duration::from_millis(10)).await;
+        let later = turn_of("p", "small", order.clone());
+        tokio::time::sleep(Duration::from_millis(10)).await;
+        assert!(order.lock().unwrap().is_empty(), "a free slot does not start a turn of another model");
+        drop(old);
+        switch.await.unwrap();
+        later.await.unwrap();
+        // Both ran, one model at a time: every start follows the other model's end
+        let events = order.lock().unwrap().clone();
+        assert_eq!(events.len(), 4, "{events:?}");
+        assert_eq!(events[0].0, events[1].0, "{events:?}");
+        assert!(!events[1].1 && events[2].1 && events[2].0 != events[0].0, "{events:?}");
+    }
+
+    #[tokio::test]
+    async fn turns_of_the_same_model_share_the_slots() {
+        let a = leak();
+        let two = Limits { capacity: 2, ..limits(10, 0, 200) };
+        let _x = a.enter("o", "m", two).await.unwrap();
+        assert!(a.enter("p", "m", two).await.is_ok());
     }
 }
