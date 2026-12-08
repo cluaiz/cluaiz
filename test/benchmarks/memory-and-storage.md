@@ -4,6 +4,7 @@
 
 | Area | Latest result | Run |
 |---|---|---|
+| Users, organisations and activity read from the primary database | 79 passed, 0 failed, 1 existing ignored test; two isolated homes sharing SQLite | 121 |
 | Record layer, existing outbox and local storage regressions | 77 passed, 0 failed, 1 existing ignored test; no live server database run | 120 |
 | Store contract on real servers (Postgres 16, MariaDB, MongoDB 8, S3) | 44 passed, 0 failed; 46 after the fix and the new tests | 101 |
 | One chat, 2 agents, 1 nested agent through the Engine | 24 checks, 0 failed | 101 |
@@ -18,6 +19,58 @@
 | Embeddings on cloud VMs: S3 (moto) store tests, Postgres and MongoDB+S3 primaries, small e2-medium with defaults, L4 GPU, kill -9 mid-queue | 60 store tests and 5 × 20 end-to-end checks, 0 failed; small machine peak RSS 110 MB; kill -9: 0 lost, 0 duplicate vectors | [104](../cloud/runs/2026-12-05-run104-embeddings-vm/SUMMARY.md) |
 
 Below: every current run of this test type, newest first, in full.
+
+## Run 121 (2026-12-08): directory and activity primary reads
+
+The final local memory suite reported `79 passed; 0 failed; 1 ignored` in 15.56
+seconds. The harness ran 80 tests and filtered out 177. The existing million-event
+scale test stayed ignored. This supersedes run 120's local suite count; run 120
+retains the evidence for the separately reviewed record-layer implementation.
+
+Base commit: `065dd289`, after outbox commit `f3893612`, plus the uncommitted
+primary-read changes. Setup is the same Windows 11 / Ryzen 7 7435HS / 25,439,199,232
+bytes physical RAM machine recorded in run 120, with Rust/Cargo 1.94.1. No model,
+provider key, HTTP server or GPU inference was used. Every test process used an
+isolated `CLUAIZ_HOME`; child homes A and B shared one SQLite database.
+The final `cargo build -p cmd` exited 0 in 1 minute 4 seconds. Code and writing
+cycle gates passed; the binary hash and exact setup are in the run's `setup.json`.
+
+Directory phases: create users and organisations in A; read membership, viewer
+permissions, profile selection and missing ids in B; edit the profile and mark
+deletion in B; observe the edit and remove the organisation in A; confirm B ignores
+its stale local organisation file. Malformed stored JSON returns errors. With an
+unreachable primary, directory reads and initialization return errors, and
+organisation-based access checks deny access. Existing session-header owner rules
+remain in place.
+
+Activity phases: write events in A; read sorted day lines, month/overview totals
+and scoped usage in B without local day files; rebuild totals twice; replace and
+delete records; observe those changes in A despite stale local logs. Malformed
+JSON, invalid timestamps and an unavailable primary return errors. An invalid
+timestamp is rejected before rebuild derives a local month path.
+
+Each successful writer phase reads its configured store before exiting, which
+flushes the existing outbox and propagates delivery errors. This tests cross-home
+visibility after delivery, not immediate cross-home visibility of queued writes.
+The initial fixture exited with queued organisation writes; SQLite inspection
+showed personal organisations stored and team/private organisations still in A's
+queue. The fixture now waits for delivery. Production queue semantics were not
+changed.
+
+Rerun from the Engine repository:
+
+```powershell
+./test/cloud/runs/2026-12-08-run121-directory-primary/run.ps1
+```
+
+This run does not establish live Postgres, MySQL, MongoDB or S3 behaviour. Their
+environment-dependent test functions can return without a connection. It also
+does not establish CEP HTTP behaviour, other operating systems, or the remaining
+database-parity domains. A requested fresh-context review could not complete
+because the reviewer hit its usage limit. Claude review remains pending.
+
+Raw logs, setup and rerun script:
+[`2026-12-08-run121-directory-primary/`](../cloud/runs/2026-12-08-run121-directory-primary/).
 
 ## Run 120 (2026-12-08): record layer and outbox
 

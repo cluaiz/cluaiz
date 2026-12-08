@@ -122,19 +122,42 @@ fn add(totals: &mut Value, line: &Value) {
 }
 
 /// The lines of one day (`yyyy-mm-dd`), oldest first
-pub fn day(date: &str) -> Vec<Value> {
+fn database_lines() -> Result<Option<Vec<Value>>> {
+    if super::backends::records::default_files_primary()? { return Ok(None); }
+    let mut lines: Vec<Value> = super::backends::records::list("activity")?.into_iter()
+        .map(|body| Ok(serde_json::from_str(&body)?)).collect::<Result<_>>()?;
+    for line in &lines {
+        chrono::DateTime::parse_from_rfc3339(line["ts"].as_str().context("Activity timestamp")?)?;
+    }
+    lines.sort_by(|a, b| a["ts"].as_str().cmp(&b["ts"].as_str()).then_with(|| a["id"].as_str().cmp(&b["id"].as_str())));
+    Ok(Some(lines))
+}
+
+fn totals(lines: &[Value]) -> Value {
+    let mut value = json!({});
+    for line in lines { add(&mut value, line); }
+    value
+}
+
+pub fn day(date: &str) -> Result<Vec<Value>> {
+    if let Some(lines) = database_lines()? {
+        return Ok(lines.into_iter().filter(|line| line["ts"].as_str().is_some_and(|ts| ts.starts_with(date))).collect());
+    }
     let path = root().join(date.get(..7).unwrap_or_default()).join(format!("{date}.jsonl"));
-    std::fs::read_to_string(path).unwrap_or_default().lines().filter_map(|l| serde_json::from_str(l).ok()).collect()
+    Ok(std::fs::read_to_string(path).unwrap_or_default().lines().filter_map(|l| serde_json::from_str(l).ok()).collect())
 }
 
 /// Model use from `from` to `to` (days, both included): one row per user and model with the model
 /// calls, input and output tokens and time, from the `model_call` lines; only the lines of `org` and
 /// of `user` when given. Rows sorted by user, then model.
-pub fn usage(from: chrono::NaiveDate, to: chrono::NaiveDate, org: Option<&str>, user: Option<&str>) -> Vec<Value> {
+pub fn usage(from: chrono::NaiveDate, to: chrono::NaiveDate, org: Option<&str>, user: Option<&str>) -> Result<Vec<Value>> {
     let mut rows: std::collections::BTreeMap<(String, String), (u64, u64, u64, u64)> = std::collections::BTreeMap::new();
+    let database = database_lines()?;
     let mut date = from;
     while date <= to {
-        for line in day(&date.format("%Y-%m-%d").to_string()) {
+        let date_text = date.format("%Y-%m-%d").to_string();
+        let lines = match &database { Some(lines) => lines.iter().filter(|line| line["ts"].as_str().is_some_and(|ts| ts.starts_with(&date_text))).cloned().collect(), None => day(&date_text)? };
+        for line in lines {
             if line["kind"] != "model_call" || org.is_some_and(|o| line["org"] != o) || user.is_some_and(|u| line["user"] != u) {
                 continue;
             }
@@ -148,24 +171,37 @@ pub fn usage(from: chrono::NaiveDate, to: chrono::NaiveDate, org: Option<&str>, 
         let Some(next) = date.succ_opt() else { break };
         date = next;
     }
-    rows.into_iter()
+    Ok(rows.into_iter()
         .map(|((user, model), (requests, input, output, ms))| json!({ "user": user, "model": model, "requests": requests, "input_tokens": input, "output_tokens": output, "ms": ms }))
-        .collect()
+        .collect())
 }
 
 /// The totals of one month (`yyyy-mm`)
-pub fn month(month: &str) -> Value {
-    std::fs::read(root().join(month).join("month.json")).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_else(|| json!({}))
+pub fn month(month: &str) -> Result<Value> {
+    if let Some(lines) = database_lines()? { return Ok(totals(&lines.into_iter().filter(|line| line["ts"].as_str().is_some_and(|ts| ts.starts_with(month))).collect::<Vec<_>>())); }
+    Ok(std::fs::read(root().join(month).join("month.json")).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_else(|| json!({})))
 }
 
 /// All-time totals
-pub fn overview() -> Value {
-    std::fs::read(root().join("overview.json")).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_else(|| json!({}))
+pub fn overview() -> Result<Value> {
+    if let Some(lines) = database_lines()? { return Ok(totals(&lines)); }
+    Ok(std::fs::read(root().join("overview.json")).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_else(|| json!({})))
 }
 
-/// Makes every month's totals and the overview again from the day files; returns the lines read
+/// Rebuilds local totals from the current primary's activity lines; returns the lines read.
 pub fn rebuild() -> Result<u64> {
     let _guard = WRITE.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some(lines) = database_lines()? {
+        let mut months: std::collections::BTreeMap<String, Vec<Value>> = Default::default();
+        for line in &lines {
+            let month = line["ts"].as_str().and_then(|ts| ts.get(..7)).context("Activity timestamp")?;
+            months.entry(month.into()).or_default().push(line.clone());
+        }
+        std::fs::create_dir_all(root())?;
+        for (month, items) in months { let dir = root().join(month); std::fs::create_dir_all(&dir)?; save(&dir.join("month.json"), &totals(&items))?; }
+        save(&root().join("overview.json"), &totals(&lines))?;
+        return Ok(lines.len() as u64);
+    }
     let mut overview = json!({});
     let mut lines = 0;
     let mut months: Vec<PathBuf> = std::fs::read_dir(root()).into_iter().flatten().flatten().map(|e| e.path()).filter(|p| p.is_dir()).collect();
@@ -218,6 +254,16 @@ pub fn git_commands(command: &str) -> Vec<&'static str> {
 mod tests {
     use super::*;
 
+    #[cfg(test)]
+    mod successful_reads {
+        use serde_json::Value;
+        pub(super) fn day(date: &str) -> Vec<Value> { super::super::day(date).expect("day read") }
+        pub(super) fn month(date: &str) -> Value { super::super::month(date).expect("month read") }
+        pub(super) fn overview() -> Value { super::super::overview().expect("overview read") }
+        pub(super) fn usage(from: chrono::NaiveDate, to: chrono::NaiveDate, org: Option<&str>, user: Option<&str>) -> Vec<Value> { super::super::usage(from, to, org, user).expect("usage read") }
+    }
+    use successful_reads::{day, month, overview, usage};
+
     #[test]
     fn test_lines_totals_and_rebuild() -> Result<()> {
         if !crate::memory::test_home::run("memory::activity::tests::test_lines_totals_and_rebuild")? { return Ok(()); }
@@ -256,3 +302,7 @@ mod tests {
             Ok(())
     }
 }
+
+#[cfg(test)]
+#[path = "test_activity_primary.rs"]
+mod primary_tests;

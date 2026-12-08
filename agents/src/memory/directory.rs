@@ -21,6 +21,7 @@ use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 
 use super::SessionHeader;
+use super::backends::records;
 
 /// The person at the machine
 pub const LOCAL_USER: &str = "u_owner";
@@ -141,21 +142,34 @@ fn read_json<T: for<'de> Deserialize<'de>>(path: &PathBuf) -> Option<T> {
     serde_json::from_slice(&std::fs::read(path).ok()?).ok()
 }
 
-pub fn user(id: &str) -> Option<User> {
-    read_json(&users_dir().join(id).join("user.json"))
+fn read_primary<T: serde::de::DeserializeOwned>(kind: &str, id: &str, path: PathBuf) -> Result<Option<T>> {
+    if records::default_files_primary()? { return Ok(read_json(&path)); }
+    records::get(kind, id)?.map(|body| Ok(serde_json::from_str(&body)?)).transpose()
+}
+
+fn list_primary<T: serde::de::DeserializeOwned>(kind: &str, dir: PathBuf, file: &str) -> Result<Vec<T>> {
+    if records::default_files_primary()? {
+        return Ok(std::fs::read_dir(dir).into_iter().flatten().flatten().filter_map(|e| read_json(&e.path().join(file))).collect());
+    }
+    records::list(kind)?.into_iter().map(|body| Ok(serde_json::from_str(&body)?)).collect()
+}
+
+pub fn user(id: &str) -> Result<Option<User>> {
+    if !valid_id(id) { return Ok(None); }
+    read_primary("user", id, users_dir().join(id).join("user.json"))
 }
 
 /// The user, made with its personal organisation the first time it is asked for
 pub fn ensure_user(id: &str) -> Result<User> {
     anyhow::ensure!(valid_id(id), "not a user id: {id}");
-    let existing = user(id);
-    if let Some(user) = existing.as_ref().filter(|_| org(&personal_org(id)).is_some()) {
-        return Ok(user.clone());
+    let existing = user(id)?;
+    if let Some(user) = existing.as_ref() {
+        if org(&personal_org(id))?.is_some() { return Ok(user.clone()); }
     }
     let user = existing.unwrap_or_else(|| User { id: id.to_string(), name: if id == LOCAL_USER { "Owner".into() } else { id.to_string() }, created: now(), active_org: None });
     save_user(&user)?;
     let personal = personal_org(id);
-    if org(&personal).is_none() {
+    if org(&personal)?.is_none() {
         save_org(&Org { id: personal, name: format!("{} (personal)", user.name), owner: id.to_string(), members: Vec::new(), created: now(), deleting_after: None, settings: OrgSettings::default() })?;
     }
     Ok(user)
@@ -170,24 +184,24 @@ pub fn save_user(user: &User) -> Result<()> {
 
 /// The organisation new sessions of the user go to: the active one while the user is still in it,
 /// else the personal one
-pub fn working_org(user: &str) -> String {
-    self::user(user)
-        .and_then(|u| u.active_org)
-        .filter(|org| self::org(org).is_some_and(|o| o.role_of(user).is_some() && o.deleting_after.is_none()))
-        .unwrap_or_else(|| personal_org(user))
-}
-
-pub fn list_users() -> Vec<User> {
-    let mut users: Vec<User> = std::fs::read_dir(users_dir()).into_iter().flatten().flatten().filter_map(|e| read_json(&e.path().join("user.json"))).collect();
-    users.sort_by(|a, b| a.id.cmp(&b.id));
-    users
-}
-
-pub fn org(id: &str) -> Option<Org> {
-    if !valid_id(id) {
-        return None;
+pub fn working_org(user: &str) -> Result<String> {
+    if let Some(active) = self::user(user)?.and_then(|u| u.active_org) {
+        if self::org(&active)?.is_some_and(|o| o.role_of(user).is_some() && o.deleting_after.is_none()) { return Ok(active); }
     }
-    read_json(&org_dir(id).join("org.json"))
+    Ok(personal_org(user))
+}
+
+pub fn list_users() -> Result<Vec<User>> {
+    let mut users: Vec<User> = list_primary("user", users_dir(), "user.json")?;
+    users.sort_by(|a, b| a.id.cmp(&b.id));
+    Ok(users)
+}
+
+pub fn org(id: &str) -> Result<Option<Org>> {
+    if !valid_id(id) {
+        return Ok(None);
+    }
+    read_primary("org", id, org_dir(id).join("org.json"))
 }
 
 pub fn save_org(org: &Org) -> Result<()> {
@@ -198,16 +212,13 @@ pub fn save_org(org: &Org) -> Result<()> {
 }
 
 /// Organisations the user owns or is a member of
-pub fn orgs_of(user: &str) -> Vec<Org> {
-    let mut orgs: Vec<Org> = std::fs::read_dir(orgs_dir())
+pub fn orgs_of(user: &str) -> Result<Vec<Org>> {
+    let mut orgs: Vec<Org> = list_primary::<Org>("org", orgs_dir(), "org.json")?
         .into_iter()
-        .flatten()
-        .flatten()
-        .filter_map(|e| read_json::<Org>(&e.path().join("org.json")))
         .filter(|o| o.role_of(user).is_some())
         .collect();
     orgs.sort_by(|a, b| a.id.cmp(&b.id));
-    orgs
+    Ok(orgs)
 }
 
 /// The organisation of a session (its personal organisation when it names none)
@@ -239,7 +250,10 @@ fn access(header: &SessionHeader, user: &str) -> Option<String> {
     if owner_of(header) == user {
         return Some("owner".into());
     }
-    let org = org(&org_of(header));
+    let org = match org(&org_of(header)) {
+        Ok(org) => org,
+        Err(error) => { tracing::warn!("Organisation access check failed: {error:#}"); return None; }
+    };
     let role = org.as_ref().and_then(|o| o.role_of(user)).map(str::to_string);
     if matches!(role.as_deref(), Some("owner" | "admin")) {
         return role;
@@ -255,13 +269,13 @@ fn access(header: &SessionHeader, user: &str) -> Option<String> {
 
 /// Whether `user` may change who owns or sees the session: its owner or an admin of its organisation
 pub fn may_manage(header: &SessionHeader, user: &str) -> bool {
-    owner_of(header) == user || org(&org_of(header)).is_some_and(|o| o.is_admin(user))
+    access(header, user).is_some_and(|role| matches!(role.as_str(), "owner" | "admin"))
 }
 
 /// Marks an organisation for deletion after its `delete_after_days` (default 30); its sessions stay
 /// until then
 pub fn mark_deleting(id: &str) -> Result<Org> {
-    let mut org = org(id).with_context(|| format!("no organisation {id}"))?;
+    let mut org = org(id)?.with_context(|| format!("no organisation {id}"))?;
     let days = org.settings.delete_after_days.map_or(DEFAULT_DELETE_AFTER_DAYS, i64::from);
     let after = chrono::Utc::now() + chrono::Duration::days(days);
     org.deleting_after = Some(after.to_rfc3339_opts(chrono::SecondsFormat::Millis, true));
@@ -270,12 +284,9 @@ pub fn mark_deleting(id: &str) -> Result<Org> {
 }
 
 /// Organisations whose `deleting_after` has passed at `now`
-pub fn orgs_due(now: chrono::DateTime<chrono::Utc>) -> Vec<Org> {
-    let mut due: Vec<Org> = std::fs::read_dir(orgs_dir())
+pub fn orgs_due(now: chrono::DateTime<chrono::Utc>) -> Result<Vec<Org>> {
+    let mut due: Vec<Org> = list_primary::<Org>("org", orgs_dir(), "org.json")?
         .into_iter()
-        .flatten()
-        .flatten()
-        .filter_map(|e| read_json::<Org>(&e.path().join("org.json")))
         .filter(|o| {
             o.deleting_after
                 .as_deref()
@@ -284,7 +295,7 @@ pub fn orgs_due(now: chrono::DateTime<chrono::Utc>) -> Vec<Org> {
         })
         .collect();
     due.sort_by(|a, b| a.id.cmp(&b.id));
-    due
+    Ok(due)
 }
 
 /// Removes an organisation's folder (org.json, AGENTS.md, memory, skills); a user whose active
@@ -292,7 +303,7 @@ pub fn orgs_due(now: chrono::DateTime<chrono::Utc>) -> Vec<Org> {
 /// removes its sessions first.
 pub fn remove_org(id: &str) -> Result<()> {
     anyhow::ensure!(valid_id(id), "not an organisation id: {id}");
-    for mut user in list_users() {
+    for mut user in list_users()? {
         if user.active_org.as_deref() == Some(id) {
             user.active_org = None;
             save_user(&user)?;
@@ -309,6 +320,17 @@ pub fn remove_org(id: &str) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(test)]
+    mod successful_reads {
+        use super::super::{Org, User};
+        pub(super) fn user(id: &str) -> Option<User> { super::super::user(id).expect("user read") }
+        pub(super) fn org(id: &str) -> Option<Org> { super::super::org(id).expect("org read") }
+        pub(super) fn orgs_of(id: &str) -> Vec<Org> { super::super::orgs_of(id).expect("org list") }
+        pub(super) fn working_org(id: &str) -> String { super::super::working_org(id).expect("working org") }
+        pub(super) fn orgs_due(now: chrono::DateTime<chrono::Utc>) -> Vec<Org> { super::super::orgs_due(now).expect("due org list") }
+    }
+    use successful_reads::{user, org, orgs_of, working_org, orgs_due};
 
     fn header(owner: Option<&str>, org: Option<&str>, share: Option<&str>, members: &[&str]) -> SessionHeader {
         SessionHeader {
@@ -417,3 +439,7 @@ mod tests {
             Ok(())
     }
 }
+
+#[cfg(test)]
+#[path = "test_directory_primary.rs"]
+mod primary_tests;

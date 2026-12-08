@@ -66,8 +66,14 @@ after the primary write succeeds, the caller receives that error and the primary
 remains written. Earlier successful destinations are not rolled back. Callers can
 retry the same put or delete; these operations replace by id or delete idempotently.
 
-Users and organisations issue direct record writes before their current file write;
-activity writes its record after its local log. Their database read switch is the next piece. Notes, agents and project
+Users and organisations read their current primary, including membership, active
+organisation and deletion scans. Database read or decode errors propagate without
+falling back to stale files; session role checks deny access on an organisation
+lookup error. Their writes still precede the local file write. Activity writes its
+record after its local log. Its day, month, overview and usage reads use primary
+records, sorted by timestamp and id. Rebuild derives local total caches from those
+records; database failures or invalid timestamps fail without reading stale files.
+Usage fetches database records once per query. Notes, agents and project
 owners are not redirected by this change yet. The old one-way sender and its separate
 cursor/status are removed; storage sync now reports the existing outboxes only.
 Rerun: `cargo test -p cluaiz-agents --lib memory::backends::outbox::`.
@@ -75,6 +81,12 @@ Rerun: `cargo test -p cluaiz-agents --lib memory::backends::outbox::`.
 The 2026-12-08 local memory suite ran 78 tests: 77 passed, none failed, and the
 existing scale test was ignored. Setup, coverage and the live-database limits are
 recorded in [Memory and storage, run 120](../../../test/benchmarks/memory-and-storage.md#run-120-2026-12-08-record-layer-and-outbox).
+
+The primary-read suite on 2026-12-08 ran 80 memory tests: 79 passed, none failed,
+and the existing scale test was ignored. Two isolated homes sharing SQLite covered
+profile and membership reads, deletion, activity totals, malformed records and
+unavailable primaries. See [run 121](../../../test/benchmarks/memory-and-storage.md#run-121-2026-12-08-directory-and-activity-primary-reads)
+for delivery boundaries, the command and the cases not exercised.
 
 ## The folder tree on disk
 
@@ -464,6 +476,7 @@ Long-session memory through the Engine: `test/context-runtime/memory_suite.py` a
 
 | Item | Why it matters | Needs |
 |---|---|---|
+| Activity reads in database mode load all lines then filter by date | activity growth increases read work | move the date filter into the store query when activity grows |
 | Old vector lines of a removed or replaced model stay in the logs | they are never read (another model key) but take disk until the session is deleted | a compaction of embedding lines per model |
 | Rerun the memory journeys on the current Engine | their results predate later memory changes | a recorded run |
 | A long chat with many nested agents through the Engine | the million-event test is on the store alone; no end-to-end run with years of turns and many agents | a recorded long run |

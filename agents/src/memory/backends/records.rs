@@ -9,6 +9,11 @@ struct Record { id: String, org_id: String, body: String }
 
 static WRITE: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
+/// Whether default-scoped owners should use their existing local files.
+pub fn default_files_primary() -> Result<bool> {
+    Ok(StorageConfig::load()?.resolve("", None).primary == config::FILES)
+}
+
 fn rule(config: &StorageConfig, kind: &str, id: &str) -> Resolved {
     let first = id.split('/').next().unwrap_or_default();
     match kind {

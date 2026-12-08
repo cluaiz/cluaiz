@@ -208,8 +208,8 @@ pub(crate) fn unknown_session(session: &str) -> CepError {
 /// A session that names no owner becomes the user's, in the organisation they work in
 fn claim(store: &dyn EventStore, session: &str, user: &str) -> Result<(), CepError> {
     if store.header(session).map_err(store_error)?.is_none_or(|h| h.owner.is_none()) {
-        let org = directory::working_org(user);
-        let share = directory::org(&org).and_then(|o| o.settings.default_share);
+        let org = directory::working_org(user).map_err(store_error)?;
+        let share = directory::org(&org).map_err(store_error)?.and_then(|o| o.settings.default_share);
         let change = HeaderChange { owner: Some(Some(user.to_string())), share: Some(share), org_id: Some(Some(org)), ..Default::default() };
         store.set_header(session, change).map_err(store_error)?;
     }
@@ -294,13 +294,13 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                     return Err(CepError::invalid_params("`kind` is chat or run (an agent's session is made by agents.set)", Vec::new(), None));
                 }
                 tokio::task::spawn_blocking(move || {
-                    let _ = directory::ensure_user(&user);
+                    directory::ensure_user(&user).map_err(store_error)?;
                     let org = match p.org_id {
-                        Some(org) if directory::orgs_of(&user).iter().any(|o| o.id == org) => org,
+                        Some(org) if directory::orgs_of(&user).map_err(store_error)?.iter().any(|o| o.id == org) => org,
                         Some(org) => return Err(CepError::invalid_params(format!("Not a member of organisation '{org}'"), Vec::new(), None)),
-                        None => directory::working_org(&user),
+                        None => directory::working_org(&user).map_err(store_error)?,
                     };
-                    let share = p.share.or_else(|| directory::org(&org).and_then(|o| o.settings.default_share));
+                    let share = p.share.or(directory::org(&org).map_err(store_error)?.and_then(|o| o.settings.default_share));
                     let session = cluaiz_agents::memory::new_session_id();
                     if let Some(project) = &p.project_id {
                         cluaiz_agents::memory::backends::config::set_route(&session, Some(project.as_str())).map_err(store_error)?;
@@ -352,8 +352,8 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                     // personal organisation
                     if current.as_ref().is_none_or(|h| h.owner.is_none()) {
                         change.owner = Some(Some(user.clone()));
-                        let org = directory::working_org(&user);
-                        change.share = Some(directory::org(&org).and_then(|o| o.settings.default_share));
+                        let org = directory::working_org(&user).map_err(store_error)?;
+                        change.share = Some(directory::org(&org).map_err(store_error)?.and_then(|o| o.settings.default_share));
                         change.org_id = Some(Some(org));
                     }
                     if p.org_id.is_some() || p.share.is_some() || p.members.is_some() {
@@ -361,7 +361,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                             return Err(CepError::forbidden("session_owner"));
                         }
                         if let Some(org) = &p.org_id {
-                            if !directory::orgs_of(&user).iter().any(|o| &o.id == org) {
+                            if !directory::orgs_of(&user).map_err(store_error)?.iter().any(|o| &o.id == org) {
                                 return Err(CepError::invalid_params(format!("Not a member of organisation '{org}'"), Vec::new(), None));
                             }
                             change.org_id = Some(Some(org.clone()));

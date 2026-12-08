@@ -23,11 +23,15 @@ a separate layer, not part of the Engine and not part of the API. The user docs 
    `CepEngine::invoke` as the principal `automation:<name>`, so scopes, folder roots, approvals and the
    audit log are the Engine's own. `ask` steps go through the chat pipeline. There is no other way
    in.
+
 3. **`core` has no Engine code**, so its tests run without a model or a server
    (`cargo test --release -p cluaiz-automation`).
 4. **The format is described once**: `core/src/format/tables.rs`. The checker, the JSON Schema of
    `automations.schema` and the step list all read it. Operators are described once in
    `core/src/expr/mod.rs` (`OPS`).
+
+Creating an automation session reads the owner's working organisation from the
+configured directory primary. A directory error is returned to the run caller.
 
 ## `core/src`
 

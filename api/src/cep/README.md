@@ -13,6 +13,13 @@ registry, dispatcher, principals and scopes, approvals, tasks, discovery, audit)
 without App message records. The first App write preserves the visible
 transcript and records edits or deletions in the same session.
 
+User and organisation methods read the configured primary. Database failures are
+returned as store errors; organisation membership is checked on those records.
+Session creation propagates profile-store errors instead of choosing a stale
+organisation. Existing session access keeps its header-owner policy.
+Activity reads run on blocking workers and report primary-store failures. The
+owner-only totals policy and per-user day/usage filtering are unchanged.
+
 ![One CEP call: transport, envelope, registry, principal, method, approval or task, audit](../../../docs/assets/api/cep-call.png)
 
 ## At a glance

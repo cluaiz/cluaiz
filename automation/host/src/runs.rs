@@ -44,7 +44,7 @@ fn ensure_automation(project: &str, automation: &str) -> std::io::Result<Session
         kind: Some(Some("automation".into())),
         automation: Some(Some(automation.to_string())),
         owner: Some(Some(OWNER.into())),
-        org_id: Some(Some(directory::working_org(OWNER))),
+        org_id: Some(Some(directory::working_org(OWNER).map_err(other)?)),
         ..Default::default()
     };
     store.set_header(&id, change).map_err(other)
