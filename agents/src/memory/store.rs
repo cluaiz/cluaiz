@@ -188,6 +188,12 @@ fn now_rfc3339() -> String {
 
 /// The backend contract. Every backend must pass `tests::conformance`.
 pub trait EventStore: Send + Sync {
+    /// Record primitives are supported by database stores; other stores fail explicitly.
+    fn put_record(&self, _kind: &str, _id: &str, _org: &str, _body: &str) -> Result<()> { anyhow::bail!("This store does not support records") }
+    fn record(&self, _kind: &str, _id: &str) -> Result<Option<String>> { anyhow::bail!("This store does not support records") }
+    fn records(&self, _kind: &str) -> Result<Vec<String>> { anyhow::bail!("This store does not support records") }
+    fn delete_record(&self, _kind: &str, _id: &str) -> Result<()> { anyhow::bail!("This store does not support records") }
+
     /// Appends events to the session's log, giving each its seq and time, and its id unless the client
     /// gave one. An event whose client id is already stored is skipped and not returned.
     fn append(&self, session: &str, events: Vec<NewEvent>) -> Result<Vec<Event>>;

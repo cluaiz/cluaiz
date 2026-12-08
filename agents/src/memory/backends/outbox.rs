@@ -22,14 +22,34 @@ use std::path::PathBuf;
 use std::sync::{Arc, Condvar, Mutex, Weak};
 use std::time::Duration;
 
-/// How often the sender retries while the remote store is down
+/// Record operations share the existing session queue format.
+const RECORDS: &str = "_record_operations";
+fn record_session(session: &str) -> bool { crate::memory::session_stem(session).eq_ignore_ascii_case(RECORDS) }
+
+/// How often the sender retries while the remote store is down.
 const RETRY: Duration = Duration::from_secs(5);
+
+#[derive(Default)]
+struct QueueState {
+    sessions: Mutex<HashMap<String, Arc<Mutex<Option<(u64, HashSet<String>)>>>>>,
+    sender: Mutex<()>,
+    deletes: Mutex<HashMap<String, u64>>,
+}
+static QUEUES: std::sync::LazyLock<Mutex<HashMap<PathBuf, Weak<QueueState>>>> = std::sync::LazyLock::new(Default::default);
+fn queue_state(dir: &std::path::Path) -> Arc<QueueState> {
+    let mut queues = QUEUES.lock().unwrap_or_else(|error| error.into_inner());
+    let slot = queues.entry(dir.to_owned()).or_default();
+    let queue = slot.upgrade().unwrap_or_else(|| Arc::new(QueueState::default()));
+    *slot = Arc::downgrade(&queue);
+    queue
+}
 
 struct Shared {
     remote: Arc<dyn EventStore>,
     dir: PathBuf,
     /// Per session: last seq known here and the client ids of queued events
-    sessions: Mutex<HashMap<String, Arc<Mutex<Option<(u64, HashSet<String>)>>>>>,
+    queue: Arc<QueueState>,
+    stopping: std::sync::atomic::AtomicBool,
     wake: (Mutex<bool>, Condvar),
     last_error: Mutex<Option<String>>,
     last_sent: Mutex<Option<String>>,
@@ -37,9 +57,6 @@ struct Shared {
     /// After a failed call, reads answer "unavailable" at once for this long instead of waiting for
     /// the network again (`down_for_seconds`); the sender keeps trying in the background
     down_for: Mutex<Duration>,
-    /// Per session: how many times it was deleted here. A send that read the queue before a delete
-    /// sees the number change and does not keep what it sent
-    deletes: Mutex<HashMap<String, u64>>,
 }
 
 pub struct Outbox {
@@ -59,18 +76,38 @@ impl Outbox {
     pub fn new(remote: Arc<dyn EventStore>, dir: PathBuf) -> Self {
         let shared = Arc::new(Shared {
             remote,
+            queue: queue_state(&dir),
             dir,
-            sessions: Mutex::new(HashMap::new()),
+            stopping: std::sync::atomic::AtomicBool::new(false),
             wake: (Mutex::new(true), Condvar::new()),
             last_error: Mutex::new(None),
             last_sent: Mutex::new(None),
             down_until: Mutex::new(None),
             down_for: Mutex::new(Duration::from_secs(u64::from(super::config::DEFAULT_DOWN_FOR_SECONDS))),
-            deletes: Mutex::new(HashMap::new()),
         });
         let weak = Arc::downgrade(&shared);
         std::thread::Builder::new().name("cluaiz-outbox".into()).spawn(move || sender(weak)).expect("outbox thread");
         Self { shared }
+    }
+
+    fn enqueue_record(&self, new: NewEvent) -> Result<()> {
+        let shared = &self.shared;
+        let lock = shared.lock(RECORDS);
+        let mut guard = lock.lock().unwrap_or_else(|e| e.into_inner());
+        shared.known(RECORDS, &mut guard)?;
+        let (last, ids) = guard.as_mut().context("record outbox state")?;
+        let event = Event { v: EVENT_VERSION, id: new.event_id(), session: RECORDS.into(), seq: *last + 1, ts: now_rfc3339(), kind: new.kind, data: new.data };
+        let mut pending = shared.pending(RECORDS)?;
+        pending.push(event.clone());
+        shared.write_pending(RECORDS, &pending)?;
+        *last = event.seq;
+        ids.insert(event.id);
+        let dir = shared.session_dir(RECORDS);
+        std::fs::write(dir.join("session"), RECORDS)?;
+        std::fs::write(dir.join("seq"), event.seq.to_string())?;
+        drop(guard);
+        shared.kick();
+        Ok(())
     }
 
     /// Sets `down_for_seconds` for this store
@@ -97,6 +134,13 @@ impl Outbox {
     }
 }
 
+impl Drop for Outbox {
+    fn drop(&mut self) {
+        self.shared.stopping.store(true, std::sync::atomic::Ordering::Release);
+        self.shared.kick();
+    }
+}
+
 fn now_rfc3339() -> String {
     chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true)
 }
@@ -119,7 +163,7 @@ impl Shared {
     }
 
     fn lock(&self, session: &str) -> Arc<Mutex<Option<(u64, HashSet<String>)>>> {
-        self.sessions.lock().unwrap_or_else(|e| e.into_inner()).entry(session.to_string()).or_default().clone()
+        self.queue.sessions.lock().unwrap_or_else(|e| e.into_inner()).entry(session.to_string()).or_default().clone()
     }
 
     fn pending(&self, session: &str) -> Result<Vec<Event>> {
@@ -154,7 +198,7 @@ impl Shared {
         entries
             .filter_map(|e| e.ok())
             .filter(|e| e.path().join("pending.jsonl").is_file())
-            .filter_map(|e| std::fs::read_to_string(e.path().join("session")).ok())
+            .filter_map(|e| if e.path() == self.session_dir(RECORDS) { Some(RECORDS.to_owned()) } else { std::fs::read_to_string(e.path().join("session")).ok() })
             .collect()
     }
 
@@ -165,7 +209,9 @@ impl Shared {
             let saved = std::fs::read_to_string(self.session_dir(session).join("seq")).ok().and_then(|s| s.trim().parse::<u64>().ok());
             let last = match (pending.last().map(|e| e.seq), saved) {
                 (Some(seq), _) => seq,
+                (None, Some(seq)) if session == RECORDS => seq,
                 (None, Some(seq)) => seq.max(self.remote(|r| r.last_seq(session)).unwrap_or(seq)),
+                (None, None) if session == RECORDS => 0,
                 (None, None) => self.remote(|r| r.last_seq(session)).context("The remote session store cannot be reached and this session's position is not known here yet")?,
             };
             *state = Some((last, pending.into_iter().map(|e| e.id).collect()));
@@ -196,11 +242,34 @@ impl Shared {
     }
 
     fn deletes(&self, session: &str) -> u64 {
-        self.deletes.lock().unwrap_or_else(|e| e.into_inner()).get(session).copied().unwrap_or(0)
+        self.queue.deletes.lock().unwrap_or_else(|e| e.into_inner()).get(session).copied().unwrap_or(0)
     }
 
     /// Sends one session's queue; returns how many events went out
+    fn send_records(&self) -> Result<usize> {
+        let lock = self.lock(RECORDS);
+        let pending = {
+            let _guard = lock.lock().unwrap_or_else(|e| e.into_inner());
+            self.pending(RECORDS)?
+        };
+        for event in &pending {
+            let field = |name: &str| event.data.get("record").and_then(|record| record.get(name)).and_then(serde_json::Value::as_str).with_context(|| format!("Record operation missing {name}"));
+            match event.kind.as_str() {
+                "record.put" => self.remote.put_record(field("kind")?, field("id")?, field("org")?, field("body")?)?,
+                "record.delete" => self.remote.delete_record(field("kind")?, field("id")?)?,
+                _ => anyhow::bail!("Unknown queued record operation"),
+            }
+        }
+        if let Some(last) = pending.last() {
+            let _guard = lock.lock().unwrap_or_else(|e| e.into_inner());
+            let left = self.pending(RECORDS)?.into_iter().filter(|event| event.seq > last.seq).collect::<Vec<_>>();
+            self.write_pending(RECORDS, &left)?;
+        }
+        Ok(pending.len())
+    }
+
     fn send_session(&self, session: &str) -> Result<usize> {
+        if session == RECORDS { return self.send_records(); }
         let (pending, deletes) = {
             let lock = self.lock(session);
             let _guard = lock.lock().unwrap_or_else(|e| e.into_inner());
@@ -257,6 +326,8 @@ impl Shared {
     }
 
     fn send_all(&self) -> Result<()> {
+        let _sender = self.queue.sender.lock().unwrap_or_else(|error| error.into_inner());
+        if self.stopping.load(std::sync::atomic::Ordering::Acquire) { return Ok(()); }
         for session in self.queued_sessions() {
             match self.send_session(&session) {
                 Ok(0) => {}
@@ -293,6 +364,7 @@ fn sender(shared: Weak<Shared>) {
             }
             *woken = false;
         }
+        if strong.stopping.load(std::sync::atomic::Ordering::Acquire) { return; }
         if let Err(e) = strong.send_all() {
             tracing::debug!("[Memory] Outbox: remote store not reached, retrying ({e:#})");
         }
@@ -301,7 +373,25 @@ fn sender(shared: Weak<Shared>) {
 }
 
 impl EventStore for Outbox {
+    fn put_record(&self, kind: &str, id: &str, org: &str, body: &str) -> Result<()> {
+        self.enqueue_record(NewEvent::new("record.put", serde_json::json!({ "record": { "kind": kind, "id": id, "org": org, "body": body } })))?;
+        Ok(())
+    }
+    fn delete_record(&self, kind: &str, id: &str) -> Result<()> {
+        self.enqueue_record(NewEvent::new("record.delete", serde_json::json!({ "record": { "kind": kind, "id": id } })))?;
+        Ok(())
+    }
+    fn record(&self, kind: &str, id: &str) -> Result<Option<String>> {
+        self.flush()?;
+        self.shared.remote(|remote| remote.record(kind, id))
+    }
+    fn records(&self, kind: &str) -> Result<Vec<String>> {
+        self.flush()?;
+        self.shared.remote(|remote| remote.records(kind))
+    }
+
     fn append(&self, session: &str, events: Vec<NewEvent>) -> Result<Vec<Event>> {
+        anyhow::ensure!(!record_session(session), "The record outbox is not a chat session");
         if events.is_empty() {
             return Ok(Vec::new());
         }
@@ -324,13 +414,13 @@ impl EventStore for Outbox {
             for reserved in ["v", "id", "session", "seq", "ts", "kind"] {
                 new.data.remove(reserved);
             }
-            move_large_fields(&mut new, &|bytes| {
+            if session != RECORDS { move_large_fields(&mut new, &|bytes| {
                 let (reference, hex) = blob_reference(bytes);
                 let path = shared.blob_path(&hex);
                 std::fs::create_dir_all(path.parent().context("blob folder")?)?;
                 std::fs::write(&path, bytes)?;
                 Ok(reference)
-            })?;
+            })?; }
             let event = Event { v: EVENT_VERSION, id: new.event_id(), session: session.to_string(), seq: *last + 1 + ready.len() as u64, ts: new.ts.unwrap_or_else(|| now.clone()), kind: new.kind, data: new.data };
             ready.push(event);
         }
@@ -351,10 +441,12 @@ impl EventStore for Outbox {
     }
 
     fn put_events(&self, session: &str, events: Vec<Event>) -> Result<usize> {
+        anyhow::ensure!(!record_session(session), "The record outbox is not a chat session");
         self.shared.remote.put_events(session, events)
     }
 
     fn last_seq(&self, session: &str) -> Result<u64> {
+        anyhow::ensure!(!record_session(session), "The record outbox is not a chat session");
         let lock = self.shared.lock(session);
         let mut guard = lock.lock().unwrap_or_else(|e| e.into_inner());
         self.shared.known(session, &mut guard)?;
@@ -362,6 +454,7 @@ impl EventStore for Outbox {
     }
 
     fn sync(&self, session: &str) -> Result<()> {
+        anyhow::ensure!(!record_session(session), "The record outbox is not a chat session");
         // The queue file is synced on every write; the remote header follows when sent
         let _ = session;
         Ok(())
@@ -372,6 +465,7 @@ impl EventStore for Outbox {
     }
 
     fn read(&self, session: &str) -> Result<ReadLog> {
+        anyhow::ensure!(!record_session(session), "The record outbox is not a chat session");
         let mut log = self.shared.remote(|r| r.read(session))?;
         let have = log.events.last().map_or(0, |e| e.seq);
         log.events.extend(self.shared.pending(session)?.into_iter().filter(|e| e.seq > have));
@@ -379,6 +473,7 @@ impl EventStore for Outbox {
     }
 
     fn read_page(&self, session: &str, before_seq: Option<u64>, limit: usize) -> Result<Page> {
+        anyhow::ensure!(!record_session(session), "The record outbox is not a chat session");
         let queued: Vec<Event> = self.shared.pending(session)?.into_iter().filter(|e| before_seq.is_none_or(|b| e.seq < b)).collect();
         if queued.len() >= limit {
             let start = queued.len() - limit;
@@ -391,10 +486,12 @@ impl EventStore for Outbox {
     }
 
     fn put_blob(&self, session: &str, bytes: &[u8]) -> Result<String> {
+        anyhow::ensure!(!record_session(session), "The record outbox is not a chat session");
         self.shared.remote(|r| r.put_blob(session, bytes))
     }
 
     fn get_blob(&self, session: &str, reference: &str) -> Result<Vec<u8>> {
+        anyhow::ensure!(!record_session(session), "The record outbox is not a chat session");
         if let Ok(bytes) = std::fs::read(self.shared.blob_path(blob_hex(reference)?)) {
             return Ok(bytes);
         }
@@ -402,15 +499,17 @@ impl EventStore for Outbox {
     }
 
     fn delete_session(&self, session: &str) -> Result<DeleteReport> {
+        anyhow::ensure!(!record_session(session), "The record outbox is not a chat session");
         let lock = self.shared.lock(session);
         let mut guard = lock.lock().unwrap_or_else(|e| e.into_inner());
         let _ = std::fs::remove_dir_all(self.shared.session_dir(session));
-        *self.shared.deletes.lock().unwrap_or_else(|e| e.into_inner()).entry(session.to_string()).or_default() += 1;
+        *self.shared.queue.deletes.lock().unwrap_or_else(|e| e.into_inner()).entry(session.to_string()).or_default() += 1;
         *guard = None;
         self.shared.remote.delete_session(session)
     }
 
     fn header(&self, session: &str) -> Result<Option<SessionHeader>> {
+        anyhow::ensure!(!record_session(session), "The record outbox is not a chat session");
         match self.shared.remote(|r| r.header(session)) {
             Ok(header) => {
                 if let Some(header) = &header {
@@ -431,6 +530,7 @@ impl EventStore for Outbox {
     }
 
     fn set_header(&self, session: &str, change: HeaderChange) -> Result<SessionHeader> {
+        anyhow::ensure!(!record_session(session), "The record outbox is not a chat session");
         let mut header = self.shared.remote(|r| r.set_header(session, change))?;
         self.shared.keep_header(&header);
         // Events still queued here count too, and events the sender wrote just now (the store's header
@@ -445,6 +545,7 @@ impl EventStore for Outbox {
     }
 
     fn put_header(&self, header: &SessionHeader) -> Result<()> {
+        anyhow::ensure!(!record_session(&header.id), "The record outbox is not a chat session");
         self.shared.remote(|r| r.put_header(header))
     }
 
@@ -461,9 +562,10 @@ mod tests {
     use std::sync::atomic::{AtomicBool, Ordering};
 
     /// A remote store that can be switched off, like a network drop
-    struct Flaky {
-        inner: Generic<RamBackend>,
-        down: AtomicBool,
+    pub(super) struct Flaky {
+        pub(super) inner: Generic<RamBackend>,
+        pub(super) down: AtomicBool,
+        pub(super) pause_put: Mutex<Option<(std::sync::mpsc::Sender<()>, std::sync::mpsc::Receiver<()>)>>,
     }
 
     impl Flaky {
@@ -474,6 +576,16 @@ mod tests {
     }
 
     impl EventStore for Flaky {
+        fn put_record(&self, kind: &str, id: &str, org: &str, body: &str) -> Result<()> {
+            self.check()?;
+            let pause = self.pause_put.lock().unwrap_or_else(|e| e.into_inner()).take();
+            if let Some((entered, release)) = pause { entered.send(())?; release.recv()?; }
+            self.inner.put_record(kind, id, org, body)
+        }
+        fn record(&self, kind: &str, id: &str) -> Result<Option<String>> { self.check()?; self.inner.record(kind, id) }
+        fn records(&self, kind: &str) -> Result<Vec<String>> { self.check()?; self.inner.records(kind) }
+        fn delete_record(&self, kind: &str, id: &str) -> Result<()> { self.check()?; self.inner.delete_record(kind, id) }
+
         fn append(&self, session: &str, events: Vec<NewEvent>) -> Result<Vec<Event>> {
             self.check()?;
             self.inner.append(session, events)
@@ -525,9 +637,19 @@ mod tests {
         }
     }
 
-    fn message(text: &str) -> NewEvent {
+    pub(super) fn message(text: &str) -> NewEvent {
         NewEvent::new("message", serde_json::json!({ "role": "user", "text": text }))
     }
+
+
+
+
+
+
+
+
+
+
 
     #[test]
     fn test_outbox_store_conformance() {
@@ -565,7 +687,7 @@ mod tests {
     #[test]
     fn test_down_for_is_the_store_setting() {
         let dir = std::env::temp_dir().join(format!("cluaiz-outbox-test-{}", uuid::Uuid::new_v4().simple()));
-        let remote = Arc::new(Flaky { inner: Generic::new(RamBackend::default()), down: AtomicBool::new(true) });
+        let remote = Arc::new(Flaky { inner: Generic::new(RamBackend::default()), down: AtomicBool::new(true), pause_put: Mutex::new(None) });
         let outbox = Outbox::new(remote.clone(), dir.clone()).with_down_for(std::time::Duration::from_millis(300));
         assert!(outbox.header("c").is_err());
         remote.down.store(false, Ordering::SeqCst);
@@ -580,7 +702,7 @@ mod tests {
     #[test]
     fn test_messages_wait_in_the_outbox_while_the_remote_is_down() {
         let dir = std::env::temp_dir().join(format!("cluaiz-outbox-test-{}", uuid::Uuid::new_v4().simple()));
-        let remote = Arc::new(Flaky { inner: Generic::new(RamBackend::default()), down: AtomicBool::new(false) });
+        let remote = Arc::new(Flaky { inner: Generic::new(RamBackend::default()), down: AtomicBool::new(false), pause_put: Mutex::new(None) });
         let outbox = Outbox::new(remote.clone(), dir.clone());
         outbox.append("c", vec![message("one")]).unwrap();
         outbox.flush().unwrap();
@@ -610,7 +732,7 @@ mod tests {
     #[test]
     fn test_a_session_used_here_keeps_its_header_while_the_remote_is_down() {
         let dir = std::env::temp_dir().join(format!("cluaiz-outbox-test-{}", uuid::Uuid::new_v4().simple()));
-        let remote = Arc::new(Flaky { inner: Generic::new(RamBackend::default()), down: AtomicBool::new(false) });
+        let remote = Arc::new(Flaky { inner: Generic::new(RamBackend::default()), down: AtomicBool::new(false), pause_put: Mutex::new(None) });
         let outbox = Outbox::new(remote.clone(), dir.clone());
         outbox.append("c", vec![message("one")]).unwrap();
         outbox.flush().unwrap();
@@ -630,9 +752,13 @@ mod tests {
     #[test]
     fn test_an_unknown_session_is_refused_while_the_remote_is_down() {
         let dir = std::env::temp_dir().join(format!("cluaiz-outbox-test-{}", uuid::Uuid::new_v4().simple()));
-        let remote = Arc::new(Flaky { inner: Generic::new(RamBackend::default()), down: AtomicBool::new(true) });
+        let remote = Arc::new(Flaky { inner: Generic::new(RamBackend::default()), down: AtomicBool::new(true), pause_put: Mutex::new(None) });
         let outbox = Outbox::new(remote, dir.clone());
         assert!(outbox.append("new-session", vec![message("x")]).is_err());
         let _ = std::fs::remove_dir_all(dir);
     }
 }
+
+#[cfg(test)]
+#[path = "test_outbox_records.rs"]
+mod record_tests;

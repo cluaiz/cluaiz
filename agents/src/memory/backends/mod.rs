@@ -161,6 +161,11 @@ fn apply(mut header: SessionHeader, change: HeaderChange) -> SessionHeader {
 }
 
 impl<B: Backend> EventStore for Generic<B> {
+    fn put_record(&self, kind: &str, id: &str, org: &str, body: &str) -> Result<()> { self.backend.put_record(kind, id, org, body) }
+    fn record(&self, kind: &str, id: &str) -> Result<Option<String>> { self.backend.record(kind, id) }
+    fn records(&self, kind: &str) -> Result<Vec<String>> { self.backend.records(kind) }
+    fn delete_record(&self, kind: &str, id: &str) -> Result<()> { self.backend.delete_record(kind, id) }
+
     fn append(&self, session: &str, events: Vec<NewEvent>) -> Result<Vec<Event>> {
         if events.is_empty() {
             return Ok(Vec::new());
@@ -481,6 +486,22 @@ pub(crate) mod tests {
         backend.put_record("note", quoted, "org-a", "literal")?;
         assert_eq!(backend.record("note", quoted)?.as_deref(), Some("literal"));
         backend.delete_record("note", quoted)?;
+        Ok(())
+    }
+
+    #[test]
+    fn test_record_event_store_bridge() -> Result<()> {
+        let direct: Arc<dyn EventStore> = Arc::new(Generic::new(RamBackend::default()));
+        let connected = direct.clone();
+        let lazy: Arc<dyn EventStore> = Arc::new(crate::memory::backends::lazy::Lazy::new("records", std::time::Duration::ZERO, Box::new(move || Ok(connected.clone()))));
+        for store in [direct, lazy] {
+            assert_eq!(store.record("note", "n")?, None);
+            store.put_record("note", "n", "org", "body")?;
+            assert_eq!(store.record("note", "n")?.as_deref(), Some("body"));
+            assert_eq!(store.records("note")?, vec!["body"]);
+            store.delete_record("note", "n")?;
+            assert_eq!(store.record("note", "n")?, None);
+        }
         Ok(())
     }
 

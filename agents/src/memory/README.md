@@ -36,6 +36,28 @@ and the HTTP plugin fixture. The existing server SQL and MongoDB conformance tes
 also call this contract when their test database URLs are supplied. Server test
 execution and primary routing are not established by the local contract tests.
 
+## EventStore record bridge
+
+EventStore exposes the same record operations as Backend. Generic and Lazy delegate
+to the configured adapter; unsupported adapters fail explicitly. The record bridge
+test exercises create, read, list and delete through both wrappers.
+
+## Outbox handle lifecycle
+
+Outbox handles for one directory share session state, deletion generations and
+sender serialization. Dropping a handle stops its retry worker without blocking
+local writes. In-flight sends complete before the reopened handle sends new data.
+The shared-directory regression checks concurrent writes and a dropped handle.
+
+## Queued record operations
+
+Record puts and deletes share the existing pending.jsonl writer and retry thread.
+The internal queue identifier and case variants are refused by session methods.
+Sender snapshots and acknowledgements use short queue locks; a paused remote call
+does not block durable local enqueue. Sequence state advances after pending data
+is synced and before metadata writes. Reads flush queued operations first. Tests
+cover down/reopen, ordering, long bodies, paused sends, namespace and metadata errors.
+
 ## The folder tree on disk
 
 ```text

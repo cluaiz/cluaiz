@@ -48,6 +48,11 @@ impl Lazy {
 }
 
 impl EventStore for Lazy {
+    fn put_record(&self, kind: &str, id: &str, org: &str, body: &str) -> Result<()> { self.store()?.put_record(kind, id, org, body) }
+    fn record(&self, kind: &str, id: &str) -> Result<Option<String>> { self.store()?.record(kind, id) }
+    fn records(&self, kind: &str) -> Result<Vec<String>> { self.store()?.records(kind) }
+    fn delete_record(&self, kind: &str, id: &str) -> Result<()> { self.store()?.delete_record(kind, id) }
+
     fn append(&self, session: &str, events: Vec<NewEvent>) -> Result<Vec<Event>> {
         self.store()?.append(session, events)
     }
