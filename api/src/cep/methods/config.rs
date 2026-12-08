@@ -79,19 +79,13 @@ struct Set {
 #[derive(Deserialize, Default)]
 #[serde(deny_unknown_fields)]
 struct GgufPatch {
-    hardware_and_execution: Option<GgufHardware>,
-    samplers: Option<GgufSamplers>,
-    user_moved_flags: Option<GgufFlags>,
-}
-
-#[derive(Deserialize, Default)]
-#[serde(deny_unknown_fields)]
-struct GgufHardware {
     n_gpu_layers: Option<i32>,
     n_ctx: Option<i64>,
     no_mmap: Option<bool>,
     batch_size: Option<u32>,
     ubatch_size: Option<u32>,
+    think_mode: Option<cluaiz_core::FeatureState>,
+    samplers: Option<GgufSamplers>,
 }
 
 /// Default samplers; null = the model's own default (then llama.cpp's)
@@ -106,12 +100,6 @@ struct GgufSamplers {
     frequency_penalty: Option<f32>,
     repeat_penalty: Option<f32>,
     seed: Option<u32>,
-}
-
-#[derive(Deserialize, Default)]
-#[serde(deny_unknown_fields)]
-struct GgufFlags {
-    think_mode: Option<cluaiz_core::FeatureState>,
 }
 
 #[derive(Deserialize)]
@@ -144,15 +132,13 @@ async fn section_value(ctx: &CallCtx, section: Section) -> Value {
         Section::Gguf => {
             let opt = &settings.optimization;
             json!({
-                "hardware_and_execution": {
-                    "n_gpu_layers": opt.n_gpu_layers.unwrap_or(-1),
-                    "n_ctx": opt.context_setting().to_llama_n_ctx(),
-                    "no_mmap": opt.use_mmap.map(|m| !m),
-                    "batch_size": opt.batch_size,
-                    "ubatch_size": opt.ubatch_size
-                },
-                "samplers": settings.samplers,
-                "user_moved_flags": { "think_mode": opt.think_mode }
+                "n_gpu_layers": opt.n_gpu_layers.unwrap_or(-1),
+                "n_ctx": opt.context_setting().to_llama_n_ctx(),
+                "no_mmap": opt.use_mmap.map(|m| !m),
+                "batch_size": opt.batch_size,
+                "ubatch_size": opt.ubatch_size,
+                "think_mode": opt.think_mode,
+                "samplers": settings.samplers
             })
         }
         Section::Onnx => json!(settings.onnx),
@@ -214,24 +200,25 @@ async fn clear_missing_slots(ctx: &CallCtx, providers: Option<&cluaiz_core::prov
 fn set_gguf(patch: Value) -> Result<(), CepError> {
     let parsed: GgufPatch = serde_json::from_value(patch).map_err(|e| bad_patch(Section::Gguf, e))?;
     let mut current = Settings::current();
-    if let Some(hw) = parsed.hardware_and_execution {
-        let opt = &mut current.optimization;
-        if let Some(n) = hw.n_gpu_layers {
-            // -1 = Auto (planner decides), 0 = CPU only, N = exactly N layers
-            opt.n_gpu_layers = if n < 0 { None } else { Some(n) };
-        }
-        if let Some(n_ctx) = hw.n_ctx {
-            opt.set_context_setting(cluaiz_core::ContextSetting::from_llama_n_ctx(n_ctx));
-        }
-        if let Some(no_mmap) = hw.no_mmap {
-            opt.use_mmap = Some(!no_mmap);
-        }
-        if let Some(b) = hw.batch_size {
-            opt.batch_size = Some(b);
-        }
-        if let Some(ub) = hw.ubatch_size {
-            opt.ubatch_size = Some(ub);
-        }
+    let opt = &mut current.optimization;
+    if let Some(n) = parsed.n_gpu_layers {
+        // -1 = Auto (planner decides), 0 = CPU only, N = exactly N layers
+        opt.n_gpu_layers = if n < 0 { None } else { Some(n) };
+    }
+    if let Some(n_ctx) = parsed.n_ctx {
+        opt.set_context_setting(cluaiz_core::ContextSetting::from_llama_n_ctx(n_ctx));
+    }
+    if let Some(no_mmap) = parsed.no_mmap {
+        opt.use_mmap = Some(!no_mmap);
+    }
+    if let Some(b) = parsed.batch_size {
+        opt.batch_size = Some(b);
+    }
+    if let Some(ub) = parsed.ubatch_size {
+        opt.ubatch_size = Some(ub);
+    }
+    if let Some(think_mode) = parsed.think_mode {
+        opt.think_mode = think_mode;
     }
     if let Some(sp) = parsed.samplers {
         current.samplers = cluaiz_core::SamplerDefaults {
@@ -244,9 +231,6 @@ fn set_gguf(patch: Value) -> Result<(), CepError> {
             repeat_penalty: sp.repeat_penalty,
             seed: sp.seed,
         };
-    }
-    if let Some(think_mode) = parsed.user_moved_flags.and_then(|f| f.think_mode) {
-        current.optimization.think_mode = think_mode;
     }
     Settings::update(current).map_err(save_error)
 }
