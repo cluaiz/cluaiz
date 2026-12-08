@@ -184,6 +184,20 @@ impl Backend for SqlBackend {
         .context("Could not write the record")
     }
 
+    fn record(&self, kind: &str, id: &str) -> Result<Option<String>> {
+        let sql = format!("SELECT body FROM cluaiz_records WHERE kind = {} AND id = {}", self.dialect.p(1), self.dialect.p(2));
+        let (pool, kind, id) = (self.pool.clone(), kind.to_owned(), id.to_owned());
+        let row = block(async move { sqlx::query(AssertSqlSafe(sql.as_str())).bind(kind).bind(id).fetch_optional(&pool).await })?;
+        row.map(|row| text(&row, 0)).transpose()
+    }
+
+    fn delete_record(&self, kind: &str, id: &str) -> Result<()> {
+        let sql = format!("DELETE FROM cluaiz_records WHERE kind = {} AND id = {}", self.dialect.p(1), self.dialect.p(2));
+        let (pool, kind, id) = (self.pool.clone(), kind.to_owned(), id.to_owned());
+        block(async move { sqlx::query(AssertSqlSafe(sql.as_str())).bind(kind).bind(id).execute(&pool).await })?;
+        Ok(())
+    }
+
     fn records(&self, kind: &str) -> Result<Vec<String>> {
         let sql = format!("SELECT body FROM cluaiz_records WHERE kind = {} ORDER BY id", self.dialect.p(1));
         let (pool, kind) = (self.pool.clone(), kind.to_string());
@@ -342,6 +356,14 @@ mod tests {
     }
 
     #[test]
+    fn test_record_crud_sqlite() {
+        let (store, path) = sqlite();
+        assert!(crate::memory::backends::tests::record_conformance(&store.backend).is_ok());
+        drop(store);
+        let _ = std::fs::remove_file(path);
+    }
+
+    #[test]
     fn test_sqlite_urls_keep_a_windows_drive() {
         assert_eq!(sqlite_url("sqlite://C:/a/b.db"), "sqlite:C:/a/b.db");
         assert_eq!(sqlite_url("sqlite:///C:/a/b.db"), "sqlite:C:/a/b.db");
@@ -415,6 +437,7 @@ mod tests {
             if let Ok(url) = std::env::var(var) {
                 let store = Generic::new(SqlBackend::connect(&url, std::time::Duration::from_secs(10)).unwrap());
                 crate::memory::store::tests::conformance(&store);
+                assert!(crate::memory::backends::tests::record_conformance(&store.backend).is_ok());
                 eprintln!("{var}: conformance passed");
             }
         }

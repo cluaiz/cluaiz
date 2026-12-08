@@ -114,6 +114,10 @@ pub trait Backend: Send + Sync {
     fn put_record(&self, kind: &str, id: &str, org: &str, body: &str) -> Result<()>;
     /// The JSON of every record of a kind
     fn records(&self, kind: &str) -> Result<Vec<String>>;
+    /// One record body, or None when (kind, id) is absent.
+    fn record(&self, kind: &str, id: &str) -> Result<Option<String>>;
+    /// Deletes only (kind, id); deleting an absent record succeeds.
+    fn delete_record(&self, kind: &str, id: &str) -> Result<()>;
     /// Searches vectors inside the store when it can (pgvector, a plugin); None: the Engine searches
     /// (`embeddings::search`). Asked only when `embeddings.search.backend_native` is on.
     fn vector_search(&self, _query: &VectorQuery) -> Result<Option<Vec<Hit>>> {
@@ -406,6 +410,13 @@ pub(crate) mod tests {
         fn records(&self, kind: &str) -> Result<Vec<String>> {
             Ok(self.records.lock().unwrap().iter().filter(|((k, _), _)| k == kind).map(|(_, v)| v.clone()).collect())
         }
+        fn record(&self, kind: &str, id: &str) -> Result<Option<String>> {
+            Ok(self.records.lock().unwrap_or_else(|e| e.into_inner()).get(&(kind.into(), id.into())).cloned())
+        }
+        fn delete_record(&self, kind: &str, id: &str) -> Result<()> {
+            self.records.lock().unwrap_or_else(|e| e.into_inner()).remove(&(kind.into(), id.into()));
+            Ok(())
+        }
         fn last_seq(&self, session: &str) -> Result<u64> {
             Ok(self.events.lock().unwrap().get(session).and_then(|l| l.last()).map_or(0, |e| e.seq))
         }
@@ -448,6 +459,34 @@ pub(crate) mod tests {
         fn get_blob(&self, hex: &str) -> Result<Option<Vec<u8>>> {
             Ok(self.blobs.lock().unwrap().get(hex).cloned())
         }
+    }
+
+    pub fn record_conformance(backend: &dyn Backend) -> Result<()> {
+        let id = format!("record-{}", uuid::Uuid::new_v4().simple());
+        assert_eq!(backend.record("note", &id)?, None);
+        backend.delete_record("note", &id)?;
+        backend.put_record("note", &id, "org-a", "first ☂")?;
+        backend.put_record("agent", &id, "org-a", "other kind")?;
+        assert_eq!(backend.record("note", &id)?.as_deref(), Some("first ☂"));
+        backend.put_record("note", &id, "org-a", "edited")?;
+        assert_eq!(backend.record("note", &id)?.as_deref(), Some("edited"));
+        assert_eq!(backend.records("note")?.iter().filter(|v| *v == "edited").count(), 1);
+        backend.delete_record("note", &id)?;
+        assert_eq!(backend.record("note", &id)?, None);
+        assert!(!backend.records("note")?.contains(&"edited".to_string()));
+        assert_eq!(backend.record("agent", &id)?.as_deref(), Some("other kind"));
+        backend.delete_record("agent", &id)?;
+        backend.delete_record("note", &id)?;
+        let quoted = "id' OR 1=1 --";
+        backend.put_record("note", quoted, "org-a", "literal")?;
+        assert_eq!(backend.record("note", quoted)?.as_deref(), Some("literal"));
+        backend.delete_record("note", quoted)?;
+        Ok(())
+    }
+
+    #[test]
+    fn test_record_crud_ram() -> Result<()> {
+        record_conformance(&RamBackend::default())
     }
 
     #[test]

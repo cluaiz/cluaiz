@@ -13,6 +13,29 @@ Postgres, MySQL, MongoDB or a store plugin instead, with the same code paths (se
 
 ![Everything under memory/: sessions (with their vectors), users, orgs, activity, notes, memory sessions, outbox, routes.json; written to plain files or a configured database](../../../docs/assets/engine/memory-map.png)
 
+## Backend record contract
+
+SQL, MongoDB and store plugins expose `put_record(kind, id, org_id, body)`,
+`records(kind)`, `record(kind, id)` and `delete_record(kind, id)` on the existing
+`Backend` trait. A single read returns the stored body string or `None` when absent.
+Delete is idempotent and addresses only the supplied kind and id. Bodies are kept
+unchanged, so the record owner decides whether they contain JSON or text. These
+methods do not change which store an owner reads; primary routing is a separate step.
+
+SQL binds kind and id as values. MongoDB uses the same record key as its existing
+replace operation. Plugins use `store.record {kind, id}` (body string or JSON null)
+and `store.delete_record {kind, id}` (JSON true, also when absent). False or malformed
+delete acknowledgements are errors. `backends/plugin.rs::answer` is the reference
+server implementation. A plugin must implement these methods; there is no fallback.
+Object storage remains a blob-only assets store and cannot be a primary record store.
+
+The shared record contract tests create, read, edit, list and delete records, preserve
+a different kind with the same id, exercise missing ids and an SQL-like literal id.
+Run `cargo test -p cluaiz-agents --lib test_record_crud -- --nocapture` for RAM, SQLite
+and the HTTP plugin fixture. The existing server SQL and MongoDB conformance tests
+also call this contract when their test database URLs are supplied. Server test
+execution and primary routing are not established by the local contract tests.
+
 ## The folder tree on disk
 
 ```text

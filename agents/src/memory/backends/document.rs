@@ -65,6 +65,18 @@ impl Backend for DocumentBackend {
         Ok(())
     }
 
+    fn record(&self, kind: &str, id: &str) -> Result<Option<String>> {
+        let (records, key) = (self.records.clone(), format!("{kind}:{id}"));
+        let found = block(async move { records.find_one(doc! { "_id": key }).await })?;
+        found.map(|document| Ok(document.get_str("body")?.to_owned())).transpose()
+    }
+
+    fn delete_record(&self, kind: &str, id: &str) -> Result<()> {
+        let (records, key) = (self.records.clone(), format!("{kind}:{id}"));
+        block(async move { records.delete_one(doc! { "_id": key }).await })?;
+        Ok(())
+    }
+
     fn records(&self, kind: &str) -> Result<Vec<String>> {
         let (records, kind) = (self.records.clone(), kind.to_string());
         let found: Vec<Document> = block(async move { records.find(doc! { "kind": kind }).sort(doc! { "id": 1 }).await?.try_collect().await })?;
@@ -194,6 +206,7 @@ mod tests {
         if let Ok(url) = std::env::var("CLUAIZ_TEST_MONGODB_URL") {
             let store = Generic::new(DocumentBackend::connect(&url, Some("cluaiz_test"), std::time::Duration::from_secs(10)).unwrap());
             crate::memory::store::tests::conformance(&store);
+            assert!(crate::memory::backends::tests::record_conformance(&store.backend).is_ok());
             eprintln!("mongodb: conformance passed");
         }
     }
