@@ -82,6 +82,13 @@ pub unsafe extern "C" fn cep_call(request_json: *const c_char) -> *mut c_char {
     }
 }
 
+/// The CEP version this library speaks (`cluaiz_cep::discover::CEP_VERSION`). Starts nothing, so a
+/// host checks it before the first `cep_call`; it changes only when a method changes in a breaking way.
+#[no_mangle]
+pub extern "C" fn cep_version() -> u32 {
+    cluaiz_cep::discover::CEP_VERSION
+}
+
 /// # Safety
 /// `reply` is NULL or a pointer `cep_call` returned that was not freed yet.
 #[no_mangle]
@@ -95,6 +102,11 @@ pub unsafe extern "C" fn cep_free(reply: *mut c_char) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn test_cep_version_is_the_registry_version() {
+        assert_eq!(cep_version(), cluaiz_cep::discover::CEP_VERSION);
+    }
 
     #[test]
     fn test_a_panic_becomes_an_internal_error_reply() {

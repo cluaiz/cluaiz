@@ -198,11 +198,21 @@ const { task } = await cep("audio.run", { task: "text_to_speech", input: "Hello"
 console.log(await cep("tasks.result", { task_id: task.task_id, wait_ms: 30000 }));
 ```
 
+## Versions and changes
+
+- **CEP version:** `1`. It is in `system.info` (`cep_version`), in `rpc.discover` (`info.x-cep-version`) and
+  in the C ABI (`cep_version()`).
+- **Inside version 1** a method, event or field keeps its name and meaning. New methods, new events and
+  new optional fields can be added; a client ignores fields it does not know.
+- **A rename, a removed method or field, or a changed meaning** raises the CEP version. It never happens
+  inside version 1.
+
 ## The Engine inside your program: `cep_call` / `cep_free`
 
 ```c
 char *cep_call(const char *request_json);  /* the reply JSON, or NULL for notifications only */
 void  cep_free(char *reply);
+unsigned int cep_version(void);            /* starts nothing; check before the first call */
 ```
 
 - **Library:** `cluaiz_cep.dll` / `libcluaiz_cep.so` / `libcluaiz_cep.dylib`; header `ffi/include/cep.h`.
