@@ -1,0 +1,7 @@
+{"users": 1, "round": 1, "requests": 1, "errors": 0, "total_tps": 300.0, "user_tps_p50": 310.8, "ttft_p50_s": 0.013, "ttft_p95_s": 0.013, "tokens": 93, "wall_s": 0.31, "first_error": null}
+{"users": 1, "round": 2, "requests": 1, "errors": 0, "total_tps": 296.5, "user_tps_p50": 308.2, "ttft_p50_s": 0.015, "ttft_p95_s": 0.015, "tokens": 100, "wall_s": 0.34, "first_error": null}
+{"level": 1, "rounds": 2, "total_tps": 298.25, "user_tps_p50": 309.5, "ttft_p50_s": 0.013999999999999999, "ttft_p95_s": 0.013999999999999999, "errors": 0, "requests": 2}
+{"users": 8, "round": 1, "requests": 8, "errors": 0, "total_tps": 471.5, "user_tps_p50": 88.8, "ttft_p50_s": 0.087, "ttft_p95_s": 0.112, "tokens": 595, "wall_s": 1.26, "first_error": null}
+{"users": 8, "round": 2, "requests": 8, "errors": 0, "total_tps": 395.6, "user_tps_p50": 54.4, "ttft_p50_s": 0.093, "ttft_p95_s": 0.094, "tokens": 669, "wall_s": 1.69, "first_error": null}
+{"level": 8, "rounds": 2, "total_tps": 433.55, "user_tps_p50": 71.6, "ttft_p50_s": 0.09, "ttft_p95_s": 0.10300000000000001, "errors": 0, "requests": 16}
+server log: 38 [Batch] lines
