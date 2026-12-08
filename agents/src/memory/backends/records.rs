@@ -14,6 +14,8 @@ pub fn default_files_primary() -> Result<bool> {
     Ok(StorageConfig::load()?.resolve("", None).primary == config::FILES)
 }
 
+pub fn files_primary(kind: &str, id: &str) -> Result<bool> { Ok(rule(&StorageConfig::load()?, kind, id).primary == config::FILES) }
+
 fn rule(config: &StorageConfig, kind: &str, id: &str) -> Resolved {
     let first = id.split('/').next().unwrap_or_default();
     match kind {
@@ -30,15 +32,33 @@ fn check(kind: &str, id: &str) -> Result<()> {
     Ok(())
 }
 
+fn destinations(config: &StorageConfig, kind: &str, id: &str, native: bool) -> Result<Vec<String>> {
+    let resolved = rule(config, kind, id);
+    let mut names = vec![resolved.primary];
+    names.extend(resolved.replicas);
+    if native && names.first().is_some_and(|name| name == config::FILES) { names.remove(0); }
+    if !names.is_empty() { check(kind, id)?; }
+    Ok(names)
+}
+
+/// Check record constraints before a native owner changes its file.
+pub fn validate_native(kind: &str, id: &str) -> Result<()> { destinations(&StorageConfig::load()?, kind, id, true).map(|_| ()) }
+
 /// Writes primary first, then the same value to replicas through their existing outboxes.
 pub fn put(kind: &str, id: &str, org: &str, body: &str) -> Result<()> {
-    check(kind, id)?;
+    put_to(kind, id, org, body, false)
+}
+
+/// Native-file owners already persist their files primary; keep replica writes only there.
+pub fn put_native(kind: &str, id: &str, org: &str, body: &str) -> Result<()> { put_to(kind, id, org, body, true) }
+
+fn put_to(kind: &str, id: &str, org: &str, body: &str, native: bool) -> Result<()> {
     let _write = WRITE.lock().unwrap_or_else(|e| e.into_inner());
     let config = StorageConfig::load()?;
-    let resolved = rule(&config, kind, id);
+    let destinations = destinations(&config, kind, id, native)?;
     let encoded = serde_json::to_string(&Record { id: id.into(), org_id: org.into(), body: body.into() })?;
-    for name in std::iter::once(&resolved.primary).chain(resolved.replicas.iter()) {
-        config::record_store(name)?.put_record(kind, id, org, &encoded)?;
+    for name in destinations {
+        config::record_store(&name)?.put_record(kind, id, org, &encoded)?;
     }
     Ok(())
 }
@@ -52,29 +72,34 @@ pub fn get(kind: &str, id: &str) -> Result<Option<String>> {
 }
 
 /// Lists current primaries only; stale rows left in an old primary are not returned.
-fn entries(kind: &str) -> Result<Vec<Record>> {
+fn entries(kind: &str, prefix: Option<&str>) -> Result<Vec<Record>> {
     check(kind, "list")?;
     let config = StorageConfig::load()?;
     let mut found = BTreeMap::new();
     let mut rules = vec![config.resolve("", None)];
-    if kind == "agent" { rules = config::all_rules(); }
+    if let Some(prefix) = prefix { rules = vec![rule(&config, kind, prefix)]; }
+    else if kind == "agent" { rules = config::all_rules(); }
     else if matches!(kind, "project" | "project_memory" | "automation" | "automation_run") {
         rules.extend(config.projects.keys().map(|project| config.resolve("", Some(project))));
     }
     for name in rules.into_iter().map(|rule| rule.primary).collect::<std::collections::BTreeSet<_>>() {
         for body in config::record_store(&name)?.records(kind)? {
             let record: Record = serde_json::from_str(&body).context("Invalid stored record envelope")?;
-            if rule(&config, kind, &record.id).primary == name { found.insert(record.id.clone(), record); }
+            if prefix.is_none_or(|prefix| record.id.starts_with(prefix)) && rule(&config, kind, &record.id).primary == name { found.insert(record.id.clone(), record); }
         }
     }
     Ok(found.into_values().collect())
 }
 
-pub fn list(kind: &str) -> Result<Vec<String>> { Ok(entries(kind)?.into_iter().map(|record| record.body).collect()) }
+pub fn list(kind: &str) -> Result<Vec<String>> { Ok(entries(kind, None)?.into_iter().map(|record| record.body).collect()) }
+
+pub fn list_prefix_for_org(kind: &str, prefix: &str, org: &str) -> Result<Vec<(String, String)>> {
+    Ok(entries(kind, Some(prefix))?.into_iter().filter(|record| record.org_id == org).map(|record| (record.id, record.body)).collect())
+}
 
 /// Organisation-scoped list for caller-facing owners; the unscoped list is for trusted copy jobs.
 pub fn list_for_org(kind: &str, org: &str) -> Result<Vec<String>> {
-    Ok(entries(kind)?.into_iter().filter(|record| record.org_id == org).map(|record| record.body).collect())
+    Ok(entries(kind, None)?.into_iter().filter(|record| record.org_id == org).map(|record| record.body).collect())
 }
 
 pub fn get_for_org(kind: &str, id: &str, org: &str) -> Result<Option<String>> {
@@ -86,12 +111,16 @@ pub fn get_for_org(kind: &str, id: &str, org: &str) -> Result<Option<String>> {
 }
 
 pub fn delete(kind: &str, id: &str) -> Result<()> {
-    check(kind, id)?;
+    delete_from(kind, id, false)
+}
+
+pub fn delete_native(kind: &str, id: &str) -> Result<()> { delete_from(kind, id, true) }
+
+fn delete_from(kind: &str, id: &str, native: bool) -> Result<()> {
     let _write = WRITE.lock().unwrap_or_else(|e| e.into_inner());
     let config = StorageConfig::load()?;
-    let resolved = rule(&config, kind, id);
-    for name in std::iter::once(&resolved.primary).chain(resolved.replicas.iter()) {
-        config::record_store(name)?.delete_record(kind, id)?;
+    for name in destinations(&config, kind, id, native)? {
+        config::record_store(&name)?.delete_record(kind, id)?;
     }
     Ok(())
 }

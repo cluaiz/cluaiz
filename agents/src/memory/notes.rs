@@ -233,30 +233,31 @@ impl NoteStore {
                 || history_days > 0
                     && n.invalid_at.as_deref().or(Some(n.updated_at.as_str())).and_then(|t| chrono::DateTime::parse_from_rfc3339(t).ok()).is_some_and(|t| t > cutoff)
         });
-        records::put("note_sequence", "highest", &super::directory::personal_org(super::directory::LOCAL_USER), &highest.to_string())?;
+        records::put_native("note_sequence", "highest", &super::directory::personal_org(super::directory::LOCAL_USER), &highest.to_string())?;
         let mut changed: Vec<&Note> = notes.iter().filter(|note| !previous.contains(note)).collect();
         changed.sort_by_key(|note| note.is_dead());
         for note in changed {
             let org = super::directory::personal_org(note.user.as_deref().unwrap_or(super::directory::LOCAL_USER));
-            records::put("note", &note.id, &org, &serde_json::to_string(note)?)?;
+            records::put_native("note", &note.id, &org, &serde_json::to_string(note)?)?;
         }
-        for old in previous.iter().filter(|old| !notes.iter().any(|note| note.id == old.id)) { records::delete("note", &old.id)?; }
-        if !records::default_files_primary()? { return Ok(()); }
-        if let Some(dir) = self.path.parent() {
-            std::fs::create_dir_all(dir)?;
+        for old in previous.iter().filter(|old| !notes.iter().any(|note| note.id == old.id)) { records::delete_native("note", &old.id)?; }
+        if records::default_files_primary()? {
+            if let Some(dir) = self.path.parent() {
+                std::fs::create_dir_all(dir)?;
+            }
+            let mut buffer = Vec::new();
+            for note in notes.iter() {
+                serde_json::to_writer(&mut buffer, note)?;
+                buffer.push(b'\n');
+            }
+            let temporary = self.path.with_extension("jsonl.tmp");
+            let mut file = std::fs::File::create(&temporary)?;
+            file.write_all(&buffer)?;
+            file.sync_all()?;
+            drop(file);
+            std::fs::rename(&temporary, &self.path)?;
+            std::fs::write(self.seq_path(), highest.to_string())?;
         }
-        let mut buffer = Vec::new();
-        for note in notes.iter() {
-            serde_json::to_writer(&mut buffer, note)?;
-            buffer.push(b'\n');
-        }
-        let temporary = self.path.with_extension("jsonl.tmp");
-        let mut file = std::fs::File::create(&temporary)?;
-        file.write_all(&buffer)?;
-        file.sync_all()?;
-        drop(file);
-        std::fs::rename(&temporary, &self.path)?;
-        std::fs::write(self.seq_path(), highest.to_string())?;
         Ok(())
     }
 

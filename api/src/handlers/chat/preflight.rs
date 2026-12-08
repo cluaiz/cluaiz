@@ -983,7 +983,7 @@ impl PreparedChatContext {
         // agent_run, when the chat's session has agents (`agents.set`)
         let mut agent_tool = false;
         if tools_allowed && !lean_tools {
-            if let Some(schema) = ledger_chat.as_deref().and_then(super::agent_tool::schema) {
+            if let Some(schema) = ledger_chat.as_deref().map(super::agent_tool::schema).transpose().map_err(|error| error_response(request, request_id, format!("The agent store could not be read: {error}"), "server_error", Some("agents_unavailable")))?.flatten() {
                 meta_schemas.push(schema);
                 offer_meta_tools = true;
                 agent_tool = true;

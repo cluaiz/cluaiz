@@ -21,6 +21,9 @@ Activity reads run on blocking workers and report primary-store failures. The
 owner-only totals policy and per-user day/usage filtering are unchanged.
 `notes.*` reads and writes use the configured note primary through `NoteStore`;
 read failures return `notes_unavailable` instead of an empty note list.
+Agent-definition reads and writes use their configured primary, retaining the
+existing session gates. Session/agent deletion clears descendant definition
+records before the existing session cleanup. Definition-store errors propagate.
 
 ![One CEP call: transport, envelope, registry, principal, method, approval or task, audit](../../../docs/assets/api/cep-call.png)
 

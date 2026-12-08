@@ -12,6 +12,9 @@ User-facing reference: [chat_completions.md](../../../../docs/api/inference/chat
 Note recall reads the configured primary. A note-store error stops preparation
 with `notes_unavailable`; remember/forget tools return their storage failure.
 The existing application-user and scope filters still select visible notes.
+The `agent_run` schema reads direct agent definitions from their primary. Read
+failures stop preparation with `agents_unavailable`; a tool call reports its store
+error instead of treating an unavailable definition as absent.
 
 ## How one request flows
 

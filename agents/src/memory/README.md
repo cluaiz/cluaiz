@@ -74,7 +74,8 @@ record after its local log. Its day, month, overview and usage reads use primary
 records, sorted by timestamp and id. Rebuild derives local total caches from those
 records; database failures or invalid timestamps fail without reading stale files.
 Usage fetches database records once per query. Notes use the primary store as
-described below. Agents and project owners remain separate steps. The old one-way sender and its separate
+described below. Agent definitions use their parent scope's primary; project owners
+remain a separate step. The old one-way sender and its separate
 cursor/status are removed; storage sync now reports the existing outboxes only.
 Rerun: `cargo test -p cluaiz-agents --lib memory::backends::outbox::`.
 
@@ -122,6 +123,46 @@ Rerun: `cargo test -p cluaiz-agents --lib memory::notes:: -- --nocapture --test-
 The local suite reported 8 note tests passed and 81 memory tests passed, with the
 existing scale test ignored. Setup, raw output and test limits are in
 [run 122](../../../test/benchmarks/memory-and-storage.md#run-122-2026-12-08-notes-primary).
+
+### Native files and replicas
+
+With builtin files primary, notes read `notes.jsonl`, not the generic files record
+store. A second generic note copy was unused by that read path. Notes and agent
+definitions now use `put_native` / `delete_native`, which skip that primary's
+generic record copy while preserving every configured replica. Notes queue replica
+changes before replacing their native file, so failed enqueue leaves the previous
+state available for retry, including deletions. Agent saves always resend their
+definition on retry. No old duplicate records are imported or removed.
+`note_sequence` goes to replicas but the native primary keeps `notes.seq`.
+
+## Agent definitions in the primary store
+
+An `agent` record uses its full agent-session id, such as
+`s_parent/agents/worker/agents/child`, and the rendered `AGENT.md` text as its body.
+This preserves instructions along with YAML fields. Existing root-session and
+project rules choose its primary; records carry the root session's organisation.
+Database reads use that organisation and the requested session prefix. Lists return
+direct children only and query the relevant primary without opening unrelated
+session primaries. Malformed text or a name that differs from the record id is an
+error. A database read never falls back to an old local `AGENT.md`.
+When a record destination is required, the expanded id must fit the existing
+255-byte store contract; save checks this before writing a native file. Native
+files without record destinations keep their existing path support; deleting
+their definition tree requires no generic record operation.
+
+Builtin files primary keeps the existing `AGENT.md` layout; database primary keeps
+the definition only as a record. Replicas receive the same rendered definition.
+Definition reads return `Result` through CEP and the chat agent tool. The existing
+session access gates still apply. The session deletion path calls `delete_tree`
+before its existing conversation and folder cleanup, removing descendant
+definition records and the deleted agent's own definition. Cleanup is fallible;
+an error can leave earlier deletions applied, as with other record mutations.
+
+Rerun: `cargo test -p cluaiz-agents --lib memory::agents:: -- --nocapture --test-threads=1`.
+The 2026-12-08 run passed 3 focused tests and 83 memory tests, with one existing
+ignored scale test. Two-home SQLite definitions, native duplicate avoidance,
+replicas and failed-enqueue retry are detailed in
+[run 123](../../../test/benchmarks/memory-and-storage.md#run-123-2026-12-08-agent-definitions-and-native-records).
 
 ## The folder tree on disk
 

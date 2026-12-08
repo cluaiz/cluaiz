@@ -17,13 +17,13 @@ const MAX_DEPTH: usize = 4;
 const MAX_DESCRIPTION_CHARS: usize = 200;
 
 /// The schema of `agent_run` for `session`'s agents, None when it has none (or is nested too deep)
-pub fn schema(session: &str) -> Option<Value> {
+pub fn schema(session: &str) -> anyhow::Result<Option<Value>> {
     if session.matches("/agents/").count() >= MAX_DEPTH {
-        return None;
+        return Ok(None);
     }
-    let agents = cluaiz_agents::memory::agents::list(session);
+    let agents = cluaiz_agents::memory::agents::list(session)?;
     if agents.is_empty() {
-        return None;
+        return Ok(None);
     }
     let names: Vec<&str> = agents.iter().map(|a| a.name.as_str()).collect();
     let lines: Vec<String> = agents
@@ -33,7 +33,7 @@ pub fn schema(session: &str) -> Option<Value> {
             if about.trim().is_empty() { format!("- {}", a.name) } else { format!("- {}: {}", a.name, about.trim()) }
         })
         .collect();
-    Some(json!({"type": "function", "function": {
+    Ok(Some(json!({"type": "function", "function": {
         "name": AGENT_RUN_TOOL,
         "description": format!(
             "Give a task to one of this chat's agents. It works on it in its own conversation and returns its answer. Agents:\n{}",
@@ -43,7 +43,7 @@ pub fn schema(session: &str) -> Option<Value> {
             "name": {"type": "string", "enum": names},
             "message": {"type": "string", "description": "The task, with everything the agent needs to know"}
         }, "required": ["name", "message"]}
-    }}))
+    }})))
 }
 
 /// Runs the call: the agent's answer, or why it did not answer. `model` is the asking model (the
@@ -57,7 +57,11 @@ pub fn run(state: Arc<crate::AppState>, session: String, model: String, argument
         if name.is_empty() || message.is_empty() {
             return "agent_run needs the agent's name and a message.".to_string();
         }
-        if !cluaiz_agents::memory::agents::valid_path(&name) || cluaiz_agents::memory::agents::get(&session, &name).is_none() {
+        if !cluaiz_agents::memory::agents::valid_path(&name) {
+            return format!("There is no agent '{name}' in this chat.");
+        }
+        let definition = match cluaiz_agents::memory::agents::get(&session, &name) { Ok(definition) => definition, Err(error) => return format!("The agent store could not be read: {error}") };
+        if definition.is_none() {
             return format!("There is no agent '{name}' in this chat.");
         }
         let asker = cluaiz_agents::memory::events::agent_author(&asker_name(&session), &model);

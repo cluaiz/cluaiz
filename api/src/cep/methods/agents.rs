@@ -123,9 +123,9 @@ pub fn register(registry: &mut Registry<CallCtx>) {
             |_: CallCtx, call: Call, p: ListParams| async move {
                 gate(&call, &p.session_id).await?;
                 let session = p.session_id;
-                let list = tokio::task::spawn_blocking(move || agents::list(&session).iter().map(|d| def_json(d, &session, &d.name)).collect::<Vec<_>>())
+                let list = tokio::task::spawn_blocking(move || agents::list(&session).map(|list| list.iter().map(|d| def_json(d, &session, &d.name)).collect::<Vec<_>>()))
                     .await
-                    .map_err(|_| CepError::internal("agents.list"))?;
+                    .map_err(|_| CepError::internal("agents.list"))?.map_err(failed)?;
                 Ok(json!({ "agents": list }))
             },
         )
@@ -137,7 +137,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
             |_: CallCtx, call: Call, p: AgentParams| async move {
                 check_path(&p.name)?;
                 gate(&call, &p.session_id).await?;
-                agents::get(&p.session_id, &p.name).map(|d| def_json(&d, &p.session_id, &p.name)).ok_or_else(|| not_found(&p.name))
+                agents::get(&p.session_id, &p.name).map_err(failed)?.map(|d| def_json(&d, &p.session_id, &p.name)).ok_or_else(|| not_found(&p.name))
             },
         )
         .add(
@@ -154,11 +154,11 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                     let leaf = p.name.rsplit('/').next().unwrap_or(&p.name).to_string();
                     // An agent inside another needs that agent first
                     if let Some((outer, _)) = p.name.rsplit_once('/') {
-                        if agents::get(&p.session_id, outer).is_none() {
+                        if agents::get(&p.session_id, outer).map_err(failed)?.is_none() {
                             return Err(not_found(outer));
                         }
                     }
-                    let existing = agents::get(&p.session_id, &p.name);
+                    let existing = agents::get(&p.session_id, &p.name).map_err(failed)?;
                     let mut def = existing.clone().unwrap_or(AgentDef { name: leaf, ..Default::default() });
                     if let Some(v) = p.description {
                         def.description = v;
@@ -214,12 +214,11 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                 check_path(&p.name)?;
                 gate_write(&call, &p.session_id).await?;
                 tokio::task::spawn_blocking(move || {
-                    if agents::get(&p.session_id, &p.name).is_none() {
+                    if agents::get(&p.session_id, &p.name).map_err(failed)?.is_none() {
                         return Err(not_found(&p.name));
                     }
                     let id = agents::agent_session(&p.session_id, &p.name);
-                    let _ = store_for(&id).delete_session(&id);
-                    std::fs::remove_dir_all(cluaiz_core::EnvironmentManager::current().session_dir(&id)).map_err(failed)?;
+                    super::memory::delete_session(&id)?;
                     Ok(json!({ "deleted": id }))
                 })
                 .await
@@ -256,7 +255,7 @@ pub(crate) async fn run(
 ) -> Result<Value, CepError> {
     let (parent, path) = (session.clone(), name.clone());
     let (def, history, system) = tokio::task::spawn_blocking(move || {
-        let def = agents::get(&parent, &path).ok_or_else(|| not_found(&path))?;
+        let def = agents::get(&parent, &path).map_err(failed)?.ok_or_else(|| not_found(&path))?;
         let id = agents::agent_session(&parent, &path);
         let log = store_for(&id).read_shared(&id).map_err(failed)?;
         let history: Vec<Value> = transcript::transcript(&log.events)

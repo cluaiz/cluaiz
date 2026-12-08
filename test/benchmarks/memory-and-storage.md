@@ -4,6 +4,7 @@
 
 | Area | Latest result | Run |
 |---|---|---|
+| Agent definitions in primary SQLite; native note duplicates and replica retry | 3 focused tests passed; full memory suite 83 passed, 0 failed, 1 existing ignored | 123 |
 | Notes in primary SQLite, replicas and interrupted mutations | 8 note tests passed; full memory suite 81 passed, 0 failed, 1 existing ignored | 122 |
 | Users, organisations and activity read from the primary database | 79 passed, 0 failed, 1 existing ignored test; two isolated homes sharing SQLite | 121 |
 | Record layer, existing outbox and local storage regressions | 77 passed, 0 failed, 1 existing ignored test; no live server database run | 120 |
@@ -20,6 +21,62 @@
 | Embeddings on cloud VMs: S3 (moto) store tests, Postgres and MongoDB+S3 primaries, small e2-medium with defaults, L4 GPU, kill -9 mid-queue | 60 store tests and 5 × 20 end-to-end checks, 0 failed; small machine peak RSS 110 MB; kill -9: 0 lost, 0 duplicate vectors | [104](../cloud/runs/2026-12-05-run104-embeddings-vm/SUMMARY.md) |
 
 Below: every current run of this test type, newest first, in full.
+
+## Run 123 (2026-12-08): agent definitions and native records
+
+The focused agent suite reported `3 passed; 0 failed` in 3.30 seconds. The final
+memory suite reported `83 passed; 0 failed; 1 ignored` in 24.99 seconds: 84 tests
+run and 177 filtered out. The existing million-event scale test stayed ignored.
+
+Base `95635b05` plus uncommitted agent-definition and native-record changes.
+Same Windows 11, Ryzen 7 7435HS, 25,439,199,232-byte physical RAM machine and
+Rust/Cargo 1.94.1 as run 122. Tests used isolated `CLUAIZ_HOME` values and local
+SQLite databases. No HTTP server, model run, provider key or GPU inference was used.
+The final `cargo build -p cmd` exited 0 in 1 minute 12 seconds. Raw build output
+and the resulting debug executable's SHA-256 are recorded in the run folder.
+
+One test used sequential homes A/B sharing SQLite: create definitions containing
+all YAML fields and instructions; read and edit them from B without local AGENT.md;
+read those edits in A; delete a nested definition tree and a parent session's
+definitions; confirm B ignores a stale local file. Direct-child and nested-child
+lists are separate. Another organisation's record and another session's agent
+stay out of the requested list. A session override uses a second SQLite store;
+an unrelated offline session store does not break a scoped list. Malformed text,
+a stored name differing from its id, traversal paths, missing definitions and an
+unavailable primary exercise error/absence boundaries.
+
+The native-file test establishes that notes and agent definitions create no
+generic records in builtin files primary. With SQLite as a replica, note values,
+sequence metadata and agent definitions still arrive; pin changes and deletions
+arrive too. A deliberately unusable replica causes add/forget errors before the
+native notes file is replaced. Restoring the replica and retrying delivers the
+write and deletion. Native-only agent paths longer than 255 bytes remain usable
+without record destinations; a long id with a destination is rejected before
+the native definition file is created.
+
+Independent review found two issues in the initial diff: committing native notes
+before a failed replica enqueue could hide the needed retry, and validating record
+id length after native agent save could strand a long definition. Notes now queue
+replicas before replacing their native file; save validates required destinations
+before native side effects. The follow-up source review reported no remaining
+P1/P2 finding. No second queue, migration or cleanup of older duplicate records
+was added. Database-primary writes retain the existing primary-first partial-error
+behaviour; native notes require successful replica enqueue before the file commit.
+
+Rerun from the repository:
+
+```powershell
+./test/cloud/runs/2026-12-08-run123-agents-primary/run.ps1
+```
+
+The full code gate reports only the pre-existing preflight.rs length (1,984 lines
+before and after). The diff has 135 gate-counted non-test added lines; no gate
+threshold was changed. Writing and whitespace checks pass. Claude review is
+pending. Live server databases, CEP HTTP access/deletion, actual agent inference,
+concurrent Engine writers and other operating systems were not exercised.
+
+Raw output, setup and rerun script:
+[`2026-12-08-run123-agents-primary/`](../cloud/runs/2026-12-08-run123-agents-primary/).
 
 ## Run 122 (2026-12-08): notes primary
 
