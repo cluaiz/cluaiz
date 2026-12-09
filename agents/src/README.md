@@ -82,3 +82,6 @@ are in [`../README.md`](../README.md); folders with their own README are linked 
 | Item | Current behavior | Next step |
 |---|---|---|
 | Separate Engines editing the same project on one database | Last write wins; locks coordinate requests within one Engine only | No database version-check code in this change |
+
+`workspace::project_operation` retains the Projects lock while exposing a stable
+registered ID and this machine's current physical folder to native file owners.

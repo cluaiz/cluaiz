@@ -89,6 +89,10 @@ an existing parent header omits it. Registered database projects also participat
 in trigger discovery. Two homes with a project primary different from the default
 passed run read/update/event read/delete in the host suite (3 passed, run 125).
 
+The existing RunStore can lend a current project folder with its host-owned
+operation guard; standalone folder stores retain their existing path behaviour.
+Native header discovery follows agents/runs below each configured store root.
+
 ## `core/src`
 
 | File | Job |

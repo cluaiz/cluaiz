@@ -18,9 +18,20 @@ pub struct RunKey {
     pub run_id: String,
 }
 
+/// A current project folder; the host may retain its existing folder-operation guard.
+pub struct ProjectFolder {
+    pub id: Option<String>,
+    pub root: PathBuf,
+    pub guard: Box<dyn std::any::Any>,
+}
+
 /// Where runs and per-automation state are kept. The Engine keeps them as sessions; tests and
 /// tools without the Engine use [`FolderRuns`].
 pub trait RunStore: Send + Sync {
+    fn project_folder(&self, project: &str) -> std::io::Result<ProjectFolder> {
+        Ok(ProjectFolder { id: None, root: PathBuf::from(project), guard: Box::new(()) })
+    }
+
     /// The folder every run folder is inside; file references (`$file`) are relative to it
     fn root(&self) -> PathBuf;
     /// The folder of one run (`files/`, the run's webhook token)

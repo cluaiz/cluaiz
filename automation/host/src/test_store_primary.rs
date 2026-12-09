@@ -88,9 +88,9 @@ fn automation_files_and_settings_across_homes() -> Result<()> {
     let now = chrono::Utc::now();
     use cluaiz_automation::journal::{RunStore, RunRecord, RunStatus};
     let runs = crate::runs::SessionRuns;
+let record: RunRecord = serde_json::from_value(json!({"run_id":"run_shared","automation":"news","project":project,"hash":"fixture","status":"queued","trigger":{},"inputs":{},"outputs":null,"error":null,"waiting_for":null,"created_at":now.to_rfc3339(),"started_at":null,"finished_at":null,"running_ms":0,"steps_done":0,"task_id":null,"parent":null,"rerun_of":null,"dry_run":false}))?;
     match phase.as_deref() {
         Some("create") => {
-            let record: RunRecord = serde_json::from_value(json!({"run_id":"run_shared","automation":"news","project":project,"hash":"fixture","status":"queued","trigger":{},"inputs":{},"outputs":null,"error":null,"waiting_for":null,"created_at":now.to_rfc3339(),"started_at":null,"finished_at":null,"running_ms":0,"steps_done":0,"task_id":null,"parent":null,"rerun_of":null,"dry_run":false}))?;
             let parent = crate::runs::automation_session(&project, "news");
             config::set_route(&parent, Some(&found.project.id))?;
             config::record_store("replica")?.set_header(&parent, cluaiz_agents::memory::HeaderChange {
@@ -257,6 +257,12 @@ fn automation_files_and_settings_across_homes() -> Result<()> {
             assert!(store.find("queued")?.is_some());
         }
         Some("native") => {
+            runs.save(&record)?;
+            runs.append(&record.key(), "run_created", json!({"automation":automation,"trigger":{}}))?;
+            assert_eq!(runs.list()?.len(), 1);
+            assert_eq!(runs.events(&record.key())?.len(), 1);
+            runs.remove(&record.key())?;
+            assert!(runs.list()?.is_empty());
             store.save("news", Format::Yaml, original)?;
             store.set_settings("news", &json!({"enabled":true}))?;
             assert_eq!(

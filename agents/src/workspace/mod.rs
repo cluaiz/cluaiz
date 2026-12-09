@@ -424,6 +424,27 @@ pub fn same_file(a: &Path, b: &Path) -> bool {
     }
 }
 
+/// Current project folder with the existing operation lock held until dropped.
+pub struct ProjectOperation {
+    pub id: Option<String>,
+    pub root: PathBuf,
+    _guard: std::sync::MutexGuard<'static, ()>,
+}
+
+pub fn project_operation(project: &str) -> Result<ProjectOperation, String> {
+    let guard = projects::lock();
+    let projects = projects::Projects::shared();
+    let path = Path::new(project);
+    let found = if path.is_absolute() {
+        projects.list_inner().map_err(|error| error.to_string())?.into_iter().find(|found| same_file(&found.work_dir, path))
+    } else { projects.get_inner(project).map_err(|error| error.to_string())? };
+    match found {
+        Some(found) => Ok(ProjectOperation { id: Some(found.project.id), root: found.work_dir, _guard: guard }),
+        None if path.is_absolute() => Ok(ProjectOperation { id: None, root: path.to_path_buf(), _guard: guard }),
+        None => Err(format!("No project with id {project}")),
+    }
+}
+
 /// Stable record scope of a registered project, or the existing workspace-root stem.
 pub fn project_id(dir: &Path) -> Result<String, String> {
     let _guard = projects::lock();
