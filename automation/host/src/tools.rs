@@ -40,7 +40,7 @@ struct Offered {
 /// tool) is read only when some automation has such a trigger: a chat request asks for this list each
 /// time, and on a 1 vCPU server the snapshot cost about 60 ms of every request (measured 2026-11-20).
 async fn offered(service: &Service) -> Result<Option<(Vec<Offered>, Snapshot)>, CepError> {
-    let store = service.store().await;
+    let store = service.store().await.map_err(|error| CepError::unavailable("automation_storage", error.to_string()))?;
     let mut candidates = Vec::new();
     for file in store.list().map_err(|error| CepError::unavailable("automation_storage", error.to_string()))? {
         let Ok(automation) = file.automation.clone() else { continue };

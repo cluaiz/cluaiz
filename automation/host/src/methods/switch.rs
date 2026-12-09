@@ -48,7 +48,7 @@ fn known_ids(automation: &Value, asked: &[String]) -> Result<(), CepError> {
 
 pub async fn enable(ctx: CallCtx, call: Call, params: EnableParams) -> Result<Value, CepError> {
     let service = service::get(&ctx.state);
-    let store = service.store().await;
+    let store = service.store().await.map_err(|error| crate::methods::common::io("cannot open automation project", error))?;
     let catalog = service.snapshot().await;
     let file = {
     let _guard = cluaiz_automation::store::lock();
@@ -88,7 +88,7 @@ pub async fn enable(ctx: CallCtx, call: Call, params: EnableParams) -> Result<Va
 
 pub async fn disable(ctx: CallCtx, _call: Call, params: DisableParams) -> Result<Value, CepError> {
     let service = service::get(&ctx.state);
-    let store = service.store().await;
+    let store = service.store().await.map_err(|error| crate::methods::common::io("cannot open automation project", error))?;
     let file = {
     let _guard = cluaiz_automation::store::lock();
     let file = common::find_inner(&store, &params.name)?;

@@ -316,9 +316,10 @@ async fn test_run(service: &Arc<service::Service>, principal: &str, automation: 
         map.entry("kind").or_insert(json!("manual"));
         map.insert("by".into(), json!("draft"));
     }
+    let project = match service.store().await { Ok(store) => store.project_text(), Err(error) => return (None, json!({"status":"not_started","error":error.to_string()})) };
     let launch = Launch {
         automation: automation.clone(),
-        project: service.store().await.project_text(),
+        project,
         permissions: permissions::merge(automation.get("permissions").unwrap_or(&Value::Null), &report.permissions_needed),
         inputs: draft::sample_inputs(automation),
         trigger,

@@ -78,7 +78,7 @@ fn automation_files_and_settings_across_homes() -> Result<()> {
         settings.save()?;
     }
     let paths = Paths(Arc::new(crate::runs::SessionRuns));
-    let store = Store::new(paths, &found.work_dir);
+    let store = Store::new(paths, &found.work_dir)?;
     let original = "# comments stay\nautomation: cluaiz.automation/1\nname: news\nsteps: []\n";
     let changed = "{\"automation\":\"cluaiz.automation/1\",\"name\":\"news\",\"steps\":[{\"set\":{\"value\":2}}]}";
     let project = store.project_text();

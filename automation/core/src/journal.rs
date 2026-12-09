@@ -80,12 +80,16 @@ impl Paths {
     }
 
     pub(crate) fn read_state(&self, project: &str, automation: &str, file: &str) -> std::io::Result<Option<String>> {
+        let lease = self.0.project_folder(project)?;
+        let project = lease.id.as_deref().unwrap_or(project);
         let key = state_key(automation, file)?;
         if let Some(records) = self.0.records(project, "automation_run")? { return Ok(records.into_iter().find(|(name, _)| name == &key).map(|(_, body)| body)); }
         match std::fs::read_to_string(self.state_dir(project, automation).join(file)) { Ok(body) => Ok(Some(body)), Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None), Err(error) => Err(error) }
     }
 
     pub(crate) fn write_state(&self, project: &str, automation: &str, file: &str, body: &str) -> std::io::Result<()> {
+        let lease = self.0.project_folder(project)?;
+        let project = lease.id.as_deref().unwrap_or(project);
         self.0.put_record(project, "automation_run", &state_key(automation, file)?, body)?;
         let dir = self.state_dir(project, automation);
         std::fs::create_dir_all(&dir)?;

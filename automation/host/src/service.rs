@@ -96,13 +96,13 @@ impl Service {
     }
 
     /// The automations of the current project (the default workspace when none is chosen)
-    pub async fn store(&self) -> Store {
+    pub async fn store(&self) -> std::io::Result<Store> {
         let workspace = self.state.current_workspace_dir.read().await.clone();
         self.store_at(&workspace.display().to_string())
     }
 
     /// The automations of one project folder
-    pub fn store_at(&self, project: &str) -> Store {
+    pub fn store_at(&self, project: &str) -> std::io::Result<Store> {
         Store::new(self.paths.clone(), std::path::Path::new(project))
     }
 
@@ -130,7 +130,7 @@ impl Service {
     /// with the task's view.
     pub fn start(self: &Arc<Self>, runner: Runner, mut created: Created, principal: &str, mode: &str) -> Result<Value, CepError> {
         let record = created.record().clone();
-        let key = format!("{}/{}", record.project, record.automation);
+        let key = format!("{}/{}", record.key().project, record.automation);
         let gate = {
             let mut automations = self.automations();
             let runs = automations.entry(key.clone()).or_insert_with(|| AutomationRuns { gate: Arc::new(Semaphore::new(1)), running: Vec::new(), queued: 0 });
@@ -233,7 +233,7 @@ impl Service {
                 return;
             }
             for run in unfinished {
-                let permissions = match service.store_at(&run.project).settings(&run.automation) { Ok(settings) => settings["permissions"].clone(), Err(error) => { tracing::error!("Automation resume settings unavailable: {error}"); continue; } };
+                let permissions = match service.store_at(&run.project).and_then(|store| store.settings(&run.automation)) { Ok(settings) => settings["permissions"].clone(), Err(error) => { tracing::error!("Automation resume settings unavailable: {error}"); continue; } };
                 let automation = match journal::run_start(&service.paths, &run) { Ok(Some((automation, _))) => automation, Ok(None) => continue, Err(error) => { tracing::error!("Automation resume events unavailable: {error}"); continue; } };
                 let catalog = service.snapshot().await;
                 let runner = service.runner(catalog);

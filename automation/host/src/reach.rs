@@ -133,7 +133,7 @@ pub async fn hook_route(Path((run_id, token)): Path<(String, String)>, request: 
 /// A `run` step: the other automation runs with its own permissions and record; its parent points back
 pub async fn run_automation(state: &Arc<AppState>, run: &RunInfo, call: AutomationCall) -> Result<Value, AutomationError> {
     let service = service::get(state);
-    let store = service.store_at(&run.project);
+    let store = service.store_at(&run.project).map_err(|error| AutomationError::new(Kind::Unavailable, error.to_string()))?;
     let file = store.find(&call.name).map_err(|error| AutomationError::new(Kind::Unavailable, error.to_string()))?.ok_or_else(|| AutomationError::new(Kind::NotFound, format!("there is no saved automation named {}", call.name)))?;
     let automation = file.automation.clone().map_err(|problem| AutomationError::new(Kind::InvalidInput, format!("the automation {} does not read: {}", call.name, problem.message)))?;
     let catalog = service.snapshot().await;

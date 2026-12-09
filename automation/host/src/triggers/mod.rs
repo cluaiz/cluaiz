@@ -199,12 +199,12 @@ impl Triggers {
 pub async fn sync_all(service: &Arc<Service>, startup: bool) {
     // Every project that has an automation saved, and the current one
     let mut projects = match crate::runs::projects() { Ok(projects) => projects, Err(error) => { tracing::error!("Automation projects unavailable: {error}"); return; } };
-    let current = service.store().await.project_text();
+    let current = match service.store().await { Ok(store) => store.project_text(), Err(error) => { tracing::error!("Automation project unavailable: {error}"); return; } };
     if !projects.iter().any(|p| cluaiz_automation::journal::project_key(p) == cluaiz_automation::journal::project_key(&current)) {
         projects.push(current);
     }
     for project in projects {
-        let files = match service.store_at(&project).list() { Ok(files) => files, Err(error) => { tracing::error!("Automation trigger list unavailable: {error}"); continue; } };
+        let files = match service.store_at(&project).and_then(|store| store.list()) { Ok(files) => files, Err(error) => { tracing::error!("Automation trigger list unavailable: {error}"); continue; } };
         for file in files {
             sync(service, &project, &file.name, startup).await;
         }
@@ -215,7 +215,7 @@ pub async fn sync_all(service: &Arc<Service>, startup: bool) {
 /// Listens for one automation's triggers as its file and settings say now: after a save, an enable or
 /// a disable. Old listeners stop first.
 pub async fn sync(service: &Arc<Service>, project: &str, name: &str, startup: bool) {
-    let store = service.store_at(project);
+    let store = match service.store_at(project) { Ok(store) => store, Err(error) => { tracing::error!("Automation project unavailable: {error}"); return; } };
     let project = store.project_text();
     service.triggers.stop(&project, name);
     let file = match store.find(name) { Ok(Some(file)) => file, Ok(None) => return, Err(error) => { tracing::error!("Automation trigger definition unavailable: {error}"); return; } };
@@ -304,7 +304,7 @@ impl Place {
 
 /// One event of a trigger: the automation is read again, checked, and a run starts if every check passes
 pub async fn fire(service: &Arc<Service>, project: &str, name: &str, id: &str, data: Value) -> Fired {
-    let store = service.store_at(project);
+    let store = match service.store_at(project) { Ok(store) => store, Err(error) => return Fired::Failed(error.to_string()) };
     let file = match store.find(name) { Ok(Some(file)) => file, Ok(None) => return Fired::Gone, Err(error) => return Fired::Failed(error.to_string()) };
     let Ok(automation) = file.automation else { return Fired::Gone };
     let settings = match store.settings(name) { Ok(settings) => settings, Err(error) => return Fired::Failed(error.to_string()) };
@@ -313,7 +313,8 @@ pub async fn fire(service: &Arc<Service>, project: &str, name: &str, id: &str, d
     if settings["enabled"].as_bool() != Some(true) || switched_off || !spec.enabled() {
         return Fired::Gone;
     }
-    let owner = Owner { paths: &service.paths, project, automation: &automation };
+    let scope = store.scope_text();
+    let owner = Owner { paths: &service.paths, project: &scope, automation: &automation };
     let failed = |message: String| {
         if let Err(error) = state::failed(&owner, id, &message) { return Fired::Failed(format!("{message}; Automation state: {error}")); }
         Fired::Failed(message)

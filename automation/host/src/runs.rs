@@ -79,6 +79,13 @@ pub fn forget_automation(project: &str, automation: &str) -> std::io::Result<()>
 }
 
 impl RunStore for SessionRuns {
+    fn project_folder(&self, project: &str) -> std::io::Result<cluaiz_automation::journal::ProjectFolder> {
+        let operation = cluaiz_agents::workspace::project_operation(project).map_err(std::io::Error::other)?;
+        let id = operation.id.clone(); let root = operation.root.clone();
+        let guard: Box<dyn std::any::Any> = if id.is_some() { Box::new(operation) } else { drop(operation); Box::new(()) };
+        Ok(cluaiz_automation::journal::ProjectFolder { id, root, guard })
+    }
+
     fn records(&self, project: &str, kind: &str) -> std::io::Result<Option<Vec<(String, String)>>> { crate::records::list(project, kind) }
     fn put_record(&self, project: &str, kind: &str, name: &str, body: &str) -> std::io::Result<()> { crate::records::put(project, kind, name, body) }
     fn delete_record(&self, project: &str, kind: &str, name: &str) -> std::io::Result<()> { crate::records::delete(project, kind, name) }

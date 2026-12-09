@@ -152,7 +152,7 @@ impl Projects {
     }
 
     /// Every project, newest change first
-    fn local(&self) -> Vec<Found> {
+    pub(super) fn local(&self) -> Vec<Found> {
         let mut found: Vec<Found> = std::fs::read_dir(&self.root)
             .into_iter()
             .flatten()

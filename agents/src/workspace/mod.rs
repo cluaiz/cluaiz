@@ -436,8 +436,10 @@ pub fn project_operation(project: &str) -> Result<ProjectOperation, String> {
     let projects = projects::Projects::shared();
     let path = Path::new(project);
     let found = if path.is_absolute() {
-        projects.list_inner().map_err(|error| error.to_string())?.into_iter().find(|found| same_file(&found.work_dir, path))
-    } else { projects.get_inner(project).map_err(|error| error.to_string())? };
+        projects.local().into_iter().find(|found| same_file(&found.work_dir, path))
+    } else {
+        match projects.local().into_iter().find(|found| found.project.id == project) { Some(found) => Some(found), None => projects.get_inner(project).map_err(|error| error.to_string())? }
+    };
     match found {
         Some(found) => Ok(ProjectOperation { id: Some(found.project.id), root: found.work_dir, _guard: guard }),
         None if path.is_absolute() => Ok(ProjectOperation { id: None, root: path.to_path_buf(), _guard: guard }),

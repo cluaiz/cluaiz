@@ -44,7 +44,7 @@ pub struct RunParams {
 
 pub async fn run(ctx: CallCtx, call: Call, params: RunParams) -> Result<Value, CepError> {
     let service = service::get(&ctx.state);
-    let store = service.store().await;
+    let store = service.store().await.map_err(|error| crate::methods::common::io("cannot open automation project", error))?;
     let catalog = service.snapshot().await;
     let (automation, project, expected, confirmed, folder) = match (params.name, params.automation) {
         (Some(name), None) => {
@@ -121,7 +121,7 @@ pub struct RunsParams {
 pub async fn runs(ctx: CallCtx, _call: Call, params: RunsParams) -> Result<Value, CepError> {
     let service = service::get(&ctx.state);
     if let Some(name) = &params.name {
-        let store = service.store().await;
+        let store = service.store().await.map_err(|error| crate::methods::common::io("cannot open automation project", error))?;
         if store.find(name).map_err(|error| common::io("cannot read automations", error))?.is_none() && journal::list_runs(&service.paths, Some(name)).map_err(|error| crate::methods::common::io("cannot read automation runs", error))?.is_empty() {
             return Err(common::not_found(name));
         }
@@ -229,7 +229,7 @@ pub async fn rerun_from(ctx: CallCtx, call: Call, params: RerunParams) -> Result
     if !earlier.status.is_finished() {
         return Err(typed(code::CONFLICT, "run_not_finished", format!("run {} is still {:?}; cancel it or wait for it", earlier.run_id, earlier.status).to_lowercase(), json!({})));
     }
-    let store = service.store_at(&earlier.project);
+    let store = service.store_at(&earlier.project).map_err(|error| common::io("cannot open automation project", error))?;
     let file = store.find(&earlier.automation).map_err(|error| common::io("cannot read automations", error))?;
     let automation = match params.automation_version.unwrap_or(AutomationVersion::Current) {
         AutomationVersion::Original => original,

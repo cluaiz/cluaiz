@@ -93,6 +93,12 @@ The existing RunStore can lend a current project folder with its host-owned
 operation guard; standalone folder stores retain their existing path behaviour.
 Native header discovery follows agents/runs below each configured store root.
 
+Store construction captures a registered ID and returns project lookup errors.
+Definition read/write/delete resolve the current folder under the same project
+operation guard. Settings and shared state normalize path and ID callers once.
+Local project files locate folders only; data still reads its configured primary.
+Native queued writes do not need to read project metadata from an offline store.
+
 ## `core/src`
 
 | File | Job |
