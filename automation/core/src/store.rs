@@ -128,10 +128,6 @@ impl Store {
         Ok(())
     }
 
-    fn settings_path(&self, name: &str) -> PathBuf {
-        self.paths.state_dir(&self.project_text(), name).join("settings.json")
-    }
-
     /// What the user decided: `{ enabled, permissions, hash }`
     pub fn settings(&self, name: &str) -> std::io::Result<Value> {
         let _guard = lock();
@@ -139,10 +135,7 @@ impl Store {
     }
 
     pub fn settings_inner(&self, name: &str) -> std::io::Result<Value> {
-        if let Some(records) = self.paths.0.records(&self.project_text(), "automation_run")? {
-            return records.into_iter().find(|(key, _)| key == &format!("{name}/settings.json")).map(|(_, body)| serde_json::from_str(&body).map_err(std::io::Error::other)).unwrap_or_else(|| Ok(json!({ "enabled": false, "permissions": null })));
-        }
-        Ok(crate::journal::read_json(&self.settings_path(name)).unwrap_or_else(|| json!({ "enabled": false, "permissions": null })))
+        self.paths.read_state(&self.project_text(), name, "settings.json")?.map(|body| serde_json::from_str(&body).map_err(std::io::Error::other)).unwrap_or_else(|| Ok(json!({ "enabled": false, "permissions": null })))
     }
 
     pub fn set_settings(&self, name: &str, settings: &Value) -> std::io::Result<()> {
@@ -151,13 +144,7 @@ impl Store {
     }
 
     pub fn set_settings_inner(&self, name: &str, settings: &Value) -> std::io::Result<()> {
-        if !crate::format::check::valid_name(name) { return Err(std::io::Error::other("Invalid automation name")); }
-        self.paths.0.put_record(&self.project_text(), "automation_run", &format!("{name}/settings.json"), &serde_json::to_string(settings).map_err(std::io::Error::other)?)?;
-        let path = self.settings_path(name);
-        if let Some(dir) = path.parent() {
-            std::fs::create_dir_all(dir)?;
-        }
-        std::fs::write(path, serde_json::to_vec_pretty(settings).unwrap_or_default())
+        self.paths.write_state(&self.project_text(), name, "settings.json", &serde_json::to_string_pretty(settings).map_err(std::io::Error::other)?)
     }
 
     pub fn forget(&self, name: &str) -> std::io::Result<()> {
@@ -169,7 +156,12 @@ impl Store {
         if !crate::format::check::valid_name(name) { return Err(std::io::Error::other("Invalid automation name")); }
         if let Some(records) = self.paths.0.records(&self.project_text(), "automation_run")? {
             for (key, _) in records.into_iter().filter(|(key, _)| key.starts_with(&format!("{name}/"))) { self.paths.0.delete_record(&self.project_text(), "automation_run", &key)?; }
-        } else { self.paths.0.delete_record(&self.project_text(), "automation_run", &format!("{name}/settings.json"))?; }
+        } else {
+            match std::fs::read_dir(self.paths.state_dir(&self.project_text(), name)) {
+                Ok(entries) => for entry in entries { let entry = entry?; if entry.file_type()?.is_file() { self.paths.0.delete_record(&self.project_text(), "automation_run", &format!("{name}/{}", entry.file_name().to_string_lossy()))?; } },
+                Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}, Err(error) => return Err(error),
+            }
+        }
         match std::fs::remove_dir_all(self.paths.state_dir(&self.project_text(), name)) { Ok(()) => Ok(()), Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()), Err(error) => Err(error) }
     }
 }

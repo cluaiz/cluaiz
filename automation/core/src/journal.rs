@@ -67,6 +67,27 @@ impl Paths {
     pub fn run_dir(&self, record: &RunRecord) -> PathBuf {
         self.0.dir(&record.key())
     }
+
+    pub(crate) fn read_state(&self, project: &str, automation: &str, file: &str) -> std::io::Result<Option<String>> {
+        let key = state_key(automation, file)?;
+        if let Some(records) = self.0.records(project, "automation_run")? { return Ok(records.into_iter().find(|(name, _)| name == &key).map(|(_, body)| body)); }
+        match std::fs::read_to_string(self.state_dir(project, automation).join(file)) { Ok(body) => Ok(Some(body)), Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None), Err(error) => Err(error) }
+    }
+
+    pub(crate) fn write_state(&self, project: &str, automation: &str, file: &str, body: &str) -> std::io::Result<()> {
+        self.0.put_record(project, "automation_run", &state_key(automation, file)?, body)?;
+        let dir = self.state_dir(project, automation);
+        std::fs::create_dir_all(&dir)?;
+        let path = dir.join(file);
+        let temporary = path.with_extension("tmp");
+        std::fs::write(&temporary, body)?;
+        std::fs::rename(temporary, path)
+    }
+}
+
+fn state_key(automation: &str, file: &str) -> std::io::Result<String> {
+    if !crate::format::check::valid_name(automation) || file.is_empty() || file.chars().any(char::is_control) || file.contains(['/', '\\', ':']) || matches!(file, "." | "..") { return Err(std::io::Error::other("Invalid automation state key")); }
+    Ok(format!("{automation}/{file}"))
 }
 
 /// A short stable name for a project folder, safe in a file or session name: the first 8 hex
@@ -420,6 +441,25 @@ pub fn new_run_id() -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn state_files_validate_keys_and_report_io_errors() -> std::io::Result<()> {
+        let temp = tempfile::tempdir()?;
+        let paths = Paths::folder(temp.path().join("runs"));
+        assert!(paths.read_state("project", "news", "state.json")?.is_none());
+        paths.write_state("project", "news", "state.json", "{\"value\":1}")?;
+        assert_eq!(paths.read_state("project", "news", "state.json")?.as_deref(), Some("{\"value\":1}"));
+        assert_eq!(std::fs::read_to_string(paths.state_dir("project", "news").join("state.json"))?, "{\"value\":1}");
+        for (automation, file) in [("../news", "state.json"), ("news", "../escape"), ("news", "bad\\file"), ("news", "bad\0file")] {
+            assert!(paths.read_state("project", automation, file).is_err());
+            assert!(paths.write_state("project", automation, file, "bad").is_err());
+        }
+        let bad = paths.state_dir("project", "news").join("directory.json");
+        std::fs::create_dir_all(&bad)?;
+        assert!(paths.read_state("project", "news", "directory.json").is_err());
+        assert!(paths.write_state("project", "news", "directory.json", "{}").is_err());
+        Ok(())
+    }
 
     #[test]
     fn a_step_that_has_not_finished_keeps_its_id_and_kind() {

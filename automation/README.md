@@ -48,7 +48,7 @@ process-local operation lock. Definitions retain their JSON/YAML text, including
 comments; a database-backed file has no invented modification timestamp. CEP and
 direct tool calls return storage errors; trigger listeners log and stop on errors.
 The existing tool-list extension returns a list only, so an unavailable source
-is logged and omitted from that list. Run-state files are the next integration step.
+is logged and omitted from that list.
 Save holds the guard across overwrite/permission checks and both definition and
 settings writes. Enable/disable hold it across the whole settings read/modify/write;
 delete holds it through removal and state forget. Internal helpers do not lock again,
@@ -58,6 +58,11 @@ Run 125: the bridge test passed, the host suite passed 3 tests, core passed 72,
 and live CEP on isolated port 8011 passed 6 race/delete checks with files and SQLite
 primaries. These counts overlap. Setup, limits and rerun commands are recorded in
 [memory and storage](../test/benchmarks/memory-and-storage.md#run-125-2026-12-09-automation-definitions-and-settings).
+
+Settings and saved state share validated state-file keys and atomic native
+replacement. They read the configured record primary before native files; corrupt
+JSON and I/O errors are returned. State forget deletes record replicas too when
+files are primary. Core unit tests passed 73 (run 125).
 
 ## `core/src`
 
