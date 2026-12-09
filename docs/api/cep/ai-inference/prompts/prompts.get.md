@@ -43,6 +43,9 @@ response: |
     }
   }
 errors:
+  - code: -32010
+    type: "prompt_not_read"
+    when: "The configured prompt primary could not be read"
   - code: -32004
     type: "prompt_not_found"
     when: "No prompt with this id"
@@ -66,14 +69,14 @@ Send a Bearer token when API authentication is enabled. Authentication failures 
 ## How it works
 
 1. Find the prompt by id
-2. Use the user's file when it exists and can be read, else the default
+2. Read the configured primary override, or the default when no override exists
 3. Return the prompt
 
 ```mermaid
 flowchart TD
     C["Client request"] --> A["Authentication, principal and typed params"]
     A --> P0["Find the prompt by id"]
-    P0 --> P1["Use the user's file when it exists and can be read, else the default"]
+    P0 --> P1["Read the configured primary override, or the default when no override exists"]
     P1 --> P2["Return the prompt"]
     P2 --> R["JSON-RPC result or explicit error"]
 ```
@@ -126,6 +129,7 @@ Reads the agent's system prompt.
 
 | Code / boundary | Meaning | Recovery |
 |---|---|---|
+| `-32010` / `prompt_not_read` | The configured prompt primary could not be read | Restore access to that store; retry the read after recovery |
 | HTTP 401 | Missing/invalid token while authentication is enabled | Supply the configured token; a CEP params change cannot repair authentication |
 | `-32602` / typed params | Missing required fields, wrong JSON types or unknown fields | Correct the request against this page; do not retry the same invalid payload |
 | `-32002` / principal | Required scope/owner/root authorization is absent | Inspect `error.data.needs`; use an authorized caller or permitted target |
@@ -184,7 +188,15 @@ console.log(reply.result);
 
 ## Limits, state and related operations
 
-A user file that cannot be read is logged and the default is returned with `overridden: false`.
+With files primary, overrides remain in `<CLUAIZ_HOME>/prompts/`. With a database
+primary, text and history come from the Engine owner working-organisation record.
+These are shared Engine instructions. An absent override selects the embedded default. Writes retain native copies
+and use the configured primary, replicas and existing outbox. Reset clears
+current text while retaining the newest20 replaced texts. A save error may
+follow a successful native or primary write; it does not roll those writes back.
+
+
+Files-primary reads retain the native file policy: an unreadable override is logged and the default is used. Database-primary read failures return `prompt_not_read`.
 
 - [`prompts.list`](prompts.list.md)
 - [`prompts.set`](prompts.set.md)
