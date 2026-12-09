@@ -42,6 +42,11 @@ are in [`../README.md`](../README.md); folders with their own README are linked 
 
 ## Modules
 
+`ToolsEngine::registry` (CLI startup) and `set_workspace_dir` (API startup)
+register the core prompt-override callback. It uses the existing record primary,
+replicas and outbox; core retains prompt parsing, history and native copies.
+The bridge is `memory/prompt_overrides.rs`.
+
 | Subsystem | Folder | Responsibility |
 | :--- | :--- | :--- |
 | **Facade** | [`lib.rs`](./lib.rs) | `ToolsEngine` public facade used by the API and the CLI. |

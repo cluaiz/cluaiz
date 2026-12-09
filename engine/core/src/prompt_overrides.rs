@@ -11,6 +11,15 @@ pub struct OverrideRecord {
     pub history: Vec<HistoryEntry>,
 }
 
+impl OverrideRecord {
+    pub fn validate(&self) -> Result<(), String> {
+        if self.history.len() > super::HISTORY_KEEP || self.text.iter().chain(self.history.iter().map(|entry| &entry.text)).any(|text| text.chars().count() > super::MAX_CHARS) {
+            return Err("Invalid stored prompt override or history length".into());
+        }
+        Ok(())
+    }
+}
+
 pub trait OverrideStore: Send + Sync {
     /// None selects native files; Some(empty record) is a primary with no override.
     fn load(&self, home: &Path, id: &str) -> Result<Option<OverrideRecord>, String>;

@@ -45,6 +45,7 @@ graph TD
 | [`media_limits.rs`](src/media_limits.rs) | Single definition of media byte ceilings, errors and default resource guards. |
 | [`processing.rs`](src/processing.rs) | Optional request-scoped backend/transport-neutral stage observations, real work counts, cancellation and source-to-prepared attachment identity. Retains a terminal snapshot for bounded transports; does not infer percentages. |
 | [`prompts.rs`](src/prompts.rs) | Managed prompts: every instruction the Engine itself sends to a model has an id and a default file in [`prompts/`](prompts/) (embedded at build time). `<CLUAIZ_HOME>/prompts/<id>.md` replaces one; replaced texts are kept in `prompts/history/<id>/` (last 20). `{{variable}}` is filled for the variables a prompt declares. CEP: `prompts.*`. |
+| [`prompt_overrides.rs`](src/prompt_overrides.rs) | Callback contract and bounded stored record validation; included by prompts.rs so core has no agents/database dependency. `prompt_override_tests.rs` covers callback precedence, write/history/reset and failures. |
 | [`providers.rs`](src/providers.rs) | `config/providers.json`: `Providers`, `Provider`, `ProviderModel`, `Compat`, `Target` (`<provider>/<model>`), `DEFAULT_CONTEXT` (32,768). A key comes from the environment variable in `api_key_env` (also read from `config/.env`), or `api_key` in the file; `redact` takes a key out of any message. The calls themselves are in `api/src/providers/`. |
 | [`tool_calls.rs`](src/tool_calls.rs) | The one form of a tool call the Engine keeps in conversations and ledgers: a `<tool_call>` block with `{"name", "arguments"}` JSON (`OPEN`, `CLOSE`, `Call`). Builds the inline tool block for models without native tools (`tools_block`, `inline_tools`), converts calls to and from OpenAI messages for models whose template renders tools, and carries what a provider sent with a call (`PROVIDER_DATA`, such as Gemini's thought signature). |
 | [`grammar.rs`](src/grammar.rs) | GBNF text helpers for "a tool call OR JSON matching the response schema": `rule_names`, `prefix_rules`, `triggers_allow_merge` and `answer_or_tool_call`, which joins llama.cpp's strict schema grammar and its lazy tool-call grammar (the tool rules prefixed `call-`, the schema's `response-format` rule given the call root as a second alternative). Names follow llama-grammar.cpp (`is_word_char`: letters, digits, `-`); strings, classes, tokens, counts and comments are copied unchanged. Pure text, no llama.cpp. Used by the opt-in `CLUAIZ_JSON_TOOLS_GRAMMAR` path in `engine/llama` (not yet measured). Tests: `cargo test -p cluaiz-core --lib -- grammar::tests` (not run yet). |
@@ -104,6 +105,10 @@ native mutation and callback save errors after native mutation. Literal Markdown
 front matter is preserved using the same outer file wrapper as normal writes.
 Its regression failed before the wrapper fix and passed in the final suite.
 
+After adding shared stored-record validation, the final release core suite passed
+76 tests, failed0 (0.83s), including boundary checks against the same prompt and
+history limits used by writes. Agents supplies the registered record adapter.
+
 `cargo test -p cluaiz-core` on 2026-11-22 (Windows 11): 59 passed (settings, thinking budget, managed prompts,
 media buffers, tool-call form, providers).
 
@@ -118,4 +123,4 @@ media buffers, tool-call form, providers).
 
 | Item | Why it matters | Needs |
 |---|---|---|
-| Prompt override agents registration | Connect the core callback to the existing records/outbox | Follow-up piece of parity commit 8 |
+| Native prompt history parity when copying stores | Preserve all text and history on an explicit store copy | Database parity storage.copy work |

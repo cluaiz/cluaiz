@@ -291,6 +291,7 @@ Details are in `backends/` under [Files](#files).
 | `notes.rs` | `Note`, `Extra`, `NoteStore`, `KINDS` (`preference`, `fact`, `person`, `instruction`, `other`), `FACT_PREFIX`, `normalize_id`, `word_overlap`, `same_subject`, `similar`, `SIMILAR_WORDS` (1/3) |
 | `embeddings.rs` | event kind `embedding` (`KIND`), `Source` (`chat`, `summary`, `tool`, `note`, `fact`, `agent`, `document`), `Encoding` (`f16b64`, `f32b64`), `model_key`, `text_hash`, `cosine`, `encode`, `decode`, `normalise`, `chunks`, `sections`, `embeddable`, `dead_targets`, `pending`, `coverage`, `active_model`, `chunk_text`, `Job`, `Index`, `Filter`, `Hit`, `VectorQuery`, `search`, memory sessions (`MEMORY_KIND`, `NOTES_SESSION`, `project_session`, `live_items`, `sync_items`, `item_scores`, `project_files`), `sync_document`, `resolve_texts`; settings are `cluaiz_core::EmbeddingSettings` |
 | `records.rs` | `REDACTED`, `call_json`, `files_touched`, `redact`, `redact_call` |
+| `prompt_overrides.rs` | Registers the core prompt callback over existing record storage, using the Engine owner's working organisation; `test_prompt_overrides.rs` exercises two homes and native/replica behavior |
 | `backends/` | `Backend`, `Generic`, `BlobStore`, `WithAssets`, `copy_session`, `block`; `sql::SqlBackend`, `document::DocumentBackend`, `plugin::PluginBackend`, `objects::ObjectBlobs`, `mirror::Mirror`, `outbox::Outbox`, `config::{StorageConfig, StoreSpec, Rule, chain_for, set_route, route_of, sync_status, sync_now}` |
 
 Public Rust API of `cluaiz-agents`, used by the API and the CLI. Runs on Windows, Linux and macOS.
@@ -568,7 +569,26 @@ Run125: focused regression1/1 passed; full release memory86 passed,0 failed,
 1 existing ignored stress test (4.85s). Rerun with an isolated home:
 `cargo test --release -p cluaiz-agents --lib memory:: -- --nocapture`.
 
+Prompt overrides use `prompt` records, keyed `<Engine owner working org>/<prompt id>`
+so namespaces with the same public prompt id do not overwrite each other. These
+are shared Engine instructions, as with native prompts, not caller-private data. Each
+body contains optional current text and its newest20 history entries. Reset
+clears the current text and retains history. The `prompt_overrides.rs` adapter
+registers the core hook during tools/workspace startup and rejects a Store for
+a different Engine home. Database reads use the primary; missing override means
+the embedded default, never stale native text. Malformed records and unavailable
+primaries return errors. Native owners use `put_native`, so files-primary writes
+retain native files and replica writes without duplicate file records.
+
+Run126: `cargo test --release -p cluaiz-agents --lib memory:: -- --nocapture`
+passed87, failed0, with1 existing ignored scale test (4.91s). The prompt fixture
+uses two homes sharing SQLite and checks create/edit/reset/history, organisation
+namespaces, primary errors, native copies, real replica text and no duplicate
+files-primary records. A focused run also passed1/1 (3.23s). See the prompt case
+in [the storage benchmark](../../../test/benchmarks/memory-and-storage.md).
+
 ## Pending
+
 
 | Item | Why it matters | Needs |
 |---|---|---|

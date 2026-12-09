@@ -128,3 +128,16 @@ fn callback_save_errors_report_the_partial_native_write() -> Result<(), Box<dyn 
     assert!(!home.path().join("prompts/tools.hint.md").exists());
     Ok(())
 }
+
+#[test]
+fn stored_record_limits_match_the_prompt_write_limits() {
+    let mut record = OverrideRecord::default();
+    assert!(record.validate().is_ok());
+    record.text = Some("x".repeat(MAX_CHARS));
+    assert!(record.validate().is_ok());
+    record.text = Some("x".repeat(MAX_CHARS + 1));
+    assert!(record.validate().is_err());
+    record.text = None;
+    record.history = vec![HistoryEntry { replaced_at:"20261209T000000.000Z".into(), text:"old".into() }; HISTORY_KEEP + 1];
+    assert!(record.validate().is_err());
+}
