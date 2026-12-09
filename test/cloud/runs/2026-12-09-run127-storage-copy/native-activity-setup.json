@@ -1,0 +1,45 @@
+{
+  "source_base": "1c22e9af1169cd304c28a0ad0cfe875b801cf40b",
+  "case": "Native activity snapshot/merge and validated chronological totals; no CEP wiring",
+  "setup_reference": "setup.json",
+  "results": {
+    "native-activity-fixed-focused.txt": {
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "seconds": 0.31
+    },
+    "native-activity-memory-release.txt": {
+      "passed": 97,
+      "failed": 1,
+      "ignored": 1,
+      "seconds": 5.29
+    },
+    "native-activity-memory-release-recheck.txt": {
+      "passed": 98,
+      "failed": 0,
+      "ignored": 1,
+      "seconds": 20.21
+    },
+    "native-activity-sql-writer-recheck.txt": {
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "seconds": 0.75
+    }
+  },
+  "build_command": "cargo build -p cmd",
+  "build_seconds": 78,
+  "source_sha256": {
+    "agents/src/memory/activity.rs": "586f4c0eb0bc90d6d9442c6a83541c9e2bc6940662e44fade4fb914865d4e933",
+    "agents/src/memory/test_activity_copy.rs": "f009ec890621d288262ec2e976999bef2bd3799c292d2e3aaeb5f85cf204f06e"
+  },
+  "cli_debug_binary_sha256": "c77c633e67a4073c159b9b883d43c4a7947e4d325b4d84230f44761fa3dc39ec",
+  "isolated_home": true,
+  "models": false,
+  "provider_keys": false,
+  "remote_databases": false,
+  "known_unfixed_failure": "First full suite failed unchanged two-writer SQL test UNIQUE(session_id,seq); isolated/full unchanged rechecks passed. No SQL/test changes. Bounded append retries investigation pending.",
+  "before_fix": "One negative regression run exposed timestamp lexical ordering and totals overflow; unchanged assertions pass after scoped native-copy correction.",
+  "not_tested": "Crash/rename failure recovery, hostile filesystem links, other operating systems, concurrent/distributed writers, CEP integration"
+}

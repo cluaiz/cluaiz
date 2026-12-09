@@ -159,6 +159,50 @@ safety is claimed. Write/rename failure injection, other operating systems and
 CEP integration are not covered. Raw `native-directory-*.txt`, source and built
 CLI hashes in `native-directory-setup.json` are in Run127 linked above.
 
+### Native activity snapshot and merge
+
+Same Run127 Windows machine/toolchain above; isolated child homes, configured
+SQLite primary and explicit source/target activity files. Native copy leaves
+database records untouched. It validates ids, organisation text, timestamps and
+day/month paths; rejects duplicate ids; merges by id while retaining target-only
+records; rewrites moved-date day files and rebuilds month/all-time totals.
+
+| Command/case | Passed | Failed | Existing ignored | Seconds |
+|---|---:|---:|---:|---:|
+| Focused corrected native activity fixtures | 3 | 0 | 0 | 0.31 |
+| First full release memory suite | 97 | 1 | 1 | 5.29 |
+| Unchanged isolated SQL two-writer recheck | 1 | 0 | 0 | 0.75 |
+| Unchanged full release memory recheck | 98 | 0 | 1 | 20.21 |
+
+Commands: `cargo test -p cluaiz-agents --lib memory::activity::copy_tests:: -- --nocapture`,
+`cargo test --release -p cluaiz-agents --lib memory::`, and the exact isolated
+`memory::backends::sql::tests::test_two_writers_on_one_database_keep_every_event_once`
+filter with `-- --exact --nocapture`. Build `cargo build -p cmd` passed1m18s.
+These are correctness runs, not a controlled time comparison.
+
+The first full suite failed the unchanged SQL concurrent-writer test: UNIQUE
+cluaiz_events.session_id,cluaiz_events.seq escaped the bounded append retries,
+then append/join unwraps failed. The classifier matches that error and the existing
+loop allows8 attempts. Exact thread interleaving was not recorded. Isolated and
+full unchanged rechecks passed. This is retained as an unfixed investigation;
+no SQL retries, assertions, scheduling or suite exclusions were changed.
+
+Initial two native fixtures passed2/0(.38s). Added negative cases then exposed
+lexical timestamp order and arithmetic overflow in one pre-fix run. The correction
+sorts parsed instants and checks whole-copy nonnegative sums before file writes;
+month/day/group sums are bounded subsets. First/last use sorted endpoints while
+original timestamp text and extra fields are kept. Unchanged new assertions now
+pass, including offsets/fractions, unchanged bytes on overflow, moved dates,
+idempotent successful merge, target-only records and corrupt input rejection.
+
+Code/writing gates and scoped stub scan passed. Independent correction review
+found no remaining P1/P2 within idle-writer scope. Clippy remains blocked by
+unchanged cep/envelope.rs67 and core/units.rs39. No model/provider/remote database
+or push. Other writers must be stopped. Partial file replacements have no rollback;
+crash/write-failure recovery, hostile filesystem links, other OS and CEP integration
+are not established. Raw `native-activity-*.txt` plus source/debug CLI hashes in
+`native-activity-setup.json` are in Run127 linked above.
+
 ## Run 126 (2026-12-09): prompt override primary storage
 
 ### A2a read callback contract

@@ -1,0 +1,1 @@
+No stub patterns found in: agents/src/memory/activity.rs agents/src/memory/test_activity_copy.rs

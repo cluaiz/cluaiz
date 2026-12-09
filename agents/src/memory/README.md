@@ -636,11 +636,25 @@ passed95, failed0, with1 existing ignored scale test (21.78s). Rerun with
 `cargo test --release -p cluaiz-agents --lib memory::`. The storage benchmark
 records the exact-byte round trip and rejected corrupt/foreign/orphan inputs.
 
+`activity::native_snapshot` and `merge_native` read and merge native activity
+independently of primary routing. Source ids must be unique, and timestamps must
+match the day/month files. Merge replaces matching ids, retains target-only
+records, and rebuilds day files plus month/all-time totals, including emptied
+days after a timestamp changes. These helpers do not write database records or
+replicas. Other writers must be stopped; file errors can leave a partial copy.
+Day order and first/last use parsed instants, preserving the original timestamp
+text. Token/time/line totals that overflow fail before files are changed.
+
+Run127 native activity checks passed3/3 (0.31s). The full release memory recheck
+passed98, failed0, with1 existing ignored scale test (20.21s). Its first run
+failed the unchanged SQL two-writer case; the benchmark keeps both outcomes.
+
 ## Pending
 
 
 | Item | Why it matters | Needs |
 |---|---|---|
+| Direct SQL two-writer test failed once in Run127 | A unique-sequence conflict escaped the existing bounded append retry loop; isolated and full rechecks passed | Investigate contention/retry behavior separately; retain the original failure and all assertions |
 | Native record copy and CEP integration | Generic named-backend copy does not include native owner files; live writers must not be assumed idle | Explicit native export/import and a copy maintenance contract before wiring |
 | Activity reads in database mode load all lines then filter by date | activity growth increases read work | move the date filter into the store query when activity grows |
 | Old vector lines of a removed or replaced model stay in the logs | they are never read (another model key) but take disk until the session is deleted | a compaction of embedding lines per model |

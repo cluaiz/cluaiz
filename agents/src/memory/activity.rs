@@ -139,6 +139,105 @@ fn totals(lines: &[Value]) -> Value {
     value
 }
 
+fn native_identity(line: &Value) -> Result<(&str, &str)> {
+    let id = line["id"].as_str().context("Activity id")?;
+    anyhow::ensure!(!id.is_empty() && id.len() <= 255, "Invalid activity id");
+    let ts = line["ts"].as_str().context("Activity timestamp")?;
+    chrono::DateTime::parse_from_rfc3339(ts)?;
+    let date = ts.get(..10).context("Activity date")?;
+    chrono::NaiveDate::parse_from_str(date, "%Y-%m-%d")?;
+    anyhow::ensure!(line["org"].is_string(), "Activity organisation");
+    Ok((id, date))
+}
+
+fn native_lines() -> Result<(Vec<Value>, Vec<PathBuf>)> {
+    let months = match std::fs::read_dir(root()) {
+        Ok(entries) => entries,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok((Vec::new(), Vec::new())),
+        Err(error) => return Err(error.into()),
+    };
+    let mut paths = Vec::new();
+    for month in months {
+        let month = month?;
+        if !month.file_type()?.is_dir() { continue; }
+        for day in std::fs::read_dir(month.path())? {
+            let day = day?;
+            if day.file_type()?.is_file() && day.path().extension().is_some_and(|extension| extension == "jsonl") { paths.push(day.path()); }
+        }
+    }
+    paths.sort();
+    let mut lines = std::collections::BTreeMap::new();
+    for path in &paths {
+        for text in std::fs::read_to_string(path)?.lines().filter(|text| !text.trim().is_empty()) {
+            let line: Value = serde_json::from_str(text)?;
+            let (id, date) = native_identity(&line)?;
+            anyhow::ensure!(path.file_stem().and_then(|name| name.to_str()) == Some(date) && path.parent().and_then(|parent| parent.file_name()).and_then(|name| name.to_str()) == date.get(..7), "Activity date does not match native file");
+            anyhow::ensure!(lines.insert(id.to_string(), line).is_none(), "Duplicate native activity id");
+        }
+    }
+    Ok((lines.into_values().collect(), paths))
+}
+
+/// Explicit native snapshot for offline copy; does not read the configured database.
+/// All other writers, including other processes, must be stopped by the caller.
+pub fn native_snapshot() -> Result<Vec<Value>> {
+    let _guard = WRITE.lock().unwrap_or_else(|error| error.into_inner());
+    Ok(native_lines()?.0)
+}
+
+fn native_totals(lines: &[Value]) -> Value {
+    let mut value = totals(lines);
+    if let (Some(first), Some(last)) = (lines.first(), lines.last()) {
+        value["first"] = first["ts"].clone();
+        value["last"] = last["ts"].clone();
+    }
+    value
+}
+
+/// Merges by activity id and rebuilds local day files/totals without routing or replicas.
+/// Requires idle writers; a later file error does not roll earlier replacements back.
+pub fn merge_native(incoming: &[Value]) -> Result<()> {
+    let _guard = WRITE.lock().unwrap_or_else(|error| error.into_inner());
+    let (existing, paths) = native_lines()?;
+    let mut lines: std::collections::BTreeMap<String, Value> = existing.into_iter().map(|line| (line["id"].as_str().unwrap_or_default().to_string(), line)).collect();
+    let mut seen = std::collections::BTreeSet::new();
+    for line in incoming {
+        let (id, _) = native_identity(line)?;
+        anyhow::ensure!(seen.insert(id), "Duplicate incoming activity id");
+        lines.insert(id.into(), line.clone());
+    }
+    let mut days: std::collections::BTreeMap<PathBuf, Vec<Value>> = paths.into_iter().map(|path| (path, Vec::new())).collect();
+    let mut months: std::collections::BTreeMap<PathBuf, Vec<Value>> = days.keys().filter_map(|path| path.parent().map(|parent| (parent.to_path_buf(), Vec::new()))).collect();
+    let mut ordered = lines.into_values().map(|line| {
+        let time = chrono::DateTime::parse_from_rfc3339(line["ts"].as_str().context("Activity timestamp")?)?;
+        Ok((time, line))
+    }).collect::<Result<Vec<_>>>()?;
+    ordered.sort_by(|a, b| a.0.cmp(&b.0).then_with(|| a.1["id"].as_str().cmp(&b.1["id"].as_str())));
+    let all: Vec<Value> = ordered.into_iter().map(|(_, line)| line).collect();
+    // Every month/day/group is a subset: bounding whole-copy sums also bounds their totals.
+    for field in ["input_tokens", "output_tokens", "ms", "added", "removed"] {
+        all.iter().try_fold(0u64, |sum, line| sum.checked_add(line[field].as_u64().unwrap_or(0)).context("Activity totals overflow"))?;
+    }
+    for line in &all {
+        let (_, date) = native_identity(line)?;
+        let month = root().join(date.get(..7).context("Activity month")?);
+        days.entry(month.join(format!("{date}.jsonl"))).or_default().push(line.clone());
+        months.entry(month).or_default().push(line.clone());
+    }
+    for (path, lines) in days {
+        std::fs::create_dir_all(path.parent().context("Activity day folder")?)?;
+        let mut body = String::new();
+        for line in lines { body.push_str(&serde_json::to_string(&line)?); body.push('\n'); }
+        let temporary = path.with_extension("jsonl.part");
+        std::fs::write(&temporary, body)?;
+        std::fs::rename(temporary, path)?;
+    }
+    for (dir, lines) in months { std::fs::create_dir_all(&dir)?; save(&dir.join("month.json"), &native_totals(&lines))?; }
+    std::fs::create_dir_all(root())?;
+    save(&root().join("overview.json"), &native_totals(&all))?;
+    Ok(())
+}
+
 pub fn day(date: &str) -> Result<Vec<Value>> {
     if let Some(lines) = database_lines()? {
         return Ok(lines.into_iter().filter(|line| line["ts"].as_str().is_some_and(|ts| ts.starts_with(date))).collect());
@@ -306,3 +405,7 @@ mod tests {
 #[cfg(test)]
 #[path = "test_activity_primary.rs"]
 mod primary_tests;
+
+#[cfg(test)]
+#[path = "test_activity_copy.rs"]
+mod copy_tests;
