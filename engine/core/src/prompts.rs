@@ -139,9 +139,15 @@ static DEFAULT_PROMPTS: Lazy<Vec<Prompt>> = Lazy::new(|| {
 
 /// Override files already read: (path, modification time) → text
 static CACHE: Lazy<Mutex<HashMap<PathBuf, (SystemTime, String)>>> = Lazy::new(|| Mutex::new(HashMap::new()));
+static WRITING: Mutex<()> = Mutex::new(());
 
 fn default_prompt(id: &str) -> Option<&'static Prompt> {
     DEFAULT_PROMPTS.iter().find(|prompt| prompt.id == id)
+}
+
+fn prompt_file(prompt: &Prompt, text: &str) -> String {
+    format!("---\nname: {}\ndescription: {}\nvariables: [{}]\n---\n{text}\n",
+        prompt.id, serde_json::to_string(&prompt.description).unwrap_or_default(), prompt.variables.join(", "))
 }
 
 /// The prompts folder of one Cluaiz home
@@ -176,6 +182,10 @@ impl Store {
     /// Every prompt, in the order of the defaults
     pub fn list(&self) -> Vec<Prompt> {
         DEFAULT_PROMPTS.iter().filter_map(|prompt| self.get(&prompt.id)).collect()
+    }
+
+    pub fn list_checked(&self) -> Result<Vec<Prompt>, String> {
+        DEFAULT_PROMPTS.iter().map(|prompt| self.get_checked(&prompt.id)?.ok_or_else(|| format!("unknown prompt {}", prompt.id))).collect()
     }
 
     /// The prompt in use: the user's file when there is one and it can be read, else the default.
@@ -242,6 +252,7 @@ impl Store {
 
     /// Replaces the prompt's text; the text it replaces goes to the history
     pub fn set(&self, id: &str, text: &str) -> Result<Prompt, String> {
+        let _write = WRITING.lock().unwrap_or_else(|error| error.into_inner());
         let default = default_prompt(id).ok_or_else(|| format!("unknown prompt {id}"))?;
         let text = text.replace("\r\n", "\n").trim_matches('\n').to_string();
         if text.trim().is_empty() {
@@ -250,34 +261,40 @@ impl Store {
         if text.chars().count() > MAX_CHARS {
             return Err(format!("the text is over {MAX_CHARS} characters"));
         }
+        let record = self.replacement(id, Some(text.clone()))?;
         std::fs::create_dir_all(&self.dir).map_err(|error| format!("{}: {error}", self.dir.display()))?;
         self.keep_in_history(id)?;
-        let file = format!(
-            "---\nname: {id}\ndescription: {}\nvariables: [{}]\n---\n{text}\n",
-            serde_json::to_string(&default.description).unwrap_or_default(),
-            default.variables.join(", ")
-        );
+        let file = prompt_file(default, &text);
         let path = self.file(id);
         std::fs::write(&path, file).map_err(|error| format!("{}: {error}", path.display()))?;
         self.forget(id);
-        self.get(id).ok_or_else(|| format!("unknown prompt {id}"))
+        self.save_override(id, &record)?;
+        self.get_checked(id)?.ok_or_else(|| format!("unknown prompt {id}"))
     }
 
     /// Goes back to the default; the user's text goes to the history
     pub fn reset(&self, id: &str) -> Result<Prompt, String> {
+        let _write = WRITING.lock().unwrap_or_else(|error| error.into_inner());
         default_prompt(id).ok_or_else(|| format!("unknown prompt {id}"))?;
+        let record = self.replacement(id, None)?;
         self.keep_in_history(id)?;
         let path = self.file(id);
         if path.exists() {
             std::fs::remove_file(&path).map_err(|error| format!("{}: {error}", path.display()))?;
         }
         self.forget(id);
-        self.get(id).ok_or_else(|| format!("unknown prompt {id}"))
+        self.save_override(id, &record)?;
+        self.get_checked(id)?.ok_or_else(|| format!("unknown prompt {id}"))
     }
 
     /// Replaced texts, newest first
     pub fn history(&self, id: &str) -> Result<Vec<HistoryEntry>, String> {
         default_prompt(id).ok_or_else(|| format!("unknown prompt {id}"))?;
+        if let Some(record) = self.load_override(id)? { return Ok(record.history); }
+        self.native_history(id)
+    }
+
+    fn native_history(&self, id: &str) -> Result<Vec<HistoryEntry>, String> {
         let mut entries: Vec<HistoryEntry> = std::fs::read_dir(self.history_dir(id))
             .map(|dir| {
                 dir.flatten()
@@ -293,10 +310,38 @@ impl Store {
         Ok(entries)
     }
 
+    fn replacement(&self, id: &str, text: Option<String>) -> Result<OverrideRecord, String> {
+        let mut record = match self.load_override(id)? {
+            Some(record) => record,
+            None => OverrideRecord { text: self.read_override(id), history: self.native_history(id)? },
+        };
+        if let Some(current) = record.text.take() {
+            let mut stamp = chrono::Utc::now().format("%Y%m%dT%H%M%S%.3fZ").to_string();
+            while record.history.iter().any(|entry| entry.replaced_at == stamp) { stamp.push('_'); }
+            record.history.insert(0, HistoryEntry { replaced_at: stamp, text: current });
+        }
+        record.text = text;
+        record.history.truncate(HISTORY_KEEP);
+        Ok(record)
+    }
+
+    fn save_override(&self, id: &str, record: &OverrideRecord) -> Result<(), String> {
+        if let Some(store) = &self.override_store {
+            store.save(self.dir.parent().ok_or("prompt home is missing")?, id, record)?;
+        }
+        Ok(())
+    }
+
     /// The user's current file, if any, into the history; only the newest entries are kept
     fn keep_in_history(&self, id: &str) -> Result<(), String> {
         let path = self.file(id);
-        let Ok(current) = std::fs::read_to_string(&path) else { return Ok(()) };
+        let current = match self.load_override(id)? {
+            Some(record) => match record.text {
+                Some(text) => prompt_file(default_prompt(id).ok_or_else(|| format!("unknown prompt {id}"))?, &text),
+                None => return Ok(()),
+            },
+            None => match std::fs::read_to_string(&path) { Ok(text) => text, Err(_) => return Ok(()) },
+        };
         let dir = self.history_dir(id);
         std::fs::create_dir_all(&dir).map_err(|error| format!("{}: {error}", dir.display()))?;
         let mut stamp = chrono::Utc::now().format("%Y%m%dT%H%M%S%.3fZ").to_string();

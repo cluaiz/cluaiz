@@ -25,5 +25,17 @@
   "no_http_server": true,
   "no_model": true,
   "clippy": "Blocked by unchanged units.rs39 manual_is_multiple_of",
-  "binary_sha256": "b6796ea421b12ab549ac318c24ca17df4a7c4883354b5cd390ce24fad5beeafb"
+  "binary_sha256": "b6796ea421b12ab549ac318c24ca17df4a7c4883354b5cd390ce24fad5beeafb",
+  "A2b": {
+    "source_base": "95315da1e4ec0eded5667c6cd30eced7dbf87483",
+    "release_core": {
+      "passed": 75,
+      "failed": 0,
+      "seconds": 0.27
+    },
+    "build_seconds": 127,
+    "binary_sha256": "94bf7cf4e8d15fa0cdb9c6176115fef25248650cf0f491ca36dc285525679a0e",
+    "front_matter_regression_before": "0 passed,1 failed; native history dropped literal front matter",
+    "database_adapter_registered": false
+  }
 }

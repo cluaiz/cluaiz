@@ -4,7 +4,7 @@
 
 | Area | Latest result | Run |
 |---|---|---|
-| Prompt override primary-read callback contract | 72 release core tests passed, including six prompt tests; database adapter pending | 126 |
+| Prompt override primary-read callback contract | 75 release core tests passed; read/write/history callback tested; database adapter pending | 126 |
 | Automation definitions, saved run state and cross-home run discovery | 3 host tests; core 73 + 1 + 6 + 20 + 20; 10 final live checks; release memory86 passed,1 existing ignored; independently reviewed | 125 |
 | Projects and facts: files plus primary SQLite, whole-operation locks | 25 workspace; 84 memory; 1 API guard; 2 depth tests passed; separate Engines remain last write wins | 124 |
 | Agent definitions in primary SQLite; native note duplicates and replica retry | 3 focused tests passed; full memory suite 83 passed, 0 failed, 1 existing ignored | 123 |
@@ -57,6 +57,32 @@ cross-home reads, unavailable real stores or storage.copy. Those are subsequent
 pieces. No auth, defaults, migration, extra queue or public API change; no push.
 
 Raw commands/output: [run126](../cloud/runs/2026-12-09-run126-prompts-primary/).
+
+### A2b write/reset/history callback
+
+Set/reset retain one mutex through the read, archive, native write and callback
+save. A primary record retains current text and the newest20 replacements;
+reset clears current text and preserves history. Reads use the primary even if
+the native file is stale. Primary load failure prevents a native mutation.
+Callback save failure is returned after a native change; this is a partial
+write, not a transaction. Strict list/history return load errors.
+
+The new literal-front-matter regression failed on the first implementation:
+native history returned `body` for `---\nname: literal\n---\nbody`. Archiving now
+reuses the normal prompt-file wrapper, preserving all user text. The exact same
+assertion passes in the final full suite. A separate negative test checks set
+and reset return callback save errors while reporting their native side effects.
+Original tests/assertions were retained.
+
+Final `cargo test --release -p cluaiz-core`:75 passed,0 failed (0.27s).
+Final `cargo build -p cmd`:PASS2m07s. Same machine and isolated setup as A2a,
+no model/database/HTTP server. Clippy still stops at unchanged units.rs39.
+Code gate PASS. Independent source recheck approved the wrapper correction and
+save-error assertions; reviewer did not execute tests. No database adapter or
+CEP wiring yet. No auth/defaults/migration/queue change and no push.
+Raw proof: `front-matter-before.txt`, `core-verified-8b.txt`,
+`build-verified-8b.txt` in run126. Superseded intermediate successful logs stay
+in ignored local backups; the failed regression is retained to explain the fix.
 
 ## Run 125 (2026-12-09): automation definitions and run state
 

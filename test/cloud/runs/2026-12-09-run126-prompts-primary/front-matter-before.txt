@@ -1,0 +1,29 @@
+   Compiling serde_json v1.0.156
+   Compiling serde v1.0.229
+   Compiling chrono v0.4.34
+   Compiling serde_yaml v0.9.34+deprecated
+   Compiling cluaiz-context v0.2.0 (<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\context)
+   Compiling cluaiz-core v0.2.0 (<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\engine\core)
+    Finished `test` profile [unoptimized] target(s) in 21.89s
+     Running unittests src\lib.rs (target\debug\deps\cluaiz_core-550d9cdca727ae7c.exe)
+
+running 1 test
+test prompts::override_tests::primary_history_keeps_literal_front_matter ... FAILED
+
+failures:
+
+---- prompts::override_tests::primary_history_keeps_literal_front_matter stdout ----
+
+thread 'prompts::override_tests::primary_history_keeps_literal_front_matter' (36420) panicked at engine\core\src\prompt_override_tests.rs:109:5:
+assertion `left == right` failed
+  left: "body"
+ right: "---\nname: literal\n---\nbody"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    prompts::override_tests::primary_history_keeps_literal_front_matter
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 74 filtered out; finished in 0.04s
+
+error: test failed, to rerun pass `-p cluaiz-core --lib`

@@ -83,14 +83,26 @@ primary read errors. A database with no override selects the embedded default,
 never a stale local override. Native selection retains handwritten files and the
 existing modification-time cache. Rendering keeps its existing logged default
 on read failure. The callback record carries optional current text and replaced
-texts together. This step adds the read contract; it does not register an agents
-adapter or route writes and history through the callback.
+texts together. Set/reset hold one operation lock across reading, archiving,
+native writes and saving the callback record. Database-selected history comes
+from that record, including texts replaced in another home. Reset clears current
+text but retains history; at most 20 replacements remain. Native files are still
+written. A callback save error is returned after the native write, so callers
+must treat it as a partial write, not a transaction. Read failure happens before
+changing the native override. Strict list/get/history preserve primary errors.
 
 On 2026-12-09, `cargo test --release -p cluaiz-core` passed 72 tests (0.08s),
 including six managed-prompt tests. `cargo build -p cmd` passed in 2m46s.
 `cargo clippy -p cluaiz-core -- -D warnings` stops at the unchanged
 `units.rs:39` manual-is-multiple-of lint. See the prompt read-hook case in
 [the storage benchmark](../../test/benchmarks/memory-and-storage.md).
+
+The write/history follow-up passed `cargo test --release -p cluaiz-core`:
+75 passed, 0 failed (0.27s); `cargo build -p cmd` passed in2m07s. Tests include
+primary history across replacements/reset, the20-entry cap, read failures before
+native mutation and callback save errors after native mutation. Literal Markdown
+front matter is preserved using the same outer file wrapper as normal writes.
+Its regression failed before the wrapper fix and passed in the final suite.
 
 `cargo test -p cluaiz-core` on 2026-11-22 (Windows 11): 59 passed (settings, thinking budget, managed prompts,
 media buffers, tool-call form, providers).
@@ -106,4 +118,4 @@ media buffers, tool-call form, providers).
 
 | Item | Why it matters | Needs |
 |---|---|---|
-| Prompt override writes/history and agents registration | Complete database prompt parity using the existing records/outbox | Follow-up pieces of parity commit 8 |
+| Prompt override agents registration | Connect the core callback to the existing records/outbox | Follow-up piece of parity commit 8 |
