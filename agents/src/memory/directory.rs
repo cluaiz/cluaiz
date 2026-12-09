@@ -27,6 +27,8 @@ use super::backends::records;
 pub const LOCAL_USER: &str = "u_owner";
 /// Days an organisation stays readable after `orgs.delete` when its settings name no other number
 pub const DEFAULT_DELETE_AFTER_DAYS: i64 = 30;
+pub const MAX_RULES_BYTES: usize = 256 * 1024;
+static ORG_FILES: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct User {
@@ -211,6 +213,35 @@ pub fn save_org(org: &Org) -> Result<()> {
     Ok(())
 }
 
+/// Organisation instructions use the same primary as organisation metadata.
+pub fn org_rules(id: &str) -> Result<String> {
+    anyhow::ensure!(valid_id(id), "not an organisation id: {id}");
+    let _write = ORG_FILES.lock().unwrap_or_else(|error| error.into_inner());
+    let text = if records::default_files_primary()? {
+        match std::fs::read_to_string(org_dir(id).join("AGENTS.md")) {
+            Ok(text) => text,
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => String::new(),
+            Err(error) => return Err(error.into()),
+        }
+    } else { records::get_for_org("org_rules", id, id)?.unwrap_or_default() };
+    anyhow::ensure!(text.len() <= MAX_RULES_BYTES, "Rules are at most 256 KiB");
+    Ok(text)
+}
+
+pub fn set_org_rules(id: &str, rules: &str) -> Result<()> {
+    anyhow::ensure!(valid_id(id), "not an organisation id: {id}");
+    anyhow::ensure!(rules.len() <= MAX_RULES_BYTES, "Rules are at most 256 KiB");
+    let _write = ORG_FILES.lock().unwrap_or_else(|error| error.into_inner());
+    org(id)?.context("Organisation not found")?;
+    records::put_native("org_rules", id, id, rules)?;
+    let dir = org_dir(id);
+    std::fs::create_dir_all(&dir)?;
+    let temporary = dir.join("AGENTS.md.part");
+    std::fs::write(&temporary, rules)?;
+    std::fs::rename(temporary, dir.join("AGENTS.md"))?;
+    Ok(())
+}
+
 /// Organisations the user owns or is a member of
 pub fn orgs_of(user: &str) -> Result<Vec<Org>> {
     let mut orgs: Vec<Org> = list_primary::<Org>("org", orgs_dir(), "org.json")?
@@ -303,12 +334,14 @@ pub fn orgs_due(now: chrono::DateTime<chrono::Utc>) -> Result<Vec<Org>> {
 /// removes its sessions first.
 pub fn remove_org(id: &str) -> Result<()> {
     anyhow::ensure!(valid_id(id), "not an organisation id: {id}");
+    let _write = ORG_FILES.lock().unwrap_or_else(|error| error.into_inner());
     for mut user in list_users()? {
         if user.active_org.as_deref() == Some(id) {
             user.active_org = None;
             save_user(&user)?;
         }
     }
+    records::delete_native("org_rules", id)?;
     let dir = org_dir(id);
     if dir.exists() {
         std::fs::remove_dir_all(&dir)?;
@@ -443,3 +476,7 @@ mod tests {
 #[cfg(test)]
 #[path = "test_directory_primary.rs"]
 mod primary_tests;
+
+#[cfg(test)]
+#[path = "test_org_rules_primary.rs"]
+mod rules_primary_tests;

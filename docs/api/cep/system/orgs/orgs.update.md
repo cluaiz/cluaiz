@@ -71,4 +71,8 @@ errors:
 
 # orgs.update
 
-Changes an organisation's name or its rules (admins only). The rules are kept as `memory/orgs/<id>/AGENTS.md` and are replaced whole.
+Changes an organisation's name or its rules (admins only). Rules are replaced
+whole in the configured primary and replicas through the existing outbox, with
+a native copy at `memory/orgs/<id>/AGENTS.md`. An empty string clears the rules.
+A save error can follow an earlier successful store write; it does not roll
+that write back. Organisation removal deletes the saved rule record too.

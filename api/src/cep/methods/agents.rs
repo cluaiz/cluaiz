@@ -100,18 +100,16 @@ fn failed(e: impl std::fmt::Display) -> CepError {
 }
 
 /// The rules sent before an agent's own: the organisation's, then the session's
-fn rules_for(session: &str) -> String {
-    let header = store_for(session).header(session).ok().flatten().unwrap_or_default();
+fn rules_for(session: &str) -> Result<String, CepError> {
+    let header = store_for(session).header(session).map_err(failed)?.unwrap_or_default();
     let org = directory::org_of(&header);
     let mut parts = Vec::new();
-    for file in [directory::org_dir(&org).join("AGENTS.md"), cluaiz_core::EnvironmentManager::current().session_dir(session).join("AGENTS.md")] {
-        if let Ok(text) = std::fs::read_to_string(file) {
-            if !text.trim().is_empty() {
-                parts.push(text.trim().to_string());
-            }
+    for text in [Some(directory::org_rules(&org).map_err(failed)?), std::fs::read_to_string(cluaiz_core::EnvironmentManager::current().session_dir(session).join("AGENTS.md")).ok()].into_iter().flatten() {
+        if !text.trim().is_empty() {
+            parts.push(text.trim().to_string());
         }
     }
-    parts.join("\n\n")
+    Ok(parts.join("\n\n"))
 }
 
 pub fn register(registry: &mut Registry<CallCtx>) {
@@ -263,7 +261,7 @@ pub(crate) async fn run(
             .filter(|m| m.role != "system")
             .map(|m| json!({ "role": m.role, "content": m.text }))
             .collect();
-        let rules = rules_for(&parent);
+        let rules = rules_for(&parent)?;
         let system = if rules.is_empty() { def.instructions.clone() } else { format!("{rules}
 
 {}", def.instructions) };
@@ -318,4 +316,8 @@ pub(crate) async fn run(
     .map_err(|_| CepError::internal("agents.run"))?;
     Ok(json!({ "name": asked_name, "session_id": id, "answer": text, "model": model, "usage": answer["usage"] }))
 }
+
+#[cfg(test)]
+#[path = "test_agent_org_rules.rs"]
+mod org_rule_tests;
 

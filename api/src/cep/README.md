@@ -3,6 +3,17 @@ description: The Engine side of CEP (JSON-RPC 2.0): method context, every Engine
 
 # CEP methods of the Engine (`api/src/cep/`)
 
+Organisation rule reads/writes and the organisation part of an agent prompt use
+`directory::org_rules` / `set_org_rules`. They use the configured primary and
+retain native files; primary failures stop prompt assembly rather than silently
+dropping the organisation's instructions. Existing member/admin checks and the
+256 KiB write limit are unchanged.
+
+Run127: the isolated agent-rule assembly test passed1/1 (0.46s). The full
+release API library passed134, failed0, with1 existing ignored test (2.65s).
+It checks DB rules precede local session instructions, foreign-org rows stay
+hidden and primary failure stops assembly. No model inference is used.
+
 `prompts.*` reads the configured record primary after agents registers the core
 override hook. List/get/history return `prompt_not_read` for primary read errors;
 they do not report successful default text or empty history for a failed database

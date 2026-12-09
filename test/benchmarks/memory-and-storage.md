@@ -4,6 +4,7 @@
 
 | Area | Latest result | Run |
 |---|---|---|
+| Organisation rules in primary SQLite and agent prompt assembly | 88 memory,134 API library passed; focused two-home and prompt-order checks passed | 127 |
 | Prompt override primary-read callback contract | 76 core,87 memory,133 API library passed; two homes sharing SQLite; CEP outage and docs checks passed | 126 |
 | Automation definitions, saved run state and cross-home run discovery | 3 host tests; core 73 + 1 + 6 + 20 + 20; 10 final live checks; release memory86 passed,1 existing ignored; independently reviewed | 125 |
 | Projects and facts: files plus primary SQLite, whole-operation locks | 25 workspace; 84 memory; 1 API guard; 2 depth tests passed; separate Engines remain last write wins | 124 |
@@ -24,6 +25,55 @@
 | Embeddings on cloud VMs: S3 (moto) store tests, Postgres and MongoDB+S3 primaries, small e2-medium with defaults, L4 GPU, kill -9 mid-queue | 60 store tests and 5 × 20 end-to-end checks, 0 failed; small machine peak RSS 110 MB; kill -9: 0 lost, 0 duplicate vectors | [104](../cloud/runs/2026-12-05-run104-embeddings-vm/SUMMARY.md) |
 
 Below: every current run of this test type, newest first, in full.
+
+## Run 127 (2026-12-09): storage copy and organisation rules
+
+### Preparatory organisation rules primary storage
+
+Source audit found `orgs.get/update` still reading/writing native AGENTS.md and
+agent prompt assembly reading that same file. Metadata already used records,
+so another database-connected home could read the organisation but miss its
+instructions. This case adds `org_rules`, id and org tag equal to the org id,
+through the existing record primary, replicas and outbox. Native copies remain.
+The existing API member/admin checks are unchanged. Reads do not fall back to a
+stale file during database outage. Rules and removal share one operation lock.
+Native missing rule means empty; other native read errors propagate. The existing
+256 KiB write limit is also checked when reading stored text.
+
+Same Windows laptop as Run126: Ryzen7 7435HS, 25,439,199,232 bytes RAM,
+RTX3050 A Laptop GPU (4,094MiB), Rust/Cargo1.94.1. Tests use process-isolated
+homes, SQLite primary/replica files and a deliberately unavailable local plugin.
+No model/provider/remote database was used; no owner home or8000 was used.
+
+| Command/case | Passed | Failed | Existing ignored | Test seconds |
+|---|---:|---:|---:|---:|
+| Focused debug `memory::directory::rules_primary_tests::` | 1 | 0 | 0 | 0.78 |
+| Focused debug `cep::methods::agents::org_rule_tests::` | 1 | 0 | 0 | 0.46 |
+| `cargo test --release -p cluaiz-agents --lib memory:: -- --nocapture` | 88 | 0 | 1 | 5.30 |
+| `cargo test --release -p cluaiz-api --lib` | 134 | 0 | 1 | 2.65 |
+
+The data fixture uses six create/edit/delete/verify/files/outage phases over
+homes A/B/C. It checks cross-home text and real replica content, empty clears,
+invalid/missing ids, oversize rejection, deletion winning over stale native
+text, no files-primary duplicate record and unchanged native bytes on failed
+primary lookup. The prompt fixture uses two homes: it checks org-before-session
+ordering without a native org file, hides a foreign-org envelope and rejects a
+failed rule primary even when the parent session header remains locally readable.
+No existing test assertion was removed or weakened. The two ignored cases remain
+the existing million-event scale and session-token persistence tests.
+
+`cargo build -p cmd` passed2m01s. Live isolated8011 OpenRPC check matched177
+methods including16 automations; no method/param metadata changed. Clippy with
+`-D warnings` reports unchanged core/units.rs39 manual_is_multiple_of,
+llama/build.rs246 cloned_ref_to_slice_refs,398 deprecated cc::Tool::env and
+cep/envelope.rs67 result_large_err. Those files match the source base; no warning
+was hidden. Independent source review found no P1/P2; reviewer ran no tests.
+
+Database/native writes remain separate steps, and a later error is returned
+without rollback. No migration, extra queue, auth/defaults/version change or
+push. Storage.copy record/native round trips are not implemented by this
+preparatory case. No actual model received these instructions in this run.
+Source base, hashes and raw commands/output: [run127](../cloud/runs/2026-12-09-run127-storage-copy/).
 
 ## Run 126 (2026-12-09): prompt override primary storage
 

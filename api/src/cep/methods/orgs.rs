@@ -4,14 +4,11 @@
 
 use super::sessions::user_of;
 use crate::cep::CallCtx;
-use cluaiz_agents::memory::directory::{self, Member, Org, OrgSettings};
+use cluaiz_agents::memory::directory::{self, Member, Org, OrgSettings, MAX_RULES_BYTES as MAX_RULES};
 use cluaiz_cep::{Call, CepError, Meta, Registry, Scope};
 use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::{json, Value};
-
-/// Largest organisation rules file
-const MAX_RULES: usize = 256 * 1024;
 
 #[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -172,7 +169,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                 blocking(move || {
                     let org = member_org(&user, &p.org_id)?;
                     let mut value = org_json(&org);
-                    value["rules"] = json!(std::fs::read_to_string(directory::org_dir(&org.id).join("AGENTS.md")).unwrap_or_default());
+                    value["rules"] = json!(directory::org_rules(&org.id).map_err(failed)?);
                     Ok(value)
                 })
                 .await
@@ -235,7 +232,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                         directory::save_org(&org).map_err(failed)?;
                     }
                     if let Some(rules) = p.rules {
-                        std::fs::write(directory::org_dir(&org.id).join("AGENTS.md"), rules).map_err(failed)?;
+                        directory::set_org_rules(&org.id, &rules).map_err(failed)?;
                     }
                     Ok(org_json(&org))
                 })

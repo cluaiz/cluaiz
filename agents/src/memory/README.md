@@ -587,6 +587,22 @@ namespaces, primary errors, native copies, real replica text and no duplicate
 files-primary records. A focused run also passed1/1 (3.23s). See the prompt case
 in [the storage benchmark](../../../test/benchmarks/memory-and-storage.md).
 
+Organisation instructions use `org_rules` records keyed and tagged by org id.
+`directory::org_rules` reads the database primary when selected; a missing row
+is empty and a failed read returns an error rather than stale native text.
+`set_org_rules` retains `orgs/<id>/AGENTS.md`, shares a lock with org removal,
+checks the organisation exists and enforces the same 256 KiB limit as CEP.
+Removal also deletes the rule record. Agent prompt assembly reads this same
+owner before the session rules. Native and database writes are separate steps;
+a later failure is returned and does not roll earlier writes back. Existing
+member/admin checks stay in the API. The backend/outbox implementation is reused.
+
+Run127 organisation-rule checks: the focused two-home SQLite test passed1/1
+(0.78s); full release memory passed88, failed0, with1 existing ignored scale
+test (5.30s). Create/edit/clear/delete, replica text, missing/invalid targets,
+oversized writes and unavailable primary are covered. Rerun the full memory
+command above; see the organisation-rule case in the storage benchmark.
+
 ## Pending
 
 

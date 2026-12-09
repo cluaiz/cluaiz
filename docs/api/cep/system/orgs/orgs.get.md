@@ -45,3 +45,7 @@ errors:
 # orgs.get
 
 Returns one organisation the caller belongs to, with its members and its rules (`AGENTS.md`). An organisation the caller is not in answers `org_not_found`, so its existence is not told.
+
+Rules come from the configured primary. Files primary reads the native
+`AGENTS.md`; database primary reads its organisation-scoped rule record. An
+absent rule is empty. A failed primary read returns an error.

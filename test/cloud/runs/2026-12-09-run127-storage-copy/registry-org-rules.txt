@@ -1,0 +1,1 @@
+PASS openrpc.json matches live rpc.discover: 177 methods, 16 automations.*
