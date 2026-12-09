@@ -3,6 +3,21 @@ description: The Engine side of CEP (JSON-RPC 2.0): method context, every Engine
 
 # CEP methods of the Engine (`api/src/cep/`)
 
+`prompts.*` reads the configured record primary after agents registers the core
+override hook. List/get/history return `prompt_not_read` for primary read errors;
+they do not report successful default text or empty history for a failed database
+read. Set/reset retain native copies and the existing record primary/replicas/
+outbox. Prompt ids on the wire stay the same; database keys include the working
+organisation of the Engine owner. These remain shared Engine instructions;
+the callback does not add per-caller prompt settings. Reset removes current
+text while preserving its bounded history.
+
+Run126: release API library tests passed133, failed0, with1 existing ignored test
+(0.41s). `cargo test --release -p cluaiz-api --test cep_prompt_storage` passed1/1
+(4.69s), using the real router and isolated subprocess home without a server
+port. It covers prompt CRUD/history, invalid input and explicit errors from all
+five methods during a primary outage. See [the storage benchmark](../../../test/benchmarks/memory-and-storage.md).
+
 Workspace scans return `project_memory_unavailable` when their fact primary
 cannot be read; `workspace.memory` also returns item-read errors rather than
 successful empty text. Remember and forget retain native Markdown copies and
