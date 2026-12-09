@@ -1,0 +1,1 @@
+WROTE <profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\docs\api\cep\openrpc.json: 177 methods, 16 automations.*

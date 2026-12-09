@@ -8342,6 +8342,13 @@
     {
       "errors": [
         {
+          "code": -32010,
+          "data": {
+            "type": "prompt_not_read"
+          },
+          "message": "The configured prompt primary could not be read"
+        },
+        {
           "code": -32004,
           "data": {
             "type": "prompt_not_found"
@@ -8405,6 +8412,13 @@
     {
       "errors": [
         {
+          "code": -32010,
+          "data": {
+            "type": "prompt_not_read"
+          },
+          "message": "The configured prompt primary could not be read"
+        },
+        {
           "code": -32004,
           "data": {
             "type": "prompt_not_found"
@@ -8464,7 +8478,15 @@
       }
     },
     {
-      "errors": [],
+      "errors": [
+        {
+          "code": -32010,
+          "data": {
+            "type": "prompt_not_read"
+          },
+          "message": "The configured prompt primary could not be read"
+        }
+      ],
       "examples": [
         {
           "name": "example",
@@ -8509,6 +8531,13 @@
     {
       "errors": [
         {
+          "code": -32010,
+          "data": {
+            "type": "prompt_not_read"
+          },
+          "message": "The configured prompt primary could not be read"
+        },
+        {
           "code": -32004,
           "data": {
             "type": "prompt_not_found"
@@ -8520,7 +8549,7 @@
           "data": {
             "type": "prompt_not_saved"
           },
-          "message": "The prompt file could not be removed"
+          "message": "The override could not be reset in its configured stores"
         }
       ],
       "examples": [
@@ -8579,6 +8608,13 @@
     {
       "errors": [
         {
+          "code": -32010,
+          "data": {
+            "type": "prompt_not_read"
+          },
+          "message": "The configured prompt primary could not be read"
+        },
+        {
           "code": -32602,
           "data": {
             "type": "invalid_params"
@@ -8597,7 +8633,7 @@
           "data": {
             "type": "prompt_not_saved"
           },
-          "message": "The prompt file could not be written"
+          "message": "The prompt could not be written to its configured stores"
         }
       ],
       "examples": [
@@ -11679,7 +11715,7 @@
           "title": "AnyValue"
         }
       },
-      "summary": "Sends what waits for replicas and outboxes, and changed users, organisations and activity, now, as a task",
+      "summary": "Sends what waits for replicas and shared event and record outboxes now, as a task",
       "x-cep": {
         "destructive": false,
         "execution": "task",
@@ -11699,14 +11735,6 @@
             "name": "result",
             "value": {
               "outboxes": {},
-              "records": [
-                {
-                  "last_error": null,
-                  "last_synced": "2026-12-03T10:05:00.000Z",
-                  "sent": 3,
-                  "store": "team-pg"
-                }
-              ],
               "replicas": [
                 {
                   "events_behind": 0,
@@ -11729,7 +11757,7 @@
           "title": "AnyValue"
         }
       },
-      "summary": "Where each replica stands, what waits in each outbox, and where users, organisations and activity stand in each database store",
+      "summary": "Where each replica stands and what waits in each shared event and record outbox",
       "x-cep": {
         "destructive": false,
         "execution": "sync",

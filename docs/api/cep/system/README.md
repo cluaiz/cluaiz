@@ -29,8 +29,8 @@
 | [`storage.set_store`](./storage/storage.set_store.md) | write | sync | Adds or changes a named session store; it is connected once before it is saved |
 | [`storage.status`](./storage/storage.status.md) | read | sync | Temporary media storage usage |
 | [`storage.switch_primary`](./storage/storage.switch_primary.md) | write | task | Copies every session to another store, checks the counts, then makes it the default primary, as a task |
-| [`storage.sync_now`](./storage/storage.sync_now.md) | write | task | Sends what waits for replicas and outboxes, and changed users, organisations and activity, now, as a task |
-| [`storage.sync_status`](./storage/storage.sync_status.md) | read | sync | Where each replica stands, what waits in each outbox, and where users, organisations and activity stand in each database store |
+| [`storage.sync_now`](./storage/storage.sync_now.md) | write | task | Sends what waits for replicas and shared event and record outboxes now, as a task |
+| [`storage.sync_status`](./storage/storage.sync_status.md) | read | sync | Where each replica stands and what waits in each shared event and record outbox |
 | [`storage.test_store`](./storage/storage.test_store.md) | read | sync | Connects to a named store and does one read |
 | [`storage.unset_store`](./storage/storage.unset_store.md) | write | sync | Removes a named session store from the settings (its data stays where it is) |
 | [`system.audit`](./system/system.audit.md) | admin | sync | The newest lines of the CEP audit log, newest first |
