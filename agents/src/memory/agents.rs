@@ -26,6 +26,9 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::path::PathBuf;
 use super::backends::records;
+use super::{EventStore, JsonlStore, SessionFilter};
+
+static AGENT_FILES: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
 /// What a session's agent is: the front matter of its `AGENT.md` and the text after it
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -100,6 +103,80 @@ fn stored(id: &str, body: &str) -> Result<AgentDef> {
     Ok(def)
 }
 
+fn write_native(id: &str, body: &str) -> Result<()> {
+    let dir = folder(id);
+    std::fs::create_dir_all(&dir)?;
+    let temp = dir.join("AGENT.md.part");
+    std::fs::write(&temp, body)?;
+    std::fs::rename(temp, dir.join("AGENT.md"))?;
+    Ok(())
+}
+
+/// Explicit native definition inventory; headers recover hashed ids, traversal finds headerless children.
+/// All other writers must be stopped, including other processes. Unrecoverable definitions fail.
+pub fn native_records() -> Result<Vec<(String, String, String)>> {
+    let _write = AGENT_FILES.lock().unwrap_or_else(|error| error.into_inner());
+    let headers: std::collections::BTreeMap<_, _> = JsonlStore::shared().list_sessions(&SessionFilter::default())?
+        .into_iter().map(|header| (folder(&header.id), header)).collect();
+    let mut pending = vec![(super::memory_root().join("sessions"), None::<(String, String)>, true)];
+    let mut rows = std::collections::BTreeMap::new();
+    while let Some((dir, inherited, root)) = pending.pop() {
+        let identity = headers.get(&dir).map(|header| (header.id.clone(), super::directory::org_of(header))).or(inherited);
+        if !root {
+            match std::fs::read_to_string(dir.join("AGENT.md")) {
+                Ok(body) => {
+                    let (id, org) = identity.as_ref().context("Native agent definition has no recoverable session id; restore its session header before copying")?;
+                    anyhow::ensure!(id.contains("/agents/") && folder(id) == dir, "Native agent folder does not match its session id");
+                    records::check("agent", id)?;
+                    stored(id, &body)?;
+                    anyhow::ensure!(rows.insert(id.clone(), (id.clone(), org.clone(), body)).is_none(), "Duplicate native agent id");
+                }
+                Err(error) if error.kind() == std::io::ErrorKind::NotFound => {},
+                Err(error) => return Err(error.into()),
+            }
+        }
+        for (base, kind) in if root { vec![(dir.clone(), "")] } else { vec![(dir.join("agents"), "agents"), (dir.join("runs"), "runs")] } {
+            let entries = match std::fs::read_dir(base) {
+                Ok(entries) => entries,
+                Err(error) if error.kind() == std::io::ErrorKind::NotFound => continue,
+                Err(error) => return Err(error.into()),
+            };
+            for entry in entries {
+                let entry = entry?;
+                if !entry.file_type()?.is_dir() { continue; }
+                let next = if root { None } else {
+                    let name = entry.file_name().into_string().map_err(|_| anyhow::anyhow!("Invalid native agent folder"))?;
+                    anyhow::ensure!(super::directory::valid_id(&name), "Invalid native agent folder");
+                    identity.as_ref().map(|(id, org)| (format!("{id}/{kind}/{name}"), org.clone()))
+                };
+                pending.push((entry.path(), next, false));
+            }
+        }
+    }
+    Ok(rows.into_values().collect())
+}
+
+/// Imports exact AGENT.md text, using native session headers for organisation checks only.
+/// Copy session headers first and stop other writers. No routing or replica writes occur.
+pub fn merge_native(id: &str, org: &str, body: &str) -> Result<()> {
+    let _write = AGENT_FILES.lock().unwrap_or_else(|error| error.into_inner());
+    records::check("agent", id)?;
+    anyhow::ensure!(id.contains("/agents/"), "Invalid native agent session id");
+    stored(id, body)?;
+    let mut parent = id;
+    loop {
+        if let Some(header) = JsonlStore::shared().header(parent)? {
+            anyhow::ensure!(super::directory::org_of(&header) == org, "Native agent organisation mismatch");
+            break;
+        }
+        let (prefix, _) = parent.rsplit_once('/').context("Copy the native parent session header before its agent definition")?;
+        let (next, kind) = prefix.rsplit_once('/').context("Copy the native parent session header before its agent definition")?;
+        anyhow::ensure!(!next.is_empty() && matches!(kind, "agents" | "runs"), "Invalid native agent parent hierarchy");
+        parent = next;
+    }
+    write_native(id, body)
+}
+
 pub fn get(session: &str, path: &str) -> Result<Option<AgentDef>> {
     anyhow::ensure!(valid_path(path), "Invalid agent path");
     let id = agent_session(session, path);
@@ -112,16 +189,13 @@ pub fn get(session: &str, path: &str) -> Result<Option<AgentDef>> {
 
 /// Saves the agent `path` of `session`; its folder is made when new
 pub fn save(session: &str, path: &str, def: &AgentDef) -> Result<()> {
+    let _write = AGENT_FILES.lock().unwrap_or_else(|error| error.into_inner());
     anyhow::ensure!(valid_path(path) && path.rsplit('/').next() == Some(def.name.as_str()), "Invalid agent name or path");
     let id = agent_session(session, path);
     let org = organisation(session)?;
     records::validate_native("agent", &id)?;
     if records::files_primary("agent", &id)? {
-        let dir = folder(&id);
-        std::fs::create_dir_all(&dir)?;
-        let temp = dir.join("AGENT.md.part");
-        std::fs::write(&temp, render(def))?;
-        std::fs::rename(&temp, dir.join("AGENT.md"))?;
+        write_native(&id, &render(def))?;
     }
     records::put_native("agent", &id, &org, &render(def))?;
     Ok(())
@@ -181,3 +255,7 @@ mod native_tests;
 #[cfg(test)]
 #[path = "test_agents_primary.rs"]
 mod primary_tests;
+
+#[cfg(test)]
+#[path = "test_agents_copy.rs"]
+mod copy_tests;

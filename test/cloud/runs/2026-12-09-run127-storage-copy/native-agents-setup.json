@@ -1,0 +1,26 @@
+{
+  "source_base": "30d7bae1679b89bc0833c478ea7b8a68a8ba45fa",
+  "case": "Native agent header+folder inventory and exact-text import; no CEP wiring",
+  "setup_reference": "setup.json",
+  "passed": 100,
+  "failed": 0,
+  "existing_ignored": 1,
+  "test_seconds": 5.54,
+  "focused_passed": 2,
+  "focused_seconds": 0.28,
+  "build_command": "cargo build -p cmd",
+  "build_seconds": 153,
+  "source_sha256": {
+    "agents/src/memory/agents.rs": "e8dbfd7302c6ba97784be6e259175de04186ce99a0fdd364f9f5ace3026df9c1",
+    "agents/src/memory/backends/records.rs": "d7105defe107e010982f97f51d5939bb875cf332e39190d19433fde113ae4a02",
+    "agents/src/memory/test_agents_copy.rs": "423632963a234a1114217e2e0305ebf5173253422d454f0b91ffa50d6ffdeff4"
+  },
+  "cli_debug_binary_sha256": "5cefbaf1eb4a07ce4d410de31be36d6d182640d7113d3840dad653abf9f930f3",
+  "isolated_home": true,
+  "models": false,
+  "remote_databases": false,
+  "provider_keys": false,
+  "before_fix": "Headerless-run ancestor lookup failed in one strengthened negative regression; unchanged assertions pass after supporting both agents and runs hierarchy.",
+  "limits": "All other writers stopped; no migration or path-layout change. Unrecoverable headerless hashed definitions error. No crash/write-failure/hostile-links/otherOS/CEP integration proof.",
+  "clippy": "Blocked unchanged cep/src/envelope.rs67 and engine/core/src/units.rs39"
+}

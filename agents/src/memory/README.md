@@ -649,6 +649,17 @@ Run127 native activity checks passed3/3 (0.31s). The full release memory recheck
 passed98, failed0, with1 existing ignored scale test (20.21s). Its first run
 failed the unchanged SQL two-writer case; the benchmark keeps both outcomes.
 
+`agents::native_records` combines native session headers with traversal of agent
+and run folders. Headers identify hashed paths; traversal also finds nested
+definitions with no child header. An AGENT.md with no recoverable logical id
+fails the inventory instead of being silently omitted. `merge_native` checks
+the native session organisation and preserves exact front matter/text. Copy
+headers first. Helpers ignore routing/replicas; all other writers must be stopped.
+
+Run127 native agent checks passed2/2 (0.28s); full release memory passed100,
+failed0, with1 existing ignored scale test (5.54s). The benchmark includes the
+headerless-run regression, hashed-header recovery and unrecoverable-id rejection.
+
 ## Pending
 
 

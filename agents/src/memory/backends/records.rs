@@ -79,7 +79,7 @@ fn rule(config: &StorageConfig, kind: &str, id: &str) -> Resolved {
     }
 }
 
-fn check(kind: &str, id: &str) -> Result<()> {
+pub(crate) fn check(kind: &str, id: &str) -> Result<()> {
     anyhow::ensure!(!kind.is_empty() && kind.len() <= 32 && kind.bytes().all(|c| c.is_ascii_lowercase() || c == b'_'), "Invalid record kind");
     anyhow::ensure!(!id.is_empty() && id.len() <= 255, "Record id must contain 1 to 255 bytes");
     Ok(())

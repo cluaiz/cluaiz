@@ -203,6 +203,41 @@ crash/write-failure recovery, hostile filesystem links, other OS and CEP integra
 are not established. Raw `native-activity-*.txt` plus source/debug CLI hashes in
 `native-activity-setup.json` are in Run127 linked above.
 
+### Native agent definition inventory and import
+
+Same Run127 Windows machine/toolchain above. Isolated child homes combine native
+session headers with agents/runs folder traversal. Four definitions cover an
+ordinary agent, a headerless nested agent, a child of a headerless run, and a
+hashed logical id with its child header. Exact AGENT.md bytes and extra front
+matter survive removal/import and repeated successful import while SQLite is
+configured as primary; the database record table remains empty.
+
+`cargo test -p cluaiz-agents --lib memory::agents::copy_tests:: -- --nocapture`
+passed2, failed0 in0.28s. `cargo test --release -p cluaiz-agents --lib memory::`
+passed100, failed0, with1 existing ignored scale test in5.54s. Build
+`cargo build -p cmd` passed2m33s. These are correctness runs, not time comparisons.
+Initial two fixtures passed2/0(.52s); the strengthened missing-run-header case
+then failed once before correction. Import ancestor lookup now traverses both
+agents and runs, checking the nearest available header first; unchanged strengthened
+assertions pass in the final focused and full suites.
+
+Successful public agents.set creates its child session header even before a run;
+lower-level save or a partial operation can lack it. A hashed definition without
+a recoverable logical id explicitly fails inventory. Foreign organisation tags,
+wrong definition names, missing parent metadata and invalid front matter also
+fail; the tested rejected imports preserve existing text. No path-format change,
+migration or fallback to generic duplicate file records was added.
+
+Code/writing gates passed; scoped stub scan found no patterns. Independent
+source/correction review found no remaining P1/P2 under the stopped-writers
+contract. Clippy remains blocked by unchanged cep/envelope.rs67 and core/units.rs39.
+The earlier Run127 SQL concurrency failure remains an open investigation even
+though this full suite passed it. No model/provider/remote database or push.
+Crash/write-failure recovery, hostile links, concurrent/distributed writers,
+other operating systems and CEP integration are outside this case. Raw
+`native-agents-*.txt` and source/debug CLI hashes in `native-agents-setup.json`
+are in Run127 linked above.
+
 ## Run 126 (2026-12-09): prompt override primary storage
 
 ### A2a read callback contract
