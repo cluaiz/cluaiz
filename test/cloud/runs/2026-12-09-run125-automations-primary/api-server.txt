@@ -1,0 +1,9 @@
+2026-12-09T02:20:54.257889Z  INFO 🛠️ Initializing Tools Engine (Registry & Governance)...
+2026-12-09T02:20:56.976514Z  INFO ⚡ NVIDIA GPU hardware acceleration verified.
+2026-12-09T02:20:58.826376Z  INFO NVIDIA CUDA + cuDNN 9 runtime libraries not installed yet; ONNX models run without CUDA until they are (run `cluaiz calibrate` to install them now)
+Starting the Cluaiz API server on http://localhost:8011 ...
+2026-12-09T02:20:58.829527Z  INFO 🔒 [Auth] Initialized local session secret at <user>\AppData\Local\Temp\cluaiz-automation-api-ek7rd0k0\session.token
+2026-12-09T02:21:00.863451Z  INFO 🧩 [Llama-Engine] Backends loaded; GPU offload available
+2026-12-09T02:21:00.988675Z  INFO 🌐 Cluaiz API Server running on http://0.0.0.0:8011
+2026-12-09T02:21:01.299875Z  INFO Automation: saved race-files at <user>\AppData\Local\Temp\cluaiz-automation-api-ek7rd0k0\workspace\automation-files\.agents\automations\race-files.json
+2026-12-09T02:21:01.846632Z  INFO Automation: saved race-db at <user>\AppData\Local\Temp\cluaiz-automation-api-ek7rd0k0\workspace\automation-db\.agents\automations\race-db.json

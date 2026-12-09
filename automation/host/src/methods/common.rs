@@ -78,6 +78,11 @@ pub fn find(store: &Store, name: &str) -> Result<AutomationFile, CepError> {
     store.find(name).map_err(|error| io("cannot read automations", error))?.ok_or_else(|| not_found(name))
 }
 
+/// The caller holds `store::lock` for the whole API mutation.
+pub fn find_inner(store: &Store, name: &str) -> Result<AutomationFile, CepError> {
+    store.find_inner(name).map_err(|error| io("cannot read automations", error))?.ok_or_else(|| not_found(name))
+}
+
 /// A path for people: the home folder as `~`
 pub fn display(path: &std::path::Path) -> String {
     let text = path.display().to_string().replace('\\', "/");

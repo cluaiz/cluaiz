@@ -4,6 +4,7 @@
 
 | Area | Latest result | Run |
 |---|---|---|
+| Automation record bridge, definitions/settings and API races | 3 host tests; 72 core tests; 6 live checks passed; remaining run-state integration pending | 125 |
 | Projects and facts: files plus primary SQLite, whole-operation locks | 25 workspace; 84 memory; 1 API guard; 2 depth tests passed; separate Engines remain last write wins | 124 |
 | Agent definitions in primary SQLite; native note duplicates and replica retry | 3 focused tests passed; full memory suite 83 passed, 0 failed, 1 existing ignored | 123 |
 | Notes in primary SQLite, replicas and interrupted mutations | 8 note tests passed; full memory suite 81 passed, 0 failed, 1 existing ignored | 122 |
@@ -22,6 +23,80 @@
 | Embeddings on cloud VMs: S3 (moto) store tests, Postgres and MongoDB+S3 primaries, small e2-medium with defaults, L4 GPU, kill -9 mid-queue | 60 store tests and 5 × 20 end-to-end checks, 0 failed; small machine peak RSS 110 MB; kill -9: 0 lost, 0 duplicate vectors | [104](../cloud/runs/2026-12-05-run104-embeddings-vm/SUMMARY.md) |
 
 Below: every current run of this test type, newest first, in full.
+
+## Run 125 (2026-12-09): automation definitions and settings
+
+This review piece connects Automation's existing RunStore to the Engine record
+layer, then uses it for definition and settings CRUD. Native project files remain;
+database-primary reads use the database and return errors rather than stale files.
+The body is the unchanged JSON/YAML text. Keys include project and working org,
+so switching org cannot overwrite or delete a hidden row with the same name.
+No new Backend, queue, migration or version-check protocol was added.
+
+Base `49c0dad5` plus uncommitted 7a/7b source. Same laptop as run 124:
+Windows 11 Home Single Language 10.0.26300, Ryzen 7 7435HS, 25,439,199,232 bytes
+physical RAM, RTX 3050 A Laptop GPU (4,094 MiB VRAM), Rust/Cargo 1.94.1. No
+model, provider key or GPU inference. The live test used a unique `CLUAIZ_HOME`,
+port 8011, existing auth defaults and only its generated local token, never printed.
+It checked the port was free and stopped only its owned Engine. Other tests used
+independent child homes and SQLite primary/replica files. No owner home or 8000.
+No live Postgres/MySQL/Mongo run.
+
+| Check | Passed | Failed | Test seconds |
+|---|---:|---:|---:|
+| Two-home record bridge | 1 | 0 | 3.7 |
+| Host tests, including definition/settings CRUD | 3 | 0 | 5.58 |
+| Existing automation core tests | 72 | 0 | 0.11 |
+| Live CEP concurrency/delete, files and SQLite | 6 | 0 | ? |
+
+Counts overlap. The host suite includes the bridge test. Builds used only
+`cargo build -p cmd`: bridge 1m 27s, definitions 1m 04s.
+Final debug executable SHA-256: `f540b0bdf98e16209f9750ea6a8c838a1178728942d88356b66115a0f2a8b20d`.
+
+Coverage: cross-home list/read/update/delete; unchanged YAML comments; alternate
+format removal; native copies retained while database reads ignore stale native
+content; settings permissions/enabled values; hidden-org filtering and org-switch
+same-name put/delete isolation; malformed names/traversal; files-primary replicas
+without duplicate generic native records; unavailable project store queues through
+the existing outbox and recovers. An unavailable directory rejects a write because
+the owning org cannot be established. The first outage fixture took down that
+directory too; it was corrected to test both cases without weakening assertions.
+
+The first source review found that individual locked methods did not protect API
+checks together. The final guard covers existence/overwrite approval, permissions,
+definition and settings writes. Enable/disable guard the full settings merge;
+delete guards its checks, file removal and state forget. Inner helpers do not
+reacquire the mutex; trigger restart awaits happen after the guard ends.
+
+`api_races.py` sends two simultaneous `overwrite:false` creates: exactly one
+succeeds and the other returns `automation_exists`. It then concurrently disables
+two trigger IDs and checks both remain disabled, and deletes the automation and
+checks the list is empty. All three cases passed once with files primary and once
+with SQLite primary. The host fixture also concurrently switches file formats.
+Fresh read-only review found no remaining P1/P2 in this reviewed scope.
+
+| Not covered by this piece | Next work |
+|---|---|
+| Previous/idempotency/trigger/dedupe state and cross-home run discovery | Remaining commit 7 work |
+| A project rename racing with a long-lived automation Store | Complete project/run scope integration; no claim here |
+| Prompt overrides | Commit 8 hook registered by agents |
+| Copying every native record kind between stores | Commit 9 and its round-trip tests |
+| Separate Engines editing the same database at once | Existing last-write-wins behavior; no CAS claim |
+
+MCP tool-list extensions return a list only: unavailable automation offers are
+logged and omitted, while direct calls and CEP return storage errors. Native and
+database/replica writes retain the previously accepted partial-failure behavior;
+there is no cross-store transaction claim. Native files remain shared project files.
+The source remains uncommitted pending the owner's Claude review of each piece.
+
+Rerun with an isolated home: `cargo test --offline -p cluaiz-automation-host --lib
+-- --nocapture` and `cargo test --offline -p cluaiz-automation --lib -- --nocapture`.
+For the live test, build with `cargo build -p cmd`, ensure 8011 is free, then run
+`python test/cloud/runs/2026-12-09-run125-automations-primary/api_races.py`.
+The script retains its own temporary home outside git and stops only its server.
+
+Raw logs, live script and setup: [run 125](../cloud/runs/2026-12-09-run125-automations-primary/).
+No raw file exceeds 1 MB. No push.
 
 ## Run 124 (2026-12-08): projects and project memory
 

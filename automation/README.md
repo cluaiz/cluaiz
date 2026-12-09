@@ -39,8 +39,8 @@ standalone folder implementation selects native files; `SessionRuns` forwards
 replicas and outbox. Project ids reuse workspace scope resolution, and reads
 filter the owner's working organisation; keys include that organisation below
 the project id so another organisation cannot overwrite or delete hidden rows.
-This hook does not create another
-Backend or queue. Native-file owners remain responsible for their file writes.
+This hook does not create another Backend or queue. Native-file owners remain
+responsible for their file writes.
 
 Automation definitions and settings now read that primary before their native
 copies. File saves, format replacement, delete and settings changes hold one
@@ -49,6 +49,15 @@ comments; a database-backed file has no invented modification timestamp. CEP and
 direct tool calls return storage errors; trigger listeners log and stop on errors.
 The existing tool-list extension returns a list only, so an unavailable source
 is logged and omitted from that list. Run-state files are the next integration step.
+Save holds the guard across overwrite/permission checks and both definition and
+settings writes. Enable/disable hold it across the whole settings read/modify/write;
+delete holds it through removal and state forget. Internal helpers do not lock again,
+and async trigger restarts happen after the guard is released.
+
+Run 125: the bridge test passed, the host suite passed 3 tests, core passed 72,
+and live CEP on isolated port 8011 passed 6 race/delete checks with files and SQLite
+primaries. These counts overlap. Setup, limits and rerun commands are recorded in
+[memory and storage](../test/benchmarks/memory-and-storage.md#run-125-2026-12-09-automation-definitions-and-settings).
 
 ## `core/src`
 

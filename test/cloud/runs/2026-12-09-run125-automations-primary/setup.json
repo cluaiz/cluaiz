@@ -1,0 +1,51 @@
+{
+  "os": "Windows 11 Home Single Language 10.0.26300",
+  "cpu": "AMD Ryzen 7 7435HS",
+  "physical_ram_bytes": 25439199232,
+  "gpu": "NVIDIA GeForce RTX 3050 A Laptop GPU",
+  "vram_mib": 4094,
+  "rustc": "1.94.1 (e408947bf 2026-03-25)",
+  "cargo": "1.94.1 (29ea6fb6a 2026-03-24)",
+  "date": "2026-12-09",
+  "base_commit": "49c0dad5bb47c769ba23e694b97dfc42ee1e9c36",
+  "source_state": "Uncommitted automation bridge and definitions/settings; run-state, prompts and storage.copy not implemented in this piece",
+  "tests": {
+    "bridge": {
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "seconds": 3.7
+    },
+    "host": {
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "seconds": 5.58
+    },
+    "core": {
+      "passed": 72,
+      "failed": 0,
+      "ignored": 0,
+      "seconds": 0.11
+    }
+  },
+  "builds": {
+    "bridge": "1m 27s",
+    "definitions": "1m 04s"
+  },
+  "build_command": "cargo build -p cmd",
+  "binary_sha256": "f540b0bdf98e16209f9750ea6a8c838a1178728942d88356b66115a0f2a8b20d",
+  "live": {
+    "port": 8011,
+    "isolated_home": true,
+    "checks": 6,
+    "passed": 6,
+    "primaries": [
+      "files",
+      "SQLite"
+    ],
+    "test_owned_server_stopped": true
+  },
+  "no_provider_keys": true,
+  "no_push": true
+}

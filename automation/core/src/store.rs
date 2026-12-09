@@ -8,6 +8,9 @@ use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
 pub(crate) static WRITING: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
+/// Hold across compound checks and writes; call only the `_inner` helpers while held.
+pub fn lock() -> std::sync::MutexGuard<'static, ()> { WRITING.lock().unwrap_or_else(|error| error.into_inner()) }
+
 /// An automation file as it is on disk
 #[derive(Debug, Clone)]
 pub struct AutomationFile {
@@ -78,12 +81,21 @@ impl Store {
     }
 
     pub fn find(&self, name: &str) -> std::io::Result<Option<AutomationFile>> {
-        Ok(self.list()?.into_iter().find(|f| f.name == name))
+        let _guard = lock();
+        self.find_inner(name)
+    }
+
+    pub fn find_inner(&self, name: &str) -> std::io::Result<Option<AutomationFile>> {
+        Ok(self.list_inner()?.into_iter().find(|f| f.name == name))
     }
 
     /// Writes the text as `<name>.<format>`; another format of the same name is removed
     pub fn save(&self, name: &str, format: Format, text: &str) -> std::io::Result<PathBuf> {
-        let _guard = WRITING.lock().unwrap_or_else(|error| error.into_inner());
+        let _guard = lock();
+        self.save_inner(name, format, text)
+    }
+
+    pub fn save_inner(&self, name: &str, format: Format, text: &str) -> std::io::Result<PathBuf> {
         if !crate::format::check::valid_name(name) { return Err(std::io::Error::other("Invalid automation name")); }
         self.paths.0.put_record(&self.project_text(), "automation", &format!("{name}{}", format.suffix()), text)?;
         let dir = self.dir();
@@ -103,7 +115,11 @@ impl Store {
     }
 
     pub fn remove(&self, file: &AutomationFile) -> std::io::Result<()> {
-        let _guard = WRITING.lock().unwrap_or_else(|error| error.into_inner());
+        let _guard = lock();
+        self.remove_inner(file)
+    }
+
+    pub fn remove_inner(&self, file: &AutomationFile) -> std::io::Result<()> {
         if !crate::format::check::valid_name(&file.name) { return Err(std::io::Error::other("Invalid automation name")); }
         for suffix in [".json", ".yaml", ".yml"] {
             self.paths.0.delete_record(&self.project_text(), "automation", &format!("{}{suffix}", file.name))?;
@@ -118,7 +134,11 @@ impl Store {
 
     /// What the user decided: `{ enabled, permissions, hash }`
     pub fn settings(&self, name: &str) -> std::io::Result<Value> {
-        let _guard = WRITING.lock().unwrap_or_else(|error| error.into_inner());
+        let _guard = lock();
+        self.settings_inner(name)
+    }
+
+    pub fn settings_inner(&self, name: &str) -> std::io::Result<Value> {
         if let Some(records) = self.paths.0.records(&self.project_text(), "automation_run")? {
             return records.into_iter().find(|(key, _)| key == &format!("{name}/settings.json")).map(|(_, body)| serde_json::from_str(&body).map_err(std::io::Error::other)).unwrap_or_else(|| Ok(json!({ "enabled": false, "permissions": null })));
         }
@@ -126,7 +146,11 @@ impl Store {
     }
 
     pub fn set_settings(&self, name: &str, settings: &Value) -> std::io::Result<()> {
-        let _guard = WRITING.lock().unwrap_or_else(|error| error.into_inner());
+        let _guard = lock();
+        self.set_settings_inner(name, settings)
+    }
+
+    pub fn set_settings_inner(&self, name: &str, settings: &Value) -> std::io::Result<()> {
         if !crate::format::check::valid_name(name) { return Err(std::io::Error::other("Invalid automation name")); }
         self.paths.0.put_record(&self.project_text(), "automation_run", &format!("{name}/settings.json"), &serde_json::to_string(settings).map_err(std::io::Error::other)?)?;
         let path = self.settings_path(name);
@@ -137,7 +161,11 @@ impl Store {
     }
 
     pub fn forget(&self, name: &str) -> std::io::Result<()> {
-        let _guard = WRITING.lock().unwrap_or_else(|error| error.into_inner());
+        let _guard = lock();
+        self.forget_inner(name)
+    }
+
+    pub fn forget_inner(&self, name: &str) -> std::io::Result<()> {
         if !crate::format::check::valid_name(name) { return Err(std::io::Error::other("Invalid automation name")); }
         if let Some(records) = self.paths.0.records(&self.project_text(), "automation_run")? {
             for (key, _) in records.into_iter().filter(|(key, _)| key.starts_with(&format!("{name}/"))) { self.paths.0.delete_record(&self.project_text(), "automation_run", &key)?; }
