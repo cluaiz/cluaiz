@@ -103,6 +103,35 @@ adapters and CEP integration remain outside this case. Source/binary hashes and
 raw output are in `record-copy-setup.json` and `record-copy-*.txt` in the Run127
 folder linked above. No push.
 
+### Native note snapshot and merge
+
+Same Run127 Windows machine/toolchain above. Two new native-note fixtures run
+in isolated child homes. SQLite is deliberately the configured primary while
+native snapshots and merges read/write their explicit files. No model, provider,
+remote database or CEP copy is used. The new methods hold their instance note
+lock; all other writers, including other processes, must be stopped by callers.
+
+The final `cargo test --release -p cluaiz-agents --lib memory::` passed93,
+failed0, with1 existing ignored scale test in5.37s. This includes both strengthened
+new fixtures. They cover deleted id2 remaining reserved, target-only id100,
+same-id content replacement, repeated merges, and next allocation n:101. Invalid
+ids, empty/invalid sequence, malformed JSON and a directory in place of a notes
+file return errors. A blocked sequence-temp write never publishes target notes.
+Earlier focused debug fixtures passed2/0 in2.47s before these final assertions
+were added. The first fixture compile used the wrong add() return shape; this was
+corrected without weakening assertions; its compiler output is retained.
+
+`cargo build -p cmd` passed1m53s. Code/writing gates passed; scoped stub scan
+found no patterns. Clippy remains blocked by unchanged cep/envelope.rs67 and
+core/units.rs39, with no suppression. Independent source and strengthened-test
+review found no P1/P2 under the idle-writer contract.
+
+Native writes now reserve the sequence before replacing notes. A later failure
+can leave the old notes and a higher reserved counter; no rollback or power-loss
+durability is claimed. Failure after reservation, other operating systems and
+caller/CEP integration were not tested. Raw `native-notes-*.txt` and source/binary
+hashes in `native-notes-setup.json` are in Run127 linked above. No push.
+
 ## Run 126 (2026-12-09): prompt override primary storage
 
 ### A2a read callback contract

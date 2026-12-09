@@ -211,6 +211,60 @@ impl NoteStore {
         &NOTES
     }
 
+    /// Reads native files explicitly, independent of the configured primary.
+    /// Copy callers must stop all other writers, including other processes.
+    pub fn native_snapshot(&self) -> anyhow::Result<(Vec<Note>, u64)> {
+        let _guard = self.lock.lock().unwrap_or_else(|error| error.into_inner());
+        self.native_snapshot_inner()
+    }
+
+    fn native_snapshot_inner(&self) -> anyhow::Result<(Vec<Note>, u64)> {
+        let read = |path: &std::path::Path| -> anyhow::Result<Option<String>> {
+            match std::fs::read_to_string(path) {
+                Ok(text) => Ok(Some(text)),
+                Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None),
+                Err(error) => Err(error.into()),
+            }
+        };
+        let text = read(&self.path)?.unwrap_or_default();
+        let notes = text.lines().filter(|line| !line.trim().is_empty())
+            .map(serde_json::from_str).collect::<Result<Vec<Note>, _>>()?;
+        let number = native_highest(&notes)?;
+        let kept = read(&self.seq_path())?.map(|text| text.trim().parse::<u64>()).transpose()?.unwrap_or(0);
+        Ok((fold(&notes), number.max(kept)))
+    }
+
+    /// Merges copied notes by id into native files without changing storage rules or replicas.
+    /// Requires idle source/target writers; partial file writes are not rolled back.
+    pub fn merge_native(&self, incoming: &[Note], highest: u64) -> anyhow::Result<()> {
+        let _guard = self.lock.lock().unwrap_or_else(|error| error.into_inner());
+        let incoming_highest = native_highest(incoming)?;
+        let (mut notes, kept) = self.native_snapshot_inner()?;
+        notes.extend_from_slice(incoming);
+        let merged = fold(&notes);
+        self.write_native(&merged, highest.max(kept).max(incoming_highest))?;
+        let (actual, sequence) = self.native_snapshot_inner()?;
+        anyhow::ensure!(actual == merged && sequence == highest.max(kept).max(incoming_highest), "Native note copy verification failed");
+        Ok(())
+    }
+
+    fn write_native(&self, notes: &[Note], highest: u64) -> anyhow::Result<()> {
+        if let Some(dir) = self.path.parent() { std::fs::create_dir_all(dir)?; }
+        let mut buffer = Vec::new();
+        for note in notes { serde_json::to_writer(&mut buffer, note)?; buffer.push(b'\n'); }
+        let temporary = self.path.with_extension("jsonl.tmp");
+        let mut file = std::fs::File::create(&temporary)?;
+        file.write_all(&buffer)?;
+        file.sync_all()?;
+        drop(file);
+        // Reserve ids first: a failure replacing notes must not make a copied id reusable.
+        let sequence = self.seq_path().with_extension("seq.tmp");
+        std::fs::write(&sequence, highest.to_string())?;
+        std::fs::rename(sequence, self.seq_path())?;
+        std::fs::rename(temporary, &self.path)?;
+        Ok(())
+    }
+
     fn read(&self) -> anyhow::Result<Vec<Note>> {
         if !records::default_files_primary()? {
             let notes = records::list("note")?.into_iter().map(|body| Ok(serde_json::from_str(&body)?)).collect::<anyhow::Result<Vec<Note>>>()?;
@@ -242,21 +296,7 @@ impl NoteStore {
         }
         for old in previous.iter().filter(|old| !notes.iter().any(|note| note.id == old.id)) { records::delete_native("note", &old.id)?; }
         if records::default_files_primary()? {
-            if let Some(dir) = self.path.parent() {
-                std::fs::create_dir_all(dir)?;
-            }
-            let mut buffer = Vec::new();
-            for note in notes.iter() {
-                serde_json::to_writer(&mut buffer, note)?;
-                buffer.push(b'\n');
-            }
-            let temporary = self.path.with_extension("jsonl.tmp");
-            let mut file = std::fs::File::create(&temporary)?;
-            file.write_all(&buffer)?;
-            file.sync_all()?;
-            drop(file);
-            std::fs::rename(&temporary, &self.path)?;
-            std::fs::write(self.seq_path(), highest.to_string())?;
+            self.write_native(notes, highest)?;
         }
         Ok(())
     }
@@ -702,3 +742,15 @@ mod tests {
 #[cfg(test)]
 #[path = "test_notes_primary.rs"]
 mod primary_tests;
+
+#[cfg(test)]
+#[path = "test_notes_copy.rs"]
+mod copy_tests;
+
+fn native_highest(notes: &[Note]) -> anyhow::Result<u64> {
+    notes.iter().try_fold(0, |highest, note| {
+        let number = note.id.strip_prefix("n:").ok_or_else(|| anyhow::anyhow!("Invalid native note id"))?.parse::<u64>()?;
+        anyhow::ensure!(number > 0 && note.id == format!("n:{number}"), "Invalid native note id");
+        Ok(highest.max(number))
+    })
+}

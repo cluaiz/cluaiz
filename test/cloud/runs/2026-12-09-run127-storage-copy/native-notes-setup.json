@@ -1,0 +1,24 @@
+{
+  "source_base": "cf9123bf463bec99e23c2d8209a62533ddb6ed80",
+  "case": "Native notes snapshot and merge independent of configured primary; no CEP wiring",
+  "setup_reference": "setup.json",
+  "command": "cargo test --release -p cluaiz-agents --lib memory::",
+  "passed": 93,
+  "failed": 0,
+  "existing_ignored": 1,
+  "test_seconds": 5.37,
+  "build_command": "cargo build -p cmd",
+  "build_seconds": 113,
+  "source_sha256": {
+    "agents/src/memory/notes.rs": "9a45eb318d56fce8425d246ee2691a1361a50d033119f847888ecf75c20c57e3",
+    "agents/src/memory/test_notes_copy.rs": "968732b4767c51ae0f499c60c8331793ae3a6592bd635c18fe537a423de6f292"
+  },
+  "binary_sha256": "3b738e9f33a4611dcc69b5d5e7ca82d0867f7d94934abf010d939f1b6eca6dc2",
+  "isolated_home": true,
+  "remote_databases": false,
+  "provider_keys": false,
+  "models": false,
+  "writer_contract": "All other writers stopped, including other processes",
+  "not_tested": "Failure replacing notes after sequence reservation; power-loss recovery; other operating systems; caller/CEP integration",
+  "first_compile": "New fixture incorrectly read add().note; corrected to actual Note return without weakening assertions."
+}

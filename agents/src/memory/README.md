@@ -613,6 +613,16 @@ distributed transaction or an atomic counter update. A failed copy can leave
 earlier target writes. The `KINDS` list names the Engine-owned record kinds.
 This primitive does not export/import native owners or wire CEP by itself.
 
+`NoteStore::native_snapshot` and `merge_native` are explicit native-file copy
+boundaries. They ignore storage routing and do not write replicas. A snapshot
+reads every note line strictly, folds repeated ids, and keeps deleted ids reserved
+through notes.seq. Merge replaces matching ids and retains target-only notes;
+the greatest source/target/note number is kept. Invalid ids, JSON, unreadable
+files or corrupt sequence values fail instead of silently dropping data. The
+whole operation holds the note lock; other processes must still be stopped.
+Native writes reserve the sequence before replacing notes, so a failed replacement
+does not make a copied id reusable. These two file changes have no rollback.
+
 ## Pending
 
 

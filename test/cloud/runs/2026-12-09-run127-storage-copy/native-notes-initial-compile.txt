@@ -1,0 +1,53 @@
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\target\debug\incremental\cluaiz_core-1n6tnpks7eq3e\s-hox55m1wd5-19lquim-working`
+
+warning: `cluaiz-core` (lib) generated 1 warning
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\target\debug\incremental\cluaiz_hw-1n7igeuhjc9iu\s-hox55sjiun-09k6pd3-working`
+
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\target\debug\incremental\cluaiz_cep-3dd35u5r99ilf\s-hovuf2sdz6-1vjkk4w-working`
+
+warning: `cluaiz-hw` (lib) generated 1 warning
+warning: `cluaiz-cep` (lib) generated 1 warning
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\target\debug\incremental\cluaiz_security-0q19vr6aes91f\s-hox55sj9zr-0yth48d-working`
+
+warning: `cluaiz-security` (lib) generated 1 warning
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\target\debug\incremental\cluaiz_models-2p37wz3oy55yk\s-hox55u845j-0fn7yud-working`
+
+warning: `cluaiz-models` (lib) generated 1 warning
+   Compiling cluaiz-agents v0.2.0 (<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\agents)
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\target\debug\incremental\cluaiz_agents-2dlji74h8kiy7\s-hox9ar4qzi-1sv26sl-working`
+
+error[E0609]: no field `note` on type `notes::Note`
+  --> agents\src\memory\test_notes_copy.rs:11:104
+   |
+11 |     let first = source.add("literal --- text", "global", None, "confirmed", false, "user", vec![], 0)?.note;
+   |                                                                                                        ^^^^ unknown field
+   |
+   = note: available fields are: `id`, `scope`, `owner`, `text`, `status` ... and 12 others
+
+error[E0609]: no field `note` on type `notes::Note`
+  --> agents\src\memory\test_notes_copy.rs:12:97
+   |
+12 |     let removed = source.add("removed", "global", None, "confirmed", false, "user", vec![], 0)?.note;
+   |                                                                                                 ^^^^ unknown field
+   |
+   = note: available fields are: `id`, `scope`, `owner`, `text`, `status` ... and 12 others
+
+error[E0609]: no field `note` on type `notes::Note`
+  --> agents\src\memory\test_notes_copy.rs:34:91
+   |
+34 |     assert_eq!(target.add("next", "global", None, "confirmed", false, "user", vec![], 0)?.note.id, "n:101");
+   |                                                                                           ^^^^ unknown field
+   |
+   = note: available fields are: `id`, `scope`, `owner`, `text`, `status` ... and 12 others
+
+error[E0609]: no field `note` on type `notes::Note`
+  --> agents\src\memory\test_notes_copy.rs:44:94
+   |
+44 |     let note = store.add("preserve", "global", None, "confirmed", false, "user", vec![], 0)?.note;
+   |                                                                                              ^^^^ unknown field
+   |
+   = note: available fields are: `id`, `scope`, `owner`, `text`, `status` ... and 12 others
+
+For more information about this error, try `rustc --explain E0609`.
+warning: `cluaiz-agents` (lib test) generated 1 warning
+error: could not compile `cluaiz-agents` (lib test) due to 4 previous errors; 1 warning emitted
