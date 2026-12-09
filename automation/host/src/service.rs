@@ -90,6 +90,12 @@ pub fn concurrency(automation: &Value) -> String {
     }
 }
 
+pub(crate) fn project_scope(project: &str) -> String {
+     cluaiz_agents::workspace::project_operation(project).ok().and_then(|operation| operation.id.clone()).unwrap_or_else(|| project.to_string())
+}
+
+fn run_group(project: &str, name: &str) -> String { format!("{}/{name}", project_scope(project)) }
+
 impl Service {
     fn automations(&self) -> std::sync::MutexGuard<'_, HashMap<String, AutomationRuns>> {
         self.automations.lock().unwrap_or_else(|e| e.into_inner())
@@ -116,12 +122,12 @@ impl Service {
 
     /// Runs going for an automation, by run id
     pub fn running(&self, project: &str, name: &str) -> Vec<String> {
-        self.automations().get(&format!("{project}/{name}")).map(|f| f.running.iter().map(|(id, _)| id.clone()).collect()).unwrap_or_default()
+        self.automations().get(&run_group(project, name)).map(|f| f.running.iter().map(|(id, _)| id.clone()).collect()).unwrap_or_default()
     }
 
     pub fn cancel_automation(&self, project: &str, name: &str) -> usize {
         let automations = self.automations();
-        let Some(runs) = automations.get(&format!("{project}/{name}")) else { return 0 };
+        let Some(runs) = automations.get(&run_group(project, name)) else { return 0 };
         runs.running.iter().for_each(|(_, cancel)| cancel.store(true, Ordering::Relaxed));
         runs.running.len()
     }

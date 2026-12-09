@@ -1,0 +1,60 @@
+warning: use of deprecated method `cc::Tool::env`: use `get_envs` instead
+   --> engine\llama\build.rs:398:26
+    |
+398 |     let inherited = msvc.env().iter().find(|(k, _)| k.eq_ignore_ascii_case("PATH")).map(|(_, v)| v.clone());
+    |                          ^^^
+    |
+    = note: `#[warn(deprecated)]` on by default
+
+warning: `llama-engine` (build script) generated 1 warning
+warning: llama-engine@0.2.0: 🔩 Found local cached llama.cpp at "<profile>\\my\\Cluaiz-workspace\\Cluaiz-Technologies\\cluaiz-keys\\engine\\llama\\llama.cpp"
+warning: llama-engine@0.2.0: 🧿 [Llama-Engine] Industrial CMake Build Complete.
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\target\debug\incremental\cluaiz_agents-0wylhl7q98vi4\s-howqkmzk7w-18b1kwf-working`
+
+warning: `cluaiz-agents` (lib) generated 1 warning
+   Compiling cluaiz-automation v0.2.0 (<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\automation\core)
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\target\debug\incremental\cluaiz_api-0tb3b4gbb8ur1\s-howqlisgiu-00wjzfx-working`
+
+warning: `cluaiz-api` (lib) generated 1 warning
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\target\debug\incremental\cluaiz_automation-2wmyp704ueg3e\s-howsh2ycib-1dhyv27-working`
+
+warning: `cluaiz-automation` (lib) generated 1 warning
+   Compiling cluaiz-automation-host v0.2.0 (<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\automation\host)
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\target\debug\incremental\cluaiz_automation_host-2g0jv6og4tuhf\s-howshdzfw7-1unf62r-working`
+
+warning: `cluaiz-automation-host` (lib test) generated 1 warning
+    Finished `test` profile [unoptimized] target(s) in 2m 28s
+     Running unittests src\lib.rs (target\debug\deps\cluaiz_automation_host-3b6870e4d6da7e94.exe)
+
+running 3 tests
+test tools::tests::confirm_follows_the_field_or_the_mode ... ok
+test records::tests::project_record_bridge_across_homes ... ok
+
+thread 'records::store_tests::automation_files_and_settings_across_homes' (27996) panicked at automation\host\src\test_store_primary.rs:38:13:
+negative: 
+running 1 test
+test records::store_tests::automation_files_and_settings_across_homes ... FAILED
+
+failures:
+
+failures:
+    records::store_tests::automation_files_and_settings_across_homes
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.39s
+
+ Error: enqueue with healthy directory and offline project store
+
+Caused by:
+    The remote session store is not reachable now; new messages wait in the outbox
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test records::store_tests::automation_files_and_settings_across_homes ... FAILED
+
+failures:
+
+failures:
+    records::store_tests::automation_files_and_settings_across_homes
+
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.43s
+
+error: test failed, to rerun pass `-p cluaiz-automation-host --lib`

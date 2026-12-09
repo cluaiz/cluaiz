@@ -32,10 +32,19 @@ fn other(error: anyhow::Error) -> std::io::Error {
     std::io::Error::other(format!("{error:#}"))
 }
 
+fn current_folder(record: &mut RunRecord, root: &std::path::Path) -> std::io::Result<()> {
+    if let Some(folder) = &record.folder {
+        let relative = std::path::Path::new(folder).strip_prefix(&record.project).map_err(|_| std::io::Error::other("Automation module folder is outside its project"))?;
+        record.folder = Some(root.join(relative).to_string_lossy().into_owned());
+    }
+    record.project = root.to_string_lossy().into_owned();
+    Ok(())
+}
+
 /// Makes the automation's session when it has none yet
 fn ensure_automation(project: &str, automation: &str) -> std::io::Result<(SessionHeader, String)> {
     let id = automation_session(project, automation);
-    let project_id = cluaiz_agents::workspace::project_id(std::path::Path::new(project)).map_err(std::io::Error::other)?;
+    let project_id = if std::path::Path::new(project).is_absolute() { cluaiz_agents::workspace::project_id(std::path::Path::new(project)).map_err(std::io::Error::other)? } else { project.to_string() };
     config::set_route(&id, Some(&project_id)).map_err(other)?;
     let store = store_for(&id);
     if let Some(header) = store.header(&id).map_err(other)? {
@@ -85,7 +94,6 @@ impl RunStore for SessionRuns {
         let guard: Box<dyn std::any::Any> = if id.is_some() { Box::new(operation) } else { drop(operation); Box::new(()) };
         Ok(cluaiz_automation::journal::ProjectFolder { id, root, guard })
     }
-
     fn records(&self, project: &str, kind: &str) -> std::io::Result<Option<Vec<(String, String)>>> { crate::records::list(project, kind) }
     fn put_record(&self, project: &str, kind: &str, name: &str, body: &str) -> std::io::Result<()> { crate::records::put(project, kind, name, body) }
     fn delete_record(&self, project: &str, kind: &str, name: &str) -> std::io::Result<()> { crate::records::delete(project, kind, name) }
@@ -99,7 +107,7 @@ impl RunStore for SessionRuns {
     }
 
     fn save(&self, record: &RunRecord) -> std::io::Result<()> {
-        let (parent, project_id) = ensure_automation(&record.project, &record.automation)?;
+        let (parent, project_id) = ensure_automation(&record.key().project, &record.automation)?;
         let id = run_session(&record.key());
         config::set_route(&id, Some(&project_id)).map_err(other)?;
         let change = HeaderChange {
@@ -108,7 +116,7 @@ impl RunStore for SessionRuns {
             kind: Some(Some("run".into())),
             parent: Some(Some(parent.id.clone())),
             automation: Some(Some(record.automation.clone())),
-            run: Some(Some(serde_json::to_value(record).unwrap_or_default())),
+            run: Some(Some({ let mut current = record.clone(); if let Some(id) = &record.project_id { let root = self.project_folder(id)?.root; current_folder(&mut current, &root)?; } serde_json::to_value(current).map_err(std::io::Error::other)? })),
             owner: Some(parent.owner.clone()),
             org_id: Some(Some(directory::org_of(&parent))),
             ..Default::default()
@@ -141,7 +149,12 @@ impl RunStore for SessionRuns {
             for header in config::record_store(&primary).map_err(other)?.list_sessions(&SessionFilter::default()).map_err(other)? {
                 if header.kind.as_deref() != Some("run") || directory::org_of(&header) != org || settings.resolve(&header.id, header.project_id.as_deref()).primary != primary { continue; }
                 if let Some(body) = header.run {
-                    let record: RunRecord = serde_json::from_value(body).map_err(std::io::Error::other)?;
+                    let mut record: RunRecord = serde_json::from_value(body).map_err(std::io::Error::other)?;
+                    let mut scoped = record.clone(); scoped.project_id = header.project_id.clone();
+                    if run_session(&scoped.key()) == header.id { record.project_id = scoped.project_id; }
+                    if let Some(id) = &record.project_id {
+                        if let Some(found) = cluaiz_agents::workspace::projects::Projects::shared().get(id).map_err(other)? { current_folder(&mut record, &found.work_dir)?; }
+                    }
                     if run_session(&record.key()) != header.id { return Err(std::io::Error::other("Stored automation run session mismatch")); }
                     config::set_route(&header.id, header.project_id.as_deref()).map_err(other)?;
                     found.insert(header.id, record);

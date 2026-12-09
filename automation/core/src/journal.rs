@@ -187,6 +187,8 @@ pub struct RunRecord {
     pub automation: String,
     /// The project folder the automation is in
     pub project: String,
+    #[serde(skip)]
+    pub project_id: Option<String>,
     pub hash: String,
     pub status: RunStatus,
     /// `{ id, kind, at }`; the whole trigger data is in the run's first event
@@ -214,7 +216,7 @@ pub struct RunRecord {
 
 impl RunRecord {
     pub fn key(&self) -> RunKey {
-        RunKey { project: self.project.clone(), automation: self.automation.clone(), run_id: self.run_id.clone() }
+        RunKey { project: self.project_id.clone().unwrap_or_else(|| self.project.clone()), automation: self.automation.clone(), run_id: self.run_id.clone() }
     }
 }
 
@@ -316,10 +318,14 @@ impl RunDir {
         &self.secrets
     }
 
+    pub fn key(&self) -> &RunKey { &self.key }
+
     pub fn save(&self, record: &RunRecord) -> std::io::Result<()> {
         let mut value = serde_json::to_value(record).unwrap_or_default();
         mask(&mut value, &self.secrets);
-        let record: RunRecord = serde_json::from_value(value).map_err(std::io::Error::other)?;
+        let mut masked: RunRecord = serde_json::from_value(value).map_err(std::io::Error::other)?;
+        masked.project_id = record.project_id.clone();
+        let record = masked;
         self.store.0.save(&record)
     }
 

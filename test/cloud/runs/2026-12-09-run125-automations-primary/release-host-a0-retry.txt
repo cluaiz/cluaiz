@@ -1,0 +1,25 @@
+warning: use of deprecated method `cc::Tool::env`: use `get_envs` instead
+   --> engine\llama\build.rs:398:26
+    |
+398 |     let inherited = msvc.env().iter().find(|(k, _)| k.eq_ignore_ascii_case("PATH")).map(|(_, v)| v.clone());
+    |                          ^^^
+    |
+    = note: `#[warn(deprecated)]` on by default
+
+warning: `llama-engine` (build script) generated 1 warning
+   Compiling llama-engine v0.2.0 (<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\engine\llama)
+warning: llama-engine@0.2.0: 🔩 Found local cached llama.cpp at "<profile>\\my\\Cluaiz-workspace\\Cluaiz-Technologies\\cluaiz-keys\\engine\\llama\\llama.cpp"
+warning: llama-engine@0.2.0: 🧿 [Llama-Engine] Industrial CMake Build Complete.
+   Compiling cluaiz-runtime v0.2.0 (<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\engine\runtime)
+   Compiling cluaiz-api v0.2.0 (<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\api)
+   Compiling cluaiz-automation-host v0.2.0 (<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\automation\host)
+    Finished `release` profile [optimized] target(s) in 24m 07s
+     Running unittests src\lib.rs (target\release\deps\cluaiz_automation_host-de2cc4c3273bc31d.exe)
+
+running 3 tests
+test tools::tests::confirm_follows_the_field_or_the_mode ... ok
+test records::tests::project_record_bridge_across_homes ... ok
+test records::store_tests::automation_files_and_settings_across_homes ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.36s
+

@@ -4,7 +4,7 @@
 
 | Area | Latest result | Run |
 |---|---|---|
-| Automation definitions, saved run state and cross-home run discovery | 3 host tests; core 73 + 1 + 6 + 20 + 20; 7 live checks passed; owner review pending | 125 |
+| Automation definitions, saved run state and cross-home run discovery | 3 host tests; core 73 + 1 + 6 + 20 + 20; 10 final live checks; release memory86 passed,1 existing ignored; independently reviewed | 125 |
 | Projects and facts: files plus primary SQLite, whole-operation locks | 25 workspace; 84 memory; 1 API guard; 2 depth tests passed; separate Engines remain last write wins | 124 |
 | Agent definitions in primary SQLite; native note duplicates and replica retry | 3 focused tests passed; full memory suite 83 passed, 0 failed, 1 existing ignored | 123 |
 | Notes in primary SQLite, replicas and interrupted mutations | 8 note tests passed; full memory suite 81 passed, 0 failed, 1 existing ignored | 122 |
@@ -34,7 +34,8 @@ The body is the unchanged JSON/YAML text. Keys include project and working org,
 so switching org cannot overwrite or delete a hidden row with the same name.
 No new Backend, queue, migration or version-check protocol was added.
 
-Base `49c0dad5` plus uncommitted 7a through 7g source. Same laptop as run 124:
+Base `49c0dad5` plus the commit7 review pieces, whose source trees and proof
+are listed in setup.json. Same laptop as run 124:
 Windows 11 Home Single Language 10.0.26300, Ryzen 7 7435HS, 25,439,199,232 bytes
 physical RAM, RTX 3050 A Laptop GPU (4,094 MiB VRAM), Rust/Cargo 1.94.1. No
 model, provider key or GPU inference. The live test used a unique `CLUAIZ_HOME`,
@@ -79,7 +80,7 @@ Fresh read-only review found no remaining P1/P2 in this reviewed scope.
 
 | Not covered by this piece | Next work |
 |---|---|
-| A project rename racing with a long-lived automation Store | Complete project/run scope integration; no claim here |
+| Restart then actual code-module execution after a project rename | Source path rebasing tested; live module/restart remains outside this run |
 | Prompt overrides | Commit 8 hook registered by agents |
 | Copying every native record kind between stores | Commit 9 and its round-trip tests |
 | Separate Engines editing the same database at once | Existing last-write-wins behavior; no CAS claim |
@@ -114,7 +115,8 @@ MCP tool-list extensions return a list only: unavailable automation offers are
 logged and omitted, while direct calls and CEP return storage errors. Native and
 database/replica writes retain the previously accepted partial-failure behavior;
 there is no cross-store transaction claim. Native files remain shared project files.
-The source remains uncommitted pending the owner's Claude review of each piece.
+The owner authorized local commits after independent review on 2026-12-09;
+Claude review now occurs only on request.
 
 Rerun with an isolated home: `cargo test --offline -p cluaiz-automation-host --lib
 -- --nocapture` and `cargo test --offline -p cluaiz-automation --lib -- --nocapture`.
@@ -124,6 +126,57 @@ The script retains its own temporary home outside git and stops only its server.
 
 Raw logs, live script and setup: [run 125](../cloud/runs/2026-12-09-run125-automations-primary/).
 No raw file exceeds 1 MB. No push.
+
+### A0: project rename during an active automation
+
+Owner authorized autonomous local commits after independent review, skipping A1
+auth work. The live fixture first reproduced native run_not_found (nested native
+headers omitted), then rename losing enabled state, previous values and history.
+A separate database fixture ordering error selected an empty primary after
+project creation; it now selects the primary first. No migration or native-data
+fallback was added.
+
+The native EventStore lists its supported agents/runs hierarchy from its own
+configured root, including named file stores. Its focused test passed 1/1 in
+0.91 seconds. Registered Automation state and run identity use the existing
+project ID; native definition operations retain the Projects lock while resolving
+the current folder. The local project file is only the physical locator, so
+outbox writes still queue while the database is unavailable. Public run project
+values remain paths. The existing header project_id retains internal identity;
+no extra queue or public RunRecord field was added.
+
+Final debug host suite: `3 passed; 0 failed`, 4.33 seconds. It retains all original
+assertions and adds a Store surviving rename, native folder uniqueness, rebased
+run module-folder location, unchanged run key and history after unlink. One new
+path assertion initially compared different Windows separator spellings; it now
+compares Path values with the same exact folder expectation.
+
+`api_rename.py` passed 3 top-level cases: a default unregistered workspace run,
+then an active-run rename with files primary and with SQLite primary. Both rename
+cases report eight true checks: first run succeeds; old folder is absent;
+definition stays enabled; second run reads previous value1 and succeeds;
+first run is listed under the current folder; own emit/completion events do not
+start another run; the other automation receives both events and succeeds twice;
+and the old folder stays absent after completion. Second output is exactly
+`{"was":1,"changed":true}`. The original race/clock suite was recorded separately;
+its script shares startup/auth/cleanup with this probe.
+
+Build command `cargo build -p cmd` passed in 1m 04s. Release core suites passed 73 + 1 + 6 + 20 + 20. Automation core clippy with
+`-D warnings` passed in 26.36 seconds. Combined host/agents clippy stopped at
+pre-existing llama build-script lints: build.rs246 cloned_ref_to_slice_refs and
+build.rs398 deprecated cc::Tool::env; both lines match base HEAD. No warning
+suppression or unrelated build-script fix was applied. Release host passed3/3 (7.36s), and final full release memory passed86, failed0,
+with1 existing ignored stress test (4.85s). Agents-only clippy additionally
+stopped at unchanged engine/core/src/units.rs39 manual_is_multiple_of. Independent source review found
+no remaining concrete P1/P2 in this A0 scope and read the passing raw rename log;
+it did not run the tests itself. No push, auth change, live remote database or
+actual code-module execution through a restart. Same laptop and isolation as
+above. Commit7 is split into independently reviewed pieces within the owner's
+150 non-test changed-line limit, counting both additions and deletions.
+
+Rerun: `python test/cloud/runs/2026-12-09-run125-automations-primary/api_rename.py`
+after `cargo build -p cmd`, with port8011 free. The script owns its isolated home
+and stops only its own Engine. Raw output is `rename-after.txt`.
 
 ## Run 124 (2026-12-08): projects and project memory
 

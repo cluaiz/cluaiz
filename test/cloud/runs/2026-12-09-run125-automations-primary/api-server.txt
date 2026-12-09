@@ -1,10 +1,54 @@
-2026-12-09T03:20:21.065385Z  INFO 🛠️ Initializing Tools Engine (Registry & Governance)...
-2026-12-09T03:20:24.547844Z  INFO ⚡ NVIDIA GPU hardware acceleration verified.
-2026-12-09T03:20:26.603492Z  INFO NVIDIA CUDA + cuDNN 9 runtime libraries not installed yet; ONNX models run without CUDA until they are (run `cluaiz calibrate` to install them now)
+2026-12-09T07:46:38.289635Z  INFO 🛠️ Initializing Tools Engine (Registry & Governance)...
+2026-12-09T07:46:45.804405Z  INFO ⚡ NVIDIA GPU hardware acceleration verified.
+2026-12-09T07:46:48.048899Z  INFO NVIDIA CUDA + cuDNN 9 runtime libraries not installed yet; ONNX models run without CUDA until they are (run `cluaiz calibrate` to install them now)
 Starting the Cluaiz API server on http://localhost:8011 ...
-2026-12-09T03:20:26.609259Z  INFO 🔒 [Auth] Initialized local session secret at <profile>\AppData\Local\Temp\cluaiz-automation-api-ih4s98s7\session.token
-2026-12-09T03:20:28.903837Z  INFO 🧩 [Llama-Engine] Backends loaded; GPU offload available
-2026-12-09T03:20:29.004697Z  INFO 🌐 Cluaiz API Server running on http://0.0.0.0:8011
-2026-12-09T03:20:29.733972Z  INFO Automation: saved race-files at <profile>\AppData\Local\Temp\cluaiz-automation-api-ih4s98s7\workspace\automation-files\.agents\automations\race-files.json
-2026-12-09T03:20:30.117994Z  INFO Automation: saved clock-recovery at <profile>\AppData\Local\Temp\cluaiz-automation-api-ih4s98s7\workspace\automation-files\.agents\automations\clock-recovery.json
-2026-12-09T03:21:00.870229Z  INFO Automation: saved race-db at <profile>\AppData\Local\Temp\cluaiz-automation-api-ih4s98s7\workspace\automation-db\.agents\automations\race-db.json
+2026-12-09T07:46:48.053872Z  INFO 🔒 [Auth] Initialized local session secret at <profile>\AppData\Local\Temp\cluaiz-automation-api-g40i7uoi\session.token
+2026-12-09T07:46:50.492935Z  INFO 🧩 [Llama-Engine] Backends loaded; GPU offload available
+2026-12-09T07:46:50.831548Z  INFO 🌐 Cluaiz API Server running on http://0.0.0.0:8011
+2026-12-09T07:46:51.587715Z  INFO Automation: saved race-files at <profile>\AppData\Local\Temp\cluaiz-automation-api-g40i7uoi\workspace\automation-files\.agents/automations\race-files.json
+2026-12-09T07:46:52.226825Z  INFO Automation: saved clock-recovery at <profile>\AppData\Local\Temp\cluaiz-automation-api-g40i7uoi\workspace\automation-files\.agents/automations\clock-recovery.json
+2026-12-09T07:47:22.977184Z  INFO Automation: saved race-db at <profile>\AppData\Local\Temp\cluaiz-automation-api-g40i7uoi\workspace\automation-db\.agents/automations\race-db.json
+2026-12-09T07:47:23.775995Z  WARN ⚠️ [Memory] Field 'id' of a 'step_started' event dropped (reserved)
+2026-12-09T07:47:23.776083Z  WARN ⚠️ [Memory] Field 'kind' of a 'step_started' event dropped (reserved)
+2026-12-09T07:47:23.795350Z  WARN ⚠️ [Memory] Field 'id' of a 'step_finished' event dropped (reserved)
+2026-12-09T07:47:23.795434Z  WARN ⚠️ [Memory] Field 'kind' of a 'step_finished' event dropped (reserved)
+2026-12-09T07:47:24.102365Z  INFO Automation: saved rename-target at <profile>\AppData\Local\Temp\cluaiz-automation-api-g40i7uoi\workspace\rename-running-files\.agents/automations\rename-target.json
+2026-12-09T07:47:24.219512Z  INFO Automation: saved rename-check at <profile>\AppData\Local\Temp\cluaiz-automation-api-g40i7uoi\workspace\rename-running-files\.agents/automations\rename-check.json
+2026-12-09T07:47:24.384435Z  WARN ⚠️ [Memory] Field 'id' of a 'step_started' event dropped (reserved)
+2026-12-09T07:47:24.384530Z  WARN ⚠️ [Memory] Field 'kind' of a 'step_started' event dropped (reserved)
+2026-12-09T07:47:24.406878Z  WARN ⚠️ [Memory] Field 'id' of a 'step_finished' event dropped (reserved)
+2026-12-09T07:47:24.407000Z  WARN ⚠️ [Memory] Field 'kind' of a 'step_finished' event dropped (reserved)
+2026-12-09T07:47:24.444140Z  WARN ⚠️ [Memory] Field 'id' of a 'step_started' event dropped (reserved)
+2026-12-09T07:47:24.444225Z  WARN ⚠️ [Memory] Field 'kind' of a 'step_started' event dropped (reserved)
+2026-12-09T07:47:32.479216Z  WARN ⚠️ [Memory] Field 'id' of a 'step_finished' event dropped (reserved)
+2026-12-09T07:47:32.479310Z  WARN ⚠️ [Memory] Field 'kind' of a 'step_finished' event dropped (reserved)
+2026-12-09T07:47:32.518627Z  WARN ⚠️ [Memory] Field 'id' of a 'step_started' event dropped (reserved)
+2026-12-09T07:47:32.518718Z  WARN ⚠️ [Memory] Field 'kind' of a 'step_started' event dropped (reserved)
+2026-12-09T07:47:32.541366Z  WARN ⚠️ [Memory] Field 'id' of a 'step_finished' event dropped (reserved)
+2026-12-09T07:47:32.541677Z  WARN ⚠️ [Memory] Field 'kind' of a 'step_finished' event dropped (reserved)
+2026-12-09T07:47:32.783481Z  INFO Automation: event_0 started run run_01975f9f9bb2 of rename-target
+2026-12-09T07:47:32.822107Z  WARN ⚠️ [Memory] Field 'id' of a 'step_started' event dropped (reserved)
+2026-12-09T07:47:32.822206Z  WARN ⚠️ [Memory] Field 'kind' of a 'step_started' event dropped (reserved)
+2026-12-09T07:47:32.840570Z  WARN ⚠️ [Memory] Field 'id' of a 'step_finished' event dropped (reserved)
+2026-12-09T07:47:32.840658Z  WARN ⚠️ [Memory] Field 'kind' of a 'step_finished' event dropped (reserved)
+2026-12-09T07:47:32.894300Z  WARN ⚠️ [Memory] Field 'id' of a 'step_started' event dropped (reserved)
+2026-12-09T07:47:32.894489Z  WARN ⚠️ [Memory] Field 'kind' of a 'step_started' event dropped (reserved)
+2026-12-09T07:47:32.916074Z  WARN ⚠️ [Memory] Field 'id' of a 'step_finished' event dropped (reserved)
+2026-12-09T07:47:32.916175Z  WARN ⚠️ [Memory] Field 'kind' of a 'step_finished' event dropped (reserved)
+2026-12-09T07:47:32.953190Z  WARN ⚠️ [Memory] Field 'id' of a 'step_started' event dropped (reserved)
+2026-12-09T07:47:32.953277Z  WARN ⚠️ [Memory] Field 'kind' of a 'step_started' event dropped (reserved)
+2026-12-09T07:47:40.987200Z  WARN ⚠️ [Memory] Field 'id' of a 'step_finished' event dropped (reserved)
+2026-12-09T07:47:40.987299Z  WARN ⚠️ [Memory] Field 'kind' of a 'step_finished' event dropped (reserved)
+2026-12-09T07:47:41.027552Z  WARN ⚠️ [Memory] Field 'id' of a 'step_started' event dropped (reserved)
+2026-12-09T07:47:41.027658Z  WARN ⚠️ [Memory] Field 'kind' of a 'step_started' event dropped (reserved)
+2026-12-09T07:47:41.051245Z  WARN ⚠️ [Memory] Field 'id' of a 'step_finished' event dropped (reserved)
+2026-12-09T07:47:41.051331Z  WARN ⚠️ [Memory] Field 'kind' of a 'step_finished' event dropped (reserved)
+2026-12-09T07:47:41.301714Z  INFO Automation: event_0 started run run_afed99f76ea8 of rename-target
+2026-12-09T07:47:41.330675Z  WARN ⚠️ [Memory] Field 'id' of a 'step_started' event dropped (reserved)
+2026-12-09T07:47:41.330781Z  WARN ⚠️ [Memory] Field 'kind' of a 'step_started' event dropped (reserved)
+2026-12-09T07:47:41.352069Z  WARN ⚠️ [Memory] Field 'id' of a 'step_finished' event dropped (reserved)
+2026-12-09T07:47:41.352154Z  WARN ⚠️ [Memory] Field 'kind' of a 'step_finished' event dropped (reserved)
+2026-12-09T07:47:42.553977Z  INFO Automation: saved rename-target at <profile>\AppData\Local\Temp\cluaiz-automation-api-g40i7uoi\workspace\rename-running-db\.agents/automations\rename-target.json
+2026-12-09T07:47:42.807061Z  INFO Automation: saved rename-check at <profile>\AppData\Local\Temp\cluaiz-automation-api-g40i7uoi\workspace\rename-running-db\.agents/automations\rename-check.json
+2026-12-09T07:47:51.518943Z  INFO Automation: event_0 started run run_d808172410f0 of rename-target
+2026-12-09T07:48:00.335921Z  INFO Automation: event_0 started run run_a03fa7dfb23c of rename-target

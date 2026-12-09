@@ -170,6 +170,7 @@ impl Triggers {
     /// Automations that start on an automation's `emit` of `name`: (project, automation, trigger id). An automation never
     /// starts on its own events, so an event cannot start the automation that sends it again and again.
     pub fn listening_for_emit(&self, name: &str, from_project: &str, from_automation: &str) -> Vec<(String, String, String)> {
+        let from_project = crate::service::project_scope(from_project);
         let active = self.active();
         let mut out = Vec::new();
         for (automation_key, automation) in active.iter() {
@@ -216,7 +217,7 @@ pub async fn sync_all(service: &Arc<Service>, startup: bool) {
 /// a disable. Old listeners stop first.
 pub async fn sync(service: &Arc<Service>, project: &str, name: &str, startup: bool) {
     let store = match service.store_at(project) { Ok(store) => store, Err(error) => { tracing::error!("Automation project unavailable: {error}"); return; } };
-    let project = store.project_text();
+    let project = store.scope_text();
     service.triggers.stop(&project, name);
     let file = match store.find(name) { Ok(Some(file)) => file, Ok(None) => return, Err(error) => { tracing::error!("Automation trigger definition unavailable: {error}"); return; } };
     let live: LiveMap = Arc::new(Mutex::new(HashMap::new()));

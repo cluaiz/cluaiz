@@ -1,0 +1,44 @@
+    Checking log v0.4.35
+    Checking windows-sys v0.61.2
+    Checking indexmap v2.14.2
+    Checking tracing-core v0.1.36
+    Checking winapi v0.3.9
+   Compiling cluaiz-core v0.2.0 (<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\engine\core)
+    Checking rustls v0.23.48
+    Checking symphonia-core v0.5.5
+    Checking pulley-interpreter v36.0.24
+    Checking regalloc2 v0.12.2
+    Checking zopfli v0.8.4
+    Checking onig v6.5.3
+    Checking nvml-wrapper v0.12.1
+    Checking wasmparser v0.236.1
+    Checking tracing v0.1.44
+    Checking time v0.3.55
+   Compiling llama-engine v0.2.0 (<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\engine\llama)
+   Compiling onnx-engine v0.2.0 (<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\engine\onnx)
+    Checking nix v0.28.0
+    Checking serde_json v1.0.156
+    Checking serde_yaml v0.9.34+deprecated
+    Checking gimli v0.32.3
+    Checking object v0.37.3
+error: use of deprecated method `cc::Tool::env`: use `get_envs` instead
+   --> engine\llama\build.rs:398:26
+    |
+398 |     let inherited = msvc.env().iter().find(|(k, _)| k.eq_ignore_ascii_case("PATH")).map(|(_, v)| v.clone());
+    |                          ^^^
+    |
+    = note: `-D deprecated` implied by `-D warnings`
+    = help: to override `-D warnings` add `#[allow(deprecated)]`
+
+error: this call to `clone` can be replaced with `std::slice::from_ref`
+   --> engine\llama\build.rs:246:36
+    |
+246 |             copy_runtime_libraries(&[dir.clone()], out, is_llvm_built)?;
+    |                                    ^^^^^^^^^^^^^^ help: try: `std::slice::from_ref(dir)`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.94.0/index.html#cloned_ref_to_slice_refs
+    = note: `-D clippy::cloned-ref-to-slice-refs` implied by `-D warnings`
+    = help: to override `-D warnings` add `#[allow(clippy::cloned_ref_to_slice_refs)]`
+
+error: could not compile `llama-engine` (build script) due to 2 previous errors
+warning: build failed, waiting for other jobs to finish...

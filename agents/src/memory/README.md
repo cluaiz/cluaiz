@@ -278,7 +278,7 @@ Details are in `backends/` under [Files](#files).
 |---|---|
 | `mod.rs` | `new_session_id()` (the only place session ids are made: `s_<yyyymmdd>_<hhmmss>_<4 random lowercase letters or digits>`; CEP `sessions.create` and the terminal agent use it), `memory_root()` (`<CLUAIZ_HOME>/memory`), `session_stem(id)` (safe folder name), `all_sessions(project)`, re-exports |
 | `store.rs` | trait `EventStore` (`append`, `sync`, `read`, `read_shared`, `read_page`, `header`, `set_header`, `list_sessions`, blobs, `delete_session`), `JsonlStore`, `ReadLog`, `Page`, `SessionHeader`, `HeaderChange`, `SessionFilter`, `DeleteReport`, `SEGMENT_BYTES` (8 MiB), `BLOB_BYTES` (8 KiB) |
-| `store_headers.rs` | Lists native headers through the supported agents/runs hierarchy, including named file roots; focused test 1/1 passed in run125 |
+| `store_headers.rs` | Lists native session headers through the supported agents/runs hierarchy, using the configured store root, including named file stores |
 | `events.rs` | `Event` (`v`, `id`, `session`, `seq`, `ts`, `kind`, `author`), `NewEvent`, `EVENT_VERSION` (1); kinds `message`, `message.edited`, `message.retracted`, `tool_call`, `tool_result`, `approval`, `context_edit` |
 | `agents.rs` | agents of a session: `AGENT.md` front matter (name, description, role, model, tools, skills, agents) and the agent's session `<session>/agents/<name>` (kind `agent`, `parent`); CEP `agents.*` in `api/src/cep/methods/agents.rs` |
 | `directory.rs` | users (`users/<id>/user.json`), organisations (`orgs/<id>/org.json`, `AGENTS.md`), a personal organisation `org_<user>` per user; `may_open` / `may_write` / `may_manage` decide access from the header (`owner`, `org_id`, `share`, `members`) and the role in the organisation (`owner`, `admin`, `member`, `viewer`: a viewer reads what is shared and writes nothing); a header without owner belongs to the local user `u_owner` |
@@ -553,7 +553,9 @@ Automation definitions use `automation` records and saved per-automation state
 uses `automation_run`, with keys `<project>/<working org>/<file>` and
 `<project>/<working org>/<automation>/<state file>`. The Automation RunStore host
 forwards them through this record layer; native owners retain project/state files.
-Run headers and events remain sessions in the existing EventStore. See
+Run headers and events remain sessions in the existing EventStore. Native header
+discovery includes nested agents and runs in the configured store root; the
+focused native-root test passed 1/1 (run 125). See
 [Automation](../../../automation/README.md) and run 125 in the benchmark record.
 
 ## Pending

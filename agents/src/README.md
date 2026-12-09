@@ -83,5 +83,7 @@ are in [`../README.md`](../README.md); folders with their own README are linked 
 |---|---|---|
 | Separate Engines editing the same project on one database | Last write wins; locks coordinate requests within one Engine only | No database version-check code in this change |
 
-`workspace::project_operation` retains the Projects lock while exposing a stable
-registered ID and this machine's current physical folder to native file owners.
+Automation project operations retain the existing Projects lock while locating the
+current physical folder and completing native I/O. Local project.json identifies
+this machine's folder; it does not replace database-primary data. A registered ID
+continues to identify the same project after its dedicated folder is renamed.

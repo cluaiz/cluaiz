@@ -225,7 +225,7 @@ pub async fn remove(ctx: CallCtx, call: Call, params: RemoveParams) -> Result<Va
     };
     owner_confirms(&call, &format!("delete the automation file {}", common::display(&file.path)))?;
     store.remove_inner(&file).map_err(|e| common::io("cannot remove the automation file", e))?;
-    service.triggers.stop(&project, &file.name);
+    service.triggers.stop(&store.scope_text(), &file.name);
     store.forget_inner(&file.name).map_err(|error| common::io("cannot remove automation state", error))?;
     let mut removed = 0;
     if !params.keep_runs.unwrap_or(false) {
@@ -234,7 +234,7 @@ pub async fn remove(ctx: CallCtx, call: Call, params: RemoveParams) -> Result<Va
             removed += 1;
         }
         if journal::list_runs(&service.paths, Some(&file.name)).map_err(|error| crate::methods::common::io("cannot read automation runs", error))?.iter().all(|r| r.project != project) {
-            crate::runs::forget_automation(&project, &file.name).map_err(|error| common::io("cannot delete automation session", error))?;
+            crate::runs::forget_automation(&store.scope_text(), &file.name).map_err(|error| common::io("cannot delete automation session", error))?;
         }
     }
     Ok(json!({ "removed": file.name, "project": common::display(&store.project), "runs_removed": removed, "runs_cancelled": cancelled }))

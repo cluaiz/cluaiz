@@ -1,0 +1,6 @@
+{"default_workspace_run": "PASS"}
+{"mode": "files", "second_status": "succeeded", "second_outputs": {"was": 1, "changed": true}}
+{"mode": "files", "rename_checks": {"running_run_succeeded": true, "old_folder_absent": true, "definition_kept": true, "next_run_previous_kept": true, "history_under_current_project": true, "own_events_do_not_restart": true, "other_trigger_runs_after_rename": true, "old_folder_absent_after_finish": true}, "first_status": "succeeded", "first_error": null}
+{"mode": "db", "second_status": "succeeded", "second_outputs": {"was": 1, "changed": true}}
+{"mode": "db", "rename_checks": {"running_run_succeeded": true, "old_folder_absent": true, "definition_kept": true, "next_run_previous_kept": true, "history_under_current_project": true, "own_events_do_not_restart": true, "other_trigger_runs_after_rename": true, "old_folder_absent_after_finish": true}, "first_status": "succeeded", "first_error": null}
+PASS: 3 live checks; only own Engine on8011 stopped; isolated home retained outside git

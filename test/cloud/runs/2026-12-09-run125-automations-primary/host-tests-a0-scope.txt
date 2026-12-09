@@ -1,0 +1,45 @@
+warning: use of deprecated method `cc::Tool::env`: use `get_envs` instead
+   --> engine\llama\build.rs:398:26
+    |
+398 |     let inherited = msvc.env().iter().find(|(k, _)| k.eq_ignore_ascii_case("PATH")).map(|(_, v)| v.clone());
+    |                          ^^^
+    |
+    = note: `#[warn(deprecated)]` on by default
+
+warning: `llama-engine` (build script) generated 1 warning
+warning: llama-engine@0.2.0: 🔩 Found local cached llama.cpp at "<profile>\\my\\Cluaiz-workspace\\Cluaiz-Technologies\\cluaiz-keys\\engine\\llama\\llama.cpp"
+warning: llama-engine@0.2.0: 🧿 [Llama-Engine] Industrial CMake Build Complete.
+   Compiling cluaiz-agents v0.2.0 (<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\agents)
+   Compiling cluaiz-automation v0.2.0 (<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\automation\core)
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\target\debug\incremental\cluaiz_automation-2wmyp704ueg3e\s-howqkmz0u4-0bfc8md-working`
+
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\target\debug\incremental\cluaiz_agents-0wylhl7q98vi4\s-howqkmzk7w-18b1kwf-working`
+
+warning: `cluaiz-automation` (lib) generated 1 warning
+   Compiling cluaiz-api v0.2.0 (<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\api)
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\target\debug\incremental\cluaiz_api-0tb3b4gbb8ur1\s-howqlisgiu-00wjzfx-working`
+
+warning: `cluaiz-agents` (lib) generated 1 warning
+warning: `cluaiz-api` (lib) generated 1 warning
+   Compiling cluaiz-automation-host v0.2.0 (<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\automation\host)
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\target\debug\incremental\cluaiz_automation_host-2g0jv6og4tuhf\s-howqnu9jxv-1544gg2-working`
+
+error[E0277]: the `?` operator can only be used in an async function that returns `Result` or `Option` (or another type that implements `FromResidual`)
+   --> automation\host\src\methods\drafting.rs:321:124
+    |
+313 |   async fn test_run(service: &Arc<service::Service>, principal: &str, automation: &Value, report: &validate::Report, sample: Option<Value>) -> (Option<String>, Value) {
+    |  ______________________________________________________________________________________________________________________________________________________________________-
+314 | |     let mut trigger = sample.unwrap_or_else(|| draft::sample_trigger(automation));
+315 | |     if let Some(map) = trigger.as_object_mut() {
+316 | |         map.entry("kind").or_insert(json!("manual"));
+...   |
+321 | |         project: service.store().await.map_err(|error| crate::methods::common::io("cannot open automation project", error))?.project_text(),
+    | |                                                                                                                            ^ cannot use the `?` operator in an async function that returns `(std::option::Option<std::string::String>, serde_json::Value)`
+...   |
+344 | |     (Some(launched.run_id), outcome)
+345 | | }
+    | |_- this function should return `Result` or `Option` to accept `?`
+
+For more information about this error, try `rustc --explain E0277`.
+warning: `cluaiz-automation-host` (lib test) generated 1 warning
+error: could not compile `cluaiz-automation-host` (lib test) due to 1 previous error; 1 warning emitted

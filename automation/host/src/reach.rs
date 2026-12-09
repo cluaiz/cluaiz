@@ -42,7 +42,7 @@ pub fn short(value: &Value) -> String {
 pub fn emit(state: &Arc<AppState>, run: &RunInfo, name: &str, data: Value, hops: u64) -> u64 {
     let from = json!({ "automation": run.automation, "project": run.project, "run_id": run.run_id });
     cluaiz_cep::events::publish(EMITTED, json!({ "name": name, "data": data, "from": from, "hops": hops }));
-    service::get(state).triggers.listening_for_emit(name, &run.project, &run.automation).len() as u64
+    service::get(state).triggers.listening_for_emit(name, run.project_id.as_deref().unwrap_or(&run.project), &run.automation).len() as u64
 }
 
 /// Engine events and automations' events, as runs see them
@@ -133,7 +133,7 @@ pub async fn hook_route(Path((run_id, token)): Path<(String, String)>, request: 
 /// A `run` step: the other automation runs with its own permissions and record; its parent points back
 pub async fn run_automation(state: &Arc<AppState>, run: &RunInfo, call: AutomationCall) -> Result<Value, AutomationError> {
     let service = service::get(state);
-    let store = service.store_at(&run.project).map_err(|error| AutomationError::new(Kind::Unavailable, error.to_string()))?;
+    let store = service.store_at(run.project_id.as_deref().unwrap_or(&run.project)).map_err(|error| AutomationError::new(Kind::Unavailable, error.to_string()))?;
     let file = store.find(&call.name).map_err(|error| AutomationError::new(Kind::Unavailable, error.to_string()))?.ok_or_else(|| AutomationError::new(Kind::NotFound, format!("there is no saved automation named {}", call.name)))?;
     let automation = file.automation.clone().map_err(|problem| AutomationError::new(Kind::InvalidInput, format!("the automation {} does not read: {}", call.name, problem.message)))?;
     let catalog = service.snapshot().await;
@@ -200,8 +200,15 @@ fn module_path(module: &str, folder: Option<&std::path::Path>) -> Result<PathBuf
 
 /// A `code` step: the module runs inside the Engine with its limits, reaching only the automation's hosts
 pub async fn code(run: &RunInfo, call: CodeCall) -> Result<Value, AutomationError> {
-    let path = module_path(&call.module, run.folder.as_deref())?;
-    let bytes = tokio::fs::read(&path).await.map_err(|e| AutomationError::new(Kind::NotFound, format!("cannot read the module {}: {e}", path.display())))?;
+    let bytes = {
+        let project = run.project_id.as_deref().map(cluaiz_agents::workspace::project_operation).transpose().map_err(|error| AutomationError::new(Kind::Unavailable, error))?;
+        let folder = match (&project, &run.folder) {
+            (Some(project), Some(folder)) => Some(project.root.join(folder.strip_prefix(&run.project).map_err(|_| AutomationError::new(Kind::Permission, "The module folder is outside its project"))?)),
+            _ => run.folder.clone(),
+        };
+        let path = module_path(&call.module, folder.as_deref())?;
+        std::fs::read(&path).map_err(|error| AutomationError::new(Kind::NotFound, format!("cannot read the module {}: {error}", path.display())))?
+    };
     let payload = serde_json::to_vec(&call.input).unwrap_or_default();
     let budget = Budget { function: call.function, memory_bytes: usize::try_from(call.memory_bytes).unwrap_or(usize::MAX), fuel: call.fuel };
     let network = NetAccess::for_hosts(call.network);

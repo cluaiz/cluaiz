@@ -89,15 +89,27 @@ an existing parent header omits it. Registered database projects also participat
 in trigger discovery. Two homes with a project primary different from the default
 passed run read/update/event read/delete in the host suite (3 passed, run 125).
 
-The existing RunStore can lend a current project folder with its host-owned
-operation guard; standalone folder stores retain their existing path behaviour.
-Native header discovery follows agents/runs below each configured store root.
+Registered projects use their stable project ID for automation state, run session
+identity, concurrency and listener keys. Public project values remain folder
+paths. Store captures the ID once; native operations resolve the current physical
+folder under the existing project lock. Shared state I/O normalizes path and ID
+callers at the same boundary. The lock is released before asynchronous work.
+An unregistered workspace keeps its path identity.
 
-Store construction captures a registered ID and returns project lookup errors.
-Definition read/write/delete resolve the current folder under the same project
-operation guard. Settings and shared state normalize path and ID callers once.
-Local project files locate folders only; data still reads its configured primary.
-Native queued writes do not need to read project metadata from an offline store.
+Run session headers already carry project_id. The internal RunRecord identity is
+restored from that header and preserved through secret masking without adding a
+public result field. A renamed record rebases its project and module folder
+together. Unlink leaves completed run history discoverable. Event self-checks use
+the saved run identity instead of resolving a vanished launch path.
+
+Run 125 A0: host tests passed 3/3 in 4.33 seconds, including a Store retained over
+rename, module-folder rebasing and history after unlink. A live default-workspace
+run and files/SQLite rename cases passed. Each rename case waits during a real
+run and checks eight conditions: completion, enabled definition, previous values,
+current-project history, self-event suppression, a second automation's event
+runs, and absence of the old folder before and after completion. Final combined live suite passed10 cases; final build
+passed in 1m57s. Release core passed73+1+6+20+20, host3/3 (7.36s);
+full release memory passed86,0 failed,1 existing ignored (4.85s). Exact commands and limits remain in the benchmark record.
 
 ## `core/src`
 
@@ -230,6 +242,6 @@ The "Not built yet" list above is the Pending list of this layer, and:
 
 | Item | Seen | Next step |
 |---|---|---|
-| A project rename racing a long-lived automation Store | Not covered by run 125 | Test active listeners and resolve the current folder before claiming rename safety |
+| Restart followed by executing an actual code module after project rename | Source rebasing and retained-Store tests cover its paths; no live module execution | Run a module fixture through restart |
 | Cross-store partial writes | Primary or step side effects can precede a later error | Keep errors visible; no cross-store transaction claim |
 | A chat that calls an automation whose `ask` step loads the chat model with other settings gets "Model/configuration changed before execution; retry" on its next step | live, 2026-11-21: "Please write the weekly report" with an automation `weekly-report` (one `ask` step) | the automation's `ask` should run with the chat's loaded settings, or the chat should reload instead of failing |

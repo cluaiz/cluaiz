@@ -11,6 +11,7 @@ use serde_json::Value;
 pub struct RunInfo {
     pub automation: String,
     pub project: String,
+    pub project_id: Option<String>,
     pub run_id: String,
     /// The automation's `permissions` (as confirmed by the user)
     pub permissions: Value,

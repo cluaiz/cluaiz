@@ -4,7 +4,7 @@ import concurrent.futures, hashlib, json, os, pathlib, socket, subprocess, tempf
 REPO = pathlib.Path(__file__).resolve().parents[4]
 OUT = pathlib.Path(__file__).resolve().parent
 
-def main():
+def main(extra=None, races=True):
     probe = socket.socket()
     try: probe.bind(('127.0.0.1',8011))
     finally: probe.close()
@@ -30,7 +30,8 @@ def main():
                 reply=call(method,**params)
                 assert 'error' not in reply,(method,reply)
                 return reply['result']
-            for mode in ['files','db']:
+            count=7 if races else 0
+            for mode in (['files','db'] if races else []):
                 project=result('projects.create',name='Automation '+mode)
                 folder=project.get('work_dir') or project.get('folder')
                 assert folder,project
@@ -62,7 +63,7 @@ def main():
                 if mode=='files':
                     clock={'automation':'cluaiz.automation/1','name':'clock-recovery','on':[{'id':'tick','every':'1m'}],'steps':[{'set':{'ok':True}}]}
                     result('automations.save',automation=clock,enable=False)
-                    project_text=str(pathlib.Path(folder).expanduser()).replace('\\','/').rstrip('/').lower()
+                    project_text=project['id'].lower()
                     key=hashlib.sha256(project_text.encode()).hexdigest()[:8]
                     state=home/'memory/sessions'/('auto_'+key+'_clock-recovery')/'state/triggers.json'
                     state.mkdir(parents=True)
@@ -82,10 +83,11 @@ def main():
                     print(json.dumps(dict(clock_state_recovery='PASS',seconds=round(time.monotonic()-started,2))),flush=True)
                 if mode=='db':result('storage.set_rule',level='default',rule={'primary':'files'})
                 print(json.dumps(dict(mode=mode,duplicate_create='PASS',both_trigger_disables='PASS',delete='PASS')),flush=True)
+            if extra: count += extra(call,result,home)
         finally:
             process.terminate()
             try:process.wait(timeout=20)
             except subprocess.TimeoutExpired:process.kill();process.wait(timeout=10)
-    print('PASS: 7 live checks; only own Engine on8011 stopped; isolated home retained outside git',flush=True)
+    print(f'PASS: {count} live checks; only own Engine on8011 stopped; isolated home retained outside git',flush=True)
 
 if __name__=='__main__':main()

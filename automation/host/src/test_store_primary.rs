@@ -88,7 +88,8 @@ fn automation_files_and_settings_across_homes() -> Result<()> {
     let now = chrono::Utc::now();
     use cluaiz_automation::journal::{RunStore, RunRecord, RunStatus};
     let runs = crate::runs::SessionRuns;
-let record: RunRecord = serde_json::from_value(json!({"run_id":"run_shared","automation":"news","project":project,"hash":"fixture","status":"queued","trigger":{},"inputs":{},"outputs":null,"error":null,"waiting_for":null,"created_at":now.to_rfc3339(),"started_at":null,"finished_at":null,"running_ms":0,"steps_done":0,"task_id":null,"parent":null,"rerun_of":null,"dry_run":false}))?;
+let mut record: RunRecord = serde_json::from_value(json!({"run_id":"run_shared","automation":"news","project":project,"hash":"fixture","status":"queued","trigger":{},"inputs":{},"outputs":null,"error":null,"waiting_for":null,"created_at":now.to_rfc3339(),"started_at":null,"finished_at":null,"running_ms":0,"steps_done":0,"task_id":null,"parent":null,"rerun_of":null,"dry_run":false}))?;
+    record.project_id = Some(found.project.id.clone());
     match phase.as_deref() {
         Some("create") => {
             let parent = crate::runs::automation_session(&project, "news");
@@ -332,6 +333,23 @@ let record: RunRecord = serde_json::from_value(json!({"run_id":"run_shared","aut
             store.forget("news")?;
             assert!(store.list()?.is_empty());
             assert!(state::previous(&store.paths, &store.project_text(), "news")?.is_empty());
+            store.save("news", Format::Yaml, original)?;
+            store.set_settings("news", &json!({"enabled":true}))?;
+            record.folder = Some(store.dir().to_string_lossy().into_owned());
+            runs.save(&record)?;
+            let renamed = projects.update(&found.project.id, found.project.revision, Some("Renamed automation"), None)?;
+            store.save("news", Format::Json, changed)?;
+            assert!(!found.work_dir.exists());
+            assert!(renamed.work_dir.join(".agents/automations/news.json").is_file());
+            assert_eq!(store.find("news")?.context("renamed definition")?.text, changed);
+            assert_eq!(store.settings("news")?["enabled"], true);
+            runs.save(&record)?;
+            let kept = runs.list()?.into_iter().find(|item| item.run_id == record.run_id).context("renamed run")?;
+            assert_eq!(kept.project, renamed.work_dir.to_string_lossy());
+            assert_eq!(kept.folder.as_deref().map(std::path::Path::new), Some(renamed.work_dir.join(".agents").join("automations").as_path()));
+            assert_eq!(kept.key(), record.key());
+            projects.remove(&found.project.id)?;
+            assert!(runs.list()?.iter().any(|item| item.run_id == record.run_id));
         }
         _ => anyhow::bail!("Unknown phase"),
     }

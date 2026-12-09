@@ -120,7 +120,7 @@ pub fn summary(service: &Service, store: &Store, file: &AutomationFile, warnings
         Ok(automation) => {
             out["description"] = automation.get("description").cloned().unwrap_or(Value::Null);
             let enabled = out["enabled"].as_bool().unwrap_or(false);
-            out["triggers"] = json!(service.triggers.statuses(&service.paths, &store.project_text(), automation, enabled).map_err(|error| io("cannot read trigger state", error))?);
+            out["triggers"] = json!(service.triggers.statuses(&service.paths, &store.scope_text(), automation, enabled).map_err(|error| io("cannot read trigger state", error))?);
             out["hash"] = json!(cluaiz_automation::validate::hash(automation));
             out["tags"] = automation.get("meta").and_then(|m| m.get("tags")).cloned().unwrap_or(json!([]));
             out["warnings"] = json!(warnings);

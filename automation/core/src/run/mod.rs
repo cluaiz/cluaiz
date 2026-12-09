@@ -240,10 +240,12 @@ impl Runner {
             map.entry("kind").or_insert(json!("manual"));
             map.entry("at").or_insert_with(|| json!(journal::now_text()));
         }
+        let project = self.paths.0.project_folder(&request.project).map_err(state::unavailable)?;
         let record = RunRecord {
+            project_id: project.id.clone(),
             run_id: request.run_id.clone(),
             automation: automation_name,
-            project: request.project.clone(),
+            project: project.root.to_string_lossy().into_owned(),
             hash: crate::validate::hash(&request.automation),
             status: RunStatus::Queued,
             trigger: trigger_summary(&trigger),
@@ -263,6 +265,7 @@ impl Runner {
             attempt: 0,
             folder: request.folder.as_ref().map(|d| d.display().to_string()),
         };
+        drop(project);
         let dir = RunDir::create(&self.paths, &record, &request.automation, &trigger).map_err(|e| AutomationError::new(Kind::Unavailable, format!("cannot write the run: {e}")))?;
         Ok(Created { dir, record, request: RunRequest { trigger, ..request }, resume: None, copy: false })
     }
@@ -324,7 +327,7 @@ impl Runner {
         let hook_token = journal::hook_token(&dir.dir);
         let webhook_url = self.host.webhook_url(&record.run_id, &hook_token);
         let run_value = json!({ "id": record.run_id, "automation": record.automation, "started_at": record.started_at, "attempt": record.attempt, "webhook_url": webhook_url });
-        let previous = state::previous(&self.paths, &record.project, &record.automation).map_err(state::unavailable);
+        let previous = state::previous(&self.paths, &record.key().project, &record.automation).map_err(state::unavailable);
         let (done, unfinished, waits) = match &resume {
             Some(journal) => (journal.finished_by_key(), journal.unfinished.iter().map(|step| journal::record_key(&step.place, &step.item)).collect(), journal.waiting.clone()),
             None => (HashMap::new(), HashSet::new(), HashMap::new()),
@@ -333,7 +336,7 @@ impl Runner {
             // Steps that finished before the restart are counted once, whether or not run.json saw them
             record.steps_done = done.len() as u64;
         }
-        let info = RunInfo { automation: record.automation.clone(), project: record.project.clone(), run_id: record.run_id.clone(), permissions: request.permissions.clone(), folder: request.folder.clone() };
+        let info = RunInfo { project_id: record.project_id.clone(), automation: record.automation.clone(), project: record.project.clone(), run_id: record.run_id.clone(), permissions: request.permissions.clone(), folder: request.folder.clone() };
         let ctx = Context::new(Value::Null, request.trigger.clone(), run_value, zone, previous.as_ref().cloned().unwrap_or_default(), self.paths.root());
         let shared = Shared {
             dir,
@@ -375,7 +378,9 @@ impl Runner {
         // What the run's task returns is masked like its files
         let mut value = serde_json::to_value(&record).unwrap_or_default();
         journal::mask(&mut value, st.run.dir.secrets());
-        serde_json::from_value(value).unwrap_or(record)
+        let mut masked = serde_json::from_value::<RunRecord>(value).unwrap_or_else(|_| record.clone());
+        masked.project_id = record.project_id;
+        masked
     }
 
     async fn finish(&self, st: &mut RunState, automation: &Value, outcome: Result<Value, Stop>) {
@@ -405,7 +410,7 @@ impl Runner {
             }
         };
         if status == RunStatus::Succeeded && !st.run.dry_run {
-            if let Err(failure) = state::keep_previous(&self.paths, &st.info.project, &st.info.automation, &st.ctx.watched) { status = RunStatus::Failed; error = Some(state::unavailable(failure)); }
+            if let Err(failure) = state::keep_previous(&self.paths, &st.run.dir.key().project, &st.info.automation, &st.ctx.watched) { status = RunStatus::Failed; error = Some(state::unavailable(failure)); }
         }
         let running_ms = st.run.clock.running_ms();
         st.update(|r| {
