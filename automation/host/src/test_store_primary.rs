@@ -4,6 +4,7 @@ use cluaiz_agents::{
     memory::backends::{config, config::StorageConfig},
     workspace::projects::Projects,
 };
+use cluaiz_automation::run::state;
 use cluaiz_automation::{format::Format, journal::Paths, store::Store};
 use serde_json::{json, Value};
 use std::{path::PathBuf, sync::Arc};
@@ -84,6 +85,19 @@ fn automation_files_and_settings_across_homes() -> Result<()> {
                 "news",
                 &json!({"enabled":true,"permissions":{"methods":["fs.read"]}}),
             )?;
+            state::keep_previous(
+                &store.paths,
+                &store.project_text(),
+                "news",
+                &[("value".into(), json!(1))],
+            )?;
+            state::keep_idempotent(
+                &store.paths,
+                &store.project_text(),
+                "news",
+                "step-key",
+                &json!({"value":1}),
+            )?;
         }
         Some("edit") => {
             assert!(!store.dir().join("news.yaml").exists());
@@ -92,6 +106,27 @@ fn automation_files_and_settings_across_homes() -> Result<()> {
                 original
             );
             assert_eq!(store.settings("news")?["enabled"], true);
+            assert_eq!(
+                state::previous(&store.paths, &store.project_text(), "news")?["value"],
+                1
+            );
+            assert_eq!(
+                state::idempotent_output(&store.paths, &store.project_text(), "news", "step-key")?,
+                Some(json!({"value":1}))
+            );
+            state::keep_previous(
+                &store.paths,
+                &store.project_text(),
+                "news",
+                &[("value".into(), json!(2))],
+            )?;
+            state::keep_idempotent(
+                &store.paths,
+                &store.project_text(),
+                "news",
+                "step-key",
+                &json!({"value":2}),
+            )?;
             store.save("news", Format::Json, changed)?;
             store.set_settings("news", &json!({"enabled":false,"permissions":null}))?;
             assert_eq!(store.list()?.len(), 1);
@@ -105,6 +140,14 @@ fn automation_files_and_settings_across_homes() -> Result<()> {
             let file = store.find("news")?.context("new definition")?;
             assert_eq!(file.text, changed);
             assert_eq!(store.settings("news")?["enabled"], false);
+            assert_eq!(
+                state::previous(&store.paths, &store.project_text(), "news")?["value"],
+                2
+            );
+            assert_eq!(
+                state::idempotent_output(&store.paths, &store.project_text(), "news", "step-key")?,
+                Some(json!({"value":2}))
+            );
             store.remove(&file)?;
             store.forget("news")?;
             assert!(store.list()?.is_empty());
@@ -114,6 +157,14 @@ fn automation_files_and_settings_across_homes() -> Result<()> {
             assert!(store.dir().join("news.json").is_file());
             assert!(store.list()?.is_empty());
             assert_eq!(store.settings("news")?["enabled"], false);
+            assert!(state::previous(&store.paths, &store.project_text(), "news")?.is_empty());
+            assert!(state::idempotent_output(
+                &store.paths,
+                &store.project_text(),
+                "news",
+                "step-key"
+            )?
+            .is_none());
             assert!(store.save("../escape", Format::Json, changed).is_err());
             let key = format!("{}/org_u_owner/../escape.yaml", found.project.id);
             records::put("automation", &key, "org_u_owner", original)?;
@@ -125,6 +176,14 @@ fn automation_files_and_settings_across_homes() -> Result<()> {
             spec.url = Some("http://127.0.0.1:1".into());
             down.save()?;
             assert!(store.list().is_err() && store.settings("news").is_err());
+            assert!(state::previous(&store.paths, &store.project_text(), "news").is_err());
+            assert!(state::idempotent_output(
+                &store.paths,
+                &store.project_text(),
+                "news",
+                "step-key"
+            )
+            .is_err());
             assert!(store
                 .save("unknown-org", Format::Yaml, "name: unknown-org\nsteps: []")
                 .is_err());
@@ -158,6 +217,41 @@ fn automation_files_and_settings_across_homes() -> Result<()> {
                 original
             );
             assert_eq!(store.settings("news")?["enabled"], true);
+            let state_barrier = Arc::new(std::sync::Barrier::new(2));
+            std::thread::scope(|scope| -> Result<()> {
+                let first = {
+                    let barrier = state_barrier.clone();
+                    let store = &store;
+                    scope.spawn(move || {
+                        barrier.wait();
+                        state::keep_previous(
+                            &store.paths,
+                            &store.project_text(),
+                            "news",
+                            &[("first".into(), json!(1))],
+                        )
+                    })
+                };
+                let second = scope.spawn(|| {
+                    state_barrier.wait();
+                    state::keep_previous(
+                        &store.paths,
+                        &store.project_text(),
+                        "news",
+                        &[("second".into(), json!(2))],
+                    )
+                });
+                first
+                    .join()
+                    .map_err(|_| anyhow::anyhow!("state writer panicked"))??;
+                second
+                    .join()
+                    .map_err(|_| anyhow::anyhow!("state writer panicked"))??;
+                Ok(())
+            })?;
+            let previous = state::previous(&store.paths, &store.project_text(), "news")?;
+            assert_eq!(previous["first"], 1);
+            assert_eq!(previous["second"], 2);
             let barrier = Arc::new(std::sync::Barrier::new(2));
             std::thread::scope(|scope| -> Result<()> {
                 let first = {
@@ -184,6 +278,7 @@ fn automation_files_and_settings_across_homes() -> Result<()> {
             store.remove(&store.find("news")?.context("native saved")?)?;
             store.forget("news")?;
             assert!(store.list()?.is_empty());
+            assert!(state::previous(&store.paths, &store.project_text(), "news")?.is_empty());
         }
         _ => anyhow::bail!("Unknown phase"),
     }

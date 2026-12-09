@@ -307,7 +307,7 @@ impl Runner {
             None => None,
         };
         if let Some(idem) = &idempotency {
-            if let Some(output) = state::idempotent_output(&self.paths, &st.info.project, &st.info.automation, idem) {
+            if let Some(output) = state::idempotent_output(&self.paths, &st.info.project, &st.info.automation, idem).map_err(|error| Stop::Fail(state::unavailable(error)))? {
                 record.detail = json!({ "idempotency_key": idem });
                 return Ok(("reused", output, Map::new()));
             }
@@ -373,7 +373,7 @@ impl Runner {
         output = self.keep_large(st, at, output);
         if let Some(idem) = &idempotency {
             if !st.run.dry_run {
-                state::keep_idempotent(&self.paths, &st.info.project, &st.info.automation, idem, &output);
+                state::keep_idempotent(&self.paths, &st.info.project, &st.info.automation, idem, &output).map_err(|error| Stop::Fail(state::unavailable(error)))?;
             }
         }
         Ok((out.status, output, out.extra))

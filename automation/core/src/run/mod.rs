@@ -324,7 +324,7 @@ impl Runner {
         let hook_token = journal::hook_token(&dir.dir);
         let webhook_url = self.host.webhook_url(&record.run_id, &hook_token);
         let run_value = json!({ "id": record.run_id, "automation": record.automation, "started_at": record.started_at, "attempt": record.attempt, "webhook_url": webhook_url });
-        let previous = state::previous(&self.paths, &record.project, &record.automation);
+        let previous = state::previous(&self.paths, &record.project, &record.automation).map_err(state::unavailable);
         let (done, unfinished, waits) = match &resume {
             Some(journal) => (journal.finished_by_key(), journal.unfinished.iter().map(|step| journal::record_key(&step.place, &step.item)).collect(), journal.waiting.clone()),
             None => (HashMap::new(), HashSet::new(), HashMap::new()),
@@ -334,7 +334,7 @@ impl Runner {
             record.steps_done = done.len() as u64;
         }
         let info = RunInfo { automation: record.automation.clone(), project: record.project.clone(), run_id: record.run_id.clone(), permissions: request.permissions.clone(), folder: request.folder.clone() };
-        let ctx = Context::new(Value::Null, request.trigger.clone(), run_value, zone, previous, self.paths.root());
+        let ctx = Context::new(Value::Null, request.trigger.clone(), run_value, zone, previous.as_ref().cloned().unwrap_or_default(), self.paths.root());
         let shared = Shared {
             dir,
             record: Mutex::new(record),
@@ -357,7 +357,7 @@ impl Runner {
         let summary = st.run.record.lock().map(|r| r.trigger.clone()).unwrap_or_default();
         st.event("run.started", json!({ "run_id": st.info.run_id, "trigger": summary }));
 
-        let outcome = match prepare_inputs(&automation, &request.inputs) {
+        let outcome = match previous.and_then(|_| prepare_inputs(&automation, &request.inputs)) {
             Err(error) => Err(Stop::Fail(error)),
             Ok(inputs) => {
                 st.ctx.inputs = inputs.clone();
@@ -379,7 +379,7 @@ impl Runner {
     }
 
     async fn finish(&self, st: &mut RunState, automation: &Value, outcome: Result<Value, Stop>) {
-        let (status, outputs, error) = match outcome {
+        let (mut status, outputs, mut error) = match outcome {
             Ok(_) => {
                 let outputs = match automation.get("outputs") {
                     Some(outputs) => st.ctx.resolve(outputs).unwrap_or(Value::Null),
@@ -405,7 +405,7 @@ impl Runner {
             }
         };
         if status == RunStatus::Succeeded && !st.run.dry_run {
-            state::keep_previous(&self.paths, &st.info.project, &st.info.automation, &st.ctx.watched);
+            if let Err(failure) = state::keep_previous(&self.paths, &st.info.project, &st.info.automation, &st.ctx.watched) { status = RunStatus::Failed; error = Some(state::unavailable(failure)); }
         }
         let running_ms = st.run.clock.running_ms();
         st.update(|r| {

@@ -64,6 +64,12 @@ replacement. They read the configured record primary before native files; corrup
 JSON and I/O errors are returned. State forget deletes record replicas too when
 files are primary. Core unit tests passed 73 (run 125).
 
+Previous values and idempotency outputs use those state helpers under the
+complete-operation lock. Failed reads stop main-step execution through normal
+run finalization; task replies and saved records retain secret masking. Successful
+work followed by a failed state write returns a failure, with the work already
+performed. The 20-test power suite checks the failure and masking path (run 125).
+
 ## `core/src`
 
 | File | Job |

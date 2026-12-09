@@ -341,6 +341,27 @@ async fn secret_values_never_reach_the_records() {
 }
 
 #[tokio::test]
+async fn unreadable_previous_state_fails_without_running_or_exposing_secrets() {
+    std::env::set_var("STATE_FAILURE_TEST_SECRET", "synthetic-state-secret");
+    let b = bench(TestHost::default());
+    let state = b.paths.state_dir("user", "test");
+    std::fs::create_dir_all(&state).unwrap();
+    std::fs::write(state.join("previous.json"), "invalid json").unwrap();
+    let f = json!({ "automation": "cluaiz.automation/1", "name": "test", "secrets": ["STATE_FAILURE_TEST_SECRET"],
+        "steps": [{ "tool": "mcp:x/echo", "with": {} }] });
+    let done = run_with(&b, request(f, json!({"token":"synthetic-state-secret"}))).await;
+    assert_eq!(done.status, RunStatus::Failed);
+    assert!(done.error.as_ref().unwrap().is(cluaiz_automation::Kind::Unavailable));
+    assert_eq!(done.steps_done, 0);
+    assert!(steps_of(&b, &done).is_empty());
+    let returned = serde_json::to_string(&done).unwrap();
+    assert!(!returned.contains("synthetic-state-secret") && returned.contains("***"));
+    let events = std::fs::read_to_string(b.paths.run_dir(&done).join("events.jsonl")).unwrap();
+    assert!(events.contains("run_ended"));
+    assert!(!events.contains("synthetic-state-secret"));
+}
+
+#[tokio::test]
 async fn rerun_from_a_step_reuses_what_came_before() {
     let b = bench(TestHost::default());
     let f = automation(json!([
