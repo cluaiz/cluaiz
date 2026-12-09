@@ -36,6 +36,11 @@ pub trait RunStore: Send + Sync {
     fn remove(&self, key: &RunKey) -> std::io::Result<()>;
     /// Values kept between runs of one automation (`changed`/`previous`, idempotency keys, triggers)
     fn state_dir(&self, project: &str, automation: &str) -> PathBuf;
+    /// Database-primary project files; None selects the existing native-file owner.
+    fn records(&self, _project: &str, _kind: &str) -> std::io::Result<Option<Vec<(String, String)>>> { Ok(None) }
+    /// Native-file owners still write their files; the host forwards primary/replica records.
+    fn put_record(&self, _project: &str, _kind: &str, _name: &str, _body: &str) -> std::io::Result<()> { Ok(()) }
+    fn delete_record(&self, _project: &str, _kind: &str, _name: &str) -> std::io::Result<()> { Ok(()) }
 }
 
 /// The run store Automation writes to

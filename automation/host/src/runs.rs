@@ -75,6 +75,10 @@ pub fn forget_automation(project: &str, automation: &str) {
 }
 
 impl RunStore for SessionRuns {
+    fn records(&self, project: &str, kind: &str) -> std::io::Result<Option<Vec<(String, String)>>> { crate::records::list(project, kind) }
+    fn put_record(&self, project: &str, kind: &str, name: &str, body: &str) -> std::io::Result<()> { crate::records::put(project, kind, name, body) }
+    fn delete_record(&self, project: &str, kind: &str, name: &str) -> std::io::Result<()> { crate::records::delete(project, kind, name) }
+
     fn root(&self) -> PathBuf {
         sessions_root()
     }

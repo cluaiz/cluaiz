@@ -4,6 +4,8 @@ description: Source map of the cluaiz-agents crate: tool logic, turn lifecycle, 
 # Agents crate source (`agents/src/`)
 
 Project metadata uses the configured record primary while retaining `.agents/project.json`.
+The Automation host reuses `workspace::project_id` for the same registered id or
+workspace-root stem; the existing project lock protects that scope lookup.
 On a second home without a local project folder, a dedicated project's id supplies
 its local folder name; an existing local folder is located by id. Database failures
 return errors, and unlink retracts the record while keeping user files and archived

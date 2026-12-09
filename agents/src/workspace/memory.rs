@@ -33,7 +33,7 @@ fn scope(workspace: &Workspace) -> Result<(String, String), String> {
     Ok((match &workspace.memory_project { Some(id) => id.clone(), None => project_id(&workspace.root, &workspace.root)? }, directory::personal_org(directory::LOCAL_USER)))
 }
 
-fn project_id(dir: &std::path::Path, root: &std::path::Path) -> Result<String, String> {
+pub(super) fn project_id(dir: &std::path::Path, root: &std::path::Path) -> Result<String, String> {
     let id = if let Some(project) = crate::ToolsEngine::current_project().filter(|project| super::same_file(&project.work, dir)) { project.id.clone() }
     else if dir.join(".agents/project.json").is_file() {
         let text = std::fs::read(dir.join(".agents/project.json")).map_err(|error| error.to_string())?;

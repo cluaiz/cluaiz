@@ -424,5 +424,12 @@ pub fn same_file(a: &Path, b: &Path) -> bool {
     }
 }
 
+/// Stable record scope of a registered project, or the existing workspace-root stem.
+pub fn project_id(dir: &Path) -> Result<String, String> {
+    let _guard = projects::lock();
+    let home = cluaiz_core::EnvironmentManager::current().global_dir;
+    memory::project_id(dir, agent_folders(dir, Some(&home)).0)
+}
+
 #[cfg(test)]
 mod tests;

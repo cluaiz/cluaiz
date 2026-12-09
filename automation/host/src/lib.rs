@@ -6,6 +6,7 @@ mod catalog;
 mod engine;
 mod methods;
 mod reach;
+mod records;
 mod runs;
 mod service;
 mod tools;

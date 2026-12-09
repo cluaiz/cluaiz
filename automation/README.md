@@ -33,6 +33,15 @@ a separate layer, not part of the Engine and not part of the API. The user docs 
 Creating an automation session reads the owner's working organisation from the
 configured directory primary. A directory error is returned to the run caller.
 
+The existing `RunStore` also exposes project record list/put/delete hooks. Its
+standalone folder implementation selects native files; `SessionRuns` forwards
+`automation` and `automation_run` through the Engine's existing record primary,
+replicas and outbox. Project ids reuse workspace scope resolution, and reads
+filter the owner's working organisation; keys include that organisation below
+the project id so another organisation cannot overwrite or delete hidden rows.
+This hook does not create another
+Backend or queue. Native-file owners remain responsible for their file writes.
+
 ## `core/src`
 
 | File | Job |
