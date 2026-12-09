@@ -77,6 +77,21 @@ graph TD
 
 ## Tests
 
+Prompt storage has an `OverrideStore` callback registered with `set_override_store`;
+core does not depend on agents or a database crate. `Store::get_checked` returns
+primary read errors. A database with no override selects the embedded default,
+never a stale local override. Native selection retains handwritten files and the
+existing modification-time cache. Rendering keeps its existing logged default
+on read failure. The callback record carries optional current text and replaced
+texts together. This step adds the read contract; it does not register an agents
+adapter or route writes and history through the callback.
+
+On 2026-12-09, `cargo test --release -p cluaiz-core` passed 72 tests (0.08s),
+including six managed-prompt tests. `cargo build -p cmd` passed in 2m46s.
+`cargo clippy -p cluaiz-core -- -D warnings` stops at the unchanged
+`units.rs:39` manual-is-multiple-of lint. See the prompt read-hook case in
+[the storage benchmark](../../test/benchmarks/memory-and-storage.md).
+
 `cargo test -p cluaiz-core` on 2026-11-22 (Windows 11): 59 passed (settings, thinking budget, managed prompts,
 media buffers, tool-call form, providers).
 
@@ -89,4 +104,6 @@ media buffers, tool-call form, providers).
 
 ## Pending
 
-None found in this crate on 2026-11-21.
+| Item | Why it matters | Needs |
+|---|---|---|
+| Prompt override writes/history and agents registration | Complete database prompt parity using the existing records/outbox | Follow-up pieces of parity commit 8 |

@@ -1,0 +1,29 @@
+{
+  "os": "Windows 11 Home Single Language 10.0.26300",
+  "cpu": "AMD Ryzen 7 7435HS",
+  "physical_ram_bytes": 25439199232,
+  "gpu": "NVIDIA GeForce RTX 3050 A Laptop GPU",
+  "vram_mib": 4094,
+  "rustc": "1.94.1 (e408947bf 2026-03-25)",
+  "cargo": "1.94.1 (29ea6fb6a 2026-03-24)",
+  "date": "2026-12-09",
+  "base_commit": "2bbf5cf2c17d5d25b48dda3f3ff9a6a0c90efeb4",
+  "case": "A2a read callback contract; no database adapter registered",
+  "build_command": "cargo build -p cmd",
+  "build_seconds": 166,
+  "release_core": {
+    "passed": 72,
+    "failed": 0,
+    "seconds": 0.08
+  },
+  "focused": {
+    "passed": 6,
+    "failed": 0,
+    "seconds": 0.07
+  },
+  "isolated_home": true,
+  "no_http_server": true,
+  "no_model": true,
+  "clippy": "Blocked by unchanged units.rs39 manual_is_multiple_of",
+  "binary_sha256": "b6796ea421b12ab549ac318c24ca17df4a7c4883354b5cd390ce24fad5beeafb"
+}

@@ -14,6 +14,10 @@ use std::time::SystemTime;
 use once_cell::sync::Lazy;
 use serde::{Deserialize, Serialize};
 
+#[path = "prompt_overrides.rs"]
+mod overrides;
+pub use overrides::{set_override_store, OverrideRecord, OverrideStore};
+
 /// The default files; the list of ids is the list of files
 const DEFAULTS: &[&str] = &[
     include_str!("../prompts/agent.system.md"),
@@ -94,7 +98,7 @@ pub struct Prompt {
     pub overridden: bool,
 }
 
-#[derive(Clone, Debug, Serialize)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct HistoryEntry {
     /// When it was replaced (UTC, `YYYYMMDDTHHMMSS.mmmZ`)
     pub replaced_at: String,
@@ -143,11 +147,12 @@ fn default_prompt(id: &str) -> Option<&'static Prompt> {
 /// The prompts folder of one Cluaiz home
 pub struct Store {
     dir: PathBuf,
+    override_store: Option<std::sync::Arc<dyn OverrideStore>>,
 }
 
 impl Store {
     pub fn new(cluaiz_home: &Path) -> Self {
-        Self { dir: cluaiz_home.join("prompts") }
+        Self { dir: cluaiz_home.join("prompts"), override_store: overrides::current() }
     }
 
     /// The prompts of the current Cluaiz home
@@ -176,13 +181,32 @@ impl Store {
     /// The prompt in use: the user's file when there is one and it can be read, else the default.
     /// None for an unknown id.
     pub fn get(&self, id: &str) -> Option<Prompt> {
-        let default = default_prompt(id)?;
+        match self.get_checked(id) {
+            Ok(prompt) => prompt,
+            Err(error) => {
+                tracing::warn!("prompt {id}: {error}; the default is used");
+                default_prompt(id).cloned()
+            }
+        }
+    }
+
+    /// Caller-facing reads preserve primary errors; model rendering retains its default-on-error policy.
+    pub fn get_checked(&self, id: &str) -> Result<Option<Prompt>, String> {
+        let Some(default) = default_prompt(id) else { return Ok(None) };
         let mut prompt = default.clone();
-        if let Some(text) = self.read_override(id) {
+        let text = match self.load_override(id)? {
+            Some(record) => record.text,
+            None => self.read_override(id),
+        };
+        if let Some(text) = text {
             prompt.text = text;
             prompt.overridden = true;
         }
-        Some(prompt)
+        Ok(Some(prompt))
+    }
+
+    fn load_override(&self, id: &str) -> Result<Option<OverrideRecord>, String> {
+        self.override_store.as_ref().map(|store| store.load(self.dir.parent().ok_or("prompt home is missing")?, id)).transpose().map(Option::flatten)
     }
 
     fn read_override(&self, id: &str) -> Option<String> {
@@ -310,6 +334,10 @@ pub fn render(id: &str, values: &[(&str, &str)]) -> String {
 pub fn text(id: &str) -> String {
     render(id, &[])
 }
+
+#[cfg(test)]
+#[path = "prompt_override_tests.rs"]
+mod override_tests;
 
 #[cfg(test)]
 mod tests {

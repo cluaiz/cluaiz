@@ -4,6 +4,7 @@
 
 | Area | Latest result | Run |
 |---|---|---|
+| Prompt override primary-read callback contract | 72 release core tests passed, including six prompt tests; database adapter pending | 126 |
 | Automation definitions, saved run state and cross-home run discovery | 3 host tests; core 73 + 1 + 6 + 20 + 20; 10 final live checks; release memory86 passed,1 existing ignored; independently reviewed | 125 |
 | Projects and facts: files plus primary SQLite, whole-operation locks | 25 workspace; 84 memory; 1 API guard; 2 depth tests passed; separate Engines remain last write wins | 124 |
 | Agent definitions in primary SQLite; native note duplicates and replica retry | 3 focused tests passed; full memory suite 83 passed, 0 failed, 1 existing ignored | 123 |
@@ -23,6 +24,39 @@
 | Embeddings on cloud VMs: S3 (moto) store tests, Postgres and MongoDB+S3 primaries, small e2-medium with defaults, L4 GPU, kill -9 mid-queue | 60 store tests and 5 × 20 end-to-end checks, 0 failed; small machine peak RSS 110 MB; kill -9: 0 lost, 0 duplicate vectors | [104](../cloud/runs/2026-12-05-run104-embeddings-vm/SUMMARY.md) |
 
 Below: every current run of this test type, newest first, in full.
+
+## Run 126 (2026-12-09): prompt override primary storage
+
+### A2a read callback contract
+
+The core prompt store accepts an `OverrideStore` callback without depending on
+agents or a database crate. The callback distinguishes native selection, an
+empty primary record and a primary override. `get_checked` propagates a primary
+read error; the existing model-rendering path logs the error and uses an embedded
+default rather than stale native text. No agents adapter or write/history wiring
+is registered by this piece.
+
+Same Windows laptop as Run125: Ryzen7 7435HS, 25,439,199,232 bytes RAM,
+RTX3050 A Laptop GPU with4,094MiB VRAM, Rust/Cargo1.94.1. No model, provider,
+HTTP server or database was used. Tests use unique temporary directories and an
+in-process callback fixture. `CLUAIZ_HOME` was isolated; owner home and8000 were
+not used. Source base and executable SHA are in setup.json.
+
+`cargo test --release -p cluaiz-core --lib prompts::` passed6, failed0 (0.07s).
+`cargo test --release -p cluaiz-core` passed72, failed0 (0.08s). The two new
+tests check empty-primary precedence over a stale native override, database
+text, failed reads, unknown IDs and native selection. Original assertions stay.
+`cargo build -p cmd` passed2m46s. Clippy with `-D warnings` is blocked by
+unchanged engine/core/src/units.rs:39 manual_is_multiple_of. No suppression.
+Code and writing gates pass; required scoped stub helper found no patterns.
+Independent read-only review approved after removing a README claim ahead of
+the implementation. The reviewer did not execute the tests.
+
+Not covered: database CRUD, reset/history parity, agents startup registration,
+cross-home reads, unavailable real stores or storage.copy. Those are subsequent
+pieces. No auth, defaults, migration, extra queue or public API change; no push.
+
+Raw commands/output: [run126](../cloud/runs/2026-12-09-run126-prompts-primary/).
 
 ## Run 125 (2026-12-09): automation definitions and run state
 
