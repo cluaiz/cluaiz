@@ -558,6 +558,16 @@ discovery includes nested agents and runs in the configured store root; the
 focused native-root test passed 1/1 (run 125). See
 [Automation](../../../automation/README.md) and run 125 in the benchmark record.
 
+Outbox session deletion reports the actual queue files and bytes removed locally
+as well as the remote deletion count. A queued-only session can still have no
+remote events, so a remote-only count underreported acknowledged local deletion.
+The sender remains asynchronous; deletion does not force a flush. Local filesystem
+errors except NotFound and remote deletion errors are returned. The queued-only
+regression pauses the sender and keeps the existing conformance assertion.
+Run125: focused regression1/1 passed; full release memory86 passed,0 failed,
+1 existing ignored stress test (4.85s). Rerun with an isolated home:
+`cargo test --release -p cluaiz-agents --lib memory:: -- --nocapture`.
+
 ## Pending
 
 | Item | Why it matters | Needs |

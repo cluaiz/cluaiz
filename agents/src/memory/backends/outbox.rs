@@ -502,10 +502,26 @@ impl EventStore for Outbox {
         anyhow::ensure!(!record_session(session), "The record outbox is not a chat session");
         let lock = self.shared.lock(session);
         let mut guard = lock.lock().unwrap_or_else(|e| e.into_inner());
-        let _ = std::fs::remove_dir_all(self.shared.session_dir(session));
+        let dir = self.shared.session_dir(session);
+        let mut local = DeleteReport::default();
+        match std::fs::read_dir(&dir) {
+            Ok(entries) => for entry in entries {
+                let metadata = match entry?.metadata() {
+                    Ok(metadata) => metadata,
+                    Err(error) if error.kind() == std::io::ErrorKind::NotFound => continue,
+                    Err(error) => return Err(error.into()),
+                };
+                if metadata.is_file() { local.files += 1; local.bytes += metadata.len(); }
+            },
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {},
+            Err(error) => return Err(error.into()),
+        }
+        match std::fs::remove_dir_all(&dir) { Ok(()) => {}, Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}, Err(error) => return Err(error.into()) }
         *self.shared.queue.deletes.lock().unwrap_or_else(|e| e.into_inner()).entry(session.to_string()).or_default() += 1;
         *guard = None;
-        self.shared.remote.delete_session(session)
+        let mut report = self.shared.remote.delete_session(session)?;
+        report.files += local.files; report.bytes += local.bytes;
+        Ok(report)
     }
 
     fn header(&self, session: &str) -> Result<Option<SessionHeader>> {
@@ -650,6 +666,25 @@ mod tests {
 
 
 
+
+    #[test]
+    fn test_delete_reports_queued_only_files() {
+        let dir = std::env::temp_dir().join(format!("cluaiz-outbox-delete-{}", uuid::Uuid::new_v4().simple()));
+        let remote: Arc<dyn EventStore> = Arc::new(Generic::new(RamBackend::default()));
+        let outbox = Outbox::new(remote.clone(), dir.clone());
+        let sender = outbox.shared.queue.sender.lock().unwrap();
+        outbox.append("queued", vec![message("kept locally")]).unwrap();
+        assert!(remote.read("queued").unwrap().events.is_empty());
+        assert_eq!(outbox.read("queued").unwrap().events.len(), 1);
+        let report = outbox.delete_session("queued").unwrap();
+        assert!(report.files >= 1);
+        assert!(report.bytes > 0);
+        assert!(outbox.read("queued").unwrap().events.is_empty());
+        assert!(!outbox.shared.session_dir("queued").exists());
+        assert_eq!(outbox.append("queued", vec![message("new")]).unwrap()[0].seq, 1);
+        drop(sender);
+        let _ = std::fs::remove_dir_all(dir);
+    }
 
     #[test]
     fn test_outbox_store_conformance() {

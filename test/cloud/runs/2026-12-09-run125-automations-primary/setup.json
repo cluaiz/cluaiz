@@ -8,7 +8,7 @@
   "cargo": "1.94.1 (29ea6fb6a 2026-03-24)",
   "date": "2026-12-09",
   "base_commit": "49c0dad5bb47c769ba23e694b97dfc42ee1e9c36",
-  "source_state": "Uncommitted commit 7 pieces 7a through 7g; owner review pending",
+  "source_state": "Reviewed A0 final source including active project rename and outbox deletion-report regression; local commit sequence prepared",
   "tests": {
     "bridge": {
       "passed": 1,
@@ -49,7 +49,7 @@
     "definitions": "1m 04s"
   },
   "build_command": "cargo build -p cmd",
-  "binary_sha256": "871b8b687d58075e8186099c539e781a063544991a5c86c6fad5079813413957",
+  "binary_sha256": "c34ea88beda4e44aab79303b854fade0edc9fe9f2db21b9607d53d0a8dff803d",
   "live": {
     "port": 8011,
     "isolated_home": true,
@@ -66,5 +66,59 @@
   },
   "no_provider_keys": true,
   "no_push": true,
-  "build_final_seconds": 44.72
+  "build_final_seconds": 117,
+  "build_final": "1m 57s",
+  "release_core": [
+    73,
+    1,
+    6,
+    20,
+    20
+  ],
+  "release_host": {
+    "passed": 3,
+    "failed": 0,
+    "seconds": 7.36
+  },
+  "release_memory": {
+    "passed": 86,
+    "failed": 0,
+    "ignored": 1,
+    "seconds": 4.85
+  },
+  "live_final": {
+    "checks": 10,
+    "passed": 10,
+    "clock_recovery_seconds": 29.09,
+    "registered_rename_modes": [
+      "files",
+      "SQLite"
+    ],
+    "default_workspace_passed": true,
+    "own_server_stopped": true
+  },
+  "clippy": {
+    "automation": "PASS, 26.36s",
+    "host": "Blocked by unchanged llama build.rs246/398",
+    "agents": "Blocked by unchanged engine/core/units.rs39"
+  },
+  "source_files_sha256": {
+    "automation/core/src/journal.rs": "0b6c272dda11c0bb381e165b2781df04436a49940ea0ebf1be30baa757f2aa03",
+    "automation/core/src/store.rs": "1599e804f1e06cf2bac381ae4abfafc98b2dfd16a1ea9aaa7468f363f4c29953",
+    "automation/core/src/run/mod.rs": "658c529a411a65185527bdc48a51901f7f8f06f8deb3389cc7240ced6b33e9fc",
+    "automation/host/src/runs.rs": "f87136e8ef9aa2e6c5b5f153aef84a2427f5ccdf827f000d0f5235c2451c9f51",
+    "agents/src/workspace/mod.rs": "6ccc4ba7d6910d4913125194872a08f1271d23fb5821dca2f45cf22eaf975ea1",
+    "agents/src/memory/store_headers.rs": "e2269d49ad7d1af518887d0116b9d3f7a5c7cf7c990a2e787aee85540e64e433",
+    "agents/src/memory/backends/outbox.rs": "d2d6abadc53086791c9220293b2fdba0a58c0d6ece029ad8d6a41590a9f6ff62"
+  },
+  "cycle_gate": {
+    "passed_pieces": 9,
+    "raw_rejected_pieces": 3,
+    "accepted_false_positives": [
+      "7g: existing store.rs length (987 physical lines)",
+      "7i: core/store.rs:223 test-only expect",
+      "7k: outbox.rs:675-679,682,684 test-only unwraps"
+    ],
+    "policy": "Owner plan section 4: list exact false positives; do not change assertions to silence them"
+  }
 }

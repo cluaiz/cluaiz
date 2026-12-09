@@ -178,6 +178,37 @@ Rerun: `python test/cloud/runs/2026-12-09-run125-automations-primary/api_rename.
 after `cargo build -p cmd`, with port8011 free. The script owns its isolated home
 and stops only its own Engine. Raw output is `rename-after.txt`.
 
+### A0 release memory regression
+
+Release host passed 3/3 in 7.36 seconds after native compilation outside the
+sandbox. The initial full release memory run reported 84 passed, 1 failed and
+1 existing ignored test (5.18 seconds): outbox conformance expected deleted
+files >=1. A deterministic regression pauses the existing sender, proves the
+remote is empty and local read contains one event, and reproduces the same
+files=0 failure on the unchanged deletion implementation.
+
+Outbox deletion removed its local queue but returned only the remote count.
+The fix counts actual local queue files/bytes removed, then adds the remote
+report, preserving filesystem and remote errors. It does not force a flush,
+create another queue, change the conformance assertion or synthesize a count.
+The new test also checks the deleted log is empty and recreates at seq1.
+Focused queued-only regression passed1/1 (0.04s). The final full release
+memory suite outside the sandbox passed86, failed0, ignored1 (4.85s), including
+the unchanged outbox conformance assertion. An intermediate sandbox run could
+not connect to local plugin test servers and was stopped without skipping tests.
+A final complete live suite passed10 cases on the final debug executable; clock
+recovery29.09s. Build passed1m57s. Final debug SHA-256: `c34ea88beda4e44aab79303b854fade0edc9fe9f2db21b9607d53d0a8dff803d`.
+
+
+Final per-piece code gates: nine PASS, three raw REJECTED alerts retained without
+changing the checker or assertions. 7g flags the existing memory/store.rs file
+length (987 physical lines; owner accepted the pre-existing alert below about
+1,000). 7i flags core/store.rs:223 test-only `expect`. 7k flags outbox.rs:675-679,
+682 and 684 test-only `unwrap`s. The owner's plan section 4 explicitly requires
+listing these false positives. See `cycle-gates-a0.txt`. README/benchmark writing
+gate passed; the required scoped stub helper found no patterns. Independent
+review and passing release tests are separate from these raw gate results.
+
 ## Run 124 (2026-12-08): projects and project memory
 
 Completed 2026-12-09 after the owner's lock/retry review. Project metadata and
