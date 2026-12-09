@@ -77,6 +77,12 @@ is still reported as started if its later counter write fails; the error is logg
 so a client does not retry an already started run. Cross-home trigger state is
 covered by the 3-test host suite; the live clock recovery check is in run 125.
 
+Journal reads, run discovery, reopen and retention return storage errors through
+their existing callers. A missing folder can be empty, but corrupt run JSON and
+unreadable events fail rather than becoming an empty journal. Existing resume
+assertions retain their checks and unwrap the new storage Result. The full core
+suites passed 73 + 1 + 6 + 20 + 20 (run 125).
+
 ## `core/src`
 
 | File | Job |

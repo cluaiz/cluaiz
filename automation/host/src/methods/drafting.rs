@@ -375,12 +375,12 @@ struct Failure {
 fn failure(service: &service::Service, params: &FixParams, catalog: &crate::catalog::Snapshot) -> Result<Result<Failure, Value>, CepError> {
     match (&params.run_id, &params.automation) {
         (Some(run_id), None) => {
-            let run = journal::find_run(&service.paths, run_id).ok_or_else(|| typed(NOT_FOUND, "run_not_found", format!("there is no run {run_id} (it may have been removed by retention)"), json!({})))?;
+            let run = journal::find_run(&service.paths, run_id).map_err(|error| crate::methods::common::io("cannot read automation runs", error))?.ok_or_else(|| typed(NOT_FOUND, "run_not_found", format!("there is no run {run_id} (it may have been removed by retention)"), json!({})))?;
             if !matches!(run.status, RunStatus::Failed) {
                 return Err(typed(code::CONFLICT, "run_not_failed", format!("run {run_id} did not fail ({})", serde_json::to_value(run.status).unwrap_or_default().as_str().unwrap_or("?")), json!({})));
             }
-            let (automation, trigger) = journal::run_start(&service.paths, &run).ok_or_else(|| CepError::unavailable("automation_storage", "the run's first event cannot be read"))?;
-            let failed: Vec<Value> = journal::read_journal(&service.paths, &run)
+            let (automation, trigger) = journal::run_start(&service.paths, &run).map_err(|error| crate::methods::common::io("cannot read automation runs", error))?.ok_or_else(|| CepError::unavailable("automation_storage", "the run's first event cannot be read"))?;
+            let failed: Vec<Value> = journal::read_journal(&service.paths, &run).map_err(|error| crate::methods::common::io("cannot read automation runs", error))?
                 .finished
                 .iter()
                 .filter(|r| serde_json::to_value(&r.status).ok() == Some(json!("failed")))

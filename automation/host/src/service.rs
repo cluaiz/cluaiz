@@ -175,7 +175,7 @@ impl Service {
                     runs.running.retain(|(id, _)| id != &run_id);
                 }
             }
-            journal::prune(&service.paths, &record.automation, KEEP_RUNS, KEEP_DAYS);
+            if let Err(error) = journal::prune(&service.paths, &record.automation, KEEP_RUNS, KEEP_DAYS) { tracing::error!("Automation run retention failed: {error}"); }
             match record.status {
                 RunStatus::Succeeded => cluaiz_cep::events::publish("automation.finished", json!({ "automation": record.automation, "project": record.project, "run_id": record.run_id, "outputs": record.outputs })),
                 RunStatus::Failed => cluaiz_cep::events::publish("automation.failed", json!({ "automation": record.automation, "project": record.project, "run_id": record.run_id, "error": record.error })),
@@ -227,16 +227,17 @@ impl Service {
     pub fn resume_all(self: &Arc<Self>) {
         let service = self.clone();
         tokio::spawn(async move {
-            let unfinished: Vec<_> = journal::list_runs(&service.paths, None).into_iter().filter(|r| !r.status.is_finished()).collect();
+            let runs = match journal::list_runs(&service.paths, None) { Ok(runs) => runs, Err(error) => { tracing::error!("Automation resume list unavailable: {error}"); return; } };
+            let unfinished: Vec<_> = runs.into_iter().filter(|r| !r.status.is_finished()).collect();
             if unfinished.is_empty() {
                 return;
             }
             for run in unfinished {
                 let permissions = match service.store_at(&run.project).settings(&run.automation) { Ok(settings) => settings["permissions"].clone(), Err(error) => { tracing::error!("Automation resume settings unavailable: {error}"); continue; } };
-                let automation = journal::run_start(&service.paths, &run).map(|(automation, _)| automation).unwrap_or(json!({}));
+                let automation = match journal::run_start(&service.paths, &run) { Ok(Some((automation, _))) => automation, Ok(None) => continue, Err(error) => { tracing::error!("Automation resume events unavailable: {error}"); continue; } };
                 let catalog = service.snapshot().await;
                 let runner = service.runner(catalog);
-                let Some(created) = runner.reopen(run.clone(), permissions) else { continue };
+                let created = match runner.reopen(run.clone(), permissions) { Ok(Some(created)) => created, Ok(None) => continue, Err(error) => { tracing::error!("Automation reopen failed: {error}"); continue; } };
                 match service.start(runner, created, "owner", &concurrency(&automation)) {
                     Ok(_) => tracing::info!("Automation: run {} of {} goes on after a restart", run.run_id, run.automation),
                     Err(error) => tracing::warn!("Automation: run {} of {} could not go on: {}", run.run_id, run.automation, error.message),

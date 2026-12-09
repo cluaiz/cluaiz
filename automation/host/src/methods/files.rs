@@ -229,12 +229,11 @@ pub async fn remove(ctx: CallCtx, call: Call, params: RemoveParams) -> Result<Va
     store.forget_inner(&file.name).map_err(|error| common::io("cannot remove automation state", error))?;
     let mut removed = 0;
     if !params.keep_runs.unwrap_or(false) {
-        for run in journal::list_runs(&service.paths, Some(&file.name)).into_iter().filter(|r| r.project == project && r.status.is_finished()) {
-            if service.paths.0.remove(&run.key()).is_ok() {
-                removed += 1;
-            }
+        for run in journal::list_runs(&service.paths, Some(&file.name)).map_err(|error| crate::methods::common::io("cannot read automation runs", error))?.into_iter().filter(|r| r.project == project && r.status.is_finished()) {
+            service.paths.0.remove(&run.key()).map_err(|error| common::io("cannot delete automation run", error))?;
+            removed += 1;
         }
-        if journal::list_runs(&service.paths, Some(&file.name)).iter().all(|r| r.project != project) {
+        if journal::list_runs(&service.paths, Some(&file.name)).map_err(|error| crate::methods::common::io("cannot read automation runs", error))?.iter().all(|r| r.project != project) {
             crate::runs::forget_automation(&project, &file.name);
         }
     }

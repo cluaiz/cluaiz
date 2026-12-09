@@ -268,16 +268,16 @@ impl Runner {
     }
 
     /// A run that was `queued` or `running` when Automation stopped, ready to go on
-    pub fn reopen(&self, mut record: RunRecord, permissions: Value) -> Option<Created> {
+    pub fn reopen(&self, mut record: RunRecord, permissions: Value) -> std::io::Result<Option<Created>> {
         if record.status.is_finished() {
-            return None;
+            return Ok(None);
         }
-        let (automation, trigger) = journal::run_start(&self.paths, &record)?;
+        let Some((automation, trigger)) = journal::run_start(&self.paths, &record)? else { return Ok(None); };
         let trigger = if trigger.is_object() { trigger } else { json!({ "kind": "manual" }) };
-        let journal = journal::read_journal(&self.paths, &record);
+        let journal = journal::read_journal(&self.paths, &record)?;
         let dir = RunDir::open(&self.paths, &record);
         record.attempt += 1;
-        let _ = dir.append("run_resumed", json!({ "attempt": record.attempt }));
+        dir.append("run_resumed", json!({ "attempt": record.attempt }))?;
         let request = RunRequest {
             automation,
             project: record.project.clone(),
@@ -292,7 +292,7 @@ impl Runner {
             rerun_of: record.rerun_of.clone(),
             folder: record.folder.clone().map(std::path::PathBuf::from),
         };
-        Some(Created { dir, record, request, resume: Some(journal), copy: false })
+        Ok(Some(Created { dir, record, request, resume: Some(journal), copy: false }))
     }
 
     /// A new run of `request` that reuses the records of `earlier` (another run's folder) for the
@@ -303,7 +303,7 @@ impl Runner {
         if !ids.iter().any(|id| id == from) {
             return Err(AutomationError::new(Kind::NotFound, format!("the automation has no step `{from}`")));
         }
-        let old = journal::read_journal(&self.paths, earlier);
+        let old = journal::read_journal(&self.paths, earlier).map_err(state::unavailable)?;
         let cut = *old.started.get(from).ok_or_else(|| AutomationError::new(Kind::NotFound, format!("the earlier run never reached `{from}`")))?;
         let copied = old.finished[..cut.min(old.finished.len())].iter().filter(|r| r.id != from).cloned().collect();
         let mut created = self.create(request)?;

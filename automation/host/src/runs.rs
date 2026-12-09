@@ -114,13 +114,13 @@ impl RunStore for SessionRuns {
         store.sync(&id).map_err(other)
     }
 
-    fn events(&self, key: &RunKey) -> Vec<(String, Value)> {
+    fn events(&self, key: &RunKey) -> std::io::Result<Vec<(String, Value)>> {
         let id = run_session(key);
-        let Ok(log) = store_for(&id).read(&id) else { return Vec::new() };
-        log.events.into_iter().map(|e| (e.kind, Value::Object(e.data))).collect()
+        let log = store_for(&id).read(&id).map_err(other)?;
+        Ok(log.events.into_iter().map(|e| (e.kind, Value::Object(e.data))).collect())
     }
 
-    fn list(&self) -> Vec<RunRecord> {
+    fn list(&self) -> std::io::Result<Vec<RunRecord>> {
         let mut out = Vec::new();
         for automation in std::fs::read_dir(sessions_root()).into_iter().flatten().flatten() {
             let name = automation.file_name().to_string_lossy().to_string();
@@ -135,7 +135,7 @@ impl RunStore for SessionRuns {
                 }
             }
         }
-        out
+        Ok(out)
     }
 
     fn remove(&self, key: &RunKey) -> std::io::Result<()> {

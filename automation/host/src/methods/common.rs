@@ -130,7 +130,7 @@ pub fn summary(service: &Service, store: &Store, file: &AutomationFile, warnings
             out["problems"] = json!([problem]);
         }
     }
-    let last = journal::list_runs(&service.paths, Some(&file.name)).into_iter().find(|r| r.project == store.project_text());
+    let last = journal::list_runs(&service.paths, Some(&file.name)).map_err(|error| crate::methods::common::io("cannot read automation runs", error))?.into_iter().find(|r| r.project == store.project_text());
     out["last_run"] = last.map(|r| json!({ "run_id": r.run_id, "status": r.status, "finished_at": r.finished_at })).unwrap_or(Value::Null);
     Ok(out)
 }

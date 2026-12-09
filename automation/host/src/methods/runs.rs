@@ -122,12 +122,12 @@ pub async fn runs(ctx: CallCtx, _call: Call, params: RunsParams) -> Result<Value
     let service = service::get(&ctx.state);
     if let Some(name) = &params.name {
         let store = service.store().await;
-        if store.find(name).map_err(|error| common::io("cannot read automations", error))?.is_none() && journal::list_runs(&service.paths, Some(name)).is_empty() {
+        if store.find(name).map_err(|error| common::io("cannot read automations", error))?.is_none() && journal::list_runs(&service.paths, Some(name)).map_err(|error| crate::methods::common::io("cannot read automation runs", error))?.is_empty() {
             return Err(common::not_found(name));
         }
     }
     let since = params.since.as_deref().and_then(cluaiz_automation::expr::values::parse_time);
-    let mut list: Vec<RunRecord> = journal::list_runs(&service.paths, params.name.as_deref())
+    let mut list: Vec<RunRecord> = journal::list_runs(&service.paths, params.name.as_deref()).map_err(|error| crate::methods::common::io("cannot read automation runs", error))?
         .into_iter()
         .filter(|r| params.project.as_deref().is_none_or(|p| cluaiz_automation::journal::project_key(&r.project) == cluaiz_automation::journal::project_key(p)))
         .filter(|r| params.status.as_ref().is_none_or(|wanted| wanted.iter().any(|w| serde_json::to_value(r.status).ok() == Some(json!(w)))))
@@ -163,11 +163,11 @@ pub struct RunGetParams {
 
 pub async fn run_get(ctx: CallCtx, _call: Call, params: RunGetParams) -> Result<Value, CepError> {
     let service = service::get(&ctx.state);
-    let run = journal::find_run(&service.paths, &params.run_id).ok_or_else(|| typed(code::NOT_FOUND, "run_not_found", format!("there is no run {} (it may have been removed by retention)", params.run_id), json!({})))?;
-    let (automation, trigger) = journal::run_start(&service.paths, &run).unwrap_or_default();
+    let run = journal::find_run(&service.paths, &params.run_id).map_err(|error| crate::methods::common::io("cannot read automation runs", error))?.ok_or_else(|| typed(code::NOT_FOUND, "run_not_found", format!("there is no run {} (it may have been removed by retention)", params.run_id), json!({})))?;
+    let (automation, trigger) = journal::run_start(&service.paths, &run).map_err(|error| crate::methods::common::io("cannot read automation runs", error))?.unwrap_or_default();
     let mut out = json!({ "run": run, "trigger": trigger });
     if params.steps.unwrap_or(true) {
-        let journal = journal::read_journal(&service.paths, &run);
+        let journal = journal::read_journal(&service.paths, &run).map_err(|error| crate::methods::common::io("cannot read automation runs", error))?;
         let mut records: Vec<Value> = journal.finished.iter().filter_map(|r| serde_json::to_value(r).ok()).collect();
         for step in &journal.unfinished {
             let status = if run.status.is_finished() { "unknown" } else { "running" };
@@ -224,8 +224,8 @@ pub struct RerunParams {
 
 pub async fn rerun_from(ctx: CallCtx, call: Call, params: RerunParams) -> Result<Value, CepError> {
     let service = service::get(&ctx.state);
-    let earlier = journal::find_run(&service.paths, &params.run_id).ok_or_else(|| typed(code::NOT_FOUND, "run_not_found", format!("there is no run {}", params.run_id), json!({})))?;
-    let (original, earlier_trigger) = journal::run_start(&service.paths, &earlier).ok_or_else(|| CepError::unavailable("automation_storage", "the run's first event cannot be read"))?;
+    let earlier = journal::find_run(&service.paths, &params.run_id).map_err(|error| crate::methods::common::io("cannot read automation runs", error))?.ok_or_else(|| typed(code::NOT_FOUND, "run_not_found", format!("there is no run {}", params.run_id), json!({})))?;
+    let (original, earlier_trigger) = journal::run_start(&service.paths, &earlier).map_err(|error| crate::methods::common::io("cannot read automation runs", error))?.ok_or_else(|| CepError::unavailable("automation_storage", "the run's first event cannot be read"))?;
     if !earlier.status.is_finished() {
         return Err(typed(code::CONFLICT, "run_not_finished", format!("run {} is still {:?}; cancel it or wait for it", earlier.run_id, earlier.status).to_lowercase(), json!({})));
     }

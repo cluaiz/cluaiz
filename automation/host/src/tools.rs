@@ -185,7 +185,7 @@ pub async fn call(state: Arc<AppState>, tool: String, arguments: Map<String, Val
         match tasks.result("owner", &task_id, LOOK_MS).await {
             Ok(record) => return answer(record),
             Err(error) if error.code == code::TIMEOUT => {
-                if let Some(run) = journal::find_run(&service.paths, &launched.run_id).filter(|r| matches!(r.status, RunStatus::Waiting)) {
+                if let Some(run) = journal::find_run(&service.paths, &launched.run_id).map_err(|error| CepError::unavailable("automation_storage", error.to_string()))?.filter(|r| matches!(r.status, RunStatus::Waiting)) {
                     return Ok(json!({ "run_id": run.run_id, "status": "waiting", "waiting_for": run.waiting_for, "note": "the run waits for a person; see automations.run_get" }));
                 }
             }

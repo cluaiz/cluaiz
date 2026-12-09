@@ -243,5 +243,5 @@ pub fn automation(steps: Value) -> Value {
 }
 
 pub fn steps_of(b: &Bench, run: &RunRecord) -> Vec<journal::StepRecord> {
-    journal::read_journal(&b.paths, run).finished
+    journal::read_journal(&b.paths, run).unwrap().finished
 }
