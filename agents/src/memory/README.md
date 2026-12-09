@@ -623,6 +623,19 @@ whole operation holds the note lock; other processes must still be stopped.
 Native writes reserve the sequence before replacing notes, so a failed replacement
 does not make a copied id reusable. These two file changes have no rollback.
 
+`directory::native_records` and `merge_native` copy native user, organisation
+and organisation-rule files independently of configured stores. Matching ids
+and organisation tags are checked before import. JSON fields beyond the typed
+metadata are retained. Copy metadata before rules; absent rules export an empty
+value so an existing destination rule can be cleared. Invalid metadata and I/O
+errors stop the operation. These helpers neither read stale generic file records
+nor change routing or replicas. Callers must stop other writers throughout copy.
+
+Run127 native directory checks passed2/2 (1.25s); the full release memory suite
+passed95, failed0, with1 existing ignored scale test (21.78s). Rerun with
+`cargo test --release -p cluaiz-agents --lib memory::`. The storage benchmark
+records the exact-byte round trip and rejected corrupt/foreign/orphan inputs.
+
 ## Pending
 
 

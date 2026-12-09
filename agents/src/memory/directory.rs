@@ -133,9 +133,13 @@ pub fn personal_org(user: &str) -> String {
 }
 
 fn write_json<T: Serialize>(path: &PathBuf, value: &T) -> Result<()> {
+    write_native_json(path, &serde_json::to_string_pretty(value)?)
+}
+
+fn write_native_json(path: &PathBuf, body: &str) -> Result<()> {
     std::fs::create_dir_all(path.parent().context("folder")?)?;
     let temp = path.with_extension("json.part");
-    std::fs::write(&temp, serde_json::to_vec_pretty(value)?)?;
+    std::fs::write(&temp, body)?;
     std::fs::rename(&temp, path)?;
     Ok(())
 }
@@ -213,6 +217,84 @@ pub fn save_org(org: &Org) -> Result<()> {
     Ok(())
 }
 
+/// Explicit native-file records for offline copy; ignores configured primary and replicas.
+/// All other writers, including other processes, must be stopped by the caller.
+pub fn native_records(kind: &str) -> Result<Vec<(String, String, String)>> {
+    anyhow::ensure!(matches!(kind, "user" | "org" | "org_rules"), "Not a directory record kind");
+    let _write = ORG_FILES.lock().unwrap_or_else(|error| error.into_inner());
+    let dir = if kind == "user" { users_dir() } else { orgs_dir() };
+    let entries = match std::fs::read_dir(dir) {
+        Ok(entries) => entries,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
+        Err(error) => return Err(error.into()),
+    };
+    let mut rows = Vec::new();
+    for entry in entries {
+        let entry = entry?;
+        if !entry.file_type()?.is_dir() { continue; }
+        let id = entry.file_name().into_string().map_err(|_| anyhow::anyhow!("Invalid native directory id"))?;
+        anyhow::ensure!(valid_id(&id), "Invalid native directory id");
+        let metadata = entry.path().join(if kind == "user" { "user.json" } else { "org.json" });
+        let body = match std::fs::read_to_string(metadata) {
+            Ok(body) => body,
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => continue,
+            Err(error) => return Err(error.into()),
+        };
+        let org = if kind == "user" {
+            anyhow::ensure!(serde_json::from_str::<User>(&body)?.id == id, "Native user identity mismatch");
+            personal_org(&id)
+        } else {
+            anyhow::ensure!(serde_json::from_str::<Org>(&body)?.id == id, "Native organisation identity mismatch");
+            id.clone()
+        };
+        let body = if kind == "org_rules" {
+            match std::fs::read_to_string(entry.path().join("AGENTS.md")) {
+                Ok(text) => text,
+                Err(error) if error.kind() == std::io::ErrorKind::NotFound => String::new(),
+                Err(error) => return Err(error.into()),
+            }
+        } else { body };
+        anyhow::ensure!(kind != "org_rules" || body.len() <= MAX_RULES_BYTES, "Rules are at most 256 KiB");
+        rows.push((id, org, body));
+    }
+    rows.sort_by(|a, b| a.0.cmp(&b.0));
+    Ok(rows)
+}
+
+/// Imports one native record without routing, replica writes or implicit migration.
+/// Requires idle writers; the matching metadata must be copied before organisation rules.
+pub fn merge_native(kind: &str, id: &str, org: &str, body: &str) -> Result<()> {
+    anyhow::ensure!(valid_id(id), "Invalid native directory id");
+    let _write = ORG_FILES.lock().unwrap_or_else(|error| error.into_inner());
+    match kind {
+        "user" => {
+            anyhow::ensure!(serde_json::from_str::<User>(body)?.id == id && org == personal_org(id), "Native user identity mismatch");
+            write_native_json(&users_dir().join(id).join("user.json"), body)?;
+        }
+        "org" => {
+            anyhow::ensure!(serde_json::from_str::<Org>(body)?.id == id && org == id, "Native organisation identity mismatch");
+            write_native_json(&org_dir(id).join("org.json"), body)?;
+        }
+        "org_rules" => {
+            anyhow::ensure!(org == id && body.len() <= MAX_RULES_BYTES, "Invalid native organisation rules");
+            let metadata: Org = serde_json::from_slice(&std::fs::read(org_dir(id).join("org.json"))?)?;
+            anyhow::ensure!(metadata.id == id, "Native organisation identity mismatch");
+            write_native_rules(id, body)?;
+        }
+        _ => anyhow::bail!("Not a directory record kind"),
+    }
+    Ok(())
+}
+
+fn write_native_rules(id: &str, rules: &str) -> Result<()> {
+    let dir = org_dir(id);
+    std::fs::create_dir_all(&dir)?;
+    let temporary = dir.join("AGENTS.md.part");
+    std::fs::write(&temporary, rules)?;
+    std::fs::rename(temporary, dir.join("AGENTS.md"))?;
+    Ok(())
+}
+
 /// Organisation instructions use the same primary as organisation metadata.
 pub fn org_rules(id: &str) -> Result<String> {
     anyhow::ensure!(valid_id(id), "not an organisation id: {id}");
@@ -234,12 +316,7 @@ pub fn set_org_rules(id: &str, rules: &str) -> Result<()> {
     let _write = ORG_FILES.lock().unwrap_or_else(|error| error.into_inner());
     org(id)?.context("Organisation not found")?;
     records::put_native("org_rules", id, id, rules)?;
-    let dir = org_dir(id);
-    std::fs::create_dir_all(&dir)?;
-    let temporary = dir.join("AGENTS.md.part");
-    std::fs::write(&temporary, rules)?;
-    std::fs::rename(temporary, dir.join("AGENTS.md"))?;
-    Ok(())
+    write_native_rules(id, rules)
 }
 
 /// Organisations the user owns or is a member of
@@ -480,3 +557,7 @@ mod primary_tests;
 #[cfg(test)]
 #[path = "test_org_rules_primary.rs"]
 mod rules_primary_tests;
+
+#[cfg(test)]
+#[path = "test_directory_copy.rs"]
+mod copy_tests;

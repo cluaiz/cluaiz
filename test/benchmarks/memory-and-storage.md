@@ -132,6 +132,33 @@ durability is claimed. Failure after reservation, other operating systems and
 caller/CEP integration were not tested. Raw `native-notes-*.txt` and source/binary
 hashes in `native-notes-setup.json` are in Run127 linked above. No push.
 
+### Native users, organisations and rules
+
+Same Run127 Windows machine/toolchain above. Explicit native directory helpers
+run in isolated child homes with SQLite configured as primary. They copy user,
+organisation and rule files between two native roots, preserve exact JSON bytes
+and extra fields, and leave the configured database untouched. Rule metadata is
+required before rules are imported; an absent source rule exports empty text to
+clear an existing target rule. No generic file-record fallback is used.
+
+`cargo test -p cluaiz-agents --lib memory::directory::copy_tests:: -- --nocapture`
+passed2, failed0 in1.25s. `cargo test --release -p cluaiz-agents --lib memory::`
+passed95, failed0, with1 existing ignored scale test in21.78s. The fixtures also
+reject invalid path/id/tag, mismatched or malformed metadata, oversized rules,
+orphan rules and unsupported kinds. `cargo build -p cmd` passed7m09s. These are
+correctness runs; their wall times are not a controlled performance comparison.
+
+Code/writing gates passed; scoped stub scan found no patterns. Independent source
+review found no P1/P2 under the idle-writer contract. Clippy remains blocked by
+unchanged cep/envelope.rs67 and core/units.rs39; no warning or assertion was
+suppressed. There were no model/provider/remote-database calls or push.
+
+The operation requires all other writers to be stopped. File writes replace one
+file at a time; no whole-copy rollback, crash durability or concurrent-writer
+safety is claimed. Write/rename failure injection, other operating systems and
+CEP integration are not covered. Raw `native-directory-*.txt`, source and built
+CLI hashes in `native-directory-setup.json` are in Run127 linked above.
+
 ## Run 126 (2026-12-09): prompt override primary storage
 
 ### A2a read callback contract
