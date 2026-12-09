@@ -97,7 +97,7 @@ pub async fn save(ctx: CallCtx, call: Call, params: SaveParams) -> Result<Value,
         return Err(common::invalid_automation(&report.problems));
     }
     let name = automation["name"].as_str().unwrap_or_default().to_string();
-    if let Some(existing) = store.find(&name) {
+    if let Some(existing) = store.find(&name).map_err(|error| common::io("cannot read automations", error))? {
         if !params.overwrite.unwrap_or(false) {
             return Err(typed(code::CONFLICT, "automation_exists", format!("an automation named {name} exists in this project; send overwrite: true to replace it"), json!({ "path": common::display(&existing.path) })));
         }
@@ -105,7 +105,7 @@ pub async fn save(ctx: CallCtx, call: Call, params: SaveParams) -> Result<Value,
     }
     // What the user must have confirmed: what the file lists, and what its steps use
     let wanted = permissions::merge(automation.get("permissions").unwrap_or(&Value::Null), &report.permissions_needed);
-    let confirmed = store.settings(&name)["permissions"].clone();
+    let confirmed = store.settings(&name).map_err(|error| common::io("cannot read automation settings", error))?["permissions"].clone();
     if !permissions::covers(&confirmed, &wanted) {
         if !params.permissions_confirmed.unwrap_or(false) {
             return Err(typed(code::CONFLICT, "permissions_unconfirmed", "the automation needs permissions the owner has not confirmed; show permissions_needed to the owner and save again with permissions_confirmed: true", json!({ "permissions_needed": wanted, "permissions_missing": report.permissions_missing })));
@@ -116,14 +116,14 @@ pub async fn save(ctx: CallCtx, call: Call, params: SaveParams) -> Result<Value,
     let text = if covered { text } else { store::with_permissions(&text, format, &automation, &wanted) };
     let path = store.save(&name, format, &text).map_err(|e| common::io("cannot write the automation file", e))?;
     let enabled = params.enable.unwrap_or(true);
-    let switched_off = store.settings(&name)["disabled_triggers"].clone();
+    let switched_off = store.settings(&name).map_err(|error| common::io("cannot read automation settings", error))?["disabled_triggers"].clone();
     store.set_settings(&name, &json!({ "enabled": enabled, "permissions": wanted, "hash": report.hash, "disabled_triggers": switched_off, "project": store.project_text() })).map_err(|e| common::io("cannot keep the automation's settings", e))?;
     crate::triggers::sync(&service, &store.project_text(), &name, false).await;
-    let file = store.find(&name).ok_or_else(|| common::not_found(&name))?;
+    let file = store.find(&name).map_err(|error| common::io("cannot read automations", error))?.ok_or_else(|| common::not_found(&name))?;
     // `permission_needed` is answered by this save: the file now lists what was confirmed
     let warnings: Vec<_> = report.problems.iter().filter(|p| !p.is_error() && p.code != "permission_needed").cloned().collect();
     tracing::info!("Automation: saved {name} at {}", path.display());
-    Ok(json!({ "automation": common::summary(&service, &store, &file, Some(warnings.len())), "permissions": wanted, "problems": warnings }))
+    Ok(json!({ "automation": common::summary(&service, &store, &file, Some(warnings.len()))?, "permissions": wanted, "problems": warnings }))
 }
 
 #[derive(Debug, Clone, Copy, Deserialize, JsonSchema, PartialEq)]
@@ -153,7 +153,7 @@ pub async fn get(ctx: CallCtx, _call: Call, params: GetParams) -> Result<Value, 
         Err(_) => None,
     };
     let view = params.view.unwrap_or(View::Both);
-    let mut out = json!({ "automation": common::summary(&service, &store, &file, warnings), "format": file.format.as_str() });
+    let mut out = json!({ "automation": common::summary(&service, &store, &file, warnings)?, "format": file.format.as_str() });
     if view != View::Definition {
         out["text"] = json!(file.text);
     }
@@ -178,10 +178,12 @@ pub async fn list(ctx: CallCtx, _call: Call, params: ListParams) -> Result<Value
     let service = service::get(&ctx.state);
     let store = service.store().await;
     let words: Vec<String> = params.query.as_deref().unwrap_or_default().split_whitespace().map(str::to_lowercase).collect();
-    let automations: Vec<Value> = store
-        .list()
+    let summaries: Vec<Value> = store
+        .list().map_err(|error| common::io("cannot read automations", error))?
         .iter()
         .map(|file| common::summary(&service, &store, file, None))
+        .collect::<Result<_, CepError>>()?;
+    let automations: Vec<Value> = summaries.into_iter()
         .filter(|s| params.enabled.is_none_or(|e| s["enabled"] == json!(e)))
         .filter(|s| params.tag.as_ref().is_none_or(|t| s["tags"].as_array().is_some_and(|tags| tags.iter().any(|x| x == t))))
         .filter(|s| {
@@ -219,7 +221,7 @@ pub async fn remove(ctx: CallCtx, call: Call, params: RemoveParams) -> Result<Va
     owner_confirms(&call, &format!("delete the automation file {}", common::display(&file.path)))?;
     store.remove(&file).map_err(|e| common::io("cannot remove the automation file", e))?;
     service.triggers.stop(&project, &file.name);
-    store.forget(&file.name);
+    store.forget(&file.name).map_err(|error| common::io("cannot remove automation state", error))?;
     let mut removed = 0;
     if !params.keep_runs.unwrap_or(false) {
         for run in journal::list_runs(&service.paths, Some(&file.name)).into_iter().filter(|r| r.project == project && r.status.is_finished()) {

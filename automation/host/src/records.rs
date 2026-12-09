@@ -40,3 +40,7 @@ pub fn delete(project: &str, kind: &str, name: &str) -> Result<()> {
 #[cfg(test)]
 #[path = "test_records.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "test_store_primary.rs"]
+mod store_tests;

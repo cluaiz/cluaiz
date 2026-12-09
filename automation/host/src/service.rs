@@ -232,7 +232,7 @@ impl Service {
                 return;
             }
             for run in unfinished {
-                let permissions = service.store_at(&run.project).settings(&run.automation)["permissions"].clone();
+                let permissions = match service.store_at(&run.project).settings(&run.automation) { Ok(settings) => settings["permissions"].clone(), Err(error) => { tracing::error!("Automation resume settings unavailable: {error}"); continue; } };
                 let automation = journal::run_start(&service.paths, &run).map(|(automation, _)| automation).unwrap_or(json!({}));
                 let catalog = service.snapshot().await;
                 let runner = service.runner(catalog);

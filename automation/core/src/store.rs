@@ -6,6 +6,7 @@ use crate::journal::Paths;
 use crate::problem::Problem;
 use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
+pub(crate) static WRITING: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
 /// An automation file as it is on disk
 #[derive(Debug, Clone)]
@@ -44,7 +45,22 @@ impl Store {
     }
 
     /// The automations of the project, by name
-    pub fn list(&self) -> Vec<AutomationFile> {
+    pub fn list(&self) -> std::io::Result<Vec<AutomationFile>> {
+        let _guard = WRITING.lock().unwrap_or_else(|error| error.into_inner());
+        self.list_inner()
+    }
+
+    fn list_inner(&self) -> std::io::Result<Vec<AutomationFile>> {
+        if let Some(records) = self.paths.0.records(&self.project_text(), "automation")? {
+            let mut files = Vec::new();
+            for (file, text) in records {
+                let (format, name) = Format::of_file(&file).ok_or_else(|| std::io::Error::other("Invalid stored automation format"))?;
+                if !crate::format::check::valid_name(name) { return Err(std::io::Error::other("Invalid stored automation name")); }
+                files.push(AutomationFile { name: name.into(), path: self.dir().join(&file), format, automation: parse_text(&text, format), text, modified: None });
+            }
+            files.sort_by(|a, b| a.name.cmp(&b.name));
+            return Ok(files);
+        }
         let mut out: Vec<AutomationFile> = std::fs::read_dir(self.dir())
             .into_iter()
             .flatten()
@@ -58,15 +74,18 @@ impl Store {
             })
             .collect();
         out.sort_by(|a, b| a.name.cmp(&b.name));
-        out
+        Ok(out)
     }
 
-    pub fn find(&self, name: &str) -> Option<AutomationFile> {
-        self.list().into_iter().find(|f| f.name == name)
+    pub fn find(&self, name: &str) -> std::io::Result<Option<AutomationFile>> {
+        Ok(self.list()?.into_iter().find(|f| f.name == name))
     }
 
     /// Writes the text as `<name>.<format>`; another format of the same name is removed
     pub fn save(&self, name: &str, format: Format, text: &str) -> std::io::Result<PathBuf> {
+        let _guard = WRITING.lock().unwrap_or_else(|error| error.into_inner());
+        if !crate::format::check::valid_name(name) { return Err(std::io::Error::other("Invalid automation name")); }
+        self.paths.0.put_record(&self.project_text(), "automation", &format!("{name}{}", format.suffix()), text)?;
         let dir = self.dir();
         std::fs::create_dir_all(&dir)?;
         let path = dir.join(format!("{name}{}", format.suffix()));
@@ -75,6 +94,7 @@ impl Store {
         std::fs::rename(&temporary, &path)?;
         for other in [".json", ".yaml", ".yml"] {
             let old = dir.join(format!("{name}{other}"));
+            if other != format.suffix() { self.paths.0.delete_record(&self.project_text(), "automation", &format!("{name}{other}"))?; }
             if old != path && old.exists() {
                 std::fs::remove_file(old)?;
             }
@@ -83,7 +103,13 @@ impl Store {
     }
 
     pub fn remove(&self, file: &AutomationFile) -> std::io::Result<()> {
-        std::fs::remove_file(&file.path)
+        let _guard = WRITING.lock().unwrap_or_else(|error| error.into_inner());
+        if !crate::format::check::valid_name(&file.name) { return Err(std::io::Error::other("Invalid automation name")); }
+        for suffix in [".json", ".yaml", ".yml"] {
+            self.paths.0.delete_record(&self.project_text(), "automation", &format!("{}{suffix}", file.name))?;
+            match std::fs::remove_file(self.dir().join(format!("{}{suffix}", file.name))) { Ok(()) => {}, Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}, Err(error) => return Err(error) }
+        }
+        Ok(())
     }
 
     fn settings_path(&self, name: &str) -> PathBuf {
@@ -91,11 +117,18 @@ impl Store {
     }
 
     /// What the user decided: `{ enabled, permissions, hash }`
-    pub fn settings(&self, name: &str) -> Value {
-        crate::journal::read_json(&self.settings_path(name)).unwrap_or_else(|| json!({ "enabled": false, "permissions": null }))
+    pub fn settings(&self, name: &str) -> std::io::Result<Value> {
+        let _guard = WRITING.lock().unwrap_or_else(|error| error.into_inner());
+        if let Some(records) = self.paths.0.records(&self.project_text(), "automation_run")? {
+            return records.into_iter().find(|(key, _)| key == &format!("{name}/settings.json")).map(|(_, body)| serde_json::from_str(&body).map_err(std::io::Error::other)).unwrap_or_else(|| Ok(json!({ "enabled": false, "permissions": null })));
+        }
+        Ok(crate::journal::read_json(&self.settings_path(name)).unwrap_or_else(|| json!({ "enabled": false, "permissions": null })))
     }
 
     pub fn set_settings(&self, name: &str, settings: &Value) -> std::io::Result<()> {
+        let _guard = WRITING.lock().unwrap_or_else(|error| error.into_inner());
+        if !crate::format::check::valid_name(name) { return Err(std::io::Error::other("Invalid automation name")); }
+        self.paths.0.put_record(&self.project_text(), "automation_run", &format!("{name}/settings.json"), &serde_json::to_string(settings).map_err(std::io::Error::other)?)?;
         let path = self.settings_path(name);
         if let Some(dir) = path.parent() {
             std::fs::create_dir_all(dir)?;
@@ -103,8 +136,13 @@ impl Store {
         std::fs::write(path, serde_json::to_vec_pretty(settings).unwrap_or_default())
     }
 
-    pub fn forget(&self, name: &str) {
-        let _ = std::fs::remove_dir_all(self.paths.state_dir(&self.project_text(), name));
+    pub fn forget(&self, name: &str) -> std::io::Result<()> {
+        let _guard = WRITING.lock().unwrap_or_else(|error| error.into_inner());
+        if !crate::format::check::valid_name(name) { return Err(std::io::Error::other("Invalid automation name")); }
+        if let Some(records) = self.paths.0.records(&self.project_text(), "automation_run")? {
+            for (key, _) in records.into_iter().filter(|(key, _)| key.starts_with(&format!("{name}/"))) { self.paths.0.delete_record(&self.project_text(), "automation_run", &key)?; }
+        } else { self.paths.0.delete_record(&self.project_text(), "automation_run", &format!("{name}/settings.json"))?; }
+        match std::fs::remove_dir_all(self.paths.state_dir(&self.project_text(), name)) { Ok(()) => Ok(()), Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()), Err(error) => Err(error) }
     }
 }
 
@@ -142,11 +180,19 @@ pub fn with_permissions(text: &str, format: Format, automation: &Value, permissi
 mod tests {
     use super::*;
 
+    #[cfg(test)]
+    struct CheckedStore(Store);
+    impl std::ops::Deref for CheckedStore { type Target = Store; fn deref(&self) -> &Store { &self.0 } }
+    impl CheckedStore {
+        fn list(&self) -> Vec<AutomationFile> { self.0.list().expect("automation list") }
+        fn find(&self, name: &str) -> Option<AutomationFile> { self.0.find(name).expect("automation lookup") }
+    }
+
     #[test]
     fn one_format_per_name_in_the_project() {
         let dir = tempfile::tempdir().unwrap();
         let paths = Paths::folder(dir.path().join("runs"));
-        let store = Store::new(paths, &dir.path().join("project"));
+        let store = CheckedStore(Store::new(paths, &dir.path().join("project")));
         store.save("news", Format::Json, "{\"automation\":\"cluaiz.automation/1\",\"name\":\"news\",\"steps\":[]}").unwrap();
         assert_eq!(store.find("news").unwrap().format, Format::Json);
         store.save("news", Format::Yaml, "automation: cluaiz.automation/1

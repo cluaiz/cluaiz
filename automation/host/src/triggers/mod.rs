@@ -204,7 +204,8 @@ pub async fn sync_all(service: &Arc<Service>, startup: bool) {
         projects.push(current);
     }
     for project in projects {
-        for file in service.store_at(&project).list() {
+        let files = match service.store_at(&project).list() { Ok(files) => files, Err(error) => { tracing::error!("Automation trigger list unavailable: {error}"); continue; } };
+        for file in files {
             sync(service, &project, &file.name, startup).await;
         }
     }
@@ -217,7 +218,7 @@ pub async fn sync(service: &Arc<Service>, project: &str, name: &str, startup: bo
     let store = service.store_at(project);
     let project = store.project_text();
     service.triggers.stop(&project, name);
-    let Some(file) = store.find(name) else { return };
+    let file = match store.find(name) { Ok(Some(file)) => file, Ok(None) => return, Err(error) => { tracing::error!("Automation trigger definition unavailable: {error}"); return; } };
     let live: LiveMap = Arc::new(Mutex::new(HashMap::new()));
     let mut active = Active { tasks: Vec::new(), live: live.clone(), hooks: Vec::new(), engine: Vec::new(), emits: Vec::new() };
     let Ok(automation) = file.automation else {
@@ -225,7 +226,7 @@ pub async fn sync(service: &Arc<Service>, project: &str, name: &str, startup: bo
         return;
     };
     let specs = trigger::specs(&automation);
-    let settings = store.settings(name);
+    let settings = match store.settings(name) { Ok(settings) => settings, Err(error) => { tracing::error!("Automation trigger settings unavailable: {error}"); return; } };
     let set_all = |status: Live| {
         let mut map = live.lock().unwrap_or_else(|e| e.into_inner());
         for spec in &specs {
@@ -304,9 +305,9 @@ impl Place {
 /// One event of a trigger: the automation is read again, checked, and a run starts if every check passes
 pub async fn fire(service: &Arc<Service>, project: &str, name: &str, id: &str, data: Value) -> Fired {
     let store = service.store_at(project);
-    let Some(file) = store.find(name) else { return Fired::Gone };
+    let file = match store.find(name) { Ok(Some(file)) => file, Ok(None) => return Fired::Gone, Err(error) => return Fired::Failed(error.to_string()) };
     let Ok(automation) = file.automation else { return Fired::Gone };
-    let settings = store.settings(name);
+    let settings = match store.settings(name) { Ok(settings) => settings, Err(error) => return Fired::Failed(error.to_string()) };
     let switched_off = settings["disabled_triggers"].as_array().is_some_and(|a| a.iter().any(|t| t == id));
     let Some(spec) = trigger::specs(&automation).into_iter().find(|s| s.id == id) else { return Fired::Gone };
     if settings["enabled"].as_bool() != Some(true) || switched_off || !spec.enabled() {

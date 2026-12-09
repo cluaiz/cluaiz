@@ -42,6 +42,14 @@ the project id so another organisation cannot overwrite or delete hidden rows.
 This hook does not create another
 Backend or queue. Native-file owners remain responsible for their file writes.
 
+Automation definitions and settings now read that primary before their native
+copies. File saves, format replacement, delete and settings changes hold one
+process-local operation lock. Definitions retain their JSON/YAML text, including
+comments; a database-backed file has no invented modification timestamp. CEP and
+direct tool calls return storage errors; trigger listeners log and stop on errors.
+The existing tool-list extension returns a list only, so an unavailable source
+is logged and omitted from that list. Run-state files are the next integration step.
+
 ## `core/src`
 
 | File | Job |

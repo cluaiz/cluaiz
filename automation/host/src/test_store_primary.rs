@@ -1,0 +1,194 @@
+use super::*;
+use anyhow::{Context, Result};
+use cluaiz_agents::{
+    memory::backends::{config, config::StorageConfig},
+    workspace::projects::Projects,
+};
+use cluaiz_automation::{format::Format, journal::Paths, store::Store};
+use serde_json::{json, Value};
+use std::{path::PathBuf, sync::Arc};
+
+#[test]
+fn automation_files_and_settings_across_homes() -> Result<()> {
+    let phase = std::env::var("CLUAIZ_AUTOMATION_STORE_PHASE").ok();
+    if phase.is_none() {
+        let root = std::env::temp_dir().join(format!(
+            "cluaiz-automation-store-{}",
+            uuid::Uuid::new_v4().simple()
+        ));
+        std::fs::create_dir_all(&root)?;
+        for (phase, home) in [
+            ("create", "a"),
+            ("edit", "b"),
+            ("remove", "a"),
+            ("negative", "b"),
+            ("native", "c"),
+        ] {
+            let output = std::process::Command::new(std::env::current_exe()?)
+                .args([
+                    "records::store_tests::automation_files_and_settings_across_homes",
+                    "--exact",
+                    "--nocapture",
+                ])
+                .env("CLUAIZ_HOME", root.join(home))
+                .env("CLUAIZ_AUTOMATION_STORE_PHASE", phase)
+                .env("CLUAIZ_AUTOMATION_STORE_ROOT", &root)
+                .output()?;
+            assert!(
+                output.status.success(),
+                "{phase}: {} {}",
+                String::from_utf8_lossy(&output.stdout),
+                String::from_utf8_lossy(&output.stderr)
+            );
+        }
+        std::fs::remove_dir_all(root)?;
+        return Ok(());
+    }
+    let root = PathBuf::from(std::env::var("CLUAIZ_AUTOMATION_STORE_ROOT")?);
+    let url = |file: &str| {
+        format!(
+            "sqlite:{}",
+            root.join(file).to_string_lossy().replace('\\', "/")
+        )
+    };
+    let mut settings: StorageConfig = serde_json::from_value(
+        json!({"stores":{"db":{"kind":"sql","url":url("primary.db")},"replica":{"kind":"sql","url":url("replica.db")}},"default":{"primary":"db","replicas":["replica"]}}),
+    )?;
+    if phase.as_deref() == Some("native") {
+        settings.default.primary = Some("files".into());
+    }
+    settings.save()?;
+    let projects = Projects::shared();
+    let manifest = root.join("project.json");
+    let found = if matches!(phase.as_deref(), Some("create" | "native")) {
+        let found = projects.create("Stored automation", None)?;
+        if phase.as_deref() == Some("create") {
+            std::fs::write(&manifest, json!({"id":found.project.id}).to_string())?;
+        }
+        found
+    } else {
+        let data: Value = serde_json::from_slice(&std::fs::read(manifest)?)?;
+        projects
+            .get(data["id"].as_str().context("project id")?)?
+            .context("project")?
+    };
+    let paths = Paths(Arc::new(crate::runs::SessionRuns));
+    let store = Store::new(paths, &found.work_dir);
+    let original = "# comments stay\nautomation: cluaiz.automation/1\nname: news\nsteps: []\n";
+    let changed = "{\"automation\":\"cluaiz.automation/1\",\"name\":\"news\",\"steps\":[{\"set\":{\"value\":2}}]}";
+    match phase.as_deref() {
+        Some("create") => {
+            let path = store.save("news", Format::Yaml, original)?;
+            assert_eq!(std::fs::read_to_string(path)?, original);
+            store.set_settings(
+                "news",
+                &json!({"enabled":true,"permissions":{"methods":["fs.read"]}}),
+            )?;
+        }
+        Some("edit") => {
+            assert!(!store.dir().join("news.yaml").exists());
+            assert_eq!(
+                store.find("news")?.context("other home definition")?.text,
+                original
+            );
+            assert_eq!(store.settings("news")?["enabled"], true);
+            store.save("news", Format::Json, changed)?;
+            store.set_settings("news", &json!({"enabled":false,"permissions":null}))?;
+            assert_eq!(store.list()?.len(), 1);
+            assert!(store.dir().join("news.json").is_file());
+        }
+        Some("remove") => {
+            assert_eq!(
+                std::fs::read_to_string(store.dir().join("news.yaml"))?,
+                original
+            );
+            let file = store.find("news")?.context("new definition")?;
+            assert_eq!(file.text, changed);
+            assert_eq!(store.settings("news")?["enabled"], false);
+            store.remove(&file)?;
+            store.forget("news")?;
+            assert!(store.list()?.is_empty());
+            assert!(!store.dir().join("news.yaml").exists());
+        }
+        Some("negative") => {
+            assert!(store.dir().join("news.json").is_file());
+            assert!(store.list()?.is_empty());
+            assert_eq!(store.settings("news")?["enabled"], false);
+            assert!(store.save("../escape", Format::Json, changed).is_err());
+            let key = format!("{}/org_u_owner/../escape.yaml", found.project.id);
+            records::put("automation", &key, "org_u_owner", original)?;
+            assert!(store.list().is_err());
+            records::delete("automation", &key)?;
+            let mut down = settings.clone();
+            let spec = down.stores.get_mut("db").context("db")?;
+            spec.kind = "plugin".into();
+            spec.url = Some("http://127.0.0.1:1".into());
+            down.save()?;
+            assert!(store.list().is_err() && store.settings("news").is_err());
+            assert!(store
+                .save("unknown-org", Format::Yaml, "name: unknown-org\nsteps: []")
+                .is_err());
+            down.stores.insert(
+                "directory".into(),
+                settings
+                    .stores
+                    .get("db")
+                    .context("healthy directory spec")?
+                    .clone(),
+            );
+            down.default.primary = Some("directory".into());
+            down.projects.insert(
+                found.project.id.clone(),
+                serde_json::from_value(json!({"primary":"db","replicas":["replica"]}))?,
+            );
+            down.save()?;
+            assert!(store.list().is_err());
+            store
+                .save("queued", Format::Yaml, "name: queued\nsteps: []")
+                .context("enqueue with healthy directory and offline project store")?;
+            assert!(store.dir().join("queued.yaml").is_file());
+            settings.save()?;
+            assert!(store.find("queued")?.is_some());
+        }
+        Some("native") => {
+            store.save("news", Format::Yaml, original)?;
+            store.set_settings("news", &json!({"enabled":true}))?;
+            assert_eq!(
+                store.find("news")?.context("native definition")?.text,
+                original
+            );
+            assert_eq!(store.settings("news")?["enabled"], true);
+            let barrier = Arc::new(std::sync::Barrier::new(2));
+            std::thread::scope(|scope| -> Result<()> {
+                let first = {
+                    let barrier = barrier.clone();
+                    let store = &store;
+                    scope.spawn(move || -> std::io::Result<_> {
+                        barrier.wait();
+                        store.save("news", Format::Json, changed)
+                    })
+                };
+                let second = scope.spawn(|| -> std::io::Result<_> {
+                    barrier.wait();
+                    store.save("news", Format::Yaml, original)
+                });
+                first
+                    .join()
+                    .map_err(|_| anyhow::anyhow!("save panicked"))??;
+                second
+                    .join()
+                    .map_err(|_| anyhow::anyhow!("save panicked"))??;
+                Ok(())
+            })?;
+            assert_eq!(store.list()?.len(), 1);
+            store.remove(&store.find("news")?.context("native saved")?)?;
+            store.forget("news")?;
+            assert!(store.list()?.is_empty());
+        }
+        _ => anyhow::bail!("Unknown phase"),
+    }
+    for kind in ["automation", "automation_run"] {
+        config::record_store("replica")?.records(kind)?;
+    }
+    Ok(())
+}

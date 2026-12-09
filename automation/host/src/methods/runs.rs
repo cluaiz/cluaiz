@@ -50,7 +50,7 @@ pub async fn run(ctx: CallCtx, call: Call, params: RunParams) -> Result<Value, C
         (Some(name), None) => {
             let file = common::find(&store, &name)?;
             let automation = file.automation.clone().map_err(|problem| common::invalid_automation(&[problem]))?;
-            let confirmed = store.settings(&file.name)["permissions"].clone();
+            let confirmed = store.settings(&file.name).map_err(|error| common::io("cannot read automation settings", error))?["permissions"].clone();
             (automation, store.project_text(), Some(file.name), confirmed, file.path.parent().map(std::path::PathBuf::from))
         }
         (None, Some(automation)) => (automation, store.project_text(), None, Value::Null, Some(store.dir())),
@@ -122,7 +122,7 @@ pub async fn runs(ctx: CallCtx, _call: Call, params: RunsParams) -> Result<Value
     let service = service::get(&ctx.state);
     if let Some(name) = &params.name {
         let store = service.store().await;
-        if store.find(name).is_none() && journal::list_runs(&service.paths, Some(name)).is_empty() {
+        if store.find(name).map_err(|error| common::io("cannot read automations", error))?.is_none() && journal::list_runs(&service.paths, Some(name)).is_empty() {
             return Err(common::not_found(name));
         }
     }
@@ -230,7 +230,7 @@ pub async fn rerun_from(ctx: CallCtx, call: Call, params: RerunParams) -> Result
         return Err(typed(code::CONFLICT, "run_not_finished", format!("run {} is still {:?}; cancel it or wait for it", earlier.run_id, earlier.status).to_lowercase(), json!({})));
     }
     let store = service.store_at(&earlier.project);
-    let file = store.find(&earlier.automation);
+    let file = store.find(&earlier.automation).map_err(|error| common::io("cannot read automations", error))?;
     let automation = match params.automation_version.unwrap_or(AutomationVersion::Current) {
         AutomationVersion::Original => original,
         AutomationVersion::Current => file.as_ref().ok_or_else(|| common::not_found(&earlier.automation))?.automation.clone().map_err(|problem| common::invalid_automation(&[problem]))?,
@@ -240,7 +240,7 @@ pub async fn rerun_from(ctx: CallCtx, call: Call, params: RerunParams) -> Result
     if !report.valid {
         return Err(common::invalid_automation(&report.problems));
     }
-    let confirmed = store.settings(&earlier.automation)["permissions"].clone();
+    let confirmed = store.settings(&earlier.automation).map_err(|error| common::io("cannot read automation settings", error))?["permissions"].clone();
     if let Some(wanted) = service::unconfirmed(&automation, &report.permissions_needed, &confirmed) {
         return Err(typed(code::CONFLICT, "permissions_unconfirmed", "the automation asks for permissions the owner has not confirmed; save it again with automations.save", json!({ "permissions_needed": wanted })));
     }

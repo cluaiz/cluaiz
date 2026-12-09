@@ -55,7 +55,7 @@ pub async fn enable(ctx: CallCtx, call: Call, params: EnableParams) -> Result<Va
     if !report.valid {
         return Err(common::invalid_automation(&report.problems));
     }
-    let mut settings = store.settings(&file.name);
+    let mut settings = store.settings(&file.name).map_err(|error| common::io("cannot read automation settings", error))?;
     if let Some(wanted) = service::unconfirmed(&automation, &report.permissions_needed, &settings["permissions"]) {
         if !params.permissions_confirmed.unwrap_or(false) {
             return Err(typed(code::CONFLICT, "permissions_unconfirmed", "the file asks for permissions the owner has not confirmed; show them and call again with permissions_confirmed: true", json!({ "permissions_needed": wanted, "permissions_missing": report.permissions_missing })));
@@ -77,7 +77,7 @@ pub async fn enable(ctx: CallCtx, call: Call, params: EnableParams) -> Result<Va
     settings["hash"] = json!(report.hash);
     store.set_settings(&file.name, &settings).map_err(|e| common::io("cannot keep the automation's settings", e))?;
     triggers::sync(&service, &store.project_text(), &file.name, false).await;
-    let summary = common::summary(&service, &store, &file, None);
+    let summary = common::summary(&service, &store, &file, None)?;
     Ok(json!({ "triggers": summary["triggers"], "automation": summary }))
 }
 
@@ -85,7 +85,7 @@ pub async fn disable(ctx: CallCtx, _call: Call, params: DisableParams) -> Result
     let service = service::get(&ctx.state);
     let store = service.store().await;
     let file = common::find(&store, &params.name)?;
-    let mut settings = store.settings(&file.name);
+    let mut settings = store.settings(&file.name).map_err(|error| common::io("cannot read automation settings", error))?;
     match &params.triggers {
         Some(ids) => {
             if let Ok(automation) = &file.automation {
@@ -100,5 +100,5 @@ pub async fn disable(ctx: CallCtx, _call: Call, params: DisableParams) -> Result
     store.set_settings(&file.name, &settings).map_err(|e| common::io("cannot keep the automation's settings", e))?;
     triggers::sync(&service, &store.project_text(), &file.name, false).await;
     let cancelled = if params.cancel_running.unwrap_or(false) { service.cancel_automation(&store.project_text(), &file.name) } else { 0 };
-    Ok(json!({ "automation": common::summary(&service, &store, &file, None), "runs_cancelled": cancelled }))
+    Ok(json!({ "automation": common::summary(&service, &store, &file, None)?, "runs_cancelled": cancelled }))
 }

@@ -134,14 +134,14 @@ pub async fn hook_route(Path((run_id, token)): Path<(String, String)>, request: 
 pub async fn run_automation(state: &Arc<AppState>, run: &RunInfo, call: AutomationCall) -> Result<Value, AutomationError> {
     let service = service::get(state);
     let store = service.store_at(&run.project);
-    let file = store.find(&call.name).ok_or_else(|| AutomationError::new(Kind::NotFound, format!("there is no saved automation named {}", call.name)))?;
+    let file = store.find(&call.name).map_err(|error| AutomationError::new(Kind::Unavailable, error.to_string()))?.ok_or_else(|| AutomationError::new(Kind::NotFound, format!("there is no saved automation named {}", call.name)))?;
     let automation = file.automation.clone().map_err(|problem| AutomationError::new(Kind::InvalidInput, format!("the automation {} does not read: {}", call.name, problem.message)))?;
     let catalog = service.snapshot().await;
     let report = validate::validate(&automation, Some(&file.name), &catalog);
     if !report.valid {
         return Err(AutomationError::new(Kind::InvalidInput, format!("the automation {} has errors; automations.validate lists them", call.name)));
     }
-    let settings = store.settings(&file.name);
+    let settings = store.settings(&file.name).map_err(|error| AutomationError::new(Kind::Unavailable, error.to_string()))?;
     if service::unconfirmed(&automation, &report.permissions_needed, &settings["permissions"]).is_some() {
         return Err(AutomationError::new(Kind::Permission, format!("the automation {} asks for permissions the owner has not confirmed", call.name)));
     }
