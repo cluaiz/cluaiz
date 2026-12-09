@@ -4,7 +4,7 @@
 
 | Area | Latest result | Run |
 |---|---|---|
-| Automation record bridge, definitions/settings and API races | 3 host tests; 72 core tests; 6 live checks passed; remaining run-state integration pending | 125 |
+| Automation definitions, saved run state and cross-home run discovery | 3 host tests; core 73 + 1 + 6 + 20 + 20; 7 live checks passed; owner review pending | 125 |
 | Projects and facts: files plus primary SQLite, whole-operation locks | 25 workspace; 84 memory; 1 API guard; 2 depth tests passed; separate Engines remain last write wins | 124 |
 | Agent definitions in primary SQLite; native note duplicates and replica retry | 3 focused tests passed; full memory suite 83 passed, 0 failed, 1 existing ignored | 123 |
 | Notes in primary SQLite, replicas and interrupted mutations | 8 note tests passed; full memory suite 81 passed, 0 failed, 1 existing ignored | 122 |
@@ -24,16 +24,17 @@
 
 Below: every current run of this test type, newest first, in full.
 
-## Run 125 (2026-12-09): automation definitions and settings
+## Run 125 (2026-12-09): automation definitions and run state
 
 This review piece connects Automation's existing RunStore to the Engine record
-layer, then uses it for definition and settings CRUD. Native project files remain;
+layer, then uses it for definitions, settings, previous values, idempotency outputs,
+trigger counters, schedule cursors, poll baselines and dedupe keys. Native project files remain;
 database-primary reads use the database and return errors rather than stale files.
 The body is the unchanged JSON/YAML text. Keys include project and working org,
 so switching org cannot overwrite or delete a hidden row with the same name.
 No new Backend, queue, migration or version-check protocol was added.
 
-Base `49c0dad5` plus uncommitted 7a/7b source. Same laptop as run 124:
+Base `49c0dad5` plus uncommitted 7a through 7g source. Same laptop as run 124:
 Windows 11 Home Single Language 10.0.26300, Ryzen 7 7435HS, 25,439,199,232 bytes
 physical RAM, RTX 3050 A Laptop GPU (4,094 MiB VRAM), Rust/Cargo 1.94.1. No
 model, provider key or GPU inference. The live test used a unique `CLUAIZ_HOME`,
@@ -45,13 +46,14 @@ No live Postgres/MySQL/Mongo run.
 | Check | Passed | Failed | Test seconds |
 |---|---:|---:|---:|
 | Two-home record bridge | 1 | 0 | 3.7 |
-| Host tests, including definition/settings CRUD | 3 | 0 | 5.58 |
-| Existing automation core tests | 72 | 0 | 0.11 |
-| Live CEP concurrency/delete, files and SQLite | 6 | 0 | ? |
+| Host tests, including cross-home definition/state/run CRUD | 3 | 0 | 3.58 |
+| Core unit tests | 73 | 0 | 0.16 |
+| Core integration: docs / ease / power / runner | 1 / 6 / 20 / 20 | 0 | 1.06 / 0.01 / 5.76 / 0.99 |
+| Live CEP races/delete plus clock-state recovery | 7 | 0 | recovery 29.32 |
 
 Counts overlap. The host suite includes the bridge test. Builds used only
 `cargo build -p cmd`: bridge 1m 27s, definitions 1m 04s.
-Final debug executable SHA-256: `f540b0bdf98e16209f9750ea6a8c838a1178728942d88356b66115a0f2a8b20d`.
+Final build passed in 44.72 seconds. Final debug executable SHA-256: `871b8b687d58075e8186099c539e781a063544991a5c86c6fad5079813413957`.
 
 Coverage: cross-home list/read/update/delete; unchanged YAML comments; alternate
 format removal; native copies retained while database reads ignore stale native
@@ -72,16 +74,41 @@ reacquire the mutex; trigger restart awaits happen after the guard ends.
 succeeds and the other returns `automation_exists`. It then concurrently disables
 two trigger IDs and checks both remain disabled, and deletes the automation and
 checks the list is empty. All three cases passed once with files primary and once
-with SQLite primary. The host fixture also concurrently switches file formats.
+with SQLite primary. The seventh live check covers clock state recovery. The host fixture also concurrently switches file formats.
 Fresh read-only review found no remaining P1/P2 in this reviewed scope.
 
 | Not covered by this piece | Next work |
 |---|---|
-| Previous/idempotency/trigger/dedupe state and cross-home run discovery | Remaining commit 7 work |
 | A project rename racing with a long-lived automation Store | Complete project/run scope integration; no claim here |
 | Prompt overrides | Commit 8 hook registered by agents |
 | Copying every native record kind between stores | Commit 9 and its round-trip tests |
 | Separate Engines editing the same database at once | Existing last-write-wins behavior; no CAS claim |
+
+Run state uses the same operation lock for the complete read/modify/write. A
+primary read failure is an error rather than an empty previous/dedupe map. The
+runner uses normal failure finalization, including masking task results, when
+previous state cannot be read. Its regression checks zero main steps and a
+masked returned input. Trigger clocks retain an error status and retry state
+access after 30 seconds. Poll baseline and clearing its old error share one write.
+A live directory-as-state-file fault recovered in 29.32 seconds after repair.
+
+Run headers and events retain the existing session EventStore representation;
+no second journal queue or record copy was added. Listing now queries configured
+primaries, checks the run's org and session identity, and restores its project
+route in another home. New run routing uses the resolved project ID even when
+an existing automation parent has no project_id. The host test uses a project
+primary different from the default, and checks cross-home run read/update/event
+read/delete and unavailable-store errors. Registered database projects participate
+in trigger discovery, in addition to native project settings.
+
+The first reviewer found a secret-masking bypass in an early failure return;
+it was replaced with normal finalization. The regression assertion first failed
+to compile twice (missing enum import, then String versus enum); retries stopped
+for a fresh review, which selected the existing AutomationError.is method.
+The resulting 20-test power suite passed. Two further reviewed trigger recovery
+risks and one project-routing risk were corrected and checked. No assertions
+were removed or weakened. A sandbox-only loopback denial (Windows 10013) blocked
+the first live attempt; the same isolated script passed outside that sandbox.
 
 MCP tool-list extensions return a list only: unavailable automation offers are
 logged and omitted, while direct calls and CEP return storage errors. Native and

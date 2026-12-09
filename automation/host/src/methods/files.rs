@@ -234,7 +234,7 @@ pub async fn remove(ctx: CallCtx, call: Call, params: RemoveParams) -> Result<Va
             removed += 1;
         }
         if journal::list_runs(&service.paths, Some(&file.name)).map_err(|error| crate::methods::common::io("cannot read automation runs", error))?.iter().all(|r| r.project != project) {
-            crate::runs::forget_automation(&project, &file.name);
+            crate::runs::forget_automation(&project, &file.name).map_err(|error| common::io("cannot delete automation session", error))?;
         }
     }
     Ok(json!({ "removed": file.name, "project": common::display(&store.project), "runs_removed": removed, "runs_cancelled": cancelled }))

@@ -18,6 +18,8 @@ use std::sync::{Arc, LazyLock, Mutex};
 
 #[path = "store_files.rs"]
 mod files;
+#[path = "store_headers.rs"]
+mod headers;
 
 /// A segment is closed (and compressed) past this size
 pub const SEGMENT_BYTES: u64 = 8 * 1024 * 1024;
@@ -746,19 +748,7 @@ impl EventStore for JsonlStore {
     }
 
     fn list_sessions(&self, filter: &SessionFilter) -> Result<Vec<SessionHeader>> {
-        let entries = match std::fs::read_dir(self.root.join("sessions")) {
-            Ok(entries) => entries,
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
-            Err(e) => return Err(e.into()),
-        };
-        let mut sessions: Vec<SessionHeader> = entries
-            .filter_map(|e| e.ok())
-            .filter(|e| e.path().is_dir())
-            .filter_map(|e| Self::read_header_file(&e.path().join("session.json")).or_else(|| Self::header_from_log(&e.path())))
-            .filter(|h| filter.project_id.is_none() || h.project_id == filter.project_id)
-            .collect();
-        sessions.sort_by(|a, b| b.updated.cmp(&a.updated));
-        Ok(sessions)
+        headers::list(&self.root, filter)
     }
 }
 

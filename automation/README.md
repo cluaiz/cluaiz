@@ -46,7 +46,7 @@ Automation definitions and settings now read that primary before their native
 copies. File saves, format replacement, delete and settings changes hold one
 process-local operation lock. Definitions retain their JSON/YAML text, including
 comments; a database-backed file has no invented modification timestamp. CEP and
-direct tool calls return storage errors; trigger listeners log and stop on errors.
+direct tool calls return storage errors; trigger listeners report storage errors.
 The existing tool-list extension returns a list only, so an unavailable source
 is logged and omitted from that list.
 Save holds the guard across overwrite/permission checks and both definition and
@@ -54,10 +54,9 @@ settings writes. Enable/disable hold it across the whole settings read/modify/wr
 delete holds it through removal and state forget. Internal helpers do not lock again,
 and async trigger restarts happen after the guard is released.
 
-Run 125: the bridge test passed, the host suite passed 3 tests, core passed 72,
-and live CEP on isolated port 8011 passed 6 race/delete checks with files and SQLite
-primaries. These counts overlap. Setup, limits and rerun commands are recorded in
-[memory and storage](../test/benchmarks/memory-and-storage.md#run-125-2026-12-09-automation-definitions-and-settings).
+Run 125: the host suite passed 3 tests; core suites passed 73, 1, 6, 20 and 20;
+live CEP on isolated port 8011 passed 7 checks with files and SQLite primaries. These counts overlap. Setup, limits and rerun commands are recorded in
+[memory and storage](../test/benchmarks/memory-and-storage.md#run-125-2026-12-09-automation-definitions-and-run-state).
 
 Settings and saved state share validated state-file keys and atomic native
 replacement. They read the configured record primary before native files; corrupt
@@ -82,6 +81,13 @@ their existing callers. A missing folder can be empty, but corrupt run JSON and
 unreadable events fail rather than becoming an empty journal. Existing resume
 assertions retain their checks and unwrap the new storage Result. The full core
 suites passed 73 + 1 + 6 + 20 + 20 (run 125).
+
+Run headers and events keep their existing session EventStore representation.
+Discovery lists configured primaries and filters org and current routing, instead
+of enumerating local folders. Run routes use the resolved project ID even when
+an existing parent header omits it. Registered database projects also participate
+in trigger discovery. Two homes with a project primary different from the default
+passed run read/update/event read/delete in the host suite (3 passed, run 125).
 
 ## `core/src`
 
@@ -214,4 +220,6 @@ The "Not built yet" list above is the Pending list of this layer, and:
 
 | Item | Seen | Next step |
 |---|---|---|
+| A project rename racing a long-lived automation Store | Not covered by run 125 | Test active listeners and resolve the current folder before claiming rename safety |
+| Cross-store partial writes | Primary or step side effects can precede a later error | Keep errors visible; no cross-store transaction claim |
 | A chat that calls an automation whose `ask` step loads the chat model with other settings gets "Model/configuration changed before execution; retry" on its next step | live, 2026-11-21: "Please write the weekly report" with an automation `weekly-report` (one `ask` step) | the automation's `ask` should run with the chat's loaded settings, or the chat should reload instead of failing |

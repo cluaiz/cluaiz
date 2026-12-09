@@ -4,7 +4,7 @@
 //! run is a session inside it, `auto_<project key>_<name>/runs/<run_id>` (kind `run`): its header
 //! holds the run record (`run`), its events the run's events, its folder the files it wrote.
 
-use cluaiz_agents::memory::{directory, store_for, HeaderChange, NewEvent, SessionHeader};
+use cluaiz_agents::memory::{backends::config, directory, store_for, HeaderChange, NewEvent, SessionHeader, SessionFilter};
 use cluaiz_automation::journal::{project_key, RunKey, RunRecord, RunStore};
 use serde_json::{Map, Value};
 use std::path::PathBuf;
@@ -33,26 +33,30 @@ fn other(error: anyhow::Error) -> std::io::Error {
 }
 
 /// Makes the automation's session when it has none yet
-fn ensure_automation(project: &str, automation: &str) -> std::io::Result<SessionHeader> {
+fn ensure_automation(project: &str, automation: &str) -> std::io::Result<(SessionHeader, String)> {
     let id = automation_session(project, automation);
+    let project_id = cluaiz_agents::workspace::project_id(std::path::Path::new(project)).map_err(std::io::Error::other)?;
+    config::set_route(&id, Some(&project_id)).map_err(other)?;
     let store = store_for(&id);
     if let Some(header) = store.header(&id).map_err(other)? {
-        return Ok(header);
+        if directory::org_of(&header) != directory::working_org(OWNER).map_err(other)? { return Err(std::io::Error::other("Automation session belongs to another organisation")); }
+        return Ok((header, project_id));
     }
     let change = HeaderChange {
         title: Some(Some(automation.to_string())),
+        project_id: Some(Some(project_id.clone())),
         kind: Some(Some("automation".into())),
         automation: Some(Some(automation.to_string())),
         owner: Some(Some(OWNER.into())),
         org_id: Some(Some(directory::working_org(OWNER).map_err(other)?)),
         ..Default::default()
     };
-    store.set_header(&id, change).map_err(other)
+    store.set_header(&id, change).map(|header| (header, project_id)).map_err(other)
 }
 
 /// The project folders automations were saved in (`project` of each automation's settings)
-pub fn projects() -> Vec<String> {
-    let mut out: Vec<String> = Vec::new();
+pub fn projects() -> std::io::Result<Vec<String>> {
+    let mut out: Vec<String> = cluaiz_agents::workspace::projects::Projects::shared().list().map_err(other)?.into_iter().map(|found| found.work_dir.to_string_lossy().into_owned()).collect();
     for entry in std::fs::read_dir(sessions_root()).into_iter().flatten().flatten() {
         if !entry.file_name().to_string_lossy().starts_with("auto_") {
             continue;
@@ -64,14 +68,14 @@ pub fn projects() -> Vec<String> {
             }
         }
     }
-    out
+    Ok(out)
 }
 
 /// Removes an automation's session: what it kept between runs, and the runs still inside it
-pub fn forget_automation(project: &str, automation: &str) {
+pub fn forget_automation(project: &str, automation: &str) -> std::io::Result<()> {
     let id = automation_session(project, automation);
-    let _ = store_for(&id).delete_session(&id);
-    let _ = std::fs::remove_dir_all(cluaiz_core::EnvironmentManager::current().session_dir(&id));
+    store_for(&id).delete_session(&id).map_err(other)?;
+    match std::fs::remove_dir_all(cluaiz_core::EnvironmentManager::current().session_dir(&id)) { Err(error) if error.kind() != std::io::ErrorKind::NotFound => Err(error), _ => Ok(()) }
 }
 
 impl RunStore for SessionRuns {
@@ -88,9 +92,11 @@ impl RunStore for SessionRuns {
     }
 
     fn save(&self, record: &RunRecord) -> std::io::Result<()> {
-        let parent = ensure_automation(&record.project, &record.automation)?;
+        let (parent, project_id) = ensure_automation(&record.project, &record.automation)?;
         let id = run_session(&record.key());
+        config::set_route(&id, Some(&project_id)).map_err(other)?;
         let change = HeaderChange {
+            project_id: Some(Some(project_id)),
             title: Some(Some(format!("{} run", record.automation))),
             kind: Some(Some("run".into())),
             parent: Some(Some(parent.id.clone())),
@@ -121,21 +127,21 @@ impl RunStore for SessionRuns {
     }
 
     fn list(&self) -> std::io::Result<Vec<RunRecord>> {
-        let mut out = Vec::new();
-        for automation in std::fs::read_dir(sessions_root()).into_iter().flatten().flatten() {
-            let name = automation.file_name().to_string_lossy().to_string();
-            if !name.starts_with("auto_") {
-                continue;
-            }
-            for run in std::fs::read_dir(automation.path().join("runs")).into_iter().flatten().flatten() {
-                let id = format!("{name}/runs/{}", run.file_name().to_string_lossy());
-                let header = store_for(&id).header(&id).ok().flatten();
-                if let Some(record) = header.and_then(|h| h.run).and_then(|r| serde_json::from_value::<RunRecord>(r).ok()) {
-                    out.push(record);
+        let settings = config::StorageConfig::load().map_err(other)?;
+        let org = directory::working_org(OWNER).map_err(other)?;
+        let mut found = std::collections::BTreeMap::new();
+        for primary in config::all_rules().into_iter().map(|rule| rule.primary).collect::<std::collections::BTreeSet<_>>() {
+            for header in config::record_store(&primary).map_err(other)?.list_sessions(&SessionFilter::default()).map_err(other)? {
+                if header.kind.as_deref() != Some("run") || directory::org_of(&header) != org || settings.resolve(&header.id, header.project_id.as_deref()).primary != primary { continue; }
+                if let Some(body) = header.run {
+                    let record: RunRecord = serde_json::from_value(body).map_err(std::io::Error::other)?;
+                    if run_session(&record.key()) != header.id { return Err(std::io::Error::other("Stored automation run session mismatch")); }
+                    config::set_route(&header.id, header.project_id.as_deref()).map_err(other)?;
+                    found.insert(header.id, record);
                 }
             }
         }
-        Ok(out)
+        Ok(found.into_values().collect())
     }
 
     fn remove(&self, key: &RunKey) -> std::io::Result<()> {

@@ -74,8 +74,8 @@ record after its local log. Its day, month, overview and usage reads use primary
 records, sorted by timestamp and id. Rebuild derives local total caches from those
 records; database failures or invalid timestamps fail without reading stale files.
 Usage fetches database records once per query. Notes use the primary store as
-described below. Agent definitions use their parent scope's primary; project owners
-remain a separate step. The old one-way sender and its separate
+described below. Agent definitions use their parent scope's primary. Project owners retain native
+files and read their configured database first when it is primary. The old one-way sender and its separate
 cursor/status are removed; storage sync now reports the existing outboxes only.
 Rerun: `cargo test -p cluaiz-agents --lib memory::backends::outbox::`.
 
@@ -278,6 +278,7 @@ Details are in `backends/` under [Files](#files).
 |---|---|
 | `mod.rs` | `new_session_id()` (the only place session ids are made: `s_<yyyymmdd>_<hhmmss>_<4 random lowercase letters or digits>`; CEP `sessions.create` and the terminal agent use it), `memory_root()` (`<CLUAIZ_HOME>/memory`), `session_stem(id)` (safe folder name), `all_sessions(project)`, re-exports |
 | `store.rs` | trait `EventStore` (`append`, `sync`, `read`, `read_shared`, `read_page`, `header`, `set_header`, `list_sessions`, blobs, `delete_session`), `JsonlStore`, `ReadLog`, `Page`, `SessionHeader`, `HeaderChange`, `SessionFilter`, `DeleteReport`, `SEGMENT_BYTES` (8 MiB), `BLOB_BYTES` (8 KiB) |
+| `store_headers.rs` | Lists native session headers through agents/runs from the configured store root, including named file stores; focused test 1/1 passed in run125 |
 | `events.rs` | `Event` (`v`, `id`, `session`, `seq`, `ts`, `kind`, `author`), `NewEvent`, `EVENT_VERSION` (1); kinds `message`, `message.edited`, `message.retracted`, `tool_call`, `tool_result`, `approval`, `context_edit` |
 | `agents.rs` | agents of a session: `AGENT.md` front matter (name, description, role, model, tools, skills, agents) and the agent's session `<session>/agents/<name>` (kind `agent`, `parent`); CEP `agents.*` in `api/src/cep/methods/agents.rs` |
 | `directory.rs` | users (`users/<id>/user.json`), organisations (`orgs/<id>/org.json`, `AGENTS.md`), a personal organisation `org_<user>` per user; `may_open` / `may_write` / `may_manage` decide access from the header (`owner`, `org_id`, `share`, `members`) and the role in the organisation (`owner`, `admin`, `member`, `viewer`: a viewer reads what is shared and writes nothing); a header without owner belongs to the local user `u_owner` |
@@ -547,6 +548,13 @@ Part of `cargo test -p cluaiz-agents`: 161 passed, 1 ignored on 2026-11-21 (Wind
 
 Long-session memory through the Engine: `test/context-runtime/memory_suite.py` and `memory_journeys.py`
 (results from October 2026, not rerun since).
+
+Automation definitions use `automation` records and saved per-automation state
+uses `automation_run`, with keys `<project>/<working org>/<file>` and
+`<project>/<working org>/<automation>/<state file>`. The Automation RunStore host
+forwards them through this record layer; native owners retain project/state files.
+Run headers and events remain sessions in the existing EventStore. See
+[Automation](../../../automation/README.md) and run 125 in the benchmark record.
 
 ## Pending
 

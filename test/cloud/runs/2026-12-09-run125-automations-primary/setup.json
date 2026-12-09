@@ -8,7 +8,7 @@
   "cargo": "1.94.1 (29ea6fb6a 2026-03-24)",
   "date": "2026-12-09",
   "base_commit": "49c0dad5bb47c769ba23e694b97dfc42ee1e9c36",
-  "source_state": "Uncommitted automation bridge and definitions/settings; run-state, prompts and storage.copy not implemented in this piece",
+  "source_state": "Uncommitted commit 7 pieces 7a through 7g; owner review pending",
   "tests": {
     "bridge": {
       "passed": 1,
@@ -27,6 +27,21 @@
       "failed": 0,
       "ignored": 0,
       "seconds": 0.11
+    },
+    "host_final": {
+      "passed": 3,
+      "failed": 0,
+      "seconds": 3.58
+    },
+    "core_full": {
+      "passed_by_suite": [
+        73,
+        1,
+        6,
+        20,
+        20
+      ],
+      "failed": 0
     }
   },
   "builds": {
@@ -34,18 +49,22 @@
     "definitions": "1m 04s"
   },
   "build_command": "cargo build -p cmd",
-  "binary_sha256": "f540b0bdf98e16209f9750ea6a8c838a1178728942d88356b66115a0f2a8b20d",
+  "binary_sha256": "871b8b687d58075e8186099c539e781a063544991a5c86c6fad5079813413957",
   "live": {
     "port": 8011,
     "isolated_home": true,
-    "checks": 6,
-    "passed": 6,
+    "checks": 7,
+    "passed": 7,
     "primaries": [
       "files",
       "SQLite"
     ],
-    "test_owned_server_stopped": true
+    "test_owned_server_stopped": true,
+    "clock_recovery_seconds": 29.32,
+    "sandbox_loopback_denial_winerror": 10013,
+    "ran_outside_sandbox": true
   },
   "no_provider_keys": true,
-  "no_push": true
+  "no_push": true,
+  "build_final_seconds": 44.72
 }

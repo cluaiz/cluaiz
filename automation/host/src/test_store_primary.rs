@@ -73,6 +73,10 @@ fn automation_files_and_settings_across_homes() -> Result<()> {
             .get(data["id"].as_str().context("project id")?)?
             .context("project")?
     };
+    if phase.as_deref() != Some("native") {
+        settings.projects.insert(found.project.id.clone(), serde_json::from_value(json!({"primary":"replica","replicas":["db"]}))?);
+        settings.save()?;
+    }
     let paths = Paths(Arc::new(crate::runs::SessionRuns));
     let store = Store::new(paths, &found.work_dir);
     let original = "# comments stay\nautomation: cluaiz.automation/1\nname: news\nsteps: []\n";
@@ -82,8 +86,20 @@ fn automation_files_and_settings_across_homes() -> Result<()> {
     let trigger_owner = cluaiz_automation::trigger::Owner { paths: &store.paths, project: &project, automation: &automation };
     use cluaiz_automation::trigger::state as triggers;
     let now = chrono::Utc::now();
+    use cluaiz_automation::journal::{RunStore, RunRecord, RunStatus};
+    let runs = crate::runs::SessionRuns;
     match phase.as_deref() {
         Some("create") => {
+            let record: RunRecord = serde_json::from_value(json!({"run_id":"run_shared","automation":"news","project":project,"hash":"fixture","status":"queued","trigger":{},"inputs":{},"outputs":null,"error":null,"waiting_for":null,"created_at":now.to_rfc3339(),"started_at":null,"finished_at":null,"running_ms":0,"steps_done":0,"task_id":null,"parent":null,"rerun_of":null,"dry_run":false}))?;
+            let parent = crate::runs::automation_session(&project, "news");
+            config::set_route(&parent, Some(&found.project.id))?;
+            config::record_store("replica")?.set_header(&parent, cluaiz_agents::memory::HeaderChange {
+                kind: Some(Some("automation".into())), org_id: Some(Some("org_u_owner".into())), ..Default::default()
+            })?;
+            runs.save(&record)?;
+            assert_eq!(config::resolve_session(&crate::runs::run_session(&record.key())).primary, "replica");
+            assert_eq!(config::record_store("replica")?.header(&crate::runs::run_session(&record.key()))?.context("project run header")?.project_id.as_deref(), Some(found.project.id.as_str()));
+            runs.append(&record.key(), "run_created", json!({"automation":automation,"trigger":{}}))?;
             triggers::count(&trigger_owner, "tick", triggers::Count::Runs)?;
             triggers::set_last_planned(&trigger_owner, "tick", now)?;
             assert!(triggers::first_time(&trigger_owner, "tick", "event", 600_000, now)?);
@@ -108,6 +124,13 @@ fn automation_files_and_settings_across_homes() -> Result<()> {
             )?;
         }
         Some("edit") => {
+            assert!(crate::runs::projects()?.contains(&project));
+            let mut record = runs.list()?.into_iter().find(|record| record.run_id == "run_shared").context("other-home run")?;
+            assert_eq!(runs.events(&record.key())?.len(), 1);
+            record.status = RunStatus::Succeeded;
+            record.outputs = json!({"shared":2});
+            runs.save(&record)?;
+            runs.append(&record.key(), "run_ended", json!({"status":"succeeded"}))?;
             assert_eq!(triggers::of(&trigger_owner, "tick")?["counts"]["runs"], 1);
             assert!(triggers::last_planned(&trigger_owner, "tick")?.is_some());
             assert!(!triggers::first_time(&trigger_owner, "tick", "event", 600_000, now)?);
@@ -145,6 +168,11 @@ fn automation_files_and_settings_across_homes() -> Result<()> {
             assert!(store.dir().join("news.json").is_file());
         }
         Some("remove") => {
+            let record = runs.list()?.into_iter().find(|record| record.run_id == "run_shared").context("updated run")?;
+            assert_eq!(record.status, RunStatus::Succeeded);
+            assert_eq!(record.outputs["shared"], 2);
+            assert_eq!(runs.events(&record.key())?.len(), 2);
+            runs.remove(&record.key())?;
             assert_eq!(triggers::of(&trigger_owner, "tick")?["counts"]["runs"], 2);
             assert_eq!(
                 std::fs::read_to_string(store.dir().join("news.yaml"))?,
@@ -167,6 +195,7 @@ fn automation_files_and_settings_across_homes() -> Result<()> {
             assert!(!store.dir().join("news.yaml").exists());
         }
         Some("negative") => {
+            assert!(runs.list()?.is_empty());
             assert!(triggers::read(&trigger_owner)?.is_empty());
             assert!(triggers::first_time(&trigger_owner, "tick", "event", 600_000, now)?);
             assert!(store.dir().join("news.json").is_file());
@@ -192,6 +221,7 @@ fn automation_files_and_settings_across_homes() -> Result<()> {
             down.save()?;
             assert!(store.list().is_err() && store.settings("news").is_err());
             assert!(triggers::read(&trigger_owner).is_err());
+            assert!(runs.list().is_err());
             assert!(triggers::first_time(&trigger_owner, "tick", "event", 600_000, now).is_err());
             assert!(state::previous(&store.paths, &store.project_text(), "news").is_err());
             assert!(state::idempotent_output(

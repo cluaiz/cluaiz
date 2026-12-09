@@ -1,5 +1,5 @@
 """Live automation mutation races, isolated home/port8011; never prints the token."""
-import concurrent.futures, json, os, pathlib, socket, subprocess, tempfile, threading, time, urllib.request
+import concurrent.futures, hashlib, json, os, pathlib, socket, subprocess, tempfile, threading, time, urllib.request
 
 REPO = pathlib.Path(__file__).resolve().parents[4]
 OUT = pathlib.Path(__file__).resolve().parent
@@ -59,12 +59,33 @@ def main():
                 assert states['first']=='disabled' and states['second']=='disabled',view
                 result('automations.delete',name=base['name'])
                 assert result('automations.list')['automations']==[]
+                if mode=='files':
+                    clock={'automation':'cluaiz.automation/1','name':'clock-recovery','on':[{'id':'tick','every':'1m'}],'steps':[{'set':{'ok':True}}]}
+                    result('automations.save',automation=clock,enable=False)
+                    project_text=str(pathlib.Path(folder).expanduser()).replace('\\','/').rstrip('/').lower()
+                    key=hashlib.sha256(project_text.encode()).hexdigest()[:8]
+                    state=home/'memory/sessions'/('auto_'+key+'_clock-recovery')/'state/triggers.json'
+                    state.mkdir(parents=True)
+                    failed=call('automations.enable',name=clock['name'])
+                    assert 'error' in failed,failed
+                    time.sleep(1)
+                    state.rmdir()
+                    started=time.monotonic()
+                    while time.monotonic()-started<40:
+                        reply=call('automations.get',name=clock['name'])
+                        if state.is_file() and 'result' in reply and reply['result']['automation']['triggers'][0]['status']=='active':break
+                        time.sleep(.5)
+                    else:raise AssertionError('Clock did not recover after storage became readable')
+                    kept=json.loads(state.read_text())
+                    assert kept['tick']['since'] and kept['tick']['last_planned'],kept
+                    result('automations.delete',name=clock['name'])
+                    print(json.dumps(dict(clock_state_recovery='PASS',seconds=round(time.monotonic()-started,2))),flush=True)
                 if mode=='db':result('storage.set_rule',level='default',rule={'primary':'files'})
                 print(json.dumps(dict(mode=mode,duplicate_create='PASS',both_trigger_disables='PASS',delete='PASS')),flush=True)
         finally:
             process.terminate()
             try:process.wait(timeout=20)
             except subprocess.TimeoutExpired:process.kill();process.wait(timeout=10)
-    print('PASS: 6 live checks; only own Engine on8011 stopped; isolated home retained outside git',flush=True)
+    print('PASS: 7 live checks; only own Engine on8011 stopped; isolated home retained outside git',flush=True)
 
 if __name__=='__main__':main()

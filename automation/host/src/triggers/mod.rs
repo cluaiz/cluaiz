@@ -198,7 +198,7 @@ impl Triggers {
 /// Starts listening for every automation's triggers (at start: `startup` triggers run once)
 pub async fn sync_all(service: &Arc<Service>, startup: bool) {
     // Every project that has an automation saved, and the current one
-    let mut projects = crate::runs::projects();
+    let mut projects = match crate::runs::projects() { Ok(projects) => projects, Err(error) => { tracing::error!("Automation projects unavailable: {error}"); return; } };
     let current = service.store().await.project_text();
     if !projects.iter().any(|p| cluaiz_automation::journal::project_key(p) == cluaiz_automation::journal::project_key(&current)) {
         projects.push(current);
