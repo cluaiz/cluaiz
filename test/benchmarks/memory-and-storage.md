@@ -4,7 +4,7 @@
 
 | Area | Latest result | Run |
 |---|---|---|
-| Prompt override primary-read callback contract | 75 release core tests passed; read/write/history callback tested; database adapter pending | 126 |
+| Prompt override primary-read callback contract | 76 core,87 memory,133 API library passed; two homes sharing SQLite; CEP outage and docs checks passed | 126 |
 | Automation definitions, saved run state and cross-home run discovery | 3 host tests; core 73 + 1 + 6 + 20 + 20; 10 final live checks; release memory86 passed,1 existing ignored; independently reviewed | 125 |
 | Projects and facts: files plus primary SQLite, whole-operation locks | 25 workspace; 84 memory; 1 API guard; 2 depth tests passed; separate Engines remain last write wins | 124 |
 | Agent definitions in primary SQLite; native note duplicates and replica retry | 3 focused tests passed; full memory suite 83 passed, 0 failed, 1 existing ignored | 123 |
@@ -83,6 +83,64 @@ CEP wiring yet. No auth/defaults/migration/queue change and no push.
 Raw proof: `front-matter-before.txt`, `core-verified-8b.txt`,
 `build-verified-8b.txt` in run126. Superseded intermediate successful logs stay
 in ignored local backups; the failed regression is retained to explain the fix.
+
+### A2c database bridge and CEP errors
+
+The agents callback uses the existing record primary, replicas and outbox.
+`prompt` keys are `<Engine owner working org>/<prompt id>`; the public id is
+unchanged. These remain shared Engine instructions, as native prompts were;
+this adds no caller-private prompt settings or new authorisation rule. A record
+contains optional current text and the newest20 replacements. Reset clears the
+override but keeps history. Files-primary writes use native files plus replicas
+without adding duplicate generic file records. Core validates stored lengths.
+
+The process-isolated SQLite fixture runs create/edit/reset/negative/files phases
+across homes A/B/C. It checks another home reads current text and history without
+a native copy, reset wins over stale native text, Engine working-org namespaces,
+malformed bodies, unavailable primary, mismatched home, unchanged native bytes
+on failed reads, real replica text and absence of duplicate file records.
+The focused fixture passed1/1 (3.23s); the final full memory suite includes the
+stronger replica assertions after flushing the existing outbox.
+
+Final commands and raw results:
+
+| Command | Passed | Failed | Existing ignored | Test seconds |
+|---|---:|---:|---:|---:|
+| `cargo test --release -p cluaiz-core` | 76 | 0 | 0 | 0.83 |
+| `cargo test --release -p cluaiz-agents --lib memory:: -- --nocapture` | 87 | 0 | 1 | 4.91 |
+| `cargo test --release -p cluaiz-api --lib` | 133 | 0 | 1 | 0.41 |
+| `cargo test --release -p cluaiz-api --test cep_prompt_storage` | 1 | 0 | 0 | 4.69 |
+| `cargo test --release -p cluaiz-api --test cep_docs` (check-only after refresh) | 1 | 0 | 0 | 0.57 |
+
+The API fixture uses the real router in an isolated subprocess, without opening
+a server port. It checks get/set/reset/history, invalid empty text, unknown ids
+and all five methods returning `prompt_not_read` during primary outage. The two
+existing ignored tests are the million-event scale test and session-token
+persistence test. No existing assertion was removed or weakened.
+
+The first new fixture compile failed because two test assignments supplied a
+string to `Option<String>`; both now use Some. The docs check initially reported
+only the generated system category index as stale. The existing registry-based
+generator refreshed its two storage sync summaries; the check-only rerun passed.
+Live `rpc.discover` on the test-owned Engine/home/8011 generated OpenRPC and a
+second live read matched177 methods, including16 automations. Semantic changes
+are the five prompt error descriptors and two previously stale storage sync
+descriptors, with no added/removed methods. The docs index has336 files and no
+missing metadata. Build `cargo build -p cmd` passed3m26s. Cargo compile elapsed
+times include build-lock waits; this run makes no inference-speed claim.
+
+Clippy with `-D warnings` is blocked by unchanged llama/build.rs246/398 and
+core/units.rs39. No warning suppression. Independent read-only source/artifact
+reviews found no remaining concrete P1/P2. Scoped code gates passed for code
+pieces and writing gates for reference/registry/index pieces; the checker was
+not changed. An initial code-mode call on docs-only pieces found no code diff;
+those pieces use their writing cycle. Required stub scan found no patterns.
+
+Same laptop as A2a; no model/provider, remote database or owner home/server used.
+No new queue, migration, auth/defaults change or push. Other API integration
+targets, per-caller private prompts and native record storage.copy round trips
+are not covered. A1 remains held; A3 copy and A4-A8 remain to do. Scripts,
+source hashes, executable hash and raw output are in the linked run126 folder.
 
 ## Run 125 (2026-12-09): automation definitions and run state
 

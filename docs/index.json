@@ -147,17 +147,17 @@
   "metadata": true
  },
  {
-  "title": "tools.uninstall",
-  "description": "Remove an installed tool and update its registry",
-  "kind": "docs",
-  "path": "docs/api/cep/agents-tools/tools/tools.uninstall.md",
-  "metadata": true
- },
- {
   "title": "tools.setsettings",
   "description": "Validate and save a tool settings patch",
   "kind": "docs",
   "path": "docs/api/cep/agents-tools/tools/tools.set_settings.md",
+  "metadata": true
+ },
+ {
+  "title": "tools.uninstall",
+  "description": "Remove an installed tool and update its registry",
+  "kind": "docs",
+  "path": "docs/api/cep/agents-tools/tools/tools.uninstall.md",
   "metadata": true
  },
  {
@@ -287,7 +287,7 @@
   "metadata": true
  },
  {
-  "title": "embeddings.removedocument",
+  "title": "embeddings.retractdocument",
   "description": "Takes a document out of search: a document.retracted event; the log keeps its text",
   "kind": "docs",
   "path": "docs/api/cep/ai-inference/embeddings/embeddings.retract_document.md",
@@ -651,17 +651,17 @@
   "metadata": true
  },
  {
-  "title": "projects.unlink",
-  "description": "Takes a project out of the list; no file is deleted (its project.json is renamed)",
-  "kind": "docs",
-  "path": "docs/api/cep/filesystem/projects/projects.unlink.md",
-  "metadata": true
- },
- {
   "title": "projects.setgroups",
   "description": "Saves the Work page's groups (the whole list)",
   "kind": "docs",
   "path": "docs/api/cep/filesystem/projects/projects.set_groups.md",
+  "metadata": true
+ },
+ {
+  "title": "projects.unlink",
+  "description": "Takes a project out of the list; no file is deleted (its project.json is renamed)",
+  "kind": "docs",
+  "path": "docs/api/cep/filesystem/projects/projects.unlink.md",
   "metadata": true
  },
  {
@@ -728,6 +728,13 @@
   "metadata": true
  },
  {
+  "title": "models.delete",
+  "description": "Unloads the selected model if active and removes its installed package",
+  "kind": "docs",
+  "path": "docs/api/cep/models/models/models.delete.md",
+  "metadata": true
+ },
+ {
   "title": "models.discard",
   "description": "Deletes what a stopped models.download left (its .part and finished files), so the next download starts over; an installed model is never touched",
   "kind": "docs",
@@ -777,17 +784,17 @@
   "metadata": true
  },
  {
-  "title": "models.delete",
-  "description": "Unloads the selected model if active and removes its installed package",
-  "kind": "docs",
-  "path": "docs/api/cep/models/models/models.delete.md",
-  "metadata": true
- },
- {
   "title": "models.unload",
   "description": "Unloads a loaded model now (model), or every loaded model (all: true): the chat model as keepalive: 0 does, an embedding, speech or ONNX model when no request is using it (busy otherwise). A model...",
   "kind": "docs",
   "path": "docs/api/cep/models/models/models.unload.md",
+  "metadata": true
+ },
+ {
+  "title": "providers.delete",
+  "description": "Removes a provider, with its key if it was kept in the file",
+  "kind": "docs",
+  "path": "docs/api/cep/models/providers/providers.delete.md",
   "metadata": true
  },
  {
@@ -802,13 +809,6 @@
   "description": "The models a provider offers (its GET /models), with the context size it reports",
   "kind": "docs",
   "path": "docs/api/cep/models/providers/providers.models.md",
-  "metadata": true
- },
- {
-  "title": "providers.delete",
-  "description": "Removes a provider, with its key if it was kept in the file",
-  "kind": "docs",
-  "path": "docs/api/cep/models/providers/providers.delete.md",
   "metadata": true
  },
  {
@@ -939,7 +939,7 @@
  },
  {
   "title": "security.alerts",
-  "description": "Security alerts (ratelimited, badkeyburst, newip, expiressoon), newest first; each is also the event security.alert_raised",
+  "description": "Security alerts (ratelimited, badkeyburst, newip, expiressoon), newest first; each is also the event security.alertraised",
   "kind": "docs",
   "path": "docs/api/cep/system/security/security.alerts.md",
   "metadata": true
@@ -970,13 +970,6 @@
   "description": "Copies sessions from one store to another and checks each copy, as a task (pull from a replica on a new machine)",
   "kind": "docs",
   "path": "docs/api/cep/system/storage/storage.copy.md",
-  "metadata": true
- },
- {
-  "title": "storage.removestore",
-  "description": "Removes a named session store from the settings (its data stays where it is)",
-  "kind": "docs",
-  "path": "docs/api/cep/system/storage/storage.unset_store.md",
   "metadata": true
  },
  {
@@ -1016,14 +1009,14 @@
  },
  {
   "title": "storage.syncnow",
-  "description": "Sends what waits for replicas and outboxes, and changed users, organisations and activity, now, as a task",
+  "description": "Sends what waits for replicas and shared event and record outboxes now, as a task",
   "kind": "docs",
   "path": "docs/api/cep/system/storage/storage.sync_now.md",
   "metadata": true
  },
  {
   "title": "storage.syncstatus",
-  "description": "Where each replica stands, what waits in each outbox, and where users, organisations and activity stand in each database store",
+  "description": "Where each replica stands and what waits in each shared event and record outbox",
   "kind": "docs",
   "path": "docs/api/cep/system/storage/storage.sync_status.md",
   "metadata": true
@@ -1033,6 +1026,13 @@
   "description": "Connects to a named store and does one read",
   "kind": "docs",
   "path": "docs/api/cep/system/storage/storage.test_store.md",
+  "metadata": true
+ },
+ {
+  "title": "storage.unsetstore",
+  "description": "Removes a named session store from the settings (its data stays where it is)",
+  "kind": "docs",
+  "path": "docs/api/cep/system/storage/storage.unset_store.md",
   "metadata": true
  },
  {
@@ -1365,6 +1365,13 @@
   "metadata": true
  },
  {
+  "title": "automations.delete",
+  "description": "Removes an automation file, and its runs unless kept",
+  "kind": "docs",
+  "path": "docs/automation/methods/automations.delete.md",
+  "metadata": true
+ },
+ {
   "title": "automations.disable",
   "description": "Turns an automation's triggers off; runs in progress go on unless cancelled",
   "kind": "docs",
@@ -1418,13 +1425,6 @@
   "description": "Everything a step can run here: installed tools and CEP methods with their input and output schemas; plus step kinds, triggers and operators",
   "kind": "docs",
   "path": "docs/automation/methods/automations.nodes.md",
-  "metadata": true
- },
- {
-  "title": "automations.delete",
-  "description": "Removes an automation file, and its runs unless kept",
-  "kind": "docs",
-  "path": "docs/automation/methods/automations.delete.md",
   "metadata": true
  },
  {
