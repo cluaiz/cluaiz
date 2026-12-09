@@ -37,46 +37,54 @@ async fn start(at: &Place, planned: DateTime<Utc>, caught_up: bool) {
 }
 
 pub async fn run(at: Place, spec: Spec, automation: Value) {
+    loop {
+        if let Err(error) = run_inner(&at, &spec, &automation).await { at.set(|l| *l = super::Live::error(format!("Automation state: {error}"))); }
+        tokio::time::sleep(std::time::Duration::from_millis(NAP_MS as u64)).await;
+    }
+}
+
+async fn run_inner(at: &Place, spec: &Spec, automation: &Value) -> std::io::Result<()> {
     let paths = at.service.paths.clone();
     let owner = Owner { paths: &paths, project: &at.project, automation: &automation };
     let now = Utc::now();
     // `every` without `starting` counts from the first time the trigger listened
-    let since = match state::of(&owner, &at.id).get("since").and_then(Value::as_str).and_then(|t| DateTime::parse_from_rfc3339(t).ok()) {
+    let since = match state::of(&owner, &at.id)?.get("since").and_then(Value::as_str).and_then(|t| DateTime::parse_from_rfc3339(t).ok()) {
         Some(since) => since.with_timezone(&Utc),
         None => {
             state::update(&owner, &at.id, |s| {
                 s.insert("since".into(), json!(time_text(now)));
-            });
+            })?;
             now
         }
     };
     let clock = match Clock::of(&automation, &spec, since) {
         Ok(clock) => clock,
-        Err(message) => return at.set(|l| *l = super::Live::error(message)),
+        Err(message) => return Err(std::io::Error::other(message)),
     };
     let catch_up = spec.beside("catch_up").and_then(Value::as_str).unwrap_or("skip").to_string();
     let jitter_ms = spec.beside("jitter").and_then(Value::as_str).and_then(|j| parse_duration(j).ok()).unwrap_or(0);
     let mut after = now;
-    if let Some(last) = state::last_planned(&owner, &at.id) {
+    if let Some(last) = state::last_planned(&owner, &at.id)? {
         for planned in missed(&clock, last, now, &catch_up) {
             start(&at, planned, true).await;
         }
     }
-    state::set_last_planned(&owner, &at.id, now);
+    state::set_last_planned(&owner, &at.id, now)?;
+    at.set(|live| *live = super::Live::new("active"));
     loop {
         let Some(next) = clock.next_after(after) else {
-            return at.set(|l| *l = super::Live::error("the schedule names no time in the next eight years"));
+            return Err(std::io::Error::other("the schedule names no time in the next eight years"));
         };
         at.set(|l| l.next_at = Some(time_text(next)));
         wait_until(next + Duration::milliseconds(random_ms(jitter_ms))).await;
         start(&at, next, false).await;
-        state::set_last_planned(&owner, &at.id, next);
+        state::set_last_planned(&owner, &at.id, next)?;
         // Times passed while the computer slept follow catch_up too
         let now = Utc::now();
         for planned in missed(&clock, next, now, &catch_up) {
             start(&at, planned, true).await;
         }
         after = now.max(next);
-        state::set_last_planned(&owner, &at.id, after);
+        state::set_last_planned(&owner, &at.id, after)?;
     }
 }

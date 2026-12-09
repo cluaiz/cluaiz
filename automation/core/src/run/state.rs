@@ -4,18 +4,9 @@
 
 use crate::journal::Paths;
 use serde_json::{json, Map, Value};
-use std::path::PathBuf;
 
 /// How long an idempotency key is remembered (*proposed*: 24 hours)
 const KEY_KEPT_MS: i64 = 24 * 3_600_000;
-
-pub(crate) fn file(paths: &Paths, project: &str, automation: &str, name: &str) -> PathBuf {
-    paths.state_dir(project, automation).join(name)
-}
-
-pub(crate) fn read_map(path: &PathBuf) -> Map<String, Value> {
-    std::fs::read(path).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default()
-}
 
 /// Runs and triggers of the same automation write these files one at a time
 pub(crate) use crate::store::WRITING;
@@ -29,16 +20,6 @@ pub(crate) fn keep(paths: &Paths, project: &str, automation: &str, name: &str, m
 }
 
 pub(crate) fn unavailable(error: std::io::Error) -> crate::AutomationError { crate::AutomationError::new(crate::Kind::Unavailable, format!("Automation state: {error}")) }
-
-pub(crate) fn write_map(path: &PathBuf, map: &Map<String, Value>) {
-    if let Some(dir) = path.parent() {
-        let _ = std::fs::create_dir_all(dir);
-    }
-    let temporary = path.with_extension("tmp");
-    if std::fs::write(&temporary, serde_json::to_vec(map).unwrap_or_default()).is_ok() {
-        let _ = std::fs::rename(&temporary, path);
-    }
-}
 
 pub fn previous(paths: &Paths, project: &str, automation: &str) -> std::io::Result<Map<String, Value>> {
     let _guard = crate::store::lock();

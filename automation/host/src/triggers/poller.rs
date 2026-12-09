@@ -21,24 +21,25 @@ pub async fn run(at: Place, spec: Spec, automation: Value, permissions: Value) {
     loop {
         let started = Utc::now();
         let door = EngineDoor { state: at.service.state.clone(), catalog: at.service.snapshot().await };
+        let tick = async {
         match poll_once(&door, &run, &spec).await {
             Err(error) => {
                 let message = format!("{}: {}", error.kind, error.message);
-                state::failed(&owner, &at.id, &message);
+                state::failed(&owner, &at.id, &message)?;
                 at.set(|l| *l = Live { status: "error", next_at: None, message: Some(message) });
             }
             Ok(output) => {
-                let kept = state::of(&owner, &at.id).get("poll").cloned().unwrap_or_else(|| json!({}));
+                let kept = state::of(&owner, &at.id)?.get("poll").cloned().unwrap_or_else(|| json!({}));
                 match compare(&spec, &output, &kept, &paths, zone) {
                     Err(error) => {
-                        state::failed(&owner, &at.id, &error.message);
+                        state::failed(&owner, &at.id, &error.message)?;
                         at.set(|l| *l = Live::error(error.message.clone()));
                     }
                     Ok((data, keep)) => {
                         state::update(&owner, &at.id, |s| {
                             s.insert("poll".into(), keep);
-                        });
-                        state::worked(&owner, &at.id);
+                            s.remove("last_error");
+                        })?;
                         at.set(|l| *l = Live::new("active"));
                         if let Some(data) = data {
                             at.fire(data).await;
@@ -47,6 +48,9 @@ pub async fn run(at: Place, spec: Spec, automation: Value, permissions: Value) {
                 }
             }
         }
+        Ok::<(), std::io::Error>(())
+        }.await;
+        if let Err(error) = tick { at.set(|l| *l = Live::error(format!("Automation state: {error}"))); }
         let next = started + Duration::milliseconds(every);
         at.set(|l| l.next_at = Some(time_text(next)));
         wait_until(next).await;

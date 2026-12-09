@@ -106,12 +106,12 @@ impl Triggers {
     }
 
     /// Each trigger of an automation with its live state and what it kept (counters, last error)
-    pub fn statuses(&self, paths: &Paths, project: &str, automation: &Value, enabled: bool) -> Vec<Value> {
+    pub fn statuses(&self, paths: &Paths, project: &str, automation: &Value, enabled: bool) -> std::io::Result<Vec<Value>> {
         let name = automation.get("name").and_then(Value::as_str).unwrap_or_default();
         let live: HashMap<String, Live> = self.active().get(&key(project, name)).map(|a| a.live.lock().unwrap_or_else(|e| e.into_inner()).clone()).unwrap_or_default();
         let owner = Owner { paths, project, automation };
-        let kept = state::read(&owner);
-        trigger::specs(automation)
+        let kept = state::read(&owner)?;
+        Ok(trigger::specs(automation)
             .iter()
             .map(|spec| {
                 let now = live.get(&spec.id).cloned().unwrap_or_else(|| Live::new(if !spec.built() { "not_built" } else if spec.kind == "manual" { "manual" } else if enabled { "error" } else { "disabled" }));
@@ -134,7 +134,7 @@ impl Triggers {
                 }
                 out
             })
-            .collect()
+            .collect())
     }
 
     /// The webhook at `/v1/hooks/<name>[/<trigger>]`: the project's automation first. Without a trigger
@@ -315,7 +315,7 @@ pub async fn fire(service: &Arc<Service>, project: &str, name: &str, id: &str, d
     }
     let owner = Owner { paths: &service.paths, project, automation: &automation };
     let failed = |message: String| {
-        state::failed(&owner, id, &message);
+        if let Err(error) = state::failed(&owner, id, &message) { return Fired::Failed(format!("{message}; Automation state: {error}")); }
         Fired::Failed(message)
     };
     let catalog = service.snapshot().await;
@@ -329,11 +329,11 @@ pub async fn fire(service: &Arc<Service>, project: &str, name: &str, id: &str, d
     let (trigger_data, inputs) = match trigger::admit(&owner, &spec, data, chrono::Utc::now()) {
         Ok(Admit::Run { trigger, inputs }) => (trigger, inputs),
         Ok(Admit::Filtered) => {
-            state::count(&owner, id, Count::Filtered);
+            if let Err(error) = state::count(&owner, id, Count::Filtered) { return Fired::Failed(format!("Automation state: {error}")); }
             return Fired::Filtered;
         }
         Ok(Admit::Duplicate) => {
-            state::count(&owner, id, Count::Duplicate);
+            if let Err(error) = state::count(&owner, id, Count::Duplicate) { return Fired::Failed(format!("Automation state: {error}")); }
             return Fired::Duplicate;
         }
         Err(error) => return failed(format!("{}: {}", error.kind, error.message)),
@@ -346,13 +346,14 @@ pub async fn fire(service: &Arc<Service>, project: &str, name: &str, id: &str, d
     let launch = Launch { automation: automation.clone(), project: project.to_string(), permissions: settings["permissions"].clone(), inputs, trigger: trigger_data, dry_run: false, mocks: Default::default(), mode, principal: "owner".into(), parent: Value::Null, folder };
     match service.launch(service.runner(catalog), launch) {
         Ok(launched) => {
-            state::count(&owner, id, Count::Runs);
-            state::worked(&owner, id);
+            if let Err(error) = state::count(&owner, id, Count::Runs).and_then(|()| state::worked(&owner, id)) {
+                tracing::error!("Automation run {} started but trigger state failed: {error}", launched.run_id);
+            }
             tracing::info!("Automation: {} started run {} of {name}", spec.id, launched.run_id);
             Fired::Started(launched)
         }
         Err(error) if error.data.as_ref().and_then(|d| d.get("type")).and_then(Value::as_str) == Some("skipped") => {
-            state::count(&owner, id, Count::Skipped);
+            if let Err(error) = state::count(&owner, id, Count::Skipped) { return Fired::Failed(format!("Automation state: {error}")); }
             Fired::Skipped(error.message)
         }
         Err(error) => failed(error.message),

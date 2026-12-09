@@ -70,7 +70,7 @@ async fn handle(service: &Arc<Service>, name: &str, trigger: Option<&str>, reque
     let automation = json!({ "name": name });
     let owner = Owner { paths: &service.paths, project: &project, automation: &automation };
     let refused = |status: StatusCode, kind: &str, message: &str| {
-        state::count(&owner, &id, Count::Refused);
+        if let Err(error) = state::count(&owner, &id, Count::Refused) { tracing::error!("Automation webhook refusal state: {error}"); }
         let (s, r) = refuse(status, kind, message);
         (s, r, Some(id.clone()))
     };
@@ -94,7 +94,7 @@ async fn handle(service: &Arc<Service>, name: &str, trigger: Option<&str>, reque
     };
     let secret = std::env::var(&hook.secret_env).unwrap_or_default();
     if secret.is_empty() {
-        state::failed(&owner, &id, &format!("the secret env:{} is not set where the server runs, so every request is refused", hook.secret_env));
+        if let Err(error) = state::failed(&owner, &id, &format!("the secret env:{} is not set where the server runs, so every request is refused", hook.secret_env)) { tracing::error!("Automation webhook failure state: {error}"); }
     }
     let header = |n: &str| headers.get(n).and_then(|v| v.to_str().ok()).map(String::from);
     if !hook.proves(&secret, &header, &raw) {

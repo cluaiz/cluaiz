@@ -70,6 +70,13 @@ run finalization; task replies and saved records retain secret masking. Successf
 work followed by a failed state write returns a failure, with the work already
 performed. The 20-test power suite checks the failure and masking path (run 125).
 
+Trigger counters, schedule cursors, poll baselines and dedupe keys use the same
+primary and lock. Clock state failures remain visible and retry after 30 seconds;
+poll baseline and clearing its old error share one write. A run already launched
+is still reported as started if its later counter write fails; the error is logged
+so a client does not retry an already started run. Cross-home trigger state is
+covered by the 3-test host suite; the live clock recovery check is in run 125.
+
 ## `core/src`
 
 | File | Job |

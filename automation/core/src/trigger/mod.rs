@@ -134,7 +134,7 @@ pub fn admit(owner: &Owner, spec: &Spec, data: Value, now: DateTime<Utc>) -> Res
     if let Some(dedupe) = spec.beside("dedupe") {
         let key = refs::to_text(&ctx.resolve(dedupe)?);
         let keep_ms = spec.beside("dedupe_for").and_then(Value::as_str).and_then(|d| crate::units::parse_duration(d).ok()).unwrap_or(DEDUPE_FOR_MS);
-        if !state::first_time(owner, &spec.id, &key, keep_ms, now) {
+        if !state::first_time(owner, &spec.id, &key, keep_ms, now).map_err(crate::run::state::unavailable)? {
             return Ok(Admit::Duplicate);
         }
     }

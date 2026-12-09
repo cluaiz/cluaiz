@@ -77,8 +77,16 @@ fn automation_files_and_settings_across_homes() -> Result<()> {
     let store = Store::new(paths, &found.work_dir);
     let original = "# comments stay\nautomation: cluaiz.automation/1\nname: news\nsteps: []\n";
     let changed = "{\"automation\":\"cluaiz.automation/1\",\"name\":\"news\",\"steps\":[{\"set\":{\"value\":2}}]}";
+    let project = store.project_text();
+    let automation = json!({"name":"news"});
+    let trigger_owner = cluaiz_automation::trigger::Owner { paths: &store.paths, project: &project, automation: &automation };
+    use cluaiz_automation::trigger::state as triggers;
+    let now = chrono::Utc::now();
     match phase.as_deref() {
         Some("create") => {
+            triggers::count(&trigger_owner, "tick", triggers::Count::Runs)?;
+            triggers::set_last_planned(&trigger_owner, "tick", now)?;
+            assert!(triggers::first_time(&trigger_owner, "tick", "event", 600_000, now)?);
             let path = store.save("news", Format::Yaml, original)?;
             assert_eq!(std::fs::read_to_string(path)?, original);
             store.set_settings(
@@ -100,6 +108,10 @@ fn automation_files_and_settings_across_homes() -> Result<()> {
             )?;
         }
         Some("edit") => {
+            assert_eq!(triggers::of(&trigger_owner, "tick")?["counts"]["runs"], 1);
+            assert!(triggers::last_planned(&trigger_owner, "tick")?.is_some());
+            assert!(!triggers::first_time(&trigger_owner, "tick", "event", 600_000, now)?);
+            triggers::count(&trigger_owner, "tick", triggers::Count::Runs)?;
             assert!(!store.dir().join("news.yaml").exists());
             assert_eq!(
                 store.find("news")?.context("other home definition")?.text,
@@ -133,6 +145,7 @@ fn automation_files_and_settings_across_homes() -> Result<()> {
             assert!(store.dir().join("news.json").is_file());
         }
         Some("remove") => {
+            assert_eq!(triggers::of(&trigger_owner, "tick")?["counts"]["runs"], 2);
             assert_eq!(
                 std::fs::read_to_string(store.dir().join("news.yaml"))?,
                 original
@@ -154,6 +167,8 @@ fn automation_files_and_settings_across_homes() -> Result<()> {
             assert!(!store.dir().join("news.yaml").exists());
         }
         Some("negative") => {
+            assert!(triggers::read(&trigger_owner)?.is_empty());
+            assert!(triggers::first_time(&trigger_owner, "tick", "event", 600_000, now)?);
             assert!(store.dir().join("news.json").is_file());
             assert!(store.list()?.is_empty());
             assert_eq!(store.settings("news")?["enabled"], false);
@@ -176,6 +191,8 @@ fn automation_files_and_settings_across_homes() -> Result<()> {
             spec.url = Some("http://127.0.0.1:1".into());
             down.save()?;
             assert!(store.list().is_err() && store.settings("news").is_err());
+            assert!(triggers::read(&trigger_owner).is_err());
+            assert!(triggers::first_time(&trigger_owner, "tick", "event", 600_000, now).is_err());
             assert!(state::previous(&store.paths, &store.project_text(), "news").is_err());
             assert!(state::idempotent_output(
                 &store.paths,
