@@ -9,6 +9,59 @@ struct Record { id: String, org_id: String, body: String }
 
 static WRITE: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
+/// Record kinds owned by Engine features; session headers/events are copied separately.
+pub const KINDS: &[&str] = &["user", "org", "org_rules", "activity", "note", "note_sequence", "agent", "project", "project_memory", "automation", "automation_run", "prompt"];
+
+fn copy_row(kind: &str, body: &str) -> Result<(Record, serde_json::Value)> {
+    let value: serde_json::Value = serde_json::from_str(body).map_err(|_| anyhow::anyhow!("Invalid {kind} record envelope"))?;
+    anyhow::ensure!(value.is_object(), "Invalid {kind} record envelope");
+    let record: Record = serde_json::from_value(value.clone()).map_err(|_| anyhow::anyhow!("Invalid {kind} record envelope"))?;
+    check(kind, &record.id)?;
+    Ok((record, value))
+}
+
+fn copy_rows(store: &dyn crate::memory::EventStore, kind: &str) -> Result<BTreeMap<String, serde_json::Value>> {
+    let mut rows = BTreeMap::new();
+    for encoded in store.records(kind)? {
+        let (record, value) = copy_row(kind, &encoded)?;
+        let stored = store.record(kind, &record.id)?.context("Record identity missing during copy")?;
+        anyhow::ensure!(copy_row(kind, &stored)?.1 == value, "Record changed during copy: {kind}/{}", record.id);
+        anyhow::ensure!(rows.insert(record.id, value).is_none(), "Duplicate {kind} record id");
+    }
+    Ok(rows)
+}
+
+/// Copies one kind of record envelope between backends, preserving opaque bodies and extra fields.
+/// Requires no other source or target writers for the entire operation, including other processes
+/// and direct backend calls. The caller must arrange that quiescence; this function does not.
+/// Read-back checks detect some changes but do not make a distributed transaction or atomic max.
+/// A failed verification returns an error; earlier target writes are not rolled back.
+pub fn copy_kind(from: &dyn crate::memory::EventStore, to: &dyn crate::memory::EventStore, kind: &str) -> Result<usize> {
+    check(kind, "copy")?;
+    let before = copy_rows(from, kind)?;
+    for (id, source) in &before {
+        let record: Record = serde_json::from_value(source.clone())?;
+        let mut expected = source.clone();
+        if kind == "note_sequence" && id == "highest" {
+            let source_number = record.body.parse::<u64>().context("Invalid source note sequence")?;
+            let target_number = match to.record(kind, id)? {
+                Some(body) => {
+                    let (target, _) = copy_row(kind, &body)?;
+                    anyhow::ensure!(target.id == *id, "Target note sequence identity mismatch");
+                    target.body.parse::<u64>().context("Invalid target note sequence")?
+                }
+                None => 0,
+            };
+            expected["body"] = serde_json::Value::String(source_number.max(target_number).to_string());
+        }
+        to.put_record(kind, id, &record.org_id, &serde_json::to_string(&expected)?)?;
+        let copied = to.record(kind, id)?.context("Copied record missing from target")?;
+        anyhow::ensure!(copy_row(kind, &copied)?.1 == expected, "Record copy verification failed: {kind}/{id}");
+    }
+    anyhow::ensure!(copy_rows(from, kind)? == before, "Source {kind} records changed during copy");
+    Ok(before.len())
+}
+
 /// Whether default-scoped owners should use their existing local files.
 pub fn default_files_primary() -> Result<bool> {
     Ok(StorageConfig::load()?.resolve("", None).primary == config::FILES)
@@ -130,3 +183,7 @@ fn delete_from(kind: &str, id: &str, native: bool) -> Result<()> {
 #[cfg(test)]
 #[path = "test_record_routing.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "test_record_copy.rs"]
+mod copy_tests;

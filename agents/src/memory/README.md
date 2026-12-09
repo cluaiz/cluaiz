@@ -603,11 +603,22 @@ test (5.30s). Create/edit/clear/delete, replica text, missing/invalid targets,
 oversized writes and unavailable primary are covered. Rerun the full memory
 command above; see the organisation-rule case in the storage benchmark.
 
+`backends::records::copy_kind` copies one kind of record envelope between named
+backends and verifies the read-back. It preserves body strings and extra envelope
+fields; repeated copies replace the same ids. For an idle target, the highest
+note number stays at the greater source/target value. Source and target writers
+must be stopped for the whole operation, including other Engines or direct
+backend clients. The caller must arrange this: read-back checks are not a
+distributed transaction or an atomic counter update. A failed copy can leave
+earlier target writes. The `KINDS` list names the Engine-owned record kinds.
+This primitive does not export/import native owners or wire CEP by itself.
+
 ## Pending
 
 
 | Item | Why it matters | Needs |
 |---|---|---|
+| Native record copy and CEP integration | Generic named-backend copy does not include native owner files; live writers must not be assumed idle | Explicit native export/import and a copy maintenance contract before wiring |
 | Activity reads in database mode load all lines then filter by date | activity growth increases read work | move the date filter into the store query when activity grows |
 | Old vector lines of a removed or replaced model stay in the logs | they are never read (another model key) but take disk until the session is deleted | a compaction of embedding lines per model |
 | Rerun the memory journeys on the current Engine | their results predate later memory changes | a recorded run |

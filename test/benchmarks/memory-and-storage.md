@@ -75,6 +75,34 @@ push. Storage.copy record/native round trips are not implemented by this
 preparatory case. No actual model received these instructions in this run.
 Source base, hashes and raw commands/output: [run127](../cloud/runs/2026-12-09-run127-storage-copy/).
 
+### Offline named-backend record copy primitive
+
+This case uses the same Run127 Windows machine and software setup above, with
+an isolated home and named files -> SQLite -> named files. No remote database,
+model, provider key or live CEP copy was used. Existing Backend record methods
+carry all12 Engine kinds, including organisation rules and the note sequence.
+Bodies and unknown envelope fields survive the round trip; repeated copies
+replace ids. Invalid envelope identity/shape and malformed counters fail.
+For idle stores, note sequence5 copied over100 remains100, then101 becomes101.
+Source and target writers must be stopped throughout, including other processes
+and direct backend clients. Read-back is not a distributed transaction or atomic
+counter update. An error may leave earlier target writes; no rollback is claimed.
+
+`cargo test -p cluaiz-agents --lib memory::backends::records::copy_tests:: -- --nocapture`
+passed3, failed0 in1.38s. `cargo test --release -p cluaiz-agents --lib memory::`
+passed91, failed0, with1 existing ignored scale test in5.71s. The first sandbox
+attempt had plugin/outbox failures and waited in a local fixture accept; it was
+aborted. The unchanged full suite passed with loopback permission. `cargo build
+-p cmd` passed3m16s. Clippy `-D warnings` stopped at unchanged
+cep/src/envelope.rs67 result_large_err and engine/core/src/units.rs39
+manual_is_multiple_of; no warning or assertion was suppressed.
+
+Code gate passed; stub scan found no patterns. Independent review approved this
+offline primitive after the writer precondition was made explicit. Native owner
+adapters and CEP integration remain outside this case. Source/binary hashes and
+raw output are in `record-copy-setup.json` and `record-copy-*.txt` in the Run127
+folder linked above. No push.
+
 ## Run 126 (2026-12-09): prompt override primary storage
 
 ### A2a read callback contract
