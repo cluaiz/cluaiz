@@ -4,6 +4,7 @@
 
 | Area | Latest result | Run |
 |---|---|---|
+| SQL session append contention and whole agents gate | Exact SQLite two-writer release test passed 50 consecutive rounds; three whole-crate rounds each passed 287 library+11 integration, zero failures | 128 |
 | Organisation rules in primary SQLite and agent prompt assembly | 88 memory,134 API library passed; focused two-home and prompt-order checks passed | 127 |
 | Prompt override primary-read callback contract | 76 core,87 memory,133 API library passed; two homes sharing SQLite; CEP outage and docs checks passed | 126 |
 | Automation definitions, saved run state and cross-home run discovery | 3 host tests; core 73 + 1 + 6 + 20 + 20; 10 final live checks; release memory86 passed,1 existing ignored; independently reviewed | 125 |
@@ -28,24 +29,60 @@ Below: every current run of this test type, newest first, in full.
 
 ## Run 128 (2026-12-10): SQL session append contention
 
-The unchanged SQLite two-writer release test passed 50 consecutive rounds with
+The unchanged two-writer SQLite test passed 50 consecutive release runs with
 zero failures. Median test time was 0.57s, range 0.52-0.84s; compilation excluded.
-Initial release compilation took 11m33s. Stable ids and a database lock now cover
-id checks, sequence allocation and insertion; bounded jittered retries remain.
+The first release compilation took 11m33s. Three subsequent whole-crate release
+rounds passed; no failed or filtered tests in those rounds.
 
-Windows 11, Ryzen 7 7435HS, 25,439,199,232 bytes RAM, RTX 3050 A 4094MiB;
-rustc/cargo 1.94.1. No model, provider or Engine server. Isolated CLUAIZ_HOME,
-default parallelism. setup.json retains source/binary hashes for this phase;
-the final fixture and whole-crate proofs are separately identified in Run128.
+Windows 11, Ryzen 7 7435HS, 25,439,199,232 bytes physical RAM, RTX 3050 A 4094MiB;
+rustc/cargo 1.94.1. No model or provider request. Source base d1e95474 plus the
+lock fixes and project codec. setup.json preserves the first fixture's hashes;
+native-child-setup.json records the final fixture, source/binary/raw SHA-256 and
+results. Test-start HEAD was not captured; recording HEAD is listed separately.
+Each phase creates its own CLUAIZ_HOME; Cargo parallelism stays
+at its default. No Engine server or owner data is used.
 
-Two new debug SQLite regressions passed 2/2 in 0.57s: overlapping client retries
-keep 40 unique contiguous events; a failed batch rolls back and releases its lock.
-SQL source matches the separate whole-crate proof. PostgreSQL/MySQL lock paths
-were source-reviewed; no configured servers were available for runtime tests.
+`Generic::append` prepares stable ids/timestamps once. SQL takes its write lock
+before reading ids and MAX(seq), then inserts and commits within that lock.
+SQLite uses BEGIN IMMEDIATE; Postgres uses a session advisory transaction lock
+with READ COMMITTED; MySQL uses GET_LOCK and releases it after commit. MySQL
+error cleanup closes a connection that might retain the named lock. Existing
+bounded retries add random jitter as a backup, rather than allocating unlocked.
 
-Rerun `& test/cloud/runs/2026-12-10-run128-release-blockers/probe.ps1 -Phase sql50`
-in a fresh run folder; the script refuses to overwrite prior rounds.
-Logs and hashes: [Run128](../cloud/runs/2026-12-10-run128-release-blockers/).
+Two new SQLite debug regressions passed 2/2 in 0.57s: overlapping client retries
+store 40 unique events with contiguous sequences; a failed two-event batch rolls
+back completely and a second writer can append at sequence 1 afterward.
+
+Rerun from the repository root:
+`& test/cloud/runs/2026-12-10-run128-release-blockers/probe.ps1 -Phase sql50`.
+Use a fresh run folder: the script refuses to overwrite recorded rounds.
+`-Phase full3` runs the whole agents crate three times and requires doc tests.
+The final fixture uses `-Phase full3 -Attempt native-child`.
+
+| Round | Library passed | Integration passed | Failed | Existing ignored | Library seconds | Integration seconds |
+|---|---:|---:|---:|---:|---:|---:|
+| 1 | 287 | 11 | 0 | 6 | 19.75 | 6.41 |
+| 2 | 287 | 11 | 0 | 6 | 19.53 | 6.54 |
+| 3 | 287 | 11 | 0 | 6 | 52.21 | 6.49 |
+
+All rounds reach doc tests, which contain zero examples. Three existing library
+tests and three external/OS integration tests stay ignored; none were added.
+Earlier five-second Start-Process fixture failed (286 passed, 1 failed, 3 ignored; 21.47s); the instrumented
+debug run localized it to child launch or the immediately following milestone write.
+The native-child correction passed 287/0/3 debug in 19.56s, then the rounds above.
+See the [sandbox benchmark](os-sandbox.md) for the fixture and path diagnostics.
+CLI build `cargo build -p cmd` passed in 15.87s. Clippy remains blocked by unchanged
+cep/envelope.rs67 and core/units.rs39; no warnings were suppressed.
+The separate release memory filter passed 102, failed 0, with 1 existing ignored
+scale test in 40.32s after recompilation (15m10s); final-checks.json records it.
+The cycle checker's thirteen regressions and scoped code/writing gates passed;
+its correction is workspace commit eb7a370. No test assertion was weakened.
+
+Postgres/MySQL servers were not configured: those lock paths have source review,
+not runtime acceptance. SQLite results do not establish cross-server behavior.
+These checks validate the project codec too; storage.copy CEP wiring is separate.
+Raw logs, every round, commands and hashes:
+[Run128](../cloud/runs/2026-12-10-run128-release-blockers/).
 
 ## Run 127 (2026-12-09): storage copy and organisation rules
 

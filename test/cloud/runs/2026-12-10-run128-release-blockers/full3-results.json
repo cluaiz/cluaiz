@@ -1,0 +1,21 @@
+{
+  "suites": [
+    {
+      "seconds": 6.93,
+      "passed": 0,
+      "ignored": 0,
+      "status": "FAILED",
+      "failed": 1
+    },
+    {
+      "seconds": 21.47,
+      "passed": 286,
+      "ignored": 3,
+      "status": "FAILED",
+      "failed": 1
+    }
+  ],
+  "accepted": false,
+  "round": 1,
+  "exit_code": 101
+}

@@ -241,6 +241,16 @@ as its parent. The regression covers the path before and after creation; the
 ambient-home guard test runs in its own process. No parallel home mutator was
 identified; missing-home normalization reproduced the failure without one.
 
+The process-tree timeout regression keeps a deadline of 5 seconds and the original
+before-output and under 15-second assertions, plus a child-exit check. On Windows
+it starts a hidden child lasting 60 seconds with .NET and flushes console output, avoiding
+the fixture's Start-Process cmdlet dependency. Its isolated home and backend
+assertion ensure host-visible PIDs. No runtime timeout or sandbox default changes.
+
+Run128 passed three whole-crate release rounds: 287 library and 11 integration
+tests per round, zero failures, six pre-existing ignored tests and no doctest
+examples. Setup, diagnostics and limits are in the [sandbox benchmark](../../../test/benchmarks/os-sandbox.md).
+
 ## Pending
 
 | Item | Why it is open |

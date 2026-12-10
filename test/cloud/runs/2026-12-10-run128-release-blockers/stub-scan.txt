@@ -1,0 +1,6 @@
+agents/src/execution/os_sandbox.rs:474:/// choice (`permissions.rs`). A tool that declares no network permission keeps the network for now, so
+agents/src/memory/backends/sql.rs:15:// Every dynamic query here is built from constant SQL and the dialect's numbered placeholders
+agents/src/memory/backends/sql.rs:3://! placeholders and three column types differ per database.
+agents/src/memory/backends/sql.rs:42:    /// The `n`-th placeholder, from 1
+
+4 possible stub(s). Read each one before calling the touched path VERIFIED.

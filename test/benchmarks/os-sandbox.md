@@ -4,23 +4,46 @@
 
 | Platform | Latest result | Run |
 |---|---|---|
+| Windows missing-home guard and process timeout fixture | Three whole agents release rounds: 287 library+11 integration passed each, zero failures | 128 |
 | GitHub macOS and Ubuntu runners | 9 / 9 on both; first macOS sandbox run | 41 |
 | Linux (bubblewrap), real machine | stock Ubuntu 24.04 blocks bwrap (falls back); with the AppArmor profile all pass | 28 |
 | Windows (AppContainer) | home, `.ssh`, `.cluaiz`, Documents denied; workspace write and read work | 27 |
 
 Below: every current run of this test type, newest first, in full.
 
-## Run 128 (2026-12-10): missing Engine home
+## Run 128 (2026-12-10): missing home and process-tree timeout
 
-On Windows 11, the absent-child containment regression failed before the fix:
-0 passed, 1 failed, 0.01s. The existing parent canonicalized into a verbatim
-path with physical casing; the missing child kept its raw spelling. Containment
-became true after creating the child. This reproduced without parallel tests;
-no concurrent home mutator was identified. Existing-ancestor resolution fixes
-the mismatch. All 18 focused sandbox tests passed after the fix, 0.05s.
-The ambient-home fixture now uses the existing child-process home isolation.
-No port, auth or sandbox default changes. This is not a real OS confinement run.
-Before/after logs: [Run128](../cloud/runs/2026-12-10-run128-release-blockers/).
+Windows 11, Ryzen 7 7435HS, 25,439,199,232 bytes physical RAM, RTX 3050 A;
+rustc/cargo 1.94.1. No model, provider or Engine server. Separate CLUAIZ_HOME per
+phase; default Cargo test parallelism. Source/binary/raw hashes are in Run128's
+native-child-setup.json; setup.json preserves the earlier failed fixture.
+
+The missing-home regression failed before the fix: 0 passed, 1 failed, 0.01s.
+Containment was false with an absent child and existing parent, then true after
+creation. Windows canonicalized only the existing side into a verbatim path
+with physical casing. No concurrent home mutator was found; the failure was
+reproduced without parallel tests. Resolving missing tails through an existing
+canonical ancestor fixed this case; all 18 focused sandbox tests passed, 0.05s.
+The ambient-home fixture now uses the existing child-process isolation helper.
+
+The first five-second timeout fixture still failed under the whole release
+suite (286 passed, 1 failed, 3 ignored; 21.47s), with empty output and 6905ms
+total duration. A diagnostic debug run wrote script entry to a separate file
+but no post-Start-Process or echo milestone (5675ms). This localizes the stall
+to child launch or the immediately following milestone write; it does not prove
+an internal PowerShell cause or a reader defect.
+
+The fixture now starts the same hidden 60-second child with .NET and flushes
+console output. It retains five seconds, elapsed under 15 seconds, output before
+termination, isolated host-visible PIDs, and an explicit child-exit assertion.
+The production terminal runner and defaults are unchanged. Full debug library:
+287 passed, 0 failed, 3 existing ignored, 19.56s. The final whole release gate
+passed three times; exact counts/timings are in the [memory benchmark](memory-and-storage.md).
+Each round keeps six existing ignores and reaches zero doctest examples.
+
+Rerun: `& test/cloud/runs/2026-12-10-run128-release-blockers/probe.ps1 -Phase full3 -Attempt native-child`
+in a fresh run folder. Logs: [Run128](../cloud/runs/2026-12-10-run128-release-blockers/).
+Real Linux/macOS confinement, external MCP and server SQL tests were not run.
 
 <a id="run-41"></a>
 

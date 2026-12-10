@@ -50,7 +50,8 @@ commit. Error/cancellation closes a MySQL connection that might retain a lock.
 Explicit event imports take the same write lock and preserve supplied sequences.
 No lock table, record kind, queue or storage configuration is added.
 
-Run128 passed the exact SQLite two-writer release test 50 consecutive times.
+Run128 passed the exact SQLite two-writer release test 50 consecutive times;
+three whole-crate rounds each passed 287 library and 11 integration tests.
 
 ## Record operations in the existing outbox
 
