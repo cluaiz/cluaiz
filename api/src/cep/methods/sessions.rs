@@ -418,8 +418,10 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                 gate(&call, &p.session_id).await?;
                 let session = p.session_id;
                 tokio::task::spawn_blocking(move || {
-                    let log = store(&session).read_shared(&session).map_err(store_error)?;
-                    let messages = app_messages::view(&log.events);
+                    let store = store(&session);
+                    let log = store.read_shared(&session).map_err(store_error)?;
+                    // A message over 8 KB is a blob reference in the log: read its text back
+                    let messages = app_messages::view(&crate::handlers::chat::ingest_events::with_blob_texts(store.as_ref(), &session, &log.events));
                     let total = messages.len();
                     let end = total.saturating_sub(p.offset.unwrap_or(0));
                     let start = p.limit.map_or(0, |l| end.saturating_sub(l));
@@ -463,7 +465,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                     let (changes, base) = match indexed {
                         Some(index) => (index.changes(&p.messages, p.replace), Some(index)),
                         None => match store.read_shared(&session) {
-                            Ok(log) => (app_messages::changes_for_log(&log.events, &p.messages, p.replace), Some(AppIndex::build(&log.events))),
+                            Ok(log) => (app_messages::changes_for_log(&crate::handlers::chat::ingest_events::with_blob_texts(store.as_ref(), &session, &log.events), &p.messages, p.replace), Some(AppIndex::build(&log.events))),
                             // A remote primary that is down cannot be read: the changes against the last
                             // index are queued (the outbox); without an index the messages are queued as
                             // sent, and deletions wait for the next save that can read the session
@@ -494,7 +496,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                         app_index::save(&session, &index);
                         (!index.native).then(|| index.total())
                     });
-                    let total = total.or_else(|| store.read_shared(&session).ok().map(|log| app_messages::view(&log.events).len()));
+                    let total = total.or_else(|| store.read_shared(&session).ok().map(|log| app_messages::view(&crate::handlers::chat::ingest_events::with_blob_texts(store.as_ref(), &session, &log.events)).len()));
                     Ok(json!({ "session_id": session, "written": written, "total": total }))
                 })
                 .await

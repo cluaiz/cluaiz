@@ -55,7 +55,7 @@ type Logged = (u64, Vec<MessageIn>, Vec<TaskUpdate>, std::collections::HashMap<S
 
 fn messages(chat: &str, log: &cluaiz_agents::memory::ReadLog) -> Logged {
     let store = cluaiz_agents::memory::store_for(chat);
-    let slots = transcript(&log.events);
+    let slots = transcript(&super::ingest_events::with_blob_texts(store.as_ref(), chat, &log.events));
     let mut tools: std::collections::HashMap<u64, (Vec<String>, Vec<String>)> = Default::default();
     // Tool steps are logged just before the answer message they belong to
     let mut pending: (Vec<String>, Vec<String>) = Default::default();

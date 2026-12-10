@@ -39,8 +39,9 @@ fn agent_of(chat: &str) -> &str {
 /// Message texts over the blob size are logged as blob references (`{"blob": "sha256:…"}`); the
 /// transcript rules compare and render plain text, so those texts are read back first. A blob that
 /// cannot be read leaves the reference, which reads as an empty text (as before).
-fn with_blob_texts<'a>(store: &dyn cluaiz_agents::memory::EventStore, chat: &str, events: &'a [cluaiz_agents::memory::Event]) -> std::borrow::Cow<'a, [cluaiz_agents::memory::Event]> {
-    let is_blob_message = |e: &cluaiz_agents::memory::Event| e.kind.starts_with("message") && e.data.get("text").is_some_and(Value::is_object);
+pub(crate) fn with_blob_texts<'a>(store: &dyn cluaiz_agents::memory::EventStore, chat: &str, events: &'a [cluaiz_agents::memory::Event]) -> std::borrow::Cow<'a, [cluaiz_agents::memory::Event]> {
+    // Chat messages (`message`, `message.edited`) and the App's own records (`app.message`)
+    let is_blob_message = |e: &cluaiz_agents::memory::Event| e.data.get("text").and_then(|t| t.get("blob")).is_some();
     if !events.iter().any(is_blob_message) {
         return std::borrow::Cow::Borrowed(events);
     }

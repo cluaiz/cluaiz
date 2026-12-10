@@ -255,8 +255,11 @@ pub(crate) async fn run(
     let (def, history, system) = tokio::task::spawn_blocking(move || {
         let def = agents::get(&parent, &path).map_err(failed)?.ok_or_else(|| not_found(&path))?;
         let id = agents::agent_session(&parent, &path);
-        let log = store_for(&id).read_shared(&id).map_err(failed)?;
-        let history: Vec<Value> = transcript::transcript(&log.events)
+        let store = store_for(&id);
+        let log = store.read_shared(&id).map_err(failed)?;
+        // A message over 8 KB is a blob reference in the log: read its text back
+        let events = crate::handlers::chat::ingest_events::with_blob_texts(store.as_ref(), &id, &log.events);
+        let history: Vec<Value> = transcript::transcript(&events)
             .into_values()
             .filter(|m| m.role != "system")
             .map(|m| json!({ "role": m.role, "content": m.text }))
