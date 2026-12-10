@@ -123,7 +123,7 @@ async fn run(state: State<Arc<AppState>>, body: Bytes, kind: Kind) -> Response {
     if !status.is_success() {
         let bytes = axum::body::to_bytes(inner.into_body(), usize::MAX).await.unwrap_or_default();
         let reply: Value = serde_json::from_slice(&bytes).unwrap_or(Value::Null);
-        return error(status, &error_text(&reply, &bytes));
+        return error_with_code(status, &error_text(&reply, &bytes), reply["error"]["code"].as_str());
     }
     if !stream {
         let bytes = axum::body::to_bytes(inner.into_body(), usize::MAX).await.unwrap_or_default();
@@ -416,7 +416,17 @@ fn error_text(reply: &Value, raw: &[u8]) -> String {
 
 /// Ollama's error body: `{"error": "..."}`
 fn error(status: StatusCode, text: &str) -> Response {
-    (status, Json(json!({ "error": text }))).into_response()
+    error_with_code(status, text, None)
+}
+
+/// Ollama's error body plus the Engine's machine code (`model_not_found`) when there is one;
+/// Ollama clients read only `error` and skip the extra field
+fn error_with_code(status: StatusCode, text: &str, code: Option<&str>) -> Response {
+    let mut body = json!({ "error": text });
+    if let Some(code) = code {
+        body["code"] = json!(code);
+    }
+    (status, Json(body)).into_response()
 }
 
 #[cfg(test)]
