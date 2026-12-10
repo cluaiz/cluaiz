@@ -198,5 +198,5 @@ field that its model does not support.
 | Item | Why it matters | Needs |
 |---|---|---|
 | No recorded run against real providers | request shapes per provider are covered by unit tests only | a run with test keys, saved without the keys |
-| Prompt cache hit not yet seen live | 2026-12-10, the same 7,390-token prompt sent 3 times: Gemini `gemini-3.5-flash` (OpenAI form and native `generateContent`) and Groq `openai/gpt-oss-20b` on free keys reported no cached tokens; the parsing is covered by unit tests only | one run with a paid Claude, OpenAI or Gemini key: same chat 5+ steps, cached tokens above 0 from step 2 |
+| Prompt cache hit seen live only on Gemini 2.5 Flash | 2026-12-10 (run 129 setup): `gemini-2.5-flash` on a free key, OpenAI form, second turn of the same agent conversation (5,878 prompt tokens): `prompt_tokens_details.cached_tokens` 2,032 in the Engine's usage. Earlier the same day `gemini-3.5-flash` and Groq `openai/gpt-oss-20b` reported no cached tokens for a 7,390-token prompt sent 3 times | a run with a paid Claude or OpenAI key: same chat 5+ steps, cached tokens above 0 from step 2 |
 | Cache writes not counted | Claude prices `cache_creation_input_tokens` above plain input; they are in the prompt count but not apart | a `cache_creation_tokens` usage field if cost views need it |
