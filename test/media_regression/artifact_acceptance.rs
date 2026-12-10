@@ -504,8 +504,7 @@ async fn real_final_executable_attachments_and_onnx_apis() -> Result<()> {
     configure_test_permissions()?;
 
     let text_pdf = documents::pdf(&[Some("Receipt code 741923")])?;
-    let assets = cluaiz_media::native_assets::NativeAssets::from_environment()?;
-    let raster = cluaiz_media::documents::pdf_render::with_document(&text_pdf, &assets, |doc| {
+    let raster = cluaiz_media::documents::pdf_render::with_document(&text_pdf, |doc| {
         doc.render_page(1, Default::default())
     })?;
     let scanned = documents::raster::pdf(&raster, None)?;
