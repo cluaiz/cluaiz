@@ -129,6 +129,7 @@ KV cache.
 | Item | Why it matters | Needs |
 |---|---|---|
 | Route and unit tests not run since October and not in CI (`logit_bias_takes_token_ids_and_openai_range`, `approval_mode_tightens_and_names_the_field`, `tool_choice_takes_openai_forms`) | the api suite builds both native backends | a CI job with the CPU backend |
+| Earlier tool steps confuse a model whose template has no tool role and no native llama.cpp tool format (Granite 3.1 3B-A800M: 0 / 6 right after a Gemini or Qwen turn with a tool call, 3 / 3 without; run 129) | such a model answers empty or copies `<tool_response>` text after a model switch | render recorded steps as `tool` messages for these templates too, then rerun run 129 test 2 |
 | `logit_bias` on an ONNX chat model is refused | no ONNX chat sampler takes a bias | an ONNX logit hook |
 | `approval_mode` can only tighten the global mode | loosening per chat needs an owner decision (auth on: one token is every caller) | owner decision, then a rule in `cluaiz_security::chat_security_mode` |
 | `approval_mode` `sandboxed` under global `full_access` does not re-check flows | a chat reads only the flow's precomputed `confirm` | the flow's `changes` in `OfferedTool` |
