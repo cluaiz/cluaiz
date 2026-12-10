@@ -13223,7 +13223,7 @@
           "title": "AnyValue"
         }
       },
-      "summary": "Removes an API key (by position, name, key or hint); with none left, API authentication turns off (as before)",
+      "summary": "Removes an API key (by position, name, key or hint) without changing whether authentication is required",
       "x-cep": {
         "destructive": true,
         "execution": "sync",

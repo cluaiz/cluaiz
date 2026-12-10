@@ -4,7 +4,7 @@ transport: "POST /v1/cep"
 category: "system"
 category_title: "System & Infrastructure"
 group: "tokens"
-summary: "Removes an API key (by position, name, key or hint); with none left, API authentication turns off (as before)"
+summary: "Removes an API key (by position, name, key or hint) without changing whether authentication is required"
 scope: "admin"
 execution: "sync"
 mcp: false
@@ -36,7 +36,7 @@ response: |
     "id": 1,
     "jsonrpc": "2.0",
     "result": {
-      "api_auth_required": false,
+      "api_auth_required": true,
       "key_storage": "hash",
       "revoked": "ci-bot",
       "tokens": []
@@ -56,7 +56,7 @@ errors:
 
 # tokens.revoke
 
-Removes one API key, chosen by `index` (its position in `tokens.list`, from 1), or by `token`: its name, the key itself, or its hint (`sk-cluaiz-…9a1f` or `sk-****9a1f`, at least 4 visible trailing characters). A hint that matches two keys is refused. Only the owner may call it. The reply has `revoked` (the key's name, never the key) and the remaining list. Removing the last key turns `api_auth.required` off, so no client is locked out.
+Removes one API key, chosen by `index` (its position in `tokens.list`, from 1), or by `token`: its name, the key itself, or its hint (`sk-cluaiz-…9a1f` or `sk-****9a1f`, at least 4 visible trailing characters). A hint that matches two keys is refused. Only the owner may call it. The reply has `revoked` (the key's name, never the key) and the remaining list. Removing the last key leaves `api_auth.required` as it was; with authentication required and no key left, clients are refused until a new key is created with `tokens.create` or the owner turns authentication off.
 
 ## Errors and recovery
 

@@ -1142,7 +1142,7 @@
  },
  {
   "title": "tokens.revoke",
-  "description": "Removes an API key (by position, name, key or hint); with none left, API authentication turns off (as before)",
+  "description": "Removes an API key (by position, name, key or hint) without changing whether authentication is required",
   "kind": "docs",
   "path": "docs/api/cep/system/tokens/tokens.revoke.md",
   "metadata": true

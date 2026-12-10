@@ -275,23 +275,18 @@ pub fn register(registry: &mut Registry<CallCtx>) {
         )
         .add(
             "tokens.revoke",
-            Meta::new(Scope::Admin, "Removes an API key (by position, name, key or hint); with none left, API authentication turns off (as before)")
+            Meta::new(Scope::Admin, "Removes an API key (by position, name, key or hint) without changing whether authentication is required")
                 .owner_only()
                 .no_mcp()
                 .destructive()
                 .error(-32602, "invalid_params", "Neither `token` nor `index` was sent")
                 .error(-32004, "token_not_found", "No key matches `token`, or `index` is out of range")
                 .error(-32010, "settings_not_saved", "permission.json could not be written")
-                .example(json!({ "index": 1 }), json!({ "revoked": "ci-bot", "tokens": [], "api_auth_required": false, "key_storage": "hash" })),
+                .example(json!({ "index": 1 }), json!({ "revoked": "ci-bot", "tokens": [], "api_auth_required": true, "key_storage": "hash" })),
             |ctx: CallCtx, _: Call, p: Target| async move {
                 let target = target_of(p.index, p.token)?;
                 let mut schema = ctx.state.permission_schema.read().await.clone();
                 let revoked = schema.api_auth.remove_token(&target).map_err(|e| CepError::not_found("token_not_found", e))?;
-                if schema.api_auth.tokens.is_empty() {
-                    // No keys left would lock every client out
-                    schema.api_auth.required = false;
-                    tracing::warn!("⚠️ All API tokens revoked: Automatically disabled api_auth.required to prevent engine lockout.");
-                }
                 schema.save().map_err(save_error)?;
                 let mut reply = keys(&schema.api_auth);
                 reply["revoked"] = json!(revoked.name);

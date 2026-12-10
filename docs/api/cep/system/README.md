@@ -48,7 +48,7 @@
 | [`tasks.result`](./tasks/tasks.result.md) | read | sync | A task's final result or error; waits up to wait_ms |
 | [`tokens.create`](./tokens/tokens.create.md) | admin | sync | Makes a new named API key (at most `auth.max_api_keys`, default 5) with an optional expiry, sources, scopes, groups and limits; the key is in this reply |
 | [`tokens.list`](./tokens/tokens.list.md) | admin | sync | The API keys (name, hint, created, expiry, last use, sources, scopes, groups, limits with remaining requests and reset time); never a key itself |
-| [`tokens.revoke`](./tokens/tokens.revoke.md) | admin | sync | Removes an API key (by position, name, key or hint); with none left, API authentication turns off (as before) |
+| [`tokens.revoke`](./tokens/tokens.revoke.md) | admin | sync | Removes an API key (by position, name, key or hint) without changing whether authentication is required |
 | [`tokens.rotate`](./tokens/tokens.rotate.md) | admin | sync | Replaces a key with a new one under the same name and rules; the old key stops working at once. The new key is in this reply |
 | [`tokens.show`](./tokens/tokens.show.md) | admin | sync | The full key of a key stored plain (`auth.key_storage` = plain); a hashed key cannot be shown. Audited |
 | [`usage.get`](./usage/usage.get.md) | read | sync | Model use in a range of days: requests, input and output tokens and time per user and model, from the activity lines; as JSON rows or CSV. The owner sees every user; another user only their own rows |

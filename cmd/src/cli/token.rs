@@ -112,9 +112,6 @@ pub fn execute(command: TokenCommand) {
         }
         TokenCommand::Remove { token } => match schema.api_auth.remove_token(&token) {
             Ok(removed) => {
-                if schema.api_auth.tokens.is_empty() {
-                    schema.api_auth.required = false;
-                }
                 if let Err(e) = schema.save() {
                     fail(e);
                 }
