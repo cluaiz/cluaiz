@@ -1743,6 +1743,13 @@
   "metadata": true
  },
  {
+  "title": "Storage",
+  "description": "Where the Engine saves chats, notes, agents and users: plain files or a database, replicas, storage rules and moving everything to another store.",
+  "kind": "docs",
+  "path": "docs/engine/storage.md",
+  "metadata": true
+ },
+ {
   "title": "Hardware profile",
   "description": "The hardwareprofile.json the planner uses: RAM, CPU and GPUs found by the hardware probe.",
   "kind": "docs",
