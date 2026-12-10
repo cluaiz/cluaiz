@@ -39,11 +39,12 @@ fn linked_private_facts_survive_refresh() -> Result<()> {
             let path = dir.join("private-fact.md");
             std::fs::write(&path, "---\nname: private-fact\ncreated: 2026-01-01T00:00:00Z\n---\nOriginal private fact.\n")?;
             if std::env::var("CLUAIZ_PROJECT_PRIMARY")? == "db" {
-                records::put_native(
+                records::put_native_with_hint(
                     "project_memory",
                     &format!("{}/private-fact", linked.project.id),
                     &directory::personal_org(directory::LOCAL_USER),
                     &std::fs::read_to_string(&path)?,
+                    serde_json::json!({"project_home":true}),
                 )?;
             }
             let workspace = Workspace::scan(
@@ -73,6 +74,11 @@ fn linked_private_facts_survive_refresh() -> Result<()> {
                 Some("private-fact"),
             )
             .map_err(anyhow::Error::msg)?;
+            let private_updated = std::fs::read_to_string(&path)?.contains("Updated private fact.");
+            let public_created = external.join(".agents/memory/private-fact.md").exists();
+            println!("private fact edit: private_updated={private_updated}, public_created={public_created}");
+            assert!(private_updated, "editing a private fact must update its private file");
+            assert!(!public_created, "editing a private fact must not create a public repository file");
             let current = Workspace::scan(
                 &external,
                 crate::workspace::Homes {

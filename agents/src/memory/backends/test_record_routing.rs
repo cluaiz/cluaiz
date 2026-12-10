@@ -52,7 +52,7 @@ fn test_record_routing_files_sqlite_replicas_scopes() -> Result<()> {
     assert_eq!(get("project_memory", "p/fact")?.as_deref(), Some("project files"));
     assert!(config::record_store("files")?.record("project_memory", "p/fact")?.is_some());
     put("project_memory", "private/fact", "a", "private files")?;
-    let stale = serde_json::to_string(&Record { id: "p/fact".into(), org_id: "a".into(), body: "stale old primary".into() })?;
+    let stale = serde_json::to_string(&Record { id: "p/fact".into(), org_id: "a".into(), body: "stale old primary".into(), native: None })?;
     config::record_store("db")?.put_record("project_memory", "p/fact", "a", &stale)?;
     assert_eq!(list("project_memory")?, vec!["project files", "private files"]);
     put("agent", "s_agent/worker", "a", "agent on session store")?;

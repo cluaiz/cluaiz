@@ -152,6 +152,17 @@ state available for retry, including deletions. Agent saves always resend their
 definition on retry. No old duplicate records are imported or removed.
 `note_sequence` goes to replicas but the native primary keeps `notes.seq`.
 
+Project facts use `put_native_with_hint`. The record keeps the Markdown body as it is
+and adds `"native":{"project_home":true|false}`. The flag says whether the fact lives
+in the private project folder under `CLUAIZ_HOME` or in the linked repository's
+`.agents/memory`. The old file path was not kept, because it is wrong on another
+computer. A missing or non-boolean flag stops reads and writes with an error, so a
+private fact is never written into the public repository by a guess. Records saved
+before this flag existed need it added once by hand. Before the record is written,
+`write` creates the fact folder, because a new computer has the record but not yet
+the private folder. Test: `workspace::memory::location_tests` (create on home A,
+edit and forget on home B, five broken flags, a foreign organisation, an unknown home).
+
 ## Agent definitions in the primary store
 
 An `agent` record uses its full agent-session id, such as

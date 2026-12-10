@@ -46,16 +46,26 @@ pub(super) fn project_id(dir: &std::path::Path, root: &std::path::Path) -> Resul
     Ok(id)
 }
 
+fn native_home(workspace: &Workspace, id: &str) -> Option<PathBuf> {
+    workspace.project_home.clone().or_else(|| super::projects::Projects::shared().local().into_iter()
+        .find(|found| found.project.id == id && found.folder != found.work_dir).map(|found| found.folder))
+}
+
 fn primary(workspace: &Workspace) -> Result<Option<Workspace>, String> {
     let (id, org) = scope(workspace)?;
     let prefix = format!("{id}/");
     if records::files_primary("project_memory", &prefix).map_err(|error| error.to_string())? { return Ok(None); }
+    let home = native_home(workspace, &id);
     let mut current = Workspace { root: workspace.root.clone(), memory_project: Some(id), ..Default::default() };
-    for (key, text) in records::list_prefix_for_org("project_memory", &prefix, &org).map_err(|error| error.to_string())? {
+    for (key, text, hint) in records::list_prefix_with_hint_for_org("project_memory", &prefix, &org).map_err(|error| error.to_string())? {
         let name = key.strip_prefix(&prefix).ok_or("Invalid project memory id")?;
         if name != slug(name) { return Err("Invalid stored project memory name".into()); }
         if split_front_matter(&text).0.get("name").and_then(|value| value.as_str()) != Some(name) { return Err("Stored project memory name mismatch".into()); }
-        let path = folder(&current).join(format!("{name}.md"));
+        let private = hint.as_ref().and_then(|hint| hint.get("project_home")).and_then(serde_json::Value::as_bool).ok_or("Project memory location must contain a project_home boolean")?;
+        let base = if private { home.as_ref().ok_or("Private project memory has no local project home")? } else { &workspace.root };
+        let path = workspace.memory.iter().find(|item| item.name == name && item.path.starts_with(base)
+            && (private || home.as_ref().is_none_or(|home| !item.path.starts_with(home))))
+            .map(|item| item.path.clone()).unwrap_or_else(|| base.join(".agents/memory").join(format!("{name}.md")));
         let mut item = super::item_text(Kind::Memory, &path, ".agents/memory", &mut current.problems, &text).ok_or("Invalid project memory item")?;
         item.record = Some((key, org.clone()));
         current.memory.push(item);
@@ -229,7 +239,10 @@ fn write(workspace: &Workspace, path: &std::path::Path, front: &serde_yaml::Mapp
     let text = format!("---\n{yaml}---\n{}\n", body.trim());
     let (project, org) = scope(workspace)?;
     let name = path.file_stem().and_then(|stem| stem.to_str()).ok_or("Invalid fact path")?;
-    records::put_native("project_memory", &format!("{project}/{name}"), &org, &text).map_err(|error| error.to_string())?;
+    let private = native_home(workspace, &project).is_some_and(|home| path.starts_with(home));
+    // A new computer has the record but not the folder yet; make it before the record is written.
+    if let Some(parent) = path.parent() { std::fs::create_dir_all(parent).map_err(|error| format!("{}: {error}", parent.display()))?; }
+    records::put_native_with_hint("project_memory", &format!("{project}/{name}"), &org, &text, serde_json::json!({"project_home":private})).map_err(|error| error.to_string())?;
     std::fs::write(path, text).map_err(|error| format!("{}: {error}", path.display()))
 }
 
@@ -274,3 +287,7 @@ pub fn forget_schema() -> serde_json::Value {
 #[cfg(test)]
 #[path = "test_memory_primary.rs"]
 mod primary_tests;
+
+#[cfg(test)]
+#[path = "test_memory_location.rs"]
+mod location_tests;

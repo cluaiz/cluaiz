@@ -5,7 +5,11 @@ use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
 #[derive(Serialize, Deserialize)]
-struct Record { id: String, org_id: String, body: String }
+struct Record {
+    id: String, org_id: String, body: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    native: Option<serde_json::Value>,
+}
 
 static WRITE: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
@@ -99,17 +103,22 @@ pub fn validate_native(kind: &str, id: &str) -> Result<()> { destinations(&Stora
 
 /// Writes primary first, then the same value to replicas through their existing outboxes.
 pub fn put(kind: &str, id: &str, org: &str, body: &str) -> Result<()> {
-    put_to(kind, id, org, body, false)
+    put_to(kind, id, org, body, false, None)
 }
 
 /// Native-file owners already persist their files primary; keep replica writes only there.
-pub fn put_native(kind: &str, id: &str, org: &str, body: &str) -> Result<()> { put_to(kind, id, org, body, true) }
+pub fn put_native(kind: &str, id: &str, org: &str, body: &str) -> Result<()> { put_to(kind, id, org, body, true, None) }
 
-fn put_to(kind: &str, id: &str, org: &str, body: &str, native: bool) -> Result<()> {
+/// Native owners may carry location intent outside their unchanged body; interpretation is theirs.
+pub fn put_native_with_hint(kind: &str, id: &str, org: &str, body: &str, hint: serde_json::Value) -> Result<()> {
+    put_to(kind, id, org, body, true, Some(hint))
+}
+
+fn put_to(kind: &str, id: &str, org: &str, body: &str, native: bool, hint: Option<serde_json::Value>) -> Result<()> {
     let _write = WRITE.lock().unwrap_or_else(|e| e.into_inner());
     let config = StorageConfig::load()?;
     let destinations = destinations(&config, kind, id, native)?;
-    let encoded = serde_json::to_string(&Record { id: id.into(), org_id: org.into(), body: body.into() })?;
+    let encoded = serde_json::to_string(&Record { id: id.into(), org_id: org.into(), body: body.into(), native: hint })?;
     for name in destinations {
         config::record_store(&name)?.put_record(kind, id, org, &encoded)?;
     }
@@ -149,7 +158,12 @@ pub fn list(kind: &str) -> Result<Vec<String>> { Ok(entries(kind, None)?.into_it
 pub fn list_with_ids(kind: &str) -> Result<Vec<(String, String)>> { Ok(entries(kind, None)?.into_iter().map(|record| (record.id, record.body)).collect()) }
 
 pub fn list_prefix_for_org(kind: &str, prefix: &str, org: &str) -> Result<Vec<(String, String)>> {
-    Ok(entries(kind, Some(prefix))?.into_iter().filter(|record| record.org_id == org).map(|record| (record.id, record.body)).collect())
+    Ok(list_prefix_with_hint_for_org(kind, prefix, org)?.into_iter().map(|(id, body, _)| (id, body)).collect())
+}
+
+/// Organisation filtering happens before a caller interprets the owner's native hint.
+pub fn list_prefix_with_hint_for_org(kind: &str, prefix: &str, org: &str) -> Result<Vec<(String, String, Option<serde_json::Value>)>> {
+    Ok(entries(kind, Some(prefix))?.into_iter().filter(|record| record.org_id == org).map(|record| (record.id, record.body, record.native)).collect())
 }
 
 /// Organisation-scoped list for caller-facing owners; the unscoped list is for trusted copy jobs.
