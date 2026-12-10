@@ -1,0 +1,1 @@
+No stub patterns found in: agents/src/workspace/projects.rs agents/src/workspace/test_projects_copy.rs

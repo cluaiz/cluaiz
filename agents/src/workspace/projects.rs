@@ -143,10 +143,14 @@ impl Projects {
     }
 
     fn write_file(folder: &Path, project: &Project) -> Result<()> {
+        Self::write_native_file(folder, &serde_json::to_string_pretty(project)?)
+    }
+
+    fn write_native_file(folder: &Path, body: &str) -> Result<()> {
         let dir = folder.join(".agents");
         std::fs::create_dir_all(&dir)?;
         let temp = dir.join("project.json.part");
-        std::fs::write(&temp, serde_json::to_vec_pretty(project)?)?;
+        std::fs::write(&temp, body)?;
         std::fs::rename(&temp, dir.join(FILE))?;
         Ok(())
     }
@@ -166,15 +170,74 @@ impl Projects {
 
     fn stored(&self, id: &str, body: &str) -> Result<Found> {
         let project: Project = serde_json::from_str(body)?;
-        anyhow::ensure!(project.id == id && !id.is_empty(), "Stored project id mismatch");
-        let mut parts = Path::new(id).components();
-        anyhow::ensure!(matches!(parts.next(), Some(std::path::Component::Normal(_))) && parts.next().is_none() && !id.contains(['/', '\\', ':']), "Invalid stored project id");
-        anyhow::ensure!(matches!(project.kind.as_str(), "dedicated" | "linked"), "Invalid stored project kind");
+        Self::validate_record(id, &project)?;
         let local = self.local().into_iter().find(|f| f.project.id == id).map(|f| f.folder);
         let folder = local.clone().unwrap_or_else(|| self.free_folder(id));
         let work_dir = if project.kind == "linked" { PathBuf::from(project.path.as_ref().context("Linked project path")?) } else { folder.clone() };
         anyhow::ensure!(work_dir.is_absolute(), "Invalid stored project path");
         if local.is_none() { Self::write_file(&folder, &project)?; }
+        Ok(Found { project, folder, work_dir })
+    }
+
+    fn validate_record(id: &str, project: &Project) -> Result<()> {
+        records::check("project", id)?;
+        anyhow::ensure!(project.id == id && !id.is_empty(), "Stored project id mismatch");
+        let mut parts = Path::new(id).components();
+        anyhow::ensure!(matches!(parts.next(), Some(std::path::Component::Normal(_))) && parts.next().is_none() && !id.contains(['/', '\\', ':']), "Invalid stored project id");
+        anyhow::ensure!(matches!(project.kind.as_str(), "dedicated" | "linked"), "Invalid stored project kind");
+        if project.kind == "linked" { anyhow::ensure!(Path::new(project.path.as_deref().context("Linked project path")?).is_absolute(), "Invalid stored project path"); }
+        Ok(())
+    }
+
+    fn native_entries(&self, include_removed: bool) -> Result<std::collections::BTreeMap<String, (PathBuf, String)>> {
+        let entries = match std::fs::read_dir(&self.root) {
+            Ok(entries) => entries,
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(Default::default()),
+            Err(error) => return Err(error.into()),
+        };
+        let mut rows = std::collections::BTreeMap::new();
+        for entry in entries {
+            let entry = entry?;
+            if !entry.file_type()?.is_dir() { continue; }
+            let body = match std::fs::read_to_string(entry.path().join(".agents").join(FILE)) {
+                Ok(body) => body,
+                Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+                    if !include_removed { continue; }
+                    match std::fs::read_to_string(entry.path().join(".agents").join(REMOVED)) {
+                        Ok(body) => body,
+                        Err(error) if error.kind() == std::io::ErrorKind::NotFound => continue,
+                        Err(error) => return Err(error.into()),
+                    }
+                }
+                Err(error) => return Err(error.into()),
+            };
+            let project: Project = serde_json::from_str(&body)?;
+            Self::validate_record(&project.id, &project)?;
+            anyhow::ensure!(rows.insert(project.id, (entry.path(), body)).is_none(), "Duplicate native project id");
+        }
+        Ok(rows)
+    }
+
+    /// Explicit native metadata snapshot for offline copy; removed projects are not exported.
+    /// Caller must stop all other writers, including other processes.
+    pub fn native_records(&self) -> Result<Vec<(String, String, String)>> {
+        let _guard = lock();
+        let org = directory::personal_org(directory::LOCAL_USER);
+        Ok(self.native_entries(false)?.into_iter().map(|(id, (_, body))| (id, org.clone(), body)).collect())
+    }
+
+    /// Imports metadata without routing/replicas or copying the user's working files.
+    /// Existing active/removed ids reuse their local folder; copy is an explicit restore.
+    pub fn merge_native(&self, id: &str, org: &str, body: &str) -> Result<Found> {
+        let _guard = lock();
+        let project: Project = serde_json::from_str(body)?;
+        Self::validate_record(id, &project)?;
+        anyhow::ensure!(org == directory::personal_org(directory::LOCAL_USER), "Native project organisation mismatch");
+        let existing = self.native_entries(true)?;
+        let folder = existing.get(id).map(|(path, _)| path.clone()).unwrap_or_else(|| self.free_folder(id));
+        let work_dir = if project.kind == "linked" { PathBuf::from(project.path.as_ref().context("Linked project path")?) } else { folder.clone() };
+        anyhow::ensure!(work_dir.is_absolute(), "Invalid stored project path");
+        Self::write_native_file(&folder, body)?;
         Ok(Found { project, folder, work_dir })
     }
 
@@ -379,3 +442,7 @@ mod concurrency_tests;
 #[cfg(test)]
 #[path = "test_project_memory_concurrency.rs"]
 mod memory_concurrency_tests;
+
+#[cfg(test)]
+#[path = "test_projects_copy.rs"]
+mod copy_tests;

@@ -1,0 +1,58 @@
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\target\debug\incremental\cluaiz_core-39us9fmol0xz5\s-howxgjbcpr-1e1t5xa-working`
+
+warning: `cluaiz-core` (lib) generated 1 warning
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\target\debug\incremental\cluaiz_hw-0xa2wpu8a36mn\s-howxgqaf9a-1xgo3eo-working`
+
+warning: `cluaiz-hw` (lib) generated 1 warning
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\target\debug\incremental\cluaiz_models-0fqbx9674fe82\s-howxgsjpjl-0fdncne-working`
+
+warning: `cluaiz-models` (lib) generated 1 warning
+warning: use of deprecated method `cc::Tool::env`: use `get_envs` instead
+   --> engine\llama\build.rs:398:26
+    |
+398 |     let inherited = msvc.env().iter().find(|(k, _)| k.eq_ignore_ascii_case("PATH")).map(|(_, v)| v.clone());
+    |                          ^^^
+    |
+    = note: `#[warn(deprecated)]` on by default
+
+warning: `llama-engine` (build script) generated 1 warning
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\target\debug\incremental\cluaiz_media-1dfvnejujgbo4\s-howxgqbclw-1ma0ums-working`
+
+warning: `cluaiz-media` (lib) generated 1 warning
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\target\debug\incremental\cluaiz_plan-0sa6rfaxd23m6\s-howxgz8b3z-0ls450o-working`
+
+warning: llama-engine@0.2.0: 🔩 Found local cached llama.cpp at "<profile>\\my\\Cluaiz-workspace\\Cluaiz-Technologies\\cluaiz-keys\\engine\\llama\\llama.cpp"
+warning: llama-engine@0.2.0: 🧿 [Llama-Engine] Industrial CMake Build Complete.
+warning: `cluaiz-plan` (lib) generated 1 warning
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\target\debug\incremental\llama_engine-17snnw7sgtdfu\s-howxh22p5g-0xijr83-working`
+
+warning: `llama-engine` (lib) generated 1 warning
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\target\debug\incremental\onnx_engine-12aiixxetjv95\s-howxgzbqff-1vbxd13-working`
+
+warning: `onnx-engine` (lib) generated 1 warning
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\target\debug\incremental\cluaiz_security-233qmndegijoj\s-howxgqao80-0ecyjrn-working`
+
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\target\debug\incremental\cluaiz_runtime-0eqg04b51fkb1\s-howxh8zy08-0pfsmgb-working`
+
+warning: `cluaiz-security` (lib) generated 1 warning
+warning: `cluaiz-runtime` (lib) generated 1 warning
+   Compiling cluaiz-agents v0.2.0 (<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\agents)
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\target\debug\incremental\cluaiz_automation-09tk2g4qxa4i8\s-howstv4d84-1gaq416-working`
+
+warning: `cluaiz-automation` (lib) generated 1 warning
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\target\debug\incremental\cluaiz_agents-2x3fo42zor84p\s-hoxdi6v7x8-05lk0qf-working`
+
+   Compiling cluaiz-api v0.2.0 (<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\api)
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\target\debug\incremental\cluaiz_api-3sbzlqwggfwv6\s-hoxdivhl7h-1tv6tpq-working`
+
+warning: `cluaiz-agents` (lib) generated 1 warning
+   Compiling cluaiz-automation-host v0.2.0 (<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\automation\host)
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\target\debug\incremental\cluaiz_automation_host-0j6gaopu0xcr4\s-hoxdjpl8r7-0e63uzo-working`
+
+warning: `cluaiz-automation-host` (lib) generated 1 warning
+warning: `cluaiz-api` (lib) generated 1 warning
+   Compiling cmd v0.2.0 (<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\cmd)
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\target\debug\incremental\cluaiz-32e4kcumd62k2\s-hoxdk3jlf5-0aro8tc-working`
+
+warning: `cmd` (bin "cluaiz") generated 1 warning
+    Finished `dev` profile [unoptimized] target(s) in 3m 47s

@@ -82,6 +82,18 @@ The bridge is `memory/prompt_overrides.rs`.
         └── <server-id>/package.json
 ```
 
+`Projects::native_records` snapshots native project metadata independently of
+storage routing and omits removed projects. `merge_native` checks id/kind/path
+and organisation, preserves exact JSON bytes, and reuses the folder of an
+existing active or removed id. Import from another store is an explicit restore;
+it keeps a matching removed folder's user files and writes active metadata there.
+It does not copy working files, rename a matched folder, or write replicas.
+The whole operation holds the project lock; other processes must be stopped.
+
+Run128 passed the whole agents release gate three times: 287 library and 11
+integration tests per round, zero failures and six existing ignored tests.
+The [memory benchmark](../../test/benchmarks/memory-and-storage.md) retains the earlier failed gate and its resolution.
+
 ## Workspace pending
 
 | Item | Current behavior | Next step |

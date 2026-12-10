@@ -296,6 +296,57 @@ other operating systems and CEP integration are outside this case. Raw
 `native-agents-*.txt` and source/debug CLI hashes in `native-agents-setup.json`
 are in Run127 linked above.
 
+### Native project metadata: initial rejected gate (2026-12-10)
+
+This retained failure explains the separate blocker fixes. Run128 above is the
+current acceptance result: three whole-crate release rounds without failures.
+
+Run127 continued on10December on the same Windows machine/toolchain above.
+Source is d1e95474 plus uncommitted project codec/test/README changes. Explicit
+native metadata snapshot/import preserves raw JSON and matching active/removed
+target folders without copying user working files or writing configured stores.
+At that point the source was not accepted for commit.
+
+| Check | Passed | Failed | Existing ignored | Seconds |
+|---|---:|---:|---:|---:|
+| Earlier focused project fixtures | 2 | 0 | 0 | 0.40 |
+| First full agents library | 282 | 2 | 3 | 19.95 |
+| Isolated sandbox, created own home | 1 | 0 | 0 | 0.00 |
+| Isolated terminal timeout | 1 | 0 | 0 | 1.58 |
+| Separate release memory filter | 100 | 0 | 1 | 5.14 |
+| Full crate recheck, created own home | 282 | 2 | 3 | 31.00 |
+
+Commands: `cargo test --release -p cluaiz-agents`,
+`cargo test --release -p cluaiz-agents --lib memory::`, and exact execution
+case filters in raw logs. Build `cargo build -p cmd` passed3m47s. Earlier focused
+results precede strengthened relative linked-path, duplicate removed-id and
+corrupt removed-target assertions. Both strengthened project tests passed in
+both full library runs; that does not make the whole crate pass.
+
+First full failures: os_sandbox.rs660 expected sh/none but got bubblewrap, and
+terminal_runner.rs412 saw exit1,empty stdout/stderr,1775ms instead of before.
+The first own home was absent after the run. Both cases passed unchanged in
+isolation after explicitly creating another own home. Second full run created
+its home and passed the sandbox case, but terminal failed again(1765ms) and
+sql.rs407/413 failed UNIQUE(session_id,seq)/join. Execution and SQL/backend files
+match source base; no baseline checkout suite was run. Exact contention and
+terminal-startup causes remain unresolved.
+
+No assertions,1s timeout, retry counts, default parallelism or suite membership
+were changed. Repeated failures triggered the owner's2x stop rule; no third
+retry/speculative fix. Cargo stopped at the library gate; MCP integration and
+doctests were not reached. Earlier A3 checks used the memory filter; the plan's
+whole-crate requirement has now been attempted and remains unmet.
+
+Initial status: REJECTED for acceptance; project source was uncommitted. Independent
+source/strengthened-test review approved only the scoped codec. Code/writing
+scans and stub scan pass but cannot override failed tests. Clippy remains blocked
+by unchanged cep/envelope.rs67 and core/units.rs39. Fresh-context root-cause work
+is required. No model/provider/remote database, auth/default/port change or push.
+No crash/write-failure, other OS or CEP integration proof. Raw native-projects
+logs and uncommitted source/debug CLI hashes in native-projects-setup.json are
+in Run127 linked above.
+
 ## Run 126 (2026-12-09): prompt override primary storage
 
 ### A2a read callback contract
