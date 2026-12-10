@@ -96,6 +96,8 @@ pub trait BlobStore: Send + Sync {
 /// What a database adapter provides. Events given to `insert` already have their id and seq, and
 /// follow the session's last seq without a gap.
 pub trait Backend: Send + Sync {
+    /// Optional database-atomic allocation, deduplication and insertion of prepared events.
+    fn append_atomic(&self, _session: &str, _events: &[Event]) -> Result<Option<Vec<Event>>> { Ok(None) }
     fn last_seq(&self, session: &str) -> Result<u64>;
     /// Which of these ids the session already has
     fn known_ids(&self, session: &str, ids: &[String]) -> Result<HashSet<String>>;
@@ -133,6 +135,23 @@ const SEQ_RETRIES: usize = 8;
 fn is_seq_conflict(e: &anyhow::Error) -> bool {
     let text = format!("{e:#}");
     ["UNIQUE constraint", "duplicate key", "Duplicate entry", "E11000"].iter().any(|m| text.contains(m))
+}
+
+fn append_backoff(attempt: usize) {
+    let base = 5 * attempt as u64;
+    let jitter = (uuid::Uuid::new_v4().as_u128() % u128::from(base + 1)) as u64;
+    std::thread::sleep(std::time::Duration::from_millis(base + jitter));
+}
+
+/// Shared by optimistic stores and transaction-locked SQL append.
+fn numbered(events: &[Event], first: u64, known: &HashSet<String>) -> Result<Vec<Event>> {
+    let mut ready = Vec::new();
+    for event in events.iter().filter(|event| !known.contains(&event.id)) {
+        let mut event = event.clone();
+        event.seq = first.checked_add(ready.len() as u64).context("Event sequence exhausted")?;
+        ready.push(event);
+    }
+    Ok(ready)
 }
 
 /// Any `Backend` as a full `EventStore`. One writer per session at a time (a lock per session).
@@ -186,31 +205,30 @@ impl<B: Backend> EventStore for Generic<B> {
             move_large_fields(new, &|bytes| self.put_blob(session, bytes))?;
         }
         let now = now_rfc3339();
+        let mut batch = HashSet::new();
+        let prepared: Vec<Event> = events.iter().filter_map(|new| {
+            let id = new.event_id();
+            batch.insert(id.clone()).then(|| Event { v: EVENT_VERSION, id, session: session.into(), seq: 0, ts: new.ts.clone().unwrap_or_else(|| now.clone()), kind: new.kind.clone(), data: new.data.clone() })
+        }).collect();
         // Two Engines on one database: the lock above is per process, so another Engine may take the
         // next seq first. The (session, seq) key refuses the second insert; the events are numbered
         // again after the other writer's and inserted again.
         let mut attempt = 0;
         loop {
+            match self.backend.append_atomic(session, &prepared) {
+                Ok(Some(ready)) => return Ok(ready),
+                Ok(None) => {},
+                Err(error) => {
+                    let text = format!("{error:#}").to_ascii_lowercase();
+                    if attempt + 1 >= SEQ_RETRIES || !(is_seq_conflict(&error) || ["database is locked", "database is busy", "deadlock", "could not serialize"].iter().any(|message| text.contains(message))) { return Err(error); }
+                    attempt += 1;
+                    append_backoff(attempt);
+                    continue;
+                }
+            }
             let known = if given.is_empty() { HashSet::new() } else { self.backend.known_ids(session, &given)? };
             let next = self.backend.last_seq(session)? + 1;
-            let mut ready: Vec<Event> = Vec::with_capacity(events.len());
-            let mut batch = HashSet::new();
-            for new in &events {
-                if let Some(id) = &new.id {
-                    if known.contains(id) || !batch.insert(id.clone()) {
-                        continue;
-                    }
-                }
-                ready.push(Event {
-                    v: EVENT_VERSION,
-                    id: new.event_id(),
-                    session: session.to_string(),
-                    seq: next + ready.len() as u64,
-                    ts: new.ts.clone().unwrap_or_else(|| now.clone()),
-                    kind: new.kind.clone(),
-                    data: new.data.clone(),
-                });
-            }
+            let ready = numbered(&prepared, next, &known)?;
             if ready.is_empty() {
                 return Ok(ready);
             }
@@ -220,7 +238,7 @@ impl<B: Backend> EventStore for Generic<B> {
                     attempt += 1;
                     tracing::debug!("🔁 [Store] Session {} got seq {} from another writer; numbering again ({:#})", session, next, e);
                     // The other writer may still be committing: wait a little longer each time
-                    std::thread::sleep(std::time::Duration::from_millis(5 * attempt as u64));
+                    append_backoff(attempt);
                 }
                 Err(e) => return Err(e),
             }

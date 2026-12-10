@@ -36,6 +36,13 @@ and the HTTP plugin fixture. The existing server SQL and MongoDB conformance tes
 also call this contract when their test database URLs are supplied. Server test
 execution and primary routing are not established by the local contract tests.
 
+## Session event append coordination
+
+`Backend::append_atomic` lets a database allocate sequences, check existing ids
+and insert the prepared events in one transaction. Other backends retain their
+existing optimistic path. Event ids/timestamps stay stable across retries, and
+numbering is shared. Bounded retries include random jitter as a backup.
+
 ## Record operations in the existing outbox
 
 `EventStore` exposes the database record primitives through `Generic` and `Lazy`.
