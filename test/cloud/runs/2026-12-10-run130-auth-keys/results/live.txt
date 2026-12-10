@@ -1,0 +1,13 @@
+# auth_check.py (fresh home, api_auth.required false)
+auth OFF: no key 200 | wrong key 401 | session 200
+auth ON: key 200 | no key 200
+revoke last: api_auth_required False keys 0
+after revoke: revoked key 401 | no key 200 | session 200 | health with revoked key 200
+# auth_on.py (key made with `cluaiz token create --name ci-bot`, which turns api_auth.required on)
+auth ON: key 200 | no key 401 | wrong key 401 | session 200
+revoke last: api_auth_required True keys 0
+after revoke: revoked key 401 | no key 401 | session 200
+# CLI only: cluaiz token create --name ci-bot, then cluaiz token remove ci-bot
+before: required= False keys= 0
+after create: required= True keys= 1
+after remove: required= True keys= 0

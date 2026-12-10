@@ -206,8 +206,14 @@ pub async fn auth_middleware(
             (is_authenticated, caller) = (true, Caller::Oidc(user.user_id()));
         }
     }
+    // A key that was sent but matches nothing (wrong, revoked, unknown) is refused even while API
+    // authentication is off; otherwise a revoked key would keep working as the owner. Requests
+    // without a key are unchanged.
     if !is_authenticated && bearer_token.is_some() {
         guard::wrong_key(&settings, &client);
+        if req.uri().path() != "/health" {
+            return Err(unauthorized_response("The Bearer token is not a valid key. Send a valid key or no Authorization header."));
+        }
     }
     let key_name = match &caller {
         Caller::Token(key) => Some(key.name.clone()),
