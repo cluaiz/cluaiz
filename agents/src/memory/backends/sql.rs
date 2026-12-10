@@ -18,6 +18,9 @@ use sqlx::AssertSqlSafe;
 use sqlx::{AnyPool, Row};
 use std::collections::HashSet;
 
+#[path = "sql_append.rs"]
+mod append;
+
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Dialect {
     Sqlite,
@@ -87,6 +90,7 @@ fn text(row: &AnyRow, index: usize) -> Result<String> {
 pub struct SqlBackend {
     pool: AnyPool,
     dialect: Dialect,
+    lock_timeout: std::time::Duration,
 }
 
 impl SqlBackend {
@@ -103,7 +107,7 @@ impl SqlBackend {
             AnyPoolOptions::new().max_connections(if dialect == Dialect::Sqlite { 1 } else { 4 }).acquire_timeout(timeout).connect(&url).await
         })
         .context("Could not connect to the SQL store")?;
-        let backend = Self { pool, dialect };
+        let backend = Self { pool, dialect, lock_timeout: timeout };
         backend.create_tables()?;
         Ok(backend)
     }
@@ -164,12 +168,20 @@ impl SqlBackend {
         .context("Could not create the session tables")
     }
 
+    fn ids_query(&self, count: usize) -> String {
+        let marks: Vec<String> = (0..count).map(|i| self.dialect.p(i + 2)).collect();
+        format!("SELECT id FROM cluaiz_events WHERE session_id = {} AND id IN ({})", self.dialect.p(1), marks.join(", "))
+    }
+
     fn event_of(row: &AnyRow) -> Result<Event> {
         Ok(serde_json::from_str(&text(row, 0)?)?)
     }
 }
 
 impl Backend for SqlBackend {
+    fn append_atomic(&self, session: &str, events: &[Event]) -> Result<Option<Vec<Event>>> {
+        self.write_events(session, events, true).map(Some)
+    }
     fn put_record(&self, kind: &str, id: &str, org: &str, body: &str) -> Result<()> {
         let d = self.dialect;
         let delete = format!("DELETE FROM cluaiz_records WHERE kind = {} AND id = {}", d.p(1), d.p(2));
@@ -213,9 +225,7 @@ impl Backend for SqlBackend {
     }
 
     fn known_ids(&self, session: &str, ids: &[String]) -> Result<HashSet<String>> {
-        let d = self.dialect;
-        let marks: Vec<String> = (0..ids.len()).map(|i| d.p(i + 2)).collect();
-        let sql = format!("SELECT id FROM cluaiz_events WHERE session_id = {} AND id IN ({})", d.p(1), marks.join(", "));
+        let sql = self.ids_query(ids.len());
         let (pool, session, ids) = (self.pool.clone(), session.to_string(), ids.to_vec());
         block(async move {
             let mut query = sqlx::query(AssertSqlSafe(sql.as_str())).bind(session);
@@ -229,30 +239,7 @@ impl Backend for SqlBackend {
     }
 
     fn insert(&self, session: &str, events: &[Event]) -> Result<()> {
-        let d = self.dialect;
-        let sql = format!(
-            "INSERT INTO cluaiz_events (session_id, seq, id, ts, kind, body) VALUES ({}, {}, {}, {}, {}, {})",
-            d.p(1),
-            d.p(2),
-            d.p(3),
-            d.p(4),
-            d.p(5),
-            d.p(6)
-        );
-        let rows: Vec<(i64, String, String, String, String)> = events
-            .iter()
-            .map(|e| Ok((e.seq as i64, e.id.clone(), e.ts.clone(), e.kind.clone(), serde_json::to_string(e)?)))
-            .collect::<Result<_>>()?;
-        let (pool, session) = (self.pool.clone(), session.to_string());
-        // One transaction: all events of the call or none
-        block(async move {
-            let mut tx = pool.begin().await?;
-            for (seq, id, ts, kind, body) in rows {
-                sqlx::query(AssertSqlSafe(sql.as_str())).bind(session.clone()).bind(seq).bind(id).bind(ts).bind(kind).bind(body).execute(&mut *tx).await?;
-            }
-            tx.commit().await
-        })
-        .context("Could not write the events")
+        self.write_events(session, events, false).map(|_| ())
     }
 
     fn page(&self, session: &str, before: Option<u64>, limit: usize) -> Result<Page> {

@@ -43,6 +43,15 @@ and insert the prepared events in one transaction. Other backends retain their
 existing optimistic path. Event ids/timestamps stay stable across retries, and
 numbering is shared. Bounded retries include random jitter as a backup.
 
+SQL implements this in `backends/sql_append.rs`: SQLite uses BEGIN IMMEDIATE;
+Postgres takes a transaction-scoped session advisory lock with READ COMMITTED;
+MySQL takes GET_LOCK before beginning its transaction, then releases it after
+commit. Error/cancellation closes a MySQL connection that might retain a lock.
+Explicit event imports take the same write lock and preserve supplied sequences.
+No lock table, record kind, queue or storage configuration is added.
+
+Run128 passed the exact SQLite two-writer release test 50 consecutive times.
+
 ## Record operations in the existing outbox
 
 `EventStore` exposes the database record primitives through `Generic` and `Lazy`.
@@ -672,7 +681,7 @@ headerless-run regression, hashed-header recovery and unrecoverable-id rejection
 
 | Item | Why it matters | Needs |
 |---|---|---|
-| Direct SQL two-writer test failed once in Run127 | A unique-sequence conflict escaped the existing bounded append retry loop; isolated and full rechecks passed | Investigate contention/retry behavior separately; retain the original failure and all assertions |
+| PostgreSQL/MySQL append locks need runtime acceptance | Run128 proves SQLite contention and rollback; server lock paths have source review only | Run the same conformance and concurrency checks against configured servers |
 | Native record copy and CEP integration | Generic named-backend copy does not include native owner files; live writers must not be assumed idle | Explicit native export/import and a copy maintenance contract before wiring |
 | Activity reads in database mode load all lines then filter by date | activity growth increases read work | move the date filter into the store query when activity grows |
 | Old vector lines of a removed or replaced model stay in the logs | they are never read (another model key) but take disk until the session is deleted | a compaction of embedding lines per model |

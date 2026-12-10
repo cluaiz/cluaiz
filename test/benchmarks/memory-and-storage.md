@@ -26,6 +26,27 @@
 
 Below: every current run of this test type, newest first, in full.
 
+## Run 128 (2026-12-10): SQL session append contention
+
+The unchanged SQLite two-writer release test passed 50 consecutive rounds with
+zero failures. Median test time was 0.57s, range 0.52-0.84s; compilation excluded.
+Initial release compilation took 11m33s. Stable ids and a database lock now cover
+id checks, sequence allocation and insertion; bounded jittered retries remain.
+
+Windows 11, Ryzen 7 7435HS, 25,439,199,232 bytes RAM, RTX 3050 A 4094MiB;
+rustc/cargo 1.94.1. No model, provider or Engine server. Isolated CLUAIZ_HOME,
+default parallelism. setup.json retains source/binary hashes for this phase;
+the final fixture and whole-crate proofs are separately identified in Run128.
+
+Two new debug SQLite regressions passed 2/2 in 0.57s: overlapping client retries
+keep 40 unique contiguous events; a failed batch rolls back and releases its lock.
+SQL source matches the separate whole-crate proof. PostgreSQL/MySQL lock paths
+were source-reviewed; no configured servers were available for runtime tests.
+
+Rerun `& test/cloud/runs/2026-12-10-run128-release-blockers/probe.ps1 -Phase sql50`
+in a fresh run folder; the script refuses to overwrite prior rounds.
+Logs and hashes: [Run128](../cloud/runs/2026-12-10-run128-release-blockers/).
+
 ## Run 127 (2026-12-09): storage copy and organisation rules
 
 ### Preparatory organisation rules primary storage
