@@ -23,9 +23,10 @@ fn whole_store_copy_moves_native_notes_to_databases_and_back() -> Result<()> {
     println!("files -> a: {report}");
     assert_eq!(report["copied"]["note"], 1);
     assert_eq!(report["copied"]["note_sequence"], 1);
-    for kind in ["project_memory", "automation", "automation_run", "prompt"] {
+    for kind in ["project_memory", "automation", "automation_run"] {
         assert!(report["not_copied"].as_array().context("not_copied")?.contains(&json!(kind)), "{kind} is reported, not dropped silently");
     }
+    assert_eq!(report["copied"]["prompt"], 0);
     let a = config::named_store("a")?;
     let rows = records::envelopes(a.as_ref(), "note")?;
     assert_eq!(rows.len(), 1);
@@ -50,5 +51,43 @@ fn whole_store_copy_moves_native_notes_to_databases_and_back() -> Result<()> {
 
     assert!(copy_records("files", "files").is_err(), "two native sides are refused");
     assert!(copy_records("a", "missing").is_err(), "an unknown store is refused");
+    Ok(())
+}
+
+#[test]
+fn prompt_overrides_and_their_history_copy_both_ways() -> Result<()> {
+    if !crate::memory::test_home::run("memory::backends::copy_records::tests::prompt_overrides_and_their_history_copy_both_ways")? { return Ok(()); }
+    let root = crate::memory::memory_root().join("copy-prompts");
+    std::fs::create_dir_all(&root)?;
+    let config: StorageConfig = serde_json::from_value(json!({
+        "stores": {"a": {"kind": "sql", "url": format!("sqlite:{}", root.join("a.db").to_string_lossy().replace('\\', "/"))}},
+        "default": {"primary": "files"}
+    }))?;
+    config.save()?;
+    let prompts = cluaiz_core::prompts::Store::current();
+    let id = prompts.list().first().context("a default prompt")?.id.clone();
+    prompts.set(&id, "first override").map_err(anyhow::Error::msg)?;
+    prompts.set(&id, "second override").map_err(anyhow::Error::msg)?;
+    let native = prompts.native_records().map_err(anyhow::Error::msg)?;
+    assert_eq!(native.len(), 1);
+    assert_eq!(native[0].1.text.as_deref(), Some("second override"));
+    assert_eq!(native[0].1.history.len(), 1, "the first override went into the history");
+
+    let report = copy_records("files", "a")?;
+    println!("prompts files -> a: {}", report["copied"]["prompt"]);
+    assert_eq!(report["copied"]["prompt"], 1);
+    let a = config::named_store("a")?;
+    let rows = records::envelopes(a.as_ref(), "prompt")?;
+    let stored: cluaiz_core::prompts::OverrideRecord = serde_json::from_str(&rows[0].2)?;
+    assert_eq!((stored.text.as_deref(), stored.history.len()), (Some("second override"), 1));
+
+    // Back into the files after the override was reset there: the copy brings it back
+    prompts.reset(&id).map_err(anyhow::Error::msg)?;
+    assert!(!prompts.get(&id).context("prompt")?.overridden);
+    copy_records("a", "files")?;
+    let back = prompts.get(&id).context("prompt")?;
+    println!("prompts a -> files: overridden={} text={:?}", back.overridden, back.text);
+    assert!(back.overridden);
+    assert_eq!(back.text, "second override");
     Ok(())
 }

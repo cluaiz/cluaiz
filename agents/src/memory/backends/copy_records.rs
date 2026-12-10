@@ -1,7 +1,8 @@
 //! `storage.copy` for Engine records (users, notes, agents, projects and the rest of `records::KINDS`).
 //! Between two database stores every kind is copied as envelopes (`records::copy_kind`). When one
 //! side is `files`, the kinds that keep native files there go through their own snapshot and merge
-//! functions; the kinds without a native reader yet are listed in `not_copied`.
+//! functions; the kinds without a native reader yet are listed in `not_copied`. Prompt overrides
+//! of other organisations than this home's working one are not written into its prompt files.
 use super::{config, records};
 use crate::memory::{activity, agents, directory, notes};
 use anyhow::{Context, Result};
@@ -10,7 +11,7 @@ use serde_json::{json, Value};
 type Row = (String, String, String);
 
 /// Kinds whose native files have a snapshot and a merge function.
-const NATIVE: &[&str] = &["user", "org", "org_rules", "activity", "note", "note_sequence", "agent", "project"];
+const NATIVE: &[&str] = &["user", "org", "org_rules", "activity", "note", "note_sequence", "agent", "project", "prompt"];
 
 fn is_files(name: &str) -> Result<bool> {
     let spec = config::StorageConfig::load()?.spec(name).with_context(|| format!("Store '{name}' does not exist"))?;
@@ -34,6 +35,11 @@ fn native_rows(kind: &str) -> Result<Vec<Row>> {
                 list.iter().map(|note| Ok((note.id.clone(), directory::personal_org(note.user.as_deref().unwrap_or(directory::LOCAL_USER)), serde_json::to_string(note)?))).collect::<Result<_>>()?
             }
         }
+        "prompt" => {
+            let org = directory::working_org(directory::LOCAL_USER)?;
+            cluaiz_core::prompts::Store::current().native_records().map_err(anyhow::Error::msg)?.into_iter()
+                .map(|(id, record)| Ok((format!("{org}/{id}"), org.clone(), serde_json::to_string(&record)?))).collect::<Result<_>>()?
+        }
         _ => anyhow::bail!("No native reader for {kind}"),
     })
 }
@@ -51,6 +57,15 @@ fn merge_native(kind: &str, rows: &[Row], sequence: &[Row]) -> Result<()> {
             notes::NoteStore::shared().merge_native(&list, highest)?;
         }
         "note_sequence" => {}
+        "prompt" => {
+            let org = directory::working_org(directory::LOCAL_USER)?;
+            let store = cluaiz_core::prompts::Store::current();
+            // Only this home's working organisation has prompt files here
+            for (key, _, body) in rows.iter().filter(|row| row.1 == org) {
+                let id = key.strip_prefix(&format!("{org}/")).context("Invalid prompt record id")?;
+                store.merge_native(id, &serde_json::from_str(body)?).map_err(anyhow::Error::msg)?;
+            }
+        }
         _ => anyhow::bail!("No native writer for {kind}"),
     }
     Ok(())

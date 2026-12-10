@@ -76,7 +76,7 @@ Send a Bearer token when API authentication is on. Authentication failures are H
 1. Start a task and return its id
 2. Open both stores and list the sessions to copy (all, or `session_ids`)
 3. Copy each session and check the copy: the same event count and last seq in both
-4. Without `session_ids`, copy the records too (notes, agents, projects, users, organisations, activity and the rest); when one side is `files`, project memory, automations, automation runs and prompt overrides are listed in `records.not_copied`
+4. Without `session_ids`, copy the records too (notes, agents, projects, users, organisations, activity and the rest); when one side is `files`, project memory, automations and automation runs are listed in `records.not_copied`
 5. Finish the task with the number of sessions, how many were checked, the events added, the failed sessions with their error, and `records`
 
 ```mermaid

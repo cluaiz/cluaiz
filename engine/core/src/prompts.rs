@@ -145,6 +145,14 @@ fn default_prompt(id: &str) -> Option<&'static Prompt> {
     DEFAULT_PROMPTS.iter().find(|prompt| prompt.id == id)
 }
 
+/// A history stamp becomes a file name: only the characters the Engine writes are accepted.
+fn check_stamps(history: &[HistoryEntry]) -> Result<(), String> {
+    match history.iter().find(|entry| entry.replaced_at.is_empty() || !entry.replaced_at.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '_'))) {
+        Some(entry) => Err(format!("Invalid prompt history stamp {:?}", entry.replaced_at)),
+        None => Ok(()),
+    }
+}
+
 fn prompt_file(prompt: &Prompt, text: &str) -> String {
     format!("---\nname: {}\ndescription: {}\nvariables: [{}]\n---\n{text}\n",
         prompt.id, serde_json::to_string(&prompt.description).unwrap_or_default(), prompt.variables.join(", "))
@@ -329,6 +337,61 @@ impl Store {
         if let Some(store) = &self.override_store {
             store.save(self.dir.parent().ok_or("prompt home is missing")?, id, record)?;
         }
+        Ok(())
+    }
+
+    /// Native override files of every prompt for an offline copy, read without the record store:
+    /// (id, the file's text, the history files). Prompts without a file or history are left out.
+    pub fn native_records(&self) -> Result<Vec<(String, OverrideRecord)>, String> {
+        let mut rows = Vec::new();
+        for prompt in DEFAULT_PROMPTS.iter() {
+            let text = match std::fs::read_to_string(self.file(&prompt.id)) {
+                Ok(file) => Some(parse(&file).1),
+                Err(error) if error.kind() == std::io::ErrorKind::NotFound => None,
+                Err(error) => return Err(format!("{}: {error}", self.file(&prompt.id).display())),
+            };
+            let mut history = Vec::new();
+            match std::fs::read_dir(self.history_dir(&prompt.id)) {
+                Ok(entries) => for entry in entries {
+                    let path = entry.map_err(|error| error.to_string())?.path();
+                    let Some(stamp) = path.file_stem().and_then(|stem| stem.to_str()).filter(|_| path.extension().is_some_and(|ext| ext == "md")) else { continue };
+                    let text = std::fs::read_to_string(&path).map_err(|error| format!("{}: {error}", path.display()))?;
+                    history.push(HistoryEntry { replaced_at: stamp.to_string(), text });
+                },
+                Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+                Err(error) => return Err(error.to_string()),
+            }
+            if text.is_none() && history.is_empty() { continue; }
+            // Newest first, as the record store keeps them
+            history.sort_by(|a, b| b.replaced_at.cmp(&a.replaced_at));
+            history.truncate(HISTORY_KEEP);
+            let record = OverrideRecord { text, history };
+            record.validate()?;
+            rows.push((prompt.id.clone(), record));
+        }
+        Ok(rows)
+    }
+
+    /// Writes one copied override into the native files, without the record store: the current
+    /// file (removed when the copy has none) and each history entry that is not there yet.
+    pub fn merge_native(&self, id: &str, record: &OverrideRecord) -> Result<(), String> {
+        let prompt = default_prompt(id).ok_or_else(|| format!("unknown prompt {id}"))?;
+        record.validate()?;
+        check_stamps(&record.history)?;
+        std::fs::create_dir_all(&self.dir).map_err(|error| format!("{}: {error}", self.dir.display()))?;
+        match &record.text {
+            Some(text) => std::fs::write(self.file(id), prompt_file(prompt, text)).map_err(|error| error.to_string())?,
+            None => match std::fs::remove_file(self.file(id)) { Ok(()) => {}, Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}, Err(error) => return Err(error.to_string()) },
+        }
+        if !record.history.is_empty() {
+            let dir = self.history_dir(id);
+            std::fs::create_dir_all(&dir).map_err(|error| format!("{}: {error}", dir.display()))?;
+            for entry in &record.history {
+                let path = dir.join(format!("{}.md", entry.replaced_at));
+                if !path.exists() { std::fs::write(&path, &entry.text).map_err(|error| format!("{}: {error}", path.display()))?; }
+            }
+        }
+        self.forget(id);
         Ok(())
     }
 

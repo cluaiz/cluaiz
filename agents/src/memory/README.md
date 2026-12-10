@@ -118,14 +118,19 @@ file. The explicit storage-copy step owns moving existing data.
 
 `backends/copy_records.rs` is what `storage.copy` (without `session_ids`) and
 `storage.switch_primary` run after the sessions. Between two database stores every kind in
-`records::KINDS` is copied as envelopes with `copy_kind`. When one side is `files`, the eight
+`records::KINDS` is copied as envelopes with `copy_kind`. When one side is `files`, the nine
 kinds that keep native files (user, org, org_rules, activity, note, note_sequence, agent,
-project) go through their `native_records` / `native_snapshot` and `merge_native` functions.
-Project memory, automations, automation runs and prompt overrides have no native reader yet;
+project, prompt) go through their `native_records` / `native_snapshot` and `merge_native`
+functions. Prompt overrides are `prompts/<id>.md` plus `prompts/history/<id>/<stamp>.md` in the
+home (`cluaiz_core::prompts::Store::native_records` / `merge_native`); only rows of this home's
+working organisation are written there, and a history stamp must be letters, digits, `.` or `_`.
+Project memory, automations and automation runs live in project folders and have no native
+reader yet;
 the reply lists them in `records.not_copied` instead of dropping them silently. Every other
 writer must be stopped during the copy, as for `copy_kind`; a failed kind does not roll back
 the kinds before it. Test: `memory::backends::copy_records::tests` (files to SQLite, SQLite to
-SQLite, SQLite back to files with an edit, both-files and unknown-store refusals). Live check
+SQLite, SQLite back to files with an edit, both-files and unknown-store refusals; a prompt
+override with one history entry to SQLite and back after a reset). Live check
 on port 8011: one note made with `notes.create` arrived with `storage.copy` from `files` to a
 SQLite store (`note: 1, note_sequence: 1`).
 
