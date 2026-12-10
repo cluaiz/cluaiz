@@ -55,7 +55,7 @@ instead of retracting its facts from an empty scan.
 | `agent_tool.rs` | `agent_run`: offered when the chat's session has agents; runs one through `agents.run` (boxed future, since the agent's turn goes through this pipeline again), question authored by the asking agent, at most four agents deep |
 | `automations.rs` | saved automations of the current project (`automation.<name>`) offered like tools when they fit |
 | `project.rs` | `~/.cluaiz/AGENTS.md`, the project's `AGENTS.md` and `.agents/` rules, skills and facts, within a share of the context |
-| `ingest_events.rs` | the chat's event log (messages, tool steps, loads, compaction, the answer); temporary chats log nothing |
+| `ingest_events.rs` | the chat's event log (messages, tool steps, loads, compaction, the answer); temporary chats log nothing. A message over 8 KB is logged as a blob reference; engine-mode history and the client-mode compare read its text back (`with_blob_texts`) |
 | `recall.rs` | auto-recall of earlier messages left out of the prompt; the Chat Map of up to 4 chats in RAM |
 | `semantic.rs` | notes and project facts matched by meaning (the `embeddings` settings' model for sources `note` and `fact`); items and vectors live in the memory sessions `memory_notes` and `memory_project_<hash>`; word matching when the source is off or the model is missing or busy |
 | `context_plan.rs` | how earlier turns are rendered, ledger compaction, the context report plan; `media_first` |
