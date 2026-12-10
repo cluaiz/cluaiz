@@ -4,7 +4,7 @@ transport: "POST /v1/cep"
 category: "system"
 category_title: "System & Infrastructure"
 group: "storage"
-summary: "Copies every session to another store, checks the counts, then makes it the default primary, as a task"
+summary: "Copies every session and record to another store, checks the counts, then makes it the default primary, as a task"
 scope: "write"
 execution: "task"
 mcp: false

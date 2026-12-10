@@ -66,6 +66,24 @@ pub fn copy_kind(from: &dyn crate::memory::EventStore, to: &dyn crate::memory::E
     Ok(before.len())
 }
 
+/// Every envelope of one kind as (id, organisation, body), checked as `copy_kind` checks them.
+pub fn envelopes(from: &dyn crate::memory::EventStore, kind: &str) -> Result<Vec<(String, String, String)>> {
+    copy_rows(from, kind)?.into_values().map(|value| {
+        let record: Record = serde_json::from_value(value)?;
+        Ok((record.id, record.org_id, record.body))
+    }).collect()
+}
+
+/// Writes one envelope straight to a store and reads it back; for offline copies from native files.
+pub fn put_envelope(to: &dyn crate::memory::EventStore, kind: &str, id: &str, org: &str, body: &str) -> Result<()> {
+    check(kind, id)?;
+    let encoded = serde_json::to_string(&Record { id: id.into(), org_id: org.into(), body: body.into(), native: None })?;
+    to.put_record(kind, id, org, &encoded)?;
+    let copied = to.record(kind, id)?.context("Copied record missing from target")?;
+    anyhow::ensure!(copy_row(kind, &copied)?.1 == serde_json::from_str::<serde_json::Value>(&encoded)?, "Record copy verification failed: {kind}/{id}");
+    Ok(())
+}
+
 /// Whether default-scoped owners should use their existing local files.
 pub fn default_files_primary() -> Result<bool> {
     Ok(StorageConfig::load()?.resolve("", None).primary == config::FILES)

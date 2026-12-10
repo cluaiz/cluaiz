@@ -4,7 +4,7 @@ transport: "POST /v1/cep"
 category: "system"
 category_title: "System & Infrastructure"
 group: "storage"
-summary: "Copies sessions from one store to another and checks each copy, as a task (pull from a replica on a new machine)"
+summary: "Copies sessions, and on a whole-store copy also notes, agents, projects, users and the other records, from one store to another and checks each copy, as a task (pull from a replica on a new machine)"
 scope: "write"
 execution: "task"
 mcp: false
@@ -76,7 +76,8 @@ Send a Bearer token when API authentication is on. Authentication failures are H
 1. Start a task and return its id
 2. Open both stores and list the sessions to copy (all, or `session_ids`)
 3. Copy each session and check the copy: the same event count and last seq in both
-4. Finish the task with the number of sessions, how many were checked, the events added and the failed sessions with their error
+4. Without `session_ids`, copy the records too (notes, agents, projects, users, organisations, activity and the rest); when one side is `files`, project memory, automations, automation runs and prompt overrides are listed in `records.not_copied`
+5. Finish the task with the number of sessions, how many were checked, the events added, the failed sessions with their error, and `records`
 
 ```mermaid
 flowchart TD
@@ -84,8 +85,9 @@ flowchart TD
     A --> P0["Start a task and return its id"]
     P0 --> P1["Open both stores and list the sessions to copy (all, or session_ids)"]
     P1 --> P2["Copy each session and check the copy: the same event count and …"]
-    P2 --> P3["Finish the task with the number of sessions, how many were …"]
-    P3 --> R["JSON-RPC result or error"]
+    P2 --> P3["Without session_ids, copy the records too"]
+    P3 --> P4["Finish the task with the sessions, events, failures and records"]
+    P4 --> R["JSON-RPC result or error"]
 ```
 
 ## Parameters, defaults and value effects

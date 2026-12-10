@@ -967,7 +967,7 @@
  },
  {
   "title": "storage.copy",
-  "description": "Copies sessions from one store to another and checks each copy, as a task (pull from a replica on a new machine)",
+  "description": "Copies sessions, and on a whole-store copy also notes, agents, projects, users and the other records, from one store to another and checks each copy, as a task (pull from a replica on a new machine)",
   "kind": "docs",
   "path": "docs/api/cep/system/storage/storage.copy.md",
   "metadata": true
@@ -1002,7 +1002,7 @@
  },
  {
   "title": "storage.switchprimary",
-  "description": "Copies every session to another store, checks the counts, then makes it the default primary, as a task",
+  "description": "Copies every session and record to another store, checks the counts, then makes it the default primary, as a task",
   "kind": "docs",
   "path": "docs/api/cep/system/storage/storage.switch_primary.md",
   "metadata": true

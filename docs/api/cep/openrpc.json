@@ -11272,7 +11272,7 @@
           "title": "AnyValue"
         }
       },
-      "summary": "Copies sessions from one store to another and checks each copy, as a task (pull from a replica on a new machine)",
+      "summary": "Copies sessions, and on a whole-store copy also notes, agents, projects, users and the other records, from one store to another and checks each copy, as a task (pull from a replica on a new machine)",
       "x-cep": {
         "destructive": false,
         "execution": "task",
@@ -11679,7 +11679,7 @@
           "title": "AnyValue"
         }
       },
-      "summary": "Copies every session to another store, checks the counts, then makes it the default primary, as a task",
+      "summary": "Copies every session and record to another store, checks the counts, then makes it the default primary, as a task",
       "x-cep": {
         "destructive": false,
         "execution": "task",

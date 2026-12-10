@@ -114,6 +114,21 @@ go through the same record layer to the primary and replicas; pruning history
 deletes the corresponding records. Changing primary does not import an old note
 file. The explicit storage-copy step owns moving existing data.
 
+### Whole-store copy of records
+
+`backends/copy_records.rs` is what `storage.copy` (without `session_ids`) and
+`storage.switch_primary` run after the sessions. Between two database stores every kind in
+`records::KINDS` is copied as envelopes with `copy_kind`. When one side is `files`, the eight
+kinds that keep native files (user, org, org_rules, activity, note, note_sequence, agent,
+project) go through their `native_records` / `native_snapshot` and `merge_native` functions.
+Project memory, automations, automation runs and prompt overrides have no native reader yet;
+the reply lists them in `records.not_copied` instead of dropping them silently. Every other
+writer must be stopped during the copy, as for `copy_kind`; a failed kind does not roll back
+the kinds before it. Test: `memory::backends::copy_records::tests` (files to SQLite, SQLite to
+SQLite, SQLite back to files with an edit, both-files and unknown-store refusals). Live check
+on port 8011: one note made with `notes.create` arrived with `storage.copy` from `files` to a
+SQLite store (`note: 1, note_sequence: 1`).
+
 The `note_sequence` record `highest` preserves the highest issued number after
 the last note is deleted. It is written before note changes and uses their
 existing outbox. Database mode reads it instead of a local sequence file. Notes
