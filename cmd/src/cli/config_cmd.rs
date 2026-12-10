@@ -139,7 +139,9 @@ mod tests {
         assert_eq!(s.optimization.n_gpu_layers, None);
         let s = set_value(&s, "optimization.think_mode", "off").unwrap();
         assert_eq!(s.optimization.think_mode, cluaiz_core::FeatureState::Off);
-        let s = set_value(&s, "optimization.n_ctx", "8192").unwrap();
+        // The context window has one name only (no `n_ctx` alias, freeze item 1)
+        assert!(set_value(&s, "optimization.n_ctx", "8192").is_err());
+        let s = set_value(&s, "optimization.custom_context_window", "8192").unwrap();
         assert_eq!(s.optimization.custom_context_window, Some(8192));
         let s = set_value(&s, "samplers.temp", "0.6").unwrap();
         assert_eq!(s.samplers.temp, Some(0.6));
