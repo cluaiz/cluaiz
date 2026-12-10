@@ -235,6 +235,12 @@ Real machines: `agents/tests/os_sandbox_real.rs` (ignored by default) passed on 
 Linux (run 28, 8 of 8 checks); see `test/cloud/runs/`. macOS on a GitHub `macos-15` runner: 9 of 9
 (`.github/workflows/os-sandbox.yml`, 2026-11-22).
 
+The Engine-home containment guard resolves a missing path through an existing
+ancestor, so a raw missing Windows path is compared in the same canonical form
+as its parent. The regression covers the path before and after creation; the
+ambient-home guard test runs in its own process. No parallel home mutator was
+identified; missing-home normalization reproduced the failure without one.
+
 ## Pending
 
 | Item | Why it is open |

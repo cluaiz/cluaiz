@@ -10,6 +10,18 @@
 
 Below: every current run of this test type, newest first, in full.
 
+## Run 128 (2026-12-10): missing Engine home
+
+On Windows 11, the absent-child containment regression failed before the fix:
+0 passed, 1 failed, 0.01s. The existing parent canonicalized into a verbatim
+path with physical casing; the missing child kept its raw spelling. Containment
+became true after creating the child. This reproduced without parallel tests;
+no concurrent home mutator was identified. Existing-ancestor resolution fixes
+the mismatch. All 18 focused sandbox tests passed after the fix, 0.05s.
+The ambient-home fixture now uses the existing child-process home isolation.
+No port, auth or sandbox default changes. This is not a real OS confinement run.
+Before/after logs: [Run128](../cloud/runs/2026-12-10-run128-release-blockers/).
+
 <a id="run-41"></a>
 
 ## Run 41 (2026-11-22)

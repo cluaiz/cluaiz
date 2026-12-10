@@ -370,8 +370,27 @@ const ENGINE_HOME_WORKSPACE: &str = "the workspace is the Cluaiz home or a folde
 /// resolved, so another spelling of the same folder (letter case on Windows, `..`, a link) still counts.
 fn exposes_engine_home(workspace: &Path, engine_home: Option<&Path>) -> bool {
     let Some(engine_home) = engine_home else { return false };
-    let resolved = |path: &Path| std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
-    resolved(engine_home).starts_with(resolved(workspace))
+    resolved_home_path(engine_home).starts_with(resolved_home_path(workspace))
+}
+
+/// Compare missing children in the same canonical namespace as their existing ancestors.
+fn resolved_home_path(path: &Path) -> PathBuf {
+    let absolute = if path.is_absolute() { path.to_path_buf() } else { std::env::current_dir().map(|dir| dir.join(path)).unwrap_or_else(|_| path.to_path_buf()) };
+    for ancestor in absolute.ancestors() {
+        if let Ok(mut resolved) = std::fs::canonicalize(ancestor) {
+            let Ok(tail) = absolute.strip_prefix(ancestor) else { return absolute };
+            for component in tail.components() {
+                match component {
+                    std::path::Component::ParentDir => { resolved.pop(); }
+                    std::path::Component::CurDir => {}
+                    _ => resolved.push(component.as_os_str()),
+                }
+                if let Ok(real) = std::fs::canonicalize(&resolved) { resolved = real; }
+            }
+            return resolved;
+        }
+    }
+    absolute
 }
 
 /// Why auto mode left commands unconfined with this backend and policy
@@ -643,7 +662,8 @@ mod tests {
     }
 
     #[test]
-    fn a_workspace_at_or_above_the_engine_home_runs_plain_in_auto_and_is_refused_in_required() {
+    fn a_workspace_at_or_above_the_engine_home_runs_plain_in_auto_and_is_refused_in_required() -> anyhow::Result<()> {
+        if !crate::memory::test_home::run("execution::os_sandbox::tests::a_workspace_at_or_above_the_engine_home_runs_plain_in_auto_and_is_refused_in_required")? { return Ok(()); }
         let engine = Path::new("/home/u/.cluaiz");
         assert!(exposes_engine_home(engine, Some(engine)), "the Cluaiz home itself");
         assert!(exposes_engine_home(Path::new("/home/u"), Some(engine)), "a folder above it");
@@ -651,7 +671,7 @@ mod tests {
         assert!(!exposes_engine_home(Path::new("/home/u/project"), Some(engine)));
         assert!(!exposes_engine_home(engine, None));
 
-        let Some(engine) = cluaiz_home() else { return };
+        let Some(engine) = cluaiz_home() else { return Ok(()) };
         for workspace in [engine.clone(), engine.parent().map(Path::to_path_buf).unwrap_or_else(|| engine.clone())] {
             let mut p = policy();
             p.workspace = workspace;
@@ -662,6 +682,22 @@ mod tests {
                 assert!(refused.contains(ENGINE_HOME_WORKSPACE), "{}: {refused}", backend.name());
             }
         }
+        Ok(())
+    }
+
+    #[test]
+    fn an_absent_engine_home_is_still_inside_its_existing_parent() {
+        let root = std::env::temp_dir().join(format!("cluaiz-home-resolution-{}", uuid::Uuid::new_v4().simple()));
+        std::fs::create_dir_all(&root).unwrap();
+        let engine = root.join("engine-not-created");
+        let before = exposes_engine_home(&root, Some(&engine));
+        println!("before creation: engine_exists={}, parent_exists={}, contains={before}", engine.exists(), root.exists());
+        println!("resolved engine={:?}; resolved parent={:?}", engine.canonicalize().unwrap_or_else(|_| engine.clone()), root.canonicalize().unwrap());
+        std::fs::create_dir_all(&engine).unwrap();
+        let after = exposes_engine_home(&root, Some(&engine));
+        println!("after creation: engine_exists={}, parent_exists={}, contains={after}", engine.exists(), root.exists());
+        std::fs::remove_dir_all(root).unwrap();
+        assert!(before && after, "containment must not depend on whether the Engine home has been created");
     }
 
     fn git_policy() -> SandboxPolicy {
