@@ -40,7 +40,7 @@ params:
   - name: "role"
     type: "string | null"
     req: false
-    desc: ""
+    desc: "A short job label kept in the agent's AGENT.md (`cto`); empty removes it"
     example: null
   - name: "session_id"
     type: "string"
@@ -50,7 +50,7 @@ params:
   - name: "skills"
     type: "array | null"
     req: false
-    desc: ""
+    desc: "Skill names kept in the agent's AGENT.md and returned by `agents.get`"
     example: null
   - name: "tools"
     type: "any"

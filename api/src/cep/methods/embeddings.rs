@@ -47,6 +47,7 @@ struct Search {
 #[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 struct Get {
+    /// The session the event belongs to
     session_id: String,
     /// The event whose vectors are wanted
     target: String,
@@ -74,6 +75,7 @@ struct Reindex {
 #[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 struct PutDocument {
+    /// The session the document is kept in
     session_id: String,
     /// The document's own key in the session (a file name, a URL); the same key replaces its text
     #[serde(rename = "ref")]
@@ -85,7 +87,9 @@ struct PutDocument {
 #[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 struct RemoveDocument {
+    /// The session the document is kept in
     session_id: String,
+    /// The document's key given to `embeddings.put_document`
     #[serde(rename = "ref")]
     reference: String,
 }

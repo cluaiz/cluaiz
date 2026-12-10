@@ -15,12 +15,12 @@ params:
   - name: "ref"
     type: "string"
     req: true
-    desc: ""
+    desc: "The document's key given to `embeddings.put_document`"
     example: "handbook.pdf"
   - name: "session_id"
     type: "string"
     req: true
-    desc: ""
+    desc: "The session the document is kept in"
     example: "s_20261205_101500_ab12"
 request_payload: |
   {

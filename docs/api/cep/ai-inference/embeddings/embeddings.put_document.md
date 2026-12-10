@@ -20,7 +20,7 @@ params:
   - name: "session_id"
     type: "string"
     req: true
-    desc: ""
+    desc: "The session the document is kept in"
     example: "s_20261205_101500_ab12"
   - name: "text"
     type: "string"

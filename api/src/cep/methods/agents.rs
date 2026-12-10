@@ -43,6 +43,7 @@ struct SetParams {
     /// What it does, in one line (the main agent reads it to pick an agent)
     #[serde(default)]
     description: Option<String>,
+    /// A short job label kept in the agent's AGENT.md (`cto`); empty removes it
     #[serde(default)]
     role: Option<String>,
     /// Installed model id or `<provider>/<model>`; empty: the model of the request that runs it
@@ -51,6 +52,7 @@ struct SetParams {
     /// `"all"` (default), `"none"`, or a list of tool ids
     #[serde(default)]
     tools: Option<Value>,
+    /// Skill names kept in the agent's AGENT.md and returned by `agents.get`
     #[serde(default)]
     skills: Option<Vec<String>>,
     /// Agents of the same session it may call

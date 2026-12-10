@@ -20,7 +20,7 @@ params:
   - name: "session_id"
     type: "string"
     req: true
-    desc: ""
+    desc: "The session the event belongs to"
     example: "s_20261205_101500_ab12"
   - name: "target"
     type: "string"
