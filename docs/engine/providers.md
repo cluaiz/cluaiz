@@ -154,6 +154,7 @@ For a provider the Engine does not know, or to change what it detects, set `comp
 | `reasoning_content_on_calls` | `true`, `false` | Whether an assistant message with calls carries `reasoning_content` |
 | `tool_call_ids` | `any`, `alnum9` | The form call ids must have |
 | `content_not_null` | `true`, `false` | Whether an assistant message with calls has `""` instead of a null `content` |
+| `prompt_cache` | `true` (default), `false` | Claude (Anthropic Messages, Bedrock, Vertex AI): mark the system prompt, the tools and the conversation so far with `cache_control`, so the next request reads them from the provider's cache at the lower cached price. `false` sends no `cache_control` |
 
 A field the Engine adds on its own (`reasoning_effort`, `thinking`, `stream_options`, `seed`, `temperature`, `max_completion_tokens` and the like) that a provider refuses is left out and the request is sent once more without it; the server log names it, so it can be set in `compat`. The conversation, the tools and the answer schema are never left out.
 

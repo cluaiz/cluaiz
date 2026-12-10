@@ -52,7 +52,8 @@ through this folder, so they send and read the same.
   - **Logic:** `Compat` holds one field per difference from the OpenAI format: thinking format
     (`ThinkingFormat`: OpenAI, Gemini, Qwen, QwenTemplate, Nvidia, Zai, DeepSeek, OpenRouter,
     Together, Anthropic, None), `reasoning_effort`, the answer-limit field name, usage in the
-    stream, call id form (`IdForm`), `reasoning_content` on calls, wire format (`Wire`).
+    stream, call id form (`IdForm`), `reasoning_content` on calls, wire format (`Wire`), prompt
+    caching marks for Claude (`prompt_cache`, default on).
   - **Flow:** `Compat::of(target)` detects from the base URL, then applies `compat` from
     providers.json field by field.
 - `history.rs`:
@@ -74,7 +75,16 @@ through this folder, so they send and read the same.
   - **Logic:** The Anthropic Messages request and its stream (Claude API, Bedrock, Vertex AI).
   - **Flow:** System prompt as its own field; calls as `tool_use`, results as `tool_result` in one
     user message; `max_tokens` always set; thinking as `adaptive` with `output_config.effort`;
-    thinking blocks go back with their `signature` before that answer's calls. OpenAI
+    thinking blocks go back with their `signature` before that answer's calls. With `prompt_cache`
+    (default on) `mark_cache` puts `cache_control` on the system prompt, the last tool and the last
+    block of the last message, so the next step of the same chat reads all of it from Claude's
+    cache; a thinking block is never marked. Considered and not taken: marking every turn (Claude
+    takes at most 4 marks, and the newest mark already covers everything before it).
+  - **Usage:** `cache_read_input_tokens` is counted in the prompt and also kept apart
+    (`MessagesStream::cached_tokens`); OpenAI-form providers give it as
+    `prompt_tokens_details.cached_tokens` (`stream::event_cached`, DeepSeek
+    `prompt_cache_hit_tokens`). The chat report's `cache_n` carries it to the answer's
+    `usage.prompt_tokens_details.cached_tokens`. OpenAI
     `tool_choice` is mapped to Anthropic's `auto`, `none`, `any` or named `tool` form when tools exist.
 - `http.rs`:
   - **Logic:** One shared `reqwest` client; `Auth` decides how the key is sent (Bearer,
@@ -188,3 +198,5 @@ field that its model does not support.
 | Item | Why it matters | Needs |
 |---|---|---|
 | No recorded run against real providers | request shapes per provider are covered by unit tests only | a run with test keys, saved without the keys |
+| Prompt cache hit not yet seen live | 2026-12-10, the same 7,390-token prompt sent 3 times: Gemini `gemini-3.5-flash` (OpenAI form and native `generateContent`) and Groq `openai/gpt-oss-20b` on free keys reported no cached tokens; the parsing is covered by unit tests only | one run with a paid Claude, OpenAI or Gemini key: same chat 5+ steps, cached tokens above 0 from step 2 |
+| Cache writes not counted | Claude prices `cache_creation_input_tokens` above plain input; they are in the prompt count but not apart | a `cache_creation_tokens` usage field if cost views need it |

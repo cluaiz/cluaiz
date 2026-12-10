@@ -4,7 +4,7 @@
 //! recorded from the provider (Gemini, Groq) or written from its documented format (each file
 //! says which on its first line); a new provider gets a file and a case here.
 
-use serde_json::Value;
+use serde_json::{json, Value};
 
 use super::compat::{detect, Compat};
 use super::stream::{data_of, Decoder, Read, THINK_END, THINK_START};
@@ -17,6 +17,7 @@ struct Outcome {
     answer: String,
     calls: Vec<Call>,
     usage: Option<(usize, usize)>,
+    cached: Option<usize>,
     finish: Option<String>,
     error: Option<String>,
     produced: bool,
@@ -72,6 +73,7 @@ fn read(fixture: &str, compat: &Compat, provider: &str) -> Outcome {
     outcome.answer = answer;
     outcome.calls = calls;
     outcome.usage = finished.usage;
+    outcome.cached = finished.cached;
     outcome.finish = finished.finish;
     outcome
 }
@@ -215,6 +217,22 @@ fn openai_call_arguments_in_pieces() {
         Some(Value::from("call_abc123"))
     );
     assert_eq!(out.usage, Some((82, 99)));
+    assert_eq!(out.cached, None, "the fixture's usage does not say");
+}
+
+#[test]
+fn cached_prompt_tokens_in_each_providers_usage_form() {
+    use super::stream::event_cached;
+    // OpenAI, Gemini (OpenAI form), OpenRouter
+    assert_eq!(event_cached(&json!({ "usage": { "prompt_tokens": 2006, "completion_tokens": 300, "prompt_tokens_details": { "cached_tokens": 1920 } } })), Some(1920));
+    // Groq: in x_groq.usage
+    assert_eq!(event_cached(&json!({ "x_groq": { "usage": { "prompt_tokens": 500, "prompt_tokens_details": { "cached_tokens": 256 } } } })), Some(256));
+    // DeepSeek
+    assert_eq!(event_cached(&json!({ "usage": { "prompt_tokens": 900, "prompt_cache_hit_tokens": 640, "prompt_cache_miss_tokens": 260 } })), Some(640));
+    // Not said, or no usage in this chunk
+    assert_eq!(event_cached(&json!({ "usage": { "prompt_tokens": 10 } })), None);
+    assert_eq!(event_cached(&json!({ "choices": [] })), None);
+    assert_eq!(event_cached(&json!({ "usage": null })), None);
 }
 
 #[test]
@@ -394,6 +412,8 @@ fn claude_thinking_text_and_calls_with_the_signature_kept() {
         .as_ref()
         .is_some_and(|d| d["call"].get(super::anthropic::THINKING_FIELD).is_none()));
     assert_eq!(out.usage, Some((610, 706)));
+    // cache_read_input_tokens: part of the 610, kept apart so its lower price can be counted
+    assert_eq!(out.cached, Some(200));
     assert_eq!(out.finish.as_deref(), Some("tool_calls"));
 }
 

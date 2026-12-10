@@ -116,7 +116,40 @@ pub fn body(compat: &Compat, parts: ChatParts) -> Value {
             _ => {}
         }
     }
+    if compat.prompt_cache {
+        mark_cache(&mut body);
+    }
     body
+}
+
+/// Prompt caching: Claude reads a request's start from its cache only up to a block marked with
+/// `cache_control`, and caches nothing unmarked. A coding agent sends the same system prompt,
+/// tools and conversation again on every step, so the system prompt, the last tool and the last
+/// block of the last message are marked (3 of the 4 marks a request may carry); the next step
+/// then pays the cached price for all of it. A marked start shorter than the model's minimum is
+/// not cached and is not an error.
+fn mark_cache(body: &mut Value) {
+    let mark = || json!({ "type": "ephemeral" });
+    if let Some(system) = body["system"].as_str().map(str::to_owned) {
+        body["system"] = json!([{ "type": "text", "text": system, "cache_control": mark() }]);
+    }
+    if let Some(last) = body["tools"].as_array_mut().and_then(|tools| tools.last_mut()) {
+        last["cache_control"] = mark();
+    }
+    // Thinking blocks cannot carry a mark; the last block that can is marked
+    let last = body["messages"]
+        .as_array_mut()
+        .and_then(|messages| messages.last_mut())
+        .and_then(|message| message["content"].as_array_mut())
+        .and_then(|blocks| {
+            blocks
+                .iter_mut()
+                .rev()
+                .find(|b| matches!(b["type"].as_str(), Some("text" | "image" | "document" | "tool_use" | "tool_result")))
+        });
+    if let Some(block) = last {
+        block["cache_control"] = mark();
+    }
 }
 
 /// A call id as Anthropic takes it: letters, digits, `_` and `-`, at most 64
@@ -290,6 +323,8 @@ pub struct MessagesStream {
     /// Thinking blocks of this answer, with their signatures, as they must be sent back
     pub thinking_blocks: Vec<Value>,
     pub prompt_tokens: usize,
+    /// Prompt tokens read from the provider's cache (part of `prompt_tokens`)
+    pub cached_tokens: usize,
     pub output_tokens: usize,
     pub stop: Option<String>,
 }
@@ -320,6 +355,7 @@ impl MessagesStream {
                 .iter()
                 .map(|f| usage[*f].as_u64().unwrap_or(0) as usize)
                 .sum();
+                self.cached_tokens = usage["cache_read_input_tokens"].as_u64().unwrap_or(0) as usize;
                 self.output_tokens = usage["output_tokens"].as_u64().unwrap_or(0) as usize;
                 Event::Nothing
             }
@@ -530,7 +566,7 @@ mod tests {
         assert_eq!(body["output_config"]["effort"], "high");
         assert_eq!(
             body["tools"][0],
-            json!({ "name": "read_file", "description": "Reads", "input_schema": { "type": "object", "properties": { "path": { "type": "string" } } } })
+            json!({ "name": "read_file", "description": "Reads", "input_schema": { "type": "object", "properties": { "path": { "type": "string" } } }, "cache_control": { "type": "ephemeral" } })
         );
         assert!(
             body.get("temperature").is_none(),
@@ -577,6 +613,46 @@ mod tests {
             parts.extra = Some(Box::leak(Box::new(extra)));
             assert_eq!(body(&Compat::default(), parts)["tool_choice"], expected);
         }
+    }
+
+    #[test]
+    fn prompt_caching_marks_the_system_prompt_the_last_tool_and_the_last_message() {
+        let tools = json!([
+            { "type": "function", "function": { "name": "read_file" } },
+            { "type": "function", "function": { "name": "list_dir" } }
+        ]);
+        let messages = || vec![
+            json!({ "role": "system", "content": "You help." }),
+            json!({ "role": "user", "content": "Read notes.txt" }),
+            json!({ "role": "assistant", "content": "", "tool_calls": [{ "id": "toolu_1", "type": "function", "function": { "name": "read_file", "arguments": "{\"path\":\"notes.txt\"}" } }] }),
+            json!({ "role": "tool", "tool_call_id": "toolu_1", "content": "hello" }),
+        ];
+        let mark = json!({ "type": "ephemeral" });
+        let on = body(&Compat::default(), parts(messages(), "off", Some(&tools)));
+        assert_eq!(on["system"], json!([{ "type": "text", "text": "You help.", "cache_control": mark }]));
+        assert!(on["tools"][0].get("cache_control").is_none(), "only the last tool is marked");
+        assert_eq!(on["tools"][1]["cache_control"], mark);
+        let last = on["messages"].as_array().and_then(|m| m.last()).cloned().unwrap_or_default();
+        assert_eq!(last["content"][0]["type"], "tool_result");
+        assert_eq!(last["content"][0]["cache_control"], mark);
+        // Earlier messages stay unmarked, so the request carries 3 marks (the limit is 4)
+        assert_eq!(on.to_string().matches("cache_control").count(), 3);
+
+        let off = Compat { prompt_cache: false, ..Compat::default() };
+        let plain = body(&off, parts(messages(), "off", Some(&tools)));
+        assert_eq!(plain["system"], "You help.");
+        assert!(!plain.to_string().contains("cache_control"));
+    }
+
+    #[test]
+    fn a_thinking_block_is_never_marked() {
+        let mut out = json!({ "messages": [{ "role": "assistant", "content": [
+            { "type": "text", "text": "Done." },
+            { "type": "thinking", "thinking": "t", "signature": "s" }
+        ] }] });
+        mark_cache(&mut out);
+        assert_eq!(out["messages"][0]["content"][0]["cache_control"], json!({ "type": "ephemeral" }));
+        assert!(out["messages"][0]["content"][1].get("cache_control").is_none());
     }
 
     #[test]

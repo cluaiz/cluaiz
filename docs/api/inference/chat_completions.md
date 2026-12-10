@@ -523,12 +523,17 @@ Every non-streaming answer has a `usage` object, as OpenAI's does. A streamed an
   "prompt_tokens": 42,
   "completion_tokens": 380,
   "total_tokens": 422,
+  "prompt_tokens_details": {
+    "cached_tokens": 30
+  },
   "completion_tokens_details": {
     "reasoning_tokens": 128
   }
 }
 }
 ```
+
+`prompt_tokens_details.cached_tokens` is the part of `prompt_tokens` served from a cache when the last generation ran: for an installed model, the prompt tokens reused from its KV cache (not computed again); for a cloud provider, the tokens it read from its prompt cache, as the provider counted them (`0` when it does not say). Cloud providers price cached tokens lower. For Claude the Engine marks the system prompt, the tools and the conversation with `cache_control` (setting `compat.prompt_cache`, see [providers](../../engine/providers.md)); OpenAI, Gemini, Groq, OpenRouter and DeepSeek cache a repeated request start on their own.
 
 When the last generation in the turn drafts tokens using multi-token prediction (MTP), `usage.mtp`
 carries `drafted` (guess count), `accepted` (guesses the target kept), and `stopped` (whether Auto's

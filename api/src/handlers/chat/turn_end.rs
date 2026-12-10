@@ -61,6 +61,11 @@ fn base_usage(
         "model_load_ms": model_load_ms,
         "tokens_per_second": tokens_per_second
     });
+    // OpenAI's field for prompt tokens served from a cache: an installed model's reused KV cache,
+    // or the tokens a cloud provider read from its prompt cache (priced lower)
+    if let Some(report) = report {
+        usage["prompt_tokens_details"] = json!({ "cached_tokens": report.cache_n.min(prompt) });
+    }
     if let Some(mtp) = report.and_then(|report| report.mtp.as_ref()) {
         usage["mtp"] = json!(mtp);
     }

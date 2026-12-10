@@ -42,6 +42,21 @@ pub fn delta_reasoning(delta: &Value) -> Option<&str> {
         .find_map(|field| delta[*field].as_str().filter(|t| !t.is_empty()))
 }
 
+/// Prompt tokens a provider read from its cache, from a stream event's `usage`: OpenAI form
+/// `prompt_tokens_details.cached_tokens` (OpenAI, Gemini, Groq, OpenRouter), DeepSeek
+/// `prompt_cache_hit_tokens`. None when the provider does not say.
+pub fn event_cached(event: &Value) -> Option<usize> {
+    let usage = event
+        .get("usage")
+        .filter(|u| u.is_object())
+        .or_else(|| event.pointer("/x_groq/usage"))?;
+    usage
+        .pointer("/prompt_tokens_details/cached_tokens")
+        .or_else(|| usage.get("prompt_cache_hit_tokens"))
+        .and_then(Value::as_u64)
+        .map(|n| n as usize)
+}
+
 /// The tokens a provider counted for a stream event: `(prompt, prompt + answer)`. Groq puts them
 /// in `x_groq.usage`.
 pub fn event_usage(event: &Value) -> Option<(usize, usize)> {
@@ -261,6 +276,7 @@ pub struct Decoder {
     messages: Option<MessagesStream>,
     calls: StreamedCalls,
     usage: Option<(usize, usize)>,
+    cached: Option<usize>,
     finish: Option<String>,
     produced: bool,
 }
@@ -273,6 +289,8 @@ pub struct Finished {
     pub calls: Vec<String>,
     /// `(prompt, prompt + answer)` tokens, as the provider counted them
     pub usage: Option<(usize, usize)>,
+    /// Prompt tokens the provider read from its cache (part of the prompt count), when it says
+    pub cached: Option<usize>,
     /// The provider's `finish_reason`
     pub finish: Option<String>,
 }
@@ -284,6 +302,7 @@ impl Decoder {
             messages: (compat.wire == Wire::Anthropic).then(MessagesStream::default),
             calls: StreamedCalls::default(),
             usage: None,
+            cached: None,
             finish: None,
             produced: false,
         }
@@ -334,6 +353,7 @@ impl Decoder {
         }
         if let Some(counted) = event_usage(&event) {
             self.usage = Some(counted);
+            self.cached = event_cached(&event).or(self.cached);
         }
         let Some(choice) = event["choices"].get(0) else {
             return Read::Nothing;
@@ -393,12 +413,14 @@ impl Decoder {
                 );
             }
             self.usage = messages.usage();
+            self.cached = (messages.cached_tokens > 0).then_some(messages.cached_tokens);
             self.finish = messages.stop.clone();
         }
         Finished {
             text,
             calls: self.calls.blocks(provider),
             usage: self.usage,
+            cached: self.cached,
             finish: self.finish,
         }
     }

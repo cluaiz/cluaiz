@@ -87,6 +87,10 @@ pub struct Compat {
     /// Whether an assistant message with calls needs "" instead of a null `content`
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub content_not_null: Option<bool>,
+    /// Whether the Anthropic Messages request marks its stable start for prompt caching
+    /// (`cache_control`); default on
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub prompt_cache: Option<bool>,
 }
 
 impl Compat {
