@@ -229,7 +229,7 @@ impl ToolPromptCompiler {
 
         let skill_instructions = skill_instructions_vec.join("\n\n---\n\n");
         let raw_char_len = tools_xml.len() + skill_instructions.len();
-        let estimated_tokens = (raw_char_len + 3) / 4;
+        let estimated_tokens = raw_char_len.div_ceil(4);
 
         CompiledPromptTools {
             tools_xml,
@@ -556,7 +556,7 @@ impl ToolPromptCompiler {
         }
 
         // 3. Sub-function reverse resolution: Search across candidates (and all registry tools)
-        let mut search_pool: Vec<String> = candidate_tool_ids.iter().cloned().collect();
+        let mut search_pool: Vec<String> = candidate_tool_ids.to_vec();
         if let Some(ref reg) = registry {
             for id in reg.installed_tools.keys() {
                 if !search_pool.contains(id) {

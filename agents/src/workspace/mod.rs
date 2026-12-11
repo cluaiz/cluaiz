@@ -233,7 +233,7 @@ impl Workspace {
                 let skip_installed = source == "~/.cluaiz/tools/skills";
                 for item in read_items(kind, &place, &source, &mut workspace.problems) {
                     let folder = item.folder().file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
-                    if skip_installed && installed.iter().any(|id| *id == folder) {
+                    if skip_installed && installed.contains(&folder) {
                         continue;
                     }
                     if !found.iter().any(|other| other.name.eq_ignore_ascii_case(&item.name)) {

@@ -61,7 +61,7 @@ impl SessionToolManager {
     /// Attaches or updates tools for a session
     pub fn update_session_tools(session_id: &str, tools: Vec<SessionToolBinding>, detach: Vec<String>) -> Vec<SessionToolBinding> {
         let mut registry = SESSION_TOOL_REGISTRY.write().unwrap();
-        let entry = registry.entry(session_id.to_string()).or_insert_with(Vec::new);
+        let entry = registry.entry(session_id.to_string()).or_default();
 
         for detach_id in &detach {
             entry.retain(|t| &t.id != detach_id);

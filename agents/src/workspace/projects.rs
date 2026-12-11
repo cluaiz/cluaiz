@@ -289,7 +289,7 @@ impl Projects {
         let time = now();
         let project = Project { id: new_id(&name), name, kind: "dedicated".into(), path: None, created: time.clone(), updated: time, opened: None, revision: 1, app };
         Self::write(&folder, &project)?;
-        Ok(Self::read(&folder).context("project written")?)
+        Self::read(&folder).context("project written")
     }
 
     /// A folder as a project: the project that already has it, else a new linked one (a folder
@@ -340,7 +340,7 @@ impl Projects {
         project.revision = next_revision;
         project.updated = now();
         Self::write(&folder, &project)?;
-        Ok(Self::read(&folder).context("project written")?)
+        Self::read(&folder).context("project written")
     }
 
     /// Records that the project was opened (IDE recent folders)
@@ -350,7 +350,7 @@ impl Projects {
         let mut project = found.project.clone();
         project.opened = Some(now());
         Self::write(&found.folder, &project)?;
-        Ok(Self::read(&found.folder).context("project written")?)
+        Self::read(&found.folder).context("project written")
     }
 
     /// Takes the project out of the list; no file of the user is deleted

@@ -198,7 +198,7 @@ struct McpSession {
 
 impl McpSession {
     async fn start(mcp_dir: &Path) -> Result<Arc<Self>> {
-        let manifest = McpManifestParser::parse_file(&mcp_dir.join("package.json"))
+        let manifest = McpManifestParser::parse_file(mcp_dir.join("package.json"))
             .ok_or_else(|| anyhow!("Failed to parse MCP package.json in {:?}", mcp_dir))?;
         let exec = manifest.execution
             .ok_or_else(|| anyhow!("No execution configuration found for MCP in {:?}", mcp_dir))?;
@@ -455,7 +455,7 @@ impl Running {
 /// Starts the server a package describes: an HTTP session when its `execution` has a `url`,
 /// otherwise the stdio process named by `command`.
 async fn start_server(mcp_dir: &Path) -> Result<Running> {
-    let manifest = McpManifestParser::parse_file(&mcp_dir.join("package.json"))
+    let manifest = McpManifestParser::parse_file(mcp_dir.join("package.json"))
         .ok_or_else(|| anyhow!("Failed to parse MCP package.json in {:?}", mcp_dir))?;
     let Some(url) = manifest.execution.as_ref().and_then(|exec| exec.url.clone()) else {
         return Ok(Running::Stdio(McpSession::start(mcp_dir).await?));

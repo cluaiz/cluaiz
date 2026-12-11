@@ -437,7 +437,7 @@ impl ToolsEngine {
             || name == "run_command" 
             || name == "terminal" 
             || name == "bash"
-            || tool_name.map_or(false, |t| t == "run_command" || t == "bash" || t == "terminal");
+            || tool_name.is_some_and(|t| t == "run_command" || t == "bash" || t == "terminal");
 
         if is_terminal {
             let parsed_payload: Value = serde_json::from_str(payload).unwrap_or_else(|_| serde_json::json!({ "command": payload }));

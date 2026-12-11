@@ -281,7 +281,7 @@ impl ToolsRegistry {
         if let Ok(entries) = std::fs::read_dir(dir) {
             for entry in entries.flatten() {
                 let p = entry.path();
-                if p.extension().map_or(false, |ext| ext == "wasm" || ext == "dll" || ext == "so" || ext == "dylib") {
+                if p.extension().is_some_and(|ext| ext == "wasm" || ext == "dll" || ext == "so" || ext == "dylib") {
                     binary = Some(p.to_string_lossy().to_string());
                     break;
                 }

@@ -74,9 +74,9 @@ impl ContextTracker {
                 if let Some(path) = skill_path {
                     if let Ok(content) = std::fs::read_to_string(&path) {
                         if let Some(parsed) = crate::skills::SkillParser::parse_content(&content) {
-                            ((parsed.prompt_instructions.len() + 3) / 4).max(4)
+                            parsed.prompt_instructions.len().div_ceil(4).max(4)
                         } else {
-                            ((content.len() + 3) / 4).max(4)
+                            content.len().div_ceil(4).max(4)
                         }
                     } else {
                         let schema_chars = entry.description.len() 
@@ -159,9 +159,9 @@ impl ContextTracker {
                 if skill_file.exists() {
                     let est_tokens = if let Ok(content) = std::fs::read_to_string(&skill_file) {
                         if let Some(parsed) = crate::skills::SkillParser::parse_content(&content) {
-                            ((parsed.prompt_instructions.len() + 3) / 4).max(4)
+                            parsed.prompt_instructions.len().div_ceil(4).max(4)
                         } else {
-                            ((content.len() + 3) / 4).max(4)
+                            content.len().div_ceil(4).max(4)
                         }
                     } else {
                         0

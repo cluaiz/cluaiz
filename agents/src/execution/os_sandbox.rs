@@ -480,7 +480,7 @@ pub fn tool_network(config_dir: &Path, tool_type: &str, id: &str, package: &Path
         .and_then(|text| serde_json::from_str::<serde_json::Value>(&text).ok())
         .unwrap_or_default();
     let declared = crate::permissions::effective(config_dir, tool_type, id, &manifest);
-    declared.iter().find(|p| p.kind == "network").map_or(true, |p| p.on)
+    declared.iter().find(|p| p.kind == "network").is_none_or(|p| p.on)
 }
 
 /// Confines `program args` under `policy` with the mode and backend of this machine. Says once per
