@@ -45,7 +45,7 @@ pub async fn run(at: Place, spec: Spec, automation: Value) {
 
 async fn run_inner(at: &Place, spec: &Spec, automation: &Value) -> std::io::Result<()> {
     let paths = at.service.paths.clone();
-    let owner = Owner { paths: &paths, project: &at.project, automation: &automation };
+    let owner = Owner { paths: &paths, project: &at.project, automation };
     let now = Utc::now();
     // `every` without `starting` counts from the first time the trigger listened
     let since = match state::of(&owner, &at.id)?.get("since").and_then(Value::as_str).and_then(|t| DateTime::parse_from_rfc3339(t).ok()) {
@@ -57,7 +57,7 @@ async fn run_inner(at: &Place, spec: &Spec, automation: &Value) -> std::io::Resu
             now
         }
     };
-    let clock = match Clock::of(&automation, &spec, since) {
+    let clock = match Clock::of(automation, spec, since) {
         Ok(clock) => clock,
         Err(message) => return Err(std::io::Error::other(message)),
     };
@@ -66,7 +66,7 @@ async fn run_inner(at: &Place, spec: &Spec, automation: &Value) -> std::io::Resu
     let mut after = now;
     if let Some(last) = state::last_planned(&owner, &at.id)? {
         for planned in missed(&clock, last, now, &catch_up) {
-            start(&at, planned, true).await;
+            start(at, planned, true).await;
         }
     }
     state::set_last_planned(&owner, &at.id, now)?;
@@ -77,12 +77,12 @@ async fn run_inner(at: &Place, spec: &Spec, automation: &Value) -> std::io::Resu
         };
         at.set(|l| l.next_at = Some(time_text(next)));
         wait_until(next + Duration::milliseconds(random_ms(jitter_ms))).await;
-        start(&at, next, false).await;
+        start(at, next, false).await;
         state::set_last_planned(&owner, &at.id, next)?;
         // Times passed while the computer slept follow catch_up too
         let now = Utc::now();
         for planned in missed(&clock, next, now, &catch_up) {
-            start(&at, planned, true).await;
+            start(at, planned, true).await;
         }
         after = now.max(next);
         state::set_last_planned(&owner, &at.id, after)?;
