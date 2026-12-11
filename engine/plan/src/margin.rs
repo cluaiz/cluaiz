@@ -4,6 +4,7 @@
 //!   compute buffers) minus the planner's estimate of the same placement, taken once per model;
 //! - the **pool gap**: what the loaded model really took after a full-batch warmup (the GPU pool
 //!   grows there) minus the corrected estimate, kept at its largest.
+//!
 //! A model measured on this machine is planned with both plus a small desktop reserve; a model never
 //! measured still gets llama.cpp's rule. The user's `custom_vram_buffer_gb` replaces the margin.
 

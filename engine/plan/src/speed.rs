@@ -106,7 +106,7 @@ pub fn measured(test: Test, geometry: &ModelGeometry, settings: &ActiveUserSetti
             continue;
         }
         let distance = (ngl - s.n_gpu_layers as i64).abs() + (moe - s.n_cpu_moe as i64).abs();
-        if distance <= NEAR_BLOCKS && nearest.map_or(true, |(d, _)| distance < d) {
+        if distance <= NEAR_BLOCKS && nearest.is_none_or(|(d, _)| distance < d) {
             nearest = Some((distance, value));
         }
     }

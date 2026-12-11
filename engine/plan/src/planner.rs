@@ -208,7 +208,7 @@ fn largest_fitting_context(ceiling: u32, fits: impl Fn(u32) -> bool) -> u32 {
     }
     let (mut lo, mut hi) = (0u32, ceiling / CONTEXT_ALIGN);
     while lo < hi {
-        let mid = (lo + hi + 1) / 2;
+        let mid = (lo + hi).div_ceil(2);
         if fits(mid * CONTEXT_ALIGN) { lo = mid } else { hi = mid - 1 }
     }
     lo * CONTEXT_ALIGN
@@ -349,7 +349,7 @@ impl Planner {
     ) -> ExecutionPlan {
         // A split model gets AUTO_SPLIT_CONTEXT; when RAM is too short for it, the floor
         let plan = Self::plan(model_id, geometry, hardware, settings, false);
-        let floor_ctx = geometry.context_length.max(1).min(AUTO_CONTEXT_FLOOR);
+        let floor_ctx = geometry.context_length.clamp(1, AUTO_CONTEXT_FLOOR);
         if !plan.is_feasible()
             && settings.optimization.context_setting() == ContextSetting::Auto
             && plan.context_window > floor_ctx
@@ -445,7 +445,7 @@ impl Planner {
         let mut choice = resolve_context(geometry, &budget, settings);
         // CTX rule 3 on the CPU too: Auto does not fill RAM with context (that RAM is what other
         // models and apps need); the floor, or less when only less fits
-        let floor_ctx = geometry.context_length.max(1).min(AUTO_CONTEXT_FLOOR);
+        let floor_ctx = geometry.context_length.clamp(1, AUTO_CONTEXT_FLOOR);
         if !gpu_allowed && opt.context_setting() == ContextSetting::Auto && choice.n_ctx > floor_ctx {
             choice.n_ctx = floor_ctx;
             choice.reason = format!("Auto on the CPU: {} tokens, KV {:?} (the floor; RAM is not filled with context)", floor_ctx, choice.kv_quant);
