@@ -161,18 +161,12 @@ impl ApiToken {
     }
 }
 
-#[derive(Debug, Serialize, Deserialize, Clone)]
+#[derive(Debug, Default, Serialize, Deserialize, Clone)]
 pub struct ApiAuth {
     #[serde(default)]
     pub required: bool,
     #[serde(default)]
     pub tokens: Vec<ApiToken>,
-}
-
-impl Default for ApiAuth {
-    fn default() -> Self {
-        Self { required: false, tokens: Vec::new() }
-    }
 }
 
 impl ApiAuth {
@@ -254,7 +248,7 @@ impl ApiAuth {
         if let Some(found) = self.find(trimmed) {
             return Ok(self.tokens.iter().position(|t| std::ptr::eq(t, found)).unwrap_or(0));
         }
-        if let Some((idx, ch)) = trimmed.char_indices().filter(|(_, c)| matches!(c, '•' | '*' | '…')).last() {
+        if let Some((idx, ch)) = trimmed.char_indices().rfind(|(_, c)| matches!(c, '•' | '*' | '…')) {
             let suffix = &trimmed[idx + ch.len_utf8()..];
             if suffix.len() < 4 {
                 return Err("Masked token must have at least 4 visible trailing characters");
