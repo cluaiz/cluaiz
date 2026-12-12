@@ -207,6 +207,25 @@ console.log(await cep("tasks.result", { task_id: task.task_id, wait_ms: 30000 })
 - **A rename, a removed method or field, or a changed meaning** raises the CEP version. It never happens
   inside version 1.
 
+### Changes from 0.2.0 to the beta freeze
+
+Version 1 is frozen from the beta on. These are all the changes to methods between the `v0.2.0` tag and
+the freeze, found by comparing `openrpc.json` at `v0.2.0` (101 methods) with the current file (177 methods).
+
+| In 0.2.0 | Now |
+|---|---|
+| `memory.delete`, `memory.events`, `memory.export`, `memory.grants`, `memory.import`, `memory.index`, `memory.item`, `memory.revoke_grants`, `memory.search` | `sessions.delete`, `sessions.events`, `sessions.export`, `sessions.grants`, `sessions.import`, `sessions.index`, `sessions.item`, `sessions.revoke_grants`, `sessions.search` |
+| `models.remove` | `models.delete` |
+| `providers.remove` | `providers.delete` |
+| `tools.remove` | `tools.uninstall` |
+| `kv.delete` param `chat_id` | `kv.delete` param `session_id` (required) |
+| `chat.import_app` | removed; sessions are imported with `sessions.import` |
+
+The method groups added since 0.2.0: `activity.*`, `agents.*`, `automations.*`, `embeddings.*`, `orgs.*`,
+`projects.*`, `security.*`, `storage.*` (copy, rules, stores, sync), `usage.get`, `users.*`, the rest of
+`sessions.*`, `fs.choose_folder`, `system.backup`, `tokens.rotate` and `tokens.show`. Their pages are
+listed in [the method list](#the-methods).
+
 ## The Engine inside your program: `cep_call` / `cep_free`
 
 ```c
