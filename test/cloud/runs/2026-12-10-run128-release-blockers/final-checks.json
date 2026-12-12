@@ -1,0 +1,39 @@
+{
+  "date": "2026-12-10",
+  "head_at_recording": "c179f7698f2faadb22c27d916e5a04c63d399045",
+  "source_sha256": {
+    "agents/src/memory/backends/mod.rs": "6c0253069265fc49e7a2db3f9482deb30683a38f2d0f71bcd867bdf7ca27eca4",
+    "agents/src/memory/backends/sql.rs": "77726b81bd0cc5e1336aa5e83b175b18a5aa0902a8905c6d79878c0ecb1e5e21",
+    "agents/src/memory/backends/sql_append.rs": "f5461fd0bbc764fd276f088e32ba47d774dec380b9a203830b96d79a20333e95",
+    "agents/src/memory/backends/test_sql_append.rs": "9dc8d18c2c32b998f89cd32e371e40b4205c8ee45838fe9a2d99e98d91574386",
+    "agents/src/execution/os_sandbox.rs": "84221ec46cf22ea97c1b833262371eef7aa8c2fc125759eba09c4347718ff7da",
+    "agents/src/execution/terminal_runner.rs": "7a5e8a4d4cdbf0a81f204e6cd57fc52a489f2fffa60163f400e8f15c5e778cbf",
+    "agents/src/workspace/projects.rs": "fb35c2009ae63cc9c38597913e4b082141b17fe08203bca378cb47460e5eee40",
+    "agents/src/workspace/test_projects_copy.rs": "0b4c8101cdef1071e1f7500524632defd5d60c15667ada08f5ebdd15ca8aefe1"
+  },
+  "memory_command": "cargo test --release -p cluaiz-agents --lib memory::",
+  "memory_result": {
+    "passed": 102,
+    "failed": 0,
+    "ignored": 1,
+    "filtered": 187,
+    "seconds": 40.32,
+    "compile_seconds": 910
+  },
+  "cli_command": "cargo build -p cmd",
+  "cli_seconds": 15.87,
+  "cli_result": "passed",
+  "clippy_command": "cargo clippy -p cluaiz-agents -- -D warnings",
+  "clippy_result": "blocked by unchanged dependency findings",
+  "clippy_findings": [
+    "cep/src/envelope.rs:67 result_large_err",
+    "engine/core/src/units.rs:39 manual_is_multiple_of"
+  ],
+  "memory_unit_binary_sha256": "41763813192f3329287331303821cf3b361006d08235480ffc44b7162a8daa42",
+  "separate_from_three_round_binary": true,
+  "raw_sha256": {
+    "final-memory-release.txt": "1433459930c157ef07927096a6d7d83720975d50689e24f3bf36b8312b82ed31",
+    "final-build.txt": "768514544e8b1bb7123e955d015fd73ea7fbc5930ee19ce0327db178f017b0c9",
+    "final-clippy.txt": "965c8b1746ed60fd91327d63a472356749ff3f5a9d373e1e4c774bd88f60e1d8"
+  }
+}

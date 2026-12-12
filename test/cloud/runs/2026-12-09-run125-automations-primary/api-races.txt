@@ -1,0 +1,4 @@
+{"clock_state_recovery": "PASS", "seconds": 29.32}
+{"mode": "files", "duplicate_create": "PASS", "both_trigger_disables": "PASS", "delete": "PASS"}
+{"mode": "db", "duplicate_create": "PASS", "both_trigger_disables": "PASS", "delete": "PASS"}
+PASS: 7 live checks; only own Engine on8011 stopped; isolated home retained outside git

@@ -52,7 +52,8 @@ through this folder, so they send and read the same.
   - **Logic:** `Compat` holds one field per difference from the OpenAI format: thinking format
     (`ThinkingFormat`: OpenAI, Gemini, Qwen, QwenTemplate, Nvidia, Zai, DeepSeek, OpenRouter,
     Together, Anthropic, None), `reasoning_effort`, the answer-limit field name, usage in the
-    stream, call id form (`IdForm`), `reasoning_content` on calls, wire format (`Wire`).
+    stream, call id form (`IdForm`), `reasoning_content` on calls, wire format (`Wire`), prompt
+    caching marks for Claude (`prompt_cache`, default on).
   - **Flow:** `Compat::of(target)` detects from the base URL, then applies `compat` from
     providers.json field by field.
 - `history.rs`:
@@ -64,7 +65,9 @@ through this folder, so they send and read the same.
     `drop_oldest_turn` removes the oldest whole turn when a request does not fit.
 - `request.rs`:
   - **Logic:** `chat_body` writes samplers, the answer limit, tools, the answer schema and
-    thinking. `Thinking::of(mode, budget)` maps `on`/`off`/`auto` and a budget to a mode and an
+    thinking. For OpenAI-format providers, the chat handler also passes the request's own
+    `tool_choice`, `n`, `logprobs` and `top_logprobs` through `ChatParts.extra`; the request's
+    values are written last. `Thinking::of(mode, budget)` maps `on`/`off`/`auto` and a budget to a mode and an
     effort level. `add_thinking` writes thinking in the provider's own field;
     `drop_thinking_off` removes every "do not think" field again.
   - **Flow:** Same function for the server and the terminal.
@@ -72,7 +75,17 @@ through this folder, so they send and read the same.
   - **Logic:** The Anthropic Messages request and its stream (Claude API, Bedrock, Vertex AI).
   - **Flow:** System prompt as its own field; calls as `tool_use`, results as `tool_result` in one
     user message; `max_tokens` always set; thinking as `adaptive` with `output_config.effort`;
-    thinking blocks go back with their `signature` before that answer's calls.
+    thinking blocks go back with their `signature` before that answer's calls. With `prompt_cache`
+    (default on) `mark_cache` puts `cache_control` on the system prompt, the last tool and the last
+    block of the last message, so the next step of the same chat reads all of it from Claude's
+    cache; a thinking block is never marked. Considered and not taken: marking every turn (Claude
+    takes at most 4 marks, and the newest mark already covers everything before it).
+  - **Usage:** `cache_read_input_tokens` is counted in the prompt and also kept apart
+    (`MessagesStream::cached_tokens`); OpenAI-form providers give it as
+    `prompt_tokens_details.cached_tokens` (`stream::event_cached`, DeepSeek
+    `prompt_cache_hit_tokens`). The chat report's `cache_n` carries it to the answer's
+    `usage.prompt_tokens_details.cached_tokens`. OpenAI
+    `tool_choice` is mapped to Anthropic's `auto`, `none`, `any` or named `tool` form when tools exist.
 - `http.rs`:
   - **Logic:** One shared `reqwest` client; `Auth` decides how the key is sent (Bearer,
     `api-key`, `x-api-key`, Google token, Entra token, AWS signature, none).
@@ -173,11 +186,17 @@ through this folder, so they send and read the same.
 
 ## Tests
 
-49 unit tests in this folder (`src/providers/tests/` and inline). `api` builds both native backends, so none of these tests were run on 2026-11-21 (see `api/README.md`, Tests). Real provider calls
-need keys and are not part of the tests.
+The request builder's inline test checks the four forwarded fields in the OpenAI-format body.
+Run it with `cargo test --release -p cluaiz-api --lib samplers_limit_and_the_requests_own_fields`.
+The Anthropic Messages format has its own request body and does not accept OpenAI's `n` or
+logprobs fields. The stream decoder reads the first choice of an OpenAI-format response; it does
+not expose additional choices or token logprobs in the Engine response. A provider may reject a
+field that its model does not support.
 
 ## Pending
 
 | Item | Why it matters | Needs |
 |---|---|---|
 | No recorded run against real providers | request shapes per provider are covered by unit tests only | a run with test keys, saved without the keys |
+| Prompt cache hit seen live only on Gemini 2.5 Flash | 2026-12-10 (run 129 setup): `gemini-2.5-flash` on a free key, OpenAI form, second turn of the same agent conversation (5,878 prompt tokens): `prompt_tokens_details.cached_tokens` 2,032 in the Engine's usage. Earlier the same day `gemini-3.5-flash` and Groq `openai/gpt-oss-20b` reported no cached tokens for a 7,390-token prompt sent 3 times | a run with a paid Claude or OpenAI key: same chat 5+ steps, cached tokens above 0 from step 2 |
+| Cache writes not counted | Claude prices `cache_creation_input_tokens` above plain input; they are in the prompt count but not apart | a `cache_creation_tokens` usage field if cost views need it |

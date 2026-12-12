@@ -186,7 +186,7 @@ There is no update or uninstall method in the API, on purpose. A running server 
 | Remove Cluaiz | `cluaiz self uninstall` (`--keep-models` keeps the models) |
 
 - [`system.info`](system.info.md): this Engine's version and hardware.
-- [`models.remove`](../../models/models/models.remove.md): remove one model.
+- [`models.delete`](../../models/models/models.delete.md): remove one model.
 
 ## Implementation reference
 

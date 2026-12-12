@@ -14,6 +14,13 @@ use tracing::info;
 /// on disk.
 static PARSED: LazyLock<Mutex<Option<(PathBuf, u64, ModelRegistry)>>> = LazyLock::new(|| Mutex::new(None));
 
+/// Held from the read to the write of every change, so two changes at once never write over each
+/// other's result (run 115: 4 users and a model switch at once).
+static UPDATE: Mutex<()> = Mutex::new(());
+
+/// Numbers the temporary files of this process, so two writers never share one
+static TEMPORARY: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
 /// Moves a file that could not be read to `<name>.broken-<unix seconds>` beside it
 fn set_aside_broken(path: &Path) -> Option<PathBuf> {
     let seconds = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
@@ -37,13 +44,29 @@ impl InstalledStateRegistry {
     }
 
     /// Loads the registry from `model_registry.json` (parsed again only when it changed).
+    /// Reads without `UPDATE` (a write is a rename, so a reader never sees half a file); takes it
+    /// only when a model is gone or capabilities changed and the file must be written.
     pub fn load() -> ModelRegistry {
         let mut reg = Self::read_snapshot();
         let removed = Self::drop_missing(&mut reg);
-        if Self::refresh_capabilities(&mut reg) || removed {
-            let _ = Self::save(&reg);
+        let refreshed = Self::refresh_capabilities(&mut reg);
+        if !removed && !refreshed {
+            return reg;
         }
-        reg
+        Self::update(|_| false).0
+    }
+
+    /// Reads the registry, drops models whose files are gone, refreshes capabilities, applies
+    /// `change` (true when it changed something) and writes the result when anything changed, all
+    /// under `UPDATE`
+    fn update(change: impl FnOnce(&mut ModelRegistry) -> bool) -> (ModelRegistry, Result<(), String>) {
+        let _held = UPDATE.lock().unwrap_or_else(|e| e.into_inner());
+        let mut reg = Self::read_snapshot();
+        let removed = Self::drop_missing(&mut reg);
+        let refreshed = Self::refresh_capabilities(&mut reg);
+        let changed = change(&mut reg);
+        let written = if removed || refreshed || changed { Self::write(&reg) } else { Ok(()) };
+        (reg, written)
     }
 
     /// Registry id of an installed weight file, else its file name
@@ -132,7 +155,15 @@ impl InstalledStateRegistry {
 
     /// Persists the active ModelRegistry to `model_registry.json`
     pub fn save(reg: &ModelRegistry) -> Result<(), String> {
-        let path = Self::get_registry_path();
+        let _held = UPDATE.lock().unwrap_or_else(|e| e.into_inner());
+        Self::write(reg)
+    }
+
+    fn write(reg: &ModelRegistry) -> Result<(), String> {
+        Self::write_at(&Self::get_registry_path(), reg)
+    }
+
+    fn write_at(path: &Path, reg: &ModelRegistry) -> Result<(), String> {
         if let Some(parent) = path.parent() {
             let _ = std::fs::create_dir_all(parent);
         }
@@ -140,12 +171,17 @@ impl InstalledStateRegistry {
         let content =
             serde_json::to_string_pretty(reg).map_err(|e| format!("Serialization error: {}", e))?;
 
-        // A temporary file beside it, then a rename: a crash never leaves half a registry
-        let temporary = path.with_extension("json.tmp");
-        std::fs::write(&temporary, &content).map_err(|e| format!("Write error: {}", e))?;
-        std::fs::rename(&temporary, &path).map_err(|e| format!("Write error: {}", e))?;
+        // A temporary file of its own beside it, then a rename: a reader sees the old or the new file,
+        // never half of one. Before 2026-12-07 every writer used `model_registry.json.tmp`: a second
+        // writer emptied it while the first renamed it, and readers found an empty registry (run 115).
+        let number = TEMPORARY.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        let temporary = path.with_extension(format!("json.{}-{number}.tmp", std::process::id()));
+        if let Err(error) = std::fs::write(&temporary, &content).and_then(|_| std::fs::rename(&temporary, path)) {
+            let _ = std::fs::remove_file(&temporary);
+            return Err(format!("Write error: {error}"));
+        }
         *PARSED.lock().unwrap_or_else(|e| e.into_inner()) =
-            Some((path, content_hash(content.as_bytes()), reg.clone()));
+            Some((path.to_path_buf(), content_hash(content.as_bytes()), reg.clone()));
         Ok(())
     }
 
@@ -207,16 +243,16 @@ impl InstalledStateRegistry {
 
     /// Registers a newly installed model entry into model_registry.json
     pub fn register_model(entry: ModelRegistryEntry) -> Result<(), String> {
-        let mut reg = Self::load();
-        reg.installed_models.insert(entry.id.clone(), entry);
-        Self::save(&reg)
+        Self::update(|reg| {
+            reg.installed_models.insert(entry.id.clone(), entry);
+            true
+        })
+        .1
     }
 
     /// Removes an uninstalled model from model_registry.json
     pub fn unregister_model(model_id: &str) -> Result<(), String> {
-        let mut reg = Self::load();
-        reg.installed_models.remove(model_id);
-        Self::save(&reg)
+        Self::update(|reg| reg.installed_models.remove(model_id).is_some()).1
     }
 
     /// Retrieves all installed models for a specific SlotType
@@ -336,7 +372,10 @@ impl InstalledStateRegistry {
     /// copied in by hand, or downloaded while registration was missing). Registered models are left as
     /// they are, so a server start only probes new folders.
     pub fn sync_from_disk(models_root: &Path) -> ModelRegistry {
-        let mut reg = Self::load();
+        Self::update(|reg| Self::add_new_folders(reg, models_root)).0
+    }
+
+    fn add_new_folders(reg: &mut ModelRegistry, models_root: &Path) -> bool {
         let mut added = Vec::new();
         for (category, _) in crate::models::registry::ModelVault::category_dirs() {
             let Ok(entries) = std::fs::read_dir(models_root.join(category)) else {
@@ -366,9 +405,8 @@ impl InstalledStateRegistry {
                 "📦 [Registry] Registered model folders found on disk: {}",
                 added.join(", ")
             );
-            let _ = Self::save(&reg);
         }
-        reg
+        !added.is_empty()
     }
 }
 

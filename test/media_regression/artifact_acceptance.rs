@@ -405,7 +405,7 @@ async fn real_chat_planner_only_selected_models_settings_and_timings() -> Result
         .send()
         .await?;
     assert_eq!(unauth.status().as_u16(), 401);
-    let updated = client.json("/v1/cep", json!({"jsonrpc":"2.0","id":1,"method":"config.set","params":{"section":"gguf","patch":{"hardware_and_execution":{"n_ctx":2048,"n_gpu_layers":0,"batch_size":64,"ubatch_size":32}}}})).await?;
+    let updated = client.json("/v1/cep", json!({"jsonrpc":"2.0","id":1,"method":"config.set","params":{"section":"gguf","patch":{"n_ctx":2048,"n_gpu_layers":0,"batch_size":64,"ubatch_size":32}}})).await?;
     assert!(updated.get("error").is_none(), "{updated}");
     let plan = client.cep("system.plan", json!({"model":id})).await?;
     assert_eq!(plan["active_user_settings"]["custom_context_window"], 2048);
@@ -504,8 +504,7 @@ async fn real_final_executable_attachments_and_onnx_apis() -> Result<()> {
     configure_test_permissions()?;
 
     let text_pdf = documents::pdf(&[Some("Receipt code 741923")])?;
-    let assets = cluaiz_media::native_assets::NativeAssets::from_environment()?;
-    let raster = cluaiz_media::documents::pdf_render::with_document(&text_pdf, &assets, |doc| {
+    let raster = cluaiz_media::documents::pdf_render::with_document(&text_pdf, |doc| {
         doc.render_page(1, Default::default())
     })?;
     let scanned = documents::raster::pdf(&raster, None)?;

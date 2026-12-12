@@ -4,14 +4,11 @@
 
 use super::sessions::user_of;
 use crate::cep::CallCtx;
-use cluaiz_agents::memory::directory::{self, Member, Org, OrgSettings};
+use cluaiz_agents::memory::directory::{self, Member, Org, OrgSettings, MAX_RULES_BYTES as MAX_RULES};
 use cluaiz_cep::{Call, CepError, Meta, Registry, Scope};
 use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::{json, Value};
-
-/// Largest organisation rules file
-const MAX_RULES: usize = 256 * 1024;
 
 #[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -82,7 +79,7 @@ fn not_found(id: &str) -> CepError {
 
 /// The organisation if the caller belongs to it (else "not found", its existence is not told)
 fn member_org(user: &str, id: &str) -> Result<Org, CepError> {
-    directory::org(id).filter(|o| o.role_of(user).is_some()).ok_or_else(|| not_found(id))
+    directory::org(id).map_err(failed)?.filter(|o| o.role_of(user).is_some()).ok_or_else(|| not_found(id))
 }
 
 /// The organisation if the caller is one of its admins
@@ -117,11 +114,11 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                 let user = user_of(&call);
                 blocking(move || {
                     let me = directory::ensure_user(&user).map_err(failed)?;
-                    let orgs: Vec<Value> = directory::orgs_of(&user)
+                    let orgs: Vec<Value> = directory::orgs_of(&user).map_err(failed)?
                         .iter()
                         .map(|o| json!({ "id": o.id, "name": o.name, "role": o.role_of(&user), "personal": o.id == directory::personal_org(&o.owner), "deleting_after": o.deleting_after }))
                         .collect();
-                    Ok(json!({ "user": me, "working_org": directory::working_org(&user), "orgs": orgs }))
+                    Ok(json!({ "user": me, "working_org": directory::working_org(&user).map_err(failed)?, "orgs": orgs }))
                 })
                 .await
             },
@@ -140,7 +137,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                     }
                     me.active_org = p.org_id;
                     directory::save_user(&me).map_err(failed)?;
-                    Ok(json!({ "working_org": directory::working_org(&user) }))
+                    Ok(json!({ "working_org": directory::working_org(&user).map_err(failed)? }))
                 })
                 .await
             },
@@ -148,7 +145,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
         .add(
             "users.list",
             Meta::new(Scope::Admin, "Every user this Engine knows").owner_only().example(json!({}), json!({ "users": [{ "id": "u_owner", "name": "Owner" }] })),
-            |_: CallCtx, _: Call, _: Empty| async move { blocking(|| Ok(json!({ "users": directory::list_users() }))).await },
+            |_: CallCtx, _: Call, _: Empty| async move { blocking(|| Ok(json!({ "users": directory::list_users().map_err(failed)? }))).await },
         )
         .add(
             "orgs.list",
@@ -156,8 +153,8 @@ pub fn register(registry: &mut Registry<CallCtx>) {
             |_: CallCtx, call: Call, _: Empty| async move {
                 let user = user_of(&call);
                 blocking(move || {
-                    let _ = directory::ensure_user(&user);
-                    Ok(json!({ "orgs": directory::orgs_of(&user).iter().map(org_json).collect::<Vec<_>>() }))
+                    directory::ensure_user(&user).map_err(failed)?;
+                    Ok(json!({ "orgs": directory::orgs_of(&user).map_err(failed)?.iter().map(org_json).collect::<Vec<_>>() }))
                 })
                 .await
             },
@@ -172,7 +169,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                 blocking(move || {
                     let org = member_org(&user, &p.org_id)?;
                     let mut value = org_json(&org);
-                    value["rules"] = json!(std::fs::read_to_string(directory::org_dir(&org.id).join("AGENTS.md")).unwrap_or_default());
+                    value["rules"] = json!(directory::org_rules(&org.id).map_err(failed)?);
                     Ok(value)
                 })
                 .await
@@ -199,7 +196,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                 }
                 blocking(move || {
                     directory::ensure_user(&user).map_err(failed)?;
-                    if directory::org(&id).is_some() {
+                    if directory::org(&id).map_err(failed)?.is_some() {
                         return Err(CepError::conflict("org_exists", format!("Organisation '{id}' exists")));
                     }
                     let created = chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true);
@@ -211,7 +208,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
             },
         )
         .add(
-            "orgs.set",
+            "orgs.update",
             Meta::new(Scope::Write, "Changes an organisation's name or rules (admins)")
                 .error(-32004, "org_not_found", "No such organisation, or the caller is not a member")
                 .error(-32003, "forbidden", "The caller is not an admin of the organisation")
@@ -235,7 +232,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                         directory::save_org(&org).map_err(failed)?;
                     }
                     if let Some(rules) = p.rules {
-                        std::fs::write(directory::org_dir(&org.id).join("AGENTS.md"), rules).map_err(failed)?;
+                        directory::set_org_rules(&org.id, &rules).map_err(failed)?;
                     }
                     Ok(org_json(&org))
                 })
@@ -317,7 +314,11 @@ const REMOVAL_CHECK: std::time::Duration = std::time::Duration::from_secs(60 * 6
 /// org's folder. Users stay. Returns the removed org ids with how many sessions went.
 pub(crate) fn remove_due_orgs(now: chrono::DateTime<chrono::Utc>) -> Vec<(String, usize)> {
     let mut removed = Vec::new();
-    for org in directory::orgs_due(now) {
+    let due = match directory::orgs_due(now) {
+        Ok(due) => due,
+        Err(error) => { tracing::warn!("Organisation cleanup read failed: {error:#}"); return removed; }
+    };
+    for org in due {
         let sessions: Vec<String> = cluaiz_agents::memory::all_sessions(None)
             .into_iter()
             .filter(|h| directory::org_of(h) == org.id && !h.id.contains("/agents/"))

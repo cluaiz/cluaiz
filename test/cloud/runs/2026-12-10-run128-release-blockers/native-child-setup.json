@@ -1,0 +1,246 @@
+{
+  "os": "Windows 11 Home Single Language 10.0.26300",
+  "cpu": "AMD Ryzen 7 7435HS",
+  "physical_ram_bytes": 25439199232,
+  "gpu": "NVIDIA GeForce RTX 3050 A Laptop GPU",
+  "vram_mib": 4094,
+  "rustc": "1.94.1 (e408947bf 2026-03-25)",
+  "cargo": "1.94.1 (29ea6fb6a 2026-03-24)",
+  "date": "2026-12-10",
+  "historical_setup": "setup.json",
+  "historical_setup_describes": "SQL50 and the first failed five-second Start-Process fixture",
+  "test_start_commit": "?",
+  "initial_source_base": "d1e9547452c6dd9a52729ec6d0750dbcd2fa3e52",
+  "head_at_recording": "acb8069ca4e58162a2060b2c86e761183c8a6c2d",
+  "source_hashes_recorded_after_tests": true,
+  "source_sha256": {
+    "agents/src/memory/backends/mod.rs": "6c0253069265fc49e7a2db3f9482deb30683a38f2d0f71bcd867bdf7ca27eca4",
+    "agents/src/memory/backends/sql.rs": "77726b81bd0cc5e1336aa5e83b175b18a5aa0902a8905c6d79878c0ecb1e5e21",
+    "agents/src/memory/backends/sql_append.rs": "f5461fd0bbc764fd276f088e32ba47d774dec380b9a203830b96d79a20333e95",
+    "agents/src/memory/backends/test_sql_append.rs": "9dc8d18c2c32b998f89cd32e371e40b4205c8ee45838fe9a2d99e98d91574386",
+    "agents/src/execution/os_sandbox.rs": "84221ec46cf22ea97c1b833262371eef7aa8c2fc125759eba09c4347718ff7da",
+    "agents/src/execution/terminal_runner.rs": "7a5e8a4d4cdbf0a81f204e6cd57fc52a489f2fffa60163f400e8f15c5e778cbf",
+    "agents/src/workspace/projects.rs": "fb35c2009ae63cc9c38597913e4b082141b17fe08203bca378cb47460e5eee40",
+    "agents/src/workspace/test_projects_copy.rs": "0b4c8101cdef1071e1f7500524632defd5d60c15667ada08f5ebdd15ca8aefe1"
+  },
+  "release_unit_binary_sha256": "c71682973b4f2f2473604e787f9a5c46465c44f8021e0d002ac3c98725112330",
+  "binary_last_write_ns": 1796880598077070700,
+  "final_fixture": "Native hidden .NET child, explicit console flush, five-second deadline, every original assertion plus child-exit check",
+  "whole_crate_command": "cargo test --release -p cluaiz-agents",
+  "whole_crate": [
+    {
+      "round": 1,
+      "suites": [
+        {
+          "seconds": 19.75,
+          "status": "ok",
+          "failed": 0,
+          "ignored": 3,
+          "passed": 287
+        },
+        {
+          "seconds": 6.41,
+          "status": "ok",
+          "failed": 0,
+          "ignored": 0,
+          "passed": 11
+        },
+        {
+          "seconds": 0.0,
+          "status": "ok",
+          "failed": 0,
+          "ignored": 1,
+          "passed": 0
+        },
+        {
+          "seconds": 0.0,
+          "status": "ok",
+          "failed": 0,
+          "ignored": 2,
+          "passed": 0
+        },
+        {
+          "seconds": 0.0,
+          "status": "ok",
+          "failed": 0,
+          "ignored": 0,
+          "passed": 0
+        }
+      ],
+      "exit_code": 0,
+      "accepted": true
+    },
+    {
+      "round": 2,
+      "suites": [
+        {
+          "seconds": 19.53,
+          "status": "ok",
+          "failed": 0,
+          "ignored": 3,
+          "passed": 287
+        },
+        {
+          "seconds": 6.54,
+          "status": "ok",
+          "failed": 0,
+          "ignored": 0,
+          "passed": 11
+        },
+        {
+          "seconds": 0.0,
+          "status": "ok",
+          "failed": 0,
+          "ignored": 1,
+          "passed": 0
+        },
+        {
+          "seconds": 0.0,
+          "status": "ok",
+          "failed": 0,
+          "ignored": 2,
+          "passed": 0
+        },
+        {
+          "seconds": 0.0,
+          "status": "ok",
+          "failed": 0,
+          "ignored": 0,
+          "passed": 0
+        }
+      ],
+      "exit_code": 0,
+      "accepted": true
+    },
+    {
+      "round": 3,
+      "suites": [
+        {
+          "seconds": 52.21,
+          "status": "ok",
+          "failed": 0,
+          "ignored": 3,
+          "passed": 287
+        },
+        {
+          "seconds": 6.49,
+          "status": "ok",
+          "failed": 0,
+          "ignored": 0,
+          "passed": 11
+        },
+        {
+          "seconds": 0.0,
+          "status": "ok",
+          "failed": 0,
+          "ignored": 1,
+          "passed": 0
+        },
+        {
+          "seconds": 0.0,
+          "status": "ok",
+          "failed": 0,
+          "ignored": 2,
+          "passed": 0
+        },
+        {
+          "seconds": 0.0,
+          "status": "ok",
+          "failed": 0,
+          "ignored": 0,
+          "passed": 0
+        }
+      ],
+      "exit_code": 0,
+      "accepted": true
+    }
+  ],
+  "ignored_tests": "Three pre-existing library tests, one external MCP test and two real OS-confinement tests; zero doctest examples",
+  "sqlite_runtime": true,
+  "postgres_runtime": false,
+  "mysql_runtime": false,
+  "isolated_home": true,
+  "cargo_parallelism": "default",
+  "no_auth_default_port_changes": true,
+  "no_push": true,
+  "checker_commit": "eb7a370",
+  "clippy": "Blocked by unchanged cep/src/envelope.rs:67 and engine/core/src/units.rs:39",
+  "raw_sha256": {
+    "append-contract-code-gate.txt": "dfffce175e390093da0bd07a95246d4cdc4950f11217aaada759d44d2f634c93",
+    "checker-code-gate.txt": "dfffce175e390093da0bd07a95246d4cdc4950f11217aaada759d44d2f634c93",
+    "checker-live-tests.txt": "7884fc2c4be3a6a8431b0864a8462b95272075fc0a9d433e259ae5622b32557b",
+    "checker-writing-gate.txt": "8849c5d26bdbbce4e4be66fd2439d067520965b818d64dbb0bebfa5d958f5939",
+    "final-build.txt": "768514544e8b1bb7123e955d015fd73ea7fbc5930ee19ce0327db178f017b0c9",
+    "final-clippy.txt": "965c8b1746ed60fd91327d63a472356749ff3f5a9d373e1e4c774bd88f60e1d8",
+    "full3-01.txt": "848033af0f18dc2acfe8f9f8746146528c2774fc721c4217b8f8a48f973ecca8",
+    "full3-results.json": "75c1d2b0d3d2a3fad9651766fd5e814723025c63a5fe9b5d7099ad293e14469c",
+    "native-child-full3-01.txt": "b6a6435ee73ee5b2553b22604b60c79c62fea406573e183d2685b0b4093a8004",
+    "native-child-full3-02.txt": "26e938f69702daa9b3bd62aadda5c9f422bcd4e43e996a6712e529c706b708e8",
+    "native-child-full3-03.txt": "3e8f60e2762f75a3649f2a5a64e8bb0c39bd7a3141469bad164eda2e7c2f48c8",
+    "native-child-full3-results.json": "632ca9a12aaa82006ab2d51c645574a82164904972b08127666bb8a8e7dd3c00",
+    "probe.ps1": "8adaf9786b2db5c5378749cf9f997bbe64bc5c2fcca5f58b8c2e778815fcdb46",
+    "sandbox-after.txt": "afed11e311c92fc6f063e91bfa718ddb40c7ddfbdf78808a971128a537c66ec0",
+    "sandbox-before.txt": "4fd472a51ad642918087c36e43eba0763501a93fed18208ff062cd88e73d6778",
+    "sandbox-code-gate.txt": "dfffce175e390093da0bd07a95246d4cdc4950f11217aaada759d44d2f634c93",
+    "setup.json": "9e802efbf3946481eb92919cfa9d9b950b25186935ade8ce925595b311d5b0a0",
+    "sql-first.txt": "c7dd4300de2416b00131934f36f40ad74dc44dd7b3c407b2f574bd9d62f25639",
+    "sql-lock-code-gate.txt": "dfffce175e390093da0bd07a95246d4cdc4950f11217aaada759d44d2f634c93",
+    "sql-regressions.txt": "a6f0fe8431c951740239e114088a687a7d645827877501ae5add1c9d533d59e6",
+    "sql50-01.txt": "3125ced6a4590a525199fb4f3ae4bc33cb374ff6490322eee39847bbdf57ba53",
+    "sql50-02.txt": "4c2ce321791099d7612f3666547b802b4009b928bfaae8119d4ef35c1751e60d",
+    "sql50-03.txt": "f63c0f6b3005f5f94131c667a2df644d03de989ea674ec75e383aeb996c82c4b",
+    "sql50-04.txt": "ee096e3fe45128d714fe89c976d790406db29390e41e1860eaabe1f1a1011f8e",
+    "sql50-05.txt": "6ab88473a4dedf52b1db7550b99e3773b40c6906aeae17d28a75c6e8534677d1",
+    "sql50-06.txt": "c6c679e2ebf6a36245c2a3a53dc1acb9479b8894bc3c240dee33a3e098ce5e3e",
+    "sql50-07.txt": "61e7559d9f7a9ed0fd66c771da4af3250697184c0eec6b4d0a5c456d5538b172",
+    "sql50-08.txt": "c262c65dbe2119f3874fdd7341b884c776cef8c1a97468b943c8f1921f196799",
+    "sql50-09.txt": "be83b2062444a8d931ee21621711788654998b76568393a64242b7ff6ead620e",
+    "sql50-10.txt": "e303050d6e9c8122f6be5f198e17205d485e044290b1a855bd6ab3f2c4855222",
+    "sql50-11.txt": "e39d8b5e9949ce02b0f7e9a4736a751d68be1693f980dbef016e60e6afb1ca71",
+    "sql50-12.txt": "bef1bb84aa9bf6974975f0031e0cdd8ed01bce6a709f4f5fafaa8ef48533de94",
+    "sql50-13.txt": "96ff3a93ca12c5d85db43f509a4b8ecbe56e9027822d1cd7a4ed663a7c64c3eb",
+    "sql50-14.txt": "3c8cedd8dbbbd13f3ca5b8b41069019d3b4783596916324999e094ab44906a13",
+    "sql50-15.txt": "f331d4f0019a1db7014924976d74f54bc6131a3adc03f4e4af96b384ab1d651a",
+    "sql50-16.txt": "4bdb78021e2bd01336e53d215c1fc1f54ff51f3dc85b40629222f8bbb5a1cc79",
+    "sql50-17.txt": "3347524e7ec4a5e7108c90b8235acaf2c971ce79529d5fec02bde57192af7233",
+    "sql50-18.txt": "fe46b3143b829daa25c5d841216f53e60b5fe8bd0b8fe5986c3314f9d8c6a8a2",
+    "sql50-19.txt": "1f3fedf661491aa2a361c5e94de6b7e2dae4facb26cdc027f74e180cdb781e44",
+    "sql50-20.txt": "50a70dd7f8a98ed4e78301f45c42befbefb08390626c23d55c607408d4c2679d",
+    "sql50-21.txt": "2c1b107a4c9abe235276a3e32c6752a0c92b39c3798f7e7a5332878284846dee",
+    "sql50-22.txt": "ed2e78adfea05e9bece7a2561fb1242422ed14ea172a5b98d4f0b103911b1437",
+    "sql50-23.txt": "06d1bb44875511cffa7e793ba18540dc369162257fce5c716cc7ab094aa64960",
+    "sql50-24.txt": "d2a7a01c87a4798b53b596607485978188a4c64762622a1c69031561d4047a71",
+    "sql50-25.txt": "ca8e955bada6dadb93f26be0745bcd2931d2092df5830ac3453f6434a8599c30",
+    "sql50-26.txt": "6be5cf6f884909b84f0e4c0d40ba38ebbd739d86e1c2a8d2dc8eb456f05cbb7b",
+    "sql50-27.txt": "b8990a9d899bdecae17b852b22b3910dc129eb98d31f547818e32095ddbddae7",
+    "sql50-28.txt": "2270c4b94ee45889ac8c4c3ed2f21db7056c565a5634ef14980f5915d72a8659",
+    "sql50-29.txt": "f4c4dc558b8152909696f050d446394cc9a1c65bf2d58ab1048a8bc588e6f4e0",
+    "sql50-30.txt": "f8d5f57336599fc25932e10d8ae1513a94f3d9867ab1878bbc61a6452df85103",
+    "sql50-31.txt": "fccb2f059edd7856ab1be37809085b68ffc3fc589f931b319df33235d0218637",
+    "sql50-32.txt": "03c3c6ec2c3b07bbefe901ccacb8ac6d2ccf0b39d241b2c71dc7a40546574b58",
+    "sql50-33.txt": "4fc7bfba544eccecf0e50350015566f33f678ab310d1f618b7301be96365befc",
+    "sql50-34.txt": "118ee1c34b30cf179abb1b5b2d564316e2075da6154d65451be4b986ace95368",
+    "sql50-35.txt": "6cd110b261687858c5f50bd14156d22d0ffe5f0fb9348565b4fa45907f36a341",
+    "sql50-36.txt": "5708a2cd639ce980f3a1253dd8bd2fc3133f74d5d85bd7ee63dc13e631048266",
+    "sql50-37.txt": "0f6bbba5526627d9a2793ed5bda9d61f25dee0fc2adc62c1711b266f39a77610",
+    "sql50-38.txt": "006507f9d192a92c86f6579f94de66d2e485b27b4e917c0ea658ff9f110747e7",
+    "sql50-39.txt": "5fde867902824a4048024e8fd711a7a8109c8cb8b592cc4395ab107adcbc4d79",
+    "sql50-40.txt": "1987449b73fd33422f497afb09cff1d4c69652d724843a3604d22f7bfff279de",
+    "sql50-41.txt": "6a5286e7665055031f5bf350024af654ecc0bfbca586e433f1729ef904c607ad",
+    "sql50-42.txt": "fdf3e6fe6231012455cbdce71039b1b7a83546b824a1f0d79f3123f8375b40cd",
+    "sql50-43.txt": "4fcb1a37f59e1f5b733a707f76d2ff8835c6cb7628b8fea25bbef74007cd57d5",
+    "sql50-44.txt": "00524187ef83d56464ce24eb0d08258c891c36fc4731cef018fdbed9e50e5cdc",
+    "sql50-45.txt": "9a3aad1fa0d22482987e27457141e7be9cb36feb45198f62bdb6ba8feb797c52",
+    "sql50-46.txt": "e695a7459437ed86c27badbd65cff42819213119f71880099c3199aa61454ef2",
+    "sql50-47.txt": "ab32cb67c35d66c1a328f722495c95be88a7e9a91e98ade8dc10b23395cacd0a",
+    "sql50-48.txt": "17f0954b19f3f362a7a13b7c6018d2f5fe14a19bb92096f6157275a50d28d42e",
+    "sql50-49.txt": "66b2a3152bf1ea6f68c47753fa0154bef0068447ac79c83f74aff9364de9dca3",
+    "sql50-50.txt": "f331d4f0019a1db7014924976d74f54bc6131a3adc03f4e4af96b384ab1d651a",
+    "sql50-results.json": "d67fb58b44b176dc7d2db35d26ba504298d339f50ac34e092eb74802abe18c15",
+    "stub-scan.txt": "abe017915f75807cd8800094dcdaf9ab0a55c63d2901cb2a66c45dea55db9a56",
+    "timeout-code-gate.txt": "dfffce175e390093da0bd07a95246d4cdc4950f11217aaada759d44d2f634c93",
+    "timeout-diagnostic-debug-crate.txt": "6fb2a0cadb5ca2f0c79b7989ff3d4165a1f6b24f622af0c10102d19d418dc3b4",
+    "timeout-native-child-debug-crate.txt": "b584667ec651d9e6cbdfe1414118796094985bda3b5f49a2685bdd36d84a810b",
+    "timeout-reviewed.txt": "2ccc7531f24ee8f89c9a7157d64fff3b8c6330edbd6ce63363332c948e27323e"
+  }
+}

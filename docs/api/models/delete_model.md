@@ -35,9 +35,9 @@ errors:
 
 # Delete Model API
 
-`DELETE /api/delete` (Ollama) · CEP `models.remove`
+`DELETE /api/delete` (Ollama) · CEP `models.delete`
 
-Removes an installed model with the same code as CEP `models.remove` and `cluaiz rm`: its folder and its registry entry. If it is the loaded chat model, it is unloaded first. A model that is not installed is `404`.
+Removes an installed model with the same code as CEP `models.delete` and `cluaiz rm`: its folder and its registry entry. If it is the loaded chat model, it is unloaded first. A model that is not installed is `404`.
 
 ---
 
@@ -69,6 +69,6 @@ Add `-H "Authorization: Bearer <token>"` when API authentication is on.
 
 ---
 
-## CEP `models.remove`
+## CEP `models.delete`
 
-The same removal as a CEP method: see [`models.remove`](../cep/models/models/models.remove.md).
+The same removal as a CEP method: see [`models.delete`](../cep/models/models/models.delete.md).

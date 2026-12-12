@@ -9,12 +9,24 @@ prompt, runs the model and its tool steps, and returns the answer with thinking 
 
 User-facing reference: [chat_completions.md](../../../../docs/api/inference/chat_completions.md).
 
+Note recall reads the configured primary. A note-store error stops preparation
+with `notes_unavailable`; remember/forget tools return their storage failure.
+The existing application-user and scope filters still select visible notes.
+The `agent_run` schema reads direct agent definitions from their primary. Read
+failures stop preparation with `agents_unavailable`; a tool call reports its store
+error instead of treating an unavailable definition as absent.
+Project selection reads primary metadata. A store failure returns
+`project_unavailable` instead of selecting the open workspace.
+Project-memory reads also use their primary. A failure stops preparation with
+`project_memory_unavailable`; the embedding index skips that failed project
+instead of retracting its facts from an empty scan.
+
 ## How one request flows
 
 ![One chat request: the request, preflight (model, memory, project files, tools, context plan), dispatch, the agent turn, the approval gate for each tool call, then the answer with its context report](../../../../docs/assets/api/chat-pipeline.png)
 
 1. `mod.rs` refuses a `session_id` the Engine did not make (404 `session_not_found`, before anything is written; ids come from CEP `sessions.create`), applies `storage` and `history`, rejects empty `messages`.
-2. `preflight.rs` does everything before the first token (model, memory, project files, tools, context plan).
+2. `preflight/` does everything before the first token (model, memory, project files, tools, context plan).
 3. `agent_loop.rs` (stream) or `non_streaming.rs` (one JSON) runs the turn through `api_turn.rs`.
 4. Each tool call passes the approval gate (`authorize.rs`); `tool_turns.rs` adds the step and generation goes on.
 5. The answer: `content`, `reasoning_content`, tool events, `context_report`. When idle, `background.rs`
@@ -27,8 +39,12 @@ User-facing reference: [chat_completions.md](../../../../docs/api/inference/chat
 | `mod.rs` | entry `chat_completions` (registered in `routes.rs`); `unknown_session` refuses a session id with no header and no events (temporary chats and `storage: "none"` are not checked); `request_project` finds the request's project (`project_id`, else the project its chat was last used in, `memory/routes.json`) and records a new one in the chat's header; the whole request runs in that project (`ToolsEngine::in_project`; streamed answers through `InProject`, the progress stream's own task gets the same project), so tools run in its folder and its `.agents/` files go into the prompt; `engine_history` applies `storage` (`engine`, `external`, `none`) and `history` (`client`, `engine`) |
 | `types.rs` | the request (`ExternalChatRequest`, OpenAI fields plus the Engine's own), field checks, the live stream registry `ACTIVE_STREAMS` |
 | `processing.rs` | with `stream` and `return_progress`: progress events from before preflight, so file decoding and model load are visible |
-| `preflight.rs` | `PreparedChatContext::prepare` (everything before the first token) and `dispatch`; `TurnMemory`; `context_report`; `media_continuation`. 1,953 lines, over the 800-line limit (Pending) |
-| `admission.rs` | who generates next on the loaded model: as many turns at once as `serving.slots` (default 1, one turn at a time; with more the turns share the model's steps, `engine/runtime/src/batch_host.rs`), a queue per organisation served round robin, HTTP 429 `busy` with Retry-After when the queue is full (`serving.max_queued`, `per_org_max_queued`) or the wait passed `serving.queue_timeout_seconds`. Held in `PreparedChatContext.admission` until the answer ends; an agent run inside a turn (`within_turn`) and a provider's model do not queue. Why: before, every request waited on the model's lock with no limit and no order between users (alternative not taken: one llama.cpp context per user, which costs the model's KV once per user). Tests: `another_org_goes_next_even_behind_many_turns`, `a_full_queue_and_a_long_wait_are_busy`, `an_org_limit_leaves_room_for_others`, `as_many_turns_run_as_the_model_has_slots` |
+| `preflight/mod.rs` | `PreparedChatContext::prepare` and `dispatch`. `prepare` runs three step files in order, then plans the context and builds the request |
+| `preflight/model.rs` | step 1, `resolve_model`: the slot, a provider or local model, load, settings, chat template, the context limit |
+| `preflight/history.rs` | step 2, `prepare_history`: `max_tokens` check, the ledger, the rendered history, memory notes and project files |
+| `preflight/tools.rs` | step 3, `choose_tools`: the tool choice, the tools offered (Engine, memory, extension, client, template) and the tool budget |
+| `preflight/turn_parts.rs` | Split from `preflight` unchanged, its public items re-exported there: `TurnMemory`, the final-answer step without tools, `media_continuation`, `context_report`, `tool_event`, `record_turn` |
+| `admission.rs` | who generates next on the loaded model: as many turns at once as `serving.slots` (default 1, one turn at a time; with more the turns share the model's steps, `engine/runtime/src/batch_host.rs`), a queue per organisation served round robin, HTTP 429 `busy` with Retry-After when the queue is full (`serving.max_queued`, `per_org_max_queued`) or the wait passed `serving.queue_timeout_seconds`. Turns of one model share the slots; a turn for another model (its `model`, else the chat slot's) starts only when no turn runs, and later turns wait behind it, so a switch never unloads a model a turn still uses (run 118: 10/10 switches failed with "No model loaded in EngineHost"). Held in `PreparedChatContext.admission` until the answer ends; an agent run inside a turn (`within_turn`) and a provider's model do not queue. Why: before, every request waited on the model's lock with no limit and no order between users (alternative not taken: one llama.cpp context per user, which costs the model's KV once per user). Tests: `another_org_goes_next_even_behind_many_turns`, `a_full_queue_and_a_long_wait_are_busy`, `an_org_limit_leaves_room_for_others`, `as_many_turns_run_as_the_model_has_slots`, `a_turn_for_another_model_waits_for_the_running_turns_and_the_rest_wait_behind_it`, `turns_of_the_same_model_share_the_slots` |
 | `agent_loop.rs` | the SSE stream: content and `reasoning_content` deltas, tool events, permission requests, the context report, `[DONE]` |
 | `non_streaming.rs` | the same turn as one JSON; `separate_reasoning`; `finish_reason` |
 | `api_turn.rs` | the API side of an agent turn (`cluaiz_agents::turn`): thinking filter, calls found only in the answer, tools run through the approval gate |
@@ -39,11 +55,11 @@ User-facing reference: [chat_completions.md](../../../../docs/api/inference/chat
 | `agent_tool.rs` | `agent_run`: offered when the chat's session has agents; runs one through `agents.run` (boxed future, since the agent's turn goes through this pipeline again), question authored by the asking agent, at most four agents deep |
 | `automations.rs` | saved automations of the current project (`automation.<name>`) offered like tools when they fit |
 | `project.rs` | `~/.cluaiz/AGENTS.md`, the project's `AGENTS.md` and `.agents/` rules, skills and facts, within a share of the context |
-| `ingest_events.rs` | the chat's event log (messages, tool steps, loads, compaction, the answer); temporary chats log nothing |
+| `ingest_events.rs` | the chat's event log (messages, tool steps, loads, compaction, the answer); temporary chats log nothing. A message over 8 KB is logged as a blob reference; engine-mode history and the client-mode compare read its text back (`with_blob_texts`) |
 | `recall.rs` | auto-recall of earlier messages left out of the prompt; the Chat Map of up to 4 chats in RAM |
 | `semantic.rs` | notes and project facts matched by meaning (the `embeddings` settings' model for sources `note` and `fact`); items and vectors live in the memory sessions `memory_notes` and `memory_project_<hash>`; word matching when the source is off or the model is missing or busy |
 | `context_plan.rs` | how earlier turns are rendered, ledger compaction, the context report plan; `media_first` |
-| `live_ledger.rs` | the ledger of a chat without a session id, in memory, so earlier turns render the same and the KV cache is reused (`preflight.rs:493`) |
+| `live_ledger.rs` | the ledger of a chat without a session id, in memory, so earlier turns render the same and the KV cache is reused (`preflight/history.rs`) |
 | `background.rs` | idle-time card enrichment (title, motive, summary, at most 80 tokens, thinking off); stops when a request arrives |
 
 Used by CEP methods: `recall.rs` (`memory.*`), `authorize.rs` (`approvals.*`), `context_plan.rs`
@@ -74,6 +90,7 @@ payload: `turn_end.rs` (with `usage.mtp` when the engine drafted).
 |---|---|---|
 | `n` > 1, `logprobs: true`, `top_logprobs` > 0 on an installed model | 400 `unsupported_parameter`, `param` = the field, before any model load (SSE error chunk + `[DONE]` when streaming); not checked or forwarded for a provider's model | live 2026-11-22, OLMoE-1B-7B, port 8013 |
 | `logit_bias` | token id string -> -100..100, into llama.cpp's logit-bias sampler; a non-id key, a value out of range, an id past the vocabulary, or any map on a non-GGUF model: 400 `invalid_value`. A provider gets the map unchanged | live 2026-11-23, Qwen3.5-0.8B: `{"57590":-100,"11751":-100}` -> `Lyon`; `{"10025":100}` -> `Blue` 12 times; bad maps -> 400 |
+| `parallel_tool_calls` | `true`: the template and call grammar allow several calls in one answer (llama.cpp `inputs.parallel_tool_calls`); the answer is read to its end and every call runs, or every client call comes back in one `tool_calls` list (index 0, 1, ...). Missing or `false`: one call per answer, as llama-server. Before 2026-12-07 the flag was dropped and only the first call was read | run 116 |
 | `tool_choice` | `"auto"`, `"none"`, `"required"`, `{"type":"function","function":{"name":X}}`; else 400. Image and audio steps drop it after the first answer; with `"none"` a call written anyway comes back as `content` | runs 68, 73 |
 | `response_format` without client tools | the Engine's own functions are left out (`schema_alone`), so the schema holds and thinking is kept | run 73 |
 | `grammar` with client tools | 400 "Cannot use custom grammar constraints with tools." (llama-server's message, `server-common.cpp:1543-1546`); without client tools the Engine's own functions are left out | llama-server's behaviour |
@@ -81,7 +98,7 @@ payload: `turn_end.rs` (with `usage.mtp` when the engine drafted).
 
 ## Tested
 
-- 34 unit tests in this folder (`grep -c '#\[test\]'`, 2026-11-26; 3 for loaded functions on media steps: `media_tool_step_tests` in `preflight.rs`); route tests in `api/tests/` (`reasoning_contract.rs`, `media_contract.rs`,
+- 34 unit tests in this folder (`grep -c '#\[test\]'`, 2026-11-26; 3 for loaded functions on media steps: `media_tool_step_tests` in `preflight/mod.rs`); route tests in `api/tests/` (`reasoning_contract.rs`, `media_contract.rs`,
   `processing_contract.rs`, `mtp_contract.rs`). None run since 2026-11-21: the `api` suite builds both
   native backends (`api/README.md`, Tests).
 - Live runs, written up in `test/benchmarks/` with raw files in `test/cloud/runs/`: thinking budget (runs 30, 31), KV reuse across turns
@@ -111,13 +128,13 @@ KV cache.
 
 | Item | Why it matters | Needs |
 |---|---|---|
-| `preflight.rs` is 1,953 lines (limit 800) | hard to change safely | a split |
 | Route and unit tests not run since October and not in CI (`logit_bias_takes_token_ids_and_openai_range`, `approval_mode_tightens_and_names_the_field`, `tool_choice_takes_openai_forms`) | the api suite builds both native backends | a CI job with the CPU backend |
+| Earlier tool steps confuse a model whose template has no tool role and no native llama.cpp tool format (Granite 3.1 3B-A800M: 0 / 6 right after a Gemini or Qwen turn with a tool call, 3 / 3 without; run 129) | such a model answers empty or copies `<tool_response>` text after a model switch | open. Checked 2026-12-11: Granite already gets native tools (`[NativeTools] Format peg-native` in the log), so earlier steps already go in as `tool` messages; making role-printing templates count as having a tool role changed nothing (Qwen then Granite, max_tokens 1500: 0 / 3, Granite wrote `<tool_response>` text or nothing). Next: read the prompt Granite gets for the earlier turn's `<tool_call>` assistant text |
 | `logit_bias` on an ONNX chat model is refused | no ONNX chat sampler takes a bias | an ONNX logit hook |
 | `approval_mode` can only tighten the global mode | loosening per chat needs an owner decision (auth on: one token is every caller) | owner decision, then a rule in `cluaiz_security::chat_security_mode` |
 | `approval_mode` `sandboxed` under global `full_access` does not re-check flows | a chat reads only the flow's precomputed `confirm` | the flow's `changes` in `OfferedTool` |
 | `logprobs` / `top_logprobs` and `n` > 1 on installed models (400 today) | evaluation clients ask for them | logprobs from `llama_get_logits_ith`; one sequence per answer for `n` |
-| `tool_choice`, `n`, `logprobs` not forwarded to providers | a provider could answer them | `api/src/providers/request.rs`, provider `extra` in `preflight.rs` |
+| `tool_choice`, `n`, `logprobs` not forwarded to providers | a provider could answer them | `api/src/providers/request.rs`, provider `extra` in `preflight/model.rs` |
 | Final no-tools answer not checked with client `tools` at a limit, on an image request, or with inline tools | runs 73 and 79 covered native tools and one image case | a script for each case; a vision model run |
 | Loaded functions on image and audio steps not checked live | the unit tests cover the envelope only | rerun run 73's `media_tools_probe.py` (red image + math) |
 | Small-model tool rule not measured live; the 2 billion line rests on partial run 77 (SmolLM3, Qwen3.5 0.8B and 2B missing) | the line may be wrong for some families | finish run 77, then a before/after run with `small_model_tools` lean and full |

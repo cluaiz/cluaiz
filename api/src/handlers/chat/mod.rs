@@ -66,7 +66,7 @@ pub(crate) fn engine_history(request: &mut types::ExternalChatRequest) {
 
 /// The project a request works in: its `project_id`, else the project its chat was last used
 /// in. A chat that names a project is recorded with it (its header and storage route).
-pub(crate) fn request_project(request: &types::ExternalChatRequest) -> Option<Arc<cluaiz_agents::ProjectDirs>> {
+pub(crate) fn request_project(request: &types::ExternalChatRequest) -> anyhow::Result<Option<Arc<cluaiz_agents::ProjectDirs>>> {
     let chat = request.session_id.as_deref().filter(|_| request.temporary_chat.is_none());
     let id = match &request.project_id {
         Some(id) => {
@@ -86,13 +86,13 @@ pub(crate) fn request_project(request: &types::ExternalChatRequest) -> Option<Ar
             }
             id.clone()
         }
-        None => cluaiz_agents::memory::backends::config::route_of(chat?)?,
+        None => match chat.and_then(cluaiz_agents::memory::backends::config::route_of) { Some(id) => id, None => return Ok(None) },
     };
-    match cluaiz_agents::workspace::projects::Projects::shared().dirs(&id) {
-        Some(dirs) => Some(Arc::new(dirs)),
+    match cluaiz_agents::workspace::projects::Projects::shared().dirs(&id)? {
+        Some(dirs) => Ok(Some(Arc::new(dirs))),
         None => {
             tracing::warn!("⚠️ [Projects] No project '{}'; the chat uses the open workspace", id);
-            None
+            Ok(None)
         }
     }
 }
@@ -153,13 +153,16 @@ pub async fn chat_completions(
     if let Some(refused) = unknown_session(&request).await {
         return refused;
     }
-    let project = request_project(&request);
+    let project = match request_project(&request) {
+        Ok(project) => project,
+        Err(error) => return preflight::error_response(&request, "project", format!("The project store could not be read: {error}"), "server_error", Some("project_unavailable")),
+    };
     cluaiz_agents::ToolsEngine::in_project(project, chat_completions_in(state, request)).await
 }
 
 /// The model's turn for a request (None for a provider's model, which does not use it), or HTTP 429
 /// `busy` with Retry-After when the queue is full or the wait reached `serving.queue_timeout_seconds`
-async fn admit(request: &types::ExternalChatRequest) -> Result<Option<admission::Turn>, Response> {
+async fn admit(state: &AppState, request: &types::ExternalChatRequest) -> Result<Option<admission::Turn>, Response> {
     if request.within_turn || crate::providers::target_for_model(request.model.as_deref()).is_some() {
         return Ok(None);
     }
@@ -174,7 +177,12 @@ async fn admit(request: &types::ExternalChatRequest) -> Result<Option<admission:
         .unwrap_or_default(),
         None => String::new(),
     };
-    match admission::CHAT.enter(&org, (&serving).into()).await {
+    // The model the turn will load: its own, else the chat slot's (a switch waits for the running turns)
+    let model = match request.model.as_deref().map(str::trim).filter(|m| !m.is_empty()) {
+        Some(model) => model.to_string(),
+        None => state.permission_schema.read().await.active_slots.get("chat_slot").and_then(|slot| slot.model_id.clone()).unwrap_or_default(),
+    };
+    match admission::CHAT.enter(&org, &model, (&serving).into()).await {
         Ok(turn) => {
             admission::ADMITTED.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
             Ok(Some(turn))
@@ -210,7 +218,7 @@ async fn chat_completions_in(state: Arc<AppState>, mut request: types::ExternalC
 
     let req_id = format!("chatcmpl-{}", uuid::Uuid::new_v4().simple());
     // The loaded model answers one turn at a time: wait for it (or get `busy`) before any work on it
-    let turn = match admit(&request).await {
+    let turn = match admit(&state, &request).await {
         Ok(turn) => turn,
         Err(busy) => return busy,
     };

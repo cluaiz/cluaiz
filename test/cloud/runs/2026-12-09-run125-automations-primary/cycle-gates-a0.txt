@@ -1,0 +1,44 @@
+7a-record-bridge: exit 0
+STATUS: PASS (code gate)
+
+7b1-definition-primary: exit 0
+STATUS: PASS (code gate)
+
+7b2-operation-lock: exit 0
+STATUS: PASS (code gate)
+
+7c-state-files: exit 0
+STATUS: PASS (code gate)
+
+7d-run-values: exit 0
+STATUS: PASS (code gate)
+
+7e-trigger-state: exit 0
+STATUS: PASS (code gate)
+
+7f-journal-errors: exit 0
+STATUS: PASS (code gate)
+
+7g-primary-run-list: exit 1
+STATUS: REJECTED (1 violation(s) in code gate)
+  - agents/src/memory/store.rs: FILE_TOO_LONG (> 800 lines)
+
+7h-project-lease: exit 0
+STATUS: PASS (code gate)
+
+7i-bind-project: exit 1
+STATUS: REJECTED (1 violation(s) in code gate)
+  - automation/core/src/store.rs:223: RUST_PANIC_PATH (.unwrap/.expect/panic!)
+
+7j-stable-run-identity: exit 0
+STATUS: PASS (code gate)
+
+7k-outbox-delete-report: exit 1
+STATUS: REJECTED (7 violation(s) in code gate)
+  - agents/src/memory/backends/outbox.rs:675: RUST_PANIC_PATH (.unwrap/.expect/panic!)
+  - agents/src/memory/backends/outbox.rs:676: RUST_PANIC_PATH (.unwrap/.expect/panic!)
+  - agents/src/memory/backends/outbox.rs:677: RUST_PANIC_PATH (.unwrap/.expect/panic!)
+  - agents/src/memory/backends/outbox.rs:678: RUST_PANIC_PATH (.unwrap/.expect/panic!)
+  - agents/src/memory/backends/outbox.rs:679: RUST_PANIC_PATH (.unwrap/.expect/panic!)
+  - agents/src/memory/backends/outbox.rs:682: RUST_PANIC_PATH (.unwrap/.expect/panic!)
+  - agents/src/memory/backends/outbox.rs:684: RUST_PANIC_PATH (.unwrap/.expect/panic!)

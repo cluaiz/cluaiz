@@ -1,0 +1,8 @@
+# unit test child output (memory::backends::copy_records::tests)
+files -> a: {"copied":{"user":0,"org":0,"org_rules":0,"activity":0,"note":1,"note_sequence":1,"agent":0,"project":0},"not_copied":["project_memory","automation","automation_run","prompt"]}
+a -> b: {"copied":{"user":0,"org":0,"org_rules":0,"activity":0,"note":1,"note_sequence":1,"agent":0,"project":0,"project_memory":0,"automation":0,"automation_run":0,"prompt":0},"not_copied":[]}
+b -> files: {"copied":{"user":0,"org":0,"org_rules":0,"activity":0,"note":1,"note_sequence":1,"agent":0,"project":0},"not_copied":["project_memory","automation","automation_run","prompt"]}
+# live, port 8011 (scripts/copy_live.py)
+set_store: True
+notes.create: True
+storage.copy files -> local-db records: {"copied": {"user": 0, "org": 0, "org_rules": 0, "activity": 0, "note": 1, "note_sequence": 1, "agent": 0, "project": 0}, "not_copied": ["project_memory", "automation", "automation_run", "prompt"]}

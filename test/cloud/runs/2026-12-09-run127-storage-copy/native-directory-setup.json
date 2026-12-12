@@ -1,0 +1,26 @@
+{
+  "source_base": "6163ae943b065f35f5c33b03dc4fa90c4473b279",
+  "case": "Native users/organisations/rules snapshot and merge ignoring configured database primary; no CEP wiring",
+  "setup_reference": "setup.json",
+  "command": "cargo test --release -p cluaiz-agents --lib memory::",
+  "passed": 95,
+  "failed": 0,
+  "existing_ignored": 1,
+  "test_seconds": 21.78,
+  "focused_passed": 2,
+  "focused_seconds": 1.25,
+  "build_command": "cargo build -p cmd",
+  "build_seconds": 429,
+  "source_sha256": {
+    "agents/src/memory/directory.rs": "f5dead378369175270f743f55f33116c8c452bdccdc9ddbc719d892e67a502d2",
+    "agents/src/memory/test_directory_copy.rs": "adfcf638790736c4a28cb89cbaf5a4d935ca6e08e98b92a5799685b5805a155f"
+  },
+  "cli_debug_binary_sha256": "7827fb37899d58e724faa97a556dda8e4d6031f1947bdb4ca43a2786ea69ff17",
+  "isolated_home": true,
+  "models": false,
+  "remote_databases": false,
+  "provider_keys": false,
+  "writer_contract": "Other writers stopped including other processes",
+  "not_tested": "Write/rename failure injection, crash durability, other operating systems, caller/CEP integration",
+  "clippy": "Blocked unchanged cep/src/envelope.rs67 and engine/core/src/units.rs39"
+}

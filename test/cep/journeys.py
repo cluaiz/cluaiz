@@ -48,13 +48,17 @@ def main():
 
     try:
         started = time.time()
+        healthy = False
         for _ in range(90):
             try:
                 urllib.request.urlopen(f"http://127.0.0.1:{args.port}/health", timeout=2)
+                healthy = True
                 break
             except Exception:
                 time.sleep(1)
-        check("E0 Engine answers /health", True, f"{time.time() - started:.1f} s")
+        check("E0 Engine answers /health", healthy, f"{time.time() - started:.1f} s")
+        if not healthy:
+            return 1
         client = Client(args.port, open(os.path.join(args.home, "session.token"), encoding="utf-8").read().strip())
 
         # E1: discovery and batch
@@ -72,11 +76,11 @@ def main():
         status, nothing = client.post("/v1/cep", {"jsonrpc": "2.0", "method": "tasks.list"})
         check("E1 notification only", status == 202 and nothing is None, f"HTTP {status}")
 
-        # E3: a task round trip (reads the App's chat folders only, imports nothing: dry run, unknown chat)
-        task = client.cep("chat.import_app", chat_id="cep-journey-no-such-chat", dry_run=True)["result"]["task"]
+        # E3: a task round trip in this fresh test home (no replicas or outboxes to sync)
+        task = client.cep("storage.sync_now")["result"]["task"]
         result = client.cep("tasks.result", task_id=task["task_id"], wait_ms=30000)
         view = client.cep("tasks.get", task_id=task["task_id"])["result"]
-        check("E3 task round trip", task["status"] == "working" and result["result"]["chats"] == [] and view["status"] == "completed",
+        check("E3 task round trip", task["status"] == "working" and result["result"]["replicas"] == [] and result["result"]["outboxes"] == {} and view["status"] == "completed",
               f"{task['task_id'][:10]}… → {view['status']}")
 
         # S17: a write is audited with the params as a hash only; reads are not

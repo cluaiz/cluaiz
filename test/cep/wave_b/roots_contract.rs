@@ -6,7 +6,7 @@ use cluaiz_cep::{error, OnDenied, Principal, Scope};
 use std::{fs, path::Path};
 
 fn reader(root: &Path) -> Principal {
-    Principal {
+    Principal { groups: None,
         id: "token:roots-contract".into(),
         scopes: vec![Scope::Read],
         roots: Some(vec![fs::canonicalize(root).unwrap()]),

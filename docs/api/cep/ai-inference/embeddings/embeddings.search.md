@@ -145,3 +145,178 @@ flowchart TD
 - [api/src/cep/methods/embeddings.rs](../../../../../api/src/cep/methods/embeddings.rs)
 - [api/src/handlers/embedding_index.rs](../../../../../api/src/handlers/embedding_index.rs)
 - [agents/src/memory/embeddings.rs](../../../../../agents/src/memory/embeddings.rs)
+
+## Endpoint, execution and permissions
+
+| Property | Contract |
+|---|---|
+| Wire endpoint | `POST /v1/cep`; method `embeddings.search` |
+| Execution | Synchronous: the result is in the JSON-RPC `result` field |
+| Required scope | `read` |
+| MCP | Offered to MCP clients |
+| Idempotent | Yes: the same call again gives the same state |
+| Side effects | None: read only |
+
+Send a Bearer token when API authentication is on. Authentication failures are HTTP 401; method errors are JSON-RPC error objects, normally with HTTP 200, so check for `error` in the reply. See [the common CEP contract](../../README.md).
+
+## How it works
+
+1. Refuse a `query` outside 1 to 8000 characters or a `k` outside 1 to 100 (default from settings `embeddings.search.k`)
+2. With `session_id`, check that the caller may open it
+3. Embed the query with each requested source's model
+4. Compare it with the kept vectors of what the caller may open, within the session, project, organisation, sources and `since` filters
+5. Return the best matches above `min_score`, best first
+
+```mermaid
+flowchart TD
+    C["Client request"] --> A["Authentication, scope and typed params"]
+    A --> P0["Refuse a query outside 1 to 8000 characters or a k outside 1 to …"]
+    P0 --> P1["With session_id, check that the caller may open it"]
+    P1 --> P2["Embed the query with each requested source's model"]
+    P2 --> P3["Compare it with the kept vectors of what the caller may open, …"]
+    P3 --> P4["Return the best matches above min_score, best first"]
+    P4 --> R["JSON-RPC result or error"]
+```
+
+## Parameters, defaults and value effects
+
+| Parameter | Type | Required | Meaning, default and constraints |
+|---|---|---|---|
+| `k` | integer \| null | No | Results, 1 to 100 (default `embeddings.search.k`) |
+| `min_score` | number \| null | No | Lowest similarity, -1 to 1 (default `embeddings.search.min_score`) |
+| `org_id` | string \| null | No | Only the sessions of this organisation |
+| `project_id` | string \| null | No | Only the sessions of this project |
+| `query` | string | Yes | The text to search for, 1 to 8000 characters |
+| `session_id` | string \| null | No | Only this session |
+| `since` | string \| null | No | Only vectors written at or after this time (RFC 3339) |
+| `sources` | string[] | No | Only these sources: chat, summary, tool, note, fact, agent, document (default: all that are on) |
+| `user` | string \| null | No | The notes of this user of an app (as the chat request's `user`); without it, the Engine's own user's |
+
+Unknown parameters are refused (`-32602`). A parameter left out takes the default named in its row; without a named default it does not apply to the call.
+
+## Request examples
+
+Replace ids and paths with values from your Engine.
+
+```json
+{
+  "id": 1,
+  "jsonrpc": "2.0",
+  "method": "embeddings.search",
+  "params": {
+    "k": 3,
+    "query": "which port do deploys use?"
+  }
+}
+```
+
+## Response and field meanings
+
+The result holds what the last step of How it works returns. The example shows the shape; ids, counts and times depend on your Engine.
+
+```json
+{
+  "id": 1,
+  "jsonrpc": "2.0",
+  "result": {
+    "results": [
+      {
+        "chunk": 0,
+        "model": "embeddinggemma-300m@313524224",
+        "score": 0.82,
+        "session": "s_20261205_101500_ab12",
+        "source": "chat",
+        "target": "ev_1f2e",
+        "text": "Deploys go to port 8011."
+      }
+    ]
+  }
+}
+```
+
+## Errors and recovery
+
+| Code / type | When | Recovery |
+|---|---|---|
+| HTTP 401 | No token or a wrong one while authentication is on | Send the configured token |
+| `-32602` / `invalid_params` (typed) | A required field is missing, a type is wrong or a field is unknown | Fix the request against the Parameters table |
+| `-32602` / `invalid_params` | `query` is empty or too long, `k` is out of range, or a source is unknown | Fix the value named in the message; the same request fails again |
+| `-32010` / `embedding_model_missing` | No installed embedding model for the requested sources | Check that the store or model is reachable, then retry |
+| `-32010` / `embedding_failed` | The embedding model could not embed the query | Check that the store or model is reachable, then retry |
+
+Match on `error.code` and `error.data.type`, not on the message text.
+
+## cURL
+
+Save the request above as `request.json`:
+
+```bash
+curl --fail-with-body http://127.0.0.1:8000/v1/cep \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer $CLUAIZ_TOKEN" \
+  --data-binary @request.json
+```
+
+## Python
+
+```python
+import json, os, requests
+
+payload = json.loads(r'''{
+  "id": 1,
+  "jsonrpc": "2.0",
+  "method": "embeddings.search",
+  "params": {
+    "k": 3,
+    "query": "which port do deploys use?"
+  }
+}''')
+response = requests.post(
+    "http://127.0.0.1:8000/v1/cep",
+    headers={"Authorization": "Bearer " + os.environ["CLUAIZ_TOKEN"]},
+    json=payload, timeout=60,
+)
+response.raise_for_status()
+reply = response.json()
+if "error" in reply:
+    raise RuntimeError(json.dumps(reply["error"]))
+print(reply["result"])
+```
+
+## JavaScript / Node.js
+
+Keep the token in a trusted client, never in a public web page.
+
+```javascript
+const payload = {
+  "id": 1,
+  "jsonrpc": "2.0",
+  "method": "embeddings.search",
+  "params": {
+    "k": 3,
+    "query": "which port do deploys use?"
+  }
+};
+const response = await fetch("http://127.0.0.1:8000/v1/cep", {
+  method: "POST",
+  headers: { "content-type": "application/json", authorization: `Bearer ${process.env.CLUAIZ_TOKEN}` },
+  body: JSON.stringify(payload),
+});
+const reply = await response.json();
+if (reply.error) throw new Error(JSON.stringify(reply.error));
+console.log(reply.result);
+```
+
+## Limits, state and related operations
+
+Needs an installed embedding model (`embedding_model_missing` otherwise). Texts the queue has not embedded yet are not found.
+
+- [`embeddings.get`](embeddings.get.md)
+- [`embeddings.put_document`](embeddings.put_document.md)
+- [`embeddings.reindex`](embeddings.reindex.md)
+- [`embeddings.retract_document`](embeddings.retract_document.md)
+- [`embeddings.status`](embeddings.status.md)
+
+## Implementation reference
+
+- [api/src/cep/methods/embeddings.rs](../../../../../api/src/cep/methods/embeddings.rs)

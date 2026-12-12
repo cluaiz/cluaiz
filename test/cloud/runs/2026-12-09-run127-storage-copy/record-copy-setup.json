@@ -1,0 +1,27 @@
+{
+  "source_base": "981ed561b97bd7fe116840844dac7d809c59ec3b",
+  "case": "A3 offline named-backend record copy primitive; no native adapters or CEP wiring",
+  "setup_reference": "setup.json",
+  "command": "cargo test --release -p cluaiz-agents --lib memory::",
+  "passed": 91,
+  "failed": 0,
+  "existing_ignored": 1,
+  "test_seconds": 5.71,
+  "focused_passed": 3,
+  "focused_seconds": 1.38,
+  "build_command": "cargo build -p cmd",
+  "build_seconds": 196,
+  "binary_sha256": "6adf3496f5f8e83051eb0eb5bd5a5d605607bad07fc5e2958bdb7732857d34d2",
+  "source_sha256": {
+    "agents/src/memory/backends/records.rs": "e8e9b1daf865114bed531f158596850f96a01c71d71f4f1103b9aa7fd85a332b",
+    "agents/src/memory/backends/test_record_copy.rs": "9f501ab20600bc8f6113e46c5de597b46707641a2260ff2b44f218d913a3f134"
+  },
+  "isolated_home": true,
+  "models": false,
+  "provider_keys": false,
+  "remote_databases": false,
+  "writers_must_be_stopped": true,
+  "first_sandbox_run": "Aborted after local plugin/outbox failures and a plugin accept wait; same unmodified suite passed with loopback permission.",
+  "clippy": "Blocked by unchanged cep/src/envelope.rs:67 and engine/core/src/units.rs:39; neither file differs from source base.",
+  "independent_review": "Approved scoped offline primitive; approval excludes live safety and native/CEP integration."
+}

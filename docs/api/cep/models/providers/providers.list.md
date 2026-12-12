@@ -172,7 +172,7 @@ console.log(reply.result);
 
 The file is read on each call. A provider's other models can be used too; listing a model records its context size and its kind.
 
-- [`providers.set`](providers.set.md), [`providers.remove`](providers.remove.md), [`providers.models`](providers.models.md), [`providers.test`](providers.test.md)
+- [`providers.set`](providers.set.md), [`providers.delete`](providers.delete.md), [`providers.models`](providers.models.md), [`providers.test`](providers.test.md)
 - Guide: [Model providers](../../../../engine/providers.md)
 
 ## Implementation reference

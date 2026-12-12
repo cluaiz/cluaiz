@@ -4,7 +4,7 @@ transport: "POST /v1/cep"
 category: "system"
 category_title: "System & Infrastructure"
 group: "tokens"
-summary: "The API keys with their names, and whether API authentication is required"
+summary: "The API keys (name, hint, created, expiry, last use, sources, scopes, groups, limits with remaining requests and reset time); never a key itself"
 scope: "admin"
 execution: "sync"
 mcp: false
@@ -25,10 +25,21 @@ response: |
     "jsonrpc": "2.0",
     "result": {
       "api_auth_required": false,
+      "key_storage": "hash",
       "tokens": [
         {
+          "created_at": "2026-12-06T10:00:00+00:00",
+          "expired": false,
+          "expires_at": null,
+          "groups": [],
+          "hint": "sk-cluaiz-…9a1f",
+          "last_used_at": null,
+          "limits": [],
           "name": "ci-bot",
-          "token": "sk-cluaiz-1f0c…"
+          "rate_limits": null,
+          "scopes": [],
+          "sources": "any",
+          "stored": "hash"
         }
       ]
     }
@@ -38,55 +49,65 @@ errors: []
 
 # tokens.list
 
-Read the API-key inventory (each key with its name) and current authentication toggle from permission state. Only the owner may call it; the code returns stored token values, not an automatically masked public list.
+Lists the API keys. It never returns a key or its hash, whatever `auth.key_storage` is. Only the owner may call it.
+
+Each entry has:
+
+| Field | Meaning |
+|---|---|
+| `name` | The key's name; the key acts as the user `u_token_<name>` |
+| `hint` | The prefix and the last 4 characters, such as `sk-cluaiz-…9a1f` |
+| `stored` | `plain` (can be shown with `tokens.show`) or `hash` (cannot be shown again) |
+| `created_at`, `expires_at`, `expired` | RFC 3339 times; `expires_at` null means no expiry |
+| `last_used_at` | The last request with this key, from `config/api_key_usage.json` (written at most once a minute), or null |
+| `sources`, `scopes`, `groups` | Where the key may be used from and which CEP methods it may call; empty lists mean all |
+| `rate_limits` | The key's own limits, or null for the global `auth.rate_limit` |
+| `limits` | Each limit that applies now, with `max_requests`, `window_seconds`, `remaining` and `reset_at` (Unix seconds when the window ends). Empty while no limit applies |
+
+The reply also has `api_auth_required` (the saved toggle) and `key_storage` (the setting).
+
+Related: [`tokens.create`](tokens.create.md), [`tokens.show`](tokens.show.md), [`tokens.rotate`](tokens.rotate.md), [`tokens.revoke`](tokens.revoke.md).
 
 ## Endpoint, execution and permissions
 
 | Property | Contract |
 |---|---|
-| Wire endpoint | `POST /v1/cep`; logical method `tokens.list` |
-| Execution | Synchronous domain result in the JSON-RPC result field |
-| Required scope | `admin`, owner only |
-| MCP facade | Not exposed by the current read-only MCP facade |
-| Side effects | Updates the state described below |
+| Wire endpoint | `POST /v1/cep`; method `tokens.list` |
+| Execution | Synchronous: the result is in the JSON-RPC `result` field |
+| Required scope | `admin`; owner only |
+| MCP | Not offered through MCP |
+| Idempotent | No |
+| Side effects | Changes the state described under How it works |
 
-Send a Bearer token when API authentication is enabled. Authentication failures are HTTP 401; ordinary CEP method errors are JSON-RPC error objects, normally with HTTP 200. A successful HTTP status alone does not prove the operation succeeded. See [the common CEP contract](../../README.md).
+Send a Bearer token when API authentication is on. Authentication failures are HTTP 401; method errors are JSON-RPC error objects, normally with HTTP 200, so check for `error` in the reply. See [the common CEP contract](../../README.md).
 
 ## How it works
 
-1. Read the current in-memory permission schema
-2. Project api_auth.tokens and api_auth.required
-3. Return both without generating a new token
+1. Read the keys from `permission.json`
+2. For each key return its name, hint, storage, created and expiry times, last use, sources, scopes, groups and limits with the requests left in each window
+3. Return them with `api_auth_required` and `key_storage`
 
 ```mermaid
 flowchart TD
-    C["Client request"] --> A["Authentication, principal and typed params"]
-    A --> P0["Read the current in-memory permission schema"]
-    P0 --> P1["Project api_auth.tokens and api_auth.required"]
-    P1 --> P2["Return both without generating a new token"]
-    P2 --> R["JSON-RPC result or explicit error"]
+    C["Client request"] --> A["Authentication, scope and typed params"]
+    A --> P0["Read the keys from permission.json"]
+    P0 --> P1["For each key return its name, hint, storage, created and expiry …"]
+    P1 --> P2["Return them with api_auth_required and key_storage"]
+    P2 --> R["JSON-RPC result or error"]
 ```
 
 ## Parameters, defaults and value effects
 
-| Parameter | Type | Required | Meaning, default and constraints |
-|---|---|---|---|
-| `params` | object | No fields | Use `{}`. Unknown fields are rejected; do not invent filters or target identifiers. |
-
-Unknown top-level method parameters are rejected. `params._meta` is protocol metadata, not a domain option; approval retries must preserve the same method and domain parameters. Where a parameter is optional, omission follows the method-specific rules above rather than implying a universal zero or empty-string default.
+This method takes no parameters. Send `"params": {}`; any other field is refused (`-32602`).
 
 ## Request examples
 
-Examples describe contracts, not measured execution. Replace IDs, paths and installed-package names with real values from your Engine. Do not execute write/delete/process examples against valuable data merely to read the documentation.
-
-### 1. Basic request
-
-This request uses the documented selection. Read the result semantics below before acting on it.
+Replace ids and paths with values from your Engine.
 
 ```json
 {
-  "jsonrpc": "2.0",
   "id": 1,
+  "jsonrpc": "2.0",
   "method": "tokens.list",
   "params": {}
 }
@@ -94,9 +115,7 @@ This request uses the documented selection. Read the result semantics below befo
 
 ## Response and field meanings
 
-tokens is the stored key array (`{name, token}` each), and api_auth_required is the current toggle. The shortened sample keys are illustrative; real results can contain usable secrets. Do not log/share this response as ordinary telemetry.
-
-The following response is an illustrative shape. IDs, byte counts, timings and array contents depend on the actual request and machine; shortened nested objects are not a second schema or a measured result.
+The result holds what the last step of How it works returns. The example shows the shape; ids, counts and times depend on your Engine.
 
 ```json
 {
@@ -104,10 +123,21 @@ The following response is an illustrative shape. IDs, byte counts, timings and a
   "jsonrpc": "2.0",
   "result": {
     "api_auth_required": false,
+    "key_storage": "hash",
     "tokens": [
       {
+        "created_at": "2026-12-06T10:00:00+00:00",
+        "expired": false,
+        "expires_at": null,
+        "groups": [],
+        "hint": "sk-cluaiz-…9a1f",
+        "last_used_at": null,
+        "limits": [],
         "name": "ci-bot",
-        "token": "sk-cluaiz-1f0c…"
+        "rate_limits": null,
+        "scopes": [],
+        "sources": "any",
+        "stored": "hash"
       }
     ]
   }
@@ -116,32 +146,17 @@ The following response is an illustrative shape. IDs, byte counts, timings and a
 
 ## Errors and recovery
 
-| Code / boundary | Meaning | Recovery |
+| Code / type | When | Recovery |
 |---|---|---|
-| HTTP 401 | Missing/invalid token while authentication is enabled | Supply the configured token; a CEP params change cannot repair authentication |
-| `-32602` / typed params | Missing required fields, wrong JSON types or unknown fields | Correct the request against this page; do not retry the same invalid payload |
-| `-32002` / principal | Required scope/owner/root authorization is absent | Inspect `error.data.needs`; use an authorized caller or permitted target |
+| HTTP 401 | No token or a wrong one while authentication is on | Send the configured token |
+| `-32602` / `invalid_params` (typed) | A required field is missing, a type is wrong or a field is unknown | Fix the request against the Parameters table |
+| `-32002` / `forbidden` | The caller is not the owner (`data.needs: "owner"`) | Call with the owner token |
 
-### Invalid-field example
-
-This is deliberately invalid. The extra field must be removed; it is not an alternate feature toggle.
-
-```text
-{
-  "jsonrpc": "2.0",
-  "id": 90,
-  "method": "tokens.list",
-  "params": {
-    "__unknown_option": true
-  }
-}
-```
-
-The error envelope is `{"jsonrpc":"2.0","id":90,"error":{"code":-32602,"message":"...","data":{"type":"invalid_params", "errors":[...]}}}`. Exact message and field diagnostics are generated by typed deserialization; callers should use codes and structured data, not match a sentence.
+Match on `error.code` and `error.data.type`, not on the message text.
 
 ## cURL
 
-Save one valid request above as `request.json`:
+Save the request above as `request.json`:
 
 ```bash
 curl --fail-with-body http://127.0.0.1:8000/v1/cep \
@@ -152,12 +167,8 @@ curl --fail-with-body http://127.0.0.1:8000/v1/cep \
 
 ## Python
 
-Install `requests` in your client environment. This executes the basic request; edit `params` for a different valid case.
-
 ```python
-import json
-import os
-import requests
+import json, os, requests
 
 payload = json.loads(r'''{
   "id": 1,
@@ -173,13 +184,13 @@ response = requests.post(
 response.raise_for_status()
 reply = response.json()
 if "error" in reply:
-    raise RuntimeError(json.dumps(reply["error"], ensure_ascii=False))
+    raise RuntimeError(json.dumps(reply["error"]))
 print(reply["result"])
 ```
 
 ## JavaScript / Node.js
 
-Use an owner token only in a trusted client. Do not ship it inside a public web page.
+Keep the token in a trusted client, never in a public web page.
 
 ```javascript
 const payload = {
@@ -193,20 +204,19 @@ const response = await fetch("http://127.0.0.1:8000/v1/cep", {
   headers: { "content-type": "application/json", authorization: `Bearer ${process.env.CLUAIZ_TOKEN}` },
   body: JSON.stringify(payload),
 });
-const raw = await response.text();
-if (!response.ok) throw new Error(`HTTP ${response.status}: ${raw}`);
-const reply = JSON.parse(raw);
+const reply = await response.json();
 if (reply.error) throw new Error(JSON.stringify(reply.error));
 console.log(reply.result);
 ```
 
 ## Limits, state and related operations
 
-No query filter or masked:true option exists. Listing does not enable authentication or rotate the session token. It is not exposed as a read-only MCP tool because keys are admin data.
+Owner only, not over MCP. A key itself is never returned, only its hint.
 
-- [`tokens.create`](tokens.create.md): use its separate documented contract.
-- [`tokens.revoke`](tokens.revoke.md): use its separate documented contract.
-- [`config.get`](../config/config.get.md): use its separate documented contract.
+- [`tokens.create`](tokens.create.md)
+- [`tokens.revoke`](tokens.revoke.md)
+- [`tokens.rotate`](tokens.rotate.md)
+- [`tokens.show`](tokens.show.md)
 
 ## Implementation reference
 

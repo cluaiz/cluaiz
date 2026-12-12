@@ -1,0 +1,3 @@
+{"step": "start", "fds": 11, "eventfd": 1}
+{"step": "after 100 chat + 100 tool", "errors": 0, "fds": 11, "eventfd": 1}
+PASS eventfd 1 -> 1, fds 11 -> 11, errors 0

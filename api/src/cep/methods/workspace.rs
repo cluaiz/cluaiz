@@ -68,7 +68,12 @@ async fn scan(ctx: &CallCtx, call: &Call, path: Option<&str>) -> Result<Workspac
     if !dir.is_dir() {
         return Err(roots::invalid("path", "The project folder must be a directory"));
     }
-    Ok(Workspace::for_folder(&dir, &[]))
+    available(Workspace::for_folder(&dir, &[]))
+}
+
+fn available(workspace: Workspace) -> Result<Workspace, CepError> {
+    if let Some(error) = &workspace.memory_error { return Err(CepError::unavailable("project_memory_unavailable", error)); }
+    Ok(workspace)
 }
 
 fn item_json(item: &Item) -> serde_json::Value {
@@ -180,10 +185,10 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                     .iter()
                     .map(|fact| {
                         let mut value = item_json(fact);
-                        value["text"] = json!(fact.body().unwrap_or_default());
-                        value
+                        value["text"] = json!(fact.body().map_err(|error| CepError::unavailable("item_unreadable", error))?);
+                        Ok(value)
                     })
-                    .collect();
+                    .collect::<Result<_, CepError>>()?;
                 Ok(json!({ "facts": facts }))
             },
         )
@@ -276,4 +281,16 @@ pub(super) async fn assign(ctx: &CallCtx, path: &std::path::Path) {
     let mut workspace = ctx.state.current_workspace_dir.write().await;
     *workspace = path.to_path_buf();
     cluaiz_agents::ToolsEngine::set_workspace_dir(path.to_path_buf());
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn failed_primary_is_not_a_successful_empty_workspace() {
+        let workspace = Workspace { memory_error: Some("primary unavailable".into()), ..Default::default() };
+        assert!(available(workspace).is_err());
+        assert!(available(Workspace::default()).is_ok());
+    }
 }

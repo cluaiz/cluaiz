@@ -25,6 +25,8 @@ pub(super) struct Request {
     /// from the answer (`parse_tools: false` keeps the same prompt for a job that wants plain text,
     /// like an idle-time card), and the request's `tool_choice` ("none", "required"; missing = "auto")
     pub tools: Option<Tools>,
+    /// OpenAI `parallel_tool_calls`: the template and grammar allow several calls in one answer
+    pub parallel_tool_calls: bool,
     /// Thinking off without changing the start of the prompt (a job that reuses a chat's KV)
     pub keep_prefix: bool,
     /// Debug: the rendered prompt goes into the context report (template tests)
@@ -70,6 +72,7 @@ impl Request {
                 envelope.get("tool_choice").and_then(|c| c.as_str()).map(str::to_string),
             )
         });
+        request.parallel_tool_calls = envelope.get("parallel_tool_calls").and_then(|p| p.as_bool()) == Some(true);
         request.keep_prefix = envelope.get("thinking_off_keeps_prefix").and_then(|k| k.as_bool()) == Some(true);
         request.return_prompt = envelope.get("return_prompt").and_then(|k| k.as_bool()) == Some(true);
         request.background = envelope.get("background").and_then(|k| k.as_bool()) == Some(true);
@@ -100,12 +103,12 @@ mod tests {
         assert!(pivot.is_pivot && pivot.text == "more");
         let env = Request::parse(
             r#"{"messages":[{"role":"system","content":"s"},{"content":"u"}],"think_mode":"OFF","stop":["x",""],"logit_bias":[[5,-1.5]],
-                "tools":[{"type":"function"}],"parse_tools":false,"tool_choice":"none","background":true,"kv_reuse":"chunk","reasoning_budget_message":""}"#,
+                "tools":[{"type":"function"}],"parse_tools":false,"tool_choice":"none","parallel_tool_calls":true,"background":true,"kv_reuse":"chunk","reasoning_budget_message":""}"#,
         );
         assert_eq!(env.messages, vec![("system".into(), "s".into()), ("user".into(), "u".into())]);
         assert_eq!((env.think_mode(), env.stops.clone(), env.logit_bias.clone()), ("off".into(), vec!["x".to_string()], vec![(5, -1.5)]));
         let (_, parse, choice) = env.tools.clone().unwrap();
-        assert!(!parse && choice.as_deref() == Some("none") && env.background && env.kv_reuse.as_deref() == Some("chunk") && env.budget_message.is_none());
+        assert!(!parse && choice.as_deref() == Some("none") && env.parallel_tool_calls && env.background && env.kv_reuse.as_deref() == Some("chunk") && env.budget_message.is_none());
         // An object without messages is a plain prompt
         assert!(Request::parse(r#"{"a":1}"#).messages.is_empty());
         assert_eq!(Request::parse(r#"{"pivot_prompt":"go on"}"#).messages, vec![("user".into(), "go on".into())]);

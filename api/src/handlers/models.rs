@@ -161,7 +161,7 @@ pub struct DeletePayload {
     pub name: String,
 }
 
-/// DELETE /api/delete (Ollama): removes an installed model through the code CEP `models.remove` and
+/// DELETE /api/delete (Ollama): removes an installed model through the code CEP `models.delete` and
 /// `cluaiz rm` use (the loaded chat model is unloaded first). 200 with an empty body on success, 404
 /// when the model is not installed, as Ollama answers.
 pub async fn delete_model(State(state): State<Arc<AppState>>, body: axum::body::Bytes) -> Response {

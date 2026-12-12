@@ -21,11 +21,14 @@ use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 
 use super::SessionHeader;
+use super::backends::records;
 
 /// The person at the machine
 pub const LOCAL_USER: &str = "u_owner";
 /// Days an organisation stays readable after `orgs.delete` when its settings name no other number
 pub const DEFAULT_DELETE_AFTER_DAYS: i64 = 30;
+pub const MAX_RULES_BYTES: usize = 256 * 1024;
+static ORG_FILES: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct User {
@@ -40,7 +43,7 @@ pub struct User {
     pub active_org: Option<String>,
 }
 
-/// An organisation's own choices; every field has a default, an admin changes them with `orgs.set`
+/// An organisation's own choices; every field has a default, an admin changes them with `orgs.update`
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct OrgSettings {
     /// Days between `orgs.delete` and the removal (default 30; 0 removes at the next cleanup)
@@ -130,9 +133,13 @@ pub fn personal_org(user: &str) -> String {
 }
 
 fn write_json<T: Serialize>(path: &PathBuf, value: &T) -> Result<()> {
+    write_native_json(path, &serde_json::to_string_pretty(value)?)
+}
+
+fn write_native_json(path: &PathBuf, body: &str) -> Result<()> {
     std::fs::create_dir_all(path.parent().context("folder")?)?;
     let temp = path.with_extension("json.part");
-    std::fs::write(&temp, serde_json::to_vec_pretty(value)?)?;
+    std::fs::write(&temp, body)?;
     std::fs::rename(&temp, path)?;
     Ok(())
 }
@@ -141,20 +148,34 @@ fn read_json<T: for<'de> Deserialize<'de>>(path: &PathBuf) -> Option<T> {
     serde_json::from_slice(&std::fs::read(path).ok()?).ok()
 }
 
-pub fn user(id: &str) -> Option<User> {
-    read_json(&users_dir().join(id).join("user.json"))
+fn read_primary<T: serde::de::DeserializeOwned>(kind: &str, id: &str, path: PathBuf) -> Result<Option<T>> {
+    if records::default_files_primary()? { return Ok(read_json(&path)); }
+    records::get(kind, id)?.map(|body| Ok(serde_json::from_str(&body)?)).transpose()
+}
+
+fn list_primary<T: serde::de::DeserializeOwned>(kind: &str, dir: PathBuf, file: &str) -> Result<Vec<T>> {
+    if records::default_files_primary()? {
+        return Ok(std::fs::read_dir(dir).into_iter().flatten().flatten().filter_map(|e| read_json(&e.path().join(file))).collect());
+    }
+    records::list(kind)?.into_iter().map(|body| Ok(serde_json::from_str(&body)?)).collect()
+}
+
+pub fn user(id: &str) -> Result<Option<User>> {
+    if !valid_id(id) { return Ok(None); }
+    read_primary("user", id, users_dir().join(id).join("user.json"))
 }
 
 /// The user, made with its personal organisation the first time it is asked for
 pub fn ensure_user(id: &str) -> Result<User> {
     anyhow::ensure!(valid_id(id), "not a user id: {id}");
-    if let Some(user) = user(id) {
-        return Ok(user);
+    let existing = user(id)?;
+    if let Some(user) = existing.as_ref() {
+        if org(&personal_org(id))?.is_some() { return Ok(user.clone()); }
     }
-    let user = User { id: id.to_string(), name: if id == LOCAL_USER { "Owner".into() } else { id.to_string() }, created: now(), active_org: None };
-    write_json(&users_dir().join(id).join("user.json"), &user)?;
+    let user = existing.unwrap_or_else(|| User { id: id.to_string(), name: if id == LOCAL_USER { "Owner".into() } else { id.to_string() }, created: now(), active_org: None });
+    save_user(&user)?;
     let personal = personal_org(id);
-    if org(&personal).is_none() {
+    if org(&personal)?.is_none() {
         save_org(&Org { id: personal, name: format!("{} (personal)", user.name), owner: id.to_string(), members: Vec::new(), created: now(), deleting_after: None, settings: OrgSettings::default() })?;
     }
     Ok(user)
@@ -162,51 +183,150 @@ pub fn ensure_user(id: &str) -> Result<User> {
 
 pub fn save_user(user: &User) -> Result<()> {
     anyhow::ensure!(valid_id(&user.id), "not a user id: {}", user.id);
+    super::backends::records::put("user", &user.id, &personal_org(&user.id), &serde_json::to_string(user)?)?;
     write_json(&users_dir().join(&user.id).join("user.json"), user)?;
-    super::backends::records::changed();
     Ok(())
 }
 
 /// The organisation new sessions of the user go to: the active one while the user is still in it,
 /// else the personal one
-pub fn working_org(user: &str) -> String {
-    self::user(user)
-        .and_then(|u| u.active_org)
-        .filter(|org| self::org(org).is_some_and(|o| o.role_of(user).is_some() && o.deleting_after.is_none()))
-        .unwrap_or_else(|| personal_org(user))
-}
-
-pub fn list_users() -> Vec<User> {
-    let mut users: Vec<User> = std::fs::read_dir(users_dir()).into_iter().flatten().flatten().filter_map(|e| read_json(&e.path().join("user.json"))).collect();
-    users.sort_by(|a, b| a.id.cmp(&b.id));
-    users
-}
-
-pub fn org(id: &str) -> Option<Org> {
-    if !valid_id(id) {
-        return None;
+pub fn working_org(user: &str) -> Result<String> {
+    if let Some(active) = self::user(user)?.and_then(|u| u.active_org) {
+        if self::org(&active)?.is_some_and(|o| o.role_of(user).is_some() && o.deleting_after.is_none()) { return Ok(active); }
     }
-    read_json(&org_dir(id).join("org.json"))
+    Ok(personal_org(user))
+}
+
+pub fn list_users() -> Result<Vec<User>> {
+    let mut users: Vec<User> = list_primary("user", users_dir(), "user.json")?;
+    users.sort_by(|a, b| a.id.cmp(&b.id));
+    Ok(users)
+}
+
+pub fn org(id: &str) -> Result<Option<Org>> {
+    if !valid_id(id) {
+        return Ok(None);
+    }
+    read_primary("org", id, org_dir(id).join("org.json"))
 }
 
 pub fn save_org(org: &Org) -> Result<()> {
     anyhow::ensure!(valid_id(&org.id), "not an organisation id: {}", org.id);
+    super::backends::records::put("org", &org.id, &org.id, &serde_json::to_string(org)?)?;
     write_json(&org_dir(&org.id).join("org.json"), org)?;
-    super::backends::records::changed();
     Ok(())
 }
 
+/// Explicit native-file records for offline copy; ignores configured primary and replicas.
+/// All other writers, including other processes, must be stopped by the caller.
+pub fn native_records(kind: &str) -> Result<Vec<(String, String, String)>> {
+    anyhow::ensure!(matches!(kind, "user" | "org" | "org_rules"), "Not a directory record kind");
+    let _write = ORG_FILES.lock().unwrap_or_else(|error| error.into_inner());
+    let dir = if kind == "user" { users_dir() } else { orgs_dir() };
+    let entries = match std::fs::read_dir(dir) {
+        Ok(entries) => entries,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
+        Err(error) => return Err(error.into()),
+    };
+    let mut rows = Vec::new();
+    for entry in entries {
+        let entry = entry?;
+        if !entry.file_type()?.is_dir() { continue; }
+        let id = entry.file_name().into_string().map_err(|_| anyhow::anyhow!("Invalid native directory id"))?;
+        anyhow::ensure!(valid_id(&id), "Invalid native directory id");
+        let metadata = entry.path().join(if kind == "user" { "user.json" } else { "org.json" });
+        let body = match std::fs::read_to_string(metadata) {
+            Ok(body) => body,
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => continue,
+            Err(error) => return Err(error.into()),
+        };
+        let org = if kind == "user" {
+            anyhow::ensure!(serde_json::from_str::<User>(&body)?.id == id, "Native user identity mismatch");
+            personal_org(&id)
+        } else {
+            anyhow::ensure!(serde_json::from_str::<Org>(&body)?.id == id, "Native organisation identity mismatch");
+            id.clone()
+        };
+        let body = if kind == "org_rules" {
+            match std::fs::read_to_string(entry.path().join("AGENTS.md")) {
+                Ok(text) => text,
+                Err(error) if error.kind() == std::io::ErrorKind::NotFound => String::new(),
+                Err(error) => return Err(error.into()),
+            }
+        } else { body };
+        anyhow::ensure!(kind != "org_rules" || body.len() <= MAX_RULES_BYTES, "Rules are at most 256 KiB");
+        rows.push((id, org, body));
+    }
+    rows.sort_by(|a, b| a.0.cmp(&b.0));
+    Ok(rows)
+}
+
+/// Imports one native record without routing, replica writes or implicit migration.
+/// Requires idle writers; the matching metadata must be copied before organisation rules.
+pub fn merge_native(kind: &str, id: &str, org: &str, body: &str) -> Result<()> {
+    anyhow::ensure!(valid_id(id), "Invalid native directory id");
+    let _write = ORG_FILES.lock().unwrap_or_else(|error| error.into_inner());
+    match kind {
+        "user" => {
+            anyhow::ensure!(serde_json::from_str::<User>(body)?.id == id && org == personal_org(id), "Native user identity mismatch");
+            write_native_json(&users_dir().join(id).join("user.json"), body)?;
+        }
+        "org" => {
+            anyhow::ensure!(serde_json::from_str::<Org>(body)?.id == id && org == id, "Native organisation identity mismatch");
+            write_native_json(&org_dir(id).join("org.json"), body)?;
+        }
+        "org_rules" => {
+            anyhow::ensure!(org == id && body.len() <= MAX_RULES_BYTES, "Invalid native organisation rules");
+            let metadata: Org = serde_json::from_slice(&std::fs::read(org_dir(id).join("org.json"))?)?;
+            anyhow::ensure!(metadata.id == id, "Native organisation identity mismatch");
+            write_native_rules(id, body)?;
+        }
+        _ => anyhow::bail!("Not a directory record kind"),
+    }
+    Ok(())
+}
+
+fn write_native_rules(id: &str, rules: &str) -> Result<()> {
+    let dir = org_dir(id);
+    std::fs::create_dir_all(&dir)?;
+    let temporary = dir.join("AGENTS.md.part");
+    std::fs::write(&temporary, rules)?;
+    std::fs::rename(temporary, dir.join("AGENTS.md"))?;
+    Ok(())
+}
+
+/// Organisation instructions use the same primary as organisation metadata.
+pub fn org_rules(id: &str) -> Result<String> {
+    anyhow::ensure!(valid_id(id), "not an organisation id: {id}");
+    let _write = ORG_FILES.lock().unwrap_or_else(|error| error.into_inner());
+    let text = if records::default_files_primary()? {
+        match std::fs::read_to_string(org_dir(id).join("AGENTS.md")) {
+            Ok(text) => text,
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => String::new(),
+            Err(error) => return Err(error.into()),
+        }
+    } else { records::get_for_org("org_rules", id, id)?.unwrap_or_default() };
+    anyhow::ensure!(text.len() <= MAX_RULES_BYTES, "Rules are at most 256 KiB");
+    Ok(text)
+}
+
+pub fn set_org_rules(id: &str, rules: &str) -> Result<()> {
+    anyhow::ensure!(valid_id(id), "not an organisation id: {id}");
+    anyhow::ensure!(rules.len() <= MAX_RULES_BYTES, "Rules are at most 256 KiB");
+    let _write = ORG_FILES.lock().unwrap_or_else(|error| error.into_inner());
+    org(id)?.context("Organisation not found")?;
+    records::put_native("org_rules", id, id, rules)?;
+    write_native_rules(id, rules)
+}
+
 /// Organisations the user owns or is a member of
-pub fn orgs_of(user: &str) -> Vec<Org> {
-    let mut orgs: Vec<Org> = std::fs::read_dir(orgs_dir())
+pub fn orgs_of(user: &str) -> Result<Vec<Org>> {
+    let mut orgs: Vec<Org> = list_primary::<Org>("org", orgs_dir(), "org.json")?
         .into_iter()
-        .flatten()
-        .flatten()
-        .filter_map(|e| read_json::<Org>(&e.path().join("org.json")))
         .filter(|o| o.role_of(user).is_some())
         .collect();
     orgs.sort_by(|a, b| a.id.cmp(&b.id));
-    orgs
+    Ok(orgs)
 }
 
 /// The organisation of a session (its personal organisation when it names none)
@@ -238,7 +358,10 @@ fn access(header: &SessionHeader, user: &str) -> Option<String> {
     if owner_of(header) == user {
         return Some("owner".into());
     }
-    let org = org(&org_of(header));
+    let org = match org(&org_of(header)) {
+        Ok(org) => org,
+        Err(error) => { tracing::warn!("Organisation access check failed: {error:#}"); return None; }
+    };
     let role = org.as_ref().and_then(|o| o.role_of(user)).map(str::to_string);
     if matches!(role.as_deref(), Some("owner" | "admin")) {
         return role;
@@ -254,13 +377,13 @@ fn access(header: &SessionHeader, user: &str) -> Option<String> {
 
 /// Whether `user` may change who owns or sees the session: its owner or an admin of its organisation
 pub fn may_manage(header: &SessionHeader, user: &str) -> bool {
-    owner_of(header) == user || org(&org_of(header)).is_some_and(|o| o.is_admin(user))
+    access(header, user).is_some_and(|role| matches!(role.as_str(), "owner" | "admin"))
 }
 
 /// Marks an organisation for deletion after its `delete_after_days` (default 30); its sessions stay
 /// until then
 pub fn mark_deleting(id: &str) -> Result<Org> {
-    let mut org = org(id).with_context(|| format!("no organisation {id}"))?;
+    let mut org = org(id)?.with_context(|| format!("no organisation {id}"))?;
     let days = org.settings.delete_after_days.map_or(DEFAULT_DELETE_AFTER_DAYS, i64::from);
     let after = chrono::Utc::now() + chrono::Duration::days(days);
     org.deleting_after = Some(after.to_rfc3339_opts(chrono::SecondsFormat::Millis, true));
@@ -269,12 +392,9 @@ pub fn mark_deleting(id: &str) -> Result<Org> {
 }
 
 /// Organisations whose `deleting_after` has passed at `now`
-pub fn orgs_due(now: chrono::DateTime<chrono::Utc>) -> Vec<Org> {
-    let mut due: Vec<Org> = std::fs::read_dir(orgs_dir())
+pub fn orgs_due(now: chrono::DateTime<chrono::Utc>) -> Result<Vec<Org>> {
+    let mut due: Vec<Org> = list_primary::<Org>("org", orgs_dir(), "org.json")?
         .into_iter()
-        .flatten()
-        .flatten()
-        .filter_map(|e| read_json::<Org>(&e.path().join("org.json")))
         .filter(|o| {
             o.deleting_after
                 .as_deref()
@@ -283,7 +403,7 @@ pub fn orgs_due(now: chrono::DateTime<chrono::Utc>) -> Vec<Org> {
         })
         .collect();
     due.sort_by(|a, b| a.id.cmp(&b.id));
-    due
+    Ok(due)
 }
 
 /// Removes an organisation's folder (org.json, AGENTS.md, memory, skills); a user whose active
@@ -291,23 +411,36 @@ pub fn orgs_due(now: chrono::DateTime<chrono::Utc>) -> Vec<Org> {
 /// removes its sessions first.
 pub fn remove_org(id: &str) -> Result<()> {
     anyhow::ensure!(valid_id(id), "not an organisation id: {id}");
-    for mut user in list_users() {
+    let _write = ORG_FILES.lock().unwrap_or_else(|error| error.into_inner());
+    for mut user in list_users()? {
         if user.active_org.as_deref() == Some(id) {
             user.active_org = None;
             save_user(&user)?;
         }
     }
+    records::delete_native("org_rules", id)?;
     let dir = org_dir(id);
     if dir.exists() {
         std::fs::remove_dir_all(&dir)?;
     }
-    super::backends::records::changed();
+    super::backends::records::delete("org", id)?;
     Ok(())
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(test)]
+    mod successful_reads {
+        use super::super::{Org, User};
+        pub(super) fn user(id: &str) -> Option<User> { super::super::user(id).expect("user read") }
+        pub(super) fn org(id: &str) -> Option<Org> { super::super::org(id).expect("org read") }
+        pub(super) fn orgs_of(id: &str) -> Vec<Org> { super::super::orgs_of(id).expect("org list") }
+        pub(super) fn working_org(id: &str) -> String { super::super::working_org(id).expect("working org") }
+        pub(super) fn orgs_due(now: chrono::DateTime<chrono::Utc>) -> Vec<Org> { super::super::orgs_due(now).expect("due org list") }
+    }
+    use successful_reads::{user, org, orgs_of, working_org, orgs_due};
 
     fn header(owner: Option<&str>, org: Option<&str>, share: Option<&str>, members: &[&str]) -> SessionHeader {
         SessionHeader {
@@ -321,7 +454,28 @@ mod tests {
     }
 
     #[test]
-    fn test_who_may_open_a_session() {
+    fn test_user_initialization_retries_missing_personal_org() -> Result<()> {
+        if !crate::memory::test_home::run("memory::directory::tests::test_user_initialization_retries_missing_personal_org")? { return Ok(()); }
+        let home = std::env::temp_dir().join(format!("cluaiz-user-retry-{}", uuid::Uuid::new_v4().simple()));
+        TEST_ROOT.with(|root| *root.borrow_mut() = Some(home.clone()));
+        let personal = org_dir(&personal_org("u_retry"));
+        std::fs::create_dir_all(personal.parent().context("org parent")?)?;
+        std::fs::write(&personal, "blocks directory creation")?;
+        assert!(ensure_user("u_retry").is_err());
+        let first = user("u_retry").context("user was saved before org failure")?;
+        assert!(org(&personal_org("u_retry")).is_none());
+        std::fs::remove_file(&personal)?;
+        let retried = ensure_user("u_retry")?;
+        assert_eq!(retried.created, first.created);
+        assert!(org(&personal_org("u_retry")).is_some());
+        std::fs::remove_dir_all(home)?;
+        TEST_ROOT.with(|root| *root.borrow_mut() = None);
+        Ok(())
+    }
+
+    #[test]
+    fn test_who_may_open_a_session() -> Result<()> {
+        if !crate::memory::test_home::run("memory::directory::tests::test_who_may_open_a_session")? { return Ok(()); }
         let home = std::env::temp_dir().join(format!("cluaiz-directory-test-{}", uuid::Uuid::new_v4().simple()));
         TEST_ROOT.with(|r| *r.borrow_mut() = Some(home.clone()));
         ensure_user("u_ravi").unwrap();
@@ -392,5 +546,18 @@ mod tests {
         assert!(org("org_acme").is_none() && orgs_due(later).is_empty());
         assert!(user("u_sita").is_some_and(|u| u.active_org.is_none()) && user("u_ravi").is_some());
         let _ = std::fs::remove_dir_all(home);
+            Ok(())
     }
 }
+
+#[cfg(test)]
+#[path = "test_directory_primary.rs"]
+mod primary_tests;
+
+#[cfg(test)]
+#[path = "test_org_rules_primary.rs"]
+mod rules_primary_tests;
+
+#[cfg(test)]
+#[path = "test_directory_copy.rs"]
+mod copy_tests;

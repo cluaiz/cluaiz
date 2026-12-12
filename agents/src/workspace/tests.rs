@@ -213,7 +213,7 @@ fn the_prompt_stays_within_the_budget_and_a_shared_name_is_read_by_kind() {
 }
 
 #[test]
-fn a_confirmed_fact_is_a_file_in_the_project_and_a_newer_one_replaces_it() {
+fn a_confirmed_fact_is_a_file_in_the_project_and_a_newer_one_replaces_it() -> anyhow::Result<()> {
     let base = base("memory");
     let (user, repo) = (base.join("user"), base.join("repo"));
     std::fs::create_dir_all(repo.join(".git")).unwrap();
@@ -257,8 +257,9 @@ fn a_confirmed_fact_is_a_file_in_the_project_and_a_newer_one_replaces_it() {
     assert_eq!(workspace.memory.len(), 1);
     assert!(memory::save(&workspace, "x", "y", "test", Some("no-such-fact")).is_err());
 
-    // A separate fact with a taken name gets its own file
-    let third = memory::save(&workspace, "deploy-port", "Tests use the build profile release.", "test", None).unwrap();
+    // An existing name needs explicit replacement; a separate fact needs its own name.
+    assert!(matches!(memory::save(&workspace, "deploy-port", "Must not overwrite.", "test", None), Err(error) if error.contains("already exists")));
+    let third = memory::save(&workspace, "deploy-port-2", "Tests use the build profile release.", "test", None).map_err(anyhow::Error::msg)?;
     assert_eq!(third.path, repo.join(".agents/memory/deploy-port-2.md"));
     // Forgotten: the file is gone
     let workspace = Workspace::scan(&repo, homes, &[]);
@@ -266,6 +267,7 @@ fn a_confirmed_fact_is_a_file_in_the_project_and_a_newer_one_replaces_it() {
     assert!(!third.path.exists());
     assert!(memory::forget(&workspace, "deploy-port-2").is_err() || !third.path.exists());
     let _ = std::fs::remove_dir_all(base);
+    Ok(())
 }
 
 #[test]
@@ -408,7 +410,8 @@ fn a_home_inside_a_repository_keeps_that_repository_out_of_its_default_workspace
 }
 
 #[tokio::test]
-async fn two_chats_in_two_linked_projects_at_once_each_see_their_own_project() {
+async fn two_chats_in_two_linked_projects_at_once_each_see_their_own_project() -> anyhow::Result<()> {
+    use anyhow::Context;
     use std::sync::Arc;
     let base = base("two-projects");
     let projects = projects::Projects::new(base.join("home").join("workspace"));
@@ -419,7 +422,7 @@ async fn two_chats_in_two_linked_projects_at_once_each_see_their_own_project() {
         let (found, _) = projects.link(&outside, None, None).unwrap();
         write(&found.folder.join(".agents/skills/deploy/SKILL.md"), &format!("---\nname: deploy\ndescription: deploy\n---\n{text}"));
         write(&found.folder.join(".agents/AGENTS.md"), &format!("{name} project rules"));
-        dirs.push(Arc::new(projects.dirs(&found.project.id).unwrap()));
+        dirs.push(Arc::new(projects.dirs(&found.project.id)?.context("project dirs")?));
     }
     let run = |project: Arc<crate::ProjectDirs>| {
         tokio::spawn(crate::ToolsEngine::in_project(Some(project), async move {
@@ -441,4 +444,5 @@ async fn two_chats_in_two_linked_projects_at_once_each_see_their_own_project() {
     // Outside a project scope the open workspace applies again
     assert!(crate::ToolsEngine::current_project().is_none());
     let _ = std::fs::remove_dir_all(base);
+    Ok(())
 }

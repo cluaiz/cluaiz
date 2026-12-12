@@ -101,7 +101,7 @@ async fn test_audio_validation_tasks_policy_and_route_cutover() -> Result<()> {
             -32602
         );
     }
-    let principal = Arc::new(Principal {
+    let principal = Arc::new(Principal { groups: None,
         id: "audio-scoped".into(),
         scopes: vec![Scope::Read],
         roots: Some(vec![workspace.path().canonicalize()?]),
@@ -143,7 +143,7 @@ async fn test_audio_validation_tasks_policy_and_route_cutover() -> Result<()> {
     registry.installed_models.insert(graph_entry.id.clone(), graph_entry.clone());
     InstalledStateRegistry::save(&registry).map_err(|e| anyhow!(e))?;
     let outside = tempfile::NamedTempFile::new()?;
-    let source_principal = Arc::new(Principal { id:"audio-source-scoped".into(), scopes:vec![Scope::Read],
+    let source_principal = Arc::new(Principal { groups: None, id:"audio-source-scoped".into(), scopes:vec![Scope::Read],
         roots:Some(vec![graph_dir.canonicalize()?, workspace.path().canonicalize()?]),
         on_denied:OnDenied::Error, owner:false });
     let mut next_params = json!({"model":graph_entry.id,

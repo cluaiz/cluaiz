@@ -1,192 +1,221 @@
-//! Users, organisations and activity in the database stores. The files under `memory/` stay the
-//! source here (`users/<id>/user.json`, `orgs/<id>/org.json`, `activity/<month>/<day>.jsonl`); every
-//! database store the default rule names (primary and replicas, not `files`, not object stores)
-//! gets a copy as records (`Backend::put_record`): kind `user`, `org` or `activity`, the id, the
-//! organisation it belongs to and its JSON. A background thread sends what changed after each change
-//! and once a minute, so a store that was down catches up; records replace by id, so sending one
-//! twice is harmless.
-//!
-//! What was sent is kept per store in `memory/outbox/_records/<store>.json`: the time of the last
-//! pass for users and organisations (files changed after it are sent again) and the time of the last
-//! activity line sent.
-
-use super::config::{StorageConfig, StoreSpec, FILES};
-use super::document::DocumentBackend;
-use super::plugin::PluginBackend;
-use super::sql::SqlBackend;
-use super::Backend;
+//! Two-way records over the existing configured stores and their outboxes.
+use super::config::{self, Resolved, StorageConfig};
 use anyhow::{Context, Result};
-use serde_json::{json, Value};
+use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
-use std::path::PathBuf;
-use std::sync::{Arc, Condvar, LazyLock, Mutex, Once};
-use std::time::Duration;
 
-/// A pass also runs this often without a change (catch-up after a store was down)
-const EVERY: Duration = Duration::from_secs(60);
-
-#[derive(Debug, Default, Clone, serde::Serialize)]
-pub struct RecordsStatus {
-    pub store: String,
-    pub last_synced: Option<String>,
-    pub last_error: Option<String>,
-    /// Records sent in the last pass
-    pub sent: usize,
+#[derive(Serialize, Deserialize)]
+struct Record {
+    id: String, org_id: String, body: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    native: Option<serde_json::Value>,
 }
 
-static WAKE: LazyLock<(Mutex<bool>, Condvar)> = LazyLock::new(|| (Mutex::new(false), Condvar::new()));
-static STATUS: LazyLock<Mutex<BTreeMap<String, RecordsStatus>>> = LazyLock::new(Default::default);
-static OPEN: LazyLock<Mutex<BTreeMap<String, (StoreSpec, Arc<dyn Backend>)>>> = LazyLock::new(Default::default);
-static START: Once = Once::new();
+static WRITE: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
-/// A user, organisation or activity line changed: a pass runs soon
-pub fn changed() {
-    START.call_once(|| {
-        let _ = std::thread::Builder::new().name("cluaiz-records".into()).spawn(sender);
-    });
-    let (flag, wake) = &*WAKE;
-    *flag.lock().unwrap_or_else(|e| e.into_inner()) = true;
-    wake.notify_one();
+/// Record kinds owned by Engine features; session headers/events are copied separately.
+pub const KINDS: &[&str] = &["user", "org", "org_rules", "activity", "note", "note_sequence", "agent", "project", "project_memory", "automation", "automation_run", "prompt"];
+
+fn copy_row(kind: &str, body: &str) -> Result<(Record, serde_json::Value)> {
+    let value: serde_json::Value = serde_json::from_str(body).map_err(|_| anyhow::anyhow!("Invalid {kind} record envelope"))?;
+    anyhow::ensure!(value.is_object(), "Invalid {kind} record envelope");
+    let record: Record = serde_json::from_value(value.clone()).map_err(|_| anyhow::anyhow!("Invalid {kind} record envelope"))?;
+    check(kind, &record.id)?;
+    Ok((record, value))
 }
 
-fn sender() {
-    loop {
-        {
-            let (flag, wake) = &*WAKE;
-            let mut pending = flag.lock().unwrap_or_else(|e| e.into_inner());
-            if !*pending {
-                pending = wake.wait_timeout(pending, EVERY).map(|(g, _)| g).unwrap_or_else(|e| e.into_inner().0);
-            }
-            *pending = false;
+fn copy_rows(store: &dyn crate::memory::EventStore, kind: &str) -> Result<BTreeMap<String, serde_json::Value>> {
+    let mut rows = BTreeMap::new();
+    for encoded in store.records(kind)? {
+        let (record, value) = copy_row(kind, &encoded)?;
+        let stored = store.record(kind, &record.id)?.context("Record identity missing during copy")?;
+        anyhow::ensure!(copy_row(kind, &stored)?.1 == value, "Record changed during copy: {kind}/{}", record.id);
+        anyhow::ensure!(rows.insert(record.id, value).is_none(), "Duplicate {kind} record id");
+    }
+    Ok(rows)
+}
+
+/// Copies one kind of record envelope between backends, preserving opaque bodies and extra fields.
+/// Requires no other source or target writers for the entire operation, including other processes
+/// and direct backend calls. The caller must arrange that quiescence; this function does not.
+/// Read-back checks detect some changes but do not make a distributed transaction or atomic max.
+/// A failed verification returns an error; earlier target writes are not rolled back.
+pub fn copy_kind(from: &dyn crate::memory::EventStore, to: &dyn crate::memory::EventStore, kind: &str) -> Result<usize> {
+    check(kind, "copy")?;
+    let before = copy_rows(from, kind)?;
+    for (id, source) in &before {
+        let record: Record = serde_json::from_value(source.clone())?;
+        let mut expected = source.clone();
+        if kind == "note_sequence" && id == "highest" {
+            let source_number = record.body.parse::<u64>().context("Invalid source note sequence")?;
+            let target_number = match to.record(kind, id)? {
+                Some(body) => {
+                    let (target, _) = copy_row(kind, &body)?;
+                    anyhow::ensure!(target.id == *id, "Target note sequence identity mismatch");
+                    target.body.parse::<u64>().context("Invalid target note sequence")?
+                }
+                None => 0,
+            };
+            expected["body"] = serde_json::Value::String(source_number.max(target_number).to_string());
         }
-        // Several changes close together go in one pass
-        std::thread::sleep(Duration::from_millis(500));
-        sync_now();
+        to.put_record(kind, id, &record.org_id, &serde_json::to_string(&expected)?)?;
+        let copied = to.record(kind, id)?.context("Copied record missing from target")?;
+        anyhow::ensure!(copy_row(kind, &copied)?.1 == expected, "Record copy verification failed: {kind}/{id}");
+    }
+    anyhow::ensure!(copy_rows(from, kind)? == before, "Source {kind} records changed during copy");
+    Ok(before.len())
+}
+
+/// Every envelope of one kind as (id, organisation, body), checked as `copy_kind` checks them.
+pub fn envelopes(from: &dyn crate::memory::EventStore, kind: &str) -> Result<Vec<(String, String, String)>> {
+    copy_rows(from, kind)?.into_values().map(|value| {
+        let record: Record = serde_json::from_value(value)?;
+        Ok((record.id, record.org_id, record.body))
+    }).collect()
+}
+
+/// Writes one envelope straight to a store and reads it back; for offline copies from native files.
+pub fn put_envelope(to: &dyn crate::memory::EventStore, kind: &str, id: &str, org: &str, body: &str) -> Result<()> {
+    check(kind, id)?;
+    let encoded = serde_json::to_string(&Record { id: id.into(), org_id: org.into(), body: body.into(), native: None })?;
+    to.put_record(kind, id, org, &encoded)?;
+    let copied = to.record(kind, id)?.context("Copied record missing from target")?;
+    anyhow::ensure!(copy_row(kind, &copied)?.1 == serde_json::from_str::<serde_json::Value>(&encoded)?, "Record copy verification failed: {kind}/{id}");
+    Ok(())
+}
+
+/// Whether default-scoped owners should use their existing local files.
+pub fn default_files_primary() -> Result<bool> {
+    Ok(StorageConfig::load()?.resolve("", None).primary == config::FILES)
+}
+
+pub fn files_primary(kind: &str, id: &str) -> Result<bool> { Ok(rule(&StorageConfig::load()?, kind, id).primary == config::FILES) }
+
+fn rule(config: &StorageConfig, kind: &str, id: &str) -> Resolved {
+    let first = id.split('/').next().unwrap_or_default();
+    match kind {
+        "agent" => config.resolve(first, config::route_of(first).as_deref()),
+        "project" => config.resolve("", Some(id)),
+        "project_memory" | "automation" | "automation_run" => config.resolve("", Some(first)),
+        _ => config.resolve("", None),
     }
 }
 
-/// Where each store stands
-pub fn status() -> Vec<RecordsStatus> {
-    STATUS.lock().unwrap_or_else(|e| e.into_inner()).values().cloned().collect()
+pub(crate) fn check(kind: &str, id: &str) -> Result<()> {
+    anyhow::ensure!(!kind.is_empty() && kind.len() <= 32 && kind.bytes().all(|c| c.is_ascii_lowercase() || c == b'_'), "Invalid record kind");
+    anyhow::ensure!(!id.is_empty() && id.len() <= 255, "Record id must contain 1 to 255 bytes");
+    Ok(())
 }
 
-/// The database stores the default rule names
-fn targets(config: &StorageConfig) -> Vec<(String, StoreSpec)> {
-    let rule = &config.default;
-    rule.primary.iter().chain(rule.replicas.iter()).filter(|name| name.as_str() != FILES).filter_map(|name| Some((name.clone(), config.spec(name)?))).filter(|(_, spec)| matches!(spec.kind.as_str(), "sql" | "document" | "plugin")).collect()
+fn destinations(config: &StorageConfig, kind: &str, id: &str, native: bool) -> Result<Vec<String>> {
+    let resolved = rule(config, kind, id);
+    let mut names = vec![resolved.primary];
+    names.extend(resolved.replicas);
+    if native && names.first().is_some_and(|name| name == config::FILES) { names.remove(0); }
+    if !names.is_empty() { check(kind, id)?; }
+    Ok(names)
 }
 
-fn backend(name: &str, spec: &StoreSpec) -> Result<Arc<dyn Backend>> {
-    let mut open = OPEN.lock().unwrap_or_else(|e| e.into_inner());
-    if let Some((known, backend)) = open.get(name) {
-        if known == spec {
-            return Ok(backend.clone());
+/// Check record constraints before a native owner changes its file.
+pub fn validate_native(kind: &str, id: &str) -> Result<()> { destinations(&StorageConfig::load()?, kind, id, true).map(|_| ()) }
+
+/// Writes primary first, then the same value to replicas through their existing outboxes.
+pub fn put(kind: &str, id: &str, org: &str, body: &str) -> Result<()> {
+    put_to(kind, id, org, body, false, None)
+}
+
+/// Native-file owners already persist their files primary; keep replica writes only there.
+pub fn put_native(kind: &str, id: &str, org: &str, body: &str) -> Result<()> { put_to(kind, id, org, body, true, None) }
+
+/// Native owners may carry location intent outside their unchanged body; interpretation is theirs.
+pub fn put_native_with_hint(kind: &str, id: &str, org: &str, body: &str, hint: serde_json::Value) -> Result<()> {
+    put_to(kind, id, org, body, true, Some(hint))
+}
+
+fn put_to(kind: &str, id: &str, org: &str, body: &str, native: bool, hint: Option<serde_json::Value>) -> Result<()> {
+    let _write = WRITE.lock().unwrap_or_else(|e| e.into_inner());
+    let config = StorageConfig::load()?;
+    let destinations = destinations(&config, kind, id, native)?;
+    let encoded = serde_json::to_string(&Record { id: id.into(), org_id: org.into(), body: body.into(), native: hint })?;
+    for name in destinations {
+        config::record_store(&name)?.put_record(kind, id, org, &encoded)?;
+    }
+    Ok(())
+}
+
+/// Internal read; caller-facing owners must enforce organisation access before returning a body.
+pub fn get(kind: &str, id: &str) -> Result<Option<String>> {
+    check(kind, id)?;
+    let config = StorageConfig::load()?;
+    config::record_store(&rule(&config, kind, id).primary)?.record(kind, id)?
+        .map(|body| Ok(serde_json::from_str::<Record>(&body)?.body)).transpose()
+}
+
+/// Lists current primaries only; stale rows left in an old primary are not returned.
+fn entries(kind: &str, prefix: Option<&str>) -> Result<Vec<Record>> {
+    check(kind, "list")?;
+    let config = StorageConfig::load()?;
+    let mut found = BTreeMap::new();
+    let mut rules = vec![config.resolve("", None)];
+    if let Some(prefix) = prefix { rules = vec![rule(&config, kind, prefix)]; }
+    else if kind == "agent" { rules = config::all_rules(); }
+    else if matches!(kind, "project" | "project_memory" | "automation" | "automation_run") {
+        rules.extend(config.projects.keys().map(|project| config.resolve("", Some(project))));
+    }
+    for name in rules.into_iter().map(|rule| rule.primary).collect::<std::collections::BTreeSet<_>>() {
+        for body in config::record_store(&name)?.records(kind)? {
+            let record: Record = serde_json::from_str(&body).context("Invalid stored record envelope")?;
+            if prefix.is_none_or(|prefix| record.id.starts_with(prefix)) && rule(&config, kind, &record.id).primary == name { found.insert(record.id.clone(), record); }
         }
     }
-    let url = spec.url.as_deref().unwrap_or_default();
-    let backend: Arc<dyn Backend> = match spec.kind.as_str() {
-        "sql" => Arc::new(SqlBackend::connect(url, spec.connect_timeout())?),
-        "document" => Arc::new(DocumentBackend::connect(url, spec.database.as_deref(), spec.connect_timeout())?),
-        "plugin" => Arc::new(PluginBackend::connect(url, spec.token.as_deref())?),
-        other => anyhow::bail!("The store kind '{other}' keeps no records"),
-    };
-    open.insert(name.to_string(), (spec.clone(), backend.clone()));
-    Ok(backend)
+    Ok(found.into_values().collect())
 }
 
-fn cursor_path(store: &str) -> PathBuf {
-    crate::memory::memory_root().join("outbox").join("_records").join(format!("{store}.json"))
+pub fn list(kind: &str) -> Result<Vec<String>> { Ok(entries(kind, None)?.into_iter().map(|record| record.body).collect()) }
+
+pub fn list_with_ids(kind: &str) -> Result<Vec<(String, String)>> { Ok(entries(kind, None)?.into_iter().map(|record| (record.id, record.body)).collect()) }
+
+pub fn list_prefix_for_org(kind: &str, prefix: &str, org: &str) -> Result<Vec<(String, String)>> {
+    Ok(list_prefix_with_hint_for_org(kind, prefix, org)?.into_iter().map(|(id, body, _)| (id, body)).collect())
 }
 
-fn now() -> String {
-    chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true)
+/// Organisation filtering happens before a caller interprets the owner's native hint.
+pub fn list_prefix_with_hint_for_org(kind: &str, prefix: &str, org: &str) -> Result<Vec<(String, String, Option<serde_json::Value>)>> {
+    Ok(entries(kind, Some(prefix))?.into_iter().filter(|record| record.org_id == org).map(|record| (record.id, record.body, record.native)).collect())
 }
 
-fn modified(path: &std::path::Path) -> String {
-    std::fs::metadata(path).and_then(|m| m.modified()).map(|t| chrono::DateTime::<chrono::Utc>::from(t).to_rfc3339_opts(chrono::SecondsFormat::Millis, true)).unwrap_or_default()
+/// Organisation-scoped list for caller-facing owners; the unscoped list is for trusted copy jobs.
+pub fn list_for_org(kind: &str, org: &str) -> Result<Vec<String>> {
+    Ok(entries(kind, None)?.into_iter().filter(|record| record.org_id == org).map(|record| record.body).collect())
 }
 
-/// Every `<root>/<id>/<file>` with its id and text, changed after `since`
-fn changed_files(root: PathBuf, file: &str, since: &str) -> Vec<(String, String)> {
-    std::fs::read_dir(root)
-        .into_iter()
-        .flatten()
-        .flatten()
-        .map(|e| (e.file_name().to_string_lossy().to_string(), e.path().join(file)))
-        .filter(|(_, path)| path.is_file() && modified(path).as_str() > since)
-        .filter_map(|(id, path)| Some((id, std::fs::read_to_string(path).ok()?)))
-        .collect()
+pub fn get_for_org(kind: &str, id: &str, org: &str) -> Result<Option<String>> {
+    check(kind, id)?;
+    let config = StorageConfig::load()?;
+    let encoded = config::record_store(&rule(&config, kind, id).primary)?.record(kind, id)?;
+    let record = encoded.map(|body| serde_json::from_str::<Record>(&body)).transpose()?;
+    Ok(record.filter(|record| record.org_id == org).map(|record| record.body))
 }
 
-/// One pass to every store; returns how many records were sent
-pub fn sync_now() -> usize {
-    let config = match StorageConfig::load() {
-        Ok(config) => config,
-        Err(e) => {
-            tracing::warn!("⚠️ [Memory] Records not sent: {:#}", e);
-            return 0;
-        }
-    };
-    let mut total = 0;
-    for (name, spec) in targets(&config) {
-        let result = backend(&name, &spec).and_then(|b| send(&name, b.as_ref()));
-        let mut status = STATUS.lock().unwrap_or_else(|e| e.into_inner());
-        let entry = status.entry(name.clone()).or_insert_with(|| RecordsStatus { store: name.clone(), ..Default::default() });
-        match result {
-            Ok(sent) => {
-                total += sent;
-                entry.sent = sent;
-                entry.last_synced = Some(now());
-                entry.last_error = None;
-            }
-            Err(e) => entry.last_error = Some(format!("{e:#}")),
-        }
+pub fn delete(kind: &str, id: &str) -> Result<()> {
+    delete_from(kind, id, false)
+}
+
+pub fn delete_native(kind: &str, id: &str) -> Result<()> { delete_from(kind, id, true) }
+
+fn delete_from(kind: &str, id: &str, native: bool) -> Result<()> {
+    let _write = WRITE.lock().unwrap_or_else(|e| e.into_inner());
+    let config = StorageConfig::load()?;
+    for name in destinations(&config, kind, id, native)? {
+        config::record_store(&name)?.delete_record(kind, id)?;
     }
-    total
+    Ok(())
 }
 
-fn send(store: &str, backend: &dyn Backend) -> Result<usize> {
-    let path = cursor_path(store);
-    let cursor: Value = std::fs::read(&path).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_else(|| json!({}));
-    let files_since = cursor["files"].as_str().unwrap_or_default().to_string();
-    let activity_since = cursor["activity"].as_str().unwrap_or_default().to_string();
-    let started = now();
-    let mut sent = 0;
-    let root = crate::memory::memory_root();
-    for (id, text) in changed_files(root.join("users"), "user.json", &files_since) {
-        let user: Value = serde_json::from_str(&text).with_context(|| format!("users/{id}/user.json"))?;
-        backend.put_record("user", &id, &crate::memory::directory::personal_org(&id), &user.to_string())?;
-        sent += 1;
-    }
-    for (id, text) in changed_files(root.join("orgs"), "org.json", &files_since) {
-        let org: Value = serde_json::from_str(&text).with_context(|| format!("orgs/{id}/org.json"))?;
-        backend.put_record("org", &id, &id, &org.to_string())?;
-        sent += 1;
-    }
-    let mut last_line = activity_since.clone();
-    let months = std::fs::read_dir(root.join("activity")).into_iter().flatten().flatten().map(|e| e.path()).filter(|p| p.is_dir());
-    let mut days: Vec<PathBuf> = months.flat_map(|m| std::fs::read_dir(m).into_iter().flatten().flatten().map(|e| e.path())).filter(|p| p.extension().is_some_and(|x| x == "jsonl")).collect();
-    days.sort();
-    for day in days {
-        // A day file holds lines of that day only: skip days before the cursor's day
-        let name = day.file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_default();
-        if !activity_since.is_empty() && name.as_str() < activity_since.get(..10).unwrap_or_default() {
-            continue;
-        }
-        for line in std::fs::read_to_string(&day).unwrap_or_default().lines().filter_map(|l| serde_json::from_str::<Value>(l).ok()) {
-            let ts = line["ts"].as_str().unwrap_or_default().to_string();
-            if ts <= activity_since {
-                continue;
-            }
-            let id = line["id"].as_str().map(str::to_string).unwrap_or_else(|| format!("act_{ts}"));
-            backend.put_record("activity", &id, line["org"].as_str().unwrap_or_default(), &line.to_string())?;
-            sent += 1;
-            if ts > last_line {
-                last_line = ts;
-            }
-        }
-    }
-    std::fs::create_dir_all(path.parent().context("records folder")?)?;
-    std::fs::write(&path, serde_json::to_vec_pretty(&json!({ "files": started, "activity": last_line }))?)?;
-    Ok(sent)
-}
+#[cfg(test)]
+#[path = "test_record_routing.rs"]
+mod tests;
+
+#[cfg(test)]
+#[path = "test_record_copy.rs"]
+mod copy_tests;

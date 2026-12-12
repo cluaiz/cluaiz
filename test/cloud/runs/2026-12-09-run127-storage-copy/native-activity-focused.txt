@@ -1,0 +1,28 @@
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\target\debug\incremental\cluaiz_core-1n6tnpks7eq3e\s-hox55m1wd5-19lquim-working`
+
+warning: `cluaiz-core` (lib) generated 1 warning
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\target\debug\incremental\cluaiz_hw-1n7igeuhjc9iu\s-hox55sjiun-09k6pd3-working`
+
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\target\debug\incremental\cluaiz_cep-3dd35u5r99ilf\s-hovuf2sdz6-1vjkk4w-working`
+
+warning: `cluaiz-hw` (lib) generated 1 warning
+warning: `cluaiz-cep` (lib) generated 1 warning
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\target\debug\incremental\cluaiz_security-0q19vr6aes91f\s-hox55sj9zr-0yth48d-working`
+
+warning: `cluaiz-security` (lib) generated 1 warning
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\target\debug\incremental\cluaiz_models-2p37wz3oy55yk\s-hox55u845j-0fn7yud-working`
+
+warning: `cluaiz-models` (lib) generated 1 warning
+   Compiling cluaiz-agents v0.2.0 (<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\agents)
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\target\debug\incremental\cluaiz_agents-2dlji74h8kiy7\s-hoxb2r9u65-0oxsc01-working`
+
+warning: `cluaiz-agents` (lib test) generated 1 warning
+    Finished `test` profile [unoptimized] target(s) in 44.36s
+     Running unittests src\lib.rs (target\debug\deps\cluaiz_agents-a21b31d3e7352c6c.exe)
+
+running 2 tests
+test memory::activity::copy_tests::native_activity_copy_rejects_corruption_before_writes ... ok
+test memory::activity::copy_tests::native_activity_copy_merges_ids_and_rebuilds_dates_and_totals ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 280 filtered out; finished in 0.38s
+

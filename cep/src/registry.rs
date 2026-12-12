@@ -196,6 +196,13 @@ pub struct Registry<Ctx> {
     methods: BTreeMap<&'static str, Method<Ctx>>,
 }
 
+/// A verb has one meaning (2026-12-07): a record that goes away is `delete`; the opposite of
+/// `install` is `uninstall`, of `link` is `unlink`, of `set_*` is `unset_*`. `remove` said any of
+/// these, so it is refused; only `remove_member`, the pair of `add_member`, keeps it.
+fn refused_verb(verb: &str) -> bool {
+    verb == "remove" || (verb.starts_with("remove_") && verb != "remove_member")
+}
+
 /// `group.verb`, lowercase snake_case; `rpc.` is reserved for `rpc.discover`
 pub fn valid_name(name: &str) -> bool {
     let word = |w: &str| {
@@ -204,7 +211,9 @@ pub fn valid_name(name: &str) -> bool {
     };
     match name.split_once('.') {
         Some(("rpc", verb)) => verb == "discover",
-        Some((group, verb)) => word(group) && word(verb) && !verb.contains('.'),
+        Some((group, verb)) => {
+            word(group) && word(verb) && !verb.contains('.') && !refused_verb(verb)
+        }
         None => false,
     }
 }
@@ -237,7 +246,7 @@ impl<Ctx: Send + 'static> Registry<Ctx> {
         F: Fn(Ctx, Call, P) -> Fut + Send + Sync + 'static,
         Fut: Future<Output = Result<R, CepError>> + Send + 'static,
     {
-        assert!(valid_name(name), "CEP method name `{name}` is not group.verb");
+        assert!(valid_name(name), "CEP method name `{name}` is not group.verb with an allowed verb (see refused_verb)");
         assert!(!self.methods.contains_key(name), "CEP method `{name}` registered twice");
         assert!(!meta.example_result.is_null(), "CEP method `{name}` has no example");
         assert!(
@@ -323,10 +332,10 @@ mod tests {
 
     #[test]
     fn test_names() {
-        for good in ["fs.read", "tools.clear_cache", "rpc.discover", "kv.v2"] {
+        for good in ["fs.read", "tools.clear_cache", "rpc.discover", "kv.v2", "orgs.remove_member", "tools.uninstall"] {
             assert!(valid_name(good), "{good}");
         }
-        for bad in ["fs", "Fs.read", "fs.read.x", "fs-read.x", "rpc.other", "fs.", ".read", "fs.2read"] {
+        for bad in ["fs", "Fs.read", "fs.read.x", "fs-read.x", "rpc.other", "fs.", ".read", "fs.2read", "models.remove", "storage.remove_store"] {
             assert!(!valid_name(bad), "{bad}");
         }
     }

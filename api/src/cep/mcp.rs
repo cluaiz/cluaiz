@@ -43,7 +43,7 @@ fn server_info() -> Value {
 /// MCP clients: read-only methods, anywhere on disk the user could read (the route already sits
 /// behind the user's authentication setting)
 static MCP: LazyLock<Arc<Principal>> = LazyLock::new(|| {
-    Arc::new(Principal { id: "mcp".into(), scopes: vec![Scope::Read], roots: None, on_denied: OnDenied::Error, owner: false })
+    Arc::new(Principal { groups: None, id: "mcp".into(), scopes: vec![Scope::Read], roots: None, on_denied: OnDenied::Error, owner: false })
 });
 
 fn reply(status: StatusCode, body: Value) -> Response {

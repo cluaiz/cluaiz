@@ -287,9 +287,9 @@ async fn a_wait_goes_on_after_a_restart_with_the_time_that_was_left() {
     let run_id = created.run_id().to_string();
     let stopped = tokio::time::timeout(Duration::from_millis(400), runner.execute(created, Arc::new(AtomicBool::new(false)), no_events())).await;
     assert!(stopped.is_err());
-    let dir = journal::find_run(&b.paths, &run_id).unwrap();
+    let dir = journal::find_run(&b.paths, &run_id).unwrap().unwrap();
     assert_eq!(dir.status, RunStatus::Waiting);
-    let reopened = runner.reopen(dir, serde_json::from_str(ALL).unwrap()).unwrap();
+    let reopened = runner.reopen(dir, serde_json::from_str(ALL).unwrap()).unwrap().unwrap();
     let started = Instant::now();
     let done = runner.execute(reopened, Arc::new(AtomicBool::new(false)), no_events()).await;
     assert_eq!(done.status, RunStatus::Succeeded, "{:?}", done.error);
@@ -338,6 +338,27 @@ async fn secret_values_never_reach_the_records() {
     let files = std::fs::read_to_string(dir.join("events.jsonl")).unwrap() + &std::fs::read_to_string(dir.join("run.json")).unwrap();
     assert!(!files.contains("s3cret-value-xyz") && files.contains("***"));
     assert!(!done.outputs.to_string().contains("s3cret-value-xyz"));
+}
+
+#[tokio::test]
+async fn unreadable_previous_state_fails_without_running_or_exposing_secrets() {
+    std::env::set_var("STATE_FAILURE_TEST_SECRET", "synthetic-state-secret");
+    let b = bench(TestHost::default());
+    let state = b.paths.state_dir("user", "test");
+    std::fs::create_dir_all(&state).unwrap();
+    std::fs::write(state.join("previous.json"), "invalid json").unwrap();
+    let f = json!({ "automation": "cluaiz.automation/1", "name": "test", "secrets": ["STATE_FAILURE_TEST_SECRET"],
+        "steps": [{ "tool": "mcp:x/echo", "with": {} }] });
+    let done = run_with(&b, request(f, json!({"token":"synthetic-state-secret"}))).await;
+    assert_eq!(done.status, RunStatus::Failed);
+    assert!(done.error.as_ref().unwrap().is(cluaiz_automation::Kind::Unavailable));
+    assert_eq!(done.steps_done, 0);
+    assert!(steps_of(&b, &done).is_empty());
+    let returned = serde_json::to_string(&done).unwrap();
+    assert!(!returned.contains("synthetic-state-secret") && returned.contains("***"));
+    let events = std::fs::read_to_string(b.paths.run_dir(&done).join("events.jsonl")).unwrap();
+    assert!(events.contains("run_ended"));
+    assert!(!events.contains("synthetic-state-secret"));
 }
 
 #[tokio::test]

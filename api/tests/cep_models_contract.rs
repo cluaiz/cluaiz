@@ -118,7 +118,7 @@ async fn test_models_registry_inspect_remove_validation_and_retired_routes() -> 
         assert_eq!(inspected["tensors"][0]["name"], "test.weight");
     }
     for model in ["../escape", "a/b", "a\\b", "a\0b", "  "] {
-        for method in ["models.inspect", "models.load", "models.remove"] {
+        for method in ["models.inspect", "models.load", "models.delete"] {
             let error = support::cep(&router, method, json!({"model":model}))
                 .await?
                 .unwrap_err();
@@ -160,7 +160,7 @@ async fn test_models_registry_inspect_remove_validation_and_retired_routes() -> 
     .unwrap_err();
     assert_eq!(error["code"], -32602);
     assert!(external.path().exists());
-    for method in ["models.inspect", "models.load", "models.remove"] {
+    for method in ["models.inspect", "models.load", "models.delete"] {
         let error = support::cep(&router, method, json!({"model":"missing-package"}))
             .await?
             .unwrap_err();
@@ -192,14 +192,14 @@ async fn test_models_registry_inspect_remove_validation_and_retired_routes() -> 
             .unwrap_err();
         assert_eq!(error["code"], -32602, "{error}");
     }
-    let principal = Arc::new(Principal {
+    let principal = Arc::new(Principal { groups: None,
         id: "token:model-test".into(),
         scopes: vec![Scope::Read, Scope::Write],
         roots: Some(vec![workspace.path().canonicalize()?]),
         on_denied: OnDenied::Error,
         owner: false,
     });
-    for method in ["models.inspect", "models.load", "models.remove"] {
+    for method in ["models.inspect", "models.load", "models.delete"] {
         let request = serde_json::to_vec(
             &json!({"jsonrpc":"2.0","id":1,"method":method,"params":{"model":gguf.id}}),
         )?;
@@ -219,7 +219,7 @@ async fn test_models_registry_inspect_remove_validation_and_retired_routes() -> 
         assert_eq!(reply["error"]["data"]["needs"], "roots");
         assert!(Path::new(&gguf.local_dir).exists());
     }
-    let removed = support::cep(&router, "models.remove", json!({"model":gguf.id}))
+    let removed = support::cep(&router, "models.delete", json!({"model":gguf.id}))
         .await?
         .map_err(|e| anyhow!(e))?;
     assert_eq!(removed["model"], gguf.id);

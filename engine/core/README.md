@@ -36,7 +36,7 @@ graph TD
 |---|---|
 | [`env.rs`](src/env.rs) | Dynamic root discovery (Dev, Portable, Installed). Zero hardcoded paths. `default_workspace_dir` is `<home>/workspace`, the open folder before a client opens a project: empty, so file tools never see the session token, config or memory beside it. With no project open, what the agent remembers goes to its `.agents/memory/`. `is_unchosen_workspace` tells that folder and the home from a project (tested by `the_default_workspace_and_the_home_are_not_projects`). |
 | [`embeddings.rs`](src/embeddings.rs) | `EmbeddingSettings` (`embeddings` in `settings.json`): sources on/off and per-source model, chunking, queue mode and limits with small-machine values (`pace`), device, encoding, project files, search. `merged_with` merges a partial update (nested objects too) and `check` refuses bad values. Test: `defaults_are_safe_and_patches_merge_and_are_checked` |
-| [`serving.rs`](src/serving.rs) | `ServingSettings` (`serving`: `max_queued` 64, `per_org_max_queued` 16, `queue_timeout_seconds` 60, read by `api/src/handlers/chat/admission.rs`; `slots` 1 and `ctx_per_slot` 0, read when a model loads: llama.cpp `n_seq_max` and the context, `context_tokens`), `AuthSettings` (`auth`: `max_api_keys` 5, `oidc` issuer / audience / role_claim / jwks_cache_seconds 3600, read by `tokens.rs` and `api/src/auth_oidc.rs`; an OIDC issuer is https, or http on 127.0.0.1 / localhost) and `OpsSettings` (`ops`: `metrics_enabled` false, `usage_max_days` 366, `backup_dir`); `merged_with` for partial updates. Test: `serving_and_auth_patches_are_checked` |
+| [`serving.rs`](src/serving.rs) | `ServingSettings` (`serving`: `max_queued` 64, `per_org_max_queued` 16, `queue_timeout_seconds` 60, read by `api/src/handlers/chat/admission.rs`; `slots` 1 and `ctx_per_slot` 0, read when a model loads: llama.cpp `n_seq_max` and the context, `context_tokens`), `AuthSettings` (`auth`: `max_api_keys` 5, `oidc` issuer / audience / role_claim / jwks_cache_seconds 3600, read by `tokens.rs` and `api/src/auth_oidc.rs`; an OIDC issuer is https, or http on 127.0.0.1 / localhost; `key_storage` plain, `app_access` true, `rate_limit` off with `limits` [60 per 60 s] and `failed_auth_per_minute` 20, `access_log` denials, `alert_bad_keys_per_minute` 10, `alert_expiry_days` 7, read by `api/src/auth_guard.rs`; every default keeps the behaviour from before) and `OpsSettings` (`ops`: `metrics_enabled` false, `usage_max_days` 366, `backup_dir`); `merged_with` for partial updates. Test: `serving_and_auth_patches_are_checked` |
 | [`settings.rs`](src/settings.rs) | In-memory cached active user settings. Eliminates repeated disk reads. Also the thinking budget rule (`ThinkingBudget::limit`): Low / Medium / High are shares of the room (`ThinkingPresets`); Auto is a ceiling of `AUTO_THINK_SECONDS` (180 s) at the model's measured decode speed, at least `AUTO_THINK_FLOOR` (1,024) and at most High's share, never Max. Why: llama.cpp, Gemini (`thinkingBudget: -1`) and Claude (adaptive thinking) let the model decide how long to think and only cap it; an engine cannot judge a question's difficulty without running a model, but it can stop a slow machine from thinking for an hour. Named levels also get a grace (`ThinkingLimit.grace`: a quarter of the budget, at most `THINK_GRACE_MAX` 500, inside the room) so thinking can close at a line end; a number and Max get none. Tests: `settings_tests.rs` (`thinking_budget_names_numbers_and_auto`). `OptimizationControl.expert_prefetch` (auto / on / off, default Auto) switches the llama.cpp fork's MoE expert prefetch; it is part of `load_fingerprint` because it is applied when the model loads, and an older `settings.json` without it loads as Auto (`expert_prefetch_defaults_to_auto_and_is_a_load_setting`). The decision is in `engine/plan` (`expert_prefetch.rs`). |
 | [`units.rs`](src/units.rs) | Strict `GiB`, `MiB`, `bytes` conversion functions. |
 | [`contracts.rs`](src/contracts.rs) | Standard engine interfaces implemented by `llama` and `onnx`; shared finite L2 embedding normalization rejects empty, zero and non-finite output, and `InvalidEmbeddingInput` distinguishes input rejection from native failure. |
@@ -44,7 +44,8 @@ graph TD
 | [`chat.rs`](src/chat.rs) | One message/envelope definition for text and typed content; generation settings survive content preparation. `ChatEnvelope.stop` carries the request's `stop` strings to the runtime (empty = none); `ChatEnvelope.logit_bias` carries OpenAI `logit_bias` as checked (token id, bias) pairs, written as `[[id, bias], ...]` and left out when empty. Existing token estimates/history trimming remain text-only. |
 | [`media_limits.rs`](src/media_limits.rs) | Single definition of media byte ceilings, errors and default resource guards. |
 | [`processing.rs`](src/processing.rs) | Optional request-scoped backend/transport-neutral stage observations, real work counts, cancellation and source-to-prepared attachment identity. Retains a terminal snapshot for bounded transports; does not infer percentages. |
-| [`prompts.rs`](src/prompts.rs) | Managed prompts: every instruction the Engine itself sends to a model has an id and a default file in [`prompts/`](prompts/) (embedded at build time). `<CLUAIZ_HOME>/prompts/<id>.md` replaces one; replaced texts are kept in `prompts/history/<id>/` (last 20). `{{variable}}` is filled for the variables a prompt declares. CEP: `prompts.*`. |
+| [`prompts.rs`](src/prompts.rs) | Managed prompts: every instruction the Engine itself sends to a model has an id and a default file in [`prompts/`](prompts/) (embedded at build time). `<CLUAIZ_HOME>/prompts/<id>.md` replaces one; replaced texts are kept in `prompts/history/<id>/` (last 20). `Store::native_records` and `Store::merge_native` read and write these files for `storage.copy`, bypassing the record store. `{{variable}}` is filled for the variables a prompt declares. CEP: `prompts.*`. |
+| [`prompt_overrides.rs`](src/prompt_overrides.rs) | Callback contract and bounded stored record validation; included by prompts.rs so core has no agents/database dependency. `prompt_override_tests.rs` covers callback precedence, write/history/reset and failures. |
 | [`providers.rs`](src/providers.rs) | `config/providers.json`: `Providers`, `Provider`, `ProviderModel`, `Compat`, `Target` (`<provider>/<model>`), `DEFAULT_CONTEXT` (32,768). A key comes from the environment variable in `api_key_env` (also read from `config/.env`), or `api_key` in the file; `redact` takes a key out of any message. The calls themselves are in `api/src/providers/`. |
 | [`tool_calls.rs`](src/tool_calls.rs) | The one form of a tool call the Engine keeps in conversations and ledgers: a `<tool_call>` block with `{"name", "arguments"}` JSON (`OPEN`, `CLOSE`, `Call`). Builds the inline tool block for models without native tools (`tools_block`, `inline_tools`), converts calls to and from OpenAI messages for models whose template renders tools, and carries what a provider sent with a call (`PROVIDER_DATA`, such as Gemini's thought signature). |
 | [`grammar.rs`](src/grammar.rs) | GBNF text helpers for "a tool call OR JSON matching the response schema": `rule_names`, `prefix_rules`, `triggers_allow_merge` and `answer_or_tool_call`, which joins llama.cpp's strict schema grammar and its lazy tool-call grammar (the tool rules prefixed `call-`, the schema's `response-format` rule given the call root as a second alternative). Names follow llama-grammar.cpp (`is_word_char`: letters, digits, `-`); strings, classes, tokens, counts and comments are copied unchanged. Pure text, no llama.cpp. Used by the opt-in `CLUAIZ_JSON_TOOLS_GRAMMAR` path in `engine/llama` (not yet measured). Tests: `cargo test -p cluaiz-core --lib -- grammar::tests` (not run yet). |
@@ -77,6 +78,37 @@ graph TD
 
 ## Tests
 
+Prompt storage has an `OverrideStore` callback registered with `set_override_store`;
+core does not depend on agents or a database crate. `Store::get_checked` returns
+primary read errors. A database with no override selects the embedded default,
+never a stale local override. Native selection retains handwritten files and the
+existing modification-time cache. Rendering keeps its existing logged default
+on read failure. The callback record carries optional current text and replaced
+texts together. Set/reset hold one operation lock across reading, archiving,
+native writes and saving the callback record. Database-selected history comes
+from that record, including texts replaced in another home. Reset clears current
+text but retains history; at most 20 replacements remain. Native files are still
+written. A callback save error is returned after the native write, so callers
+must treat it as a partial write, not a transaction. Read failure happens before
+changing the native override. Strict list/get/history preserve primary errors.
+
+On 2026-12-09, `cargo test --release -p cluaiz-core` passed 72 tests (0.08s),
+including six managed-prompt tests. `cargo build -p cmd` passed in 2m46s.
+`cargo clippy -p cluaiz-core -- -D warnings` stops at the unchanged
+`units.rs:39` manual-is-multiple-of lint. See the prompt read-hook case in
+[the storage benchmark](../../test/benchmarks/memory-and-storage.md).
+
+The write/history follow-up passed `cargo test --release -p cluaiz-core`:
+75 passed, 0 failed (0.27s); `cargo build -p cmd` passed in2m07s. Tests include
+primary history across replacements/reset, the20-entry cap, read failures before
+native mutation and callback save errors after native mutation. Literal Markdown
+front matter is preserved using the same outer file wrapper as normal writes.
+Its regression failed before the wrapper fix and passed in the final suite.
+
+After adding shared stored-record validation, the final release core suite passed
+76 tests, failed0 (0.83s), including boundary checks against the same prompt and
+history limits used by writes. Agents supplies the registered record adapter.
+
 `cargo test -p cluaiz-core` on 2026-11-22 (Windows 11): 59 passed (settings, thinking budget, managed prompts,
 media buffers, tool-call form, providers).
 
@@ -89,4 +121,6 @@ media buffers, tool-call form, providers).
 
 ## Pending
 
-None found in this crate on 2026-11-21.
+| Item | Why it matters | Needs |
+|---|---|---|
+| Native prompt history parity when copying stores | Preserve all text and history on an explicit store copy | Database parity storage.copy work |

@@ -109,7 +109,7 @@ impl Discovery {
         let methods: Vec<&Value> = self
             .entries
             .iter()
-            .filter(|e| principal.allow(e.scope, e.owner_only).is_ok())
+            .filter(|e| principal.allow(e.scope, e.owner_only).is_ok() && principal.groups.as_ref().is_none_or(|g| g.contains(&e.group)))
             .filter(|e| group.is_none_or(|g| e.group == g))
             .map(|e| &e.doc)
             .collect();

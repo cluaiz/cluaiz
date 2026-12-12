@@ -23,11 +23,93 @@ a separate layer, not part of the Engine and not part of the API. The user docs 
    `CepEngine::invoke` as the principal `automation:<name>`, so scopes, folder roots, approvals and the
    audit log are the Engine's own. `ask` steps go through the chat pipeline. There is no other way
    in.
+
 3. **`core` has no Engine code**, so its tests run without a model or a server
    (`cargo test --release -p cluaiz-automation`).
 4. **The format is described once**: `core/src/format/tables.rs`. The checker, the JSON Schema of
    `automations.schema` and the step list all read it. Operators are described once in
    `core/src/expr/mod.rs` (`OPS`).
+
+Creating an automation session reads the owner's working organisation from the
+configured directory primary. A directory error is returned to the run caller.
+
+The existing `RunStore` also exposes project record list/put/delete hooks. Its
+standalone folder implementation selects native files; `SessionRuns` forwards
+`automation` and `automation_run` through the Engine's existing record primary,
+replicas and outbox. Project ids reuse workspace scope resolution, and reads
+filter the owner's working organisation; keys include that organisation below
+the project id so another organisation cannot overwrite or delete hidden rows.
+This hook does not create another Backend or queue. Native-file owners remain
+responsible for their file writes.
+
+Automation definitions and settings now read that primary before their native
+copies. File saves, format replacement, delete and settings changes hold one
+process-local operation lock. Definitions retain their JSON/YAML text, including
+comments; a database-backed file has no invented modification timestamp. CEP and
+direct tool calls return storage errors; trigger listeners report storage errors.
+The existing tool-list extension returns a list only, so an unavailable source
+is logged and omitted from that list.
+Save holds the guard across overwrite/permission checks and both definition and
+settings writes. Enable/disable hold it across the whole settings read/modify/write;
+delete holds it through removal and state forget. Internal helpers do not lock again,
+and async trigger restarts happen after the guard is released.
+
+Run 125: the host suite passed 3 tests; core suites passed 73, 1, 6, 20 and 20;
+live CEP on isolated port 8011 passed 7 checks with files and SQLite primaries. These counts overlap. Setup, limits and rerun commands are recorded in
+[memory and storage](../test/benchmarks/memory-and-storage.md#run-125-2026-12-09-automation-definitions-and-run-state).
+
+Settings and saved state share validated state-file keys and atomic native
+replacement. They read the configured record primary before native files; corrupt
+JSON and I/O errors are returned. State forget deletes record replicas too when
+files are primary. Core unit tests passed 73 (run 125).
+
+Previous values and idempotency outputs use those state helpers under the
+complete-operation lock. Failed reads stop main-step execution through normal
+run finalization; task replies and saved records retain secret masking. Successful
+work followed by a failed state write returns a failure, with the work already
+performed. The 20-test power suite checks the failure and masking path (run 125).
+
+Trigger counters, schedule cursors, poll baselines and dedupe keys use the same
+primary and lock. Clock state failures remain visible and retry after 30 seconds;
+poll baseline and clearing its old error share one write. A run already launched
+is still reported as started if its later counter write fails; the error is logged
+so a client does not retry an already started run. Cross-home trigger state is
+covered by the 3-test host suite; the live clock recovery check is in run 125.
+
+Journal reads, run discovery, reopen and retention return storage errors through
+their existing callers. A missing folder can be empty, but corrupt run JSON and
+unreadable events fail rather than becoming an empty journal. Existing resume
+assertions retain their checks and unwrap the new storage Result. The full core
+suites passed 73 + 1 + 6 + 20 + 20 (run 125).
+
+Run headers and events keep their existing session EventStore representation.
+Discovery lists configured primaries and filters org and current routing, instead
+of enumerating local folders. Run routes use the resolved project ID even when
+an existing parent header omits it. Registered database projects also participate
+in trigger discovery. Two homes with a project primary different from the default
+passed run read/update/event read/delete in the host suite (3 passed, run 125).
+
+Registered projects use their stable project ID for automation state, run session
+identity, concurrency and listener keys. Public project values remain folder
+paths. Store captures the ID once; native operations resolve the current physical
+folder under the existing project lock. Shared state I/O normalizes path and ID
+callers at the same boundary. The lock is released before asynchronous work.
+An unregistered workspace keeps its path identity.
+
+Run session headers already carry project_id. The internal RunRecord identity is
+restored from that header and preserved through secret masking without adding a
+public result field. A renamed record rebases its project and module folder
+together. Unlink leaves completed run history discoverable. Event self-checks use
+the saved run identity instead of resolving a vanished launch path.
+
+Run 125 A0: host tests passed 3/3 in 4.33 seconds, including a Store retained over
+rename, module-folder rebasing and history after unlink. A live default-workspace
+run and files/SQLite rename cases passed. Each rename case waits during a real
+run and checks eight conditions: completion, enabled definition, previous values,
+current-project history, self-event suppression, a second automation's event
+runs, and absence of the old folder before and after completion. Final combined live suite passed10 cases; final build
+passed in 1m57s. Release core passed73+1+6+20+20, host3/3 (7.36s);
+full release memory passed86,0 failed,1 existing ignored (4.85s). Exact commands and limits remain in the benchmark record.
 
 ## `core/src`
 
@@ -132,7 +214,7 @@ build, port 8011, `e2e_automations.py`): saved into `<project>/.agents/automatio
 `~/.cluaiz/flows` made, `flows.list` answers "method not found", a run succeeded with its output and
 is the session `auto_<key>_hello/runs/<run_id>` (`session.json`, `events.jsonl`, `files/`, kind `run`,
 parent the automation's session), its events read with `sessions.events`; a run in a 60 s `wait`
-went on after the server was stopped and started again (`attempt` 1, succeeded); `automations.remove`
+went on after the server was stopped and started again (`attempt` 1, succeeded); `automations.delete`
 removed its one finished run; a `startup` automation saved in a second project fired after the
 restart while the first project was current. 17 checks, 0 failed. `cargo test -p cluaiz-automation`: 71 + 1 + 6 +
 19 + 20 passed.
@@ -160,4 +242,6 @@ The "Not built yet" list above is the Pending list of this layer, and:
 
 | Item | Seen | Next step |
 |---|---|---|
+| Restart followed by executing an actual code module after project rename | Source rebasing and retained-Store tests cover its paths; no live module execution | Run a module fixture through restart |
+| Cross-store partial writes | Primary or step side effects can precede a later error | Keep errors visible; no cross-store transaction claim |
 | A chat that calls an automation whose `ask` step loads the chat model with other settings gets "Model/configuration changed before execution; retry" on its next step | live, 2026-11-21: "Please write the weekly report" with an automation `weekly-report` (one `ask` step) | the automation's `ask` should run with the chat's loaded settings, or the chat should reload instead of failing |

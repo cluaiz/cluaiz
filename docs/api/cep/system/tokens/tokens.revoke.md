@@ -4,7 +4,7 @@ transport: "POST /v1/cep"
 category: "system"
 category_title: "System & Infrastructure"
 group: "tokens"
-summary: "Removes an API key (by position, name, key or masked key); with none left, API authentication turns off (as before)"
+summary: "Removes an API key (by position, name, key or hint) without changing whether authentication is required"
 scope: "admin"
 execution: "sync"
 mcp: false
@@ -20,7 +20,7 @@ params:
   - name: "token"
     type: "string | null"
     req: false
-    desc: "The key itself, its name, or its masked form (at least 4 visible trailing characters)"
+    desc: "The key's name, the key itself, or its hint (at least 4 visible trailing characters)"
     example: null
 request_payload: |
   {
@@ -36,8 +36,9 @@ response: |
     "id": 1,
     "jsonrpc": "2.0",
     "result": {
-      "api_auth_required": false,
-      "revoked_token": "sk-cluaiz-1f0c…",
+      "api_auth_required": true,
+      "key_storage": "hash",
+      "revoked": "ci-bot",
       "tokens": []
     }
   }
@@ -55,143 +56,92 @@ errors:
 
 # tokens.revoke
 
-Remove one API key by its current one-based position, its name, the key, or its masked form. Only the owner may call it. Removing the final configured key also disables api_auth.required to avoid locking clients out.
+Removes one API key, chosen by `index` (its position in `tokens.list`, from 1), or by `token`: its name, the key itself, or its hint (`sk-cluaiz-…9a1f` or `sk-****9a1f`, at least 4 visible trailing characters). A hint that matches two keys is refused. Only the owner may call it. The reply has `revoked` (the key's name, never the key) and the remaining list. Removing the last key leaves `api_auth.required` as it was; with authentication required and no key left, clients are refused until a new key is created with `tokens.create` or the owner turns authentication off.
+
+## Errors and recovery
+
+| Code / type | Meaning | Recovery |
+|---|---|---|
+| `-32602` / `invalid_params` | Neither `token` nor `index` was sent | Send one |
+| `-32004` / `token_not_found` | No key matches, or the index is out of range | Read `tokens.list` again |
+| `-32010` / `settings_not_saved` | permission.json could not be written | Nothing was removed; retry after fixing the problem |
+
+Related: [`tokens.list`](tokens.list.md), [`tokens.rotate`](tokens.rotate.md).
 
 ## Endpoint, execution and permissions
 
 | Property | Contract |
 |---|---|
-| Wire endpoint | `POST /v1/cep`; logical method `tokens.revoke` |
-| Execution | Synchronous domain result in the JSON-RPC result field |
-| Required scope | `admin`, owner only |
-| MCP facade | Not exposed by the current read-only MCP facade |
-| Side effects | Destructive; review the target before calling |
+| Wire endpoint | `POST /v1/cep`; method `tokens.revoke` |
+| Execution | Synchronous: the result is in the JSON-RPC `result` field |
+| Required scope | `admin`; owner only |
+| MCP | Not offered through MCP |
+| Idempotent | No |
+| Side effects | Deletes data (see Limits) |
 
-Send a Bearer token when API authentication is enabled. Authentication failures are HTTP 401; ordinary CEP method errors are JSON-RPC error objects, normally with HTTP 200. A successful HTTP status alone does not prove the operation succeeded. See [the common CEP contract](../../README.md).
+Send a Bearer token when API authentication is on. Authentication failures are HTTP 401; method errors are JSON-RPC error objects, normally with HTTP 200, so check for `error` in the reply. See [the common CEP contract](../../README.md).
 
 ## How it works
 
-1. Choose index when supplied, otherwise the trimmed token selector
-2. Remove the matching key from cloned permission state
-3. If none remain, disable API-key authentication, save and publish the new state
+1. Take `index` (position in `tokens.list`, from 1) or `token` (name, key or hint); neither is `invalid_params`
+2. Find the key; no match is `token_not_found`, a hint that matches two keys is refused
+3. Remove it and save `permission.json`
+4. Return the removed key's name and the keys left
 
 ```mermaid
 flowchart TD
-    C["Client request"] --> A["Authentication, principal and typed params"]
-    A --> P0["Choose index when supplied, otherwise the trimmed token selector"]
-    P0 --> P1["Remove the matching key from cloned permission state"]
-    P1 --> P2["If none remain, disable API-key authentication, save and publish the new state"]
-    P2 --> R["JSON-RPC result or explicit error"]
+    C["Client request"] --> A["Authentication, scope and typed params"]
+    A --> P0["Take index (position in tokens.list, from 1) or token (name, key …"]
+    P0 --> P1["Find the key; no match is token_not_found, a hint that matches two …"]
+    P1 --> P2["Remove it and save permission.json"]
+    P2 --> P3["Return the removed key's name and the keys left"]
+    P3 --> R["JSON-RPC result or error"]
 ```
 
 ## Parameters, defaults and value effects
 
 | Parameter | Type | Required | Meaning, default and constraints |
 |---|---|---|---|
-| `index` | integer \| null | No | Or its position in `tokens.list`, from 1 Optional one-based position from the current tokens.list; takes precedence if token is also supplied. |
-| `token` | string \| null | No | The key itself, or its masked form (at least 4 visible trailing characters) Optional raw/masked selector supported by ApiAuth; masked form needs at least four visible trailing characters. Required when index is omitted. |
+| `index` | integer \| null | No | Or its position in `tokens.list`, from 1 |
+| `token` | string \| null | No | The key's name, the key itself, or its hint (at least 4 visible trailing characters) |
 
-Unknown top-level method parameters are rejected. `params._meta` is protocol metadata, not a domain option; approval retries must preserve the same method and domain parameters. Where a parameter is optional, omission follows the method-specific rules above rather than implying a universal zero or empty-string default.
+Unknown parameters are refused (`-32602`). A parameter left out takes the default named in its row; without a named default it does not apply to the call.
 
 ## Request examples
 
-Examples describe contracts, not measured execution. Replace IDs, paths and installed-package names with real values from your Engine. Do not execute write/delete/process examples against valuable data merely to read the documentation.
-
-### 1. Basic request
-
-This request uses the documented selection. Read the result semantics below before acting on it.
+Replace ids and paths with values from your Engine.
 
 ```json
 {
-  "jsonrpc": "2.0",
   "id": 1,
+  "jsonrpc": "2.0",
   "method": "tokens.revoke",
   "params": {
     "index": 1
-  }
-}
-```
-
-### 2. Revoke a current list position
-
-Refresh tokens.list first and intentionally select the key; no index0 exists.
-
-```json
-{
-  "jsonrpc": "2.0",
-  "id": 2,
-  "method": "tokens.revoke",
-  "params": {
-    "index": 1
-  }
-}
-```
-
-### 3. Use a masked selector
-
-Illustrative mask only. Use the actual supported masked representation with enough matching trailing characters.
-
-```json
-{
-  "jsonrpc": "2.0",
-  "id": 3,
-  "method": "tokens.revoke",
-  "params": {
-    "token": "sk-cluaiz-****abcd"
   }
 }
 ```
 
 ## Response and field meanings
 
-revoked_token identifies the removed key, tokens is the remaining inventory, api_auth_required is the post-save toggle. Treat the response as sensitive. A stale index can identify a different key after other changes: prefer a deliberate current selector.
-
-The following response is an illustrative shape. IDs, byte counts, timings and array contents depend on the actual request and machine; shortened nested objects are not a second schema or a measured result.
+The result holds what the last step of How it works returns. The example shows the shape; ids, counts and times depend on your Engine.
 
 ```json
 {
   "id": 1,
   "jsonrpc": "2.0",
   "result": {
-    "api_auth_required": false,
-    "revoked_token": "sk-cluaiz-1f0c…",
+    "api_auth_required": true,
+    "key_storage": "hash",
+    "revoked": "ci-bot",
     "tokens": []
   }
 }
 ```
 
-## Errors and recovery
-
-| Code / boundary | Meaning | Recovery |
-|---|---|---|
-| HTTP 401 | Missing/invalid token while authentication is enabled | Supply the configured token; a CEP params change cannot repair authentication |
-| `-32602` / typed params | Missing required fields, wrong JSON types or unknown fields | Correct the request against this page; do not retry the same invalid payload |
-| `-32002` / principal | Required scope/owner/root authorization is absent | Inspect `error.data.needs`; use an authorized caller or permitted target |
-| `-32602` / `invalid_params` | Neither `token` nor `index` was sent | Correct the option/value combination; install required assets where relevant |
-| `-32004` / `token_not_found` | No key matches `token`, or `index` is out of range | Refresh the relevant inventory/IDs and check whether the resource expired |
-| `-32010` / `settings_not_saved` | permission.json could not be written | Read the error message, correct the backend/filesystem/configuration condition, then retry deliberately |
-
-### Invalid-field example
-
-This is deliberately invalid. The extra field must be removed; it is not an alternate feature toggle.
-
-```text
-{
-  "jsonrpc": "2.0",
-  "id": 90,
-  "method": "tokens.revoke",
-  "params": {
-    "index": 1,
-    "__unknown_option": true
-  }
-}
-```
-
-The error envelope is `{"jsonrpc":"2.0","id":90,"error":{"code":-32602,"message":"...","data":{"type":"invalid_params", "errors":[...]}}}`. Exact message and field diagnostics are generated by typed deserialization; callers should use codes and structured data, not match a sentence.
-
 ## cURL
 
-Save one valid request above as `request.json`:
+Save the request above as `request.json`:
 
 ```bash
 curl --fail-with-body http://127.0.0.1:8000/v1/cep \
@@ -202,12 +152,8 @@ curl --fail-with-body http://127.0.0.1:8000/v1/cep \
 
 ## Python
 
-Install `requests` in your client environment. This executes the basic request; edit `params` for a different valid case.
-
 ```python
-import json
-import os
-import requests
+import json, os, requests
 
 payload = json.loads(r'''{
   "id": 1,
@@ -225,13 +171,13 @@ response = requests.post(
 response.raise_for_status()
 reply = response.json()
 if "error" in reply:
-    raise RuntimeError(json.dumps(reply["error"], ensure_ascii=False))
+    raise RuntimeError(json.dumps(reply["error"]))
 print(reply["result"])
 ```
 
 ## JavaScript / Node.js
 
-Use an owner token only in a trusted client. Do not ship it inside a public web page.
+Keep the token in a trusted client, never in a public web page.
 
 ```javascript
 const payload = {
@@ -247,20 +193,19 @@ const response = await fetch("http://127.0.0.1:8000/v1/cep", {
   headers: { "content-type": "application/json", authorization: `Bearer ${process.env.CLUAIZ_TOKEN}` },
   body: JSON.stringify(payload),
 });
-const raw = await response.text();
-if (!response.ok) throw new Error(`HTTP ${response.status}: ${raw}`);
-const reply = JSON.parse(raw);
+const reply = await response.json();
 if (reply.error) throw new Error(JSON.stringify(reply.error));
 console.log(reply.result);
 ```
 
 ## Limits, state and related operations
 
-Admin-only via scope, not offered by MCP. Neither field is invalid_params; a missing match is token_not_found. Revocation does not prove every other credential/session mechanism was erased. Last-key removal changes access policy; do not describe it as leaving authentication on.
+Owner only, not over MCP. The key stops working at once; a request that still sends it gets 401. `api_auth.required` stays as it was, also when no key is left.
 
-- [`tokens.list`](tokens.list.md): use its separate documented contract.
-- [`tokens.create`](tokens.create.md): use its separate documented contract.
-- [`config.get`](../config/config.get.md): use its separate documented contract.
+- [`tokens.create`](tokens.create.md)
+- [`tokens.list`](tokens.list.md)
+- [`tokens.rotate`](tokens.rotate.md)
+- [`tokens.show`](tokens.show.md)
 
 ## Implementation reference
 

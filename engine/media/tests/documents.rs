@@ -119,6 +119,7 @@ async fn test_document_request_prepares_real_text_in_order_and_drops_source() ->
         response_format: None,
         tools: None,
         tool_choice: None,
+        parallel_tool_calls: false,
         stop: Vec::new(),
         logit_bias: Vec::new(),
     };

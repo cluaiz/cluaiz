@@ -19,6 +19,10 @@ extern "C" {
  * input held only notifications. Free the reply with cep_free. */
 char *cep_call(const char *request_json);
 
+/* The CEP version this library speaks (the "cep_version" of system.info). Starts nothing; check it
+ * before the first cep_call. */
+unsigned int cep_version(void);
+
 /* Frees a reply of cep_call. NULL is ignored. Never use the C runtime's free on a reply. */
 void cep_free(char *reply);
 

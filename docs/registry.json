@@ -633,8 +633,8 @@
           },
           {
             "slug": "cep-embeddings-remove-document",
-            "title": "embeddings.remove_document",
-            "file_path": "docs/api/cep/ai-inference/embeddings/embeddings.remove_document.md"
+            "title": "embeddings.retract_document",
+            "file_path": "docs/api/cep/ai-inference/embeddings/embeddings.retract_document.md"
           },
           {
             "slug": "cep-prompts-get",
@@ -763,8 +763,8 @@
           },
           {
             "slug": "cep-tools-remove",
-            "title": "tools.remove",
-            "file_path": "docs/api/cep/agents-tools/tools/tools.remove.md"
+            "title": "tools.uninstall",
+            "file_path": "docs/api/cep/agents-tools/tools/tools.uninstall.md"
           },
           {
             "slug": "cep-tools-set-settings",
@@ -938,8 +938,8 @@
           },
           {
             "slug": "cep-projects-remove",
-            "title": "projects.remove",
-            "file_path": "docs/api/cep/filesystem/projects/projects.remove.md"
+            "title": "projects.unlink",
+            "file_path": "docs/api/cep/filesystem/projects/projects.unlink.md"
           },
           {
             "slug": "cep-projects-set-groups",
@@ -998,8 +998,8 @@
           },
           {
             "slug": "cep-models-remove",
-            "title": "models.remove",
-            "file_path": "docs/api/cep/models/models/models.remove.md"
+            "title": "models.delete",
+            "file_path": "docs/api/cep/models/models/models.delete.md"
           },
           {
             "slug": "cep-models-unload",
@@ -1018,8 +1018,8 @@
           },
           {
             "slug": "cep-providers-remove",
-            "title": "providers.remove",
-            "file_path": "docs/api/cep/models/providers/providers.remove.md"
+            "title": "providers.delete",
+            "file_path": "docs/api/cep/models/providers/providers.delete.md"
           },
           {
             "slug": "cep-providers-set",
@@ -1108,8 +1108,8 @@
           },
           {
             "slug": "cep-storage-remove-store",
-            "title": "storage.remove_store",
-            "file_path": "docs/api/cep/system/storage/storage.remove_store.md"
+            "title": "storage.unset_store",
+            "file_path": "docs/api/cep/system/storage/storage.unset_store.md"
           },
           {
             "slug": "cep-storage-set-rule",
@@ -1160,6 +1160,36 @@
             "slug": "cep-tokens-revoke",
             "title": "tokens.revoke",
             "file_path": "docs/api/cep/system/tokens/tokens.revoke.md"
+          },
+          {
+            "slug": "cep-tokens-rotate",
+            "title": "tokens.rotate",
+            "file_path": "docs/api/cep/system/tokens/tokens.rotate.md"
+          },
+          {
+            "slug": "cep-tokens-show",
+            "title": "tokens.show",
+            "file_path": "docs/api/cep/system/tokens/tokens.show.md"
+          },
+          {
+            "slug": "cep-security-access",
+            "title": "security.access",
+            "file_path": "docs/api/cep/system/security/security.access.md"
+          },
+          {
+            "slug": "cep-security-alerts",
+            "title": "security.alerts",
+            "file_path": "docs/api/cep/system/security/security.alerts.md"
+          },
+          {
+            "slug": "cep-security-alerts-read",
+            "title": "security.alerts_read",
+            "file_path": "docs/api/cep/system/security/security.alerts_read.md"
+          },
+          {
+            "slug": "cep-security-summary",
+            "title": "security.summary",
+            "file_path": "docs/api/cep/system/security/security.summary.md"
           },
           {
             "slug": "cep-tasks-cancel",
@@ -1218,8 +1248,8 @@
           },
           {
             "slug": "cep-orgs-set",
-            "title": "orgs.set",
-            "file_path": "docs/api/cep/system/orgs/orgs.set.md"
+            "title": "orgs.update",
+            "file_path": "docs/api/cep/system/orgs/orgs.update.md"
           },
           {
             "slug": "cep-users-list",
@@ -1384,8 +1414,8 @@
           },
           {
             "slug": "cep-automations-remove",
-            "title": "automations.remove",
-            "file_path": "docs/automation/methods/automations.remove.md"
+            "title": "automations.delete",
+            "file_path": "docs/automation/methods/automations.delete.md"
           },
           {
             "slug": "cep-automations-rerun-from",

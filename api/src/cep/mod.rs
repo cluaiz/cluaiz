@@ -63,5 +63,22 @@ pub fn engine() -> CepEngine {
         "Cluaiz Engine Protocol",
         cluaiz_core::VERSION,
     )
-    .with_audit(Arc::new(cluaiz_security::audit::AuditFile::in_home()))
+    .with_audit(Arc::new(KeyAudit(cluaiz_security::audit::AuditFile::in_home())))
+}
+
+/// The CEP audit file, plus a `scope_denied` line in the access log when an API key's call is refused
+/// for its scopes or groups (the key name and address come from the auth middleware, `http::CLIENT`)
+struct KeyAudit(cluaiz_security::audit::AuditFile);
+
+impl cluaiz_cep::Audit for KeyAudit {
+    fn record(&self, entry: &cluaiz_cep::AuditEntry) {
+        self.0.record(entry);
+        if entry.code == Some(cluaiz_cep::error::FORBIDDEN) {
+            let _ = http::CLIENT.try_with(|(key, ip)| {
+                let settings = cluaiz_core::Settings::current().auth;
+                let client = crate::auth_guard::Client { ip: ip.clone(), loopback: false, user_agent: String::new(), route: entry.method.to_string() };
+                client.log(&settings, key, "scope_denied");
+            });
+        }
+    }
 }

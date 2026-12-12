@@ -1,0 +1,41 @@
+    Blocking waiting for file lock on artifact directory
+warning: use of deprecated method `cc::Tool::env`: use `get_envs` instead
+   --> engine\llama\build.rs:398:26
+    |
+398 |     let inherited = msvc.env().iter().find(|(k, _)| k.eq_ignore_ascii_case("PATH")).map(|(_, v)| v.clone());
+    |                          ^^^
+    |
+    = note: `#[warn(deprecated)]` on by default
+
+warning: `llama-engine` (build script) generated 1 warning
+warning: llama-engine@0.2.0: 🔩 Found local cached llama.cpp at "<profile>\\my\\Cluaiz-workspace\\Cluaiz-Technologies\\cluaiz-keys\\engine\\llama\\llama.cpp"
+warning: llama-engine@0.2.0: 🧿 [Llama-Engine] Industrial CMake Build Complete.
+   Compiling cluaiz-api v0.2.0 (<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\api)
+warning: function `ingest` is never used
+  --> api\tests\support\mod.rs:33:14
+   |
+33 | pub async fn ingest(router: &Router, params: Value) -> Result<std::result::Result<Value, Value>> {
+   |              ^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `cluaiz-api` (test "cep_docs") generated 1 warning
+    Finished `release` profile [optimized] target(s) in 27m 40s
+     Running tests\cep_docs.rs (target\release\deps\cep_docs-095d6f3362585ab1.exe)
+
+running 1 test
+test test_cep_docs_match_the_registry ... FAILED
+
+failures:
+
+---- test_cep_docs_match_the_registry stdout ----
+Error: 1 CEP doc file(s) are stale; run CEP_DOCS_WRITE=1 cargo test --release -p cluaiz-api --test cep_docs
+system\README.md
+
+
+failures:
+    test_cep_docs_match_the_registry
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.73s
+
+error: test failed, to rerun pass `-p cluaiz-api --test cep_docs`

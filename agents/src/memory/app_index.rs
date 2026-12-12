@@ -148,15 +148,17 @@ pub fn catch_up(store: &dyn super::EventStore, session: &str, mut index: AppInde
     }
     let mut newer: Vec<Event> = Vec::new();
     let mut before = None;
-    while index.last_seq < last_seq {
-        let page = store.read_page(session, before, 1000).ok()?;
-        let Some(first) = page.events.first().map(|e| e.seq) else { break };
-        let reached = first <= index.last_seq + 1 || !page.more;
-        newer.splice(0..0, page.events.into_iter().filter(|e| e.seq > index.last_seq));
-        if reached {
-            break;
+    // Pages back from the end until one reaches the events the index already covers
+    if index.last_seq < last_seq {
+        loop {
+            let page = store.read_page(session, before, 1000).ok()?;
+            let Some(first) = page.events.first().map(|e| e.seq) else { break };
+            newer.splice(0..0, page.events.into_iter().filter(|e| e.seq > index.last_seq));
+            if first <= index.last_seq + 1 || !page.more {
+                break;
+            }
+            before = Some(first);
         }
-        before = Some(first);
     }
     index.apply(&newer);
     // A native view can only come back with a log that has no App records, which an index does not cover

@@ -90,19 +90,25 @@ pub fn concurrency(automation: &Value) -> String {
     }
 }
 
+pub(crate) fn project_scope(project: &str) -> String {
+     cluaiz_agents::workspace::project_operation(project).ok().and_then(|operation| operation.id.clone()).unwrap_or_else(|| project.to_string())
+}
+
+fn run_group(project: &str, name: &str) -> String { format!("{}/{name}", project_scope(project)) }
+
 impl Service {
     fn automations(&self) -> std::sync::MutexGuard<'_, HashMap<String, AutomationRuns>> {
         self.automations.lock().unwrap_or_else(|e| e.into_inner())
     }
 
     /// The automations of the current project (the default workspace when none is chosen)
-    pub async fn store(&self) -> Store {
+    pub async fn store(&self) -> std::io::Result<Store> {
         let workspace = self.state.current_workspace_dir.read().await.clone();
         self.store_at(&workspace.display().to_string())
     }
 
     /// The automations of one project folder
-    pub fn store_at(&self, project: &str) -> Store {
+    pub fn store_at(&self, project: &str) -> std::io::Result<Store> {
         Store::new(self.paths.clone(), std::path::Path::new(project))
     }
 
@@ -116,12 +122,12 @@ impl Service {
 
     /// Runs going for an automation, by run id
     pub fn running(&self, project: &str, name: &str) -> Vec<String> {
-        self.automations().get(&format!("{project}/{name}")).map(|f| f.running.iter().map(|(id, _)| id.clone()).collect()).unwrap_or_default()
+        self.automations().get(&run_group(project, name)).map(|f| f.running.iter().map(|(id, _)| id.clone()).collect()).unwrap_or_default()
     }
 
     pub fn cancel_automation(&self, project: &str, name: &str) -> usize {
         let automations = self.automations();
-        let Some(runs) = automations.get(&format!("{project}/{name}")) else { return 0 };
+        let Some(runs) = automations.get(&run_group(project, name)) else { return 0 };
         runs.running.iter().for_each(|(_, cancel)| cancel.store(true, Ordering::Relaxed));
         runs.running.len()
     }
@@ -130,7 +136,7 @@ impl Service {
     /// with the task's view.
     pub fn start(self: &Arc<Self>, runner: Runner, mut created: Created, principal: &str, mode: &str) -> Result<Value, CepError> {
         let record = created.record().clone();
-        let key = format!("{}/{}", record.project, record.automation);
+        let key = format!("{}/{}", record.key().project, record.automation);
         let gate = {
             let mut automations = self.automations();
             let runs = automations.entry(key.clone()).or_insert_with(|| AutomationRuns { gate: Arc::new(Semaphore::new(1)), running: Vec::new(), queued: 0 });
@@ -175,7 +181,7 @@ impl Service {
                     runs.running.retain(|(id, _)| id != &run_id);
                 }
             }
-            journal::prune(&service.paths, &record.automation, KEEP_RUNS, KEEP_DAYS);
+            if let Err(error) = journal::prune(&service.paths, &record.automation, KEEP_RUNS, KEEP_DAYS) { tracing::error!("Automation run retention failed: {error}"); }
             match record.status {
                 RunStatus::Succeeded => cluaiz_cep::events::publish("automation.finished", json!({ "automation": record.automation, "project": record.project, "run_id": record.run_id, "outputs": record.outputs })),
                 RunStatus::Failed => cluaiz_cep::events::publish("automation.failed", json!({ "automation": record.automation, "project": record.project, "run_id": record.run_id, "error": record.error })),
@@ -227,16 +233,17 @@ impl Service {
     pub fn resume_all(self: &Arc<Self>) {
         let service = self.clone();
         tokio::spawn(async move {
-            let unfinished: Vec<_> = journal::list_runs(&service.paths, None).into_iter().filter(|r| !r.status.is_finished()).collect();
+            let runs = match journal::list_runs(&service.paths, None) { Ok(runs) => runs, Err(error) => { tracing::error!("Automation resume list unavailable: {error}"); return; } };
+            let unfinished: Vec<_> = runs.into_iter().filter(|r| !r.status.is_finished()).collect();
             if unfinished.is_empty() {
                 return;
             }
             for run in unfinished {
-                let permissions = service.store_at(&run.project).settings(&run.automation)["permissions"].clone();
-                let automation = journal::run_start(&service.paths, &run).map(|(automation, _)| automation).unwrap_or(json!({}));
+                let permissions = match service.store_at(&run.project).and_then(|store| store.settings(&run.automation)) { Ok(settings) => settings["permissions"].clone(), Err(error) => { tracing::error!("Automation resume settings unavailable: {error}"); continue; } };
+                let automation = match journal::run_start(&service.paths, &run) { Ok(Some((automation, _))) => automation, Ok(None) => continue, Err(error) => { tracing::error!("Automation resume events unavailable: {error}"); continue; } };
                 let catalog = service.snapshot().await;
                 let runner = service.runner(catalog);
-                let Some(created) = runner.reopen(run.clone(), permissions) else { continue };
+                let created = match runner.reopen(run.clone(), permissions) { Ok(Some(created)) => created, Ok(None) => continue, Err(error) => { tracing::error!("Automation reopen failed: {error}"); continue; } };
                 match service.start(runner, created, "owner", &concurrency(&automation)) {
                     Ok(_) => tracing::info!("Automation: run {} of {} goes on after a restart", run.run_id, run.automation),
                     Err(error) => tracing::warn!("Automation: run {} of {} could not go on: {}", run.run_id, run.automation, error.message),

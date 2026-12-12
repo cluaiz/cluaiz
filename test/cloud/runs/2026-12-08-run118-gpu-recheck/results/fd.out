@@ -1,0 +1,23 @@
+{"step": "start (after one warm-up chat)", "fds": 53, "eventfd": 6}
+{"step": "after 50 chat", "errors": 0, "fds": 53, "eventfd": 6}
+{"step": "after 100 chat", "errors": 0, "fds": 53, "eventfd": 6}
+{"step": "after 150 chat", "errors": 0, "fds": 53, "eventfd": 6}
+{"step": "after 200 chat", "errors": 0, "fds": 53, "eventfd": 6}
+{"step": "after 250 chat", "errors": 0, "fds": 53, "eventfd": 6}
+{"step": "after 300 chat", "errors": 0, "fds": 53, "eventfd": 6}
+{"step": "after 350 chat", "errors": 0, "fds": 53, "eventfd": 6}
+{"step": "after 400 chat", "errors": 0, "fds": 53, "eventfd": 6}
+{"step": "after 450 chat", "errors": 0, "fds": 53, "eventfd": 6}
+{"step": "after 500 chat", "errors": 0, "fds": 53, "eventfd": 6}
+{"step": "after 50 tool", "errors": 0, "fds": 53, "eventfd": 6}
+{"step": "after 100 tool", "errors": 0, "fds": 53, "eventfd": 6}
+{"step": "after 150 tool", "errors": 0, "fds": 53, "eventfd": 6}
+{"step": "after 200 tool", "errors": 0, "fds": 53, "eventfd": 6}
+{"step": "after 250 tool", "errors": 0, "fds": 53, "eventfd": 6}
+{"step": "after 300 tool", "errors": 0, "fds": 53, "eventfd": 6}
+{"step": "after 350 tool", "errors": 0, "fds": 53, "eventfd": 6}
+{"step": "after 400 tool", "errors": 0, "fds": 53, "eventfd": 6}
+{"step": "after 450 tool", "errors": 0, "fds": 53, "eventfd": 6}
+{"step": "after 500 tool", "errors": 0, "fds": 53, "eventfd": 6}
+PASS eventfd 6 -> 6 (max 6), fds 53 -> 53, errors 0
+Too many open files lines: 0

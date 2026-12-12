@@ -1,0 +1,74 @@
+{
+  "date": "2026-12-10",
+  "run_started": "2026-12-09",
+  "source_base": "d1e9547452c6dd9a52729ec6d0750dbcd2fa3e52",
+  "source_uncommitted": true,
+  "status": "REJECTED",
+  "reason": "Whole-crate gate failed twice; owner2x stop rule. No9g source commit.",
+  "case": "Native project snapshot/import; scoped source and own fixtures pass, whole acceptance fails",
+  "setup_reference": "setup.json",
+  "results": {
+    "native-projects-focused.txt": {
+      "result": "ok",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "seconds": 0.4
+    },
+    "native-projects-memory-release.txt": {
+      "result": "ok",
+      "passed": 100,
+      "failed": 0,
+      "ignored": 1,
+      "seconds": 5.14
+    },
+    "native-projects-sandbox-recheck.txt": {
+      "result": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "seconds": 0.0
+    },
+    "native-projects-timeout-recheck.txt": {
+      "result": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "seconds": 1.58
+    },
+    "native-projects-whole-crate-release-recheck.txt": {
+      "result": "FAILED",
+      "passed": 282,
+      "failed": 2,
+      "ignored": 3,
+      "seconds": 31.0
+    },
+    "native-projects-whole-crate-release.txt": {
+      "result": "FAILED",
+      "passed": 282,
+      "failed": 2,
+      "ignored": 3,
+      "seconds": 19.95
+    }
+  },
+  "build_command": "cargo build -p cmd",
+  "build_seconds": 227,
+  "source_sha256": {
+    "agents/src/workspace/projects.rs": "fb35c2009ae63cc9c38597913e4b082141b17fe08203bca378cb47460e5eee40",
+    "agents/src/workspace/test_projects_copy.rs": "0b4c8101cdef1071e1f7500524632defd5d60c15667ada08f5ebdd15ca8aefe1"
+  },
+  "cli_debug_binary_sha256": "ddcf70375fd08e37540a060ef568bd4ad5e41c775677d49d74a79d7d38ab05ce",
+  "isolated_home": true,
+  "first_full_home_existed_after_run": false,
+  "recheck_home_created_before_test": true,
+  "test_parallelism_and_deadlines_changed": false,
+  "integration_and_doctests_reached": false,
+  "models": false,
+  "remote_databases": false,
+  "provider_keys": false,
+  "not_fixed": [
+    "SQLtwo-writerUNIQUEseq failure",
+    "Terminal timeout empty output under full suite"
+  ],
+  "no_push": true
+}

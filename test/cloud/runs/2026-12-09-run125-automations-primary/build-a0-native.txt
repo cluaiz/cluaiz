@@ -1,0 +1,23 @@
+warning: use of deprecated method `cc::Tool::env`: use `get_envs` instead
+   --> engine\llama\build.rs:398:26
+    |
+398 |     let inherited = msvc.env().iter().find(|(k, _)| k.eq_ignore_ascii_case("PATH")).map(|(_, v)| v.clone());
+    |                          ^^^
+    |
+    = note: `#[warn(deprecated)]` on by default
+
+warning: `llama-engine` (build script) generated 1 warning
+warning: llama-engine@0.2.0: 🔩 Found local cached llama.cpp at "<profile>\\my\\Cluaiz-workspace\\Cluaiz-Technologies\\cluaiz-keys\\engine\\llama\\llama.cpp"
+warning: llama-engine@0.2.0: 🧿 [Llama-Engine] Industrial CMake Build Complete.
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\target\debug\incremental\cluaiz_automation-09tk2g4qxa4i8\s-howntp0avd-1g5fz3c-working`
+
+warning: `cluaiz-automation` (lib) generated 1 warning
+   Compiling cluaiz-automation-host v0.2.0 (<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\automation\host)
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\target\debug\incremental\cluaiz_automation_host-0j6gaopu0xcr4\s-howpk1aypo-10xiuxk-working`
+
+warning: `cluaiz-automation-host` (lib) generated 1 warning
+   Compiling cmd v0.2.0 (<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\cmd)
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\target\debug\incremental\cluaiz-32e4kcumd62k2\s-howpk8ln7x-191krpo-working`
+
+warning: `cmd` (bin "cluaiz") generated 1 warning
+    Finished `dev` profile [unoptimized] target(s) in 56.82s

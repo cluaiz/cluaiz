@@ -1,0 +1,18 @@
+== switch_s8 10:27:00
+{"step": "after", "registry_same": true, "leftovers": [], "user_requests": 726, "user_failed": 0, "user_429": 0, "user_500": 0, "user_other_err": 0, "user_fail_examples": []}
+PASS switch requests ok 20/20, 'general.architecture' errors 0, user requests 726/726 ok (429=0, 500=0, other=0), registry same True, leftovers 0
+server log: 0 general.architecture lines, 0 'could not be read' lines, 0 'No model loaded in EngineHost' lines
+check119 exit 0
+STEP_DONE switch 8 10:29:24
+== switch_s1 10:29:24
+{"step": "after", "registry_same": true, "leftovers": [], "user_requests": 588, "user_failed": 0, "user_429": 0, "user_500": 0, "user_other_err": 0, "user_fail_examples": []}
+PASS switch requests ok 20/20, 'general.architecture' errors 0, user requests 588/588 ok (429=0, 500=0, other=0), registry same True, leftovers 0
+server log: 0 general.architecture lines, 0 'could not be read' lines, 0 'No model loaded in EngineHost' lines
+check119 exit 0
+STEP_DONE switch 1 10:30:53
+== ladder_smoke 10:30:53
+{"level": 1, "rounds": 2, "total_tps": 298.25, "user_tps_p50": 309.5, "ttft_p50_s": 0.013999999999999999, "ttft_p95_s": 0.013999999999999999, "errors": 0, "requests": 2}
+{"level": 8, "rounds": 2, "total_tps": 433.55, "user_tps_p50": 71.6, "ttft_p50_s": 0.09, "ttft_p95_s": 0.10300000000000001, "errors": 0, "requests": 16}
+server log: 38 [Batch] lines
+STEP_DONE ladder_smoke  10:31:06
+PIPELINE_DONE 10:31:06

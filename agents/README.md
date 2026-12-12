@@ -27,6 +27,12 @@ what was wrong and answers again, at most `MOST_CORRECTIONS` (2) times in a row 
 that repeats an earlier one with the same arguments is not run again (the earlier result comes back,
 marked as a repeat); the third identical call ends the tool steps (see Decisions).
 
+An answer with several calls (OpenAI `parallel_tool_calls`) runs them in order; the calls the client
+runs itself are collected and end the turn together (`Ended::ClientCall { calls }`, since 2026-12-07;
+before, the first client call ended the turn and the others were lost). Test:
+`parallel_client_functions_all_end_the_turn_together` (`cargo test -p cluaiz-agents --lib turn::`: 18
+passed on Windows 11, 2026-12-07).
+
 ## Modules
 
 Module-by-module detail (files, rules, numbers): [`src/README.md`](src/README.md). Folders with their
@@ -44,6 +50,11 @@ own README:
 `lifecycle/`, `skills/`, `telemetry/` and `workspace/` are covered in `src/README.md`.
 
 ## Tested
+
+The project/database checks passed 25 workspace tests, including same-Engine
+concurrent updates, duplicate creates and rename/read/write races in both files
+and SQLite primary modes. Counts overlap with the memory regression suite. Commands,
+setup and raw-output links are in [memory and storage](../test/benchmarks/memory-and-storage.md#run-124-2026-12-08-projects-and-project-memory).
 
 | Run | Result (2026-11-21, Windows 11) |
 |---|---|
@@ -68,6 +79,7 @@ Live checks through the Engine: tool routing and tool-call format in
 
 | Item | Why it matters | Needs |
 |---|---|---|
+| Separate Engines editing the same project on one database | Last write wins; operation locks apply within one Engine only | No new database version checks in this change |
 | No README in `lifecycle/`, `skills/`, `telemetry/`, `workspace/` | covered only by rows in `src/README.md` | own READMEs if those rows grow |
 | macOS confinement never run on a Mac | see `src/execution/README.md` | a real-Mac run |
 | Repeat guard (reuse on the 2nd identical call, stop on the 3rd) has no live proof yet | only unit tests (`turn::tests`) and a replay of run 77's logged calls; with client `tools` in the request the turn still ends without a final answer (`ApiTurn::prepare_final_answer`), as before | rerun run 77's B setup with Llama 3.2 1B and 3B: loop prompts, steps and the Paris request |

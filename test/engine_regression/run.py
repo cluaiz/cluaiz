@@ -137,8 +137,8 @@ def mode_params(mode, total_layers):
 def llama_bench(exe, gguf, load, prompt_n, gen_n):
     """llama-bench with the placement and settings the engine reported; returns (pp, tg, command)."""
     s = load.get("settings") or {}
-    kv = {"Kv16": "f16", "Kv8": "q8_0", "Kv4": "q4_0"}.get(load.get("cache_type"), "f16")
-    fa = {"On": "1", "Off": "0"}.get(s.get("flash_attn"), "auto")
+    kv = {"kv16": "f16", "kv8": "q8_0", "kv4": "q4_0"}.get(load.get("cache_type"), "f16")
+    fa = {"on": "1", "off": "0"}.get(s.get("flash_attn"), "auto")
     ngl = load.get("n_gpu_layers", 0)
     base = [exe, "-m", str(gguf), "-ngl", str(99 if ngl < 0 else ngl), "-ncmoe", str(load.get("n_cpu_moe", 0)),
             "-ctk", kv, "-ctv", kv, "-fa", fa, "-nopo", "0" if load.get("op_offload", True) else "1",

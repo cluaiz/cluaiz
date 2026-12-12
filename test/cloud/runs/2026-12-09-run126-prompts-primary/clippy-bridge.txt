@@ -1,0 +1,68 @@
+    Checking tokio v1.54.1
+    Checking symphonia-metadata v0.5.5
+    Checking cluaiz-context v0.2.0 (<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\context)
+    Checking symphonia-utils-xiph v0.5.5
+    Checking tempfile v3.27.0
+    Checking md-5 v0.10.6
+    Checking cranelift-codegen v0.123.24
+    Checking tokenizers v0.22.2
+    Checking zip v9.9.0
+    Checking cluaiz-core v0.2.0 (<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\engine\core)
+    Checking lopdf v0.42.0
+    Checking symphonia-format-riff v0.5.5
+    Checking safetensors v0.8.0
+    Checking symphonia-format-ogg v0.5.5
+    Checking symphonia-format-mkv v0.5.5
+    Checking symphonia-format-isomp4 v0.5.5
+    Checking symphonia-codec-vorbis v0.5.5
+    Checking symphonia-bundle-flac v0.5.5
+    Checking symphonia-bundle-mp3 v0.5.5
+    Checking symphonia-codec-adpcm v0.5.5
+    Checking symphonia-codec-aac v0.5.5
+    Checking symphonia-codec-pcm v0.5.5
+    Checking hickory-proto v0.26.4
+    Checking wasmprinter v0.236.1
+    Checking schemars v1.2.3
+   Compiling llama-engine v0.2.0 (<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\engine\llama)
+    Checking bson v2.15.0
+   Compiling onnx-engine v0.2.0 (<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\engine\onnx)
+    Checking ort v2.0.0-rc.15
+    Checking axum-core v0.5.6
+    Checking windows-sys v0.59.0
+    Checking sysinfo v0.33.1
+    Checking symphonia v0.5.5
+    Checking office_oxide v0.1.15
+    Checking wasmtime-environ v36.0.24
+    Checking rfd v0.15.4
+error: use of deprecated method `cc::Tool::env`: use `get_envs` instead
+   --> engine\llama\build.rs:398:26
+    |
+398 |     let inherited = msvc.env().iter().find(|(k, _)| k.eq_ignore_ascii_case("PATH")).map(|(_, v)| v.clone());
+    |                          ^^^
+    |
+    = note: `-D deprecated` implied by `-D warnings`
+    = help: to override `-D warnings` add `#[allow(deprecated)]`
+
+error: this call to `clone` can be replaced with `std::slice::from_ref`
+   --> engine\llama\build.rs:246:36
+    |
+246 |             copy_runtime_libraries(&[dir.clone()], out, is_llvm_built)?;
+    |                                    ^^^^^^^^^^^^^^ help: try: `std::slice::from_ref(dir)`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.94.0/index.html#cloned_ref_to_slice_refs
+    = note: `-D clippy::cloned-ref-to-slice-refs` implied by `-D warnings`
+    = help: to override `-D warnings` add `#[allow(clippy::cloned_ref_to_slice_refs)]`
+
+error: could not compile `llama-engine` (build script) due to 2 previous errors
+warning: build failed, waiting for other jobs to finish...
+error: manual implementation of `.is_multiple_of()`
+  --> engine\core\src\units.rs:39:21
+   |
+39 |         if i > 0 && (digits.len() - i) % 3 == 0 {
+   |                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: replace with: `(digits.len() - i).is_multiple_of(3)`
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.94.0/index.html#manual_is_multiple_of
+   = note: `-D clippy::manual-is-multiple-of` implied by `-D warnings`
+   = help: to override `-D warnings` add `#[allow(clippy::manual_is_multiple_of)]`
+
+error: could not compile `cluaiz-core` (lib) due to 1 previous error

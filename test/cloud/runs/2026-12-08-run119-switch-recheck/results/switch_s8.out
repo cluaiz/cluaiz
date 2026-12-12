@@ -1,0 +1,24 @@
+{"step": "before", "registry": {"bge-small-en-v1.5-gguf-Q4_K_M": {"huggingface_repo": "CompendiumLabs/bge-small-en-v1.5-gguf", "quantization": "Q4_K_M", "files": [["bge-small-en-v1.5-q4_k_m.gguf", true]], "local_dir": "/home/Aryan/r118/home/models/embedding/bge-small-en-v1.5-gguf-Q4_K_M"}, "qwen3-0.6b-gguf-Q4_K_M": {"huggingface_repo": "unsloth/Qwen3-0.6B-GGUF", "quantization": "Q4_K_M", "files": [["Qwen3-0.6B-Q4_K_M.gguf", true]], "local_dir": "/home/Aryan/r118/home/models/chat/qwen3-0.6b-gguf-Q4_K_M"}, "qwen3-1.7b-gguf-Q4_K_M": {"huggingface_repo": "unsloth/Qwen3-1.7B-GGUF", "quantization": "Q4_K_M", "files": [["Qwen3-1.7B-Q4_K_M.gguf", true]], "local_dir": "/home/Aryan/r118/home/models/chat/qwen3-1.7b-gguf-Q4_K_M"}, "qwen3.5-0.8b-gguf-Q4_K_M": {"huggingface_repo": "unsloth/Qwen3.5-0.8B-GGUF", "quantization": "Q4_K_M", "files": [["Qwen3.5-0.8B-Q4_K_M.gguf", true], ["mmproj-F16.gguf", false]], "local_dir": "/home/Aryan/r118/home/models/chat/qwen3.5-0.8b-gguf-Q4_K_M"}, "qwen3.5-2b-mtp-gguf-Q4_K_M": {"huggingface_repo": "unsloth/Qwen3.5-2B-MTP-GGUF", "quantization": "Q4_K_M", "files": [["Qwen3.5-2B-Q4_K_M.gguf", true], ["mmproj-F16.gguf", false]], "local_dir": "/home/Aryan/r118/home/models/chat/qwen3.5-2b-mtp-gguf-Q4_K_M"}, "qwen4-35b-a3b-gguf-UD-IQ2_XXS": {"huggingface_repo": "unsloth/Qwen4-35B-A3B-GGUF", "quantization": "19", "files": [["Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf", true], ["Qwen4-35B-A3B-UD-IQ2_XXS-00002-of-00002.gguf", false]], "local_dir": "/home/Aryan/r118/home/models/chat/qwen4-35b-a3b-gguf-UD-IQ2_XXS"}}}
+{"round": 1, "model": "qwen4-35b-a3b-gguf-UD-IQ2_XXS", "ok": true, "wall_s": 59.56, "http": null, "body": "", "no_arch": false}
+{"round": 1, "model": "qwen3-0.6b-gguf-Q4_K_M", "ok": true, "wall_s": 0.68, "http": null, "body": "", "no_arch": false}
+{"round": 2, "model": "qwen4-35b-a3b-gguf-UD-IQ2_XXS", "ok": true, "wall_s": 4.47, "http": null, "body": "", "no_arch": false}
+{"round": 2, "model": "qwen3-0.6b-gguf-Q4_K_M", "ok": true, "wall_s": 0.61, "http": null, "body": "", "no_arch": false}
+{"round": 3, "model": "qwen4-35b-a3b-gguf-UD-IQ2_XXS", "ok": true, "wall_s": 4.37, "http": null, "body": "", "no_arch": false}
+{"round": 3, "model": "qwen3-0.6b-gguf-Q4_K_M", "ok": true, "wall_s": 0.62, "http": null, "body": "", "no_arch": false}
+{"round": 4, "model": "qwen4-35b-a3b-gguf-UD-IQ2_XXS", "ok": true, "wall_s": 4.27, "http": null, "body": "", "no_arch": false}
+{"round": 4, "model": "qwen3-0.6b-gguf-Q4_K_M", "ok": true, "wall_s": 0.6, "http": null, "body": "", "no_arch": false}
+{"round": 5, "model": "qwen4-35b-a3b-gguf-UD-IQ2_XXS", "ok": true, "wall_s": 4.36, "http": null, "body": "", "no_arch": false}
+{"round": 5, "model": "qwen3-0.6b-gguf-Q4_K_M", "ok": true, "wall_s": 0.63, "http": null, "body": "", "no_arch": false}
+{"round": 6, "model": "qwen4-35b-a3b-gguf-UD-IQ2_XXS", "ok": true, "wall_s": 4.22, "http": null, "body": "", "no_arch": false}
+{"round": 6, "model": "qwen3-0.6b-gguf-Q4_K_M", "ok": true, "wall_s": 0.62, "http": null, "body": "", "no_arch": false}
+{"round": 7, "model": "qwen4-35b-a3b-gguf-UD-IQ2_XXS", "ok": true, "wall_s": 4.34, "http": null, "body": "", "no_arch": false}
+{"round": 7, "model": "qwen3-0.6b-gguf-Q4_K_M", "ok": true, "wall_s": 0.6, "http": null, "body": "", "no_arch": false}
+{"round": 8, "model": "qwen4-35b-a3b-gguf-UD-IQ2_XXS", "ok": true, "wall_s": 4.33, "http": null, "body": "", "no_arch": false}
+{"round": 8, "model": "qwen3-0.6b-gguf-Q4_K_M", "ok": true, "wall_s": 0.6, "http": null, "body": "", "no_arch": false}
+{"round": 9, "model": "qwen4-35b-a3b-gguf-UD-IQ2_XXS", "ok": true, "wall_s": 4.33, "http": null, "body": "", "no_arch": false}
+{"round": 9, "model": "qwen3-0.6b-gguf-Q4_K_M", "ok": true, "wall_s": 0.63, "http": null, "body": "", "no_arch": false}
+{"round": 10, "model": "qwen4-35b-a3b-gguf-UD-IQ2_XXS", "ok": true, "wall_s": 4.13, "http": null, "body": "", "no_arch": false}
+{"round": 10, "model": "qwen3-0.6b-gguf-Q4_K_M", "ok": true, "wall_s": 0.59, "http": null, "body": "", "no_arch": false}
+{"step": "after", "registry_same": true, "leftovers": [], "user_requests": 726, "user_failed": 0, "user_429": 0, "user_500": 0, "user_other_err": 0, "user_fail_examples": []}
+PASS switch requests ok 20/20, 'general.architecture' errors 0, user requests 726/726 ok (429=0, 500=0, other=0), registry same True, leftovers 0
+server log: 0 general.architecture lines, 0 'could not be read' lines, 0 'No model loaded in EngineHost' lines

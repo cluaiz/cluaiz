@@ -1,0 +1,1 @@
+No stub patterns found in: agents/src/memory/notes.rs agents/src/memory/test_notes_copy.rs

@@ -115,6 +115,8 @@ pub struct Compat {
     pub tool_call_ids: IdForm,
     /// An assistant message with calls has `content: ""` instead of null
     pub content_not_null: bool,
+    /// Anthropic wire: mark the stable start of the request with `cache_control`
+    pub prompt_cache: bool,
 }
 
 impl Default for Compat {
@@ -129,6 +131,7 @@ impl Default for Compat {
             reasoning_content_on_calls: false,
             tool_call_ids: IdForm::Any,
             content_not_null: false,
+            prompt_cache: true,
         }
     }
 }
@@ -170,6 +173,9 @@ impl Compat {
         }
         if let Some(on) = set.content_not_null {
             compat.content_not_null = on;
+        }
+        if let Some(on) = set.prompt_cache {
+            compat.prompt_cache = on;
         }
         compat
     }

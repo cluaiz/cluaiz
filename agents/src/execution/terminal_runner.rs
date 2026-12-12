@@ -392,24 +392,54 @@ mod tests {
 
     #[tokio::test(flavor = "multi_thread")]
     async fn a_timeout_also_ends_what_the_command_started() {
+        if !crate::memory::test_home::run("execution::terminal_runner::tests::a_timeout_also_ends_what_the_command_started").expect("isolated timeout home") { return; }
+        // The workspace contains this test's isolated Engine home, so PID probes use the host namespace.
+        let policy = crate::execution::os_sandbox::SandboxPolicy::for_agent(&std::env::temp_dir());
+        let confined = crate::execution::os_sandbox::confine_here("sh", &[], &policy).expect("timeout fixture confinement");
+        assert_eq!(confined.backend, "none", "timeout PID probe requires the host namespace");
         #[cfg(windows)]
-        let command = "echo before; ping -n 60 127.0.0.1";
+        let trace = std::env::temp_dir().join(format!("cluaiz-timeout-trace-{}.txt", uuid::Uuid::new_v4().simple()));
+        #[cfg(windows)]
+        let command = {
+            let path = trace.to_string_lossy().replace('\'', "''");
+            let mark = |stage: &str| format!("[IO.File]::AppendAllText('{path}',[DateTime]::UtcNow.ToString('O') + ' {stage}' + [Environment]::NewLine);");
+            format!("{} $info = [Diagnostics.ProcessStartInfo]::new($env:SystemRoot + '\\System32\\ping.exe', '-n 60 127.0.0.1'); $info.UseShellExecute = $false; $info.CreateNoWindow = $true; $child = [Diagnostics.Process]::Start($info); {} [Console]::WriteLine('before'); [Console]::WriteLine('child:' + $child.Id); [Console]::Out.Flush(); {} $child.WaitForExit()", mark("script-entry-before-child"), mark("child-created"), mark("echo-complete"))
+        };
         #[cfg(unix)]
-        let command = "echo before; sleep 60; echo after";
+        let command = "sleep 60 & child=$!; echo before; echo child:$child; wait $child; echo after";
         let start = Instant::now();
         let result = SandboxTerminalRunner::execute_advanced(
-            command,
+            &command,
             &std::env::temp_dir(),
             SecurityMode::AlwaysAllow,
             None,
             None,
-            Some(1),
+            Some(5),
             None,
         )
         .await
         .unwrap();
+        #[cfg(windows)]
+        {
+            println!("timeout script milestones: {}\nresult: {result:?}", std::fs::read_to_string(&trace).unwrap_or_default());
+            let _ = std::fs::remove_file(trace);
+        }
         assert!(start.elapsed() < Duration::from_secs(15), "took {:?}", start.elapsed());
         assert!(result.stdout.contains("before"), "{result:?}");
+        let pid: u32 = result.stdout.lines().find_map(|line| line.trim().strip_prefix("child:").and_then(|id| id.parse().ok())).expect("child pid before timeout");
+        #[cfg(windows)]
+        {
+            let output = std::process::Command::new("tasklist.exe").args(["/FI", &format!("PID eq {pid}"), "/FO", "CSV", "/NH"]).output().expect("query child pid");
+            assert!(output.status.success(), "child process query failed");
+            assert!(!String::from_utf8_lossy(&output.stdout).contains(&format!("\"{pid}\"")), "child survived timeout");
+        }
+        #[cfg(unix)]
+        {
+            let output = std::process::Command::new("ps").args(["-o", "stat=", "-p", &pid.to_string()]).output().expect("query child pid");
+            assert!(output.stderr.is_empty() && (output.status.success() || output.status.code() == Some(1)), "child process query failed");
+            let state = String::from_utf8_lossy(&output.stdout);
+            assert!(state.trim().is_empty() || state.trim().starts_with('Z'), "child survived timeout: {state}");
+        }
     }
 
     #[tokio::test(flavor = "multi_thread")]

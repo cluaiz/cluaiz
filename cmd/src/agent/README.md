@@ -47,7 +47,10 @@ brings the message history, the file and command tools, approvals and the termin
 | File | Responsibility |
 | --- | --- |
 | `mod.rs` | Existing arguments, model loading, prompt/history, command dispatch and CLI turn loop. |
-| `tools.rs` | Existing six tools; canonical path integration, approvals and command exit results. |
+| `cli_turn.rs` | The terminal agent's side of a turn (`cluaiz_agents::turn::Agent`): generation, tool calls, history records; split from `mod.rs` unchanged. |
+| `slash_commands.rs` | The slash commands (`/help`, `/model`, `/compact` and the rest); split from `mod.rs` unchanged. |
+| `tools.rs` | The six tools' list, dispatcher, canonical path integration, approvals and command exit results. |
+| `tools/builtin.rs` | The bodies of the six built-in tools (read, list, search, write, edit, run), split from `tools.rs` to keep it under 1,000 lines; same `impl Tools`, unchanged code. |
 | `display.rs` | Plain/screen output adapters, bounded event messages and permission response bridge. |
 | `terminal.rs` | Same-tab screen worker, bounded queues, asynchronous filename lookup and input actions. |
 | `attachments.rs` | Clipboard/file ingress and typed input; shared format registry, source resolver and decoders perform preparation. |
@@ -122,7 +125,7 @@ Native clipboard format availability varies by OS/host. Decoding a format does n
 model can understand it; package capabilities and installed companions still apply.
 Sessions, checkpoints (`/undo`, `/rewind`) and installed tools are built. Task views are not built
 yet. A running command runs in a pseudo-terminal (`SandboxTerminalRunner::execute_interactive`,
-called from `tools.rs:860`): its last lines show live and keys typed while it waits reach it
+called from `tools/builtin.rs:305`): its last lines show live and keys typed while it waits reach it
 (`agents/src/execution/pty_runner.rs`, test `a_command_asks_and_the_keyboard_answers`).
 
 ## Pending

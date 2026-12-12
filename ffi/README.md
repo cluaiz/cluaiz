@@ -12,6 +12,7 @@ The release packages do not include this library yet: build it with `cargo build
 ```c
 char *cep_call(const char *request_json);  /* JSON-RPC 2.0 in, the reply out (NULL for notifications only) */
 void  cep_free(char *reply);               /* frees a reply */
+unsigned int cep_version(void);            /* CEP version, starts nothing; check before the first call */
 ```
 
 The messages are the same as `POST /v1/cep`. Ask `rpc.discover` for the methods.

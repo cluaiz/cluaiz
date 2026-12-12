@@ -1,0 +1,27 @@
+    Checking cluaiz-core v0.2.0 (<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\engine\core)
+    Checking cluaiz-cep v0.2.0 (<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\cep)
+    Checking object_store v0.12.5
+error: the `Err`-variant returned from this function is very large
+  --> cep\src\envelope.rs:67:29
+   |
+67 | fn request(value: Value) -> Item {
+   |                             ^^^^ the `Err`-variant is at least 176 bytes
+   |
+   = help: try reducing the size of `(serde_json::Value, error::CepError)`, for example by boxing large elements or replacing it with `Box<(serde_json::Value, error::CepError)>`
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.94.0/index.html#result_large_err
+   = note: `-D clippy::result-large-err` implied by `-D warnings`
+   = help: to override `-D warnings` add `#[allow(clippy::result_large_err)]`
+
+error: could not compile `cluaiz-cep` (lib) due to 1 previous error
+warning: build failed, waiting for other jobs to finish...
+error: manual implementation of `.is_multiple_of()`
+  --> engine\core\src\units.rs:39:21
+   |
+39 |         if i > 0 && (digits.len() - i) % 3 == 0 {
+   |                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: replace with: `(digits.len() - i).is_multiple_of(3)`
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.94.0/index.html#manual_is_multiple_of
+   = note: `-D clippy::manual-is-multiple-of` implied by `-D warnings`
+   = help: to override `-D warnings` add `#[allow(clippy::manual_is_multiple_of)]`
+
+error: could not compile `cluaiz-core` (lib) due to 1 previous error

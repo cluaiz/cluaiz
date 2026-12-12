@@ -1,0 +1,28 @@
+   Compiling cluaiz-automation v0.2.0 (<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\automation\core)
+    Finished `test` profile [unoptimized] target(s) in 5.86s
+     Running tests\power.rs (target\debug\deps\power-1b7820aecc4557df.exe)
+
+running 20 tests
+test the_new_steps_validate ... ok
+test an_agent_calls_tools_then_answers ... ok
+test secret_values_never_reach_the_records ... ok
+test dry_runs_send_nothing ... ok
+test outside_content_with_sending_tools_waits_for_the_owner ... ok
+test unreadable_previous_state_fails_without_running_or_exposing_secrets ... ok
+test an_agent_at_max_turns_is_asked_for_its_answer ... ok
+test a_chain_of_events_stops ... ok
+test wait_for_the_runs_own_webhook ... ok
+test rerun_from_a_step_reuses_what_came_before ... ok
+test parallel_any_takes_the_first_and_failures_stop_or_not ... ok
+test emit_run_and_code ... ok
+test parallel_branches_run_together_and_collect_by_name ... ok
+test approve_yes_no_and_no_answer ... ok
+test steps_that_need_nothing_run_together ... ok
+test repeat_until_and_its_limit ... ok
+test max_parallel_holds_for_the_whole_run ... ok
+test a_wait_goes_on_after_a_restart_with_the_time_that_was_left ... ok
+test waiting_does_not_count_toward_the_run_timeout ... ok
+test wait_for_an_event_sent_by_a_branch ... ok
+
+test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.74s
+

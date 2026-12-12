@@ -176,8 +176,13 @@ pub fn sync_projects(settings: &EmbeddingSettings) -> usize {
         return 0;
     }
     let mut synced = 0;
-    for project in cluaiz_agents::workspace::projects::Projects::shared().list() {
+    let projects = match cluaiz_agents::workspace::projects::Projects::shared().list() {
+        Ok(projects) => projects,
+        Err(error) => { tracing::warn!("Project index store could not be read: {error:#}"); return 0; }
+    };
+    for project in projects {
         let workspace = cluaiz_agents::workspace::Workspace::for_folder(&project.work_dir, &[]);
+        if let Some(error) = &workspace.memory_error { tracing::warn!("Project memory index could not be read: {error}"); continue; }
         let mut items = semantic::fact_items(&workspace);
         let facts: HashSet<String> = workspace.memory.iter().map(|i| i.path.to_string_lossy().replace('\\', "/")).collect();
         let root = workspace.root.to_string_lossy().replace('\\', "/");
@@ -400,7 +405,7 @@ pub async fn search(host: &cluaiz_runtime::EngineHost, query: &str, scope: Searc
             .pop()
             .ok_or_else(|| SearchError::Embed("no vector".into()))?;
         let (settings2, scope2, sources2) = (settings.clone(), scope.clone(), sources.clone());
-        let (part, older) = tokio::task::spawn_blocking(move || search_model(&settings2, &scope2, &sources2, &key, &vector, None)).await.unwrap_or_default();
+        let (part, older) = tokio::task::spawn_blocking(move || search_model(&settings2, &scope2, &sources2, &key, &vector, None)).await.map_err(|e| SearchError::Embed(e.to_string()))?.map_err(|e| SearchError::Embed(e.to_string()))?;
         found.extend(part);
         // Sessions where a new model is still reindexing answer with the old model's vectors and a
         // query embedded by that model, when it is still installed
@@ -408,7 +413,7 @@ pub async fn search(host: &cluaiz_runtime::EngineHost, query: &str, scope: Searc
             let Some(old) = installed_with_key(&old_key) else { continue };
             let Ok(Some(vector)) = crate::handlers::embeddings::embed_texts(host, &old, vec![query.to_string()]).await.map(|mut v| v.pop()) else { continue };
             let (settings2, scope2, sources2) = (settings.clone(), scope.clone(), sources.clone());
-            let (part, _) = tokio::task::spawn_blocking(move || search_model(&settings2, &scope2, &sources2, &old_key, &vector, Some(&sessions))).await.unwrap_or_default();
+            let (part, _) = tokio::task::spawn_blocking(move || search_model(&settings2, &scope2, &sources2, &old_key, &vector, Some(&sessions))).await.map_err(|e| SearchError::Embed(e.to_string()))?.map_err(|e| SearchError::Embed(e.to_string()))?;
             found.extend(part);
         }
     }
@@ -443,14 +448,14 @@ type Older = HashMap<String, HashSet<String>>;
 /// Searches the scope's sessions with a query vector of `wanted_key`. With `only`, just those
 /// sessions, with `wanted_key` as it is; without, each session's serving key per source is checked
 /// and sessions served by an older key are returned for a second pass.
-fn search_model(settings: &EmbeddingSettings, scope: &SearchScope, sources: &[Source], wanted_key: &str, vector: &[f32], only: Option<&HashSet<String>>) -> (Vec<Found>, Older) {
+fn search_model(settings: &EmbeddingSettings, scope: &SearchScope, sources: &[Source], wanted_key: &str, vector: &[f32], only: Option<&HashSet<String>>) -> anyhow::Result<(Vec<Found>, Older)> {
     let filter = Filter { sources: sources.to_vec(), since: scope.filter.since.clone() };
     let mut headers = sessions_in(scope);
     if let Some(only) = only {
         headers.retain(|h| only.contains(&h.id));
     }
     let mut older: Older = HashMap::new();
-    let notes = cluaiz_agents::memory::notes::NoteStore::shared().all();
+    let notes = cluaiz_agents::memory::notes::NoteStore::shared().all()?;
     let note_visible = |id: &str| notes.iter().any(|n| n.id == id && n.is_live() && n.belongs_to(scope.notes_user.as_deref()));
     let mut found = Vec::new();
     let mut native_done: HashSet<String> = HashSet::new();
@@ -535,7 +540,7 @@ fn search_model(settings: &EmbeddingSettings, scope: &SearchScope, sources: &[So
         }
     }
     trim_cache(settings.search.cache_mb);
-    (found, older)
+    Ok((found, older))
 }
 
 /// Coverage of one session: per source, the model key in use, its chunks and how many have vectors

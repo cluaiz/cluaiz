@@ -1,0 +1,213 @@
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:20:20.267036Z  INFO ⏱️ [Preflight] 5562 ms total | model load 5305 ms | registry + template + tags 211 ms | skills + tools 33 ms | rest 6 ms
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:20:20.336991Z  INFO 🧰 [NativeTools] Format peg-native | grammar on (lazy true, 1 triggers)
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:20:25.231018Z  INFO 🛑 [NativeStream] EOG reached for token=151645. Gracefully terminating generation.
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:20:25.232728Z  INFO 🧠 [Context] prompt 438 tokens (0 from the cache) | context 588 of 13056 | stop eos
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:20:25.312769Z  INFO 🧰 [NativeTools] Format peg-native | grammar on (lazy true, 1 triggers)
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:20:26.652678Z  INFO 🛑 [NativeStream] EOG reached for token=151645. Gracefully terminating generation.
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:20:26.652978Z  INFO 🧠 [Context] prompt 509 tokens (438 from the cache) | context 608 of 13056 | stop eos
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:20:26.835236Z  INFO ⏱️ [Preflight] 28 ms total | model load 0 ms | registry + template + tags 15 ms | skills + tools 8 ms | rest 1 ms
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:20:32.609375Z  INFO ⏱️ [Preflight] 3447 ms total | model load 3413 ms | registry + template + tags 20 ms | skills + tools 8 ms | rest 1 ms
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:20:33.768816Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:20:33.770666Z  INFO 🛑 [NativeStream] EOG reached for token=0. Gracefully terminating generation.
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:20:33.770927Z  INFO 🧠 [Context] prompt 659 tokens (0 from the cache) | context 659 of 16384 | stop eos
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:20:36.228083Z  INFO ⏱️ [Preflight] 2366 ms total | model load 2333 ms | registry + template + tags 21 ms | skills + tools 7 ms | rest 0 ms
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:20:36.362343Z  INFO 🧰 [NativeTools] Format peg-native | grammar on (lazy true, 1 triggers)
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:20:38.772108Z  INFO 🛑 [NativeStream] EOG reached for token=151645. Gracefully terminating generation.
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:20:38.772573Z  INFO 🧠 [Context] prompt 747 tokens (0 from the cache) | context 943 of 16384 | stop eos
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:20:40.177822Z  INFO ⏱️ [Preflight] 1303 ms total | model load 1277 ms | registry + template + tags 15 ms | skills + tools 6 ms | rest 0 ms
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:20:41.360519Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:20:41.581817Z  INFO 🛑 [NativeStream] EOG reached for token=0. Gracefully terminating generation.
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:20:41.582069Z  INFO 🧠 [Context] prompt 788 tokens (0 from the cache) | context 793 of 16384 | stop eos
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:20:41.704386Z  INFO ⏱️ [Preflight] 21 ms total | model load 0 ms | registry + template + tags 10 ms | skills + tools 7 ms | rest 1 ms
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:20:45.740532Z  INFO ⏱️ [Preflight] 2489 ms total | model load 2453 ms | registry + template + tags 19 ms | skills + tools 11 ms | rest 0 ms
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:20:45.883207Z  INFO 🧰 [NativeTools] Format peg-native | grammar on (lazy true, 1 triggers)
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:20:49.854217Z  INFO 🛑 [NativeStream] EOG reached for token=151645. Gracefully terminating generation.
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:20:49.854774Z  INFO 🧠 [Context] prompt 1001 tokens (0 from the cache) | context 1304 of 16384 | stop eos
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:20:50.489728Z  INFO 🧰 [NativeTools] Format peg-native | grammar on (lazy true, 1 triggers)
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:20:51.742044Z  INFO 🛑 [NativeStream] EOG reached for token=151645. Gracefully terminating generation.
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:20:51.742131Z  INFO 🧠 [Context] prompt 1133 tokens (1001 from the cache) | context 1198 of 16384 | stop eos
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:21:01.878821Z  INFO ⏱️ [Preflight] 21 ms total | model load 0 ms | registry + template + tags 11 ms | skills + tools 6 ms | rest 0 ms
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:21:04.971226Z  INFO ⏱️ [Preflight] 1446 ms total | model load 1419 ms | registry + template + tags 16 ms | skills + tools 7 ms | rest 0 ms
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:21:06.170692Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:21:06.585860Z  INFO 🛑 [NativeStream] EOG reached for token=0. Gracefully terminating generation.
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:21:06.586235Z  INFO 🧠 [Context] prompt 537 tokens (0 from the cache) | context 553 of 16384 | stop eos
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:21:06.708849Z  INFO ⏱️ [Preflight] 18 ms total | model load 0 ms | registry + template + tags 9 ms | skills + tools 5 ms | rest 0 ms
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:21:08.373332Z  INFO ⏱️ [Preflight] 30 ms total | model load 3 ms | registry + template + tags 15 ms | skills + tools 7 ms | rest 0 ms
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:21:08.614676Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:21:08.902892Z  INFO 🛑 [NativeStream] EOG reached for token=0. Gracefully terminating generation.
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:21:08.903281Z  INFO 🧠 [Context] prompt 537 tokens (467 from the cache) | context 553 of 16384 | stop eos
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:21:09.026089Z  INFO ⏱️ [Preflight] 23 ms total | model load 0 ms | registry + template + tags 13 ms | skills + tools 5 ms | rest 0 ms
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:21:10.082933Z  INFO ⏱️ [Preflight] 21 ms total | model load 0 ms | registry + template + tags 10 ms | skills + tools 6 ms | rest 0 ms
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:21:10.275503Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:21:10.574665Z  INFO 🛑 [NativeStream] EOG reached for token=0. Gracefully terminating generation.
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:21:10.574980Z  INFO 🧠 [Context] prompt 537 tokens (467 from the cache) | context 559 of 16384 | stop eos
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:21:13.081095Z  INFO ⏱️ [Preflight] 1984 ms total | model load 1948 ms | registry + template + tags 25 ms | skills + tools 7 ms | rest 0 ms
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:21:13.122171Z  INFO 🧰 [NativeTools] Format peg-native | grammar on (lazy true, 1 triggers)
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:21:18.532503Z  INFO 🛑 [NativeStream] EOG reached for token=151645. Gracefully terminating generation.
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:21:18.533245Z  INFO 🧠 [Context] prompt 427 tokens (0 from the cache) | context 724 of 16384 | stop eos
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:21:20.088383Z  INFO ⏱️ [Preflight] 1403 ms total | model load 1379 ms | registry + template + tags 13 ms | skills + tools 7 ms | rest 0 ms
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:21:21.264176Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:21:21.573941Z  INFO 🛑 [NativeStream] EOG reached for token=0. Gracefully terminating generation.
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:21:21.574244Z  INFO 🧠 [Context] prompt 535 tokens (0 from the cache) | context 544 of 16384 | stop eos
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:21:23.493211Z  INFO ⏱️ [Preflight] 1793 ms total | model load 1758 ms | registry + template + tags 25 ms | skills + tools 6 ms | rest 0 ms
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:21:23.536977Z  INFO 🧰 [NativeTools] Format peg-native | grammar on (lazy true, 1 triggers)
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:21:29.199644Z  INFO 🛑 [NativeStream] EOG reached for token=151645. Gracefully terminating generation.
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:21:29.200196Z  INFO 🧠 [Context] prompt 427 tokens (0 from the cache) | context 724 of 16384 | stop eos
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:21:30.805217Z  INFO ⏱️ [Preflight] 1443 ms total | model load 1416 ms | registry + template + tags 14 ms | skills + tools 7 ms | rest 0 ms
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:21:31.982908Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:21:32.287641Z  INFO 🛑 [NativeStream] EOG reached for token=0. Gracefully terminating generation.
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:21:32.287982Z  INFO 🧠 [Context] prompt 535 tokens (0 from the cache) | context 544 of 16384 | stop eos
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:21:34.191536Z  INFO ⏱️ [Preflight] 1807 ms total | model load 1769 ms | registry + template + tags 27 ms | skills + tools 6 ms | rest 0 ms
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:21:34.235427Z  INFO 🧰 [NativeTools] Format peg-native | grammar on (lazy true, 1 triggers)
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:21:39.702299Z  INFO 🛑 [NativeStream] EOG reached for token=151645. Gracefully terminating generation.
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:21:39.702855Z  INFO 🧠 [Context] prompt 427 tokens (0 from the cache) | context 724 of 16384 | stop eos
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:21:41.237514Z  INFO ⏱️ [Preflight] 1381 ms total | model load 1353 ms | registry + template + tags 16 ms | skills + tools 6 ms | rest 0 ms
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:21:42.429184Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:21:42.695842Z  INFO 🛑 [NativeStream] EOG reached for token=0. Gracefully terminating generation.
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:21:42.696078Z  INFO 🧠 [Context] prompt 535 tokens (0 from the cache) | context 544 of 16384 | stop eos
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:21:43.533280Z  INFO 🧰 [NativeTools] Format peg-native | grammar on (lazy false, 0 triggers)
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:21:44.376849Z  INFO 🛑 [NativeStream] EOG reached for token=0. Gracefully terminating generation.
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:21:44.376946Z  INFO 🧠 [Context] prompt 653 tokens (553 from the cache) | context 711 of 16384 | stop eos
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:21:45.048259Z  INFO 🧰 [NativeTools] Format peg-native | grammar on (lazy false, 0 triggers)
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:21:45.560829Z  INFO 🛑 [NativeStream] EOG reached for token=0. Gracefully terminating generation.
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:21:45.560920Z  INFO 🧠 [Context] prompt 644 tokens (544 from the cache) | context 680 of 16384 | stop eos
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:21:46.184993Z  INFO 🧰 [NativeTools] Format peg-native | grammar on (lazy false, 0 triggers)
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:21:46.682769Z  INFO 🛑 [NativeStream] EOG reached for token=0. Gracefully terminating generation.
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:21:46.682860Z  INFO 🧠 [Context] prompt 644 tokens (544 from the cache) | context 683 of 16384 | stop eos
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:21:47.291981Z  INFO 🧰 [NativeTools] Format peg-native | grammar on (lazy false, 0 triggers)
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:21:47.806334Z  INFO 🛑 [NativeStream] EOG reached for token=0. Gracefully terminating generation.
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:21:47.806421Z  INFO 🧠 [Context] prompt 644 tokens (544 from the cache) | context 684 of 16384 | stop eos
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:21:47.919295Z  INFO ⏱️ [Preflight] 24 ms total | model load 4 ms | registry + template + tags 11 ms | skills + tools 5 ms | rest 0 ms
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:21:47.951489Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:21:48.248156Z  INFO 🛑 [NativeStream] EOG reached for token=0. Gracefully terminating generation.
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:21:48.248413Z  INFO 🧠 [Context] prompt 457 tokens (456 from the cache) | context 480 of 16384 | stop eos
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:21:48.387182Z  INFO ⏱️ [Preflight] 22 ms total | model load 0 ms | registry + template + tags 12 ms | skills + tools 5 ms | rest 0 ms
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:21:48.545257Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:21:48.654763Z  INFO 🛑 [NativeStream] EOG reached for token=0. Gracefully terminating generation.
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:21:48.655112Z  INFO 🧠 [Context] prompt 528 tokens (480 from the cache) | context 534 of 16384 | stop eos
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:21:48.794930Z  INFO ⏱️ [Preflight] 24 ms total | model load 0 ms | registry + template + tags 13 ms | skills + tools 5 ms | rest 0 ms
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:21:48.830368Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:21:49.113620Z  INFO 🛑 [NativeStream] EOG reached for token=0. Gracefully terminating generation.
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:21:49.114165Z  INFO 🧠 [Context] prompt 457 tokens (456 from the cache) | context 480 of 16384 | stop eos
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:21:49.211485Z  INFO ⏱️ [Preflight] 19 ms total | model load 0 ms | registry + template + tags 10 ms | skills + tools 5 ms | rest 0 ms
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:21:49.354543Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:21:49.445794Z  INFO 🛑 [NativeStream] EOG reached for token=0. Gracefully terminating generation.
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:21:49.446036Z  INFO 🧠 [Context] prompt 528 tokens (480 from the cache) | context 534 of 16384 | stop eos
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:21:49.570237Z  INFO ⏱️ [Preflight] 18 ms total | model load 0 ms | registry + template + tags 9 ms | skills + tools 4 ms | rest 0 ms
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:21:49.603082Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:21:49.886678Z  INFO 🛑 [NativeStream] EOG reached for token=0. Gracefully terminating generation.
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:21:49.886930Z  INFO 🧠 [Context] prompt 457 tokens (456 from the cache) | context 480 of 16384 | stop eos
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:21:49.976425Z  INFO ⏱️ [Preflight] 20 ms total | model load 0 ms | registry + template + tags 10 ms | skills + tools 5 ms | rest 0 ms
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:21:50.112646Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:21:50.217905Z  INFO 🛑 [NativeStream] EOG reached for token=0. Gracefully terminating generation.
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:21:50.218401Z  INFO 🧠 [Context] prompt 528 tokens (480 from the cache) | context 534 of 16384 | stop eos
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:21:50.979418Z  INFO 🧰 [NativeTools] Format peg-native | grammar on (lazy false, 0 triggers)
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:21:51.679495Z  INFO 🛑 [NativeStream] EOG reached for token=0. Gracefully terminating generation.
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:21:51.679593Z  INFO 🧠 [Context] prompt 634 tokens (534 from the cache) | context 684 of 16384 | stop eos
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:21:52.324770Z  INFO 🧰 [NativeTools] Format peg-native | grammar on (lazy false, 0 triggers)
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:21:53.046860Z  INFO 🛑 [NativeStream] EOG reached for token=0. Gracefully terminating generation.
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:21:53.046992Z  INFO 🧠 [Context] prompt 634 tokens (534 from the cache) | context 684 of 16384 | stop eos
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:21:53.667701Z  INFO 🧰 [NativeTools] Format peg-native | grammar on (lazy false, 0 triggers)
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:21:54.317507Z  INFO 🛑 [NativeStream] EOG reached for token=0. Gracefully terminating generation.
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:21:54.317614Z  INFO 🧠 [Context] prompt 634 tokens (534 from the cache) | context 684 of 16384 | stop eos
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:22:25.707391Z  INFO ⏱️ [Preflight] 16 ms total | model load 1 ms | registry + template + tags 8 ms | skills + tools 3 ms | rest 0 ms
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:22:26.245290Z  INFO 🛑 [NativeStream] EOG reached for token=0. Gracefully terminating generation.
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:22:26.245392Z  INFO 🧠 [Context] prompt 135 tokens (3 from the cache) | context 141 of 16384 | stop eos
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:22:26.281502Z  INFO ⏱️ [Preflight] 18 ms total | model load 0 ms | registry + template + tags 8 ms | skills + tools 4 ms | rest 0 ms
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:22:26.366423Z  INFO 🛑 [NativeStream] EOG reached for token=0. Gracefully terminating generation.
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:22:26.366525Z  INFO 🧠 [Context] prompt 135 tokens (134 from the cache) | context 141 of 16384 | stop eos
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:22:26.399507Z  INFO ⏱️ [Preflight] 18 ms total | model load 0 ms | registry + template + tags 9 ms | skills + tools 4 ms | rest 0 ms
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:22:26.499395Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:22:26.574687Z  INFO 🛑 [NativeStream] EOG reached for token=0. Gracefully terminating generation.
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:22:26.575018Z  INFO 🧠 [Context] prompt 74 tokens (53 from the cache) | context 80 of 16384 | stop eos
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:22:26.610715Z  INFO ⏱️ [Preflight] 19 ms total | model load 0 ms | registry + template + tags 9 ms | skills + tools 4 ms | rest 0 ms
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:22:26.626586Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:22:26.692485Z  INFO 🛑 [NativeStream] EOG reached for token=0. Gracefully terminating generation.
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:22:26.692746Z  INFO 🧠 [Context] prompt 74 tokens (73 from the cache) | context 80 of 16384 | stop eos
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:23:28.428039Z  INFO 🧰 [NativeTools] Format peg-native | grammar on (lazy false, 0 triggers)
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:23:29.412087Z  INFO 🛑 [NativeStream] EOG reached for token=0. Gracefully terminating generation.
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:23:29.412426Z  INFO 🧠 [Context] prompt 176 tokens (55 from the cache) | context 237 of 16384 | stop eos
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:23:29.739206Z  INFO 🧰 [NativeTools] Format peg-native | grammar on (lazy false, 0 triggers)
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:23:30.354483Z  INFO 🛑 [NativeStream] EOG reached for token=0. Gracefully terminating generation.
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:23:30.354863Z  INFO 🧠 [Context] prompt 176 tokens (175 from the cache) | context 221 of 16384 | stop eos
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:23:30.689165Z  INFO 🧰 [NativeTools] Format peg-native | grammar on (lazy false, 0 triggers)
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:23:31.389540Z  INFO 🛑 [NativeStream] EOG reached for token=0. Gracefully terminating generation.
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:23:31.389814Z  INFO 🧠 [Context] prompt 176 tokens (175 from the cache) | context 227 of 16384 | stop eos
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:23:32.076502Z  INFO 🧰 [NativeTools] Format peg-native | grammar on (lazy false, 0 triggers)
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:23:32.812831Z  INFO 🧠 [Context] prompt 155 tokens (55 from the cache) | context 200 of 16384 | stop cancel
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:23:33.024585Z  INFO ⏱️ [Preflight] 223 ms total | model load 0 ms | registry + template + tags 20 ms | skills + tools 156 ms | rest 43 ms
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:23:35.044103Z  INFO ⏱️ [Preflight] 19 ms total | model load 0 ms | registry + template + tags 10 ms | skills + tools 5 ms | rest 0 ms
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:23:38.917169Z  INFO ⏱️ [Preflight] 2066 ms total | model load 2036 ms | registry + template + tags 20 ms | skills + tools 5 ms | rest 0 ms
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:23:39.055050Z  INFO 🧰 [NativeTools] Format peg-native | grammar on (lazy true, 1 triggers)
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:23:40.805245Z  INFO 🛑 [NativeStream] EOG reached for token=151645. Gracefully terminating generation.
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:23:40.805599Z  INFO 🧠 [Context] prompt 549 tokens (0 from the cache) | context 699 of 16384 | stop eos
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:23:42.192506Z  INFO ⏱️ [Preflight] 1302 ms total | model load 1275 ms | registry + template + tags 16 ms | skills + tools 6 ms | rest 0 ms
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:23:43.358643Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:23:43.830425Z  INFO 🛑 [NativeStream] EOG reached for token=0. Gracefully terminating generation.
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:23:43.830835Z  INFO 🧠 [Context] prompt 618 tokens (0 from the cache) | context 638 of 16384 | stop eos
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:23:43.953667Z  INFO ⏱️ [Preflight] 27 ms total | model load 0 ms | registry + template + tags 14 ms | skills + tools 8 ms | rest 1 ms
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:24:09.075573Z  INFO ⏱️ [Preflight] 39 ms total | model load 0 ms | registry + template + tags 14 ms | skills + tools 18 ms | rest 2 ms
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:24:10.959354Z  INFO ⏱️ [Preflight] 17 ms total | model load 0 ms | registry + template + tags 8 ms | skills + tools 5 ms | rest 0 ms
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:24:12.398501Z  INFO ⏱️ [Preflight] 42 ms total | model load 0 ms | registry + template + tags 16 ms | skills + tools 19 ms | rest 3 ms
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:24:13.654523Z  INFO ⏱️ [Preflight] 20 ms total | model load 0 ms | registry + template + tags 10 ms | skills + tools 6 ms | rest 0 ms
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:25:16.702834Z  INFO 🧰 [NativeTools] Format peg-native | grammar on (lazy false, 0 triggers)
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:25:17.691929Z  INFO 🛑 [NativeStream] EOG reached for token=0. Gracefully terminating generation.
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:25:17.692351Z  INFO 🧠 [Context] prompt 155 tokens (3 from the cache) | context 210 of 16384 | stop eos
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:25:18.030910Z  INFO 🧰 [NativeTools] Format peg-native | grammar on (lazy false, 0 triggers)
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:25:18.846452Z  INFO 🛑 [NativeStream] EOG reached for token=0. Gracefully terminating generation.
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:25:18.846874Z  INFO 🧠 [Context] prompt 155 tokens (154 from the cache) | context 209 of 16384 | stop eos
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:25:19.804017Z  INFO 🧰 [NativeTools] Format peg-native | grammar on (lazy false, 0 triggers)
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:25:20.580176Z  INFO 🛑 [NativeStream] EOG reached for token=0. Gracefully terminating generation.
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:25:20.580696Z  INFO 🧠 [Context] prompt 167 tokens (37 from the cache) | context 212 of 16384 | stop eos
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:25:21.390773Z  INFO 🧰 [NativeTools] Format peg-native | grammar on (lazy false, 0 triggers)
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:25:22.110428Z  INFO 🛑 [NativeStream] EOG reached for token=0. Gracefully terminating generation.
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:25:22.110742Z  INFO 🧠 [Context] prompt 166 tokens (37 from the cache) | context 214 of 16384 | stop eos
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:25:22.964397Z  INFO 🧰 [NativeTools] Format peg-native | grammar on (lazy false, 0 triggers)
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:25:23.845282Z  INFO 🛑 [NativeStream] EOG reached for token=0. Gracefully terminating generation.
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:25:23.845771Z  INFO 🧠 [Context] prompt 171 tokens (40 from the cache) | context 227 of 16384 | stop eos
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:25:24.669266Z  INFO 🧰 [NativeTools] Format peg-native | grammar on (lazy false, 0 triggers)
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:25:25.419032Z  INFO 🛑 [NativeStream] EOG reached for token=0. Gracefully terminating generation.
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:25:25.419489Z  INFO 🧠 [Context] prompt 169 tokens (40 from the cache) | context 218 of 16384 | stop eos
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:25:26.237211Z  INFO 🧰 [NativeTools] Format peg-native | grammar on (lazy false, 0 triggers)
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:25:27.265377Z  INFO 🛑 [NativeStream] EOG reached for token=0. Gracefully terminating generation.
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:25:27.265799Z  INFO 🧠 [Context] prompt 171 tokens (40 from the cache) | context 233 of 16384 | stop eos
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:25:28.201417Z  INFO 🧰 [NativeTools] Format peg-native | grammar on (lazy false, 0 triggers)
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:25:28.922422Z  INFO 🛑 [NativeStream] EOG reached for token=0. Gracefully terminating generation.
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:25:28.922884Z  INFO 🧠 [Context] prompt 173 tokens (40 from the cache) | context 221 of 16384 | stop eos
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:25:30.159383Z  INFO 🧰 [NativeTools] Format peg-native | grammar on (lazy false, 0 triggers)
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:25:30.941731Z  INFO 🛑 [NativeStream] EOG reached for token=0. Gracefully terminating generation.
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:25:30.942126Z  INFO 🧠 [Context] prompt 298 tokens (37 from the cache) | context 344 of 16384 | stop eos
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:25:31.678863Z  INFO 🧰 [NativeTools] Format peg-native | grammar on (lazy false, 0 triggers)
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:25:32.658909Z  INFO 🛑 [NativeStream] EOG reached for token=0. Gracefully terminating generation.
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve.log:2026-12-10T11:25:32.659001Z  INFO 🧠 [Context] prompt 738 tokens (638 from the cache) | context 789 of 16384 | stop eos
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve2.log:2026-12-10T11:26:42.766628Z  INFO ⏱️ [Preflight] 50 ms total | model load 0 ms | registry + template + tags 25 ms | skills + tools 18 ms | rest 1 ms
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve2.log:2026-12-10T11:26:44.372607Z  INFO ⏱️ [Preflight] 31 ms total | model load 0 ms | registry + template + tags 17 ms | skills + tools 8 ms | rest 1 ms
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve2.log:2026-12-10T11:26:45.480365Z  INFO ⏱️ [Preflight] 58 ms total | model load 0 ms | registry + template + tags 18 ms | skills + tools 34 ms | rest 1 ms
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve2.log:2026-12-10T11:26:47.100361Z  INFO ⏱️ [Preflight] 28 ms total | model load 0 ms | registry + template + tags 15 ms | skills + tools 7 ms | rest 1 ms
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve2.log:2026-12-10T11:26:48.633064Z  INFO ⏱️ [Preflight] 108 ms total | model load 0 ms | registry + template + tags 29 ms | skills + tools 71 ms | rest 2 ms
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve2.log:2026-12-10T11:26:50.282468Z  INFO ⏱️ [Preflight] 27 ms total | model load 0 ms | registry + template + tags 12 ms | skills + tools 7 ms | rest 3 ms
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve2.log:2026-12-10T11:26:55.882924Z  INFO ⏱️ [Preflight] 33 ms total | model load 0 ms | registry + template + tags 15 ms | skills + tools 13 ms | rest 0 ms
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve2.log:2026-12-10T11:26:57.454163Z  INFO ⏱️ [Preflight] 26 ms total | model load 0 ms | registry + template + tags 14 ms | skills + tools 7 ms | rest 1 ms
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve2.log:2026-12-10T11:26:58.795366Z  INFO ⏱️ [Preflight] 42 ms total | model load 0 ms | registry + template + tags 15 ms | skills + tools 23 ms | rest 0 ms
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve2.log:2026-12-10T11:27:00.258230Z  INFO ⏱️ [Preflight] 25 ms total | model load 0 ms | registry + template + tags 14 ms | skills + tools 6 ms | rest 0 ms
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve2.log:2026-12-10T11:27:01.948848Z  INFO ⏱️ [Preflight] 82 ms total | model load 0 ms | registry + template + tags 21 ms | skills + tools 55 ms | rest 2 ms
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve2.log:2026-12-10T11:27:03.369398Z  INFO ⏱️ [Preflight] 24 ms total | model load 0 ms | registry + template + tags 12 ms | skills + tools 5 ms | rest 2 ms
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve2.log:2026-12-10T11:27:11.187909Z  INFO ⏱️ [Preflight] 49 ms total | model load 0 ms | registry + template + tags 18 ms | skills + tools 26 ms | rest 1 ms
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve2.log:2026-12-10T11:27:12.035644Z  INFO ⏱️ [Preflight] 26 ms total | model load 0 ms | registry + template + tags 13 ms | skills + tools 6 ms | rest 2 ms
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve2.log:2026-12-10T11:29:22.589886Z  INFO ⏱️ [Preflight] 189 ms total | model load 0 ms | registry + template + tags 28 ms | skills + tools 149 ms | rest 7 ms
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve2.log:2026-12-10T11:29:24.406283Z  INFO ⏱️ [Preflight] 38 ms total | model load 0 ms | registry + template + tags 16 ms | skills + tools 7 ms | rest 10 ms
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve2.log:2026-12-10T11:29:29.933667Z  INFO ⏱️ [Preflight] 2897 ms total | model load 2826 ms | registry + template + tags 23 ms | skills + tools 35 ms | rest 6 ms
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve2.log:2026-12-10T11:29:30.070256Z  INFO 🌊 [Context] Dropped the 2 oldest messages (38392 tokens) so the prompt (539 tokens) fits 16384 tokens of context (Auto)
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve2.log:2026-12-10T11:29:30.178434Z  INFO 🧰 [NativeTools] Format peg-native | grammar on (lazy true, 1 triggers)
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve2.log:2026-12-10T11:29:36.465514Z  INFO 🛑 [NativeStream] EOG reached for token=151645. Gracefully terminating generation.
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve2.log:2026-12-10T11:29:36.466138Z  INFO 🧠 [Context] prompt 539 tokens (0 from the cache) | context 807 of 16384 | stop eos | truncated
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve2.log:2026-12-10T11:29:36.737069Z  INFO 🌊 [Context] Dropped the 2 oldest messages (38378 tokens) so the prompt (607 tokens) fits 16384 tokens of context (Auto)
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve2.log:2026-12-10T11:29:36.772075Z  INFO 🧰 [NativeTools] Format peg-native | grammar on (lazy true, 1 triggers)
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve2.log:2026-12-10T11:29:40.869886Z  INFO 🛑 [NativeStream] EOG reached for token=151645. Gracefully terminating generation.
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve2.log:2026-12-10T11:29:40.870572Z  INFO 🧠 [Context] prompt 607 tokens (539 from the cache) | context 898 of 16384 | stop eos | truncated
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve2.log:2026-12-10T11:29:43.208136Z  INFO ⏱️ [Preflight] 2166 ms total | model load 2096 ms | registry + template + tags 17 ms | skills + tools 41 ms | rest 6 ms
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve2.log:2026-12-10T11:29:43.363303Z  INFO 🌊 [Context] Dropped the 2 oldest messages (39760 tokens) so the prompt (629 tokens) fits 16384 tokens of context (Auto)
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve2.log:2026-12-10T11:29:44.633049Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve2.log:2026-12-10T11:29:44.634314Z  INFO 🛑 [NativeStream] EOG reached for token=0. Gracefully terminating generation.
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve2.log:2026-12-10T11:29:44.634493Z  INFO 🧠 [Context] prompt 629 tokens (0 from the cache) | context 629 of 16384 | stop eos | truncated
+C:\Users\Aryan\AppData\Local\Temp/cz-a4-home/serve2.log:2026-12-10T11:29:44.787170Z  INFO ⏱️ [Preflight] 42 ms total | model load 0 ms | registry + template + tags 17 ms | skills + tools 9 ms | rest 11 ms

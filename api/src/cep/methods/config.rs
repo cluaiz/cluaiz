@@ -32,7 +32,7 @@ enum Section {
     Embeddings,
     /// How chat turns wait for the loaded model: queue sizes and wait time
     Serving,
-    /// Limits of API access: how many API keys the owner may make
+    /// API access: how many keys, how keys are stored, rate limits, the access log, alerts, App access, OpenID Connect
     Auth,
     /// Operations: the Prometheus `/metrics` route on or off
     Ops,
@@ -79,19 +79,13 @@ struct Set {
 #[derive(Deserialize, Default)]
 #[serde(deny_unknown_fields)]
 struct GgufPatch {
-    hardware_and_execution: Option<GgufHardware>,
-    samplers: Option<GgufSamplers>,
-    user_moved_flags: Option<GgufFlags>,
-}
-
-#[derive(Deserialize, Default)]
-#[serde(deny_unknown_fields)]
-struct GgufHardware {
     n_gpu_layers: Option<i32>,
     n_ctx: Option<i64>,
     no_mmap: Option<bool>,
     batch_size: Option<u32>,
     ubatch_size: Option<u32>,
+    think_mode: Option<cluaiz_core::FeatureState>,
+    samplers: Option<GgufSamplers>,
 }
 
 /// Default samplers; null = the model's own default (then llama.cpp's)
@@ -106,12 +100,6 @@ struct GgufSamplers {
     frequency_penalty: Option<f32>,
     repeat_penalty: Option<f32>,
     seed: Option<u32>,
-}
-
-#[derive(Deserialize, Default)]
-#[serde(deny_unknown_fields)]
-struct GgufFlags {
-    think_mode: Option<cluaiz_core::FeatureState>,
 }
 
 #[derive(Deserialize)]
@@ -144,22 +132,20 @@ async fn section_value(ctx: &CallCtx, section: Section) -> Value {
         Section::Gguf => {
             let opt = &settings.optimization;
             json!({
-                "hardware_and_execution": {
-                    "n_gpu_layers": opt.n_gpu_layers.unwrap_or(-1),
-                    "n_ctx": opt.context_setting().to_llama_n_ctx(),
-                    "no_mmap": opt.use_mmap.map(|m| !m),
-                    "batch_size": opt.batch_size,
-                    "ubatch_size": opt.ubatch_size
-                },
-                "samplers": settings.samplers,
-                "user_moved_flags": { "think_mode": opt.think_mode }
+                "n_gpu_layers": opt.n_gpu_layers.unwrap_or(-1),
+                "n_ctx": opt.context_setting().to_llama_n_ctx(),
+                "no_mmap": opt.use_mmap.map(|m| !m),
+                "batch_size": opt.batch_size,
+                "ubatch_size": opt.ubatch_size,
+                "think_mode": opt.think_mode,
+                "samplers": settings.samplers
             })
         }
         Section::Onnx => json!(settings.onnx),
         Section::Optimization => json!(settings.optimization),
-        Section::Context => json!(settings.context_runtime),
+        Section::Context => json!(settings.context),
         Section::Storage => json!({ "cleanup_policy": settings.storage_cleanup_policy }),
-        Section::Kv => json!(settings.session_kv),
+        Section::Kv => json!(settings.kv),
         Section::Embeddings => json!(settings.embeddings),
         Section::Serving => json!(settings.serving),
         Section::Auth => json!(settings.auth),
@@ -181,8 +167,6 @@ async fn section_value(ctx: &CallCtx, section: Section) -> Value {
             engine["api_port"] = json!(live_port);
             engine["saved_api_port"] = json!(schema.api_port);
             engine["max_attachment_bytes"] = json!(settings.media.limits.max_input_bytes());
-            // What a settings screen should not offer as working switches
-            engine["unused_fields"] = json!(cluaiz_security::UNUSED_FIELDS);
             // The values of agent_security_mode and what each does, so a settings screen shows these rules
             engine["security_modes"] = json!(cluaiz_security::SECURITY_MODES);
             engine
@@ -216,24 +200,25 @@ async fn clear_missing_slots(ctx: &CallCtx, providers: Option<&cluaiz_core::prov
 fn set_gguf(patch: Value) -> Result<(), CepError> {
     let parsed: GgufPatch = serde_json::from_value(patch).map_err(|e| bad_patch(Section::Gguf, e))?;
     let mut current = Settings::current();
-    if let Some(hw) = parsed.hardware_and_execution {
-        let opt = &mut current.optimization;
-        if let Some(n) = hw.n_gpu_layers {
-            // -1 = Auto (planner decides), 0 = CPU only, N = exactly N layers
-            opt.n_gpu_layers = if n < 0 { None } else { Some(n) };
-        }
-        if let Some(n_ctx) = hw.n_ctx {
-            opt.set_context_setting(cluaiz_core::ContextSetting::from_llama_n_ctx(n_ctx));
-        }
-        if let Some(no_mmap) = hw.no_mmap {
-            opt.use_mmap = Some(!no_mmap);
-        }
-        if let Some(b) = hw.batch_size {
-            opt.batch_size = Some(b);
-        }
-        if let Some(ub) = hw.ubatch_size {
-            opt.ubatch_size = Some(ub);
-        }
+    let opt = &mut current.optimization;
+    if let Some(n) = parsed.n_gpu_layers {
+        // -1 = Auto (planner decides), 0 = CPU only, N = exactly N layers
+        opt.n_gpu_layers = if n < 0 { None } else { Some(n) };
+    }
+    if let Some(n_ctx) = parsed.n_ctx {
+        opt.set_context_setting(cluaiz_core::ContextSetting::from_llama_n_ctx(n_ctx));
+    }
+    if let Some(no_mmap) = parsed.no_mmap {
+        opt.use_mmap = Some(!no_mmap);
+    }
+    if let Some(b) = parsed.batch_size {
+        opt.batch_size = Some(b);
+    }
+    if let Some(ub) = parsed.ubatch_size {
+        opt.ubatch_size = Some(ub);
+    }
+    if let Some(think_mode) = parsed.think_mode {
+        opt.think_mode = think_mode;
     }
     if let Some(sp) = parsed.samplers {
         current.samplers = cluaiz_core::SamplerDefaults {
@@ -247,9 +232,6 @@ fn set_gguf(patch: Value) -> Result<(), CepError> {
             seed: sp.seed,
         };
     }
-    if let Some(think_mode) = parsed.user_moved_flags.and_then(|f| f.think_mode) {
-        current.optimization.think_mode = think_mode;
-    }
     Settings::update(current).map_err(save_error)
 }
 
@@ -259,7 +241,7 @@ fn set_context(patch: Value) -> Result<(), CepError> {
         return Err(bad_patch(Section::Context, "the patch must be an object"));
     };
     let mut settings = Settings::current();
-    let mut value = serde_json::to_value(&settings.context_runtime).unwrap_or_default();
+    let mut value = serde_json::to_value(&settings.context).unwrap_or_default();
     for (key, field) in fields {
         if value.get(key).is_none() {
             return Err(bad_patch(Section::Context, format!("unknown field '{key}'")));
@@ -271,13 +253,13 @@ fn set_context(patch: Value) -> Result<(), CepError> {
         .filter(context_plan::valid)
         .ok_or_else(|| bad_patch(Section::Context, "percentages must be whole numbers from 0 to 100 and recent_turns_min at most 50"))?;
     let path = cluaiz_core::EnvironmentManager::current().config_dir().join("settings.json");
-    let has_section = std::fs::read_to_string(&path).is_ok_and(|text| text.contains("\"context_runtime\""));
+    let has_section = std::fs::read_to_string(&path).is_ok_and(|text| text.contains("\"context\""));
     if path.exists() && !has_section {
         let backup = path.with_file_name(format!("settings.json.bak-{}", chrono::Local::now().format("%Y%m%d-%H%M%S")));
         std::fs::copy(&path, &backup).map_err(|e| save_error(format!("could not back up settings.json: {e}")))?;
         tracing::info!("🗂️ [Context] Backed up settings.json to {:?}", backup);
     }
-    settings.context_runtime = policy;
+    settings.context = policy;
     Settings::update(settings).map_err(save_error)
 }
 
@@ -286,18 +268,18 @@ fn set_kv(patch: Value) -> Result<(), CepError> {
     let patch: KvPatch = serde_json::from_value(patch).map_err(|e| bad_patch(Section::Kv, e))?;
     let mut settings = Settings::current();
     if let Some(enabled) = patch.enabled {
-        settings.session_kv.enabled = enabled;
+        settings.kv.enabled = enabled;
     }
     if let Some(gb) = patch.max_disk_gb {
         if !gb.is_finite() || gb < 0.0 {
             return Err(bad_patch(Section::Kv, "max_disk_gb must be 0 or more"));
         }
-        settings.session_kv.max_disk_gb = gb;
+        settings.kv.max_disk_gb = gb;
     }
     if let Some(days) = patch.max_age_days {
-        settings.session_kv.max_age_days = days;
+        settings.kv.max_age_days = days;
     }
-    let limits = settings.session_kv.clone();
+    let limits = settings.kv.clone();
     Settings::update(settings).map_err(save_error)?;
     cluaiz_runtime::session_kv::enforce_limits(&limits, None);
     Ok(())
@@ -392,8 +374,15 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                 json!({ "context": { "cross_chat": "ask" } }),
             ),
             |ctx: CallCtx, _: Call, p: Set| async move {
+                let storage_before = Settings::current().auth.key_storage;
                 set(&ctx, p.section, p.patch).await?;
                 let mut out = serde_json::Map::new();
+                if p.section == Section::Auth {
+                    let storage_after = Settings::current().auth.key_storage;
+                    if let Some(note) = super::tokens::key_storage_switched(&ctx, storage_before, storage_after).await? {
+                        out.insert("note".to_string(), json!(note));
+                    }
+                }
                 out.insert(p.section.name().to_string(), section_value(&ctx, p.section).await);
                 Ok(Value::Object(out))
             },

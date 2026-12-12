@@ -146,9 +146,7 @@ Requests CPU for future captures/reloads; does not migrate the live resident imm
   "params": {
     "section": "gguf",
     "patch": {
-      "hardware_and_execution": {
-        "n_gpu_layers": 0
-      }
+      "n_gpu_layers": 0
     }
   }
 }
@@ -175,7 +173,7 @@ Use actual validated policy fields; changing percentages is not a one-off chat c
 
 ### 5. Change the agent's security mode
 
-Section `engine` saves `agent_security_mode` (`full_access`, `sandboxed` or `strict`), `os_sandbox` (`auto`, `required` or `off`), `wasm_firewall` (`auto`, `strict` or `off`) and the switches `stream_telemetry`, `lazy_load_model`, `model_header_info`, `vectorize_user_input`, `vectorize_ai_response` and `enable_kvcache`, besides `api_auth`, `active_slots`, `chat_models`, `vector_models` and `exec`. A wrong value for one of these is `invalid_params` and saves nothing. The address fields `api_port`, `api_host` and `connection_protocol` are not changed by this method. The next tool call reads the new mode.
+Section `engine` saves `agent_security_mode` (`full_access`, `sandboxed` or `strict`), `os_sandbox` (`auto`, `required` or `off`) and the switches `stream_telemetry`, `lazy_load_model` and `model_header_info`, besides `api_auth`, `active_slots`, `chat_models`, `vector_models` and `exec`. A wrong value for one of these is `invalid_params` and saves nothing. The address fields `api_port`, `api_host` and `connection_protocol` are not changed by this method. The next tool call reads the new mode.
 
 ```json
 {
@@ -313,7 +311,7 @@ console.log(reply.result);
 
 ## Limits, state and related operations
 
-GGUF accepts hardware_and_execution (n_gpu_layers -1 Auto/0 CPU/N, n_ctx -1 Max/0 Auto/N, no_mmap,batch_size,ubatch_size), samplers and user_moved_flags.think_mode. If samplers is supplied, the sampler struct is reconstructed: omitted sampler members become unset; do not assume nested merge. ONNX/optimization use their existing merged validation. Context patches allow policy fields; percentages are whole0–100 and recent_turns_min<=50, with a backup on first migration of that section. Storage requires cleanup_policy. KV accepts enabled,max_disk_gb>=0,max_age_days and immediately enforces disk/age limits, potentially deleting cache. Engine applies PermissionSchema merge rules (some objects replace whole), ignores unknown fields and can affect access/connectivity. None of this rewrites an already loaded model’s captured load settings.
+GGUF accepts n_gpu_layers (-1 Auto, 0 CPU, N), n_ctx (-1 Max, 0 Auto, N), no_mmap, batch_size, ubatch_size, think_mode and samplers, all at the top level of the patch. If samplers is supplied, the sampler struct is reconstructed: omitted sampler members become unset; do not assume nested merge. ONNX/optimization use their existing merged validation. Context patches allow policy fields; percentages are whole0–100 and recent_turns_min<=50, with a backup on first migration of that section. Storage requires cleanup_policy. KV accepts enabled,max_disk_gb>=0,max_age_days and immediately enforces disk/age limits, potentially deleting cache. Engine applies PermissionSchema merge rules (some objects replace whole), ignores unknown fields and can affect access/connectivity. None of this rewrites an already loaded model’s captured load settings.
 
 - [`config.get`](config.get.md): use its separate documented contract.
 - [`system.plan`](../system/system.plan.md): use its separate documented contract.

@@ -142,6 +142,11 @@ fn copy_all(from: &Arc<dyn EventStore>, to: &Arc<dyn EventStore>, sessions: Vec<
     Ok(json!({ "sessions": total, "checked": copied, "events_added": events, "failed": failed }))
 }
 
+fn copy_records(from: &str, to: &str) -> Result<Value, CepError> {
+    cluaiz_agents::memory::backends::copy_records::copy_records(from, to)
+        .map_err(|e| CepError::conflict("copy_incomplete", format!("Records did not copy from '{from}' to '{to}': {e:#}")))
+}
+
 fn sessions_of(store: &Arc<dyn EventStore>, only: Option<Vec<String>>) -> Result<Vec<String>, CepError> {
     match only {
         Some(ids) => Ok(ids),
@@ -189,7 +194,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
             },
         )
         .add(
-            "storage.remove_store",
+            "storage.unset_store",
             Meta::new(Scope::Write, "Removes a named session store from the settings (its data stays where it is)")
                 .owner_only()
                 .error(-32005, "store_in_use", "A rule still names the store")
@@ -251,36 +256,33 @@ pub fn register(registry: &mut Registry<CallCtx>) {
         )
         .add(
             "storage.sync_status",
-            Meta::new(Scope::Read, "Where each replica stands, what waits in each outbox, and where users, organisations and activity stand in each database store").example(
+            Meta::new(Scope::Read, "Where each replica stands and what waits in each shared event and record outbox").example(
                 json!({}),
-                json!({ "replicas": [{ "name": "team-pg", "last_synced": "2026-12-03T10:05:00.000Z", "last_error": null, "sessions_behind": 0, "events_behind": 0 }], "outboxes": {}, "records": [{ "store": "team-pg", "last_synced": "2026-12-03T10:05:00.000Z", "last_error": null, "sent": 3 }] }),
+                json!({ "replicas": [{ "name": "team-pg", "last_synced": "2026-12-03T10:05:00.000Z", "last_error": null, "sessions_behind": 0, "events_behind": 0 }], "outboxes": {} }),
             ),
             |_: CallCtx, _: Call, _: NoParams| async move {
                 let (replicas, outboxes) = config::sync_status();
-                Ok(json!({ "replicas": replicas, "outboxes": outboxes, "records": cluaiz_agents::memory::backends::records::status() }))
+                Ok(json!({ "replicas": replicas, "outboxes": outboxes }))
             },
         )
         .add(
             "storage.sync_now",
-            Meta::new(Scope::Write, "Sends what waits for replicas and outboxes, and changed users, organisations and activity, now, as a task")
+            Meta::new(Scope::Write, "Sends what waits for replicas and shared event and record outboxes now, as a task")
                 .task()
                 .example(json!({}), json!({ "task": { "task_id": "t_5f0c…", "status": "working" } })),
             |_: CallCtx, call: Call, _: NoParams| async move {
                 call.start_task(move |_task| async move {
-                    tokio::task::spawn_blocking(|| {
-                        config::sync_now();
-                        cluaiz_agents::memory::backends::records::sync_now()
-                    })
+                    tokio::task::spawn_blocking(config::sync_now)
                     .await
                     .map_err(|_| CepError::internal("storage.sync_now"))?;
                     let (replicas, outboxes) = config::sync_status();
-                    Ok(json!({ "replicas": replicas, "outboxes": outboxes, "records": cluaiz_agents::memory::backends::records::status() }))
+                    Ok(json!({ "replicas": replicas, "outboxes": outboxes }))
                 })
             },
         )
         .add(
             "storage.copy",
-            Meta::new(Scope::Write, "Copies sessions from one store to another and checks each copy, as a task (pull from a replica on a new machine)")
+            Meta::new(Scope::Write, "Copies sessions, and on a whole-store copy also notes, agents, projects, users and the other records, from one store to another and checks each copy, as a task (pull from a replica on a new machine)")
                 .task()
                 .owner_only()
                 .error(-32010, "session_store_unavailable", "A store could not be reached")
@@ -289,8 +291,12 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                 call.start_task(move |task| async move {
                     tokio::task::spawn_blocking(move || {
                         let (from, to) = (open(&p.from)?, open(&p.to)?);
+                        let whole = p.session_ids.is_none();
                         let sessions = sessions_of(&from, p.session_ids)?;
-                        copy_all(&from, &to, sessions, &task)
+                        let mut report = copy_all(&from, &to, sessions, &task)?;
+                        // A whole-store copy also moves notes, agents, projects and the other records
+                        if whole { report["records"] = copy_records(&p.from, &p.to)?; }
+                        Ok(report)
                     })
                     .await
                     .map_err(|_| CepError::internal("storage.copy"))?
@@ -299,7 +305,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
         )
         .add(
             "storage.switch_primary",
-            Meta::new(Scope::Write, "Copies every session to another store, checks the counts, then makes it the default primary, as a task")
+            Meta::new(Scope::Write, "Copies every session and record to another store, checks the counts, then makes it the default primary, as a task")
                 .task()
                 .owner_only()
                 .error(-32602, "invalid_params", "The store does not exist or keeps blobs only")
@@ -317,10 +323,11 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                         config::sync_now();
                         let (from, to) = (open(&old)?, open(&p.to)?);
                         let sessions = sessions_of(&from, None)?;
-                        let report = copy_all(&from, &to, sessions, &task)?;
+                        let mut report = copy_all(&from, &to, sessions, &task)?;
                         if report["failed"].as_array().is_some_and(|f| !f.is_empty()) {
                             return Err(CepError::conflict("copy_incomplete", format!("Some sessions did not copy; the primary stays '{old}': {}", report["failed"])));
                         }
+                        report["records"] = copy_records(&old, &p.to)?;
                         // The old store is kept until the user removes it
                         next.save().map_err(config_error)?;
                         Ok(json!({ "from": old, "to": p.to, "copy": report, "switched": true }))

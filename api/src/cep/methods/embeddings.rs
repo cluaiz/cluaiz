@@ -47,6 +47,7 @@ struct Search {
 #[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 struct Get {
+    /// The session the event belongs to
     session_id: String,
     /// The event whose vectors are wanted
     target: String,
@@ -74,6 +75,7 @@ struct Reindex {
 #[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 struct PutDocument {
+    /// The session the document is kept in
     session_id: String,
     /// The document's own key in the session (a file name, a URL); the same key replaces its text
     #[serde(rename = "ref")]
@@ -85,7 +87,9 @@ struct PutDocument {
 #[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 struct RemoveDocument {
+    /// The session the document is kept in
     session_id: String,
+    /// The document's key given to `embeddings.put_document`
     #[serde(rename = "ref")]
     reference: String,
 }
@@ -247,7 +251,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
             },
         )
         .add(
-            "embeddings.remove_document",
+            "embeddings.retract_document",
             Meta::new(Scope::Write, "Takes a document out of search: a `document.retracted` event; the log keeps its text")
                 .error(-32004, "document_not_found", "The session has no live document with this `ref`")
                 .error(-32004, "session_not_found", "The caller may not open the session, or it does not exist")
@@ -265,7 +269,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                     Ok(json!({ "ref": p.reference, "removed": true }))
                 })
                 .await
-                .map_err(|_| CepError::internal("embeddings.remove_document"))?
+                .map_err(|_| CepError::internal("embeddings.retract_document"))?
             },
         );
 }

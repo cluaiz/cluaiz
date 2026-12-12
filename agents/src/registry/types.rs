@@ -67,18 +67,13 @@ impl SecurityMode {
 }
 
 /// Tool category in the Cluaiz ecosystem
-#[derive(Debug, Serialize, Deserialize, Clone, PartialEq, Eq)]
+#[derive(Debug, Serialize, Deserialize, Clone, PartialEq, Eq, Default)]
 #[serde(rename_all = "lowercase")]
 pub enum ToolCategory {
     Skill,
+    #[default]
     Plugin,
     Mcp,
-}
-
-impl Default for ToolCategory {
-    fn default() -> Self {
-        Self::Plugin
-    }
 }
 
 /// A single standardized entry in `tools_registry.json`

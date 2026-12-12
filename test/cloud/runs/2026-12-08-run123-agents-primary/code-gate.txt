@@ -1,0 +1,2 @@
+STATUS: REJECTED (1 violation(s) in code gate)
+  - api/src/handlers/chat/preflight.rs: FILE_TOO_LONG (> 800 lines)

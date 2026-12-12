@@ -1,0 +1,81 @@
+   Compiling cluaiz-automation v0.2.0 (<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\automation\core)
+    Finished `test` profile [unoptimized] target(s) in 6.24s
+     Running unittests src\lib.rs (target\debug\deps\cluaiz_automation-22b3afb6b63df133.exe)
+
+running 73 tests
+test ease::draft::tests::hollow_answers_are_seen ... ok
+test ease::draft::tests::samples_follow_the_trigger_and_inputs ... ok
+test ease::draft::tests::changes_are_json_pointers_with_reasons ... ok
+test expr::tests::changed_and_previous_read_the_last_succeeded_run ... ok
+test ease::draft::tests::answers_are_read_with_or_without_fences ... ok
+test expr::tests::decisions_need_booleans_and_errors_name_the_place ... ok
+test expr::tests::comparisons ... ok
+test expr::tests::shapes_are_checked_before_a_run ... ok
+test expr::tests::numbers ... ok
+test ease::draft::tests::the_guide_names_every_kind_and_the_nodes ... ok
+test expr::tests::lists ... ok
+test expr::tests::objects_and_types ... ok
+test expr::tests::the_example_at_the_top ... ok
+test expr::tests::encoding ... ok
+test expr::values::tests::equality_and_order ... ok
+test expr::values::tests::numbers_and_types ... ok
+test expr::tests::values_and_logic ... ok
+test expr::tests::time ... ok
+test format::check::tests::expressions_and_references ... ok
+test format::check::tests::kinds ... ok
+test format::check::tests::switch_forms ... ok
+test format::check::tests::triggers ... ok
+test format::check::tests::values ... ok
+test format::check::tests::a_good_automation_has_no_problems ... ok
+test format::parse::tests::file_names ... ok
+test format::parse::tests::yaml_is_read_as_1_2 ... ok
+test format::check::tests::unknown_and_missing_fields ... ok
+test format::parse::tests::errors_have_a_place ... ok
+test ease::draft::tests::the_example_is_a_valid_automation ... ok
+test journal::tests::a_step_that_has_not_finished_keeps_its_id_and_kind ... ok
+test journal::tests::project_keys_are_stable ... ok
+test permissions::tests::covers_and_merge ... ok
+test permissions::tests::missing_lists_only_what_is_not_granted ... ok
+test permissions::tests::patterns ... ok
+test refs::tests::lookups_give_null_when_missing ... ok
+test run::kinds::tests::json_answers ... ok
+test refs::tests::templates ... ok
+test refs::tests::paths ... ok
+test run::kinds::tests::tool_answers ... ok
+test schema::tests::checks_the_common_keywords ... ok
+test trigger::cron::tests::daylight_saving ... ok
+test trigger::cron::tests::fields_and_names ... ok
+test trigger::cron::tests::mistakes ... ok
+test trigger::tests::ids_kinds_and_switches ... ok
+test trigger::files::tests::a_file_settles_into_one_event ... ok
+test trigger::timing::tests::every_counts_from_the_planned_time ... ok
+test trigger::files::tests::names_depth_and_ignored_files ... ok
+test trigger::timing::tests::catch_up_skip_once_all ... ok
+test trigger::webhook::tests::proofs ... ok
+test store::tests::permissions_are_written_into_the_text ... ok
+test units::tests::durations ... ok
+test trigger::poll::tests::changed_first_run_and_expressions ... ok
+test trigger::poll::tests::new_items_by_key ... ok
+test expr::tests::text ... ok
+test trigger::webhook::tests::hmac_matches_rfc_4231 ... ok
+test trigger::webhook::tests::bodies_and_data ... ok
+test trigger::timing::tests::the_trigger_timezone_wins ... ok
+test units::tests::sizes ... ok
+test trigger::tests::a_filter_that_cannot_be_worked_out_is_an_error ... ok
+test validate::uses::tests::tool_names ... ok
+test validate::tests::permissions_needed_and_missing ... ok
+test validate::tests::on_error_reads_error_and_output_reads_result ... ok
+test validate::tests::secrets ... ok
+test validate::tests::branches_and_loops_scope_their_steps ... ok
+test validate::tests::normalized_and_hash ... ok
+test format::json_schema::tests::schema_has_every_kind_and_trigger ... ok
+test validate::tests::ids_and_references ... ok
+test validate::tests::nodes_against_what_is_installed ... ok
+test validate::tests::needs_and_cycles ... ok
+test store::tests::one_format_per_name_in_the_project ... ok
+test journal::tests::state_files_validate_keys_and_report_io_errors ... ok
+test trigger::tests::two_events_with_one_dedupe_value_give_one_run ... ok
+test trigger::tests::kept_state_counts_and_errors ... ok
+
+test result: ok. 73 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+

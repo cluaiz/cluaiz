@@ -21,7 +21,7 @@ How it works: [`sessions.*` overview](./sessions/README.md), [`context.*` overvi
 | [`embeddings.get`](./embeddings/embeddings.get.md) | read | sync | The vectors kept for one event of a session: model, dimensions, chunk, source and text hash of each, newest per chunk and model |
 | [`embeddings.put_document`](./embeddings/embeddings.put_document.md) | write | sync | Keeps a document's text in a session for search (source document): a new `ref` is added, the same `ref` with other text replaces it; the queue embeds it by sections |
 | [`embeddings.reindex`](./embeddings/embeddings.reindex.md) | write | sync | The background queue reads these sessions again and embeds every text without a vector of its source's current model (after a model or settings change, nothing is needed: the queue notices) |
-| [`embeddings.remove_document`](./embeddings/embeddings.remove_document.md) | write | sync | Takes a document out of search: a `document.retracted` event; the log keeps its text |
+| [`embeddings.retract_document`](./embeddings/embeddings.retract_document.md) | write | sync | Takes a document out of search: a `document.retracted` event; the log keeps its text |
 | [`embeddings.search`](./embeddings/embeddings.search.md) | read | sync | Sessions, notes, project facts and documents most alike a text, by meaning, best first; only what the caller may open |
 | [`embeddings.status`](./embeddings/embeddings.status.md) | read | sync | The embedding settings in use, the model of each source, the background queue's counters, and with `session_id` that session's coverage per source |
 | [`kv.clear`](./kv/kv.clear.md) | write | sync | Forgets every session's saved KV |

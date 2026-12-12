@@ -57,8 +57,8 @@ response: |
     "jsonrpc": "2.0",
     "result": {
       "active_user_settings": {
-        "flash_attention": "Auto",
-        "kv_cache_quantization": "Auto"
+        "flash_attention": "auto",
+        "kv_cache_quantization": "auto"
       },
       "candidates": [],
       "execution_plan": {
@@ -68,7 +68,7 @@ response: |
         "decision_reason": "GPU + RAM split: 16 / 64 blocks + output head on GPU (1.57 GB), 48 blocks in RAM",
         "gpu_layers": 16,
         "kv_cache_location": "vram + ram (next to each layer)",
-        "kv_cache_type": "Kv8",
+        "kv_cache_type": "kv8",
         "model_memory_breakdown": {
           "kv_cache_ram_gb": 0.4,
           "kv_cache_vram_gb": 0.13,
@@ -229,8 +229,8 @@ The following response is an illustrative shape. IDs, byte counts, timings and a
   "jsonrpc": "2.0",
   "result": {
     "active_user_settings": {
-      "flash_attention": "Auto",
-      "kv_cache_quantization": "Auto"
+      "flash_attention": "auto",
+      "kv_cache_quantization": "auto"
     },
     "candidates": [],
     "execution_plan": {
@@ -240,7 +240,7 @@ The following response is an illustrative shape. IDs, byte counts, timings and a
       "decision_reason": "GPU + RAM split: 16 / 64 blocks + output head on GPU (1.57 GB), 48 blocks in RAM",
       "gpu_layers": 16,
       "kv_cache_location": "vram + ram (next to each layer)",
-      "kv_cache_type": "Kv8",
+      "kv_cache_type": "kv8",
       "model_memory_breakdown": {
         "kv_cache_ram_gb": 0.4,
         "kv_cache_vram_gb": 0.13,

@@ -1,0 +1,15 @@
+warning: use of deprecated method `cc::Tool::env`: use `get_envs` instead
+   --> engine\llama\build.rs:398:26
+    |
+398 |     let inherited = msvc.env().iter().find(|(k, _)| k.eq_ignore_ascii_case("PATH")).map(|(_, v)| v.clone());
+    |                          ^^^
+    |
+    = note: `#[warn(deprecated)]` on by default
+
+warning: `llama-engine` (build script) generated 1 warning
+warning: llama-engine@0.2.0: 🔩 Found local cached llama.cpp at "<user>\\my\\Cluaiz-workspace\\Cluaiz-Technologies\\cluaiz-keys\\engine\\llama\\llama.cpp"
+warning: llama-engine@0.2.0: 🧿 [Llama-Engine] Industrial CMake Build Complete.
+   Compiling cluaiz-automation v0.2.0 (<user>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\automation\core)
+   Compiling cluaiz-automation-host v0.2.0 (<user>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\automation\host)
+   Compiling cmd v0.2.0 (<user>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\cmd)
+    Finished `dev` profile [unoptimized] target(s) in 1m 04s

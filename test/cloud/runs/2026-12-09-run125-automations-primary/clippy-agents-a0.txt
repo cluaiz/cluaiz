@@ -1,0 +1,94 @@
+    Checking serde_core v1.0.229
+    Checking socket2 v0.6.5
+    Checking mio v1.2.5
+    Checking getrandom v0.4.3
+    Checking num-traits v0.2.19
+    Checking getrandom v0.2.17
+    Checking ring v0.17.14
+    Checking winapi-util v0.1.11
+    Checking digest v0.10.7
+    Checking rand v0.10.4
+    Checking serde v1.0.229
+    Checking indexmap v2.14.2
+    Checking hashbrown v0.16.1
+    Checking uuid v1.29.3
+    Checking schannel v0.1.30
+    Checking smallvec v1.16.6
+    Checking ipnet v2.12.3
+    Checking cranelift-bitset v0.123.24
+    Checking chrono v0.4.34
+   Compiling cluaiz-core v0.2.0 (<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\engine\core)
+    Checking wasmparser v0.236.1
+    Checking hashlink v0.11.1
+    Checking ahash v0.8.16
+    Checking termcolor v1.4.1
+    Checking serde_json v1.0.156
+    Checking gimli v0.32.3
+    Checking object v0.37.3
+    Checking serde_yaml v0.9.34+deprecated
+    Checking rustls-native-certs v0.8.5
+    Checking cranelift-entity v0.123.24
+    Checking pulley-interpreter v36.0.24
+    Checking parking_lot_core v0.9.12
+    Checking icu_normalizer v2.4.0
+    Checking regalloc2 v0.12.2
+    Checking prefix-trie v0.10.2
+    Checking sha2 v0.10.9
+    Checking postcard v1.2.0
+    Checking ntapi v0.4.3
+    Checking parking_lot v0.12.5
+    Checking cranelift-bforest v0.123.24
+    Checking rustls-webpki v0.103.17
+    Checking serde_urlencoded v0.7.1
+    Checking idna_adapter v1.2.2
+    Checking atoi v2.0.0
+    Checking tokio v1.54.1
+    Checking futures-intrusive v0.5.0
+    Checking idna v1.1.0
+    Checking cluaiz-context v0.2.0 (<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\context)
+    Checking byteorder v1.5.1
+    Checking ipconfig v0.3.4
+    Checking moka v0.12.16
+    Checking tempfile v3.27.0
+    Checking url v2.5.9
+    Checking schemars v1.2.3
+    Checking rustls v0.23.48
+    Checking spm_precompiled v0.1.4
+    Checking monostate v0.1.18
+    Checking compact_str v0.9.1
+    Checking unicode-normalization-alignments v0.1.12
+    Checking hickory-proto v0.26.4
+    Checking dary_heap v0.3.9
+    Checking serde_path_to_error v0.1.20
+    Checking serde_bytes v0.11.19
+    Checking same-file v1.0.6
+    Checking etcetera v0.11.0
+    Checking simd-adler32 v0.3.10
+    Checking zlib-rs v0.6.9
+    Checking walkdir v2.5.1
+    Checking bson v2.15.0
+    Checking tokenizers v0.22.2
+    Checking sysinfo v0.30.13
+    Checking serde_with v3.25.0
+    Checking safetensors v0.8.0
+    Checking winreg v0.10.1
+    Checking zopfli v0.8.4
+    Checking quick-xml v0.38.4
+    Checking md-5 v0.10.6
+    Checking filedescriptor v0.8.3
+    Checking serial2 v0.2.39
+    Checking portable-pty v0.9.0
+    Checking flate2 v1.1.11
+    Checking zip v9.9.0
+error: manual implementation of `.is_multiple_of()`
+  --> engine\core\src\units.rs:39:21
+   |
+39 |         if i > 0 && (digits.len() - i) % 3 == 0 {
+   |                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: replace with: `(digits.len() - i).is_multiple_of(3)`
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.94.0/index.html#manual_is_multiple_of
+   = note: `-D clippy::manual-is-multiple-of` implied by `-D warnings`
+   = help: to override `-D warnings` add `#[allow(clippy::manual_is_multiple_of)]`
+
+error: could not compile `cluaiz-core` (lib) due to 1 previous error
+warning: build failed, waiting for other jobs to finish...

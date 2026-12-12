@@ -66,7 +66,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
         files::list,
     );
     registry.add(
-        "automations.remove",
+        "automations.delete",
         Meta::new(Scope::Write, "Removes an automation file, and its runs unless kept")
             .destructive()
             .error(NOT_FOUND, "automation_not_found", "No automation with this name in the current project")

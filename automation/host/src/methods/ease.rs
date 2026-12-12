@@ -99,7 +99,7 @@ pub async fn explain(ctx: CallCtx, call: Call, params: ExplainParams) -> Result<
     }
     let (automation, expected) = match params.name {
         Some(name) => {
-            let store = service.store().await;
+            let store = service.store().await.map_err(|error| crate::methods::common::io("cannot open automation project", error))?;
             let file = common::find(&store, &name)?;
             let automation = file.automation.clone().map_err(|problem| common::invalid_automation(&[problem]))?;
             (automation, Some(file.name))

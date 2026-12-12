@@ -43,6 +43,7 @@ struct SetParams {
     /// What it does, in one line (the main agent reads it to pick an agent)
     #[serde(default)]
     description: Option<String>,
+    /// A short job label kept in the agent's AGENT.md (`cto`); empty removes it
     #[serde(default)]
     role: Option<String>,
     /// Installed model id or `<provider>/<model>`; empty: the model of the request that runs it
@@ -51,6 +52,7 @@ struct SetParams {
     /// `"all"` (default), `"none"`, or a list of tool ids
     #[serde(default)]
     tools: Option<Value>,
+    /// Skill names kept in the agent's AGENT.md and returned by `agents.get`
     #[serde(default)]
     skills: Option<Vec<String>>,
     /// Agents of the same session it may call
@@ -100,18 +102,16 @@ fn failed(e: impl std::fmt::Display) -> CepError {
 }
 
 /// The rules sent before an agent's own: the organisation's, then the session's
-fn rules_for(session: &str) -> String {
-    let header = store_for(session).header(session).ok().flatten().unwrap_or_default();
+fn rules_for(session: &str) -> Result<String, CepError> {
+    let header = store_for(session).header(session).map_err(failed)?.unwrap_or_default();
     let org = directory::org_of(&header);
     let mut parts = Vec::new();
-    for file in [directory::org_dir(&org).join("AGENTS.md"), cluaiz_core::EnvironmentManager::current().session_dir(session).join("AGENTS.md")] {
-        if let Ok(text) = std::fs::read_to_string(file) {
-            if !text.trim().is_empty() {
-                parts.push(text.trim().to_string());
-            }
+    for text in [Some(directory::org_rules(&org).map_err(failed)?), std::fs::read_to_string(cluaiz_core::EnvironmentManager::current().session_dir(session).join("AGENTS.md")).ok()].into_iter().flatten() {
+        if !text.trim().is_empty() {
+            parts.push(text.trim().to_string());
         }
     }
-    parts.join("\n\n")
+    Ok(parts.join("\n\n"))
 }
 
 pub fn register(registry: &mut Registry<CallCtx>) {
@@ -123,9 +123,9 @@ pub fn register(registry: &mut Registry<CallCtx>) {
             |_: CallCtx, call: Call, p: ListParams| async move {
                 gate(&call, &p.session_id).await?;
                 let session = p.session_id;
-                let list = tokio::task::spawn_blocking(move || agents::list(&session).iter().map(|d| def_json(d, &session, &d.name)).collect::<Vec<_>>())
+                let list = tokio::task::spawn_blocking(move || agents::list(&session).map(|list| list.iter().map(|d| def_json(d, &session, &d.name)).collect::<Vec<_>>()))
                     .await
-                    .map_err(|_| CepError::internal("agents.list"))?;
+                    .map_err(|_| CepError::internal("agents.list"))?.map_err(failed)?;
                 Ok(json!({ "agents": list }))
             },
         )
@@ -137,7 +137,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
             |_: CallCtx, call: Call, p: AgentParams| async move {
                 check_path(&p.name)?;
                 gate(&call, &p.session_id).await?;
-                agents::get(&p.session_id, &p.name).map(|d| def_json(&d, &p.session_id, &p.name)).ok_or_else(|| not_found(&p.name))
+                agents::get(&p.session_id, &p.name).map_err(failed)?.map(|d| def_json(&d, &p.session_id, &p.name)).ok_or_else(|| not_found(&p.name))
             },
         )
         .add(
@@ -154,11 +154,11 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                     let leaf = p.name.rsplit('/').next().unwrap_or(&p.name).to_string();
                     // An agent inside another needs that agent first
                     if let Some((outer, _)) = p.name.rsplit_once('/') {
-                        if agents::get(&p.session_id, outer).is_none() {
+                        if agents::get(&p.session_id, outer).map_err(failed)?.is_none() {
                             return Err(not_found(outer));
                         }
                     }
-                    let existing = agents::get(&p.session_id, &p.name);
+                    let existing = agents::get(&p.session_id, &p.name).map_err(failed)?;
                     let mut def = existing.clone().unwrap_or(AgentDef { name: leaf, ..Default::default() });
                     if let Some(v) = p.description {
                         def.description = v;
@@ -214,12 +214,11 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                 check_path(&p.name)?;
                 gate_write(&call, &p.session_id).await?;
                 tokio::task::spawn_blocking(move || {
-                    if agents::get(&p.session_id, &p.name).is_none() {
+                    if agents::get(&p.session_id, &p.name).map_err(failed)?.is_none() {
                         return Err(not_found(&p.name));
                     }
                     let id = agents::agent_session(&p.session_id, &p.name);
-                    let _ = store_for(&id).delete_session(&id);
-                    std::fs::remove_dir_all(cluaiz_core::EnvironmentManager::current().session_dir(&id)).map_err(failed)?;
+                    super::memory::delete_session(&id)?;
                     Ok(json!({ "deleted": id }))
                 })
                 .await
@@ -256,15 +255,18 @@ pub(crate) async fn run(
 ) -> Result<Value, CepError> {
     let (parent, path) = (session.clone(), name.clone());
     let (def, history, system) = tokio::task::spawn_blocking(move || {
-        let def = agents::get(&parent, &path).ok_or_else(|| not_found(&path))?;
+        let def = agents::get(&parent, &path).map_err(failed)?.ok_or_else(|| not_found(&path))?;
         let id = agents::agent_session(&parent, &path);
-        let log = store_for(&id).read_shared(&id).map_err(failed)?;
-        let history: Vec<Value> = transcript::transcript(&log.events)
+        let store = store_for(&id);
+        let log = store.read_shared(&id).map_err(failed)?;
+        // A message over 8 KB is a blob reference in the log: read its text back
+        let events = crate::handlers::chat::ingest_events::with_blob_texts(store.as_ref(), &id, &log.events);
+        let history: Vec<Value> = transcript::transcript(&events)
             .into_values()
             .filter(|m| m.role != "system")
             .map(|m| json!({ "role": m.role, "content": m.text }))
             .collect();
-        let rules = rules_for(&parent);
+        let rules = rules_for(&parent)?;
         let system = if rules.is_empty() { def.instructions.clone() } else { format!("{rules}
 
 {}", def.instructions) };
@@ -319,4 +321,8 @@ pub(crate) async fn run(
     .map_err(|_| CepError::internal("agents.run"))?;
     Ok(json!({ "name": asked_name, "session_id": id, "answer": text, "model": model, "usage": answer["usage"] }))
 }
+
+#[cfg(test)]
+#[path = "test_agent_org_rules.rs"]
+mod org_rule_tests;
 

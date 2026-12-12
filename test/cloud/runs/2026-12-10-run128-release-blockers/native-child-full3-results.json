@@ -1,0 +1,128 @@
+[
+  {
+    "round": 1,
+    "suites": [
+      {
+        "seconds": 19.75,
+        "status": "ok",
+        "failed": 0,
+        "ignored": 3,
+        "passed": 287
+      },
+      {
+        "seconds": 6.41,
+        "status": "ok",
+        "failed": 0,
+        "ignored": 0,
+        "passed": 11
+      },
+      {
+        "seconds": 0.0,
+        "status": "ok",
+        "failed": 0,
+        "ignored": 1,
+        "passed": 0
+      },
+      {
+        "seconds": 0.0,
+        "status": "ok",
+        "failed": 0,
+        "ignored": 2,
+        "passed": 0
+      },
+      {
+        "seconds": 0.0,
+        "status": "ok",
+        "failed": 0,
+        "ignored": 0,
+        "passed": 0
+      }
+    ],
+    "exit_code": 0,
+    "accepted": true
+  },
+  {
+    "round": 2,
+    "suites": [
+      {
+        "seconds": 19.53,
+        "status": "ok",
+        "failed": 0,
+        "ignored": 3,
+        "passed": 287
+      },
+      {
+        "seconds": 6.54,
+        "status": "ok",
+        "failed": 0,
+        "ignored": 0,
+        "passed": 11
+      },
+      {
+        "seconds": 0.0,
+        "status": "ok",
+        "failed": 0,
+        "ignored": 1,
+        "passed": 0
+      },
+      {
+        "seconds": 0.0,
+        "status": "ok",
+        "failed": 0,
+        "ignored": 2,
+        "passed": 0
+      },
+      {
+        "seconds": 0.0,
+        "status": "ok",
+        "failed": 0,
+        "ignored": 0,
+        "passed": 0
+      }
+    ],
+    "exit_code": 0,
+    "accepted": true
+  },
+  {
+    "round": 3,
+    "suites": [
+      {
+        "seconds": 52.21,
+        "status": "ok",
+        "failed": 0,
+        "ignored": 3,
+        "passed": 287
+      },
+      {
+        "seconds": 6.49,
+        "status": "ok",
+        "failed": 0,
+        "ignored": 0,
+        "passed": 11
+      },
+      {
+        "seconds": 0.0,
+        "status": "ok",
+        "failed": 0,
+        "ignored": 1,
+        "passed": 0
+      },
+      {
+        "seconds": 0.0,
+        "status": "ok",
+        "failed": 0,
+        "ignored": 2,
+        "passed": 0
+      },
+      {
+        "seconds": 0.0,
+        "status": "ok",
+        "failed": 0,
+        "ignored": 0,
+        "passed": 0
+      }
+    ],
+    "exit_code": 0,
+    "accepted": true
+  }
+]

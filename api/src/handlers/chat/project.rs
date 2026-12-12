@@ -19,13 +19,14 @@ pub struct Project {
 
 /// The workspace's agent files for a chat with a context of `n_ctx` tokens. None when the policy
 /// turns them off or the chat keeps nothing of the user's (a strict private chat).
-pub fn for_chat(policy: &Policy, n_ctx: usize, strict_private: bool) -> Option<Project> {
+pub fn for_chat(policy: &Policy, n_ctx: usize, strict_private: bool) -> Result<Option<Project>, String> {
     if policy.project_files == "off" || strict_private {
-        return None;
+        return Ok(None);
     }
     let workspace = scan(&cluaiz_agents::ToolsEngine::workspace_dir());
+    if let Some(error) = &workspace.memory_error { return Err(error.clone()); }
     let prompt = workspace.prompt(budget_for(n_ctx));
-    Some(Project { workspace: Arc::new(workspace), prompt })
+    Ok(Some(Project { workspace: Arc::new(workspace), prompt }))
 }
 
 impl Project {
@@ -71,7 +72,7 @@ pub fn note_project(note: &cluaiz_agents::memory::notes::Note) -> Option<std::pa
 
 /// [`note_project`] for a note of `scope` and `owner` that is not written yet
 pub fn project_for(scope: &str, owner: Option<&str>) -> Option<std::path::PathBuf> {
-    if scope != "workspace" || cluaiz_core::Settings::current().context_runtime.project_files == "off" {
+    if scope != "workspace" || cluaiz_core::Settings::current().context.project_files == "off" {
         return None;
     }
     let dir = std::path::PathBuf::from(owner?);

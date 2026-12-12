@@ -188,7 +188,7 @@ impl<'a> ApiTurn<'a> {
 
     /// A generation that ends with `call` (found in `answer`, its part outside thinking): `said`
     /// is the whole text before the call
-    fn answer_with_call(&mut self, text: String, answer: &str, call: tool_parser::ExtractedToolCall) -> Generated {
+    fn answer_with_calls(&mut self, text: String, answer: &str, calls: Vec<tool_parser::ExtractedToolCall>) -> Generated {
         self.call_text_guard.clear();
         let open = cluaiz_core::tool_calls::OPEN;
         let call_text = answer.find(open).map_or("", |at| &answer[at..]);
@@ -197,7 +197,7 @@ impl<'a> ApiTurn<'a> {
         self.last_raw = text;
         Generated::Answer {
             said,
-            calls: vec![ToolCall { name: call.raw_fn_name, arguments: call.payload_str, raw: call.raw_json }],
+            calls: calls.into_iter().map(|call| ToolCall { name: call.raw_fn_name, arguments: call.payload_str, raw: call.raw_json }).collect(),
         }
     }
 
@@ -248,6 +248,7 @@ impl<'a> ApiTurn<'a> {
 
 impl cluaiz_agents::turn::Agent for ApiTurn<'_> {
     async fn generate(&mut self, step: usize) -> anyhow::Result<Generated> {
+        let parallel = self.request.parallel_tool_calls == Some(true);
         let response = match self.first.take() {
             Some(first) => first,
             None => {
@@ -318,11 +319,12 @@ impl cluaiz_agents::turn::Agent for ApiTurn<'_> {
             if let (Some(content), _) = answer_filter.process_token(&token) {
                 answer.push_str(&content);
             }
-            if let Some(call) = tool_parser::extract_tool_call(&answer).filter(|_| !self.calls_off) {
+            // With `parallel_tool_calls` the answer may hold more calls: it is read to its end
+            if let Some(call) = tool_parser::extract_tool_call(&answer).filter(|_| !self.calls_off && !parallel) {
                 // The call is complete: stop generating now (the worker stops at its next token),
                 // instead of after the tool ran or its approval was answered
                 rx.close();
-                return Ok(self.answer_with_call(text, &answer, call));
+                return Ok(self.answer_with_calls(text, &answer, vec![call]));
             }
             self.show_token(&token);
         }
@@ -330,8 +332,12 @@ impl cluaiz_agents::turn::Agent for ApiTurn<'_> {
         if let (Some(content), _) = answer_filter.flush_final() {
             answer.push_str(&content);
         }
-        if let Some(call) = tool_parser::extract_tool_call(&answer).filter(|_| !self.calls_off) {
-            return Ok(self.answer_with_call(text, &answer, call));
+        let calls = match parallel {
+            true => tool_parser::extract_tool_calls(&answer),
+            false => tool_parser::extract_tool_call(&answer).into_iter().collect(),
+        };
+        if !calls.is_empty() && !self.calls_off {
+            return Ok(self.answer_with_calls(text, &answer, calls));
         }
         self.last_raw = text.clone();
         Ok(Generated::Answer { said: text, calls: Vec::new() })
@@ -343,17 +349,22 @@ impl cluaiz_agents::turn::Agent for ApiTurn<'_> {
         let raw_fn_name = call.name.as_str();
         let payload_str = call.arguments.clone();
 
-        // A function the client runs itself: the call goes back as OpenAI `tool_calls`
+        // A function the client runs itself: the call goes back as OpenAI `tool_calls`, after the
+        // answer's earlier client calls (`parallel_tool_calls`)
         if ctx.client_tools.iter().any(|name| name == raw_fn_name) {
-            let calls = json!([{
-                "id": format!("call_{}", Utc::now().timestamp_millis()),
+            let calls = self.client_call.get_or_insert_with(|| json!([]));
+            let index = calls.as_array().map_or(0, Vec::len);
+            let call = json!({
+                "id": format!("call_{}_{index}", Utc::now().timestamp_millis()),
                 "type": "function",
                 "function": {"name": raw_fn_name, "arguments": payload_str}
-            }]);
-            let mut indexed = calls.clone();
-            indexed[0]["index"] = json!(0);
-            self.send(self.chunk(None, json!([{ "index": 0, "delta": { "tool_calls": indexed } }])));
-            self.client_call = Some(calls);
+            });
+            if let Some(list) = calls.as_array_mut() {
+                list.push(call.clone());
+            }
+            let mut indexed = call;
+            indexed["index"] = json!(index);
+            self.send(self.chunk(None, json!([{ "index": 0, "delta": { "tool_calls": [indexed] } }])));
             return CallRun::Client;
         }
 

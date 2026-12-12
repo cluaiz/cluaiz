@@ -91,15 +91,15 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                 }
                 let (owner, user, day) = (call.principal.owner, user_of(&call), date.clone());
                 let lines = tokio::task::spawn_blocking(move || {
-                    activity::day(&day)
+                    activity::day(&day).map(|lines| lines
                         .into_iter()
                         .filter(|l| owner || l["user"] == user.as_str())
                         .filter(|l| p.org_id.as_deref().is_none_or(|o| l["org"] == o))
                         .filter(|l| p.kind.as_deref().is_none_or(|k| l["kind"] == k))
-                        .collect::<Vec<Value>>()
+                        .collect::<Vec<Value>>())
                 })
                 .await
-                .map_err(|_| CepError::internal("activity.day"))?;
+                .map_err(|_| CepError::internal("activity.day"))?.map_err(|_| CepError::internal("activity store"))?;
                 Ok(json!({ "date": date, "lines": lines }))
             },
         )
@@ -114,7 +114,8 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                 if !valid(&month, 7) {
                     return Err(CepError::invalid_params("`month` is yyyy-mm", Vec::new(), None));
                 }
-                let totals = activity::month(&month);
+                let read_month = month.clone();
+                let totals = tokio::task::spawn_blocking(move || activity::month(&read_month)).await.map_err(|_| CepError::internal("activity.month"))?.map_err(|_| CepError::internal("activity store"))?;
                 Ok(json!({ "month": month, "totals": totals }))
             },
         )
@@ -144,7 +145,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                 let org = p.org_id.clone();
                 let rows = tokio::task::spawn_blocking(move || activity::usage(from, to, org.as_deref(), user.as_deref()))
                     .await
-                    .map_err(|_| CepError::internal("usage.get"))?;
+                    .map_err(|_| CepError::internal("usage.get"))?.map_err(|_| CepError::internal("activity store"))?;
                 if csv {
                     return Ok(json!({ "from": p.from, "to": p.to, "csv": usage_csv(&rows) }));
                 }
@@ -154,7 +155,10 @@ pub fn register(registry: &mut Registry<CallCtx>) {
         .add(
             "activity.overview",
             Meta::new(Scope::Read, "All-time totals, the same fields as a month").owner_only().example(json!({}), json!({ "totals": totals })),
-            |_: CallCtx, _: Call, _: Empty| async move { Ok(json!({ "totals": activity::overview() })) },
+            |_: CallCtx, _: Call, _: Empty| async move {
+                let totals = tokio::task::spawn_blocking(activity::overview).await.map_err(|_| CepError::internal("activity.overview"))?.map_err(|_| CepError::internal("activity store"))?;
+                Ok(json!({ "totals": totals }))
+            },
         )
         .add(
             "activity.rebuild",

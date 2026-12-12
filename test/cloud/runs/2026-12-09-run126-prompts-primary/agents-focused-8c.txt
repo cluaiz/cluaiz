@@ -1,0 +1,43 @@
+   Compiling cluaiz-core v0.2.0 (<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\engine\core)
+   Compiling cluaiz-hw v0.2.0 (<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\engine\hardware)
+   Compiling cluaiz-security v0.2.0 (<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\security)
+   Compiling cluaiz-models v0.2.0 (<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\engine\models)
+   Compiling cluaiz-agents v0.2.0 (<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\agents)
+error[E0277]: the trait bound `std::option::Option<std::string::String>: From<&str>` is not satisfied
+  --> agents\src\memory\test_prompt_overrides.rs:81:50
+   |
+81 |             settings.default.primary = "offline".into(); settings.default.replicas.clear(); settings.save()?;
+   |                                                  ^^^^ the trait `From<&str>` is not implemented for `std::option::Option<std::string::String>`
+   |
+   = help: the following other types implement trait `From<T>`:
+             `std::option::Option<&T>` implements `From<&std::option::Option<T>>`
+             `std::option::Option<&mut T>` implements `From<&mut std::option::Option<T>>`
+             `std::option::Option<&tracing::Id>` implements `From<&EnteredSpan>`
+             `std::option::Option<&tracing::Id>` implements `From<&Span>`
+             `std::option::Option<&tracing::Id>` implements `From<&tracing_core::span::Current>`
+             `std::option::Option<&tracing::Metadata<'_>>` implements `From<&tracing_core::span::Current>`
+             `std::option::Option<T>` implements `From<T>`
+             `std::option::Option<T>` implements `From<cranelift_entity::packed_option::PackedOption<T>>`
+           and 23 others
+   = note: required for `&str` to implement `Into<std::option::Option<std::string::String>>`
+
+error[E0277]: the trait bound `std::option::Option<std::string::String>: From<&str>` is not satisfied
+  --> agents\src\memory\test_prompt_overrides.rs:91:48
+   |
+91 |             settings.default.primary = "files".into(); settings.save()?;
+   |                                                ^^^^ the trait `From<&str>` is not implemented for `std::option::Option<std::string::String>`
+   |
+   = help: the following other types implement trait `From<T>`:
+             `std::option::Option<&T>` implements `From<&std::option::Option<T>>`
+             `std::option::Option<&mut T>` implements `From<&mut std::option::Option<T>>`
+             `std::option::Option<&tracing::Id>` implements `From<&EnteredSpan>`
+             `std::option::Option<&tracing::Id>` implements `From<&Span>`
+             `std::option::Option<&tracing::Id>` implements `From<&tracing_core::span::Current>`
+             `std::option::Option<&tracing::Metadata<'_>>` implements `From<&tracing_core::span::Current>`
+             `std::option::Option<T>` implements `From<T>`
+             `std::option::Option<T>` implements `From<cranelift_entity::packed_option::PackedOption<T>>`
+           and 23 others
+   = note: required for `&str` to implement `Into<std::option::Option<std::string::String>>`
+
+For more information about this error, try `rustc --explain E0277`.
+error: could not compile `cluaiz-agents` (lib test) due to 2 previous errors

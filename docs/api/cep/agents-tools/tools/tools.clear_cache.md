@@ -247,7 +247,7 @@ console.log(reply.result);
 No dry_run flag or arbitrary cache path is accepted. Running tools can hold/use cache files; cleanup is not a transaction/rollback promise. Installed settings/manifests stay separate from cache. Package locations come from the existing registry/installer and pass caller roots. Relative file operations stay inside that package even for the unrestricted owner; absolute paths, .. and escaping symlinks are not accepted as assets.
 
 - [`tools.cache`](tools.cache.md): use its separate documented contract.
-- [`tools.remove`](tools.remove.md): use its separate documented contract.
+- [`tools.uninstall`](tools.uninstall.md): use its separate documented contract.
 - [`storage.clean`](../../system/storage/storage.clean.md): use its separate documented contract.
 
 ## Implementation reference

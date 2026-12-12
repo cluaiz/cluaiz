@@ -204,7 +204,7 @@ console.log(reply.result);
 - Ollama does the same with `ollama stop <model>` and with `keep_alive: 0` on a request ([Ollama FAQ](https://docs.ollama.com/faq), read 2026-11-26); LM Studio has `lms unload <model_key>` and `lms unload --all` ([LM Studio docs](https://lmstudio.ai/docs/cli/unload), read 2026-11-26). `all: true` follows LM Studio's `--all`.
 
 - [`models.load`](models.load.md): load a model before the first request.
-- [`models.remove`](models.remove.md): unload and uninstall a package.
+- [`models.delete`](models.delete.md): unload and uninstall a package.
 - [`system.ps`](../../system/system/system.ps.md): what is loaded now.
 - [`models.load_history`](models.load_history.md): the unload record.
 

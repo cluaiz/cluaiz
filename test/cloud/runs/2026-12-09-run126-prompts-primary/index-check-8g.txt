@@ -1,0 +1,1 @@
+PASS: docs index matches current metadata (336 files, 0 missing metadata in generation)

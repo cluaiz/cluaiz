@@ -112,7 +112,7 @@ Settings can select a saved cloud text-to-speech, transcription or Embeddings AP
 
 A model that is not listed gets its context size from the provider's model list the first time `cluaiz run` or `cluaiz agent` uses it, and it is then recorded in the file. Without one, 32768 tokens is assumed.
 
-Apps manage the same file through CEP: [`providers.list`](../api/cep/models/providers/providers.list.md), [`providers.set`](../api/cep/models/providers/providers.set.md), [`providers.remove`](../api/cep/models/providers/providers.remove.md), [`providers.models`](../api/cep/models/providers/providers.models.md) and [`providers.test`](../api/cep/models/providers/providers.test.md).
+Apps manage the same file through CEP: [`providers.list`](../api/cep/models/providers/providers.list.md), [`providers.set`](../api/cep/models/providers/providers.set.md), [`providers.delete`](../api/cep/models/providers/providers.delete.md), [`providers.models`](../api/cep/models/providers/providers.models.md) and [`providers.test`](../api/cep/models/providers/providers.test.md).
 
 ## Provider differences
 
@@ -154,6 +154,7 @@ For a provider the Engine does not know, or to change what it detects, set `comp
 | `reasoning_content_on_calls` | `true`, `false` | Whether an assistant message with calls carries `reasoning_content` |
 | `tool_call_ids` | `any`, `alnum9` | The form call ids must have |
 | `content_not_null` | `true`, `false` | Whether an assistant message with calls has `""` instead of a null `content` |
+| `prompt_cache` | `true` (default), `false` | Claude (Anthropic Messages, Bedrock, Vertex AI): mark the system prompt, the tools and the conversation so far with `cache_control`, so the next request reads them from the provider's cache at the lower cached price. `false` sends no `cache_control` |
 
 A field the Engine adds on its own (`reasoning_effort`, `thinking`, `stream_options`, `seed`, `temperature`, `max_completion_tokens` and the like) that a provider refuses is left out and the request is sent once more without it; the server log names it, so it can be set in `compat`. The conversation, the tools and the answer schema are never left out.
 
@@ -228,7 +229,7 @@ A provider's chat model runs through the Engine's own chat, as an installed mode
 | Load settings: GPU layers, VRAM and RAM buffers, KV cache, threads, batch, mmap, flash attention, `keep_alive` | Yes | No: the provider runs the model. A terminal flag given is named in a note |
 | `top_k`, `min_p`, `repeat_penalty`, `grammar` | Yes | No: not part of the OpenAI format |
 | `chat.skip_reasoning` | Yes | No: it answers `reasoning_unavailable` |
-| `models.load`, `models.inspect`, `models.remove`, `models.download`, `system.plan` | Yes | No: they answer `provider_model` |
+| `models.load`, `models.inspect`, `models.delete`, `models.download`, `system.plan` | Yes | No: they answer `provider_model` |
 | The chat's KV cache, idle-time cards written by the model | Yes | No: nothing is loaded here |
 
 A model that calls a function it was not given (such as a suggested tool it did not load first) is refused by some providers. The Engine then answers that call itself, as it does for an installed model, so the turn goes on.

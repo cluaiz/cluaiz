@@ -109,6 +109,22 @@ pub fn extract_tool_call(text: &str) -> Option<ExtractedToolCall> {
     })
 }
 
+/// Every whole `<tool_call>` block in order (OpenAI `parallel_tool_calls`), each read as
+/// `extract_tool_call` reads one
+pub fn extract_tool_calls(text: &str) -> Vec<ExtractedToolCall> {
+    const OPEN: &str = "<tool_call>";
+    const CLOSE: &str = "</tool_call>";
+    let mut calls = Vec::new();
+    let mut rest = text;
+    while let Some(at) = rest.find(OPEN) {
+        let block = &rest[at..];
+        let Some(end) = block.find(CLOSE).map(|end| end + CLOSE.len()) else { break };
+        calls.extend(extract_tool_call(&block[..end]));
+        rest = &block[end..];
+    }
+    calls
+}
+
 /// Holds back streamed answer text that is, or may become, a `<tool_call>` block, so the call
 /// markup reaches the client as a parsed `tool_calls` delta rather than as answer text
 /// (llama-server streams parsed calls the same way).
@@ -155,6 +171,17 @@ impl ToolCallTextGuard {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn every_whole_block_is_read_in_order() {
+        let text = "Checking.
+<tool_call>{\"name\":\"get_weather\",\"arguments\":{\"city\":\"Paris\"}}</tool_call>
+<tool_call>{\"name\":\"get_weather\",\"arguments\":{\"city\":\"Tokyo\"}}</tool_call>
+<tool_call>{\"name\":";
+        let calls = extract_tool_calls(text);
+        assert_eq!(calls.len(), 2, "the unfinished third block is not a call");
+        assert_eq!((calls[0].payload_str.as_str(), calls[1].payload_str.as_str()), ("{\"city\":\"Paris\"}", "{\"city\":\"Tokyo\"}"));
+    }
 
     #[test]
     fn test_guard_hides_tool_call_markup() {

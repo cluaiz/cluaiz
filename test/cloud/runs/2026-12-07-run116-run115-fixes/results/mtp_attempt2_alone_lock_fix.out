@@ -1,0 +1,4 @@
+{"step": "alone", "ok": true, "wall_s": 28.95, "tokens": 200, "mtp": {"drafted": 299, "accepted": 98, "stopped": false}}
+{"step": "together", "users": 4, "wall_s": 75.1, "total_tokens": 800, "total_tps": 10.7, "each": [{"ok": true, "wall_s": 26.37, "tokens": 200, "mtp": {"drafted": 328, "accepted": 89, "stopped": false}}, {"ok": true, "wall_s": 51.61, "tokens": 200, "mtp": {"drafted": 315, "accepted": 93, "stopped": false}}, {"ok": true, "wall_s": 75.1, "tokens": 200, "mtp": null}, {"ok": true, "wall_s": 75.1, "tokens": 200, "mtp": null}]}
+PASS 4 users together 75.1 s for 800 tokens (10.7 t/s); one alone 28.95 s x 4 = 115.8 s
+server log: 4 [Batch] lines, 5 [MTP] lines

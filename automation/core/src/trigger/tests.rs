@@ -1,4 +1,5 @@
 use super::*;
+use checked_state as state;
 use chrono::Utc;
 
 fn automation() -> Value {
@@ -76,4 +77,17 @@ fn a_filter_that_cannot_be_worked_out_is_an_error() {
     let owner = Owner { paths: &paths, project: "user", automation: &automation };
     let spec = specs(&automation).remove(0);
     assert!(admit(&owner, &spec, json!({ "by": "cli" }), Utc::now()).is_err());
+}
+
+// Keep existing assertions unchanged while checking each fallible storage call.
+#[cfg(test)]
+mod checked_state {
+    use crate::trigger::{state as raw, Owner};
+    pub use raw::Count;
+    pub fn count(owner: &Owner, id: &str, what: Count) { raw::count(owner, id, what).unwrap(); }
+    pub fn failed(owner: &Owner, id: &str, message: &str) { raw::failed(owner, id, message).unwrap(); }
+    pub fn worked(owner: &Owner, id: &str) { raw::worked(owner, id).unwrap(); }
+    pub fn of(owner: &Owner, id: &str) -> serde_json::Value { raw::of(owner, id).unwrap() }
+    pub fn set_last_planned(owner: &Owner, id: &str, at: chrono::DateTime<chrono::Utc>) { raw::set_last_planned(owner, id, at).unwrap(); }
+    pub fn last_planned(owner: &Owner, id: &str) -> Option<chrono::DateTime<chrono::Utc>> { raw::last_planned(owner, id).unwrap() }
 }

@@ -1,0 +1,60 @@
+{
+  "os": "Windows 11 Home Single Language 10.0.26300",
+  "cpu": "AMD Ryzen 7 7435HS",
+  "physical_ram_bytes": 25439199232,
+  "gpu": "NVIDIA GeForce RTX 3050 A Laptop GPU",
+  "vram_mib": 4094,
+  "rustc": "1.94.1 (e408947bf 2026-03-25)",
+  "cargo": "1.94.1 (29ea6fb6a 2026-03-24)",
+  "date": "2026-12-09",
+  "source_base": "f009413a2c419ddf8bd25c917b935ffa7ccda457",
+  "case": "A3 preparatory organisation rules database parity; storage.copy extension not implemented",
+  "results": {
+    "org-rules-focused.txt": {
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "seconds": 0.78
+    },
+    "agent-org-rules.txt": {
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "seconds": 0.46
+    },
+    "memory-org-rules.txt": {
+      "passed": 88,
+      "failed": 0,
+      "ignored": 1,
+      "seconds": 5.3
+    },
+    "api-org-rules.txt": {
+      "passed": 134,
+      "failed": 0,
+      "ignored": 1,
+      "seconds": 2.65
+    }
+  },
+  "build_command": "cargo build -p cmd",
+  "build_seconds": 121,
+  "binary_sha256": "cfaa8cd56af9f85315f8db48650b393dbc26d8e39f2794057df3b6f59fc6beaf",
+  "source_sha256": {
+    "agents/src/memory/directory.rs": "aa3b77e3aa3d7265848eeb4aa13ff2d516f60095872fd1e366643321efe7c983",
+    "agents/src/memory/test_org_rules_primary.rs": "40cd2009f6c134ca589d19db3c0155be0eea4a9c44ebdfbebac459c3931d7d29",
+    "api/src/cep/methods/orgs.rs": "013b4b9107416b1a5480e2b7ffdf6a1ad26fc22c1cbe21b79fb76409ba40d95b",
+    "api/src/cep/methods/agents.rs": "fabda7620b343fd3b395c7dea26169d3bceba84e161dd2a73453d59f39fdfb25",
+    "api/src/cep/methods/test_agent_org_rules.rs": "e002fc9afd6231385e5deb7249d01ec4f6acb5de505b455444e77dcc8ae55a93"
+  },
+  "isolated_home": true,
+  "live_registry": {
+    "methods": 177,
+    "automations": 16,
+    "matches": true,
+    "port": 8011
+  },
+  "no_models": true,
+  "no_provider_keys": true,
+  "no_remote_databases": true,
+  "clippy": "Blocked by unchanged core/units.rs39, llama/build.rs246/398 and cep/envelope.rs67",
+  "no_push": true
+}

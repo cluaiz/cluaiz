@@ -1,5 +1,5 @@
 <!-- name: security
-description: The data side of security: permission.json (listen address, API keys, approval and sandbox modes) and the CEP audit log. -->
+description: The data side of security: permission.json (listen address, API keys, approval and sandbox modes), key hashing and expiry, request limits, the access log, security alerts and the CEP audit log. -->
 
 # Security settings (`security/`, crate `cluaiz-security`)
 
@@ -12,8 +12,8 @@ file. It enforces nothing itself: each check runs where the call is made, and re
 - **Platform support:** all (plain files under the selected home; no OS calls).
 - **Reusability level:** shared data crate. Read by `api`, `agents`, `cmd` and `automation`.
 - **Dependencies:** `cluaiz-core` (`EnvironmentManager`: where the home and `config/` are),
-  `cluaiz-cep` (the `Audit` trait and `AuditEntry` it implements), `serde`/`serde_json`, `chrono`
-  (audit timestamps), `uuid` (new API keys).
+  `cluaiz-cep` (the `Audit` trait and `AuditEntry` it implements, and `events::publish` for alerts),
+  `serde`/`serde_json`, `chrono` (timestamps, key expiry), `uuid` (new API keys), `sha2` (key hashes).
 
 ## How it works
 
@@ -40,13 +40,16 @@ Two copies of the settings exist at run time:
 | `PermissionSchema::merge_patch(&Value)` | fn | Applies a CEP `config.set` patch: checks every known field first, then writes; unknown fields are ignored |
 | `get_active_{chat,embedding,vision,audio}_model()` | fn | The model ID of a slot (`chat_slot`, `embed_slot`, ...), else the older `chat_models` / `vector_models` field |
 | `set_active_{chat,embedding}_model(id)` | fn | Loads, sets slot and old field, saves |
-| `ApiAuth` | struct | `required` (default `false`) and `tokens` (`ApiToken { name, token }`); `generate_token`, `add_token`, `next_name` (`key<N>`), `name_of`, `mask_token`, `remove_token` (position, name, key or masked key), `ensure_valid_token` |
-| `has_unnamed_tokens` | fn | whether a `permission.json` text still lists keys as plain strings; `load_from` then stops the process (code 78) and names the move script, because the defaults would turn authentication off |
+| `ApiToken` (`api_keys.rs`) | struct | One key: `name`, then `token` (stored plain) or `hash` (SHA-256 hex) with `hint` (`sk-cluaiz-…abcd`), `created_at`, `expires_at`, `sources` (`any` / `loopback`), `scopes`, `groups`, `rate_limits`. `new(name, key, storage, now)`, `is_expired`, `hash_in_place`, `public` (the `tokens.list` view: never the key or its hash) |
+| `ApiAuth` (`api_keys.rs`) | struct | `required` (default `false`) and `tokens`; `generate_token`, `add`, `next_name` (`key<N>`), `find` (compares every key in constant time), `name_of`, `hash_all`, `position` / `remove_token` (position, name, key or hint) |
+| `Limiter` (`rate_limit.rs`) | struct | "At most N per window" counters per caller, several windows at once; `take`, `blocked`, `peek` with exact `reset_at` |
+| `AccessLog` (`access_log.rs`) | struct | `access.jsonl`: `record`, `query` (filters), `summary`, `seen_ips`; rotated like the audit file |
+| `Alerts` (`alerts.rs`) | struct | `security-alerts.json` (newest 500): `raise` (also the event `security.alert_raised`; no repeat within 10 minutes), `list`, `mark_read` |
+| `key_usage` | module | last use per key in `config/api_key_usage.json`, written at most once a minute |
 | `ExecPolicy` | struct | `allow_shell`, `without_approval` for CEP `system.exec`; both `false` by default |
 | `SECURITY_MODES` | const `[SecurityModeInfo; 3]` | `full_access`, `sandboxed` (default), `strict`, with the text a settings screen shows |
 | `chat_security_mode(global, requested)` | fn | The mode one chat request runs in: the stricter of the global mode and the request's `approval_mode` (a chat can only tighten, because any API caller can send the field); an unknown id is an error naming `approval_mode`. Never writes the setting |
 | `OS_SANDBOX_MODES` | const | `auto` (default), `required`, `off` |
-| `UNUSED_FIELDS` | const | Six fields kept only so old files and the App's screen keep working; nothing in the Engine acts on them |
 | `AuditFile` | struct, implements `cluaiz_cep::Audit` | Append-only JSON-lines log with rotation; `in_home()`, `recent(limit)` |
 
 ### `permission.json` fields and who reads them
@@ -56,7 +59,7 @@ Two copies of the settings exist at run time:
 | `api_host` | `0.0.0.0` | `api/src/lib.rs:90` (`CLUAIZ_HOST` wins), `automation/host/src/reach.rs` |
 | `api_port` | `8000` | `api/src/lib.rs:133` (`CLUAIZ_PORT` wins), `cmd/src/main.rs` |
 | `connection_protocol` | `http` | `cmd/src/cli/server.rs` (printed address) |
-| `api_auth.required`, `api_auth.tokens` | `false`, `[]` | `api/src/auth.rs` (server copy), CEP `tokens.*`, `cmd/src/cli/provider.rs` |
+| `api_auth.required`, `api_auth.tokens` | `false`, `[]` | `api/src/auth.rs` and `api/src/auth_guard.rs` (server copy), CEP `tokens.*`, `cmd/src/cli/token.rs`, `cmd/src/cli/provider.rs` |
 | `agent_security_mode` | `sandboxed` | `api/src/handlers/chat/authorize.rs`, `cmd/src/agent/mod.rs`, `agents/src/installer/tools_client.rs`, `automation/host/src/tools.rs` |
 | `os_sandbox` | `auto` | `agents/src/execution/os_sandbox.rs` (`CLUAIZ_OS_SANDBOX` wins) |
 | `exec.allow_shell`, `exec.without_approval` | `false`, `false` | `api/src/cep/methods/system_exec.rs` |
@@ -65,7 +68,6 @@ Two copies of the settings exist at run time:
 | `stream_telemetry` | `false` | chat preflight (usage in every stream) |
 | `model_header_info` | `false` | `api/src/handlers/chat/turn_end.rs`, `agent_loop.rs` |
 | `chat_models`, `vector_models` | empty | fallback of the slot getters only |
-| `wasm_firewall`, `vectorize_*`, `enable_kvcache`, `vector_models.vision/audio` | various | nothing (`UNUSED_FIELDS`) |
 
 User-facing description of the same fields: [docs/engine/permission.md](../docs/engine/permission.md).
 
@@ -91,6 +93,27 @@ Automation webhooks write the same lines (`automation/host/src/webhook.rs:43`).
     through the CLI (`cluaiz permission port|host`) or the file, never through a remote CEP call.
   - **Why `remove_token` takes an index, the full key or a masked suffix:** the CLI and the App list
     keys masked (`sk-••••abcd`); a masked suffix that matches two keys is refused rather than guessed.
+- `src/api_keys.rs` (tests in `src/api_keys_tests.rs`)
+  - **Two storage forms, chosen by `auth.key_storage`:** `plain` (default, the behaviour before) keeps
+    `token`; `hash` keeps `hash` and `hint`. Both load from the same file, so a file with a mix works.
+    `hash_all` converts plain keys when the setting switches to `hash` (`api/src/cep/methods/tokens.rs`
+    `key_storage_switched`, after a backup). There is no other format and no compatibility reader.
+  - **Why SHA-256 and not a slow password hash (argon2, bcrypt):** a generated key holds 128 random bits
+    (UUID v4 without dashes), so guessing it from its hash is not practical, and a fast hash keeps every
+    request cheap. GitHub and Stripe hash keys the same way for the same reason.
+  - **Why `find` compares every key:** stopping at the first match would make the time depend on the
+    position of the matching key.
+  - **Why a broken `expires_at` counts as expired:** a hand-edited date must never make a key live forever.
+- `src/rate_limit.rs`
+  - **Fixed windows from the Unix epoch** (window `k*w .. (k+1)*w`): the reset time is exact and the same
+    for every client, and the state is one counter per key and window. Not chosen: a token bucket (its
+    reset time is only an estimate) and a sliding log (one entry per request: 5000 per day keeps 5000
+    entries per key). Cost: up to twice a limit can pass around a window's edge.
+- `src/access_log.rs`, `src/alerts.rs`, `src/key_usage.rs`
+  - **Why the last use is not in `permission.json`:** a write on every request could race `tokens.create`
+    and lose a new key; a separate file written at most once a minute cannot.
+  - **Why alerts are a file as well as an event:** the event ring (`system.events`) is in memory and has
+    no read state; a person needs alerts after a restart and needs to mark them read.
 - `src/audit.rs`
   - **Logic:** `Mutex<()>` around append; rotation when the file reaches 10 MiB (`MAX_BYTES`), keeping
     3 old files (`KEEP`; `.1` is the newest).
@@ -106,7 +129,6 @@ Automation webhooks write the same lines (`automation/host/src/webhook.rs:43`).
 | `merge_patch` validates all fields before writing any | A patch with one bad value changed half the settings before (test `the_security_mode_and_switches_are_saved_and_a_wrong_value_changes_nothing`) | Apply field by field |
 | Address fields not patchable over CEP | A remote caller with a key could otherwise move or expose the server | Allow with `admin` scope |
 | Audit stores `params_sha256`, not params | Params can hold secrets and user text | Store params, redact by pattern |
-| Unused fields kept, listed in `UNUSED_FIELDS` | Removing them breaks the App's settings screen and old files; listing them stops the next developer from wiring them by mistake | Delete them |
 
 ## Tested
 
@@ -118,16 +140,23 @@ Automation webhooks write the same lines (`automation/host/src/webhook.rs:43`).
 | `token_and_slot_tests::chat_mode_only_tightens` | a request mode never loosens the global one; absent = global; unknown global = sandboxed; a bad id is an error | same |
 | `merge_tests::a_broken_file_loads_as_defaults_and_is_kept_for_recovery` | an invalid file gives defaults and is copied to `.broken`; a missing file gives defaults | same |
 | `merge_tests::save_replaces_the_file_whole_and_leaves_no_temporary_file` | the saved values load back; no `.tmp` is left | same |
-| `token_and_slot_tests::remove_token_by_index_counts_from_one` | `" 2 "` removes the second key; `0` and a number past the end are refused and remove nothing | same |
-| `token_and_slot_tests::keys_have_names_and_the_old_string_format_is_detected` | `next_name` gives the first free `key<N>`; a used or invalid name is refused; `name_of` finds a key's name; removal by name; `has_unnamed_tokens` is true only for string keys | same |
-| `token_and_slot_tests::remove_token_by_the_full_key` | the full key, with spaces around it, removes that key; an unknown key gives `Token not found` | same |
-| `token_and_slot_tests::remove_token_by_a_masked_suffix` | the masked form the CLI and the App show (`sk-••••2222`, or with `*`) removes the key with that ending | same |
-| `token_and_slot_tests::a_masked_suffix_that_is_short_unknown_or_shared_removes_nothing` | fewer than 4 visible characters, no match, or two keys with the same ending: refused, all keys kept; a blank identifier is refused | same |
-| `token_and_slot_tests::removing_a_key_also_drops_keys_that_are_not_valid` | records today's behaviour: after a removal `sanitize_tokens` also drops keys of 10 characters or fewer | same |
+| `api_keys::tests::a_hashed_key_keeps_only_the_sha256_and_a_hint_and_still_matches` | with `hash` the saved JSON holds no key, only the hash and `sk-cluaiz-…1111`; the key still finds its name; SHA-256 of `abc` matches the known value | same |
+| `api_keys::tests::plain_and_hashed_keys_live_side_by_side_and_hash_all_converts_plain_ones` | a mixed file works; `hash_all` converts once, a second run changes nothing, keys keep working | same |
+| `api_keys::tests::a_plain_key_file_from_before_hints_still_loads` | `{name, token}` from before loads and gets a hint; an unknown field is refused | same |
+| `api_keys::tests::expiry_is_checked_and_a_broken_date_counts_as_expired` | no expiry never expires; past time expired; a date is the end of that day; a broken value is expired | same |
+| `api_keys::tests::the_public_view_never_holds_the_key_or_its_hash` | the `tokens.list` view of plain and hashed keys holds neither | same |
+| `api_keys::tests::keys_are_found_by_position_name_key_or_hint` | position from 1, name, full key, `sk-****1111`, `sk-cluaiz-…2222`; short or shared hints refused | same |
+| `api_keys::tests::names_are_checked` | used or invalid names refused | same |
+| `api_keys::tests::sanitize_drops_records_without_a_usable_key` | short plain keys and non-hex hashes are dropped | same |
+| `rate_limit::tests::a_fixed_window_refuses_past_the_limit_and_names_the_exact_reset` | 3 per 60 s: the 4th at second 1010 is refused with reset 1020 and Retry-After 10; the next window starts empty; callers are separate | same |
+| `rate_limit::tests::several_limits_apply_at_once_and_a_refusal_counts_nothing` | per minute and per day together; a refused request counts nothing; 100 per 7 days resets at 604800 | same |
+| `rate_limit::tests::no_limits_never_refuse` | an empty list never refuses | same |
+| `access_log::tests::lines_are_filtered_summarised_and_rotated` | filters by result, key and time; summary counts, `known` per address; no key in the file; rotation | same |
+| `alerts::tests::alerts_are_kept_not_repeated_and_marked_read` | the same alert is not repeated within 10 minutes; another address is a new alert; mark one or all read | same |
 | `token_and_slot_tests::each_slot_getter_takes_the_slot_model_first_then_the_older_field` | chat, embedding, vision and audio getters: the slot's `model_id` wins; a missing slot or a slot without a model falls back to `chat_models.text` / `vector_models.*`; neither gives none | same |
 | `audit::tests::test_lines_rotation_and_no_params` | lines are written, the newest is first, the hash is 64 hex chars, rotation at the size limit, no file past `KEEP` | same |
 
-Result on 2026-11-22 (Windows 11): 12 passed, 0 failed (6 before the token and slot tests were added). By hand, `cluaiz -v permission` with a cut file in a temporary home printed the warning, showed port 8000 (the default) and left `permission.json.broken`.
+Result on 2026-12-06 (Windows 11): 21 passed, 0 failed (`cargo test -p cluaiz-security`). By hand, `cluaiz -v permission` with a cut file in a temporary home printed the warning, showed port 8000 (the default) and left `permission.json.broken`.
 
 Covered elsewhere: the bearer token on HTTP routes in several `api/tests/*_contract.rs` suites (for example
 `embedding_contract.rs:91`, `document_contract.rs:44`: a request without a key gets 401), `system.exec` policy in `api/tests/cep_exec_contract.rs`,
@@ -145,6 +174,8 @@ Not tested here: a crash between the write and the rename, concurrent writers.
 | Two processes save at once | the last writer wins; there is no lock across processes |
 | Audit file cannot be written | a `warn` log line; the CEP call itself still succeeds |
 | Audit rotation rename fails | ignored; the next line is appended to the current file |
+| Access log, alerts or key-usage file cannot be written | the request is still served (a `warn` line for the access log); limits are unaffected because they count in memory |
+| Engine restarts | rate-limit counters start again from zero; the access log, alerts and last use stay on disk |
 
 ## Sources
 
@@ -158,4 +189,5 @@ Not tested here: a crash between the write and the rename, concurrent writers.
 
 | Item | Why it matters | Needs |
 |---|---|---|
+| No `tokens.update` | changing a key's sources, scopes, groups or limits needs revoke and create | an owner decision on the method |
 | CLI changes do not reach a running server | `cluaiz token create` needs a server restart (run 29) | the server re-reading the file, or the CLI calling CEP when a server runs |

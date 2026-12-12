@@ -57,8 +57,9 @@ common_chat_templates_inputs inputs_from(const common_json & body) {
     if (body.contains("json_schema") && body.at("json_schema").is_object()) {
         inputs.json_schema = body.at("json_schema").dump();
     }
-    // The Engine runs one call per step and renders the conversation again after it
-    inputs.parallel_tool_calls = false;
+    // OpenAI `parallel_tool_calls`, read as llama-server reads it (server-common.cpp, default false):
+    // true lets the template and the call grammar take several calls in one answer
+    inputs.parallel_tool_calls = body.value("parallel_tool_calls", false);
     inputs.reasoning_format    = COMMON_REASONING_FORMAT_DEEPSEEK;
     inputs.enable_thinking     = body.value("enable_thinking", true);
     inputs.add_generation_prompt = true;

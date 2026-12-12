@@ -13,6 +13,205 @@ Postgres, MySQL, MongoDB or a store plugin instead, with the same code paths (se
 
 ![Everything under memory/: sessions (with their vectors), users, orgs, activity, notes, memory sessions, outbox, routes.json; written to plain files or a configured database](../../../docs/assets/engine/memory-map.png)
 
+## Backend record contract
+
+SQL, MongoDB and store plugins expose `put_record(kind, id, org_id, body)`,
+`records(kind)`, `record(kind, id)` and `delete_record(kind, id)` on the existing
+`Backend` trait. A single read returns the stored body string or `None` when absent.
+Delete is idempotent and addresses only the supplied kind and id. Bodies are kept
+unchanged, so the record owner decides whether they contain JSON or text. These
+methods do not change which store an owner reads; primary routing is a separate step.
+
+SQL binds kind and id as values. MongoDB uses the same record key as its existing
+replace operation. Plugins use `store.record {kind, id}` (body string or JSON null)
+and `store.delete_record {kind, id}` (JSON true, also when absent). False or malformed
+delete acknowledgements are errors. `backends/plugin.rs::answer` is the reference
+server implementation. A plugin must implement these methods; there is no fallback.
+Object storage remains a blob-only assets store and cannot be a primary record store.
+
+The shared record contract tests create, read, edit, list and delete records, preserve
+a different kind with the same id, exercise missing ids and an SQL-like literal id.
+Run `cargo test -p cluaiz-agents --lib test_record_crud -- --nocapture` for RAM, SQLite
+and the HTTP plugin fixture. The existing server SQL and MongoDB conformance tests
+also call this contract when their test database URLs are supplied. Server test
+execution and primary routing are not established by the local contract tests.
+
+## Session event append coordination
+
+`Backend::append_atomic` lets a database allocate sequences, check existing ids
+and insert the prepared events in one transaction. Other backends retain their
+existing optimistic path. Event ids/timestamps stay stable across retries, and
+numbering is shared. Bounded retries include random jitter as a backup.
+
+SQL implements this in `backends/sql_append.rs`: SQLite uses BEGIN IMMEDIATE;
+Postgres takes a transaction-scoped session advisory lock with READ COMMITTED;
+MySQL takes GET_LOCK before beginning its transaction, then releases it after
+commit. Error/cancellation closes a MySQL connection that might retain a lock.
+Explicit event imports take the same write lock and preserve supplied sequences.
+No lock table, record kind, queue or storage configuration is added.
+
+Run128 passed the exact SQLite two-writer release test 50 consecutive times;
+three whole-crate rounds each passed 287 library and 11 integration tests.
+
+## Record operations in the existing outbox
+
+`EventStore` exposes the database record primitives through `Generic` and `Lazy`.
+Stores without record support return an explicit error. The existing `Outbox` stores
+put/delete operations in its own `pending.jsonl` format under the reserved internal
+`_record_operations` session. It uses the same durable writer, locks, retry thread,
+flush and status counters as session events; there is no second queue or sender.
+Record queue identifiers, including case variants, are refused by chat/session methods.
+Record operation payloads remain inline, including long text bodies, and never enter
+the remote chat event log. Replay keeps put/delete order; a retry is idempotent.
+Directory-level queue locks serialize senders across reopened outbox handles. Local
+enqueue does not hold a network-send lock. Cached sequence state advances after the
+durable pending write, before fallible metadata writes.
+Record reads flush pending operations first and then read the remote store. A failed
+flush is an error, not an empty result. An unseen record queue starts locally even
+when the remote database cannot be reached; chat sequence rules are unchanged.
+
+The record layer serializes each mutation across its primary and replica destinations.
+It resolves session/project/default rules, writes the primary then
+replicas and reads the current primary. `config::record_store` reuses the existing
+store/outbox instance. Files use `JsonlStore` record files, keyed by hashes so record
+ids cannot escape their folder. Bodies carry an envelope with id, org_id and text;
+there is no old-format reader. `get_for_org` and `list_for_org` filter before returning
+bodies. Unscoped reads are internal operations for trusted owners and copy jobs.
+
+Record mutations visit the primary before replicas. If a replica operation fails
+after the primary write succeeds, the caller receives that error and the primary
+remains written. Earlier successful destinations are not rolled back. Callers can
+retry the same put or delete; these operations replace by id or delete idempotently.
+
+Users and organisations read their current primary, including membership, active
+organisation and deletion scans. Database read or decode errors propagate without
+falling back to stale files; session role checks deny access on an organisation
+lookup error. Their writes still precede the local file write. Activity writes its
+record after its local log. Its day, month, overview and usage reads use primary
+records, sorted by timestamp and id. Rebuild derives local total caches from those
+records; database failures or invalid timestamps fail without reading stale files.
+Usage fetches database records once per query. Notes use the primary store as
+described below. Agent definitions use their parent scope's primary. Project owners retain native
+files and read their configured database first when it is primary. The old one-way sender and its separate
+cursor/status are removed; storage sync now reports the existing outboxes only.
+Rerun: `cargo test -p cluaiz-agents --lib memory::backends::outbox::`.
+
+The 2026-12-08 local memory suite ran 78 tests: 77 passed, none failed, and the
+existing scale test was ignored. Setup, coverage and the live-database limits are
+recorded in [Memory and storage, run 120](../../../test/benchmarks/memory-and-storage.md#run-120-2026-12-08-record-layer-and-outbox).
+
+The primary-read suite on 2026-12-08 ran 80 memory tests: 79 passed, none failed,
+and the existing scale test was ignored. Two isolated homes sharing SQLite covered
+profile and membership reads, deletion, activity totals, malformed records and
+unavailable primaries. See [run 121](../../../test/benchmarks/memory-and-storage.md#run-121-2026-12-08-directory-and-activity-primary-reads)
+for delivery boundaries, the command and the cases not exercised.
+
+## Notes in the primary store
+
+`NoteStore` reads individual `note` records when a database is primary. Files
+primary keeps the existing `notes.jsonl` and `notes.seq` behaviour. Changed notes
+go through the same record layer to the primary and replicas; pruning history
+deletes the corresponding records. Changing primary does not import an old note
+file. The explicit storage-copy step owns moving existing data.
+
+### Whole-store copy of records
+
+`backends/copy_records.rs` is what `storage.copy` (without `session_ids`) and
+`storage.switch_primary` run after the sessions. Between two database stores every kind in
+`records::KINDS` is copied as envelopes with `copy_kind`. When one side is `files`, the nine
+kinds that keep native files (user, org, org_rules, activity, note, note_sequence, agent,
+project, prompt) go through their `native_records` / `native_snapshot` and `merge_native`
+functions. Prompt overrides are `prompts/<id>.md` plus `prompts/history/<id>/<stamp>.md` in the
+home (`cluaiz_core::prompts::Store::native_records` / `merge_native`); only rows of this home's
+working organisation are written there, and a history stamp must be letters, digits, `.` or `_`.
+Project memory, automations and automation runs live in project folders and have no native
+reader yet;
+the reply lists them in `records.not_copied` instead of dropping them silently. Every other
+writer must be stopped during the copy, as for `copy_kind`; a failed kind does not roll back
+the kinds before it. Test: `memory::backends::copy_records::tests` (files to SQLite, SQLite to
+SQLite, SQLite back to files with an edit, both-files and unknown-store refusals; a prompt
+override with one history entry to SQLite and back after a reset). Live check
+on port 8011: one note made with `notes.create` arrived with `storage.copy` from `files` to a
+SQLite store (`note: 1, note_sequence: 1`).
+
+The `note_sequence` record `highest` preserves the highest issued number after
+the last note is deleted. It is written before note changes and uses their
+existing outbox. Database mode reads it instead of a local sequence file. Notes
+retain their application user and existing scope filters; their record organisation
+is that user's personal organisation (the local owner's when no user is named).
+Proposals, confirmation, pinning, history and movement to project facts use the
+existing note state transitions.
+
+Mutations remain single-writer read/modify/write operations. The Backend record
+contract has no cross-process atomic increment or multi-record transaction. The
+two-home test uses sequential writers and waits for delivery before the next
+process reads. It does not establish concurrent Engine writes or atomic note
+updates. Earlier record operations can remain written after a later failure,
+following the documented primary/replica partial-write behaviour.
+Changed live/proposed notes are queued before dead versions or deletions. The
+replacement is saved before its original is retired.
+SQLite trigger failures cover replacement and proposal confirmation; removing the
+trigger and reopening the configured stores lets the existing outbox finish.
+
+Note reads return `Result`. CEP returns `notes_unavailable`, chat preparation
+returns a store error, note tools report failures, and embedding search propagates
+the error. Those paths do not fall back to stale local notes in database mode.
+Rerun: `cargo test -p cluaiz-agents --lib memory::notes:: -- --nocapture --test-threads=1`.
+The local suite reported 8 note tests passed and 81 memory tests passed, with the
+existing scale test ignored. Setup, raw output and test limits are in
+[run 122](../../../test/benchmarks/memory-and-storage.md#run-122-2026-12-08-notes-primary).
+
+### Native files and replicas
+
+With builtin files primary, notes read `notes.jsonl`, not the generic files record
+store. A second generic note copy was unused by that read path. Notes and agent
+definitions now use `put_native` / `delete_native`, which skip that primary's
+generic record copy while preserving every configured replica. Notes queue replica
+changes before replacing their native file, so failed enqueue leaves the previous
+state available for retry, including deletions. Agent saves always resend their
+definition on retry. No old duplicate records are imported or removed.
+`note_sequence` goes to replicas but the native primary keeps `notes.seq`.
+
+Project facts use `put_native_with_hint`. The record keeps the Markdown body as it is
+and adds `"native":{"project_home":true|false}`. The flag says whether the fact lives
+in the private project folder under `CLUAIZ_HOME` or in the linked repository's
+`.agents/memory`. The old file path was not kept, because it is wrong on another
+computer. A missing or non-boolean flag stops reads and writes with an error, so a
+private fact is never written into the public repository by a guess. Records saved
+before this flag existed need it added once by hand. Before the record is written,
+`write` creates the fact folder, because a new computer has the record but not yet
+the private folder. Test: `workspace::memory::location_tests` (create on home A,
+edit and forget on home B, five broken flags, a foreign organisation, an unknown home).
+
+## Agent definitions in the primary store
+
+An `agent` record uses its full agent-session id, such as
+`s_parent/agents/worker/agents/child`, and the rendered `AGENT.md` text as its body.
+This preserves instructions along with YAML fields. Existing root-session and
+project rules choose its primary; records carry the root session's organisation.
+Database reads use that organisation and the requested session prefix. Lists return
+direct children only and query the relevant primary without opening unrelated
+session primaries. Malformed text or a name that differs from the record id is an
+error. A database read never falls back to an old local `AGENT.md`.
+When a record destination is required, the expanded id must fit the existing
+255-byte store contract; save checks this before writing a native file. Native
+files without record destinations keep their existing path support; deleting
+their definition tree requires no generic record operation.
+
+Builtin files primary keeps the existing `AGENT.md` layout; database primary keeps
+the definition only as a record. Replicas receive the same rendered definition.
+Definition reads return `Result` through CEP and the chat agent tool. The existing
+session access gates still apply. The session deletion path calls `delete_tree`
+before its existing conversation and folder cleanup, removing descendant
+definition records and the deleted agent's own definition. Cleanup is fallible;
+an error can leave earlier deletions applied, as with other record mutations.
+
+Rerun: `cargo test -p cluaiz-agents --lib memory::agents:: -- --nocapture --test-threads=1`.
+The 2026-12-08 run passed 3 focused tests and 83 memory tests, with one existing
+ignored scale test. Two-home SQLite definitions, native duplicate avoidance,
+replicas and failed-enqueue retry are detailed in
+[run 123](../../../test/benchmarks/memory-and-storage.md#run-123-2026-12-08-agent-definitions-and-native-records).
+
 ## The folder tree on disk
 
 ```text
@@ -127,6 +326,7 @@ Details are in `backends/` under [Files](#files).
 |---|---|
 | `mod.rs` | `new_session_id()` (the only place session ids are made: `s_<yyyymmdd>_<hhmmss>_<4 random lowercase letters or digits>`; CEP `sessions.create` and the terminal agent use it), `memory_root()` (`<CLUAIZ_HOME>/memory`), `session_stem(id)` (safe folder name), `all_sessions(project)`, re-exports |
 | `store.rs` | trait `EventStore` (`append`, `sync`, `read`, `read_shared`, `read_page`, `header`, `set_header`, `list_sessions`, blobs, `delete_session`), `JsonlStore`, `ReadLog`, `Page`, `SessionHeader`, `HeaderChange`, `SessionFilter`, `DeleteReport`, `SEGMENT_BYTES` (8 MiB), `BLOB_BYTES` (8 KiB) |
+| `store_headers.rs` | Lists native session headers through the supported agents/runs hierarchy, using the configured store root, including named file stores |
 | `events.rs` | `Event` (`v`, `id`, `session`, `seq`, `ts`, `kind`, `author`), `NewEvent`, `EVENT_VERSION` (1); kinds `message`, `message.edited`, `message.retracted`, `tool_call`, `tool_result`, `approval`, `context_edit` |
 | `agents.rs` | agents of a session: `AGENT.md` front matter (name, description, role, model, tools, skills, agents) and the agent's session `<session>/agents/<name>` (kind `agent`, `parent`); CEP `agents.*` in `api/src/cep/methods/agents.rs` |
 | `directory.rs` | users (`users/<id>/user.json`), organisations (`orgs/<id>/org.json`, `AGENTS.md`), a personal organisation `org_<user>` per user; `may_open` / `may_write` / `may_manage` decide access from the header (`owner`, `org_id`, `share`, `members`) and the role in the organisation (`owner`, `admin`, `member`, `viewer`: a viewer reads what is shared and writes nothing); a header without owner belongs to the local user `u_owner` |
@@ -139,6 +339,7 @@ Details are in `backends/` under [Files](#files).
 | `notes.rs` | `Note`, `Extra`, `NoteStore`, `KINDS` (`preference`, `fact`, `person`, `instruction`, `other`), `FACT_PREFIX`, `normalize_id`, `word_overlap`, `same_subject`, `similar`, `SIMILAR_WORDS` (1/3) |
 | `embeddings.rs` | event kind `embedding` (`KIND`), `Source` (`chat`, `summary`, `tool`, `note`, `fact`, `agent`, `document`), `Encoding` (`f16b64`, `f32b64`), `model_key`, `text_hash`, `cosine`, `encode`, `decode`, `normalise`, `chunks`, `sections`, `embeddable`, `dead_targets`, `pending`, `coverage`, `active_model`, `chunk_text`, `Job`, `Index`, `Filter`, `Hit`, `VectorQuery`, `search`, memory sessions (`MEMORY_KIND`, `NOTES_SESSION`, `project_session`, `live_items`, `sync_items`, `item_scores`, `project_files`), `sync_document`, `resolve_texts`; settings are `cluaiz_core::EmbeddingSettings` |
 | `records.rs` | `REDACTED`, `call_json`, `files_touched`, `redact`, `redact_call` |
+| `prompt_overrides.rs` | Registers the core prompt callback over existing record storage, using the Engine owner's working organisation; `test_prompt_overrides.rs` exercises two homes and native/replica behavior |
 | `backends/` | `Backend`, `Generic`, `BlobStore`, `WithAssets`, `copy_session`, `block`; `sql::SqlBackend`, `document::DocumentBackend`, `plugin::PluginBackend`, `objects::ObjectBlobs`, `mirror::Mirror`, `outbox::Outbox`, `config::{StorageConfig, StoreSpec, Rule, chain_for, set_route, route_of, sync_status, sync_now}` |
 
 Public Rust API of `cluaiz-agents`, used by the API and the CLI. Runs on Windows, Linux and macOS.
@@ -192,10 +393,9 @@ Dependencies: `serde_json`, `zstd`, `sha2`, `chrono`, `cluaiz_core` (home folder
     used, writes go to the remote store first and then to the copy with the same ids and seqs, and a
     session idle for `cache_idle_seconds` (default 1800) loses its copy once the remote store has
     every event; opening it again fills the copy from the remote store. Users, organisations and
-    activity lines go to every database store of the default rule as records (`backends/records.rs`,
-    `Backend::put_record`: `cluaiz_records`, kind `user` / `org` / `activity`, with `org_id`); a
-    background thread sends what changed after each change and once a minute, with a per-store
-    cursor in `memory/outbox/_records/`.
+    activity use direct record writes (`backends/records.rs`) through the configured primary and
+    replicas. Remote record writes share the session outbox worker, without a separate sender
+    or per-store file-change cursor.
   - **Why:** any database without new Engine code per database (one adapter per protocol, a
     plugin for anything else), and one session in several stores at once.
 - `app_messages.rs`:
@@ -313,6 +513,7 @@ Dependencies: `serde_json`, `zstd`, `sha2`, `chrono`, `cluaiz_core` (home folder
 | Two Engines on one database: an append refused by the (session, seq) key is numbered again after the other writer's, up to `SEQ_RETRIES` (8) times (`Generic::append`) | the per-session lock is per process; a lease table would add a write per append (test `test_two_writers_on_one_database_keep_every_event_once`: 2 writers x 40 events, SQLite and Postgres 16, seqs 1..80) | a lease row per session |
 | Database adapters implement a small `Backend`; `Generic` adds seq numbers, client ids and blobs once | a new database is one small adapter, and every adapter passes the same `conformance` test | a full `EventStore` per database |
 | One SQL adapter over `sqlx`'s generic driver | SQLite, Postgres and MySQL with the same queries; only placeholders and three column types differ | one adapter per SQL database |
+| sqlx 0.9 without its `mysql-rsa` feature (2026-12-07) | sqlx 0.8 pulled `rsa` 0.9, open advisory GHSA-c38w-74pg-36hr (Marvin timing attack, Dependabot alert #80); without `mysql-rsa` no `rsa` crate is built. MySQL then needs TLS (or `mysql_native_password`) for `caching_sha2_password` sign-in, which sends the password inside TLS instead of RSA-encrypting it. Dynamic SQL is marked `AssertSqlSafe`: it is constant text plus placeholders, values always bound. Tests: `memory::backends::sql::tests` 5 passed | stay on sqlx 0.8 with the advisory open |
 | A remote primary always gets an outbox | a network drop must not block or lose a message (`test_messages_wait_in_the_outbox_while_the_remote_is_down`; live with Postgres stopped, below) | write straight to the network |
 | A replica's own last seq is its cursor | nothing else to save or repair; a replica that was down catches up (`test_one_session_in_three_replicas_and_a_late_one_catches_up`) | a cursor file per replica |
 | The App's messages are events in the session's log | one place for the session; the old App file copy rewrote the whole session on every message | a second store for the App |
@@ -397,10 +598,124 @@ Part of `cargo test -p cluaiz-agents`: 161 passed, 1 ignored on 2026-11-21 (Wind
 Long-session memory through the Engine: `test/context-runtime/memory_suite.py` and `memory_journeys.py`
 (results from October 2026, not rerun since).
 
+Automation definitions use `automation` records and saved per-automation state
+uses `automation_run`, with keys `<project>/<working org>/<file>` and
+`<project>/<working org>/<automation>/<state file>`. The Automation RunStore host
+forwards them through this record layer; native owners retain project/state files.
+Run headers and events remain sessions in the existing EventStore. Native header
+discovery includes nested agents and runs in the configured store root; the
+focused native-root test passed 1/1 (run 125). See
+[Automation](../../../automation/README.md) and run 125 in the benchmark record.
+
+Outbox session deletion reports the actual queue files and bytes removed locally
+as well as the remote deletion count. A queued-only session can still have no
+remote events, so a remote-only count underreported acknowledged local deletion.
+The sender remains asynchronous; deletion does not force a flush. Local filesystem
+errors except NotFound and remote deletion errors are returned. The queued-only
+regression pauses the sender and keeps the existing conformance assertion.
+Run125: focused regression1/1 passed; full release memory86 passed,0 failed,
+1 existing ignored stress test (4.85s). Rerun with an isolated home:
+`cargo test --release -p cluaiz-agents --lib memory:: -- --nocapture`.
+
+Prompt overrides use `prompt` records, keyed `<Engine owner working org>/<prompt id>`
+so namespaces with the same public prompt id do not overwrite each other. These
+are shared Engine instructions, as with native prompts, not caller-private data. Each
+body contains optional current text and its newest20 history entries. Reset
+clears the current text and retains history. The `prompt_overrides.rs` adapter
+registers the core hook during tools/workspace startup and rejects a Store for
+a different Engine home. Database reads use the primary; missing override means
+the embedded default, never stale native text. Malformed records and unavailable
+primaries return errors. Native owners use `put_native`, so files-primary writes
+retain native files and replica writes without duplicate file records.
+
+Run126: `cargo test --release -p cluaiz-agents --lib memory:: -- --nocapture`
+passed87, failed0, with1 existing ignored scale test (4.91s). The prompt fixture
+uses two homes sharing SQLite and checks create/edit/reset/history, organisation
+namespaces, primary errors, native copies, real replica text and no duplicate
+files-primary records. A focused run also passed1/1 (3.23s). See the prompt case
+in [the storage benchmark](../../../test/benchmarks/memory-and-storage.md).
+
+Organisation instructions use `org_rules` records keyed and tagged by org id.
+`directory::org_rules` reads the database primary when selected; a missing row
+is empty and a failed read returns an error rather than stale native text.
+`set_org_rules` retains `orgs/<id>/AGENTS.md`, shares a lock with org removal,
+checks the organisation exists and enforces the same 256 KiB limit as CEP.
+Removal also deletes the rule record. Agent prompt assembly reads this same
+owner before the session rules. Native and database writes are separate steps;
+a later failure is returned and does not roll earlier writes back. Existing
+member/admin checks stay in the API. The backend/outbox implementation is reused.
+
+Run127 organisation-rule checks: the focused two-home SQLite test passed1/1
+(0.78s); full release memory passed88, failed0, with1 existing ignored scale
+test (5.30s). Create/edit/clear/delete, replica text, missing/invalid targets,
+oversized writes and unavailable primary are covered. Rerun the full memory
+command above; see the organisation-rule case in the storage benchmark.
+
+`backends::records::copy_kind` copies one kind of record envelope between named
+backends and verifies the read-back. It preserves body strings and extra envelope
+fields; repeated copies replace the same ids. For an idle target, the highest
+note number stays at the greater source/target value. Source and target writers
+must be stopped for the whole operation, including other Engines or direct
+backend clients. The caller must arrange this: read-back checks are not a
+distributed transaction or an atomic counter update. A failed copy can leave
+earlier target writes. The `KINDS` list names the Engine-owned record kinds.
+This primitive does not export/import native owners or wire CEP by itself.
+
+`NoteStore::native_snapshot` and `merge_native` are explicit native-file copy
+boundaries. They ignore storage routing and do not write replicas. A snapshot
+reads every note line strictly, folds repeated ids, and keeps deleted ids reserved
+through notes.seq. Merge replaces matching ids and retains target-only notes;
+the greatest source/target/note number is kept. Invalid ids, JSON, unreadable
+files or corrupt sequence values fail instead of silently dropping data. The
+whole operation holds the note lock; other processes must still be stopped.
+Native writes reserve the sequence before replacing notes, so a failed replacement
+does not make a copied id reusable. These two file changes have no rollback.
+
+`directory::native_records` and `merge_native` copy native user, organisation
+and organisation-rule files independently of configured stores. Matching ids
+and organisation tags are checked before import. JSON fields beyond the typed
+metadata are retained. Copy metadata before rules; absent rules export an empty
+value so an existing destination rule can be cleared. Invalid metadata and I/O
+errors stop the operation. These helpers neither read stale generic file records
+nor change routing or replicas. Callers must stop other writers throughout copy.
+
+Run127 native directory checks passed2/2 (1.25s); the full release memory suite
+passed95, failed0, with1 existing ignored scale test (21.78s). Rerun with
+`cargo test --release -p cluaiz-agents --lib memory::`. The storage benchmark
+records the exact-byte round trip and rejected corrupt/foreign/orphan inputs.
+
+`activity::native_snapshot` and `merge_native` read and merge native activity
+independently of primary routing. Source ids must be unique, and timestamps must
+match the day/month files. Merge replaces matching ids, retains target-only
+records, and rebuilds day files plus month/all-time totals, including emptied
+days after a timestamp changes. These helpers do not write database records or
+replicas. Other writers must be stopped; file errors can leave a partial copy.
+Day order and first/last use parsed instants, preserving the original timestamp
+text. Token/time/line totals that overflow fail before files are changed.
+
+Run127 native activity checks passed3/3 (0.31s). The full release memory recheck
+passed98, failed0, with1 existing ignored scale test (20.21s). Its first run
+failed the unchanged SQL two-writer case; the benchmark keeps both outcomes.
+
+`agents::native_records` combines native session headers with traversal of agent
+and run folders. Headers identify hashed paths; traversal also finds nested
+definitions with no child header. An AGENT.md with no recoverable logical id
+fails the inventory instead of being silently omitted. `merge_native` checks
+the native session organisation and preserves exact front matter/text. Copy
+headers first. Helpers ignore routing/replicas; all other writers must be stopped.
+
+Run127 native agent checks passed2/2 (0.28s); full release memory passed100,
+failed0, with1 existing ignored scale test (5.54s). The benchmark includes the
+headerless-run regression, hashed-header recovery and unrecoverable-id rejection.
+
 ## Pending
+
 
 | Item | Why it matters | Needs |
 |---|---|---|
+| PostgreSQL/MySQL append locks need runtime acceptance | Run128 proves SQLite contention and rollback; server lock paths have source review only | Run the same conformance and concurrency checks against configured servers |
+| Native record copy and CEP integration | Generic named-backend copy does not include native owner files; live writers must not be assumed idle | Explicit native export/import and a copy maintenance contract before wiring |
+| Activity reads in database mode load all lines then filter by date | activity growth increases read work | move the date filter into the store query when activity grows |
 | Old vector lines of a removed or replaced model stay in the logs | they are never read (another model key) but take disk until the session is deleted | a compaction of embedding lines per model |
 | Rerun the memory journeys on the current Engine | their results predate later memory changes | a recorded run |
 | A long chat with many nested agents through the Engine | the million-event test is on the store alone; no end-to-end run with years of turns and many agents | a recorded long run |

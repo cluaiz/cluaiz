@@ -461,6 +461,10 @@ mod tests {
         let mut extra = Map::new();
         extra.insert("stop".into(), json!(["END"]));
         extra.insert("temperature".into(), json!(0.9));
+        extra.insert("tool_choice".into(), json!({ "type": "function", "function": { "name": "f" } }));
+        extra.insert("n".into(), json!(2));
+        extra.insert("logprobs".into(), json!(true));
+        extra.insert("top_logprobs".into(), json!(3));
         let tools = json!([{ "type": "function", "function": { "name": "f" } }]);
         let parts = ChatParts {
             model: "m",
@@ -477,6 +481,10 @@ mod tests {
         assert_eq!(body["seed"], 7);
         assert_eq!(body["temperature"], 0.9, "the request's own field wins");
         assert_eq!(body["stop"], json!(["END"]));
+        assert_eq!(body["tool_choice"], extra["tool_choice"]);
+        assert_eq!(body["n"], 2);
+        assert_eq!(body["logprobs"], true);
+        assert_eq!(body["top_logprobs"], 3);
         assert_eq!(body["tools"][0]["function"]["name"], "f");
         assert_eq!(body["stream"], true);
         // Empty tools are not sent

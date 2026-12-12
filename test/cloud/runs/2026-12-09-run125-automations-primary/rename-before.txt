@@ -1,0 +1,15 @@
+{"mode": "files", "second_status": "succeeded", "second_outputs": {"was": null, "changed": true}}
+{"mode": "files", "rename_checks": {"running_run_succeeded": true, "old_folder_absent": true, "definition_kept": false, "next_run_previous_kept": false, "history_under_current_project": false, "old_folder_absent_after_finish": true}, "first_status": "succeeded", "first_error": null}
+Traceback (most recent call last):
+  File "<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\test\cloud\runs\2026-12-09-run125-automations-primary\api_rename.py", line 57, in <module>
+    if __name__=='__main__':api_races.main(extra=check_rename,races=False)
+                            ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\test\cloud\runs\2026-12-09-run125-automations-primary\api_races.py", line 86, in main
+    if extra: count += extra(call,result,home)
+                       ~~~~~^^^^^^^^^^^^^^^^^^
+  File "<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\test\cloud\runs\2026-12-09-run125-automations-primary\api_rename.py", line 26, in check_rename
+    renamed=result('projects.update',id=project['id'],revision=project['revision'],name='Renamed running '+mode)
+  File "<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\test\cloud\runs\2026-12-09-run125-automations-primary\api_races.py", line 31, in result
+    assert 'error' not in reply,(method,reply)
+           ^^^^^^^^^^^^^^^^^^^^
+AssertionError: ('projects.update', {'jsonrpc': '2.0', 'id': 1, 'error': {'code': -32004, 'message': 'No project with this id', 'data': {'type': 'project_not_found'}}})

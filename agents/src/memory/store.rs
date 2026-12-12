@@ -16,6 +16,11 @@ use std::io::{BufRead, BufReader, Read, Write};
 use std::path::PathBuf;
 use std::sync::{Arc, LazyLock, Mutex};
 
+#[path = "store_files.rs"]
+mod files;
+#[path = "store_headers.rs"]
+mod headers;
+
 /// A segment is closed (and compressed) past this size
 pub const SEGMENT_BYTES: u64 = 8 * 1024 * 1024;
 /// String fields longer than this go into blobs, referenced from the event
@@ -188,6 +193,12 @@ fn now_rfc3339() -> String {
 
 /// The backend contract. Every backend must pass `tests::conformance`.
 pub trait EventStore: Send + Sync {
+    /// Record primitives are supported by database stores; other stores fail explicitly.
+    fn put_record(&self, _kind: &str, _id: &str, _org: &str, _body: &str) -> Result<()> { anyhow::bail!("This store does not support records") }
+    fn record(&self, _kind: &str, _id: &str) -> Result<Option<String>> { anyhow::bail!("This store does not support records") }
+    fn records(&self, _kind: &str) -> Result<Vec<String>> { anyhow::bail!("This store does not support records") }
+    fn delete_record(&self, _kind: &str, _id: &str) -> Result<()> { anyhow::bail!("This store does not support records") }
+
     /// Appends events to the session's log, giving each its seq and time, and its id unless the client
     /// gave one. An event whose client id is already stored is skipped and not returned.
     fn append(&self, session: &str, events: Vec<NewEvent>) -> Result<Vec<Event>>;
@@ -519,6 +530,10 @@ impl JsonlStore {
 }
 
 impl EventStore for JsonlStore {
+    fn put_record(&self, kind: &str, id: &str, org: &str, body: &str) -> Result<()> { self.put_file_record(kind, id, org, body) }
+    fn record(&self, kind: &str, id: &str) -> Result<Option<String>> { self.file_record(kind, id) }
+    fn records(&self, kind: &str) -> Result<Vec<String>> { self.file_records(kind) }
+    fn delete_record(&self, kind: &str, id: &str) -> Result<()> { self.delete_file_record(kind, id) }
     fn append(&self, session: &str, events: Vec<NewEvent>) -> Result<Vec<Event>> {
         if events.is_empty() {
             return Ok(Vec::new());
@@ -733,19 +748,7 @@ impl EventStore for JsonlStore {
     }
 
     fn list_sessions(&self, filter: &SessionFilter) -> Result<Vec<SessionHeader>> {
-        let entries = match std::fs::read_dir(self.root.join("sessions")) {
-            Ok(entries) => entries,
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
-            Err(e) => return Err(e.into()),
-        };
-        let mut sessions: Vec<SessionHeader> = entries
-            .filter_map(|e| e.ok())
-            .filter(|e| e.path().is_dir())
-            .filter_map(|e| Self::read_header_file(&e.path().join("session.json")).or_else(|| Self::header_from_log(&e.path())))
-            .filter(|h| filter.project_id.is_none() || h.project_id == filter.project_id)
-            .collect();
-        sessions.sort_by(|a, b| b.updated.cmp(&a.updated));
-        Ok(sessions)
+        headers::list(&self.root, filter)
     }
 }
 

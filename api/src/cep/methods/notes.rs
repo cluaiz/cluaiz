@@ -74,7 +74,7 @@ struct Pin {
 }
 
 fn store_error(e: impl std::fmt::Display) -> CepError {
-    CepError::unavailable("notes_unavailable", format!("Notes could not be saved: {e}"))
+    CepError::unavailable("notes_unavailable", format!("The notes store could not be used: {e}"))
 }
 
 /// A confirmed workspace note of a project the caller may write: it becomes a fact of the
@@ -110,7 +110,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
             |_: CallCtx, _: Call, p: List| async move {
                 let workspace = current_workspace();
                 let notes: Vec<Note> = NoteStore::shared()
-                    .all()
+                    .all().map_err(store_error)?
                     .into_iter()
                     .filter(|n| p.scope.as_deref().is_none_or(|s| n.scope == s))
                     .filter(|n| p.status.as_deref().is_none_or(|s| n.status == s))
@@ -150,7 +150,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                 let extra = notes::Extra { user: user.clone(), kind: p.kind.clone() };
                 let mut value = match p.replaces.as_deref().map(str::trim).filter(|r| !r.is_empty()) {
                     Some(target) => {
-                        if store.all().iter().any(|n| n.id == notes::normalize_id(target) && !n.belongs_to(user.as_deref())) {
+                        if store.all().map_err(store_error)?.iter().any(|n| n.id == notes::normalize_id(target) && !n.belongs_to(user.as_deref())) {
                             return Err(CepError::not_found("note_not_found", format!("No live note {target}")));
                         }
                         let change = store
@@ -165,7 +165,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                     }
                     None => {
                         let note = store.add_with(text, scope, owner.as_deref(), "confirmed", p.pinned, "user", Vec::new(), extra, history).map_err(store_error)?;
-                        let all = store.all();
+                        let all = store.all().map_err(store_error)?;
                         let others: Vec<Note> = all.iter().filter(|n| n.id != note.id).cloned().collect();
                         let similar: Vec<&Note> = notes::similar(&others, text, scope, owner.as_deref(), user.as_deref(), 3).into_iter().map(|(n, _)| n).collect();
                         json!({ "note": note, "superseded": null, "similar": similar })
@@ -221,7 +221,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                     json!({ "note": { "id": "n7", "status": "moved", "moved_to": "D:/work/.agents/memory/prefers-tabs-over-spaces.md" }, "project_fact": { "name": "prefers-tabs-over-spaces", "path": "D:/work/.agents/memory/prefers-tabs-over-spaces.md", "replaced": [] } }),
                 ),
             |_: CallCtx, call: Call, p: Id| async move {
-                let note = NoteStore::shared().all().into_iter().find(|n| n.id == p.id).ok_or_else(|| CepError::not_found("note_not_found", format!("No note {}", p.id)))?;
+                let note = NoteStore::shared().all().map_err(store_error)?.into_iter().find(|n| n.id == p.id).ok_or_else(|| CepError::not_found("note_not_found", format!("No note {}", p.id)))?;
                 let dir = crate::handlers::chat::project::note_project(&note)
                     .filter(|_| note.is_live())
                     .ok_or_else(|| CepError::invalid_params("Only a live workspace note of a project folder can move", vec![json!({ "path": "id", "message": "not a project note" })], None))?;

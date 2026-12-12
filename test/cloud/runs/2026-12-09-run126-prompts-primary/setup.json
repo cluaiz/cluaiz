@@ -1,0 +1,103 @@
+{
+  "os": "Windows 11 Home Single Language 10.0.26300",
+  "cpu": "AMD Ryzen 7 7435HS",
+  "physical_ram_bytes": 25439199232,
+  "gpu": "NVIDIA GeForce RTX 3050 A Laptop GPU",
+  "vram_mib": 4094,
+  "rustc": "1.94.1 (e408947bf 2026-03-25)",
+  "cargo": "1.94.1 (29ea6fb6a 2026-03-24)",
+  "date": "2026-12-09",
+  "base_commit": "2bbf5cf2c17d5d25b48dda3f3ff9a6a0c90efeb4",
+  "case": "A2a read callback contract; no database adapter registered",
+  "build_command": "cargo build -p cmd",
+  "build_seconds": 166,
+  "release_core": {
+    "passed": 72,
+    "failed": 0,
+    "seconds": 0.08
+  },
+  "focused": {
+    "passed": 6,
+    "failed": 0,
+    "seconds": 0.07
+  },
+  "isolated_home": true,
+  "no_http_server": true,
+  "no_model": true,
+  "clippy": "Blocked by unchanged units.rs39 manual_is_multiple_of",
+  "binary_sha256": "b6796ea421b12ab549ac318c24ca17df4a7c4883354b5cd390ce24fad5beeafb",
+  "A2b": {
+    "source_base": "95315da1e4ec0eded5667c6cd30eced7dbf87483",
+    "release_core": {
+      "passed": 75,
+      "failed": 0,
+      "seconds": 0.27
+    },
+    "build_seconds": 127,
+    "binary_sha256": "94bf7cf4e8d15fa0cdb9c6176115fef25248650cf0f491ca36dc285525679a0e",
+    "front_matter_regression_before": "0 passed,1 failed; native history dropped literal front matter",
+    "database_adapter_registered": false
+  },
+  "A2_bridge": {
+    "base_commit": "f0e19e0495797dda8a8b6cfc227d7627b95beae4",
+    "results": {
+      "memory-final-8c.txt": {
+        "passed": 87,
+        "failed": 0,
+        "ignored": 1,
+        "seconds": 4.91
+      },
+      "core-final-8c.txt": {
+        "passed": 76,
+        "failed": 0,
+        "ignored": 0,
+        "seconds": 0.83
+      },
+      "api-lib-8d.txt": {
+        "passed": 133,
+        "failed": 0,
+        "ignored": 1,
+        "seconds": 0.41
+      },
+      "cep-8d.txt": {
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0,
+        "seconds": 4.69
+      },
+      "cep-docs-checked-8e.txt": {
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0,
+        "seconds": 0.57
+      }
+    },
+    "build": "cargo build -p cmd:3m26s",
+    "binary_sha256": "42f2863258c65e7764e91df68cb3308a73229ace0cb373bdd4ab75a567a86419",
+    "source_sha256": {
+      "agents/src/memory/prompt_overrides.rs": "ad4032606ec9f96e733ee949a91c5c9802750d9e450d0d98549dcf987bdc2240",
+      "agents/src/memory/test_prompt_overrides.rs": "1bee3a8e3acd532151f40c0f3b254167204d5515cb409093fbe782e8e9aed0b8",
+      "agents/src/lib.rs": "2a76560231c1e3fb4a24dc6d7ebe24f8253aff42bb848d45135e6701aa3d582f",
+      "engine/core/src/prompts.rs": "cf89655d7619131928abba9674d5af75a22e97bddcdca67c2e28a28df291467c",
+      "engine/core/src/prompt_overrides.rs": "c7c1f3a884eb3cc32da038b7522ecd6e57b20b551e2a2a03dd8b62822b7764fe",
+      "engine/core/src/prompt_override_tests.rs": "d0822f5e4b31c1fa4457f997b25156f6a1d87ae61ef1f122f19920dd20780ac2",
+      "api/src/cep/methods/prompts.rs": "1d3994dd614990272e507fe6bc5d06182356feb981bdec0f24c96a5875b0f5cd",
+      "api/tests/cep_prompt_storage.rs": "eb36362852b5cb81b686da9ebd2c3ba933652fa25b32960f548531053adc85cb"
+    },
+    "prompt_scope": "Shared Engine instructions; database namespace uses the Engine owner working organisation, not caller-private settings",
+    "live_openrpc": {
+      "methods": 177,
+      "automations": 16,
+      "matches": true
+    },
+    "docs_index": {
+      "files": 336,
+      "without_metadata": 0
+    },
+    "clippy": "Blocked by unchanged llama/build.rs246/398 and core/units.rs39",
+    "remote_databases_tested": false,
+    "provider_or_model_tested": false,
+    "all_api_integration_targets_run": false,
+    "no_push": true
+  }
+}

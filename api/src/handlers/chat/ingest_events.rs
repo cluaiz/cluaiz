@@ -36,6 +36,25 @@ fn agent_of(chat: &str) -> &str {
     }
 }
 
+/// Message texts over the blob size are logged as blob references (`{"blob": "sha256:…"}`); the
+/// transcript rules compare and render plain text, so those texts are read back first. A blob that
+/// cannot be read leaves the reference, which reads as an empty text (as before).
+pub(crate) fn with_blob_texts<'a>(store: &dyn cluaiz_agents::memory::EventStore, chat: &str, events: &'a [cluaiz_agents::memory::Event]) -> std::borrow::Cow<'a, [cluaiz_agents::memory::Event]> {
+    // Chat messages (`message`, `message.edited`) and the App's own records (`app.message`)
+    let is_blob_message = |e: &cluaiz_agents::memory::Event| e.data.get("text").and_then(|t| t.get("blob")).is_some();
+    if !events.iter().any(is_blob_message) {
+        return std::borrow::Cow::Borrowed(events);
+    }
+    let mut owned = events.to_vec();
+    for event in owned.iter_mut().filter(|e| is_blob_message(e)) {
+        let text = event.data.get("text").and_then(|t| t.get("blob")).and_then(Value::as_str).and_then(|reference| store.get_blob(chat, reference).ok());
+        if let Some(bytes) = text {
+            event.data.insert("text".into(), Value::String(String::from_utf8_lossy(&bytes).into_owned()));
+        }
+    }
+    std::borrow::Cow::Owned(owned)
+}
+
 /// Logs what a client request changed in the chat's transcript
 pub fn ingest_request(chat: &str, messages: &[ExternalMessage], model: &str) -> Vec<cluaiz_agents::memory::Event> {
     let store = cluaiz_agents::memory::store_for(chat);
@@ -46,7 +65,7 @@ pub fn ingest_request(chat: &str, messages: &[ExternalMessage], model: &str) -> 
     let sent: Vec<transcript::SentRef> = messages.iter().zip(&texts).map(|(m, text)| (m.role.as_str(), text.as_ref(), m.id.as_deref())).collect();
     let workspace = super::recall::current_workspace();
     let result = store.read_shared(chat).and_then(|log| {
-        let changes = transcript::changes(&log.events, &sent);
+        let changes = transcript::changes(&with_blob_texts(store.as_ref(), chat, &log.events), &sent);
         // The shared log is let go before the append, which then extends it in place
         drop(log);
         let events = transcript::change_events(changes, |pos| client_message(&messages[pos], &workspace))
@@ -69,8 +88,9 @@ pub fn ingest_request(chat: &str, messages: &[ExternalMessage], model: &str) -> 
 
 /// The logged transcript as messages, for engine mode
 pub fn history_messages(chat: &str) -> Vec<ExternalMessage> {
-    match cluaiz_agents::memory::store_for(chat).read_shared(chat) {
-        Ok(log) => transcript::transcript(&log.events)
+    let store = cluaiz_agents::memory::store_for(chat);
+    match store.read_shared(chat) {
+        Ok(log) => transcript::transcript(&with_blob_texts(store.as_ref(), chat, &log.events))
             .into_values()
             .map(|m| ExternalMessage { role: m.role, content: MessageContent::Text(m.text), ..Default::default() })
             .collect(),
@@ -121,5 +141,40 @@ pub fn ingest_turn(chat: &str, steps: &[RecordedStep], tool_events: &[Value], co
             tracing::warn!("⚠️ [Memory] Could not log the turn of chat {}: {}", chat, e);
             Vec::new()
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use cluaiz_agents::memory::{EventStore, JsonlStore};
+
+    /// A user message over the blob size (8 KB) is logged as a blob reference. Engine-mode history
+    /// and the client-mode compare must read its text back: before, it rendered as an empty message
+    /// and the model never saw it on the next turn.
+    #[test]
+    fn a_message_kept_as_a_blob_comes_back_in_the_transcript() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = JsonlStore::new(dir.path().to_path_buf());
+        let big = format!("The secret number is 4817. {}", "padding ".repeat(2_000));
+        store
+            .append("s1", vec![
+                NewEvent::new("message", json!({ "role": "user", "text": big, "pos": 0 })),
+                NewEvent::new("message", json!({ "role": "assistant", "text": "OK.", "pos": 1 })),
+            ])
+            .unwrap();
+        let log = store.read("s1").unwrap();
+        assert!(log.events[0].data["text"].is_object(), "the long text is logged as a blob");
+        assert_eq!(transcript::transcript(&log.events)[&0].text, "", "the bare rules cannot read a blob");
+
+        let resolved = with_blob_texts(&store, "s1", &log.events);
+        let messages = transcript::transcript(&resolved);
+        assert_eq!(messages[&0].text, big);
+        assert_eq!(messages[&1].text, "OK.");
+        // The same conversation sent again by a client is no change
+        let sent: Vec<transcript::SentRef> = vec![("user", big.as_str(), None), ("assistant", "OK.", None)];
+        assert!(transcript::change_events(transcript::changes(&resolved, &sent), |_| unreachable!()).is_empty());
+        // A log without blobs is used as it is
+        assert!(matches!(with_blob_texts(&store, "s1", &log.events[1..]), std::borrow::Cow::Borrowed(_)));
     }
 }

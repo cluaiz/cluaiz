@@ -1,0 +1,22 @@
+{"model": "qwen4-35b-a3b-gguf-UD-IQ2_XXS", "stream": false, "seed": 1, "ok": true, "calls": 2, "cities": ["Paris", "Tokyo"], "finish": "tool_calls", "err": null}
+{"model": "qwen4-35b-a3b-gguf-UD-IQ2_XXS", "stream": false, "seed": 2, "ok": true, "calls": 2, "cities": ["Paris", "Tokyo"], "finish": "tool_calls", "err": null}
+{"model": "qwen4-35b-a3b-gguf-UD-IQ2_XXS", "stream": false, "seed": 3, "ok": true, "calls": 2, "cities": ["Paris", "Tokyo"], "finish": "tool_calls", "err": null}
+{"model": "qwen4-35b-a3b-gguf-UD-IQ2_XXS", "stream": false, "seed": 4, "ok": true, "calls": 2, "cities": ["Paris", "Tokyo"], "finish": "tool_calls", "err": null}
+{"model": "qwen4-35b-a3b-gguf-UD-IQ2_XXS", "stream": false, "seed": 5, "ok": true, "calls": 2, "cities": ["Paris", "Tokyo"], "finish": "tool_calls", "err": null}
+{"model": "qwen4-35b-a3b-gguf-UD-IQ2_XXS", "stream": true, "seed": 1, "ok": true, "calls": 2, "cities": ["Paris", "Tokyo"], "finish": "tool_calls", "err": null}
+{"model": "qwen4-35b-a3b-gguf-UD-IQ2_XXS", "stream": true, "seed": 2, "ok": true, "calls": 2, "cities": ["Paris", "Tokyo"], "finish": "tool_calls", "err": null}
+{"model": "qwen4-35b-a3b-gguf-UD-IQ2_XXS", "stream": true, "seed": 3, "ok": true, "calls": 2, "cities": ["Paris", "Tokyo"], "finish": "tool_calls", "err": null}
+{"model": "qwen4-35b-a3b-gguf-UD-IQ2_XXS", "stream": true, "seed": 4, "ok": true, "calls": 2, "cities": ["Paris", "Tokyo"], "finish": "tool_calls", "err": null}
+{"model": "qwen4-35b-a3b-gguf-UD-IQ2_XXS", "stream": true, "seed": 5, "ok": true, "calls": 2, "cities": ["Paris", "Tokyo"], "finish": "tool_calls", "err": null}
+PASS qwen4-35b-a3b-gguf-UD-IQ2_XXS: two calls stream off 5/5, stream on 5/5
+{"model": "qwen3.5-2b-mtp-gguf-Q4_K_M", "stream": false, "seed": 1, "ok": true, "calls": 2, "cities": ["Paris", "Tokyo"], "finish": "tool_calls", "err": null}
+{"model": "qwen3.5-2b-mtp-gguf-Q4_K_M", "stream": false, "seed": 2, "ok": true, "calls": 2, "cities": ["Paris", "Tokyo"], "finish": "tool_calls", "err": null}
+{"model": "qwen3.5-2b-mtp-gguf-Q4_K_M", "stream": false, "seed": 3, "ok": true, "calls": 2, "cities": ["Paris", "Tokyo"], "finish": "tool_calls", "err": null}
+{"model": "qwen3.5-2b-mtp-gguf-Q4_K_M", "stream": false, "seed": 4, "ok": true, "calls": 2, "cities": ["Paris", "Tokyo"], "finish": "tool_calls", "err": null}
+{"model": "qwen3.5-2b-mtp-gguf-Q4_K_M", "stream": false, "seed": 5, "ok": true, "calls": 2, "cities": ["Paris", "Tokyo"], "finish": "tool_calls", "err": null}
+{"model": "qwen3.5-2b-mtp-gguf-Q4_K_M", "stream": true, "seed": 1, "ok": true, "calls": 2, "cities": ["Paris", "Tokyo"], "finish": "tool_calls", "err": null}
+{"model": "qwen3.5-2b-mtp-gguf-Q4_K_M", "stream": true, "seed": 2, "ok": true, "calls": 2, "cities": ["Paris", "Tokyo"], "finish": "tool_calls", "err": null}
+{"model": "qwen3.5-2b-mtp-gguf-Q4_K_M", "stream": true, "seed": 3, "ok": true, "calls": 2, "cities": ["Paris", "Tokyo"], "finish": "tool_calls", "err": null}
+{"model": "qwen3.5-2b-mtp-gguf-Q4_K_M", "stream": true, "seed": 4, "ok": true, "calls": 2, "cities": ["Paris", "Tokyo"], "finish": "tool_calls", "err": null}
+{"model": "qwen3.5-2b-mtp-gguf-Q4_K_M", "stream": true, "seed": 5, "ok": true, "calls": 2, "cities": ["Paris", "Tokyo"], "finish": "tool_calls", "err": null}
+PASS qwen3.5-2b-mtp-gguf-Q4_K_M: two calls stream off 5/5, stream on 5/5

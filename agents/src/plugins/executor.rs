@@ -31,7 +31,7 @@ impl PluginExecutor {
             if let Ok(entries) = std::fs::read_dir(plugin_dir) {
                 for entry in entries.flatten() {
                     let p = entry.path();
-                    if p.extension().map_or(false, |ext| {
+                    if p.extension().is_some_and(|ext| {
                         ext == "wasm" || ext == "dll" || ext == "exe" || ext == "so" || ext == "py" || ext == "js"
                     }) {
                         binary_path = Some(p);

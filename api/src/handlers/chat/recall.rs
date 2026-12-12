@@ -55,7 +55,7 @@ type Logged = (u64, Vec<MessageIn>, Vec<TaskUpdate>, std::collections::HashMap<S
 
 fn messages(chat: &str, log: &cluaiz_agents::memory::ReadLog) -> Logged {
     let store = cluaiz_agents::memory::store_for(chat);
-    let slots = transcript(&log.events);
+    let slots = transcript(&super::ingest_events::with_blob_texts(store.as_ref(), chat, &log.events));
     let mut tools: std::collections::HashMap<u64, (Vec<String>, Vec<String>)> = Default::default();
     // Tool steps are logged just before the answer message they belong to
     let mut pending: (Vec<String>, Vec<String>) = Default::default();
@@ -361,14 +361,14 @@ pub async fn notes_for(
     chat: Option<&str>,
     workspace: &str,
     message: &str,
-) -> (Vec<cluaiz_agents::memory::notes::Note>, Vec<cluaiz_agents::memory::notes::Note>) {
-    let all = cluaiz_agents::memory::notes::NoteStore::shared().all();
+) -> anyhow::Result<(Vec<cluaiz_agents::memory::notes::Note>, Vec<cluaiz_agents::memory::notes::Note>)> {
+    let all = cluaiz_agents::memory::notes::NoteStore::shared().all()?;
     let note_items = note_items(&all);
     let live: Vec<_> = all.into_iter().filter(|n| n.is_live() && n.belongs_to(user) && n.applies_to(chat, Some(workspace))).collect();
     let pinned: Vec<_> = live.iter().filter(|n| n.pinned).cloned().collect();
     let others: Vec<_> = live.into_iter().filter(|n| !n.pinned).collect();
     if others.is_empty() || message.trim().is_empty() {
-        return (pinned, Vec::new());
+        return Ok((pinned, Vec::new()));
     }
     let query: std::collections::HashSet<String> = cluaiz_context::analyze::terms(message).into_iter().collect();
     let words: Vec<usize> = others
@@ -389,7 +389,7 @@ pub async fn notes_for(
         .collect();
     relevant.sort_by(|a, b| b.0.partial_cmp(&a.0).unwrap_or(std::cmp::Ordering::Equal).then(b.1.cmp(&a.1)));
     let chosen: Vec<usize> = relevant.into_iter().take(policy.notes_max as usize).map(|(_, _, i)| i).collect();
-    (pinned, chosen.into_iter().map(|i| others[i].clone()).collect())
+    Ok((pinned, chosen.into_iter().map(|i| others[i].clone()).collect()))
 }
 
 /// Every live note as an item of the notes memory session
@@ -527,7 +527,7 @@ pub async fn run_memory_tool(state: &crate::AppState, chat: &str, name: &str, ar
         Err(e) => return format!("recall: {e}."),
     };
     if matches!(scope.as_str(), "workspace" | "all") {
-        if cluaiz_core::Settings::current().context_runtime.cross_chat == "deny" {
+        if cluaiz_core::Settings::current().context.cross_chat == "deny" {
             return cluaiz_core::prompts::text("chat.recall_cross_chat_off");
         }
         let workspace = (scope == "workspace").then(current_workspace);
@@ -538,7 +538,7 @@ pub async fn run_memory_tool(state: &crate::AppState, chat: &str, name: &str, ar
     let hits = cluaiz_context::memory::search(&map.cards, &map.index, &query, &asking, window, 5);
     let hits = expand(&hits, &map.cards, &asking, 7);
     if hits.is_empty() {
-        let cross_chat = cluaiz_core::Settings::current().context_runtime.cross_chat;
+        let cross_chat = cluaiz_core::Settings::current().context.cross_chat;
         // A chat with nothing before this message can only mean another chat: with allow it runs
         // here, with ask the user approved it before this call (needs_cross_chat_approval)
         if map.only_this_message() && cross_chat != "deny" {
@@ -614,7 +614,7 @@ const CROSS_CHAT_DAYS: u64 = 90;
 /// scope workspace or all, or any recall from a chat with nothing before its current message
 /// (which [`run_memory_tool`] answers from the other chats)
 pub fn needs_cross_chat_approval(name: &str, payload: &str, chat: Option<&str>) -> bool {
-    if name != RECALL_TOOL || cluaiz_core::Settings::current().context_runtime.cross_chat != "ask" {
+    if name != RECALL_TOOL || cluaiz_core::Settings::current().context.cross_chat != "ask" {
         return false;
     }
     let scope = serde_json::from_str::<Value>(payload).ok().and_then(|args| args.get("scope").and_then(Value::as_str).map(str::to_string));
@@ -765,7 +765,7 @@ async fn notes_tool(state: &crate::AppState, chat: &str, name: &str, args: &Valu
     let kind = Some(arg("kind").to_ascii_lowercase()).filter(|k| KINDS.contains(&k.as_str()));
     let extra = Extra { user: user.map(str::to_string), kind: kind.clone() };
     // A note of another user of the app is not there for this one
-    let theirs = |id: &str| NoteStore::shared().all().iter().any(|n| n.id == notes::normalize_id(id) && !n.belongs_to(user));
+    let theirs = |id: &str| NoteStore::shared().all().map(|all| all.iter().any(|n| n.id == notes::normalize_id(id) && !n.belongs_to(user)));
     let scope = match arg("scope").as_str() {
         "chat" => "chat",
         "global" => "global",
@@ -803,7 +803,7 @@ async fn notes_tool(state: &crate::AppState, chat: &str, name: &str, args: &Valu
         }
         let status = if policy.notes_change == "auto" { "confirmed" } else { "proposed" };
         let id = notes::normalize_id(&target);
-        if theirs(&id) {
+        if match theirs(&id) { Ok(theirs) => theirs, Err(error) => return failed(error) } {
             return render("chat.note_not_found", &[("id", id.as_str())]);
         }
         return match NoteStore::shared().forget(&id, status, "model", history) {
@@ -843,7 +843,7 @@ async fn notes_tool(state: &crate::AppState, chat: &str, name: &str, args: &Valu
         if !replaces.is_empty() {
             return saved;
         }
-        let all: Vec<_> = store.all().into_iter().filter(|n| n.id != note.id).collect();
+        let all: Vec<_> = match store.all() { Ok(all) => all, Err(error) => return failed(error) }.into_iter().filter(|n| n.id != note.id).collect();
         let mut lines: Vec<String> = similar_notes(state, policy, &all, &text, scope, owner.as_deref(), user).await.iter().map(|n| format!("[{} · {}] {}", n.id, note_date(n), n.text)).collect();
         if let Some(dir) = &project {
             let workspace = super::project::scan(dir);
@@ -871,7 +871,7 @@ async fn notes_tool(state: &crate::AppState, chat: &str, name: &str, args: &Valu
     }
     let status = if policy.notes_change == "auto" && project.is_none() { "confirmed" } else { "proposed" };
     let id = notes::normalize_id(&replaces);
-    if theirs(&id) {
+    if match theirs(&id) { Ok(theirs) => theirs, Err(error) => return failed(error) } {
         return render("chat.note_not_found", &[("id", id.as_str())]);
     }
     match store.replace(&id, &text, status, "model", sources, history) {

@@ -693,7 +693,7 @@ impl ToolSearch {
         let limit = if functions.is_empty() { MAX_FUNCTIONS_PER_LOAD } else { usize::MAX };
         for schema in schemas {
             let line = schema.to_string();
-            if kept.len() < limit && used + line.len() + 1 <= room {
+            if kept.len() < limit && used + line.len() < room {
                 used += line.len() + 1;
                 kept.push(line);
             } else {

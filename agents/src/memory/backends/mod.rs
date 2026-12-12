@@ -8,6 +8,7 @@
 
 pub mod cache;
 pub mod config;
+pub mod copy_records;
 pub mod document;
 pub mod lazy;
 pub mod mirror;
@@ -96,6 +97,8 @@ pub trait BlobStore: Send + Sync {
 /// What a database adapter provides. Events given to `insert` already have their id and seq, and
 /// follow the session's last seq without a gap.
 pub trait Backend: Send + Sync {
+    /// Optional database-atomic allocation, deduplication and insertion of prepared events.
+    fn append_atomic(&self, _session: &str, _events: &[Event]) -> Result<Option<Vec<Event>>> { Ok(None) }
     fn last_seq(&self, session: &str) -> Result<u64>;
     /// Which of these ids the session already has
     fn known_ids(&self, session: &str, ids: &[String]) -> Result<HashSet<String>>;
@@ -114,6 +117,10 @@ pub trait Backend: Send + Sync {
     fn put_record(&self, kind: &str, id: &str, org: &str, body: &str) -> Result<()>;
     /// The JSON of every record of a kind
     fn records(&self, kind: &str) -> Result<Vec<String>>;
+    /// One record body, or None when (kind, id) is absent.
+    fn record(&self, kind: &str, id: &str) -> Result<Option<String>>;
+    /// Deletes only (kind, id); deleting an absent record succeeds.
+    fn delete_record(&self, kind: &str, id: &str) -> Result<()>;
     /// Searches vectors inside the store when it can (pgvector, a plugin); None: the Engine searches
     /// (`embeddings::search`). Asked only when `embeddings.search.backend_native` is on.
     fn vector_search(&self, _query: &VectorQuery) -> Result<Option<Vec<Hit>>> {
@@ -129,6 +136,23 @@ const SEQ_RETRIES: usize = 8;
 fn is_seq_conflict(e: &anyhow::Error) -> bool {
     let text = format!("{e:#}");
     ["UNIQUE constraint", "duplicate key", "Duplicate entry", "E11000"].iter().any(|m| text.contains(m))
+}
+
+fn append_backoff(attempt: usize) {
+    let base = 5 * attempt as u64;
+    let jitter = (uuid::Uuid::new_v4().as_u128() % u128::from(base + 1)) as u64;
+    std::thread::sleep(std::time::Duration::from_millis(base + jitter));
+}
+
+/// Shared by optimistic stores and transaction-locked SQL append.
+fn numbered(events: &[Event], first: u64, known: &HashSet<String>) -> Result<Vec<Event>> {
+    let mut ready = Vec::new();
+    for event in events.iter().filter(|event| !known.contains(&event.id)) {
+        let mut event = event.clone();
+        event.seq = first.checked_add(ready.len() as u64).context("Event sequence exhausted")?;
+        ready.push(event);
+    }
+    Ok(ready)
 }
 
 /// Any `Backend` as a full `EventStore`. One writer per session at a time (a lock per session).
@@ -157,6 +181,11 @@ fn apply(mut header: SessionHeader, change: HeaderChange) -> SessionHeader {
 }
 
 impl<B: Backend> EventStore for Generic<B> {
+    fn put_record(&self, kind: &str, id: &str, org: &str, body: &str) -> Result<()> { self.backend.put_record(kind, id, org, body) }
+    fn record(&self, kind: &str, id: &str) -> Result<Option<String>> { self.backend.record(kind, id) }
+    fn records(&self, kind: &str) -> Result<Vec<String>> { self.backend.records(kind) }
+    fn delete_record(&self, kind: &str, id: &str) -> Result<()> { self.backend.delete_record(kind, id) }
+
     fn append(&self, session: &str, events: Vec<NewEvent>) -> Result<Vec<Event>> {
         if events.is_empty() {
             return Ok(Vec::new());
@@ -177,31 +206,30 @@ impl<B: Backend> EventStore for Generic<B> {
             move_large_fields(new, &|bytes| self.put_blob(session, bytes))?;
         }
         let now = now_rfc3339();
+        let mut batch = HashSet::new();
+        let prepared: Vec<Event> = events.iter().filter_map(|new| {
+            let id = new.event_id();
+            batch.insert(id.clone()).then(|| Event { v: EVENT_VERSION, id, session: session.into(), seq: 0, ts: new.ts.clone().unwrap_or_else(|| now.clone()), kind: new.kind.clone(), data: new.data.clone() })
+        }).collect();
         // Two Engines on one database: the lock above is per process, so another Engine may take the
         // next seq first. The (session, seq) key refuses the second insert; the events are numbered
         // again after the other writer's and inserted again.
         let mut attempt = 0;
         loop {
+            match self.backend.append_atomic(session, &prepared) {
+                Ok(Some(ready)) => return Ok(ready),
+                Ok(None) => {},
+                Err(error) => {
+                    let text = format!("{error:#}").to_ascii_lowercase();
+                    if attempt + 1 >= SEQ_RETRIES || !(is_seq_conflict(&error) || ["database is locked", "database is busy", "deadlock", "could not serialize"].iter().any(|message| text.contains(message))) { return Err(error); }
+                    attempt += 1;
+                    append_backoff(attempt);
+                    continue;
+                }
+            }
             let known = if given.is_empty() { HashSet::new() } else { self.backend.known_ids(session, &given)? };
             let next = self.backend.last_seq(session)? + 1;
-            let mut ready: Vec<Event> = Vec::with_capacity(events.len());
-            let mut batch = HashSet::new();
-            for new in &events {
-                if let Some(id) = &new.id {
-                    if known.contains(id) || !batch.insert(id.clone()) {
-                        continue;
-                    }
-                }
-                ready.push(Event {
-                    v: EVENT_VERSION,
-                    id: new.event_id(),
-                    session: session.to_string(),
-                    seq: next + ready.len() as u64,
-                    ts: new.ts.clone().unwrap_or_else(|| now.clone()),
-                    kind: new.kind.clone(),
-                    data: new.data.clone(),
-                });
-            }
+            let ready = numbered(&prepared, next, &known)?;
             if ready.is_empty() {
                 return Ok(ready);
             }
@@ -211,7 +239,7 @@ impl<B: Backend> EventStore for Generic<B> {
                     attempt += 1;
                     tracing::debug!("🔁 [Store] Session {} got seq {} from another writer; numbering again ({:#})", session, next, e);
                     // The other writer may still be committing: wait a little longer each time
-                    std::thread::sleep(std::time::Duration::from_millis(5 * attempt as u64));
+                    append_backoff(attempt);
                 }
                 Err(e) => return Err(e),
             }
@@ -406,6 +434,13 @@ pub(crate) mod tests {
         fn records(&self, kind: &str) -> Result<Vec<String>> {
             Ok(self.records.lock().unwrap().iter().filter(|((k, _), _)| k == kind).map(|(_, v)| v.clone()).collect())
         }
+        fn record(&self, kind: &str, id: &str) -> Result<Option<String>> {
+            Ok(self.records.lock().unwrap_or_else(|e| e.into_inner()).get(&(kind.into(), id.into())).cloned())
+        }
+        fn delete_record(&self, kind: &str, id: &str) -> Result<()> {
+            self.records.lock().unwrap_or_else(|e| e.into_inner()).remove(&(kind.into(), id.into()));
+            Ok(())
+        }
         fn last_seq(&self, session: &str) -> Result<u64> {
             Ok(self.events.lock().unwrap().get(session).and_then(|l| l.last()).map_or(0, |e| e.seq))
         }
@@ -448,6 +483,50 @@ pub(crate) mod tests {
         fn get_blob(&self, hex: &str) -> Result<Option<Vec<u8>>> {
             Ok(self.blobs.lock().unwrap().get(hex).cloned())
         }
+    }
+
+    pub fn record_conformance(backend: &dyn Backend) -> Result<()> {
+        let id = format!("record-{}", uuid::Uuid::new_v4().simple());
+        assert_eq!(backend.record("note", &id)?, None);
+        backend.delete_record("note", &id)?;
+        backend.put_record("note", &id, "org-a", "first ☂")?;
+        backend.put_record("agent", &id, "org-a", "other kind")?;
+        assert_eq!(backend.record("note", &id)?.as_deref(), Some("first ☂"));
+        backend.put_record("note", &id, "org-a", "edited")?;
+        assert_eq!(backend.record("note", &id)?.as_deref(), Some("edited"));
+        assert_eq!(backend.records("note")?.iter().filter(|v| *v == "edited").count(), 1);
+        backend.delete_record("note", &id)?;
+        assert_eq!(backend.record("note", &id)?, None);
+        assert!(!backend.records("note")?.contains(&"edited".to_string()));
+        assert_eq!(backend.record("agent", &id)?.as_deref(), Some("other kind"));
+        backend.delete_record("agent", &id)?;
+        backend.delete_record("note", &id)?;
+        let quoted = "id' OR 1=1 --";
+        backend.put_record("note", quoted, "org-a", "literal")?;
+        assert_eq!(backend.record("note", quoted)?.as_deref(), Some("literal"));
+        backend.delete_record("note", quoted)?;
+        Ok(())
+    }
+
+    #[test]
+    fn test_record_event_store_bridge() -> Result<()> {
+        let direct: Arc<dyn EventStore> = Arc::new(Generic::new(RamBackend::default()));
+        let connected = direct.clone();
+        let lazy: Arc<dyn EventStore> = Arc::new(crate::memory::backends::lazy::Lazy::new("records", std::time::Duration::ZERO, Box::new(move || Ok(connected.clone()))));
+        for store in [direct, lazy] {
+            assert_eq!(store.record("note", "n")?, None);
+            store.put_record("note", "n", "org", "body")?;
+            assert_eq!(store.record("note", "n")?.as_deref(), Some("body"));
+            assert_eq!(store.records("note")?, vec!["body"]);
+            store.delete_record("note", "n")?;
+            assert_eq!(store.record("note", "n")?, None);
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn test_record_crud_ram() -> Result<()> {
+        record_conformance(&RamBackend::default())
     }
 
     #[test]

@@ -16,19 +16,23 @@
 | [`orgs.get`](./orgs/orgs.get.md) | read | sync | One organisation the caller belongs to, with its rules (AGENTS.md) |
 | [`orgs.list`](./orgs/orgs.list.md) | read | sync | Organisations the caller belongs to |
 | [`orgs.remove_member`](./orgs/orgs.remove_member.md) | write | sync | Takes a user out of an organisation (admins); their sessions stay theirs |
-| [`orgs.set`](./orgs/orgs.set.md) | write | sync | Changes an organisation's name or rules (admins) |
+| [`orgs.update`](./orgs/orgs.update.md) | write | sync | Changes an organisation's name or rules (admins) |
 | [`rpc.discover`](./rpc/rpc.discover.md) | read | sync | The OpenRPC description of the methods you may call |
+| [`security.access`](./security/security.access.md) | admin | sync | Access log lines (time, key or unknown, client address, user agent, route, result), newest first, with filters; never a key or a body |
+| [`security.alerts`](./security/security.alerts.md) | admin | sync | Security alerts (rate_limited, bad_key_burst, new_ip, expires_soon), newest first; each is also the event security.alert_raised |
+| [`security.alerts_read`](./security/security.alerts_read.md) | admin | sync | Marks security alerts read (all when `ids` is empty) |
+| [`security.summary`](./security/security.summary.md) | admin | sync | Per key and per client address: requests, denials, counts per result and last seen; an address that never signed in with a valid key is known: false |
 | [`storage.clean`](./storage/storage.clean.md) | write | sync | Removes cached temporary media |
-| [`storage.copy`](./storage/storage.copy.md) | write | task | Copies sessions from one store to another and checks each copy, as a task (pull from a replica on a new machine) |
-| [`storage.remove_store`](./storage/storage.remove_store.md) | write | sync | Removes a named session store from the settings (its data stays where it is) |
+| [`storage.copy`](./storage/storage.copy.md) | write | task | Copies sessions, and on a whole-store copy also notes, agents, projects, users and the other records, from one store to another and checks each copy, as a task (pull from a replica on a new machine) |
 | [`storage.session_config`](./storage/storage.session_config.md) | read | sync | Session stores and storage rules, secrets masked |
 | [`storage.set_rule`](./storage/storage.set_rule.md) | write | sync | Sets which stores keep sessions: the Engine default, one project's sessions or one session |
 | [`storage.set_store`](./storage/storage.set_store.md) | write | sync | Adds or changes a named session store; it is connected once before it is saved |
 | [`storage.status`](./storage/storage.status.md) | read | sync | Temporary media storage usage |
-| [`storage.switch_primary`](./storage/storage.switch_primary.md) | write | task | Copies every session to another store, checks the counts, then makes it the default primary, as a task |
-| [`storage.sync_now`](./storage/storage.sync_now.md) | write | task | Sends what waits for replicas and outboxes, and changed users, organisations and activity, now, as a task |
-| [`storage.sync_status`](./storage/storage.sync_status.md) | read | sync | Where each replica stands, what waits in each outbox, and where users, organisations and activity stand in each database store |
+| [`storage.switch_primary`](./storage/storage.switch_primary.md) | write | task | Copies every session and record to another store, checks the counts, then makes it the default primary, as a task |
+| [`storage.sync_now`](./storage/storage.sync_now.md) | write | task | Sends what waits for replicas and shared event and record outboxes now, as a task |
+| [`storage.sync_status`](./storage/storage.sync_status.md) | read | sync | Where each replica stands and what waits in each shared event and record outbox |
 | [`storage.test_store`](./storage/storage.test_store.md) | read | sync | Connects to a named store and does one read |
+| [`storage.unset_store`](./storage/storage.unset_store.md) | write | sync | Removes a named session store from the settings (its data stays where it is) |
 | [`system.audit`](./system/system.audit.md) | admin | sync | The newest lines of the CEP audit log, newest first |
 | [`system.backup`](./system/system.backup.md) | admin | sync | One zip of the home's memory (sessions with their vectors, notes, users, organisations, activity) and config, with a backup.json manifest, in `ops.backup_dir`. Sessions kept in a database or object store are backed up with that store's own tools; the manifest names them. Restore with `cluaiz restore <file>` while the server is stopped |
 | [`system.events`](./system/system.events.md) | read | sync | Recent Engine events (model loads and unloads, downloads, tasks, approvals, tool installs) after a cursor, with an optional long-poll wait |
@@ -42,9 +46,11 @@
 | [`tasks.get`](./tasks/tasks.get.md) | read | sync | A task's status, progress and new events |
 | [`tasks.list`](./tasks/tasks.list.md) | read | sync | Your tasks that have not expired, newest first |
 | [`tasks.result`](./tasks/tasks.result.md) | read | sync | A task's final result or error; waits up to wait_ms |
-| [`tokens.create`](./tokens/tokens.create.md) | admin | sync | Makes a new named API key (at most `auth.max_api_keys`, default 5); the key acts as its own user u_token_<name> |
-| [`tokens.list`](./tokens/tokens.list.md) | admin | sync | The API keys with their names, and whether API authentication is required |
-| [`tokens.revoke`](./tokens/tokens.revoke.md) | admin | sync | Removes an API key (by position, name, key or masked key); with none left, API authentication turns off (as before) |
+| [`tokens.create`](./tokens/tokens.create.md) | admin | sync | Makes a new named API key (at most `auth.max_api_keys`, default 5) with an optional expiry, sources, scopes, groups and limits; the key is in this reply |
+| [`tokens.list`](./tokens/tokens.list.md) | admin | sync | The API keys (name, hint, created, expiry, last use, sources, scopes, groups, limits with remaining requests and reset time); never a key itself |
+| [`tokens.revoke`](./tokens/tokens.revoke.md) | admin | sync | Removes an API key (by position, name, key or hint) without changing whether authentication is required |
+| [`tokens.rotate`](./tokens/tokens.rotate.md) | admin | sync | Replaces a key with a new one under the same name and rules; the old key stops working at once. The new key is in this reply |
+| [`tokens.show`](./tokens/tokens.show.md) | admin | sync | The full key of a key stored plain (`auth.key_storage` = plain); a hashed key cannot be shown. Audited |
 | [`usage.get`](./usage/usage.get.md) | read | sync | Model use in a range of days: requests, input and output tokens and time per user and model, from the activity lines; as JSON rows or CSV. The owner sees every user; another user only their own rows |
 | [`users.list`](./users/users.list.md) | admin | sync | Every user this Engine knows |
 | [`users.me`](./users/users.me.md) | read | sync | The calling user and the organisations they belong to |

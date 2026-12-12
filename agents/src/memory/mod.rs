@@ -8,7 +8,7 @@
 //!   sessions/<session>/session.json               header: title, project_id, created, updated, last_seq
 //!   sessions/<session>/ledger.jsonl            what the Engine added to each turn (lifecycle::ledger)
 //!   sessions/<session>/blobs/<sha256>          this session's large payloads and attachments
-//!   sessions/<session>/kv/memory.*             this session's saved KV cache (runtime session_kv; local only)
+//!   sessions/<session>/kv/memory.*             this session's saved KV cache (runtime `session_kv` module; local only)
 //!   sessions/<session>/checkpoints/            file checkpoints of an agent conversation (cmd agent)
 //! ```
 //!
@@ -25,6 +25,7 @@ pub mod embeddings;
 pub mod events;
 pub mod external;
 pub mod notes;
+pub(crate) mod prompt_overrides;
 pub mod records;
 pub mod store;
 pub mod transcript;
@@ -102,3 +103,6 @@ mod id_tests {
         assert_eq!(super::session_stem(&a), a, "a new id is its own folder name");
     }
 }
+
+#[cfg(test)]
+pub(crate) mod test_home;

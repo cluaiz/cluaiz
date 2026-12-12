@@ -3,6 +3,37 @@ description: The Engine side of CEP (JSON-RPC 2.0): method context, every Engine
 
 # CEP methods of the Engine (`api/src/cep/`)
 
+Organisation rule reads/writes and the organisation part of an agent prompt use
+`directory::org_rules` / `set_org_rules`. They use the configured primary and
+retain native files; primary failures stop prompt assembly rather than silently
+dropping the organisation's instructions. Existing member/admin checks and the
+256 KiB write limit are unchanged.
+
+Run127: the isolated agent-rule assembly test passed1/1 (0.46s). The full
+release API library passed134, failed0, with1 existing ignored test (2.65s).
+It checks DB rules precede local session instructions, foreign-org rows stay
+hidden and primary failure stops assembly. No model inference is used.
+
+`prompts.*` reads the configured record primary after agents registers the core
+override hook. List/get/history return `prompt_not_read` for primary read errors;
+they do not report successful default text or empty history for a failed database
+read. Set/reset retain native copies and the existing record primary/replicas/
+outbox. Prompt ids on the wire stay the same; database keys include the working
+organisation of the Engine owner. These remain shared Engine instructions;
+the callback does not add per-caller prompt settings. Reset removes current
+text while preserving its bounded history.
+
+Run126: release API library tests passed133, failed0, with1 existing ignored test
+(0.41s). `cargo test --release -p cluaiz-api --test cep_prompt_storage` passed1/1
+(4.69s), using the real router and isolated subprocess home without a server
+port. It covers prompt CRUD/history, invalid input and explicit errors from all
+five methods during a primary outage. See [the storage benchmark](../../../test/benchmarks/memory-and-storage.md).
+
+Workspace scans return `project_memory_unavailable` when their fact primary
+cannot be read; `workspace.memory` also returns item-read errors rather than
+successful empty text. Remember and forget retain native Markdown copies and
+use the existing project-scoped record primary, replicas and outbox.
+
 The Engine side of CEP (Cluaiz Engine Protocol, JSON-RPC 2.0): the context every method gets, every method of
 the Engine (one file per group in `methods/`), the HTTP door `POST /v1/cep`, the MCP door `POST /mcp`, and the
 hook that lets layers outside the Engine (Automation) add their own methods. The protocol itself (envelope,
@@ -12,6 +43,20 @@ registry, dispatcher, principals and scopes, approvals, tasks, discovery, audit)
 `sessions.messages` reads native Engine and CLI transcripts for sessions
 without App message records. The first App write preserves the visible
 transcript and records edits or deletions in the same session.
+
+User and organisation methods read the configured primary. Database failures are
+returned as store errors; organisation membership is checked on those records.
+Session creation propagates profile-store errors instead of choosing a stale
+organisation. Existing session access keeps its header-owner policy.
+Activity reads run on blocking workers and report primary-store failures. The
+owner-only totals policy and per-user day/usage filtering are unchanged.
+`notes.*` reads and writes use the configured note primary through `NoteStore`;
+read failures return `notes_unavailable` instead of an empty note list.
+Agent-definition reads and writes use their configured primary, retaining the
+existing session gates. Session/agent deletion clears descendant definition
+records before the existing session cleanup. Definition-store errors propagate.
+Project methods read primary metadata and return store errors instead of falling
+back to stale local JSON. Mutations retain the project's portable metadata file.
 
 ![One CEP call: transport, envelope, registry, principal, method, approval or task, audit](../../../docs/assets/api/cep-call.png)
 
@@ -98,20 +143,21 @@ flowchart LR
   | `kv.rs` | `kv.status`, `delete`, `clear` | Saved KV cache per session (`session_id`) |
   | `memory.rs` | `sessions.events`, `index`, `item`, `search`, `export`, `import`, `delete`, `grants`, `revoke_grants` | A chat's event log, its Chat Map, search, export/import, deleting a chat with everything derived from it |
   | `sessions.rs` | `sessions.create`, `list`, `header`, `set_header`, `page`, `messages`, `put_messages`, `put_blob`, `get_blob` | A new session with an id from the Engine (`memory::new_session_id`; clients never make ids), chat lists (headers across every configured store); `gate` refuses a session id the Engine did not make (`session_not_found`), pages of events from the end, the App's message view (`app.message` events: new and changed messages only, a `write_id` makes a retry harmless), blobs by content |
-  | `models.rs` | `models.list`, `inspect`, `load`, `unload`, `load_history`, `remove`, `download`, `discard`, `embedding_room` | Installed models; load and download as tasks (load: weights read as progress, the load steps as events; download: pause and continue); `load_history` pages this machine's loads, refusals, failures and unloads; `unload` frees one loaded model or all of them now (the chat model as `keep_alive: 0` does); `discard` deletes what a stopped download left |
-  | `orgs.rs` | `orgs.list`, `get`, `create`, `set`, `add_member`, `remove_member`, `delete` | Organisations; `delete` marks one, and `removal_job` (spawned at start, checks hourly) removes its sessions and folder once its own `deleting_after` has passed. Roles: `owner`, `admin`, `member`, `viewer`; write methods use `gate_write` (sessions.rs), which refuses a viewer. |
+  | `models.rs` | `models.list`, `inspect`, `load`, `unload`, `load_history`, `delete`, `download`, `discard`, `embedding_room` | Installed models; load and download as tasks (load: weights read as progress, the load steps as events; download: pause and continue); `load_history` pages this machine's loads, refusals, failures and unloads; `unload` frees one loaded model or all of them now (the chat model as `keep_alive: 0` does); `discard` deletes what a stopped download left |
+  | `orgs.rs` | `orgs.list`, `get`, `create`, `update`, `add_member`, `remove_member`, `delete` | Organisations; `delete` marks one, and `removal_job` (spawned at start, checks hourly) removes its sessions and folder once its own `deleting_after` has passed. Roles: `owner`, `admin`, `member`, `viewer`; write methods use `gate_write` (sessions.rs), which refuses a viewer. |
   | `agents.rs` | `agents.list`, `get`, `set`, `delete`, `run` | Agents inside a session; `run` is shared with the chat's `agent_run` tool |
   | `notes.rs` | `notes.list`, `create`, `confirm`, `pin`, `move`, `invalidate` | Durable notes that outlive a chat |
-  | `embeddings.rs` | `embeddings.search`, `get`, `status`, `reindex`, `put_document`, `remove_document` | Search by meaning over what the caller may open; vectors of an event; queue and coverage; documents kept for search (`handlers/embedding_index.rs`) |
+  | `embeddings.rs` | `embeddings.search`, `get`, `status`, `reindex`, `put_document`, `retract_document` | Search by meaning over what the caller may open; vectors of an event; queue and coverage; documents kept for search (`handlers/embedding_index.rs`) |
   | `prompts.rs` | `prompts.list`, `get`, `set`, `reset`, `history` | The instructions the Engine itself sends to a model, each with an id and a default |
-  | `providers.rs` | `providers.list`, `set`, `remove`, `models`, `test` | providers.json; replies never hold a key, only where it comes from; a `warning` when auth is off and keys are set |
+  | `providers.rs` | `providers.list`, `set`, `delete`, `models`, `test` | providers.json; replies never hold a key, only where it comes from; a `warning` when auth is off and keys are set |
   | `storage.rs` | `storage.status`, `clean` | Temporary media |
-  | `storage_rules.rs` | `storage.session_config`, `set_store`, `remove_store`, `test_store`, `set_rule`, `sync_status`, `sync_now`, `copy`, `switch_primary` | Chat stores and the rules that pick a chat's primary, replicas and assets store (`config/storage.json`); secrets shown back only as `****` (a `****` sent back keeps the stored value); a store is connected once before it is saved; a primary switch copies and checks every chat before it changes the rule |
-  | `projects.rs` | `projects.list`, `get`, `create`, `link`, `update`, `open`, `remove`, `groups`, `set_groups` | Projects in `<CLUAIZ_HOME>/workspace/` (`.agents/project.json`): Work, the IDE and chats share them by id; `link` returns the project that already has a folder; `update` names the revision it read; `remove` never deletes files |
+  | `storage_rules.rs` | `storage.session_config`, `set_store`, `unset_store`, `test_store`, `set_rule`, `sync_status`, `sync_now`, `copy`, `switch_primary` | Chat stores and the rules that pick a chat's primary, replicas and assets store; record operations reuse the same outboxes and sync methods (`config/storage.json`); secrets shown back only as `****` (a `****` sent back keeps the stored value); a store is connected once before it is saved; a primary switch copies and checks every chat before it changes the rule |
+  | `projects.rs` | `projects.list`, `get`, `create`, `link`, `update`, `open`, `unlink`, `groups`, `set_groups` | Projects in `<CLUAIZ_HOME>/workspace/` (`.agents/project.json`): Work, the IDE and chats share them by id; `link` returns the project that already has a folder; `update` names the revision it read; `remove` never deletes files |
   | `system.rs` | `system.backup`, `system.info`, `live`, `plan`, `ps`, `update_check`, `events` | The Engine and the machine; `events` reads the Engine event ring (`cep/src/events.rs`) by cursor, with a long poll of at most 30 s. `system.backup` (owner) zips `memory/` and `config/` into `ops.backup_dir` (`agents/src/memory/backup.rs`); restore is `cluaiz restore` with the server stopped. |
   | `system_exec.rs` | `system.exec` | Runs a program on the host: admin scope, never an MCP tool, the owner's approval on every call; a shell line and no-approval are the owner's choices in permission.json |
-  | `tokens.rs` | `tokens.list`, `create`, `revoke` | Named API keys in permission.json (`{name, token}`; each key is the user `u_token_<name>`); owner only; never turns auth on or off. At most `auth.max_api_keys` (default 5). |
-  | `tools.rs` (+ `tools/`) | `tools.list`, `discover`, `install`, `remove`, `get_settings`, `set_settings`, `call`, `files`, `read_file`, `write_file`, `open_file`, `cache`, `clear_cache` | Skills, plugins and MCP servers by `kind` + `name` (see [`tools/README.md`](methods/tools/README.md)) |
+  | `tokens.rs` | `tokens.list`, `create`, `show`, `rotate`, `revoke` | Named API keys in permission.json; each key is the user `u_token_<name>`; owner only; never turns auth on or off. At most `auth.max_api_keys` (default 5). Stored plain or as SHA-256 by `auth.key_storage`; `show` refuses a hashed key with `key_hashed`; `rotate` gives a new key under the same name and rules. Per key: expiry, `sources`, `scopes`, `groups`, `rate_limits`. `config.set` section `auth` switching storage to `hash` converts the stored keys after a backup (`key_storage_switched`). |
+  | `security.rs` | `security.access`, `summary`, `alerts`, `alerts_read` | The access log and the security alerts (`auth_guard.rs` writes them); owner only. |
+  | `tools.rs` (+ `tools/`) | `tools.list`, `discover`, `install`, `uninstall`, `get_settings`, `set_settings`, `call`, `files`, `read_file`, `write_file`, `open_file`, `cache`, `clear_cache` | Skills, plugins and MCP servers by `kind` + `name` (see [`tools/README.md`](methods/tools/README.md)) |
   | `workspace.rs` | `workspace.get`, `set`, `index`, `item`, `memory`, `remember`, `forget` | The workspace folder and a project's agent files (`AGENTS.md`, `.agents/`) |
   | `chat/` | `chat.cancel`, `skip_reasoning`, `tools`, `set_tools`, `telemetry` | Control of running chats (`ACTIVE_STREAMS`), their tools and telemetry; `app_import.rs`: read-only import of the App's old chats (every message object, title, project and the App's fields, from every known `data/chats` folder and any `roots` given) into the Engine's chat stores; running it again adds nothing (opt-in, never writes to the App's folders) |
 

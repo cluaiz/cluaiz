@@ -1,0 +1,73 @@
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\<user>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\target\debug\incremental\cluaiz_core-1n6tnpks7eq3e\s-hovuf2huve-065i0wf-working`
+
+warning: `cluaiz-core` (lib) generated 1 warning
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\<user>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\target\debug\incremental\cluaiz_hw-1n7igeuhjc9iu\s-hovuf71fo2-0tawvng-working`
+
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\<user>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\target\debug\incremental\cluaiz_cep-3dd35u5r99ilf\s-hovuf2sdz6-1vjkk4w-working`
+
+warning: `cluaiz-hw` (lib) generated 1 warning
+warning: `cluaiz-cep` (lib) generated 1 warning
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\<user>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\target\debug\incremental\cluaiz_security-0q19vr6aes91f\s-hovuf71ns4-1619fk6-working`
+
+warning: `cluaiz-security` (lib) generated 1 warning
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\<user>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\target\debug\incremental\cluaiz_models-2p37wz3oy55yk\s-hovuf8mf7y-0ups6j0-working`
+
+warning: `cluaiz-models` (lib) generated 1 warning
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\<user>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\target\debug\incremental\cluaiz_agents-2dlji74h8kiy7\s-how8btblu8-1czqc1s-working`
+
+warning: `cluaiz-agents` (lib test) generated 1 warning
+    Finished `test` profile [unoptimized] target(s) in 3.33s
+     Running unittests src\lib.rs (target\debug\deps\cluaiz_agents-a21b31d3e7352c6c.exe)
+
+running 85 tests
+test memory::activity::primary_tests::test_activity_primary_across_two_homes ... ok
+test memory::activity::tests::test_lines_totals_and_rebuild ... ok
+test memory::agents::native_tests::test_native_files_skip_duplicate_records_and_keep_replicas ... ok
+test memory::agents::primary_tests::test_agent_definitions_across_two_homes ... ok
+test memory::agents::tests::test_agent_md_round_trip_and_paths ... ok
+test memory::app_index::tests::test_catch_up_reads_only_newer_events ... ok
+test memory::app_index::tests::test_index_changes_match_fold_changes ... ok
+test memory::app_messages::tests::native_transcript_opens_and_its_app_deletions_do_not_resurface ... ok
+test memory::app_messages::tests::test_messages_fold_to_their_newest_version_in_first_order ... ok
+test memory::backends::config::tests::test_bad_configs_are_refused_and_secrets_masked ... ok
+test memory::backends::config::tests::test_nearest_rule_wins_and_never_remote_stays_local ... ok
+test memory::backends::config::tests::test_timeouts_are_settings_with_defaults ... ok
+test memory::backends::document::tests::test_document_store_conformance ... ok
+test memory::backends::lazy::tests::test_connects_on_first_use_and_retries_after_down_for ... ok
+test memory::backends::mirror::tests::test_mirror_store_conformance ... ok
+test memory::backends::mirror::tests::test_one_session_in_three_replicas_and_a_late_one_catches_up ... ok
+test memory::backends::objects::tests::test_blobs_go_to_the_object_store ... ok
+test memory::backends::objects::tests::test_s3_blobs ... ok
+test memory::backends::outbox::record_tests::test_outbox_instances_share_queue_locks ... ok
+test memory::backends::outbox::record_tests::test_record_enqueue_and_reopen_during_blocked_send ... ok
+test memory::backends::outbox::record_tests::test_record_outbox_down_reopen_order_and_large_body ... ok
+test memory::backends::outbox::record_tests::test_record_queue_is_not_a_public_session ... ok
+test memory::backends::outbox::record_tests::test_record_queue_reopens_when_session_metadata_is_unreadable ... ok
+test memory::backends::outbox::record_tests::test_record_sequence_survives_metadata_failure ... ok
+test memory::backends::outbox::tests::test_a_session_used_here_keeps_its_header_while_the_remote_is_down ... ok
+test memory::backends::outbox::tests::test_an_unknown_session_is_refused_while_the_remote_is_down ... ok
+test memory::backends::outbox::tests::test_down_for_is_the_store_setting ... ok
+test memory::backends::outbox::tests::test_messages_wait_in_the_outbox_while_the_remote_is_down ... ok
+test memory::backends::outbox::tests::test_outbox_store_conformance ... ok
+test memory::backends::outbox::tests::test_two_outboxes_on_one_store_keep_every_event_once ... ok
+
+thread 'memory::backends::plugin::tests::test_plugin_store_conformance' (18008) panicked at agents\src\memory\backends\plugin.rs:270:85:
+called `Result::unwrap()` on an `Err` value: The store plugin did not answer
+
+Caused by:
+    0: Store plugin call store.headers failed
+    1: error sending request for url (http://127.0.0.1:60195/rpc)
+    2: client error (Connect)
+    3: tcp connect error
+    4: An attempt was made to access a socket in a way forbidden by its access permissions. (os error 10013)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test memory::backends::plugin::tests::test_plugin_store_conformance ... FAILED
+Error: The store plugin did not answer
+
+Caused by:
+    0: Store plugin call store.headers failed
+    1: error sending request for url (http://127.0.0.1:60202/rpc)
+    2: client error (Connect)
+    3: tcp connect error
+    4: An attempt was made to access a socket in a way forbidden by its access permissions. (os error 10013)
+test memory::backends::plugin::tests::test_record_crud_plugin ... FAILED

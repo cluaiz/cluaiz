@@ -147,7 +147,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                 let window = cluaiz_context::memory::window(p.from.as_deref(), p.to.as_deref(), p.within_hours, chrono::Utc::now())
                     .map_err(|e| CepError::invalid_params(e, Vec::new(), Some(json!({ "session_id": p.session_id, "query": p.query, "from": "2026-10-23", "to": "2026-10-23" }))))?;
                 if let Some(scope @ ("workspace" | "all")) = p.scope.as_deref() {
-                    if cluaiz_core::Settings::current().context_runtime.cross_chat == "deny" {
+                    if cluaiz_core::Settings::current().context.cross_chat == "deny" {
                         return Err(CepError::forbidden("cross_chat"));
                     }
                     let workspace = (scope == "workspace").then(recall::current_workspace);
@@ -274,6 +274,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
 /// approvals, context reports and its folder (blobs, agents, checkpoints). Used by `sessions.delete`
 /// and by the removal of a deleted organisation.
 pub(crate) fn delete_session(session: &str) -> Result<Value, CepError> {
+    cluaiz_agents::memory::agents::delete_tree(session).map_err(log_error)?;
     // Recorded first: the line takes the organisation and owner from the header
     cluaiz_agents::memory::activity::record(json!({ "kind": "session_deleted", "session": session }));
     let events = cluaiz_agents::memory::store_for(session).delete_session(session).map_err(log_error)?;

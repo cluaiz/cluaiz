@@ -445,11 +445,14 @@ impl ProviderRun {
                 stop = "limit";
             }
             let (prompt_tokens, n_tokens) = finished.usage.unwrap_or((0, 0));
+            let cached = finished.cached.unwrap_or(0).min(prompt_tokens);
             if let Ok(mut slot) = report.lock() {
                 *slot = Some(cluaiz_runtime::ContextReport {
                     n_ctx,
                     prompt_tokens,
-                    processed_tokens: prompt_tokens,
+                    // Prompt tokens the provider read from its cache, as it counted them
+                    cache_n: cached,
+                    processed_tokens: prompt_tokens.saturating_sub(cached),
                     n_tokens,
                     dropped_messages: opening.dropped,
                     truncated: stop == "limit" || opening.dropped > 0,

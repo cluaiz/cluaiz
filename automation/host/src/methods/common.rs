@@ -75,7 +75,12 @@ pub fn given(automation: Option<Value>, text: Option<String>, format: Option<For
 }
 
 pub fn find(store: &Store, name: &str) -> Result<AutomationFile, CepError> {
-    store.find(name).ok_or_else(|| not_found(name))
+    store.find(name).map_err(|error| io("cannot read automations", error))?.ok_or_else(|| not_found(name))
+}
+
+/// The caller holds `store::lock` for the whole API mutation.
+pub fn find_inner(store: &Store, name: &str) -> Result<AutomationFile, CepError> {
+    store.find_inner(name).map_err(|error| io("cannot read automations", error))?.ok_or_else(|| not_found(name))
 }
 
 /// A path for people: the home folder as `~`
@@ -101,8 +106,8 @@ pub fn owner_confirms(call: &Call, what: &str) -> Result<(), CepError> {
 }
 
 /// The summary of `automations.get`, `automations.list` and `automations.save`
-pub fn summary(service: &Service, store: &Store, file: &AutomationFile, warnings: Option<usize>) -> Value {
-    let settings = store.settings(&file.name);
+pub fn summary(service: &Service, store: &Store, file: &AutomationFile, warnings: Option<usize>) -> Result<Value, CepError> {
+    let settings = store.settings(&file.name).map_err(|error| io("cannot read automation settings", error))?;
     let mut out = json!({
         "name": file.name,
         "project": display(&store.project),
@@ -115,7 +120,7 @@ pub fn summary(service: &Service, store: &Store, file: &AutomationFile, warnings
         Ok(automation) => {
             out["description"] = automation.get("description").cloned().unwrap_or(Value::Null);
             let enabled = out["enabled"].as_bool().unwrap_or(false);
-            out["triggers"] = json!(service.triggers.statuses(&service.paths, &store.project_text(), automation, enabled));
+            out["triggers"] = json!(service.triggers.statuses(&service.paths, &store.scope_text(), automation, enabled).map_err(|error| io("cannot read trigger state", error))?);
             out["hash"] = json!(cluaiz_automation::validate::hash(automation));
             out["tags"] = automation.get("meta").and_then(|m| m.get("tags")).cloned().unwrap_or(json!([]));
             out["warnings"] = json!(warnings);
@@ -125,7 +130,7 @@ pub fn summary(service: &Service, store: &Store, file: &AutomationFile, warnings
             out["problems"] = json!([problem]);
         }
     }
-    let last = journal::list_runs(&service.paths, Some(&file.name)).into_iter().find(|r| r.project == store.project_text());
+    let last = journal::list_runs(&service.paths, Some(&file.name)).map_err(|error| crate::methods::common::io("cannot read automation runs", error))?.into_iter().find(|r| r.project == store.project_text());
     out["last_run"] = last.map(|r| json!({ "run_id": r.run_id, "status": r.status, "finished_at": r.finished_at })).unwrap_or(Value::Null);
-    out
+    Ok(out)
 }

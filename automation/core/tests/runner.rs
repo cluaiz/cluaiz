@@ -298,11 +298,11 @@ async fn a_run_stopped_mid_way_goes_on_without_repeating_finished_steps() {
     // Automation stops while `mail` is mid-call: the future is dropped, as in a crash
     let stopped = tokio::time::timeout(Duration::from_millis(300), runner.execute(created, Arc::new(AtomicBool::new(false)), no_events())).await;
     assert!(stopped.is_err());
-    let dir = journal::find_run(&b.paths, &run_id).unwrap();
+    let dir = journal::find_run(&b.paths, &run_id).unwrap().unwrap();
     assert_eq!(dir.status, RunStatus::Running);
     // On restart the user is asked about the step with a key; they say do not repeat it
     b.host.owner_says.store(false, Ordering::SeqCst);
-    let reopened = runner.reopen(dir.clone(), serde_json::from_str(ALL).unwrap()).unwrap();
+    let reopened = runner.reopen(dir.clone(), serde_json::from_str(ALL).unwrap()).unwrap().unwrap();
     let done = runner.execute(reopened, Arc::new(AtomicBool::new(false)), no_events()).await;
     assert_eq!(done.status, RunStatus::Succeeded, "{:?}", done.error);
     assert_eq!(done.attempt, 1);

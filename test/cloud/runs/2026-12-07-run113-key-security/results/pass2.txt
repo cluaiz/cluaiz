@@ -1,0 +1,9 @@
+no key, auth required: (401, {'error': 'Unauthorized', 'code': 'unauthorized', 'message': 'API Authentication is required. Provide a valid Bearer token in the Authorization header.'})
+soon before expiry: 200
+soon after expiry: (401, {'error': 'Unauthorized', 'code': 'token_expired', 'message': 'This API key has expired. Ask the owner to rotate it (tokens.rotate).'})
+old key after rotate: 401
+new key after rotate: 200
+14 wrong keys: [401, 401, 401, 401, 401, 401, 401, 401, 401, 401, 401, 429, 429, 429]
+wrong key after limit: (429, '23', 'too_many_failed_auth')
+session during block: 200
+alert kinds: ['bad_key_burst', 'expires_soon', 'new_ip']

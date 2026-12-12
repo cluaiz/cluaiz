@@ -116,10 +116,18 @@ impl Queue {
         Next::Jobs(state.jobs.drain(..n).collect())
     }
 
-    /// No scheduler runs and no request waits: a request may run alone without holding anyone back
-    pub fn idle(&self) -> bool {
-        let state = self.lock();
-        !state.serving && state.jobs.is_empty()
+    /// The model alone for one request, only when nothing else runs or waits: no scheduler, no
+    /// waiting request, no other exclusive work (an MTP request that keeps its drafter). The check and
+    /// the claim happen under one lock, so two requests at once never both get it, and a request
+    /// arriving while one runs alone queues for shared steps instead (run 115: "idle" did not count
+    /// the request running alone, so every MTP request ran one after the other).
+    pub fn alone(self: &Arc<Self>) -> Option<Exclusive> {
+        let mut state = self.lock();
+        if state.serving || !state.jobs.is_empty() || state.exclusive > 0 {
+            return None;
+        }
+        state.exclusive += 1;
+        Some(Exclusive { queue: Arc::clone(self), released: false })
     }
 
     /// Requests waiting for a slot
@@ -418,5 +426,20 @@ mod tests {
         assert!(matches!(q.next(4, false, Duration::from_millis(1)), Next::Exit));
         assert!(waiter.join().unwrap(), "the waiting request needs a new scheduler after the exclusive work");
         assert!(seen.lock().unwrap().is_empty());
+    }
+
+    #[test]
+    fn only_one_request_runs_alone_and_the_next_queues_for_shared_steps() {
+        let q = Arc::new(Queue::default());
+        let seen = Arc::new(Mutex::new(Vec::new()));
+        let first = q.alone().expect("nothing runs: the first request may run alone");
+        assert!(q.alone().is_none(), "a second request while one runs alone does not run alone too");
+        assert!(!q.submit(job(seen.clone())), "it queues; no scheduler starts while the first runs alone");
+        assert!(first.release(), "when the first ends, the waiting request needs a scheduler");
+        let Next::Jobs(jobs) = q.next(4, false, Duration::from_millis(1)) else { panic!("the queued request runs") };
+        assert_eq!(jobs.len(), 1);
+        assert!(q.alone().is_none(), "a scheduler runs: no request runs alone");
+        assert!(matches!(q.next(4, false, Duration::from_millis(1)), Next::Exit));
+        assert!(q.alone().is_some(), "all quiet again: the next request may run alone");
     }
 }

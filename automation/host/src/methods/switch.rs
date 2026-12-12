@@ -48,14 +48,17 @@ fn known_ids(automation: &Value, asked: &[String]) -> Result<(), CepError> {
 
 pub async fn enable(ctx: CallCtx, call: Call, params: EnableParams) -> Result<Value, CepError> {
     let service = service::get(&ctx.state);
-    let store = service.store().await;
-    let file = common::find(&store, &params.name)?;
+    let store = service.store().await.map_err(|error| crate::methods::common::io("cannot open automation project", error))?;
+    let catalog = service.snapshot().await;
+    let file = {
+    let _guard = cluaiz_automation::store::lock();
+    let file = common::find_inner(&store, &params.name)?;
     let automation = file.automation.clone().map_err(|problem| common::invalid_automation(&[problem]))?;
-    let report = validate::validate(&automation, Some(&file.name), &service.snapshot().await);
+    let report = validate::validate(&automation, Some(&file.name), &catalog);
     if !report.valid {
         return Err(common::invalid_automation(&report.problems));
     }
-    let mut settings = store.settings(&file.name);
+    let mut settings = store.settings_inner(&file.name).map_err(|error| common::io("cannot read automation settings", error))?;
     if let Some(wanted) = service::unconfirmed(&automation, &report.permissions_needed, &settings["permissions"]) {
         if !params.permissions_confirmed.unwrap_or(false) {
             return Err(typed(code::CONFLICT, "permissions_unconfirmed", "the file asks for permissions the owner has not confirmed; show them and call again with permissions_confirmed: true", json!({ "permissions_needed": wanted, "permissions_missing": report.permissions_missing })));
@@ -75,17 +78,21 @@ pub async fn enable(ctx: CallCtx, call: Call, params: EnableParams) -> Result<Va
     settings["project"] = json!(store.project_text());
     settings["disabled_triggers"] = json!(off);
     settings["hash"] = json!(report.hash);
-    store.set_settings(&file.name, &settings).map_err(|e| common::io("cannot keep the automation's settings", e))?;
+    store.set_settings_inner(&file.name, &settings).map_err(|e| common::io("cannot keep the automation's settings", e))?;
+    file
+    };
     triggers::sync(&service, &store.project_text(), &file.name, false).await;
-    let summary = common::summary(&service, &store, &file, None);
+    let summary = common::summary(&service, &store, &file, None)?;
     Ok(json!({ "triggers": summary["triggers"], "automation": summary }))
 }
 
 pub async fn disable(ctx: CallCtx, _call: Call, params: DisableParams) -> Result<Value, CepError> {
     let service = service::get(&ctx.state);
-    let store = service.store().await;
-    let file = common::find(&store, &params.name)?;
-    let mut settings = store.settings(&file.name);
+    let store = service.store().await.map_err(|error| crate::methods::common::io("cannot open automation project", error))?;
+    let file = {
+    let _guard = cluaiz_automation::store::lock();
+    let file = common::find_inner(&store, &params.name)?;
+    let mut settings = store.settings_inner(&file.name).map_err(|error| common::io("cannot read automation settings", error))?;
     match &params.triggers {
         Some(ids) => {
             if let Ok(automation) = &file.automation {
@@ -97,8 +104,10 @@ pub async fn disable(ctx: CallCtx, _call: Call, params: DisableParams) -> Result
         }
         None => settings["enabled"] = json!(false),
     }
-    store.set_settings(&file.name, &settings).map_err(|e| common::io("cannot keep the automation's settings", e))?;
+    store.set_settings_inner(&file.name, &settings).map_err(|e| common::io("cannot keep the automation's settings", e))?;
+    file
+    };
     triggers::sync(&service, &store.project_text(), &file.name, false).await;
     let cancelled = if params.cancel_running.unwrap_or(false) { service.cancel_automation(&store.project_text(), &file.name) } else { 0 };
-    Ok(json!({ "automation": common::summary(&service, &store, &file, None), "runs_cancelled": cancelled }))
+    Ok(json!({ "automation": common::summary(&service, &store, &file, None)?, "runs_cancelled": cancelled }))
 }

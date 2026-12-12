@@ -19,10 +19,6 @@ pub struct SlotConfig {
 pub struct ModelSelection {
     #[serde(default)]
     pub text: Option<String>,
-    #[serde(default)]
-    pub vision: Option<String>,
-    #[serde(default)]
-    pub audio: Option<String>,
 }
 
 fn default_connection_protocol() -> String {
@@ -45,175 +41,8 @@ pub struct ExecPolicy {
     pub without_approval: bool,
 }
 
-/// One API key and the name of the user it acts as (`u_token_<name>`)
-#[derive(Debug, Serialize, Deserialize, Clone, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct ApiToken {
-    /// 1 to 40 letters, digits, `-` or `_`; unique among the keys
-    pub name: String,
-    pub token: String,
-}
+pub use crate::api_keys::{ApiAuth, ApiToken};
 
-#[derive(Debug, Serialize, Deserialize, Clone)]
-pub struct ApiAuth {
-    #[serde(default = "default_require_api_auth")]
-    pub required: bool,
-    #[serde(default = "default_api_tokens")]
-    pub tokens: Vec<ApiToken>,
-}
-
-impl Default for ApiAuth {
-    fn default() -> Self {
-        Self {
-            required: default_require_api_auth(),
-            tokens: default_api_tokens(),
-        }
-    }
-}
-
-/// Compares two byte strings without stopping at the first difference
-fn constant_time_eq(a: &[u8], b: &[u8]) -> bool {
-    a.len() == b.len() && a.iter().zip(b).fold(0u8, |acc, (x, y)| acc | (x ^ y)) == 0
-}
-
-/// Whether a `permission.json` text still lists API keys as plain strings (the format before keys had
-/// names). The Engine does not read that format: it refuses to start until
-/// `test/cloud/runs/2026-12-04-run102-run101-fixes/scripts/migrate_api_token_names.py` has moved the file (see `load_from`).
-pub fn has_unnamed_tokens(data: &str) -> bool {
-    serde_json::from_str::<serde_json::Value>(data)
-        .ok()
-        .and_then(|v| v.get("api_auth")?.get("tokens")?.as_array().map(|keys| keys.iter().any(|k| k.is_string())))
-        .unwrap_or(false)
-}
-
-impl ApiAuth {
-    pub fn generate_token() -> String {
-        format!("sk-cluaiz-{}", uuid::Uuid::new_v4().simple())
-    }
-
-    /// Whether `name` can name a key: 1 to 40 letters, digits, `-` or `_`
-    pub fn valid_name(name: &str) -> bool {
-        (1..=40).contains(&name.len()) && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
-    }
-
-    /// The first free name of the form `key<N>`
-    pub fn next_name(&self) -> String {
-        (1..).map(|n| format!("key{n}")).find(|name| self.tokens.iter().all(|t| &t.name != name)).unwrap_or_default()
-    }
-
-    /// Adds a key; `name` must be valid and unused
-    pub fn add_token(&mut self, name: &str, token: String) -> Result<(), &'static str> {
-        if !Self::valid_name(name) {
-            return Err("A key name is 1 to 40 letters, digits, - or _");
-        }
-        if self.tokens.iter().any(|t| t.name == name) {
-            return Err("A key with this name exists already");
-        }
-        self.tokens.push(ApiToken { name: name.to_string(), token });
-        Ok(())
-    }
-
-    /// The name of the key `token`, compared in constant time
-    pub fn name_of(&self, token: &str) -> Option<&str> {
-        self.tokens.iter().find(|t| constant_time_eq(t.token.as_bytes(), token.as_bytes())).map(|t| t.name.as_str())
-    }
-
-    pub fn sanitize_tokens(&mut self) {
-        self.tokens.retain(|t| {
-            let trimmed = t.token.trim();
-            !trimmed.is_empty() && trimmed != "sk-cluaiz-" && trimmed.len() > 10
-        });
-    }
-
-    pub fn mask_token(token: &str) -> String {
-        let trimmed = token.trim();
-        if trimmed.len() <= 8 {
-            "sk-••••••••".to_string()
-        } else {
-            let suffix = &trimmed[trimmed.len().saturating_sub(4)..];
-            format!("sk-••••{}", suffix)
-        }
-    }
-
-    pub fn masked_tokens(&self) -> Vec<String> {
-        self.tokens.iter().map(|t| Self::mask_token(&t.token)).collect()
-    }
-
-    pub fn ensure_valid_token(&mut self) -> Option<String> {
-        self.sanitize_tokens();
-        if self.required && self.tokens.is_empty() {
-            let new_tok = Self::generate_token();
-            let name = self.next_name();
-            self.tokens.push(ApiToken { name, token: new_tok.clone() });
-            Some(new_tok)
-        } else {
-            None
-        }
-    }
-
-    /// Removes a key named by its position (from 1), its name, the key itself or its masked form;
-    /// returns the removed key
-    pub fn remove_token(&mut self, target: &str) -> Result<String, &'static str> {
-        let trimmed = target.trim();
-        if trimmed.is_empty() {
-            return Err("Target token identifier cannot be empty");
-        }
-
-        if let Ok(idx) = trimmed.parse::<usize>() {
-            if idx >= 1 && idx <= self.tokens.len() {
-                let removed = self.tokens.remove(idx - 1);
-                self.sanitize_tokens();
-                return Ok(removed.token);
-            } else {
-                return Err("Token index out of range");
-            }
-        }
-
-        if let Some(pos) = self.tokens.iter().position(|t| t.token.trim() == trimmed || t.name == trimmed) {
-            let removed = self.tokens.remove(pos);
-            self.sanitize_tokens();
-            return Ok(removed.token);
-        }
-
-        if trimmed.contains('•') || trimmed.contains('*') {
-            if let Some((idx, ch)) = trimmed.char_indices().filter(|(_, c)| *c == '•' || *c == '*').last() {
-                let suffix = &trimmed[idx + ch.len_utf8()..];
-                if suffix.len() < 4 {
-                    return Err("Masked token must have at least 4 visible trailing characters");
-                }
-                let matching: Vec<usize> = self.tokens
-                    .iter()
-                    .enumerate()
-                    .filter(|(_, t)| t.token.ends_with(suffix))
-                    .map(|(i, _)| i)
-                    .collect();
-
-                if matching.is_empty() {
-                    return Err("No token matches the provided masked suffix");
-                }
-                if matching.len() > 1 {
-                    return Err("Multiple tokens match this masked suffix. Use index or full token instead.");
-                }
-                let removed = self.tokens.remove(matching[0]);
-                self.sanitize_tokens();
-                return Ok(removed.token);
-            }
-        }
-
-        Err("Token not found")
-    }
-}
-
-/// Fields kept only so existing `permission.json` files and the App's settings screen keep
-/// working: nothing in the Engine acts on them. CEP `config.get` lists them for the App.
-pub const UNUSED_FIELDS: [&str; 6] = [
-    "wasm_firewall",
-    "vectorize_user_input",
-    "vectorize_ai_response",
-    "enable_kvcache",
-    "vector_models.vision",
-    "vector_models.audio",
-];
 
 /// One value of `agent_security_mode` and what the Engine does in it. CEP `config.get` sends
 /// these, so a settings screen shows the Engine's own rules. The runtime rules are in
@@ -272,22 +101,10 @@ pub struct PermissionSchema {
     pub vector_models: ModelSelection,
     #[serde(default)]
     pub chat_models: ModelSelection,
-    /// Not used: see [`UNUSED_FIELDS`]
-    #[serde(default = "default_wasm_firewall")]
-    pub wasm_firewall: String,
-    /// Not used: see [`UNUSED_FIELDS`]
-    #[serde(default = "default_vectorize_user_input")]
-    pub vectorize_user_input: bool,
-    /// Not used: see [`UNUSED_FIELDS`]
-    #[serde(default = "default_vectorize_ai_response")]
-    pub vectorize_ai_response: bool,
     #[serde(default = "default_stream_telemetry")]
     pub stream_telemetry: bool,
     #[serde(default = "default_lazy_load_model")]
     pub lazy_load_model: bool,
-    /// Not used: see [`UNUSED_FIELDS`]
-    #[serde(default = "default_enable_kvcache")]
-    pub enable_kvcache: bool,
     #[serde(default = "default_model_header_info")]
     pub model_header_info: bool,
     #[serde(default = "default_api_port")]
@@ -318,12 +135,8 @@ impl Default for PermissionSchema {
             active_slots: HashMap::new(),
             vector_models: ModelSelection::default(),
             chat_models: ModelSelection::default(),
-            wasm_firewall: default_wasm_firewall(),
-            vectorize_user_input: default_vectorize_user_input(),
-            vectorize_ai_response: default_vectorize_ai_response(),
             stream_telemetry: default_stream_telemetry(),
             lazy_load_model: default_lazy_load_model(),
-            enable_kvcache: default_enable_kvcache(),
             model_header_info: default_model_header_info(),
             api_port: default_api_port(),
             api_host: default_api_host(),
@@ -336,16 +149,10 @@ impl Default for PermissionSchema {
     }
 }
 
-fn default_wasm_firewall() -> String { "auto".to_string() }
 fn default_os_sandbox() -> String { "auto".to_string() }
-fn default_vectorize_user_input() -> bool { true }
-fn default_vectorize_ai_response() -> bool { true }
 fn default_stream_telemetry() -> bool { false }
 fn default_lazy_load_model() -> bool { true }
-fn default_enable_kvcache() -> bool { true }
 fn default_model_header_info() -> bool { false }
-fn default_require_api_auth() -> bool { false }
-fn default_api_tokens() -> Vec<ApiToken> { Vec::new() }
 fn default_api_port() -> u16 { 8000 }
 fn default_agent_security_mode() -> String { "sandboxed".to_string() }
 
@@ -373,16 +180,6 @@ impl PermissionSchema {
                 return Self::default();
             }
         };
-        if has_unnamed_tokens(&data) {
-            // The defaults would turn API authentication off and drop the keys: never run like that
-            eprintln!(
-                "permission.json ({}) lists API keys without names, the format before 2026-12-04. Move it once with
-                   python test/cloud/runs/2026-12-04-run102-run101-fixes/scripts/migrate_api_token_names.py --home <CLUAIZ_HOME>
-                 (it shows the change first; add --apply to write it), then start again.",
-                path.display()
-            );
-            std::process::exit(78);
-        }
         match serde_json::from_str::<Self>(&data) {
             Ok(schema) => schema,
             Err(e) => {
@@ -433,23 +230,6 @@ impl PermissionSchema {
         self.vector_models.text.clone()
     }
 
-    pub fn get_active_vision_model(&self) -> Option<String> {
-        if let Some(slot) = self.active_slots.get("vision_slot") {
-            if slot.model_id.is_some() {
-                return slot.model_id.clone();
-            }
-        }
-        self.vector_models.vision.clone()
-    }
-
-    pub fn get_active_audio_model(&self) -> Option<String> {
-        if let Some(slot) = self.active_slots.get("audio_slot") {
-            if slot.model_id.is_some() {
-                return slot.model_id.clone();
-            }
-        }
-        self.vector_models.audio.clone()
-    }
 
     pub fn set_active_chat_model(model_id: String) {
         let mut schema = Self::load();
@@ -491,21 +271,14 @@ impl PermissionSchema {
         };
         let modes: Vec<&str> = SECURITY_MODES.iter().map(|m| m.id).collect();
         let mode = text("agent_security_mode", &modes)?;
-        let firewall = text("wasm_firewall", &["auto", "strict", "off"])?;
         let os_sandbox = text("os_sandbox", &OS_SANDBOX_MODES)?;
         let flags = [
-            ("vectorize_user_input", flag("vectorize_user_input")?),
-            ("vectorize_ai_response", flag("vectorize_ai_response")?),
             ("stream_telemetry", flag("stream_telemetry")?),
             ("lazy_load_model", flag("lazy_load_model")?),
-            ("enable_kvcache", flag("enable_kvcache")?),
             ("model_header_info", flag("model_header_info")?),
         ];
         if let Some(mode) = mode {
             self.agent_security_mode = mode;
-        }
-        if let Some(firewall) = firewall {
-            self.wasm_firewall = firewall;
         }
         if let Some(os_sandbox) = os_sandbox {
             self.os_sandbox = os_sandbox;
@@ -513,11 +286,8 @@ impl PermissionSchema {
         for (name, value) in flags {
             let Some(value) = value else { continue };
             match name {
-                "vectorize_user_input" => self.vectorize_user_input = value,
-                "vectorize_ai_response" => self.vectorize_ai_response = value,
                 "stream_telemetry" => self.stream_telemetry = value,
                 "lazy_load_model" => self.lazy_load_model = value,
-                "enable_kvcache" => self.enable_kvcache = value,
                 _ => self.model_header_info = value,
             }
         }
@@ -629,109 +399,28 @@ mod merge_tests {
 mod token_and_slot_tests {
     use super::*;
 
-    // Made-up keys in the generated format; none is a real key
-    const FIRST: &str = "sk-cluaiz-test0000aaaa1111";
-    const SECOND: &str = "sk-cluaiz-test0000bbbb2222";
-    const SAME_END: &str = "sk-cluaiz-test0000cccc2222";
-
-    fn auth(tokens: &[&str]) -> ApiAuth {
-        ApiAuth { required: false, tokens: tokens.iter().enumerate().map(|(i, t)| ApiToken { name: format!("key{}", i + 1), token: t.to_string() }).collect() }
-    }
-
-    #[test]
-    fn remove_token_by_index_counts_from_one() {
-        let mut keys = auth(&[FIRST, SECOND]);
-        assert_eq!(keys.remove_token(" 2 "), Ok(SECOND.to_string()));
-        assert_eq!(keys.tokens.iter().map(|t| t.token.as_str()).collect::<Vec<_>>(), [FIRST]);
-        assert_eq!(keys.remove_token("0"), Err("Token index out of range"));
-        assert_eq!(keys.remove_token("2"), Err("Token index out of range"));
-        assert_eq!(keys.tokens.iter().map(|t| t.token.as_str()).collect::<Vec<_>>(), [FIRST], "a refused index removes nothing");
-    }
-
-    #[test]
-    fn keys_have_names_and_the_old_string_format_is_detected() {
-        let mut keys = auth(&[FIRST]);
-        assert_eq!(keys.next_name(), "key2");
-        assert_eq!(keys.add_token("ci-bot", SECOND.to_string()), Ok(()));
-        assert_eq!(keys.add_token("ci-bot", SAME_END.to_string()), Err("A key with this name exists already"));
-        assert_eq!(keys.add_token("bad name", SAME_END.to_string()), Err("A key name is 1 to 40 letters, digits, - or _"));
-        assert_eq!(keys.name_of(SECOND), Some("ci-bot"));
-        assert_eq!(keys.name_of("sk-cluaiz-other"), None);
-        assert_eq!(keys.remove_token("ci-bot"), Ok(SECOND.to_string()));
-        assert!(has_unnamed_tokens(r#"{"api_auth":{"required":true,"tokens":["sk-cluaiz-x"]}}"#));
-        assert!(!has_unnamed_tokens(r#"{"api_auth":{"required":true,"tokens":[{"name":"key1","token":"sk-cluaiz-x"}]}}"#));
-        assert!(!has_unnamed_tokens("{}"));
-    }
-
-    #[test]
-    fn remove_token_by_the_full_key() {
-        let mut keys = auth(&[FIRST, SECOND]);
-        assert_eq!(keys.remove_token(&format!("  {FIRST}  ")), Ok(FIRST.to_string()));
-        assert_eq!(keys.tokens.iter().map(|t| t.token.as_str()).collect::<Vec<_>>(), [SECOND]);
-        assert_eq!(keys.remove_token("sk-cluaiz-not-there-1234"), Err("Token not found"));
-    }
-
-    #[test]
-    fn remove_token_by_a_masked_suffix() {
-        let mut keys = auth(&[FIRST, SECOND]);
-        // The form the CLI and the App show, with the bullet or with stars
-        assert_eq!(keys.remove_token(&ApiAuth::mask_token(SECOND)), Ok(SECOND.to_string()));
-        assert_eq!(keys.remove_token("sk-****1111"), Ok(FIRST.to_string()));
-        assert!(keys.tokens.is_empty());
-    }
-
-    #[test]
-    fn a_masked_suffix_that_is_short_unknown_or_shared_removes_nothing() {
-        let mut keys = auth(&[FIRST, SECOND, SAME_END]);
-        assert_eq!(keys.remove_token("sk-\u{2022}\u{2022}\u{2022}\u{2022}222"), Err("Masked token must have at least 4 visible trailing characters"));
-        assert_eq!(keys.remove_token("sk-****9999"), Err("No token matches the provided masked suffix"));
-        assert_eq!(
-            keys.remove_token("sk-****2222"),
-            Err("Multiple tokens match this masked suffix. Use index or full token instead.")
-        );
-        assert_eq!(keys.tokens.len(), 3);
-        assert_eq!(keys.remove_token("   "), Err("Target token identifier cannot be empty"));
-    }
-
-    #[test]
-    fn removing_a_key_also_drops_keys_that_are_not_valid() {
-        // Today's behaviour: `remove_token` runs `sanitize_tokens` after a removal
-        let mut keys = auth(&[FIRST, "short", SECOND]);
-        assert_eq!(keys.remove_token(FIRST), Ok(FIRST.to_string()));
-        assert_eq!(keys.tokens.iter().map(|t| t.token.as_str()).collect::<Vec<_>>(), [SECOND]);
-    }
-
     #[test]
     fn each_slot_getter_takes_the_slot_model_first_then_the_older_field() {
         let mut schema = PermissionSchema::default();
         schema.active_slots.clear();
-        schema.chat_models = ModelSelection { text: Some("chat-old".into()), vision: None, audio: None };
-        schema.vector_models = ModelSelection {
-            text: Some("embed-old".into()),
-            vision: Some("vision-old".into()),
-            audio: Some("audio-old".into()),
-        };
+        schema.chat_models = ModelSelection { text: Some("chat-old".into()) };
+        schema.vector_models = ModelSelection { text: Some("embed-old".into()) };
         // No slot: the older field
         assert_eq!(schema.get_active_chat_model().as_deref(), Some("chat-old"));
         assert_eq!(schema.get_active_embedding_model().as_deref(), Some("embed-old"));
-        assert_eq!(schema.get_active_vision_model().as_deref(), Some("vision-old"));
-        assert_eq!(schema.get_active_audio_model().as_deref(), Some("audio-old"));
 
         // A slot without a model: still the older field
-        for slot in ["chat_slot", "embed_slot", "vision_slot", "audio_slot"] {
+        for slot in ["chat_slot", "embed_slot"] {
             schema.active_slots.insert(slot.into(), SlotConfig::default());
         }
         assert_eq!(schema.get_active_chat_model().as_deref(), Some("chat-old"));
-        assert_eq!(schema.get_active_audio_model().as_deref(), Some("audio-old"));
 
         // A slot with a model wins
-        for (slot, model) in [("chat_slot", "chat-new"), ("embed_slot", "embed-new"), ("vision_slot", "vision-new"), ("audio_slot", "audio-new")] {
+        for (slot, model) in [("chat_slot", "chat-new"), ("embed_slot", "embed-new")] {
             schema.active_slots.insert(slot.into(), SlotConfig { model_id: Some(model.into()), ..Default::default() });
         }
         assert_eq!(schema.get_active_chat_model().as_deref(), Some("chat-new"));
         assert_eq!(schema.get_active_embedding_model().as_deref(), Some("embed-new"));
-        assert_eq!(schema.get_active_vision_model().as_deref(), Some("vision-new"));
-        assert_eq!(schema.get_active_audio_model().as_deref(), Some("audio-new"));
 
         // Neither: none
         let mut empty = PermissionSchema::default();

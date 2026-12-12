@@ -1,0 +1,14 @@
+   Compiling cluaiz-core v0.2.0 (<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\engine\core)
+    Finished `release` profile [optimized] target(s) in 2m 06s
+     Running unittests src\lib.rs (target\release\deps\cluaiz_core-63b2df9d59d2b312.exe)
+
+running 6 tests
+test prompts::tests::chat_memory_texts_are_the_old_texts ... ok
+test prompts::tests::defaults_are_the_old_texts ... ok
+test prompts::tests::a_hand_written_file_without_front_matter_is_its_text ... ok
+test prompts::override_tests::native_selection_keeps_handwritten_overrides ... ok
+test prompts::override_tests::primary_reads_do_not_use_stale_files ... ok
+test prompts::tests::an_override_is_used_and_reset_keeps_it_in_the_history ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 66 filtered out; finished in 0.07s
+

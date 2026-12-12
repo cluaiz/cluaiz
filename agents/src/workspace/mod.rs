@@ -112,13 +112,22 @@ pub struct Item {
     pub superseded_by: Option<String>,
     /// Skills only: the `triggers` of the tool package the skill belongs to, for matching
     pub triggers: Vec<String>,
+    #[serde(skip)]
+    pub(crate) record: Option<(String, String)>,
 }
 
 impl Item {
     /// The item's text, without its front matter
     pub fn body(&self) -> Result<String, String> {
-        let text = std::fs::read_to_string(&self.path).map_err(|error| format!("{}: {error}", self.path.display()))?;
+        let text = self.text()?;
         Ok(split_front_matter(&text).1)
+    }
+
+    pub(crate) fn text(&self) -> Result<String, String> {
+        if let Some((id, org)) = &self.record {
+            return crate::memory::backends::records::get_for_org("project_memory", id, org).map_err(|error| error.to_string())?.ok_or_else(|| "Project memory item no longer exists".into());
+        }
+        std::fs::read_to_string(&self.path).map_err(|error| format!("{}: {error}", self.path.display()))
     }
 
     /// A skill's folder (its SKILL.md and the files it refers to); for others the file's folder
@@ -140,6 +149,12 @@ pub struct Workspace {
     pub memory: Vec<Item>,
     /// Files that could not be used as they are, and why
     pub problems: Vec<String>,
+    pub memory_error: Option<String>,
+    /// Project id resolved from the scanned directory before repository-root normalization.
+    pub memory_project: Option<String>,
+    pub scan_dir: Option<PathBuf>,
+    pub project_home: Option<PathBuf>,
+    pub cluaiz_home: Option<PathBuf>,
 }
 
 /// Where to look besides the project
@@ -157,8 +172,13 @@ impl Workspace {
     /// Reads the agent files for work in `dir`. `installed` are the ids of skills installed from
     /// the registry (already offered with the installed tools, so not listed again).
     pub fn scan(dir: &Path, homes: Homes, installed: &[String]) -> Self {
+        let _guard = projects::lock();
+        Self::scan_inner(dir, homes, installed)
+    }
+
+    pub(super) fn scan_inner(dir: &Path, homes: Homes, installed: &[String]) -> Self {
         let (root, folders) = agent_folders(dir, homes.cluaiz);
-        let mut workspace = Workspace { root: root.to_path_buf(), ..Default::default() };
+        let mut workspace = Workspace { root: root.to_path_buf(), scan_dir: Some(dir.to_path_buf()), project_home: homes.project.map(Path::to_path_buf), cluaiz_home: homes.cluaiz.map(Path::to_path_buf), ..Default::default() };
         workspace.instructions = instructions::load(dir, homes.cluaiz, usize::MAX, &mut workspace.problems);
         if let Some(project) = homes.project {
             let path = project.join(".agents").join("AGENTS.md");
@@ -213,7 +233,7 @@ impl Workspace {
                 let skip_installed = source == "~/.cluaiz/tools/skills";
                 for item in read_items(kind, &place, &source, &mut workspace.problems) {
                     let folder = item.folder().file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
-                    if skip_installed && installed.iter().any(|id| *id == folder) {
+                    if skip_installed && installed.contains(&folder) {
                         continue;
                     }
                     if !found.iter().any(|other| other.name.eq_ignore_ascii_case(&item.name)) {
@@ -227,6 +247,11 @@ impl Workspace {
                 Kind::Skill => workspace.skills = found,
                 Kind::Memory => workspace.memory = found,
             }
+        }
+        if let Err(error) = memory::load(&mut workspace, dir) {
+            workspace.memory.clear();
+            workspace.problems.push(format!("Project memory store: {error}"));
+            workspace.memory_error = Some(error);
         }
         workspace
     }
@@ -275,7 +300,11 @@ fn read_item(kind: Kind, file: &Path, source: &str, problems: &mut Vec<String>) 
             return None;
         }
     };
-    let (front, body) = split_front_matter(&text);
+    item_text(kind, file, source, problems, &text)
+}
+
+fn item_text(kind: Kind, file: &Path, source: &str, problems: &mut Vec<String>, text: &str) -> Option<Item> {
+    let (front, body) = split_front_matter(text);
     let field = |key: &str| front.get(key).and_then(serde_yaml::Value::as_str).map(str::trim).filter(|v| !v.is_empty()).map(str::to_owned);
     // A skill is named after its folder, a rule or workflow after its file
     let stem = match kind {
@@ -319,7 +348,7 @@ fn read_item(kind: Kind, file: &Path, source: &str, problems: &mut Vec<String>) 
         }
     }
     let triggers = if kind == Kind::Skill { package_triggers(file) } else { Vec::new() };
-    Some(Item { kind, name, description, path: file.to_path_buf(), source: source.to_owned(), trigger, globs, superseded_by, triggers })
+    Some(Item { kind, name, description, path: file.to_path_buf(), source: source.to_owned(), trigger, globs, superseded_by, triggers, record: None })
 }
 
 /// The `triggers` in the `package.json` next to a skill file: a list, or `{"semantic": [...]}`
@@ -393,6 +422,36 @@ pub fn same_file(a: &Path, b: &Path) -> bool {
         (Ok(a), Ok(b)) => a == b,
         _ => a == b,
     }
+}
+
+/// Current project folder with the existing operation lock held until dropped.
+pub struct ProjectOperation {
+    pub id: Option<String>,
+    pub root: PathBuf,
+    _guard: std::sync::MutexGuard<'static, ()>,
+}
+
+pub fn project_operation(project: &str) -> Result<ProjectOperation, String> {
+    let guard = projects::lock();
+    let projects = projects::Projects::shared();
+    let path = Path::new(project);
+    let found = if path.is_absolute() {
+        projects.local().into_iter().find(|found| same_file(&found.work_dir, path))
+    } else {
+        match projects.local().into_iter().find(|found| found.project.id == project) { Some(found) => Some(found), None => projects.get_inner(project).map_err(|error| error.to_string())? }
+    };
+    match found {
+        Some(found) => Ok(ProjectOperation { id: Some(found.project.id), root: found.work_dir, _guard: guard }),
+        None if path.is_absolute() => Ok(ProjectOperation { id: None, root: path.to_path_buf(), _guard: guard }),
+        None => Err(format!("No project with id {project}")),
+    }
+}
+
+/// Stable record scope of a registered project, or the existing workspace-root stem.
+pub fn project_id(dir: &Path) -> Result<String, String> {
+    let _guard = projects::lock();
+    let home = cluaiz_core::EnvironmentManager::current().global_dir;
+    memory::project_id(dir, agent_folders(dir, Some(&home)).0)
 }
 
 #[cfg(test)]

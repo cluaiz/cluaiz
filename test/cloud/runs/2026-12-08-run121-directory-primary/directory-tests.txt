@@ -1,0 +1,48 @@
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\<user>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\target\debug\incremental\cluaiz_core-1n6tnpks7eq3e\s-hovuf2huve-065i0wf-working`
+
+warning: `cluaiz-core` (lib) generated 1 warning
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\<user>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\target\debug\incremental\cluaiz_hw-1n7igeuhjc9iu\s-hovuf71fo2-0tawvng-working`
+
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\<user>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\target\debug\incremental\cluaiz_cep-3dd35u5r99ilf\s-hovuf2sdz6-1vjkk4w-working`
+
+warning: `cluaiz-hw` (lib) generated 1 warning
+warning: `cluaiz-cep` (lib) generated 1 warning
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\<user>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\target\debug\incremental\cluaiz_security-0q19vr6aes91f\s-hovuf71ns4-1619fk6-working`
+
+warning: `cluaiz-security` (lib) generated 1 warning
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\<user>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\target\debug\incremental\cluaiz_models-2p37wz3oy55yk\s-hovuf8mf7y-0ups6j0-working`
+
+warning: `cluaiz-models` (lib) generated 1 warning
+   Compiling cluaiz-agents v0.2.0 (<user>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\agents)
+    Finished `test` profile [unoptimized] target(s) in 18.17s
+     Running unittests src\lib.rs (target\debug\deps\cluaiz_agents-a21b31d3e7352c6c.exe)
+
+running 3 tests
+
+thread 'memory::directory::primary_tests::test_directory_primary_across_two_homes' (39784) panicked at agents\src\memory\test_directory_primary.rs:15:13:
+unavailable: 
+running 1 test
+test memory::directory::primary_tests::test_directory_primary_across_two_homes ... FAILED
+
+failures:
+
+failures:
+    memory::directory::primary_tests::test_directory_primary_across_two_homes
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 255 filtered out; finished in 2.10s
+
+ Error: record store
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test memory::directory::primary_tests::test_directory_primary_across_two_homes ... FAILED
+test memory::directory::tests::test_user_initialization_retries_missing_personal_org ... ok
+test memory::directory::tests::test_who_may_open_a_session ... ok
+
+failures:
+
+failures:
+    memory::directory::primary_tests::test_directory_primary_across_two_homes
+
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 253 filtered out; finished in 3.17s
+
+error: test failed, to rerun pass `-p cluaiz-agents --lib`

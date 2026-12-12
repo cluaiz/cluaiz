@@ -118,7 +118,7 @@ impl EnvironmentResolver {
 
     /// Checks if a variable name matches known sensitive secret patterns
     fn is_sensitive(var_name_upper: &str) -> bool {
-        Self::SENSITIVE_VARS.iter().any(|&s| s == var_name_upper)
+        Self::SENSITIVE_VARS.contains(&var_name_upper)
             || var_name_upper.contains("API_KEY")
             || var_name_upper.contains("SECRET")
             || var_name_upper.contains("TOKEN")

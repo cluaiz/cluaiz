@@ -1,6 +1,6 @@
 //! Ollama's `DELETE /api/delete` on the real router with disposable metadata-only packages
 //! (no weights): 200 with an empty body, then 404 for the same model, `name` as the older field,
-//! 400 for a bad body, and the same registry result as CEP `models.remove`.
+//! 400 for a bad body, and the same registry result as CEP `models.delete`.
 #[path = "../../test/cep/wave_b/isolated_home.rs"]
 mod isolated_home;
 #[path = "../../engine/models/src/test_fixtures.rs"]

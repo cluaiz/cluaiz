@@ -12,6 +12,8 @@ pub(super) struct Renderer<'a> {
     pub dna: &'a StructuralDNA,
     pub native_tools: Option<serde_json::Value>,
     pub tool_choice: Option<String>,
+    /// OpenAI `parallel_tool_calls`, passed to llama.cpp's template call
+    pub parallel_tool_calls: bool,
     /// The answer's JSON schema, passed to the template call (see `template_schema` in `mod.rs`)
     pub template_schema: Option<serde_json::Value>,
     pub enable_thinking: bool,
@@ -37,6 +39,9 @@ impl Renderer<'_> {
                 });
                 if let Some(choice) = &self.tool_choice {
                     request["tool_choice"] = serde_json::json!(choice);
+                }
+                if self.parallel_tool_calls {
+                    request["parallel_tool_calls"] = serde_json::json!(true);
                 }
                 if let Some(schema) = &self.template_schema {
                     request["json_schema"] = schema.clone();

@@ -1,0 +1,14 @@
+8c-record-bridge: exit 0
+STATUS: PASS (code gate)
+
+8d-cep-errors: exit 0
+STATUS: PASS (code gate)
+
+8e-prompt-reference: exit 0
+STATUS: PASS (writing gate)
+
+8f-live-registry: exit 0
+STATUS: PASS (writing gate)
+
+8g-doc-index: exit 0
+STATUS: PASS (writing gate)

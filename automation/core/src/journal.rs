@@ -18,9 +18,20 @@ pub struct RunKey {
     pub run_id: String,
 }
 
+/// A current project folder; the host may retain its existing folder-operation guard.
+pub struct ProjectFolder {
+    pub id: Option<String>,
+    pub root: PathBuf,
+    pub guard: Box<dyn std::any::Any>,
+}
+
 /// Where runs and per-automation state are kept. The Engine keeps them as sessions; tests and
 /// tools without the Engine use [`FolderRuns`].
 pub trait RunStore: Send + Sync {
+    fn project_folder(&self, project: &str) -> std::io::Result<ProjectFolder> {
+        Ok(ProjectFolder { id: None, root: PathBuf::from(project), guard: Box::new(()) })
+    }
+
     /// The folder every run folder is inside; file references (`$file`) are relative to it
     fn root(&self) -> PathBuf;
     /// The folder of one run (`files/`, the run's webhook token)
@@ -30,12 +41,17 @@ pub trait RunStore: Send + Sync {
     /// One event, durable before this returns
     fn append(&self, key: &RunKey, event: &str, data: Value) -> std::io::Result<()>;
     /// The run's events, oldest first: (event, data)
-    fn events(&self, key: &RunKey) -> Vec<(String, Value)>;
+    fn events(&self, key: &RunKey) -> std::io::Result<Vec<(String, Value)>>;
     /// Every run record
-    fn list(&self) -> Vec<RunRecord>;
+    fn list(&self) -> std::io::Result<Vec<RunRecord>>;
     fn remove(&self, key: &RunKey) -> std::io::Result<()>;
     /// Values kept between runs of one automation (`changed`/`previous`, idempotency keys, triggers)
     fn state_dir(&self, project: &str, automation: &str) -> PathBuf;
+    /// Database-primary project files; None selects the existing native-file owner.
+    fn records(&self, _project: &str, _kind: &str) -> std::io::Result<Option<Vec<(String, String)>>> { Ok(None) }
+    /// Native-file owners still write their files; the host forwards primary/replica records.
+    fn put_record(&self, _project: &str, _kind: &str, _name: &str, _body: &str) -> std::io::Result<()> { Ok(()) }
+    fn delete_record(&self, _project: &str, _kind: &str, _name: &str) -> std::io::Result<()> { Ok(()) }
 }
 
 /// The run store Automation writes to
@@ -62,6 +78,31 @@ impl Paths {
     pub fn run_dir(&self, record: &RunRecord) -> PathBuf {
         self.0.dir(&record.key())
     }
+
+    pub(crate) fn read_state(&self, project: &str, automation: &str, file: &str) -> std::io::Result<Option<String>> {
+        let lease = self.0.project_folder(project)?;
+        let project = lease.id.as_deref().unwrap_or(project);
+        let key = state_key(automation, file)?;
+        if let Some(records) = self.0.records(project, "automation_run")? { return Ok(records.into_iter().find(|(name, _)| name == &key).map(|(_, body)| body)); }
+        match std::fs::read_to_string(self.state_dir(project, automation).join(file)) { Ok(body) => Ok(Some(body)), Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None), Err(error) => Err(error) }
+    }
+
+    pub(crate) fn write_state(&self, project: &str, automation: &str, file: &str, body: &str) -> std::io::Result<()> {
+        let lease = self.0.project_folder(project)?;
+        let project = lease.id.as_deref().unwrap_or(project);
+        self.0.put_record(project, "automation_run", &state_key(automation, file)?, body)?;
+        let dir = self.state_dir(project, automation);
+        std::fs::create_dir_all(&dir)?;
+        let path = dir.join(file);
+        let temporary = path.with_extension("tmp");
+        std::fs::write(&temporary, body)?;
+        std::fs::rename(temporary, path)
+    }
+}
+
+fn state_key(automation: &str, file: &str) -> std::io::Result<String> {
+    if !crate::format::check::valid_name(automation) || file.is_empty() || file.chars().any(char::is_control) || file.contains(['/', '\\', ':']) || matches!(file, "." | "..") { return Err(std::io::Error::other("Invalid automation state key")); }
+    Ok(format!("{automation}/{file}"))
 }
 
 /// A short stable name for a project folder, safe in a file or session name: the first 8 hex
@@ -99,12 +140,18 @@ impl RunStore for FolderRuns {
         writeln!(file, "{}", json!({ "at": now_text(), "event": event, "data": data }))?;
         file.sync_data()
     }
-    fn events(&self, key: &RunKey) -> Vec<(String, Value)> {
-        let text = std::fs::read_to_string(self.dir(key).join("events.jsonl")).unwrap_or_default();
-        text.lines().filter_map(|l| serde_json::from_str::<Value>(l).ok()).map(|v| (v["event"].as_str().unwrap_or_default().to_string(), v["data"].clone())).collect()
+    fn events(&self, key: &RunKey) -> std::io::Result<Vec<(String, Value)>> {
+        let text = match std::fs::read_to_string(self.dir(key).join("events.jsonl")) { Ok(text) => text, Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()), Err(error) => return Err(error) };
+        text.lines().map(|line| { let value: Value = serde_json::from_str(line).map_err(std::io::Error::other)?; Ok((value["event"].as_str().unwrap_or_default().to_string(), value["data"].clone())) }).collect()
     }
-    fn list(&self) -> Vec<RunRecord> {
-        std::fs::read_dir(&self.root).into_iter().flatten().flatten().filter_map(|e| read_json(&e.path().join("run.json"))).filter_map(|v| serde_json::from_value(v).ok()).collect()
+    fn list(&self) -> std::io::Result<Vec<RunRecord>> {
+        let entries = match std::fs::read_dir(&self.root) { Ok(entries) => entries, Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()), Err(error) => return Err(error) };
+        let mut records = Vec::new();
+        for entry in entries {
+            let file = entry?.path().join("run.json");
+            match std::fs::read(file) { Ok(body) => records.push(serde_json::from_slice(&body).map_err(std::io::Error::other)?), Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}, Err(error) => return Err(error) }
+        }
+        Ok(records)
     }
     fn remove(&self, key: &RunKey) -> std::io::Result<()> {
         std::fs::remove_dir_all(self.dir(key))
@@ -140,6 +187,8 @@ pub struct RunRecord {
     pub automation: String,
     /// The project folder the automation is in
     pub project: String,
+    #[serde(skip)]
+    pub project_id: Option<String>,
     pub hash: String,
     pub status: RunStatus,
     /// `{ id, kind, at }`; the whole trigger data is in the run's first event
@@ -167,7 +216,7 @@ pub struct RunRecord {
 
 impl RunRecord {
     pub fn key(&self) -> RunKey {
-        RunKey { project: self.project.clone(), automation: self.automation.clone(), run_id: self.run_id.clone() }
+        RunKey { project: self.project_id.clone().unwrap_or_else(|| self.project.clone()), automation: self.automation.clone(), run_id: self.run_id.clone() }
     }
 }
 
@@ -269,10 +318,14 @@ impl RunDir {
         &self.secrets
     }
 
+    pub fn key(&self) -> &RunKey { &self.key }
+
     pub fn save(&self, record: &RunRecord) -> std::io::Result<()> {
         let mut value = serde_json::to_value(record).unwrap_or_default();
         mask(&mut value, &self.secrets);
-        let record: RunRecord = serde_json::from_value(value).map_err(std::io::Error::other)?;
+        let mut masked: RunRecord = serde_json::from_value(value).map_err(std::io::Error::other)?;
+        masked.project_id = record.project_id.clone();
+        let record = masked;
         self.store.0.save(&record)
     }
 
@@ -339,8 +392,8 @@ impl Journal {
 }
 
 /// What the run's events say about its steps
-pub fn read_journal(paths: &Paths, record: &RunRecord) -> Journal {
-    journal_of(&paths.0.events(&record.key()))
+pub fn read_journal(paths: &Paths, record: &RunRecord) -> std::io::Result<Journal> {
+    Ok(journal_of(&paths.0.events(&record.key())?))
 }
 
 /// The same, from events already read
@@ -374,37 +427,37 @@ pub fn journal_of(events: &[(String, Value)]) -> Journal {
 }
 
 /// The automation as the run used it, and the whole trigger (from `run_created`)
-pub fn run_start(paths: &Paths, record: &RunRecord) -> Option<(Value, Value)> {
-    let events = paths.0.events(&record.key());
-    let (_, data) = events.into_iter().find(|(event, _)| event == "run_created")?;
-    Some((data["automation"].clone(), data["trigger"].clone()))
+pub fn run_start(paths: &Paths, record: &RunRecord) -> std::io::Result<Option<(Value, Value)>> {
+    let events = paths.0.events(&record.key())?;
+    Ok(events.into_iter().find(|(event, _)| event == "run_created").map(|(_, data)| (data["automation"].clone(), data["trigger"].clone())))
 }
 
 /// Runs of one automation (or all), newest first
-pub fn list_runs(paths: &Paths, automation: Option<&str>) -> Vec<RunRecord> {
-    let mut out: Vec<RunRecord> = paths.0.list().into_iter().filter(|r| automation.is_none_or(|f| r.automation == f)).collect();
+pub fn list_runs(paths: &Paths, automation: Option<&str>) -> std::io::Result<Vec<RunRecord>> {
+    let mut out: Vec<RunRecord> = paths.0.list()?.into_iter().filter(|r| automation.is_none_or(|f| r.automation == f)).collect();
     out.sort_by(|a, b| b.created_at.cmp(&a.created_at).then_with(|| b.run_id.cmp(&a.run_id)));
-    out
+    Ok(out)
 }
 
 /// Finds a run by id (ids are unique on this machine)
-pub fn find_run(paths: &Paths, run_id: &str) -> Option<RunRecord> {
+pub fn find_run(paths: &Paths, run_id: &str) -> std::io::Result<Option<RunRecord>> {
     if !run_id.starts_with("run_") || run_id.contains(['/', '\\', '.']) {
-        return None;
+        return Ok(None);
     }
-    paths.0.list().into_iter().find(|r| r.run_id == run_id)
+    Ok(paths.0.list()?.into_iter().find(|r| r.run_id == run_id))
 }
 
 /// Removes the oldest finished runs past `keep_runs`, and finished runs older than `keep_days`
-pub fn prune(paths: &Paths, automation: &str, keep_runs: usize, keep_days: i64) -> usize {
+pub fn prune(paths: &Paths, automation: &str, keep_runs: usize, keep_days: i64) -> std::io::Result<usize> {
     let cutoff = (chrono::Utc::now() - chrono::Duration::days(keep_days)).to_rfc3339_opts(chrono::SecondsFormat::Millis, true);
     let mut removed = 0;
-    for (n, run) in list_runs(paths, Some(automation)).into_iter().enumerate() {
-        if run.status.is_finished() && (n >= keep_runs || run.created_at < cutoff) && paths.0.remove(&run.key()).is_ok() {
+    for (n, run) in list_runs(paths, Some(automation))?.into_iter().enumerate() {
+        if run.status.is_finished() && (n >= keep_runs || run.created_at < cutoff) {
+            paths.0.remove(&run.key())?;
             removed += 1;
         }
     }
-    removed
+    Ok(removed)
 }
 
 /// A new run id: `run_` and 12 hex characters
@@ -415,6 +468,25 @@ pub fn new_run_id() -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn state_files_validate_keys_and_report_io_errors() -> std::io::Result<()> {
+        let temp = tempfile::tempdir()?;
+        let paths = Paths::folder(temp.path().join("runs"));
+        assert!(paths.read_state("project", "news", "state.json")?.is_none());
+        paths.write_state("project", "news", "state.json", "{\"value\":1}")?;
+        assert_eq!(paths.read_state("project", "news", "state.json")?.as_deref(), Some("{\"value\":1}"));
+        assert_eq!(std::fs::read_to_string(paths.state_dir("project", "news").join("state.json"))?, "{\"value\":1}");
+        for (automation, file) in [("../news", "state.json"), ("news", "../escape"), ("news", "bad\\file"), ("news", "bad\0file")] {
+            assert!(paths.read_state("project", automation, file).is_err());
+            assert!(paths.write_state("project", automation, file, "bad").is_err());
+        }
+        let bad = paths.state_dir("project", "news").join("directory.json");
+        std::fs::create_dir_all(&bad)?;
+        assert!(paths.read_state("project", "news", "directory.json").is_err());
+        assert!(paths.write_state("project", "news", "directory.json", "{}").is_err());
+        Ok(())
+    }
 
     #[test]
     fn a_step_that_has_not_finished_keeps_its_id_and_kind() {

@@ -41,6 +41,9 @@ response: |
     }
   }
 errors:
+  - code: -32010
+    type: "prompt_not_read"
+    when: "The configured prompt primary could not be read"
   - code: -32004
     type: "prompt_not_found"
     when: "No prompt with this id"
@@ -109,6 +112,7 @@ The earlier texts of the tools folder line.
 
 | Code / boundary | Meaning | Recovery |
 |---|---|---|
+| `-32010` / `prompt_not_read` | The configured prompt primary could not be read | Restore access to that store; retry the read after recovery |
 | HTTP 401 | Missing/invalid token while authentication is enabled | Supply the configured token; a CEP params change cannot repair authentication |
 | `-32602` / typed params | Missing required fields, wrong JSON types or unknown fields | Correct the request against this page; do not retry the same invalid payload |
 | `-32002` / principal | Required scope/owner/root authorization is absent | Inspect `error.data.needs`; use an authorized caller or permitted target |
@@ -166,6 +170,14 @@ console.log(reply.result);
 ```
 
 ## Limits, state and related operations
+
+With files primary, overrides remain in `<CLUAIZ_HOME>/prompts/`. With a database
+primary, text and history come from the Engine owner working-organisation record.
+These are shared Engine instructions. An absent override selects the embedded default. Writes retain native copies
+and use the configured primary, replicas and existing outbox. Reset clears
+current text while retaining the newest20 replaced texts. A save error may
+follow a successful native or primary write; it does not roll those writes back.
+
 
 The last 20 texts per prompt are kept; older ones are deleted when a new one is added. Defaults are not in the history: `prompts.reset` brings the default back.
 

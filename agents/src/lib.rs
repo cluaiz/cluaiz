@@ -85,6 +85,7 @@ impl ToolsEngine {
     /// Records the open workspace. Tools run there: MCP servers start in it and receive it
     /// as their root, and scripts / terminal commands use it as their working directory.
     pub fn set_workspace_dir(dir: PathBuf) {
+        memory::prompt_overrides::register();
         // A canonical Windows path (`\\?\C:\...`) breaks programs started in it, such as Node
         let dir = match dir.to_str().and_then(|text| text.strip_prefix(r"\\?\")) {
             Some(rest) if !rest.starts_with(r"UNC\") => PathBuf::from(rest),
@@ -123,6 +124,7 @@ impl ToolsEngine {
 
     /// Loads master tools registry from `~/.cluaiz/config/tools_registry.json`
     pub fn registry() -> Result<ToolsRegistry> {
+        memory::prompt_overrides::register();
         ToolsRegistry::load()
     }
 
@@ -435,7 +437,7 @@ impl ToolsEngine {
             || name == "run_command" 
             || name == "terminal" 
             || name == "bash"
-            || tool_name.map_or(false, |t| t == "run_command" || t == "bash" || t == "terminal");
+            || tool_name.is_some_and(|t| t == "run_command" || t == "bash" || t == "terminal");
 
         if is_terminal {
             let parsed_payload: Value = serde_json::from_str(payload).unwrap_or_else(|_| serde_json::json!({ "command": payload }));

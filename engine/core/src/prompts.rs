@@ -14,6 +14,10 @@ use std::time::SystemTime;
 use once_cell::sync::Lazy;
 use serde::{Deserialize, Serialize};
 
+#[path = "prompt_overrides.rs"]
+mod overrides;
+pub use overrides::{set_override_store, OverrideRecord, OverrideStore};
+
 /// The default files; the list of ids is the list of files
 const DEFAULTS: &[&str] = &[
     include_str!("../prompts/agent.system.md"),
@@ -94,7 +98,7 @@ pub struct Prompt {
     pub overridden: bool,
 }
 
-#[derive(Clone, Debug, Serialize)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct HistoryEntry {
     /// When it was replaced (UTC, `YYYYMMDDTHHMMSS.mmmZ`)
     pub replaced_at: String,
@@ -135,19 +139,34 @@ static DEFAULT_PROMPTS: Lazy<Vec<Prompt>> = Lazy::new(|| {
 
 /// Override files already read: (path, modification time) → text
 static CACHE: Lazy<Mutex<HashMap<PathBuf, (SystemTime, String)>>> = Lazy::new(|| Mutex::new(HashMap::new()));
+static WRITING: Mutex<()> = Mutex::new(());
 
 fn default_prompt(id: &str) -> Option<&'static Prompt> {
     DEFAULT_PROMPTS.iter().find(|prompt| prompt.id == id)
 }
 
+/// A history stamp becomes a file name: only the characters the Engine writes are accepted.
+fn check_stamps(history: &[HistoryEntry]) -> Result<(), String> {
+    match history.iter().find(|entry| entry.replaced_at.is_empty() || !entry.replaced_at.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '_'))) {
+        Some(entry) => Err(format!("Invalid prompt history stamp {:?}", entry.replaced_at)),
+        None => Ok(()),
+    }
+}
+
+fn prompt_file(prompt: &Prompt, text: &str) -> String {
+    format!("---\nname: {}\ndescription: {}\nvariables: [{}]\n---\n{text}\n",
+        prompt.id, serde_json::to_string(&prompt.description).unwrap_or_default(), prompt.variables.join(", "))
+}
+
 /// The prompts folder of one Cluaiz home
 pub struct Store {
     dir: PathBuf,
+    override_store: Option<std::sync::Arc<dyn OverrideStore>>,
 }
 
 impl Store {
     pub fn new(cluaiz_home: &Path) -> Self {
-        Self { dir: cluaiz_home.join("prompts") }
+        Self { dir: cluaiz_home.join("prompts"), override_store: overrides::current() }
     }
 
     /// The prompts of the current Cluaiz home
@@ -173,16 +192,39 @@ impl Store {
         DEFAULT_PROMPTS.iter().filter_map(|prompt| self.get(&prompt.id)).collect()
     }
 
+    pub fn list_checked(&self) -> Result<Vec<Prompt>, String> {
+        DEFAULT_PROMPTS.iter().map(|prompt| self.get_checked(&prompt.id)?.ok_or_else(|| format!("unknown prompt {}", prompt.id))).collect()
+    }
+
     /// The prompt in use: the user's file when there is one and it can be read, else the default.
     /// None for an unknown id.
     pub fn get(&self, id: &str) -> Option<Prompt> {
-        let default = default_prompt(id)?;
+        match self.get_checked(id) {
+            Ok(prompt) => prompt,
+            Err(error) => {
+                tracing::warn!("prompt {id}: {error}; the default is used");
+                default_prompt(id).cloned()
+            }
+        }
+    }
+
+    /// Caller-facing reads preserve primary errors; model rendering retains its default-on-error policy.
+    pub fn get_checked(&self, id: &str) -> Result<Option<Prompt>, String> {
+        let Some(default) = default_prompt(id) else { return Ok(None) };
         let mut prompt = default.clone();
-        if let Some(text) = self.read_override(id) {
+        let text = match self.load_override(id)? {
+            Some(record) => record.text,
+            None => self.read_override(id),
+        };
+        if let Some(text) = text {
             prompt.text = text;
             prompt.overridden = true;
         }
-        Some(prompt)
+        Ok(Some(prompt))
+    }
+
+    fn load_override(&self, id: &str) -> Result<Option<OverrideRecord>, String> {
+        self.override_store.as_ref().map(|store| store.load(self.dir.parent().ok_or("prompt home is missing")?, id)).transpose().map(Option::flatten)
     }
 
     fn read_override(&self, id: &str) -> Option<String> {
@@ -218,6 +260,7 @@ impl Store {
 
     /// Replaces the prompt's text; the text it replaces goes to the history
     pub fn set(&self, id: &str, text: &str) -> Result<Prompt, String> {
+        let _write = WRITING.lock().unwrap_or_else(|error| error.into_inner());
         let default = default_prompt(id).ok_or_else(|| format!("unknown prompt {id}"))?;
         let text = text.replace("\r\n", "\n").trim_matches('\n').to_string();
         if text.trim().is_empty() {
@@ -226,34 +269,40 @@ impl Store {
         if text.chars().count() > MAX_CHARS {
             return Err(format!("the text is over {MAX_CHARS} characters"));
         }
+        let record = self.replacement(id, Some(text.clone()))?;
         std::fs::create_dir_all(&self.dir).map_err(|error| format!("{}: {error}", self.dir.display()))?;
         self.keep_in_history(id)?;
-        let file = format!(
-            "---\nname: {id}\ndescription: {}\nvariables: [{}]\n---\n{text}\n",
-            serde_json::to_string(&default.description).unwrap_or_default(),
-            default.variables.join(", ")
-        );
+        let file = prompt_file(default, &text);
         let path = self.file(id);
         std::fs::write(&path, file).map_err(|error| format!("{}: {error}", path.display()))?;
         self.forget(id);
-        self.get(id).ok_or_else(|| format!("unknown prompt {id}"))
+        self.save_override(id, &record)?;
+        self.get_checked(id)?.ok_or_else(|| format!("unknown prompt {id}"))
     }
 
     /// Goes back to the default; the user's text goes to the history
     pub fn reset(&self, id: &str) -> Result<Prompt, String> {
+        let _write = WRITING.lock().unwrap_or_else(|error| error.into_inner());
         default_prompt(id).ok_or_else(|| format!("unknown prompt {id}"))?;
+        let record = self.replacement(id, None)?;
         self.keep_in_history(id)?;
         let path = self.file(id);
         if path.exists() {
             std::fs::remove_file(&path).map_err(|error| format!("{}: {error}", path.display()))?;
         }
         self.forget(id);
-        self.get(id).ok_or_else(|| format!("unknown prompt {id}"))
+        self.save_override(id, &record)?;
+        self.get_checked(id)?.ok_or_else(|| format!("unknown prompt {id}"))
     }
 
     /// Replaced texts, newest first
     pub fn history(&self, id: &str) -> Result<Vec<HistoryEntry>, String> {
         default_prompt(id).ok_or_else(|| format!("unknown prompt {id}"))?;
+        if let Some(record) = self.load_override(id)? { return Ok(record.history); }
+        self.native_history(id)
+    }
+
+    fn native_history(&self, id: &str) -> Result<Vec<HistoryEntry>, String> {
         let mut entries: Vec<HistoryEntry> = std::fs::read_dir(self.history_dir(id))
             .map(|dir| {
                 dir.flatten()
@@ -269,10 +318,93 @@ impl Store {
         Ok(entries)
     }
 
+    fn replacement(&self, id: &str, text: Option<String>) -> Result<OverrideRecord, String> {
+        let mut record = match self.load_override(id)? {
+            Some(record) => record,
+            None => OverrideRecord { text: self.read_override(id), history: self.native_history(id)? },
+        };
+        if let Some(current) = record.text.take() {
+            let mut stamp = chrono::Utc::now().format("%Y%m%dT%H%M%S%.3fZ").to_string();
+            while record.history.iter().any(|entry| entry.replaced_at == stamp) { stamp.push('_'); }
+            record.history.insert(0, HistoryEntry { replaced_at: stamp, text: current });
+        }
+        record.text = text;
+        record.history.truncate(HISTORY_KEEP);
+        Ok(record)
+    }
+
+    fn save_override(&self, id: &str, record: &OverrideRecord) -> Result<(), String> {
+        if let Some(store) = &self.override_store {
+            store.save(self.dir.parent().ok_or("prompt home is missing")?, id, record)?;
+        }
+        Ok(())
+    }
+
+    /// Native override files of every prompt for an offline copy, read without the record store:
+    /// (id, the file's text, the history files). Prompts without a file or history are left out.
+    pub fn native_records(&self) -> Result<Vec<(String, OverrideRecord)>, String> {
+        let mut rows = Vec::new();
+        for prompt in DEFAULT_PROMPTS.iter() {
+            let text = match std::fs::read_to_string(self.file(&prompt.id)) {
+                Ok(file) => Some(parse(&file).1),
+                Err(error) if error.kind() == std::io::ErrorKind::NotFound => None,
+                Err(error) => return Err(format!("{}: {error}", self.file(&prompt.id).display())),
+            };
+            let mut history = Vec::new();
+            match std::fs::read_dir(self.history_dir(&prompt.id)) {
+                Ok(entries) => for entry in entries {
+                    let path = entry.map_err(|error| error.to_string())?.path();
+                    let Some(stamp) = path.file_stem().and_then(|stem| stem.to_str()).filter(|_| path.extension().is_some_and(|ext| ext == "md")) else { continue };
+                    let text = std::fs::read_to_string(&path).map_err(|error| format!("{}: {error}", path.display()))?;
+                    history.push(HistoryEntry { replaced_at: stamp.to_string(), text });
+                },
+                Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+                Err(error) => return Err(error.to_string()),
+            }
+            if text.is_none() && history.is_empty() { continue; }
+            // Newest first, as the record store keeps them
+            history.sort_by(|a, b| b.replaced_at.cmp(&a.replaced_at));
+            history.truncate(HISTORY_KEEP);
+            let record = OverrideRecord { text, history };
+            record.validate()?;
+            rows.push((prompt.id.clone(), record));
+        }
+        Ok(rows)
+    }
+
+    /// Writes one copied override into the native files, without the record store: the current
+    /// file (removed when the copy has none) and each history entry that is not there yet.
+    pub fn merge_native(&self, id: &str, record: &OverrideRecord) -> Result<(), String> {
+        let prompt = default_prompt(id).ok_or_else(|| format!("unknown prompt {id}"))?;
+        record.validate()?;
+        check_stamps(&record.history)?;
+        std::fs::create_dir_all(&self.dir).map_err(|error| format!("{}: {error}", self.dir.display()))?;
+        match &record.text {
+            Some(text) => std::fs::write(self.file(id), prompt_file(prompt, text)).map_err(|error| error.to_string())?,
+            None => match std::fs::remove_file(self.file(id)) { Ok(()) => {}, Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}, Err(error) => return Err(error.to_string()) },
+        }
+        if !record.history.is_empty() {
+            let dir = self.history_dir(id);
+            std::fs::create_dir_all(&dir).map_err(|error| format!("{}: {error}", dir.display()))?;
+            for entry in &record.history {
+                let path = dir.join(format!("{}.md", entry.replaced_at));
+                if !path.exists() { std::fs::write(&path, &entry.text).map_err(|error| format!("{}: {error}", path.display()))?; }
+            }
+        }
+        self.forget(id);
+        Ok(())
+    }
+
     /// The user's current file, if any, into the history; only the newest entries are kept
     fn keep_in_history(&self, id: &str) -> Result<(), String> {
         let path = self.file(id);
-        let Ok(current) = std::fs::read_to_string(&path) else { return Ok(()) };
+        let current = match self.load_override(id)? {
+            Some(record) => match record.text {
+                Some(text) => prompt_file(default_prompt(id).ok_or_else(|| format!("unknown prompt {id}"))?, &text),
+                None => return Ok(()),
+            },
+            None => match std::fs::read_to_string(&path) { Ok(text) => text, Err(_) => return Ok(()) },
+        };
         let dir = self.history_dir(id);
         std::fs::create_dir_all(&dir).map_err(|error| format!("{}: {error}", dir.display()))?;
         let mut stamp = chrono::Utc::now().format("%Y%m%dT%H%M%S%.3fZ").to_string();
@@ -310,6 +442,10 @@ pub fn render(id: &str, values: &[(&str, &str)]) -> String {
 pub fn text(id: &str) -> String {
     render(id, &[])
 }
+
+#[cfg(test)]
+#[path = "prompt_override_tests.rs"]
+mod override_tests;
 
 #[cfg(test)]
 mod tests {

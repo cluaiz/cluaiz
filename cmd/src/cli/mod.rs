@@ -22,4 +22,5 @@ pub mod run;
 pub mod show;
 pub mod status;
 pub mod storage;
+pub mod token;
 pub mod server;

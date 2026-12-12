@@ -188,3 +188,43 @@ fn a_registry_that_cannot_be_read_is_kept_aside_not_overwritten() {
     assert_eq!(kept.len(), 1);
     assert_eq!(std::fs::read(dir.path().join(&kept[0])).unwrap(), b"{ \"installed_models\": { broken");
 }
+
+/// Run 115: readers during a model switch found an empty registry, set it aside and lost the saved
+/// fields. Writers now use their own temporary file and a rename, so a reader at any moment parses
+/// the whole registry and nothing is set aside.
+#[test]
+fn readers_during_writes_always_see_a_whole_registry() {
+    let dir = tempfile::tempdir().unwrap();
+    primary(dir.path());
+    let mut reg = legacy_registry(dir.path());
+    let mut second = reg.installed_models["opaque"].clone();
+    second.id = "second".into();
+    second.huggingface_repo = "owner/second-GGUF".into();
+    reg.installed_models.insert(second.id.clone(), second);
+    let json_path = dir.path().join("model_registry.json");
+    InstalledStateRegistry::write_at(&json_path, &reg).unwrap();
+    std::thread::scope(|scope| {
+        for _ in 0..4 {
+            scope.spawn(|| {
+                for _ in 0..100 {
+                    InstalledStateRegistry::write_at(&json_path, &reg).unwrap();
+                }
+            });
+        }
+        for _ in 0..4 {
+            scope.spawn(|| {
+                for _ in 0..200 {
+                    let read = InstalledStateRegistry::read_snapshot_at(&json_path);
+                    assert_eq!(read.installed_models.len(), 2);
+                    assert_eq!(read.installed_models["second"].huggingface_repo, "owner/second-GGUF");
+                }
+            });
+        }
+    });
+    let left: Vec<_> = std::fs::read_dir(dir.path())
+        .unwrap()
+        .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
+        .filter(|name| name.starts_with("model_registry.json."))
+        .collect();
+    assert!(left.is_empty(), "no temporary or set-aside file is left: {left:?}");
+}

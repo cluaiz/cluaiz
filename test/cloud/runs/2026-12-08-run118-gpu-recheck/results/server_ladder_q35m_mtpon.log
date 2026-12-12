@@ -1,0 +1,810 @@
+2026-12-08T05:59:15.766694Z  INFO 🛠️ Initializing Tools Engine (Registry & Governance)...
+2026-12-08T05:59:15.785229Z  INFO ⚡ NVIDIA GPU hardware acceleration verified.
+2026-12-08T05:59:16.051776Z  INFO NVIDIA CUDA + cuDNN 9 runtime libraries not installed yet; ONNX models run without CUDA until they are (run `cluaiz calibrate` to install them now)
+Starting the Cluaiz API server on http://localhost:8011 ...
+2026-12-08T05:59:16.052040Z  INFO 🔒 [Auth] Initialized local session secret at /home/Aryan/r118/home/session.token
+2026-12-08T05:59:16.337327Z  INFO 🧩 [Llama-Engine] Backends loaded; GPU offload available
+2026-12-08T05:59:16.346094Z  INFO 🌐 Cluaiz API Server running on http://127.0.0.1:8011
+2026-12-08T05:59:16.857291Z  INFO 🤖 [API] Model override requested. Resolved 'qwen3.5-2b-mtp-gguf-Q4_K_M' to "/home/Aryan/r118/home/models/chat/qwen3.5-2b-mtp-gguf-Q4_K_M/Qwen3.5-2B-Q4_K_M.gguf"
+2026-12-08T05:59:17.384468Z  INFO 📐 [EngineHost] llama.cpp dry run, full GPU at 4096 tokens: model 1.19 + context 0.25 + compute 0.49 = 1.93 GB vs estimate 1.75 GB (+0.18) in 525 ms
+2026-12-08T05:59:17.385479Z  INFO 
+╔════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╗
+║                                           CLUAIZ RESOURCE EXECUTION PLAN                                           ║
+╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ [MODEL]
+║   • Model ID        : qwen3.5-2b-mtp-gguf-Q4_K_M
+║   • Architecture    : qwen35 | 25 layers | heads 8 | KV heads 2 | head size K 256 / V 256 | dense | hybrid: 7 attention layers with a KV cache, 18 linear-attention layers with a 1.1 MB state
+║   • Weights         : file 1.33 GB (as Hugging Face counts it) | input embeddings 0.39 GB (always CPU) | output head 0.39 GB | vocab 248320
+╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ [CONTEXT]
+║   • Native limit    : 262144 tokens
+║   • Active context  : 16384 tokens, KV Kv16 (Auto: 16384 tokens, KV Kv16, buffer 0.45 GB)
+╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ [HARDWARE]
+║   • GPU             : NVIDIA L4 | free 21.90 of 22.49 GB | buffer kept free 0.45 GB (card-sized gap: 0.15 GB reserve + 0.30 GB for the GPU pool, model not measured on this machine yet; estimate corrected by llama.cpp's dry run +0.18 GB)
+║   • RAM             : free 29.96 of 31.35 GB | Cluaiz may use 28.55 GB
+╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ [PLACEMENT]
+║   • Mode            : Full GPU
+║   • llama.cpp       : n_gpu_layers = -1 | n_cpu_moe = 0 | n_ctx = 16384 | KV Kv16 | offload_kqv = 1 | op_offload = 1
+║   • Blocks          : 25 on GPU, 0 in RAM (of 25)
+║   • VRAM            : 2.12 GB (weights + KV 0.24 + logits)
+║   • RAM             : 0.39 GB (incl. KV 0.00)
+║   • Reason         : User setting: planner bypassed: n_gpu_layers -1 n_cpu_moe 0 offload_kqv 1 -> estimate VRAM 2.12 of usable 21.63 GB
+║   • Speed           : not measured (chosen by rule order; cluaiz bench --placements measures it)
+╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ [CANDIDATES]
+║   • User setting     [FITS]     VRAM  2.12 GB | RAM  0.39 GB | planner bypassed: n_gpu_layers -1 n_cpu_moe 0 offload_kqv 1 -> estimate VRAM 2.12 of usable 21.63 GB
+║   • Full GPU         [FITS]     VRAM  2.12 GB | RAM  0.39 GB | weights 1.23 + KV 0.24 + buffers 0.66 = 2.12 GB vs usable VRAM 21.63 GB
+║   • GPU + RAM split  [FITS]     VRAM  2.08 GB | RAM  0.43 GB | 24 / 25 blocks + output head on GPU (2.08 GB), 1 blocks in RAM
+║   • CPU only         [FITS]     VRAM  0.00 GB | RAM  1.94 GB | weights 1.23 + KV 0.24 + logits 0.47 = 1.94 GB in RAM
+╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ [SETTINGS]
+║   • batch 512 / ubatch 512 | threads 4 / batch 4 | flash attention Auto | KV setting Auto -> used Kv16 | mmap true
+╚════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╝
+
+2026-12-08T05:59:17.385805Z  INFO 🔮 [MTP] on by CLUAIZ_MTP (Auto alone: on with the per-answer guard, no measurement for this placement)
+2026-12-08T05:59:17.385945Z  INFO 📊 [Native-Llama] FFI Parameters: n_gpu_layers = -1, load_mode = 1, n_threads = 4, n_threads_batch = 4
+2026-12-08T05:59:17.385951Z  INFO 🧬 [Native-Llama] Loading model: /home/Aryan/r118/home/models/chat/qwen3.5-2b-mtp-gguf-Q4_K_M/Qwen3.5-2B-Q4_K_M.gguf | ctx: 16384 tokens
+2026-12-08T05:59:24.042083Z  INFO 🧬 [Native-Llama] Starting DNA Discovery for: "/home/Aryan/r118/home/models/chat/qwen3.5-2b-mtp-gguf-Q4_K_M"
+2026-12-08T05:59:24.046670Z  INFO 🧠 [Native-Llama] llama.cpp detected native thinking start tag: "<think>"
+2026-12-08T05:59:24.046679Z  INFO 🧠 [Native-Llama] llama.cpp detected native thinking end tag: "</think>"
+2026-12-08T05:59:24.046685Z  INFO 🎯 [Native-Llama] Hardware Handshake: Context Window strictly locked to: 16384 tokens
+2026-12-08T05:59:24.046693Z  INFO 🧠 [Native-Llama] op_offload = 1
+2026-12-08T05:59:24.046698Z  INFO 🧠 [Native-Llama] KV Cache offloaded to dedicated GPU VRAM (Single Source of Truth).
+2026-12-08T05:59:24.046705Z  INFO 🔍 [Native-Llama] Model Header Truth: is_pure_recurrent=false
+2026-12-08T05:59:24.046710Z  INFO ⚡ [Native-Llama] flash_attn_type=-1 (-1 auto, 0 off, 1 on), threads 4/4
+2026-12-08T05:59:24.094329Z  INFO 🔮 [MTP] Drafting up to 3 tokens per step with the model's 1 NextN layer(s)
+2026-12-08T05:59:24.320220Z  INFO 🔍 [EngineHost] VRAM planned 2.12 GB, taken 2.21 GB | n_ctx planned 16384 created 2048 | n_gpu_layers -1 n_cpu_moe 0
+2026-12-08T05:59:24.320381Z  INFO ✅ [EngineHost] Model successfully loaded into unified process space: /home/Aryan/r118/home/models/chat/qwen3.5-2b-mtp-gguf-Q4_K_M/Qwen3.5-2B-Q4_K_M.gguf
+2026-12-08T05:59:24.329332Z  INFO 🧮 [Tokens] Conversation 12 tokens (1 messages) counted in 0.10 ms
+2026-12-08T05:59:24.329426Z  INFO 🪶 [Tools] Small model (1942653248 weights, under 2000000000): only the client's tools, bound tools and tool search; left out: [] (context_policy small_model_tools: "full" keeps them)
+2026-12-08T05:59:24.329476Z  INFO ⏱️ [Preflight] 7475 ms total | model load 7463 ms | registry + template + tags 8 ms | skills + tools 0 ms | rest 0 ms
+2026-12-08T05:59:24.334220Z  INFO 📝 [NativeTemplate] llama.cpp native common template rendered prompt (115 bytes) in 0 ms
+2026-12-08T05:59:24.413222Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+2026-12-08T05:59:24.413241Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-08T05:59:25.291609Z  INFO 🛑 [NativeStream] EOG reached for token=248046. Gracefully terminating generation.
+2026-12-08T05:59:25.291626Z  INFO 🔮 [MTP] 43 of 171 guessed tokens accepted (25%)
+2026-12-08T05:59:25.291670Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-08T05:59:25.291677Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 24 tokens in 79 ms (305.42 t/s) | generation 101 tokens in 878 ms (115.02 t/s)
+2026-12-08T05:59:25.291683Z  INFO 🧠 [Context] prompt 24 tokens (0 from the cache) | context 125 of 2048 | stop eos
+2026-12-08T05:59:25.797479Z  INFO 🤖 [API] Model override requested. Resolved 'qwen3.5-2b-mtp-gguf-Q4_K_M' to "/home/Aryan/r118/home/models/chat/qwen3.5-2b-mtp-gguf-Q4_K_M/Qwen3.5-2B-Q4_K_M.gguf"
+2026-12-08T05:59:25.798394Z  INFO 📏 [EngineHost] The loaded model now takes +0.10 GB over its estimate; learned for its next load
+2026-12-08T05:59:25.801774Z  INFO 🧮 [Tokens] Conversation 12 tokens (1 messages) counted in 0.00 ms
+2026-12-08T05:59:25.801829Z  INFO 🪶 [Tools] Small model (1942653248 weights, under 2000000000): only the client's tools, bound tools and tool search; left out: [] (context_policy small_model_tools: "full" keeps them)
+2026-12-08T05:59:25.801876Z  INFO ⏱️ [Preflight] 7 ms total | model load 1 ms | registry + template + tags 3 ms | skills + tools 0 ms | rest 0 ms
+2026-12-08T05:59:25.802682Z  INFO 📝 [NativeTemplate] llama.cpp native common template rendered prompt (115 bytes) in 0 ms
+2026-12-08T05:59:25.806933Z  INFO 🧠 [Context] Restarted from the checkpoint at 20 tokens (sliding window or recurrent state)
+2026-12-08T05:59:25.817037Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+2026-12-08T05:59:25.817052Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-08T05:59:26.681538Z  INFO 🛑 [NativeStream] EOG reached for token=248046. Gracefully terminating generation.
+2026-12-08T05:59:26.681555Z  INFO 🔮 [MTP] 43 of 171 guessed tokens accepted (25%)
+2026-12-08T05:59:26.681612Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-08T05:59:26.681618Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 4 tokens in 10 ms (388.93 t/s) | generation 101 tokens in 864 ms (116.86 t/s)
+2026-12-08T05:59:26.681624Z  INFO 🧠 [Context] prompt 24 tokens (20 from the cache) | context 125 of 2048 | stop eos
+2026-12-08T05:59:27.187148Z  INFO 🤖 [API] Model override requested. Resolved 'qwen3.5-2b-mtp-gguf-Q4_K_M' to "/home/Aryan/r118/home/models/chat/qwen3.5-2b-mtp-gguf-Q4_K_M/Qwen3.5-2B-Q4_K_M.gguf"
+2026-12-08T05:59:27.191133Z  INFO 🧮 [Tokens] Conversation 15 tokens (1 messages) counted in 0.10 ms
+2026-12-08T05:59:27.191189Z  INFO 🪶 [Tools] Small model (1942653248 weights, under 2000000000): only the client's tools, bound tools and tool search; left out: [] (context_policy small_model_tools: "full" keeps them)
+2026-12-08T05:59:27.191237Z  INFO ⏱️ [Preflight] 7 ms total | model load 0 ms | registry + template + tags 3 ms | skills + tools 0 ms | rest 0 ms
+2026-12-08T05:59:27.192110Z  INFO 📝 [NativeTemplate] llama.cpp native common template rendered prompt (116 bytes) in 0 ms
+2026-12-08T05:59:27.226156Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+2026-12-08T05:59:27.226175Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-08T05:59:28.189107Z  INFO 🛑 [NativeStream] EOG reached for token=248046. Gracefully terminating generation.
+2026-12-08T05:59:28.189124Z  INFO 🔮 [MTP] 55 of 189 guessed tokens accepted (29%)
+2026-12-08T05:59:28.189178Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-08T05:59:28.189184Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 27 tokens in 33 ms (808.18 t/s) | generation 118 tokens in 963 ms (122.57 t/s)
+2026-12-08T05:59:28.189190Z  INFO 🧠 [Context] prompt 27 tokens (0 from the cache) | context 145 of 2048 | stop eos
+2026-12-08T05:59:28.694815Z  INFO 🤖 [API] Model override requested. Resolved 'qwen3.5-2b-mtp-gguf-Q4_K_M' to "/home/Aryan/r118/home/models/chat/qwen3.5-2b-mtp-gguf-Q4_K_M/Qwen3.5-2B-Q4_K_M.gguf"
+2026-12-08T05:59:28.696474Z  INFO 🤖 [API] Model override requested. Resolved 'qwen3.5-2b-mtp-gguf-Q4_K_M' to "/home/Aryan/r118/home/models/chat/qwen3.5-2b-mtp-gguf-Q4_K_M/Qwen3.5-2B-Q4_K_M.gguf"
+2026-12-08T05:59:28.698150Z  INFO 🤖 [API] Model override requested. Resolved 'qwen3.5-2b-mtp-gguf-Q4_K_M' to "/home/Aryan/r118/home/models/chat/qwen3.5-2b-mtp-gguf-Q4_K_M/Qwen3.5-2B-Q4_K_M.gguf"
+2026-12-08T05:59:28.700855Z  INFO 🤖 [API] Model override requested. Resolved 'qwen3.5-2b-mtp-gguf-Q4_K_M' to "/home/Aryan/r118/home/models/chat/qwen3.5-2b-mtp-gguf-Q4_K_M/Qwen3.5-2B-Q4_K_M.gguf"
+2026-12-08T05:59:28.702876Z  INFO 🧮 [Tokens] Conversation 12 tokens (1 messages) counted in 0.00 ms
+2026-12-08T05:59:28.702929Z  INFO 🪶 [Tools] Small model (1942653248 weights, under 2000000000): only the client's tools, bound tools and tool search; left out: [] (context_policy small_model_tools: "full" keeps them)
+2026-12-08T05:59:28.702984Z  INFO ⏱️ [Preflight] 11 ms total | model load 0 ms | registry + template + tags 7 ms | skills + tools 0 ms | rest 0 ms
+2026-12-08T05:59:28.703792Z  INFO 📝 [NativeTemplate] llama.cpp native common template rendered prompt (115 bytes) in 0 ms
+2026-12-08T05:59:28.704733Z  INFO 🧮 [Tokens] Conversation 15 tokens (1 messages) counted in 0.11 ms
+2026-12-08T05:59:28.704786Z  INFO 🪶 [Tools] Small model (1942653248 weights, under 2000000000): only the client's tools, bound tools and tool search; left out: [] (context_policy small_model_tools: "full" keeps them)
+2026-12-08T05:59:28.704829Z  INFO ⏱️ [Preflight] 13 ms total | model load 0 ms | registry + template + tags 7 ms | skills + tools 0 ms | rest 0 ms
+2026-12-08T05:59:28.706378Z  INFO 🧮 [Tokens] Conversation 13 tokens (1 messages) counted in 0.08 ms
+2026-12-08T05:59:28.706455Z  INFO 🪶 [Tools] Small model (1942653248 weights, under 2000000000): only the client's tools, bound tools and tool search; left out: [] (context_policy small_model_tools: "full" keeps them)
+2026-12-08T05:59:28.706514Z  INFO ⏱️ [Preflight] 14 ms total | model load 0 ms | registry + template + tags 7 ms | skills + tools 0 ms | rest 0 ms
+2026-12-08T05:59:28.707984Z  INFO 🧮 [Tokens] Conversation 14 tokens (1 messages) counted in 0.05 ms
+2026-12-08T05:59:28.708038Z  INFO 🪶 [Tools] Small model (1942653248 weights, under 2000000000): only the client's tools, bound tools and tool search; left out: [] (context_policy small_model_tools: "full" keeps them)
+2026-12-08T05:59:28.708114Z  INFO ⏱️ [Preflight] 13 ms total | model load 0 ms | registry + template + tags 6 ms | skills + tools 0 ms | rest 0 ms
+2026-12-08T05:59:28.736304Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+2026-12-08T05:59:28.736322Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-08T05:59:29.590119Z  INFO 🛑 [NativeStream] EOG reached for token=248046. Gracefully terminating generation.
+2026-12-08T05:59:29.590137Z  INFO 🔮 [MTP] 44 of 168 guessed tokens accepted (26%)
+2026-12-08T05:59:29.590180Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-08T05:59:29.590186Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 24 tokens in 32 ms (751.12 t/s) | generation 101 tokens in 854 ms (118.32 t/s)
+2026-12-08T05:59:29.590192Z  INFO 🧠 [Context] prompt 24 tokens (0 from the cache) | context 125 of 2048 | stop eos
+2026-12-08T05:59:29.590420Z  INFO 🧵 [Batch] Slot 0 takes a request (0 tokens of its last one in the KV, 0 running)
+2026-12-08T05:59:29.591142Z  INFO 📝 [NativeTemplate] llama.cpp native common template rendered prompt (132 bytes) in 0 ms
+2026-12-08T05:59:29.622275Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+2026-12-08T05:59:29.622294Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-08T05:59:29.649164Z  INFO 🧵 [Batch] Slot 1 takes a request (0 tokens of its last one in the KV, 1 running)
+2026-12-08T05:59:29.649887Z  INFO 📝 [NativeTemplate] llama.cpp native common template rendered prompt (120 bytes) in 0 ms
+2026-12-08T05:59:29.676648Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+2026-12-08T05:59:29.676666Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-08T05:59:29.682855Z  INFO 🧵 [Batch] Slot 2 takes a request (0 tokens of its last one in the KV, 2 running)
+2026-12-08T05:59:29.683509Z  INFO 📝 [NativeTemplate] llama.cpp native common template rendered prompt (120 bytes) in 0 ms
+2026-12-08T05:59:29.709785Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+2026-12-08T05:59:29.709802Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-08T05:59:30.493800Z  INFO 🛑 [NativeStream] EOG reached for token=248046. Gracefully terminating generation.
+2026-12-08T05:59:30.505649Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-08T05:59:30.505661Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 26 tokens in 27 ms (958.18 t/s) | generation 80 tokens in 790 ms (101.24 t/s)
+2026-12-08T05:59:30.505667Z  INFO 🧠 [Context] prompt 26 tokens (0 from the cache) | context 106 of 2048 | stop eos
+2026-12-08T05:59:30.505692Z  INFO 🧵 [Batch] Slot 2 finished: 80 tokens in 790 ms (101.2 t/s), 2 still running
+2026-12-08T05:59:30.871641Z  INFO 🛑 [NativeStream] EOG reached for token=248046. Gracefully terminating generation.
+2026-12-08T05:59:30.881671Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-08T05:59:30.881683Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 25 tokens in 28 ms (902.72 t/s) | generation 124 tokens in 1199 ms (103.44 t/s)
+2026-12-08T05:59:30.881688Z  INFO 🧠 [Context] prompt 25 tokens (0 from the cache) | context 149 of 2048 | stop eos
+2026-12-08T05:59:30.881713Z  INFO 🧵 [Batch] Slot 1 finished: 124 tokens in 1199 ms (103.4 t/s), 1 still running
+2026-12-08T05:59:30.881736Z  INFO 🛑 [NativeStream] EOG reached for token=248046. Gracefully terminating generation.
+2026-12-08T05:59:30.881794Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-08T05:59:30.881802Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 27 tokens in 32 ms (841.59 t/s) | generation 126 tokens in 1258 ms (100.15 t/s)
+2026-12-08T05:59:30.881809Z  INFO 🧠 [Context] prompt 27 tokens (0 from the cache) | context 153 of 2048 | stop eos
+2026-12-08T05:59:30.881837Z  INFO 🧵 [Batch] Slot 0 finished: 126 tokens in 1258 ms (100.1 t/s), 0 still running
+2026-12-08T05:59:31.388524Z  INFO 🤖 [API] Model override requested. Resolved 'qwen3.5-2b-mtp-gguf-Q4_K_M' to "/home/Aryan/r118/home/models/chat/qwen3.5-2b-mtp-gguf-Q4_K_M/Qwen3.5-2B-Q4_K_M.gguf"
+2026-12-08T05:59:31.389240Z  INFO 📏 [EngineHost] The loaded model now takes +0.10 GB over its estimate; learned for its next load
+2026-12-08T05:59:31.390087Z  INFO 🤖 [API] Model override requested. Resolved 'qwen3.5-2b-mtp-gguf-Q4_K_M' to "/home/Aryan/r118/home/models/chat/qwen3.5-2b-mtp-gguf-Q4_K_M/Qwen3.5-2B-Q4_K_M.gguf"
+2026-12-08T05:59:31.391878Z  INFO 🤖 [API] Model override requested. Resolved 'qwen3.5-2b-mtp-gguf-Q4_K_M' to "/home/Aryan/r118/home/models/chat/qwen3.5-2b-mtp-gguf-Q4_K_M/Qwen3.5-2B-Q4_K_M.gguf"
+2026-12-08T05:59:31.393661Z  INFO 🤖 [API] Model override requested. Resolved 'qwen3.5-2b-mtp-gguf-Q4_K_M' to "/home/Aryan/r118/home/models/chat/qwen3.5-2b-mtp-gguf-Q4_K_M/Qwen3.5-2B-Q4_K_M.gguf"
+2026-12-08T05:59:31.395722Z  INFO 🧮 [Tokens] Conversation 15 tokens (1 messages) counted in 0.10 ms
+2026-12-08T05:59:31.395793Z  INFO 🪶 [Tools] Small model (1942653248 weights, under 2000000000): only the client's tools, bound tools and tool search; left out: [] (context_policy small_model_tools: "full" keeps them)
+2026-12-08T05:59:31.395843Z  INFO ⏱️ [Preflight] 11 ms total | model load 0 ms | registry + template + tags 6 ms | skills + tools 0 ms | rest 0 ms
+2026-12-08T05:59:31.397171Z  INFO 📝 [NativeTemplate] llama.cpp native common template rendered prompt (121 bytes) in 0 ms
+2026-12-08T05:59:31.397893Z  INFO 🧮 [Tokens] Conversation 15 tokens (1 messages) counted in 0.09 ms
+2026-12-08T05:59:31.397967Z  INFO 🪶 [Tools] Small model (1942653248 weights, under 2000000000): only the client's tools, bound tools and tool search; left out: [] (context_policy small_model_tools: "full" keeps them)
+2026-12-08T05:59:31.398025Z  INFO ⏱️ [Preflight] 13 ms total | model load 0 ms | registry + template + tags 7 ms | skills + tools 0 ms | rest 0 ms
+2026-12-08T05:59:31.399117Z  INFO 🧮 [Tokens] Conversation 16 tokens (1 messages) counted in 0.07 ms
+2026-12-08T05:59:31.399169Z  INFO 🪶 [Tools] Small model (1942653248 weights, under 2000000000): only the client's tools, bound tools and tool search; left out: [] (context_policy small_model_tools: "full" keeps them)
+2026-12-08T05:59:31.399221Z  INFO ⏱️ [Preflight] 14 ms total | model load 0 ms | registry + template + tags 6 ms | skills + tools 0 ms | rest 0 ms
+2026-12-08T05:59:31.400559Z  INFO 🧮 [Tokens] Conversation 15 tokens (1 messages) counted in 0.00 ms
+2026-12-08T05:59:31.400605Z  INFO 🪶 [Tools] Small model (1942653248 weights, under 2000000000): only the client's tools, bound tools and tool search; left out: [] (context_policy small_model_tools: "full" keeps them)
+2026-12-08T05:59:31.400643Z  INFO ⏱️ [Preflight] 15 ms total | model load 0 ms | registry + template + tags 6 ms | skills + tools 0 ms | rest 0 ms
+2026-12-08T05:59:31.427471Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+2026-12-08T05:59:31.427489Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-08T05:59:32.214678Z  INFO 🛑 [NativeStream] EOG reached for token=248046. Gracefully terminating generation.
+2026-12-08T05:59:32.214695Z  INFO 🔮 [MTP] 55 of 153 guessed tokens accepted (36%)
+2026-12-08T05:59:32.214737Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-08T05:59:32.214743Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 27 tokens in 29 ms (916.26 t/s) | generation 107 tokens in 787 ms (135.96 t/s)
+2026-12-08T05:59:32.214749Z  INFO 🧠 [Context] prompt 27 tokens (0 from the cache) | context 134 of 2048 | stop eos
+2026-12-08T05:59:32.215008Z  INFO 🧵 [Batch] Slot 1 takes a request (149 tokens of its last one in the KV, 0 running)
+2026-12-08T05:59:32.215690Z  INFO 📝 [NativeTemplate] llama.cpp native common template rendered prompt (120 bytes) in 0 ms
+2026-12-08T05:59:32.238002Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+2026-12-08T05:59:32.238021Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-08T05:59:32.252384Z  INFO 🧵 [Batch] Slot 2 takes a request (106 tokens of its last one in the KV, 1 running)
+2026-12-08T05:59:32.253049Z  INFO 📝 [NativeTemplate] llama.cpp native common template rendered prompt (121 bytes) in 0 ms
+2026-12-08T05:59:32.274155Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+2026-12-08T05:59:32.274173Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-08T05:59:32.278952Z  INFO 🧵 [Batch] Slot 0 takes a request (0 tokens of its last one in the KV, 2 running)
+2026-12-08T05:59:32.279617Z  INFO 📝 [NativeTemplate] llama.cpp native common template rendered prompt (116 bytes) in 0 ms
+2026-12-08T05:59:32.311068Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+2026-12-08T05:59:32.311099Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-08T05:59:33.945220Z  INFO 🛑 [NativeStream] EOG reached for token=248046. Gracefully terminating generation.
+2026-12-08T05:59:33.962663Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-08T05:59:33.962675Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 27 tokens in 23 ms (1163.24 t/s) | generation 88 tokens in 1720 ms (51.17 t/s)
+2026-12-08T05:59:33.962681Z  INFO 🧠 [Context] prompt 27 tokens (0 from the cache) | context 115 of 2048 | stop eos
+2026-12-08T05:59:33.962708Z  INFO 🧵 [Batch] Slot 1 finished: 88 tokens in 1720 ms (51.2 t/s), 2 still running
+2026-12-08T05:59:33.979194Z  INFO 🛑 [NativeStream] EOG reached for token=248046. Gracefully terminating generation.
+2026-12-08T05:59:33.986846Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-08T05:59:33.986857Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 27 tokens in 32 ms (834.87 t/s) | generation 89 tokens in 1674 ms (53.16 t/s)
+2026-12-08T05:59:33.986862Z  INFO 🧠 [Context] prompt 27 tokens (0 from the cache) | context 116 of 2048 | stop eos
+2026-12-08T05:59:33.986889Z  INFO 🧵 [Batch] Slot 0 finished: 89 tokens in 1674 ms (53.2 t/s), 1 still running
+2026-12-08T05:59:34.259109Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-08T05:59:34.259123Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 28 tokens in 22 ms (1273.98 t/s) | generation 128 tokens in 1980 ms (64.64 t/s)
+2026-12-08T05:59:34.259129Z  INFO 🧠 [Context] prompt 28 tokens (0 from the cache) | context 156 of 2048 | stop limit
+2026-12-08T05:59:34.259157Z  INFO 🧵 [Batch] Slot 2 finished: 128 tokens in 1980 ms (64.6 t/s), 0 still running
+2026-12-08T05:59:34.764356Z  INFO 🤖 [API] Model override requested. Resolved 'qwen3.5-2b-mtp-gguf-Q4_K_M' to "/home/Aryan/r118/home/models/chat/qwen3.5-2b-mtp-gguf-Q4_K_M/Qwen3.5-2B-Q4_K_M.gguf"
+2026-12-08T05:59:34.771063Z  INFO 🤖 [API] Model override requested. Resolved 'qwen3.5-2b-mtp-gguf-Q4_K_M' to "/home/Aryan/r118/home/models/chat/qwen3.5-2b-mtp-gguf-Q4_K_M/Qwen3.5-2B-Q4_K_M.gguf"
+2026-12-08T05:59:34.772688Z  INFO 🤖 [API] Model override requested. Resolved 'qwen3.5-2b-mtp-gguf-Q4_K_M' to "/home/Aryan/r118/home/models/chat/qwen3.5-2b-mtp-gguf-Q4_K_M/Qwen3.5-2B-Q4_K_M.gguf"
+2026-12-08T05:59:34.775113Z  INFO 🤖 [API] Model override requested. Resolved 'qwen3.5-2b-mtp-gguf-Q4_K_M' to "/home/Aryan/r118/home/models/chat/qwen3.5-2b-mtp-gguf-Q4_K_M/Qwen3.5-2B-Q4_K_M.gguf"
+2026-12-08T05:59:34.776812Z  INFO 🤖 [API] Model override requested. Resolved 'qwen3.5-2b-mtp-gguf-Q4_K_M' to "/home/Aryan/r118/home/models/chat/qwen3.5-2b-mtp-gguf-Q4_K_M/Qwen3.5-2B-Q4_K_M.gguf"
+2026-12-08T05:59:34.778536Z  INFO 🤖 [API] Model override requested. Resolved 'qwen3.5-2b-mtp-gguf-Q4_K_M' to "/home/Aryan/r118/home/models/chat/qwen3.5-2b-mtp-gguf-Q4_K_M/Qwen3.5-2B-Q4_K_M.gguf"
+2026-12-08T05:59:34.780548Z  INFO 🤖 [API] Model override requested. Resolved 'qwen3.5-2b-mtp-gguf-Q4_K_M' to "/home/Aryan/r118/home/models/chat/qwen3.5-2b-mtp-gguf-Q4_K_M/Qwen3.5-2B-Q4_K_M.gguf"
+2026-12-08T05:59:34.782711Z  INFO 🧮 [Tokens] Conversation 14 tokens (1 messages) counted in 0.00 ms
+2026-12-08T05:59:34.782767Z  INFO 🪶 [Tools] Small model (1942653248 weights, under 2000000000): only the client's tools, bound tools and tool search; left out: [] (context_policy small_model_tools: "full" keeps them)
+2026-12-08T05:59:34.782830Z  INFO ⏱️ [Preflight] 21 ms total | model load 0 ms | registry + template + tags 17 ms | skills + tools 0 ms | rest 0 ms
+2026-12-08T05:59:34.783941Z  INFO 🤖 [API] Model override requested. Resolved 'qwen3.5-2b-mtp-gguf-Q4_K_M' to "/home/Aryan/r118/home/models/chat/qwen3.5-2b-mtp-gguf-Q4_K_M/Qwen3.5-2B-Q4_K_M.gguf"
+2026-12-08T05:59:34.784194Z  INFO 📝 [NativeTemplate] llama.cpp native common template rendered prompt (120 bytes) in 1 ms
+2026-12-08T05:59:34.787176Z  INFO 🧮 [Tokens] Conversation 15 tokens (1 messages) counted in 0.00 ms
+2026-12-08T05:59:34.787229Z  INFO 🪶 [Tools] Small model (1942653248 weights, under 2000000000): only the client's tools, bound tools and tool search; left out: [] (context_policy small_model_tools: "full" keeps them)
+2026-12-08T05:59:34.787311Z  INFO ⏱️ [Preflight] 22 ms total | model load 0 ms | registry + template + tags 15 ms | skills + tools 0 ms | rest 0 ms
+2026-12-08T05:59:34.788846Z  INFO 🧮 [Tokens] Conversation 12 tokens (1 messages) counted in 0.00 ms
+2026-12-08T05:59:34.788926Z  INFO 🪶 [Tools] Small model (1942653248 weights, under 2000000000): only the client's tools, bound tools and tool search; left out: [] (context_policy small_model_tools: "full" keeps them)
+2026-12-08T05:59:34.788985Z  INFO ⏱️ [Preflight] 24 ms total | model load 0 ms | registry + template + tags 15 ms | skills + tools 0 ms | rest 0 ms
+2026-12-08T05:59:34.790468Z  INFO 🧮 [Tokens] Conversation 13 tokens (1 messages) counted in 0.00 ms
+2026-12-08T05:59:34.790515Z  INFO 🪶 [Tools] Small model (1942653248 weights, under 2000000000): only the client's tools, bound tools and tool search; left out: [] (context_policy small_model_tools: "full" keeps them)
+2026-12-08T05:59:34.790559Z  INFO ⏱️ [Preflight] 25 ms total | model load 0 ms | registry + template + tags 14 ms | skills + tools 0 ms | rest 0 ms
+2026-12-08T05:59:34.792045Z  INFO 🧮 [Tokens] Conversation 13 tokens (1 messages) counted in 0.08 ms
+2026-12-08T05:59:34.792127Z  INFO 🪶 [Tools] Small model (1942653248 weights, under 2000000000): only the client's tools, bound tools and tool search; left out: [] (context_policy small_model_tools: "full" keeps them)
+2026-12-08T05:59:34.792173Z  INFO ⏱️ [Preflight] 27 ms total | model load 0 ms | registry + template + tags 14 ms | skills + tools 0 ms | rest 0 ms
+2026-12-08T05:59:34.793604Z  INFO 🧮 [Tokens] Conversation 12 tokens (1 messages) counted in 0.07 ms
+2026-12-08T05:59:34.793648Z  INFO 🪶 [Tools] Small model (1942653248 weights, under 2000000000): only the client's tools, bound tools and tool search; left out: [] (context_policy small_model_tools: "full" keeps them)
+2026-12-08T05:59:34.793686Z  INFO ⏱️ [Preflight] 28 ms total | model load 0 ms | registry + template + tags 14 ms | skills + tools 0 ms | rest 0 ms
+2026-12-08T05:59:34.795142Z  INFO 🧮 [Tokens] Conversation 12 tokens (1 messages) counted in 0.06 ms
+2026-12-08T05:59:34.795185Z  INFO 🪶 [Tools] Small model (1942653248 weights, under 2000000000): only the client's tools, bound tools and tool search; left out: [] (context_policy small_model_tools: "full" keeps them)
+2026-12-08T05:59:34.795227Z  INFO ⏱️ [Preflight] 30 ms total | model load 0 ms | registry + template + tags 14 ms | skills + tools 0 ms | rest 0 ms
+2026-12-08T05:59:34.799017Z  INFO 🧮 [Tokens] Conversation 13 tokens (1 messages) counted in 0.06 ms
+2026-12-08T05:59:34.799073Z  INFO 🪶 [Tools] Small model (1942653248 weights, under 2000000000): only the client's tools, bound tools and tool search; left out: [] (context_policy small_model_tools: "full" keeps them)
+2026-12-08T05:59:34.799112Z  INFO ⏱️ [Preflight] 34 ms total | model load 0 ms | registry + template + tags 14 ms | skills + tools 0 ms | rest 0 ms
+2026-12-08T05:59:34.814718Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+2026-12-08T05:59:34.814734Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-08T05:59:35.608826Z  INFO 🛑 [NativeStream] EOG reached for token=248046. Gracefully terminating generation.
+2026-12-08T05:59:35.608842Z  INFO 🔮 [MTP] 59 of 153 guessed tokens accepted (39%)
+2026-12-08T05:59:35.608886Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-08T05:59:35.608892Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 26 tokens in 30 ms (878.24 t/s) | generation 112 tokens in 794 ms (141.08 t/s)
+2026-12-08T05:59:35.608898Z  INFO 🧠 [Context] prompt 26 tokens (0 from the cache) | context 138 of 2048 | stop eos
+2026-12-08T05:59:35.609136Z  INFO 🧵 [Batch] Slot 1 takes a request (115 tokens of its last one in the KV, 0 running)
+2026-12-08T05:59:35.609795Z  INFO 📝 [NativeTemplate] llama.cpp native common template rendered prompt (132 bytes) in 0 ms
+2026-12-08T05:59:35.632228Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+2026-12-08T05:59:35.632245Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-08T05:59:35.646630Z  INFO 🧵 [Batch] Slot 2 takes a request (156 tokens of its last one in the KV, 1 running)
+2026-12-08T05:59:35.647267Z  INFO 📝 [NativeTemplate] llama.cpp native common template rendered prompt (115 bytes) in 0 ms
+2026-12-08T05:59:35.674255Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+2026-12-08T05:59:35.674273Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-08T05:59:35.679128Z  INFO 🧵 [Batch] Slot 0 takes a request (0 tokens of its last one in the KV, 2 running)
+2026-12-08T05:59:35.679807Z  INFO 📝 [NativeTemplate] llama.cpp native common template rendered prompt (120 bytes) in 0 ms
+2026-12-08T05:59:35.711801Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+2026-12-08T05:59:35.711819Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-08T05:59:35.713993Z  INFO 🧵 [Batch] Slot 3 takes a request (0 tokens of its last one in the KV, 3 running)
+2026-12-08T05:59:35.714620Z  INFO 📝 [NativeTemplate] llama.cpp native common template rendered prompt (117 bytes) in 0 ms
+2026-12-08T05:59:35.740910Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+2026-12-08T05:59:35.740926Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-08T05:59:35.746478Z  INFO 🧵 [Batch] Slot 4 takes a request (0 tokens of its last one in the KV, 4 running)
+2026-12-08T05:59:35.747109Z  INFO 📝 [NativeTemplate] llama.cpp native common template rendered prompt (115 bytes) in 0 ms
+2026-12-08T05:59:35.769816Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+2026-12-08T05:59:35.769833Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-08T05:59:35.775891Z  INFO 🧵 [Batch] Slot 5 takes a request (0 tokens of its last one in the KV, 5 running)
+2026-12-08T05:59:35.776531Z  INFO 📝 [NativeTemplate] llama.cpp native common template rendered prompt (112 bytes) in 0 ms
+2026-12-08T05:59:35.802480Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+2026-12-08T05:59:35.802496Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-08T05:59:35.809024Z  INFO 🧵 [Batch] Slot 6 takes a request (0 tokens of its last one in the KV, 6 running)
+2026-12-08T05:59:35.809661Z  INFO 📝 [NativeTemplate] llama.cpp native common template rendered prompt (118 bytes) in 0 ms
+2026-12-08T05:59:35.832221Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+2026-12-08T05:59:35.832237Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-08T05:59:38.165352Z  INFO 🛑 [NativeStream] EOG reached for token=248046. Gracefully terminating generation.
+2026-12-08T05:59:38.189053Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-08T05:59:38.189066Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 25 tokens in 23 ms (1068.75 t/s) | generation 93 tokens in 2351 ms (39.55 t/s)
+2026-12-08T05:59:38.189072Z  INFO 🧠 [Context] prompt 25 tokens (0 from the cache) | context 118 of 2048 | stop eos
+2026-12-08T05:59:38.189099Z  INFO 🧵 [Batch] Slot 6 finished: 93 tokens in 2351 ms (39.6 t/s), 6 still running
+2026-12-08T05:59:38.354466Z  INFO 🛑 [NativeStream] EOG reached for token=248046. Gracefully terminating generation.
+2026-12-08T05:59:38.382689Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-08T05:59:38.382714Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 24 tokens in 28 ms (862.32 t/s) | generation 101 tokens in 2703 ms (37.36 t/s)
+2026-12-08T05:59:38.382720Z  INFO 🧠 [Context] prompt 24 tokens (0 from the cache) | context 125 of 2048 | stop eos
+2026-12-08T05:59:38.382750Z  INFO 🧵 [Batch] Slot 2 finished: 101 tokens in 2703 ms (37.4 t/s), 5 still running
+2026-12-08T05:59:38.487280Z  INFO 🛑 [NativeStream] EOG reached for token=248046. Gracefully terminating generation.
+2026-12-08T05:59:38.514537Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-08T05:59:38.514549Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 25 tokens in 33 ms (760.24 t/s) | generation 105 tokens in 2800 ms (37.49 t/s)
+2026-12-08T05:59:38.514555Z  INFO 🧠 [Context] prompt 25 tokens (0 from the cache) | context 130 of 2048 | stop eos
+2026-12-08T05:59:38.514581Z  INFO 🧵 [Batch] Slot 0 finished: 105 tokens in 2800 ms (37.5 t/s), 4 still running
+2026-12-08T05:59:38.581564Z  INFO 🛑 [NativeStream] EOG reached for token=248046. Gracefully terminating generation.
+2026-12-08T05:59:38.606858Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-08T05:59:38.606869Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 24 tokens in 24 ms (1019.50 t/s) | generation 108 tokens in 2831 ms (38.15 t/s)
+2026-12-08T05:59:38.606875Z  INFO 🧠 [Context] prompt 24 tokens (0 from the cache) | context 132 of 2048 | stop eos
+2026-12-08T05:59:38.606901Z  INFO 🧵 [Batch] Slot 4 finished: 108 tokens in 2831 ms (38.2 t/s), 3 still running
+2026-12-08T05:59:38.758786Z  INFO 🛑 [NativeStream] EOG reached for token=248046. Gracefully terminating generation.
+2026-12-08T05:59:38.776012Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-08T05:59:38.776023Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 25 tokens in 27 ms (921.93 t/s) | generation 115 tokens in 3029 ms (37.96 t/s)
+2026-12-08T05:59:38.776029Z  INFO 🧠 [Context] prompt 25 tokens (0 from the cache) | context 140 of 2048 | stop eos
+2026-12-08T05:59:38.776075Z  INFO 🧵 [Batch] Slot 3 finished: 115 tokens in 3029 ms (38.0 t/s), 2 still running
+2026-12-08T05:59:38.914043Z  INFO 🛑 [NativeStream] EOG reached for token=248046. Gracefully terminating generation.
+2026-12-08T05:59:38.922469Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-08T05:59:38.922480Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 27 tokens in 23 ms (1159.03 t/s) | generation 125 tokens in 3285 ms (38.05 t/s)
+2026-12-08T05:59:38.922486Z  INFO 🧠 [Context] prompt 27 tokens (0 from the cache) | context 152 of 2048 | stop eos
+2026-12-08T05:59:38.922512Z  INFO 🧵 [Batch] Slot 1 finished: 125 tokens in 3285 ms (38.0 t/s), 1 still running
+2026-12-08T05:59:38.943685Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-08T05:59:38.943695Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 24 tokens in 27 ms (895.71 t/s) | generation 128 tokens in 3135 ms (40.83 t/s)
+2026-12-08T05:59:38.943701Z  INFO 🧠 [Context] prompt 24 tokens (0 from the cache) | context 152 of 2048 | stop limit
+2026-12-08T05:59:38.943727Z  INFO 🧵 [Batch] Slot 5 finished: 128 tokens in 3135 ms (40.8 t/s), 0 still running
+2026-12-08T05:59:39.449635Z  INFO 🤖 [API] Model override requested. Resolved 'qwen3.5-2b-mtp-gguf-Q4_K_M' to "/home/Aryan/r118/home/models/chat/qwen3.5-2b-mtp-gguf-Q4_K_M/Qwen3.5-2B-Q4_K_M.gguf"
+2026-12-08T05:59:39.453147Z  INFO 🤖 [API] Model override requested. Resolved 'qwen3.5-2b-mtp-gguf-Q4_K_M' to "/home/Aryan/r118/home/models/chat/qwen3.5-2b-mtp-gguf-Q4_K_M/Qwen3.5-2B-Q4_K_M.gguf"
+2026-12-08T05:59:39.455171Z  INFO 🤖 [API] Model override requested. Resolved 'qwen3.5-2b-mtp-gguf-Q4_K_M' to "/home/Aryan/r118/home/models/chat/qwen3.5-2b-mtp-gguf-Q4_K_M/Qwen3.5-2B-Q4_K_M.gguf"
+2026-12-08T05:59:39.456707Z  INFO 🤖 [API] Model override requested. Resolved 'qwen3.5-2b-mtp-gguf-Q4_K_M' to "/home/Aryan/r118/home/models/chat/qwen3.5-2b-mtp-gguf-Q4_K_M/Qwen3.5-2B-Q4_K_M.gguf"
+2026-12-08T05:59:39.458339Z  INFO 🤖 [API] Model override requested. Resolved 'qwen3.5-2b-mtp-gguf-Q4_K_M' to "/home/Aryan/r118/home/models/chat/qwen3.5-2b-mtp-gguf-Q4_K_M/Qwen3.5-2B-Q4_K_M.gguf"
+2026-12-08T05:59:39.459973Z  INFO 🤖 [API] Model override requested. Resolved 'qwen3.5-2b-mtp-gguf-Q4_K_M' to "/home/Aryan/r118/home/models/chat/qwen3.5-2b-mtp-gguf-Q4_K_M/Qwen3.5-2B-Q4_K_M.gguf"
+2026-12-08T05:59:39.462649Z  INFO 🤖 [API] Model override requested. Resolved 'qwen3.5-2b-mtp-gguf-Q4_K_M' to "/home/Aryan/r118/home/models/chat/qwen3.5-2b-mtp-gguf-Q4_K_M/Qwen3.5-2B-Q4_K_M.gguf"
+2026-12-08T05:59:39.464373Z  INFO 🤖 [API] Model override requested. Resolved 'qwen3.5-2b-mtp-gguf-Q4_K_M' to "/home/Aryan/r118/home/models/chat/qwen3.5-2b-mtp-gguf-Q4_K_M/Qwen3.5-2B-Q4_K_M.gguf"
+2026-12-08T05:59:39.466475Z  INFO 🧮 [Tokens] Conversation 15 tokens (1 messages) counted in 0.12 ms
+2026-12-08T05:59:39.466548Z  INFO 🪶 [Tools] Small model (1942653248 weights, under 2000000000): only the client's tools, bound tools and tool search; left out: [] (context_policy small_model_tools: "full" keeps them)
+2026-12-08T05:59:39.466610Z  INFO ⏱️ [Preflight] 20 ms total | model load 0 ms | registry + template + tags 15 ms | skills + tools 0 ms | rest 0 ms
+2026-12-08T05:59:39.467539Z  INFO 📝 [NativeTemplate] llama.cpp native common template rendered prompt (116 bytes) in 0 ms
+2026-12-08T05:59:39.468028Z  INFO 🧮 [Tokens] Conversation 15 tokens (1 messages) counted in 0.00 ms
+2026-12-08T05:59:39.468115Z  INFO 🪶 [Tools] Small model (1942653248 weights, under 2000000000): only the client's tools, bound tools and tool search; left out: [] (context_policy small_model_tools: "full" keeps them)
+2026-12-08T05:59:39.468160Z  INFO ⏱️ [Preflight] 21 ms total | model load 0 ms | registry + template + tags 14 ms | skills + tools 0 ms | rest 0 ms
+2026-12-08T05:59:39.470623Z  INFO 🧮 [Tokens] Conversation 15 tokens (1 messages) counted in 0.00 ms
+2026-12-08T05:59:39.470688Z  INFO 🪶 [Tools] Small model (1942653248 weights, under 2000000000): only the client's tools, bound tools and tool search; left out: [] (context_policy small_model_tools: "full" keeps them)
+2026-12-08T05:59:39.470755Z  INFO ⏱️ [Preflight] 23 ms total | model load 0 ms | registry + template + tags 14 ms | skills + tools 0 ms | rest 0 ms
+2026-12-08T05:59:39.471990Z  INFO 🧮 [Tokens] Conversation 16 tokens (1 messages) counted in 0.07 ms
+2026-12-08T05:59:39.472042Z  INFO 🪶 [Tools] Small model (1942653248 weights, under 2000000000): only the client's tools, bound tools and tool search; left out: [] (context_policy small_model_tools: "full" keeps them)
+2026-12-08T05:59:39.472139Z  INFO ⏱️ [Preflight] 22 ms total | model load 0 ms | registry + template + tags 14 ms | skills + tools 0 ms | rest 0 ms
+2026-12-08T05:59:39.473564Z  INFO 🧮 [Tokens] Conversation 15 tokens (1 messages) counted in 0.06 ms
+2026-12-08T05:59:39.473607Z  INFO 🪶 [Tools] Small model (1942653248 weights, under 2000000000): only the client's tools, bound tools and tool search; left out: [] (context_policy small_model_tools: "full" keeps them)
+2026-12-08T05:59:39.473653Z  INFO ⏱️ [Preflight] 23 ms total | model load 0 ms | registry + template + tags 14 ms | skills + tools 0 ms | rest 0 ms
+2026-12-08T05:59:39.476115Z  INFO 🧮 [Tokens] Conversation 16 tokens (1 messages) counted in 0.00 ms
+2026-12-08T05:59:39.476189Z  INFO 🪶 [Tools] Small model (1942653248 weights, under 2000000000): only the client's tools, bound tools and tool search; left out: [] (context_policy small_model_tools: "full" keeps them)
+2026-12-08T05:59:39.476245Z  INFO ⏱️ [Preflight] 26 ms total | model load 0 ms | registry + template + tags 15 ms | skills + tools 0 ms | rest 0 ms
+2026-12-08T05:59:39.477524Z  INFO 🧮 [Tokens] Conversation 16 tokens (1 messages) counted in 0.06 ms
+2026-12-08T05:59:39.477570Z  INFO 🪶 [Tools] Small model (1942653248 weights, under 2000000000): only the client's tools, bound tools and tool search; left out: [] (context_policy small_model_tools: "full" keeps them)
+2026-12-08T05:59:39.477615Z  INFO ⏱️ [Preflight] 27 ms total | model load 0 ms | registry + template + tags 14 ms | skills + tools 0 ms | rest 0 ms
+2026-12-08T05:59:39.478969Z  INFO 🧮 [Tokens] Conversation 15 tokens (1 messages) counted in 0.00 ms
+2026-12-08T05:59:39.479010Z  INFO 🪶 [Tools] Small model (1942653248 weights, under 2000000000): only the client's tools, bound tools and tool search; left out: [] (context_policy small_model_tools: "full" keeps them)
+2026-12-08T05:59:39.479075Z  INFO ⏱️ [Preflight] 29 ms total | model load 0 ms | registry + template + tags 14 ms | skills + tools 0 ms | rest 0 ms
+2026-12-08T05:59:39.499208Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+2026-12-08T05:59:39.499225Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-08T05:59:40.466348Z  INFO 🛑 [NativeStream] EOG reached for token=248046. Gracefully terminating generation.
+2026-12-08T05:59:40.466365Z  INFO 🔮 [MTP] 59 of 189 guessed tokens accepted (31%)
+2026-12-08T05:59:40.466421Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-08T05:59:40.466427Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 27 tokens in 31 ms (879.02 t/s) | generation 122 tokens in 967 ms (126.17 t/s)
+2026-12-08T05:59:40.466433Z  INFO 🧠 [Context] prompt 27 tokens (0 from the cache) | context 149 of 2048 | stop eos
+2026-12-08T05:59:40.466726Z  INFO 🧵 [Batch] Slot 1 takes a request (152 tokens of its last one in the KV, 0 running)
+2026-12-08T05:59:40.467384Z  INFO 📝 [NativeTemplate] llama.cpp native common template rendered prompt (121 bytes) in 0 ms
+2026-12-08T05:59:40.490255Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+2026-12-08T05:59:40.490273Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-08T05:59:40.505049Z  INFO 🧵 [Batch] Slot 2 takes a request (125 tokens of its last one in the KV, 1 running)
+2026-12-08T05:59:40.505681Z  INFO 📝 [NativeTemplate] llama.cpp native common template rendered prompt (116 bytes) in 0 ms
+2026-12-08T05:59:40.526689Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+2026-12-08T05:59:40.526705Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-08T05:59:40.531563Z  INFO 🧵 [Batch] Slot 6 takes a request (118 tokens of its last one in the KV, 2 running)
+2026-12-08T05:59:40.532222Z  INFO 📝 [NativeTemplate] llama.cpp native common template rendered prompt (120 bytes) in 0 ms
+2026-12-08T05:59:40.553651Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+2026-12-08T05:59:40.553668Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-08T05:59:40.558473Z  INFO 🧵 [Batch] Slot 3 takes a request (140 tokens of its last one in the KV, 3 running)
+2026-12-08T05:59:40.559089Z  INFO 📝 [NativeTemplate] llama.cpp native common template rendered prompt (118 bytes) in 0 ms
+2026-12-08T05:59:40.579959Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+2026-12-08T05:59:40.579975Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-08T05:59:40.584685Z  INFO 🧵 [Batch] Slot 4 takes a request (132 tokens of its last one in the KV, 4 running)
+2026-12-08T05:59:40.585286Z  INFO 📝 [NativeTemplate] llama.cpp native common template rendered prompt (121 bytes) in 0 ms
+2026-12-08T05:59:40.605993Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+2026-12-08T05:59:40.606009Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-08T05:59:40.610696Z  INFO 🧵 [Batch] Slot 5 takes a request (152 tokens of its last one in the KV, 5 running)
+2026-12-08T05:59:40.611302Z  INFO 📝 [NativeTemplate] llama.cpp native common template rendered prompt (120 bytes) in 0 ms
+2026-12-08T05:59:40.632297Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+2026-12-08T05:59:40.632312Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-08T05:59:40.637022Z  INFO 🧵 [Batch] Slot 0 takes a request (0 tokens of its last one in the KV, 6 running)
+2026-12-08T05:59:40.637683Z  INFO 📝 [NativeTemplate] llama.cpp native common template rendered prompt (120 bytes) in 0 ms
+2026-12-08T05:59:40.669416Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+2026-12-08T05:59:40.669444Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-08T05:59:43.471140Z  INFO 🛑 [NativeStream] EOG reached for token=248046. Gracefully terminating generation.
+2026-12-08T05:59:43.494909Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-08T05:59:43.494945Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 27 tokens in 33 ms (827.81 t/s) | generation 88 tokens in 2824 ms (31.16 t/s)
+2026-12-08T05:59:43.494951Z  INFO 🧠 [Context] prompt 27 tokens (0 from the cache) | context 115 of 2048 | stop eos
+2026-12-08T05:59:43.494980Z  INFO 🧵 [Batch] Slot 0 finished: 88 tokens in 2824 ms (31.2 t/s), 6 still running
+2026-12-08T05:59:43.519163Z  INFO 🛑 [NativeStream] EOG reached for token=248046. Gracefully terminating generation.
+2026-12-08T05:59:43.541518Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-08T05:59:43.541530Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 28 tokens in 22 ms (1284.63 t/s) | generation 90 tokens in 2904 ms (30.99 t/s)
+2026-12-08T05:59:43.541536Z  INFO 🧠 [Context] prompt 28 tokens (0 from the cache) | context 118 of 2048 | stop eos
+2026-12-08T05:59:43.541566Z  INFO 🧵 [Batch] Slot 5 finished: 90 tokens in 2904 ms (31.0 t/s), 5 still running
+2026-12-08T05:59:43.856217Z  INFO 🛑 [NativeStream] EOG reached for token=248046. Gracefully terminating generation.
+2026-12-08T05:59:43.870242Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-08T05:59:43.870253Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 28 tokens in 22 ms (1256.40 t/s) | generation 105 tokens in 3312 ms (31.71 t/s)
+2026-12-08T05:59:43.870259Z  INFO 🧠 [Context] prompt 28 tokens (0 from the cache) | context 133 of 2048 | stop eos
+2026-12-08T05:59:43.870288Z  INFO 🧵 [Batch] Slot 6 finished: 105 tokens in 3312 ms (31.7 t/s), 4 still running
+2026-12-08T05:59:43.890860Z  INFO 🛑 [NativeStream] EOG reached for token=248046. Gracefully terminating generation.
+2026-12-08T05:59:43.909608Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-08T05:59:43.909619Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 27 tokens in 22 ms (1243.92 t/s) | generation 107 tokens in 3325 ms (32.18 t/s)
+2026-12-08T05:59:43.909625Z  INFO 🧠 [Context] prompt 27 tokens (0 from the cache) | context 134 of 2048 | stop eos
+2026-12-08T05:59:43.909653Z  INFO 🧵 [Batch] Slot 3 finished: 107 tokens in 3325 ms (32.2 t/s), 3 still running
+2026-12-08T05:59:44.098368Z  INFO 🛑 [NativeStream] EOG reached for token=248046. Gracefully terminating generation.
+2026-12-08T05:59:44.115747Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-08T05:59:44.115758Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 27 tokens in 22 ms (1236.39 t/s) | generation 118 tokens in 3584 ms (32.92 t/s)
+2026-12-08T05:59:44.115764Z  INFO 🧠 [Context] prompt 27 tokens (0 from the cache) | context 145 of 2048 | stop eos
+2026-12-08T05:59:44.115792Z  INFO 🧵 [Batch] Slot 2 finished: 118 tokens in 3584 ms (32.9 t/s), 2 still running
+2026-12-08T05:59:44.149899Z  INFO 🛑 [NativeStream] EOG reached for token=248046. Gracefully terminating generation.
+2026-12-08T05:59:44.158215Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-08T05:59:44.158225Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 27 tokens in 24 ms (1137.87 t/s) | generation 122 tokens in 3663 ms (33.31 t/s)
+2026-12-08T05:59:44.158231Z  INFO 🧠 [Context] prompt 27 tokens (0 from the cache) | context 149 of 2048 | stop eos
+2026-12-08T05:59:44.158271Z  INFO 🧵 [Batch] Slot 1 finished: 122 tokens in 3663 ms (33.3 t/s), 1 still running
+2026-12-08T05:59:44.200599Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-08T05:59:44.200609Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 28 tokens in 22 ms (1302.21 t/s) | generation 128 tokens in 3590 ms (35.66 t/s)
+2026-12-08T05:59:44.200615Z  INFO 🧠 [Context] prompt 28 tokens (0 from the cache) | context 156 of 2048 | stop limit
+2026-12-08T05:59:44.200642Z  INFO 🧵 [Batch] Slot 4 finished: 128 tokens in 3590 ms (35.7 t/s), 0 still running
+2026-12-08T05:59:44.708037Z  INFO 🤖 [API] Model override requested. Resolved 'qwen3.5-2b-mtp-gguf-Q4_K_M' to "/home/Aryan/r118/home/models/chat/qwen3.5-2b-mtp-gguf-Q4_K_M/Qwen3.5-2B-Q4_K_M.gguf"
+2026-12-08T05:59:44.714754Z  INFO 🤖 [API] Model override requested. Resolved 'qwen3.5-2b-mtp-gguf-Q4_K_M' to "/home/Aryan/r118/home/models/chat/qwen3.5-2b-mtp-gguf-Q4_K_M/Qwen3.5-2B-Q4_K_M.gguf"
+2026-12-08T05:59:44.716315Z  INFO 🤖 [API] Model override requested. Resolved 'qwen3.5-2b-mtp-gguf-Q4_K_M' to "/home/Aryan/r118/home/models/chat/qwen3.5-2b-mtp-gguf-Q4_K_M/Qwen3.5-2B-Q4_K_M.gguf"
+2026-12-08T05:59:44.718202Z  INFO 🤖 [API] Model override requested. Resolved 'qwen3.5-2b-mtp-gguf-Q4_K_M' to "/home/Aryan/r118/home/models/chat/qwen3.5-2b-mtp-gguf-Q4_K_M/Qwen3.5-2B-Q4_K_M.gguf"
+2026-12-08T05:59:44.720544Z  INFO 🧮 [Tokens] Conversation 13 tokens (1 messages) counted in 0.09 ms
+2026-12-08T05:59:44.720615Z  INFO 🪶 [Tools] Small model (1942653248 weights, under 2000000000): only the client's tools, bound tools and tool search; left out: [] (context_policy small_model_tools: "full" keeps them)
+2026-12-08T05:59:44.720663Z  INFO ⏱️ [Preflight] 16 ms total | model load 0 ms | registry + template + tags 11 ms | skills + tools 0 ms | rest 0 ms
+2026-12-08T05:59:44.721998Z  INFO 📝 [NativeTemplate] llama.cpp native common template rendered prompt (114 bytes) in 1 ms
+2026-12-08T05:59:44.722058Z  INFO 🧮 [Tokens] Conversation 12 tokens (1 messages) counted in 0.09 ms
+2026-12-08T05:59:44.722120Z  INFO 🪶 [Tools] Small model (1942653248 weights, under 2000000000): only the client's tools, bound tools and tool search; left out: [] (context_policy small_model_tools: "full" keeps them)
+2026-12-08T05:59:44.722161Z  INFO ⏱️ [Preflight] 13 ms total | model load 0 ms | registry + template + tags 3 ms | skills + tools 0 ms | rest 0 ms
+2026-12-08T05:59:44.723375Z  INFO 🤖 [API] Model override requested. Resolved 'qwen3.5-2b-mtp-gguf-Q4_K_M' to "/home/Aryan/r118/home/models/chat/qwen3.5-2b-mtp-gguf-Q4_K_M/Qwen3.5-2B-Q4_K_M.gguf"
+2026-12-08T05:59:44.725040Z  INFO 🤖 [API] Model override requested. Resolved 'qwen3.5-2b-mtp-gguf-Q4_K_M' to "/home/Aryan/r118/home/models/chat/qwen3.5-2b-mtp-gguf-Q4_K_M/Qwen3.5-2B-Q4_K_M.gguf"
+2026-12-08T05:59:44.726869Z  INFO 🤖 [API] Model override requested. Resolved 'qwen3.5-2b-mtp-gguf-Q4_K_M' to "/home/Aryan/r118/home/models/chat/qwen3.5-2b-mtp-gguf-Q4_K_M/Qwen3.5-2B-Q4_K_M.gguf"
+2026-12-08T05:59:44.728791Z  INFO 🧮 [Tokens] Conversation 13 tokens (1 messages) counted in 0.00 ms
+2026-12-08T05:59:44.728891Z  INFO 🪶 [Tools] Small model (1942653248 weights, under 2000000000): only the client's tools, bound tools and tool search; left out: [] (context_policy small_model_tools: "full" keeps them)
+2026-12-08T05:59:44.728947Z  INFO ⏱️ [Preflight] 20 ms total | model load 0 ms | registry + template + tags 3 ms | skills + tools 0 ms | rest 0 ms
+2026-12-08T05:59:44.730301Z  INFO 🧮 [Tokens] Conversation 12 tokens (1 messages) counted in 0.00 ms
+2026-12-08T05:59:44.730346Z  INFO 🪶 [Tools] Small model (1942653248 weights, under 2000000000): only the client's tools, bound tools and tool search; left out: [] (context_policy small_model_tools: "full" keeps them)
+2026-12-08T05:59:44.730387Z  INFO ⏱️ [Preflight] 21 ms total | model load 0 ms | registry + template + tags 13 ms | skills + tools 0 ms | rest 0 ms
+2026-12-08T05:59:44.731478Z  INFO 🤖 [API] Model override requested. Resolved 'qwen3.5-2b-mtp-gguf-Q4_K_M' to "/home/Aryan/r118/home/models/chat/qwen3.5-2b-mtp-gguf-Q4_K_M/Qwen3.5-2B-Q4_K_M.gguf"
+2026-12-08T05:59:44.736173Z  INFO 🧮 [Tokens] Conversation 14 tokens (1 messages) counted in 0.06 ms
+2026-12-08T05:59:44.736221Z  INFO 🪶 [Tools] Small model (1942653248 weights, under 2000000000): only the client's tools, bound tools and tool search; left out: [] (context_policy small_model_tools: "full" keeps them)
+2026-12-08T05:59:44.736273Z  INFO ⏱️ [Preflight] 27 ms total | model load 0 ms | registry + template + tags 12 ms | skills + tools 0 ms | rest 0 ms
+2026-12-08T05:59:44.739992Z  INFO 🧮 [Tokens] Conversation 12 tokens (1 messages) counted in 0.00 ms
+2026-12-08T05:59:44.740084Z  INFO 🪶 [Tools] Small model (1942653248 weights, under 2000000000): only the client's tools, bound tools and tool search; left out: [] (context_policy small_model_tools: "full" keeps them)
+2026-12-08T05:59:44.740141Z  INFO ⏱️ [Preflight] 31 ms total | model load 1 ms | registry + template + tags 24 ms | skills + tools 0 ms | rest 0 ms
+2026-12-08T05:59:44.741378Z  INFO 🧮 [Tokens] Conversation 12 tokens (1 messages) counted in 0.00 ms
+2026-12-08T05:59:44.741422Z  INFO 🪶 [Tools] Small model (1942653248 weights, under 2000000000): only the client's tools, bound tools and tool search; left out: [] (context_policy small_model_tools: "full" keeps them)
+2026-12-08T05:59:44.741462Z  INFO ⏱️ [Preflight] 33 ms total | model load 0 ms | registry + template + tags 13 ms | skills + tools 0 ms | rest 0 ms
+2026-12-08T05:59:44.742970Z  INFO 🧮 [Tokens] Conversation 13 tokens (1 messages) counted in 0.07 ms
+2026-12-08T05:59:44.743027Z  INFO 🪶 [Tools] Small model (1942653248 weights, under 2000000000): only the client's tools, bound tools and tool search; left out: [] (context_policy small_model_tools: "full" keeps them)
+2026-12-08T05:59:44.743069Z  INFO ⏱️ [Preflight] 34 ms total | model load 0 ms | registry + template + tags 10 ms | skills + tools 0 ms | rest 0 ms
+2026-12-08T05:59:44.753419Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+2026-12-08T05:59:44.753436Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-08T05:59:45.503725Z  INFO 🛑 [NativeStream] EOG reached for token=248046. Gracefully terminating generation.
+2026-12-08T05:59:45.503741Z  INFO 🔮 [MTP] 41 of 147 guessed tokens accepted (28%)
+2026-12-08T05:59:45.503794Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-08T05:59:45.503800Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 25 tokens in 30 ms (822.86 t/s) | generation 91 tokens in 750 ms (121.32 t/s)
+2026-12-08T05:59:45.503806Z  INFO 🧠 [Context] prompt 25 tokens (0 from the cache) | context 116 of 2048 | stop eos
+2026-12-08T05:59:45.504116Z  INFO 🧵 [Batch] Slot 1 takes a request (149 tokens of its last one in the KV, 0 running)
+2026-12-08T05:59:45.504798Z  INFO 📝 [NativeTemplate] llama.cpp native common template rendered prompt (118 bytes) in 0 ms
+2026-12-08T05:59:45.509080Z  INFO 🤖 [API] Model override requested. Resolved 'qwen3.5-2b-mtp-gguf-Q4_K_M' to "/home/Aryan/r118/home/models/chat/qwen3.5-2b-mtp-gguf-Q4_K_M/Qwen3.5-2B-Q4_K_M.gguf"
+2026-12-08T05:59:45.513657Z  INFO 🧮 [Tokens] Conversation 14 tokens (1 messages) counted in 0.08 ms
+2026-12-08T05:59:45.513737Z  INFO 🪶 [Tools] Small model (1942653248 weights, under 2000000000): only the client's tools, bound tools and tool search; left out: [] (context_policy small_model_tools: "full" keeps them)
+2026-12-08T05:59:45.513783Z  INFO ⏱️ [Preflight] 9 ms total | model load 0 ms | registry + template + tags 3 ms | skills + tools 0 ms | rest 0 ms
+2026-12-08T05:59:45.527132Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+2026-12-08T05:59:45.527148Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-08T05:59:45.541604Z  INFO 🧵 [Batch] Slot 2 takes a request (145 tokens of its last one in the KV, 1 running)
+2026-12-08T05:59:45.542222Z  INFO 📝 [NativeTemplate] llama.cpp native common template rendered prompt (120 bytes) in 0 ms
+2026-12-08T05:59:45.563072Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+2026-12-08T05:59:45.563088Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-08T05:59:45.567951Z  INFO 🧵 [Batch] Slot 3 takes a request (134 tokens of its last one in the KV, 2 running)
+2026-12-08T05:59:45.568583Z  INFO 📝 [NativeTemplate] llama.cpp native common template rendered prompt (115 bytes) in 0 ms
+2026-12-08T05:59:45.590067Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+2026-12-08T05:59:45.590085Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-08T05:59:45.594659Z  INFO 🧵 [Batch] Slot 6 takes a request (133 tokens of its last one in the KV, 3 running)
+2026-12-08T05:59:45.595283Z  INFO 📝 [NativeTemplate] llama.cpp native common template rendered prompt (118 bytes) in 0 ms
+2026-12-08T05:59:45.616214Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+2026-12-08T05:59:45.616229Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-08T05:59:45.621032Z  INFO 🧵 [Batch] Slot 4 takes a request (156 tokens of its last one in the KV, 4 running)
+2026-12-08T05:59:45.621663Z  INFO 📝 [NativeTemplate] llama.cpp native common template rendered prompt (115 bytes) in 0 ms
+2026-12-08T05:59:45.642331Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+2026-12-08T05:59:45.642362Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-08T05:59:45.647174Z  INFO 🧵 [Batch] Slot 5 takes a request (118 tokens of its last one in the KV, 5 running)
+2026-12-08T05:59:45.647807Z  INFO 📝 [NativeTemplate] llama.cpp native common template rendered prompt (112 bytes) in 0 ms
+2026-12-08T05:59:45.668853Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+2026-12-08T05:59:45.668870Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-08T05:59:45.673527Z  INFO 🧵 [Batch] Slot 0 takes a request (0 tokens of its last one in the KV, 6 running)
+2026-12-08T05:59:45.674310Z  INFO 📝 [NativeTemplate] llama.cpp native common template rendered prompt (118 bytes) in 0 ms
+2026-12-08T05:59:45.706449Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+2026-12-08T05:59:45.706468Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-08T05:59:45.707795Z  INFO 🧵 [Batch] Slot 7 takes a request (0 tokens of its last one in the KV, 7 running)
+2026-12-08T05:59:45.708471Z  INFO 📝 [NativeTemplate] llama.cpp native common template rendered prompt (118 bytes) in 0 ms
+2026-12-08T05:59:45.734712Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+2026-12-08T05:59:45.734728Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-08T05:59:49.169687Z  INFO 🛑 [NativeStream] EOG reached for token=248046. Gracefully terminating generation.
+2026-12-08T05:59:49.169699Z  INFO 🛑 [NativeStream] EOG reached for token=248046. Gracefully terminating generation.
+2026-12-08T05:59:49.207136Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-08T05:59:49.207147Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 24 tokens in 22 ms (1075.43 t/s) | generation 101 tokens in 3612 ms (27.96 t/s)
+2026-12-08T05:59:49.207153Z  INFO 🧠 [Context] prompt 24 tokens (0 from the cache) | context 125 of 2048 | stop eos
+2026-12-08T05:59:49.207181Z  INFO 🧵 [Batch] Slot 3 finished: 101 tokens in 3612 ms (28.0 t/s), 7 still running
+2026-12-08T05:59:49.207258Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-08T05:59:49.207266Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 26 tokens in 22 ms (1195.33 t/s) | generation 101 tokens in 3586 ms (28.16 t/s)
+2026-12-08T05:59:49.207273Z  INFO 🧠 [Context] prompt 26 tokens (0 from the cache) | context 127 of 2048 | stop eos
+2026-12-08T05:59:49.207307Z  INFO 🧵 [Batch] Slot 6 finished: 101 tokens in 3586 ms (28.2 t/s), 6 still running
+2026-12-08T05:59:49.211733Z  INFO 🤖 [API] Model override requested. Resolved 'qwen3.5-2b-mtp-gguf-Q4_K_M' to "/home/Aryan/r118/home/models/chat/qwen3.5-2b-mtp-gguf-Q4_K_M/Qwen3.5-2B-Q4_K_M.gguf"
+2026-12-08T05:59:49.214365Z  INFO 🤖 [API] Model override requested. Resolved 'qwen3.5-2b-mtp-gguf-Q4_K_M' to "/home/Aryan/r118/home/models/chat/qwen3.5-2b-mtp-gguf-Q4_K_M/Qwen3.5-2B-Q4_K_M.gguf"
+2026-12-08T05:59:49.216330Z  INFO 🧮 [Tokens] Conversation 14 tokens (1 messages) counted in 0.00 ms
+2026-12-08T05:59:49.216392Z  INFO 🪶 [Tools] Small model (1942653248 weights, under 2000000000): only the client's tools, bound tools and tool search; left out: [] (context_policy small_model_tools: "full" keeps them)
+2026-12-08T05:59:49.216449Z  INFO ⏱️ [Preflight] 7 ms total | model load 1 ms | registry + template + tags 3 ms | skills + tools 0 ms | rest 0 ms
+2026-12-08T05:59:49.220751Z  INFO 🧮 [Tokens] Conversation 13 tokens (1 messages) counted in 0.00 ms
+2026-12-08T05:59:49.220831Z  INFO 🪶 [Tools] Small model (1942653248 weights, under 2000000000): only the client's tools, bound tools and tool search; left out: [] (context_policy small_model_tools: "full" keeps them)
+2026-12-08T05:59:49.220896Z  INFO ⏱️ [Preflight] 12 ms total | model load 1 ms | registry + template + tags 5 ms | skills + tools 0 ms | rest 0 ms
+2026-12-08T05:59:49.246480Z  INFO 🧵 [Batch] Slot 6 takes a request (127 tokens of its last one in the KV, 6 running)
+2026-12-08T05:59:49.247160Z  INFO 📝 [NativeTemplate] llama.cpp native common template rendered prompt (120 bytes) in 0 ms
+2026-12-08T05:59:49.269212Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+2026-12-08T05:59:49.269230Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-08T05:59:49.273961Z  INFO 🧵 [Batch] Slot 3 takes a request (125 tokens of its last one in the KV, 7 running)
+2026-12-08T05:59:49.274613Z  INFO 📝 [NativeTemplate] llama.cpp native common template rendered prompt (118 bytes) in 0 ms
+2026-12-08T05:59:49.295926Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+2026-12-08T05:59:49.295943Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-08T05:59:49.423216Z  INFO 🛑 [NativeStream] EOG reached for token=248046. Gracefully terminating generation.
+2026-12-08T05:59:49.463157Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-08T05:59:49.463169Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 24 tokens in 23 ms (1033.68 t/s) | generation 107 tokens in 3931 ms (27.22 t/s)
+2026-12-08T05:59:49.463175Z  INFO 🧠 [Context] prompt 24 tokens (0 from the cache) | context 131 of 2048 | stop eos
+2026-12-08T05:59:49.463206Z  INFO 🧵 [Batch] Slot 1 finished: 107 tokens in 3931 ms (27.2 t/s), 7 still running
+2026-12-08T05:59:49.467112Z  INFO 🤖 [API] Model override requested. Resolved 'qwen3.5-2b-mtp-gguf-Q4_K_M' to "/home/Aryan/r118/home/models/chat/qwen3.5-2b-mtp-gguf-Q4_K_M/Qwen3.5-2B-Q4_K_M.gguf"
+2026-12-08T05:59:49.471343Z  INFO 🧮 [Tokens] Conversation 14 tokens (1 messages) counted in 0.09 ms
+2026-12-08T05:59:49.471399Z  INFO 🪶 [Tools] Small model (1942653248 weights, under 2000000000): only the client's tools, bound tools and tool search; left out: [] (context_policy small_model_tools: "full" keeps them)
+2026-12-08T05:59:49.471446Z  INFO ⏱️ [Preflight] 7 ms total | model load 1 ms | registry + template + tags 3 ms | skills + tools 0 ms | rest 0 ms
+2026-12-08T05:59:49.503383Z  INFO 🧵 [Batch] Slot 1 takes a request (131 tokens of its last one in the KV, 7 running)
+2026-12-08T05:59:49.504111Z  INFO 📝 [NativeTemplate] llama.cpp native common template rendered prompt (119 bytes) in 0 ms
+2026-12-08T05:59:49.526253Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+2026-12-08T05:59:49.526271Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-08T05:59:49.531117Z  INFO 🛑 [NativeStream] EOG reached for token=248046. Gracefully terminating generation.
+2026-12-08T05:59:49.576903Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-08T05:59:49.576925Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 24 tokens in 22 ms (1115.56 t/s) | generation 108 tokens in 3930 ms (27.48 t/s)
+2026-12-08T05:59:49.576932Z  INFO 🧠 [Context] prompt 24 tokens (0 from the cache) | context 132 of 2048 | stop eos
+2026-12-08T05:59:49.576962Z  INFO 🧵 [Batch] Slot 4 finished: 108 tokens in 3930 ms (27.5 t/s), 7 still running
+2026-12-08T05:59:49.582685Z  INFO 🤖 [API] Model override requested. Resolved 'qwen3.5-2b-mtp-gguf-Q4_K_M' to "/home/Aryan/r118/home/models/chat/qwen3.5-2b-mtp-gguf-Q4_K_M/Qwen3.5-2B-Q4_K_M.gguf"
+2026-12-08T05:59:49.589090Z  INFO 🧮 [Tokens] Conversation 12 tokens (1 messages) counted in 0.10 ms
+2026-12-08T05:59:49.589180Z  INFO 🪶 [Tools] Small model (1942653248 weights, under 2000000000): only the client's tools, bound tools and tool search; left out: [] (context_policy small_model_tools: "full" keeps them)
+2026-12-08T05:59:49.589251Z  INFO ⏱️ [Preflight] 11 ms total | model load 1 ms | registry + template + tags 4 ms | skills + tools 0 ms | rest 0 ms
+2026-12-08T05:59:49.624769Z  INFO 🧵 [Batch] Slot 4 takes a request (132 tokens of its last one in the KV, 7 running)
+2026-12-08T05:59:49.625446Z  INFO 📝 [NativeTemplate] llama.cpp native common template rendered prompt (113 bytes) in 0 ms
+2026-12-08T05:59:49.647110Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+2026-12-08T05:59:49.647128Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-08T05:59:49.749386Z  INFO 🛑 [NativeStream] EOG reached for token=248046. Gracefully terminating generation.
+2026-12-08T05:59:49.795074Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-08T05:59:49.795086Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 25 tokens in 33 ms (754.46 t/s) | generation 112 tokens in 4087 ms (27.40 t/s)
+2026-12-08T05:59:49.795092Z  INFO 🧠 [Context] prompt 25 tokens (0 from the cache) | context 137 of 2048 | stop eos
+2026-12-08T05:59:49.795121Z  INFO 🧵 [Batch] Slot 0 finished: 112 tokens in 4087 ms (27.4 t/s), 7 still running
+2026-12-08T05:59:49.800924Z  INFO 🤖 [API] Model override requested. Resolved 'qwen3.5-2b-mtp-gguf-Q4_K_M' to "/home/Aryan/r118/home/models/chat/qwen3.5-2b-mtp-gguf-Q4_K_M/Qwen3.5-2B-Q4_K_M.gguf"
+2026-12-08T05:59:49.807262Z  INFO 🧮 [Tokens] Conversation 13 tokens (1 messages) counted in 0.10 ms
+2026-12-08T05:59:49.807341Z  INFO 🪶 [Tools] Small model (1942653248 weights, under 2000000000): only the client's tools, bound tools and tool search; left out: [] (context_policy small_model_tools: "full" keeps them)
+2026-12-08T05:59:49.807408Z  INFO ⏱️ [Preflight] 11 ms total | model load 1 ms | registry + template + tags 4 ms | skills + tools 0 ms | rest 0 ms
+2026-12-08T05:59:49.836952Z  INFO 🧵 [Batch] Slot 0 takes a request (137 tokens of its last one in the KV, 7 running)
+2026-12-08T05:59:49.837634Z  INFO 📝 [NativeTemplate] llama.cpp native common template rendered prompt (116 bytes) in 0 ms
+2026-12-08T05:59:49.867115Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+2026-12-08T05:59:49.867133Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-08T05:59:50.386356Z  INFO 🛑 [NativeStream] EOG reached for token=248046. Gracefully terminating generation.
+2026-12-08T05:59:50.425472Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-08T05:59:50.425484Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 25 tokens in 22 ms (1154.20 t/s) | generation 125 tokens in 4857 ms (25.73 t/s)
+2026-12-08T05:59:50.425490Z  INFO 🧠 [Context] prompt 25 tokens (0 from the cache) | context 150 of 2048 | stop eos
+2026-12-08T05:59:50.425520Z  INFO 🧵 [Batch] Slot 2 finished: 125 tokens in 4857 ms (25.7 t/s), 7 still running
+2026-12-08T05:59:50.429350Z  INFO 🤖 [API] Model override requested. Resolved 'qwen3.5-2b-mtp-gguf-Q4_K_M' to "/home/Aryan/r118/home/models/chat/qwen3.5-2b-mtp-gguf-Q4_K_M/Qwen3.5-2B-Q4_K_M.gguf"
+2026-12-08T05:59:50.433558Z  INFO 🧮 [Tokens] Conversation 15 tokens (1 messages) counted in 0.00 ms
+2026-12-08T05:59:50.433615Z  INFO 🪶 [Tools] Small model (1942653248 weights, under 2000000000): only the client's tools, bound tools and tool search; left out: [] (context_policy small_model_tools: "full" keeps them)
+2026-12-08T05:59:50.433660Z  INFO ⏱️ [Preflight] 7 ms total | model load 1 ms | registry + template + tags 3 ms | skills + tools 0 ms | rest 0 ms
+2026-12-08T05:59:50.458270Z  INFO 🧵 [Batch] Slot 2 takes a request (150 tokens of its last one in the KV, 7 running)
+2026-12-08T05:59:50.458916Z  INFO 📝 [NativeTemplate] llama.cpp native common template rendered prompt (132 bytes) in 0 ms
+2026-12-08T05:59:50.479826Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+2026-12-08T05:59:50.479843Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-08T05:59:50.548390Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-08T05:59:50.548403Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 26 tokens in 27 ms (958.65 t/s) | generation 128 tokens in 4807 ms (26.63 t/s)
+2026-12-08T05:59:50.548409Z  INFO 🧠 [Context] prompt 26 tokens (0 from the cache) | context 154 of 2048 | stop limit
+2026-12-08T05:59:50.548438Z  INFO 🧵 [Batch] Slot 7 finished: 128 tokens in 4807 ms (26.6 t/s), 7 still running
+2026-12-08T05:59:50.548497Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-08T05:59:50.548503Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 24 tokens in 22 ms (1096.89 t/s) | generation 128 tokens in 4875 ms (26.26 t/s)
+2026-12-08T05:59:50.548508Z  INFO 🧠 [Context] prompt 24 tokens (0 from the cache) | context 152 of 2048 | stop limit
+2026-12-08T05:59:50.548531Z  INFO 🧵 [Batch] Slot 5 finished: 128 tokens in 4875 ms (26.3 t/s), 6 still running
+2026-12-08T05:59:50.552479Z  INFO 🤖 [API] Model override requested. Resolved 'qwen3.5-2b-mtp-gguf-Q4_K_M' to "/home/Aryan/r118/home/models/chat/qwen3.5-2b-mtp-gguf-Q4_K_M/Qwen3.5-2B-Q4_K_M.gguf"
+2026-12-08T05:59:50.556658Z  INFO 🧮 [Tokens] Conversation 13 tokens (1 messages) counted in 0.00 ms
+2026-12-08T05:59:50.556713Z  INFO 🪶 [Tools] Small model (1942653248 weights, under 2000000000): only the client's tools, bound tools and tool search; left out: [] (context_policy small_model_tools: "full" keeps them)
+2026-12-08T05:59:50.556757Z  INFO ⏱️ [Preflight] 7 ms total | model load 1 ms | registry + template + tags 3 ms | skills + tools 0 ms | rest 0 ms
+2026-12-08T05:59:50.585617Z  INFO 🧵 [Batch] Slot 5 takes a request (152 tokens of its last one in the KV, 6 running)
+2026-12-08T05:59:50.586281Z  INFO 📝 [NativeTemplate] llama.cpp native common template rendered prompt (117 bytes) in 0 ms
+2026-12-08T05:59:50.608021Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+2026-12-08T05:59:50.608039Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-08T05:59:53.317801Z  INFO 🛑 [NativeStream] EOG reached for token=248046. Gracefully terminating generation.
+2026-12-08T05:59:53.355226Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-08T05:59:53.355239Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 25 tokens in 22 ms (1126.17 t/s) | generation 97 tokens in 4054 ms (23.92 t/s)
+2026-12-08T05:59:53.355245Z  INFO 🧠 [Context] prompt 25 tokens (0 from the cache) | context 122 of 2048 | stop eos
+2026-12-08T05:59:53.355275Z  INFO 🧵 [Batch] Slot 3 finished: 97 tokens in 4054 ms (23.9 t/s), 6 still running
+2026-12-08T05:59:54.253704Z  INFO 🛑 [NativeStream] EOG reached for token=248046. Gracefully terminating generation.
+2026-12-08T05:59:54.253780Z  INFO 🛑 [NativeStream] EOG reached for token=248046. Gracefully terminating generation.
+2026-12-08T05:59:54.280876Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-08T05:59:54.280888Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 24 tokens in 23 ms (1064.51 t/s) | generation 115 tokens in 4629 ms (24.84 t/s)
+2026-12-08T05:59:54.280894Z  INFO 🧠 [Context] prompt 24 tokens (0 from the cache) | context 139 of 2048 | stop eos
+2026-12-08T05:59:54.280923Z  INFO 🧵 [Batch] Slot 4 finished: 115 tokens in 4629 ms (24.8 t/s), 5 still running
+2026-12-08T05:59:54.280996Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-08T05:59:54.281004Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 26 tokens in 23 ms (1132.05 t/s) | generation 122 tokens in 5007 ms (24.37 t/s)
+2026-12-08T05:59:54.281030Z  INFO 🧠 [Context] prompt 26 tokens (0 from the cache) | context 148 of 2048 | stop eos
+2026-12-08T05:59:54.281055Z  INFO 🧵 [Batch] Slot 6 finished: 122 tokens in 5007 ms (24.4 t/s), 4 still running
+2026-12-08T05:59:54.522435Z  INFO 🛑 [NativeStream] EOG reached for token=248046. Gracefully terminating generation.
+2026-12-08T05:59:54.547884Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-08T05:59:54.547896Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 26 tokens in 23 ms (1126.73 t/s) | generation 127 tokens in 5017 ms (25.31 t/s)
+2026-12-08T05:59:54.547915Z  INFO 🧠 [Context] prompt 26 tokens (0 from the cache) | context 153 of 2048 | stop eos
+2026-12-08T05:59:54.547946Z  INFO 🧵 [Batch] Slot 1 finished: 127 tokens in 5017 ms (25.3 t/s), 3 still running
+2026-12-08T05:59:54.715725Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-08T05:59:54.715737Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 25 tokens in 30 ms (823.01 t/s) | generation 128 tokens in 4847 ms (26.41 t/s)
+2026-12-08T05:59:54.715743Z  INFO 🧠 [Context] prompt 25 tokens (0 from the cache) | context 153 of 2048 | stop limit
+2026-12-08T05:59:54.715772Z  INFO 🧵 [Batch] Slot 0 finished: 128 tokens in 4847 ms (26.4 t/s), 2 still running
+2026-12-08T05:59:54.750155Z  INFO 🛑 [NativeStream] EOG reached for token=248046. Gracefully terminating generation.
+2026-12-08T05:59:54.758564Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-08T05:59:54.758576Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 25 tokens in 23 ms (1104.51 t/s) | generation 115 tokens in 4146 ms (27.74 t/s)
+2026-12-08T05:59:54.758582Z  INFO 🧠 [Context] prompt 25 tokens (0 from the cache) | context 140 of 2048 | stop eos
+2026-12-08T05:59:54.758610Z  INFO 🧵 [Batch] Slot 5 finished: 115 tokens in 4146 ms (27.7 t/s), 1 still running
+2026-12-08T05:59:54.814984Z  INFO 🛑 [NativeStream] EOG reached for token=248046. Gracefully terminating generation.
+2026-12-08T05:59:54.815037Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-08T05:59:54.815045Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 27 tokens in 22 ms (1240.40 t/s) | generation 127 tokens in 4330 ms (29.33 t/s)
+2026-12-08T05:59:54.815051Z  INFO 🧠 [Context] prompt 27 tokens (0 from the cache) | context 154 of 2048 | stop eos
+2026-12-08T05:59:54.815082Z  INFO 🧵 [Batch] Slot 2 finished: 127 tokens in 4330 ms (29.3 t/s), 0 still running
+2026-12-08T05:59:55.322453Z  INFO 🤖 [API] Model override requested. Resolved 'qwen3.5-2b-mtp-gguf-Q4_K_M' to "/home/Aryan/r118/home/models/chat/qwen3.5-2b-mtp-gguf-Q4_K_M/Qwen3.5-2B-Q4_K_M.gguf"
+2026-12-08T05:59:55.326776Z  INFO 🤖 [API] Model override requested. Resolved 'qwen3.5-2b-mtp-gguf-Q4_K_M' to "/home/Aryan/r118/home/models/chat/qwen3.5-2b-mtp-gguf-Q4_K_M/Qwen3.5-2B-Q4_K_M.gguf"
+2026-12-08T05:59:55.329300Z  INFO 🤖 [API] Model override requested. Resolved 'qwen3.5-2b-mtp-gguf-Q4_K_M' to "/home/Aryan/r118/home/models/chat/qwen3.5-2b-mtp-gguf-Q4_K_M/Qwen3.5-2B-Q4_K_M.gguf"
+2026-12-08T05:59:55.330860Z  INFO 🤖 [API] Model override requested. Resolved 'qwen3.5-2b-mtp-gguf-Q4_K_M' to "/home/Aryan/r118/home/models/chat/qwen3.5-2b-mtp-gguf-Q4_K_M/Qwen3.5-2B-Q4_K_M.gguf"
+2026-12-08T05:59:55.332655Z  INFO 🤖 [API] Model override requested. Resolved 'qwen3.5-2b-mtp-gguf-Q4_K_M' to "/home/Aryan/r118/home/models/chat/qwen3.5-2b-mtp-gguf-Q4_K_M/Qwen3.5-2B-Q4_K_M.gguf"
+2026-12-08T05:59:55.335252Z  INFO 🤖 [API] Model override requested. Resolved 'qwen3.5-2b-mtp-gguf-Q4_K_M' to "/home/Aryan/r118/home/models/chat/qwen3.5-2b-mtp-gguf-Q4_K_M/Qwen3.5-2B-Q4_K_M.gguf"
+2026-12-08T05:59:55.336953Z  INFO 🤖 [API] Model override requested. Resolved 'qwen3.5-2b-mtp-gguf-Q4_K_M' to "/home/Aryan/r118/home/models/chat/qwen3.5-2b-mtp-gguf-Q4_K_M/Qwen3.5-2B-Q4_K_M.gguf"
+2026-12-08T05:59:55.338700Z  INFO 🤖 [API] Model override requested. Resolved 'qwen3.5-2b-mtp-gguf-Q4_K_M' to "/home/Aryan/r118/home/models/chat/qwen3.5-2b-mtp-gguf-Q4_K_M/Qwen3.5-2B-Q4_K_M.gguf"
+2026-12-08T05:59:55.340985Z  INFO 🧮 [Tokens] Conversation 15 tokens (1 messages) counted in 0.09 ms
+2026-12-08T05:59:55.341062Z  INFO 🪶 [Tools] Small model (1942653248 weights, under 2000000000): only the client's tools, bound tools and tool search; left out: [] (context_policy small_model_tools: "full" keeps them)
+2026-12-08T05:59:55.341109Z  INFO ⏱️ [Preflight] 22 ms total | model load 0 ms | registry + template + tags 17 ms | skills + tools 0 ms | rest 0 ms
+2026-12-08T05:59:55.341966Z  INFO 📝 [NativeTemplate] llama.cpp native common template rendered prompt (118 bytes) in 0 ms
+2026-12-08T05:59:55.342568Z  INFO 🧮 [Tokens] Conversation 18 tokens (1 messages) counted in 0.10 ms
+2026-12-08T05:59:55.342621Z  INFO 🪶 [Tools] Small model (1942653248 weights, under 2000000000): only the client's tools, bound tools and tool search; left out: [] (context_policy small_model_tools: "full" keeps them)
+2026-12-08T05:59:55.342663Z  INFO ⏱️ [Preflight] 19 ms total | model load 0 ms | registry + template + tags 3 ms | skills + tools 0 ms | rest 0 ms
+2026-12-08T05:59:55.343919Z  INFO 🧮 [Tokens] Conversation 15 tokens (1 messages) counted in 0.00 ms
+2026-12-08T05:59:55.343964Z  INFO 🪶 [Tools] Small model (1942653248 weights, under 2000000000): only the client's tools, bound tools and tool search; left out: [] (context_policy small_model_tools: "full" keeps them)
+2026-12-08T05:59:55.344005Z  INFO ⏱️ [Preflight] 21 ms total | model load 0 ms | registry + template + tags 13 ms | skills + tools 0 ms | rest 0 ms
+2026-12-08T05:59:55.345497Z  INFO 🧮 [Tokens] Conversation 15 tokens (1 messages) counted in 0.00 ms
+2026-12-08T05:59:55.345544Z  INFO 🪶 [Tools] Small model (1942653248 weights, under 2000000000): only the client's tools, bound tools and tool search; left out: [] (context_policy small_model_tools: "full" keeps them)
+2026-12-08T05:59:55.345583Z  INFO ⏱️ [Preflight] 22 ms total | model load 0 ms | registry + template + tags 14 ms | skills + tools 0 ms | rest 0 ms
+2026-12-08T05:59:55.347211Z  INFO 🧮 [Tokens] Conversation 15 tokens (1 messages) counted in 0.00 ms
+2026-12-08T05:59:55.347301Z  INFO 🪶 [Tools] Small model (1942653248 weights, under 2000000000): only the client's tools, bound tools and tool search; left out: [] (context_policy small_model_tools: "full" keeps them)
+2026-12-08T05:59:55.347356Z  INFO ⏱️ [Preflight] 24 ms total | model load 1 ms | registry + template + tags 13 ms | skills + tools 0 ms | rest 0 ms
+2026-12-08T05:59:55.348916Z  INFO 🧮 [Tokens] Conversation 17 tokens (1 messages) counted in 0.06 ms
+2026-12-08T05:59:55.348962Z  INFO 🪶 [Tools] Small model (1942653248 weights, under 2000000000): only the client's tools, bound tools and tool search; left out: [] (context_policy small_model_tools: "full" keeps them)
+2026-12-08T05:59:55.349000Z  INFO ⏱️ [Preflight] 26 ms total | model load 0 ms | registry + template + tags 12 ms | skills + tools 0 ms | rest 0 ms
+2026-12-08T05:59:55.350424Z  INFO 🧮 [Tokens] Conversation 15 tokens (1 messages) counted in 0.05 ms
+2026-12-08T05:59:55.350472Z  INFO 🪶 [Tools] Small model (1942653248 weights, under 2000000000): only the client's tools, bound tools and tool search; left out: [] (context_policy small_model_tools: "full" keeps them)
+2026-12-08T05:59:55.350509Z  INFO ⏱️ [Preflight] 27 ms total | model load 0 ms | registry + template + tags 12 ms | skills + tools 0 ms | rest 0 ms
+2026-12-08T05:59:55.352997Z  INFO 🧮 [Tokens] Conversation 16 tokens (1 messages) counted in 0.00 ms
+2026-12-08T05:59:55.353063Z  INFO 🪶 [Tools] Small model (1942653248 weights, under 2000000000): only the client's tools, bound tools and tool search; left out: [] (context_policy small_model_tools: "full" keeps them)
+2026-12-08T05:59:55.353118Z  INFO ⏱️ [Preflight] 34 ms total | model load 0 ms | registry + template + tags 25 ms | skills + tools 0 ms | rest 0 ms
+2026-12-08T05:59:55.372020Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+2026-12-08T05:59:55.372046Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-08T05:59:56.459235Z  INFO 🔮 [MTP] 57 of 207 guessed tokens accepted (28%)
+2026-12-08T05:59:56.459296Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-08T05:59:56.459303Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 27 tokens in 30 ms (913.68 t/s) | generation 128 tokens in 1087 ms (117.76 t/s)
+2026-12-08T05:59:56.459309Z  INFO 🧠 [Context] prompt 27 tokens (0 from the cache) | context 155 of 2048 | stop limit
+2026-12-08T05:59:56.459610Z  INFO 🧵 [Batch] Slot 2 takes a request (154 tokens of its last one in the KV, 0 running)
+2026-12-08T05:59:56.460646Z  INFO 📝 [NativeTemplate] llama.cpp native common template rendered prompt (135 bytes) in 0 ms
+2026-12-08T05:59:56.465138Z  INFO 🤖 [API] Model override requested. Resolved 'qwen3.5-2b-mtp-gguf-Q4_K_M' to "/home/Aryan/r118/home/models/chat/qwen3.5-2b-mtp-gguf-Q4_K_M/Qwen3.5-2B-Q4_K_M.gguf"
+2026-12-08T05:59:56.471303Z  INFO 🧮 [Tokens] Conversation 16 tokens (1 messages) counted in 0.09 ms
+2026-12-08T05:59:56.471421Z  INFO 🪶 [Tools] Small model (1942653248 weights, under 2000000000): only the client's tools, bound tools and tool search; left out: [] (context_policy small_model_tools: "full" keeps them)
+2026-12-08T05:59:56.471487Z  INFO ⏱️ [Preflight] 11 ms total | model load 1 ms | registry + template + tags 5 ms | skills + tools 0 ms | rest 0 ms
+2026-12-08T05:59:56.490557Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+2026-12-08T05:59:56.490574Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-08T05:59:56.504130Z  INFO 🧵 [Batch] Slot 4 takes a request (139 tokens of its last one in the KV, 1 running)
+2026-12-08T05:59:56.504771Z  INFO 📝 [NativeTemplate] llama.cpp native common template rendered prompt (116 bytes) in 0 ms
+2026-12-08T05:59:56.526372Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+2026-12-08T05:59:56.526389Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-08T05:59:56.530558Z  INFO 🧵 [Batch] Slot 1 takes a request (153 tokens of its last one in the KV, 2 running)
+2026-12-08T05:59:56.531184Z  INFO 📝 [NativeTemplate] llama.cpp native common template rendered prompt (118 bytes) in 0 ms
+2026-12-08T05:59:56.552184Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+2026-12-08T05:59:56.552200Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-08T05:59:56.556974Z  INFO 🧵 [Batch] Slot 3 takes a request (122 tokens of its last one in the KV, 3 running)
+2026-12-08T05:59:56.557601Z  INFO 📝 [NativeTemplate] llama.cpp native common template rendered prompt (120 bytes) in 0 ms
+2026-12-08T05:59:56.580180Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+2026-12-08T05:59:56.580195Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-08T05:59:56.584408Z  INFO 🧵 [Batch] Slot 6 takes a request (148 tokens of its last one in the KV, 4 running)
+2026-12-08T05:59:56.585039Z  INFO 📝 [NativeTemplate] llama.cpp native common template rendered prompt (123 bytes) in 0 ms
+2026-12-08T05:59:56.609736Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+2026-12-08T05:59:56.609752Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-08T05:59:56.613149Z  INFO 🧵 [Batch] Slot 5 takes a request (140 tokens of its last one in the KV, 5 running)
+2026-12-08T05:59:56.614072Z  INFO 📝 [NativeTemplate] llama.cpp native common template rendered prompt (115 bytes) in 0 ms
+2026-12-08T05:59:56.637468Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+2026-12-08T05:59:56.637486Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-08T05:59:56.641998Z  INFO 🧵 [Batch] Slot 7 takes a request (154 tokens of its last one in the KV, 6 running)
+2026-12-08T05:59:56.642793Z  INFO 📝 [NativeTemplate] llama.cpp native common template rendered prompt (121 bytes) in 0 ms
+2026-12-08T05:59:56.669577Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+2026-12-08T05:59:56.669594Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-08T05:59:56.674311Z  INFO 🧵 [Batch] Slot 0 takes a request (0 tokens of its last one in the KV, 7 running)
+2026-12-08T05:59:56.674989Z  INFO 📝 [NativeTemplate] llama.cpp native common template rendered prompt (120 bytes) in 0 ms
+2026-12-08T05:59:56.707706Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+2026-12-08T05:59:56.707723Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-08T06:00:01.170364Z  INFO 🛑 [NativeStream] EOG reached for token=248046. Gracefully terminating generation.
+2026-12-08T06:00:01.215635Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-08T06:00:01.215647Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 27 tokens in 23 ms (1152.03 t/s) | generation 94 tokens in 4631 ms (20.30 t/s)
+2026-12-08T06:00:01.215653Z  INFO 🧠 [Context] prompt 27 tokens (0 from the cache) | context 121 of 2048 | stop eos
+2026-12-08T06:00:01.215681Z  INFO 🧵 [Batch] Slot 3 finished: 94 tokens in 4631 ms (20.3 t/s), 7 still running
+2026-12-08T06:00:01.219512Z  INFO 🤖 [API] Model override requested. Resolved 'qwen3.5-2b-mtp-gguf-Q4_K_M' to "/home/Aryan/r118/home/models/chat/qwen3.5-2b-mtp-gguf-Q4_K_M/Qwen3.5-2B-Q4_K_M.gguf"
+2026-12-08T06:00:01.223645Z  INFO 🧮 [Tokens] Conversation 15 tokens (1 messages) counted in 0.09 ms
+2026-12-08T06:00:01.223698Z  INFO 🪶 [Tools] Small model (1942653248 weights, under 2000000000): only the client's tools, bound tools and tool search; left out: [] (context_policy small_model_tools: "full" keeps them)
+2026-12-08T06:00:01.223743Z  INFO ⏱️ [Preflight] 7 ms total | model load 1 ms | registry + template + tags 3 ms | skills + tools 0 ms | rest 0 ms
+2026-12-08T06:00:01.261047Z  INFO 🧵 [Batch] Slot 3 takes a request (121 tokens of its last one in the KV, 7 running)
+2026-12-08T06:00:01.261735Z  INFO 📝 [NativeTemplate] llama.cpp native common template rendered prompt (118 bytes) in 0 ms
+2026-12-08T06:00:01.283294Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+2026-12-08T06:00:01.283311Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-08T06:00:01.621610Z  INFO 🛑 [NativeStream] EOG reached for token=248046. Gracefully terminating generation.
+2026-12-08T06:00:01.661263Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-08T06:00:01.661275Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 28 tokens in 34 ms (833.32 t/s) | generation 103 tokens in 4951 ms (20.81 t/s)
+2026-12-08T06:00:01.661281Z  INFO 🧠 [Context] prompt 28 tokens (0 from the cache) | context 131 of 2048 | stop eos
+2026-12-08T06:00:01.661312Z  INFO 🧵 [Batch] Slot 0 finished: 103 tokens in 4951 ms (20.8 t/s), 7 still running
+2026-12-08T06:00:01.661385Z  INFO 🛑 [NativeStream] EOG reached for token=248046. Gracefully terminating generation.
+2026-12-08T06:00:01.661435Z  INFO 🛑 [NativeStream] EOG reached for token=248046. Gracefully terminating generation.
+2026-12-08T06:00:01.665200Z  INFO 🤖 [API] Model override requested. Resolved 'qwen3.5-2b-mtp-gguf-Q4_K_M' to "/home/Aryan/r118/home/models/chat/qwen3.5-2b-mtp-gguf-Q4_K_M/Qwen3.5-2B-Q4_K_M.gguf"
+2026-12-08T06:00:01.669348Z  INFO 🧮 [Tokens] Conversation 15 tokens (1 messages) counted in 0.00 ms
+2026-12-08T06:00:01.669421Z  INFO 🪶 [Tools] Small model (1942653248 weights, under 2000000000): only the client's tools, bound tools and tool search; left out: [] (context_policy small_model_tools: "full" keeps them)
+2026-12-08T06:00:01.669481Z  INFO ⏱️ [Preflight] 7 ms total | model load 1 ms | registry + template + tags 3 ms | skills + tools 0 ms | rest 0 ms
+2026-12-08T06:00:01.697387Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-08T06:00:01.697398Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 27 tokens in 22 ms (1203.00 t/s) | generation 104 tokens in 5167 ms (20.13 t/s)
+2026-12-08T06:00:01.697419Z  INFO 🧠 [Context] prompt 27 tokens (0 from the cache) | context 131 of 2048 | stop eos
+2026-12-08T06:00:01.697450Z  INFO 🧵 [Batch] Slot 4 finished: 104 tokens in 5167 ms (20.1 t/s), 6 still running
+2026-12-08T06:00:01.697519Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-08T06:00:01.697536Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 29 tokens in 26 ms (1135.65 t/s) | generation 104 tokens in 5084 ms (20.45 t/s)
+2026-12-08T06:00:01.697544Z  INFO 🧠 [Context] prompt 29 tokens (0 from the cache) | context 133 of 2048 | stop eos
+2026-12-08T06:00:01.697576Z  INFO 🧵 [Batch] Slot 6 finished: 104 tokens in 5084 ms (20.5 t/s), 5 still running
+2026-12-08T06:00:01.697599Z  INFO 🧵 [Batch] Slot 0 takes a request (131 tokens of its last one in the KV, 5 running)
+2026-12-08T06:00:01.698443Z  INFO 📝 [NativeTemplate] llama.cpp native common template rendered prompt (121 bytes) in 0 ms
+2026-12-08T06:00:01.701328Z  INFO 🤖 [API] Model override requested. Resolved 'qwen3.5-2b-mtp-gguf-Q4_K_M' to "/home/Aryan/r118/home/models/chat/qwen3.5-2b-mtp-gguf-Q4_K_M/Qwen3.5-2B-Q4_K_M.gguf"
+2026-12-08T06:00:01.702952Z  INFO 🤖 [API] Model override requested. Resolved 'qwen3.5-2b-mtp-gguf-Q4_K_M' to "/home/Aryan/r118/home/models/chat/qwen3.5-2b-mtp-gguf-Q4_K_M/Qwen3.5-2B-Q4_K_M.gguf"
+2026-12-08T06:00:01.705562Z  INFO 🧮 [Tokens] Conversation 15 tokens (1 messages) counted in 0.00 ms
+2026-12-08T06:00:01.705623Z  INFO 🪶 [Tools] Small model (1942653248 weights, under 2000000000): only the client's tools, bound tools and tool search; left out: [] (context_policy small_model_tools: "full" keeps them)
+2026-12-08T06:00:01.705670Z  INFO ⏱️ [Preflight] 7 ms total | model load 0 ms | registry + template + tags 3 ms | skills + tools 0 ms | rest 0 ms
+2026-12-08T06:00:01.707446Z  INFO 🧮 [Tokens] Conversation 16 tokens (1 messages) counted in 0.00 ms
+2026-12-08T06:00:01.707495Z  INFO 🪶 [Tools] Small model (1942653248 weights, under 2000000000): only the client's tools, bound tools and tool search; left out: [] (context_policy small_model_tools: "full" keeps them)
+2026-12-08T06:00:01.707546Z  INFO ⏱️ [Preflight] 8 ms total | model load 0 ms | registry + template + tags 3 ms | skills + tools 0 ms | rest 0 ms
+2026-12-08T06:00:01.728515Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+2026-12-08T06:00:01.728532Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-08T06:00:01.773428Z  INFO 🧵 [Batch] Slot 4 takes a request (131 tokens of its last one in the KV, 6 running)
+2026-12-08T06:00:01.774077Z  INFO 📝 [NativeTemplate] llama.cpp native common template rendered prompt (116 bytes) in 0 ms
+2026-12-08T06:00:01.795113Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+2026-12-08T06:00:01.795131Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-08T06:00:01.799966Z  INFO 🧵 [Batch] Slot 6 takes a request (133 tokens of its last one in the KV, 7 running)
+2026-12-08T06:00:01.800637Z  INFO 📝 [NativeTemplate] llama.cpp native common template rendered prompt (120 bytes) in 0 ms
+2026-12-08T06:00:01.821622Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+2026-12-08T06:00:01.821638Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-08T06:00:02.015926Z  INFO 🛑 [NativeStream] EOG reached for token=248046. Gracefully terminating generation.
+2026-12-08T06:00:02.055167Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-08T06:00:02.055179Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 27 tokens in 22 ms (1237.58 t/s) | generation 110 tokens in 5498 ms (20.01 t/s)
+2026-12-08T06:00:02.055185Z  INFO 🧠 [Context] prompt 27 tokens (0 from the cache) | context 137 of 2048 | stop eos
+2026-12-08T06:00:02.055216Z  INFO 🧵 [Batch] Slot 1 finished: 110 tokens in 5498 ms (20.0 t/s), 7 still running
+2026-12-08T06:00:02.061114Z  INFO 🤖 [API] Model override requested. Resolved 'qwen3.5-2b-mtp-gguf-Q4_K_M' to "/home/Aryan/r118/home/models/chat/qwen3.5-2b-mtp-gguf-Q4_K_M/Qwen3.5-2B-Q4_K_M.gguf"
+2026-12-08T06:00:02.067526Z  INFO 🧮 [Tokens] Conversation 16 tokens (1 messages) counted in 0.11 ms
+2026-12-08T06:00:02.067609Z  INFO 🪶 [Tools] Small model (1942653248 weights, under 2000000000): only the client's tools, bound tools and tool search; left out: [] (context_policy small_model_tools: "full" keeps them)
+2026-12-08T06:00:02.067681Z  INFO ⏱️ [Preflight] 11 ms total | model load 1 ms | registry + template + tags 5 ms | skills + tools 0 ms | rest 0 ms
+2026-12-08T06:00:02.102827Z  INFO 🧵 [Batch] Slot 1 takes a request (137 tokens of its last one in the KV, 7 running)
+2026-12-08T06:00:02.103502Z  INFO 📝 [NativeTemplate] llama.cpp native common template rendered prompt (121 bytes) in 0 ms
+2026-12-08T06:00:02.125440Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+2026-12-08T06:00:02.125458Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-08T06:00:02.787999Z  INFO 🛑 [NativeStream] EOG reached for token=248046. Gracefully terminating generation.
+2026-12-08T06:00:02.833683Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-08T06:00:02.833696Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 30 tokens in 31 ms (963.44 t/s) | generation 127 tokens in 6339 ms (20.03 t/s)
+2026-12-08T06:00:02.833701Z  INFO 🧠 [Context] prompt 30 tokens (0 from the cache) | context 157 of 2048 | stop eos
+2026-12-08T06:00:02.833731Z  INFO 🧵 [Batch] Slot 2 finished: 127 tokens in 6339 ms (20.0 t/s), 7 still running
+2026-12-08T06:00:02.837498Z  INFO 🤖 [API] Model override requested. Resolved 'qwen3.5-2b-mtp-gguf-Q4_K_M' to "/home/Aryan/r118/home/models/chat/qwen3.5-2b-mtp-gguf-Q4_K_M/Qwen3.5-2B-Q4_K_M.gguf"
+2026-12-08T06:00:02.841687Z  INFO 🧮 [Tokens] Conversation 16 tokens (1 messages) counted in 0.09 ms
+2026-12-08T06:00:02.841742Z  INFO 🪶 [Tools] Small model (1942653248 weights, under 2000000000): only the client's tools, bound tools and tool search; left out: [] (context_policy small_model_tools: "full" keeps them)
+2026-12-08T06:00:02.841788Z  INFO ⏱️ [Preflight] 7 ms total | model load 1 ms | registry + template + tags 3 ms | skills + tools 0 ms | rest 0 ms
+2026-12-08T06:00:02.885678Z  INFO 🧵 [Batch] Slot 2 takes a request (157 tokens of its last one in the KV, 7 running)
+2026-12-08T06:00:02.886351Z  INFO 📝 [NativeTemplate] llama.cpp native common template rendered prompt (123 bytes) in 0 ms
+2026-12-08T06:00:02.908425Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+2026-12-08T06:00:02.908460Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-08T06:00:02.950859Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-08T06:00:02.950871Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 28 tokens in 28 ms (1007.88 t/s) | generation 128 tokens in 6276 ms (20.39 t/s)
+2026-12-08T06:00:02.950877Z  INFO 🧠 [Context] prompt 28 tokens (0 from the cache) | context 156 of 2048 | stop limit
+2026-12-08T06:00:02.950906Z  INFO 🧵 [Batch] Slot 7 finished: 128 tokens in 6276 ms (20.4 t/s), 7 still running
+2026-12-08T06:00:02.950992Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-08T06:00:02.951000Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 27 tokens in 25 ms (1101.26 t/s) | generation 128 tokens in 6309 ms (20.29 t/s)
+2026-12-08T06:00:02.951006Z  INFO 🧠 [Context] prompt 27 tokens (0 from the cache) | context 155 of 2048 | stop limit
+2026-12-08T06:00:02.951040Z  INFO 🧵 [Batch] Slot 5 finished: 128 tokens in 6309 ms (20.3 t/s), 6 still running
+2026-12-08T06:00:02.956817Z  INFO 🤖 [API] Model override requested. Resolved 'qwen3.5-2b-mtp-gguf-Q4_K_M' to "/home/Aryan/r118/home/models/chat/qwen3.5-2b-mtp-gguf-Q4_K_M/Qwen3.5-2B-Q4_K_M.gguf"
+2026-12-08T06:00:02.962994Z  INFO 🧮 [Tokens] Conversation 16 tokens (1 messages) counted in 0.00 ms
+2026-12-08T06:00:02.963081Z  INFO 🪶 [Tools] Small model (1942653248 weights, under 2000000000): only the client's tools, bound tools and tool search; left out: [] (context_policy small_model_tools: "full" keeps them)
+2026-12-08T06:00:02.963149Z  INFO ⏱️ [Preflight] 11 ms total | model load 1 ms | registry + template + tags 4 ms | skills + tools 0 ms | rest 0 ms
+2026-12-08T06:00:02.983208Z  INFO 🧵 [Batch] Slot 5 takes a request (155 tokens of its last one in the KV, 6 running)
+2026-12-08T06:00:02.983875Z  INFO 📝 [NativeTemplate] llama.cpp native common template rendered prompt (120 bytes) in 0 ms
+2026-12-08T06:00:03.005432Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+2026-12-08T06:00:03.005454Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-08T06:00:05.254576Z  INFO 🛑 [NativeStream] EOG reached for token=248046. Gracefully terminating generation.
+2026-12-08T06:00:05.291489Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-08T06:00:05.291501Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 27 tokens in 22 ms (1233.24 t/s) | generation 94 tokens in 3491 ms (26.92 t/s)
+2026-12-08T06:00:05.291507Z  INFO 🧠 [Context] prompt 27 tokens (0 from the cache) | context 121 of 2048 | stop eos
+2026-12-08T06:00:05.291536Z  INFO 🧵 [Batch] Slot 4 finished: 94 tokens in 3491 ms (26.9 t/s), 6 still running
+2026-12-08T06:00:05.328943Z  INFO 🛑 [NativeStream] EOG reached for token=248046. Gracefully terminating generation.
+2026-12-08T06:00:05.364096Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-08T06:00:05.364108Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 27 tokens in 22 ms (1202.23 t/s) | generation 106 tokens in 4076 ms (26.01 t/s)
+2026-12-08T06:00:05.364114Z  INFO 🧠 [Context] prompt 27 tokens (0 from the cache) | context 133 of 2048 | stop eos
+2026-12-08T06:00:05.364158Z  INFO 🧵 [Batch] Slot 3 finished: 106 tokens in 4076 ms (26.0 t/s), 5 still running
+2026-12-08T06:00:05.364279Z  INFO 🛑 [NativeStream] EOG reached for token=248046. Gracefully terminating generation.
+2026-12-08T06:00:05.391855Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-08T06:00:05.391867Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 28 tokens in 22 ms (1281.07 t/s) | generation 97 tokens in 3565 ms (27.21 t/s)
+2026-12-08T06:00:05.391872Z  INFO 🧠 [Context] prompt 28 tokens (0 from the cache) | context 125 of 2048 | stop eos
+2026-12-08T06:00:05.391902Z  INFO 🧵 [Batch] Slot 6 finished: 97 tokens in 3565 ms (27.2 t/s), 4 still running
+2026-12-08T06:00:05.610647Z  INFO 🛑 [NativeStream] EOG reached for token=248046. Gracefully terminating generation.
+2026-12-08T06:00:05.610769Z  INFO 🛑 [NativeStream] EOG reached for token=248046. Gracefully terminating generation.
+2026-12-08T06:00:05.628280Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-08T06:00:05.628292Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 28 tokens in 23 ms (1227.01 t/s) | generation 100 tokens in 3498 ms (28.59 t/s)
+2026-12-08T06:00:05.628298Z  INFO 🧠 [Context] prompt 28 tokens (0 from the cache) | context 128 of 2048 | stop eos
+2026-12-08T06:00:05.628327Z  INFO 🧵 [Batch] Slot 1 finished: 100 tokens in 3498 ms (28.6 t/s), 3 still running
+2026-12-08T06:00:05.628384Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-08T06:00:05.628389Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 27 tokens in 31 ms (867.67 t/s) | generation 107 tokens in 3898 ms (27.45 t/s)
+2026-12-08T06:00:05.628394Z  INFO 🧠 [Context] prompt 27 tokens (0 from the cache) | context 134 of 2048 | stop eos
+2026-12-08T06:00:05.628417Z  INFO 🧵 [Batch] Slot 0 finished: 107 tokens in 3898 ms (27.4 t/s), 2 still running
+2026-12-08T06:00:05.749976Z  INFO 🛑 [NativeStream] EOG reached for token=248046. Gracefully terminating generation.
+2026-12-08T06:00:05.757650Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-08T06:00:05.757660Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 28 tokens in 22 ms (1247.05 t/s) | generation 90 tokens in 2747 ms (32.76 t/s)
+2026-12-08T06:00:05.757681Z  INFO 🧠 [Context] prompt 28 tokens (0 from the cache) | context 118 of 2048 | stop eos
+2026-12-08T06:00:05.757710Z  INFO 🧵 [Batch] Slot 5 finished: 90 tokens in 2747 ms (32.8 t/s), 1 still running
+2026-12-08T06:00:05.993693Z  INFO 🛑 [NativeStream] EOG reached for token=248046. Gracefully terminating generation.
+2026-12-08T06:00:05.993747Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-08T06:00:05.993754Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 28 tokens in 23 ms (1218.67 t/s) | generation 126 tokens in 3080 ms (40.90 t/s)
+2026-12-08T06:00:05.993760Z  INFO 🧠 [Context] prompt 28 tokens (0 from the cache) | context 154 of 2048 | stop eos
+2026-12-08T06:00:05.993789Z  INFO 🧵 [Batch] Slot 2 finished: 126 tokens in 3080 ms (40.9 t/s), 0 still running

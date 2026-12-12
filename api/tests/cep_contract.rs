@@ -83,7 +83,7 @@ fn test_route_table_is_the_standard_routes_and_cep() {
         .collect();
     routes.sort_unstable();
     let mut expected = vec![
-        "/health", "/v1/cep", "/mcp",
+        "/health", "/metrics", "/v1/cep", "/mcp",
         "/v1/chat/completions", "/api/chat", "/v1/ingest", "/v1/embeddings", "/v1/audio/speech", "/v1/audio/transcriptions",
         "/v1/models", "/api/tags", "/api/pull", "/api/delete",
         "/api/generate", "/api/embed", "/api/version", "/api/ps", "/api/show",

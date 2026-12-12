@@ -41,6 +41,10 @@ pub struct ChatEnvelope<Content = String> {
     /// conversion like `tools`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_choice: Option<String>,
+    /// OpenAI `parallel_tool_calls`: llama.cpp's template and grammar allow more than one call in
+    /// one answer (false when the request did not send it, as llama-server)
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub parallel_tool_calls: bool,
     /// OpenAI `stop`: the answer ends before the first of these strings; empty = none
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub stop: Vec<String>,
@@ -77,6 +81,7 @@ impl<Content> ChatEnvelope<Content> {
             response_format: self.response_format,
             tools: self.tools,
             tool_choice: self.tool_choice,
+            parallel_tool_calls: self.parallel_tool_calls,
             stop: self.stop,
             logit_bias: self.logit_bias,
         })
@@ -516,6 +521,7 @@ mod tests {
             response_format: None,
             tools: None,
             tool_choice: None,
+            parallel_tool_calls: false,
             stop: Vec::new(),
             logit_bias: Vec::new(),
         };

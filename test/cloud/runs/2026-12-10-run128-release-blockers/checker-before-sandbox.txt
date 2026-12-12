@@ -1,0 +1,5 @@
+STATUS: REJECTED (4 violation(s) in code gate)
+  - agents/src/execution/os_sandbox.rs:691: RUST_PANIC_PATH (.unwrap/.expect/panic!)
+  - agents/src/execution/os_sandbox.rs:695: RUST_PANIC_PATH (.unwrap/.expect/panic!)
+  - agents/src/execution/os_sandbox.rs:696: RUST_PANIC_PATH (.unwrap/.expect/panic!)
+  - agents/src/execution/os_sandbox.rs:699: RUST_PANIC_PATH (.unwrap/.expect/panic!)

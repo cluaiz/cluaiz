@@ -1,0 +1,51 @@
+   Compiling serde_core v1.0.229
+   Compiling num-traits v0.2.19
+   Compiling libc v0.2.191
+   Compiling serde v1.0.229
+   Compiling syn v2.0.119
+   Compiling syn v3.0.10
+   Compiling crossbeam-epoch v0.9.21
+   Compiling itoa v1.0.19
+   Compiling cfg-if v1.0.5
+   Compiling serde_json v1.0.156
+   Compiling zmij v1.0.23
+   Compiling equivalent v1.0.3
+   Compiling crossbeam-deque v0.8.8
+   Compiling memchr v2.8.4
+   Compiling hashbrown v0.17.2
+   Compiling rayon-core v1.13.0
+   Compiling libloading v0.8.9
+   Compiling tracing-core v0.1.36
+   Compiling indexmap v2.14.2
+   Compiling dirs-sys v0.4.1
+   Compiling either v1.19.0
+   Compiling bitflags v2.13.2
+   Compiling rayon v1.12.0
+   Compiling dirs v5.0.1
+   Compiling nvml-wrapper-sys v0.9.1
+   Compiling raw-cpuid v11.6.0
+   Compiling serde_derive v1.0.229
+   Compiling darling_core v0.20.11
+   Compiling thiserror-impl v1.0.69
+   Compiling tracing-attributes v0.1.31
+   Compiling sysinfo v0.30.13
+   Compiling thiserror v1.0.69
+   Compiling tracing v0.1.44
+   Compiling darling_macro v0.20.11
+   Compiling darling v0.20.11
+   Compiling wrapcenum-derive v0.4.1
+   Compiling chrono v0.4.34
+   Compiling serde_yaml v0.9.34+deprecated
+   Compiling nvml-wrapper v0.12.1
+   Compiling cluaiz-context v0.2.0 (/home/Aryan/r104/src/context)
+   Compiling cluaiz-core v0.2.0 (/home/Aryan/r104/src/engine/core)
+   Compiling cluaiz-hw v0.2.0 (/home/Aryan/r104/src/engine/hardware)
+    Finished `release` profile [optimized] target(s) in 27.69s
+     Running unittests src/lib.rs (target/release/build/cluaiz-hw/abcbe0cce8d7e4f2/out/cluaiz_hw-abcbe0cce8d7e4f2)
+
+running 1 test
+test prober::live_memory_tests::live_readings_leave_no_descriptor_open ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 9 filtered out; finished in 0.11s
+
+exit 0

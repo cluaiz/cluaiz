@@ -1,4 +1,4 @@
-//! `kv.*`: the saved KV cache per session. Its settings are `config` section `kv` (`session_kv` in
+//! `kv.*`: the saved KV cache per session. Its settings are `config` section `kv` (`kv` in
 //! settings.json). Any client that sends a `session_id` with its chat requests gets the same saved KV.
 
 use crate::cep::CallCtx;

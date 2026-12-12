@@ -57,7 +57,7 @@ is waited for; its task result is the output.
 For a chat answer, use [`ask`](ask.md) or [`agent`](agent.md), not a route.
 
 **Not callable from an automation** (`not_callable`): `automations.*` methods that change automations (`automations.save`,
-`automations.remove`, `automations.enable`, `automations.disable`), `automations.draft` and `automations.fix`, `tokens.*`, `system.exec`, `config.set`, and
+`automations.delete`, `automations.enable`, `automations.disable`), `automations.draft` and `automations.fix`, `tokens.*`, `system.exec`, `config.set`, and
 `approvals.approve` / `approvals.reject`. An automation does not change its own rules, mint tokens or run
 programs; use a plugin for a program, through [`tool`](tool.md) or [`code`](code.md).
 

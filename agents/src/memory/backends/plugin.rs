@@ -12,6 +12,7 @@
 //! - `store.headers` `{}` → [header]
 //! - `store.delete` `{session}` → `{files, bytes}`
 //! - `store.put_blob` `{hash, base64}` → true; `store.get_blob` `{hash}` → base64 or null
+//! - `store.record` `{kind, id}` → body string or null; `store.delete_record` `{kind, id}` → true (also when absent)
 //! - `store.put_record` `{kind, id, org_id, body}` → true (replaces); `store.records` `{kind}` → [body]
 //!   (users, organisations and activity lines kept beside the sessions; `body` is JSON text)
 //!
@@ -68,6 +69,13 @@ impl Backend for PluginBackend {
     fn put_record(&self, kind: &str, id: &str, org: &str, body: &str) -> Result<()> {
         self.call::<Value>("store.put_record", json!({ "kind": kind, "id": id, "org_id": org, "body": body })).map(|_| ())
     }
+    fn record(&self, kind: &str, id: &str) -> Result<Option<String>> {
+        self.call("store.record", json!({ "kind": kind, "id": id }))
+    }
+    fn delete_record(&self, kind: &str, id: &str) -> Result<()> {
+        anyhow::ensure!(self.call::<bool>("store.delete_record", json!({ "kind": kind, "id": id }))?, "Store plugin refused to delete the record");
+        Ok(())
+    }
     fn records(&self, kind: &str) -> Result<Vec<String>> {
         self.call("store.records", json!({ "kind": kind }))
     }
@@ -115,6 +123,16 @@ impl Backend for PluginBackend {
 pub fn answer(backend: &dyn Backend, method: &str, params: &Value) -> Result<Value> {
     let session = || params.get("session").and_then(Value::as_str).unwrap_or_default().to_string();
     Ok(match method {
+        "store.record" => json!(backend.record(params["kind"].as_str().context("kind")?, params["id"].as_str().context("id")?)?),
+        "store.delete_record" => {
+            backend.delete_record(params["kind"].as_str().context("kind")?, params["id"].as_str().context("id")?)?;
+            json!(true)
+        }
+        "store.put_record" => {
+            backend.put_record(params["kind"].as_str().context("kind")?, params["id"].as_str().context("id")?, params["org_id"].as_str().context("org_id")?, params["body"].as_str().context("body")?)?;
+            json!(true)
+        }
+        "store.records" => json!(backend.records(params["kind"].as_str().context("kind")?)?),
         "store.last_seq" => json!(backend.last_seq(&session())?),
         "store.known_ids" => json!(backend.known_ids(&session(), &serde_json::from_value::<Vec<String>>(params["ids"].clone())?)?),
         "store.insert" => {
@@ -200,6 +218,50 @@ mod tests {
             }
         });
         format!("http://127.0.0.1:{port}/rpc")
+    }
+
+    #[test]
+    fn test_record_delete_plugin_rejects_false_malformed_and_errors() -> Result<()> {
+        for result in [json!({"result": false}), json!({"result": "true"}), json!({"error": {"message": "refused"}})] {
+            let listener = std::net::TcpListener::bind("127.0.0.1:0")?;
+            let address = listener.local_addr()?;
+            let server = std::thread::spawn(move || -> Result<()> {
+                let (mut stream, _) = listener.accept()?;
+                let mut reader = BufReader::new(stream.try_clone()?);
+                let mut length = 0;
+                loop {
+                    let mut line = String::new();
+                    reader.read_line(&mut line)?;
+                    if line == "\r\n" { break; }
+                    if let Some(value) = line.to_ascii_lowercase().strip_prefix("content-length:") {
+                        length = value.trim().parse::<usize>()?;
+                    }
+                }
+                let mut body = vec![0; length];
+                reader.read_exact(&mut body)?;
+                let request: Value = serde_json::from_slice(&body)?;
+                assert_eq!(request["method"], "store.delete_record");
+                assert_eq!(request["params"], json!({"kind": "note", "id": "id"}));
+                let body = result.to_string();
+                write!(stream, "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}", body.len(), body)?;
+                Ok(())
+            });
+            let backend = PluginBackend { url: format!("http://{address}"), token: None,
+                client: reqwest::Client::new(), next_id: AtomicU64::new(1) };
+            assert!(backend.delete_record("note", "id").is_err());
+            server.join().map_err(|_| anyhow::anyhow!("test server panicked"))??;
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn test_record_crud_plugin() -> Result<()> {
+        let url = serve("record-test");
+        let backend = PluginBackend::connect(&url, Some("record-test"))?;
+        crate::memory::backends::tests::record_conformance(&backend)?;
+        assert!(answer(&RamBackend::default(), "store.record", &json!({ "kind": "note" })).is_err());
+        assert!(answer(&RamBackend::default(), "store.delete_record", &json!({ "id": "missing" })).is_err());
+        Ok(())
     }
 
     #[test]

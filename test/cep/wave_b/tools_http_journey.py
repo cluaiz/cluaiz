@@ -155,7 +155,7 @@ def main():
         check("failed install has no package", not (home / "tools/skills/failed-install").exists())
         suggested = engine.cep("tools.discover", query="use " + name, explain=True)
         check("existing matcher result", suggested["installed"] >= 1 and isinstance(suggested["candidates"], list))
-        removed = engine.cep("tools.remove", kind="skill", name=name)
+        removed = engine.cep("tools.uninstall", kind="skill", name=name)
         check("actual removal", removed == {"kind": "skill", "name": name} and not directory.exists())
         check("registry removal visible", all(e["id"] != name for e in engine.cep("tools.list", kind="skill")))
     except Exception as exception:

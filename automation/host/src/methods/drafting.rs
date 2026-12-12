@@ -56,7 +56,7 @@ impl<'a> Talk<'a> {
     }
 
     pub async fn ask(&mut self, messages: &[Value], schema: Option<&Value>) -> Result<AskAnswer, AutomationError> {
-        let info = cluaiz_automation::host::RunInfo { automation: "draft".into(), project: "user".into(), run_id: String::new(), permissions: Value::Null, folder: None };
+        let info = cluaiz_automation::host::RunInfo { project_id: None, automation: "draft".into(), project: "user".into(), run_id: String::new(), permissions: Value::Null, folder: None };
         let request = |schema: Option<&Value>| AskRequest { model: self.model.clone(), messages: messages.to_vec(), output_schema: schema.cloned(), temperature: Some(0.2), ..Default::default() };
         let schema = if self.schema_refused { None } else { schema };
         let answer = match self.once(&info, request(schema)).await {
@@ -316,9 +316,10 @@ async fn test_run(service: &Arc<service::Service>, principal: &str, automation: 
         map.entry("kind").or_insert(json!("manual"));
         map.insert("by".into(), json!("draft"));
     }
+    let project = match service.store().await { Ok(store) => store.project_text(), Err(error) => return (None, json!({"status":"not_started","error":error.to_string()})) };
     let launch = Launch {
         automation: automation.clone(),
-        project: service.store().await.project_text(),
+        project,
         permissions: permissions::merge(automation.get("permissions").unwrap_or(&Value::Null), &report.permissions_needed),
         inputs: draft::sample_inputs(automation),
         trigger,
@@ -375,12 +376,12 @@ struct Failure {
 fn failure(service: &service::Service, params: &FixParams, catalog: &crate::catalog::Snapshot) -> Result<Result<Failure, Value>, CepError> {
     match (&params.run_id, &params.automation) {
         (Some(run_id), None) => {
-            let run = journal::find_run(&service.paths, run_id).ok_or_else(|| typed(NOT_FOUND, "run_not_found", format!("there is no run {run_id} (it may have been removed by retention)"), json!({})))?;
+            let run = journal::find_run(&service.paths, run_id).map_err(|error| crate::methods::common::io("cannot read automation runs", error))?.ok_or_else(|| typed(NOT_FOUND, "run_not_found", format!("there is no run {run_id} (it may have been removed by retention)"), json!({})))?;
             if !matches!(run.status, RunStatus::Failed) {
                 return Err(typed(code::CONFLICT, "run_not_failed", format!("run {run_id} did not fail ({})", serde_json::to_value(run.status).unwrap_or_default().as_str().unwrap_or("?")), json!({})));
             }
-            let (automation, trigger) = journal::run_start(&service.paths, &run).ok_or_else(|| CepError::unavailable("automation_storage", "the run's first event cannot be read"))?;
-            let failed: Vec<Value> = journal::read_journal(&service.paths, &run)
+            let (automation, trigger) = journal::run_start(&service.paths, &run).map_err(|error| crate::methods::common::io("cannot read automation runs", error))?.ok_or_else(|| CepError::unavailable("automation_storage", "the run's first event cannot be read"))?;
+            let failed: Vec<Value> = journal::read_journal(&service.paths, &run).map_err(|error| crate::methods::common::io("cannot read automation runs", error))?
                 .finished
                 .iter()
                 .filter(|r| serde_json::to_value(&r.status).ok() == Some(json!("failed")))

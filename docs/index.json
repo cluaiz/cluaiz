@@ -147,17 +147,17 @@
   "metadata": true
  },
  {
-  "title": "tools.remove",
-  "description": "Remove an installed tool and update its registry",
-  "kind": "docs",
-  "path": "docs/api/cep/agents-tools/tools/tools.remove.md",
-  "metadata": true
- },
- {
   "title": "tools.setsettings",
   "description": "Validate and save a tool settings patch",
   "kind": "docs",
   "path": "docs/api/cep/agents-tools/tools/tools.set_settings.md",
+  "metadata": true
+ },
+ {
+  "title": "tools.uninstall",
+  "description": "Remove an installed tool and update its registry",
+  "kind": "docs",
+  "path": "docs/api/cep/agents-tools/tools/tools.uninstall.md",
   "metadata": true
  },
  {
@@ -287,10 +287,10 @@
   "metadata": true
  },
  {
-  "title": "embeddings.removedocument",
+  "title": "embeddings.retractdocument",
   "description": "Takes a document out of search: a document.retracted event; the log keeps its text",
   "kind": "docs",
-  "path": "docs/api/cep/ai-inference/embeddings/embeddings.remove_document.md",
+  "path": "docs/api/cep/ai-inference/embeddings/embeddings.retract_document.md",
   "metadata": true
  },
  {
@@ -651,17 +651,17 @@
   "metadata": true
  },
  {
-  "title": "projects.remove",
-  "description": "Takes a project out of the list; no file is deleted (its project.json is renamed)",
-  "kind": "docs",
-  "path": "docs/api/cep/filesystem/projects/projects.remove.md",
-  "metadata": true
- },
- {
   "title": "projects.setgroups",
   "description": "Saves the Work page's groups (the whole list)",
   "kind": "docs",
   "path": "docs/api/cep/filesystem/projects/projects.set_groups.md",
+  "metadata": true
+ },
+ {
+  "title": "projects.unlink",
+  "description": "Takes a project out of the list; no file is deleted (its project.json is renamed)",
+  "kind": "docs",
+  "path": "docs/api/cep/filesystem/projects/projects.unlink.md",
   "metadata": true
  },
  {
@@ -728,6 +728,13 @@
   "metadata": true
  },
  {
+  "title": "models.delete",
+  "description": "Unloads the selected model if active and removes its installed package",
+  "kind": "docs",
+  "path": "docs/api/cep/models/models/models.delete.md",
+  "metadata": true
+ },
+ {
   "title": "models.discard",
   "description": "Deletes what a stopped models.download left (its .part and finished files), so the next download starts over; an installed model is never touched",
   "kind": "docs",
@@ -777,17 +784,17 @@
   "metadata": true
  },
  {
-  "title": "models.remove",
-  "description": "Unloads the selected model if active and removes its installed package",
-  "kind": "docs",
-  "path": "docs/api/cep/models/models/models.remove.md",
-  "metadata": true
- },
- {
   "title": "models.unload",
   "description": "Unloads a loaded model now (model), or every loaded model (all: true): the chat model as keepalive: 0 does, an embedding, speech or ONNX model when no request is using it (busy otherwise). A model...",
   "kind": "docs",
   "path": "docs/api/cep/models/models/models.unload.md",
+  "metadata": true
+ },
+ {
+  "title": "providers.delete",
+  "description": "Removes a provider, with its key if it was kept in the file",
+  "kind": "docs",
+  "path": "docs/api/cep/models/providers/providers.delete.md",
   "metadata": true
  },
  {
@@ -802,13 +809,6 @@
   "description": "The models a provider offers (its GET /models), with the context size it reports",
   "kind": "docs",
   "path": "docs/api/cep/models/providers/providers.models.md",
-  "metadata": true
- },
- {
-  "title": "providers.remove",
-  "description": "Removes a provider, with its key if it was kept in the file",
-  "kind": "docs",
-  "path": "docs/api/cep/models/providers/providers.remove.md",
   "metadata": true
  },
  {
@@ -917,10 +917,10 @@
   "metadata": true
  },
  {
-  "title": "orgs.set",
+  "title": "orgs.update",
   "description": "Changes an organisation's name or rules (admins)",
   "kind": "docs",
-  "path": "docs/api/cep/system/orgs/orgs.set.md",
+  "path": "docs/api/cep/system/orgs/orgs.update.md",
   "metadata": true
  },
  {
@@ -928,6 +928,34 @@
   "description": "The OpenRPC description of the methods you may call",
   "kind": "docs",
   "path": "docs/api/cep/system/rpc/rpc.discover.md",
+  "metadata": true
+ },
+ {
+  "title": "security.access",
+  "description": "Access log lines (time, key or unknown, client address, user agent, route, result), newest first, with filters; never a key or a body",
+  "kind": "docs",
+  "path": "docs/api/cep/system/security/security.access.md",
+  "metadata": true
+ },
+ {
+  "title": "security.alerts",
+  "description": "Security alerts (ratelimited, badkeyburst, newip, expiressoon), newest first; each is also the event security.alertraised",
+  "kind": "docs",
+  "path": "docs/api/cep/system/security/security.alerts.md",
+  "metadata": true
+ },
+ {
+  "title": "security.alertsread",
+  "description": "Marks security alerts read (all when ids is empty)",
+  "kind": "docs",
+  "path": "docs/api/cep/system/security/security.alerts_read.md",
+  "metadata": true
+ },
+ {
+  "title": "security.summary",
+  "description": "Per key and per client address: requests, denials, counts per result and last seen; an address that never signed in with a valid key is known: false",
+  "kind": "docs",
+  "path": "docs/api/cep/system/security/security.summary.md",
   "metadata": true
  },
  {
@@ -939,16 +967,9 @@
  },
  {
   "title": "storage.copy",
-  "description": "Copies sessions from one store to another and checks each copy, as a task (pull from a replica on a new machine)",
+  "description": "Copies sessions, and on a whole-store copy also notes, agents, projects, users and the other records, from one store to another and checks each copy, as a task (pull from a replica on a new machine)",
   "kind": "docs",
   "path": "docs/api/cep/system/storage/storage.copy.md",
-  "metadata": true
- },
- {
-  "title": "storage.removestore",
-  "description": "Removes a named session store from the settings (its data stays where it is)",
-  "kind": "docs",
-  "path": "docs/api/cep/system/storage/storage.remove_store.md",
   "metadata": true
  },
  {
@@ -981,21 +1002,21 @@
  },
  {
   "title": "storage.switchprimary",
-  "description": "Copies every session to another store, checks the counts, then makes it the default primary, as a task",
+  "description": "Copies every session and record to another store, checks the counts, then makes it the default primary, as a task",
   "kind": "docs",
   "path": "docs/api/cep/system/storage/storage.switch_primary.md",
   "metadata": true
  },
  {
   "title": "storage.syncnow",
-  "description": "Sends what waits for replicas and outboxes, and changed users, organisations and activity, now, as a task",
+  "description": "Sends what waits for replicas and shared event and record outboxes now, as a task",
   "kind": "docs",
   "path": "docs/api/cep/system/storage/storage.sync_now.md",
   "metadata": true
  },
  {
   "title": "storage.syncstatus",
-  "description": "Where each replica stands, what waits in each outbox, and where users, organisations and activity stand in each database store",
+  "description": "Where each replica stands and what waits in each shared event and record outbox",
   "kind": "docs",
   "path": "docs/api/cep/system/storage/storage.sync_status.md",
   "metadata": true
@@ -1008,10 +1029,24 @@
   "metadata": true
  },
  {
+  "title": "storage.unsetstore",
+  "description": "Removes a named session store from the settings (its data stays where it is)",
+  "kind": "docs",
+  "path": "docs/api/cep/system/storage/storage.unset_store.md",
+  "metadata": true
+ },
+ {
   "title": "system.audit",
   "description": "The newest lines of the CEP audit log, newest first",
   "kind": "docs",
   "path": "docs/api/cep/system/system/system.audit.md",
+  "metadata": true
+ },
+ {
+  "title": "system.backup",
+  "description": "One zip of the home's memory (sessions with their vectors, notes, users, organisations, activity) and config, with a backup.json manifest, in ops.backupdir. Sessions kept in a database or object...",
+  "kind": "docs",
+  "path": "docs/api/cep/system/system/system.backup.md",
   "metadata": true
  },
  {
@@ -1093,23 +1128,44 @@
  },
  {
   "title": "tokens.create",
-  "description": "Makes a new named API key (at most auth.maxapikeys, default 5); the key acts as its own user utoken",
+  "description": "Makes a new named API key (at most auth.maxapikeys, default 5) with an optional expiry, sources, scopes, groups and limits; the key is in this reply",
   "kind": "docs",
   "path": "docs/api/cep/system/tokens/tokens.create.md",
   "metadata": true
  },
  {
   "title": "tokens.list",
-  "description": "The API keys with their names, and whether API authentication is required",
+  "description": "The API keys (name, hint, created, expiry, last use, sources, scopes, groups, limits with remaining requests and reset time); never a key itself",
   "kind": "docs",
   "path": "docs/api/cep/system/tokens/tokens.list.md",
   "metadata": true
  },
  {
   "title": "tokens.revoke",
-  "description": "Removes an API key (by position, name, key or masked key); with none left, API authentication turns off (as before)",
+  "description": "Removes an API key (by position, name, key or hint) without changing whether authentication is required",
   "kind": "docs",
   "path": "docs/api/cep/system/tokens/tokens.revoke.md",
+  "metadata": true
+ },
+ {
+  "title": "tokens.rotate",
+  "description": "Replaces a key with a new one under the same name and rules; the old key stops working at once. The new key is in this reply",
+  "kind": "docs",
+  "path": "docs/api/cep/system/tokens/tokens.rotate.md",
+  "metadata": true
+ },
+ {
+  "title": "tokens.show",
+  "description": "The full key of a key stored plain (auth.keystorage = plain); a hashed key cannot be shown. Audited",
+  "kind": "docs",
+  "path": "docs/api/cep/system/tokens/tokens.show.md",
+  "metadata": true
+ },
+ {
+  "title": "usage.get",
+  "description": "Model use in a range of days: requests, input and output tokens and time per user and model, from the activity lines; as JSON rows or CSV. The owner sees every user; another user only their own rows",
+  "kind": "docs",
+  "path": "docs/api/cep/system/usage/usage.get.md",
   "metadata": true
  },
  {
@@ -1211,6 +1267,13 @@
   "metadata": true
  },
  {
+  "title": "GET",
+  "description": "Counters and gauges in the Prometheus text format, when the setting ops.metricsenabled is on",
+  "kind": "docs",
+  "path": "docs/api/system/metrics.md",
+  "metadata": true
+ },
+ {
   "title": "Hardware troubleshooting and VRAM",
   "description": "Common hardware limits when running the Engine and the settings that help.",
   "kind": "docs",
@@ -1302,6 +1365,13 @@
   "metadata": true
  },
  {
+  "title": "automations.delete",
+  "description": "Removes an automation file, and its runs unless kept",
+  "kind": "docs",
+  "path": "docs/automation/methods/automations.delete.md",
+  "metadata": true
+ },
+ {
   "title": "automations.disable",
   "description": "Turns an automation's triggers off; runs in progress go on unless cancelled",
   "kind": "docs",
@@ -1355,13 +1425,6 @@
   "description": "Everything a step can run here: installed tools and CEP methods with their input and output schemas; plus step kinds, triggers and operators",
   "kind": "docs",
   "path": "docs/automation/methods/automations.nodes.md",
-  "metadata": true
- },
- {
-  "title": "automations.remove",
-  "description": "Removes an automation file, and its runs unless kept",
-  "kind": "docs",
-  "path": "docs/automation/methods/automations.remove.md",
   "metadata": true
  },
  {
@@ -1677,6 +1740,13 @@
   "description": "Use models from other services (OpenAI-compatible or Anthropic API, online or local) through the Engine.",
   "kind": "docs",
   "path": "docs/engine/providers.md",
+  "metadata": true
+ },
+ {
+  "title": "Storage",
+  "description": "Where the Engine saves chats, notes, agents and users: plain files or a database, replicas, storage rules and moving everything to another store.",
+  "kind": "docs",
+  "path": "docs/engine/storage.md",
   "metadata": true
  },
  {
@@ -2171,7 +2241,7 @@
  },
  {
   "title": "security",
-  "description": "The data side of security: permission.json (listen address, API keys, approval and sandbox modes) and the CEP audit log.",
+  "description": "The data side of security: permission.json (listen address, API keys, approval and sandbox modes), key hashing and expiry, request limits, the access log, security alerts and the CEP audit log.",
   "kind": "readme",
   "path": "security/README.md",
   "metadata": true

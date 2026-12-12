@@ -7,7 +7,7 @@ Installing tools (skills, plugins, MCP servers) from the Cluaiz Tools registry: 
 downloaded (the tool, its dependencies and the permissions each asks for, decided by the user's agent mode),
 fetching and unpacking packages safely, putting them in place with a way back, recording the permission
 answers, removing tools and clearing their caches, and preparing a tool's runtime (a Python virtual
-environment, npm packages). `cluaiz <type> install|remove|cache`, CEP `tools.install` / `tools.remove` /
+environment, npm packages). `cluaiz <type> install|remove|cache`, CEP `tools.install` / `tools.uninstall` /
 `tools.clear_cache` and the agent use it.
 
 ![Installing a tool: the request, a plan, questions the user's mode leaves open, fetch, stage and place with checked paths, then permissions](../../../docs/assets/engine/tool-install.png)
