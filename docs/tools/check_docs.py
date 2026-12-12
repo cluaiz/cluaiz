@@ -17,6 +17,7 @@ Exit code 0 when clean, 1 with one line per problem.
 from __future__ import annotations
 
 import json
+import os
 import re
 import sys
 from pathlib import Path
@@ -125,13 +126,18 @@ SKIP_DIRS = {"target", "node_modules", ".git", ".agent", "llama.cpp"}
 
 
 def code_readmes() -> list[Path]:
-    """Folder READMEs outside docs/ (they link docs/assets images and source files too)."""
+    """Folder READMEs in this checkout, including files that have not been staged."""
     found = []
-    for path in ROOT.rglob("*"):
-        if path.name.lower() == "readme.md" and path.is_file() and path != ROOT / "README.md":
-            parts = set(path.relative_to(ROOT).parts)
-            if not parts & SKIP_DIRS and path.relative_to(ROOT).parts[0] != "docs":
-                found.append(path)
+    for directory, dirs, files in os.walk(ROOT):
+        current = Path(directory)
+        excluded = SKIP_DIRS
+        if current == ROOT:
+            excluded = SKIP_DIRS | {"docs"}
+        elif current == ROOT / ".claude":
+            excluded = SKIP_DIRS | {"worktrees"}
+        dirs[:] = [name for name in dirs if name not in excluded]
+        if current != ROOT:
+            found.extend(current / name for name in files if name.lower() == "readme.md" and (current / name).is_file())
     return sorted(found)
 
 
