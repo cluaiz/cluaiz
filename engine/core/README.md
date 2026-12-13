@@ -51,7 +51,7 @@ graph TD
 | [`grammar.rs`](src/grammar.rs) | GBNF text helpers for "a tool call OR JSON matching the response schema": `rule_names`, `prefix_rules`, `triggers_allow_merge` and `answer_or_tool_call`, which joins llama.cpp's strict schema grammar and its lazy tool-call grammar (the tool rules prefixed `call-`, the schema's `response-format` rule given the call root as a second alternative). Names follow llama-grammar.cpp (`is_word_char`: letters, digits, `-`); strings, classes, tokens, counts and comments are copied unchanged. Pure text, no llama.cpp. Used by the opt-in `CLUAIZ_JSON_TOOLS_GRAMMAR` path in `engine/llama` (not yet measured). Tests: `cargo test -p cluaiz-core --lib -- grammar::tests` (not run yet). |
 | [`live.rs`](src/live.rs) | What the running generation is doing, for a terminal that shows progress while nothing is printed: tokens so far (`start`, `token`, `tokens`) and the tool call being written (`set_call`, `call`). |
 | [`model_assets.rs`](src/model_assets.rs) (+ `model_assets/`) | Required files of explicitly supported export manifests (`AssetContract`, `PackageAssets`) and `safe_asset_path`, the shared lexical path check. Metadata evidence, not proof that a graph runs. |
-| [`settings_tests.rs`](src/settings_tests.rs) | Existing settings tests, relocated without changing their visibility or production behavior. |
+| [`settings_tests.rs`](src/settings_tests.rs) | Settings tests include the beta naming contract. Run cargo test -p cluaiz-core beta_settings_reject_retired_spellings to check lowercase values and the single names for context size and GPU layers. |
 
 ## Decoded media contract
 

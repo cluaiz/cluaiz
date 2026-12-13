@@ -287,3 +287,27 @@ fn expert_prefetch_defaults_to_auto_and_is_a_load_setting() {
     assert_ne!(on.load_fingerprint(), old.load_fingerprint(), "the prefetch is applied at load");
     assert!(old.merged_with(&serde_json::json!({ "expert_prefetch": "sometimes" })).is_err());
 }
+
+#[test]
+fn beta_settings_reject_retired_spellings() {
+    let current = OptimizationControl::default();
+    for patch in [
+        serde_json::json!({"think_mode":"On"}),
+        serde_json::json!({"flash_attention":"Auto"}),
+        serde_json::json!({"kv_cache_quantization":"Kv8"}),
+        serde_json::json!({"context_shifting":"on"}),
+        serde_json::json!({"context_shifting":"Standard"}),
+        serde_json::json!({"n_ctx":8192}),
+        serde_json::json!({"custom_n_ctx":8192}),
+        serde_json::json!({"ngl":8}),
+    ] {
+        assert!(current.merged_with(&patch).is_err(), "Accepted {patch}");
+    }
+    let canonical = current.merged_with(&serde_json::json!({
+        "think_mode":"on", "flash_attention":"auto", "kv_cache_quantization":"kv8",
+        "context_shifting":"standard", "custom_context_window":8192, "n_gpu_layers":8
+    })).expect("canonical settings");
+    assert_eq!(canonical.context_shifting, ContextShiftingMode::Standard);
+    assert_eq!(canonical.n_gpu_layers, Some(8));
+    assert_eq!(canonical.custom_context_window, Some(8192));
+}
