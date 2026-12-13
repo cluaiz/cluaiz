@@ -372,6 +372,17 @@ let mut record: RunRecord = serde_json::from_value(json!({"run_id":"run_shared",
             let key = format!("{id}/org_u_owner/news.yaml");
             let copied: Value = serde_json::from_str(&db.record("automation", &key)?.context("unregistered automation")?)?;
             assert_eq!(copied["body"], original);
+            let state_file = runs.state_dir(&store.scope_text(), "news").join("settings.json");
+            std::fs::remove_file(&state_file)?;
+            std::fs::remove_file(renamed.work_dir.join(".agents/automations/news.json"))?;
+            let restored = cluaiz_agents::memory::backends::copy_records::copy_with_extensions(
+                "db", "files", Some(&unregistered.canonicalize()?), crate::record_copy::rows, crate::record_copy::restore,
+            )?;
+            assert_eq!(restored["not_copied"], json!([]));
+            assert_eq!(restored["copied"]["automation"], 2);
+            assert_eq!(restored["copied"]["automation_run"], 2);
+            assert_eq!(std::fs::read_to_string(renamed.work_dir.join(".agents/automations/news.json"))?, changed);
+            assert_eq!(serde_json::from_str::<Value>(&std::fs::read_to_string(state_file)?)?, saved);
             projects.remove(&found.project.id)?;
             assert!(runs.list()?.iter().any(|item| item.run_id == record.run_id));
         }

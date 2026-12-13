@@ -38,6 +38,11 @@ impl Extension for Automation {
         Some(webhook::routes())
     }
 
+    fn restore_storage_rows(
+        &self, kind: &str, projects: &[cluaiz_agents::workspace::record_copy::CopyProject],
+        rows: &[cluaiz_agents::memory::backends::copy_records::Row],
+    ) -> anyhow::Result<bool> { record_copy::restore(kind, projects, rows) }
+
     fn native_storage_rows(
         &self, kind: &str, projects: &[cluaiz_agents::workspace::record_copy::CopyProject],
     ) -> anyhow::Result<Option<Vec<cluaiz_agents::memory::backends::copy_records::Row>>> {

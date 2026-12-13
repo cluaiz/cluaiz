@@ -33,6 +33,7 @@ a separate layer, not part of the Engine and not part of the API. The user docs 
 Creating an automation session reads the owner's working organisation from the
 configured directory primary. A directory error is returned to the run caller.
 
+Database restores write definitions into the matching project and JSON state into the matching automation session. Unknown projects, foreign owners and conflicting formats stop the copy.
 For an offline files-to-database copy, the Automation extension exports native definitions and
 saved state for registered and open projects and folders already recorded in its settings. It uses
 the same project and organisation keys as live Automation. Native definition and state paths are

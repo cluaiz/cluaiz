@@ -109,3 +109,43 @@ pub fn rows(kind: &str, projects: &[CopyProject]) -> Result<Option<Vec<Row>>> {
     }
     Ok(Some(rows))
 }
+
+/// Restore only locally resolved workspaces. Database keys never supply folder paths.
+pub fn restore(kind: &str, projects: &[CopyProject], rows: &[Row]) -> Result<bool> {
+    use cluaiz_agents::workspace::record_copy::restore_file;
+    if !matches!(kind, "automation" | "automation_run") { return Ok(false); }
+    if rows.is_empty() { return Ok(true); }
+    let _guard = cluaiz_automation::store::lock();
+    let owner = directory::working_org(directory::LOCAL_USER).map_err(anyhow::Error::msg)?;
+    anyhow::ensure!(directory::orgs_of(directory::LOCAL_USER)?.len() <= 1, "Ambiguous native automation owner");
+    let paths = cluaiz_automation::journal::Paths(std::sync::Arc::new(SessionRuns));
+    let mut stores = std::collections::BTreeMap::new();
+    for folder in local_folders(projects)? {
+        let store = cluaiz_automation::store::Store::new(paths.clone(), &folder)?;
+        anyhow::ensure!(cluaiz_agents::workspace::same_file(&folder, &store.project), "Automation project folder changed");
+        let id = crate::records::record_project_id(&store.scope_text())?;
+        anyhow::ensure!(stores.insert(id, store).is_none(), "Duplicate automation workspace");
+    }
+    let mut seen = BTreeSet::new();
+    for (key, org, body) in rows {
+        let (id, suffix) = key.split_once('/').context("Missing automation project")?;
+        let (scope, file) = suffix.split_once('/').context("Missing automation owner")?;
+        anyhow::ensure!(scope == owner && org == &owner, "Invalid automation owner");
+        let store = stores.get(id).context("Unknown automation project")?;
+        if kind == "automation" {
+            let (_, name) = Format::of_file(file).context("Invalid automation file")?;
+            anyhow::ensure!(valid_name(name) && !file.contains(['/', '\\', ':']) && seen.insert((id, name)), "Invalid or duplicate automation");
+            let existing = definitions(&store.project)?;
+            anyhow::ensure!(!existing.iter().any(|(n, f, _)| n == name && f != file), "Conflicting native automation format");
+            restore_file(&store.project, &store.dir().join(file), body)?;
+        } else {
+            let (name, state) = file.split_once('/').context("Missing automation state file")?;
+            anyhow::ensure!(valid_name(name) && STATE_FILES.contains(&state), "Invalid automation state path");
+            let _: serde_json::Map<String, serde_json::Value> = serde_json::from_str(body)?;
+            let root = SessionRuns.root();
+            fs::create_dir_all(&root)?;
+            restore_file(&root, &SessionRuns.state_dir(&store.scope_text(), name).join(state), body)?;
+        }
+    }
+    Ok(true)
+}
