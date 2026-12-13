@@ -1002,7 +1002,7 @@
  },
  {
   "title": "storage.switchprimary",
-  "description": "Copies every session and record to another store, checks the counts, then makes it the default primary, as a task",
+  "description": "Copies sessions and supported records, checks each session history, then makes the destination the default primary, as a task",
   "kind": "docs",
   "path": "docs/api/cep/system/storage/storage.switch_primary.md",
   "metadata": true

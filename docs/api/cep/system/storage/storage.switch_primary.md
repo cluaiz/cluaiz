@@ -4,7 +4,7 @@ transport: "POST /v1/cep"
 category: "system"
 category_title: "System & Infrastructure"
 group: "storage"
-summary: "Copies every session and record to another store, checks the counts, then makes it the default primary, as a task"
+summary: "Copies sessions and supported records, checks each session history, then makes the destination the default primary, as a task"
 scope: "write"
 execution: "task"
 mcp: false
@@ -43,12 +43,12 @@ errors:
     when: "The store does not exist or keeps blobs only"
   - code: -32005
     type: "copy_incomplete"
-    when: "Some sessions did not copy; the primary did not change"
+    when: "A queue or copy check failed, or records could not copy. The primary did not change"
 ---
 
 # storage.switch_primary
 
-Makes another store the default primary, as a task: every chat of the current primary is copied and checked first; only when every chat copied is the rule changed. The old store keeps its data until the user removes it.
+Makes another store the default primary after flushing the source and destination queues and copying every chat and supported record. The old store keeps its data until the user removes it. Stop other writers while the task runs.
 
 ## Endpoint, execution and permissions
 
@@ -67,16 +67,18 @@ Send a Bearer token when API authentication is on. Authentication failures are H
 
 1. Check that the new default primary is a store that keeps sessions
 2. Start a task and return its id
-3. Send what waits for replicas, then copy every session from the old primary and check the counts
-4. Only when every session copied, make the store the default primary
+3. Flush the source and destination queues. Stop if either flush fails.
+4. For a switch to files, resolve local project folders and restore facts, automation definitions and run state. A missing handler or invalid record blocks the switch.
+5. Copy sessions, compare their full event histories, and copy the supported records.
+6. Save the new default primary.
 
 ```mermaid
 flowchart TD
     C["Client request"] --> A["Authentication, scope and typed params"]
     A --> P0["Check that the new default primary is a store that keeps sessions"]
     P0 --> P1["Start a task and return its id"]
-    P1 --> P2["Send what waits for replicas, then copy every session from the old …"]
-    P2 --> P3["Only when every session copied, make the store the default primary"]
+    P1 --> P2["Flush queues and check where the records can go"]
+    P2 --> P3["Copy and verify sessions and supported records, then save the new default primary"]
     P3 --> R["JSON-RPC result or error"]
 ```
 
@@ -128,7 +130,7 @@ The call returns a task at once. Poll `tasks.get` with its `task_id`; the finish
 | `-32602` / `invalid_params` (typed) | A required field is missing, a type is wrong or a field is unknown | Fix the request against the Parameters table |
 | `-32002` / `forbidden` | The caller is not the owner (`data.needs: "owner"`) | Call with the owner token |
 | `-32602` / `invalid_params` | The store does not exist or keeps blobs only | Fix the value named in the message; the same request fails again |
-| `-32005` / `copy_incomplete` | Some sessions did not copy; the primary did not change | Read the current state, then decide; do not retry in a loop |
+| `-32005` / `copy_incomplete` | A queue or copy check failed, or records could not copy. The primary did not change | Read the current state, then decide; do not retry in a loop |
 
 Match on `error.code` and `error.data.type`, not on the message text.
 

@@ -54,15 +54,17 @@ Users, organisations and activity lines are also copied to every database store 
 
 - With `session_ids`, only those chats are copied.
 - Without `session_ids`, every chat is copied, and then the records: users, organisations, organisation rules, activity, notes, agent definitions, projects and prompt overrides, and the rest of the record kinds between two databases. The result has `records.copied` with a count per kind.
-- Each chat is checked after the copy: both stores have the same event count and the same last event. Sending the same chats twice adds nothing.
+- Each chat is checked event by event. The destination must be an exact prefix of the source before copying. The whole histories must match after copying. Repeating a completed copy adds no events.
 
-`storage.switch_primary` does the same whole copy to a store, checks the counts, and then makes that store the default primary.
+`storage.switch_primary` flushes the source and destination queues, copies chats and supported records, and then changes the default primary. A failed flush or copy check leaves the default primary untouched.
 
 A common use is a new computer: add the team database as a store, then copy from it into `files`.
 
-### What a copy with `files` leaves out
+### Project records when copying with files
 
-Project memory, automations and automation runs are kept inside each project's own folder, such as `my-repo/.agents/automations/`. They travel with the project folder (for example with git). When one side of a copy is `files`, these three kinds are listed in `records.not_copied`. Between two databases they are copied like every other kind.
+A files-to-database copy includes project facts, Automation definitions and saved state for registered projects and the selected and default workspaces. Automation also uses folders it previously recorded in its settings. Records for a project already routed to a database stay with its primary. Automation copies native definitions and state in single-organisation homes. In a home with several organisations, those files share a path and the copy stops if it finds them. Named files stores copy their own record envelopes. Run history copies with the sessions. The working repositories and files produced by runs stay in their own folders.
+
+Link external folders locally before restoring their project records. A prompt from another organisation cannot share this home's prompt files and stops the copy. When copying back to files, the Engine restores public and private project facts separately. Automation restores definitions and session state. A full copy reports all 12 kinds and an empty records.not_copied list. A missing handler or invalid destination stops a primary switch. Earlier writes can remain on the destination.
 
 Stop other writers (chats, agents, automations) while a copy runs. If one kind fails, the kinds copied before it stay copied, and the task ends with `copy_incomplete` and the kind that failed. Run the copy again after fixing the cause.
 
@@ -76,6 +78,6 @@ Stop other writers (chats, agents, automations) while a copy runs. If one kind f
 | [`storage.unset_store`](../api/cep/system/storage/storage.unset_store.md) | Remove a store from the settings |
 | [`storage.set_rule`](../api/cep/system/storage/storage.set_rule.md) | Which stores keep chats, per default, project or chat |
 | [`storage.copy`](../api/cep/system/storage/storage.copy.md) | Copy chats and records between stores |
-| [`storage.switch_primary`](../api/cep/system/storage/storage.switch_primary.md) | Copy everything, then make a store the default primary |
+| [`storage.switch_primary`](../api/cep/system/storage/storage.switch_primary.md) | Copy chats and supported records, then make a store the default primary |
 | [`storage.sync_status`](../api/cep/system/storage/storage.sync_status.md) | What waits for each replica |
 | [`storage.sync_now`](../api/cep/system/storage/storage.sync_now.md) | Send what waits now |

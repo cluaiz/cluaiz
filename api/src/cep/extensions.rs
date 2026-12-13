@@ -49,6 +49,21 @@ pub trait Extension: Send + Sync {
         None
     }
 
+    /// Restore one owned kind. Return false when a different extension handles it.
+    fn restore_storage_rows(
+        &self, _kind: &str, _projects: &[cluaiz_agents::workspace::record_copy::CopyProject],
+        _rows: &[cluaiz_agents::memory::backends::copy_records::Row],
+    ) -> anyhow::Result<bool> { Ok(false) }
+
+    /// Export an owned record kind for an offline files-to-database copy.
+    fn native_storage_rows(
+        &self,
+        _kind: &str,
+        _projects: &[cluaiz_agents::workspace::record_copy::CopyProject],
+    ) -> anyhow::Result<Option<Vec<cluaiz_agents::memory::backends::copy_records::Row>>> {
+        Ok(None)
+    }
+
     /// Runs one of the extension's tools; `None` when `name` is not one of them
     fn call_tool(
         &self,

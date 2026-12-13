@@ -11638,7 +11638,7 @@
           "data": {
             "type": "copy_incomplete"
           },
-          "message": "Some sessions did not copy; the primary did not change"
+          "message": "A queue or copy check failed, or records could not copy. The primary did not change"
         }
       ],
       "examples": [
@@ -11679,7 +11679,7 @@
           "title": "AnyValue"
         }
       },
-      "summary": "Copies every session and record to another store, checks the counts, then makes it the default primary, as a task",
+      "summary": "Copies sessions and supported records, checks each session history, then makes the destination the default primary, as a task",
       "x-cep": {
         "destructive": false,
         "execution": "task",

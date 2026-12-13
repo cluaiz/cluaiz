@@ -117,7 +117,18 @@ fn unmask(new: &mut StoreSpec, old: Option<&StoreSpec>) {
     }
 }
 
-/// Copies sessions and checks each one: same event count and last seq in both stores
+fn copy_checked(from: &dyn EventStore, to: &dyn EventStore, session: &str) -> anyhow::Result<usize> {
+    let source = from.read(session)?;
+    let target = to.read(session)?;
+    anyhow::ensure!(source.skipped_lines == 0 && target.skipped_lines == 0, "Session log contains unreadable events");
+    anyhow::ensure!(source.events.starts_with(&target.events), "Target session has a different event history");
+    let added = copy_session(from, to, session)?;
+    let copied = to.read(session)?;
+    anyhow::ensure!(copied.skipped_lines == 0 && source.events == copied.events, "After the copy the stores have different event histories");
+    Ok(added)
+}
+
+/// Copies sessions and checks every event in each copy
 fn copy_all(from: &Arc<dyn EventStore>, to: &Arc<dyn EventStore>, sessions: Vec<String>, task: &cluaiz_cep::TaskHandle) -> Result<Value, CepError> {
     let total = sessions.len();
     let (mut copied, mut events, mut failed) = (0, 0usize, Vec::new());
@@ -125,11 +136,7 @@ fn copy_all(from: &Arc<dyn EventStore>, to: &Arc<dyn EventStore>, sessions: Vec<
         if task.is_cancelled() {
             return Err(CepError::cancelled());
         }
-        let result = copy_session(&**from, &**to, session).and_then(|added| {
-            let (a, b) = (from.read(session)?.events, to.read(session)?.events);
-            anyhow::ensure!(a.len() == b.len() && a.last().map(|e| e.seq) == b.last().map(|e| e.seq), "after the copy the stores differ: {} and {} events", a.len(), b.len());
-            Ok(added)
-        });
+        let result = copy_checked(&**from, &**to, session);
         match result {
             Ok(added) => {
                 copied += 1;
@@ -142,8 +149,18 @@ fn copy_all(from: &Arc<dyn EventStore>, to: &Arc<dyn EventStore>, sessions: Vec<
     Ok(json!({ "sessions": total, "checked": copied, "events_added": events, "failed": failed }))
 }
 
-fn copy_records(from: &str, to: &str) -> Result<Value, CepError> {
-    cluaiz_agents::memory::backends::copy_records::copy_records(from, to)
+fn copy_records(from: &str, to: &str, current: &std::path::Path) -> Result<Value, CepError> {
+    cluaiz_agents::memory::backends::copy_records::copy_with_extensions(from, to, Some(current), |kind, projects| {
+        for extension in crate::cep::extensions::installed() {
+            if let Some(rows) = extension.native_storage_rows(kind, projects)? { return Ok(Some(rows)); }
+        }
+        Ok(None)
+    }, |kind, projects, rows| {
+        for extension in crate::cep::extensions::installed() {
+            if extension.restore_storage_rows(kind, projects, rows)? { return Ok(true); }
+        }
+        Ok(false)
+    })
         .map_err(|e| CepError::conflict("copy_incomplete", format!("Records did not copy from '{from}' to '{to}': {e:#}")))
 }
 
@@ -287,7 +304,8 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                 .owner_only()
                 .error(-32010, "session_store_unavailable", "A store could not be reached")
                 .example(json!({ "from": "team-pg", "to": "files" }), json!({ "task": { "task_id": "t_5f0c…", "status": "working" } })),
-            |_: CallCtx, call: Call, p: Copy| async move {
+            |ctx: CallCtx, call: Call, p: Copy| async move {
+                let current = ctx.state.current_workspace_dir.read().await.clone();
                 call.start_task(move |task| async move {
                     tokio::task::spawn_blocking(move || {
                         let (from, to) = (open(&p.from)?, open(&p.to)?);
@@ -295,7 +313,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                         let sessions = sessions_of(&from, p.session_ids)?;
                         let mut report = copy_all(&from, &to, sessions, &task)?;
                         // A whole-store copy also moves notes, agents, projects and the other records
-                        if whole { report["records"] = copy_records(&p.from, &p.to)?; }
+                        if whole { report["records"] = copy_records(&p.from, &p.to, &current)?; }
                         Ok(report)
                     })
                     .await
@@ -305,29 +323,37 @@ pub fn register(registry: &mut Registry<CallCtx>) {
         )
         .add(
             "storage.switch_primary",
-            Meta::new(Scope::Write, "Copies every session and record to another store, checks the counts, then makes it the default primary, as a task")
+            Meta::new(Scope::Write, "Copies sessions and supported records, checks each session history, then makes the destination the default primary, as a task")
                 .task()
                 .owner_only()
                 .error(-32602, "invalid_params", "The store does not exist or keeps blobs only")
-                .error(-32005, "copy_incomplete", "Some sessions did not copy; the primary did not change")
+                .error(-32005, "copy_incomplete", "A queue or copy check failed, or records could not copy. The primary did not change")
                 .example(json!({ "to": "local-db" }), json!({ "task": { "task_id": "t_5f0c…", "status": "working" } })),
-            |_: CallCtx, call: Call, p: Switch| async move {
+            |ctx: CallCtx, call: Call, p: Switch| async move {
+                let current = ctx.state.current_workspace_dir.read().await.clone();
                 let config = StorageConfig::load().map_err(config_error)?;
                 let mut next = config.clone();
                 let old = config.default.primary.clone().unwrap_or_else(|| FILES.to_string());
                 next.default.primary = Some(p.to.clone());
                 next.default.replicas.retain(|r| r != &p.to);
                 next.check().map_err(config_error)?;
+                let from_files = old == FILES;
+                let to_files = p.to == FILES;
                 call.start_task(move |task| async move {
                     tokio::task::spawn_blocking(move || {
-                        config::sync_now();
+                        config::flush_outbox(&old).map_err(|e| CepError::conflict("copy_incomplete", format!("The source queue could not be sent; the primary stays '{old}': {e:#}")))?;
+                        config::flush_outbox(&p.to).map_err(|e| CepError::conflict("copy_incomplete", format!("The target queue could not be sent; the primary stays '{old}': {e:#}")))?;
                         let (from, to) = (open(&old)?, open(&p.to)?);
                         let sessions = sessions_of(&from, None)?;
                         let mut report = copy_all(&from, &to, sessions, &task)?;
                         if report["failed"].as_array().is_some_and(|f| !f.is_empty()) {
                             return Err(CepError::conflict("copy_incomplete", format!("Some sessions did not copy; the primary stays '{old}': {}", report["failed"])));
                         }
-                        report["records"] = copy_records(&old, &p.to)?;
+                        report["records"] = copy_records(&old, &p.to, &current)?;
+                        if (from_files || to_files) && report["records"]["not_copied"].as_array().is_some_and(|kinds| !kinds.is_empty()) {
+                            return Err(CepError::conflict("copy_incomplete", format!("Some native record kinds were not copied; the primary stays '{old}': {}", report["records"]["not_copied"])));
+                        }
+                        if task.is_cancelled() { return Err(CepError::cancelled()); }
                         // The old store is kept until the user removes it
                         next.save().map_err(config_error)?;
                         Ok(json!({ "from": old, "to": p.to, "copy": report, "switched": true }))
@@ -353,4 +379,28 @@ fn test_spec(name: &str, spec: &StoreSpec) -> Result<(), CepError> {
     let store = config::open_store(name, spec).map_err(fail)?;
     store.last_seq("cluaiz-store-check").map_err(fail)?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use cluaiz_agents::memory::{JsonlStore, NewEvent};
+
+    #[test]
+    fn test_copy_refuses_divergent_session_even_at_the_same_length() -> anyhow::Result<()> {
+        let home = tempfile::tempdir()?;
+        let from = JsonlStore::new(home.path().join("source"));
+        let to = JsonlStore::new(home.path().join("target"));
+        let event = |text| NewEvent::new("message", json!({"role": "user", "text": text}));
+        from.append("chat", vec![event("first"), event("source second")])?;
+        assert_eq!(copy_checked(&from, &to, "chat")?, 2);
+        assert_eq!(copy_checked(&from, &to, "chat")?, 0);
+
+        from.append("chat", vec![event("source third")])?;
+        to.append("chat", vec![event("target third")])?;
+        let before = to.read("chat")?.events;
+        assert!(copy_checked(&from, &to, "chat").is_err());
+        assert_eq!(to.read("chat")?.events, before);
+        Ok(())
+    }
 }
