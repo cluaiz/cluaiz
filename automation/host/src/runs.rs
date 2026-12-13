@@ -66,18 +66,28 @@ fn ensure_automation(project: &str, automation: &str) -> std::io::Result<(Sessio
 /// The project folders automations were saved in (`project` of each automation's settings)
 pub fn projects() -> std::io::Result<Vec<String>> {
     let mut out: Vec<String> = cluaiz_agents::workspace::projects::Projects::shared().list().map_err(other)?.into_iter().map(|found| found.work_dir.to_string_lossy().into_owned()).collect();
+    for project in native_project_paths(false) {
+        if !out.contains(&project) { out.push(project); }
+    }
+    Ok(out)
+}
+
+/// Project paths retained in native settings, including unregistered workspaces.
+pub(crate) fn native_project_paths(require_path_scope: bool) -> Vec<String> {
+    let mut out = Vec::new();
     for entry in std::fs::read_dir(sessions_root()).into_iter().flatten().flatten() {
         if !entry.file_name().to_string_lossy().starts_with("auto_") {
             continue;
         }
         let settings: Option<Value> = std::fs::read(entry.path().join("state").join("settings.json")).ok().and_then(|b| serde_json::from_slice(&b).ok());
         if let Some(project) = settings.as_ref().and_then(|s| s["project"].as_str()) {
+            if require_path_scope && !entry.file_name().to_string_lossy().starts_with(&format!("auto_{}_", project_key(project))) { continue; }
             if !out.iter().any(|p| p == project) {
                 out.push(project.to_string());
             }
         }
     }
-    Ok(out)
+    out
 }
 
 /// Removes an automation's session: what it kept between runs, and the runs still inside it

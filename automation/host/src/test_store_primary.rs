@@ -49,7 +49,7 @@ fn automation_files_and_settings_across_homes() -> Result<()> {
     let url = |file: &str| {
         format!(
             "sqlite:{}",
-            root.join(file).to_string_lossy().replace('\\', "/")
+            root.join(if phase.as_deref() == Some("native") { format!("native-{file}") } else { file.to_owned() }).to_string_lossy().replace('\\', "/")
         )
     };
     let mut settings: StorageConfig = serde_json::from_value(
@@ -348,6 +348,30 @@ let mut record: RunRecord = serde_json::from_value(json!({"run_id":"run_shared",
             assert_eq!(kept.project, renamed.work_dir.to_string_lossy());
             assert_eq!(kept.folder.as_deref().map(std::path::Path::new), Some(renamed.work_dir.join(".agents").join("automations").as_path()));
             assert_eq!(kept.key(), record.key());
+
+            let unregistered = root.join("old-workspace");
+            std::fs::create_dir_all(&unregistered)?;
+            let old_store = Store::new(store.paths.clone(), &unregistered)?;
+            old_store.save("news", Format::Yaml, original)?;
+            old_store.set_settings("news", &json!({"enabled":false,"project":old_store.project_text()}))?;
+            let report = cluaiz_agents::memory::backends::copy_records::copy_records_for_workspace(
+                "files", "db", Some(&unregistered.canonicalize()?), crate::record_copy::rows,
+            )?;
+            assert_eq!(report["copied"]["automation"], 2);
+            assert_eq!(report["copied"]["automation_run"], 2);
+            assert_eq!(report["not_copied"], json!([]));
+            let db = config::named_store("db")?;
+            let key = format!("{}/org_u_owner/news.json", found.project.id);
+            let copied: Value = serde_json::from_str(&db.record("automation", &key)?.context("copied automation")?)?;
+            assert_eq!(copied["body"], changed);
+            let key = format!("{}/org_u_owner/news/settings.json", found.project.id);
+            let copied: Value = serde_json::from_str(&db.record("automation_run", &key)?.context("copied settings")?)?;
+            let saved: Value = serde_json::from_str(copied["body"].as_str().context("settings body")?)?;
+            assert_eq!(saved["enabled"], true);
+            let id = crate::records::record_project_id(&old_store.scope_text())?;
+            let key = format!("{id}/org_u_owner/news.yaml");
+            let copied: Value = serde_json::from_str(&db.record("automation", &key)?.context("unregistered automation")?)?;
+            assert_eq!(copied["body"], original);
             projects.remove(&found.project.id)?;
             assert!(runs.list()?.iter().any(|item| item.run_id == record.run_id));
         }

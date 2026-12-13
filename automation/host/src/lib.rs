@@ -7,6 +7,7 @@ mod engine;
 mod methods;
 mod reach;
 mod records;
+mod record_copy;
 mod runs;
 mod service;
 mod tools;
@@ -35,6 +36,12 @@ impl Extension for Automation {
 
     fn routes(&self) -> Option<axum::Router<Arc<AppState>>> {
         Some(webhook::routes())
+    }
+
+    fn native_storage_rows(
+        &self, kind: &str, projects: &[cluaiz_agents::workspace::record_copy::CopyProject],
+    ) -> anyhow::Result<Option<Vec<cluaiz_agents::memory::backends::copy_records::Row>>> {
+        record_copy::rows(kind, projects)
     }
 
     fn tools(&self, state: Arc<AppState>) -> Option<ToolList> {

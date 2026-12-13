@@ -2,12 +2,18 @@
 use cluaiz_agents::{memory::{backends::records, directory}, workspace};
 use std::io::{Error, Result};
 
+pub(super) fn record_project_id(project: &str) -> Result<String> {
+    if std::path::Path::new(project).is_absolute() {
+        workspace::project_id(std::path::Path::new(project)).map_err(Error::other)
+    } else {
+        if project.is_empty() || project.contains(['/', '\\', ':']) || project.chars().any(char::is_control) || matches!(project, "." | "..") { return Err(Error::other("Invalid project id")); }
+        Ok(project.to_string())
+    }
+}
+
 fn scope(project: &str, kind: &str) -> Result<(String, String)> {
     if !matches!(kind, "automation" | "automation_run") { return Err(Error::other("Invalid automation record kind")); }
-    let id = if std::path::Path::new(project).is_absolute() { workspace::project_id(std::path::Path::new(project)).map_err(Error::other)? } else {
-        if project.is_empty() || project.contains(['/', '\\', ':']) || project.chars().any(char::is_control) || matches!(project, "." | "..") { return Err(Error::other("Invalid project id")); }
-        project.to_string()
-    };
+    let id = record_project_id(project)?;
     let org = directory::working_org(directory::LOCAL_USER).map_err(Error::other)?;
     Ok((format!("{id}/{org}/"), org))
 }

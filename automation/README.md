@@ -33,6 +33,12 @@ a separate layer, not part of the Engine and not part of the API. The user docs 
 Creating an automation session reads the owner's working organisation from the
 configured directory primary. A directory error is returned to the run caller.
 
+For an offline files-to-database copy, the Automation extension exports native definitions and
+saved state for registered and open projects and folders already recorded in its settings. It uses
+the same project and organisation keys as live Automation. Native definition and state paths are
+shared across organisations, so a copy that finds those files in a multi-organisation home stops.
+Run headers and events are sessions.
+
 The existing `RunStore` also exposes project record list/put/delete hooks. Its
 standalone folder implementation selects native files; `SessionRuns` forwards
 `automation` and `automation_run` through the Engine's existing record primary,
@@ -168,7 +174,7 @@ full release memory passed86,0 failed,1 existing ignored (4.85s). Exact commands
 | `service.rs` | Runs as CEP tasks, `concurrency`, runs that go on after a restart |
 | `engine.rs` | The `StepHost`: CEP calls as the automation's principal, `ask` through the chat pipeline, questions to the owner as approvals |
 | `catalog.rs` | What is installed and callable, read through `tools.list`, `models.list` and the method registry; the nodes of `automations.nodes` |
-| `methods/` | `automations.schema`, `validate`, `save`, `get`, `list`, `remove`, `enable`, `disable`, `run`, `rerun_from`, `runs`, `run_get`, `nodes`, `explain`, `draft`, `fix` |
+| `methods/` | `automations.schema`, `validate`, `save`, `get`, `list`, `delete`, `enable`, `disable`, `run`, `rerun_from`, `runs`, `run_get`, `nodes`, `explain`, `draft`, `fix` |
 | `methods/common.rs` | What the methods share: scopes (project / user), reading an automation from params, summaries, typed errors, the owner's confirmation of permissions |
 | `methods/switch.rs` | `automations.enable` / `automations.disable`: an automation's triggers on or off; a disabled automation can still be run by hand |
 | `methods/drafting.rs` | `automations.draft` / `automations.fix` as CEP tasks: a model writes or corrects an automation (`Talk` keeps the conversation, with an answer schema when the model takes one), Automation checks it and gives the problems back, up to `rounds` correction rounds (default 3, at most 5); nothing is saved |
