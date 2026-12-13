@@ -1,0 +1,7 @@
+﻿2026-12-13T06:32:49.026872Z  INFO 🛠️ Initializing Tools Engine (Registry & Governance)...
+2026-12-13T06:32:49.045522Z  INFO ⚡ NVIDIA GPU hardware acceleration verified.
+2026-12-13T06:32:49.322928Z  INFO NVIDIA CUDA + cuDNN 9 runtime libraries not installed yet; ONNX models run without CUDA until they are (run `cluaiz calibrate` to install them now)
+Starting the Cluaiz API server on http://localhost:8011 ...
+2026-12-13T06:32:49.323551Z  INFO 🔒 [Auth] Initialized local session secret at /home/<user>/r134/home/session.token
+2026-12-13T06:32:49.623673Z  INFO 🧩 [Llama-Engine] Backends loaded; GPU offload available
+2026-12-13T06:32:49.634627Z  INFO 🌐 Cluaiz API Server running on http://127.0.0.1:8011

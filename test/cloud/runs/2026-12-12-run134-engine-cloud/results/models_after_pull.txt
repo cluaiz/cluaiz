@@ -1,0 +1,8 @@
+﻿total 28
+drwxrwxr-x 7 <user> <user> 4096 Dec 13 06:32 .
+drwxrwxr-x 4 <user> <user> 4096 Dec 13 06:32 ..
+drwxrwxr-x 2 <user> <user> 4096 Dec 13 06:32 qwen3-0.6b-gguf-Q4_K_M
+drwxrwxr-x 2 <user> <user> 4096 Dec 13 06:32 qwen3-1.7b-gguf-Q4_K_M
+drwxrwxr-x 2 <user> <user> 4096 Dec 13 06:32 qwen3.5-0.8b-gguf-Q4_K_M
+drwxrwxr-x 2 <user> <user> 4096 Dec 13 06:32 qwen3.5-2b-mtp-gguf-Q4_K_M
+drwxrwxr-x 2 <user> <user> 4096 Dec 13 06:32 qwen4-35b-a3b-gguf-UD-IQ2_XXS

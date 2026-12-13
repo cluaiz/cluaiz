@@ -1,0 +1,7 @@
+ID                               CATEGORY    FORMAT        SIZE
+qwen3-0.6b-gguf-Q4_K_M           chat        gguf       0.40 GB
+qwen3-1.7b-gguf-Q4_K_M           chat        gguf       1.11 GB
+qwen3.5-0.8b-gguf-Q4_K_M         chat        gguf       0.74 GB
+qwen3.5-2b-mtp-gguf-Q4_K_M       chat        gguf       2.00 GB
+qwen4-35b-a3b-gguf-UD-IQ2_XXS    chat        gguf      23.40 GB
+bge-small-en-v1.5-gguf-Q4_K_M    embedding   gguf       0.02 GB

@@ -1,0 +1,14 @@
+﻿== MACHINE_INFO 11:03:52
+== SYNC_SOURCE 11:03:52
+HEAD is now at 22191db2 docs(media): scanned PDFs read by a vision model, PDFium downloaded on first use, no OCR pack
+From /home/<user>/r135/inc135_l4b.bundle
+ * [new ref]           HEAD       -> r135-base
+Fetching submodule engine/llama/llama.cpp
+From https://github.com/cluaiz/llama.cpp
+   96b0cfb2d..066fed9d2  cluaiz-main -> origin/cluaiz-main
+Previous HEAD position was 22191db2 docs(media): scanned PDFs read by a vision model, PDFium downloaded on first use, no OCR pack
+Switched to branch 'r135-base'
+== BUILD_CUDA 11:03:59
+BUILD_EXIT=101
+== CATALOGUE_CHECK 11:36:47
+== PART2_PREP_DONE 11:36:51

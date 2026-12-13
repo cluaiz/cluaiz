@@ -1,0 +1,31 @@
+﻿Traceback (most recent call last):
+  File "/home/<user>/r104/src/test/engine_regression/granite_tool_history_probe.py", line 135, in <module>
+    raise SystemExit(main())
+                     ~~~~^^
+  File "/home/<user>/r104/src/test/engine_regression/granite_tool_history_probe.py", line 91, in main
+    chat(args.first, [{"role": "user", "content": FACT}], session_id=session, history="engine")
+    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/<user>/r104/src/test/engine_regression/granite_tool_history_probe.py", line 83, in chat
+    return post("/v1/chat/completions", {
+        "model": model, "temperature": 0, "max_tokens": 200, "stream": False,
+        "messages": messages, **options,
+    })
+  File "/home/<user>/r104/src/test/engine_regression/granite_tool_history_probe.py", line 73, in post
+    with urllib.request.urlopen(request, timeout=600) as response:
+         ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.13/urllib/request.py", line 189, in urlopen
+    return opener.open(url, data, timeout)
+           ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.13/urllib/request.py", line 495, in open
+    response = meth(req, response)
+  File "/usr/lib/python3.13/urllib/request.py", line 604, in http_response
+    response = self.parent.error(
+        'http', request, response, code, msg, hdrs)
+  File "/usr/lib/python3.13/urllib/request.py", line 533, in error
+    return self._call_chain(*args)
+           ~~~~~~~~~~~~~~~~^^^^^^^
+  File "/usr/lib/python3.13/urllib/request.py", line 466, in _call_chain
+    result = func(*args)
+  File "/usr/lib/python3.13/urllib/request.py", line 613, in http_error_default
+    raise HTTPError(req.full_url, code, msg, hdrs, fp)
+urllib.error.HTTPError: HTTP Error 400: Bad Request

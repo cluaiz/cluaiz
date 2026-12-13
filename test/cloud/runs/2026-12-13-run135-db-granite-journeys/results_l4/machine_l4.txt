@@ -1,0 +1,8 @@
+﻿Linux cluaiz-l4b.us-central1-a.c.<project>.internal 7.0.0-1018-gcp #20~24.04.1-Ubuntu SMP PREEMPT Fri Nov 13 17:31:51 UTC 2026 x86_64 x86_64 x86_64 GNU/Linux
+8
+               total        used        free      shared  buff/cache   available
+Mem:            31Gi       827Mi        30Gi       1.0Mi       590Mi        30Gi
+Swap:             0B          0B          0B
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/root        96G   79G   18G  82% /
+NVIDIA L4, 23034 MiB, 580.178.04

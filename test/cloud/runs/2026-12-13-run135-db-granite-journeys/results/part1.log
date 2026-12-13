@@ -1,0 +1,24 @@
+﻿== MACHINE_INFO 08:51:50
+== SYNC_SOURCE 08:51:50
+HEAD is now at e063491b test(teams): run 108, backup and restore, usage, viewer, OpenID Connect and two Engines on Postgres through running Engines
+Removing test/cloud/runs/2026-12-06-run109-tool-parse/scripts/compare.py
+Removing test/cloud/runs/2026-12-06-run109-tool-parse/scripts/golden.py
+Removing test/cloud/runs/2026-12-06-run109-tool-parse/scripts/golden_server.py
+Removing test/cloud/runs/2026-12-06-run109-tool-parse/scripts/run109_vm.sh
+Removing test/cloud/runs/2026-12-06-run109-tool-parse/scripts/tools.py
+From /home/<user>/r135/inc135.bundle
+ * [new ref]           HEAD       -> r135-base
+Previous HEAD position was e063491b test(teams): run 108, backup and restore, usage, viewer, OpenID Connect and two Engines on Postgres through running Engines
+Switched to branch 'r135-base'
+== INSTALL_DOCKER_BWRAP 08:51:58
+== START_DBS 08:52:36
+DBS_READY 08:59:26
+FEAT_FLAG=--no-default-features
+== BUILD 08:59:26
+BUILD_EXIT=0
+== CRATE_TESTS_WITH_DBS 09:17:29
+--- cluaiz-agents 09:17:29 ---
+--- cluaiz-api 09:24:51 ---
+--- cluaiz-automation-host 10:17:21 ---
+== SANDBOX_IGNORED_TESTS 10:22:29
+== PART1_DONE 10:22:29

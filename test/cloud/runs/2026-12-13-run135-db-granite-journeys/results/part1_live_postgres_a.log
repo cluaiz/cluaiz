@@ -1,0 +1,13 @@
+﻿2026-12-13T10:48:35.613811Z  INFO 🛠️ Initializing Tools Engine (Registry & Governance)...
+Starting the Cluaiz API server on http://localhost:8011 ...
+2026-12-13T10:48:35.615087Z  INFO 🔒 [Auth] Initialized local session secret at /home/<user>/r135/home_live_db/session.token
+2026-12-13T10:48:35.625183Z  INFO 🧩 [Llama-Engine] Backends loaded; GPU offload not available, models run on the CPU
+2026-12-13T10:48:35.635375Z  INFO 🌐 Cluaiz API Server running on http://0.0.0.0:8011
+2026-12-13T10:48:36.162965Z  INFO policy "cluaiz_org" for relation "cluaiz_sessions" does not exist, skipping
+2026-12-13T10:48:36.165010Z  INFO policy "cluaiz_org" for relation "cluaiz_records" does not exist, skipping
+2026-12-13T10:48:36.165928Z  INFO policy "cluaiz_org" for relation "cluaiz_events" does not exist, skipping
+2026-12-13T10:48:36.202090Z  INFO relation "cluaiz_events" already exists, skipping
+2026-12-13T10:48:36.202571Z  INFO relation "cluaiz_sessions" already exists, skipping
+2026-12-13T10:48:36.203001Z  INFO relation "cluaiz_blobs" already exists, skipping
+2026-12-13T10:48:36.203414Z  INFO relation "cluaiz_records" already exists, skipping
+2026-12-13T10:48:36.209687Z  INFO relation "cluaiz_events_id" already exists, skipping

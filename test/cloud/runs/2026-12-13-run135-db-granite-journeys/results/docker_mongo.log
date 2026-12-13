@@ -1,0 +1,34 @@
+Unable to find image 'mongo:8.0' locally
+8.0: Pulling from library/mongo
+245c91b0e5fd: Pulling fs layer
+f9ad80e303bd: Pulling fs layer
+71a452601b72: Pulling fs layer
+c2a67c920a3a: Pulling fs layer
+c8292dc5b5ef: Pulling fs layer
+1628bc5361be: Pulling fs layer
+166cbb360394: Pulling fs layer
+ff38ea039887: Pulling fs layer
+ff38ea039887: Download complete
+1628bc5361be: Download complete
+f9ad80e303bd: Download complete
+c8292dc5b5ef: Download complete
+c2a67c920a3a: Download complete
+166cbb360394: Download complete
+0e290868576b: Download complete
+82baf12f1dd6: Download complete
+245c91b0e5fd: Download complete
+c2a67c920a3a: Pull complete
+245c91b0e5fd: Pull complete
+166cbb360394: Pull complete
+ff38ea039887: Pull complete
+f9ad80e303bd: Pull complete
+c8292dc5b5ef: Pull complete
+71a452601b72: Download complete
+1628bc5361be: Pull complete
+71a452601b72: Pull complete
+Digest: sha256:a41c17abd625b1417858c7c316906cf295f219a8d2fa19340b96be04b3233908
+Status: Downloaded newer image for mongo:8.0
+f113eccb5dd3559468bbfdd63e678bc9b773424c7510026859f79a81372a6971
+docker: Error response from daemon: failed to set up container networking: driver failed programming external connectivity on endpoint cluaiz-mongo (e4eeb387ad624a522fceaa738adb130cb4c0c5e86a3e63221e1409beb9de805b): failed to bind host port 0.0.0.0:27017/tcp: address already in use
+
+Run 'docker run --help' for more information

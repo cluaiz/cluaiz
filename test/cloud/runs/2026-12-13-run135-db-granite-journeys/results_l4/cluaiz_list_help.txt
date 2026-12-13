@@ -1,0 +1,7 @@
+List installed models
+
+Usage: cluaiz list [OPTIONS]
+
+Options:
+  -v, --verbose...  Engine logs on stderr: -v info (with the full plan), -vv debug. The log file always has them. `cluaiz -v` alone prints the version
+  -h, --help        Print help

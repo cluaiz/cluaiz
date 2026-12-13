@@ -1,0 +1,659 @@
+﻿=== cluaiz-agents :: linked_project_facts_copy_with_their_native_location ===
+    Finished `release` profile [optimized] target(s) in 0.35s
+     Running unittests src/lib.rs (target/release/build/cluaiz-agents/bdc9b3689370496f/out/cluaiz_agents-bdc9b3689370496f)
+
+running 1 test
+test memory::backends::copy_records::tests::linked_project_facts_copy_with_their_native_location ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 294 filtered out; finished in 0.02s
+
+     Running tests/mcp_http.rs (target/release/build/cluaiz-agents/6e48bf61163bd330/out/mcp_http-6e48bf61163bd330)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 11 filtered out; finished in 0.00s
+
+     Running tests/mcp_reference_server.rs (target/release/build/cluaiz-agents/fcceda7b7d6ce8aa/out/mcp_reference_server-fcceda7b7d6ce8aa)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests/os_sandbox_real.rs (target/release/build/cluaiz-agents/a8fd560b1aa0ef8f/out/os_sandbox_real-a8fd560b1aa0ef8f)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+
+   Doc-tests cluaiz_agents
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+EXIT_linked_project_facts_copy_with_their_native_location=0
+=== cluaiz-agents :: whole_store_copy_moves_native_notes_to_databases_and_back ===
+    Finished `release` profile [optimized] target(s) in 0.34s
+     Running unittests src/lib.rs (target/release/build/cluaiz-agents/bdc9b3689370496f/out/cluaiz_agents-bdc9b3689370496f)
+
+running 1 test
+test memory::backends::copy_records::tests::whole_store_copy_moves_native_notes_to_databases_and_back ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 294 filtered out; finished in 0.02s
+
+     Running tests/mcp_http.rs (target/release/build/cluaiz-agents/6e48bf61163bd330/out/mcp_http-6e48bf61163bd330)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 11 filtered out; finished in 0.00s
+
+     Running tests/mcp_reference_server.rs (target/release/build/cluaiz-agents/fcceda7b7d6ce8aa/out/mcp_reference_server-fcceda7b7d6ce8aa)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests/os_sandbox_real.rs (target/release/build/cluaiz-agents/a8fd560b1aa0ef8f/out/os_sandbox_real-a8fd560b1aa0ef8f)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+
+   Doc-tests cluaiz_agents
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+EXIT_whole_store_copy_moves_native_notes_to_databases_and_back=0
+=== cluaiz-agents :: test_flush_reports_a_pending_session_without_an_id ===
+    Finished `release` profile [optimized] target(s) in 0.33s
+     Running unittests src/lib.rs (target/release/build/cluaiz-agents/bdc9b3689370496f/out/cluaiz_agents-bdc9b3689370496f)
+
+running 1 test
+test memory::backends::outbox::tests::test_flush_reports_a_pending_session_without_an_id ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 294 filtered out; finished in 0.00s
+
+     Running tests/mcp_http.rs (target/release/build/cluaiz-agents/6e48bf61163bd330/out/mcp_http-6e48bf61163bd330)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 11 filtered out; finished in 0.00s
+
+     Running tests/mcp_reference_server.rs (target/release/build/cluaiz-agents/fcceda7b7d6ce8aa/out/mcp_reference_server-fcceda7b7d6ce8aa)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests/os_sandbox_real.rs (target/release/build/cluaiz-agents/a8fd560b1aa0ef8f/out/os_sandbox_real-a8fd560b1aa0ef8f)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+
+   Doc-tests cluaiz_agents
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+EXIT_test_flush_reports_a_pending_session_without_an_id=0
+=== cluaiz-agents :: test_copy_refuses_divergent_session_even_at_the_same_length ===
+    Finished `release` profile [optimized] target(s) in 0.33s
+     Running unittests src/lib.rs (target/release/build/cluaiz-agents/bdc9b3689370496f/out/cluaiz_agents-bdc9b3689370496f)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 295 filtered out; finished in 0.00s
+
+     Running tests/mcp_http.rs (target/release/build/cluaiz-agents/6e48bf61163bd330/out/mcp_http-6e48bf61163bd330)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 11 filtered out; finished in 0.00s
+
+     Running tests/mcp_reference_server.rs (target/release/build/cluaiz-agents/fcceda7b7d6ce8aa/out/mcp_reference_server-fcceda7b7d6ce8aa)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests/os_sandbox_real.rs (target/release/build/cluaiz-agents/a8fd560b1aa0ef8f/out/os_sandbox_real-a8fd560b1aa0ef8f)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+
+   Doc-tests cluaiz_agents
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+EXIT_test_copy_refuses_divergent_session_even_at_the_same_length=0
+=== cluaiz-automation-host :: automation_files_and_settings_across_homes ===
+   Compiling ort-sys v2.0.0-rc.15
+warning: use of deprecated method `cc::Tool::env`: use `get_envs` instead
+   --> engine/llama/build.rs:398:26
+    |
+398 |     let inherited = msvc.env().iter().find(|(k, _)| k.eq_ignore_ascii_case("PATH")).map(|(_, v)| v.clone());
+    |                          ^^^
+    |
+    = note: `#[warn(deprecated)]` on by default
+
+warning: `llama-engine` (build script) generated 1 warning
+warning: llama-engine@0.2.0: 🔩 Found local cached llama.cpp at "/home/<user>/r104/src/engine/llama/llama.cpp"
+warning: llama-engine@0.2.0: In file included from /home/<user>/r104/src/engine/llama/llama.cpp/common/jinja/parser.h:4,
+warning: llama-engine@0.2.0:                  from /home/<user>/r104/src/engine/llama/llama.cpp/common/chat.h:7,
+warning: llama-engine@0.2.0:                  from src/ffi/chat_bridge.cpp:4:
+warning: llama-engine@0.2.0: /home/<user>/r104/src/engine/llama/llama.cpp/common/jinja/runtime.h:797:20: warning: 'std::string jinja::render_string_parts(const value_string&)' defined but not used [-Wunused-function]
+warning: llama-engine@0.2.0:   797 | static std::string render_string_parts(const value_string & parts) {
+warning: llama-engine@0.2.0:       |                    ^~~~~~~~~~~~~~~~~~~
+warning: llama-engine@0.2.0: In file included from /home/<user>/r104/src/engine/llama/llama.cpp/common/jinja/parser.h:3:
+warning: llama-engine@0.2.0: /home/<user>/r104/src/engine/llama/llama.cpp/common/jinja/lexer.h:49:20: warning: 'std::string jinja::type_to_string(token::type)' defined but not used [-Wunused-function]
+warning: llama-engine@0.2.0:    49 | static std::string type_to_string(token::type t) {
+warning: llama-engine@0.2.0:       |                    ^~~~~~~~~~~~~~
+warning: llama-engine@0.2.0: 🧿 [Llama-Engine] Industrial CMake Build Complete.
+   Compiling ort v2.0.0-rc.15
+   Compiling onnx-engine v0.2.0 (/home/<user>/r104/src/engine/onnx)
+   Compiling cluaiz-runtime v0.2.0 (/home/<user>/r104/src/engine/runtime)
+   Compiling cluaiz-api v0.2.0 (/home/<user>/r104/src/api)
+   Compiling cluaiz-automation-host v0.2.0 (/home/<user>/r104/src/automation/host)
+    Finished `release` profile [optimized] target(s) in 4m 08s
+     Running unittests src/lib.rs (target/release/build/cluaiz-automation-host/028bb9edd1526b83/out/cluaiz_automation_host-028bb9edd1526b83)
+
+running 1 test
+test records::store_tests::automation_files_and_settings_across_homes ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.11s
+
+   Doc-tests cluaiz_automation_host
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+EXIT_automation_files_and_settings_across_homes=0
+=== cluaiz-api :: test_tool_continuation_sends_only_the_remaining_explicit_budget ===
+   Compiling ort-sys v2.0.0-rc.15
+warning: use of deprecated method `cc::Tool::env`: use `get_envs` instead
+   --> engine/llama/build.rs:398:26
+    |
+398 |     let inherited = msvc.env().iter().find(|(k, _)| k.eq_ignore_ascii_case("PATH")).map(|(_, v)| v.clone());
+    |                          ^^^
+    |
+    = note: `#[warn(deprecated)]` on by default
+
+warning: `llama-engine` (build script) generated 1 warning
+warning: llama-engine@0.2.0: 🔩 Found local cached llama.cpp at "/home/<user>/r104/src/engine/llama/llama.cpp"
+warning: llama-engine@0.2.0: In file included from /home/<user>/r104/src/engine/llama/llama.cpp/common/jinja/parser.h:4,
+warning: llama-engine@0.2.0:                  from /home/<user>/r104/src/engine/llama/llama.cpp/common/chat.h:7,
+warning: llama-engine@0.2.0:                  from src/ffi/chat_bridge.cpp:4:
+warning: llama-engine@0.2.0: /home/<user>/r104/src/engine/llama/llama.cpp/common/jinja/runtime.h:797:20: warning: 'std::string jinja::render_string_parts(const value_string&)' defined but not used [-Wunused-function]
+warning: llama-engine@0.2.0:   797 | static std::string render_string_parts(const value_string & parts) {
+warning: llama-engine@0.2.0:       |                    ^~~~~~~~~~~~~~~~~~~
+warning: llama-engine@0.2.0: In file included from /home/<user>/r104/src/engine/llama/llama.cpp/common/jinja/parser.h:3:
+warning: llama-engine@0.2.0: /home/<user>/r104/src/engine/llama/llama.cpp/common/jinja/lexer.h:49:20: warning: 'std::string jinja::type_to_string(token::type)' defined but not used [-Wunused-function]
+warning: llama-engine@0.2.0:    49 | static std::string type_to_string(token::type t) {
+warning: llama-engine@0.2.0:       |                    ^~~~~~~~~~~~~~
+warning: llama-engine@0.2.0: 🧿 [Llama-Engine] Industrial CMake Build Complete.
+   Compiling ort v2.0.0-rc.15
+   Compiling onnx-engine v0.2.0 (/home/<user>/r104/src/engine/onnx)
+   Compiling cluaiz-runtime v0.2.0 (/home/<user>/r104/src/engine/runtime)
+   Compiling cluaiz-api v0.2.0 (/home/<user>/r104/src/api)
+warning: function `ingest` is never used
+  --> api/tests/support/mod.rs:33:14
+   |
+33 | pub async fn ingest(router: &Router, params: Value) -> Result<std::result::Result<Value, Value>> {
+   |              ^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `body`
+   --> api/tests/document_contract.rs:126:9
+    |
+126 |     let body = support::ingest(&router, json!({"source":"local.pdf"})).await?.map_err(|e| anyhow::anyhow!("{e}"))?.to_string();
+    |         ^^^^ help: if this is intentional, prefix it with an underscore: `_body`
+    |
+    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `body`
+   --> api/tests/document_contract.rs:133:9
+    |
+133 |     let body = support::ingest(&router, json!({"source":"local.pdf"})).await?.map_err(|e| anyhow::anyhow!("{e}"))?.to_string();
+    |         ^^^^ help: if this is intentional, prefix it with an underscore: `_body`
+
+warning: `cluaiz-api` (test "cep_system_contract") generated 1 warning
+warning: function `cep` is never used
+  --> api/tests/support/mod.rs:40:14
+   |
+40 | pub async fn cep(router: &Router, method: &str, params: Value) -> Result<std::result::Result<Value, Value>> {
+   |              ^^^
+
+warning: `cluaiz-api` (test "cep_tools_contract") generated 1 warning (1 duplicate)
+warning: `cluaiz-api` (test "cep_audio_contract") generated 1 warning (1 duplicate)
+warning: `cluaiz-api` (test "document_contract") generated 2 warnings (run `cargo fix --test "document_contract" -p cluaiz-api` to apply 2 suggestions)
+warning: function `cep` is never used
+  --> api/tests/support/mod.rs:40:14
+   |
+40 | pub async fn cep(router: &Router, method: &str, params: Value) -> Result<std::result::Result<Value, Value>> {
+   |              ^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `cluaiz-api` (test "cep_docs") generated 1 warning (1 duplicate)
+warning: `cluaiz-api` (test "processing_contract") generated 2 warnings (1 duplicate)
+warning: `cluaiz-api` (test "cep_exec_contract") generated 1 warning (1 duplicate)
+warning: `cluaiz-api` (test "ingest_http_contract") generated 2 warnings (2 duplicates)
+warning: `cluaiz-api` (test "reasoning_contract") generated 1 warning (1 duplicate)
+warning: `cluaiz-api` (test "cep_fs_contract") generated 1 warning (1 duplicate)
+warning: `cluaiz-api` (test "tts_hardening") generated 1 warning (1 duplicate)
+warning: `cluaiz-api` (test "cep_models_contract") generated 1 warning (1 duplicate)
+warning: `cluaiz-api` (test "ingest_models") generated 1 warning
+warning: `cluaiz-api` (test "video_contract") generated 1 warning (1 duplicate)
+warning: `cluaiz-api` (test "media_resource_contract") generated 2 warnings (2 duplicates)
+warning: `cluaiz-api` (test "media_contract") generated 1 warning (1 duplicate)
+warning: unused dependency `sysinfo`
+  --> api/Cargo.toml:37:1
+   |
+37 | sysinfo = "0.33"
+   | ^^^^^^^^^^^^^^^^
+   |
+   = note: `cargo::unused_dependencies` is set to `warn` by default
+help: consider removing the dependency on `sysinfo`
+warning: `cluaiz-api` (manifest) generated 1 warning
+    Finished `release` profile [optimized] target(s) in 45m 58s
+     Running unittests src/lib.rs (target/release/build/cluaiz-api/91146a930951300e/out/cluaiz_api-91146a930951300e)
+
+running 1 test
+test providers::chat::tests::test_tool_continuation_sends_only_the_remaining_explicit_budget ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 139 filtered out; finished in 0.00s
+
+     Running ../test/media_regression/artifact_acceptance.rs (target/release/build/cluaiz-api/d95762e67f566a79/out/artifact_acceptance-d95762e67f566a79)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.00s
+
+     Running tests/cep_audio_contract.rs (target/release/build/cluaiz-api/10b2af6b5bf8be63/out/cep_audio_contract-10b2af6b5bf8be63)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests/cep_contract.rs (target/release/build/cluaiz-api/ed7582462f6a9be2/out/cep_contract-ed7582462f6a9be2)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.00s
+
+     Running tests/cep_docs.rs (target/release/build/cluaiz-api/be7064c1ee2cb3e8/out/cep_docs-be7064c1ee2cb3e8)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests/cep_exec_contract.rs (target/release/build/cluaiz-api/77ed39ddd08366eb/out/cep_exec_contract-77ed39ddd08366eb)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+
+     Running tests/cep_fs_contract.rs (target/release/build/cluaiz-api/8fef81be887b112f/out/cep_fs_contract-8fef81be887b112f)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+
+     Running tests/cep_models_contract.rs (target/release/build/cluaiz-api/6bce87757b3f29d4/out/cep_models_contract-6bce87757b3f29d4)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests/cep_prompt_storage.rs (target/release/build/cluaiz-api/7e2e7cfcb104a5fb/out/cep_prompt_storage-7e2e7cfcb104a5fb)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests/cep_system_contract.rs (target/release/build/cluaiz-api/fb1d8a2f7374b1b0/out/cep_system_contract-fb1d8a2f7374b1b0)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.00s
+
+     Running tests/cep_tools_contract.rs (target/release/build/cluaiz-api/322b3f34d50b2573/out/cep_tools_contract-322b3f34d50b2573)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests/document_contract.rs (target/release/build/cluaiz-api/40757f90f1305914/out/document_contract-40757f90f1305914)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+
+     Running tests/embedding_contract.rs (target/release/build/cluaiz-api/abe34ab355a20e62/out/embedding_contract-abe34ab355a20e62)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+
+     Running tests/ingest_http_contract.rs (target/release/build/cluaiz-api/3d2bd0787a368f71/out/ingest_http_contract-3d2bd0787a368f71)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+
+     Running tests/ingest_models.rs (target/release/build/cluaiz-api/d7f9e804ebe7b9bd/out/ingest_models-d7f9e804ebe7b9bd)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests/media_contract.rs (target/release/build/cluaiz-api/88302861a09b6eeb/out/media_contract-88302861a09b6eeb)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.00s
+
+     Running tests/media_resource_contract.rs (target/release/build/cluaiz-api/7fec85cb00b8cd88/out/media_resource_contract-7fec85cb00b8cd88)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+
+     Running tests/mtp_contract.rs (target/release/build/cluaiz-api/148093a6361da7bc/out/mtp_contract-148093a6361da7bc)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests/native_contract.rs (target/release/build/cluaiz-api/ab4416ad4d947539/out/native_contract-ab4416ad4d947539)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.00s
+
+     Running tests/ollama_delete_contract.rs (target/release/build/cluaiz-api/27274c81a0fa3ea2/out/ollama_delete_contract-27274c81a0fa3ea2)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests/processing_contract.rs (target/release/build/cluaiz-api/1a9b89fe097d50f0/out/processing_contract-1a9b89fe097d50f0)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests/reasoning_contract.rs (target/release/build/cluaiz-api/54984c4c5369f5c2/out/reasoning_contract-54984c4c5369f5c2)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.00s
+
+     Running tests/tts_hardening.rs (target/release/build/cluaiz-api/ee28a8711b5a1722/out/tts_hardening-ee28a8711b5a1722)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests/video_contract.rs (target/release/build/cluaiz-api/68da6bf4eb94f7a6/out/video_contract-68da6bf4eb94f7a6)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+
+   Doc-tests cluaiz_api
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+EXIT_test_tool_continuation_sends_only_the_remaining_explicit_budget=0
+=== cluaiz-api :: test_context_reports_stay_with_their_request_after_both_jobs_end ===
+   Compiling ort-sys v2.0.0-rc.15
+warning: use of deprecated method `cc::Tool::env`: use `get_envs` instead
+   --> engine/llama/build.rs:398:26
+    |
+398 |     let inherited = msvc.env().iter().find(|(k, _)| k.eq_ignore_ascii_case("PATH")).map(|(_, v)| v.clone());
+    |                          ^^^
+    |
+    = note: `#[warn(deprecated)]` on by default
+
+warning: `llama-engine` (build script) generated 1 warning
+warning: llama-engine@0.2.0: 🔩 Found local cached llama.cpp at "/home/<user>/r104/src/engine/llama/llama.cpp"
+warning: llama-engine@0.2.0: In file included from /home/<user>/r104/src/engine/llama/llama.cpp/common/jinja/parser.h:4,
+warning: llama-engine@0.2.0:                  from /home/<user>/r104/src/engine/llama/llama.cpp/common/chat.h:7,
+warning: llama-engine@0.2.0:                  from src/ffi/chat_bridge.cpp:4:
+warning: llama-engine@0.2.0: /home/<user>/r104/src/engine/llama/llama.cpp/common/jinja/runtime.h:797:20: warning: 'std::string jinja::render_string_parts(const value_string&)' defined but not used [-Wunused-function]
+warning: llama-engine@0.2.0:   797 | static std::string render_string_parts(const value_string & parts) {
+warning: llama-engine@0.2.0:       |                    ^~~~~~~~~~~~~~~~~~~
+warning: llama-engine@0.2.0: In file included from /home/<user>/r104/src/engine/llama/llama.cpp/common/jinja/parser.h:3:
+warning: llama-engine@0.2.0: /home/<user>/r104/src/engine/llama/llama.cpp/common/jinja/lexer.h:49:20: warning: 'std::string jinja::type_to_string(token::type)' defined but not used [-Wunused-function]
+warning: llama-engine@0.2.0:    49 | static std::string type_to_string(token::type t) {
+warning: llama-engine@0.2.0:       |                    ^~~~~~~~~~~~~~
+warning: llama-engine@0.2.0: 🧿 [Llama-Engine] Industrial CMake Build Complete.
+   Compiling ort v2.0.0-rc.15
+   Compiling onnx-engine v0.2.0 (/home/<user>/r104/src/engine/onnx)
+   Compiling cluaiz-runtime v0.2.0 (/home/<user>/r104/src/engine/runtime)
+   Compiling cluaiz-api v0.2.0 (/home/<user>/r104/src/api)
+warning: function `ingest` is never used
+  --> api/tests/support/mod.rs:33:14
+   |
+33 | pub async fn ingest(router: &Router, params: Value) -> Result<std::result::Result<Value, Value>> {
+   |              ^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `cep` is never used
+  --> api/tests/support/mod.rs:40:14
+   |
+40 | pub async fn cep(router: &Router, method: &str, params: Value) -> Result<std::result::Result<Value, Value>> {
+   |              ^^^
+
+warning: `cluaiz-api` (test "ingest_http_contract") generated 2 warnings (2 duplicates)
+warning: `cluaiz-api` (test "processing_contract") generated 2 warnings (1 duplicate)
+warning: function `cep` is never used
+  --> api/tests/support/mod.rs:40:14
+   |
+40 | pub async fn cep(router: &Router, method: &str, params: Value) -> Result<std::result::Result<Value, Value>> {
+   |              ^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `cluaiz-api` (test "cep_fs_contract") generated 1 warning
+warning: `cluaiz-api` (test "cep_exec_contract") generated 1 warning (1 duplicate)
+warning: `cluaiz-api` (test "reasoning_contract") generated 1 warning (1 duplicate)
+warning: `cluaiz-api` (test "cep_docs") generated 1 warning (1 duplicate)
+warning: `cluaiz-api` (test "tts_hardening") generated 1 warning (1 duplicate)
+warning: `cluaiz-api` (test "cep_models_contract") generated 1 warning (1 duplicate)
+warning: `cluaiz-api` (test "video_contract") generated 1 warning (1 duplicate)
+warning: `cluaiz-api` (test "media_resource_contract") generated 2 warnings (2 duplicates)
+warning: `cluaiz-api` (test "ingest_models") generated 1 warning
+warning: unused variable: `body`
+   --> api/tests/document_contract.rs:126:9
+    |
+126 |     let body = support::ingest(&router, json!({"source":"local.pdf"})).await?.map_err(|e| anyhow::anyhow!("{e}"))?.to_string();
+    |         ^^^^ help: if this is intentional, prefix it with an underscore: `_body`
+    |
+    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `body`
+   --> api/tests/document_contract.rs:133:9
+    |
+133 |     let body = support::ingest(&router, json!({"source":"local.pdf"})).await?.map_err(|e| anyhow::anyhow!("{e}"))?.to_string();
+    |         ^^^^ help: if this is intentional, prefix it with an underscore: `_body`
+
+warning: `cluaiz-api` (test "media_contract") generated 1 warning (1 duplicate)
+warning: `cluaiz-api` (test "cep_system_contract") generated 1 warning (1 duplicate)
+warning: `cluaiz-api` (test "cep_audio_contract") generated 1 warning (1 duplicate)
+warning: `cluaiz-api` (test "cep_tools_contract") generated 1 warning (1 duplicate)
+warning: `cluaiz-api` (test "document_contract") generated 2 warnings (run `cargo fix --test "document_contract" -p cluaiz-api` to apply 2 suggestions)
+warning: unused dependency `sysinfo`
+  --> api/Cargo.toml:37:1
+   |
+37 | sysinfo = "0.33"
+   | ^^^^^^^^^^^^^^^^
+   |
+   = note: `cargo::unused_dependencies` is set to `warn` by default
+help: consider removing the dependency on `sysinfo`
+warning: `cluaiz-api` (manifest) generated 1 warning
+    Finished `release` profile [optimized] target(s) in 45m 42s
+     Running unittests src/lib.rs (target/release/build/cluaiz-api/91146a930951300e/out/cluaiz_api-91146a930951300e)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 140 filtered out; finished in 0.00s
+
+     Running ../test/media_regression/artifact_acceptance.rs (target/release/build/cluaiz-api/d95762e67f566a79/out/artifact_acceptance-d95762e67f566a79)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.00s
+
+     Running tests/cep_audio_contract.rs (target/release/build/cluaiz-api/10b2af6b5bf8be63/out/cep_audio_contract-10b2af6b5bf8be63)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests/cep_contract.rs (target/release/build/cluaiz-api/ed7582462f6a9be2/out/cep_contract-ed7582462f6a9be2)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.00s
+
+     Running tests/cep_docs.rs (target/release/build/cluaiz-api/be7064c1ee2cb3e8/out/cep_docs-be7064c1ee2cb3e8)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests/cep_exec_contract.rs (target/release/build/cluaiz-api/77ed39ddd08366eb/out/cep_exec_contract-77ed39ddd08366eb)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+
+     Running tests/cep_fs_contract.rs (target/release/build/cluaiz-api/8fef81be887b112f/out/cep_fs_contract-8fef81be887b112f)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+
+     Running tests/cep_models_contract.rs (target/release/build/cluaiz-api/6bce87757b3f29d4/out/cep_models_contract-6bce87757b3f29d4)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests/cep_prompt_storage.rs (target/release/build/cluaiz-api/7e2e7cfcb104a5fb/out/cep_prompt_storage-7e2e7cfcb104a5fb)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests/cep_system_contract.rs (target/release/build/cluaiz-api/fb1d8a2f7374b1b0/out/cep_system_contract-fb1d8a2f7374b1b0)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.00s
+
+     Running tests/cep_tools_contract.rs (target/release/build/cluaiz-api/322b3f34d50b2573/out/cep_tools_contract-322b3f34d50b2573)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests/document_contract.rs (target/release/build/cluaiz-api/40757f90f1305914/out/document_contract-40757f90f1305914)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+
+     Running tests/embedding_contract.rs (target/release/build/cluaiz-api/abe34ab355a20e62/out/embedding_contract-abe34ab355a20e62)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+
+     Running tests/ingest_http_contract.rs (target/release/build/cluaiz-api/3d2bd0787a368f71/out/ingest_http_contract-3d2bd0787a368f71)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+
+     Running tests/ingest_models.rs (target/release/build/cluaiz-api/d7f9e804ebe7b9bd/out/ingest_models-d7f9e804ebe7b9bd)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests/media_contract.rs (target/release/build/cluaiz-api/88302861a09b6eeb/out/media_contract-88302861a09b6eeb)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.00s
+
+     Running tests/media_resource_contract.rs (target/release/build/cluaiz-api/7fec85cb00b8cd88/out/media_resource_contract-7fec85cb00b8cd88)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+
+     Running tests/mtp_contract.rs (target/release/build/cluaiz-api/148093a6361da7bc/out/mtp_contract-148093a6361da7bc)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests/native_contract.rs (target/release/build/cluaiz-api/ab4416ad4d947539/out/native_contract-ab4416ad4d947539)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.00s
+
+     Running tests/ollama_delete_contract.rs (target/release/build/cluaiz-api/27274c81a0fa3ea2/out/ollama_delete_contract-27274c81a0fa3ea2)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests/processing_contract.rs (target/release/build/cluaiz-api/1a9b89fe097d50f0/out/processing_contract-1a9b89fe097d50f0)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests/reasoning_contract.rs (target/release/build/cluaiz-api/54984c4c5369f5c2/out/reasoning_contract-54984c4c5369f5c2)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.00s
+
+     Running tests/tts_hardening.rs (target/release/build/cluaiz-api/ee28a8711b5a1722/out/tts_hardening-ee28a8711b5a1722)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests/video_contract.rs (target/release/build/cluaiz-api/68da6bf4eb94f7a6/out/video_contract-68da6bf4eb94f7a6)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+
+   Doc-tests cluaiz_api
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+EXIT_test_context_reports_stay_with_their_request_after_both_jobs_end=0

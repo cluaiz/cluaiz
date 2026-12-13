@@ -1,0 +1,52 @@
+{
+  "health": {
+    "status": 200,
+    "body": "{\"status\":\"alive\",\"engine\":\"Cluaiz Engine\",\"version\":\"0.2.0\",\"channel\":\"alpha\",\"message\":\"Cluaiz Engine is alive and operational.\",\"chat_queued\":0,\"embedding_queue\":\"off\"}"
+  },
+  "models_count": 6,
+  "chat_s1_ok": true,
+  "chat_s2_ok": true,
+  "context_s1": true,
+  "context_s2": true,
+  "tool_calls": 1,
+  "notes_created": true,
+  "notes_list_count": 2,
+  "activity_ok": false,
+  "set_store_ok": true,
+  "copy_1": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "error": {
+      "code": -32005,
+      "message": "Records did not copy from 'files' to 'local-db': Activity organisation",
+      "data": {
+        "type": "copy_incomplete"
+      }
+    }
+  },
+  "copy_2_idempotent": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "error": {
+      "code": -32005,
+      "message": "Records did not copy from 'files' to 'local-db': Activity organisation",
+      "data": {
+        "type": "copy_incomplete"
+      }
+    }
+  },
+  "switch_primary": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "error": {
+      "code": -32005,
+      "message": "Records did not copy from 'files' to 'local-db': Activity organisation",
+      "data": {
+        "type": "copy_incomplete"
+      }
+    }
+  },
+  "s1_msgs_after_restart": 2,
+  "notes_after_restart": 2,
+  "post_switch_note_ok": true
+}

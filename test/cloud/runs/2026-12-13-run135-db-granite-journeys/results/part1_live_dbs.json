@@ -1,0 +1,336 @@
+{
+  "databases": {
+    "postgres": {
+      "set_store": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "name": "postgres",
+          "saved": true
+        }
+      },
+      "copy_files_to_db": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "sessions": 1,
+          "checked": 1,
+          "events_added": 2,
+          "failed": [],
+          "records": {
+            "copied": {
+              "user": 1,
+              "org": 1,
+              "org_rules": 1,
+              "activity": 1,
+              "note": 1,
+              "note_sequence": 1,
+              "agent": 0,
+              "project": 0,
+              "project_memory": 0,
+              "automation": 0,
+              "automation_run": 0,
+              "prompt": 0
+            },
+            "not_copied": []
+          }
+        }
+      },
+      "copy_db_to_files": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "sessions": 1,
+          "checked": 1,
+          "events_added": 0,
+          "failed": [],
+          "records": {
+            "copied": {
+              "user": 1,
+              "org": 1,
+              "org_rules": 1,
+              "activity": 1,
+              "note": 1,
+              "note_sequence": 1,
+              "agent": 0,
+              "project": 0,
+              "prompt": 0
+            },
+            "not_copied": [
+              "project_memory",
+              "automation",
+              "automation_run"
+            ]
+          }
+        }
+      },
+      "switch_primary_to_db": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "from": "files",
+          "to": "postgres",
+          "copy": {
+            "sessions": 1,
+            "checked": 1,
+            "events_added": 0,
+            "failed": [],
+            "records": {
+              "copied": {
+                "user": 1,
+                "org": 1,
+                "org_rules": 1,
+                "activity": 1,
+                "note": 1,
+                "note_sequence": 1,
+                "agent": 0,
+                "project": 0,
+                "project_memory": 0,
+                "automation": 0,
+                "automation_run": 0,
+                "prompt": 0
+              },
+              "not_copied": []
+            }
+          },
+          "switched": true
+        }
+      },
+      "after_restart_msgs": 2,
+      "after_restart_notes": 1,
+      "switch_back_to_files": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "from": "postgres",
+          "to": "files",
+          "copy": {
+            "sessions": 1,
+            "checked": 1,
+            "events_added": 0,
+            "failed": [],
+            "records": {
+              "copied": {
+                "user": 1,
+                "org": 1,
+                "org_rules": 1,
+                "activity": 1,
+                "note": 1,
+                "note_sequence": 1,
+                "agent": 0,
+                "project": 0,
+                "prompt": 0
+              },
+              "not_copied": [
+                "project_memory",
+                "automation",
+                "automation_run"
+              ]
+            }
+          },
+          "switched": true
+        }
+      }
+    },
+    "mysql": {
+      "set_store": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "name": "mysql",
+          "saved": true
+        }
+      },
+      "copy_files_to_db": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "sessions": 1,
+          "checked": 1,
+          "events_added": 2,
+          "failed": [],
+          "records": {
+            "copied": {
+              "user": 1,
+              "org": 1,
+              "org_rules": 1,
+              "activity": 1,
+              "note": 1,
+              "note_sequence": 1,
+              "agent": 0,
+              "project": 0,
+              "project_memory": 0,
+              "automation": 0,
+              "automation_run": 0,
+              "prompt": 0
+            },
+            "not_copied": []
+          }
+        }
+      },
+      "copy_db_to_files": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "sessions": 1,
+          "checked": 1,
+          "events_added": 0,
+          "failed": [],
+          "records": {
+            "copied": {
+              "user": 1,
+              "org": 1,
+              "org_rules": 1,
+              "activity": 1,
+              "note": 1,
+              "note_sequence": 1,
+              "agent": 0,
+              "project": 0,
+              "prompt": 0
+            },
+            "not_copied": [
+              "project_memory",
+              "automation",
+              "automation_run"
+            ]
+          }
+        }
+      },
+      "switch_primary_to_db": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "from": "files",
+          "to": "mysql",
+          "copy": {
+            "sessions": 1,
+            "checked": 1,
+            "events_added": 0,
+            "failed": [],
+            "records": {
+              "copied": {
+                "user": 1,
+                "org": 1,
+                "org_rules": 1,
+                "activity": 1,
+                "note": 1,
+                "note_sequence": 1,
+                "agent": 0,
+                "project": 0,
+                "project_memory": 0,
+                "automation": 0,
+                "automation_run": 0,
+                "prompt": 0
+              },
+              "not_copied": []
+            }
+          },
+          "switched": true
+        }
+      },
+      "after_restart_msgs": 2,
+      "after_restart_notes": 1,
+      "switch_back_to_files": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "from": "mysql",
+          "to": "files",
+          "copy": {
+            "sessions": 1,
+            "checked": 1,
+            "events_added": 0,
+            "failed": [],
+            "records": {
+              "copied": {
+                "user": 1,
+                "org": 1,
+                "org_rules": 1,
+                "activity": 1,
+                "note": 1,
+                "note_sequence": 1,
+                "agent": 0,
+                "project": 0,
+                "prompt": 0
+              },
+              "not_copied": [
+                "project_memory",
+                "automation",
+                "automation_run"
+              ]
+            }
+          },
+          "switched": true
+        }
+      }
+    },
+    "mongodb": {
+      "set_store": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "error": {
+          "code": -32602,
+          "message": "Unknown store kind 'mongodb': files, sql, document, objects or plugin",
+          "data": {
+            "type": "invalid_params",
+            "errors": [],
+            "example": null
+          }
+        }
+      },
+      "copy_files_to_db": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "error": {
+          "code": -32010,
+          "message": "Store 'mongodb': No store named 'mongodb'",
+          "data": {
+            "type": "session_store_unavailable"
+          }
+        }
+      },
+      "copy_db_to_files": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "error": {
+          "code": -32010,
+          "message": "Store 'mongodb': No store named 'mongodb'",
+          "data": {
+            "type": "session_store_unavailable"
+          }
+        }
+      },
+      "switch_primary_to_db": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "error": {
+          "code": -32602,
+          "message": "A default rule names the store 'mongodb', which does not exist",
+          "data": {
+            "type": "invalid_params",
+            "errors": [],
+            "example": null
+          }
+        }
+      },
+      "after_restart_msgs": 2,
+      "after_restart_notes": 1,
+      "switch_back_to_files": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "error": {
+          "code": -32005,
+          "message": "Records did not copy from 'files' to 'files': Both stores keep native files; nothing to copy",
+          "data": {
+            "type": "copy_incomplete"
+          }
+        }
+      }
+    }
+  },
+  "seed": {
+    "session_id": "s_20261213_104825_098z",
+    "chat_ok": true,
+    "note_ok": true
+  }
+}

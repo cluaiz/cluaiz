@@ -1,0 +1,6 @@
+2026-12-12T16:56:17Z
+4686626a98ef454746733c46e7e8b56380001f4f
+gcloud auth list (counts only)
+accounts 0 ACTIVE 0
+gcloud compute instances list
+ERROR: (gcloud.compute.instances.list) You do not currently have an active account selected.

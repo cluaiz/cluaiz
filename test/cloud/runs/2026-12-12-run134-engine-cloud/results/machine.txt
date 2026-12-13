@@ -1,0 +1,8 @@
+Linux cluaiz-32gb 6.12.118+deb13-cloud-amd64 #1 SMP PREEMPT_DYNAMIC Debian 6.12.118-1 (2026-11-20) x86_64 GNU/Linux
+8
+               total        used        free      shared  buff/cache   available
+Mem:            31Gi       1.0Gi        29Gi        13Mi       1.2Gi        30Gi
+Swap:             0B          0B          0B
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/nvme0n1p1  227G  203G   15G  94% /
+NVIDIA L4, 23034 MiB, 620.70.06

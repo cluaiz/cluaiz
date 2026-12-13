@@ -1,0 +1,37 @@
+    Finished `release` profile [optimized] target(s) in 0.41s
+     Running unittests src/lib.rs (target/release/build/cluaiz-agents/bf0269539e3ca73d/out/cluaiz_agents-bf0269539e3ca73d)
+
+running 1 test
+test execution::terminal_runner::tests::a_timeout_also_ends_what_the_command_started has been running for over 60 seconds
+
+thread 'execution::terminal_runner::tests::a_timeout_also_ends_what_the_command_started' (68764) panicked at agents/src/memory/test_home.rs:10:5:
+
+running 1 test
+test execution::terminal_runner::tests::a_timeout_also_ends_what_the_command_started has been running for over 60 seconds
+test execution::terminal_runner::tests::a_timeout_also_ends_what_the_command_started ... FAILED
+
+failures:
+
+failures:
+    execution::terminal_runner::tests::a_timeout_also_ends_what_the_command_started
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 294 filtered out; finished in 60.01s
+
+ 
+thread 'execution::terminal_runner::tests::a_timeout_also_ends_what_the_command_started' (68774) panicked at agents/src/execution/terminal_runner.rs:441:13:
+child survived timeout: S
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test execution::terminal_runner::tests::a_timeout_also_ends_what_the_command_started ... FAILED
+
+failures:
+
+failures:
+    execution::terminal_runner::tests::a_timeout_also_ends_what_the_command_started
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 294 filtered out; finished in 60.02s
+
+error: test failed, to rerun pass `-p cluaiz-agents --lib`
+EXIT_timeout_test=101

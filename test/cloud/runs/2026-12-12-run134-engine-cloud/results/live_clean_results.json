@@ -1,0 +1,144 @@
+﻿{
+  "cep_get_status": "HTTP Error 405: Method Not Allowed",
+  "switch_qwen_1.7b_to_3.5_2b_reply": "The code word you asked me to remember is **PINEAPPLE**.",
+  "switch_remembered_codeword": true,
+  "notes_delete_res": null,
+  "notes_list_after_delete": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+      "workspace": "/home/<user>/r134/home_clean/workspace",
+      "notes": [
+        {
+          "id": "n:1",
+          "scope": "global",
+          "owner": null,
+          "text": "clean note 1",
+          "status": "confirmed",
+          "pinned": false,
+          "valid_from": "2026-12-13T07:02:23Z",
+          "invalid_at": null,
+          "supersedes": null,
+          "sources": [],
+          "by": "user",
+          "updated_at": "2026-12-13T07:02:23Z"
+        },
+        {
+          "id": "n:2",
+          "scope": "global",
+          "owner": null,
+          "text": "clean note 2",
+          "status": "confirmed",
+          "pinned": false,
+          "valid_from": "2026-12-13T07:02:23Z",
+          "invalid_at": null,
+          "supersedes": null,
+          "sources": [],
+          "by": "user",
+          "updated_at": "2026-12-13T07:02:23Z"
+        }
+      ]
+    }
+  },
+  "set_store_ok": true,
+  "copy_1": {
+    "sessions": 1,
+    "checked": 1,
+    "events_added": 7,
+    "failed": [],
+    "records": {
+      "copied": {
+        "user": 1,
+        "org": 1,
+        "org_rules": 1,
+        "activity": 2,
+        "note": 2,
+        "note_sequence": 1,
+        "agent": 0,
+        "project": 0,
+        "project_memory": 0,
+        "automation": 0,
+        "automation_run": 0,
+        "prompt": 0
+      },
+      "not_copied": []
+    }
+  },
+  "copy_2_idempotent": {
+    "sessions": 1,
+    "checked": 1,
+    "events_added": 0,
+    "failed": [],
+    "records": {
+      "copied": {
+        "user": 1,
+        "org": 1,
+        "org_rules": 1,
+        "activity": 2,
+        "note": 2,
+        "note_sequence": 1,
+        "agent": 0,
+        "project": 0,
+        "project_memory": 0,
+        "automation": 0,
+        "automation_run": 0,
+        "prompt": 0
+      },
+      "not_copied": []
+    }
+  },
+  "switch_primary": {
+    "from": "files",
+    "to": "local-db",
+    "copy": {
+      "sessions": 1,
+      "checked": 1,
+      "events_added": 1,
+      "failed": [],
+      "records": {
+        "copied": {
+          "user": 1,
+          "org": 1,
+          "org_rules": 1,
+          "activity": 2,
+          "note": 2,
+          "note_sequence": 1,
+          "agent": 0,
+          "project": 0,
+          "project_memory": 0,
+          "automation": 0,
+          "automation_run": 0,
+          "prompt": 0
+        },
+        "not_copied": []
+      }
+    },
+    "switched": true
+  },
+  "copy_back_db_to_files": {
+    "sessions": 1,
+    "checked": 1,
+    "events_added": 0,
+    "failed": [],
+    "records": {
+      "copied": {
+        "user": 1,
+        "org": 1,
+        "org_rules": 1,
+        "activity": 2,
+        "note": 2,
+        "note_sequence": 1,
+        "agent": 0,
+        "project": 0,
+        "prompt": 0
+      },
+      "not_copied": [
+        "project_memory",
+        "automation",
+        "automation_run"
+      ]
+    }
+  },
+  "s1_msgs_after_restart": 4,
+  "post_switch_note_ok": true
+}

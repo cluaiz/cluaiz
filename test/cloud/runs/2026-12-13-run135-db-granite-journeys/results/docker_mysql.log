@@ -1,0 +1,35 @@
+Unable to find image 'mariadb:10.11' locally
+10.11: Pulling from library/mariadb
+4d5401dc17d8: Pulling fs layer
+4d40ea52ebca: Pulling fs layer
+287ef6d65c3c: Pulling fs layer
+c6d084dab77a: Pulling fs layer
+beaa8ce5cb6d: Pulling fs layer
+1a32ca5e0e73: Pulling fs layer
+ba082564e660: Pulling fs layer
+4cb7627880ac: Pulling fs layer
+1a32ca5e0e73: Download complete
+4d5401dc17d8: Download complete
+4cb7627880ac: Download complete
+4d40ea52ebca: Download complete
+beaa8ce5cb6d: Download complete
+25de00a5c372: Download complete
+287ef6d65c3c: Download complete
+07ee280eadab: Download complete
+ba082564e660: Download complete
+c6d084dab77a: Download complete
+4d40ea52ebca: Pull complete
+ba082564e660: Pull complete
+4cb7627880ac: Pull complete
+beaa8ce5cb6d: Pull complete
+287ef6d65c3c: Pull complete
+1a32ca5e0e73: Pull complete
+c6d084dab77a: Pull complete
+4d5401dc17d8: Pull complete
+Digest: sha256:aed943ea1f5904cc600bc1459fb25fe09b1a4cf76b6c1ef9a65af57a8b9f1738
+Status: Downloaded newer image for mariadb:10.11
+a18737e173198bba2a4f7eda96478a10313e223929b5319aaa83728ec83244f0
+docker: Error response from daemon: failed to set up container networking: driver failed programming external connectivity on endpoint cluaiz-mysql (b3d9c20700030b5c9fed4c1f4a0d71ef3f4b92c7a2f80ac51ccb7ebc25c80bc4): failed to bind host port 0.0.0.0:3306/tcp: address already in use
+
+Run 'docker run --help' for more information
+Error response from daemon: container a18737e173198bba2a4f7eda96478a10313e223929b5319aaa83728ec83244f0 is not running

@@ -1,0 +1,50 @@
+Unable to find image 'postgres:16' locally
+16: Pulling from library/postgres
+cfa3776983f1: Pulling fs layer
+40748add9f4f: Pulling fs layer
+111f378001d9: Pulling fs layer
+1be8baae3c53: Pulling fs layer
+3b9319a24e33: Pulling fs layer
+46e4f78fd254: Pulling fs layer
+91d82016f303: Pulling fs layer
+72bd85048465: Pulling fs layer
+34ff39ac908b: Pulling fs layer
+9be9d0609035: Pulling fs layer
+cc2ed79b34db: Pulling fs layer
+c362828e9ca3: Pulling fs layer
+e91b6b814ba6: Pulling fs layer
+1be8baae3c53: Download complete
+cc2ed79b34db: Download complete
+91d82016f303: Download complete
+cfa3776983f1: Download complete
+9be9d0609035: Download complete
+34ff39ac908b: Download complete
+46e4f78fd254: Download complete
+7aa47411d7c7: Download complete
+72bd85048465: Download complete
+c362828e9ca3: Download complete
+e91b6b814ba6: Download complete
+111f378001d9: Download complete
+636bc81cf18f: Download complete
+40748add9f4f: Download complete
+40748add9f4f: Pull complete
+3b9319a24e33: Download complete
+1be8baae3c53: Pull complete
+46e4f78fd254: Pull complete
+e91b6b814ba6: Pull complete
+c362828e9ca3: Pull complete
+111f378001d9: Pull complete
+9be9d0609035: Pull complete
+72bd85048465: Pull complete
+cc2ed79b34db: Pull complete
+34ff39ac908b: Pull complete
+3b9319a24e33: Pull complete
+91d82016f303: Pull complete
+cfa3776983f1: Pull complete
+Digest: sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a
+Status: Downloaded newer image for postgres:16
+643ec225ebea2964f361a2899f4733c73a0dbccf3764d0f3efdd6427b3b13569
+docker: Error response from daemon: failed to set up container networking: driver failed programming external connectivity on endpoint cluaiz-pg (33c5f4c508bfe7a211c172e1a6430fdd9650bc9c90f0792ef19678d9b8165d52): failed to bind host port 0.0.0.0:5432/tcp: address already in use
+
+Run 'docker run --help' for more information
+Error response from daemon: container 643ec225ebea2964f361a2899f4733c73a0dbccf3764d0f3efdd6427b3b13569 is not running
