@@ -35,9 +35,20 @@ fn now() -> String {
     chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true)
 }
 
-/// Adds the session's organisation and owner to a line that names a session
+/// A request without a session belongs to the local owner.
+fn defaults(line: &mut Map<String, Value>) {
+    let user = line.entry("user").or_insert_with(|| json!(super::directory::LOCAL_USER));
+    let org = super::directory::personal_org(user.as_str().unwrap_or(super::directory::LOCAL_USER));
+    line.entry("org").or_insert_with(|| json!(org));
+}
+
+fn owned(mut line: Value) -> Result<Value> {
+    defaults(line.as_object_mut().context("Activity object")?);
+    Ok(line)
+}
+
 fn with_owner(line: &mut Map<String, Value>) {
-    let Some(session) = line.get("session").and_then(Value::as_str).map(str::to_string) else { return };
+    let Some(session) = line.get("session").and_then(Value::as_str).map(str::to_string) else { return defaults(line) };
     let header = super::store_for(&session).header(&session).ok().flatten().unwrap_or_else(|| super::SessionHeader { id: session.clone(), ..Default::default() });
     line.entry("org").or_insert_with(|| json!(super::directory::org_of(&header)));
     line.entry("user").or_insert_with(|| json!(super::directory::owner_of(&header)));
@@ -125,7 +136,7 @@ fn add(totals: &mut Value, line: &Value) {
 fn database_lines() -> Result<Option<Vec<Value>>> {
     if super::backends::records::default_files_primary()? { return Ok(None); }
     let mut lines: Vec<Value> = super::backends::records::list("activity")?.into_iter()
-        .map(|body| Ok(serde_json::from_str(&body)?)).collect::<Result<_>>()?;
+        .map(|body| owned(serde_json::from_str(&body)?)).collect::<Result<_>>()?;
     for line in &lines {
         chrono::DateTime::parse_from_rfc3339(line["ts"].as_str().context("Activity timestamp")?)?;
     }
@@ -146,6 +157,8 @@ fn native_identity(line: &Value) -> Result<(&str, &str)> {
     chrono::DateTime::parse_from_rfc3339(ts)?;
     let date = ts.get(..10).context("Activity date")?;
     chrono::NaiveDate::parse_from_str(date, "%Y-%m-%d")?;
+    anyhow::ensure!(line["kind"].as_str().is_some_and(|kind| !kind.is_empty()), "Activity kind");
+    anyhow::ensure!(line["user"].is_string(), "Activity user");
     anyhow::ensure!(line["org"].is_string(), "Activity organisation");
     Ok((id, date))
 }
@@ -169,7 +182,7 @@ fn native_lines() -> Result<(Vec<Value>, Vec<PathBuf>)> {
     let mut lines = std::collections::BTreeMap::new();
     for path in &paths {
         for text in std::fs::read_to_string(path)?.lines().filter(|text| !text.trim().is_empty()) {
-            let line: Value = serde_json::from_str(text)?;
+            let line = owned(serde_json::from_str(text)?)?;
             let (id, date) = native_identity(&line)?;
             anyhow::ensure!(path.file_stem().and_then(|name| name.to_str()) == Some(date) && path.parent().and_then(|parent| parent.file_name()).and_then(|name| name.to_str()) == date.get(..7), "Activity date does not match native file");
             anyhow::ensure!(lines.insert(id.to_string(), line).is_none(), "Duplicate native activity id");
@@ -201,10 +214,11 @@ pub fn merge_native(incoming: &[Value]) -> Result<()> {
     let (existing, paths) = native_lines()?;
     let mut lines: std::collections::BTreeMap<String, Value> = existing.into_iter().map(|line| (line["id"].as_str().unwrap_or_default().to_string(), line)).collect();
     let mut seen = std::collections::BTreeSet::new();
-    for line in incoming {
-        let (id, _) = native_identity(line)?;
-        anyhow::ensure!(seen.insert(id), "Duplicate incoming activity id");
-        lines.insert(id.into(), line.clone());
+    for item in incoming {
+        let line = owned(item.clone())?;
+        let (id, _) = native_identity(&line)?;
+        anyhow::ensure!(seen.insert(id.to_owned()), "Duplicate incoming activity id");
+        lines.insert(id.into(), line);
     }
     let mut days: std::collections::BTreeMap<PathBuf, Vec<Value>> = paths.into_iter().map(|path| (path, Vec::new())).collect();
     let mut months: std::collections::BTreeMap<PathBuf, Vec<Value>> = days.keys().filter_map(|path| path.parent().map(|parent| (parent.to_path_buf(), Vec::new()))).collect();
@@ -243,7 +257,7 @@ pub fn day(date: &str) -> Result<Vec<Value>> {
         return Ok(lines.into_iter().filter(|line| line["ts"].as_str().is_some_and(|ts| ts.starts_with(date))).collect());
     }
     let path = root().join(date.get(..7).unwrap_or_default()).join(format!("{date}.jsonl"));
-    Ok(std::fs::read_to_string(path).unwrap_or_default().lines().filter_map(|l| serde_json::from_str(l).ok()).collect())
+    Ok(std::fs::read_to_string(path).unwrap_or_default().lines().filter_map(|l| owned(serde_json::from_str(l).ok()?).ok()).collect())
 }
 
 /// Model use from `from` to `to` (days, both included): one row per user and model with the model
@@ -251,15 +265,8 @@ pub fn day(date: &str) -> Result<Vec<Value>> {
 /// of `user` when given. Rows sorted by user, then model.
 pub fn usage(from: chrono::NaiveDate, to: chrono::NaiveDate, org: Option<&str>, user: Option<&str>) -> Result<Vec<Value>> {
     let mut rows: std::collections::BTreeMap<(String, String), (u64, u64, u64, u64)> = std::collections::BTreeMap::new();
-    let database = database_lines()?;
-    let mut date = from;
-    while date <= to {
-        let date_text = date.format("%Y-%m-%d").to_string();
-        let lines = match &database { Some(lines) => lines.iter().filter(|line| line["ts"].as_str().is_some_and(|ts| ts.starts_with(&date_text))).cloned().collect(), None => day(&date_text)? };
-        for line in lines {
-            if line["kind"] != "model_call" || org.is_some_and(|o| line["org"] != o) || user.is_some_and(|u| line["user"] != u) {
-                continue;
-            }
+    let mut add = |line: &Value| {
+        if line["kind"] == "model_call" && org.is_none_or(|o| line["org"] == o) && user.is_none_or(|u| line["user"] == u) {
             let key = (line["user"].as_str().unwrap_or_default().to_string(), line["model"].as_str().unwrap_or_default().to_string());
             let row = rows.entry(key).or_default();
             row.0 += 1;
@@ -267,8 +274,24 @@ pub fn usage(from: chrono::NaiveDate, to: chrono::NaiveDate, org: Option<&str>, 
             row.2 += line["output_tokens"].as_u64().unwrap_or(0);
             row.3 += line["ms"].as_u64().unwrap_or(0);
         }
-        let Some(next) = date.succ_opt() else { break };
-        date = next;
+    };
+    if let Some(lines) = database_lines()? {
+        for line in &lines {
+            let date = line["ts"].as_str().and_then(|ts| ts.get(..10))
+                .and_then(|date| chrono::NaiveDate::parse_from_str(date, "%Y-%m-%d").ok());
+            if date.is_some_and(|date| from <= date && date <= to) {
+                add(line);
+            }
+        }
+    } else {
+        let mut date = from;
+        while date <= to {
+            for line in day(&date.format("%Y-%m-%d").to_string())? {
+                add(&line);
+            }
+            let Some(next) = date.succ_opt() else { break };
+            date = next;
+        }
     }
     Ok(rows.into_iter()
         .map(|((user, model), (requests, input, output, ms))| json!({ "user": user, "model": model, "requests": requests, "input_tokens": input, "output_tokens": output, "ms": ms }))
@@ -310,7 +333,7 @@ pub fn rebuild() -> Result<u64> {
         let mut days: Vec<PathBuf> = std::fs::read_dir(&dir).into_iter().flatten().flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|x| x == "jsonl")).collect();
         days.sort();
         for day in days {
-            for line in std::fs::read_to_string(&day).unwrap_or_default().lines().filter_map(|l| serde_json::from_str::<Value>(l).ok()) {
+            for line in std::fs::read_to_string(&day).unwrap_or_default().lines().filter_map(|l| owned(serde_json::from_str(l).ok()?).ok()) {
                 add(&mut totals, &line);
                 add(&mut overview, &line);
                 lines += 1;

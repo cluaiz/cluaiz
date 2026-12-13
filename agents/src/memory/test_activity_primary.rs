@@ -35,6 +35,10 @@ fn test_activity_primary_across_two_homes() -> Result<()> {
             let rows = usage(date,date,Some("org_a"),Some("u_a"))?;
             assert_eq!(rows.len(),1); assert_eq!(rows[0]["input_tokens"],7);
             assert!(usage(date,date,Some("org_b"),Some("u_a"))?.is_empty());
+            let new_year = chrono::NaiveDate::from_ymd_opt(2027, 1, 1).context("test date")?;
+            let range = usage(date, new_year, None, None)?;
+            assert_eq!(range.iter().map(|row| row["input_tokens"].as_u64()).collect::<Vec<_>>(), [Some(7), Some(11)]);
+            assert!(usage(new_year, date, None, None)?.is_empty());
             assert_eq!(rebuild()?,3);
             let before = overview()?; assert_eq!(rebuild()?,3); assert_eq!(overview()?,before);
             records::put("activity","a","org_a",&json!({"id":"a","ts":"2026-12-08T09:00:00Z","kind":"model_call","org":"org_a","user":"u_a","model":"test","input_tokens":20}).to_string())?;
@@ -61,5 +65,31 @@ fn test_activity_primary_across_two_homes() -> Result<()> {
         _ => anyhow::bail!("Unknown test phase"),
     }
     config::record_store("db")?.records("activity")?;
+    Ok(())
+}
+
+#[test]
+fn sessionless_activity_copies_in_both_directions() -> Result<()> {
+    if !crate::memory::test_home::run("memory::activity::primary_tests::sessionless_activity_copies_in_both_directions")? { return Ok(()); }
+    let db = crate::memory::memory_root().join("activity-copy.db");
+    std::fs::create_dir_all(crate::memory::memory_root())?;
+    let settings: StorageConfig = serde_json::from_value(json!({
+        "stores":{"db":{"kind":"sql","url":format!("sqlite:{}",db.to_string_lossy().replace('\\',"/"))}},
+        "default":{"primary":"files"}
+    }))?;
+    settings.save()?;
+    write(json!({"id":"chat","kind":"model_call","ts":"2026-12-12T12:00:00Z"}))?;
+    let path = root().join("2026-12/2026-12-12.jsonl");
+    let fresh: Value = serde_json::from_str(&std::fs::read_to_string(&path)?)?;
+    assert_eq!(fresh["user"], "u_owner");
+    assert_eq!(fresh["org"], "org_u_owner");
+    writeln!(std::fs::OpenOptions::new().append(true).open(&path)?, "{}", json!({"id":"old","kind":"model_call","ts":"2026-12-12T11:00:00Z"}))?;
+    let copied = crate::memory::backends::copy_records::copy_records("files","db")?;
+    assert_eq!(copied["copied"]["activity"], 2);
+    let restored = crate::memory::backends::copy_records::copy_records("db","files")?;
+    assert_eq!(restored["copied"]["activity"], 2);
+    let lines = day("2026-12-12")?;
+    assert_eq!(lines.len(), 2);
+    assert!(lines.iter().all(|line| line["org"] == "org_u_owner" && line["user"] == "u_owner"));
     Ok(())
 }

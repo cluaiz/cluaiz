@@ -126,7 +126,7 @@ home (`cluaiz_core::prompts::Store::native_records` / `merge_native`); copying a
 For files-to-database copies, `workspace/record_copy.rs` snapshots project facts from registered
 projects and the default and selected workspaces. It keeps the private project-folder marker so
 linked-project facts retain their location. The installed Automation extension supplies definitions
-and saved state from the same project scopes. Run events and headers copy as sessions.
+and saved state from the same project scopes. Run events and headers copy as sessions. Sessionless activity uses the local user and personal organisation, including on reads of lines missing those fields.
 Database restores require a matching local registration for linked folders. They write facts under the private project home or working tree according to
 the saved location. Automation restores definitions under the project and state under the
 automation session. A missing handler or invalid destination prevents a primary switch. Before a switch, the source and destination outboxes
@@ -720,7 +720,7 @@ headerless-run regression, hashed-header recovery and unrecoverable-id rejection
 |---|---|---|
 | PostgreSQL/MySQL append locks need runtime acceptance | Run128 proves SQLite contention and rollback; server lock paths have source review only | Run the same conformance and concurrency checks against configured servers |
 | Concurrent storage copy | A live writer can change records during a copy | Stop other writers first. Consider enforcing an exclusive maintenance window. |
-| Activity reads in database mode load all lines then filter by date | activity growth increases read work | move the date filter into the store query when activity grows |
+| Database activity reads load every line. Usage filters a whole date range in one pass. | activity growth increases read work | move the date filter into the store query when activity grows |
 | Old vector lines of a removed or replaced model stay in the logs | they are never read (another model key) but take disk until the session is deleted | a compaction of embedding lines per model |
 | Rerun the memory journeys on the current Engine | their results predate later memory changes | a recorded run |
 | A long chat with many nested agents through the Engine | the million-event test is on the store alone; no end-to-end run with years of turns and many agents | a recorded long run |
