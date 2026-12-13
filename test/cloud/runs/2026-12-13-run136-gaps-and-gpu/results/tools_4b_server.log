@@ -1,0 +1,186 @@
+﻿2026-12-13T12:05:24.674269Z  INFO 🛠️ Initializing Tools Engine (Registry & Governance)...
+Starting the Cluaiz API server on http://localhost:8011 ...
+2026-12-13T12:05:24.752066Z  INFO 🔒 [Auth] Initialized local session secret at /home/<user>/r136/home_4b_tools/session.token
+2026-12-13T12:05:24.768468Z  INFO 📦 [Registry] Registered model folders found on disk: qwen3-4b-gguf-Q4_K_M, qwen3-0.6b-gguf-Q4_K_M, all-minilm-l6-v2-embedding-gguf-Q4_K_M, bge-small-en-v1.5-gguf-Q4_K_M
+2026-12-13T12:05:24.776436Z  INFO 🧩 [Llama-Engine] Backends loaded; GPU offload not available, models run on the CPU
+2026-12-13T12:05:24.782824Z  INFO 🌐 Cluaiz API Server running on http://0.0.0.0:8011
+2026-12-13T12:05:25.189034Z  INFO 🤖 [API] Model override requested. Resolved 'qwen3-4b-gguf-Q4_K_M' to "/home/<user>/r136/home_4b_tools/models/chat/qwen3-4b-gguf-Q4_K_M/Qwen3-4B-Q4_K_M.gguf"
+2026-12-13T12:05:25.189804Z  INFO 
+╔════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╗
+║                                           CLUAIZ RESOURCE EXECUTION PLAN                                           ║
+╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ [MODEL]
+║   • Model ID        : qwen3-4b-gguf-Q4_K_M
+║   • Architecture    : qwen3 | 36 layers | heads 32 | KV heads 8 | head size K 128 / V 128 | dense
+║   • Weights         : file 2.50 GB (as Hugging Face counts it) | input embeddings 0.30 GB (always CPU) | output head 0.30 GB | vocab 151936
+╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ [CONTEXT]
+║   • Native limit    : 40960 tokens
+║   • Active context  : 4096 tokens, KV Kv16 (Auto on the CPU: 4096 tokens, KV Kv16 (the floor; RAM is not filled with context))
+╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ [HARDWARE]
+║   • GPU             : none | free 0.00 of 0.00 GB | buffer kept free 0.00 GB (tight gap: 0.00 GB instead of 0.50 GB, because the usual gap would put less of the model on the GPU; a load that fails steps back one placement)
+║   • RAM             : free 30.14 of 31.34 GB | Cluaiz may use 28.58 GB
+╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ [PLACEMENT]
+║   • Mode            : CPU only
+║   • llama.cpp       : n_gpu_layers = 0 | n_cpu_moe = 0 | n_ctx = 4096 | KV Kv16 | offload_kqv = 1 | op_offload = 1
+║   • Blocks          : 0 on GPU, 36 in RAM (of 36)
+║   • VRAM            : 0.00 GB (weights + KV 0.00 + logits)
+║   • RAM             : 3.17 GB (incl. KV 0.56)
+║   • Reason         : CPU only: weights 2.32 + KV 0.56 + logits 0.29 = 3.17 GB in RAM
+║   • Speed           : not measured (chosen by rule order; cluaiz bench --placements measures it)
+╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ [CANDIDATES]
+║   • CPU only         [FITS]     VRAM  0.00 GB | RAM  3.17 GB | weights 2.32 + KV 0.56 + logits 0.29 = 3.17 GB in RAM
+╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ [SETTINGS]
+║   • batch 512 / ubatch 512 | threads 4 / batch 4 | flash attention Auto | KV setting Auto -> used Kv16 | mmap true
+╚════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╝
+
+2026-12-13T12:05:25.190034Z  INFO 🔮 [MTP] Auto: on with the per-answer guard (no measurement for this placement)
+2026-12-13T12:05:25.190172Z  INFO 📊 [Native-Llama] FFI Parameters: n_gpu_layers = 0, load_mode = 1, n_threads = 4, n_threads_batch = 4
+2026-12-13T12:05:25.190178Z  INFO 🧬 [Native-Llama] Loading model: /home/<user>/r136/home_4b_tools/models/chat/qwen3-4b-gguf-Q4_K_M/Qwen3-4B-Q4_K_M.gguf | ctx: 4096 tokens
+2026-12-13T12:05:25.401141Z  WARN [llama.cpp] load: control-looking token: 128247 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+2026-12-13T12:06:24.063059Z  INFO 🧬 [Native-Llama] Starting DNA Discovery for: "/home/<user>/r136/home_4b_tools/models/chat/qwen3-4b-gguf-Q4_K_M"
+2026-12-13T12:06:24.068455Z  INFO 🧠 [Native-Llama] llama.cpp detected native thinking start tag: "<think>"
+2026-12-13T12:06:24.068465Z  INFO 🧠 [Native-Llama] llama.cpp detected native thinking end tag: "</think>"
+2026-12-13T12:06:24.068471Z  INFO 🎯 [Native-Llama] Hardware Handshake: Context Window strictly locked to: 4096 tokens
+2026-12-13T12:06:24.068480Z  INFO 🔍 [Native-Llama] Model Header Truth: is_pure_recurrent=false
+2026-12-13T12:06:24.068486Z  INFO ⚡ [Native-Llama] flash_attn_type=-1 (-1 auto, 0 off, 1 on), threads 4/4
+2026-12-13T12:06:24.068494Z  INFO 🔮 [MTP] MTP asked for, but this model has no multi-token-prediction layers: decoding without it
+2026-12-13T12:06:24.511041Z  INFO ✅ [EngineHost] Model successfully loaded into unified process space: /home/<user>/r136/home_4b_tools/models/chat/qwen3-4b-gguf-Q4_K_M/Qwen3-4B-Q4_K_M.gguf
+2026-12-13T12:06:24.518091Z  INFO 🧮 [Tokens] Conversation 90 tokens (2 messages) counted in 0.33 ms
+2026-12-13T12:06:24.520253Z  INFO ⏱️ [Preflight] 59331 ms total | model load 59322 ms | registry + template + tags 6 ms | skills + tools 2 ms | rest 0 ms
+2026-12-13T12:06:49.428857Z  INFO 🧰 [NativeTools] Format peg-native | grammar on (lazy true, 1 triggers)
+2026-12-13T12:06:49.428881Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-13T12:06:53.992640Z  INFO 🛑 [NativeStream] EOG reached for token=151645. Gracefully terminating generation.
+2026-12-13T12:06:53.992836Z  INFO 🧰 [NativeTools] Parsed 1 call(s): ["remember"]
+2026-12-13T12:06:53.992852Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 1016 tokens in 24884 ms (40.83 t/s) | generation 36 tokens in 3683 ms (9.77 t/s)
+2026-12-13T12:06:53.992859Z  INFO 🧠 [Context] prompt 1016 tokens (0 from the cache) | context 1052 of 4096 | stop eos
+2026-12-13T12:06:53.993148Z  INFO 🔍 [API] Tool call: tools 'remember' (sub_func: None) with payload: {"text":"My favourite drink is masala chai.","scope":"workspace","kind":"fact"}
+2026-12-13T12:06:53.993321Z  INFO 🗺️ [Memory] Chat map of s_20261213_120525_yqa1 built: 1 cards in 0 ms
+2026-12-13T12:06:54.032143Z  INFO 📊 [Native-Llama] FFI Parameters: n_gpu_layers = 0, load_mode = 1, n_threads = 4, n_threads_batch = 4
+2026-12-13T12:06:54.032154Z  INFO 🧬 [Native-Llama] Loading model: /home/<user>/homes/models/models/embedding/all-minilm-l6-v2-embedding-gguf-Q4_K_M/all-MiniLM-L6-v2-Q4_K_M.gguf | ctx: 512 tokens
+2026-12-13T12:06:54.052421Z  WARN [llama.cpp] load: special_eos_id is not in special_eog_ids - the tokenizer config may be incorrect
+2026-12-13T12:06:54.059095Z  INFO 🧬 [Native-Llama] Starting DNA Discovery for: "/home/<user>/homes/models/models/embedding/all-minilm-l6-v2-embedding-gguf-Q4_K_M"
+2026-12-13T12:06:54.060369Z  INFO 🎯 [Native-Llama] Hardware Handshake: Context Window strictly locked to: 512 tokens
+2026-12-13T12:06:54.060378Z  INFO 🔍 [Native-Llama] Model Header Truth: is_pure_recurrent=false
+2026-12-13T12:06:54.060383Z  INFO ⚡ [Native-Llama] flash_attn_type=-1 (-1 auto, 0 off, 1 on), threads 4/4
+2026-12-13T12:06:54.062792Z  WARN [llama.cpp] init: embeddings required but some input tokens were not marked as outputs -> overriding
+2026-12-13T12:06:54.086546Z  INFO 🔁 [Memory] remember({"text":"My favourite drink is masala chai.","scope":"workspace","kind":"fact"}) -> 57 chars
+2026-12-13T12:06:54.086574Z  INFO ✅ [API] Tool 'remember' done (57 chars)
+2026-12-13T12:06:54.086593Z  INFO 🔄 [API] Step 1: generating again with the tool result
+2026-12-13T12:06:56.367242Z  INFO 🧰 [NativeTools] Format peg-native | grammar on (lazy true, 1 triggers)
+2026-12-13T12:06:56.367264Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-13T12:06:59.119220Z  INFO 🛑 [NativeStream] EOG reached for token=151645. Gracefully terminating generation.
+2026-12-13T12:06:59.119306Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-13T12:06:59.119320Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 71 tokens in 2276 ms (31.20 t/s) | generation 26 tokens in 2740 ms (9.49 t/s)
+2026-12-13T12:06:59.119328Z  INFO 🧠 [Context] prompt 1083 tokens (1012 from the cache) | context 1109 of 4096 | stop eos
+2026-12-13T12:06:59.133914Z  INFO 🗺️ [Memory] Chat map of s_20261213_120525_yqa1 built: 2 cards in 0 ms
+2026-12-13T12:06:59.207218Z  INFO 💾 [SessionKv] Saved the KV of session s_20261213_120525_yqa1 (156.0 MB) in 73 ms
+2026-12-13T12:06:59.210168Z  INFO 🤖 [API] Model override requested. Resolved 'qwen3-4b-gguf-Q4_K_M' to "/home/<user>/r136/home_4b_tools/models/chat/qwen3-4b-gguf-Q4_K_M/Qwen3-4B-Q4_K_M.gguf"
+2026-12-13T12:06:59.211393Z  INFO 🧮 [Tokens] Conversation 195 tokens (6 messages) counted in 0.36 ms
+2026-12-13T12:06:59.212171Z  INFO ⏱️ [Preflight] 2 ms total | model load 0 ms | registry + template + tags 0 ms | skills + tools 0 ms | rest 0 ms
+2026-12-13T12:07:01.606775Z  INFO 🧰 [NativeTools] Format peg-native | grammar on (lazy true, 1 triggers)
+2026-12-13T12:07:01.606794Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-13T12:07:04.176024Z  INFO 🛑 [NativeStream] EOG reached for token=151645. Gracefully terminating generation.
+2026-12-13T12:07:04.176179Z  INFO 🧰 [NativeTools] Parsed 1 call(s): ["recall"]
+2026-12-13T12:07:04.176195Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 73 tokens in 2390 ms (30.54 t/s) | generation 20 tokens in 2075 ms (9.64 t/s)
+2026-12-13T12:07:04.176204Z  INFO 🧠 [Context] prompt 1152 tokens (1079 from the cache) | context 1172 of 4096 | stop eos
+2026-12-13T12:07:04.176436Z  INFO 🔍 [API] Tool call: tools 'recall' (sub_func: None) with payload: {"query":"masala chai"}
+2026-12-13T12:07:04.176723Z  INFO 🔁 [Memory] recall({"query":"masala chai"}) -> 280 chars
+2026-12-13T12:07:04.176736Z  INFO ✅ [API] Tool 'recall' done (280 chars)
+2026-12-13T12:07:04.176748Z  INFO 🔄 [API] Step 1: generating again with the tool result
+2026-12-13T12:07:07.308844Z  INFO 🧰 [NativeTools] Format peg-native | grammar on (lazy true, 1 triggers)
+2026-12-13T12:07:07.308887Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-13T12:07:10.113965Z  INFO 🛑 [NativeStream] EOG reached for token=151645. Gracefully terminating generation.
+2026-12-13T12:07:10.114052Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-13T12:07:10.114063Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 113 tokens in 3126 ms (36.14 t/s) | generation 23 tokens in 2792 ms (8.24 t/s)
+2026-12-13T12:07:10.114069Z  INFO 🧠 [Context] prompt 1261 tokens (1148 from the cache) | context 1284 of 4096 | stop eos
+2026-12-13T12:07:10.138077Z  INFO 🗺️ [Memory] Chat map of s_20261213_120525_yqa1 built: 4 cards in 0 ms
+2026-12-13T12:07:11.535518Z  INFO 💾 [SessionKv] Saved the KV of session s_20261213_120525_yqa1 (180.6 MB) in 1397 ms
+2026-12-13T12:07:11.538590Z  INFO 🤖 [API] Model override requested. Resolved 'qwen3-4b-gguf-Q4_K_M' to "/home/<user>/r136/home_4b_tools/models/chat/qwen3-4b-gguf-Q4_K_M/Qwen3-4B-Q4_K_M.gguf"
+2026-12-13T12:07:11.540046Z  INFO 🧮 [Tokens] Conversation 346 tokens (10 messages) counted in 0.51 ms
+2026-12-13T12:07:11.540855Z  INFO ⏱️ [Preflight] 2 ms total | model load 0 ms | registry + template + tags 0 ms | skills + tools 1 ms | rest 0 ms
+2026-12-13T12:07:14.047391Z  INFO 🧰 [NativeTools] Format peg-native | grammar on (lazy true, 1 triggers)
+2026-12-13T12:07:14.047433Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-13T12:07:16.654511Z  INFO 🛑 [NativeStream] EOG reached for token=151645. Gracefully terminating generation.
+2026-12-13T12:07:16.654685Z  INFO 🧰 [NativeTools] Parsed 1 call(s): ["open_memory"]
+2026-12-13T12:07:16.654695Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 73 tokens in 2501 ms (29.19 t/s) | generation 21 tokens in 2143 ms (9.80 t/s)
+2026-12-13T12:07:16.654701Z  INFO 🧠 [Context] prompt 1330 tokens (1257 from the cache) | context 1351 of 4096 | stop eos
+2026-12-13T12:07:16.654951Z  INFO 🔍 [API] Tool call: tools 'open_memory' (sub_func: None) with payload: {"ref":"test-cmd"}
+2026-12-13T12:07:16.655081Z  INFO 🔁 [Memory] open_memory({"ref":"test-cmd"}) -> 45 chars
+2026-12-13T12:07:16.655090Z  INFO ✅ [API] Tool 'open_memory' done (45 chars)
+2026-12-13T12:07:16.655102Z  INFO 🔄 [API] Step 1: generating again with the tool result
+2026-12-13T12:07:19.205163Z  INFO 🧰 [NativeTools] Format peg-native | grammar on (lazy true, 1 triggers)
+2026-12-13T12:07:19.205181Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-13T12:07:25.795931Z  INFO 🛑 [NativeStream] EOG reached for token=151645. Gracefully terminating generation.
+2026-12-13T12:07:25.796006Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-13T12:07:25.796014Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 56 tokens in 2543 ms (22.02 t/s) | generation 48 tokens in 6567 ms (7.31 t/s)
+2026-12-13T12:07:25.796019Z  INFO 🧠 [Context] prompt 1382 tokens (1326 from the cache) | context 1430 of 4096 | stop eos
+2026-12-13T12:07:25.809980Z  INFO 🗺️ [Memory] Chat map of s_20261213_120525_yqa1 built: 6 cards in 0 ms
+2026-12-13T12:07:27.221897Z  INFO 💾 [SessionKv] Saved the KV of session s_20261213_120525_yqa1 (201.1 MB) in 1412 ms
+2026-12-13T12:07:27.413332Z  INFO 🤖 [API] Model override requested. Resolved 'qwen3-4b-gguf-Q4_K_M' to "/home/<user>/r136/home_4b_tools/models/chat/qwen3-4b-gguf-Q4_K_M/Qwen3-4B-Q4_K_M.gguf"
+2026-12-13T12:07:27.414598Z  INFO 🧮 [Tokens] Conversation 463 tokens (14 messages) counted in 0.37 ms
+2026-12-13T12:07:27.415691Z  INFO ⏱️ [Preflight] 2 ms total | model load 0 ms | registry + template + tags 0 ms | skills + tools 0 ms | rest 0 ms
+2026-12-13T12:07:31.292977Z  INFO 🧰 [NativeTools] Format peg-native | grammar on (lazy true, 1 triggers)
+2026-12-13T12:07:31.293000Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-13T12:07:35.138835Z  INFO 🛑 [NativeStream] EOG reached for token=151645. Gracefully terminating generation.
+2026-12-13T12:07:35.139092Z  INFO 🧰 [NativeTools] Parsed 1 call(s): ["read_item"]
+2026-12-13T12:07:35.139113Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 123 tokens in 3871 ms (31.77 t/s) | generation 25 tokens in 3309 ms (7.55 t/s)
+2026-12-13T12:07:35.139123Z  INFO 🧠 [Context] prompt 1501 tokens (1378 from the cache) | context 1526 of 4096 | stop eos
+2026-12-13T12:07:35.139361Z  INFO 🔍 [API] Tool call: tools 'read_item' (sub_func: None) with payload: {"name":"style","kind":"rule"}
+2026-12-13T12:07:35.139528Z  INFO 📚 [Project] read_item({"name":"style","kind":"rule"}) -> 34 chars
+2026-12-13T12:07:35.139539Z  INFO ✅ [API] Tool 'read_item' done (34 chars)
+2026-12-13T12:07:35.139548Z  INFO 🔄 [API] Step 1: generating again with the tool result
+2026-12-13T12:07:37.519492Z  INFO 🧰 [NativeTools] Format peg-native | grammar on (lazy true, 1 triggers)
+2026-12-13T12:07:37.519511Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-13T12:07:43.028184Z  INFO 🛑 [NativeStream] EOG reached for token=151645. Gracefully terminating generation.
+2026-12-13T12:07:43.028265Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-13T12:07:43.028275Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 49 tokens in 2373 ms (20.65 t/s) | generation 36 tokens in 5491 ms (6.56 t/s)
+2026-12-13T12:07:43.028281Z  INFO 🧠 [Context] prompt 1546 tokens (1497 from the cache) | context 1582 of 4096 | stop eos
+2026-12-13T12:07:43.044859Z  INFO 🗺️ [Memory] Chat map of s_20261213_120525_yqa1 built: 8 cards in 0 ms
+2026-12-13T12:07:44.682165Z  INFO 💾 [SessionKv] Saved the KV of session s_20261213_120525_yqa1 (222.5 MB) in 1637 ms
+2026-12-13T12:07:44.685300Z  INFO 🤖 [API] Model override requested. Resolved 'qwen3-4b-gguf-Q4_K_M' to "/home/<user>/r136/home_4b_tools/models/chat/qwen3-4b-gguf-Q4_K_M/Qwen3-4B-Q4_K_M.gguf"
+2026-12-13T12:07:44.686695Z  INFO 🧮 [Tokens] Conversation 589 tokens (18 messages) counted in 0.37 ms
+2026-12-13T12:07:44.687521Z  INFO ⏱️ [Preflight] 2 ms total | model load 0 ms | registry + template + tags 0 ms | skills + tools 0 ms | rest 0 ms
+2026-12-13T12:07:47.832571Z  INFO 🧰 [NativeTools] Format peg-native | grammar on (lazy true, 1 triggers)
+2026-12-13T12:07:47.832592Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-13T12:07:53.439600Z  INFO 🛑 [NativeStream] EOG reached for token=151645. Gracefully terminating generation.
+2026-12-13T12:07:53.439778Z  INFO 🧰 [NativeTools] Parsed 1 call(s): ["remember"]
+2026-12-13T12:07:53.439789Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 87 tokens in 3138 ms (27.72 t/s) | generation 34 tokens in 4804 ms (7.08 t/s)
+2026-12-13T12:07:53.439795Z  INFO 🧠 [Context] prompt 1629 tokens (1542 from the cache) | context 1663 of 4096 | stop eos
+2026-12-13T12:07:53.440113Z  INFO 🔍 [API] Tool call: tools 'remember' (sub_func: None) with payload: {"text":"Verify 4B tools","scope":"workspace","kind":"fact"}
+2026-12-13T12:07:53.465620Z  INFO 🔁 [Memory] remember({"text":"Verify 4B tools","scope":"workspace","kind":"fact"}) -> 57 chars
+2026-12-13T12:07:53.465643Z  INFO ✅ [API] Tool 'remember' done (57 chars)
+2026-12-13T12:07:53.465676Z  INFO 🔄 [API] Step 1: generating again with the tool result
+2026-12-13T12:07:56.184013Z  INFO 🧰 [NativeTools] Format peg-native | grammar on (lazy true, 1 triggers)
+2026-12-13T12:07:56.184031Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-13T12:08:00.897161Z  INFO 🛑 [NativeStream] EOG reached for token=151645. Gracefully terminating generation.
+2026-12-13T12:08:00.897239Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-13T12:08:00.897248Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 69 tokens in 2711 ms (25.45 t/s) | generation 32 tokens in 4697 ms (6.81 t/s)
+2026-12-13T12:08:00.897253Z  INFO 🧠 [Context] prompt 1694 tokens (1625 from the cache) | context 1726 of 4096 | stop eos
+2026-12-13T12:08:00.912942Z  INFO 🗺️ [Memory] Chat map of s_20261213_120525_yqa1 built: 10 cards in 0 ms
+2026-12-13T12:08:02.715882Z  INFO 💾 [SessionKv] Saved the KV of session s_20261213_120525_yqa1 (242.7 MB) in 1803 ms
+2026-12-13T12:08:02.718328Z  INFO 🤖 [API] Model override requested. Resolved 'qwen3-4b-gguf-Q4_K_M' to "/home/<user>/r136/home_4b_tools/models/chat/qwen3-4b-gguf-Q4_K_M/Qwen3-4B-Q4_K_M.gguf"
+2026-12-13T12:08:02.719644Z  INFO 🧮 [Tokens] Conversation 700 tokens (22 messages) counted in 0.36 ms
+2026-12-13T12:08:02.720424Z  INFO ⏱️ [Preflight] 2 ms total | model load 0 ms | registry + template + tags 0 ms | skills + tools 0 ms | rest 0 ms
+2026-12-13T12:08:05.748051Z  INFO 🧰 [NativeTools] Format peg-native | grammar on (lazy true, 1 triggers)
+2026-12-13T12:08:05.748071Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-13T12:08:09.189102Z  INFO 🛑 [NativeStream] EOG reached for token=151645. Gracefully terminating generation.
+2026-12-13T12:08:09.189252Z  INFO 🧰 [NativeTools] Parsed 1 call(s): ["forget"]
+2026-12-13T12:08:09.189263Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 81 tokens in 3020 ms (26.82 t/s) | generation 20 tokens in 2986 ms (6.70 t/s)
+2026-12-13T12:08:09.189271Z  INFO 🧠 [Context] prompt 1771 tokens (1690 from the cache) | context 1791 of 4096 | stop eos
+2026-12-13T12:08:09.189582Z  INFO 🔍 [API] Tool call: tools 'forget' (sub_func: None) with payload: {"id":"n:1"}
+2026-12-13T12:08:09.189901Z  INFO 🔁 [Memory] forget({"id":"n:1"}) -> 70 chars
+2026-12-13T12:08:09.189915Z  INFO ✅ [API] Tool 'forget' done (70 chars)
+2026-12-13T12:08:09.189929Z  INFO 🔄 [API] Step 1: generating again with the tool result
+2026-12-13T12:08:12.188737Z  INFO 🧰 [NativeTools] Format peg-native | grammar on (lazy true, 1 triggers)
+2026-12-13T12:08:12.188759Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-13T12:08:19.896856Z  INFO 🛑 [NativeStream] EOG reached for token=151645. Gracefully terminating generation.
+2026-12-13T12:08:19.896942Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-13T12:08:19.896953Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 56 tokens in 2991 ms (18.72 t/s) | generation 50 tokens in 7684 ms (6.51 t/s)
+2026-12-13T12:08:19.896961Z  INFO 🧠 [Context] prompt 1823 tokens (1767 from the cache) | context 1873 of 4096 | stop eos
+2026-12-13T12:08:19.912375Z  INFO 🗺️ [Memory] Chat map of s_20261213_120525_yqa1 built: 12 cards in 0 ms
+2026-12-13T12:08:21.924782Z  INFO 💾 [SessionKv] Saved the KV of session s_20261213_120525_yqa1 (263.4 MB) in 2012 ms

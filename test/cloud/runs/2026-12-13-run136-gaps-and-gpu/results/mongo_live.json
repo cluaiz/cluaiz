@@ -1,0 +1,104 @@
+{
+  "seed": {
+    "session_id": "s_20261213_120511_uwfm",
+    "chat_ok": true,
+    "note_ok": true
+  },
+  "set_store": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+      "name": "mongo",
+      "saved": true
+    }
+  },
+  "copy_files_to_mongo": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+      "sessions": 1,
+      "checked": 1,
+      "events_added": 2,
+      "failed": [],
+      "records": {
+        "copied": {
+          "user": 1,
+          "org": 1,
+          "org_rules": 1,
+          "activity": 1,
+          "note": 1,
+          "note_sequence": 1,
+          "agent": 0,
+          "project": 0,
+          "project_memory": 0,
+          "automation": 0,
+          "automation_run": 0,
+          "prompt": 0
+        },
+        "not_copied": []
+      }
+    }
+  },
+  "copy_mongo_to_files": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+      "sessions": 1,
+      "checked": 1,
+      "events_added": 0,
+      "failed": [],
+      "records": {
+        "copied": {
+          "user": 1,
+          "org": 1,
+          "org_rules": 1,
+          "activity": 1,
+          "note": 1,
+          "note_sequence": 1,
+          "agent": 0,
+          "project": 0,
+          "prompt": 0
+        },
+        "not_copied": [
+          "project_memory",
+          "automation",
+          "automation_run"
+        ]
+      }
+    }
+  },
+  "switch_primary_to_mongo": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+      "from": "files",
+      "to": "mongo",
+      "copy": {
+        "sessions": 1,
+        "checked": 1,
+        "events_added": 0,
+        "failed": [],
+        "records": {
+          "copied": {
+            "user": 1,
+            "org": 1,
+            "org_rules": 1,
+            "activity": 1,
+            "note": 1,
+            "note_sequence": 1,
+            "agent": 0,
+            "project": 0,
+            "project_memory": 0,
+            "automation": 0,
+            "automation_run": 0,
+            "prompt": 0
+          },
+          "not_copied": []
+        }
+      },
+      "switched": true
+    }
+  },
+  "after_restart_msgs": 2,
+  "after_restart_notes": 1
+}

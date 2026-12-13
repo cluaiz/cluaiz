@@ -1,0 +1,7 @@
+
+  ⚙️ [cluaiz] Initializing Kernel for 'granite31-3b-a800m-iq4xs'...
+  🔍 Resolving model ID 'granite31-3b-a800m-iq4xs' via Registry... -> no matching catalogue ID
+
+  ❌ [Cluaiz] Pull Error: No matching Cluaiz model ID 'granite31-3b-a800m-iq4xs'. Retry later or use cluaiz pull <owner>/<repo>[:quant] with the full Hugging Face repository ID.
+
+EXIT_pull_granite=0

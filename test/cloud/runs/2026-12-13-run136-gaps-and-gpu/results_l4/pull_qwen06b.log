@@ -1,0 +1,6 @@
+
+  ⚙️ [cluaiz] Initializing Kernel for 'qwen3:0.6b'...
+  🔍 Resolving model ID 'qwen3' via Registry... -> no matching catalogue ID
+
+  ❌ [Cluaiz] Pull Error: No matching Cluaiz model ID 'qwen3:0.6b'. Retry later or use cluaiz pull <owner>/<repo>[:quant] with the full Hugging Face repository ID.
+

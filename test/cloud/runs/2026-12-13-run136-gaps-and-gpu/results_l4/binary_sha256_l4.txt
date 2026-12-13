@@ -1,0 +1,1 @@
+﻿d1b960e45ee956660f705fdfb04313fd7b03749043f12c1cedaa8c0f00887de5  /home/<user>/cluaiz/target/release/cluaiz
