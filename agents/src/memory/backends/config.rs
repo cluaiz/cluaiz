@@ -384,16 +384,16 @@ impl Built {
         if spec.is_local() {
             return Ok(store);
         }
-        self.queued(name, store, spec.down_for())
+        Ok(self.queued(name, store, spec.down_for()))
     }
 
-    fn queued(&mut self, name: &str, store: Arc<dyn EventStore>, down_for: std::time::Duration) -> Result<Arc<dyn EventStore>> {
+    fn queued(&mut self, name: &str, store: Arc<dyn EventStore>, down_for: std::time::Duration) -> Arc<Outbox> {
         if let Some(outbox) = self.outboxes.get(name) {
-            return Ok(outbox.clone());
+            return outbox.clone();
         }
-        let outbox = Arc::new(Outbox::new(store, crate::memory::memory_root().join("outbox").join(name)).with_down_for(down_for));
+        let outbox = Arc::new(Outbox::new(store, outbox_path(name)).with_down_for(down_for));
         self.outboxes.insert(name.to_string(), outbox.clone());
-        Ok(outbox)
+        outbox
     }
 
     fn chain(&mut self, resolved: &Resolved) -> Result<Arc<dyn EventStore>> {
@@ -499,7 +499,7 @@ pub fn record_store(name: &str) -> Result<Arc<dyn EventStore>> {
     let spec = built.config().spec(name).context("record store")?;
     let store = built.named(name)?;
     if spec.kind == "files" { return Ok(store); }
-    built.queued(name, store, spec.down_for())
+    Ok(built.queued(name, store, spec.down_for()))
 }
 
 /// One named store, opened (for copies, tests and pulls)
@@ -531,6 +531,26 @@ pub fn sync_status() -> (Vec<ReplicaStatus>, BTreeMap<String, OutboxStatus>) {
     replicas.dedup_by(|a, b| a.name == b.name);
     let outboxes = built.outboxes.iter().map(|(name, o)| (name.clone(), o.status())).collect();
     (replicas, outboxes)
+}
+
+fn outbox_path(name: &str) -> std::path::PathBuf {
+    crate::memory::memory_root().join("outbox").join(name)
+}
+
+/// Flushes this store before a primary switch, including writes queued before a restart.
+pub fn flush_outbox(name: &str) -> Result<()> {
+    let queue = {
+        let mut built = BUILT.lock().unwrap_or_else(|e| e.into_inner());
+        if let Some(outbox) = built.outboxes.get(name) {
+            outbox.clone()
+        } else {
+            if !outbox_path(name).try_exists()? { return Ok(()); }
+            let spec = built.config().spec(name).context("source outbox store")?;
+            let store = built.named(name)?;
+            built.queued(name, store, spec.down_for())
+        }
+    };
+    queue.flush_for_switch()
 }
 
 /// Sends what is waiting now: every mirror and outbox

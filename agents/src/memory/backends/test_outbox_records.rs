@@ -160,3 +160,41 @@ use std::sync::atomic::{AtomicBool, Ordering};
         std::fs::remove_dir_all(dir)?;
         Ok(())
     }
+
+    #[test]
+    fn test_flush_reports_a_pending_session_without_an_id() -> Result<()> {
+        let dir = std::env::temp_dir().join(format!("cluaiz-outbox-test-{}", uuid::Uuid::new_v4().simple()));
+        let outbox = Outbox::new(Arc::new(Generic::new(RamBackend::default())), dir.clone());
+        let pending = outbox.shared.session_dir("missing-id");
+        std::fs::create_dir_all(&pending)?;
+        std::fs::write(pending.join("pending.jsonl"), "")?;
+        let online = outbox.flush();
+        let result = outbox.flush_for_switch();
+        drop(outbox);
+        std::fs::remove_dir_all(dir)?;
+        online?;
+        assert!(result.unwrap_err().to_string().contains("no readable session id"));
+        Ok(())
+    }
+
+#[test]
+fn switch_flushes_nested_runs_and_rejects_corrupt_events() -> Result<()> {
+    let dir = std::env::temp_dir().join(format!("cluaiz-nested-{}", uuid::Uuid::new_v4().simple()));
+    let remote = Arc::new(Generic::new(RamBackend::default()));
+    let queue = Outbox::new(remote.clone(), dir.clone());
+    let id = "auto_test/runs/run_test/agents/helper";
+    let path = queue.shared.session_dir(id);
+    std::fs::create_dir_all(&path)?;
+    std::fs::write(path.join("session"), id)?;
+    let event = Event { v: EVENT_VERSION, id: uuid::Uuid::new_v4().simple().to_string(), session: id.into(),
+        seq: 1, ts: now_rfc3339(), kind: "message".into(), data: message("nested").data };
+    queue.shared.write_pending(id, &[event.clone()])?;
+    queue.flush_for_switch()?;
+    assert_eq!(remote.read(id)?.events, vec![event]);
+    std::fs::write(path.join("pending.jsonl"), "broken\n")?;
+    assert!(queue.flush_for_switch().is_err());
+    assert_eq!(std::fs::read_to_string(path.join("pending.jsonl"))?, "broken\n");
+    drop(queue);
+    std::fs::remove_dir_all(dir)?;
+    Ok(())
+}

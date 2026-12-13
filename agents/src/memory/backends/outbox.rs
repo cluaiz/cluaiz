@@ -22,6 +22,9 @@ use std::path::PathBuf;
 use std::sync::{Arc, Condvar, Mutex, Weak};
 use std::time::Duration;
 
+#[path = "outbox_sessions.rs"]
+mod sessions;
+
 /// Record operations share the existing session queue format.
 const RECORDS: &str = "_record_operations";
 fn record_session(session: &str) -> bool { crate::memory::session_stem(session).eq_ignore_ascii_case(RECORDS) }
@@ -118,7 +121,7 @@ impl Outbox {
 
     pub fn status(&self) -> OutboxStatus {
         let mut status = OutboxStatus { last_sent: self.shared.last_sent.lock().unwrap().clone(), last_error: self.shared.last_error.lock().unwrap().clone(), ..Default::default() };
-        for session in self.shared.queued_sessions() {
+        for session in self.shared.queued_sessions(false).unwrap_or_default() {
             let count = self.shared.pending(&session).map_or(0, |p| p.len());
             if count > 0 {
                 status.queued_sessions += 1;
@@ -128,10 +131,11 @@ impl Outbox {
         status
     }
 
-    /// Sends what is queued now, waiting for the answer (tests, and before a primary switch)
-    pub fn flush(&self) -> Result<()> {
-        self.shared.send_all()
-    }
+    /// Sends what is queued now, waiting for the answer (best-effort queue discovery)
+    pub fn flush(&self) -> Result<()> { self.shared.send_all(false) }
+
+    /// Offline switch: a queue that cannot be enumerated must stop the switch.
+    pub(super) fn flush_for_switch(&self) -> Result<()> { self.shared.send_all(true) }
 }
 
 impl Drop for Outbox {
@@ -173,8 +177,16 @@ impl Shared {
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
             Err(e) => return Err(e.into()),
         };
-        // A line cut by a crash is dropped: it was never acknowledged to the caller
-        Ok(text.lines().filter_map(|l| serde_json::from_str::<Event>(l).ok()).collect())
+        // A crash may cut the last write. Never discard a malformed complete event.
+        let mut events = Vec::new();
+        for line in text.split_inclusive('\n') {
+            match serde_json::from_str::<Event>(line) {
+                Ok(event) => events.push(event),
+                Err(_) if !line.ends_with('\n') => break,
+                Err(error) => return Err(error).context("Unreadable queued event"),
+            }
+        }
+        Ok(events)
     }
 
     fn write_pending(&self, session: &str, events: &[Event]) -> Result<()> {
@@ -191,15 +203,6 @@ impl Shared {
         file.sync_all()?;
         std::fs::rename(&temp, dir.join("pending.jsonl"))?;
         Ok(())
-    }
-
-    fn queued_sessions(&self) -> Vec<String> {
-        let Ok(entries) = std::fs::read_dir(&self.dir) else { return Vec::new() };
-        entries
-            .filter_map(|e| e.ok())
-            .filter(|e| e.path().join("pending.jsonl").is_file())
-            .filter_map(|e| if e.path() == self.session_dir(RECORDS) { Some(RECORDS.to_owned()) } else { std::fs::read_to_string(e.path().join("session")).ok() })
-            .collect()
     }
 
     /// The session's last seq: what this outbox knows, else the remote store's
@@ -325,10 +328,10 @@ impl Shared {
         Ok(pending.len())
     }
 
-    fn send_all(&self) -> Result<()> {
+    fn send_all(&self, strict: bool) -> Result<()> {
         let _sender = self.queue.sender.lock().unwrap_or_else(|error| error.into_inner());
         if self.stopping.load(std::sync::atomic::Ordering::Acquire) { return Ok(()); }
-        for session in self.queued_sessions() {
+        for session in self.queued_sessions(strict)? {
             match self.send_session(&session) {
                 Ok(0) => {}
                 Ok(_) => {
@@ -365,7 +368,7 @@ fn sender(shared: Weak<Shared>) {
             *woken = false;
         }
         if strong.stopping.load(std::sync::atomic::Ordering::Acquire) { return; }
-        if let Err(e) = strong.send_all() {
+        if let Err(e) = strong.send_all(false) {
             tracing::debug!("[Memory] Outbox: remote store not reached, retrying ({e:#})");
         }
         drop(strong);
@@ -656,16 +659,6 @@ mod tests {
     pub(super) fn message(text: &str) -> NewEvent {
         NewEvent::new("message", serde_json::json!({ "role": "user", "text": text }))
     }
-
-
-
-
-
-
-
-
-
-
 
     #[test]
     fn test_delete_reports_queued_only_files() {
