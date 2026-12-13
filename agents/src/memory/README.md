@@ -134,7 +134,7 @@ override with one history entry to SQLite and back after a reset). Live check
 on port 8011: one note made with `notes.create` arrived with `storage.copy` from `files` to a
 SQLite store (`note: 1, note_sequence: 1`).
 
-The `note_sequence` record `highest` preserves the highest issued number after
+Both database and native-file copies keep the larger note counter. The `note_sequence` record `highest` preserves the highest issued number after
 the last note is deleted. It is written before note changes and uses their
 existing outbox. Database mode reads it instead of a local sequence file. Notes
 retain their application user and existing scope filters; their record organisation

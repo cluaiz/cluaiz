@@ -49,6 +49,11 @@ fn whole_store_copy_moves_native_notes_to_databases_and_back() -> Result<()> {
     println!("b -> files: {report}");
     assert_eq!(notes.native_snapshot()?, (vec![edited], 2));
 
+    // A destination with a higher counter may have already issued and purged those note IDs.
+    records::put_envelope(b.as_ref(), "note_sequence", "highest", &rows[0].1, "12")?;
+    copy_records("files", "b")?;
+    assert_eq!(records::envelopes(b.as_ref(), "note_sequence")?[0].2, "12");
+
     assert!(copy_records("files", "files").is_err(), "two native sides are refused");
     assert!(copy_records("a", "missing").is_err(), "an unknown store is refused");
     Ok(())

@@ -47,16 +47,7 @@ pub fn copy_kind(from: &dyn crate::memory::EventStore, to: &dyn crate::memory::E
         let record: Record = serde_json::from_value(source.clone())?;
         let mut expected = source.clone();
         if kind == "note_sequence" && id == "highest" {
-            let source_number = record.body.parse::<u64>().context("Invalid source note sequence")?;
-            let target_number = match to.record(kind, id)? {
-                Some(body) => {
-                    let (target, _) = copy_row(kind, &body)?;
-                    anyhow::ensure!(target.id == *id, "Target note sequence identity mismatch");
-                    target.body.parse::<u64>().context("Invalid target note sequence")?
-                }
-                None => 0,
-            };
-            expected["body"] = serde_json::Value::String(source_number.max(target_number).to_string());
+            expected["body"] = serde_json::Value::String(merged_note_sequence(to, &record.body)?);
         }
         to.put_record(kind, id, &record.org_id, &serde_json::to_string(&expected)?)?;
         let copied = to.record(kind, id)?.context("Copied record missing from target")?;
@@ -74,10 +65,34 @@ pub fn envelopes(from: &dyn crate::memory::EventStore, kind: &str) -> Result<Vec
     }).collect()
 }
 
+fn merged_note_sequence(to: &dyn crate::memory::EventStore, source: &str) -> Result<String> {
+    let source = source.parse::<u64>().context("Invalid source note sequence")?;
+    let target = match to.record("note_sequence", "highest")? {
+        Some(body) => {
+            let (record, _) = copy_row("note_sequence", &body)?;
+            anyhow::ensure!(record.id == "highest", "Target note sequence identity mismatch");
+            record.body.parse::<u64>().context("Invalid target note sequence")?
+        }
+        None => 0,
+    };
+    Ok(source.max(target).to_string())
+}
+
 /// Writes one envelope straight to a store and reads it back; for offline copies from native files.
 pub fn put_envelope(to: &dyn crate::memory::EventStore, kind: &str, id: &str, org: &str, body: &str) -> Result<()> {
+    put_envelope_with_hint(to, kind, id, org, body, None)
+}
+
+pub(super) fn put_envelope_with_hint(
+    to: &dyn crate::memory::EventStore, kind: &str, id: &str, org: &str, body: &str, native: Option<serde_json::Value>,
+) -> Result<()> {
     check(kind, id)?;
-    let encoded = serde_json::to_string(&Record { id: id.into(), org_id: org.into(), body: body.into(), native: None })?;
+    let body = if kind == "note_sequence" && id == "highest" {
+        merged_note_sequence(to, body)?
+    } else {
+        body.into()
+    };
+    let encoded = serde_json::to_string(&Record { id: id.into(), org_id: org.into(), body, native })?;
     to.put_record(kind, id, org, &encoded)?;
     let copied = to.record(kind, id)?.context("Copied record missing from target")?;
     anyhow::ensure!(copy_row(kind, &copied)?.1 == serde_json::from_str::<serde_json::Value>(&encoded)?, "Record copy verification failed: {kind}/{id}");
