@@ -118,14 +118,19 @@ file. The explicit storage-copy step owns moving existing data.
 
 `backends/copy_records.rs` is what `storage.copy` (without `session_ids`) and
 `storage.switch_primary` run after the sessions. Between two database stores every kind in
-`records::KINDS` is copied as envelopes with `copy_kind`. When one side is `files`, the nine
-kinds that keep native files (user, org, org_rules, activity, note, note_sequence, agent,
+`records::KINDS` is copied as envelopes with `copy_kind`. When one side is `files`, nine
+record kinds (user, org, org_rules, activity, note, note_sequence, agent,
 project, prompt) go through their `native_records` / `native_snapshot` and `merge_native`
 functions. Prompt overrides are `prompts/<id>.md` plus `prompts/history/<id>/<stamp>.md` in the
-home (`cluaiz_core::prompts::Store::native_records` / `merge_native`); only rows of this home's
-working organisation are written there, and a history stamp must be letters, digits, `.` or `_`.
-Project facts export with a private location marker. Automation uses extension handlers;
-the reply lists them in `records.not_copied` instead of dropping them silently. Before switching, flush the source and destination queues, including nested agent and run queues left after a restart. Malformed complete event lines stop delivery. Every other
+home (`cluaiz_core::prompts::Store::native_records` / `merge_native`); copying another organisation's prompts to this home stops the copy, and a history stamp must be letters, digits, `.` or `_`.
+For files-to-database copies, `workspace/record_copy.rs` snapshots project facts from registered
+projects and the default and selected workspaces. It keeps the private project-folder marker so
+linked-project facts retain their location. The installed Automation extension supplies definitions
+and saved state from the same project scopes. Run events and headers copy as sessions.
+Database restores require a matching local registration for linked folders. They write facts under the private project home or working tree according to
+the saved location. Automation restores definitions under the project and state under the
+automation session. A missing handler or invalid destination prevents a primary switch. Before a switch, the source and destination outboxes
+are flushed, including nested agent and run queues left by an earlier process. Malformed complete event lines stop delivery so the operator can recover the queue. A failed flush stops the switch. Every other
 writer must be stopped during the copy, as for `copy_kind`; a failed kind does not roll back
 the kinds before it. Test: `memory::backends::copy_records::tests` (files to SQLite, SQLite to
 SQLite, SQLite back to files with an edit, both-files and unknown-store refusals; a prompt
@@ -133,7 +138,8 @@ override with one history entry to SQLite and back after a reset). Live check
 on port 8011: one note made with `notes.create` arrived with `storage.copy` from `files` to a
 SQLite store (`note: 1, note_sequence: 1`).
 
-Both database and native-file copies keep the larger note counter. The `note_sequence` record `highest` preserves the highest issued number after
+Both database and native-file copies keep the larger note counter. The `note_sequence`
+record `highest` preserves the highest issued number after
 the last note is deleted. It is written before note changes and uses their
 existing outbox. Database mode reads it instead of a local sequence file. Notes
 retain their application user and existing scope filters; their record organisation
@@ -713,7 +719,7 @@ headerless-run regression, hashed-header recovery and unrecoverable-id rejection
 | Item | Why it matters | Needs |
 |---|---|---|
 | PostgreSQL/MySQL append locks need runtime acceptance | Run128 proves SQLite contention and rollback; server lock paths have source review only | Run the same conformance and concurrency checks against configured servers |
-| Native record copy and CEP integration | Generic named-backend copy does not include native owner files; live writers must not be assumed idle | Explicit native export/import and a copy maintenance contract before wiring |
+| Concurrent storage copy | A live writer can change records during a copy | Stop other writers first. Consider enforcing an exclusive maintenance window. |
 | Activity reads in database mode load all lines then filter by date | activity growth increases read work | move the date filter into the store query when activity grows |
 | Old vector lines of a removed or replaced model stay in the logs | they are never read (another model key) but take disk until the session is deleted | a compaction of embedding lines per model |
 | Rerun the memory journeys on the current Engine | their results predate later memory changes | a recorded run |

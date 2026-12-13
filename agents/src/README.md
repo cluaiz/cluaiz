@@ -42,6 +42,11 @@ are in [`../README.md`](../README.md); folders with their own README are linked 
 
 ## Modules
 
+Offline storage copies use workspace/record_copy.rs to find the local project roots.
+When restoring project facts, private facts belong under the linked project home.
+A public fact must remain visible after a switch. If a private fact would hide it,
+resolve the naming conflict and rerun the copy with other writers stopped.
+
 `ToolsEngine::registry` (CLI startup) and `set_workspace_dir` (API startup)
 register the core prompt-override callback. It uses the existing record primary,
 replicas and outbox; core retains prompt parsing, history and native copies.

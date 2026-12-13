@@ -71,7 +71,7 @@ fn merge_native(kind: &str, rows: &[Row], sequence: &[Row]) -> Result<()> {
 
 /// Check a standalone copy without extension writers. CEP checks its installed writers during copy.
 pub fn check_switch_to_files(source: &dyn crate::memory::EventStore) -> Result<()> {
-    for &kind in records::KINDS.iter().filter(|kind| !NATIVE.contains(kind)) {
+    for &kind in records::KINDS.iter().filter(|kind| **kind != "project_memory" && !NATIVE.contains(kind)) {
         anyhow::ensure!(source.records(kind)?.is_empty(), "The files store cannot receive {kind} records");
     }
     Ok(())
@@ -88,6 +88,14 @@ pub fn copy_records_for_workspace(
     from: &str, to: &str, current: Option<&std::path::Path>,
     extension_rows: impl Fn(&str, &[CopyProject]) -> Result<Option<Vec<Row>>>,
 ) -> Result<Value> {
+    copy_with_extensions(from, to, current, extension_rows, |_, _, _| Ok(false))
+}
+
+pub fn copy_with_extensions(
+    from: &str, to: &str, current: Option<&std::path::Path>,
+    extension_rows: impl Fn(&str, &[CopyProject]) -> Result<Option<Vec<Row>>>,
+    restore: impl Fn(&str, &[CopyProject], &[Row]) -> Result<bool>,
+) -> Result<Value> {
     // Only the built-in files store has feature-owned native files. A named JSONL store
     // has its own directory and keeps record envelopes, just like a database.
     let (from_files, to_files) = (from == config::FILES, to == config::FILES);
@@ -96,6 +104,17 @@ pub fn copy_records_for_workspace(
     let selected = config::StorageConfig::load()?;
     let source_owns = |project: &str| selected.resolve("", Some(project)).primary == from;
     let projects = if from_files || to_files { record_copy::projects(current)? } else { Vec::new() };
+    if to_files {
+        // Metadata alone may describe another machine. Do not grant it local write access.
+        for (id, _, body) in records::envelopes(source.as_ref(), "project")? {
+            let project: crate::workspace::projects::Project = serde_json::from_str(&body)?;
+            if project.kind == "linked" {
+                let path = std::path::Path::new(project.path.as_deref().context("Missing linked path")?);
+                anyhow::ensure!(projects.iter().any(|p| p.id == id && crate::workspace::same_file(&p.root, path)),
+                    "Link this project locally before restoring its files: {id}");
+            }
+        }
+    }
     let (mut copied, mut not_copied) = (serde_json::Map::new(), Vec::new());
     for kind in records::KINDS.iter().copied() {
         if !(from_files || to_files) {
@@ -103,7 +122,24 @@ pub fn copy_records_for_workspace(
             continue;
         }
         if !NATIVE.contains(&kind) {
-            if from_files && kind == "project_memory" {
+            if to_files {
+                // Projects have just been restored. Resolve IDs against this home's folders.
+                let local = record_copy::projects(current)?;
+                let rows = records::envelopes(source.as_ref(), kind)?;
+                if kind == "project_memory" {
+                    for (id, org, body) in &rows {
+                        let raw = source.record(kind, id)?.context("Missing project memory")?;
+                        let envelope: Value = serde_json::from_str(&raw)?;
+                        anyhow::ensure!(envelope["body"] == *body && envelope["org_id"] == *org, "Project memory changed during copy");
+                        let private = envelope["native"]["project_home"].as_bool().context("Missing project memory location")?;
+                        record_copy::restore_fact(&local, id, org, body, private)?;
+                    }
+                } else if !restore(kind, &local, &rows)? {
+                    not_copied.push(kind);
+                    continue;
+                }
+                copied.insert(kind.into(), json!(rows.len()));
+            } else if from_files && kind == "project_memory" {
                 let mut count = 0;
                 for project in projects.iter().filter(|project| source_owns(&project.id)) {
                     for fact in record_copy::facts(project)? {
@@ -112,7 +148,7 @@ pub fn copy_records_for_workspace(
                     }
                 }
                 copied.insert(kind.into(), json!(count));
-            } else if let Some(rows) = if from_files { extension_rows(kind, &projects)? } else { None } {
+            } else if let Some(rows) = extension_rows(kind, &projects)? {
                 let mut ids = std::collections::BTreeSet::new();
                 anyhow::ensure!(rows.iter().all(|row| ids.insert(&row.0)), "Duplicate native {kind} record id");
                 for (id, org, body) in &rows { records::put_envelope(target.as_ref(), kind, id, org, body)?; }

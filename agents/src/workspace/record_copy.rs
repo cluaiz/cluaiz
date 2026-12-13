@@ -71,3 +71,44 @@ pub(crate) fn facts(project: &CopyProject) -> Result<Vec<Fact>> {
     }
     Ok(facts.into_values().collect())
 }
+
+/// Never follow a database-supplied filename or a link into a different workspace.
+pub fn restore_file(root: &Path, path: &Path, text: &str) -> Result<()> {
+    use std::fs;
+    let relative = path.strip_prefix(root)?;
+    let mut dir = root.to_owned();
+    for part in relative.parent().context("Missing native directory")?.components() {
+        anyhow::ensure!(matches!(part, std::path::Component::Normal(_)), "Invalid native directory");
+        dir.push(part);
+        if !dir.try_exists()? { fs::create_dir(&dir)?; }
+        let meta = fs::symlink_metadata(&dir)?;
+        anyhow::ensure!(meta.is_dir() && dir.canonicalize()?.starts_with(root.canonicalize()?), "Invalid native directory");
+    }
+    if path.try_exists()? {
+        anyhow::ensure!(fs::symlink_metadata(path)?.is_file(), "Invalid native file");
+        if fs::read_to_string(path)? == text { return Ok(()); }
+    }
+    let temp = dir.join(format!(".copy-{}", uuid::Uuid::new_v4()));
+    fs::File::create_new(&temp).and_then(|mut f| std::io::Write::write_all(&mut f, text.as_bytes()))?;
+    if let Err(error) = fs::rename(&temp, path) {
+        let _ = fs::remove_file(temp);
+        return Err(error.into());
+    }
+    Ok(())
+}
+
+pub(crate) fn restore_fact(projects: &[CopyProject], key: &str, org: &str, text: &str, private: bool) -> Result<()> {
+    let (id, name) = key.split_once('/').context("Invalid project memory id")?;
+    anyhow::ensure!(org == directory::personal_org(directory::LOCAL_USER), "Invalid project memory owner");
+    anyhow::ensure!(!name.is_empty() && name == memory::slug(name)
+        && split_front_matter(text).0.get("name").and_then(|v| v.as_str()) == Some(name), "Project memory name mismatch");
+    let project = projects.iter().find(|p| p.id == id).context("Unknown project memory workspace")?;
+    let root = if private { project.private.as_ref().context("Missing private project home")? } else { &project.root };
+    if !private {
+        if let Some(home) = &project.private {
+            anyhow::ensure!(!home.join(".agents/memory").join(format!("{name}.md")).try_exists()?,
+                "Private project memory shadows public fact: {name}");
+        }
+    }
+    restore_file(root, &root.join(".agents/memory").join(format!("{name}.md")), text)
+}

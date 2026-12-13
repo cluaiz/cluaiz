@@ -147,6 +147,22 @@ fn linked_project_facts_copy_with_their_native_location() -> Result<()> {
     assert!(public.path.starts_with(&found.work_dir));
     assert!(private.path.starts_with(&found.folder));
 
+    let mut moved = serde_json::to_value(&found.project)?;
+    moved["path"] = json!(found.folder);
+    let org = directory::personal_org(directory::LOCAL_USER);
+    assert!(crate::workspace::projects::Projects::shared().merge_native(&found.project.id, &org, &moved.to_string()).is_err());
+    let local = record_copy::projects(None)?;
+    let key = format!("{}/secret", found.project.id);
+    assert!(record_copy::restore_fact(&local, &key, &org, "---\nname: secret\n---\npublic", false)
+        .unwrap_err().to_string().contains("shadows"));
+    std::fs::remove_file(&private.path)?;
+    std::fs::remove_file(&public.path)?;
+    let restored = copy_records("db", "files")?;
+    assert_eq!(restored["copied"]["project_memory"], 2);
+    assert!(std::fs::read_to_string(&public.path)?.contains("shared fact"));
+    assert!(std::fs::read_to_string(&private.path)?.contains("private fact"));
+    assert!(std::fs::read_to_string(found.work_dir.join(".agents/memory/secret.md"))?.contains("shadowed fact"));
+
     // A project routed to the destination DB can have a stale native mirror.
     settings.default.primary = Some("files".into());
     settings.projects.insert(found.project.id.clone(), serde_json::from_value(json!({"primary":"db"}))?);
