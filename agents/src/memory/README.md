@@ -124,8 +124,7 @@ project, prompt) go through their `native_records` / `native_snapshot` and `merg
 functions. Prompt overrides are `prompts/<id>.md` plus `prompts/history/<id>/<stamp>.md` in the
 home (`cluaiz_core::prompts::Store::native_records` / `merge_native`); only rows of this home's
 working organisation are written there, and a history stamp must be letters, digits, `.` or `_`.
-Project memory, automations and automation runs live in project folders and have no native
-reader yet;
+Project facts export with a private location marker. Automation uses extension handlers;
 the reply lists them in `records.not_copied` instead of dropping them silently. Before switching, flush the source and destination queues, including nested agent and run queues left after a restart. Malformed complete event lines stop delivery. Every other
 writer must be stopped during the copy, as for `copy_kind`; a failed kind does not roll back
 the kinds before it. Test: `memory::backends::copy_records::tests` (files to SQLite, SQLite to

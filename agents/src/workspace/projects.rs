@@ -226,6 +226,16 @@ impl Projects {
         Ok(self.native_entries(false)?.into_iter().map(|(id, (_, body))| (id, org.clone(), body)).collect())
     }
 
+    pub(super) fn native_projects(&self) -> Result<Vec<Found>> {
+        let _guard = lock();
+        self.native_entries(false)?.into_values().map(|(folder, body)| {
+            let project: Project = serde_json::from_str(&body)?;
+            let work_dir = project.path.as_ref().map(PathBuf::from).filter(|_| project.kind == "linked")
+                .unwrap_or_else(|| folder.clone());
+            Ok(Found { project, folder, work_dir })
+        }).collect()
+    }
+
     /// Imports metadata without routing/replicas or copying the user's working files.
     /// Existing active/removed ids reuse their local folder; copy is an explicit restore.
     pub fn merge_native(&self, id: &str, org: &str, body: &str) -> Result<Found> {
@@ -234,6 +244,10 @@ impl Projects {
         Self::validate_record(id, &project)?;
         anyhow::ensure!(org == directory::personal_org(directory::LOCAL_USER), "Native project organisation mismatch");
         let existing = self.native_entries(true)?;
+        if let Some((_, saved)) = existing.get(id).filter(|_| project.kind == "linked") {
+            let local: Project = serde_json::from_str(saved)?;
+            anyhow::ensure!(local.kind == "linked" && local.path == project.path, "Linked project folder mismatch");
+        }
         let folder = existing.get(id).map(|(path, _)| path.clone()).unwrap_or_else(|| self.free_folder(id));
         let work_dir = if project.kind == "linked" { PathBuf::from(project.path.as_ref().context("Linked project path")?) } else { folder.clone() };
         anyhow::ensure!(work_dir.is_absolute(), "Invalid stored project path");

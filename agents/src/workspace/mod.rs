@@ -21,6 +21,7 @@ mod instructions;
 pub mod matching;
 pub mod memory;
 pub mod projects;
+pub mod record_copy;
 mod prompt;
 
 pub use instructions::{Instruction, BUDGET};

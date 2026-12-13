@@ -1,22 +1,19 @@
 //! `storage.copy` for Engine records (users, notes, agents, projects and the rest of `records::KINDS`).
 //! Between two database stores every kind is copied as envelopes (`records::copy_kind`). When one
 //! side is `files`, the kinds that keep native files there go through their own snapshot and merge
-//! functions; the kinds without a native reader yet are listed in `not_copied`. Prompt overrides
+//! functions; kinds with no installed extension are listed in `not_copied`. Prompt overrides
 //! of other organisations than this home's working one are not written into its prompt files.
 use super::{config, records};
 use crate::memory::{activity, agents, directory, notes};
+use crate::workspace::record_copy::{self, CopyProject};
 use anyhow::{Context, Result};
 use serde_json::{json, Value};
 
-type Row = (String, String, String);
+/// Record id, organisation id, and native file body.
+pub type Row = (String, String, String);
 
 /// Kinds whose native files have a snapshot and a merge function.
 const NATIVE: &[&str] = &["user", "org", "org_rules", "activity", "note", "note_sequence", "agent", "project", "prompt"];
-
-fn is_files(name: &str) -> Result<bool> {
-    let spec = config::StorageConfig::load()?.spec(name).with_context(|| format!("Store '{name}' does not exist"))?;
-    Ok(spec.kind == "files")
-}
 
 fn native_rows(kind: &str) -> Result<Vec<Row>> {
     Ok(match kind {
@@ -61,7 +58,8 @@ fn merge_native(kind: &str, rows: &[Row], sequence: &[Row]) -> Result<()> {
             let org = directory::working_org(directory::LOCAL_USER)?;
             let store = cluaiz_core::prompts::Store::current();
             // Only this home's working organisation has prompt files here
-            for (key, _, body) in rows.iter().filter(|row| row.1 == org) {
+            anyhow::ensure!(rows.iter().all(|row| row.1 == org), "Cannot restore another organisation's prompt files");
+            for (key, _, body) in rows {
                 let id = key.strip_prefix(&format!("{org}/")).context("Invalid prompt record id")?;
                 store.merge_native(id, &serde_json::from_str(body)?).map_err(anyhow::Error::msg)?;
             }
@@ -71,20 +69,61 @@ fn merge_native(kind: &str, rows: &[Row], sequence: &[Row]) -> Result<()> {
     Ok(())
 }
 
+/// Check a standalone copy without extension writers. CEP checks its installed writers during copy.
+pub fn check_switch_to_files(source: &dyn crate::memory::EventStore) -> Result<()> {
+    for &kind in records::KINDS.iter().filter(|kind| !NATIVE.contains(kind)) {
+        anyhow::ensure!(source.records(kind)?.is_empty(), "The files store cannot receive {kind} records");
+    }
+    Ok(())
+}
+
 /// Copies every record kind from one named store to another. Like `copy_kind`, it needs every other
 /// writer stopped for the whole copy and does not roll back earlier writes when a later kind fails.
 pub fn copy_records(from: &str, to: &str) -> Result<Value> {
-    let (from_files, to_files) = (is_files(from)?, is_files(to)?);
+    copy_records_for_workspace(from, to, None, |_, _| Ok(None))
+}
+
+/// Extensions can provide snapshots of project files owned outside the Engine crate.
+pub fn copy_records_for_workspace(
+    from: &str, to: &str, current: Option<&std::path::Path>,
+    extension_rows: impl Fn(&str, &[CopyProject]) -> Result<Option<Vec<Row>>>,
+) -> Result<Value> {
+    // Only the built-in files store has feature-owned native files. A named JSONL store
+    // has its own directory and keeps record envelopes, just like a database.
+    let (from_files, to_files) = (from == config::FILES, to == config::FILES);
     anyhow::ensure!(!(from_files && to_files), "Both stores keep native files; nothing to copy");
     let (source, target) = (config::named_store(from)?, config::named_store(to)?);
+    let selected = config::StorageConfig::load()?;
+    let source_owns = |project: &str| selected.resolve("", Some(project)).primary == from;
+    let projects = if from_files || to_files { record_copy::projects(current)? } else { Vec::new() };
     let (mut copied, mut not_copied) = (serde_json::Map::new(), Vec::new());
     for kind in records::KINDS.iter().copied() {
         if !(from_files || to_files) {
             copied.insert(kind.into(), json!(records::copy_kind(source.as_ref(), target.as_ref(), kind)?));
             continue;
         }
-        if !NATIVE.contains(&kind) { not_copied.push(kind); continue; }
-        let rows = if from_files { native_rows(kind)? } else { records::envelopes(source.as_ref(), kind)? };
+        if !NATIVE.contains(&kind) {
+            if from_files && kind == "project_memory" {
+                let mut count = 0;
+                for project in projects.iter().filter(|project| source_owns(&project.id)) {
+                    for fact in record_copy::facts(project)? {
+                        records::put_envelope_with_hint(target.as_ref(), kind, &fact.id, &fact.org, &fact.text, Some(json!({"project_home": fact.private})))?;
+                        count += 1;
+                    }
+                }
+                copied.insert(kind.into(), json!(count));
+            } else if let Some(rows) = if from_files { extension_rows(kind, &projects)? } else { None } {
+                let mut ids = std::collections::BTreeSet::new();
+                anyhow::ensure!(rows.iter().all(|row| ids.insert(&row.0)), "Duplicate native {kind} record id");
+                for (id, org, body) in &rows { records::put_envelope(target.as_ref(), kind, id, org, body)?; }
+                copied.insert(kind.into(), json!(rows.len()));
+            } else {
+                not_copied.push(kind);
+            }
+            continue;
+        }
+        let mut rows = if from_files { native_rows(kind)? } else { records::envelopes(source.as_ref(), kind)? };
+        if from_files && kind == "project" { rows.retain(|row| source_owns(&row.0)); }
         if to_files {
             let sequence = if kind == "note" && !from_files { records::envelopes(source.as_ref(), "note_sequence")? } else { Vec::new() };
             merge_native(kind, &rows, &sequence)?;
