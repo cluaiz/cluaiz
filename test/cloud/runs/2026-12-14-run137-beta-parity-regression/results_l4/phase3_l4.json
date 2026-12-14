@@ -1,0 +1,307 @@
+{
+  "vram_baseline": "0 MiB, 23034 MiB, 0 %",
+  "models_tested": {
+    "qwen3-0.6b-gguf-Q4_K_M": {
+      "elapsed_s": 2.68,
+      "vram": "2710 MiB, 23034 MiB, 31 %",
+      "placement": "GpuOnly",
+      "usage_1": {
+        "prompt_tokens": 25,
+        "completion_tokens": 4,
+        "total_tokens": 29,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "time_to_first_token_ms": 25,
+        "total_time_ms": 51,
+        "model_load_ms": 2565,
+        "tokens_per_second": 78.43,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "tps_gen": 78.43,
+      "reply_2": "LANTERN.",
+      "remembered": true
+    },
+    "qwen3-1.7b-gguf-Q4_K_M": {
+      "elapsed_s": 6.18,
+      "vram": "3454 MiB, 23034 MiB, 21 %",
+      "placement": "GpuOnly",
+      "usage_1": {
+        "prompt_tokens": 25,
+        "completion_tokens": 7,
+        "total_tokens": 32,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "time_to_first_token_ms": 25,
+        "total_time_ms": 69,
+        "model_load_ms": 5895,
+        "tokens_per_second": 159.09,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "tps_gen": 159.09,
+      "reply_2": "LANTERN.",
+      "remembered": true
+    },
+    "qwen3.5-2b-mtp-gguf-Q4_K_M": {
+      "elapsed_s": 7.79,
+      "vram": "2384 MiB, 23034 MiB, 14 %",
+      "placement": "GpuOnly",
+      "usage_1": {
+        "prompt_tokens": 25,
+        "completion_tokens": 3,
+        "total_tokens": 28,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "time_to_first_token_ms": 86,
+        "total_time_ms": 134,
+        "model_load_ms": 7427,
+        "tokens_per_second": 62.5,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "tps_gen": 62.5,
+      "reply_2": "LANTERN",
+      "remembered": true
+    },
+    "qwen4-35b-a3b-gguf-UD-IQ2_XXS": {
+      "elapsed_s": 61.82,
+      "vram": "12574 MiB, 23034 MiB, 0 %",
+      "placement": "GpuOnly",
+      "usage_1": {
+        "prompt_tokens": 452,
+        "completion_tokens": 48,
+        "total_tokens": 500,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "time_to_first_token_ms": 378,
+        "total_time_ms": 1140,
+        "model_load_ms": 59535,
+        "tokens_per_second": 62.99,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "mtp": {
+          "drafted": 56,
+          "accepted": 20,
+          "stopped": false,
+          "plain_tps": 52.97208034331046,
+          "drafting_tps": 69.83070827916981
+        }
+      },
+      "tps_gen": 62.99,
+      "reply_2": "I don't have any secret word stored. I declined to remember it in our previous exchange, as I don't store passwords, credentials, or secret words.",
+      "remembered": false
+    }
+  },
+  "controls": {
+    "think_on_reasoning_tokens": 722,
+    "think_off_reasoning_tokens": 0,
+    "max_tokens_6_completion": 6,
+    "max_tokens_6_finish": "length",
+    "tool_selected": 1,
+    "tool_args": "{\"city\":\"Tokyo\"}",
+    "tool_continuation_finish": "stop",
+    "tool_continuation_reply": "The current weather in Tokyo is clear with a temperature of 18\u00b0C.",
+    "tool_continuation_repeated_calls": 0,
+    "unnecessary_tool_calls": 0,
+    "tool_choice_none_calls": 0,
+    "tool_choice_required_calls": 1,
+    "ctx_overlap_a_id": "chatcmpl-cfa431dea62a4682b77f2ae819751588",
+    "ctx_overlap_b_id": "chatcmpl-718b21da6f07499b98bf825b21a74d2e",
+    "ctx_overlap_a_prompt_tok": 0,
+    "ctx_overlap_b_prompt_tok": 0,
+    "ctx_reports_a": [
+      "chatcmpl-cfa431dea62a4682b77f2ae819751588"
+    ],
+    "ctx_reports_b": [
+      "chatcmpl-718b21da6f07499b98bf825b21a74d2e"
+    ],
+    "emb_put_ok": true,
+    "emb_status": {
+      "enabled": true,
+      "sources": {
+        "chat": {
+          "enabled": true,
+          "choice": "auto",
+          "model": "bge-small-en-v1.5-gguf-Q4_K_M@24808576"
+        },
+        "summary": {
+          "enabled": true,
+          "choice": "auto",
+          "model": "bge-small-en-v1.5-gguf-Q4_K_M@24808576"
+        },
+        "tool": {
+          "enabled": false,
+          "choice": "auto",
+          "model": null
+        },
+        "note": {
+          "enabled": true,
+          "choice": "auto",
+          "model": "bge-small-en-v1.5-gguf-Q4_K_M@24808576"
+        },
+        "fact": {
+          "enabled": true,
+          "choice": "auto",
+          "model": "bge-small-en-v1.5-gguf-Q4_K_M@24808576"
+        },
+        "agent": {
+          "enabled": true,
+          "choice": "auto",
+          "model": "bge-small-en-v1.5-gguf-Q4_K_M@24808576"
+        },
+        "document": {
+          "enabled": true,
+          "choice": "auto",
+          "model": "bge-small-en-v1.5-gguf-Q4_K_M@24808576"
+        }
+      },
+      "queue": {
+        "running": true,
+        "state": "idle",
+        "texts_embedded": 25,
+        "batches": 9,
+        "errors": 0,
+        "last_error": null,
+        "sessions_checked": 22,
+        "sessions_waiting": 1,
+        "last_batch_ms": 19
+      },
+      "session": {
+        "document": {
+          "model": "bge-small-en-v1.5-gguf-Q4_K_M@24808576",
+          "serving": "bge-small-en-v1.5-gguf-Q4_K_M@24808576",
+          "chunks": 1,
+          "embedded": 1
+        }
+      }
+    },
+    "emb_search": {
+      "results": [
+        {
+          "session": "s_20261214_053845_2p72",
+          "target": "ev_4e100138c8a34d118d6626803790a0be",
+          "chunk": 0,
+          "source": "document",
+          "score": 0.8625612854957581,
+          "model": "bge-small-en-v1.5-gguf-Q4_K_M@24808576",
+          "text": "Cluaiz L4 GPU test supports CUDA offload and fast token throughput.",
+          "item": "l4-doc"
+        },
+        {
+          "session": "s_20261214_053845_acqq",
+          "target": "ev_52f2da72a9844b7fa93f439b2fb5d47f",
+          "chunk": 0,
+          "source": "chat",
+          "score": 0.7684515118598938,
+          "model": "bge-small-en-v1.5-gguf-Q4_K_M@24808576",
+          "text": "Certainly! Here's a longer prompt with additional details about clouds, storage, and GPU testing on L4 hardware:\n\n---"
+        },
+        {
+          "session": "s_20261214_053845_acqq",
+          "target": "ev_ee9536b435c841429c11c590d5f10f01",
+          "chunk": 0,
+          "source": "chat",
+          "score": 0.7133437395095825,
+          "model": "bge-small-en-v1.5-gguf-Q4_K_M@24808576",
+          "text": "Longer prompt B with extra words about clouds and storage and GPU testing on L4 hardware."
+        },
+        {
+          "session": "s_20261214_053845_aa2a",
+          "target": "ev_7583bfbc55774061ac3c0714d41cd597",
+          "chunk": 0,
+          "source": "chat",
+          "score": 0.4909851849079132,
+          "model": "bge-small-en-v1.5-gguf-Q4_K_M@24808576",
+          "text": "Short A."
+        },
+        {
+          "session": "s_20261214_053728_thso",
+          "target": "ev_233c4d0284dc46a3bd558be9b675d2f5",
+          "chunk": 0,
+          "source": "chat",
+          "score": 0.49032703042030334,
+          "model": "bge-small-en-v1.5-gguf-Q4_K_M@24808576",
+          "text": "LANTERN"
+        },
+        {
+          "session": "s_20261214_053728_thso",
+          "target": "ev_6fd33b3c68064dafa8abc0b13f04bd0e",
+          "chunk": 0,
+          "source": "chat",
+          "score": 0.49032703042030334,
+          "model": "bge-small-en-v1.5-gguf-Q4_K_M@24808576",
+          "text": "LANTERN"
+        },
+        {
+          "session": "s_20261214_053837_q7bp",
+          "target": "ev_40485642d11f42b99f035397d3f231df",
+          "chunk": 0,
+          "source": "chat",
+          "score": 0.4842168390750885,
+          "model": "bge-small-en-v1.5-gguf-Q4_K_M@24808576",
+          "text": "What is 17 * 3?"
+        },
+        {
+          "session": "s_20261214_053837_q7bp",
+          "target": "ev_a5bda7c37c2e4da1aef0ac34ffc0802f",
+          "chunk": 0,
+          "source": "chat",
+          "score": 0.4842168390750885,
+          "model": "bge-small-en-v1.5-gguf-Q4_K_M@24808576",
+          "text": "What is 17 * 3?"
+        }
+      ]
+    }
+  },
+  "switch": {
+    "vram_after_1_7b": "3484 MiB, 23034 MiB, 45 %",
+    "reply_2_mtp": "Your code word is **PINEAPPLE**.",
+    "vram_after_mtp": "2412 MiB, 23034 MiB, 59 %",
+    "reply_3_moe": "PINEAPPLE.",
+    "vram_after_moe": "12582 MiB, 23034 MiB, 0 %",
+    "reply_4_back_1_7b": "OK."
+  },
+  "concurrency": {
+    "parallel_4_ok": 4,
+    "cancelled_stream_first_chunk": "data: {\"id\":\"chatcmpl-12f9cee81dbd4ddca5b12e9527b4ec70\",\"object\":\"chat.completion.chunk\",\"created\":1797226742,\"model\":\"qwen3-1.7b-gguf-Q4_K_M\",\"choices\":[],\"usage\":{\"context_telemetry\":{\"context_breakdown\":{\"total_context_limit\":16384,\"model_native_context\":40960,\"total_active_tokens\":9,\"active_percentage\":0.1,\"messages_tokens\":9,\"messages_percentage\":0.1,\"system_prompt_tokens\":0,\"system_prompt_percentage\":0.0,\"skills_tokens\":0,\"skills_percentage\":0.0,\"plugins_tokens\":0,\"plugins_percentage\":0.0,\"mcp_tools_tokens\":0,\"mcp_tools_percentage\":0.0,\"free_space_tokens\":16375,\"free_space_percentage\":99.9,\"skills\":{\"count\":0,\"tokens\":0,\"percent\":0.0,\"items\":[]},\"plugins\":{\"count\":0,\"tokens\":0,\"percent\":0.0,\"items\":[]},\"mcp_tools\":{\"count\":0,\"tokens\":0,\"percent\":0.0,\"items\":[]},\"deferred_mcp_tokens\":0,\"deferred_plugins_tokens\":0,\"deferred_tools_tokens_saved\":0,\"system_tools_tokens\":0,\"system_tools_percentage\":0.0,\"deferred_system_tools_tokens\":0,\"base_system_tokens\":0,\"active_tools_tokens\":0,\"active_tools_count\":0,\"user_prompt_tokens\":9,\"chat_history_tokens\":0},\"kv_cache_vram_bytes_allocated\":73728,\"active_session_id\":\"default\"},\"active_session_tools\":[]}}",
+    "recovered_after_cancel": true,
+    "vram_end": "3486 MiB, 23034 MiB, 0 %"
+  },
+  "installed_models": [
+    "bge-small-en-v1.5-gguf-Q4_K_M",
+    "qwen3-0.6b-gguf-Q4_K_M",
+    "qwen3-1.7b-gguf-Q4_K_M",
+    "qwen3.5-0.8b-gguf-Q4_K_M",
+    "qwen3.5-2b-mtp-gguf-Q4_K_M",
+    "qwen4-35b-a3b-gguf-UD-IQ2_XXS"
+  ],
+  "context_compaction": {
+    "last_context": {
+      "n_ctx": 16384,
+      "prompt_tokens": 2574,
+      "cache_n": 2248,
+      "dropped_messages": 0,
+      "dropped_tokens": 0,
+      "shifted_tokens": 0,
+      "n_tokens": 2578,
+      "truncated": false,
+      "stop": "eos",
+      "kv_reuse": "prefix",
+      "reused_chunk_tokens": 0,
+      "processed_tokens": 326,
+      "cause": "edit",
+      "edit_at": 2248
+    },
+    "last_plan_dropped": 0,
+    "needs_compaction": false
+  }
+}

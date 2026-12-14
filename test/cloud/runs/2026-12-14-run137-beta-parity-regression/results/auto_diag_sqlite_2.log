@@ -1,0 +1,9 @@
+2026-12-14T05:22:29.536993Z  INFO 🛠️ Initializing Tools Engine (Registry & Governance)...
+Starting the Cluaiz API server on http://localhost:8011 ...
+2026-12-14T05:22:29.538337Z  INFO 🔒 [Auth] Initialized local session secret at /home/<user>/r137/home_auto_diag_sqlite/session.token
+2026-12-14T05:22:29.548986Z  INFO 🧩 [Llama-Engine] Backends loaded; GPU offload not available, models run on the CPU
+2026-12-14T05:22:29.559190Z  INFO 🌐 Cluaiz API Server running on http://0.0.0.0:8011
+2026-12-14T05:22:30.046938Z  WARN ⚠️ [Memory] Field 'id' of a 'step_started' event dropped (reserved)
+2026-12-14T05:22:30.046949Z  WARN ⚠️ [Memory] Field 'kind' of a 'step_started' event dropped (reserved)
+2026-12-14T05:22:30.052211Z  WARN ⚠️ [Memory] Field 'id' of a 'step_finished' event dropped (reserved)
+2026-12-14T05:22:30.052227Z  WARN ⚠️ [Memory] Field 'kind' of a 'step_finished' event dropped (reserved)

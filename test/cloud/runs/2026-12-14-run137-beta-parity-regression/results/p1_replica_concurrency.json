@@ -1,0 +1,233 @@
+{
+  "set_store_rep": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+      "name": "pg_rep",
+      "saved": true
+    }
+  },
+  "set_rule_rep": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+      "level": "default",
+      "id": null,
+      "resolved": {
+        "primary": "files",
+        "replicas": [
+          "pg_rep"
+        ],
+        "assets": null,
+        "cache_idle_seconds": null
+      }
+    }
+  },
+  "put_msg_rep_up": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "error": {
+      "code": -32602,
+      "message": "messages[0] has no id",
+      "data": {
+        "type": "invalid_params",
+        "errors": [],
+        "example": null
+      }
+    }
+  },
+  "put_msg_rep_down": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "error": {
+      "code": -32602,
+      "message": "messages[0] has no id",
+      "data": {
+        "type": "invalid_params",
+        "errors": [],
+        "example": null
+      }
+    }
+  },
+  "note_rep_down": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+      "note": {
+        "id": "n:1",
+        "scope": "global",
+        "owner": null,
+        "text": "note while replica down",
+        "status": "confirmed",
+        "pinned": false,
+        "valid_from": "2026-12-14T04:46:14Z",
+        "invalid_at": null,
+        "supersedes": null,
+        "sources": [],
+        "by": "user",
+        "updated_at": "2026-12-14T04:46:14Z"
+      },
+      "superseded": null,
+      "similar": []
+    }
+  },
+  "sync_status_while_down": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+      "replicas": [
+        {
+          "name": "pg_rep",
+          "last_synced": "2026-12-14T04:46:14.388Z",
+          "last_error": null,
+          "sessions_behind": 0,
+          "events_behind": 0
+        }
+      ],
+      "outboxes": {
+        "pg_rep": {
+          "queued_events": 2,
+          "queued_sessions": 1,
+          "last_sent": "2026-12-14T04:46:14.397Z",
+          "last_error": null
+        }
+      }
+    }
+  },
+  "sync_now_recover": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+      "replicas": [
+        {
+          "name": "pg_rep",
+          "last_synced": "2026-12-14T04:46:18.007Z",
+          "last_error": null,
+          "sessions_behind": 0,
+          "events_behind": 0
+        }
+      ],
+      "outboxes": {
+        "pg_rep": {
+          "queued_events": 0,
+          "queued_sessions": 0,
+          "last_sent": "2026-12-14T04:46:14.998Z",
+          "last_error": null
+        }
+      }
+    }
+  },
+  "sync_status_recovered": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+      "replicas": [
+        {
+          "name": "pg_rep",
+          "last_synced": "2026-12-14T04:46:18.007Z",
+          "last_error": null,
+          "sessions_behind": 0,
+          "events_behind": 0
+        }
+      ],
+      "outboxes": {
+        "pg_rep": {
+          "queued_events": 0,
+          "queued_sessions": 0,
+          "last_sent": "2026-12-14T04:46:14.998Z",
+          "last_error": null
+        }
+      }
+    }
+  },
+  "msgs_after_recover": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+      "session_id": "s_20261214_044614_4f6i",
+      "total": 0,
+      "messages": []
+    }
+  },
+  "concurrent_puts": [
+    {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "error": {
+        "code": -32602,
+        "message": "messages[0] has no id",
+        "data": {
+          "type": "invalid_params",
+          "errors": [],
+          "example": null
+        }
+      }
+    },
+    {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "error": {
+        "code": -32602,
+        "message": "messages[0] has no id",
+        "data": {
+          "type": "invalid_params",
+          "errors": [],
+          "example": null
+        }
+      }
+    },
+    {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "error": {
+        "code": -32602,
+        "message": "messages[0] has no id",
+        "data": {
+          "type": "invalid_params",
+          "errors": [],
+          "example": null
+        }
+      }
+    },
+    {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "error": {
+        "code": -32602,
+        "message": "messages[0] has no id",
+        "data": {
+          "type": "invalid_params",
+          "errors": [],
+          "example": null
+        }
+      }
+    },
+    {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "error": {
+        "code": -32602,
+        "message": "messages[0] has no id",
+        "data": {
+          "type": "invalid_params",
+          "errors": [],
+          "example": null
+        }
+      }
+    },
+    {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "error": {
+        "code": -32602,
+        "message": "messages[0] has no id",
+        "data": {
+          "type": "invalid_params",
+          "errors": [],
+          "example": null
+        }
+      }
+    }
+  ],
+  "concurrent_events_seqs": []
+}

@@ -1,0 +1,127 @@
+{
+  "set_store": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+      "name": "pg_rep",
+      "saved": true
+    }
+  },
+  "add_replica": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "error": {
+      "code": -32601,
+      "message": "Method not found: storage.add_replica",
+      "data": {
+        "did_you_mean": [],
+        "group_methods": [
+          "storage.clean",
+          "storage.copy",
+          "storage.session_config",
+          "storage.set_rule",
+          "storage.set_store",
+          "storage.status",
+          "storage.switch_primary",
+          "storage.sync_now",
+          "storage.sync_status",
+          "storage.test_store",
+          "storage.unset_store"
+        ]
+      }
+    }
+  },
+  "concurrent": {
+    "msg_errors": [],
+    "note_errors": [],
+    "msg_count": 6,
+    "msg_contents": [
+      "conc_msg_0",
+      "conc_msg_1",
+      "conc_msg_2",
+      "conc_msg_3",
+      "conc_msg_4",
+      "conc_msg_5"
+    ],
+    "notes_count": 3
+  },
+  "outbox_recovery": {
+    "put_down_ok": true,
+    "put_down": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "result": {
+        "session_id": "s_20261214_052214_4jgm",
+        "written": 1,
+        "total": 2
+      }
+    },
+    "note_down_ok": true,
+    "chat_down_ok": true,
+    "sync_while_down": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "error": {
+        "code": -32602,
+        "message": "Invalid params: unknown field `name`, there are no fields",
+        "data": {
+          "type": "invalid_params",
+          "errors": [
+            {
+              "path": "name",
+              "message": "unknown field `name`, there are no fields"
+            }
+          ],
+          "example": {}
+        }
+      }
+    },
+    "status_while_down": null,
+    "sync_rec_1": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "error": {
+        "code": -32602,
+        "message": "Invalid params: unknown field `name`, there are no fields",
+        "data": {
+          "type": "invalid_params",
+          "errors": [
+            {
+              "path": "name",
+              "message": "unknown field `name`, there are no fields"
+            }
+          ],
+          "example": {}
+        }
+      }
+    },
+    "status_after_rec_1": null,
+    "sync_rec_2": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "error": {
+        "code": -32602,
+        "message": "Invalid params: unknown field `name`, there are no fields",
+        "data": {
+          "type": "invalid_params",
+          "errors": [
+            {
+              "path": "name",
+              "message": "unknown field `name`, there are no fields"
+            }
+          ],
+          "example": {}
+        }
+      }
+    },
+    "status_after_rec_2": null,
+    "pg_tables": [
+      "cluaiz_blobs",
+      "cluaiz_events",
+      "cluaiz_records",
+      "cluaiz_sessions"
+    ],
+    "pg_counts_raw": "",
+    "pg_counts_err": "ERROR:  relation \"sessions\" does not exist\nLINE 1: SELECT (SELECT count(*) FROM sessions) AS sessions_cnt, (SEL...\n                                     ^"
+  }
+}

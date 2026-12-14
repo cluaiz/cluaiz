@@ -1,0 +1,10 @@
+2026-12-14T05:22:34.467729Z  INFO 🛠️ Initializing Tools Engine (Registry & Governance)...
+Starting the Cluaiz API server on http://localhost:8011 ...
+2026-12-14T05:22:34.469245Z  INFO 🔒 [Auth] Initialized local session secret at /home/<user>/r137/home_auto_diag_postgres/session.token
+2026-12-14T05:22:34.480659Z  INFO 🧩 [Llama-Engine] Backends loaded; GPU offload not available, models run on the CPU
+2026-12-14T05:22:34.491304Z  INFO 🌐 Cluaiz API Server running on http://0.0.0.0:8011
+2026-12-14T05:22:34.512126Z  INFO relation "cluaiz_events" already exists, skipping
+2026-12-14T05:22:34.512616Z  INFO relation "cluaiz_sessions" already exists, skipping
+2026-12-14T05:22:34.513162Z  INFO relation "cluaiz_blobs" already exists, skipping
+2026-12-14T05:22:34.513488Z  INFO relation "cluaiz_records" already exists, skipping
+2026-12-14T05:22:34.520508Z  INFO relation "cluaiz_events_id" already exists, skipping

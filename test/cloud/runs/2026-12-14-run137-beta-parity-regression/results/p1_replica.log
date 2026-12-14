@@ -1,0 +1,17 @@
+2026-12-14T04:46:13.755166Z  INFO 🛠️ Initializing Tools Engine (Registry & Governance)...
+Starting the Cluaiz API server on http://localhost:8011 ...
+2026-12-14T04:46:13.917320Z  INFO 🔒 [Auth] Initialized local session secret at /home/<user>/r137/home_p1_replica/session.token
+2026-12-14T04:46:13.942108Z  INFO 📦 [Registry] Registered model folders found on disk: qwen3-4b-gguf-Q4_K_M, qwen3-0.6b-gguf-Q4_K_M, all-minilm-l6-v2-embedding-gguf-Q4_K_M, bge-small-en-v1.5-gguf-Q4_K_M
+2026-12-14T04:46:13.952069Z  INFO 🧩 [Llama-Engine] Backends loaded; GPU offload not available, models run on the CPU
+2026-12-14T04:46:13.961383Z  INFO 🌐 Cluaiz API Server running on http://0.0.0.0:8011
+2026-12-14T04:46:14.308941Z  INFO policy "cluaiz_org" for relation "cluaiz_sessions" does not exist, skipping
+2026-12-14T04:46:14.311153Z  INFO policy "cluaiz_org" for relation "cluaiz_records" does not exist, skipping
+2026-12-14T04:46:14.312028Z  INFO policy "cluaiz_org" for relation "cluaiz_events" does not exist, skipping
+2026-12-14T04:46:14.363549Z  INFO relation "cluaiz_events" already exists, skipping
+2026-12-14T04:46:14.363943Z  INFO relation "cluaiz_sessions" already exists, skipping
+2026-12-14T04:46:14.364216Z  INFO relation "cluaiz_blobs" already exists, skipping
+2026-12-14T04:46:14.364555Z  INFO relation "cluaiz_records" already exists, skipping
+2026-12-14T04:46:14.369460Z  INFO relation "cluaiz_events_id" already exists, skipping
+2026-12-14T04:46:14.627033Z  INFO ping on idle connection returned error error=error returned from database: terminating connection due to administrator command at line 3286
+2026-12-14T04:46:14.977301Z  INFO ping on idle connection returned error error=error returned from database: terminating connection due to administrator command at line 3286
+2026-12-14T04:46:17.989278Z  INFO ping on idle connection returned error error=error returned from database: terminating connection due to administrator command at line 3286

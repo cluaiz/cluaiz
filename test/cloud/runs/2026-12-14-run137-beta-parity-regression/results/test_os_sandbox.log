@@ -1,0 +1,27 @@
+    Finished `release` profile [optimized] target(s) in 0.42s
+     Running tests/os_sandbox_real.rs (target/release/build/cluaiz-agents/2056f75483b0baf0/out/os_sandbox_real-2056f75483b0baf0)
+
+running 2 tests
+
+thread 'real_confinement' (25214) panicked at agents/tests/os_sandbox_real.rs:15:5:
+assertion `left != right` failed: no OS sandbox backend on this machine
+  left: None
+ right: None
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test real_confinement ... FAILED
+
+thread 'git_hooks_are_read_only' (25213) panicked at agents/tests/os_sandbox_real.rs:15:5:
+assertion `left != right` failed: no OS sandbox backend on this machine
+  left: None
+ right: None
+test git_hooks_are_read_only ... FAILED
+
+failures:
+
+failures:
+    git_hooks_are_read_only
+    real_confinement
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.24s
+
+error: test failed, to rerun pass `-p cluaiz-agents --test os_sandbox_real`

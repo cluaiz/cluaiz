@@ -1,0 +1,962 @@
+{
+  "backend": "postgres",
+  "kind": "sql",
+  "seed": {
+    "orgs_set": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "error": {
+        "code": -32601,
+        "message": "Method not found: orgs.set",
+        "data": {
+          "did_you_mean": [
+            "orgs.get",
+            "orgs.list"
+          ],
+          "group_methods": [
+            "orgs.add_member",
+            "orgs.create",
+            "orgs.delete",
+            "orgs.get",
+            "orgs.list",
+            "orgs.remove_member",
+            "orgs.update"
+          ]
+        }
+      }
+    },
+    "session_id": "s_20261214_044548_pqi7",
+    "stateful_ok": true,
+    "sessionless_ok": true,
+    "live_note_id": "n:2",
+    "agent_set": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "result": {
+        "name": "helper",
+        "description": "R137 helper",
+        "instructions": "You are helper. Be concise.",
+        "session_id": "s_20261214_044548_pqi7/agents/helper"
+      }
+    },
+    "project_id": "p1-parity-project-153af4",
+    "project_dir": "/home/<user>/r137/home_p1_postgres/workspace/p1-parity-project",
+    "project_memory": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "result": {
+        "saved": "parity-fact",
+        "path": "/home/<user>/r137/home_p1_postgres/workspace/p1-parity-project/.agents/memory/parity-fact.md",
+        "replaced": [],
+        "similar": []
+      }
+    },
+    "auto_save": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "result": {
+        "automation": {
+          "name": "p1_auto",
+          "project": "~/r137/home_p1_postgres/workspace/p1-parity-project",
+          "path": "~/r137/home_p1_postgres/workspace/p1-parity-project/.agents/automations/p1_auto.yaml",
+          "format": "yaml",
+          "enabled": true,
+          "updated_at": "2026-12-14T04:45:49Z",
+          "description": null,
+          "triggers": [],
+          "hash": "sha256:bd913cfa079bd76d20a5e725f6b753567e4896b68cc152e9fd8e5cdb42fe6c0d",
+          "tags": [],
+          "warnings": 0,
+          "last_run": null
+        },
+        "permissions": {},
+        "problems": []
+      }
+    },
+    "auto_run": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "result": {
+        "run_id": "run_2996f5784e02",
+        "automation": "p1_auto",
+        "project": "/home/<user>/r137/home_p1_postgres/workspace/p1-parity-project",
+        "hash": "sha256:bd913cfa079bd76d20a5e725f6b753567e4896b68cc152e9fd8e5cdb42fe6c0d",
+        "status": "succeeded",
+        "trigger": {
+          "id": null,
+          "kind": "manual",
+          "at": "2026-12-14T04:45:49.904Z"
+        },
+        "inputs": {},
+        "outputs": null,
+        "error": null,
+        "waiting_for": null,
+        "created_at": "2026-12-14T04:45:49.905Z",
+        "started_at": "2026-12-14T04:45:49.911Z",
+        "finished_at": "2026-12-14T04:45:49.922Z",
+        "running_ms": 11,
+        "steps_done": 1,
+        "task_id": "t_8c6601ba4aa64863bad33e992b510349",
+        "parent": null,
+        "rerun_of": null,
+        "dry_run": false,
+        "attempt": 0,
+        "folder": "/home/<user>/r137/home_p1_postgres/workspace/p1-parity-project/.agents/automations"
+      }
+    },
+    "prompt_cycle": {
+      "default_overridden": false,
+      "hist_len_after_2_edits": 1,
+      "after_reset_overridden": false,
+      "active_overridden": true
+    }
+  },
+  "snap_before": {
+    "session_msgs": 2,
+    "sessions_count": 4,
+    "notes": [
+      {
+        "id": "n:2",
+        "scope": "global",
+        "owner": null,
+        "text": "p1 note v2 updated",
+        "status": "confirmed",
+        "pinned": false,
+        "valid_from": "2026-12-14T04:45:49Z",
+        "invalid_at": null,
+        "supersedes": "n:1",
+        "sources": [],
+        "by": "user",
+        "updated_at": "2026-12-14T04:45:49Z"
+      }
+    ],
+    "agents": [
+      {
+        "name": "helper",
+        "description": "R137 helper",
+        "instructions": "You are helper. Be concise.",
+        "session_id": "s_20261214_044548_pqi7/agents/helper"
+      }
+    ],
+    "projects": [
+      {
+        "id": "p1-parity-project-153af4",
+        "name": "P1 Parity Project",
+        "kind": "dedicated",
+        "created": "2026-12-14T04:45:49.883Z",
+        "updated": "2026-12-14T04:45:49.883Z",
+        "revision": 1,
+        "folder": "/home/<user>/r137/home_p1_postgres/workspace/p1-parity-project",
+        "work_dir": "/home/<user>/r137/home_p1_postgres/workspace/p1-parity-project"
+      }
+    ],
+    "project_memory": [
+      {
+        "kind": "memory",
+        "name": "parity-fact",
+        "description": "All 12 record kinds must copy.",
+        "path": "/home/<user>/r137/home_p1_postgres/workspace/p1-parity-project/.agents/memory/parity-fact.md",
+        "found_in": ".agents/memory",
+        "status": "confirmed",
+        "superseded_by": null,
+        "text": "All 12 record kinds must copy."
+      }
+    ],
+    "automations": [
+      {
+        "name": "p1_auto",
+        "project": "~/r137/home_p1_postgres/workspace/p1-parity-project",
+        "path": "~/r137/home_p1_postgres/workspace/p1-parity-project/.agents/automations/p1_auto.yaml",
+        "format": "yaml",
+        "enabled": true,
+        "updated_at": "2026-12-14T04:45:49Z",
+        "description": null,
+        "triggers": [],
+        "hash": "sha256:bd913cfa079bd76d20a5e725f6b753567e4896b68cc152e9fd8e5cdb42fe6c0d",
+        "tags": [],
+        "warnings": null,
+        "last_run": {
+          "run_id": "run_2996f5784e02",
+          "status": "succeeded",
+          "finished_at": "2026-12-14T04:45:49.922Z"
+        }
+      }
+    ],
+    "automation_runs": [
+      {
+        "run_id": "run_2996f5784e02",
+        "automation": "p1_auto",
+        "project": "/home/<user>/r137/home_p1_postgres/workspace/p1-parity-project",
+        "hash": "sha256:bd913cfa079bd76d20a5e725f6b753567e4896b68cc152e9fd8e5cdb42fe6c0d",
+        "status": "succeeded",
+        "trigger": {
+          "id": null,
+          "kind": "manual",
+          "at": "2026-12-14T04:45:49.904Z"
+        },
+        "inputs": {},
+        "outputs": null,
+        "error": null,
+        "waiting_for": null,
+        "created_at": "2026-12-14T04:45:49.905Z",
+        "started_at": "2026-12-14T04:45:49.911Z",
+        "finished_at": "2026-12-14T04:45:49.922Z",
+        "running_ms": 11,
+        "steps_done": 1,
+        "task_id": "t_8c6601ba4aa64863bad33e992b510349",
+        "parent": null,
+        "rerun_of": null,
+        "dry_run": false,
+        "attempt": 0,
+        "folder": "/home/<user>/r137/home_p1_postgres/workspace/p1-parity-project/.agents/automations"
+      }
+    ],
+    "prompt": {
+      "id": "tools.workspace",
+      "description": "Tells a chat model with tools which folder they run in.",
+      "variables": [
+        "folder"
+      ],
+      "text": "Active parity prompt for {{folder}}.",
+      "overridden": true
+    },
+    "prompt_history_len": 2,
+    "org": {
+      "id": "org_u_owner",
+      "name": "Owner (personal)",
+      "owner": "u_owner",
+      "members": [],
+      "created": "2026-12-14T04:45:48.358Z",
+      "settings": {},
+      "personal": true,
+      "rules": ""
+    },
+    "activity_overview": {
+      "totals": {
+        "actions": 2,
+        "first": "2026-12-14T04:45:49.677Z",
+        "last": "2026-12-14T04:45:49.855Z",
+        "kinds": {
+          "model_call": 2
+        },
+        "models": {
+          "qwen3-0.6b-gguf-Q4_K_M": {
+            "actions": 2,
+            "input_tokens": 34,
+            "output_tokens": 8,
+            "ms": 354
+          }
+        },
+        "agents": {
+          "main": {
+            "actions": 2,
+            "input_tokens": 34,
+            "output_tokens": 8,
+            "ms": 354
+          }
+        },
+        "orgs": {
+          "org_u_owner": {
+            "actions": 2,
+            "input_tokens": 34,
+            "output_tokens": 8,
+            "ms": 354
+          }
+        },
+        "users": {
+          "u_owner": {
+            "actions": 2,
+            "input_tokens": 34,
+            "output_tokens": 8,
+            "ms": 354
+          }
+        },
+        "input_tokens": 34,
+        "output_tokens": 8,
+        "lines_added": 0,
+        "lines_removed": 0
+      }
+    }
+  },
+  "set_store": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+      "name": "postgres",
+      "saved": true
+    }
+  },
+  "copy_files_to_db_1": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+      "sessions": 4,
+      "checked": 4,
+      "events_added": 8,
+      "failed": [],
+      "records": {
+        "copied": {
+          "user": 1,
+          "org": 1,
+          "org_rules": 1,
+          "activity": 2,
+          "note": 1,
+          "note_sequence": 1,
+          "agent": 1,
+          "project": 1,
+          "project_memory": 1,
+          "automation": 1,
+          "automation_run": 1,
+          "prompt": 1
+        },
+        "not_copied": []
+      }
+    }
+  },
+  "copy_files_to_db_2_idemp": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+      "sessions": 4,
+      "checked": 4,
+      "events_added": 0,
+      "failed": [],
+      "records": {
+        "copied": {
+          "user": 1,
+          "org": 1,
+          "org_rules": 1,
+          "activity": 2,
+          "note": 1,
+          "note_sequence": 1,
+          "agent": 1,
+          "project": 1,
+          "project_memory": 1,
+          "automation": 1,
+          "automation_run": 1,
+          "prompt": 1
+        },
+        "not_copied": []
+      }
+    }
+  },
+  "switch_to_db": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+      "from": "files",
+      "to": "postgres",
+      "copy": {
+        "sessions": 4,
+        "checked": 4,
+        "events_added": 0,
+        "failed": [],
+        "records": {
+          "copied": {
+            "user": 1,
+            "org": 1,
+            "org_rules": 1,
+            "activity": 2,
+            "note": 1,
+            "note_sequence": 1,
+            "agent": 1,
+            "project": 1,
+            "project_memory": 1,
+            "automation": 1,
+            "automation_run": 1,
+            "prompt": 1
+          },
+          "not_copied": []
+        }
+      },
+      "switched": true
+    }
+  },
+  "snap_on_db_after_restart": {
+    "session_msgs": 2,
+    "sessions_count": 4,
+    "notes": [
+      {
+        "id": "n:2",
+        "scope": "global",
+        "owner": null,
+        "text": "p1 note v2 updated",
+        "status": "confirmed",
+        "pinned": false,
+        "valid_from": "2026-12-14T04:45:49Z",
+        "invalid_at": null,
+        "supersedes": "n:1",
+        "sources": [],
+        "by": "user",
+        "updated_at": "2026-12-14T04:45:49Z"
+      }
+    ],
+    "agents": [
+      {
+        "name": "helper",
+        "description": "R137 helper",
+        "instructions": "You are helper. Be concise.",
+        "session_id": "s_20261214_044548_pqi7/agents/helper"
+      }
+    ],
+    "projects": [
+      {
+        "id": "p1-parity-project-153af4",
+        "name": "P1 Parity Project",
+        "kind": "dedicated",
+        "created": "2026-12-14T04:45:49.883Z",
+        "updated": "2026-12-14T04:45:49.883Z",
+        "revision": 1,
+        "folder": "/home/<user>/r137/home_p1_postgres/workspace/p1-parity-project",
+        "work_dir": "/home/<user>/r137/home_p1_postgres/workspace/p1-parity-project"
+      }
+    ],
+    "project_memory": [
+      {
+        "kind": "memory",
+        "name": "parity-fact",
+        "description": "All 12 record kinds must copy.",
+        "path": "/home/<user>/r137/home_p1_postgres/workspace/p1-parity-project/.agents/memory/parity-fact.md",
+        "found_in": ".agents/memory",
+        "status": "confirmed",
+        "superseded_by": null,
+        "text": "All 12 record kinds must copy."
+      }
+    ],
+    "automations": [],
+    "automation_runs": [
+      {
+        "run_id": "run_2996f5784e02",
+        "automation": "p1_auto",
+        "project": "/home/<user>/r137/home_p1_postgres/workspace/p1-parity-project",
+        "hash": "sha256:bd913cfa079bd76d20a5e725f6b753567e4896b68cc152e9fd8e5cdb42fe6c0d",
+        "status": "succeeded",
+        "trigger": {
+          "id": null,
+          "kind": "manual",
+          "at": "2026-12-14T04:45:49.904Z"
+        },
+        "inputs": {},
+        "outputs": null,
+        "error": null,
+        "waiting_for": null,
+        "created_at": "2026-12-14T04:45:49.905Z",
+        "started_at": "2026-12-14T04:45:49.911Z",
+        "finished_at": "2026-12-14T04:45:49.922Z",
+        "running_ms": 11,
+        "steps_done": 1,
+        "task_id": "t_8c6601ba4aa64863bad33e992b510349",
+        "parent": null,
+        "rerun_of": null,
+        "dry_run": false,
+        "attempt": 0,
+        "folder": "/home/<user>/r137/home_p1_postgres/workspace/p1-parity-project/.agents/automations"
+      }
+    ],
+    "prompt": {
+      "id": "tools.workspace",
+      "description": "Tells a chat model with tools which folder they run in.",
+      "variables": [
+        "folder"
+      ],
+      "text": "Active parity prompt for {{folder}}.",
+      "overridden": true
+    },
+    "prompt_history_len": 2,
+    "org": {
+      "id": "org_u_owner",
+      "name": "Owner (personal)",
+      "owner": "u_owner",
+      "members": [],
+      "created": "2026-12-14T04:45:48.358Z",
+      "settings": {},
+      "personal": true,
+      "rules": ""
+    },
+    "activity_overview": {
+      "totals": {
+        "actions": 2,
+        "first": "2026-12-14T04:45:49.677Z",
+        "last": "2026-12-14T04:45:49.855Z",
+        "kinds": {
+          "model_call": 2
+        },
+        "models": {
+          "qwen3-0.6b-gguf-Q4_K_M": {
+            "actions": 2,
+            "input_tokens": 34,
+            "output_tokens": 8,
+            "ms": 354
+          }
+        },
+        "agents": {
+          "main": {
+            "actions": 2,
+            "input_tokens": 34,
+            "output_tokens": 8,
+            "ms": 354
+          }
+        },
+        "orgs": {
+          "org_u_owner": {
+            "actions": 2,
+            "input_tokens": 34,
+            "output_tokens": 8,
+            "ms": 354
+          }
+        },
+        "users": {
+          "u_owner": {
+            "actions": 2,
+            "input_tokens": 34,
+            "output_tokens": 8,
+            "ms": 354
+          }
+        },
+        "input_tokens": 34,
+        "output_tokens": 8,
+        "lines_added": 0,
+        "lines_removed": 0
+      }
+    }
+  },
+  "db_modify_note": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+      "note": {
+        "id": "n:4",
+        "scope": "global",
+        "owner": null,
+        "text": "created on postgres primary",
+        "status": "confirmed",
+        "pinned": false,
+        "valid_from": "2026-12-14T04:45:52Z",
+        "invalid_at": null,
+        "supersedes": null,
+        "sources": [],
+        "by": "user",
+        "updated_at": "2026-12-14T04:45:52Z"
+      },
+      "superseded": null,
+      "similar": []
+    }
+  },
+  "db_modify_prompt": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+      "prompt": {
+        "id": "tools.workspace",
+        "description": "Tells a chat model with tools which folder they run in.",
+        "variables": [
+          "folder"
+        ],
+        "text": "Modified on postgres for {{folder}}.",
+        "overridden": true
+      }
+    }
+  },
+  "db_modify_auto_run": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "error": {
+      "code": -32004,
+      "message": "there is no automation named p1_auto",
+      "data": {
+        "type": "automation_not_found"
+      }
+    }
+  },
+  "db_modify_chat": {
+    "id": "chatcmpl-5b6724ec223049ceb1555d5c612d8d25",
+    "object": "chat.completion",
+    "created": 1797223554,
+    "model": "qwen3-0.6b-gguf-Q4_K_M",
+    "choices": [
+      {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "DB_postgres_OK."
+        },
+        "finish_reason": "stop"
+      }
+    ],
+    "usage": {
+      "prompt_tokens": 37,
+      "completion_tokens": 5,
+      "total_tokens": 42,
+      "completion_tokens_details": {
+        "reasoning_tokens": 0
+      },
+      "time_to_first_token_ms": 222,
+      "total_time_ms": 321,
+      "model_load_ms": 1114,
+      "tokens_per_second": 50.51,
+      "prompt_tokens_details": {
+        "cached_tokens": 13
+      }
+    },
+    "engine": {
+      "timings": {
+        "prompt_n": 24,
+        "prompt_ms": 137.118,
+        "prompt_per_second": 175.03172450006565,
+        "predicted_n": 5,
+        "predicted_ms": 95.33200000000001,
+        "predicted_per_second": 52.448285990013844
+      },
+      "thinking": null,
+      "context": {
+        "n_ctx": 4096,
+        "prompt_tokens": 37,
+        "cache_n": 13,
+        "dropped_messages": 0,
+        "dropped_tokens": 0,
+        "shifted_tokens": 0,
+        "n_tokens": 42,
+        "truncated": false,
+        "stop": "eos",
+        "kv_reuse": "prefix",
+        "reused_chunk_tokens": 0,
+        "processed_tokens": 24,
+        "cause": "edit",
+        "edit_at": 13
+      },
+      "load": {
+        "placement": "CpuOnly",
+        "n_ctx": 4096,
+        "n_gpu_layers": 0,
+        "total_layers": 28,
+        "n_cpu_moe": 0,
+        "offload_kqv": true,
+        "op_offload": true,
+        "cache_type": "Kv16",
+        "planner": "CPU only: weights 0.36 + KV 0.44 + logits 0.29 = 1.09 GB in RAM",
+        "settings": {
+          "n_batch": 512,
+          "n_ubatch": 512,
+          "n_threads": 4,
+          "n_threads_batch": 4,
+          "flash_attn": "Auto",
+          "use_mmap": true
+        }
+      }
+    },
+    "context_report": {
+      "tools": {
+        "suggested": [],
+        "search_offered": false,
+        "loaded_in_chat": [],
+        "bound": [],
+        "meta_tools": false,
+        "small_model": {
+          "setting": "lean",
+          "params": 596049920,
+          "threshold_params": 2000000000,
+          "applied": true,
+          "left_out": [
+            "remember",
+            "forget"
+          ]
+        },
+        "auto_loaded": null,
+        "hint_tokens": 0,
+        "system_tools_tokens": 0,
+        "format": "inline",
+        "template_tools_tokens": 0,
+        "conversation_tokens": 15,
+        "load_room_tokens": null,
+        "token_counts": "tokenizer",
+        "estimate": "load costs and load room are estimated from characters",
+        "events": []
+      },
+      "plan": {
+        "history_mode": "recent",
+        "policy": {
+          "recent_turns_min": 2,
+          "evidence_cap_pct": 15,
+          "suggestions_cap_pct": 5,
+          "margin_pct": 2,
+          "compact_at_pct": 85,
+          "compact_to_pct": 60,
+          "indexer": "auto",
+          "notes": "ask",
+          "notes_change": "ask",
+          "notes_history_days": 0,
+          "notes_similar_pct": 50,
+          "notes_recall_pct": 50,
+          "notes_max": 3,
+          "cross_chat": "ask",
+          "tool_format": "native",
+          "auto_load": "off",
+          "mcp_prewarm": "on",
+          "project_files": "on",
+          "small_model_tools": "lean"
+        },
+        "n_ctx": 4096,
+        "reserve": {
+          "answer": 16,
+          "thinking": 16,
+          "margin": 81
+        },
+        "protected_tokens": 6,
+        "available_tokens": 3977,
+        "used_tokens": 9,
+        "messages_over_budget": 0,
+        "needs_compaction": false,
+        "compaction": null,
+        "recall": null,
+        "notes": {
+          "system": [],
+          "with_message": []
+        },
+        "task": null,
+        "project": {
+          "root": "/home/<user>/r137/home_p1_postgres/workspace",
+          "budget_chars": 4096,
+          "chars": 0,
+          "parts": [],
+          "problems": [],
+          "with_message": [],
+          "workflow": null,
+          "read_item": false
+        }
+      },
+      "timing": {
+        "preflight_ms": 1187,
+        "model_load_ms": 1114,
+        "registry_template_ms": 63,
+        "tools_ms": 9,
+        "plan_ms": 0,
+        "render_ms": 0,
+        "ingest_ms": 6,
+        "count_ms": 0,
+        "recall_ms": 0,
+        "matcher_ms": 0.02
+      }
+    }
+  },
+  "copy_db_to_files": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+      "sessions": 6,
+      "checked": 6,
+      "events_added": 8,
+      "failed": [],
+      "records": {
+        "copied": {
+          "user": 1,
+          "org": 1,
+          "org_rules": 1,
+          "activity": 3,
+          "note": 2,
+          "note_sequence": 1,
+          "agent": 1,
+          "project": 1,
+          "project_memory": 1,
+          "automation": 1,
+          "automation_run": 1,
+          "prompt": 1
+        },
+        "not_copied": []
+      }
+    }
+  },
+  "switch_to_files": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+      "from": "postgres",
+      "to": "files",
+      "copy": {
+        "sessions": 6,
+        "checked": 6,
+        "events_added": 2,
+        "failed": [],
+        "records": {
+          "copied": {
+            "user": 1,
+            "org": 1,
+            "org_rules": 1,
+            "activity": 3,
+            "note": 2,
+            "note_sequence": 1,
+            "agent": 1,
+            "project": 1,
+            "project_memory": 1,
+            "automation": 1,
+            "automation_run": 1,
+            "prompt": 1
+          },
+          "not_copied": []
+        }
+      },
+      "switched": true
+    }
+  },
+  "snap_after_roundtrip_files": {
+    "session_msgs": 4,
+    "sessions_count": 4,
+    "notes": [
+      {
+        "id": "n:2",
+        "scope": "global",
+        "owner": null,
+        "text": "p1 note v2 updated",
+        "status": "confirmed",
+        "pinned": false,
+        "valid_from": "2026-12-14T04:45:49Z",
+        "invalid_at": null,
+        "supersedes": "n:1",
+        "sources": [],
+        "by": "user",
+        "updated_at": "2026-12-14T04:45:49Z"
+      },
+      {
+        "id": "n:4",
+        "scope": "global",
+        "owner": null,
+        "text": "created on postgres primary",
+        "status": "confirmed",
+        "pinned": false,
+        "valid_from": "2026-12-14T04:45:52Z",
+        "invalid_at": null,
+        "supersedes": null,
+        "sources": [],
+        "by": "user",
+        "updated_at": "2026-12-14T04:45:52Z"
+      }
+    ],
+    "agents": [
+      {
+        "name": "helper",
+        "description": "R137 helper",
+        "instructions": "You are helper. Be concise.",
+        "session_id": "s_20261214_044548_pqi7/agents/helper"
+      }
+    ],
+    "projects": [
+      {
+        "id": "p1-parity-project-153af4",
+        "name": "P1 Parity Project",
+        "kind": "dedicated",
+        "created": "2026-12-14T04:45:49.883Z",
+        "updated": "2026-12-14T04:45:49.883Z",
+        "revision": 1,
+        "folder": "/home/<user>/r137/home_p1_postgres/workspace/p1-parity-project",
+        "work_dir": "/home/<user>/r137/home_p1_postgres/workspace/p1-parity-project"
+      }
+    ],
+    "project_memory": [
+      {
+        "kind": "memory",
+        "name": "parity-fact",
+        "description": "All 12 record kinds must copy.",
+        "path": "/home/<user>/r137/home_p1_postgres/workspace/p1-parity-project/.agents/memory/parity-fact.md",
+        "found_in": ".agents/memory",
+        "status": "confirmed",
+        "superseded_by": null,
+        "text": "All 12 record kinds must copy."
+      }
+    ],
+    "automations": [],
+    "automation_runs": [
+      {
+        "run_id": "run_2996f5784e02",
+        "automation": "p1_auto",
+        "project": "/home/<user>/r137/home_p1_postgres/workspace/p1-parity-project",
+        "hash": "sha256:bd913cfa079bd76d20a5e725f6b753567e4896b68cc152e9fd8e5cdb42fe6c0d",
+        "status": "succeeded",
+        "trigger": {
+          "id": null,
+          "kind": "manual",
+          "at": "2026-12-14T04:45:49.904Z"
+        },
+        "inputs": {},
+        "outputs": null,
+        "error": null,
+        "waiting_for": null,
+        "created_at": "2026-12-14T04:45:49.905Z",
+        "started_at": "2026-12-14T04:45:49.911Z",
+        "finished_at": "2026-12-14T04:45:49.922Z",
+        "running_ms": 11,
+        "steps_done": 1,
+        "task_id": "t_8c6601ba4aa64863bad33e992b510349",
+        "parent": null,
+        "rerun_of": null,
+        "dry_run": false,
+        "attempt": 0,
+        "folder": "/home/<user>/r137/home_p1_postgres/workspace/p1-parity-project/.agents/automations"
+      }
+    ],
+    "prompt": {
+      "id": "tools.workspace",
+      "description": "Tells a chat model with tools which folder they run in.",
+      "variables": [
+        "folder"
+      ],
+      "text": "Modified on postgres for {{folder}}.",
+      "overridden": true
+    },
+    "prompt_history_len": 4,
+    "org": {
+      "id": "org_u_owner",
+      "name": "Owner (personal)",
+      "owner": "u_owner",
+      "members": [],
+      "created": "2026-12-14T04:45:48.358Z",
+      "settings": {},
+      "personal": true,
+      "rules": ""
+    },
+    "activity_overview": {
+      "totals": {
+        "actions": 3,
+        "first": "2026-12-14T04:45:49.677Z",
+        "last": "2026-12-14T04:45:54.170Z",
+        "kinds": {
+          "model_call": 3
+        },
+        "models": {
+          "qwen3-0.6b-gguf-Q4_K_M": {
+            "actions": 3,
+            "input_tokens": 71,
+            "output_tokens": 13,
+            "ms": 676
+          }
+        },
+        "agents": {
+          "main": {
+            "actions": 3,
+            "input_tokens": 71,
+            "output_tokens": 13,
+            "ms": 676
+          }
+        },
+        "orgs": {
+          "org_u_owner": {
+            "actions": 3,
+            "input_tokens": 71,
+            "output_tokens": 13,
+            "ms": 676
+          }
+        },
+        "users": {
+          "u_owner": {
+            "actions": 3,
+            "input_tokens": 71,
+            "output_tokens": 13,
+            "ms": 676
+          }
+        },
+        "input_tokens": 71,
+        "output_tokens": 13,
+        "lines_added": 0,
+        "lines_removed": 0
+      }
+    }
+  }
+}

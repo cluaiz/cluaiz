@@ -1,0 +1,96 @@
+2026-12-14T04:45:47.862703Z  INFO 🛠️ Initializing Tools Engine (Registry & Governance)...
+Starting the Cluaiz API server on http://localhost:8011 ...
+2026-12-14T04:45:48.008233Z  INFO 🔒 [Auth] Initialized local session secret at /home/<user>/r137/home_p1_postgres/session.token
+2026-12-14T04:45:48.032718Z  INFO 📦 [Registry] Registered model folders found on disk: qwen3-4b-gguf-Q4_K_M, qwen3-0.6b-gguf-Q4_K_M, all-minilm-l6-v2-embedding-gguf-Q4_K_M, bge-small-en-v1.5-gguf-Q4_K_M
+2026-12-14T04:45:48.042659Z  INFO 🧩 [Llama-Engine] Backends loaded; GPU offload not available, models run on the CPU
+2026-12-14T04:45:48.051783Z  INFO 🌐 Cluaiz API Server running on http://0.0.0.0:8011
+2026-12-14T04:45:48.368685Z  INFO 🤖 [API] Model override requested. Resolved 'qwen3-0.6b-gguf-Q4_K_M' to "/home/<user>/r137/home_p1_postgres/models/chat/qwen3-0.6b-gguf-Q4_K_M/Qwen3-0.6B-Q4_K_M.gguf"
+2026-12-14T04:45:48.369357Z  INFO 
+╔════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╗
+║                                           CLUAIZ RESOURCE EXECUTION PLAN                                           ║
+╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ [MODEL]
+║   • Model ID        : qwen3-0.6b-gguf-Q4_K_M
+║   • Architecture    : qwen3 | 28 layers | heads 16 | KV heads 8 | head size K 128 / V 128 | dense
+║   • Weights         : file 0.40 GB (as Hugging Face counts it) | input embeddings 0.12 GB (always CPU) | output head 0.12 GB | vocab 151936
+╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ [CONTEXT]
+║   • Native limit    : 40960 tokens
+║   • Active context  : 4096 tokens, KV Kv16 (Auto on the CPU: 4096 tokens, KV Kv16 (the floor; RAM is not filled with context))
+╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ [HARDWARE]
+║   • GPU             : none | free 0.00 of 0.00 GB | buffer kept free 0.00 GB (tight gap: 0.00 GB instead of 0.50 GB, because the usual gap would put less of the model on the GPU; a load that fails steps back one placement)
+║   • RAM             : free 29.73 of 31.34 GB | Cluaiz may use 28.16 GB
+╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ [PLACEMENT]
+║   • Mode            : CPU only
+║   • llama.cpp       : n_gpu_layers = 0 | n_cpu_moe = 0 | n_ctx = 4096 | KV Kv16 | offload_kqv = 1 | op_offload = 1
+║   • Blocks          : 0 on GPU, 28 in RAM (of 28)
+║   • VRAM            : 0.00 GB (weights + KV 0.00 + logits)
+║   • RAM             : 1.09 GB (incl. KV 0.44)
+║   • Reason         : CPU only: weights 0.36 + KV 0.44 + logits 0.29 = 1.09 GB in RAM
+║   • Speed           : not measured (chosen by rule order; cluaiz bench --placements measures it)
+╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ [CANDIDATES]
+║   • CPU only         [FITS]     VRAM  0.00 GB | RAM  1.09 GB | weights 0.36 + KV 0.44 + logits 0.29 = 1.09 GB in RAM
+╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ [SETTINGS]
+║   • batch 512 / ubatch 512 | threads 4 / batch 4 | flash attention Auto | KV setting Auto -> used Kv16 | mmap true
+╚════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╝
+
+2026-12-14T04:45:48.369615Z  INFO 🔮 [MTP] Auto: on with the per-answer guard (no measurement for this placement)
+2026-12-14T04:45:48.369773Z  INFO 📊 [Native-Llama] FFI Parameters: n_gpu_layers = 0, load_mode = 1, n_threads = 4, n_threads_batch = 4
+2026-12-14T04:45:48.369780Z  INFO 🧬 [Native-Llama] Loading model: /home/<user>/r137/home_p1_postgres/models/chat/qwen3-0.6b-gguf-Q4_K_M/Qwen3-0.6B-Q4_K_M.gguf | ctx: 4096 tokens
+2026-12-14T04:45:48.559121Z  WARN [llama.cpp] load: control-looking token: 128247 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+2026-12-14T04:45:49.007509Z  INFO 🧬 [Native-Llama] Starting DNA Discovery for: "/home/<user>/r137/home_p1_postgres/models/chat/qwen3-0.6b-gguf-Q4_K_M"
+2026-12-14T04:45:49.015408Z  INFO 🧠 [Native-Llama] llama.cpp detected native thinking start tag: "<think>"
+2026-12-14T04:45:49.015418Z  INFO 🧠 [Native-Llama] llama.cpp detected native thinking end tag: "</think>"
+2026-12-14T04:45:49.015424Z  INFO 🎯 [Native-Llama] Hardware Handshake: Context Window strictly locked to: 4096 tokens
+2026-12-14T04:45:49.015432Z  INFO 🔍 [Native-Llama] Model Header Truth: is_pure_recurrent=false
+2026-12-14T04:45:49.015438Z  INFO ⚡ [Native-Llama] flash_attn_type=-1 (-1 auto, 0 off, 1 on), threads 4/4
+2026-12-14T04:45:49.015445Z  INFO 🔮 [MTP] MTP asked for, but this model has no multi-token-prediction layers: decoding without it
+2026-12-14T04:45:49.486839Z  INFO ✅ [EngineHost] Model successfully loaded into unified process space: /home/<user>/r137/home_p1_postgres/models/chat/qwen3-0.6b-gguf-Q4_K_M/Qwen3-0.6B-Q4_K_M.gguf
+2026-12-14T04:45:49.496356Z  INFO 🧮 [Tokens] Conversation 5 tokens (1 messages) counted in 0.06 ms
+2026-12-14T04:45:49.496546Z  INFO 🪶 [Tools] Small model (596049920 weights, under 2000000000): only the client's tools, bound tools and tool search; left out: ["remember", "forget"] (context_policy small_model_tools: "full" keeps them)
+2026-12-14T04:45:49.496610Z  INFO ⏱️ [Preflight] 1128 ms total | model load 1118 ms | registry + template + tags 9 ms | skills + tools 0 ms | rest 0 ms
+2026-12-14T04:45:49.503983Z  INFO 📝 [NativeTemplate] llama.cpp native common template rendered prompt (81 bytes) in 0 ms
+2026-12-14T04:45:49.597007Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+2026-12-14T04:45:49.597048Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-14T04:45:49.677040Z  INFO 🛑 [NativeStream] EOG reached for token=151645. Gracefully terminating generation.
+2026-12-14T04:45:49.677108Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-14T04:45:49.677139Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 17 tokens in 93 ms (183.05 t/s) | generation 4 tokens in 75 ms (53.48 t/s)
+2026-12-14T04:45:49.677146Z  INFO 🧠 [Context] prompt 17 tokens (0 from the cache) | context 21 of 4096 | stop eos
+2026-12-14T04:45:49.687233Z  INFO 🗺️ [Memory] Chat map of s_20261214_044548_pqi7 built: 2 cards in 0 ms
+2026-12-14T04:45:49.689202Z  INFO 💾 [SessionKv] Saved the KV of session s_20261214_044548_pqi7 (2.3 MB) in 2 ms
+2026-12-14T04:45:49.690932Z  INFO 🤖 [API] Model override requested. Resolved 'qwen3-0.6b-gguf-Q4_K_M' to "/home/<user>/r137/home_p1_postgres/models/chat/qwen3-0.6b-gguf-Q4_K_M/Qwen3-0.6B-Q4_K_M.gguf"
+2026-12-14T04:45:49.691913Z  INFO 🧮 [Tokens] Conversation 5 tokens (1 messages) counted in 0.07 ms
+2026-12-14T04:45:49.692061Z  INFO 🪶 [Tools] Small model (596049920 weights, under 2000000000): only the client's tools, bound tools and tool search; left out: [] (context_policy small_model_tools: "full" keeps them)
+2026-12-14T04:45:49.692115Z  INFO ⏱️ [Preflight] 1 ms total | model load 0 ms | registry + template + tags 0 ms | skills + tools 0 ms | rest 0 ms
+2026-12-14T04:45:49.692825Z  INFO 📝 [NativeTemplate] llama.cpp native common template rendered prompt (86 bytes) in 0 ms
+2026-12-14T04:45:49.775914Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+2026-12-14T04:45:49.775937Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-14T04:45:49.855420Z  INFO 🛑 [NativeStream] EOG reached for token=151645. Gracefully terminating generation.
+2026-12-14T04:45:49.855490Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-14T04:45:49.855500Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 13 tokens in 83 ms (156.95 t/s) | generation 4 tokens in 76 ms (52.95 t/s)
+2026-12-14T04:45:49.855507Z  INFO 🧠 [Context] prompt 17 tokens (4 from the cache) | context 21 of 4096 | stop eos
+2026-12-14T04:45:49.897795Z  INFO Automation: saved p1_auto at /home/<user>/r137/home_p1_postgres/workspace/p1-parity-project/.agents/automations/p1_auto.yaml
+2026-12-14T04:45:49.912924Z  WARN ⚠️ [Memory] Field 'id' of a 'step_started' event dropped (reserved)
+2026-12-14T04:45:49.912934Z  WARN ⚠️ [Memory] Field 'kind' of a 'step_started' event dropped (reserved)
+2026-12-14T04:45:49.916708Z  WARN ⚠️ [Memory] Field 'id' of a 'step_finished' event dropped (reserved)
+2026-12-14T04:45:49.916721Z  WARN ⚠️ [Memory] Field 'kind' of a 'step_finished' event dropped (reserved)
+2026-12-14T04:45:50.055514Z  INFO 📊 [Native-Llama] FFI Parameters: n_gpu_layers = 0, load_mode = 1, n_threads = 4, n_threads_batch = 4
+2026-12-14T04:45:50.055526Z  INFO 🧬 [Native-Llama] Loading model: /home/<user>/homes/models/models/embedding/all-minilm-l6-v2-embedding-gguf-Q4_K_M/all-MiniLM-L6-v2-Q4_K_M.gguf | ctx: 512 tokens
+2026-12-14T04:45:50.080510Z  WARN [llama.cpp] load: special_eos_id is not in special_eog_ids - the tokenizer config may be incorrect
+2026-12-14T04:45:50.089907Z  INFO 🧬 [Native-Llama] Starting DNA Discovery for: "/home/<user>/homes/models/models/embedding/all-minilm-l6-v2-embedding-gguf-Q4_K_M"
+2026-12-14T04:45:50.091887Z  INFO 🎯 [Native-Llama] Hardware Handshake: Context Window strictly locked to: 512 tokens
+2026-12-14T04:45:50.091899Z  INFO 🔍 [Native-Llama] Model Header Truth: is_pure_recurrent=false
+2026-12-14T04:45:50.091906Z  INFO ⚡ [Native-Llama] flash_attn_type=-1 (-1 auto, 0 off, 1 on), threads 4/4
+2026-12-14T04:45:50.095726Z  WARN [llama.cpp] init: embeddings required but some input tokens were not marked as outputs -> overriding
+2026-12-14T04:45:50.494389Z  INFO policy "cluaiz_org" for relation "cluaiz_sessions" does not exist, skipping
+2026-12-14T04:45:50.496002Z  INFO policy "cluaiz_org" for relation "cluaiz_records" does not exist, skipping
+2026-12-14T04:45:50.496628Z  INFO policy "cluaiz_org" for relation "cluaiz_events" does not exist, skipping
+2026-12-14T04:45:50.536426Z  INFO relation "cluaiz_events" already exists, skipping
+2026-12-14T04:45:50.536933Z  INFO relation "cluaiz_sessions" already exists, skipping
+2026-12-14T04:45:50.537389Z  INFO relation "cluaiz_blobs" already exists, skipping
+2026-12-14T04:45:50.537824Z  INFO relation "cluaiz_records" already exists, skipping
+2026-12-14T04:45:50.544418Z  INFO relation "cluaiz_events_id" already exists, skipping

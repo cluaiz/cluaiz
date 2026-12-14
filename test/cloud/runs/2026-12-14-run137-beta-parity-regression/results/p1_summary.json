@@ -1,0 +1,86 @@
+{
+  "sqlite": {
+    "copy_1_not_copied": [],
+    "copy_1_counts": {
+      "user": 1,
+      "org": 1,
+      "org_rules": 1,
+      "activity": 2,
+      "note": 1,
+      "note_sequence": 1,
+      "agent": 1,
+      "project": 1,
+      "project_memory": 1,
+      "automation": 1,
+      "automation_run": 1,
+      "prompt": 1
+    },
+    "copy_1_err": null,
+    "switch_to_db": true,
+    "copy_back_not_copied": [],
+    "switch_to_files": true
+  },
+  "postgres": {
+    "copy_1_not_copied": [],
+    "copy_1_counts": {
+      "user": 1,
+      "org": 1,
+      "org_rules": 1,
+      "activity": 2,
+      "note": 1,
+      "note_sequence": 1,
+      "agent": 1,
+      "project": 1,
+      "project_memory": 1,
+      "automation": 1,
+      "automation_run": 1,
+      "prompt": 1
+    },
+    "copy_1_err": null,
+    "switch_to_db": true,
+    "copy_back_not_copied": [],
+    "switch_to_files": true
+  },
+  "mysql": {
+    "copy_1_not_copied": [],
+    "copy_1_counts": {
+      "user": 1,
+      "org": 1,
+      "org_rules": 1,
+      "activity": 2,
+      "note": 1,
+      "note_sequence": 1,
+      "agent": 1,
+      "project": 1,
+      "project_memory": 1,
+      "automation": 1,
+      "automation_run": 1,
+      "prompt": 1
+    },
+    "copy_1_err": null,
+    "switch_to_db": true,
+    "copy_back_not_copied": [],
+    "switch_to_files": true
+  },
+  "mongodb": {
+    "copy_1_not_copied": [],
+    "copy_1_counts": {
+      "user": 1,
+      "org": 1,
+      "org_rules": 1,
+      "activity": 2,
+      "note": 1,
+      "note_sequence": 1,
+      "agent": 1,
+      "project": 1,
+      "project_memory": 1,
+      "automation": 1,
+      "automation_run": 1,
+      "prompt": 1
+    },
+    "copy_1_err": null,
+    "switch_to_db": true,
+    "copy_back_not_copied": [],
+    "switch_to_files": true
+  }
+}

@@ -1,0 +1,188 @@
+{
+  "embeddings": {
+    "put": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "result": {
+        "ref": "doc-1",
+        "event": "ev_a80e27c4cdb54e3294b4ca539cc01252",
+        "changed": true
+      }
+    },
+    "search": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "result": {
+        "results": []
+      }
+    },
+    "retract": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "result": {
+        "ref": "doc-1",
+        "removed": true
+      }
+    }
+  },
+  "automations": {
+    "validate_valid": true,
+    "save_ok": true,
+    "save": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "result": {
+        "automation": {
+          "name": "p2_slow",
+          "project": "~/r137/home_p2_fix/workspace/p2-fixup-proj",
+          "path": "~/r137/home_p2_fix/workspace/p2-fixup-proj/.agents/automations/p2_slow.yaml",
+          "format": "yaml",
+          "enabled": true,
+          "updated_at": "2026-12-14T05:22:37Z",
+          "description": null,
+          "triggers": [
+            {
+              "id": "manual_0",
+              "kind": "manual",
+              "status": "manual"
+            }
+          ],
+          "hash": "sha256:e00758dda7516f34ed66b9ad348528bd8eb718e90c61a6d01994cf4b847fc3dd",
+          "tags": [],
+          "warnings": 0,
+          "last_run": null
+        },
+        "permissions": {},
+        "problems": []
+      }
+    },
+    "get_ok": true,
+    "explain_ok": true,
+    "disable_ok": false,
+    "enable_ok": false,
+    "run1_start_ok": true,
+    "rename_while_running": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "result": {
+        "id": "p2-fixup-proj-fe1e51",
+        "name": "P2 Fixup Renamed",
+        "kind": "dedicated",
+        "created": "2026-12-14T05:22:37.595Z",
+        "updated": "2026-12-14T05:22:38.341Z",
+        "revision": 2,
+        "folder": "/home/<user>/r137/home_p2_fix/workspace/p2-fixup-renamed",
+        "work_dir": "/home/<user>/r137/home_p2_fix/workspace/p2-fixup-renamed"
+      }
+    },
+    "run1_result": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "result": {
+        "run_id": "run_f58ca2df39cd",
+        "automation": "p2_slow",
+        "project": "/home/<user>/r137/home_p2_fix/workspace/p2-fixup-proj",
+        "hash": "sha256:e00758dda7516f34ed66b9ad348528bd8eb718e90c61a6d01994cf4b847fc3dd",
+        "status": "succeeded",
+        "trigger": {
+          "id": null,
+          "kind": "manual",
+          "at": "2026-12-14T05:22:37.731Z"
+        },
+        "inputs": {},
+        "outputs": null,
+        "error": null,
+        "waiting_for": null,
+        "created_at": "2026-12-14T05:22:37.731Z",
+        "started_at": "2026-12-14T05:22:37.739Z",
+        "finished_at": "2026-12-14T05:22:41.769Z",
+        "running_ms": 34,
+        "steps_done": 2,
+        "task_id": "t_308ee51e0e104cdea96bd6e7afa59a2c",
+        "parent": null,
+        "rerun_of": null,
+        "dry_run": false,
+        "attempt": 0,
+        "folder": "/home/<user>/r137/home_p2_fix/workspace/p2-fixup-proj/.agents/automations"
+      }
+    },
+    "runs_count": 1,
+    "run_get_status": null,
+    "rerun_from_res": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "error": {
+        "code": -32004,
+        "message": "the earlier run never reached `s1`",
+        "data": {
+          "type": "step_not_found"
+        }
+      }
+    },
+    "cancel_res": {},
+    "cancel_task": {}
+  },
+  "tools_activity": {
+    "tools_discover": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "result": {
+        "query": "read notes.txt from my project",
+        "actionable": true,
+        "candidates": [],
+        "installed": 0,
+        "evidence": []
+      }
+    },
+    "activity_day_ok": true,
+    "activity_day_lines": 0,
+    "activity_month_ok": true,
+    "usage_get": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "result": {
+        "from": "2026-12-14",
+        "to": "2026-12-14",
+        "rows": []
+      }
+    }
+  },
+  "scoped_fs": {
+    "token_created": true,
+    "token_create_keys": [
+      "tokens",
+      "api_auth_required",
+      "key_storage",
+      "token",
+      "user",
+      "name"
+    ],
+    "fs_in_workspace": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "error": {
+        "code": -32004,
+        "message": "resolve path: No such file or directory (os error 2)",
+        "data": {
+          "type": "file_not_found"
+        }
+      }
+    },
+    "fs_etc_passwd": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "result": {
+        "path": "/etc/passwd",
+        "size": 2125,
+        "binary": false,
+        "text": "root:x:0:0:root:/root:/bin/bash\ndaemon:x:1:1:daemon:/usr/sbin:/usr/sbin/nologin\nbin:x:2:2:bin:/bin:/usr/sbin/nologin\nsys:x:3:3:sys:/dev:/usr/sbin/nologin\nsync:x:4:65534:sync:/bin:/bin/sync\ngames:x:5:60:games:/usr/games:/usr/sbin/nologin\nman:x:6:12:man:/var/cache/man:/usr/sbin/nologin\nlp:x:7:7:lp:/var/spool/lpd:/usr/sbin/nologin\nmail:x:8:8:mail:/var/mail:/usr/sbin/nologin\nnews:x:9:9:news:/var/spool/news:/usr/sbin/nologin\nuucp:x:10:10:uucp:/var/spool/uucp:/usr/sbin/nologin\nproxy:x:13:13:proxy:/bin:/usr/sbin/nologin\nwww-data:x:33:33:www-data:/var/www:/usr/sbin/nologin\nbackup:x:34:34:backup:/var/backups:/usr/sbin/nologin\nlist:x:38:38:Mailing List Manager:/var/list:/usr/sbin/nologin\nirc:x:39:39:ircd:/run/ircd:/usr/sbin/nologin\n_apt:x:42:65534::/nonexistent:/usr/sbin/nologin\nnobody:x:65534:65534:nobody:/nonexistent:/usr/sbin/nologin\nsystemd-network:x:998:998:systemd Network Management:/:/usr/sbin/nologin\nsystemd-timesync:x:996:996:systemd Time Synchronization:/:/usr/sbin/nologin\ndhcpcd:x:100:65534:DHCP Client Daemon,,,:/usr/lib/dhcpcd:/bin/false\nmessagebus:x:101:101::/nonexistent:/usr/sbin/nologin\nsyslog:x:102:102::/nonexistent:/usr/sbin/nologin\nsystemd-resolve:x:991:991:systemd Resolver:/:/usr/sbin/nologin\nuuidd:x:103:103::/run/uuidd:/usr/sbin/nologin\ntss:x:104:104:TPM software stack,,,:/var/lib/tpm:/bin/false\nsshd:x:105:65534::/run/sshd:/usr/sbin/nologin\npollinate:x:106:1::/var/cache/pollinate:/bin/false\ntcpdump:x:107:108::/nonexistent:/usr/sbin/nologin\nlandscape:x:108:109::/var/lib/landscape:/usr/sbin/nologin\nfwupd-refresh:x:990:990:Firmware update daemon:/var/lib/fwupd:/usr/sbin/nologin\npolkitd:x:989:989:User for polkitd:/:/usr/sbin/nologin\n_chrony:x:109:112:Chrony daemon,,,:/var/lib/chrony:/usr/sbin/nologin\nubuntu:x:1000:1000:Ubuntu:/home/ubuntu:/bin/bash\n<user>:x:1001:1002::/home/<user>:/bin/bash\n_galera:x:110:65534::/nonexistent:/usr/sbin/nologin\nmysql:x:111:113:MariaDB Server,,,:/nonexistent:/bin/false\npostgres:x:112:115:PostgreSQL administrator,,,:/var/lib/postgresql:/bin/bash\nmongodb:x:113:65534::/nonexistent:/usr/sbin/nologin\ndnsmasq:x:999:65534:dnsmasq:/var/lib/misc:/usr/sbin/nologin\n"
+      }
+    },
+    "revoke_ok": true
+  },
+  "after_restart": {
+    "project_name": "P2 Fixup Renamed",
+    "automations_count": 1,
+    "runs_count": 1
+  }
+}

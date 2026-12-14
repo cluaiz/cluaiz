@@ -1,0 +1,520 @@
+[
+  {
+    "backend": "sqlite",
+    "pdir": "/home/<user>/r137/home_auto_diag_sqlite/workspace/diag-sqlite",
+    "save": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "result": {
+        "automation": {
+          "name": "diag_auto",
+          "project": "~/r137/home_auto_diag_sqlite/workspace/diag-sqlite",
+          "path": "~/r137/home_auto_diag_sqlite/workspace/diag-sqlite/.agents/automations/diag_auto.yaml",
+          "format": "yaml",
+          "enabled": true,
+          "updated_at": "2026-12-14T05:22:28Z",
+          "description": null,
+          "triggers": [
+            {
+              "id": "manual_0",
+              "kind": "manual",
+              "status": "manual"
+            }
+          ],
+          "hash": "sha256:f3d391c412ed61ef604dfbe931cf3fa9ebbae837e787743f97035346dccfe6b4",
+          "tags": [],
+          "warnings": 0,
+          "last_run": null
+        },
+        "permissions": {},
+        "problems": []
+      }
+    },
+    "run_1": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "result": {
+        "run_id": "run_e6e91a659f1b",
+        "automation": "diag_auto",
+        "project": "/home/<user>/r137/home_auto_diag_sqlite/workspace/diag-sqlite",
+        "hash": "sha256:f3d391c412ed61ef604dfbe931cf3fa9ebbae837e787743f97035346dccfe6b4",
+        "status": "succeeded",
+        "trigger": {
+          "id": null,
+          "kind": "manual",
+          "at": "2026-12-14T05:22:28.992Z"
+        },
+        "inputs": {},
+        "outputs": null,
+        "error": null,
+        "waiting_for": null,
+        "created_at": "2026-12-14T05:22:28.992Z",
+        "started_at": "2026-12-14T05:22:29.002Z",
+        "finished_at": "2026-12-14T05:22:29.019Z",
+        "running_ms": 16,
+        "steps_done": 1,
+        "task_id": "t_0f4a9fe46ba0423294330b24f60544ad",
+        "parent": null,
+        "rerun_of": null,
+        "dry_run": false,
+        "attempt": 0,
+        "folder": "/home/<user>/r137/home_auto_diag_sqlite/workspace/diag-sqlite/.agents/automations"
+      }
+    },
+    "before_list": [
+      {
+        "name": "diag_auto",
+        "project": "~/r137/home_auto_diag_sqlite/workspace/diag-sqlite",
+        "path": "~/r137/home_auto_diag_sqlite/workspace/diag-sqlite/.agents/automations/diag_auto.yaml",
+        "format": "yaml",
+        "enabled": true,
+        "updated_at": "2026-12-14T05:22:28Z",
+        "description": null,
+        "triggers": [
+          {
+            "id": "manual_0",
+            "kind": "manual",
+            "status": "manual"
+          }
+        ],
+        "hash": "sha256:f3d391c412ed61ef604dfbe931cf3fa9ebbae837e787743f97035346dccfe6b4",
+        "tags": [],
+        "warnings": null,
+        "last_run": {
+          "run_id": "run_e6e91a659f1b",
+          "status": "succeeded",
+          "finished_at": "2026-12-14T05:22:29.019Z"
+        }
+      }
+    ],
+    "copy_to_db": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "error": {
+        "code": -32010,
+        "message": "Store 'sqlite': No store named 'sqlite'",
+        "data": {
+          "type": "session_store_unavailable"
+        }
+      }
+    },
+    "switch_to_db": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "error": {
+        "code": -32602,
+        "message": "A default rule names the store 'sqlite', which does not exist",
+        "data": {
+          "type": "invalid_params",
+          "errors": [],
+          "example": null
+        }
+      }
+    },
+    "db_list_before_ws_set": [],
+    "db_ws_set_ok": true,
+    "db_list_after_ws_set": [
+      {
+        "name": "diag_auto",
+        "project": "~/r137/home_auto_diag_sqlite/workspace/diag-sqlite",
+        "path": "~/r137/home_auto_diag_sqlite/workspace/diag-sqlite/.agents/automations/diag_auto.yaml",
+        "format": "yaml",
+        "enabled": true,
+        "updated_at": "2026-12-14T05:22:28Z",
+        "description": null,
+        "triggers": [
+          {
+            "id": "manual_0",
+            "kind": "manual",
+            "status": "manual"
+          }
+        ],
+        "hash": "sha256:f3d391c412ed61ef604dfbe931cf3fa9ebbae837e787743f97035346dccfe6b4",
+        "tags": [],
+        "warnings": null,
+        "last_run": {
+          "run_id": "run_e6e91a659f1b",
+          "status": "succeeded",
+          "finished_at": "2026-12-14T05:22:29.019Z"
+        }
+      }
+    ],
+    "db_run_after_ws_set": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "result": {
+        "run_id": "run_01fa8fc70bb1",
+        "automation": "diag_auto",
+        "project": "/home/<user>/r137/home_auto_diag_sqlite/workspace/diag-sqlite",
+        "hash": "sha256:f3d391c412ed61ef604dfbe931cf3fa9ebbae837e787743f97035346dccfe6b4",
+        "status": "succeeded",
+        "trigger": {
+          "id": null,
+          "kind": "manual",
+          "at": "2026-12-14T05:22:30.036Z"
+        },
+        "inputs": {},
+        "outputs": null,
+        "error": null,
+        "waiting_for": null,
+        "created_at": "2026-12-14T05:22:30.036Z",
+        "started_at": "2026-12-14T05:22:30.043Z",
+        "finished_at": "2026-12-14T05:22:30.058Z",
+        "running_ms": 13,
+        "steps_done": 1,
+        "task_id": "t_40fd17b3b816488cacb2212978c43f3b",
+        "parent": null,
+        "rerun_of": null,
+        "dry_run": false,
+        "attempt": 0,
+        "folder": "/home/<user>/r137/home_auto_diag_sqlite/workspace/diag-sqlite/.agents/automations"
+      }
+    },
+    "db_runs_list": 2,
+    "copy_back": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "error": {
+        "code": -32010,
+        "message": "Store 'sqlite': No store named 'sqlite'",
+        "data": {
+          "type": "session_store_unavailable"
+        }
+      }
+    },
+    "switch_back": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "error": {
+        "code": -32005,
+        "message": "Records did not copy from 'files' to 'files': Both stores keep native files; nothing to copy",
+        "data": {
+          "type": "copy_incomplete"
+        }
+      }
+    },
+    "files_list_before_ws_set": [],
+    "files_list_after_ws_set": [
+      {
+        "name": "diag_auto",
+        "project": "~/r137/home_auto_diag_sqlite/workspace/diag-sqlite",
+        "path": "~/r137/home_auto_diag_sqlite/workspace/diag-sqlite/.agents/automations/diag_auto.yaml",
+        "format": "yaml",
+        "enabled": true,
+        "updated_at": "2026-12-14T05:22:28Z",
+        "description": null,
+        "triggers": [
+          {
+            "id": "manual_0",
+            "kind": "manual",
+            "status": "manual"
+          }
+        ],
+        "hash": "sha256:f3d391c412ed61ef604dfbe931cf3fa9ebbae837e787743f97035346dccfe6b4",
+        "tags": [],
+        "warnings": null,
+        "last_run": {
+          "run_id": "run_01fa8fc70bb1",
+          "status": "succeeded",
+          "finished_at": "2026-12-14T05:22:30.058Z"
+        }
+      }
+    ],
+    "files_runs_list": 2
+  },
+  {
+    "backend": "postgres",
+    "pdir": "/home/<user>/r137/home_auto_diag_postgres/workspace/diag-postgres",
+    "save": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "result": {
+        "automation": {
+          "name": "diag_auto",
+          "project": "~/r137/home_auto_diag_postgres/workspace/diag-postgres",
+          "path": "~/r137/home_auto_diag_postgres/workspace/diag-postgres/.agents/automations/diag_auto.yaml",
+          "format": "yaml",
+          "enabled": true,
+          "updated_at": "2026-12-14T05:22:32Z",
+          "description": null,
+          "triggers": [
+            {
+              "id": "manual_0",
+              "kind": "manual",
+              "status": "manual"
+            }
+          ],
+          "hash": "sha256:f3d391c412ed61ef604dfbe931cf3fa9ebbae837e787743f97035346dccfe6b4",
+          "tags": [],
+          "warnings": 0,
+          "last_run": null
+        },
+        "permissions": {},
+        "problems": []
+      }
+    },
+    "run_1": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "result": {
+        "run_id": "run_17e280dbc834",
+        "automation": "diag_auto",
+        "project": "/home/<user>/r137/home_auto_diag_postgres/workspace/diag-postgres",
+        "hash": "sha256:f3d391c412ed61ef604dfbe931cf3fa9ebbae837e787743f97035346dccfe6b4",
+        "status": "succeeded",
+        "trigger": {
+          "id": null,
+          "kind": "manual",
+          "at": "2026-12-14T05:22:32.109Z"
+        },
+        "inputs": {},
+        "outputs": null,
+        "error": null,
+        "waiting_for": null,
+        "created_at": "2026-12-14T05:22:32.109Z",
+        "started_at": "2026-12-14T05:22:32.118Z",
+        "finished_at": "2026-12-14T05:22:32.131Z",
+        "running_ms": 13,
+        "steps_done": 1,
+        "task_id": "t_70ba4338ac7241dca39e08cddd561ca4",
+        "parent": null,
+        "rerun_of": null,
+        "dry_run": false,
+        "attempt": 0,
+        "folder": "/home/<user>/r137/home_auto_diag_postgres/workspace/diag-postgres/.agents/automations"
+      }
+    },
+    "before_list": [
+      {
+        "name": "diag_auto",
+        "project": "~/r137/home_auto_diag_postgres/workspace/diag-postgres",
+        "path": "~/r137/home_auto_diag_postgres/workspace/diag-postgres/.agents/automations/diag_auto.yaml",
+        "format": "yaml",
+        "enabled": true,
+        "updated_at": "2026-12-14T05:22:32Z",
+        "description": null,
+        "triggers": [
+          {
+            "id": "manual_0",
+            "kind": "manual",
+            "status": "manual"
+          }
+        ],
+        "hash": "sha256:f3d391c412ed61ef604dfbe931cf3fa9ebbae837e787743f97035346dccfe6b4",
+        "tags": [],
+        "warnings": null,
+        "last_run": {
+          "run_id": "run_17e280dbc834",
+          "status": "succeeded",
+          "finished_at": "2026-12-14T05:22:32.131Z"
+        }
+      }
+    ],
+    "copy_to_db": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "result": {
+        "sessions": 2,
+        "checked": 2,
+        "events_added": 4,
+        "failed": [],
+        "records": {
+          "copied": {
+            "user": 0,
+            "org": 0,
+            "org_rules": 0,
+            "activity": 0,
+            "note": 0,
+            "note_sequence": 1,
+            "agent": 0,
+            "project": 1,
+            "project_memory": 0,
+            "automation": 1,
+            "automation_run": 1,
+            "prompt": 0
+          },
+          "not_copied": []
+        }
+      }
+    },
+    "switch_to_db": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "result": {
+        "from": "files",
+        "to": "postgres",
+        "copy": {
+          "sessions": 2,
+          "checked": 2,
+          "events_added": 0,
+          "failed": [],
+          "records": {
+            "copied": {
+              "user": 0,
+              "org": 0,
+              "org_rules": 0,
+              "activity": 0,
+              "note": 0,
+              "note_sequence": 1,
+              "agent": 0,
+              "project": 1,
+              "project_memory": 0,
+              "automation": 1,
+              "automation_run": 1,
+              "prompt": 0
+            },
+            "not_copied": []
+          }
+        },
+        "switched": true
+      }
+    },
+    "db_list_before_ws_set": [],
+    "db_ws_set_ok": true,
+    "db_list_after_ws_set": [
+      {
+        "name": "diag_auto",
+        "project": "~/r137/home_auto_diag_postgres/workspace/diag-postgres",
+        "path": "~/r137/home_auto_diag_postgres/workspace/diag-postgres/.agents/automations/diag_auto.yaml",
+        "format": "yaml",
+        "enabled": true,
+        "updated_at": null,
+        "description": null,
+        "triggers": [
+          {
+            "id": "manual_0",
+            "kind": "manual",
+            "status": "manual"
+          }
+        ],
+        "hash": "sha256:f3d391c412ed61ef604dfbe931cf3fa9ebbae837e787743f97035346dccfe6b4",
+        "tags": [],
+        "warnings": null,
+        "last_run": {
+          "run_id": "run_17e280dbc834",
+          "status": "succeeded",
+          "finished_at": "2026-12-14T05:22:32.131Z"
+        }
+      }
+    ],
+    "db_run_after_ws_set": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "result": {
+        "run_id": "run_5361499a4647",
+        "automation": "diag_auto",
+        "project": "/home/<user>/r137/home_auto_diag_postgres/workspace/diag-postgres",
+        "hash": "sha256:f3d391c412ed61ef604dfbe931cf3fa9ebbae837e787743f97035346dccfe6b4",
+        "status": "succeeded",
+        "trigger": {
+          "id": null,
+          "kind": "manual",
+          "at": "2026-12-14T05:22:34.983Z"
+        },
+        "inputs": {},
+        "outputs": null,
+        "error": null,
+        "waiting_for": null,
+        "created_at": "2026-12-14T05:22:34.983Z",
+        "started_at": "2026-12-14T05:22:35.027Z",
+        "finished_at": "2026-12-14T05:22:35.087Z",
+        "running_ms": 57,
+        "steps_done": 1,
+        "task_id": "t_dd36da9e311945f587905779487b61d7",
+        "parent": null,
+        "rerun_of": null,
+        "dry_run": false,
+        "attempt": 0,
+        "folder": "/home/<user>/r137/home_auto_diag_postgres/workspace/diag-postgres/.agents/automations"
+      }
+    },
+    "db_runs_list": 2,
+    "copy_back": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "result": {
+        "sessions": 3,
+        "checked": 3,
+        "events_added": 4,
+        "failed": [],
+        "records": {
+          "copied": {
+            "user": 0,
+            "org": 0,
+            "org_rules": 0,
+            "activity": 0,
+            "note": 0,
+            "note_sequence": 1,
+            "agent": 0,
+            "project": 1,
+            "project_memory": 0,
+            "automation": 1,
+            "automation_run": 1,
+            "prompt": 0
+          },
+          "not_copied": []
+        }
+      }
+    },
+    "switch_back": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "result": {
+        "from": "postgres",
+        "to": "files",
+        "copy": {
+          "sessions": 3,
+          "checked": 3,
+          "events_added": 0,
+          "failed": [],
+          "records": {
+            "copied": {
+              "user": 0,
+              "org": 0,
+              "org_rules": 0,
+              "activity": 0,
+              "note": 0,
+              "note_sequence": 1,
+              "agent": 0,
+              "project": 1,
+              "project_memory": 0,
+              "automation": 1,
+              "automation_run": 1,
+              "prompt": 0
+            },
+            "not_copied": []
+          }
+        },
+        "switched": true
+      }
+    },
+    "files_list_before_ws_set": [],
+    "files_list_after_ws_set": [
+      {
+        "name": "diag_auto",
+        "project": "~/r137/home_auto_diag_postgres/workspace/diag-postgres",
+        "path": "~/r137/home_auto_diag_postgres/workspace/diag-postgres/.agents/automations/diag_auto.yaml",
+        "format": "yaml",
+        "enabled": true,
+        "updated_at": "2026-12-14T05:22:32Z",
+        "description": null,
+        "triggers": [
+          {
+            "id": "manual_0",
+            "kind": "manual",
+            "status": "manual"
+          }
+        ],
+        "hash": "sha256:f3d391c412ed61ef604dfbe931cf3fa9ebbae837e787743f97035346dccfe6b4",
+        "tags": [],
+        "warnings": null,
+        "last_run": {
+          "run_id": "run_5361499a4647",
+          "status": "succeeded",
+          "finished_at": "2026-12-14T05:22:35.087Z"
+        }
+      }
+    ],
+    "files_runs_list": 2
+  }
+]

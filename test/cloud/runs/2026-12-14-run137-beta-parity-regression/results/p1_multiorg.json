@@ -1,0 +1,110 @@
+{
+  "org2_create": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+      "id": "org_second-org-beta",
+      "name": "Second Org Beta",
+      "owner": "u_owner",
+      "members": [],
+      "created": "2026-12-14T04:46:19.265Z",
+      "settings": {},
+      "personal": false
+    }
+  },
+  "token_create": {
+    "has_key": true
+  },
+  "outsider_read_org2_session": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "error": {
+      "code": -32004,
+      "message": "No session 's_20261214_044619_mct0'",
+      "data": {
+        "type": "session_not_found"
+      }
+    }
+  },
+  "outsider_list_orgs": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+      "orgs": [
+        {
+          "id": "org_u_token_outsider",
+          "name": "u_token_outsider (personal)",
+          "owner": "u_token_outsider",
+          "members": [],
+          "created": "2026-12-14T04:46:19.277Z",
+          "settings": {},
+          "personal": true
+        }
+      ]
+    }
+  },
+  "multiorg_auto_save": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+      "automation": {
+        "name": "multiorg_auto",
+        "project": "~/r137/home_p1_multiorg/workspace/multiorg-auto-proj",
+        "path": "~/r137/home_p1_multiorg/workspace/multiorg-auto-proj/.agents/automations/multiorg_auto.yaml",
+        "format": "yaml",
+        "enabled": true,
+        "updated_at": "2026-12-14T04:46:19Z",
+        "description": null,
+        "triggers": [],
+        "hash": "sha256:605c5eff6b7bd1b591647f32bfa6286886143589c01f8704fe67cd40e8bc4dd5",
+        "tags": [],
+        "warnings": 0,
+        "last_run": null
+      },
+      "permissions": {},
+      "problems": []
+    }
+  },
+  "multiorg_auto_run": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+      "run_id": "run_6203a6a6b63e",
+      "automation": "multiorg_auto",
+      "project": "/home/<user>/r137/home_p1_multiorg/workspace/multiorg-auto-proj",
+      "hash": "sha256:605c5eff6b7bd1b591647f32bfa6286886143589c01f8704fe67cd40e8bc4dd5",
+      "status": "succeeded",
+      "trigger": {
+        "id": null,
+        "kind": "manual",
+        "at": "2026-12-14T04:46:19.302Z"
+      },
+      "inputs": {},
+      "outputs": null,
+      "error": null,
+      "waiting_for": null,
+      "created_at": "2026-12-14T04:46:19.302Z",
+      "started_at": "2026-12-14T04:46:19.308Z",
+      "finished_at": "2026-12-14T04:46:19.319Z",
+      "running_ms": 10,
+      "steps_done": 1,
+      "task_id": "t_b63d95f375534bad8891539a712f0c19",
+      "parent": null,
+      "rerun_of": null,
+      "dry_run": false,
+      "attempt": 0,
+      "folder": "/home/<user>/r137/home_p1_multiorg/workspace/multiorg-auto-proj/.agents/automations"
+    }
+  },
+  "multiorg_storage_copy": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "error": {
+      "code": -32005,
+      "message": "Records did not copy from 'files' to 'sq': Native automation files share one location across organisations: auto_6d656d1f_multiorg_auto",
+      "data": {
+        "type": "copy_incomplete"
+      }
+    }
+  }
+}

@@ -1,0 +1,10 @@
+No models installed. Download one with `cluaiz pull <id>`.
+--- grep granite ---
+grep: /home/<user>/r137/results_l4/granite_catalog.txt: input file is also the output
+NO_GRANITE_MATCH_IN_CLUAIZ_LIST
+
+  ⚙️ [cluaiz] Initializing Kernel for 'granite31-3b-a800m-iq4xs'...
+  🔍 Resolving model ID 'granite31-3b-a800m-iq4xs' via Registry... -> no matching catalogue ID
+
+  ❌ [Cluaiz] Pull Error: No matching Cluaiz model ID 'granite31-3b-a800m-iq4xs'. Retry later or use cluaiz pull <owner>/<repo>[:quant] with the full Hugging Face repository ID.
+

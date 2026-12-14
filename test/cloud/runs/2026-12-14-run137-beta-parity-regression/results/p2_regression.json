@@ -1,0 +1,333 @@
+{
+  "rpc_discover": {
+    "ok": true,
+    "count": 177,
+    "methods": [
+      "activity.day",
+      "activity.month",
+      "activity.overview",
+      "activity.rebuild",
+      "agents.delete",
+      "agents.get",
+      "agents.list",
+      "agents.run",
+      "agents.set",
+      "approvals.approve",
+      "approvals.list",
+      "approvals.reject",
+      "audio.languages",
+      "audio.run",
+      "audio.voices",
+      "automations.delete",
+      "automations.disable",
+      "automations.draft",
+      "automations.enable",
+      "automations.explain",
+      "automations.fix",
+      "automations.get",
+      "automations.list",
+      "automations.nodes",
+      "automations.rerun_from",
+      "automations.run",
+      "automations.run_get",
+      "automations.runs",
+      "automations.save",
+      "automations.schema",
+      "automations.validate",
+      "chat.cancel",
+      "chat.set_tools",
+      "chat.skip_reasoning",
+      "chat.telemetry",
+      "chat.tools",
+      "config.get",
+      "config.set",
+      "context.jobs",
+      "context.preview",
+      "context.report",
+      "context.reports",
+      "embeddings.get",
+      "embeddings.put_document",
+      "embeddings.reindex",
+      "embeddings.retract_document",
+      "embeddings.search",
+      "embeddings.status",
+      "fs.choose_folder",
+      "fs.copy",
+      "fs.delete",
+      "fs.list",
+      "fs.mkdir",
+      "fs.pick_folder",
+      "fs.read",
+      "fs.rename",
+      "fs.write",
+      "kv.clear",
+      "kv.delete",
+      "kv.status",
+      "models.delete",
+      "models.discard",
+      "models.download",
+      "models.embedding_room",
+      "models.inspect",
+      "models.list",
+      "models.load",
+      "models.load_history",
+      "models.unload",
+      "notes.confirm",
+      "notes.create",
+      "notes.invalidate",
+      "notes.list",
+      "notes.move",
+      "notes.pin",
+      "orgs.add_member",
+      "orgs.create",
+      "orgs.delete",
+      "orgs.get",
+      "orgs.list",
+      "orgs.remove_member",
+      "orgs.update",
+      "projects.create",
+      "projects.get",
+      "projects.groups",
+      "projects.link",
+      "projects.list",
+      "projects.open",
+      "projects.set_groups",
+      "projects.unlink",
+      "projects.update",
+      "prompts.get",
+      "prompts.history",
+      "prompts.list",
+      "prompts.reset",
+      "prompts.set",
+      "providers.delete",
+      "providers.list",
+      "providers.models",
+      "providers.set",
+      "providers.test",
+      "rpc.discover",
+      "security.access",
+      "security.alerts",
+      "security.alerts_read",
+      "security.summary",
+      "sessions.create",
+      "sessions.delete",
+      "sessions.events",
+      "sessions.export",
+      "sessions.get_blob",
+      "sessions.grants",
+      "sessions.header",
+      "sessions.import",
+      "sessions.index",
+      "sessions.item",
+      "sessions.list",
+      "sessions.messages",
+      "sessions.page",
+      "sessions.put_blob",
+      "sessions.put_messages",
+      "sessions.revoke_grants",
+      "sessions.search",
+      "sessions.set_header",
+      "storage.clean",
+      "storage.copy",
+      "storage.session_config",
+      "storage.set_rule",
+      "storage.set_store",
+      "storage.status",
+      "storage.switch_primary",
+      "storage.sync_now",
+      "storage.sync_status",
+      "storage.test_store",
+      "storage.unset_store",
+      "system.audit",
+      "system.backup",
+      "system.events",
+      "system.exec",
+      "system.info",
+      "system.live",
+      "system.plan",
+      "system.ps",
+      "system.update_check",
+      "tasks.cancel",
+      "tasks.get",
+      "tasks.list",
+      "tasks.result",
+      "tokens.create",
+      "tokens.list",
+      "tokens.revoke",
+      "tokens.rotate",
+      "tokens.show",
+      "tools.cache",
+      "tools.call",
+      "tools.clear_cache",
+      "tools.discover",
+      "tools.files",
+      "tools.get_settings",
+      "tools.install",
+      "tools.list",
+      "tools.open_file",
+      "tools.read_file",
+      "tools.set_settings",
+      "tools.uninstall",
+      "tools.write_file",
+      "usage.get",
+      "users.list",
+      "users.me",
+      "users.switch",
+      "workspace.forget",
+      "workspace.get",
+      "workspace.index",
+      "workspace.item",
+      "workspace.memory",
+      "workspace.remember",
+      "workspace.set"
+    ]
+  },
+  "sessions_and_chat": {
+    "hdr_ok": true,
+    "set_hdr_ok": true,
+    "non_stream_ok": true,
+    "stream_status": 200,
+    "stream_has_data": true,
+    "page_ok": true,
+    "msgs_count": 4,
+    "delete_ok": true
+  },
+  "agents": {
+    "set_ok": true,
+    "nested_set_ok": true,
+    "get_ok": true,
+    "list_count": 1,
+    "run_ok": true,
+    "run_answer": "Ramanuja: The philosophy of light.",
+    "run_sub_ok": true,
+    "delete_ok": true
+  },
+  "projects_fs_emb_auto": {
+    "fs_write_ok": true,
+    "fs_read_ok": true,
+    "fs_outside_error": null,
+    "emb_put_ok": false,
+    "emb_status_ok": true,
+    "emb_search_res": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "result": {
+        "results": []
+      }
+    },
+    "emb_retract_ok": false,
+    "schema_ok": true,
+    "nodes_ok": true,
+    "validate_ok": false,
+    "save_res": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "error": {
+        "code": -32602,
+        "message": "the automation has 1 error(s); see data.problems",
+        "data": {
+          "problems": [
+            {
+              "severity": "error",
+              "code": "no_kind",
+              "path": "/steps/1",
+              "message": "a step needs one kind key: tool, call, ask, agent, code, if, switch, each, parallel, repeat, wait, approve, set, run, emit, return, fail; did you mean `if`?",
+              "fix": "if"
+            }
+          ],
+          "type": "invalid_automation"
+        }
+      }
+    },
+    "get_ok": false,
+    "explain_ok": false,
+    "disable_res": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "error": {
+        "code": -32004,
+        "message": "there is no automation named p2_slow",
+        "data": {
+          "type": "automation_not_found"
+        }
+      }
+    },
+    "enable_res": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "error": {
+        "code": -32004,
+        "message": "there is no automation named p2_slow",
+        "data": {
+          "type": "automation_not_found"
+        }
+      }
+    },
+    "rename_while_running": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "result": {
+        "id": "p2-auto-proj-d8a5c0",
+        "name": "P2 Auto Renamed",
+        "kind": "dedicated",
+        "created": "2026-12-14T04:46:27.808Z",
+        "updated": "2026-12-14T04:46:27.869Z",
+        "revision": 2,
+        "folder": "/home/<user>/r137/home_p2/workspace/p2-auto-renamed",
+        "work_dir": "/home/<user>/r137/home_p2/workspace/p2-auto-renamed"
+      }
+    },
+    "runs_count": 0,
+    "run_get_status": null,
+    "rerun_from_res": {},
+    "cancel_res": {}
+  },
+  "tools_mcp_config": {
+    "tools_list_ok": true,
+    "tools_discover_ok": false,
+    "approvals_list_ok": true,
+    "activity_ok": false,
+    "mcp_status": 200,
+    "mcp_body_prefix": "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"tools\":[{\"name\":\"activity.day\",\"description\":\"The actions of one day, oldest first: model calls, tool steps, files, git commands, agent runs, sessions\",\"inputSchema\":{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"type\":\"object\",\"properties\":{\"date\":{\"description\":\"`yyyy-mm-dd` (UTC); today when left out\",\"type\":[\"string\",\"",
+    "cfg_get_ok": true,
+    "cfg_set_ok": true,
+    "cfg_retired_error": {
+      "code": -32602,
+      "message": "Invalid context setting: unknown field 'notesMax'",
+      "data": {
+        "type": "invalid_params",
+        "errors": [
+          {
+            "path": "patch",
+            "message": "unknown field 'notesMax'"
+          }
+        ],
+        "example": null
+      }
+    },
+    "cfg_bad_section_error": {
+      "code": -32602,
+      "message": "Invalid params: unknown variant `llama`, expected one of `gguf`, `onnx`, `optimization`, `context`, `storage`, `kv`, `engine`, `embeddings`, `serving`, `auth`, `ops`",
+      "data": {
+        "type": "invalid_params",
+        "errors": [
+          {
+            "path": "section",
+            "message": "unknown variant `llama`, expected one of `gguf`, `onnx`, `optimization`, `context`, `storage`, `kv`, `engine`, `embeddings`, `serving`, `auth`, `ops`"
+          }
+        ],
+        "example": {
+          "section": "context",
+          "patch": {
+            "cross_chat": "ask"
+          }
+        }
+      }
+    }
+  },
+  "after_restart": {
+    "notes_max": 5,
+    "project_name": "P2 Auto Renamed",
+    "runs_count": 0
+  }
+}

@@ -1,0 +1,13 @@
+2026-12-14T04:45:47.068123Z  INFO 🛠️ Initializing Tools Engine (Registry & Governance)...
+Starting the Cluaiz API server on http://localhost:8011 ...
+2026-12-14T04:45:47.069330Z  INFO 🔒 [Auth] Initialized local session secret at /home/<user>/r137/home_p1_sqlite/session.token
+2026-12-14T04:45:47.079614Z  INFO 🧩 [Llama-Engine] Backends loaded; GPU offload not available, models run on the CPU
+2026-12-14T04:45:47.089596Z  INFO 🌐 Cluaiz API Server running on http://0.0.0.0:8011
+2026-12-14T04:45:47.094980Z  INFO 📊 [Native-Llama] FFI Parameters: n_gpu_layers = 0, load_mode = 1, n_threads = 4, n_threads_batch = 4
+2026-12-14T04:45:47.094991Z  INFO 🧬 [Native-Llama] Loading model: /home/<user>/homes/models/models/embedding/all-minilm-l6-v2-embedding-gguf-Q4_K_M/all-MiniLM-L6-v2-Q4_K_M.gguf | ctx: 512 tokens
+2026-12-14T04:45:47.120169Z  WARN [llama.cpp] load: special_eos_id is not in special_eog_ids - the tokenizer config may be incorrect
+2026-12-14T04:45:47.129922Z  INFO 🧬 [Native-Llama] Starting DNA Discovery for: "/home/<user>/homes/models/models/embedding/all-minilm-l6-v2-embedding-gguf-Q4_K_M"
+2026-12-14T04:45:47.132216Z  INFO 🎯 [Native-Llama] Hardware Handshake: Context Window strictly locked to: 512 tokens
+2026-12-14T04:45:47.132229Z  INFO 🔍 [Native-Llama] Model Header Truth: is_pure_recurrent=false
+2026-12-14T04:45:47.132235Z  INFO ⚡ [Native-Llama] flash_attn_type=-1 (-1 auto, 0 off, 1 on), threads 4/4
+2026-12-14T04:45:47.136507Z  WARN [llama.cpp] init: embeddings required but some input tokens were not marked as outputs -> overriding

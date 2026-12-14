@@ -1,0 +1,11 @@
+2026-12-14T04:46:18.765515Z  INFO 🛠️ Initializing Tools Engine (Registry & Governance)...
+Starting the Cluaiz API server on http://localhost:8011 ...
+2026-12-14T04:46:18.911023Z  INFO 🔒 [Auth] Initialized local session secret at /home/<user>/r137/home_p1_multiorg/session.token
+2026-12-14T04:46:18.935484Z  INFO 📦 [Registry] Registered model folders found on disk: qwen3-4b-gguf-Q4_K_M, qwen3-0.6b-gguf-Q4_K_M, all-minilm-l6-v2-embedding-gguf-Q4_K_M, bge-small-en-v1.5-gguf-Q4_K_M
+2026-12-14T04:46:18.945267Z  INFO 🧩 [Llama-Engine] Backends loaded; GPU offload not available, models run on the CPU
+2026-12-14T04:46:18.954548Z  INFO 🌐 Cluaiz API Server running on http://0.0.0.0:8011
+2026-12-14T04:46:19.295293Z  INFO Automation: saved multiorg_auto at /home/<user>/r137/home_p1_multiorg/workspace/multiorg-auto-proj/.agents/automations/multiorg_auto.yaml
+2026-12-14T04:46:19.310384Z  WARN ⚠️ [Memory] Field 'id' of a 'step_started' event dropped (reserved)
+2026-12-14T04:46:19.310398Z  WARN ⚠️ [Memory] Field 'kind' of a 'step_started' event dropped (reserved)
+2026-12-14T04:46:19.314528Z  WARN ⚠️ [Memory] Field 'id' of a 'step_finished' event dropped (reserved)
+2026-12-14T04:46:19.314537Z  WARN ⚠️ [Memory] Field 'kind' of a 'step_finished' event dropped (reserved)

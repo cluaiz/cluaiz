@@ -1,0 +1,50 @@
+Linux cluaiz-32gb 6.12.118+deb13-cloud-amd64 #1 SMP PREEMPT_DYNAMIC Debian 6.12.118-1 (2026-11-20) x86_64 GNU/Linux
+PRETTY_NAME="Debian GNU/Linux 13 (trixie)"
+NAME="Debian GNU/Linux"
+VERSION_ID="13"
+VERSION="13 (trixie)"
+VERSION_CODENAME=trixie
+DEBIAN_VERSION_FULL=13.8
+ID=debian
+HOME_URL="https://www.debian.org/"
+SUPPORT_URL="https://www.debian.org/support"
+BUG_REPORT_URL="https://bugs.debian.org/"
+Mon Dec 14 05:27:40 2026       
++-----------------------------------------------------------------------------------------+
+| NVIDIA-SMI 620.70.06              KMD Version: 620.70.06     CUDA UMD Version: 13.5     |
++-----------------------------------------+------------------------+----------------------+
+| GPU  Name                 Persistence-M | Bus-Id          Disp.A | Volatile Uncorr. ECC |
+| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |
+|                                         |                        |               MIG M. |
+|=========================================+========================+======================|
+|   0  NVIDIA L4                      On  |   00000000:00:03.0 Off |                    0 |
+| N/A   35C    P8             12W /   72W |       0MiB /  23034MiB |      0%      Default |
+|                                         |                        |                  N/A |
++-----------------------------------------+------------------------+----------------------+
+
++-----------------------------------------------------------------------------------------+
+| Processes:                                                                              |
+|  GPU   GI   CI              PID   Type   Process name                        GPU Memory |
+|        ID   ID                                                               Usage      |
+|=========================================================================================|
+|  No running processes found                                                             |
++-----------------------------------------------------------------------------------------+
+               total        used        free      shared  buff/cache   available
+Mem:            31Gi       1.1Gi        28Gi        14Mi       1.5Gi        30Gi
+Swap:             0B          0B          0B
+Filesystem       Size  Used Avail Use% Mounted on
+udev              16G     0   16G   0% /dev
+tmpfs            3.2G  580K  3.2G   1% /run
+/dev/nvme0n1p1   227G  208G  9.2G  96% /
+tmpfs             16G  1.1M   16G   1% /dev/shm
+efivarfs         256K   26K  226K  11% /sys/firmware/efi/efivars
+tmpfs            5.0M     0  5.0M   0% /run/lock
+tmpfs             16G     0   16G   0% /tmp
+tmpfs            1.0M     0  1.0M   0% /run/credentials/systemd-journald.service
+tmpfs            1.0M     0  1.0M   0% /run/credentials/systemd-resolved.service
+tmpfs            1.0M     0  1.0M   0% /run/credentials/systemd-networkd.service
+/dev/nvme0n1p15  124M  8.9M  115M   8% /boot/efi
+tmpfs            1.0M     0  1.0M   0% /run/credentials/serial-getty@ttyS0.service
+tmpfs            1.0M     0  1.0M   0% /run/credentials/getty@tty1.service
+tmpfs            3.2G   16K  3.2G   1% /run/user/1000
+8

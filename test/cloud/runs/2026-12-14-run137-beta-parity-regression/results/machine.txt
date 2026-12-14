@@ -1,0 +1,8 @@
+Linux cluaiz-r104.us-central1-a.c.<project>.internal 7.0.0-1021-gcp #23~24.04.1-Ubuntu SMP PREEMPT Wed Dec  2 17:45:10 UTC 2026 x86_64 x86_64 x86_64 GNU/Linux
+8
+               total        used        free      shared  buff/cache   available
+Mem:            31Gi       981Mi        29Gi        15Mi       898Mi        30Gi
+Swap:             0B          0B          0B
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/root        58G   36G   22G  63% /
+bubblewrap 0.9.0

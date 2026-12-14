@@ -1,0 +1,15 @@
+Filesystem       Size  Used Avail Use% Mounted on
+udev              16G     0   16G   0% /dev
+tmpfs            3.2G  580K  3.2G   1% /run
+/dev/nvme0n1p1   227G  211G  6.2G  98% /
+tmpfs             16G  1.1M   16G   1% /dev/shm
+efivarfs         256K   26K  226K  11% /sys/firmware/efi/efivars
+tmpfs            5.0M     0  5.0M   0% /run/lock
+tmpfs             16G  2.1G   14G  14% /tmp
+tmpfs            1.0M     0  1.0M   0% /run/credentials/systemd-journald.service
+tmpfs            1.0M     0  1.0M   0% /run/credentials/systemd-resolved.service
+tmpfs            1.0M     0  1.0M   0% /run/credentials/systemd-networkd.service
+/dev/nvme0n1p15  124M  8.9M  115M   8% /boot/efi
+tmpfs            1.0M     0  1.0M   0% /run/credentials/serial-getty@ttyS0.service
+tmpfs            1.0M     0  1.0M   0% /run/credentials/getty@tty1.service
+tmpfs            3.2G   16K  3.2G   1% /run/user/1000

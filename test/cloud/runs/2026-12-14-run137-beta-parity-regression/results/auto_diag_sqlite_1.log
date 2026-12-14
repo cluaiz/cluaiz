@@ -1,0 +1,11 @@
+2026-12-14T05:22:28.295073Z  INFO 🛠️ Initializing Tools Engine (Registry & Governance)...
+Starting the Cluaiz API server on http://localhost:8011 ...
+2026-12-14T05:22:28.451625Z  INFO 🔒 [Auth] Initialized local session secret at /home/<user>/r137/home_auto_diag_sqlite/session.token
+2026-12-14T05:22:28.476269Z  INFO 📦 [Registry] Registered model folders found on disk: qwen3-4b-gguf-Q4_K_M, qwen3-0.6b-gguf-Q4_K_M, all-minilm-l6-v2-embedding-gguf-Q4_K_M, bge-small-en-v1.5-gguf-Q4_K_M
+2026-12-14T05:22:28.486681Z  INFO 🧩 [Llama-Engine] Backends loaded; GPU offload not available, models run on the CPU
+2026-12-14T05:22:28.496535Z  INFO 🌐 Cluaiz API Server running on http://0.0.0.0:8011
+2026-12-14T05:22:28.982887Z  INFO Automation: saved diag_auto at /home/<user>/r137/home_auto_diag_sqlite/workspace/diag-sqlite/.agents/automations/diag_auto.yaml
+2026-12-14T05:22:29.007074Z  WARN ⚠️ [Memory] Field 'id' of a 'step_started' event dropped (reserved)
+2026-12-14T05:22:29.007086Z  WARN ⚠️ [Memory] Field 'kind' of a 'step_started' event dropped (reserved)
+2026-12-14T05:22:29.013700Z  WARN ⚠️ [Memory] Field 'id' of a 'step_finished' event dropped (reserved)
+2026-12-14T05:22:29.013711Z  WARN ⚠️ [Memory] Field 'kind' of a 'step_finished' event dropped (reserved)

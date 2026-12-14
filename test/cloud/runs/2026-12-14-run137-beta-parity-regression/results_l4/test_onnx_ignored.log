@@ -1,0 +1,146 @@
+   Compiling tokio v1.54.1
+   Compiling bitflags v2.13.2
+   Compiling futures-util v0.3.34
+   Compiling serde_json v1.0.156
+   Compiling uuid v1.29.3
+   Compiling openssl v0.10.82
+   Compiling cfb v0.14.0
+   Compiling cluaiz-context v0.2.0 (/home/<user>/r104/src/context)
+   Compiling tokenizers v0.22.2
+   Compiling infer v0.22.0
+   Compiling cluaiz-core v0.2.0 (/home/<user>/r104/src/engine/core)
+   Compiling office_oxide v0.1.15
+   Compiling native-tls v0.2.18
+   Compiling ureq v3.6.0
+   Compiling ort-sys v2.0.0-rc.15
+   Compiling cluaiz-hw v0.2.0 (/home/<user>/r104/src/engine/hardware)
+   Compiling hyper v1.13.0
+   Compiling tower v0.5.3
+   Compiling tokio-rustls v0.26.6
+   Compiling tokio-util v0.7.20
+   Compiling hyper-util v0.1.21
+   Compiling tower-http v0.6.11
+   Compiling hyper-rustls v0.27.10
+   Compiling reqwest v0.12.28
+   Compiling ort v2.0.0-rc.15
+   Compiling cluaiz-media v0.2.0 (/home/<user>/r104/src/engine/media)
+   Compiling onnx-engine v0.2.0 (/home/<user>/r104/src/engine/onnx)
+warning: unused dependency `ndarray`
+  --> engine/onnx/Cargo.toml:24:1
+   |
+24 | ndarray = "0.15"
+   | ^^^^^^^^^^^^^^^^
+   |
+   = note: `cargo::unused_dependencies` is set to `warn` by default
+help: consider removing the dependency on `ndarray`
+warning: `onnx-engine` (manifest) generated 1 warning
+    Finished `release` profile [optimized] target(s) in 3m 32s
+     Running unittests src/lib.rs (target/release/build/onnx-engine/3c08edfd4784a168/out/onnx_engine-3c08edfd4784a168)
+
+running 9 tests
+Error: environment variable not found
+Error: environment variable not found
+Error: environment variable not found
+Error: environment variable not found
+
+thread 'audio::tts::rules_g2p::tests::actual_pronunciations_fit_installed_model_symbols' (4938) panicked at engine/onnx/src/audio/tts/rules_g2p.rs:634:83:
+called `Result::unwrap()` on an `Err` value: NotPresent
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test audio::tts::families::audio8::tests::test_audio8_prefill_differential_fixture ... FAILED
+test audio::tts::families::audio8::tests::test_native_audio8_pcm_chunks_recovery_and_cancellation ... FAILED
+test audio::tts::families::audio8::tests::test_register_audio8_reference_fixture ... FAILED
+test audio::tts::families::audio8::tests::test_audio8_reference_codec_roundtrip ... FAILED
+test audio::tts::rules_g2p::tests::actual_pronunciations_fit_installed_model_symbols ... FAILED
+=== [LIVE GPU VERIFICATION] Target drivers_dir: "/home/<user>/r137/home_onnx/bin" ===
+
+thread 'audio::tts::tts_router::tests::test_long_sentence_model_token_counts' (4939) panicked at engine/onnx/src/audio/tts/tts_router.rs:617:83:
+called `Result::unwrap()` on an `Err` value: NotPresent
+test audio::tts::tts_router::tests::test_long_sentence_model_token_counts ... FAILED
+  ⬇️  [Cluaiz CUDA Setup] Downloading NVIDIA cuda_cudart v12.8.90 (cuda12, 1.3 MB)...
+ar: 7=سبعة | 15=خمسة عشر | 21=واحد وعشرون | 80=ثمانون | 101=مائة وواحد | 300=ثلاثة مائة | 2026=ألفين وستة وعشرون | 1000000=مليون | ₹300=ثلاثة مائة روبية هندي | 15%=خمسة عشر بالمائة | 3.5=ثلاثة فاصل خمسة
+bs: 7=sedam | 15=petnaest | 21=dvadeset jedan | 80=osamdeset | 101=sto jedan | 300=trista | 2026=dve hiljada dvadeset šest | 1000000=jedan milion | ₹300=trista indijskih rupija | 15%=petnaest procenata | 3.5=tri zarez pet
+cs: 7=sedm | 15=patnáct | 21=dvacet jeden | 80=osmdesát | 101=sto jeden | 300=tři sta | 2026=dvě tisíce dvacet šest | 1000000=jeden milión | ₹300=tři sta indických rupií | 15%=patnáct procent | 3.5=tři čárka pět
+de: 7=sieben | 15=fünfzehn | 21=einundzwanzig | 80=achtzig | 101=einhunderteins | 300=dreihundert | 2026=zweitausendsechsundzwanzig | 1000000=eine Million | ₹300=dreihundert Indische Rupien | 15%=fünfzehn Prozent | 3.5=drei Komma fünf
+el: 7=επτά | 15=δεκαπέντε | 21=είκοσι ένα | 80=ογδόντα | 101=εκατόν ένα | 300=τριακόσια | 2026=δύο χίλιάδες είκοσι έξι | 1000000=ένα εκατομμύριο | ₹300=τριακόσια ρουπίες Ινδίας | 15%=δεκαπέντε τοις εκατό | 3.5=τρία κόμμα πέντε
+en: 7=seven | 15=fifteen | 21=twenty-one | 80=eighty | 101=one hundred one | 300=three hundred | 2026=two thousand twenty-six | 1000000=one million | ₹300=three hundred rupees | 15%=fifteen percent | 3.5=three point five
+es: 7=siete | 15=quince | 21=veintiuno | 80=ochenta | 101=ciento uno | 300=trescientos | 2026=dos mil veintiséis | 1000000=un millón | ₹300=trescientos rupias indias | 15%=quince por ciento | 3.5=tres punto cinco
+fa: 7=هفت | 15=پانزده | 21=بیست و یک | 80=هشتاد | 101=صد و یک | 300=سیصد | 2026=دو هزار و بیست و شش | 1000000=یک میلیون | ₹300=سیصد روپیهٔ هند | 15%=پانزده درصد | 3.5=سه ممیز پنج
+fi: 7=seitsemän | 15=viisitoista | 21=kaksikymmentäyksi | 80=kahdeksankymmentä | 101=satayksi | 300=kolmesataa | 2026=kaksituhattakaksikymmentäkuusi | 1000000=yksi miljoona | ₹300=kolmesataa Intian rupiaa | 15%=viisitoista prosenttia | 3.5=kolme pilkku viisi
+fr: 7=sept | 15=quinze | 21=vingt-et-un | 80=quatre-vingts | 101=cent un | 300=trois cents | 2026=deux mille vingt-six | 1000000=un million | ₹300=trois cents roupies indiennes | 15%=quinze pour cent | 3.5=trois virgule cinq
+gu: 7=સાત | 15=પંદર | 21=એકવીસ | 80=એંસી | 101=એક સો એક | 300=ત્રણ સો | 2026=બે હજાર છવીસ | 1000000=દસ લાખ | ₹300=ત્રણ સો ભારતીય રૂપિયા | 15%=પંદર ટકા | 3.5=ત્રણ દશાંશ પાંચ
+hi: 7=सात | 15=पंद्रह | 21=इक्कीस | 80=अस्सी | 101=एक सौ एक | 300=तीन सौ | 2026=दो हज़ार छब्बीस | 1000000=दस लाख | ₹300=तीन सौ रुपये | 15%=पंद्रह प्रतिशत | 3.5=तीन दशमलव पाँच
+hr: 7=sedam | 15=petnaest | 21=dvadeset i jedan | 80=osamdeset | 101=sto jedan | 300=tristo | 2026=dvije tisuće dvadeset i šest | 1000000=jedan milijun | ₹300=tristo indijskih rupija | 15%=petnaest posto | 3.5=tri zarez pet
+hu: 7=hét | 15=tizenöt | 21=huszonegy | 80=nyolcvan | 101=százegy | 300=háromszáz | 2026=kétezerhuszonhat | 1000000=egymillió | ₹300=háromszáz indiai rúpia | 15%=tizenöt százalék | 3.5=három egész öt
+id: 7=tujuh | 15=lima belas | 21=dua puluh satu | 80=delapan puluh | 101=seratus satu | 300=tiga ratus | 2026=dua ribu dua puluh enam | 1000000=satu juta | ₹300=tiga ratus Rupee India | 15%=lima belas persen | 3.5=tiga titik lima
+it: 7=sette | 15=quindici | 21=ventuno | 80=ottanta | 101=centouno | 300=trecento | 2026=duemilaventisei | 1000000=un milione | ₹300=trecento rupie indiane | 15%=quindici percento | 3.5=tre virgola cinque
+ja: 7=七 | 15=十五 | 21=二十一 | 80=八十 | 101=百一 | 300=三百 | 2026=二千二十六 | 1000000=百万 | ₹300=三百インド ルピー | 15%=十五 パーセント | 3.5=三 点 五
+ka: 7=შვიდი | 15=თხუთმეტი | 21=ოცდაერთი | 80=ოთხმოცი | 101=ასერთი | 300=სამასი | 2026=ორი ათას ოცდაექვსი | 1000000=ერთი მილიონი | ₹300=სამასი ინდური რუპია | 15%=თხუთმეტი პროცენტი | 3.5=სამი მძიმე ხუთი
+ne: 7=सात | 15=पन्ध्र | 21=एक्काइस | 80=असी | 101=एक सय एक | 300=तिन सय | 2026=दुई हजार छब्बिस | 1000000=दस लाख | ₹300=तिन सय भारतीय रूपिँया | 15%=पन्ध्र प्रतिशत | 3.5=तिन दशमलव पाँच
+nl: 7=zeven | 15=vijftien | 21=eenentwintig | 80=tachtig | 101=honderdeen | 300=driehonderd | 2026=tweeduizendzesentwintig | 1000000=een miljoen | ₹300=driehonderd Indiase roepie | 15%=vijftien procent | 3.5=drie komma vijf
+pl: 7=siedem | 15=piętnaście | 21=dwadzieścia jeden | 80=osiemdziesiąt | 101=sto jeden | 300=trzysta | 2026=dwa tysiące dwadzieścia sześć | 1000000=milion | ₹300=trzysta rupii indyjskiej | 15%=piętnaście procent | 3.5=trzy przecinek pięć
+pt: 7=sete | 15=quinze | 21=vinte e um | 80=oitenta | 101=cento e um | 300=trezentos | 2026=dois mil e vinte e seis | 1000000=um milhão | ₹300=trezentos Rupias indianas | 15%=quinze por cento | 3.5=três vírgula cinco
+ro: 7=șapte | 15=cincisprezece | 21=douăzeci și unu | 80=optzeci | 101=una sută unu | 300=trei sute | 2026=două mii douăzeci și șase | 1000000=unu milion | ₹300=trei sute de rupii indiene | 15%=cincisprezece de procente | 3.5=trei virgulă cinci
+ru: 7=семь | 15=пятнадцать | 21=двадцать один | 80=восемьдесят | 101=сто один | 300=триста | 2026=две тысячи двадцать шесть | 1000000=один миллион | ₹300=триста индийской рупии | 15%=пятнадцать процента | 3.5=три запятая пять
+sk: 7=sedem | 15=pätnásť | 21=dvadsaťjeden | 80=osemdesiat | 101=jednasto jeden | 300=tristo | 2026=dve tisíc dvadsaťšesť | 1000000=jeden milión | ₹300=tristo indických rupií | 15%=pätnásť percent | 3.5=tri čiarka päť
+sr: 7=седам | 15=петнаест | 21=двадесет и један | 80=осамдесет | 101=сто један | 300=триста | 2026=две хиљада двадесет и шест | 1000000=један милион | ₹300=триста индијских рупија | 15%=петнаест процената | 3.5=три кома пет
+sw: 7=saba | 15=kumi na tano | 21=ishirini na moja | 80=themanini | 101=mia moja na moja | 300=mia tatu | 2026=elfu mbili, ishirini na sita | 1000000=milioni moja | ₹300=rupia za India mia tatu | 15%=asilimia kumi na tano | 3.5=tatu nukta tano
+ta: 7=ஏழு | 15=பதினைந்து | 21=இருபது ஒன்று | 80=எண்பது | 101=நூறு ஒன்று | 300=முந்நூறு | 2026=இரண்டு ஆயிரம் இருபது ஆறு | 1000000=பத்து லட்சம் | ₹300=முந்நூறு இந்திய ரூபாய்கள் | 15%=பதினைந்து சதவீதம் | 3.5=மூன்று புள்ளி ஐந்து
+tr: 7=yedi | 15=on beş | 21=yirmi bir | 80=seksen | 101=yüz bir | 300=üç yüz | 2026=iki bin yirmi altı | 1000000=bir milyon | ₹300=üç yüz Hindistan rupisi | 15%=yüzde on beş | 3.5=üç virgül beş
+uk: 7=сім | 15=пʼятнадцять | 21=двадцять один | 80=вісімдесят | 101=сто один | 300=триста | 2026=дві тисячі двадцять шість | 1000000=один мільйон | ₹300=триста індійської рупії | 15%=пʼятнадцять відсотка | 3.5=три кома пʼять
+vi: 7=bảy | 15=mười lăm | 21=hai mươi mốt | 80=tám mươi | 101=một trăm lẻ một | 300=ba trăm | 2026=hai nghìn không trăm hai mươi sáu | 1000000=một triệu | ₹300=ba trăm Rupee Ấn Độ | 15%=mười lăm phần trăm | 3.5=ba phẩy năm
+zh: 7=七 | 15=十五 | 21=二十一 | 80=八十 | 101=一百〇一 | 300=三百 | 2026=二千〇二十六 | 1000000=一百万 | ₹300=三百印度卢比 | 15%=百分之十五 | 3.5=三 点 五
+test audio::tts::numbers::tests::print_readings ... ok
+  ⬇️  [Cluaiz CUDA Setup] Downloading NVIDIA cuda_cudart v12.8.90 (cuda12, 1.3 MB)...
+  ✅  [Cluaiz CUDA Setup] Installed cuda_cudart v12.8.90 into "/tmp/cluaiz-linux-runtime"
+  ⬇️  [Cluaiz CUDA Setup] Downloading NVIDIA libcublas v12.8.4.1 (cuda12, 895.2 MB)...
+  ✅  [Cluaiz CUDA Setup] Installed cuda_cudart v12.8.90 into "/home/<user>/r137/home_onnx/bin"
+  ⬇️  [Cluaiz CUDA Setup] Downloading NVIDIA libcublas v12.8.4.1 (cuda12, 895.2 MB)...
+  ✅  [Cluaiz CUDA Setup] Installed libcublas v12.8.4.1 into "/tmp/cluaiz-linux-runtime"
+  ⬇️  [Cluaiz CUDA Setup] Downloading NVIDIA libcufft v11.3.3.83 (cuda12, 427.9 MB)...
+test cudnn_driver::tests::live_linux_runtime_loads_from_drivers_dir has been running for over 60 seconds
+test cudnn_driver::tests::live_provision_and_verify_cuda_ep has been running for over 60 seconds
+  ✅  [Cluaiz CUDA Setup] Installed libcufft v11.3.3.83 into "/tmp/cluaiz-linux-runtime"
+  ⬇️  [Cluaiz CUDA Setup] Downloading NVIDIA cudnn v9.8.0.87 (cuda12, 881.1 MB)...
+  ✅  [Cluaiz CUDA Setup] Installed libcublas v12.8.4.1 into "/home/<user>/r137/home_onnx/bin"
+  ⬇️  [Cluaiz CUDA Setup] Downloading NVIDIA libcufft v11.3.3.83 (cuda12, 427.9 MB)...
+  ✅  [Cluaiz CUDA Setup] Installed libcufft v11.3.3.83 into "/home/<user>/r137/home_onnx/bin"
+  ⬇️  [Cluaiz CUDA Setup] Downloading NVIDIA cudnn v9.8.0.87 (cuda12, 881.1 MB)...
+  ✅  [Cluaiz CUDA Setup] Installed cudnn v9.8.0.87 into "/tmp/cluaiz-linux-runtime"
+cuda12 {"/tmp/cluaiz-linux-runtime/libcudnn.so.9", "/tmp/cluaiz-linux-runtime/libcudnn_adv.so.9", "/tmp/cluaiz-linux-runtime/libcudnn_cnn.so.9", "/tmp/cluaiz-linux-runtime/libcudnn_engines_precompiled.so.9", "/tmp/cluaiz-linux-runtime/libcudnn_engines_runtime_compiled.so.9", "/tmp/cluaiz-linux-runtime/libcudnn_graph.so.9", "/tmp/cluaiz-linux-runtime/libcudnn_heuristic.so.9", "/tmp/cluaiz-linux-runtime/libcudnn_ops.so.9"}
+test cudnn_driver::tests::live_linux_runtime_loads_from_drivers_dir ... ok
+  ✅  [Cluaiz CUDA Setup] Installed cudnn v9.8.0.87 into "/home/<user>/r137/home_onnx/bin"
+=== [LIVE GPU VERIFICATION] Installed files in "/home/<user>/r137/home_onnx/bin" (15) ===
+  cuda_download.lock                                    0 bytes
+  cuda_runtime.ready                                   13 bytes
+  libcublas.so.12                               116388640 bytes
+  libcublasLt.so.12                             751771728 bytes
+  libcudart.so.12                                  728800 bytes
+  libcudnn.so.9                                    125136 bytes
+  libcudnn_adv.so.9                             255649752 bytes
+  libcudnn_cnn.so.9                               4903984 bytes
+  libcudnn_engines_precompiled.so.9             581665056 bytes
+  libcudnn_engines_runtime_compiled.so.9         26951112 bytes
+  libcudnn_graph.so.9                             3134416 bytes
+  libcudnn_heuristic.so.9                        56541008 bytes
+  libcudnn_ops.so.9                             118055872 bytes
+  libcufft.so.11                                278678584 bytes
+  libcufftw.so.11                                  987608 bytes
+
+thread 'cudnn_driver::tests::live_provision_and_verify_cuda_ep' (4941) panicked at engine/onnx/src/cudnn_driver/mod.rs:384:14:
+Strict CUDA EP registration must succeed with provisioned DLLs: Error { code: GenericFailure, message: "/home/runner/work/ort-artifacts/ort-artifacts/onnxruntime/onnxruntime/core/session/provider_bridge_ort.cc:2043 Provider &onnxruntime::ProviderLibrary::Get() [ONNXRuntimeError] : 1 : FAIL : Failed to load library /home/<user>/r104/src/target/release/build/onnx-engine/3c08edfd4784a168/out/libonnxruntime_providers_shared.so with error: /home/<user>/r104/src/target/release/build/onnx-engine/3c08edfd4784a168/out/libonnxruntime_providers_shared.so: cannot open shared object file: No such file or directory\n", ptr: 0x7f09e44fdda0 }
+test cudnn_driver::tests::live_provision_and_verify_cuda_ep ... FAILED
+
+failures:
+
+failures:
+    audio::tts::families::audio8::tests::test_audio8_prefill_differential_fixture
+    audio::tts::families::audio8::tests::test_audio8_reference_codec_roundtrip
+    audio::tts::families::audio8::tests::test_native_audio8_pcm_chunks_recovery_and_cancellation
+    audio::tts::families::audio8::tests::test_register_audio8_reference_fixture
+    audio::tts::rules_g2p::tests::actual_pronunciations_fit_installed_model_symbols
+    audio::tts::tts_router::tests::test_long_sentence_model_token_counts
+    cudnn_driver::tests::live_provision_and_verify_cuda_ep
+
+test result: FAILED. 2 passed; 7 failed; 0 ignored; 0 measured; 63 filtered out; finished in 140.11s
+
+error: test failed, to rerun pass `-p onnx-engine --lib`

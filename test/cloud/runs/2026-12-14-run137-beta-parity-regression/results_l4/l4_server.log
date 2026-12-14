@@ -1,0 +1,997 @@
+2026-12-14T05:37:18.350344Z  INFO 🛠️ Initializing Tools Engine (Registry & Governance)...
+2026-12-14T05:37:18.530467Z  INFO ⚡ NVIDIA GPU hardware acceleration verified.
+2026-12-14T05:37:18.799648Z  INFO NVIDIA CUDA + cuDNN 9 runtime libraries not installed yet; ONNX models run without CUDA until they are (run `cluaiz calibrate` to install them now)
+Starting the Cluaiz API server on http://localhost:8011 ...
+2026-12-14T05:37:18.799882Z  INFO 🔒 [Auth] Initialized local session secret at /home/<user>/r137/home_l4/session.token
+2026-12-14T05:37:19.076702Z  INFO 📦 [Registry] Registered model folders found on disk: qwen3.5-2b-mtp-gguf-Q4_K_M, qwen3-0.6b-gguf-Q4_K_M, qwen3-1.7b-gguf-Q4_K_M, qwen4-35b-a3b-gguf-UD-IQ2_XXS, qwen3.5-0.8b-gguf-Q4_K_M, bge-small-en-v1.5-gguf-Q4_K_M
+2026-12-14T05:37:19.288198Z  INFO 🧩 [Llama-Engine] Backends loaded; GPU offload available
+2026-12-14T05:37:19.297040Z  INFO 🌐 Cluaiz API Server running on http://0.0.0.0:8011
+2026-12-14T05:37:19.368630Z  INFO 🤖 [API] Model override requested. Resolved 'qwen3-0.6b-gguf-Q4_K_M' to "/home/<user>/r137/home_l4/models/chat/qwen3-0.6b-gguf-Q4_K_M/Qwen3-0.6B-Q4_K_M.gguf"
+2026-12-14T05:37:19.727971Z  INFO 📐 [EngineHost] llama.cpp dry run, full GPU at 4096 tokens: model 0.36 + context 0.23 + compute 0.30 = 0.90 GB vs estimate 0.89 GB (+0.01) in 358 ms
+2026-12-14T05:37:19.728941Z  INFO 
+╔════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╗
+║                                           CLUAIZ RESOURCE EXECUTION PLAN                                           ║
+╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ [MODEL]
+║   • Model ID        : qwen3-0.6b-gguf-Q4_K_M
+║   • Architecture    : qwen3 | 28 layers | heads 16 | KV heads 8 | head size K 128 / V 128 | dense
+║   • Weights         : file 0.40 GB (as Hugging Face counts it) | input embeddings 0.12 GB (always CPU) | output head 0.12 GB | vocab 151936
+╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ [CONTEXT]
+║   • Native limit    : 40960 tokens
+║   • Active context  : 16384 tokens, KV Kv16 (Auto: 16384 tokens, KV Kv16, buffer 0.45 GB)
+╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ [HARDWARE]
+║   • GPU             : NVIDIA L4 | free 21.90 of 22.49 GB | buffer kept free 0.45 GB (card-sized gap: 0.15 GB reserve + 0.30 GB for the GPU pool, model not measured on this machine yet; estimate corrected by llama.cpp's dry run +0.01 GB)
+║   • RAM             : free 29.97 of 31.35 GB | Cluaiz may use 28.52 GB
+╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ [PLACEMENT]
+║   • Mode            : Full GPU
+║   • llama.cpp       : n_gpu_layers = -1 | n_cpu_moe = 0 | n_ctx = 16384 | KV Kv16 | offload_kqv = 1 | op_offload = 1
+║   • Blocks          : 28 on GPU, 0 in RAM (of 28)
+║   • VRAM            : 2.42 GB (weights + KV 1.75 + logits)
+║   • RAM             : 0.12 GB (incl. KV 0.00)
+║   • Reason         : Full GPU: weights 0.36 + KV 1.75 + buffers 0.30 = 2.42 GB vs usable VRAM 21.63 GB
+║   • Speed           : not measured (chosen by rule order; cluaiz bench --placements measures it)
+╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ [CANDIDATES]
+║   • Full GPU         [FITS]     VRAM  2.42 GB | RAM  0.12 GB | weights 0.36 + KV 1.75 + buffers 0.30 = 2.42 GB vs usable VRAM 21.63 GB
+║   • GPU + RAM split  [FITS]     VRAM  2.35 GB | RAM  0.19 GB | 27 / 28 blocks + output head on GPU (2.35 GB), 1 blocks in RAM
+║   • CPU only         [FITS]     VRAM  0.00 GB | RAM  2.40 GB | weights 0.36 + KV 1.75 + logits 0.29 = 2.40 GB in RAM
+╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ [SETTINGS]
+║   • batch 512 / ubatch 512 | threads 4 / batch 4 | flash attention Auto | KV setting Auto -> used Kv16 | mmap true
+╚════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╝
+
+2026-12-14T05:37:19.729178Z  INFO 🔮 [MTP] Auto: on with the per-answer guard (no measurement for this placement)
+2026-12-14T05:37:19.729326Z  INFO 📊 [Native-Llama] FFI Parameters: n_gpu_layers = -1, load_mode = 1, n_threads = 4, n_threads_batch = 4
+2026-12-14T05:37:19.729332Z  INFO 🧬 [Native-Llama] Loading model: /home/<user>/r137/home_l4/models/chat/qwen3-0.6b-gguf-Q4_K_M/Qwen3-0.6B-Q4_K_M.gguf | ctx: 16384 tokens
+2026-12-14T05:37:19.853919Z  WARN [llama.cpp] load: control-looking token: 128247 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+2026-12-14T05:37:21.738777Z  INFO 🧬 [Native-Llama] Starting DNA Discovery for: "/home/<user>/r137/home_l4/models/chat/qwen3-0.6b-gguf-Q4_K_M"
+2026-12-14T05:37:21.757983Z  INFO 🧠 [Native-Llama] llama.cpp detected native thinking start tag: "<think>"
+2026-12-14T05:37:21.757993Z  INFO 🧠 [Native-Llama] llama.cpp detected native thinking end tag: "</think>"
+2026-12-14T05:37:21.757999Z  INFO 🎯 [Native-Llama] Hardware Handshake: Context Window strictly locked to: 16384 tokens
+2026-12-14T05:37:21.758007Z  INFO 🧠 [Native-Llama] op_offload = 1
+2026-12-14T05:37:21.758012Z  INFO 🧠 [Native-Llama] KV Cache offloaded to dedicated GPU VRAM (Single Source of Truth).
+2026-12-14T05:37:21.758027Z  INFO 🔍 [Native-Llama] Model Header Truth: is_pure_recurrent=false
+2026-12-14T05:37:21.758033Z  INFO ⚡ [Native-Llama] flash_attn_type=-1 (-1 auto, 0 off, 1 on), threads 4/4
+2026-12-14T05:37:21.758039Z  INFO 🔮 [MTP] MTP asked for, but this model has no multi-token-prediction layers: decoding without it
+2026-12-14T05:37:21.933107Z  INFO 🔍 [EngineHost] VRAM planned 2.42 GB, taken 2.46 GB | n_ctx planned 16384 created 16384 | n_gpu_layers -1 n_cpu_moe 0
+2026-12-14T05:37:21.933284Z  INFO ✅ [EngineHost] Model successfully loaded into unified process space: /home/<user>/r137/home_l4/models/chat/qwen3-0.6b-gguf-Q4_K_M/Qwen3-0.6B-Q4_K_M.gguf
+2026-12-14T05:37:21.942281Z  INFO 🧮 [Tokens] Conversation 13 tokens (1 messages) counted in 0.14 ms
+2026-12-14T05:37:21.942463Z  INFO 🪶 [Tools] Small model (596049920 weights, under 2000000000): only the client's tools, bound tools and tool search; left out: ["remember", "forget"] (context_policy small_model_tools: "full" keeps them)
+2026-12-14T05:37:21.942538Z  INFO ⏱️ [Preflight] 2574 ms total | model load 2565 ms | registry + template + tags 8 ms | skills + tools 0 ms | rest 0 ms
+2026-12-14T05:37:21.949155Z  INFO 📝 [NativeTemplate] llama.cpp native common template rendered prompt (116 bytes) in 0 ms
+2026-12-14T05:37:21.956282Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+2026-12-14T05:37:21.956307Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-14T05:37:21.985273Z  INFO 🛑 [NativeStream] EOG reached for token=151645. Gracefully terminating generation.
+2026-12-14T05:37:21.985321Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-14T05:37:21.985334Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 25 tokens in 8 ms (3104.05 t/s) | generation 4 tokens in 24 ms (168.89 t/s)
+2026-12-14T05:37:21.985340Z  INFO 🧠 [Context] prompt 25 tokens (0 from the cache) | context 29 of 16384 | stop eos
+2026-12-14T05:37:21.990404Z  INFO 🗺️ [Memory] Chat map of s_20261214_053719_o1oq built: 2 cards in 0 ms
+2026-12-14T05:37:21.993857Z  INFO 💾 [SessionKv] Saved the KV of session s_20261214_053719_o1oq (3.2 MB) in 3 ms
+2026-12-14T05:37:21.995703Z  INFO 🤖 [API] Model override requested. Resolved 'qwen3-0.6b-gguf-Q4_K_M' to "/home/<user>/r137/home_l4/models/chat/qwen3-0.6b-gguf-Q4_K_M/Qwen3-0.6B-Q4_K_M.gguf"
+2026-12-14T05:37:21.996424Z  INFO 📏 [EngineHost] The loaded model now takes +0.04 GB over its estimate; learned for its next load
+2026-12-14T05:37:21.997603Z  INFO 🧮 [Tokens] Conversation 23 tokens (3 messages) counted in 0.08 ms
+2026-12-14T05:37:21.997744Z  INFO 🪶 [Tools] Small model (596049920 weights, under 2000000000): only the client's tools, bound tools and tool search; left out: ["remember", "forget"] (context_policy small_model_tools: "full" keeps them)
+2026-12-14T05:37:21.997799Z  INFO ⏱️ [Preflight] 2 ms total | model load 0 ms | registry + template + tags 0 ms | skills + tools 0 ms | rest 0 ms
+2026-12-14T05:37:21.998611Z  INFO 📝 [NativeTemplate] llama.cpp native common template rendered prompt (210 bytes) in 0 ms
+2026-12-14T05:37:22.014819Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+2026-12-14T05:37:22.014838Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-14T05:37:22.032501Z  INFO 🛑 [NativeStream] EOG reached for token=151645. Gracefully terminating generation.
+2026-12-14T05:37:22.032531Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-14T05:37:22.032539Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 24 tokens in 16 ms (1468.07 t/s) | generation 4 tokens in 13 ms (302.07 t/s)
+2026-12-14T05:37:22.032545Z  INFO 🧠 [Context] prompt 45 tokens (21 from the cache) | context 49 of 16384 | stop eos
+2026-12-14T05:37:22.036433Z  INFO 🗺️ [Memory] Chat map of s_20261214_053719_o1oq built: 4 cards in 0 ms
+2026-12-14T05:37:22.047363Z  INFO 💾 [SessionKv] Saved the KV of session s_20261214_053719_o1oq (5.4 MB) in 11 ms
+2026-12-14T05:37:22.074067Z  INFO 🤖 [API] Model override requested. Resolved 'qwen3-1.7b-gguf-Q4_K_M' to "/home/<user>/r137/home_l4/models/chat/qwen3-1.7b-gguf-Q4_K_M/Qwen3-1.7B-Q4_K_M.gguf"
+2026-12-14T05:37:22.122043Z  INFO ♻️ [EngineHost] Model unloaded from process memory (47 ms)
+2026-12-14T05:37:22.367428Z  INFO 📐 [EngineHost] llama.cpp dry run, full GPU at 4096 tokens: model 1.03 + context 0.23 + compute 0.31 = 1.57 GB vs estimate 1.55 GB (+0.02) in 244 ms
+2026-12-14T05:37:22.368540Z  INFO 
+╔════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╗
+║                                           CLUAIZ RESOURCE EXECUTION PLAN                                           ║
+╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ [MODEL]
+║   • Model ID        : qwen3-1.7b-gguf-Q4_K_M
+║   • Architecture    : qwen3 | 28 layers | heads 16 | KV heads 8 | head size K 128 / V 128 | dense
+║   • Weights         : file 1.11 GB (as Hugging Face counts it) | input embeddings 0.24 GB (always CPU) | output head 0.24 GB | vocab 151936
+╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ [CONTEXT]
+║   • Native limit    : 40960 tokens
+║   • Active context  : 16384 tokens, KV Kv16 (Auto: 16384 tokens, KV Kv16, buffer 0.45 GB)
+╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ [HARDWARE]
+║   • GPU             : NVIDIA L4 | free 21.87 of 22.49 GB | buffer kept free 0.45 GB (card-sized gap: 0.15 GB reserve + 0.30 GB for the GPU pool, model not measured on this machine yet; estimate corrected by llama.cpp's dry run +0.02 GB)
+║   • RAM             : free 29.81 of 31.35 GB | Cluaiz may use 28.30 GB
+╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ [PLACEMENT]
+║   • Mode            : Full GPU
+║   • llama.cpp       : n_gpu_layers = -1 | n_cpu_moe = 0 | n_ctx = 16384 | KV Kv16 | offload_kqv = 1 | op_offload = 1
+║   • Blocks          : 28 on GPU, 0 in RAM (of 28)
+║   • VRAM            : 3.09 GB (weights + KV 1.75 + logits)
+║   • RAM             : 0.24 GB (incl. KV 0.00)
+║   • Reason         : Full GPU: weights 1.03 + KV 1.75 + buffers 0.31 = 3.09 GB vs usable VRAM 21.42 GB
+║   • Speed           : not measured (chosen by rule order; cluaiz bench --placements measures it)
+╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ [CANDIDATES]
+║   • Full GPU         [FITS]     VRAM  3.09 GB | RAM  0.24 GB | weights 1.03 + KV 1.75 + buffers 0.31 = 3.09 GB vs usable VRAM 21.42 GB
+║   • GPU + RAM split  [FITS]     VRAM  2.99 GB | RAM  0.33 GB | 27 / 28 blocks + output head on GPU (2.99 GB), 1 blocks in RAM
+║   • CPU only         [FITS]     VRAM  0.00 GB | RAM  3.07 GB | weights 1.03 + KV 1.75 + logits 0.29 = 3.07 GB in RAM
+╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ [SETTINGS]
+║   • batch 512 / ubatch 512 | threads 4 / batch 4 | flash attention Auto | KV setting Auto -> used Kv16 | mmap true
+╚════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╝
+
+2026-12-14T05:37:22.368948Z  INFO 🔮 [MTP] Auto: on with the per-answer guard (no measurement for this placement)
+2026-12-14T05:37:22.369103Z  INFO 📊 [Native-Llama] FFI Parameters: n_gpu_layers = -1, load_mode = 1, n_threads = 4, n_threads_batch = 4
+2026-12-14T05:37:22.369109Z  INFO 🧬 [Native-Llama] Loading model: /home/<user>/r137/home_l4/models/chat/qwen3-1.7b-gguf-Q4_K_M/Qwen3-1.7B-Q4_K_M.gguf | ctx: 16384 tokens
+2026-12-14T05:37:22.508311Z  WARN [llama.cpp] load: control-looking token: 128247 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+2026-12-14T05:37:27.876206Z  INFO 🧬 [Native-Llama] Starting DNA Discovery for: "/home/<user>/r137/home_l4/models/chat/qwen3-1.7b-gguf-Q4_K_M"
+2026-12-14T05:37:27.887380Z  INFO 🧠 [Native-Llama] llama.cpp detected native thinking start tag: "<think>"
+2026-12-14T05:37:27.887387Z  INFO 🧠 [Native-Llama] llama.cpp detected native thinking end tag: "</think>"
+2026-12-14T05:37:27.887392Z  INFO 🎯 [Native-Llama] Hardware Handshake: Context Window strictly locked to: 16384 tokens
+2026-12-14T05:37:27.887398Z  INFO 🧠 [Native-Llama] op_offload = 1
+2026-12-14T05:37:27.887411Z  INFO 🧠 [Native-Llama] KV Cache offloaded to dedicated GPU VRAM (Single Source of Truth).
+2026-12-14T05:37:27.887416Z  INFO 🔍 [Native-Llama] Model Header Truth: is_pure_recurrent=false
+2026-12-14T05:37:27.887420Z  INFO ⚡ [Native-Llama] flash_attn_type=-1 (-1 auto, 0 off, 1 on), threads 4/4
+2026-12-14T05:37:27.887426Z  INFO 🔮 [MTP] MTP asked for, but this model has no multi-token-prediction layers: decoding without it
+2026-12-14T05:37:27.969161Z  INFO 🔍 [EngineHost] VRAM planned 3.09 GB, taken 3.11 GB | n_ctx planned 16384 created 16384 | n_gpu_layers -1 n_cpu_moe 0
+2026-12-14T05:37:27.969338Z  INFO ✅ [EngineHost] Model successfully loaded into unified process space: /home/<user>/r137/home_l4/models/chat/qwen3-1.7b-gguf-Q4_K_M/Qwen3-1.7B-Q4_K_M.gguf
+2026-12-14T05:37:27.970810Z  INFO 📊 [Native-Llama] FFI Parameters: n_gpu_layers = -1, load_mode = 1, n_threads = 4, n_threads_batch = 4
+2026-12-14T05:37:27.970817Z  INFO 🧬 [Native-Llama] Loading model: /home/<user>/r118/home/models/embedding/bge-small-en-v1.5-gguf-Q4_K_M/bge-small-en-v1.5-q4_k_m.gguf | ctx: 512 tokens
+2026-12-14T05:37:27.977242Z  INFO 🧮 [Tokens] Conversation 13 tokens (1 messages) counted in 0.10 ms
+2026-12-14T05:37:27.977393Z  INFO 🪶 [Tools] Small model (1720574976 weights, under 2000000000): only the client's tools, bound tools and tool search; left out: ["remember", "forget"] (context_policy small_model_tools: "full" keeps them)
+2026-12-14T05:37:27.977452Z  INFO ⏱️ [Preflight] 5903 ms total | model load 5895 ms | registry + template + tags 7 ms | skills + tools 0 ms | rest 0 ms
+2026-12-14T05:37:27.983762Z  INFO 📝 [NativeTemplate] llama.cpp native common template rendered prompt (116 bytes) in 0 ms
+2026-12-14T05:37:27.989515Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+2026-12-14T05:37:27.989540Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-14T05:37:27.990611Z  WARN [llama.cpp] load: special_eos_id is not in special_eog_ids - the tokenizer config may be incorrect
+2026-12-14T05:37:28.039545Z  INFO 🛑 [NativeStream] EOG reached for token=151645. Gracefully terminating generation.
+2026-12-14T05:37:28.039585Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-14T05:37:28.039593Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 25 tokens in 11 ms (2354.94 t/s) | generation 7 tokens in 40 ms (173.54 t/s)
+2026-12-14T05:37:28.039609Z  INFO 🧠 [Context] prompt 25 tokens (0 from the cache) | context 32 of 16384 | stop eos
+2026-12-14T05:37:28.043761Z  INFO 🗺️ [Memory] Chat map of s_20261214_053722_rh8m built: 2 cards in 0 ms
+2026-12-14T05:37:28.047779Z  INFO 💾 [SessionKv] Saved the KV of session s_20261214_053722_rh8m (3.5 MB) in 4 ms
+2026-12-14T05:37:28.049643Z  INFO 🤖 [API] Model override requested. Resolved 'qwen3-1.7b-gguf-Q4_K_M' to "/home/<user>/r137/home_l4/models/chat/qwen3-1.7b-gguf-Q4_K_M/Qwen3-1.7B-Q4_K_M.gguf"
+2026-12-14T05:37:28.051591Z  INFO 🧬 [Native-Llama] Starting DNA Discovery for: "/home/<user>/r118/home/models/embedding/bge-small-en-v1.5-gguf-Q4_K_M"
+2026-12-14T05:37:28.053420Z  INFO 🎯 [Native-Llama] Hardware Handshake: Context Window strictly locked to: 512 tokens
+2026-12-14T05:37:28.053443Z  INFO 🧠 [Native-Llama] op_offload = 1
+2026-12-14T05:37:28.053448Z  INFO 🧠 [Native-Llama] KV Cache offloaded to dedicated GPU VRAM (Single Source of Truth).
+2026-12-14T05:37:28.053453Z  INFO 🔍 [Native-Llama] Model Header Truth: is_pure_recurrent=false
+2026-12-14T05:37:28.053458Z  INFO ⚡ [Native-Llama] flash_attn_type=-1 (-1 auto, 0 off, 1 on), threads 4/4
+2026-12-14T05:37:28.054636Z  WARN [llama.cpp] resolve_fused_ops: Flash Attention not supported, set to disabled
+2026-12-14T05:37:28.061841Z  WARN [llama.cpp] init: embeddings required but some input tokens were not marked as outputs -> overriding
+2026-12-14T05:37:28.185738Z  INFO 📏 [EngineHost] The loaded model now takes +0.07 GB over its estimate; learned for its next load
+2026-12-14T05:37:28.187005Z  INFO 🧮 [Tokens] Conversation 26 tokens (3 messages) counted in 0.09 ms
+2026-12-14T05:37:28.187152Z  INFO 🪶 [Tools] Small model (1720574976 weights, under 2000000000): only the client's tools, bound tools and tool search; left out: ["remember", "forget"] (context_policy small_model_tools: "full" keeps them)
+2026-12-14T05:37:28.187213Z  INFO ⏱️ [Preflight] 137 ms total | model load 136 ms | registry + template + tags 1 ms | skills + tools 0 ms | rest 0 ms
+2026-12-14T05:37:28.188038Z  INFO 📝 [NativeTemplate] llama.cpp native common template rendered prompt (223 bytes) in 0 ms
+2026-12-14T05:37:28.198932Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+2026-12-14T05:37:28.198952Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-14T05:37:28.222427Z  INFO 📏 [Embedding] bge-small-en-v1.5-gguf-Q4_K_M took 0.05 GB on the GPU, -0.03 GB over its estimate; learned for its next load
+2026-12-14T05:37:28.236339Z  INFO 🛑 [NativeStream] EOG reached for token=151645. Gracefully terminating generation.
+2026-12-14T05:37:28.236386Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-14T05:37:28.236396Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 27 tokens in 16 ms (1682.24 t/s) | generation 4 tokens in 28 ms (144.23 t/s)
+2026-12-14T05:37:28.236401Z  INFO 🧠 [Context] prompt 48 tokens (21 from the cache) | context 52 of 16384 | stop eos
+2026-12-14T05:37:28.242175Z  INFO 🗺️ [Memory] Chat map of s_20261214_053722_rh8m built: 4 cards in 0 ms
+2026-12-14T05:37:28.255519Z  INFO 💾 [SessionKv] Saved the KV of session s_20261214_053722_rh8m (5.7 MB) in 15 ms
+2026-12-14T05:37:28.283082Z  INFO 🤖 [API] Model override requested. Resolved 'qwen3.5-2b-mtp-gguf-Q4_K_M' to "/home/<user>/r137/home_l4/models/chat/qwen3.5-2b-mtp-gguf-Q4_K_M/Qwen3.5-2B-Q4_K_M.gguf"
+2026-12-14T05:37:28.338758Z  INFO ♻️ [EngineHost] Model unloaded from process memory (55 ms)
+2026-12-14T05:37:28.793280Z  INFO 📐 [EngineHost] llama.cpp dry run, full GPU at 4096 tokens: model 1.19 + context 0.05 + compute 0.49 = 1.73 GB vs estimate 1.75 GB (-0.02) in 453 ms
+2026-12-14T05:37:28.794376Z  INFO 
+╔════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╗
+║                                           CLUAIZ RESOURCE EXECUTION PLAN                                           ║
+╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ [MODEL]
+║   • Model ID        : qwen3.5-2b-mtp-gguf-Q4_K_M
+║   • Architecture    : qwen35 | 25 layers | heads 8 | KV heads 2 | head size K 256 / V 256 | dense | hybrid: 7 attention layers with a KV cache, 18 linear-attention layers with a 1.1 MB state
+║   • Weights         : file 1.33 GB (as Hugging Face counts it) | input embeddings 0.39 GB (always CPU) | output head 0.39 GB | vocab 248320
+╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ [CONTEXT]
+║   • Native limit    : 262144 tokens
+║   • Active context  : 16384 tokens, KV Kv16 (Auto: 16384 tokens, KV Kv16, buffer 0.45 GB)
+╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ [HARDWARE]
+║   • GPU             : NVIDIA L4 | free 21.82 of 22.49 GB | buffer kept free 0.45 GB (card-sized gap: 0.15 GB reserve + 0.30 GB for the GPU pool, model not measured on this machine yet; estimate corrected by llama.cpp's dry run -0.02 GB)
+║   • RAM             : free 29.61 of 31.35 GB | Cluaiz may use 28.13 GB
+╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ [PLACEMENT]
+║   • Mode            : Full GPU
+║   • llama.cpp       : n_gpu_layers = -1 | n_cpu_moe = 0 | n_ctx = 16384 | KV Kv16 | offload_kqv = 1 | op_offload = 1
+║   • Blocks          : 25 on GPU, 0 in RAM (of 25)
+║   • VRAM            : 1.92 GB (weights + KV 0.24 + logits)
+║   • RAM             : 0.39 GB (incl. KV 0.00)
+║   • Reason         : Full GPU: weights 1.23 + KV 0.24 + buffers 0.45 = 1.92 GB vs usable VRAM 21.37 GB
+║   • Speed           : not measured (chosen by rule order; cluaiz bench --placements measures it)
+╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ [CANDIDATES]
+║   • Full GPU         [FITS]     VRAM  1.92 GB | RAM  0.39 GB | weights 1.23 + KV 0.24 + buffers 0.45 = 1.92 GB vs usable VRAM 21.37 GB
+║   • GPU + RAM split  [FITS]     VRAM  1.88 GB | RAM  0.43 GB | 24 / 25 blocks + output head on GPU (1.88 GB), 1 blocks in RAM
+║   • CPU only         [FITS]     VRAM  0.00 GB | RAM  1.94 GB | weights 1.23 + KV 0.24 + logits 0.47 = 1.94 GB in RAM
+╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ [SETTINGS]
+║   • batch 512 / ubatch 512 | threads 4 / batch 4 | flash attention Auto | KV setting Auto -> used Kv16 | mmap true
+╚════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╝
+
+2026-12-14T05:37:28.794740Z  INFO 🔮 [MTP] Auto: on with the per-answer guard (no measurement for this placement)
+2026-12-14T05:37:28.794890Z  INFO 📊 [Native-Llama] FFI Parameters: n_gpu_layers = -1, load_mode = 1, n_threads = 4, n_threads_batch = 4
+2026-12-14T05:37:28.794896Z  INFO 🧬 [Native-Llama] Loading model: /home/<user>/r137/home_l4/models/chat/qwen3.5-2b-mtp-gguf-Q4_K_M/Qwen3.5-2B-Q4_K_M.gguf | ctx: 16384 tokens
+2026-12-14T05:37:35.508961Z  INFO 🧬 [Native-Llama] Starting DNA Discovery for: "/home/<user>/r137/home_l4/models/chat/qwen3.5-2b-mtp-gguf-Q4_K_M"
+2026-12-14T05:37:35.514435Z  INFO 🧠 [Native-Llama] llama.cpp detected native thinking start tag: "<think>"
+2026-12-14T05:37:35.514443Z  INFO 🧠 [Native-Llama] llama.cpp detected native thinking end tag: "</think>"
+2026-12-14T05:37:35.514448Z  INFO 🎯 [Native-Llama] Hardware Handshake: Context Window strictly locked to: 16384 tokens
+2026-12-14T05:37:35.514454Z  INFO 🧠 [Native-Llama] op_offload = 1
+2026-12-14T05:37:35.514458Z  INFO 🧠 [Native-Llama] KV Cache offloaded to dedicated GPU VRAM (Single Source of Truth).
+2026-12-14T05:37:35.514464Z  INFO 🔍 [Native-Llama] Model Header Truth: is_pure_recurrent=false
+2026-12-14T05:37:35.514469Z  INFO ⚡ [Native-Llama] flash_attn_type=-1 (-1 auto, 0 off, 1 on), threads 4/4
+2026-12-14T05:37:35.565659Z  INFO 🔮 [MTP] Drafting up to 3 tokens per step with the model's 1 NextN layer(s)
+2026-12-14T05:37:35.709434Z  INFO 🔍 [EngineHost] VRAM planned 1.92 GB, taken 2.05 GB | n_ctx planned 16384 created 16384 | n_gpu_layers -1 n_cpu_moe 0
+2026-12-14T05:37:35.709619Z  INFO ✅ [EngineHost] Model successfully loaded into unified process space: /home/<user>/r137/home_l4/models/chat/qwen3.5-2b-mtp-gguf-Q4_K_M/Qwen3.5-2B-Q4_K_M.gguf
+2026-12-14T05:37:35.715638Z  INFO 🧮 [Tokens] Conversation 13 tokens (1 messages) counted in 0.10 ms
+2026-12-14T05:37:35.715788Z  INFO 🪶 [Tools] Small model (1942653248 weights, under 2000000000): only the client's tools, bound tools and tool search; left out: ["remember", "forget"] (context_policy small_model_tools: "full" keeps them)
+2026-12-14T05:37:35.715845Z  INFO ⏱️ [Preflight] 7433 ms total | model load 7427 ms | registry + template + tags 5 ms | skills + tools 0 ms | rest 0 ms
+2026-12-14T05:37:35.720391Z  INFO 📝 [NativeTemplate] llama.cpp native common template rendered prompt (116 bytes) in 0 ms
+2026-12-14T05:37:35.794542Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+2026-12-14T05:37:35.794562Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-14T05:37:35.844091Z  INFO 🛑 [NativeStream] EOG reached for token=248046. Gracefully terminating generation.
+2026-12-14T05:37:35.844158Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-14T05:37:35.844167Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 25 tokens in 65 ms (383.98 t/s) | generation 3 tokens in 44 ms (67.67 t/s)
+2026-12-14T05:37:35.844172Z  INFO 🧠 [Context] prompt 25 tokens (0 from the cache) | context 28 of 16384 | stop eos
+2026-12-14T05:37:35.848369Z  INFO 🗺️ [Memory] Chat map of s_20261214_053728_thso built: 2 cards in 0 ms
+2026-12-14T05:37:35.885930Z  INFO 💾 [SessionKv] Saved the KV of session s_20261214_053728_thso (44.5 MB) in 37 ms
+2026-12-14T05:37:35.887898Z  INFO 🤖 [API] Model override requested. Resolved 'qwen3.5-2b-mtp-gguf-Q4_K_M' to "/home/<user>/r137/home_l4/models/chat/qwen3.5-2b-mtp-gguf-Q4_K_M/Qwen3.5-2B-Q4_K_M.gguf"
+2026-12-14T05:37:35.888951Z  INFO 🧮 [Tokens] Conversation 22 tokens (3 messages) counted in 0.11 ms
+2026-12-14T05:37:35.889123Z  INFO 🪶 [Tools] Small model (1942653248 weights, under 2000000000): only the client's tools, bound tools and tool search; left out: ["remember", "forget"] (context_policy small_model_tools: "full" keeps them)
+2026-12-14T05:37:35.889190Z  INFO ⏱️ [Preflight] 1 ms total | model load 0 ms | registry + template + tags 0 ms | skills + tools 0 ms | rest 0 ms
+2026-12-14T05:37:35.890234Z  INFO 📝 [NativeTemplate] llama.cpp native common template rendered prompt (209 bytes) in 0 ms
+2026-12-14T05:37:35.894730Z  INFO 🧠 [Context] Restarted from the checkpoint at 21 tokens (sliding window or recurrent state)
+2026-12-14T05:37:35.924847Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+2026-12-14T05:37:35.924866Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-14T05:37:35.951903Z  INFO 🛑 [NativeStream] EOG reached for token=248046. Gracefully terminating generation.
+2026-12-14T05:37:35.951944Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-14T05:37:35.951952Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 23 tokens in 26 ms (875.32 t/s) | generation 3 tokens in 23 ms (130.83 t/s)
+2026-12-14T05:37:35.951958Z  INFO 🧠 [Context] prompt 44 tokens (21 from the cache) | context 47 of 16384 | stop eos
+2026-12-14T05:37:35.955894Z  INFO 🗺️ [Memory] Chat map of s_20261214_053728_thso built: 4 cards in 0 ms
+2026-12-14T05:37:36.070204Z  INFO 💾 [SessionKv] Saved the KV of session s_20261214_053728_thso (44.7 MB) in 114 ms
+2026-12-14T05:37:36.096899Z  INFO 🤖 [API] Model override requested. Resolved 'qwen4-35b-a3b-gguf-UD-IQ2_XXS' to "/home/<user>/r137/home_l4/models/chat/qwen4-35b-a3b-gguf-UD-IQ2_XXS/Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf"
+2026-12-14T05:37:36.198165Z  INFO ♻️ [EngineHost] Model unloaded from process memory (101 ms)
+2026-12-14T05:37:36.726981Z  INFO 📐 [EngineHost] llama.cpp dry run, full GPU at 4096 tokens: model 10.33 + context 0.12 + compute 0.50 = 10.95 GB vs estimate 11.36 GB (-0.41) in 527 ms
+2026-12-14T05:37:36.728212Z  INFO 
+╔════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╗
+║                                           CLUAIZ RESOURCE EXECUTION PLAN                                           ║
+╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ [MODEL]
+║   • Model ID        : qwen4-35b-a3b-gguf-UD-IQ2_XXS
+║   • Architecture    : qwen4exp | 41 layers | heads 16 | KV heads 2 | head size K 256 / V 256 | 256 experts, 8 active | experts 9.09 GB | hybrid: 11 attention layers with a KV cache, 30 linear-attention layers with a 2.2 MB state
+║   • Weights         : file 23.40 GB (as Hugging Face counts it) | input embeddings 11.00 GB (always CPU) | output head 0.33 GB | vocab 248320
+╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ [CONTEXT]
+║   • Native limit    : 1048576 tokens
+║   • Active context  : 16384 tokens, KV Kv16 (Auto: 16384 tokens, KV Kv16, buffer 0.45 GB)
+╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ [HARDWARE]
+║   • GPU             : NVIDIA L4 | free 21.81 of 22.49 GB | buffer kept free 0.45 GB (card-sized gap: 0.15 GB reserve + 0.30 GB for the GPU pool, model not measured on this machine yet; estimate corrected by llama.cpp's dry run -0.41 GB)
+║   • RAM             : free 29.39 of 31.35 GB | Cluaiz may use 27.93 GB
+╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ [PLACEMENT]
+║   • Mode            : Full GPU
+║   • llama.cpp       : n_gpu_layers = -1 | n_cpu_moe = 0 | n_ctx = 16384 | KV Kv16 | offload_kqv = 1 | op_offload = 1
+║   • Blocks          : 41 on GPU, 0 in RAM (of 41)
+║   • VRAM            : 11.25 GB (weights + KV 0.41 + logits)
+║   • RAM             : 11.00 GB (incl. KV 0.00)
+║   • Reason         : Full GPU: weights 10.78 + KV 0.41 + buffers 0.06 = 11.25 GB vs usable VRAM 21.36 GB
+║   • Speed           : not measured (chosen by rule order; cluaiz bench --placements measures it)
+╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ [CANDIDATES]
+║   • Full GPU         [FITS]     VRAM 11.25 GB | RAM 11.00 GB | weights 10.78 + KV 0.41 + buffers 0.06 = 11.25 GB vs usable VRAM 21.36 GB
+║   • MoE split        [FITS]     VRAM 11.25 GB | RAM 11.00 GB | attention/shared 1.69 + KV 0.41 + buffers 0.41 on GPU, experts of 0 / 41 layers in RAM (0.00 GB)
+║   • GPU + RAM split  [FITS]     VRAM 11.02 GB | RAM 11.23 GB | 40 / 41 blocks + output head on GPU (11.02 GB), 1 blocks in RAM
+║   • CPU only         [FITS]     VRAM  0.00 GB | RAM 22.66 GB | weights 21.78 + KV 0.41 + logits 0.47 = 22.66 GB in RAM
+╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ [SETTINGS]
+║   • batch 512 / ubatch 512 | threads 4 / batch 4 | flash attention Auto | KV setting Auto -> used Kv16 | mmap true
+╚════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╝
+
+2026-12-14T05:37:36.728734Z  INFO 🔮 [MTP] Auto: on with the per-answer guard (no measurement for this placement)
+2026-12-14T05:37:36.728874Z  INFO 📊 [Native-Llama] FFI Parameters: n_gpu_layers = -1, load_mode = 1, n_threads = 4, n_threads_batch = 4
+2026-12-14T05:37:36.728880Z  INFO 🧬 [Native-Llama] Loading model: /home/<user>/r137/home_l4/models/chat/qwen4-35b-a3b-gguf-UD-IQ2_XXS/Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf | ctx: 16384 tokens
+2026-12-14T05:38:35.057370Z  INFO 🧬 [Native-Llama] Starting DNA Discovery for: "/home/<user>/r137/home_l4/models/chat/qwen4-35b-a3b-gguf-UD-IQ2_XXS"
+2026-12-14T05:38:35.063225Z  INFO 🧠 [Native-Llama] llama.cpp detected native thinking start tag: "<think>"
+2026-12-14T05:38:35.063247Z  INFO 🧠 [Native-Llama] llama.cpp detected native thinking end tag: "</think>"
+2026-12-14T05:38:35.063253Z  INFO 🎯 [Native-Llama] Hardware Handshake: Context Window strictly locked to: 16384 tokens
+2026-12-14T05:38:35.063260Z  INFO 🧠 [Native-Llama] op_offload = 1
+2026-12-14T05:38:35.063264Z  INFO 🧠 [Native-Llama] KV Cache offloaded to dedicated GPU VRAM (Single Source of Truth).
+2026-12-14T05:38:35.063277Z  INFO 🔍 [Native-Llama] Model Header Truth: is_pure_recurrent=false
+2026-12-14T05:38:35.063283Z  INFO ⚡ [Native-Llama] flash_attn_type=-1 (-1 auto, 0 off, 1 on), threads 4/4
+2026-12-14T05:38:35.148805Z  INFO 🔮 [MTP] Drafting up to 3 tokens per step with the model's 1 NextN layer(s)
+2026-12-14T05:38:35.631428Z  INFO 🔍 [EngineHost] VRAM planned 11.25 GB, taken 11.97 GB | n_ctx planned 16384 created 16384 | n_gpu_layers -1 n_cpu_moe 0
+2026-12-14T05:38:35.631614Z  WARN ⚠️ [EngineHost] Took 11.97 GB VRAM, more than plan + buffer (11.70 GB): a later allocation may run out of VRAM
+2026-12-14T05:38:35.631633Z  INFO ✅ [EngineHost] Model successfully loaded into unified process space: /home/<user>/r137/home_l4/models/chat/qwen4-35b-a3b-gguf-UD-IQ2_XXS/Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf
+2026-12-14T05:38:35.639231Z  INFO 🧮 [Tokens] Conversation 13 tokens (1 messages) counted in 0.10 ms
+2026-12-14T05:38:35.640003Z  INFO ⏱️ [Preflight] 59543 ms total | model load 59535 ms | registry + template + tags 6 ms | skills + tools 0 ms | rest 0 ms
+2026-12-14T05:38:36.009450Z  INFO 🧰 [NativeTools] Format peg-native | grammar on (lazy false, 0 triggers)
+2026-12-14T05:38:36.009469Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-14T05:38:36.772218Z  INFO 🔮 [MTP] 20 of 56 guessed tokens accepted (36%)
+2026-12-14T05:38:36.772314Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-14T05:38:36.772321Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 452 tokens in 361 ms (1253.54 t/s) | generation 48 tokens in 763 ms (62.95 t/s)
+2026-12-14T05:38:36.772327Z  INFO 🧠 [Context] prompt 452 tokens (0 from the cache) | context 500 of 16384 | stop limit
+2026-12-14T05:38:36.776984Z  INFO 🗺️ [Memory] Chat map of s_20261214_053736_2y6c built: 2 cards in 0 ms
+2026-12-14T05:38:36.918479Z  INFO 💾 [SessionKv] Saved the KV of session s_20261214_053736_2y6c (151.9 MB) in 141 ms
+2026-12-14T05:38:36.920750Z  INFO 🤖 [API] Model override requested. Resolved 'qwen4-35b-a3b-gguf-UD-IQ2_XXS' to "/home/<user>/r137/home_l4/models/chat/qwen4-35b-a3b-gguf-UD-IQ2_XXS/Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf"
+2026-12-14T05:38:36.921839Z  INFO 🧮 [Tokens] Conversation 92 tokens (3 messages) counted in 0.09 ms
+2026-12-14T05:38:36.922269Z  INFO ⏱️ [Preflight] 1 ms total | model load 0 ms | registry + template + tags 0 ms | skills + tools 0 ms | rest 0 ms
+2026-12-14T05:38:37.041144Z  INFO 🧰 [NativeTools] Format peg-native | grammar on (lazy false, 0 triggers)
+2026-12-14T05:38:37.041162Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-14T05:38:37.508708Z  INFO 🔮 [MTP] 13 of 30 guessed tokens accepted (43%)
+2026-12-14T05:38:37.508779Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-14T05:38:37.508785Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 43 tokens in 117 ms (369.02 t/s) | generation 32 tokens in 467 ms (68.48 t/s)
+2026-12-14T05:38:37.508791Z  INFO 🧠 [Context] prompt 543 tokens (500 from the cache) | context 575 of 16384 | stop limit
+2026-12-14T05:38:37.513107Z  INFO 🗺️ [Memory] Chat map of s_20261214_053736_2y6c built: 4 cards in 0 ms
+2026-12-14T05:38:37.914266Z  INFO 💾 [SessionKv] Saved the KV of session s_20261214_053736_2y6c (153.7 MB) in 401 ms
+2026-12-14T05:38:37.941521Z  INFO 🤖 [API] Model override requested. Resolved 'qwen3-1.7b-gguf-Q4_K_M' to "/home/<user>/r137/home_l4/models/chat/qwen3-1.7b-gguf-Q4_K_M/Qwen3-1.7B-Q4_K_M.gguf"
+2026-12-14T05:38:38.056264Z  INFO ♻️ [EngineHost] Model unloaded from process memory (114 ms)
+2026-12-14T05:38:38.057991Z  INFO 
+╔════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╗
+║                                           CLUAIZ RESOURCE EXECUTION PLAN                                           ║
+╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ [MODEL]
+║   • Model ID        : qwen3-1.7b-gguf-Q4_K_M
+║   • Architecture    : qwen3 | 28 layers | heads 16 | KV heads 8 | head size K 128 / V 128 | dense
+║   • Weights         : file 1.11 GB (as Hugging Face counts it) | input embeddings 0.24 GB (always CPU) | output head 0.24 GB | vocab 151936
+╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ [CONTEXT]
+║   • Native limit    : 40960 tokens
+║   • Active context  : 16384 tokens, KV Kv16 (Auto: 16384 tokens, KV Kv16, buffer 0.22 GB)
+╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ [HARDWARE]
+║   • GPU             : NVIDIA L4 | free 21.79 of 22.49 GB | buffer kept free 0.22 GB (measured: GPU pool +0.07 GB + 0.15 GB reserve (GPU used by nothing else); estimate corrected by llama.cpp's dry run +0.02 GB)
+║   • RAM             : free 29.11 of 31.35 GB | Cluaiz may use 27.54 GB
+╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ [PLACEMENT]
+║   • Mode            : Full GPU
+║   • llama.cpp       : n_gpu_layers = -1 | n_cpu_moe = 0 | n_ctx = 16384 | KV Kv16 | offload_kqv = 1 | op_offload = 1
+║   • Blocks          : 28 on GPU, 0 in RAM (of 28)
+║   • VRAM            : 3.09 GB (weights + KV 1.75 + logits)
+║   • RAM             : 0.24 GB (incl. KV 0.00)
+║   • Reason         : Full GPU: weights 1.03 + KV 1.75 + buffers 0.31 = 3.09 GB vs usable VRAM 21.57 GB
+║   • Speed           : not measured (chosen by rule order; cluaiz bench --placements measures it)
+╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ [CANDIDATES]
+║   • Full GPU         [FITS]     VRAM  3.09 GB | RAM  0.24 GB | weights 1.03 + KV 1.75 + buffers 0.31 = 3.09 GB vs usable VRAM 21.57 GB
+║   • GPU + RAM split  [FITS]     VRAM  2.99 GB | RAM  0.33 GB | 27 / 28 blocks + output head on GPU (2.99 GB), 1 blocks in RAM
+║   • CPU only         [FITS]     VRAM  0.00 GB | RAM  3.07 GB | weights 1.03 + KV 1.75 + logits 0.29 = 3.07 GB in RAM
+╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ [SETTINGS]
+║   • batch 512 / ubatch 512 | threads 4 / batch 4 | flash attention Auto | KV setting Auto -> used Kv16 | mmap true
+╚════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╝
+
+2026-12-14T05:38:38.058367Z  INFO 🔮 [MTP] Auto: on with the per-answer guard (no measurement for this placement)
+2026-12-14T05:38:38.058507Z  INFO 📊 [Native-Llama] FFI Parameters: n_gpu_layers = -1, load_mode = 1, n_threads = 4, n_threads_batch = 4
+2026-12-14T05:38:38.058520Z  INFO 🧬 [Native-Llama] Loading model: /home/<user>/r137/home_l4/models/chat/qwen3-1.7b-gguf-Q4_K_M/Qwen3-1.7B-Q4_K_M.gguf | ctx: 16384 tokens
+2026-12-14T05:38:38.227926Z  WARN [llama.cpp] load: control-looking token: 128247 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+2026-12-14T05:38:38.603793Z  INFO 🧬 [Native-Llama] Starting DNA Discovery for: "/home/<user>/r137/home_l4/models/chat/qwen3-1.7b-gguf-Q4_K_M"
+2026-12-14T05:38:38.609992Z  INFO 🧠 [Native-Llama] llama.cpp detected native thinking start tag: "<think>"
+2026-12-14T05:38:38.610000Z  INFO 🧠 [Native-Llama] llama.cpp detected native thinking end tag: "</think>"
+2026-12-14T05:38:38.610004Z  INFO 🎯 [Native-Llama] Hardware Handshake: Context Window strictly locked to: 16384 tokens
+2026-12-14T05:38:38.610010Z  INFO 🧠 [Native-Llama] op_offload = 1
+2026-12-14T05:38:38.610015Z  INFO 🧠 [Native-Llama] KV Cache offloaded to dedicated GPU VRAM (Single Source of Truth).
+2026-12-14T05:38:38.610020Z  INFO 🔍 [Native-Llama] Model Header Truth: is_pure_recurrent=false
+2026-12-14T05:38:38.610024Z  INFO ⚡ [Native-Llama] flash_attn_type=-1 (-1 auto, 0 off, 1 on), threads 4/4
+2026-12-14T05:38:38.610030Z  INFO 🔮 [MTP] MTP asked for, but this model has no multi-token-prediction layers: decoding without it
+2026-12-14T05:38:38.690868Z  INFO 🔍 [EngineHost] VRAM planned 3.09 GB, taken 3.11 GB | n_ctx planned 16384 created 16384 | n_gpu_layers -1 n_cpu_moe 0
+2026-12-14T05:38:38.691043Z  INFO ✅ [EngineHost] Model successfully loaded into unified process space: /home/<user>/r137/home_l4/models/chat/qwen3-1.7b-gguf-Q4_K_M/Qwen3-1.7B-Q4_K_M.gguf
+2026-12-14T05:38:38.698770Z  INFO 🧮 [Tokens] Conversation 9 tokens (1 messages) counted in 0.04 ms
+2026-12-14T05:38:38.698916Z  INFO 🪶 [Tools] Small model (1720574976 weights, under 2000000000): only the client's tools, bound tools and tool search; left out: ["remember", "forget"] (context_policy small_model_tools: "full" keeps them)
+2026-12-14T05:38:38.698972Z  INFO ⏱️ [Preflight] 757 ms total | model load 750 ms | registry + template + tags 7 ms | skills + tools 0 ms | rest 0 ms
+2026-12-14T05:38:38.705469Z  INFO 📝 [NativeTemplate] llama.cpp native common template rendered prompt (65 bytes) in 0 ms
+2026-12-14T05:38:38.710256Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+2026-12-14T05:38:38.710272Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-14T05:38:38.710285Z  INFO 🧠 [NativeStream] Auto thinking ceiling 12203 tokens (High's share of room 16271; no speed measured yet)
+2026-12-14T05:38:43.548138Z  INFO 🛑 [NativeStream] EOG reached for token=151645. Gracefully terminating generation.
+2026-12-14T05:38:43.548285Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-14T05:38:43.548294Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 17 tokens in 9 ms (1924.60 t/s) | generation 805 tokens in 4444 ms (181.15 t/s)
+2026-12-14T05:38:43.548300Z  INFO 🧠 [Context] prompt 17 tokens (0 from the cache) | context 822 of 16384 | stop eos
+2026-12-14T05:38:43.552528Z  INFO 🗺️ [Memory] Chat map of s_20261214_053837_q7bp built: 2 cards in 0 ms
+2026-12-14T05:38:43.627467Z  INFO 💾 [SessionKv] Saved the KV of session s_20261214_053837_q7bp (89.9 MB) in 74 ms
+2026-12-14T05:38:43.629585Z  INFO 🤖 [API] Model override requested. Resolved 'qwen3-1.7b-gguf-Q4_K_M' to "/home/<user>/r137/home_l4/models/chat/qwen3-1.7b-gguf-Q4_K_M/Qwen3-1.7B-Q4_K_M.gguf"
+2026-12-14T05:38:43.630707Z  INFO 🧮 [Tokens] Conversation 98 tokens (3 messages) counted in 0.16 ms
+2026-12-14T05:38:43.630853Z  INFO 🪶 [Tools] Small model (1720574976 weights, under 2000000000): only the client's tools, bound tools and tool search; left out: ["remember", "forget"] (context_policy small_model_tools: "full" keeps them)
+2026-12-14T05:38:43.630913Z  INFO ⏱️ [Preflight] 1 ms total | model load 0 ms | registry + template + tags 0 ms | skills + tools 0 ms | rest 0 ms
+2026-12-14T05:38:43.631761Z  INFO 📝 [NativeTemplate] llama.cpp native common template rendered prompt (330 bytes) in 0 ms
+2026-12-14T05:38:43.638981Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+2026-12-14T05:38:43.638997Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-14T05:38:43.877159Z  INFO 🛑 [NativeStream] EOG reached for token=151645. Gracefully terminating generation.
+2026-12-14T05:38:43.877203Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-14T05:38:43.877212Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 103 tokens in 15 ms (6956.17 t/s) | generation 39 tokens in 210 ms (186.00 t/s)
+2026-12-14T05:38:43.877218Z  INFO 🧠 [Context] prompt 120 tokens (17 from the cache) | context 159 of 16384 | stop eos
+2026-12-14T05:38:43.881686Z  INFO 🗺️ [Memory] Chat map of s_20261214_053837_q7bp built: 4 cards in 0 ms
+2026-12-14T05:38:43.929650Z  INFO 💾 [SessionKv] Saved the KV of session s_20261214_053837_q7bp (17.4 MB) in 48 ms
+2026-12-14T05:38:43.931317Z  INFO 🤖 [API] Model override requested. Resolved 'qwen3-1.7b-gguf-Q4_K_M' to "/home/<user>/r137/home_l4/models/chat/qwen3-1.7b-gguf-Q4_K_M/Qwen3-1.7B-Q4_K_M.gguf"
+2026-12-14T05:38:43.932237Z  INFO 🧮 [Tokens] Conversation 11 tokens (1 messages) counted in 0.08 ms
+2026-12-14T05:38:43.932370Z  INFO 🪶 [Tools] Small model (1720574976 weights, under 2000000000): only the client's tools, bound tools and tool search; left out: [] (context_policy small_model_tools: "full" keeps them)
+2026-12-14T05:38:43.932428Z  INFO ⏱️ [Preflight] 1 ms total | model load 0 ms | registry + template + tags 0 ms | skills + tools 0 ms | rest 0 ms
+2026-12-14T05:38:43.933235Z  INFO 📝 [NativeTemplate] llama.cpp native common template rendered prompt (104 bytes) in 0 ms
+2026-12-14T05:38:43.938911Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+2026-12-14T05:38:43.938928Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-14T05:38:43.980616Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-14T05:38:43.980629Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 20 tokens in 9 ms (2333.99 t/s) | generation 6 tokens in 34 ms (175.47 t/s)
+2026-12-14T05:38:43.980648Z  INFO 🧠 [Context] prompt 23 tokens (3 from the cache) | context 29 of 16384 | stop limit
+2026-12-14T05:38:43.984863Z  INFO 🤖 [API] Model override requested. Resolved 'qwen3-1.7b-gguf-Q4_K_M' to "/home/<user>/r137/home_l4/models/chat/qwen3-1.7b-gguf-Q4_K_M/Qwen3-1.7B-Q4_K_M.gguf"
+2026-12-14T05:38:43.985905Z  INFO 🧮 [Tokens] Conversation 8 tokens (1 messages) counted in 0.07 ms
+2026-12-14T05:38:43.986044Z  INFO 🪶 [Tools] Small model (1720574976 weights, under 2000000000): only the client's tools, bound tools and tool search; left out: [] (context_policy small_model_tools: "full" keeps them)
+2026-12-14T05:38:43.986260Z  INFO ⏱️ [Preflight] 1 ms total | model load 0 ms | registry + template + tags 0 ms | skills + tools 0 ms | rest 0 ms
+2026-12-14T05:38:43.994661Z  INFO 🧰 [NativeTools] Format peg-native | grammar on (lazy true, 1 triggers)
+2026-12-14T05:38:43.994692Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-14T05:38:44.659168Z  INFO 🛑 [NativeStream] EOG reached for token=151645. Gracefully terminating generation.
+2026-12-14T05:38:44.659306Z  INFO 🧰 [NativeTools] Parsed 1 call(s): ["get_weather"]
+2026-12-14T05:38:44.659316Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 158 tokens in 17 ms (9173.25 t/s) | generation 20 tokens in 109 ms (183.23 t/s)
+2026-12-14T05:38:44.659321Z  INFO 🧠 [Context] prompt 159 tokens (1 from the cache) | context 179 of 16384 | stop eos
+2026-12-14T05:38:44.663386Z  INFO 🤖 [API] Model override requested. Resolved 'qwen3-1.7b-gguf-Q4_K_M' to "/home/<user>/r137/home_l4/models/chat/qwen3-1.7b-gguf-Q4_K_M/Qwen3-1.7B-Q4_K_M.gguf"
+2026-12-14T05:38:44.664355Z  INFO 🧮 [Tokens] Conversation 38 tokens (3 messages) counted in 0.13 ms
+2026-12-14T05:38:44.664492Z  INFO 🪶 [Tools] Small model (1720574976 weights, under 2000000000): only the client's tools, bound tools and tool search; left out: [] (context_policy small_model_tools: "full" keeps them)
+2026-12-14T05:38:44.664554Z  INFO ⏱️ [Preflight] 1 ms total | model load 0 ms | registry + template + tags 0 ms | skills + tools 0 ms | rest 0 ms
+2026-12-14T05:38:44.672499Z  INFO 🧰 [NativeTools] Format peg-native | grammar on (lazy true, 1 triggers)
+2026-12-14T05:38:44.672516Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-14T05:38:44.773973Z  INFO 🛑 [NativeStream] EOG reached for token=151645. Gracefully terminating generation.
+2026-12-14T05:38:44.774012Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-14T05:38:44.774021Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 51 tokens in 12 ms (4395.04 t/s) | generation 16 tokens in 87 ms (184.13 t/s)
+2026-12-14T05:38:44.774026Z  INFO 🧠 [Context] prompt 206 tokens (155 from the cache) | context 222 of 16384 | stop eos
+2026-12-14T05:38:44.777824Z  INFO 🤖 [API] Model override requested. Resolved 'qwen3-1.7b-gguf-Q4_K_M' to "/home/<user>/r137/home_l4/models/chat/qwen3-1.7b-gguf-Q4_K_M/Qwen3-1.7B-Q4_K_M.gguf"
+2026-12-14T05:38:44.778683Z  INFO 🧮 [Tokens] Conversation 8 tokens (1 messages) counted in 0.04 ms
+2026-12-14T05:38:44.778823Z  INFO 🪶 [Tools] Small model (1720574976 weights, under 2000000000): only the client's tools, bound tools and tool search; left out: [] (context_policy small_model_tools: "full" keeps them)
+2026-12-14T05:38:44.778892Z  INFO ⏱️ [Preflight] 1 ms total | model load 0 ms | registry + template + tags 0 ms | skills + tools 0 ms | rest 0 ms
+2026-12-14T05:38:44.785000Z  INFO 🧰 [NativeTools] Format peg-native | grammar on (lazy true, 1 triggers)
+2026-12-14T05:38:44.785016Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-14T05:38:44.867911Z  INFO 🛑 [NativeStream] EOG reached for token=151645. Gracefully terminating generation.
+2026-12-14T05:38:44.867961Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-14T05:38:44.867970Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 17 tokens in 9 ms (1962.14 t/s) | generation 13 tokens in 72 ms (181.69 t/s)
+2026-12-14T05:38:44.867976Z  INFO 🧠 [Context] prompt 159 tokens (142 from the cache) | context 172 of 16384 | stop eos
+2026-12-14T05:38:44.871877Z  INFO 🤖 [API] Model override requested. Resolved 'qwen3-1.7b-gguf-Q4_K_M' to "/home/<user>/r137/home_l4/models/chat/qwen3-1.7b-gguf-Q4_K_M/Qwen3-1.7B-Q4_K_M.gguf"
+2026-12-14T05:38:44.872751Z  INFO 🧮 [Tokens] Conversation 5 tokens (1 messages) counted in 0.06 ms
+2026-12-14T05:38:44.872958Z  INFO ⏱️ [Preflight] 1 ms total | model load 0 ms | registry + template + tags 0 ms | skills + tools 0 ms | rest 0 ms
+2026-12-14T05:38:44.895740Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+2026-12-14T05:38:44.895758Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-14T05:38:45.018768Z  INFO 🛑 [NativeStream] EOG reached for token=151645. Gracefully terminating generation.
+2026-12-14T05:38:45.018848Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-14T05:38:45.018857Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 14 tokens in 25 ms (552.09 t/s) | generation 20 tokens in 109 ms (183.98 t/s)
+2026-12-14T05:38:45.018863Z  INFO 🧠 [Context] prompt 156 tokens (142 from the cache) | context 176 of 16384 | stop eos
+2026-12-14T05:38:45.022679Z  INFO 🤖 [API] Model override requested. Resolved 'qwen3-1.7b-gguf-Q4_K_M' to "/home/<user>/r137/home_l4/models/chat/qwen3-1.7b-gguf-Q4_K_M/Qwen3-1.7B-Q4_K_M.gguf"
+2026-12-14T05:38:45.023559Z  INFO 🧮 [Tokens] Conversation 4 tokens (1 messages) counted in 0.05 ms
+2026-12-14T05:38:45.023688Z  INFO 🪶 [Tools] Small model (1720574976 weights, under 2000000000): only the client's tools, bound tools and tool search; left out: [] (context_policy small_model_tools: "full" keeps them)
+2026-12-14T05:38:45.023746Z  INFO ⏱️ [Preflight] 1 ms total | model load 0 ms | registry + template + tags 0 ms | skills + tools 0 ms | rest 0 ms
+2026-12-14T05:38:45.029859Z  INFO 🧰 [NativeTools] tool_choice required: the answer must be a call
+2026-12-14T05:38:45.029867Z  INFO 🧰 [NativeTools] Format peg-native | grammar on (lazy false, 0 triggers)
+2026-12-14T05:38:45.029889Z  INFO 🎲 [Native-Llama] Dynamic Sampler Chain (Penalties -> Top-K(40) -> Top-P(0.95) -> Min-P(0.05) -> Temp(0.7) -> Dist): seed=42
+2026-12-14T05:38:45.149817Z  INFO 🛑 [NativeStream] EOG reached for token=151645. Gracefully terminating generation.
+2026-12-14T05:38:45.149904Z  INFO 🧰 [NativeTools] Parsed 1 call(s): ["get_weather"]
+2026-12-14T05:38:45.149913Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 13 tokens in 9 ms (1517.63 t/s) | generation 20 tokens in 109 ms (184.03 t/s)
+2026-12-14T05:38:45.149919Z  INFO 🧠 [Context] prompt 155 tokens (142 from the cache) | context 175 of 16384 | stop eos
+2026-12-14T05:38:45.162340Z  INFO 🤖 [API] Model override requested. Resolved 'qwen3-1.7b-gguf-Q4_K_M' to "/home/<user>/r137/home_l4/models/chat/qwen3-1.7b-gguf-Q4_K_M/Qwen3-1.7B-Q4_K_M.gguf"
+2026-12-14T05:38:45.163335Z  INFO 🧮 [Tokens] Conversation 3 tokens (1 messages) counted in 0.04 ms
+2026-12-14T05:38:45.163492Z  INFO 🪶 [Tools] Small model (1720574976 weights, under 2000000000): only the client's tools, bound tools and tool search; left out: ["remember", "forget"] (context_policy small_model_tools: "full" keeps them)
+2026-12-14T05:38:45.163550Z  INFO ⏱️ [Preflight] 1 ms total | model load 0 ms | registry + template + tags 0 ms | skills + tools 0 ms | rest 0 ms
+2026-12-14T05:38:45.164208Z  INFO 📝 [NativeTemplate] llama.cpp native common template rendered prompt (77 bytes) in 0 ms
+2026-12-14T05:38:45.169196Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+2026-12-14T05:38:45.169214Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-14T05:38:45.316273Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-14T05:38:45.316286Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 14 tokens in 9 ms (1614.39 t/s) | generation 24 tokens in 130 ms (184.61 t/s)
+2026-12-14T05:38:45.316292Z  INFO 🧠 [Context] prompt 15 tokens (1 from the cache) | context 39 of 16384 | stop limit
+2026-12-14T05:38:45.320859Z  INFO 🗺️ [Memory] Chat map of s_20261214_053845_aa2a built: 2 cards in 0 ms
+2026-12-14T05:38:45.325494Z  INFO 💾 [SessionKv] Saved the KV of session s_20261214_053845_aa2a (4.3 MB) in 4 ms
+2026-12-14T05:38:45.326161Z  INFO 🤖 [API] Model override requested. Resolved 'qwen3-1.7b-gguf-Q4_K_M' to "/home/<user>/r137/home_l4/models/chat/qwen3-1.7b-gguf-Q4_K_M/Qwen3-1.7B-Q4_K_M.gguf"
+2026-12-14T05:38:45.327252Z  INFO 🧮 [Tokens] Conversation 19 tokens (1 messages) counted in 0.13 ms
+2026-12-14T05:38:45.327417Z  INFO 🪶 [Tools] Small model (1720574976 weights, under 2000000000): only the client's tools, bound tools and tool search; left out: ["remember", "forget"] (context_policy small_model_tools: "full" keeps them)
+2026-12-14T05:38:45.327480Z  INFO ⏱️ [Preflight] 1 ms total | model load 0 ms | registry + template + tags 0 ms | skills + tools 0 ms | rest 0 ms
+2026-12-14T05:38:45.328063Z  INFO 📝 [NativeTemplate] llama.cpp native common template rendered prompt (158 bytes) in 0 ms
+2026-12-14T05:38:45.333764Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+2026-12-14T05:38:45.333780Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-14T05:38:45.481174Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-14T05:38:45.481199Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 28 tokens in 10 ms (2680.20 t/s) | generation 24 tokens in 130 ms (185.12 t/s)
+2026-12-14T05:38:45.481205Z  INFO 🧠 [Context] prompt 31 tokens (3 from the cache) | context 55 of 16384 | stop limit
+2026-12-14T05:38:45.485494Z  INFO 🗺️ [Memory] Chat map of s_20261214_053845_acqq built: 2 cards in 0 ms
+2026-12-14T05:38:45.491416Z  INFO 💾 [SessionKv] Saved the KV of session s_20261214_053845_acqq (6.0 MB) in 5 ms
+2026-12-14T05:38:46.196391Z  INFO 💾 [SessionKv] Restored the KV of session s_20261214_053722_rh8m from disk (52 text tokens)
+2026-12-14T05:38:46.197438Z  INFO 📝 [NativeTemplate] llama.cpp native common template rendered prompt (636 bytes) in 0 ms
+2026-12-14T05:38:46.214258Z  INFO 📐 [NativeStream] Answer constrained by a GBNF grammar
+2026-12-14T05:38:46.214269Z  INFO 🧰 [NativeTools] Format peg-native | grammar on (lazy false, 0 triggers)
+2026-12-14T05:38:46.214282Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-14T05:38:46.622082Z  INFO 🛑 [NativeStream] EOG reached for token=151645. Gracefully terminating generation.
+2026-12-14T05:38:46.622136Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-14T05:38:46.622147Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 108 tokens in 21 ms (5196.05 t/s) | generation 69 tokens in 372 ms (185.42 t/s)
+2026-12-14T05:38:46.622154Z  INFO 🧠 [Context] prompt 152 tokens (44 from the cache) | context 221 of 16384 | stop eos
+2026-12-14T05:38:46.622337Z  INFO 🗂️ [Indexer] Chat s_20261214_053722_rh8m turn 3: Some(String("What that exchange was about")) in 429 ms (cache 44 of 152 prompt tokens)
+2026-12-14T05:38:47.535938Z  INFO 💾 [SessionKv] Restored the KV of session s_20261214_053837_q7bp from disk (159 text tokens)
+2026-12-14T05:38:47.536947Z  INFO 📝 [NativeTemplate] llama.cpp native common template rendered prompt (818 bytes) in 0 ms
+2026-12-14T05:38:47.563257Z  INFO 📐 [NativeStream] Answer constrained by a GBNF grammar
+2026-12-14T05:38:47.563267Z  INFO 🧰 [NativeTools] Format peg-native | grammar on (lazy false, 0 triggers)
+2026-12-14T05:38:47.563280Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-14T05:38:47.983487Z  INFO 🛑 [NativeStream] EOG reached for token=151645. Gracefully terminating generation.
+2026-12-14T05:38:47.983532Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-14T05:38:47.983540Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 143 tokens in 29 ms (4987.27 t/s) | generation 70 tokens in 385 ms (181.80 t/s)
+2026-12-14T05:38:47.983546Z  INFO 🧠 [Context] prompt 259 tokens (116 from the cache) | context 329 of 16384 | stop eos
+2026-12-14T05:38:47.983697Z  INFO 🗂️ [Indexer] Chat s_20261214_053837_q7bp turn 3: Some(String("What that exchange was about")) in 456 ms (cache 116 of 259 prompt tokens)
+2026-12-14T05:38:48.013458Z  INFO 🤖 [API] Model override requested. Resolved 'qwen3-0.6b-gguf-Q4_K_M' to "/home/<user>/r137/home_l4/models/chat/qwen3-0.6b-gguf-Q4_K_M/Qwen3-0.6B-Q4_K_M.gguf"
+2026-12-14T05:38:48.066788Z  INFO ♻️ [EngineHost] Model unloaded from process memory (53 ms)
+2026-12-14T05:38:48.068530Z  INFO 
+╔════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╗
+║                                           CLUAIZ RESOURCE EXECUTION PLAN                                           ║
+╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ [MODEL]
+║   • Model ID        : qwen3-0.6b-gguf-Q4_K_M
+║   • Architecture    : qwen3 | 28 layers | heads 16 | KV heads 8 | head size K 128 / V 128 | dense
+║   • Weights         : file 0.40 GB (as Hugging Face counts it) | input embeddings 0.12 GB (always CPU) | output head 0.12 GB | vocab 151936
+╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ [CONTEXT]
+║   • Native limit    : 40960 tokens
+║   • Active context  : 16384 tokens, KV Kv16 (Auto: 16384 tokens, KV Kv16, buffer 0.19 GB)
+╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ [HARDWARE]
+║   • GPU             : NVIDIA L4 | free 21.79 of 22.49 GB | buffer kept free 0.19 GB (measured: GPU pool +0.04 GB + 0.15 GB reserve (GPU used by nothing else); estimate corrected by llama.cpp's dry run +0.01 GB)
+║   • RAM             : free 29.06 of 31.35 GB | Cluaiz may use 27.50 GB
+╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ [PLACEMENT]
+║   • Mode            : Full GPU
+║   • llama.cpp       : n_gpu_layers = -1 | n_cpu_moe = 0 | n_ctx = 16384 | KV Kv16 | offload_kqv = 1 | op_offload = 1
+║   • Blocks          : 28 on GPU, 0 in RAM (of 28)
+║   • VRAM            : 2.42 GB (weights + KV 1.75 + logits)
+║   • RAM             : 0.12 GB (incl. KV 0.00)
+║   • Reason         : Full GPU: weights 0.36 + KV 1.75 + buffers 0.30 = 2.42 GB vs usable VRAM 21.60 GB
+║   • Speed           : not measured (chosen by rule order; cluaiz bench --placements measures it)
+╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ [CANDIDATES]
+║   • Full GPU         [FITS]     VRAM  2.42 GB | RAM  0.12 GB | weights 0.36 + KV 1.75 + buffers 0.30 = 2.42 GB vs usable VRAM 21.60 GB
+║   • GPU + RAM split  [FITS]     VRAM  2.35 GB | RAM  0.19 GB | 27 / 28 blocks + output head on GPU (2.35 GB), 1 blocks in RAM
+║   • CPU only         [FITS]     VRAM  0.00 GB | RAM  2.40 GB | weights 0.36 + KV 1.75 + logits 0.29 = 2.40 GB in RAM
+╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ [SETTINGS]
+║   • batch 512 / ubatch 512 | threads 4 / batch 4 | flash attention Auto | KV setting Auto -> used Kv16 | mmap true
+╚════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╝
+
+2026-12-14T05:38:48.068856Z  INFO 🔮 [MTP] Auto: on with the per-answer guard (no measurement for this placement)
+2026-12-14T05:38:48.069044Z  INFO 📊 [Native-Llama] FFI Parameters: n_gpu_layers = -1, load_mode = 1, n_threads = 4, n_threads_batch = 4
+2026-12-14T05:38:48.069052Z  INFO 🧬 [Native-Llama] Loading model: /home/<user>/r137/home_l4/models/chat/qwen3-0.6b-gguf-Q4_K_M/Qwen3-0.6B-Q4_K_M.gguf | ctx: 16384 tokens
+2026-12-14T05:38:48.187916Z  WARN [llama.cpp] load: control-looking token: 128247 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+2026-12-14T05:38:48.368641Z  INFO 🧬 [Native-Llama] Starting DNA Discovery for: "/home/<user>/r137/home_l4/models/chat/qwen3-0.6b-gguf-Q4_K_M"
+2026-12-14T05:38:48.374854Z  INFO 🧠 [Native-Llama] llama.cpp detected native thinking start tag: "<think>"
+2026-12-14T05:38:48.374863Z  INFO 🧠 [Native-Llama] llama.cpp detected native thinking end tag: "</think>"
+2026-12-14T05:38:48.374868Z  INFO 🎯 [Native-Llama] Hardware Handshake: Context Window strictly locked to: 16384 tokens
+2026-12-14T05:38:48.374874Z  INFO 🧠 [Native-Llama] op_offload = 1
+2026-12-14T05:38:48.374878Z  INFO 🧠 [Native-Llama] KV Cache offloaded to dedicated GPU VRAM (Single Source of Truth).
+2026-12-14T05:38:48.374883Z  INFO 🔍 [Native-Llama] Model Header Truth: is_pure_recurrent=false
+2026-12-14T05:38:48.374888Z  INFO ⚡ [Native-Llama] flash_attn_type=-1 (-1 auto, 0 off, 1 on), threads 4/4
+2026-12-14T05:38:48.374893Z  INFO 🔮 [MTP] MTP asked for, but this model has no multi-token-prediction layers: decoding without it
+2026-12-14T05:38:48.436175Z  INFO 🔍 [EngineHost] VRAM planned 2.42 GB, taken 2.44 GB | n_ctx planned 16384 created 16384 | n_gpu_layers -1 n_cpu_moe 0
+2026-12-14T05:38:48.436354Z  INFO ✅ [EngineHost] Model successfully loaded into unified process space: /home/<user>/r137/home_l4/models/chat/qwen3-0.6b-gguf-Q4_K_M/Qwen3-0.6B-Q4_K_M.gguf
+2026-12-14T05:38:48.444526Z  INFO 🧮 [Tokens] Conversation 308 tokens (1 messages) counted in 0.31 ms
+2026-12-14T05:38:48.444795Z  INFO 🪶 [Tools] Small model (596049920 weights, under 2000000000): only the client's tools, bound tools and tool search; left out: ["remember", "forget"] (context_policy small_model_tools: "full" keeps them)
+2026-12-14T05:38:48.444859Z  INFO ⏱️ [Preflight] 431 ms total | model load 423 ms | registry + template + tags 7 ms | skills + tools 0 ms | rest 0 ms
+2026-12-14T05:38:48.451293Z  INFO 📝 [NativeTemplate] llama.cpp native common template rendered prompt (1587 bytes) in 0 ms
+2026-12-14T05:38:48.459059Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+2026-12-14T05:38:48.459074Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-14T05:38:48.484870Z  INFO 🛑 [NativeStream] EOG reached for token=151645. Gracefully terminating generation.
+2026-12-14T05:38:48.484921Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-14T05:38:48.484931Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 320 tokens in 14 ms (22602.06 t/s) | generation 4 tokens in 16 ms (254.58 t/s)
+2026-12-14T05:38:48.484936Z  INFO 🧠 [Context] prompt 320 tokens (0 from the cache) | context 324 of 16384 | stop eos
+2026-12-14T05:38:48.489866Z  INFO 🗺️ [Memory] Chat map of s_20261214_053848_omww built: 2 cards in 0 ms
+2026-12-14T05:38:48.520695Z  INFO 💾 [SessionKv] Saved the KV of session s_20261214_053848_omww (35.4 MB) in 30 ms
+2026-12-14T05:38:48.522731Z  INFO 🤖 [API] Model override requested. Resolved 'qwen3-0.6b-gguf-Q4_K_M' to "/home/<user>/r137/home_l4/models/chat/qwen3-0.6b-gguf-Q4_K_M/Qwen3-0.6B-Q4_K_M.gguf"
+2026-12-14T05:38:48.524117Z  INFO 🧮 [Tokens] Conversation 620 tokens (3 messages) counted in 0.33 ms
+2026-12-14T05:38:48.524400Z  INFO 🪶 [Tools] Small model (596049920 weights, under 2000000000): only the client's tools, bound tools and tool search; left out: ["remember", "forget"] (context_policy small_model_tools: "full" keeps them)
+2026-12-14T05:38:48.524470Z  INFO ⏱️ [Preflight] 2 ms total | model load 0 ms | registry + template + tags 0 ms | skills + tools 0 ms | rest 0 ms
+2026-12-14T05:38:48.525451Z  INFO 📝 [NativeTemplate] llama.cpp native common template rendered prompt (3176 bytes) in 0 ms
+2026-12-14T05:38:48.534165Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+2026-12-14T05:38:48.534182Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-14T05:38:48.559052Z  INFO 🛑 [NativeStream] EOG reached for token=151645. Gracefully terminating generation.
+2026-12-14T05:38:48.559088Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-14T05:38:48.559096Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 326 tokens in 15 ms (22234.35 t/s) | generation 4 tokens in 15 ms (275.50 t/s)
+2026-12-14T05:38:48.559102Z  INFO 🧠 [Context] prompt 642 tokens (316 from the cache) | context 646 of 16384 | stop eos
+2026-12-14T05:38:48.563667Z  INFO 🗺️ [Memory] Chat map of s_20261214_053848_omww built: 4 cards in 0 ms
+2026-12-14T05:38:48.637548Z  INFO 💾 [SessionKv] Saved the KV of session s_20261214_053848_omww (70.7 MB) in 74 ms
+2026-12-14T05:38:48.639681Z  INFO 🤖 [API] Model override requested. Resolved 'qwen3-0.6b-gguf-Q4_K_M' to "/home/<user>/r137/home_l4/models/chat/qwen3-0.6b-gguf-Q4_K_M/Qwen3-0.6B-Q4_K_M.gguf"
+2026-12-14T05:38:48.641021Z  INFO 🧮 [Tokens] Conversation 932 tokens (5 messages) counted in 0.37 ms
+2026-12-14T05:38:48.641379Z  INFO 🪶 [Tools] Small model (596049920 weights, under 2000000000): only the client's tools, bound tools and tool search; left out: ["remember", "forget"] (context_policy small_model_tools: "full" keeps them)
+2026-12-14T05:38:48.641458Z  INFO ⏱️ [Preflight] 2 ms total | model load 0 ms | registry + template + tags 0 ms | skills + tools 0 ms | rest 0 ms
+2026-12-14T05:38:48.642632Z  INFO 📝 [NativeTemplate] llama.cpp native common template rendered prompt (4765 bytes) in 0 ms
+2026-12-14T05:38:48.652159Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+2026-12-14T05:38:48.652177Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-14T05:38:48.678017Z  INFO 🛑 [NativeStream] EOG reached for token=151645. Gracefully terminating generation.
+2026-12-14T05:38:48.678053Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-14T05:38:48.678061Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 326 tokens in 15 ms (21803.10 t/s) | generation 4 tokens in 15 ms (264.85 t/s)
+2026-12-14T05:38:48.678067Z  INFO 🧠 [Context] prompt 964 tokens (638 from the cache) | context 968 of 16384 | stop eos
+2026-12-14T05:38:48.882584Z  INFO 🗺️ [Memory] Chat map of s_20261214_053848_omww built: 6 cards in 0 ms
+2026-12-14T05:38:48.996240Z  INFO 💾 [SessionKv] Saved the KV of session s_20261214_053848_omww (105.9 MB) in 114 ms
+2026-12-14T05:38:48.998344Z  INFO 🤖 [API] Model override requested. Resolved 'qwen3-0.6b-gguf-Q4_K_M' to "/home/<user>/r137/home_l4/models/chat/qwen3-0.6b-gguf-Q4_K_M/Qwen3-0.6B-Q4_K_M.gguf"
+2026-12-14T05:38:48.999649Z  INFO 🧮 [Tokens] Conversation 1244 tokens (7 messages) counted in 0.33 ms
+2026-12-14T05:38:48.999919Z  INFO 🪶 [Tools] Small model (596049920 weights, under 2000000000): only the client's tools, bound tools and tool search; left out: ["remember", "forget"] (context_policy small_model_tools: "full" keeps them)
+2026-12-14T05:38:48.999999Z  INFO ⏱️ [Preflight] 2 ms total | model load 0 ms | registry + template + tags 0 ms | skills + tools 0 ms | rest 0 ms
+2026-12-14T05:38:49.001524Z  INFO 📝 [NativeTemplate] llama.cpp native common template rendered prompt (6354 bytes) in 1 ms
+2026-12-14T05:38:49.011989Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+2026-12-14T05:38:49.012006Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-14T05:38:49.038934Z  INFO 🛑 [NativeStream] EOG reached for token=151645. Gracefully terminating generation.
+2026-12-14T05:38:49.038971Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-14T05:38:49.038979Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 326 tokens in 16 ms (20530.26 t/s) | generation 4 tokens in 16 ms (253.29 t/s)
+2026-12-14T05:38:49.038985Z  INFO 🧠 [Context] prompt 1286 tokens (960 from the cache) | context 1290 of 16384 | stop eos
+2026-12-14T05:38:49.409485Z  INFO 🗺️ [Memory] Chat map of s_20261214_053848_omww built: 8 cards in 0 ms
+2026-12-14T05:38:49.992951Z  INFO 💾 [SessionKv] Saved the KV of session s_20261214_053848_omww (141.1 MB) in 584 ms
+2026-12-14T05:38:49.994925Z  INFO 🤖 [API] Model override requested. Resolved 'qwen3-0.6b-gguf-Q4_K_M' to "/home/<user>/r137/home_l4/models/chat/qwen3-0.6b-gguf-Q4_K_M/Qwen3-0.6B-Q4_K_M.gguf"
+2026-12-14T05:38:49.996233Z  INFO 🧮 [Tokens] Conversation 1556 tokens (9 messages) counted in 0.32 ms
+2026-12-14T05:38:49.996503Z  INFO 🪶 [Tools] Small model (596049920 weights, under 2000000000): only the client's tools, bound tools and tool search; left out: ["remember", "forget"] (context_policy small_model_tools: "full" keeps them)
+2026-12-14T05:38:49.996589Z  INFO ⏱️ [Preflight] 2 ms total | model load 0 ms | registry + template + tags 0 ms | skills + tools 0 ms | rest 0 ms
+2026-12-14T05:38:49.998400Z  INFO 📝 [NativeTemplate] llama.cpp native common template rendered prompt (7943 bytes) in 1 ms
+2026-12-14T05:38:50.009119Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+2026-12-14T05:38:50.009134Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-14T05:38:50.036608Z  INFO 🛑 [NativeStream] EOG reached for token=151645. Gracefully terminating generation.
+2026-12-14T05:38:50.036646Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-14T05:38:50.036654Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 326 tokens in 16 ms (20556.15 t/s) | generation 4 tokens in 16 ms (246.26 t/s)
+2026-12-14T05:38:50.036660Z  INFO 🧠 [Context] prompt 1608 tokens (1282 from the cache) | context 1612 of 16384 | stop eos
+2026-12-14T05:38:50.140491Z  INFO 🗺️ [Memory] Chat map of s_20261214_053848_omww built: 10 cards in 0 ms
+2026-12-14T05:38:50.766295Z  INFO 💾 [SessionKv] Saved the KV of session s_20261214_053848_omww (176.3 MB) in 626 ms
+2026-12-14T05:38:51.070536Z  INFO 🤖 [API] Model override requested. Resolved 'qwen3-0.6b-gguf-Q4_K_M' to "/home/<user>/r137/home_l4/models/chat/qwen3-0.6b-gguf-Q4_K_M/Qwen3-0.6B-Q4_K_M.gguf"
+2026-12-14T05:38:51.071866Z  INFO 🧮 [Tokens] Conversation 1868 tokens (11 messages) counted in 0.35 ms
+2026-12-14T05:38:51.072133Z  INFO 🪶 [Tools] Small model (596049920 weights, under 2000000000): only the client's tools, bound tools and tool search; left out: ["remember", "forget"] (context_policy small_model_tools: "full" keeps them)
+2026-12-14T05:38:51.072226Z  INFO ⏱️ [Preflight] 2 ms total | model load 0 ms | registry + template + tags 0 ms | skills + tools 0 ms | rest 0 ms
+2026-12-14T05:38:51.074149Z  INFO 📝 [NativeTemplate] llama.cpp native common template rendered prompt (9532 bytes) in 1 ms
+2026-12-14T05:38:51.085771Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+2026-12-14T05:38:51.085795Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-14T05:38:51.114019Z  INFO 🛑 [NativeStream] EOG reached for token=151645. Gracefully terminating generation.
+2026-12-14T05:38:51.114056Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-14T05:38:51.114065Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 326 tokens in 16 ms (19881.69 t/s) | generation 4 tokens in 17 ms (239.45 t/s)
+2026-12-14T05:38:51.114085Z  INFO 🧠 [Context] prompt 1930 tokens (1604 from the cache) | context 1934 of 16384 | stop eos
+2026-12-14T05:38:51.119093Z  INFO 🗺️ [Memory] Chat map of s_20261214_053848_omww built: 12 cards in 0 ms
+2026-12-14T05:38:52.243748Z  INFO 💾 [SessionKv] Saved the KV of session s_20261214_053848_omww (211.6 MB) in 1125 ms
+2026-12-14T05:38:52.245827Z  INFO 🤖 [API] Model override requested. Resolved 'qwen3-0.6b-gguf-Q4_K_M' to "/home/<user>/r137/home_l4/models/chat/qwen3-0.6b-gguf-Q4_K_M/Qwen3-0.6B-Q4_K_M.gguf"
+2026-12-14T05:38:52.247157Z  INFO 🧮 [Tokens] Conversation 2180 tokens (13 messages) counted in 0.33 ms
+2026-12-14T05:38:52.247429Z  INFO 🪶 [Tools] Small model (596049920 weights, under 2000000000): only the client's tools, bound tools and tool search; left out: ["remember", "forget"] (context_policy small_model_tools: "full" keeps them)
+2026-12-14T05:38:52.247521Z  INFO ⏱️ [Preflight] 2 ms total | model load 0 ms | registry + template + tags 0 ms | skills + tools 0 ms | rest 0 ms
+2026-12-14T05:38:52.249819Z  INFO 📝 [NativeTemplate] llama.cpp native common template rendered prompt (11121 bytes) in 1 ms
+2026-12-14T05:38:52.262173Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+2026-12-14T05:38:52.262190Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-14T05:38:52.290948Z  INFO 🛑 [NativeStream] EOG reached for token=151645. Gracefully terminating generation.
+2026-12-14T05:38:52.290983Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-14T05:38:52.290991Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 326 tokens in 17 ms (19591.35 t/s) | generation 4 tokens in 17 ms (233.52 t/s)
+2026-12-14T05:38:52.290997Z  INFO 🧠 [Context] prompt 2252 tokens (1926 from the cache) | context 2256 of 16384 | stop eos
+2026-12-14T05:38:52.296277Z  INFO 🗺️ [Memory] Chat map of s_20261214_053848_omww built: 14 cards in 1 ms
+2026-12-14T05:38:53.453682Z  INFO 💾 [SessionKv] Saved the KV of session s_20261214_053848_omww (246.8 MB) in 1158 ms
+2026-12-14T05:38:53.634518Z  INFO 🤖 [API] Model override requested. Resolved 'qwen3-0.6b-gguf-Q4_K_M' to "/home/<user>/r137/home_l4/models/chat/qwen3-0.6b-gguf-Q4_K_M/Qwen3-0.6B-Q4_K_M.gguf"
+2026-12-14T05:38:53.635866Z  INFO 🧮 [Tokens] Conversation 2492 tokens (15 messages) counted in 0.33 ms
+2026-12-14T05:38:53.636128Z  INFO 🪶 [Tools] Small model (596049920 weights, under 2000000000): only the client's tools, bound tools and tool search; left out: ["remember", "forget"] (context_policy small_model_tools: "full" keeps them)
+2026-12-14T05:38:53.636233Z  INFO ⏱️ [Preflight] 2 ms total | model load 0 ms | registry + template + tags 0 ms | skills + tools 0 ms | rest 0 ms
+2026-12-14T05:38:53.638602Z  INFO 📝 [NativeTemplate] llama.cpp native common template rendered prompt (12710 bytes) in 2 ms
+2026-12-14T05:38:53.651172Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+2026-12-14T05:38:53.651191Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-14T05:38:53.681814Z  INFO 🛑 [NativeStream] EOG reached for token=151645. Gracefully terminating generation.
+2026-12-14T05:38:53.681848Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-14T05:38:53.681856Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 326 tokens in 17 ms (18965.62 t/s) | generation 4 tokens in 18 ms (220.63 t/s)
+2026-12-14T05:38:53.681877Z  INFO 🧠 [Context] prompt 2574 tokens (2248 from the cache) | context 2578 of 16384 | stop eos
+2026-12-14T05:38:53.687482Z  INFO 🗺️ [Memory] Chat map of s_20261214_053848_omww built: 16 cards in 1 ms
+2026-12-14T05:38:54.887232Z  INFO 💾 [SessionKv] Saved the KV of session s_20261214_053848_omww (282.0 MB) in 1201 ms
+2026-12-14T05:38:54.890340Z  INFO 🤖 [API] Model override requested. Resolved 'qwen3-1.7b-gguf-Q4_K_M' to "/home/<user>/r137/home_l4/models/chat/qwen3-1.7b-gguf-Q4_K_M/Qwen3-1.7B-Q4_K_M.gguf"
+2026-12-14T05:38:54.943476Z  INFO ♻️ [EngineHost] Model unloaded from process memory (53 ms)
+2026-12-14T05:38:54.945137Z  INFO 
+╔════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╗
+║                                           CLUAIZ RESOURCE EXECUTION PLAN                                           ║
+╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ [MODEL]
+║   • Model ID        : qwen3-1.7b-gguf-Q4_K_M
+║   • Architecture    : qwen3 | 28 layers | heads 16 | KV heads 8 | head size K 128 / V 128 | dense
+║   • Weights         : file 1.11 GB (as Hugging Face counts it) | input embeddings 0.24 GB (always CPU) | output head 0.24 GB | vocab 151936
+╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ [CONTEXT]
+║   • Native limit    : 40960 tokens
+║   • Active context  : 16384 tokens, KV Kv16 (Auto: 16384 tokens, KV Kv16, buffer 0.22 GB)
+╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ [HARDWARE]
+║   • GPU             : NVIDIA L4 | free 21.79 of 22.49 GB | buffer kept free 0.22 GB (measured: GPU pool +0.07 GB + 0.15 GB reserve (GPU used by nothing else); estimate corrected by llama.cpp's dry run +0.02 GB)
+║   • RAM             : free 29.07 of 31.35 GB | Cluaiz may use 27.51 GB
+╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ [PLACEMENT]
+║   • Mode            : Full GPU
+║   • llama.cpp       : n_gpu_layers = -1 | n_cpu_moe = 0 | n_ctx = 16384 | KV Kv16 | offload_kqv = 1 | op_offload = 1
+║   • Blocks          : 28 on GPU, 0 in RAM (of 28)
+║   • VRAM            : 3.09 GB (weights + KV 1.75 + logits)
+║   • RAM             : 0.24 GB (incl. KV 0.00)
+║   • Reason         : Full GPU: weights 1.03 + KV 1.75 + buffers 0.31 = 3.09 GB vs usable VRAM 21.57 GB
+║   • Speed           : not measured (chosen by rule order; cluaiz bench --placements measures it)
+╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ [CANDIDATES]
+║   • Full GPU         [FITS]     VRAM  3.09 GB | RAM  0.24 GB | weights 1.03 + KV 1.75 + buffers 0.31 = 3.09 GB vs usable VRAM 21.57 GB
+║   • GPU + RAM split  [FITS]     VRAM  2.99 GB | RAM  0.33 GB | 27 / 28 blocks + output head on GPU (2.99 GB), 1 blocks in RAM
+║   • CPU only         [FITS]     VRAM  0.00 GB | RAM  3.07 GB | weights 1.03 + KV 1.75 + logits 0.29 = 3.07 GB in RAM
+╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ [SETTINGS]
+║   • batch 512 / ubatch 512 | threads 4 / batch 4 | flash attention Auto | KV setting Auto -> used Kv16 | mmap true
+╚════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╝
+
+2026-12-14T05:38:54.945466Z  INFO 🔮 [MTP] Auto: on with the per-answer guard (no measurement for this placement)
+2026-12-14T05:38:54.945616Z  INFO 📊 [Native-Llama] FFI Parameters: n_gpu_layers = -1, load_mode = 1, n_threads = 4, n_threads_batch = 4
+2026-12-14T05:38:54.945622Z  INFO 🧬 [Native-Llama] Loading model: /home/<user>/r137/home_l4/models/chat/qwen3-1.7b-gguf-Q4_K_M/Qwen3-1.7B-Q4_K_M.gguf | ctx: 16384 tokens
+2026-12-14T05:38:55.060763Z  WARN [llama.cpp] load: control-looking token: 128247 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+2026-12-14T05:38:55.425341Z  INFO 🧬 [Native-Llama] Starting DNA Discovery for: "/home/<user>/r137/home_l4/models/chat/qwen3-1.7b-gguf-Q4_K_M"
+2026-12-14T05:38:55.431507Z  INFO 🧠 [Native-Llama] llama.cpp detected native thinking start tag: "<think>"
+2026-12-14T05:38:55.431514Z  INFO 🧠 [Native-Llama] llama.cpp detected native thinking end tag: "</think>"
+2026-12-14T05:38:55.431519Z  INFO 🎯 [Native-Llama] Hardware Handshake: Context Window strictly locked to: 16384 tokens
+2026-12-14T05:38:55.431526Z  INFO 🧠 [Native-Llama] op_offload = 1
+2026-12-14T05:38:55.431530Z  INFO 🧠 [Native-Llama] KV Cache offloaded to dedicated GPU VRAM (Single Source of Truth).
+2026-12-14T05:38:55.431534Z  INFO 🔍 [Native-Llama] Model Header Truth: is_pure_recurrent=false
+2026-12-14T05:38:55.431539Z  INFO ⚡ [Native-Llama] flash_attn_type=-1 (-1 auto, 0 off, 1 on), threads 4/4
+2026-12-14T05:38:55.431545Z  INFO 🔮 [MTP] MTP asked for, but this model has no multi-token-prediction layers: decoding without it
+2026-12-14T05:38:55.511926Z  INFO 🔍 [EngineHost] VRAM planned 3.09 GB, taken 3.11 GB | n_ctx planned 16384 created 16384 | n_gpu_layers -1 n_cpu_moe 0
+2026-12-14T05:38:55.512111Z  INFO ✅ [EngineHost] Model successfully loaded into unified process space: /home/<user>/r137/home_l4/models/chat/qwen3-1.7b-gguf-Q4_K_M/Qwen3-1.7B-Q4_K_M.gguf
+2026-12-14T05:38:55.519912Z  INFO 🧮 [Tokens] Conversation 11 tokens (1 messages) counted in 0.08 ms
+2026-12-14T05:38:55.520074Z  INFO 🪶 [Tools] Small model (1720574976 weights, under 2000000000): only the client's tools, bound tools and tool search; left out: ["remember", "forget"] (context_policy small_model_tools: "full" keeps them)
+2026-12-14T05:38:55.520135Z  INFO ⏱️ [Preflight] 630 ms total | model load 622 ms | registry + template + tags 7 ms | skills + tools 0 ms | rest 0 ms
+2026-12-14T05:38:55.526644Z  INFO 📝 [NativeTemplate] llama.cpp native common template rendered prompt (109 bytes) in 0 ms
+2026-12-14T05:38:55.531655Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+2026-12-14T05:38:55.531678Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-14T05:38:55.552034Z  INFO 🛑 [NativeStream] EOG reached for token=151645. Gracefully terminating generation.
+2026-12-14T05:38:55.552089Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-14T05:38:55.552098Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 23 tokens in 9 ms (2507.63 t/s) | generation 2 tokens in 14 ms (143.52 t/s)
+2026-12-14T05:38:55.552103Z  INFO 🧠 [Context] prompt 23 tokens (0 from the cache) | context 25 of 16384 | stop eos
+2026-12-14T05:38:55.556708Z  INFO 🗺️ [Memory] Chat map of s_20261214_053854_rajf built: 2 cards in 0 ms
+2026-12-14T05:38:55.560141Z  INFO 💾 [SessionKv] Saved the KV of session s_20261214_053854_rajf (2.7 MB) in 3 ms
+2026-12-14T05:38:55.585344Z  INFO 🤖 [API] Model override requested. Resolved 'qwen3.5-2b-mtp-gguf-Q4_K_M' to "/home/<user>/r137/home_l4/models/chat/qwen3.5-2b-mtp-gguf-Q4_K_M/Qwen3.5-2B-Q4_K_M.gguf"
+2026-12-14T05:38:55.636413Z  INFO ♻️ [EngineHost] Model unloaded from process memory (50 ms)
+2026-12-14T05:38:55.638281Z  INFO 
+╔════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╗
+║                                           CLUAIZ RESOURCE EXECUTION PLAN                                           ║
+╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ [MODEL]
+║   • Model ID        : qwen3.5-2b-mtp-gguf-Q4_K_M
+║   • Architecture    : qwen35 | 25 layers | heads 8 | KV heads 2 | head size K 256 / V 256 | dense | hybrid: 7 attention layers with a KV cache, 18 linear-attention layers with a 1.1 MB state
+║   • Weights         : file 1.33 GB (as Hugging Face counts it) | input embeddings 0.39 GB (always CPU) | output head 0.39 GB | vocab 248320
+╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ [CONTEXT]
+║   • Native limit    : 262144 tokens
+║   • Active context  : 16384 tokens, KV Kv16 (Auto: 16384 tokens, KV Kv16, buffer 0.29 GB)
+╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ [HARDWARE]
+║   • GPU             : NVIDIA L4 | free 21.79 of 22.49 GB | buffer kept free 0.29 GB (measured: GPU pool +0.14 GB + 0.15 GB reserve (GPU used by nothing else); estimate corrected by llama.cpp's dry run -0.02 GB)
+║   • RAM             : free 29.06 of 31.35 GB | Cluaiz may use 27.49 GB
+╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ [PLACEMENT]
+║   • Mode            : Full GPU
+║   • llama.cpp       : n_gpu_layers = -1 | n_cpu_moe = 0 | n_ctx = 16384 | KV Kv16 | offload_kqv = 1 | op_offload = 1
+║   • Blocks          : 25 on GPU, 0 in RAM (of 25)
+║   • VRAM            : 1.92 GB (weights + KV 0.24 + logits)
+║   • RAM             : 0.39 GB (incl. KV 0.00)
+║   • Reason         : Full GPU: weights 1.23 + KV 0.24 + buffers 0.45 = 1.92 GB vs usable VRAM 21.50 GB
+║   • Speed           : not measured (chosen by rule order; cluaiz bench --placements measures it)
+╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ [CANDIDATES]
+║   • Full GPU         [FITS]     VRAM  1.92 GB | RAM  0.39 GB | weights 1.23 + KV 0.24 + buffers 0.45 = 1.92 GB vs usable VRAM 21.50 GB
+║   • GPU + RAM split  [FITS]     VRAM  1.88 GB | RAM  0.43 GB | 24 / 25 blocks + output head on GPU (1.88 GB), 1 blocks in RAM
+║   • CPU only         [FITS]     VRAM  0.00 GB | RAM  1.94 GB | weights 1.23 + KV 0.24 + logits 0.47 = 1.94 GB in RAM
+╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ [SETTINGS]
+║   • batch 512 / ubatch 512 | threads 4 / batch 4 | flash attention Auto | KV setting Auto -> used Kv16 | mmap true
+╚════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╝
+
+2026-12-14T05:38:55.638623Z  INFO 🔮 [MTP] Auto: on with the per-answer guard (no measurement for this placement)
+2026-12-14T05:38:55.638760Z  INFO 📊 [Native-Llama] FFI Parameters: n_gpu_layers = -1, load_mode = 1, n_threads = 4, n_threads_batch = 4
+2026-12-14T05:38:55.638766Z  INFO 🧬 [Native-Llama] Loading model: /home/<user>/r137/home_l4/models/chat/qwen3.5-2b-mtp-gguf-Q4_K_M/Qwen3.5-2B-Q4_K_M.gguf | ctx: 16384 tokens
+2026-12-14T05:38:56.338162Z  INFO 🧬 [Native-Llama] Starting DNA Discovery for: "/home/<user>/r137/home_l4/models/chat/qwen3.5-2b-mtp-gguf-Q4_K_M"
+2026-12-14T05:38:56.342492Z  INFO 🧠 [Native-Llama] llama.cpp detected native thinking start tag: "<think>"
+2026-12-14T05:38:56.342500Z  INFO 🧠 [Native-Llama] llama.cpp detected native thinking end tag: "</think>"
+2026-12-14T05:38:56.342505Z  INFO 🎯 [Native-Llama] Hardware Handshake: Context Window strictly locked to: 16384 tokens
+2026-12-14T05:38:56.342511Z  INFO 🧠 [Native-Llama] op_offload = 1
+2026-12-14T05:38:56.342514Z  INFO 🧠 [Native-Llama] KV Cache offloaded to dedicated GPU VRAM (Single Source of Truth).
+2026-12-14T05:38:56.342519Z  INFO 🔍 [Native-Llama] Model Header Truth: is_pure_recurrent=false
+2026-12-14T05:38:56.342524Z  INFO ⚡ [Native-Llama] flash_attn_type=-1 (-1 auto, 0 off, 1 on), threads 4/4
+2026-12-14T05:38:56.392215Z  INFO 🔮 [MTP] Drafting up to 3 tokens per step with the model's 1 NextN layer(s)
+2026-12-14T05:38:56.471280Z  INFO 🔍 [EngineHost] VRAM planned 1.92 GB, taken 2.05 GB | n_ctx planned 16384 created 16384 | n_gpu_layers -1 n_cpu_moe 0
+2026-12-14T05:38:56.471444Z  INFO ✅ [EngineHost] Model successfully loaded into unified process space: /home/<user>/r137/home_l4/models/chat/qwen3.5-2b-mtp-gguf-Q4_K_M/Qwen3.5-2B-Q4_K_M.gguf
+2026-12-14T05:38:56.477344Z  INFO 🧮 [Tokens] Conversation 19 tokens (3 messages) counted in 0.10 ms
+2026-12-14T05:38:56.477493Z  INFO 🪶 [Tools] Small model (1942653248 weights, under 2000000000): only the client's tools, bound tools and tool search; left out: ["remember", "forget"] (context_policy small_model_tools: "full" keeps them)
+2026-12-14T05:38:56.477554Z  INFO ⏱️ [Preflight] 892 ms total | model load 886 ms | registry + template + tags 5 ms | skills + tools 0 ms | rest 0 ms
+2026-12-14T05:38:56.482221Z  INFO 📝 [NativeTemplate] llama.cpp native common template rendered prompt (194 bytes) in 0 ms
+2026-12-14T05:38:56.535978Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+2026-12-14T05:38:56.535996Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-14T05:38:56.622887Z  INFO 🛑 [NativeStream] EOG reached for token=248046. Gracefully terminating generation.
+2026-12-14T05:38:56.622918Z  INFO 🔮 [MTP] 0 of 3 guessed tokens accepted (0%)
+2026-12-14T05:38:56.622974Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-14T05:38:56.622981Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 41 tokens in 53 ms (771.90 t/s) | generation 9 tokens in 87 ms (103.89 t/s)
+2026-12-14T05:38:56.622986Z  INFO 🧠 [Context] prompt 41 tokens (0 from the cache) | context 50 of 16384 | stop eos
+2026-12-14T05:38:56.627535Z  INFO 🗺️ [Memory] Chat map of s_20261214_053854_rajf built: 4 cards in 0 ms
+2026-12-14T05:38:56.670053Z  INFO 💾 [SessionKv] Saved the KV of session s_20261214_053854_rajf (44.8 MB) in 42 ms
+2026-12-14T05:38:56.695666Z  INFO 🤖 [API] Model override requested. Resolved 'qwen4-35b-a3b-gguf-UD-IQ2_XXS' to "/home/<user>/r137/home_l4/models/chat/qwen4-35b-a3b-gguf-UD-IQ2_XXS/Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf"
+2026-12-14T05:38:56.803009Z  INFO ♻️ [EngineHost] Model unloaded from process memory (107 ms)
+2026-12-14T05:38:56.805143Z  INFO 
+╔════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╗
+║                                           CLUAIZ RESOURCE EXECUTION PLAN                                           ║
+╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ [MODEL]
+║   • Model ID        : qwen4-35b-a3b-gguf-UD-IQ2_XXS
+║   • Architecture    : qwen4exp | 41 layers | heads 16 | KV heads 2 | head size K 256 / V 256 | 256 experts, 8 active | experts 9.09 GB | hybrid: 11 attention layers with a KV cache, 30 linear-attention layers with a 2.2 MB state
+║   • Weights         : file 23.40 GB (as Hugging Face counts it) | input embeddings 11.00 GB (always CPU) | output head 0.33 GB | vocab 248320
+╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ [CONTEXT]
+║   • Native limit    : 1048576 tokens
+║   • Active context  : 16384 tokens, KV Kv16 (Auto: 16384 tokens, KV Kv16, buffer 0.87 GB)
+╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ [HARDWARE]
+║   • GPU             : NVIDIA L4 | free 21.79 of 22.49 GB | buffer kept free 0.87 GB (measured: GPU pool +0.72 GB + 0.15 GB reserve (GPU used by nothing else); estimate corrected by llama.cpp's dry run -0.41 GB)
+║   • RAM             : free 29.06 of 31.35 GB | Cluaiz may use 27.48 GB
+╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ [PLACEMENT]
+║   • Mode            : Full GPU
+║   • llama.cpp       : n_gpu_layers = -1 | n_cpu_moe = 0 | n_ctx = 16384 | KV Kv16 | offload_kqv = 1 | op_offload = 1
+║   • Blocks          : 41 on GPU, 0 in RAM (of 41)
+║   • VRAM            : 11.25 GB (weights + KV 0.41 + logits)
+║   • RAM             : 11.00 GB (incl. KV 0.00)
+║   • Reason         : Full GPU: weights 10.78 + KV 0.41 + buffers 0.06 = 11.25 GB vs usable VRAM 20.91 GB
+║   • Speed           : not measured (chosen by rule order; cluaiz bench --placements measures it)
+╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ [CANDIDATES]
+║   • Full GPU         [FITS]     VRAM 11.25 GB | RAM 11.00 GB | weights 10.78 + KV 0.41 + buffers 0.06 = 11.25 GB vs usable VRAM 20.91 GB
+║   • MoE split        [FITS]     VRAM 11.25 GB | RAM 11.00 GB | attention/shared 1.69 + KV 0.41 + buffers 0.41 on GPU, experts of 0 / 41 layers in RAM (0.00 GB)
+║   • GPU + RAM split  [FITS]     VRAM 11.02 GB | RAM 11.23 GB | 40 / 41 blocks + output head on GPU (11.02 GB), 1 blocks in RAM
+║   • CPU only         [FITS]     VRAM  0.00 GB | RAM 22.66 GB | weights 21.78 + KV 0.41 + logits 0.47 = 22.66 GB in RAM
+╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ [SETTINGS]
+║   • batch 512 / ubatch 512 | threads 4 / batch 4 | flash attention Auto | KV setting Auto -> used Kv16 | mmap true
+╚════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╝
+
+2026-12-14T05:38:56.805663Z  INFO 🔮 [MTP] Auto: on with the per-answer guard (no measurement for this placement)
+2026-12-14T05:38:56.805799Z  INFO 📊 [Native-Llama] FFI Parameters: n_gpu_layers = -1, load_mode = 1, n_threads = 4, n_threads_batch = 4
+2026-12-14T05:38:56.805805Z  INFO 🧬 [Native-Llama] Loading model: /home/<user>/r137/home_l4/models/chat/qwen4-35b-a3b-gguf-UD-IQ2_XXS/Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf | ctx: 16384 tokens
+2026-12-14T05:39:00.366997Z  INFO 🧬 [Native-Llama] Starting DNA Discovery for: "/home/<user>/r137/home_l4/models/chat/qwen4-35b-a3b-gguf-UD-IQ2_XXS"
+2026-12-14T05:39:00.372433Z  INFO 🧠 [Native-Llama] llama.cpp detected native thinking start tag: "<think>"
+2026-12-14T05:39:00.372441Z  INFO 🧠 [Native-Llama] llama.cpp detected native thinking end tag: "</think>"
+2026-12-14T05:39:00.372446Z  INFO 🎯 [Native-Llama] Hardware Handshake: Context Window strictly locked to: 16384 tokens
+2026-12-14T05:39:00.372452Z  INFO 🧠 [Native-Llama] op_offload = 1
+2026-12-14T05:39:00.372456Z  INFO 🧠 [Native-Llama] KV Cache offloaded to dedicated GPU VRAM (Single Source of Truth).
+2026-12-14T05:39:00.372460Z  INFO 🔍 [Native-Llama] Model Header Truth: is_pure_recurrent=false
+2026-12-14T05:39:00.372466Z  INFO ⚡ [Native-Llama] flash_attn_type=-1 (-1 auto, 0 off, 1 on), threads 4/4
+2026-12-14T05:39:00.475165Z  INFO 🔮 [MTP] Drafting up to 3 tokens per step with the model's 1 NextN layer(s)
+2026-12-14T05:39:00.713745Z  INFO 🔍 [EngineHost] VRAM planned 11.25 GB, taken 11.96 GB | n_ctx planned 16384 created 16384 | n_gpu_layers -1 n_cpu_moe 0
+2026-12-14T05:39:00.713931Z  INFO ✅ [EngineHost] Model successfully loaded into unified process space: /home/<user>/r137/home_l4/models/chat/qwen4-35b-a3b-gguf-UD-IQ2_XXS/Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf
+2026-12-14T05:39:00.721134Z  INFO 🧮 [Tokens] Conversation 36 tokens (5 messages) counted in 0.09 ms
+2026-12-14T05:39:00.721818Z  INFO ⏱️ [Preflight] 4026 ms total | model load 4018 ms | registry + template + tags 6 ms | skills + tools 0 ms | rest 0 ms
+2026-12-14T05:39:01.031939Z  INFO 🧰 [NativeTools] Format peg-native | grammar on (lazy false, 0 triggers)
+2026-12-14T05:39:01.031959Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-14T05:39:01.108372Z  INFO 🛑 [NativeStream] EOG reached for token=248046. Gracefully terminating generation.
+2026-12-14T05:39:01.108439Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-14T05:39:01.108449Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 499 tokens in 277 ms (1799.94 t/s) | generation 4 tokens in 72 ms (55.47 t/s)
+2026-12-14T05:39:01.108454Z  INFO 🧠 [Context] prompt 499 tokens (0 from the cache) | context 503 of 16384 | stop eos
+2026-12-14T05:39:01.112418Z  INFO 🗺️ [Memory] Chat map of s_20261214_053854_rajf built: 6 cards in 0 ms
+2026-12-14T05:39:01.447848Z  INFO 💾 [SessionKv] Saved the KV of session s_20261214_053854_rajf (151.9 MB) in 335 ms
+2026-12-14T05:39:01.473113Z  INFO 🤖 [API] Model override requested. Resolved 'qwen3-1.7b-gguf-Q4_K_M' to "/home/<user>/r137/home_l4/models/chat/qwen3-1.7b-gguf-Q4_K_M/Qwen3-1.7B-Q4_K_M.gguf"
+2026-12-14T05:39:01.596013Z  INFO ♻️ [EngineHost] Model unloaded from process memory (122 ms)
+2026-12-14T05:39:01.597874Z  INFO 
+╔════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╗
+║                                           CLUAIZ RESOURCE EXECUTION PLAN                                           ║
+╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ [MODEL]
+║   • Model ID        : qwen3-1.7b-gguf-Q4_K_M
+║   • Architecture    : qwen3 | 28 layers | heads 16 | KV heads 8 | head size K 128 / V 128 | dense
+║   • Weights         : file 1.11 GB (as Hugging Face counts it) | input embeddings 0.24 GB (always CPU) | output head 0.24 GB | vocab 151936
+╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ [CONTEXT]
+║   • Native limit    : 40960 tokens
+║   • Active context  : 16384 tokens, KV Kv16 (Auto: 16384 tokens, KV Kv16, buffer 0.22 GB)
+╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ [HARDWARE]
+║   • GPU             : NVIDIA L4 | free 21.79 of 22.49 GB | buffer kept free 0.22 GB (measured: GPU pool +0.07 GB + 0.15 GB reserve (GPU used by nothing else); estimate corrected by llama.cpp's dry run +0.02 GB)
+║   • RAM             : free 29.03 of 31.35 GB | Cluaiz may use 27.46 GB
+╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ [PLACEMENT]
+║   • Mode            : Full GPU
+║   • llama.cpp       : n_gpu_layers = -1 | n_cpu_moe = 0 | n_ctx = 16384 | KV Kv16 | offload_kqv = 1 | op_offload = 1
+║   • Blocks          : 28 on GPU, 0 in RAM (of 28)
+║   • VRAM            : 3.09 GB (weights + KV 1.75 + logits)
+║   • RAM             : 0.24 GB (incl. KV 0.00)
+║   • Reason         : Full GPU: weights 1.03 + KV 1.75 + buffers 0.31 = 3.09 GB vs usable VRAM 21.56 GB
+║   • Speed           : not measured (chosen by rule order; cluaiz bench --placements measures it)
+╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ [CANDIDATES]
+║   • Full GPU         [FITS]     VRAM  3.09 GB | RAM  0.24 GB | weights 1.03 + KV 1.75 + buffers 0.31 = 3.09 GB vs usable VRAM 21.56 GB
+║   • GPU + RAM split  [FITS]     VRAM  2.99 GB | RAM  0.33 GB | 27 / 28 blocks + output head on GPU (2.99 GB), 1 blocks in RAM
+║   • CPU only         [FITS]     VRAM  0.00 GB | RAM  3.07 GB | weights 1.03 + KV 1.75 + logits 0.29 = 3.07 GB in RAM
+╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ [SETTINGS]
+║   • batch 512 / ubatch 512 | threads 4 / batch 4 | flash attention Auto | KV setting Auto -> used Kv16 | mmap true
+╚════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╝
+
+2026-12-14T05:39:01.598260Z  INFO 🔮 [MTP] Auto: on with the per-answer guard (no measurement for this placement)
+2026-12-14T05:39:01.598402Z  INFO 📊 [Native-Llama] FFI Parameters: n_gpu_layers = -1, load_mode = 1, n_threads = 4, n_threads_batch = 4
+2026-12-14T05:39:01.598407Z  INFO 🧬 [Native-Llama] Loading model: /home/<user>/r137/home_l4/models/chat/qwen3-1.7b-gguf-Q4_K_M/Qwen3-1.7B-Q4_K_M.gguf | ctx: 16384 tokens
+2026-12-14T05:39:01.717736Z  WARN [llama.cpp] load: control-looking token: 128247 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+2026-12-14T05:39:02.086741Z  INFO 🧬 [Native-Llama] Starting DNA Discovery for: "/home/<user>/r137/home_l4/models/chat/qwen3-1.7b-gguf-Q4_K_M"
+2026-12-14T05:39:02.092900Z  INFO 🧠 [Native-Llama] llama.cpp detected native thinking start tag: "<think>"
+2026-12-14T05:39:02.092930Z  INFO 🧠 [Native-Llama] llama.cpp detected native thinking end tag: "</think>"
+2026-12-14T05:39:02.092935Z  INFO 🎯 [Native-Llama] Hardware Handshake: Context Window strictly locked to: 16384 tokens
+2026-12-14T05:39:02.092941Z  INFO 🧠 [Native-Llama] op_offload = 1
+2026-12-14T05:39:02.092945Z  INFO 🧠 [Native-Llama] KV Cache offloaded to dedicated GPU VRAM (Single Source of Truth).
+2026-12-14T05:39:02.092950Z  INFO 🔍 [Native-Llama] Model Header Truth: is_pure_recurrent=false
+2026-12-14T05:39:02.092955Z  INFO ⚡ [Native-Llama] flash_attn_type=-1 (-1 auto, 0 off, 1 on), threads 4/4
+2026-12-14T05:39:02.092972Z  INFO 🔮 [MTP] MTP asked for, but this model has no multi-token-prediction layers: decoding without it
+2026-12-14T05:39:02.173911Z  INFO 🔍 [EngineHost] VRAM planned 3.09 GB, taken 3.11 GB | n_ctx planned 16384 created 16384 | n_gpu_layers -1 n_cpu_moe 0
+2026-12-14T05:39:02.174097Z  INFO ✅ [EngineHost] Model successfully loaded into unified process space: /home/<user>/r137/home_l4/models/chat/qwen3-1.7b-gguf-Q4_K_M/Qwen3-1.7B-Q4_K_M.gguf
+2026-12-14T05:39:02.182198Z  INFO 🧮 [Tokens] Conversation 68 tokens (7 messages) counted in 0.24 ms
+2026-12-14T05:39:02.182359Z  INFO 🪶 [Tools] Small model (1720574976 weights, under 2000000000): only the client's tools, bound tools and tool search; left out: ["remember", "forget"] (context_policy small_model_tools: "full" keeps them)
+2026-12-14T05:39:02.182429Z  INFO ⏱️ [Preflight] 709 ms total | model load 701 ms | registry + template + tags 7 ms | skills + tools 0 ms | rest 0 ms
+2026-12-14T05:39:02.189501Z  INFO 📝 [NativeTemplate] llama.cpp native common template rendered prompt (518 bytes) in 0 ms
+2026-12-14T05:39:02.197019Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+2026-12-14T05:39:02.197034Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-14T05:39:02.222291Z  INFO 🛑 [NativeStream] EOG reached for token=151645. Gracefully terminating generation.
+2026-12-14T05:39:02.222327Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-14T05:39:02.222336Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 110 tokens in 16 ms (6952.34 t/s) | generation 2 tokens in 14 ms (144.35 t/s)
+2026-12-14T05:39:02.222342Z  INFO 🧠 [Context] prompt 110 tokens (0 from the cache) | context 112 of 16384 | stop eos
+2026-12-14T05:39:02.226376Z  INFO 🗺️ [Memory] Chat map of s_20261214_053854_rajf built: 8 cards in 0 ms
+2026-12-14T05:39:02.259210Z  INFO 💾 [SessionKv] Saved the KV of session s_20261214_053854_rajf (12.3 MB) in 32 ms
+2026-12-14T05:39:02.262409Z  INFO 🤖 [API] Model override requested. Resolved 'qwen3-1.7b-gguf-Q4_K_M' to "/home/<user>/r137/home_l4/models/chat/qwen3-1.7b-gguf-Q4_K_M/Qwen3-1.7B-Q4_K_M.gguf"
+2026-12-14T05:39:02.263291Z  INFO 🧮 [Tokens] Conversation 5 tokens (1 messages) counted in 0.04 ms
+2026-12-14T05:39:02.263422Z  INFO 🪶 [Tools] Small model (1720574976 weights, under 2000000000): only the client's tools, bound tools and tool search; left out: [] (context_policy small_model_tools: "full" keeps them)
+2026-12-14T05:39:02.263475Z  INFO ⏱️ [Preflight] 1 ms total | model load 0 ms | registry + template + tags 0 ms | skills + tools 0 ms | rest 0 ms
+2026-12-14T05:39:02.264080Z  INFO 📝 [NativeTemplate] llama.cpp native common template rendered prompt (79 bytes) in 0 ms
+2026-12-14T05:39:02.269182Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+2026-12-14T05:39:02.269198Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-14T05:39:02.293928Z  INFO 🛑 [NativeStream] EOG reached for token=151645. Gracefully terminating generation.
+2026-12-14T05:39:02.293970Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-14T05:39:02.293992Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 14 tokens in 8 ms (1659.95 t/s) | generation 3 tokens in 18 ms (162.88 t/s)
+2026-12-14T05:39:02.293997Z  INFO 🧠 [Context] prompt 17 tokens (3 from the cache) | context 20 of 16384 | stop eos
+2026-12-14T05:39:02.297071Z  INFO 🤖 [API] Model override requested. Resolved 'qwen3-1.7b-gguf-Q4_K_M' to "/home/<user>/r137/home_l4/models/chat/qwen3-1.7b-gguf-Q4_K_M/Qwen3-1.7B-Q4_K_M.gguf"
+2026-12-14T05:39:02.297945Z  INFO 🧮 [Tokens] Conversation 5 tokens (1 messages) counted in 0.03 ms
+2026-12-14T05:39:02.298066Z  INFO 🪶 [Tools] Small model (1720574976 weights, under 2000000000): only the client's tools, bound tools and tool search; left out: [] (context_policy small_model_tools: "full" keeps them)
+2026-12-14T05:39:02.298116Z  INFO ⏱️ [Preflight] 1 ms total | model load 0 ms | registry + template + tags 0 ms | skills + tools 0 ms | rest 0 ms
+2026-12-14T05:39:02.298711Z  INFO 📝 [NativeTemplate] llama.cpp native common template rendered prompt (79 bytes) in 0 ms
+2026-12-14T05:39:02.303384Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+2026-12-14T05:39:02.303398Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-14T05:39:02.327715Z  INFO 🛑 [NativeStream] EOG reached for token=151645. Gracefully terminating generation.
+2026-12-14T05:39:02.327761Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-14T05:39:02.327769Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 12 tokens in 8 ms (1456.13 t/s) | generation 3 tokens in 18 ms (165.69 t/s)
+2026-12-14T05:39:02.327775Z  INFO 🧠 [Context] prompt 17 tokens (5 from the cache) | context 20 of 16384 | stop eos
+2026-12-14T05:39:02.330351Z  INFO 🤖 [API] Model override requested. Resolved 'qwen3-1.7b-gguf-Q4_K_M' to "/home/<user>/r137/home_l4/models/chat/qwen3-1.7b-gguf-Q4_K_M/Qwen3-1.7B-Q4_K_M.gguf"
+2026-12-14T05:39:02.331177Z  INFO 🧮 [Tokens] Conversation 5 tokens (1 messages) counted in 0.03 ms
+2026-12-14T05:39:02.331305Z  INFO 🪶 [Tools] Small model (1720574976 weights, under 2000000000): only the client's tools, bound tools and tool search; left out: [] (context_policy small_model_tools: "full" keeps them)
+2026-12-14T05:39:02.331353Z  INFO ⏱️ [Preflight] 1 ms total | model load 0 ms | registry + template + tags 0 ms | skills + tools 0 ms | rest 0 ms
+2026-12-14T05:39:02.331927Z  INFO 📝 [NativeTemplate] llama.cpp native common template rendered prompt (79 bytes) in 0 ms
+2026-12-14T05:39:02.336639Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+2026-12-14T05:39:02.336654Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-14T05:39:02.361150Z  INFO 🛑 [NativeStream] EOG reached for token=151645. Gracefully terminating generation.
+2026-12-14T05:39:02.361191Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-14T05:39:02.361200Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 12 tokens in 8 ms (1451.91 t/s) | generation 3 tokens in 18 ms (165.55 t/s)
+2026-12-14T05:39:02.361206Z  INFO 🧠 [Context] prompt 17 tokens (5 from the cache) | context 20 of 16384 | stop eos
+2026-12-14T05:39:02.363966Z  INFO 🤖 [API] Model override requested. Resolved 'qwen3-1.7b-gguf-Q4_K_M' to "/home/<user>/r137/home_l4/models/chat/qwen3-1.7b-gguf-Q4_K_M/Qwen3-1.7B-Q4_K_M.gguf"
+2026-12-14T05:39:02.364804Z  INFO 🧮 [Tokens] Conversation 5 tokens (1 messages) counted in 0.03 ms
+2026-12-14T05:39:02.364989Z  INFO 🪶 [Tools] Small model (1720574976 weights, under 2000000000): only the client's tools, bound tools and tool search; left out: [] (context_policy small_model_tools: "full" keeps them)
+2026-12-14T05:39:02.365046Z  INFO ⏱️ [Preflight] 1 ms total | model load 0 ms | registry + template + tags 0 ms | skills + tools 0 ms | rest 0 ms
+2026-12-14T05:39:02.365624Z  INFO 📝 [NativeTemplate] llama.cpp native common template rendered prompt (79 bytes) in 0 ms
+2026-12-14T05:39:02.370294Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+2026-12-14T05:39:02.370308Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-14T05:39:02.394367Z  INFO 🛑 [NativeStream] EOG reached for token=151645. Gracefully terminating generation.
+2026-12-14T05:39:02.394401Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-14T05:39:02.394409Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 12 tokens in 8 ms (1458.26 t/s) | generation 3 tokens in 18 ms (167.23 t/s)
+2026-12-14T05:39:02.394414Z  INFO 🧠 [Context] prompt 17 tokens (5 from the cache) | context 20 of 16384 | stop eos
+2026-12-14T05:39:02.398274Z  INFO 🤖 [API] Model override requested. Resolved 'qwen3-1.7b-gguf-Q4_K_M' to "/home/<user>/r137/home_l4/models/chat/qwen3-1.7b-gguf-Q4_K_M/Qwen3-1.7B-Q4_K_M.gguf"
+2026-12-14T05:39:02.399145Z  INFO 🧮 [Tokens] Conversation 13 tokens (1 messages) counted in 0.06 ms
+2026-12-14T05:39:02.399271Z  INFO 🪶 [Tools] Small model (1720574976 weights, under 2000000000): only the client's tools, bound tools and tool search; left out: [] (context_policy small_model_tools: "full" keeps them)
+2026-12-14T05:39:02.399322Z  INFO ⏱️ [Preflight] 1 ms total | model load 0 ms | registry + template + tags 0 ms | skills + tools 0 ms | rest 0 ms
+2026-12-14T05:39:02.399917Z  INFO 📝 [NativeTemplate] llama.cpp native common template rendered prompt (107 bytes) in 0 ms
+2026-12-14T05:39:02.404557Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+2026-12-14T05:39:02.404572Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-14T05:39:02.409540Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 22 tokens in 8 ms (2615.00 t/s) | generation 1 tokens in 0 ms (0.00 t/s)
+2026-12-14T05:39:02.409548Z  INFO 🧠 [Context] prompt 25 tokens (3 from the cache) | context 25 of 16384 | stop cancel
+2026-12-14T05:39:02.735443Z  INFO 💾 [SessionKv] Restored the KV of session s_20261214_053845_aa2a from disk (39 text tokens)
+2026-12-14T05:39:02.736211Z  INFO 📝 [NativeTemplate] llama.cpp native common template rendered prompt (562 bytes) in 0 ms
+2026-12-14T05:39:02.752562Z  INFO 📐 [NativeStream] Answer constrained by a GBNF grammar
+2026-12-14T05:39:02.752572Z  INFO 🧰 [NativeTools] Format peg-native | grammar on (lazy false, 0 triggers)
+2026-12-14T05:39:02.752594Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-14T05:39:03.157395Z  INFO 🛑 [NativeStream] EOG reached for token=151645. Gracefully terminating generation.
+2026-12-14T05:39:03.157444Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-14T05:39:03.157453Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 128 tokens in 21 ms (6024.95 t/s) | generation 69 tokens in 369 ms (187.07 t/s)
+2026-12-14T05:39:03.157459Z  INFO 🧠 [Context] prompt 139 tokens (11 from the cache) | context 208 of 16384 | stop eos
+2026-12-14T05:39:03.157627Z  INFO 🗂️ [Indexer] Chat s_20261214_053845_aa2a turn 1: Some(String("What that exchange was about")) in 425 ms (cache 11 of 139 prompt tokens)
+2026-12-14T05:39:03.401438Z  INFO 🤖 [API] Model override requested. Resolved 'qwen3-1.7b-gguf-Q4_K_M' to "/home/<user>/r137/home_l4/models/chat/qwen3-1.7b-gguf-Q4_K_M/Qwen3-1.7B-Q4_K_M.gguf"
+2026-12-14T05:39:03.402359Z  INFO 🧮 [Tokens] Conversation 6 tokens (1 messages) counted in 0.06 ms
+2026-12-14T05:39:03.402488Z  INFO 🪶 [Tools] Small model (1720574976 weights, under 2000000000): only the client's tools, bound tools and tool search; left out: [] (context_policy small_model_tools: "full" keeps them)
+2026-12-14T05:39:03.402547Z  INFO ⏱️ [Preflight] 1 ms total | model load 0 ms | registry + template + tags 0 ms | skills + tools 0 ms | rest 0 ms
+2026-12-14T05:39:03.403179Z  INFO 📝 [NativeTemplate] llama.cpp native common template rendered prompt (86 bytes) in 0 ms
+2026-12-14T05:39:03.408165Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+2026-12-14T05:39:03.408181Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-14T05:39:03.438208Z  INFO 🛑 [NativeStream] EOG reached for token=151645. Gracefully terminating generation.
+2026-12-14T05:39:03.438248Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-14T05:39:03.438257Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 15 tokens in 9 ms (1757.47 t/s) | generation 4 tokens in 23 ms (171.97 t/s)
+2026-12-14T05:39:03.438263Z  INFO 🧠 [Context] prompt 18 tokens (3 from the cache) | context 22 of 16384 | stop eos
+2026-12-14T05:39:03.462164Z  INFO 💾 [SessionKv] Restored the KV of session s_20261214_053845_acqq from disk (55 text tokens)
+2026-12-14T05:39:03.462952Z  INFO 📝 [NativeTemplate] llama.cpp native common template rendered prompt (682 bytes) in 0 ms
