@@ -45,7 +45,9 @@ fn record_org<'a>(
     headers: &'a std::collections::BTreeMap<String, String>, session: &str, fallback: &'a str, ambiguous: bool,
 ) -> Result<&'a str> {
     anyhow::ensure!(!ambiguous, "Native automation files share one location across organisations: {session}");
-    Ok(headers.get(session).map_or(fallback, String::as_str))
+    let owner = headers.get(session).map_or(fallback, String::as_str);
+    anyhow::ensure!(owner == fallback, "Native automation session belongs to another organisation: {session}");
+    Ok(owner)
 }
 
 fn local_folders(projects: &[CopyProject]) -> Result<Vec<std::path::PathBuf>> {
@@ -126,26 +128,43 @@ pub fn restore(kind: &str, projects: &[CopyProject], rows: &[Row]) -> Result<boo
         let id = crate::records::record_project_id(&store.scope_text())?;
         anyhow::ensure!(stores.insert(id, store).is_none(), "Duplicate automation workspace");
     }
+    // Validate the entire kind before replacing any file. A later foreign row
+    // must not leave earlier rows installed after a rejected restore.
+    let native = config::named_store(config::FILES)?;
+    let mut pending = Vec::with_capacity(rows.len());
     let mut seen = BTreeSet::new();
     for (key, org, body) in rows {
         let (id, suffix) = key.split_once('/').context("Missing automation project")?;
         let (scope, file) = suffix.split_once('/').context("Missing automation owner")?;
         anyhow::ensure!(scope == owner && org == &owner, "Invalid automation owner");
         let store = stores.get(id).context("Unknown automation project")?;
-        if kind == "automation" {
+        let name = if kind == "automation" {
             let (_, name) = Format::of_file(file).context("Invalid automation file")?;
             anyhow::ensure!(valid_name(name) && !file.contains(['/', '\\', ':']) && seen.insert((id, name)), "Invalid or duplicate automation");
             let existing = definitions(&store.project)?;
             anyhow::ensure!(!existing.iter().any(|(n, f, _)| n == name && f != file), "Conflicting native automation format");
-            restore_file(&store.project, &store.dir().join(file), body)?;
+            pending.push((store.project.clone(), store.dir().join(file), body));
+            name
         } else {
             let (name, state) = file.split_once('/').context("Missing automation state file")?;
             anyhow::ensure!(valid_name(name) && STATE_FILES.contains(&state), "Invalid automation state path");
             let _: serde_json::Map<String, serde_json::Value> = serde_json::from_str(body)?;
-            let root = SessionRuns.root();
-            fs::create_dir_all(&root)?;
-            restore_file(&root, &SessionRuns.state_dir(&store.scope_text(), name).join(state), body)?;
+            anyhow::ensure!(seen.insert((id, file)), "Duplicate automation state");
+            pending.push((SessionRuns.root(), SessionRuns.state_dir(&store.scope_text(), name).join(state), body));
+            name
+        };
+        let session = automation_session(&store.scope_text(), name);
+        if let Some(header) = native.header(&session)? {
+            anyhow::ensure!(directory::org_of(&header) == owner, "Native automation session belongs to another organisation: {session}");
         }
+    }
+    for (root, path, body) in pending {
+        if kind == "automation_run" { fs::create_dir_all(&root)?; }
+        restore_file(&root, &path, body)?;
     }
     Ok(true)
 }
+
+#[cfg(test)]
+#[path = "test_copy_owner.rs"]
+mod tests;

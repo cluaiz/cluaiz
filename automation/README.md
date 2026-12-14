@@ -49,6 +49,14 @@ the project id so another organisation cannot overwrite or delete hidden rows.
 This hook does not create another Backend or queue. Native-file owners remain
 responsible for their file writes.
 
+Native copies share one location per project and automation name. Export rejects
+a session owned by another organisation. Multiple memberships make native
+ownership ambiguous, so the copy stops. Restore checks the keys, owners and
+state JSON for one record kind before writing any file of that kind. A later
+filesystem error can still leave earlier writes in place. Correct the error
+and repeat the copy. Run `cargo test -p cluaiz-automation-host` to check that
+a foreign second row leaves the first definition and settings unchanged.
+
 Automation definitions and settings now read that primary before their native
 copies. File saves, format replacement, delete and settings changes hold one
 process-local operation lock. Definitions retain their JSON/YAML text, including

@@ -387,6 +387,43 @@ let mut record: RunRecord = serde_json::from_value(json!({"run_id":"run_shared",
             assert_eq!(kept.key(), record.key());
             check_step_replay(&kept)?;
 
+            // Neither a valid first definition nor its settings may be replaced
+            // when a later row in the same restore belongs to another organisation.
+            let local = cluaiz_agents::workspace::record_copy::projects(None)?;
+            let project_id = &found.project.id;
+            for (kind, suffix, replacement) in [
+                ("automation", "news.json", "{}"),
+                ("automation_run", "news/settings.json", r#"{"enabled":false}"#),
+            ] {
+                let rows = [
+                    (format!("{project_id}/org_u_owner/{suffix}"), "org_u_owner".into(), replacement.into()),
+                    (format!("{project_id}/org_other/{suffix}"), "org_other".into(), replacement.into()),
+                ];
+                let error = crate::record_copy::restore(kind, &local, &rows).expect_err("foreign owner");
+                assert!(error.to_string().contains("Invalid automation owner"));
+                assert_eq!(std::fs::read_to_string(renamed.work_dir.join(".agents/automations/news.json"))?, changed);
+                assert_eq!(store.settings("news")?["enabled"], true);
+            }
+
+            let native = config::named_store(config::FILES)?;
+            let session = crate::runs::automation_session(&store.scope_text(), "news");
+            let before = native.header(&session)?.context("native automation header")?;
+            native.set_header(&session, cluaiz_agents::memory::HeaderChange {
+                org_id: Some(Some("org_other".into())), ..Default::default()
+            })?;
+            for (kind, suffix, replacement) in [
+                ("automation", "news.json", "{}"),
+                ("automation_run", "news/settings.json", r#"{"enabled":false}"#),
+            ] {
+                let rows = [(format!("{project_id}/org_u_owner/{suffix}"), "org_u_owner".into(), replacement.into())];
+                let error = crate::record_copy::restore(kind, &local, &rows).expect_err("foreign native session");
+                assert!(error.to_string().contains("belongs to another organisation"));
+                assert_eq!(std::fs::read_to_string(renamed.work_dir.join(".agents/automations/news.json"))?, changed);
+                assert_eq!(store.settings("news")?["enabled"], true);
+            }
+            native.set_header(&session, cluaiz_agents::memory::HeaderChange {
+                org_id: Some(before.org_id), ..Default::default()
+            })?;
             let unregistered = root.join("old-workspace");
             std::fs::create_dir_all(&unregistered)?;
             let old_store = Store::new(store.paths.clone(), &unregistered)?;
