@@ -75,7 +75,7 @@ what you build.
 | **A coding agent** | `cluaiz agent` reads, searches and edits files and runs commands in a folder, asking before each change | [Agent](docs/cmd/agent.md) |
 | **Tools** | Skills, plugins and MCP servers from the [cluaiz-tools](https://github.com/cluaiz/cluaiz-tools) registry, with permission levels, approvals and an audit log | [Tools](docs/engine/tools.md) |
 | **Memory and projects** | Project rules, notes kept between conversations that become memory only when you confirm them, and a view of what reached the model | [Chat memory](docs/api/inference/chat_completions.md) |
-| **Workflows** | Reusable flows the engine runs (schedules and triggers are in progress) | [Automation](docs/automation/README.md) |
+| **Workflows** | Reusable flows the Engine runs by hand or on schedule, file and webhook triggers | [Automation](docs/automation/README.md) |
 
 Every feature with its status and the test run that checked it: [features](docs/reference/features.md).
 
@@ -132,7 +132,7 @@ curl http://127.0.0.1:8000/v1/chat/completions \
   -d '{"model": "<model id from cluaiz list>", "messages": [{"role": "user", "content": "Hello"}]}'
 ```
 
-`cluaiz list` shows the installed model IDs, `cluaiz token show` the API token, and `cluaiz --help` every command.
+`cluaiz list` shows installed model IDs. `cluaiz token session` prints the owner token used above. `cluaiz --help` lists commands.
 The full walk-through: [quick start](docs/get-started/quickstart.md).
 
 ## Speed
