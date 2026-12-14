@@ -540,3 +540,21 @@ Use a separate CLUAIZ_HOME per suite, CLUAIZ_PORT=8011, CARGO_BUILD_JOBS=1 and R
 ### Cloud checks to carry forward
 
 Run [134](../cloud/runs/2026-12-12-run134-engine-cloud/) test_summary.txt reports exit 0 for agents, API, runtime and automation host. Run [135](../cloud/runs/2026-12-13-run135-db-granite-journeys/) reports four agents failures. Its filtered database retry passed 107 tests with one ignored. Its terminal timeout retry failed, as did both real sandbox tests. Recheck these on Linux with the required isolation available. Run [136](../cloud/runs/2026-12-13-run136-gaps-and-gpu/) built on L4 but model lookup blocked Granite and MTP. See [tool coverage](tools-and-agents.md#cloud-tool-coverage).
+
+### Run 138 coverage for the next candidate
+
+The 31 ignored tests below did not run in these five package totals. The line numbers refer to [Run 138 logs](../cloud/runs/2026-12-14-run138-windows-storage/). Match tests by name when comparing a later run.
+
+| Package and log | Count | What to supply or check |
+|---|---:|---|
+| Agents, agents-host.log lines 51, 78 and 191 | 3 | Command concurrency, growing turn history and a million events. Allow enough time for scale tests. |
+| Agents, lines 327 and 334-335 | 3 | Real MCP server, Git and an active OS sandbox. Run 135 failed both sandbox tests because no backend was available. Check the backend before repeating. |
+| API, cluaiz-api-host.log line 131 | 1 | Explicit temporary home for session token persistence. Keep the token out of output. |
+| API, lines 276-279, 356, 364-365, 380, 387-388, 445 and 452 | 12 | Final executable and selected real models for planning, attachments, embeddings, ingestion, audio, speech and video. |
+| API, lines 405 and 436 | 2 | A model with multi-token prediction for stream usage and a reasoning model for interruption and follow-up. |
+| ONNX, onnx-engine-host.log lines 39-42, 52, 68, 76 and 108 | 8 | Speech fixtures, pronunciation, token counts, diagnostic readings and real synthesis. |
+| ONNX, lines 85 and 107 | 2 | CUDA provider provisioning and a real image graph with its processor. |
+
+The [Run 134 context check](../cloud/runs/2026-12-12-run134-engine-cloud/results/named_context.log) covered two finished jobs. To test overlapping streams, send concurrent requests of different lengths and check each final context against its own output. Include cancellation and a follow-up. Run 138 checked the remaining explicit provider limit in a request body. Live provider usage with and without reported counts is a separate check.
+
+Run 135 passed the SQL conformance, two-writer and embedding tests in [the filtered rerun](../cloud/runs/2026-12-13-run135-db-granite-journeys/results/test_memory_dbs.log). The [terminal retry](../cloud/runs/2026-12-13-run135-db-granite-journeys/results/test_terminal_timeout.log) still failed. Retain both outcomes until a full Linux run checks them together.

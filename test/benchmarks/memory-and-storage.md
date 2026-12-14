@@ -1080,3 +1080,11 @@ Each of four operations copied 13 records across 12 populated kinds. Each return
 Reverse copies in [134](../cloud/runs/2026-12-12-run134-engine-cloud/) (clean SQLite fixture), [135](../cloud/runs/2026-12-13-run135-db-granite-journeys/) (PostgreSQL and MySQL) and [136](../cloud/runs/2026-12-13-run136-gaps-and-gpu/) (MongoDB) omitted project_memory, automation and automation_run. This explains the nonzero count check for each kind. Run 134 also recorded -32005 in results/live_e2e_results.json. The earlier [131](../cloud/runs/2026-12-10-run131-storage-copy-records/) note probe left four kinds out, including prompt.
 
 From the Windows repo root run cargo build -p cmd and then python -B test/cloud/runs/2026-12-14-run138-windows-storage/live.py. The script creates a temporary home on loopback port 8011. Keep 8011 free. See [Windows build details](release-and-platforms.md#run-138).
+
+### Reproduce the organisation boundary
+
+Use a fresh isolated home on port 8011. Start with the single-organisation fixture from Run 138. In a separate home, call orgs.create with a second organisation after users.me. Keep the personal organisation active. Create a project, save and disable an automation, then copy files to a fresh SQLite store. Capture the task result and storage.session_config before and after a separate switch attempt. Record any partial destination writes. Repeat the reverse direction from a populated database with two memberships and inspect the destination files.
+
+The native definition path uses the project and name (automation/core/src/store.rs). The state directory uses the automation session ID built from those same inputs (automation/host/src/runs.rs). The database key also contains the organisation (automation/host/src/records.rs). Export rejects multiple memberships before using the session header to choose an owner. Restore rejects them for nonempty automation rows. A header alone cannot prove ownership of a shared file.
+
+Report a refused transfer separately from a successful round trip. Verify the original primary remains active after a refusal. A future ownership change must also test identical names in two organisations, independent edits and deletion, restart and preservation of both sets of state.
