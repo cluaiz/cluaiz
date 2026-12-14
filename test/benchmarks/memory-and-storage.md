@@ -1109,3 +1109,9 @@ The first replica fixture omitted message IDs. The corrected fixture returned si
 In p2_fixups.json the embedding write reported changed and the retraction reported removed. Search returned an empty list. Test retrieval with a known indexed reference before counting that case as passed.
 
 Evidence in the [Run 137 inventory](release-and-platforms.md#run-137-vm): results/p1_summary.json, the four p1 backend files, p1_multiorg.json, p1_replica_concurrency.json, p1_rep2_concurrency.json and p2_fixups.json.
+
+## Run 139 (2026-12-14): workspace selection and replica recovery
+
+In [Run 139](../cloud/runs/2026-12-14-run139-recheck-three-fixes/) results/cpu_recheck.json SQLite, MySQL and MongoDB each reported both switches true. After workspace selection one automation was visible in database mode and its run succeeded. Files mode showed one automation and two runs after restart. PostgreSQL workspace selection was covered separately in Run 137.
+
+The corrected PostgreSQL recovery check found six events with six distinct IDs and two note IDs. The duplicate queries returned no rows. The expected embedding reference was retrieved before retraction. The shared automation fixture still returned -32005 with two organisations. Do not treat that refusal as a completed transfer. See scripts/cpu_recheck.py and the replica_outbox, embedding_retrieval and multiorg_copy results.

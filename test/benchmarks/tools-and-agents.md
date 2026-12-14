@@ -565,3 +565,7 @@ Qwen3 1.7B Q4_K_M at temperature zero returned 722 reasoning tokens with thinkin
 In one session the 2B and 35B replies contained PINEAPPLE. Returning to 1.7B yielded OK without repeating the word. In the separate LANTERN recall check, the three smaller models matched, while the 35B reply did not. The compaction flag stayed false. These samples cannot establish model rankings or sustained throughput.
 
 See [Run 137 inventory](release-and-platforms.md#run-137-vm), results_l4/phase3_l4.json and scripts/phase3_l4.py.
+
+## Run 139 (2026-12-14): switch back and overlapping requests
+
+On L4, Qwen3 1.7B Q8_0 recalled the exact test word after a turn with Llama 3.2 3B Instruct Q4_K_M. Temperature was zero. The overlapping requests reported 14 and 60 prompt tokens in usage, with one context report each. This is a different model pair and a different metric from the earlier plan.used_tokens observations. It does not establish isolation under sustained load. See [Run 139](../cloud/runs/2026-12-14-run139-recheck-three-fixes/) scripts/l4_recheck.py and results_l4/l4_recheck.json.

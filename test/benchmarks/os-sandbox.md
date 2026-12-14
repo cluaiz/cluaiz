@@ -218,3 +218,7 @@ Logs, raw results and scripts: [`test/cloud/runs/2026-11-20-run27-windows-os-san
 | 41 | [`2026-11-22-run41-os-sandbox-github-ci`](../cloud/runs/2026-11-22-run41-os-sandbox-github-ci/) |
 | 28 | [`2026-11-21-run28-linux-os-sandbox`](../cloud/runs/2026-11-21-run28-linux-os-sandbox/) |
 | 27 | [`2026-11-20-run27-windows-os-sandbox`](../cloud/runs/2026-11-20-run27-windows-os-sandbox/) |
+
+## Run 139 (2026-12-14): Linux confinement and timeout
+
+In [Run 139](../cloud/runs/2026-12-14-run139-recheck-three-fixes/) the bubblewrap probe returned exit 1 while setting up the UID map. The real_confinement and git_hooks_are_read_only tests failed before they could establish policy enforcement. Repeat on a test host where the unchanged namespace probe succeeds. The separate process-group timeout test passed. That check runs in the host PID namespace and does not verify sandbox isolation. See results/bwrap_probe.txt, test_os_sandbox.log and test_timeout_child.log.

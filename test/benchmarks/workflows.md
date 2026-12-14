@@ -112,3 +112,7 @@ The lifecycle fixture recorded false for disable_ok and enable_ok. The probe rea
 Separately, after a project rename during a wait, rerun_from returned step_not_found for s1. The original run succeeded. The session writer logged dropped id and kind fields on step_started and step_finished. The journal reads those fields to locate the replay boundary. The rename alone does not explain the missing step. Check a new run with and without a rename, then rerun from both the first and the waiting step.
 
 See [Run 137 inventory](release-and-platforms.md#run-137-vm), results/p1_auto_diag.json, p2_fixups.json and p2_fix_1.log.
+
+## Run 139 (2026-12-14): step replay across a rename
+
+In [Run 139](../cloud/runs/2026-12-14-run139-recheck-three-fixes/) results/cpu_recheck.json both reruns succeeded with and without a mid-run project rename. The saved note counts before replay, after replay from wait_step and after replay from s1 were 1, 1, 2 without rename and 3, 3, 4 with rename. Resuming at the wait did not repeat the earlier note write. The enable and disable replies agreed with a subsequent read in both states. Use scripts/cpu_recheck.py with fresh run IDs. An older event that lost its step ID cannot establish this result.

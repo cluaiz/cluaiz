@@ -563,7 +563,7 @@ Run 135 passed the SQL conformance, two-writer and embedding tests in [the filte
 
 ## Run 137 (2026-12-14): VM regression at ac347dea
 
-Local evidence directory: test/cloud/runs/2026-12-14-run137-beta-parity-regression/. The tester owns the raw archive. Reuse the scripts in that directory with separate homes and port 8011. Do not include credentials in an archive.
+[Run 137 evidence](../cloud/runs/2026-12-14-run137-beta-parity-regression/) is tracked at effec59e. Reuse the scripts in that directory with separate homes and port 8011. Do not include credentials in an archive.
 
 | Executable | SHA-256 |
 |---|---|
@@ -575,3 +575,18 @@ In results/test_summary.txt core, API, automation host, CEP docs and ONNX return
 On L4, results_l4/test_cluaiz_runtime.log reports 25 passed and zero failed. The separate ignored ONNX library run reported two passed and seven failed in test_onnx_ignored.log. Six speech fixtures lacked environment inputs. The CUDA test could not load libonnxruntime_providers_shared.so beside its nested test executable. Model inference on L4 is separate from that CUDA provider check.
 
 Related checks: [storage](memory-and-storage.md#run-137-2026-12-14-four-database-round-trips), [automation](workflows.md#run-137-automation-replay) and [tool calls](tools-and-agents.md#run-137-2026-12-14-l4-controls).
+
+## Run 139 (2026-12-14): targeted CPU and L4 recheck
+
+[Run 139](../cloud/runs/2026-12-14-run139-recheck-three-fixes/) used ac347dea and the three changes now in b8cc9a58, 94797a21 and 2dc9c91a. Both patch_verify.txt files identify patch SHA-256 68724db34f75cbf47c7143b79b288774064e400de0fd1b4735f02f4cbfcd4cbf and llama.cpp 066fed9d. These were isolated port 8011 tests. They did not exercise the generated fallback clone or the separate pending runtime edits.
+
+| Machine | Binary SHA-256 | Evidence |
+|---|---|---|
+| CPU VM | 84c8a59a73a56e1cd39682041861dc432c30a8c33949026bdcb7f8bfad1e0f12 | results/exit_codes.txt and test_agents_full_with_dbs.log |
+| NVIDIA L4 | 0f162c9decb83d3ff3735979be3507d261b98d56b674fae89c23d6732d1c0692 | results_l4/exit_codes.txt and test_onnx_cuda_ep.log |
+
+The first agents library test reported two failures in SQL concurrency and live embeddings. With databases configured, 295 library and 11 integration tests passed with six ignored across suites. The Linux argument and child timeout checks each passed. The automation host passed three tests.
+
+The nested CUDA layout test passed on both machines. The strict ONNX CUDA forward pass on L4 passed in 112.37 seconds. Speech fixtures were absent. The two OS sandbox checks failed. See results/bwrap_probe.txt and results_l4/speech_fixtures_check.txt.
+
+The scripts directory contains cpu_run139.sh, cpu_agents_full_dbs.sh and l4_run139.sh. Supply isolated test stores, the recorded model files and a fresh home per case. Review the target paths and replace sanitized placeholders before rerunning. Preserve the individual suite exit codes.
