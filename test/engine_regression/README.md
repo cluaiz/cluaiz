@@ -43,6 +43,16 @@ python test/engine_regression/run.py --api http://127.0.0.1:8011 \
 Exit code 0 when every check passed, 1 otherwise. Options: `--only`, `--skip`, `--runs` (the first run
 is the cold one), `--max-tokens` (64), `--allow-big`, `--min-ratio`.
 
+## Granite tool history
+
+With the isolated Engine running on port 8011, run `python -I test/engine_regression/granite_tool_history_probe.py`.
+Use `--first` to select the seed model. The probe compares the recorded tool turn with
+OpenAI client-supplied history and a control that omits the call and result. It records prompt
+fingerprints, retained facts and tool results, and answers. Missing tool steps or prompt reports
+make the run incomplete. Exit zero means the probe collected evidence. Check
+each answer_contains_pune value separately. A missing city is a recall failure even when
+the script exits zero. Confirm both model IDs are installed before starting.
+
 ## Results
 
 [`RESULTS.md`](../benchmarks/README.md): the dev laptop, 2026-10-12. Cloud regression runs use the same script
