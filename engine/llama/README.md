@@ -19,6 +19,12 @@ llama.cpp ([Windows](#cpu-backends-on-windows-clang-and-llvm-openmp-as-upstream-
 
 The native fork backports [upstream EmbeddingGemma-2 support](https://github.com/ggml-org/llama.cpp/pull/30054). The existing text embedding owner queries its projected output width (768 for the installed Q8_0 test package); it does not substitute the 512-wide hidden state. This does not expose GGUF image/audio embeddings through the API. `llama-revision.txt` pins generated fallback clones to the reviewed fork revision; a dirty fallback clone is preserved and refused rather than overwritten. An explicit local native checkout remains the development source.
 
+When updating the submodule, set llama-revision.txt to the same full commit in the same
+change. The Rust tests workflow compares the pin with the Git tree before building, even
+without a populated submodule. To check locally, compare git rev-parse HEAD:engine/llama/llama.cpp
+with the file after committing. A matching hash still needs to be fetchable from the fork.
+Run 139 used the submodule at 066fed9d. The earlier fallback file named a2d0fbed.
+
 ## Architecture
 
 ```mermaid

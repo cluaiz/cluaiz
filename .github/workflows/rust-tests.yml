@@ -19,6 +19,14 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+      - name: Check the llama.cpp fallback revision against the submodule
+        run: |
+          expected=$(git rev-parse HEAD:engine/llama/llama.cpp)
+          actual=$(cat engine/llama/llama-revision.txt)
+          if [ "$actual" != "$expected" ]; then
+            echo "Expected engine/llama/llama-revision.txt to contain $expected"
+            exit 1
+          fi
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - name: Crates without llama.cpp
