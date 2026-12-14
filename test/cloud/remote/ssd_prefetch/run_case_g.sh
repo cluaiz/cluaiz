@@ -280,6 +280,8 @@ for round in $(seq 1 "$ROUNDS"); do
       L-serve-mc) run "$tag" l_serve "${MC[@]}" ;;
       C-serve) run "$tag" c_serve CLUAIZ_EXPERT_PREFETCH=off -- ;;
       C-pf-serve) run "$tag" c_serve CLUAIZ_EXPERT_PREFETCH=on -- ;;
+      # Run 111: serve with the MoE cache and the expert prefetch both off (does a slowdown come from them?)
+      C-off-serve) run "$tag" c_serve CLUAIZ_MOE_CACHE=off CLUAIZ_EXPERT_PREFETCH=off -- ;;
       # Run 89: no CLUAIZ_EXPERT_PREFETCH, the default a user gets
       C-auto-serve) run "$tag" c_serve -- ;;
       B-serve) run "$tag" b_serve ${BMOE_ARGS:---auto} ;;
