@@ -1,0 +1,88 @@
+-- Selecting Windows SDK version 10.0.26100.0 to target Windows 10.0.26300.
+-- The C compiler identification is MSVC 19.44.35224.0
+-- Detecting C compiler ABI info
+-- Detecting C compiler ABI info - done
+-- Check for working C compiler: C:/Program Files (x86)/Microsoft Visual Studio/2022/BuildTools/VC/Tools/MSVC/14.44.35207/bin/Hostx86/x64/cl.exe - skipped
+-- Detecting C compile features
+-- Detecting C compile features - done
+-- Configuring done (5.4s)
+-- Generating done (0.2s)
+-- Build files have been written to: <profile>/my/Cluaiz-workspace/Cluaiz-Technologies/cluaiz/test/cloud/runs/2026-12-12-run133-post-merge-engine/cmake-link-_167s5a0/no-pdb
+Change Dir: '<profile>/my/Cluaiz-workspace/Cluaiz-Technologies/cluaiz/test/cloud/runs/2026-12-12-run133-post-merge-engine/cmake-link-_167s5a0/no-pdb'
+
+Run Build Command(s): "C:/Program Files (x86)/Microsoft Visual Studio/2022/BuildTools/MSBuild/Current/Bin/amd64/MSBuild.exe" ALL_BUILD.vcxproj /p:Configuration=Debug /p:Platform=x64 /p:VisualStudioVersion=17.0 /v:n
+MSBuild version 17.14.40+3e7442088 for .NET Framework
+Build started 12-12-2026 02:20:58 PM.
+
+Project "<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz\test\cloud\runs\2026-12-12-run133-post-merge-engine\cmake-link-_167s5a0\no-pdb\ALL_BUILD.vcxproj" on node 1 (default targets).
+Project "<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz\test\cloud\runs\2026-12-12-run133-post-merge-engine\cmake-link-_167s5a0\no-pdb\ALL_BUILD.vcxproj" (1) is building "<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz\test\cloud\runs\2026-12-12-run133-post-merge-engine\cmake-link-_167s5a0\no-pdb\ZERO_CHECK.vcxproj" (2) on node 1 (default targets).
+PrepareForBuild:
+  Creating directory "x64\Debug\ZERO_CHECK\".
+C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\MSBuild\Microsoft\VC\v170\Microsoft.CppBuild.targets(548,5): warning MSB8029: The Intermediate directory or Output directory cannot reside under the Temporary directory as it could lead to issues with incremental build. [<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz\test\cloud\runs\2026-12-12-run133-post-merge-engine\cmake-link-_167s5a0\no-pdb\ZERO_CHECK.vcxproj]
+  Structured output is enabled. The formatting of compiler diagnostics will reflect the error hierarchy. See https://aka.ms/cpp/structured-output for more details.
+  Creating directory "x64\Debug\ZERO_CHECK\ZERO_CHECK.tlog\".
+InitializeBuildStatus:
+  Creating "x64\Debug\ZERO_CHECK\ZERO_CHECK.tlog\unsuccessfulbuild" because "AlwaysCreate" was specified.
+  Touching "x64\Debug\ZERO_CHECK\ZERO_CHECK.tlog\unsuccessfulbuild".
+CustomBuild:
+  1>Checking Build System
+FinalizeBuildStatus:
+  Deleting file "x64\Debug\ZERO_CHECK\ZERO_CHECK.tlog\unsuccessfulbuild".
+  Touching "x64\Debug\ZERO_CHECK\ZERO_CHECK.tlog\ZERO_CHECK.lastbuildstate".
+Done Building Project "<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz\test\cloud\runs\2026-12-12-run133-post-merge-engine\cmake-link-_167s5a0\no-pdb\ZERO_CHECK.vcxproj" (default targets).
+Project "<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz\test\cloud\runs\2026-12-12-run133-post-merge-engine\cmake-link-_167s5a0\no-pdb\ALL_BUILD.vcxproj" (1) is building "<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz\test\cloud\runs\2026-12-12-run133-post-merge-engine\cmake-link-_167s5a0\no-pdb\probe.vcxproj" (3) on node 1 (default targets).
+C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\MSBuild\Microsoft\VC\v170\Microsoft.CppBuild.targets(548,5): warning MSB8029: The Intermediate directory or Output directory cannot reside under the Temporary directory as it could lead to issues with incremental build. [<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz\test\cloud\runs\2026-12-12-run133-post-merge-engine\cmake-link-_167s5a0\no-pdb\probe.vcxproj]
+  Structured output is enabled. The formatting of compiler diagnostics will reflect the error hierarchy. See https://aka.ms/cpp/structured-output for more details.
+  Creating directory "<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz\test\cloud\runs\2026-12-12-run133-post-merge-engine\cmake-link-_167s5a0\no-pdb\Debug\".
+  Creating directory "probe.dir\Debug\probe.tlog\".
+InitializeBuildStatus:
+  Creating "probe.dir\Debug\probe.tlog\unsuccessfulbuild" because "AlwaysCreate" was specified.
+  Touching "probe.dir\Debug\probe.tlog\unsuccessfulbuild".
+CustomBuild:
+  Building Custom Rule <profile>/my/Cluaiz-workspace/Cluaiz-Technologies/cluaiz/test/cloud/runs/2026-12-12-run133-post-merge-engine/cmake-link-_167s5a0/CMakeLists.txt
+ClCompile:
+  C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\VC\Tools\MSVC\14.44.35207\bin\HostX86\x64\CL.exe /c /Zi /nologo /W1 /WX- /diagnostics:column /Od /Ob0 /D _MBCS /D WIN32 /D _WINDOWS /D "CMAKE_INTDIR=\"Debug\"" /RTC1 /MDd /Fo"probe.dir\Debug\\" /Fd"probe.dir\Debug\vc143.pdb" /external:W1 /TC /errorReport:queue "<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz\test\cloud\runs\2026-12-12-run133-post-merge-engine\cmake-link-_167s5a0\main.c"
+  main.c
+Link:
+  C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\VC\Tools\MSVC\14.44.35207\bin\HostX86\x64\link.exe /OUT:"<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz\test\cloud\runs\2026-12-12-run133-post-merge-engine\cmake-link-_167s5a0\no-pdb\Debug\probe.exe" /INCREMENTAL /ILK:"probe.dir\Debug\probe.ilk" /NOLOGO kernel32.lib user32.lib gdi32.lib winspool.lib shell32.lib ole32.lib oleaut32.lib uuid.lib comdlg32.lib advapi32.lib /MANIFEST /MANIFESTUAC:"level='asInvoker' uiAccess='false'" /manifest:embed /DEBUG /PDB:"<profile>/my/Cluaiz-workspace/Cluaiz-Technologies/cluaiz/test/cloud/runs/2026-12-12-run133-post-merge-engine/cmake-link-_167s5a0/no-pdb/Debug/probe.pdb" /SUBSYSTEM:CONSOLE /TLBID:1 /IMPLIB:"<profile>/my/Cluaiz-workspace/Cluaiz-Technologies/cluaiz/test/cloud/runs/2026-12-12-run133-post-merge-engine/cmake-link-_167s5a0/no-pdb/Debug/probe.lib" /MACHINE:X64  /machine:x64 probe.dir\Debug\main.obj
+  probe.vcxproj -> <profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz\test\cloud\runs\2026-12-12-run133-post-merge-engine\cmake-link-_167s5a0\no-pdb\Debug\probe.exe
+FinalizeBuildStatus:
+  Deleting file "probe.dir\Debug\probe.tlog\unsuccessfulbuild".
+  Touching "probe.dir\Debug\probe.tlog\probe.lastbuildstate".
+Done Building Project "<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz\test\cloud\runs\2026-12-12-run133-post-merge-engine\cmake-link-_167s5a0\no-pdb\probe.vcxproj" (default targets).
+PrepareForBuild:
+  Creating directory "x64\Debug\ALL_BUILD\".
+C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\MSBuild\Microsoft\VC\v170\Microsoft.CppBuild.targets(548,5): warning MSB8029: The Intermediate directory or Output directory cannot reside under the Temporary directory as it could lead to issues with incremental build. [<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz\test\cloud\runs\2026-12-12-run133-post-merge-engine\cmake-link-_167s5a0\no-pdb\ALL_BUILD.vcxproj]
+  Structured output is enabled. The formatting of compiler diagnostics will reflect the error hierarchy. See https://aka.ms/cpp/structured-output for more details.
+  Creating directory "x64\Debug\ALL_BUILD\ALL_BUILD.tlog\".
+InitializeBuildStatus:
+  Creating "x64\Debug\ALL_BUILD\ALL_BUILD.tlog\unsuccessfulbuild" because "AlwaysCreate" was specified.
+  Touching "x64\Debug\ALL_BUILD\ALL_BUILD.tlog\unsuccessfulbuild".
+CustomBuild:
+  Building Custom Rule <profile>/my/Cluaiz-workspace/Cluaiz-Technologies/cluaiz/test/cloud/runs/2026-12-12-run133-post-merge-engine/cmake-link-_167s5a0/CMakeLists.txt
+FinalizeBuildStatus:
+  Deleting file "x64\Debug\ALL_BUILD\ALL_BUILD.tlog\unsuccessfulbuild".
+  Touching "x64\Debug\ALL_BUILD\ALL_BUILD.tlog\ALL_BUILD.lastbuildstate".
+Done Building Project "<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz\test\cloud\runs\2026-12-12-run133-post-merge-engine\cmake-link-_167s5a0\no-pdb\ALL_BUILD.vcxproj" (default targets).
+
+Build succeeded.
+
+"<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz\test\cloud\runs\2026-12-12-run133-post-merge-engine\cmake-link-_167s5a0\no-pdb\ALL_BUILD.vcxproj" (default target) (1) ->
+"<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz\test\cloud\runs\2026-12-12-run133-post-merge-engine\cmake-link-_167s5a0\no-pdb\ZERO_CHECK.vcxproj" (default target) (2) ->
+(PrepareForBuild target) -> 
+  C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\MSBuild\Microsoft\VC\v170\Microsoft.CppBuild.targets(548,5): warning MSB8029: The Intermediate directory or Output directory cannot reside under the Temporary directory as it could lead to issues with incremental build. [<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz\test\cloud\runs\2026-12-12-run133-post-merge-engine\cmake-link-_167s5a0\no-pdb\ZERO_CHECK.vcxproj]
+
+
+"<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz\test\cloud\runs\2026-12-12-run133-post-merge-engine\cmake-link-_167s5a0\no-pdb\ALL_BUILD.vcxproj" (default target) (1) ->
+"<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz\test\cloud\runs\2026-12-12-run133-post-merge-engine\cmake-link-_167s5a0\no-pdb\probe.vcxproj" (default target) (3) ->
+  C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\MSBuild\Microsoft\VC\v170\Microsoft.CppBuild.targets(548,5): warning MSB8029: The Intermediate directory or Output directory cannot reside under the Temporary directory as it could lead to issues with incremental build. [<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz\test\cloud\runs\2026-12-12-run133-post-merge-engine\cmake-link-_167s5a0\no-pdb\probe.vcxproj]
+
+
+"<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz\test\cloud\runs\2026-12-12-run133-post-merge-engine\cmake-link-_167s5a0\no-pdb\ALL_BUILD.vcxproj" (default target) (1) ->
+  C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\MSBuild\Microsoft\VC\v170\Microsoft.CppBuild.targets(548,5): warning MSB8029: The Intermediate directory or Output directory cannot reside under the Temporary directory as it could lead to issues with incremental build. [<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz\test\cloud\runs\2026-12-12-run133-post-merge-engine\cmake-link-_167s5a0\no-pdb\ALL_BUILD.vcxproj]
+
+    3 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:02.39
+

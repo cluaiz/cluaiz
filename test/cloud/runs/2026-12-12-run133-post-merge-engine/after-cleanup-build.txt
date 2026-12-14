@@ -1,0 +1,13 @@
+   Compiling ort-sys v2.0.0-rc.15
+warning: use of deprecated method `cc::Tool::env`: use `get_envs` instead
+   --> engine\llama\build.rs:398:26
+    |
+398 |     let inherited = msvc.env().iter().find(|(k, _)| k.eq_ignore_ascii_case("PATH")).map(|(_, v)| v.clone());
+    |                          ^^^
+    |
+    = note: `#[warn(deprecated)]` on by default
+
+warning: `llama-engine` (build script) generated 1 warning
+   Compiling llama-engine v0.2.0 (<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz\engine\llama)
+   Compiling ort v2.0.0-rc.15
+   Compiling onnx-engine v0.2.0 (<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz\engine\onnx)

@@ -1,0 +1,15 @@
+
+running 11 tests
+test memory::activity::copy_tests::native_activity_copy_orders_instants_with_offsets_and_fractions ... ok
+test memory::activity::copy_tests::native_activity_copy_rejects_corruption_before_writes ... ok
+test memory::activity::copy_tests::native_activity_copy_merges_ids_and_rebuilds_dates_and_totals ... ok
+test memory::activity::primary_tests::sessionless_activity_copies_in_both_directions ... ok
+test memory::activity::tests::test_lines_totals_and_rebuild ... ok
+test memory::backends::copy_records::tests::linked_project_facts_copy_with_their_native_location ... ok
+test memory::backends::copy_records::tests::prompt_overrides_and_their_history_copy_both_ways ... ok
+test memory::backends::copy_records::tests::whole_store_copy_moves_native_notes_to_databases_and_back ... ok
+test memory::backends::outbox::record_tests::test_flush_reports_a_pending_session_without_an_id ... ok
+test memory::activity::primary_tests::test_activity_primary_across_two_homes ... ok
+test memory::prompt_overrides::tests::prompt_overrides_across_two_homes ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 285 filtered out; finished in 6.27s

@@ -1,0 +1,16 @@
+HostX86 host_path_first=False cl.exe /c exit=0
+Traceback (most recent call last):
+  File "<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz\test\cloud\runs\2026-12-12-run133-post-merge-engine\linker-probe.py", line 29, in <module>
+    invoke("link.exe", args)
+    ~~~~~~^^^^^^^^^^^^^^^^^^
+  File "<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz\test\cloud\runs\2026-12-12-run133-post-merge-engine\linker-probe.py", line 19, in invoke
+    result = subprocess.run([str(bin_dir / tool), *args], cwd=d, env=env, capture_output=True, text=True, timeout=20)
+  File "<profile>\AppData\Local\Programs\Python\Python313\Lib\subprocess.py", line 556, in run
+    stdout, stderr = process.communicate(input, timeout=timeout)
+                     ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<profile>\AppData\Local\Programs\Python\Python313\Lib\subprocess.py", line 1222, in communicate
+    stdout, stderr = self._communicate(input, endtime, timeout)
+                     ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<profile>\AppData\Local\Programs\Python\Python313\Lib\subprocess.py", line 1646, in _communicate
+    raise TimeoutExpired(self.args, orig_timeout)
+subprocess.TimeoutExpired: Command '['C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX86\\x64\\link.exe', '/debug', '/nologo', '/entry:main', '/subsystem:console', '/nodefaultlib', '/out:probe.exe', 'probe.obj']' timed out after 20 seconds

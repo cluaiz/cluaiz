@@ -4,6 +4,7 @@
 
 | Area | Latest result | Run |
 |---|---|---|
+| [Windows working tree](#run-138) | 619 passed, 31 ignored across five packages | 138 |
 | Non-GPU release checks for 0.3.0 beta on a 4-vCPU CPU VM (main 18841d16 and branch `feat/key-security`): CEP contract, every registry tool, every CLI command, queue and slots, 30-minute soak, embeddings, sessions, orgs and roles, usage, backup and restore, API key security | CEP 18 / 18 (171 methods); tools 67 / 70 (`browser`: Chrome does not start on the VM); CLI 146 / 147 (`model set-chat` takes a model that is not installed); soak 207 requests, 0 errors, RSS 1,618-1,622 MB; embeddings 20 / 20; orgs 29 / 29; ops 13 / 13; key security 40 / 41 (no `bad_key_burst` when the failed-auth limit is below the alert level) | [114](../cloud/runs/2026-12-07-run114-release-cpu/SUMMARY.md) |
 | Release 0.2.0 on the Windows laptop (RTX 3050 4 GB): one-command install into a separate folder, 4 models, chat, speech, transcription, embeddings, mixed rounds, a flow | install 135 s, 4 / 4 packs checksum OK; checks 17 / 17 twice; chat 38-40 t/s after a restart; flow run and logs pass; a `"y"` piped from PowerShell 5.1 into `flow save` was refused (fixed after this run) | 88 |
 | Release 0.2.0 on a fresh 16 GB L4 VM (Ubuntu 24.04): one-command install, 3 chat models, ONNX and GGUF speech, transcription, embeddings, mixed rounds, a flow | install 40 s, 4 / 4 packs checksum OK; checks 35 / 35; flow validate, save, run and logs pass; ONNX on CUDA after the first calls | 87 |
@@ -18,6 +19,50 @@
 | Install and CPU runs on clean machines: Linux x64 / ARM64, Windows Server, macOS | every supported system installed and answered (tg128 2.1-23.9 t/s); glibc below 2.38 stopped with a message (the installer asks for 2.39 since commit 9df63744, 2026-11-10; no symbol dump recorded) | 6 |
 
 Below: every current run of this test type, newest first, in full.
+
+## Run 133 (2026-12-12): Windows post-merge Engine check
+
+Local Engine main at `0bc98d8e`. Cargo 1.96.0, isolated CLUAIZ_HOME, port 8011 and the existing shared Cargo target. Machine and dependency details are in setup.json. No model or provider was used.
+
+- `cargo build -p cmd` stopped in llama.cpp's CMake C compiler check, exit 101. A dedicated temporary directory addressed the first linker temp-file error. The exact manifest-matched cached ONNX package addressed the DNS download error. Two later attempts stopped at `LNK1101: incorrect MSPDB140.DLL version`, including the attempt with MSBuild node reuse disabled and a separate symbol-server endpoint.
+- `cargo test --workspace` did not start. The fallback `cargo test -p cluaiz-agents` compiled. Its library run reported failures and three terminal tests running beyond 60 seconds. The owned test process tree was stopped without a final Cargo summary.
+- The same library test executable, with temporary folders outside the repository, passed 103 storage tests (0 failed, 1 ignored, 21.09s) and 28 workspace tests (0 failed, 0 ignored, 6.64s). Workspace tests that failed in the broad run passed in the filtered run. These filters do not establish full crate or live Engine acceptance.
+
+### Windows linker follow-up
+
+A one-file C probe compiled on both hosts. For the same host-specific object file,
+the HostX86 linker returned 1101 with `/DEBUG` and 0 with `/DEBUG:NONE`.
+The HostX64 linker returned 0 with both flags. Putting either host directory
+first on PATH produced the same outcome. The Visual Studio CMake generator
+still used HostX86 with `-T host=x64` and with `PreferredToolArchitecture=x64`
+in this environment. Both configure attempts returned 1.
+
+The same scratch CMake project configured and built in Debug with exit 0
+when its process received `_LINK_=/DEBUG:NONE /INCREMENTAL:NO`. This sets the
+linker options for the build process and was verified only on the scratch project.
+Run 133 did not finish the Engine rebuild or workspace tests. Free disk space
+at the start of this follow-up was 0.86 GiB. See linker-matrix.txt and the
+cmake-*.txt logs in Run 133.
+
+### Build cache cleanup and CUDA handoff
+
+Removed 256 old, untracked Cargo incremental-cache directories from the
+cluaiz-keys debug target. Eleven newer incremental directories, executable
+builds and release targets were kept. Free space rose from 883,957,760 bytes
+to 16,556,187,648 bytes, a gain of 15,672,229,888 bytes. The run contains the
+cleanup script and its directory inventory in cleanup.txt.
+
+The Engine build started again on main with the verified process-local PDB
+flags and the manifest-matched cached ONNX package. CMake progressed to CUDA
+compiler detection. The CUDA check waited on an NVCC child cmd.exe running a
+Visual Studio vcpkg PowerShell initialization. The owned process tree was
+stopped. A one-file CUDA compile with the local MSVC environment failed twice
+with exit 5 and no object file. NVCC reported cl.exe status 0xC0000005
+(ACCESS_VIOLATION) both with automatic host lookup and an explicit HostX64
+compiler. The cause inside cl.exe is unknown. Run 133 ended before the build or full workspace
+tests finished. No Engine source or toolchain installation was changed.
+
+Raw outputs and the two filtered test probes are in [Run 133](../cloud/runs/2026-12-12-run133-post-merge-engine/).
 
 <a id="run-88"></a>
 
@@ -320,7 +365,7 @@ minute"); the server logged the reason for each.
    ([`chat/remote.rs:25`](../../cmd/src/chat/remote.rs)). With the one vCPU busy, the check timed out, so
    the agent tried to load the model in its own process next to the server and the planner refused for memory.
 2. **`cluaiz flow run` gives up on a busy server.** Each `tasks.result` request waits 5 s on the server and times
-   out after 10 s on the client ([`cli/flow.rs:12`](../../cmd/src/cli/flow.rs)); here the model load took
+   out after 10 s on the client ([`cli/flow.rs:12`](https://github.com/cluaiz/cluaiz/blob/877b0ea00eb4ab0d7d639bac70dfbb0bc91f5b43/cmd/src/cli/flow.rs#L12)); here the model load took
    8 s and the CPU was full, the request failed and the command exited 1. The run's final state and why the file
    was not written are not known yet.
 3. From run 18: Llama 3.2 3B left `<|python_tag|>` in the answer after a tool result; the coding agent reported
@@ -407,7 +452,7 @@ how fast a real Mac is. Speeds on a real Mac: [M5 run](#mac-m5).
 GPU packs (CUDA 12 / 13 on Windows and Linux other than the RTX 3050 and the T4 above, Vulkan), integrated
 GPUs, two GPUs, and speed on a real Mac.
 
-Logs, raw results and scripts: [`test/cloud/runs/2026-11-09-run6-cpu-os-matrix/`](../cloud/runs/2026-11-09-run6-cpu-os-matrix/)
+Logs, raw results and scripts: [`test/cloud/runs/2026-11-09-run6-cpu-os-matrix/`](https://github.com/cluaiz/cluaiz/blob/877b0ea00eb4ab0d7d639bac70dfbb0bc91f5b43/test/cloud/runs/2026-11-09-run6-cpu-os-matrix/RESULTS.md)
 
 <a id="mac-m5"></a>
 
@@ -474,4 +519,24 @@ Logs, raw results and scripts: [`test/mac/runs/2026-10-28-m5-air-16gb/`](../mac/
 | 53 | [`2026-11-23-run53-api-matrix`](../cloud/runs/2026-11-23-run53-api-matrix/) |
 | 19 | [`2026-11-16-run19-vps-deep`](../cloud/runs/2026-11-16-run19-vps-deep/) |
 | Mac M5 | [`2026-10-28-m5-air-16gb`](../mac/runs/2026-10-28-m5-air-16gb/) |
-| 6 | [`2026-11-09-run6-cpu-os-matrix`](../cloud/runs/2026-11-09-run6-cpu-os-matrix/) |
+| 6 | [`2026-11-09-run6-cpu-os-matrix`](https://github.com/cluaiz/cluaiz/blob/877b0ea00eb4ab0d7d639bac70dfbb0bc91f5b43/test/cloud/runs/2026-11-09-run6-cpu-os-matrix/RESULTS.md) |
+
+<a id="run-138"></a>
+
+## Run 138 (2026-12-14): Windows working tree
+
+Five final Cargo suites reported 619 passed, 0 failed and 31 ignored. The tree included pending chat, provider and runtime edits while storage changes were being committed through ac347dea. Exact clean checkout for the entire run: ?. The command build succeeded. The local debug executable hashed at archival time was 86B9C6EF610AAB9CF471778F42F8B938A4F4AD4A1BF7B3B6D7E78ACAE1831708. No inference speed was measured.
+
+| cargo test -p | Passed | Failed | Ignored | Log in [138](../cloud/runs/2026-12-14-run138-windows-storage/) |
+|---|---:|---:|---:|---|
+| cluaiz-agents | 305 | 0 | 6 | agents-host.log |
+| cluaiz-api | 172 | 0 | 15 | cluaiz-api-host.log |
+| cluaiz-automation-host | 3 | 0 | 0 | cluaiz-automation-host-host.log |
+| cluaiz-core | 77 | 0 | 0 | cluaiz-core.log |
+| onnx-engine | 62 | 0 | 10 | onnx-engine-host.log |
+
+Use a separate CLUAIZ_HOME per suite, CLUAIZ_PORT=8011, CARGO_BUILD_JOBS=1 and RUST_TEST_THREADS=2. Run each package separately and build with cargo build -p cmd. Exclude filtered retries. Earlier sandbox attempts failed on the ONNX download and a child process query. See status.log, timeout.log and the host logs. The earlier full agents failure log was not preserved.
+
+### Cloud checks to carry forward
+
+Run [134](../cloud/runs/2026-12-12-run134-engine-cloud/) test_summary.txt reports exit 0 for agents, API, runtime and automation host. Run [135](../cloud/runs/2026-12-13-run135-db-granite-journeys/) reports four agents failures. Its filtered database retry passed 107 tests with one ignored. Its terminal timeout retry failed, as did both real sandbox tests. Recheck these on Linux with the required isolation available. Run [136](../cloud/runs/2026-12-13-run136-gaps-and-gpu/) built on L4 but model lookup blocked Granite and MTP. See [tool coverage](tools-and-agents.md#cloud-tool-coverage).

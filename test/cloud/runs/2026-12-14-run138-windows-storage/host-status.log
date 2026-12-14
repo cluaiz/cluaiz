@@ -1,0 +1,4 @@
+cluaiz-api exit 0
+cluaiz-automation-host exit 0
+onnx-engine exit 0
+cmd exit 0

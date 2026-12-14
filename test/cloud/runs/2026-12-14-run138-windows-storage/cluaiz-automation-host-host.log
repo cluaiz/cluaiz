@@ -1,0 +1,45 @@
+    Blocking waiting for file lock on artifact directory
+   Compiling cluaiz-media v0.2.0 (C:\Users\<user>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz\engine\media)
+   Compiling llama-engine v0.2.0 (C:\Users\<user>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz\engine\llama)
+warning: use of deprecated method `cc::Tool::env`: use `get_envs` instead
+   --> engine\llama\build.rs:398:26
+    |
+398 |     let inherited = msvc.env().iter().find(|(k, _)| k.eq_ignore_ascii_case("PATH")).map(|(_, v)| v.clone());
+    |                          ^^^
+    |
+    = note: `#[warn(deprecated)]` on by default
+
+warning: `llama-engine` (build script) generated 1 warning
+   Compiling siphasher v1.0.4
+   Compiling phf_shared v0.12.1
+warning: llama-engine@0.2.0: 🔩 Found local cached llama.cpp at "C:\\Users\\<user>\\my\\Cluaiz-workspace\\Cluaiz-Technologies\\cluaiz\\engine\\llama\\llama.cpp"
+warning: llama-engine@0.2.0: 🧿 [Llama-Engine] Industrial CMake Build Complete.
+   Compiling cluaiz-cep v0.2.0 (C:\Users\<user>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz\cep)
+   Compiling cluaiz-plan v0.2.0 (C:\Users\<user>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz\engine\plan)
+   Compiling chrono-tz v0.10.4
+   Compiling object_store v0.12.5
+   Compiling onnx-engine v0.2.0 (C:\Users\<user>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz\engine\onnx)
+   Compiling cluaiz-security v0.2.0 (C:\Users\<user>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz\security)
+   Compiling phf v0.12.1
+   Compiling cluaiz-agents v0.2.0 (C:\Users\<user>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz\agents)
+   Compiling cluaiz-runtime v0.2.0 (C:\Users\<user>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz\engine\runtime)
+   Compiling hmac v0.12.1
+   Compiling cluaiz-automation v0.2.0 (C:\Users\<user>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz\automation\core)
+   Compiling cluaiz-api v0.2.0 (C:\Users\<user>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz\api)
+   Compiling notify v6.1.1
+   Compiling cluaiz-automation-host v0.2.0 (C:\Users\<user>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz\automation\host)
+    Finished `test` profile [unoptimized] target(s) in 26m 37s
+     Running unittests src\lib.rs (target\debug\deps\cluaiz_automation_host-3b6870e4d6da7e94.exe)
+
+running 3 tests
+test records::tests::project_record_bridge_across_homes ... ok
+test tools::tests::confirm_follows_the_field_or_the_mode ... ok
+test records::store_tests::automation_files_and_settings_across_homes ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.85s
+
+   Doc-tests cluaiz_automation_host
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s

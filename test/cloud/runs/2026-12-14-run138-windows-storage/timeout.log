@@ -1,0 +1,34 @@
+
+running 1 test
+
+thread 'execution::terminal_runner::tests::a_timeout_also_ends_what_the_command_started' (39808) panicked at agents\src\memory\test_home.rs:10:5:
+
+running 1 test
+timeout script milestones: 2026-12-13T12:08:32.1723995Z script-entry-before-child
+2026-12-13T12:08:32.2125325Z child-created
+2026-12-13T12:08:32.2321312Z echo-complete
+
+result: TerminalRunResult { exit_code: 0, stdout: "before\nchild:38880", stderr: "", duration_ms: 792, cancelled: false, signal_info: None }
+test execution::terminal_runner::tests::a_timeout_also_ends_what_the_command_started ... FAILED
+
+failures:
+
+failures:
+    execution::terminal_runner::tests::a_timeout_also_ends_what_the_command_started
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 295 filtered out; finished in 0.91s
+
+
+thread 'execution::terminal_runner::tests::a_timeout_also_ends_what_the_command_started' (37348) panicked at agents\src\execution\terminal_runner.rs:433:13:
+child process query failed
+test execution::terminal_runner::tests::a_timeout_also_ends_what_the_command_started ... FAILED
+
+failures:
+
+failures:
+    execution::terminal_runner::tests::a_timeout_also_ends_what_the_command_started
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 295 filtered out; finished in 0.99s

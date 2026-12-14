@@ -1,0 +1,116 @@
+    Blocking waiting for file lock on artifact directory
+   Compiling ort-sys v2.0.0-rc.15
+   Compiling serde_urlencoded v0.7.1
+   Compiling tokio-util v0.7.20
+   Compiling quick-xml v0.42.0
+   Compiling spm_precompiled v0.1.4
+   Compiling pdf-extract v0.12.1
+   Compiling tempfile v3.27.0
+   Compiling office_oxide v0.1.15
+   Compiling image v0.24.9
+   Compiling reqwest v0.12.28
+   Compiling monostate v0.1.18
+   Compiling compact_str v0.9.1
+   Compiling rayon-cond v0.4.0
+   Compiling onig v6.5.3
+   Compiling sysinfo v0.30.13
+   Compiling sonic-rs-sys v0.1.9
+   Compiling ahash v0.8.16
+   Compiling infer v0.22.0
+   Compiling unicode-normalization-alignments v0.1.12
+   Compiling dary_heap v0.3.9
+   Compiling cluaiz-media v0.2.0 (C:\Users\<user>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz\engine\media)
+   Compiling tokenizers v0.22.2
+   Compiling cluaiz-hw v0.2.0 (C:\Users\<user>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz\engine\hardware)
+   Compiling ort v2.0.0-rc.15
+   Compiling onnx-engine v0.2.0 (C:\Users\<user>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz\engine\onnx)
+    Finished `test` profile [unoptimized] target(s) in 5m 20s
+     Running unittests src\lib.rs (target\debug\deps\onnx_engine-0cd5ba7200ae5b7b.exe)
+
+running 70 tests
+test audio::stt::families::moonshine::tests::moonshine_profile_parses_config_and_scales_token_budget_with_audio_duration ... ok
+test audio::stt::families::tests::language_tokens_are_told_apart_from_task_and_timestamp_tokens ... ok
+test audio::stt::families::tests::long_audio_is_split_at_the_quietest_moment_before_each_window_limit ... ok
+test audio::stt::families::moonshine::tests::encode_moonshine_waveform_executes_real_onnx_graph_and_normalizes ... ok
+test audio::stt::families::tests::tokenizer_languages_lists_the_language_tokens_once_each ... ok
+test audio::tts::families::audio8::sampling::tests::test_sampling_rank_filter_and_invalid_logits ... ok
+test audio::tts::families::audio8::steps::tests::test_prefill_can_return_only_final_logits_and_hidden ... ok
+test audio::tts::families::audio8::tests::test_audio8_cache_budget_overflow_and_manifest_contract ... ok
+test audio::tts::families::audio8::tests::test_audio8_prefill_differential_fixture ... ignored, requires CLUAIZ_AUDIO8_PACKAGE, CLUAIZ_TTS_TEXT_FILE, CLUAIZ_TTS_OUT_DIR
+test audio::tts::families::audio8::tests::test_audio8_reference_codec_roundtrip ... ignored, requires CLUAIZ_AUDIO8_PACKAGE, CLUAIZ_AUDIO8_VOICE and CLUAIZ_TTS_OUT_DIR
+test audio::tts::families::audio8::tests::test_native_audio8_pcm_chunks_recovery_and_cancellation ... ignored, requires CLUAIZ_AUDIO8_PACKAGE, CLUAIZ_TTS_TEXT_FILE and CLUAIZ_TTS_OUT_DIR
+test audio::tts::families::audio8::tests::test_register_audio8_reference_fixture ... ignored, requires CLUAIZ_AUDIO8_PACKAGE, CLUAIZ_AUDIO8_ENCODER, CLUAIZ_TTS_REFERENCE_WAV, CLUAIZ_TTS_TEXT_FILE
+test audio::tts::families::audio8::voice::tests::test_voice_matrix_shape_range_and_truncation ... ok
+test audio::tts::capabilities::tests::test_language_is_independent_of_named_voices ... ok
+test audio::tts::ipa_dictionary::tests::compiled_file_round_trips ... ok
+test audio::tts::ipa_dictionary::tests::source_lines_keep_the_first_pronunciation ... ok
+test audio::tts::ipa_dictionary::tests::language_codes_resolve_with_base_fallback_and_license_gate ... ok
+test audio::tts::ipa_dictionary::tests::sources_parse_and_every_language_is_pinned ... ok
+test audio::tts::languages::tests::script_picks_the_language_most_letters_use ... ok
+test audio::tts::languages::tests::voice_prefix_resolves_declared_language ... ok
+test audio::tts::numbers::tests::numbers_inside_text_keep_the_words_around_them ... ok
+test audio::tts::numbers::tests::print_readings ... ignored, prints every language's readings for review
+test audio::tts::phoneme_map::tests::speech_requires_content_and_preserves_tokens_with_model_boundary_ids ... ok
+test audio::tts::phoneme_sets::tests::espeak_keeps_ipa_but_moves_stress_and_drops_dark_l ... ok
+test audio::tts::phoneme_sets::tests::misaki_uses_its_diphthong_letters_and_vowel_stress ... ok
+test audio::tts::phoneme_sets::tests::test_missing_tone_sequences_keep_long_contours_and_glottal_stops ... ok
+test audio::tts::rbnf::tests::plural_forms_follow_the_cldr_conditions ... ok
+test audio::tts::rbnf::tests::quotient_remainder_optional_text_and_other_sets ... ok
+test audio::tts::numbers::tests::every_number_file_says_its_examples ... ok
+test audio::tts::reading::tests::test_pause_join_adds_only_missing_quiet_samples_and_preserves_speech ... ok
+test audio::tts::reading::tests::test_pause_join_caps_only_near_zero_padding_and_keeps_boundary_guards ... ok
+test audio::tts::reading::tests::test_pause_join_detects_low_padding_at_different_signal_gains ... ok
+test audio::tts::reading::tests::test_operator_labels_exist_for_every_configured_language ... ok
+test audio::tts::reading::tests::test_reading_preserves_content_and_expands_symbols_at_semantic_boundaries ... ok
+test audio::tts::romanized::tests::spellings_list_only_words_the_chart_writes_differently ... ok
+test audio::tts::romanized::tests::the_chart_writes_hindi_from_english_letters ... ok
+test audio::tts::romanized::tests::words_pick_the_language_for_an_english_model ... ok
+test audio::tts::rules_g2p::tests::actual_pronunciations_fit_installed_model_symbols ... ignored, requires CLUAIZ_TTS_TEST_MODEL pointing to staged genuine model metadata
+test audio::tts::rules_g2p::tests::canonical_spellings_keep_the_same_pronunciation ... ok
+test audio::tts::rules_g2p::tests::every_rule_file_says_its_examples ... ok
+test audio::tts::rules_g2p::tests::script_and_language_pick_the_rules ... ok
+test audio::tts::rules_g2p::tests::separators_and_join_controls_preserve_words ... ok
+test audio::tts::tts_router::tests::test_chunk_long_sentence_keeps_whole_words_and_order ... ok
+test audio::tts::romanized::tests::every_romanization_file_converts_its_examples ... ok
+test audio::tts::tts_router::tests::test_legacy_text_preserves_nested_bracket_content ... ok
+test audio::tts::tts_router::tests::test_long_sentence_model_token_counts ... ignored, requires CLUAIZ_TTS_TEST_MODEL pointing to staged genuine model metadata
+test audio::tts::tts_router::tests::test_reading_script_selection_preserves_same_script_model_language ... ok
+test audio::tts::tts_router::tests::test_voice_language_routes_latin_and_non_english_g2p_correctly ... ok
+test audio::tts::tts_router::tests::test_english_words_in_hindi_voice_text_keep_the_model_dictionary ... ok
+test cudnn_driver::tests::archive_verification_and_zip_extraction_only_keep_bin_runtime_dlls ... ok
+test cudnn_driver::tests::cuda_provider_is_registered_only_when_every_runtime_library_opens ... ok
+test cudnn_driver::tests::curand_is_linux_only_and_cudnn_counts_only_when_installed_for_the_variant ... ok
+test cudnn_driver::tests::ensure_cudnn_ready_skips_when_no_nvidia_gpu ... ok
+test cudnn_driver::tests::leftovers_go_but_the_archive_being_continued_stays ... ok
+test cudnn_driver::tests::live_provision_and_verify_cuda_ep ... ignored
+test cudnn_driver::tests::manifest_parses_both_cuda12_and_cuda13_with_all_four_components ... ok
+test cudnn_driver::tests::provider_binary_inspection_distinguishes_cuda12_and_cuda13 ... ok
+test cudnn_driver::tests::a_cut_download_continues_from_the_bytes_there ... ok
+test cudnn_driver::tests::provider_variant_is_recorded_and_reused_until_the_binary_changes ... ok
+test cudnn_driver::tests::sentinel_detection_requires_non_empty_file ... ok
+test engine::provider_tests::test_cpu_execution_retry_only_accepts_observed_provider_faults ... ok
+test engine::provider_tests::test_cpu_provider_executes_real_graph ... ok
+test engine::provider_tests::test_failed_cuda_registration_preserves_cpu_retry_builder ... ok
+test cudnn_driver::tests::runtime_list_holds_only_files_of_the_providers_cuda_major ... ok
+test media::tests::test_task_contract_rejects_unimplemented_audio_tasks ... ok
+test media::tests::test_tensor_contract_rejects_wrong_dtype_and_static_shape ... ok
+test text::tests::test_output_rejects_logits_empty_nonfinite_and_zero_vectors ... ok
+test vision::tests::test_processor_respects_layout_values_and_rejects_invalid_contracts ... ok
+test vision::tests::test_shortest_resize_center_crop_preserves_pixels_and_checks_allocation ... ok
+test engine::provider_tests::test_failed_directml_attempt_preserves_cpu_retry_builder ... ok
+
+test result: ok. 62 passed; 0 failed; 8 ignored; 0 measured; 0 filtered out; finished in 3.07s
+
+     Running tests\media_integration.rs (target\debug\deps\media_integration-87a4decadcfeb39c.exe)
+
+running 2 tests
+test real_image_graph_signature_and_embedding_driver ... ignored, requires a real external image package with processor/tokenizer assets
+test real_installed_tts_packages_produce_nonempty_waveforms ... ignored, requires CLUAIZ_TTS_TEST_PACKAGES JSON graph paths and CLUAIZ_TTS_TEST_TEXT
+
+test result: ok. 0 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests onnx_engine
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s

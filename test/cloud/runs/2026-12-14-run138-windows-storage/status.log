@@ -1,0 +1,5 @@
+cluaiz-api exit 101
+cluaiz-automation-host exit 101
+onnx-engine exit 101
+cluaiz-core exit 0
+cmd exit 0

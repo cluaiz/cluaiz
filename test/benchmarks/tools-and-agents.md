@@ -4,6 +4,7 @@
 
 | Area | Latest result | Run |
 |---|---|---|
+| [Cloud tool coverage](#cloud-tool-coverage) | Two invalid references on Qwen3 4B | 136 |
 | Repeat guard (Llama 3.2 3B, 40 prompts, setup B) | 33 / 40 correct, 0 loop prompts, 9 tool steps in 40 requests | 81 |
 | JSON schema with tools (Qwen3 0.6B) | default: weather calls 10 / 10; with `CLUAIZ_JSON_TOOLS_GRAMMAR=on` valid JSON 8 / 10 and weather calls 10 / 10 | 80 |
 | Image request, math call after `load_tool` | 3 / 3 calls, 0 / 3 at the repeat limit | 79 |
@@ -550,3 +551,9 @@ Logs, raw results and scripts: [`test/cloud/runs/2026-11-25-run73-tool-loop-and-
 | 77 | [`2026-11-25-run77-small-model-tool-count`](../cloud/runs/2026-11-25-run77-small-model-tool-count/) |
 | 76 | [`2026-11-25-run76-vision-order-tools`](../cloud/runs/2026-11-25-run76-vision-order-tools/) |
 | 73 | [`2026-11-25-run73-tool-loop-and-schema-fixes`](../cloud/runs/2026-11-25-run73-tool-loop-and-schema-fixes/) |
+
+## Cloud tool coverage
+
+Run [135](../cloud/runs/2026-12-13-run135-db-granite-journeys/) results/part3_journeys.json records six memory and eight workspace responses with a result, including rename and restart. Compare the returned values in the next journey.
+
+Run [136](../cloud/runs/2026-12-13-run136-gaps-and-gpu/) results/tools_4b.json exercised Qwen3 4B. The open_memory and forget attempts used invalid references. Do not count invocation alone as successful retrieval or deletion. Recheck with references returned by the fixture. See results_l4/pull_granite.log for the catalogue error despite exit 0. Confirm model availability before running the Granite comparison. A blocked pull gives no evidence about handling tool history.

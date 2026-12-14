@@ -1,0 +1,5 @@
+storage.copy local-db {'user': 1, 'org': 1, 'org_rules': 1, 'activity': 1, 'note': 1, 'note_sequence': 1, 'agent': 1, 'project': 1, 'project_memory': 2, 'automation': 1, 'automation_run': 1, 'prompt': 1} not_copied []
+storage.switch_primary local-db {'user': 1, 'org': 1, 'org_rules': 1, 'activity': 1, 'note': 1, 'note_sequence': 1, 'agent': 1, 'project': 1, 'project_memory': 2, 'automation': 1, 'automation_run': 1, 'prompt': 1} not_copied []
+storage.copy files {'user': 1, 'org': 1, 'org_rules': 1, 'activity': 1, 'note': 1, 'note_sequence': 1, 'agent': 1, 'project': 1, 'project_memory': 2, 'automation': 1, 'automation_run': 1, 'prompt': 1} not_copied []
+storage.switch_primary files {'user': 1, 'org': 1, 'org_rules': 1, 'activity': 1, 'note': 1, 'note_sequence': 1, 'agent': 1, 'project': 1, 'project_memory': 2, 'automation': 1, 'automation_run': 1, 'prompt': 1} not_copied []
+PASS: 4 transfers and native readback

@@ -1,0 +1,41 @@
+{
+  "commit": "0bc98d8e3af71e489469879191617e7029b3640a",
+  "os": "10.0.26300",
+  "cpu": "AMD Ryzen 7 7435HS                             ",
+  "ram_bytes": 25439199232,
+  "free_disk_gib": 6.61,
+  "target_cache": "shared existing cluaiz-keys target",
+  "isolated_home": true,
+  "port": 8011,
+  "cargo_version": "cargo 1.96.0 (30a34c682 2026-05-25)",
+  "build_command": "cargo build -p cmd",
+  "workspace_test_command": "cargo test --workspace",
+  "fallback_test_command": "cargo test -p cluaiz-agents",
+  "onnx_distribution": {
+    "version": "1.31.0",
+    "manifest_hash": "3a0095001aa415a0cb7a56f847bd85764fccd8f20147abedc18994893a49776d",
+    "provider_features": "cuda13,tensorrt,nvrtx,directml"
+  },
+  "attempts": [
+    {
+      "logs": "build",
+      "exit": 101,
+      "error": "LNK1104: could not open linker temp file"
+    },
+    {
+      "logs": "temp-retry-build",
+      "exit": 101,
+      "error": "ORT dependency download DNS error 11001"
+    },
+    {
+      "logs": "ort-cache-build",
+      "exit": 101,
+      "error": "CMake try-compile LNK1101: incorrect MSPDB140.DLL version"
+    },
+    {
+      "logs": "msvc-retry-build",
+      "exit": 101,
+      "error": "Same LNK1101 with an isolated symbol-server endpoint and MSBuild node reuse disabled"
+    }
+  ]
+}

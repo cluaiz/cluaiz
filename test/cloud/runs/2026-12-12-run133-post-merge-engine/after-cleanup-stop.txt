@@ -1,0 +1,11 @@
+stopping python.exe 23912
+stopping pwsh.exe 29792
+stopping cmd.exe 33976
+stopping nvcc.exe 37508
+stopping cmake.exe 25680
+stopping python.exe 57260
+stopping cmake.exe 43108
+stopping build-script-build.exe 51648
+stopping cargo.exe 29936
+stopping conhost.exe 39072
+stopping rustup.exe 10740

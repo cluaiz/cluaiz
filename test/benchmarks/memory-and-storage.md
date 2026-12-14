@@ -4,6 +4,7 @@
 
 | Area | Latest result | Run |
 |---|---|---|
+| [Windows round trip](#run-138-2026-12-14-windows-storage-round-trip) | All 12 kinds populated in four transfers | 138 |
 | SQL session append contention and whole agents gate | Exact SQLite two-writer release test passed 50 consecutive rounds; three whole-crate rounds each passed 287 library+11 integration, zero failures | 128 |
 | Organisation rules in primary SQLite and agent prompt assembly | 88 memory,134 API library passed; focused two-home and prompt-order checks passed | 127 |
 | Prompt override primary-read callback contract | 76 core,87 memory,133 API library passed; two homes sharing SQLite; CEP outage and docs checks passed | 126 |
@@ -1064,3 +1065,18 @@ request, `sessions.put_messages` and `agents.set` still create a folder for an i
 - GPU builds, or a database on another machine (all servers were on the VM, on localhost).
 
 Logs, raw results and scripts: [`test/cloud/runs/2026-12-04-run101-memory-e2e-vm/`](../cloud/runs/2026-12-04-run101-memory-e2e-vm/)
+
+## Run 138 (2026-12-14): Windows storage round trip
+
+Each of four operations copied 13 records across 12 populated kinds. Each returned empty failed and records.not_copied lists. The fixture used one organisation, two project facts, one disabled automation, one run state and an older activity line without user or organisation. It checked the primary after each switch, read the edited prompt, fact and disabled state after returning to files and reset the prompt. Counts alone cannot prove byte equality.
+
+| Case | Evidence | Next check |
+|---|---|---|
+| Files to SQLite and back, copy and switch | [138](../cloud/runs/2026-12-14-run138-windows-storage/) live.log | Repeat on a clean candidate after storage changes |
+| Several organisations sharing native automation files | The earlier attempt returned -32005. Its raw output was overwritten. See automation/host/src/record_copy.rs | Test ambiguous files and recovery separately |
+| PostgreSQL and MySQL | [135](../cloud/runs/2026-12-13-run135-db-granite-journeys/) results/part1_live_dbs.json reports two messages and one note after restart for each | Verify all 12 populated kinds on the new code |
+| MongoDB | [135](../cloud/runs/2026-12-13-run135-db-granite-journeys/) returned errors. [136](../cloud/runs/2026-12-13-run136-gaps-and-gpu/) results/mongo_live.json reports two messages and one note after restart | Check reverse copy on the new code |
+
+Reverse copies in [134](../cloud/runs/2026-12-12-run134-engine-cloud/) (clean SQLite fixture), [135](../cloud/runs/2026-12-13-run135-db-granite-journeys/) (PostgreSQL and MySQL) and [136](../cloud/runs/2026-12-13-run136-gaps-and-gpu/) (MongoDB) omitted project_memory, automation and automation_run. This explains the nonzero count check for each kind. Run 134 also recorded -32005 in results/live_e2e_results.json. The earlier [131](../cloud/runs/2026-12-10-run131-storage-copy-records/) note probe left four kinds out, including prompt.
+
+From the Windows repo root run cargo build -p cmd and then python -B test/cloud/runs/2026-12-14-run138-windows-storage/live.py. The script creates a temporary home on loopback port 8011. Keep 8011 free. See [Windows build details](release-and-platforms.md#run-138).

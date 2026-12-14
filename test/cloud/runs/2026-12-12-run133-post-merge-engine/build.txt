@@ -1,0 +1,82 @@
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+   Compiling cfg-if v1.0.5
+   Compiling serde_core v1.0.229
+   Compiling windows-link v0.2.1
+   Compiling serde v1.0.229
+   Compiling log v0.4.35
+   Compiling allocator-api2 v0.2.22
+   Compiling equivalent v1.0.3
+   Compiling scopeguard v1.2.0
+   Compiling memchr v2.8.4
+   Compiling getrandom v0.4.3
+   Compiling foldhash v0.2.0
+   Compiling portable-atomic v1.15.0
+   Compiling itoa v1.0.19
+   Compiling windows-sys v0.61.2
+   Compiling critical-section v1.2.0
+   Compiling autocfg v1.5.1
+   Compiling shlex v2.0.1
+   Compiling find-msvc-tools v0.1.17
+   Compiling bitflags v2.13.2
+   Compiling pin-project-lite v0.2.19
+   Compiling lock_api v0.4.14
+   Compiling parking_lot_core v0.9.12
+error: linking with `link.exe` failed: exit code: 1104
+  |
+  = note: "C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\link.exe" "/NOLOGO" "<profile>/my/Cluaiz-workspace/Cluaiz-Technologies/cluaiz-keys/target\\debug\\build\\quote-a67e709e0931081b\\rustcTEnn5S\\symbols.o" "<2 object files omitted>" "<sysroot>\\lib\\rustlib\\x86_64-pc-windows-msvc\\lib/{libstd-*,libpanic_unwind-*,libcfg_if-*,libwindows_targets-*,librustc_demangle-*,libstd_detect-*,libhashbrown-*,librustc_std_workspace_alloc-*,libunwind-*,librustc_std_workspace_core-*,liballoc-*,libcore-*,libcompiler_builtins-*}.rlib" "kernel32.lib" "kernel32.lib" "kernel32.lib" "ntdll.lib" "userenv.lib" "ws2_32.lib" "dbghelp.lib" "/defaultlib:msvcrt" "/NXCOMPAT" "/OUT:<profile>/my/Cluaiz-workspace/Cluaiz-Technologies/cluaiz-keys/target\\debug\\build\\quote-a67e709e0931081b\\build_script_build-a67e709e0931081b.exe" "/OPT:REF,NOICF" "/DEBUG" "/PDBALTPATH:%_PDB%" "/NATVIS:<sysroot>\\lib\\rustlib\\etc\\intrinsic.natvis" "/NATVIS:<sysroot>\\lib\\rustlib\\etc\\liballoc.natvis" "/NATVIS:<sysroot>\\lib\\rustlib\\etc\\libcore.natvis" "/NATVIS:<sysroot>\\lib\\rustlib\\etc\\libstd.natvis"
+  = note: some arguments are omitted. use `--verbose` to show all linker arguments
+  = note: LINK : fatal error LNK1104: cannot open file '<profile>\AppData\Local\Packages\openai.codex_2p2nqsd0c76g0\AC\#!sandbox.{9589855a-446c-41a3-ac90-3e928c603dd2}\#!sandbox.{9589855a-446c-41a3-ac90-3e928c603dd2}\Temp\lnk{72B99416-CF75-409A-A9B5-860373B8F88D}.tmp'
+          
+
+error: linking with `link.exe` failed: exit code: 1104
+  |
+  = note: "C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\link.exe" "/NOLOGO" "<profile>/my/Cluaiz-workspace/Cluaiz-Technologies/cluaiz-keys/target\\debug\\build\\getrandom-23ad761c19030f3a\\rustcQPOvQt\\symbols.o" "<2 object files omitted>" "<sysroot>\\lib\\rustlib\\x86_64-pc-windows-msvc\\lib/{libstd-*,libpanic_unwind-*,libcfg_if-*,libwindows_targets-*,librustc_demangle-*,libstd_detect-*,libhashbrown-*,librustc_std_workspace_alloc-*,libunwind-*,librustc_std_workspace_core-*,liballoc-*,libcore-*,libcompiler_builtins-*}.rlib" "kernel32.lib" "kernel32.lib" "kernel32.lib" "ntdll.lib" "userenv.lib" "ws2_32.lib" "dbghelp.lib" "/defaultlib:msvcrt" "/NXCOMPAT" "/OUT:<profile>/my/Cluaiz-workspace/Cluaiz-Technologies/cluaiz-keys/target\\debug\\build\\getrandom-23ad761c19030f3a\\build_script_build-23ad761c19030f3a.exe" "/OPT:REF,NOICF" "/DEBUG" "/PDBALTPATH:%_PDB%" "/NATVIS:<sysroot>\\lib\\rustlib\\etc\\intrinsic.natvis" "/NATVIS:<sysroot>\\lib\\rustlib\\etc\\liballoc.natvis" "/NATVIS:<sysroot>\\lib\\rustlib\\etc\\libcore.natvis" "/NATVIS:<sysroot>\\lib\\rustlib\\etc\\libstd.natvis"
+  = note: some arguments are omitted. use `--verbose` to show all linker arguments
+  = note: LINK : fatal error LNK1104: cannot open file '<profile>\AppData\Local\Packages\openai.codex_2p2nqsd0c76g0\AC\#!sandbox.{9589855a-446c-41a3-ac90-3e928c603dd2}\#!sandbox.{9589855a-446c-41a3-ac90-3e928c603dd2}\Temp\lnk{935B7B63-DD06-4593-B94F-905DC185CE2C}.tmp'
+          
+
+error: linking with `link.exe` failed: exit code: 1104
+  |
+  = note: "C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\link.exe" "/NOLOGO" "<profile>/my/Cluaiz-workspace/Cluaiz-Technologies/cluaiz-keys/target\\debug\\build\\serde-261a2d04dff4f593\\rustclbOJeR\\symbols.o" "<3 object files omitted>" "<sysroot>\\lib\\rustlib\\x86_64-pc-windows-msvc\\lib/{libstd-*,libpanic_unwind-*,libcfg_if-*,libwindows_targets-*,librustc_demangle-*,libstd_detect-*,libhashbrown-*,librustc_std_workspace_alloc-*,libunwind-*,librustc_std_workspace_core-*,liballoc-*,libcore-*,libcompiler_builtins-*}.rlib" "kernel32.lib" "kernel32.lib" "kernel32.lib" "ntdll.lib" "userenv.lib" "ws2_32.lib" "dbghelp.lib" "/defaultlib:msvcrt" "/NXCOMPAT" "/OUT:<profile>/my/Cluaiz-workspace/Cluaiz-Technologies/cluaiz-keys/target\\debug\\build\\serde-261a2d04dff4f593\\build_script_build-261a2d04dff4f593.exe" "/OPT:REF,NOICF" "/DEBUG" "/PDBALTPATH:%_PDB%" "/NATVIS:<sysroot>\\lib\\rustlib\\etc\\intrinsic.natvis" "/NATVIS:<sysroot>\\lib\\rustlib\\etc\\liballoc.natvis" "/NATVIS:<sysroot>\\lib\\rustlib\\etc\\libcore.natvis" "/NATVIS:<sysroot>\\lib\\rustlib\\etc\\libstd.natvis"
+  = note: some arguments are omitted. use `--verbose` to show all linker arguments
+  = note: LINK : fatal error LNK1104: cannot open file '<profile>\AppData\Local\Packages\openai.codex_2p2nqsd0c76g0\AC\#!sandbox.{9589855a-446c-41a3-ac90-3e928c603dd2}\#!sandbox.{9589855a-446c-41a3-ac90-3e928c603dd2}\Temp\lnk{2DE5BBF1-13B3-46E3-BE6C-B35CE7D5B9C1}.tmp'
+          
+
+error: could not compile `getrandom` (build script) due to 1 previous error
+warning: build failed, waiting for other jobs to finish...
+error: could not compile `quote` (build script) due to 1 previous error
+error: could not compile `serde` (build script) due to 1 previous error
+error: linking with `link.exe` failed: exit code: 1104
+  |
+  = note: "C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\link.exe" "/NOLOGO" "<profile>/my/Cluaiz-workspace/Cluaiz-Technologies/cluaiz-keys/target\\debug\\build\\proc-macro2-77cc3ec9bc4a059a\\rustcNCJD2w\\symbols.o" "<3 object files omitted>" "<sysroot>\\lib\\rustlib\\x86_64-pc-windows-msvc\\lib/{libstd-*,libpanic_unwind-*,libcfg_if-*,libwindows_targets-*,librustc_demangle-*,libstd_detect-*,libhashbrown-*,librustc_std_workspace_alloc-*,libunwind-*,librustc_std_workspace_core-*,liballoc-*,libcore-*,libcompiler_builtins-*}.rlib" "kernel32.lib" "kernel32.lib" "kernel32.lib" "ntdll.lib" "userenv.lib" "ws2_32.lib" "dbghelp.lib" "/defaultlib:msvcrt" "/NXCOMPAT" "/OUT:<profile>/my/Cluaiz-workspace/Cluaiz-Technologies/cluaiz-keys/target\\debug\\build\\proc-macro2-77cc3ec9bc4a059a\\build_script_build-77cc3ec9bc4a059a.exe" "/OPT:REF,NOICF" "/DEBUG" "/PDBALTPATH:%_PDB%" "/NATVIS:<sysroot>\\lib\\rustlib\\etc\\intrinsic.natvis" "/NATVIS:<sysroot>\\lib\\rustlib\\etc\\liballoc.natvis" "/NATVIS:<sysroot>\\lib\\rustlib\\etc\\libcore.natvis" "/NATVIS:<sysroot>\\lib\\rustlib\\etc\\libstd.natvis"
+  = note: some arguments are omitted. use `--verbose` to show all linker arguments
+  = note: LINK : fatal error LNK1104: cannot open file '<profile>\AppData\Local\Packages\openai.codex_2p2nqsd0c76g0\AC\#!sandbox.{9589855a-446c-41a3-ac90-3e928c603dd2}\#!sandbox.{9589855a-446c-41a3-ac90-3e928c603dd2}\Temp\lnk{5CF56C30-7C1E-46B7-8110-EB03FD0306BC}.tmp'
+          
+
+error: linking with `link.exe` failed: exit code: 1104
+  |
+  = note: "C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\link.exe" "/NOLOGO" "<profile>/my/Cluaiz-workspace/Cluaiz-Technologies/cluaiz-keys/target\\debug\\build\\serde_core-0858245b6ff0600f\\rustcSDFrq1\\symbols.o" "<3 object files omitted>" "<sysroot>\\lib\\rustlib\\x86_64-pc-windows-msvc\\lib/{libstd-*,libpanic_unwind-*,libcfg_if-*,libwindows_targets-*,librustc_demangle-*,libstd_detect-*,libhashbrown-*,librustc_std_workspace_alloc-*,libunwind-*,librustc_std_workspace_core-*,liballoc-*,libcore-*,libcompiler_builtins-*}.rlib" "kernel32.lib" "kernel32.lib" "kernel32.lib" "ntdll.lib" "userenv.lib" "ws2_32.lib" "dbghelp.lib" "/defaultlib:msvcrt" "/NXCOMPAT" "/OUT:<profile>/my/Cluaiz-workspace/Cluaiz-Technologies/cluaiz-keys/target\\debug\\build\\serde_core-0858245b6ff0600f\\build_script_build-0858245b6ff0600f.exe" "/OPT:REF,NOICF" "/DEBUG" "/PDBALTPATH:%_PDB%" "/NATVIS:<sysroot>\\lib\\rustlib\\etc\\intrinsic.natvis" "/NATVIS:<sysroot>\\lib\\rustlib\\etc\\liballoc.natvis" "/NATVIS:<sysroot>\\lib\\rustlib\\etc\\libcore.natvis" "/NATVIS:<sysroot>\\lib\\rustlib\\etc\\libstd.natvis"
+  = note: some arguments are omitted. use `--verbose` to show all linker arguments
+  = note: LINK : fatal error LNK1104: cannot open file '<profile>\AppData\Local\Packages\openai.codex_2p2nqsd0c76g0\AC\#!sandbox.{9589855a-446c-41a3-ac90-3e928c603dd2}\#!sandbox.{9589855a-446c-41a3-ac90-3e928c603dd2}\Temp\lnk{10F203A7-5005-4287-85D2-F0C619A92401}.tmp'
+          
+
+error: could not compile `proc-macro2` (build script) due to 1 previous error
+error: could not compile `serde_core` (build script) due to 1 previous error
+error: linking with `link.exe` failed: exit code: 1104
+  |
+  = note: "C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\link.exe" "/NOLOGO" "<profile>/my/Cluaiz-workspace/Cluaiz-Technologies/cluaiz-keys/target\\debug\\build\\portable-atomic-b4227a0f106db216\\rustcL3ADX6\\symbols.o" "<6 object files omitted>" "<sysroot>\\lib\\rustlib\\x86_64-pc-windows-msvc\\lib/{libstd-*,libpanic_unwind-*,libcfg_if-*,libwindows_targets-*,librustc_demangle-*,libstd_detect-*,libhashbrown-*,librustc_std_workspace_alloc-*,libunwind-*,librustc_std_workspace_core-*,liballoc-*,libcore-*,libcompiler_builtins-*}.rlib" "kernel32.lib" "kernel32.lib" "kernel32.lib" "ntdll.lib" "userenv.lib" "ws2_32.lib" "dbghelp.lib" "/defaultlib:msvcrt" "/NXCOMPAT" "/OUT:<profile>/my/Cluaiz-workspace/Cluaiz-Technologies/cluaiz-keys/target\\debug\\build\\portable-atomic-b4227a0f106db216\\build_script_build-b4227a0f106db216.exe" "/OPT:REF,NOICF" "/DEBUG" "/PDBALTPATH:%_PDB%" "/NATVIS:<sysroot>\\lib\\rustlib\\etc\\intrinsic.natvis" "/NATVIS:<sysroot>\\lib\\rustlib\\etc\\liballoc.natvis" "/NATVIS:<sysroot>\\lib\\rustlib\\etc\\libcore.natvis" "/NATVIS:<sysroot>\\lib\\rustlib\\etc\\libstd.natvis"
+  = note: some arguments are omitted. use `--verbose` to show all linker arguments
+  = note: LINK : fatal error LNK1104: cannot open file '<profile>\AppData\Local\Packages\openai.codex_2p2nqsd0c76g0\AC\#!sandbox.{9589855a-446c-41a3-ac90-3e928c603dd2}\#!sandbox.{9589855a-446c-41a3-ac90-3e928c603dd2}\Temp\lnk{F42A96D1-7609-4A27-BC9A-D0CF961F9812}.tmp'
+          
+
+error: could not compile `portable-atomic` (build script) due to 1 previous error
+error: linking with `link.exe` failed: exit code: 1104
+  |
+  = note: "C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\link.exe" "/NOLOGO" "<profile>/my/Cluaiz-workspace/Cluaiz-Technologies/cluaiz-keys/target\\debug\\build\\parking_lot_core-685236603eedfe3c\\rustczJtKJC\\symbols.o" "<2 object files omitted>" "<sysroot>\\lib\\rustlib\\x86_64-pc-windows-msvc\\lib/{libstd-*,libpanic_unwind-*,libcfg_if-*,libwindows_targets-*,librustc_demangle-*,libstd_detect-*,libhashbrown-*,librustc_std_workspace_alloc-*,libunwind-*,librustc_std_workspace_core-*,liballoc-*,libcore-*,libcompiler_builtins-*}.rlib" "kernel32.lib" "kernel32.lib" "kernel32.lib" "ntdll.lib" "userenv.lib" "ws2_32.lib" "dbghelp.lib" "/defaultlib:msvcrt" "/NXCOMPAT" "/OUT:<profile>/my/Cluaiz-workspace/Cluaiz-Technologies/cluaiz-keys/target\\debug\\build\\parking_lot_core-685236603eedfe3c\\build_script_build-685236603eedfe3c.exe" "/OPT:REF,NOICF" "/DEBUG" "/PDBALTPATH:%_PDB%" "/NATVIS:<sysroot>\\lib\\rustlib\\etc\\intrinsic.natvis" "/NATVIS:<sysroot>\\lib\\rustlib\\etc\\liballoc.natvis" "/NATVIS:<sysroot>\\lib\\rustlib\\etc\\libcore.natvis" "/NATVIS:<sysroot>\\lib\\rustlib\\etc\\libstd.natvis"
+  = note: some arguments are omitted. use `--verbose` to show all linker arguments
+  = note: LINK : fatal error LNK1104: cannot open file '<profile>\AppData\Local\Packages\openai.codex_2p2nqsd0c76g0\AC\#!sandbox.{9589855a-446c-41a3-ac90-3e928c603dd2}\#!sandbox.{9589855a-446c-41a3-ac90-3e928c603dd2}\Temp\lnk{EDD21127-24E6-486D-86F9-A89DF8B5BC71}.tmp'
+          
+
+error: could not compile `parking_lot_core` (build script) due to 1 previous error

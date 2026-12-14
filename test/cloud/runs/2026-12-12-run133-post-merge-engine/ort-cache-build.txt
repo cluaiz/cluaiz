@@ -1,0 +1,342 @@
+   Compiling mime_guess v2.0.5
+   Compiling ort-sys v2.0.0-rc.15
+   Compiling radium v0.7.0
+   Compiling libsqlite3-sys v0.40.0
+   Compiling tar v0.4.46
+   Compiling same-file v1.0.6
+   Compiling sha1 v0.11.0
+   Compiling md-5 v0.11.0
+   Compiling unicode-truncate v2.0.1
+   Compiling rand_core v0.6.4
+   Compiling kasuari v0.4.13
+   Compiling atoi v2.0.0
+   Compiling cmake v0.1.58
+   Compiling serde_path_to_error v0.1.20
+   Compiling lru v0.18.5
+   Compiling spin v0.9.9
+   Compiling quick-xml v0.41.0
+   Compiling thread_local v1.1.10
+   Compiling litrs v1.1.0
+   Compiling hound v3.5.1
+   Compiling strength_reduce v0.2.4
+   Compiling windows-link v0.101.0
+   Compiling zstd-safe v8.4.0
+   Compiling serde v1.0.229
+   Compiling wasmtime-internal-unwinder v36.0.24
+   Compiling tagptr v0.2.0
+   Compiling widestring v1.2.1
+   Compiling funty v2.0.0
+   Compiling dotenvy v0.15.7
+   Compiling winreg v0.10.1
+   Compiling indoc v2.0.8
+   Compiling llama-engine v0.2.0 (<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz\engine\llama)
+   Compiling moka v0.12.16
+   Compiling transpose v0.2.3
+   Compiling windows-sys v0.101.0
+   Compiling ratatui-core v0.1.2
+   Compiling rand_chacha v0.3.1
+   Compiling flume v0.12.0
+   Compiling walkdir v2.5.1
+warning: use of deprecated method `cc::Tool::env`: use `get_envs` instead
+   --> engine\llama\build.rs:398:26
+    |
+398 |     let inherited = msvc.env().iter().find(|(k, _)| k.eq_ignore_ascii_case("PATH")).map(|(_, v)| v.clone());
+    |                          ^^^
+    |
+    = note: `#[warn(deprecated)]` on by default
+
+   Compiling cluaiz-media v0.2.0 (<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz\engine\media)
+   Compiling document-features v0.2.12
+   Compiling bitvec v1.1.1
+   Compiling instability v0.3.14
+   Compiling nix v0.28.0
+   Compiling wasmtime-environ v36.0.24
+   Compiling rustc_version_runtime v0.3.0
+   Compiling windows-sys v0.60.2
+   Compiling derive_more v2.1.1
+   Compiling ipconfig v0.3.4
+   Compiling serde_core v1.0.229
+   Compiling schemars v1.2.3
+   Compiling hickory-net v0.26.4
+   Compiling wasmtime v36.0.24
+   Compiling hkdf v0.13.0
+   Compiling zstd-sys v2.2.0+zstd.1.6.0
+   Compiling macro_magic v0.5.1
+   Compiling ndarray v0.17.2
+   Compiling futures v0.3.34
+   Compiling cranelift-native v0.123.24
+   Compiling cranelift-frontend v0.123.24
+   Compiling primal-check v0.3.4
+   Compiling serde_with_macros v3.25.0
+   Compiling windows-result v0.1.2
+   Compiling windows-implement v0.57.0
+   Compiling typed-builder-macro v0.22.0
+   Compiling windows-interface v0.57.0
+   Compiling serde_bytes v0.11.19
+   Compiling etcetera v0.11.0
+warning: `llama-engine` (build script) generated 1 warning
+   Compiling siphasher v1.0.4
+   Compiling resolv-conf v0.7.6
+   Compiling whoami v2.1.3
+   Compiling onnx-engine v0.2.0 (<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz\engine\onnx)
+   Compiling phf_shared v0.12.1
+   Compiling wasmtime-internal-jit-icache-coherence v36.0.24
+   Compiling hickory-resolver v0.26.4
+   Compiling sqlx-postgres v0.9.1
+   Compiling cluaiz-cep v0.2.0 (<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz\cep)
+   Compiling windows-core v0.57.0
+   Compiling rustfft v6.4.1
+   Compiling mongodb-internal-macros v3.10.2
+   Compiling serde_with v3.25.0
+   Compiling bson v2.15.0
+   Compiling wasmtime-internal-cranelift v36.0.24
+   Compiling crossterm v0.29.0
+   Compiling typed-builder v0.22.0
+   Compiling sqlx-sqlite v0.9.1
+   Compiling rand v0.8.8
+   Compiling sqlx-mysql v0.9.1
+   Compiling cluaiz-plan v0.2.0 (<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz\engine\plan)
+   Compiling ndarray v0.15.6
+   Compiling pbkdf2 v0.13.0
+   Compiling ort v2.0.0-rc.15
+   Compiling filedescriptor v0.8.3
+   Compiling shared_library v0.1.9
+   Compiling rustls-pemfile v2.2.0
+   Compiling quick-xml v0.38.4
+   Compiling windows-sys v0.59.0
+   Compiling tracing-log v0.2.0
+   Compiling derive-where v1.7.0
+   Compiling sharded-slab v0.1.7
+   Compiling line-clipping v0.3.8
+   Compiling nu-ansi-term v0.50.3
+   Compiling serial2 v0.2.39
+   Compiling wasmtime-internal-asm-macros v36.0.24
+   Compiling chrono-tz v0.10.4
+   Compiling shell-words v1.1.1
+   Compiling take_mut v0.2.2
+   Compiling downcast-rs v1.2.1
+   Compiling humantime v2.4.0
+   Compiling rfd v0.15.4
+   Compiling once_cell_polyfill v1.70.2
+   Compiling anstyle v1.0.15
+   Compiling utf8parse v0.2.2
+   Compiling wasmtime-internal-slab v36.0.24
+   Compiling portable-pty v0.9.0
+   Compiling tracing-subscriber v0.3.23
+   Compiling sqlx v0.9.1
+   Compiling object_store v0.12.5
+   Compiling mongodb v3.10.2
+   Compiling anstyle-parse v1.0.1
+   Compiling ratatui-widgets v0.3.2
+   Compiling anstyle-wincon v3.0.12
+   Compiling ratatui-crossterm v0.1.2
+   Compiling toml v0.5.11
+   Compiling cluaiz-security v0.2.0 (<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz\security)
+   Compiling windows v0.57.0
+   Compiling zstd v0.14.5
+   Compiling phf v0.12.1
+   Compiling anstyle-query v1.1.6
+   Compiling axum-core v0.5.6
+   Compiling async-stream-impl v0.3.6
+   Compiling axum-macros v0.5.1
+   Compiling eyre v0.6.14
+   Compiling matchit v0.8.4
+   Compiling raw-window-handle v0.6.2
+   Compiling color-spantrace v0.3.0
+   Compiling colorchoice v1.0.6
+   Compiling pxfm v0.1.30
+   Compiling is_terminal_polyfill v1.70.2
+   Compiling async-stream v0.3.6
+   Compiling winres v0.1.12
+   Compiling anstream v1.0.1
+   Compiling tracing-error v0.2.1
+   Compiling png v0.18.1
+   Compiling hmac v0.12.1
+   Compiling clap_lex v1.1.2
+   Compiling owo-colors v4.4.2
+   Compiling unicode-linebreak v0.1.5
+   Compiling error-code v3.4.0
+   Compiling indenter v0.3.4
+   Compiling rustc-demangle v0.1.28
+   Compiling byteorder-lite v0.1.0
+   Compiling clipboard-win v5.5.0
+   Compiling axum v0.8.9
+   Compiling backtrace v0.3.77
+   Compiling textwrap v0.16.2
+   Compiling clap_builder v4.6.10
+   Compiling cmd v0.2.0 (<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz\cmd)
+   Compiling ratatui-textarea v0.9.5
+   Compiling ratatui v0.30.2
+   Compiling notify v6.1.1
+   Compiling fuzzy-matcher v0.3.7
+   Compiling crossterm v0.25.0
+   Compiling fxhash v0.2.1
+   Compiling clap_derive v4.6.9
+   Compiling newline-converter v0.3.0
+   Compiling unicode-width v0.1.14
+   Compiling moxcms v0.8.1
+   Compiling cluaiz-terminal v0.2.0 (<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz\terminal)
+   Compiling inquire v0.7.5
+   Compiling color-eyre v0.6.5
+   Compiling colored v2.2.0
+   Compiling crossterm v0.28.1
+   Compiling ctrlc v3.5.4
+   Compiling clap v4.6.10
+   Compiling cluaiz-automation v0.2.0 (<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz\automation\core)
+   Compiling image v0.25.10
+   Compiling arboard v3.7.0
+   Compiling cluaiz-agents v0.2.0 (<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz\agents)
+   Compiling sysinfo v0.33.1
+warning: llama-engine@0.2.0: 🔩 Found local cached llama.cpp at "<profile>\\my\\Cluaiz-workspace\\Cluaiz-Technologies\\cluaiz\\engine\\llama\\llama.cpp"
+error: failed to run custom build command for `llama-engine v0.2.0 (<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz\engine\llama)`
+
+Caused by:
+  process didn't exit successfully: `<profile>/my/Cluaiz-workspace/Cluaiz-Technologies/cluaiz-keys/target\debug\build\llama-engine-d9bc038ad73088a9\build-script-build` (exit code: 101)
+  --- stdout
+  cargo:rerun-if-changed=build.rs
+  cargo:rerun-if-changed=llama-revision.txt
+  cargo:warning=🔩 Found local cached llama.cpp at "<profile>\\my\\Cluaiz-workspace\\Cluaiz-Technologies\\cluaiz\\engine\\llama\\llama.cpp"
+  cargo:rerun-if-changed=<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz\engine\llama\llama.cpp\include
+  cargo:rerun-if-changed=<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz\engine\llama\llama.cpp\src
+  cargo:rerun-if-changed=<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz\engine\llama\llama.cpp\common
+  cargo:rerun-if-changed=<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz\engine\llama\llama.cpp\ggml/include
+  cargo:rerun-if-changed=<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz\engine\llama\llama.cpp\ggml/src
+  cargo:rerun-if-changed=<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz\engine\llama\llama.cpp\tools/mtmd
+  cargo:rerun-if-changed=<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz\engine\llama\llama.cpp\vendor
+  cargo:rerun-if-changed=<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz\engine\llama\llama.cpp\CMakeLists.txt
+  cargo:rerun-if-env-changed=TARGET
+  cargo:rerun-if-env-changed=BINDGEN_EXTRA_CLANG_ARGS_x86_64-pc-windows-msvc
+  cargo:rerun-if-env-changed=BINDGEN_EXTRA_CLANG_ARGS_x86_64_pc_windows_msvc
+  cargo:rerun-if-env-changed=BINDGEN_EXTRA_CLANG_ARGS
+  cargo:rerun-if-changed=<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz\engine\llama\llama.cpp\tools/mtmd\mtmd-helper.h
+  cargo:rerun-if-changed=<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz\engine\llama\llama.cpp\ggml/include\ggml.h
+  cargo:rerun-if-changed=C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\VC\Tools\MSVC\14.44.35207\include\stdbool.h
+  cargo:rerun-if-changed=C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\ucrt\stddef.h
+  cargo:rerun-if-changed=C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\ucrt\corecrt.h
+  cargo:rerun-if-changed=C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\VC\Tools\MSVC\14.44.35207\include\vcruntime.h
+  cargo:rerun-if-changed=C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\VC\Tools\MSVC\14.44.35207\include\sal.h
+  cargo:rerun-if-changed=C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\VC\Tools\MSVC\14.44.35207\include\concurrencysal.h
+  cargo:rerun-if-changed=C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\VC\Tools\MSVC\14.44.35207\include\vadefs.h
+  cargo:rerun-if-changed=C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\VC\Tools\MSVC\14.44.35207\include\stdint.h
+  cargo:rerun-if-changed=C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\VC\Tools\MSVC\14.44.35207\include\vcruntime.h
+  cargo:rerun-if-changed=C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\ucrt\stdio.h
+  cargo:rerun-if-changed=C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\ucrt\corecrt.h
+  cargo:rerun-if-changed=C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\ucrt\corecrt_wstdio.h
+  cargo:rerun-if-changed=C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\ucrt\corecrt.h
+  cargo:rerun-if-changed=C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\ucrt\corecrt_stdio_config.h
+  cargo:rerun-if-changed=C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\ucrt\corecrt.h
+  cargo:rerun-if-changed=<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz\engine\llama\llama.cpp\include\llama.h
+  cargo:rerun-if-changed=<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz\engine\llama\llama.cpp\ggml/include\ggml.h
+  cargo:rerun-if-changed=<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz\engine\llama\llama.cpp\ggml/include\ggml-cpu.h
+  cargo:rerun-if-changed=<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz\engine\llama\llama.cpp\ggml/include\ggml.h
+  cargo:rerun-if-changed=<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz\engine\llama\llama.cpp\ggml/include\ggml-backend.h
+  cargo:rerun-if-changed=<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz\engine\llama\llama.cpp\ggml/include\ggml.h
+  cargo:rerun-if-changed=<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz\engine\llama\llama.cpp\ggml/include\ggml-alloc.h
+  cargo:rerun-if-changed=<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz\engine\llama\llama.cpp\ggml/include\ggml.h
+  cargo:rerun-if-changed=<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz\engine\llama\llama.cpp\ggml/include\ggml-backend.h
+  cargo:rerun-if-changed=<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz\engine\llama\llama.cpp\ggml/include\ggml-opt.h
+  cargo:rerun-if-changed=<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz\engine\llama\llama.cpp\ggml/include\ggml.h
+  cargo:rerun-if-changed=<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz\engine\llama\llama.cpp\ggml/include\ggml-backend.h
+  cargo:rerun-if-changed=C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\VC\Tools\MSVC\14.44.35207\include\stdint.h
+  cargo:rerun-if-changed=<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz\engine\llama\llama.cpp\ggml/include\gguf.h
+  cargo:rerun-if-changed=<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz\engine\llama\llama.cpp\ggml/include\ggml.h
+  cargo:rerun-if-changed=C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\VC\Tools\MSVC\14.44.35207\include\stdbool.h
+  cargo:rerun-if-changed=C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\VC\Tools\MSVC\14.44.35207\include\stdint.h
+  cargo:rerun-if-changed=C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\ucrt\stddef.h
+  cargo:rerun-if-changed=C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\VC\Tools\MSVC\14.44.35207\include\stdint.h
+  cargo:rerun-if-changed=C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\ucrt\stdio.h
+  cargo:rerun-if-changed=C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\VC\Tools\MSVC\14.44.35207\include\stdbool.h
+  cargo:rerun-if-changed=<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz\engine\llama\llama.cpp\tools/mtmd\mtmd.h
+  cargo:rerun-if-changed=<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz\engine\llama\llama.cpp\ggml/include\ggml.h
+  cargo:rerun-if-changed=<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz\engine\llama\llama.cpp\include\llama.h
+  cargo:rerun-if-changed=C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\ucrt\stddef.h
+  cargo:rerun-if-changed=C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\VC\Tools\MSVC\14.44.35207\include\stdint.h
+  cargo:rerun-if-changed=C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\VC\Tools\MSVC\14.44.35207\include\stdbool.h
+  cargo:rerun-if-changed=C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\ucrt\stddef.h
+  cargo:rerun-if-changed=C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\VC\Tools\MSVC\14.44.35207\include\stdint.h
+  cargo:rerun-if-changed=C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\VC\Tools\MSVC\14.44.35207\include\stdbool.h
+  CMAKE_TOOLCHAIN_FILE_x86_64-pc-windows-msvc = None
+  CMAKE_TOOLCHAIN_FILE_x86_64_pc_windows_msvc = None
+  HOST_CMAKE_TOOLCHAIN_FILE = None
+  CMAKE_TOOLCHAIN_FILE = None
+  CMAKE_GENERATOR_x86_64-pc-windows-msvc = None
+  CMAKE_GENERATOR_x86_64_pc_windows_msvc = None
+  HOST_CMAKE_GENERATOR = None
+  CMAKE_GENERATOR = None
+  CMAKE_PREFIX_PATH_x86_64-pc-windows-msvc = None
+  CMAKE_PREFIX_PATH_x86_64_pc_windows_msvc = None
+  HOST_CMAKE_PREFIX_PATH = None
+  CMAKE_PREFIX_PATH = None
+  CMAKE_x86_64-pc-windows-msvc = None
+  CMAKE_x86_64_pc_windows_msvc = None
+  HOST_CMAKE = None
+  CMAKE = None
+  -- Selecting Windows SDK version 10.0.26100.0 to target Windows 10.0.26300.
+  -- The C compiler identification is MSVC 19.44.35224.0
+  -- The CXX compiler identification is MSVC 19.44.35224.0
+  -- Detecting C compiler ABI info
+  -- Detecting C compiler ABI info - failed
+  -- Check for working C compiler: C:/Program Files (x86)/Microsoft Visual Studio/2022/BuildTools/VC/Tools/MSVC/14.44.35207/bin/Hostx86/x64/cl.exe
+  -- Check for working C compiler: C:/Program Files (x86)/Microsoft Visual Studio/2022/BuildTools/VC/Tools/MSVC/14.44.35207/bin/Hostx86/x64/cl.exe - broken
+  -- Configuring incomplete, errors occurred!
+
+  --- stderr
+  running: "cmake" "<profile>\\my\\Cluaiz-workspace\\Cluaiz-Technologies\\cluaiz\\engine\\llama\\llama.cpp" "-B" "<profile>/my/Cluaiz-workspace/Cluaiz-Technologies/cluaiz-keys/target\\debug\\build\\llama-engine-530aa9e259d8f7ec\\out\\build" "-G" "Visual Studio 17 2022" "-Thost=x64" "-Ax64" "-DGGML_NATIVE=OFF" "-DGGML_CPU_ALL_VARIANTS=ON" "-DLLAMA_BUILD_EXAMPLES=OFF" "-DLLAMA_BUILD_TESTS=OFF" "-DLLAMA_BUILD_SERVER=OFF" "-DLLAMA_BUILD_TOOLS=OFF" "-DLLAMA_BUILD_MTMD=ON" "-DMTMD_VIDEO=OFF" "-DLLAMA_BUILD_APP=OFF" "-DLLAMA_BUILD_COMMON=ON" "-DLLAMA_OPENSSL=OFF" "-DLLAMA_STATIC=OFF" "-DBUILD_SHARED_LIBS=ON" "-DGGML_BACKEND_DL=ON" "-DCMAKE_POLICY_DEFAULT_CMP0091=NEW" "-DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreadedDLL" "-DCMAKE_C_FLAGS_RELEASE=/MD /O2 /Ob2 /DNDEBUG" "-DCMAKE_CXX_FLAGS_RELEASE=/MD /O2 /Ob2 /DNDEBUG" "-DGGML_CUDA=ON" "-DCMAKE_CUDA_ARCHITECTURES=86;89" "-DGGML_METAL=OFF" "-DGGML_VULKAN=OFF" "-DGGML_HIP=OFF" "-DGGML_OPENVINO=OFF" "-DGGML_SYCL=OFF" "-DGGML_QNN=OFF" "-DGGML_CANN=OFF" "-DCMAKE_INSTALL_PREFIX=<profile>/my/Cluaiz-workspace/Cluaiz-Technologies/cluaiz-keys/target\\debug\\build\\llama-engine-530aa9e259d8f7ec\\out" "-DCMAKE_C_FLAGS= -nologo -MD -Brepro -W0" "-DCMAKE_CXX_FLAGS= /EHsc -nologo -MD -Brepro -W0" "-DCMAKE_ASM_FLAGS= -nologo -MD -Brepro -W0" "-DCMAKE_ASM_FLAGS_RELEASE= -nologo -MD -Brepro -W0" "-DCMAKE_BUILD_TYPE=Release"
+  CMake Error at <profile>/AppData/Local/Programs/Python/Python313/Lib/site-packages/cmake/data/share/cmake-4.3/Modules/CMakeTestCCompiler.cmake:67 (message):
+    The C compiler
+
+      "C:/Program Files (x86)/Microsoft Visual Studio/2022/BuildTools/VC/Tools/MSVC/14.44.35207/bin/Hostx86/x64/cl.exe"
+
+    is not able to compile a simple test program.
+
+    It fails with the following output:
+
+      Change Dir: '<profile>/my/Cluaiz-workspace/Cluaiz-Technologies/cluaiz-keys/target/debug/build/llama-engine-530aa9e259d8f7ec/out/build/CMakeFiles/CMakeScratch/TryCompile-bf977u'
+      
+      Run Build Command(s): "C:/Program Files (x86)/Microsoft Visual Studio/2022/BuildTools/MSBuild/Current/Bin/amd64/MSBuild.exe" cmTC_5c5eb.vcxproj /p:Configuration=Debug /p:Platform=x64 /p:VisualStudioVersion=17.0 /v:n
+      MSBuild version 17.14.40+3e7442088 for .NET Framework
+      Build started 12-12-2026 12:32:58 PM.
+      
+      Project "<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\target\debug\build\llama-engine-530aa9e259d8f7ec\out\build\CMakeFiles\CMakeScratch\TryCompile-bf977u\cmTC_5c5eb.vcxproj" on node 1 (default targets).
+      PrepareForBuild:
+        Structured output is enabled. The formatting of compiler diagnostics will reflect the error hierarchy. See https://aka.ms/cpp/structured-output for more details.
+        Creating directory "<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\target\debug\build\llama-engine-530aa9e259d8f7ec\out\build\CMakeFiles\CMakeScratch\TryCompile-bf977u\Debug\".
+        Creating directory "cmTC_5c5eb.dir\Debug\cmTC_5c5eb.tlog\".
+      InitializeBuildStatus:
+        Creating "cmTC_5c5eb.dir\Debug\cmTC_5c5eb.tlog\unsuccessfulbuild" because "AlwaysCreate" was specified.
+        Touching "cmTC_5c5eb.dir\Debug\cmTC_5c5eb.tlog\unsuccessfulbuild".
+      ClCompile:
+        C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\VC\Tools\MSVC\14.44.35207\bin\HostX86\x64\CL.exe /c /Zi /nologo /W0 /WX- /diagnostics:column /Od /Ob0 /D _MBCS /D _MBCS /D "CMAKE_INTDIR=\"Debug\"" /RTC1 /MD /Fo"cmTC_5c5eb.dir\Debug\\" /Fd"cmTC_5c5eb.dir\Debug\vc143.pdb" /external:W0 /TC /errorReport:queue  -Brepro "<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\target\debug\build\llama-engine-530aa9e259d8f7ec\out\build\CMakeFiles\CMakeScratch\TryCompile-bf977u\testCCompiler.c"
+        testCCompiler.c
+      Link:
+        C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\VC\Tools\MSVC\14.44.35207\bin\HostX86\x64\link.exe /OUT:"<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\target\debug\build\llama-engine-530aa9e259d8f7ec\out\build\CMakeFiles\CMakeScratch\TryCompile-bf977u\Debug\cmTC_5c5eb.exe" /INCREMENTAL /ILK:"cmTC_5c5eb.dir\Debug\cmTC_5c5eb.ilk" /NOLOGO kernel32.lib user32.lib gdi32.lib winspool.lib shell32.lib ole32.lib oleaut32.lib uuid.lib comdlg32.lib advapi32.lib /MANIFEST /MANIFESTUAC:"level='asInvoker' uiAccess='false'" /manifest:embed /DEBUG /PDB:"<profile>/my/Cluaiz-workspace/Cluaiz-Technologies/cluaiz-keys/target/debug/build/llama-engine-530aa9e259d8f7ec/out/build/CMakeFiles/CMakeScratch/TryCompile-bf977u/Debug/cmTC_5c5eb.pdb" /SUBSYSTEM:CONSOLE /TLBID:1 /IMPLIB:"<profile>/my/Cluaiz-workspace/Cluaiz-Technologies/cluaiz-keys/target/debug/build/llama-engine-530aa9e259d8f7ec/out/build/CMakeFiles/CMakeScratch/TryCompile-bf977u/Debug/cmTC_5c5eb.lib" /MACHINE:X64  /machine:x64 cmTC_5c5eb.dir\Debug\testCCompiler.obj
+      LINK : fatal error LNK1101: incorrect MSPDB140.DLL version; recheck installation of this product [<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\target\debug\build\llama-engine-530aa9e259d8f7ec\out\build\CMakeFiles\CMakeScratch\TryCompile-bf977u\cmTC_5c5eb.vcxproj]
+      Done Building Project "<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\target\debug\build\llama-engine-530aa9e259d8f7ec\out\build\CMakeFiles\CMakeScratch\TryCompile-bf977u\cmTC_5c5eb.vcxproj" (default targets) -- FAILED.
+      
+      Build FAILED.
+      
+      "<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\target\debug\build\llama-engine-530aa9e259d8f7ec\out\build\CMakeFiles\CMakeScratch\TryCompile-bf977u\cmTC_5c5eb.vcxproj" (default target) (1) ->
+      (Link target) -> 
+        LINK : fatal error LNK1101: incorrect MSPDB140.DLL version; recheck installation of this product [<profile>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz-keys\target\debug\build\llama-engine-530aa9e259d8f7ec\out\build\CMakeFiles\CMakeScratch\TryCompile-bf977u\cmTC_5c5eb.vcxproj]
+      
+          0 Warning(s)
+          1 Error(s)
+      
+      Time Elapsed 00:00:01.85
+      
+      
+
+
+
+    CMake will not be able to correctly generate this project.
+  Call Stack (most recent call first):
+    CMakeLists.txt:2 (project)
+
+
+
+  thread 'main' (26500) panicked at <profile>\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\cmake-0.1.58\src\lib.rs:1132:5:
+
+  command did not execute successfully, got: exit code: 1
+
+  build script failed, must exit now
+  note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace

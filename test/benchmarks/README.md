@@ -25,3 +25,19 @@ When a newer run covers the same case, the old numbers and the old run folder ar
 | Memory and storage: store contract, agents in a chat, long chats, storage modes, failure and recovery | [memory-and-storage.md](memory-and-storage.md) |
 
 Speeds are llama.cpp's own timings in tokens per second (t/s); higher is better.
+
+## Finding earlier checks
+
+Start with the type pages above for current results. The links below point to earlier fixtures and logs, including checks of retired names. Use the recorded revision, machine, model and settings to decide whether a result applies. Repeat failed, blocked or changed cases on the candidate. Keep a blocked model pull separate from a model failure.
+
+| Earlier case | Raw runs |
+|---|---|
+| Image hint and tool parsing | [83](../cloud/runs/2026-11-27-run83-image-tool-hint-order/), [109](../cloud/runs/2026-12-06-run109-tool-parse/) |
+| Linux GPU and calibration | [84](../cloud/runs/2026-11-27-run84-onnx-gpu-linux/), [86](../cloud/runs/2026-11-27-run86-calibrate-fix-onnx-gpu/) |
+| Project and session layout | [90](../cloud/runs/2026-12-03-run90-storage-projects-e2e/), [91](../cloud/runs/2026-12-03-run91-one-folder-per-chat/), [92](../cloud/runs/2026-12-03-run92-chat-folders-cleanup/), [93](../cloud/runs/2026-12-03-run93-sessions/), [99](../cloud/runs/2026-12-04-run99-session-kv-rename/), [100](../cloud/runs/2026-12-04-run100-home-data-check/) |
+| Automation and agent sessions | [94](../cloud/runs/2026-12-03-run94-automations/), [96](../cloud/runs/2026-12-04-run96-cli-agent-sessions/), [97](../cloud/runs/2026-12-04-run97-agent-run-tool/) |
+| Storage and organisation lifecycle | [95](../cloud/runs/2026-12-03-run95-storage-modes/), [98](../cloud/runs/2026-12-04-run98-org-removal/), [102](../cloud/runs/2026-12-04-run102-run101-fixes/) |
+| Stream handling | [106](../cloud/runs/2026-12-05-run106-stream-split/), [110](../cloud/runs/2026-12-06-run110-l4-split-and-gap/) |
+| Team access and keys | [108](../cloud/runs/2026-12-05-run108-ops-auth/), [113](../cloud/runs/2026-12-07-run113-key-security/), [130](../cloud/runs/2026-12-10-run130-auth-keys/) |
+| CPU fixes and GPU rechecks | [116](../cloud/runs/2026-12-07-run116-run115-fixes/), [118](../cloud/runs/2026-12-08-run118-gpu-recheck/) |
+| Model switching | [117](../cloud/runs/2026-12-07-run117-model-switch/), [119](../cloud/runs/2026-12-08-run119-switch-recheck/), [129](../cloud/runs/2026-12-10-run129-model-switch/) |

@@ -1,0 +1,196 @@
+    Blocking waiting for file lock on artifact directory
+   Compiling log v0.4.35
+   Compiling windows-sys v0.61.2
+   Compiling hashbrown v0.17.2
+   Compiling indexmap v2.14.2
+   Compiling tracing-core v0.1.36
+   Compiling tracing v0.1.44
+   Compiling socket2 v0.6.5
+   Compiling mio v1.2.5
+   Compiling tokio v1.54.1
+   Compiling winapi v0.3.9
+   Compiling serde_json v1.0.156
+   Compiling symphonia-core v0.5.5
+   Compiling rustls v0.23.48
+   Compiling tokio-util v0.7.20
+   Compiling h2 v0.4.21
+   Compiling symphonia-metadata v0.5.5
+   Compiling hyper v1.13.0
+   Compiling serde_yaml v0.9.34+deprecated
+   Compiling hyper-util v0.1.21
+   Compiling tower v0.5.3
+   Compiling tokio-rustls v0.26.6
+   Compiling schannel v0.1.30
+   Compiling rustls-native-certs v0.8.5
+   Compiling symphonia-utils-xiph v0.5.5
+   Compiling cluaiz-context v0.2.0 (C:\Users\<user>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz\context)
+   Compiling winapi-util v0.1.11
+   Compiling cluaiz-core v0.2.0 (C:\Users\<user>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz\engine\core)
+   Compiling hyper-rustls v0.27.10
+   Compiling ntapi v0.4.3
+   Compiling tower-http v0.6.11
+   Compiling tempfile v3.27.0
+   Compiling reqwest v0.12.28
+   Compiling gimli v0.32.3
+   Compiling time v0.3.55
+   Compiling regalloc2 v0.12.2
+   Compiling nvml-wrapper v0.12.1
+   Compiling onig v6.5.3
+   Compiling pulley-interpreter v36.0.24
+   Compiling sysinfo v0.30.13
+   Compiling zopfli v0.8.4
+   Compiling raw-cpuid v11.6.0
+   Compiling zip v9.9.0
+   Compiling tokenizers v0.22.2
+   Compiling cluaiz-hw v0.2.0 (C:\Users\<user>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz\engine\hardware)
+   Compiling cranelift-codegen v0.123.24
+   Compiling crossterm_winapi v0.9.1
+   Compiling tokio-stream v0.1.19
+   Compiling lopdf v0.42.0
+   Compiling symphonia-format-riff v0.5.5
+   Compiling sqlx-core v0.9.1
+   Compiling wasmparser v0.236.1
+   Compiling object v0.37.3
+   Compiling safetensors v0.8.0
+   Compiling termcolor v1.4.1
+   Compiling symphonia-bundle-flac v0.5.5
+   Compiling symphonia-format-isomp4 v0.5.5
+   Compiling symphonia-format-mkv v0.5.5
+   Compiling symphonia-codec-vorbis v0.5.5
+   Compiling symphonia-format-ogg v0.5.5
+   Compiling symphonia-bundle-mp3 v0.5.5
+   Compiling symphonia-codec-aac v0.5.5
+   Compiling symphonia-codec-pcm v0.5.5
+   Compiling symphonia-codec-adpcm v0.5.5
+   Compiling strum_macros v0.28.0
+   Compiling convert_case v0.10.0
+   Compiling pdf-extract v0.12.1
+   Compiling office_oxide v0.1.15
+   Compiling cluaiz-models v0.2.0 (C:\Users\<user>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz\engine\models)
+   Compiling hickory-proto v0.26.4
+   Compiling derive_more-impl v2.1.1
+   Compiling strum v0.28.0
+   Compiling symphonia v0.5.5
+   Compiling wasmprinter v0.236.1
+   Compiling same-file v1.0.6
+   Compiling unicode-truncate v2.0.1
+   Compiling kasuari v0.4.13
+   Compiling lru v0.18.5
+   Compiling thread_local v1.1.10
+   Compiling windows-link v0.101.0
+   Compiling indoc v2.0.8
+   Compiling litrs v1.1.0
+   Compiling serde v1.0.229
+   Compiling cluaiz-media v0.2.0 (C:\Users\<user>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz\engine\media)
+   Compiling document-features v0.2.12
+   Compiling ipconfig v0.3.4
+   Compiling instability v0.3.14
+   Compiling windows-sys v0.101.0
+   Compiling ratatui-core v0.1.2
+warning: use of deprecated method `cc::Tool::env`: use `get_envs` instead
+   --> engine\llama\build.rs:398:26
+    |
+398 |     let inherited = msvc.env().iter().find(|(k, _)| k.eq_ignore_ascii_case("PATH")).map(|(_, v)| v.clone());
+    |                          ^^^
+    |
+    = note: `#[warn(deprecated)]` on by default
+
+warning: `llama-engine` (build script) generated 1 warning
+   Compiling walkdir v2.5.1
+   Compiling wasmtime-environ v36.0.24
+   Compiling derive_more v2.1.1
+   Compiling schemars v1.2.3
+   Compiling hickory-net v0.26.4
+   Compiling cranelift-frontend v0.123.24
+   Compiling cranelift-native v0.123.24
+   Compiling etcetera v0.11.0
+   Compiling hickory-resolver v0.26.4
+   Compiling sqlx-postgres v0.9.1
+   Compiling bson v2.15.0
+   Compiling wasmtime-internal-cranelift v36.0.24
+   Compiling ort v2.0.0-rc.15
+   Compiling nix v0.28.0
+   Compiling cluaiz-cep v0.2.0 (C:\Users\<user>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz\cep)
+   Compiling crossterm v0.29.0
+   Compiling sqlx-sqlite v0.9.1
+warning: llama-engine@0.2.0: 🔩 Found local cached llama.cpp at "C:\\Users\\<user>\\my\\Cluaiz-workspace\\Cluaiz-Technologies\\cluaiz\\engine\\llama\\llama.cpp"
+warning: llama-engine@0.2.0: 🧿 [Llama-Engine] Industrial CMake Build Complete.
+   Compiling winreg v0.10.1
+   Compiling wasmtime-internal-unwinder v36.0.24
+   Compiling sqlx-mysql v0.9.1
+   Compiling cluaiz-plan v0.2.0 (C:\Users\<user>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz\engine\plan)
+   Compiling filedescriptor v0.8.3
+   Compiling windows-sys v0.59.0
+   Compiling sharded-slab v0.1.7
+   Compiling tracing-log v0.2.0
+   Compiling line-clipping v0.3.8
+   Compiling serial2 v0.2.39
+   Compiling nu-ansi-term v0.50.3
+   Compiling once_cell_polyfill v1.70.2
+   Compiling anstyle v1.0.15
+   Compiling utf8parse v0.2.2
+   Compiling wasmtime v36.0.24
+   Compiling portable-pty v0.9.0
+   Compiling anstyle-parse v1.0.1
+   Compiling anstyle-wincon v3.0.12
+   Compiling mongodb v3.10.2
+   Compiling object_store v0.12.5
+   Compiling tracing-subscriber v0.3.23
+   Compiling ratatui-widgets v0.3.2
+   Compiling onnx-engine v0.2.0 (C:\Users\<user>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz\engine\onnx)
+   Compiling llama-engine v0.2.0 (C:\Users\<user>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz\engine\llama)
+   Compiling sqlx v0.9.1
+   Compiling ratatui-crossterm v0.1.2
+   Compiling cluaiz-security v0.2.0 (C:\Users\<user>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz\security)
+   Compiling toml v0.5.11
+   Compiling anstyle-query v1.1.6
+   Compiling axum-core v0.5.6
+   Compiling eyre v0.6.14
+   Compiling is_terminal_polyfill v1.70.2
+   Compiling colorchoice v1.0.6
+   Compiling pxfm v0.1.30
+   Compiling color-spantrace v0.3.0
+   Compiling axum v0.8.9
+   Compiling moxcms v0.8.1
+   Compiling anstream v1.0.1
+   Compiling rfd v0.15.4
+   Compiling sysinfo v0.33.1
+   Compiling cluaiz-agents v0.2.0 (C:\Users\<user>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz\agents)
+   Compiling winres v0.1.12
+   Compiling cluaiz-runtime v0.2.0 (C:\Users\<user>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz\engine\runtime)
+   Compiling tracing-error v0.2.1
+   Compiling png v0.18.1
+   Compiling byteorder-lite v0.1.0
+   Compiling unicode-linebreak v0.1.5
+   Compiling rustc-demangle v0.1.28
+   Compiling indenter v0.3.4
+   Compiling owo-colors v4.4.2
+   Compiling clap_lex v1.1.2
+   Compiling error-code v3.4.0
+   Compiling clipboard-win v5.5.0
+   Compiling clap_builder v4.6.10
+   Compiling backtrace v0.3.77
+   Compiling textwrap v0.16.2
+   Compiling image v0.25.10
+   Compiling cluaiz-automation v0.2.0 (C:\Users\<user>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz\automation\core)
+   Compiling cluaiz-api v0.2.0 (C:\Users\<user>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz\api)
+   Compiling cmd v0.2.0 (C:\Users\<user>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz\cmd)
+   Compiling ratatui v0.30.2
+   Compiling ratatui-textarea v0.9.5
+   Compiling notify v6.1.1
+   Compiling fuzzy-matcher v0.3.7
+   Compiling crossterm v0.25.0
+   Compiling fxhash v0.2.1
+   Compiling clap_derive v4.6.9
+   Compiling newline-converter v0.3.0
+   Compiling unicode-width v0.1.14
+   Compiling inquire v0.7.5
+   Compiling clap v4.6.10
+   Compiling cluaiz-automation-host v0.2.0 (C:\Users\<user>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz\automation\host)
+   Compiling cluaiz-terminal v0.2.0 (C:\Users\<user>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz\terminal)
+   Compiling arboard v3.7.0
+   Compiling color-eyre v0.6.5
+   Compiling colored v2.2.0
+   Compiling crossterm v0.28.1
+   Compiling ctrlc v3.5.4
+    Finished `dev` profile [unoptimized] target(s) in 20m 24s

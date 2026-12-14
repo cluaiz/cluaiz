@@ -1,0 +1,15 @@
+    Blocking waiting for file lock on artifact directory
+   Compiling digest v0.10.7
+   Compiling windows-sys v0.48.0
+   Compiling sha2 v0.10.9
+   Compiling dirs-sys v0.4.1
+   Compiling dirs v5.0.1
+   Compiling cluaiz-core v0.2.0 (C:\Users\<user>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz\engine\core)
+   Compiling md-5 v0.10.6
+   Compiling cluaiz-hw v0.2.0 (C:\Users\<user>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz\engine\hardware)
+   Compiling lopdf v0.42.0
+   Compiling pdf-extract v0.12.1
+   Compiling cluaiz-models v0.2.0 (C:\Users\<user>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz\engine\models)
+   Compiling ort-sys v2.0.0-rc.15
+error: ort-sys@2.0.0-rc.15: ort-sys failed to download prebuilt binaries from `https://cdn.pyke.io/0/pyke:ort-rs/ms@1.31.0/x86_64-pc-windows-msvc+cuda13,tensorrt,nvrtx,directml.tar.lzma2`: io: No such host is known. (os error 11001)
+error: build script logged errors

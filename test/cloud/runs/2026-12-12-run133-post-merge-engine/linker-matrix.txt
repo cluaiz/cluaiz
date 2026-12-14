@@ -1,0 +1,14 @@
+HostX86 host_path_first=False cl.exe /c exit=0
+HostX86 host_path_first=False link.exe /debug:none exit=0
+HostX86 host_path_first=False link.exe /debug exit=1101
+LINK : fatal error LNK1101: incorrect MSPDB140.DLL version; recheck installation of this product
+HostX86 host_path_first=True cl.exe /c exit=0
+HostX86 host_path_first=True link.exe /debug:none exit=0
+HostX86 host_path_first=True link.exe /debug exit=1101
+LINK : fatal error LNK1101: incorrect MSPDB140.DLL version; recheck installation of this product
+HostX64 host_path_first=False cl.exe /c exit=0
+HostX64 host_path_first=False link.exe /debug:none exit=0
+HostX64 host_path_first=False link.exe /debug exit=0
+HostX64 host_path_first=True cl.exe /c exit=0
+HostX64 host_path_first=True link.exe /debug:none exit=0
+HostX64 host_path_first=True link.exe /debug exit=0
