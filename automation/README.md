@@ -243,6 +243,17 @@ chat ("Please write the weekly report"), which called it.
 | Not-built features fail with a message that says so | an automation must never look like it ran a step that does not exist | silently skip unknown fields |
 | `tools.rs` reads the catalog snapshot (every method and tool) only when some enabled automation has an enabled `tool` trigger | chats ask for the automation tools on every message; reading the snapshot each time cost 15-17 ms per request on a desktop (debug build) and about 60 ms on a 1 vCPU VPS (measured 2026-11-20); with no such automation it is now 1-2 ms | cache the snapshot (it must follow tool and method changes) |
 
+### Step identity during replay
+
+The session store reserves top-level id and kind for each event. The host writes step_id
+and step_kind on step_started and step_finished and restores the journal names when reading.
+Nested inputs and outputs keep their own field names. This lets rerun_from locate the start
+of a step and count completed steps before it. A discarded ID cannot be inferred safely.
+
+Run 137 at ac347dea logged both names being dropped and returned step_not_found for s1.
+Run cargo test -p cluaiz-automation-host to check the replay positions in files and SQL.
+Then start a fresh two-step run, rename its project during the wait and rerun from s1.
+
 ## Pending
 
 The "Not built yet" list above is the Pending list of this layer, and:

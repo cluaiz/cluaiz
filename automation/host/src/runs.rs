@@ -97,6 +97,21 @@ pub fn forget_automation(project: &str, automation: &str) -> std::io::Result<()>
     match std::fs::remove_dir_all(cluaiz_core::EnvironmentManager::current().session_dir(&id)) { Err(error) if error.kind() != std::io::ErrorKind::NotFound => Err(error), _ => Ok(()) }
 }
 
+// Session events own id and kind. Keep step identity separate on disk and restore
+// the journal's field names before replay, including after a project rename.
+const STEP_FIELDS: [(&str, &str); 2] = [("id", "step_id"), ("kind", "step_kind")];
+
+fn step_fields(event: &str, fields: &mut Map<String, Value>, storing: bool) {
+    if matches!(event, "step_started" | "step_finished") {
+        for (journal, stored) in STEP_FIELDS {
+            let (from, to) = if storing { (journal, stored) } else { (stored, journal) };
+            if let Some(value) = fields.remove(from) {
+                fields.insert(to.into(), value);
+            }
+        }
+    }
+}
+
 impl RunStore for SessionRuns {
     fn project_folder(&self, project: &str) -> std::io::Result<cluaiz_automation::journal::ProjectFolder> {
         let operation = cluaiz_agents::workspace::project_operation(project).map_err(std::io::Error::other)?;
@@ -136,10 +151,11 @@ impl RunStore for SessionRuns {
 
     fn append(&self, key: &RunKey, event: &str, data: Value) -> std::io::Result<()> {
         let id = run_session(key);
-        let data = match data {
+        let mut data = match data {
             Value::Object(map) => map,
             other => Map::from_iter([("value".to_string(), other)]),
         };
+        step_fields(event, &mut data, true);
         let store = store_for(&id);
         store.append(&id, vec![NewEvent { kind: event.to_string(), data, ts: None, id: None }]).map_err(other)?;
         store.sync(&id).map_err(other)
@@ -148,7 +164,10 @@ impl RunStore for SessionRuns {
     fn events(&self, key: &RunKey) -> std::io::Result<Vec<(String, Value)>> {
         let id = run_session(key);
         let log = store_for(&id).read(&id).map_err(other)?;
-        Ok(log.events.into_iter().map(|e| (e.kind, Value::Object(e.data))).collect())
+        Ok(log.events.into_iter().map(|mut e| {
+            step_fields(&e.kind, &mut e.data, false);
+            (e.kind, Value::Object(e.data))
+        }).collect())
     }
 
     fn list(&self) -> std::io::Result<Vec<RunRecord>> {

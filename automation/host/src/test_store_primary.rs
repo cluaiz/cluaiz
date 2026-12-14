@@ -9,6 +9,36 @@ use cluaiz_automation::{format::Format, journal::Paths, store::Store};
 use serde_json::{json, Value};
 use std::{path::PathBuf, sync::Arc};
 
+fn write_steps(record: &cluaiz_automation::journal::RunRecord) -> Result<()> {
+    use cluaiz_automation::journal::RunStore;
+    let runs = crate::runs::SessionRuns;
+    let key = record.key();
+    let start = json!({"id":"s1","kind":"set","place":"steps[0]","item":null});
+    let finish = json!({
+        "id":"s1","kind":"set","place":"steps[0]","item":null,"status":"succeeded",
+        "attempts":[],"input":{},"output":{"id":"nested","kind":"value"},
+        "error":null,"tokens":null,"model":null,"detail":null
+    });
+    runs.append(&key, "step_started", start)?;
+    runs.append(&key, "step_finished", finish)?;
+    runs.append(&key, "step_started", json!({"id":"wait_step","kind":"wait","place":"steps[1]","item":null}))?;
+    Ok(())
+}
+
+fn check_step_replay(record: &cluaiz_automation::journal::RunRecord) -> Result<()> {
+    use cluaiz_automation::journal::{journal_of, RunStore};
+    let replay = journal_of(&crate::runs::SessionRuns.events(&record.key())?);
+    assert_eq!(replay.started.get("s1"), Some(&0));
+    assert_eq!(replay.started.get("wait_step"), Some(&1));
+    assert_eq!(replay.finished.len(), 1);
+    assert_eq!(replay.finished[0].id, "s1");
+    assert_eq!(replay.finished[0].kind, "set");
+    assert_eq!(replay.finished[0].output, json!({"id":"nested","kind":"value"}));
+    assert_eq!(replay.unfinished.len(), 1);
+    assert_eq!(replay.unfinished[0].id, "wait_step");
+    Ok(())
+}
+
 #[test]
 fn automation_files_and_settings_across_homes() -> Result<()> {
     let phase = std::env::var("CLUAIZ_AUTOMATION_STORE_PHASE").ok();
@@ -128,6 +158,12 @@ let mut record: RunRecord = serde_json::from_value(json!({"run_id":"run_shared",
             assert!(crate::runs::projects()?.contains(&project));
             let mut record = runs.list()?.into_iter().find(|record| record.run_id == "run_shared").context("other-home run")?;
             assert_eq!(runs.events(&record.key())?.len(), 1);
+            let mut replay_run = record.clone();
+            replay_run.run_id = "run_steps".into();
+            runs.save(&replay_run)?;
+            write_steps(&replay_run)?;
+            check_step_replay(&replay_run)?;
+            runs.remove(&replay_run.key())?;
             record.status = RunStatus::Succeeded;
             record.outputs = json!({"shared":2});
             runs.save(&record)?;
@@ -337,6 +373,7 @@ let mut record: RunRecord = serde_json::from_value(json!({"run_id":"run_shared",
             store.set_settings("news", &json!({"enabled":true}))?;
             record.folder = Some(store.dir().to_string_lossy().into_owned());
             runs.save(&record)?;
+            write_steps(&record)?;
             let renamed = projects.update(&found.project.id, found.project.revision, Some("Renamed automation"), None)?;
             store.save("news", Format::Json, changed)?;
             assert!(!found.work_dir.exists());
@@ -348,6 +385,7 @@ let mut record: RunRecord = serde_json::from_value(json!({"run_id":"run_shared",
             assert_eq!(kept.project, renamed.work_dir.to_string_lossy());
             assert_eq!(kept.folder.as_deref().map(std::path::Path::new), Some(renamed.work_dir.join(".agents").join("automations").as_path()));
             assert_eq!(kept.key(), record.key());
+            check_step_replay(&kept)?;
 
             let unregistered = root.join("old-workspace");
             std::fs::create_dir_all(&unregistered)?;
