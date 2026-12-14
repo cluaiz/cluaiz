@@ -14,7 +14,7 @@ pub mod speech_host;
 mod speech_plan;
 pub mod vram_use;
 
-pub use host::{stream_error, EngineHost, HostResponse, ModelDescription, PlacementRefused};
+pub use host::{stream_error, EngineHost, GenerationContext, HostResponse, ModelDescription, PlacementRefused};
 
 /// The hardware a GGUF model is planned on: live free memory, and the GPUs llama.cpp's loaded
 /// backends can use (Metal and Vulkan GPUs too, which NVML does not see).

@@ -183,7 +183,7 @@ pub struct ProviderRun {
     /// OpenAI fields the Engine's prompt does not carry (`stop`, `logit_bias`, `user`)
     pub extra: serde_json::Map<String, Value>,
     /// What the last generation used, in the form of a loaded model's report
-    pub report: Arc<std::sync::Mutex<Option<cluaiz_runtime::ContextReport>>>,
+    report: cluaiz_runtime::GenerationContext,
 }
 
 impl ProviderRun {
@@ -200,8 +200,8 @@ impl ProviderRun {
         }
     }
 
-    pub fn last_report(&self) -> Option<cluaiz_runtime::ContextReport> {
-        self.report.lock().ok().and_then(|report| report.clone())
+    pub async fn last_report(&self) -> Option<cluaiz_runtime::ContextReport> {
+        self.report.lock().await.clone()
     }
 
     /// One generation of the turn: `prompt` is the Engine's prompt (a chat envelope as JSON)
@@ -299,6 +299,8 @@ impl ProviderRun {
         cancel: Arc<AtomicBool>,
     ) -> cluaiz_runtime::HostResponse {
         use cluaiz_runtime::HostResponse;
+        let mut report = self.report.clone().lock_owned().await;
+        *report = None;
         let target = self.target.clone();
         let compat = Compat::of(&target);
         let thinking = Thinking::of(think_mode, effort);
@@ -315,7 +317,6 @@ impl ProviderRun {
         };
 
         let (tx, rx) = tokio::sync::mpsc::channel::<String>(512);
-        let report = Arc::clone(&self.report);
         let n_ctx = target.context() as usize;
         tokio::spawn(async move {
             let mut response = response;
@@ -454,29 +455,28 @@ impl ProviderRun {
                 tail.push('\n');
                 tail.push_str(&block);
             }
-            if !tail.is_empty() {
-                let _ = tx.send(tail).await;
-            }
             if finished.finish.as_deref() == Some("length") {
                 stop = "limit";
             }
             let (prompt_tokens, n_tokens) = finished.usage.unwrap_or((0, 0));
             let cached = finished.cached.unwrap_or(0).min(prompt_tokens);
-            if let Ok(mut slot) = report.lock() {
-                *slot = Some(cluaiz_runtime::ContextReport {
-                    n_ctx,
-                    prompt_tokens,
-                    // Prompt tokens the provider read from its cache, as it counted them
-                    cache_n: cached,
-                    processed_tokens: prompt_tokens.saturating_sub(cached),
-                    n_tokens,
-                    dropped_messages: opening.dropped,
-                    truncated: stop == "limit" || opening.dropped > 0,
-                    stop,
-                    kv_reuse: "prefix",
-                    cause: "provider",
-                    ..Default::default()
-                });
+            *report = Some(cluaiz_runtime::ContextReport {
+                n_ctx,
+                prompt_tokens,
+                // Prompt tokens the provider read from its cache, as it counted them
+                cache_n: cached,
+                processed_tokens: prompt_tokens.saturating_sub(cached),
+                n_tokens,
+                dropped_messages: opening.dropped,
+                truncated: stop == "limit" || opening.dropped > 0,
+                stop,
+                kv_reuse: "prefix",
+                cause: "provider",
+                ..Default::default()
+            });
+            drop(report);
+            if !tail.is_empty() {
+                let _ = tx.send(tail).await;
             }
         });
         HostResponse::TokenStream(rx)

@@ -204,7 +204,7 @@ pub async fn execute_streaming_loop(
         let tool_turns = turn.tool_turns;
 
         // OpenAI's closing chunk: why the answer ended ("length" = max_tokens or the context)
-        let context_report = ctx.last_context(&state_clone.host).await;
+        let context_report = ctx.last_context().await;
         let finish_reason = if client_call {
             "tool_calls"
         } else if budget_spent {
@@ -251,7 +251,7 @@ pub async fn execute_streaming_loop(
             "created": Utc::now().timestamp(),
             "model": ctx.resolved_model_name.clone(),
             "choices": [],
-            "engine": super::types::engine_report(&state_clone.host).await,
+            "engine": super::types::engine_report(&state_clone.host, context_report.as_ref()).await,
             "context_report": super::preflight::context_report(&ctx, &tool_events)
         });
         if let Some(events) = memory_events {

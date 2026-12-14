@@ -37,11 +37,11 @@ impl Drop for TurnMemory {
 }
 
 impl PreparedChatContext {
-    /// The last generation's report: the provider's for a provider's model, else the loaded model's
-    pub async fn last_context(&self, host: &cluaiz_runtime::EngineHost) -> Option<cluaiz_runtime::ContextReport> {
+    /// The report of this turn's last generation.
+    pub async fn last_context(&self) -> Option<cluaiz_runtime::ContextReport> {
         match &self.provider {
-            Some(run) => run.last_report(),
-            None => host.last_context().await,
+            Some(run) => run.last_report().await,
+            None => self.local_context.lock().await.clone(),
         }
     }
 

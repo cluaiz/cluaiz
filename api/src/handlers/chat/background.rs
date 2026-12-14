@@ -376,6 +376,7 @@ async fn run_enrichment(state: &Arc<AppState>, job: EnrichJob, stop: Arc<AtomicB
     envelope["background"] = json!(true);
     // Native tools stay in the prompt (same KV); the reply is read as text, not as calls
     envelope["parse_tools"] = json!(false);
+    let report = cluaiz_runtime::GenerationContext::default();
     let response = state
         .host
         .dispatch_chat_text(
@@ -388,6 +389,7 @@ async fn run_enrichment(state: &Arc<AppState>, job: EnrichJob, stop: Arc<AtomicB
             // A cold job does not take over the KV as that chat (no restore of its saved KV)
             if job.cold { None } else { Some(&job.chat) },
             false,
+            Some(Arc::clone(&report)),
         )
         .await;
     let mut text = String::new();
@@ -446,7 +448,7 @@ async fn run_enrichment(state: &Arc<AppState>, job: EnrichJob, stop: Arc<AtomicB
         record(&job, "failed: no card in the reply", started);
         return;
     };
-    let context = state.host.last_context().await;
+    let context = report.lock().await.clone();
     tracing::info!(
         "🗂️ [Indexer] Chat {} turn {}: {:?} in {} ms (cache {} of {} prompt tokens)",
         job.chat,

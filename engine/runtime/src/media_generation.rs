@@ -1,6 +1,6 @@
 //! Serialized native media execution; package checks and request-derived admission live here.
 
-use super::{EngineHost, GenerationRequest, HostResponse, MediaGeneration};
+use super::{EngineHost, GenerationContext, GenerationRequest, HostResponse, MediaGeneration};
 use crate::media_admission::MediaLease;
 use cluaiz_core::{
     chat::ChatEnvelope, contracts::StreamCallback, media::PreparedPart, ActiveUserSettings,
@@ -22,7 +22,7 @@ impl EngineHost {
         skip: Option<Arc<AtomicBool>>,
     ) -> HostResponse {
         self.dispatch_prepared_with_progress(
-            request, max_tokens, model_path, settings, cancel, skip, None, None, None,
+            request, max_tokens, model_path, settings, cancel, skip, None, None, None, None,
         )
         .await
     }
@@ -40,6 +40,7 @@ impl EngineHost {
         progress: Option<cluaiz_core::processing::ProcessingReporter>,
         media_lease: Option<MediaLease>,
         chat: Option<&str>,
+        context: Option<GenerationContext>,
     ) -> HostResponse {
         if request
             .messages
@@ -85,6 +86,7 @@ impl EngineHost {
                     max_tokens,
                     cancel,
                     skip,
+                    context,
                 )
                 .await;
         }
@@ -100,6 +102,7 @@ impl EngineHost {
             max_tokens,
             cancel,
             skip,
+            context,
         )
         .await
     }
@@ -182,6 +185,7 @@ mod tests {
                     None,
                     None,
                     Some(lease.clone()),
+                    None,
                     None,
                 )
                 .await;

@@ -495,6 +495,7 @@ async fn vision(
     let maximum = options
         .max_tokens
         .unwrap_or(crate::handlers::chat::DEFAULT_MAX_TOKENS);
+    let report = cluaiz_runtime::GenerationContext::default();
     let dispatch = state
         .host
         .dispatch_prepared_with_progress(
@@ -507,6 +508,7 @@ async fn vision(
             None,
             lease,
             None,
+            Some(report.clone()),
         )
         .await;
     let raw = match dispatch {
@@ -538,10 +540,7 @@ async fn vision(
     if text.trim().is_empty() {
         bail!("Selected vision model returned no text");
     }
-    let clipped = state
-        .host
-        .last_context()
-        .await
+    let clipped = report.lock().await.as_ref()
         .is_some_and(|context| matches!(context.stop, "limit" | "cancel"));
     Ok(DocumentPart { page, method:"model_text", text,
         omissions: if clipped { vec!["model_generation_incomplete"] } else { Vec::new() },

@@ -4,7 +4,8 @@ description: POST /v1/ingest: one JSON request and one JSON answer for document 
 # Document ingestion route (`api/src/handlers/ingest/`)
 
 Serve `POST /v1/ingest` as a plain JSON request with one final JSON response. Native extraction and optional
-model processing share the same source and media owners used elsewhere in the Engine.
+model processing share the same source and media owners used elsewhere in the Engine. A model result
+uses its own generation report to flag text cut short by the limit or cancellation.
 
 ![One SourceResolver reads a local path, URL or base64 with size limits; shared decoders give images, audio, document text or video frames to the model](../../../../docs/assets/engine/media-sources.png)
 

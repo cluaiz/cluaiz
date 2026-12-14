@@ -322,16 +322,18 @@ pub fn engine_error_type(message: &str) -> &'static str {
     }
 }
 
-/// What the engine really did for the last generation: llama.cpp's own timings (same numbers as
-/// llama-cli / llama-server) and the llama.cpp load values of the loaded model.
-pub async fn engine_report(host: &cluaiz_runtime::EngineHost) -> Value {
+/// The request's context and the host's latest timings and model load diagnostics.
+pub async fn engine_report(
+    host: &cluaiz_runtime::EngineHost,
+    context: Option<&cluaiz_runtime::ContextReport>,
+) -> Value {
     let plan = host.current_plan.lock().await.clone();
     let settings = host.loaded_settings.lock().await.clone();
     let physical_cores = cluaiz_hw::HardwareProber::current().cpu.physical_cores;
     json!({
         "timings": host.last_timings().await,
         "thinking": host.last_thinking().await,
-        "context": host.last_context().await,
+        "context": context,
         "load": plan.map(|p| json!({
             "placement": format!("{:?}", p.selected_tier),
             "n_ctx": p.context_window,

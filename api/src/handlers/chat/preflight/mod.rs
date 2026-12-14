@@ -42,6 +42,7 @@ pub struct PreparedChatContext {
     pub active_reasoning_effort: cluaiz_core::ThinkingBudget,
     pub reasoning_budget_message: Option<String>,
     pub validated_max_tokens: Option<usize>,
+    local_context: cluaiz_runtime::GenerationContext,
     pub skip_brain: bool,
     /// Request sampler values (llama.cpp names, null = not sent): the engine falls back to
     /// user settings, then model defaults, then llama.cpp defaults
@@ -578,6 +579,7 @@ impl PreparedChatContext {
             active_reasoning_effort,
             reasoning_budget_message,
             validated_max_tokens,
+            local_context: Default::default(),
             skip_brain,
             samplers,
             logit_bias,
@@ -669,6 +671,7 @@ impl PreparedChatContext {
                 self.progress.clone(),
                 self.media_lease.clone(),
                 self.chat_id.as_deref(),
+                Some(Arc::clone(&self.local_context)),
             )
             .await
         } else {
@@ -687,6 +690,7 @@ impl PreparedChatContext {
                 self.chat_id.as_deref(),
                 // Saved once when the turn ends (`TurnMemory`), not after every tool step
                 false,
+                Some(Arc::clone(&self.local_context)),
             )
             .await
         }

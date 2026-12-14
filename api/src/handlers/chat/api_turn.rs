@@ -207,7 +207,7 @@ impl<'a> ApiTurn<'a> {
         if !std::mem::take(&mut self.uncounted) {
             return;
         }
-        let reported = self.ctx.last_context(&self.state.host).await.map_or(0, |r| (r.n_tokens + r.shifted_tokens).saturating_sub(r.prompt_tokens));
+        let reported = self.ctx.last_context().await.map_or(0, |r| (r.n_tokens + r.shifted_tokens).saturating_sub(r.prompt_tokens));
         self.generated += reported.max(std::mem::take(&mut self.step_tokens));
         if self.budget.is_some_and(|budget| self.generated >= budget) {
             self.budget_spent = true;

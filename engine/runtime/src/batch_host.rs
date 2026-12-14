@@ -27,11 +27,11 @@ use tokio::sync::{mpsc, Mutex};
 const IDLE: Duration = Duration::from_millis(500);
 
 /// Where a finished request leaves its reports (the host's "last generation" fields)
-#[derive(Clone)]
 pub(crate) struct Reports {
     pub timings: Arc<Mutex<Option<GenerationTimings>>>,
     pub thinking: Arc<Mutex<Option<ThinkingReport>>>,
     pub context: Arc<Mutex<Option<ContextReport>>>,
+    pub request_context: Option<tokio::sync::OwnedMutexGuard<Option<ContextReport>>>,
 }
 
 /// What the scheduler thread needs from the host
@@ -56,7 +56,7 @@ pub(crate) fn text_job(
     cancel: Arc<AtomicBool>,
     skip: Option<Arc<AtomicBool>>,
     tx: mpsc::Sender<String>,
-    reports: Reports,
+    mut reports: Reports,
     keep: Option<Box<dyn std::any::Any + Send>>,
 ) -> Job {
     let tx_text = tx.clone();
@@ -80,6 +80,9 @@ pub(crate) fn text_job(
                     // Stored before the sender drops, so they are ready when the stream ends
                     *reports.timings.blocking_lock() = done.timings;
                     *reports.thinking.blocking_lock() = done.thinking;
+                    if let Some(mut context) = reports.request_context.take() {
+                        *context = done.context.clone();
+                    }
                     *reports.context.blocking_lock() = done.context;
                 }
                 Err(e) => {
@@ -162,5 +165,37 @@ impl Drop for Gate {
         if self.exclusive.take().is_some_and(Exclusive::release) {
             spawn_scheduler(self.shared.clone());
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_context_reports_stay_with_their_request_after_both_jobs_end() {
+        let global = Arc::new(Mutex::new(None));
+        let first = Arc::new(Mutex::new(None));
+        let second = Arc::new(Mutex::new(None));
+        for (context, n_tokens) in [(&first, 50), (&second, 100)] {
+            let (tx, _) = mpsc::channel(1);
+            let reports = Reports {
+                timings: Default::default(),
+                thinking: Default::default(),
+                context: global.clone(),
+                request_context: Some(context.clone().blocking_lock_owned()),
+            };
+            let job = text_job(String::new(), None, 100, Default::default(), None, tx, reports, None);
+            (job.done)(JobDone {
+                result: Ok(()),
+                context: Some(ContextReport { n_tokens, ..Default::default() }),
+                timings: None,
+                thinking: None,
+                slot: 0,
+            });
+        }
+        assert_eq!(first.blocking_lock().as_ref().map(|r| r.n_tokens), Some(50));
+        assert_eq!(second.blocking_lock().as_ref().map(|r| r.n_tokens), Some(100));
+        assert_eq!(global.blocking_lock().as_ref().map(|r| r.n_tokens), Some(100));
     }
 }

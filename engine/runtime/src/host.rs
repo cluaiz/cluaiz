@@ -64,6 +64,9 @@ impl std::fmt::Display for PlacementRefused {
 
 impl std::error::Error for PlacementRefused {}
 
+/// The context report for one caller, written before its generation stream closes.
+pub type GenerationContext = Arc<tokio::sync::Mutex<Option<ContextReport>>>;
+
 pub enum HostResponse {
     TokenStream(mpsc::Receiver<String>),
     Completed(String),
@@ -541,6 +544,7 @@ impl EngineHost {
             max_tokens,
             None,
             None,
+            None,
         )
         .await
     }
@@ -559,6 +563,7 @@ impl EngineHost {
         skip: Arc<std::sync::atomic::AtomicBool>,
         chat: Option<&str>,
         persist_memory: bool,
+        context: Option<GenerationContext>,
     ) -> HostResponse {
         self.dispatch_request(
             GenerationRequest::Text {
@@ -571,6 +576,7 @@ impl EngineHost {
             max_tokens,
             Some(cancel),
             Some(skip),
+            context,
         )
         .await
     }

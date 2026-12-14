@@ -29,7 +29,8 @@ instead of retracting its facts from an empty scan.
 2. `preflight/` does everything before the first token (model, memory, project files, tools, context plan).
 3. `agent_loop.rs` (stream) or `non_streaming.rs` (one JSON) runs the turn through `api_turn.rs`.
 4. Each tool call passes the approval gate (`authorize.rs`); `tool_turns.rs` adds the step and generation goes on.
-5. The answer: `content`, `reasoning_content`, tool events, `context_report`. Preflight reuses one installed-model snapshot for lookup and metadata. When idle, `background.rs`
+5. The answer: `content`, `reasoning_content`, tool events, `context_report`.
+   Usage and the remaining answer budget read the report from this request. Preflight reuses one installed-model snapshot for lookup and metadata. When idle, `background.rs`
    enriches the chat's cards.
 
 ## Files

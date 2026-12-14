@@ -77,7 +77,7 @@ pub async fn execute_non_streaming(
     }
 
     // The engine's own count and stop reason for the last generation ("length" = max_tokens or context)
-    let context_report = ctx.last_context(&state.host).await;
+    let context_report = ctx.last_context().await;
     let finish_reason = if client_call.is_some() {
         "tool_calls"
     } else if budget_spent {
@@ -108,7 +108,7 @@ pub async fn execute_non_streaming(
     response["usage"] = super::turn_end::usage(&ctx, req_session_id.as_deref(), context_report.as_ref(), &counts);
     super::turn_end::record_activity(&ctx, req_session_id.as_deref(), context_report.as_ref(), &counts, tool_turns.steps().as_slice());
     // Engine report (llama.cpp timings + load values) is always sent, like llama-server's "timings"
-    response["engine"] = super::types::engine_report(&state.host).await;
+    response["engine"] = super::types::engine_report(&state.host, context_report.as_ref()).await;
     response["context_report"] = super::preflight::context_report(&ctx, &tool_events);
 
     super::turn_end::end_tools(&ctx, req_session_id.as_deref(), &tool_turns);

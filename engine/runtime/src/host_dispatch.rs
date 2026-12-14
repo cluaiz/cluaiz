@@ -10,7 +10,15 @@ impl EngineHost {
         max_tokens: usize,
         cancel: Option<Arc<std::sync::atomic::AtomicBool>>,
         skip: Option<Arc<std::sync::atomic::AtomicBool>>,
+        context: Option<GenerationContext>,
     ) -> HostResponse {
+        let mut context = match context {
+            Some(context) => Some(context.lock_owned().await),
+            None => None,
+        };
+        if let Some(report) = context.as_deref_mut() {
+            *report = None;
+        }
         // More than one slot: a text request shares the model's steps with others (`batch_host`).
         // Media and continuations run alone, after the running requests (`Queue::exclusive`). So does a
         // request on an MTP model while nobody else runs, waits or runs alone (`Queue::alone` claims the
@@ -27,7 +35,7 @@ impl EngineHost {
         };
         let request = match request {
             GenerationRequest::Text { prompt, expected_key, media_lease, .. } if shared_steps && alone.is_none() && !prompt.starts_with("[PIVOT_CONTINUE]") => {
-                return self.dispatch_shared(prompt, expected_key, media_lease, max_tokens, cancel, skip).await;
+                return self.dispatch_shared(prompt, expected_key, media_lease, max_tokens, cancel, skip, context).await;
             }
             other => other,
         };
@@ -189,7 +197,11 @@ impl EngineHost {
                         // Stored before the sender drops, so it is ready when the stream ends
                         *timings_arc.blocking_lock() = Some(llama.timings());
                         *thinking_arc.blocking_lock() = llama.thinking_report();
-                        *context_arc.blocking_lock() = llama.context_report();
+                        let report = llama.context_report();
+                        if let Some(context) = context.as_deref_mut() {
+                            *context = report.clone();
+                        }
+                        *context_arc.blocking_lock() = report;
                     }
                     Err(e) => {
                         // A request refused for its size never touched the KV: its token list stays valid
@@ -204,6 +216,7 @@ impl EngineHost {
                 }
                 // The answer is complete for the client; then the chat's KV is saved for later turns
                 // (now, or once at the end of the turn for a step with `persist: false`)
+                drop(context);
                 drop(tx);
                 let mut unsaved = unsaved_arc.blocking_lock();
                 *unsaved = None;
@@ -233,6 +246,7 @@ impl EngineHost {
         max_tokens: usize,
         cancel: Option<Arc<std::sync::atomic::AtomicBool>>,
         skip: Option<Arc<std::sync::atomic::AtomicBool>>,
+        context: Option<tokio::sync::OwnedMutexGuard<Option<ContextReport>>>,
     ) -> HostResponse {
         let (tx, rx) = mpsc::channel::<String>(128);
         let cancel = cancel.unwrap_or_default();
@@ -249,7 +263,7 @@ impl EngineHost {
         // alone no longer describe it
         self.last_prefilled_tokens.lock().await.clear();
         *self.memory_owner.lock().await = None;
-        let reports = batch_host::Reports { timings: self.last_timings.clone(), thinking: self.last_thinking.clone(), context: self.last_context.clone() };
+        let reports = batch_host::Reports { timings: self.last_timings.clone(), thinking: self.last_thinking.clone(), context: self.last_context.clone(), request_context: context };
         let keep = media_lease.map(|lease| Box::new(lease) as Box<dyn std::any::Any + Send>);
         let job = batch_host::text_job(prompt, expected_key, max_tokens, cancel, skip, tx, reports, keep);
         batch_host::submit(&self.batch_shared(), job);
