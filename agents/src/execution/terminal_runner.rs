@@ -315,6 +315,17 @@ impl SandboxTerminalRunner {
 /// background holds the pipe, and the answer must not wait for that program to end.
 const OUTPUT_GRACE: Duration = Duration::from_secs(2);
 
+#[cfg(unix)]
+fn group_kill_command(pid: u32) -> Command {
+    let mut kill = Command::new("kill");
+    kill.arg("-9");
+    // Linux kill can parse a negative group ID as an option without this delimiter.
+    #[cfg(target_os = "linux")]
+    kill.arg("--");
+    kill.arg(format!("-{pid}"));
+    kill
+}
+
 /// Ends a command and what it started. Killing only the shell leaves its children running.
 async fn kill_tree(pid: Option<u32>) {
     let Some(pid) = pid else { return };
@@ -325,12 +336,12 @@ async fn kill_tree(pid: Option<u32>) {
         kill
     };
     #[cfg(unix)]
-    let mut kill = {
-        let mut kill = Command::new("kill");
-        kill.args(["-9", &format!("-{pid}")]);
-        kill
-    };
-    let _ = kill.stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).status().await;
+    let mut kill = group_kill_command(pid);
+    match kill.stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).status().await {
+        Ok(status) if !status.success() => tracing::warn!(%status, "Process tree termination returned an error"),
+        Err(error) => tracing::warn!(%error, "Could not start process tree termination"),
+        Ok(_) => {}
+    }
 }
 
 /// A command's output as it is read
@@ -381,6 +392,14 @@ fn read_output(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn linux_kill_treats_the_negative_group_id_as_an_operand() {
+        let command = group_kill_command(12345);
+        let args: Vec<_> = command.as_std().get_args().collect();
+        assert_eq!(args, ["-9", "--", "-12345"].map(std::ffi::OsStr::new));
+    }
 
     #[tokio::test]
     async fn output_that_is_not_utf8_is_kept() {

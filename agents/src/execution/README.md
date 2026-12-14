@@ -251,6 +251,16 @@ Run128 passed three whole-crate release rounds: 287 library and 11 integration
 tests per round, zero failures, six pre-existing ignored tests and no doctest
 examples. Setup, diagnostics and limits are in the [sandbox benchmark](../../../test/benchmarks/os-sandbox.md).
 
+On Linux the runner starts a separate process group. On timeout or cancellation it passes
+the negative group ID after the option delimiter to kill. A failed termination command now
+logs its status or launch error. The runner still attempts to stop the direct child and waits for it.
+The group signal does not reach a process that has left the group.
+
+Run 137 at ac347dea reported a sleeping child in both agents logs. Neither log recorded
+the old kill command status. Check the argument test and a_timeout_also_ends_what_the_command_started
+on Linux before closing the issue. The latter must still print before, return in under
+15 seconds and leave no running child.
+
 ## Pending
 
 | Item | Why it is open |
