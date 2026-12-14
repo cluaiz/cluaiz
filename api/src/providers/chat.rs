@@ -208,6 +208,7 @@ impl ProviderRun {
     pub async fn dispatch(
         &self,
         prompt: &str,
+        max_tokens: usize,
         think_mode: &str,
         effort: cluaiz_core::ThinkingBudget,
         cancel: Arc<AtomicBool>,
@@ -237,6 +238,7 @@ impl ProviderRun {
         self.send(
             openai_conversation(&pairs, Some(&self.target)),
             &envelope,
+            max_tokens,
             think_mode,
             effort,
             cancel,
@@ -250,6 +252,7 @@ impl ProviderRun {
         &self,
         prepared: cluaiz_core::ChatEnvelope<Vec<cluaiz_core::media::PreparedPart>>,
         prompt: &str,
+        max_tokens: usize,
         think_mode: &str,
         effort: cluaiz_core::ThinkingBudget,
         cancel: Arc<AtomicBool>,
@@ -257,17 +260,40 @@ impl ProviderRun {
         let envelope: Value = serde_json::from_str(prompt).unwrap_or_else(|_| json!({}));
         match openai_conversation_with_parts(prepared.messages, Some(&self.target)) {
             Ok(messages) => {
-                self.send(messages, &envelope, think_mode, effort, cancel)
+                self.send(messages, &envelope, max_tokens, think_mode, effort, cancel)
                     .await
             }
             Err(error) => cluaiz_runtime::HostResponse::Error(error),
         }
     }
 
+    fn step_body(
+        &self,
+        compat: &Compat,
+        messages: Vec<Value>,
+        envelope: &Value,
+        max_tokens: usize,
+        thinking: Thinking,
+    ) -> Value {
+        let limit = self.max_tokens.map(|requested| requested.min(max_tokens));
+        let sampling = Sampling::from_request(&envelope["samplers"], limit);
+        let parts = ChatParts {
+            model: &self.target.model,
+            messages,
+            sampling: &sampling,
+            thinking,
+            tools: envelope.get("tools"),
+            response_format: envelope.get("response_format"),
+            extra: Some(&self.extra),
+        };
+        chat_body(compat, parts)
+    }
+
     async fn send(
         &self,
         messages: Vec<Value>,
         envelope: &Value,
+        max_tokens: usize,
         think_mode: &str,
         effort: cluaiz_core::ThinkingBudget,
         cancel: Arc<AtomicBool>,
@@ -276,17 +302,7 @@ impl ProviderRun {
         let target = self.target.clone();
         let compat = Compat::of(&target);
         let thinking = Thinking::of(think_mode, effort);
-        let sampling = Sampling::from_request(&envelope["samplers"], self.max_tokens);
-        let parts = ChatParts {
-            model: &target.model,
-            messages,
-            sampling: &sampling,
-            thinking,
-            tools: envelope.get("tools"),
-            response_format: envelope.get("response_format"),
-            extra: Some(&self.extra),
-        };
-        let mut body = chat_body(&compat, parts);
+        let mut body = self.step_body(&compat, messages, envelope, max_tokens, thinking);
         let room = Room { drop_turns: true };
         let (response, key, opening) = match open(&target, &mut body, room, Some(&cancel)).await {
             Ok((Opened::Stream { response, key }, opening)) => (response, key, opening),
@@ -464,5 +480,28 @@ impl ProviderRun {
             }
         });
         HostResponse::TokenStream(rx)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_tool_continuation_sends_only_the_remaining_explicit_budget() {
+        let target = Target {
+            provider: "test".into(),
+            model: "test-model".into(),
+            config: cluaiz_core::providers::Provider::new("https://example.com/v1"),
+        };
+        let compat = Compat::of(&target);
+        let body = |run: &ProviderRun, remaining| run.step_body(
+            &compat, vec![], &json!({}), remaining, Thinking::of("off", Default::default()),
+        );
+        let run = ProviderRun::new(target.clone(), Some(100), Default::default());
+        assert_eq!(body(&run, 60)["max_tokens"], 60);
+        assert_eq!(body(&run, 110)["max_tokens"], 100);
+        let unlimited = ProviderRun::new(target, None, Default::default());
+        assert!(body(&unlimited, 60).get("max_tokens").is_none());
     }
 }

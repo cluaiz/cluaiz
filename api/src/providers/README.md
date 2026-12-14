@@ -21,6 +21,11 @@ through this folder, so they send and read the same.
 
 ## How it works
 
+For an explicit answer limit, a tool continuation sends the smaller of the requested limit
+and the remaining budget. A retry keeps that limit. If a provider omits usage, the Engine
+estimates generation from stream chunks. A chunk may contain several tokens. Without a
+requested limit, the adapter chooses its default. For example, Anthropic requires a limit.
+
 ![A chat to a cloud provider: the model name picks the provider, its differences shape the body, the reply stream is decoded into the same blocks as an installed model](../../../docs/assets/engine/provider-call.png)
 
 ## Interface

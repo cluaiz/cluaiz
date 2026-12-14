@@ -134,7 +134,7 @@ KV cache.
 | `approval_mode` can only tighten the global mode | loosening per chat needs an owner decision (auth on: one token is every caller) | owner decision, then a rule in `cluaiz_security::chat_security_mode` |
 | `approval_mode` `sandboxed` under global `full_access` does not re-check flows | a chat reads only the flow's precomputed `confirm` | the flow's `changes` in `OfferedTool` |
 | `logprobs` / `top_logprobs` and `n` > 1 on installed models (400 today) | evaluation clients ask for them | logprobs from `llama_get_logits_ith`; one sequence per answer for `n` |
-| `tool_choice`, `n`, `logprobs` not forwarded to providers | a provider could answer them | `api/src/providers/request.rs`, provider `extra` in `preflight/model.rs` |
+| Live provider coverage for `tool_choice`, `n`, `logprobs` and `top_logprobs` | the OpenAI-compatible request carries these fields; provider behavior varies | Exercise the fields against the configured providers |
 | Final no-tools answer not checked with client `tools` at a limit, on an image request, or with inline tools | runs 73 and 79 covered native tools and one image case | a script for each case; a vision model run |
 | Loaded functions on image and audio steps not checked live | the unit tests cover the envelope only | rerun run 73's `media_tools_probe.py` (red image + math) |
 | Small-model tool rule not measured live; the 2 billion line rests on partial run 77 (SmolLM3, Qwen3.5 0.8B and 2B missing) | the line may be wrong for some families | finish run 77, then a before/after run with `small_model_tools` lean and full |

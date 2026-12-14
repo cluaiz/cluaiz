@@ -140,7 +140,8 @@ pub fn drop_thinking_off(body: &mut Value) -> bool {
 
 /// Fields the Engine adds on its own: a provider that refuses one gets the request again without
 /// it (`chat::open`). The conversation, tools and answer schema are never left out.
-pub const OPTIONAL_FIELDS: [&str; 14] = [
+/// An explicit answer limit also stays in the request.
+pub const OPTIONAL_FIELDS: [&str; 13] = [
     "stream_options",
     "output_config",
     "reasoning_effort",
@@ -149,7 +150,6 @@ pub const OPTIONAL_FIELDS: [&str; 14] = [
     "enable_thinking",
     "chat_template_kwargs",
     "reasoning",
-    "max_completion_tokens",
     "seed",
     "presence_penalty",
     "frequency_penalty",

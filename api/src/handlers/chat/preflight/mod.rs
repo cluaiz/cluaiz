@@ -643,11 +643,11 @@ impl PreparedChatContext {
                     with_loaded_functions(&self.start_prompt, pivot)
                 };
                 return match media_continuation(prepared, pivot) {
-                    Ok(prepared) => run.dispatch_prepared(prepared, &start, &self.active_think_mode, self.active_reasoning_effort, Arc::clone(&self.cancel_signal)).await,
+                    Ok(prepared) => run.dispatch_prepared(prepared, &start, max_tokens, &self.active_think_mode, self.active_reasoning_effort, Arc::clone(&self.cancel_signal)).await,
                     Err(error) => cluaiz_runtime::HostResponse::Error(error.to_string()),
                 };
             }
-            return run.dispatch(pivot.unwrap_or(&self.start_prompt), &self.active_think_mode, self.active_reasoning_effort, Arc::clone(&self.cancel_signal)).await;
+            return run.dispatch(pivot.unwrap_or(&self.start_prompt), max_tokens, &self.active_think_mode, self.active_reasoning_effort, Arc::clone(&self.cancel_signal)).await;
         }
         if let Some(prepared) = &self.prepared_media {
             let prepared = match media_continuation(prepared, pivot) {
