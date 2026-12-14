@@ -20,6 +20,7 @@ pub(super) struct ResolveModelStep {
     pub(super) is_gguf: bool,
     pub(super) document_images: bool,
     pub(super) model_load_ms: u128,
+    pub(super) registry_ms: u128,
     pub(super) start_time: std::time::Instant,
     pub(super) after_load: std::time::Instant,
     pub(super) dynamic_context_limit: usize,
@@ -104,7 +105,16 @@ pub(super) async fn resolve_model(state: &Arc<AppState>, request: &ExternalChatR
     let approval_mode = request.approval_mode_id(&cluaiz_security::PermissionSchema::load().agent_security_mode).map_err(|message| {
         error_response_with_param(request, request_id, message, "invalid_request_error", Some("invalid_value"), Some("approval_mode"))
     })?;
-    let mut active_model_path = if provider.is_some() { None } else { crate::utils::slots::resolve_model_path(&schema, target_slot) };
+    let registry_started = std::time::Instant::now();
+    let installed_registry = cluaiz_models::registry::InstalledStateRegistry::load();
+    let registry_ms = registry_started.elapsed().as_millis();
+    let selected_model = request.model.as_deref().filter(|id| !id.trim().is_empty());
+    let mut active_model_path = if provider.is_none() && selected_model.is_none() {
+        schema.active_slots.get(target_slot).and_then(|slot| slot.model_id.as_deref())
+            .and_then(|id| crate::utils::slots::resolve_model_by_id_in(&installed_registry, id))
+    } else {
+        None
+    };
     let mut resolved_model_name = "default-system-model".to_string();
 
     if let Some(run) = &provider {
@@ -112,7 +122,7 @@ pub(super) async fn resolve_model(state: &Arc<AppState>, request: &ExternalChatR
         tracing::info!("🤖 [API] {} answers at the provider {}", resolved_model_name, run.target.provider);
     } else if let Some(ref m_id) = request.model {
         if !m_id.trim().is_empty() {
-            if let Some(explicit_path) = crate::utils::slots::resolve_model_by_id(m_id) {
+            if let Some(explicit_path) = crate::utils::slots::resolve_model_by_id_in(&installed_registry, m_id) {
                 tracing::info!(
                     "🤖 [API] Model override requested. Resolved '{}' to {:?}",
                     m_id,
@@ -152,10 +162,9 @@ pub(super) async fn resolve_model(state: &Arc<AppState>, request: &ExternalChatR
 
     // Ensure we actually have a path to load (Auto-heal fallback)
     if active_model_path.is_none() && !has_media && provider.is_none() {
-        let installed = cluaiz_models::registry::InstalledStateRegistry::load();
-        for (id, entry) in &installed.installed_models {
+        for (id, entry) in &installed_registry.installed_models {
             if entry.category == "chat" {
-                if let Some(p) = crate::utils::slots::resolve_model_by_id(id) {
+                if let Some(p) = crate::utils::slots::resolve_model_by_id_in(&installed_registry, id) {
                     tracing::info!("🔄 [API] Missing slot model auto-healed fallback to installed '{}' ({:?})", id, p);
                     active_model_path = Some(p);
                     resolved_model_name = id.clone();
@@ -326,7 +335,6 @@ pub(super) async fn resolve_model(state: &Arc<AppState>, request: &ExternalChatR
     let start_time = std::time::Instant::now();
 
     let after_load = std::time::Instant::now();
-    let installed_registry = cluaiz_models::registry::InstalledStateRegistry::load();
     let active_model_entry = installed_registry
         .installed_models
         .get(&resolved_model_name)
@@ -396,5 +404,5 @@ pub(super) async fn resolve_model(state: &Arc<AppState>, request: &ExternalChatR
             }
         };
 
-    Ok(ResolveModelStep { preflight_started, foreground, send_telemetry, include_usage, target_slot, provider, logit_bias, approval_mode, active_model_path, resolved_model_name, media_lease, settings, is_gguf, document_images, model_load_ms, start_time, after_load, dynamic_context_limit, chat_tmpl, dyn_think_start, dyn_think_end })
+    Ok(ResolveModelStep { preflight_started, foreground, send_telemetry, include_usage, target_slot, provider, logit_bias, approval_mode, active_model_path, resolved_model_name, media_lease, settings, is_gguf, document_images, model_load_ms, registry_ms, start_time, after_load, dynamic_context_limit, chat_tmpl, dyn_think_start, dyn_think_end })
 }

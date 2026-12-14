@@ -32,6 +32,13 @@ pub fn resolve_model_path(schema: &PermissionSchema, slot_name: &str) -> Option<
 pub fn resolve_model_by_id(model_id: &str) -> Option<PathBuf> {
     // 1. Primary: the installed registry (exact id first; a partial id only when it names one model)
     let installed_reg = cluaiz_models::registry::InstalledStateRegistry::load();
+    resolve_model_by_id_in(&installed_reg, model_id)
+}
+
+pub(crate) fn resolve_model_by_id_in(
+    installed_reg: &cluaiz_models::types::manifest::ModelRegistry,
+    model_id: &str,
+) -> Option<PathBuf> {
     if let [entry] = installed_reg.find(model_id).as_slice() {
         if let Some(path) = entry.primary_path() {
             return Some(path);
