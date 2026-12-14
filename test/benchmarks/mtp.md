@@ -91,7 +91,7 @@ Same patch, `cargo build -p cmd --release`, isolated `CLUAIZ_HOME`, port 8011, `
 - `max_tokens: 120` did not limit the answer of this thinking model (3,211 drafted tokens); this is the known
   pending max_tokens-with-thinking decision, not part of this patch.
 
-Logs, raw results and scripts: [`test/cloud/runs/2026-11-20-run25-mtp-usage/`](../cloud/runs/2026-11-20-run25-mtp-usage/)
+Logs, raw results and scripts: [`test/cloud/runs/2026-11-20-run25-mtp-usage/`](https://github.com/cluaiz/cluaiz/blob/877b0ea00eb4ab0d7d639bac70dfbb0bc91f5b43/test/cloud/runs/2026-11-20-run25-mtp-usage/SUMMARY.md)
 
 <a id="run-24"></a>
 
@@ -176,5 +176,5 @@ Logs, raw results and scripts: [`test/cloud/runs/2026-11-20-run24-mtp-auto/`](..
 
 | Run | Folder |
 |---|---|
-| 25 | [`2026-11-20-run25-mtp-usage`](../cloud/runs/2026-11-20-run25-mtp-usage/) |
+| 25 | [`2026-11-20-run25-mtp-usage`](https://github.com/cluaiz/cluaiz/blob/877b0ea00eb4ab0d7d639bac70dfbb0bc91f5b43/test/cloud/runs/2026-11-20-run25-mtp-usage/SUMMARY.md) |
 | 24 | [`2026-11-20-run24-mtp-auto`](../cloud/runs/2026-11-20-run24-mtp-auto/) |
