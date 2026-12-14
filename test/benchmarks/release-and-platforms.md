@@ -558,3 +558,20 @@ The 31 ignored tests below did not run in these five package totals. The line nu
 The [Run 134 context check](../cloud/runs/2026-12-12-run134-engine-cloud/results/named_context.log) covered two finished jobs. To test overlapping streams, send concurrent requests of different lengths and check each final context against its own output. Include cancellation and a follow-up. Run 138 checked the remaining explicit provider limit in a request body. Live provider usage with and without reported counts is a separate check.
 
 Run 135 passed the SQL conformance, two-writer and embedding tests in [the filtered rerun](../cloud/runs/2026-12-13-run135-db-granite-journeys/results/test_memory_dbs.log). The [terminal retry](../cloud/runs/2026-12-13-run135-db-granite-journeys/results/test_terminal_timeout.log) still failed. Retain both outcomes until a full Linux run checks them together.
+
+<a id="run-137-vm"></a>
+
+## Run 137 (2026-12-14): VM regression at ac347dea
+
+Local evidence directory: test/cloud/runs/2026-12-14-run137-beta-parity-regression/. The tester owns the raw archive. Reuse the scripts in that directory with separate homes and port 8011. Do not include credentials in an archive.
+
+| Executable | SHA-256 |
+|---|---|
+| CPU | 62b72249c086ae328376996d70878ed27ad2918f940a5c1d754eb5903a77a292 |
+| L4 | e8806c1a237d5c7eaf4b1a7ee193b60f2103402946f4af66cabe4d0516727443 |
+
+In results/test_summary.txt core, API, automation host, CEP docs and ONNX returned zero. The agents library reported 293 passed, one failed and three ignored. The timeout check saw a surviving child in state S. The second agents invocation reproduced it. Both real confinement tests stopped because no backend was available. The VM reported bubblewrap 0.9.0. Check the namespace probe under the test user before rerunning.
+
+On L4, results_l4/test_cluaiz_runtime.log reports 25 passed and zero failed. The separate ignored ONNX library run reported two passed and seven failed in test_onnx_ignored.log. Six speech fixtures lacked environment inputs. The CUDA test could not load libonnxruntime_providers_shared.so beside its nested test executable. Model inference on L4 is separate from that CUDA provider check.
+
+Related checks: [storage](memory-and-storage.md#run-137-2026-12-14-four-database-round-trips), [automation](workflows.md#run-137-automation-replay) and [tool calls](tools-and-agents.md#run-137-2026-12-14-l4-controls).

@@ -1088,3 +1088,24 @@ Use a fresh isolated home on port 8011. Start with the single-organisation fixtu
 The native definition path uses the project and name (automation/core/src/store.rs). The state directory uses the automation session ID built from those same inputs (automation/host/src/runs.rs). The database key also contains the organisation (automation/host/src/records.rs). Export rejects multiple memberships before using the session header to choose an owner. Restore rejects them for nonempty automation rows. A header alone cannot prove ownership of a shared file.
 
 Report a refused transfer separately from a successful round trip. Verify the original primary remains active after a refusal. A future ownership change must also test identical names in two organisations, independent edits and deletion, restart and preservation of both sets of state.
+
+## Run 137 (2026-12-14): four database round trips
+
+At ac347dea the CPU VM copied every populated kind both ways. Each row below is a separate database fixture with an isolated Engine home on port 8011. The reverse copy followed new writes. It should have more records.
+
+| Store | Files to DB | DB to files | Kinds each way | Switches reported true |
+|---|---:|---:|---:|---:|
+| SQLite | 13 | 15 | 12 | 2 |
+| PostgreSQL | 13 | 15 | 12 | 2 |
+| MySQL | 13 | 15 | 12 | 2 |
+| MongoDB | 13 | 15 | 12 | 2 |
+
+All eight omission lists were empty. An additional forward retry on each store reported 13 records and no omissions. The three previously omitted kinds each had a record in both directions. Counts alone cannot establish identity or content equality. See [workspace selection](workflows.md#run-137-automation-replay) for a separate restart check.
+
+The two-organisation fixture refused a whole-store copy with -32005. An outsider reading the other session got -32004. This covers one access check. It does not establish full isolation.
+
+The first replica fixture omitted message IDs. The corrected fixture returned six distinct concurrent messages and no message or note errors. Both recovery calls still passed an unsupported name to storage.sync_now and got -32602. The SQL probe queried a missing sessions table. To test replay, use empty parameters for storage.sync_now and storage.sync_status, wait for the task, and verify the original IDs exactly once on the recovered replica.
+
+In p2_fixups.json the embedding write reported changed and the retraction reported removed. Search returned an empty list. Test retrieval with a known indexed reference before counting that case as passed.
+
+Evidence in the [Run 137 inventory](release-and-platforms.md#run-137-vm): results/p1_summary.json, the four p1 backend files, p1_multiorg.json, p1_replica_concurrency.json, p1_rep2_concurrency.json and p2_fixups.json.

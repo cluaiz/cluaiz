@@ -557,3 +557,11 @@ Logs, raw results and scripts: [`test/cloud/runs/2026-11-25-run73-tool-loop-and-
 Run [135](../cloud/runs/2026-12-13-run135-db-granite-journeys/) results/part3_journeys.json records six memory and eight workspace responses with a result, including rename and restart. Compare the returned values in the next journey.
 
 Run [136](../cloud/runs/2026-12-13-run136-gaps-and-gpu/) results/tools_4b.json exercised Qwen3 4B. The open_memory and forget attempts used invalid references. Do not count invocation alone as successful retrieval or deletion. Recheck with references returned by the fixture. See results_l4/pull_granite.log for the catalogue error despite exit 0. Confirm model availability before running the Granite comparison. A blocked pull gives no evidence about handling tool history.
+
+## Run 137 (2026-12-14): L4 controls
+
+Qwen3 1.7B Q4_K_M at temperature zero returned 722 reasoning tokens with thinking on and zero with thinking off. A six-token limit stopped at six. One tool call selected Tokyo. Its continuation made zero repeated calls. Tool choice none yielded zero calls at temperature zero. Required yielded one at temperature 0.7 with seed 42. The different settings prevent a direct comparison. Four parallel requests completed and the probe reported recovery after cancellation. The two overlapping context reports both recorded zero in plan.used_tokens, so this does not establish correct per-request accounting.
+
+In one session the 2B and 35B replies contained PINEAPPLE. Returning to 1.7B yielded OK without repeating the word. In the separate LANTERN recall check, the three smaller models matched, while the 35B reply did not. The compaction flag stayed false. These samples cannot establish model rankings or sustained throughput.
+
+See [Run 137 inventory](release-and-platforms.md#run-137-vm), results_l4/phase3_l4.json and scripts/phase3_l4.py.

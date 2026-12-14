@@ -98,3 +98,17 @@ Logs, raw results and scripts: [`test/cloud/runs/2026-11-23-run51-workflow-app/`
 | 74 | [`2026-11-25-run74-workflow-suite-linux`](../cloud/runs/2026-11-25-run74-workflow-suite-linux/) |
 | 56 | [`2026-11-24-run56-workflow-engine`](../cloud/runs/2026-11-24-run56-workflow-engine/) |
 | 51 | [`2026-11-23-run51-workflow-app`](../cloud/runs/2026-11-23-run51-workflow-app/) |
+
+<a id="run-137-automation-replay"></a>
+
+## Run 137 (2026-12-14): restart and replay
+
+The initial post-restart run could not find p1_auto on any of four stores. In the PostgreSQL diagnostic, selecting the original workspace changed the automation count from zero to one in database and file mode. The second run succeeded and both sides listed two runs.
+
+The separate SQLite diagnostic reported -32010 on both copies, -32602 switching to the database and -32005 switching back. Its zero-to-one change cannot verify SQLite database mode. This does not change the successful primary SQLite transfer fixture. Check the configured store and active primary before testing workspace selection on SQLite, MySQL and MongoDB.
+
+The lifecycle fixture recorded false for disable_ok and enable_ok. The probe read result.enabled. Both methods return result.automation.enabled (automation/host/src/methods/switch.rs). Capture that field and read back the saved state before scoring either method.
+
+Separately, after a project rename during a wait, rerun_from returned step_not_found for s1. The original run succeeded. The session writer logged dropped id and kind fields on step_started and step_finished. The journal reads those fields to locate the replay boundary. The rename alone does not explain the missing step. Check a new run with and without a rename, then rerun from both the first and the waiting step.
+
+See [Run 137 inventory](release-and-platforms.md#run-137-vm), results/p1_auto_diag.json, p2_fixups.json and p2_fix_1.log.
