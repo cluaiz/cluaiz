@@ -80,6 +80,19 @@ STT input preparation directly imports shared source/audio/resample functions. O
 `onnx-engine` builds ONNX Runtime, so the tests were not run on 2026-11-21. Speech and embeddings
 were measured in cloud runs (voice and embedding table in `test/benchmarks/`).
 
+### Linux CUDA test layout
+
+Run 137 launched the test from build/onnx-engine/3c08edfd4784a168/out. Strict CUDA
+registration could not find libonnxruntime_providers_shared.so there. The Linux test checks
+for both providers beside the executable, then in the same Cargo profile's deps or profile
+directory. A partial pair beside the test fails to avoid mixing libraries. The test uses
+the existing placement helper and loads the CUDA dependencies before strict registration.
+Installed Engine lookup and setup are unchanged.
+
+Run cargo test -p onnx-engine nested_cuda_test_uses_one_complete_provider_pair first.
+On a Linux NVIDIA test machine with an isolated home, run cargo test -p onnx-engine
+live_provision_and_verify_cuda_ep -- --ignored --nocapture and check the forward pass.
+
 ## Pending
 
 | Item | Why it matters | Needs |

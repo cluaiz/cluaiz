@@ -348,9 +348,57 @@ mod tests {
         assert!(!cudnn.is_empty() && cudnn.iter().all(|p| p.starts_with(dir.to_str().unwrap())));
     }
 
+    // Cargo can run the test under build/onnx-engine/<hash>/out while ort-sys
+    // stages its provider pair in the profile directory and deps.
+    #[cfg(target_os = "linux")]
+    fn cuda_test_providers(bin: &Path) -> Option<PathBuf> {
+        let pair = |dir: &Path| detect::PROVIDER_FILES.iter().all(|file| dir.join(file).is_file());
+        if pair(bin) {
+            return Some(bin.to_owned());
+        }
+        if detect::PROVIDER_FILES.iter().any(|file| bin.join(file).symlink_metadata().is_ok()) {
+            return None; // Never combine a partial installation with another pair.
+        }
+        let build = bin.ancestors().nth(3)?;
+        if !bin.ends_with("out") || !bin.ancestors().nth(2)?.ends_with("onnx-engine") || !build.ends_with("build") {
+            return None;
+        }
+        let profile = build.parent()?;
+        [profile.join("deps"), profile.to_owned()].into_iter().find(|dir| pair(dir))
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn nested_cuda_test_uses_one_complete_provider_pair() -> Result<()> {
+        let tmp = tempfile::tempdir()?;
+        let bin = tmp.path().join("build/onnx-engine/hash/out");
+        let deps = tmp.path().join("deps");
+        std::fs::create_dir_all(&bin)?;
+        std::fs::create_dir_all(&deps)?;
+        let [shared, cuda] = detect::PROVIDER_FILES;
+        std::fs::write(deps.join(shared), b"shared")?;
+        std::fs::write(tmp.path().join(cuda), b"cuda")?;
+        assert_eq!(cuda_test_providers(&bin), None);
+        std::os::unix::fs::symlink(tmp.path().join(cuda), deps.join(cuda))?;
+        assert_eq!(cuda_test_providers(&bin), Some(deps));
+        std::fs::write(bin.join(shared), b"shared")?;
+        assert_eq!(cuda_test_providers(&bin), None);
+        std::fs::write(bin.join(cuda), b"cuda")?;
+        assert_eq!(cuda_test_providers(&bin), Some(bin));
+        Ok(())
+    }
+
     #[test]
     #[ignore]
     fn live_provision_and_verify_cuda_ep() {
+        #[cfg(target_os = "linux")]
+        {
+            let exe = std::env::current_exe().expect("test binary");
+            let bin = exe.parent().expect("test binary directory");
+            let source = cuda_test_providers(bin).expect("missing or partial ONNX provider pair in the Cargo test profile");
+            place_providers_beside_executable(&source);
+            assert!(detect::PROVIDER_FILES.iter().all(|file| bin.join(file).is_file()));
+        }
         let drivers_dir = default_drivers_dir();
         eprintln!("=== [LIVE GPU VERIFICATION] Target drivers_dir: {:?} ===", drivers_dir);
         let provisioned = provision_cuda_runtime_at_setup()
@@ -371,6 +419,9 @@ mod tests {
         for (name, bytes) in &files {
             eprintln!("  {:<42} {:>12} bytes", name, bytes);
         }
+
+        #[cfg(target_os = "linux")]
+        assert!(load_runtime_libraries(&drivers_dir), "CUDA dependencies must load before provider registration");
 
         // Verify strict ONNX Runtime CUDA Execution Provider session creation + forward pass on GPU
         const IDENTITY_GRAPH: &[u8] = &[
