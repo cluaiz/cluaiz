@@ -1,0 +1,8 @@
+    Finished `release` profile [optimized] target(s) in 0.45s
+     Running unittests src/lib.rs (target/release/build/cluaiz-agents/bf0269539e3ca73d/out/cluaiz_agents-bf0269539e3ca73d)
+
+running 1 test
+test execution::terminal_runner::tests::a_timeout_also_ends_what_the_command_started ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 297 filtered out; finished in 5.05s
+

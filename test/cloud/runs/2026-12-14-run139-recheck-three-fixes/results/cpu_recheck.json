@@ -1,0 +1,1741 @@
+{
+  "rerun_from": {
+    "validate": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "result": {
+        "valid": true,
+        "problems": [],
+        "permissions_needed": {
+          "methods": [
+            "notes.create"
+          ],
+          "scopes": [
+            "write"
+          ]
+        },
+        "permissions_missing": null,
+        "outside_content": false,
+        "normalized": {
+          "automation": "cluaiz.automation/1",
+          "name": "p2_slow",
+          "on": [
+            {
+              "manual": {}
+            }
+          ],
+          "permissions": {
+            "methods": [
+              "notes.create"
+            ],
+            "scopes": [
+              "write"
+            ]
+          },
+          "steps": [
+            {
+              "id": "s1",
+              "call": "notes.create",
+              "with": {
+                "text": "s1_note_side_effect",
+                "scope": "global"
+              }
+            },
+            {
+              "id": "wait_step",
+              "wait": {
+                "for": "3s"
+              }
+            }
+          ],
+          "inputs": {},
+          "secrets": [],
+          "concurrency": "queue",
+          "on_error": [],
+          "limits": {
+            "timeout": "1h",
+            "max_wait": "7d",
+            "max_steps": 10000,
+            "max_parallel": 4,
+            "result_in_memory": "1MB"
+          }
+        },
+        "hash": "sha256:417e1eb300c682b373371d1ff0d8439ec99ef8cadcc50f2a590a644c30c8cb3f"
+      }
+    },
+    "save": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "result": {
+        "automation": {
+          "name": "p2_slow",
+          "project": "~/r139/home_rerun/workspace/rerun-two-step-proj",
+          "path": "~/r139/home_rerun/workspace/rerun-two-step-proj/.agents/automations/p2_slow.yaml",
+          "format": "yaml",
+          "enabled": true,
+          "updated_at": "2026-12-14T08:00:49Z",
+          "description": null,
+          "triggers": [
+            {
+              "id": "manual_0",
+              "kind": "manual",
+              "status": "manual"
+            }
+          ],
+          "hash": "sha256:417e1eb300c682b373371d1ff0d8439ec99ef8cadcc50f2a590a644c30c8cb3f",
+          "tags": [],
+          "warnings": 0,
+          "last_run": null
+        },
+        "permissions": {
+          "methods": [
+            "notes.create"
+          ],
+          "scopes": [
+            "write"
+          ]
+        },
+        "problems": []
+      }
+    },
+    "enable_disable": {
+      "disable_reply_enabled": false,
+      "disable_get_enabled": false,
+      "enable_reply_enabled": true,
+      "enable_get_enabled": true
+    },
+    "without_rename": {
+      "initial_run": {
+        "run_id": "run_404cedee10a3",
+        "automation": "p2_slow",
+        "project": "/home/<user>/r139/home_rerun/workspace/rerun-two-step-proj",
+        "hash": "sha256:417e1eb300c682b373371d1ff0d8439ec99ef8cadcc50f2a590a644c30c8cb3f",
+        "status": "succeeded",
+        "trigger": {
+          "id": null,
+          "kind": "manual",
+          "at": "2026-12-14T08:00:49.944Z"
+        },
+        "inputs": {},
+        "outputs": null,
+        "error": null,
+        "waiting_for": null,
+        "created_at": "2026-12-14T08:00:49.944Z",
+        "started_at": "2026-12-14T08:00:49.953Z",
+        "finished_at": "2026-12-14T08:00:52.981Z",
+        "running_ms": 30,
+        "steps_done": 2,
+        "task_id": "t_5ea8c3a137c347fcbaf0afaa4e3d02d3",
+        "parent": null,
+        "rerun_of": null,
+        "dry_run": false,
+        "attempt": 0,
+        "folder": "/home/<user>/r139/home_rerun/workspace/rerun-two-step-proj/.agents/automations"
+      },
+      "initial_steps": [
+        {
+          "id": "s1",
+          "place": "steps[0]",
+          "kind": "call",
+          "status": "succeeded",
+          "item": null,
+          "attempts": [
+            {
+              "started_at": "2026-12-14T08:00:49.959Z",
+              "ms": 4,
+              "error": null
+            }
+          ],
+          "input": {
+            "call": "notes.create",
+            "with": {
+              "text": "s1_note_side_effect",
+              "scope": "global"
+            }
+          },
+          "output": {
+            "note": {
+              "id": "n:1",
+              "scope": "global",
+              "owner": null,
+              "text": "s1_note_side_effect",
+              "status": "confirmed",
+              "pinned": false,
+              "valid_from": "2026-12-14T08:00:49Z",
+              "invalid_at": null,
+              "supersedes": null,
+              "sources": [],
+              "by": "user",
+              "updated_at": "2026-12-14T08:00:49Z"
+            },
+            "superseded": null,
+            "similar": []
+          },
+          "error": null,
+          "tokens": null,
+          "model": null,
+          "detail": null
+        },
+        {
+          "id": "wait_step",
+          "place": "steps[1]",
+          "kind": "wait",
+          "status": "succeeded",
+          "item": null,
+          "attempts": [
+            {
+              "started_at": "2026-12-14T08:00:49.973Z",
+              "ms": 3002,
+              "error": null
+            }
+          ],
+          "input": {
+            "for": "3s"
+          },
+          "output": {
+            "waited_ms": 3002
+          },
+          "error": null,
+          "tokens": null,
+          "model": null,
+          "detail": null
+        }
+      ],
+      "notes_after_initial": 1,
+      "rerun_wait_step": {
+        "run_id": "run_2b066d93effb",
+        "automation": "p2_slow",
+        "project": "/home/<user>/r139/home_rerun/workspace/rerun-two-step-proj",
+        "hash": "sha256:417e1eb300c682b373371d1ff0d8439ec99ef8cadcc50f2a590a644c30c8cb3f",
+        "status": "succeeded",
+        "trigger": {
+          "id": null,
+          "kind": "manual",
+          "at": "2026-12-14T08:00:49.944Z"
+        },
+        "inputs": {},
+        "outputs": null,
+        "error": null,
+        "waiting_for": null,
+        "created_at": "2026-12-14T08:00:53.281Z",
+        "started_at": "2026-12-14T08:00:53.287Z",
+        "finished_at": "2026-12-14T08:00:56.306Z",
+        "running_ms": 22,
+        "steps_done": 2,
+        "task_id": "t_4387da3fea644dd488dc67a3f211bc12",
+        "parent": null,
+        "rerun_of": "run_404cedee10a3",
+        "dry_run": false,
+        "attempt": 0,
+        "folder": "/home/<user>/r139/home_rerun/workspace/rerun-two-step-proj/.agents/automations"
+      },
+      "rerun_wait_steps": [
+        {
+          "id": "s1",
+          "place": "steps[0]",
+          "kind": "call",
+          "status": "reused",
+          "item": null,
+          "attempts": [
+            {
+              "started_at": "2026-12-14T08:00:49.959Z",
+              "ms": 4,
+              "error": null
+            }
+          ],
+          "input": {
+            "call": "notes.create",
+            "with": {
+              "text": "s1_note_side_effect",
+              "scope": "global"
+            }
+          },
+          "output": {
+            "note": {
+              "id": "n:1",
+              "scope": "global",
+              "owner": null,
+              "text": "s1_note_side_effect",
+              "status": "confirmed",
+              "pinned": false,
+              "valid_from": "2026-12-14T08:00:49Z",
+              "invalid_at": null,
+              "supersedes": null,
+              "sources": [],
+              "by": "user",
+              "updated_at": "2026-12-14T08:00:49Z"
+            },
+            "superseded": null,
+            "similar": []
+          },
+          "error": null,
+          "tokens": null,
+          "model": null,
+          "detail": null
+        },
+        {
+          "id": "wait_step",
+          "place": "steps[1]",
+          "kind": "wait",
+          "status": "succeeded",
+          "item": null,
+          "attempts": [
+            {
+              "started_at": "2026-12-14T08:00:53.298Z",
+              "ms": 3001,
+              "error": null
+            }
+          ],
+          "input": {
+            "for": "3s"
+          },
+          "output": {
+            "waited_ms": 3002
+          },
+          "error": null,
+          "tokens": null,
+          "model": null,
+          "detail": null
+        }
+      ],
+      "notes_after_rerun_wait_step": 1,
+      "rerun_s1": {
+        "run_id": "run_4b797e2ef33d",
+        "automation": "p2_slow",
+        "project": "/home/<user>/r139/home_rerun/workspace/rerun-two-step-proj",
+        "hash": "sha256:417e1eb300c682b373371d1ff0d8439ec99ef8cadcc50f2a590a644c30c8cb3f",
+        "status": "succeeded",
+        "trigger": {
+          "id": null,
+          "kind": "manual",
+          "at": "2026-12-14T08:00:49.944Z"
+        },
+        "inputs": {},
+        "outputs": null,
+        "error": null,
+        "waiting_for": null,
+        "created_at": "2026-12-14T08:00:56.322Z",
+        "started_at": "2026-12-14T08:00:56.328Z",
+        "finished_at": "2026-12-14T08:00:59.357Z",
+        "running_ms": 32,
+        "steps_done": 2,
+        "task_id": "t_5aea4f21a97b4fcf884d5bda2af0222c",
+        "parent": null,
+        "rerun_of": "run_404cedee10a3",
+        "dry_run": false,
+        "attempt": 0,
+        "folder": "/home/<user>/r139/home_rerun/workspace/rerun-two-step-proj/.agents/automations"
+      },
+      "rerun_s1_steps": [
+        {
+          "id": "s1",
+          "place": "steps[0]",
+          "kind": "call",
+          "status": "succeeded",
+          "item": null,
+          "attempts": [
+            {
+              "started_at": "2026-12-14T08:00:56.334Z",
+              "ms": 4,
+              "error": null
+            }
+          ],
+          "input": {
+            "call": "notes.create",
+            "with": {
+              "text": "s1_note_side_effect",
+              "scope": "global"
+            }
+          },
+          "output": {
+            "note": {
+              "id": "n:2",
+              "scope": "global",
+              "owner": null,
+              "text": "s1_note_side_effect",
+              "status": "confirmed",
+              "pinned": false,
+              "valid_from": "2026-12-14T08:00:56Z",
+              "invalid_at": null,
+              "supersedes": null,
+              "sources": [],
+              "by": "user",
+              "updated_at": "2026-12-14T08:00:56Z"
+            },
+            "superseded": null,
+            "similar": [
+              {
+                "id": "n:1",
+                "scope": "global",
+                "owner": null,
+                "text": "s1_note_side_effect",
+                "status": "confirmed",
+                "pinned": false,
+                "valid_from": "2026-12-14T08:00:49Z",
+                "invalid_at": null,
+                "supersedes": null,
+                "sources": [],
+                "by": "user",
+                "updated_at": "2026-12-14T08:00:49Z"
+              }
+            ]
+          },
+          "error": null,
+          "tokens": null,
+          "model": null,
+          "detail": null
+        },
+        {
+          "id": "wait_step",
+          "place": "steps[1]",
+          "kind": "wait",
+          "status": "succeeded",
+          "item": null,
+          "attempts": [
+            {
+              "started_at": "2026-12-14T08:00:56.349Z",
+              "ms": 3002,
+              "error": null
+            }
+          ],
+          "input": {
+            "for": "3s"
+          },
+          "output": {
+            "waited_ms": 3002
+          },
+          "error": null,
+          "tokens": null,
+          "model": null,
+          "detail": null
+        }
+      ],
+      "notes_after_rerun_s1": 2
+    },
+    "with_midrun_rename": {
+      "rename_res": {
+        "id": "rerun-two-step-proj-121cb3",
+        "name": "Rerun Two Step Renamed",
+        "kind": "dedicated",
+        "created": "2026-12-14T08:00:49.890Z",
+        "updated": "2026-12-14T08:01:00.462Z",
+        "revision": 2,
+        "folder": "/home/<user>/r139/home_rerun/workspace/rerun-two-step-renamed",
+        "work_dir": "/home/<user>/r139/home_rerun/workspace/rerun-two-step-renamed"
+      },
+      "run_res": {
+        "run_id": "run_61a1cf4d3a66",
+        "automation": "p2_slow",
+        "project": "/home/<user>/r139/home_rerun/workspace/rerun-two-step-proj",
+        "hash": "sha256:417e1eb300c682b373371d1ff0d8439ec99ef8cadcc50f2a590a644c30c8cb3f",
+        "status": "succeeded",
+        "trigger": {
+          "id": null,
+          "kind": "manual",
+          "at": "2026-12-14T08:00:59.653Z"
+        },
+        "inputs": {},
+        "outputs": null,
+        "error": null,
+        "waiting_for": null,
+        "created_at": "2026-12-14T08:00:59.653Z",
+        "started_at": "2026-12-14T08:00:59.660Z",
+        "finished_at": "2026-12-14T08:01:02.689Z",
+        "running_ms": 32,
+        "steps_done": 2,
+        "task_id": "t_3004bc7de7b9474bb036a0023a3640db",
+        "parent": null,
+        "rerun_of": null,
+        "dry_run": false,
+        "attempt": 0,
+        "folder": "/home/<user>/r139/home_rerun/workspace/rerun-two-step-proj/.agents/automations"
+      },
+      "run_steps": [
+        {
+          "id": "s1",
+          "place": "steps[0]",
+          "kind": "call",
+          "status": "succeeded",
+          "item": null,
+          "attempts": [
+            {
+              "started_at": "2026-12-14T08:00:59.666Z",
+              "ms": 5,
+              "error": null
+            }
+          ],
+          "input": {
+            "call": "notes.create",
+            "with": {
+              "text": "s1_note_side_effect",
+              "scope": "global"
+            }
+          },
+          "output": {
+            "note": {
+              "id": "n:3",
+              "scope": "global",
+              "owner": null,
+              "text": "s1_note_side_effect",
+              "status": "confirmed",
+              "pinned": false,
+              "valid_from": "2026-12-14T08:00:59Z",
+              "invalid_at": null,
+              "supersedes": null,
+              "sources": [],
+              "by": "user",
+              "updated_at": "2026-12-14T08:00:59Z"
+            },
+            "superseded": null,
+            "similar": [
+              {
+                "id": "n:1",
+                "scope": "global",
+                "owner": null,
+                "text": "s1_note_side_effect",
+                "status": "confirmed",
+                "pinned": false,
+                "valid_from": "2026-12-14T08:00:49Z",
+                "invalid_at": null,
+                "supersedes": null,
+                "sources": [],
+                "by": "user",
+                "updated_at": "2026-12-14T08:00:49Z"
+              },
+              {
+                "id": "n:2",
+                "scope": "global",
+                "owner": null,
+                "text": "s1_note_side_effect",
+                "status": "confirmed",
+                "pinned": false,
+                "valid_from": "2026-12-14T08:00:56Z",
+                "invalid_at": null,
+                "supersedes": null,
+                "sources": [],
+                "by": "user",
+                "updated_at": "2026-12-14T08:00:56Z"
+              }
+            ]
+          },
+          "error": null,
+          "tokens": null,
+          "model": null,
+          "detail": null
+        },
+        {
+          "id": "wait_step",
+          "place": "steps[1]",
+          "kind": "wait",
+          "status": "succeeded",
+          "item": null,
+          "attempts": [
+            {
+              "started_at": "2026-12-14T08:00:59.681Z",
+              "ms": 3001,
+              "error": null
+            }
+          ],
+          "input": {
+            "for": "3s"
+          },
+          "output": {
+            "waited_ms": 3002
+          },
+          "error": null,
+          "tokens": null,
+          "model": null,
+          "detail": null
+        }
+      ],
+      "notes_after_run": 3,
+      "rerun_wait_step": {
+        "run_id": "run_71e64c615794",
+        "automation": "p2_slow",
+        "project": "/home/<user>/r139/home_rerun/workspace/rerun-two-step-renamed",
+        "hash": "sha256:417e1eb300c682b373371d1ff0d8439ec99ef8cadcc50f2a590a644c30c8cb3f",
+        "status": "succeeded",
+        "trigger": {
+          "id": null,
+          "kind": "manual",
+          "at": "2026-12-14T08:00:59.653Z"
+        },
+        "inputs": {},
+        "outputs": null,
+        "error": null,
+        "waiting_for": null,
+        "created_at": "2026-12-14T08:01:02.885Z",
+        "started_at": "2026-12-14T08:01:02.892Z",
+        "finished_at": "2026-12-14T08:01:05.910Z",
+        "running_ms": 22,
+        "steps_done": 2,
+        "task_id": "t_c6a25823528c4a65ae37d402d2715115",
+        "parent": null,
+        "rerun_of": "run_61a1cf4d3a66",
+        "dry_run": false,
+        "attempt": 0,
+        "folder": "/home/<user>/r139/home_rerun/workspace/rerun-two-step-renamed/.agents/automations"
+      },
+      "rerun_wait_steps": [
+        {
+          "id": "s1",
+          "place": "steps[0]",
+          "kind": "call",
+          "status": "reused",
+          "item": null,
+          "attempts": [
+            {
+              "started_at": "2026-12-14T08:00:59.666Z",
+              "ms": 5,
+              "error": null
+            }
+          ],
+          "input": {
+            "call": "notes.create",
+            "with": {
+              "text": "s1_note_side_effect",
+              "scope": "global"
+            }
+          },
+          "output": {
+            "note": {
+              "id": "n:3",
+              "scope": "global",
+              "owner": null,
+              "text": "s1_note_side_effect",
+              "status": "confirmed",
+              "pinned": false,
+              "valid_from": "2026-12-14T08:00:59Z",
+              "invalid_at": null,
+              "supersedes": null,
+              "sources": [],
+              "by": "user",
+              "updated_at": "2026-12-14T08:00:59Z"
+            },
+            "superseded": null,
+            "similar": [
+              {
+                "id": "n:1",
+                "scope": "global",
+                "owner": null,
+                "text": "s1_note_side_effect",
+                "status": "confirmed",
+                "pinned": false,
+                "valid_from": "2026-12-14T08:00:49Z",
+                "invalid_at": null,
+                "supersedes": null,
+                "sources": [],
+                "by": "user",
+                "updated_at": "2026-12-14T08:00:49Z"
+              },
+              {
+                "id": "n:2",
+                "scope": "global",
+                "owner": null,
+                "text": "s1_note_side_effect",
+                "status": "confirmed",
+                "pinned": false,
+                "valid_from": "2026-12-14T08:00:56Z",
+                "invalid_at": null,
+                "supersedes": null,
+                "sources": [],
+                "by": "user",
+                "updated_at": "2026-12-14T08:00:56Z"
+              }
+            ]
+          },
+          "error": null,
+          "tokens": null,
+          "model": null,
+          "detail": null
+        },
+        {
+          "id": "wait_step",
+          "place": "steps[1]",
+          "kind": "wait",
+          "status": "succeeded",
+          "item": null,
+          "attempts": [
+            {
+              "started_at": "2026-12-14T08:01:02.902Z",
+              "ms": 3001,
+              "error": null
+            }
+          ],
+          "input": {
+            "for": "3s"
+          },
+          "output": {
+            "waited_ms": 3001
+          },
+          "error": null,
+          "tokens": null,
+          "model": null,
+          "detail": null
+        }
+      ],
+      "notes_after_rerun_wait_step": 3,
+      "rerun_s1": {
+        "run_id": "run_f4ced4db3b1d",
+        "automation": "p2_slow",
+        "project": "/home/<user>/r139/home_rerun/workspace/rerun-two-step-renamed",
+        "hash": "sha256:417e1eb300c682b373371d1ff0d8439ec99ef8cadcc50f2a590a644c30c8cb3f",
+        "status": "succeeded",
+        "trigger": {
+          "id": null,
+          "kind": "manual",
+          "at": "2026-12-14T08:00:59.653Z"
+        },
+        "inputs": {},
+        "outputs": null,
+        "error": null,
+        "waiting_for": null,
+        "created_at": "2026-12-14T08:01:05.928Z",
+        "started_at": "2026-12-14T08:01:05.934Z",
+        "finished_at": "2026-12-14T08:01:08.963Z",
+        "running_ms": 33,
+        "steps_done": 2,
+        "task_id": "t_b6c7dc49a9a045fc826df97441986d65",
+        "parent": null,
+        "rerun_of": "run_61a1cf4d3a66",
+        "dry_run": false,
+        "attempt": 0,
+        "folder": "/home/<user>/r139/home_rerun/workspace/rerun-two-step-renamed/.agents/automations"
+      },
+      "rerun_s1_steps": [
+        {
+          "id": "s1",
+          "place": "steps[0]",
+          "kind": "call",
+          "status": "succeeded",
+          "item": null,
+          "attempts": [
+            {
+              "started_at": "2026-12-14T08:01:05.941Z",
+              "ms": 5,
+              "error": null
+            }
+          ],
+          "input": {
+            "call": "notes.create",
+            "with": {
+              "text": "s1_note_side_effect",
+              "scope": "global"
+            }
+          },
+          "output": {
+            "note": {
+              "id": "n:4",
+              "scope": "global",
+              "owner": null,
+              "text": "s1_note_side_effect",
+              "status": "confirmed",
+              "pinned": false,
+              "valid_from": "2026-12-14T08:01:05Z",
+              "invalid_at": null,
+              "supersedes": null,
+              "sources": [],
+              "by": "user",
+              "updated_at": "2026-12-14T08:01:05Z"
+            },
+            "superseded": null,
+            "similar": [
+              {
+                "id": "n:1",
+                "scope": "global",
+                "owner": null,
+                "text": "s1_note_side_effect",
+                "status": "confirmed",
+                "pinned": false,
+                "valid_from": "2026-12-14T08:00:49Z",
+                "invalid_at": null,
+                "supersedes": null,
+                "sources": [],
+                "by": "user",
+                "updated_at": "2026-12-14T08:00:49Z"
+              },
+              {
+                "id": "n:2",
+                "scope": "global",
+                "owner": null,
+                "text": "s1_note_side_effect",
+                "status": "confirmed",
+                "pinned": false,
+                "valid_from": "2026-12-14T08:00:56Z",
+                "invalid_at": null,
+                "supersedes": null,
+                "sources": [],
+                "by": "user",
+                "updated_at": "2026-12-14T08:00:56Z"
+              },
+              {
+                "id": "n:3",
+                "scope": "global",
+                "owner": null,
+                "text": "s1_note_side_effect",
+                "status": "confirmed",
+                "pinned": false,
+                "valid_from": "2026-12-14T08:00:59Z",
+                "invalid_at": null,
+                "supersedes": null,
+                "sources": [],
+                "by": "user",
+                "updated_at": "2026-12-14T08:00:59Z"
+              }
+            ]
+          },
+          "error": null,
+          "tokens": null,
+          "model": null,
+          "detail": null
+        },
+        {
+          "id": "wait_step",
+          "place": "steps[1]",
+          "kind": "wait",
+          "status": "succeeded",
+          "item": null,
+          "attempts": [
+            {
+              "started_at": "2026-12-14T08:01:05.956Z",
+              "ms": 3001,
+              "error": null
+            }
+          ],
+          "input": {
+            "for": "3s"
+          },
+          "output": {
+            "waited_ms": 3002
+          },
+          "error": null,
+          "tokens": null,
+          "model": null,
+          "detail": null
+        }
+      ],
+      "notes_after_rerun_s1": 4
+    },
+    "after_restart": {
+      "automations_count": 1,
+      "enabled": true,
+      "runs_count": 6
+    },
+    "server_warnings": []
+  },
+  "stores": [
+    {
+      "backend": "sqlite",
+      "kind": "sql",
+      "initial_status": {
+        "file_count": 0,
+        "total_size_bytes": 0,
+        "total_size_mb": "0.00 MB"
+      },
+      "seed_run": {
+        "run_id": "run_17b5ac92a8ed",
+        "automation": "auto_sqlite",
+        "project": "/home/<user>/r139/home_store_sqlite/workspace/restore-sqlite",
+        "hash": "sha256:58e9973720137340ae0ce55efc10769bb6669060f57dc072633db489b0a3200b",
+        "status": "succeeded",
+        "trigger": {
+          "id": null,
+          "kind": "manual",
+          "at": "2026-12-14T08:01:10.313Z"
+        },
+        "inputs": {},
+        "outputs": null,
+        "error": null,
+        "waiting_for": null,
+        "created_at": "2026-12-14T08:01:10.314Z",
+        "started_at": "2026-12-14T08:01:10.320Z",
+        "finished_at": "2026-12-14T08:01:10.332Z",
+        "running_ms": 11,
+        "steps_done": 1,
+        "task_id": "t_424e5c032332441796c9886779c4d41e",
+        "parent": null,
+        "rerun_of": null,
+        "dry_run": false,
+        "attempt": 0,
+        "folder": "/home/<user>/r139/home_store_sqlite/workspace/restore-sqlite/.agents/automations"
+      },
+      "toggle": {
+        "dis_reply": false,
+        "dis_get": false,
+        "en_reply": true,
+        "en_get": true
+      },
+      "set_store": {
+        "name": "sqlite",
+        "saved": true
+      },
+      "test_store": {
+        "name": "sqlite",
+        "ok": true
+      },
+      "copy_to_db": {
+        "sessions": 2,
+        "checked": 2,
+        "events_added": 4,
+        "failed": [],
+        "records": {
+          "copied": {
+            "user": 0,
+            "org": 0,
+            "org_rules": 0,
+            "activity": 0,
+            "note": 1,
+            "note_sequence": 1,
+            "agent": 0,
+            "project": 1,
+            "project_memory": 1,
+            "automation": 1,
+            "automation_run": 1,
+            "prompt": 0
+          },
+          "not_copied": []
+        }
+      },
+      "switch_to_db": {
+        "from": "files",
+        "to": "sqlite",
+        "copy": {
+          "sessions": 2,
+          "checked": 2,
+          "events_added": 0,
+          "failed": [],
+          "records": {
+            "copied": {
+              "user": 0,
+              "org": 0,
+              "org_rules": 0,
+              "activity": 0,
+              "note": 1,
+              "note_sequence": 1,
+              "agent": 0,
+              "project": 1,
+              "project_memory": 1,
+              "automation": 1,
+              "automation_run": 1,
+              "prompt": 0
+            },
+            "not_copied": []
+          }
+        },
+        "switched": true
+      },
+      "status_after_switch": {
+        "file_count": 0,
+        "total_size_bytes": 0,
+        "total_size_mb": "0.00 MB"
+      },
+      "on_db_after_restart": {
+        "status_primary": {
+          "file_count": 0,
+          "total_size_bytes": 0,
+          "total_size_mb": "0.00 MB"
+        },
+        "workspace_set_ok": true,
+        "automations_count": 1,
+        "get_enabled": true,
+        "run_status": "succeeded",
+        "project_memory_count": 1
+      },
+      "copy_to_files": {
+        "sessions": 4,
+        "checked": 4,
+        "events_added": 6,
+        "failed": [],
+        "records": {
+          "copied": {
+            "user": 0,
+            "org": 0,
+            "org_rules": 0,
+            "activity": 0,
+            "note": 1,
+            "note_sequence": 1,
+            "agent": 0,
+            "project": 1,
+            "project_memory": 1,
+            "automation": 1,
+            "automation_run": 1,
+            "prompt": 0
+          },
+          "not_copied": []
+        }
+      },
+      "switch_to_files": {
+        "from": "sqlite",
+        "to": "files",
+        "copy": {
+          "sessions": 4,
+          "checked": 4,
+          "events_added": 0,
+          "failed": [],
+          "records": {
+            "copied": {
+              "user": 0,
+              "org": 0,
+              "org_rules": 0,
+              "activity": 0,
+              "note": 1,
+              "note_sequence": 1,
+              "agent": 0,
+              "project": 1,
+              "project_memory": 1,
+              "automation": 1,
+              "automation_run": 1,
+              "prompt": 0
+            },
+            "not_copied": []
+          }
+        },
+        "switched": true
+      },
+      "on_files_after_restart": {
+        "status": {
+          "file_count": 0,
+          "total_size_bytes": 0,
+          "total_size_mb": "0.00 MB"
+        },
+        "workspace_set_ok": true,
+        "automations_count": 1,
+        "get_enabled": true,
+        "runs_count": 2
+      }
+    },
+    {
+      "backend": "mysql",
+      "kind": "sql",
+      "initial_status": {
+        "file_count": 0,
+        "total_size_bytes": 0,
+        "total_size_mb": "0.00 MB"
+      },
+      "seed_run": {
+        "run_id": "run_5747d8735327",
+        "automation": "auto_mysql",
+        "project": "/home/<user>/r139/home_store_mysql/workspace/restore-mysql",
+        "hash": "sha256:0cdf9a16bb5d0f17cb4d4557b56704b598e87c7e471a1d2a73aaf956689446b6",
+        "status": "succeeded",
+        "trigger": {
+          "id": null,
+          "kind": "manual",
+          "at": "2026-12-14T08:01:13.873Z"
+        },
+        "inputs": {},
+        "outputs": null,
+        "error": null,
+        "waiting_for": null,
+        "created_at": "2026-12-14T08:01:13.873Z",
+        "started_at": "2026-12-14T08:01:13.880Z",
+        "finished_at": "2026-12-14T08:01:13.892Z",
+        "running_ms": 12,
+        "steps_done": 1,
+        "task_id": "t_283c7778a26a4f47bea7966cc6dfdccc",
+        "parent": null,
+        "rerun_of": null,
+        "dry_run": false,
+        "attempt": 0,
+        "folder": "/home/<user>/r139/home_store_mysql/workspace/restore-mysql/.agents/automations"
+      },
+      "toggle": {
+        "dis_reply": false,
+        "dis_get": false,
+        "en_reply": true,
+        "en_get": true
+      },
+      "set_store": {
+        "name": "mysql",
+        "saved": true
+      },
+      "test_store": {
+        "name": "mysql",
+        "ok": true
+      },
+      "copy_to_db": {
+        "sessions": 2,
+        "checked": 2,
+        "events_added": 4,
+        "failed": [],
+        "records": {
+          "copied": {
+            "user": 0,
+            "org": 0,
+            "org_rules": 0,
+            "activity": 0,
+            "note": 1,
+            "note_sequence": 1,
+            "agent": 0,
+            "project": 1,
+            "project_memory": 1,
+            "automation": 1,
+            "automation_run": 1,
+            "prompt": 0
+          },
+          "not_copied": []
+        }
+      },
+      "switch_to_db": {
+        "from": "files",
+        "to": "mysql",
+        "copy": {
+          "sessions": 2,
+          "checked": 2,
+          "events_added": 0,
+          "failed": [],
+          "records": {
+            "copied": {
+              "user": 0,
+              "org": 0,
+              "org_rules": 0,
+              "activity": 0,
+              "note": 1,
+              "note_sequence": 1,
+              "agent": 0,
+              "project": 1,
+              "project_memory": 1,
+              "automation": 1,
+              "automation_run": 1,
+              "prompt": 0
+            },
+            "not_copied": []
+          }
+        },
+        "switched": true
+      },
+      "status_after_switch": {
+        "file_count": 0,
+        "total_size_bytes": 0,
+        "total_size_mb": "0.00 MB"
+      },
+      "on_db_after_restart": {
+        "status_primary": {
+          "file_count": 0,
+          "total_size_bytes": 0,
+          "total_size_mb": "0.00 MB"
+        },
+        "workspace_set_ok": true,
+        "automations_count": 1,
+        "get_enabled": true,
+        "run_status": "succeeded",
+        "project_memory_count": 1
+      },
+      "copy_to_files": {
+        "sessions": 4,
+        "checked": 4,
+        "events_added": 6,
+        "failed": [],
+        "records": {
+          "copied": {
+            "user": 0,
+            "org": 0,
+            "org_rules": 0,
+            "activity": 0,
+            "note": 1,
+            "note_sequence": 1,
+            "agent": 0,
+            "project": 1,
+            "project_memory": 1,
+            "automation": 1,
+            "automation_run": 1,
+            "prompt": 0
+          },
+          "not_copied": []
+        }
+      },
+      "switch_to_files": {
+        "from": "mysql",
+        "to": "files",
+        "copy": {
+          "sessions": 4,
+          "checked": 4,
+          "events_added": 0,
+          "failed": [],
+          "records": {
+            "copied": {
+              "user": 0,
+              "org": 0,
+              "org_rules": 0,
+              "activity": 0,
+              "note": 1,
+              "note_sequence": 1,
+              "agent": 0,
+              "project": 1,
+              "project_memory": 1,
+              "automation": 1,
+              "automation_run": 1,
+              "prompt": 0
+            },
+            "not_copied": []
+          }
+        },
+        "switched": true
+      },
+      "on_files_after_restart": {
+        "status": {
+          "file_count": 0,
+          "total_size_bytes": 0,
+          "total_size_mb": "0.00 MB"
+        },
+        "workspace_set_ok": true,
+        "automations_count": 1,
+        "get_enabled": true,
+        "runs_count": 2
+      }
+    },
+    {
+      "backend": "mongodb",
+      "kind": "document",
+      "initial_status": {
+        "file_count": 0,
+        "total_size_bytes": 0,
+        "total_size_mb": "0.00 MB"
+      },
+      "seed_run": {
+        "run_id": "run_dca7c9c03f1d",
+        "automation": "auto_mongodb",
+        "project": "/home/<user>/r139/home_store_mongodb/workspace/restore-mongodb",
+        "hash": "sha256:d89ac0841a0d380069a198c8810ca3c352ab1e3e4ab656369eebf948521fc463",
+        "status": "succeeded",
+        "trigger": {
+          "id": null,
+          "kind": "manual",
+          "at": "2026-12-14T08:01:17.462Z"
+        },
+        "inputs": {},
+        "outputs": null,
+        "error": null,
+        "waiting_for": null,
+        "created_at": "2026-12-14T08:01:17.462Z",
+        "started_at": "2026-12-14T08:01:17.468Z",
+        "finished_at": "2026-12-14T08:01:17.481Z",
+        "running_ms": 11,
+        "steps_done": 1,
+        "task_id": "t_2392837826f14edf9f4154909a8fa4da",
+        "parent": null,
+        "rerun_of": null,
+        "dry_run": false,
+        "attempt": 0,
+        "folder": "/home/<user>/r139/home_store_mongodb/workspace/restore-mongodb/.agents/automations"
+      },
+      "toggle": {
+        "dis_reply": false,
+        "dis_get": false,
+        "en_reply": true,
+        "en_get": true
+      },
+      "set_store": {
+        "name": "mongodb",
+        "saved": true
+      },
+      "test_store": {
+        "name": "mongodb",
+        "ok": true
+      },
+      "copy_to_db": {
+        "sessions": 2,
+        "checked": 2,
+        "events_added": 4,
+        "failed": [],
+        "records": {
+          "copied": {
+            "user": 0,
+            "org": 0,
+            "org_rules": 0,
+            "activity": 0,
+            "note": 1,
+            "note_sequence": 1,
+            "agent": 0,
+            "project": 1,
+            "project_memory": 1,
+            "automation": 1,
+            "automation_run": 1,
+            "prompt": 0
+          },
+          "not_copied": []
+        }
+      },
+      "switch_to_db": {
+        "from": "files",
+        "to": "mongodb",
+        "copy": {
+          "sessions": 2,
+          "checked": 2,
+          "events_added": 0,
+          "failed": [],
+          "records": {
+            "copied": {
+              "user": 0,
+              "org": 0,
+              "org_rules": 0,
+              "activity": 0,
+              "note": 1,
+              "note_sequence": 1,
+              "agent": 0,
+              "project": 1,
+              "project_memory": 1,
+              "automation": 1,
+              "automation_run": 1,
+              "prompt": 0
+            },
+            "not_copied": []
+          }
+        },
+        "switched": true
+      },
+      "status_after_switch": {
+        "file_count": 0,
+        "total_size_bytes": 0,
+        "total_size_mb": "0.00 MB"
+      },
+      "on_db_after_restart": {
+        "status_primary": {
+          "file_count": 0,
+          "total_size_bytes": 0,
+          "total_size_mb": "0.00 MB"
+        },
+        "workspace_set_ok": true,
+        "automations_count": 1,
+        "get_enabled": true,
+        "run_status": "succeeded",
+        "project_memory_count": 1
+      },
+      "copy_to_files": {
+        "sessions": 4,
+        "checked": 4,
+        "events_added": 6,
+        "failed": [],
+        "records": {
+          "copied": {
+            "user": 0,
+            "org": 0,
+            "org_rules": 0,
+            "activity": 0,
+            "note": 1,
+            "note_sequence": 1,
+            "agent": 0,
+            "project": 1,
+            "project_memory": 1,
+            "automation": 1,
+            "automation_run": 1,
+            "prompt": 0
+          },
+          "not_copied": []
+        }
+      },
+      "switch_to_files": {
+        "from": "mongodb",
+        "to": "files",
+        "copy": {
+          "sessions": 4,
+          "checked": 4,
+          "events_added": 0,
+          "failed": [],
+          "records": {
+            "copied": {
+              "user": 0,
+              "org": 0,
+              "org_rules": 0,
+              "activity": 0,
+              "note": 1,
+              "note_sequence": 1,
+              "agent": 0,
+              "project": 1,
+              "project_memory": 1,
+              "automation": 1,
+              "automation_run": 1,
+              "prompt": 0
+            },
+            "not_copied": []
+          }
+        },
+        "switched": true
+      },
+      "on_files_after_restart": {
+        "status": {
+          "file_count": 0,
+          "total_size_bytes": 0,
+          "total_size_mb": "0.00 MB"
+        },
+        "workspace_set_ok": true,
+        "automations_count": 1,
+        "get_enabled": true,
+        "runs_count": 2
+      }
+    }
+  ],
+  "replica_outbox": {
+    "set_store": {
+      "name": "pg_rep",
+      "saved": true
+    },
+    "set_rule": {
+      "level": "default",
+      "id": null,
+      "resolved": {
+        "primary": "files",
+        "replicas": [
+          "pg_rep"
+        ],
+        "assets": null,
+        "cache_idle_seconds": null
+      }
+    },
+    "sync_status_initial": {
+      "replicas": [
+        {
+          "name": "pg_rep",
+          "last_synced": null,
+          "last_error": null,
+          "sessions_behind": 0,
+          "events_behind": 0
+        }
+      ],
+      "outboxes": {
+        "pg_rep": {
+          "queued_events": 4,
+          "queued_sessions": 1,
+          "last_sent": null,
+          "last_error": null
+        }
+      }
+    },
+    "outage_and_replay": {
+      "session_id": "s_20261214_080122_pe7z",
+      "up_note_id": "n:1",
+      "down_note_id": "n:2",
+      "put1_ok": true,
+      "put2_ok": true,
+      "note_down_ok": true,
+      "sync_while_down": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "replicas": [
+            {
+              "name": "pg_rep",
+              "last_synced": "2026-12-14T08:01:23.007Z",
+              "last_error": "pool timed out while waiting for an open connection",
+              "sessions_behind": 1,
+              "events_behind": 6
+            }
+          ],
+          "outboxes": {
+            "pg_rep": {
+              "queued_events": 2,
+              "queued_sessions": 1,
+              "last_sent": "2026-12-14T08:01:23.034Z",
+              "last_error": "Could not write the record: pool timed out while waiting for an open connection"
+            }
+          }
+        }
+      },
+      "status_while_down": {
+        "replicas": [
+          {
+            "name": "pg_rep",
+            "last_synced": "2026-12-14T08:01:23.007Z",
+            "last_error": "pool timed out while waiting for an open connection",
+            "sessions_behind": 1,
+            "events_behind": 6
+          }
+        ],
+        "outboxes": {
+          "pg_rep": {
+            "queued_events": 2,
+            "queued_sessions": 1,
+            "last_sent": "2026-12-14T08:01:23.034Z",
+            "last_error": "Could not write the record: pool timed out while waiting for an open connection"
+          }
+        }
+      },
+      "sync_rec_1": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "replicas": [
+            {
+              "name": "pg_rep",
+              "last_synced": "2026-12-14T08:01:28.878Z",
+              "last_error": null,
+              "sessions_behind": 0,
+              "events_behind": 0
+            }
+          ],
+          "outboxes": {
+            "pg_rep": {
+              "queued_events": 0,
+              "queued_sessions": 0,
+              "last_sent": "2026-12-14T08:01:28.865Z",
+              "last_error": null
+            }
+          }
+        }
+      },
+      "status_after_rec_1": {
+        "replicas": [
+          {
+            "name": "pg_rep",
+            "last_synced": "2026-12-14T08:01:29.279Z",
+            "last_error": null,
+            "sessions_behind": 0,
+            "events_behind": 0
+          }
+        ],
+        "outboxes": {
+          "pg_rep": {
+            "queued_events": 0,
+            "queued_sessions": 0,
+            "last_sent": "2026-12-14T08:01:28.865Z",
+            "last_error": null
+          }
+        }
+      },
+      "sync_rec_2": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "replicas": [
+            {
+              "name": "pg_rep",
+              "last_synced": "2026-12-14T08:01:30.629Z",
+              "last_error": null,
+              "sessions_behind": 0,
+              "events_behind": 0
+            }
+          ],
+          "outboxes": {
+            "pg_rep": {
+              "queued_events": 0,
+              "queued_sessions": 0,
+              "last_sent": "2026-12-14T08:01:28.865Z",
+              "last_error": null
+            }
+          }
+        }
+      },
+      "status_after_rec_2": {
+        "replicas": [
+          {
+            "name": "pg_rep",
+            "last_synced": "2026-12-14T08:01:30.629Z",
+            "last_error": null,
+            "sessions_behind": 0,
+            "events_behind": 0
+          }
+        ],
+        "outboxes": {
+          "pg_rep": {
+            "queued_events": 0,
+            "queued_sessions": 0,
+            "last_sent": "2026-12-14T08:01:28.865Z",
+            "last_error": null
+          }
+        }
+      },
+      "psql_events_summary": {
+        "rc": 0,
+        "out": "6|6",
+        "err": ""
+      },
+      "psql_duplicate_event_ids": {
+        "rc": 0,
+        "out": "",
+        "err": ""
+      },
+      "psql_specific_msg_events": {
+        "rc": 0,
+        "out": "ev_6b131eb509904128a6d235fd1072edcb|1|app.message\nev_801f8a701d354c9baaad0fd1589b6c13|2|app.message\nev_d33d83ff34884bd3bfd89245486ddfe0|3|app.message\nev_4989e7af8469492fabb2b9942847190f|4|embedding\nev_86dbd6b5bea0416e88c661c6bd416323|5|embedding\nev_c75701fe7de94a318474a27f2d25682a|6|embedding",
+        "err": ""
+      },
+      "psql_notes": {
+        "rc": 0,
+        "out": "n:1|org_u_owner\nn:2|org_u_owner",
+        "err": ""
+      },
+      "psql_duplicate_note_ids": {
+        "rc": 0,
+        "out": "",
+        "err": ""
+      }
+    }
+  },
+  "multiorg_copy": {
+    "save": {
+      "automation": {
+        "name": "multiorg_auto",
+        "project": "~/r139/home_multiorg/workspace/multiorg-proj",
+        "path": "~/r139/home_multiorg/workspace/multiorg-proj/.agents/automations/multiorg_auto.yaml",
+        "format": "yaml",
+        "enabled": true,
+        "updated_at": "2026-12-14T08:01:32Z",
+        "description": null,
+        "triggers": [
+          {
+            "id": "manual_0",
+            "kind": "manual",
+            "status": "manual"
+          }
+        ],
+        "hash": "sha256:7355f72cbdaf2ea93fe8a06d141ac50e8330de68ddcdfcad7b0167eb1965f86d",
+        "tags": [],
+        "warnings": 0,
+        "last_run": null
+      },
+      "permissions": {},
+      "problems": []
+    },
+    "run": {
+      "run_id": "run_706b9ec3ef87",
+      "automation": "multiorg_auto",
+      "project": "/home/<user>/r139/home_multiorg/workspace/multiorg-proj",
+      "hash": "sha256:7355f72cbdaf2ea93fe8a06d141ac50e8330de68ddcdfcad7b0167eb1965f86d",
+      "status": "succeeded",
+      "trigger": {
+        "id": null,
+        "kind": "manual",
+        "at": "2026-12-14T08:01:32.407Z"
+      },
+      "inputs": {},
+      "outputs": null,
+      "error": null,
+      "waiting_for": null,
+      "created_at": "2026-12-14T08:01:32.407Z",
+      "started_at": "2026-12-14T08:01:32.414Z",
+      "finished_at": "2026-12-14T08:01:32.426Z",
+      "running_ms": 11,
+      "steps_done": 1,
+      "task_id": "t_f905ea5c42d94184a5e5733223d79679",
+      "parent": null,
+      "rerun_of": null,
+      "dry_run": false,
+      "attempt": 0,
+      "folder": "/home/<user>/r139/home_multiorg/workspace/multiorg-proj/.agents/automations"
+    },
+    "copy_result": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "error": {
+        "code": -32005,
+        "message": "Records did not copy from 'files' to 'sq_multi': Native automation files share one location across organisations: auto_a755d94e_multiorg_auto",
+        "data": {
+          "type": "copy_incomplete"
+        }
+      }
+    },
+    "org2": {
+      "id": "org_multiorg-r139",
+      "name": "MultiOrg R139",
+      "owner": "u_owner",
+      "members": [],
+      "created": "2026-12-14T08:01:32.382Z",
+      "settings": {},
+      "personal": false
+    }
+  },
+  "embedding_retrieval": {
+    "put": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "result": {
+        "ref": "r139-known-ref",
+        "event": "ev_4044c654ce9f494297f7e187accb515e",
+        "changed": true
+      }
+    },
+    "status_before_search": {
+      "enabled": true,
+      "sources": {
+        "chat": {
+          "enabled": true,
+          "choice": "auto",
+          "model": "all-minilm-l6-v2-embedding-gguf-Q4_K_M@20999104"
+        },
+        "summary": {
+          "enabled": true,
+          "choice": "auto",
+          "model": "all-minilm-l6-v2-embedding-gguf-Q4_K_M@20999104"
+        },
+        "tool": {
+          "enabled": false,
+          "choice": "auto",
+          "model": null
+        },
+        "note": {
+          "enabled": true,
+          "choice": "auto",
+          "model": "all-minilm-l6-v2-embedding-gguf-Q4_K_M@20999104"
+        },
+        "fact": {
+          "enabled": true,
+          "choice": "auto",
+          "model": "all-minilm-l6-v2-embedding-gguf-Q4_K_M@20999104"
+        },
+        "agent": {
+          "enabled": true,
+          "choice": "auto",
+          "model": "all-minilm-l6-v2-embedding-gguf-Q4_K_M@20999104"
+        },
+        "document": {
+          "enabled": true,
+          "choice": "auto",
+          "model": "all-minilm-l6-v2-embedding-gguf-Q4_K_M@20999104"
+        }
+      },
+      "queue": {
+        "running": true,
+        "state": "idle",
+        "texts_embedded": 1,
+        "batches": 1,
+        "errors": 0,
+        "last_error": null,
+        "sessions_checked": 2,
+        "sessions_waiting": 1,
+        "last_batch_ms": 96
+      },
+      "session": {
+        "document": {
+          "model": "all-minilm-l6-v2-embedding-gguf-Q4_K_M@20999104",
+          "serving": "all-minilm-l6-v2-embedding-gguf-Q4_K_M@20999104",
+          "chunks": 1,
+          "embedded": 1
+        }
+      }
+    },
+    "search_before_retract": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "result": {
+        "results": [
+          {
+            "session": "s_20261214_080133_bdam",
+            "target": "ev_4044c654ce9f494297f7e187accb515e",
+            "chunk": 0,
+            "source": "document",
+            "score": 0.8667489886283875,
+            "model": "all-minilm-l6-v2-embedding-gguf-Q4_K_M@20999104",
+            "text": "Quantum zebra photonics documentation reference r139 unique token.",
+            "item": "r139-known-ref"
+          }
+        ]
+      }
+    },
+    "retrieved_expected_ref": true,
+    "retract": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "result": {
+        "ref": "r139-known-ref",
+        "removed": true
+      }
+    },
+    "search_after_retract": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "result": {
+        "results": []
+      }
+    }
+  }
+}

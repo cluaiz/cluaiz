@@ -1,0 +1,7 @@
+2026-12-14T08:00:48.394240Z  INFO 🛠️ Initializing Tools Engine (Registry & Governance)...
+Starting the Cluaiz API server on http://localhost:8011 ...
+2026-12-14T08:00:48.556922Z  INFO 🔒 [Auth] Initialized local session secret at /home/<user>/r139/home_rerun/session.token
+2026-12-14T08:00:49.533390Z  INFO 📦 [Registry] Registered model folders found on disk: qwen3-4b-gguf-Q4_K_M, qwen3-0.6b-gguf-Q4_K_M, all-minilm-l6-v2-embedding-gguf-Q4_K_M, bge-small-en-v1.5-gguf-Q4_K_M
+2026-12-14T08:00:49.544012Z  INFO 🧩 [Llama-Engine] Backends loaded; GPU offload not available, models run on the CPU
+2026-12-14T08:00:49.554553Z  INFO 🌐 Cluaiz API Server running on http://0.0.0.0:8011
+2026-12-14T08:00:49.911182Z  INFO Automation: saved p2_slow at /home/<user>/r139/home_rerun/workspace/rerun-two-step-proj/.agents/automations/p2_slow.yaml

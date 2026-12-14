@@ -1,0 +1,7 @@
+ea1ebcbcb70e6e3e6cbd743f9e6d25784c2aa024bd75bf5ae69884a0ffc8d57b
+FATAL:  terminating connection due to administrator command
+server closed the connection unexpectedly
+	This probably means the server terminated abnormally
+	before or while processing the request.
+connection to server was lost
+psql: error: connection to server on socket "/var/run/postgresql/.s.PGSQL.5432" failed: FATAL:  the database system is shutting down

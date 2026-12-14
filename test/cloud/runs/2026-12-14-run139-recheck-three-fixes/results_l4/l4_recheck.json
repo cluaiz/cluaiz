@@ -1,0 +1,450 @@
+{
+  "vram_start": "0 MiB, 23034 MiB, 0 %",
+  "models_list": [
+    "llama-3.2-3b-instruct-gguf-Q4_K_M",
+    "qwen3-1.7b-gguf-Q8_0"
+  ],
+  "selected_qwen_1_7b": "qwen3-1.7b-gguf-Q8_0",
+  "selected_other": "llama-3.2-3b-instruct-gguf-Q4_K_M",
+  "switch_back_1_7b": {
+    "turn1_qwen_1_7b": "STORED.  \nYour vault passkey is **COBALT-77**.  \nLet me know if you need help with anything else! \ud83d\udd12",
+    "turn1_placement": "GpuOnly",
+    "turn1_vram": "4092 MiB, 23034 MiB, 93 %",
+    "turn2_other_model": "",
+    "turn2_placement": "GpuOnly",
+    "turn2_vram": "4232 MiB, 23034 MiB, 0 %",
+    "turn3_back_qwen_1_7b": "COBALT-77",
+    "turn3_recalled_exact": true,
+    "turn3_placement": "GpuOnly",
+    "turn3_usage": {
+      "prompt_tokens": 129,
+      "completion_tokens": 6,
+      "total_tokens": 135,
+      "completion_tokens_details": {
+        "reasoning_tokens": 0
+      },
+      "time_to_first_token_ms": 34,
+      "total_time_ms": 90,
+      "model_load_ms": 4979,
+      "tokens_per_second": 107.14,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      }
+    },
+    "turn3_vram": "4092 MiB, 23034 MiB, 0 %"
+  },
+  "overlapping_context": {
+    "short_id": "chatcmpl-8064b0d9cf1e4fd8b2d6e761172c1adf",
+    "long_id": "chatcmpl-70e7cdec06f84cb98ed8f1c271dab6a3",
+    "short_usage": {
+      "prompt_tokens": 14,
+      "completion_tokens": 11,
+      "total_tokens": 25,
+      "completion_tokens_details": {
+        "reasoning_tokens": 0
+      },
+      "time_to_first_token_ms": 35,
+      "total_time_ms": 132,
+      "model_load_ms": 0,
+      "tokens_per_second": 113.4,
+      "prompt_tokens_details": {
+        "cached_tokens": 3
+      }
+    },
+    "long_usage": {
+      "prompt_tokens": 60,
+      "completion_tokens": 24,
+      "total_tokens": 84,
+      "completion_tokens_details": {
+        "reasoning_tokens": 0
+      },
+      "time_to_first_token_ms": 19,
+      "total_time_ms": 230,
+      "model_load_ms": 0,
+      "tokens_per_second": 113.74,
+      "prompt_tokens_details": {
+        "cached_tokens": 3
+      }
+    },
+    "short_inline_context_report": {
+      "tools": {
+        "suggested": [],
+        "search_offered": false,
+        "loaded_in_chat": [],
+        "bound": [],
+        "meta_tools": false,
+        "small_model": {
+          "setting": "lean",
+          "params": 1720574976,
+          "threshold_params": 2000000000,
+          "applied": true,
+          "left_out": [
+            "remember",
+            "forget"
+          ]
+        },
+        "auto_loaded": null,
+        "hint_tokens": 0,
+        "system_tools_tokens": 0,
+        "format": "inline",
+        "template_tools_tokens": 0,
+        "conversation_tokens": 2,
+        "load_room_tokens": null,
+        "token_counts": "tokenizer",
+        "estimate": "load costs and load room are estimated from characters",
+        "events": []
+      },
+      "plan": {
+        "history_mode": "recent",
+        "policy": {
+          "recent_turns_min": 2,
+          "evidence_cap_pct": 15,
+          "suggestions_cap_pct": 5,
+          "margin_pct": 2,
+          "compact_at_pct": 85,
+          "compact_to_pct": 60,
+          "indexer": "auto",
+          "notes": "ask",
+          "notes_change": "ask",
+          "notes_history_days": 0,
+          "notes_similar_pct": 50,
+          "notes_recall_pct": 50,
+          "notes_max": 3,
+          "cross_chat": "ask",
+          "tool_format": "native",
+          "auto_load": "off",
+          "mcp_prewarm": "on",
+          "project_files": "on",
+          "small_model_tools": "lean"
+        },
+        "n_ctx": 16384,
+        "reserve": {
+          "answer": 24,
+          "thinking": 24,
+          "margin": 327
+        },
+        "protected_tokens": 2,
+        "available_tokens": 16007,
+        "used_tokens": 0,
+        "messages_over_budget": 0,
+        "needs_compaction": false,
+        "compaction": null,
+        "recall": null,
+        "notes": {
+          "system": [],
+          "with_message": []
+        },
+        "task": null,
+        "project": {
+          "root": "/home/<user>/r139/home_l4/workspace",
+          "budget_chars": 16384,
+          "chars": 0,
+          "parts": [],
+          "problems": [],
+          "with_message": [],
+          "workflow": null,
+          "read_item": false
+        }
+      },
+      "timing": {
+        "preflight_ms": 2,
+        "model_load_ms": 0,
+        "registry_template_ms": 0,
+        "tools_ms": 0,
+        "plan_ms": 0,
+        "render_ms": 0,
+        "ingest_ms": 0,
+        "count_ms": 0,
+        "recall_ms": 0,
+        "matcher_ms": 0.01
+      }
+    },
+    "long_inline_context_report": {
+      "tools": {
+        "suggested": [],
+        "search_offered": false,
+        "loaded_in_chat": [],
+        "bound": [],
+        "meta_tools": false,
+        "small_model": {
+          "setting": "lean",
+          "params": 1720574976,
+          "threshold_params": 2000000000,
+          "applied": true,
+          "left_out": [
+            "remember",
+            "forget"
+          ]
+        },
+        "auto_loaded": null,
+        "hint_tokens": 0,
+        "system_tools_tokens": 0,
+        "format": "inline",
+        "template_tools_tokens": 0,
+        "conversation_tokens": 48,
+        "load_room_tokens": null,
+        "token_counts": "tokenizer",
+        "estimate": "load costs and load room are estimated from characters",
+        "events": []
+      },
+      "plan": {
+        "history_mode": "recent",
+        "policy": {
+          "recent_turns_min": 2,
+          "evidence_cap_pct": 15,
+          "suggestions_cap_pct": 5,
+          "margin_pct": 2,
+          "compact_at_pct": 85,
+          "compact_to_pct": 60,
+          "indexer": "auto",
+          "notes": "ask",
+          "notes_change": "ask",
+          "notes_history_days": 0,
+          "notes_similar_pct": 50,
+          "notes_recall_pct": 50,
+          "notes_max": 3,
+          "cross_chat": "ask",
+          "tool_format": "native",
+          "auto_load": "off",
+          "mcp_prewarm": "on",
+          "project_files": "on",
+          "small_model_tools": "lean"
+        },
+        "n_ctx": 16384,
+        "reserve": {
+          "answer": 24,
+          "thinking": 24,
+          "margin": 327
+        },
+        "protected_tokens": 48,
+        "available_tokens": 15961,
+        "used_tokens": 0,
+        "messages_over_budget": 0,
+        "needs_compaction": false,
+        "compaction": null,
+        "recall": null,
+        "notes": {
+          "system": [],
+          "with_message": []
+        },
+        "task": null,
+        "project": {
+          "root": "/home/<user>/r139/home_l4/workspace",
+          "budget_chars": 16384,
+          "chars": 0,
+          "parts": [],
+          "problems": [],
+          "with_message": [],
+          "workflow": null,
+          "read_item": false
+        }
+      },
+      "timing": {
+        "preflight_ms": 2,
+        "model_load_ms": 0,
+        "registry_template_ms": 0,
+        "tools_ms": 0,
+        "plan_ms": 0,
+        "render_ms": 0,
+        "ingest_ms": 0,
+        "count_ms": 0,
+        "recall_ms": 0,
+        "matcher_ms": 0.07
+      }
+    },
+    "short_cep_report": {
+      "tools": {
+        "suggested": [],
+        "search_offered": false,
+        "loaded_in_chat": [],
+        "bound": [],
+        "meta_tools": false,
+        "small_model": {
+          "setting": "lean",
+          "params": 1720574976,
+          "threshold_params": 2000000000,
+          "applied": true,
+          "left_out": [
+            "remember",
+            "forget"
+          ]
+        },
+        "auto_loaded": null,
+        "hint_tokens": 0,
+        "system_tools_tokens": 0,
+        "format": "inline",
+        "template_tools_tokens": 0,
+        "conversation_tokens": 2,
+        "load_room_tokens": null,
+        "token_counts": "tokenizer",
+        "estimate": "load costs and load room are estimated from characters",
+        "events": []
+      },
+      "plan": {
+        "history_mode": "recent",
+        "policy": {
+          "recent_turns_min": 2,
+          "evidence_cap_pct": 15,
+          "suggestions_cap_pct": 5,
+          "margin_pct": 2,
+          "compact_at_pct": 85,
+          "compact_to_pct": 60,
+          "indexer": "auto",
+          "notes": "ask",
+          "notes_change": "ask",
+          "notes_history_days": 0,
+          "notes_similar_pct": 50,
+          "notes_recall_pct": 50,
+          "notes_max": 3,
+          "cross_chat": "ask",
+          "tool_format": "native",
+          "auto_load": "off",
+          "mcp_prewarm": "on",
+          "project_files": "on",
+          "small_model_tools": "lean"
+        },
+        "n_ctx": 16384,
+        "reserve": {
+          "answer": 24,
+          "thinking": 24,
+          "margin": 327
+        },
+        "protected_tokens": 2,
+        "available_tokens": 16007,
+        "used_tokens": 0,
+        "messages_over_budget": 0,
+        "needs_compaction": false,
+        "compaction": null,
+        "recall": null,
+        "notes": {
+          "system": [],
+          "with_message": []
+        },
+        "task": null,
+        "project": {
+          "root": "/home/<user>/r139/home_l4/workspace",
+          "budget_chars": 16384,
+          "chars": 0,
+          "parts": [],
+          "problems": [],
+          "with_message": [],
+          "workflow": null,
+          "read_item": false
+        }
+      },
+      "timing": {
+        "preflight_ms": 2,
+        "model_load_ms": 0,
+        "registry_template_ms": 0,
+        "tools_ms": 0,
+        "plan_ms": 0,
+        "render_ms": 0,
+        "ingest_ms": 0,
+        "count_ms": 0,
+        "recall_ms": 0,
+        "matcher_ms": 0.01
+      }
+    },
+    "long_cep_report": {
+      "tools": {
+        "suggested": [],
+        "search_offered": false,
+        "loaded_in_chat": [],
+        "bound": [],
+        "meta_tools": false,
+        "small_model": {
+          "setting": "lean",
+          "params": 1720574976,
+          "threshold_params": 2000000000,
+          "applied": true,
+          "left_out": [
+            "remember",
+            "forget"
+          ]
+        },
+        "auto_loaded": null,
+        "hint_tokens": 0,
+        "system_tools_tokens": 0,
+        "format": "inline",
+        "template_tools_tokens": 0,
+        "conversation_tokens": 48,
+        "load_room_tokens": null,
+        "token_counts": "tokenizer",
+        "estimate": "load costs and load room are estimated from characters",
+        "events": []
+      },
+      "plan": {
+        "history_mode": "recent",
+        "policy": {
+          "recent_turns_min": 2,
+          "evidence_cap_pct": 15,
+          "suggestions_cap_pct": 5,
+          "margin_pct": 2,
+          "compact_at_pct": 85,
+          "compact_to_pct": 60,
+          "indexer": "auto",
+          "notes": "ask",
+          "notes_change": "ask",
+          "notes_history_days": 0,
+          "notes_similar_pct": 50,
+          "notes_recall_pct": 50,
+          "notes_max": 3,
+          "cross_chat": "ask",
+          "tool_format": "native",
+          "auto_load": "off",
+          "mcp_prewarm": "on",
+          "project_files": "on",
+          "small_model_tools": "lean"
+        },
+        "n_ctx": 16384,
+        "reserve": {
+          "answer": 24,
+          "thinking": 24,
+          "margin": 327
+        },
+        "protected_tokens": 48,
+        "available_tokens": 15961,
+        "used_tokens": 0,
+        "messages_over_budget": 0,
+        "needs_compaction": false,
+        "compaction": null,
+        "recall": null,
+        "notes": {
+          "system": [],
+          "with_message": []
+        },
+        "task": null,
+        "project": {
+          "root": "/home/<user>/r139/home_l4/workspace",
+          "budget_chars": 16384,
+          "chars": 0,
+          "parts": [],
+          "problems": [],
+          "with_message": [],
+          "workflow": null,
+          "read_item": false
+        }
+      },
+      "timing": {
+        "preflight_ms": 2,
+        "model_load_ms": 0,
+        "registry_template_ms": 0,
+        "tools_ms": 0,
+        "plan_ms": 0,
+        "render_ms": 0,
+        "ingest_ms": 0,
+        "count_ms": 0,
+        "recall_ms": 0,
+        "matcher_ms": 0.07
+      }
+    },
+    "short_reports_list": [
+      "chatcmpl-8064b0d9cf1e4fd8b2d6e761172c1adf"
+    ],
+    "long_reports_list": [
+      "chatcmpl-70e7cdec06f84cb98ed8f1c271dab6a3"
+    ],
+    "long_prompt_tokens_gt_short": true
+  },
+  "vram_end": "4092 MiB, 23034 MiB, 0 %"
+}

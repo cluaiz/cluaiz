@@ -1,0 +1,1013 @@
+   Compiling cluaiz-core v0.2.0 (/home/<user>/r139/src/engine/core)
+   Compiling cluaiz-context v0.2.0 (/home/<user>/r139/src/context)
+   Compiling ort-sys v2.0.0-rc.15
+   Compiling llama-engine v0.2.0 (/home/<user>/r139/src/engine/llama)
+   Compiling onnx-engine v0.2.0 (/home/<user>/r139/src/engine/onnx)
+   Compiling cluaiz-cep v0.2.0 (/home/<user>/r139/src/cep)
+   Compiling cluaiz-automation v0.2.0 (/home/<user>/r139/src/automation/core)
+   Compiling cmd v0.2.0 (/home/<user>/r139/src/cmd)
+warning: use of deprecated method `cc::Tool::env`: use `get_envs` instead
+   --> engine/llama/build.rs:398:26
+    |
+398 |     let inherited = msvc.env().iter().find(|(k, _)| k.eq_ignore_ascii_case("PATH")).map(|(_, v)| v.clone());
+    |                          ^^^
+    |
+    = note: `#[warn(deprecated)]` on by default
+
+   Compiling ort v2.0.0-rc.15
+   Compiling cluaiz-terminal v0.2.0 (/home/<user>/r139/src/terminal)
+warning: `llama-engine` (build script) generated 1 warning
+   Compiling cluaiz-hw v0.2.0 (/home/<user>/r139/src/engine/hardware)
+   Compiling cluaiz-media v0.2.0 (/home/<user>/r139/src/engine/media)
+   Compiling cluaiz-security v0.2.0 (/home/<user>/r139/src/security)
+   Compiling cluaiz-models v0.2.0 (/home/<user>/r139/src/engine/models)
+   Compiling cluaiz-plan v0.2.0 (/home/<user>/r139/src/engine/plan)
+   Compiling cluaiz-agents v0.2.0 (/home/<user>/r139/src/agents)
+warning: llama-engine@0.2.0: 🔩 Cloning official cluaiz/llama.cpp engine...
+warning: llama-engine@0.2.0: src/ffi/chat_bridge.cpp: In function 'common_chat_templates_inputs {anonymous}::inputs_from(const common_json&)':
+warning: llama-engine@0.2.0: src/ffi/chat_bridge.cpp:54:73: error: too many arguments to function 'common_chat_tool_choice common_chat_tool_choice_parse_oaicompat(const std::string&)'
+warning: llama-engine@0.2.0:    54 |     inputs.tool_choice         = common_chat_tool_choice_parse_oaicompat(tool_choice, inputs.tools);
+warning: llama-engine@0.2.0:       |                                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~
+warning: llama-engine@0.2.0: In file included from src/ffi/chat_bridge.cpp:4:
+warning: llama-engine@0.2.0: /home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/llama.cpp/common/chat.h:455:25: note: declared here
+warning: llama-engine@0.2.0:   455 | common_chat_tool_choice common_chat_tool_choice_parse_oaicompat(const std::string & tool_choice);
+warning: llama-engine@0.2.0:       |                         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+warning: llama-engine@0.2.0: In file included from /home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/llama.cpp/common/jinja/parser.h:4,
+warning: llama-engine@0.2.0:                  from /home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/llama.cpp/common/chat.h:7:
+warning: llama-engine@0.2.0: /home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/llama.cpp/common/jinja/runtime.h: At global scope:
+warning: llama-engine@0.2.0: /home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/llama.cpp/common/jinja/runtime.h:770:20: warning: 'std::string jinja::render_string_parts(const value_string&)' defined but not used [-Wunused-function]
+warning: llama-engine@0.2.0:   770 | static std::string render_string_parts(const value_string & parts) {
+warning: llama-engine@0.2.0:       |                    ^~~~~~~~~~~~~~~~~~~
+warning: llama-engine@0.2.0: In file included from /home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/llama.cpp/common/jinja/parser.h:3:
+warning: llama-engine@0.2.0: /home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/llama.cpp/common/jinja/lexer.h:50:20: warning: 'std::string jinja::type_to_string(token::type)' defined but not used [-Wunused-function]
+warning: llama-engine@0.2.0:    50 | static std::string type_to_string(token::type t) {
+warning: llama-engine@0.2.0:       |                    ^~~~~~~~~~~~~~
+warning: llama-engine@0.2.0: ToolExecError: command did not execute successfully (status code exit status: 1): "c++" "-O3" "-ffunction-sections" "-fdata-sections" "-fPIC" "-m64" "-march=x86-64" "-std=c++17" "-I" "/home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/llama.cpp/include" "-I" "/home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/llama.cpp/ggml/include" "-I" "/home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/llama.cpp/common" "-I" "/home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/llama.cpp/vendor" "-Wall" "-Wextra" "-DLLAMA_SHARED" "-DGGML_SHARED" "-o" "/home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/672b83e197d4ffaa-chat_bridge.o" "-c" "src/ffi/chat_bridge.cpp"
+error: failed to run custom build command for `llama-engine v0.2.0 (/home/<user>/r139/src/engine/llama)`
+
+Caused by:
+  process didn't exit successfully: `/home/<user>/cluaiz/target/release/build/llama-engine/d846263d738d7c6d/out/build_script_build` (exit status: 1)
+  --- stdout
+  cargo:rerun-if-changed=build.rs
+  cargo:rerun-if-changed=llama-revision.txt
+  cargo:warning=🔩 Cloning official cluaiz/llama.cpp engine...
+  cargo:rerun-if-env-changed=TARGET
+  cargo:rerun-if-env-changed=BINDGEN_EXTRA_CLANG_ARGS_x86_64-unknown-linux-gnu
+  cargo:rerun-if-env-changed=BINDGEN_EXTRA_CLANG_ARGS_x86_64_unknown_linux_gnu
+  cargo:rerun-if-env-changed=BINDGEN_EXTRA_CLANG_ARGS
+  cargo:rerun-if-changed=/home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/llama.cpp/tools/mtmd/mtmd-helper.h
+  cargo:rerun-if-changed=/home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/llama.cpp/ggml/include/ggml.h
+  cargo:rerun-if-changed=/usr/lib/llvm-18/lib/clang/18/include/stdbool.h
+  cargo:rerun-if-changed=/usr/lib/llvm-18/lib/clang/18/include/stddef.h
+  cargo:rerun-if-changed=/usr/lib/llvm-18/lib/clang/18/include/__stddef_ptrdiff_t.h
+  cargo:rerun-if-changed=/usr/lib/llvm-18/lib/clang/18/include/__stddef_size_t.h
+  cargo:rerun-if-changed=/usr/lib/llvm-18/lib/clang/18/include/__stddef_wchar_t.h
+  cargo:rerun-if-changed=/usr/lib/llvm-18/lib/clang/18/include/__stddef_null.h
+  cargo:rerun-if-changed=/usr/lib/llvm-18/lib/clang/18/include/__stddef_max_align_t.h
+  cargo:rerun-if-changed=/usr/lib/llvm-18/lib/clang/18/include/__stddef_offsetof.h
+  cargo:rerun-if-changed=/usr/lib/llvm-18/lib/clang/18/include/stdint.h
+  cargo:rerun-if-changed=/usr/include/stdint.h
+  cargo:rerun-if-changed=/usr/include/x86_64-linux-gnu/bits/libc-header-start.h
+  cargo:rerun-if-changed=/usr/include/features.h
+  cargo:rerun-if-changed=/usr/include/features-time64.h
+  cargo:rerun-if-changed=/usr/include/x86_64-linux-gnu/bits/wordsize.h
+  cargo:rerun-if-changed=/usr/include/x86_64-linux-gnu/bits/timesize.h
+  cargo:rerun-if-changed=/usr/include/x86_64-linux-gnu/bits/wordsize.h
+  cargo:rerun-if-changed=/usr/include/stdc-predef.h
+  cargo:rerun-if-changed=/usr/include/x86_64-linux-gnu/sys/cdefs.h
+  cargo:rerun-if-changed=/usr/include/x86_64-linux-gnu/bits/wordsize.h
+  cargo:rerun-if-changed=/usr/include/x86_64-linux-gnu/bits/long-double.h
+  cargo:rerun-if-changed=/usr/include/x86_64-linux-gnu/gnu/stubs.h
+  cargo:rerun-if-changed=/usr/include/x86_64-linux-gnu/gnu/stubs-64.h
+  cargo:rerun-if-changed=/usr/include/x86_64-linux-gnu/bits/types.h
+  cargo:rerun-if-changed=/usr/include/features.h
+  cargo:rerun-if-changed=/usr/include/x86_64-linux-gnu/bits/wordsize.h
+  cargo:rerun-if-changed=/usr/include/x86_64-linux-gnu/bits/timesize.h
+  cargo:rerun-if-changed=/usr/include/x86_64-linux-gnu/bits/wordsize.h
+  cargo:rerun-if-changed=/usr/include/x86_64-linux-gnu/bits/typesizes.h
+  cargo:rerun-if-changed=/usr/include/x86_64-linux-gnu/bits/time64.h
+  cargo:rerun-if-changed=/usr/include/x86_64-linux-gnu/bits/wchar.h
+  cargo:rerun-if-changed=/usr/include/x86_64-linux-gnu/bits/wordsize.h
+  cargo:rerun-if-changed=/usr/include/x86_64-linux-gnu/bits/stdint-intn.h
+  cargo:rerun-if-changed=/usr/include/x86_64-linux-gnu/bits/types.h
+  cargo:rerun-if-changed=/usr/include/x86_64-linux-gnu/bits/stdint-uintn.h
+  cargo:rerun-if-changed=/usr/include/x86_64-linux-gnu/bits/types.h
+  cargo:rerun-if-changed=/usr/include/x86_64-linux-gnu/bits/stdint-least.h
+  cargo:rerun-if-changed=/usr/include/x86_64-linux-gnu/bits/types.h
+  cargo:rerun-if-changed=/usr/include/stdio.h
+  cargo:rerun-if-changed=/usr/include/x86_64-linux-gnu/bits/libc-header-start.h
+  cargo:rerun-if-changed=/usr/include/features.h
+  cargo:rerun-if-changed=/usr/lib/llvm-18/lib/clang/18/include/stddef.h
+  cargo:rerun-if-changed=/usr/lib/llvm-18/lib/clang/18/include/__stddef_size_t.h
+  cargo:rerun-if-changed=/usr/lib/llvm-18/lib/clang/18/include/__stddef_null.h
+  cargo:rerun-if-changed=/usr/lib/llvm-18/lib/clang/18/include/stdarg.h
+  cargo:rerun-if-changed=/usr/lib/llvm-18/lib/clang/18/include/__stdarg___gnuc_va_list.h
+  cargo:rerun-if-changed=/usr/include/x86_64-linux-gnu/bits/types.h
+  cargo:rerun-if-changed=/usr/include/x86_64-linux-gnu/bits/types/__fpos_t.h
+  cargo:rerun-if-changed=/usr/include/x86_64-linux-gnu/bits/types.h
+  cargo:rerun-if-changed=/usr/include/x86_64-linux-gnu/bits/types/__mbstate_t.h
+  cargo:rerun-if-changed=/usr/include/x86_64-linux-gnu/bits/types/__fpos64_t.h
+  cargo:rerun-if-changed=/usr/include/x86_64-linux-gnu/bits/types.h
+  cargo:rerun-if-changed=/usr/include/x86_64-linux-gnu/bits/types/__mbstate_t.h
+  cargo:rerun-if-changed=/usr/include/x86_64-linux-gnu/bits/types/__FILE.h
+  cargo:rerun-if-changed=/usr/include/x86_64-linux-gnu/bits/types/FILE.h
+  cargo:rerun-if-changed=/usr/include/x86_64-linux-gnu/bits/types/struct_FILE.h
+  cargo:rerun-if-changed=/usr/include/x86_64-linux-gnu/bits/types.h
+  cargo:rerun-if-changed=/usr/include/x86_64-linux-gnu/bits/types/cookie_io_functions_t.h
+  cargo:rerun-if-changed=/usr/include/x86_64-linux-gnu/bits/types.h
+  cargo:rerun-if-changed=/usr/include/x86_64-linux-gnu/bits/stdio_lim.h
+  cargo:rerun-if-changed=/usr/include/x86_64-linux-gnu/bits/floatn.h
+  cargo:rerun-if-changed=/usr/include/features.h
+  cargo:rerun-if-changed=/usr/include/x86_64-linux-gnu/bits/floatn-common.h
+  cargo:rerun-if-changed=/usr/include/features.h
+  cargo:rerun-if-changed=/usr/include/x86_64-linux-gnu/bits/long-double.h
+  cargo:rerun-if-changed=/home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/llama.cpp/include/llama.h
+  cargo:rerun-if-changed=/home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/llama.cpp/ggml/include/ggml.h
+  cargo:rerun-if-changed=/home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/llama.cpp/ggml/include/ggml-cpu.h
+  cargo:rerun-if-changed=/home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/llama.cpp/ggml/include/ggml.h
+  cargo:rerun-if-changed=/home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/llama.cpp/ggml/include/ggml-backend.h
+  cargo:rerun-if-changed=/home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/llama.cpp/ggml/include/ggml.h
+  cargo:rerun-if-changed=/home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/llama.cpp/ggml/include/ggml-alloc.h
+  cargo:rerun-if-changed=/home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/llama.cpp/ggml/include/ggml.h
+  cargo:rerun-if-changed=/home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/llama.cpp/ggml/include/ggml-backend.h
+  cargo:rerun-if-changed=/home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/llama.cpp/ggml/include/ggml-opt.h
+  cargo:rerun-if-changed=/home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/llama.cpp/ggml/include/ggml.h
+  cargo:rerun-if-changed=/home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/llama.cpp/ggml/include/ggml-backend.h
+  cargo:rerun-if-changed=/usr/lib/llvm-18/lib/clang/18/include/stdint.h
+  cargo:rerun-if-changed=/home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/llama.cpp/ggml/include/gguf.h
+  cargo:rerun-if-changed=/home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/llama.cpp/ggml/include/ggml.h
+  cargo:rerun-if-changed=/usr/lib/llvm-18/lib/clang/18/include/stdbool.h
+  cargo:rerun-if-changed=/usr/lib/llvm-18/lib/clang/18/include/stdint.h
+  cargo:rerun-if-changed=/usr/lib/llvm-18/lib/clang/18/include/stddef.h
+  cargo:rerun-if-changed=/usr/lib/llvm-18/lib/clang/18/include/stdint.h
+  cargo:rerun-if-changed=/usr/include/stdio.h
+  cargo:rerun-if-changed=/usr/lib/llvm-18/lib/clang/18/include/stdbool.h
+  cargo:rerun-if-changed=/home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/llama.cpp/tools/mtmd/mtmd.h
+  cargo:rerun-if-changed=/home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/llama.cpp/ggml/include/ggml.h
+  cargo:rerun-if-changed=/home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/llama.cpp/include/llama.h
+  cargo:rerun-if-changed=/usr/lib/llvm-18/lib/clang/18/include/stddef.h
+  cargo:rerun-if-changed=/usr/lib/llvm-18/lib/clang/18/include/stdint.h
+  cargo:rerun-if-changed=/usr/lib/llvm-18/lib/clang/18/include/stdbool.h
+  cargo:rerun-if-changed=/usr/lib/llvm-18/lib/clang/18/include/stddef.h
+  cargo:rerun-if-changed=/usr/lib/llvm-18/lib/clang/18/include/stdint.h
+  cargo:rerun-if-changed=/usr/lib/llvm-18/lib/clang/18/include/stdbool.h
+  CMAKE_TOOLCHAIN_FILE_x86_64-unknown-linux-gnu = None
+  CMAKE_TOOLCHAIN_FILE_x86_64_unknown_linux_gnu = None
+  HOST_CMAKE_TOOLCHAIN_FILE = None
+  CMAKE_TOOLCHAIN_FILE = None
+  CMAKE_GENERATOR_x86_64-unknown-linux-gnu = None
+  CMAKE_GENERATOR_x86_64_unknown_linux_gnu = None
+  HOST_CMAKE_GENERATOR = None
+  CMAKE_GENERATOR = None
+  detected home dir change, cleaning out entire build directory
+  CMAKE_PREFIX_PATH_x86_64-unknown-linux-gnu = None
+  CMAKE_PREFIX_PATH_x86_64_unknown_linux_gnu = None
+  HOST_CMAKE_PREFIX_PATH = None
+  CMAKE_PREFIX_PATH = None
+  CMAKE_x86_64-unknown-linux-gnu = None
+  CMAKE_x86_64_unknown_linux_gnu = None
+  HOST_CMAKE = None
+  CMAKE = None
+  -- The C compiler identification is GNU 13.3.0
+  -- The CXX compiler identification is GNU 13.3.0
+  -- Detecting C compiler ABI info
+  -- Detecting C compiler ABI info - done
+  -- Check for working C compiler: /usr/bin/cc - skipped
+  -- Detecting C compile features
+  -- Detecting C compile features - done
+  -- Detecting CXX compiler ABI info
+  -- Detecting CXX compiler ABI info - done
+  -- Check for working CXX compiler: /usr/bin/c++ - skipped
+  -- Detecting CXX compile features
+  -- Detecting CXX compile features - done
+  -- llama.cpp version: 1.0.0-dev
+  -- Found Git: /usr/bin/git (found version "2.43.0") 
+  -- The ASM compiler identification is GNU
+  -- Found assembler: /usr/bin/cc
+  -- Performing Test CMAKE_HAVE_LIBC_PTHREAD
+  -- Performing Test CMAKE_HAVE_LIBC_PTHREAD - Success
+  -- Found Threads: TRUE  
+  -- Warning: ccache not found - consider installing it for faster compilation or disable this warning with GGML_CCACHE=OFF
+  -- CMAKE_SYSTEM_PROCESSOR: x86_64
+  -- GGML_SYSTEM_ARCH: x86
+  -- Found OpenMP_C: -fopenmp (found version "4.5") 
+  -- Found OpenMP_CXX: -fopenmp (found version "4.5") 
+  -- Found OpenMP: TRUE (found version "4.5")  
+  -- Including CPU backend
+  -- x86 detected
+  -- Adding CPU backend variant ggml-cpu-x64:  
+  -- x86 detected
+  -- Adding CPU backend variant ggml-cpu-sse42: -msse4.2 GGML_SSE42
+  -- x86 detected
+  -- Adding CPU backend variant ggml-cpu-sandybridge: -msse4.2;-mavx GGML_SSE42;GGML_AVX
+  -- x86 detected
+  -- Adding CPU backend variant ggml-cpu-ivybridge: -msse4.2;-mf16c;-mavx GGML_SSE42;GGML_F16C;GGML_AVX
+  -- x86 detected
+  -- Adding CPU backend variant ggml-cpu-piledriver: -msse4.2;-mf16c;-mfma;-mavx GGML_SSE42;GGML_F16C;GGML_FMA;GGML_AVX
+  -- x86 detected
+  -- Adding CPU backend variant ggml-cpu-haswell: -msse4.2;-mf16c;-mfma;-mbmi2;-mavx;-mavx2 GGML_SSE42;GGML_F16C;GGML_FMA;GGML_BMI2;GGML_AVX;GGML_AVX2
+  -- x86 detected
+  -- Adding CPU backend variant ggml-cpu-skylakex: -msse4.2;-mf16c;-mfma;-mbmi2;-mavx;-mavx2;-mavx512f;-mavx512cd;-mavx512vl;-mavx512dq;-mavx512bw GGML_SSE42;GGML_F16C;GGML_FMA;GGML_BMI2;GGML_AVX;GGML_AVX2;GGML_AVX512
+  -- x86 detected
+  -- Adding CPU backend variant ggml-cpu-cannonlake: -msse4.2;-mf16c;-mfma;-mbmi2;-mavx;-mavx2;-mavx512f;-mavx512cd;-mavx512vl;-mavx512dq;-mavx512bw;-mavx512vbmi GGML_SSE42;GGML_F16C;GGML_FMA;GGML_BMI2;GGML_AVX;GGML_AVX2;GGML_AVX512;GGML_AVX512_VBMI
+  -- x86 detected
+  -- Adding CPU backend variant ggml-cpu-cascadelake: -msse4.2;-mf16c;-mfma;-mbmi2;-mavx;-mavx2;-mavx512f;-mavx512cd;-mavx512vl;-mavx512dq;-mavx512bw;-mavx512vnni GGML_SSE42;GGML_F16C;GGML_FMA;GGML_BMI2;GGML_AVX;GGML_AVX2;GGML_AVX512;GGML_AVX512_VNNI
+  -- x86 detected
+  -- Adding CPU backend variant ggml-cpu-icelake: -msse4.2;-mf16c;-mfma;-mbmi2;-mavx;-mavx2;-mavx512f;-mavx512cd;-mavx512vl;-mavx512dq;-mavx512bw;-mavx512vbmi;-mavx512vnni GGML_SSE42;GGML_F16C;GGML_FMA;GGML_BMI2;GGML_AVX;GGML_AVX2;GGML_AVX512;GGML_AVX512_VBMI;GGML_AVX512_VNNI
+  -- x86 detected
+  -- Adding CPU backend variant ggml-cpu-cooperlake: -msse4.2;-mf16c;-mfma;-mbmi2;-mavx;-mavx2;-mavx512f;-mavx512cd;-mavx512vl;-mavx512dq;-mavx512bw;-mavx512vnni;-mavx512bf16 GGML_SSE42;GGML_F16C;GGML_FMA;GGML_BMI2;GGML_AVX;GGML_AVX2;GGML_AVX512;GGML_AVX512_VNNI;GGML_AVX512_BF16
+  -- x86 detected
+  -- Adding CPU backend variant ggml-cpu-zen4: -msse4.2;-mf16c;-mfma;-mbmi2;-mavx;-mavx2;-mavx512f;-mavx512cd;-mavx512vl;-mavx512dq;-mavx512bw;-mavx512vbmi;-mavx512vnni;-mavx512bf16 GGML_SSE42;GGML_F16C;GGML_FMA;GGML_BMI2;GGML_AVX;GGML_AVX2;GGML_AVX512;GGML_AVX512_VBMI;GGML_AVX512_VNNI;GGML_AVX512_BF16
+  -- x86 detected
+  -- Adding CPU backend variant ggml-cpu-alderlake: -msse4.2;-mf16c;-mfma;-mbmi2;-mavx;-mavx2;-mavxvnni GGML_SSE42;GGML_F16C;GGML_FMA;GGML_BMI2;GGML_AVX;GGML_AVX2;GGML_AVX_VNNI
+  -- x86 detected
+  -- Adding CPU backend variant ggml-cpu-sapphirerapids: -msse4.2;-mf16c;-mfma;-mbmi2;-mavx;-mavx2;-mavx512f;-mavx512cd;-mavx512vl;-mavx512dq;-mavx512bw;-mavx512vbmi;-mavx512vnni;-mavx512bf16;-mamx-tile;-mamx-int8 GGML_SSE42;GGML_F16C;GGML_FMA;GGML_BMI2;GGML_AVX;GGML_AVX2;GGML_AVX512;GGML_AVX512_VBMI;GGML_AVX512_VNNI;GGML_AVX512_BF16;GGML_AMX_TILE;GGML_AMX_INT8
+  -- Found CUDAToolkit: /usr/local/cuda/targets/x86_64-linux/include (found version "12.9.41") 
+  -- CUDA Toolkit found
+  -- The CUDA compiler identification is NVIDIA 12.9.41
+  -- Detecting CUDA compiler ABI info
+  -- Detecting CUDA compiler ABI info - done
+  -- Check for working CUDA compiler: /usr/local/cuda/bin/nvcc - skipped
+  -- Detecting CUDA compile features
+  -- Detecting CUDA compile features - done
+  -- Using CMAKE_CUDA_ARCHITECTURES=86;89 CMAKE_CUDA_ARCHITECTURES_NATIVE=89-real
+  -- FlashAttention K-V type combinations: f16-f16;q4_0-q4_0;q8_0-q8_0;bf16-bf16;f8_e4m3-f8_e4m3
+  -- Could NOT find NCCL (missing: NCCL_LIBRARY NCCL_INCLUDE_DIR) 
+  -- Warning: NCCL not found, performance for multiple CUDA GPUs will be suboptimal
+  -- CUDA host compiler is GNU 13.3.0
+  -- Including CUDA backend
+  -- ggml version: 1.0.0
+  -- ggml commit:  a2d0fbe
+  -- Configuring done (6.9s)
+  -- Generating done (0.3s)
+  -- Build files have been written to: /home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/build
+  [  2%] Building C object ggml/src/CMakeFiles/ggml-base.dir/ggml.c.o
+  [  2%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-x64-feats.dir/ggml-cpu/arch/x86/cpu-feats.cpp.o
+  [  2%] Built target ggml-cpu-x64-feats
+  [  2%] Building CXX object ggml/src/CMakeFiles/ggml-base.dir/ggml.cpp.o
+  [  2%] Building C object ggml/src/CMakeFiles/ggml-base.dir/ggml-alloc.c.o
+  [  2%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-sse42-feats.dir/ggml-cpu/arch/x86/cpu-feats.cpp.o
+  [  2%] Building CXX object ggml/src/CMakeFiles/ggml-base.dir/ggml-backend.cpp.o
+  [  2%] Built target ggml-cpu-sse42-feats
+  [  2%] Building CXX object ggml/src/CMakeFiles/ggml-base.dir/ggml-backend-meta.cpp.o
+  [  2%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-sandybridge-feats.dir/ggml-cpu/arch/x86/cpu-feats.cpp.o
+  [  2%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-ivybridge-feats.dir/ggml-cpu/arch/x86/cpu-feats.cpp.o
+  [  2%] Built target ggml-cpu-sandybridge-feats
+  [  2%] Building CXX object ggml/src/CMakeFiles/ggml-base.dir/ggml-opt.cpp.o
+  [  2%] Built target ggml-cpu-ivybridge-feats
+  [  3%] Building CXX object ggml/src/CMakeFiles/ggml-base.dir/ggml-threading.cpp.o
+  [  3%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-piledriver-feats.dir/ggml-cpu/arch/x86/cpu-feats.cpp.o
+  [  3%] Built target ggml-cpu-piledriver-feats
+  [  3%] Building C object ggml/src/CMakeFiles/ggml-base.dir/ggml-quants.c.o
+  [  3%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-haswell-feats.dir/ggml-cpu/arch/x86/cpu-feats.cpp.o
+  [  3%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-skylakex-feats.dir/ggml-cpu/arch/x86/cpu-feats.cpp.o
+  [  3%] Built target ggml-cpu-haswell-feats
+  [  3%] Building CXX object ggml/src/CMakeFiles/ggml-base.dir/gguf.cpp.o
+  [  3%] Built target ggml-cpu-skylakex-feats
+  [  3%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-cannonlake-feats.dir/ggml-cpu/arch/x86/cpu-feats.cpp.o
+  [  3%] Built target ggml-cpu-cannonlake-feats
+  [  3%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-cascadelake-feats.dir/ggml-cpu/arch/x86/cpu-feats.cpp.o
+  [  4%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-icelake-feats.dir/ggml-cpu/arch/x86/cpu-feats.cpp.o
+  [  4%] Built target ggml-cpu-cascadelake-feats
+  [  4%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-cooperlake-feats.dir/ggml-cpu/arch/x86/cpu-feats.cpp.o
+  [  4%] Built target ggml-cpu-icelake-feats
+  [  4%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-zen4-feats.dir/ggml-cpu/arch/x86/cpu-feats.cpp.o
+  [  4%] Built target ggml-cpu-cooperlake-feats
+  [  5%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-alderlake-feats.dir/ggml-cpu/arch/x86/cpu-feats.cpp.o
+  [  5%] Built target ggml-cpu-zen4-feats
+  [  5%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-sapphirerapids-feats.dir/ggml-cpu/arch/x86/cpu-feats.cpp.o
+  [  5%] Built target ggml-cpu-alderlake-feats
+  [  5%] Building CXX object vendor/hash/CMakeFiles/vendor-hash.dir/hash.cpp.o
+  [  5%] Built target ggml-cpu-sapphirerapids-feats
+  [  5%] Building C object vendor/hash/CMakeFiles/vendor-hash.dir/xxhash/xxhash.c.o
+  [  5%] Building CXX object vendor/cpp-httplib/CMakeFiles/cpp-httplib.dir/httplib.cpp.o
+  [  5%] Building CXX object vendor/hash/CMakeFiles/vendor-hash.dir/sha1/sha1.c.o
+  [  5%] Building CXX object common/CMakeFiles/llama-common-base.dir/build-info.cpp.o
+  [  5%] Building C object vendor/hash/CMakeFiles/vendor-hash.dir/sha256/sha256.c.o
+  [  6%] Linking CXX static library libvendor-hash.a
+  [  6%] Linking CXX static library libllama-common-base.a
+  [  6%] Built target vendor-hash
+  [  6%] Built target llama-common-base
+  [  6%] Linking CXX shared library ../../bin/libggml-base.so
+  [  6%] Built target ggml-base
+  [  6%] Building C object ggml/src/CMakeFiles/ggml-cpu-x64.dir/ggml-cpu/ggml-cpu.c.o
+  [  6%] Building C object ggml/src/CMakeFiles/ggml-cpu-sse42.dir/ggml-cpu/ggml-cpu.c.o
+  [  7%] Building C object ggml/src/CMakeFiles/ggml-cpu-sandybridge.dir/ggml-cpu/ggml-cpu.c.o
+  [  7%] Building C object ggml/src/CMakeFiles/ggml-cpu-ivybridge.dir/ggml-cpu/ggml-cpu.c.o
+  [  7%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/acc.cu.o
+  [  7%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-sse42.dir/ggml-cpu/ggml-cpu.cpp.o
+  [  7%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-x64.dir/ggml-cpu/ggml-cpu.cpp.o
+  [  7%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-ivybridge.dir/ggml-cpu/ggml-cpu.cpp.o
+  [  7%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-sandybridge.dir/ggml-cpu/ggml-cpu.cpp.o
+  [  7%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-sse42.dir/ggml-cpu/repack.cpp.o
+  [  8%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-x64.dir/ggml-cpu/repack.cpp.o
+  [  8%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-sandybridge.dir/ggml-cpu/repack.cpp.o
+  [  8%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-ivybridge.dir/ggml-cpu/repack.cpp.o
+  [  8%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/add-id.cu.o
+  [  8%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/allreduce.cu.o
+  [  8%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-sandybridge.dir/ggml-cpu/hbm.cpp.o
+  [  8%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-sse42.dir/ggml-cpu/hbm.cpp.o
+  [  8%] Building C object ggml/src/CMakeFiles/ggml-cpu-sandybridge.dir/ggml-cpu/quants.c.o
+  [  9%] Building C object ggml/src/CMakeFiles/ggml-cpu-sse42.dir/ggml-cpu/quants.c.o
+  [  9%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-ivybridge.dir/ggml-cpu/hbm.cpp.o
+  [ 10%] Building C object ggml/src/CMakeFiles/ggml-cpu-ivybridge.dir/ggml-cpu/quants.c.o
+  [ 10%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-x64.dir/ggml-cpu/hbm.cpp.o
+  [ 10%] Building C object ggml/src/CMakeFiles/ggml-cpu-x64.dir/ggml-cpu/quants.c.o
+  [ 10%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-sse42.dir/ggml-cpu/traits.cpp.o
+  [ 11%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-sandybridge.dir/ggml-cpu/traits.cpp.o
+  [ 11%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-ivybridge.dir/ggml-cpu/traits.cpp.o
+  [ 11%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-x64.dir/ggml-cpu/traits.cpp.o
+  [ 11%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-sse42.dir/ggml-cpu/amx/amx.cpp.o
+  [ 11%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-sandybridge.dir/ggml-cpu/amx/amx.cpp.o
+  [ 11%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-ivybridge.dir/ggml-cpu/amx/amx.cpp.o
+  [ 11%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-x64.dir/ggml-cpu/amx/amx.cpp.o
+  [ 11%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-sse42.dir/ggml-cpu/amx/mmq.cpp.o
+  [ 11%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-sandybridge.dir/ggml-cpu/amx/mmq.cpp.o
+  [ 11%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-ivybridge.dir/ggml-cpu/amx/mmq.cpp.o
+  [ 12%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-x64.dir/ggml-cpu/amx/mmq.cpp.o
+  [ 12%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-sandybridge.dir/ggml-cpu/tiled/tiled.cpp.o
+  [ 12%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-sse42.dir/ggml-cpu/tiled/tiled.cpp.o
+  [ 12%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-ivybridge.dir/ggml-cpu/tiled/tiled.cpp.o
+  [ 12%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-x64.dir/ggml-cpu/tiled/tiled.cpp.o
+  [ 13%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/arange.cu.o
+  [ 13%] Linking CXX static library libcpp-httplib.a
+  [ 13%] Built target cpp-httplib
+  [ 14%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-sse42.dir/ggml-cpu/tiled/tiled-kernel.cpp.o
+  [ 14%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-sandybridge.dir/ggml-cpu/tiled/tiled-kernel.cpp.o
+  [ 14%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-x64.dir/ggml-cpu/tiled/tiled-kernel.cpp.o
+  [ 14%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/argmax.cu.o
+  [ 14%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-sse42.dir/ggml-cpu/binary-ops.cpp.o
+  [ 14%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-x64.dir/ggml-cpu/binary-ops.cpp.o
+  [ 14%] Building C object ggml/src/CMakeFiles/ggml-cpu-piledriver.dir/ggml-cpu/ggml-cpu.c.o
+  [ 14%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-sse42.dir/ggml-cpu/unary-ops.cpp.o
+  [ 14%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-ivybridge.dir/ggml-cpu/tiled/tiled-kernel.cpp.o
+  [ 14%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-sandybridge.dir/ggml-cpu/binary-ops.cpp.o
+  [ 14%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-piledriver.dir/ggml-cpu/ggml-cpu.cpp.o
+  [ 14%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-x64.dir/ggml-cpu/unary-ops.cpp.o
+  [ 14%] Building C object ggml/src/CMakeFiles/ggml-cpu-haswell.dir/ggml-cpu/ggml-cpu.c.o
+  [ 15%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-ivybridge.dir/ggml-cpu/binary-ops.cpp.o
+  [ 16%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-piledriver.dir/ggml-cpu/repack.cpp.o
+  [ 16%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-haswell.dir/ggml-cpu/ggml-cpu.cpp.o
+  [ 16%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/argsort.cu.o
+  [ 17%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-sandybridge.dir/ggml-cpu/unary-ops.cpp.o
+  [ 17%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-sse42.dir/ggml-cpu/vec.cpp.o
+  [ 17%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-ivybridge.dir/ggml-cpu/unary-ops.cpp.o
+  [ 17%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-haswell.dir/ggml-cpu/repack.cpp.o
+  [ 17%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-x64.dir/ggml-cpu/vec.cpp.o
+  [ 17%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-sse42.dir/ggml-cpu/ops.cpp.o
+  [ 18%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-x64.dir/ggml-cpu/ops.cpp.o
+  [ 18%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-sandybridge.dir/ggml-cpu/vec.cpp.o
+  [ 18%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-ivybridge.dir/ggml-cpu/vec.cpp.o
+  [ 18%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-sandybridge.dir/ggml-cpu/ops.cpp.o
+  [ 18%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-ivybridge.dir/ggml-cpu/ops.cpp.o
+  [ 18%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-piledriver.dir/ggml-cpu/hbm.cpp.o
+  [ 18%] Building C object ggml/src/CMakeFiles/ggml-cpu-piledriver.dir/ggml-cpu/quants.c.o
+  [ 19%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-haswell.dir/ggml-cpu/hbm.cpp.o
+  [ 19%] Building C object ggml/src/CMakeFiles/ggml-cpu-haswell.dir/ggml-cpu/quants.c.o
+  [ 19%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-piledriver.dir/ggml-cpu/traits.cpp.o
+  [ 19%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-piledriver.dir/ggml-cpu/amx/amx.cpp.o
+  [ 19%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-haswell.dir/ggml-cpu/traits.cpp.o
+  [ 20%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-piledriver.dir/ggml-cpu/amx/mmq.cpp.o
+  [ 20%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-haswell.dir/ggml-cpu/amx/amx.cpp.o
+  [ 20%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-piledriver.dir/ggml-cpu/tiled/tiled.cpp.o
+  [ 20%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-haswell.dir/ggml-cpu/amx/mmq.cpp.o
+  [ 20%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-sse42.dir/ggml-cpu/llamafile/sgemm.cpp.o
+  [ 20%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-x64.dir/ggml-cpu/llamafile/sgemm.cpp.o
+  [ 20%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-haswell.dir/ggml-cpu/tiled/tiled.cpp.o
+  [ 21%] Building C object ggml/src/CMakeFiles/ggml-cpu-sse42.dir/ggml-cpu/arch/x86/quants.c.o
+  [ 21%] Building C object ggml/src/CMakeFiles/ggml-cpu-x64.dir/ggml-cpu/arch/x86/quants.c.o
+  [ 21%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-sse42.dir/ggml-cpu/arch/x86/repack.cpp.o
+  [ 21%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-x64.dir/ggml-cpu/arch/x86/repack.cpp.o
+  [ 21%] Linking CXX shared module ../../bin/libggml-cpu-sse42.so
+  [ 21%] Built target ggml-cpu-sse42
+  [ 21%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/batch-get.cu.o
+  [ 21%] Linking CXX shared module ../../bin/libggml-cpu-x64.so
+  [ 21%] Built target ggml-cpu-x64
+  [ 21%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-sandybridge.dir/ggml-cpu/llamafile/sgemm.cpp.o
+  [ 21%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-ivybridge.dir/ggml-cpu/llamafile/sgemm.cpp.o
+  [ 21%] Building C object ggml/src/CMakeFiles/ggml-cpu-skylakex.dir/ggml-cpu/ggml-cpu.c.o
+  [ 21%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-piledriver.dir/ggml-cpu/tiled/tiled-kernel.cpp.o
+  [ 22%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-skylakex.dir/ggml-cpu/ggml-cpu.cpp.o
+  [ 23%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-haswell.dir/ggml-cpu/tiled/tiled-kernel.cpp.o
+  [ 23%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-piledriver.dir/ggml-cpu/binary-ops.cpp.o
+  [ 23%] Building C object ggml/src/CMakeFiles/ggml-cpu-sandybridge.dir/ggml-cpu/arch/x86/quants.c.o
+  [ 23%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-skylakex.dir/ggml-cpu/repack.cpp.o
+  [ 23%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-haswell.dir/ggml-cpu/binary-ops.cpp.o
+  [ 24%] Building C object ggml/src/CMakeFiles/ggml-cpu-ivybridge.dir/ggml-cpu/arch/x86/quants.c.o
+  [ 25%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-sandybridge.dir/ggml-cpu/arch/x86/repack.cpp.o
+  [ 25%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-piledriver.dir/ggml-cpu/unary-ops.cpp.o
+  [ 25%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/binbcast.cu.o
+  [ 25%] Linking CXX shared module ../../bin/libggml-cpu-sandybridge.so
+  [ 25%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-ivybridge.dir/ggml-cpu/arch/x86/repack.cpp.o
+  [ 25%] Built target ggml-cpu-sandybridge
+  [ 25%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-haswell.dir/ggml-cpu/unary-ops.cpp.o
+  [ 25%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-skylakex.dir/ggml-cpu/hbm.cpp.o
+  [ 25%] Linking CXX shared module ../../bin/libggml-cpu-ivybridge.so
+  [ 25%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-piledriver.dir/ggml-cpu/vec.cpp.o
+  [ 25%] Built target ggml-cpu-ivybridge
+  [ 26%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/clamp.cu.o
+  [ 26%] Building C object ggml/src/CMakeFiles/ggml-cpu-skylakex.dir/ggml-cpu/quants.c.o
+  [ 27%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-piledriver.dir/ggml-cpu/ops.cpp.o
+  [ 27%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-haswell.dir/ggml-cpu/vec.cpp.o
+  [ 27%] Building C object ggml/src/CMakeFiles/ggml-cpu-cannonlake.dir/ggml-cpu/ggml-cpu.c.o
+  [ 27%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-haswell.dir/ggml-cpu/ops.cpp.o
+  [ 27%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-cannonlake.dir/ggml-cpu/ggml-cpu.cpp.o
+  [ 27%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-piledriver.dir/ggml-cpu/llamafile/sgemm.cpp.o
+  [ 27%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-skylakex.dir/ggml-cpu/traits.cpp.o
+  [ 27%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-cannonlake.dir/ggml-cpu/repack.cpp.o
+  [ 28%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-skylakex.dir/ggml-cpu/amx/amx.cpp.o
+  [ 28%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/col2im-1d.cu.o
+  [ 28%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-skylakex.dir/ggml-cpu/amx/mmq.cpp.o
+  [ 28%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-skylakex.dir/ggml-cpu/tiled/tiled.cpp.o
+  [ 28%] Building C object ggml/src/CMakeFiles/ggml-cpu-cascadelake.dir/ggml-cpu/ggml-cpu.c.o
+  [ 28%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-cascadelake.dir/ggml-cpu/ggml-cpu.cpp.o
+  [ 29%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-haswell.dir/ggml-cpu/llamafile/sgemm.cpp.o
+  [ 30%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-cascadelake.dir/ggml-cpu/repack.cpp.o
+  [ 30%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-skylakex.dir/ggml-cpu/tiled/tiled-kernel.cpp.o
+  [ 30%] Building C object ggml/src/CMakeFiles/ggml-cpu-piledriver.dir/ggml-cpu/arch/x86/quants.c.o
+  [ 30%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-cannonlake.dir/ggml-cpu/hbm.cpp.o
+  [ 31%] Building C object ggml/src/CMakeFiles/ggml-cpu-cannonlake.dir/ggml-cpu/quants.c.o
+  [ 31%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-skylakex.dir/ggml-cpu/binary-ops.cpp.o
+  [ 31%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-piledriver.dir/ggml-cpu/arch/x86/repack.cpp.o
+  [ 31%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/concat.cu.o
+  [ 31%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-cannonlake.dir/ggml-cpu/traits.cpp.o
+  [ 31%] Linking CXX shared module ../../bin/libggml-cpu-piledriver.so
+  [ 31%] Building C object ggml/src/CMakeFiles/ggml-cpu-haswell.dir/ggml-cpu/arch/x86/quants.c.o
+  [ 31%] Built target ggml-cpu-piledriver
+  [ 31%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-cascadelake.dir/ggml-cpu/hbm.cpp.o
+  [ 31%] Building C object ggml/src/CMakeFiles/ggml-cpu-icelake.dir/ggml-cpu/ggml-cpu.c.o
+  [ 31%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-cannonlake.dir/ggml-cpu/amx/amx.cpp.o
+  [ 31%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-skylakex.dir/ggml-cpu/unary-ops.cpp.o
+  [ 31%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-cannonlake.dir/ggml-cpu/amx/mmq.cpp.o
+  [ 31%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-haswell.dir/ggml-cpu/arch/x86/repack.cpp.o
+  [ 32%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-icelake.dir/ggml-cpu/ggml-cpu.cpp.o
+  [ 32%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-cannonlake.dir/ggml-cpu/tiled/tiled.cpp.o
+  [ 32%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-icelake.dir/ggml-cpu/repack.cpp.o
+  [ 33%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-skylakex.dir/ggml-cpu/vec.cpp.o
+  [ 33%] Building C object ggml/src/CMakeFiles/ggml-cpu-cascadelake.dir/ggml-cpu/quants.c.o
+  [ 33%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-skylakex.dir/ggml-cpu/ops.cpp.o
+  [ 33%] Linking CXX shared module ../../bin/libggml-cpu-haswell.so
+  [ 33%] Built target ggml-cpu-haswell
+  [ 33%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/conv-transpose-1d.cu.o
+  [ 33%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-cascadelake.dir/ggml-cpu/traits.cpp.o
+  [ 34%] Building C object ggml/src/CMakeFiles/ggml-cpu-cooperlake.dir/ggml-cpu/ggml-cpu.c.o
+  [ 34%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-cascadelake.dir/ggml-cpu/amx/amx.cpp.o
+  [ 34%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-cannonlake.dir/ggml-cpu/tiled/tiled-kernel.cpp.o
+  [ 34%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-cascadelake.dir/ggml-cpu/amx/mmq.cpp.o
+  [ 34%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-cooperlake.dir/ggml-cpu/ggml-cpu.cpp.o
+  [ 35%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-cascadelake.dir/ggml-cpu/tiled/tiled.cpp.o
+  [ 36%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-cannonlake.dir/ggml-cpu/binary-ops.cpp.o
+  [ 36%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-cooperlake.dir/ggml-cpu/repack.cpp.o
+  [ 36%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-icelake.dir/ggml-cpu/hbm.cpp.o
+  [ 36%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-skylakex.dir/ggml-cpu/llamafile/sgemm.cpp.o
+  [ 36%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-cannonlake.dir/ggml-cpu/unary-ops.cpp.o
+  [ 36%] Building C object ggml/src/CMakeFiles/ggml-cpu-icelake.dir/ggml-cpu/quants.c.o
+  [ 36%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-icelake.dir/ggml-cpu/traits.cpp.o
+  [ 37%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-icelake.dir/ggml-cpu/amx/amx.cpp.o
+  [ 37%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-cascadelake.dir/ggml-cpu/tiled/tiled-kernel.cpp.o
+  [ 37%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-icelake.dir/ggml-cpu/amx/mmq.cpp.o
+  [ 37%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-cannonlake.dir/ggml-cpu/vec.cpp.o
+  [ 37%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-icelake.dir/ggml-cpu/tiled/tiled.cpp.o
+  [ 37%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-cannonlake.dir/ggml-cpu/ops.cpp.o
+  [ 37%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-cascadelake.dir/ggml-cpu/binary-ops.cpp.o
+  [ 37%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-cooperlake.dir/ggml-cpu/hbm.cpp.o
+  [ 37%] Building C object ggml/src/CMakeFiles/ggml-cpu-skylakex.dir/ggml-cpu/arch/x86/quants.c.o
+  [ 37%] Building C object ggml/src/CMakeFiles/ggml-cpu-zen4.dir/ggml-cpu/ggml-cpu.c.o
+  [ 37%] Building C object ggml/src/CMakeFiles/ggml-cpu-cooperlake.dir/ggml-cpu/quants.c.o
+  [ 37%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-cascadelake.dir/ggml-cpu/unary-ops.cpp.o
+  [ 37%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-skylakex.dir/ggml-cpu/arch/x86/repack.cpp.o
+  [ 37%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-zen4.dir/ggml-cpu/ggml-cpu.cpp.o
+  [ 37%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-zen4.dir/ggml-cpu/repack.cpp.o
+  [ 38%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-cooperlake.dir/ggml-cpu/traits.cpp.o
+  [ 38%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-cooperlake.dir/ggml-cpu/amx/amx.cpp.o
+  [ 38%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-icelake.dir/ggml-cpu/tiled/tiled-kernel.cpp.o
+  [ 38%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-cooperlake.dir/ggml-cpu/amx/mmq.cpp.o
+  [ 38%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-cascadelake.dir/ggml-cpu/vec.cpp.o
+  [ 38%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-cooperlake.dir/ggml-cpu/tiled/tiled.cpp.o
+  [ 39%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-cascadelake.dir/ggml-cpu/ops.cpp.o
+  [ 39%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-cannonlake.dir/ggml-cpu/llamafile/sgemm.cpp.o
+  [ 39%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-icelake.dir/ggml-cpu/binary-ops.cpp.o
+  [ 40%] Linking CXX shared module ../../bin/libggml-cpu-skylakex.so
+  [ 40%] Built target ggml-cpu-skylakex
+  [ 40%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-zen4.dir/ggml-cpu/hbm.cpp.o
+  [ 40%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/conv2d-dw.cu.o
+  [ 40%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-icelake.dir/ggml-cpu/unary-ops.cpp.o
+  [ 40%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-cooperlake.dir/ggml-cpu/tiled/tiled-kernel.cpp.o
+  [ 40%] Building C object ggml/src/CMakeFiles/ggml-cpu-alderlake.dir/ggml-cpu/ggml-cpu.c.o
+  [ 40%] Building C object ggml/src/CMakeFiles/ggml-cpu-zen4.dir/ggml-cpu/quants.c.o
+  [ 41%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-icelake.dir/ggml-cpu/vec.cpp.o
+  [ 42%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-alderlake.dir/ggml-cpu/ggml-cpu.cpp.o
+  [ 42%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-icelake.dir/ggml-cpu/ops.cpp.o
+  [ 42%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-cooperlake.dir/ggml-cpu/binary-ops.cpp.o
+  [ 42%] Building C object ggml/src/CMakeFiles/ggml-cpu-cannonlake.dir/ggml-cpu/arch/x86/quants.c.o
+  [ 42%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-cascadelake.dir/ggml-cpu/llamafile/sgemm.cpp.o
+  [ 43%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-zen4.dir/ggml-cpu/traits.cpp.o
+  [ 43%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-alderlake.dir/ggml-cpu/repack.cpp.o
+  [ 43%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-zen4.dir/ggml-cpu/amx/amx.cpp.o
+  [ 44%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-cannonlake.dir/ggml-cpu/arch/x86/repack.cpp.o
+  [ 44%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-zen4.dir/ggml-cpu/amx/mmq.cpp.o
+  [ 45%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-cooperlake.dir/ggml-cpu/unary-ops.cpp.o
+  [ 45%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-zen4.dir/ggml-cpu/tiled/tiled.cpp.o
+  [ 45%] Building C object ggml/src/CMakeFiles/ggml-cpu-sapphirerapids.dir/ggml-cpu/ggml-cpu.c.o
+  [ 45%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-cooperlake.dir/ggml-cpu/vec.cpp.o
+  [ 45%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-cooperlake.dir/ggml-cpu/ops.cpp.o
+  [ 45%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-sapphirerapids.dir/ggml-cpu/ggml-cpu.cpp.o
+  [ 45%] Building C object ggml/src/CMakeFiles/ggml-cpu-cascadelake.dir/ggml-cpu/arch/x86/quants.c.o
+  [ 45%] Linking CXX shared module ../../bin/libggml-cpu-cannonlake.so
+  [ 45%] Built target ggml-cpu-cannonlake
+  [ 45%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-zen4.dir/ggml-cpu/tiled/tiled-kernel.cpp.o
+  [ 45%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-sapphirerapids.dir/ggml-cpu/repack.cpp.o
+  [ 45%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/conv2d-transpose.cu.o
+  [ 45%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-icelake.dir/ggml-cpu/llamafile/sgemm.cpp.o
+  [ 45%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-cascadelake.dir/ggml-cpu/arch/x86/repack.cpp.o
+  [ 46%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-zen4.dir/ggml-cpu/binary-ops.cpp.o
+  [ 46%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-alderlake.dir/ggml-cpu/hbm.cpp.o
+  [ 46%] Building C object ggml/src/CMakeFiles/ggml-cpu-alderlake.dir/ggml-cpu/quants.c.o
+  [ 46%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-alderlake.dir/ggml-cpu/traits.cpp.o
+  [ 46%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-zen4.dir/ggml-cpu/unary-ops.cpp.o
+  [ 46%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-alderlake.dir/ggml-cpu/amx/amx.cpp.o
+  [ 46%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-cooperlake.dir/ggml-cpu/llamafile/sgemm.cpp.o
+  [ 47%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-alderlake.dir/ggml-cpu/amx/mmq.cpp.o
+  [ 48%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/conv2d.cu.o
+  [ 48%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-alderlake.dir/ggml-cpu/tiled/tiled.cpp.o
+  [ 48%] Linking CXX shared module ../../bin/libggml-cpu-cascadelake.so
+  [ 48%] Built target ggml-cpu-cascadelake
+  [ 49%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-sapphirerapids.dir/ggml-cpu/hbm.cpp.o
+  [ 49%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-zen4.dir/ggml-cpu/vec.cpp.o
+  [ 49%] Building C object ggml/src/CMakeFiles/ggml-cpu-sapphirerapids.dir/ggml-cpu/quants.c.o
+  [ 49%] Building C object ggml/src/CMakeFiles/ggml-cpu-icelake.dir/ggml-cpu/arch/x86/quants.c.o
+  [ 49%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-zen4.dir/ggml-cpu/ops.cpp.o
+  [ 49%] Building C object ggml/src/CMakeFiles/ggml-cpu-cooperlake.dir/ggml-cpu/arch/x86/quants.c.o
+  [ 49%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-sapphirerapids.dir/ggml-cpu/traits.cpp.o
+  [ 49%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-icelake.dir/ggml-cpu/arch/x86/repack.cpp.o
+  [ 49%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-sapphirerapids.dir/ggml-cpu/amx/amx.cpp.o
+  [ 49%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/conv3d.cu.o
+  [ 49%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-sapphirerapids.dir/ggml-cpu/amx/mmq.cpp.o
+  [ 49%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-alderlake.dir/ggml-cpu/tiled/tiled-kernel.cpp.o
+  [ 49%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-cooperlake.dir/ggml-cpu/arch/x86/repack.cpp.o
+  [ 49%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-zen4.dir/ggml-cpu/llamafile/sgemm.cpp.o
+  [ 49%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-alderlake.dir/ggml-cpu/binary-ops.cpp.o
+  [ 49%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/convert.cu.o
+  [ 49%] Linking CXX shared module ../../bin/libggml-cpu-icelake.so
+  [ 49%] Built target ggml-cpu-icelake
+  [ 50%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-sapphirerapids.dir/ggml-cpu/tiled/tiled.cpp.o
+  [ 50%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-alderlake.dir/ggml-cpu/unary-ops.cpp.o
+  [ 51%] Linking CXX shared module ../../bin/libggml-cpu-cooperlake.so
+  [ 51%] Built target ggml-cpu-cooperlake
+  [ 51%] Building C object ggml/src/CMakeFiles/ggml-cpu-zen4.dir/ggml-cpu/arch/x86/quants.c.o
+  [ 52%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-alderlake.dir/ggml-cpu/vec.cpp.o
+  [ 52%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-sapphirerapids.dir/ggml-cpu/tiled/tiled-kernel.cpp.o
+  [ 52%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/count-equal.cu.o
+  [ 52%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-alderlake.dir/ggml-cpu/ops.cpp.o
+  [ 53%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-zen4.dir/ggml-cpu/arch/x86/repack.cpp.o
+  [ 53%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-sapphirerapids.dir/ggml-cpu/binary-ops.cpp.o
+  [ 53%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/cpy.cu.o
+  [ 53%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-alderlake.dir/ggml-cpu/llamafile/sgemm.cpp.o
+  [ 53%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-sapphirerapids.dir/ggml-cpu/unary-ops.cpp.o
+  [ 53%] Building C object ggml/src/CMakeFiles/ggml-cpu-alderlake.dir/ggml-cpu/arch/x86/quants.c.o
+  [ 53%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-sapphirerapids.dir/ggml-cpu/vec.cpp.o
+  [ 54%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/cross-entropy-loss.cu.o
+  [ 54%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-alderlake.dir/ggml-cpu/arch/x86/repack.cpp.o
+  [ 54%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/cumsum.cu.o
+  [ 54%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-sapphirerapids.dir/ggml-cpu/ops.cpp.o
+  [ 54%] Linking CXX shared module ../../bin/libggml-cpu-zen4.so
+  [ 54%] Built target ggml-cpu-zen4
+  [ 54%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/diag.cu.o
+  [ 54%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/dsv4-hc.cu.o
+  [ 55%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-sapphirerapids.dir/ggml-cpu/llamafile/sgemm.cpp.o
+  [ 55%] Building C object ggml/src/CMakeFiles/ggml-cpu-sapphirerapids.dir/ggml-cpu/arch/x86/quants.c.o
+  [ 55%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/fattn-tile.cu.o
+  [ 55%] Building CXX object ggml/src/CMakeFiles/ggml-cpu-sapphirerapids.dir/ggml-cpu/arch/x86/repack.cpp.o
+  [ 55%] Linking CXX shared module ../../bin/libggml-cpu-alderlake.so
+  [ 55%] Built target ggml-cpu-alderlake
+  [ 55%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/fattn.cu.o
+  [ 56%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/fill.cu.o
+  [ 56%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/fp8.cu.o
+  [ 56%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/fwht.cu.o
+  [ 56%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/gated-delta-net-mma.cu.o
+  [ 56%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/gated_delta_net.cu.o
+  [ 57%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/getrows.cu.o
+  [ 57%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/ggml-cuda.cu.o
+  [ 57%] Linking CXX shared module ../../bin/libggml-cpu-sapphirerapids.so
+  [ 57%] Built target ggml-cpu-sapphirerapids
+  [ 57%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/gla.cu.o
+  [ 57%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/im2col.cu.o
+  [ 57%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/lightning-indexer.cu.o
+  [ 57%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/mean.cu.o
+  [ 58%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/mmf.cu.o
+  [ 58%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/mmid.cu.o
+  [ 58%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/mmq-few.cu.o
+  [ 58%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/mmq.cu.o
+  [ 58%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/mmvf.cu.o
+  [ 58%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/mmvq.cu.o
+  [ 59%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/moe-weighted-reduction.cu.o
+  [ 59%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/norm.cu.o
+  [ 59%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/opt-step-adamw.cu.o
+  [ 59%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/opt-step-sgd.cu.o
+  [ 59%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/out-prod.cu.o
+  [ 60%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/pad.cu.o
+  [ 60%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/pad_reflect_1d.cu.o
+  [ 60%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/pool1d.cu.o
+  [ 60%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/pool2d.cu.o
+  [ 60%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/quantize.cu.o
+  [ 60%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/roll.cu.o
+  [ 61%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/rope.cu.o
+  [ 61%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/scale.cu.o
+  [ 61%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/set-rows.cu.o
+  [ 61%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/set.cu.o
+  [ 61%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/snake.cu.o
+  [ 62%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/softcap.cu.o
+  [ 62%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/softmax.cu.o
+  [ 62%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/solve_tri.cu.o
+  [ 62%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/ssm-conv.cu.o
+  [ 62%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/ssm-scan.cu.o
+  [ 62%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/sum.cu.o
+  [ 63%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/sumrows.cu.o
+  [ 63%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/top-k-mask.cu.o
+  [ 63%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/top-k.cu.o
+  [ 63%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/topk-moe.cu.o
+  [ 63%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/tri.cu.o
+  [ 64%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/tsembd.cu.o
+  [ 64%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/unary.cu.o
+  [ 64%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/upscale.cu.o
+  [ 64%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/wkv.cu.o
+  [ 64%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/template-instances/fattn-tile-instance-dkq112-dv112.cu.o
+  [ 64%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/template-instances/fattn-tile-instance-dkq128-dv128.cu.o
+  [ 65%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/template-instances/fattn-tile-instance-dkq192-dv128.cu.o
+  [ 65%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/template-instances/fattn-tile-instance-dkq256-dv256.cu.o
+  [ 65%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/template-instances/fattn-tile-instance-dkq320-dv256.cu.o
+  [ 65%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/template-instances/fattn-tile-instance-dkq40-dv40.cu.o
+  [ 65%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/template-instances/fattn-tile-instance-dkq512-dv512.cu.o
+  [ 65%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/template-instances/fattn-tile-instance-dkq576-dv512.cu.o
+  [ 66%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/template-instances/fattn-tile-instance-dkq64-dv64.cu.o
+  [ 66%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/template-instances/fattn-tile-instance-dkq72-dv72.cu.o
+  [ 66%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/template-instances/fattn-tile-instance-dkq80-dv80.cu.o
+  [ 66%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/template-instances/fattn-tile-instance-dkq96-dv96.cu.o
+  [ 66%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/template-instances/fattn-mma-f16-instance-ncols1_1-ncols2_16.cu.o
+  [ 67%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/template-instances/fattn-mma-f16-instance-ncols1_1-ncols2_32.cu.o
+  [ 67%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/template-instances/fattn-mma-f16-instance-ncols1_1-ncols2_8.cu.o
+  [ 67%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/template-instances/fattn-mma-f16-instance-ncols1_16-ncols2_1.cu.o
+  [ 67%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/template-instances/fattn-mma-f16-instance-ncols1_16-ncols2_2.cu.o
+  [ 67%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/template-instances/fattn-mma-f16-instance-ncols1_16-ncols2_4.cu.o
+  [ 67%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/template-instances/fattn-mma-f16-instance-ncols1_2-ncols2_16.cu.o
+  [ 68%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/template-instances/fattn-mma-f16-instance-ncols1_2-ncols2_32.cu.o
+  [ 68%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/template-instances/fattn-mma-f16-instance-ncols1_2-ncols2_4.cu.o
+  [ 68%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/template-instances/fattn-mma-f16-instance-ncols1_2-ncols2_8.cu.o
+  [ 68%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/template-instances/fattn-mma-f16-instance-ncols1_32-ncols2_1.cu.o
+  [ 68%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/template-instances/fattn-mma-f16-instance-ncols1_32-ncols2_2.cu.o
+  [ 69%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/template-instances/fattn-mma-f16-instance-ncols1_4-ncols2_16.cu.o
+  [ 69%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/template-instances/fattn-mma-f16-instance-ncols1_4-ncols2_2.cu.o
+  [ 69%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/template-instances/fattn-mma-f16-instance-ncols1_4-ncols2_4.cu.o
+  [ 69%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/template-instances/fattn-mma-f16-instance-ncols1_4-ncols2_8.cu.o
+  [ 69%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/template-instances/fattn-mma-f16-instance-ncols1_64-ncols2_1.cu.o
+  [ 69%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/template-instances/fattn-mma-f16-instance-ncols1_8-ncols2_1.cu.o
+  [ 70%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/template-instances/fattn-mma-f16-instance-ncols1_8-ncols2_2.cu.o
+  [ 70%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/template-instances/fattn-mma-f16-instance-ncols1_8-ncols2_4.cu.o
+  [ 70%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/template-instances/fattn-mma-f16-instance-ncols1_8-ncols2_8.cu.o
+  [ 70%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/template-instances/mmq-instance-iq1_s.cu.o
+  [ 70%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/template-instances/mmq-instance-iq2_s.cu.o
+  [ 71%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/template-instances/mmq-instance-iq2_xs.cu.o
+  [ 71%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/template-instances/mmq-instance-iq2_xxs.cu.o
+  [ 71%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/template-instances/mmq-instance-iq3_s.cu.o
+  [ 71%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/template-instances/mmq-instance-iq3_xxs.cu.o
+  [ 71%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/template-instances/mmq-instance-iq4_nl.cu.o
+  [ 71%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/template-instances/mmq-instance-iq4_xs.cu.o
+  [ 72%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/template-instances/mmq-instance-mxfp4.cu.o
+  [ 72%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/template-instances/mmq-instance-nvfp4.cu.o
+  [ 72%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/template-instances/mmq-instance-q1_0.cu.o
+  [ 72%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/template-instances/mmq-instance-q2_0.cu.o
+  [ 72%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/template-instances/mmq-instance-q2_k.cu.o
+  [ 72%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/template-instances/mmq-instance-q3_k.cu.o
+  [ 73%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/template-instances/mmq-instance-q4_0.cu.o
+  [ 73%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/template-instances/mmq-instance-q4_1.cu.o
+  [ 73%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/template-instances/mmq-instance-q4_k.cu.o
+  [ 73%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/template-instances/mmq-instance-q5_0.cu.o
+  [ 73%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/template-instances/mmq-instance-q5_1.cu.o
+  [ 74%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/template-instances/mmq-instance-q5_k.cu.o
+  [ 74%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/template-instances/mmq-instance-q6_k.cu.o
+  [ 74%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/template-instances/mmq-instance-q8_0.cu.o
+  [ 74%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/template-instances/mmf-instance-ncols_1.cu.o
+  [ 74%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/template-instances/mmf-instance-ncols_10.cu.o
+  [ 74%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/template-instances/mmf-instance-ncols_11.cu.o
+  [ 75%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/template-instances/mmf-instance-ncols_12.cu.o
+  [ 75%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/template-instances/mmf-instance-ncols_13.cu.o
+  [ 75%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/template-instances/mmf-instance-ncols_14.cu.o
+  [ 75%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/template-instances/mmf-instance-ncols_15.cu.o
+  [ 75%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/template-instances/mmf-instance-ncols_16.cu.o
+  [ 76%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/template-instances/mmf-instance-ncols_2.cu.o
+  [ 76%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/template-instances/mmf-instance-ncols_3.cu.o
+  [ 76%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/template-instances/mmf-instance-ncols_4.cu.o
+  [ 76%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/template-instances/mmf-instance-ncols_5.cu.o
+  [ 76%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/template-instances/mmf-instance-ncols_6.cu.o
+  [ 76%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/template-instances/mmf-instance-ncols_7.cu.o
+  [ 77%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/template-instances/mmf-instance-ncols_8.cu.o
+  [ 77%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/template-instances/mmf-instance-ncols_9.cu.o
+  [ 77%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/template-instances/fattn-vec-instance-f16-f16.cu.o
+  [ 77%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/template-instances/fattn-vec-instance-q4_0-q4_0.cu.o
+  [ 77%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/template-instances/fattn-vec-instance-q8_0-q8_0.cu.o
+  [ 78%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/template-instances/fattn-vec-instance-bf16-bf16.cu.o
+  [ 78%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/template-instances/fattn-vec-instance-f8_e4m3-f8_e4m3.cu.o
+  [ 78%] Linking CUDA shared module ../../../bin/libggml-cuda.so
+  [ 78%] Built target ggml-cuda
+  [ 78%] Building CXX object ggml/src/CMakeFiles/ggml.dir/ggml-backend-dl.cpp.o
+  [ 78%] Building CXX object ggml/src/CMakeFiles/ggml.dir/ggml-backend-reg.cpp.o
+  [ 78%] Linking CXX shared library ../../bin/libggml.so
+  [ 78%] Built target ggml
+  [ 78%] Building CXX object src/CMakeFiles/llama.dir/Unity/unity_10_cxx.cxx.o
+  [ 78%] Building CXX object src/CMakeFiles/llama.dir/Unity/unity_11_cxx.cxx.o
+  [ 78%] Building CXX object src/CMakeFiles/llama.dir/Unity/unity_9_cxx.cxx.o
+  [ 79%] Building CXX object src/CMakeFiles/llama.dir/Unity/unity_8_cxx.cxx.o
+  [ 79%] Building CXX object src/CMakeFiles/llama.dir/Unity/unity_7_cxx.cxx.o
+  [ 79%] Building CXX object src/CMakeFiles/llama.dir/Unity/unity_6_cxx.cxx.o
+  [ 79%] Building CXX object src/CMakeFiles/llama.dir/Unity/unity_5_cxx.cxx.o
+  [ 79%] Building CXX object src/CMakeFiles/llama.dir/Unity/unity_4_cxx.cxx.o
+  [ 79%] Building CXX object src/CMakeFiles/llama.dir/Unity/unity_3_cxx.cxx.o
+  [ 80%] Building CXX object src/CMakeFiles/llama.dir/Unity/unity_2_cxx.cxx.o
+  [ 80%] Building CXX object src/CMakeFiles/llama.dir/Unity/unity_1_cxx.cxx.o
+  [ 80%] Building CXX object src/CMakeFiles/llama.dir/Unity/unity_0_cxx.cxx.o
+  [ 80%] Building CXX object src/CMakeFiles/llama.dir/llama.cpp.o
+  [ 80%] Building CXX object src/CMakeFiles/llama.dir/llama-adapter.cpp.o
+  [ 81%] Building CXX object src/CMakeFiles/llama.dir/llama-arch.cpp.o
+  [ 81%] Building CXX object src/CMakeFiles/llama.dir/llama-batch.cpp.o
+  [ 81%] Building CXX object src/CMakeFiles/llama.dir/llama-chat.cpp.o
+  [ 81%] Building CXX object src/CMakeFiles/llama.dir/llama-context.cpp.o
+  [ 81%] Building CXX object src/CMakeFiles/llama.dir/llama-cparams.cpp.o
+  [ 81%] Building CXX object src/CMakeFiles/llama.dir/llama-grammar.cpp.o
+  [ 82%] Building CXX object src/CMakeFiles/llama.dir/llama-graph.cpp.o
+  [ 82%] Building CXX object src/CMakeFiles/llama.dir/llama-hparams.cpp.o
+  [ 82%] Building CXX object src/CMakeFiles/llama.dir/llama-impl.cpp.o
+  [ 82%] Building CXX object src/CMakeFiles/llama.dir/llama-io.cpp.o
+  [ 82%] Building CXX object src/CMakeFiles/llama.dir/llama-kv-cache.cpp.o
+  [ 83%] Building CXX object src/CMakeFiles/llama.dir/llama-kv-cache-iswa.cpp.o
+  [ 83%] Building CXX object src/CMakeFiles/llama.dir/llama-kv-cache-dsa.cpp.o
+  [ 83%] Building CXX object src/CMakeFiles/llama.dir/llama-kv-cache-dsa-iswa.cpp.o
+  [ 83%] Building CXX object src/CMakeFiles/llama.dir/llama-kv-cache-msa.cpp.o
+  [ 83%] Building CXX object src/CMakeFiles/llama.dir/llama-kv-cache-dsv4.cpp.o
+  [ 83%] Building CXX object src/CMakeFiles/llama.dir/llama-memory.cpp.o
+  [ 84%] Building CXX object src/CMakeFiles/llama.dir/llama-moe-cache.cpp.o
+  [ 84%] Building CXX object src/CMakeFiles/llama.dir/llama-cluaiz-prefetch.cpp.o
+  [ 84%] Building CXX object src/CMakeFiles/llama.dir/llama-memory-hybrid.cpp.o
+  [ 84%] Building CXX object src/CMakeFiles/llama.dir/llama-memory-hybrid-iswa.cpp.o
+  [ 84%] Building CXX object src/CMakeFiles/llama.dir/llama-memory-hybrid-idx.cpp.o
+  [ 85%] Building CXX object src/CMakeFiles/llama.dir/llama-memory-recurrent.cpp.o
+  [ 85%] Building CXX object src/CMakeFiles/llama.dir/llama-mmap.cpp.o
+  [ 85%] Building CXX object src/CMakeFiles/llama.dir/llama-model-loader.cpp.o
+  [ 85%] Building CXX object src/CMakeFiles/llama.dir/llama-model-saver.cpp.o
+  [ 85%] Building CXX object src/CMakeFiles/llama.dir/llama-model.cpp.o
+  [ 85%] Building CXX object src/CMakeFiles/llama.dir/llama-quant.cpp.o
+  [ 86%] Building CXX object src/CMakeFiles/llama.dir/llama-sampler.cpp.o
+  [ 86%] Building CXX object src/CMakeFiles/llama.dir/llama-vocab.cpp.o
+  [ 86%] Building CXX object src/CMakeFiles/llama.dir/unicode-data.cpp.o
+  [ 86%] Building CXX object src/CMakeFiles/llama.dir/unicode.cpp.o
+  [ 86%] Linking CXX shared library ../bin/libllama.so
+  [ 86%] Built target llama
+  [ 86%] Building CXX object tools/mtmd/CMakeFiles/mtmd.dir/Unity/unity_3_cxx.cxx.o
+  [ 87%] Building CXX object tools/mtmd/CMakeFiles/mtmd.dir/Unity/unity_2_cxx.cxx.o
+  [ 87%] Building CXX object tools/mtmd/CMakeFiles/mtmd.dir/Unity/unity_1_cxx.cxx.o
+  [ 87%] Building CXX object tools/mtmd/CMakeFiles/mtmd.dir/Unity/unity_0_cxx.cxx.o
+  [ 87%] Building CXX object tools/mtmd/CMakeFiles/mtmd.dir/mtmd.cpp.o
+  [ 87%] Building CXX object tools/mtmd/CMakeFiles/mtmd.dir/mtmd-audio.cpp.o
+  [ 88%] Building CXX object tools/mtmd/CMakeFiles/mtmd.dir/mtmd-image.cpp.o
+  [ 88%] Building CXX object common/CMakeFiles/llama-common.dir/parsers/parsers.cpp.o
+  [ 89%] Building CXX object common/CMakeFiles/llama-common.dir/parsers/cohere2moe.cpp.o
+  [ 89%] Building CXX object common/CMakeFiles/llama-common.dir/parsers/deepseek.cpp.o
+  [ 89%] Building CXX object tools/mtmd/CMakeFiles/mtmd.dir/mtmd-helper.cpp.o
+  [ 89%] Building CXX object common/CMakeFiles/llama-common.dir/parsers/functionary-v3-2.cpp.o
+  [ 89%] Building CXX object tools/mtmd/CMakeFiles/mtmd.dir/mtmd-helper-gen.cpp.o
+  [ 89%] Building CXX object common/CMakeFiles/llama-common.dir/parsers/gemma4.cpp.o
+  [ 89%] Building CXX object common/CMakeFiles/llama-common.dir/parsers/gigachat-v3.cpp.o
+  [ 89%] Building CXX object tools/mtmd/CMakeFiles/mtmd.dir/mtmd-model.cpp.o
+  [ 89%] Building CXX object tools/mtmd/CMakeFiles/mtmd.dir/mtmd-subcontext.cpp.o
+  [ 89%] Building CXX object tools/mtmd/CMakeFiles/mtmd.dir/mtmd-graph.cpp.o
+  [ 90%] Building CXX object common/CMakeFiles/llama-common.dir/parsers/gpt-oss.cpp.o
+  [ 90%] Building CXX object common/CMakeFiles/llama-common.dir/parsers/harmony-xml.cpp.o
+  [ 90%] Building CXX object common/CMakeFiles/llama-common.dir/parsers/k2-horizon.cpp.o
+  [ 90%] Building CXX object common/CMakeFiles/llama-common.dir/parsers/kimi-k2.cpp.o
+  [ 90%] Building CXX object common/CMakeFiles/llama-common.dir/parsers/kimi-k3.cpp.o
+  [ 90%] Building CXX object common/CMakeFiles/llama-common.dir/parsers/ling3.cpp.o
+  [ 91%] Building CXX object common/CMakeFiles/llama-common.dir/parsers/lfm2.cpp.o
+  [ 91%] Building CXX object common/CMakeFiles/llama-common.dir/parsers/llm-jp-harmony.cpp.o
+  [ 91%] Building CXX object common/CMakeFiles/llama-common.dir/parsers/minicpm5.cpp.o
+  [ 91%] Building CXX object common/CMakeFiles/llama-common.dir/parsers/minimax-m3.cpp.o
+  [ 91%] Building CXX object common/CMakeFiles/llama-common.dir/parsers/ministral3.cpp.o
+  [ 92%] Building CXX object common/CMakeFiles/llama-common.dir/parsers/muse-glimmer.cpp.o
+  [ 92%] Building CXX object common/CMakeFiles/llama-common.dir/parsers/muse-spark.cpp.o
+  [ 92%] Building CXX object common/CMakeFiles/llama-common.dir/parsers/qwen3-coder.cpp.o
+  [ 92%] Building CXX object common/CMakeFiles/llama-common.dir/parsers/translate-gemma.cpp.o
+  [ 92%] Building CXX object common/CMakeFiles/llama-common.dir/arg.cpp.o
+  [ 92%] Building CXX object common/CMakeFiles/llama-common.dir/chat-auto-parser-generator.cpp.o
+  [ 93%] Building CXX object common/CMakeFiles/llama-common.dir/chat-auto-parser-helpers.cpp.o
+  [ 93%] Building CXX object common/CMakeFiles/llama-common.dir/chat-diff-analyzer.cpp.o
+  [ 93%] Building CXX object common/CMakeFiles/llama-common.dir/chat-peg-parser.cpp.o
+  [ 93%] Building CXX object common/CMakeFiles/llama-common.dir/chat-tts-norm.cpp.o
+  [ 93%] Building CXX object common/CMakeFiles/llama-common.dir/chat.cpp.o
+  [ 94%] Linking CXX shared library ../../bin/libmtmd.so
+  [ 94%] Built target mtmd
+  [ 95%] Building CXX object common/CMakeFiles/llama-common.dir/common.cpp.o
+  [ 95%] Building CXX object common/CMakeFiles/llama-common.dir/console.cpp.o
+  [ 95%] Building CXX object common/CMakeFiles/llama-common.dir/debug.cpp.o
+  [ 95%] Building CXX object common/CMakeFiles/llama-common.dir/download.cpp.o
+  [ 95%] Building CXX object common/CMakeFiles/llama-common.dir/fit.cpp.o
+  [ 95%] Building CXX object common/CMakeFiles/llama-common.dir/file-lock.cpp.o
+  [ 96%] Building CXX object common/CMakeFiles/llama-common.dir/hf-cache.cpp.o
+  [ 96%] Building CXX object common/CMakeFiles/llama-common.dir/imatrix-loader.cpp.o
+  [ 96%] Building CXX object common/CMakeFiles/llama-common.dir/json-schema-to-grammar.cpp.o
+  [ 96%] Building CXX object common/CMakeFiles/llama-common.dir/json-schema.cpp.o
+  [ 96%] Building CXX object common/CMakeFiles/llama-common.dir/json.cpp.o
+  [ 96%] Building CXX object common/CMakeFiles/llama-common.dir/llguidance.cpp.o
+  [ 97%] Building CXX object common/CMakeFiles/llama-common.dir/log.cpp.o
+  [ 97%] Building CXX object common/CMakeFiles/llama-common.dir/ngram-cache.cpp.o
+  [ 97%] Building CXX object common/CMakeFiles/llama-common.dir/ngram-map.cpp.o
+  [ 97%] Building CXX object common/CMakeFiles/llama-common.dir/ngram-mod.cpp.o
+  [ 97%] Building CXX object common/CMakeFiles/llama-common.dir/peg-parser.cpp.o
+  [ 98%] Building CXX object common/CMakeFiles/llama-common.dir/preset.cpp.o
+  [ 98%] Building CXX object common/CMakeFiles/llama-common.dir/reasoning-budget.cpp.o
+  [ 98%] Building CXX object common/CMakeFiles/llama-common.dir/sampling.cpp.o
+  [ 98%] Building CXX object common/CMakeFiles/llama-common.dir/speculative.cpp.o
+  [ 98%] Building CXX object common/CMakeFiles/llama-common.dir/subproc.cpp.o
+  [ 98%] Building CXX object common/CMakeFiles/llama-common.dir/trie.cpp.o
+  [ 99%] Building CXX object common/CMakeFiles/llama-common.dir/unicode.cpp.o
+  [ 99%] Building CXX object common/CMakeFiles/llama-common.dir/jinja/lexer.cpp.o
+  [ 99%] Building CXX object common/CMakeFiles/llama-common.dir/jinja/parser.cpp.o
+  [ 99%] Building CXX object common/CMakeFiles/llama-common.dir/jinja/runtime.cpp.o
+  [ 99%] Building CXX object common/CMakeFiles/llama-common.dir/jinja/value.cpp.o
+  [100%] Building CXX object common/CMakeFiles/llama-common.dir/jinja/string.cpp.o
+  [100%] Building CXX object common/CMakeFiles/llama-common.dir/jinja/caps.cpp.o
+  [100%] Linking CXX shared library ../bin/libllama-common.so
+  [100%] Built target llama-common
+  Install the project...
+  -- Install configuration: "Release"
+  -- Installing: /home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/bin/libggml-cpu-x64.so
+  -- Set non-toolchain portion of runtime path of "/home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/bin/libggml-cpu-x64.so" to "$ORIGIN"
+  -- Installing: /home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/bin/libggml-cpu-sse42.so
+  -- Set non-toolchain portion of runtime path of "/home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/bin/libggml-cpu-sse42.so" to "$ORIGIN"
+  -- Installing: /home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/bin/libggml-cpu-sandybridge.so
+  -- Set non-toolchain portion of runtime path of "/home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/bin/libggml-cpu-sandybridge.so" to "$ORIGIN"
+  -- Installing: /home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/bin/libggml-cpu-ivybridge.so
+  -- Set non-toolchain portion of runtime path of "/home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/bin/libggml-cpu-ivybridge.so" to "$ORIGIN"
+  -- Installing: /home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/bin/libggml-cpu-piledriver.so
+  -- Set non-toolchain portion of runtime path of "/home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/bin/libggml-cpu-piledriver.so" to "$ORIGIN"
+  -- Installing: /home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/bin/libggml-cpu-haswell.so
+  -- Set non-toolchain portion of runtime path of "/home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/bin/libggml-cpu-haswell.so" to "$ORIGIN"
+  -- Installing: /home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/bin/libggml-cpu-skylakex.so
+  -- Set non-toolchain portion of runtime path of "/home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/bin/libggml-cpu-skylakex.so" to "$ORIGIN"
+  -- Installing: /home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/bin/libggml-cpu-cannonlake.so
+  -- Set non-toolchain portion of runtime path of "/home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/bin/libggml-cpu-cannonlake.so" to "$ORIGIN"
+  -- Installing: /home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/bin/libggml-cpu-cascadelake.so
+  -- Set non-toolchain portion of runtime path of "/home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/bin/libggml-cpu-cascadelake.so" to "$ORIGIN"
+  -- Installing: /home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/bin/libggml-cpu-icelake.so
+  -- Set non-toolchain portion of runtime path of "/home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/bin/libggml-cpu-icelake.so" to "$ORIGIN"
+  -- Installing: /home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/bin/libggml-cpu-cooperlake.so
+  -- Set non-toolchain portion of runtime path of "/home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/bin/libggml-cpu-cooperlake.so" to "$ORIGIN"
+  -- Installing: /home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/bin/libggml-cpu-zen4.so
+  -- Set non-toolchain portion of runtime path of "/home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/bin/libggml-cpu-zen4.so" to "$ORIGIN"
+  -- Installing: /home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/bin/libggml-cpu-alderlake.so
+  -- Set non-toolchain portion of runtime path of "/home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/bin/libggml-cpu-alderlake.so" to "$ORIGIN"
+  -- Installing: /home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/bin/libggml-cpu-sapphirerapids.so
+  -- Set non-toolchain portion of runtime path of "/home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/bin/libggml-cpu-sapphirerapids.so" to "$ORIGIN"
+  -- Installing: /home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/bin/libggml-cuda.so
+  -- Set non-toolchain portion of runtime path of "/home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/bin/libggml-cuda.so" to "$ORIGIN"
+  -- Installing: /home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/lib/libggml.so.1.0.0
+  -- Installing: /home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/lib/libggml.so.1
+  -- Set non-toolchain portion of runtime path of "/home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/lib/libggml.so.1.0.0" to "$ORIGIN"
+  -- Up-to-date: /home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/lib/libggml.so
+  -- Installing: /home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/include/ggml.h
+  -- Installing: /home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/include/ggml-cpu.h
+  -- Installing: /home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/include/ggml-alloc.h
+  -- Installing: /home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/include/ggml-backend.h
+  -- Installing: /home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/include/ggml-blas.h
+  -- Installing: /home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/include/ggml-cann.h
+  -- Installing: /home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/include/ggml-cpp.h
+  -- Installing: /home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/include/ggml-cuda.h
+  -- Installing: /home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/include/ggml-opt.h
+  -- Installing: /home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/include/ggml-metal.h
+  -- Installing: /home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/include/ggml-rpc.h
+  -- Installing: /home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/include/ggml-virtgpu.h
+  -- Installing: /home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/include/ggml-sycl.h
+  -- Installing: /home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/include/ggml-vulkan.h
+  -- Installing: /home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/include/ggml-webgpu.h
+  -- Installing: /home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/include/ggml-zendnn.h
+  -- Installing: /home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/include/ggml-openvino.h
+  -- Installing: /home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/include/gguf.h
+  -- Installing: /home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/lib/libggml-base.so.1.0.0
+  -- Installing: /home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/lib/libggml-base.so.1
+  -- Set non-toolchain portion of runtime path of "/home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/lib/libggml-base.so.1.0.0" to "$ORIGIN"
+  -- Up-to-date: /home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/lib/libggml-base.so
+  -- Installing: /home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/lib/cmake/ggml/ggml-config.cmake
+  -- Installing: /home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/lib/cmake/ggml/ggml-config-version.cmake
+  -- Installing: /home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/lib/libmtmd.so.1.0.0
+  -- Installing: /home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/lib/libmtmd.so.1
+  -- Set non-toolchain portion of runtime path of "/home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/lib/libmtmd.so.1.0.0" to "$ORIGIN"
+  -- Up-to-date: /home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/lib/libmtmd.so
+  -- Installing: /home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/include/mtmd-debug.h
+  -- Installing: /home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/include/mtmd.h
+  -- Installing: /home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/include/mtmd-helper.h
+  -- Installing: /home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/lib/libllama.so.1.0.0
+  -- Installing: /home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/lib/libllama.so.1
+  -- Set non-toolchain portion of runtime path of "/home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/lib/libllama.so.1.0.0" to "$ORIGIN"
+  -- Up-to-date: /home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/lib/libllama.so
+  -- Installing: /home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/include/llama.h
+  -- Installing: /home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/include/llama-cpp.h
+  -- Installing: /home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/lib/libllama-common.so.1.0.0
+  -- Installing: /home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/lib/libllama-common.so.1
+  -- Set non-toolchain portion of runtime path of "/home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/lib/libllama-common.so.1.0.0" to "$ORIGIN"
+  -- Up-to-date: /home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/lib/libllama-common.so
+  -- Installing: /home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/lib/cmake/llama/llama-config.cmake
+  -- Installing: /home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/lib/cmake/llama/llama-config-version.cmake
+  -- Installing: /home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/lib/pkgconfig/llama.pc
+  cargo:root=/home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out
+  cargo:rerun-if-changed=src/ffi/reasoning_bridge.cpp
+  cargo:rerun-if-changed=src/ffi/chat_bridge.cpp
+  cargo:rerun-if-changed=src/ffi/memory_bridge.cpp
+  cargo:rerun-if-changed=src/ffi/speculative_bridge.cpp
+  cargo:rerun-if-env-changed=CC_FORCE_DISABLE
+  CC_FORCE_DISABLE = None
+  cargo:rerun-if-env-changed=CXX_x86_64-unknown-linux-gnu
+  CXX_x86_64-unknown-linux-gnu = None
+  cargo:rerun-if-env-changed=CXX_x86_64_unknown_linux_gnu
+  CXX_x86_64_unknown_linux_gnu = None
+  cargo:rerun-if-env-changed=HOST_CXX
+  HOST_CXX = None
+  cargo:rerun-if-env-changed=CXX
+  CXX = None
+  cargo:rerun-if-env-changed=CC_ENABLE_DEBUG_OUTPUT
+  cargo:rerun-if-env-changed=CPATH
+  cargo:rerun-if-env-changed=C_INCLUDE_PATH
+  cargo:rerun-if-env-changed=CPLUS_INCLUDE_PATH
+  cargo:rerun-if-env-changed=OBJC_INCLUDE_PATH
+  cargo:rerun-if-env-changed=OBJCPLUS_INCLUDE_PATH
+  cargo:rerun-if-env-changed=COMPILER_PATH
+  cargo:rerun-if-env-changed=SOURCE_DATE_EPOCH
+  cargo:rerun-if-env-changed=GCC_EXEC_PREFIX
+  cargo:rerun-if-env-changed=CRATE_CC_NO_DEFAULTS
+  CRATE_CC_NO_DEFAULTS = None
+  cargo:rerun-if-env-changed=CPPFLAGS
+  CPPFLAGS = None
+  cargo:rerun-if-env-changed=HOST_CPPFLAGS
+  HOST_CPPFLAGS = None
+  cargo:rerun-if-env-changed=CPPFLAGS_x86_64_unknown_linux_gnu
+  CPPFLAGS_x86_64_unknown_linux_gnu = None
+  cargo:rerun-if-env-changed=CPPFLAGS_x86_64-unknown-linux-gnu
+  CPPFLAGS_x86_64-unknown-linux-gnu = None
+  cargo:rerun-if-env-changed=CXXFLAGS
+  CXXFLAGS = None
+  cargo:rerun-if-env-changed=HOST_CXXFLAGS
+  HOST_CXXFLAGS = None
+  cargo:rerun-if-env-changed=CXXFLAGS_x86_64_unknown_linux_gnu
+  CXXFLAGS_x86_64_unknown_linux_gnu = None
+  cargo:rerun-if-env-changed=CXXFLAGS_x86_64-unknown-linux-gnu
+  CXXFLAGS_x86_64-unknown-linux-gnu = None
+  CRATE_CC_NO_DEFAULTS = None
+  CPPFLAGS = None
+  HOST_CPPFLAGS = None
+  CPPFLAGS_x86_64_unknown_linux_gnu = None
+  CPPFLAGS_x86_64-unknown-linux-gnu = None
+  CXXFLAGS = None
+  HOST_CXXFLAGS = None
+  CXXFLAGS_x86_64_unknown_linux_gnu = None
+  CXXFLAGS_x86_64-unknown-linux-gnu = None
+  cargo:warning=src/ffi/chat_bridge.cpp: In function 'common_chat_templates_inputs {anonymous}::inputs_from(const common_json&)':
+  cargo:warning=src/ffi/chat_bridge.cpp:54:73: error: too many arguments to function 'common_chat_tool_choice common_chat_tool_choice_parse_oaicompat(const std::string&)'
+  cargo:warning=   54 |     inputs.tool_choice         = common_chat_tool_choice_parse_oaicompat(tool_choice, inputs.tools);
+  cargo:warning=      |                                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~
+  cargo:warning=In file included from src/ffi/chat_bridge.cpp:4:
+  cargo:warning=/home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/llama.cpp/common/chat.h:455:25: note: declared here
+  cargo:warning=  455 | common_chat_tool_choice common_chat_tool_choice_parse_oaicompat(const std::string & tool_choice);
+  cargo:warning=      |                         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  cargo:warning=In file included from /home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/llama.cpp/common/jinja/parser.h:4,
+  cargo:warning=                 from /home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/llama.cpp/common/chat.h:7:
+  cargo:warning=/home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/llama.cpp/common/jinja/runtime.h: At global scope:
+  cargo:warning=/home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/llama.cpp/common/jinja/runtime.h:770:20: warning: 'std::string jinja::render_string_parts(const value_string&)' defined but not used [-Wunused-function]
+  cargo:warning=  770 | static std::string render_string_parts(const value_string & parts) {
+  cargo:warning=      |                    ^~~~~~~~~~~~~~~~~~~
+  cargo:warning=In file included from /home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/llama.cpp/common/jinja/parser.h:3:
+  cargo:warning=/home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/llama.cpp/common/jinja/lexer.h:50:20: warning: 'std::string jinja::type_to_string(token::type)' defined but not used [-Wunused-function]
+  cargo:warning=   50 | static std::string type_to_string(token::type t) {
+  cargo:warning=      |                    ^~~~~~~~~~~~~~
+  cargo:warning=ToolExecError: command did not execute successfully (status code exit status: 1): "c++" "-O3" "-ffunction-sections" "-fdata-sections" "-fPIC" "-m64" "-march=x86-64" "-std=c++17" "-I" "/home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/llama.cpp/include" "-I" "/home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/llama.cpp/ggml/include" "-I" "/home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/llama.cpp/common" "-I" "/home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/llama.cpp/vendor" "-Wall" "-Wextra" "-DLLAMA_SHARED" "-DGGML_SHARED" "-o" "/home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/672b83e197d4ffaa-chat_bridge.o" "-c" "src/ffi/chat_bridge.cpp"
+
+  --- stderr
+  Cloning into '/home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/llama.cpp'...
+  Updating files:  51% (2570/4992)Updating files:  52% (2596/4992)Updating files:  53% (2646/4992)Updating files:  54% (2696/4992)Updating files:  55% (2746/4992)Updating files:  56% (2796/4992)Updating files:  57% (2846/4992)Updating files:  58% (2896/4992)Updating files:  59% (2946/4992)Updating files:  60% (2996/4992)Updating files:  61% (3046/4992)Updating files:  62% (3096/4992)Updating files:  63% (3145/4992)Updating files:  64% (3195/4992)Updating files:  65% (3245/4992)Updating files:  66% (3295/4992)Updating files:  67% (3345/4992)Updating files:  68% (3395/4992)Updating files:  69% (3445/4992)Updating files:  70% (3495/4992)Updating files:  71% (3545/4992)Updating files:  72% (3595/4992)Updating files:  73% (3645/4992)Updating files:  74% (3695/4992)Updating files:  75% (3744/4992)Updating files:  76% (3794/4992)Updating files:  77% (3844/4992)Updating files:  78% (3894/4992)Updating files:  79% (3944/4992)Updating files:  80% (3994/4992)Updating files:  81% (4044/4992)Updating files:  82% (4094/4992)Updating files:  83% (4144/4992)Updating files:  84% (4194/4992)Updating files:  85% (4244/4992)Updating files:  86% (4294/4992)Updating files:  87% (4344/4992)Updating files:  88% (4393/4992)Updating files:  89% (4443/4992)Updating files:  90% (4493/4992)Updating files:  91% (4543/4992)Updating files:  92% (4593/4992)Updating files:  93% (4643/4992)Updating files:  94% (4693/4992)Updating files:  95% (4743/4992)Updating files:  96% (4793/4992)Updating files:  97% (4843/4992)Updating files:  98% (4893/4992)Updating files:  99% (4943/4992)Updating files: 100% (4992/4992)Updating files: 100% (4992/4992), done.
+  From https://github.com/cluaiz/llama.cpp
+   * branch            a2d0fbed9659499ec8440c2bc1e2fdce855bfb99 -> FETCH_HEAD
+  HEAD is now at a2d0fbe feat(moe-cache): advisory expert prefetch before MoE cache uploads, off by default
+  error: 'rustfmt' is not installed for the toolchain 'stable-x86_64-unknown-linux-gnu'.
+  help: run `rustup component add rustfmt` to install it
+  Failed to run rustfmt: Internal rustfmt error (non-fatal, continuing)
+  running: cd "/home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/build" && CMAKE_PREFIX_PATH="" LC_ALL="C" "cmake" "/home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/llama.cpp" "-B" "/home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/build" "-DGGML_NATIVE=OFF" "-DGGML_CPU_ALL_VARIANTS=ON" "-DLLAMA_BUILD_EXAMPLES=OFF" "-DLLAMA_BUILD_TESTS=OFF" "-DLLAMA_BUILD_SERVER=OFF" "-DLLAMA_BUILD_TOOLS=OFF" "-DLLAMA_BUILD_MTMD=ON" "-DMTMD_VIDEO=OFF" "-DLLAMA_BUILD_APP=OFF" "-DLLAMA_BUILD_COMMON=ON" "-DLLAMA_OPENSSL=OFF" "-DLLAMA_STATIC=OFF" "-DBUILD_SHARED_LIBS=ON" "-DGGML_BACKEND_DL=ON" "-DCMAKE_POLICY_DEFAULT_CMP0091=NEW" "-DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreadedDLL" "-DGGML_CUDA=ON" "-DCMAKE_CUDA_ARCHITECTURES=86;89" "-DGGML_METAL=OFF" "-DGGML_VULKAN=OFF" "-DGGML_HIP=OFF" "-DGGML_OPENVINO=OFF" "-DGGML_SYCL=OFF" "-DGGML_QNN=OFF" "-DGGML_CANN=OFF" "-DCMAKE_INSTALL_RPATH=$ORIGIN" "-DCMAKE_INSTALL_PREFIX=/home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out" "-DCMAKE_C_FLAGS= -ffunction-sections -fdata-sections -fPIC -m64 -march=x86-64 -w" "-DCMAKE_C_COMPILER=/usr/bin/cc" "-DCMAKE_CXX_FLAGS= -ffunction-sections -fdata-sections -fPIC -m64 -march=x86-64 -w" "-DCMAKE_CXX_COMPILER=/usr/bin/c++" "-DCMAKE_ASM_FLAGS= -ffunction-sections -fdata-sections -fPIC -m64 -march=x86-64 -w" "-DCMAKE_ASM_COMPILER=/usr/bin/cc" "-DCMAKE_BUILD_TYPE=Release"
+  CMAKE_BUILD_TYPE=Release
+  CMake Warning:
+    Manually-specified variables were not used by the project:
+
+      CMAKE_POLICY_DEFAULT_CMP0091
+      LLAMA_STATIC
+
+
+  running: cd "/home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/build" && LC_ALL="C" MAKEFLAGS="-j --jobserver-fds=3,5 --jobserver-auth=3,5" "cmake" "--build" "/home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/build" "--target" "install" "--config" "Release"
+
+
+  error occurred in cc-rs: command did not execute successfully (status code exit status: 1): "c++" "-O3" "-ffunction-sections" "-fdata-sections" "-fPIC" "-m64" "-march=x86-64" "-std=c++17" "-I" "/home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/llama.cpp/include" "-I" "/home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/llama.cpp/ggml/include" "-I" "/home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/llama.cpp/common" "-I" "/home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/llama.cpp/vendor" "-Wall" "-Wextra" "-DLLAMA_SHARED" "-DGGML_SHARED" "-o" "/home/<user>/cluaiz/target/release/build/llama-engine/12166145e8450b90/out/672b83e197d4ffaa-chat_bridge.o" "-c" "src/ffi/chat_bridge.cpp"
+
+
+BUILD_EXIT=101

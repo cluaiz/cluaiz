@@ -1,0 +1,4 @@
+NAMES          STATUS          PORTS
+cluaiz-mongo   Up 19 seconds   0.0.0.0:37017->27017/tcp, [::]:37017->27017/tcp
+cluaiz-mysql   Up 20 seconds   0.0.0.0:13306->3306/tcp, [::]:13306->3306/tcp
+cluaiz-pg      Up 21 seconds   0.0.0.0:15432->5432/tcp, [::]:15432->5432/tcp

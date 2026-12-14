@@ -1,0 +1,62 @@
+   Compiling ort-sys v2.0.0-rc.15
+   Compiling ort v2.0.0-rc.15
+   Compiling onnx-engine v0.2.0 (/home/<user>/r139/src/engine/onnx)
+warning: unused dependency `ndarray`
+  --> engine/onnx/Cargo.toml:24:1
+   |
+24 | ndarray = "0.15"
+   | ^^^^^^^^^^^^^^^^
+   |
+   = note: `cargo::unused_dependencies` is set to `warn` by default
+help: consider removing the dependency on `ndarray`
+warning: `onnx-engine` (manifest) generated 1 warning
+    Finished `release` profile [optimized] target(s) in 2m 05s
+     Running unittests src/lib.rs (/home/<user>/cluaiz/target/release/build/onnx-engine/3c08edfd4784a168/out/onnx_engine-3c08edfd4784a168)
+
+running 1 test
+=== [LIVE GPU VERIFICATION] Target drivers_dir: "/home/<user>/r139/home_onnx/bin" ===
+  ⬇️  [Cluaiz CUDA Setup] Downloading NVIDIA cuda_cudart v13.0.48 (cuda13, 1.4 MB)...
+  ✅  [Cluaiz CUDA Setup] Installed cuda_cudart v13.0.48 into "/home/<user>/r139/home_onnx/bin"
+  ⬇️  [Cluaiz CUDA Setup] Downloading NVIDIA libcublas v13.0.0.19 (cuda13, 760.4 MB)...
+  ✅  [Cluaiz CUDA Setup] Installed libcublas v13.0.0.19 into "/home/<user>/r139/home_onnx/bin"
+  ⬇️  [Cluaiz CUDA Setup] Downloading NVIDIA libcufft v12.0.0.15 (cuda13, 338.2 MB)...
+test cudnn_driver::tests::live_provision_and_verify_cuda_ep has been running for over 60 seconds
+  ✅  [Cluaiz CUDA Setup] Installed libcufft v12.0.0.15 into "/home/<user>/r139/home_onnx/bin"
+  ⬇️  [Cluaiz CUDA Setup] Downloading NVIDIA cudnn v9.13.0.50 (cuda13, 611.6 MB)...
+  ✅  [Cluaiz CUDA Setup] Installed cudnn v9.13.0.50 into "/home/<user>/r139/home_onnx/bin"
+=== [LIVE GPU VERIFICATION] Installed files in "/home/<user>/r139/home_onnx/bin" (18) ===
+  cuda_download.lock                                    0 bytes
+  cuda_provider_variant.txt                           133 bytes
+  cuda_runtime.ready                                   13 bytes
+  libcublas.so.13                                52941016 bytes
+  libcublasLt.so.13                             538836848 bytes
+  libcudart.so.13                                  704288 bytes
+  libcudnn.so.9                                    125136 bytes
+  libcudnn_adv.so.9                             106824504 bytes
+  libcudnn_cnn.so.9                               2411376 bytes
+  libcudnn_engines_precompiled.so.9             231308544 bytes
+  libcudnn_engines_runtime_compiled.so.9         26086096 bytes
+  libcudnn_graph.so.9                             3706192 bytes
+  libcudnn_heuristic.so.9                        53962768 bytes
+  libcudnn_ops.so.9                              36200032 bytes
+  libcufft.so.12                                286542352 bytes
+  libcufftw.so.12                                  991704 bytes
+  libonnxruntime_providers_cuda.so              121341720 bytes
+  libonnxruntime_providers_shared.so                15480 bytes
+=== [LIVE GPU VERIFICATION] Strict CUDA Execution Provider forward pass PASSED ===
+test cudnn_driver::tests::live_provision_and_verify_cuda_ep ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 72 filtered out; finished in 112.37s
+
+     Running tests/media_integration.rs (/home/<user>/cluaiz/target/release/build/onnx-engine/0746eca8e5c2c342/out/media_integration-0746eca8e5c2c342)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+
+   Doc-tests onnx_engine
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

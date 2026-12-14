@@ -1,0 +1,140 @@
+   Compiling log v0.4.35
+   Compiling hashbrown v0.17.2
+   Compiling mio v1.2.5
+   Compiling rustix v1.1.6
+   Compiling linux-raw-sys v0.12.1
+   Compiling ort-sys v2.0.0-rc.15
+warning: use of deprecated method `cc::Tool::env`: use `get_envs` instead
+   --> engine/llama/build.rs:398:26
+    |
+398 |     let inherited = msvc.env().iter().find(|(k, _)| k.eq_ignore_ascii_case("PATH")).map(|(_, v)| v.clone());
+    |                          ^^^
+    |
+    = note: `#[warn(deprecated)]` on by default
+
+warning: `llama-engine` (build script) generated 1 warning
+warning: llama-engine@0.2.0: 🔩 Found local cached llama.cpp at "/home/<user>/r139/src/engine/llama/llama.cpp"
+warning: llama-engine@0.2.0: In file included from /home/<user>/r139/src/engine/llama/llama.cpp/common/jinja/parser.h:4,
+warning: llama-engine@0.2.0:                  from /home/<user>/r139/src/engine/llama/llama.cpp/common/chat.h:7,
+warning: llama-engine@0.2.0:                  from src/ffi/chat_bridge.cpp:4:
+warning: llama-engine@0.2.0: /home/<user>/r139/src/engine/llama/llama.cpp/common/jinja/runtime.h:797:20: warning: 'std::string jinja::render_string_parts(const value_string&)' defined but not used [-Wunused-function]
+warning: llama-engine@0.2.0:   797 | static std::string render_string_parts(const value_string & parts) {
+warning: llama-engine@0.2.0:       |                    ^~~~~~~~~~~~~~~~~~~
+warning: llama-engine@0.2.0: In file included from /home/<user>/r139/src/engine/llama/llama.cpp/common/jinja/parser.h:3:
+warning: llama-engine@0.2.0: /home/<user>/r139/src/engine/llama/llama.cpp/common/jinja/lexer.h:49:20: warning: 'std::string jinja::type_to_string(token::type)' defined but not used [-Wunused-function]
+warning: llama-engine@0.2.0:    49 | static std::string type_to_string(token::type t) {
+warning: llama-engine@0.2.0:       |                    ^~~~~~~~~~~~~~
+warning: llama-engine@0.2.0: 🧿 [Llama-Engine] Industrial CMake Build Complete.
+   Compiling tracing v0.1.44
+   Compiling symphonia-core v0.5.5
+   Compiling rustls v0.23.48
+   Compiling pulley-interpreter v36.0.24
+   Compiling tokio v1.54.1
+   Compiling zopfli v0.8.4
+   Compiling indexmap v2.14.2
+   Compiling regalloc2 v0.12.2
+   Compiling serde_json v1.0.156
+   Compiling symphonia-metadata v0.5.5
+   Compiling serde_yaml v0.9.34+deprecated
+   Compiling symphonia-utils-xiph v0.5.5
+   Compiling cluaiz-context v0.2.0 (/home/<user>/r139/src/context)
+   Compiling gimli v0.32.3
+   Compiling cluaiz-core v0.2.0 (/home/<user>/r139/src/engine/core)
+   Compiling tokenizers v0.22.2
+   Compiling tokio-util v0.7.20
+   Compiling tokio-rustls v0.26.6
+   Compiling tower v0.5.3
+   Compiling tempfile v3.27.0
+   Compiling h2 v0.4.21
+   Compiling tower-http v0.6.11
+   Compiling polling v3.12.0
+   Compiling async-io v2.6.0
+   Compiling cranelift-codegen v0.123.24
+   Compiling cluaiz-hw v0.2.0 (/home/<user>/r139/src/engine/hardware)
+   Compiling tokio-stream v0.1.19
+   Compiling zip v9.9.0
+   Compiling sqlx-core v0.9.1
+   Compiling safetensors v0.8.0
+   Compiling xattr v1.7.0
+   Compiling symphonia-codec-vorbis v0.5.5
+   Compiling hyper v1.13.0
+   Compiling symphonia-format-isomp4 v0.5.5
+   Compiling hyper-util v0.1.21
+   Compiling symphonia-format-ogg v0.5.5
+   Compiling symphonia-bundle-flac v0.5.5
+   Compiling symphonia-format-mkv v0.5.5
+   Compiling hyper-rustls v0.27.10
+   Compiling symphonia-format-riff v0.5.5
+   Compiling reqwest v0.12.28
+   Compiling symphonia-bundle-mp3 v0.5.5
+   Compiling lopdf v0.42.0
+   Compiling object v0.37.3
+   Compiling symphonia-codec-aac v0.5.5
+   Compiling symphonia-codec-adpcm v0.5.5
+   Compiling symphonia-codec-pcm v0.5.5
+   Compiling wayland-sys v0.31.11
+   Compiling wayland-backend v0.3.17
+   Compiling symphonia v0.5.5
+   Compiling cluaiz-models v0.2.0 (/home/<user>/r139/src/engine/models)
+   Compiling office_oxide v0.1.15
+   Compiling tar v0.4.46
+   Compiling async-signal v0.2.15
+   Compiling hickory-proto v0.26.4
+   Compiling pdf-extract v0.12.1
+   Compiling hickory-net v0.26.4
+   Compiling async-process v2.6.0
+   Compiling wasmtime-environ v36.0.24
+   Compiling wayland-client v0.31.15
+   Compiling schemars v1.2.3
+   Compiling cranelift-frontend v0.123.24
+   Compiling cranelift-native v0.123.24
+   Compiling wayland-protocols v0.32.13
+   Compiling cluaiz-cep v0.2.0 (/home/<user>/r139/src/cep)
+   Compiling wasmtime-internal-cranelift v36.0.24
+   Compiling wasmtime-internal-unwinder v36.0.24
+   Compiling zbus v5.19.0
+   Compiling hickory-resolver v0.26.4
+   Compiling cluaiz-plan v0.2.0 (/home/<user>/r139/src/engine/plan)
+   Compiling sqlx-mysql v0.9.1
+   Compiling sqlx-sqlite v0.9.1
+   Compiling sqlx-postgres v0.9.1
+   Compiling async-net v2.0.0
+   Compiling memfd v0.6.6
+   Compiling bson v2.15.0
+   Compiling ort v2.0.0-rc.15
+   Compiling wasmtime v36.0.24
+   Compiling sqlx v0.9.1
+   Compiling mongodb v3.10.2
+   Compiling ashpd v0.11.1
+   Compiling cluaiz-security v0.2.0 (/home/<user>/r139/src/security)
+   Compiling object_store v0.12.5
+   Compiling axum-core v0.5.6
+   Compiling portable-pty v0.9.0
+   Compiling rfd v0.15.4
+   Compiling axum v0.8.9
+   Compiling mio v0.8.11
+   Compiling notify v6.1.1
+   Compiling cluaiz-automation v0.2.0 (/home/<user>/r139/src/automation/core)
+   Compiling cluaiz-agents v0.2.0 (/home/<user>/r139/src/agents)
+   Compiling cluaiz-media v0.2.0 (/home/<user>/r139/src/engine/media)
+   Compiling llama-engine v0.2.0 (/home/<user>/r139/src/engine/llama)
+   Compiling onnx-engine v0.2.0 (/home/<user>/r139/src/engine/onnx)
+   Compiling cluaiz-runtime v0.2.0 (/home/<user>/r139/src/engine/runtime)
+   Compiling cluaiz-api v0.2.0 (/home/<user>/r139/src/api)
+   Compiling cluaiz-automation-host v0.2.0 (/home/<user>/r139/src/automation/host)
+    Finished `release` profile [optimized] target(s) in 7m 53s
+     Running unittests src/lib.rs (target/release/build/cluaiz-automation-host/326152314bd90e91/out/cluaiz_automation_host-326152314bd90e91)
+
+running 3 tests
+test tools::tests::confirm_follows_the_field_or_the_mode ... ok
+test records::tests::project_record_bridge_across_homes ... ok
+test records::store_tests::automation_files_and_settings_across_homes ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.77s
+
+   Doc-tests cluaiz_automation_host
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

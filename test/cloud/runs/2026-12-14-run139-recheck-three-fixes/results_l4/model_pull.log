@@ -1,0 +1,37 @@
+No models installed. Download one with `cluaiz pull <id>`.
+
+  ⚙️ [cluaiz] Initializing Kernel for 'qwen3-1.7b-iq4xs'...
+  🔍 Resolving model ID 'qwen3-1.7b-iq4xs' via Registry... -> no matching catalogue ID
+
+  ❌ [Cluaiz] Pull Error: No matching Cluaiz model ID 'qwen3-1.7b-iq4xs'. Retry later or use cluaiz pull <owner>/<repo>[:quant] with the full Hugging Face repository ID.
+
+
+  ⚙️ [cluaiz] Initializing Kernel for 'Qwen/Qwen3-1.7B-GGUF:Q8_0'...
+  🔍 Scanning HuggingFace Hub for 'Qwen/Qwen3-1.7B-GGUF'...
+  ⚡ Direct Quantization Tag Matched: ':Q8_0' -> Qwen3-1.7B-Q8_0.gguf (1.83 GB)
+  📡 Fetching precise metadata...
+
+  📋 Model Metadata Summary:
+    ├─ 🆔 ID: qwen3-1.7b-gguf-Q8_0
+    ├─ 📦 Format: GGUF
+    ├─ 🏷️  Precision / Quant Tag: Q8_0
+    ├─ 🧠 Architecture: qwen3
+    ├─ 📁 Category: chat
+    ├─ 🧩 Parameters: 1.7B
+    ├─ 💾 Total Download Size: 1.83 GB
+    └─ 📁 Files to Download (1 files):
+       └─ ⚖️  Qwen3-1.7B-Q8_0.gguf
+   ├─ [1/1] Downloading Qwen3-1.7B-Q8_0.gguf
+
+  ✅ Model downloaded and registered successfully!
+  ┌─────────────────────────────────────────────────────────────┐
+  │ 🆔 Registered ID:  qwen3-1.7b-gguf-Q8_0
+  │ 📁 Vault Path:     /home/<user>/r139/home_l4/models/chat/qwen3-1.7b-gguf-Q8_0
+  │ 🚀 Run Command:   cluaiz run qwen3-1.7b-gguf-Q8_0
+  └─────────────────────────────────────────────────────────────┘
+
+total 16
+drwxrwxr-x 3 <user> <user> 4096 Dec 14 10:16 .
+drwxrwxr-x 3 <user> <user> 4096 Dec 14 10:16 ..
+lrwxrwxrwx 1 <user> <user>   66 Dec 14 10:16 llama-3.2-3b-instruct-gguf-Q4_K_M -> /home/<user>/ch-run21/models/chat/llama-3.2-3b-instruct-gguf-Q4_K_M
+drwxrwxr-x 2 <user> <user> 4096 Dec 14 10:16 qwen3-1.7b-gguf-Q8_0

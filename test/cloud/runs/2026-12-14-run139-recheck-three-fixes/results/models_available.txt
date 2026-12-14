@@ -1,0 +1,20 @@
+/home/<user>/homes/models/models:
+total 16
+drwxrwxr-x 4 <user> <user> 4096 Dec  5 06:13 .
+drwxrwxr-x 7 <user> <user> 4096 Dec  5 06:23 ..
+drwxrwxr-x 4 <user> <user> 4096 Dec  5 06:13 chat
+drwxrwxr-x 4 <user> <user> 4096 Dec  5 05:11 embedding
+
+/home/<user>/homes/models/models/chat:
+total 16
+drwxrwxr-x 4 <user> <user> 4096 Dec  5 06:13 .
+drwxrwxr-x 4 <user> <user> 4096 Dec  5 06:13 ..
+drwxrwxr-x 2 <user> <user> 4096 Dec  5 06:13 qwen3-0.6b-gguf-Q4_K_M
+drwxrwxr-x 2 <user> <user> 4096 Dec  5 06:13 qwen3-4b-gguf-Q4_K_M
+
+/home/<user>/homes/models/models/embedding:
+total 16
+drwxrwxr-x 4 <user> <user> 4096 Dec  5 05:11 .
+drwxrwxr-x 4 <user> <user> 4096 Dec  5 06:13 ..
+drwxrwxr-x 2 <user> <user> 4096 Dec  5 05:11 all-minilm-l6-v2-embedding-gguf-Q4_K_M
+drwxrwxr-x 2 <user> <user> 4096 Dec  5 05:11 bge-small-en-v1.5-gguf-Q4_K_M

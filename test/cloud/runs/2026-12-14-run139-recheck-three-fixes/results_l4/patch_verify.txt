@@ -1,0 +1,20 @@
+BASE_HEAD=ac347dea116723b502425d5510fd0ec3ae78a5ef
+SUBMODULE_HEAD=066fed9d2b6d6db466bc786a8e9ebe3db9f16bc5
+68724db34f75cbf47c7143b79b288774064e400de0fd1b4735f02f4cbfcd4cbf  /home/<user>/r139/2026-12-14-run137-recheck.patch
+APPLY_CHECK_EXIT=0
+GIT_APPLY_EXIT=0
+ M agents/src/execution/README.md
+ M agents/src/execution/terminal_runner.rs
+ M automation/README.md
+ M automation/host/src/runs.rs
+ M automation/host/src/test_store_primary.rs
+ M engine/onnx/README.md
+ M engine/onnx/src/cudnn_driver/mod.rs
+ agents/src/execution/README.md            | 10 ++++++
+ agents/src/execution/terminal_runner.rs   | 31 +++++++++++++++----
+ automation/README.md                      | 11 +++++++
+ automation/host/src/runs.rs               | 23 ++++++++++++--
+ automation/host/src/test_store_primary.rs | 38 +++++++++++++++++++++++
+ engine/onnx/README.md                     | 13 ++++++++
+ engine/onnx/src/cudnn_driver/mod.rs       | 51 +++++++++++++++++++++++++++++++
+ 7 files changed, 169 insertions(+), 8 deletions(-)

@@ -1,0 +1,7 @@
+2026-12-14T08:01:09.795917Z  INFO 🛠️ Initializing Tools Engine (Registry & Governance)...
+Starting the Cluaiz API server on http://localhost:8011 ...
+2026-12-14T08:01:09.947737Z  INFO 🔒 [Auth] Initialized local session secret at /home/<user>/r139/home_store_sqlite/session.token
+2026-12-14T08:01:09.971892Z  INFO 📦 [Registry] Registered model folders found on disk: qwen3-4b-gguf-Q4_K_M, qwen3-0.6b-gguf-Q4_K_M, all-minilm-l6-v2-embedding-gguf-Q4_K_M, bge-small-en-v1.5-gguf-Q4_K_M
+2026-12-14T08:01:09.981854Z  INFO 🧩 [Llama-Engine] Backends loaded; GPU offload not available, models run on the CPU
+2026-12-14T08:01:09.991474Z  INFO 🌐 Cluaiz API Server running on http://0.0.0.0:8011
+2026-12-14T08:01:10.301812Z  INFO Automation: saved auto_sqlite at /home/<user>/r139/home_store_sqlite/workspace/restore-sqlite/.agents/automations/auto_sqlite.yaml

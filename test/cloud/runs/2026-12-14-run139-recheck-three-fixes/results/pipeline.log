@@ -1,0 +1,18 @@
+== 1. MACHINE & SANDBOX PROBE ==
+== 2. CLEAN CHECKOUT ac347dea & PATCH ==
+Submodule 'engine/llama/llama.cpp' (https://github.com/cluaiz/llama.cpp.git) registered for path 'engine/llama/llama.cpp'
+Cloning into '/home/<user>/r139/src/engine/llama/llama.cpp'...
+Submodule path 'engine/llama/llama.cpp': checked out '066fed9d2b6d6db466bc786a8e9ebe3db9f16bc5'
+== 3. BUILD ENGINE RELEASE (CPU) ==
+BUILD_EXIT=0
+== 4. DISPOSABLE DOCKER DATABASES ==
+cluaiz-pg
+cluaiz-mysql
+cluaiz-mongo
+== 5. RUST TARGETED + COMPLETE RECHECK TESTS ==
+== 6. LIVE CPU RECHECK SUITE ==
+== 7. TEARDOWN CONTAINERS & DONE ==
+cluaiz-pg
+cluaiz-mysql
+cluaiz-mongo
+CPU_RUN139_COMPLETE

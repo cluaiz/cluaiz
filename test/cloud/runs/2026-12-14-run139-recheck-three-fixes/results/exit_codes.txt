@@ -1,0 +1,8 @@
+EXIT_kill_arg=0
+EXIT_timeout_child=0
+EXIT_agents_full=101
+EXIT_os_sandbox=101
+EXIT_automation_host=0
+EXIT_onnx_nested=0
+EXIT_cpu_recheck=0
+EXIT_agents_full_with_dbs=0

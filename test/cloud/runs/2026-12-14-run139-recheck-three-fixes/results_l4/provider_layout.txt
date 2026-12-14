@@ -1,0 +1,177 @@
+=== PROFILE DIR (/home/<user>/cluaiz/target/release) ===
+lrwxrwxrwx 1 <user> <user> 159 Dec 14 10:09 /home/<user>/cluaiz/target/release/libonnxruntime_providers_cuda.so -> /home/<user>/.cache/ort.pyke.io/dfbin/x86_64-unknown-linux-gnu/535872087d5a5921aad090fdb46c65bb11c4c50b900dfcf6657ad3d5c465986f/libonnxruntime_providers_cuda.so
+lrwxrwxrwx 1 <user> <user> 170 Dec 14 10:09 /home/<user>/cluaiz/target/release/libonnxruntime_providers_nv_tensorrt_rtx.so -> /home/<user>/.cache/ort.pyke.io/dfbin/x86_64-unknown-linux-gnu/535872087d5a5921aad090fdb46c65bb11c4c50b900dfcf6657ad3d5c465986f/libonnxruntime_providers_nv_tensorrt_rtx.so
+lrwxrwxrwx 1 <user> <user> 161 Dec 14 10:09 /home/<user>/cluaiz/target/release/libonnxruntime_providers_shared.so -> /home/<user>/.cache/ort.pyke.io/dfbin/x86_64-unknown-linux-gnu/535872087d5a5921aad090fdb46c65bb11c4c50b900dfcf6657ad3d5c465986f/libonnxruntime_providers_shared.so
+lrwxrwxrwx 1 <user> <user> 163 Dec 14 10:09 /home/<user>/cluaiz/target/release/libonnxruntime_providers_tensorrt.so -> /home/<user>/.cache/ort.pyke.io/dfbin/x86_64-unknown-linux-gnu/535872087d5a5921aad090fdb46c65bb11c4c50b900dfcf6657ad3d5c465986f/libonnxruntime_providers_tensorrt.so
+=== DEPS DIR (/home/<user>/cluaiz/target/release/deps) ===
+ls: cannot access '/home/<user>/cluaiz/target/release/deps/libonnxruntime_providers_*': No such file or directory
+=== TEST BINARY DIRS (BEFORE live test) ===
+/home/<user>/cluaiz/target/release/build/onnx-engine/0746eca8e5c2c342/out/:
+total 37084
+drwxrwxr-x 2 <user> <user>    53248 Dec 14 10:11 .
+drwxrwxr-x 4 <user> <user>     4096 Dec 14 09:23 ..
+-rwxrwxr-x 1 <user> <user> 37923400 Dec 14 10:11 media_integration-0746eca8e5c2c342
+-rw-rw-r-- 1 <user> <user>      340 Dec 14 10:10 media_integration-0746eca8e5c2c342.d
+
+/home/<user>/cluaiz/target/release/build/onnx-engine/16c75e5e0cf1e129/out/:
+total 18480
+drwxrwxr-x 2 <user> <user>     4096 Nov 18 11:45 .
+drwxrwxr-x 4 <user> <user>     4096 Nov 18 11:39 ..
+-rw-rw-r-- 1 <user> <user> 15431694 Nov 18 11:45 libonnx_engine-16c75e5e0cf1e129.rlib
+-rw-rw-r-- 1 <user> <user>  3442757 Nov 18 11:44 libonnx_engine-16c75e5e0cf1e129.rmeta
+-rw-rw-r-- 1 <user> <user>    33374 Nov 18 11:44 onnx_engine-16c75e5e0cf1e129.d
+
+/home/<user>/cluaiz/target/release/build/onnx-engine/179618b051f0c71d/out/:
+total 20456
+drwxrwxr-x 2 <user> <user>     4096 Dec 14 09:33 .
+drwxrwxr-x 4 <user> <user>     4096 Dec 13 11:04 ..
+-rw-rw-r-- 1 <user> <user> 17451492 Dec 14 09:33 libonnx_engine-179618b051f0c71d.rlib
+-rw-rw-r-- 1 <user> <user>  3444943 Dec 14 09:32 libonnx_engine-179618b051f0c71d.rmeta
+-rw-rw-r-- 1 <user> <user>    34665 Dec 14 09:32 onnx_engine-179618b051f0c71d.d
+
+/home/<user>/cluaiz/target/release/build/onnx-engine/3c08edfd4784a168/out/:
+total 37052
+drwxrwxr-x 2 <user> <user>    53248 Dec 14 10:12 .
+drwxrwxr-x 4 <user> <user>     4096 Dec 14 09:23 ..
+-rwxrwxr-x 1 <user> <user> 37866288 Dec 14 10:12 onnx_engine-3c08edfd4784a168
+-rw-rw-r-- 1 <user> <user>    26556 Dec 14 10:10 onnx_engine-3c08edfd4784a168.d
+
+/home/<user>/cluaiz/target/release/build/onnx-engine/3dc11b86304f65da/out/:
+total 8
+drwxrwxr-x 2 <user> <user> 4096 Dec 14 09:23 .
+drwxrwxr-x 3 <user> <user> 4096 Dec 14 09:23 ..
+
+/home/<user>/cluaiz/target/release/build/onnx-engine/6e9eef08c41af311/out/:
+total 20
+drwxrwxr-x 2 <user> <user> 4096 Nov 18 11:42 .
+drwxrwxr-x 5 <user> <user> 4096 Nov 18 11:39 ..
+-rw-rw-r-- 1 <user> <user> 8733 Nov 18 11:42 g2p_rule_files.rs
+
+/home/<user>/cluaiz/target/release/build/onnx-engine/7d43268f2a64484a/out/:
+total 392
+drwxrwxr-x 2 <user> <user>   4096 Dec 14 09:32 .
+drwxrwxr-x 4 <user> <user>   4096 Dec 13 11:04 ..
+-rwxrwxr-x 1 <user> <user> 388448 Dec 14 09:32 build_script_build
+-rw-rw-r-- 1 <user> <user>    317 Dec 14 09:32 build_script_build.d
+
+/home/<user>/cluaiz/target/release/build/onnx-engine/8666a3885c612a79/out/:
+total 20052
+drwxrwxr-x 2 <user> <user>     4096 Dec 14 10:10 .
+drwxrwxr-x 4 <user> <user>     4096 Dec 14 09:23 ..
+-rw-rw-r-- 1 <user> <user> 17192986 Dec 14 10:10 libonnx_engine-8666a3885c612a79.rlib
+-rw-rw-r-- 1 <user> <user>  3292929 Dec 14 10:09 libonnx_engine-8666a3885c612a79.rmeta
+-rw-rw-r-- 1 <user> <user>    34665 Dec 14 10:09 onnx_engine-8666a3885c612a79.d
+
+/home/<user>/cluaiz/target/release/build/onnx-engine/9c5ad0f5a633cb1a/out/:
+total 540
+drwxrwxr-x 2 <user> <user>   4096 Nov 18 11:42 .
+drwxrwxr-x 4 <user> <user>   4096 Nov 18 11:39 ..
+-rwxrwxr-x 1 <user> <user> 536656 Nov 18 11:42 build_script_build
+-rw-rw-r-- 1 <user> <user>    315 Nov 18 11:42 build_script_build.d
+
+/home/<user>/cluaiz/target/release/build/onnx-engine/ce3f8526cf64cb15/out/:
+total 20
+drwxrwxr-x 2 <user> <user> 4096 Dec 13 11:06 .
+drwxrwxr-x 5 <user> <user> 4096 Dec 13 11:04 ..
+-rw-rw-r-- 1 <user> <user> 8901 Dec 14 09:32 g2p_rule_files.rs
+=== TEST BINARY DIRS (AFTER live test) ===
+/home/<user>/cluaiz/target/release/build/onnx-engine/0746eca8e5c2c342/out/:
+total 37088
+drwxrwxr-x 2 <user> <user>    53248 Dec 14 10:14 .
+drwxrwxr-x 4 <user> <user>     4096 Dec 14 09:23 ..
+-rwxrwxr-x 1 <user> <user> 37923400 Dec 14 10:14 media_integration-0746eca8e5c2c342
+-rw-rw-r-- 1 <user> <user>      340 Dec 14 10:12 media_integration-0746eca8e5c2c342.d
+
+/home/<user>/cluaiz/target/release/build/onnx-engine/16c75e5e0cf1e129/out/:
+total 18480
+drwxrwxr-x 2 <user> <user>     4096 Nov 18 11:45 .
+drwxrwxr-x 4 <user> <user>     4096 Nov 18 11:39 ..
+-rw-rw-r-- 1 <user> <user> 15431694 Nov 18 11:45 libonnx_engine-16c75e5e0cf1e129.rlib
+-rw-rw-r-- 1 <user> <user>  3442757 Nov 18 11:44 libonnx_engine-16c75e5e0cf1e129.rmeta
+-rw-rw-r-- 1 <user> <user>    33374 Nov 18 11:44 onnx_engine-16c75e5e0cf1e129.d
+
+/home/<user>/cluaiz/target/release/build/onnx-engine/179618b051f0c71d/out/:
+total 20456
+drwxrwxr-x 2 <user> <user>     4096 Dec 14 09:33 .
+drwxrwxr-x 4 <user> <user>     4096 Dec 13 11:04 ..
+-rw-rw-r-- 1 <user> <user> 17451492 Dec 14 09:33 libonnx_engine-179618b051f0c71d.rlib
+-rw-rw-r-- 1 <user> <user>  3444943 Dec 14 09:32 libonnx_engine-179618b051f0c71d.rmeta
+-rw-rw-r-- 1 <user> <user>    34665 Dec 14 09:32 onnx_engine-179618b051f0c71d.d
+
+/home/<user>/cluaiz/target/release/build/onnx-engine/3c08edfd4784a168/out/:
+total 37064
+drwxrwxr-x 2 <user> <user>    53248 Dec 14 10:14 .
+drwxrwxr-x 4 <user> <user>     4096 Dec 14 09:23 ..
+lrwxrwxrwx 2 <user> <user>      159 Dec 14 10:12 libonnxruntime_providers_cuda.so -> /home/<user>/.cache/ort.pyke.io/dfbin/x86_64-unknown-linux-gnu/535872087d5a5921aad090fdb46c65bb11c4c50b900dfcf6657ad3d5c465986f/libonnxruntime_providers_cuda.so
+lrwxrwxrwx 2 <user> <user>      161 Dec 14 10:12 libonnxruntime_providers_shared.so -> /home/<user>/.cache/ort.pyke.io/dfbin/x86_64-unknown-linux-gnu/535872087d5a5921aad090fdb46c65bb11c4c50b900dfcf6657ad3d5c465986f/libonnxruntime_providers_shared.so
+-rwxrwxr-x 1 <user> <user> 37866288 Dec 14 10:13 onnx_engine-3c08edfd4784a168
+-rw-rw-r-- 1 <user> <user>    26556 Dec 14 10:12 onnx_engine-3c08edfd4784a168.d
+
+/home/<user>/cluaiz/target/release/build/onnx-engine/3dc11b86304f65da/out/:
+total 8
+drwxrwxr-x 2 <user> <user> 4096 Dec 14 09:23 .
+drwxrwxr-x 3 <user> <user> 4096 Dec 14 09:23 ..
+
+/home/<user>/cluaiz/target/release/build/onnx-engine/6e9eef08c41af311/out/:
+total 20
+drwxrwxr-x 2 <user> <user> 4096 Nov 18 11:42 .
+drwxrwxr-x 5 <user> <user> 4096 Nov 18 11:39 ..
+-rw-rw-r-- 1 <user> <user> 8733 Nov 18 11:42 g2p_rule_files.rs
+
+/home/<user>/cluaiz/target/release/build/onnx-engine/7d43268f2a64484a/out/:
+total 392
+drwxrwxr-x 2 <user> <user>   4096 Dec 14 09:32 .
+drwxrwxr-x 4 <user> <user>   4096 Dec 13 11:04 ..
+-rwxrwxr-x 1 <user> <user> 388448 Dec 14 09:32 build_script_build
+-rw-rw-r-- 1 <user> <user>    317 Dec 14 09:32 build_script_build.d
+
+/home/<user>/cluaiz/target/release/build/onnx-engine/8666a3885c612a79/out/:
+total 20052
+drwxrwxr-x 2 <user> <user>     4096 Dec 14 10:12 .
+drwxrwxr-x 4 <user> <user>     4096 Dec 14 09:23 ..
+-rw-rw-r-- 1 <user> <user> 17192986 Dec 14 10:12 libonnx_engine-8666a3885c612a79.rlib
+-rw-rw-r-- 1 <user> <user>  3292929 Dec 14 10:12 libonnx_engine-8666a3885c612a79.rmeta
+-rw-rw-r-- 1 <user> <user>    34665 Dec 14 10:12 onnx_engine-8666a3885c612a79.d
+
+/home/<user>/cluaiz/target/release/build/onnx-engine/9c5ad0f5a633cb1a/out/:
+total 540
+drwxrwxr-x 2 <user> <user>   4096 Nov 18 11:42 .
+drwxrwxr-x 4 <user> <user>   4096 Nov 18 11:39 ..
+-rwxrwxr-x 1 <user> <user> 536656 Nov 18 11:42 build_script_build
+-rw-rw-r-- 1 <user> <user>    315 Nov 18 11:42 build_script_build.d
+
+/home/<user>/cluaiz/target/release/build/onnx-engine/ce3f8526cf64cb15/out/:
+total 20
+drwxrwxr-x 2 <user> <user> 4096 Dec 13 11:06 .
+drwxrwxr-x 5 <user> <user> 4096 Dec 13 11:04 ..
+-rw-rw-r-- 1 <user> <user> 8901 Dec 14 09:32 g2p_rule_files.rs
+=== HOME_ONNX BIN DIR ===
+total 1427784
+drwxrwxr-x 2 <user> <user>      4096 Dec 14 10:16 .
+drwxrwxr-x 4 <user> <user>      4096 Dec 14 10:14 ..
+-rw-rw-r-- 1 <user> <user>         0 Dec 14 10:14 cuda_download.lock
+-rw-rw-r-- 1 <user> <user>       133 Dec 14 10:14 cuda_provider_variant.txt
+-rw-rw-r-- 1 <user> <user>        13 Dec 14 10:16 cuda_runtime.ready
+-rwxr-xr-x 1 <user> <user>  52941016 Dec 14 10:14 libcublas.so.13
+-rwxr-xr-x 1 <user> <user> 538836848 Dec 14 10:14 libcublasLt.so.13
+-rwxr-xr-x 1 <user> <user>    704288 Dec 14 10:14 libcudart.so.13
+-rwxr-xr-x 1 <user> <user>    125136 Dec 14 10:15 libcudnn.so.9
+lrwxrwxrwx 1 <user> <user>        13 Dec 14 10:16 libcudnn.so.9.13.0 -> libcudnn.so.9
+-rwxr-xr-x 1 <user> <user> 106824504 Dec 14 10:15 libcudnn_adv.so.9
+lrwxrwxrwx 1 <user> <user>        17 Dec 14 10:16 libcudnn_adv.so.9.13.0 -> libcudnn_adv.so.9
+-rwxr-xr-x 1 <user> <user>   2411376 Dec 14 10:15 libcudnn_cnn.so.9
+lrwxrwxrwx 1 <user> <user>        17 Dec 14 10:16 libcudnn_cnn.so.9.13.0 -> libcudnn_cnn.so.9
+-rwxr-xr-x 1 <user> <user> 231308544 Dec 14 10:15 libcudnn_engines_precompiled.so.9
+lrwxrwxrwx 1 <user> <user>        33 Dec 14 10:16 libcudnn_engines_precompiled.so.9.13.0 -> libcudnn_engines_precompiled.so.9
+-rwxr-xr-x 1 <user> <user>  26086096 Dec 14 10:15 libcudnn_engines_runtime_compiled.so.9
+lrwxrwxrwx 1 <user> <user>        38 Dec 14 10:16 libcudnn_engines_runtime_compiled.so.9.13.0 -> libcudnn_engines_runtime_compiled.so.9
+-rwxr-xr-x 1 <user> <user>   3706192 Dec 14 10:15 libcudnn_graph.so.9
+lrwxrwxrwx 1 <user> <user>        19 Dec 14 10:16 libcudnn_graph.so.9.13.0 -> libcudnn_graph.so.9
+-rwxr-xr-x 1 <user> <user>  53962768 Dec 14 10:15 libcudnn_heuristic.so.9
+lrwxrwxrwx 1 <user> <user>        23 Dec 14 10:16 libcudnn_heuristic.so.9.13.0 -> libcudnn_heuristic.so.9
+-rwxr-xr-x 1 <user> <user>  36200032 Dec 14 10:15 libcudnn_ops.so.9
+lrwxrwxrwx 1 <user> <user>        17 Dec 14 10:16 libcudnn_ops.so.9.13.0 -> libcudnn_ops.so.9
+-rwxr-xr-x 1 <user> <user> 286542352 Dec 14 10:15 libcufft.so.12
+-rwxr-xr-x 1 <user> <user>    991704 Dec 14 10:15 libcufftw.so.12
+-rw-rw-r-- 1 <user> <user> 121341720 Dec 14 10:14 libonnxruntime_providers_cuda.so
+-rw-rw-r-- 1 <user> <user>     15480 Dec 14 10:14 libonnxruntime_providers_shared.so
