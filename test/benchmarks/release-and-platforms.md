@@ -590,3 +590,11 @@ The first agents library test reported two failures in SQL concurrency and live 
 The nested CUDA layout test passed on both machines. The strict ONNX CUDA forward pass on L4 passed in 112.37 seconds. Speech fixtures were absent. The two OS sandbox checks failed. See results/bwrap_probe.txt and results_l4/speech_fixtures_check.txt.
 
 The scripts directory contains cpu_run139.sh, cpu_agents_full_dbs.sh and l4_run139.sh. Supply isolated test stores, the recorded model files and a fresh home per case. Review the target paths and replace sanitized placeholders before rerunning. Preserve the individual suite exit codes.
+
+## Run 140 CPU build and context reports
+
+On 2026-12-14, [Run 140](../cloud/runs/2026-12-14-run140-automation-owner/) ran on Ubuntu 24.04.5 LTS, eight virtual Intel Xeon CPUs at 2.20 GHz, 31 GiB visible RAM, no GPU, Rust 1.100.1 and six build jobs. The source was 670a244d plus the automation diff committed as e922ad31. Windows archive line endings initially prevented git apply. The script normalizes the three affected files. scripts/export.sh reconstructs the archive and patch. scripts/run.sh checks both hashes and uses an isolated home and port 8011.
+
+The checkout lacked the llama.cpp submodule. The fallback fetched 066fed9d2b6d6db466bc786a8e9ebe3db9f16bc5. The default cargo build -p cmd stopped because the CUDA Toolkit was absent. See results/build.log and results/pins.txt. With scripts/cpu.sh, cargo test -p cluaiz-runtime --no-default-features passed 26 tests, including test_context_reports_stay_with_their_request_after_both_jobs_end. The seven offline Python probe tests also passed. These checks do not establish live inference overlap. See results/runtime.log and results/pipeline.log. The three speech fixture variables were unset. See results/speech.txt.
+
+For a repeat, create ~/r140/out before running either script. The archived scripts preserve the commands from the VM. On a CUDA host, compare the checkout hash with the output of `tr -d '\r\n' < engine/llama/llama-revision.txt` in the extracted source directory. The original run.sh comparison can retain a carriage return from the Windows archive. The CPU build stopped before that comparison. The three checkout hashes in results/pins.txt were collected separately.

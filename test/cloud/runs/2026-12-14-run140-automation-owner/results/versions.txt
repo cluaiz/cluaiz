@@ -1,0 +1,4 @@
+PRETTY_NAME="Ubuntu 24.04.5 LTS"
+rustc 1.100.1 (20ddd0171 2026-11-25)
+cargo 1.100.1 (3acc79c0c 2026-11-05)
+Mon Dec 14 17:21:13 UTC 2026

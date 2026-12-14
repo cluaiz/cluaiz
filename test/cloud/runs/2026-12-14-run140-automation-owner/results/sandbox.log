@@ -1,0 +1,130 @@
+   Compiling serde_core v1.0.229
+   Compiling getrandom v0.4.3
+   Compiling num-traits v0.2.19
+   Compiling serde_json v1.0.156
+   Compiling getrandom v0.2.17
+   Compiling rustix v1.1.6
+   Compiling ring v0.17.14
+   Compiling digest v0.10.7
+   Compiling rand v0.10.4
+   Compiling sha2 v0.10.9
+   Compiling byteorder v1.5.1
+   Compiling zlib-rs v0.6.9
+   Compiling simd-adler32 v0.3.10
+   Compiling atoi v2.0.0
+   Compiling zopfli v0.8.4
+   Compiling md-5 v0.10.6
+   Compiling wasm-encoder v0.264.0
+   Compiling rustls-webpki v0.103.17
+   Compiling rustls v0.23.48
+   Compiling tempfile v3.27.0
+   Compiling memfd v0.6.6
+   Compiling serde v1.0.229
+   Compiling indexmap v2.14.2
+   Compiling hashbrown v0.16.1
+   Compiling uuid v1.29.3
+   Compiling smallvec v1.16.6
+   Compiling ipnet v2.12.3
+   Compiling parking_lot_core v0.9.12
+   Compiling icu_normalizer v2.4.0
+   Compiling parking_lot v0.12.5
+   Compiling cranelift-bitset v0.123.24
+   Compiling tokio v1.54.1
+   Compiling idna_adapter v1.2.2
+   Compiling idna v1.1.0
+   Compiling cranelift-entity v0.123.24
+   Compiling gimli v0.32.3
+   Compiling url v2.5.9
+   Compiling chrono v0.4.34
+   Compiling cranelift-bforest v0.123.24
+   Compiling pulley-interpreter v36.0.24
+   Compiling regalloc2 v0.12.2
+   Compiling futures-intrusive v0.5.0
+   Compiling hashlink v0.11.1
+   Compiling cluaiz-context v0.2.0 (/home/<user>/r140/src/context)
+   Compiling prefix-trie v0.10.2
+   Compiling serde_yaml v0.9.34+deprecated
+   Compiling object v0.37.3
+   Compiling ahash v0.8.16
+   Compiling wasmparser v0.236.1
+   Compiling hickory-proto v0.26.4
+   Compiling tokio-util v0.7.20
+   Compiling h2 v0.4.21
+   Compiling tokio-stream v0.1.19
+   Compiling tokio-rustls v0.26.6
+   Compiling sqlx-core v0.9.1
+   Compiling tower v0.5.3
+   Compiling tower-http v0.6.11
+   Compiling cranelift-codegen v0.123.24
+   Compiling cluaiz-core v0.2.0 (/home/<user>/r140/src/engine/core)
+   Compiling postcard v1.2.0
+   Compiling serde_urlencoded v0.7.1
+   Compiling hickory-net v0.26.4
+   Compiling hyper v1.13.0
+   Compiling wasmprinter v0.236.1
+   Compiling schemars v1.2.3
+   Compiling moka v0.12.16
+   Compiling hyper-util v0.1.21
+   Compiling wasmtime-environ v36.0.24
+   Compiling unicode-normalization-alignments v0.1.12
+   Compiling spm_precompiled v0.1.4
+   Compiling dary_heap v0.3.9
+   Compiling compact_str v0.9.1
+   Compiling serde_path_to_error v0.1.20
+   Compiling serde_bytes v0.11.19
+   Compiling monostate v0.1.18
+   Compiling cluaiz-cep v0.2.0 (/home/<user>/r140/src/cep)
+   Compiling tokenizers v0.22.2
+   Compiling bson v2.15.0
+   Compiling hyper-rustls v0.27.10
+   Compiling reqwest v0.12.28
+   Compiling hickory-resolver v0.26.4
+   Compiling cluaiz-hw v0.2.0 (/home/<user>/r140/src/engine/hardware)
+   Compiling sqlx-sqlite v0.9.1
+   Compiling sqlx-postgres v0.9.1
+   Compiling sqlx-mysql v0.9.1
+   Compiling safetensors v0.8.0
+   Compiling flate2 v1.1.11
+   Compiling quick-xml v0.38.4
+   Compiling serde_with v3.25.0
+   Compiling mongodb v3.10.2
+   Compiling sqlx v0.9.1
+   Compiling zip v9.9.0
+   Compiling object_store v0.12.5
+   Compiling cluaiz-models v0.2.0 (/home/<user>/r140/src/engine/models)
+   Compiling cluaiz-security v0.2.0 (/home/<user>/r140/src/security)
+   Compiling wast v264.0.0
+   Compiling cranelift-frontend v0.123.24
+   Compiling cranelift-native v0.123.24
+   Compiling wasmtime-internal-cranelift v36.0.24
+   Compiling wasmtime-internal-unwinder v36.0.24
+   Compiling wasmtime v36.0.24
+   Compiling wat v1.264.0
+   Compiling cluaiz-agents v0.2.0 (/home/<user>/r140/src/agents)
+    Finished `test` profile [unoptimized] target(s) in 1m 11s
+     Running tests/os_sandbox_real.rs (/home/<user>/r140/target/debug/build/cluaiz-agents/8ee6150821337ad6/out/os_sandbox_real-8ee6150821337ad6)
+
+running 2 tests
+
+thread 'real_confinement' (36753) panicked at agents/tests/os_sandbox_real.rs:15:5:
+assertion `left != right` failed: no OS sandbox backend on this machine
+  left: None
+ right: None
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test real_confinement ... FAILED
+
+thread 'git_hooks_are_read_only' (36752) panicked at agents/tests/os_sandbox_real.rs:15:5:
+assertion `left != right` failed: no OS sandbox backend on this machine
+  left: None
+ right: None
+test git_hooks_are_read_only ... FAILED
+
+failures:
+
+failures:
+    git_hooks_are_read_only
+    real_confinement
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+error: test failed, to rerun pass `-p cluaiz-agents --test os_sandbox_real`

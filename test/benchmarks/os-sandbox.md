@@ -222,3 +222,7 @@ Logs, raw results and scripts: [`test/cloud/runs/2026-11-20-run27-windows-os-san
 ## Run 139 (2026-12-14): Linux confinement and timeout
 
 In [Run 139](../cloud/runs/2026-12-14-run139-recheck-three-fixes/) the bubblewrap probe returned exit 1 while setting up the UID map. The real_confinement and git_hooks_are_read_only tests failed before they could establish policy enforcement. Repeat on a test host where the unchanged namespace probe succeeds. The separate process-group timeout test passed. That check runs in the host PID namespace and does not verify sandbox isolation. See results/bwrap_probe.txt, test_os_sandbox.log and test_timeout_child.log.
+
+## Run 140 (2026-12-14) - Linux isolation
+
+On the [CPU VM](release-and-platforms.md#run-140-cpu-build-and-context-reports), bubblewrap 0.9.0 failed to set up the UID map with Permission denied. Both real_confinement and git_hooks_are_read_only failed with no OS sandbox backend. See [machine.txt](../cloud/runs/2026-12-14-run140-automation-owner/results/machine.txt) and [sandbox.log](../cloud/runs/2026-12-14-run140-automation-owner/results/sandbox.log). Run cargo test -p cluaiz-agents --test os_sandbox_real -- --ignored --nocapture on a host where bwrap --ro-bind / / true succeeds.

@@ -116,3 +116,9 @@ See [Run 137 inventory](release-and-platforms.md#run-137-vm), results/p1_auto_di
 ## Run 139 (2026-12-14): step replay across a rename
 
 In [Run 139](../cloud/runs/2026-12-14-run139-recheck-three-fixes/) results/cpu_recheck.json both reruns succeeded with and without a mid-run project rename. The saved note counts before replay, after replay from wait_step and after replay from s1 were 1, 1, 2 without rename and 3, 3, 4 with rename. Resuming at the wait did not repeat the earlier note write. The enable and disable replies agreed with a subsequent read in both states. Use scripts/cpu_recheck.py with fresh run IDs. An older event that lost its step ID cannot establish this result.
+
+## Run 140 (2026-12-14) - Native automation ownership
+
+[Run 140](../cloud/runs/2026-12-14-run140-automation-owner/results/host.log) passed all four automation host tests on the CPU VM. The native phase of automation_files_and_settings_across_homes tried a valid row followed by a foreign row, then a local row with a foreign destination session. The existing definition and enabled setting survived both checks. Export rejected a conflicting session even with one membership. Multiple memberships still block ambiguous native copies. These checks cover validation within a record kind. An I/O error during writing can still leave a partial copy.
+
+Run cargo test -p cluaiz-automation-host with an isolated home. See [the machine and source setup](release-and-platforms.md#run-140-cpu-build-and-context-reports).

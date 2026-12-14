@@ -1,0 +1,8 @@
+source.tgz: OK
+owner.patch: OK
+error: patch failed: automation/README.md:49
+error: automation/README.md: patch does not apply
+error: patch failed: automation/host/src/record_copy.rs:45
+error: automation/host/src/record_copy.rs: patch does not apply
+error: patch failed: automation/host/src/test_store_primary.rs:387
+error: automation/host/src/test_store_primary.rs: patch does not apply

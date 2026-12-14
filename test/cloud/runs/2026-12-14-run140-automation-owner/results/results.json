@@ -1,0 +1,24 @@
+{
+  "source": "670a244d800e6b3aaa3f3a686fedbefda85681b4",
+  "patched_commit": "e922ad311e7bda40f4d038d8dc6dae4f6802b9a1",
+  "port": 8011,
+  "vm": "<vps>",
+  "gpu": "none",
+  "build_exit": 101,
+  "fallback_revision": "066fed9d2b6d6db466bc786a8e9ebe3db9f16bc5",
+  "offline_python_pass": 7,
+  "automation_host": {
+    "pass": 4,
+    "fail": 0
+  },
+  "runtime_cpu": {
+    "pass": 26,
+    "fail": 0
+  },
+  "os_sandbox": {
+    "pass": 0,
+    "fail": 2
+  },
+  "speech": "blocked",
+  "live_chat": "not run"
+}
