@@ -72,7 +72,7 @@ mod tests {
         let target = tempfile::tempdir()?;
         let bytes = b"bounded real package file";
         let manifest = serde_json::json!({"schema_version":1,"os":std::env::consts::OS,"arch":std::env::consts::ARCH,
-            "files":{"notice":{"path":"licenses/NOTICE","sha256":"","source":"test"}},"ocr":null,"pdf":null});
+            "files":{"notice":{"path":"licenses/NOTICE","sha256":"","source":"test"}},"video":null});
         // Digest is generated from the fixture, never trusted as a fixed test result.
         use sha2::{Digest, Sha256};
         let mut manifest = manifest;
