@@ -1,0 +1,24 @@
+Command terminated by signal 15
+	Command being timed: "/home/<user>/r89/cz/cluaiz -vv serve"
+	User time (seconds): 35.03
+	System time (seconds): 39.57
+	Percent of CPU this job got: 26%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 4:39.35
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 12602228
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 16379
+	Minor (reclaiming a frame) page faults: 1153190
+	Voluntary context switches: 222999
+	Involuntary context switches: 21978
+	Swaps: 0
+	File system inputs: 113304304
+	File system outputs: 712
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0

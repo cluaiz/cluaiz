@@ -1,0 +1,13 @@
+
+  ⚙️ [cluaiz] Initializing Kernel for 'Edge0-AI/Audio8_TTS'...
+  🔍 Scanning HuggingFace Hub for 'Edge0-AI/Audio8_TTS'...
+
+  ❌ [Cluaiz] Pull Error: 🔒 [Gated Model Authentication Required]
+Repository 'Edge0-AI/Audio8_TTS' is gated on Hugging Face.
+1. Accept license terms at: https://huggingface.co/Edge0-AI/Audio8_TTS
+2. Set your Hugging Face Token:
+   PowerShell:   $env:HF_TOKEN="hf_your_token"
+   Windows CMD:  set HF_TOKEN=hf_your_token
+   Linux / Mac:  export HF_TOKEN="hf_your_token"
+3. Run the command again.
+

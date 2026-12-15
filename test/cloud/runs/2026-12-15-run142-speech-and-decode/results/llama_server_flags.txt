@@ -1,0 +1,1 @@
+-m /home/<user>/ch/models/chat/qwen3-30b-a3b-instruct-2507-gguf-Q4_K_M/Qwen3-30B-A3B-Instruct-2507-Q4_K_M.gguf -ngl -1 --n-cpu-moe 48 --moe-cache-mib 4545 --moe-cache-cpu-share 0.8 -c 16384 -b 512 -ub 512 -t 4 -tb 4 -fa auto -np 1 --host 127.0.0.1 --port 8011

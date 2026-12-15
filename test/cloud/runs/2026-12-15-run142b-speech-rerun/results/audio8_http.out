@@ -1,0 +1,20 @@
+{
+  "model": "audio8-tts-preview-0.6b-onnx-int4",
+  "attempts": [
+    {
+      "voice": "default",
+      "http_code": 200,
+      "content_type": "application/json",
+      "raw_bytes": 453529,
+      "json_status": "success",
+      "returned_model": "audio8-tts-preview-0.6b-onnx-int4",
+      "wav": {
+        "bytes": 340012,
+        "duration_s_wave": 3.8545,
+        "duration_s_soxi": "3.854512",
+        "soxi_full": "Input File     : '/home/<user>/r142b/results/audio8.wav'\nChannels       : 1\nSample Rate    : 44100\nPrecision      : 16-bit\nDuration       : 00:00:03.85 = 169984 samples = 289.088 CDDA sectors\nFile Size      : 340k\nBit Rate       : 706k\nSample Encoding: 16-bit Signed Integer PCM"
+      }
+    }
+  ],
+  "status": "PASS"
+}

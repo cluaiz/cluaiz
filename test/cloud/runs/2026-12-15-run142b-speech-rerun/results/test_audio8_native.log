@@ -1,0 +1,17 @@
+   Compiling ort-sys v2.0.0-rc.15
+   Compiling ort v2.0.0-rc.15
+   Compiling onnx-engine v0.2.0 (/home/<user>/r142b/src/engine/onnx)
+    Finished `release` profile [optimized] target(s) in 1m 57s
+     Running unittests src/lib.rs (/home/<user>/cluaiz/target/release/build/onnx-engine/bc325a355fd80ada/out/onnx_engine-bc325a355fd80ada)
+
+running 1 test
+Audio8 chunk 0 at 2.094s
+Audio8 chunk 1 at 4.892s
+Audio8 chunk 2 at 8.568s
+Audio8 chunk 3 at 12.002s
+Audio8 complete: 4 chunks, 83968 samples, 44100 Hz, 12.005s elapsed
+Audio8 cancellation then speed1.5 recovery passed
+test audio::tts::families::audio8::tests::test_native_audio8_pcm_chunks_recovery_and_cancellation ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 72 filtered out; finished in 34.09s
+

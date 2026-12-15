@@ -1,0 +1,70 @@
+/home/<user>/r142/home_speech/models/tts:
+total 4
+drwxrwxr-x 3 <user> <user> 4096 Dec 15 10:06 kokoro-82m-v1.0-onnx-UINT8
+
+/home/<user>/r142/home_speech/models/tts/kokoro-82m-v1.0-onnx-UINT8:
+total 173328
+-rw-rw-r-- 1 <user> <user>        44 Dec 15 10:06 config.json
+-rw-rw-r-- 1 <user> <user>       926 Dec 15 10:06 model_manifest.json
+-rw-rw-r-- 1 <user> <user> 177464632 Dec 15 10:06 model_uint8.onnx
+-rw-rw-r-- 1 <user> <user>      3497 Dec 15 10:06 tokenizer.json
+-rw-rw-r-- 1 <user> <user>       113 Dec 15 10:06 tokenizer_config.json
+drwxrwxr-x 2 <user> <user>      4096 Dec 15 10:06 voices
+
+/home/<user>/r142/home_speech/models/tts/kokoro-82m-v1.0-onnx-UINT8/voices:
+total 28160
+-rw-rw-r-- 1 <user> <user> 524288 Dec 15 10:06 af.bin
+-rw-rw-r-- 1 <user> <user> 522240 Dec 15 10:06 af_alloy.bin
+-rw-rw-r-- 1 <user> <user> 522240 Dec 15 10:06 af_aoede.bin
+-rw-rw-r-- 1 <user> <user> 522240 Dec 15 10:06 af_bella.bin
+-rw-rw-r-- 1 <user> <user> 522240 Dec 15 10:06 af_heart.bin
+-rw-rw-r-- 1 <user> <user> 522240 Dec 15 10:06 af_jessica.bin
+-rw-rw-r-- 1 <user> <user> 522240 Dec 15 10:06 af_kore.bin
+-rw-rw-r-- 1 <user> <user> 522240 Dec 15 10:06 af_nicole.bin
+-rw-rw-r-- 1 <user> <user> 522240 Dec 15 10:06 af_nova.bin
+-rw-rw-r-- 1 <user> <user> 522240 Dec 15 10:06 af_river.bin
+-rw-rw-r-- 1 <user> <user> 522240 Dec 15 10:06 af_sarah.bin
+-rw-rw-r-- 1 <user> <user> 522240 Dec 15 10:06 af_sky.bin
+-rw-rw-r-- 1 <user> <user> 522240 Dec 15 10:06 am_adam.bin
+-rw-rw-r-- 1 <user> <user> 522240 Dec 15 10:06 am_echo.bin
+-rw-rw-r-- 1 <user> <user> 522240 Dec 15 10:06 am_eric.bin
+-rw-rw-r-- 1 <user> <user> 522240 Dec 15 10:06 am_fenrir.bin
+-rw-rw-r-- 1 <user> <user> 522240 Dec 15 10:06 am_liam.bin
+-rw-rw-r-- 1 <user> <user> 522240 Dec 15 10:06 am_michael.bin
+-rw-rw-r-- 1 <user> <user> 522240 Dec 15 10:06 am_onyx.bin
+-rw-rw-r-- 1 <user> <user> 522240 Dec 15 10:06 am_puck.bin
+-rw-rw-r-- 1 <user> <user> 522240 Dec 15 10:06 am_santa.bin
+-rw-rw-r-- 1 <user> <user> 522240 Dec 15 10:06 bf_alice.bin
+-rw-rw-r-- 1 <user> <user> 522240 Dec 15 10:06 bf_emma.bin
+-rw-rw-r-- 1 <user> <user> 522240 Dec 15 10:06 bf_isabella.bin
+-rw-rw-r-- 1 <user> <user> 522240 Dec 15 10:06 bf_lily.bin
+-rw-rw-r-- 1 <user> <user> 522240 Dec 15 10:06 bm_daniel.bin
+-rw-rw-r-- 1 <user> <user> 522240 Dec 15 10:06 bm_fable.bin
+-rw-rw-r-- 1 <user> <user> 522240 Dec 15 10:06 bm_george.bin
+-rw-rw-r-- 1 <user> <user> 522240 Dec 15 10:06 bm_lewis.bin
+-rw-rw-r-- 1 <user> <user> 522240 Dec 15 10:06 ef_dora.bin
+-rw-rw-r-- 1 <user> <user> 522240 Dec 15 10:06 em_alex.bin
+-rw-rw-r-- 1 <user> <user> 522240 Dec 15 10:06 em_santa.bin
+-rw-rw-r-- 1 <user> <user> 522240 Dec 15 10:06 ff_siwis.bin
+-rw-rw-r-- 1 <user> <user> 522240 Dec 15 10:06 hf_alpha.bin
+-rw-rw-r-- 1 <user> <user> 522240 Dec 15 10:06 hf_beta.bin
+-rw-rw-r-- 1 <user> <user> 522240 Dec 15 10:06 hm_omega.bin
+-rw-rw-r-- 1 <user> <user> 522240 Dec 15 10:06 hm_psi.bin
+-rw-rw-r-- 1 <user> <user> 522240 Dec 15 10:06 if_sara.bin
+-rw-rw-r-- 1 <user> <user> 522240 Dec 15 10:06 im_nicola.bin
+-rw-rw-r-- 1 <user> <user> 522240 Dec 15 10:06 jf_alpha.bin
+-rw-rw-r-- 1 <user> <user> 522240 Dec 15 10:06 jf_gongitsune.bin
+-rw-rw-r-- 1 <user> <user> 522240 Dec 15 10:06 jf_nezumi.bin
+-rw-rw-r-- 1 <user> <user> 522240 Dec 15 10:06 jf_tebukuro.bin
+-rw-rw-r-- 1 <user> <user> 522240 Dec 15 10:06 jm_kumo.bin
+-rw-rw-r-- 1 <user> <user> 522240 Dec 15 10:06 pf_dora.bin
+-rw-rw-r-- 1 <user> <user> 522240 Dec 15 10:06 pm_alex.bin
+-rw-rw-r-- 1 <user> <user> 522240 Dec 15 10:06 pm_santa.bin
+-rw-rw-r-- 1 <user> <user> 522240 Dec 15 10:06 zf_xiaobei.bin
+-rw-rw-r-- 1 <user> <user> 522240 Dec 15 10:06 zf_xiaoni.bin
+-rw-rw-r-- 1 <user> <user> 522240 Dec 15 10:06 zf_xiaoxiao.bin
+-rw-rw-r-- 1 <user> <user> 522240 Dec 15 10:06 zf_xiaoyi.bin
+-rw-rw-r-- 1 <user> <user> 522240 Dec 15 10:06 zm_yunjian.bin
+-rw-rw-r-- 1 <user> <user> 522240 Dec 15 10:06 zm_yunxi.bin
+-rw-rw-r-- 1 <user> <user> 522240 Dec 15 10:06 zm_yunxia.bin
+-rw-rw-r-- 1 <user> <user> 522240 Dec 15 10:06 zm_yunyang.bin

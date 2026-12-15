@@ -1,0 +1,17 @@
+   Compiling cluaiz-context v0.2.0 (/home/<user>/r142b/src/context)
+   Compiling ort-sys v2.0.0-rc.15
+   Compiling ort v2.0.0-rc.15
+   Compiling cluaiz-core v0.2.0 (/home/<user>/r142b/src/engine/core)
+   Compiling cluaiz-hw v0.2.0 (/home/<user>/r142b/src/engine/hardware)
+   Compiling cluaiz-media v0.2.0 (/home/<user>/r142b/src/engine/media)
+   Compiling onnx-engine v0.2.0 (/home/<user>/r142b/src/engine/onnx)
+    Finished `release` profile [optimized] target(s) in 2m 31s
+     Running tests/media_integration.rs (/home/<user>/cluaiz/target/release/build/onnx-engine/96272cfeb932d0d1/out/media_integration-96272cfeb932d0d1)
+
+running 1 test
+REAL TTS WAV: package=kokoro-82m-v1.0-onnx-UINT8; samples=57000; sample_rate=24000; channels=1; output=/home/<user>/r142b/results/tts_test_out/tts-0.wav
+REAL TTS WAV: package=audio8-tts-preview-0.6b-onnx-int4; samples=88064; sample_rate=44100; channels=1; output=/home/<user>/r142b/results/tts_test_out/tts-1.wav
+test real_installed_tts_packages_produce_nonempty_waveforms ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 23.85s
+

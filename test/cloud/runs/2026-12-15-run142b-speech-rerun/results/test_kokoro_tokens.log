@@ -1,0 +1,12 @@
+   Compiling ort-sys v2.0.0-rc.15
+   Compiling ort v2.0.0-rc.15
+   Compiling onnx-engine v0.2.0 (/home/<user>/r142b/src/engine/onnx)
+    Finished `release` profile [optimized] target(s) in 1m 55s
+     Running unittests src/lib.rs (/home/<user>/cluaiz/target/release/build/onnx-engine/bc325a355fd80ada/out/onnx_engine-bc325a355fd80ada)
+
+running 1 test
+unchunked_tokens=901 chunk_count=15 chunk_tokens=[64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 19]
+test audio::tts::tts_router::tests::test_long_sentence_model_token_counts ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 72 filtered out; finished in 0.00s
+

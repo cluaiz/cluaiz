@@ -1,0 +1,22 @@
+Cloning into '/home/<user>/r142/src'...
+Submodule 'engine/llama/llama.cpp' (https://github.com/cluaiz/llama.cpp.git) registered for path 'engine/llama/llama.cpp'
+Cloning into '/home/<user>/r142/src/engine/llama/llama.cpp'...
+Submodule path 'engine/llama/llama.cpp': checked out '066fed9d2b6d6db466bc786a8e9ebe3db9f16bc5'
+Note: switching to '61929a2b'.
+
+You are in 'detached HEAD' state. You can look around, make experimental
+changes and commit them, and you can discard any commits you make in this
+state without impacting any branches by switching back to a branch.
+
+If you want to create a new branch to retain commits you create, you may
+do so (now or later) by using -c with the switch command. Example:
+
+  git switch -c <new-branch-name>
+
+Or undo this operation with:
+
+  git switch -
+
+Turn off this advice by setting config variable advice.detachedHead to false
+
+HEAD is now at 61929a2b docs(runs): point commit references at the cleaned-up commit ids

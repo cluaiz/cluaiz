@@ -1,0 +1,3 @@
+HEAD=04c41fdf50199eb558b3fe49e1cdb79e793e4280
+SUBMODULE_LLAMA_CPP=066fed9d2b6d6db466bc786a8e9ebe3db9f16bc5
+ 066fed9d2b6d6db466bc786a8e9ebe3db9f16bc5 engine/llama/llama.cpp (b11454-1566-g066fed9d2)

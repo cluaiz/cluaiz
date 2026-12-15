@@ -1,0 +1,21 @@
+   Compiling ort-sys v2.0.0-rc.15
+   Compiling ort v2.0.0-rc.15
+   Compiling onnx-engine v0.2.0 (/home/<user>/r142/src/engine/onnx)
+    Finished `release` profile [optimized] target(s) in 1m 36s
+     Running unittests src/lib.rs (target/release/build/onnx-engine/3c08edfd4784a168/out/onnx_engine-3c08edfd4784a168)
+
+running 1 test
+
+thread 'audio::tts::tts_router::tests::test_long_sentence_model_token_counts' (60920) panicked at engine/onnx/src/audio/tts/tts_router.rs:618:79:
+called `Option::unwrap()` on a `None` value
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test audio::tts::tts_router::tests::test_long_sentence_model_token_counts ... FAILED
+
+failures:
+
+failures:
+    audio::tts::tts_router::tests::test_long_sentence_model_token_counts
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 72 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p onnx-engine --lib`

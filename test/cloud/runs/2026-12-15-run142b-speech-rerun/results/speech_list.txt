@@ -1,0 +1,3 @@
+ID                                   CATEGORY    FORMAT        SIZE
+audio8-tts-preview-0.6b-onnx-int4    tts         onnx       0.00 GB
+kokoro-82m-v1.0-onnx-UINT8           tts         onnx       0.18 GB

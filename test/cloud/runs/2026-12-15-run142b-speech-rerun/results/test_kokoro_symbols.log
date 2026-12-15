@@ -1,0 +1,41 @@
+   Compiling ort-sys v2.0.0-rc.15
+   Compiling ort v2.0.0-rc.15
+   Compiling onnx-engine v0.2.0 (/home/<user>/r142b/src/engine/onnx)
+    Finished `release` profile [optimized] target(s) in 1m 56s
+     Running unittests src/lib.rs (/home/<user>/cluaiz/target/release/build/onnx-engine/bc325a355fd80ada/out/onnx_engine-bc325a355fd80ada)
+
+running 1 test
+source_chars=5 phoneme_chars=6 model_tokens=8 missing_symbols=0
+source_chars=5 phoneme_chars=6 model_tokens=8 missing_symbols=0
+source_chars=5 phoneme_chars=5 model_tokens=7 missing_symbols=0
+source_chars=6 phoneme_chars=4 model_tokens=6 missing_symbols=0
+source_chars=2 phoneme_chars=4 model_tokens=6 missing_symbols=0
+source_chars=2 phoneme_chars=4 model_tokens=6 missing_symbols=0
+source_chars=2 phoneme_chars=4 model_tokens=6 missing_symbols=0
+source_chars=2 phoneme_chars=4 model_tokens=6 missing_symbols=0
+source_chars=2 phoneme_chars=5 model_tokens=7 missing_symbols=0
+source_chars=2 phoneme_chars=5 model_tokens=7 missing_symbols=0
+source_chars=3 phoneme_chars=5 model_tokens=7 missing_symbols=0
+source_chars=3 phoneme_chars=5 model_tokens=7 missing_symbols=0
+source_chars=3 phoneme_chars=4 model_tokens=6 missing_symbols=0
+source_chars=7 phoneme_chars=10 model_tokens=12 missing_symbols=0
+source_chars=4 phoneme_chars=3 model_tokens=5 missing_symbols=0
+source_chars=3 phoneme_chars=4 model_tokens=6 missing_symbols=0
+source_chars=2 phoneme_chars=3 model_tokens=5 missing_symbols=0
+source_chars=3 phoneme_chars=4 model_tokens=6 missing_symbols=0
+source_chars=3 phoneme_chars=4 model_tokens=6 missing_symbols=0
+source_chars=5 phoneme_chars=7 model_tokens=9 missing_symbols=0
+source_chars=4 phoneme_chars=6 model_tokens=8 missing_symbols=0
+source_chars=1 phoneme_chars=3 model_tokens=5 missing_symbols=0
+source_chars=3 phoneme_chars=5 model_tokens=7 missing_symbols=0
+source_chars=2 phoneme_chars=3 model_tokens=5 missing_symbols=0
+source_chars=2 phoneme_chars=3 model_tokens=5 missing_symbols=0
+source_chars=4 phoneme_chars=6 model_tokens=8 missing_symbols=0
+source_chars=3 phoneme_chars=5 model_tokens=7 missing_symbols=0
+source_chars=4 phoneme_chars=7 model_tokens=9 missing_symbols=0
+source_chars=2 phoneme_chars=3 model_tokens=5 missing_symbols=0
+source_chars=1 phoneme_chars=2 model_tokens=4 missing_symbols=0
+test audio::tts::rules_g2p::tests::actual_pronunciations_fit_installed_model_symbols ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 72 filtered out; finished in 0.01s
+

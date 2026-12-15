@@ -1,0 +1,42 @@
+{
+  "kokoro": {
+    "name": "kokoro",
+    "model": "kokoro-82m-v1.0-onnx-UINT8",
+    "attempts": [
+      {
+        "voice": "default",
+        "http_code": 200,
+        "content_type": "application/json",
+        "raw_bytes": 290658,
+        "json_status": "success",
+        "wav": {
+          "bytes": 217864,
+          "duration_s_wave": 4.5379,
+          "duration_s_soxi": "4.537917",
+          "soxi_full": "Input File     : '/home/<user>/r142/results/kokoro.wav'\nChannels       : 1\nSample Rate    : 24000\nPrecision      : 16-bit\nDuration       : 00:00:04.54 = 108910 samples ~ 340.344 CDDA sectors\nFile Size      : 218k\nBit Rate       : 384k\nSample Encoding: 16-bit Signed Integer PCM"
+        }
+      }
+    ],
+    "status": "PASS"
+  },
+  "audio8": {
+    "name": "audio8",
+    "model": "",
+    "attempts": [
+      {
+        "voice": "default",
+        "http_code": 200,
+        "content_type": "application/json",
+        "raw_bytes": 290658,
+        "json_status": "success",
+        "wav": {
+          "bytes": 217864,
+          "duration_s_wave": 4.5379,
+          "duration_s_soxi": "4.537917",
+          "soxi_full": "Input File     : '/home/<user>/r142/results/audio8.wav'\nChannels       : 1\nSample Rate    : 24000\nPrecision      : 16-bit\nDuration       : 00:00:04.54 = 108910 samples ~ 340.344 CDDA sectors\nFile Size      : 218k\nBit Rate       : 384k\nSample Encoding: 16-bit Signed Integer PCM"
+        }
+      }
+    ],
+    "status": "PASS"
+  }
+}

@@ -1,0 +1,19 @@
+   Compiling ort-sys v2.0.0-rc.15
+   Compiling ort v2.0.0-rc.15
+   Compiling onnx-engine v0.2.0 (/home/<user>/r142/src/engine/onnx)
+    Finished `release` profile [optimized] target(s) in 2m 13s
+     Running tests/media_integration.rs (target/release/build/onnx-engine/0746eca8e5c2c342/out/media_integration-0746eca8e5c2c342)
+
+running 1 test
+REAL TTS FAILURE: package=kokoro-82m-v1.0-onnx-UINT8; error=Sovereign Cascade failed across all 4 tiers: Load model from /home/<user>/r142/home_speech/models/tts/kokoro-82m-v1.0-onnx-UINT8/config.json failed:Protobuf parsing failed.
+Error: TTS packages failing: kokoro-82m-v1.0-onnx-UINT8
+test real_installed_tts_packages_produce_nonempty_waveforms ... FAILED
+
+failures:
+
+failures:
+    real_installed_tts_packages_produce_nonempty_waveforms
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.06s
+
+error: test failed, to rerun pass `-p onnx-engine --test media_integration`

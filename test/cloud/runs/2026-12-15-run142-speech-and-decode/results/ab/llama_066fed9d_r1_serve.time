@@ -1,0 +1,23 @@
+	Command being timed: "/home/<user>/r142/llama_066fed9d/build/bin/llama-server -m /home/<user>/ch/models/chat/qwen3-30b-a3b-instruct-2507-gguf-Q4_K_M/Qwen3-30B-A3B-Instruct-2507-Q4_K_M.gguf -ngl -1 --n-cpu-moe 48 --moe-cache-mib 4545 --moe-cache-cpu-share 0.8 -c 16384 -b 512 -ub 512 -t 4 -tb 4 -fa auto -np 1 --host 127.0.0.1 --port 8011"
+	User time (seconds): 30.80
+	System time (seconds): 28.72
+	Percent of CPU this job got: 19%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 5:10.98
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 12637448
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 557048
+	Minor (reclaiming a frame) page faults: 686785
+	Voluntary context switches: 681591
+	Involuntary context switches: 14646
+	Swaps: 0
+	File system inputs: 67577552
+	File system outputs: 40
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0

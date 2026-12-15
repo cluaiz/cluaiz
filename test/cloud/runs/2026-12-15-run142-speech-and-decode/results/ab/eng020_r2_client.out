@@ -1,0 +1,1 @@
+{"mode": "engine", "prompt": "long", "wall_s": 274.943, "timings": {}, "usage": {"completion_tokens": 128, "completion_tokens_details": {"reasoning_tokens": 0}, "model_load_ms": 200654, "prompt_tokens": 792, "time_to_first_token_ms": 67591, "tokens_per_second": 19.18, "total_time_ms": 74263, "total_tokens": 920}, "content_len": 668}

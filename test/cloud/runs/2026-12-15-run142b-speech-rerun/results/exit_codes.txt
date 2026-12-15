@@ -1,0 +1,8 @@
+EXIT_build=0
+EXIT_pull_kokoro=0
+EXIT_pull_audio8=0
+EXIT_audio8_http=0
+EXIT_test_tts_waveforms=0
+EXIT_test_audio8_native=0
+EXIT_test_kokoro_symbols=0
+EXIT_test_kokoro_tokens=0

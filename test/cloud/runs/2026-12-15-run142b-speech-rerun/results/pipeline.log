@@ -1,0 +1,15 @@
+== 1. CLONE 04c41fdf ==
+HEAD=04c41fdf50199eb558b3fe49e1cdb79e793e4280
+SUBMODULE_LLAMA_CPP=066fed9d2b6d6db466bc786a8e9ebe3db9f16bc5
+ 066fed9d2b6d6db466bc786a8e9ebe3db9f16bc5 engine/llama/llama.cpp (b11454-1566-g066fed9d2)
+== 2. CPU RELEASE BUILD ==
+BUILD_EXIT=0
+== 3. PULL SPEECH MODELS ==
+KOKORO_DIR=/home/<user>/r142b/home_speech/models/tts/kokoro-82m-v1.0-onnx-UINT8
+KOKORO_ONNX=/home/<user>/r142b/home_speech/models/tts/kokoro-82m-v1.0-onnx-UINT8/model_uint8.onnx
+AUDIO8_DIR=/home/<user>/r142b/home_speech/models/tts/audio8-tts-preview-0.6b-onnx-int4
+AUDIO8_ONNX=/home/<user>/r142b/home_speech/models/tts/audio8-tts-preview-0.6b-onnx-int4/slow_ar_int4.onnx
+AUDIO8_ID=audio8-tts-preview-0.6b-onnx-int4
+== 4. HTTP AUDIO8 TEST ==
+== 5. ENGINE ONNX TESTS ==
+RUN142B_COMPLETE

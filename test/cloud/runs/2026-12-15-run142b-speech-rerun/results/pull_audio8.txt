@@ -1,0 +1,37 @@
+
+  ⚙️ [cluaiz] Initializing Kernel for 'Edge0/Audio8-TTS-Preview-0.6B-ONNX-INT4'...
+  🔍 Scanning HuggingFace Hub for 'Edge0/Audio8-TTS-Preview-0.6B-ONNX-INT4'...
+  📡 Fetching precise metadata...
+
+  📋 Model Metadata Summary:
+    ├─ 🆔 ID: audio8-tts-preview-0.6b-onnx-int4
+    ├─ 📦 Format: ONNX
+    ├─ 🏷️  Precision / Quant Tag: INT4
+    ├─ 🧠 Architecture: Unknown
+    ├─ 📁 Category: tts
+    ├─ 💾 Total Download Size: 0.60 GB
+    └─ 📁 Files to Download (8 files):
+       ├─ ⚖️  codec_decoder_fp16.onnx
+       ├─ 📦 codec_decoder_fp16.onnx.data
+       ├─ ⚖️  fast_ar_int4.onnx
+       ├─ 📦 fast_ar_int4.onnx.data
+       ├─ 📄 runtime_manifest.json
+       ├─ ⚖️  slow_ar_int4.onnx
+       ├─ 📦 slow_ar_int4.onnx.data
+       └─ 📄 tokenizer/tokenizer.json
+   ├─ [1/8] Downloading codec_decoder_fp16.onnx
+   ├─ [2/8] Downloading codec_decoder_fp16.onnx.data
+   ├─ [3/8] Downloading fast_ar_int4.onnx
+   ├─ [4/8] Downloading fast_ar_int4.onnx.data
+   ├─ [5/8] Downloading runtime_manifest.json
+   ├─ [6/8] Downloading slow_ar_int4.onnx
+   ├─ [7/8] Downloading slow_ar_int4.onnx.data
+   ├─ [8/8] Downloading tokenizer/tokenizer.json
+
+  ✅ Model downloaded and registered successfully!
+  ┌─────────────────────────────────────────────────────────────┐
+  │ 🆔 Registered ID:  audio8-tts-preview-0.6b-onnx-int4
+  │ 📁 Vault Path:     /home/<user>/r142b/home_speech/models/tts/audio8-tts-preview-0.6b-onnx-int4
+  │ 🚀 Run Command:   cluaiz run audio8-tts-preview-0.6b-onnx-int4
+  └─────────────────────────────────────────────────────────────┘
+

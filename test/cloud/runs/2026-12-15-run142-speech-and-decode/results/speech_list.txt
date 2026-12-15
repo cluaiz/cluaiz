@@ -1,0 +1,2 @@
+ID                            CATEGORY    FORMAT        SIZE
+kokoro-82m-v1.0-onnx-UINT8    tts         onnx       0.18 GB
