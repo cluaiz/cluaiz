@@ -512,7 +512,8 @@ Logs, raw results and scripts: [`test/cloud/runs/2026-11-25-run76-vision-order-t
 
 - Image requests: after `load_tool`, media steps do not get the loaded function (`ToolTurns::continuation` adds
   `loaded_functions` only on the text path), so the model called `load_tool` again until the repeat limit (3 / 3 in
-  both media cases).
+  both media cases). Fixed later in `46b2ff1e` (2026-11-26); test
+  `media_step_after_load_tool_lists_the_loaded_functions` in `api/src/handlers/chat/preflight/mod.rs`.
 - A first version of the tool_choice none fix returned empty `content` with the call in `reasoning_content`
   (`separate_reasoning` takes a leading `<tag>...</tag>` as thinking); the committed version keeps it as content.
 
