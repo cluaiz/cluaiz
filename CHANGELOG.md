@@ -2,6 +2,42 @@
 
 Every Cluaiz Engine release, newest first. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.0] - 2026-12-15
+
+First beta, 237 commits. [Release page](https://github.com/cluaiz/cluaiz/releases/tag/v0.3.0) · [Release notes](https://github.com/cluaiz/cluaiz/blob/v0.3.0/.github/release-notes.md) · [All commits](https://github.com/cluaiz/cluaiz/compare/v0.2.0...v0.3.0)
+
+Commits: [`8d9fc6bf`](https://github.com/cluaiz/cluaiz/commit/8d9fc6bf) (2026-12-01) to [`25084b9a`](https://github.com/cluaiz/cluaiz/commit/25084b9a) (2026-12-15)
+
+### New
+- **Database stores:** sessions, notes, agents, projects, prompts and automations can live in SQLite, Postgres, MySQL, MongoDB or a plugin store; files on disk stay the default.
+- **Copy and switch stores:** `storage.copy` moves every record between stores, `storage.switch_primary` changes where new data goes, and replicas with an outbox keep writes safe while a database is down.
+- **Users and organisations:** profiles, roles (owner, admin, member, viewer), sharing, per-organisation settings, OpenID Connect sign-in, and `system.backup` with `cluaiz restore`.
+- **Projects and agents:** chats, agents, automations and facts grouped per project; agents with their own conversation inside a session, and the `agent_run` tool to hand a task to one.
+- **Many users on one model:** `serving.slots` gives each request its own KV sequence and one shared decoding step; a full queue answers HTTP 429 with `Retry-After`.
+- **API keys:** each key is its own user with a name, expiry, request windows and allowed method groups; `tokens.show`, `tokens.rotate`, access log and alerts.
+- **Embeddings and activity:** vectors kept in the session log of every store and searched with `embeddings.*`; per-day activity and `usage.get`.
+
+### Updated
+- **Sessions:** chats are sessions on disk and in CEP (`memory.*` methods are now `sessions.*`), and session ids are made by the Engine.
+- **Automations:** flows are automations that live in projects, runs are sessions, and `flows.*` is now `automations.*`.
+- **CEP:** one verb per meaning (`models.delete`, `providers.delete`, `tools.uninstall`); method version 1 is frozen from this beta.
+- **Settings:** lowercase values only, one name per setting, and a flat `gguf` section.
+- **Long chats:** history appends instead of rewriting, so long sessions stay fast.
+- **Cloud providers:** prompt caching marks for Claude and cached prompt tokens in usage.
+- **Models:** Qwen4 models load, and Qwen3.5 tool calls parse.
+
+### Removed
+- `chat.import_app`, and the readers of the older storage layout (old chat folders, `kv_cache`, `registry.yaml`).
+
+### Fixed
+- **Model switching:** a switch waits for running turns and never unloads a model in use; a chat after `models.load` does not load the model again.
+- **Tool calls:** `parallel_tool_calls` returns every call, and answer limits carry across tool steps and retries.
+- **Storage:** note ids, activity and queued messages are kept once through copies, outages and a full disk; two Engines on one database keep every event once.
+- **Security:** a wrong or revoked key is refused even with authentication off, and removing the last key keeps authentication on.
+- **Timeouts:** a command timeout also ends the processes it started on Linux.
+- **Pull:** only a gated Hugging Face repository asks for a license and token; a missing name says so, and a speech package in a layout the Engine does not run is refused before any download.
+- **Stability:** the model registry is never read half-written, live VRAM readings no longer leak file handles, and user messages over 8 KB stay in history.
+
 ## [0.2.0] - 2026-11-30
 
 First alpha, 310 commits. [Release page](https://github.com/cluaiz/cluaiz/releases/tag/v0.2.0) · [Release notes](https://github.com/cluaiz/cluaiz/blob/v0.2.0/.github/release-notes.md) · [All commits](https://github.com/cluaiz/cluaiz/compare/v0.1.0...v0.2.0)
