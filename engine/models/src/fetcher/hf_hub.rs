@@ -226,9 +226,11 @@ impl HuggingFaceHub {
                 if status == reqwest::StatusCode::UNAUTHORIZED
                     || status == reqwest::StatusCode::FORBIDDEN
                 {
-                    return Err(format!(
-                        "🔒 [Gated Model Authentication Required]\nRepository '{}' is gated on Hugging Face.\n1. Accept license terms at: https://huggingface.co/{}\n2. Set your Hugging Face Token:\n   PowerShell:   $env:HF_TOKEN=\"hf_your_token\"\n   Windows CMD:  set HF_TOKEN=hf_your_token\n   Linux / Mac:  export HF_TOKEN=\"hf_your_token\"\n3. Run the command again.",
-                        repo_id, repo_id
+                    return Err(super::hf_access::refused_message(
+                        repo_id,
+                        status.as_u16(),
+                        super::hf_access::error_code(response.headers()),
+                        token_opt.is_some(),
                     ));
                 }
                 return Err(format!(

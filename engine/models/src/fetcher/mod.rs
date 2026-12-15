@@ -2,6 +2,7 @@ pub mod asset_bundler;
 pub mod auto_heal;
 pub mod client;
 pub mod downloader;
+pub mod hf_access;
 pub mod hf_hub;
 pub mod package_bundler;
 pub mod resolve;

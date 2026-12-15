@@ -53,12 +53,16 @@ async fn reconcile(
     variants: &mut Vec<HfVariant>,
     selection: Option<&[String]>,
 ) -> Result<(), String> {
+    let mut seen = BTreeSet::new();
+    let mut accepted = BTreeSet::new();
+    let mut bundles = BTreeSet::new();
     for contract in AssetContract::builtins().map_err(|e| e.to_string())? {
         for item in items.iter().filter(|item| {
             item.r#type.as_deref() == Some("file")
                 && Path::new(&item.path).file_name()
                     == Some(std::ffi::OsStr::new(&contract.manifest))
         }) {
+            seen.insert(item.path.clone());
             let (value, revision) =
                 read_manifest(repo, &item.path, contract.max_manifest_bytes).await?;
             let Some(package) = contract
@@ -67,6 +71,7 @@ async fn reconcile(
             else {
                 continue;
             };
+            accepted.insert(item.path.clone());
             let root = Path::new(&item.path)
                 .parent()
                 .unwrap_or_else(|| Path::new(""));
@@ -81,8 +86,46 @@ async fn reconcile(
             // commit so a concurrent upstream update cannot mix manifest and weights.
             let snapshot = HuggingFaceHub::list_raw_tree_at(repo, &revision).await?;
             let bundle = manifest_variant(&item.path, &package, &snapshot, Some(revision))?;
+            bundles.insert(bundle.primary_file.clone());
             replace_stages(variants, &item.path, &package, bundle);
         }
+    }
+    if selection.is_some() {
+        // A free file pick (`--all`) downloads exactly what the user chose.
+        return Ok(());
+    }
+    drop_unsupported_packages(variants, seen.difference(&accepted), &bundles)
+}
+
+/// A package manifest that no contract accepts describes graphs that only run together
+/// (Edge0/audio8-TTS-0.1B-ONNX-INT8 has a slow, a fast and a codec graph). Offering each
+/// graph on its own installed one piece that failed only at load, so its graphs are left out.
+/// Bundles of accepted manifests stay, even below an unaccepted manifest's folder.
+fn drop_unsupported_packages<'a>(
+    variants: &mut Vec<HfVariant>,
+    manifests: impl Iterator<Item = &'a String>,
+    bundles: &BTreeSet<String>,
+) -> Result<(), String> {
+    let mut refused = Vec::new();
+    for manifest in manifests {
+        let root = Path::new(manifest)
+            .parent()
+            .unwrap_or_else(|| Path::new(""));
+        let before = variants.len();
+        variants.retain(|variant| {
+            variant.format_type != "onnx"
+                || bundles.contains(&variant.primary_file)
+                || !Path::new(&variant.primary_file).starts_with(root)
+        });
+        if variants.len() != before {
+            refused.push(manifest.as_str());
+        }
+    }
+    if variants.is_empty() && !refused.is_empty() {
+        return Err(format!(
+            "This repository's package manifest ({}) describes a model layout Cluaiz does not run yet; its graphs work only together, so none is downloaded on its own.",
+            refused.join(", ")
+        ));
     }
     Ok(())
 }

@@ -141,10 +141,15 @@ impl FileDownloader {
         }
         if !status.is_success() {
             return Err(if status == StatusCode::UNAUTHORIZED || status == StatusCode::FORBIDDEN {
-                Failure::Fatal(format!(
-                    "🔒 [Gated Model Download Blocked - HTTP {}]\nThis Hugging Face repository requires an authorized token.\n1. Accept license terms on Hugging Face.\n2. Set your token:\n   PowerShell:   $env:HF_TOKEN=\"hf_your_token\"\n   Windows CMD:  set HF_TOKEN=hf_your_token\n   Linux / Mac:  export HF_TOKEN=\"hf_your_token\"",
-                    status
-                ))
+                let code = crate::models::fetcher::hf_access::error_code(response.headers());
+                Failure::Fatal(if code.as_deref() == Some("GatedRepo") {
+                    format!(
+                        "🔒 [Gated Model Download Blocked - HTTP {}]\nThis Hugging Face repository requires an authorized token.\n1. Accept license terms on Hugging Face.\n2. Set your token:\n   PowerShell:   $env:HF_TOKEN=\"hf_your_token\"\n   Windows CMD:  set HF_TOKEN=hf_your_token\n   Linux / Mac:  export HF_TOKEN=\"hf_your_token\"",
+                        status
+                    )
+                } else {
+                    format!("Download refused: HTTP {status} for {url} (the file is missing or private, or HF_TOKEN is invalid)")
+                })
             } else if status.is_server_error() || status == StatusCode::TOO_MANY_REQUESTS {
                 Failure::Retry(format!("Download failed: HTTP {}", status))
             } else {

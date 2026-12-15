@@ -63,6 +63,8 @@ everywhere.
     quantization, multi-shard GGUF sets, ONNX precision), and builds the URL of each asset at the
     manifest's revision. GGUF variants whose quantization the bundled llama.cpp cannot read are left
     out (`split_unloadable`).
+- `hf_access.rs`: what a refused (401/403) Hugging Face answer means, for `hf_hub.rs` and
+  `downloader.rs`: the gated-repository steps only with `X-Error-Code: GatedRepo`.
 - `asset_bundler.rs`:
   - **Logic:** Which companion files a variant needs: config and tokenizer files, the `mmproj`
     projector, MTP and helper GGUFs; PyTorch weights are recognised and left out; the bundle's
@@ -71,6 +73,9 @@ everywhere.
   - **Logic:** Manifest-owned multi-graph ONNX packages (speech models with several graphs): the
     manifest's declared layout and default precision replace the generic per-file choice with one
     full bundle. Generic ONNX/STT/GGUF grouping stays in `hf_hub.rs`.
+    A package manifest that no contract accepts (for example `Edge0/audio8-TTS-0.1B-ONNX-INT8`,
+    whose `runtime_manifest.json` has no `model_family`) removes the ONNX graphs in its folder
+    from the choice; when nothing is left, the pull stops with an error naming the manifest.
 - `downloader.rs`:
   - **Logic:** `FileDownloader::download_single_file` writes `<name>.part` and renames it when
     every byte has arrived. A dropped connection continues from the `.part` with an HTTP `Range`
@@ -101,14 +106,25 @@ everywhere.
 - **Primary file or ONNX assets missing after download:** nothing is registered; the error names
   the missing assets.
 - **Nobody to ask:** the default variant, never a free file pick.
+- **HTTP 401/403 from Hugging Face:** the gated-repository steps (accept the license, set
+  `HF_TOKEN`) only when the answer carries `X-Error-Code: GatedRepo`; otherwise the error says
+  the repository or file does not exist or is private. Hugging Face answers 401 for a missing
+  name too (checked 2026-12-15 with `Edge0-AI/Audio8_TTS`, a GitHub-only name), and for an
+  invalid token; when a token was sent, the error says it may be invalid.
+- **Package manifest no contract accepts:** the ONNX graphs in and below its folder are not
+  offered one by one (bundles of accepted manifests stay); with nothing else in the repository
+  the pull stops before any download. A free file pick (`--all`) is not filtered: the user gets
+  exactly the files chosen.
 
 ## Decisions
 
 | Decision | Why | Alternative not taken |
 |---|---|---|
 | `resolve.rs`: Splits an optional `:TAG` | With nobody to ask, the default is Q4_K_M, else the smallest variant: the first one listed can be the largest, and a script should not start that download. A free pick of files (`--all`) is refused without someone to choose. A tag naming a quantization this build cannot read (`PTQ1_0`) is refused before any download, with the variants that load. | not recorded |
+| `hf_access.rs`: "gated" only on `X-Error-Code: GatedRepo` | A pull of a missing name (`Edge0-AI/Audio8_TTS`) told the user to accept a license and set a token, which cannot help. | treating every 401/403 as gated |
+| `package_bundler.rs`: graphs of an unaccepted package manifest are left out | `Edge0/audio8-TTS-0.1B-ONNX-INT8` was offered as a 0.04 GB `fast_ar` and a 0.14 GB `slow_ar` "model"; each install lacked the other graphs and the codec and failed at load. | offering each graph on its own |
 | `hf_hub.rs`: Reads a repository's file tree and metadata, groups files into variants (by quantization, multi-shard GGUF sets, ONNX precision), and builds the URL of each... | prism-ml's Bonsai repos hold `PQ2_0` and `PTQ1_0` files from their llama.cpp fork next to a `Q2_0` file; the smallest (`PTQ1_0`) was offered and failed only at load, after the download. | not recorded |
 
 ## Tests
 
-Part of `cargo test -p cluaiz-models` (2026-11-21 (Windows 11): 50 passed, 8 ignored). Pending items: [`models/README.md`](../../README.md#pending).
+Part of `cargo test -p cluaiz-models` (2026-12-15 (Windows 11): lib 52 passed, 1 ignored; the fetcher tests are `cargo test -p cluaiz-models --lib -- fetcher`, 22 passed). Pending items: [`models/README.md`](../../README.md#pending).
