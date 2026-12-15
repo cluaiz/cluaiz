@@ -93,9 +93,9 @@ pub fn register(registry: &mut Registry<CallCtx>) {
         .error(-32010, "update_check_failed", "GitHub could not be reached or returned no release")
         .example(
             json!({}),
-            json!({"current":"0.1.0","update_available":true,
-                   "latest":{"version":"0.2.0","tag":"v0.2.0","url":"https://github.com/cluaiz/cluaiz/releases/tag/v0.2.0",
-                             "prerelease":true,"published_at":"2026-11-01T08:00:00Z"}}),
+            json!({"current":"0.2.0","update_available":true,
+                   "latest":{"version":"0.3.0","tag":"v0.3.0","url":"https://github.com/cluaiz/cluaiz/releases/tag/v0.3.0",
+                             "prerelease":false,"published_at":"2026-12-15T08:00:00Z"}}),
         ),
         |_: CallCtx, _: Call, _: NoParams| async move {
             let check = crate::update::check()

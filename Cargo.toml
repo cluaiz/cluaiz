@@ -29,13 +29,13 @@ resolver = "2"
 
 [workspace.package]
 # The Engine's version: the only place it is written (see engine/core/build.rs)
-version = "0.2.0"
+version = "0.3.0"
 edition = "2021"
 authors = ["Cluaiz"]
 
 [workspace.metadata.cluaiz]
-# The stage: "pre-release" (0.1.x), "alpha" (0.2.x), "beta" (0.3.x), "stable" (1.0.0). Shown as `cluaiz 0.2.0 (alpha)`
-channel = "alpha"
+# The stage: "pre-release" (0.1.x), "alpha" (0.2.x), "beta" (0.3.x), "stable" (1.0.0). Shown as `cluaiz 0.3.0 (beta)`
+channel = "beta"
 
 [profile.dev]
 debug = false

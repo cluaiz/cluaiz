@@ -7,7 +7,7 @@ Security fixes go to the `main` branch and into the next release.
 | Version | Supported          |
 | ------- | ------------------ |
 | `main`  | :white_check_mark: |
-| < 0.2.0 | :x:                |
+| < 0.3.0 | :x:                |
 
 ---
 

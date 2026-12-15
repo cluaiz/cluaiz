@@ -7,13 +7,13 @@ summary: "Whether the Engine is up; the only route that is always open"
 params: []
 response: |
   {
-    "channel": "alpha",
+    "channel": "beta",
     "chat_queued": 0,
     "embedding_queue": "idle",
     "engine": "Cluaiz Engine",
     "message": "Cluaiz Engine is alive and operational.",
     "status": "alive",
-    "version": "0.2.0"
+    "version": "0.3.0"
   }
 errors:
 ---
@@ -71,12 +71,12 @@ println!("{:#?}", res.json::<serde_json::Value>().await?);
 
 ```json
 {
-  "channel": "alpha",
+  "channel": "beta",
   "chat_queued": 0,
   "embedding_queue": "idle",
   "engine": "Cluaiz Engine",
   "message": "Cluaiz Engine is alive and operational.",
   "status": "alive",
-  "version": "0.2.0"
+  "version": "0.3.0"
 }
 ```
