@@ -230,6 +230,8 @@ GGUF generation emits new native PCM as WAV parts during generation and then the
 
 ### Audio8 exported package
 
+Install it with `cluaiz pull Edge0/Audio8-TTS-Preview-0.6B-ONNX-INT4`: one bundle of 8 files, about 0.60 GB, registered as `audio8-tts-preview-0.6b-onnx-int4` (checked in [Run 142b](../../../test/cloud/runs/2026-12-15-run142b-speech-rerun/SUMMARY.md)). A repository whose `runtime_manifest.json` describes another layout is refused before any download.
+
 The native ORT route requires `runtime_manifest.json`, its declared Slow AR/Fast AR and codec graphs with external data, and `tokenizer/tokenizer.json`. Only the inspected FP16 `valid_prefix` KV-cache and `semantic_then_eos` logits contract is accepted. Missing assets or incompatible tensor layouts return errors before synthesis; an older incomplete installation needs its missing package files restored.
 
 Omit `voice` for the official processor's no-reference prompt. A named voice selects package-local `voices/<id>/meta.json` with nonempty `reference_text`, a matching `model_fingerprint`, and `codes.npy` containing a C-order little-endian uint16 or int64 `[num_codebooks,T]` reference matrix. Unknown voices, escaping paths and invalid code ranges error. It does not accept arbitrary speaker audio through this named-voice route. The generation uses genuine Slow/Fast AR logits and codec books, retaining typed FP16 cache deltas at the evaluated positions. `stream:true` sends guarded codec-window WAV parts; the final WAV joins those same parts. Speed uses the shared output tempo processor. A generation/context limit is an error, not successful truncated speech. These implementation paths do not certify multilingual listening quality or speaker similarity.
