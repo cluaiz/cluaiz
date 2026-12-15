@@ -432,12 +432,18 @@ impl EventStore for Outbox {
         }
         let mut queued = shared.pending(session)?;
         queued.extend(ready.iter().cloned());
-        shared.write_pending(session, &queued)?;
+        // The session marker goes first: a queue without it is sent as a deleted session
         let dir = shared.session_dir(session);
+        std::fs::create_dir_all(&dir)?;
         std::fs::write(dir.join("session"), session)?;
+        shared.write_pending(session, &queued)?;
+        // Queued from here on: the position and ids follow, so a retry with the same ids is skipped
         *last = ready.last().map_or(*last, |e| e.seq);
-        std::fs::write(dir.join("seq"), last.to_string())?;
         ids.extend(ready.iter().map(|e| e.id.clone()));
+        // The queue holds this seq too; the file only matters once the queue is sent
+        if let Err(e) = std::fs::write(dir.join("seq"), last.to_string()) {
+            tracing::warn!("⚠️ [Memory] Outbox: the position of {} was not saved here: {}", session, e);
+        }
         drop(guard);
         shared.kick();
         Ok(ready)
@@ -752,6 +758,27 @@ mod tests {
         assert_eq!(remote.inner.get_blob("c", reference).unwrap(), big.as_bytes());
         assert_eq!(outbox.status().queued_events, 0);
         assert_eq!(remote.inner.header("c").unwrap().unwrap().last_seq, 3);
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    /// A queued message is accepted once even when its position file cannot be written: the caller
+    /// gets success, and a retry with the same id is not queued a second time
+    #[test]
+    fn test_a_queued_message_is_kept_once_when_its_position_file_fails() {
+        let dir = std::env::temp_dir().join(format!("cluaiz-outbox-test-{}", uuid::Uuid::new_v4().simple()));
+        let remote = Arc::new(Flaky { inner: Generic::new(RamBackend::default()), down: AtomicBool::new(true), pause_put: Mutex::new(None) });
+        let outbox = Outbox::new(remote.clone(), dir.clone());
+        // A folder where the position file goes makes its write fail, like a full or read-only disk
+        std::fs::create_dir_all(outbox.shared.session_dir("c").join("seq")).unwrap();
+        // A new session while the remote is down: its position is known here as empty
+        let lock = outbox.shared.lock("c");
+        *lock.lock().unwrap() = Some((0, HashSet::new()));
+        assert_eq!(outbox.append("c", vec![message("one").with_id("m1")]).unwrap().len(), 1);
+        assert!(outbox.append("c", vec![message("one").with_id("m1")]).unwrap().is_empty());
+        assert_eq!(outbox.status().queued_events, 1);
+        remote.down.store(false, Ordering::SeqCst);
+        outbox.flush().unwrap();
+        assert_eq!(remote.inner.read("c").unwrap().events.len(), 1);
         let _ = std::fs::remove_dir_all(dir);
     }
 

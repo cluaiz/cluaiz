@@ -65,7 +65,11 @@ Record operation payloads remain inline, including long text bodies, and never e
 the remote chat event log. Replay keeps put/delete order; a retry is idempotent.
 Directory-level queue locks serialize senders across reopened outbox handles. Local
 enqueue does not hold a network-send lock. Cached sequence state advances after the
-durable pending write, before fallible metadata writes.
+durable pending write, before fallible metadata writes. Chat appends do the same:
+the session marker is written before the queue, and a failed `seq` file write after
+the queue write is only logged, so the caller gets success and a retry with the same
+event id is skipped (`test_a_queued_message_is_kept_once_when_its_position_file_fails`,
+which failed before this order and passes after it).
 Record reads flush pending operations first and then read the remote store. A failed
 flush is an error, not an empty result. An unseen record queue starts locally even
 when the remote database cannot be reached; chat sequence rules are unchanged.
