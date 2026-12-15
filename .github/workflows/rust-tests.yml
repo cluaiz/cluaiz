@@ -1,5 +1,5 @@
 # The Engine's unit and contract tests that build without llama.cpp or ONNX Runtime: core, hardware,
-# models, plan, context, CEP, security, media, automation and the CEP file-method contracts (wave_b).
+# models, plan, context, CEP, security, media, automation, the builder and the CEP file-method contracts (wave_b).
 # The llama, onnx, runtime, api and cmd crates are not here: building them compiles llama.cpp (with
 # CUDA on a developer machine, about 25 minutes). Runs on every push to main and pull request.
 name: Rust tests
@@ -33,7 +33,7 @@ jobs:
         run: >
           cargo test --release
           -p cluaiz-core -p cluaiz-hw -p cluaiz-models -p cluaiz-plan -p cluaiz-context
-          -p cluaiz-security -p cluaiz-media -p cluaiz-automation
+          -p cluaiz-security -p cluaiz-media -p cluaiz-automation -p cluaiz-builder
       # One test thread: the event bus is shared by the whole process, so parallel tests can see
       # each other's events (a flaky test otherwise)
       - name: CEP core

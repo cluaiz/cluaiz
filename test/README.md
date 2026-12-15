@@ -21,7 +21,7 @@ record of every run.
 ![Two kinds of tests: cargo test next to the code, and the test folder with journeys against a started server; recorded runs go to test/cloud/runs](../docs/assets/contributing/test-kinds.png)
 
 `.github/workflows/rust-tests.yml` (added 2026-11-21) runs `cargo test` on every push for the crates that
-build without llama.cpp or ONNX Runtime (core, hw, models, plan, context, security, media, automation, cep),
+build without llama.cpp or ONNX Runtime (core, hw, models, plan, context, security, media, automation, builder, cep),
 and the CEP file-method contracts. It passed on GitHub on every push on 2026-11-22 (the last at 09:53 UTC,
 8 min 38 s; `gh run list --workflow rust-tests.yml`). `cluaiz-agents` is not in it; its OS sandbox tests run
 in `.github/workflows/os-sandbox.yml`.
