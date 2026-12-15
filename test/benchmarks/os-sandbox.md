@@ -226,3 +226,8 @@ In [Run 139](../cloud/runs/2026-12-14-run139-recheck-three-fixes/) the bubblewra
 ## Run 140 (2026-12-14) - Linux isolation
 
 On the [CPU VM](release-and-platforms.md#run-140-cpu-build-and-context-reports), bubblewrap 0.9.0 failed to set up the UID map with Permission denied. Both real_confinement and git_hooks_are_read_only failed with no OS sandbox backend. See [machine.txt](../cloud/runs/2026-12-14-run140-automation-owner/results/machine.txt) and [sandbox.log](../cloud/runs/2026-12-14-run140-automation-owner/results/sandbox.log). Run cargo test -p cluaiz-agents --test os_sandbox_real -- --ignored --nocapture on a host where bwrap --ro-bind / / true succeeds.
+
+## Run 141 (2026-12-15): Linux confinement passes on Debian 13
+
+On Debian 13 (kernel 6.12, bubblewrap 0.12.0) `bwrap --unshare-user --ro-bind / / true` exited 0, and cargo test -p cluaiz-agents --test os_sandbox_real -- --ignored passed both tests, real_confinement and git_hooks_are_read_only. On Ubuntu 24.04.5 (bubblewrap 0.9.0) the probe failed again with `setting up uid map: Permission denied`, from the host's AppArmor limit on unprivileged user namespaces, and both tests failed. See [Run 141](../cloud/runs/2026-12-15-run141-ded35623-verification/SUMMARY.md), results_gpu/test_os_sandbox_real_deb13.log and results_cpu/bwrap_probe.txt.
+

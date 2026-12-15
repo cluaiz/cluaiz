@@ -1,0 +1,5 @@
+uid=1000(<user>) gid=1003(<user>) groups=1003(<user>),4(adm),30(dip),44(video),46(plugdev),988(ollama),1000(google-sudoers),1001(docker),1002(lxd)
+bubblewrap 0.12.0
+1
+cat: /proc/sys/kernel/apparmor_restrict_unprivileged_userns: No such file or directory
+BWRAP_EXIT=0

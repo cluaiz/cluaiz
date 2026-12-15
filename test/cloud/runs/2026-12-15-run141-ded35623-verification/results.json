@@ -1,0 +1,491 @@
+{
+  "run_id": "run141",
+  "date": "2026-12-15",
+  "source": {
+    "commit": "ded356231140587aa720c9e02bde5a835f1150eb",
+    "short_commit": "ded35623",
+    "submodule_llama_cpp": "066fed9d2b6d6db466bc786a8e9ebe3db9f16bc5",
+    "archive_sha256": "6bcce4f321238cacc65403ed81d8c60c9de0ea10546cb64c2298ea461080b8df",
+    "crlf_files_after_archive_extract": 0
+  },
+  "binaries": {
+    "cpu_release_no_default_features_sha256": "b1bb59f9c07fdcc9a5e75051edcce6607816abf83cb71d6ec084586f7c9c7eab",
+    "gpu_release_cuda_sha256": "b5c4aa6371871ff8949a5e6b6f0c38a2d75d2bc65ddb17446c63bf95e4d351a2",
+    "release_0_2_0_baseline_sha256": "2adeac022a969280c4aa6d8da96435773f96694a45062106fb0dd1fe2f97a881"
+  },
+  "vms": {
+    "cpu": {
+      "name": "cluaiz-r104",
+      "zone": "us-central1-a",
+      "machine": "e2-standard-8",
+      "os": "Ubuntu 24.04.5 LTS",
+      "kernel": "7.0.0-1021-gcp",
+      "ram": "31Gi",
+      "vcpu": 8,
+      "bwrap": "0.9.0"
+    },
+    "gpu": {
+      "name": "cluaiz-32gb",
+      "zone": "us-central1-c",
+      "machine": "g2-standard-8",
+      "os": "Debian GNU/Linux 13 (trixie)",
+      "kernel": "6.12.118+deb13-cloud-amd64",
+      "gpu": "NVIDIA L4 (23034 MiB)",
+      "driver": "620.70.06",
+      "cuda_umd": "13.5",
+      "ram": "31Gi",
+      "vcpu": 8,
+      "bwrap": "0.12.0"
+    }
+  },
+  "checks": [
+    {
+      "id": "cpu_build",
+      "vm": "cluaiz-r104",
+      "status": "PASS",
+      "exit_code": 0,
+      "command": "cargo build -p cmd --release --no-default-features",
+      "duration": "15m 22s",
+      "evidence": "results_cpu/build.log"
+    },
+    {
+      "id": "cpu_cluaiz_agents_release",
+      "vm": "cluaiz-r104",
+      "status": "PASS",
+      "exit_code": 0,
+      "passed": 306,
+      "failed": 0,
+      "ignored": 6,
+      "breakdown": {
+        "unit": "295 passed, 3 ignored",
+        "integration_11": "11 passed",
+        "integration_1": "1 ignored",
+        "os_sandbox_real_ignored": "2 ignored"
+      },
+      "evidence": "results_cpu/test_cluaiz_agents.log"
+    },
+    {
+      "id": "cpu_bwrap_probe_ubuntu2404",
+      "vm": "cluaiz-r104",
+      "status": "FAIL_HOST_POLICY",
+      "exit_code": 1,
+      "detail": "bwrap: setting up uid map: Permission denied (Ubuntu 24.04 apparmor_restrict_unprivileged_userns=1)",
+      "evidence": "results_cpu/bwrap_probe.txt"
+    },
+    {
+      "id": "cpu_os_sandbox_real_ubuntu2404",
+      "vm": "cluaiz-r104",
+      "status": "FAIL_HOST_POLICY",
+      "exit_code": 101,
+      "passed": 0,
+      "failed": 2,
+      "detail": "0 passed, 2 failed due to Ubuntu 24.04 AppArmor policy (not Engine code failure)",
+      "evidence": "results_cpu/test_os_sandbox_real.log"
+    },
+    {
+      "id": "cpu_automation_host_release",
+      "vm": "cluaiz-r104",
+      "status": "PASS",
+      "exit_code": 0,
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "evidence": "results_cpu/test_automation_host.log"
+    },
+    {
+      "id": "cpu_runtime_no_default_features",
+      "vm": "cluaiz-r104",
+      "status": "PASS",
+      "exit_code": 0,
+      "passed": 26,
+      "failed": 0,
+      "ignored": 0,
+      "evidence": "results_cpu/test_cluaiz_runtime.log"
+    },
+    {
+      "id": "cpu_test_context_overlap_unit",
+      "vm": "cluaiz-r104",
+      "status": "PASS",
+      "exit_code": 0,
+      "passed": 7,
+      "failed": 0,
+      "evidence": "results_cpu/test_context_overlap_unit.log"
+    },
+    {
+      "id": "cpu_live_context_overlap",
+      "vm": "cluaiz-r104",
+      "status": "PASS",
+      "exit_code": 0,
+      "model": "qwen3-1.7b-gguf-Q8_0",
+      "pairs": 3,
+      "server_n_seq_max": 1,
+      "note": "HTTP requests overlapped cleanly and per-request context_report isolation passed; inside single-slot CPU llama_context (n_seq_max=1) turns executed back-to-back ~13-16ms apart.",
+      "evidence": [
+        "results_cpu/cpu_context_overlap.json",
+        "results_cpu/cpu_overlap_server.log"
+      ]
+    },
+    {
+      "id": "cpu_beta_regression_sqlite",
+      "vm": "cluaiz-r104",
+      "status": "PASS",
+      "exit_code": 0,
+      "tools_model": "qwen3-4b-gguf-Q4_K_M",
+      "observed_tool_calls_in_session": [
+        "remember",
+        "remember",
+        "recall",
+        "recall",
+        "open_memory",
+        "open_memory",
+        "read_item",
+        "read_item",
+        "remember",
+        "remember",
+        "forget",
+        "forget"
+      ],
+      "note_on_task_update": "Model qwen3-4b-gguf-Q4_K_M invoked remember/recall/open_memory/read_item/forget; task_update was not present in loaded tool schema so model used remember instead.",
+      "sqlite_parity": {
+        "not_copied": [],
+        "after_switch_to_sq_restart": {
+          "notes_count": 4,
+          "projects_count": 1,
+          "session_msgs_count": 12,
+          "automations_count": 1
+        },
+        "after_roundtrip_to_files_restart": {
+          "notes": [
+            "Beta 141 preference very concise replies.",
+            "My favourite colour is cobalt blue",
+            "Verify beta tools",
+            "sqlite parity seed note",
+            "Created while SQLite is primary (run 141)."
+          ],
+          "projects_count": 1,
+          "automations_count": 1,
+          "sqlite_records_rows": 25,
+          "sqlite_events_rows": 36
+        }
+      },
+      "evidence": [
+        "results_cpu/beta_regression.json",
+        "results_cpu/beta_rerun.log"
+      ]
+    },
+    {
+      "id": "deb13_bwrap_probe",
+      "vm": "cluaiz-32gb",
+      "status": "PASS",
+      "exit_code": 0,
+      "detail": "bwrap 0.12.0 --unshare-user --ro-bind / / true exited 0",
+      "evidence": "results_gpu/bwrap_probe.txt"
+    },
+    {
+      "id": "deb13_cluaiz_agents_release",
+      "vm": "cluaiz-32gb",
+      "status": "PASS",
+      "exit_code": 0,
+      "passed": 306,
+      "failed": 0,
+      "ignored": 6,
+      "evidence": "results_gpu/test_agents_deb13.log"
+    },
+    {
+      "id": "deb13_os_sandbox_real",
+      "vm": "cluaiz-32gb",
+      "status": "PASS",
+      "exit_code": 0,
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "tests": [
+        "git_hooks_are_read_only",
+        "real_confinement"
+      ],
+      "evidence": "results_gpu/test_os_sandbox_real_deb13.log"
+    },
+    {
+      "id": "gpu_cuda_build",
+      "vm": "cluaiz-32gb",
+      "status": "PASS",
+      "exit_code": 0,
+      "command": "cargo build -p cmd --release",
+      "duration": "36m 28s",
+      "evidence": "results_gpu/build_gpu.log"
+    },
+    {
+      "id": "gpu_onnx_cuda_ep",
+      "vm": "cluaiz-32gb",
+      "status": "PASS",
+      "exit_code": 0,
+      "passed": 1,
+      "failed": 0,
+      "test": "cudnn_driver::tests::live_provision_and_verify_cuda_ep",
+      "cudnn_version": "9.13.0.50 (cuda13)",
+      "files_in_bin": 13,
+      "evidence": [
+        "results_gpu/test_onnx_cuda_ep.log",
+        "results_gpu/onnx_home_bin_layout.txt"
+      ]
+    },
+    {
+      "id": "gpu_speed_ab_qwen3_30b_a3b",
+      "vm": "cluaiz-32gb",
+      "status": "PASS",
+      "model": "qwen3-30b-a3b-instruct-2507-gguf-Q4_K_M",
+      "constraints": {
+        "free_vram_target_gb": 8,
+        "hog_allocated_gb": 13.9,
+        "ram_cgroup": "MemoryMax=12288M, MemorySwapMax=0"
+      },
+      "note": "models.load returned -32602 (used model_id instead of model), so first serve long call loaded model (~112s) and serve pp512 ran warm.",
+      "rel020": {
+        "rounds": [
+          {
+            "round": 1,
+            "bench_ts": {
+              "pp512": 21.45,
+              "tg128": 10.07,
+              "tg400": 27.7
+            },
+            "bench_max_rss_kb": 12600076,
+            "serve": {
+              "long": {
+                "wall_s": 200.849,
+                "model_load_ms": 112367,
+                "ttft_ms": 81920,
+                "total_time_ms": 88461,
+                "tokens_per_second": 19.57,
+                "prompt_tokens": 792,
+                "completion_tokens": 128
+              },
+              "pp512": {
+                "wall_s": 37.391,
+                "model_load_ms": 53,
+                "ttft_ms": 35692,
+                "total_time_ms": 37306,
+                "tokens_per_second": 8.67,
+                "prompt_tokens": 523,
+                "completion_tokens": 14
+              }
+            }
+          },
+          {
+            "round": 2,
+            "bench_ts": {
+              "pp512": 21.6,
+              "tg128": 10.09,
+              "tg400": 27.46
+            },
+            "bench_max_rss_kb": 12600612,
+            "serve": {
+              "long": {
+                "wall_s": 200.417,
+                "model_load_ms": 112396,
+                "ttft_ms": 81482,
+                "total_time_ms": 87999,
+                "tokens_per_second": 19.64,
+                "prompt_tokens": 792,
+                "completion_tokens": 128
+              },
+              "pp512": {
+                "wall_s": 37.469,
+                "model_load_ms": 54,
+                "ttft_ms": 35826,
+                "total_time_ms": 37385,
+                "tokens_per_second": 8.98,
+                "prompt_tokens": 523,
+                "completion_tokens": 14
+              }
+            }
+          },
+          {
+            "round": 3,
+            "bench_ts": {
+              "pp512": 21.34,
+              "tg128": 10.17,
+              "tg400": 27.77
+            },
+            "bench_max_rss_kb": 12600820,
+            "serve": {
+              "long": {
+                "wall_s": 200.0,
+                "model_load_ms": 112391,
+                "ttft_ms": 81074,
+                "total_time_ms": 87587,
+                "tokens_per_second": 19.65,
+                "prompt_tokens": 792,
+                "completion_tokens": 128
+              },
+              "pp512": {
+                "wall_s": 37.44,
+                "model_load_ms": 53,
+                "ttft_ms": 35757,
+                "total_time_ms": 37355,
+                "tokens_per_second": 8.76,
+                "prompt_tokens": 523,
+                "completion_tokens": 14
+              }
+            }
+          }
+        ],
+        "bench_means": {
+          "pp512": 21.46,
+          "tg128": 10.11,
+          "tg400": 27.64
+        },
+        "serve_long_total_ms_mean": 88015.7,
+        "serve_long_ttft_ms_mean": 81492,
+        "serve_pp512_ttft_ms_mean": 35758.3
+      },
+      "bded35623": {
+        "rounds": [
+          {
+            "round": 1,
+            "bench_ts": {
+              "pp512": 21.49,
+              "tg128": 9.79,
+              "tg400": 27.89
+            },
+            "bench_max_rss_kb": 12633836,
+            "serve": {
+              "long": {
+                "wall_s": 198.363,
+                "model_load_ms": 111967,
+                "ttft_ms": 79119,
+                "total_time_ms": 86355,
+                "tokens_per_second": 17.69,
+                "prompt_tokens": 792,
+                "completion_tokens": 128
+              },
+              "pp512": {
+                "wall_s": 35.257,
+                "model_load_ms": 7,
+                "ttft_ms": 33742,
+                "total_time_ms": 35209,
+                "tokens_per_second": 9.54,
+                "prompt_tokens": 523,
+                "completion_tokens": 14
+              }
+            }
+          },
+          {
+            "round": 2,
+            "bench_ts": {
+              "pp512": 21.48,
+              "tg128": 9.75,
+              "tg400": 27.92
+            },
+            "bench_max_rss_kb": 12634080,
+            "serve": {
+              "long": {
+                "wall_s": 198.527,
+                "model_load_ms": 111988,
+                "ttft_ms": 79276,
+                "total_time_ms": 86497,
+                "tokens_per_second": 17.73,
+                "prompt_tokens": 792,
+                "completion_tokens": 128
+              },
+              "pp512": {
+                "wall_s": 35.041,
+                "model_load_ms": 8,
+                "ttft_ms": 33541,
+                "total_time_ms": 34990,
+                "tokens_per_second": 9.66,
+                "prompt_tokens": 523,
+                "completion_tokens": 14
+              }
+            }
+          },
+          {
+            "round": 3,
+            "bench_ts": {
+              "pp512": 21.4,
+              "tg128": 9.73,
+              "tg400": 28.01
+            },
+            "bench_max_rss_kb": 12634316,
+            "serve": {
+              "long": {
+                "wall_s": 198.422,
+                "model_load_ms": 111979,
+                "ttft_ms": 79195,
+                "total_time_ms": 86402,
+                "tokens_per_second": 17.76,
+                "prompt_tokens": 792,
+                "completion_tokens": 128
+              },
+              "pp512": {
+                "wall_s": 34.979,
+                "model_load_ms": 9,
+                "ttft_ms": 33470,
+                "total_time_ms": 34933,
+                "tokens_per_second": 9.57,
+                "prompt_tokens": 523,
+                "completion_tokens": 14
+              }
+            }
+          }
+        ],
+        "bench_means": {
+          "pp512": 21.46,
+          "tg128": 9.76,
+          "tg400": 27.94
+        },
+        "serve_long_total_ms_mean": 86418,
+        "serve_long_ttft_ms_mean": 79196.7,
+        "serve_pp512_ttft_ms_mean": 33584.3
+      },
+      "evidence": "results_gpu/ab/"
+    },
+    {
+      "id": "gpu_speech_kokoro",
+      "vm": "cluaiz-32gb",
+      "status": "BLOCKED",
+      "detail": "No Kokoro variant exists in cluaiz.com/api/models/resolve or /api/v1/registry/models (tested kokoro-82m-onnx, kokoro-82m, kokoro, kokoro-82m-v1.0-onnx-UINT8, Kokoro-82M-v1.0-ONNX-UINT8, kokoro-82m-v1.0-onnx-Q4_K_M, kokoro-v1.0-onnx-uint8, kokoro-82m-v1.0-onnx, kokoro-v1.0-onnx; all returned found=false).",
+      "evidence": "results_gpu/speech_setup.log"
+    },
+    {
+      "id": "gpu_speech_audio8",
+      "vm": "cluaiz-32gb",
+      "status": "BLOCKED",
+      "detail": "No audio8 package in Engine catalogue (tested audio8 and audio8-preview-0.6b-int4; found=false).",
+      "evidence": "results_gpu/speech_setup.log"
+    },
+    {
+      "id": "gpu_test_context_overlap_unit",
+      "vm": "cluaiz-32gb",
+      "status": "PASS",
+      "exit_code": 0,
+      "passed": 7,
+      "failed": 0,
+      "evidence": "results_gpu/test_context_overlap_unit_gpu.log"
+    },
+    {
+      "id": "gpu_live_context_overlap",
+      "vm": "cluaiz-32gb",
+      "status": "PASS",
+      "exit_code": 0,
+      "model": "phi-4-mini-instruct-gguf-Q4_K_M",
+      "pairs": 3,
+      "vram_before": "3 MiB / 23034 MiB",
+      "vram_after": "5078 MiB / 23034 MiB (94%)",
+      "server_n_seq_max": 1,
+      "note": "HTTP requests overlapped cleanly and per-request context_report isolation passed; server llama_context had n_seq_max=1 so NativeStream turns ran sequentially ~45-62ms apart.",
+      "evidence": [
+        "results_gpu/gpu_context_overlap.json",
+        "results_gpu/gpu_overlap_server.log"
+      ]
+    }
+  ],
+  "large_files_outside_git": [],
+  "vm_shutdown": {
+    "cluaiz-r104": "TERMINATED",
+    "cluaiz-32gb": "TERMINATED",
+    "cluaiz-l4b": "TERMINATED",
+    "cluaiz-mu-cpu": "TERMINATED",
+    "cluaiz-web": "RUNNING (untouched)"
+  }
+}

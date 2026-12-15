@@ -1,0 +1,298 @@
+2026-12-15T04:16:56.787178Z  INFO 🛠️ Initializing Tools Engine (Registry & Governance)...
+2026-12-15T04:16:56.788270Z DEBUG ℹ️ [cluaiz] Running from workspace binary; global deployment available via dev-sync.
+Starting the Cluaiz API server on http://localhost:8011 ...
+2026-12-15T04:16:56.788567Z  INFO 🔒 [Auth] Initialized local session secret at /home/<user>/r141/home_cpu/session.token
+2026-12-15T04:16:56.799152Z DEBUG [llama.cpp] load_backend: loaded CPU backend from /home/<user>/cluaiz/target/release/libggml-cpu-haswell.so
+2026-12-15T04:16:56.799242Z  INFO 🧩 [Llama-Engine] Backends loaded; GPU offload not available, models run on the CPU
+2026-12-15T04:16:56.809102Z  INFO 🌐 Cluaiz API Server running on http://0.0.0.0:8011
+2026-12-15T04:16:57.433841Z  INFO 🤖 [API] Model override requested. Resolved 'qwen3-1.7b-gguf-Q8_0' to "/home/<user>/r141/home_cpu/models/chat/qwen3-1.7b-gguf-Q8_0/Qwen3-1.7B-Q8_0.gguf"
+2026-12-15T04:16:57.445637Z  INFO 
+╔════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╗
+║                                           CLUAIZ RESOURCE EXECUTION PLAN                                           ║
+╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ [MODEL]
+║   • Model ID        : qwen3-1.7b-gguf-Q8_0
+║   • Architecture    : qwen3 | 28 layers | heads 16 | KV heads 8 | head size K 128 / V 128 | dense
+║   • Weights         : file 1.83 GB (as Hugging Face counts it) | input embeddings 0.31 GB (always CPU) | output head 0.31 GB | vocab 151936
+╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ [CONTEXT]
+║   • Native limit    : 40960 tokens
+║   • Active context  : 4096 tokens, KV Kv16 (Auto on the CPU: 4096 tokens, KV Kv16 (the floor; RAM is not filled with context))
+╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ [HARDWARE]
+║   • GPU             : none | free 0.00 of 0.00 GB | buffer kept free 0.00 GB (tight gap: 0.00 GB instead of 0.50 GB, because the usual gap would put less of the model on the GPU; a load that fails steps back one placement)
+║   • RAM             : free 30.17 of 31.34 GB | Cluaiz may use 28.60 GB
+╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ [PLACEMENT]
+║   • Mode            : CPU only
+║   • llama.cpp       : n_gpu_layers = 0 | n_cpu_moe = 0 | n_ctx = 4096 | KV Kv16 | offload_kqv = 1 | op_offload = 1
+║   • Blocks          : 0 on GPU, 28 in RAM (of 28)
+║   • VRAM            : 0.00 GB (weights + KV 0.00 + logits)
+║   • RAM             : 2.43 GB (incl. KV 0.44)
+║   • Reason         : CPU only: weights 1.70 + KV 0.44 + logits 0.29 = 2.43 GB in RAM
+║   • Speed           : not measured (chosen by rule order; cluaiz bench --placements measures it)
+╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ [CANDIDATES]
+║   • CPU only         [FITS]     VRAM  0.00 GB | RAM  2.43 GB | weights 1.70 + KV 0.44 + logits 0.29 = 2.43 GB in RAM
+╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ [SETTINGS]
+║   • batch 512 / ubatch 512 | threads 4 / batch 4 | flash attention Auto | KV setting Auto -> used Kv16 | mmap true
+╚════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╝
+
+2026-12-15T04:16:57.445991Z  INFO 🔮 [MTP] Auto: on with the per-answer guard (no measurement for this placement)
+2026-12-15T04:16:57.446181Z DEBUG 🆘 [MEMORY TRACE: 1. BEFORE MODEL LOAD] Free RAM: 30.17 GB / 31.34 GB
+2026-12-15T04:16:57.446238Z  INFO 📊 [Native-Llama] FFI Parameters: n_gpu_layers = 0, load_mode = 1, n_threads = 4, n_threads_batch = 4
+2026-12-15T04:16:57.446258Z  INFO 🧬 [Native-Llama] Loading model: /home/<user>/r141/home_cpu/models/chat/qwen3-1.7b-gguf-Q8_0/Qwen3-1.7B-Q8_0.gguf | ctx: 4096 tokens
+2026-12-15T04:16:57.510908Z DEBUG [llama.cpp] llama_model_loader: loaded meta data with 28 key-value pairs and 310 tensors from /home/<user>/r141/home_cpu/models/chat/qwen3-1.7b-gguf-Q8_0/Qwen3-1.7B-Q8_0.gguf (version GGUF V3 (latest))
+2026-12-15T04:16:57.510944Z DEBUG [llama.cpp] llama_model_loader: Dumping metadata keys/values. Note: KV overrides do not apply in this output.
+2026-12-15T04:16:57.511023Z DEBUG [llama.cpp] llama_model_loader: - type  f32:  113 tensors
+2026-12-15T04:16:57.511030Z DEBUG [llama.cpp] llama_model_loader: - type q8_0:  197 tensors
+2026-12-15T04:16:57.511038Z DEBUG [llama.cpp] print_info: file format = GGUF V3 (latest)
+2026-12-15T04:16:57.511045Z DEBUG [llama.cpp] print_info: file type   = Q8_0
+2026-12-15T04:16:57.511052Z DEBUG [llama.cpp] print_info: file size   = 1.70 GiB (8.50 BPW)
+2026-12-15T04:16:57.628604Z DEBUG [llama.cpp] init_tokenizer: initializing tokenizer for type 2
+2026-12-15T04:16:57.646621Z DEBUG [llama.cpp] load: 0 unused tokens
+2026-12-15T04:16:57.646669Z DEBUG [llama.cpp] load: control token: 151660 '<|fim_middle|>' is not marked as EOG
+2026-12-15T04:16:57.646676Z DEBUG [llama.cpp] load: control token: 151656 '<|video_pad|>' is not marked as EOG
+2026-12-15T04:16:57.646698Z DEBUG [llama.cpp] load: control token: 151653 '<|vision_end|>' is not marked as EOG
+2026-12-15T04:16:57.646704Z DEBUG [llama.cpp] load: control token: 151649 '<|box_end|>' is not marked as EOG
+2026-12-15T04:16:57.646710Z DEBUG [llama.cpp] load: control token: 151647 '<|object_ref_end|>' is not marked as EOG
+2026-12-15T04:16:57.646718Z DEBUG [llama.cpp] load: control token: 151644 '<|im_start|>' is not marked as EOG
+2026-12-15T04:16:57.647261Z DEBUG [llama.cpp] load: control token: 151648 '<|box_start|>' is not marked as EOG
+2026-12-15T04:16:57.648069Z  WARN [llama.cpp] load: control-looking token: 128247 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+2026-12-15T04:16:57.650837Z DEBUG [llama.cpp] load: control token: 151655 '<|image_pad|>' is not marked as EOG
+2026-12-15T04:16:57.653976Z DEBUG [llama.cpp] load: control token: 151654 '<|vision_pad|>' is not marked as EOG
+2026-12-15T04:16:57.655932Z DEBUG [llama.cpp] load: control token: 151659 '<|fim_prefix|>' is not marked as EOG
+2026-12-15T04:16:57.658272Z DEBUG [llama.cpp] load: control token: 151661 '<|fim_suffix|>' is not marked as EOG
+2026-12-15T04:16:57.659169Z DEBUG [llama.cpp] load: control token: 151651 '<|quad_end|>' is not marked as EOG
+2026-12-15T04:16:57.661705Z DEBUG [llama.cpp] load: control token: 151646 '<|object_ref_start|>' is not marked as EOG
+2026-12-15T04:16:57.668151Z DEBUG [llama.cpp] load: control token: 151652 '<|vision_start|>' is not marked as EOG
+2026-12-15T04:16:57.670065Z DEBUG [llama.cpp] load: control token: 151650 '<|quad_start|>' is not marked as EOG
+2026-12-15T04:16:57.676138Z DEBUG [llama.cpp] load: printing all EOG tokens:
+2026-12-15T04:16:57.676148Z DEBUG [llama.cpp] load:   - 128247 ('</s>')
+2026-12-15T04:16:57.676155Z DEBUG [llama.cpp] load:   - 151643 ('<|endoftext|>')
+2026-12-15T04:16:57.676161Z DEBUG [llama.cpp] load:   - 151645 ('<|im_end|>')
+2026-12-15T04:16:57.676167Z DEBUG [llama.cpp] load:   - 151662 ('<|fim_pad|>')
+2026-12-15T04:16:57.676172Z DEBUG [llama.cpp] load:   - 151663 ('<|repo_name|>')
+2026-12-15T04:16:57.676178Z DEBUG [llama.cpp] load:   - 151664 ('<|file_sep|>')
+2026-12-15T04:16:57.676727Z DEBUG [llama.cpp] load: special tokens cache size = 27
+2026-12-15T04:16:57.709639Z DEBUG [llama.cpp] load: token to piece cache size = 0.9311 MB
+2026-12-15T04:16:57.709679Z DEBUG [llama.cpp] print_info: arch                  = qwen3
+2026-12-15T04:16:57.709686Z DEBUG [llama.cpp] print_info: vocab_only            = 0
+2026-12-15T04:16:57.709694Z DEBUG [llama.cpp] print_info: no_alloc              = 0
+2026-12-15T04:16:57.709701Z DEBUG [llama.cpp] print_info: n_ctx_train           = 40960
+2026-12-15T04:16:57.709709Z DEBUG [llama.cpp] print_info: n_embd_inp            = 2048
+2026-12-15T04:16:57.709714Z DEBUG [llama.cpp] print_info: n_embd                = 2048
+2026-12-15T04:16:57.709722Z DEBUG [llama.cpp] print_info: n_embd_out            = 2048
+2026-12-15T04:16:57.709728Z DEBUG [llama.cpp] print_info: n_layer               = 28
+2026-12-15T04:16:57.709734Z DEBUG [llama.cpp] print_info: n_layer_all           = 28
+2026-12-15T04:16:57.709790Z DEBUG [llama.cpp] print_info: n_head                = 16
+2026-12-15T04:16:57.709800Z DEBUG [llama.cpp] print_info: n_head_kv             = 8
+2026-12-15T04:16:57.709806Z DEBUG [llama.cpp] print_info: n_rot                 = 128
+2026-12-15T04:16:57.709813Z DEBUG [llama.cpp] print_info: n_swa                 = 0
+2026-12-15T04:16:57.709820Z DEBUG [llama.cpp] print_info: is_swa_any            = 0
+2026-12-15T04:16:57.709826Z DEBUG [llama.cpp] print_info: non_causal_type       = 0
+2026-12-15T04:16:57.709832Z DEBUG [llama.cpp] print_info: n_embd_head_k         = 128
+2026-12-15T04:16:57.709838Z DEBUG [llama.cpp] print_info: n_embd_head_v         = 128
+2026-12-15T04:16:57.709846Z DEBUG [llama.cpp] print_info: n_gqa                 = 2
+2026-12-15T04:16:57.709856Z DEBUG [llama.cpp] print_info: n_embd_k_gqa          = 1024
+2026-12-15T04:16:57.709865Z DEBUG [llama.cpp] print_info: n_embd_v_gqa          = 1024
+2026-12-15T04:16:57.709872Z DEBUG [llama.cpp] print_info: f_norm_eps            = 0.0e+00
+2026-12-15T04:16:57.709879Z DEBUG [llama.cpp] print_info: f_norm_rms_eps        = 1.0e-06
+2026-12-15T04:16:57.709885Z DEBUG [llama.cpp] print_info: f_clamp_kqv           = 0.0e+00
+2026-12-15T04:16:57.709891Z DEBUG [llama.cpp] print_info: f_max_alibi_bias      = 0.0e+00
+2026-12-15T04:16:57.709897Z DEBUG [llama.cpp] print_info: f_logit_scale         = 0.0e+00
+2026-12-15T04:16:57.709902Z DEBUG [llama.cpp] print_info: f_attn_scale          = 0.0e+00
+2026-12-15T04:16:57.709909Z DEBUG [llama.cpp] print_info: f_attn_value_scale    = 0.0000
+2026-12-15T04:16:57.709916Z DEBUG [llama.cpp] print_info: n_ff                  = 6144
+2026-12-15T04:16:57.709922Z DEBUG [llama.cpp] print_info: n_expert              = 0
+2026-12-15T04:16:57.709928Z DEBUG [llama.cpp] print_info: n_expert_used         = 0
+2026-12-15T04:16:57.709934Z DEBUG [llama.cpp] print_info: n_expert_groups       = 0
+2026-12-15T04:16:57.709943Z DEBUG [llama.cpp] print_info: n_group_used          = 0
+2026-12-15T04:16:57.709949Z DEBUG [llama.cpp] print_info: causal attn           = 1
+2026-12-15T04:16:57.709955Z DEBUG [llama.cpp] print_info: pooling type          = -1
+2026-12-15T04:16:57.709961Z DEBUG [llama.cpp] print_info: rope type             = 2
+2026-12-15T04:16:57.709967Z DEBUG [llama.cpp] print_info: rope scaling          = linear
+2026-12-15T04:16:57.709974Z DEBUG [llama.cpp] print_info: freq_base_train       = 1000000.0
+2026-12-15T04:16:57.709980Z DEBUG [llama.cpp] print_info: freq_scale_train      = 1
+2026-12-15T04:16:57.709986Z DEBUG [llama.cpp] print_info: n_ctx_orig_yarn       = 40960
+2026-12-15T04:16:57.709992Z DEBUG [llama.cpp] print_info: rope_yarn_log_mul     = 0.0000
+2026-12-15T04:16:57.709998Z DEBUG [llama.cpp] print_info: rope_finetuned        = unknown
+2026-12-15T04:16:57.710005Z DEBUG [llama.cpp] print_info: model type            = 1.7B
+2026-12-15T04:16:57.710011Z DEBUG [llama.cpp] print_info: model params          = 1.72 B
+2026-12-15T04:16:57.710018Z DEBUG [llama.cpp] print_info: general.name          = Qwen3 1.7B Instruct
+2026-12-15T04:16:57.710028Z DEBUG [llama.cpp] print_info: vocab type            = BPE
+2026-12-15T04:16:57.710047Z DEBUG [llama.cpp] print_info: n_vocab               = 151936
+2026-12-15T04:16:57.710054Z DEBUG [llama.cpp] print_info: n_merges              = 151387
+2026-12-15T04:16:57.710059Z DEBUG [llama.cpp] print_info: BOS token             = 151643 '<|endoftext|>'
+2026-12-15T04:16:57.710065Z DEBUG [llama.cpp] print_info: EOS token             = 151645 '<|im_end|>'
+2026-12-15T04:16:57.710076Z DEBUG [llama.cpp] print_info: EOT token             = 151645 '<|im_end|>'
+2026-12-15T04:16:57.710082Z DEBUG [llama.cpp] print_info: PAD token             = 151643 '<|endoftext|>'
+2026-12-15T04:16:57.710088Z DEBUG [llama.cpp] print_info: LF token              = 198 'Ċ'
+2026-12-15T04:16:57.710094Z DEBUG [llama.cpp] print_info: FIM PRE token         = 151659 '<|fim_prefix|>'
+2026-12-15T04:16:57.710100Z DEBUG [llama.cpp] print_info: FIM SUF token         = 151661 '<|fim_suffix|>'
+2026-12-15T04:16:57.710106Z DEBUG [llama.cpp] print_info: FIM MID token         = 151660 '<|fim_middle|>'
+2026-12-15T04:16:57.710111Z DEBUG [llama.cpp] print_info: FIM PAD token         = 151662 '<|fim_pad|>'
+2026-12-15T04:16:57.710117Z DEBUG [llama.cpp] print_info: FIM REP token         = 151663 '<|repo_name|>'
+2026-12-15T04:16:57.710122Z DEBUG [llama.cpp] print_info: FIM SEP token         = 151664 '<|file_sep|>'
+2026-12-15T04:16:57.710129Z DEBUG [llama.cpp] print_info: EOG token             = 128247 '</s>'
+2026-12-15T04:16:57.710141Z DEBUG [llama.cpp] print_info: EOG token             = 151643 '<|endoftext|>'
+2026-12-15T04:16:57.710147Z DEBUG [llama.cpp] print_info: EOG token             = 151645 '<|im_end|>'
+2026-12-15T04:16:57.710152Z DEBUG [llama.cpp] print_info: EOG token             = 151662 '<|fim_pad|>'
+2026-12-15T04:16:57.710158Z DEBUG [llama.cpp] print_info: EOG token             = 151663 '<|repo_name|>'
+2026-12-15T04:16:57.710164Z DEBUG [llama.cpp] print_info: EOG token             = 151664 '<|file_sep|>'
+2026-12-15T04:16:57.710170Z DEBUG [llama.cpp] print_info: max token length      = 256
+2026-12-15T04:16:57.710180Z DEBUG [llama.cpp] load_tensors: loading model tensors, this can take a while... (load_mode = mmap)
+2026-12-15T04:16:57.715942Z DEBUG [llama.cpp] done_getting_tensors: tensor 'token_embd.weight' (q8_0) (and 310 others) cannot be used with preferred buffer type CPU_REPACK, using CPU instead
+2026-12-15T04:16:57.874887Z DEBUG 🆘 [MEMORY TRACE: 2. AFTER MODEL LOAD] Free RAM: 30.11 GB / 31.34 GB
+2026-12-15T04:16:57.874904Z  INFO 🧬 [Native-Llama] Starting DNA Discovery for: "/home/<user>/r141/home_cpu/models/chat/qwen3-1.7b-gguf-Q8_0"
+2026-12-15T04:16:57.896088Z  INFO 🧠 [Native-Llama] llama.cpp detected native thinking start tag: "<think>"
+2026-12-15T04:16:57.896099Z  INFO 🧠 [Native-Llama] llama.cpp detected native thinking end tag: "</think>"
+2026-12-15T04:16:57.896106Z  INFO 🎯 [Native-Llama] Hardware Handshake: Context Window strictly locked to: 4096 tokens
+2026-12-15T04:16:57.896129Z  INFO 🔍 [Native-Llama] Model Header Truth: is_pure_recurrent=false
+2026-12-15T04:16:57.896135Z  INFO ⚡ [Native-Llama] flash_attn_type=-1 (-1 auto, 0 off, 1 on), threads 4/4
+2026-12-15T04:16:57.896148Z  INFO 🔮 [MTP] MTP asked for, but this model has no multi-token-prediction layers: decoding without it
+2026-12-15T04:16:57.896292Z DEBUG 🆘 [MEMORY TRACE: 4. BEFORE CONTEXT CREATION] Free RAM: 30.11 GB / 31.34 GB
+2026-12-15T04:16:57.896450Z DEBUG [llama.cpp] llama_context: constructing llama_context
+2026-12-15T04:16:57.896462Z DEBUG [llama.cpp] llama_context: n_seq_max             = 1
+2026-12-15T04:16:57.896468Z DEBUG [llama.cpp] llama_context: n_ctx                 = 4096
+2026-12-15T04:16:57.896474Z DEBUG [llama.cpp] llama_context: n_ctx_seq             = 4096
+2026-12-15T04:16:57.896480Z DEBUG [llama.cpp] llama_context: n_batch               = 512
+2026-12-15T04:16:57.896486Z DEBUG [llama.cpp] llama_context: n_ubatch              = 512
+2026-12-15T04:16:57.896492Z DEBUG [llama.cpp] llama_context: causal_attn           = 1
+2026-12-15T04:16:57.896499Z DEBUG [llama.cpp] llama_context: flash_attn            = auto
+2026-12-15T04:16:57.896505Z DEBUG [llama.cpp] llama_context: kv_unified            = false
+2026-12-15T04:16:57.896515Z DEBUG [llama.cpp] llama_context: freq_base             = 1000000.0
+2026-12-15T04:16:57.896521Z DEBUG [llama.cpp] llama_context: freq_scale            = 1
+2026-12-15T04:16:57.896527Z DEBUG [llama.cpp] llama_context: n_rs_seq              = 0
+2026-12-15T04:16:57.896533Z DEBUG [llama.cpp] llama_context: rs_replay             = false
+2026-12-15T04:16:57.896539Z DEBUG [llama.cpp] llama_context: n_outputs_max         = 512
+2026-12-15T04:16:57.896544Z DEBUG [llama.cpp] llama_context: n_outputs_max_per_seq = 1
+2026-12-15T04:16:57.896551Z DEBUG [llama.cpp] llama_context: n_ctx_seq (4096) < n_ctx_train (40960) -- the full capacity of the model will not be utilized
+2026-12-15T04:16:57.896598Z DEBUG [llama.cpp] set_abort_callback: call
+2026-12-15T04:16:57.896710Z DEBUG [llama.cpp] llama_context:        CPU  output buffer size =     0.58 MiB
+2026-12-15T04:16:58.255869Z DEBUG [llama.cpp] llama_kv_cache:        CPU KV buffer size =   448.00 MiB
+2026-12-15T04:16:58.255895Z DEBUG [llama.cpp] llama_kv_cache: size =  448.00 MiB (  4096 cells,  28 layers,  1/1 seqs), K (f16):  224.00 MiB, V (f16):  224.00 MiB
+2026-12-15T04:16:58.255905Z DEBUG [llama.cpp] llama_kv_cache: n_rot_k = 0, n_embd_head_k_all = 128
+2026-12-15T04:16:58.255911Z DEBUG [llama.cpp] llama_kv_cache: n_rot_v = 0, n_embd_head_k_all = 128
+2026-12-15T04:16:58.255924Z DEBUG [llama.cpp] llama_context: enumerating backends
+2026-12-15T04:16:58.255943Z DEBUG [llama.cpp] llama_context: backend_ptrs.size() = 1
+2026-12-15T04:16:58.255951Z DEBUG [llama.cpp] sched_reserve: reserving ...
+2026-12-15T04:16:58.255966Z DEBUG [llama.cpp] sched_reserve: max_nodes = 2480
+2026-12-15T04:16:58.256361Z DEBUG [llama.cpp] sched_reserve: reserving full memory module
+2026-12-15T04:16:58.256378Z DEBUG [llama.cpp] sched_reserve: worst-case: n_tokens = 512, n_seqs = 1, n_outputs = 1
+2026-12-15T04:16:58.256389Z DEBUG [llama.cpp] graph_reserve: reserving a graph for ubatch with n_tokens =    1, n_seqs =  1, n_outputs =    1
+2026-12-15T04:16:58.257549Z DEBUG [llama.cpp] resolve_fused_ops: Flash Attention enabled
+2026-12-15T04:16:58.257558Z DEBUG [llama.cpp] resolve_fused_ops: resolving fused DeepSeek V4 HC support:
+2026-12-15T04:16:58.257579Z DEBUG [llama.cpp] graph_reserve: reserving a graph for ubatch with n_tokens =    1, n_seqs =  1, n_outputs =    1
+2026-12-15T04:16:58.258475Z DEBUG [llama.cpp] resolve_fused_ops: fused DeepSeek V4 HC pre enabled
+2026-12-15T04:16:58.258484Z DEBUG [llama.cpp] graph_reserve: reserving a graph for ubatch with n_tokens =    1, n_seqs =  1, n_outputs =    1
+2026-12-15T04:16:58.259338Z DEBUG [llama.cpp] resolve_fused_ops: fused DeepSeek V4 HC comb enabled
+2026-12-15T04:16:58.259347Z DEBUG [llama.cpp] graph_reserve: reserving a graph for ubatch with n_tokens =    1, n_seqs =  1, n_outputs =    1
+2026-12-15T04:16:58.260175Z DEBUG [llama.cpp] resolve_fused_ops: fused DeepSeek V4 HC post enabled
+2026-12-15T04:16:58.260182Z DEBUG [llama.cpp] graph_reserve: reserving a graph for ubatch with n_tokens =  512, n_seqs =  1, n_outputs =  512
+2026-12-15T04:16:58.261438Z DEBUG [llama.cpp] graph_reserve: reserving a graph for ubatch with n_tokens =    1, n_seqs =  1, n_outputs =    1
+2026-12-15T04:16:58.262600Z DEBUG [llama.cpp] graph_reserve: reserving a graph for ubatch with n_tokens =  512, n_seqs =  1, n_outputs =  512
+2026-12-15T04:16:58.263745Z DEBUG [llama.cpp] sched_reserve:        CPU compute buffer size =   324.77 MiB
+2026-12-15T04:16:58.263755Z DEBUG [llama.cpp] sched_reserve: graph: nodes = 989, splits = 1, input objects = 4, input tensors = 9
+2026-12-15T04:16:58.263764Z DEBUG [llama.cpp] sched_reserve: reserve took 7.80 ms, sched copies = 1
+2026-12-15T04:16:58.264500Z DEBUG 🆘 [MEMORY TRACE: 5. AFTER CONTEXT CREATION] Free RAM: 29.67 GB / 31.34 GB
+2026-12-15T04:16:58.422733Z  INFO ✅ [EngineHost] Model successfully loaded into unified process space: /home/<user>/r141/home_cpu/models/chat/qwen3-1.7b-gguf-Q8_0/Qwen3-1.7B-Q8_0.gguf
+2026-12-15T04:16:58.430986Z  INFO 🧮 [Tokens] Conversation 2 tokens (1 messages) counted in 0.05 ms
+2026-12-15T04:16:58.431255Z  INFO 🪶 [Tools] Small model (1720574976 weights, under 2000000000): only the client's tools, bound tools and tool search; left out: ["remember", "forget"] (context_policy small_model_tools: "full" keeps them)
+2026-12-15T04:16:58.431333Z  INFO ⏱️ [Preflight] 997 ms total | model load 989 ms | registry + template + tags 7 ms | skills + tools 0 ms | rest 0 ms
+2026-12-15T04:16:58.431591Z DEBUG 🔥 [NativeStream] stream_tokens CALLED! prompt len=335
+2026-12-15T04:16:58.437947Z  INFO 📝 [NativeTemplate] llama.cpp native common template rendered prompt (72 bytes) in 0 ms
+2026-12-15T04:16:58.438442Z DEBUG 📝 [NativeTemplate] Answer parser: format "peg-native" | same prompt true
+2026-12-15T04:16:58.438492Z DEBUG 🔍 [KV-Debug] context 14 tokens, 0 from the cache, 14 to process
+2026-12-15T04:16:58.734876Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+2026-12-15T04:16:58.734918Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-15T04:16:58.737233Z DEBUG 🎲 [NativeStream] Initial sampled token_id: 9707
+2026-12-15T04:16:59.489245Z  INFO 🛑 [NativeStream] EOG reached for token=151645. Gracefully terminating generation.
+2026-12-15T04:16:59.489323Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-15T04:16:59.489354Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 14 tokens in 297 ms (47.17 t/s) | generation 11 tokens in 744 ms (14.79 t/s)
+2026-12-15T04:16:59.489362Z  INFO 🧠 [Context] prompt 14 tokens (0 from the cache) | context 25 of 4096 | stop eos
+2026-12-15T04:16:59.500361Z  INFO 🗺️ [Memory] Chat map of s_20261215_041657_w51f built: 2 cards in 0 ms
+2026-12-15T04:16:59.502663Z  INFO 💾 [SessionKv] Saved the KV of session s_20261215_041657_w51f (2.7 MB) in 2 ms
+2026-12-15T04:16:59.505067Z  INFO 🤖 [API] Model override requested. Resolved 'qwen3-1.7b-gguf-Q8_0' to "/home/<user>/r141/home_cpu/models/chat/qwen3-1.7b-gguf-Q8_0/Qwen3-1.7B-Q8_0.gguf"
+2026-12-15T04:16:59.506630Z  INFO 🧮 [Tokens] Conversation 48 tokens (1 messages) counted in 0.49 ms
+2026-12-15T04:16:59.506886Z  INFO 🪶 [Tools] Small model (1720574976 weights, under 2000000000): only the client's tools, bound tools and tool search; left out: ["remember", "forget"] (context_policy small_model_tools: "full" keeps them)
+2026-12-15T04:16:59.506951Z  INFO ⏱️ [Preflight] 2 ms total | model load 0 ms | registry + template + tags 1 ms | skills + tools 0 ms | rest 0 ms
+2026-12-15T04:16:59.507171Z DEBUG 🔥 [NativeStream] stream_tokens CALLED! prompt len=617
+2026-12-15T04:16:59.507730Z  INFO 📝 [NativeTemplate] llama.cpp native common template rendered prompt (354 bytes) in 0 ms
+2026-12-15T04:16:59.508168Z DEBUG 📝 [NativeTemplate] Answer parser: format "peg-native" | same prompt true
+2026-12-15T04:16:59.508667Z DEBUG 🔍 [KV-Debug] context 60 tokens, 3 from the cache, 57 to process
+2026-12-15T04:17:00.618762Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+2026-12-15T04:17:00.618787Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-15T04:17:00.619889Z DEBUG 🎲 [NativeStream] Initial sampled token_id: 5988
+2026-12-15T04:17:02.278723Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-15T04:17:02.278750Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 57 tokens in 1110 ms (51.33 t/s) | generation 24 tokens in 1640 ms (14.63 t/s)
+2026-12-15T04:17:02.278758Z  INFO 🧠 [Context] prompt 60 tokens (3 from the cache) | context 84 of 4096 | stop limit
+2026-12-15T04:17:02.289665Z  INFO 🗺️ [Memory] Chat map of s_20261215_041657_0gz2 built: 2 cards in 0 ms
+2026-12-15T04:17:02.295268Z  INFO 💾 [SessionKv] Saved the KV of session s_20261215_041657_0gz2 (9.2 MB) in 5 ms
+2026-12-15T04:17:02.302428Z  INFO 🤖 [API] Model override requested. Resolved 'qwen3-1.7b-gguf-Q8_0' to "/home/<user>/r141/home_cpu/models/chat/qwen3-1.7b-gguf-Q8_0/Qwen3-1.7B-Q8_0.gguf"
+2026-12-15T04:17:02.303418Z  INFO 🧮 [Tokens] Conversation 2 tokens (1 messages) counted in 0.00 ms
+2026-12-15T04:17:02.303619Z  INFO 🪶 [Tools] Small model (1720574976 weights, under 2000000000): only the client's tools, bound tools and tool search; left out: ["remember", "forget"] (context_policy small_model_tools: "full" keeps them)
+2026-12-15T04:17:02.303688Z  INFO ⏱️ [Preflight] 1 ms total | model load 0 ms | registry + template + tags 0 ms | skills + tools 0 ms | rest 0 ms
+2026-12-15T04:17:02.303890Z DEBUG 🔥 [NativeStream] stream_tokens CALLED! prompt len=335
+2026-12-15T04:17:02.304415Z  INFO 📝 [NativeTemplate] llama.cpp native common template rendered prompt (72 bytes) in 0 ms
+2026-12-15T04:17:02.304840Z DEBUG 📝 [NativeTemplate] Answer parser: format "peg-native" | same prompt true
+2026-12-15T04:17:02.304906Z DEBUG 🔍 [KV-Debug] context 14 tokens, 3 from the cache, 11 to process
+2026-12-15T04:17:02.573055Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+2026-12-15T04:17:02.573083Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-15T04:17:02.574176Z DEBUG 🎲 [NativeStream] Initial sampled token_id: 9707
+2026-12-15T04:17:03.328634Z  INFO 🛑 [NativeStream] EOG reached for token=151645. Gracefully terminating generation.
+2026-12-15T04:17:03.328706Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-15T04:17:03.328724Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 11 tokens in 269 ms (40.97 t/s) | generation 11 tokens in 746 ms (14.75 t/s)
+2026-12-15T04:17:03.328732Z  INFO 🧠 [Context] prompt 14 tokens (3 from the cache) | context 25 of 4096 | stop eos
+2026-12-15T04:17:03.338992Z  INFO 🗺️ [Memory] Chat map of s_20261215_041702_ad0j built: 2 cards in 0 ms
+2026-12-15T04:17:03.341353Z  INFO 💾 [SessionKv] Saved the KV of session s_20261215_041702_ad0j (2.7 MB) in 2 ms
+2026-12-15T04:17:03.341876Z  INFO 🤖 [API] Model override requested. Resolved 'qwen3-1.7b-gguf-Q8_0' to "/home/<user>/r141/home_cpu/models/chat/qwen3-1.7b-gguf-Q8_0/Qwen3-1.7B-Q8_0.gguf"
+2026-12-15T04:17:03.342970Z  INFO 🧮 [Tokens] Conversation 48 tokens (1 messages) counted in 0.00 ms
+2026-12-15T04:17:03.343256Z  INFO 🪶 [Tools] Small model (1720574976 weights, under 2000000000): only the client's tools, bound tools and tool search; left out: ["remember", "forget"] (context_policy small_model_tools: "full" keeps them)
+2026-12-15T04:17:03.343330Z  INFO ⏱️ [Preflight] 1 ms total | model load 0 ms | registry + template + tags 1 ms | skills + tools 0 ms | rest 0 ms
+2026-12-15T04:17:03.343528Z DEBUG 🔥 [NativeStream] stream_tokens CALLED! prompt len=617
+2026-12-15T04:17:03.343964Z  INFO 📝 [NativeTemplate] llama.cpp native common template rendered prompt (354 bytes) in 0 ms
+2026-12-15T04:17:03.344468Z DEBUG 📝 [NativeTemplate] Answer parser: format "peg-native" | same prompt true
+2026-12-15T04:17:03.344947Z DEBUG 🔍 [KV-Debug] context 60 tokens, 3 from the cache, 57 to process
+2026-12-15T04:17:04.454058Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+2026-12-15T04:17:04.454083Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-15T04:17:04.455258Z DEBUG 🎲 [NativeStream] Initial sampled token_id: 5988
+2026-12-15T04:17:06.118658Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-15T04:17:06.118674Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 57 tokens in 1109 ms (51.38 t/s) | generation 24 tokens in 1645 ms (14.59 t/s)
+2026-12-15T04:17:06.118682Z  INFO 🧠 [Context] prompt 60 tokens (3 from the cache) | context 84 of 4096 | stop limit
+2026-12-15T04:17:06.129604Z  INFO 🗺️ [Memory] Chat map of s_20261215_041702_181p built: 2 cards in 0 ms
+2026-12-15T04:17:06.135061Z  INFO 💾 [SessionKv] Saved the KV of session s_20261215_041702_181p (9.2 MB) in 5 ms
+2026-12-15T04:17:06.142884Z  INFO 🤖 [API] Model override requested. Resolved 'qwen3-1.7b-gguf-Q8_0' to "/home/<user>/r141/home_cpu/models/chat/qwen3-1.7b-gguf-Q8_0/Qwen3-1.7B-Q8_0.gguf"
+2026-12-15T04:17:06.143925Z  INFO 🧮 [Tokens] Conversation 2 tokens (1 messages) counted in 0.00 ms
+2026-12-15T04:17:06.144111Z  INFO 🪶 [Tools] Small model (1720574976 weights, under 2000000000): only the client's tools, bound tools and tool search; left out: ["remember", "forget"] (context_policy small_model_tools: "full" keeps them)
+2026-12-15T04:17:06.144275Z  INFO ⏱️ [Preflight] 1 ms total | model load 0 ms | registry + template + tags 0 ms | skills + tools 0 ms | rest 0 ms
+2026-12-15T04:17:06.144446Z DEBUG 🔥 [NativeStream] stream_tokens CALLED! prompt len=335
+2026-12-15T04:17:06.144902Z  INFO 📝 [NativeTemplate] llama.cpp native common template rendered prompt (72 bytes) in 0 ms
+2026-12-15T04:17:06.145378Z DEBUG 📝 [NativeTemplate] Answer parser: format "peg-native" | same prompt true
+2026-12-15T04:17:06.145447Z DEBUG 🔍 [KV-Debug] context 14 tokens, 3 from the cache, 11 to process
+2026-12-15T04:17:06.414939Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+2026-12-15T04:17:06.414962Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-15T04:17:06.417395Z DEBUG 🎲 [NativeStream] Initial sampled token_id: 9707
+2026-12-15T04:17:07.167161Z  INFO 🛑 [NativeStream] EOG reached for token=151645. Gracefully terminating generation.
+2026-12-15T04:17:07.167263Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-15T04:17:07.167274Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 11 tokens in 270 ms (40.76 t/s) | generation 11 tokens in 741 ms (14.85 t/s)
+2026-12-15T04:17:07.167282Z  INFO 🧠 [Context] prompt 14 tokens (3 from the cache) | context 25 of 4096 | stop eos
+2026-12-15T04:17:07.179672Z  INFO 🗺️ [Memory] Chat map of s_20261215_041706_aq21 built: 2 cards in 0 ms
+2026-12-15T04:17:07.182083Z  INFO 💾 [SessionKv] Saved the KV of session s_20261215_041706_aq21 (2.7 MB) in 2 ms
+2026-12-15T04:17:07.182613Z  INFO 🤖 [API] Model override requested. Resolved 'qwen3-1.7b-gguf-Q8_0' to "/home/<user>/r141/home_cpu/models/chat/qwen3-1.7b-gguf-Q8_0/Qwen3-1.7B-Q8_0.gguf"
+2026-12-15T04:17:07.183690Z  INFO 🧮 [Tokens] Conversation 48 tokens (1 messages) counted in 0.00 ms
+2026-12-15T04:17:07.183965Z  INFO 🪶 [Tools] Small model (1720574976 weights, under 2000000000): only the client's tools, bound tools and tool search; left out: ["remember", "forget"] (context_policy small_model_tools: "full" keeps them)
+2026-12-15T04:17:07.184022Z  INFO ⏱️ [Preflight] 1 ms total | model load 0 ms | registry + template + tags 1 ms | skills + tools 0 ms | rest 0 ms
+2026-12-15T04:17:07.184326Z DEBUG 🔥 [NativeStream] stream_tokens CALLED! prompt len=617
+2026-12-15T04:17:07.184771Z  INFO 📝 [NativeTemplate] llama.cpp native common template rendered prompt (354 bytes) in 0 ms
+2026-12-15T04:17:07.185299Z DEBUG 📝 [NativeTemplate] Answer parser: format "peg-native" | same prompt true
+2026-12-15T04:17:07.185841Z DEBUG 🔍 [KV-Debug] context 60 tokens, 3 from the cache, 57 to process
+2026-12-15T04:17:08.304229Z  INFO 🧰 [NativeTools] Format peg-native | grammar none (lazy false, 0 triggers)
+2026-12-15T04:17:08.304252Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-15T04:17:08.305435Z DEBUG 🎲 [NativeStream] Initial sampled token_id: 5988
+2026-12-15T04:17:09.991797Z  INFO 🧰 [NativeTools] Parsed 0 call(s): []
+2026-12-15T04:17:09.991813Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 57 tokens in 1119 ms (50.95 t/s) | generation 24 tokens in 1667 ms (14.39 t/s)
+2026-12-15T04:17:09.991820Z  INFO 🧠 [Context] prompt 60 tokens (3 from the cache) | context 84 of 4096 | stop limit
+2026-12-15T04:17:10.012733Z  INFO 🗺️ [Memory] Chat map of s_20261215_041706_nmcd built: 2 cards in 0 ms
+2026-12-15T04:17:10.018528Z  INFO 💾 [SessionKv] Saved the KV of session s_20261215_041706_nmcd (9.2 MB) in 5 ms

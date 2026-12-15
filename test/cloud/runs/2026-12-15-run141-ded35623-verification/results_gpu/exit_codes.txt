@@ -1,0 +1,15 @@
+EXIT_bwrap_probe=0
+EXIT_agents_deb13=0
+EXIT_os_sandbox_real_deb13=0
+EXIT_build_gpu=0
+EXIT_onnx_cuda_ep=0
+EXIT_ab_rel020_r1_serve=0
+EXIT_ab_rel020_r2_serve=0
+EXIT_ab_rel020_r3_serve=0
+EXIT_ab_bded35623_r1_serve=0
+EXIT_ab_bded35623_r2_serve=0
+EXIT_ab_bded35623_r3_serve=0
+EXIT_speech_kokoro=BLOCKED_MISSING_KOKORO
+EXIT_speech_audio8=BLOCKED_NO_AUDIO8_PACKAGE
+EXIT_gpu_context_overlap=0
+EXIT_gpu_test_context_overlap_unit=True

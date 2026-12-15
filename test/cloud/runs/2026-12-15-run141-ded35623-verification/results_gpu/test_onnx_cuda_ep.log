@@ -1,0 +1,39 @@
+   Compiling cluaiz-context v0.2.0 (/home/<user>/r141/src/context)
+   Compiling ort-sys v2.0.0-rc.15
+   Compiling ort v2.0.0-rc.15
+   Compiling cluaiz-core v0.2.0 (/home/<user>/r141/src/engine/core)
+   Compiling cluaiz-hw v0.2.0 (/home/<user>/r141/src/engine/hardware)
+   Compiling cluaiz-media v0.2.0 (/home/<user>/r141/src/engine/media)
+   Compiling onnx-engine v0.2.0 (/home/<user>/r141/src/engine/onnx)
+    Finished `release` profile [optimized] target(s) in 2m 10s
+     Running unittests src/lib.rs (/home/<user>/r104/src/target/release/build/onnx-engine/3c08edfd4784a168/out/onnx_engine-3c08edfd4784a168)
+
+running 1 test
+=== [LIVE GPU VERIFICATION] Target drivers_dir: "/home/<user>/r141/home_onnx/bin" ===
+  ⬇️  [Cluaiz CUDA Setup] Downloading NVIDIA cudnn v9.13.0.50 (cuda13, 611.6 MB)...
+  ✅  [Cluaiz CUDA Setup] Installed cudnn v9.13.0.50 into "/home/<user>/r141/home_onnx/bin"
+=== [LIVE GPU VERIFICATION] Installed files in "/home/<user>/r141/home_onnx/bin" (13) ===
+  cuda_download.lock                                    0 bytes
+  cuda_provider_variant.txt                           135 bytes
+  cuda_runtime.ready                                   13 bytes
+  libcudnn.so.9                                    125136 bytes
+  libcudnn_adv.so.9                             106824504 bytes
+  libcudnn_cnn.so.9                               2411376 bytes
+  libcudnn_engines_precompiled.so.9             231308544 bytes
+  libcudnn_engines_runtime_compiled.so.9         26086096 bytes
+  libcudnn_graph.so.9                             3706192 bytes
+  libcudnn_heuristic.so.9                        53962768 bytes
+  libcudnn_ops.so.9                              36200032 bytes
+  libonnxruntime_providers_cuda.so              121341720 bytes
+  libonnxruntime_providers_shared.so                15480 bytes
+=== [LIVE GPU VERIFICATION] Strict CUDA Execution Provider forward pass PASSED ===
+test cudnn_driver::tests::live_provision_and_verify_cuda_ep ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 72 filtered out; finished in 26.74s
+
+     Running tests/media_integration.rs (/home/<user>/r104/src/target/release/build/onnx-engine/0746eca8e5c2c342/out/media_integration-0746eca8e5c2c342)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+

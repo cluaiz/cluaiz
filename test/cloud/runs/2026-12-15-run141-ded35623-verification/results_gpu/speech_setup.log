@@ -1,0 +1,29 @@
+{"success":true,"found":false,"query":"kokoro-82m-onnx","message":"No matching model ID. Use a full Hugging Face repository ID."}
+
+  ⚙️ [cluaiz] Initializing Kernel for 'kokoro-82m-onnx'...
+  🔍 Resolving model ID 'kokoro-82m-onnx' via Registry... -> no matching catalogue ID
+
+  ❌ [Cluaiz] Pull Error: No matching Cluaiz model ID 'kokoro-82m-onnx'. Retry later or use cluaiz pull <owner>/<repo>[:quant] with the full Hugging Face repository ID.
+
+
+  ⚙️ [cluaiz] Initializing Kernel for 'kokoro-82m'...
+  🔍 Resolving model ID 'kokoro-82m' via Registry... -> no matching catalogue ID
+
+  ❌ [Cluaiz] Pull Error: No matching Cluaiz model ID 'kokoro-82m'. Retry later or use cluaiz pull <owner>/<repo>[:quant] with the full Hugging Face repository ID.
+
+
+  ⚙️ [cluaiz] Initializing Kernel for 'kokoro'...
+  🔍 Resolving model ID 'kokoro' via Registry... -> no matching catalogue ID
+
+  ❌ [Cluaiz] Pull Error: No matching Cluaiz model ID 'kokoro'. Retry later or use cluaiz pull <owner>/<repo>[:quant] with the full Hugging Face repository ID.
+
+{"success":true,"found":false,"query":"audio8","message":"No matching model ID. Use a full Hugging Face repository ID."}
+
+  ⚙️ [cluaiz] Initializing Kernel for 'audio8'...
+  🔍 Resolving model ID 'audio8' via Registry... -> no matching catalogue ID
+
+  ❌ [Cluaiz] Pull Error: No matching Cluaiz model ID 'audio8'. Retry later or use cluaiz pull <owner>/<repo>[:quant] with the full Hugging Face repository ID.
+
+/home/<user>/r141/home_speech/models
+KOKORO_DIR=MISSING
+KOKORO_ONNX=MISSING

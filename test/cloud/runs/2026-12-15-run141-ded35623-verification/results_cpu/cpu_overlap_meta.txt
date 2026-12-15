@@ -1,0 +1,1 @@
+CPU_OVERLAP_MODEL_ID=qwen3-1.7b-gguf-Q8_0

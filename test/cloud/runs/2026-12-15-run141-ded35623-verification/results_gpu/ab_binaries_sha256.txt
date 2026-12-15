@@ -1,0 +1,4 @@
+cluaiz 0.2.0 (alpha)
+2adeac022a969280c4aa6d8da96435773f96694a45062106fb0dd1fe2f97a881  /home/<user>/r89/cz/cluaiz
+cluaiz 0.2.0 (alpha)
+b5c4aa6371871ff8949a5e6b6f0c38a2d75d2bc65ddb17446c63bf95e4d351a2  /home/<user>/r104/src/target/release/cluaiz

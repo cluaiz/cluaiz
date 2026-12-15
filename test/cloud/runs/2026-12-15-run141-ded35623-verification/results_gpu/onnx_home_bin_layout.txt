@@ -1,0 +1,24 @@
+total 568372
+drwxrwxr-x 2 <user> <user>      4096 Dec 15 04:27 .
+drwxrwxr-x 4 <user> <user>      4096 Dec 15 04:26 ..
+-rw-rw-r-- 1 <user> <user>         0 Dec 15 04:26 cuda_download.lock
+-rw-rw-r-- 1 <user> <user>       135 Dec 15 04:26 cuda_provider_variant.txt
+-rw-rw-r-- 1 <user> <user>        13 Dec 15 04:27 cuda_runtime.ready
+-rwxr-xr-x 1 <user> <user>    125136 Dec 15 04:27 libcudnn.so.9
+lrwxrwxrwx 1 <user> <user>        13 Dec 15 04:27 libcudnn.so.9.13.0 -> libcudnn.so.9
+-rwxr-xr-x 1 <user> <user> 106824504 Dec 15 04:27 libcudnn_adv.so.9
+lrwxrwxrwx 1 <user> <user>        17 Dec 15 04:27 libcudnn_adv.so.9.13.0 -> libcudnn_adv.so.9
+-rwxr-xr-x 1 <user> <user>   2411376 Dec 15 04:27 libcudnn_cnn.so.9
+lrwxrwxrwx 1 <user> <user>        17 Dec 15 04:27 libcudnn_cnn.so.9.13.0 -> libcudnn_cnn.so.9
+-rwxr-xr-x 1 <user> <user> 231308544 Dec 15 04:27 libcudnn_engines_precompiled.so.9
+lrwxrwxrwx 1 <user> <user>        33 Dec 15 04:27 libcudnn_engines_precompiled.so.9.13.0 -> libcudnn_engines_precompiled.so.9
+-rwxr-xr-x 1 <user> <user>  26086096 Dec 15 04:27 libcudnn_engines_runtime_compiled.so.9
+lrwxrwxrwx 1 <user> <user>        38 Dec 15 04:27 libcudnn_engines_runtime_compiled.so.9.13.0 -> libcudnn_engines_runtime_compiled.so.9
+-rwxr-xr-x 1 <user> <user>   3706192 Dec 15 04:27 libcudnn_graph.so.9
+lrwxrwxrwx 1 <user> <user>        19 Dec 15 04:27 libcudnn_graph.so.9.13.0 -> libcudnn_graph.so.9
+-rwxr-xr-x 1 <user> <user>  53962768 Dec 15 04:27 libcudnn_heuristic.so.9
+lrwxrwxrwx 1 <user> <user>        23 Dec 15 04:27 libcudnn_heuristic.so.9.13.0 -> libcudnn_heuristic.so.9
+-rwxr-xr-x 1 <user> <user>  36200032 Dec 15 04:27 libcudnn_ops.so.9
+lrwxrwxrwx 1 <user> <user>        17 Dec 15 04:27 libcudnn_ops.so.9.13.0 -> libcudnn_ops.so.9
+-rw-rw-r-- 1 <user> <user> 121341720 Dec 15 04:26 libonnxruntime_providers_cuda.so
+-rw-rw-r-- 1 <user> <user>     15480 Dec 15 04:26 libonnxruntime_providers_shared.so

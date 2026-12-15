@@ -1,0 +1,309 @@
+   Compiling cc v1.13.0
+   Compiling serde_core v1.0.229
+   Compiling syn v3.0.10
+   Compiling smallvec v1.16.6
+   Compiling lazy_static v1.5.1
+   Compiling bitflags v1.3.2
+   Compiling num-traits v0.2.19
+   Compiling serde v1.0.229
+   Compiling once_cell v1.21.4
+   Compiling typenum v1.20.1
+   Compiling getrandom v0.4.3
+   Compiling bytemuck v1.25.2
+   Compiling encoding_rs v0.8.44
+   Compiling crossbeam-epoch v0.9.21
+   Compiling multiversion_no_op v1.0.0
+   Compiling core_detect v1.0.0
+   Compiling simd-adler32 v0.3.10
+   Compiling simdutf8 v0.1.5
+   Compiling arrayvec v0.7.9
+   Compiling generic-array v0.14.7
+   Compiling symphonia-core v0.5.5
+   Compiling crossbeam-deque v0.8.8
+   Compiling parking_lot_core v0.9.12
+   Compiling errno v0.3.15
+   Compiling clang-sys v1.9.1
+   Compiling parking_lot v0.12.5
+   Compiling signal-hook-registry v1.4.9
+   Compiling crypto-common v0.1.7
+   Compiling rayon-core v1.13.0
+   Compiling mio v1.2.5
+   Compiling getrandom v0.2.17
+   Compiling socket2 v0.6.5
+   Compiling serde_json v1.0.156
+   Compiling adler2 v2.0.1
+   Compiling ring v0.17.14
+   Compiling openssl-sys v0.9.118
+   Compiling indexmap v2.14.2
+   Compiling rayon v1.12.0
+   Compiling symphonia-metadata v0.5.5
+   Compiling tracing-core v0.1.36
+   Compiling memchr v2.8.4
+   Compiling regex-syntax v0.8.12
+   Compiling tracing v0.1.44
+   Compiling miniz_oxide v0.9.1
+   Compiling slab v0.4.12
+   Compiling rustix v1.1.6
+   Compiling nom v7.1.3
+   Compiling futures-io v0.3.34
+   Compiling zlib-rs v0.6.9
+   Compiling synstructure v0.14.0
+   Compiling block-padding v0.3.3
+   Compiling block-buffer v0.10.4
+   Compiling lazycell v1.3.0
+   Compiling rustls v0.23.48
+   Compiling shlex v1.3.0
+   Compiling rustc-hash v1.1.0
+   Compiling digest v0.10.7
+   Compiling regex-automata v0.4.19
+   Compiling cexpr v0.6.0
+   Compiling inout v0.1.4
+   Compiling serde_derive v1.0.229
+   Compiling zerofrom-derive v0.1.8
+   Compiling yoke-derive v0.8.4
+   Compiling zerovec-derive v0.11.7
+   Compiling displaydoc v0.2.7
+   Compiling zerofrom v0.1.8
+   Compiling tokio-macros v2.7.2
+   Compiling yoke v0.8.4
+   Compiling futures-macro v0.3.34
+   Compiling regex v1.13.2
+   Compiling zerotrie v0.2.5
+   Compiling tokio v1.54.1
+   Compiling flate2 v1.1.11
+   Compiling thiserror-impl v2.0.21
+   Compiling futures-util v0.3.34
+   Compiling zerovec v0.11.9
+   Compiling rustls-webpki v0.103.17
+   Compiling symphonia-utils-xiph v0.5.5
+   Compiling httparse v1.10.1
+   Compiling foreign-types-shared v0.1.1
+   Compiling zeroize v1.9.2
+   Compiling target-features v0.1.6
+   Compiling openssl v0.10.82
+   Compiling tinystr v0.8.5
+   Compiling potential_utf v0.1.6
+   Compiling icu_collections v2.4.0
+   Compiling icu_locale_core v2.4.0
+   Compiling thiserror v2.0.21
+   Compiling foreign-types v0.3.2
+   Compiling dirs-sys v0.4.1
+   Compiling cipher v0.4.4
+   Compiling getrandom v0.3.4
+   Compiling onig_sys v69.9.3
+   Compiling openssl-macros v0.1.1
+   Compiling native-tls v0.2.18
+   Compiling chrono v0.4.34
+   Compiling bindgen v0.59.2
+   Compiling ipnet v2.12.3
+   Compiling icu_provider v2.4.0
+   Compiling weezl v0.1.12
+   Compiling base64ct v1.8.3
+   Compiling icu_properties v2.4.0
+   Compiling icu_normalizer v2.4.0
+   Compiling pem-rfc7468 v1.0.0
+   Compiling serde_yaml v0.9.34+deprecated
+   Compiling cluaiz-context v0.2.0 (/home/<user>/r141/src/context)
+   Compiling rand_core v0.9.5
+   Compiling dirs v5.0.1
+   Compiling idna_adapter v1.2.2
+   Compiling idna v1.1.0
+   Compiling rustls-pki-types v1.16.0
+   Compiling url v2.5.9
+   Compiling sha2 v0.10.9
+   Compiling num-integer v0.1.47
+   Compiling uuid v1.29.3
+   Compiling http v1.6.0
+   Compiling hyper v1.13.0
+   Compiling tokio-rustls v0.26.6
+   Compiling tower v0.5.3
+   Compiling prettyplease v0.2.37
+   Compiling peeking_take_while v0.1.2
+   Compiling rustix v0.38.44
+   Compiling base64 v0.23.1
+   Compiling tower-http v0.6.11
+   Compiling hyper-util v0.1.21
+   Compiling ureq-proto v0.7.2
+   Compiling tempfile v3.27.0
+   Compiling tokio-util v0.7.20
+   Compiling webpki-root-certs v1.0.12
+   Compiling cluaiz-core v0.2.0 (/home/<user>/r141/src/engine/core)
+   Compiling multiversion-macros v0.8.1
+   Compiling rand_chacha v0.9.0
+   Compiling der v0.8.3
+   Compiling serde_urlencoded v0.7.1
+   Compiling miniz_oxide v0.8.9
+   Compiling hyper-rustls v0.27.10
+   Compiling audiopus_sys v0.1.8
+   Compiling matrixmultiply v0.3.11
+   Compiling unicase v2.10.0
+   Compiling bumpalo v3.20.4
+   Compiling pom v1.1.0
+   Compiling filetime v0.2.30
+   Compiling either v1.19.0
+   Compiling linux-raw-sys v0.4.15
+   Compiling utf8-zero v0.8.1
+   Compiling reqwest v0.12.28
+   Compiling spm_precompiled v0.1.4
+   Compiling zopfli v0.8.4
+   Compiling mime_guess v2.0.5
+   Compiling multiversion v0.8.1
+   Compiling ureq v3.6.0
+   Compiling compact_str v0.9.1
+   Compiling monostate v0.1.18
+   Compiling rayon-cond v0.4.0
+   Compiling rand v0.9.5
+   Compiling onig v6.5.3
+   Compiling ahash v0.8.16
+   Compiling rand v0.10.4
+   Compiling dary_heap v0.3.9
+   Compiling aes v0.8.4
+   Compiling ecb v0.1.2
+   Compiling cbc v0.1.2
+   Compiling md-5 v0.10.6
+   Compiling jpeg-decoder v0.3.2
+   Compiling sysinfo v0.30.13
+   Compiling num-complex v0.4.6
+   Compiling zune-inflate v0.2.54
+   Compiling fdeflate v0.3.7
+   Compiling unicode-normalization-alignments v0.1.12
+   Compiling nom v8.0.0
+   Compiling lebe v0.5.3
+   Compiling lzma-rust2 v0.15.8
+   Compiling sonic-rs-sys v0.1.9
+   Compiling web-time v1.1.0
+   Compiling bindgen v0.69.5
+   Compiling home v0.5.12
+   Compiling extended v0.1.0
+   Compiling rawpointer v0.2.1
+   Compiling color_quant v1.1.0
+   Compiling rangemap v1.9.0
+   Compiling hmac-sha256 v1.1.15
+   Compiling ttf-parser v0.25.1
+   Compiling bit_field v0.10.4
+   Compiling debug_unsafe v0.1.4
+   Compiling gif v0.13.3
+   Compiling exr v1.74.3
+   Compiling atoi_simd v0.18.1
+   Compiling hashbrown v0.16.1
+   Compiling ort-sys v2.0.0-rc.15
+   Compiling zip v9.9.0
+   Compiling symphonia-format-riff v0.5.5
+   Compiling which v4.4.2
+   Compiling console v0.16.7
+   Compiling cfb v0.14.0
+   Compiling tokenizers v0.22.2
+   Compiling cluaiz-hw v0.2.0 (/home/<user>/r141/src/engine/hardware)
+   Compiling tiff v0.9.1
+   Compiling lopdf v0.42.0
+   Compiling png v0.17.16
+   Compiling itertools v0.12.1
+   Compiling adobe-cmap-parser v0.4.1
+   Compiling type1-encoding-parser v0.1.1
+   Compiling quick-xml v0.42.0
+   Compiling symphonia-codec-vorbis v0.5.5
+   Compiling symphonia-format-isomp4 v0.5.5
+   Compiling symphonia-format-ogg v0.5.5
+   Compiling symphonia-bundle-flac v0.5.5
+   Compiling symphonia-format-mkv v0.5.5
+   Compiling xattr v1.7.0
+   Compiling symphonia-bundle-mp3 v0.5.5
+   Compiling symphonia-codec-aac v0.5.5
+   Compiling symphonia-codec-adpcm v0.5.5
+   Compiling symphonia-codec-pcm v0.5.5
+   Compiling euclid v0.20.14
+   Compiling qoi v0.4.1
+   Compiling mime v0.3.18
+   Compiling cff-parser v0.2.0
+   Compiling byteorder v1.5.1
+   Compiling postscript v0.14.1
+   Compiling fast-float2 v0.2.4
+   Compiling image v0.24.9
+   Compiling office_oxide v0.1.15
+   Compiling indicatif v0.18.6
+   Compiling symphonia v0.5.5
+   Compiling tar v0.4.46
+   Compiling infer v0.22.0
+   Compiling pdf-extract v0.12.1
+   Compiling safetensors v0.8.0
+   Compiling rand_core v0.6.4
+   Compiling cmake v0.1.58
+   Compiling memmap2 v0.9.12
+   Compiling quick-xml v0.41.0
+   Compiling hound v3.5.1
+   Compiling strength_reduce v0.2.4
+   Compiling transpose v0.2.3
+   Compiling cluaiz-models v0.2.0 (/home/<user>/r141/src/engine/models)
+   Compiling rand_chacha v0.3.1
+   Compiling ndarray v0.17.2
+   Compiling primal-check v0.3.4
+   Compiling onnx-engine v0.2.0 (/home/<user>/r141/src/engine/onnx)
+   Compiling rustfft v6.4.1
+   Compiling rand v0.8.8
+   Compiling ndarray v0.15.6
+   Compiling llama-engine v0.2.0 (/home/<user>/r141/src/engine/llama)
+warning: use of deprecated method `cc::Tool::env`: use `get_envs` instead
+   --> engine/llama/build.rs:398:26
+    |
+398 |     let inherited = msvc.env().iter().find(|(k, _)| k.eq_ignore_ascii_case("PATH")).map(|(_, v)| v.clone());
+    |                          ^^^
+    |
+    = note: `#[warn(deprecated)]` on by default
+
+warning: `llama-engine` (build script) generated 1 warning
+   Compiling ort v2.0.0-rc.15
+   Compiling cluaiz-plan v0.2.0 (/home/<user>/r141/src/engine/plan)
+   Compiling audiopus v0.2.0
+   Compiling cluaiz-media v0.2.0 (/home/<user>/r141/src/engine/media)
+warning: llama-engine@0.2.0: 🔩 Found local cached llama.cpp at "/home/<user>/r141/src/engine/llama/llama.cpp"
+warning: llama-engine@0.2.0: In file included from /home/<user>/r141/src/engine/llama/llama.cpp/common/jinja/parser.h:4,
+warning: llama-engine@0.2.0:                  from /home/<user>/r141/src/engine/llama/llama.cpp/common/chat.h:7,
+warning: llama-engine@0.2.0:                  from src/ffi/chat_bridge.cpp:4:
+warning: llama-engine@0.2.0: /home/<user>/r141/src/engine/llama/llama.cpp/common/jinja/runtime.h:797:20: warning: 'std::string jinja::render_string_parts(const value_string&)' defined but not used [-Wunused-function]
+warning: llama-engine@0.2.0:   797 | static std::string render_string_parts(const value_string & parts) {
+warning: llama-engine@0.2.0:       |                    ^~~~~~~~~~~~~~~~~~~
+warning: llama-engine@0.2.0: In file included from /home/<user>/r141/src/engine/llama/llama.cpp/common/jinja/parser.h:3:
+warning: llama-engine@0.2.0: /home/<user>/r141/src/engine/llama/llama.cpp/common/jinja/lexer.h:49:20: warning: 'std::string jinja::type_to_string(token::type)' defined but not used [-Wunused-function]
+warning: llama-engine@0.2.0:    49 | static std::string type_to_string(token::type t) {
+warning: llama-engine@0.2.0:       |                    ^~~~~~~~~~~~~~
+warning: llama-engine@0.2.0: 🧿 [Llama-Engine] Industrial CMake Build Complete.
+   Compiling cluaiz-runtime v0.2.0 (/home/<user>/r141/src/engine/runtime)
+    Finished `test` profile [unoptimized] target(s) in 7m 24s
+     Running unittests src/lib.rs (/home/<user>/cluaiz/target/debug/build/cluaiz-runtime/d450c5587ce47218/out/cluaiz_runtime-d450c5587ce47218)
+
+running 26 tests
+test host::same_file_key_tests::a_missing_file_keeps_the_path_as_given ... ok
+test embedding_host::tests::test_embedding_context_honors_auto_max_custom_and_missing_geometry ... ok
+test host::batch_host::tests::test_context_reports_stay_with_their_request_after_both_jobs_end ... ok
+test host::same_file_key_tests::verbatim_prefix_is_removed ... ok
+test host::same_file_key_tests::verbatim_and_plain_spellings_of_one_file_get_one_key ... ok
+test media_admission::tests::test_admission_keeps_permit_until_last_request_owner_drops ... ok
+test load_events::tests::subscribers_get_steps_with_their_line ... ok
+test media_admission::tests::test_preparation_result_holds_admission_and_error_releases_it ... ok
+test media_admission::tests::test_disconnected_preparation_keeps_permit_until_worker_finishes ... ok
+test load_history::tests::a_broken_line_is_skipped_not_fatal ... ok
+test session_kv::tests::key_changes_with_model_settings_and_kv_type ... ok
+test media_support::tests::test_support_requires_real_asset_encoder_route_and_pairing ... ok
+test load_history::tests::records_count_up_and_page_by_model ... ok
+test speech_host::tests::test_expiry_cannot_unload_a_newer_request_or_replacement ... ok
+test speech_host::tests::test_speech_admission_is_bounded_and_released_with_worker_lease ... ok
+test onnx_host::tests::test_tts_budget_counts_external_weights_once_and_rejects_escape ... ok
+test speech_host::tests::test_speech_assets_cannot_escape_the_selected_package ... ok
+test speech_plan::tests::test_speech_plan_full_split_codec_cpu_and_explicit_cpu ... ok
+test speech_plan::tests::test_speech_plan_manual_gpu_refuses_overcommit_and_keeps_host_guard ... ok
+test speech_plan::tests::test_speech_plan_matches_native_layout_flags_and_decoded_ceiling ... ok
+test speech_plan::tests::test_speech_plan_never_emits_unapplied_expert_offload ... ok
+test load_history::tests::only_the_newest_are_kept_and_seq_goes_on ... ok
+test speech_host::tests::test_speech_residency_key_tracks_assets_and_load_settings_only ... ok
+test host::media_generation::tests::test_native_worker_keeps_document_and_image_admission_after_caller_drop ... ok
+test onnx_host::tests::test_expiry_rejects_old_request_and_different_model ... ok
+test media_admission::tests::a_second_request_waits_for_the_first_instead_of_failing ... ok
+
+test result: ok. 26 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+   Doc-tests cluaiz_runtime
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

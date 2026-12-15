@@ -1,0 +1,17 @@
+== 1. MACHINE & GPU CHECK ==
+== 2. EXTRACT ARCHIVE ded35623 & CRLF CHECK ==
+SUBMODULE_HEAD=066fed9d2b6d6db466bc786a8e9ebe3db9f16bc5
+== 3. DEBIAN 13 SANDBOX CHECKS (bwrap FIRST) ==
+== 4. CUDA RELEASE BUILD ==
+BUILD_EXIT=0
+== 5. ONNX CUDA EP LIVE PROVISION & STRICT PASS ==
+== 6. SPEED A/B (Run 107 Section 5, sequential) ==
+pkill: killing pid 23451 failed: Operation not permitted
+pkill: killing pid 23823 failed: Operation not permitted
+pkill: killing pid 24165 failed: Operation not permitted
+pkill: killing pid 24501 failed: Operation not permitted
+pkill: killing pid 24890 failed: Operation not permitted
+pkill: killing pid 25250 failed: Operation not permitted
+== 7. SPEECH ONNX (Kokoro via catalogue + audio8 check) ==
+== 8. GPU TWO CONCURRENT CHATS + CONTEXT OVERLAP ==
+CLUAIZ_32GB_RUN141_COMPLETE

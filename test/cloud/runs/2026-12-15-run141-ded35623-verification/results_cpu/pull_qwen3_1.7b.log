@@ -1,0 +1,29 @@
+
+  ⚙️ [cluaiz] Initializing Kernel for 'Qwen/Qwen3-1.7B-GGUF:Q8_0'...
+  🔍 Scanning HuggingFace Hub for 'Qwen/Qwen3-1.7B-GGUF'...
+  ⚡ Direct Quantization Tag Matched: ':Q8_0' -> Qwen3-1.7B-Q8_0.gguf (1.83 GB)
+  📡 Fetching precise metadata...
+
+  📋 Model Metadata Summary:
+    ├─ 🆔 ID: qwen3-1.7b-gguf-Q8_0
+    ├─ 📦 Format: GGUF
+    ├─ 🏷️  Precision / Quant Tag: Q8_0
+    ├─ 🧠 Architecture: qwen3
+    ├─ 📁 Category: chat
+    ├─ 🧩 Parameters: 1.7B
+    ├─ 💾 Total Download Size: 1.83 GB
+    └─ 📁 Files to Download (1 files):
+       └─ ⚖️  Qwen3-1.7B-Q8_0.gguf
+   ├─ [1/1] Downloading Qwen3-1.7B-Q8_0.gguf
+
+  ✅ Model downloaded and registered successfully!
+  ┌─────────────────────────────────────────────────────────────┐
+  │ 🆔 Registered ID:  qwen3-1.7b-gguf-Q8_0
+  │ 📁 Vault Path:     /home/<user>/r141/home_cpu/models/chat/qwen3-1.7b-gguf-Q8_0
+  │ 🚀 Run Command:   cluaiz run qwen3-1.7b-gguf-Q8_0
+  └─────────────────────────────────────────────────────────────┘
+
+total 12
+drwxrwxr-x 3 <user> <user> 4096 Dec 15 04:16 .
+drwxrwxr-x 3 <user> <user> 4096 Dec 15 04:16 ..
+drwxrwxr-x 2 <user> <user> 4096 Dec 15 04:16 qwen3-1.7b-gguf-Q8_0
