@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Run 118 on the L4 VM cluaiz-32gb: recheck of the run 115 fixes with CUDA. Source ~/r104/src checked out at
-# 00fd7680 (branch feat/key-security), `cargo build -p cmd --release`. Isolated home ~/r118/home (config copied
+# d21e5e96 (branch feat/key-security), `cargo build -p cmd --release`. Isolated home ~/r118/home (config copied
 # from ~/r115/home, model folders linked), port 8011. Default open-file limit (1024), never raised.
 # Steps: home | build | hwtest | fd | soak <minutes> | switch <n> | ladder <model> <tag> [env] | tools
 set -uo pipefail

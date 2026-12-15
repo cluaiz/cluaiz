@@ -2,7 +2,7 @@
 
 - **Date:** 2026-12-13 UTC (`03:06:45Z` – `07:05:17Z`, ~3h 58m, estimated ~\$3.60)
 - **VM:** `cluaiz-32gb` (`us-central1-c`, `g2-standard-8`, 8 vCPU, 31 GiB RAM, NVIDIA L4 23034 MiB VRAM, driver `620.70.06`, Debian `6.12.118+deb13-cloud-amd64`)
-- **Base commit:** `4686626a98ef454746733c46e7e8b56380001f4f` + pending working tree (`tracked.patch` SHA-256 `fbfa375417ab8fe25edffe029c1cd20001e6a8c5bcf4836ae069c373b3952bc9`, `untracked.tar.gz` SHA-256 `7c30731805c83366e129fb10ddfd2ac36dec430cf930b412298b7a964516749b`, 50 modified tracked + 3 untracked files)
+- **Base commit:** `5a915a8e2fcb6d3065b2252db2176b8ce391a012` + pending working tree (`tracked.patch` SHA-256 `fbfa375417ab8fe25edffe029c1cd20001e6a8c5bcf4836ae069c373b3952bc9`, `untracked.tar.gz` SHA-256 `7c30731805c83366e129fb10ddfd2ac36dec430cf930b412298b7a964516749b`, 50 modified tracked + 3 untracked files)
 - **Isolated test home & port:** `CLUAIZ_HOME=~/r134/home`, `~/r134/home_clean`, port `8011` (`~/.cluaiz` and port `8000` untouched)
 - **Preserved preflight:** `preflight.log` (earlier CLI login failure preserved)
 

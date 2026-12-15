@@ -36,7 +36,7 @@ The first release compilation took 11m33s. Three subsequent whole-crate release
 rounds passed; no failed or filtered tests in those rounds.
 
 Windows 11, Ryzen 7 7435HS, 25,439,199,232 bytes physical RAM, RTX 3050 A 4094MiB;
-rustc/cargo 1.94.1. No model or provider request. Source base d1e95474 plus the
+rustc/cargo 1.94.1. No model or provider request. Source base 2c05c3af plus the
 lock fixes and project codec. setup.json preserves the first fixture's hashes;
 native-child-setup.json records the final fixture, source/binary/raw SHA-256 and
 results. Test-start HEAD was not captured; recording HEAD is listed separately.
@@ -303,7 +303,7 @@ This retained failure explains the separate blocker fixes. Run128 above is the
 current acceptance result: three whole-crate release rounds without failures.
 
 Run127 continued on10December on the same Windows machine/toolchain above.
-Source is d1e95474 plus uncommitted project codec/test/README changes. Explicit
+Source is 2c05c3af plus uncommitted project codec/test/README changes. Explicit
 native metadata snapshot/import preserves raw JSON and matching active/removed
 target folders without copying user working files or writing configured stores.
 At that point the source was not accepted for commit.
@@ -475,7 +475,7 @@ The body is the unchanged JSON/YAML text. Keys include project and working org,
 so switching org cannot overwrite or delete a hidden row with the same name.
 No new Backend, queue, migration or version-check protocol was added.
 
-Base `49c0dad5` plus the commit7 review pieces, whose source trees and proof
+Base `22e5f62f` plus the commit7 review pieces, whose source trees and proof
 are listed in setup.json. Same laptop as run 124:
 Windows 11 Home Single Language 10.0.26300, Ryzen 7 7435HS, 25,439,199,232 bytes
 physical RAM, RTX 3050 A Laptop GPU (4,094 MiB VRAM), Rust/Cargo 1.94.1. No
@@ -656,7 +656,7 @@ Completed 2026-12-09 after the owner's lock/retry review. Project metadata and
 confirmed facts retain native files and use the configured primary, replicas and
 existing outbox. Database-primary reads use the stored bodies and report errors
 instead of falling back to stale native facts. No import, migration or old-record
-cleanup was added. Commit 5 is `ac4a9475`; the source trees for the separate
+cleanup was added. Commit 5 is `f1eef5ed`; the source trees for the separate
 6a/6b commits are recorded in `setup.json`.
 
 Windows 11 Home Single Language 10.0.26300, Ryzen 7 7435HS, 25,439,199,232 bytes
@@ -741,7 +741,7 @@ The focused agent suite reported `3 passed; 0 failed` in 3.30 seconds. The final
 memory suite reported `83 passed; 0 failed; 1 ignored` in 24.99 seconds: 84 tests
 run and 177 filtered out. The existing million-event scale test stayed ignored.
 
-Base `95635b05` plus uncommitted agent-definition and native-record changes.
+Base `2ef00857` plus uncommitted agent-definition and native-record changes.
 Same Windows 11, Ryzen 7 7435HS, 25,439,199,232-byte physical RAM machine and
 Rust/Cargo 1.94.1 as run 122. Tests used isolated `CLUAIZ_HOME` values and local
 SQLite databases. No HTTP server, model run, provider key or GPU inference was used.
@@ -797,7 +797,7 @@ The focused notes suite reported `8 passed; 0 failed` in 4.83 seconds. The final
 memory suite reported `81 passed; 0 failed; 1 ignored` in 20.72 seconds: 82 tests
 run, 177 filtered out. The existing million-event scale test stayed ignored.
 
-Base commit `88b7054f` plus uncommitted notes-primary changes. Same Windows 11,
+Base commit `2c5f349c` plus uncommitted notes-primary changes. Same Windows 11,
 Ryzen 7 7435HS, 25,439,199,232-byte physical RAM machine and Rust/Cargo 1.94.1 as
 run 121. Tests used isolated `CLUAIZ_HOME` values, local SQLite primary/replica
 databases and sequential child homes A/B. No HTTP server, model, provider keys or
@@ -851,7 +851,7 @@ seconds. The harness ran 80 tests and filtered out 177. The existing million-eve
 scale test stayed ignored. This supersedes run 120's local suite count; run 120
 retains the evidence for the separately reviewed record-layer implementation.
 
-Base commit: `065dd289`, after outbox commit `f3893612`, plus the uncommitted
+Base commit: `1ab7f6a5`, after outbox commit `82fa7a18`, plus the uncommitted
 primary-read changes. Setup is the same Windows 11 / Ryzen 7 7435HS / 25,439,199,232
 bytes physical RAM machine recorded in run 120, with Rust/Cargo 1.94.1. No model,
 provider key, HTTP server or GPU inference was used. Every test process used an
@@ -910,7 +910,7 @@ The directory regression retried user initialization after a failed personal-org
 Setup: Windows 11 Home Single Language 10.0.26300; AMD Ryzen 7 7435HS;
 25,439,199,232 bytes reported physical RAM; NVIDIA GeForce RTX 3050 A Laptop GPU,
 4,094 MiB VRAM. These storage tests use no model or GPU inference. Rust and Cargo
-1.94.1; Engine base `d75cd527` with the uncommitted database-parity record-layer
+1.94.1; Engine base `2da922bb` with the uncommitted database-parity record-layer
 changes. Each environment-sensitive test used an isolated child-process
 `CLUAIZ_HOME`; no Engine HTTP server was started.
 
@@ -1091,7 +1091,7 @@ Report a refused transfer separately from a successful round trip. Verify the or
 
 ## Run 137 (2026-12-14): four database round trips
 
-At ac347dea the CPU VM copied every populated kind both ways. Each row below is a separate database fixture with an isolated Engine home on port 8011. The reverse copy followed new writes. It should have more records.
+At 8ebe2623 the CPU VM copied every populated kind both ways. Each row below is a separate database fixture with an isolated Engine home on port 8011. The reverse copy followed new writes. It should have more records.
 
 | Store | Files to DB | DB to files | Kinds each way | Switches reported true |
 |---|---:|---:|---:|---:|

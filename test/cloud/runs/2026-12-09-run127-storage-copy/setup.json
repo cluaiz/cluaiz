@@ -7,7 +7,7 @@
   "rustc": "1.94.1 (e408947bf 2026-03-25)",
   "cargo": "1.94.1 (29ea6fb6a 2026-03-24)",
   "date": "2026-12-09",
-  "source_base": "f009413a2c419ddf8bd25c917b935ffa7ccda457",
+  "source_base": "a80dc3937e44fd03c3bf780942d4e16b08662a4d",
   "case": "A3 preparatory organisation rules database parity; storage.copy extension not implemented",
   "results": {
     "org-rules-focused.txt": {

@@ -1,6 +1,6 @@
 # Run 118 (2026-12-08): L4 GPU recheck of the run 115 fixes
 
-Google Cloud `cluaiz-32gb` (`us-central1-c`): `g2-standard-8` (8 vCPU, 32,099 MiB RAM), NVIDIA L4 23,034 MiB, driver 620.70.06, Debian Linux 6.12.118 (`results/machine.txt`). Commit `00fd7680168a863bb5e57ddfa5b48731476663e9` (`results/commit.txt`), built with `cargo build -p cmd --release` (CUDA) in `39:33.87`, peak RSS `3,697,200` KB (`results/build.log:842,847,861`). Isolated home `~/r118/home`, port `8011`, `n_gpu_layers` `-1`, shell `ulimit -n` `1024` (Engine `Max open files`: soft `1024`, hard `524288` after `hwtest`, `results/limits.txt`). Models: `qwen3-0.6b-gguf-Q4_K_M`, `qwen3.5-2b-mtp-gguf-Q4_K_M`, `qwen4-35b-a3b-gguf-UD-IQ2_XXS`, `bge-small-en-v1.5-gguf-Q4_K_M`. VM start took 9 attempts due to `ZONE_RESOURCE_POOL_EXHAUSTED_WITH_DETAILS`; run session VM time `2.30` hours (`04:29:38Z` to `06:47:50Z`, ~$2.07 at $0.90/h).
+Google Cloud `cluaiz-32gb` (`us-central1-c`): `g2-standard-8` (8 vCPU, 32,099 MiB RAM), NVIDIA L4 23,034 MiB, driver 620.70.06, Debian Linux 6.12.118 (`results/machine.txt`). Commit `d21e5e964e7104dfc0c7f2418b3d9661718d2d51` (`results/commit.txt`), built with `cargo build -p cmd --release` (CUDA) in `39:33.87`, peak RSS `3,697,200` KB (`results/build.log:842,847,861`). Isolated home `~/r118/home`, port `8011`, `n_gpu_layers` `-1`, shell `ulimit -n` `1024` (Engine `Max open files`: soft `1024`, hard `524288` after `hwtest`, `results/limits.txt`). Models: `qwen3-0.6b-gguf-Q4_K_M`, `qwen3.5-2b-mtp-gguf-Q4_K_M`, `qwen4-35b-a3b-gguf-UD-IQ2_XXS`, `bge-small-en-v1.5-gguf-Q4_K_M`. VM start took 9 attempts due to `ZONE_RESOURCE_POOL_EXHAUSTED_WITH_DETAILS`; run session VM time `2.30` hours (`04:29:38Z` to `06:47:50Z`, ~$2.07 at $0.90/h).
 
 ## Results
 
@@ -76,7 +76,7 @@ Google Cloud `cluaiz-32gb` (`us-central1-c`): `g2-standard-8` (8 vCPU, 32,099 Mi
 
 ## How to rerun
 
-On `cluaiz-32gb` with commit `00fd7680` built in `~/r104/src` and `~/r118/home` populated:
+On `cluaiz-32gb` with commit `d21e5e96` built in `~/r104/src` and `~/r118/home` populated:
 
 ```bash
 STEPS="hwtest fd soak switch ladq35m ladq4 ladq4off tools" nohup bash ~/r118/scripts/pipeline118.sh > ~/r118/out/pipeline.log 2>&1 &

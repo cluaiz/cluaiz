@@ -1,6 +1,6 @@
 # Run 130: API keys after the last key is removed (2026-12-10)
 
-Local Windows, `cluaiz-keys` after 4338e775 plus the `api/src/auth.rs` change of the same day.
+Local Windows, `cluaiz-keys` after f8990ae8 plus the `api/src/auth.rs` change of the same day.
 Isolated `CLUAIZ_HOME`, `CLUAIZ_PORT=8011`, `cluaiz serve`, debug build (`cargo build -p cmd`).
 
 ## What was checked

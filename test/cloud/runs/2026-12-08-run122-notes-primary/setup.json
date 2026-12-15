@@ -7,7 +7,7 @@
   "rustc": "1.94.1 (e408947bf 2026-03-25)",
   "cargo": "1.94.1 (29ea6fb6a 2026-03-24)",
   "date": "2026-12-08",
-  "base_commit": "88b7054f2b6174b630de2ad5013cbb0a2a144014",
+  "base_commit": "2c5f349ccdeae22996d531f69b2aeb5ef7f6224f",
   "source_state": "Uncommitted notes-primary integration",
   "test_command": "cargo test -p cluaiz-agents --lib memory:: -- --nocapture --test-threads=1",
   "test_exit": 0,

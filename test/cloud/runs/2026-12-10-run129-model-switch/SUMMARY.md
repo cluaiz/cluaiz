@@ -1,7 +1,7 @@
 # Run 129: model switch in the middle of a chat (beta freeze item 11, plan A4)
 
 Date: 2026-12-10. Machine: the owner's Windows laptop (RTX GPU, about 2.3 GB usable VRAM), debug build
-of `cluaiz-keys` (d29ed0a9, then 4090c2b3 for the second half). Isolated `CLUAIZ_HOME`, port 8011.
+of `cluaiz-keys` (6853c78b, then 419c4cf1 for the second half). Isolated `CLUAIZ_HOME`, port 8011.
 
 Models: `qwen3-1.7b-iq4xs` (Qwen3 1.7B IQ4_XS, local), `granite31-3b-a800m-iq4xs` (Granite 3.1 3B-A800M
 MoE IQ4_XS, local), `gem/gemini-2.5-flash` (Gemini through its OpenAI-compatible URL, free key from an
@@ -27,7 +27,7 @@ the Engine carries the conversation across the switch.
 | 2. before Granite | Gemini first: 0 / 3 right (Granite wrote `<tool_response>` text or nothing). Qwen first: 0 / 3 (Granite repeated the user's sentence). Granite first: 3 / 3 |
 | 3. tool call in client history | 2 / 2 right; same without the tool call 2 / 2 |
 | 4. 40k history to 16k local | Qwen: "Dropped the 2 oldest messages (38,378 tokens)", prompt 607, fact right. Granite: dropped 39,760, empty answer. Back on Gemini: full history again (prompt 40,291), both the fact and a detail of the long message right |
-| 5. over 8 KB | **Bug found and fixed (4090c2b3).** Before: a 9-10 KB first message was missing on the next turn (prompt 435 tokens, "There was no secret number"). After: 4.5 / 10.3 / 34.5 KB messages, next prompt 2,188 / 4,460 / 14,230 tokens, number answered each time; client-mode resend logged no edit |
+| 5. over 8 KB | **Bug found and fixed (419c4cf1).** Before: a 9-10 KB first message was missing on the next turn (prompt 435 tokens, "There was no secret number"). After: 4.5 / 10.3 / 34.5 KB messages, next prompt 2,188 / 4,460 / 14,230 tokens, number answered each time; client-mode resend logged no edit |
 
 ## What the results mean
 

@@ -258,7 +258,7 @@ and step_kind on step_started and step_finished and restores the journal names w
 Nested inputs and outputs keep their own field names. This lets rerun_from locate the start
 of a step and count completed steps before it. A discarded ID cannot be inferred safely.
 
-Run 137 at ac347dea logged both names being dropped and returned step_not_found for s1.
+Run 137 at 8ebe2623 logged both names being dropped and returned step_not_found for s1.
 Run cargo test -p cluaiz-automation-host to check the replay positions in files and SQL.
 Then start a fresh two-step run, rename its project during the wait and rerun from s1.
 

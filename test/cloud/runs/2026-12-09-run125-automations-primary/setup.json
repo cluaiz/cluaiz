@@ -7,7 +7,7 @@
   "rustc": "1.94.1 (e408947bf 2026-03-25)",
   "cargo": "1.94.1 (29ea6fb6a 2026-03-24)",
   "date": "2026-12-09",
-  "base_commit": "49c0dad5bb47c769ba23e694b97dfc42ee1e9c36",
+  "base_commit": "22e5f62fe51ed329a2d959c8a1555f8d63891e6b",
   "source_state": "Reviewed A0 final source including active project rename and outbox deletion-report regression; local commit sequence prepared",
   "tests": {
     "bridge": {

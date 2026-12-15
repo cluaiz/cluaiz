@@ -1,6 +1,6 @@
 {
   "date": "2026-12-08",
-  "base_commit": "d75cd5277084562e5c6a86272efe5b058b770e2f",
+  "base_commit": "2da922bbfe4002693d3b3cfa5d4624d03816cedf",
   "source_state": "Uncommitted database-parity record layer changes",
   "os": "Windows 11 Home Single Language 10.0.26300",
   "cpu": "AMD Ryzen 7 7435HS",
@@ -22,7 +22,7 @@
   "build_exit": 0,
   "live_server_databases": "Not exercised by this run",
   "source_review_trees": {
-    "base": "d75cd5277084562e5c6a86272efe5b058b770e2f",
+    "base": "2da922bbfe4002693d3b3cfa5d4624d03816cedf",
     "2a-1-bridge": "41319d6c87d448a65750441d7582ae25cbdc02f5",
     "2a-2-lifecycle": "63fb549395a2a599dd5b1cd9f82b3e4d997c49bb",
     "2a-3-record-queue": "c95cdc0442be749d38f8cfc50245efa6a0fd8ec2",

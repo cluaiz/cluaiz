@@ -17,12 +17,12 @@ echo "== 1. MACHINE INFO =="
   nproc
 } > "$OUT/machine.txt" 2>&1
 
-echo "== 2. CLEAN CHECKOUT ac347dea & PATCH =="
+echo "== 2. CLEAN CHECKOUT 8ebe2623 & PATCH =="
 rm -rf "$SRC"
 git clone -q --local "$HOME/cluaiz" "$SRC"
 cd "$SRC"
 git fetch -q "$HOME/r139/inc139.bundle" HEAD:refs/heads/r139-bundle
-git checkout -q -f ac347dea116723b502425d5510fd0ec3ae78a5ef
+git checkout -q -f 8ebe262363d2f5e1c0ab91bf14afd40e9b932444
 if [ -d "$HOME/cluaiz/.git/modules/engine/llama/llama.cpp" ]; then
   git clone -q --local "$HOME/cluaiz/.git/modules/engine/llama/llama.cpp" "$SRC/engine/llama/llama.cpp" 2>/dev/null || true
   git -C "$SRC/engine/llama/llama.cpp" config --bool core.bare false 2>/dev/null || true

@@ -1,7 +1,7 @@
 {
   "date": "2026-12-10",
   "run_started": "2026-12-09",
-  "source_base": "d1e9547452c6dd9a52729ec6d0750dbcd2fa3e52",
+  "source_base": "2c05c3afaa5f1e6fa20cb8185cf2d4e3138f7d77",
   "source_uncommitted": true,
   "status": "REJECTED",
   "reason": "Whole-crate gate failed twice; owner2x stop rule. No9g source commit.",

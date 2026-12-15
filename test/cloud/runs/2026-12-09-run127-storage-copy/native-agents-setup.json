@@ -1,5 +1,5 @@
 {
-  "source_base": "30d7bae1679b89bc0833c478ea7b8a68a8ba45fa",
+  "source_base": "177fdc53126e636d6af9ebf46bd2501ca652905c",
   "case": "Native agent header+folder inventory and exact-text import; no CEP wiring",
   "setup_reference": "setup.json",
   "passed": 100,

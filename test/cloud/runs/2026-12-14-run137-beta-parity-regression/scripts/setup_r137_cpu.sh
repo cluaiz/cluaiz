@@ -16,11 +16,11 @@ echo "== MACHINE_INFO $(date -u +%T)"
 echo "== SYNC_AC347DEA $(date -u +%T)"
 cd "$HOME/cluaiz"
 git checkout -f r135-base 2>/dev/null || true
-git reset --hard 4686626a98ef454746733c46e7e8b56380001f4f
+git reset --hard 5a915a8e2fcb6d3065b2252db2176b8ce391a012
 git clean -fd -e target/ -e target
-git fetch "$HOME/r137/inc137_from_r135.bundle" refs/heads/main:refs/heads/r137-ac347dea
-git checkout -f r137-ac347dea
-git reset --hard ac347dea116723b502425d5510fd0ec3ae78a5ef
+git fetch "$HOME/r137/inc137_from_r135.bundle" refs/heads/main:refs/heads/r137-8ebe2623
+git checkout -f r137-8ebe2623
+git reset --hard 8ebe262363d2f5e1c0ab91bf14afd40e9b932444
 git clean -fd -e target/ -e target
 git rev-parse HEAD > "$OUT/commit.txt"
 git status --short > "$OUT/git_status.txt"

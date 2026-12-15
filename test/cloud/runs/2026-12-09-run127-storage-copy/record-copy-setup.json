@@ -1,5 +1,5 @@
 {
-  "source_base": "981ed561b97bd7fe116840844dac7d809c59ec3b",
+  "source_base": "86998802dbe3a3c0cbb76a5c18fe356e3b7e455b",
   "case": "A3 offline named-backend record copy primitive; no native adapters or CEP wiring",
   "setup_reference": "setup.json",
   "command": "cargo test --release -p cluaiz-agents --lib memory::",

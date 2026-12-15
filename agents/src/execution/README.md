@@ -256,7 +256,7 @@ the negative group ID after the option delimiter to kill. A failed termination c
 logs its status or launch error. The runner still attempts to stop the direct child and waits for it.
 The group signal does not reach a process that has left the group.
 
-Run 137 at ac347dea reported a sleeping child in both agents logs. Neither log recorded
+Run 137 at 8ebe2623 reported a sleeping child in both agents logs. Neither log recorded
 the old kill command status. Check the argument test and a_timeout_also_ends_what_the_command_started
 on Linux before closing the issue. The latter must still print before, return in under
 15 seconds and leave no running child.

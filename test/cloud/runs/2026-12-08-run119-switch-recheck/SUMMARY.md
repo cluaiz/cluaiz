@@ -1,6 +1,6 @@
 # Run 119 (2026-12-08): L4 GPU recheck of the model-switch fix
 
-Google Cloud `cluaiz-32gb` (`us-central1-c`): `g2-standard-8` (8 vCPU, 32,099 MiB RAM), NVIDIA L4 23,034 MiB, driver `620.70.06`, Debian Linux `6.12.118+deb13-cloud-amd64` (`results/machine.txt`). Commit `bbead714296f5a00bd1b7896a3e0829fefd58f2b` (`feat/key-security`, `results/commit.txt`), incremental `cargo build -p cmd --release` (CUDA) in `5:58.33`, peak RSS `3,669,368` KB (`results/build.log:70,75,89`). Reused isolated home `~/r118/home`, port `8011`, `n_gpu_layers` `-1`, shell `ulimit -n` `1024` (`results/limits.txt`). Models: `qwen3-0.6b-gguf-Q4_K_M`, `qwen4-35b-a3b-gguf-UD-IQ2_XXS` (2-part split MoE). VM start took 12 attempts (`ZONE_RESOURCE_POOL_EXHAUSTED_WITH_DETAILS` in `us-central1-c`). Initial boot came up on kernel `6.12.121+deb13-cloud-amd64` without NVIDIA kernel modules (`nvidia-smi` failed, tests fell back to CPU); rebooted via `grub-reboot` into `6.12.118+deb13-cloud-amd64` (`nvidia.ko.xz` present) and reran all tests on the L4 GPU. Total VM time `0.68` hours (`09:57:53Z` to `10:38:56Z`, ~$0.62 at $0.90/h).
+Google Cloud `cluaiz-32gb` (`us-central1-c`): `g2-standard-8` (8 vCPU, 32,099 MiB RAM), NVIDIA L4 23,034 MiB, driver `620.70.06`, Debian Linux `6.12.118+deb13-cloud-amd64` (`results/machine.txt`). Commit `7d9381f1831943c9f69d699b3ab11c7015c8c40e` (`feat/key-security`, `results/commit.txt`), incremental `cargo build -p cmd --release` (CUDA) in `5:58.33`, peak RSS `3,669,368` KB (`results/build.log:70,75,89`). Reused isolated home `~/r118/home`, port `8011`, `n_gpu_layers` `-1`, shell `ulimit -n` `1024` (`results/limits.txt`). Models: `qwen3-0.6b-gguf-Q4_K_M`, `qwen4-35b-a3b-gguf-UD-IQ2_XXS` (2-part split MoE). VM start took 12 attempts (`ZONE_RESOURCE_POOL_EXHAUSTED_WITH_DETAILS` in `us-central1-c`). Initial boot came up on kernel `6.12.121+deb13-cloud-amd64` without NVIDIA kernel modules (`nvidia-smi` failed, tests fell back to CPU); rebooted via `grub-reboot` into `6.12.118+deb13-cloud-amd64` (`nvidia.ko.xz` present) and reran all tests on the L4 GPU. Total VM time `0.68` hours (`09:57:53Z` to `10:38:56Z`, ~$0.62 at $0.90/h).
 
 ## Results
 
@@ -37,7 +37,7 @@ Updated `check_switch` from `check118.py` into `scripts/check119.py`: `ok` now r
 
 ## Bugs found
 
-None in Engine commit `bbead714`.
+None in Engine commit `7d9381f1`.
 
 ## Open
 
@@ -45,7 +45,7 @@ None in Engine commit `bbead714`.
 
 ## How to rerun
 
-On `cluaiz-32gb` (kernel `6.12.118`) with commit `bbead714` in `~/r104/src` and `~/r118/home` populated:
+On `cluaiz-32gb` (kernel `6.12.118`) with commit `7d9381f1` in `~/r104/src` and `~/r118/home` populated:
 
 ```bash
 nohup bash ~/r119/scripts/pipeline119.sh > ~/r119/out/pipeline.log 2>&1 &

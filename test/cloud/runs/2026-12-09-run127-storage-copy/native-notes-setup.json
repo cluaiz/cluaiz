@@ -1,5 +1,5 @@
 {
-  "source_base": "cf9123bf463bec99e23c2d8209a62533ddb6ed80",
+  "source_base": "17fcebe54427c85109f3777ff0f44012992ea5a8",
   "case": "Native notes snapshot and merge independent of configured primary; no CEP wiring",
   "setup_reference": "setup.json",
   "command": "cargo test --release -p cluaiz-agents --lib memory::",

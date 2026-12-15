@@ -10,8 +10,8 @@
   "historical_setup": "setup.json",
   "historical_setup_describes": "SQL50 and the first failed five-second Start-Process fixture",
   "test_start_commit": "?",
-  "initial_source_base": "d1e9547452c6dd9a52729ec6d0750dbcd2fa3e52",
-  "head_at_recording": "acb8069ca4e58162a2060b2c86e761183c8a6c2d",
+  "initial_source_base": "2c05c3afaa5f1e6fa20cb8185cf2d4e3138f7d77",
+  "head_at_recording": "25ee78c6b107f82d16824da01b10596e9b670d93",
   "source_hashes_recorded_after_tests": true,
   "source_sha256": {
     "agents/src/memory/backends/mod.rs": "6c0253069265fc49e7a2db3f9482deb30683a38f2d0f71bcd867bdf7ca27eca4",

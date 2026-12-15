@@ -1,7 +1,7 @@
 # Run 135 — Cluaiz Engine Cloud Verification (DB Suite, Granite Probe, Beta Journeys)
 
 - **Date:** 2026-12-13 UTC
-- **Base commit + patch hashes:** `4686626a98ef454746733c46e7e8b56380001f4f`, `tracked.patch` SHA-256 `fbfa375417ab8fe25edffe029c1cd20001e6a8c5bcf4836ae069c373b3952bc9`, `untracked.tar.gz` SHA-256 `eb94cfec8d0f756a723056335f9a08ae7a80a3dd48d1e64407857c5392510349`
+- **Base commit + patch hashes:** `5a915a8e2fcb6d3065b2252db2176b8ce391a012`, `tracked.patch` SHA-256 `fbfa375417ab8fe25edffe029c1cd20001e6a8c5bcf4836ae069c373b3952bc9`, `untracked.tar.gz` SHA-256 `eb94cfec8d0f756a723056335f9a08ae7a80a3dd48d1e64407857c5392510349`
 - **VMs:**
   - Part 1 & Part 3: `cluaiz-r104` (`us-central1-a`, `e2-standard-8`, 8 vCPU, 31 GiB RAM, Ubuntu 24.04) — CPU build (`--no-default-features`), binary SHA-256 `787e39b28feaba594b0d5fafd560f545129713b9d7811849dd65f72700add37d` (`results/binary_sha256.txt`)
   - Part 2: `cluaiz-l4b` (`us-central1-a`, `g2-standard-8`, NVIDIA L4 23034 MiB VRAM, driver `580.178.04`, Ubuntu 24.04)

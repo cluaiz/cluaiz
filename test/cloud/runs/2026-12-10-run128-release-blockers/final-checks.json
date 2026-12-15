@@ -1,6 +1,6 @@
 {
   "date": "2026-12-10",
-  "head_at_recording": "c179f7698f2faadb22c27d916e5a04c63d399045",
+  "head_at_recording": "e961c5d7b3a4a37e7e5030eac7120c38b41898d7",
   "source_sha256": {
     "agents/src/memory/backends/mod.rs": "6c0253069265fc49e7a2db3f9482deb30683a38f2d0f71bcd867bdf7ca27eca4",
     "agents/src/memory/backends/sql.rs": "77726b81bd0cc5e1336aa5e83b175b18a5aa0902a8905c6d79878c0ecb1e5e21",

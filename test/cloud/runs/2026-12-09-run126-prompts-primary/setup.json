@@ -7,7 +7,7 @@
   "rustc": "1.94.1 (e408947bf 2026-03-25)",
   "cargo": "1.94.1 (29ea6fb6a 2026-03-24)",
   "date": "2026-12-09",
-  "base_commit": "2bbf5cf2c17d5d25b48dda3f3ff9a6a0c90efeb4",
+  "base_commit": "f6c4558ed65e2191048b219fbf87ffb22c71a0b5",
   "case": "A2a read callback contract; no database adapter registered",
   "build_command": "cargo build -p cmd",
   "build_seconds": 166,
@@ -27,7 +27,7 @@
   "clippy": "Blocked by unchanged units.rs39 manual_is_multiple_of",
   "binary_sha256": "b6796ea421b12ab549ac318c24ca17df4a7c4883354b5cd390ce24fad5beeafb",
   "A2b": {
-    "source_base": "95315da1e4ec0eded5667c6cd30eced7dbf87483",
+    "source_base": "d845911544073aea63feef55eb324ba0e08c80fd",
     "release_core": {
       "passed": 75,
       "failed": 0,
@@ -39,7 +39,7 @@
     "database_adapter_registered": false
   },
   "A2_bridge": {
-    "base_commit": "f0e19e0495797dda8a8b6cfc227d7627b95beae4",
+    "base_commit": "a23aab91fbf440370056b881b01f8f3f72e07e1c",
     "results": {
       "memory-final-8c.txt": {
         "passed": 87,

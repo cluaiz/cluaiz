@@ -1,5 +1,5 @@
 {
-  "source_base": "6163ae943b065f35f5c33b03dc4fa90c4473b279",
+  "source_base": "e5fe85a248556ab910ae21db8130413d505729d0",
   "case": "Native users/organisations/rules snapshot and merge ignoring configured database primary; no CEP wiring",
   "setup_reference": "setup.json",
   "command": "cargo test --release -p cluaiz-agents --lib memory::",

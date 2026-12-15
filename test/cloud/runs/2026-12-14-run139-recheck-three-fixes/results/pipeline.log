@@ -1,5 +1,5 @@
 == 1. MACHINE & SANDBOX PROBE ==
-== 2. CLEAN CHECKOUT ac347dea & PATCH ==
+== 2. CLEAN CHECKOUT 8ebe2623 & PATCH ==
 Submodule 'engine/llama/llama.cpp' (https://github.com/cluaiz/llama.cpp.git) registered for path 'engine/llama/llama.cpp'
 Cloning into '/home/<user>/r139/src/engine/llama/llama.cpp'...
 Submodule path 'engine/llama/llama.cpp': checked out '066fed9d2b6d6db466bc786a8e9ebe3db9f16bc5'

@@ -22,7 +22,7 @@ Below: every current run of this test type, newest first, in full.
 
 ## Run 133 (2026-12-12): Windows post-merge Engine check
 
-Local Engine main at `0bc98d8e`. Cargo 1.96.0, isolated CLUAIZ_HOME, port 8011 and the existing shared Cargo target. Machine and dependency details are in setup.json. No model or provider was used.
+Local Engine main at `16e7508d`. Cargo 1.96.0, isolated CLUAIZ_HOME, port 8011 and the existing shared Cargo target. Machine and dependency details are in setup.json. No model or provider was used.
 
 - `cargo build -p cmd` stopped in llama.cpp's CMake C compiler check, exit 101. A dedicated temporary directory addressed the first linker temp-file error. The exact manifest-matched cached ONNX package addressed the DNS download error. Two later attempts stopped at `LNK1101: incorrect MSPDB140.DLL version`, including the attempt with MSBuild node reuse disabled and a separate symbol-server endpoint.
 - `cargo test --workspace` did not start. The fallback `cargo test -p cluaiz-agents` compiled. Its library run reported failures and three terminal tests running beyond 60 seconds. The owned test process tree was stopped without a final Cargo summary.
@@ -525,7 +525,7 @@ Logs, raw results and scripts: [`test/mac/runs/2026-10-28-m5-air-16gb/`](../mac/
 
 ## Run 138 (2026-12-14): Windows working tree
 
-Five final Cargo suites reported 619 passed, 0 failed and 31 ignored. The tree included pending chat, provider and runtime edits while storage changes were being committed through ac347dea. Exact clean checkout for the entire run: ?. The command build succeeded. The local debug executable hashed at archival time was 86B9C6EF610AAB9CF471778F42F8B938A4F4AD4A1BF7B3B6D7E78ACAE1831708. No inference speed was measured.
+Five final Cargo suites reported 619 passed, 0 failed and 31 ignored. The tree included pending chat, provider and runtime edits while storage changes were being committed through 8ebe2623. Exact clean checkout for the entire run: ?. The command build succeeded. The local debug executable hashed at archival time was 86B9C6EF610AAB9CF471778F42F8B938A4F4AD4A1BF7B3B6D7E78ACAE1831708. No inference speed was measured.
 
 | cargo test -p | Passed | Failed | Ignored | Log in [138](../cloud/runs/2026-12-14-run138-windows-storage/) |
 |---|---:|---:|---:|---|
@@ -561,9 +561,9 @@ Run 135 passed the SQL conformance, two-writer and embedding tests in [the filte
 
 <a id="run-137-vm"></a>
 
-## Run 137 (2026-12-14): VM regression at ac347dea
+## Run 137 (2026-12-14): VM regression at 8ebe2623
 
-[Run 137 evidence](../cloud/runs/2026-12-14-run137-beta-parity-regression/) is tracked at effec59e. Reuse the scripts in that directory with separate homes and port 8011. Do not include credentials in an archive.
+[Run 137 evidence](../cloud/runs/2026-12-14-run137-beta-parity-regression/) is tracked at 1e953600. Reuse the scripts in that directory with separate homes and port 8011. Do not include credentials in an archive.
 
 | Executable | SHA-256 |
 |---|---|
@@ -578,7 +578,7 @@ Related checks: [storage](memory-and-storage.md#run-137-2026-12-14-four-database
 
 ## Run 139 (2026-12-14): targeted CPU and L4 recheck
 
-[Run 139](../cloud/runs/2026-12-14-run139-recheck-three-fixes/) used ac347dea and the three changes now in b8cc9a58, 94797a21 and 2dc9c91a. Both patch_verify.txt files identify patch SHA-256 68724db34f75cbf47c7143b79b288774064e400de0fd1b4735f02f4cbfcd4cbf and llama.cpp 066fed9d. These were isolated port 8011 tests. They did not exercise the generated fallback clone or the separate pending runtime edits.
+[Run 139](../cloud/runs/2026-12-14-run139-recheck-three-fixes/) used 8ebe2623 and the three changes now in 80bbc114, fa222678 and e5c019fa. Both patch_verify.txt files identify patch SHA-256 68724db34f75cbf47c7143b79b288774064e400de0fd1b4735f02f4cbfcd4cbf and llama.cpp 066fed9d. These were isolated port 8011 tests. They did not exercise the generated fallback clone or the separate pending runtime edits.
 
 | Machine | Binary SHA-256 | Evidence |
 |---|---|---|
@@ -593,7 +593,7 @@ The scripts directory contains cpu_run139.sh, cpu_agents_full_dbs.sh and l4_run1
 
 ## Run 140 CPU build and context reports
 
-On 2026-12-14, [Run 140](../cloud/runs/2026-12-14-run140-automation-owner/) ran on Ubuntu 24.04.5 LTS, eight virtual Intel Xeon CPUs at 2.20 GHz, 31 GiB visible RAM, no GPU, Rust 1.100.1 and six build jobs. The source was 670a244d plus the automation diff committed as e922ad31. Windows archive line endings initially prevented git apply. The script normalizes the three affected files. scripts/export.sh reconstructs the archive and patch. scripts/run.sh checks both hashes and uses an isolated home and port 8011.
+On 2026-12-14, [Run 140](../cloud/runs/2026-12-14-run140-automation-owner/) ran on Ubuntu 24.04.5 LTS, eight virtual Intel Xeon CPUs at 2.20 GHz, 31 GiB visible RAM, no GPU, Rust 1.100.1 and six build jobs. The source was 3c328840 plus the automation diff committed as c54f6205. Windows archive line endings initially prevented git apply. The script normalizes the three affected files. scripts/export.sh reconstructs the archive and patch. scripts/run.sh checks both hashes and uses an isolated home and port 8011.
 
 The checkout lacked the llama.cpp submodule. The fallback fetched 066fed9d2b6d6db466bc786a8e9ebe3db9f16bc5. The default cargo build -p cmd stopped because the CUDA Toolkit was absent. See results/build.log and results/pins.txt. With scripts/cpu.sh, cargo test -p cluaiz-runtime --no-default-features passed 26 tests, including test_context_reports_stay_with_their_request_after_both_jobs_end. The seven offline Python probe tests also passed. These checks do not establish live inference overlap. See results/runtime.log and results/pipeline.log. The three speech fixture variables were unset. See results/speech.txt.
 

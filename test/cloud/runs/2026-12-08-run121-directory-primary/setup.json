@@ -7,7 +7,7 @@
   "rustc": "1.94.1 (e408947bf 2026-03-25)",
   "cargo": "1.94.1 (29ea6fb6a 2026-03-24)",
   "date": "2026-12-08",
-  "base_commit": "065dd289",
+  "base_commit": "1ab7f6a5",
   "source_state": "Uncommitted directory and activity primary reads",
   "test_command": "cargo test -p cluaiz-agents --lib memory:: -- --nocapture --test-threads=1",
   "test_exit": 0,

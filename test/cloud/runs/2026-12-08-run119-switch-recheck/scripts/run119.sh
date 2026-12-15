@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Run 119 on the L4 VM cluaiz-32gb: recheck of the model-switch fix at commit bbead714 (branch feat/key-security).
+# Run 119 on the L4 VM cluaiz-32gb: recheck of the model-switch fix at commit 7d9381f1 (branch feat/key-security).
 # Reuses ~/r104/src (incremental `cargo build -p cmd --release`) and ~/r118/home (port 8011, ulimit -n 1024).
 # Steps: build | switch <slots> <n> | ladder_smoke
 set -uo pipefail

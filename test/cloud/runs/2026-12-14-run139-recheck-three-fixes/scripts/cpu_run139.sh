@@ -25,11 +25,11 @@ echo "== 1. MACHINE & SANDBOX PROBE =="
   echo "BWRAP_PROBE_EXIT=$?"
 } > "$OUT/bwrap_probe.txt" 2>&1
 
-echo "== 2. CLEAN CHECKOUT ac347dea & PATCH =="
+echo "== 2. CLEAN CHECKOUT 8ebe2623 & PATCH =="
 rm -rf "$SRC"
 git clone -q --local "$HOME/cluaiz" "$SRC"
 cd "$SRC"
-git checkout -q -f ac347dea116723b502425d5510fd0ec3ae78a5ef
+git checkout -q -f 8ebe262363d2f5e1c0ab91bf14afd40e9b932444
 git submodule update --init --recursive engine/llama/llama.cpp 2>&1 || true
 # If llama.cpp submodule is local inside ~/cluaiz, sync it locally without network bloat
 if [ -d "$HOME/cluaiz/engine/llama/llama.cpp/.git" ]; then

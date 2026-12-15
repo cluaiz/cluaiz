@@ -1,5 +1,5 @@
 {
-  "source_base": "1c22e9af1169cd304c28a0ad0cfe875b801cf40b",
+  "source_base": "3e1db64154b8a748212340f0b44553f141c4bbfd",
   "case": "Native activity snapshot/merge and validated chronological totals; no CEP wiring",
   "setup_reference": "setup.json",
   "results": {
