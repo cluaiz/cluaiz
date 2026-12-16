@@ -1,0 +1,7 @@
+
+  ⚙️ [cluaiz] Initializing Kernel for 'nonexistent-owner-r143/nonexistent-repo-r143'...
+  🔍 Scanning HuggingFace Hub for 'nonexistent-owner-r143/nonexistent-repo-r143'...
+
+  ❌ [Cluaiz] Pull Error: Hugging Face refused 'nonexistent-owner-r143/nonexistent-repo-r143' (HTTP 401): the repository does not exist, or it is private.
+Check the name at https://huggingface.co/nonexistent-owner-r143/nonexistent-repo-r143. For a private repository, set HF_TOKEN to a token of an account that can read it.
+

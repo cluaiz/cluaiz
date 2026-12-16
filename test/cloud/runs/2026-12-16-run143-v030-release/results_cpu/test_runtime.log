@@ -1,0 +1,102 @@
+   Compiling parking_lot_core v0.9.12
+   Compiling errno v0.3.15
+   Compiling serde_json v1.0.156
+   Compiling futures-macro v0.3.34
+   Compiling openssl v0.10.82
+   Compiling uuid v1.29.3
+   Compiling hashbrown v0.16.1
+   Compiling console v0.16.7
+   Compiling signal-hook-registry v1.4.9
+   Compiling parking_lot v0.12.5
+   Compiling cfb v0.14.0
+   Compiling tokio v1.54.1
+   Compiling indicatif v0.18.6
+   Compiling bindgen v0.69.5
+   Compiling futures-util v0.3.34
+   Compiling memmap2 v0.9.12
+   Compiling cluaiz-context v0.3.0 (/home/<user>/r143/src/context)
+   Compiling tokenizers v0.22.2
+   Compiling safetensors v0.8.0
+   Compiling office_oxide v0.1.15
+   Compiling native-tls v0.2.18
+   Compiling cluaiz-core v0.3.0 (/home/<user>/r143/src/engine/core)
+   Compiling infer v0.22.0
+   Compiling ureq v3.6.0
+   Compiling cmake v0.1.58
+   Compiling llama-engine v0.3.0 (/home/<user>/r143/src/engine/llama)
+   Compiling ort-sys v2.0.0-rc.15
+   Compiling hyper v1.13.0
+   Compiling tokio-rustls v0.26.6
+warning: use of deprecated method `cc::Tool::env`: use `get_envs` instead
+   --> engine/llama/build.rs:398:26
+    |
+398 |     let inherited = msvc.env().iter().find(|(k, _)| k.eq_ignore_ascii_case("PATH")).map(|(_, v)| v.clone());
+    |                          ^^^
+    |
+    = note: `#[warn(deprecated)]` on by default
+
+   Compiling tower v0.5.3
+warning: `llama-engine` (build script) generated 1 warning
+   Compiling tokio-util v0.7.20
+   Compiling hyper-util v0.1.21
+   Compiling tower-http v0.6.11
+   Compiling cluaiz-hw v0.3.0 (/home/<user>/r143/src/engine/hardware)
+   Compiling hyper-rustls v0.27.10
+   Compiling ort v2.0.0-rc.15
+   Compiling reqwest v0.12.28
+   Compiling cluaiz-models v0.3.0 (/home/<user>/r143/src/engine/models)
+   Compiling cluaiz-plan v0.3.0 (/home/<user>/r143/src/engine/plan)
+   Compiling cluaiz-media v0.3.0 (/home/<user>/r143/src/engine/media)
+   Compiling onnx-engine v0.3.0 (/home/<user>/r143/src/engine/onnx)
+warning: llama-engine@0.3.0: 🔩 Cloning official cluaiz/llama.cpp engine...
+warning: llama-engine@0.3.0: In file included from /home/<user>/cluaiz/target/release/build/llama-engine/33243223c7786f3a/out/llama.cpp/common/jinja/parser.h:4,
+warning: llama-engine@0.3.0:                  from /home/<user>/cluaiz/target/release/build/llama-engine/33243223c7786f3a/out/llama.cpp/common/chat.h:7,
+warning: llama-engine@0.3.0:                  from src/ffi/chat_bridge.cpp:4:
+warning: llama-engine@0.3.0: /home/<user>/cluaiz/target/release/build/llama-engine/33243223c7786f3a/out/llama.cpp/common/jinja/runtime.h:797:20: warning: 'std::string jinja::render_string_parts(const value_string&)' defined but not used [-Wunused-function]
+warning: llama-engine@0.3.0:   797 | static std::string render_string_parts(const value_string & parts) {
+warning: llama-engine@0.3.0:       |                    ^~~~~~~~~~~~~~~~~~~
+warning: llama-engine@0.3.0: In file included from /home/<user>/cluaiz/target/release/build/llama-engine/33243223c7786f3a/out/llama.cpp/common/jinja/parser.h:3:
+warning: llama-engine@0.3.0: /home/<user>/cluaiz/target/release/build/llama-engine/33243223c7786f3a/out/llama.cpp/common/jinja/lexer.h:49:20: warning: 'std::string jinja::type_to_string(token::type)' defined but not used [-Wunused-function]
+warning: llama-engine@0.3.0:    49 | static std::string type_to_string(token::type t) {
+warning: llama-engine@0.3.0:       |                    ^~~~~~~~~~~~~~
+warning: llama-engine@0.3.0: 🧿 [Llama-Engine] Industrial CMake Build Complete.
+   Compiling cluaiz-runtime v0.3.0 (/home/<user>/r143/src/engine/runtime)
+    Finished `release` profile [optimized] target(s) in 10m 16s
+     Running unittests src/lib.rs (/home/<user>/cluaiz/target/release/build/cluaiz-runtime/e5fd2a15ccd8ad89/out/cluaiz_runtime-e5fd2a15ccd8ad89)
+
+running 26 tests
+test embedding_host::tests::test_embedding_context_honors_auto_max_custom_and_missing_geometry ... ok
+test host::batch_host::tests::test_context_reports_stay_with_their_request_after_both_jobs_end ... ok
+test host::same_file_key_tests::a_missing_file_keeps_the_path_as_given ... ok
+test host::same_file_key_tests::verbatim_prefix_is_removed ... ok
+test host::same_file_key_tests::verbatim_and_plain_spellings_of_one_file_get_one_key ... ok
+test load_events::tests::subscribers_get_steps_with_their_line ... ok
+test media_admission::tests::test_admission_keeps_permit_until_last_request_owner_drops ... ok
+test load_history::tests::a_broken_line_is_skipped_not_fatal ... ok
+test load_history::tests::records_count_up_and_page_by_model ... ok
+test media_admission::tests::test_disconnected_preparation_keeps_permit_until_worker_finishes ... ok
+test media_admission::tests::test_preparation_result_holds_admission_and_error_releases_it ... ok
+test media_support::tests::test_support_requires_real_asset_encoder_route_and_pairing ... ok
+test speech_host::tests::test_expiry_cannot_unload_a_newer_request_or_replacement ... ok
+test speech_host::tests::test_speech_admission_is_bounded_and_released_with_worker_lease ... ok
+test onnx_host::tests::test_tts_budget_counts_external_weights_once_and_rejects_escape ... ok
+test speech_host::tests::test_speech_assets_cannot_escape_the_selected_package ... ok
+test speech_plan::tests::test_speech_plan_full_split_codec_cpu_and_explicit_cpu ... ok
+test speech_plan::tests::test_speech_plan_matches_native_layout_flags_and_decoded_ceiling ... ok
+test speech_plan::tests::test_speech_plan_manual_gpu_refuses_overcommit_and_keeps_host_guard ... ok
+test load_history::tests::only_the_newest_are_kept_and_seq_goes_on ... ok
+test speech_plan::tests::test_speech_plan_never_emits_unapplied_expert_offload ... ok
+test speech_host::tests::test_speech_residency_key_tracks_assets_and_load_settings_only ... ok
+test session_kv::tests::key_changes_with_model_settings_and_kv_type ... ok
+test media_admission::tests::a_second_request_waits_for_the_first_instead_of_failing ... ok
+test onnx_host::tests::test_expiry_rejects_old_request_and_different_model ... ok
+test host::media_generation::tests::test_native_worker_keeps_document_and_image_admission_after_caller_drop ... ok
+
+test result: ok. 26 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
+
+   Doc-tests cluaiz_runtime
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

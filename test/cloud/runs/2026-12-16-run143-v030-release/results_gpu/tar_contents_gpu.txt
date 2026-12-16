@@ -1,0 +1,46 @@
+=== cluaiz-0.3.0-linux-x64.tar.gz ===
+./
+./libggml-cpu-sapphirerapids.so
+./libggml-cpu-cannonlake.so
+./LICENSE
+./libggml-cpu-piledriver.so
+./libllama.so.1.1.1
+./THIRD_PARTY_NOTICES.md
+./libggml-cpu-sandybridge.so
+./libggml-cpu-icelake.so
+./libggml-cpu-zen4.so
+./libggml-cpu-cascadelake.so
+./libggml-cpu-cooperlake.so
+./libggml.so.1
+./libggml-base.so
+./libggml-cpu-ivybridge.so
+./libgomp.so.1
+./libggml-cpu-x64.so
+./libllama-common.so.1.1.1
+./libggml-base.so.1.2.0
+./libggml-cpu-skylakex.so
+./libggml-cpu-sse42.so
+./libggml-cpu-haswell.so
+./libllama.so
+./libggml-base.so.1
+./libllama-common.so.1
+./libmtmd.so.1
+./libmtmd.so
+./libggml.so
+./libggml.so.1.2.0
+./libmtmd.so.1.1.1
+./libllama.so.1
+./libllama-common.so
+./cluaiz
+./libggml-cpu-alderlake.so
+=== cluaiz-0.3.0-linux-x64-llama-cuda13.tar.gz ===
+libggml-cuda.so
+=== cluaiz-0.3.0-linux-x64-onnx-cuda13.tar.gz ===
+./
+./libonnxruntime_providers_cuda.so
+./libonnxruntime_providers_shared.so
+=== cluaiz-0.3.0-linux-x64-cudart13.tar.gz ===
+./
+./libcublasLt.so.13
+./libcublas.so.13
+./libcudart.so.13

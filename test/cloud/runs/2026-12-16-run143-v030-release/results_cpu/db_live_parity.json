@@ -1,0 +1,750 @@
+{
+  "seed": {
+    "session_id": "s_20261216_114717_p5ym",
+    "chat_ok": true,
+    "agent_ok": true,
+    "prompt_ok": true,
+    "project_id": "db-parity-project-90901f",
+    "workspace_mem_ok": true,
+    "note_active_ok": true,
+    "note_del_ok": true,
+    "auto_save_ok": true,
+    "auto_run_ok": true
+  },
+  "backends": {
+    "sqlite": {
+      "set_store": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "name": "sq_live",
+          "saved": true
+        }
+      },
+      "test_store": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "name": "sq_live",
+          "ok": true
+        }
+      },
+      "copy_to_db": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "sessions": 5,
+          "checked": 5,
+          "events_added": 10,
+          "failed": [],
+          "records": {
+            "copied": {
+              "user": 1,
+              "org": 1,
+              "org_rules": 1,
+              "activity": 1,
+              "note": 2,
+              "note_sequence": 1,
+              "agent": 1,
+              "project": 1,
+              "project_memory": 1,
+              "automation": 1,
+              "automation_run": 1,
+              "prompt": 1
+            },
+            "not_copied": []
+          }
+        }
+      },
+      "switch_to_db": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "from": "files",
+          "to": "sq_live",
+          "copy": {
+            "sessions": 5,
+            "checked": 5,
+            "events_added": 0,
+            "failed": [],
+            "records": {
+              "copied": {
+                "user": 1,
+                "org": 1,
+                "org_rules": 1,
+                "activity": 1,
+                "note": 2,
+                "note_sequence": 1,
+                "agent": 1,
+                "project": 1,
+                "project_memory": 1,
+                "automation": 1,
+                "automation_run": 1,
+                "prompt": 1
+              },
+              "not_copied": []
+            }
+          },
+          "switched": true
+        }
+      },
+      "on_db_after_restart": {
+        "msgs_count": 2,
+        "notes_count": 2,
+        "notes_texts": [
+          "Seed active note.",
+          "auto note seeded"
+        ],
+        "projects_count": 1,
+        "agents_count": 1,
+        "prompt_text": null,
+        "workspace_facts_count": 1,
+        "automations_count": 1,
+        "automation_runs_count": 1
+      },
+      "note_created_on_db": true,
+      "sync_status": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "replicas": [],
+          "outboxes": {
+            "sq_live": {
+              "queued_events": 0,
+              "queued_sessions": 0,
+              "last_sent": "2026-12-16T11:47:21.892Z",
+              "last_error": null
+            }
+          }
+        }
+      },
+      "sync_now": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "task": {
+            "task_id": "t_42ce35b1384a403fbbbcb120ae6d238c",
+            "method": "storage.sync_now",
+            "status": "working",
+            "created_at": "2026-12-16T11:47:21Z",
+            "last_updated_at": "2026-12-16T11:47:21Z",
+            "ttl_ms": 3600000,
+            "poll_ms": 500
+          }
+        }
+      },
+      "copy_db_to_files": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "sessions": 5,
+          "checked": 5,
+          "events_added": 0,
+          "failed": [],
+          "records": {
+            "copied": {
+              "user": 1,
+              "org": 1,
+              "org_rules": 1,
+              "activity": 1,
+              "note": 3,
+              "note_sequence": 1,
+              "agent": 1,
+              "project": 1,
+              "project_memory": 1,
+              "automation": 1,
+              "automation_run": 1,
+              "prompt": 1
+            },
+            "not_copied": []
+          }
+        }
+      },
+      "switch_to_files": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "from": "sq_live",
+          "to": "files",
+          "copy": {
+            "sessions": 5,
+            "checked": 5,
+            "events_added": 0,
+            "failed": [],
+            "records": {
+              "copied": {
+                "user": 1,
+                "org": 1,
+                "org_rules": 1,
+                "activity": 1,
+                "note": 3,
+                "note_sequence": 1,
+                "agent": 1,
+                "project": 1,
+                "project_memory": 1,
+                "automation": 1,
+                "automation_run": 1,
+                "prompt": 1
+              },
+              "not_copied": []
+            }
+          },
+          "switched": true
+        }
+      },
+      "roundtrip_note_present_on_files": true
+    },
+    "postgres": {
+      "set_store": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "name": "pg_live",
+          "saved": true
+        }
+      },
+      "test_store": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "name": "pg_live",
+          "ok": true
+        }
+      },
+      "copy_to_db": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "sessions": 5,
+          "checked": 5,
+          "events_added": 10,
+          "failed": [],
+          "records": {
+            "copied": {
+              "user": 1,
+              "org": 1,
+              "org_rules": 1,
+              "activity": 1,
+              "note": 3,
+              "note_sequence": 1,
+              "agent": 1,
+              "project": 1,
+              "project_memory": 1,
+              "automation": 1,
+              "automation_run": 1,
+              "prompt": 1
+            },
+            "not_copied": []
+          }
+        }
+      },
+      "switch_to_db": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "from": "files",
+          "to": "pg_live",
+          "copy": {
+            "sessions": 5,
+            "checked": 5,
+            "events_added": 0,
+            "failed": [],
+            "records": {
+              "copied": {
+                "user": 1,
+                "org": 1,
+                "org_rules": 1,
+                "activity": 1,
+                "note": 3,
+                "note_sequence": 1,
+                "agent": 1,
+                "project": 1,
+                "project_memory": 1,
+                "automation": 1,
+                "automation_run": 1,
+                "prompt": 1
+              },
+              "not_copied": []
+            }
+          },
+          "switched": true
+        }
+      },
+      "on_db_after_restart": {
+        "msgs_count": 2,
+        "notes_count": 3,
+        "notes_texts": [
+          "Seed active note.",
+          "auto note seeded",
+          "Note added on sqlite primary"
+        ],
+        "projects_count": 1,
+        "agents_count": 1,
+        "prompt_text": null,
+        "workspace_facts_count": 1,
+        "automations_count": 1,
+        "automation_runs_count": 1
+      },
+      "note_created_on_db": true,
+      "sync_status": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "replicas": [],
+          "outboxes": {
+            "pg_live": {
+              "queued_events": 0,
+              "queued_sessions": 0,
+              "last_sent": "2026-12-16T11:47:25.627Z",
+              "last_error": null
+            }
+          }
+        }
+      },
+      "sync_now": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "task": {
+            "task_id": "t_d6c60b9037ba418ca12ac8bd03db5c7e",
+            "method": "storage.sync_now",
+            "status": "working",
+            "created_at": "2026-12-16T11:47:25Z",
+            "last_updated_at": "2026-12-16T11:47:25Z",
+            "ttl_ms": 3600000,
+            "poll_ms": 500
+          }
+        }
+      },
+      "copy_db_to_files": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "sessions": 5,
+          "checked": 5,
+          "events_added": 0,
+          "failed": [],
+          "records": {
+            "copied": {
+              "user": 1,
+              "org": 1,
+              "org_rules": 1,
+              "activity": 1,
+              "note": 4,
+              "note_sequence": 1,
+              "agent": 1,
+              "project": 1,
+              "project_memory": 1,
+              "automation": 1,
+              "automation_run": 1,
+              "prompt": 1
+            },
+            "not_copied": []
+          }
+        }
+      },
+      "switch_to_files": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "from": "pg_live",
+          "to": "files",
+          "copy": {
+            "sessions": 5,
+            "checked": 5,
+            "events_added": 0,
+            "failed": [],
+            "records": {
+              "copied": {
+                "user": 1,
+                "org": 1,
+                "org_rules": 1,
+                "activity": 1,
+                "note": 4,
+                "note_sequence": 1,
+                "agent": 1,
+                "project": 1,
+                "project_memory": 1,
+                "automation": 1,
+                "automation_run": 1,
+                "prompt": 1
+              },
+              "not_copied": []
+            }
+          },
+          "switched": true
+        }
+      },
+      "roundtrip_note_present_on_files": true
+    },
+    "mysql": {
+      "set_store": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "name": "my_live",
+          "saved": true
+        }
+      },
+      "test_store": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "name": "my_live",
+          "ok": true
+        }
+      },
+      "copy_to_db": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "sessions": 5,
+          "checked": 5,
+          "events_added": 10,
+          "failed": [],
+          "records": {
+            "copied": {
+              "user": 1,
+              "org": 1,
+              "org_rules": 1,
+              "activity": 1,
+              "note": 4,
+              "note_sequence": 1,
+              "agent": 1,
+              "project": 1,
+              "project_memory": 1,
+              "automation": 1,
+              "automation_run": 1,
+              "prompt": 1
+            },
+            "not_copied": []
+          }
+        }
+      },
+      "switch_to_db": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "from": "files",
+          "to": "my_live",
+          "copy": {
+            "sessions": 5,
+            "checked": 5,
+            "events_added": 0,
+            "failed": [],
+            "records": {
+              "copied": {
+                "user": 1,
+                "org": 1,
+                "org_rules": 1,
+                "activity": 1,
+                "note": 4,
+                "note_sequence": 1,
+                "agent": 1,
+                "project": 1,
+                "project_memory": 1,
+                "automation": 1,
+                "automation_run": 1,
+                "prompt": 1
+              },
+              "not_copied": []
+            }
+          },
+          "switched": true
+        }
+      },
+      "on_db_after_restart": {
+        "msgs_count": 2,
+        "notes_count": 4,
+        "notes_texts": [
+          "Seed active note.",
+          "auto note seeded",
+          "Note added on sqlite primary",
+          "Note added on postgres primary"
+        ],
+        "projects_count": 1,
+        "agents_count": 1,
+        "prompt_text": null,
+        "workspace_facts_count": 1,
+        "automations_count": 1,
+        "automation_runs_count": 1
+      },
+      "note_created_on_db": true,
+      "sync_status": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "replicas": [],
+          "outboxes": {
+            "my_live": {
+              "queued_events": 0,
+              "queued_sessions": 0,
+              "last_sent": "2026-12-16T11:47:29.369Z",
+              "last_error": null
+            }
+          }
+        }
+      },
+      "sync_now": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "task": {
+            "task_id": "t_7128c02b87634610a9276e8b603bfff1",
+            "method": "storage.sync_now",
+            "status": "working",
+            "created_at": "2026-12-16T11:47:29Z",
+            "last_updated_at": "2026-12-16T11:47:29Z",
+            "ttl_ms": 3600000,
+            "poll_ms": 500
+          }
+        }
+      },
+      "copy_db_to_files": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "sessions": 5,
+          "checked": 5,
+          "events_added": 0,
+          "failed": [],
+          "records": {
+            "copied": {
+              "user": 1,
+              "org": 1,
+              "org_rules": 1,
+              "activity": 1,
+              "note": 5,
+              "note_sequence": 1,
+              "agent": 1,
+              "project": 1,
+              "project_memory": 1,
+              "automation": 1,
+              "automation_run": 1,
+              "prompt": 1
+            },
+            "not_copied": []
+          }
+        }
+      },
+      "switch_to_files": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "from": "my_live",
+          "to": "files",
+          "copy": {
+            "sessions": 5,
+            "checked": 5,
+            "events_added": 0,
+            "failed": [],
+            "records": {
+              "copied": {
+                "user": 1,
+                "org": 1,
+                "org_rules": 1,
+                "activity": 1,
+                "note": 5,
+                "note_sequence": 1,
+                "agent": 1,
+                "project": 1,
+                "project_memory": 1,
+                "automation": 1,
+                "automation_run": 1,
+                "prompt": 1
+              },
+              "not_copied": []
+            }
+          },
+          "switched": true
+        }
+      },
+      "roundtrip_note_present_on_files": true
+    },
+    "mongodb": {
+      "set_store": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "name": "mg_live",
+          "saved": true
+        }
+      },
+      "test_store": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "name": "mg_live",
+          "ok": true
+        }
+      },
+      "copy_to_db": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "sessions": 5,
+          "checked": 5,
+          "events_added": 10,
+          "failed": [],
+          "records": {
+            "copied": {
+              "user": 1,
+              "org": 1,
+              "org_rules": 1,
+              "activity": 1,
+              "note": 5,
+              "note_sequence": 1,
+              "agent": 1,
+              "project": 1,
+              "project_memory": 1,
+              "automation": 1,
+              "automation_run": 1,
+              "prompt": 1
+            },
+            "not_copied": []
+          }
+        }
+      },
+      "switch_to_db": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "from": "files",
+          "to": "mg_live",
+          "copy": {
+            "sessions": 5,
+            "checked": 5,
+            "events_added": 0,
+            "failed": [],
+            "records": {
+              "copied": {
+                "user": 1,
+                "org": 1,
+                "org_rules": 1,
+                "activity": 1,
+                "note": 5,
+                "note_sequence": 1,
+                "agent": 1,
+                "project": 1,
+                "project_memory": 1,
+                "automation": 1,
+                "automation_run": 1,
+                "prompt": 1
+              },
+              "not_copied": []
+            }
+          },
+          "switched": true
+        }
+      },
+      "on_db_after_restart": {
+        "msgs_count": 2,
+        "notes_count": 5,
+        "notes_texts": [
+          "Seed active note.",
+          "auto note seeded",
+          "Note added on sqlite primary",
+          "Note added on postgres primary",
+          "Note added on mysql primary"
+        ],
+        "projects_count": 1,
+        "agents_count": 1,
+        "prompt_text": null,
+        "workspace_facts_count": 1,
+        "automations_count": 1,
+        "automation_runs_count": 1
+      },
+      "note_created_on_db": true,
+      "sync_status": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "replicas": [],
+          "outboxes": {
+            "mg_live": {
+              "queued_events": 0,
+              "queued_sessions": 0,
+              "last_sent": "2026-12-16T11:47:33.078Z",
+              "last_error": null
+            }
+          }
+        }
+      },
+      "sync_now": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "task": {
+            "task_id": "t_589fbe1b9b9e4c109410eda2b50eb07c",
+            "method": "storage.sync_now",
+            "status": "working",
+            "created_at": "2026-12-16T11:47:33Z",
+            "last_updated_at": "2026-12-16T11:47:33Z",
+            "ttl_ms": 3600000,
+            "poll_ms": 500
+          }
+        }
+      },
+      "copy_db_to_files": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "sessions": 5,
+          "checked": 5,
+          "events_added": 0,
+          "failed": [],
+          "records": {
+            "copied": {
+              "user": 1,
+              "org": 1,
+              "org_rules": 1,
+              "activity": 1,
+              "note": 6,
+              "note_sequence": 1,
+              "agent": 1,
+              "project": 1,
+              "project_memory": 1,
+              "automation": 1,
+              "automation_run": 1,
+              "prompt": 1
+            },
+            "not_copied": []
+          }
+        }
+      },
+      "switch_to_files": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "from": "mg_live",
+          "to": "files",
+          "copy": {
+            "sessions": 5,
+            "checked": 5,
+            "events_added": 0,
+            "failed": [],
+            "records": {
+              "copied": {
+                "user": 1,
+                "org": 1,
+                "org_rules": 1,
+                "activity": 1,
+                "note": 6,
+                "note_sequence": 1,
+                "agent": 1,
+                "project": 1,
+                "project_memory": 1,
+                "automation": 1,
+                "automation_run": 1,
+                "prompt": 1
+              },
+              "not_copied": []
+            }
+          },
+          "switched": true
+        }
+      },
+      "roundtrip_note_present_on_files": true
+    }
+  }
+}

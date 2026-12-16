@@ -1,0 +1,9 @@
+EXIT_checksum=0
+EXIT_pull_missing=1
+EXIT_pull_kokoro=0
+EXIT_pull_audio8=0
+EXIT_live_py=0
+EXIT_test_memory_dbs=0
+EXIT_test_automation_host=0
+EXIT_test_api_lib=0
+EXIT_test_runtime=0

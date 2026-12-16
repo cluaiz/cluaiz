@@ -1,0 +1,13 @@
+DATE=2026-12-16T11:41:53Z
+Linux cluaiz-r104.us-central1-a.c.<project>.internal 7.0.0-1021-gcp #23~24.04.1-Ubuntu SMP PREEMPT Wed Dec  2 17:45:10 UTC 2026 x86_64 x86_64 x86_64 GNU/Linux
+PRETTY_NAME="Ubuntu 24.04.5 LTS"
+VERSION_ID="24.04"
+VERSION="24.04.5 LTS (Noble Numbat)"
+               total        used        free      shared  buff/cache   available
+Mem:            31Gi       1.3Gi        27Gi        49Mi       2.7Gi        30Gi
+Swap:             0B          0B          0B
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/root        58G   45G   14G  78% /
+8
+Docker version 29.1.3, build 29.1.3-0ubuntu3~24.04.2
+cargo 1.100.1 (3acc79c0c 2026-11-05)

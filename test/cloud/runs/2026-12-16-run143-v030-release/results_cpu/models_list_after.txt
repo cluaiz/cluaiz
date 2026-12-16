@@ -1,0 +1,7 @@
+ID                                        CATEGORY    FORMAT        SIZE
+qwen3-0.6b-gguf-Q4_K_M                    chat        gguf       0.40 GB
+qwen3-4b-gguf-Q4_K_M                      chat        gguf       2.50 GB
+all-minilm-l6-v2-embedding-gguf-Q4_K_M    embedding   gguf       0.02 GB
+bge-small-en-v1.5-gguf-Q4_K_M             embedding   gguf       0.02 GB
+audio8-tts-preview-0.6b-onnx-int4         tts         onnx       0.00 GB
+kokoro-82m-v1.0-onnx-UINT8                tts         onnx       0.18 GB

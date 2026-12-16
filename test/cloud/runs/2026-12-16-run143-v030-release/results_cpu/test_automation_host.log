@@ -1,0 +1,55 @@
+   Compiling cluaiz-context v0.3.0 (/home/<user>/r143/src/context)
+   Compiling cluaiz-core v0.3.0 (/home/<user>/r143/src/engine/core)
+   Compiling ort-sys v2.0.0-rc.15
+   Compiling llama-engine v0.3.0 (/home/<user>/r143/src/engine/llama)
+   Compiling onnx-engine v0.3.0 (/home/<user>/r143/src/engine/onnx)
+   Compiling cluaiz-cep v0.3.0 (/home/<user>/r143/src/cep)
+   Compiling ort v2.0.0-rc.15
+   Compiling cluaiz-automation v0.3.0 (/home/<user>/r143/src/automation/core)
+warning: use of deprecated method `cc::Tool::env`: use `get_envs` instead
+   --> engine/llama/build.rs:398:26
+    |
+398 |     let inherited = msvc.env().iter().find(|(k, _)| k.eq_ignore_ascii_case("PATH")).map(|(_, v)| v.clone());
+    |                          ^^^
+    |
+    = note: `#[warn(deprecated)]` on by default
+
+   Compiling cluaiz-hw v0.3.0 (/home/<user>/r143/src/engine/hardware)
+   Compiling cluaiz-media v0.3.0 (/home/<user>/r143/src/engine/media)
+   Compiling cluaiz-security v0.3.0 (/home/<user>/r143/src/security)
+   Compiling cluaiz-models v0.3.0 (/home/<user>/r143/src/engine/models)
+warning: `llama-engine` (build script) generated 1 warning
+   Compiling cluaiz-plan v0.3.0 (/home/<user>/r143/src/engine/plan)
+   Compiling cluaiz-agents v0.3.0 (/home/<user>/r143/src/agents)
+warning: llama-engine@0.3.0: 🔩 Cloning official cluaiz/llama.cpp engine...
+warning: llama-engine@0.3.0: In file included from /home/<user>/cluaiz/target/release/build/llama-engine/48b2e4a228c0c10b/out/llama.cpp/common/jinja/parser.h:4,
+warning: llama-engine@0.3.0:                  from /home/<user>/cluaiz/target/release/build/llama-engine/48b2e4a228c0c10b/out/llama.cpp/common/chat.h:7,
+warning: llama-engine@0.3.0:                  from src/ffi/chat_bridge.cpp:4:
+warning: llama-engine@0.3.0: /home/<user>/cluaiz/target/release/build/llama-engine/48b2e4a228c0c10b/out/llama.cpp/common/jinja/runtime.h:797:20: warning: 'std::string jinja::render_string_parts(const value_string&)' defined but not used [-Wunused-function]
+warning: llama-engine@0.3.0:   797 | static std::string render_string_parts(const value_string & parts) {
+warning: llama-engine@0.3.0:       |                    ^~~~~~~~~~~~~~~~~~~
+warning: llama-engine@0.3.0: In file included from /home/<user>/cluaiz/target/release/build/llama-engine/48b2e4a228c0c10b/out/llama.cpp/common/jinja/parser.h:3:
+warning: llama-engine@0.3.0: /home/<user>/cluaiz/target/release/build/llama-engine/48b2e4a228c0c10b/out/llama.cpp/common/jinja/lexer.h:49:20: warning: 'std::string jinja::type_to_string(token::type)' defined but not used [-Wunused-function]
+warning: llama-engine@0.3.0:    49 | static std::string type_to_string(token::type t) {
+warning: llama-engine@0.3.0:       |                    ^~~~~~~~~~~~~~
+warning: llama-engine@0.3.0: 🧿 [Llama-Engine] Industrial CMake Build Complete.
+   Compiling cluaiz-runtime v0.3.0 (/home/<user>/r143/src/engine/runtime)
+   Compiling cluaiz-api v0.3.0 (/home/<user>/r143/src/api)
+   Compiling cluaiz-automation-host v0.3.0 (/home/<user>/r143/src/automation/host)
+    Finished `release` profile [optimized] target(s) in 14m 04s
+     Running unittests src/lib.rs (/home/<user>/cluaiz/target/release/build/cluaiz-automation-host/0452594bc26aac68/out/cluaiz_automation_host-0452594bc26aac68)
+
+running 4 tests
+test record_copy::tests::native_export_checks_the_session_even_with_one_membership ... ok
+test tools::tests::confirm_follows_the_field_or_the_mode ... ok
+test records::tests::project_record_bridge_across_homes ... ok
+test records::store_tests::automation_files_and_settings_across_homes ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.20s
+
+   Doc-tests cluaiz_automation_host
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

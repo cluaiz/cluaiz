@@ -1,0 +1,120 @@
+2: 2026-12-16T13:20:56.813331Z  INFO ⚡ NVIDIA GPU hardware acceleration verified.
+3: 2026-12-16T13:20:57.434226Z  INFO NVIDIA CUDA + cuDNN 9 runtime libraries not installed yet; ONNX models run without CUDA until they are (run `cluaiz calibrate` to install them now)
+6: 2026-12-16T13:20:57.434508Z  INFO 🔒 [Auth] Initialized local session secret at /home/<user>/r143_gpu/home/session.token
+7: 2026-12-16T13:20:58.097639Z  INFO 📦 [Registry] Registered model folders found on disk: gpt-oss-20b-gguf-FP4, phi-4-mini-instruct-gguf-Q4_K_M, qwen3-30b-a3b-instruct-2507-gguf-Q4_K_M, qwen3-tts-12hz-1.7b-base-gguf-Q4_K_M, qwen3.5-9b-gguf-Q4_K_M, embeddinggemma-300m-gguf-Q8_0, kokoro-82m-v1.0-onnx-UINT8, moonshine-tiny-onnx-INT8
+8: 2026-12-16T13:20:58.557387Z DEBUG [llama.cpp] ggml_cuda_init: found 1 CUDA devices (Total VRAM: 22614 MiB):
+10: 2026-12-16T13:20:58.557521Z DEBUG [llama.cpp] load_backend: loaded CUDA backend from /home/<user>/r143_gpu/bin/libggml-cuda.so
+11: 2026-12-16T13:20:58.566074Z DEBUG [llama.cpp] load_backend: loaded CPU backend from /home/<user>/r143_gpu/bin/libggml-cpu-cascadelake.so
+12: 2026-12-16T13:20:58.566147Z  INFO 🧩 [Llama-Engine] Backends loaded; GPU offload available
+14: 2026-12-16T13:20:59.067288Z  INFO TTS package load admission (estimates, not a reservation) model=kokoro-82m-v1.0-onnx-UINT8 gpu=true host_estimate_bytes=1251206456 device_estimate_bytes=1251206456
+17: 2026-12-16T13:20:59.088574Z  INFO 📦 [ONNX Engine] Loading primary model from: /home/<user>/ch/models/tts/kokoro-82m-v1.0-onnx-UINT8/model_uint8.onnx (pool_size: 1)
+18: 2026-12-16T13:20:59.090670Z DEBUG 📖 [ONNX Engine] "/home/<user>/ch/models/tts/kokoro-82m-v1.0-onnx-UINT8/tokenizer.json" is a vocabulary only: data did not match any variant of untagged enum PostProcessorWrapper at line 54 column 3
+19: 2026-12-16T13:20:59.091278Z  INFO 📡 [Telemetry] 22.1GB VRAM free, 0.2GB needed: running on the GPU.
+20: 2026-12-16T13:20:59.091367Z  INFO CUDA/cuDNN 9 runtime libraries not yet present; spawning background provisioning thread and using CPU/DirectML for the current session drivers_dir="/home/<user>/r143_gpu/home/bin"
+21: 2026-12-16T13:20:59.091462Z  INFO Successfully registered `CPUExecutionProvider` source=session options
+22: 2026-12-16T13:20:59.091509Z  INFO Session Options {  execution_mode:0 execution_order:DEFAULT enable_profiling:0 optimized_model_filepath:"" enable_mem_pattern:1 enable_mem_reuse:1 enable_cpu_mem_arena:1 profile_file_prefix:onnxruntime_profile_ session_logid: session_log_severity_level:-1 session_log_verbosity_level:0 max_num_graph_transformation_steps:10 graph_optimization_level:3 intra_op_param:OrtThreadPoolParams { thread_pool_size: 0 auto_set_affinity: 0 allow_spinning: 0 spin_duration_us: -1 spin_backoff_max: 1 dynamic_block_base_: 0 stack_size: 0 affinity_str:  set_denormal_as_zero: 0 } inter_op_param:OrtThreadPoolParams { thread_pool_size: 0 auto_set_affinity: 0 allow_spinning: 0 spin_duration_us: -1 spin_backoff_max: 1 dynamic_block_base_: 0 stack_size: 0 affinity_str:  set_denormal_as_zero: 0 } use_per_session_threads:1 thread_pool_allow_spinning:1 use_deterministic_compute:0 ep_selection_policy:5 config_options: {  } }
+26:   ⬇️  [Cluaiz CUDA Setup] Downloading NVIDIA cudnn v9.13.0.50 (cuda13, 611.6 MB)...
+27: 2026-12-16T13:20:59.254833Z  INFO Downloading NVIDIA runtime archive for ONNX CUDA Execution Provider component=cudnn version=9.13.0.50 cuda_variant=cuda13 platform=linux-x86_64 bytes=641302680
+136: 2026-12-16T13:20:59.542907Z DEBUG Connection{peer=Client}: send frame=WindowUpdate { stream_id: StreamId(1), size_increment: 716288 }
+292: 2026-12-16T13:20:59.563429Z DEBUG Connection{peer=Client}: received frame=Data { stream_id: StreamId(1) }
+307: 2026-12-16T13:20:59.564291Z DEBUG Connection{peer=Client}: received frame=Data { stream_id: StreamId(1) }
+601: 2026-12-16T13:20:59.606429Z DEBUG Connection{peer=Client}: received frame=Data { stream_id: StreamId(1) }
+1678: 2026-12-16T13:20:59.742928Z DEBUG Connection{peer=Client}: received frame=Data { stream_id: StreamId(1) }
+1776: 2026-12-16T13:20:59.764295Z DEBUG Connection{peer=Client}: received frame=Data { stream_id: StreamId(1) }
+1821: 2026-12-16T13:20:59.767429Z DEBUG Connection{peer=Client}: received frame=Data { stream_id: StreamId(1) }
+1966: 2026-12-16T13:20:59.784291Z DEBUG Connection{peer=Client}: received frame=Data { stream_id: StreamId(1) }
+2147: 2026-12-16T13:20:59.804291Z DEBUG Connection{peer=Client}: received frame=Data { stream_id: StreamId(1) }
+2412: 2026-12-16T13:20:59.842964Z DEBUG Connection{peer=Client}: received frame=Data { stream_id: StreamId(1) }
+2413: 2026-12-16T13:20:59.842988Z DEBUG Connection{peer=Client}: received frame=Data { stream_id: StreamId(1) }
+2892: 2026-12-16T13:20:59.913429Z DEBUG Connection{peer=Client}: received frame=Data { stream_id: StreamId(1) }
+3117: 2026-12-16T13:20:59.942902Z DEBUG Connection{peer=Client}: received frame=Data { stream_id: StreamId(1) }
+3118: 2026-12-16T13:20:59.942934Z DEBUG Connection{peer=Client}: received frame=Data { stream_id: StreamId(1) }
+3382: 2026-12-16T13:20:59.984297Z DEBUG Connection{peer=Client}: received frame=Data { stream_id: StreamId(1) }
+3866: 2026-12-16T13:21:00.042900Z DEBUG Connection{peer=Client}: received frame=Data { stream_id: StreamId(1) }
+3867: 2026-12-16T13:21:00.042940Z DEBUG Connection{peer=Client}: received frame=Data { stream_id: StreamId(1) }
+4100: 2026-12-16T13:21:00.074295Z DEBUG Connection{peer=Client}: received frame=Data { stream_id: StreamId(1) }
+4239: 2026-12-16T13:21:00.089429Z DEBUG Connection{peer=Client}: received frame=Data { stream_id: StreamId(1) }
+4812: 2026-12-16T13:21:00.159232Z  INFO GraphTransformer TransposeOptimizer_CPUExecutionProvider modified: 1 with status: OK
+5189: 2026-12-16T13:21:00.203429Z DEBUG Connection{peer=Client}: received frame=Data { stream_id: StreamId(1) }
+5541: 2026-12-16T13:21:00.242906Z DEBUG Connection{peer=Client}: received frame=Data { stream_id: StreamId(1) }
+5542: 2026-12-16T13:21:00.242936Z DEBUG Connection{peer=Client}: received frame=Data { stream_id: StreamId(1) }
+5543: 2026-12-16T13:21:00.242963Z DEBUG Connection{peer=Client}: received frame=Data { stream_id: StreamId(1) }
+6345: 2026-12-16T13:21:00.312132Z  INFO Removing NodeArg 'Transpose_token_429_out0'. It is no longer used by any node.
+6470: 2026-12-16T13:21:00.324299Z DEBUG Connection{peer=Client}: received frame=Data { stream_id: StreamId(1) }
+6556: 2026-12-16T13:21:00.334290Z DEBUG Connection{peer=Client}: received frame=Data { stream_id: StreamId(1) }
+6624: 2026-12-16T13:21:00.342969Z DEBUG Connection{peer=Client}: received frame=Data { stream_id: StreamId(1) }
+6625: 2026-12-16T13:21:00.342979Z DEBUG Connection{peer=Client}: received frame=Data { stream_id: StreamId(1) }
+6728: 2026-12-16T13:21:00.354291Z DEBUG Connection{peer=Client}: received frame=Data { stream_id: StreamId(1) }
+7222: 2026-12-16T13:21:00.412429Z DEBUG Connection{peer=Client}: received frame=Data { stream_id: StreamId(1) }
+7335: 2026-12-16T13:21:00.429007Z DEBUG Connection{peer=Client}: received frame=Data { stream_id: StreamId(1) }
+7336: 2026-12-16T13:21:00.429026Z DEBUG Connection{peer=Client}: received frame=Data { stream_id: StreamId(1) }
+7337: 2026-12-16T13:21:00.429076Z DEBUG Connection{peer=Client}: received frame=Data { stream_id: StreamId(1) }
+7338: 2026-12-16T13:21:00.429157Z DEBUG Connection{peer=Client}: received frame=Data { stream_id: StreamId(1) }
+7339: 2026-12-16T13:21:00.429181Z DEBUG Connection{peer=Client}: received frame=Data { stream_id: StreamId(1) }
+7340: 2026-12-16T13:21:00.429203Z DEBUG Connection{peer=Client}: received frame=Data { stream_id: StreamId(1) }
+7341: 2026-12-16T13:21:00.429239Z DEBUG Connection{peer=Client}: received frame=Data { stream_id: StreamId(1) }
+7342: 2026-12-16T13:21:00.429298Z DEBUG Connection{peer=Client}: received frame=Data { stream_id: StreamId(1) }
+7343: 2026-12-16T13:21:00.429326Z DEBUG Connection{peer=Client}: received frame=Data { stream_id: StreamId(1) }
+7344: 2026-12-16T13:21:00.429351Z DEBUG Connection{peer=Client}: received frame=Data { stream_id: StreamId(1) }
+7345: 2026-12-16T13:21:00.429468Z DEBUG Connection{peer=Client}: received frame=Data { stream_id: StreamId(1) }
+7346: 2026-12-16T13:21:00.429489Z DEBUG Connection{peer=Client}: received frame=Data { stream_id: StreamId(1) }
+7347: 2026-12-16T13:21:00.429507Z DEBUG Connection{peer=Client}: received frame=Data { stream_id: StreamId(1) }
+7348: 2026-12-16T13:21:00.429615Z DEBUG Connection{peer=Client}: received frame=Data { stream_id: StreamId(1) }
+7349: 2026-12-16T13:21:00.429625Z DEBUG Connection{peer=Client}: received frame=Data { stream_id: StreamId(1) }
+7350: 2026-12-16T13:21:00.429689Z DEBUG Connection{peer=Client}: received frame=Data { stream_id: StreamId(1) }
+7351: 2026-12-16T13:21:00.429709Z DEBUG Connection{peer=Client}: received frame=Data { stream_id: StreamId(1) }
+7352: 2026-12-16T13:21:00.429758Z DEBUG Connection{peer=Client}: received frame=Data { stream_id: StreamId(1) }
+7353: 2026-12-16T13:21:00.429786Z DEBUG Connection{peer=Client}: received frame=Data { stream_id: StreamId(1) }
+7354: 2026-12-16T13:21:00.429864Z DEBUG Connection{peer=Client}: received frame=Data { stream_id: StreamId(1) }
+7355: 2026-12-16T13:21:00.429896Z DEBUG Connection{peer=Client}: received frame=Data { stream_id: StreamId(1) }
+7356: 2026-12-16T13:21:00.429958Z DEBUG Connection{peer=Client}: received frame=Data { stream_id: StreamId(1) }
+7357: 2026-12-16T13:21:00.429983Z DEBUG Connection{peer=Client}: received frame=Data { stream_id: StreamId(1) }
+7641: 2026-12-16T13:21:00.464295Z DEBUG Connection{peer=Client}: received frame=Data { stream_id: StreamId(1) }
+7644: 2026-12-16T13:21:00.464429Z DEBUG Connection{peer=Client}: received frame=Data { stream_id: StreamId(1) }
+7713: 2026-12-16T13:21:00.474295Z DEBUG Connection{peer=Client}: received frame=Data { stream_id: StreamId(1) }
+7988: 2026-12-16T13:21:00.504298Z DEBUG Connection{peer=Client}: received frame=Data { stream_id: StreamId(1) }
+9169: 2026-12-16T13:21:00.644290Z DEBUG Connection{peer=Client}: received frame=Data { stream_id: StreamId(1) }
+9984: 2026-12-16T13:21:00.742933Z DEBUG Connection{peer=Client}: received frame=Data { stream_id: StreamId(1) }
+9985: 2026-12-16T13:21:00.742958Z DEBUG Connection{peer=Client}: received frame=Data { stream_id: StreamId(1) }
+9986: 2026-12-16T13:21:00.742992Z DEBUG Connection{peer=Client}: received frame=Data { stream_id: StreamId(1) }
+10011: 2026-12-16T13:21:00.744293Z DEBUG Connection{peer=Client}: received frame=Data { stream_id: StreamId(1) }
+10098: 2026-12-16T13:21:00.754294Z DEBUG Connection{peer=Client}: received frame=Data { stream_id: StreamId(1) }
+10403: 2026-12-16T13:21:00.792429Z  INFO Reserving memory in BFCArena for Cpu size: 4
+10559: 2026-12-16T13:21:00.794299Z  INFO Reserving memory in BFCArena for Cpu size: 4
+10677: 2026-12-16T13:21:00.795429Z DEBUG Connection{peer=Client}: received frame=Data { stream_id: StreamId(1) }
+11042: 2026-12-16T13:21:00.804296Z  INFO Reserving memory in BFCArena for Cpu size: 67584
+11169: 2026-12-16T13:21:00.810429Z  INFO Reserving memory in BFCArena for Cpu size: 131072
+11435: 2026-12-16T13:21:00.842994Z DEBUG Connection{peer=Client}: received frame=Data { stream_id: StreamId(1) }
+12223: 2026-12-16T13:21:00.942921Z DEBUG Connection{peer=Client}: received frame=Data { stream_id: StreamId(1) }
+12224: 2026-12-16T13:21:00.942944Z DEBUG Connection{peer=Client}: received frame=Data { stream_id: StreamId(1) }
+12510: 2026-12-16T13:21:00.984293Z DEBUG Connection{peer=Client}: received frame=Data { stream_id: StreamId(1) }
+12736: 2026-12-16T13:21:01.006429Z DEBUG Connection{peer=Client}: received frame=Data { stream_id: StreamId(1) }
+13127: 2026-12-16T13:21:01.050429Z DEBUG Connection{peer=Client}: received frame=Data { stream_id: StreamId(1) }
+13570: 2026-12-16T13:21:01.101438Z  INFO ⚙️ [Sovereign-Cascade] ONNX Session [0] committed on Tier 3 (CPU Thread Pool).
+13571: 2026-12-16T13:21:01.101643Z  INFO ✅ [ONNX Pool] 1 session(s) loaded and ready.
+14434: 2026-12-16T13:21:01.221429Z DEBUG Connection{peer=Client}: received frame=Data { stream_id: StreamId(1) }
+14610: 2026-12-16T13:21:01.242948Z DEBUG Connection{peer=Client}: received frame=Data { stream_id: StreamId(1) }
+15560: 2026-12-16T13:21:01.341429Z DEBUG Connection{peer=Client}: received frame=Data { stream_id: StreamId(1) }
+16051: 2026-12-16T13:21:01.397091Z  INFO 📖 [Lexicon] Saved 125927 words to "/home/<user>/r143_gpu/home/data/lexicons/en_US-2af6f154.bin"
+16097: 2026-12-16T13:21:01.404429Z DEBUG Connection{peer=Client}: received frame=Data { stream_id: StreamId(1) }
+16262: 2026-12-16T13:21:01.424429Z DEBUG Connection{peer=Client}: received frame=Data { stream_id: StreamId(1) }
+16421: 2026-12-16T13:21:01.442928Z DEBUG Connection{peer=Client}: received frame=Data { stream_id: StreamId(1) }
+16724: 2026-12-16T13:21:01.487429Z DEBUG Connection{peer=Client}: received frame=Data { stream_id: StreamId(1) }
+16758: 2026-12-16T13:21:01.491429Z DEBUG Connection{peer=Client}: received frame=Data { stream_id: StreamId(1) }
+16873: 2026-12-16T13:21:01.502429Z DEBUG Connection{peer=Client}: received frame=Data { stream_id: StreamId(1) }
+16906: 2026-12-16T13:21:01.506429Z DEBUG Connection{peer=Client}: received frame=Data { stream_id: StreamId(1) }
+17160: 2026-12-16T13:21:01.539429Z DEBUG Connection{peer=Client}: received frame=Data { stream_id: StreamId(1) }
+18328: 2026-12-16T13:21:01.715429Z DEBUG Connection{peer=Client}: received frame=Data { stream_id: StreamId(1) }
+18466: 2026-12-16T13:21:01.742940Z DEBUG Connection{peer=Client}: received frame=Data { stream_id: StreamId(1) }
+18467: 2026-12-16T13:21:01.742958Z DEBUG Connection{peer=Client}: received frame=Data { stream_id: StreamId(1) }
+19782: 2026-12-16T13:21:01.994296Z DEBUG Connection{peer=Client}: received frame=Data { stream_id: StreamId(1) }
+20402: 2026-12-16T13:21:02.078429Z DEBUG Connection{peer=Client}: received frame=Data { stream_id: StreamId(1) }
+20593: 2026-12-16T13:21:02.104297Z DEBUG Connection{peer=Client}: received frame=Data { stream_id: StreamId(1) }
+21293: 2026-12-16T13:21:02.242904Z DEBUG Connection{peer=Client}: received frame=Data { stream_id: StreamId(1) }
+21294: 2026-12-16T13:21:02.242951Z DEBUG Connection{peer=Client}: received frame=Data { stream_id: StreamId(1) }
+21295: 2026-12-16T13:21:02.242985Z DEBUG Connection{peer=Client}: received frame=Data { stream_id: StreamId(1) }
+21438: 2026-12-16T13:21:02.259429Z DEBUG Connection{peer=Client}: received frame=Data { stream_id: StreamId(1) }
+21600: 2026-12-16T13:21:02.283429Z DEBUG Connection{peer=Client}: received frame=Data { stream_id: StreamId(1) }
+21650: 2026-12-16T13:21:02.292429Z DEBUG Connection{peer=Client}: received frame=Data { stream_id: StreamId(1) }
+21749: 2026-12-16T13:21:02.304296Z DEBUG Connection{peer=Client}: received frame=Data { stream_id: StreamId(1) }
+21776: 2026-12-16T13:21:02.312429Z DEBUG Connection{peer=Client}: received frame=Data { stream_id: StreamId(1) }

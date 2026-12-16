@@ -1,0 +1,12 @@
+{
+  "speech_cuda": {
+    "kokoro-82m-v1.0-onnx-UINT8": {
+      "exc": "Error('Incorrect padding')",
+      "seconds": 2.82
+    },
+    "audio8-tts-preview-0.6b-onnx-int4": {
+      "exc": "Error('Invalid base64-encoded string: number of data characters (600825) cannot be 1 more than a multiple of 4')",
+      "seconds": 10.34
+    }
+  }
+}

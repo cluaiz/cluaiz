@@ -1,0 +1,10 @@
+2026-12-16T11:08:21.409046Z  INFO 🛠️ Initializing Tools Engine (Registry & Governance)...
+2026-12-16T11:08:21.410095Z DEBUG ℹ️ [cluaiz] Running from workspace binary; global deployment available via dev-sync.
+Starting the Cluaiz API server on http://localhost:8011 ...
+2026-12-16T11:08:21.410413Z  INFO 🔒 [Auth] Initialized local session secret at /home/<user>/r143/home_core/session.token
+2026-12-16T11:08:22.548105Z  INFO 📦 [Registry] Registered model folders found on disk: qwen3-4b-gguf-Q4_K_M, qwen3-0.6b-gguf-Q4_K_M, all-minilm-l6-v2-embedding-gguf-Q4_K_M, bge-small-en-v1.5-gguf-Q4_K_M
+2026-12-16T11:08:22.559103Z DEBUG [llama.cpp] load_backend: loaded CPU backend from /home/<user>/r143/bin/libggml-cpu-haswell.so
+2026-12-16T11:08:22.559195Z  INFO 🧩 [Llama-Engine] Backends loaded; GPU offload not available, models run on the CPU
+2026-12-16T11:08:22.570192Z  INFO 🌐 Cluaiz API Server running on http://0.0.0.0:8011
+2026-12-16T11:08:22.993441Z  INFO 🤖 [API] Model override requested. Resolved 'audio8-tts-preview-0.6b-onnx-int4' to "/home/<user>/r143/home_core/models/tts/audio8-tts-preview-0.6b-onnx-int4/slow_ar_int4.onnx"
+[cluaiz] llama.cpp aborted: /home/runner/work/cluaiz/cluaiz/engine/llama/llama.cpp/common/chat.cpp:1012: GGML_ASSERT(model != nullptr) failed

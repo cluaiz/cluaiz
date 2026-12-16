@@ -1,0 +1,265 @@
+{
+  "sys_info": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+      "engine": "Cluaiz Engine",
+      "version": "0.3.0",
+      "channel": "beta",
+      "cep_version": 1,
+      "hardware": {
+        "os_name": "Debian GNU/Linux",
+        "os_version": "13",
+        "hostname": "cluaiz-32gb",
+        "architecture": "x86_64",
+        "cpu": {
+          "brand": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+          "physical_cores": 4,
+          "logical_threads": 8,
+          "frequency_mhz": 2200,
+          "base_clock_mhz": 274.5098039215686,
+          "boost_clock_mhz": 343.1372549019608,
+          "l1_cache_kb": 64,
+          "l2_cache_kb": 1024,
+          "l3_cache_kb": 39424,
+          "isa_features": [
+            "AVX",
+            "FMA3",
+            "AVX2",
+            "AVX-512"
+          ],
+          "gflops_fp32": 256.0
+        },
+        "memory": {
+          "total_bytes": 33658961920,
+          "available_bytes": 31971266560,
+          "total_gb": 31.34735107421875,
+          "available_gb": 29.775562286376953,
+          "type_name": "DDR4/DDR5",
+          "speed_mts": 0.0,
+          "bandwidth_gbps": 15.675982171451103,
+          "memory_latency_ns": 21.407642,
+          "is_unified_memory": false
+        },
+        "storage": [
+          {
+            "mount_point": "/",
+            "total_gb": 226.14788818359375,
+            "free_gb": 27.472217559814453,
+            "is_primary": true,
+            "drive_type": "SSD"
+          },
+          {
+            "mount_point": "/boot/efi",
+            "total_gb": 0.12080955505371094,
+            "free_gb": 0.11212730407714844,
+            "is_primary": false,
+            "drive_type": "SSD"
+          }
+        ],
+        "gpus": [
+          {
+            "index": 0,
+            "name": "NVIDIA L4",
+            "vendor": "NVIDIA",
+            "vram_total_bytes": 24152899584,
+            "vram_free_bytes": 23712694272,
+            "vram_total_gb": 22.494140625,
+            "vram_available_gb": 22.08416748046875,
+            "compute_capability": "8.9",
+            "pcie_gen": 1,
+            "pcie_width": 16,
+            "pcie_bandwidth_gbps": 4.0,
+            "integrated": false
+          }
+        ]
+      },
+      "network": {
+        "lan_ip": "<vps>"
+      }
+    }
+  },
+  "speech": {
+    "kokoro": {
+      "model": "kokoro-82m-v1.0-onnx-UINT8",
+      "http_status": 200,
+      "json_status": "parse_err:Error('Incorrect padding')",
+      "response_bytes": 187430,
+      "decoded_wav_bytes": 0,
+      "is_riff": false,
+      "seconds": 3.54
+    },
+    "audio8": {
+      "model": "audio8-tts-preview-0.6b-onnx-int4",
+      "http_status": 200,
+      "json_status": "parse_err:Error('Invalid base64-encoded string: number of data characters (436985) cannot be 1 more than a multiple of 4')",
+      "response_bytes": 437145,
+      "decoded_wav_bytes": 0,
+      "is_riff": false,
+      "seconds": 22.0
+    }
+  },
+  "queue_429": {
+    "config_set": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "result": {
+        "serving": {
+          "max_queued": 1,
+          "per_org_max_queued": 1,
+          "queue_timeout_seconds": 30,
+          "slots": 1,
+          "ctx_per_slot": 0
+        }
+      }
+    },
+    "statuses": [
+      429,
+      429,
+      200,
+      200,
+      429,
+      429,
+      429,
+      429,
+      429,
+      429
+    ],
+    "got_429": true,
+    "sample_429": {
+      "headers": {
+        "content-type": "application/json",
+        "retry-after": "30",
+        "vary": "origin, access-control-request-method, access-control-request-headers",
+        "access-control-allow-origin": "*",
+        "content-length": "116",
+        "connection": "close",
+        "date": "Wed, 16 Dec 2026 13:21:37 GMT"
+      },
+      "body": "{\"error\":{\"message\":\"The model is busy and its queue is full; retry later\",\"type\":\"rate_limit_error\",\"code\":\"busy\"}}"
+    }
+  },
+  "multi_slot_burst": {
+    "slots": 8,
+    "ok_count": 8,
+    "statuses": [
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200
+    ],
+    "results": [
+      {
+        "status": 200,
+        "sec": 1.86,
+        "ok": true
+      },
+      {
+        "status": 200,
+        "sec": 2.38,
+        "ok": true
+      },
+      {
+        "status": 200,
+        "sec": 2.3,
+        "ok": true
+      },
+      {
+        "status": 200,
+        "sec": 2.59,
+        "ok": true
+      },
+      {
+        "status": 200,
+        "sec": 2.57,
+        "ok": true
+      },
+      {
+        "status": 200,
+        "sec": 2.4,
+        "ok": true
+      },
+      {
+        "status": 200,
+        "sec": 2.51,
+        "ok": true
+      },
+      {
+        "status": 200,
+        "sec": 2.58,
+        "ok": true
+      }
+    ]
+  },
+  "soak": {
+    "minutes": 30.0,
+    "users": 6,
+    "kinds": [
+      "chat",
+      "tool",
+      "embed"
+    ],
+    "stats": {
+      "chat": {
+        "done": 2469,
+        "errors": 0
+      },
+      "tool": {
+        "done": 3779,
+        "errors": 0
+      },
+      "embed": {
+        "done": 98971,
+        "errors": 0
+      },
+      "tokens": 99521,
+      "tool_calls_ok": 3779
+    },
+    "rss_mb_min_max": [
+      1586,
+      1611
+    ],
+    "vram_mib_min_max": [
+      4400,
+      4400
+    ],
+    "fd_min_max": [
+      53,
+      61
+    ],
+    "first_errors": []
+  },
+  "models_list": [
+    "audio8-tts-preview-0.6b-onnx-int4",
+    "embeddinggemma-300m-gguf-Q8_0",
+    "gpt-oss-20b-gguf-FP4",
+    "kokoro-82m-v1.0-onnx-UINT8",
+    "moonshine-tiny-onnx-INT8",
+    "phi-4-mini-instruct-gguf-Q4_K_M",
+    "qwen3-30b-a3b-instruct-2507-gguf-Q4_K_M",
+    "qwen3-tts-12hz-1.7b-base-gguf-Q4_K_M",
+    "qwen3.5-9b-gguf-Q4_K_M"
+  ],
+  "selected": {
+    "chat_model": "phi-4-mini-instruct-gguf-Q4_K_M",
+    "small_model": "phi-4-mini-instruct-gguf-Q4_K_M",
+    "embed_model": "embeddinggemma-300m-gguf-Q8_0"
+  },
+  "multi_slot_config": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+      "serving": {
+        "max_queued": 64,
+        "per_org_max_queued": 16,
+        "queue_timeout_seconds": 120,
+        "slots": 8,
+        "ctx_per_slot": 1024
+      }
+    }
+  }
+}

@@ -1,0 +1,120 @@
+4: 2026-12-16T14:12:30.400026Z  INFO ⚡ NVIDIA CUDA + cuDNN 9 runtime libraries verified.
+8: 2026-12-16T14:12:30.616360Z DEBUG [llama.cpp] ggml_cuda_init: found 1 CUDA devices (Total VRAM: 22614 MiB):
+10: 2026-12-16T14:12:30.616424Z DEBUG [llama.cpp] load_backend: loaded CUDA backend from /home/<user>/r143_gpu/bin/libggml-cuda.so
+14: 2026-12-16T14:12:30.973927Z  INFO TTS package load admission (estimates, not a reservation) model=kokoro-82m-v1.0-onnx-UINT8 gpu=true host_estimate_bytes=1251206456 device_estimate_bytes=1251206456
+17: 2026-12-16T14:12:30.997046Z  INFO 📦 [ONNX Engine] Loading primary model from: /home/<user>/ch/models/tts/kokoro-82m-v1.0-onnx-UINT8/model_uint8.onnx (pool_size: 1)
+18: 2026-12-16T14:12:30.998653Z DEBUG 📖 [ONNX Engine] "/home/<user>/ch/models/tts/kokoro-82m-v1.0-onnx-UINT8/tokenizer.json" is a vocabulary only: data did not match any variant of untagged enum PostProcessorWrapper at line 54 column 3
+19: 2026-12-16T14:12:30.999205Z  INFO 📡 [Telemetry] 22.1GB VRAM free, 0.2GB needed: running on the GPU.
+20: 2026-12-16T14:12:31.187537Z  INFO Successfully registered `CUDAExecutionProvider` source=session options
+21: 2026-12-16T14:12:31.187547Z  INFO Successfully registered `CPUExecutionProvider` source=session options
+28: 2026-12-16T14:12:31.362057Z  INFO Creating BFCArena for Cuda with following configs: initial_chunk_size_bytes: 1048576 max_dead_bytes_per_chunk: 134217728 initial_growth_chunk_size_bytes: 2097152 max_power_of_two_extend_bytes: 1073741824 memory limit: 18446744073709551615 arena_extend_strategy: 0
+29: 2026-12-16T14:12:31.362080Z  INFO Creating BFCArena for CudaPinned with following configs: initial_chunk_size_bytes: 1048576 max_dead_bytes_per_chunk: 134217728 initial_growth_chunk_size_bytes: 2097152 max_power_of_two_extend_bytes: 1073741824 memory limit: 18446744073709551615 arena_extend_strategy: 0
+136: 2026-12-16T14:12:31.648295Z  INFO CUDA kernel not found in registries for Op type: DequantizeLinear node name: /decoder/decoder/decode.3/pool/ConvTranspose_bias_dq
+137: 2026-12-16T14:12:31.652051Z  INFO CUDA kernel not found in registries for Op type: QLinearMatMul node name: /encoder/bert_encoder/MatMul_quant
+138: 2026-12-16T14:12:31.652059Z  INFO CUDA kernel not found in registries for Op type: QLinearAdd node name: /encoder/bert_encoder/Add_quant
+139: 2026-12-16T14:12:31.652127Z  INFO CUDA kernel not found in registries for Op type: QLinearMatMul node name: /encoder/predictor/text_encoder/lstms.5/fc/Gemm_MatMul_quant
+140: 2026-12-16T14:12:31.652133Z  INFO CUDA kernel not found in registries for Op type: QLinearAdd node name: /encoder/predictor/text_encoder/lstms.5/fc/Gemm_Add_quant
+141: 2026-12-16T14:12:31.652161Z  INFO CUDA kernel not found in registries for Op type: QLinearAdd node name: /encoder/predictor/text_encoder/lstms.5/Add_1_quant
+142: 2026-12-16T14:12:31.652181Z  INFO CUDA kernel not found in registries for Op type: QLinearMatMul node name: /encoder/predictor/text_encoder/lstms.3/fc/Gemm_MatMul_quant
+143: 2026-12-16T14:12:31.652187Z  INFO CUDA kernel not found in registries for Op type: QLinearAdd node name: /encoder/predictor/text_encoder/lstms.3/fc/Gemm_Add_quant
+144: 2026-12-16T14:12:31.652207Z  INFO CUDA kernel not found in registries for Op type: QLinearAdd node name: /encoder/predictor/text_encoder/lstms.3/Add_1_quant
+145: 2026-12-16T14:12:31.652222Z  INFO CUDA kernel not found in registries for Op type: QLinearMatMul node name: /encoder/predictor/text_encoder/lstms.1/fc/Gemm_MatMul_quant
+146: 2026-12-16T14:12:31.652237Z  INFO CUDA kernel not found in registries for Op type: QLinearAdd node name: /encoder/predictor/text_encoder/lstms.1/fc/Gemm_Add_quant
+147: 2026-12-16T14:12:31.652257Z  INFO CUDA kernel not found in registries for Op type: QLinearAdd node name: /encoder/predictor/text_encoder/lstms.1/Add_1_quant
+148: 2026-12-16T14:12:31.652272Z  INFO CUDA kernel not found in registries for Op type: QLinearConcat node name: /encoder/predictor/text_encoder/Concat_1_quant
+149: 2026-12-16T14:12:31.652513Z  INFO CUDA kernel not found in registries for Op type: QLinearMatMul node name: /encoder/predictor/duration_proj/linear_layer/MatMul_quant
+150: 2026-12-16T14:12:31.652519Z  INFO CUDA kernel not found in registries for Op type: QLinearAdd node name: /encoder/predictor/duration_proj/linear_layer/Add_quant
+151: 2026-12-16T14:12:31.652528Z  INFO CUDA kernel not found in registries for Op type: QLinearSigmoid node name: /encoder/predictor/Sigmoid_quant
+152: 2026-12-16T14:12:31.652745Z  INFO CUDA kernel not found in registries for Op type: QLinearConv node name: /encoder/text_encoder/cnn.0/cnn.0.0/Conv_quant
+153: 2026-12-16T14:12:31.652767Z  INFO CUDA kernel not found in registries for Op type: QLinearLeakyRelu node name: /encoder/text_encoder/cnn.0/cnn.0.2/LeakyRelu_quant
+154: 2026-12-16T14:12:31.652773Z  INFO CUDA kernel not found in registries for Op type: QLinearConv node name: /encoder/text_encoder/cnn.1/cnn.1.0/Conv_quant
+155: 2026-12-16T14:12:31.652798Z  INFO CUDA kernel not found in registries for Op type: QLinearLeakyRelu node name: /encoder/text_encoder/cnn.1/cnn.0.2/LeakyRelu_quant
+156: 2026-12-16T14:12:31.652804Z  INFO CUDA kernel not found in registries for Op type: QLinearConv node name: /encoder/text_encoder/cnn.2/cnn.2.0/Conv_quant
+157: 2026-12-16T14:12:31.652818Z  INFO CUDA kernel not found in registries for Op type: QLinearLeakyRelu node name: /encoder/text_encoder/cnn.2/cnn.0.2/LeakyRelu_quant
+158: 2026-12-16T14:12:31.652844Z  INFO CUDA kernel not found in registries for Op type: QLinearConv node name: /decoder/decoder/asr_res/asr_res.0/Conv_quant
+159: 2026-12-16T14:12:31.652899Z  INFO CUDA kernel not found in registries for Op type: DequantizeLinear node name: /encoder/F0.1/pool/ConvTranspose_bias_dq
+160: 2026-12-16T14:12:31.653027Z  INFO CUDA kernel not found in registries for Op type: QLinearMatMul node name: /encoder/F0.0/norm1/fc/Gemm_MatMul_quant
+161: 2026-12-16T14:12:31.653032Z  INFO CUDA kernel not found in registries for Op type: QLinearAdd node name: /encoder/F0.0/norm1/fc/Gemm_Add_quant
+162: 2026-12-16T14:12:31.653042Z  INFO CUDA kernel not found in registries for Op type: QLinearAdd node name: /encoder/F0.0/norm1/Add_1_quant
+163: 2026-12-16T14:12:31.653093Z  INFO CUDA kernel not found in registries for Op type: QLinearLeakyRelu node name: /encoder/F0.0/actv/LeakyRelu_quant
+164: 2026-12-16T14:12:31.653098Z  INFO CUDA kernel not found in registries for Op type: QLinearConv node name: /encoder/F0.0/conv1/Conv_quant
+165: 2026-12-16T14:12:31.653190Z  INFO CUDA kernel not found in registries for Op type: QLinearMatMul node name: /encoder/F0.0/norm2/fc/Gemm_MatMul_quant
+166: 2026-12-16T14:12:31.653198Z  INFO CUDA kernel not found in registries for Op type: QLinearAdd node name: /encoder/F0.0/norm2/fc/Gemm_Add_quant
+167: 2026-12-16T14:12:31.653208Z  INFO CUDA kernel not found in registries for Op type: QLinearAdd node name: /encoder/F0.0/norm2/Add_1_quant
+168: 2026-12-16T14:12:31.653264Z  INFO CUDA kernel not found in registries for Op type: QLinearLeakyRelu node name: /encoder/F0.0/actv_1/LeakyRelu_quant
+169: 2026-12-16T14:12:31.653270Z  INFO CUDA kernel not found in registries for Op type: QLinearConv node name: /encoder/F0.0/conv2/Conv_quant
+170: 2026-12-16T14:12:31.653395Z  INFO CUDA kernel not found in registries for Op type: QLinearMatMul node name: /encoder/F0.1/norm1/fc/Gemm_MatMul_quant
+171: 2026-12-16T14:12:31.653400Z  INFO CUDA kernel not found in registries for Op type: QLinearAdd node name: /encoder/F0.1/norm1/fc/Gemm_Add_quant
+172: 2026-12-16T14:12:31.653410Z  INFO CUDA kernel not found in registries for Op type: QLinearAdd node name: /encoder/F0.1/norm1/Add_1_quant
+173: 2026-12-16T14:12:31.653462Z  INFO CUDA kernel not found in registries for Op type: QLinearLeakyRelu node name: /encoder/F0.1/actv/LeakyRelu_quant
+174: 2026-12-16T14:12:31.653481Z  INFO CUDA kernel not found in registries for Op type: QLinearConv node name: /encoder/F0.1/conv1/Conv_quant
+175: 2026-12-16T14:12:31.653575Z  INFO CUDA kernel not found in registries for Op type: QLinearMatMul node name: /encoder/F0.1/norm2/fc/Gemm_MatMul_quant
+176: 2026-12-16T14:12:31.653580Z  INFO CUDA kernel not found in registries for Op type: QLinearAdd node name: /encoder/F0.1/norm2/fc/Gemm_Add_quant
+177: 2026-12-16T14:12:31.653593Z  INFO CUDA kernel not found in registries for Op type: QLinearAdd node name: /encoder/F0.1/norm2/Add_1_quant
+178: 2026-12-16T14:12:31.653646Z  INFO CUDA kernel not found in registries for Op type: QLinearLeakyRelu node name: /encoder/F0.1/actv_1/LeakyRelu_quant
+179: 2026-12-16T14:12:31.653652Z  INFO CUDA kernel not found in registries for Op type: QLinearConv node name: /encoder/F0.1/conv2/Conv_quant
+180: 2026-12-16T14:12:31.653676Z  INFO CUDA kernel not found in registries for Op type: QLinearConv node name: /encoder/F0.1/conv1x1/Conv_quant
+181: 2026-12-16T14:12:31.653681Z  INFO CUDA kernel not found in registries for Op type: QLinearAdd node name: /encoder/F0.1/Add_quant
+182: 2026-12-16T14:12:31.653786Z  INFO CUDA kernel not found in registries for Op type: QLinearMatMul node name: /encoder/F0.2/norm1/fc/Gemm_MatMul_quant
+183: 2026-12-16T14:12:31.653792Z  INFO CUDA kernel not found in registries for Op type: QLinearAdd node name: /encoder/F0.2/norm1/fc/Gemm_Add_quant
+184: 2026-12-16T14:12:31.653814Z  INFO CUDA kernel not found in registries for Op type: QLinearAdd node name: /encoder/F0.2/norm1/Add_1_quant
+185: 2026-12-16T14:12:31.653863Z  INFO CUDA kernel not found in registries for Op type: QLinearLeakyRelu node name: /encoder/F0.2/actv/LeakyRelu_quant
+186: 2026-12-16T14:12:31.653869Z  INFO CUDA kernel not found in registries for Op type: QLinearConv node name: /encoder/F0.2/conv1/Conv_quant
+187: 2026-12-16T14:12:31.653959Z  INFO CUDA kernel not found in registries for Op type: QLinearMatMul node name: /encoder/F0.2/norm2/fc/Gemm_MatMul_quant
+188: 2026-12-16T14:12:31.653964Z  INFO CUDA kernel not found in registries for Op type: QLinearAdd node name: /encoder/F0.2/norm2/fc/Gemm_Add_quant
+189: 2026-12-16T14:12:31.653974Z  INFO CUDA kernel not found in registries for Op type: QLinearAdd node name: /encoder/F0.2/norm2/Add_1_quant
+190: 2026-12-16T14:12:31.654024Z  INFO CUDA kernel not found in registries for Op type: QLinearLeakyRelu node name: /encoder/F0.2/actv_1/LeakyRelu_quant
+191: 2026-12-16T14:12:31.654029Z  INFO CUDA kernel not found in registries for Op type: QLinearConv node name: /encoder/F0.2/conv2/Conv_quant
+192: 2026-12-16T14:12:31.654079Z  INFO CUDA kernel not found in registries for Op type: QLinearConv node name: /encoder/F0_proj/Conv_quant
+193: 2026-12-16T14:12:31.654094Z  INFO CUDA kernel not found in registries for Op type: QLinearConv node name: /decoder/decoder/F0_conv/Conv_quant
+194: 2026-12-16T14:12:31.654139Z  INFO CUDA kernel not found in registries for Op type: DequantizeLinear node name: /encoder/N.1/pool/ConvTranspose_bias_dq
+195: 2026-12-16T14:12:31.654150Z  INFO CUDA kernel not found in registries for Op type: QLinearMatMul node name: /encoder/N.0/norm1/fc/Gemm_MatMul_quant
+196: 2026-12-16T14:12:31.654155Z  INFO CUDA kernel not found in registries for Op type: QLinearAdd node name: /encoder/N.0/norm1/fc/Gemm_Add_quant
+197: 2026-12-16T14:12:31.654165Z  INFO CUDA kernel not found in registries for Op type: QLinearAdd node name: /encoder/N.0/norm1/Add_1_quant
+198: 2026-12-16T14:12:31.654214Z  INFO CUDA kernel not found in registries for Op type: QLinearLeakyRelu node name: /encoder/N.0/actv/LeakyRelu_quant
+199: 2026-12-16T14:12:31.654220Z  INFO CUDA kernel not found in registries for Op type: QLinearConv node name: /encoder/N.0/conv1/Conv_quant
+200: 2026-12-16T14:12:31.654319Z  INFO CUDA kernel not found in registries for Op type: QLinearMatMul node name: /encoder/N.0/norm2/fc/Gemm_MatMul_quant
+201: 2026-12-16T14:12:31.654325Z  INFO CUDA kernel not found in registries for Op type: QLinearAdd node name: /encoder/N.0/norm2/fc/Gemm_Add_quant
+202: 2026-12-16T14:12:31.654334Z  INFO CUDA kernel not found in registries for Op type: QLinearAdd node name: /encoder/N.0/norm2/Add_1_quant
+203: 2026-12-16T14:12:31.654384Z  INFO CUDA kernel not found in registries for Op type: QLinearLeakyRelu node name: /encoder/N.0/actv_1/LeakyRelu_quant
+204: 2026-12-16T14:12:31.654389Z  INFO CUDA kernel not found in registries for Op type: QLinearConv node name: /encoder/N.0/conv2/Conv_quant
+205: 2026-12-16T14:12:31.654512Z  INFO CUDA kernel not found in registries for Op type: QLinearMatMul node name: /encoder/N.1/norm1/fc/Gemm_MatMul_quant
+206: 2026-12-16T14:12:31.654518Z  INFO CUDA kernel not found in registries for Op type: QLinearAdd node name: /encoder/N.1/norm1/fc/Gemm_Add_quant
+207: 2026-12-16T14:12:31.654527Z  INFO CUDA kernel not found in registries for Op type: QLinearAdd node name: /encoder/N.1/norm1/Add_1_quant
+208: 2026-12-16T14:12:31.654577Z  INFO CUDA kernel not found in registries for Op type: QLinearLeakyRelu node name: /encoder/N.1/actv/LeakyRelu_quant
+209: 2026-12-16T14:12:31.654591Z  INFO CUDA kernel not found in registries for Op type: QLinearConv node name: /encoder/N.1/conv1/Conv_quant
+210: 2026-12-16T14:12:31.654681Z  INFO CUDA kernel not found in registries for Op type: QLinearMatMul node name: /encoder/N.1/norm2/fc/Gemm_MatMul_quant
+211: 2026-12-16T14:12:31.654686Z  INFO CUDA kernel not found in registries for Op type: QLinearAdd node name: /encoder/N.1/norm2/fc/Gemm_Add_quant
+212: 2026-12-16T14:12:31.654699Z  INFO CUDA kernel not found in registries for Op type: QLinearAdd node name: /encoder/N.1/norm2/Add_1_quant
+213: 2026-12-16T14:12:31.654749Z  INFO CUDA kernel not found in registries for Op type: QLinearLeakyRelu node name: /encoder/N.1/actv_1/LeakyRelu_quant
+214: 2026-12-16T14:12:31.654754Z  INFO CUDA kernel not found in registries for Op type: QLinearConv node name: /encoder/N.1/conv2/Conv_quant
+215: 2026-12-16T14:12:31.654773Z  INFO CUDA kernel not found in registries for Op type: QLinearConv node name: /encoder/N.1/conv1x1/Conv_quant
+216: 2026-12-16T14:12:31.654778Z  INFO CUDA kernel not found in registries for Op type: QLinearAdd node name: /encoder/N.1/Add_quant
+217: 2026-12-16T14:12:31.654883Z  INFO CUDA kernel not found in registries for Op type: QLinearMatMul node name: /encoder/N.2/norm1/fc/Gemm_MatMul_quant
+218: 2026-12-16T14:12:31.654891Z  INFO CUDA kernel not found in registries for Op type: QLinearAdd node name: /encoder/N.2/norm1/fc/Gemm_Add_quant
+219: 2026-12-16T14:12:31.654901Z  INFO CUDA kernel not found in registries for Op type: QLinearAdd node name: /encoder/N.2/norm1/Add_1_quant
+220: 2026-12-16T14:12:31.654950Z  INFO CUDA kernel not found in registries for Op type: QLinearLeakyRelu node name: /encoder/N.2/actv/LeakyRelu_quant
+221: 2026-12-16T14:12:31.654956Z  INFO CUDA kernel not found in registries for Op type: QLinearConv node name: /encoder/N.2/conv1/Conv_quant
+222: 2026-12-16T14:12:31.655066Z  INFO CUDA kernel not found in registries for Op type: QLinearMatMul node name: /encoder/N.2/norm2/fc/Gemm_MatMul_quant
+223: 2026-12-16T14:12:31.655079Z  INFO CUDA kernel not found in registries for Op type: QLinearAdd node name: /encoder/N.2/norm2/fc/Gemm_Add_quant
+224: 2026-12-16T14:12:31.655097Z  INFO CUDA kernel not found in registries for Op type: QLinearAdd node name: /encoder/N.2/norm2/Add_1_quant
+225: 2026-12-16T14:12:31.655154Z  INFO CUDA kernel not found in registries for Op type: QLinearLeakyRelu node name: /encoder/N.2/actv_1/LeakyRelu_quant
+226: 2026-12-16T14:12:31.655160Z  INFO CUDA kernel not found in registries for Op type: QLinearConv node name: /encoder/N.2/conv2/Conv_quant
+227: 2026-12-16T14:12:31.655207Z  INFO CUDA kernel not found in registries for Op type: QLinearConv node name: /encoder/N_proj/Conv_quant
+228: 2026-12-16T14:12:31.655221Z  INFO CUDA kernel not found in registries for Op type: QLinearConv node name: /decoder/decoder/N_conv/Conv_quant
+229: 2026-12-16T14:12:31.655254Z  INFO CUDA kernel not found in registries for Op type: QLinearConcat node name: /decoder/decoder/Concat_quant
+230: 2026-12-16T14:12:31.655346Z  INFO CUDA kernel not found in registries for Op type: QLinearMatMul node name: /decoder/decoder/encode/norm1/fc/Gemm_MatMul_quant
+231: 2026-12-16T14:12:31.655352Z  INFO CUDA kernel not found in registries for Op type: QLinearAdd node name: /decoder/decoder/encode/norm1/fc/Gemm_Add_quant
+232: 2026-12-16T14:12:31.655361Z  INFO CUDA kernel not found in registries for Op type: QLinearAdd node name: /decoder/decoder/encode/norm1/Add_1_quant
+233: 2026-12-16T14:12:31.655412Z  INFO CUDA kernel not found in registries for Op type: QLinearLeakyRelu node name: /decoder/decoder/encode/actv/LeakyRelu_quant
+234: 2026-12-16T14:12:31.655417Z  INFO CUDA kernel not found in registries for Op type: QLinearConv node name: /decoder/decoder/encode/conv1/Conv_quant
+235: 2026-12-16T14:12:31.655508Z  INFO CUDA kernel not found in registries for Op type: QLinearMatMul node name: /decoder/decoder/encode/norm2/fc/Gemm_MatMul_quant
+236: 2026-12-16T14:12:31.655514Z  INFO CUDA kernel not found in registries for Op type: QLinearAdd node name: /decoder/decoder/encode/norm2/fc/Gemm_Add_quant
+237: 2026-12-16T14:12:31.655523Z  INFO CUDA kernel not found in registries for Op type: QLinearAdd node name: /decoder/decoder/encode/norm2/Add_1_quant
+238: 2026-12-16T14:12:31.655573Z  INFO CUDA kernel not found in registries for Op type: QLinearLeakyRelu node name: /decoder/decoder/encode/actv_1/LeakyRelu_quant
+239: 2026-12-16T14:12:31.655579Z  INFO CUDA kernel not found in registries for Op type: QLinearConv node name: /decoder/decoder/encode/conv2/Conv_quant
+240: 2026-12-16T14:12:31.655584Z  INFO CUDA kernel not found in registries for Op type: QLinearConv node name: /decoder/decoder/encode/conv1x1/Conv_quant
+241: 2026-12-16T14:12:31.655595Z  INFO CUDA kernel not found in registries for Op type: QLinearAdd node name: /decoder/decoder/encode/Add_quant
+242: 2026-12-16T14:12:31.655712Z  INFO CUDA kernel not found in registries for Op type: QLinearMatMul node name: /decoder/decoder/decode.0/norm1/fc/Gemm_MatMul_quant
+243: 2026-12-16T14:12:31.655718Z  INFO CUDA kernel not found in registries for Op type: QLinearAdd node name: /decoder/decoder/decode.0/norm1/fc/Gemm_Add_quant
+244: 2026-12-16T14:12:31.655731Z  INFO CUDA kernel not found in registries for Op type: QLinearAdd node name: /decoder/decoder/decode.0/norm1/Add_1_quant

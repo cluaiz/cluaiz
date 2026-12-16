@@ -1,0 +1,120 @@
+4: 2026-12-16T13:21:47.768833Z  INFO ⚡ NVIDIA CUDA + cuDNN 9 runtime libraries verified.
+8: 2026-12-16T13:21:47.917163Z DEBUG [llama.cpp] ggml_cuda_init: found 1 CUDA devices (Total VRAM: 22614 MiB):
+10: 2026-12-16T13:21:47.917221Z DEBUG [llama.cpp] load_backend: loaded CUDA backend from /home/<user>/r143_gpu/bin/libggml-cuda.so
+12: 2026-12-16T13:21:47.925895Z  INFO 🧩 [Llama-Engine] Backends loaded; GPU offload available
+41: ║   • llama.cpp       : n_gpu_layers = -1 | n_cpu_moe = 0 | n_ctx = 16384 | KV Kv16 | offload_kqv = 1 | op_offload = 1
+70: 2026-12-16T13:21:48.290144Z DEBUG [llama.cpp] llama_prepare_model_devices: using device CUDA0 (NVIDIA L4) (0000:00:03.0) - 22422 MiB free
+71: 2026-12-16T13:21:48.290271Z  WARN [llama.cpp] load_arch_hparams: Phi SWA is currently disabled - results might be suboptimal for some models (see https://github.com/ggml-org/llama.cpp/pull/13676)
+148: 2026-12-16T13:21:48.514974Z DEBUG [llama.cpp] done_getting_tensors: tensor 'token_embd.weight' (q6_K) (and 0 others) cannot be used with preferred buffer type CUDA_Host, using CPU instead
+149: 2026-12-16T13:21:48.622801Z DEBUG [llama.cpp] load_tensors: offloading output layer to GPU
+150: 2026-12-16T13:21:48.622808Z DEBUG [llama.cpp] load_tensors: offloading 31 repeating layers to GPU
+151: 2026-12-16T13:21:48.622813Z DEBUG [llama.cpp] load_tensors: offloaded 33/33 layers to GPU
+152: 2026-12-16T13:21:48.622826Z DEBUG [llama.cpp] load_tensors:        CUDA0 model buffer size =  2368.57 MiB
+156: 2026-12-16T13:21:49.199262Z  INFO 🧠 [Native-Llama] op_offload = 1
+157: 2026-12-16T13:21:49.199266Z  INFO 🧠 [Native-Llama] KV Cache offloaded to dedicated GPU VRAM (Single Source of Truth).
+163: 2026-12-16T13:21:49.199432Z DEBUG [llama.cpp] llama_context: n_seq_max             = 8
+178: 2026-12-16T13:21:49.199555Z DEBUG [llama.cpp] set_abort_callback: call
+179: 2026-12-16T13:21:49.202881Z DEBUG [llama.cpp] llama_context:  CUDA_Host  output buffer size =     6.11 MiB
+180: 2026-12-16T13:21:49.207763Z DEBUG [llama.cpp] llama_kv_cache:      CUDA0 KV buffer size =  1024.00 MiB
+202: 2026-12-16T13:21:49.227086Z DEBUG [llama.cpp] sched_reserve:      CUDA0 compute buffer size =   415.77 MiB
+203: 2026-12-16T13:21:49.227093Z DEBUG [llama.cpp] sched_reserve:  CUDA_Host compute buffer size =    25.02 MiB
+207: 2026-12-16T13:21:49.378212Z  WARN ⚠️ [EngineHost] Planned n_ctx 16384 but llama.cpp created 8192 (8 slots of 1024)
+224: 2026-12-16T13:21:49.403877Z  INFO 🧵 [Batch] Slot 0 takes a request (0 tokens of its last one in the KV, 0 running)
+233: 2026-12-16T13:21:49.446282Z  INFO 🧵 [Batch] Slot 1 takes a request (0 tokens of its last one in the KV, 1 running)
+240: 2026-12-16T13:21:49.464073Z  INFO 🧵 [Batch] Slot 2 takes a request (0 tokens of its last one in the KV, 2 running)
+247: 2026-12-16T13:21:49.481749Z  INFO 🧵 [Batch] Slot 3 takes a request (0 tokens of its last one in the KV, 3 running)
+254: 2026-12-16T13:21:49.499401Z  INFO 🧵 [Batch] Slot 4 takes a request (0 tokens of its last one in the KV, 4 running)
+261: 2026-12-16T13:21:49.516458Z  INFO 🧵 [Batch] Slot 5 takes a request (0 tokens of its last one in the KV, 5 running)
+268: 2026-12-16T13:21:49.534096Z  INFO 🧵 [Batch] Slot 6 takes a request (0 tokens of its last one in the KV, 6 running)
+275: 2026-12-16T13:21:49.551860Z  INFO 🧵 [Batch] Slot 7 takes a request (0 tokens of its last one in the KV, 7 running)
+286: 2026-12-16T13:21:49.980270Z  INFO 🧵 [Batch] Slot 0 finished: 22 tokens in 550 ms (40.0 t/s), 7 still running
+291: 2026-12-16T13:21:50.424548Z  INFO 🧵 [Batch] Slot 6 finished: 36 tokens in 873 ms (41.3 t/s), 6 still running
+296: 2026-12-16T13:21:50.499275Z  INFO 🧵 [Batch] Slot 7 finished: 39 tokens in 930 ms (41.9 t/s), 5 still running
+301: 2026-12-16T13:21:50.525997Z  INFO 🧵 [Batch] Slot 4 finished: 40 tokens in 1009 ms (39.6 t/s), 4 still running
+306: 2026-12-16T13:21:50.631984Z  INFO 🧵 [Batch] Slot 1 finished: 44 tokens in 1168 ms (37.7 t/s), 3 still running
+311: 2026-12-16T13:21:50.693409Z  INFO 🧵 [Batch] Slot 5 finished: 46 tokens in 1159 ms (39.7 t/s), 2 still running
+315: 2026-12-16T13:21:50.707575Z  INFO 🧵 [Batch] Slot 2 finished: 48 tokens in 1226 ms (39.2 t/s), 1 still running
+319: 2026-12-16T13:21:50.707634Z  INFO 🧵 [Batch] Slot 3 finished: 48 tokens in 1208 ms (39.7 t/s), 0 still running
+329: 2026-12-16T13:21:50.770080Z  INFO 🧵 [Batch] Slot 0 takes a request (38 tokens of its last one in the KV, 0 running)
+342: 2026-12-16T13:21:50.786961Z DEBUG [llama.cpp] llama_prepare_model_devices: using device CUDA0 (NVIDIA L4) (0000:00:03.0) - 18572 MiB free
+359: 2026-12-16T13:21:50.933782Z  WARN [llama.cpp] load: control-looking token:    212 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+438: 2026-12-16T13:21:50.978683Z DEBUG [llama.cpp] done_getting_tensors: tensor 'token_embd.weight' (q8_0) (and 0 others) cannot be used with preferred buffer type CUDA_Host, using CPU instead
+452: 2026-12-16T13:21:51.103060Z  INFO 🧵 [Batch] Slot 0 finished: 26 tokens in 300 ms (86.6 t/s), 0 still running
+455: 2026-12-16T13:21:52.404920Z DEBUG [llama.cpp] load_tensors: offloading output layer to GPU
+456: 2026-12-16T13:21:52.404930Z DEBUG [llama.cpp] load_tensors: offloading 23 repeating layers to GPU
+457: 2026-12-16T13:21:52.404935Z DEBUG [llama.cpp] load_tensors: offloaded 25/25 layers to GPU
+458: 2026-12-16T13:21:52.404945Z DEBUG [llama.cpp] load_tensors:        CUDA0 model buffer size =   311.97 MiB
+462: 2026-12-16T13:21:52.496654Z  INFO 🧠 [Native-Llama] op_offload = 1
+463: 2026-12-16T13:21:52.496658Z  INFO 🧠 [Native-Llama] KV Cache offloaded to dedicated GPU VRAM (Single Source of Truth).
+468: 2026-12-16T13:21:52.496804Z DEBUG [llama.cpp] llama_context: n_seq_max             = 8
+483: 2026-12-16T13:21:52.496923Z DEBUG [llama.cpp] set_abort_callback: call
+484: 2026-12-16T13:21:52.501248Z DEBUG [llama.cpp] llama_context:  CUDA_Host  output buffer size =     8.02 MiB
+502: 2026-12-16T13:21:52.511277Z DEBUG [llama.cpp] sched_reserve:      CUDA0 compute buffer size =    13.88 MiB
+503: 2026-12-16T13:21:52.511284Z DEBUG [llama.cpp] sched_reserve:  CUDA_Host compute buffer size =     7.14 MiB
+508: 2026-12-16T13:21:52.516310Z  WARN [llama.cpp] init: embeddings required but some input tokens were not marked as outputs -> overriding
+512: 2026-12-16T13:21:52.614348Z  INFO 🧵 [Batch] Slot 0 takes a request (172 tokens of its last one in the KV, 0 running)
+528: 2026-12-16T13:21:52.645896Z  INFO 🧵 [Batch] Slot 1 takes a request (60 tokens of its last one in the KV, 1 running)
+536: 2026-12-16T13:21:52.663592Z  INFO 🧵 [Batch] Slot 2 takes a request (64 tokens of its last one in the KV, 2 running)
+544: 2026-12-16T13:21:52.697471Z  INFO 🧵 [Batch] Slot 3 takes a request (64 tokens of its last one in the KV, 3 running)
+632: 2026-12-16T13:21:53.143315Z  INFO 🧵 [Batch] Slot 3 finished: 25 tokens in 409 ms (61.1 t/s), 3 still running
+640: 2026-12-16T13:21:53.158185Z  INFO 🧵 [Batch] Slot 2 finished: 26 tokens in 461 ms (56.4 t/s), 2 still running
+641: 2026-12-16T13:21:53.158209Z  INFO 🧵 [Batch] Slot 3 takes a request (171 tokens of its last one in the KV, 2 running)
+655: 2026-12-16T13:21:53.209285Z  INFO 🧵 [Batch] Slot 2 takes a request (172 tokens of its last one in the KV, 3 running)
+713: 2026-12-16T13:21:53.596737Z  INFO 🧵 [Batch] Slot 0 finished: 41 tokens in 964 ms (42.5 t/s), 3 still running
+721: 2026-12-16T13:21:53.624353Z  INFO 🧵 [Batch] Slot 0 takes a request (53 tokens of its last one in the KV, 3 running)
+756: 2026-12-16T13:21:53.875321Z  INFO 🧵 [Batch] Slot 1 finished: 47 tokens in 1212 ms (38.8 t/s), 3 still running
+763: 2026-12-16T13:21:53.903312Z  INFO 🧵 [Batch] Slot 1 takes a request (59 tokens of its last one in the KV, 3 running)
+792: 2026-12-16T13:21:54.062556Z  INFO 🧵 [Batch] Slot 3 finished: 26 tokens in 881 ms (29.5 t/s), 3 still running
+800: 2026-12-16T13:21:54.080058Z  INFO 🧵 [Batch] Slot 2 finished: 26 tokens in 852 ms (30.5 t/s), 2 still running
+801: 2026-12-16T13:21:54.080083Z  INFO 🧵 [Batch] Slot 2 takes a request (172 tokens of its last one in the KV, 2 running)
+815: 2026-12-16T13:21:54.126821Z  INFO 🧵 [Batch] Slot 3 takes a request (172 tokens of its last one in the KV, 3 running)
+881: 2026-12-16T13:21:54.572338Z  INFO 🧵 [Batch] Slot 1 finished: 21 tokens in 652 ms (32.2 t/s), 3 still running
+889: 2026-12-16T13:21:54.610937Z  INFO 🧵 [Batch] Slot 1 takes a request (33 tokens of its last one in the KV, 3 running)
+935: 2026-12-16T13:21:54.977124Z  INFO 🧵 [Batch] Slot 2 finished: 25 tokens in 878 ms (28.5 t/s), 3 still running
+942: 2026-12-16T13:21:55.005275Z  INFO 🧵 [Batch] Slot 2 takes a request (171 tokens of its last one in the KV, 3 running)
+954: 2026-12-16T13:21:55.039448Z  INFO 🧵 [Batch] Slot 3 finished: 26 tokens in 896 ms (29.0 t/s), 3 still running
+961: 2026-12-16T13:21:55.067493Z  INFO 🧵 [Batch] Slot 3 takes a request (172 tokens of its last one in the KV, 3 running)
+1040: 2026-12-16T13:21:55.606580Z  INFO 🧵 [Batch] Slot 1 finished: 29 tokens in 979 ms (29.6 t/s), 3 still running
+1048: 2026-12-16T13:21:55.634279Z  INFO 🧵 [Batch] Slot 1 takes a request (41 tokens of its last one in the KV, 3 running)
+1079: 2026-12-16T13:21:55.823336Z  INFO 🧵 [Batch] Slot 2 finished: 26 tokens in 800 ms (32.5 t/s), 3 still running
+1083: 2026-12-16T13:21:55.823466Z  INFO 🧵 [Batch] Slot 0 finished: 66 tokens in 2178 ms (30.3 t/s), 2 still running
+1093: 2026-12-16T13:21:55.849538Z  INFO 🧵 [Batch] Slot 2 takes a request (172 tokens of its last one in the KV, 2 running)
+1100: 2026-12-16T13:21:55.869199Z  INFO 🧵 [Batch] Slot 0 takes a request (78 tokens of its last one in the KV, 3 running)
+1114: 2026-12-16T13:21:55.913750Z  INFO 🧵 [Batch] Slot 3 finished: 26 tokens in 829 ms (31.4 t/s), 3 still running
+1121: 2026-12-16T13:21:55.941176Z  INFO 🧵 [Batch] Slot 3 takes a request (172 tokens of its last one in the KV, 3 running)
+1221: 2026-12-16T13:21:56.651966Z  INFO 🧵 [Batch] Slot 1 finished: 32 tokens in 1001 ms (32.0 t/s), 3 still running
+1230: 2026-12-16T13:21:56.678195Z  INFO 🧵 [Batch] Slot 2 finished: 26 tokens in 809 ms (32.1 t/s), 2 still running
+1231: 2026-12-16T13:21:56.678219Z  INFO 🧵 [Batch] Slot 1 takes a request (44 tokens of its last one in the KV, 2 running)
+1245: 2026-12-16T13:21:56.722635Z  INFO 🧵 [Batch] Slot 2 takes a request (172 tokens of its last one in the KV, 3 running)
+1257: 2026-12-16T13:21:56.756669Z  INFO 🧵 [Batch] Slot 3 finished: 26 tokens in 795 ms (32.7 t/s), 3 still running
+1264: 2026-12-16T13:21:56.784096Z  INFO 🧵 [Batch] Slot 3 takes a request (172 tokens of its last one in the KV, 3 running)
+1286: 2026-12-16T13:21:56.888082Z  INFO 🧵 [Batch] Slot 0 finished: 32 tokens in 1002 ms (31.9 t/s), 3 still running
+1293: 2026-12-16T13:21:56.915855Z  INFO 🧵 [Batch] Slot 0 takes a request (44 tokens of its last one in the KV, 3 running)
+1385: 2026-12-16T13:21:57.742761Z  INFO 🧵 [Batch] Slot 2 finished: 25 tokens in 1002 ms (25.0 t/s), 3 still running
+1392: 2026-12-16T13:21:57.770893Z  INFO 🧵 [Batch] Slot 2 takes a request (171 tokens of its last one in the KV, 3 running)
+1408: 2026-12-16T13:21:57.835005Z  INFO 🧵 [Batch] Slot 3 finished: 26 tokens in 1032 ms (25.2 t/s), 3 still running
+1415: 2026-12-16T13:21:57.862667Z  INFO 🧵 [Batch] Slot 3 takes a request (172 tokens of its last one in the KV, 3 running)
+1448: 2026-12-16T13:21:58.053661Z  INFO 🧵 [Batch] Slot 1 finished: 36 tokens in 1359 ms (26.5 t/s), 3 still running
+1456: 2026-12-16T13:21:58.080854Z  INFO 🧵 [Batch] Slot 1 takes a request (48 tokens of its last one in the KV, 3 running)
+1530: 2026-12-16T13:21:58.589757Z  INFO 🧵 [Batch] Slot 2 finished: 26 tokens in 800 ms (32.5 t/s), 3 still running
+1536: 2026-12-16T13:21:58.617453Z  INFO 🧵 [Batch] Slot 2 takes a request (172 tokens of its last one in the KV, 3 running)
+1552: 2026-12-16T13:21:58.680498Z  INFO 🧵 [Batch] Slot 3 finished: 26 tokens in 799 ms (32.5 t/s), 3 still running
+1562: 2026-12-16T13:21:58.706633Z  INFO 🧵 [Batch] Slot 1 finished: 20 tokens in 609 ms (32.8 t/s), 2 still running
+1563: 2026-12-16T13:21:58.706664Z  INFO 🧵 [Batch] Slot 3 takes a request (172 tokens of its last one in the KV, 2 running)
+1578: 2026-12-16T13:21:58.753012Z  INFO 🧵 [Batch] Slot 1 takes a request (32 tokens of its last one in the KV, 3 running)
+1676: 2026-12-16T13:21:59.435562Z  INFO 🧵 [Batch] Slot 2 finished: 26 tokens in 799 ms (32.5 t/s), 3 still running
+1683: 2026-12-16T13:21:59.463225Z  INFO 🧵 [Batch] Slot 2 takes a request (172 tokens of its last one in the KV, 3 running)
+1699: 2026-12-16T13:21:59.526410Z  INFO 🧵 [Batch] Slot 3 finished: 26 tokens in 801 ms (32.5 t/s), 3 still running
+1706: 2026-12-16T13:21:59.545080Z  INFO 🧵 [Batch] Slot 3 takes a request (172 tokens of its last one in the KV, 3 running)
+1730: 2026-12-16T13:21:59.629764Z  INFO 🧵 [Batch] Slot 0 finished: 83 tokens in 2697 ms (30.8 t/s), 3 still running
+1737: 2026-12-16T13:21:59.657568Z  INFO 🧵 [Batch] Slot 0 takes a request (95 tokens of its last one in the KV, 3 running)
+1784: 2026-12-16T13:22:00.036254Z  INFO 🧵 [Batch] Slot 1 finished: 40 tokens in 1267 ms (31.6 t/s), 3 still running
+1792: 2026-12-16T13:22:00.075096Z  INFO 🧵 [Batch] Slot 1 takes a request (52 tokens of its last one in the KV, 3 running)
+1839: 2026-12-16T13:22:00.443292Z  INFO 🧵 [Batch] Slot 2 finished: 26 tokens in 962 ms (27.0 t/s), 3 still running
+1845: 2026-12-16T13:22:00.471382Z  INFO 🧵 [Batch] Slot 2 takes a request (172 tokens of its last one in the KV, 3 running)
+1857: 2026-12-16T13:22:00.506828Z  INFO 🧵 [Batch] Slot 3 finished: 25 tokens in 943 ms (26.5 t/s), 3 still running
+1864: 2026-12-16T13:22:00.534279Z  INFO 🧵 [Batch] Slot 3 takes a request (171 tokens of its last one in the KV, 3 running)
+1899: 2026-12-16T13:22:00.724944Z  INFO 🧵 [Batch] Slot 0 finished: 27 tokens in 1051 ms (25.7 t/s), 3 still running
+1906: 2026-12-16T13:22:00.752497Z  INFO 🧵 [Batch] Slot 0 takes a request (39 tokens of its last one in the KV, 3 running)
+1986: 2026-12-16T13:22:01.445955Z  INFO 🧵 [Batch] Slot 1 finished: 35 tokens in 1354 ms (25.8 t/s), 3 still running
+1996: 2026-12-16T13:22:01.471944Z  INFO 🧵 [Batch] Slot 2 finished: 26 tokens in 981 ms (26.5 t/s), 2 still running

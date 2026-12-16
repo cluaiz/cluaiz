@@ -1,0 +1,7 @@
+{
+  "response": {
+    "exc": "RemoteDisconnected('Remote end closed connection without response')"
+  },
+  "server_alive_after": false,
+  "exit_code": -6
+}

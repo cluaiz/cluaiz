@@ -1,0 +1,315 @@
+2026-12-16T11:47:19.825325Z  INFO 🛠️ Initializing Tools Engine (Registry & Governance)...
+2026-12-16T11:47:19.826344Z DEBUG ℹ️ [cluaiz] Running from workspace binary; global deployment available via dev-sync.
+Starting the Cluaiz API server on http://localhost:8011 ...
+2026-12-16T11:47:19.826589Z  INFO 🔒 [Auth] Initialized local session secret at /home/<user>/r143/home_db/session.token
+2026-12-16T11:47:19.836054Z DEBUG [llama.cpp] load_backend: loaded CPU backend from /home/<user>/r143/bin/libggml-cpu-haswell.so
+2026-12-16T11:47:19.836138Z  INFO 🧩 [Llama-Engine] Backends loaded; GPU offload not available, models run on the CPU
+2026-12-16T11:47:19.846330Z  INFO 🌐 Cluaiz API Server running on http://0.0.0.0:8011
+2026-12-16T11:47:19.856019Z DEBUG 🆘 [MEMORY TRACE: 1. BEFORE MODEL LOAD] Free RAM: 29.91 GB / 31.34 GB
+2026-12-16T11:47:19.856037Z  INFO 📊 [Native-Llama] FFI Parameters: n_gpu_layers = 0, load_mode = 1, n_threads = 4, n_threads_batch = 4
+2026-12-16T11:47:19.856052Z  INFO 🧬 [Native-Llama] Loading model: /home/<user>/homes/models/models/embedding/all-minilm-l6-v2-embedding-gguf-Q4_K_M/all-MiniLM-L6-v2-Q4_K_M.gguf | ctx: 512 tokens
+2026-12-16T11:47:19.863917Z DEBUG [llama.cpp] llama_model_loader: loaded meta data with 24 key-value pairs and 101 tensors from /home/<user>/homes/models/models/embedding/all-minilm-l6-v2-embedding-gguf-Q4_K_M/all-MiniLM-L6-v2-Q4_K_M.gguf (version GGUF V3 (latest))
+2026-12-16T11:47:19.863946Z DEBUG [llama.cpp] llama_model_loader: Dumping metadata keys/values. Note: KV overrides do not apply in this output.
+2026-12-16T11:47:19.864013Z DEBUG [llama.cpp] llama_model_loader: - type  f32:   63 tensors
+2026-12-16T11:47:19.864019Z DEBUG [llama.cpp] llama_model_loader: - type  f16:    1 tensors
+2026-12-16T11:47:19.864024Z DEBUG [llama.cpp] llama_model_loader: - type q5_0:   28 tensors
+2026-12-16T11:47:19.864030Z DEBUG [llama.cpp] llama_model_loader: - type q8_0:    3 tensors
+2026-12-16T11:47:19.864035Z DEBUG [llama.cpp] llama_model_loader: - type q4_K:    4 tensors
+2026-12-16T11:47:19.864041Z DEBUG [llama.cpp] llama_model_loader: - type q6_K:    2 tensors
+2026-12-16T11:47:19.864048Z DEBUG [llama.cpp] print_info: file format = GGUF V3 (latest)
+2026-12-16T11:47:19.864055Z DEBUG [llama.cpp] print_info: file type   = Q4_K - Medium
+2026-12-16T11:47:19.864061Z DEBUG [llama.cpp] print_info: file size   = 19.31 MiB (7.18 BPW)
+2026-12-16T11:47:19.872350Z DEBUG [llama.cpp] init_tokenizer: initializing tokenizer for type 3
+2026-12-16T11:47:19.877564Z DEBUG [llama.cpp] load: 0 unused tokens
+2026-12-16T11:47:19.881471Z DEBUG [llama.cpp] load: control token:    103 '[MASK]' is not marked as EOG
+2026-12-16T11:47:19.881481Z DEBUG [llama.cpp] load: control token:    102 '[SEP]' is not marked as EOG
+2026-12-16T11:47:19.881486Z DEBUG [llama.cpp] load: control token:    101 '[CLS]' is not marked as EOG
+2026-12-16T11:47:19.881492Z DEBUG [llama.cpp] load: control token:    100 '[UNK]' is not marked as EOG
+2026-12-16T11:47:19.882052Z  WARN [llama.cpp] load: special_eos_id is not in special_eog_ids - the tokenizer config may be incorrect
+2026-12-16T11:47:19.882061Z DEBUG [llama.cpp] load: printing all EOG tokens:
+2026-12-16T11:47:19.882067Z DEBUG [llama.cpp] load:   - 0 ('[PAD]')
+2026-12-16T11:47:19.882072Z DEBUG [llama.cpp] load:   - 102 ('[SEP]')
+2026-12-16T11:47:19.882205Z DEBUG [llama.cpp] load: special tokens cache size = 5
+2026-12-16T11:47:19.886691Z DEBUG [llama.cpp] load: token to piece cache size = 0.2032 MB
+2026-12-16T11:47:19.886727Z DEBUG [llama.cpp] print_info: arch                  = bert
+2026-12-16T11:47:19.886733Z DEBUG [llama.cpp] print_info: vocab_only            = 0
+2026-12-16T11:47:19.886740Z DEBUG [llama.cpp] print_info: no_alloc              = 0
+2026-12-16T11:47:19.886746Z DEBUG [llama.cpp] print_info: n_ctx_train           = 512
+2026-12-16T11:47:19.886753Z DEBUG [llama.cpp] print_info: n_embd_inp            = 384
+2026-12-16T11:47:19.886758Z DEBUG [llama.cpp] print_info: n_embd                = 384
+2026-12-16T11:47:19.886771Z DEBUG [llama.cpp] print_info: n_embd_out            = 384
+2026-12-16T11:47:19.886795Z DEBUG [llama.cpp] print_info: n_layer               = 6
+2026-12-16T11:47:19.886800Z DEBUG [llama.cpp] print_info: n_layer_all           = 6
+2026-12-16T11:47:19.886845Z DEBUG [llama.cpp] print_info: n_head                = 12
+2026-12-16T11:47:19.886853Z DEBUG [llama.cpp] print_info: n_head_kv             = 12
+2026-12-16T11:47:19.886858Z DEBUG [llama.cpp] print_info: n_rot                 = 32
+2026-12-16T11:47:19.886864Z DEBUG [llama.cpp] print_info: n_swa                 = 0
+2026-12-16T11:47:19.886870Z DEBUG [llama.cpp] print_info: is_swa_any            = 0
+2026-12-16T11:47:19.886876Z DEBUG [llama.cpp] print_info: non_causal_type       = 0
+2026-12-16T11:47:19.886881Z DEBUG [llama.cpp] print_info: n_embd_head_k         = 32
+2026-12-16T11:47:19.886886Z DEBUG [llama.cpp] print_info: n_embd_head_v         = 32
+2026-12-16T11:47:19.886894Z DEBUG [llama.cpp] print_info: n_gqa                 = 1
+2026-12-16T11:47:19.886904Z DEBUG [llama.cpp] print_info: n_embd_k_gqa          = 384
+2026-12-16T11:47:19.886912Z DEBUG [llama.cpp] print_info: n_embd_v_gqa          = 384
+2026-12-16T11:47:19.886918Z DEBUG [llama.cpp] print_info: f_norm_eps            = 1.0e-12
+2026-12-16T11:47:19.886924Z DEBUG [llama.cpp] print_info: f_norm_rms_eps        = 0.0e+00
+2026-12-16T11:47:19.886930Z DEBUG [llama.cpp] print_info: f_clamp_kqv           = 0.0e+00
+2026-12-16T11:47:19.886936Z DEBUG [llama.cpp] print_info: f_max_alibi_bias      = 0.0e+00
+2026-12-16T11:47:19.886941Z DEBUG [llama.cpp] print_info: f_logit_scale         = 0.0e+00
+2026-12-16T11:47:19.886946Z DEBUG [llama.cpp] print_info: f_attn_scale          = 0.0e+00
+2026-12-16T11:47:19.886952Z DEBUG [llama.cpp] print_info: f_attn_value_scale    = 0.0000
+2026-12-16T11:47:19.886959Z DEBUG [llama.cpp] print_info: n_ff                  = 1536
+2026-12-16T11:47:19.886964Z DEBUG [llama.cpp] print_info: n_expert              = 0
+2026-12-16T11:47:19.886970Z DEBUG [llama.cpp] print_info: n_expert_used         = 0
+2026-12-16T11:47:19.886976Z DEBUG [llama.cpp] print_info: n_expert_groups       = 0
+2026-12-16T11:47:19.886981Z DEBUG [llama.cpp] print_info: n_group_used          = 0
+2026-12-16T11:47:19.886986Z DEBUG [llama.cpp] print_info: causal attn           = 0
+2026-12-16T11:47:19.886991Z DEBUG [llama.cpp] print_info: pooling type          = 1
+2026-12-16T11:47:19.887001Z DEBUG [llama.cpp] print_info: rope type             = 2
+2026-12-16T11:47:19.887006Z DEBUG [llama.cpp] print_info: rope scaling          = linear
+2026-12-16T11:47:19.887013Z DEBUG [llama.cpp] print_info: freq_base_train       = 10000.0
+2026-12-16T11:47:19.887019Z DEBUG [llama.cpp] print_info: freq_scale_train      = 1
+2026-12-16T11:47:19.887024Z DEBUG [llama.cpp] print_info: n_ctx_orig_yarn       = 512
+2026-12-16T11:47:19.887029Z DEBUG [llama.cpp] print_info: rope_yarn_log_mul     = 0.0000
+2026-12-16T11:47:19.887035Z DEBUG [llama.cpp] print_info: rope_finetuned        = unknown
+2026-12-16T11:47:19.887041Z DEBUG [llama.cpp] print_info: model type            = 22M
+2026-12-16T11:47:19.887047Z DEBUG [llama.cpp] print_info: model params          = 22.57 M
+2026-12-16T11:47:19.887053Z DEBUG [llama.cpp] print_info: general.name          = all-MiniLM-L6-v2
+2026-12-16T11:47:19.887063Z DEBUG [llama.cpp] print_info: vocab type            = WPM
+2026-12-16T11:47:19.887070Z DEBUG [llama.cpp] print_info: n_vocab               = 30522
+2026-12-16T11:47:19.887076Z DEBUG [llama.cpp] print_info: n_merges              = 0
+2026-12-16T11:47:19.887081Z DEBUG [llama.cpp] print_info: BOS token             = 101 '[CLS]'
+2026-12-16T11:47:19.887086Z DEBUG [llama.cpp] print_info: EOS token             = 102 '[SEP]'
+2026-12-16T11:47:19.887092Z DEBUG [llama.cpp] print_info: UNK token             = 100 '[UNK]'
+2026-12-16T11:47:19.887097Z DEBUG [llama.cpp] print_info: SEP token             = 102 '[SEP]'
+2026-12-16T11:47:19.887102Z DEBUG [llama.cpp] print_info: PAD token             = 0 '[PAD]'
+2026-12-16T11:47:19.887107Z DEBUG [llama.cpp] print_info: MASK token            = 103 '[MASK]'
+2026-12-16T11:47:19.887113Z DEBUG [llama.cpp] print_info: LF token              = 0 '[PAD]'
+2026-12-16T11:47:19.887121Z DEBUG [llama.cpp] print_info: FIM PAD token         = 0 '[PAD]'
+2026-12-16T11:47:19.887127Z DEBUG [llama.cpp] print_info: EOG token             = 0 '[PAD]'
+2026-12-16T11:47:19.887132Z DEBUG [llama.cpp] print_info: EOG token             = 102 '[SEP]'
+2026-12-16T11:47:19.887138Z DEBUG [llama.cpp] print_info: max token length      = 21
+2026-12-16T11:47:19.887147Z DEBUG [llama.cpp] load_tensors: loading model tensors, this can take a while... (load_mode = mmap)
+2026-12-16T11:47:19.888284Z DEBUG [llama.cpp] done_getting_tensors: tensor 'token_embd.weight' (q8_0) (and 96 others) cannot be used with preferred buffer type CPU_REPACK, using CPU instead
+2026-12-16T11:47:19.889370Z DEBUG [llama.cpp] load_tensors:   CPU_REPACK model buffer size =     1.27 MiB
+2026-12-16T11:47:19.889595Z DEBUG [llama.cpp] repack: repack tensor blk.1.ffn_down.weight with q4_K_8x8
+2026-12-16T11:47:19.890169Z DEBUG [llama.cpp] repack: repack tensor blk.2.ffn_down.weight with q4_K_8x8
+2026-12-16T11:47:19.890790Z DEBUG [llama.cpp] repack: repack tensor blk.4.ffn_down.weight with q4_K_8x8
+2026-12-16T11:47:19.891373Z DEBUG [llama.cpp] repack: repack tensor blk.5.ffn_down.weight with q4_K_8x8
+2026-12-16T11:47:19.892252Z DEBUG 🆘 [MEMORY TRACE: 2. AFTER MODEL LOAD] Free RAM: 29.91 GB / 31.34 GB
+2026-12-16T11:47:19.892276Z  INFO 🧬 [Native-Llama] Starting DNA Discovery for: "/home/<user>/homes/models/models/embedding/all-minilm-l6-v2-embedding-gguf-Q4_K_M"
+2026-12-16T11:47:19.894625Z  INFO 🎯 [Native-Llama] Hardware Handshake: Context Window strictly locked to: 512 tokens
+2026-12-16T11:47:19.894636Z  INFO 🔍 [Native-Llama] Model Header Truth: is_pure_recurrent=false
+2026-12-16T11:47:19.894643Z  INFO ⚡ [Native-Llama] flash_attn_type=-1 (-1 auto, 0 off, 1 on), threads 4/4
+2026-12-16T11:47:19.894750Z DEBUG 🆘 [MEMORY TRACE: 4. BEFORE CONTEXT CREATION] Free RAM: 29.91 GB / 31.34 GB
+2026-12-16T11:47:19.894828Z DEBUG [llama.cpp] llama_context: constructing llama_context
+2026-12-16T11:47:19.894839Z DEBUG [llama.cpp] llama_context: n_seq_max             = 1
+2026-12-16T11:47:19.894845Z DEBUG [llama.cpp] llama_context: n_ctx                 = 512
+2026-12-16T11:47:19.894850Z DEBUG [llama.cpp] llama_context: n_ctx_seq             = 512
+2026-12-16T11:47:19.894856Z DEBUG [llama.cpp] llama_context: n_batch               = 512
+2026-12-16T11:47:19.894861Z DEBUG [llama.cpp] llama_context: n_ubatch              = 512
+2026-12-16T11:47:19.894867Z DEBUG [llama.cpp] llama_context: causal_attn           = 0
+2026-12-16T11:47:19.894874Z DEBUG [llama.cpp] llama_context: flash_attn            = auto
+2026-12-16T11:47:19.894879Z DEBUG [llama.cpp] llama_context: kv_unified            = false
+2026-12-16T11:47:19.894887Z DEBUG [llama.cpp] llama_context: freq_base             = 10000.0
+2026-12-16T11:47:19.894893Z DEBUG [llama.cpp] llama_context: freq_scale            = 1
+2026-12-16T11:47:19.894898Z DEBUG [llama.cpp] llama_context: n_rs_seq              = 0
+2026-12-16T11:47:19.894903Z DEBUG [llama.cpp] llama_context: rs_replay             = false
+2026-12-16T11:47:19.894908Z DEBUG [llama.cpp] llama_context: n_outputs_max         = 512
+2026-12-16T11:47:19.894914Z DEBUG [llama.cpp] llama_context: n_outputs_max_per_seq = 1
+2026-12-16T11:47:19.894980Z DEBUG [llama.cpp] set_abort_callback: call
+2026-12-16T11:47:19.895019Z DEBUG [llama.cpp] llama_context:        CPU  output buffer size =     0.12 MiB
+2026-12-16T11:47:19.895027Z DEBUG [llama.cpp] llama_context: enumerating backends
+2026-12-16T11:47:19.895040Z DEBUG [llama.cpp] llama_context: backend_ptrs.size() = 1
+2026-12-16T11:47:19.895050Z DEBUG [llama.cpp] sched_reserve: reserving ...
+2026-12-16T11:47:19.895057Z DEBUG [llama.cpp] sched_reserve: max_nodes = 1024
+2026-12-16T11:47:19.895158Z DEBUG [llama.cpp] sched_reserve: worst-case: n_tokens = 512, n_seqs = 1, n_outputs = 1
+2026-12-16T11:47:19.895167Z DEBUG [llama.cpp] graph_reserve: reserving a graph for ubatch with n_tokens =    1, n_seqs =  1, n_outputs =    1
+2026-12-16T11:47:19.895627Z DEBUG [llama.cpp] resolve_fused_ops: Flash Attention enabled
+2026-12-16T11:47:19.895643Z DEBUG [llama.cpp] resolve_fused_ops: resolving fused DeepSeek V4 HC support:
+2026-12-16T11:47:19.895650Z DEBUG [llama.cpp] graph_reserve: reserving a graph for ubatch with n_tokens =    1, n_seqs =  1, n_outputs =    1
+2026-12-16T11:47:19.895877Z DEBUG [llama.cpp] resolve_fused_ops: fused DeepSeek V4 HC pre enabled
+2026-12-16T11:47:19.895883Z DEBUG [llama.cpp] graph_reserve: reserving a graph for ubatch with n_tokens =    1, n_seqs =  1, n_outputs =    1
+2026-12-16T11:47:19.896082Z DEBUG [llama.cpp] resolve_fused_ops: fused DeepSeek V4 HC comb enabled
+2026-12-16T11:47:19.896120Z DEBUG [llama.cpp] graph_reserve: reserving a graph for ubatch with n_tokens =    1, n_seqs =  1, n_outputs =    1
+2026-12-16T11:47:19.896324Z DEBUG [llama.cpp] resolve_fused_ops: fused DeepSeek V4 HC post enabled
+2026-12-16T11:47:19.896330Z DEBUG [llama.cpp] graph_reserve: reserving a graph for ubatch with n_tokens =  512, n_seqs =  1, n_outputs =  512
+2026-12-16T11:47:19.896762Z DEBUG [llama.cpp] graph_reserve: reserving a graph for ubatch with n_tokens =    1, n_seqs =  1, n_outputs =    1
+2026-12-16T11:47:19.897055Z DEBUG [llama.cpp] graph_reserve: reserving a graph for ubatch with n_tokens =  512, n_seqs =  1, n_outputs =  512
+2026-12-16T11:47:19.897339Z DEBUG [llama.cpp] sched_reserve:        CPU compute buffer size =     8.14 MiB
+2026-12-16T11:47:19.897346Z DEBUG [llama.cpp] sched_reserve: graph: nodes = 220, splits = 1, input objects = 5, input tensors = 8
+2026-12-16T11:47:19.897354Z DEBUG [llama.cpp] sched_reserve: reserve took 2.29 ms, sched copies = 1
+2026-12-16T11:47:19.897602Z DEBUG 🆘 [MEMORY TRACE: 5. AFTER CONTEXT CREATION] Free RAM: 29.91 GB / 31.34 GB
+2026-12-16T11:47:19.899305Z DEBUG [llama.cpp] decode: cannot decode batches with this context (calling encode() instead)
+2026-12-16T11:47:19.899333Z  WARN [llama.cpp] init: embeddings required but some input tokens were not marked as outputs -> overriding
+2026-12-16T11:47:19.904587Z DEBUG [llama.cpp] decode: cannot decode batches with this context (calling encode() instead)
+2026-12-16T11:47:20.317292Z DEBUG summary="PRAGMA foreign_keys = ON; …" db.statement="\n\nPRAGMA foreign_keys = ON; \n" rows_affected=0 rows_returned=0 elapsed=65.407µs elapsed_secs=6.5407e-5
+2026-12-16T11:47:20.318293Z DEBUG summary="CREATE TABLE IF NOT …" db.statement="\n\nCREATE TABLE IF NOT EXISTS cluaiz_events (session_id VARCHAR(255) NOT NULL, seq BIGINT NOT NULL, id VARCHAR(160) NOT NULL, ts VARCHAR(40) NOT NULL, kind VARCHAR(64) NOT NULL, body TEXT NOT NULL, PRIMARY KEY (session_id, seq))\n" rows_affected=0 rows_returned=0 elapsed=589.09µs elapsed_secs=0.00058909
+2026-12-16T11:47:20.318504Z DEBUG summary="CREATE TABLE IF NOT …" db.statement="\n\nCREATE TABLE IF NOT EXISTS cluaiz_sessions (session_id VARCHAR(255) NOT NULL PRIMARY KEY, org_id VARCHAR(255) NOT NULL, owner VARCHAR(255) NOT NULL, updated VARCHAR(40) NOT NULL, header TEXT NOT NULL)\n" rows_affected=0 rows_returned=0 elapsed=139.624µs elapsed_secs=0.000139624
+2026-12-16T11:47:20.318640Z DEBUG summary="CREATE TABLE IF NOT …" db.statement="\n\nCREATE TABLE IF NOT EXISTS cluaiz_blobs (hash CHAR(64) NOT NULL PRIMARY KEY, bytes BLOB NOT NULL)\n" rows_affected=0 rows_returned=0 elapsed=75.767µs elapsed_secs=7.5767e-5
+2026-12-16T11:47:20.318771Z DEBUG summary="CREATE TABLE IF NOT …" db.statement="\n\nCREATE TABLE IF NOT EXISTS cluaiz_records (kind VARCHAR(32) NOT NULL, id VARCHAR(255) NOT NULL, org_id VARCHAR(255) NOT NULL, body TEXT NOT NULL, PRIMARY KEY (kind, id))\n" rows_affected=0 rows_returned=0 elapsed=84.563µs elapsed_secs=8.4563e-5
+2026-12-16T11:47:20.318875Z DEBUG summary="CREATE UNIQUE INDEX IF …" db.statement="\n\nCREATE UNIQUE INDEX IF NOT EXISTS cluaiz_events_id ON cluaiz_events (session_id, id)\n" rows_affected=0 rows_returned=0 elapsed=74.176µs elapsed_secs=7.4176e-5
+2026-12-16T11:47:20.326992Z DEBUG summary="SELECT COALESCE(MAX(seq), 0) FROM …" db.statement="\n\nSELECT COALESCE(MAX(seq), 0) FROM cluaiz_events WHERE session_id = ?\n" rows_affected=0 rows_returned=1 elapsed=131.206µs elapsed_secs=0.000131206
+2026-12-16T11:47:20.328901Z DEBUG summary="PRAGMA foreign_keys = ON; …" db.statement="\n\nPRAGMA foreign_keys = ON; \n" rows_affected=0 rows_returned=0 elapsed=19.542µs elapsed_secs=1.9542e-5
+2026-12-16T11:47:20.329223Z DEBUG summary="CREATE TABLE IF NOT …" db.statement="\n\nCREATE TABLE IF NOT EXISTS cluaiz_events (session_id VARCHAR(255) NOT NULL, seq BIGINT NOT NULL, id VARCHAR(160) NOT NULL, ts VARCHAR(40) NOT NULL, kind VARCHAR(64) NOT NULL, body TEXT NOT NULL, PRIMARY KEY (session_id, seq))\n" rows_affected=0 rows_returned=0 elapsed=151.575µs elapsed_secs=0.000151575
+2026-12-16T11:47:20.329272Z DEBUG summary="CREATE TABLE IF NOT …" db.statement="\n\nCREATE TABLE IF NOT EXISTS cluaiz_sessions (session_id VARCHAR(255) NOT NULL PRIMARY KEY, org_id VARCHAR(255) NOT NULL, owner VARCHAR(255) NOT NULL, updated VARCHAR(40) NOT NULL, header TEXT NOT NULL)\n" rows_affected=0 rows_returned=0 elapsed=11.778µs elapsed_secs=1.1778e-5
+2026-12-16T11:47:20.329309Z DEBUG summary="CREATE TABLE IF NOT …" db.statement="\n\nCREATE TABLE IF NOT EXISTS cluaiz_blobs (hash CHAR(64) NOT NULL PRIMARY KEY, bytes BLOB NOT NULL)\n" rows_affected=0 rows_returned=0 elapsed=9.189µs elapsed_secs=9.189e-6
+2026-12-16T11:47:20.329349Z DEBUG summary="CREATE TABLE IF NOT …" db.statement="\n\nCREATE TABLE IF NOT EXISTS cluaiz_records (kind VARCHAR(32) NOT NULL, id VARCHAR(255) NOT NULL, org_id VARCHAR(255) NOT NULL, body TEXT NOT NULL, PRIMARY KEY (kind, id))\n" rows_affected=0 rows_returned=0 elapsed=10.357µs elapsed_secs=1.0357e-5
+2026-12-16T11:47:20.329440Z DEBUG summary="CREATE UNIQUE INDEX IF …" db.statement="\n\nCREATE UNIQUE INDEX IF NOT EXISTS cluaiz_events_id ON cluaiz_events (session_id, id)\n" rows_affected=0 rows_returned=0 elapsed=14.282µs elapsed_secs=1.4282e-5
+2026-12-16T11:47:20.329640Z DEBUG summary="SELECT COALESCE(MAX(seq), 0) FROM …" db.statement="\n\nSELECT COALESCE(MAX(seq), 0) FROM cluaiz_events WHERE session_id = ?\n" rows_affected=0 rows_returned=1 elapsed=71.699µs elapsed_secs=7.1699e-5
+2026-12-16T11:47:20.331471Z DEBUG summary="PRAGMA foreign_keys = ON; …" db.statement="\n\nPRAGMA foreign_keys = ON; \n" rows_affected=0 rows_returned=0 elapsed=48.095µs elapsed_secs=4.8095e-5
+2026-12-16T11:47:20.331872Z DEBUG summary="CREATE TABLE IF NOT …" db.statement="\n\nCREATE TABLE IF NOT EXISTS cluaiz_events (session_id VARCHAR(255) NOT NULL, seq BIGINT NOT NULL, id VARCHAR(160) NOT NULL, ts VARCHAR(40) NOT NULL, kind VARCHAR(64) NOT NULL, body TEXT NOT NULL, PRIMARY KEY (session_id, seq))\n" rows_affected=0 rows_returned=0 elapsed=202.042µs elapsed_secs=0.000202042
+2026-12-16T11:47:20.331930Z DEBUG summary="CREATE TABLE IF NOT …" db.statement="\n\nCREATE TABLE IF NOT EXISTS cluaiz_sessions (session_id VARCHAR(255) NOT NULL PRIMARY KEY, org_id VARCHAR(255) NOT NULL, owner VARCHAR(255) NOT NULL, updated VARCHAR(40) NOT NULL, header TEXT NOT NULL)\n" rows_affected=0 rows_returned=0 elapsed=20.086µs elapsed_secs=2.0086e-5
+2026-12-16T11:47:20.331996Z DEBUG summary="CREATE TABLE IF NOT …" db.statement="\n\nCREATE TABLE IF NOT EXISTS cluaiz_blobs (hash CHAR(64) NOT NULL PRIMARY KEY, bytes BLOB NOT NULL)\n" rows_affected=0 rows_returned=0 elapsed=13.914µs elapsed_secs=1.3914e-5
+2026-12-16T11:47:20.332068Z DEBUG summary="CREATE TABLE IF NOT …" db.statement="\n\nCREATE TABLE IF NOT EXISTS cluaiz_records (kind VARCHAR(32) NOT NULL, id VARCHAR(255) NOT NULL, org_id VARCHAR(255) NOT NULL, body TEXT NOT NULL, PRIMARY KEY (kind, id))\n" rows_affected=0 rows_returned=0 elapsed=17.249µs elapsed_secs=1.7249e-5
+2026-12-16T11:47:20.332124Z DEBUG summary="CREATE UNIQUE INDEX IF …" db.statement="\n\nCREATE UNIQUE INDEX IF NOT EXISTS cluaiz_events_id ON cluaiz_events (session_id, id)\n" rows_affected=0 rows_returned=0 elapsed=15.532µs elapsed_secs=1.5532e-5
+2026-12-16T11:47:20.332497Z DEBUG summary="SELECT body FROM cluaiz_events …" db.statement="\n\nSELECT body FROM cluaiz_events WHERE session_id = ? ORDER BY seq\n" rows_affected=0 rows_returned=0 elapsed=142.396µs elapsed_secs=0.000142396
+2026-12-16T11:47:20.332691Z DEBUG summary="SELECT COALESCE(MAX(seq), 0) FROM …" db.statement="\n\nSELECT COALESCE(MAX(seq), 0) FROM cluaiz_events WHERE session_id = ?\n" rows_affected=0 rows_returned=1 elapsed=65.749µs elapsed_secs=6.5749e-5
+2026-12-16T11:47:20.332968Z DEBUG summary="SELECT COALESCE(MAX(seq), 0) FROM …" db.statement="\n\nSELECT COALESCE(MAX(seq), 0) FROM cluaiz_events WHERE session_id = ?\n" rows_affected=0 rows_returned=1 elapsed=45.423µs elapsed_secs=4.5423e-5
+2026-12-16T11:47:20.333315Z DEBUG summary="INSERT INTO cluaiz_events (session_id, …" db.statement="\n\nINSERT INTO cluaiz_events (session_id, seq, id, ts, kind, body) VALUES (?, ?, ?, ?, ?, ?)\n" rows_affected=1 rows_returned=0 elapsed=132.376µs elapsed_secs=0.000132376
+2026-12-16T11:47:20.333449Z DEBUG summary="INSERT INTO cluaiz_events (session_id, …" db.statement="\n\nINSERT INTO cluaiz_events (session_id, seq, id, ts, kind, body) VALUES (?, ?, ?, ?, ?, ?)\n" rows_affected=1 rows_returned=0 elapsed=32.332µs elapsed_secs=3.2332e-5
+2026-12-16T11:47:20.342170Z DEBUG summary="DELETE FROM cluaiz_sessions WHERE …" db.statement="\n\nDELETE FROM cluaiz_sessions WHERE session_id = ?\n" rows_affected=0 rows_returned=0 elapsed=70.793µs elapsed_secs=7.0793e-5
+2026-12-16T11:47:20.342340Z DEBUG summary="INSERT INTO cluaiz_sessions (session_id, …" db.statement="\n\nINSERT INTO cluaiz_sessions (session_id, org_id, owner, updated, header) VALUES (?, ?, ?, ?, ?)\n" rows_affected=1 rows_returned=0 elapsed=117.641µs elapsed_secs=0.000117641
+2026-12-16T11:47:20.351767Z DEBUG summary="SELECT body FROM cluaiz_events …" db.statement="\n\nSELECT body FROM cluaiz_events WHERE session_id = ? ORDER BY seq\n" rows_affected=0 rows_returned=2 elapsed=112.051µs elapsed_secs=0.000112051
+2026-12-16T11:47:20.352166Z DEBUG summary="SELECT body FROM cluaiz_events …" db.statement="\n\nSELECT body FROM cluaiz_events WHERE session_id = ? ORDER BY seq\n" rows_affected=0 rows_returned=0 elapsed=64.298µs elapsed_secs=6.4298e-5
+2026-12-16T11:47:20.352348Z DEBUG summary="SELECT COALESCE(MAX(seq), 0) FROM …" db.statement="\n\nSELECT COALESCE(MAX(seq), 0) FROM cluaiz_events WHERE session_id = ?\n" rows_affected=0 rows_returned=1 elapsed=51.708µs elapsed_secs=5.1708e-5
+2026-12-16T11:47:20.352662Z DEBUG summary="SELECT COALESCE(MAX(seq), 0) FROM …" db.statement="\n\nSELECT COALESCE(MAX(seq), 0) FROM cluaiz_events WHERE session_id = ?\n" rows_affected=0 rows_returned=1 elapsed=50.452µs elapsed_secs=5.0452e-5
+2026-12-16T11:47:20.352992Z DEBUG summary="INSERT INTO cluaiz_events (session_id, …" db.statement="\n\nINSERT INTO cluaiz_events (session_id, seq, id, ts, kind, body) VALUES (?, ?, ?, ?, ?, ?)\n" rows_affected=1 rows_returned=0 elapsed=124.778µs elapsed_secs=0.000124778
+2026-12-16T11:47:20.353049Z DEBUG summary="INSERT INTO cluaiz_events (session_id, …" db.statement="\n\nINSERT INTO cluaiz_events (session_id, seq, id, ts, kind, body) VALUES (?, ?, ?, ?, ?, ?)\n" rows_affected=1 rows_returned=0 elapsed=11.184µs elapsed_secs=1.1184e-5
+2026-12-16T11:47:20.353118Z DEBUG summary="INSERT INTO cluaiz_events (session_id, …" db.statement="\n\nINSERT INTO cluaiz_events (session_id, seq, id, ts, kind, body) VALUES (?, ?, ?, ?, ?, ?)\n" rows_affected=1 rows_returned=0 elapsed=34.234µs elapsed_secs=3.4234e-5
+2026-12-16T11:47:20.353159Z DEBUG summary="INSERT INTO cluaiz_events (session_id, …" db.statement="\n\nINSERT INTO cluaiz_events (session_id, seq, id, ts, kind, body) VALUES (?, ?, ?, ?, ?, ?)\n" rows_affected=1 rows_returned=0 elapsed=9.273µs elapsed_secs=9.273e-6
+2026-12-16T11:47:20.362658Z DEBUG summary="DELETE FROM cluaiz_sessions WHERE …" db.statement="\n\nDELETE FROM cluaiz_sessions WHERE session_id = ?\n" rows_affected=0 rows_returned=0 elapsed=42.437µs elapsed_secs=4.2437e-5
+2026-12-16T11:47:20.362801Z DEBUG summary="INSERT INTO cluaiz_sessions (session_id, …" db.statement="\n\nINSERT INTO cluaiz_sessions (session_id, org_id, owner, updated, header) VALUES (?, ?, ?, ?, ?)\n" rows_affected=1 rows_returned=0 elapsed=90.624µs elapsed_secs=9.0624e-5
+2026-12-16T11:47:20.369802Z DEBUG summary="SELECT body FROM cluaiz_events …" db.statement="\n\nSELECT body FROM cluaiz_events WHERE session_id = ? ORDER BY seq\n" rows_affected=0 rows_returned=4 elapsed=108.494µs elapsed_secs=0.000108494
+2026-12-16T11:47:20.370268Z DEBUG summary="SELECT body FROM cluaiz_events …" db.statement="\n\nSELECT body FROM cluaiz_events WHERE session_id = ? ORDER BY seq\n" rows_affected=0 rows_returned=0 elapsed=65.771µs elapsed_secs=6.5771e-5
+2026-12-16T11:47:20.370512Z DEBUG summary="SELECT COALESCE(MAX(seq), 0) FROM …" db.statement="\n\nSELECT COALESCE(MAX(seq), 0) FROM cluaiz_events WHERE session_id = ?\n" rows_affected=0 rows_returned=1 elapsed=58.406µs elapsed_secs=5.8406e-5
+2026-12-16T11:47:20.370825Z DEBUG summary="SELECT COALESCE(MAX(seq), 0) FROM …" db.statement="\n\nSELECT COALESCE(MAX(seq), 0) FROM cluaiz_events WHERE session_id = ?\n" rows_affected=0 rows_returned=1 elapsed=49.435µs elapsed_secs=4.9435e-5
+2026-12-16T11:47:20.371182Z DEBUG summary="INSERT INTO cluaiz_events (session_id, …" db.statement="\n\nINSERT INTO cluaiz_events (session_id, seq, id, ts, kind, body) VALUES (?, ?, ?, ?, ?, ?)\n" rows_affected=1 rows_returned=0 elapsed=107.089µs elapsed_secs=0.000107089
+2026-12-16T11:47:20.371261Z DEBUG summary="INSERT INTO cluaiz_events (session_id, …" db.statement="\n\nINSERT INTO cluaiz_events (session_id, seq, id, ts, kind, body) VALUES (?, ?, ?, ?, ?, ?)\n" rows_affected=1 rows_returned=0 elapsed=32.196µs elapsed_secs=3.2196e-5
+2026-12-16T11:47:20.371305Z DEBUG summary="INSERT INTO cluaiz_events (session_id, …" db.statement="\n\nINSERT INTO cluaiz_events (session_id, seq, id, ts, kind, body) VALUES (?, ?, ?, ?, ?, ?)\n" rows_affected=1 rows_returned=0 elapsed=8.789µs elapsed_secs=8.789e-6
+2026-12-16T11:47:20.371343Z DEBUG summary="INSERT INTO cluaiz_events (session_id, …" db.statement="\n\nINSERT INTO cluaiz_events (session_id, seq, id, ts, kind, body) VALUES (?, ?, ?, ?, ?, ?)\n" rows_affected=1 rows_returned=0 elapsed=8.503µs elapsed_secs=8.503e-6
+2026-12-16T11:47:20.381845Z DEBUG summary="DELETE FROM cluaiz_sessions WHERE …" db.statement="\n\nDELETE FROM cluaiz_sessions WHERE session_id = ?\n" rows_affected=0 rows_returned=0 elapsed=44.724µs elapsed_secs=4.4724e-5
+2026-12-16T11:47:20.382036Z DEBUG summary="INSERT INTO cluaiz_sessions (session_id, …" db.statement="\n\nINSERT INTO cluaiz_sessions (session_id, org_id, owner, updated, header) VALUES (?, ?, ?, ?, ?)\n" rows_affected=1 rows_returned=0 elapsed=104.902µs elapsed_secs=0.000104902
+2026-12-16T11:47:20.390347Z DEBUG summary="SELECT body FROM cluaiz_events …" db.statement="\n\nSELECT body FROM cluaiz_events WHERE session_id = ? ORDER BY seq\n" rows_affected=0 rows_returned=4 elapsed=111.957µs elapsed_secs=0.000111957
+2026-12-16T11:47:20.390822Z DEBUG summary="SELECT body FROM cluaiz_events …" db.statement="\n\nSELECT body FROM cluaiz_events WHERE session_id = ? ORDER BY seq\n" rows_affected=0 rows_returned=0 elapsed=72.53µs elapsed_secs=7.253e-5
+2026-12-16T11:47:20.391013Z DEBUG summary="SELECT COALESCE(MAX(seq), 0) FROM …" db.statement="\n\nSELECT COALESCE(MAX(seq), 0) FROM cluaiz_events WHERE session_id = ?\n" rows_affected=0 rows_returned=1 elapsed=52.778µs elapsed_secs=5.2778e-5
+2026-12-16T11:47:20.391237Z DEBUG summary="SELECT COALESCE(MAX(seq), 0) FROM …" db.statement="\n\nSELECT COALESCE(MAX(seq), 0) FROM cluaiz_events WHERE session_id = ?\n" rows_affected=0 rows_returned=1 elapsed=45.383µs elapsed_secs=4.5383e-5
+2026-12-16T11:47:20.391499Z DEBUG summary="DELETE FROM cluaiz_sessions WHERE …" db.statement="\n\nDELETE FROM cluaiz_sessions WHERE session_id = ?\n" rows_affected=0 rows_returned=0 elapsed=27.692µs elapsed_secs=2.7692e-5
+2026-12-16T11:47:20.391635Z DEBUG summary="INSERT INTO cluaiz_sessions (session_id, …" db.statement="\n\nINSERT INTO cluaiz_sessions (session_id, org_id, owner, updated, header) VALUES (?, ?, ?, ?, ?)\n" rows_affected=1 rows_returned=0 elapsed=90.792µs elapsed_secs=9.0792e-5
+2026-12-16T11:47:20.399749Z DEBUG summary="SELECT body FROM cluaiz_events …" db.statement="\n\nSELECT body FROM cluaiz_events WHERE session_id = ? ORDER BY seq\n" rows_affected=0 rows_returned=0 elapsed=104.13µs elapsed_secs=0.00010413
+2026-12-16T11:47:20.400047Z DEBUG summary="SELECT body FROM cluaiz_events …" db.statement="\n\nSELECT body FROM cluaiz_events WHERE session_id = ? ORDER BY seq\n" rows_affected=0 rows_returned=0 elapsed=61.757µs elapsed_secs=6.1757e-5
+2026-12-16T11:47:20.400213Z DEBUG summary="SELECT COALESCE(MAX(seq), 0) FROM …" db.statement="\n\nSELECT COALESCE(MAX(seq), 0) FROM cluaiz_events WHERE session_id = ?\n" rows_affected=0 rows_returned=1 elapsed=50.291µs elapsed_secs=5.0291e-5
+2026-12-16T11:47:20.400539Z DEBUG summary="SELECT COALESCE(MAX(seq), 0) FROM …" db.statement="\n\nSELECT COALESCE(MAX(seq), 0) FROM cluaiz_events WHERE session_id = ?\n" rows_affected=0 rows_returned=1 elapsed=49.157µs elapsed_secs=4.9157e-5
+2026-12-16T11:47:20.400785Z DEBUG summary="DELETE FROM cluaiz_sessions WHERE …" db.statement="\n\nDELETE FROM cluaiz_sessions WHERE session_id = ?\n" rows_affected=0 rows_returned=0 elapsed=29.422µs elapsed_secs=2.9422e-5
+2026-12-16T11:47:20.400934Z DEBUG summary="INSERT INTO cluaiz_sessions (session_id, …" db.statement="\n\nINSERT INTO cluaiz_sessions (session_id, org_id, owner, updated, header) VALUES (?, ?, ?, ?, ?)\n" rows_affected=1 rows_returned=0 elapsed=101.795µs elapsed_secs=0.000101795
+2026-12-16T11:47:20.409581Z DEBUG summary="SELECT body FROM cluaiz_events …" db.statement="\n\nSELECT body FROM cluaiz_events WHERE session_id = ? ORDER BY seq\n" rows_affected=0 rows_returned=0 elapsed=105.325µs elapsed_secs=0.000105325
+2026-12-16T11:47:20.410266Z DEBUG summary="DELETE FROM cluaiz_records WHERE …" db.statement="\n\nDELETE FROM cluaiz_records WHERE kind = ? AND id = ?\n" rows_affected=0 rows_returned=0 elapsed=60.009µs elapsed_secs=6.0009e-5
+2026-12-16T11:47:20.410475Z DEBUG summary="INSERT INTO cluaiz_records (kind, …" db.statement="\n\nINSERT INTO cluaiz_records (kind, id, org_id, body) VALUES (?, ?, ?, ?)\n" rows_affected=1 rows_returned=0 elapsed=154.776µs elapsed_secs=0.000154776
+2026-12-16T11:47:20.417847Z DEBUG summary="SELECT body FROM cluaiz_records …" db.statement="\n\nSELECT body FROM cluaiz_records WHERE kind = ? AND id = ?\n" rows_affected=0 rows_returned=1 elapsed=117.403µs elapsed_secs=0.000117403
+2026-12-16T11:47:20.418352Z DEBUG summary="DELETE FROM cluaiz_records WHERE …" db.statement="\n\nDELETE FROM cluaiz_records WHERE kind = ? AND id = ?\n" rows_affected=0 rows_returned=0 elapsed=36.508µs elapsed_secs=3.6508e-5
+2026-12-16T11:47:20.418558Z DEBUG summary="INSERT INTO cluaiz_records (kind, …" db.statement="\n\nINSERT INTO cluaiz_records (kind, id, org_id, body) VALUES (?, ?, ?, ?)\n" rows_affected=1 rows_returned=0 elapsed=114.314µs elapsed_secs=0.000114314
+2026-12-16T11:47:20.427749Z DEBUG summary="SELECT body FROM cluaiz_records …" db.statement="\n\nSELECT body FROM cluaiz_records WHERE kind = ? AND id = ?\n" rows_affected=0 rows_returned=1 elapsed=44.993µs elapsed_secs=4.4993e-5
+2026-12-16T11:47:20.428117Z DEBUG summary="DELETE FROM cluaiz_records WHERE …" db.statement="\n\nDELETE FROM cluaiz_records WHERE kind = ? AND id = ?\n" rows_affected=0 rows_returned=0 elapsed=29.881µs elapsed_secs=2.9881e-5
+2026-12-16T11:47:20.428255Z DEBUG summary="INSERT INTO cluaiz_records (kind, …" db.statement="\n\nINSERT INTO cluaiz_records (kind, id, org_id, body) VALUES (?, ?, ?, ?)\n" rows_affected=1 rows_returned=0 elapsed=89.074µs elapsed_secs=8.9074e-5
+2026-12-16T11:47:20.435559Z DEBUG summary="SELECT body FROM cluaiz_records …" db.statement="\n\nSELECT body FROM cluaiz_records WHERE kind = ? AND id = ?\n" rows_affected=0 rows_returned=1 elapsed=43.768µs elapsed_secs=4.3768e-5
+2026-12-16T11:47:20.435972Z DEBUG summary="DELETE FROM cluaiz_records WHERE …" db.statement="\n\nDELETE FROM cluaiz_records WHERE kind = ? AND id = ?\n" rows_affected=0 rows_returned=0 elapsed=31.084µs elapsed_secs=3.1084e-5
+2026-12-16T11:47:20.436111Z DEBUG summary="INSERT INTO cluaiz_records (kind, …" db.statement="\n\nINSERT INTO cluaiz_records (kind, id, org_id, body) VALUES (?, ?, ?, ?)\n" rows_affected=1 rows_returned=0 elapsed=91.11µs elapsed_secs=9.111e-5
+2026-12-16T11:47:20.443668Z DEBUG summary="SELECT body FROM cluaiz_records …" db.statement="\n\nSELECT body FROM cluaiz_records WHERE kind = ? AND id = ?\n" rows_affected=0 rows_returned=1 elapsed=39.081µs elapsed_secs=3.9081e-5
+2026-12-16T11:47:20.444085Z DEBUG summary="DELETE FROM cluaiz_records WHERE …" db.statement="\n\nDELETE FROM cluaiz_records WHERE kind = ? AND id = ?\n" rows_affected=0 rows_returned=0 elapsed=31.656µs elapsed_secs=3.1656e-5
+2026-12-16T11:47:20.444227Z DEBUG summary="INSERT INTO cluaiz_records (kind, …" db.statement="\n\nINSERT INTO cluaiz_records (kind, id, org_id, body) VALUES (?, ?, ?, ?)\n" rows_affected=1 rows_returned=0 elapsed=91.608µs elapsed_secs=9.1608e-5
+2026-12-16T11:47:20.451676Z DEBUG summary="SELECT body FROM cluaiz_records …" db.statement="\n\nSELECT body FROM cluaiz_records WHERE kind = ? AND id = ?\n" rows_affected=0 rows_returned=1 elapsed=39.82µs elapsed_secs=3.982e-5
+2026-12-16T11:47:20.451920Z DEBUG summary="DELETE FROM cluaiz_records WHERE …" db.statement="\n\nDELETE FROM cluaiz_records WHERE kind = ? AND id = ?\n" rows_affected=0 rows_returned=0 elapsed=27.38µs elapsed_secs=2.738e-5
+2026-12-16T11:47:20.452053Z DEBUG summary="INSERT INTO cluaiz_records (kind, …" db.statement="\n\nINSERT INTO cluaiz_records (kind, id, org_id, body) VALUES (?, ?, ?, ?)\n" rows_affected=1 rows_returned=0 elapsed=88.774µs elapsed_secs=8.8774e-5
+2026-12-16T11:47:20.458557Z DEBUG summary="SELECT body FROM cluaiz_records …" db.statement="\n\nSELECT body FROM cluaiz_records WHERE kind = ? AND id = ?\n" rows_affected=0 rows_returned=1 elapsed=40.417µs elapsed_secs=4.0417e-5
+2026-12-16T11:47:20.458888Z DEBUG summary="SELECT body FROM cluaiz_records …" db.statement="\n\nSELECT body FROM cluaiz_records WHERE kind = ? AND id = ?\n" rows_affected=0 rows_returned=0 elapsed=29.352µs elapsed_secs=2.9352e-5
+2026-12-16T11:47:20.459081Z DEBUG summary="DELETE FROM cluaiz_records WHERE …" db.statement="\n\nDELETE FROM cluaiz_records WHERE kind = ? AND id = ?\n" rows_affected=0 rows_returned=0 elapsed=26.103µs elapsed_secs=2.6103e-5
+2026-12-16T11:47:20.459213Z DEBUG summary="INSERT INTO cluaiz_records (kind, …" db.statement="\n\nINSERT INTO cluaiz_records (kind, id, org_id, body) VALUES (?, ?, ?, ?)\n" rows_affected=1 rows_returned=0 elapsed=88.518µs elapsed_secs=8.8518e-5
+2026-12-16T11:47:20.466639Z DEBUG summary="SELECT body FROM cluaiz_records …" db.statement="\n\nSELECT body FROM cluaiz_records WHERE kind = ? AND id = ?\n" rows_affected=0 rows_returned=1 elapsed=43.688µs elapsed_secs=4.3688e-5
+2026-12-16T11:47:20.467397Z DEBUG summary="DELETE FROM cluaiz_records WHERE …" db.statement="\n\nDELETE FROM cluaiz_records WHERE kind = ? AND id = ?\n" rows_affected=0 rows_returned=0 elapsed=34.743µs elapsed_secs=3.4743e-5
+2026-12-16T11:47:20.467585Z DEBUG summary="INSERT INTO cluaiz_records (kind, …" db.statement="\n\nINSERT INTO cluaiz_records (kind, id, org_id, body) VALUES (?, ?, ?, ?)\n" rows_affected=1 rows_returned=0 elapsed=98.988µs elapsed_secs=9.8988e-5
+2026-12-16T11:47:20.475911Z DEBUG summary="SELECT body FROM cluaiz_records …" db.statement="\n\nSELECT body FROM cluaiz_records WHERE kind = ? AND id = ?\n" rows_affected=0 rows_returned=1 elapsed=48.869µs elapsed_secs=4.8869e-5
+2026-12-16T11:47:20.476474Z DEBUG summary="DELETE FROM cluaiz_records WHERE …" db.statement="\n\nDELETE FROM cluaiz_records WHERE kind = ? AND id = ?\n" rows_affected=0 rows_returned=0 elapsed=44.092µs elapsed_secs=4.4092e-5
+2026-12-16T11:47:20.476627Z DEBUG summary="INSERT INTO cluaiz_records (kind, …" db.statement="\n\nINSERT INTO cluaiz_records (kind, id, org_id, body) VALUES (?, ?, ?, ?)\n" rows_affected=1 rows_returned=0 elapsed=97.473µs elapsed_secs=9.7473e-5
+2026-12-16T11:47:20.484712Z DEBUG summary="SELECT body FROM cluaiz_records …" db.statement="\n\nSELECT body FROM cluaiz_records WHERE kind = ? AND id = ?\n" rows_affected=0 rows_returned=1 elapsed=51.465µs elapsed_secs=5.1465e-5
+2026-12-16T11:47:20.485354Z DEBUG summary="DELETE FROM cluaiz_records WHERE …" db.statement="\n\nDELETE FROM cluaiz_records WHERE kind = ? AND id = ?\n" rows_affected=0 rows_returned=0 elapsed=36.127µs elapsed_secs=3.6127e-5
+2026-12-16T11:47:20.485555Z DEBUG summary="INSERT INTO cluaiz_records (kind, …" db.statement="\n\nINSERT INTO cluaiz_records (kind, id, org_id, body) VALUES (?, ?, ?, ?)\n" rows_affected=1 rows_returned=0 elapsed=101.051µs elapsed_secs=0.000101051
+2026-12-16T11:47:20.493091Z DEBUG summary="SELECT body FROM cluaiz_records …" db.statement="\n\nSELECT body FROM cluaiz_records WHERE kind = ? AND id = ?\n" rows_affected=0 rows_returned=1 elapsed=44.009µs elapsed_secs=4.4009e-5
+2026-12-16T11:47:20.494253Z DEBUG summary="DELETE FROM cluaiz_records WHERE …" db.statement="\n\nDELETE FROM cluaiz_records WHERE kind = ? AND id = ?\n" rows_affected=0 rows_returned=0 elapsed=37.137µs elapsed_secs=3.7137e-5
+2026-12-16T11:47:20.494463Z DEBUG summary="INSERT INTO cluaiz_records (kind, …" db.statement="\n\nINSERT INTO cluaiz_records (kind, id, org_id, body) VALUES (?, ?, ?, ?)\n" rows_affected=1 rows_returned=0 elapsed=147.442µs elapsed_secs=0.000147442
+2026-12-16T11:47:20.501909Z DEBUG summary="SELECT body FROM cluaiz_records …" db.statement="\n\nSELECT body FROM cluaiz_records WHERE kind = ? AND id = ?\n" rows_affected=0 rows_returned=1 elapsed=44.925µs elapsed_secs=4.4925e-5
+2026-12-16T11:47:20.503145Z DEBUG summary="DELETE FROM cluaiz_records WHERE …" db.statement="\n\nDELETE FROM cluaiz_records WHERE kind = ? AND id = ?\n" rows_affected=0 rows_returned=0 elapsed=37.895µs elapsed_secs=3.7895e-5
+2026-12-16T11:47:20.503291Z DEBUG summary="INSERT INTO cluaiz_records (kind, …" db.statement="\n\nINSERT INTO cluaiz_records (kind, id, org_id, body) VALUES (?, ?, ?, ?)\n" rows_affected=1 rows_returned=0 elapsed=92.89µs elapsed_secs=9.289e-5
+2026-12-16T11:47:20.510470Z DEBUG summary="SELECT body FROM cluaiz_records …" db.statement="\n\nSELECT body FROM cluaiz_records WHERE kind = ? AND id = ?\n" rows_affected=0 rows_returned=1 elapsed=85.99µs elapsed_secs=8.599e-5
+2026-12-16T11:47:20.512048Z DEBUG summary="DELETE FROM cluaiz_records WHERE …" db.statement="\n\nDELETE FROM cluaiz_records WHERE kind = ? AND id = ?\n" rows_affected=0 rows_returned=0 elapsed=37.945µs elapsed_secs=3.7945e-5
+2026-12-16T11:47:20.512200Z DEBUG summary="INSERT INTO cluaiz_records (kind, …" db.statement="\n\nINSERT INTO cluaiz_records (kind, id, org_id, body) VALUES (?, ?, ?, ?)\n" rows_affected=1 rows_returned=0 elapsed=99.603µs elapsed_secs=9.9603e-5
+2026-12-16T11:47:20.520597Z DEBUG summary="SELECT body FROM cluaiz_records …" db.statement="\n\nSELECT body FROM cluaiz_records WHERE kind = ? AND id = ?\n" rows_affected=0 rows_returned=1 elapsed=53.729µs elapsed_secs=5.3729e-5
+2026-12-16T11:47:20.835457Z DEBUG summary="SELECT body FROM cluaiz_events …" db.statement="\n\nSELECT body FROM cluaiz_events WHERE session_id = ? ORDER BY seq\n" rows_affected=0 rows_returned=2 elapsed=160.911µs elapsed_secs=0.000160911
+2026-12-16T11:47:20.835830Z DEBUG summary="SELECT COALESCE(MAX(seq), 0) FROM …" db.statement="\n\nSELECT COALESCE(MAX(seq), 0) FROM cluaiz_events WHERE session_id = ?\n" rows_affected=0 rows_returned=1 elapsed=80.369µs elapsed_secs=8.0369e-5
+2026-12-16T11:47:20.836192Z DEBUG summary="SELECT COALESCE(MAX(seq), 0) FROM …" db.statement="\n\nSELECT COALESCE(MAX(seq), 0) FROM cluaiz_events WHERE session_id = ?\n" rows_affected=0 rows_returned=1 elapsed=57.537µs elapsed_secs=5.7537e-5
+2026-12-16T11:47:20.836545Z DEBUG summary="DELETE FROM cluaiz_sessions WHERE …" db.statement="\n\nDELETE FROM cluaiz_sessions WHERE session_id = ?\n" rows_affected=1 rows_returned=0 elapsed=114.176µs elapsed_secs=0.000114176
+2026-12-16T11:47:20.836607Z DEBUG summary="INSERT INTO cluaiz_sessions (session_id, …" db.statement="\n\nINSERT INTO cluaiz_sessions (session_id, org_id, owner, updated, header) VALUES (?, ?, ?, ?, ?)\n" rows_affected=1 rows_returned=0 elapsed=12.046µs elapsed_secs=1.2046e-5
+2026-12-16T11:47:20.844868Z DEBUG summary="SELECT body FROM cluaiz_events …" db.statement="\n\nSELECT body FROM cluaiz_events WHERE session_id = ? ORDER BY seq\n" rows_affected=0 rows_returned=2 elapsed=96.014µs elapsed_secs=9.6014e-5
+2026-12-16T11:47:20.845241Z DEBUG summary="SELECT body FROM cluaiz_events …" db.statement="\n\nSELECT body FROM cluaiz_events WHERE session_id = ? ORDER BY seq\n" rows_affected=0 rows_returned=4 elapsed=67.575µs elapsed_secs=6.7575e-5
+2026-12-16T11:47:20.845512Z DEBUG summary="SELECT COALESCE(MAX(seq), 0) FROM …" db.statement="\n\nSELECT COALESCE(MAX(seq), 0) FROM cluaiz_events WHERE session_id = ?\n" rows_affected=0 rows_returned=1 elapsed=57.92µs elapsed_secs=5.792e-5
+2026-12-16T11:47:20.845797Z DEBUG summary="SELECT COALESCE(MAX(seq), 0) FROM …" db.statement="\n\nSELECT COALESCE(MAX(seq), 0) FROM cluaiz_events WHERE session_id = ?\n" rows_affected=0 rows_returned=1 elapsed=38.81µs elapsed_secs=3.881e-5
+2026-12-16T11:47:20.846088Z DEBUG summary="DELETE FROM cluaiz_sessions WHERE …" db.statement="\n\nDELETE FROM cluaiz_sessions WHERE session_id = ?\n" rows_affected=1 rows_returned=0 elapsed=104.783µs elapsed_secs=0.000104783
+2026-12-16T11:47:20.846178Z DEBUG summary="INSERT INTO cluaiz_sessions (session_id, …" db.statement="\n\nINSERT INTO cluaiz_sessions (session_id, org_id, owner, updated, header) VALUES (?, ?, ?, ?, ?)\n" rows_affected=1 rows_returned=0 elapsed=13.408µs elapsed_secs=1.3408e-5
+2026-12-16T11:47:20.853577Z DEBUG summary="SELECT body FROM cluaiz_events …" db.statement="\n\nSELECT body FROM cluaiz_events WHERE session_id = ? ORDER BY seq\n" rows_affected=0 rows_returned=4 elapsed=108.916µs elapsed_secs=0.000108916
+2026-12-16T11:47:20.854041Z DEBUG summary="SELECT body FROM cluaiz_events …" db.statement="\n\nSELECT body FROM cluaiz_events WHERE session_id = ? ORDER BY seq\n" rows_affected=0 rows_returned=4 elapsed=61.241µs elapsed_secs=6.1241e-5
+2026-12-16T11:47:20.854306Z DEBUG summary="SELECT COALESCE(MAX(seq), 0) FROM …" db.statement="\n\nSELECT COALESCE(MAX(seq), 0) FROM cluaiz_events WHERE session_id = ?\n" rows_affected=0 rows_returned=1 elapsed=51.804µs elapsed_secs=5.1804e-5
+2026-12-16T11:47:20.854696Z DEBUG summary="SELECT COALESCE(MAX(seq), 0) FROM …" db.statement="\n\nSELECT COALESCE(MAX(seq), 0) FROM cluaiz_events WHERE session_id = ?\n" rows_affected=0 rows_returned=1 elapsed=43.789µs elapsed_secs=4.3789e-5
+2026-12-16T11:47:20.855020Z DEBUG summary="DELETE FROM cluaiz_sessions WHERE …" db.statement="\n\nDELETE FROM cluaiz_sessions WHERE session_id = ?\n" rows_affected=1 rows_returned=0 elapsed=108.757µs elapsed_secs=0.000108757
+2026-12-16T11:47:20.855078Z DEBUG summary="INSERT INTO cluaiz_sessions (session_id, …" db.statement="\n\nINSERT INTO cluaiz_sessions (session_id, org_id, owner, updated, header) VALUES (?, ?, ?, ?, ?)\n" rows_affected=1 rows_returned=0 elapsed=11.382µs elapsed_secs=1.1382e-5
+2026-12-16T11:47:20.863005Z DEBUG summary="SELECT body FROM cluaiz_events …" db.statement="\n\nSELECT body FROM cluaiz_events WHERE session_id = ? ORDER BY seq\n" rows_affected=0 rows_returned=4 elapsed=140.48µs elapsed_secs=0.00014048
+2026-12-16T11:47:20.863461Z DEBUG summary="SELECT body FROM cluaiz_events …" db.statement="\n\nSELECT body FROM cluaiz_events WHERE session_id = ? ORDER BY seq\n" rows_affected=0 rows_returned=0 elapsed=89.476µs elapsed_secs=8.9476e-5
+2026-12-16T11:47:20.863637Z DEBUG summary="SELECT COALESCE(MAX(seq), 0) FROM …" db.statement="\n\nSELECT COALESCE(MAX(seq), 0) FROM cluaiz_events WHERE session_id = ?\n" rows_affected=0 rows_returned=1 elapsed=51.034µs elapsed_secs=5.1034e-5
+2026-12-16T11:47:20.863845Z DEBUG summary="SELECT COALESCE(MAX(seq), 0) FROM …" db.statement="\n\nSELECT COALESCE(MAX(seq), 0) FROM cluaiz_events WHERE session_id = ?\n" rows_affected=0 rows_returned=1 elapsed=36.942µs elapsed_secs=3.6942e-5
+2026-12-16T11:47:20.864161Z DEBUG summary="DELETE FROM cluaiz_sessions WHERE …" db.statement="\n\nDELETE FROM cluaiz_sessions WHERE session_id = ?\n" rows_affected=1 rows_returned=0 elapsed=108.229µs elapsed_secs=0.000108229
+2026-12-16T11:47:20.864219Z DEBUG summary="INSERT INTO cluaiz_sessions (session_id, …" db.statement="\n\nINSERT INTO cluaiz_sessions (session_id, org_id, owner, updated, header) VALUES (?, ?, ?, ?, ?)\n" rows_affected=1 rows_returned=0 elapsed=11.712µs elapsed_secs=1.1712e-5
+2026-12-16T11:47:20.872088Z DEBUG summary="SELECT body FROM cluaiz_events …" db.statement="\n\nSELECT body FROM cluaiz_events WHERE session_id = ? ORDER BY seq\n" rows_affected=0 rows_returned=0 elapsed=99.245µs elapsed_secs=9.9245e-5
+2026-12-16T11:47:20.872481Z DEBUG summary="SELECT body FROM cluaiz_events …" db.statement="\n\nSELECT body FROM cluaiz_events WHERE session_id = ? ORDER BY seq\n" rows_affected=0 rows_returned=0 elapsed=107.059µs elapsed_secs=0.000107059
+2026-12-16T11:47:20.872667Z DEBUG summary="SELECT COALESCE(MAX(seq), 0) FROM …" db.statement="\n\nSELECT COALESCE(MAX(seq), 0) FROM cluaiz_events WHERE session_id = ?\n" rows_affected=0 rows_returned=1 elapsed=58.347µs elapsed_secs=5.8347e-5
+2026-12-16T11:47:20.872896Z DEBUG summary="SELECT COALESCE(MAX(seq), 0) FROM …" db.statement="\n\nSELECT COALESCE(MAX(seq), 0) FROM cluaiz_events WHERE session_id = ?\n" rows_affected=0 rows_returned=1 elapsed=45.745µs elapsed_secs=4.5745e-5
+2026-12-16T11:47:20.873228Z DEBUG summary="DELETE FROM cluaiz_sessions WHERE …" db.statement="\n\nDELETE FROM cluaiz_sessions WHERE session_id = ?\n" rows_affected=1 rows_returned=0 elapsed=113.207µs elapsed_secs=0.000113207
+2026-12-16T11:47:20.873285Z DEBUG summary="INSERT INTO cluaiz_sessions (session_id, …" db.statement="\n\nINSERT INTO cluaiz_sessions (session_id, org_id, owner, updated, header) VALUES (?, ?, ?, ?, ?)\n" rows_affected=1 rows_returned=0 elapsed=12.248µs elapsed_secs=1.2248e-5
+2026-12-16T11:47:20.881290Z DEBUG summary="SELECT body FROM cluaiz_events …" db.statement="\n\nSELECT body FROM cluaiz_events WHERE session_id = ? ORDER BY seq\n" rows_affected=0 rows_returned=0 elapsed=93.829µs elapsed_secs=9.3829e-5
+2026-12-16T11:47:20.882091Z DEBUG summary="DELETE FROM cluaiz_records WHERE …" db.statement="\n\nDELETE FROM cluaiz_records WHERE kind = ? AND id = ?\n" rows_affected=1 rows_returned=0 elapsed=124.94µs elapsed_secs=0.00012494
+2026-12-16T11:47:20.882197Z DEBUG summary="INSERT INTO cluaiz_records (kind, …" db.statement="\n\nINSERT INTO cluaiz_records (kind, id, org_id, body) VALUES (?, ?, ?, ?)\n" rows_affected=1 rows_returned=0 elapsed=13.23µs elapsed_secs=1.323e-5
+2026-12-16T11:47:20.889970Z DEBUG summary="SELECT body FROM cluaiz_records …" db.statement="\n\nSELECT body FROM cluaiz_records WHERE kind = ? AND id = ?\n" rows_affected=0 rows_returned=1 elapsed=53.086µs elapsed_secs=5.3086e-5
+2026-12-16T11:47:20.890486Z DEBUG summary="DELETE FROM cluaiz_records WHERE …" db.statement="\n\nDELETE FROM cluaiz_records WHERE kind = ? AND id = ?\n" rows_affected=1 rows_returned=0 elapsed=166.098µs elapsed_secs=0.000166098
+2026-12-16T11:47:20.890553Z DEBUG summary="INSERT INTO cluaiz_records (kind, …" db.statement="\n\nINSERT INTO cluaiz_records (kind, id, org_id, body) VALUES (?, ?, ?, ?)\n" rows_affected=1 rows_returned=0 elapsed=12.647µs elapsed_secs=1.2647e-5
+2026-12-16T11:47:20.898161Z DEBUG summary="SELECT body FROM cluaiz_records …" db.statement="\n\nSELECT body FROM cluaiz_records WHERE kind = ? AND id = ?\n" rows_affected=0 rows_returned=1 elapsed=52.401µs elapsed_secs=5.2401e-5
+2026-12-16T11:47:20.898684Z DEBUG summary="DELETE FROM cluaiz_records WHERE …" db.statement="\n\nDELETE FROM cluaiz_records WHERE kind = ? AND id = ?\n" rows_affected=1 rows_returned=0 elapsed=117.904µs elapsed_secs=0.000117904
+2026-12-16T11:47:20.898732Z DEBUG summary="INSERT INTO cluaiz_records (kind, …" db.statement="\n\nINSERT INTO cluaiz_records (kind, id, org_id, body) VALUES (?, ?, ?, ?)\n" rows_affected=1 rows_returned=0 elapsed=6.507µs elapsed_secs=6.507e-6
+2026-12-16T11:47:20.907391Z DEBUG summary="SELECT body FROM cluaiz_records …" db.statement="\n\nSELECT body FROM cluaiz_records WHERE kind = ? AND id = ?\n" rows_affected=0 rows_returned=1 elapsed=41.661µs elapsed_secs=4.1661e-5
+2026-12-16T11:47:20.907985Z DEBUG summary="DELETE FROM cluaiz_records WHERE …" db.statement="\n\nDELETE FROM cluaiz_records WHERE kind = ? AND id = ?\n" rows_affected=1 rows_returned=0 elapsed=116.791µs elapsed_secs=0.000116791
+2026-12-16T11:47:20.908039Z DEBUG summary="INSERT INTO cluaiz_records (kind, …" db.statement="\n\nINSERT INTO cluaiz_records (kind, id, org_id, body) VALUES (?, ?, ?, ?)\n" rows_affected=1 rows_returned=0 elapsed=12.088µs elapsed_secs=1.2088e-5
+2026-12-16T11:47:20.915935Z DEBUG summary="SELECT body FROM cluaiz_records …" db.statement="\n\nSELECT body FROM cluaiz_records WHERE kind = ? AND id = ?\n" rows_affected=0 rows_returned=1 elapsed=45.904µs elapsed_secs=4.5904e-5
+2026-12-16T11:47:20.916437Z DEBUG summary="DELETE FROM cluaiz_records WHERE …" db.statement="\n\nDELETE FROM cluaiz_records WHERE kind = ? AND id = ?\n" rows_affected=1 rows_returned=0 elapsed=157.604µs elapsed_secs=0.000157604
+2026-12-16T11:47:20.916514Z DEBUG summary="INSERT INTO cluaiz_records (kind, …" db.statement="\n\nINSERT INTO cluaiz_records (kind, id, org_id, body) VALUES (?, ?, ?, ?)\n" rows_affected=1 rows_returned=0 elapsed=13.708µs elapsed_secs=1.3708e-5
+2026-12-16T11:47:20.924959Z DEBUG summary="SELECT body FROM cluaiz_records …" db.statement="\n\nSELECT body FROM cluaiz_records WHERE kind = ? AND id = ?\n" rows_affected=0 rows_returned=1 elapsed=42.571µs elapsed_secs=4.2571e-5
+2026-12-16T11:47:20.925318Z DEBUG summary="DELETE FROM cluaiz_records WHERE …" db.statement="\n\nDELETE FROM cluaiz_records WHERE kind = ? AND id = ?\n" rows_affected=1 rows_returned=0 elapsed=111.347µs elapsed_secs=0.000111347
+2026-12-16T11:47:20.925408Z DEBUG summary="INSERT INTO cluaiz_records (kind, …" db.statement="\n\nINSERT INTO cluaiz_records (kind, id, org_id, body) VALUES (?, ?, ?, ?)\n" rows_affected=1 rows_returned=0 elapsed=42.486µs elapsed_secs=4.2486e-5
+2026-12-16T11:47:20.933105Z DEBUG summary="SELECT body FROM cluaiz_records …" db.statement="\n\nSELECT body FROM cluaiz_records WHERE kind = ? AND id = ?\n" rows_affected=0 rows_returned=1 elapsed=46.301µs elapsed_secs=4.6301e-5
+2026-12-16T11:47:20.933516Z DEBUG summary="SELECT body FROM cluaiz_records …" db.statement="\n\nSELECT body FROM cluaiz_records WHERE kind = ? AND id = ?\n" rows_affected=0 rows_returned=1 elapsed=30.389µs elapsed_secs=3.0389e-5
+2026-12-16T11:47:20.933852Z DEBUG summary="DELETE FROM cluaiz_records WHERE …" db.statement="\n\nDELETE FROM cluaiz_records WHERE kind = ? AND id = ?\n" rows_affected=1 rows_returned=0 elapsed=110.051µs elapsed_secs=0.000110051
+2026-12-16T11:47:20.933913Z DEBUG summary="INSERT INTO cluaiz_records (kind, …" db.statement="\n\nINSERT INTO cluaiz_records (kind, id, org_id, body) VALUES (?, ?, ?, ?)\n" rows_affected=1 rows_returned=0 elapsed=12.033µs elapsed_secs=1.2033e-5
+2026-12-16T11:47:20.941584Z DEBUG summary="SELECT body FROM cluaiz_records …" db.statement="\n\nSELECT body FROM cluaiz_records WHERE kind = ? AND id = ?\n" rows_affected=0 rows_returned=1 elapsed=48.295µs elapsed_secs=4.8295e-5
+2026-12-16T11:47:20.942467Z DEBUG summary="DELETE FROM cluaiz_records WHERE …" db.statement="\n\nDELETE FROM cluaiz_records WHERE kind = ? AND id = ?\n" rows_affected=1 rows_returned=0 elapsed=156.846µs elapsed_secs=0.000156846
+2026-12-16T11:47:20.942515Z DEBUG summary="INSERT INTO cluaiz_records (kind, …" db.statement="\n\nINSERT INTO cluaiz_records (kind, id, org_id, body) VALUES (?, ?, ?, ?)\n" rows_affected=1 rows_returned=0 elapsed=12.473µs elapsed_secs=1.2473e-5
+2026-12-16T11:47:20.949944Z DEBUG summary="SELECT body FROM cluaiz_records …" db.statement="\n\nSELECT body FROM cluaiz_records WHERE kind = ? AND id = ?\n" rows_affected=0 rows_returned=1 elapsed=42.197µs elapsed_secs=4.2197e-5
+2026-12-16T11:47:20.950535Z DEBUG summary="DELETE FROM cluaiz_records WHERE …" db.statement="\n\nDELETE FROM cluaiz_records WHERE kind = ? AND id = ?\n" rows_affected=1 rows_returned=0 elapsed=130.372µs elapsed_secs=0.000130372
+2026-12-16T11:47:20.950596Z DEBUG summary="INSERT INTO cluaiz_records (kind, …" db.statement="\n\nINSERT INTO cluaiz_records (kind, id, org_id, body) VALUES (?, ?, ?, ?)\n" rows_affected=1 rows_returned=0 elapsed=12.492µs elapsed_secs=1.2492e-5
+2026-12-16T11:47:20.958606Z DEBUG summary="SELECT body FROM cluaiz_records …" db.statement="\n\nSELECT body FROM cluaiz_records WHERE kind = ? AND id = ?\n" rows_affected=0 rows_returned=1 elapsed=45.876µs elapsed_secs=4.5876e-5
+2026-12-16T11:47:20.959465Z DEBUG summary="DELETE FROM cluaiz_records WHERE …" db.statement="\n\nDELETE FROM cluaiz_records WHERE kind = ? AND id = ?\n" rows_affected=1 rows_returned=0 elapsed=259.849µs elapsed_secs=0.000259849
+2026-12-16T11:47:20.959567Z DEBUG summary="INSERT INTO cluaiz_records (kind, …" db.statement="\n\nINSERT INTO cluaiz_records (kind, id, org_id, body) VALUES (?, ?, ?, ?)\n" rows_affected=1 rows_returned=0 elapsed=17.318µs elapsed_secs=1.7318e-5
+2026-12-16T11:47:20.968741Z DEBUG summary="SELECT body FROM cluaiz_records …" db.statement="\n\nSELECT body FROM cluaiz_records WHERE kind = ? AND id = ?\n" rows_affected=0 rows_returned=1 elapsed=52.117µs elapsed_secs=5.2117e-5
+2026-12-16T11:47:20.970062Z DEBUG summary="DELETE FROM cluaiz_records WHERE …" db.statement="\n\nDELETE FROM cluaiz_records WHERE kind = ? AND id = ?\n" rows_affected=1 rows_returned=0 elapsed=131.393µs elapsed_secs=0.000131393
+2026-12-16T11:47:20.970104Z DEBUG summary="INSERT INTO cluaiz_records (kind, …" db.statement="\n\nINSERT INTO cluaiz_records (kind, id, org_id, body) VALUES (?, ?, ?, ?)\n" rows_affected=1 rows_returned=0 elapsed=7.605µs elapsed_secs=7.605e-6
+2026-12-16T11:47:20.978579Z DEBUG summary="SELECT body FROM cluaiz_records …" db.statement="\n\nSELECT body FROM cluaiz_records WHERE kind = ? AND id = ?\n" rows_affected=0 rows_returned=1 elapsed=57.207µs elapsed_secs=5.7207e-5
+2026-12-16T11:47:20.979985Z DEBUG summary="DELETE FROM cluaiz_records WHERE …" db.statement="\n\nDELETE FROM cluaiz_records WHERE kind = ? AND id = ?\n" rows_affected=1 rows_returned=0 elapsed=152.638µs elapsed_secs=0.000152638
+2026-12-16T11:47:20.980057Z DEBUG summary="INSERT INTO cluaiz_records (kind, …" db.statement="\n\nINSERT INTO cluaiz_records (kind, id, org_id, body) VALUES (?, ?, ?, ?)\n" rows_affected=1 rows_returned=0 elapsed=15.394µs elapsed_secs=1.5394e-5
+2026-12-16T11:47:20.988407Z DEBUG summary="SELECT body FROM cluaiz_records …" db.statement="\n\nSELECT body FROM cluaiz_records WHERE kind = ? AND id = ?\n" rows_affected=0 rows_returned=1 elapsed=43.907µs elapsed_secs=4.3907e-5
+2026-12-16T11:47:20.989216Z DEBUG summary="DELETE FROM cluaiz_records WHERE …" db.statement="\n\nDELETE FROM cluaiz_records WHERE kind = ? AND id = ?\n" rows_affected=1 rows_returned=0 elapsed=118.499µs elapsed_secs=0.000118499
+2026-12-16T11:47:20.989353Z DEBUG summary="INSERT INTO cluaiz_records (kind, …" db.statement="\n\nINSERT INTO cluaiz_records (kind, id, org_id, body) VALUES (?, ?, ?, ?)\n" rows_affected=1 rows_returned=0 elapsed=12.8µs elapsed_secs=1.28e-5
+2026-12-16T11:47:20.997426Z DEBUG summary="SELECT body FROM cluaiz_records …" db.statement="\n\nSELECT body FROM cluaiz_records WHERE kind = ? AND id = ?\n" rows_affected=0 rows_returned=1 elapsed=123.912µs elapsed_secs=0.000123912

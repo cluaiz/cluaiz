@@ -1,0 +1,17 @@
+== 1. DOWNLOAD & VERIFY OFFICIAL v0.3.0 RELEASE BINARY ==
+cluaiz-0.3.0-linux-x64.tar.gz: OK
+cluaiz 0.3.0 (beta)
+f6d37730321fa99f0bea3201fb0ca2544b712f2ef80649315224d01142a73054  /home/<user>/r143/bin/cluaiz
+== 2. PULL CHECKS (b8d9c2fa refusal + Kokoro + Audio8) ==
+== 3. START DOCKER DBS FOR LIVE & CRATE TESTS ==
+NAMES          STATUS         PORTS
+cluaiz-mongo   Up 7 seconds   0.0.0.0:37017->27017/tcp, [::]:37017->27017/tcp
+cluaiz-mysql   Up 8 seconds   0.0.0.0:13306->3306/tcp, [::]:13306->3306/tcp
+cluaiz-pg      Up 9 seconds   0.0.0.0:15432->5432/tcp, [::]:15432->5432/tcp
+== 4. LIVE v0.3.0 RELEASE BINARY TESTS (CORE + SPEECH + ALL DBs) ==
+LIVE_PY_EXIT=0
+== 5. CLONE v0.3.0 SOURCE FOR RUST DB & CRATE TESTS ==
+84e730ce3a39371e92f2efb0f9f032234bee6384
+== 6. CRATE TESTS: memory:: WITH PG/MYSQL/MONGO ==
+== 7. CRATE TESTS: automation-host & api & runtime ==
+== 8. CLEANUP DOCKER & PACK RESULTS ==

@@ -1,0 +1,40 @@
+total 1.2G
+-rw-r--r-- 1 <user> <user>   12K Dec 16 05:18 LICENSE
+-rw-r--r-- 1 <user> <user>  4.3K Dec 16 05:18 THIRD_PARTY_NOTICES.md
+-rwxr-xr-x 1 <user> <user>   98M Dec 16 05:18 cluaiz
+-rw-r--r-- 1 <user> <user>   55M Dec 16 06:34 libcublas.so.13
+-rw-r--r-- 1 <user> <user>  520M Dec 16 06:34 libcublasLt.so.13
+-rw-r--r-- 1 <user> <user>  780K Dec 16 06:34 libcudart.so.13
+lrwxrwxrwx 1 <user> <user>    17 Dec 16 05:18 libggml-base.so -> libggml-base.so.1
+lrwxrwxrwx 1 <user> <user>    21 Dec 16 05:18 libggml-base.so.1 -> libggml-base.so.1.2.0
+-rw-r--r-- 1 <user> <user>  961K Dec 16 05:18 libggml-base.so.1.2.0
+-rw-r--r-- 1 <user> <user>  1.5M Dec 16 05:18 libggml-cpu-alderlake.so
+-rw-r--r-- 1 <user> <user>  1.6M Dec 16 05:18 libggml-cpu-cannonlake.so
+-rw-r--r-- 1 <user> <user>  1.6M Dec 16 05:18 libggml-cpu-cascadelake.so
+-rw-r--r-- 1 <user> <user>  1.6M Dec 16 05:18 libggml-cpu-cooperlake.so
+-rw-r--r-- 1 <user> <user>  1.5M Dec 16 05:18 libggml-cpu-haswell.so
+-rw-r--r-- 1 <user> <user>  1.6M Dec 16 05:18 libggml-cpu-icelake.so
+-rw-r--r-- 1 <user> <user>  1.4M Dec 16 05:18 libggml-cpu-ivybridge.so
+-rw-r--r-- 1 <user> <user>  1.4M Dec 16 05:18 libggml-cpu-piledriver.so
+-rw-r--r-- 1 <user> <user>  1.4M Dec 16 05:18 libggml-cpu-sandybridge.so
+-rw-r--r-- 1 <user> <user>  1.9M Dec 16 05:18 libggml-cpu-sapphirerapids.so
+-rw-r--r-- 1 <user> <user>  1.6M Dec 16 05:18 libggml-cpu-skylakex.so
+-rw-r--r-- 1 <user> <user> 1022K Dec 16 05:18 libggml-cpu-sse42.so
+-rw-r--r-- 1 <user> <user>  1.1M Dec 16 05:18 libggml-cpu-x64.so
+-rw-r--r-- 1 <user> <user>  1.6M Dec 16 05:18 libggml-cpu-zen4.so
+-rwxr-xr-x 1 <user> <user>  233M Dec 16 06:34 libggml-cuda.so
+lrwxrwxrwx 1 <user> <user>    12 Dec 16 05:18 libggml.so -> libggml.so.1
+lrwxrwxrwx 1 <user> <user>    16 Dec 16 05:18 libggml.so.1 -> libggml.so.1.2.0
+-rw-r--r-- 1 <user> <user>   55K Dec 16 05:18 libggml.so.1.2.0
+-rw-r--r-- 1 <user> <user>  345K Dec 16 05:18 libgomp.so.1
+lrwxrwxrwx 1 <user> <user>    20 Dec 16 05:18 libllama-common.so -> libllama-common.so.1
+lrwxrwxrwx 1 <user> <user>    24 Dec 16 05:18 libllama-common.so.1 -> libllama-common.so.1.1.1
+-rw-r--r-- 1 <user> <user>  6.8M Dec 16 05:18 libllama-common.so.1.1.1
+lrwxrwxrwx 1 <user> <user>    13 Dec 16 05:18 libllama.so -> libllama.so.1
+lrwxrwxrwx 1 <user> <user>    17 Dec 16 05:18 libllama.so.1 -> libllama.so.1.1.1
+-rw-r--r-- 1 <user> <user>  6.0M Dec 16 05:18 libllama.so.1.1.1
+lrwxrwxrwx 1 <user> <user>    12 Dec 16 05:18 libmtmd.so -> libmtmd.so.1
+lrwxrwxrwx 1 <user> <user>    16 Dec 16 05:18 libmtmd.so.1 -> libmtmd.so.1.1.1
+-rw-r--r-- 1 <user> <user>  2.9M Dec 16 05:18 libmtmd.so.1.1.1
+-rw-r--r-- 1 <user> <user>  271M Dec 16 05:12 libonnxruntime_providers_cuda.so
+-rw-r--r-- 1 <user> <user>   15K Dec 16 05:12 libonnxruntime_providers_shared.so

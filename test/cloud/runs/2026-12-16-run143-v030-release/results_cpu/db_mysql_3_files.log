@@ -1,0 +1,7 @@
+2026-12-16T11:47:30.404749Z  INFO 🛠️ Initializing Tools Engine (Registry & Governance)...
+2026-12-16T11:47:30.405810Z DEBUG ℹ️ [cluaiz] Running from workspace binary; global deployment available via dev-sync.
+Starting the Cluaiz API server on http://localhost:8011 ...
+2026-12-16T11:47:30.406030Z  INFO 🔒 [Auth] Initialized local session secret at /home/<user>/r143/home_db/session.token
+2026-12-16T11:47:30.415815Z DEBUG [llama.cpp] load_backend: loaded CPU backend from /home/<user>/r143/bin/libggml-cpu-haswell.so
+2026-12-16T11:47:30.415902Z  INFO 🧩 [Llama-Engine] Backends loaded; GPU offload not available, models run on the CPU
+2026-12-16T11:47:30.425952Z  INFO 🌐 Cluaiz API Server running on http://0.0.0.0:8011

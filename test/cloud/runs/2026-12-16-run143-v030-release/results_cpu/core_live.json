@@ -1,0 +1,654 @@
+{
+  "health": {
+    "status": "alive",
+    "engine": "Cluaiz Engine",
+    "version": "0.3.0",
+    "channel": "beta",
+    "message": "Cluaiz Engine is alive and operational.",
+    "chat_queued": 0,
+    "embedding_queue": "idle"
+  },
+  "discover_count": 177,
+  "removals": {
+    "flows.list": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "error": {
+        "code": -32601,
+        "message": "Method not found: flows.list",
+        "data": {
+          "did_you_mean": [
+            "fs.list",
+            "tools.list"
+          ],
+          "group_methods": []
+        }
+      }
+    },
+    "memory.list": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "error": {
+        "code": -32601,
+        "message": "Method not found: memory.list",
+        "data": {
+          "did_you_mean": [],
+          "group_methods": []
+        }
+      }
+    }
+  },
+  "tokens": {
+    "create": {
+      "ok": true,
+      "user": "u_token_r143_ro"
+    },
+    "list": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "result": {
+        "tokens": [
+          {
+            "name": "r143-ro",
+            "hint": "sk-cluaiz-\u202674c7",
+            "stored": "plain",
+            "created_at": "2026-12-16T11:42:08.866989495+00:00",
+            "expires_at": null,
+            "expired": false,
+            "last_used_at": null,
+            "sources": "loopback",
+            "scopes": [
+              "read"
+            ],
+            "groups": [],
+            "rate_limits": null,
+            "limits": []
+          }
+        ],
+        "api_auth_required": false,
+        "key_storage": "plain"
+      }
+    },
+    "show": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "error": {
+        "code": -32602,
+        "message": "Invalid params: unknown field `name`, expected `token` or `index`",
+        "data": {
+          "type": "invalid_params",
+          "errors": [
+            {
+              "path": "name",
+              "message": "unknown field `name`, expected `token` or `index`"
+            }
+          ],
+          "example": {
+            "token": "ci-bot"
+          }
+        }
+      }
+    },
+    "ro_read_models": true,
+    "ro_write_refused": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "error": {
+        "code": -32002,
+        "message": "Not allowed: needs write",
+        "data": {
+          "type": "forbidden",
+          "needs": "write"
+        }
+      }
+    },
+    "ro_admin_refused": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "error": {
+        "code": -32002,
+        "message": "Not allowed: needs owner",
+        "data": {
+          "type": "forbidden",
+          "needs": "owner"
+        }
+      }
+    },
+    "rotate_ok": true,
+    "old_rejected_after_rotate": {
+      "http_error": 401,
+      "body": "{\"error\":\"Unauthorized\",\"code\":\"unauthorized\",\"message\":\"The Bearer token is not a valid key. Send a valid key or no Authorization header.\"}"
+    },
+    "new_works_after_rotate": true,
+    "revoke_ok": true,
+    "revoked_rejected": {
+      "http_error": 401,
+      "body": "{\"error\":\"Unauthorized\",\"code\":\"unauthorized\",\"message\":\"The Bearer token is not a valid key. Send a valid key or no Authorization header.\"}"
+    }
+  },
+  "chat": {
+    "model": "qwen3-0.6b-gguf-Q4_K_M",
+    "session_id": "s_20261216_114208_qd94",
+    "non_stream_ok": true,
+    "non_stream_reply": "READY",
+    "context_report_ok": true,
+    "stream_chunks": 8,
+    "stream_done": true
+  },
+  "tools_journey": [
+    {
+      "target": "remember",
+      "bound": [],
+      "ok": true
+    },
+    {
+      "target": "recall",
+      "bound": [],
+      "ok": true
+    },
+    {
+      "target": "open_memory",
+      "bound": [],
+      "ok": true
+    },
+    {
+      "target": "read_item",
+      "bound": [],
+      "ok": true
+    },
+    {
+      "target": "task_update",
+      "bound": [],
+      "ok": true
+    },
+    {
+      "target": "forget",
+      "bound": [],
+      "ok": true
+    }
+  ],
+  "memory_and_workspace": {
+    "create": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "result": {
+        "id": "beta-030-alpha-082cd2",
+        "name": "Beta 030 Alpha",
+        "kind": "dedicated",
+        "created": "2026-12-16T11:42:20.564Z",
+        "updated": "2026-12-16T11:42:20.564Z",
+        "revision": 1,
+        "folder": "/home/<user>/r143/home_core/workspace/beta-030-alpha",
+        "work_dir": "/home/<user>/r143/home_core/workspace/beta-030-alpha"
+      }
+    },
+    "fs_write": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "result": {
+        "path": "/home/<user>/r143/home_core/workspace/beta-030-alpha/hello.txt",
+        "bytes": 13
+      }
+    },
+    "workspace_remember": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "result": {
+        "saved": "build-cmd",
+        "path": "/home/<user>/r143/home_core/workspace/beta-030-alpha/.agents/memory/build-cmd.md",
+        "replaced": [],
+        "similar": []
+      }
+    },
+    "fs_write_rule": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "result": {
+        "path": "/home/<user>/r143/home_core/workspace/beta-030-alpha/.agents/rules/style.md",
+        "bytes": 78
+      }
+    },
+    "notes_ops": {
+      "create": true,
+      "replace": true,
+      "invalidate": true
+    },
+    "rename": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "result": {
+        "id": "beta-030-alpha-082cd2",
+        "name": "Beta 030 Renamed",
+        "kind": "dedicated",
+        "created": "2026-12-16T11:42:20.564Z",
+        "updated": "2026-12-16T11:46:28.470Z",
+        "revision": 2,
+        "folder": "/home/<user>/r143/home_core/workspace/beta-030-renamed",
+        "work_dir": "/home/<user>/r143/home_core/workspace/beta-030-renamed"
+      }
+    },
+    "fs_after_rename": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "result": {
+        "items": [
+          {
+            "path": "beta-030-renamed/hello.txt",
+            "name": "hello.txt",
+            "is_folder": false,
+            "size": 13,
+            "modified": "2026-12-16T11:42:20.565Z"
+          },
+          {
+            "path": "beta-030-renamed/.agents",
+            "name": ".agents",
+            "is_folder": true,
+            "size": 0,
+            "modified": "2026-12-16T11:46:28.469Z"
+          }
+        ],
+        "truncated": false,
+        "skipped": 0
+      }
+    },
+    "mem_after_rename": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "result": {
+        "facts": [
+          {
+            "kind": "memory",
+            "name": "build-cmd",
+            "description": "Use cargo build -p cmd --release.",
+            "path": "/home/<user>/r143/home_core/workspace/beta-030-renamed/.agents/memory/build-cmd.md",
+            "found_in": ".agents/memory",
+            "status": "confirmed",
+            "superseded_by": null,
+            "text": "Use cargo build -p cmd --release."
+          }
+        ]
+      }
+    }
+  },
+  "automations": {
+    "save": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "result": {
+        "automation": {
+          "name": "r143_smoke_auto",
+          "project": "~/r143/home_core/workspace/beta-030-renamed",
+          "path": "~/r143/home_core/workspace/beta-030-renamed/.agents/automations/r143_smoke_auto.yaml",
+          "format": "yaml",
+          "enabled": true,
+          "updated_at": "2026-12-16T11:46:28Z",
+          "description": null,
+          "triggers": [
+            {
+              "id": "manual_0",
+              "kind": "manual",
+              "status": "manual"
+            }
+          ],
+          "hash": "sha256:828bd7236d453bd83859d66faec9af66f4efd529072ed2fffbf7d4288f5c4310",
+          "tags": [],
+          "warnings": 0,
+          "last_run": null
+        },
+        "permissions": {
+          "methods": [
+            "notes.create"
+          ],
+          "scopes": [
+            "write"
+          ]
+        },
+        "problems": []
+      }
+    },
+    "run": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "result": {
+        "run_id": "run_91bf0feddcc8",
+        "automation": "r143_smoke_auto",
+        "project": "/home/<user>/r143/home_core/workspace/beta-030-renamed",
+        "hash": "sha256:828bd7236d453bd83859d66faec9af66f4efd529072ed2fffbf7d4288f5c4310",
+        "status": "succeeded",
+        "trigger": {
+          "id": null,
+          "kind": "manual",
+          "at": "2026-12-16T11:46:28.494Z"
+        },
+        "inputs": {},
+        "outputs": null,
+        "error": null,
+        "waiting_for": null,
+        "created_at": "2026-12-16T11:46:28.494Z",
+        "started_at": "2026-12-16T11:46:28.500Z",
+        "finished_at": "2026-12-16T11:46:28.511Z",
+        "running_ms": 10,
+        "steps_done": 1,
+        "task_id": "t_4c6f4844139848e8961dfc94a1d46d7e",
+        "parent": null,
+        "rerun_of": null,
+        "dry_run": false,
+        "attempt": 0,
+        "folder": "/home/<user>/r143/home_core/workspace/beta-030-renamed/.agents/automations"
+      }
+    },
+    "runs": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "result": {
+        "runs": [
+          {
+            "run_id": "run_91bf0feddcc8",
+            "automation": "r143_smoke_auto",
+            "project": "/home/<user>/r143/home_core/workspace/beta-030-renamed",
+            "hash": "sha256:828bd7236d453bd83859d66faec9af66f4efd529072ed2fffbf7d4288f5c4310",
+            "status": "succeeded",
+            "trigger": {
+              "id": null,
+              "kind": "manual",
+              "at": "2026-12-16T11:46:28.494Z"
+            },
+            "inputs": {},
+            "outputs": null,
+            "error": null,
+            "waiting_for": null,
+            "created_at": "2026-12-16T11:46:28.494Z",
+            "started_at": "2026-12-16T11:46:28.500Z",
+            "finished_at": "2026-12-16T11:46:28.511Z",
+            "running_ms": 10,
+            "steps_done": 1,
+            "task_id": "t_4c6f4844139848e8961dfc94a1d46d7e",
+            "parent": null,
+            "rerun_of": null,
+            "dry_run": false,
+            "attempt": 0,
+            "folder": "/home/<user>/r143/home_core/workspace/beta-030-renamed/.agents/automations"
+          }
+        ],
+        "next": null
+      }
+    },
+    "run_get": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "result": {
+        "run": {
+          "run_id": "run_91bf0feddcc8",
+          "automation": "r143_smoke_auto",
+          "project": "/home/<user>/r143/home_core/workspace/beta-030-renamed",
+          "hash": "sha256:828bd7236d453bd83859d66faec9af66f4efd529072ed2fffbf7d4288f5c4310",
+          "status": "succeeded",
+          "trigger": {
+            "id": null,
+            "kind": "manual",
+            "at": "2026-12-16T11:46:28.494Z"
+          },
+          "inputs": {},
+          "outputs": null,
+          "error": null,
+          "waiting_for": null,
+          "created_at": "2026-12-16T11:46:28.494Z",
+          "started_at": "2026-12-16T11:46:28.500Z",
+          "finished_at": "2026-12-16T11:46:28.511Z",
+          "running_ms": 10,
+          "steps_done": 1,
+          "task_id": "t_4c6f4844139848e8961dfc94a1d46d7e",
+          "parent": null,
+          "rerun_of": null,
+          "dry_run": false,
+          "attempt": 0,
+          "folder": "/home/<user>/r143/home_core/workspace/beta-030-renamed/.agents/automations"
+        },
+        "trigger": {
+          "kind": "manual",
+          "by": "cep",
+          "at": "2026-12-16T11:46:28.494Z"
+        },
+        "steps": [
+          {
+            "id": "s1",
+            "place": "steps[0]",
+            "kind": "call",
+            "status": "succeeded",
+            "item": null,
+            "attempts": [
+              {
+                "started_at": "2026-12-16T11:46:28.504Z",
+                "ms": 3,
+                "error": null
+              }
+            ],
+            "input": {
+              "call": "notes.create",
+              "with": {
+                "text": "r143 automation step note",
+                "scope": "global"
+              }
+            },
+            "output": {
+              "note": {
+                "id": "n:6",
+                "scope": "global",
+                "owner": null,
+                "text": "r143 automation step note",
+                "status": "confirmed",
+                "pinned": false,
+                "valid_from": "2026-12-16T11:46:28Z",
+                "invalid_at": null,
+                "supersedes": null,
+                "sources": [],
+                "by": "user",
+                "updated_at": "2026-12-16T11:46:28Z"
+              },
+              "superseded": null,
+              "similar": []
+            },
+            "error": null,
+            "tokens": null,
+            "model": null,
+            "detail": null
+          }
+        ],
+        "next": null
+      }
+    }
+  },
+  "embeddings": {
+    "model": "all-minilm-l6-v2-embedding-gguf-Q4_K_M",
+    "put": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "result": {
+        "ref": "deploy-notes.md",
+        "event": "ev_c36a1477ae124909bd8825361c2baf47",
+        "changed": true
+      }
+    },
+    "search": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "result": {
+        "results": [
+          {
+            "session": "s_20261216_114629_dfnc",
+            "target": "ev_c36a1477ae124909bd8825361c2baf47",
+            "chunk": 0,
+            "source": "document",
+            "score": 0.6303711533546448,
+            "model": "all-minilm-l6-v2-embedding-gguf-Q4_K_M@20999104",
+            "text": "# Port Policy\nRun 143 isolated test servers always use port 8011 and never port 8000.",
+            "item": "deploy-notes.md"
+          }
+        ]
+      }
+    },
+    "status": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "result": {
+        "enabled": true,
+        "sources": {
+          "chat": {
+            "enabled": true,
+            "choice": "auto",
+            "model": "all-minilm-l6-v2-embedding-gguf-Q4_K_M@20999104"
+          },
+          "summary": {
+            "enabled": true,
+            "choice": "auto",
+            "model": "all-minilm-l6-v2-embedding-gguf-Q4_K_M@20999104"
+          },
+          "tool": {
+            "enabled": false,
+            "choice": "auto",
+            "model": null
+          },
+          "note": {
+            "enabled": true,
+            "choice": "auto",
+            "model": "all-minilm-l6-v2-embedding-gguf-Q4_K_M@20999104"
+          },
+          "fact": {
+            "enabled": true,
+            "choice": "auto",
+            "model": "all-minilm-l6-v2-embedding-gguf-Q4_K_M@20999104"
+          },
+          "agent": {
+            "enabled": true,
+            "choice": "auto",
+            "model": "all-minilm-l6-v2-embedding-gguf-Q4_K_M@20999104"
+          },
+          "document": {
+            "enabled": true,
+            "choice": "auto",
+            "model": "all-minilm-l6-v2-embedding-gguf-Q4_K_M@20999104"
+          }
+        },
+        "queue": {
+          "running": true,
+          "state": "idle",
+          "texts_embedded": 18,
+          "batches": 9,
+          "errors": 0,
+          "last_error": null,
+          "sessions_checked": 22,
+          "sessions_waiting": 3,
+          "last_batch_ms": 16
+        }
+      }
+    }
+  },
+  "speech": {
+    "kokoro": {
+      "model": "kokoro-82m-v1.0-onnx-UINT8",
+      "status": 200,
+      "bytes": 185830,
+      "is_riff": false,
+      "seconds": 3.84
+    },
+    "audio8": {
+      "model": "audio8-tts-preview-0.6b-onnx-int4",
+      "status": 200,
+      "bytes": 628289,
+      "is_riff": false,
+      "seconds": 41.61
+    }
+  },
+  "restart_persistence": {
+    "projects_count": 1,
+    "project_name": "Beta 030 Renamed",
+    "notes_texts": [
+      "v0.3.0 preference ultra concise.",
+      "My favourite colour is teal",
+      "Verify v0.3.0 is in progress",
+      "r143 automation step note"
+    ],
+    "automations_count": 1,
+    "automation_runs_count": 1
+  },
+  "installed_models": [
+    {
+      "id": "all-minilm-l6-v2-embedding-gguf-Q4_K_M",
+      "category": "embedding",
+      "format": "gguf"
+    },
+    {
+      "id": "audio8-tts-preview-0.6b-onnx-int4",
+      "category": "tts",
+      "format": "onnx"
+    },
+    {
+      "id": "bge-small-en-v1.5-gguf-Q4_K_M",
+      "category": "embedding",
+      "format": "gguf"
+    },
+    {
+      "id": "kokoro-82m-v1.0-onnx-UINT8",
+      "category": "tts",
+      "format": "onnx"
+    },
+    {
+      "id": "qwen3-0.6b-gguf-Q4_K_M",
+      "category": "chat",
+      "format": "gguf"
+    },
+    {
+      "id": "qwen3-4b-gguf-Q4_K_M",
+      "category": "chat",
+      "format": "gguf"
+    }
+  ],
+  "tools_summary": {
+    "session_id": "s_20261216_114220_xhp5",
+    "tool_calls": [],
+    "event_kinds": [
+      "message",
+      "context_edit",
+      "tool_call",
+      "tool_result",
+      "message",
+      "message",
+      "embedding",
+      "embedding",
+      "embedding",
+      "context_edit",
+      "tool_call",
+      "tool_result",
+      "message",
+      "embedding",
+      "message",
+      "context_edit",
+      "tool_call",
+      "tool_result",
+      "message",
+      "embedding",
+      "embedding",
+      "message",
+      "context_edit",
+      "tool_call",
+      "tool_result",
+      "message",
+      "embedding",
+      "embedding",
+      "message",
+      "context_edit",
+      "tool_call",
+      "tool_result",
+      "message",
+      "embedding",
+      "embedding",
+      "message",
+      "context_edit",
+      "tool_call",
+      "tool_result",
+      "message",
+      "embedding",
+      "embedding"
+    ]
+  }
+}

@@ -1,0 +1,4 @@
+cluaiz-0.3.0-linux-x64.tar.gz: OK
+cluaiz-0.3.0-linux-x64-llama-cuda13.tar.gz: OK
+cluaiz-0.3.0-linux-x64-onnx-cuda13.tar.gz: OK
+cluaiz-0.3.0-linux-x64-cudart13.tar.gz: OK
