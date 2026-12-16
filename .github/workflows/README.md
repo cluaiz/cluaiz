@@ -51,6 +51,7 @@ The release page text comes from `.github/release-body.md`: the version's change
 | Each GPU driver builds in its own job; the release job collects what built | a failing driver must not block the core release | one job for everything |
 | `rust-tests.yml` runs only the crates that build without native backends | minutes instead of a llama.cpp build per push; still catches most logic changes | every crate on every push |
 | CEP tests run with one test thread | the event bus is shared by the process, so parallel tests could see each other's events (the flaky events test) | a bus per test |
+| Windows CUDA drivers keep the pinned toolkit action (12.4, 13.4) and add the NVML headers of the same toolkit release in their own step | llama.cpp b13004 includes `nvml.h` in `ggml-cuda` (upstream 2cbfc3cf); the 0.3.0 release run 49710092865 failed in Build for both Windows CUDA jobs while Linux (full CUDA images) and Vulkan built. `install.ps1` checks packs against 12.4 and 13.4 | move the action pin to the submodule commit, which replaces 13.4 with 13.5 and needs installer changes |
 | Release page from `.github/release-body.md` (full commit list in `.github/release-notes.md`), Release Drafter removed | Release Drafter builds its changelog from pull requests, which this repository does not use | Release Drafter |
 
 ## 5. What runs where (2026-11-21)

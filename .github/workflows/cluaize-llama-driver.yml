@@ -40,9 +40,9 @@ jobs:
         include:
           # No CMAKE_CUDA_ARCHITECTURES: llama.cpp's default set covers every GPU generation the toolkit supports.
           # install.ps1 chooses a pack from these toolkit versions: change both together
-          - { backend: cuda12, cuda: "12.4", target: ggml-cuda,   defines: "-DGGML_CUDA=ON -DGGML_CUDA_NCCL=OFF -DGGML_CUDA_CCCL_VERSION=v3.4.3" }
-          - { backend: cuda13, cuda: "13.4", target: ggml-cuda,   defines: "-DGGML_CUDA=ON -DGGML_CUDA_NCCL=OFF -DGGML_CUDA_CCCL_VERSION=v3.4.3" }
-          - { backend: vulkan, cuda: "",     target: ggml-vulkan, defines: "-DGGML_VULKAN=ON" }
+          - { backend: cuda12, cuda: "12.4", nvml: "12.4.127", target: ggml-cuda,   defines: "-DGGML_CUDA=ON -DGGML_CUDA_NCCL=OFF -DGGML_CUDA_CCCL_VERSION=v3.4.3" }
+          - { backend: cuda13, cuda: "13.4", nvml: "13.4.61",  target: ggml-cuda,   defines: "-DGGML_CUDA=ON -DGGML_CUDA_NCCL=OFF -DGGML_CUDA_CCCL_VERSION=v3.4.3" }
+          - { backend: vulkan, cuda: "",     nvml: "",          target: ggml-vulkan, defines: "-DGGML_VULKAN=ON" }
     env:
       VULKAN_VERSION: 1.4.357.0
     steps:
@@ -58,6 +58,20 @@ jobs:
         with:
           cuda_version: ${{ matrix.cuda }}
           cuda_arch: x64
+
+      # llama.cpp b13004 includes nvml.h in ggml-cuda (upstream 2cbfc3cf); the pinned action predates
+      # that, so the NVML headers of the same toolkit release (redistrib_12.4.1 / 13.4.1) are added here
+      - name: Install NVML headers
+        if: matrix.cuda != ''
+        shell: pwsh
+        run: |
+          $zip = "cuda_nvml_dev-windows-x86_64-${{ matrix.nvml }}-archive"
+          curl.exe -fsSL -o "$env:RUNNER_TEMP\$zip.zip" "https://developer.download.nvidia.com/compute/cuda/redist/cuda_nvml_dev/windows-x86_64/$zip.zip"
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          7z x "$env:RUNNER_TEMP\$zip.zip" -o"$env:RUNNER_TEMP" -y | Out-Null
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          Copy-Item "$env:RUNNER_TEMP\$zip\*" "$env:CUDA_PATH" -Recurse -Force
+          if (-not (Test-Path "$env:CUDA_PATH\include\nvml.h")) { Write-Error "nvml.h not found under $env:CUDA_PATH"; exit 1 }
 
       - name: Install Vulkan SDK
         if: matrix.backend == 'vulkan'
