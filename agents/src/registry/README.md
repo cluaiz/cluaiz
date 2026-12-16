@@ -48,7 +48,7 @@ flowchart LR
   Methods: `is_wasm_plugin`, `permissions_off`, `requires_approval(mode)`,
   `read_only_trusted(mode, annotations)`, `effective_capabilities`.
 - **Export Type:** Public Rust API of `cluaiz-agents`.
-- **Dependencies:** `serde`, `serde_json`, `serde_yaml` (legacy migration), `cluaiz_core`
+- **Dependencies:** `serde`, `serde_json`, `serde_yaml` (the front matter of `SKILL.md` files in `sync.rs`), `cluaiz_core`
   (home folder), `crate::permissions`.
 
 ## Files

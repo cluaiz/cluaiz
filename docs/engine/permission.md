@@ -57,7 +57,7 @@ server, or when anything on the machine should not use the Engine freely.
 cluaiz token create --name ci-bot   # makes an API key named ci-bot and turns the guard on (api_auth.required = true)
 cluaiz token list          # shows the keys by name and hint (at most auth.max_api_keys, default 5)
 cluaiz token show --all    # prints plain keys in full; a hashed key only by its hint
-cluaiz token remove <key>  # removing the last key turns the guard off again
+cluaiz token remove <key>  # removing the last key leaves api_auth.required as it was
 ```
 
 A server that is already running keeps the setting it started with: restart `cluaiz serve` after

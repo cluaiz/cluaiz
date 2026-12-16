@@ -255,7 +255,7 @@ console.log(reply.result);
 
 ## Limits, state and related operations
 
-Owner/admin required. Unknown/expired requests return approval_not_found and already-decided requests return approval_decided. To revoke earlier remembered permission, use memory.revoke_grants rather than rejecting an unrelated pending id.
+Owner/admin required. Unknown/expired requests return approval_not_found and already-decided requests return approval_decided. To revoke earlier remembered permission, use sessions.revoke_grants rather than rejecting an unrelated pending id.
 
 - [`approvals.list`](approvals.list.md): use its separate documented contract.
 - [`approvals.approve`](approvals.approve.md): use its separate documented contract.
