@@ -1,6 +1,6 @@
 ## Cluaiz Engine 0.3.0 (beta)
 
-The first beta after the 0.2.0 alpha: **237 commits** from [`8d9fc6bf`](https://github.com/cluaiz/cluaiz/commit/8d9fc6bf) (2026-12-01) to [`25084b9a`](https://github.com/cluaiz/cluaiz/commit/25084b9a) (2026-12-15). Every commit is listed below; click a hash to open it on GitHub.
+The first beta after the 0.2.0 alpha: **240 commits** from [`8d9fc6bf`](https://github.com/cluaiz/cluaiz/commit/8d9fc6bf) (2026-12-01) to [`42e8a4de`](https://github.com/cluaiz/cluaiz/commit/42e8a4de) (2026-12-16). Every commit is listed below; click a hash to open it on GitHub.
 
 [Changelog](https://github.com/cluaiz/cluaiz/blob/main/CHANGELOG.md) · [Compare v0.2.0...v0.3.0](https://github.com/cluaiz/cluaiz/compare/v0.2.0...v0.3.0)
 
@@ -11,9 +11,9 @@ The first beta after the 0.2.0 alpha: **237 commits** from [`8d9fc6bf`](https://
 | New features | 62 |
 | Fixes | 55 |
 | Refactors, build, CI and cleanup | 40 |
-| Docs | 31 |
+| Docs | 34 |
 | Tests | 49 |
-| **Total** | **237** |
+| **Total** | **240** |
 
 ### Areas
 
@@ -30,7 +30,7 @@ The first beta after the 0.2.0 alpha: **237 commits** from [`8d9fc6bf`](https://
 | [Speech, vision, documents and cloud providers](#speech-vision-documents-and-cloud-providers) | 1 | 2 | 2 |
 | [CLI, logs and installer](#cli-logs-and-installer) | 4 | 7 | 10 |
 | [Build, CI and cleanup](#build-ci-and-cleanup) | 0 | 1 | 3 |
-| [Docs](#docs) | | | 31 |
+| [Docs](#docs) | | | 34 |
 | [Tests](#tests) | | | 49 |
 
 ### Memory, sessions and storage
@@ -317,6 +317,11 @@ The first beta after the 0.2.0 alpha: **237 commits** from [`8d9fc6bf`](https://
 - Record run 139 recovery, replay and CUDA results · [`b2721303`](https://github.com/cluaiz/cluaiz/commit/b2721303) · 2026-12-14
 - Note the later fix of the run 73 load_tool media step gap · [`98b0716f`](https://github.com/cluaiz/cluaiz/commit/98b0716f) · 2026-12-15
 
+**general** (2)
+
+- Drop outdated draft, pre-release and experimental labels; automation, MTP and the model tables describe what the Engine does · [`8d9fc6bf`](https://github.com/cluaiz/cluaiz/commit/8d9fc6bf) · 2026-12-01
+- Features page lists the 0.3.0 features; last key, sessions names and registry notes match the code · [`f31a74c9`](https://github.com/cluaiz/cluaiz/commit/f31a74c9) · 2026-12-16
+
 **speech** (2)
 
 - GGUF speech and Audio8 headings without the experimental label · [`ec6f4708`](https://github.com/cluaiz/cluaiz/commit/ec6f4708) · 2026-12-01
@@ -337,9 +342,10 @@ The first beta after the 0.2.0 alpha: **237 commits** from [`8d9fc6bf`](https://
 - Record the Granite tool-step check of 2026-12-11 · [`2d420d72`](https://github.com/cluaiz/cluaiz/commit/2d420d72) · 2026-12-11
 - Update links after the preflight split · [`965b3e9d`](https://github.com/cluaiz/cluaiz/commit/965b3e9d) · 2026-12-12
 
-**general** (1)
+**readme** (2)
 
-- Drop outdated draft, pre-release and experimental labels; automation, MTP and the model tables describe what the Engine does · [`8d9fc6bf`](https://github.com/cluaiz/cluaiz/commit/8d9fc6bf) · 2026-12-01
+- Correct workflow triggers and session token command · [`c66a76c9`](https://github.com/cluaiz/cluaiz/commit/c66a76c9) · 2026-12-14
+- Storage, teams and Audio8 in the feature table · [`42e8a4de`](https://github.com/cluaiz/cluaiz/commit/42e8a4de) · 2026-12-16
 
 **contributing** (1)
 
@@ -369,13 +375,13 @@ The first beta after the 0.2.0 alpha: **237 commits** from [`8d9fc6bf`](https://
 
 - Record the first live prompt-cache hit (Gemini 2.5 Flash, 2,032 cached tokens) · [`b2208f7f`](https://github.com/cluaiz/cluaiz/commit/b2208f7f) · 2026-12-10
 
-**readme** (1)
-
-- Correct workflow triggers and session token command · [`c66a76c9`](https://github.com/cluaiz/cluaiz/commit/c66a76c9) · 2026-12-14
-
 **runs** (1)
 
 - Point commit references at the cleaned-up commit ids · [`61929a2b`](https://github.com/cluaiz/cluaiz/commit/61929a2b) · 2026-12-15
+
+**release** (1)
+
+- Release notes and CHANGELOG for 0.3.0 cover every commit up to the version change · [`a274c03d`](https://github.com/cluaiz/cluaiz/commit/a274c03d) · 2026-12-15
 
 ### Tests
 

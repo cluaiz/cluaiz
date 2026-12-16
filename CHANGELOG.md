@@ -2,11 +2,11 @@
 
 Every Cluaiz Engine release, newest first. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.3.0] - 2026-12-15
+## [0.3.0] - 2026-12-16
 
-First beta, 237 commits. [Release page](https://github.com/cluaiz/cluaiz/releases/tag/v0.3.0) · [Release notes](https://github.com/cluaiz/cluaiz/blob/v0.3.0/.github/release-notes.md) · [All commits](https://github.com/cluaiz/cluaiz/compare/v0.2.0...v0.3.0)
+First beta, 240 commits. [Release page](https://github.com/cluaiz/cluaiz/releases/tag/v0.3.0) · [Release notes](https://github.com/cluaiz/cluaiz/blob/v0.3.0/.github/release-notes.md) · [All commits](https://github.com/cluaiz/cluaiz/compare/v0.2.0...v0.3.0)
 
-Commits: [`8d9fc6bf`](https://github.com/cluaiz/cluaiz/commit/8d9fc6bf) (2026-12-01) to [`25084b9a`](https://github.com/cluaiz/cluaiz/commit/25084b9a) (2026-12-15)
+Commits: [`8d9fc6bf`](https://github.com/cluaiz/cluaiz/commit/8d9fc6bf) (2026-12-01) to [`42e8a4de`](https://github.com/cluaiz/cluaiz/commit/42e8a4de) (2026-12-16)
 
 ### New
 - **Database stores:** sessions, notes, agents, projects, prompts and automations can live in SQLite, Postgres, MySQL, MongoDB or a plugin store; files on disk stay the default.
