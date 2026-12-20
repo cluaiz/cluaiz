@@ -1,0 +1,23 @@
+PRETTY_NAME="Ubuntu 24.04.5 LTS"
+CPU(s):                                  8
+Model name:                              AMD EPYC 7B12
+               total        used        free      shared  buff/cache   available
+Mem:            31Gi       1.1Gi        23Gi        15Mi       7.6Gi        30Gi
+Swap:             0B          0B          0B
+rustc 1.100.1 (20ddd0171 2026-11-25)
+d3f75279812120a9e50f7a8dcdfcaa2784dd4993f4720702c401f0daf3f0d7f5  plugin/target/wasm32-unknown-unknown/release/cluaiz_plugin_web_search.wasm
+d76c6ec4f8fbb6d920d14139b12f838f2baf369df915d0b38be27253ad6d06cf  plugin/target/wasm32-unknown-unknown/release/cluaiz_plugin_http_request.wasm
+c4351f3802ffa5254d8c69f20a52e2fcf56925c6016fcf4203db25a07d811379  browser150/package/bin/agent-browser-linux-x64
+a8b58fe0879807d121e7e969032a896f890492a4a2ca125918cee67bff6665f9  browser150/chrome-headless-shell-linux64/chrome-headless-shell
+bcb41e06ed173a73cf3dd43e65b13ef8021156d2162c82d2b4f1f4983eebb8e2  engine145/agents/src/plugins/net.rs
+dd0c8bd5d0c238b7b80da81545160be3f36b5b622db25f3d30cde4baa823cdaf  engine145/agents/src/plugins/http.rs
+73486579f06bca945db1a111a41bc7f4bd8976e452ef3a12d6a29cc42e1b12e5  engine145/agents/src/plugins/connection.rs
+bfdf74f30eb8004116ae54e7aa11de6994e937c6f29c4ede5ed18b37add0f7dc  engine145/api/src/cep/methods/tools/catalog.rs
+54e328c49095fe2aed3ab76961e54558b78b5bad1a90c18f66741f0caacbb6c8  engine145/api/src/cep/methods/tools/lifecycle.rs
+d63f08947d906b9f2c810900895a07723830a0d8e40a151b4241fba57c2d6c1f  engine145/api/src/handlers/chat/api_turn.rs
+5c4777bdfff0d6660c745e0cfebc58b90258e5acdd5dccb07392535f726a722e  engine145/automation/core/src/run/mod.rs
+cdc252c2a81e416de438fe9dfdf81ef8df62210cbc2b37def49c022a75c072fc  engine145/automation/core/src/run/step.rs
+77a0d28fc3281a7ab13130182fb68577876651ff664a74d98fa29bcd09787401  engine145/automation/core/src/run/kinds.rs
+2a8fe6befd97af808c04d6fd4d7d5e268e97e8b5191bdab75da46aeb41e70511  engine145/automation/core/src/run/agent.rs
+05166dcb3b80278e8ca95e628f547ab032e46267532095abfaf4bcee0efe4627  engine145/automation/core/src/run/reaching.rs
+f6f851777709861056efcdad3af01da38b31223a3ba26e61a4f8bf3a2195813a  router150/models/chat/qwen3-4b-gguf-Q4_K_M/Qwen3-4B-Q4_K_M.gguf

@@ -1,0 +1,110 @@
+   Compiling cluaiz-automation v0.3.0 (/home/<user>/web04/engine145/automation/core)
+    Finished `test` profile [unoptimized] target(s) in 4.88s
+     Running unittests src/lib.rs (target/debug/build/cluaiz-automation/41bd0d612b5c74b4/out/cluaiz_automation-41bd0d612b5c74b4)
+
+running 75 tests
+test ease::draft::tests::samples_follow_the_trigger_and_inputs ... ok
+test ease::draft::tests::hollow_answers_are_seen ... ok
+test ease::draft::tests::the_guide_names_every_kind_and_the_nodes ... ok
+test ease::draft::tests::answers_are_read_with_or_without_fences ... ok
+test expr::tests::changed_and_previous_read_the_last_succeeded_run ... ok
+test ease::draft::tests::changes_are_json_pointers_with_reasons ... ok
+test expr::tests::decisions_need_booleans_and_errors_name_the_place ... ok
+test expr::tests::comparisons ... ok
+test expr::tests::encoding ... ok
+test expr::tests::the_example_at_the_top ... ok
+test expr::tests::objects_and_types ... ok
+test expr::tests::shapes_are_checked_before_a_run ... ok
+test expr::tests::lists ... ok
+test expr::tests::numbers ... ok
+test expr::values::tests::equality_and_order ... ok
+test expr::tests::values_and_logic ... ok
+test expr::values::tests::numbers_and_types ... ok
+test expr::tests::time ... ok
+test ease::draft::tests::the_example_is_a_valid_automation ... ok
+test format::check::tests::expressions_and_references ... ok
+test format::check::tests::kinds ... ok
+test format::check::tests::a_good_automation_has_no_problems ... ok
+test format::check::tests::triggers ... ok
+test format::check::tests::switch_forms ... ok
+test format::check::tests::unknown_and_missing_fields ... ok
+test format::check::tests::values ... ok
+test format::parse::tests::file_names ... ok
+test journal::tests::a_step_that_has_not_finished_keeps_its_id_and_kind ... ok
+test format::parse::tests::yaml_is_read_as_1_2 ... ok
+test journal::tests::project_keys_are_stable ... ok
+test permissions::tests::covers_and_merge ... ok
+test permissions::tests::missing_lists_only_what_is_not_granted ... ok
+test permissions::tests::patterns ... ok
+test format::parse::tests::errors_have_a_place ... ok
+test refs::tests::lookups_give_null_when_missing ... ok
+test refs::tests::paths ... ok
+test run::kinds::tests::json_answers ... ok
+test refs::tests::templates ... ok
+test run::step::http_tests::http_read_reuses_the_flow_clock_and_ceiling ... ok
+test run::step::http_tests::http_write_is_never_a_retry_candidate ... ok
+test run::kinds::tests::tool_answers ... ok
+test schema::tests::checks_the_common_keywords ... ok
+test journal::tests::state_files_validate_keys_and_report_io_errors ... ok
+test trigger::cron::tests::daylight_saving ... ok
+test trigger::cron::tests::fields_and_names ... ok
+test trigger::files::tests::a_file_settles_into_one_event ... ok
+test trigger::files::tests::names_depth_and_ignored_files ... ok
+test trigger::cron::tests::mistakes ... ok
+test trigger::tests::ids_kinds_and_switches ... ok
+test trigger::poll::tests::new_items_by_key ... ok
+test trigger::poll::tests::changed_first_run_and_expressions ... ok
+test trigger::tests::a_filter_that_cannot_be_worked_out_is_an_error ... ok
+test store::tests::one_format_per_name_in_the_project ... ok
+test store::tests::permissions_are_written_into_the_text ... ok
+test trigger::timing::tests::the_trigger_timezone_wins ... ok
+test trigger::timing::tests::every_counts_from_the_planned_time ... ok
+test trigger::webhook::tests::bodies_and_data ... ok
+test trigger::timing::tests::catch_up_skip_once_all ... ok
+test trigger::webhook::tests::hmac_matches_rfc_4231 ... ok
+test units::tests::durations ... ok
+test trigger::webhook::tests::proofs ... ok
+test units::tests::sizes ... ok
+test expr::tests::text ... ok
+test validate::tests::normalized_and_hash ... ok
+test validate::tests::ids_and_references ... ok
+test validate::tests::nodes_against_what_is_installed ... ok
+test validate::tests::branches_and_loops_scope_their_steps ... ok
+test validate::tests::on_error_reads_error_and_output_reads_result ... ok
+test validate::uses::tests::tool_names ... ok
+test validate::tests::secrets ... ok
+test validate::tests::permissions_needed_and_missing ... ok
+test validate::tests::needs_and_cycles ... ok
+test trigger::tests::kept_state_counts_and_errors ... ok
+test format::json_schema::tests::schema_has_every_kind_and_trigger ... ok
+test trigger::tests::two_events_with_one_dedupe_value_give_one_run ... ok
+
+test result: ok. 75 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/runner.rs (target/debug/build/cluaiz-automation/0c84364b5e2cc0a5/out/runner-0c84364b5e2cc0a5)
+
+running 22 tests
+test ask_asks_again_until_the_answer_fits_the_schema ... ok
+test dry_runs_and_mocks_do_not_change_anything ... ok
+test changed_compares_with_the_last_succeeded_run ... ok
+test branches_choose_and_scope_their_steps ... ok
+test each_without_stopping_lists_failed_items ... ok
+test failed_parent_never_repeats_a_completed_http_write ... ok
+test idempotency_key_runs_a_thing_once ... ok
+test needs_change_the_order ... ok
+test inputs_are_checked_and_defaults_filled ... ok
+test each_runs_per_item_and_collects_outputs ... ok
+test one_step ... ok
+test parts_not_built_yet_say_so ... ok
+test parent_never_launches_the_same_child_after_a_lost_result ... ok
+test read_a_file_ask_a_model_write_a_note ... ok
+test on_error_continue_handlers_and_the_automations_on_error ... ok
+test permissions_are_checked_at_every_step ... ok
+test retries_then_succeeds ... ok
+test return_and_fail_end_the_run ... ok
+test a_run_stopped_mid_way_goes_on_without_repeating_finished_steps ... ok
+test fifty_steps ... ok
+test large_results_become_files_and_paths_read_into_them ... ok
+test step_timeouts_and_cancel ... ok
+
+test result: ok. 22 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.47s

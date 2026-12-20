@@ -1,0 +1,137 @@
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "result": {
+    "blocked": 0,
+    "continuation": {
+      "depth": 1,
+      "pending": [
+        {
+          "depth": 1,
+          "parent": "https://www.iana.org/",
+          "url": "https://www.iana.org/domains"
+        },
+        {
+          "depth": 1,
+          "parent": "https://www.iana.org/",
+          "url": "https://www.iana.org/domains/root"
+        },
+        {
+          "depth": 1,
+          "parent": "https://www.iana.org/",
+          "url": "https://www.iana.org/domains/root/db"
+        },
+        {
+          "depth": 1,
+          "parent": "https://www.iana.org/",
+          "url": "https://www.iana.org/domains/int"
+        },
+        {
+          "depth": 1,
+          "parent": "https://www.iana.org/",
+          "url": "https://www.iana.org/domains/arpa"
+        },
+        {
+          "depth": 1,
+          "parent": "https://www.iana.org/",
+          "url": "https://www.iana.org/domains/idn-tables"
+        },
+        {
+          "depth": 1,
+          "parent": "https://www.iana.org/",
+          "url": "https://www.iana.org/numbers"
+        },
+        {
+          "depth": 1,
+          "parent": "https://www.iana.org/",
+          "url": "https://www.iana.org/help/abuse"
+        },
+        {
+          "depth": 1,
+          "parent": "https://www.iana.org/",
+          "url": "https://www.iana.org/protocols"
+        },
+        {
+          "depth": 1,
+          "parent": "https://www.iana.org/",
+          "url": "https://www.iana.org/protocols/apply"
+        },
+        {
+          "depth": 1,
+          "parent": "https://www.iana.org/",
+          "url": "https://www.iana.org/time-zones"
+        },
+        {
+          "depth": 1,
+          "parent": "https://www.iana.org/",
+          "url": "https://www.iana.org/numbers/registries"
+        },
+        {
+          "depth": 1,
+          "parent": "https://www.iana.org/",
+          "url": "https://www.iana.org/numbers/allocations/"
+        },
+        {
+          "depth": 1,
+          "parent": "https://www.iana.org/",
+          "url": "https://www.iana.org/news"
+        },
+        {
+          "depth": 1,
+          "parent": "https://www.iana.org/",
+          "url": "https://www.iana.org/performance"
+        },
+        {
+          "depth": 1,
+          "parent": "https://www.iana.org/",
+          "url": "https://www.iana.org/about/organization"
+        },
+        {
+          "depth": 1,
+          "parent": "https://www.iana.org/",
+          "url": "https://www.iana.org/archive"
+        },
+        {
+          "depth": 1,
+          "parent": "https://www.iana.org/",
+          "url": "https://www.iana.org/contact"
+        }
+      ],
+      "scope": null,
+      "seed": "https://www.iana.org/",
+      "visited": [
+        "https://www.iana.org/",
+        "https://www.iana.org/about"
+      ]
+    },
+    "failed": 0,
+    "pages": [
+      {
+        "content": "Internet Assigned Numbers Authority The global coordination of the DNS Root, IP addressing, and other Internet protocol resources is performed as the Internet Assigned Numbers Authority (IANA) functions. Learn more. Domain Names Management of the DNS Root Zone (assignments of ccTLDs and gTLDs) along with other functions such as the .int and .arpa zones. Root Zone Management Database of Top Level Domains .int Registry .arpa Registry IDN Practices Repository Number Resources Coordination of the global IP and AS number spaces, such as allocations made to Regional Internet Registries. IP Addresses & AS Numbers Network abuse information Protocol Assignments The central repository for protocol name and number registries used in many Internet protocols. Protocol Registries Apply for an assignment Time Zone Database",
+        "content_truncated": false,
+        "depth": 0,
+        "links_truncated": false,
+        "parent": null,
+        "source_truncated": false,
+        "status": "success",
+        "title": "Internet Assigned Numbers Authority",
+        "url": "https://www.iana.org/"
+      },
+      {
+        "content": "Domains Protocols Numbers About About IANA For the Internet to work as a single seamless network, technical identifiers must mean the same thing everywhere: network identifiers like domain names and IP addresses must be assigned to a single party and have the same meaning globally, and communication protocols must use codes that have the same interpretation by every software implementation. The Internet Assigned Numbers Authority (IANA) maintains the authoritative public registries that record these allocations and definitions, providing a common global point of reference. Although the Internet is decentralized by design, a limited set of its technical elements require this globally coordinated administration. The IANA role is a public service. The registries we maintain are openly published, our services are provided without charge, and we act as a neutral steward implementing policies developed by the communities we serve. Much of our work involves processing requests for identifiers",
+        "content_truncated": true,
+        "depth": 1,
+        "links_truncated": false,
+        "parent": "https://www.iana.org/",
+        "source_truncated": false,
+        "status": "success",
+        "title": "About us",
+        "url": "https://www.iana.org/about"
+      }
+    ],
+    "pending": 18,
+    "sitemap_requests": 0,
+    "sitemap_truncated": false,
+    "status": "partial"
+  }
+}

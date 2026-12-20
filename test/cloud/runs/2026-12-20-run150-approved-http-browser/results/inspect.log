@@ -1,0 +1,14 @@
+open {'id': 1, 'jsonrpc': '2.0', 'result': {'content': [{'text': 'Fixture', 'type': 'text'}], 'isError': False, 'structuredContent': {'exitCode': 0, 'response': {'_boundary': {'nonce': 'dcc7
+get_url {'id': 2, 'jsonrpc': '2.0', 'result': {'content': [{'text': 'http://localhost:8011/', 'type': 'text'}], 'isError': False, 'structuredContent': {'exitCode': 0, 'response': {'_boundary':
+get_text {'id': 3, 'jsonrpc': '2.0', 'result': {'content': [{'text': 'NextPrice 42\n        setTimeout(()=>document.querySelector(\'#product\').innerHTML=\'<p class="price">Price 42</p>\',150)',
+snapshot {'id': 4, 'jsonrpc': '2.0', 'result': {'content': [{'text': '- button "Next" [ref=e1]', 'type': 'text'}], 'isError': False, 'structuredContent': {'exitCode': 0, 'response': {'_boundary'
+['/']
+wait_for_selector {'id': 5, 'jsonrpc': '2.0', 'result': {'content': [{'text': 'Wait timed out after 25000ms', 'type': 'text'}], 'isError': True, 'structuredContent': {'exitCode': 1, 'response': {'_bounda
+Traceback (most recent call last):
+  File "/runtime/browser150.py", line 49, in <module>
+close {'id': 6, 'jsonrpc': '2.0', 'result': {'content': [{'text': '{\n  "_boundary": {\n    "nonce": "<nonce>",\n    "origin": "unknown"\n  },\n  "data": {\n    "clos
+    call("wait_for_selector",selector="#product .price")
+  File "/runtime/browser150.py", line 40, in call
+    assert "error" not in reply and not reply["result"].get("isError")
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError

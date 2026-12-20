@@ -1,0 +1,16 @@
+open {'id': 1, 'jsonrpc': '2.0', 'result': {'content': [{'text': 'Fixture', 'type': 'text'}], 'isError': False, 'structuredContent': {'exitCode': 0, 'response': {'_boundary': {'nonce': 'e16a
+get_title {'id': 2, 'jsonrpc': '2.0', 'result': {'content': [{'text': 'Fixture', 'type': 'text'}], 'isError': False, 'structuredContent': {'exitCode': 0, 'response': {'_boundary': {'nonce': '1579
+wait_for_selector {'id': 3, 'jsonrpc': '2.0', 'result': {'content': [{'text': '{\n  "_boundary": {\n    "nonce": "<nonce>",\n    "origin": "unknown"\n  },\n  "data": {\n    "life
+get_text {'id': 4, 'jsonrpc': '2.0', 'result': {'content': [{'text': 'Price 42', 'type': 'text'}], 'isError': False, 'structuredContent': {'exitCode': 0, 'response': {'_boundary': {'nonce': '98a
+scroll {'id': 5, 'jsonrpc': '2.0', 'result': {'content': [{'text': '{\n  "_boundary": {\n    "nonce": "<nonce>",\n    "origin": "unknown"\n  },\n  "data": {\n    "life
+snapshot {'id': 6, 'jsonrpc': '2.0', 'result': {'content': [{'text': '- button "Next" [ref=e1]', 'type': 'text'}], 'isError': False, 'structuredContent': {'exitCode': 0, 'response': {'_boundary'
+click {'id': 7, 'jsonrpc': '2.0', 'result': {'content': [{'text': '{\n  "_boundary": {\n    "nonce": "<nonce>",\n    "origin": "unknown"\n  },\n  "data": {\n    "clic
+wait_for_text {'id': 8, 'jsonrpc': '2.0', 'result': {'content': [{'text': 'Wait timed out after 25000ms', 'type': 'text'}], 'isError': True, 'structuredContent': {'exitCode': 1, 'response': {'_bounda
+close {'id': 9, 'jsonrpc': '2.0', 'result': {'content': [{'text': '{\n  "_boundary": {\n    "nonce": "<nonce>",\n    "origin": "unknown"\n  },\n  "data": {\n    "clos
+Traceback (most recent call last):
+  File "/runtime/browser150.py", line 50, in <module>
+    call("wait_for_text",text="Refund window")
+  File "/runtime/browser150.py", line 40, in call
+    assert "error" not in reply and not reply["result"].get("isError")
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError

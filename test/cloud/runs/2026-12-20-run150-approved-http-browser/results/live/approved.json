@@ -1,0 +1,9 @@
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "result": {
+    "code": "blocked",
+    "message": "HTTP request failed",
+    "status": "error"
+  }
+}

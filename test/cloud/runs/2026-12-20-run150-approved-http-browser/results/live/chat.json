@@ -1,0 +1,4 @@
+{
+  "http_error": 500,
+  "detail": "{\"error\":{\"message\":\"Model could not be loaded: llama.cpp could not load the model (CpuOnly, 0 GPU layers, n_cpu_moe 0, 4096 tokens: Model Load Failure: llama_model_load_from_file_impl: no backends are loaded. hint: use ggml_backend_load() or ggml_backend_load_all() to load a backend before calling this function); this is not a lack of memory, so no smaller placement was tried\",\"type\":\"engine_load_error\",\"code\":null}}"
+}

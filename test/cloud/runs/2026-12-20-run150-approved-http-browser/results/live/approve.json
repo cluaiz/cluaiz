@@ -1,0 +1,16 @@
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "result": {
+    "approval": {
+      "id": "<approval>",
+      "principal": "owner",
+      "method": "tools.call",
+      "target": "DELETE https://localhost:8011/items via connection:web-f070ca2e-c2f5-4f63-aa5a-ac4e734a747b-6e0779:orders id=7 (0 bytes, request 389d2c6c31b733a5) via /home/<user>/web04/router150/tools/plugins/http-request",
+      "created_at": "2026-12-20T16:01:47Z",
+      "expires_at": "2026-12-20T16:06:47Z",
+      "status": "approved"
+    },
+    "grant": null
+  }
+}

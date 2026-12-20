@@ -1,0 +1,28 @@
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "result": {
+    "schema": {},
+    "values": {
+      "enabled": true,
+      "security_mode": "inherit",
+      "execution_mode": "auto",
+      "trust_annotations": false
+    },
+    "user_settings": [],
+    "permissions": [
+      {
+        "kind": "network",
+        "title": "Internet",
+        "info": "Read the public HTTPS endpoint the user selects",
+        "sensitive": false,
+        "default": true,
+        "on": true,
+        "chosen": false,
+        "options": {
+          "access": "full"
+        }
+      }
+    ]
+  }
+}

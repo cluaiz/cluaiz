@@ -1,0 +1,282 @@
+[
+  {
+    "name": "open",
+    "args": {
+      "url": "http://localhost:8011/"
+    },
+    "reply": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": "Fixture",
+            "type": "text"
+          }
+        ],
+        "isError": false,
+        "structuredContent": {
+          "exitCode": 0,
+          "response": {
+            "_boundary": {
+              "nonce": "<nonce>",
+              "origin": "http://localhost:8011/"
+            },
+            "data": {
+              "lifecycle": {
+                "effectiveLaunch": {
+                  "browserLaunched": true,
+                  "engine": "chrome",
+                  "launchHash": 8545142870541893855
+                },
+                "launched": false,
+                "relaunchedBrowser": false,
+                "restartedBackground": false,
+                "restoreStatus": "not_configured",
+                "reused": true,
+                "saveStatus": "not_attempted"
+              },
+              "targetId": "858E44C7BAB706237F16EE022697CC67",
+              "title": "Fixture",
+              "url": "http://localhost:8011/"
+            },
+            "error": null,
+            "success": true
+          },
+          "stderr": "",
+          "stdout": "{\"_boundary\":{\"nonce\":\"dcc76ccff3396e6826836cdbbad7a2e6\",\"origin\":\"http://localhost:8011/\"},\"data\":{\"lifecycle\":{\"effectiveLaunch\":{\"browserLaunched\":true,\"engine\":\"chrome\",\"launchHash\":8545142870541893855},\"launched\":false,\"relaunchedBrowser\":false,\"restartedBackground\":false,\"restoreStatus\":\"not_configured\",\"reused\":true,\"saveStatus\":\"not_attempted\"},\"targetId\":\"858E44C7BAB706237F16EE022697CC67\",\"title\":\"Fixture\",\"url\":\"http://localhost:8011/\"},\"error\":null,\"success\":true}\n"
+        }
+      }
+    }
+  },
+  {
+    "name": "get_url",
+    "args": {},
+    "reply": {
+      "id": 2,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": "http://localhost:8011/",
+            "type": "text"
+          }
+        ],
+        "isError": false,
+        "structuredContent": {
+          "exitCode": 0,
+          "response": {
+            "_boundary": {
+              "nonce": "<nonce>",
+              "origin": "http://localhost:8011/"
+            },
+            "data": {
+              "lifecycle": {
+                "effectiveLaunch": {
+                  "browserLaunched": true,
+                  "engine": "chrome",
+                  "launchHash": 8545142870541893855
+                },
+                "launched": false,
+                "relaunchedBrowser": false,
+                "restartedBackground": false,
+                "restoreStatus": "not_configured",
+                "reused": true,
+                "saveStatus": "not_attempted"
+              },
+              "url": "http://localhost:8011/"
+            },
+            "error": null,
+            "success": true
+          },
+          "stderr": "",
+          "stdout": "{\"_boundary\":{\"nonce\":\"11d48ad3631a2e6e2b6d8035e77bbf34\",\"origin\":\"http://localhost:8011/\"},\"data\":{\"lifecycle\":{\"effectiveLaunch\":{\"browserLaunched\":true,\"engine\":\"chrome\",\"launchHash\":8545142870541893855},\"launched\":false,\"relaunchedBrowser\":false,\"restartedBackground\":false,\"restoreStatus\":\"not_configured\",\"reused\":true,\"saveStatus\":\"not_attempted\"},\"url\":\"http://localhost:8011/\"},\"error\":null,\"success\":true}\n"
+        }
+      }
+    }
+  },
+  {
+    "name": "get_text",
+    "args": {
+      "selector": "body"
+    },
+    "reply": {
+      "id": 3,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": "NextPrice 42\n        setTimeout(()=>document.querySelector('#product').innerHTML='<p class=\"price\">Price 42</p>',150)",
+            "type": "text"
+          }
+        ],
+        "isError": false,
+        "structuredContent": {
+          "exitCode": 0,
+          "response": {
+            "_boundary": {
+              "nonce": "<nonce>",
+              "origin": "http://localhost:8011/"
+            },
+            "data": {
+              "lifecycle": {
+                "effectiveLaunch": {
+                  "browserLaunched": true,
+                  "engine": "chrome",
+                  "launchHash": 8545142870541893855
+                },
+                "launched": false,
+                "relaunchedBrowser": false,
+                "restartedBackground": false,
+                "restoreStatus": "not_configured",
+                "reused": true,
+                "saveStatus": "not_attempted"
+              },
+              "origin": "http://localhost:8011/",
+              "text": "NextPrice 42\n        setTimeout(()=>document.querySelector('#product').innerHTML='<p class=\"price\">Price 42</p>',150)"
+            },
+            "error": null,
+            "success": true
+          },
+          "stderr": "",
+          "stdout": "{\"_boundary\":{\"nonce\":\"55a9f6907797d71da14f9ae17aab2b06\",\"origin\":\"http://localhost:8011/\"},\"data\":{\"lifecycle\":{\"effectiveLaunch\":{\"browserLaunched\":true,\"engine\":\"chrome\",\"launchHash\":8545142870541893855},\"launched\":false,\"relaunchedBrowser\":false,\"restartedBackground\":false,\"restoreStatus\":\"not_configured\",\"reused\":true,\"saveStatus\":\"not_attempted\"},\"origin\":\"http://localhost:8011/\",\"text\":\"NextPrice 42\\n        setTimeout(()=>document.querySelector('#product').innerHTML='<p class=\\\"price\\\">Price 42</p>',150)\"},\"error\":null,\"success\":true}\n"
+        }
+      }
+    }
+  },
+  {
+    "name": "snapshot",
+    "args": {},
+    "reply": {
+      "id": 4,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": "- button \"Next\" [ref=e1]",
+            "type": "text"
+          }
+        ],
+        "isError": false,
+        "structuredContent": {
+          "exitCode": 0,
+          "response": {
+            "_boundary": {
+              "nonce": "<nonce>",
+              "origin": "http://localhost:8011/"
+            },
+            "data": {
+              "lifecycle": {
+                "effectiveLaunch": {
+                  "browserLaunched": true,
+                  "engine": "chrome",
+                  "launchHash": 8545142870541893855
+                },
+                "launched": false,
+                "relaunchedBrowser": false,
+                "restartedBackground": false,
+                "restoreStatus": "not_configured",
+                "reused": true,
+                "saveStatus": "not_attempted"
+              },
+              "origin": "http://localhost:8011/",
+              "refs": {
+                "e1": {
+                  "name": "Next",
+                  "role": "button"
+                }
+              },
+              "removedRefs": [],
+              "snapshot": "- button \"Next\" [ref=e1]"
+            },
+            "error": null,
+            "success": true
+          },
+          "stderr": "",
+          "stdout": "{\"_boundary\":{\"nonce\":\"e26b2b66d0ee918861f0290b935e27fb\",\"origin\":\"http://localhost:8011/\"},\"data\":{\"lifecycle\":{\"effectiveLaunch\":{\"browserLaunched\":true,\"engine\":\"chrome\",\"launchHash\":8545142870541893855},\"launched\":false,\"relaunchedBrowser\":false,\"restartedBackground\":false,\"restoreStatus\":\"not_configured\",\"reused\":true,\"saveStatus\":\"not_attempted\"},\"origin\":\"http://localhost:8011/\",\"refs\":{\"e1\":{\"name\":\"Next\",\"role\":\"button\"}},\"removedRefs\":[],\"snapshot\":\"- button \\\"Next\\\" [ref=e1]\"},\"error\":null,\"success\":true}\n"
+        }
+      }
+    }
+  },
+  {
+    "name": "wait_for_selector",
+    "args": {
+      "selector": "#product .price"
+    },
+    "reply": {
+      "id": 5,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": "Wait timed out after 25000ms",
+            "type": "text"
+          }
+        ],
+        "isError": true,
+        "structuredContent": {
+          "exitCode": 1,
+          "response": {
+            "_boundary": {
+              "nonce": "<nonce>",
+              "origin": "unknown"
+            },
+            "data": null,
+            "error": "Wait timed out after 25000ms",
+            "success": false
+          },
+          "stderr": "",
+          "stdout": "{\"_boundary\":{\"nonce\":\"9f9e2b14c288418b000250c23fb9bc21\",\"origin\":\"unknown\"},\"data\":null,\"error\":\"Wait timed out after 25000ms\",\"success\":false}\n"
+        }
+      }
+    }
+  },
+  {
+    "name": "close",
+    "args": {},
+    "reply": {
+      "id": 6,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": "{\n  \"_boundary\": {\n    \"nonce\": \"33c662c94dd5a97a6d8ff2fb6613a138\",\n    \"origin\": \"unknown\"\n  },\n  \"data\": {\n    \"closed\": true,\n    \"lifecycle\": {\n      \"effectiveLaunch\": {\n        \"browserLaunched\": false,\n        \"engine\": \"chrome\",\n        \"launchHash\": null\n      },\n      \"launched\": false,\n      \"relaunchedBrowser\": false,\n      \"restartedBackground\": false,\n      \"restoreStatus\": \"not_configured\",\n      \"reused\": false,\n      \"saveStatus\": \"not_configured\"\n    },\n    \"restoreStatus\": \"not_configured\",\n    \"saveStatus\": \"not_configured\"\n  },\n  \"error\": null,\n  \"success\": true\n}",
+            "type": "text"
+          }
+        ],
+        "isError": false,
+        "structuredContent": {
+          "exitCode": 0,
+          "response": {
+            "_boundary": {
+              "nonce": "<nonce>",
+              "origin": "unknown"
+            },
+            "data": {
+              "closed": true,
+              "lifecycle": {
+                "effectiveLaunch": {
+                  "browserLaunched": false,
+                  "engine": "chrome",
+                  "launchHash": null
+                },
+                "launched": false,
+                "relaunchedBrowser": false,
+                "restartedBackground": false,
+                "restoreStatus": "not_configured",
+                "reused": false,
+                "saveStatus": "not_configured"
+              },
+              "restoreStatus": "not_configured",
+              "saveStatus": "not_configured"
+            },
+            "error": null,
+            "success": true
+          },
+          "stderr": "",
+          "stdout": "{\"_boundary\":{\"nonce\":\"33c662c94dd5a97a6d8ff2fb6613a138\",\"origin\":\"unknown\"},\"data\":{\"closed\":true,\"lifecycle\":{\"effectiveLaunch\":{\"browserLaunched\":false,\"engine\":\"chrome\",\"launchHash\":null},\"launched\":false,\"relaunchedBrowser\":false,\"restartedBackground\":false,\"restoreStatus\":\"not_configured\",\"reused\":false,\"saveStatus\":\"not_configured\"},\"restoreStatus\":\"not_configured\",\"saveStatus\":\"not_configured\"},\"error\":null,\"success\":true}\n"
+        }
+      }
+    }
+  }
+]

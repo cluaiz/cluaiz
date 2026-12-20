@@ -1,0 +1,21 @@
+   --> engine/llama/build.rs:398:26
+set 0.03 None
+get 0.0 None
+wrong_method 0.0 -32010
+wrong_origin 0.0 -32010
+challenge 0.0 -32003
+approve 0.0 None
+tamper 0.0 -32003
+approved 4.67 None
+replay 0.0 -32003
+unset 0.09 None
+removed 0.0 -32010
+owner approval and denial checks passed
+public 4.73 None
+crawl 16.43 None
+models 0.0 None
+chat 0.19 None
+  File "/home/<user>/web04/router150.py", line 57, in <module>
+AssertionError
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 26.60s
+error: test failed, to rerun pass `-p cluaiz-api --test router150`

@@ -1,0 +1,25 @@
+[
+  {
+    "blocked": false,
+    "hits": [
+      "/assets",
+      "/theme.css",
+      "/render.js",
+      "/out.png",
+      "/frame",
+      "/a.mp3",
+      "/pic.png",
+      "/v.mp4",
+      "/font.woff"
+    ],
+    "rendered": true
+  },
+  {
+    "blocked": true,
+    "hits": [
+      "/assets",
+      "/frame"
+    ],
+    "rendered": false
+  }
+]

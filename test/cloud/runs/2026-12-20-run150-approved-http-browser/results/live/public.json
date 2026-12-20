@@ -1,0 +1,14 @@
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "result": {
+    "content_type": "text/html",
+    "headers": {
+      "allow": "GET, HEAD",
+      "last_modified": "Fri, 18 Dec 2026 04:20:30 GMT"
+    },
+    "http_status": 200,
+    "status": "response",
+    "truncated": false
+  }
+}

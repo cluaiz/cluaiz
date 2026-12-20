@@ -1,0 +1,22 @@
+open {'id': 1, 'jsonrpc': '2.0', 'result': {'content': [{'text': 'Fixture', 'type': 'text'}], 'isError': False, 'structuredContent': {'exitCode': 0, 'response': {'_boundary': {'nonce': '13f9
+get_title {'id': 2, 'jsonrpc': '2.0', 'result': {'content': [{'text': 'Fixture', 'type': 'text'}], 'isError': False, 'structuredContent': {'exitCode': 0, 'response': {'_boundary': {'nonce': 'add5
+wait_for_selector {'id': 3, 'jsonrpc': '2.0', 'result': {'content': [{'text': '{\n  "_boundary": {\n    "nonce": "<nonce>",\n    "origin": "unknown"\n  },\n  "data": {\n    "life
+get_text {'id': 4, 'jsonrpc': '2.0', 'result': {'content': [{'text': 'Price 42', 'type': 'text'}], 'isError': False, 'structuredContent': {'exitCode': 0, 'response': {'_boundary': {'nonce': 'e7a
+scroll {'id': 5, 'jsonrpc': '2.0', 'result': {'content': [{'text': '{\n  "_boundary": {\n    "nonce": "<nonce>",\n    "origin": "unknown"\n  },\n  "data": {\n    "life
+snapshot {'id': 6, 'jsonrpc': '2.0', 'result': {'content': [{'text': '- button "Next" [ref=e1]', 'type': 'text'}], 'isError': False, 'structuredContent': {'exitCode': 0, 'response': {'_boundary'
+scroll {'id': 7, 'jsonrpc': '2.0', 'result': {'content': [{'text': '{\n  "_boundary": {\n    "nonce": "<nonce>",\n    "origin": "unknown"\n  },\n  "data": {\n    "life
+click {'id': 8, 'jsonrpc': '2.0', 'result': {'content': [{'text': '{\n  "_boundary": {\n    "nonce": "<nonce>",\n    "origin": "unknown"\n  },\n  "data": {\n    "clic
+get_url {'id': 9, 'jsonrpc': '2.0', 'result': {'content': [{'text': 'http://localhost:8011/next', 'type': 'text'}], 'isError': False, 'structuredContent': {'exitCode': 0, 'response': {'_boundar
+['/', '/next']
+wait_for_selector {'id': 10, 'jsonrpc': '2.0', 'result': {'content': [{'text': '{\n  "_boundary": {\n    "nonce": "<nonce>",\n    "origin": "unknown"\n  },\n  "data": {\n    "lif
+get_url {'id': 11, 'jsonrpc': '2.0', 'result': {'content': [{'text': 'http://localhost:8011/next', 'type': 'text'}], 'isError': False, 'structuredContent': {'exitCode': 0, 'response': {'_bounda
+get_text {'id': 12, 'jsonrpc': '2.0', 'result': {'content': [{'text': 'Refund window 30 days', 'type': 'text'}], 'isError': False, 'structuredContent': {'exitCode': 0, 'response': {'_boundary':
+back {'id': 13, 'jsonrpc': '2.0', 'result': {'content': [{'text': 'http://localhost:8011/', 'type': 'text'}], 'isError': False, 'structuredContent': {'exitCode': 0, 'response': {'_boundary':
+wait_for_selector {'id': 14, 'jsonrpc': '2.0', 'result': {'content': [{'text': '{\n  "_boundary": {\n    "nonce": "<nonce>",\n    "origin": "unknown"\n  },\n  "data": {\n    "lif
+forward {'id': 15, 'jsonrpc': '2.0', 'result': {'content': [{'text': 'http://localhost:8011/next', 'type': 'text'}], 'isError': False, 'structuredContent': {'exitCode': 0, 'response': {'_bounda
+get_title {'id': 16, 'jsonrpc': '2.0', 'result': {'content': [{'text': 'Next', 'type': 'text'}], 'isError': False, 'structuredContent': {'exitCode': 0, 'response': {'_boundary': {'nonce': '8f4c36
+reload {'id': 17, 'jsonrpc': '2.0', 'result': {'content': [{'text': 'http://localhost:8011/next', 'type': 'text'}], 'isError': False, 'structuredContent': {'exitCode': 0, 'response': {'_bounda
+get_text {'id': 18, 'jsonrpc': '2.0', 'result': {'content': [{'text': 'Refund window 30 days', 'type': 'text'}], 'isError': False, 'structuredContent': {'exitCode': 0, 'response': {'_boundary':
+screenshot {'id': 19, 'jsonrpc': '2.0', 'result': {'content': [{'text': '/test/logs150/fixture.png', 'type': 'text'}, {'data': 'iVBORw0KGgoAAAANSUhEUgAABQAAAALQCAIAAABAH0oBAAAQAElEQVR4nOzXAQ0AIAzA
+browser ok ['/', '/next', '/next']
+close {'id': 20, 'jsonrpc': '2.0', 'result': {'content': [{'text': '{\n  "_boundary": {\n    "nonce": "<nonce>",\n    "origin": "unknown"\n  },\n  "data": {\n    "clo
