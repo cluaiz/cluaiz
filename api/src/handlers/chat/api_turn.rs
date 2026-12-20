@@ -408,8 +408,21 @@ impl cluaiz_agents::turn::Agent for ApiTurn<'_> {
         };
         let api_input = (comp_type == "plugin" && comp_name == "http-request")
             .then(|| serde_json::from_str::<Value>(&payload_str).unwrap_or(Value::Null));
+        use cluaiz_agents::plugins::http;
+        let scope = if api_input.as_ref().is_some_and(|i| i.get("connection").is_some()) {
+            let Some(session) = ctx.chat_id.as_deref() else {
+                return CallRun::Done("Select a project session for this connection.".into());
+            };
+            let Ok(scope) = http::connection::Scope::chat(request.caller_user.as_deref(),session) else {
+                return CallRun::Done("Connection unavailable in this session.".into());
+            };
+            Some(scope)
+        } else { None };
         let display = if let Some(input) = &api_input {
-            let Ok(label) = cluaiz_agents::plugins::http::description(input) else {
+            if scope.is_some() && http::check(input,scope.as_ref()).is_err() {
+                return CallRun::Done("Connection does not allow this request.".into());
+            }
+            let Ok(label) = http::description(input) else {
                 return CallRun::Done("Invalid HTTP request. Use public inputs or a saved connection.".to_string());
             };
             json!({"request":label}).to_string()
@@ -535,7 +548,7 @@ impl cluaiz_agents::turn::Agent for ApiTurn<'_> {
                 self.unloaded = outcome.unloaded;
                 Ok(outcome.text)
             } else if let Some(input) = api_input {
-                cluaiz_agents::plugins::http::execute_approved(input).await
+                http::execute_scoped(input,scope).await
             } else {
                 cluaiz_agents::ToolsEngine::execute_tool_by_name(&comp_type, &comp_name, tool_sub_func.as_deref(), &payload_str)
                     .await

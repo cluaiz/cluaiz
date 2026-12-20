@@ -208,8 +208,13 @@ pub async fn execute(ctx: CallCtx, call: Call, params: Execute) -> Result<Value,
         if !call.principal.within_roots(&dir) && matches!(call.principal.on_denied, cluaiz_cep::OnDenied::Error) {
             return Err(CepError::forbidden("roots"));
         }
+        let scope = if params.input.get("connection").is_some() {
+            if !call.principal.owner { return Err(CepError::forbidden("owner")); }
+            Some(http::connection::Scope::owner(&workspace,call.principal.owner).map_err(common::unavailable)?)
+        } else { None };
+        http::check(&params.input,scope.as_ref()).map_err(common::unavailable)?;
         call.require_approval(&format!("{label} via {}",dir.display()))?;
-        let result = http::execute_approved(params.input).await.map_err(common::unavailable)?;
+        let result = http::execute_scoped(params.input,scope).await.map_err(common::unavailable)?;
         return serde_json::from_str(&result).map_err(common::unavailable);
     }
     common::directory(&call, &workspace, &target)?;

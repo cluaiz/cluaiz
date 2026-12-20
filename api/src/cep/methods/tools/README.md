@@ -52,6 +52,17 @@ decision and repeats the call with its approval ID. Chat requests a fresh
 decision for each protected input. Read-only calls use ordinary dispatch.
 Run cargo test -p cluaiz-agents --lib plugins::http for request shape and label checks.
 
+### Owner connections
+
+Select a registered personal project. For plugin http-request, send one
+tools.set_settings patch.user_settings entry named connection:PROJECT_ID:orders.
+Its value is a JSON string with origin (canonical HTTPS origin), kind
+(bearer or api_key for X-API-Key), methods (an explicit list) and secret.
+Send an empty string to remove it. tools.get_settings returns names and flags.
+Use the same name as input.connection on tools.call. The active workspace
+must match the ID. Chat also checks the session owner, organisation and project.
+Keep keys out of tool input. The host asks for approval even for a connected GET.
+
 ## Verification
 
 - Evidence is recorded in `test/cep/wave_b/README.md` and ignored local reports. The implementation itself does not certify runtime behavior.

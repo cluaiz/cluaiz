@@ -2,6 +2,7 @@ use super::common::{self, Kind, Target};
 use crate::cep::{roots, CallCtx};
 use cluaiz_agents::{ExecutionMode, SecurityMode, ToolsEngine};
 use cluaiz_cep::{Call, CepError};
+use cluaiz_agents::plugins::http::connection::Scope;
 use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::{json, Value};
@@ -118,18 +119,22 @@ fn manifest(entry: &cluaiz_agents::ToolEntry) -> Value {
         .unwrap_or_default()
 }
 
-fn settings(entry: &cluaiz_agents::ToolEntry, target: &Target) -> Value {
+fn settings(entry: &cluaiz_agents::ToolEntry, target: &Target, workspace: &std::path::Path, owner: bool) -> Value {
     let config_dir = cluaiz_core::EnvironmentManager::current().config_dir();
     let permissions = cluaiz_agents::permissions::effective(&config_dir, target.kind.as_str(), &target.name, &manifest(entry));
+    let mut names = user_settings(target);
+    if target.kind == Kind::Plugin && target.name == "http-request" && owner {
+        if let Ok(scope) = Scope::owner(workspace,owner) { names.extend(scope.list(&config_dir)); }
+    }
     json!({"schema":{},"values":{"enabled":entry.enabled,"security_mode":entry.security_mode,
         "execution_mode":entry.execution_mode,"trust_annotations":entry.trust_annotations},
-        "user_settings":user_settings(target),"permissions":permissions})
+        "user_settings":names,"permissions":permissions})
 }
 
 pub async fn get(ctx: CallCtx, call: Call, target: Target) -> Result<Value, CepError> {
     common::work(ctx, call, move |call, workspace| {
         common::directory(&call, &workspace, &target)?;
-        Ok(settings(&common::entry(&target)?, &target))
+        Ok(settings(&common::entry(&target)?, &target, &workspace, call.principal.owner))
     })
     .await
 }
@@ -184,7 +189,18 @@ pub async fn set(ctx: CallCtx, call: Call, params: Set) -> Result<Value, CepErro
         if let Some(value) = params.patch.trust_annotations {
             entry.trust_annotations = value;
         }
-        if let Some(values) = &params.patch.user_settings {
+        if let Some(values) = params.patch.user_settings.as_ref().filter(|m| target.kind == Kind::Plugin
+            && target.name=="http-request" && m.keys().any(|k| k.starts_with("connection:"))) {
+            if !call.principal.owner { return Err(CepError::forbidden("owner")); }
+            if values.len()!=1 || params.patch.permissions.is_some() {
+                return Err(roots::invalid("patch.user_settings","Save one connection at a time without permission changes"));
+            }
+            let config = cluaiz_core::EnvironmentManager::current().config_dir();
+            let scope = Scope::owner(&workspace,call.principal.owner).map_err(common::unavailable)?;
+            for (name,raw) in values {
+                scope.save(&config,name,raw).map_err(|_| roots::invalid("patch.user_settings","Invalid or unsaved project connection"))?;
+            }
+        } else if let Some(values) = &params.patch.user_settings {
             let dir = ToolsEngine::resolve_component_dir(target.kind.as_str(), &target.name).ok_or_else(|| common::missing(&target))?;
             let config_dir = cluaiz_core::EnvironmentManager::current().config_dir();
             let declared = cluaiz_agents::plugins::net::user_settings(target.kind.as_str(), &dir, &config_dir);
@@ -216,7 +232,7 @@ pub async fn set(ctx: CallCtx, call: Call, params: Set) -> Result<Value, CepErro
                 cluaiz_agents::permissions::set(&config_dir, target.kind.as_str(), &target.name, kind, *on).map_err(common::unavailable)?;
             }
         }
-        let result = settings(entry, &target);
+        let result = settings(entry, &target, &workspace, call.principal.owner);
         registry.save().map_err(common::unavailable)?;
         Ok(result)
     })
