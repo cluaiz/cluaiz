@@ -66,7 +66,7 @@ pub struct NetAccess {
     settings: HashMap<String, String>,
     api_only: bool,
     approved_only: bool,
-    approved: Option<super::http::Approved>,
+    approved: Option<Request>,
     requests: u32,
     started: Instant,
 }
@@ -131,12 +131,18 @@ impl NetAccess {
 
     pub(super) fn authorize(&mut self, request: super::http::Approved) {
         self.approved_only = true;
-        self.approved = Some(request);
+        self.approved = Some(Request { url: request.url.to_string(), method: Some(request.method),
+            headers: request.headers, body: request.body, max_bytes: Some(request.max_bytes),
+            timeout_ms: Some(request.timeout_ms) });
     }
 
     /// Always answers with JSON: `{status, final_url, content_type, body, truncated}` or `{code, error}`
     pub fn fetch(&mut self, raw: &[u8]) -> Value {
-        self.try_fetch(raw).unwrap_or_else(|refused| json!({ "code": refused.code, "error": refused.message }))
+        let secret = self.approved.as_ref().and_then(|r| r.headers.get("authorization")
+            .and_then(|v| v.strip_prefix("Bearer ")).or_else(|| r.headers.get("x-api-key").map(String::as_str)))
+            .map(str::to_owned);
+        let reply = self.try_fetch(raw).unwrap_or_else(|refused| json!({ "code": refused.code, "error": refused.message }));
+        super::http::connection::filter(reply,secret.as_deref())
     }
 
     fn try_fetch(&mut self, raw: &[u8]) -> Result<Value, Refused> {
@@ -155,8 +161,7 @@ impl NetAccess {
         }
         if approved {
             let Some(grant) = self.approved.take() else { return refuse("approval_required","No matching HTTP approval"); };
-            request = Request { url: grant.url.to_string(), method: Some(grant.method), headers: grant.headers,
-                body: grant.body, max_bytes: Some(grant.max_bytes), timeout_ms: Some(grant.timeout_ms) };
+            request = grant;
         }
         if self.requests >= MAX_REQUESTS {
             return refuse("limit", format!("A plugin call may make {MAX_REQUESTS} requests at most"));

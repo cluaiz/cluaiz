@@ -3,6 +3,8 @@ use anyhow::{bail, ensure, Result};
 use serde_json::Value;
 use std::collections::HashMap;
 use url::Url;
+#[path="connection.rs"]
+pub mod connection;
 
 pub fn protected(input: &Value) -> bool {
     input.get("connection").is_some() || matches!(input["method"].as_str(), Some("POST"|"PUT"|"PATCH"|"DELETE"))
@@ -28,7 +30,9 @@ fn pairs(value: &Value) -> Result<Vec<(&str, &str)>> {
 }
 
 pub(super) fn prepare(input: &Value) -> Result<Approved> {
-    ensure!(input.get("connection").is_none(), "Connection requires scoped authentication");
+    if let Some(name) = input.get("connection") {
+        ensure!(connection::valid_reference(name.as_str().unwrap_or_default()), "Invalid connection reference");
+    }
     let map = input.as_object().ok_or_else(|| anyhow::anyhow!("Expected API input"))?;
     ensure!(map.keys().all(|k| matches!(k.as_str(),"url"|"method"|"query"|"headers"|"json"|"form"|"text"|"connection"|"timeout_ms"|"max_bytes")), "Unknown field");
     let method = match map.get("method") {
@@ -76,10 +80,23 @@ pub(super) fn prepare(input: &Value) -> Result<Approved> {
     Ok(Approved { method:method.into(),url,headers,body,max_bytes:limit("max_bytes",16384,65536)?,timeout_ms:limit("timeout_ms",10000,20000)? })
 }
 
+pub(super) fn grant(input: &Value, scope: Option<&connection::Scope>) -> Result<Approved> {
+    let mut request = prepare(input)?;
+    if let Some(name) = input["connection"].as_str() {
+        let config = cluaiz_core::EnvironmentManager::current().config_dir();
+        scope.ok_or_else(|| anyhow::anyhow!("No trusted project"))?.apply(&config,name,&mut request)?;
+    }
+    Ok(request)
+}
+
+pub fn check(input: &Value, scope: Option<&connection::Scope>) -> Result<()> {
+    grant(input,scope).map(drop)
+}
+
 /// Only trusted dispatchers call this after their exact call approval succeeds.
 /// No user-supplied permission flag or HTTP transport arguments cross the WASM boundary.
-pub async fn execute_approved(input: Value) -> Result<String> {
-    let grant = prepare(&input)?;
+pub async fn execute_scoped(input: Value, scope: Option<connection::Scope>) -> Result<String> {
+    let grant = grant(&input,scope.as_ref())?;
     ensure!(protected(&input), "Expected a protected HTTP request");
     let entry = crate::ToolsEngine::get_tool("http-request")?
         .filter(|t| t.enabled && t.is_wasm_plugin() && t.category == "plugin")
@@ -109,6 +126,7 @@ pub fn description(input:&Value) -> Result<String> {
     let r=prepare(input)?;
     use sha2::{Digest, Sha256};
     let mut target = format!("{} {}{}", r.method, r.url.origin().ascii_serialization(), r.url.path());
+    if let Some(name) = input["connection"].as_str() { target.push_str(&format!(" via {name}")); }
     for (key, value) in r.url.query_pairs() {
         if matches!(key.as_ref(), "id" | "item_id" | "order_id" | "record_id")
             && value.len() <= 64 && value.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_') {

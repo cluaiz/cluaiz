@@ -132,6 +132,19 @@ The network permission and destination checks still run. Writes never follow
 redirects. JSON, text and form bodies are limited to 65536 bytes.
 Run cargo test -p cluaiz-agents --lib plugins:: for the one-use and shape checks.
 
+## Project connections
+
+Use the local owner's registered work directory and personal organisation.
+The connection name includes the stable project ID. The existing local tool
+settings file keeps the secret as plain text under a separate section.
+Only the host constructs the Authorization or X-API-Key header after approval.
+A different port, project, origin or method fails before transport. The host
+withholds truncated replies and direct secret echoes. Only trust the chosen
+server, which receives the credential and could transform it.
+
+Run cargo test -p cluaiz-agents --lib plugins::http for the two header types,
+cross-project denial, method checks, response filtering and removal.
+
 ## Pending
 
 | Item | Why it matters | Needs |
