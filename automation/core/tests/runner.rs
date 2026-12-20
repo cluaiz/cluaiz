@@ -124,6 +124,33 @@ async fn each_without_stopping_lists_failed_items() {
 }
 
 #[tokio::test]
+async fn failed_parent_never_repeats_a_completed_http_write() {
+    for (method, expected) in [("POST",1), ("GET",2)] {
+        let b = bench(TestHost { flaky_left: AtomicUsize::new(1), ..Default::default() });
+        let done = run(&b, automation(json!([{
+            "if":true, "retry":{"max":1,"delay":"1ms"}, "then":[
+                {"tool":"plugin:http-request/http_request","with":{"method":method}},
+                {"tool":"mcp:x/flaky"}
+            ]
+        }]))).await;
+        assert_eq!(b.host.calls_to("http_request"),expected,"{:?}",done.error);
+        assert_eq!(done.status,if method=="POST" {RunStatus::Failed} else {RunStatus::Succeeded});
+    }
+}
+
+#[tokio::test]
+async fn parent_never_launches_the_same_child_after_a_lost_result() {
+    let b = bench(TestHost { flaky_left: AtomicUsize::new(1), ..Default::default() });
+    let done = run(&b, automation(json!([{
+        "if":true, "retry":{"max":1,"delay":"1ms"}, "then":[
+            {"run":"child"}, {"tool":"mcp:x/flaky"}
+        ]
+    }]))).await;
+    assert_eq!(done.status,RunStatus::Failed);
+    assert_eq!(b.host.automations_run.lock().unwrap().len(),1);
+}
+
+#[tokio::test]
 async fn retries_then_succeeds() {
     let b = bench(TestHost { flaky_left: AtomicUsize::new(2), ..Default::default() });
     let done = run(&b, automation(json!([{ "id": "f", "tool": "mcp:x/flaky", "retry": { "max": 3, "delay": "1ms", "jitter": false } }]))).await;

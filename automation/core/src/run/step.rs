@@ -85,6 +85,49 @@ struct Retry {
     respect_retry_after: bool,
 }
 
+/// A lost response does not tell us whether the server already applied the write.
+fn http_read(kind: &str, name: &str, params: &Value) -> Option<bool> {
+    let input = match (kind, name) {
+        ("tool", n) if n.split('/').next() == Some("plugin:http-request") => params,
+        ("call", "tools.call") if params["kind"] == "plugin" && params["name"] == "http-request" => &params["input"],
+        _ => return None,
+    };
+    Some(input.get("method").is_none_or(|m| matches!(m.as_str(), Some("GET" | "HEAD" | "OPTIONS"))))
+}
+
+impl RunState {
+    pub(super) fn mark_http(&self, params: &Value) {
+        if http_read("call", "tools.call", params) == Some(false) {
+            self.mark_external_effect();
+        }
+    }
+
+    pub(super) fn mark_external_effect(&self) {
+        for count in &self.writes {
+            count.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        }
+    }
+
+    fn writes_seen(&self) -> u64 {
+        self.writes.last().map_or(0, |n| n.load(std::sync::atomic::Ordering::SeqCst))
+    }
+}
+
+fn http_delay(output: &Value) -> Option<AutomationError> {
+    if output["status"] != "response" || !matches!(output["http_status"].as_u64(), Some(429 | 503)) {
+        return None;
+    }
+    let mut error = AutomationError::new(Kind::RateLimit, format!("HTTP {}",output["http_status"]));
+    if let Some(seconds) = output["headers"]["retry_after"].as_str().and_then(|v| v.parse::<u64>().ok()) {
+        error = error.with_details(json!({"retry_after_ms": seconds.saturating_mul(1000).min(i64::MAX as u64)}));
+    }
+    Some(error)
+}
+
+#[cfg(test)]
+#[path="test_http_retry.rs"]
+mod http_tests;
+
 impl Retry {
     fn of(value: Option<&Value>) -> Option<Retry> {
         let value = value?;
@@ -320,6 +363,7 @@ impl Runner {
             }
         }
         let retry = Retry::of(map.get("retry"));
+        let before = st.writes_seen();
         let timeout = if WAITING_KINDS.contains(&kind.key) { None } else { limits::step_timeout_ms(kind.key, map.get("timeout")) };
         let out: KindOut = loop {
             let attempt_started = Instant::now();
@@ -334,6 +378,17 @@ impl Runner {
                 },
                 None => work.await,
             };
+            let result = result.and_then(|out| {
+                let name = out.input.get(kind.key).and_then(Value::as_str).unwrap_or_default();
+                if retry.is_some() && http_read(kind.key,name,&out.input["with"]) == Some(true) {
+                    if let Some(error) = http_delay(&out.result) {
+                        if retry.as_ref().is_some_and(|r| r.allows(&error, record.attempts.len())) {
+                            return Err(Stop::Fail(error));
+                        }
+                    }
+                }
+                Ok(out)
+            });
             let error = match &result {
                 Err(Stop::Fail(error)) => Some(error.clone()),
                 _ => None,
@@ -341,7 +396,7 @@ impl Runner {
             record.attempts.push(Attempt { started_at: attempt_at, ms: attempt_started.elapsed().as_millis() as u64, error: error.clone() });
             match (result, &retry) {
                 (Ok(out), _) => break out,
-                (Err(Stop::Fail(error)), Some(retry)) if retry.allows(&error, record.attempts.len() - 1) => {
+                (Err(Stop::Fail(error)), Some(retry)) if st.writes_seen() == before && retry.allows(&error, record.attempts.len() - 1) => {
                     let wait = retry.wait_ms(record.attempts.len() - 1, &error);
                     st.event("step.retrying", json!({ "id": at.id, "attempt": record.attempts.len(), "error": error, "wait_ms": wait }));
                     // A retry delay is waiting: it counts toward max_wait, not timeout

@@ -82,6 +82,8 @@ impl Runner {
             dry_run: st.run.dry_run,
         };
         let info = st.info.clone();
+        // The child has its own journal. A failed wait cannot prove that it did not send a write.
+        if !call.dry_run { st.mark_external_effect(); }
         let output = cancellable(st, self.host.run_automation(&info, call)).await.ok_or(Stop::Cancelled)?.map_err(Stop::Fail)?;
         Ok(KindOut::new(output, json!({ "run": name, "with": inputs })))
     }

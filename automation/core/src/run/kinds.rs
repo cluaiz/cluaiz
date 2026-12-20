@@ -156,6 +156,7 @@ impl Runner {
         }
         let params = tools_call_params(&tool, paths_for_files(st, input));
         let info_run = st.info.clone();
+        st.mark_http(&params);
         let raw = cancellable(st, self.host.call(&info_run, "tools.call", params)).await.ok_or(Stop::Cancelled)?.map_err(Stop::Fail)?;
         let result = tool_output(&tool.kind, raw).map_err(Stop::Fail)?;
         Ok(KindOut::new(result, record_input))
@@ -179,6 +180,7 @@ impl Runner {
             return Ok(out);
         }
         let info_run = st.info.clone();
+        if method == "tools.call" { st.mark_http(&params); }
         let result = cancellable(st, self.host.call(&info_run, &method, paths_for_files(st, params))).await.ok_or(Stop::Cancelled)?.map_err(Stop::Fail)?;
         Ok(KindOut::new(result, record_input))
     }

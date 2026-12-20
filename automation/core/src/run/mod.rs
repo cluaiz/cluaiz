@@ -165,6 +165,8 @@ pub(crate) struct RunState {
     pub run: Arc<Shared>,
     /// The run's cancel, and the cancels of the branches this one is inside
     pub stops: Vec<Arc<AtomicBool>>,
+    // One counter per branch. Descendants mark ancestors but never siblings.
+    writes: Vec<Arc<AtomicU64>>,
 }
 
 impl RunState {
@@ -201,7 +203,9 @@ impl RunState {
         let stop = Arc::new(AtomicBool::new(false));
         let mut stops = self.stops.clone();
         stops.push(stop.clone());
-        (RunState { info: self.info.clone(), ctx: self.ctx.clone(), run: self.run.clone(), stops }, stop)
+        let mut writes = self.writes.clone();
+        writes.push(Arc::new(AtomicU64::new(0)));
+        (RunState { writes, info: self.info.clone(), ctx: self.ctx.clone(), run: self.run.clone(), stops }, stop)
     }
 
     /// What a finished branch leaves for the steps after it: `vars` it set, and paths
@@ -355,7 +359,7 @@ impl Runner {
             outside_content: crate::validate::uses::outside_triggers(&automation),
             copy_records: copy,
         };
-        let mut st = RunState { info, ctx, run: Arc::new(shared), stops: vec![cancel] };
+        let mut st = RunState { writes: vec![Arc::new(AtomicU64::new(0))], info, ctx, run: Arc::new(shared), stops: vec![cancel] };
         st.save();
         let summary = st.run.record.lock().map(|r| r.trigger.clone()).unwrap_or_default();
         st.event("run.started", json!({ "run_id": st.info.run_id, "trigger": summary }));

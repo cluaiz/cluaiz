@@ -134,7 +134,9 @@ impl Runner {
                     Some((_, name, parts)) => {
                         let input = if arguments.is_object() { arguments.clone() } else { json!({}) };
                         let info = st.info.clone();
-                        let raw = cancellable(st, self.host.call(&info, "tools.call", tools_call_params(parts, input))).await.ok_or(Stop::Cancelled)?;
+                        let params = tools_call_params(parts, input);
+                        st.mark_http(&params);
+                        let raw = cancellable(st, self.host.call(&info, "tools.call", params)).await.ok_or(Stop::Cancelled)?;
                         (name.clone(), raw.and_then(|raw| tool_output(&parts.kind, raw)))
                     }
                 };
