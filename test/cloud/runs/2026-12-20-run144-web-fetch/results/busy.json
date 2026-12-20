@@ -1,0 +1,4 @@
+{
+  "http_error": 429,
+  "detail": "{\"error\":{\"message\":\"The model stayed busy for the whole queue wait; retry later\",\"type\":\"rate_limit_error\",\"code\":\"busy\"}}"
+}

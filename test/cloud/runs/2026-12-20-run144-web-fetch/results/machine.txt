@@ -1,0 +1,8 @@
+Linux x86_64
+8
+               total        used        free      shared  buff/cache   available
+Mem:            31Gi       3.4Gi        24Gi        15Mi       4.2Gi        27Gi
+Swap:             0B          0B          0B
+PRETTY_NAME="Ubuntu 24.04.5 LTS"
+Model name:                              AMD EPYC 7B12
+f6f851777709861056efcdad3af01da38b31223a3ba26e61a4f8bf3a2195813a  home/models/chat/qwen3-4b-gguf-Q4_K_M/Qwen3-4B-Q4_K_M.gguf

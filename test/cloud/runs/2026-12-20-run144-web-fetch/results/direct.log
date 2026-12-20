@@ -1,0 +1,6 @@
+title {'jsonrpc': '2.0', 'id': 1, 'result': {'items': ['Example Domains'], 'output_truncated': False, 'source_truncated': False, 'status': 'success', 'trunc
+link {'jsonrpc': '2.0', 'id': 1, 'result': {'items': ['/domains', '/protocols', '/numbers', '/about', '/domains', '/domains/root', '/domains/int', '/domain
+markup {'jsonrpc': '2.0', 'id': 1, 'result': {'items': ['<h1 id="example-domains">Example Domains</h1>'], 'output_truncated': False, 'source_truncated': Fals
+empty {'jsonrpc': '2.0', 'id': 1, 'result': {'items': [], 'output_truncated': False, 'source_truncated': False, 'status': 'success', 'truncated': False, 'ur
+invalid {'jsonrpc': '2.0', 'id': 1, 'result': {'message': 'Invalid or unsupported CSS selector', 'status': 'error'}}
+legacy {'jsonrpc': '2.0', 'id': 1, 'result': {'content': 'Domains Protocols Numbers About Instructions and Guides Example Domains A number of domains such as

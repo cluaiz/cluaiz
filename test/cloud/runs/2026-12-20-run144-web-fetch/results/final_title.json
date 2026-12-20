@@ -1,0 +1,14 @@
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "result": {
+    "items": [
+      "Example Domains"
+    ],
+    "output_truncated": false,
+    "source_truncated": false,
+    "status": "success",
+    "truncated": false,
+    "url": "https://www.iana.org/help/example-domains"
+  }
+}

@@ -1,0 +1,2 @@
+027aae6761f81c83be8a52caebbab7114eb90d7b5193a54d8edbe09f3569274f  final.tgz
+fa124574cf070db5781488799e6a3298b0f607a868ecbc0aa8f1278c034a1ae5  home/tools/plugins/web-search/cluaiz_plugin_web_search.wasm

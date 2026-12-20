@@ -1,0 +1,12 @@
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "result": {
+    "content": "This domain is for use in documentation examples without needing permission. This is not a service; avoid relying on it for testing and monitoring purposes.",
+    "description": "",
+    "status": "success",
+    "title": "Example Domain",
+    "truncated": false,
+    "url": "https://example.com/"
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "result": {
+    "items": [
+      "/domains",
+      "/protocols",
+      "/numbers",
+      "/about",
+      "/domains",
+      "/domains/root",
+      "/domains/int",
+      "/domains/arpa",
+      "/domains/idn-tables",
+      "/numbers",
+      "/numbers/registries",
+      "/numbers/allocations/",
+      "/help/abuse",
+      "/protocols",
+      "/protocols",
+      "/time-zones",
+      "/about",
+      "/news",
+      "/performance",
+      "/about/organization",
+      "/archive",
+      "/contact"
+    ],
+    "output_truncated": false,
+    "source_truncated": false,
+    "status": "success",
+    "truncated": false,
+    "url": "https://www.iana.org/help/example-domains"
+  }
+}

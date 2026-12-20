@@ -1,0 +1,8 @@
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "result": {
+    "message": "Invalid or unsupported CSS selector",
+    "status": "error"
+  }
+}

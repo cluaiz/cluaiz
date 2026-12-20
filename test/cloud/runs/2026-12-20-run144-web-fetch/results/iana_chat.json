@@ -1,0 +1,214 @@
+{
+  "id": "chatcmpl-bf8870f5c0a94b888d23553fb37596d5",
+  "object": "chat.completion",
+  "created": 1797758764,
+  "model": "qwen3-4b-gguf-Q4_K_M",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "The exact links fetched from the website are:\n\n- `/domains`\n- `/protocols`\n- `/numbers`\n- `/about`\n- `/domains`\n- `/domains/root`\n- `/domains/int`\n- `/domains/arpa`\n- `/domains/idn-tables`\n- `/numbers`\n- `/numbers/registries`\n- `/numbers/allocations/`\n- `/help/abuse`\n- `/protocols`\n- `/time-zones`\n- `/about`\n- `/news`\n- `/performance`\n- `/about/organization`\n- `/archive`\n- `/contact`"
+      },
+      "finish_reason": "stop"
+    }
+  ],
+  "usage": {
+    "prompt_tokens": 2046,
+    "completion_tokens": 176,
+    "total_tokens": 2222,
+    "completion_tokens_details": {
+      "reasoning_tokens": 0
+    },
+    "time_to_first_token_ms": 54250,
+    "total_time_ms": 68297,
+    "model_load_ms": 0,
+    "tokens_per_second": 12.53,
+    "prompt_tokens_details": {
+      "cached_tokens": 1863
+    }
+  },
+  "engine": {
+    "timings": {
+      "prompt_n": 183,
+      "prompt_ms": 5586.607,
+      "prompt_per_second": 32.75691309590956,
+      "predicted_n": 115,
+      "predicted_ms": 13996.04,
+      "predicted_per_second": 8.21660984106933
+    },
+    "thinking": null,
+    "context": {
+      "n_ctx": 4096,
+      "prompt_tokens": 2046,
+      "cache_n": 1863,
+      "dropped_messages": 0,
+      "dropped_tokens": 0,
+      "shifted_tokens": 0,
+      "n_tokens": 2161,
+      "truncated": false,
+      "stop": "eos",
+      "kv_reuse": "prefix",
+      "reused_chunk_tokens": 0,
+      "processed_tokens": 183,
+      "cause": "edit",
+      "edit_at": 1863
+    },
+    "load": {
+      "placement": "CpuOnly",
+      "n_ctx": 4096,
+      "n_gpu_layers": 0,
+      "total_layers": 36,
+      "n_cpu_moe": 0,
+      "offload_kqv": true,
+      "op_offload": true,
+      "cache_type": "Kv16",
+      "planner": "CPU only: weights 2.32 + KV 0.56 + logits 0.29 = 3.17 GB in RAM",
+      "settings": {
+        "n_batch": 512,
+        "n_ubatch": 512,
+        "n_threads": 4,
+        "n_threads_batch": 4,
+        "flash_attn": "Auto",
+        "use_mmap": true
+      }
+    }
+  },
+  "context_report": {
+    "tools": {
+      "suggested": [
+        {
+          "id": "web-search",
+          "level": "card",
+          "score": 16.36,
+          "matched": [
+            "use",
+            "the",
+            "web",
+            "search",
+            "fetch",
+            "to",
+            "read",
+            "with",
+            "css",
+            "a",
+            "and",
+            "attribute",
+            "return",
+            "link",
+            "not"
+          ],
+          "category": "plugin",
+          "summary": "Searches the web and reads pages",
+          "load_cost_tokens": 850
+        }
+      ],
+      "search_offered": false,
+      "loaded_in_chat": [],
+      "bound": [],
+      "meta_tools": true,
+      "small_model": {
+        "setting": "lean",
+        "params": 4022468096,
+        "threshold_params": 2000000000,
+        "applied": false,
+        "left_out": []
+      },
+      "auto_loaded": null,
+      "hint_tokens": 45,
+      "system_tools_tokens": 28,
+      "format": "native",
+      "template_tools_tokens": 362,
+      "conversation_tokens": 130,
+      "load_room_tokens": 3405,
+      "token_counts": "tokenizer",
+      "estimate": "load costs and load room are estimated from characters",
+      "events": [
+        {
+          "op": "load_tool",
+          "target": "web-search",
+          "result_tokens": 906,
+          "ok": true
+        },
+        {
+          "op": "approval",
+          "target": "web-search",
+          "ok": true,
+          "reason": null
+        }
+      ]
+    },
+    "plan": {
+      "history_mode": "recent",
+      "policy": {
+        "recent_turns_min": 2,
+        "evidence_cap_pct": 15,
+        "suggestions_cap_pct": 5,
+        "margin_pct": 2,
+        "compact_at_pct": 85,
+        "compact_to_pct": 60,
+        "indexer": "auto",
+        "notes": "ask",
+        "notes_change": "ask",
+        "notes_history_days": 0,
+        "notes_similar_pct": 50,
+        "notes_recall_pct": 50,
+        "notes_max": 3,
+        "cross_chat": "ask",
+        "tool_format": "native",
+        "auto_load": "off",
+        "mcp_prewarm": "on",
+        "project_files": "on",
+        "small_model_tools": "lean"
+      },
+      "n_ctx": 4096,
+      "reserve": {
+        "answer": 240,
+        "thinking": 240,
+        "margin": 81
+      },
+      "protected_tokens": 203,
+      "available_tokens": 3332,
+      "used_tokens": 0,
+      "messages_over_budget": 0,
+      "needs_compaction": false,
+      "compaction": null,
+      "recall": null,
+      "notes": {
+        "system": [],
+        "with_message": []
+      },
+      "task": null,
+      "project": {
+        "root": "/home/<user>/web04/home/workspace",
+        "budget_chars": 4096,
+        "chars": 401,
+        "parts": [
+          {
+            "kind": "skill",
+            "name": "web-search",
+            "placement": "index",
+            "chars": 180,
+            "total": 157
+          }
+        ],
+        "problems": [],
+        "with_message": [],
+        "workflow": null,
+        "read_item": true
+      }
+    },
+    "timing": {
+      "preflight_ms": 2,
+      "model_load_ms": 0,
+      "registry_template_ms": 0,
+      "tools_ms": 0,
+      "plan_ms": 0,
+      "render_ms": 0,
+      "ingest_ms": 0,
+      "count_ms": 0,
+      "recall_ms": 0,
+      "matcher_ms": 0.2
+    }
+  }
+}

@@ -1,0 +1,44 @@
+title {'jsonrpc': '2.0', 'id': 1, 'result': {'items': [], 'output_truncated': False, 'source_truncated': False, 'status': 'success', 'truncated': False, 'ur
+link {'jsonrpc': '2.0', 'id': 1, 'result': {'items': [], 'output_truncated': False, 'source_truncated': False, 'status': 'success', 'truncated': False, 'ur
+markup {'jsonrpc': '2.0', 'id': 1, 'result': {'items': [], 'output_truncated': False, 'source_truncated': False, 'status': 'success', 'truncated': False, 'ur
+empty {'jsonrpc': '2.0', 'id': 1, 'result': {'items': [], 'output_truncated': False, 'source_truncated': False, 'status': 'success', 'truncated': False, 'ur
+invalid {'jsonrpc': '2.0', 'id': 1, 'result': {'message': 'Invalid or unsupported CSS selector', 'status': 'error'}}
+legacy {'jsonrpc': '2.0', 'id': 1, 'result': {'content': 'This domain is for use in documentation examples without needing permission. This is not a service;
+['qwen3-4b-gguf-Q4_K_M']
+Traceback (most recent call last):
+  File "/home/<user>/web04/probe.py", line 23, in <module>
+    r=post("chat/completions",dict(model=model,temperature=0,max_tokens=240,think_mode="off",max_steps=4,tool_search=True,messages=[dict(role="user",content="Use the installed web-search tool web_fetch to read this website https://example.com/ with CSS selector a and attribute href. Return the exact link you fetched. Do not guess.")]))
+      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/<user>/web04/probe.py", line 7, in post
+    with urllib.request.urlopen(req,timeout=220) as r: return json.load(r)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/urllib/request.py", line 215, in urlopen
+    return opener.open(url, data, timeout)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/urllib/request.py", line 515, in open
+    response = self._open(req, data)
+               ^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/urllib/request.py", line 532, in _open
+    result = self._call_chain(self.handle_open, protocol, protocol +
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/urllib/request.py", line 492, in _call_chain
+    result = func(*args)
+             ^^^^^^^^^^^
+  File "/usr/lib/python3.12/urllib/request.py", line 1373, in http_open
+    return self.do_open(http.client.HTTPConnection, req)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/urllib/request.py", line 1348, in do_open
+    r = h.getresponse()
+        ^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/http/client.py", line 1457, in getresponse
+    response.begin()
+  File "/usr/lib/python3.12/http/client.py", line 336, in begin
+    version, status, reason = self._read_status()
+                              ^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/http/client.py", line 297, in _read_status
+    line = str(self.fp.readline(_MAXLINE + 1), "iso-8859-1")
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/socket.py", line 707, in readinto
+    return self._sock.recv_into(b)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+TimeoutError: timed out

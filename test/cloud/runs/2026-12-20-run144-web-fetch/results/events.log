@@ -1,0 +1,8 @@
+2026-12-20T09:17:14.337211Z  INFO 🧰 [NativeTools] Parsed 1 call(s): ["web_fetch"]
+2026-12-20T09:17:14.337652Z  INFO 🔍 [API] Tool call: plugin 'web-search' (sub_func: Some("web_fetch")) with payload: {"url":"https://example.com/","selector":"a","attribute":"href"}
+2026-12-20T09:23:13.070344Z  INFO 🧰 [NativeTools] Parsed 1 call(s): ["web_fetch"]
+2026-12-20T09:23:13.070790Z  INFO 🔍 [API] Tool call: plugin 'web-search' (sub_func: Some("web_fetch")) with payload: {"url":"https://www.iana.org/help/example-domains","selector":".navigation a","attribute":"href"}
+2026-12-20T09:23:15.381839Z  INFO ✅ [API] Tool 'web-search' done (459 chars)
+2026-12-20T09:25:42.345570Z  INFO 🧰 [NativeTools] Parsed 1 call(s): ["web_fetch"]
+2026-12-20T09:25:42.346060Z  INFO 🔍 [API] Tool call: plugin 'web-search' (sub_func: Some("web_fetch")) with payload: {"url":"https://www.iana.org/help/example-domains","selector":".navigation a","attribute":"href"}
+2026-12-20T09:25:44.542087Z  INFO ✅ [API] Tool 'web-search' done (459 chars)

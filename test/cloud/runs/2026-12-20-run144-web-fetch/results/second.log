@@ -1,0 +1,4 @@
+['qwen3-4b-gguf-Q4_K_M']
+{'url': 'https://www.iana.org/help/example-domains', 'selector': '.navigation a', 'attribute': 'href'} approved
+elapsed 68.31410367000001
+exit 0

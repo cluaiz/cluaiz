@@ -1,0 +1,2 @@
+35aeaceb952db87800cfee235d001cbeceb9f1b432f0f669cd15688319ac42f0  home/tools/plugins/web-search/cluaiz_plugin_web_search.wasm
+f6d37730321fa99f0bea3201fb0ca2544b712f2ef80649315224d01142a73054  /home/<user>/r143/bin/cluaiz

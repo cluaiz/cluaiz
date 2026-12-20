@@ -1,0 +1,12 @@
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "result": {
+    "items": [],
+    "output_truncated": false,
+    "source_truncated": false,
+    "status": "success",
+    "truncated": false,
+    "url": "https://example.com/"
+  }
+}

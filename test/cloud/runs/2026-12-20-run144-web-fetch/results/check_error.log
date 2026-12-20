@@ -1,0 +1,5 @@
+Traceback (most recent call last):
+  File "test\cloud\runs\2026-12-20-run144-web-fetch\scripts\check.py", line 34, in <module>
+    assert re.findall(r"`([^`]+)`",answer) == links
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError
