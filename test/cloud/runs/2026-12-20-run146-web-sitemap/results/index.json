@@ -1,0 +1,44 @@
+{
+  "run": 146,
+  "tools": [
+    "2b3763e",
+    "88ed909"
+  ],
+  "engine_base": "84e730ce",
+  "net_change": "4f46f249",
+  "tests": {
+    "paths-final": {
+      "passed": 42,
+      "failed": 0,
+      "seconds": 0.01
+    },
+    "native": {
+      "passed": 47,
+      "failed": 0,
+      "seconds": 0.02
+    },
+    "live": {
+      "passed": 1,
+      "failed": 0,
+      "seconds": 33.03
+    }
+  },
+  "batches": [
+    {
+      "status": "partial",
+      "pending": 1,
+      "sitemap_requests": 1,
+      "urls": [
+        "https://www.sitemaps.org/"
+      ]
+    },
+    {
+      "status": "success",
+      "pending": 0,
+      "sitemap_requests": 0,
+      "urls": [
+        "https://www.sitemaps.org/protocol.html"
+      ]
+    }
+  ]
+}

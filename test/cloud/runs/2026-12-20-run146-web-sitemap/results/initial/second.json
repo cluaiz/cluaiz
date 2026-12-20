@@ -1,0 +1,22 @@
+{
+  "blocked": 0,
+  "continuation": null,
+  "failed": 0,
+  "pages": [
+    {
+      "content": "sitemaps.org FAQ Protocol Home Sitemaps XML format Jump to: XML tag definitions Entity escaping Using Sitemap index files Other Sitemap formats Sitemap file loc",
+      "content_truncated": true,
+      "depth": 1,
+      "links_truncated": false,
+      "parent": "https://www.sitemaps.org/",
+      "source_truncated": false,
+      "status": "success",
+      "title": "sitemaps.org - Protocol",
+      "url": "https://www.sitemaps.org/protocol.html"
+    }
+  ],
+  "pending": 0,
+  "sitemap_requests": 0,
+  "sitemap_truncated": false,
+  "status": "success"
+}

@@ -1,0 +1,63 @@
+    Updating crates.io index
+     Locking 1 package to highest compatible version
+      Adding roxmltree v0.20.0 (available: v0.21.3)
+ Downloading crates ...
+  Downloaded roxmltree v0.20.0
+   Compiling roxmltree v0.20.0
+   Compiling cluaiz_plugin_web_search v1.3.0 (/home/<user>/web04/sitemap)
+error[E0277]: the trait bound `ExpandedName<'_, '_>: From<(Option<&str>, &str)>` is not satisfied
+    --> src/sitemap.rs:40:32
+     |
+  40 |         if !entry.has_tag_name((ns, item)) { return Err(error("Invalid sitemap entry")); }
+     |                   ------------ ^^^^^^^^^^ the trait `From<(Option<&str>, &str)>` is not implemented for `ExpandedName<'_, '_>`
+     |                   |
+     |                   required by a bound introduced by this call
+     |
+help: `ExpandedName<'_, '_>` implements trait `From<T>`
+    --> /home/<user>/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/roxmltree-0.20.0/src/lib.rs:859:1
+     |
+ 859 | impl<'a, 'b> From<&'b str> for ExpandedName<'a, 'b> {
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `From<&str>`
+...
+ 866 | impl<'a, 'b> From<(&'a str, &'b str)> for ExpandedName<'a, 'b> {
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `From<(&str, &str)>`
+     = note: required for `(Option<&str>, &str)` to implement `Into<ExpandedName<'_, '_>>`
+note: required by a bound in `roxmltree::Node::<'a, 'input>::has_tag_name`
+    --> /home/<user>/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/roxmltree-0.20.0/src/lib.rs:1024:12
+     |
+ 940 | impl<'a, 'input: 'a> Node<'a, 'input> {
+...
+1022 |     pub fn has_tag_name<'n, 'm, N>(&self, name: N) -> bool
+1023 |     where
+1024 |         N: Into<ExpandedName<'n, 'm>>,
+     |            ^^^^^^^^^^^^^^^^^^^^^^^^^^ required by this bound in `Node::<'a, 'input>::has_tag_name`
+
+error[E0277]: the trait bound `ExpandedName<'_, '_>: From<(Option<&str>, &str)>` is not satisfied
+    --> src/sitemap.rs:41:67
+     |
+  41 |         let mut locs = entry.children().filter(|n| n.has_tag_name((ns, "loc")));
+     |                                                      ------------ ^^^^^^^^^^^ the trait `From<(Option<&str>, &str)>` is not implemented for `ExpandedName<'_, '_>`
+     |                                                      |
+     |                                                      required by a bound introduced by this call
+     |
+help: `ExpandedName<'_, '_>` implements trait `From<T>`
+    --> /home/<user>/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/roxmltree-0.20.0/src/lib.rs:859:1
+     |
+ 859 | impl<'a, 'b> From<&'b str> for ExpandedName<'a, 'b> {
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `From<&str>`
+...
+ 866 | impl<'a, 'b> From<(&'a str, &'b str)> for ExpandedName<'a, 'b> {
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `From<(&str, &str)>`
+     = note: required for `(Option<&str>, &str)` to implement `Into<ExpandedName<'_, '_>>`
+note: required by a bound in `roxmltree::Node::<'a, 'input>::has_tag_name`
+    --> /home/<user>/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/roxmltree-0.20.0/src/lib.rs:1024:12
+     |
+ 940 | impl<'a, 'input: 'a> Node<'a, 'input> {
+...
+1022 |     pub fn has_tag_name<'n, 'm, N>(&self, name: N) -> bool
+1023 |     where
+1024 |         N: Into<ExpandedName<'n, 'm>>,
+     |            ^^^^^^^^^^^^^^^^^^^^^^^^^^ required by this bound in `Node::<'a, 'input>::has_tag_name`
+
+For more information about this error, try `rustc --explain E0277`.
+error: could not compile `cluaiz_plugin_web_search` (lib) due to 2 previous errors

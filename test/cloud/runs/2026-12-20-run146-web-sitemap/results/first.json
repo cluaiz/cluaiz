@@ -1,0 +1,50 @@
+{
+  "blocked": 0,
+  "continuation": {
+    "depth": 1,
+    "maps": [
+      "https://www.sitemaps.org/sitemap.xml"
+    ],
+    "pending": [
+      {
+        "depth": 1,
+        "parent": "https://www.sitemaps.org/",
+        "url": "https://www.sitemaps.org/protocol.html"
+      }
+    ],
+    "scope": [
+      [
+        [
+          "/protocol.html",
+          "/faq.html"
+        ],
+        [
+          "/faq.html"
+        ]
+      ],
+      "https://www.sitemaps.org/sitemap.xml"
+    ],
+    "seed": "https://www.sitemaps.org/",
+    "visited": [
+      "https://www.sitemaps.org/"
+    ]
+  },
+  "failed": 0,
+  "pages": [
+    {
+      "content": "sitemaps.org FAQ Protocol Home Language: What are Sitemaps? Sitemaps are an easy way for webmasters to inform search engines about pages on their sites that are",
+      "content_truncated": true,
+      "depth": 0,
+      "links_truncated": false,
+      "parent": null,
+      "source_truncated": false,
+      "status": "success",
+      "title": "sitemaps.org - Home",
+      "url": "https://www.sitemaps.org/"
+    }
+  ],
+  "pending": 1,
+  "sitemap_requests": 1,
+  "sitemap_truncated": false,
+  "status": "partial"
+}
