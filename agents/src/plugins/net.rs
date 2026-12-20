@@ -50,6 +50,7 @@ struct Request {
     body: Option<String>,
     #[serde(default)]
     max_bytes: Option<u64>,
+    timeout_ms: Option<u64>,
 }
 
 /// What one plugin call may reach, and how much of it it has used
@@ -147,22 +148,34 @@ impl NetAccess {
         let (mut url, trusted) = self.resolve_url(&request.url)?;
         let mut headers = self.resolve_headers(&request.headers, &url)?;
         // A distinct verb makes older hosts fail closed instead of ignoring a new flag.
-        let single_hop = request.method.as_deref() == Some("GET_NO_REDIRECT");
+        let single_hop = matches!(request.method.as_deref(), Some("GET_NO_REDIRECT" | "HEAD" | "OPTIONS"));
+        if single_hop && request.body.is_some() {
+            return refuse("bad_request", "Single-hop reads do not accept a request body");
+        }
         let mut method = match request.method.as_deref().unwrap_or("GET") {
             "GET" | "GET_NO_REDIRECT" => Method::GET,
+            "HEAD" => Method::HEAD,
+            "OPTIONS" => Method::OPTIONS,
             "POST" => Method::POST,
             other => return refuse("bad_request", format!("Method {other} is not supported")),
         };
         let mut body = request.body;
         let limit = request.max_bytes.unwrap_or(MAX_BODY_BYTES).min(MAX_BODY_BYTES);
-        let timeout = remaining.min(REQUEST_TIMEOUT);
+        let timeout = match request.timeout_ms {
+            Some(0) => return refuse("bad_request", "timeout_ms must be positive"),
+            Some(ms) => REQUEST_TIMEOUT.min(Duration::from_millis(ms)),
+            None => REQUEST_TIMEOUT,
+        }.min(remaining);
+        let started = Instant::now();
 
         for _ in 0..=MAX_REDIRECTS {
             if !self.host_allowed(&url) {
                 return refuse("no_permission", format!("{} is not in the automation's permissions.network", url.host_str().unwrap_or_default()));
             }
             let addresses = check_target(&url, trusted.as_ref())?;
-            let client = client(&url, &addresses, timeout)?;
+            let left = timeout.saturating_sub(started.elapsed());
+            if left.is_zero() { return refuse("network", "Request timed out"); }
+            let client = client(&url, &addresses, left)?;
             let mut outgoing = client.request(method.clone(), url.clone()).headers(headers.clone());
             if let Some(text) = &body {
                 outgoing = outgoing.body(text.clone());
@@ -171,18 +184,23 @@ impl NetAccess {
 
             let status = response.status();
             let location = response.headers().get(LOCATION).and_then(|v| v.to_str().ok()).map(str::to_owned);
-            if let (true, Some(location)) = (status.is_redirection(), location) {
+            if let (true, Some(location)) = (matches!(status.as_u16(), 301 | 302 | 303 | 307 | 308), location) {
                 if single_hop {
-                    return refuse("redirect_blocked", "Redirect refused for a single-hop GET");
+                    return refuse("redirect_blocked", "Redirect refused for a single-hop request");
                 }
                 let next = url.join(&location).or_else(|e| refuse("network", format!("Bad redirect: {e}")))?;
-                if next.host_str() != url.host_str() {
-                    // A key or anything else the plugin set goes no further than its own host
-                    headers = HeaderMap::new();
-                }
                 if status.as_u16() == 303 || (matches!(status.as_u16(), 301 | 302) && method == Method::POST) {
                     method = Method::GET;
                     body = None;
+                    for key in ["content-length", "content-type", "content-encoding", "transfer-encoding", "expect"] {
+                        headers.remove(key);
+                    }
+                }
+                if next.origin() != url.origin() {
+                    if body.is_some() || method != Method::GET {
+                        return refuse("redirect_blocked", "Cannot replay a write across origins");
+                    }
+                    headers.clear();
                 }
                 url = next;
                 continue;
@@ -204,6 +222,7 @@ impl NetAccess {
             let etag = metadata("etag");
             let modified = metadata("last-modified");
             let retry = metadata("retry-after");
+            let allow = metadata("allow");
             let mut bytes = Vec::new();
             response
                 .take(limit + 1)
@@ -211,6 +230,9 @@ impl NetAccess {
                 .or_else(|e| refuse("network", e.to_string()))?;
             let truncated = bytes.len() as u64 > limit;
             bytes.truncate(limit as usize);
+            if single_hop && !truncated && std::str::from_utf8(&bytes).is_err() {
+                return refuse("invalid_encoding", "Expected UTF-8 response");
+            }
             let mut result = json!({
                 "status": status.as_u16(),
                 "final_url": url.as_str(),
@@ -219,6 +241,7 @@ impl NetAccess {
                 "truncated": truncated,
             });
             if single_hop {
+                if let Some(methods) = allow { result["allow"] = json!(methods); }
                 if let Some(tag) = etag { result["etag"] = json!(tag); }
                 if let Some(date) = modified { result["last_modified"] = json!(date); }
                 if let Some(delay) = retry { result["retry_after"] = json!(delay); }
@@ -638,6 +661,8 @@ mod tests {
         assert_eq!(c["retry_after"], "60");
         assert!(c.get("etag").is_none() && c.get("last_modified").is_none());
     }
+
+    include!("test_http_reads.rs");
 
     #[test]
     fn crawl_get_refuses_a_redirect_before_following_it() {

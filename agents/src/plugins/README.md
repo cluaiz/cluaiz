@@ -112,6 +112,17 @@ Pass If-None-Match or If-Modified-Since in headers on the next call to that URL.
 Keep the previous body on HTTP 304. Let the caller schedule a retry after 429.
 Run cargo test -p cluaiz-agents --lib plugins::net:: for the 200, 304 and 429 cases.
 
+### API metadata and redirects
+
+HEAD and OPTIONS use the same single-hop policy as GET_NO_REDIRECT. All three
+reject request bodies and expose a bounded Allow value when present. A positive
+timeout_ms can shorten the 20 second request budget across redirects. Blocking
+DNS lookup can still take longer. Changing scheme, host or port strips outgoing
+headers and prevents replaying a write. A POST converted to GET drops its body.
+Complete single-hop responses require UTF-8 so invalid bytes do not change JSON values.
+Run cargo test -p cluaiz-agents --lib plugins::net:: for wire methods, missing
+permissions, and 301, 302, 303, 307 and 308 responses.
+
 ## Pending
 
 | Item | Why it matters | Needs |
