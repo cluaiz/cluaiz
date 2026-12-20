@@ -1,0 +1,22 @@
+{
+  "http_status": 200,
+  "items": [
+    "sitemaps.org - Protocol"
+  ],
+  "output_truncated": false,
+  "refresh": {
+    "etag": "\"6b6deb8a7310d91:0\"",
+    "last_modified": "Thu, 15 Dec 2022 10:54:02 GMT",
+    "url": "https://www.sitemaps.org/protocol.html",
+    "view": [
+      "title",
+      null,
+      null,
+      null
+    ]
+  },
+  "source_truncated": false,
+  "status": "success",
+  "truncated": false,
+  "url": "https://www.sitemaps.org/protocol.html"
+}

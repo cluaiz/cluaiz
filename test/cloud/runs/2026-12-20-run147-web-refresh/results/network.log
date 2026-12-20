@@ -1,0 +1,24 @@
+    Finished `test` profile [unoptimized] target(s) in 0.30s
+     Running unittests src/lib.rs (target/debug/build/cluaiz-agents/85e42682f55eea4f/out/cluaiz_agents-85e42682f55eea4f)
+
+running 18 tests
+test plugins::net::tests::a_nat64_address_counts_as_the_address_inside_it ... ok
+test plugins::net::tests::a_plugin_without_the_permission_cannot_call ... ok
+test plugins::net::tests::a_key_goes_only_where_the_plugin_may_reach ... ok
+test plugins::net::tests::a_flow_module_reaches_only_its_hosts ... ok
+test plugins::net::tests::a_url_with_a_password_is_refused ... ok
+test plugins::net::tests::a_secret_that_is_not_set_is_reported_without_a_request ... ok
+test plugins::net::tests::plain_http_and_other_schemes_are_refused ... ok
+test plugins::net::tests::local_and_private_addresses_are_refused ... ok
+test plugins::net::tests::requests_per_call_are_limited ... ok
+test plugins::net::tests::single_hop_get_still_checks_network_permissions ... ok
+test plugins::net::tests::the_users_choice_switches_the_network ... ok
+test plugins::net::tests::a_saved_setting_reaches_only_its_own_plugin ... ok
+test plugins::net::tests::a_tool_is_asked_only_for_the_settings_its_manifest_names ... ok
+test plugins::net::tests::a_redirect_cannot_leave_the_chosen_address_for_another_local_one ... ok
+test plugins::net::tests::the_address_the_user_chose_may_be_local ... ok
+test plugins::net::tests::a_large_answer_is_cut_at_the_limit ... ok
+test plugins::net::tests::crawl_get_refuses_a_redirect_before_following_it ... ok
+test plugins::net::tests::single_hop_metadata_is_bounded_and_selective ... ok
+
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 284 filtered out; finished in 0.07s

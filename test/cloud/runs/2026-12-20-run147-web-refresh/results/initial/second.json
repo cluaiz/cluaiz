@@ -1,0 +1,16 @@
+{
+  "http_status": 304,
+  "refresh": {
+    "etag": "\"6b6deb8a7310d91:0\"",
+    "last_modified": "Thu, 15 Dec 2022 10:54:02 GMT",
+    "url": "https://www.sitemaps.org/protocol.html",
+    "view": [
+      "title",
+      null,
+      null,
+      null
+    ]
+  },
+  "status": "not_modified",
+  "url": "https://www.sitemaps.org/protocol.html"
+}

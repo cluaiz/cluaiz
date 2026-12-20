@@ -602,3 +602,13 @@ The CPU VM ran Ubuntu 24.04.5 with 8 logical CPUs (AMD EPYC 7B12), 31 GiB RAM, R
 The first XML build failed on two namespace comparisons (results/build1.log). Checking namespace and local name separately compiled. The initial live run passed in 32.37 seconds before the regression test for maps listing themselves. See results/initial/, results/native.log, results/live.log and both batch JSON files.
 
 To repeat, use a private Linux directory with the WASM Rust target installed. Put a disposable Engine checkout with the network change in engine145. Archive the contents of plugins/web-search at 88ed909 as final146.tgz with Cargo.toml at its root. Copy scripts/live146.rs and scripts/run146.sh into the private directory and run bash run146.sh there. The script sets a private home and port 8011. The test allows only www.sitemaps.org. Site contents may differ between runs.
+
+## Run 147 - Rechecking a saved page
+
+[Run 147](../cloud/runs/2026-12-20-run147-web-refresh/) called web_fetch twice inside the Engine WASM host. The first read of https://www.sitemaps.org/protocol.html with selector title and refresh {} returned HTTP 200 and one title. The second sent the stored validators with the same URL and selector. It returned HTTP 304, status not_modified and no items. The live test including both calls and writing the results took 32.94 seconds. Each checked robots.txt. See results/first.json, second.json and live.log.
+
+Plugin 1.4.0 at 3aabc6d passed 52 native tests. The 100-page fixture returned changed text at indices 2, 39 and 77 and 97 unchanged results. It used simulated responses. It did not schedule a workflow or write 100 files. For sites that always send 200, the caller must compare the returned content before replacing a copy. A separate fixture checked invalid dates, conflicting tags and retry delays. The earlier run under results/initial preceded those stricter checks.
+
+The CPU VM had Ubuntu 24.04.5, 8 logical CPUs on AMD EPYC 7B12, 31 GiB RAM, Rust 1.100.1 and warm build caches. The host used Engine base 84e730ce with agents/src/plugins/net.rs from 773d6eb5. All 18 selected network tests passed, with 284 other tests filtered out. See results/network.log, native.log and machine.txt for the file hash and WASM SHA-256. This test did not use a model or a CLI build.
+
+To repeat, create a private Linux directory with a disposable Engine checkout named engine145 and the network file above. Install the wasm32-unknown-unknown Rust target. Archive the plugin directory contents as final147.tgz with Cargo.toml at its root. Copy scripts/live147.rs and scripts/run147.sh into the private directory. Run bash run147.sh there. The script sets a separate home and port 8011. The site controls whether a conditional request returns 304.
