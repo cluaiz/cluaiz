@@ -1,0 +1,15 @@
+5acbe73f353601568807bd60cc19fd101d55d139c66bdd76f0555803f18cab1d  plugin/target/wasm32-unknown-unknown/release/cluaiz_plugin_http_request.wasm
+7c1f19fb2226e88b4a3fa334dcbb894ac268fe88
+8a33d97cfd65c5d5e25ea1c5b52113fcbddc6688
+Linux x86_64
+8
+               total        used        free      shared  buff/cache   available
+Mem:            31Gi       1.0Gi        27Gi        15Mi       3.2Gi        30Gi
+Swap:             0B          0B          0B
+PRETTY_NAME="Ubuntu 24.04.5 LTS"
+Model name:                              AMD EPYC 7B12
+rustc 1.100.1 (20ddd0171 2026-11-25)
+84e730ce3a39371e92f2efb0f9f032234bee6384
+7d2bd5737e2230a7d75911935d79413d1458ab9b9051182bb34330318cec068d  checked149.tgz
+8084c3deb4c2b70ab60319595aa2b343e36f276abd6f447c5e9275a728b088c3  http149/src/lib.rs
+a954032fadd6ad3707eadf45d9acad98bdb1a569d2488f6c274844d97f444ea6  http149/src/test_http.rs

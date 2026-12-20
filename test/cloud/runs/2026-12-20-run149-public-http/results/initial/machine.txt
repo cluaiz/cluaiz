@@ -1,0 +1,3 @@
+f87c92d9f8c5810c50477d288dc41df13bd766f440c87b39c9800310bb5d4520  plugin/target/wasm32-unknown-unknown/release/cluaiz_plugin_http_request.wasm
+7c1f19fb2226e88b4a3fa334dcbb894ac268fe88
+8a33d97cfd65c5d5e25ea1c5b52113fcbddc6688

@@ -629,3 +629,13 @@ python3 clock148.py clock148 ../r143/bin/cluaiz
 bash wasm148.sh
 python3 two148.py two148 ../r143/bin/cluaiz
 ```
+
+## Run 149 - Public HTTP reads and page numbers
+
+[Run 149](../cloud/runs/2026-12-20-run149-public-http/) made seven calls in the Engine WASM host. Only api.github.com was allowed. A DELETE input returned bad_request. A request for example.org returned no_permission. For the public rust-lang/rust repository, GET returned 200 with the expected full_name, HEAD returned 200 without JSON and OPTIONS returned 204 without an Allow value. Two explicit requests for tags with per_page 1 and page numbers 1 and 2 returned release-0.7 and release-0.6. Values can change. See results/index.json and the seven matching JSON files.
+
+The final live test took 34.16 seconds including host startup per call and writing the results. All 5 plugin tests and 23 selected Engine network tests passed. The network selection filtered out 284 other tests. Fixtures covered 301, 302, 303, 307 and 308 redirects, changes of port, invalid UTF-8 and a 206 partial body. The host can block replay of an existing POST across origins. The new plugin exposes public reads only. Credential isolation, approval of writes, automatic pagination, installed tools.call and model selection were outside this run.
+
+Ubuntu 24.04.5, 8 AMD EPYC 7B12 logical CPUs, 31 GiB RAM, Rust 1.100.1 and warm Cargo caches. Engine base 84e730ce used net.rs and test_http_reads.rs from 092d3904. Plugin http-request 1.0.0 used 9e35669 and 1b03ff9. The cached run reused the first WASM after the 206 change. Discard its timings. The final extraction refreshed timestamps and recompiled. The new WASM hash starts with 5acbe73f and the source hashes matched the workspace. See results/machine.txt, build.log, native.log, network.log and live.log. Earlier evidence is in initial/ and cached/ under results.
+
+To repeat in a private Linux directory, install the WASM Rust target. Put a disposable Engine checkout at engine145. Copy the two network files into the private directory as net149c.rs and test_http_reads.rs. Archive Cargo.toml, Cargo.lock, src, package.json, README.md, SKILL.md and assets from the plugin as checked149.tgz. Copy scripts/live149b.rs and scripts/run149c.sh here. Run bash run149c.sh. It uses an isolated home and port 8011. Public API rate limits can affect the result.

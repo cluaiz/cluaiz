@@ -1,0 +1,35 @@
+   Compiling stable_deref_trait v1.2.1
+   Compiling syn v3.0.9
+   Compiling memchr v2.8.3
+   Compiling serde_json v1.0.154
+   Compiling synstructure v0.14.0
+   Compiling zerovec-derive v0.11.7
+   Compiling displaydoc v0.2.7
+   Compiling zerofrom-derive v0.1.8
+   Compiling yoke-derive v0.8.4
+   Compiling zerofrom v0.1.8
+   Compiling yoke v0.8.4
+   Compiling zerovec v0.11.9
+   Compiling zerotrie v0.2.5
+   Compiling tinystr v0.8.5
+   Compiling potential_utf v0.1.6
+   Compiling icu_collections v2.4.0
+   Compiling icu_locale_core v2.4.0
+   Compiling icu_provider v2.4.0
+   Compiling icu_properties v2.4.0
+   Compiling icu_normalizer v2.4.0
+   Compiling idna_adapter v1.2.2
+   Compiling idna v1.1.0
+   Compiling url v2.5.9
+   Compiling cluaiz_plugin_http_request v1.0.0 (/home/<user>/web04/core149)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 21.19s
+     Running unittests src/lib.rs (/home/<user>/web04/plugin/target/debug/build/cluaiz_plugin_http_request/139a4b8db80fc68c/out/cluaiz_plugin_http_request-139a4b8db80fc68c)
+
+running 5 tests
+test test_http::repeated_fields_and_deadlines_are_preserved ... ok
+test test_http::metadata_and_text ... ok
+test test_http::invalid_input_never_reaches_http ... ok
+test test_http::response_keeps_http_and_transport_errors_distinct ... ok
+test test_http::never_expose_a_partial_json_value ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s

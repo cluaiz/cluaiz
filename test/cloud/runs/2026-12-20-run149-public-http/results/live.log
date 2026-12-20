@@ -1,0 +1,8 @@
+   Compiling cluaiz-agents v0.3.0 (/home/<user>/web04/engine145/agents)
+    Finished `test` profile [unoptimized] target(s) in 3.97s
+     Running tests/live149b.rs (target/debug/build/cluaiz-agents/aeee0f67b30714df/out/live149b-aeee0f67b30714df)
+
+running 1 test
+test live_http ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 34.16s

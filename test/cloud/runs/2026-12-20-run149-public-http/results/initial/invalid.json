@@ -1,0 +1,5 @@
+{
+  "code": "bad_request",
+  "message": "Use GET, HEAD or OPTIONS",
+  "status": "error"
+}

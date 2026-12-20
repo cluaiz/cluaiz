@@ -1,0 +1,10 @@
+{
+  "content_type": "application/json",
+  "headers": {
+    "etag": "W/\"146fc6f0a5ce4c44b1e2e3e94601f274a333ecfb588f3a77109679bdb5acf7aa\"",
+    "last_modified": "Sun, 20 Dec 2026 10:53:48 GMT"
+  },
+  "http_status": 200,
+  "status": "response",
+  "truncated": false
+}

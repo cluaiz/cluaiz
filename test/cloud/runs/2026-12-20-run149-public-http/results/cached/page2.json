@@ -1,0 +1,22 @@
+{
+  "content_type": "application/json",
+  "headers": {
+    "etag": "W/\"8b99e23124218f39c99eec9b7e4cf7b98cb2b18b78b539e49b1b296ed9df6526\"",
+    "last_modified": "Sun, 20 Dec 2026 10:53:48 GMT"
+  },
+  "http_status": 200,
+  "json": [
+    {
+      "commit": {
+        "sha": "00dbbd01c2aee72982b3e0f9511ae1d4428c3ba9",
+        "url": "https://api.github.com/repos/rust-lang/rust/commits/00dbbd01c2aee72982b3e0f9511ae1d4428c3ba9"
+      },
+      "name": "release-0.6",
+      "node_id": "MDM6UmVmNzI0NzEyOnJlZnMvdGFncy9yZWxlYXNlLTAuNg==",
+      "tarball_url": "https://api.github.com/repos/rust-lang/rust/tarball/refs/tags/release-0.6",
+      "zipball_url": "https://api.github.com/repos/rust-lang/rust/zipball/refs/tags/release-0.6"
+    }
+  ],
+  "status": "response",
+  "truncated": false
+}

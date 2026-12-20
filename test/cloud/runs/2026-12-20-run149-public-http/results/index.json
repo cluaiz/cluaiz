@@ -1,0 +1,63 @@
+{
+  "run": 149,
+  "engine_base": "84e730ce",
+  "network": "092d3904",
+  "tools": [
+    "9e35669",
+    "1b03ff9"
+  ],
+  "suites": {
+    "native": {
+      "passed": 5,
+      "failed": 0,
+      "seconds": 0.0
+    },
+    "network": {
+      "passed": 23,
+      "failed": 0,
+      "seconds": 0.23
+    },
+    "live": {
+      "passed": 1,
+      "failed": 0,
+      "seconds": 34.16
+    }
+  },
+  "http": {
+    "invalid": {
+      "status": "error",
+      "code": "bad_request"
+    },
+    "denied": {
+      "status": "error",
+      "code": "no_permission"
+    },
+    "get": {
+      "status": "response",
+      "http_status": 200,
+      "truncated": false
+    },
+    "head": {
+      "status": "response",
+      "http_status": 200,
+      "truncated": false
+    },
+    "options": {
+      "status": "response",
+      "http_status": 204,
+      "truncated": false
+    },
+    "page1": {
+      "status": "response",
+      "http_status": 200,
+      "truncated": false,
+      "name": "release-0.7"
+    },
+    "page2": {
+      "status": "response",
+      "http_status": 200,
+      "truncated": false,
+      "name": "release-0.6"
+    }
+  }
+}
