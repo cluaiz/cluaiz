@@ -194,6 +194,16 @@ impl NetAccess {
                 .and_then(|v| v.to_str().ok())
                 .unwrap_or("")
                 .to_owned();
+            // Return only bounded cache and backoff metadata, never the whole header map.
+            let metadata = |name: &str| {
+                let mut values = response.headers().get_all(name).iter();
+                let value = values.next()?.to_str().ok()?;
+                (single_hop && values.next().is_none() && !value.is_empty() && value.len() <= 512
+                    && !value.contains("{{")).then(|| value.to_owned())
+            };
+            let etag = metadata("etag");
+            let modified = metadata("last-modified");
+            let retry = metadata("retry-after");
             let mut bytes = Vec::new();
             response
                 .take(limit + 1)
@@ -201,13 +211,19 @@ impl NetAccess {
                 .or_else(|e| refuse("network", e.to_string()))?;
             let truncated = bytes.len() as u64 > limit;
             bytes.truncate(limit as usize);
-            return Ok(json!({
+            let mut result = json!({
                 "status": status.as_u16(),
                 "final_url": url.as_str(),
                 "content_type": content_type,
                 "body": String::from_utf8_lossy(&bytes),
                 "truncated": truncated,
-            }));
+            });
+            if single_hop {
+                if let Some(tag) = etag { result["etag"] = json!(tag); }
+                if let Some(date) = modified { result["last_modified"] = json!(date); }
+                if let Some(delay) = retry { result["retry_after"] = json!(delay); }
+            }
+            return Ok(result);
         }
         refuse("network", format!("More than {MAX_REDIRECTS} redirects"))
     }
@@ -599,6 +615,28 @@ mod tests {
             }
         });
         port
+    }
+
+    #[test]
+    fn single_hop_metadata_is_bounded_and_selective() {
+        let port = local_server(vec![
+            "HTTP/1.1 200 OK\r\nETag: \"v1\"\r\nLast-Modified: Wed, 21 Oct 2015 07:28:00 GMT\r\nSet-Cookie: ignore=yes\r\nContent-Length: 2\r\nConnection: close\r\n\r\nok".into(),
+            "HTTP/1.1 304 Not Modified\r\nETag: \"v1\"\r\nConnection: close\r\n\r\n".into(),
+            format!("HTTP/1.1 429 Too Many Requests\r\nRetry-After: 60\r\nETag: {}\r\nLast-Modified: a\r\nLast-Modified: b\r\nContent-Length: 0\r\nConnection: close\r\n\r\n", "x".repeat(513)),
+        ]);
+        let base = format!("http://127.0.0.1:{port}");
+        let mut http = access(&[("OWN_URL", base.as_str())]);
+        let request = br#"{"url":"{{url:OWN_URL}}/doc","method":"GET_NO_REDIRECT"}"#;
+        let a = http.fetch(request);
+        assert_eq!(a["etag"], "\"v1\"");
+        assert_eq!(a["last_modified"], "Wed, 21 Oct 2015 07:28:00 GMT");
+        assert!(!a.to_string().contains("ignore=yes"));
+        let b = http.fetch(br#"{"url":"{{url:OWN_URL}}/doc","method":"GET_NO_REDIRECT","headers":{"If-None-Match":"\"v1\""}}"#);
+        assert_eq!(b["status"], 304);
+        assert_eq!(b["body"], "");
+        let c = http.fetch(request);
+        assert_eq!(c["retry_after"], "60");
+        assert!(c.get("etag").is_none() && c.get("last_modified").is_none());
     }
 
     #[test]

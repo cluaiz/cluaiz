@@ -103,6 +103,15 @@ keys, addresses) as the user sees them, and the secret filling for plugin reques
 Real plugins (`math`, `time`, `text`, `web-search`) are exercised by `test/cpu/cpu_test.ps1`, which has no
 recorded run (see `test/cpu/README.md`).
 
+### Conditional reads
+
+Single-hop GET returns etag, last_modified and retry_after when supplied once
+as text up to 512 bytes without template markers. This keeps the header list
+private and prevents a redirect from carrying a page validator elsewhere.
+Pass If-None-Match or If-Modified-Since in headers on the next call to that URL.
+Keep the previous body on HTTP 304. Let the caller schedule a retry after 429.
+Run cargo test -p cluaiz-agents --lib plugins::net:: for the 200, 304 and 429 cases.
+
 ## Pending
 
 | Item | Why it matters | Needs |
