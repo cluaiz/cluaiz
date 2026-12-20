@@ -146,8 +146,10 @@ impl NetAccess {
 
         let (mut url, trusted) = self.resolve_url(&request.url)?;
         let mut headers = self.resolve_headers(&request.headers, &url)?;
+        // A distinct verb makes older hosts fail closed instead of ignoring a new flag.
+        let single_hop = request.method.as_deref() == Some("GET_NO_REDIRECT");
         let mut method = match request.method.as_deref().unwrap_or("GET") {
-            "GET" => Method::GET,
+            "GET" | "GET_NO_REDIRECT" => Method::GET,
             "POST" => Method::POST,
             other => return refuse("bad_request", format!("Method {other} is not supported")),
         };
@@ -170,6 +172,9 @@ impl NetAccess {
             let status = response.status();
             let location = response.headers().get(LOCATION).and_then(|v| v.to_str().ok()).map(str::to_owned);
             if let (true, Some(location)) = (status.is_redirection(), location) {
+                if single_hop {
+                    return refuse("redirect_blocked", "Redirect refused for a single-hop GET");
+                }
                 let next = url.join(&location).or_else(|e| refuse("network", format!("Bad redirect: {e}")))?;
                 if next.host_str() != url.host_str() {
                     // A key or anything else the plugin set goes no further than its own host
@@ -481,6 +486,13 @@ mod tests {
     }
 
     #[test]
+    fn single_hop_get_still_checks_network_permissions() {
+        let mut access = NetAccess::for_hosts(vec!["api.example.com".into()]);
+        let answer = access.fetch(br#"{"url":"https://other.example.com/","method":"GET_NO_REDIRECT"}"#);
+        assert_eq!(answer["code"], "no_permission");
+    }
+
+    #[test]
     fn a_flow_module_reaches_only_its_hosts() {
         let mut access = NetAccess::for_hosts(vec!["api.example.com".into(), "*.github.com".into()]);
         let refused = access.fetch(br#"{"url":"https://evil.example.net/x"}"#);
@@ -587,6 +599,15 @@ mod tests {
             }
         });
         port
+    }
+
+    #[test]
+    fn crawl_get_refuses_a_redirect_before_following_it() {
+        let response = "HTTP/1.1 302 Found\r\nLocation: /private\r\nContent-Length: 0\r\nConnection: close\r\n\r\n";
+        let port = local_server(vec![response.into()]);
+        let base = format!("http://127.0.0.1:{port}");
+        let answer = access(&[("OWN_URL", base.as_str())]).fetch(br#"{"url":"{{url:OWN_URL}}/go","method":"GET_NO_REDIRECT"}"#);
+        assert_eq!(code(&answer), "redirect_blocked", "{answer}");
     }
 
     #[test]

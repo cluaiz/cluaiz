@@ -54,6 +54,12 @@ keys, addresses) as the user sees them, and the secret filling for plugin reques
     body, truncated}` or `{code, error}`. Allowed only when the plugin declares `network`:
     `full` reaches any public host, `strict` only its `hosts`. Only `https`, only public
     addresses; every redirect is checked again.
+    For a crawl, pass `GET_NO_REDIRECT` in the plugin request's method field.
+    This internal value sends an ordinary HTTP GET and stops with `redirect_blocked`
+    before another request. A separate value lets older hosts reject the operation
+    rather than ignore a new option. The caller can check robots rules before
+    choosing the next page. Regular GET and POST retain their redirect behavior.
+    Run `cargo test -p cluaiz-agents --lib plugins::net::` for the permission checks.
   - **Limits per call:** 16 requests, 5 MiB per body, 20 s per request, 10 s to connect, 60 s for
     the whole call.
   - **Secrets:** the plugin writes `{{secret:NAME}}` in a header and the Engine fills it from the
