@@ -1,0 +1,195 @@
+{
+  "run": {
+    "run_id": "run_9976c97296dc",
+    "automation": "page-refresh",
+    "project": "<home>/workspace",
+    "hash": "sha256:9b5a614a45db4df49774c99c5ca50348bc6426f05413aba670e19cc3fec59d66",
+    "status": "succeeded",
+    "trigger": {
+      "id": "every_0",
+      "kind": "every",
+      "at": "2026-12-20T11:18:18.004Z"
+    },
+    "inputs": {},
+    "outputs": {
+      "http": 304,
+      "state": "not_modified"
+    },
+    "error": null,
+    "waiting_for": null,
+    "created_at": "2026-12-20T11:18:18.004Z",
+    "started_at": "2026-12-20T11:18:18.014Z",
+    "finished_at": "2026-12-20T11:18:19.006Z",
+    "running_ms": 991,
+    "steps_done": 4,
+    "task_id": "t_8c1ac3d786db443e9db5bd30f75971a4",
+    "parent": null,
+    "rerun_of": null,
+    "dry_run": false,
+    "attempt": 0,
+    "folder": "<home>/workspace/.agents/automations"
+  },
+  "trigger": {
+    "scheduled_for": "2026-12-20T11:18:18.000Z",
+    "caught_up": false,
+    "kind": "every",
+    "id": "every_0",
+    "at": "2026-12-20T11:18:18.004Z"
+  },
+  "steps": [
+    {
+      "id": "prior",
+      "place": "steps[0]",
+      "kind": "call",
+      "status": "succeeded",
+      "item": null,
+      "attempts": [
+        {
+          "started_at": "2026-12-20T11:18:18.020Z",
+          "ms": 0,
+          "error": null
+        }
+      ],
+      "input": {
+        "call": "fs.read",
+        "with": {
+          "path": "<home>/workspace/pages/news.json"
+        }
+      },
+      "output": {
+        "path": "<home>/workspace/pages/news.json",
+        "size": 224,
+        "binary": false,
+        "text": "{\"content\":\"updated\",\"description\":\"\",\"http_status\":200,\"refresh\":{\"etag\":\"\\\"new\\\"\",\"url\":\"https://site.test/news\",\"view\":[null,null,null,null]},\"status\":\"success\",\"title\":\"\",\"truncated\":false,\"url\":\"https://site.test/news\"}"
+      },
+      "error": null,
+      "tokens": null,
+      "model": null,
+      "detail": null
+    },
+    {
+      "id": "_1",
+      "place": "steps[1]",
+      "kind": "set",
+      "status": "succeeded",
+      "item": null,
+      "attempts": [
+        {
+          "started_at": "2026-12-20T11:18:18.028Z",
+          "ms": 0,
+          "error": null
+        }
+      ],
+      "input": {
+        "old": {
+          "content": "updated",
+          "description": "",
+          "http_status": 200,
+          "refresh": {
+            "etag": "\"new\"",
+            "url": "https://site.test/news",
+            "view": [
+              null,
+              null,
+              null,
+              null
+            ]
+          },
+          "status": "success",
+          "title": "",
+          "truncated": false,
+          "url": "https://site.test/news"
+        }
+      },
+      "output": {
+        "old": {
+          "content": "updated",
+          "description": "",
+          "http_status": 200,
+          "refresh": {
+            "etag": "\"new\"",
+            "url": "https://site.test/news",
+            "view": [
+              null,
+              null,
+              null,
+              null
+            ]
+          },
+          "status": "success",
+          "title": "",
+          "truncated": false,
+          "url": "https://site.test/news"
+        }
+      },
+      "error": null,
+      "tokens": null,
+      "model": null,
+      "detail": null
+    },
+    {
+      "id": "read",
+      "place": "steps[2]",
+      "kind": "tool",
+      "status": "succeeded",
+      "item": null,
+      "attempts": [
+        {
+          "started_at": "2026-12-20T11:18:18.035Z",
+          "ms": 956,
+          "error": null
+        }
+      ],
+      "input": {
+        "tool": "plugin:web-search/web_fetch",
+        "with": {
+          "url": "https://site.test/news",
+          "refresh": {
+            "etag": "\"new\"",
+            "url": "https://site.test/news",
+            "view": [
+              null,
+              null,
+              null,
+              null
+            ]
+          }
+        }
+      },
+      "output": {
+        "http_status": 304,
+        "refresh": {
+          "etag": "\"new\"",
+          "url": "https://site.test/news",
+          "view": [
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        "status": "not_modified",
+        "url": "https://site.test/news"
+      },
+      "error": null,
+      "tokens": null,
+      "model": null,
+      "detail": null
+    },
+    {
+      "id": "replace",
+      "place": "steps[3]",
+      "kind": "call",
+      "status": "skipped",
+      "item": null,
+      "attempts": [],
+      "input": null,
+      "output": null,
+      "error": null,
+      "tokens": null,
+      "model": null,
+      "detail": null
+    }
+  ],
+  "next": null
+}

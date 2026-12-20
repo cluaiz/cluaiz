@@ -1,0 +1,45 @@
+{
+  "automation": {
+    "name": "page-refresh",
+    "project": "~/workspace",
+    "path": "~/workspace/.agents/automations/page-refresh.json",
+    "format": "json",
+    "enabled": true,
+    "updated_at": "2026-12-20T11:17:09Z",
+    "description": null,
+    "triggers": [
+      {
+        "id": "every_0",
+        "kind": "every",
+        "status": "active"
+      }
+    ],
+    "hash": "sha256:9b5a614a45db4df49774c99c5ca50348bc6426f05413aba670e19cc3fec59d66",
+    "tags": [],
+    "warnings": 0,
+    "last_run": null
+  },
+  "permissions": {
+    "tools": [
+      "plugin:web-search/web_fetch"
+    ],
+    "methods": [
+      "fs.read",
+      "fs.write"
+    ],
+    "folders": [
+      "<home>/workspace/pages",
+      "<home>/workspace/pages/news.json"
+    ],
+    "network": [
+      "site.test"
+    ],
+    "scopes": [
+      "read",
+      "write",
+      "exec"
+    ],
+    "outside_content": true
+  },
+  "problems": []
+}

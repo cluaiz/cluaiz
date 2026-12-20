@@ -1,0 +1,19 @@
+{
+  "content": "updated",
+  "description": "",
+  "http_status": 200,
+  "refresh": {
+    "etag": "\"new\"",
+    "url": "https://site.test/news",
+    "view": [
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "status": "success",
+  "title": "",
+  "truncated": false,
+  "url": "https://site.test/news"
+}

@@ -1,0 +1,175 @@
+{
+  "run": {
+    "run_id": "run_181b05efbd35",
+    "automation": "page-refresh",
+    "project": "<home>/workspace",
+    "hash": "sha256:9b5a614a45db4df49774c99c5ca50348bc6426f05413aba670e19cc3fec59d66",
+    "status": "succeeded",
+    "trigger": {
+      "id": "every_0",
+      "kind": "every",
+      "at": "2026-12-20T11:17:18.006Z"
+    },
+    "inputs": {},
+    "outputs": {
+      "http": 200,
+      "state": "success"
+    },
+    "error": null,
+    "waiting_for": null,
+    "created_at": "2026-12-20T11:17:18.006Z",
+    "started_at": "2026-12-20T11:17:18.015Z",
+    "finished_at": "2026-12-20T11:17:19.022Z",
+    "running_ms": 1006,
+    "steps_done": 4,
+    "task_id": "t_dc531082618c40eba36ebdd2fa44ed37",
+    "parent": null,
+    "rerun_of": null,
+    "dry_run": false,
+    "attempt": 0,
+    "folder": "<home>/workspace/.agents/automations"
+  },
+  "trigger": {
+    "scheduled_for": "2026-12-20T11:17:18.000Z",
+    "caught_up": false,
+    "kind": "every",
+    "id": "every_0",
+    "at": "2026-12-20T11:17:18.006Z"
+  },
+  "steps": [
+    {
+      "id": "prior",
+      "place": "steps[0]",
+      "kind": "call",
+      "status": "succeeded",
+      "item": null,
+      "attempts": [
+        {
+          "started_at": "2026-12-20T11:17:18.021Z",
+          "ms": 0,
+          "error": null
+        }
+      ],
+      "input": {
+        "call": "fs.read",
+        "with": {
+          "path": "<home>/workspace/pages/news.json"
+        }
+      },
+      "output": {
+        "path": "<home>/workspace/pages/news.json",
+        "size": 33,
+        "binary": false,
+        "text": "{\"refresh\":{},\"content\":\"before\"}"
+      },
+      "error": null,
+      "tokens": null,
+      "model": null,
+      "detail": null
+    },
+    {
+      "id": "_1",
+      "place": "steps[1]",
+      "kind": "set",
+      "status": "succeeded",
+      "item": null,
+      "attempts": [
+        {
+          "started_at": "2026-12-20T11:17:18.029Z",
+          "ms": 0,
+          "error": null
+        }
+      ],
+      "input": {
+        "old": {
+          "refresh": {},
+          "content": "before"
+        }
+      },
+      "output": {
+        "old": {
+          "refresh": {},
+          "content": "before"
+        }
+      },
+      "error": null,
+      "tokens": null,
+      "model": null,
+      "detail": null
+    },
+    {
+      "id": "read",
+      "place": "steps[2]",
+      "kind": "tool",
+      "status": "succeeded",
+      "item": null,
+      "attempts": [
+        {
+          "started_at": "2026-12-20T11:17:18.037Z",
+          "ms": 963,
+          "error": null
+        }
+      ],
+      "input": {
+        "tool": "plugin:web-search/web_fetch",
+        "with": {
+          "url": "https://site.test/news",
+          "refresh": {}
+        }
+      },
+      "output": {
+        "content": "updated",
+        "description": "",
+        "http_status": 200,
+        "refresh": {
+          "etag": "\"new\"",
+          "url": "https://site.test/news",
+          "view": [
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        "status": "success",
+        "title": "",
+        "truncated": false,
+        "url": "https://site.test/news"
+      },
+      "error": null,
+      "tokens": null,
+      "model": null,
+      "detail": null
+    },
+    {
+      "id": "replace",
+      "place": "steps[3]",
+      "kind": "call",
+      "status": "succeeded",
+      "item": null,
+      "attempts": [
+        {
+          "started_at": "2026-12-20T11:17:19.017Z",
+          "ms": 0,
+          "error": null
+        }
+      ],
+      "input": {
+        "call": "fs.write",
+        "with": {
+          "path": "<home>/workspace/pages/news.json",
+          "text": "{\"content\":\"updated\",\"description\":\"\",\"http_status\":200,\"refresh\":{\"etag\":\"\\\"new\\\"\",\"url\":\"https://site.test/news\",\"view\":[null,null,null,null]},\"status\":\"success\",\"title\":\"\",\"truncated\":false,\"url\":\"https://site.test/news\"}"
+        }
+      },
+      "output": {
+        "path": "<home>/workspace/pages/news.json",
+        "bytes": 224
+      },
+      "error": null,
+      "tokens": null,
+      "model": null,
+      "detail": null
+    }
+  ],
+  "next": null
+}

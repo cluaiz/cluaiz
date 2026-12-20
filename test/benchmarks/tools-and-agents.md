@@ -612,3 +612,20 @@ Plugin 1.4.0 at 3aabc6d passed 52 native tests. The 100-page fixture returned ch
 The CPU VM had Ubuntu 24.04.5, 8 logical CPUs on AMD EPYC 7B12, 31 GiB RAM, Rust 1.100.1 and warm build caches. The host used Engine base 84e730ce with agents/src/plugins/net.rs from 773d6eb5. All 18 selected network tests passed, with 284 other tests filtered out. See results/network.log, native.log and machine.txt for the file hash and WASM SHA-256. This test did not use a model or a CLI build.
 
 To repeat, create a private Linux directory with a disposable Engine checkout named engine145 and the network file above. Install the wasm32-unknown-unknown Rust target. Archive the plugin directory contents as final147.tgz with Cargo.toml at its root. Copy scripts/live147.rs and scripts/run147.sh into the private directory. Run bash run147.sh there. The script sets a separate home and port 8011. The site controls whether a conditional request returns 304.
+
+## Run 148 - Scheduled page replacement
+
+[Run 148](../cloud/runs/2026-12-20-run148-scheduled-refresh/) used the Engine timer for all three runs. In the batch test, only files 2, 39 and 77 changed. The other 97 pages returned 304. Four extra cases kept the old file too, covering HTTP 429, HTTP 503, truncated input and an identical 200 response. The before and after SHA-256 hashes and nanosecond modification times agreed on all 104 decisions. See results/clock148/outcome.json, before.json and after.json.
+
+The batch test replayed responses from web_fetch using controlled HTTP inputs. A separate automation called the WASM plugin itself on two consecutive one-minute ticks. It read the previous file with fs.read and passed the stored refresh object to web_fetch. The first response was 200 and fs.write replaced the file. On the next tick the test adapter required the new ETag to return 304. The write step was skipped. See results/two148/flow.json, record1.json, record2.json and snapshots.json. The file is a JSON example for this test. The workflow controls the format.
+
+The VM ran Ubuntu 24.04.5 on 8 AMD EPYC 7B12 logical CPUs with 31 GiB RAM and Rust 1.100.1. The Engine binary hash matches Run 143 CPU. Web Search 1.4.0 at 3aabc6d used fixture148.rs in place of the HTTP adapter for the scheduled plugin test. The test used a fixture copy in the isolated home and another in fixture148. Afterward the shared test target was rebuilt from the original source. Its hash in results/restore.log matches Run 147. See results/machine.txt for hashes. No external site or model was used. Run 147 covers live HTTP separately. The scheduled test does not establish a live website round trip on the release binary. The example compares text only. If an unchanged 200 carries a new validator, the old validator remains on disk.
+
+To repeat in a private Linux directory, copy scripts here, place the Run 143 binary at ../r143/bin/cluaiz and install the Rust WASM target. Archive Cargo.toml, Cargo.lock, src, package.json, README.md, SKILL.md and assets from the plugin at 3aabc6d as final147.tgz. Use a fresh directory for each repeat. Run these commands in order. The Python scripts start isolated servers on 8011, disable the flows after the checks and stop their own servers. Store the fixture target separately from release builds. The rerun scripts add two guards after the recorded run. They reject optimized Python and check that the fixture adapter is selected before building.
+
+```sh
+bash prepare148.sh
+python3 clock148.py clock148 ../r143/bin/cluaiz
+bash wasm148.sh
+python3 two148.py two148 ../r143/bin/cluaiz
+```

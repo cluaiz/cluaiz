@@ -1,0 +1,44 @@
+{
+  "run": 148,
+  "engine": "Run 143 CPU binary",
+  "plugin": "3aabc6d",
+  "http": "fixture",
+  "batch": {
+    "written": [
+      2,
+      39,
+      77
+    ],
+    "changed": [
+      2,
+      39,
+      77
+    ],
+    "preserved": 101,
+    "scheduled_for": "2026-12-20T11:14:49+00:00",
+    "trigger": {
+      "id": "every_0",
+      "kind": "every",
+      "at": "2026-12-20T11:14:49.006Z"
+    },
+    "status": "succeeded"
+  },
+  "scheduled": [
+    {
+      "at": "2026-12-20T11:17:18.006Z",
+      "output": {
+        "http": 200,
+        "state": "success"
+      },
+      "write": "succeeded"
+    },
+    {
+      "at": "2026-12-20T11:18:18.004Z",
+      "output": {
+        "http": 304,
+        "state": "not_modified"
+      },
+      "write": "skipped"
+    }
+  ]
+}

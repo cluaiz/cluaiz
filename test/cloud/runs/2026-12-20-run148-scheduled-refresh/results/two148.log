@@ -1,0 +1,3 @@
+succeeded {'http': 200, 'state': 'success'} None
+succeeded {'http': 304, 'state': 'not_modified'} None
+200 wrote, 304 preserved

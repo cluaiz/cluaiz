@@ -1,0 +1,62 @@
+[
+  {
+    "run_id": "run_9976c97296dc",
+    "automation": "page-refresh",
+    "project": "<home>/workspace",
+    "hash": "sha256:9b5a614a45db4df49774c99c5ca50348bc6426f05413aba670e19cc3fec59d66",
+    "status": "succeeded",
+    "trigger": {
+      "id": "every_0",
+      "kind": "every",
+      "at": "2026-12-20T11:18:18.004Z"
+    },
+    "inputs": {},
+    "outputs": {
+      "http": 304,
+      "state": "not_modified"
+    },
+    "error": null,
+    "waiting_for": null,
+    "created_at": "2026-12-20T11:18:18.004Z",
+    "started_at": "2026-12-20T11:18:18.014Z",
+    "finished_at": "2026-12-20T11:18:19.006Z",
+    "running_ms": 991,
+    "steps_done": 4,
+    "task_id": "t_8c1ac3d786db443e9db5bd30f75971a4",
+    "parent": null,
+    "rerun_of": null,
+    "dry_run": false,
+    "attempt": 0,
+    "folder": "<home>/workspace/.agents/automations"
+  },
+  {
+    "run_id": "run_181b05efbd35",
+    "automation": "page-refresh",
+    "project": "<home>/workspace",
+    "hash": "sha256:9b5a614a45db4df49774c99c5ca50348bc6426f05413aba670e19cc3fec59d66",
+    "status": "succeeded",
+    "trigger": {
+      "id": "every_0",
+      "kind": "every",
+      "at": "2026-12-20T11:17:18.006Z"
+    },
+    "inputs": {},
+    "outputs": {
+      "http": 200,
+      "state": "success"
+    },
+    "error": null,
+    "waiting_for": null,
+    "created_at": "2026-12-20T11:17:18.006Z",
+    "started_at": "2026-12-20T11:17:18.015Z",
+    "finished_at": "2026-12-20T11:17:19.022Z",
+    "running_ms": 1006,
+    "steps_done": 4,
+    "task_id": "t_dc531082618c40eba36ebdd2fa44ed37",
+    "parent": null,
+    "rerun_of": null,
+    "dry_run": false,
+    "attempt": 0,
+    "folder": "<home>/workspace/.agents/automations"
+  }
+]

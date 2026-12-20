@@ -1,0 +1,8 @@
+   Compiling cluaiz_plugin_web_search v1.4.0 (/home/<user>/web04/source148)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 30.06s
+     Running unittests src/lib.rs (/home/<user>/web04/plugin/target/debug/build/cluaiz_plugin_web_search/e9017d0b3c635b12/out/cluaiz_plugin_web_search-e9017d0b3c635b12)
+
+running 1 test
+test test_refresh::capture_refresh_for_scheduler ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 52 filtered out; finished in 0.04s

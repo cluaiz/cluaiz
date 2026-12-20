@@ -1,0 +1,3 @@
+   Compiling cluaiz_plugin_web_search v1.4.0 (/home/<user>/web04/refresh147)
+    Finished `release` profile [optimized] target(s) in 5.75s
+d3f75279812120a9e50f7a8dcdfcaa2784dd4993f4720702c401f0daf3f0d7f5  ../plugin/target/wasm32-unknown-unknown/release/cluaiz_plugin_web_search.wasm

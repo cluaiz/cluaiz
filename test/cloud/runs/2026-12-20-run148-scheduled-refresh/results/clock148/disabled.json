@@ -1,0 +1,30 @@
+{
+  "automation": {
+    "name": "page-refresh",
+    "project": "~/workspace",
+    "path": "~/workspace/.agents/automations/page-refresh.json",
+    "format": "json",
+    "enabled": false,
+    "updated_at": "2026-12-20T11:14:37Z",
+    "description": null,
+    "triggers": [
+      {
+        "id": "every_0",
+        "kind": "every",
+        "status": "disabled",
+        "counts": {
+          "runs": 1
+        }
+      }
+    ],
+    "hash": "sha256:bfe4b125f1ce776b4c84a57cbddd68404bf45e398a245236088aeebf8beda8ae",
+    "tags": [],
+    "warnings": null,
+    "last_run": {
+      "run_id": "run_b10933e91584",
+      "status": "succeeded",
+      "finished_at": "2026-12-20T11:14:49.829Z"
+    }
+  },
+  "runs_cancelled": 0
+}
