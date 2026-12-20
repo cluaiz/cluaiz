@@ -31,3 +31,16 @@ fn invalid_writes_never_reach_transport() {
         assert!(prepare(&input).is_err());
     }
 }
+
+#[test]
+fn approval_label_keeps_private_data_out() {
+    let input=json!({"method":"PATCH","url":"https://site.test:8443/stock?q=private","text":"secret"});
+    let label=description(&input).unwrap();
+    assert!(label.starts_with("PATCH https://site.test:8443/stock (6 bytes, request "));
+    assert!(!label.contains("private") && !label.contains("secret"));
+    let delete = |id| description(&json!({"method":"DELETE","url":format!("https://site.test/items?id={id}")})).unwrap();
+    assert!(delete(1).contains(" id=1 "));
+    assert!(delete(2).contains(" id=2 "));
+    assert_ne!(delete(1),delete(2));
+    assert!(description(&json!({"connection":"unknown","url":"https://site.test"})).is_err());
+}

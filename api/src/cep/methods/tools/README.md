@@ -44,6 +44,14 @@ flowchart LR
 - **Editor:** fixed OS program and separate canonical file argument, without shell interpolation. `opened` means the editor process was started; it does not certify GUI rendering. The child is reaped without waiting on the request thread.
 - **Limits:** no new sandbox, package format or extension runtime. Existing cache clearing is shallow; failure after some deletions is not transactional. Native plugin/MCP execution retains the existing engine's behavior.
 
+## HTTP approval
+
+For http-request writes, tools.call checks the plugin directory and requires
+an approval bound to the call digest. The automation host already waits for that
+decision and repeats the call with its approval ID. Chat requests a fresh
+decision for each protected input. Read-only calls use ordinary dispatch.
+Run cargo test -p cluaiz-agents --lib plugins::http for request shape and label checks.
+
 ## Verification
 
 - Evidence is recorded in `test/cep/wave_b/README.md` and ignored local reports. The implementation itself does not certify runtime behavior.

@@ -76,6 +76,49 @@ pub(super) fn prepare(input: &Value) -> Result<Approved> {
     Ok(Approved { method:method.into(),url,headers,body,max_bytes:limit("max_bytes",16384,65536)?,timeout_ms:limit("timeout_ms",10000,20000)? })
 }
 
+/// Only trusted dispatchers call this after their exact call approval succeeds.
+/// No user-supplied permission flag or HTTP transport arguments cross the WASM boundary.
+pub async fn execute_approved(input: Value) -> Result<String> {
+    let grant = prepare(&input)?;
+    ensure!(protected(&input), "Expected a protected HTTP request");
+    let entry = crate::ToolsEngine::get_tool("http-request")?
+        .filter(|t| t.enabled && t.is_wasm_plugin() && t.category == "plugin")
+        .ok_or_else(|| anyhow::anyhow!("Enable the HTTP Request WASM plugin"))?;
+    tokio::task::spawn_blocking(move || {
+        let dir = crate::ToolsEngine::resolve_component_dir("plugin", "http-request")
+            .ok_or_else(|| anyhow::anyhow!("Missing HTTP Request plugin"))?.canonicalize()?;
+        ensure!(dir == std::path::Path::new(&entry.local_dir).canonicalize()?, "HTTP plugin location changed");
+        let manifest:Value=serde_json::from_slice(&std::fs::read(dir.join("package.json"))?)?;
+        ensure!(manifest["id"]=="http-request" && manifest["build_type"]=="wasm","Invalid HTTP plugin");
+        let config=cluaiz_core::EnvironmentManager::current().config_dir();
+        let mut net=super::net::NetAccess::for_plugin("http-request",&manifest,&config);
+        net.authorize(grant);
+        let mut binaries=std::fs::read_dir(&dir)?.flatten().map(|e|e.path())
+            .filter(|p| p.extension().is_some_and(|e|e=="wasm"));
+        let path=binaries.next().ok_or_else(|| anyhow::anyhow!("Missing HTTP WASM"))?.canonicalize()?;
+        ensure!(binaries.next().is_none() && path.parent()==Some(dir.as_path()),"Ambiguous HTTP WASM");
+        let envelope=serde_json::json!({"operation":"spend_approval","method":input["method"]});
+        let memory = manifest["limits"]["memory_mb"].as_u64();
+        let bytes=super::wasm::run_file(&path, &serde_json::to_vec(&envelope)?,memory,net)?;
+        Ok(String::from_utf8(bytes)?)
+    }).await?
+}
+
+/// Show simple record IDs. Distinguish other inputs without printing arbitrary fields.
+pub fn description(input:&Value) -> Result<String> {
+    let r=prepare(input)?;
+    use sha2::{Digest, Sha256};
+    let mut target = format!("{} {}{}", r.method, r.url.origin().ascii_serialization(), r.url.path());
+    for (key, value) in r.url.query_pairs() {
+        if matches!(key.as_ref(), "id" | "item_id" | "order_id" | "record_id")
+            && value.len() <= 64 && value.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_') {
+            target.push_str(&format!(" {key}={value}"));
+        }
+    }
+    let digest = format!("{:x}", Sha256::digest(serde_json::to_vec(input)?));
+    Ok(format!("{target} ({} bytes, request {})", r.body.as_ref().map_or(0,String::len), &digest[..16]))
+}
+
 #[cfg(test)]
 #[path="test_http_approval.rs"]
 mod tests;

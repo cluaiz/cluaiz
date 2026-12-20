@@ -406,8 +406,17 @@ impl cluaiz_agents::turn::Agent for ApiTurn<'_> {
         } else {
             ("plugin".to_string(), raw_fn_name.to_string(), None)
         };
+        let api_input = (comp_type == "plugin" && comp_name == "http-request")
+            .then(|| serde_json::from_str::<Value>(&payload_str).unwrap_or(Value::Null));
+        let display = if let Some(input) = &api_input {
+            let Ok(label) = cluaiz_agents::plugins::http::description(input) else {
+                return CallRun::Done("Invalid HTTP request. Use public inputs or a saved connection.".to_string());
+            };
+            json!({"request":label}).to_string()
+        } else { payload_str.clone() };
+        let api_input = api_input.filter(cluaiz_agents::plugins::http::protected);
         let public_call_name = comp_name.clone();
-        tracing::info!("🔍 [API] Tool call: {} '{}' (sub_func: {:?}) with payload: {}", comp_type, public_call_name, tool_sub_func, payload_str);
+        tracing::info!("Tool call: {} {} ({:?})", comp_type, public_call_name, tool_sub_func);
 
         let icon_svg = if self.streaming() { tool_icon(&comp_type, &comp_name) } else { None };
         let model = request.model.as_deref();
@@ -422,7 +431,7 @@ impl cluaiz_agents::turn::Agent for ApiTurn<'_> {
                 "function": {
                     "name": public_call_name.clone(),
                     "sub_function": tool_sub_func.clone(),
-                    "arguments": payload_str,
+                    "arguments": display,
                     "icon_svg": icon_svg.clone()
                 }
             }]}
@@ -436,7 +445,9 @@ impl cluaiz_agents::turn::Agent for ApiTurn<'_> {
             .unwrap_or(cluaiz_agents::SecurityMode::Inherit);
 
         // Human-in-the-loop approval gate; searching other chats asks first (policy cross_chat: ask)
-        let assessment = if let Some(automation) = &extension {
+        let assessment = if api_input.is_some() {
+            super::authorize::Assessment { requires_approval: true, capabilities: vec!["http:exact".to_string()] }
+        } else if let Some(automation) = &extension {
             // A strict chat asks before every automation; other modes keep the automation's own confirm rule
             super::authorize::Assessment { requires_approval: automation.confirm || ctx.approval_mode == "strict", capabilities: vec!["automation:run".to_string()] }
         } else if agent_call {
@@ -455,7 +466,7 @@ impl cluaiz_agents::turn::Agent for ApiTurn<'_> {
             self.tool_events.push(super::authorize::approval_event(&public_call_name, &decision));
             denial = decision.err();
         } else if assessment.requires_approval {
-            let pending = super::authorize::request(&self.state, &comp_type, &public_call_name, &payload_str, ctx.chat_id.as_deref()).await;
+            let pending = super::authorize::request(&self.state, &comp_type, &public_call_name, &display, ctx.chat_id.as_deref()).await;
             self.send(self.chunk(model, json!([{
                 "index": 0,
                 "delta": { "permission_request": {
@@ -463,7 +474,7 @@ impl cluaiz_agents::turn::Agent for ApiTurn<'_> {
                     "tool_name": public_call_name.clone(),
                     "category": comp_type.clone(),
                     "capabilities": assessment.capabilities,
-                    "parameters": serde_json::from_str::<Value>(&payload_str).unwrap_or(json!(payload_str)),
+                    "parameters": serde_json::from_str::<Value>(&display).unwrap_or(json!(display)),
                     "status": "pending_approval",
                     "timeout_seconds": super::authorize::APPROVAL_TIMEOUT_SECS
                 }}
@@ -523,6 +534,8 @@ impl cluaiz_agents::turn::Agent for ApiTurn<'_> {
                 self.tool_events.push(super::preflight::tool_event(meta_name, &meta_payload, &outcome.text));
                 self.unloaded = outcome.unloaded;
                 Ok(outcome.text)
+            } else if let Some(input) = api_input {
+                cluaiz_agents::plugins::http::execute_approved(input).await
             } else {
                 cluaiz_agents::ToolsEngine::execute_tool_by_name(&comp_type, &comp_name, tool_sub_func.as_deref(), &payload_str)
                     .await
@@ -597,7 +610,7 @@ impl cluaiz_agents::turn::Agent for ApiTurn<'_> {
                     "status": status_str,
                     "security_mode": sec_mode.as_str(),
                     "latency_ms": ((latency_ms * 100.0).round() / 100.0),
-                    "input_payload": serde_json::from_str::<Value>(&payload_str).unwrap_or(json!(payload_str)),
+                    "input_payload": serde_json::from_str::<Value>(&display).unwrap_or(json!(display)),
                     "output_result": serde_json::from_str::<Value>(&execution_result).unwrap_or(json!(&execution_result)),
                     "logs": execution_logs,
                     "result": execution_result.clone(),

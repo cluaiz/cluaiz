@@ -195,6 +195,23 @@ pub async fn execute(ctx: CallCtx, call: Call, params: Execute) -> Result<Value,
         kind: params.kind,
         name: params.name,
     };
+    if target.kind == Kind::Plugin && target.name == "http-request"
+        && cluaiz_agents::plugins::http::protected(&params.input) {
+        use cluaiz_agents::plugins::http;
+        if params.function.as_deref() != Some("http_request") {
+            return Err(roots::invalid("fn","Use http_request for approved API calls"));
+        }
+        let label = http::description(&params.input).map_err(|e| roots::invalid("input",&e.to_string()))?;
+        let _ = common::entry(&target)?;
+        let dir = ToolsEngine::resolve_component_dir("plugin", &target.name).ok_or_else(|| common::missing(&target))?;
+        let dir = roots::resolve(&dir.to_string_lossy(), &workspace, false)?;
+        if !call.principal.within_roots(&dir) && matches!(call.principal.on_denied, cluaiz_cep::OnDenied::Error) {
+            return Err(CepError::forbidden("roots"));
+        }
+        call.require_approval(&format!("{label} via {}",dir.display()))?;
+        let result = http::execute_approved(params.input).await.map_err(common::unavailable)?;
+        return serde_json::from_str(&result).map_err(common::unavailable);
+    }
     common::directory(&call, &workspace, &target)?;
     // A permission the user switched off, or never allowed: a WebAssembly plugin is refused that
     // access by the Engine itself; any other tool runs as a normal program, so the user is asked
