@@ -123,6 +123,15 @@ Complete single-hop responses require UTF-8 so invalid bytes do not change JSON 
 Run cargo test -p cluaiz-agents --lib plugins::net:: for wire methods, missing
 permissions, and 301, 302, 303, 307 and 308 responses.
 
+### Exact API requests
+
+The host builds a request from the approved arguments. The WASM module can ask
+to spend it once with APPROVED_HTTP. A plugin field cannot create approval or
+change the destination, method or body. Even a failed attempt uses the grant.
+The network permission and destination checks still run. Writes never follow
+redirects. JSON, text and form bodies are limited to 65536 bytes.
+Run cargo test -p cluaiz-agents --lib plugins:: for the one-use and shape checks.
+
 ## Pending
 
 | Item | Why it matters | Needs |

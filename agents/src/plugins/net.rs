@@ -64,6 +64,9 @@ pub struct NetAccess {
     names: Vec<String>,
     /// Their values: the system environment first, then the user's saved values
     settings: HashMap<String, String>,
+    api_only: bool,
+    approved_only: bool,
+    approved: Option<super::http::Approved>,
     requests: u32,
     started: Instant,
 }
@@ -83,6 +86,7 @@ impl NetAccess {
         let names = crate::tool_env::declared(manifest).into_iter().map(|setting| setting.name).collect();
         let settings = if allowed { crate::tool_env::values(plugin_id, manifest, config_dir) } else { HashMap::new() };
         let mut access = Self::new(names, settings);
+        access.api_only = plugin_id == "http-request";
         access.allowed = allowed;
         access.off = network.filter(|p| !p.on).map(|_| perm::off_message("plugin", plugin_id, "network"));
         access.hosts = network.and_then(|p| p.strict_hosts());
@@ -117,9 +121,17 @@ impl NetAccess {
             hosts: None,
             names,
             settings,
+            api_only: false,
+            approved_only: false,
+            approved: None,
             requests: 0,
             started: Instant::now(),
         }
+    }
+
+    pub(super) fn authorize(&mut self, request: super::http::Approved) {
+        self.approved_only = true;
+        self.approved = Some(request);
     }
 
     /// Always answers with JSON: `{status, final_url, content_type, body, truncated}` or `{code, error}`
@@ -134,8 +146,18 @@ impl NetAccess {
         if !self.allowed {
             return refuse("no_permission", "This plugin does not have network access in its package.json");
         }
-        let request: Request = serde_json::from_slice(raw)
+        let mut request: Request = serde_json::from_slice(raw)
             .or_else(|e| refuse("bad_request", format!("The request is not valid: {e}")))?;
+        let approved = request.method.as_deref() == Some("APPROVED_HTTP");
+        if !approved && (self.approved_only || (self.api_only &&
+            !matches!(request.method.as_deref(), Some("GET_NO_REDIRECT" | "HEAD" | "OPTIONS")))) {
+            return refuse("approval_required","HTTP operation needs an exact approval");
+        }
+        if approved {
+            let Some(grant) = self.approved.take() else { return refuse("approval_required","No matching HTTP approval"); };
+            request = Request { url: grant.url.to_string(), method: Some(grant.method), headers: grant.headers,
+                body: grant.body, max_bytes: Some(grant.max_bytes), timeout_ms: Some(grant.timeout_ms) };
+        }
         if self.requests >= MAX_REQUESTS {
             return refuse("limit", format!("A plugin call may make {MAX_REQUESTS} requests at most"));
         }
@@ -148,8 +170,8 @@ impl NetAccess {
         let (mut url, trusted) = self.resolve_url(&request.url)?;
         let mut headers = self.resolve_headers(&request.headers, &url)?;
         // A distinct verb makes older hosts fail closed instead of ignoring a new flag.
-        let single_hop = matches!(request.method.as_deref(), Some("GET_NO_REDIRECT" | "HEAD" | "OPTIONS"));
-        if single_hop && request.body.is_some() {
+        let single_hop = approved || matches!(request.method.as_deref(), Some("GET_NO_REDIRECT" | "HEAD" | "OPTIONS"));
+        if single_hop && !approved && request.body.is_some() {
             return refuse("bad_request", "Single-hop reads do not accept a request body");
         }
         let mut method = match request.method.as_deref().unwrap_or("GET") {
@@ -157,6 +179,9 @@ impl NetAccess {
             "HEAD" => Method::HEAD,
             "OPTIONS" => Method::OPTIONS,
             "POST" => Method::POST,
+            "PUT" if approved => Method::PUT,
+            "PATCH" if approved => Method::PATCH,
+            "DELETE" if approved => Method::DELETE,
             other => return refuse("bad_request", format!("Method {other} is not supported")),
         };
         let mut body = request.body;
@@ -663,6 +688,7 @@ mod tests {
     }
 
     include!("test_http_reads.rs");
+    include!("test_http_once.rs");
 
     #[test]
     fn crawl_get_refuses_a_redirect_before_following_it() {
