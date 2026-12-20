@@ -1,0 +1,100 @@
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "result": {
+    "links": [
+      {
+        "text": "",
+        "url": "https://www.iana.org/"
+      },
+      {
+        "text": "Domains",
+        "url": "https://www.iana.org/domains"
+      },
+      {
+        "text": "Protocols",
+        "url": "https://www.iana.org/protocols"
+      },
+      {
+        "text": "Numbers",
+        "url": "https://www.iana.org/numbers"
+      },
+      {
+        "text": "About",
+        "url": "https://www.iana.org/about"
+      },
+      {
+        "text": "Instructions and Guides",
+        "url": "https://www.iana.org/help"
+      },
+      {
+        "text": "IANA-managed Reserved Domains",
+        "url": "https://www.iana.org/domains/reserved"
+      },
+      {
+        "text": "Special-Use Domain Names",
+        "url": "https://www.iana.org/go/rfc6761"
+      },
+      {
+        "text": "Reserved Top Level DNS Names",
+        "url": "https://www.iana.org/go/rfc2606"
+      },
+      {
+        "text": "Root Zone Registry",
+        "url": "https://www.iana.org/domains/root"
+      },
+      {
+        "text": ".INT Registry",
+        "url": "https://www.iana.org/domains/int"
+      },
+      {
+        "text": ".ARPA Registry",
+        "url": "https://www.iana.org/domains/arpa"
+      },
+      {
+        "text": "IDN Repository",
+        "url": "https://www.iana.org/domains/idn-tables"
+      },
+      {
+        "text": "Number Registries",
+        "url": "https://www.iana.org/numbers/registries"
+      },
+      {
+        "text": "RIR Allocation Data",
+        "url": "https://www.iana.org/numbers/allocations/"
+      },
+      {
+        "text": "Abuse Information",
+        "url": "https://www.iana.org/help/abuse"
+      },
+      {
+        "text": "Time Zone Database",
+        "url": "https://www.iana.org/time-zones"
+      },
+      {
+        "text": "News",
+        "url": "https://www.iana.org/news"
+      },
+      {
+        "text": "Performance",
+        "url": "https://www.iana.org/performance"
+      },
+      {
+        "text": "The Organization",
+        "url": "https://www.iana.org/about/organization"
+      },
+      {
+        "text": "Archive",
+        "url": "https://www.iana.org/archive"
+      },
+      {
+        "text": "Contact Us",
+        "url": "https://www.iana.org/contact"
+      }
+    ],
+    "output_truncated": false,
+    "source_truncated": false,
+    "status": "success",
+    "url": "https://www.iana.org/help/example-domains"
+  }
+}

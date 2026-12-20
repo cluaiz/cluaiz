@@ -1,0 +1,20 @@
+    Updating crates.io index
+     Locking 1 package to highest compatible version
+      Adding robotstxt v0.3.0
+ Downloading crates ...
+  Downloaded robotstxt v0.3.0
+   Compiling robotstxt v0.3.0
+   Compiling cluaiz_plugin_web_search v1.2.0 (/home/<user>/web04/crawl)
+error[E0597]: `url` does not live long enough
+  --> src/crawl.rs:41:68
+   |
+40 |         let Some((url, level, parent)) = queue.pop_front() else { break };
+   |                   --- binding `url` declared here
+41 |         if !matcher.one_agent_allowed_by_robots(&robots, "Cluaiz", url.as_str()) {
+   |             ------- borrow later used here                         ^^^ borrowed value does not live long enough
+...
+75 |     }
+   |     - `url` dropped here while still borrowed
+
+For more information about this error, try `rustc --explain E0597`.
+error: could not compile `cluaiz_plugin_web_search` (lib test) due to 1 previous error

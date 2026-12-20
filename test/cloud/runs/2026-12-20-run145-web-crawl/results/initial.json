@@ -1,0 +1,143 @@
+{
+  "blocked": 0,
+  "failed": 0,
+  "next_candidates": [
+    {
+      "depth": 1,
+      "parent": "https://www.iana.org/help/example-domains",
+      "url": "https://www.iana.org/protocols"
+    },
+    {
+      "depth": 1,
+      "parent": "https://www.iana.org/help/example-domains",
+      "url": "https://www.iana.org/numbers"
+    },
+    {
+      "depth": 1,
+      "parent": "https://www.iana.org/help/example-domains",
+      "url": "https://www.iana.org/about"
+    },
+    {
+      "depth": 1,
+      "parent": "https://www.iana.org/help/example-domains",
+      "url": "https://www.iana.org/help"
+    },
+    {
+      "depth": 1,
+      "parent": "https://www.iana.org/help/example-domains",
+      "url": "https://www.iana.org/domains/reserved"
+    },
+    {
+      "depth": 1,
+      "parent": "https://www.iana.org/help/example-domains",
+      "url": "https://www.iana.org/go/rfc6761"
+    },
+    {
+      "depth": 1,
+      "parent": "https://www.iana.org/help/example-domains",
+      "url": "https://www.iana.org/go/rfc2606"
+    },
+    {
+      "depth": 1,
+      "parent": "https://www.iana.org/help/example-domains",
+      "url": "https://www.iana.org/domains/root"
+    },
+    {
+      "depth": 1,
+      "parent": "https://www.iana.org/help/example-domains",
+      "url": "https://www.iana.org/domains/int"
+    },
+    {
+      "depth": 1,
+      "parent": "https://www.iana.org/help/example-domains",
+      "url": "https://www.iana.org/domains/arpa"
+    },
+    {
+      "depth": 1,
+      "parent": "https://www.iana.org/help/example-domains",
+      "url": "https://www.iana.org/domains/idn-tables"
+    },
+    {
+      "depth": 1,
+      "parent": "https://www.iana.org/help/example-domains",
+      "url": "https://www.iana.org/numbers/registries"
+    },
+    {
+      "depth": 1,
+      "parent": "https://www.iana.org/help/example-domains",
+      "url": "https://www.iana.org/numbers/allocations/"
+    },
+    {
+      "depth": 1,
+      "parent": "https://www.iana.org/help/example-domains",
+      "url": "https://www.iana.org/help/abuse"
+    },
+    {
+      "depth": 1,
+      "parent": "https://www.iana.org/help/example-domains",
+      "url": "https://www.iana.org/time-zones"
+    },
+    {
+      "depth": 1,
+      "parent": "https://www.iana.org/help/example-domains",
+      "url": "https://www.iana.org/news"
+    },
+    {
+      "depth": 1,
+      "parent": "https://www.iana.org/help/example-domains",
+      "url": "https://www.iana.org/performance"
+    },
+    {
+      "depth": 1,
+      "parent": "https://www.iana.org/help/example-domains",
+      "url": "https://www.iana.org/about/organization"
+    },
+    {
+      "depth": 1,
+      "parent": "https://www.iana.org/help/example-domains",
+      "url": "https://www.iana.org/archive"
+    },
+    {
+      "depth": 1,
+      "parent": "https://www.iana.org/help/example-domains",
+      "url": "https://www.iana.org/contact"
+    }
+  ],
+  "pages": [
+    {
+      "content": "Domains Protocols Numbers About Instructions and Guides Example Domains A number of domains such as example.com and example.org are maintained for documentation",
+      "content_truncated": true,
+      "depth": 0,
+      "links_truncated": false,
+      "parent": null,
+      "source_truncated": false,
+      "status": "success",
+      "title": "Example Domains",
+      "url": "https://www.iana.org/help/example-domains"
+    },
+    {
+      "content": "Internet Assigned Numbers Authority The global coordination of the DNS Root, IP addressing, and other Internet protocol resources is performed as the Internet A",
+      "content_truncated": true,
+      "depth": 1,
+      "links_truncated": false,
+      "parent": "https://www.iana.org/help/example-domains",
+      "source_truncated": false,
+      "status": "success",
+      "title": "Internet Assigned Numbers Authority",
+      "url": "https://www.iana.org/"
+    },
+    {
+      "content": "Domains Protocols Numbers About Domain Name Services We operate and maintain a number of key aspects of the DNS, including the root zone, and the .int and .arpa",
+      "content_truncated": true,
+      "depth": 1,
+      "links_truncated": false,
+      "parent": "https://www.iana.org/help/example-domains",
+      "source_truncated": false,
+      "status": "success",
+      "title": "Domain Name Services",
+      "url": "https://www.iana.org/domains"
+    }
+  ],
+  "pending": 20,
+  "status": "partial"
+}

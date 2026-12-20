@@ -1,0 +1,126 @@
+{
+  "blocked": 0,
+  "continuation": {
+    "depth": 1,
+    "pending": [
+      {
+        "depth": 1,
+        "parent": "https://www.iana.org/help/example-domains",
+        "url": "https://www.iana.org/numbers"
+      },
+      {
+        "depth": 1,
+        "parent": "https://www.iana.org/help/example-domains",
+        "url": "https://www.iana.org/about"
+      },
+      {
+        "depth": 1,
+        "parent": "https://www.iana.org/help/example-domains",
+        "url": "https://www.iana.org/help"
+      },
+      {
+        "depth": 1,
+        "parent": "https://www.iana.org/help/example-domains",
+        "url": "https://www.iana.org/domains/reserved"
+      },
+      {
+        "depth": 1,
+        "parent": "https://www.iana.org/help/example-domains",
+        "url": "https://www.iana.org/go/rfc6761"
+      },
+      {
+        "depth": 1,
+        "parent": "https://www.iana.org/help/example-domains",
+        "url": "https://www.iana.org/go/rfc2606"
+      },
+      {
+        "depth": 1,
+        "parent": "https://www.iana.org/help/example-domains",
+        "url": "https://www.iana.org/domains/root"
+      },
+      {
+        "depth": 1,
+        "parent": "https://www.iana.org/help/example-domains",
+        "url": "https://www.iana.org/domains/int"
+      },
+      {
+        "depth": 1,
+        "parent": "https://www.iana.org/help/example-domains",
+        "url": "https://www.iana.org/domains/arpa"
+      },
+      {
+        "depth": 1,
+        "parent": "https://www.iana.org/help/example-domains",
+        "url": "https://www.iana.org/domains/idn-tables"
+      },
+      {
+        "depth": 1,
+        "parent": "https://www.iana.org/help/example-domains",
+        "url": "https://www.iana.org/numbers/registries"
+      },
+      {
+        "depth": 1,
+        "parent": "https://www.iana.org/help/example-domains",
+        "url": "https://www.iana.org/numbers/allocations/"
+      },
+      {
+        "depth": 1,
+        "parent": "https://www.iana.org/help/example-domains",
+        "url": "https://www.iana.org/help/abuse"
+      },
+      {
+        "depth": 1,
+        "parent": "https://www.iana.org/help/example-domains",
+        "url": "https://www.iana.org/time-zones"
+      },
+      {
+        "depth": 1,
+        "parent": "https://www.iana.org/help/example-domains",
+        "url": "https://www.iana.org/news"
+      },
+      {
+        "depth": 1,
+        "parent": "https://www.iana.org/help/example-domains",
+        "url": "https://www.iana.org/performance"
+      },
+      {
+        "depth": 1,
+        "parent": "https://www.iana.org/help/example-domains",
+        "url": "https://www.iana.org/about/organization"
+      },
+      {
+        "depth": 1,
+        "parent": "https://www.iana.org/help/example-domains",
+        "url": "https://www.iana.org/archive"
+      },
+      {
+        "depth": 1,
+        "parent": "https://www.iana.org/help/example-domains",
+        "url": "https://www.iana.org/contact"
+      }
+    ],
+    "seed": "https://www.iana.org/help/example-domains",
+    "visited": [
+      "https://www.iana.org/",
+      "https://www.iana.org/domains",
+      "https://www.iana.org/help/example-domains",
+      "https://www.iana.org/protocols"
+    ]
+  },
+  "failed": 0,
+  "pages": [
+    {
+      "content": "Domains Protocols Numbers About Protocol Registries Protocol parameter registries represent the authoritative record of many of the codes and numbers contained ",
+      "content_truncated": true,
+      "depth": 1,
+      "links_truncated": false,
+      "parent": "https://www.iana.org/help/example-domains",
+      "source_truncated": true,
+      "status": "success",
+      "title": "Protocol Registries",
+      "url": "https://www.iana.org/protocols"
+    }
+  ],
+  "pending": 19,
+  "status": "partial"
+}

@@ -1,0 +1,9 @@
+    Blocking waiting for file lock on build directory
+   Compiling cluaiz-agents v0.3.0 (/home/<user>/web04/engine145/agents)
+    Finished `test` profile [unoptimized] target(s) in 24.89s
+     Running tests/live145.rs (target/debug/build/cluaiz-agents/47d9629ee041e1af/out/live145-47d9629ee041e1af)
+
+running 1 test
+test vm_crawl ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 14.18s
