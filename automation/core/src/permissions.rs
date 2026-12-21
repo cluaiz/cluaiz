@@ -72,6 +72,26 @@ pub fn allows_folder(permissions: &Value, path: &str) -> bool {
     })
 }
 
+/// `*.example.com` matches its sub-domains, not `example.com` itself, as `http_fetch` reads it
+pub fn allows_host(permissions: &Value, host: &str) -> bool {
+    let host = host.to_ascii_lowercase();
+    names_host(permissions, &host) || list(permissions, "network").map(str::to_ascii_lowercase)
+        .any(|pattern| pattern.strip_prefix("*.").is_some_and(|domain| host.ends_with(&format!(".{domain}"))))
+}
+
+/// Is this very host written in `permissions.network`, not only matched by a pattern?
+pub fn names_host(permissions: &Value, host: &str) -> bool {
+    list(permissions, "network").any(|pattern| pattern.eq_ignore_ascii_case(host))
+}
+
+/// The host of an http(s) URL, without user, port or path
+pub fn url_host(url: &str) -> Option<&str> {
+    let rest = url.strip_prefix("https://").or_else(|| url.strip_prefix("http://"))?;
+    let host = rest.split(['/', '\\', '?', '#']).next()?.rsplit('@').next()?;
+    let end = if host.starts_with('[') { host.find(']')? + 1 } else { host.find(':').unwrap_or(host.len()) };
+    Some(&host[..end]).filter(|h| !h.is_empty())
+}
+
 fn normal(path: &str) -> String {
     path.replace('\\', "/").trim_end_matches('/').to_string()
 }
@@ -85,6 +105,7 @@ pub fn covers(granted: &Value, wanted: &Value) -> bool {
         list(wanted, field).all(|item| match *field {
             "folders" => allows_folder(granted, item),
             "scopes" => allows_scope(granted, item),
+            "network" => list(granted, field).any(|g| g == item) || allows_host(granted, item),
             "models" if item == "*" => allows_model(granted, None),
             _ => list(granted, field).any(|g| pattern_matches(g, item)),
         })
@@ -115,6 +136,7 @@ pub struct Needed {
     pub tools: Vec<String>,
     pub methods: Vec<String>,
     pub folders: Vec<String>,
+    pub network: Vec<String>,
     pub models: Vec<String>,
     pub scopes: Vec<String>,
     pub outside_content: bool,
@@ -137,6 +159,9 @@ impl Needed {
     pub fn folder(&mut self, path: &str) {
         add(&mut self.folders, path);
     }
+    pub fn host(&mut self, host: &str) {
+        add(&mut self.network, host);
+    }
     pub fn model(&mut self, model: Option<&str>) {
         add(&mut self.models, model.unwrap_or("*"));
     }
@@ -158,6 +183,7 @@ impl Needed {
         put("tools", &self.tools);
         put("methods", &self.methods);
         put("folders", &self.folders);
+        put("network", &self.network);
         put("models", &self.models);
         put("scopes", &scopes);
         if self.outside_content {
@@ -172,11 +198,12 @@ impl Needed {
             tools: self.tools.iter().filter(|t| !allows_tool(permissions, t)).cloned().collect(),
             methods: self.methods.iter().filter(|m| !allows_method(permissions, m)).cloned().collect(),
             folders: self.folders.iter().filter(|f| !allows_folder(permissions, f)).cloned().collect(),
+            network: self.network.iter().filter(|h| !allows_host(permissions, h)).cloned().collect(),
             models: self.models.iter().filter(|m| !allows_model(permissions, if *m == "*" { None } else { Some(m) })).cloned().collect(),
             scopes: self.scopes.iter().filter(|s| !allows_scope(permissions, s)).cloned().collect(),
             outside_content: self.outside_content && permissions.get("outside_content") != Some(&Value::Bool(true)),
         };
-        let empty = missing.tools.is_empty() && missing.methods.is_empty() && missing.folders.is_empty() && missing.models.is_empty() && missing.scopes.is_empty() && !missing.outside_content;
+        let empty = missing.tools.is_empty() && missing.methods.is_empty() && missing.folders.is_empty() && missing.network.is_empty() && missing.models.is_empty() && missing.scopes.is_empty() && !missing.outside_content;
         (!empty).then_some(missing)
     }
 }
@@ -195,6 +222,19 @@ mod tests {
         assert!(allows_scope(&p, "read") && allows_scope(&p, "write") && !allows_scope(&p, "exec"));
         assert!(allows_folder(&p, "~/Notes/a.md") && allows_folder(&p, "~/Notes") && !allows_folder(&p, "~/NotesOld/a"));
         assert!(not_callable("tokens.create") && not_callable("automations.save") && !not_callable("automations.run"));
+    }
+
+    #[test]
+    fn hosts() {
+        let p = json!({ "network": ["*.example.com", "api.github.com"] });
+        assert!(allows_host(&p, "docs.example.com") && allows_host(&p, "API.github.com"));
+        assert!(!allows_host(&p, "example.com") && !allows_host(&p, "badexample.com") && !allows_host(&p, "evil.com"));
+        assert!(!allows_host(&json!({}), "docs.example.com") && !allows_host(&json!({ "network": ["*"] }), "x.y"));
+        assert!(names_host(&p, "API.github.com") && !names_host(&p, "docs.example.com"));
+        assert!(covers(&p, &json!({ "network": ["docs.example.com", "*.example.com"] })) && !covers(&p, &json!({ "network": ["evil.com"] })));
+        assert_eq!(url_host("https://user@docs.example.com:8443/a.pdf?x=1"), Some("docs.example.com"));
+        assert_eq!(url_host("http://[::1]:8080/a"), Some("[::1]"));
+        assert_eq!(url_host("ftp://x"), None);
     }
 
     #[test]
