@@ -1,0 +1,7 @@
+
+running 2 tests
+test tests::a_captured_manifest_is_parsed_without_rereading_a_file ... ok
+test tests::url_form_and_command_form_are_told_apart ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+

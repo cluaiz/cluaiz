@@ -752,3 +752,96 @@ manifest-allowlist check. It is not proof of the database account's write denial
 It retains schemas and redacted replies, checks 100-row truncation, and does
 not claim query-timeout or installed Engine CEP database acceptance. It has
 not run. No cloud, Engine build, website, version or publication action occurred.
+
+## Run 156 native database approval preparation
+
+[Raw local results](../cloud/runs/2026-12-21-run156-native-write-preparation/)
+record actual small-module Rust tests linked to existing cached libraries,
+without Cargo or dependency rebuilding. Database binding guards: 5 passed,
+0 failed, 0.00 s in the final run. Protected MCP framing: 2 passed, 0 failed,
+0.03 s. Actual MCP manifest module: 2 passed, 0 failed, 0.08 s. The separate
+actual parser wrapper also accepted both new write manifests after the
+captured-byte parsing change. Those two checks overlap the parser surface;
+they are not a whole Engine build. The initial guard compile failed on a
+moved String in the new escaped-secret test; the corrected tests passed.
+The failure and compiler output remain in this run.
+
+Seven focused launcher/manifest preparation checks passed, zero failures,
+in 306.57 ms after the process-group change. Two new write-package/build
+preflight checks passed in 815.43 ms, including a child Node invocation of the
+actual fixture preflight. The later project-setting package check passed in
+434.87 ms; it repeats one package case, not a new independent test. One new
+source-provenance check passed in 1245.41 ms. Both write package validators
+report pass, zero errors and zero warnings; their initial missing family-entry
+failures are retained. No MCP server, database, browser, model or cloud ran.
+
+The new working source routes sql-database-write and mongodb-write through
+trusted API, chat and automation approval paths. SQL accepts execute_sql.
+MongoDB accepts insert-many with connectionId preconfigured, 1 to 16 object
+documents and 65536 total input bytes. The saved CLUAIZ_DATABASE_PROJECT must
+match the exact registered project. The model cannot grant another project
+access. Both use a current owner/admin project scope; cross-project child
+runs retain their own grants.
+
+Approval binds project, input, function and a digest of captured manifest,
+saved environment and work directory. The manifest parser consumes the same
+captured bytes, rather than rereading the file. Settings and membership are
+rechecked after approval and after process initialization immediately before
+tools/call. Automation grants are also rechecked at that boundary. A private
+server receives the frozen snapshot; the normal MCP executor refuses these
+write IDs. New runner regressions cover lost write responses and parent
+retries; these broader tests are prepared, not executed.
+
+Database stdio frames are bounded to 1 MiB before JSON parsing. Returned
+write results are capped at 65536 serialized bytes; configured credential
+echoes, including JSON-escaped forms, and upstream errors are withheld.
+Database stderr is drained without logging its lines. Unix write servers
+use a private process group with TERM and a group KILL fallback six seconds
+later; Windows retains the existing job implementation. Source review caught
+and corrected the earlier leader-only fallback and post-parse-only frame cap.
+Actual process-tree cleanup remains untested.
+
+Independent source/scoped gates passed after retaining the original secret
+assertion and source-matching test lines. Earlier checker rejections are
+retained. The final captured-manifest/project-scope review found no blocker
+by inspection. Full API/host/client type checks, approval-store integration,
+native query deadlines and platform behaviour are still unproved. Native
+write source/manifests remain uncommitted until runtime checks; pure modules,
+test preparation and records can be committed separately after their gates.
+
+Future installed entry uses the same prepare-and-check.sh isolated home and
+port 8011. Optional QA040_DB_FIXTURE_ONLY=fixture040 now validates all six
+QA040_POSTGRES_DSN, QA040_MYSQL_DSN, QA040_MONGODB_DSN and corresponding
+WRITE_DSN settings before builds, then copies the four MCP manifests into
+that test home. Read accounts must be restricted. Write accounts must allow
+only the intended synthetic changes. SQL fixture_items must contain id 1
+and a label starting with fixture040; MongoDB fixture data from Run 155 remains
+required. database-approval.cjs prepares actual CEP approval, tamper/replay,
+readback and changed-credential denial checks. It registers DSNs/passwords
+for request-log masking and removes its own saved settings. These tests have
+not run, and there is no installed-model native-write proof.
+
+Independent script review found that escaped passwords in replies and failure
+events could evade the original literal response assertion. Saved envelopes
+now use the registered-value mask across input, reply, events, error and tail;
+responses also reject matching escaped variants. The actual helper regression
+passed 1 test, 0 failed, in the final 212.44 ms with quoted/backslash/Unicode credentials
+and nested JSON text. Its rejection assertion uses a boolean so assertion
+diagnostics cannot include the original raw response. The regression checks
+that failure message too. Original token/sentinel assertions remain in place.
+
+Provider-specific OAuth, cookie/signature handling and streaming remain
+separate design/review decisions in the approved plan. This run adds no such
+capability. No owner port 8000/home, website, push, publication or version action.
+
+Verified local pieces: Engine 1cff1377 (pure binding guards and framing),
+2493d8ae (captured manifest parser). To repeat only the Rust subsets, compile
+this run's scripts/guard-tests.rs with rustc --edition=2021 --test, cached
+--extern serde_json and --extern sha2, and -L dependency=ENGINE/target/debug/deps.
+Compile scripts/framing-tests.rs with rustc --edition=2021 --test and no external
+libraries. Compile agents/src/mcp/manifest.rs with --test and cached serde,
+serde_json and uuid. Write outputs into an existing owned backup directory,
+run each test executable with --nocapture, and retain its stdout/stderr.
+Do not rebuild dependencies if cache inputs are absent. The separate parser
+wrapper uses cached serde/serde_json without --test. Source and cache hashes
+are retained. Focused Node commands and filter names appear in their raw logs.

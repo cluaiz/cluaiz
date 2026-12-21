@@ -1,0 +1,8 @@
+{
+ "status": "pass",
+ "tool": "mongodb-write",
+ "folder": "<path>\\mcp\\mongodb-write",
+ "errors": [],
+ "warnings": [],
+ "next": "No errors. Read the warnings, then test the tool: call it once with good input and once with bad input."
+}

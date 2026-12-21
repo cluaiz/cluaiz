@@ -1,0 +1,4 @@
+Final scope: Run156 benchmark narrative and Engine 0.4.0 plan
+STATUS: PASS (writing gate)
+EXIT_CODE=0
+Review: targeted narrative only; no tests/builds rerun.

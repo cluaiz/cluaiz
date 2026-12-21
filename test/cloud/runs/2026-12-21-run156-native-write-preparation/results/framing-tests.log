@@ -1,0 +1,7 @@
+
+running 2 tests
+test framing::tests::protected_frames_stop_reading_at_the_bound ... ok
+test framing::tests::frames_preserve_unicode_and_do_not_consume_the_next_message ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+

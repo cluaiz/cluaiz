@@ -1,0 +1,10 @@
+warning: function `is_write` is never used
+ --> test/cloud/runs/2026-12-21-run156-native-write-preparation/scripts\..\..\..\..\..\agents\src\mcp\database_guard.rs:9:15
+  |
+9 | pub(super) fn is_write(name: &str) -> bool { matches!(name,ID | MONGO_ID) }
+  |               ^^^^^^^^
+  |
+  = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: 1 warning emitted
+

@@ -1,0 +1,4 @@
+Scope: agents/src/mcp/manifest.rs, agents/src/mcp/database_guard.rs, agents/src/mcp/framing.rs, test/cloud/runs/2026-12-21-run156-native-write-preparation/scripts/framing-tests.rs, test/cloud/runs/2026-12-21-run156-native-write-preparation/scripts/guard-tests.rs, test/cloud/runs/2026-12-21-run156-native-write-preparation/scripts/write-manifest-check.rs
+STATUS: PASS (code gate)
+EXIT_CODE=0
+No tests or builds rerun.

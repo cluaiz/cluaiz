@@ -1,0 +1,5 @@
+agents/src/mcp/client.rs parse PASS; no type check
+agents/src/mcp/client_call.rs parse PASS; no type check
+agents/src/mcp/jobs.rs parse PASS; no type check
+agents/src/mcp/database.rs parse PASS; no type check
+agents/src/mcp/database_guard.rs parse PASS; no type check

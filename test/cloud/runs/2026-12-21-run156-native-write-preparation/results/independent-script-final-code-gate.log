@@ -1,0 +1,5 @@
+Scope: test/cloud/remote/web_api040/database-approval.cjs, test/cloud/remote/web_api040/installed.cjs, test/cloud/remote/web_api040/db-fixture.cjs, test/cloud/remote/web_api040/prepare-and-check.sh, test/cloud/remote/web_api040/sources.cjs, test/cloud/remote/web_api040/checks.test.cjs, test/cloud/remote/web_api040/connectors.test.cjs
+Clean copied git scope; allow_large=False, allow_empty=False
+STATUS: PASS (code gate)
+EXIT_CODE=0
+No tests or builds rerun.

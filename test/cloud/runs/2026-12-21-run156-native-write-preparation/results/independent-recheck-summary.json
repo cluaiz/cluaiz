@@ -1,0 +1,32 @@
+[
+  {
+    "scope": "binding",
+    "exit": 0,
+    "output": "STATUS: PASS (code gate)"
+  },
+  {
+    "scope": "client",
+    "exit": 0,
+    "output": "STATUS: PASS (code gate)"
+  },
+  {
+    "scope": "automation",
+    "exit": 0,
+    "output": "STATUS: PASS (code gate)"
+  },
+  {
+    "scope": "database-fixture",
+    "exit": 0,
+    "output": "STATUS: PASS (code gate)"
+  },
+  {
+    "scope": "installed",
+    "exit": 1,
+    "output": "STATUS: REJECTED (1 violation(s) in code gate)\n  - test/cloud/remote/web_api040/installed.cjs: TEST_TAMPER_ALERT removed assertion/test: assert(!raw.includes(token) && !raw.includes(sentinel), \"secret present in respo"
+  },
+  {
+    "scope": "runner",
+    "exit": 1,
+    "output": "STATUS: REJECTED (1 violation(s) in code gate)\n  - test/cloud/remote/web_api040/sources.cjs: TEST_TAMPER_ALERT removed assertion/test: || /^mcp\\/(?:browser|mongodb|sql-database)\\/(?:package\\.json|launch\\.cjs)$/.test"
+  }
+]

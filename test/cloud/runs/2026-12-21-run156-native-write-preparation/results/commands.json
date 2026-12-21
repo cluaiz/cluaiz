@@ -1,0 +1,117 @@
+{
+  "note": "Reproduction arguments with machine cache/output roots replaced. No Cargo fallback permitted. Tests already ran; do not rerun unchanged cases.",
+  "commands": [
+    {
+      "output": "guard-tests-final-echo.log",
+      "build": [
+        "rustc",
+        "--edition=2021",
+        "--test",
+        "test/cloud/runs/2026-12-21-run156-native-write-preparation/scripts/guard-tests.rs",
+        "--extern",
+        "serde_json=CACHED_SERDE_JSON_RLIB",
+        "--extern",
+        "sha2=CACHED_SHA2_RLIB",
+        "-L",
+        "dependency=ENGINE/target/debug/deps",
+        "-o",
+        "OWNED_EXISTING_DIRECTORY/database-guard.exe"
+      ],
+      "execute": [
+        "OWNED_EXISTING_DIRECTORY/database-guard.exe",
+        "--nocapture"
+      ]
+    },
+    {
+      "output": "framing-tests.log",
+      "build": [
+        "rustc",
+        "--edition=2021",
+        "--test",
+        "test/cloud/runs/2026-12-21-run156-native-write-preparation/scripts/framing-tests.rs",
+        "-o",
+        "OWNED_EXISTING_DIRECTORY/mcp-framing.exe"
+      ],
+      "execute": [
+        "OWNED_EXISTING_DIRECTORY/mcp-framing.exe",
+        "--nocapture"
+      ]
+    },
+    {
+      "output": "manifest-module-tests.log",
+      "build": [
+        "rustc",
+        "--edition=2021",
+        "--test",
+        "agents/src/mcp/manifest.rs",
+        "--extern",
+        "serde=CACHED_SERDE_RLIB",
+        "--extern",
+        "serde_json=CACHED_SERDE_JSON_RLIB",
+        "--extern",
+        "uuid=CACHED_UUID_RLIB",
+        "-L",
+        "dependency=ENGINE/target/debug/deps",
+        "-o",
+        "OWNED_EXISTING_DIRECTORY/manifest-module-tests.exe"
+      ],
+      "execute": [
+        "OWNED_EXISTING_DIRECTORY/manifest-module-tests.exe",
+        "--nocapture"
+      ]
+    },
+    {
+      "output": "launcher-tests-final.log",
+      "env": [
+        "QA040_TOOLS=TOOLS_SOURCE"
+      ],
+      "execute": [
+        "node",
+        "--test",
+        "--test-name-pattern=SQL|MongoDB manifest",
+        "test/cloud/remote/web_api040/connectors.test.cjs"
+      ]
+    },
+    {
+      "output": "write-package-preflight.log",
+      "env": [
+        "QA040_TOOLS=TOOLS_SOURCE"
+      ],
+      "execute": [
+        "node",
+        "--test",
+        "--test-name-pattern=write packages|database build preflight",
+        "test/cloud/remote/web_api040/connectors.test.cjs"
+      ]
+    },
+    {
+      "output": "write-project-package.log",
+      "env": [
+        "QA040_TOOLS=TOOLS_SOURCE"
+      ],
+      "execute": [
+        "node",
+        "--test",
+        "--test-name-pattern=write packages",
+        "test/cloud/remote/web_api040/connectors.test.cjs"
+      ]
+    },
+    {
+      "output": "write-provenance.log",
+      "execute": [
+        "node",
+        "--test",
+        "--test-name-pattern=write connector source",
+        "test/cloud/remote/web_api040/checks.test.cjs"
+      ]
+    },
+    {
+      "output": "secret-envelope-test-final.log",
+      "execute": [
+        "node",
+        "--test",
+        "test/cloud/remote/web_api040/secrets.test.cjs"
+      ]
+    }
+  ]
+}

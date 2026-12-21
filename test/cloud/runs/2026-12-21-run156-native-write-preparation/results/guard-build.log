@@ -1,0 +1,21 @@
+error[E0382]: borrow of moved value: `secret`
+  --> test/cloud/runs/2026-12-21-run156-native-write-preparation/scripts\..\..\..\..\..\agents\src\mcp\database_guard.rs:83:48
+   |
+79 |         let secret = "synthetic-\"value\\हिंदी".to_string();
+   |             ------ move occurs because `secret` has type `std::string::String`, which does not implement the `Copy` trait
+...
+83 |         assert!(echoes(&json!({secret:true}),&[secret.clone()]));
+   |                         --------------------   ^^^^^^ value borrowed here after move
+   |                         |
+   |                         `secret` moved due to this method call
+   |
+note: `into` takes ownership of the receiver `self`, which moves `secret`
+  --> /rustc/e408947bfd200af42db322daf0fadfe7e26d3bd1/library\core\src\convert\mod.rs:455:12
+help: you can `clone` the value and consume it, but this might not be your desired behavior
+   |
+83 |         assert!(echoes(&json!({secret.clone():true}),&[secret.clone()]));
+   |                                      ++++++++
+
+error: aborting due to 1 previous error
+
+For more information about this error, try `rustc --explain E0382`.

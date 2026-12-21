@@ -1,0 +1,1 @@
+bash -n prepare-and-check.sh PASS; script not executed

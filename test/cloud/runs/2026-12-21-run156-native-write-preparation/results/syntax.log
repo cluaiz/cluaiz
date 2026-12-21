@@ -1,0 +1,21 @@
+Syntax only; no Cargo or installed runtime.
+agents/src/mcp/client.rs parse PASS
+agents/src/mcp/client_call.rs parse PASS
+agents/src/mcp/database.rs parse PASS
+agents/src/mcp/database_guard.rs parse PASS
+agents/src/mcp/framing.rs parse PASS
+agents/src/mcp/jobs.rs parse PASS
+api/src/cep/methods/tools/database.rs parse PASS
+api/src/cep/methods/tools/lifecycle.rs parse PASS
+api/src/handlers/chat/api_turn.rs parse PASS
+api/src/handlers/chat/authorize.rs parse PASS
+automation/host/src/database.rs parse PASS
+automation/host/src/approval.rs parse PASS
+automation/host/src/http.rs parse PASS
+automation/host/src/engine.rs parse PASS
+automation/core/src/run/step.rs parse PASS
+automation/core/src/validate/uses.rs parse PASS
+test/cloud/remote/web_api040/database-approval.cjs syntax PASS
+test/cloud/remote/web_api040/installed.cjs syntax PASS
+test/cloud/remote/web_api040/connectors.test.cjs syntax PASS
+../cluaiz-tools/mcp/sql-database/launch.cjs syntax PASS

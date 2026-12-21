@@ -1,0 +1,10 @@
+{
+ "status": "fail",
+ "tool": "sql-database-write",
+ "folder": "<path>\\mcp\\sql-database-write",
+ "errors": [
+  "mcp/family.json does not list `sql-database-write`"
+ ],
+ "warnings": [],
+ "next": "Fix every error, then validate again."
+}

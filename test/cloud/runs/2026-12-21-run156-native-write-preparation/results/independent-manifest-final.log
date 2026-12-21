@@ -1,0 +1,6 @@
+Scope: manifest.rs HEAD delta, new database.rs, client.rs HEAD delta (including earlier client edits).
+Copied temporary git scope; original mixed tree not staged or edited.
+check_code_repo(base=HEAD,allow_large=False,allow_empty=False)
+STATUS: PASS (code gate)
+EXIT_CODE=0
+No tests/builds/network/dependencies executed.

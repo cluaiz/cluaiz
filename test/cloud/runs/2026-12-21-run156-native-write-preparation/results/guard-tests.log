@@ -1,0 +1,9 @@
+
+running 4 tests
+test guard::tests::escaped_credentials_are_checked_after_json_decoding ... ok
+test guard::tests::sql_shape_has_no_model_authorisation_or_connection_override ... ok
+test guard::tests::configuration_binding_uses_actual_credentials_manifest_and_workspace ... ok
+test guard::tests::mongodb_inserts_are_bounded_and_cannot_select_another_connection ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+

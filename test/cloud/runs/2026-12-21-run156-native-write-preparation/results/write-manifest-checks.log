@@ -1,0 +1,3 @@
+mongodb-write: actual Engine MCP parser PASS
+sql-database-write: actual Engine MCP parser PASS
+2 manifest parse checks passed; no MCP server started

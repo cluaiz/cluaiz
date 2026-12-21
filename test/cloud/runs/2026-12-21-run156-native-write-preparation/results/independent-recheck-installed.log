@@ -1,0 +1,3 @@
+STATUS: REJECTED (1 violation(s) in code gate)
+  - test/cloud/remote/web_api040/installed.cjs: TEST_TAMPER_ALERT removed assertion/test: assert(!raw.includes(token) && !raw.includes(sentinel), "secret present in respo
+exit=1

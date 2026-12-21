@@ -1,0 +1,11 @@
+Parsing/syntax only, no type check or runtime.
+agents/src/mcp/database.rs parse PASS
+agents/src/mcp/database_guard.rs parse PASS
+agents/src/mcp/client.rs parse PASS
+agents/src/mcp/client_call.rs parse PASS
+agents/src/mcp/manifest.rs parse PASS
+automation/host/src/database.rs parse PASS
+automation/core/tests/native_writes.rs parse PASS
+test/cloud/remote/web_api040/database-approval.cjs syntax PASS
+test/cloud/remote/web_api040/installed.cjs syntax PASS
+test/cloud/remote/web_api040/db-fixture.cjs syntax PASS

@@ -1,0 +1,3 @@
+STATUS: REJECTED (1 violation(s) in code gate)
+  - test/cloud/remote/web_api040/sources.cjs: TEST_TAMPER_ALERT removed assertion/test: || /^mcp\/(?:browser|mongodb|sql-database)\/(?:package\.json|launch\.cjs)$/.test
+exit=1

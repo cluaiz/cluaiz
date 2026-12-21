@@ -1,0 +1,72 @@
+{
+  "engine_head": "2493d8aece4fed427a074787531110640eb76d29",
+  "tools_head": "e6cf65f19a6fbe0f1cbd038f2ea66ceda07a6fd2",
+  "platform": "Windows",
+  "build_scope": "Only small rustc modules linked to existing caches; no Cargo/dependency rebuild/Engine build/cloud/native database run.",
+  "latest_rust": {
+    "guard": {
+      "pass": 5,
+      "fail": 0,
+      "seconds": 0.0
+    },
+    "framing": {
+      "pass": 2,
+      "fail": 0,
+      "seconds": 0.03
+    },
+    "manifest_module": {
+      "pass": 2,
+      "fail": 0,
+      "seconds": 0.08
+    },
+    "manifest_wrapper": {
+      "checks": 2,
+      "overlap": "Parser surface, not independent full integration."
+    }
+  },
+  "node_groups": [
+    {
+      "case": "launcher_preparation",
+      "pass": 7,
+      "fail": 0,
+      "ms": 306.5655
+    },
+    {
+      "case": "package_and_build_preflight",
+      "pass": 2,
+      "fail": 0,
+      "ms": 815.4349
+    },
+    {
+      "case": "later_project_setting_package",
+      "pass": 1,
+      "fail": 0,
+      "ms": 434.8666,
+      "overlap": "Repeats package case after added setting."
+    },
+    {
+      "case": "write_source_provenance",
+      "pass": 1,
+      "fail": 0,
+      "ms": 1245.4095
+    },
+    {
+      "case": "secret_envelope_mask",
+      "pass": 1,
+      "fail": 0,
+      "ms": 212.4386
+    }
+  ],
+  "verified_commits": [
+    "1cff1377",
+    "2493d8ae",
+    "f8bc74c3"
+  ],
+  "not_executed": [
+    "Whole Engine/API/host type checks",
+    "Installed current plugin/WASM/model/browser/upload/scheduled flows",
+    "Organisation and native approval regressions",
+    "Actual DB connections, query deadlines, account policy and approved writes",
+    "Native process tree cleanup and remaining platforms"
+  ]
+}
