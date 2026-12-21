@@ -1,0 +1,13 @@
+error[E0433]: failed to resolve: there are too many leading `super` keywords
+  --> agents/src/plugins/net_slots.rs:19:5
+   |
+19 | pub(super) struct Permit(String);
+   |     ^^^^^ there are too many leading `super` keywords
+
+error[E0433]: failed to resolve: there are too many leading `super` keywords
+  --> agents/src/plugins/net_slots.rs:33:5
+   |
+33 | pub(super) fn acquire(origin: &str, timeout: Duration) -> Result<Permit, &'static str> {
+   |     ^^^^^ there are too many leading `super` keywords
+
+error: aborting due to 2 previous errors

@@ -1,0 +1,4 @@
+group=script-flows.cjs
+files=test/cloud/remote/web_api040/flows.cjs
+STATUS: PASS (code gate)
+exit=0

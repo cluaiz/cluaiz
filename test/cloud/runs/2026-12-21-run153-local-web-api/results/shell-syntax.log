@@ -1,0 +1,2 @@
+bash -n test/cloud/remote/web_api040/prepare-and-check.sh
+bash-syntax-exit=0

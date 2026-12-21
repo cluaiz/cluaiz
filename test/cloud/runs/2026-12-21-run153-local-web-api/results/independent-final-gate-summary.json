@@ -1,0 +1,37 @@
+[
+  {
+    "group": "gate-cjs",
+    "exit": 0,
+    "output": "STATUS: PASS (code gate)"
+  },
+  {
+    "group": "script-installed.cjs",
+    "exit": 0,
+    "output": "STATUS: PASS (code gate)"
+  },
+  {
+    "group": "script-server.cjs",
+    "exit": 0,
+    "output": "STATUS: PASS (code gate)"
+  },
+  {
+    "group": "script-flows.cjs",
+    "exit": 0,
+    "output": "STATUS: PASS (code gate)"
+  },
+  {
+    "group": "script-redact.cjs",
+    "exit": 0,
+    "output": "STATUS: PASS (code gate)"
+  },
+  {
+    "group": "script-browser.cjs",
+    "exit": 0,
+    "output": "STATUS: PASS (code gate)"
+  },
+  {
+    "group": "script-mcp.cjs",
+    "exit": 0,
+    "output": "STATUS: PASS (code gate)"
+  }
+]

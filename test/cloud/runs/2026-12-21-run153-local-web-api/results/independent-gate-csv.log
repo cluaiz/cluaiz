@@ -1,0 +1,4 @@
+group=csv
+files=plugins/web-search/src/csv.rs,plugins/web-search/src/selection.rs,plugins/web-search/src/fetch.rs
+STATUS: PASS (code gate)
+exit=0

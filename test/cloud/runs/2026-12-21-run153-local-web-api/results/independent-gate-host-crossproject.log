@@ -1,0 +1,4 @@
+group=host-crossproject
+files=automation/host/src/cross_project.rs,automation/host/src/reach.rs,automation/host/src/engine.rs,automation/host/src/lib.rs
+STATUS: PASS (code gate)
+exit=0

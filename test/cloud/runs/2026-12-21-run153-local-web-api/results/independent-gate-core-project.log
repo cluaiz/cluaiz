@@ -1,0 +1,4 @@
+group=core-project
+files=automation/core/src/host.rs,automation/core/src/permissions.rs,automation/core/src/format/tables.rs,automation/core/src/validate/uses.rs,automation/core/src/run/reaching.rs,automation/core/src/run/step.rs
+STATUS: PASS (code gate)
+exit=0

@@ -1,0 +1,9 @@
+browser.cjs: exit0
+checks.test.cjs: exit0
+credential-flow.cjs: exit0
+flows.cjs: exit0
+installed.cjs: exit0
+mcp.cjs: exit0
+redact.cjs: exit0
+server.cjs: exit0
+sources.cjs: exit0

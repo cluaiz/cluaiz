@@ -1,0 +1,3 @@
+files=automation/core/tests/project_runs.rs,automation/host/src/test_cross_project.rs
+STATUS: PASS (code gate)
+exit=0

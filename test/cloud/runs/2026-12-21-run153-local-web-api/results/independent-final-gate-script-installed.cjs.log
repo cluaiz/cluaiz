@@ -1,0 +1,4 @@
+group=script-installed.cjs
+files=test/cloud/remote/web_api040/installed.cjs
+STATUS: PASS (code gate)
+exit=0

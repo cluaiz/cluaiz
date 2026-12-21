@@ -1,0 +1,73 @@
+test_added_skip_remains_rejected (test_cycle_gate.RustTestScopeTests.test_added_skip_remains_rejected) ... <path>\my\Cluaiz-workspace\.agents\skills\understand-before-done\scripts\cycle_gate.py:123: ResourceWarning: unclosed file <_io.TextIOWrapper name='<path>\\AppData\\Local\\Temp\\cluaiz-cycle-scope-0rgcp26a\\scope.rs' mode='r' encoding='utf-8'>
+  if os.path.isfile(fp) and len(open(fp, encoding="utf-8", errors="replace").read().splitlines()) > 800:
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_attribute_payload_cannot_introduce_test_scope (test_cycle_gate.RustTestScopeTests.test_attribute_payload_cannot_introduce_test_scope) ... ok
+test_cfg_on_match_arm_does_not_exempt_production_fallback (test_cycle_gate.RustTestScopeTests.test_cfg_on_match_arm_does_not_exempt_production_fallback) ... <path>\my\Cluaiz-workspace\.agents\skills\understand-before-done\scripts\cycle_gate.py:123: ResourceWarning: unclosed file <_io.TextIOWrapper name='<path>\\AppData\\Local\\Temp\\cluaiz-cycle-scope-l5noak9d\\scope.rs' mode='r' encoding='utf-8'>
+  if os.path.isfile(fp) and len(open(fp, encoding="utf-8", errors="replace").read().splitlines()) > 800:
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_commonjs_scripts_are_scanned_including_untracked_secrets (test_cycle_gate.RustTestScopeTests.test_commonjs_scripts_are_scanned_including_untracked_secrets) ... <path>\my\Cluaiz-workspace\.agents\skills\understand-before-done\scripts\cycle_gate.py:116: ResourceWarning: unclosed file <_io.TextIOWrapper name='<path>\\AppData\\Local\\Temp\\cluaiz-cjs-gate-yp3e546b\\scope.cjs' mode='r' encoding='utf-8'>
+  lines = open(fp, encoding="utf-8", errors="replace").read().splitlines()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+<path>\my\Cluaiz-workspace\.agents\skills\understand-before-done\scripts\cycle_gate.py:123: ResourceWarning: unclosed file <_io.TextIOWrapper name='<path>\\AppData\\Local\\Temp\\cluaiz-cjs-gate-yp3e546b\\scope.cjs' mode='r' encoding='utf-8'>
+  if os.path.isfile(fp) and len(open(fp, encoding="utf-8", errors="replace").read().splitlines()) > 800:
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_literals_and_nested_comments_cannot_open_test_scope (test_cycle_gate.RustTestScopeTests.test_literals_and_nested_comments_cannot_open_test_scope) ... <path>\my\Cluaiz-workspace\.agents\skills\understand-before-done\scripts\cycle_gate.py:123: ResourceWarning: unclosed file <_io.TextIOWrapper name='<path>\\AppData\\Local\\Temp\\cluaiz-cycle-scope-okdu15rw\\scope.rs' mode='r' encoding='utf-8'>
+  if os.path.isfile(fp) and len(open(fp, encoding="utf-8", errors="replace").read().splitlines()) > 800:
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+<path>\my\Cluaiz-workspace\.agents\skills\understand-before-done\scripts\cycle_gate.py:123: ResourceWarning: unclosed file <_io.TextIOWrapper name='<path>\\AppData\\Local\\Temp\\cluaiz-cycle-scope-vl88fgui\\scope.rs' mode='r' encoding='utf-8'>
+  if os.path.isfile(fp) and len(open(fp, encoding="utf-8", errors="replace").read().splitlines()) > 800:
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+<path>\my\Cluaiz-workspace\.agents\skills\understand-before-done\scripts\cycle_gate.py:123: ResourceWarning: unclosed file <_io.TextIOWrapper name='<path>\\AppData\\Local\\Temp\\cluaiz-cycle-scope-wplzsovb\\scope.rs' mode='r' encoding='utf-8'>
+  if os.path.isfile(fp) and len(open(fp, encoding="utf-8", errors="replace").read().splitlines()) > 800:
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+<path>\my\Cluaiz-workspace\.agents\skills\understand-before-done\scripts\cycle_gate.py:123: ResourceWarning: unclosed file <_io.TextIOWrapper name='<path>\\AppData\\Local\\Temp\\cluaiz-cycle-scope-tj40hixv\\scope.rs' mode='r' encoding='utf-8'>
+  if os.path.isfile(fp) and len(open(fp, encoding="utf-8", errors="replace").read().splitlines()) > 800:
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_literals_braces_and_lifetimes_do_not_close_module (test_cycle_gate.RustTestScopeTests.test_literals_braces_and_lifetimes_do_not_close_module) ... ok
+test_macro_matcher_cannot_exempt_its_production_expansion (test_cycle_gate.RustTestScopeTests.test_macro_matcher_cannot_exempt_its_production_expansion) ... <path>\my\Cluaiz-workspace\.agents\skills\understand-before-done\scripts\cycle_gate.py:123: ResourceWarning: unclosed file <_io.TextIOWrapper name='<path>\\AppData\\Local\\Temp\\cluaiz-cycle-scope-et5qht40\\scope.rs' mode='r' encoding='utf-8'>
+  if os.path.isfile(fp) and len(open(fp, encoding="utf-8", errors="replace").read().splitlines()) > 800:
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+<path>\my\Cluaiz-workspace\.agents\skills\understand-before-done\scripts\cycle_gate.py:123: ResourceWarning: unclosed file <_io.TextIOWrapper name='<path>\\AppData\\Local\\Temp\\cluaiz-cycle-scope-q15ib6eh\\scope.rs' mode='r' encoding='utf-8'>
+  if os.path.isfile(fp) and len(open(fp, encoding="utf-8", errors="replace").read().splitlines()) > 800:
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+<path>\my\Cluaiz-workspace\.agents\skills\understand-before-done\scripts\cycle_gate.py:123: ResourceWarning: unclosed file <_io.TextIOWrapper name='<path>\\AppData\\Local\\Temp\\cluaiz-cycle-scope-mkh2ccpd\\scope.rs' mode='r' encoding='utf-8'>
+  if os.path.isfile(fp) and len(open(fp, encoding="utf-8", errors="replace").read().splitlines()) > 800:
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+<path>\my\Cluaiz-workspace\.agents\skills\understand-before-done\scripts\cycle_gate.py:123: ResourceWarning: unclosed file <_io.TextIOWrapper name='<path>\\AppData\\Local\\Temp\\cluaiz-cycle-scope-do1k_o4i\\scope.rs' mode='r' encoding='utf-8'>
+  if os.path.isfile(fp) and len(open(fp, encoding="utf-8", errors="replace").read().splitlines()) > 800:
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_mixed_line_is_not_exempt (test_cycle_gate.RustTestScopeTests.test_mixed_line_is_not_exempt) ... <path>\my\Cluaiz-workspace\.agents\skills\understand-before-done\scripts\cycle_gate.py:123: ResourceWarning: unclosed file <_io.TextIOWrapper name='<path>\\AppData\\Local\\Temp\\cluaiz-cycle-scope-0eu42u9b\\scope.rs' mode='r' encoding='utf-8'>
+  if os.path.isfile(fp) and len(open(fp, encoding="utf-8", errors="replace").read().splitlines()) > 800:
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_path_and_visibility_attributes_keep_test_module_scope (test_cycle_gate.RustTestScopeTests.test_path_and_visibility_attributes_keep_test_module_scope) ... ok
+test_production_after_closed_module_still_rejects_panic (test_cycle_gate.RustTestScopeTests.test_production_after_closed_module_still_rejects_panic) ... <path>\my\Cluaiz-workspace\.agents\skills\understand-before-done\scripts\cycle_gate.py:123: ResourceWarning: unclosed file <_io.TextIOWrapper name='<path>\\AppData\\Local\\Temp\\cluaiz-cycle-scope-voeq9u8o\\scope.rs' mode='r' encoding='utf-8'>
+  if os.path.isfile(fp) and len(open(fp, encoding="utf-8", errors="replace").read().splitlines()) > 800:
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_removed_assertion_remains_rejected (test_cycle_gate.RustTestScopeTests.test_removed_assertion_remains_rejected) ... <path>\my\Cluaiz-workspace\.agents\skills\understand-before-done\scripts\cycle_gate.py:123: ResourceWarning: unclosed file <_io.TextIOWrapper name='<path>\\AppData\\Local\\Temp\\cluaiz-cycle-scope-h8puzqr7\\scope.rs' mode='r' encoding='utf-8'>
+  if os.path.isfile(fp) and len(open(fp, encoding="utf-8", errors="replace").read().splitlines()) > 800:
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_rust_ignore_fixture_in_python_is_not_a_python_skip (test_cycle_gate.RustTestScopeTests.test_rust_ignore_fixture_in_python_is_not_a_python_skip) ... ok
+test_unchanged_attribute_and_multiple_diff_hunks (test_cycle_gate.RustTestScopeTests.test_unchanged_attribute_and_multiple_diff_hunks) ... <path>\my\Cluaiz-workspace\.agents\skills\understand-before-done\scripts\cycle_gate.py:123: ResourceWarning: unclosed file <_io.TextIOWrapper name='<path>\\AppData\\Local\\Temp\\cluaiz-cycle-scope-n83seftv\\scope.rs' mode='r' encoding='utf-8'>
+  if os.path.isfile(fp) and len(open(fp, encoding="utf-8", errors="replace").read().splitlines()) > 800:
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_untracked_file_uses_scopes_but_checks_production (test_cycle_gate.RustTestScopeTests.test_untracked_file_uses_scopes_but_checks_production) ... <path>\my\Cluaiz-workspace\.agents\skills\understand-before-done\scripts\cycle_gate.py:116: ResourceWarning: unclosed file <_io.TextIOWrapper name='<path>\\AppData\\Local\\Temp\\cluaiz-cycle-scope-g9go60th\\scope.rs' mode='r' encoding='utf-8'>
+  lines = open(fp, encoding="utf-8", errors="replace").read().splitlines()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+<path>\my\Cluaiz-workspace\.agents\skills\understand-before-done\scripts\cycle_gate.py:123: ResourceWarning: unclosed file <_io.TextIOWrapper name='<path>\\AppData\\Local\\Temp\\cluaiz-cycle-scope-g9go60th\\scope.rs' mode='r' encoding='utf-8'>
+  if os.path.isfile(fp) and len(open(fp, encoding="utf-8", errors="replace").read().splitlines()) > 800:
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+
+----------------------------------------------------------------------
+Ran 14 tests in 15.177s
+
+OK

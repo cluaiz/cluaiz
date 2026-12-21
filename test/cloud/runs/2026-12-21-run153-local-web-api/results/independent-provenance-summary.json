@@ -1,0 +1,32 @@
+[
+  {
+    "group": "mcp.cjs",
+    "exit": 0,
+    "output": "STATUS: PASS (code gate)"
+  },
+  {
+    "group": "sources.cjs",
+    "exit": 0,
+    "output": "STATUS: PASS (code gate)"
+  },
+  {
+    "group": "checks.test.cjs",
+    "exit": 0,
+    "output": "STATUS: PASS (code gate)"
+  },
+  {
+    "group": "prepare-and-check.sh",
+    "exit": 0,
+    "output": "STATUS: PASS (code gate)"
+  },
+  {
+    "group": "installed.cjs",
+    "exit": 0,
+    "output": "STATUS: PASS (code gate)"
+  },
+  {
+    "group": "redact.cjs",
+    "exit": 0,
+    "output": "STATUS: PASS (code gate)"
+  }
+]

@@ -1,0 +1,14 @@
+[
+  {
+    "file": "test/cloud/remote/web_api040/installed.cjs",
+    "sha256": "9e2805490e8f94034d49fb6c50988d19bb46c77d3b371a5f32c6a5db3f8f1a80",
+    "gate_exit": 0,
+    "syntax_exit": 0
+  },
+  {
+    "file": "test/cloud/remote/web_api040/server.cjs",
+    "sha256": "a75a418255b7f20fa33b6e6dcb3f3723d8562a310be274f484f50c5c70d7bbf2",
+    "gate_exit": 0,
+    "syntax_exit": 0
+  }
+]

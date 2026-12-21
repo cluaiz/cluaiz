@@ -1,0 +1,4 @@
+group=origins
+files=plugins/web-search/src/origins.rs,plugins/web-search/src/discovery.rs,plugins/web-search/src/frontier.rs,plugins/web-search/src/crawl.rs,plugins/web-search/src/lib.rs
+STATUS: PASS (code gate)
+exit=0

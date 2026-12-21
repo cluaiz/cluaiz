@@ -1,0 +1,4 @@
+group=net-slots
+files=agents/src/plugins/net.rs,agents/src/plugins/mod.rs,agents/src/plugins/net_slots.rs
+STATUS: PASS (code gate)
+exit=0

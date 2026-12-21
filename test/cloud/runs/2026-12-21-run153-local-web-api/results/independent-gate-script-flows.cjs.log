@@ -1,0 +1,5 @@
+group=script-flows.cjs
+files=test/cloud/remote/web_api040/flows.cjs
+STATUS: REJECTED (1 violation(s) in code gate)
+  - NO_CODE_DIFF_FOUND under --base HEAD (pass --base HEAD~1 if committed, or --allow-empty)
+exit=1

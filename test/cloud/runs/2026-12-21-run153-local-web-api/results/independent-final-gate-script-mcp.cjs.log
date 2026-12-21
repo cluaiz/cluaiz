@@ -1,0 +1,4 @@
+group=script-mcp.cjs
+files=test/cloud/remote/web_api040/mcp.cjs
+STATUS: PASS (code gate)
+exit=0

@@ -1,0 +1,47 @@
+[
+  {
+    "group": "engine-isolation",
+    "exit": 0,
+    "output": "STATUS: PASS (code gate)"
+  },
+  {
+    "group": "installed.cjs",
+    "exit": 0,
+    "output": "STATUS: PASS (code gate)"
+  },
+  {
+    "group": "server.cjs",
+    "exit": 0,
+    "output": "STATUS: PASS (code gate)"
+  },
+  {
+    "group": "flows.cjs",
+    "exit": 0,
+    "output": "STATUS: PASS (code gate)"
+  },
+  {
+    "group": "redact.cjs",
+    "exit": 0,
+    "output": "STATUS: PASS (code gate)"
+  },
+  {
+    "group": "browser.cjs",
+    "exit": 0,
+    "output": "STATUS: PASS (code gate)"
+  },
+  {
+    "group": "mcp.cjs",
+    "exit": 0,
+    "output": "STATUS: PASS (code gate)"
+  },
+  {
+    "group": "prepare-and-check.sh",
+    "exit": 0,
+    "output": "STATUS: PASS (code gate)"
+  },
+  {
+    "group": "docs",
+    "exit": 0,
+    "output": "STATUS: PASS (writing gate)"
+  }
+]

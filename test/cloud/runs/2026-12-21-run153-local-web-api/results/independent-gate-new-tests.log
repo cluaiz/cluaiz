@@ -1,0 +1,4 @@
+group=new-tests
+files=automation/core/tests/project_runs.rs,automation/host/src/test_cross_project.rs,api/tests/web_api040.rs
+STATUS: PASS (code gate)
+exit=0

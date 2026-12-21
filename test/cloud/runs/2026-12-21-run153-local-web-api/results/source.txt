@@ -1,0 +1,3 @@
+Engine base 6c4272f00a45f4bb20c24e2f33ac56f63ba1f20b
+9ba1dd3d81956ccc8760b0447da329e57d3cd4fcf8822e121cc7fd920d6f0e18  agents/src/plugins/net_slots.rs
+rustc 1.94.1 (e408947bf 2026-03-25)

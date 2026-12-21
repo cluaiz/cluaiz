@@ -1,0 +1,4 @@
+group=script-browser.cjs
+files=test/cloud/remote/web_api040/browser.cjs
+STATUS: PASS (code gate)
+exit=0

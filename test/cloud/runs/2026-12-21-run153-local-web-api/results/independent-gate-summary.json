@@ -1,0 +1,57 @@
+[
+  {
+    "group": "net-slots",
+    "exit": 0,
+    "output": "STATUS: PASS (code gate)"
+  },
+  {
+    "group": "csv",
+    "exit": 0,
+    "output": "STATUS: PASS (code gate)"
+  },
+  {
+    "group": "origins",
+    "exit": 0,
+    "output": "STATUS: PASS (code gate)"
+  },
+  {
+    "group": "core-project",
+    "exit": 0,
+    "output": "STATUS: PASS (code gate)"
+  },
+  {
+    "group": "host-crossproject",
+    "exit": 0,
+    "output": "STATUS: PASS (code gate)"
+  },
+  {
+    "group": "new-tests",
+    "exit": 0,
+    "output": "STATUS: PASS (code gate)"
+  },
+  {
+    "group": "script-prepare-and-check.sh",
+    "exit": 0,
+    "output": "STATUS: PASS (code gate)"
+  },
+  {
+    "group": "script-installed.cjs",
+    "exit": 1,
+    "output": "STATUS: REJECTED (1 violation(s) in code gate)\n  - NO_CODE_DIFF_FOUND under --base HEAD (pass --base HEAD~1 if committed, or --allow-empty)"
+  },
+  {
+    "group": "script-server.cjs",
+    "exit": 1,
+    "output": "STATUS: REJECTED (1 violation(s) in code gate)\n  - NO_CODE_DIFF_FOUND under --base HEAD (pass --base HEAD~1 if committed, or --allow-empty)"
+  },
+  {
+    "group": "script-flows.cjs",
+    "exit": 1,
+    "output": "STATUS: REJECTED (1 violation(s) in code gate)\n  - NO_CODE_DIFF_FOUND under --base HEAD (pass --base HEAD~1 if committed, or --allow-empty)"
+  },
+  {
+    "group": "script-redact.cjs",
+    "exit": 1,
+    "output": "STATUS: REJECTED (1 violation(s) in code gate)\n  - NO_CODE_DIFF_FOUND under --base HEAD (pass --base HEAD~1 if committed, or --allow-empty)"
+  }
+]

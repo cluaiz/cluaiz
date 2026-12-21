@@ -1,0 +1,72 @@
+[
+  {
+    "file": "test/cloud/remote/web_api040/browser.cjs",
+    "sha256": "f5d677ae29fb15b8df3dd2b4808135b69f5bbe01a0714c84709c733309bf24f5",
+    "gate_exit": 0,
+    "gate": "STATUS: PASS (code gate)",
+    "syntax_exit": 0
+  },
+  {
+    "file": "test/cloud/remote/web_api040/checks.test.cjs",
+    "sha256": "8173a5bd201ad8e62f9a1e7e287885b626ecb06b0d1e80f29a9989e131f5acb2",
+    "gate_exit": 0,
+    "gate": "STATUS: PASS (code gate)",
+    "syntax_exit": 0
+  },
+  {
+    "file": "test/cloud/remote/web_api040/credential-flow.cjs",
+    "sha256": "a631596097b5d5d71dc908d3e7eff292e0aedf9ed1d349d0c3912399e7e3aa94",
+    "gate_exit": 0,
+    "gate": "STATUS: PASS (code gate)",
+    "syntax_exit": 0
+  },
+  {
+    "file": "test/cloud/remote/web_api040/flows.cjs",
+    "sha256": "4cfae520b5ed4fb700eb6757df59087ba2212cb9f77532b513dcb52e6011a02b",
+    "gate_exit": 0,
+    "gate": "STATUS: PASS (code gate)",
+    "syntax_exit": 0
+  },
+  {
+    "file": "test/cloud/remote/web_api040/installed.cjs",
+    "sha256": "c0e702113b6226bd9192b3db847a0cf5f1c62627cebff4a888907eefd5fbfdc4",
+    "gate_exit": 0,
+    "gate": "STATUS: PASS (code gate)",
+    "syntax_exit": 0
+  },
+  {
+    "file": "test/cloud/remote/web_api040/mcp.cjs",
+    "sha256": "c262f1c1ff829ec21c19cb26ac69ef97cb6aa60354cfd60b73416260f5d7a09b",
+    "gate_exit": 0,
+    "gate": "STATUS: PASS (code gate)",
+    "syntax_exit": 0
+  },
+  {
+    "file": "test/cloud/remote/web_api040/prepare-and-check.sh",
+    "sha256": "163e1c71ec1ba3012c8de59dbd6e6e98e81c2b31b47ac55f60f93cd03b660189",
+    "gate_exit": 0,
+    "gate": "STATUS: PASS (code gate)",
+    "syntax_exit": "not repeated"
+  },
+  {
+    "file": "test/cloud/remote/web_api040/redact.cjs",
+    "sha256": "aec553fd553e4482d574521bd184fec8459d618914435a96d5afa7d1c2fbc4b5",
+    "gate_exit": 0,
+    "gate": "STATUS: PASS (code gate)",
+    "syntax_exit": 0
+  },
+  {
+    "file": "test/cloud/remote/web_api040/server.cjs",
+    "sha256": "3d87219bf1df2181012652d0b4cfc7adf24045c328b9f7799c0e4a41263872da",
+    "gate_exit": 0,
+    "gate": "STATUS: PASS (code gate)",
+    "syntax_exit": 0
+  },
+  {
+    "file": "test/cloud/remote/web_api040/sources.cjs",
+    "sha256": "9bdcba08c7886345d063d335921bf48f9fca822c24d1c36c20f710ab0f420ca9",
+    "gate_exit": 0,
+    "gate": "STATUS: PASS (code gate)",
+    "syntax_exit": 0
+  }
+]

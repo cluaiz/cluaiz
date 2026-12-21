@@ -1,0 +1,4 @@
+group=script-prepare-and-check.sh
+files=test/cloud/remote/web_api040/prepare-and-check.sh
+STATUS: PASS (code gate)
+exit=0

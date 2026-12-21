@@ -1,0 +1,4 @@
+group=gate-cjs
+files=skills/understand-before-done/scripts/cycle_gate.py,skills/understand-before-done/scripts/tests/test_cycle_gate.py
+STATUS: PASS (code gate)
+exit=0

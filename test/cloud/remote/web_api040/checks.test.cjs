@@ -1,0 +1,50 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { execFileSync } = require('node:child_process');
+
+test('redaction removes machine paths, generated identities and bearer values', t => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'web040-redact-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const log = path.join(root, 'output.log');
+  const fakeId = ['01234567','89ab','cdef','0123','456789abcdef'].join('-');
+  fs.writeFileSync(log, `${root}/file ${fakeId} run_example task_example chatcmpl-example 192.0.2.1 Authorization: Bearer synthetic-value`);
+  execFileSync(process.execPath, [path.join(__dirname, 'redact.cjs'), log, root]);
+  const text = fs.readFileSync(log, 'utf8');
+  for (const raw of [root, fakeId, 'run_example', 'task_example', 'chatcmpl-example', '192.0.2.1', 'synthetic-value']) assert(!text.includes(raw));
+  assert(text.includes('<token>'));
+});
+
+test('source manifest includes new source and excludes runtime and key files', t => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'web040-sources-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const engine = path.join(root, 'engine');
+  const tools = path.join(root, 'tools');
+  for (const repo of [engine, tools]) { fs.mkdirSync(repo); execFileSync('git', ['init', '--quiet', repo]); }
+  fs.mkdirSync(path.join(engine, 'automation', 'host', 'src'), { recursive: true });
+  fs.writeFileSync(path.join(engine, 'automation', 'host', 'src', 'new.rs'), 'pub fn actual_source() {}');
+  fs.writeFileSync(path.join(engine, 'session.token'), 'private-fixture');
+  fs.writeFileSync(path.join(engine, 'service-key.json'), 'private-fixture');
+  const output = path.join(root, 'manifest.json');
+  execFileSync(process.execPath, [path.join(__dirname, 'sources.cjs'), engine, tools, output]);
+  const manifest = JSON.parse(fs.readFileSync(output));
+  assert.equal(manifest.length, 1);
+  assert.equal(manifest[0].path, 'automation/host/src/new.rs');
+  assert.match(manifest[0].sha256, /^[a-f0-9]{64}$/);
+});
+
+test('browser allowlist names and input fields exist in the pinned upstream schema', () => {
+  const engine = path.resolve(__dirname, '../../../..');
+  const tools = path.resolve(engine, '../cluaiz-tools');
+  const manifest = JSON.parse(fs.readFileSync(path.join(tools, 'mcp/browser/package.json')));
+  const pinned = JSON.parse(fs.readFileSync(path.join(engine, 'test/cloud/runs/2026-12-21-run153-local-web-api/results/browser-pinned-tools.json')));
+  for (const [name, fields] of Object.entries(manifest.expose)) {
+    const tool = pinned.result.tools.find(tool => tool.name === name);
+    assert(tool, name);
+    for (const field of fields) assert(Object.hasOwn(tool.inputSchema.properties, field), `${name}.${field}`);
+  }
+  assert(!Object.hasOwn(manifest.expose, 'agent_browser_eval'));
+  assert.deepEqual(manifest.expose.agent_browser_get_html, ['selector']);
+});

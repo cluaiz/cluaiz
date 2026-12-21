@@ -1,0 +1,31 @@
+✔ redaction removes machine paths, generated identities and bearer values (136.4997ms)
+✔ source manifest includes new source and excludes runtime and key files (782.6813ms)
+✖ browser allowlist names and input fields exist in the pinned upstream schema (36.8515ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 2
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1147.1073
+
+✖ failing tests:
+
+test at Cluaiz-Technologies\cluaiz\test\cloud\remote\web_api040\checks.test.cjs:38:1
+✖ browser allowlist names and input fields exist in the pinned upstream schema (36.8515ms)
+  AssertionError [ERR_ASSERTION]: agent_browser_console
+      at TestContext.<anonymous> (<path>\my\Cluaiz-workspace\Cluaiz-Technologies\cluaiz\test\cloud\remote\web_api040\checks.test.cjs:45:5)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1325:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:911:18)
+      at Test.postRun (node:internal/test_runner/test:1465:19)
+      at Test.run (node:internal/test_runner/test:1390:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:911:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
