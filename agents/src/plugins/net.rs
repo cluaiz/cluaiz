@@ -486,7 +486,8 @@ fn client(url: &Url, addresses: &[SocketAddr], timeout: Duration) -> Result<Clie
         .or_else(|e| refuse("network", e.to_string()))
 }
 
-fn is_public(ip: IpAddr) -> bool {
+/// Is this an address on the public internet, not this machine, a private network or a reserved range?
+pub fn is_public(ip: IpAddr) -> bool {
     match ip {
         IpAddr::V4(v4) => {
             let [a, b, c, _] = v4.octets();

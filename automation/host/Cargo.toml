@@ -26,4 +26,6 @@ dirs = "5"
 chrono = "0.4"
 anyhow = "1"
 notify = "6.1"
+base64 = "0.22"
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls"] }
 uuid = { version = "1", features = ["v4"] }

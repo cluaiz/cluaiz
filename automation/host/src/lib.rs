@@ -4,6 +4,7 @@
 
 mod catalog;
 mod engine;
+mod ingest;
 mod methods;
 mod reach;
 mod records;
