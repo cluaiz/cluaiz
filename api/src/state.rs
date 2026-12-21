@@ -23,6 +23,9 @@ impl AppState {
         if let Err(error) = std::fs::create_dir_all(&workspace) {
             tracing::warn!("Cannot create the default workspace {}: {error}", workspace.display());
         }
+        if let Err(error) = cluaiz_core::AgentFiles::ensure() {
+            tracing::warn!("Cannot write agent_files.json: {error}");
+        }
         cluaiz_agents::ToolsEngine::set_workspace_dir(workspace.clone());
         Self {
             host,

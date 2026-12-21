@@ -9,11 +9,51 @@ The Engine keeps its settings in JSON files in the config folder: `~/.cluaiz/con
 | File | What it holds | Change it with | Reference |
 |---|---|---|---|
 | `settings.json` | Load and speed settings, samplers, ONNX, media limits, chat memory, context runtime | `cluaiz config get/set/reset`, CEP `config.get` / `config.set` | below |
+| `agent_files.json` | Which `CLUAIZ.md`, `AGENTS.md`, rules and skills a chat gets | The file itself, CEP `config.set` section `agent_files` | [below](#agent_filesjson) |
 | `permission.json` | Port, host, API auth and tokens, security mode, default models | `cluaiz permission`, `cluaiz token`, `cluaiz model set-chat/set-vector` | [permission.json](../engine/permission.md) |
 | `hardware_profile.json` | The saved hardware probe (written by the Engine) | `cluaiz calibrate` | [hardware profile](../engine/system_control.md) |
 | `vram_margins.json` | What models really took on this GPU (written by the Engine) | - | [two runtimes](../engine/dual_engine_architecture.md) |
 | `model_registry.json` | Installed models | `cluaiz pull`, `cluaiz rm` | [model downloading](../get-started/model-downloading.md) |
 | `tools_registry.json` | Installed skills, plugins and MCP servers | `cluaiz skill/plugin/mcp …` | [commands](../cmd/commands_reference.md) |
+
+## `agent_files.json`
+
+The agent files come from three places: the global `~/.cluaiz/CLUAIZ.md`, the Personal folder
+`~/.cluaiz/workspace/.agents/`, and the open project's `.agents/`. This file says which of them a
+chat gets. The Engine writes it with the defaults at its first start:
+
+```json
+{
+  "global": { "instructions": "on", "room_pct": 50 },
+  "personal": { "instructions": "no_project", "rules": "no_project", "skills": "always" },
+  "project": { "instructions": "on", "rules": "on", "skills": "on" },
+  "skills": {},
+  "projects": {}
+}
+```
+
+| Field | Values | Meaning |
+|---|---|---|
+| `global.instructions` | `on`, `off` | `CLUAIZ.md` in every chat |
+| `global.room_pct` | 0 to 100 | Share of the room for instruction files kept for `CLUAIZ.md`, so a long project file does not push it out |
+| `personal.*` | `always`, `no_project`, `off` | `always`: in every chat; `no_project`: only in chats with no project |
+| `project.*` | `on`, `off` | The open project's own files. Files of another project are never read |
+| `skills.<name>` | `auto`, `named`, `off` | `auto` (a skill not listed here): used when it fits the message; `named`: only when the message names it |
+| `projects.<id>` | `personal` (`on`, `off`), `skills` | What one project changes. The id is in `projects.list` |
+
+Example: the `release` skill only when named, and no Personal skills in one project:
+
+```json
+{
+  "skills": { "release": "named" },
+  "projects": { "shop-6a0a31": { "personal": { "skills": "off" } } }
+}
+```
+
+Fields left out keep their defaults, and an edit holds from the next message (the terminal agent
+reads it when it starts). A file with a mistake is not used: the defaults apply, `workspace.index`
+names the mistake in `problems`, and `config.set` refuses to write over it. The context setting
+`project_files: "off"` turns all agent files off.
 
 ## `settings.json` sections
 

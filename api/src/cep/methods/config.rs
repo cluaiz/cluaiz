@@ -1,5 +1,5 @@
 //! `config.*`: the saved settings, by section (`gguf`, `onnx`, `optimization`, `context`,
-//! `storage`, `kv`, `engine`).
+//! `storage`, `kv`, `engine`, `agent_files`).
 //!
 //! `config.set` changes only the fields it is given and answers with the section as saved.
 
@@ -36,9 +36,11 @@ enum Section {
     Auth,
     /// Operations: the Prometheus `/metrics` route on or off
     Ops,
+    /// agent_files.json: which CLUAIZ.md, AGENTS.md, rules and skills a chat gets, and when
+    AgentFiles,
 }
 
-const SECTIONS: [Section; 11] = [Section::Gguf, Section::Onnx, Section::Optimization, Section::Context, Section::Storage, Section::Kv, Section::Engine, Section::Embeddings, Section::Serving, Section::Auth, Section::Ops];
+const SECTIONS: [Section; 12] = [Section::Gguf, Section::Onnx, Section::Optimization, Section::Context, Section::Storage, Section::Kv, Section::Engine, Section::Embeddings, Section::Serving, Section::Auth, Section::Ops, Section::AgentFiles];
 
 impl Section {
     fn name(self) -> &'static str {
@@ -54,6 +56,7 @@ impl Section {
             Section::Serving => "serving",
             Section::Auth => "auth",
             Section::Ops => "ops",
+            Section::AgentFiles => "agent_files",
         }
     }
 }
@@ -150,6 +153,8 @@ async fn section_value(ctx: &CallCtx, section: Section) -> Value {
         Section::Serving => json!(settings.serving),
         Section::Auth => json!(settings.auth),
         Section::Ops => json!(settings.ops),
+        // What is in use: the defaults while the file has a mistake (`workspace.index` names it)
+        Section::AgentFiles => json!(cluaiz_core::AgentFiles::load().unwrap_or_default()),
         Section::Engine => {
             let providers = cluaiz_core::providers::Providers::load().ok();
             let schema = clear_missing_slots(ctx, providers.as_ref()).await;
@@ -307,6 +312,11 @@ async fn set(ctx: &CallCtx, section: Section, patch: Value) -> Result<(), CepErr
             Settings::update(current).map_err(save_error)
         }
         Section::Kv => set_kv(patch),
+        Section::AgentFiles => {
+            // A file with a mistake is not written over: the caller gets what is wrong in it
+            let current = cluaiz_core::AgentFiles::load().map_err(|e| bad_patch(section, e))?;
+            current.merged_with(&patch).map_err(|e| bad_patch(section, e))?.save().map_err(save_error)
+        }
         Section::Ops => {
             let mut current = Settings::current();
             current.ops = current.ops.merged_with(&patch).map_err(|e| bad_patch(section, e))?;

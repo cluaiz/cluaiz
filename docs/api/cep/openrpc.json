@@ -314,6 +314,11 @@
             "const": "ops",
             "description": "Operations: the Prometheus `/metrics` route on or off",
             "type": "string"
+          },
+          {
+            "const": "agent_files",
+            "description": "agent_files.json: which CLUAIZ.md, AGENTS.md, rules and skills a chat gets, and when",
+            "type": "string"
           }
         ]
       },
