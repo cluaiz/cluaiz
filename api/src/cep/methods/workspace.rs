@@ -1,5 +1,5 @@
 //! `workspace.*`: the Engine's workspace folder, and the agent files of a project in it
-//! (`cluaiz_agents::workspace`): its AGENTS.md instructions, the rules, workflows and skills of
+//! (`cluaiz_agents::workspace`): its AGENTS.md instructions, the rules and skills of
 //! its `.agents/` folders, and its memory (`.agents/memory/`).
 
 use crate::cep::{roots, CallCtx};
@@ -28,7 +28,7 @@ struct FolderParams {
 struct ItemParams {
     /// The item's name, as `workspace.index` lists it (an instruction file by its label, e.g. `.agents/AGENTS.md`)
     name: String,
-    /// rule, workflow, skill or memory, when two items share a name
+    /// rule, skill or memory, when two items share a name
     kind: Option<String>,
     /// The project folder (default: the workspace)
     path: Option<String>,
@@ -101,7 +101,6 @@ fn index_json(workspace: &Workspace) -> serde_json::Value {
         "root": roots::display(&workspace.root),
         "instructions": workspace.instructions.iter().map(|file| json!({ "label": file.label, "path": roots::display(&file.path), "chars": file.total })).collect::<Vec<_>>(),
         "rules": list(&workspace.rules),
-        "workflows": list(&workspace.workflows),
         "skills": list(&workspace.skills),
         "memory": list(&workspace.memory),
         "problems": workspace.problems,
@@ -116,7 +115,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
     registry
         .add(
             "workspace.index",
-            Meta::new(Scope::Read, "A project's agent files: AGENTS.md instructions, rules with their trigger, workflows, skills and memory facts, with name and description")
+            Meta::new(Scope::Read, "A project's agent files: AGENTS.md instructions, rules with their trigger, skills and memory facts, with name and description")
                 .error(-32602, "invalid_params", "The path is not a folder, or is drive-relative / root-relative")
                 .error(-32002, "forbidden", "The folder is outside the caller's roots (`data.needs: \"roots\"`)")
                 .example(
@@ -125,8 +124,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                         "root": "/project",
                         "instructions": [{ "label": ".agents/AGENTS.md", "path": "/project/.agents/AGENTS.md", "chars": 1840 }],
                         "rules": [{ "kind": "rule", "name": "style", "description": "Code style for the Rust crates", "path": "/project/.agents/rules/style.md", "found_in": ".agents/rules", "trigger": "model_decision", "globs": [] }],
-                        "workflows": [{ "kind": "workflow", "name": "release", "description": "Cut a release", "path": "/project/.agents/workflows/release.md", "found_in": ".agents/workflows" }],
-                        "skills": [],
+                        "skills": [{ "kind": "skill", "name": "release", "description": "Cut a release", "path": "/project/.agents/skills/release/SKILL.md", "found_in": ".agents/skills" }],
                         "memory": [fact_example()],
                         "problems": []
                     }),
@@ -135,18 +133,18 @@ pub fn register(registry: &mut Registry<CallCtx>) {
         )
         .add(
             "workspace.item",
-            Meta::new(Scope::Read, "The text of one rule, workflow, skill, memory fact or instruction file of a project, without its front matter")
-                .error(-32602, "invalid_params", "`kind` is not rule, workflow, skill or memory")
+            Meta::new(Scope::Read, "The text of one rule, skill, memory fact or instruction file of a project, without its front matter")
+                .error(-32602, "invalid_params", "`kind` is not rule, skill or memory")
                 .error(-32004, "item_not_found", "Nothing of that name; `error.message` lists the names")
                 .error(-32002, "forbidden", "The folder or the item's file is outside the caller's roots")
                 .example(
-                    json!({ "name": "release", "kind": "workflow" }),
-                    json!({ "kind": "workflow", "name": "release", "description": "Cut a release", "path": "/project/.agents/workflows/release.md", "found_in": ".agents/workflows", "text": "1. Set the new version in Cargo.toml.\n2. Tag it." }),
+                    json!({ "name": "release", "kind": "skill" }),
+                    json!({ "kind": "skill", "name": "release", "description": "Cut a release", "path": "/project/.agents/skills/release/SKILL.md", "found_in": ".agents/skills", "text": "1. Set the new version in Cargo.toml.\n2. Tag it." }),
                 ),
             |ctx: CallCtx, call: Call, p: ItemParams| async move {
                 let workspace = scan(&ctx, &call, p.path.as_deref()).await?;
                 let kind = match p.kind.as_deref() {
-                    Some(kind) => Some(Kind::parse(kind).ok_or_else(|| roots::invalid("kind", "kind is rule, workflow, skill or memory"))?),
+                    Some(kind) => Some(Kind::parse(kind).ok_or_else(|| roots::invalid("kind", "kind is rule, skill or memory"))?),
                     None => None,
                 };
                 let name = p.name.trim();
@@ -237,13 +235,21 @@ pub fn register(registry: &mut Registry<CallCtx>) {
 
     registry.add(
         "workspace.get",
-        Meta::new(Scope::Read, "Returns the current workspace directory")
-            .example(json!({}), json!({"path": "/project"})),
+        Meta::new(Scope::Read, "Returns the current workspace directory; for a caller whose roots hold them, also the Cluaiz home (its CLUAIZ.md is read in every chat) and the default workspace (the agent files used with no project, in its `.agents/`)")
+            .example(json!({}), json!({"path": "/project", "home": "C:/Users/me/.cluaiz", "default": "C:/Users/me/.cluaiz/workspace"})),
         |ctx: CallCtx, call: Call, _: NoParams| async move {
             let workspace = ctx.state.current_workspace_dir.read().await.clone();
             let path = roots::resolve(".", &workspace, false)?;
             call.check_path(&path)?;
-            Ok(json!({"path": roots::display(&path)}))
+            let mut result = json!({"path": roots::display(&path)});
+            let env = cluaiz_core::EnvironmentManager::current();
+            // Only for a caller that may read them: the home also holds the session token
+            for (key, dir) in [("home", env.global_dir.clone()), ("default", env.default_workspace_dir())] {
+                if call.principal.within_roots(&dir) {
+                    result[key] = json!(roots::display(&dir));
+                }
+            }
+            Ok(result)
         },
     );
     registry.add(

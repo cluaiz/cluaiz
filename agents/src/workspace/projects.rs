@@ -9,7 +9,7 @@
 //!   stay at the linked path.
 //!
 //! The id never changes, so chats that name a project (`project_id`) keep working after a rename.
-//! Each project folder has its own `.agents/` (AGENTS.md, skills, rules, workflows, memory).
+//! Each project folder has its own `.agents/` (AGENTS.md, rules, skills, memory).
 //! Removing a project never deletes the user's files: its `project.json` is renamed to
 //! `project.removed.json`, so the project leaves the list and can be added back.
 

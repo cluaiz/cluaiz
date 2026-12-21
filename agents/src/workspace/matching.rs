@@ -1,7 +1,7 @@
 //! What of a project fits the work at hand, found by the Engine instead of the model: small
 //! models seldom call `read_item` on their own.
 //!
-//! - **A message:** the rules, workflows, skills and memory facts of the index are matched against
+//! - **A message:** the rules, skills and memory facts of the index are matched against
 //!   the user's message with the installed tools' matcher (`tool_search`: whole words, rarer
 //!   words count more). Only strong evidence counts: the item named, or two separate matches on
 //!   its name and kind ("the cerd rule"). Their text goes into the user's turn (Z2) in a

@@ -341,9 +341,8 @@ same settings can be typed directly: `/mode plan`, `/think off`, `/effort high`,
 | `/clear` | Start a new conversation (the old one stays saved; the folder and the model stay) |
 | `/compact` | The model summarizes the conversation and the summary replaces it: frees context, keeps the thread |
 | `/plan` | Where the model runs: blocks on GPU and in RAM, context and KV cache, VRAM and RAM, and why (the header shows the placement in short) |
-| `/memory` | The AGENTS.md files, rules, workflows and memory facts in use and how much of each fits (see [Instructions](#instructions-agentsmd)) |
+| `/memory` | The AGENTS.md files, rules and memory facts in use and how much of each fits (see [Instructions](#instructions-agentsmd)) |
 | `/init` | The model reads the project and writes `.agents/AGENTS.md`, for code or for documents (see [Instructions](#instructions-agentsmd)) |
-| `/<workflow>` | Runs a workflow of the project, `.agents/workflows/<workflow>.md` (see [Workflows](#workflows-your-own--commands)) |
 | `/skills` | The SKILL.md skills the model can use, with where each was found (see [Skills](#skills-skillmd)) |
 | `/rules` | The agent settings files that were read, and every allow and deny rule in use with its file (see [Agent settings files](#agent-settings-files)) |
 | `/sessions` | The saved conversations of this folder, newest first, with their ids |
@@ -466,7 +465,10 @@ cluaiz agent -p "fix the failing test in calc.py" --output-format json \
 Antigravity) read as well. Use it to tell the agent how the project is built and tested, which
 folders to leave alone, or your style rules. The agent reads, in this order:
 
-1. `~/.cluaiz/AGENTS.md` (or `$CLUAIZ_HOME/AGENTS.md`): your own rules, for every project.
+1. `~/.cluaiz/CLUAIZ.md` (or `$CLUAIZ_HOME/CLUAIZ.md`): your own rules, for every project.
+   The Personal folder's `AGENTS.md`, `~/.cluaiz/workspace/.agents/AGENTS.md`, is read when no
+   project is open. [`agent_files.json`](../reference/engine-configuration.md#agent_filesjson) changes
+   which files are read and when.
 2. For each folder from the repository root (the folder with `.git`) down to the working folder:
    - `.agents/AGENTS.md` (or the older `.agent/AGENTS.md`): the project's agent folder, the
      layout Antigravity uses;
@@ -479,7 +481,7 @@ folders to leave alone, or your style rules. The agent reads, in this order:
 Front matter (`---` with `name`, `description`) at the top of a file is left out of the prompt.
 
 A later, nearer file is more specific and wins where two disagree. The nearest file takes its
-share of the room first, so a long personal file is cut before the project's own; a cut file ends
+share of the room first, after the share kept for `CLUAIZ.md` (half, when it needs it); a cut file ends
 with a note, and the model can read all of it with `read_item` and the file's label (see
 [How the project's files reach the model](#how-the-projects-files-reach-the-model)). The files are
 read when the agent starts. `--system-prompt "..."` adds instructions for one run.
@@ -493,7 +495,7 @@ lists the folder, reads the README and the files that say what the project is, a
   it reads a few of the documents and writes Project, Conventions (file names, formats, language
   and tone), Common tasks and Rules.
 - It asks before writing the file like any other change. Once the file is written, the agent
-  makes the empty folders `.agents/rules/`, `workflows/`, `skills/` and `memory/`, so you see
+  makes the empty folders `.agents/rules/`, `skills/` and `memory/`, so you see
   where each kind of file goes. The file is in use for the rest of the session.
 - When the project has instructions already (`.agents/AGENTS.md`, `AGENTS.md`, `CLAUDE.md` or
   `GEMINI.md`), `/init` names them and changes nothing.
@@ -524,12 +526,12 @@ A project keeps all its agent files in one folder, `.agents/` at its root (the o
 .agents/
 ├── AGENTS.md              instructions, always read
 ├── rules/*.md             rules
-├── workflows/*.md         step-by-step procedures
 ├── skills/<name>/SKILL.md skills (see below)
 └── memory/*.md            facts the model saved and you confirmed (see below)
 ```
 
-Your own rules, workflows and skills for every project go in `~/.agents/` with the same folders.
+Your own skills for every project (and your rules for work with no project) go in the Personal folder, `~/.cluaiz/workspace/.agents/`,
+with the same folders.
 A nearer item hides a farther one of the same name.
 
 Every item has a name and a description: from its front matter (`name`, `description`), else from
@@ -551,33 +553,8 @@ Run cargo fmt before you finish.
 | `glob` | Applies to files matching `globs` (`"*.ts, *.tsx"` or a list) |
 | `manual` | Only when you name it |
 
-`/memory` lists the instruction files, the rules with their trigger, the workflows, the files that
+`/memory` lists the instruction files, the rules with their trigger, the files that
 could not be used (for example an unknown `trigger`) and where each kind of file goes.
-
-### Workflows: your own `/` commands
-
-A workflow is a Markdown file of steps you write for a task you do often. Its file name is the
-command: `.agents/workflows/release.md` gives `/release`.
-
-```markdown
----
-description: Cut a release
----
-1. Set the new version in Cargo.toml.
-2. Run cargo build --release -p cmd and cargo test --release -p cmd.
-3. Commit, then tag v<version>.
-```
-
-- `/release` sends the steps to the model with the managed prompt `workflow.run`; the model does
-  them in order with the tools, and each change or command asks first as usual.
-- Text after the name is passed on: `/release 0.1.2`.
-- `/help` lists the workflows, and typing `/` offers them next to the built-in commands.
-- A workflow named like a built-in command (`/plan`, `/model`, ...) is not offered; the built-in
-  wins. Your own workflows for every project go in `~/.agents/workflows/`.
-- The model can also read a workflow with `read_item` when a request fits its description.
-- Small models follow the steps better with thinking on (the default `auto`): in a test with
-  Qwen3.8-4B, `--think off` described the steps without running them; with thinking it ran each
-  step with the tools.
 
 ### Project memory: `.agents/memory/`
 
@@ -634,7 +611,7 @@ quarter of it (the context size in tokens, as characters; 48,000 characters at m
 4,096-token context that is about 4,000 characters, with 32,768 tokens about 32,000. Within it:
 
 1. **The index** comes first, because without it the model cannot find anything: one line per
-   `model_decision` and `glob` rule, workflow and skill, and per live memory fact, with its name,
+   `model_decision` and `glob` rule and skill, and per live memory fact, with its name,
    kind and description (for a fact, the fact itself).
 2. **Instructions:** the AGENTS.md files, the nearest first. A file that does not fit whole is
    cut, with a note on how to read the rest.
@@ -653,7 +630,7 @@ their own; naming it in the request ("read the cerd rule") makes them use it.
 
 Small models seldom call `read_item` on their own, so the agent finds what fits and sends it:
 
-- **With your message.** The rules, workflows, skills and memory facts of the index are matched
+- **With your message.** The rules, skills and memory facts of the index are matched
   against what you typed, with the same matcher as the installed tools (whole words; rarer words
   count more). Only strong evidence counts: the item's name ("use the cerd rule", "make a pdf
   report" for a skill `pdf-report`). Up to three items go into your turn, before your words, in a
@@ -697,7 +674,7 @@ The agent finds skills in, nearest first (a nearer skill hides a farther one of 
    folder up to the repository root.
 2. `~/.cluaiz/tools/skills/<skill>/SKILL.md`, for a skill written there by hand (installed skills are
    offered as [installed tools](#installed-tools)).
-3. `~/.agents/skills/<skill>/SKILL.md`: your skills for every project and every agent.
+3. `~/.cluaiz/workspace/.agents/skills/<skill>/SKILL.md`: your Personal skills, for every project.
 
 Only each skill's name and description go into the prompt (in the index, see
 [How the project's files reach the model](#how-the-projects-files-reach-the-model)), so a small

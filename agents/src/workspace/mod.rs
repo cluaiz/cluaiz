@@ -1,12 +1,14 @@
 //! A project's agent files, found the way the published tools lay them out, and one index of them.
 //!
-//! - **Instructions** (always read): `<CLUAIZ_HOME>/AGENTS.md` for every project, then for each
+//! What a chat gets of these is set in `config/agent_files.json` (`cluaiz_core::agent_files`).
+//!
+//! - **Instructions**: `<CLUAIZ_HOME>/CLUAIZ.md` for every chat, then for each
 //!   folder from the repository root down to the working folder its `.agents/AGENTS.md` (or the
 //!   older `.agent/AGENTS.md`) and its own `AGENTS.md` (or `CLAUDE.md` / `GEMINI.md`, for a project
 //!   set up for those tools). A nearer file is more specific.
-//! - **Rules** `rules/*.md`, **workflows** `workflows/*.md` and **skills** `skills/<name>/SKILL.md`
+//! - **Rules** `rules/*.md` and **skills** `skills/<name>/SKILL.md`
 //!   in each `.agents/` (and `.agent/`) folder from the working folder up to the repository root,
-//!   then the user's own in `~/.agents/` (skills also in `<CLUAIZ_HOME>/tools/skills/`). A nearer
+//!   then the Personal folder's `<CLUAIZ_HOME>/workspace/.agents/` (skills also in `<CLUAIZ_HOME>/tools/skills/`). A nearer
 //!   item hides a farther one of the same name.
 //! - **Memory** `memory/*.md` in the project's `.agents/` folders: facts the model saved with
 //!   `remember` and the user confirmed (`memory.rs`). Only the live ones are in the index; a
@@ -30,6 +32,8 @@ pub use prompt::{budget_for, Part, Placement, WorkspacePrompt, READ_ITEM};
 
 use std::path::{Path, PathBuf};
 
+use cluaiz_core::{Loads, SkillMode};
+
 /// The folders of agent files in a project folder, the published name first
 const AGENT_FOLDERS: [&str; 2] = [".agents", ".agent"];
 /// Most characters of a description kept in the index
@@ -39,7 +43,6 @@ const DESCRIPTION_CHARS: usize = 200;
 #[serde(rename_all = "snake_case")]
 pub enum Kind {
     Rule,
-    Workflow,
     Skill,
     /// A fact of the project's memory
     Memory,
@@ -49,7 +52,6 @@ impl Kind {
     pub fn folder(self) -> &'static str {
         match self {
             Kind::Rule => "rules",
-            Kind::Workflow => "workflows",
             Kind::Skill => "skills",
             Kind::Memory => "memory",
         }
@@ -59,14 +61,13 @@ impl Kind {
     pub fn name(self) -> &'static str {
         match self {
             Kind::Rule => "rule",
-            Kind::Workflow => "workflow",
             Kind::Skill => "skill",
             Kind::Memory => "memory",
         }
     }
 
     pub fn parse(value: &str) -> Option<Self> {
-        [Kind::Rule, Kind::Workflow, Kind::Skill, Kind::Memory].into_iter().find(|kind| kind.name().eq_ignore_ascii_case(value.trim()))
+        [Kind::Rule, Kind::Skill, Kind::Memory].into_iter().find(|kind| kind.name().eq_ignore_ascii_case(value.trim()))
     }
 }
 
@@ -101,11 +102,11 @@ pub struct Item {
     pub kind: Kind,
     pub name: String,
     pub description: String,
-    /// The file to read: the rule or workflow file, or the skill's SKILL.md
+    /// The file to read: the rule file, or the skill's SKILL.md
     pub path: PathBuf,
-    /// Where it was found, as shown to the user: `.agents/rules`, `web/.agents/skills`, `~/.agents/workflows`
+    /// Where it was found, as shown to the user: `.agents/rules`, `web/.agents/skills`, `~/.cluaiz/workspace/.agents/rules`
     pub source: String,
-    /// Rules only
+    /// Rules, and `manual` for a skill the settings keep for when it is named
     pub trigger: Option<Trigger>,
     /// Rules with trigger glob: the file patterns
     pub globs: Vec<String>,
@@ -144,7 +145,6 @@ pub struct Workspace {
     pub root: PathBuf,
     pub instructions: Vec<Instruction>,
     pub rules: Vec<Item>,
-    pub workflows: Vec<Item>,
     pub skills: Vec<Item>,
     /// The project's memory, live and replaced facts
     pub memory: Vec<Item>,
@@ -156,15 +156,17 @@ pub struct Workspace {
     pub scan_dir: Option<PathBuf>,
     pub project_home: Option<PathBuf>,
     pub cluaiz_home: Option<PathBuf>,
+    /// Share of the room for instructions kept for the global file
+    pub global_room_pct: u8,
 }
 
 /// Where to look besides the project
 #[derive(Clone, Copy, Default)]
 pub struct Homes<'a> {
-    /// `<CLUAIZ_HOME>`: its AGENTS.md and `tools/skills/`
+    /// `<CLUAIZ_HOME>`: its CLUAIZ.md and `tools/skills/`
     pub cluaiz: Option<&'a Path>,
-    /// The user's home: `~/.agents/`
-    pub user: Option<&'a Path>,
+    /// The Personal folder, `<CLUAIZ_HOME>/workspace`: its `.agents/` files are used as the settings say
+    pub personal: Option<&'a Path>,
     /// A linked project's own folder in the workspace: its `.agents/` is the nearest
     pub project: Option<&'a Path>,
 }
@@ -173,15 +175,20 @@ impl Workspace {
     /// Reads the agent files for work in `dir`. `installed` are the ids of skills installed from
     /// the registry (already offered with the installed tools, so not listed again).
     pub fn scan(dir: &Path, homes: Homes, installed: &[String]) -> Self {
-        let _guard = projects::lock();
-        Self::scan_inner(dir, homes, installed)
+        Self::scan_with(dir, homes, installed, &Loads::all())
     }
 
-    pub(super) fn scan_inner(dir: &Path, homes: Homes, installed: &[String]) -> Self {
+    /// [`Workspace::scan`] of only the files the settings give to this chat
+    pub fn scan_with(dir: &Path, homes: Homes, installed: &[String], loads: &Loads) -> Self {
+        let _guard = projects::lock();
+        Self::scan_inner(dir, homes, installed, loads)
+    }
+
+    pub(super) fn scan_inner(dir: &Path, homes: Homes, installed: &[String], loads: &Loads) -> Self {
         let (root, folders) = agent_folders(dir, homes.cluaiz);
-        let mut workspace = Workspace { root: root.to_path_buf(), scan_dir: Some(dir.to_path_buf()), project_home: homes.project.map(Path::to_path_buf), cluaiz_home: homes.cluaiz.map(Path::to_path_buf), ..Default::default() };
-        workspace.instructions = instructions::load(dir, homes.cluaiz, usize::MAX, &mut workspace.problems);
-        if let Some(project) = homes.project {
+        let mut workspace = Workspace { root: root.to_path_buf(), scan_dir: Some(dir.to_path_buf()), project_home: homes.project.map(Path::to_path_buf), cluaiz_home: homes.cluaiz.map(Path::to_path_buf), global_room_pct: loads.global_room_pct, ..Default::default() };
+        workspace.instructions = instructions::load(dir, homes, loads, usize::MAX, &mut workspace.problems);
+        if let Some(project) = homes.project.filter(|_| loads.project.instructions) {
             let path = project.join(".agents").join("AGENTS.md");
             if let Ok(text) = std::fs::read_to_string(&path) {
                 let text = split_front_matter(&text).1;
@@ -193,7 +200,7 @@ impl Workspace {
         }
 
         // Nearest first: the linked project's own folder, the working folder up to the root, then
-        // the user's own
+        // the Personal folder
         let mut places: Vec<(PathBuf, String)> = Vec::new();
         if let Some(project) = homes.project {
             places.push((project.join(".agents"), "project .agents".into()));
@@ -204,18 +211,18 @@ impl Workspace {
                 places.push((folder.join(name), relative.display().to_string().replace('\\', "/")));
             }
         }
-        if let Some(user) = homes.user {
-            places.push((user.join(".agents"), "~/.agents".into()));
+        if let Some(personal) = homes.personal {
+            places.push((personal.join(".agents"), "~/.cluaiz/workspace/.agents".into()));
         }
-        for kind in [Kind::Rule, Kind::Workflow, Kind::Skill, Kind::Memory] {
+        for kind in [Kind::Rule, Kind::Skill, Kind::Memory] {
             let mut found: Vec<Item> = Vec::new();
             let mut seen: Vec<PathBuf> = Vec::new();
             let mut kind_places: Vec<(PathBuf, String)> =
                 places.iter().map(|(dir, label)| (dir.join(kind.folder()), format!("{label}/{}", kind.folder()))).collect();
             if kind == Kind::Skill {
                 if let Some(cluaiz) = homes.cluaiz {
-                    // Before ~/.agents/skills, as it was before the index existed
-                    let at = kind_places.len() - usize::from(homes.user.is_some());
+                    // Before the Personal skills, as it was before the index existed
+                    let at = kind_places.len() - usize::from(homes.personal.is_some());
                     kind_places.insert(at, (cluaiz.join("tools").join("skills"), "~/.cluaiz/tools/skills".into()));
                     // A plugin or MCP package's own SKILL.md says how to use its functions
                     kind_places.insert(at + 1, (cluaiz.join("tools").join("plugins"), "~/.cluaiz/tools/plugins".into()));
@@ -223,11 +230,17 @@ impl Workspace {
                 }
             }
             for (place, source) in kind_places {
-                // Memory belongs to the project, not to the user's own folder
+                // Memory belongs to the project, not to the Personal folder
                 if kind == Kind::Memory && source.starts_with('~') {
                     continue;
                 }
-                if seen.iter().any(|done| same_file(done, &place)) {
+                let from = if source.starts_with("~/.cluaiz/workspace/") { loads.personal } else { loads.project };
+                let wanted = match kind {
+                    Kind::Rule => from.rules,
+                    Kind::Skill => from.skills || source.starts_with("~/.cluaiz/tools/"),
+                    Kind::Memory => true,
+                };
+                if !wanted || seen.iter().any(|done| same_file(done, &place)) {
                     continue;
                 }
                 seen.push(place.clone());
@@ -244,8 +257,13 @@ impl Workspace {
             }
             match kind {
                 Kind::Rule => workspace.rules = found,
-                Kind::Workflow => workspace.workflows = found,
-                Kind::Skill => workspace.skills = found,
+                Kind::Skill => {
+                    found.retain(|skill| loads.skill(&skill.name) != SkillMode::Off);
+                    for skill in found.iter_mut().filter(|skill| loads.skill(&skill.name) == SkillMode::Named) {
+                        skill.trigger = Some(Trigger::Manual);
+                    }
+                    workspace.skills = found;
+                }
                 Kind::Memory => workspace.memory = found,
             }
         }
@@ -257,18 +275,28 @@ impl Workspace {
         workspace
     }
 
-    /// [`Workspace::scan`] with the user's homes: the Cluaiz home (`~/.cluaiz/AGENTS.md`, its
-    /// installed skills) and the user's folder (`~/.agents/`)
+    /// [`Workspace::scan`] with the user's homes: the Cluaiz home (`~/.cluaiz/CLUAIZ.md`, its
+    /// installed skills) and the Personal folder (`<CLUAIZ_HOME>/workspace/.agents/`), as
+    /// `config/agent_files.json` says. A file with a mistake is named in `problems` and the defaults
+    /// are used.
     pub fn for_folder(dir: &Path, installed: &[String]) -> Self {
-        let cluaiz = cluaiz_core::EnvironmentManager::current().global_dir;
-        let user = std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" }).map(PathBuf::from);
+        let env = cluaiz_core::EnvironmentManager::current();
+        let (cluaiz, personal) = (env.global_dir.clone(), env.default_workspace_dir());
         let project = crate::ToolsEngine::current_project().and_then(|p| p.agents_home.clone());
-        Self::scan(dir, Homes { cluaiz: Some(&cluaiz), user: user.as_deref(), project: project.as_deref() }, installed)
+        let (files, problem) = match cluaiz_core::AgentFiles::load() {
+            Ok(files) => (files, None),
+            Err(error) => (Default::default(), Some(format!("{error}; the defaults are used"))),
+        };
+        let project_id = (!no_project(dir, Some(&cluaiz))).then(|| project_id(dir).unwrap_or_default());
+        let loads = files.for_chat(project_id.as_deref());
+        let mut workspace = Self::scan_with(dir, Homes { cluaiz: Some(&cluaiz), personal: Some(&personal), project: project.as_deref() }, installed, &loads);
+        workspace.problems.extend(problem);
+        workspace
     }
 
-    /// Every rule, workflow, skill and live memory fact: the index the model and the user see
+    /// Every rule, skill and live memory fact: the index the model and the user see
     pub fn index(&self) -> impl Iterator<Item = &Item> {
-        self.rules.iter().chain(&self.workflows).chain(&self.skills).chain(self.memory.iter().filter(|fact| fact.superseded_by.is_none()))
+        self.rules.iter().chain(&self.skills).chain(self.memory.iter().filter(|fact| fact.superseded_by.is_none()))
     }
 
     /// An item by name (any case), of one kind or any
@@ -278,19 +306,32 @@ impl Workspace {
     }
 }
 
-/// The items of one kind in one folder, sorted by file name
+/// Folders inside `rules/` and `skills/` that group files are read this deep
+const GROUP_DEPTH: usize = 4;
+
+/// The items of one kind in one folder and the folders that group them, sorted by path
 fn read_items(kind: Kind, place: &Path, source: &str, problems: &mut Vec<String>) -> Vec<Item> {
-    let Ok(entries) = std::fs::read_dir(place) else { return Vec::new() };
-    let mut files: Vec<PathBuf> = entries
-        .flatten()
-        .map(|entry| entry.path())
-        .filter_map(|path| match kind {
-            Kind::Skill => Some(path.join("SKILL.md")).filter(|file| file.is_file()),
-            _ => Some(path).filter(|file| file.is_file() && file.extension().is_some_and(|ext| ext.eq_ignore_ascii_case("md"))),
-        })
-        .collect();
+    let mut files = Vec::new();
+    item_files(kind, place, GROUP_DEPTH, &mut files);
     files.sort();
     files.into_iter().filter_map(|file| read_item(kind, &file, source, problems)).collect()
+}
+
+/// A folder with a SKILL.md is one skill: what is inside belongs to it and is not searched. Links to
+/// folders are not followed into, so a link back up never loops.
+fn item_files(kind: Kind, place: &Path, depth: usize, files: &mut Vec<PathBuf>) {
+    let Ok(entries) = std::fs::read_dir(place) else { return };
+    for entry in entries.flatten() {
+        let path = entry.path();
+        let file = if kind == Kind::Skill { path.join("SKILL.md") } else { path.clone() };
+        if file.is_file() {
+            if file.extension().is_some_and(|ext| ext.eq_ignore_ascii_case("md")) {
+                files.push(file);
+            }
+        } else if depth > 0 && entry.file_type().is_ok_and(|kind| kind.is_dir()) {
+            item_files(kind, &path, depth - 1, files);
+        }
+    }
 }
 
 fn read_item(kind: Kind, file: &Path, source: &str, problems: &mut Vec<String>) -> Option<Item> {
@@ -307,7 +348,7 @@ fn read_item(kind: Kind, file: &Path, source: &str, problems: &mut Vec<String>) 
 fn item_text(kind: Kind, file: &Path, source: &str, problems: &mut Vec<String>, text: &str) -> Option<Item> {
     let (front, body) = split_front_matter(text);
     let field = |key: &str| front.get(key).and_then(serde_yaml::Value::as_str).map(str::trim).filter(|v| !v.is_empty()).map(str::to_owned);
-    // A skill is named after its folder, a rule or workflow after its file
+    // A skill is named after its folder, a rule after its file
     let stem = match kind {
         Kind::Skill => file.parent().and_then(Path::file_name),
         _ => file.file_stem(),
@@ -403,19 +444,23 @@ pub fn project_folders(dir: &Path) -> (&Path, Vec<&Path>) {
 /// own root, so a home that sits inside a repository (a test home under a checkout, a home folder
 /// kept in git) never brings that repository's AGENTS.md and `.agents/` into every chat
 fn agent_folders<'a>(dir: &'a Path, cluaiz_home: Option<&Path>) -> (&'a Path, Vec<&'a Path>) {
-    let unchosen = cluaiz_home.is_some_and(|home| {
+    if no_project(dir, cluaiz_home) {
+        (dir, vec![dir])
+    } else {
+        project_folders(dir)
+    }
+}
+
+/// Whether work in `dir` is a chat with no project
+fn no_project(dir: &Path, cluaiz_home: Option<&Path>) -> bool {
+    cluaiz_home.is_some_and(|home| {
         let env = cluaiz_core::EnvironmentManager {
             mode: cluaiz_core::EnvironmentMode::Installed,
             local_dir: home.to_path_buf(),
             global_dir: home.to_path_buf(),
         };
         env.is_unchosen_workspace(dir)
-    });
-    if unchosen {
-        (dir, vec![dir])
-    } else {
-        project_folders(dir)
-    }
+    })
 }
 
 pub fn same_file(a: &Path, b: &Path) -> bool {
@@ -428,7 +473,11 @@ pub fn same_file(a: &Path, b: &Path) -> bool {
 /// Current project folder with the existing operation lock held until dropped.
 pub struct ProjectOperation {
     pub id: Option<String>,
+    /// The folder of the user's files: a linked project's own folder
     pub root: PathBuf,
+    /// The folder that holds the project's `.agents`: the workspace folder of a linked project,
+    /// so nothing of Cluaiz is written into the user's folder
+    pub agents: PathBuf,
     _guard: std::sync::MutexGuard<'static, ()>,
 }
 
@@ -442,8 +491,8 @@ pub fn project_operation(project: &str) -> Result<ProjectOperation, String> {
         match projects.local().into_iter().find(|found| found.project.id == project) { Some(found) => Some(found), None => projects.get_inner(project).map_err(|error| error.to_string())? }
     };
     match found {
-        Some(found) => Ok(ProjectOperation { id: Some(found.project.id), root: found.work_dir, _guard: guard }),
-        None if path.is_absolute() => Ok(ProjectOperation { id: None, root: path.to_path_buf(), _guard: guard }),
+        Some(found) => Ok(ProjectOperation { id: Some(found.project.id), root: found.work_dir, agents: found.folder, _guard: guard }),
+        None if path.is_absolute() => Ok(ProjectOperation { id: None, root: path.to_path_buf(), agents: path.to_path_buf(), _guard: guard }),
         None => Err(format!("No project with id {project}")),
     }
 }

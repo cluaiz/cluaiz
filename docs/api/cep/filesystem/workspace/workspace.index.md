@@ -4,7 +4,7 @@ transport: "POST /v1/cep"
 category: "filesystem"
 category_title: "Filesystem & Workspace"
 group: "workspace"
-summary: "A project's agent files: AGENTS.md instructions, rules with their trigger, workflows, skills and memory facts, with name and description"
+summary: "A project's agent files: AGENTS.md instructions, rules with their trigger, skills and memory facts, with name and description"
 scope: "read"
 execution: "sync"
 mcp: true
@@ -60,14 +60,13 @@ response: |
           "trigger": "model_decision"
         }
       ],
-      "skills": [],
-      "workflows": [
+      "skills": [
         {
           "description": "Cut a release",
-          "found_in": ".agents/workflows",
-          "kind": "workflow",
+          "found_in": ".agents/skills",
+          "kind": "skill",
           "name": "release",
-          "path": "/project/.agents/workflows/release.md"
+          "path": "/project/.agents/skills/release/SKILL.md"
         }
       ]
     }
@@ -83,7 +82,7 @@ errors:
 
 # workspace.index
 
-List a project's agent files, as the terminal agent finds them: the AGENTS.md instructions, the rules (with their trigger), workflows and skills of its `.agents/` folders and of `~/.agents/`, and the facts of its memory (`.agents/memory/`). Use it to show a project's agent setup in a settings screen. The index is built from the files on every call; nothing is cached or written.
+List a project's agent files, as the terminal agent finds them: the AGENTS.md instructions, the rules (with their trigger) and skills of its `.agents/` folders and of the Personal folder (`~/.cluaiz/workspace/.agents/`), and the facts of its memory (`.agents/memory/`). Use it to show a project's agent setup in a settings screen. The index is built from the files on every call; nothing is cached or written.
 
 ## Endpoint, execution and permissions
 
@@ -100,8 +99,8 @@ Send a Bearer token when API authentication is enabled. Authentication failures 
 
 1. Resolve `path` (default: the workspace) and check it is inside the caller's roots
 2. Find the project root (the folder with `.git`, else the folder)
-3. Read `~/.cluaiz/AGENTS.md` and each folder's `.agents/AGENTS.md`, `AGENTS.md`, `CLAUDE.md` or `GEMINI.md` from the root down
-4. Read `rules/`, `workflows/`, `skills/<name>/SKILL.md` and `memory/` of each `.agents/` (or `.agent/`) folder, nearest first, then `~/.agents/`
+3. Read `~/.cluaiz/CLUAIZ.md` and each folder's `.agents/AGENTS.md`, `AGENTS.md`, `CLAUDE.md` or `GEMINI.md` from the root down
+4. Read `rules/`, `skills/<name>/SKILL.md` and `memory/` of each `.agents/` (or `.agent/`) folder, nearest first, then the Personal folder `~/.cluaiz/workspace/.agents/`
 5. Return each item's name, description and file; list files that could not be used in `problems`
 
 ```mermaid
@@ -109,8 +108,8 @@ flowchart TD
     C["Client request"] --> A["Authentication, principal and typed params"]
     A --> P0["Resolve `path` (default: the workspace) and check it is inside the caller's roots"]
     P0 --> P1["Find the project root (the folder with `.git`, else the folder)"]
-    P1 --> P2["Read `~/.cluaiz/AGENTS.md` and each folder's `.agents/AGENTS.md`, `AGENTS.md`, `CLAUDE.md` or `GEMINI.md` from the root down"]
-    P2 --> P3["Read `rules/`, `workflows/`, `skills/<name>/SKILL.md` and `memory/` of each `.agents/` (or `.agent/`) folder, nearest first, then `~/.agents/`"]
+    P1 --> P2["Read `~/.cluaiz/CLUAIZ.md` and each folder's `.agents/AGENTS.md`, `AGENTS.md`, `CLAUDE.md` or `GEMINI.md` from the root down"]
+    P2 --> P3["Read `rules/`, `skills/<name>/SKILL.md` and `memory/` of each `.agents/` (or `.agent/`) folder, nearest first, then the Personal folder `~/.cluaiz/workspace/.agents/`"]
     P3 --> P4["Return each item's name, description and file; list files that could not be used in `problems`"]
     P4 --> R["JSON-RPC result or explicit error"]
 ```
@@ -156,10 +155,10 @@ Any folder inside the caller's roots.
 ## Response and field meanings
 
 - `root`: the project root.
-- `instructions`: `label` (as the model sees it, e.g. `.agents/AGENTS.md`), `path`, `chars` (size of the file without front matter). Farthest first; the user's `~/.cluaiz/AGENTS.md` comes first.
-- `rules`, `workflows`, `skills`, `memory`: one object per item: `kind`, `name`, `description` (front matter, else the first heading), `path` (the file; a skill's `SKILL.md`), `found_in` (the folder it was found in, e.g. `.agents/rules`, `web/.agents/skills`, `~/.agents/workflows`). A nearer item hides a farther one of the same name.
+- `instructions`: `label` (as the model sees it, e.g. `.agents/AGENTS.md`), `path`, `chars` (size of the file without front matter). Farthest first; the user's `~/.cluaiz/CLUAIZ.md` comes first.
+- `rules`, `skills`, `memory`: one object per item: `kind`, `name`, `description` (front matter, else the first heading), `path` (the file; a skill's `SKILL.md`), `found_in` (the folder it was found in, e.g. `.agents/rules`, `web/.agents/skills`, `~/.cluaiz/workspace/.agents/rules`). A nearer item hides a farther one of the same name.
   - rules also have `trigger` (`always_on`, `model_decision`, `glob`, `manual`) and `globs`;
-  - memory facts also have `status` (`confirmed`, or `superseded` for a file an older Engine marked when a newer fact replaced it) and `superseded_by` (the newer fact's name, or null). A fact replaced now is rewritten in place. Memory is read only from the project's folders, never from `~/.agents/`.
+  - memory facts also have `status` (`confirmed`, or `superseded` for a file an older Engine marked when a newer fact replaced it) and `superseded_by` (the newer fact's name, or null). A fact replaced now is rewritten in place. Memory is read only from the project's folders, never from the Personal folder.
 - `problems`: files that could not be used as they are, and why (an unknown `trigger`, a glob rule without `globs`, a file that cannot be read).
 
 ## Errors and recovery

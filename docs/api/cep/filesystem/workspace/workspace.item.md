@@ -4,7 +4,7 @@ transport: "POST /v1/cep"
 category: "filesystem"
 category_title: "Filesystem & Workspace"
 group: "workspace"
-summary: "The text of one rule, workflow, skill, memory fact or instruction file of a project, without its front matter"
+summary: "The text of one rule, skill, memory fact or instruction file of a project, without its front matter"
 scope: "read"
 execution: "sync"
 mcp: true
@@ -15,8 +15,8 @@ params:
   - name: "kind"
     type: "string | null"
     req: false
-    desc: "rule, workflow, skill or memory, when two items share a name"
-    example: "workflow"
+    desc: "rule, skill or memory, when two items share a name"
+    example: "skill"
   - name: "name"
     type: "string"
     req: true
@@ -33,7 +33,7 @@ request_payload: |
     "jsonrpc": "2.0",
     "method": "workspace.item",
     "params": {
-      "kind": "workflow",
+      "kind": "skill",
       "name": "release"
     }
   }
@@ -43,17 +43,17 @@ response: |
     "jsonrpc": "2.0",
     "result": {
       "description": "Cut a release",
-      "found_in": ".agents/workflows",
-      "kind": "workflow",
+      "found_in": ".agents/skills",
+      "kind": "skill",
       "name": "release",
-      "path": "/project/.agents/workflows/release.md",
+      "path": "/project/.agents/skills/release/SKILL.md",
       "text": "1. Set the new version in Cargo.toml.\n2. Tag it."
     }
   }
 errors:
   - code: -32602
     type: "invalid_params"
-    when: "`kind` is not rule, workflow, skill or memory"
+    when: "`kind` is not rule, skill or memory"
   - code: -32004
     type: "item_not_found"
     when: "Nothing of that name; `error.message` lists the names"
@@ -64,7 +64,7 @@ errors:
 
 # workspace.item
 
-Read the text of one item of a project's index: a rule, workflow, skill, memory fact, or an instruction file by its label. This is what the agent's `read_item` tool returns to the model, for a client that shows or edits the item.
+Read the text of one item of a project's index: a rule, skill, memory fact, or an instruction file by its label. This is what the agent's `read_item` tool returns to the model, for a client that shows or edits the item.
 
 ## Endpoint, execution and permissions
 
@@ -99,16 +99,16 @@ flowchart TD
 | Parameter | Type | Required | Meaning, default and constraints |
 |---|---|---|---|
 | `name` | string | Yes | The name as `workspace.index` lists it (a leading `/` is ignored), or an instruction file's label such as `.agents/AGENTS.md` |
-| `kind` | string | No | `rule`, `workflow`, `skill` or `memory`, when two items share a name; without it the first match wins (rules, then workflows, skills, memory) |
+| `kind` | string | No | `rule`, `skill` or `memory`, when two items share a name; without it the first match wins (rules, then skills, memory) |
 | `path` | string | No | The project folder: absolute, or relative to the workspace (default: the workspace, `workspace.get`). The project root is the folder with `.git` above it, else this folder. |
 
 Unknown parameters are rejected.
 
 ## Request examples
 
-### 1. A workflow
+### 1. A skill
 
-Its steps, as `/release` sends them to the model.
+Its instructions, as the model reads them with `read_item`.
 
 ```json
 {
@@ -117,7 +117,7 @@ Its steps, as `/release` sends them to the model.
   "method": "workspace.item",
   "params": {
     "name": "release",
-    "kind": "workflow"
+    "kind": "skill"
   }
 }
 ```
@@ -171,7 +171,7 @@ import json
 import os
 import requests
 
-payload = {"jsonrpc": "2.0", "id": 1, "method": "workspace.item", "params": {"kind": "workflow", "name": "release"}}
+payload = {"jsonrpc": "2.0", "id": 1, "method": "workspace.item", "params": {"kind": "skill", "name": "release"}}
 response = requests.post(
     "http://127.0.0.1:8000/v1/cep",
     headers={"Authorization": "Bearer " + os.environ["CLUAIZ_TOKEN"]},
@@ -189,7 +189,7 @@ print(reply["result"])
 Use an owner token only in a trusted client. Do not ship it inside a public web page.
 
 ```javascript
-const payload = { jsonrpc: "2.0", id: 1, method: "workspace.item", params: { kind: "workflow", name: "release" } };
+const payload = { jsonrpc: "2.0", id: 1, method: "workspace.item", params: { kind: "skill", name: "release" } };
 const response = await fetch("http://127.0.0.1:8000/v1/cep", {
   method: "POST",
   headers: { "content-type": "application/json", authorization: `Bearer ${process.env.CLUAIZ_TOKEN}` },

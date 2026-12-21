@@ -8,7 +8,7 @@ impl Agent {
     pub(super) fn command(&mut self, text: &str) -> Option<bool> {
         let message = match text {
             "/bye" | "/exit" => return Some(true),
-            "/?" | "/help" => commands::help(&commands::workflows(&self.tools.workspace)),
+            "/?" | "/help" => commands::help(),
             "/theme" => {
                 self.display.emit(Event::Themes);
                 return Some(false);
@@ -154,8 +154,6 @@ context    {}", plan.summary(), plan.context_reason)
                 self.session.options.think = Some(mode);
                 format!("Thinking {} for the next request (subject to the selected model's capabilities).", mode.name())
             }
-            // A project workflow runs as a request (turn_prepared)
-            _ if self.workflow(text).is_some() => return None,
             _ if text.starts_with('/') => format!("Unknown command {text}; use /help"),
             _ => return None,
         };

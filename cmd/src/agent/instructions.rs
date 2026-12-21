@@ -1,7 +1,7 @@
 //! The project's agent files in the agent. Finding them and putting them into the system prompt is
-//! `cluaiz_agents::workspace` (shared with the Engine): `~/.cluaiz/AGENTS.md`, then per folder from
+//! `cluaiz_agents::workspace` (shared with the Engine): `~/.cluaiz/CLUAIZ.md`, then per folder from
 //! the repository root down `.agents/AGENTS.md` and the folder's own `AGENTS.md` (or `CLAUDE.md` /
-//! `GEMINI.md`); rules, workflows, skills and memory in `.agents/`. This file scans them for the agent and
+//! `GEMINI.md`); rules, skills and memory in `.agents/`. This file scans them for the agent and
 //! is what /memory shows.
 
 use std::path::Path;
@@ -13,9 +13,9 @@ pub fn scan(dir: &Path) -> Workspace {
     Workspace::for_folder(dir, &[])
 }
 
-/// The user's home folder (for `~/.agents/`)
-pub fn user_home() -> Option<std::path::PathBuf> {
-    std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" }).map(std::path::PathBuf::from)
+/// The Personal folder, `<CLUAIZ_HOME>/workspace` (its `.agents/` is for every project)
+pub fn personal_home() -> std::path::PathBuf {
+    cluaiz_core::EnvironmentManager::current().default_workspace_dir()
 }
 
 /// Where /init writes the project's instructions, `<project>/.agents/AGENTS.md`, or (Err) why it
@@ -34,13 +34,13 @@ pub fn init_target(workspace: &Workspace) -> Result<std::path::PathBuf, String> 
 }
 
 /// After /init wrote `.agents/AGENTS.md`: the other folders of `.agents/`, made empty so the user
-/// sees where rules, workflows, skills and memory go. The folders it made.
+/// sees where rules, skills and memory go. The folders it made.
 pub fn make_folders(root: &Path) -> Vec<String> {
     let agents = root.join(".agents");
     if !agents.join("AGENTS.md").is_file() {
         return Vec::new();
     }
-    ["rules", "workflows", "skills", "memory"]
+    ["rules", "skills", "memory"]
         .into_iter()
         .filter(|name| !agents.join(name).exists() && std::fs::create_dir_all(agents.join(name)).is_ok())
         .map(|name| format!(".agents/{name}/"))
@@ -66,12 +66,12 @@ fn placement_name(placement: Placement) -> &'static str {
 }
 
 /// What /memory shows: what of the project's agent files is in the system prompt and how much
-/// room it takes, the rules and workflows found, files that could not be used, and where the files go
+/// room it takes, the rules found, files that could not be used, and where the files go
 pub fn summary(workspace: &Workspace, layout: &WorkspacePrompt, home: Option<&Path>) -> String {
     let display = |path: &Path| cluaiz_api::cep::roots::display(path);
     let mut lines = Vec::new();
     if layout.parts.is_empty() {
-        lines.push("No AGENTS.md, rules, workflows or skills yet (type /init: the model reads this project and writes .agents/AGENTS.md).".to_string());
+        lines.push("No AGENTS.md, rules or skills yet (type /init: the model reads this project and writes .agents/AGENTS.md).".to_string());
     } else {
         lines.push(format!(
             "In the system prompt: {} of {} characters (about {} tokens; the share follows the model's context)",
@@ -115,11 +115,10 @@ pub fn summary(workspace: &Workspace, layout: &WorkspacePrompt, home: Option<&Pa
     let agents = workspace.root.join(".agents");
     lines.push("Edits take effect in a new agent session. The files:".into());
     if let Some(home) = home {
-        lines.push(format!("  For every project:  {}", display(&home.join("AGENTS.md"))));
+        lines.push(format!("  For every project:  {}", display(&home.join("CLUAIZ.md"))));
     }
     lines.push(format!("  For this project:   {}", display(&agents.join("AGENTS.md"))));
     lines.push(format!("  Rules:              {}", display(&agents.join("rules"))));
-    lines.push(format!("  Workflows:          {}", display(&agents.join("workflows"))));
     lines.push(format!("  Skills:             {}", display(&agents.join("skills"))));
     lines.push(format!("  Memory:             {} (the model proposes a fact with remember; you confirm it)", display(&agents.join("memory"))));
     lines.join("\n")
@@ -138,11 +137,11 @@ mod tests {
         std::fs::create_dir_all(repo.join(".git")).unwrap();
         std::fs::create_dir_all(repo.join(".agents/rules")).unwrap();
         std::fs::create_dir_all(&home).unwrap();
-        std::fs::write(home.join("AGENTS.md"), "Answer briefly.").unwrap();
+        std::fs::write(home.join("CLUAIZ.md"), "Answer briefly.").unwrap();
         std::fs::write(repo.join(".agents/AGENTS.md"), "This app uses Vite.").unwrap();
         std::fs::write(repo.join(".agents/rules/style.md"), "---\ntrigger: model_decision\ndescription: Code style\n---\nTabs.").unwrap();
 
-        let workspace = Workspace::scan(&repo, Homes { cluaiz: Some(&home), user: None, project: None }, &[]);
+        let workspace = Workspace::scan(&repo, Homes { cluaiz: Some(&home), personal: None, project: None }, &[]);
         let layout = workspace.prompt(8_192);
         assert!(layout.text.find("Answer briefly").unwrap() < layout.text.find("This app uses Vite").unwrap());
         let text = summary(&workspace, &layout, Some(&home));
@@ -163,16 +162,16 @@ mod tests {
         std::fs::create_dir_all(repo.join(".git")).unwrap();
         std::fs::create_dir_all(&home).unwrap();
         // The user's own AGENTS.md does not count as the project's
-        std::fs::write(home.join("AGENTS.md"), "Answer briefly.").unwrap();
-        let workspace = Workspace::scan(&repo, Homes { cluaiz: Some(&home), user: None, project: None }, &[]);
+        std::fs::write(home.join("CLUAIZ.md"), "Answer briefly.").unwrap();
+        let workspace = Workspace::scan(&repo, Homes { cluaiz: Some(&home), personal: None, project: None }, &[]);
         assert_eq!(init_target(&workspace).unwrap(), repo.join(".agents").join("AGENTS.md"));
         // Nothing written yet: no folders
         assert!(make_folders(&repo).is_empty());
         std::fs::create_dir_all(repo.join(".agents/rules")).unwrap();
         std::fs::write(repo.join(".agents/AGENTS.md"), "Notes project.").unwrap();
-        assert_eq!(make_folders(&repo), [".agents/workflows/", ".agents/skills/", ".agents/memory/"]);
+        assert_eq!(make_folders(&repo), [".agents/skills/", ".agents/memory/"]);
         assert!(repo.join(".agents/memory").is_dir());
-        let workspace = Workspace::scan(&repo, Homes { cluaiz: Some(&home), user: None, project: None }, &[]);
+        let workspace = Workspace::scan(&repo, Homes { cluaiz: Some(&home), personal: None, project: None }, &[]);
         assert!(init_target(&workspace).unwrap_err().contains("AGENTS.md"));
         // A CLAUDE.md of another tool counts too
         let other = base.join("other");

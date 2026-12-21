@@ -299,27 +299,15 @@ impl PreparedChatContext {
             turn_block = if turn_block.is_empty() { block } else { format!("{block}\n\n{turn_block}") };
             plan = context_plan::plan_messages(&state.host, &augmented_messages, n_ctx_limit, answer_reserve, thinks, &policy);
         }
-        // The project's items that fit this message (`<context>`), and a `/<workflow>` message's
-        // steps; each item goes once in a chat
+        // The project's items that fit this message (`<context>`);
+        // each item goes once in a chat
         let mut project_sent = Vec::new();
-        let mut workflow_run = None;
         if let Some(p) = &project {
             let earlier = if compaction.is_some() { Vec::new() } else { ledger.as_ref().map(|l| l.project_sent.clone()).unwrap_or_default() };
             let known = p.known(&earlier);
             let items = p.workspace.matched(&initial_user_query, previous_user_query.as_deref(), &known);
-            let mut blocks = Vec::new();
-            if let Some((key, request)) = p.workflow_request(&initial_user_query) {
-                workflow_run = Some(key.clone());
-                project_sent.push(key);
-                blocks.push(request);
-            }
-            let items: Vec<_> = items.into_iter().filter(|item| !project_sent.contains(&cluaiz_agents::workspace::matching::key(item))).collect();
             if let Some((block, keys)) = p.workspace.context_block(&items, cluaiz_agents::workspace::budget_for(n_ctx_limit) / 2) {
                 project_sent.extend(keys);
-                blocks.insert(0, block);
-            }
-            if !blocks.is_empty() {
-                let block = blocks.join("\n\n");
                 if let Some(last) = augmented_messages.last_mut() {
                     context_plan::prepend_text(&mut last.content, &block);
                 }
@@ -337,7 +325,6 @@ impl PreparedChatContext {
         plan_report["project"] = super::project::report(project.as_ref());
         if !plan_report["project"].is_null() {
             plan_report["project"]["with_message"] = json!(project_sent);
-            plan_report["project"]["workflow"] = json!(workflow_run);
             plan_report["project"]["read_item"] = json!(project_read);
         }
 

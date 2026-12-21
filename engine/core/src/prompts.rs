@@ -42,7 +42,6 @@ const DEFAULTS: &[&str] = &[
     include_str!("../prompts/workspace.matched.md"),
     include_str!("../prompts/workspace.matched_read.md"),
     include_str!("../prompts/workspace.glob_rule.md"),
-    include_str!("../prompts/workflow.run.md"),
     include_str!("../prompts/chat.notes_pinned.md"),
     include_str!("../prompts/chat.notes_record.md"),
     include_str!("../prompts/chat.card.md"),

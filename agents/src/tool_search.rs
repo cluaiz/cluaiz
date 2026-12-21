@@ -183,7 +183,7 @@ impl CatalogEntry {
         }
     }
 
-    /// An entry for something that is not an installed tool (a project's rule, workflow, skill
+    /// An entry for something that is not an installed tool (a project's rule, skill
     /// or memory fact), matched the same way: on its name, its trigger words and its description
     pub fn named(id: &str, category: &str, description: &str, triggers: &[&str]) -> Self {
         let mut trigger_terms = HashSet::new();

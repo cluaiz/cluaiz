@@ -1,5 +1,5 @@
-//! The workspace's agent files in an App / API chat: `~/.cluaiz/AGENTS.md`, the project's
-//! `AGENTS.md` files, and the rules, workflows, skills and memory facts of its `.agents/` folders.
+//! The workspace's agent files in an App / API chat: `~/.cluaiz/CLUAIZ.md`, the project's
+//! `AGENTS.md` files, and the rules, skills and memory facts of its `.agents/` folders.
 //! They are the files the terminal agent reads (`cluaiz_agents::workspace`) and go into the system
 //! prompt the same way, within a share of the context (`budget_for`). Nothing is cached: the same
 //! files give the same text, so the system prompt (and the KV cache) stays the same while they do.
@@ -45,21 +45,6 @@ impl Project {
             }
         }
         known
-    }
-
-    /// A message that is `/<workflow> [arguments]` for a workflow of the project: the request
-    /// that runs its steps (`workflow.run`)
-    pub fn workflow_request(&self, message: &str) -> Option<(String, String)> {
-        let command = message.trim().strip_prefix('/')?;
-        let (name, arguments) = command.split_once(char::is_whitespace).unwrap_or((command, ""));
-        let item = self.workspace.find(name, Some(Kind::Workflow)).filter(|_| !name.is_empty())?;
-        let steps = item.body().ok()?;
-        let arguments = arguments.trim();
-        let request = cluaiz_core::prompts::render(
-            "workflow.run",
-            &[("name", item.name.as_str()), ("steps", steps.as_str()), ("arguments", if arguments.is_empty() { "nothing" } else { arguments })],
-        );
-        Some((matching::key(item), request))
     }
 }
 

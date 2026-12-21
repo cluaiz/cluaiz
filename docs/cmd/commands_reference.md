@@ -30,8 +30,7 @@ description: Every cluaiz command and flag, with the agent's slash commands. -->
 | `cluaiz agent "task"` | `-p` | Do one task and exit. Piped stdin is the task |
 | `cluaiz agent --yes` | `-y` | Allow every change and command without asking (destructive commands stay refused) |
 
-Inside the agent: `/yes`, `/ask`, `/clear`, `/undo`, `/rewind`, `/bye`, `/?`, and the project's
-workflows as `/<name>`. Tools, approvals and limits: [agent guide](agent.md).
+Inside the agent: `/yes`, `/ask`, `/clear`, `/undo`, `/rewind`, `/bye` and `/?`. Tools, approvals and limits: [agent guide](agent.md).
 
 ```bash
 cluaiz run gemma4:e2b

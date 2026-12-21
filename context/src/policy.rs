@@ -51,7 +51,7 @@ pub struct Policy {
     /// "on": the MCP server of a clearly suggested tool starts in the background before the model
     /// asks for it (its first load does not wait for the start); "off": servers start when loaded
     pub mcp_prewarm: String,
-    /// "on": the workspace's agent files (`AGENTS.md`, `.agents/` rules, workflows, skills and
+    /// "on": the workspace's agent files (`AGENTS.md`, `.agents/` rules, skills and
     /// memory, as the terminal agent reads them) go into the system prompt within a share of the
     /// context; "off": the chat gets none of them
     pub project_files: String,

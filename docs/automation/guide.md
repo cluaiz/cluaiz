@@ -259,7 +259,7 @@ earlier steps.
 
 Files are named `<name>.json`, `<name>.yaml` or `<name>.yml`.
 
-`.agents/workflows/*.md` are something else: instructions the coding agent reads and follows in
+`.agents/skills/<name>/SKILL.md` are something else: instructions the model reads and follows in
 its own way. An automation is a fixed set of steps Automation runs.
 
 ## Runs and their records

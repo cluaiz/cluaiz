@@ -387,12 +387,6 @@ impl Agent {
         self.steps.clear();
         let result = if text.trim() == "/compact" {
             self.compact().await
-        } else if let Some((name, steps, arguments)) = self.workflow(text) {
-            let request = cluaiz_core::prompts::render(
-                "workflow.run",
-                &[("name", &name), ("steps", &steps), ("arguments", if arguments.is_empty() { "nothing" } else { &arguments })],
-            );
-            self.request(&request, parts).await
         } else if text.trim() == "/init" {
             match instructions::init_target(&self.tools.workspace) {
                 Err(already) => {
@@ -405,7 +399,7 @@ impl Agent {
                     let result = self.request(&cluaiz_core::prompts::render("agent.init", &[("path", &path)]), parts).await;
                     let made = instructions::make_folders(&self.tools.workspace.root);
                     if !made.is_empty() {
-                        self.display.emit(Event::Message("Agent".into(), format!("Made the empty folders {} for rules, workflows, skills and memory.", made.join(", "))));
+                        self.display.emit(Event::Message("Agent".into(), format!("Made the empty folders {} for rules, skills and memory.", made.join(", "))));
                     }
                     self.reload_instructions();
                     result
@@ -540,21 +534,8 @@ impl Agent {
         self.history.push(message("assistant", "Noted.".into()));
     }
 
-    /// `/<name> [what to add]` of a project workflow (`.agents/workflows/<name>.md`): its name, its
-    /// steps and the added text. A built-in command of the same name wins.
-    fn workflow(&self, text: &str) -> Option<(String, String, String)> {
-        let command = text.trim().strip_prefix('/')?;
-        let (name, arguments) = command.split_once(char::is_whitespace).unwrap_or((command, ""));
-        if name.is_empty() || commands::is_built_in(name) {
-            return None;
-        }
-        let item = self.tools.workspace.find(name, Some(cluaiz_agents::workspace::Kind::Workflow))?;
-        let steps = item.body().ok()?;
-        Some((item.name.clone(), steps, arguments.trim().to_owned()))
-    }
-
     /// The user's message with the project's items that fit it (`cluaiz_agents::workspace::matching`)
-    /// in a `<context>` block before it: rules, workflows, skills and memory facts the model has
+    /// in a `<context>` block before it: rules, skills and memory facts the model has
     /// not got yet, whole, within half the workspace's share of the context
     fn with_context(&mut self, text: &str) -> String {
         use cluaiz_agents::workspace::Placement;

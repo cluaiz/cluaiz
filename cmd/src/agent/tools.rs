@@ -95,7 +95,7 @@ pub struct Tools {
     chosen: bool,
     /// Most characters of installed schemas for this model's context
     schema_chars: usize,
-    /// The project's agent files (AGENTS.md, rules, workflows, skills); the model reads one with read_item
+    /// The project's agent files (AGENTS.md, rules, skills); the model reads one with read_item
     pub workspace: cluaiz_agents::workspace::Workspace,
     /// Files this request and the last one changed (for the summary, /undo and /diff)
     pub checkpoints: super::checkpoints::Checkpoints,
@@ -274,7 +274,7 @@ impl Tools {
 
     /// What /skills shows
     pub fn skills_summary(&self) -> String {
-        super::skills::summary(&self.workspace.skills, &self.root, super::instructions::user_home().as_deref())
+        super::skills::summary(&self.workspace.skills, &self.root, Some(&super::instructions::personal_home()))
     }
 
     /// Names of the installed tools (and saved automations) offered to the model
@@ -506,7 +506,7 @@ impl Tools {
                 }
                 None => Err("give a command".into()),
             },
-            // `use_skill` is the name this tool had before rules and workflows joined the index
+            // `use_skill` is the name this tool had before rules joined the index
             cluaiz_agents::workspace::READ_ITEM | "use_skill" => match text("name") {
                 Some(item) => match self.rules.check(cluaiz_agents::workspace::READ_ITEM, &item) {
                     super::rules::Verdict::Deny(reason) => Err(reason),

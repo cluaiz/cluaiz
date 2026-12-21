@@ -18,7 +18,7 @@ fn instructions_come_from_home_agents_folders_and_folder_files_nearest_last() {
     let (home, repo) = (base.join("home"), base.join("repo"));
     let web = repo.join("web");
     std::fs::create_dir_all(repo.join(".git")).unwrap();
-    write(&home.join("AGENTS.md"), "home rules");
+    write(&home.join("CLUAIZ.md"), "home rules");
     write(&repo.join(".agents/AGENTS.md"), "---\nname: constitution\ndescription: read first\n---\n\nproject constitution");
     write(&repo.join("AGENTS.md"), "root agents");
     write(&web.join(".agent/AGENTS.md"), "web legacy folder");
@@ -26,16 +26,16 @@ fn instructions_come_from_home_agents_folders_and_folder_files_nearest_last() {
     // Above the repository: never read
     write(&base.join("AGENTS.md"), "unrelated");
 
-    let workspace = Workspace::scan(&web, Homes { cluaiz: Some(&home), user: None, project: None }, &[]);
+    let workspace = Workspace::scan(&web, Homes { cluaiz: Some(&home), personal: None, project: None }, &[]);
     let labels: Vec<_> = workspace.instructions.iter().map(|i| i.label.as_str()).collect();
-    assert_eq!(labels, ["~/.cluaiz/AGENTS.md", ".agents/AGENTS.md", "AGENTS.md", "web/.agent/AGENTS.md", "web/CLAUDE.md"]);
+    assert_eq!(labels, ["~/.cluaiz/CLUAIZ.md", ".agents/AGENTS.md", "AGENTS.md", "web/.agent/AGENTS.md", "web/CLAUDE.md"]);
     // The front matter is metadata, not instructions
     assert_eq!(workspace.instructions[1].text, "project constitution");
     assert_eq!(workspace.root, repo);
 
     // The nearest files take the budget first
     let mut problems = Vec::new();
-    let small = instructions::load(&web, Some(&home), 20, &mut problems);
+    let small = instructions::load(&web, Homes { cluaiz: Some(&home), personal: None, project: None }, &cluaiz_core::Loads::all(), 20, &mut problems);
     assert_eq!(small.last().unwrap().text, "web claude");
     assert!(small.first().unwrap().cut());
     let _ = std::fs::remove_dir_all(base);
@@ -59,7 +59,7 @@ fn rules_have_triggers_and_a_nearer_rule_hides_a_farther_one() {
     write(&app.join(".agent/rules/style.md"), "---\ntrigger: always_on\ndescription: App style\n---\nTabs.");
     write(&user.join(".agents/rules/mine.md"), "---\ndescription: My own rule\n---\nBe brief.");
 
-    let workspace = Workspace::scan(&app, Homes { cluaiz: None, user: Some(&user), project: None }, &[]);
+    let workspace = Workspace::scan(&app, Homes { cluaiz: None, personal: Some(&user), project: None }, &[]);
     let rule = |name: &str| workspace.find(name, Some(Kind::Rule)).unwrap_or_else(|| panic!("no rule {name}"));
     assert_eq!(rule("proof").trigger, Some(Trigger::AlwaysOn));
     assert_eq!(rule("proof").description, "Always-on rule: Proof Before Claim");
@@ -71,7 +71,7 @@ fn rules_have_triggers_and_a_nearer_rule_hides_a_farther_one() {
     assert_eq!(rule("typo").trigger, Some(Trigger::AlwaysOn));
     assert_eq!(rule("noglob").trigger, Some(Trigger::ModelDecision));
     assert_eq!(rule("manual").trigger, Some(Trigger::Manual));
-    assert_eq!(rule("mine").source, "~/.agents/rules");
+    assert_eq!(rule("mine").source, "~/.cluaiz/workspace/.agents/rules");
     assert_eq!(rule("Manual").body().unwrap(), "Tag it.");
     assert_eq!(workspace.rules.iter().filter(|r| r.name == "style").count(), 1);
     assert!(workspace.problems.iter().any(|p| p.contains("typo.md") && p.contains("sometimes")));
@@ -80,11 +80,29 @@ fn rules_have_triggers_and_a_nearer_rule_hides_a_farther_one() {
 }
 
 #[test]
-fn workflows_and_skills_are_indexed_with_name_and_description() {
+fn folders_can_group_rules_and_skills() {
+    let base = base("groups");
+    let (home, repo) = (base.join("cluaiz"), base.join("repo"));
+    std::fs::create_dir_all(repo.join(".git")).unwrap();
+    write(&repo.join(".agents/rules/top.md"), "Top.");
+    write(&repo.join(".agents/rules/frontend/css.md"), "Use tokens.");
+    write(&repo.join(".agents/skills/release/app/SKILL.md"), "---\ndescription: Release the app\n---\n1. Build");
+    write(&repo.join(".agents/skills/review/SKILL.md"), "---\ndescription: Review a change\n---\nRead it.");
+    // Inside a skill: part of that skill, not another one
+    write(&repo.join(".agents/skills/review/examples/SKILL.md"), "An example.");
+    let workspace = Workspace::scan(&repo, Homes { cluaiz: Some(&home), personal: None, project: None }, &[]);
+    let names = |items: &[Item]| items.iter().map(|item| item.name.clone()).collect::<Vec<_>>();
+    assert_eq!(names(&workspace.rules), ["css", "top"]);
+    assert_eq!(names(&workspace.skills), ["app", "review"]);
+    let _ = std::fs::remove_dir_all(base);
+}
+
+#[test]
+fn skills_are_indexed_with_name_and_description() {
     let base = base("items");
     let (user, cluaiz, repo) = (base.join("user"), base.join("cluaiz"), base.join("repo"));
     std::fs::create_dir_all(repo.join(".git")).unwrap();
-    write(&repo.join(".agents/workflows/deploy.md"), "---\ndescription: Build and deploy the site\n---\n1. npm run build\n2. npm run deploy");
+    write(&repo.join(".agents/skills/deploy/SKILL.md"), "---\ndescription: Build and deploy the site\n---\n1. npm run build\n2. npm run deploy");
     write(&repo.join(".agents/skills/react/SKILL.md"), "---\nname: react-app\ndescription: Create or change the React app\n---\nUse vite.");
     write(&cluaiz.join("tools/skills/installed/SKILL.md"), "---\nname: installed\ndescription: from the registry\n---\nx");
     write(&cluaiz.join("tools/skills/notes/SKILL.md"), "---\nname: notes\ndescription: Meeting notes\n---\nHeadings.");
@@ -92,12 +110,12 @@ fn workflows_and_skills_are_indexed_with_name_and_description() {
     // Not a skill: no SKILL.md
     std::fs::create_dir_all(repo.join(".agents/skills/empty")).unwrap();
 
-    let workspace = Workspace::scan(&repo, Homes { cluaiz: Some(&cluaiz), user: Some(&user), project: None }, &["installed".to_string()]);
-    let deploy = workspace.find("/deploy", Some(Kind::Workflow)).unwrap();
+    let workspace = Workspace::scan(&repo, Homes { cluaiz: Some(&cluaiz), personal: Some(&user), project: None }, &["installed".to_string()]);
+    let deploy = workspace.find("/deploy", Some(Kind::Skill)).unwrap();
     assert_eq!(deploy.description, "Build and deploy the site");
     assert!(deploy.body().unwrap().starts_with("1. npm run build"));
     let skills: Vec<_> = workspace.skills.iter().map(|s| (s.name.as_str(), s.source.as_str())).collect();
-    assert_eq!(skills, [("react-app", ".agents/skills"), ("notes", "~/.cluaiz/tools/skills"), ("review", "~/.agents/skills")]);
+    assert_eq!(skills, [("deploy", ".agents/skills"), ("react-app", ".agents/skills"), ("notes", "~/.cluaiz/tools/skills"), ("review", "~/.cluaiz/workspace/.agents/skills")]);
     assert_eq!(workspace.find("REACT-APP", None).unwrap().folder(), repo.join(".agents/skills/react"));
     assert_eq!(workspace.index().count(), 4);
     let _ = std::fs::remove_dir_all(base);
@@ -136,7 +154,7 @@ fn prompt_fixture(name: &str) -> (PathBuf, Workspace) {
     write(&repo.join(".agents/rules/style.md"), "---\ntrigger: model_decision\ndescription: Rust code style\n---\nUse rustfmt.");
     write(&repo.join(".agents/rules/web.md"), "---\ntrigger: glob\nglobs: \"*.ts\"\ndescription: TypeScript rules\n---\nStrict mode.");
     write(&repo.join(".agents/rules/release.md"), "---\ntrigger: manual\ndescription: Release steps\n---\nTag it.");
-    write(&repo.join(".agents/workflows/deploy.md"), "---\ndescription: Build and deploy\n---\n1. build");
+    write(&repo.join(".agents/skills/deploy/SKILL.md"), "---\ndescription: Build and deploy\n---\n1. build");
     write(&repo.join(".agents/skills/react/SKILL.md"), "---\nname: react-app\ndescription: React app work\n---\nUse vite.");
     let workspace = Workspace::scan(&repo, Homes::default(), &[]);
     (base, workspace)
@@ -152,7 +170,7 @@ fn a_large_context_gets_everything_whole_and_the_index() {
     assert!(text.contains(&"d".repeat(6_000)), "a long always-on rule fits a large context whole");
     assert!(text.contains("- style (rule): Rust code style"));
     assert!(text.contains("- web (rule) (for files *.ts): TypeScript rules"));
-    assert!(text.contains("- deploy (workflow): Build and deploy"));
+    assert!(text.contains("- deploy (skill): Build and deploy"));
     assert!(text.contains("- react-app (skill): React app work"));
     assert!(!text.contains("Release steps"), "a manual rule is only used when the user names it");
     assert!(text.len() <= prompt.budget);
@@ -183,7 +201,7 @@ fn a_small_context_keeps_the_index_cuts_instructions_and_never_cuts_a_rule() {
     assert!(summary.starts_with("long"));
     assert!(rule.contains(&"d".repeat(6_000)));
     assert!(workspace.read_item(".agents/AGENTS.md", None).unwrap().1.contains(&"c".repeat(3_000)));
-    assert!(workspace.read_item("/deploy", None).unwrap().1.starts_with("Workflow deploy:"));
+    assert!(workspace.read_item("/deploy", None).unwrap().1.starts_with("Skill deploy "));
     assert!(workspace.read_item("nothing", None).unwrap_err().contains("react-app"));
     assert!(workspace.read_item_schema().is_some());
     let _ = std::fs::remove_dir_all(base);
@@ -217,9 +235,9 @@ fn a_confirmed_fact_is_a_file_in_the_project_and_a_newer_one_replaces_it() -> an
     let base = base("memory");
     let (user, repo) = (base.join("user"), base.join("repo"));
     std::fs::create_dir_all(repo.join(".git")).unwrap();
-    // The user's own folder has no memory of the project
+    // The Personal folder has no memory of the project
     write(&user.join(".agents/memory/mine.md"), "Not this project.");
-    let homes = Homes { cluaiz: None, user: Some(&user), project: None };
+    let homes = Homes { cluaiz: None, personal: Some(&user), project: None };
     let workspace = Workspace::scan(&repo, homes, &[]);
     assert!(workspace.memory.is_empty());
 
@@ -304,7 +322,7 @@ fn items_that_fit_a_message_go_into_its_context_block() {
     write(&base.join(".agents/rules/cerd.md"), &format!("---\ntrigger: model_decision\ndescription: Check every result with real data\n---\nRun it and paste the output.{long}"));
     write(&base.join(".agents/rules/release.md"), "---\ntrigger: manual\ndescription: Release steps\n---\nTag it.");
     write(&base.join(".agents/skills/pdf-report/SKILL.md"), "---\ndescription: Make a PDF report from a table\n---\nUse the report template.");
-    write(&base.join(".agents/workflows/deploy.md"), "---\ndescription: Deploy the site\n---\n1. Build.\n2. Upload.");
+    write(&base.join(".agents/skills/deploy/SKILL.md"), "---\ndescription: Deploy the site\n---\n1. Build.\n2. Upload.");
     let workspace = Workspace::scan(&base, Homes::default(), &[]);
     memory::save(&workspace, "deploy-port", "The deploy server port is 9090.", "test", None).unwrap();
     let workspace = Workspace::scan(&base, Homes::default(), &[]);
@@ -314,7 +332,7 @@ fn items_that_fit_a_message_go_into_its_context_block() {
     };
     assert_eq!(names("Use the cerd rule for this change", &known), ["cerd"]);
     assert_eq!(names("make a pdf report of the sales", &known), ["pdf-report"]);
-    // The fact first; the workflow named "deploy" comes along, as its name is said
+    // The fact first; the skill named "deploy" comes along, as its name is said
     assert_eq!(names("which deploy port does the server use?", &known), ["deploy-port", "deploy"]);
     // Nothing that only shares a common word
     assert!(names("hello, how are you?", &known).is_empty());
@@ -353,7 +371,7 @@ fn a_plugin_or_mcp_package_with_a_skill_file_is_in_the_index() {
     write(&cluaiz.join("tools/mcp/browser/SKILL.md"), "---\nname: browser\ndescription: Uses a browser\n---\nSteps.");
     write(&cluaiz.join("tools/plugins/math/SKILL.md"), "---\nname: math\ndescription: Does math\n---\nSteps.");
     std::fs::create_dir_all(cluaiz.join("tools/mcp/git")).unwrap();
-    let workspace = Workspace::scan(&project, Homes { cluaiz: Some(&cluaiz), user: None, project: None }, &[]);
+    let workspace = Workspace::scan(&project, Homes { cluaiz: Some(&cluaiz), personal: None, project: None }, &[]);
     let names: Vec<&str> = workspace.skills.iter().map(|skill| skill.name.as_str()).collect();
     assert_eq!(names, ["math", "browser"]);
     let _ = std::fs::remove_dir_all(&root);
@@ -371,7 +389,7 @@ description: Exact text work
 ---
 Steps.");
     write(&cluaiz.join("tools/plugins/text/package.json"), r#"{"triggers": ["sha256 hash", "hash", "base64"]}"#);
-    let workspace = Workspace::scan(&project, Homes { cluaiz: Some(&cluaiz), user: None, project: None }, &[]);
+    let workspace = Workspace::scan(&project, Homes { cluaiz: Some(&cluaiz), personal: None, project: None }, &[]);
     assert_eq!(workspace.skills[0].triggers, ["sha256 hash", "hash", "base64"]);
     assert_eq!(workspace.matched_skills("give me the sha256 hash of abc", None), ["text"]);
     assert_eq!(workspace.matched_skills("What is the SHA-256 hash of the text abc? Use the text tool.", None), ["text"]);
@@ -387,15 +405,15 @@ fn a_home_inside_a_repository_keeps_that_repository_out_of_its_default_workspace
     std::fs::create_dir_all(&workspace_dir).unwrap();
     write(&base.join("AGENTS.md"), "checkout rules");
     write(&base.join(".agents/rules/proof.md"), "Paste the output.");
-    write(&home.join("AGENTS.md"), "home rules");
+    write(&home.join("CLUAIZ.md"), "home rules");
     write(&workspace_dir.join("AGENTS.md"), "workspace rules");
     write(&project.join("AGENTS.md"), "app rules");
 
     // The default workspace (run 53: the checkout's AGENTS.md went into every chat)
-    let homes = Homes { cluaiz: Some(&home), user: None, project: None };
+    let homes = Homes { cluaiz: Some(&home), personal: None, project: None };
     let workspace = Workspace::scan(&workspace_dir, homes, &[]);
     let labels: Vec<_> = workspace.instructions.iter().map(|i| i.label.as_str()).collect();
-    assert_eq!(labels, ["~/.cluaiz/AGENTS.md", "AGENTS.md"]);
+    assert_eq!(labels, ["~/.cluaiz/CLUAIZ.md", "AGENTS.md"]);
     assert_eq!(workspace.instructions[1].text, "workspace rules");
     assert_eq!(workspace.root, workspace_dir);
     assert!(workspace.rules.is_empty());
@@ -403,7 +421,7 @@ fn a_home_inside_a_repository_keeps_that_repository_out_of_its_default_workspace
     // A folder the user opened inside the same checkout is still a project of it
     let workspace = Workspace::scan(&project, homes, &[]);
     let labels: Vec<_> = workspace.instructions.iter().map(|i| i.label.as_str()).collect();
-    assert_eq!(labels, ["~/.cluaiz/AGENTS.md", "AGENTS.md", "app/AGENTS.md"]);
+    assert_eq!(labels, ["~/.cluaiz/CLUAIZ.md", "AGENTS.md", "app/AGENTS.md"]);
     assert_eq!(workspace.root, base);
     assert_eq!(workspace.rules.len(), 1);
     let _ = std::fs::remove_dir_all(base);
@@ -430,7 +448,7 @@ async fn two_chats_in_two_linked_projects_at_once_each_see_their_own_project() -
             tokio::task::yield_now().await;
             let dir = crate::ToolsEngine::workspace_dir();
             let project = crate::ToolsEngine::current_project().and_then(|p| p.agents_home.clone());
-            let workspace = Workspace::scan(&dir, Homes { cluaiz: None, user: None, project: project.as_deref() }, &[]);
+            let workspace = Workspace::scan(&dir, Homes { cluaiz: None, personal: None, project: project.as_deref() }, &[]);
             let skill = workspace.find("deploy", Some(Kind::Skill)).unwrap().body().unwrap();
             let rules = workspace.instructions.iter().map(|i| i.text.clone()).collect::<Vec<_>>().join("|");
             (dir, skill, rules)
@@ -445,4 +463,74 @@ async fn two_chats_in_two_linked_projects_at_once_each_see_their_own_project() -
     assert!(crate::ToolsEngine::current_project().is_none());
     let _ = std::fs::remove_dir_all(base);
     Ok(())
+}
+
+#[test]
+fn the_settings_choose_the_files_of_a_chat() {
+    let base = base("loads");
+    let (home, shop) = (base.join("home"), base.join("shop"));
+    let personal = home.join("workspace");
+    std::fs::create_dir_all(shop.join(".git")).unwrap();
+    write(&home.join("CLUAIZ.md"), "global text");
+    write(&personal.join(".agents/AGENTS.md"), "personal text");
+    write(&personal.join(".agents/rules/mine.md"), "Be brief.");
+    write(&personal.join(".agents/skills/letter/SKILL.md"), "---\ndescription: Write a letter\n---\nPersonal letter.");
+    write(&personal.join(".agents/skills/release/SKILL.md"), "---\ndescription: Publish a version\n---\nPersonal release.");
+    write(&shop.join(".agents/AGENTS.md"), "shop text");
+    write(&shop.join(".agents/skills/release/SKILL.md"), "---\ndescription: Publish the shop\n---\nShop release.");
+    let homes = Homes { cluaiz: Some(&home), personal: Some(&personal), project: None };
+    let texts = |workspace: &Workspace| workspace.instructions.iter().map(|i| i.text.clone()).collect::<Vec<_>>();
+    let files = cluaiz_core::AgentFiles::default();
+
+    // In a project: the global file, the project's own files and the Personal skills
+    let workspace = Workspace::scan_with(&shop, homes, &[], &files.for_chat(Some("shop")));
+    assert_eq!(texts(&workspace), ["global text", "shop text"]);
+    assert!(workspace.rules.is_empty());
+    assert_eq!(workspace.find("release", None).unwrap().body().unwrap(), "Shop release.");
+    assert!(workspace.find("letter", None).is_some());
+
+    // With no project: the Personal files, under the same labels as a project's
+    let loads = files.for_chat(None);
+    let workspace = Workspace::scan_with(&personal, homes, &[], &loads);
+    assert_eq!(texts(&workspace), ["global text", "personal text"]);
+    assert_eq!(workspace.instructions[1].label, ".agents/AGENTS.md");
+    assert!(workspace.find("mine", Some(Kind::Rule)).is_some());
+    assert_eq!(workspace.find("release", None).unwrap().body().unwrap(), "Personal release.");
+
+    // Changed in the settings: the project's skills off brings the Personal one of that name back
+    let patch = serde_json::json!({
+        "global": { "instructions": "off" }, "personal": { "instructions": "always" }, "project": { "skills": "off" },
+        "skills": { "letter": "named" }, "projects": { "blog": { "skills": { "release": "off" } } }
+    });
+    let files = files.merged_with(&patch).unwrap();
+    let workspace = Workspace::scan_with(&shop, homes, &[], &files.for_chat(Some("shop")));
+    assert_eq!(texts(&workspace), ["personal text", "shop text"]);
+    assert_eq!(workspace.find("release", None).unwrap().body().unwrap(), "Personal release.");
+    // A skill kept for its name: not listed, found when the message names it
+    assert!(!workspace.prompt(8_192).text.contains("letter"));
+    assert_eq!(workspace.matched_skills("write to my landlord", None), Vec::<String>::new());
+    assert_eq!(workspace.matched_skills("use the letter skill", None), ["letter"]);
+    let blog = Workspace::scan_with(&shop, homes, &[], &files.for_chat(Some("blog")));
+    assert!(blog.find("release", None).is_none());
+    let _ = std::fs::remove_dir_all(base);
+}
+
+#[test]
+fn a_share_of_the_room_is_kept_for_the_global_file() {
+    let base = base("global-room");
+    let (home, repo) = (base.join("home"), base.join("repo"));
+    std::fs::create_dir_all(repo.join(".git")).unwrap();
+    write(&home.join("CLUAIZ.md"), &format!("GLOBAL {}", "g ".repeat(300)));
+    write(&repo.join(".agents/AGENTS.md"), &"project ".repeat(1_000));
+    let homes = Homes { cluaiz: Some(&home), personal: None, project: None };
+    let workspace = Workspace::scan(&repo, homes, &[]);
+    let prompt = workspace.prompt(2_000);
+    let placed = |name: &str| prompt.parts.iter().find(|part| part.name == name).unwrap().placement;
+    assert_eq!((placed("~/.cluaiz/CLUAIZ.md"), placed(".agents/AGENTS.md")), (Placement::Whole, Placement::Cut));
+    assert!(prompt.text.find("GLOBAL").unwrap() < prompt.text.find("project project").unwrap());
+    assert!(prompt.text.len() <= 2_000);
+    // No share kept: the project's file takes the room first
+    let workspace = Workspace { global_room_pct: 0, ..Workspace::scan(&repo, homes, &[]) };
+    assert!(!workspace.prompt(2_000).text.contains("GLOBAL"));
+    let _ = std::fs::remove_dir_all(base);
 }

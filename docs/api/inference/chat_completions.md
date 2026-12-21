@@ -673,20 +673,22 @@ Pinned durable notes go into the system prompt of new chats; other notes that fi
 ## The project's agent files
 
 A chat gets the agent files of the Engine's workspace (`workspace.set`), the same files the
-terminal agent reads (see [the agent's project files](../../cmd/agent.md)): `~/.cluaiz/AGENTS.md`,
+terminal agent reads (see [the agent's project files](../../cmd/agent.md)): `~/.cluaiz/CLUAIZ.md`,
 the project's `AGENTS.md` files (`.agents/AGENTS.md`, `AGENTS.md`, `CLAUDE.md` or `GEMINI.md`, from
-the repository root down), and the rules, workflows, skills and memory facts of its `.agents/`
-folders and of `~/.agents/`.
+the repository root down), and the rules, skills and memory facts of its `.agents/`
+folders. The Personal folder, `~/.cluaiz/workspace/.agents/`, gives its skills to every chat and its
+`AGENTS.md` and rules to chats with no project. What is used, and when, is set in
+[`agent_files.json`](../../reference/engine-configuration.md#agent_filesjson).
 
 - **System prompt.** They go after the client's own system text, within a share of the context
   (the context size in tokens, as characters, at most 48,000): at 8K only AGENTS.md, always-on
   rules and the index fit. Nothing is cut in the middle; an item that does not fit is left to the
   index. The same files give the same text, so the system prompt (and the KV cache) stays the same
   while they do; a changed file is in the next request's prompt.
-- **`read_item`.** When the index lists rules, workflows or skills, the model gets `read_item`
+- **`read_item`.** When the index lists rules or skills, the model gets `read_item`
   (`{"name": "delivery"}`), answered by the Engine without an approval prompt. The memory functions
   (`remember`, `recall`) come along with it, as with any tool in the prompt.
-- **Items named in the message** (a rule, workflow, skill or fact whose name is in the user's
+- **Items named in the message** (a rule, skill or fact whose name is in the user's
   message) go whole in a `<context>` block in front of it: at most 3, within half the share, once
   per chat (kept in the chat's ledger; a compaction clears it).
 - **Glob rules with a file.** When an installed tool (an MCP server, a plugin) reads or changes a
@@ -701,9 +703,6 @@ folders and of `~/.agents/`.
   (2026-11-03): after reading `web/app.ts` the answer quoted the `*.ts` rule, a second read in the
   chat did not get it again, `notes.txt` got none, and after a write of `web/new.ts` the model
   wrote the file again with the line the rule asks for.
-- **`/<workflow>`.** A message that is exactly `/<name> [arguments]` for a workflow of the project
-  gets the workflow's steps in front of it (prompt `workflow.run`). Any other `/text` is sent as it
-  is.
 - **Memory.** A note the model proposes with `remember` for the workspace (`scope: workspace`)
   becomes a fact of the project's `.agents/memory/` when the user confirms it
   ([`notes.confirm`](../cep/ai-inference/notes/notes.confirm.md)); with `notes: "auto"` it still

@@ -2,7 +2,7 @@
 //! `name` and `description` in its front matter, the instructions under it), which Codex, Cursor,
 //! Copilot and Antigravity read as well. `cluaiz_agents::workspace` finds them, nearest first:
 //! `.agents/skills/` (or `.agent/skills/`) from the working folder up to the repository root,
-//! `~/.cluaiz/tools/skills/` (a skill written there by hand), `~/.agents/skills/`.
+//! `~/.cluaiz/tools/skills/` (a skill written there by hand), `~/.cluaiz/workspace/.agents/skills/` (Personal).
 //!
 //! Only each skill's name and description go into the prompt (the workspace index), so a small
 //! context stays free; the model calls `read_item` to read the one that fits the task. This file
@@ -13,10 +13,10 @@ use std::path::Path;
 use cluaiz_agents::workspace::Item;
 
 /// What /skills shows
-pub fn summary(skills: &[Item], dir: &Path, user_home: Option<&Path>) -> String {
+pub fn summary(skills: &[Item], dir: &Path, personal: Option<&Path>) -> String {
     if skills.is_empty() {
         let mut places = vec![format!("  For this project:   {}", cluaiz_api::cep::roots::display(&dir.join(".agents").join("skills")))];
-        if let Some(home) = user_home {
+        if let Some(home) = personal {
             places.push(format!("  For every project:  {}", cluaiz_api::cep::roots::display(&home.join(".agents").join("skills"))));
         }
         return format!(

@@ -108,16 +108,15 @@ Lists every prompt.
 | `agent.call_repeated` | The result of a tool call that repeats an earlier one (same name, same arguments, no new call in between): it is not run again and the earlier result comes back with this note; the next identical call ends the tool steps | `name`, `result` |
 | `workspace.instructions` | Heading of the project's AGENTS.md files in the agent's system prompt | none |
 | `workspace.rules` | Heading of the project's always-on rules | none |
-| `workspace.index` | Heading of the index of rules, workflows and skills read on demand, and of the project's memory facts | none |
+| `workspace.index` | Heading of the index of rules and skills read on demand, and of the project's memory facts | none |
 | `workspace.cut` | Note after an instruction file that did not fit whole | `name` |
-| `workspace.read_item_hint` | In a chat's `<tools_hint>`, when the project's index lists rules, workflows or skills | none |
+| `workspace.read_item_hint` | In a chat's `<tools_hint>`, when the project's index lists rules or skills | none |
 | `workspace.read_item` | Description of the `read_item` tool | none |
 | `workspace.remember` | Description of the `remember` tool, which proposes a fact for the project's memory (`.agents/memory/`) | none |
 | `workspace.remember_refused` | The `remember` tool result in a headless run, where nobody can confirm a fact | none |
 | `workspace.matched` | Heading of the `<context>` block of project items that fit the user's message | none |
 | `workspace.matched_read` | In that block, the line for an item too long to add | `name` |
 | `workspace.glob_rule` | Added to a tool result when a glob rule is for the file read or changed | `name`, `path` |
-| `workflow.run` | What `/<workflow>` sends: run the workflow's steps in order | `name`, `steps`, `arguments` |
 | `chat.notes_pinned` | Heading of the pinned notes in a chat's system prompt | none |
 | `chat.notes_record` | Heading of the notes that travel with the current message | none |
 | `chat.card` | The background request for a message's search card (its JSON keys are fixed by a grammar) | none |

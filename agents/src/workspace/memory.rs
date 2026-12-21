@@ -129,7 +129,7 @@ fn refresh(workspace: &Workspace) -> Result<Workspace, String> {
     let project = super::projects::Projects::shared().get_inner(&id).map_err(|error| error.to_string())?;
     let dir = project.as_ref().map(|found| found.work_dir.as_path()).unwrap_or_else(|| workspace.scan_dir.as_deref().unwrap_or(&workspace.root));
     let home = project.as_ref().filter(|found| found.work_dir != found.folder).map(|found| found.folder.as_path()).or(workspace.project_home.as_deref());
-    let current = Workspace::scan_inner(dir, super::Homes { cluaiz: workspace.cluaiz_home.as_deref(), project: home, ..Default::default() }, &[]);
+    let current = Workspace::scan_inner(dir, super::Homes { cluaiz: workspace.cluaiz_home.as_deref(), project: home, ..Default::default() }, &[], &cluaiz_core::Loads::all());
     if let Some(error) = &current.memory_error { return Err(error.clone()); }
     Ok(current)
 }

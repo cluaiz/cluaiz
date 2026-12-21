@@ -4,7 +4,7 @@ transport: "POST /v1/cep"
 category: "filesystem"
 category_title: "Filesystem & Workspace"
 group: "workspace"
-summary: "Returns the current workspace directory"
+summary: "Returns the current workspace directory; for a caller whose roots hold them, also the Cluaiz home (its CLUAIZ.md is read in every chat) and the default workspace (the agent files used with no project, in its `.agents/`)"
 scope: "read"
 execution: "sync"
 mcp: true
@@ -24,6 +24,8 @@ response: |
     "id": 1,
     "jsonrpc": "2.0",
     "result": {
+      "default": "C:/Users/me/.cluaiz/workspace",
+      "home": "C:/Users/me/.cluaiz",
       "path": "/project"
     }
   }
@@ -50,15 +52,17 @@ Send a Bearer token when API authentication is enabled. Authentication failures 
 
 1. Read current_workspace_dir from AppState
 2. Canonicalize the directory and enforce the caller’s roots
-3. Return the resolved path
+3. Add the Cluaiz home and the default workspace when the caller's roots hold them
+4. Return the paths
 
 ```mermaid
 flowchart TD
     C["Client request"] --> A["Authentication, principal and typed params"]
     A --> P0["Read current_workspace_dir from AppState"]
     P0 --> P1["Canonicalize the directory and enforce the caller’s roots"]
-    P1 --> P2["Return the resolved path"]
-    P2 --> R["JSON-RPC result or explicit error"]
+    P1 --> P2["Add the Cluaiz home and the default workspace when the caller's roots hold them"]
+    P2 --> P3["Return the paths"]
+    P3 --> R["JSON-RPC result or explicit error"]
 ```
 
 ## Parameters, defaults and value effects
@@ -88,7 +92,11 @@ This request uses the documented selection. Read the result semantics below befo
 
 ## Response and field meanings
 
-path is an absolute resolved host folder. The result contains no file listing or inferred project metadata. An invalid/missing current directory can still produce a path-resolution error.
+- `path`: the current workspace, an absolute resolved host folder.
+- `home`: the Cluaiz home. Its `AGENTS.md` is read first in every chat and by the terminal agent.
+- `default`: the default workspace. Its `.agents/` folder holds the agent files and automations used when no project is chosen.
+
+`home` and `default` are left out for a caller whose roots do not hold them. The result contains no file listing or inferred project metadata. An invalid/missing current directory can still produce a path-resolution error.
 
 The following response is an illustrative shape. IDs, byte counts, timings and array contents depend on the actual request and machine; shortened nested objects are not a second schema or a measured result.
 
@@ -97,6 +105,8 @@ The following response is an illustrative shape. IDs, byte counts, timings and a
   "id": 1,
   "jsonrpc": "2.0",
   "result": {
+    "default": "C:/Users/me/.cluaiz/workspace",
+    "home": "C:/Users/me/.cluaiz",
     "path": "/project"
   }
 }

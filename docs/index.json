@@ -680,21 +680,21 @@
  },
  {
   "title": "workspace.get",
-  "description": "Returns the current workspace directory",
+  "description": "Returns the current workspace directory; for a caller whose roots hold them, also the Cluaiz home (its CLUAIZ.md is read in every chat) and the default workspace (the agent files used with no...",
   "kind": "docs",
   "path": "docs/api/cep/filesystem/workspace/workspace.get.md",
   "metadata": true
  },
  {
   "title": "workspace.index",
-  "description": "A project's agent files: AGENTS.md instructions, rules with their trigger, workflows, skills and memory facts, with name and description",
+  "description": "A project's agent files: AGENTS.md instructions, rules with their trigger, skills and memory facts, with name and description",
   "kind": "docs",
   "path": "docs/api/cep/filesystem/workspace/workspace.index.md",
   "metadata": true
  },
  {
   "title": "workspace.item",
-  "description": "The text of one rule, workflow, skill, memory fact or instruction file of a project, without its front matter",
+  "description": "The text of one rule, skill, memory fact or instruction file of a project, without its front matter",
   "kind": "docs",
   "path": "docs/api/cep/filesystem/workspace/workspace.item.md",
   "metadata": true
@@ -834,14 +834,14 @@
  },
  {
   "title": "activity.day",
-  "description": "The actions of one day, oldest first: model calls, tool steps, files, git commands, agent runs, sessions",
+  "description": "The actions of one day, oldest first: model calls, tool steps, files, git commands, agent runs, automation runs, sessions",
   "kind": "docs",
   "path": "docs/api/cep/system/activity/activity.day.md",
   "metadata": true
  },
  {
   "title": "activity.month",
-  "description": "Totals of one month: actions by kind, tokens and time per model, agent, tool, organisation, user and project, lines of code, commits and pushes",
+  "description": "Totals of one month: actions by kind, tokens and time per model, agent, automation, tool, organisation, user and project, lines of code, commits and pushes",
   "kind": "docs",
   "path": "docs/api/cep/system/activity/activity.month.md",
   "metadata": true
@@ -1415,7 +1415,7 @@
  },
  {
   "title": "automations.list",
-  "description": "The automations of the project and the user, with their state and last run",
+  "description": "The automations of a project, with their state and last run",
   "kind": "docs",
   "path": "docs/automation/methods/automations.list.md",
   "metadata": true
@@ -2027,6 +2027,13 @@
   "description": "Cluaiz Automation, a layer outside the Engine: runs automations of steps that use the Engine's tools, methods and models.",
   "kind": "readme",
   "path": "automation/README.md",
+  "metadata": true
+ },
+ {
+  "title": "automation/core/src/run",
+  "description": "How the runner repeats a failed HTTP step: which answers it retries, Retry-After, and why a step that may have written is not sent again.",
+  "kind": "readme",
+  "path": "automation/core/src/run/README.md",
   "metadata": true
  },
  {

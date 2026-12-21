@@ -1,3 +1,6 @@
+<!-- name: automation/core/src/run
+description: How the runner repeats a failed HTTP step: which answers it retries, Retry-After, and why a step that may have written is not sent again. -->
+
 # HTTP retries in a flow
 
 The runner handles timeouts and waiting. The HTTP plugin returns the response

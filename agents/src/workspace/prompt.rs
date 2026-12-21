@@ -2,15 +2,15 @@
 //!
 //! Three parts, each led by a managed prompt (`cluaiz_core::prompts`):
 //!
-//! 1. **Instructions** (`workspace.instructions`): the AGENTS.md files, farthest first; the nearest
-//!    files take the budget first. A file that does not fit whole is cut, and says how to read the
+//! 1. **Instructions** (`workspace.instructions`): the AGENTS.md files, farthest first. A share
+//!    of the room is kept for the global file (`global.room_pct`); then the nearest files come first. A file that does not fit whole is cut, and says how to read the
 //!    rest.
 //! 2. **Rules** (`workspace.rules`): every `always_on` rule, whole. A rule is never cut: one that
 //!    does not fit goes to the index instead.
-//! 3. **Index** (`workspace.index`): one line per `model_decision` and `glob` rule, workflow,
+//! 3. **Index** (`workspace.index`): one line per `model_decision` and `glob` rule,
 //!    skill and live memory fact (and per always-on rule that did not fit): its name and
 //!    description (a fact's description is the fact). The model reads
-//!    one with `read_item`. `manual` rules are left out (the user names them).
+//!    one with `read_item`. `manual` rules and skills are left out (the user names them).
 //!
 //! The index is placed first in the budget, because without it the model cannot find anything.
 
@@ -49,7 +49,7 @@ pub enum Placement {
 
 #[derive(Clone, Debug, serde::Serialize)]
 pub struct Part {
-    /// "instructions", "rule", "workflow" or "skill"
+    /// "instructions", "rule" or "skill"
     pub kind: String,
     pub name: String,
     pub placement: Placement,
@@ -121,14 +121,20 @@ impl Workspace {
         let available = budget_left.saturating_sub(used + reserve);
         let mut left = available.saturating_sub(heading.len());
         let mut kept: Vec<(usize, String)> = Vec::new();
-        for (i, file) in self.instructions.iter().enumerate().rev() {
+        // The global file comes first, in its share and in what the others leave free
+        let is_global = |file: &super::Instruction| file.label == super::instructions::GLOBAL;
+        let others: usize = self.instructions.iter().filter(|file| !is_global(file)).map(|file| file.text.len() + file.label.len() + 5).sum();
+        let mut order: Vec<(usize, &super::Instruction)> = self.instructions.iter().enumerate().rev().collect();
+        order.sort_by_key(|(_, file)| !is_global(file));
+        for (i, file) in order {
             let total = file.text.chars().count();
             let header = format!("\n\n## {}\n", file.label);
-            if left <= header.len() + 200 {
+            let share = if is_global(file) { left.saturating_sub(others).max(left * usize::from(self.global_room_pct) / 100) } else { left };
+            if share <= header.len() + 200 {
                 parts.push(Part { kind: "instructions".into(), name: file.label.clone(), placement: Placement::Left, chars: 0, total });
                 continue;
             }
-            let room = left - header.len();
+            let room = share - header.len();
             let (text, placement) = if file.text.len() <= room {
                 (file.text.clone(), Placement::Whole)
             } else {
@@ -180,8 +186,8 @@ impl Workspace {
                 part.chars = 0;
             }
         }
-        for rule in self.rules.iter().filter(|rule| rule.trigger == Some(Trigger::Manual)) {
-            parts.push(Part { kind: "rule".into(), name: rule.name.clone(), placement: Placement::Left, chars: 0, total: 0 });
+        for item in self.rules.iter().chain(&self.skills).filter(|item| item.trigger == Some(Trigger::Manual)) {
+            parts.push(Part { kind: kind_name(item.kind).into(), name: item.name.clone(), placement: Placement::Left, chars: 0, total: 0 });
         }
 
         let mut sections = Vec::new();
@@ -210,7 +216,6 @@ impl Workspace {
             let heading = match item.kind {
                 Kind::Skill => format!("Skill {} (its files are in {})", item.name, item.folder().display()),
                 Kind::Rule => format!("Rule {}", item.name),
-                Kind::Workflow => format!("Workflow {}", item.name),
                 Kind::Memory => format!("Memory {} ({})", item.name, item.path.display()),
             };
             return Ok((format!("{} · {} lines", item.name, body.lines().count()), format!("{heading}:\n\n{body}")));
@@ -238,7 +243,7 @@ impl Workspace {
                     "type": "object",
                     "properties": {
                         "name": { "type": "string", "description": "The name as listed" },
-                        "kind": { "type": "string", "enum": ["rule", "workflow", "skill", "memory"], "description": "When two items have the same name: the kind in brackets after it" }
+                        "kind": { "type": "string", "enum": ["rule", "skill", "memory"], "description": "When two items have the same name: the kind in brackets after it" }
                     },
                     "required": ["name"]
                 }

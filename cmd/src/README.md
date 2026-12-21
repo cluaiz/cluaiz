@@ -64,7 +64,7 @@ cluaiz agent -m qwen3 --dir ../app --yes "..."  # model, folder, no questions
   (or the inline `<tool_call>` form when it cannot), and calls come back as `<tool_call>` blocks
   (`cluaiz_core::tool_calls`). The conversation keeps calls and results in the Engine's form.
 - The system prompt names the folder, the OS and the shell, and adds the AGENTS.md instructions
-  (`agent/instructions.rs`: `~/.cluaiz/AGENTS.md`, then the repository root down to the folder, with
+  (`agent/instructions.rs`: `~/.cluaiz/CLUAIZ.md`, then the repository root down to the folder, with
   CLAUDE.md / GEMINI.md as fallbacks; 8,000 characters in all, nearest first) and `--system-prompt`.
   A request stops after 40 tool steps.
 - Installed skills, plugins and MCP servers (enabled in `~/.cluaiz/config/tools_registry.json`)
@@ -73,13 +73,11 @@ cluaiz agent -m qwen3 --dir ../app --yes "..."  # model, folder, no questions
   prompt, calls resolved with `resolve_function_target` and run by `execute_tool_by_name` in the
   working folder, each asked first like a command. The agent loop itself is still the CLI's own.
 - The project's agent files are found by `cluaiz_agents::workspace` (`agent/instructions.rs` scans
-  them): AGENTS.md files, and the rules, workflows and SKILL.md skills of `.agents/` folders and
-  `~/.agents/`. `Workspace::prompt` puts them into the system prompt within a share of the
-  context (`budget_for`): the index (name and description of on-demand rules, workflows, skills),
+  them): AGENTS.md files, and the rules and SKILL.md skills of `.agents/` folders and the
+  Personal folder `~/.cluaiz/workspace/.agents/`. `Workspace::prompt` puts them into the system prompt within a share of the
+  context (`budget_for`): the index (name and description of on-demand rules and skills),
   the AGENTS.md files, the always-on rules whole or in the index. The model reads any item with
-  `read_item` (`use_skill` is still accepted). `/memory` shows what went where. Each workflow
-  (`.agents/workflows/<name>.md`) is a `/<name>` command (`agent/commands.rs`; a built-in name
-  wins), sent to the model with the managed prompt `workflow.run`. The `remember` tool proposes a
+  `read_item` (`use_skill` is still accepted). `/memory` shows what went where. The `remember` tool proposes a
   fact for the project's memory; `Tools::remember` always asks (also in Full Access) and then
   `cluaiz_agents::workspace::memory::save` writes `.agents/memory/<name>.md`, marking the facts it
   replaces. `Agent::with_context` puts the items that fit a message (`workspace::matching`) in a

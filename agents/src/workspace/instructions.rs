@@ -1,20 +1,22 @@
-//! The instruction files, always read: `<CLUAIZ_HOME>/AGENTS.md`, then per folder from the
-//! repository root down to the working folder `.agents/AGENTS.md` (or `.agent/AGENTS.md`) and the
+//! The instruction files, always read: `<CLUAIZ_HOME>/CLUAIZ.md`, the Personal folder's
+//! `.agents/AGENTS.md` where the settings ask for it, then per folder from the repository root down to the working folder `.agents/AGENTS.md` (or `.agent/AGENTS.md`) and the
 //! folder's own `AGENTS.md` (or `CLAUDE.md` / `GEMINI.md`). They share one size budget; the
 //! nearest files take it first.
 
 use std::path::{Path, PathBuf};
 
-use super::{agent_folders, same_file, split_front_matter, AGENT_FOLDERS};
+use super::{agent_folders, same_file, split_front_matter, Homes, AGENT_FOLDERS};
 
 /// A folder's own instruction file, in this order (the first one found counts)
 const NAMES: [&str; 3] = ["AGENTS.md", "CLAUDE.md", "GEMINI.md"];
+/// The global file's label, in every chat
+pub const GLOBAL: &str = "~/.cluaiz/CLUAIZ.md";
 /// Most characters of all instructions together
 pub const BUDGET: usize = 8_000;
 
 #[derive(Clone, Debug, serde::Serialize)]
 pub struct Instruction {
-    /// As shown to the model and the user: "~/.cluaiz/AGENTS.md", ".agents/AGENTS.md", "web/AGENTS.md"
+    /// As shown to the model and the user: "~/.cluaiz/CLUAIZ.md", ".agents/AGENTS.md", "web/AGENTS.md"
     pub label: String,
     pub path: PathBuf,
     /// The part that fits the budget (front matter left out)
@@ -30,18 +32,21 @@ impl Instruction {
 }
 
 /// The instruction files for work in `dir`, farthest first
-pub fn load(dir: &Path, cluaiz_home: Option<&Path>, budget: usize, problems: &mut Vec<String>) -> Vec<Instruction> {
+pub fn load(dir: &Path, homes: Homes, loads: &cluaiz_core::Loads, budget: usize, problems: &mut Vec<String>) -> Vec<Instruction> {
     let mut found: Vec<(String, PathBuf)> = Vec::new();
     let mut add = |label: String, path: PathBuf| {
         if path.is_file() && !found.iter().any(|(_, seen)| same_file(seen, &path)) {
             found.push((label, path));
         }
     };
-    if let Some(home) = cluaiz_home {
-        add("~/.cluaiz/AGENTS.md".into(), home.join("AGENTS.md"));
+    if let Some(home) = homes.cluaiz.filter(|_| loads.global) {
+        add(GLOBAL.into(), home.join("CLUAIZ.md"));
     }
-    let (root, folders) = agent_folders(dir, cluaiz_home);
-    for folder in folders {
+    if let Some(personal) = homes.personal.filter(|personal| loads.personal.instructions && !same_file(personal, dir)) {
+        add("~/.cluaiz/workspace/.agents/AGENTS.md".into(), personal.join(".agents").join("AGENTS.md"));
+    }
+    let (root, folders) = agent_folders(dir, homes.cluaiz);
+    for folder in folders.into_iter().filter(|_| loads.project.instructions) {
         let relative = folder.strip_prefix(root).unwrap_or(folder);
         let label = |name: &str| relative.join(name).display().to_string().replace('\\', "/");
         // The agent folder's AGENTS.md: the published name, else the older one
