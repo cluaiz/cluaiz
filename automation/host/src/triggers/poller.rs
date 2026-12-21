@@ -17,7 +17,7 @@ pub async fn run(at: Place, spec: Spec, automation: Value, permissions: Value) {
     let owner = Owner { paths: &paths, project: &at.project, automation: &automation };
     let every = spec.text("every").and_then(|e| parse_duration(e).ok()).unwrap_or(cluaiz_automation::trigger::MIN_INTERVAL_MS).max(cluaiz_automation::trigger::MIN_INTERVAL_MS);
     let zone = Zone::parse(automation.get("timezone").and_then(Value::as_str)).unwrap_or(Zone::Local);
-    let run = RunInfo { project_id: Some(at.project.clone()), automation: at.name.clone(), project: at.project.clone(), run_id: format!("poll_{}", at.id), permissions, folder: None };
+    let run = RunInfo { project_id: Some(at.project.clone()), automation: at.name.clone(), project: at.project.clone(), run_id: format!("poll_{}", at.id), permissions, folder: None, files: None };
     loop {
         let started = Utc::now();
         let door = EngineDoor { state: at.service.state.clone(), catalog: at.service.snapshot().await };

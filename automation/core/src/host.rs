@@ -17,6 +17,8 @@ pub struct RunInfo {
     pub permissions: Value,
     /// The folder of the automation's file, when known
     pub folder: Option<std::path::PathBuf>,
+    /// The run's own files: what a file reference names, which its steps may read without a granted folder
+    pub files: Option<std::path::PathBuf>,
 }
 
 /// What Automation knows about something a step can run

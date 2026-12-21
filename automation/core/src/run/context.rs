@@ -7,7 +7,7 @@ use crate::expr::{Env, Evaluator, Source};
 use crate::refs::{self, Piece, Segment};
 use chrono::Utc;
 use serde_json::{Map, Value};
-use std::path::PathBuf;
+use std::path::{Component, Path, PathBuf};
 
 #[derive(Clone)]
 pub struct Context {
@@ -65,9 +65,13 @@ impl Context {
         self.locals.truncate(keep);
     }
 
-    /// The file a file reference names
+    /// The file a file reference names. A reference can also come from outside (a webhook's body), so only a file in
+    /// a run's `files` folder is one: an absolute path or `..` names nothing.
     pub fn file_path(&self, reference: &Value) -> Option<PathBuf> {
-        reference.get("$file").and_then(Value::as_str).map(|relative| self.files_root.join(relative))
+        let relative = Path::new(reference.get("$file").and_then(Value::as_str)?);
+        let inside = relative.components().all(|part| matches!(part, Component::Normal(_)));
+        let of_a_run = relative.parent().and_then(Path::file_name).is_some_and(|folder| folder == "files");
+        (inside && of_a_run).then(|| self.files_root.join(relative))
     }
 
     /// Reads a JSON file reference, to go on into it with a path

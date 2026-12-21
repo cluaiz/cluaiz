@@ -340,7 +340,7 @@ impl Runner {
             // Steps that finished before the restart are counted once, whether or not run.json saw them
             record.steps_done = done.len() as u64;
         }
-        let info = RunInfo { project_id: record.project_id.clone(), automation: record.automation.clone(), project: record.project.clone(), run_id: record.run_id.clone(), permissions: request.permissions.clone(), folder: request.folder.clone() };
+        let info = RunInfo { project_id: record.project_id.clone(), automation: record.automation.clone(), project: record.project.clone(), run_id: record.run_id.clone(), permissions: request.permissions.clone(), folder: request.folder.clone(), files: Some(dir.files()) };
         let ctx = Context::new(Value::Null, request.trigger.clone(), run_value, zone, previous.as_ref().cloned().unwrap_or_default(), self.paths.root());
         let shared = Shared {
             dir,

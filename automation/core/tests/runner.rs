@@ -275,6 +275,20 @@ async fn a_mocked_set_keeps_its_values() {
 }
 
 #[tokio::test]
+async fn a_file_reference_from_outside_opens_nothing() {
+    let b = bench(TestHost::default());
+    let outside = std::env::temp_dir().join(format!("cluaiz-outside-{}.json", std::process::id()));
+    std::fs::write(&outside, r#"{"key":"secret"}"#).unwrap();
+    for named in [outside.to_string_lossy().to_string(), "../x/files/a.json".into(), "run_1/run.json".into()] {
+        let mut r = request(automation(json!([{ "id": "peek", "set": { "got": "${{ trigger.body.file.key }}" } }])), json!({}));
+        r.trigger = json!({ "kind": "webhook", "body": { "file": { "$file": named } } });
+        let done = run_with(&b, r).await;
+        assert_eq!(steps_of(&b, &done)[0].output, json!({ "got": null }), "{named}");
+    }
+    std::fs::remove_file(&outside).unwrap();
+}
+
+#[tokio::test]
 async fn dry_runs_and_mocks_do_not_change_anything() {
     let b = bench(TestHost::default());
     let mut r = request(automation(json!([{ "id": "read", "call": "fs.read", "with": { "path": "a" } }, { "id": "send", "tool": "mcp:mail/send" }, { "id": "note", "call": "notes.create", "with": { "text": "x" } }])), json!({}));

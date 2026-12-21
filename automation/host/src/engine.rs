@@ -51,6 +51,8 @@ pub fn principal(run: &RunInfo, workspace: &Path) -> Principal {
         })
         .collect();
     let mut roots: Vec<PathBuf> = list("folders").iter().filter_map(|f| cluaiz_api::cep::roots::resolve(&expand_home(f).to_string_lossy(), workspace, false).ok()).collect();
+    // Made by the Engine, so its full form is asked for as a granted folder's is
+    roots.extend(run.files.iter().filter_map(|f| cluaiz_api::cep::roots::resolve(&f.to_string_lossy(), workspace, false).ok()));
     for tool in list("tools") {
         let dir = if tool == "*" {
             Some(cluaiz_core::EnvironmentManager::current().tools_dir())
