@@ -35,12 +35,17 @@ struct Offered {
     report: Report,
 }
 
-/// Enabled automations of the current project with an enabled `tool` trigger, valid, with their
-/// permissions confirmed. The catalog snapshot (every method and
+/// Enabled automations with an enabled `tool` trigger, valid, with their permissions confirmed. A
+/// chat in a project is offered that project's automations; MCP clients and chats outside a project,
+/// the current folder's. The catalog snapshot (every method and
 /// tool) is read only when some automation has such a trigger: a chat request asks for this list each
 /// time, and on a 1 vCPU server the snapshot cost about 60 ms of every request (measured 2026-11-20).
 async fn offered(service: &Service) -> Result<Option<(Vec<Offered>, Snapshot)>, CepError> {
-    let store = service.store().await.map_err(|error| CepError::unavailable("automation_storage", error.to_string()))?;
+    let store = match cluaiz_agents::ToolsEngine::current_project() {
+        Some(project) => service.store_at(&project.id),
+        None => service.store().await,
+    };
+    let store = store.map_err(|error| CepError::unavailable("automation_storage", error.to_string()))?;
     let mut candidates = Vec::new();
     for file in store.list().map_err(|error| CepError::unavailable("automation_storage", error.to_string()))? {
         let Ok(automation) = file.automation.clone() else { continue };

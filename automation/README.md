@@ -220,8 +220,12 @@ Not built yet (read and checked, and a run says so): automation templates as a r
 registry suggestions in `automations.draft`'s `missing`, `step.output_delta` streaming, multipart and
 binary webhook bodies, and WebAssembly components (WIT). Triggers listen for the automations of every project
 an automation was saved in (the `project` of each automation's settings, `runs::projects`) and of
-the current workspace; the methods and chat tools work on the current project. When no project is
-chosen, the default workspace (`<Cluaiz home>/workspace`) holds the automations (`Service::store`).
+the current workspace. The methods work on the project named by `project` (a project id from
+`projects.list`, `methods::common::store`), else on the current project. A chat in a project is offered
+that project's `tool` automations (`tools.rs` `offered`, from `ToolsEngine::current_project`); MCP clients
+and chats outside a project are offered the current folder's. When no project is chosen, the default workspace (`<Cluaiz home>/workspace`) holds
+the automations (`Service::store`). A linked project's files are in its workspace folder
+(`ProjectFolder::agents`, `Store::agents`), never in the user's folder.
 
 ## Tested
 
@@ -244,6 +248,12 @@ Automation tools with the lazy snapshot, live on an isolated server (2026-11-21,
 automation saved, the chat preflight's "skills + tools" part went from 15-17 ms to 1-2 ms over 8 requests; a saved
 automation with a `tool` trigger was still listed by MCP `tools/list` as `automation.weekly-report` and offered in a
 chat ("Please write the weekly report"), which called it.
+
+Chat tool offer per project, live on an isolated server (2026-12-18, Windows 11, debug build, Qwen3 1.7B
+IQ4_XS): an automation with a `tool` trigger saved in a linked project was offered to a chat in that project
+and not to a chat outside it; one saved with no project was offered only outside; the project chat's call
+started a run of that project. 6/6 checks; script `.agent/tool-offer-1218/offer.py` (git-ignored), run with
+`CLUAIZ_HOME=<test home> CLUAIZ_PORT=8011 cluaiz serve -v > server.log` in the same folder.
 
 Document text in a step (`call: ingest`), live on an isolated server (2026-12-21, Windows 11, debug build, port
 8011): a file inside the granted folder read, one outside it refused, `~` paths, a host in and out of

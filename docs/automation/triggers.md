@@ -296,9 +296,9 @@ required); its title and description are the trigger's, else the automation's.
 
 | Where | Name | When it is offered | Who is asked when `confirm` says so |
 | --- | --- | --- | --- |
-| MCP clients (`POST /mcp`, `cluaiz mcp-server`) | `automation.<name>` | Always, next to the Engine's methods | The owner, with an approval (`approvals.list`), open five minutes; no answer is a no |
-| Chats (the App, `/v1/chat/completions`) | `flow_<name>` (function names cannot hold a `.`) | When the message fits the automation's name, title or description, as installed tools are matched (at most five per message); once offered, it stays offered for the rest of the chat, so the tool list in the prompt does not change and the KV cache is reused | The owner, on the chat's approval card |
-| The coding agent (`cluaiz agent`) | `flow_<name>` | While a server answers (automations run there); with no server, none | The person at the terminal, as for other calls (`--allowed-tools "automation:<name>"` allows it). A run with nobody to ask is not offered such an automation |
+| MCP clients (`POST /mcp`, `cluaiz mcp-server`) | `automation.<name>` | Always, next to the Engine's methods; the automations of the current folder | The owner, with an approval (`approvals.list`), open five minutes; no answer is a no |
+| Chats (the App, `/v1/chat/completions`) | `automation_<name>` (function names cannot hold a `.`) | When the message fits the automation's name, title or description, as installed tools are matched (at most five per message); once offered, it stays offered for the rest of the chat, so the tool list in the prompt does not change and the KV cache is reused. A chat in a project (`project_id`, or the project the chat was last used in) is offered that project's automations; a chat outside a project, the current folder's | The owner, on the chat's approval card |
+| The coding agent (`cluaiz agent`) | `automation_<name>` | While a server answers (automations run there); with no server, none | The person at the terminal, as for other calls (`--allowed-tools "automation:<name>"` allows it). A run with nobody to ask is not offered such an automation |
 
 A call from an MCP client or a chat checks the arguments against `inputs` and starts a run
 through the trigger's `filter` and `dedupe`; the run's inputs are the arguments, unless the
