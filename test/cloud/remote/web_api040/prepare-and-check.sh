@@ -6,7 +6,11 @@ test "$(uname -s)" = Linux
 test -n "${QA040_MODEL_DIR:-}" && test -n "${QA040_MODEL:-}" || { echo "Existing model folder and exact id required"; exit 2; }
 engine=$(realpath "${1:?Engine checkout}")
 tools=$(realpath "${2:?Tools checkout}")
+export QA040_MODEL_DIR QA040_BROWSER_BIN
+QA040_MODEL_DIR=$(realpath "$QA040_MODEL_DIR")
+QA040_BROWSER_BIN=$(realpath "${QA040_BROWSER_BIN:?Existing manifest-pinned browser binary required}")
 out=$(realpath -m "${3:?fresh results directory}")
+preflight=$(node "$engine/test/cloud/remote/web_api040/batch-preflight.cjs" "$engine" "$tools" "$out")
 node "$engine/test/cloud/remote/web_api040/refund.cjs" "${QA040_REFUND_FIXTURE:-}"
 if test -n "${QA040_DB_FIXTURE_ONLY:-}"; then
   test "$QA040_DB_FIXTURE_ONLY" = fixture040 || { echo 'Unknown database fixture opt-in'; exit 2; }
@@ -14,6 +18,8 @@ if test -n "${QA040_DB_FIXTURE_ONLY:-}"; then
 fi
 test ! -e "$out" || { echo 'Refusing to reuse results'; exit 2; }
 mkdir -p "$out"
+printf '%s\n' "$preflight" >"$out/preflight.json"
+sha256sum "$QA040_BROWSER_BIN" | cut -d' ' -f1 >"$out/browser-sha256.txt"
 export CLUAIZ_HOME
 CLUAIZ_HOME=$(mktemp -d "${TMPDIR:-/tmp}/cluaiz-web040.XXXXXXXX")
 export CLUAIZ_PORT=8011 CARGO_BUILD_JOBS=3 CARGO_INCREMENTAL=0 CARGO_PROFILE_TEST_DEBUG=0
@@ -64,6 +70,10 @@ if test "${QA040_DB_FIXTURE_ONLY:-}" = fixture040; then
 fi
 cd "$engine"
 log engine-build cargo build -p cmd
+engine_sha=$(sha256sum "$engine/target/debug/cluaiz" | cut -d' ' -f1)
+printf 'engine built=%s selected_server=%s\n' "$engine_sha" "$engine_sha" >>"$out/artifacts.txt"
+node "$engine/test/cloud/remote/web_api040/sources.cjs" "$engine" "$tools" "$out/source-hashes-after.json"
+cmp "$out/source-hashes.json" "$out/source-hashes-after.json" || { echo 'Source inputs changed during build; refusing mixed-artifact evidence'; exit 2; }
 log plugin-host cargo test --locked -p cluaiz-agents --lib plugins::
 log mcp-host cargo test --locked -p cluaiz-agents --lib mcp::
 log automation-core cargo test --locked -p cluaiz-automation
@@ -80,6 +90,13 @@ while IFS= read -r -d '' weight; do ln "$weight" "$model_dest/"; found_weight=tr
 $found_weight || { echo 'Test model weights missing'; exit 2; }
 for metadata in config.json model_manifest.json; do cp "$model_source/$metadata" "$model_dest/$metadata"; done
 log installed-router node "$engine/test/cloud/remote/web_api040/server.cjs" "$engine/target/debug/cluaiz"
+test "$(sha256sum "$engine/target/debug/cluaiz" | cut -d' ' -f1)" = "$engine_sha"
+printf 'engine tested=%s\n' "$engine_sha" >>"$out/artifacts.txt"
+if test "${QA040_DB_FIXTURE_ONLY:-}" = fixture040; then
+  log database-read-caps node "$engine/test/cloud/remote/web_api040/databases.cjs" "$tools" "$out/databases"
+fi
+log browser-matrix node "$engine/test/cloud/remote/web_api040/browser.cjs" "$QA040_BROWSER_BIN" "$tools/mcp/browser/package.json" "$out/browser"
+printf '{"batch":"passed","database_fixture":"%s","platform_acceptance":"pending"}\n' "${QA040_DB_FIXTURE_ONLY:-not_requested}" >"$out/batch.json"
 printf 'Current plugins installed in isolated home. Integration must use this same home.\n' >"$out/prepared.txt"
 # No success claim for model/browser/database acceptance: each has its own assertions.
 # The temporary home is retained for debugging; never collect its token or settings.

@@ -56,10 +56,13 @@ const settle = () => new Promise(resolve => setTimeout(resolve, 700));
   ];
   const results = [];
   for (const [name, target, options] of matrix) {
+    const baselineStart = hits.length;
     await call('open', { url: 'http://localhost:8011/' }); await settle();
     const start = hits.length;
     const pattern = target === '/third-party' ? 'http://127.0.0.1:8011/*' : `**${target}`;
     assert(hits.some(hit => hit.path === target), `baseline did not request ${name}`);
+    const baseline = require('./browser-counts.cjs')(hits,baselineStart,start,target);
+    assert(baseline > 0, `fresh baseline did not request ${name}`);
     await call('network_route', { url: pattern, abort: true, ...options });
     try {
       await call('open', { url: 'http://localhost:8011/' }); await settle();
@@ -67,6 +70,7 @@ const settle = () => new Promise(resolve => setTimeout(resolve, 700));
       assert.equal(actual, 0, `${name} downloaded despite blocking`);
       if (name === 'script') assert(!(await call('get_html', { selector: '#product' })).includes('Price 42'));
       results.push({ name, baseline_requested: true, blocked_requests: actual });
+      results.at(-1).baseline_requests = baseline;
     } finally { await call('network_unroute', { url: pattern }); }
   }
   fs.writeFileSync(path.join(output, 'matrix.json'), JSON.stringify({ results, hits }, null, 2));
