@@ -1,0 +1,10 @@
+
+running 5 tests
+test tests::hosts ... ok
+test tests::missing_lists_only_what_is_not_granted ... ok
+test tests::covers_and_merge ... ok
+test tests::patterns ... ok
+test tests::project_grants_and_destination_opt_in_are_exact_and_retained ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

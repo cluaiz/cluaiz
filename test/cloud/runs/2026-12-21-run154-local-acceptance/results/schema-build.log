@@ -1,0 +1,43 @@
+warning: constant `VERSIONS` is never used
+ --> Cluaiz-Technologies/cluaiz/test/cloud/runs/2026-12-21-run154-local-acceptance/scripts\..\..\..\..\..\automation\core\src\format\tables.rs:5:11
+  |
+5 | pub const VERSIONS: [&str; 1] = [VERSION];
+  |           ^^^^^^^^
+  |
+  = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: constant `ERROR_KINDS_TEXT` is never used
+  --> Cluaiz-Technologies/cluaiz/test/cloud/runs/2026-12-21-run154-local-acceptance/scripts\..\..\..\..\..\automation\core\src\format\tables.rs:50:11
+   |
+50 | pub const ERROR_KINDS_TEXT: &str = "network, rate_limit, timeout, provider, model, tool, invalid_input, invalid_output, expression, ...
+   |           ^^^^^^^^^^^^^^^^
+
+warning: field `runs` is never read
+   --> Cluaiz-Technologies/cluaiz/test/cloud/runs/2026-12-21-run154-local-acceptance/scripts\..\..\..\..\..\automation\core\src\format\tables.rs:135:9
+    |
+129 | pub struct KindDef {
+    |            ------- field in this struct
+...
+135 |     pub runs: bool,
+    |         ^^^^
+
+warning: function `kind` is never used
+   --> Cluaiz-Technologies/cluaiz/test/cloud/runs/2026-12-21-run154-local-acceptance/scripts\..\..\..\..\..\automation\core\src\format\tables.rs:273:8
+    |
+273 | pub fn kind(key: &str) -> Option<&'static KindDef> {
+    |        ^^^^
+
+warning: function `kind_field` is never used
+   --> Cluaiz-Technologies/cluaiz/test/cloud/runs/2026-12-21-run154-local-acceptance/scripts\..\..\..\..\..\automation\core\src\format\tables.rs:278:8
+    |
+278 | pub fn kind_field(kind: &KindDef, name: &str) -> Option<&'static Field> {
+    |        ^^^^^^^^^^
+
+warning: function `trigger` is never used
+   --> Cluaiz-Technologies/cluaiz/test/cloud/runs/2026-12-21-run154-local-acceptance/scripts\..\..\..\..\..\automation\core\src\format\tables.rs:368:8
+    |
+368 | pub fn trigger(key: &str) -> Option<&'static TriggerDef> {
+    |        ^^^^^^^
+
+warning: 6 warnings emitted
+

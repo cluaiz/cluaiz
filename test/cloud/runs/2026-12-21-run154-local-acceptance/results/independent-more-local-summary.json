@@ -1,0 +1,72 @@
+[
+  {
+    "scope": "test/cloud/remote/web_api040/browser.cjs",
+    "exit": 0,
+    "output": "STATUS: PASS (code gate)"
+  },
+  {
+    "scope": "test/cloud/remote/web_api040/checks.test.cjs",
+    "exit": 1,
+    "output": "STATUS: REJECTED (1 violation(s) in code gate)\n  - test/cloud/remote/web_api040/checks.test.cjs: TEST_TAMPER_ALERT removed assertion/test: for (const raw of [root, fakeId, 'run_example', 'task_example', 'chatcmpl-exampl"
+  },
+  {
+    "scope": "test/cloud/remote/web_api040/credential-flow.cjs",
+    "exit": 1,
+    "output": "STATUS: REJECTED (1 violation(s) in code gate)\n  - NO_CODE_DIFF_FOUND under --base HEAD (pass --base HEAD~1 if committed, or --allow-empty)"
+  },
+  {
+    "scope": "test/cloud/remote/web_api040/flows.cjs",
+    "exit": 1,
+    "output": "STATUS: REJECTED (1 violation(s) in code gate)\n  - NO_CODE_DIFF_FOUND under --base HEAD (pass --base HEAD~1 if committed, or --allow-empty)"
+  },
+  {
+    "scope": "test/cloud/remote/web_api040/installed.cjs",
+    "exit": 0,
+    "output": "STATUS: PASS (code gate)"
+  },
+  {
+    "scope": "test/cloud/remote/web_api040/light-tests.ps1",
+    "exit": 0,
+    "output": "STATUS: PASS (code gate)"
+  },
+  {
+    "scope": "test/cloud/remote/web_api040/mcp.cjs",
+    "exit": 0,
+    "output": "STATUS: PASS (code gate)"
+  },
+  {
+    "scope": "test/cloud/remote/web_api040/mcp.test.cjs",
+    "exit": 0,
+    "output": "STATUS: PASS (code gate)"
+  },
+  {
+    "scope": "test/cloud/remote/web_api040/prepare-and-check.sh",
+    "exit": 0,
+    "output": "STATUS: PASS (code gate)"
+  },
+  {
+    "scope": "test/cloud/remote/web_api040/redact.cjs",
+    "exit": 0,
+    "output": "STATUS: PASS (code gate)"
+  },
+  {
+    "scope": "test/cloud/remote/web_api040/refund.cjs",
+    "exit": 0,
+    "output": "STATUS: PASS (code gate)"
+  },
+  {
+    "scope": "test/cloud/remote/web_api040/server.cjs",
+    "exit": 1,
+    "output": "STATUS: REJECTED (1 violation(s) in code gate)\n  - NO_CODE_DIFF_FOUND under --base HEAD (pass --base HEAD~1 if committed, or --allow-empty)"
+  },
+  {
+    "scope": "test/cloud/remote/web_api040/sources.cjs",
+    "exit": 1,
+    "output": "STATUS: REJECTED (1 violation(s) in code gate)\n  - test/cloud/remote/web_api040/sources.cjs: TEST_TAMPER_ALERT removed assertion/test: || /^test\\/cloud\\/remote\\/web_api040\\/[^/]+\\.(?:cjs|sh)$/.test(name)"
+  },
+  {
+    "scope": "automation/core/src/format/json_schema.rs",
+    "exit": 0,
+    "output": "STATUS: PASS (code gate)"
+  }
+]

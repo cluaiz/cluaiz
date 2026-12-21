@@ -1,0 +1,11 @@
+✔ fragmented SSE retains real tool output and rejects incomplete streams (9.2963ms)
+✔ approval, guessed answer, failed fetch and truncated fetch cannot prove a policy read (0.3025ms)
+✔ incomplete streams retain their parsed events for the failure record (1.8827ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 213.2931

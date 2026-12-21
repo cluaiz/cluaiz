@@ -23,6 +23,15 @@ module.exports = async ({ cep, project }) => {
   };
   await save(target.id, { ...base, permissions: { run_from: [project] }, steps: [{ return: 'destination' }] });
   const source = { ...base, permissions: { projects: [target.id] }, steps: [{ id: 'child', run: 'same', project: target.id }, { return: '${{ steps.child.output }}' }] };
+  const schema=(await cep('automations.schema',{})).result.schema;
+  const runSchema=schema.$defs.step.oneOf.find(step=>step.title==='run');
+  assert.equal(runSchema.properties.project.type,'string');
+  for (const field of ['projects','run_from']) assert.equal(schema.properties.permissions.properties[field].type,'array');
+  const nodes=(await cep('automations.nodes',{catalog:true})).result;
+  assert(nodes.steps.find(step=>step.kind==='run').fields.includes('project'));
+  const explanation=(await cep('automations.explain',{automation:source,mode:'plain'})).result;
+  assert(explanation.steps.some(step=>step.text.includes(target.id)));
+  assert(explanation.touches.some(text=>text.includes(target.id)));
   await save(project, source);
   const allowed = await run(project, 'same');
   assert.equal(allowed.status, 'succeeded');

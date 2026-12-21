@@ -1,0 +1,5 @@
+automation/host/src/cross_project.rs: exit0
+automation/host/src/test_cross_project.rs: exit0
+agents/src/plugins/test_upload.rs: exit0
+automation/core/src/ease/explain.rs: exit0
+automation/core/tests/ease.rs: exit0

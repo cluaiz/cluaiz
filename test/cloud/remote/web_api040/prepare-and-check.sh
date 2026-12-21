@@ -7,6 +7,7 @@ test -n "${QA040_MODEL_DIR:-}" && test -n "${QA040_MODEL:-}" || { echo "Existing
 engine=$(realpath "${1:?Engine checkout}")
 tools=$(realpath "${2:?Tools checkout}")
 out=$(realpath -m "${3:?fresh results directory}")
+node "$engine/test/cloud/remote/web_api040/refund.cjs" "${QA040_REFUND_FIXTURE:-}"
 test ! -e "$out" || { echo 'Refusing to reuse results'; exit 2; }
 mkdir -p "$out"
 export CLUAIZ_HOME

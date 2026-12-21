@@ -13,6 +13,7 @@ for (const [label, root] of [['engine', engine], ['tools', tools]]) {
       ? /^(?:agents|automation|api|cmd|engine|cep|context|security|models|runtime)\/.*\.(?:rs|toml)$/.test(name)
         || /^(?:Cargo\.toml|Cargo\.lock)$/.test(name)
         || /^test\/cloud\/remote\/web_api040\/[^/]+\.(?:cjs|sh)$/.test(name)
+        || /^test\/cloud\/remote\/web_api040\/[^/]+\.ps1$/.test(name)
       : /^plugins\/(?:web-search|http-request)\/(?:src\/[^/]+\.rs|Cargo\.(?:toml|lock)|package\.json)$/.test(name)
         || name === 'mcp/browser/package.json';
     if (!safe) continue;

@@ -10,10 +10,12 @@ test('redaction removes machine paths, generated identities and bearer values', 
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   const log = path.join(root, 'output.log');
   const fakeId = ['01234567','89ab','cdef','0123','456789abcdef'].join('-');
-  fs.writeFileSync(log, `${root}/file ${fakeId} run_example task_example chatcmpl-example 192.0.2.1 Authorization: Bearer synthetic-value`);
-  execFileSync(process.execPath, [path.join(__dirname, 'redact.cjs'), log, root]);
+  const windowsPath = 'C:\\fixture-owner\\work';
+  fs.writeFileSync(log, `${JSON.stringify({path:windowsPath})} ${root}/file ${fakeId} run_example task_example chatcmpl-example 192.0.2.1 Authorization: Bearer synthetic-value`);
+  execFileSync(process.execPath, [path.join(__dirname, 'redact.cjs'), log, root, windowsPath]);
   const text = fs.readFileSync(log, 'utf8');
   for (const raw of [root, fakeId, 'run_example', 'task_example', 'chatcmpl-example', '192.0.2.1', 'synthetic-value']) assert(!text.includes(raw));
+  assert(!text.includes('fixture-owner'));
   assert(text.includes('<token>'));
 });
 
@@ -47,4 +49,21 @@ test('browser allowlist names and input fields exist in the pinned upstream sche
   }
   assert(!Object.hasOwn(manifest.expose, 'agent_browser_eval'));
   assert.deepEqual(manifest.expose.agent_browser_get_html, ['selector']);
+});
+
+test('refund fixture approval policy permits only its bounded synthetic reads', () => {
+  const { validate, allowed } = require('./refund.cjs');
+  const generated = validate();
+  assert.equal(new URL(generated.seed).origin, 'https://httpbingo.org');
+  assert.equal(generated.phrase, '30 days');
+  const fixture = validate({seed:'https://fixture.test/',url:'https://fixture.test/refund',phrase:'30 days'});
+  assert(allowed({discover_url:fixture.seed},fixture));
+  assert(allowed({url:fixture.url,max_chars:5000},fixture));
+  for (const args of [{url:'https://other.test/'},{url:fixture.url,method:'POST'},
+    {url:fixture.url,max_chars:5001},{url:fixture.url,max_chars:1.5},{query:'search elsewhere'},null]) {
+    assert.equal(allowed(args,fixture),false);
+  }
+  assert.throws(()=>validate({...fixture,url:'https://other.test/refund'}));
+  assert.throws(()=>validate({...fixture,seed:'http://fixture.test/'}));
+  assert.throws(()=>validate({...fixture,url:'https://owner:secret@fixture.test/refund'}));
 });

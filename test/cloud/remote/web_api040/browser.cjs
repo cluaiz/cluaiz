@@ -4,6 +4,7 @@ const path = require('node:path');
 const http = require('node:http');
 const assert = require('node:assert/strict');
 const Mcp = require('./mcp.cjs');
+const { execFileSync } = require('node:child_process');
 const [binary, manifestPath, output] = process.argv.slice(2);
 assert(binary && manifestPath && output && process.env.CLUAIZ_PORT === '8011');
 assert(process.env.CLUAIZ_HOME && /cluaiz-web040\./.test(process.env.CLUAIZ_HOME));
@@ -72,5 +73,10 @@ const settle = () => new Promise(resolve => setTimeout(resolve, 700));
   console.log('browser matrix passed');
 })().catch(error => { console.error(error.message); process.exitCode = 1; }).finally(async () => {
   try { await call('close'); } catch {}
-  mcp.close(); server.close();
+  await mcp.close();
+  if (server.listening) await new Promise(resolve => server.close(resolve));
+  for (const file of ['calls.jsonl', 'calls.jsonl.stderr', 'matrix.json']) {
+    const log = path.join(output, file);
+    if (fs.existsSync(log)) execFileSync(process.execPath, [path.join(__dirname, 'redact.cjs'), log, path.resolve(output), process.env.CLUAIZ_HOME]);
+  }
 });

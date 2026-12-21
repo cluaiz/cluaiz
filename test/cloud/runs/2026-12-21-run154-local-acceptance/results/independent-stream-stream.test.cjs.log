@@ -1,0 +1,3 @@
+STATUS: PASS (code gate)
+exit=0
+node syntax exit=0

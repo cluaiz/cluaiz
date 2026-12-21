@@ -1,0 +1,13 @@
+✔ redaction removes machine paths, generated identities and bearer values (126.0892ms)
+✔ source manifest includes new source and excludes runtime and key files (653.9127ms)
+✔ browser allowlist names and input fields exist in the pinned upstream schema (11.5107ms)
+✔ MCP fixture follows cursors, restricts inputs, accepts expected errors and closes its child (152.4614ms)
+✔ MCP listing rejects repeated cursors instead of looping (125.4167ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 976.7836

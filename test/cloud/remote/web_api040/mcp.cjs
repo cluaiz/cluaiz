@@ -2,12 +2,13 @@ const { spawn } = require('node:child_process');
 const readline = require('node:readline');
 const fs = require('node:fs');
 class Mcp {
-  constructor(binary, manifest, log) {
+  constructor(binary, manifest, log, args = ['mcp', '--tools', 'all']) {
     this.manifest = manifest;
     this.log = log;
     this.id = 0;
     this.pending = new Map();
-    this.child = spawn(binary, ['mcp', '--tools', 'all'], { stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true });
+    this.child = spawn(binary, args, { stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true });
+    this.closed = new Promise(resolve => this.child.once('close', resolve));
     this.child.stderr.on('data', data => fs.appendFileSync(log + '.stderr', data));
     readline.createInterface({ input: this.child.stdout }).on('line', line => {
       let reply;
@@ -56,6 +57,9 @@ class Mcp {
     if (!expectError && failed) throw new Error(`Browser action failed: ${name}`);
     return JSON.stringify(reply.result);
   }
-  close() { this.child.kill(); }
+  async close() {
+    if (this.child.exitCode === null && this.child.signalCode === null) this.child.kill();
+    await this.closed;
+  }
 }
 module.exports = Mcp;

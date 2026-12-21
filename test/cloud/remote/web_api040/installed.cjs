@@ -32,7 +32,15 @@ async function post(route, payload, label) {
     method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
     body: JSON.stringify(payload), signal: AbortSignal.timeout(600000),
   });
-  const reply = await response.json();
+  let reply;
+  try {
+    reply = payload.stream && response.headers.get("content-type")?.includes("text/event-stream")
+      ? await require("./stream.cjs").read(response.body) : await response.json();
+  } catch (error) {
+    const input = JSON.parse(JSON.stringify(payload).split(sentinel).join("<sentinel>"));
+    save(label + '-stream-failed', {input,http_status:response.status,error:error.message,events:error.stream_events || [],tail:error.stream_tail || ''});
+    throw error;
+  }
   if (payload.method === "projects.create" && reply.result?.id) identities.add(reply.result.id);
   remember(payload); remember(reply);
   const raw = JSON.stringify(reply);
@@ -127,5 +135,6 @@ async function approved(input) {
   assert(content.includes('Internet Assigned Numbers Authority') && content.includes('About us'));
   assert(content.includes('https://www.iana.org/about'));
   assert(!/timeout|denied/i.test(content));
+  await require('./refund.cjs')({cep, post, model, fixture:process.env.QA040_REFUND_FIXTURE});
   console.log('installed current-artifact checks passed');
 })().catch(error => { console.error(error.message); process.exitCode = 1; });

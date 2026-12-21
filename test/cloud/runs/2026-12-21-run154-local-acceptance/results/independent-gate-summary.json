@@ -1,0 +1,17 @@
+[
+  {
+    "scope": "legacy-parent",
+    "exit": 0,
+    "output": "STATUS: PASS (code gate)"
+  },
+  {
+    "scope": "permissions",
+    "exit": 0,
+    "output": "STATUS: PASS (code gate)"
+  },
+  {
+    "scope": "windows-upload",
+    "exit": 0,
+    "output": "STATUS: PASS (code gate)"
+  }
+]

@@ -1,0 +1,12 @@
+[
+  {
+    "scope": "explain",
+    "exit": 0,
+    "output": "STATUS: PASS (code gate)"
+  },
+  {
+    "scope": "flow-contract",
+    "exit": 0,
+    "output": "STATUS: PASS (code gate)"
+  }
+]

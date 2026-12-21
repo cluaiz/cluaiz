@@ -1,0 +1,26 @@
+[
+  {
+    "source": "Cluaiz-Technologies/cluaiz/automation/core/src/permissions.rs",
+    "sha256": "24a88c0da28914b5d583b1584aabeabb547d9202659812d9877d1986cd456ab1"
+  },
+  {
+    "source": "Cluaiz-Technologies/cluaiz-tools/plugins/web-search/src/csv.rs",
+    "sha256": "1a811be250a2ba9325c787aa73203543d71ebbc0e067640732959e54674af50a"
+  },
+  {
+    "cached_library": "libserde_json-56f67e9249cd8984.rlib",
+    "sha256": "8cc5024c8c58270b59a1bfbecf466379dc351f96999cb51024aacb2d522b1495"
+  },
+  {
+    "source": "Cluaiz-Technologies/cluaiz/automation/core/src/format/tables.rs",
+    "sha256": "7e1c881e719842197d3271bcdf54f44438dec3e1ec722fd62cf699a6c10b6013"
+  },
+  {
+    "source": "Cluaiz-Technologies/cluaiz/automation/core/src/format/json_schema.rs",
+    "sha256": "f9e8b872748b5e5e5bb074a1f2e1999f27c2d4d9b9e0b05c4d8a00d0bb427813"
+  },
+  {
+    "source": "Cluaiz-Technologies/cluaiz/test/cloud/runs/2026-12-21-run154-local-acceptance/scripts/schema-wrapper.rs",
+    "sha256": "2daaf2cdb27d27ebde67574d7d1292699793cfca4fa533c0d2265ae50c23fa9c"
+  }
+]

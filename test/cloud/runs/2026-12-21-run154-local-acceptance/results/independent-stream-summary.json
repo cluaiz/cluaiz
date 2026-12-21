@@ -1,0 +1,38 @@
+[
+  {
+    "scope": "stream.cjs",
+    "exit": 0,
+    "syntax_exit": 0,
+    "output": "STATUS: PASS (code gate)"
+  },
+  {
+    "scope": "stream.test.cjs",
+    "exit": 0,
+    "syntax_exit": 0,
+    "output": "STATUS: PASS (code gate)"
+  },
+  {
+    "scope": "refund.cjs",
+    "exit": 0,
+    "syntax_exit": 0,
+    "output": "STATUS: PASS (code gate)"
+  },
+  {
+    "scope": "installed.cjs",
+    "exit": 0,
+    "syntax_exit": 0,
+    "output": "STATUS: PASS (code gate)"
+  },
+  {
+    "scope": "checks.test.cjs",
+    "exit": 0,
+    "syntax_exit": 0,
+    "output": "STATUS: PASS (code gate)"
+  },
+  {
+    "scope": "sources.cjs",
+    "exit": 0,
+    "syntax_exit": 0,
+    "output": "STATUS: PASS (code gate)"
+  }
+]

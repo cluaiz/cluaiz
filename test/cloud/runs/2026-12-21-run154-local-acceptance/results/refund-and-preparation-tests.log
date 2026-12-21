@@ -1,0 +1,12 @@
+✔ redaction removes machine paths, generated identities and bearer values (130.1296ms)
+✔ source manifest includes new source and excludes runtime and key files (797.157ms)
+✔ browser allowlist names and input fields exist in the pinned upstream schema (13.0984ms)
+✔ refund fixture approval policy permits only its bounded synthetic reads (25.3406ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1162.0912

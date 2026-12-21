@@ -1,0 +1,7 @@
+
+running 2 tests
+test json_schema::tests::nested_project_and_bilateral_grants_share_the_format_contract ... ok
+test json_schema::tests::schema_has_every_kind_and_trigger ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
