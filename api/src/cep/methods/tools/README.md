@@ -57,7 +57,7 @@ Run cargo test -p cluaiz-agents --lib plugins::http for request shape and label 
 Select a registered personal project. For plugin http-request, send one
 tools.set_settings patch.user_settings entry named connection:PROJECT_ID:orders.
 Its value is a JSON string with origin (canonical HTTPS origin), kind
-(bearer or api_key for X-API-Key), methods (an explicit list) and secret.
+(bearer, basic with username:password, or api_key for X-API-Key), methods (an explicit list) and secret.
 Send an empty string to remove it. tools.get_settings returns names and flags.
 Use the same name as input.connection on tools.call. The active workspace
 must match the ID. Chat also checks the session owner, organisation and project.

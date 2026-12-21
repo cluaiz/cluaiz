@@ -138,11 +138,9 @@ impl NetAccess {
 
     /// Always answers with JSON: `{status, final_url, content_type, body, truncated}` or `{code, error}`
     pub fn fetch(&mut self, raw: &[u8]) -> Value {
-        let secret = self.approved.as_ref().and_then(|r| r.headers.get("authorization")
-            .and_then(|v| v.strip_prefix("Bearer ")).or_else(|| r.headers.get("x-api-key").map(String::as_str)))
-            .map(str::to_owned);
+        let secrets = self.approved.as_ref().map(|r| super::http::connection::private_values(&r.headers)).unwrap_or_default();
         let reply = self.try_fetch(raw).unwrap_or_else(|refused| json!({ "code": refused.code, "error": refused.message }));
-        super::http::connection::filter(reply,secret.as_deref())
+        secrets.iter().fold(reply, |v,s| super::http::connection::filter(v,Some(s)))
     }
 
     fn try_fetch(&mut self, raw: &[u8]) -> Result<Value, Refused> {

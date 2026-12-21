@@ -46,3 +46,33 @@ fn a_reflected_key_is_withheld() {
         assert!(!valid_reference(name));
     }
 }
+
+#[test]
+fn basic_connection_checks_both_encoded_and_decoded_echoes() {
+    let dir=std::env::temp_dir().join(format!("connection-{}",uuid::Uuid::new_v4()));
+    let scope=Scope{id:"one".into(),section:"$http:local:one".into()};
+    let name="connection:one:orders";
+    let mut raw=json!({"origin":"https://orders.test","methods":["GET"],"kind":"basic","secret":"no-user-here"});
+    assert!(scope.save(&dir,name,&raw.to_string()).is_err());
+    raw["secret"]=json!("fixture:password-only");
+    scope.save(&dir,name,&raw.to_string()).unwrap();
+    let mut req=super::super::prepare(&json!({"url":"https://orders.test/v1","connection":name})).unwrap();
+    scope.apply(&dir,name,&mut req).unwrap();
+    let encoded=STANDARD.encode("fixture:password-only");
+    assert_eq!(req.headers["authorization"],format!("Basic {encoded}"));
+    let values=private_values(&req.headers);
+    for text in [encoded.as_str(),"password-only"] {
+        let out=values.iter().fold(json!({"body":text}),|v,s|filter(v,Some(s)));
+        assert_eq!(out["code"],"private_response");
+    }
+    scope.save(&dir,name,"").unwrap();
+    std::fs::remove_file(dir.join("tool_settings.json")).unwrap();
+    std::fs::remove_dir(dir).unwrap();
+}
+
+#[test]
+fn host_field_names_are_not_server_echoes() {
+    let clean=json!({"truncated":false,"body":"ok"});
+    assert_eq!(filter(clean.clone(),Some("truncated")),clean);
+    assert_eq!(filter(json!({"body":"truncated"}),Some("truncated"))["code"],"private_response");
+}

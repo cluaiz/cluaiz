@@ -135,7 +135,7 @@ Run cargo test -p cluaiz-agents --lib plugins:: for the one-use and shape checks
 ## Project connections
 
 Use the local owner's registered work directory and personal organisation.
-The connection name includes the stable project ID. The existing local tool
+Basic connections take username:password in the saved secret. The username must be nonempty and the password must contain at least eight bytes. Both encoded and decoded password echoes are withheld. The connection name includes the stable project ID. The existing local tool
 settings file keeps the secret as plain text under a separate section.
 Only the host constructs the Authorization or X-API-Key header after approval.
 A different port, project, origin or method fails before transport. The host

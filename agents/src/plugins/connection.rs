@@ -4,6 +4,7 @@ use crate::memory::directory::{self, LOCAL_USER};
 use anyhow::{ensure, Result};
 use std::path::Path;
 use url::Url;
+use base64::{Engine, engine::general_purpose::STANDARD};
 
 #[derive(serde::Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -18,11 +19,15 @@ fn key(raw: &str) -> Result<Key> {
     let k: Key = serde_json::from_str(raw).map_err(|_| anyhow::anyhow!("Invalid connection JSON"))?;
     let u = Url::parse(&k.origin).map_err(|_| anyhow::anyhow!("Invalid connection origin"))?;
     ensure!(u.scheme()=="https" && u.origin().ascii_serialization()==k.origin, "Use a canonical HTTPS origin");
-    ensure!(matches!(k.kind.as_str(),"bearer"|"api_key"), "Use bearer or api_key");
+    ensure!(matches!(k.kind.as_str(),"bearer"|"api_key"|"basic"), "Use bearer, api_key or basic");
     ensure!(!k.methods.is_empty() && k.methods.iter().all(|s| matches!(s.as_str(),
         "GET"|"HEAD"|"OPTIONS"|"POST"|"PUT"|"PATCH"|"DELETE")), "Invalid allowed methods");
     ensure!((8..=2048).contains(&k.secret.len()) && k.secret.bytes().all(|b| b.is_ascii_graphic()
         && !matches!(b, b'{' | b'}' | b'"' | b'\\')), "Invalid connection secret");
+    if k.kind=="basic" {
+        ensure!(k.secret.split_once(':').is_some_and(|(user,pass)| !user.is_empty() && pass.len()>=8),
+            "Basic requires a username and password");
+    }
     Ok(k)
 }
 
@@ -92,15 +97,31 @@ impl Scope {
         ensure!(k.origin == request.url.origin().ascii_serialization() && k.methods.contains(&request.method),
             "Connection does not allow this origin or method");
         let (header,value) = if k.kind=="bearer" { ("authorization",format!("Bearer {}",k.secret)) }
+            else if k.kind=="basic" { ("authorization",format!("Basic {}",STANDARD.encode(k.secret))) }
             else { ("x-api-key",k.secret) };
         request.headers.insert(header.into(),value);
         Ok(())
     }
 }
 
+pub(in crate::plugins) fn private_values(headers: &std::collections::HashMap<String,String>) -> Vec<String> {
+    let Some(value)=headers.get("authorization") else {
+        return headers.get("x-api-key").cloned().into_iter().collect();
+    };
+    if let Some(raw)=value.strip_prefix("Basic ") {
+        let mut values=vec![raw.to_owned()];
+        if let Some(decoded)=STANDARD.decode(raw).ok().and_then(|b|String::from_utf8(b).ok()) {
+            if let Some((_,pass))=decoded.split_once(':') {values.push(pass.to_owned());}
+        }
+        return values;
+    }
+    value.strip_prefix("Bearer ").map(String::from).into_iter().collect()
+}
+
 pub(in crate::plugins) fn filter(reply: serde_json::Value, secret: Option<&str>) -> serde_json::Value {
     let reflects = |s: &str| {
-        reply["truncated"]==true || reply.to_string().contains(s) ||
+        reply["truncated"]==true || reply.as_object().is_some_and(|obj|
+            obj.values().any(|v| v.as_str().is_some_and(|text| text.contains(s)))) ||
         reply["body"].as_str().and_then(|v| serde_json::from_str::<serde_json::Value>(v).ok())
             .is_some_and(|json| json.to_string().contains(s))
     };
