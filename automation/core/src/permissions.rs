@@ -100,13 +100,14 @@ fn normal(path: &str) -> String {
     path.replace('\\', "/").trim_end_matches('/').to_string()
 }
 
-const LIST_FIELDS: [&str; 6] = ["tools", "methods", "folders", "network", "models", "scopes"];
+const LIST_FIELDS: [&str; 8] = ["tools", "methods", "folders", "network", "models", "scopes", "projects", "run_from"];
 
 /// Every item of `wanted` is allowed by `granted` (patterns included: `mcp:github/*` covers
 /// `mcp:github/*` and `mcp:github/list`)
 pub fn covers(granted: &Value, wanted: &Value) -> bool {
     LIST_FIELDS.iter().all(|field| {
         list(wanted, field).all(|item| match *field {
+            "projects" | "run_from" => list(granted, field).any(|g| g == item),
             "folders" => allows_folder(granted, item),
             "scopes" => allows_scope(granted, item),
             "network" => list(granted, field).any(|g| g == item) || allows_host(granted, item),
@@ -139,6 +140,7 @@ pub fn merge(a: &Value, b: &Value) -> Value {
 pub struct Needed {
     pub tools: Vec<String>,
     pub methods: Vec<String>,
+    pub projects: Vec<String>,
     pub folders: Vec<String>,
     pub network: Vec<String>,
     pub models: Vec<String>,
@@ -160,6 +162,8 @@ impl Needed {
     pub fn method(&mut self, name: &str) {
         add(&mut self.methods, name);
     }
+    pub fn project(&mut self, id: &str) { add(&mut self.projects, id); }
+
     pub fn folder(&mut self, path: &str) {
         add(&mut self.folders, path);
     }
@@ -186,6 +190,7 @@ impl Needed {
         scopes.sort_by_key(|s| SCOPE_ORDER.iter().position(|o| o == s));
         put("tools", &self.tools);
         put("methods", &self.methods);
+        put("projects", &self.projects);
         put("folders", &self.folders);
         put("network", &self.network);
         put("models", &self.models);
@@ -200,6 +205,7 @@ impl Needed {
     pub fn missing(&self, permissions: &Value) -> Option<Needed> {
         let missing = Needed {
             tools: self.tools.iter().filter(|t| !allows_tool(permissions, t)).cloned().collect(),
+            projects: self.projects.iter().filter(|id| !list(permissions, "projects").any(|p| p == id.as_str())).cloned().collect(),
             methods: self.methods.iter().filter(|m| !allows_method(permissions, m)).cloned().collect(),
             folders: self.folders.iter().filter(|f| !allows_folder(permissions, f)).cloned().collect(),
             network: self.network.iter().filter(|h| !allows_host(permissions, h)).cloned().collect(),
@@ -207,7 +213,7 @@ impl Needed {
             scopes: self.scopes.iter().filter(|s| !allows_scope(permissions, s)).cloned().collect(),
             outside_content: self.outside_content && permissions.get("outside_content") != Some(&Value::Bool(true)),
         };
-        let empty = missing.tools.is_empty() && missing.methods.is_empty() && missing.folders.is_empty() && missing.network.is_empty() && missing.models.is_empty() && missing.scopes.is_empty() && !missing.outside_content;
+        let empty = missing.projects.is_empty() && missing.tools.is_empty() && missing.methods.is_empty() && missing.folders.is_empty() && missing.network.is_empty() && missing.models.is_empty() && missing.scopes.is_empty() && !missing.outside_content;
         (!empty).then_some(missing)
     }
 }
@@ -260,5 +266,18 @@ mod tests {
         let missing = needed.missing(&granted).unwrap();
         assert_eq!(missing.to_value(), json!({ "methods": ["fs.read"] }));
         assert!(needed.missing(&json!({ "tools": ["*"], "methods": ["fs.*"], "scopes": ["exec"] })).is_none());
+    }
+
+    #[test]
+    fn project_grants_and_destination_opt_in_are_exact_and_retained() {
+        let wanted=json!({"projects":["destination"],"run_from":["source"]});
+        assert!(covers(&wanted,&wanted));
+        assert!(!covers(&json!({"projects":["*"],"run_from":["*"]}),&wanted));
+        assert_eq!(merge(&wanted,&json!({})),wanted);
+        let mut needed=Needed::default();
+        needed.project("destination");
+        assert_eq!(needed.to_value(),json!({"projects":["destination"]}));
+        assert!(needed.missing(&json!({"projects":["destination"]})).is_none());
+        assert_eq!(needed.missing(&json!({"projects":["other"]})).unwrap().to_value(),json!({"projects":["destination"]}));
     }
 }
