@@ -409,7 +409,7 @@ impl cluaiz_agents::turn::Agent for ApiTurn<'_> {
         let api_input = (comp_type == "plugin" && comp_name == "http-request")
             .then(|| serde_json::from_str::<Value>(&payload_str).unwrap_or(Value::Null));
         use cluaiz_agents::plugins::http;
-        let scope = if api_input.as_ref().is_some_and(|i| i.get("connection").is_some()) {
+        let scope = if api_input.as_ref().is_some_and(http::needs_project) {
             let Some(session) = ctx.chat_id.as_deref() else {
                 return CallRun::Done("Select a project session for this connection.".into());
             };

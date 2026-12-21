@@ -48,6 +48,8 @@ struct Request {
     headers: HashMap<String, String>,
     #[serde(default)]
     body: Option<String>,
+    #[serde(skip)]
+    upload: Option<Vec<u8>>,
     #[serde(default)]
     max_bytes: Option<u64>,
     timeout_ms: Option<u64>,
@@ -132,7 +134,7 @@ impl NetAccess {
     pub(super) fn authorize(&mut self, request: super::http::Approved) {
         self.approved_only = true;
         self.approved = Some(Request { url: request.url.to_string(), method: Some(request.method),
-            headers: request.headers, body: request.body, max_bytes: Some(request.max_bytes),
+            headers: request.headers, body: request.body, upload: request.upload, max_bytes: Some(request.max_bytes),
             timeout_ms: Some(request.timeout_ms) });
     }
 
@@ -187,7 +189,7 @@ impl NetAccess {
             "DELETE" if approved => Method::DELETE,
             other => return refuse("bad_request", format!("Method {other} is not supported")),
         };
-        let mut body = request.body;
+        let mut body = request.upload.or_else(|| request.body.map(String::into_bytes));
         let limit = request.max_bytes.unwrap_or(MAX_BODY_BYTES).min(MAX_BODY_BYTES);
         let timeout = match request.timeout_ms {
             Some(0) => return refuse("bad_request", "timeout_ms must be positive"),

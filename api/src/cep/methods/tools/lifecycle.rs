@@ -208,8 +208,11 @@ pub async fn execute(ctx: CallCtx, call: Call, params: Execute) -> Result<Value,
         if !call.principal.within_roots(&dir) && matches!(call.principal.on_denied, cluaiz_cep::OnDenied::Error) {
             return Err(CepError::forbidden("roots"));
         }
-        let scope = if params.input.get("connection").is_some() {
+        let scope = if http::needs_project(&params.input) {
             if !call.principal.owner { return Err(CepError::forbidden("owner")); }
+            if params.input.get("file").is_some() && !call.principal.within_roots(&workspace.canonicalize().map_err(common::unavailable)?) {
+                return Err(CepError::forbidden("roots"));
+            }
             Some(http::connection::Scope::owner(&workspace,call.principal.owner).map_err(common::unavailable)?)
         } else { None };
         http::check(&params.input,scope.as_ref()).map_err(common::unavailable)?;

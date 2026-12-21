@@ -147,6 +147,14 @@ cross-project denial, method checks, response filtering and removal.
 
 A numbered batch allows up to eight public GET calls. Protected calls require a separate approval per request. Run cargo test -p cluaiz-agents --lib plugins::http to check their separation.
 
+## Project uploads
+
+Use file with project_id, a relative path and the SHA-256 of the expected bytes.
+The host checks the input before prompting. After approval it checks file and network permissions, the project, path and expected hash before sending bytes. Keep files under 65536 bytes including any
+multipart framing. A field name selects multipart, otherwise the host sends
+application/octet-stream. Hidden paths and symbolic links are rejected.
+Run cargo test -p cluaiz-agents --lib uploads_are_pinned_and_bounded.
+
 ## Pending
 
 | Item | Why it matters | Needs |

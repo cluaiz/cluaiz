@@ -5,9 +5,15 @@ use std::collections::HashMap;
 use url::Url;
 #[path="connection.rs"]
 pub mod connection;
+#[path="upload.rs"]
+mod upload;
+
+pub fn needs_project(input: &Value) -> bool {
+    input.get("connection").is_some() || input.get("file").is_some()
+}
 
 pub fn protected(input: &Value) -> bool {
-    input.get("connection").is_some() || matches!(input["method"].as_str(), Some("POST"|"PUT"|"PATCH"|"DELETE"))
+    needs_project(input) || matches!(input["method"].as_str(), Some("POST"|"PUT"|"PATCH"|"DELETE"))
 }
 
 pub(super) struct Approved {
@@ -15,6 +21,7 @@ pub(super) struct Approved {
     pub url: Url,
     pub headers: HashMap<String, String>,
     pub body: Option<String>,
+    pub upload: Option<Vec<u8>>,
     pub max_bytes: u64,
     pub timeout_ms: u64,
 }
@@ -34,7 +41,7 @@ pub(super) fn prepare(input: &Value) -> Result<Approved> {
         ensure!(connection::valid_reference(name.as_str().unwrap_or_default()), "Invalid connection reference");
     }
     let map = input.as_object().ok_or_else(|| anyhow::anyhow!("Expected API input"))?;
-    ensure!(map.keys().all(|k| matches!(k.as_str(),"url"|"method"|"query"|"headers"|"json"|"form"|"text"|"connection"|"timeout_ms"|"max_bytes"|"pagination")), "Unknown field");
+    ensure!(map.keys().all(|k| matches!(k.as_str(),"url"|"method"|"query"|"headers"|"json"|"form"|"text"|"connection"|"timeout_ms"|"max_bytes"|"pagination"|"file")), "Unknown field");
     let method = match map.get("method") {
         None => "GET",
         Some(m) => m.as_str().ok_or_else(|| anyhow::anyhow!("Invalid method"))?,
@@ -85,13 +92,20 @@ pub(super) fn prepare(input: &Value) -> Result<Approved> {
         headers.insert("content-type".to_owned(),mime.to_owned());
         body=Some(data);
     }
+    if let Some(file)=map.get("file") {
+        ensure!(write && body.is_none(),"Use one body on a write");
+        upload::label(file)?;
+    }
     let limit = |name:&str,default,max| map.get(name).map_or(Some(default),Value::as_u64)
         .filter(|v| (1..=max).contains(v)).ok_or_else(|| anyhow::anyhow!("Invalid request limit"));
-    Ok(Approved { method:method.into(),url,headers,body,max_bytes:limit("max_bytes",16384,65536)?,timeout_ms:limit("timeout_ms",10000,20000)? })
+    Ok(Approved { method:method.into(),url,headers,body,upload:None,max_bytes:limit("max_bytes",16384,65536)?,timeout_ms:limit("timeout_ms",10000,20000)? })
 }
 
 pub(super) fn grant(input: &Value, scope: Option<&connection::Scope>) -> Result<Approved> {
     let mut request = prepare(input)?;
+    if let Some(file)=input.get("file") {
+        ensure!(scope.is_some_and(|s|file["project_id"]==s.id.as_str()),"Wrong upload project");
+    }
     if let Some(name) = input["connection"].as_str() {
         let config = cluaiz_core::EnvironmentManager::current().config_dir();
         scope.ok_or_else(|| anyhow::anyhow!("No trusted project"))?.apply(&config,name,&mut request)?;
@@ -106,7 +120,7 @@ pub fn check(input: &Value, scope: Option<&connection::Scope>) -> Result<()> {
 /// Only trusted dispatchers call this after their exact call approval succeeds.
 /// No user-supplied permission flag or HTTP transport arguments cross the WASM boundary.
 pub async fn execute_scoped(input: Value, scope: Option<connection::Scope>) -> Result<String> {
-    let grant = grant(&input,scope.as_ref())?;
+    let mut grant = grant(&input,scope.as_ref())?;
     ensure!(protected(&input), "Expected a protected HTTP request");
     let entry = crate::ToolsEngine::get_tool("http-request")?
         .filter(|t| t.enabled && t.is_wasm_plugin() && t.category == "plugin")
@@ -119,6 +133,12 @@ pub async fn execute_scoped(input: Value, scope: Option<connection::Scope>) -> R
         ensure!(manifest["id"]=="http-request" && manifest["build_type"]=="wasm","Invalid HTTP plugin");
         let config=cluaiz_core::EnvironmentManager::current().config_dir();
         let mut net=super::net::NetAccess::for_plugin("http-request",&manifest,&config);
+        if let Some(file)=input.get("file") {
+            let permissions=crate::permissions::effective(&config,"plugin","http-request",&manifest);
+            ensure!(["files","network"].iter().all(|kind|permissions.iter().any(|p|p.kind==*kind && p.on)),
+                "Enable file and network permissions for uploads");
+            upload::attach(scope.as_ref().ok_or_else(||anyhow::anyhow!("Missing project"))?,file,&mut grant)?;
+        }
         net.authorize(grant);
         let mut binaries=std::fs::read_dir(&dir)?.flatten().map(|e|e.path())
             .filter(|p| p.extension().is_some_and(|e|e=="wasm"));
@@ -144,7 +164,11 @@ pub fn description(input:&Value) -> Result<String> {
         }
     }
     let digest = format!("{:x}", Sha256::digest(serde_json::to_vec(input)?));
-    Ok(format!("{target} ({} bytes, request {})", r.body.as_ref().map_or(0,String::len), &digest[..16]))
+    let payload=match input.get("file") {
+        Some(file)=>upload::label(file)?,
+        None=>format!("{} bytes",r.body.as_ref().map_or(0,String::len)),
+    };
+    Ok(format!("{target} ({payload}, request {})",&digest[..16]))
 }
 
 #[cfg(test)]

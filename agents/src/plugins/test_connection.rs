@@ -4,8 +4,8 @@ use serde_json::json;
 #[test]
 fn connection_scope_and_destination_precede_transport() {
     let dir = std::env::temp_dir().join(format!("http-{}",uuid::Uuid::new_v4()));
-    let a = Scope { id:"one".into(),section:"$http:local:one".into() };
-    let b = Scope { id:"two".into(),section:"$http:local:two".into() };
+    let a = Scope { work:dir.clone(), id:"one".into(),section:"$http:local:one".into() };
+    let b = Scope { work:dir.clone(), id:"two".into(),section:"$http:local:two".into() };
     let name="connection:one:orders";
     let sentinel="fixture-only-1234";
     assert!(Scope::owner(&dir,false).is_err());
@@ -50,7 +50,7 @@ fn a_reflected_key_is_withheld() {
 #[test]
 fn basic_connection_checks_both_encoded_and_decoded_echoes() {
     let dir=std::env::temp_dir().join(format!("connection-{}",uuid::Uuid::new_v4()));
-    let scope=Scope{id:"one".into(),section:"$http:local:one".into()};
+    let scope=Scope{work:dir.clone(),id:"one".into(),section:"$http:local:one".into()};
     let name="connection:one:orders";
     let mut raw=json!({"origin":"https://orders.test","methods":["GET"],"kind":"basic","secret":"no-user-here"});
     assert!(scope.save(&dir,name,&raw.to_string()).is_err());

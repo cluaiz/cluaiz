@@ -41,7 +41,8 @@ pub(super) fn valid_reference(s: &str) -> bool {
 }
 
 pub struct Scope {
-    id: String,
+    pub(super) id: String,
+    pub(super) work: std::path::PathBuf,
     section: String,
 }
 
@@ -55,7 +56,7 @@ impl Scope {
             .filter(|p| p.work_dir.canonicalize().is_ok_and(|d| d == dir));
         let id = projects.next().ok_or_else(|| anyhow::anyhow!("Select a registered project"))?.project.id;
         ensure!(valid(&id) && projects.next().is_none(), "Ambiguous connection project");
-        Ok(Self { section: format!("$http:{org}:{id}"), id })
+        Ok(Self { work:dir, section: format!("$http:{org}:{id}"), id })
     }
 
     pub fn chat(user: Option<&str>, session: &str) -> Result<Self> {
