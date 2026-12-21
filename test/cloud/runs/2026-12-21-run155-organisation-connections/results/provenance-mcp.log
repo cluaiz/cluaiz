@@ -1,0 +1,12 @@
+✔ source manifest includes new source and excludes runtime and key files (883.5221ms)
+✔ connector provenance hashes both new manifests and the exact launcher (836.0292ms)
+✔ MCP fixture follows cursors, restricts inputs, accepts expected errors and closes its child (201.5573ms)
+✔ MCP listing rejects repeated cursors instead of looping (176.7598ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1914.2659

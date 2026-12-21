@@ -1,0 +1,9 @@
+Syntax-only checks; no Cargo, network or database execution.
+node --check test/cloud/remote/web_api040/databases.cjs PASS
+node --check test/cloud/remote/web_api040/connectors.test.cjs PASS
+node --check test/cloud/remote/web_api040/sources.cjs PASS
+node --check ../cluaiz-tools/mcp/sql-database/launch.cjs PASS
+rustfmt parse agents/src/plugins/connection.rs PASS (not type check)
+rustfmt parse agents/src/plugins/http.rs PASS (not type check)
+rustfmt parse agents/src/plugins/test_connection_org.rs PASS (not type check)
+rustfmt parse automation/host/src/http.rs PASS (not type check)

@@ -1,0 +1,14 @@
+✔ SQL installed manifests embed exact launcher and expose only SQL input (4.546ms)
+✔ SQL launcher fixes readonly config without writing credentials, cleans after close (8.672ms)
+✔ SQL launcher rejects missing or unsupported DSNs without spawning or printing them (8.0331ms)
+✔ SQL Windows shell receives a quoted generated path, unsafe expansion is rejected (6.8152ms)
+✔ SQL startup failures and unsuccessful exit fail with generic diagnostics (2.0861ms)
+✔ MongoDB manifest limits find and pins read-only/index/byte/deadline controls (1.4081ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 226.0675

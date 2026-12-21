@@ -1,0 +1,15 @@
+{
+ "status": "fail",
+ "tool": "mongodb",
+ "folder": "<path>\\mcp\\mongodb",
+ "errors": [
+  "assets/icon.svg is missing"
+ ],
+ "warnings": [
+  "package.json: `icon` should be \"assets/icon.svg\" (the App and the website read it)",
+  "package.json: the description should also say when to use the tool (\"Use when ...\")",
+  "README.md has no Mermaid diagram of how the tool works",
+  "SKILL.md: the description should say when to use the skill (\"Use when ...\")"
+ ],
+ "next": "Fix every error, then validate again."
+}

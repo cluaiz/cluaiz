@@ -1,0 +1,17 @@
+{
+ "status": "fail",
+ "tool": "sql-database",
+ "folder": "<path>\\mcp\\sql-database",
+ "errors": [
+  "`launch.cjs` is not in versions.1.0.0.files, so it is not installed",
+  "assets/icon.svg is missing"
+ ],
+ "warnings": [
+  "package.json: `icon` should be \"assets/icon.svg\" (the App and the website read it)",
+  "package.json: the description should also say when to use the tool (\"Use when ...\")",
+  "README.md has no Mermaid diagram of how the tool works",
+  "README.md:18: hype word `guarantee`; say what it does and what was measured",
+  "SKILL.md: the description should say when to use the skill (\"Use when ...\")"
+ ],
+ "next": "Fix every error, then validate again."
+}

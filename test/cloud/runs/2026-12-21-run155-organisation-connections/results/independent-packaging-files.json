@@ -1,0 +1,10 @@
+[
+  {
+    "connector": "mongodb",
+    "declared_files_exist": true
+  },
+  {
+    "connector": "sql-database",
+    "declared_files_exist": true
+  }
+]

@@ -1,0 +1,22 @@
+[
+  {
+    "scope": "databases.cjs",
+    "exit": 0,
+    "output": "STATUS: PASS (code gate)"
+  },
+  {
+    "scope": "mcp.cjs",
+    "exit": 0,
+    "output": "STATUS: PASS (code gate)"
+  },
+  {
+    "scope": "sources.cjs",
+    "exit": 0,
+    "output": "STATUS: PASS (code gate)"
+  },
+  {
+    "scope": "checks.test.cjs",
+    "exit": 0,
+    "output": "STATUS: PASS (code gate)"
+  }
+]

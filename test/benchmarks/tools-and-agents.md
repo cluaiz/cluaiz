@@ -685,3 +685,70 @@ Local script fixtures passed: five preparation/MCP checks in 976.78 ms; four pre
 The refund fixture uses synthetic HTML supplied through the documented stateless [httpbingo base64 endpoint](https://httpbingo.org/) with an explicit content type (documentation read 2026-12-21). It writes no provider record and needs no fixture VM or website change. The later model test must return a completed successful web_fetch output for the policy URL in that same chat stream before its answer can pass. Optional QA040_REFUND_FIXTURE accepts a same-origin HTTPS seed, distinct policy URL and expected phrase. A control read must match before model execution.
 
 To rerun only these light Rust checks with an existing compatible cache, use `test/cloud/remote/web_api040/light-tests.ps1 -Engine ENGINE -Tools TOOLS -Results NEW_DIRECTORY`. It refuses to build missing dependencies. The standalone schema wrapper is tracked in this run's scripts folder. Full installed, browser, upload, scheduling, platform and database acceptance remain open; cloud is deferred by the owner.
+
+## Run 155 organisation scope and optional database preparation
+
+[Raw local evidence](../cloud/runs/2026-12-21-run155-organisation-connections/)
+records six connector preparation checks passing, zero failures, in 273.08 ms.
+They execute the real SQL launcher in a process/filesystem fixture and check
+the exact embedded manifest, read-only config, limits, generic errors, temporary
+cleanup and platform-specific shutdown commands. They do not execute npx,
+DBHub, MongoDB, a database connection or native process-tree cleanup. The first
+226.07 ms pass predates the reviewed process-tree improvement and is retained
+as preparation evidence, not final lifecycle proof.
+
+Four focused source-provenance and MCP helper checks passed, zero failures,
+in 1914.27 ms. They cover connector manifests and launcher hashes, exclusion
+of runtime credential files, paginated MCP discovery, allowlisted inputs and
+helper child closure. A separate fixture-DSN regression passed, zero failures,
+in 198.39 ms: routing query overrides, remote hosts, owner databases/accounts,
+SRV discovery and malformed credentials are rejected without printing their values.
+These groups cover distinct checks; unchanged model/browser suites were not rerun.
+Both registry validators report pass with no errors or warnings after adding
+the required icons and SQL launcher file entry. Their initial failures are
+retained. Two actual Engine MCP parser checks also passed using a small wrapper
+linked against cached serde/serde_json; no server or dependency rebuild ran.
+The first wrapper compile failed because its owned output directory was absent.
+The corrected compile log and successful parser output are retained separately.
+Raw logs include command syntax checks and independent scoped gates. Rust
+parsing succeeded for organisation scope, queued HTTP transport and its new
+regression; no whole-crate Rust compilation or organisation runtime test ran.
+
+Organisation HTTP source now uses the local owner's active organisation and
+requires current owner/admin status. File-backed projects remain personal;
+database-backed project envelopes must match the active organisation. The
+saved scope is re-resolved after approval and again inside queued execution.
+An isolated SQLite/native regression is prepared for organisation switches,
+viewer denial, admin restoration, deletion and masked settings. It is not an
+executed result. Existing upload, crawl and cross-project runtime acceptance
+also remains open.
+
+Optional connector definitions pin mongodb-mcp-server 3.6.0 and DBHub 2.3.0.
+Pinned downloaded npm source, not installed live servers, confirms argument
+names and limits. MongoDB exposes find only, with 100 documents, a 65536-byte
+BSON document budget, a 5000 ms operation deadline and 1000 ms count deadline.
+JSON serialization/envelopes can exceed that BSON budget. DBHub exposes
+single-source execute_sql with fixed read-only config, 100 rows and five-second
+query/connection limits. MySQL server cancellation and response bytes are not
+proved by those settings. Restricted database accounts remain required.
+Native approved SQL writes, query-deadline enforcement and provider-specific
+OAuth/cookies/signing are not implemented or accepted by this run.
+
+Repeat the local connector fixtures with QA040_TOOLS pointing to the source
+Tools checkout and `node --test test/cloud/remote/web_api040/connectors.test.cjs`.
+Use the focused provenance/MCP selections in the corresponding raw log for
+changes to those helpers. No Cargo or dependency installation is needed.
+
+Future direct MCP database entry: `node test/cloud/remote/web_api040/databases.cjs TOOLS NEW_RESULTS`.
+It requires CLUAIZ_ALLOW_HEAVY_TESTS=authorized-test-vm,
+QA040_DB_FIXTURE_ONLY=fixture040, isolated CLUAIZ_HOME matching cluaiz-web040.,
+and CLUAIZ_PORT=8011. Set QA040_POSTGRES_DSN, QA040_MYSQL_DSN and
+QA040_MONGODB_DSN to dedicated fixture040 accounts/databases on localhost,
+without URI query options. MongoDB must already contain fixture_items with
+numeric _id 1 through 101 and label fixture040, with the standard _id index.
+SQL row fixtures are generated by the SELECT statements. The script requires
+exact read-only policy denial for SQL DDL; MongoDB write denial is only a local
+manifest-allowlist check. It is not proof of the database account's write denial.
+It retains schemas and redacted replies, checks 100-row truncation, and does
+not claim query-timeout or installed Engine CEP database acceptance. It has
+not run. No cloud, Engine build, website, version or publication action occurred.

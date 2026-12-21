@@ -1,0 +1,17 @@
+[
+  {
+    "scope": "org-scope",
+    "exit": 0,
+    "output": "STATUS: PASS (code gate)"
+  },
+  {
+    "scope": "fresh-transport",
+    "exit": 0,
+    "output": "STATUS: PASS (code gate)"
+  },
+  {
+    "scope": "org-regression",
+    "exit": 0,
+    "output": "STATUS: PASS (code gate)"
+  }
+]

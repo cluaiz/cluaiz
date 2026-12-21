@@ -1,0 +1,40 @@
+{
+  "engine_head": "c6633ef28f94e0e8eb76dda53a10c29fee5f3ff3",
+  "tools_head": "e6cf65f19a6fbe0f1cbd038f2ea66ceda07a6fd2",
+  "scope": "Local preparation only; no cloud, dependency installation, Engine build or native database execution.",
+  "tests": {
+    "launcher_preparation": {
+      "pass": 6,
+      "fail": 0,
+      "duration_ms": 273.0808
+    },
+    "provenance_mcp": {
+      "pass": 4,
+      "fail": 0,
+      "duration_ms": 1914.2659
+    },
+    "routing_preflight_final": {
+      "pass": 1,
+      "fail": 0,
+      "duration_ms": 198.39
+    },
+    "actual_engine_manifest_parser": {
+      "checks": 2,
+      "failed": 0
+    }
+  },
+  "registry_validation": {
+    "mongodb": "pass; 0 errors; 0 warnings",
+    "sql-database": "pass; 0 errors; 0 warnings"
+  },
+  "pending": [
+    "whole Engine/plugin/host compilation",
+    "installed current WASM/model/browser/upload/scheduled acceptance",
+    "organisation runtime regression",
+    "native database connections and deadline enforcement",
+    "native approved-write path",
+    "provider-specific authentication decisions",
+    "platform process-tree cleanup and OS/ARM acceptance",
+    "owner final acceptance"
+  ]
+}
