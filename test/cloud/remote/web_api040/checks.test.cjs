@@ -51,6 +51,28 @@ test('browser allowlist names and input fields exist in the pinned upstream sche
   assert.deepEqual(manifest.expose.agent_browser_get_html, ['selector']);
 });
 
+test('connector provenance hashes both new manifests and the exact launcher', t => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'web040-connectors-source-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const engine = path.join(root, 'engine');
+  const tools = path.join(root, 'tools');
+  for (const repo of [engine, tools]) { fs.mkdirSync(repo); execFileSync('git', ['init', '--quiet', repo]); }
+  for (const id of ['mongodb', 'sql-database']) {
+    const dir = path.join(tools, 'mcp', id); fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify({ id }));
+    fs.writeFileSync(path.join(dir, 'saved-key.json'), 'private-fixture');
+  }
+  fs.writeFileSync(path.join(tools, 'mcp', 'sql-database', 'launch.cjs'), 'actual fixture source');
+  const output = path.join(root, 'manifest.json');
+  execFileSync(process.execPath, [path.join(__dirname, 'sources.cjs'), engine, tools, output]);
+  const manifest = JSON.parse(fs.readFileSync(output));
+  assert.equal(manifest.length, 3);
+  for (const file of ['mcp/mongodb/package.json', 'mcp/sql-database/package.json', 'mcp/sql-database/launch.cjs']) {
+    assert(manifest.some(item => item.repo === 'tools' && item.path === file && /^[a-f0-9]{64}$/.test(item.sha256)));
+  }
+  assert(!JSON.stringify(manifest).includes('saved-key'));
+});
+
 test('refund fixture approval policy permits only its bounded synthetic reads', () => {
   const { validate, allowed } = require('./refund.cjs');
   const generated = validate();

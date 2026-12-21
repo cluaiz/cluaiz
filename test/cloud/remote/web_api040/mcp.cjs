@@ -46,6 +46,7 @@ class Mcp {
     for (const name of Object.keys(this.manifest.expose)) {
       if (!tools.some(tool => tool.name === name)) throw new Error(`Missing upstream action ${name}`);
     }
+    return tools;
   }
   async call(name, args = {}, expectError = false) {
     const allowed = this.manifest.expose[name];
