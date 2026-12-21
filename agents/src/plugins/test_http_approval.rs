@@ -44,3 +44,15 @@ fn approval_label_keeps_private_data_out() {
     assert_ne!(delete(1),delete(2));
     assert!(description(&json!({"connection":"unknown","url":"https://site.test"})).is_err());
 }
+
+#[test]
+fn paginated_reads_have_a_valid_chat_label() {
+    let input=json!({"url":"https://site.test","pagination":{"parameter":"page","first":1,"pages":3}});
+    assert!(description(&input).is_ok());
+    let mut write=input.clone();
+    write["method"]=json!("POST");
+    assert!(description(&write).is_err());
+    let mut invalid=input;
+    invalid["pagination"]["pages"]=json!(9);
+    assert!(description(&invalid).is_err());
+}

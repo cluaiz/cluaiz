@@ -34,13 +34,23 @@ pub(super) fn prepare(input: &Value) -> Result<Approved> {
         ensure!(connection::valid_reference(name.as_str().unwrap_or_default()), "Invalid connection reference");
     }
     let map = input.as_object().ok_or_else(|| anyhow::anyhow!("Expected API input"))?;
-    ensure!(map.keys().all(|k| matches!(k.as_str(),"url"|"method"|"query"|"headers"|"json"|"form"|"text"|"connection"|"timeout_ms"|"max_bytes")), "Unknown field");
+    ensure!(map.keys().all(|k| matches!(k.as_str(),"url"|"method"|"query"|"headers"|"json"|"form"|"text"|"connection"|"timeout_ms"|"max_bytes"|"pagination")), "Unknown field");
     let method = match map.get("method") {
         None => "GET",
         Some(m) => m.as_str().ok_or_else(|| anyhow::anyhow!("Invalid method"))?,
     };
     let write = matches!(method, "POST"|"PUT"|"PATCH"|"DELETE");
     ensure!(write || matches!(method,"GET"|"HEAD"|"OPTIONS"), "Unsupported method");
+    if let Some(p) = input.get("pagination") {
+        let p = p.as_object().ok_or_else(|| anyhow::anyhow!("Invalid pagination"))?;
+        ensure!(method=="GET" && input.get("connection").is_none()
+            && p.keys().all(|k| matches!(k.as_str(),"parameter"|"first"|"pages")), "Public GET pagination only");
+        let field = p.get("parameter").and_then(Value::as_str).unwrap_or("");
+        let first = p.get("first").and_then(Value::as_u64);
+        let count = p.get("pages").and_then(Value::as_u64).filter(|n| (1..=8).contains(n));
+        ensure!(!field.is_empty() && field.len()<=64 && first.zip(count).is_some_and(|(f,n)| f.checked_add(n).is_some()),
+            "Invalid page range");
+    }
     let raw = input["url"].as_str().unwrap_or("");
     let mut url = Url::parse(raw).map_err(|_| anyhow::anyhow!("Invalid API endpoint"))?;
     ensure!(url.scheme()=="https" && url.username().is_empty() && url.password().is_none()

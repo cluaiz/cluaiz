@@ -145,6 +145,8 @@ server, which receives the credential and could transform it.
 Run cargo test -p cluaiz-agents --lib plugins::http for the two header types,
 cross-project denial, method checks, response filtering and removal.
 
+A numbered batch allows up to eight public GET calls. Protected calls require a separate approval per request. Run cargo test -p cluaiz-agents --lib plugins::http to check their separation.
+
 ## Pending
 
 | Item | Why it matters | Needs |
