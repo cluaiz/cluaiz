@@ -1,0 +1,19 @@
+NAME: cluaiz-l4b
+ZONE: us-central1-a
+STATUS: TERMINATED
+
+NAME: cluaiz-mu-cpu
+ZONE: us-central1-a
+STATUS: TERMINATED
+
+NAME: cluaiz-r104
+ZONE: us-central1-a
+STATUS: TERMINATED
+
+NAME: cluaiz-32gb
+ZONE: us-central1-c
+STATUS: TERMINATED
+
+NAME: cluaiz-web
+ZONE: us-central1-c
+STATUS: RUNNING
