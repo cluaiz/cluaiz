@@ -82,7 +82,7 @@ pub fn rows(kind: &str, projects: &[CopyProject]) -> Result<Option<Vec<Row>>> {
         let scope = store.scope_text();
         let project_id = crate::records::record_project_id(&scope)?;
         if settings.resolve("", Some(&project_id)).primary != config::FILES { continue; }
-        let definitions = definitions(&store.project)?;
+        let definitions = definitions(&store.agents)?;
         if kind == "automation" {
             for (name, file, text) in definitions {
                 let session = automation_session(&scope, &name);
@@ -141,9 +141,9 @@ pub fn restore(kind: &str, projects: &[CopyProject], rows: &[Row]) -> Result<boo
         let name = if kind == "automation" {
             let (_, name) = Format::of_file(file).context("Invalid automation file")?;
             anyhow::ensure!(valid_name(name) && !file.contains(['/', '\\', ':']) && seen.insert((id, name)), "Invalid or duplicate automation");
-            let existing = definitions(&store.project)?;
+            let existing = definitions(&store.agents)?;
             anyhow::ensure!(!existing.iter().any(|(n, f, _)| n == name && f != file), "Conflicting native automation format");
-            pending.push((store.project.clone(), store.dir().join(file), body));
+            pending.push((store.agents.clone(), store.dir().join(file), body));
             name
         } else {
             let (name, state) = file.split_once('/').context("Missing automation state file")?;

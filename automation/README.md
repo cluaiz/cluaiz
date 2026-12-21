@@ -262,11 +262,20 @@ machine was busy with a build, and passed in the others.
 |---|---|---|
 | Automation is its own layer, outside the Engine and the API | automations use the Engine through small additive hooks (events, extension routes and tools) and can change without touching Engine code | automations inside `api` |
 | Not-built features fail with a message that says so | an automation must never look like it ran a step that does not exist | silently skip unknown fields |
+| Methods take `project`, a project id | the Engine's current workspace is one value for every client, and opening a project in the App does not change it, so the App's automations all went to the default workspace (seen 2026-12-18: `ab.yaml` and `new-flow.yaml` in `~/.cluaiz/workspace/.agents/automations/` while projects were open) | every client sets `workspace.set` before each call (two clients overwrite each other) |
+| A linked project's automation files are in its workspace folder (`<Cluaiz home>/workspace/<id>/.agents/automations/`) | a linked project keeps Cluaiz files out of the user's folder, as its `project.json` already is; before, `ProjectOperation::root` (the user's folder) was used and the files went there | write `.agents` into the user's folder |
+| `call: ingest` runs the ingest route's own handler | one owner for text extraction; the step adds only the automation's limits | a second extractor in `automation`, or an HTTP call to the own server (needs the owner's token) |
+| A URL given to `ingest` is downloaded here: each redirect (5 at most) is checked against `permissions.network`, and a host only a pattern matches must have a public address (`http_fetch`'s own check, `net::is_public`) | the route follows a redirect to any host, so a granted host could have sent a step to one that is not granted, or to this machine | hand the URL to the route and check only its first host |
 | A file reference (`$file`) names only a file in a run's `files` folder (`run/context.rs` `file_path`), and a run's steps may read their own (`RunInfo.files`) | a webhook body can hold `{ "$file": ... }` too, and `${{ trigger.body.x.y }}` opened that path; and a large output given to `fs.read` or `ingest` was refused, being outside the granted folders | trust every object with `$file` |
 | A mocked `set` step puts its values into `vars` | the App's pinned outputs are mocks, and later steps read `vars` | only its output |
 | `call: ingest` runs the ingest route's own handler | one owner for text extraction; the step adds only the automation's limits | a second extractor in `automation`, or an HTTP call to the own server (needs the owner's token) |
 | A URL given to `ingest` is downloaded here: each redirect (5 at most) is checked against `permissions.network`, and a host only a pattern matches must have a public address (`http_fetch`'s own check, `net::is_public`) | the route follows a redirect to any host, so a granted host could have sent a step to one that is not granted, or to this machine | hand the URL to the route and check only its first host |
 | `tools.rs` reads the catalog snapshot (every method and tool) only when some enabled automation has an enabled `tool` trigger | chats ask for the automation tools on every message; reading the snapshot each time cost 15-17 ms per request on a desktop (debug build) and about 60 ms on a 1 vCPU VPS (measured 2026-11-20); with no such automation it is now 1-2 ms | cache the snapshot (it must follow tool and method changes) |
+
+Linked project test: `cargo test -p cluaiz-automation-host` (2026-12-18, Windows 11): 5 passed, with
+`runs::linked_tests::linked_project_automations_stay_out_of_the_user_folder` (a linked project's
+automation saved, found by folder and by id, run folder kept, removed; the user's folder gets no
+`.agents`). `cargo test -p cluaiz-automation`: 73 + 1 + 6 + 20 + 20 passed.
 
 ### Step identity during replay
 
@@ -286,5 +295,7 @@ The "Not built yet" list above is the Pending list of this layer, and:
 | Item | Seen | Next step |
 |---|---|---|
 | Restart followed by executing an actual code module after project rename | Source rebasing and retained-Store tests cover its paths; no live module execution | Run a module fixture through restart |
+| The coding agent (`cluaiz agent`) and MCP clients are offered the current folder's `tool` automations, not those of the project the agent works in | `cmd/src/agent/automations.rs` lists MCP `tools/list`, which has no project (2026-12-18) | send the agent's project with the list and the run |
+| Linked projects saved with 0.3.0 have their automation files in the user's folder; they are no longer listed | the store reads only the workspace folder now (2026-12-18); none on the test machine | a one-off move script, if any user has such files |
 | Cross-store partial writes | Primary or step side effects can precede a later error | Keep errors visible; no cross-store transaction claim |
 | A chat that calls an automation whose `ask` step loads the chat model with other settings gets "Model/configuration changed before execution; retry" on its next step | live, 2026-11-21: "Please write the weekly report" with an automation `weekly-report` (one `ask` step) | the automation's `ask` should run with the chat's loaded settings, or the chat should reload instead of failing |

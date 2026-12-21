@@ -21,7 +21,11 @@ pub struct RunKey {
 /// A current project folder; the host may retain its existing folder-operation guard.
 pub struct ProjectFolder {
     pub id: Option<String>,
+    /// The project's folder: the `project` of its runs
     pub root: PathBuf,
+    /// The folder whose `.agents/automations` holds the automation files (a linked project's
+    /// workspace folder, not the user's folder)
+    pub agents: PathBuf,
     pub guard: Box<dyn std::any::Any>,
 }
 
@@ -29,7 +33,7 @@ pub struct ProjectFolder {
 /// tools without the Engine use [`FolderRuns`].
 pub trait RunStore: Send + Sync {
     fn project_folder(&self, project: &str) -> std::io::Result<ProjectFolder> {
-        Ok(ProjectFolder { id: None, root: PathBuf::from(project), guard: Box::new(()) })
+        Ok(ProjectFolder { id: None, root: PathBuf::from(project), agents: PathBuf::from(project), guard: Box::new(()) })
     }
 
     /// The folder every run folder is inside; file references (`$file`) are relative to it

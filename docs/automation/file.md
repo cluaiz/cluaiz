@@ -35,9 +35,13 @@ flowchart LR
 ## Where automations are kept
 
 Automations live only in projects: one file per automation, `<project>/.agents/automations/<name>.yaml`
-(or `.json`). A project may hold many. The project is the Engine's current workspace
-(`workspace.get`); when no project is chosen, it is the default workspace `~/.cluaiz/workspace`.
-Methods find an automation by `name` in the current project.
+(or `.json`). A project may hold many. A linked project keeps the user's folder clean: its automation
+files are in its workspace folder, `~/.cluaiz/workspace/<id>/.agents/automations/`, next to its
+`project.json`.
+
+Methods find an automation by `name` in a project. Send `project`, a project id from `projects.list`,
+to choose the project; without it, the project is the Engine's current workspace (`workspace.get`), and
+when no project is chosen, the default workspace `~/.cluaiz/workspace`.
 
 Runs are sessions of the Engine's memory, kept apart from the automation files (see
 [Runs and records](runs.md)), so a project's folder holds only its automation files.

@@ -23,10 +23,13 @@ pub struct AutomationFile {
     pub modified: Option<std::time::SystemTime>,
 }
 
-/// The automations of one project: `<project>/.agents/automations/<name>.yaml` (or `.json`)
+/// The automations of one project: `<agents>/.agents/automations/<name>.yaml` (or `.json`), where
+/// `agents` is the project folder, or the workspace folder of a linked project
 pub struct Store {
     /// The project folder; its text is the `project` of its automations and their runs
     pub project: PathBuf,
+    /// The folder that holds `.agents/automations`
+    pub agents: PathBuf,
     pub paths: Paths,
     pub project_id: Option<String>,
 }
@@ -37,7 +40,7 @@ impl Store {
         let text = project.display().to_string();
         let project = PathBuf::from(text.strip_prefix(r"\\?\").unwrap_or(&text));
         let bound = paths.0.project_folder(&project.to_string_lossy())?;
-        Ok(Self { project: bound.root.clone(), project_id: bound.id.clone(), paths })
+        Ok(Self { project: bound.root.clone(), agents: bound.agents.clone(), project_id: bound.id.clone(), paths })
     }
 
     /// The project, as runs and state name it
@@ -48,7 +51,7 @@ impl Store {
     pub fn scope_text(&self) -> String { self.project_id.clone().unwrap_or_else(|| self.project_text()) }
 
     pub fn dir(&self) -> PathBuf {
-        self.project.join(".agents").join("automations")
+        self.agents.join(".agents").join("automations")
     }
 
     /// The automations of the project, by name
@@ -59,7 +62,7 @@ impl Store {
 
     fn list_inner(&self) -> std::io::Result<Vec<AutomationFile>> {
         let project = self.paths.0.project_folder(&self.scope_text())?;
-        let dir = project.root.join(".agents/automations");
+        let dir = project.agents.join(".agents/automations");
         if let Some(records) = self.paths.0.records(&self.scope_text(), "automation")? {
             let mut files = Vec::new();
             for (file, text) in records {
@@ -105,7 +108,7 @@ impl Store {
         if !crate::format::check::valid_name(name) { return Err(std::io::Error::other("Invalid automation name")); }
         let project = self.paths.0.project_folder(&self.scope_text())?;
         self.paths.0.put_record(&self.scope_text(), "automation", &format!("{name}{}", format.suffix()), text)?;
-        let dir = project.root.join(".agents/automations");
+        let dir = project.agents.join(".agents/automations");
         std::fs::create_dir_all(&dir)?;
         let path = dir.join(format!("{name}{}", format.suffix()));
         let temporary = path.with_extension("tmp");
@@ -131,7 +134,7 @@ impl Store {
         let project = self.paths.0.project_folder(&self.scope_text())?;
         for suffix in [".json", ".yaml", ".yml"] {
             self.paths.0.delete_record(&self.scope_text(), "automation", &format!("{}{suffix}", file.name))?;
-            match std::fs::remove_file(project.root.join(".agents/automations").join(format!("{}{suffix}", file.name))) { Ok(()) => {}, Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}, Err(error) => return Err(error) }
+            match std::fs::remove_file(project.agents.join(".agents/automations").join(format!("{}{suffix}", file.name))) { Ok(()) => {}, Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}, Err(error) => return Err(error) }
         }
         Ok(())
     }

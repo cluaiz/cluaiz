@@ -32,10 +32,15 @@ fn other(error: anyhow::Error) -> std::io::Error {
     std::io::Error::other(format!("{error:#}"))
 }
 
-fn current_folder(record: &mut RunRecord, root: &std::path::Path) -> std::io::Result<()> {
+/// Points a run at its project's folders as they are now (a project may have been renamed). The
+/// automation's folder is inside `agents`, the folder that holds the project's `.agents`.
+fn current_folder(record: &mut RunRecord, root: &std::path::Path, agents: &std::path::Path) -> std::io::Result<()> {
     if let Some(folder) = &record.folder {
-        let relative = std::path::Path::new(folder).strip_prefix(&record.project).map_err(|_| std::io::Error::other("Automation module folder is outside its project"))?;
-        record.folder = Some(root.join(relative).to_string_lossy().into_owned());
+        let folder = std::path::Path::new(folder);
+        if !folder.starts_with(agents) {
+            let relative = folder.strip_prefix(&record.project).map_err(|_| std::io::Error::other("Automation module folder is outside its project"))?;
+            record.folder = Some(agents.join(relative).to_string_lossy().into_owned());
+        }
     }
     record.project = root.to_string_lossy().into_owned();
     Ok(())
@@ -115,9 +120,9 @@ fn step_fields(event: &str, fields: &mut Map<String, Value>, storing: bool) {
 impl RunStore for SessionRuns {
     fn project_folder(&self, project: &str) -> std::io::Result<cluaiz_automation::journal::ProjectFolder> {
         let operation = cluaiz_agents::workspace::project_operation(project).map_err(std::io::Error::other)?;
-        let id = operation.id.clone(); let root = operation.root.clone();
+        let id = operation.id.clone(); let root = operation.root.clone(); let agents = operation.agents.clone();
         let guard: Box<dyn std::any::Any> = if id.is_some() { Box::new(operation) } else { drop(operation); Box::new(()) };
-        Ok(cluaiz_automation::journal::ProjectFolder { id, root, guard })
+        Ok(cluaiz_automation::journal::ProjectFolder { id, root, agents, guard })
     }
     fn records(&self, project: &str, kind: &str) -> std::io::Result<Option<Vec<(String, String)>>> { crate::records::list(project, kind) }
     fn put_record(&self, project: &str, kind: &str, name: &str, body: &str) -> std::io::Result<()> { crate::records::put(project, kind, name, body) }
@@ -141,7 +146,7 @@ impl RunStore for SessionRuns {
             kind: Some(Some("run".into())),
             parent: Some(Some(parent.id.clone())),
             automation: Some(Some(record.automation.clone())),
-            run: Some(Some({ let mut current = record.clone(); if let Some(id) = &record.project_id { let root = self.project_folder(id)?.root; current_folder(&mut current, &root)?; } serde_json::to_value(current).map_err(std::io::Error::other)? })),
+            run: Some(Some({ let mut current = record.clone(); if let Some(id) = &record.project_id { let folder = self.project_folder(id)?; current_folder(&mut current, &folder.root, &folder.agents)?; } serde_json::to_value(current).map_err(std::io::Error::other)? })),
             owner: Some(parent.owner.clone()),
             org_id: Some(Some(directory::org_of(&parent))),
             ..Default::default()
@@ -182,7 +187,7 @@ impl RunStore for SessionRuns {
                     let mut scoped = record.clone(); scoped.project_id = header.project_id.clone();
                     if run_session(&scoped.key()) == header.id { record.project_id = scoped.project_id; }
                     if let Some(id) = &record.project_id {
-                        if let Some(found) = cluaiz_agents::workspace::projects::Projects::shared().get(id).map_err(other)? { current_folder(&mut record, &found.work_dir)?; }
+                        if let Some(found) = cluaiz_agents::workspace::projects::Projects::shared().get(id).map_err(other)? { current_folder(&mut record, &found.work_dir, &found.folder)?; }
                     }
                     if run_session(&record.key()) != header.id { return Err(std::io::Error::other("Stored automation run session mismatch")); }
                     config::set_route(&header.id, header.project_id.as_deref()).map_err(other)?;
@@ -206,3 +211,7 @@ impl RunStore for SessionRuns {
         cluaiz_core::EnvironmentManager::current().session_dir(&automation_session(project, automation)).join("state")
     }
 }
+
+#[cfg(test)]
+#[path = "test_linked_project.rs"]
+mod linked_tests;

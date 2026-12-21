@@ -254,6 +254,7 @@ earlier steps.
 | Folder | For |
 | --- | --- |
 | `<project>/.agents/automations/` | A project's automations, kept and shared with the project (for example in git) |
+| `~/.cluaiz/workspace/<id>/.agents/automations/` | A linked project's automations; the linked folder itself stays as it was |
 | `~/.cluaiz/workspace/.agents/automations/` | Automations of the default workspace, used when no project is chosen |
 
 Files are named `<name>.json`, `<name>.yaml` or `<name>.yml`.

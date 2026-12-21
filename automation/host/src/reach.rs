@@ -203,7 +203,10 @@ pub async fn code(run: &RunInfo, call: CodeCall) -> Result<Value, AutomationErro
     let bytes = {
         let project = run.project_id.as_deref().map(cluaiz_agents::workspace::project_operation).transpose().map_err(|error| AutomationError::new(Kind::Unavailable, error))?;
         let folder = match (&project, &run.folder) {
-            (Some(project), Some(folder)) => Some(project.root.join(folder.strip_prefix(&run.project).map_err(|_| AutomationError::new(Kind::Permission, "The module folder is outside its project"))?)),
+            // The automation's folder is inside the folder that holds `.agents`; a run made before a
+            // rename names the old project folder
+            (Some(project), Some(folder)) if folder.starts_with(&project.agents) => Some(folder.clone()),
+            (Some(project), Some(folder)) => Some(project.agents.join(folder.strip_prefix(&run.project).map_err(|_| AutomationError::new(Kind::Permission, "The module folder is outside its project"))?)),
             _ => run.folder.clone(),
         };
         let path = module_path(&call.module, folder.as_deref())?;
