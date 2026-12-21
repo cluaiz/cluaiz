@@ -4,7 +4,7 @@ transport: "POST /v1/cep"
 category: "system"
 category_title: "System & Infrastructure"
 group: "activity"
-summary: "Totals of one month: actions by kind, tokens and time per model, agent, tool, organisation, user and project, lines of code, commits and pushes"
+summary: "Totals of one month: actions by kind, tokens and time per model, agent, automation, tool, organisation, user and project, lines of code, commits and pushes"
 scope: "read"
 execution: "sync"
 mcp: false

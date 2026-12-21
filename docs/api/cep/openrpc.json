@@ -434,7 +434,7 @@
           "required": false,
           "schema": {
             "default": null,
-            "description": "Only lines of this kind (`model_call`, `tool_call`, `file_change`, `command`, `agent_run`, …)",
+            "description": "Only lines of this kind (`model_call`, `tool_call`, `file_change`, `command`, `agent_run`, `automation_run`, …)",
             "type": [
               "string",
               "null"
@@ -460,7 +460,7 @@
           "title": "AnyValue"
         }
       },
-      "summary": "The actions of one day, oldest first: model calls, tool steps, files, git commands, agent runs, sessions",
+      "summary": "The actions of one day, oldest first: model calls, tool steps, files, git commands, agent runs, automation runs, sessions",
       "x-cep": {
         "destructive": false,
         "execution": "sync",
@@ -539,7 +539,7 @@
           "title": "AnyValue"
         }
       },
-      "summary": "Totals of one month: actions by kind, tokens and time per model, agent, tool, organisation, user and project, lines of code, commits and pushes",
+      "summary": "Totals of one month: actions by kind, tokens and time per model, agent, automation, tool, organisation, user and project, lines of code, commits and pushes",
       "x-cep": {
         "destructive": false,
         "execution": "sync",

@@ -263,7 +263,7 @@ file reference of the run read and one made outside opening nothing. 32 checks, 
 `ingest`, `embeddings.put_document`, `embeddings.search`): 6 checks with an embedding model (first run 5.5 s, second
 3.2 s on the index already made) and 1 without one (a clear error). Scripts `.agent/ingest-step-live.cjs` and
 `.agent/folder-search-preset-live.cjs` (git-ignored), run with `EMBED_DIR=<embedding model folder> node <script>`.
-`cargo test -p cluaiz-automation`: 77 + 1 + 6 + 20 + 24 passed. Two timing tests in
+`cargo test -p cluaiz-automation -p cluaiz-automation-host`: 77 + 1 + 6 + 20 + 24 and 6 passed. Two timing tests in
 `core/tests/power.rs` (`a_wait_goes_on_after_a_restart...`, `waiting_does_not_count...`) failed in some runs while the
 machine was busy with a build, and passed in the others.
 

@@ -8,8 +8,8 @@
 //! ```
 //!
 //! A line carries numbers and a pointer (session, seq), never the text of a message:
-//! `{ id, ts, kind, session, org, user, agent, model, where, input_tokens, output_tokens, ms, tool,
-//! status, path, added, removed, command }`. Kinds: `model_call`, `tool_call`, `file_change`,
+//! `{ id, ts, kind, session, org, user, agent, model, automation, project, where, input_tokens,
+//! output_tokens, ms, tool, status, path, added, removed, command }`. Kinds: `model_call`, `tool_call`, `file_change`,
 //! `command` (git commit / git push), `agent_run`, `automation_run`, `session_created`,
 //! `session_deleted`. The totals are updated with each line and can be made again from the day
 //! files (`rebuild`). Names follow OpenTelemetry GenAI where it has one (model, input and output
@@ -110,8 +110,8 @@ fn add(totals: &mut Value, line: &Value) {
     }
     totals["last"] = json!(ts);
     bump(&mut totals["kinds"], kind, 1);
-    // Per model, agent, tool, org, user and project: counts, tokens, time
-    for (group, key) in [("models", "model"), ("agents", "agent"), ("tools", "tool"), ("orgs", "org"), ("users", "user"), ("projects", "project")] {
+    // Per model, agent, automation, tool, org, user and project: counts, tokens, time
+    for (group, key) in [("models", "model"), ("agents", "agent"), ("automations", "automation"), ("tools", "tool"), ("orgs", "org"), ("users", "user"), ("projects", "project")] {
         let Some(name) = line.get(key).and_then(Value::as_str).filter(|s| !s.is_empty()) else { continue };
         let slot = &mut totals[group][name];
         bump(slot, "actions", 1);

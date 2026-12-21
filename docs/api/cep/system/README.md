@@ -4,8 +4,8 @@
 
 | Method | Scope | Runs as | Summary |
 |---|---|---|---|
-| [`activity.day`](./activity/activity.day.md) | read | sync | The actions of one day, oldest first: model calls, tool steps, files, git commands, agent runs, sessions |
-| [`activity.month`](./activity/activity.month.md) | read | sync | Totals of one month: actions by kind, tokens and time per model, agent, tool, organisation, user and project, lines of code, commits and pushes |
+| [`activity.day`](./activity/activity.day.md) | read | sync | The actions of one day, oldest first: model calls, tool steps, files, git commands, agent runs, automation runs, sessions |
+| [`activity.month`](./activity/activity.month.md) | read | sync | Totals of one month: actions by kind, tokens and time per model, agent, automation, tool, organisation, user and project, lines of code, commits and pushes |
 | [`activity.overview`](./activity/activity.overview.md) | read | sync | All-time totals, the same fields as a month |
 | [`activity.rebuild`](./activity/activity.rebuild.md) | admin | sync | Makes every month's totals and the overview again from the day files |
 | [`config.get`](./config/config.get.md) | read | sync | The saved settings: one section, or all of them |

@@ -4,7 +4,7 @@ transport: "POST /v1/cep"
 category: "system"
 category_title: "System & Infrastructure"
 group: "activity"
-summary: "The actions of one day, oldest first: model calls, tool steps, files, git commands, agent runs, sessions"
+summary: "The actions of one day, oldest first: model calls, tool steps, files, git commands, agent runs, automation runs, sessions"
 scope: "read"
 execution: "sync"
 mcp: true
@@ -20,7 +20,7 @@ params:
   - name: "kind"
     type: "string | null"
     req: false
-    desc: "Only lines of this kind (`model_call`, `tool_call`, `file_change`, `command`, `agent_run`, …)"
+    desc: "Only lines of this kind (`model_call`, `tool_call`, `file_change`, `command`, `agent_run`, `automation_run`, …)"
     example: null
   - name: "org_id"
     type: "string | null"

@@ -28,6 +28,17 @@ fn sessions_root() -> PathBuf {
     cluaiz_agents::memory::memory_root().join("sessions")
 }
 
+/// A finished run is one `automation_run` line of the Engine's activity log (`activity.*`), with
+/// the run's session (its owner and organisation), its project, status and running time
+fn record_run(key: &RunKey, session: &str, status: Option<Value>) {
+    let header = store_for(session).header(session).ok().flatten();
+    let project = header.as_ref().and_then(|h| h.project_id.clone());
+    let ms = header.and_then(|h| h.run).and_then(|run| run.get("running_ms").and_then(Value::as_u64));
+    let mut line = serde_json::json!({ "kind": "automation_run", "session": session, "automation": key.automation, "project": project, "status": status, "ms": ms });
+    if let Some(line) = line.as_object_mut() { line.retain(|_, v| !v.is_null()); }
+    cluaiz_agents::memory::activity::record(line);
+}
+
 fn other(error: anyhow::Error) -> std::io::Error {
     std::io::Error::other(format!("{error:#}"))
 }
@@ -161,9 +172,14 @@ impl RunStore for SessionRuns {
             other => Map::from_iter([("value".to_string(), other)]),
         };
         step_fields(event, &mut data, true);
+        let status = data.get("status").cloned();
         let store = store_for(&id);
         store.append(&id, vec![NewEvent { kind: event.to_string(), data, ts: None, id: None }]).map_err(other)?;
-        store.sync(&id).map_err(other)
+        store.sync(&id).map_err(other)?;
+        if event == "run_ended" {
+            record_run(key, &id, status);
+        }
+        Ok(())
     }
 
     fn events(&self, key: &RunKey) -> std::io::Result<Vec<(String, Value)>> {
@@ -215,3 +231,6 @@ impl RunStore for SessionRuns {
 #[cfg(test)]
 #[path = "test_linked_project.rs"]
 mod linked_tests;
+#[cfg(test)]
+#[path = "test_run_activity.rs"]
+mod activity_tests;

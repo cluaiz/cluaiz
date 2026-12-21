@@ -1,6 +1,6 @@
 //! `activity.*`: what happened, by day, month and in all (`cluaiz_agents::memory::activity`):
 //! model calls with tokens and time, tool steps, files touched, git commits and pushes, agent runs,
-//! sessions made and deleted. The owner sees everything; another user sees their own lines and the
+//! automation runs, sessions made and deleted. The owner sees everything; another user sees their own lines and the
 //! totals are not shown to them.
 
 use super::sessions::user_of;
@@ -20,7 +20,7 @@ struct DayParams {
     /// Only lines of this organisation
     #[serde(default)]
     org_id: Option<String>,
-    /// Only lines of this kind (`model_call`, `tool_call`, `file_change`, `command`, `agent_run`, …)
+    /// Only lines of this kind (`model_call`, `tool_call`, `file_change`, `command`, `agent_run`, `automation_run`, …)
     #[serde(default)]
     kind: Option<String>,
 }
@@ -78,7 +78,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
     registry
         .add(
             "activity.day",
-            Meta::new(Scope::Read, "The actions of one day, oldest first: model calls, tool steps, files, git commands, agent runs, sessions")
+            Meta::new(Scope::Read, "The actions of one day, oldest first: model calls, tool steps, files, git commands, agent runs, automation runs, sessions")
                 .error(-32602, "invalid_params", "`date` is not yyyy-mm-dd")
                 .example(
                     json!({ "date": "2026-12-03" }),
@@ -105,7 +105,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
         )
         .add(
             "activity.month",
-            Meta::new(Scope::Read, "Totals of one month: actions by kind, tokens and time per model, agent, tool, organisation, user and project, lines of code, commits and pushes")
+            Meta::new(Scope::Read, "Totals of one month: actions by kind, tokens and time per model, agent, automation, tool, organisation, user and project, lines of code, commits and pushes")
                 .owner_only()
                 .error(-32602, "invalid_params", "`month` is not yyyy-mm")
                 .example(json!({ "month": "2026-12" }), json!({ "month": "2026-12", "totals": totals.clone() })),
