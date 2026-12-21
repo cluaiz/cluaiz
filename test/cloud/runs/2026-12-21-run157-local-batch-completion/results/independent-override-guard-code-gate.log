@@ -1,0 +1,3 @@
+Scope: database.rs single-line override guard vs session backup
+STATUS: PASS (code gate)
+EXIT_CODE=0

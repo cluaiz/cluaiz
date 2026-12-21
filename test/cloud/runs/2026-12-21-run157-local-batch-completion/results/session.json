@@ -49,5 +49,6 @@
     "7bcc44e8",
     "9144720b",
     "d7549f5"
-  ]
+  ],
+  "final_source_followup": "Protected native writes reject per-call overrides; parsed/source reviewed only, uncompiled. General call-level overrides from another agent preserved."
 }

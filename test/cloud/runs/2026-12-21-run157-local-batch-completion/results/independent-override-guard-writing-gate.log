@@ -1,0 +1,4 @@
+Scope: MCP README override-guard explanation
+STATUS: PASS (writing gate)
+EXIT_CODE=0
+Review only; no tests/builds/network operations.
