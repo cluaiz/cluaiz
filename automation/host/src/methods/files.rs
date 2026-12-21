@@ -39,8 +39,10 @@ pub struct ValidateParams {
     pub text: Option<String>,
     /// The format of `text`
     pub format: Option<FormatName>,
-    /// Validate a saved automation of the current project instead
+    /// Validate a saved automation of the project instead
     pub name: Option<String>,
+    /// The project, by its id from `projects.list` (default the current folder)
+    pub project: Option<String>,
 }
 
 fn report_value(report: &Report) -> Value {
@@ -49,7 +51,7 @@ fn report_value(report: &Report) -> Value {
 
 pub async fn validate(ctx: CallCtx, _call: Call, params: ValidateParams) -> Result<Value, CepError> {
     let service = service::get(&ctx.state);
-    let store = service.store().await.map_err(|error| crate::methods::common::io("cannot open automation project", error))?;
+    let store = common::store(&service, params.project.as_deref()).await?;
     let (automation, expected) = match params.name {
         Some(name) => {
             let file = common::find(&store, &name)?;
@@ -82,11 +84,13 @@ pub struct SaveParams {
     pub permissions_confirmed: Option<bool>,
     /// Turn its triggers on after saving (default true)
     pub enable: Option<bool>,
+    /// The project, by its id from `projects.list` (default the current folder)
+    pub project: Option<String>,
 }
 
 pub async fn save(ctx: CallCtx, call: Call, params: SaveParams) -> Result<Value, CepError> {
     let service = service::get(&ctx.state);
-    let store = service.store().await.map_err(|error| crate::methods::common::io("cannot open automation project", error))?;
+    let store = common::store(&service, params.project.as_deref()).await?;
     let (automation, text, format) = match given(params.automation, params.text, params.format)? {
         Given::Parsed { automation, text, format } => (automation, text, format),
         Given::Broken(problem) => return Err(common::invalid_automation(&[problem])),
@@ -146,11 +150,13 @@ pub struct GetParams {
     /// What to return besides the summary (default both)
     #[serde(rename = "as")]
     pub view: Option<View>,
+    /// The project, by its id from `projects.list` (default the current folder)
+    pub project: Option<String>,
 }
 
 pub async fn get(ctx: CallCtx, _call: Call, params: GetParams) -> Result<Value, CepError> {
     let service = service::get(&ctx.state);
-    let store = service.store().await.map_err(|error| crate::methods::common::io("cannot open automation project", error))?;
+    let store = common::store(&service, params.project.as_deref()).await?;
     let file = common::find(&store, &params.name)?;
     let warnings = match &file.automation {
         Ok(automation) => Some(validate::validate(automation, Some(&file.name), &service.snapshot().await).problems.iter().filter(|p| !p.is_error()).count()),
@@ -176,11 +182,13 @@ pub struct ListParams {
     pub tag: Option<String>,
     /// Words matched against names and descriptions
     pub query: Option<String>,
+    /// The project, by its id from `projects.list` (default the current folder)
+    pub project: Option<String>,
 }
 
 pub async fn list(ctx: CallCtx, _call: Call, params: ListParams) -> Result<Value, CepError> {
     let service = service::get(&ctx.state);
-    let store = service.store().await.map_err(|error| crate::methods::common::io("cannot open automation project", error))?;
+    let store = common::store(&service, params.project.as_deref()).await?;
     let words: Vec<String> = params.query.as_deref().unwrap_or_default().split_whitespace().map(str::to_lowercase).collect();
     let summaries: Vec<Value> = store
         .list().map_err(|error| common::io("cannot read automations", error))?
@@ -207,11 +215,13 @@ pub struct RemoveParams {
     pub keep_runs: Option<bool>,
     /// Cancel runs in progress first (default false)
     pub cancel_runs: Option<bool>,
+    /// The project, by its id from `projects.list` (default the current folder)
+    pub project: Option<String>,
 }
 
 pub async fn remove(ctx: CallCtx, call: Call, params: RemoveParams) -> Result<Value, CepError> {
     let service = service::get(&ctx.state);
-    let store = service.store().await.map_err(|error| crate::methods::common::io("cannot open automation project", error))?;
+    let store = common::store(&service, params.project.as_deref()).await?;
     let _guard = store::lock();
     let file = common::find_inner(&store, &params.name)?;
     let project = store.project_text();

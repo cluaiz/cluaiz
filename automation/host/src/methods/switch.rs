@@ -20,6 +20,8 @@ pub struct EnableParams {
     pub permissions_confirmed: Option<bool>,
     /// Only these trigger ids (default all)
     pub triggers: Option<Vec<String>>,
+    /// The project, by its id from `projects.list` (default the current folder)
+    pub project: Option<String>,
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
@@ -31,6 +33,8 @@ pub struct DisableParams {
     pub cancel_running: Option<bool>,
     /// Only these trigger ids (default all)
     pub triggers: Option<Vec<String>>,
+    /// The project, by its id from `projects.list` (default the current folder)
+    pub project: Option<String>,
 }
 
 /// Trigger ids switched off one by one, as kept in the automation's settings
@@ -48,7 +52,7 @@ fn known_ids(automation: &Value, asked: &[String]) -> Result<(), CepError> {
 
 pub async fn enable(ctx: CallCtx, call: Call, params: EnableParams) -> Result<Value, CepError> {
     let service = service::get(&ctx.state);
-    let store = service.store().await.map_err(|error| crate::methods::common::io("cannot open automation project", error))?;
+    let store = crate::methods::common::store(&service, params.project.as_deref()).await?;
     let catalog = service.snapshot().await;
     let file = {
     let _guard = cluaiz_automation::store::lock();
@@ -88,7 +92,7 @@ pub async fn enable(ctx: CallCtx, call: Call, params: EnableParams) -> Result<Va
 
 pub async fn disable(ctx: CallCtx, _call: Call, params: DisableParams) -> Result<Value, CepError> {
     let service = service::get(&ctx.state);
-    let store = service.store().await.map_err(|error| crate::methods::common::io("cannot open automation project", error))?;
+    let store = crate::methods::common::store(&service, params.project.as_deref()).await?;
     let file = {
     let _guard = cluaiz_automation::store::lock();
     let file = common::find_inner(&store, &params.name)?;

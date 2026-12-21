@@ -47,6 +47,11 @@ params:
     req: false
     desc: "For `mode: model`: the model (default the default chat model)"
     example: null
+  - name: "project"
+    type: "string | null"
+    req: false
+    desc: "The project, by its id from `projects.list` (default the current folder)"
+    example: "cluaiz-brand-6a0a31"
 request_payload: |
   {
     "id": 1,
@@ -145,6 +150,7 @@ flowchart TD
 | `text` | string \| null | No | The automation as JSON or YAML text, with `format` |
 | `format` | "json" \| "yaml" \| null | No | The format of `text` |
 | `model` | string \| null | No | For `mode: model`: the model (default the default chat model) |
+| `project` | string \| null | No | The project, by its id from `projects.list` (default the current folder); an unknown id is `project_not_found` |
 
 Unknown parameters are rejected (`-32602`). `params._meta` is protocol metadata (such as an approval id), not an option of this method.
 

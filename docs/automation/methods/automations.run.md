@@ -57,6 +57,11 @@ params:
     req: false
     desc: "Sample trigger data (such as a webhook body) for a test; default `{ kind: \"manual\" }`"
     example: null
+  - name: "project"
+    type: "string | null"
+    req: false
+    desc: "The project, by its id from `projects.list` (default the current folder)"
+    example: "cluaiz-brand-6a0a31"
 request_payload: |
   {
     "id": 1,
@@ -152,6 +157,7 @@ flowchart TD
 | `permissions_confirmed` | boolean \| null | No | For an inline `automation`: the owner accepts its permissions |
 | `stream` | boolean \| null | No | Report `step.output_delta` events for model steps (default false) |
 | `concurrency` | "parallel" \| null | No | `parallel` runs even if another run of this automation is going |
+| `project` | string \| null | No | The project, by its id from `projects.list` (default the current folder); an unknown id is `project_not_found` |
 
 Unknown parameters are rejected (`-32602`). `params._meta` is protocol metadata (such as an approval id), not an option of this method.
 

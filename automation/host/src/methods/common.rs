@@ -43,6 +43,17 @@ pub fn invalid_automation(problems: &[Problem]) -> CepError {
     typed(code::INVALID_PARAMS, "invalid_automation", format!("the automation has {errors} error(s); see data.problems"), json!({ "problems": problems }))
 }
 
+/// The automations of `project`, a project id from `projects.list`; without it, the current folder
+/// (the default workspace when none is chosen)
+pub async fn store(service: &Service, project: Option<&str>) -> Result<Store, CepError> {
+    let Some(project) = project else { return service.store().await.map_err(|error| io("cannot open automation project", error)) };
+    let known = !std::path::Path::new(project).is_absolute() && cluaiz_agents::workspace::projects::Projects::shared().get(project).map_err(|error| CepError::unavailable("automation_storage", error.to_string()))?.is_some();
+    if !known {
+        return Err(typed(code::NOT_FOUND, "project_not_found", format!("there is no project with id {project}"), json!({ "project": project })));
+    }
+    service.store_at(project).map_err(|error| io("cannot open automation project", error))
+}
+
 pub fn io(what: &str, error: std::io::Error) -> CepError {
     CepError::unavailable("automation_storage", format!("{what}: {error}"))
 }

@@ -197,11 +197,17 @@ pub struct DraftParams {
     pub rounds: Option<u32>,
     /// Language of the explanation (default: the request's)
     pub language: Option<String>,
+    /// The project, by its id from `projects.list` (default the current folder)
+    pub project: Option<String>,
 }
 
 pub async fn draft(ctx: CallCtx, call: Call, params: DraftParams) -> Result<Value, CepError> {
     if params.request.trim().is_empty() {
         return Err(CepError::invalid_params("`request` says what the automation should do", vec![json!({ "path": "request", "message": "empty" })], None));
+    }
+    // A wrong project is said now, not only when the test run would start
+    if params.project.is_some() {
+        crate::methods::common::store(&service::get(&ctx.state), params.project.as_deref()).await?;
     }
     let state = ctx.state.clone();
     let principal = call.principal.clone();
@@ -273,7 +279,7 @@ async fn write_draft(state: Arc<cluaiz_api::AppState>, principal: Arc<cluaiz_cep
     if params.test.unwrap_or(true) && report.valid {
         if principal.owner {
             handle.progress(Progress { done: rounds + 1, total: Some(rounds + 2), unit: Some("rounds".into()), message: Some("testing it as a dry run".into()) });
-            let (run_id, outcome) = test_run(&service, &principal.id, &automation, &report, params.sample.clone()).await;
+            let (run_id, outcome) = test_run(&service, &principal.id, params.project.as_deref(), &automation, &report, params.sample.clone()).await;
             test_run_id = json!(run_id);
             test = outcome;
         } else {
@@ -310,13 +316,13 @@ async fn write_draft(state: Arc<cluaiz_api::AppState>, principal: Arc<cluaiz_cep
 }
 
 /// Runs a draft once as a dry run and waits for it: `(run id, { status, error, steps_done })`
-async fn test_run(service: &Arc<service::Service>, principal: &str, automation: &Value, report: &validate::Report, sample: Option<Value>) -> (Option<String>, Value) {
+async fn test_run(service: &Arc<service::Service>, principal: &str, project: Option<&str>, automation: &Value, report: &validate::Report, sample: Option<Value>) -> (Option<String>, Value) {
     let mut trigger = sample.unwrap_or_else(|| draft::sample_trigger(automation));
     if let Some(map) = trigger.as_object_mut() {
         map.entry("kind").or_insert(json!("manual"));
         map.insert("by".into(), json!("draft"));
     }
-    let project = match service.store().await { Ok(store) => store.project_text(), Err(error) => return (None, json!({"status":"not_started","error":error.to_string()})) };
+    let project = match crate::methods::common::store(service, project).await { Ok(store) => store.project_text(), Err(error) => return (None, json!({"status":"not_started","error":error.message})) };
     let launch = Launch {
         automation: automation.clone(),
         project,

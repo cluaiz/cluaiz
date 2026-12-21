@@ -88,6 +88,8 @@ pub struct ExplainParams {
     pub language: Option<String>,
     /// For `mode: model`: the model (default the default chat model)
     pub model: Option<String>,
+    /// The project, by its id from `projects.list` (default the current folder)
+    pub project: Option<String>,
 }
 
 pub async fn explain(ctx: CallCtx, call: Call, params: ExplainParams) -> Result<Value, CepError> {
@@ -99,7 +101,7 @@ pub async fn explain(ctx: CallCtx, call: Call, params: ExplainParams) -> Result<
     }
     let (automation, expected) = match params.name {
         Some(name) => {
-            let store = service.store().await.map_err(|error| crate::methods::common::io("cannot open automation project", error))?;
+            let store = crate::methods::common::store(&service, params.project.as_deref()).await?;
             let file = common::find(&store, &name)?;
             let automation = file.automation.clone().map_err(|problem| common::invalid_automation(&[problem]))?;
             (automation, Some(file.name))

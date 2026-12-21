@@ -4,7 +4,7 @@ transport: "POST /v1/cep"
 category: "automation"
 category_title: "Automation"
 group: "automations"
-summary: "The automations of the project and the user, with their state and last run"
+summary: "The automations of a project, with their state and last run"
 scope: "read"
 execution: "sync"
 mcp: true
@@ -27,6 +27,11 @@ params:
     req: false
     desc: "Only automations with this `meta.tags` entry"
     example: null
+  - name: "project"
+    type: "string | null"
+    req: false
+    desc: "The project, by its id from `projects.list` (default the current folder)"
+    example: "cluaiz-brand-6a0a31"
 request_payload: |
   {
     "id": 1,
@@ -110,14 +115,14 @@ Send a Bearer token when API authentication is enabled. Authentication failures 
 
 ## How it works
 
-1. Read `.agents/automations/` of the current project
+1. Read `.agents/automations/` of the project (`project`, or the current folder)
 2. Parse each file; a file that does not parse is listed with `problems`
 3. Filter and sort by name
 
 ```mermaid
 flowchart TD
     C["Client request"] --> A["Authentication, principal and typed params"]
-    A --> P0["Read .agents/automations/ of the current project"]
+    A --> P0["Read .agents/automations/ of the project"]
     P0 --> P1["Parse each file; a file that does not parse is listed with problems"]
     P1 --> P2["Filter and sort by name"]
     P2 --> R["JSON-RPC result or explicit error"]
@@ -130,6 +135,7 @@ flowchart TD
 | `query` | string \| null | No | Words matched against names and descriptions |
 | `enabled` | boolean \| null | No | Only enabled, or only disabled automations |
 | `tag` | string \| null | No | Only automations with this `meta.tags` entry |
+| `project` | string \| null | No | The project, by its id from `projects.list` (default the current folder); an unknown id is `project_not_found` |
 
 Unknown parameters are rejected (`-32602`). `params._meta` is protocol metadata (such as an approval id), not an option of this method.
 
@@ -148,7 +154,7 @@ Examples describe the contract. Replace names, ids and paths with your own.
 }
 ```
 
-### 2. Enabled user automations
+### 2. Enabled automations of one project
 
 ```json
 {
@@ -156,7 +162,7 @@ Examples describe the contract. Replace names, ids and paths with your own.
   "id": 2,
   "method": "automations.list",
   "params": {
-    "project": "~/work/reports",
+    "project": "reports-1a2b3c",
     "enabled": true
   }
 }

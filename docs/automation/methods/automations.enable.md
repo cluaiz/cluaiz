@@ -27,6 +27,11 @@ params:
     req: false
     desc: "Only these trigger ids (default all)"
     example: null
+  - name: "project"
+    type: "string | null"
+    req: false
+    desc: "The project, by its id from `projects.list` (default the current folder)"
+    example: "cluaiz-brand-6a0a31"
 request_payload: |
   {
     "id": 1,
@@ -130,6 +135,7 @@ flowchart TD
 | `name` | string | Yes | The automation's name |
 | `permissions_confirmed` | boolean \| null | No | The owner accepts the permissions the file asks for |
 | `triggers` | string[] \| null | No | Only these trigger ids (default all) |
+| `project` | string \| null | No | The project, by its id from `projects.list` (default the current folder); an unknown id is `project_not_found` |
 
 Unknown parameters are rejected (`-32602`). `params._meta` is protocol metadata (such as an approval id), not an option of this method.
 

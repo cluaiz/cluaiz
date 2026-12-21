@@ -37,6 +37,11 @@ params:
     req: false
     desc: "Only these statuses"
     example: ["failed"]
+  - name: "project"
+    type: "string | null"
+    req: false
+    desc: "Only runs of this project, by its id from `projects.list` (default every project)"
+    example: "cluaiz-brand-6a0a31"
 request_payload: |
   {
     "id": 1,
@@ -131,6 +136,7 @@ flowchart TD
 | `since` | string \| null | No | Only runs created at or after this time |
 | `limit` | integer \| null | No | Runs per page, 1–200 (default 20) |
 | `after` | string \| null | No | The `next` cursor of the previous page |
+| `project` | string \| null | No | Only runs of this project, by its id from `projects.list` (default every project); an unknown id is `project_not_found` |
 
 Unknown parameters are rejected (`-32602`). `params._meta` is protocol metadata (such as an approval id), not an option of this method.
 

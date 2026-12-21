@@ -1798,6 +1798,17 @@
             "description": "The automation's name",
             "type": "string"
           }
+        },
+        {
+          "name": "project",
+          "required": false,
+          "schema": {
+            "description": "The project, by its id from `projects.list` (default the current folder)",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
         }
       ],
       "result": {
@@ -1881,6 +1892,17 @@
           "schema": {
             "description": "The automation's name",
             "type": "string"
+          }
+        },
+        {
+          "name": "project",
+          "required": false,
+          "schema": {
+            "description": "The project, by its id from `projects.list` (default the current folder)",
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
         {
@@ -2000,6 +2022,17 @@
           "required": false,
           "schema": {
             "description": "The model that writes the automation; default the default chat model",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "project",
+          "required": false,
+          "schema": {
+            "description": "The project, by its id from `projects.list` (default the current folder)",
             "type": [
               "string",
               "null"
@@ -2165,6 +2198,17 @@
           }
         },
         {
+          "name": "project",
+          "required": false,
+          "schema": {
+            "description": "The project, by its id from `projects.list` (default the current folder)",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
           "name": "triggers",
           "required": false,
           "schema": {
@@ -2325,6 +2369,17 @@
           "required": false,
           "schema": {
             "description": "A saved automation",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "project",
+          "required": false,
+          "schema": {
+            "description": "The project, by its id from `projects.list` (default the current folder)",
             "type": [
               "string",
               "null"
@@ -2552,6 +2607,17 @@
             "description": "The automation's name",
             "type": "string"
           }
+        },
+        {
+          "name": "project",
+          "required": false,
+          "schema": {
+            "description": "The project, by its id from `projects.list` (default the current folder)",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
         }
       ],
       "result": {
@@ -2613,6 +2679,17 @@
             "description": "Only enabled, or only disabled automations",
             "type": [
               "boolean",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "project",
+          "required": false,
+          "schema": {
+            "description": "The project, by its id from `projects.list` (default the current folder)",
+            "type": [
+              "string",
               "null"
             ]
           }
@@ -3027,6 +3104,17 @@
           }
         },
         {
+          "name": "project",
+          "required": false,
+          "schema": {
+            "description": "The project, by its id from `projects.list` (default the current folder)",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
           "name": "stream",
           "required": false,
           "schema": {
@@ -3262,7 +3350,7 @@
           "name": "project",
           "required": false,
           "schema": {
-            "description": "Only runs of automations of this project folder (default every project)",
+            "description": "Only runs of this project, by its id from `projects.list` (default every project)",
             "type": [
               "string",
               "null"
@@ -3448,6 +3536,17 @@
           }
         },
         {
+          "name": "project",
+          "required": false,
+          "schema": {
+            "description": "The project, by its id from `projects.list` (default the current folder)",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
           "name": "text",
           "required": false,
           "schema": {
@@ -3619,7 +3718,18 @@
           "name": "name",
           "required": false,
           "schema": {
-            "description": "Validate a saved automation of the current project instead",
+            "description": "Validate a saved automation of the project instead",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "project",
+          "required": false,
+          "schema": {
+            "description": "The project, by its id from `projects.list` (default the current folder)",
             "type": [
               "string",
               "null"

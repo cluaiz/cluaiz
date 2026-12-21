@@ -40,11 +40,13 @@ pub struct RunParams {
     pub concurrency: Option<RunConcurrency>,
     /// Report `step.output_delta` events for model steps (default false)
     pub stream: Option<bool>,
+    /// The project, by its id from `projects.list` (default the current folder)
+    pub project: Option<String>,
 }
 
 pub async fn run(ctx: CallCtx, call: Call, params: RunParams) -> Result<Value, CepError> {
     let service = service::get(&ctx.state);
-    let store = service.store().await.map_err(|error| crate::methods::common::io("cannot open automation project", error))?;
+    let store = common::store(&service, params.project.as_deref()).await?;
     let catalog = service.snapshot().await;
     let (automation, project, expected, confirmed, folder) = match (params.name, params.automation) {
         (Some(name), None) => {
@@ -106,7 +108,7 @@ pub async fn run(ctx: CallCtx, call: Call, params: RunParams) -> Result<Value, C
 pub struct RunsParams {
     /// One automation (default every automation)
     pub name: Option<String>,
-    /// Only runs of automations of this project folder (default every project)
+    /// Only runs of this project, by its id from `projects.list` (default every project)
     pub project: Option<String>,
     /// Only these statuses
     pub status: Option<Vec<String>>,
@@ -120,8 +122,11 @@ pub struct RunsParams {
 
 pub async fn runs(ctx: CallCtx, _call: Call, params: RunsParams) -> Result<Value, CepError> {
     let service = service::get(&ctx.state);
-    if let Some(name) = &params.name {
-        let store = service.store().await.map_err(|error| crate::methods::common::io("cannot open automation project", error))?;
+    let store = match (&params.name, &params.project) {
+        (None, None) => None,
+        _ => Some(common::store(&service, params.project.as_deref()).await?),
+    };
+    if let (Some(name), Some(store)) = (&params.name, &store) {
         if store.find(name).map_err(|error| common::io("cannot read automations", error))?.is_none() && journal::list_runs(&service.paths, Some(name)).map_err(|error| crate::methods::common::io("cannot read automation runs", error))?.is_empty() {
             return Err(common::not_found(name));
         }
@@ -129,7 +134,7 @@ pub async fn runs(ctx: CallCtx, _call: Call, params: RunsParams) -> Result<Value
     let since = params.since.as_deref().and_then(cluaiz_automation::expr::values::parse_time);
     let mut list: Vec<RunRecord> = journal::list_runs(&service.paths, params.name.as_deref()).map_err(|error| crate::methods::common::io("cannot read automation runs", error))?
         .into_iter()
-        .filter(|r| params.project.as_deref().is_none_or(|p| cluaiz_automation::journal::project_key(&r.project) == cluaiz_automation::journal::project_key(p)))
+        .filter(|r| params.project.is_none() || store.as_ref().is_some_and(|store| cluaiz_automation::journal::project_key(&r.project) == cluaiz_automation::journal::project_key(&store.project_text())))
         .filter(|r| params.status.as_ref().is_none_or(|wanted| wanted.iter().any(|w| serde_json::to_value(r.status).ok() == Some(json!(w)))))
         .filter(|r| since.is_none_or(|s| cluaiz_automation::expr::values::parse_time(&r.created_at).is_some_and(|c| c >= s)))
         .collect();
