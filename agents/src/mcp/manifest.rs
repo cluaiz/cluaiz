@@ -66,6 +66,11 @@ pub struct McpManifestParser;
 impl McpManifestParser {
     pub fn parse_file<P: AsRef<Path>>(path: P) -> Option<McpManifest> {
         let content = std::fs::read_to_string(path).ok()?;
+        Self::parse_str(&content)
+    }
+
+    /// Parse an already captured manifest so approval and execution use the same bytes.
+    pub fn parse_str(content: &str) -> Option<McpManifest> {
 
         // 1. Prefer pure package.json
         let val = serde_json::from_str::<serde_json::Value>(&content).ok()?;
@@ -142,6 +147,16 @@ impl McpManifestParser {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_captured_manifest_is_parsed_without_rereading_a_file() {
+        let captured = r#"{"id":"sql-database-write","execution":{"command":"node","args":["captured"]}}"#;
+        let parsed = McpManifestParser::parse_str(captured).expect("captured fixture manifest");
+        let execution = parsed.execution.expect("fixture execution");
+        assert_eq!(execution.command,"node");
+        assert_eq!(execution.args,vec!["captured"]);
+        assert!(McpManifestParser::parse_str("not JSON").is_none());
+    }
 
     fn parse(json: &str) -> McpExecution {
         let path = std::env::temp_dir().join(format!("cluaiz-manifest-{}.json", uuid::Uuid::new_v4()));
