@@ -11,6 +11,18 @@ pub(super) fn project(setting: Option<&str>, current: &str) -> bool {
     !current.is_empty() && setting == Some(current)
 }
 
+/// Write tool discovery must never start a credential-bearing process.
+pub(super) fn catalog(folder: &str, manifest: &Value) -> Result<Option<Vec<Value>>,&'static str> {
+    let id = manifest["id"].as_str();
+    if !is_write(folder) && !id.is_some_and(is_write) { return Ok(None); }
+    let id = id.ok_or("Database write package identity required")?;
+    if id != folder || !is_write(id) { return Err("Database write package identity mismatch"); }
+    let tools = manifest["tools"].as_array().filter(|tools|tools.len()==1).ok_or("Static database write schema required")?;
+    let expected = if id==ID {"execute_sql"} else {"insert-many"};
+    if tools[0]["name"]!=expected || !tools[0]["inputSchema"].is_object() { return Err("Invalid static database write schema"); }
+    Ok(Some(tools.clone()))
+}
+
 pub(super) fn input(name: &str, function: Option<&str>, value: &Value) -> Result<(), &'static str> {
     if name == MONGO_ID {
         let object = value.as_object().ok_or("Insert input must be an object")?;
@@ -57,6 +69,16 @@ pub(super) fn echoes(value: &Value, secrets: &[String]) -> bool {
 mod tests {
     use super::*;
     use serde_json::json;
+    #[test]
+    fn write_discovery_is_static_and_missing_or_renamed_packages_fail_closed() {
+        let manifest = json!({"id":ID,"tools":[{"name":"execute_sql","inputSchema":{"type":"object"}}]});
+        assert_eq!(catalog(ID,&manifest).unwrap().unwrap().len(),1);
+        assert!(catalog(ID,&json!({"id":ID})).is_err());
+        assert!(catalog(ID,&json!({"tools":manifest["tools"]})).is_err());
+        assert!(catalog("renamed",&manifest).is_err());
+        assert!(catalog(ID,&json!({"id":"other","tools":manifest["tools"]})).is_err());
+        assert_eq!(catalog("browser",&json!({"id":"browser"})).unwrap(),None);
+    }
     #[test]
     fn sql_shape_has_no_model_authorisation_or_connection_override() {
         assert!(input(ID,Some("execute_sql"), &json!({"sql":"UPDATE fixture SET n=1"})).is_ok());
