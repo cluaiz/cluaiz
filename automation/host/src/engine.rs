@@ -25,13 +25,17 @@ const TASK_POLL_MS: u64 = 30_000;
 /// The longest answer body read from the chat pipeline
 const MAX_ANSWER_BYTES: usize = 64 << 20;
 
+/// The path parameters of the `fs.*` methods
+const HOME_PATHS: [&str; 4] = ["path", "root", "from", "to"];
+
 pub struct EngineDoor {
     pub state: Arc<AppState>,
     pub catalog: Snapshot,
 }
 
-fn expand_home(path: &str) -> PathBuf {
-    match path.strip_prefix("~") {
+/// `~` in an automation's paths is the home folder (docs/automation/permissions.md)
+pub(crate) fn expand_home(path: &str) -> PathBuf {
+    match path.strip_prefix('~').filter(|rest| rest.is_empty() || rest.starts_with(['/', '\\'])) {
         Some(rest) => dirs::home_dir().unwrap_or_default().join(rest.trim_start_matches(['/', '\\'])),
         None => PathBuf::from(path),
     }
@@ -137,11 +141,19 @@ fn chrono_left_ms(expires_at: &str) -> Option<u64> {
 impl StepHost for EngineDoor {
     async fn call(&self, run: &RunInfo, method: &str, params: Value) -> Result<Value, AutomationError> {
         let principal = Arc::new(principal(run, &self.workspace().await));
-        let params = match params {
+        let mut params = match params {
             Value::Object(map) => map,
             Value::Null => Map::new(),
             other => return Err(AutomationError::new(Kind::InvalidInput, format!("params must be an object, not {other}"))),
         };
+        // CEP reads a relative path from the workspace, so `~/Notes` would become a folder named `~` there
+        if method.starts_with("fs.") {
+            for field in HOME_PATHS {
+                if let Some(full) = params.get(field).and_then(Value::as_str).filter(|p| p.starts_with('~')).map(expand_home) {
+                    params.insert(field.into(), Value::from(full.to_string_lossy()));
+                }
+            }
+        }
         let mut outcome = self.invoke(&principal, method, params.clone(), None).await;
         // A call that needs the user's approval waits for it, then goes on with that approval
         if let Err(error) = &outcome {

@@ -69,7 +69,7 @@ folder and the output's `audio_data` becomes a [file reference](../references.md
 ## Permissions
 
 The method must be in `permissions.methods` (`fs.write`, or a group: `fs.*`). Paths in `with` must be
-inside `permissions.folders`. The method's own scope (`read`, `write`, `exec`, `admin`) must be one
+inside `permissions.folders`; `~` at the start of an `fs.*` path is the home folder. The method's own scope (`read`, `write`, `exec`, `admin`) must be one
 the automation was granted when it was saved. `fs.delete` and overwriting with `fs.write` ask for approval
 as they do for any caller.
 
