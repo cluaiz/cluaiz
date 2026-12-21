@@ -182,6 +182,7 @@ full release memory passed86,0 failed,1 existing ignored (4.85s). Exact commands
 | `lib.rs` | `install()`: the extension the API serves |
 | `service.rs` | Runs as CEP tasks, `concurrency`, runs that go on after a restart |
 | `engine.rs` | The `StepHost`: CEP calls as the automation's principal, `ask` through the chat pipeline, questions to the owner as approvals |
+| `ingest.rs` | `call: ingest`: the Engine's ingest route for a step, inside the automation's folders, network hosts and models |
 | `catalog.rs` | What is installed and callable, read through `tools.list`, `models.list` and the method registry; the nodes of `automations.nodes` |
 | `methods/` | `automations.schema`, `validate`, `save`, `get`, `list`, `delete`, `enable`, `disable`, `run`, `rerun_from`, `runs`, `run_get`, `nodes`, `explain`, `draft`, `fix` |
 | `methods/common.rs` | What the methods share: scopes (project / user), reading an automation from params, summaries, typed errors, the owner's confirmation of permissions |
@@ -215,7 +216,7 @@ approval open for longer than the usual five minutes (`ApprovalStore::request_fo
 own function, fuel and hosts in the WebAssembly runner (`wasm::run_module`, `NetAccess::for_hosts`).
 
 Not built yet (read and checked, and a run says so): automation templates as a registry kind, `tools`/`attachments`/`session` on `ask`,
-`tool_search`/`attachments`/`session` on `agent`, `settings` on `tool`, `call` to Engine routes,
+`tool_search`/`attachments`/`session` on `agent`, `settings` on `tool`, `call` to the Engine routes `embeddings`, `speech` and `transcription`,
 registry suggestions in `automations.draft`'s `missing`, `step.output_delta` streaming, multipart and
 binary webhook bodies, and WebAssembly components (WIT). Triggers listen for the automations of every project
 an automation was saved in (the `project` of each automation's settings, `runs::projects`) and of
@@ -244,6 +245,18 @@ automation saved, the chat preflight's "skills + tools" part went from 15-17 ms 
 automation with a `tool` trigger was still listed by MCP `tools/list` as `automation.weekly-report` and offered in a
 chat ("Please write the weekly report"), which called it.
 
+Document text in a step (`call: ingest`), live on an isolated server (2026-12-21, Windows 11, debug build, port
+8011): a file inside the granted folder read, one outside it refused, `~` paths, a host in and out of
+`permissions.network`, a redirect to a host that is not granted refused, a local address behind a `*.` pattern refused, a
+network share outside the folders refused, a missing document, a model that is not granted refused, a dry run, a
+file reference of the run read and one made outside opening nothing. 32 checks, 0 failed. A whole folder indexed and searched by meaning with steps only (`fs.list`,
+`ingest`, `embeddings.put_document`, `embeddings.search`): 6 checks with an embedding model (first run 5.5 s, second
+3.2 s on the index already made) and 1 without one (a clear error). Scripts `.agent/ingest-step-live.cjs` and
+`.agent/folder-search-preset-live.cjs` (git-ignored), run with `EMBED_DIR=<embedding model folder> node <script>`.
+`cargo test -p cluaiz-automation`: 77 + 1 + 6 + 20 + 24 passed. Two timing tests in
+`core/tests/power.rs` (`a_wait_goes_on_after_a_restart...`, `waiting_does_not_count...`) failed in some runs while the
+machine was busy with a build, and passed in the others.
+
 ## Decisions
 | Decision | Why | Alternative not taken |
 |---|---|---|
@@ -251,6 +264,8 @@ chat ("Please write the weekly report"), which called it.
 | Not-built features fail with a message that says so | an automation must never look like it ran a step that does not exist | silently skip unknown fields |
 | A file reference (`$file`) names only a file in a run's `files` folder (`run/context.rs` `file_path`), and a run's steps may read their own (`RunInfo.files`) | a webhook body can hold `{ "$file": ... }` too, and `${{ trigger.body.x.y }}` opened that path; and a large output given to `fs.read` or `ingest` was refused, being outside the granted folders | trust every object with `$file` |
 | A mocked `set` step puts its values into `vars` | the App's pinned outputs are mocks, and later steps read `vars` | only its output |
+| `call: ingest` runs the ingest route's own handler | one owner for text extraction; the step adds only the automation's limits | a second extractor in `automation`, or an HTTP call to the own server (needs the owner's token) |
+| A URL given to `ingest` is downloaded here: each redirect (5 at most) is checked against `permissions.network`, and a host only a pattern matches must have a public address (`http_fetch`'s own check, `net::is_public`) | the route follows a redirect to any host, so a granted host could have sent a step to one that is not granted, or to this machine | hand the URL to the route and check only its first host |
 | `tools.rs` reads the catalog snapshot (every method and tool) only when some enabled automation has an enabled `tool` trigger | chats ask for the automation tools on every message; reading the snapshot each time cost 15-17 ms per request on a desktop (debug build) and about 60 ms on a 1 vCPU VPS (measured 2026-11-20); with no such automation it is now 1-2 ms | cache the snapshot (it must follow tool and method changes) |
 
 ### Step identity during replay

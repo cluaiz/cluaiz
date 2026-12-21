@@ -67,7 +67,7 @@ pub(crate) fn method_allowed(permissions: &Value, method: &str) -> Result<(), Au
     if permissions::not_callable(method) {
         return Err(AutomationError::new(Kind::NotCallable, format!("`{method}` cannot be called from an automation")));
     }
-    if permissions::ROUTES.contains(&method) {
+    if permissions::ROUTES.contains(&method) && !permissions::BUILT_ROUTES.contains(&method) {
         return Err(AutomationError::not_built(&format!("the Engine route `{method}` in a call step")));
     }
     if !permissions::allows_method(permissions, method) {
@@ -173,7 +173,7 @@ impl Runner {
             return Err(fail(Kind::InvalidInput, format!("a call step's `with` is an object of {method}'s params")));
         }
         let record_input = json!({ "call": method, "with": params });
-        let read_only = self.host.catalog().method(&method).is_some_and(|i| i.read_only);
+        let read_only = permissions::READING_ROUTES.contains(&method.as_str()) || self.host.catalog().method(&method).is_some_and(|i| i.read_only);
         if st.run.dry_run && !read_only {
             let mut out = KindOut::new(Value::Null, record_input);
             out.detail = json!({ "dry_run": "not run: it may change something" });

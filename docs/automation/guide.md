@@ -122,7 +122,7 @@ event, even if the event arrives twice).
 | Step | Does |
 | --- | --- |
 | `tool` | Runs an installed tool: `mcp:<server>/<tool>`, `plugin:<name>/<function>`, `skill:<name>` |
-| `call` | Runs an Engine method, such as `fs.read`, `audio.run` or `notes.create`, or one of the Engine's own routes: `ingest`, `embeddings`, `speech`, `transcription` |
+| `call` | Runs an Engine method, such as `fs.read`, `audio.run` or `notes.create`, or the Engine's `ingest` route (the text of documents) |
 | `ask` | Asks a model: an instruction, the data it needs, optional tools, and optionally the JSON shape of the answer |
 | `agent` | As `ask`, with several rounds of tool calls |
 | `if` | Runs `then` or `else` |

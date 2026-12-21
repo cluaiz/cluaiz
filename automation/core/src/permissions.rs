@@ -22,6 +22,10 @@ pub const NOT_CALLABLE: [&str; 11] = [
 
 /// The Engine routes a `call` step can name (docs/automation/steps/call.md)
 pub const ROUTES: [&str; 4] = ["ingest", "embeddings", "speech", "transcription"];
+/// The routes a `call` step can run in this release (the others are reported as not built)
+pub const BUILT_ROUTES: [&str; 1] = ["ingest"];
+/// The routes that change nothing: scope `read`, and they run in a dry run
+pub const READING_ROUTES: [&str; 1] = ["ingest"];
 
 fn list<'a>(permissions: &'a Value, field: &str) -> impl Iterator<Item = &'a str> {
     permissions.get(field).and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_str)

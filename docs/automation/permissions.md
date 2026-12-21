@@ -24,8 +24,8 @@ permissions:
 | `tools` | list | Tools for `tool` steps, `ask`/`agent` `tools`, `poll` triggers, `approve` `notify` | `mcp:github/*` matches every tool of that server; `*` alone matches all installed tools |
 | `methods` | list | CEP methods and Engine routes for `call` steps and `poll` triggers | `fs.*` matches a group |
 | `folders` | list | Folders that `call` steps (`fs.*`, `ingest`), tools that take paths, and `file` triggers may use | A folder includes everything below it; `~` is the home folder; project-relative paths (`./docs`) are inside the project |
-| `network` | list | Hosts `code` steps may reach with `http_fetch` | `*.example.com` matches sub-domains, not `example.com` itself |
-| `models` | list | Models for `ask` and `agent` | Model ids, `<provider>/*`, or `*` |
+| `network` | list | Hosts `code` steps may reach with `http_fetch`, and URLs `ingest` may read | `*.example.com` matches sub-domains, not `example.com` itself |
+| `models` | list | Models for `ask`, `agent` and `ingest` | Model ids, `<provider>/*`, or `*` |
 | `scopes` | list | The highest CEP scopes the automation's `call` steps may use | `read`, `write`, `exec`. `admin` is never granted to an automation |
 | `outside_content` | boolean | Declares that the automation handles outside content (see below); `automations.save` sets it when a webhook, poll or web tool is used | |
 

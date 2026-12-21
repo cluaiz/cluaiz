@@ -74,6 +74,7 @@ pub fn check(automation: &Value, catalog: &dyn Catalog, out: &mut Vec<Problem>) 
             }
             if let Some(method) = literal(poll.get("call")) {
                 method_node(method, &pointer(&pointer(&here, "poll"), "call"), catalog, &mut needed, out);
+                reads(method, poll.get("with"), &mut needed);
             }
         }
     }
@@ -91,6 +92,34 @@ pub fn check(automation: &Value, catalog: &dyn Catalog, out: &mut Vec<Problem>) 
     needed
 }
 
+/// What a method's written input reads: the path of an `fs.*` method; for `ingest` local files and URLs (a data URI
+/// needs nothing) and its model, when it names one
+fn reads(method: &str, with: Option<&Value>, needed: &mut Needed) {
+    let field = |name: &str| with.and_then(|w| w.get(name));
+    if method.starts_with("fs.") {
+        if let Some(path) = literal(field("path")) {
+            needed.folder(path);
+        }
+    }
+    if method != "ingest" {
+        return;
+    }
+    let sources = match field("source") {
+        Some(Value::Array(list)) => list.iter().collect::<Vec<_>>(),
+        one => one.into_iter().collect(),
+    };
+    for source in sources.into_iter().filter_map(|s| literal(Some(s))) {
+        match permissions::url_host(source) {
+            Some(host) => needed.host(host),
+            None if source.is_empty() || source.starts_with("data:") => {}
+            None => needed.folder(source),
+        }
+    }
+    if let Some(model) = literal(field("model")) {
+        needed.model(Some(model));
+    }
+}
+
 fn step_node(step: &StepRef, catalog: &dyn Catalog, needed: &mut Needed, out: &mut Vec<Problem>) -> Option<NodeInfo> {
     let key = |field: &str| pointer(&step.pointer, field);
     match step.kind.key {
@@ -98,11 +127,7 @@ fn step_node(step: &StepRef, catalog: &dyn Catalog, needed: &mut Needed, out: &m
         "call" => {
             let method = literal(step.map.get("call"))?;
             let info = method_node(method, &key("call"), catalog, needed, out);
-            if method.starts_with("fs.") {
-                if let Some(path) = literal(step.map.get("with").and_then(|w| w.get("path"))) {
-                    needed.folder(path);
-                }
-            }
+            reads(method, step.map.get("with"), needed);
             info
         }
         "ask" | "agent" => {
@@ -155,7 +180,7 @@ fn method_node(name: &str, at: &str, catalog: &dyn Catalog, needed: &mut Needed,
     }
     needed.method(name);
     if permissions::ROUTES.contains(&name) {
-        needed.scope("write");
+        needed.scope(if permissions::READING_ROUTES.contains(&name) { "read" } else { "write" });
         return None;
     }
     let found = catalog.method(name);

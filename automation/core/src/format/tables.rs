@@ -63,8 +63,8 @@ pub const PERMISSIONS: &[Field] = &[
     f("tools", Ty::List(&Ty::Text), "Tools for tool steps, ask and agent tools, poll triggers, approve notify (`mcp:github/*`, `*`)"),
     f("methods", Ty::List(&Ty::Text), "CEP methods and Engine routes for call steps and poll triggers (`fs.*`)"),
     f("folders", Ty::List(&Ty::Text), "Folders that steps and file triggers may use"),
-    f("network", Ty::List(&Ty::Text), "Hosts code steps may reach (`*.example.com`)"),
-    f("models", Ty::List(&Ty::Text), "Models for ask and agent: model ids, `<provider>/*`, or `*`"),
+    f("network", Ty::List(&Ty::Text), "Hosts code steps may reach and `ingest` may read (`*.example.com`)"),
+    f("models", Ty::List(&Ty::Text), "Models for ask, agent and ingest: model ids, `<provider>/*`, or `*`"),
     f("scopes", Ty::List(&Ty::Enum(SCOPES)), "The highest CEP scopes call steps may use; admin is never granted"),
     f("outside_content", Ty::Bool, "The automation handles outside content (webhooks, web pages, mail)"),
 ];

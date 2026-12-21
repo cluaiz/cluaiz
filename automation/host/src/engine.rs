@@ -146,6 +146,10 @@ impl StepHost for EngineDoor {
             Value::Null => Map::new(),
             other => return Err(AutomationError::new(Kind::InvalidInput, format!("params must be an object, not {other}"))),
         };
+        // An Engine route, not a CEP method: its own door, with the automation's folders, hosts and models
+        if method == "ingest" {
+            return crate::ingest::run(&self.state, run, params).await;
+        }
         // CEP reads a relative path from the workspace, so `~/Notes` would become a folder named `~` there
         if method.starts_with("fs.") {
             for field in HOME_PATHS {

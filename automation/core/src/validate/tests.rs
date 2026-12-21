@@ -86,6 +86,29 @@ fn permissions_needed_and_missing() {
     assert!(!report.valid);
 }
 
+#[test]
+fn ingest_asks_for_its_folders_and_model() {
+    let report = validate(
+        &json!({ "automation": "cluaiz.automation/1", "name": "t", "steps": [{ "call": "ingest",
+            "with": { "source": ["~/Docs/a.pdf", "https://example.com/b.pdf", "data:text/plain;base64,YQ==", "${{ trigger.path }}"], "model": "embed" } }] }),
+        None,
+        &NoCatalog,
+    );
+    assert_eq!(report.permissions_needed["folders"], json!(["~/Docs/a.pdf"]));
+    assert_eq!(report.permissions_needed["network"], json!(["example.com"]));
+    assert_eq!(report.permissions_needed["models"], json!(["embed"]));
+    assert_eq!(report.permissions_needed["methods"], json!(["ingest"]));
+    assert_eq!(report.permissions_needed["scopes"], json!(["read"]));
+    let poll = |call: &str, with: serde_json::Value| validate(
+        &json!({ "automation": "cluaiz.automation/1", "name": "t", "on": [{ "poll": { "call": call, "with": with, "every": "5m" } }], "steps": [{ "set": { "a": 1 } }] }),
+        None,
+        &NoCatalog,
+    ).permissions_needed;
+    let asked = poll("ingest", json!({ "source": "https://example.com/b.pdf", "model": "embed" }));
+    assert_eq!((&asked["network"], &asked["models"]), (&json!(["example.com"]), &json!(["embed"])));
+    assert_eq!(poll("fs.read", json!({ "path": "~/Docs/a.txt" }))["folders"], json!(["~/Docs/a.txt"]));
+}
+
 struct Installed;
 impl Catalog for Installed {
     fn tool(&self, name: &str) -> Option<NodeInfo> {
