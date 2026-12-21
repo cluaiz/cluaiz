@@ -205,6 +205,10 @@ impl NetAccess {
             let addresses = check_target(&url, trusted.as_ref())?;
             let left = timeout.saturating_sub(started.elapsed());
             if left.is_zero() { return refuse("network", "Request timed out"); }
+            let _slot = super::net_slots::acquire(&url.origin().ascii_serialization(), left)
+                .map_err(|message| Refused { code: "limit", message: message.into() })?;
+            let left = timeout.saturating_sub(started.elapsed());
+            if left.is_zero() { return refuse("network", "Request timed out waiting for origin capacity"); }
             let client = client(&url, &addresses, left)?;
             let mut outgoing = client.request(method.clone(), url.clone()).headers(headers.clone());
             if let Some(text) = &body {
