@@ -179,3 +179,16 @@ test('database build preflight requires all six fixture settings and hides inval
     assert(!result.stderr.includes('remote.invalid'));
   }
 });
+
+test('write discovery schemas match their restricted inputs without starting a connector',()=>{
+  for (const name of ['sql-database-write','mongodb-write']) {
+    const manifest = read(name);
+    assert.equal(manifest.tools.length,1);
+    const tool = manifest.tools[0];
+    assert.deepEqual(tool.parameters,tool.inputSchema,'registry and MCP schema projections must agree');
+    assert.deepEqual(Object.keys(tool.inputSchema.properties),manifest.expose[tool.name]);
+    assert.deepEqual(tool.inputSchema.required,manifest.expose[tool.name]);
+    assert.equal(tool.inputSchema.additionalProperties,false);
+    assert.equal(tool.annotations.readOnlyHint,false);
+  }
+});

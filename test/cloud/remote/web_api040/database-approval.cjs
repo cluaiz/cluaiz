@@ -69,6 +69,16 @@ module.exports = async ({ cep, project, protect }) => {
       await settings(writer,writeKey,changed.href);
       assert.equal((await call(writer,fn,input,stale)).error?.code,-32003);
       await settings(writer,writeKey,fixture.write);
+      const flowLabel = label+'-workflow';
+      const flowInput = mongo?{connectionId:'preconfigured',database:'fixture040',collection:'fixture_items',documents:[{_id:flowLabel,label:flowLabel}]}
+        :{sql:`UPDATE fixture_items SET label = '${flowLabel}' WHERE id = 1`};
+      const readRows = async () => {
+        const read = mongo?await call(reader,'find',{connectionId:'preconfigured',database:'fixture040',collection:'fixture_items',filter:{_id:flowLabel},limit:1})
+          :await call(reader,'execute_sql',{sql:'SELECT id,label FROM fixture_items WHERE id=1'});
+        assert(read.result);
+        return mongo?read.result.structuredContent.documents:unpack(read.result).data.statements[0].rows;
+      };
+      await require('./database-workflow.cjs')({cep,project,writer,fn,input:flowInput,label:fixture.label,readRows,mongo});
     } finally {
       await settings(writer,writeKey,'');
       await settings(writer,'CLUAIZ_DATABASE_PROJECT','');

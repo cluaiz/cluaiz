@@ -3,6 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const assert = require('node:assert/strict');
+const {execFileSync} = require('node:child_process');
 let project = process.argv[2] || "";
 const out = process.env.QA040_RESULTS;
 assert(out && process.env.CLUAIZ_PORT === '8011');
@@ -29,7 +30,9 @@ function save(label, value) {
   for (const id of [...identities].filter(Boolean).sort((a,b) => b.length-a.length)) text = text.split(id).join('<id>');
   text = text.split(process.cwd()).join('<test-home>').replace(/chatcmpl-[\da-z_-]+/gi, '<completion-id>');
   text = text.replace(/("(?:approval_id|run_id|task_id|session_id|id)"\s*:\s*")([^"\n]+)(")/g, '$1<id>$3');
-  fs.writeFileSync(path.join(out, 'installed', `${++sequence}-${label}.json`), text);
+  const file = path.join(out,'installed',`${++sequence}-${label}.json`);
+  fs.writeFileSync(file,text);
+  execFileSync(process.execPath,[path.join(__dirname,'redact.cjs'),file,process.cwd(),process.env.CLUAIZ_HOME].filter(Boolean));
 }
 async function post(route, payload, label) {
   const response = await fetch(`http://127.0.0.1:8011/v1/${route}`, {

@@ -42,15 +42,23 @@ module.exports = async ({ cep, project }) => {
   assert.equal(denied.error.kind, 'permission');
   await save(project, { ...base, steps: [{ return: 'source' }] });
   assert.equal((await run(project, 'same')).outputs, 'source');
+  await require('./project-cases.cjs')({cep,project});
+  const work = (await cep('projects.get',{id:project})).result?.work_dir;
+  assert(work);
+  const savedPath = require('node:path').join(work,'refresh-copy.txt');
   const refresh = { automation: 'cluaiz.automation/1', name: 'refresh-fixture',
-    permissions: { tools: ['plugin:web-search/web_fetch'], scopes: ['exec'] },
-    steps: [{ id: 'read', tool: 'plugin:web-search/web_fetch', with: { url: 'https://www.iana.org/', refresh: {} } },
+    permissions: { tools: ['plugin:web-search/web_fetch'], methods:['fs.write'],folders:[work],scopes: ['exec','write'] },
+    steps: [{ id: 'read', tool: 'plugin:web-search/web_fetch', with: { url: 'https://httpbingo.org/etag/fixture040', refresh: {} } },
+      {if:{eq:[{var:'steps.read.output.status'},'success']},then:[{call:'fs.write',with:{path:'refresh-copy.txt',text:'${{ steps.read.output.content }}'}}]},
       { return: '${{ steps.read.output }}' }] };
   await save(project, refresh);
   const first = await run(project, refresh.name);
   assert.equal(first.status, 'succeeded');
   assert.equal(first.outputs.status, 'success');
+  assert.equal(first.outputs.http_status,200);
   assert(first.outputs.refresh?.etag || first.outputs.refresh?.last_modified, 'fixture supplied no validators');
+  const savedCopy = (await cep('fs.read',{path:savedPath})).result?.text;
+  assert.equal(savedCopy,first.outputs.content);
   refresh.steps[0].with.refresh = first.outputs.refresh;
   refresh.on = [{ id: 'tick', every: '1m', starting: new Date(Date.now() + 3000).toISOString() }];
   await save(project, refresh);
@@ -70,5 +78,6 @@ module.exports = async ({ cep, project }) => {
     assert.equal(details.run.outputs.status, 'not_modified');
     assert.equal(details.run.outputs.http_status, 304);
     assert(!Object.hasOwn(details.run.outputs, 'content'), '304 must not replace saved content');
+    assert.equal((await cep('fs.read',{path:savedPath})).result?.text,savedCopy,'304 must preserve the saved file');
   } finally { assert((await cep('automations.disable', { project, name: refresh.name, cancel_running: true })).result); }
 };
