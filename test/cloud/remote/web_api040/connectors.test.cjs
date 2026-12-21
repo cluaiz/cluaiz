@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const { EventEmitter } = require('node:events');
+const { spawnSync } = require('node:child_process');
 const tools = process.env.QA040_TOOLS;
 if (!tools) throw new Error('Set QA040_TOOLS to the source Tools checkout');
 const read = id => JSON.parse(fs.readFileSync(path.join(tools, 'mcp', id, 'package.json'), 'utf8'));
@@ -31,13 +32,14 @@ test('fixture DSNs reject routing overrides, remote hosts and owner databases wi
   }
 });
 
-function run(dsn, platform = 'linux', tmp = '/isolated fixture') {
+function run(dsn, platform = 'linux', tmp = '/isolated fixture', write = false, writeDsn = dsn) {
   const events = new EventEmitter();
   const child = new EventEmitter();
   child.pid = 12345;
   const state = { writes: [], removed: [], errors: '', resumed: false };
   child.stderr = { resume() { state.resumed = true; } };
-  Object.assign(events, { env: { CLUAIZ_SQL_DSN: dsn }, platform,
+  Object.assign(events, { env: { CLUAIZ_SQL_DSN: dsn, CLUAIZ_SQL_WRITE_DSN: writeDsn }, platform,
+    argv: write ? ['node','--approved-writes'] : ['node'],
     kill(pid, signal) { state.killed = { pid, signal }; },
     stderr: { write(text) { state.errors += text; } } });
   const fakeFs = {
@@ -62,6 +64,19 @@ test('SQL installed manifests embed exact launcher and expose only SQL input', (
   assert.deepEqual(m.versions[m.latest_version].args, m.execution.args);
   assert.deepEqual(m.expose, { execute_sql: ['sql'] });
   assert.equal(m.permissions.network.allow, false);
+});
+
+test('SQL write mode requires its separate setting and generates the explicit write config', () => {
+  const readDsn = 'postgres://read-account:synthetic-read@fixture.invalid/fixture';
+  const writeDsn = 'postgres://write-account:synthetic-write@fixture.invalid/fixture';
+  const { state } = run(readDsn, 'linux', '/isolated fixture', true, writeDsn);
+  assert.equal(state.writes.length, 1);
+  assert(state.writes[0].text.includes('readonly = false'));
+  assert(state.writes[0].text.includes('dsn = "${CLUAIZ_SQL_WRITE_DSN}"'));
+  assert(!state.writes[0].text.includes(writeDsn));
+  const missing = run(readDsn, 'linux', '/isolated fixture', true, null);
+  assert.equal(missing.state.spawn, undefined);
+  assert.equal(missing.events.exitCode, 1);
 });
 
 test('SQL launcher fixes readonly config without writing credentials, cleans after close', () => {
@@ -132,4 +147,35 @@ test('MongoDB manifest limits find and pins read-only/index/byte/deadline contro
   for (const [key, value] of [['--maxDocumentsPerQuery', '100'], ['--maxBytesPerQuery', '65536'], ['--timeoutMs', '5000'], ['--queryCountTimeoutMs', '1000']]) assert.equal(args[args.indexOf(key) + 1], value);
   assert.deepEqual(m.versions[m.latest_version].args, args);
   assert.equal(m.permissions.network.allow, false);
+});
+
+test('write packages use explicit SQL mode or bounded Mongo insert inputs', () => {
+  const sql = read('sql-database-write');
+  assert.deepEqual(sql.expose,{execute_sql:['sql']});
+  assert.deepEqual(sql.execution.args,['-e',launcher,'--','--approved-writes']);
+  assert.deepEqual(Object.keys(sql.env),['CLUAIZ_SQL_WRITE_DSN','CLUAIZ_DATABASE_PROJECT']);
+  const mongo = read('mongodb-write');
+  assert.deepEqual(mongo.expose,{'insert-many':['connectionId','database','collection','documents']});
+  assert(mongo.execution.args.includes('mongodb-mcp-server@3.6.0'));
+  assert(!mongo.execution.args.includes('--readOnly'));
+  for (const manifest of [sql,mongo]) {
+    assert.equal(manifest.env.CLUAIZ_DATABASE_PROJECT.need,'required');
+    assert.equal(manifest.permissions.network.allow,false);
+    assert.deepEqual(manifest.versions[manifest.latest_version].args,manifest.execution.args);
+  }
+});
+
+test('database build preflight requires all six fixture settings and hides invalid values', () => {
+  const env = {...process.env};
+  for (const [kind,scheme] of [['POSTGRES','postgres'],['MYSQL','mysql'],['MONGODB','mongodb']]) {
+    for (const suffix of ['DSN','WRITE_DSN']) env[`QA040_${kind}_${suffix}`]=`${scheme}://fixture040:synthetic-password@localhost/fixture040`;
+  }
+  const command = [path.join(__dirname,'db-fixture.cjs')];
+  assert.equal(spawnSync(process.execPath,command,{env}).status,0);
+  for (const value of ['',env.QA040_POSTGRES_DSN+'?host=remote.invalid']) {
+    const result = spawnSync(process.execPath,command,{env:{...env,QA040_POSTGRES_WRITE_DSN:value},encoding:'utf8'});
+    assert.equal(result.status,2);
+    assert(!result.stderr.includes('synthetic-password'));
+    assert(!result.stderr.includes('remote.invalid'));
+  }
 });

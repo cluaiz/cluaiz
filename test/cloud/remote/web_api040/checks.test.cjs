@@ -73,6 +73,24 @@ test('connector provenance hashes both new manifests and the exact launcher', t 
   assert(!JSON.stringify(manifest).includes('saved-key'));
 });
 
+test('write connector source inputs are included without credential files', t => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'web040-write-source-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const engine = path.join(root, 'engine'); const tools = path.join(root, 'tools');
+  for (const repo of [engine,tools]) { fs.mkdirSync(repo); execFileSync('git',['init','--quiet',repo]); }
+  for (const id of ['sql-database-write','mongodb-write']) {
+    const dir = path.join(tools,'mcp',id); fs.mkdirSync(dir,{recursive:true});
+    fs.writeFileSync(path.join(dir,'package.json'),JSON.stringify({id}));
+    fs.writeFileSync(path.join(dir,'tool_settings.json'),'private-fixture');
+  }
+  const output = path.join(root,'manifest.json');
+  execFileSync(process.execPath,[path.join(__dirname,'sources.cjs'),engine,tools,output]);
+  const manifest = JSON.parse(fs.readFileSync(output));
+  assert.equal(manifest.length,2);
+  for (const id of ['sql-database-write','mongodb-write']) assert(manifest.some(item=>item.path===`mcp/${id}/package.json`));
+  assert(!JSON.stringify(manifest).includes('tool_settings'));
+});
+
 test('refund fixture approval policy permits only its bounded synthetic reads', () => {
   const { validate, allowed } = require('./refund.cjs');
   const generated = validate();

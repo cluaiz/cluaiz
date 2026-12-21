@@ -20,3 +20,14 @@ function fixtureDsn(raw, kind) {
   return url.href;
 }
 module.exports = fixtureDsn;
+if (require.main === module) {
+  try {
+    for (const kind of ['POSTGRES','MYSQL','MONGODB']) {
+      for (const suffix of ['DSN','WRITE_DSN']) fixtureDsn(process.env[`QA040_${kind}_${suffix}`],kind.toLowerCase());
+    }
+    process.stdout.write('Synthetic database fixture settings passed; values withheld.\n');
+  } catch {
+    process.stderr.write('All six dedicated local fixture database settings are required before builds.\n');
+    process.exitCode = 2;
+  }
+}

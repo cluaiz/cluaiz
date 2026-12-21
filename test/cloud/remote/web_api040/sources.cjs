@@ -16,6 +16,7 @@ for (const [label, root] of [['engine', engine], ['tools', tools]]) {
         || /^test\/cloud\/remote\/web_api040\/[^/]+\.ps1$/.test(name)
       : /^plugins\/(?:web-search|http-request)\/(?:src\/[^/]+\.rs|Cargo\.(?:toml|lock)|package\.json)$/.test(name)
         || /^mcp\/(?:browser|mongodb|sql-database)\/(?:package\.json|launch\.cjs)$/.test(name)
+        || /^mcp\/(?:mongodb-write|sql-database-write)\/(?:package\.json|launch\.cjs)$/.test(name)
         || name === 'mcp/family.json';
     if (!safe) continue;
     const file = path.join(root, name);

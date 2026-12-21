@@ -10,6 +10,9 @@ fs.mkdirSync(path.join(out, 'installed'), { recursive: false });
 const token = fs.readFileSync('session.token', 'utf8').trim();
 assert(token);
 const sentinel = crypto.randomBytes(24).toString('hex');
+const secrets = new Set([token,sentinel]);
+const protect = value => { if (value) secrets.add(value); };
+const mask = text => require('./secrets.cjs')(text,secrets);
 let sequence = 0;
 const identities = new Set(project ? [project] : []);
 function remember(value) {
@@ -22,6 +25,7 @@ function remember(value) {
 function save(label, value) {
   let text = JSON.stringify(value, null, 2);
   assert(!text.includes(token) && !text.includes(sentinel), 'secret present in response');
+  text = mask(text);
   for (const id of [...identities].filter(Boolean).sort((a,b) => b.length-a.length)) text = text.split(id).join('<id>');
   text = text.split(process.cwd()).join('<test-home>').replace(/chatcmpl-[\da-z_-]+/gi, '<completion-id>');
   text = text.replace(/("(?:approval_id|run_id|task_id|session_id|id)"\s*:\s*")([^"\n]+)(")/g, '$1<id>$3');
@@ -37,7 +41,7 @@ async function post(route, payload, label) {
     reply = payload.stream && response.headers.get("content-type")?.includes("text/event-stream")
       ? await require("./stream.cjs").read(response.body) : await response.json();
   } catch (error) {
-    const input = JSON.parse(JSON.stringify(payload).split(sentinel).join("<sentinel>"));
+    const input = JSON.parse(mask(JSON.stringify(payload)));
     save(label + '-stream-failed', {input,http_status:response.status,error:error.message,events:error.stream_events || [],tail:error.stream_tail || ''});
     throw error;
   }
@@ -45,7 +49,9 @@ async function post(route, payload, label) {
   remember(payload); remember(reply);
   const raw = JSON.stringify(reply);
   assert(!raw.includes(token) && !raw.includes(sentinel), "secret present in response");
-  const safeInput = JSON.parse(JSON.stringify(payload).split(sentinel).join("<sentinel>"));
+  assert(![...secrets].some(secret=>raw.includes(secret)), "secret present in response");
+  assert(mask(raw)===raw,'encoded secret present in response');
+  const safeInput = JSON.parse(mask(JSON.stringify(payload)));
   save(label, { input: safeInput, http_status: response.status, reply });
   return reply;
 }
@@ -105,6 +111,9 @@ async function approved(input) {
     if (fs.existsSync(file)) assert(!fs.readFileSync(file, 'utf8').includes(sentinel), 'sentinel retained after removal');
   }
   await require('./flows.cjs')({ cep, project });
+  if (process.env.QA040_DB_FIXTURE_ONLY === 'fixture040') {
+    await require('./database-approval.cjs')({ cep, project, protect });
+  }
   const models = (await cep('models.list', {})).result;
   const model = process.env.QA040_MODEL;
   assert(model && models.some(m => m.id === model), 'configured test model must be installed');

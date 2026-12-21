@@ -8,6 +8,10 @@ engine=$(realpath "${1:?Engine checkout}")
 tools=$(realpath "${2:?Tools checkout}")
 out=$(realpath -m "${3:?fresh results directory}")
 node "$engine/test/cloud/remote/web_api040/refund.cjs" "${QA040_REFUND_FIXTURE:-}"
+if test -n "${QA040_DB_FIXTURE_ONLY:-}"; then
+  test "$QA040_DB_FIXTURE_ONLY" = fixture040 || { echo 'Unknown database fixture opt-in'; exit 2; }
+  node "$engine/test/cloud/remote/web_api040/db-fixture.cjs"
+fi
 test ! -e "$out" || { echo 'Refusing to reuse results'; exit 2; }
 mkdir -p "$out"
 export CLUAIZ_HOME
@@ -51,12 +55,21 @@ for plugin in web-search http-request; do
   test "$built" = "$installed"
   printf '%s built=%s installed=%s\n' "$plugin" "$built" "$installed" >>"$out/artifacts.txt"
 done
+if test "${QA040_DB_FIXTURE_ONLY:-}" = fixture040; then
+  for name in mongodb sql-database mongodb-write sql-database-write; do
+    dest="$CLUAIZ_HOME/tools/mcp/$name"
+    mkdir -p "$dest"
+    cp "$tools/mcp/$name/package.json" "$dest/package.json"
+  done
+fi
 cd "$engine"
 log engine-build cargo build -p cmd
 log plugin-host cargo test --locked -p cluaiz-agents --lib plugins::
+log mcp-host cargo test --locked -p cluaiz-agents --lib mcp::
 log automation-core cargo test --locked -p cluaiz-automation
 log automation-host cargo test --locked -p cluaiz-automation-host --lib cross_project::
 log automation-http cargo test --locked -p cluaiz-automation-host --lib http::tests::
+log automation-database cargo test --locked -p cluaiz-automation-host --lib database::tests::
 log api-tools cargo test --locked -p cluaiz-api --no-default-features --test cep_tools_contract
 model_source=$(realpath "$QA040_MODEL_DIR")
 case "$model_source/" in "$HOME/.cluaiz/"*) echo 'Owner model home is forbidden'; exit 2;; esac
