@@ -1,0 +1,4 @@
+Scope: static schema fixture delta vs HEAD
+STATUS: PASS (code gate)
+EXIT_CODE=0
+No tests/builds/cloud/network operations.

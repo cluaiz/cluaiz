@@ -1,0 +1,4 @@
+Scope: final static guard identity delta vs HEAD
+STATUS: PASS (code gate)
+EXIT_CODE=0
+No tests/builds rerun.

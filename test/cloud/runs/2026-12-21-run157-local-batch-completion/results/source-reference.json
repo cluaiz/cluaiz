@@ -1,0 +1,7 @@
+{
+  "url": "https://httpbingo.org/",
+  "checked": "2026-12-21",
+  "endpoint": "/etag/:etag",
+  "purpose": "A controlled conditional GET fixture: the named tag and If-None-Match determine 200 versus 304.",
+  "scope": "Read documentation only; no live endpoint integration test."
+}

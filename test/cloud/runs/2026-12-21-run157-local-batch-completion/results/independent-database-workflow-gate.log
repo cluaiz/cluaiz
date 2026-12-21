@@ -1,0 +1,7 @@
+Scope: database-workflow
+test/cloud/remote/web_api040/database-workflow.cjs: new file
+test/cloud/remote/web_api040/database-approval.cjs: HEAD
+allow_large=False
+STATUS: PASS (code gate)
+EXIT_CODE=0
+No builds/tests/network/install operations.

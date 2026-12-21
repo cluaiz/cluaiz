@@ -1,0 +1,53 @@
+{
+  "engine_head": "9144720b3646ae6dc8a28a67434d6f34f2d27dc5",
+  "tools_head": "d7549f546ced5a5eb51b2884f9c703ae84ee05d9",
+  "local_only": true,
+  "cloud": false,
+  "heavy_build": false,
+  "node_tests": [
+    {
+      "case": "batch model/browser/output controls and fresh baseline",
+      "pass": 3,
+      "fail": 0,
+      "ms": 724.9337
+    },
+    {
+      "case": "CLI opt-in refusal",
+      "pass": 1,
+      "fail": 0,
+      "ms": 423.6864
+    },
+    {
+      "case": "static write schema projections",
+      "pass": 1,
+      "fail": 0,
+      "ms": 215.9081
+    }
+  ],
+  "rust_tests": {
+    "case": "write_discovery",
+    "pass": 1,
+    "fail": 0,
+    "filtered": 5,
+    "seconds": 0.0,
+    "dependencies": "Existing cached serde_json and sha2; no Cargo"
+  },
+  "source_only": [
+    "HTTP acceptance-before-timeout regression",
+    "Cross-project organisation deletion regression",
+    "MCP static integration and frozen snapshot relocation"
+  ],
+  "not_executed": [
+    "Whole Engine/API/host type checks",
+    "Installed current-artifact batch",
+    "Actual browser/model/scheduled refresh/DB workflow checks",
+    "Native database deadlines and platform process cleanup",
+    "Remaining OS/ARM acceptance"
+  ],
+  "commits": [
+    "5f114d08",
+    "7bcc44e8",
+    "9144720b",
+    "d7549f5"
+  ]
+}

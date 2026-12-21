@@ -1,0 +1,9 @@
+Final batch orchestration scope
+test/cloud/remote/web_api040/prepare-and-check.sh: session backup baseline
+test/cloud/remote/web_api040/batch-preflight.cjs: new file
+test/cloud/remote/web_api040/batch.test.cjs: new file
+Copied isolated scope; allow_large=False
+STATUS: PASS (code gate)
+EXIT_CODE=0
+Evidence inspected: batch-tests-final.log 3 pass 724.9337 ms; batch-cli-test.log 1 pass 423.6864 ms.
+No tests/builds/cloud/network/install operations.

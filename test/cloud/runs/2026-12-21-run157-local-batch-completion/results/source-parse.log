@@ -1,0 +1,4 @@
+Parsing only; no Rust type check or network fixture execution.
+agents/src/plugins/test_http_once.rs parse PASS
+automation/host/src/cross_project.rs parse PASS
+automation/host/src/test_cross_project.rs parse PASS

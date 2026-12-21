@@ -1,0 +1,6 @@
+Scope: redaction
+test/cloud/remote/web_api040/installed.cjs: HEAD baseline
+Clean copied scope; allow_large=False
+STATUS: PASS (code gate)
+EXIT_CODE=0
+No tests/builds/network/install operations.

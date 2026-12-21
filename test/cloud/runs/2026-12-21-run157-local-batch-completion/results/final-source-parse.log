@@ -1,0 +1,10 @@
+agents/src/mcp/client.rs parse PASS; not type check
+agents/src/mcp/client_call.rs parse PASS; not type check
+agents/src/mcp/database_guard.rs parse PASS; not type check
+agents/src/plugins/test_http_once.rs parse PASS; not type check
+automation/host/src/cross_project.rs parse PASS; not type check
+automation/host/src/test_cross_project.rs parse PASS; not type check
+database-workflow.cjs syntax PASS
+database-approval.cjs syntax PASS
+batch-preflight.cjs syntax PASS
+project-cases.cjs syntax PASS

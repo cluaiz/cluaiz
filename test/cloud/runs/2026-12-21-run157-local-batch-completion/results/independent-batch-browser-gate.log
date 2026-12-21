@@ -1,0 +1,10 @@
+Scope: batch-browser
+test/cloud/remote/web_api040/batch-preflight.cjs: new file
+test/cloud/remote/web_api040/batch.test.cjs: new file
+test/cloud/remote/web_api040/browser-counts.cjs: new file
+test/cloud/remote/web_api040/browser.cjs: session backup baseline
+test/cloud/remote/web_api040/prepare-and-check.sh: session backup baseline
+Clean copied scope; allow_large=False
+STATUS: PASS (code gate)
+EXIT_CODE=0
+No tests/builds/network/install operations.

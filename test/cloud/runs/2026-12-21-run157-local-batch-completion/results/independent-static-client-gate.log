@@ -1,0 +1,7 @@
+Scope: static-client
+agents/src/mcp/client.rs: session backup
+agents/src/mcp/client_call.rs: session backup
+allow_large=False
+STATUS: PASS (code gate)
+EXIT_CODE=0
+No builds/tests/network/install operations.

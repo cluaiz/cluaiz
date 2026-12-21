@@ -1,0 +1,41 @@
+{
+  "note": "QA040_TOOLS points to Tools source for the schema case. First Node run predates added CLI case; the CLI case ran separately. All are local preparation, not integration. Cache/output roots replaced for reproduction.",
+  "commands": [
+    [
+      "node",
+      "--test",
+      "test/cloud/remote/web_api040/batch.test.cjs"
+    ],
+    [
+      "node",
+      "--test",
+      "--test-name-pattern=batch CLI",
+      "test/cloud/remote/web_api040/batch.test.cjs"
+    ],
+    [
+      "node",
+      "--test",
+      "--test-name-pattern=write discovery schemas",
+      "test/cloud/remote/web_api040/connectors.test.cjs"
+    ],
+    [
+      "rustc",
+      "--edition=2021",
+      "--test",
+      "test/cloud/runs/2026-12-21-run156-native-write-preparation/scripts/guard-tests.rs",
+      "--extern",
+      "serde_json=CACHED_SERDE_JSON_RLIB",
+      "--extern",
+      "sha2=CACHED_SHA2_RLIB",
+      "-L",
+      "dependency=ENGINE/target/debug/deps",
+      "-o",
+      "OWNED_EXISTING_DIRECTORY/database-guard.exe"
+    ],
+    [
+      "OWNED_EXISTING_DIRECTORY/database-guard.exe",
+      "write_discovery",
+      "--nocapture"
+    ]
+  ]
+}

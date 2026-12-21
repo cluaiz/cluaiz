@@ -1,0 +1,10 @@
+{
+ "status": "fail",
+ "tool": "sql-database-write",
+ "folder": "<path>\\mcp\\sql-database-write",
+ "errors": [
+  "function `execute_sql`: parameters must be a JSON schema object"
+ ],
+ "warnings": [],
+ "next": "Fix every error, then validate again."
+}

@@ -1,0 +1,7 @@
+Scope: source-org
+automation/host/src/cross_project.rs: session backup baseline
+automation/host/src/test_cross_project.rs: session backup baseline
+Clean copied scope; allow_large=False
+STATUS: PASS (code gate)
+EXIT_CODE=0
+No tests/builds/network/install operations.

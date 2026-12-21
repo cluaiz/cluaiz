@@ -1,0 +1,32 @@
+<path>\test\cloud\remote\web_api040\batch-preflight.cjs:36
+  const output = versionOf ? versionOf(binary) : execFileSync(binary,['--version'],{encoding:'utf8',timeout:10000,windowsHide:true});
+        ^^^^^^
+
+SyntaxError: Identifier 'output' has already been declared
+    at wrapSafe (node:internal/modules/cjs/loader:1804:18)
+    at Module._compile (node:internal/modules/cjs/loader:1845:20)
+    at Object..js (node:internal/modules/cjs/loader:2002:10)
+    at Module.load (node:internal/modules/cjs/loader:1594:32)
+    at Module._load (node:internal/modules/cjs/loader:1396:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:255:19)
+    at Module.require (node:internal/modules/cjs/loader:1617:12)
+    at require (node:internal/modules/helpers:153:16)
+    at Object.<anonymous> (<path>\test\cloud\remote\web_api040\batch.test.cjs:6:19)
+    at Module._compile (node:internal/modules/cjs/loader:1871:14)
+
+Node.js v24.18.0
+✖ test\cloud\remote\web_api040\batch.test.cjs (193.249ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 217.501
+
+✖ failing tests:
+
+test at test\cloud\remote\web_api040\batch.test.cjs:1:1
+✖ test\cloud\remote\web_api040\batch.test.cjs (193.249ms)
+  'test failed'

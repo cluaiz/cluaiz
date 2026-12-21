@@ -1,0 +1,6 @@
+Scope: static-schema-fixture
+test/cloud/remote/web_api040/connectors.test.cjs: HEAD
+allow_large=False
+STATUS: PASS (code gate)
+EXIT_CODE=0
+No builds/tests/network/install operations.

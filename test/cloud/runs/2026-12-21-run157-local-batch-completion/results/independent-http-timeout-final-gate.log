@@ -1,0 +1,6 @@
+Scope: http-timeout-final
+agents/src/plugins/test_http_once.rs: session backup baseline
+Copied isolated scope; allow_large=False
+STATUS: PASS (code gate)
+EXIT_CODE=0
+No builds/cloud/install/test reruns.

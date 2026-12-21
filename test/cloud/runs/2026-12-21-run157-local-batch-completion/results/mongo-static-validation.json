@@ -1,0 +1,10 @@
+{
+ "status": "fail",
+ "tool": "mongodb-write",
+ "folder": "<path>\\mcp\\mongodb-write",
+ "errors": [
+  "function `insert-many`: parameters must be a JSON schema object"
+ ],
+ "warnings": [],
+ "next": "Fix every error, then validate again."
+}
