@@ -1,0 +1,11 @@
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "error": {
+    "code": -32010,
+    "message": "Unknown connection",
+    "data": {
+      "type": "tool_operation_failed"
+    }
+  }
+}

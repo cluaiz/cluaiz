@@ -1,0 +1,208 @@
+{
+  "id": "<completion-id>",
+  "object": "chat.completion",
+  "created": 1797831296,
+  "model": "qwen3-4b-gguf-Q4_K_M",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "The two page titles and URLs from the tool are:\n\n1. **Title**: Internet Assigned Numbers Authority  \n   **URL**: https://www.iana.org/\n\n2. **Title**: About us  \n   **URL**: https://www.iana.org/about"
+      },
+      "finish_reason": "stop"
+    }
+  ],
+  "usage": {
+    "prompt_tokens": 3396,
+    "completion_tokens": 134,
+    "total_tokens": 3530,
+    "completion_tokens_details": {
+      "reasoning_tokens": 0
+    },
+    "time_to_first_token_ms": 196491,
+    "total_time_ms": 210028,
+    "model_load_ms": 58599,
+    "tokens_per_second": 9.9,
+    "prompt_tokens_details": {
+      "cached_tokens": 2132
+    }
+  },
+  "engine": {
+    "timings": {
+      "prompt_n": 1264,
+      "prompt_ms": 64540.102,
+      "prompt_per_second": 19.58472268915844,
+      "predicted_n": 51,
+      "predicted_ms": 13490.268,
+      "predicted_per_second": 3.7805031004573073
+    },
+    "thinking": null,
+    "context": {
+      "n_ctx": 4096,
+      "prompt_tokens": 3396,
+      "cache_n": 2132,
+      "dropped_messages": 0,
+      "dropped_tokens": 0,
+      "shifted_tokens": 0,
+      "n_tokens": 3447,
+      "truncated": false,
+      "stop": "eos",
+      "kv_reuse": "prefix",
+      "reused_chunk_tokens": 0,
+      "processed_tokens": 1264,
+      "cause": "edit",
+      "edit_at": 2132
+    },
+    "load": {
+      "placement": "CpuOnly",
+      "n_ctx": 4096,
+      "n_gpu_layers": 0,
+      "total_layers": 36,
+      "n_cpu_moe": 0,
+      "offload_kqv": true,
+      "op_offload": true,
+      "cache_type": "Kv16",
+      "planner": "CPU only: weights 2.32 + KV 0.56 + logits 0.29 = 3.17 GB in RAM",
+      "settings": {
+        "n_batch": 512,
+        "n_ubatch": 512,
+        "n_threads": 4,
+        "n_threads_batch": 4,
+        "flash_attn": "Auto",
+        "use_mmap": true
+      }
+    }
+  },
+  "context_report": {
+    "tools": {
+      "suggested": [
+        {
+          "id": "web-search",
+          "level": "card",
+          "score": 20.37,
+          "matched": [
+            "use",
+            "the",
+            "web",
+            "search",
+            "crawl",
+            "with",
+            "page",
+            "title",
+            "and",
+            "not",
+            "fetch"
+          ],
+          "category": "plugin",
+          "summary": "Searches the web and reads pages",
+          "load_cost_tokens": 850
+        }
+      ],
+      "search_offered": false,
+      "loaded_in_chat": [],
+      "bound": [],
+      "meta_tools": true,
+      "small_model": {
+        "setting": "lean",
+        "params": 4022468096,
+        "threshold_params": 2000000000,
+        "applied": false,
+        "left_out": []
+      },
+      "auto_loaded": null,
+      "hint_tokens": 45,
+      "system_tools_tokens": 31,
+      "format": "native",
+      "template_tools_tokens": 255,
+      "conversation_tokens": 52,
+      "load_room_tokens": 3441,
+      "token_counts": "tokenizer",
+      "estimate": "load costs and load room are estimated from characters",
+      "events": [
+        {
+          "op": "load_tool",
+          "target": "web_search",
+          "result_tokens": 25,
+          "ok": false
+        },
+        {
+          "op": "load_tool",
+          "target": "web-search",
+          "result_tokens": 883,
+          "ok": true
+        },
+        {
+          "op": "approval",
+          "target": "web-search",
+          "ok": true,
+          "reason": null
+        }
+      ]
+    },
+    "plan": {
+      "history_mode": "recent",
+      "policy": {
+        "recent_turns_min": 2,
+        "evidence_cap_pct": 15,
+        "suggestions_cap_pct": 5,
+        "margin_pct": 2,
+        "compact_at_pct": 85,
+        "compact_to_pct": 60,
+        "indexer": "auto",
+        "notes": "ask",
+        "notes_change": "ask",
+        "notes_history_days": 0,
+        "notes_similar_pct": 50,
+        "notes_recall_pct": 50,
+        "notes_max": 3,
+        "cross_chat": "ask",
+        "tool_format": "native",
+        "auto_load": "off",
+        "mcp_prewarm": "on",
+        "project_files": "on",
+        "small_model_tools": "lean"
+      },
+      "n_ctx": 4096,
+      "reserve": {
+        "answer": 260,
+        "thinking": 260,
+        "margin": 81
+      },
+      "protected_tokens": 128,
+      "available_tokens": 3367,
+      "used_tokens": 0,
+      "messages_over_budget": 0,
+      "needs_compaction": false,
+      "compaction": null,
+      "recall": null,
+      "notes": {
+        "system": [],
+        "with_message": []
+      },
+      "task": null,
+      "project": {
+        "root": "/home/<user>/web04/router150/workspace",
+        "budget_chars": 4096,
+        "chars": 0,
+        "parts": [],
+        "problems": [],
+        "with_message": [],
+        "workflow": null,
+        "read_item": false
+      }
+    },
+    "timing": {
+      "preflight_ms": 58618,
+      "model_load_ms": 58599,
+      "registry_template_ms": 13,
+      "tools_ms": 4,
+      "plan_ms": 0,
+      "render_ms": 0,
+      "ingest_ms": 0,
+      "count_ms": 0,
+      "recall_ms": 0,
+      "matcher_ms": 2.19
+    }
+  }
+}

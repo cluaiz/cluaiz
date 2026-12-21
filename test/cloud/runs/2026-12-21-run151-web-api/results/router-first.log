@@ -1,0 +1,17 @@
+set 0.09 None
+get 0.0 None
+wrong_method 0.0 -32010
+wrong_origin 0.0 -32010
+challenge 0.0 -32003
+approve 0.0 None
+tamper 0.0 -32003
+approved 4.5 None
+replay 0.0 -32003
+unset 0.01 None
+removed 0.0 -32010
+owner approval and denial checks passed
+public 4.63 None
+crawl 15.89 None
+models 0.0 None
+chat 249.62 None
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 275.43s

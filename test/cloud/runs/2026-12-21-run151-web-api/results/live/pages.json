@@ -1,0 +1,60 @@
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "result": {
+    "next_page": 3,
+    "pages": [
+      {
+        "page": 1,
+        "response": {
+          "content_type": "application/json",
+          "headers": {
+            "etag": "W/\"4c34712a11184673a1bee26c374ea25a75fb7dce63761374578733bc33640e3f\"",
+            "last_modified": "Mon, 21 Dec 2026 05:29:21 GMT"
+          },
+          "http_status": 200,
+          "json": [
+            {
+              "commit": {
+                "sha": "a2db7c15ce9f586164cabb15d83fb3f6bbeb3cf5",
+                "url": "https://api.github.com/repos/rust-lang/rust/commits/a2db7c15ce9f586164cabb15d83fb3f6bbeb3cf5"
+              },
+              "name": "release-0.7",
+              "node_id": "MDM6UmVmNzI0NzEyOnJlZnMvdGFncy9yZWxlYXNlLTAuNw==",
+              "tarball_url": "https://api.github.com/repos/rust-lang/rust/tarball/refs/tags/release-0.7",
+              "zipball_url": "https://api.github.com/repos/rust-lang/rust/zipball/refs/tags/release-0.7"
+            }
+          ],
+          "status": "response",
+          "truncated": false
+        }
+      },
+      {
+        "page": 2,
+        "response": {
+          "content_type": "application/json",
+          "headers": {
+            "etag": "W/\"8b99e23124218f39c99eec9b7e4cf7b98cb2b18b78b539e49b1b296ed9df6526\"",
+            "last_modified": "Mon, 21 Dec 2026 05:29:21 GMT"
+          },
+          "http_status": 200,
+          "json": [
+            {
+              "commit": {
+                "sha": "00dbbd01c2aee72982b3e0f9511ae1d4428c3ba9",
+                "url": "https://api.github.com/repos/rust-lang/rust/commits/00dbbd01c2aee72982b3e0f9511ae1d4428c3ba9"
+              },
+              "name": "release-0.6",
+              "node_id": "MDM6UmVmNzI0NzEyOnJlZnMvdGFncy9yZWxlYXNlLTAuNg==",
+              "tarball_url": "https://api.github.com/repos/rust-lang/rust/tarball/refs/tags/release-0.6",
+              "zipball_url": "https://api.github.com/repos/rust-lang/rust/zipball/refs/tags/release-0.6"
+            }
+          ],
+          "status": "response",
+          "truncated": false
+        }
+      }
+    ],
+    "status": "success"
+  }
+}

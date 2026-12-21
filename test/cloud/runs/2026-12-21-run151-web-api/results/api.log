@@ -1,0 +1,49 @@
+   Compiling ort-sys v2.0.0-rc.15
+warning: use of deprecated method `cc::Tool::env`: use `get_envs` instead
+   --> engine/llama/build.rs:398:26
+    |
+398 |     let inherited = msvc.env().iter().find(|(k, _)| k.eq_ignore_ascii_case("PATH")).map(|(_, v)| v.clone());
+    |                          ^^^
+    |
+    = note: `#[warn(deprecated)]` on by default
+
+warning: `llama-engine` (build script) generated 1 warning
+warning: llama-engine@0.3.0: In file included from /home/<user>/web04/engine145/target/debug/build/llama-engine/3400bc5e8cbf7640/out/llama.cpp/common/jinja/parser.h:4,
+warning: llama-engine@0.3.0:                  from /home/<user>/web04/engine145/target/debug/build/llama-engine/3400bc5e8cbf7640/out/llama.cpp/common/chat.h:7,
+warning: llama-engine@0.3.0:                  from src/ffi/chat_bridge.cpp:4:
+warning: llama-engine@0.3.0: /home/<user>/web04/engine145/target/debug/build/llama-engine/3400bc5e8cbf7640/out/llama.cpp/common/jinja/runtime.h:797:20: warning: 'std::string jinja::render_string_parts(const value_string&)' defined but not used [-Wunused-function]
+warning: llama-engine@0.3.0:   797 | static std::string render_string_parts(const value_string & parts) {
+warning: llama-engine@0.3.0:       |                    ^~~~~~~~~~~~~~~~~~~
+warning: llama-engine@0.3.0: In file included from /home/<user>/web04/engine145/target/debug/build/llama-engine/3400bc5e8cbf7640/out/llama.cpp/common/jinja/parser.h:3:
+warning: llama-engine@0.3.0: /home/<user>/web04/engine145/target/debug/build/llama-engine/3400bc5e8cbf7640/out/llama.cpp/common/jinja/lexer.h:49:20: warning: 'std::string jinja::type_to_string(token::type)' defined but not used [-Wunused-function]
+warning: llama-engine@0.3.0:    49 | static std::string type_to_string(token::type t) {
+warning: llama-engine@0.3.0:       |                    ^~~~~~~~~~~~~~
+warning: llama-engine@0.3.0: 🧿 [Llama-Engine] Industrial CMake Build Complete.
+   Compiling cluaiz-agents v0.3.0 (/home/<user>/web04/engine145/agents)
+   Compiling ort v2.0.0-rc.15
+   Compiling onnx-engine v0.3.0 (/home/<user>/web04/engine145/engine/onnx)
+   Compiling cluaiz-runtime v0.3.0 (/home/<user>/web04/engine145/engine/runtime)
+   Compiling cluaiz-api v0.3.0 (/home/<user>/web04/engine145/api)
+    Finished `test` profile [unoptimized] target(s) in 48.58s
+     Running unittests src/lib.rs (target/debug/build/cluaiz-api/eaae83f8f4bf9a1f/out/cluaiz_api-eaae83f8f4bf9a1f)
+
+running 17 tests
+test cep::methods::activity::tests::usage_csv_has_a_header_and_quotes_commas ... ok
+test cep::methods::providers::tests::test_model_patch_preserves_saved_kind_and_catalogue_fields ... ok
+test cep::methods::models::tests::unload_takes_one_model_or_all ... ok
+test cep::methods::storage::tests::test_storage_missing_is_empty_and_invalid_root_is_an_error ... ok
+test cep::methods::audio::tests::test_cancellation_closes_worker_receiver_and_sets_preparation_flag ... ok
+test cep::methods::system::tests::test_plan_overrides_apply_without_changing_saved_auto_settings ... ok
+test cep::methods::storage::tests::test_storage_counts_actual_files_and_cleanup_results ... ok
+test cep::methods::audio::tests::test_worker_failure_or_missing_completion_is_not_success ... ok
+test cep::methods::system::tests::test_plan_rejects_invalid_or_unused_fields ... ok
+test cep::methods::tokens::tests::expiry_takes_7_30_90_days_or_a_future_date ... ok
+test cep::methods::workspace::tests::failed_primary_is_not_a_successful_empty_workspace ... ok
+test cep::methods::audio::tests::test_audio_events_and_final_domain_output ... ok
+test cep::methods::system::tests::test_chat_inputs_mark_positive_capabilities_available_without_session_state ... ok
+test cep::methods::tokens::tests::rules_check_sources_scopes_groups_and_limits ... ok
+test cep::methods::storage_rules::tests::test_copy_refuses_divergent_session_even_at_the_same_length ... ok
+test cep::methods::models::tests::unload_with_nothing_loaded_lists_nothing ... ok
+test cep::methods::agents::org_rule_tests::rules_follow_primary_before_agent_prompt ... ok
+
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 123 filtered out; finished in 0.13s

@@ -1,0 +1,15 @@
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "error": {
+    "code": -32003,
+    "message": "Approval required",
+    "data": {
+      "type": "approval_required",
+      "approval_id": "<approval>",
+      "action": "tools.call",
+      "target": "DELETE https://localhost:8011/items via connection:web-<project-id>-ff6177:orders id=7 (0 bytes, request 1342a9fe74afe03b) via /home/<user>/web04/router150/tools/plugins/http-request",
+      "expires_at": "2026-12-21T05:34:48Z"
+    }
+  }
+}
