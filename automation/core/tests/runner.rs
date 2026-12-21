@@ -265,6 +265,16 @@ async fn large_results_become_files_and_paths_read_into_them() {
 }
 
 #[tokio::test]
+async fn a_mocked_set_keeps_its_values() {
+    let b = bench(TestHost::default());
+    let mut r = request(automation(json!([{ "id": "known", "set": { "folder": "real" } }, { "id": "use", "set": { "got": "${{ vars.folder }}" } }])), json!({}));
+    r.mocks = [("known".to_string(), json!({ "folder": "pinned" }))].into_iter().collect();
+    let done = run_with(&b, r).await;
+    assert_eq!(done.status, RunStatus::Succeeded, "{:?}", done.error);
+    assert_eq!(steps_of(&b, &done)[1].output, json!({ "got": "pinned" }));
+}
+
+#[tokio::test]
 async fn dry_runs_and_mocks_do_not_change_anything() {
     let b = bench(TestHost::default());
     let mut r = request(automation(json!([{ "id": "read", "call": "fs.read", "with": { "path": "a" } }, { "id": "send", "tool": "mcp:mail/send" }, { "id": "note", "call": "notes.create", "with": { "text": "x" } }])), json!({}));

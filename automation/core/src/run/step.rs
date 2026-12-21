@@ -310,13 +310,18 @@ impl Runner {
         outcome.map(|(output, _)| output)
     }
 
-    /// A step that finished before a restart: its output is used, and a `set` puts its values back
-    fn reuse(&self, st: &mut RunState, kind: &KindDef, done: &StepRecord) {
+    /// The values of a `set` whose output is given, not worked out, go into `vars` too
+    fn keep_values(&self, st: &mut RunState, kind: &KindDef, output: &Value) {
         if kind.key == "set" {
-            if let (Some(vars), Some(values)) = (st.ctx.vars.as_object_mut(), done.output.as_object()) {
+            if let (Some(vars), Some(values)) = (st.ctx.vars.as_object_mut(), output.as_object()) {
                 vars.extend(values.clone());
             }
         }
+    }
+
+    /// A step that finished before a restart: its output is used, and a `set` puts its values back
+    fn reuse(&self, st: &mut RunState, kind: &KindDef, done: &StepRecord) {
+        self.keep_values(st, kind, &done.output);
         st.ctx.set_step(&done.id, json!({ "output": done.output, "status": done.status, "error": done.error, "attempts": done.attempts.len().max(1), "tokens": done.tokens }));
     }
 
@@ -342,8 +347,10 @@ impl Runner {
             }
         }
         if let Some(mock) = map.get("id").and_then(Value::as_str).and_then(|id| st.run.mocks.get(id)) {
+            let mock = mock.clone();
+            self.keep_values(st, kind, &mock);
             record.detail = json!({ "mocked": true });
-            return Ok(("succeeded", mock.clone(), Map::new()));
+            return Ok(("succeeded", mock, Map::new()));
         }
         let idempotency = match map.get("idempotency_key") {
             Some(k) => Some(refs::to_text(&st.ctx.resolve(k).map_err(Stop::Fail)?)),
