@@ -32,7 +32,28 @@ pub enum Failure {
 /// first, then the words of its message. `error_message` and the retry in `chat.rs` both use it
 /// on the same body, so the words the person reads and what the Engine does always agree.
 pub fn classify(status: u16, body: &str) -> Failure {
-    let lower = provider_message(body).unwrap_or_else(|| body.to_string()).to_lowercase();
+    let code = error_code(body);
+    // OpenAI's `insufficient_quota` is an empty balance whatever the status: waiting never helps
+    if code.as_deref() == Some("insufficient_quota") {
+        return Failure::Quota;
+    }
+    let text = provider_text(body);
+    let first = classify_text(status, code.as_deref(), text.as_deref().unwrap_or(body));
+    // Proxies wrap the real cause (OpenRouter: "Provider returned error" with the upstream body
+    // in `metadata.raw`, or words outside the message): when the message alone gives only Other
+    // or RateLimited, the words of the whole body may name the cause. The whole body can only
+    // sharpen the answer, never turn a named cause back into Other or RateLimited.
+    if text.is_some() && matches!(first, Failure::Other | Failure::RateLimited) {
+        let whole = classify_text(status, code.as_deref(), body);
+        if !matches!(whole, Failure::Other | Failure::RateLimited) {
+            return whole;
+        }
+    }
+    first
+}
+
+fn classify_text(status: u16, code: Option<&str>, text: &str) -> Failure {
+    let lower = text.to_lowercase();
     // A limit per minute or day passes; a spending cap or an empty balance does not. Words are
     // matched in the message, never in links (Groq's per-minute limit links to its billing page).
     let words: String = lower
@@ -66,10 +87,9 @@ pub fn classify(status: u16, body: &str) -> Failure {
     // The provider's own code says it best when the body has one: Groq's per-minute budget is
     // `rate_limit_exceeded` even on a 413 whose message says "Request too large"; OpenAI's and
     // llama-server's full context are `context_length_exceeded` / `exceed_context_size_error`
-    let code = error_code(body);
     if matches!(status, 400 | 413) {
-        match code.as_deref() {
-            Some("rate_limit_exceeded" | "insufficient_quota") if quota => return Failure::Quota,
+        match code {
+            Some("rate_limit_exceeded") if quota => return Failure::Quota,
             Some("rate_limit_exceeded") => return Failure::TokenRateExceeded,
             Some("context_length_exceeded" | "exceed_context_size_error") => return Failure::ContextFull,
             _ => {}
@@ -101,13 +121,23 @@ pub fn classify(status: u16, body: &str) -> Failure {
     }
 }
 
-/// `error.message` of a JSON error body (or `error` when it is a string); a list of errors
-/// (Gemini) gives its first
-fn provider_message(body: &str) -> Option<String> {
+/// `error.message` of a JSON error body (or `error` when it is a string), followed by
+/// `error.metadata.raw` when a proxy put the upstream answer there (OpenRouter: a string or a
+/// JSON value); a list of errors (Gemini) gives its first
+fn provider_text(body: &str) -> Option<String> {
     let value: Value = serde_json::from_str(body).ok()?;
     let value = value.as_array().and_then(|list| list.first().cloned()).unwrap_or(value);
     let error = value.get("error")?;
-    error.get("message").and_then(Value::as_str).map(str::to_owned).or_else(|| error.as_str().map(str::to_owned))
+    let message = error.get("message").and_then(Value::as_str).map(str::to_owned).or_else(|| error.as_str().map(str::to_owned));
+    let raw = error.get("metadata").and_then(|metadata| metadata.get("raw")).and_then(|raw| match raw {
+        Value::Null => None,
+        Value::String(text) => Some(text.clone()),
+        other => Some(other.to_string()),
+    });
+    match (message, raw) {
+        (Some(message), Some(raw)) => Some(format!("{message}: {raw}")),
+        (message, raw) => message.or(raw),
+    }
 }
 
 /// `error.code` (or `error.type` when it is not a number) of a JSON error body, lowercased
@@ -129,7 +159,7 @@ fn context_full(lower: &str) -> bool {
 /// A failed provider answer in plain words. A context overflow says "exceeds the available
 /// context", as the Engine's own error does, so callers that make room for it work the same.
 pub fn error_message(target: &Target, status: u16, body: &str, key: Option<&str>) -> String {
-    let detail = provider_message(body).unwrap_or_else(|| body.chars().take(400).collect());
+    let detail = provider_text(body).unwrap_or_else(|| body.chars().take(400).collect());
     let detail = redact(detail.trim(), key);
     let name = target.full_name();
     let what = match classify(status, body) {
@@ -322,6 +352,38 @@ mod tests {
         // An ordinary per-minute limit still waits
         let busy = r#"{"error":{"message":"Rate limit reached for gpt-4o on tokens per min (TPM): Limit 30000, Used 29000, Requested 2000. Please try again in 2s.","code":"rate_limit_exceeded"}}"#;
         assert_eq!(classify(429, busy), Failure::RateLimited);
+    }
+
+    #[test]
+    fn a_proxy_error_is_read_from_its_upstream_body() {
+        // OpenRouter puts the upstream answer in `metadata.raw`, as a string or as JSON
+        let context = r#"{"error":{"code":400,"message":"Provider returned error","metadata":{"raw":"{\"error\":{\"message\":\"This model's maximum context length is 8192 tokens. However, you requested 9000 tokens.\"}}","provider_name":"Together"}}}"#;
+        assert_eq!(classify(400, context), Failure::ContextFull);
+        let message = error_message(&target(), 400, context, None);
+        assert!(message.contains(CONTEXT_FULL) && message.contains("maximum context length"), "{message}");
+        let context_json = r#"{"error":{"code":400,"message":"Provider returned error","metadata":{"raw":{"error":{"message":"maximum context length exceeded"}}}}}"#;
+        assert_eq!(classify(400, context_json), Failure::ContextFull);
+        // A spending limit named only upstream is a quota, not a wait
+        let quota = r#"{"error":{"code":429,"message":"Provider returned error","metadata":{"raw":"{\"error\":{\"message\":\"Your credit balance is too low to access the API.\"}}","provider_name":"Anthropic"}}}"#;
+        let failure = classify(429, quota);
+        assert_eq!(failure, Failure::Quota);
+        assert_eq!(super::super::retry::wait_after(failure, 1, None), None);
+        assert!(error_message(&target(), 429, quota, None).contains("spending or quota limit"));
+        // Upstream words that only say "wait" stay a wait
+        let wait = r#"{"error":{"code":429,"message":"Provider returned error","metadata":{"raw":"Rate limit reached. Please try again in 2s."}}}"#;
+        assert_eq!(classify(429, wait), Failure::RateLimited);
+        // Words outside the message are read when the message names no cause
+        let outside = r#"{"error":{"message":"Bad request","details":"prompt is too long for this model"}}"#;
+        assert_eq!(classify(400, outside), Failure::ContextFull);
+    }
+
+    #[test]
+    fn insufficient_quota_alone_is_a_quota_on_any_status() {
+        let body = r#"{"error":{"message":"Request failed","type":"insufficient_quota","code":"insufficient_quota"}}"#;
+        for status in [400, 403, 413, 429, 500] {
+            assert_eq!(classify(status, body), Failure::Quota, "status {status}");
+        }
+        assert!(error_message(&target(), 429, body, None).contains("spending or quota limit"));
     }
 
     fn target() -> Target {

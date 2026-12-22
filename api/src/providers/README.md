@@ -121,19 +121,27 @@ requested limit, the adapter chooses its default. For example, Anthropic require
     split across chunks whole.
 - `errors.rs`:
   - **Logic:** `classify(status, body)` gives a `Failure` (Key, NoModel, RateLimited,
-    TokenRateExceeded, Quota, ContextFull, Busy, Other). On a 400 or 413 the body's own
+    TokenRateExceeded, Quota, ContextFull, Busy, Other). The code `insufficient_quota` (OpenAI's
+    empty balance) is Quota on any status. On a 400 or 413 the body's own
     `error.code` / `error.type` decides first: `rate_limit_exceeded` is TokenRateExceeded (Groq's
     per-minute budget arrives as a 413 "Request too large for model ... on tokens per minute
     (TPM)", which the word `too large` used to make ContextFull, and a ContextFull answer drops the
     oldest turns: the next request lost its history), `context_length_exceeded` (OpenAI) and
-    `exceed_context_size_error` (llama-server) are ContextFull, and with quota words either code
-    is Quota; then the words of `error.message`. A 429 whose request alone is larger than the
+    `exceed_context_size_error` (llama-server) are ContextFull, and with quota words
+    `rate_limit_exceeded` is Quota; then the words of `error.message` followed by
+    `error.metadata.raw`, where a proxy puts the upstream answer (OpenRouter: "Provider returned
+    error" with the real cause in `raw`, as a string or JSON). When those words give only Other or
+    RateLimited, the words of the whole body are read too and win only when they name a cause, so
+    a context overflow behind a proxy still drops the oldest turns and a quota behind a proxy is
+    not retried. A 429 whose request alone is larger than the
     per-minute budget (OpenAI: "Request too large ... tokens per min (TPM)") is TokenRateExceeded,
     since waiting never lets it through. `classify` and `error_message` read the same whole body,
     so the message the person sees and the retry in `chat.rs` never disagree. Tested with
     real-shaped bodies in `provider_bodies_are_told_apart_by_their_code`,
     `the_message_and_the_retry_read_the_same_code` and
-    `a_request_larger_than_the_per_minute_budget_is_not_retried_on_a_429`; `error_message` and `send_error` write one sentence that names the
+    `a_request_larger_than_the_per_minute_budget_is_not_retried_on_a_429`,
+    `a_proxy_error_is_read_from_its_upstream_body` and
+    `insufficient_quota_alone_is_a_quota_on_any_status`; `error_message` and `send_error` write one sentence that names the
     provider and what to do; `refused_field`, `tool_call_refused`, `refused_calls`,
     `thinking_required` recognise refusals that `open` can fix.
 - `retry.rs`:
