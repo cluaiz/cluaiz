@@ -1,0 +1,52 @@
+automation: cluaiz.automation/1
+name: webnodes
+steps:
+  - id: first
+    set:
+      a: 1
+  - id: http_request
+    tool: plugin:http-request/http_request
+    with:
+      method: POST
+      url: https://api.example.com/items
+      query:
+        - - page
+          - "2"
+      json: {}
+      connection: connection:web-test-b25682:test-api
+  - id: read_page
+    tool: plugin:web-search/web_fetch
+    with:
+      url: https://example.com/blog
+      format: text
+      selector: article
+      fields:
+        title:
+          selector: h2
+  - id: find_links
+    tool: plugin:web-search/web_discover
+    with:
+      discover_url: https://example.com
+  - id: crawl_site
+    tool: plugin:web-search/web_crawl
+    with:
+      crawl_url: https://example.com
+      depth: 1
+      max_pages: 3
+  - id: browser
+    tool: mcp:browser/agent_browser_click
+    with: {}
+  - id: run
+    run: child
+    project: other-test-8eaf6e
+permissions:
+  tools:
+    - plugin:http-request/http_request
+    - plugin:web-search/web_fetch
+    - plugin:web-search/web_discover
+    - plugin:web-search/web_crawl
+    - mcp:browser/agent_browser_click
+  scopes:
+    - exec
+  projects:
+    - other-test-8eaf6e

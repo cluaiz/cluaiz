@@ -1,0 +1,196 @@
+{
+  "yaml": "automation: cluaiz.automation/1\nname: t2-mongo-find\npermissions:\n  tools:\n    - mcp:mongodb/find\n  scopes:\n    - exec\nsteps:\n  - id: mongodb\n    tool: mcp:mongodb/find\n    with:\n      connectionId: preconfigured\n      database: fixture040\n      collection: fixture_items\n      filter:\n        _id:\n          $gte: \"\"\n      limit: 10\n  - return: \"${{ steps.mongodb.output }}\"\n",
+  "run": {
+    "run_id": "run_f2cebe0f00a8",
+    "automation": "t2-mongo-find",
+    "project": "/home/<user>/r165/homes/nodes/workspace/r165-proja",
+    "hash": "sha256:38405696482ca37ba27e9706f60cb7ddbfa8ff3f205f87f935cf002c92974eff",
+    "status": "succeeded",
+    "trigger": {
+      "id": null,
+      "kind": "manual",
+      "at": "2026-12-22T20:51:51.955Z"
+    },
+    "inputs": {},
+    "outputs": {
+      "documents": [
+        {
+          "_id": "fixture040-approved-63b8b7df-47fd-453b-ae09-64673d3c3a4c",
+          "label": "fixture040-approved-63b8b7df-47fd-453b-ae09-64673d3c3a4c"
+        },
+        {
+          "_id": "fixture040-approved-63b8b7df-47fd-453b-ae09-64673d3c3a4c-workflow",
+          "label": "fixture040-approved-63b8b7df-47fd-453b-ae09-64673d3c3a4c-workflow"
+        },
+        {
+          "_id": "r164-mg-0de946b7",
+          "label": "r164-mg-0de946b7"
+        },
+        {
+          "_id": "r164-mg-3cd5189a",
+          "label": "r164-mg-3cd5189a"
+        },
+        {
+          "_id": "r164-mg-f54ba673",
+          "label": "r164-mg-f54ba673"
+        }
+      ],
+      "queryResultsCount": 5,
+      "appliedLimits": []
+    },
+    "error": null,
+    "waiting_for": null,
+    "created_at": "2026-12-22T20:51:51.955Z",
+    "started_at": "2026-12-22T20:51:51.959Z",
+    "finished_at": "2026-12-22T20:52:10.261Z",
+    "running_ms": 18301,
+    "steps_done": 2,
+    "task_id": "t_b1a38a4a80f84543acd3b435e44e5a0b",
+    "parent": null,
+    "rerun_of": null,
+    "dry_run": false,
+    "attempt": 0,
+    "folder": "/home/<user>/r165/homes/nodes/workspace/r165-proja/.agents/automations"
+  },
+  "got": {
+    "run": {
+      "run_id": "run_f2cebe0f00a8",
+      "automation": "t2-mongo-find",
+      "project": "/home/<user>/r165/homes/nodes/workspace/r165-proja",
+      "hash": "sha256:38405696482ca37ba27e9706f60cb7ddbfa8ff3f205f87f935cf002c92974eff",
+      "status": "succeeded",
+      "trigger": {
+        "id": null,
+        "kind": "manual",
+        "at": "2026-12-22T20:51:51.955Z"
+      },
+      "inputs": {},
+      "outputs": {
+        "documents": [
+          {
+            "_id": "fixture040-approved-63b8b7df-47fd-453b-ae09-64673d3c3a4c",
+            "label": "fixture040-approved-63b8b7df-47fd-453b-ae09-64673d3c3a4c"
+          },
+          {
+            "_id": "fixture040-approved-63b8b7df-47fd-453b-ae09-64673d3c3a4c-workflow",
+            "label": "fixture040-approved-63b8b7df-47fd-453b-ae09-64673d3c3a4c-workflow"
+          },
+          {
+            "_id": "r164-mg-0de946b7",
+            "label": "r164-mg-0de946b7"
+          },
+          {
+            "_id": "r164-mg-3cd5189a",
+            "label": "r164-mg-3cd5189a"
+          },
+          {
+            "_id": "r164-mg-f54ba673",
+            "label": "r164-mg-f54ba673"
+          }
+        ],
+        "queryResultsCount": 5,
+        "appliedLimits": []
+      },
+      "error": null,
+      "waiting_for": null,
+      "created_at": "2026-12-22T20:51:51.955Z",
+      "started_at": "2026-12-22T20:51:51.959Z",
+      "finished_at": "2026-12-22T20:52:10.261Z",
+      "running_ms": 18301,
+      "steps_done": 2,
+      "task_id": "t_b1a38a4a80f84543acd3b435e44e5a0b",
+      "parent": null,
+      "rerun_of": null,
+      "dry_run": false,
+      "attempt": 0,
+      "folder": "/home/<user>/r165/homes/nodes/workspace/r165-proja/.agents/automations"
+    },
+    "trigger": {
+      "kind": "manual",
+      "by": "cep",
+      "at": "2026-12-22T20:51:51.955Z"
+    },
+    "steps": [
+      {
+        "id": "mongodb",
+        "place": "steps[0]",
+        "kind": "tool",
+        "status": "succeeded",
+        "item": null,
+        "attempts": [
+          {
+            "started_at": "2026-12-22T20:51:51.962Z",
+            "ms": 18292,
+            "error": null
+          }
+        ],
+        "input": {
+          "tool": "mcp:mongodb/find",
+          "with": {
+            "connectionId": "preconfigured",
+            "database": "fixture040",
+            "collection": "fixture_items",
+            "filter": {
+              "_id": {
+                "$gte": ""
+              }
+            },
+            "limit": 10
+          }
+        },
+        "output": {
+          "documents": [
+            {
+              "_id": "fixture040-approved-63b8b7df-47fd-453b-ae09-64673d3c3a4c",
+              "label": "fixture040-approved-63b8b7df-47fd-453b-ae09-64673d3c3a4c"
+            },
+            {
+              "_id": "fixture040-approved-63b8b7df-47fd-453b-ae09-64673d3c3a4c-workflow",
+              "label": "fixture040-approved-63b8b7df-47fd-453b-ae09-64673d3c3a4c-workflow"
+            },
+            {
+              "_id": "r164-mg-0de946b7",
+              "label": "r164-mg-0de946b7"
+            },
+            {
+              "_id": "r164-mg-3cd5189a",
+              "label": "r164-mg-3cd5189a"
+            },
+            {
+              "_id": "r164-mg-f54ba673",
+              "label": "r164-mg-f54ba673"
+            }
+          ],
+          "queryResultsCount": 5,
+          "appliedLimits": []
+        },
+        "error": null,
+        "tokens": null,
+        "model": null,
+        "detail": null
+      },
+      {
+        "id": "_1",
+        "place": "steps[1]",
+        "kind": "return",
+        "status": "succeeded",
+        "item": null,
+        "attempts": [
+          {
+            "started_at": "2026-12-22T20:52:10.259Z",
+            "ms": 0,
+            "error": null
+          }
+        ],
+        "input": null,
+        "output": null,
+        "error": null,
+        "tokens": null,
+        "model": null,
+        "detail": null
+      }
+    ],
+    "next": null
+  },
+  "approvalsHandled": []
+}

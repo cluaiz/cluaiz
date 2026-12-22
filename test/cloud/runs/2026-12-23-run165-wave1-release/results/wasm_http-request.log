@@ -1,0 +1,26 @@
+   Compiling stable_deref_trait v1.2.1
+   Compiling syn v3.0.9
+   Compiling memchr v2.8.3
+   Compiling serde_json v1.0.154
+   Compiling synstructure v0.14.0
+   Compiling zerovec-derive v0.11.7
+   Compiling displaydoc v0.2.7
+   Compiling zerofrom-derive v0.1.8
+   Compiling yoke-derive v0.8.4
+   Compiling zerofrom v0.1.8
+   Compiling yoke v0.8.4
+   Compiling zerovec v0.11.9
+   Compiling zerotrie v0.2.5
+   Compiling tinystr v0.8.5
+   Compiling potential_utf v0.1.6
+   Compiling icu_collections v2.4.0
+   Compiling icu_locale_core v2.4.0
+   Compiling icu_provider v2.4.0
+   Compiling icu_normalizer v2.4.0
+   Compiling icu_properties v2.4.0
+   Compiling idna_adapter v1.2.2
+   Compiling idna v1.1.0
+   Compiling url v2.5.9
+   Compiling cluaiz_plugin_http_request v1.1.0 (/home/<user>/r165/cluaiz-tools/plugins/http-request)
+    Finished `release` profile [optimized] target(s) in 8.36s
+EXIT=0

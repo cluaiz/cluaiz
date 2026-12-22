@@ -1,0 +1,2 @@
+first 200 calls 1 call keys [["id","type","function"]] has thought_signature false 
+second 502 gemini answered 400: Function call is missing a thought_signature in functionCall parts. This is required for tools to work correctly, and missing thought_signature may lead to degraded model performance. Additional data, function call `default_api:get_code` , position 2. Please refer to https://aistudio.google.com/docs/thought-signatures for more details.

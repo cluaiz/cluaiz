@@ -1,0 +1,54 @@
+{
+  "input": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "automations.save",
+    "params": {
+      "project": "<id>",
+      "automation": {
+        "automation": "cluaiz.automation/1",
+        "name": "same",
+        "steps": [
+          {
+            "return": "destination"
+          }
+        ],
+        "permissions": {
+          "<id>": [
+            "<id>"
+          ]
+        }
+      },
+      "permissions_confirmed": true,
+      "overwrite": true,
+      "enable": true
+    }
+  },
+  "http_status": 200,
+  "reply": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+      "automation": {
+        "name": "same",
+        "project": "<id>",
+        "path": "<id>/.agents/automations/same.json",
+        "format": "json",
+        "enabled": true,
+        "updated_at": "2026-12-22T20:53:09Z",
+        "description": null,
+        "triggers": [],
+        "hash": "sha256:455a94ebee336484538aca21ac3f21ec923e87b5ee84a043f6c72bce34d02097",
+        "tags": [],
+        "warnings": 0,
+        "last_run": null
+      },
+      "permissions": {
+        "<id>": [
+          "<id>"
+        ]
+      },
+      "problems": []
+    }
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "input": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "tools.call",
+    "params": {
+      "kind": "mcp",
+      "name": "mongodb-write",
+      "fn": "insert-many",
+      "input": {
+        "connectionId": "preconfigured",
+        "database": "fixture040",
+        "collection": "fixture_items",
+        "documents": [
+          {
+            "_id": "fixture040-approved-<project-id>",
+            "label": "fixture040-approved-<project-id>"
+          }
+        ]
+      },
+      "_meta": {
+        "approval": "<id>"
+      }
+    }
+  },
+  "http_status": 200,
+  "reply": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "error": {
+      "code": -32003,
+      "message": "Approval required",
+      "data": {
+        "type": "<id>",
+        "<id>": "<id>",
+        "action": "tools.call",
+        "target": "{\"project\":\"<id>\",\"tool\":\"mongodb-write\",\"fn\":\"insert-many\",\"input\":{\"connectionId\":\"preconfigured\",\"database\":\"fixture040\",\"collection\":\"fixture_items\",\"documents\":[{\"_id\":\"fixture040-approved-<project-id>\",\"label\":\"fixture040-approved-<project-id>\"}]}}",
+        "expires_at": "2026-12-22T20:59:44Z"
+      }
+    }
+  }
+}

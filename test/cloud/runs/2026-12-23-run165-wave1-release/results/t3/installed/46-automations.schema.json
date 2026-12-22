@@ -1,0 +1,3270 @@
+{
+  "input": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "automations.schema",
+    "params": {}
+  },
+  "http_status": 200,
+  "reply": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+      "version": "cluaiz.automation/1",
+      "versions": [
+        "cluaiz.automation/1"
+      ],
+      "formats": [
+        "json",
+        "yaml"
+      ],
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "Cluaiz automation",
+        "type": "object",
+        "properties": {
+          "automation": {
+            "const": "cluaiz.automation/1",
+            "description": "The format version"
+          },
+          "name": {
+            "type": "string",
+            "description": "1–64 characters: a-z, 0-9, -, _; starts with a letter or digit. Matches the file name",
+            "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
+          },
+          "description": {
+            "type": "string",
+            "description": "What the automation does"
+          },
+          "version": {
+            "type": "string",
+            "description": "The author's own version text"
+          },
+          "timezone": {
+            "type": "string",
+            "description": "IANA name (Asia/Kolkata); default the computer's"
+          },
+          "inputs": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object"
+            },
+            "description": "Input name → JSON Schema"
+          },
+          "outputs": {
+            "type": "object",
+            "additionalProperties": {},
+            "description": "Output name → value (references allowed)"
+          },
+          "on": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/trigger"
+            },
+            "description": "Triggers"
+          },
+          "permissions": {
+            "type": "object",
+            "properties": {
+              "projects": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Exact project ids this automation may launch a child in"
+              },
+              "<id>": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Exact source project ids allowed to launch this automation"
+              },
+              "tools": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Tools for tool steps, ask and agent tools, poll triggers, approve notify (`mcp:github/*`, `*`)"
+              },
+              "methods": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "CEP methods and Engine routes for call steps and poll triggers (`fs.*`)"
+              },
+              "folders": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Folders that steps and file triggers may use"
+              },
+              "network": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Hosts code steps may reach and `ingest` may read (`*.example.com`)"
+              },
+              "models": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Models for ask, agent and ingest: model ids, `<provider>/*`, or `*`"
+              },
+              "scopes": {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "read",
+                    "write",
+                    "exec"
+                  ]
+                },
+                "description": "The highest CEP scopes call steps may use; admin is never granted"
+              },
+              "outside_content": {
+                "type": "boolean",
+                "description": "The automation handles outside content (webhooks, web pages, mail)"
+              }
+            },
+            "required": [],
+            "additionalProperties": false,
+            "description": "What the automation may use"
+          },
+          "secrets": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Names of the secrets the automation reads as env:NAME"
+          },
+          "limits": {
+            "type": "object",
+            "properties": {
+              "timeout": {
+                "type": "string",
+                "pattern": "^-?([0-9]+(ms|s|m|h|d))+$",
+                "description": "Running time of the whole run (default 1h, at most 7d)"
+              },
+              "max_wait": {
+                "type": "string",
+                "pattern": "^-?([0-9]+(ms|s|m|h|d))+$",
+                "description": "Time a run may spend waiting (default 7d, at most 90d)"
+              },
+              "max_steps": {
+                "type": "integer",
+                "description": "Steps run, each item and round counted (default 10000)"
+              },
+              "max_parallel": {
+                "type": "integer",
+                "description": "Steps of this run at the same time (default 4, at most 64)"
+              },
+              "result_in_memory": {
+                "type": "string",
+                "pattern": "^[0-9]+(B|KB|MB|GB)$",
+                "description": "A larger value is kept as a file reference (default 1MB, at most 16MB)"
+              }
+            },
+            "required": [],
+            "additionalProperties": false,
+            "description": "Run limits"
+          },
+          "concurrency": {
+            "anyOf": [
+              {
+                "enum": [
+                  "queue",
+                  "skip",
+                  "replace",
+                  "parallel"
+                ]
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "mode": {
+                    "enum": [
+                      "queue",
+                      "skip",
+                      "replace",
+                      "parallel"
+                    ],
+                    "description": "As the short form"
+                  },
+                  "key": {
+                    "type": "string",
+                    "description": "The rule applies per value of this reference"
+                  },
+                  "max": {
+                    "type": "integer",
+                    "description": "How many may run together for the same key"
+                  }
+                },
+                "required": [
+                  "mode"
+                ],
+                "additionalProperties": false
+              }
+            ],
+            "description": "When a trigger fires while a run of this automation is going: queue (default), skip, replace, parallel"
+          },
+          "retention": {
+            "type": "object",
+            "properties": {
+              "days": {
+                "type": "integer",
+                "description": "Days runs are kept"
+              },
+              "runs": {
+                "type": "integer",
+                "description": "Runs kept"
+              }
+            },
+            "required": [],
+            "additionalProperties": false,
+            "description": "How long this automation's runs are kept"
+          },
+          "steps": {
+            "$ref": "#/$defs/steps",
+            "description": "At least one step"
+          },
+          "on_error": {
+            "$ref": "#/$defs/steps",
+            "description": "Steps run when the run fails, with `error` set"
+          },
+          "ui": {
+            "description": "The application's own data; never read by Automation"
+          },
+          "meta": {
+            "description": "Tags, author, links"
+          }
+        },
+        "required": [
+          "automation",
+          "name",
+          "steps"
+        ],
+        "additionalProperties": false,
+        "$defs": {
+          "step": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "description": "1–64 characters: letters, digits, _; starts with a letter. Unique in the automation"
+                  },
+                  "name": {
+                    "type": "string",
+                    "description": "Text for people"
+                  },
+                  "when": {
+                    "$ref": "#/$defs/expression",
+                    "description": "Checked just before the step; false skips it"
+                  },
+                  "needs": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Ids of steps this one waits for (default the step above)"
+                  },
+                  "with": {
+                    "description": "The step's input; references are resolved before it starts"
+                  },
+                  "output": {
+                    "description": "What to keep from the result (`result` is the raw result)"
+                  },
+                  "retry": {
+                    "type": "object",
+                    "properties": {
+                      "max": {
+                        "type": "integer",
+                        "description": "Attempts after the first, 1–20"
+                      },
+                      "delay": {
+                        "type": "string",
+                        "pattern": "^-?([0-9]+(ms|s|m|h|d))+$",
+                        "description": "Wait before the first retry (default 5s)"
+                      },
+                      "backoff": {
+                        "enum": [
+                          "fixed",
+                          "exponential"
+                        ],
+                        "description": "exponential doubles the wait each time (default)"
+                      },
+                      "max_delay": {
+                        "type": "string",
+                        "pattern": "^-?([0-9]+(ms|s|m|h|d))+$",
+                        "description": "The longest wait (default 5m)"
+                      },
+                      "jitter": {
+                        "type": "boolean",
+                        "description": "Adds up to 20% at random (default true)"
+                      },
+                      "on": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "description": "Error kinds that are retried (default network, rate_limit, timeout); [any] retries every kind but cancelled, permission and <id>"
+                      },
+                      "respect_retry_after": {
+                        "type": "boolean",
+                        "description": "Wait as long as a provider's Retry-After asks (default true)"
+                      }
+                    },
+                    "required": [
+                      "max"
+                    ],
+                    "additionalProperties": false,
+                    "description": "Retries of a failed attempt"
+                  },
+                  "timeout": {
+                    "type": "string",
+                    "pattern": "^-?([0-9]+(ms|s|m|h|d))+$",
+                    "description": "The step fails with kind timeout after this long"
+                  },
+                  "on_error": {
+                    "anyOf": [
+                      {
+                        "enum": [
+                          "stop",
+                          "continue"
+                        ]
+                      },
+                      {
+                        "$ref": "#/$defs/steps"
+                      }
+                    ],
+                    "description": "stop (default), continue, or steps run with `error` set"
+                  },
+                  "approve_before": {
+                    "type": "string",
+                    "description": "A question; the step waits for a person's yes before it starts"
+                  },
+                  "idempotency_key": {
+                    "type": "string",
+                    "description": "A step with this key that already succeeded is not run again"
+                  },
+                  "on_unknown": {
+                    "enum": [
+                      "ask",
+                      "repeat"
+                    ],
+                    "description": "A step with an idempotency_key that was mid-call when Automation stopped: ask the owner (default) or repeat it"
+                  },
+                  "secret_output": {
+                    "type": "boolean",
+                    "description": "Mask the output in records"
+                  },
+                  "tool": {
+                    "type": "string",
+                    "description": "Runs an installed MCP tool, plugin function or skill"
+                  },
+                  "settings": {
+                    "type": "object",
+                    "additionalProperties": {},
+                    "description": "Settings for this call only; values may be env:NAME"
+                  }
+                },
+                "required": [
+                  "tool"
+                ],
+                "additionalProperties": false,
+                "title": "tool"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "description": "1–64 characters: letters, digits, _; starts with a letter. Unique in the automation"
+                  },
+                  "name": {
+                    "type": "string",
+                    "description": "Text for people"
+                  },
+                  "when": {
+                    "$ref": "#/$defs/expression",
+                    "description": "Checked just before the step; false skips it"
+                  },
+                  "needs": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Ids of steps this one waits for (default the step above)"
+                  },
+                  "with": {
+                    "description": "The step's input; references are resolved before it starts"
+                  },
+                  "output": {
+                    "description": "What to keep from the result (`result` is the raw result)"
+                  },
+                  "retry": {
+                    "type": "object",
+                    "properties": {
+                      "max": {
+                        "type": "integer",
+                        "description": "Attempts after the first, 1–20"
+                      },
+                      "delay": {
+                        "type": "string",
+                        "pattern": "^-?([0-9]+(ms|s|m|h|d))+$",
+                        "description": "Wait before the first retry (default 5s)"
+                      },
+                      "backoff": {
+                        "enum": [
+                          "fixed",
+                          "exponential"
+                        ],
+                        "description": "exponential doubles the wait each time (default)"
+                      },
+                      "max_delay": {
+                        "type": "string",
+                        "pattern": "^-?([0-9]+(ms|s|m|h|d))+$",
+                        "description": "The longest wait (default 5m)"
+                      },
+                      "jitter": {
+                        "type": "boolean",
+                        "description": "Adds up to 20% at random (default true)"
+                      },
+                      "on": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "description": "Error kinds that are retried (default network, rate_limit, timeout); [any] retries every kind but cancelled, permission and <id>"
+                      },
+                      "respect_retry_after": {
+                        "type": "boolean",
+                        "description": "Wait as long as a provider's Retry-After asks (default true)"
+                      }
+                    },
+                    "required": [
+                      "max"
+                    ],
+                    "additionalProperties": false,
+                    "description": "Retries of a failed attempt"
+                  },
+                  "timeout": {
+                    "type": "string",
+                    "pattern": "^-?([0-9]+(ms|s|m|h|d))+$",
+                    "description": "The step fails with kind timeout after this long"
+                  },
+                  "on_error": {
+                    "anyOf": [
+                      {
+                        "enum": [
+                          "stop",
+                          "continue"
+                        ]
+                      },
+                      {
+                        "$ref": "#/$defs/steps"
+                      }
+                    ],
+                    "description": "stop (default), continue, or steps run with `error` set"
+                  },
+                  "approve_before": {
+                    "type": "string",
+                    "description": "A question; the step waits for a person's yes before it starts"
+                  },
+                  "idempotency_key": {
+                    "type": "string",
+                    "description": "A step with this key that already succeeded is not run again"
+                  },
+                  "on_unknown": {
+                    "enum": [
+                      "ask",
+                      "repeat"
+                    ],
+                    "description": "A step with an idempotency_key that was mid-call when Automation stopped: ask the owner (default) or repeat it"
+                  },
+                  "secret_output": {
+                    "type": "boolean",
+                    "description": "Mask the output in records"
+                  },
+                  "call": {
+                    "type": "string",
+                    "description": "Runs a CEP method or an Engine route"
+                  }
+                },
+                "required": [
+                  "call"
+                ],
+                "additionalProperties": false,
+                "title": "call"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "description": "1–64 characters: letters, digits, _; starts with a letter. Unique in the automation"
+                  },
+                  "name": {
+                    "type": "string",
+                    "description": "Text for people"
+                  },
+                  "when": {
+                    "$ref": "#/$defs/expression",
+                    "description": "Checked just before the step; false skips it"
+                  },
+                  "needs": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Ids of steps this one waits for (default the step above)"
+                  },
+                  "with": {
+                    "description": "The step's input; references are resolved before it starts"
+                  },
+                  "output": {
+                    "description": "What to keep from the result (`result` is the raw result)"
+                  },
+                  "retry": {
+                    "type": "object",
+                    "properties": {
+                      "max": {
+                        "type": "integer",
+                        "description": "Attempts after the first, 1–20"
+                      },
+                      "delay": {
+                        "type": "string",
+                        "pattern": "^-?([0-9]+(ms|s|m|h|d))+$",
+                        "description": "Wait before the first retry (default 5s)"
+                      },
+                      "backoff": {
+                        "enum": [
+                          "fixed",
+                          "exponential"
+                        ],
+                        "description": "exponential doubles the wait each time (default)"
+                      },
+                      "max_delay": {
+                        "type": "string",
+                        "pattern": "^-?([0-9]+(ms|s|m|h|d))+$",
+                        "description": "The longest wait (default 5m)"
+                      },
+                      "jitter": {
+                        "type": "boolean",
+                        "description": "Adds up to 20% at random (default true)"
+                      },
+                      "on": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "description": "Error kinds that are retried (default network, rate_limit, timeout); [any] retries every kind but cancelled, permission and <id>"
+                      },
+                      "respect_retry_after": {
+                        "type": "boolean",
+                        "description": "Wait as long as a provider's Retry-After asks (default true)"
+                      }
+                    },
+                    "required": [
+                      "max"
+                    ],
+                    "additionalProperties": false,
+                    "description": "Retries of a failed attempt"
+                  },
+                  "timeout": {
+                    "type": "string",
+                    "pattern": "^-?([0-9]+(ms|s|m|h|d))+$",
+                    "description": "The step fails with kind timeout after this long"
+                  },
+                  "on_error": {
+                    "anyOf": [
+                      {
+                        "enum": [
+                          "stop",
+                          "continue"
+                        ]
+                      },
+                      {
+                        "$ref": "#/$defs/steps"
+                      }
+                    ],
+                    "description": "stop (default), continue, or steps run with `error` set"
+                  },
+                  "approve_before": {
+                    "type": "string",
+                    "description": "A question; the step waits for a person's yes before it starts"
+                  },
+                  "idempotency_key": {
+                    "type": "string",
+                    "description": "A step with this key that already succeeded is not run again"
+                  },
+                  "on_unknown": {
+                    "enum": [
+                      "ask",
+                      "repeat"
+                    ],
+                    "description": "A step with an idempotency_key that was mid-call when Automation stopped: ask the owner (default) or repeat it"
+                  },
+                  "secret_output": {
+                    "type": "boolean",
+                    "description": "Mask the output in records"
+                  },
+                  "ask": {
+                    "type": "string",
+                    "description": "One answer from a model"
+                  },
+                  "model": {
+                    "type": "string",
+                    "description": "An installed model id, or <provider>/<model>; default the default chat model"
+                  },
+                  "system": {
+                    "type": "string",
+                    "description": "Extra system text, before the instruction"
+                  },
+                  "output_schema": {
+                    "type": "object",
+                    "description": "The answer must be JSON of this shape"
+                  },
+                  "tools": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Tools the model may call while answering (up to 3 rounds)"
+                  },
+                  "attachments": {
+                    "type": "array",
+                    "items": {},
+                    "description": "Files, images or sounds for the model: paths, data URIs or file references"
+                  },
+                  "think": {
+                    "enum": [
+                      "on",
+                      "off",
+                      "auto"
+                    ],
+                    "description": "Thinking, as in chat (default auto)"
+                  },
+                  "effort": {
+                    "enum": [
+                      "low",
+                      "medium",
+                      "high"
+                    ],
+                    "description": "Thinking effort"
+                  },
+                  "max_tokens": {
+                    "type": "integer",
+                    "description": "Most tokens in the answer"
+                  },
+                  "temperature": {
+                    "type": "number",
+                    "description": "As in chat"
+                  },
+                  "top_p": {
+                    "type": "number",
+                    "description": "As in chat"
+                  },
+                  "seed": {
+                    "type": "integer",
+                    "description": "As in chat"
+                  },
+                  "session": {
+                    "type": "string",
+                    "description": "A chat id or a name: the model gets that chat's memory and the exchange is added to it; a name this automation has no chat for yet makes one"
+                  },
+                  "schema_retries": {
+                    "type": "integer",
+                    "description": "Times to ask again when the answer does not match output_schema (default 1)"
+                  },
+                  "allow_untrusted": {
+                    "type": "boolean",
+                    "description": "The owner read the untrusted_with_tools warning: no approval before the step"
+                  }
+                },
+                "required": [
+                  "ask"
+                ],
+                "additionalProperties": false,
+                "title": "ask"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "description": "1–64 characters: letters, digits, _; starts with a letter. Unique in the automation"
+                  },
+                  "name": {
+                    "type": "string",
+                    "description": "Text for people"
+                  },
+                  "when": {
+                    "$ref": "#/$defs/expression",
+                    "description": "Checked just before the step; false skips it"
+                  },
+                  "needs": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Ids of steps this one waits for (default the step above)"
+                  },
+                  "with": {
+                    "description": "The step's input; references are resolved before it starts"
+                  },
+                  "output": {
+                    "description": "What to keep from the result (`result` is the raw result)"
+                  },
+                  "retry": {
+                    "type": "object",
+                    "properties": {
+                      "max": {
+                        "type": "integer",
+                        "description": "Attempts after the first, 1–20"
+                      },
+                      "delay": {
+                        "type": "string",
+                        "pattern": "^-?([0-9]+(ms|s|m|h|d))+$",
+                        "description": "Wait before the first retry (default 5s)"
+                      },
+                      "backoff": {
+                        "enum": [
+                          "fixed",
+                          "exponential"
+                        ],
+                        "description": "exponential doubles the wait each time (default)"
+                      },
+                      "max_delay": {
+                        "type": "string",
+                        "pattern": "^-?([0-9]+(ms|s|m|h|d))+$",
+                        "description": "The longest wait (default 5m)"
+                      },
+                      "jitter": {
+                        "type": "boolean",
+                        "description": "Adds up to 20% at random (default true)"
+                      },
+                      "on": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "description": "Error kinds that are retried (default network, rate_limit, timeout); [any] retries every kind but cancelled, permission and <id>"
+                      },
+                      "respect_retry_after": {
+                        "type": "boolean",
+                        "description": "Wait as long as a provider's Retry-After asks (default true)"
+                      }
+                    },
+                    "required": [
+                      "max"
+                    ],
+                    "additionalProperties": false,
+                    "description": "Retries of a failed attempt"
+                  },
+                  "timeout": {
+                    "type": "string",
+                    "pattern": "^-?([0-9]+(ms|s|m|h|d))+$",
+                    "description": "The step fails with kind timeout after this long"
+                  },
+                  "on_error": {
+                    "anyOf": [
+                      {
+                        "enum": [
+                          "stop",
+                          "continue"
+                        ]
+                      },
+                      {
+                        "$ref": "#/$defs/steps"
+                      }
+                    ],
+                    "description": "stop (default), continue, or steps run with `error` set"
+                  },
+                  "approve_before": {
+                    "type": "string",
+                    "description": "A question; the step waits for a person's yes before it starts"
+                  },
+                  "idempotency_key": {
+                    "type": "string",
+                    "description": "A step with this key that already succeeded is not run again"
+                  },
+                  "on_unknown": {
+                    "enum": [
+                      "ask",
+                      "repeat"
+                    ],
+                    "description": "A step with an idempotency_key that was mid-call when Automation stopped: ask the owner (default) or repeat it"
+                  },
+                  "secret_output": {
+                    "type": "boolean",
+                    "description": "Mask the output in records"
+                  },
+                  "agent": {
+                    "type": "string",
+                    "description": "A model with several rounds of tool calls"
+                  },
+                  "model": {
+                    "type": "string",
+                    "description": "As in ask"
+                  },
+                  "system": {
+                    "type": "string",
+                    "description": "As in ask"
+                  },
+                  "output_schema": {
+                    "type": "object",
+                    "description": "As in ask"
+                  },
+                  "tools": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Tools the agent may call"
+                  },
+                  "max_turns": {
+                    "type": "integer",
+                    "description": "Most rounds of tool calls (default 10)"
+                  },
+                  "tool_search": {
+                    "type": "boolean",
+                    "description": "Let the agent find other allowed tools"
+                  },
+                  "stop_when": {
+                    "$ref": "#/$defs/expression",
+                    "description": "Checked after each round; true stops the agent"
+                  },
+                  "think": {
+                    "enum": [
+                      "on",
+                      "off",
+                      "auto"
+                    ],
+                    "description": "As in ask"
+                  },
+                  "max_tokens": {
+                    "type": "integer",
+                    "description": "As in ask"
+                  },
+                  "attachments": {
+                    "type": "array",
+                    "items": {},
+                    "description": "As in ask"
+                  },
+                  "session": {
+                    "type": "string",
+                    "description": "As in ask"
+                  },
+                  "allow_untrusted": {
+                    "type": "boolean",
+                    "description": "The owner read the untrusted_with_tools warning: no approval before the step"
+                  }
+                },
+                "required": [
+                  "agent",
+                  "tools"
+                ],
+                "additionalProperties": false,
+                "title": "agent"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "description": "1–64 characters: letters, digits, _; starts with a letter. Unique in the automation"
+                  },
+                  "name": {
+                    "type": "string",
+                    "description": "Text for people"
+                  },
+                  "when": {
+                    "$ref": "#/$defs/expression",
+                    "description": "Checked just before the step; false skips it"
+                  },
+                  "needs": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Ids of steps this one waits for (default the step above)"
+                  },
+                  "with": {
+                    "description": "The step's input; references are resolved before it starts"
+                  },
+                  "output": {
+                    "description": "What to keep from the result (`result` is the raw result)"
+                  },
+                  "retry": {
+                    "type": "object",
+                    "properties": {
+                      "max": {
+                        "type": "integer",
+                        "description": "Attempts after the first, 1–20"
+                      },
+                      "delay": {
+                        "type": "string",
+                        "pattern": "^-?([0-9]+(ms|s|m|h|d))+$",
+                        "description": "Wait before the first retry (default 5s)"
+                      },
+                      "backoff": {
+                        "enum": [
+                          "fixed",
+                          "exponential"
+                        ],
+                        "description": "exponential doubles the wait each time (default)"
+                      },
+                      "max_delay": {
+                        "type": "string",
+                        "pattern": "^-?([0-9]+(ms|s|m|h|d))+$",
+                        "description": "The longest wait (default 5m)"
+                      },
+                      "jitter": {
+                        "type": "boolean",
+                        "description": "Adds up to 20% at random (default true)"
+                      },
+                      "on": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "description": "Error kinds that are retried (default network, rate_limit, timeout); [any] retries every kind but cancelled, permission and <id>"
+                      },
+                      "respect_retry_after": {
+                        "type": "boolean",
+                        "description": "Wait as long as a provider's Retry-After asks (default true)"
+                      }
+                    },
+                    "required": [
+                      "max"
+                    ],
+                    "additionalProperties": false,
+                    "description": "Retries of a failed attempt"
+                  },
+                  "timeout": {
+                    "type": "string",
+                    "pattern": "^-?([0-9]+(ms|s|m|h|d))+$",
+                    "description": "The step fails with kind timeout after this long"
+                  },
+                  "on_error": {
+                    "anyOf": [
+                      {
+                        "enum": [
+                          "stop",
+                          "continue"
+                        ]
+                      },
+                      {
+                        "$ref": "#/$defs/steps"
+                      }
+                    ],
+                    "description": "stop (default), continue, or steps run with `error` set"
+                  },
+                  "approve_before": {
+                    "type": "string",
+                    "description": "A question; the step waits for a person's yes before it starts"
+                  },
+                  "idempotency_key": {
+                    "type": "string",
+                    "description": "A step with this key that already succeeded is not run again"
+                  },
+                  "on_unknown": {
+                    "enum": [
+                      "ask",
+                      "repeat"
+                    ],
+                    "description": "A step with an idempotency_key that was mid-call when Automation stopped: ask the owner (default) or repeat it"
+                  },
+                  "secret_output": {
+                    "type": "boolean",
+                    "description": "Mask the output in records"
+                  },
+                  "code": {
+                    "type": "string",
+                    "description": "Your WebAssembly module"
+                  },
+                  "fn": {
+                    "type": "string",
+                    "description": "The exported function (default main)"
+                  },
+                  "memory": {
+                    "type": "string",
+                    "pattern": "^[0-9]+(B|KB|MB|GB)$",
+                    "description": "Memory the module may use (default and most 256MB)"
+                  },
+                  "fuel": {
+                    "type": "integer",
+                    "description": "Instructions it may run"
+                  }
+                },
+                "required": [
+                  "code"
+                ],
+                "additionalProperties": false,
+                "title": "code"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "description": "1–64 characters: letters, digits, _; starts with a letter. Unique in the automation"
+                  },
+                  "name": {
+                    "type": "string",
+                    "description": "Text for people"
+                  },
+                  "when": {
+                    "$ref": "#/$defs/expression",
+                    "description": "Checked just before the step; false skips it"
+                  },
+                  "needs": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Ids of steps this one waits for (default the step above)"
+                  },
+                  "with": {
+                    "description": "The step's input; references are resolved before it starts"
+                  },
+                  "output": {
+                    "description": "What to keep from the result (`result` is the raw result)"
+                  },
+                  "retry": {
+                    "type": "object",
+                    "properties": {
+                      "max": {
+                        "type": "integer",
+                        "description": "Attempts after the first, 1–20"
+                      },
+                      "delay": {
+                        "type": "string",
+                        "pattern": "^-?([0-9]+(ms|s|m|h|d))+$",
+                        "description": "Wait before the first retry (default 5s)"
+                      },
+                      "backoff": {
+                        "enum": [
+                          "fixed",
+                          "exponential"
+                        ],
+                        "description": "exponential doubles the wait each time (default)"
+                      },
+                      "max_delay": {
+                        "type": "string",
+                        "pattern": "^-?([0-9]+(ms|s|m|h|d))+$",
+                        "description": "The longest wait (default 5m)"
+                      },
+                      "jitter": {
+                        "type": "boolean",
+                        "description": "Adds up to 20% at random (default true)"
+                      },
+                      "on": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "description": "Error kinds that are retried (default network, rate_limit, timeout); [any] retries every kind but cancelled, permission and <id>"
+                      },
+                      "respect_retry_after": {
+                        "type": "boolean",
+                        "description": "Wait as long as a provider's Retry-After asks (default true)"
+                      }
+                    },
+                    "required": [
+                      "max"
+                    ],
+                    "additionalProperties": false,
+                    "description": "Retries of a failed attempt"
+                  },
+                  "timeout": {
+                    "type": "string",
+                    "pattern": "^-?([0-9]+(ms|s|m|h|d))+$",
+                    "description": "The step fails with kind timeout after this long"
+                  },
+                  "on_error": {
+                    "anyOf": [
+                      {
+                        "enum": [
+                          "stop",
+                          "continue"
+                        ]
+                      },
+                      {
+                        "$ref": "#/$defs/steps"
+                      }
+                    ],
+                    "description": "stop (default), continue, or steps run with `error` set"
+                  },
+                  "approve_before": {
+                    "type": "string",
+                    "description": "A question; the step waits for a person's yes before it starts"
+                  },
+                  "idempotency_key": {
+                    "type": "string",
+                    "description": "A step with this key that already succeeded is not run again"
+                  },
+                  "on_unknown": {
+                    "enum": [
+                      "ask",
+                      "repeat"
+                    ],
+                    "description": "A step with an idempotency_key that was mid-call when Automation stopped: ask the owner (default) or repeat it"
+                  },
+                  "secret_output": {
+                    "type": "boolean",
+                    "description": "Mask the output in records"
+                  },
+                  "if": {
+                    "$ref": "#/$defs/expression",
+                    "description": "Runs then or else"
+                  },
+                  "then": {
+                    "$ref": "#/$defs/steps",
+                    "description": "Runs when true"
+                  },
+                  "else": {
+                    "$ref": "#/$defs/steps",
+                    "description": "Runs when false"
+                  }
+                },
+                "required": [
+                  "if",
+                  "then"
+                ],
+                "additionalProperties": false,
+                "title": "if"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "description": "1–64 characters: letters, digits, _; starts with a letter. Unique in the automation"
+                  },
+                  "name": {
+                    "type": "string",
+                    "description": "Text for people"
+                  },
+                  "when": {
+                    "$ref": "#/$defs/expression",
+                    "description": "Checked just before the step; false skips it"
+                  },
+                  "needs": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Ids of steps this one waits for (default the step above)"
+                  },
+                  "with": {
+                    "description": "The step's input; references are resolved before it starts"
+                  },
+                  "output": {
+                    "description": "What to keep from the result (`result` is the raw result)"
+                  },
+                  "retry": {
+                    "type": "object",
+                    "properties": {
+                      "max": {
+                        "type": "integer",
+                        "description": "Attempts after the first, 1–20"
+                      },
+                      "delay": {
+                        "type": "string",
+                        "pattern": "^-?([0-9]+(ms|s|m|h|d))+$",
+                        "description": "Wait before the first retry (default 5s)"
+                      },
+                      "backoff": {
+                        "enum": [
+                          "fixed",
+                          "exponential"
+                        ],
+                        "description": "exponential doubles the wait each time (default)"
+                      },
+                      "max_delay": {
+                        "type": "string",
+                        "pattern": "^-?([0-9]+(ms|s|m|h|d))+$",
+                        "description": "The longest wait (default 5m)"
+                      },
+                      "jitter": {
+                        "type": "boolean",
+                        "description": "Adds up to 20% at random (default true)"
+                      },
+                      "on": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "description": "Error kinds that are retried (default network, rate_limit, timeout); [any] retries every kind but cancelled, permission and <id>"
+                      },
+                      "respect_retry_after": {
+                        "type": "boolean",
+                        "description": "Wait as long as a provider's Retry-After asks (default true)"
+                      }
+                    },
+                    "required": [
+                      "max"
+                    ],
+                    "additionalProperties": false,
+                    "description": "Retries of a failed attempt"
+                  },
+                  "timeout": {
+                    "type": "string",
+                    "pattern": "^-?([0-9]+(ms|s|m|h|d))+$",
+                    "description": "The step fails with kind timeout after this long"
+                  },
+                  "on_error": {
+                    "anyOf": [
+                      {
+                        "enum": [
+                          "stop",
+                          "continue"
+                        ]
+                      },
+                      {
+                        "$ref": "#/$defs/steps"
+                      }
+                    ],
+                    "description": "stop (default), continue, or steps run with `error` set"
+                  },
+                  "approve_before": {
+                    "type": "string",
+                    "description": "A question; the step waits for a person's yes before it starts"
+                  },
+                  "idempotency_key": {
+                    "type": "string",
+                    "description": "A step with this key that already succeeded is not run again"
+                  },
+                  "on_unknown": {
+                    "enum": [
+                      "ask",
+                      "repeat"
+                    ],
+                    "description": "A step with an idempotency_key that was mid-call when Automation stopped: ask the owner (default) or repeat it"
+                  },
+                  "secret_output": {
+                    "type": "boolean",
+                    "description": "Mask the output in records"
+                  },
+                  "switch": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string",
+                          "description": "A name for the case"
+                        },
+                        "when": {
+                          "$ref": "#/$defs/expression",
+                          "description": "The case holds when this is true"
+                        },
+                        "is": {
+                          "description": "With `match`: a value or a list of values"
+                        },
+                        "do": {
+                          "$ref": "#/$defs/steps",
+                          "description": "The case's steps"
+                        }
+                      },
+                      "required": [
+                        "do"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "description": "Runs the first case that holds"
+                  },
+                  "default": {
+                    "$ref": "#/$defs/steps",
+                    "description": "Runs when no case holds"
+                  },
+                  "match": {
+                    "description": "Short form: each case has `is` instead of `when`"
+                  }
+                },
+                "required": [
+                  "switch"
+                ],
+                "additionalProperties": false,
+                "title": "switch"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "description": "1–64 characters: letters, digits, _; starts with a letter. Unique in the automation"
+                  },
+                  "name": {
+                    "type": "string",
+                    "description": "Text for people"
+                  },
+                  "when": {
+                    "$ref": "#/$defs/expression",
+                    "description": "Checked just before the step; false skips it"
+                  },
+                  "needs": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Ids of steps this one waits for (default the step above)"
+                  },
+                  "with": {
+                    "description": "The step's input; references are resolved before it starts"
+                  },
+                  "output": {
+                    "description": "What to keep from the result (`result` is the raw result)"
+                  },
+                  "retry": {
+                    "type": "object",
+                    "properties": {
+                      "max": {
+                        "type": "integer",
+                        "description": "Attempts after the first, 1–20"
+                      },
+                      "delay": {
+                        "type": "string",
+                        "pattern": "^-?([0-9]+(ms|s|m|h|d))+$",
+                        "description": "Wait before the first retry (default 5s)"
+                      },
+                      "backoff": {
+                        "enum": [
+                          "fixed",
+                          "exponential"
+                        ],
+                        "description": "exponential doubles the wait each time (default)"
+                      },
+                      "max_delay": {
+                        "type": "string",
+                        "pattern": "^-?([0-9]+(ms|s|m|h|d))+$",
+                        "description": "The longest wait (default 5m)"
+                      },
+                      "jitter": {
+                        "type": "boolean",
+                        "description": "Adds up to 20% at random (default true)"
+                      },
+                      "on": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "description": "Error kinds that are retried (default network, rate_limit, timeout); [any] retries every kind but cancelled, permission and <id>"
+                      },
+                      "respect_retry_after": {
+                        "type": "boolean",
+                        "description": "Wait as long as a provider's Retry-After asks (default true)"
+                      }
+                    },
+                    "required": [
+                      "max"
+                    ],
+                    "additionalProperties": false,
+                    "description": "Retries of a failed attempt"
+                  },
+                  "timeout": {
+                    "type": "string",
+                    "pattern": "^-?([0-9]+(ms|s|m|h|d))+$",
+                    "description": "The step fails with kind timeout after this long"
+                  },
+                  "on_error": {
+                    "anyOf": [
+                      {
+                        "enum": [
+                          "stop",
+                          "continue"
+                        ]
+                      },
+                      {
+                        "$ref": "#/$defs/steps"
+                      }
+                    ],
+                    "description": "stop (default), continue, or steps run with `error` set"
+                  },
+                  "approve_before": {
+                    "type": "string",
+                    "description": "A question; the step waits for a person's yes before it starts"
+                  },
+                  "idempotency_key": {
+                    "type": "string",
+                    "description": "A step with this key that already succeeded is not run again"
+                  },
+                  "on_unknown": {
+                    "enum": [
+                      "ask",
+                      "repeat"
+                    ],
+                    "description": "A step with an idempotency_key that was mid-call when Automation stopped: ask the owner (default) or repeat it"
+                  },
+                  "secret_output": {
+                    "type": "boolean",
+                    "description": "Mask the output in records"
+                  },
+                  "each": {
+                    "description": "Runs steps for every item of a list"
+                  },
+                  "as": {
+                    "type": "string",
+                    "description": "The name of the current item (default item)"
+                  },
+                  "do": {
+                    "$ref": "#/$defs/steps",
+                    "description": "The steps for each item"
+                  },
+                  "parallel": {
+                    "type": "integer",
+                    "description": "Items at the same time (default 1)"
+                  },
+                  "batch": {
+                    "type": "integer",
+                    "description": "Groups of this many items"
+                  },
+                  "stop_on_error": {
+                    "type": "boolean",
+                    "description": "The first failed item stops the rest (default true)"
+                  },
+                  "delay": {
+                    "type": "string",
+                    "pattern": "^-?([0-9]+(ms|s|m|h|d))+$",
+                    "description": "Wait between starting items"
+                  }
+                },
+                "required": [
+                  "each",
+                  "do"
+                ],
+                "additionalProperties": false,
+                "title": "each"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "description": "1–64 characters: letters, digits, _; starts with a letter. Unique in the automation"
+                  },
+                  "name": {
+                    "type": "string",
+                    "description": "Text for people"
+                  },
+                  "when": {
+                    "$ref": "#/$defs/expression",
+                    "description": "Checked just before the step; false skips it"
+                  },
+                  "needs": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Ids of steps this one waits for (default the step above)"
+                  },
+                  "with": {
+                    "description": "The step's input; references are resolved before it starts"
+                  },
+                  "output": {
+                    "description": "What to keep from the result (`result` is the raw result)"
+                  },
+                  "retry": {
+                    "type": "object",
+                    "properties": {
+                      "max": {
+                        "type": "integer",
+                        "description": "Attempts after the first, 1–20"
+                      },
+                      "delay": {
+                        "type": "string",
+                        "pattern": "^-?([0-9]+(ms|s|m|h|d))+$",
+                        "description": "Wait before the first retry (default 5s)"
+                      },
+                      "backoff": {
+                        "enum": [
+                          "fixed",
+                          "exponential"
+                        ],
+                        "description": "exponential doubles the wait each time (default)"
+                      },
+                      "max_delay": {
+                        "type": "string",
+                        "pattern": "^-?([0-9]+(ms|s|m|h|d))+$",
+                        "description": "The longest wait (default 5m)"
+                      },
+                      "jitter": {
+                        "type": "boolean",
+                        "description": "Adds up to 20% at random (default true)"
+                      },
+                      "on": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "description": "Error kinds that are retried (default network, rate_limit, timeout); [any] retries every kind but cancelled, permission and <id>"
+                      },
+                      "respect_retry_after": {
+                        "type": "boolean",
+                        "description": "Wait as long as a provider's Retry-After asks (default true)"
+                      }
+                    },
+                    "required": [
+                      "max"
+                    ],
+                    "additionalProperties": false,
+                    "description": "Retries of a failed attempt"
+                  },
+                  "timeout": {
+                    "type": "string",
+                    "pattern": "^-?([0-9]+(ms|s|m|h|d))+$",
+                    "description": "The step fails with kind timeout after this long"
+                  },
+                  "on_error": {
+                    "anyOf": [
+                      {
+                        "enum": [
+                          "stop",
+                          "continue"
+                        ]
+                      },
+                      {
+                        "$ref": "#/$defs/steps"
+                      }
+                    ],
+                    "description": "stop (default), continue, or steps run with `error` set"
+                  },
+                  "approve_before": {
+                    "type": "string",
+                    "description": "A question; the step waits for a person's yes before it starts"
+                  },
+                  "idempotency_key": {
+                    "type": "string",
+                    "description": "A step with this key that already succeeded is not run again"
+                  },
+                  "on_unknown": {
+                    "enum": [
+                      "ask",
+                      "repeat"
+                    ],
+                    "description": "A step with an idempotency_key that was mid-call when Automation stopped: ask the owner (default) or repeat it"
+                  },
+                  "secret_output": {
+                    "type": "boolean",
+                    "description": "Mask the output in records"
+                  },
+                  "parallel": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "$ref": "#/$defs/steps"
+                    },
+                    "description": "Runs named branches at the same time"
+                  },
+                  "wait": {
+                    "enum": [
+                      "all",
+                      "any"
+                    ],
+                    "description": "all (default) or any"
+                  },
+                  "stop_on_error": {
+                    "type": "boolean",
+                    "description": "A failed branch cancels the others (default true)"
+                  }
+                },
+                "required": [
+                  "parallel"
+                ],
+                "additionalProperties": false,
+                "title": "parallel"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "description": "1–64 characters: letters, digits, _; starts with a letter. Unique in the automation"
+                  },
+                  "name": {
+                    "type": "string",
+                    "description": "Text for people"
+                  },
+                  "when": {
+                    "$ref": "#/$defs/expression",
+                    "description": "Checked just before the step; false skips it"
+                  },
+                  "needs": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Ids of steps this one waits for (default the step above)"
+                  },
+                  "with": {
+                    "description": "The step's input; references are resolved before it starts"
+                  },
+                  "output": {
+                    "description": "What to keep from the result (`result` is the raw result)"
+                  },
+                  "retry": {
+                    "type": "object",
+                    "properties": {
+                      "max": {
+                        "type": "integer",
+                        "description": "Attempts after the first, 1–20"
+                      },
+                      "delay": {
+                        "type": "string",
+                        "pattern": "^-?([0-9]+(ms|s|m|h|d))+$",
+                        "description": "Wait before the first retry (default 5s)"
+                      },
+                      "backoff": {
+                        "enum": [
+                          "fixed",
+                          "exponential"
+                        ],
+                        "description": "exponential doubles the wait each time (default)"
+                      },
+                      "max_delay": {
+                        "type": "string",
+                        "pattern": "^-?([0-9]+(ms|s|m|h|d))+$",
+                        "description": "The longest wait (default 5m)"
+                      },
+                      "jitter": {
+                        "type": "boolean",
+                        "description": "Adds up to 20% at random (default true)"
+                      },
+                      "on": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "description": "Error kinds that are retried (default network, rate_limit, timeout); [any] retries every kind but cancelled, permission and <id>"
+                      },
+                      "respect_retry_after": {
+                        "type": "boolean",
+                        "description": "Wait as long as a provider's Retry-After asks (default true)"
+                      }
+                    },
+                    "required": [
+                      "max"
+                    ],
+                    "additionalProperties": false,
+                    "description": "Retries of a failed attempt"
+                  },
+                  "timeout": {
+                    "type": "string",
+                    "pattern": "^-?([0-9]+(ms|s|m|h|d))+$",
+                    "description": "The step fails with kind timeout after this long"
+                  },
+                  "on_error": {
+                    "anyOf": [
+                      {
+                        "enum": [
+                          "stop",
+                          "continue"
+                        ]
+                      },
+                      {
+                        "$ref": "#/$defs/steps"
+                      }
+                    ],
+                    "description": "stop (default), continue, or steps run with `error` set"
+                  },
+                  "approve_before": {
+                    "type": "string",
+                    "description": "A question; the step waits for a person's yes before it starts"
+                  },
+                  "idempotency_key": {
+                    "type": "string",
+                    "description": "A step with this key that already succeeded is not run again"
+                  },
+                  "on_unknown": {
+                    "enum": [
+                      "ask",
+                      "repeat"
+                    ],
+                    "description": "A step with an idempotency_key that was mid-call when Automation stopped: ask the owner (default) or repeat it"
+                  },
+                  "secret_output": {
+                    "type": "boolean",
+                    "description": "Mask the output in records"
+                  },
+                  "repeat": {
+                    "$ref": "#/$defs/steps",
+                    "description": "Runs steps again until a condition holds"
+                  },
+                  "until": {
+                    "$ref": "#/$defs/expression",
+                    "description": "Checked after each round; true ends the step"
+                  },
+                  "max": {
+                    "type": "integer",
+                    "description": "Most rounds, 1–10000"
+                  },
+                  "delay": {
+                    "type": "string",
+                    "pattern": "^-?([0-9]+(ms|s|m|h|d))+$",
+                    "description": "Wait between rounds"
+                  },
+                  "on_max": {
+                    "enum": [
+                      "fail",
+                      "continue"
+                    ],
+                    "description": "When max rounds ran: fail (default) or go on"
+                  }
+                },
+                "required": [
+                  "repeat",
+                  "until",
+                  "max"
+                ],
+                "additionalProperties": false,
+                "title": "repeat"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "description": "1–64 characters: letters, digits, _; starts with a letter. Unique in the automation"
+                  },
+                  "name": {
+                    "type": "string",
+                    "description": "Text for people"
+                  },
+                  "when": {
+                    "$ref": "#/$defs/expression",
+                    "description": "Checked just before the step; false skips it"
+                  },
+                  "needs": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Ids of steps this one waits for (default the step above)"
+                  },
+                  "with": {
+                    "description": "The step's input; references are resolved before it starts"
+                  },
+                  "output": {
+                    "description": "What to keep from the result (`result` is the raw result)"
+                  },
+                  "retry": {
+                    "type": "object",
+                    "properties": {
+                      "max": {
+                        "type": "integer",
+                        "description": "Attempts after the first, 1–20"
+                      },
+                      "delay": {
+                        "type": "string",
+                        "pattern": "^-?([0-9]+(ms|s|m|h|d))+$",
+                        "description": "Wait before the first retry (default 5s)"
+                      },
+                      "backoff": {
+                        "enum": [
+                          "fixed",
+                          "exponential"
+                        ],
+                        "description": "exponential doubles the wait each time (default)"
+                      },
+                      "max_delay": {
+                        "type": "string",
+                        "pattern": "^-?([0-9]+(ms|s|m|h|d))+$",
+                        "description": "The longest wait (default 5m)"
+                      },
+                      "jitter": {
+                        "type": "boolean",
+                        "description": "Adds up to 20% at random (default true)"
+                      },
+                      "on": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "description": "Error kinds that are retried (default network, rate_limit, timeout); [any] retries every kind but cancelled, permission and <id>"
+                      },
+                      "respect_retry_after": {
+                        "type": "boolean",
+                        "description": "Wait as long as a provider's Retry-After asks (default true)"
+                      }
+                    },
+                    "required": [
+                      "max"
+                    ],
+                    "additionalProperties": false,
+                    "description": "Retries of a failed attempt"
+                  },
+                  "timeout": {
+                    "type": "string",
+                    "pattern": "^-?([0-9]+(ms|s|m|h|d))+$",
+                    "description": "The step fails with kind timeout after this long"
+                  },
+                  "on_error": {
+                    "anyOf": [
+                      {
+                        "enum": [
+                          "stop",
+                          "continue"
+                        ]
+                      },
+                      {
+                        "$ref": "#/$defs/steps"
+                      }
+                    ],
+                    "description": "stop (default), continue, or steps run with `error` set"
+                  },
+                  "approve_before": {
+                    "type": "string",
+                    "description": "A question; the step waits for a person's yes before it starts"
+                  },
+                  "idempotency_key": {
+                    "type": "string",
+                    "description": "A step with this key that already succeeded is not run again"
+                  },
+                  "on_unknown": {
+                    "enum": [
+                      "ask",
+                      "repeat"
+                    ],
+                    "description": "A step with an idempotency_key that was mid-call when Automation stopped: ask the owner (default) or repeat it"
+                  },
+                  "secret_output": {
+                    "type": "boolean",
+                    "description": "Mask the output in records"
+                  },
+                  "wait": {
+                    "type": "object",
+                    "properties": {
+                      "for": {
+                        "type": "string",
+                        "pattern": "^-?([0-9]+(ms|s|m|h|d))+$",
+                        "description": "Wait this long"
+                      },
+                      "until": {
+                        "type": "string",
+                        "description": "Wait until this time"
+                      },
+                      "event": {
+                        "type": "string",
+                        "description": "Wait for this event"
+                      },
+                      "filter": {
+                        "$ref": "#/$defs/expression",
+                        "description": "With event: only a matching event"
+                      },
+                      "webhook": {
+                        "type": "boolean",
+                        "description": "Wait for a request to the run's own address"
+                      }
+                    },
+                    "required": [],
+                    "additionalProperties": false,
+                    "description": "Waits for a time, a duration, an event or a webhook"
+                  },
+                  "on_timeout": {
+                    "enum": [
+                      "fail",
+                      "continue"
+                    ],
+                    "description": "fail (default) or continue"
+                  }
+                },
+                "required": [
+                  "wait"
+                ],
+                "additionalProperties": false,
+                "title": "wait"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "description": "1–64 characters: letters, digits, _; starts with a letter. Unique in the automation"
+                  },
+                  "name": {
+                    "type": "string",
+                    "description": "Text for people"
+                  },
+                  "when": {
+                    "$ref": "#/$defs/expression",
+                    "description": "Checked just before the step; false skips it"
+                  },
+                  "needs": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Ids of steps this one waits for (default the step above)"
+                  },
+                  "with": {
+                    "description": "The step's input; references are resolved before it starts"
+                  },
+                  "output": {
+                    "description": "What to keep from the result (`result` is the raw result)"
+                  },
+                  "retry": {
+                    "type": "object",
+                    "properties": {
+                      "max": {
+                        "type": "integer",
+                        "description": "Attempts after the first, 1–20"
+                      },
+                      "delay": {
+                        "type": "string",
+                        "pattern": "^-?([0-9]+(ms|s|m|h|d))+$",
+                        "description": "Wait before the first retry (default 5s)"
+                      },
+                      "backoff": {
+                        "enum": [
+                          "fixed",
+                          "exponential"
+                        ],
+                        "description": "exponential doubles the wait each time (default)"
+                      },
+                      "max_delay": {
+                        "type": "string",
+                        "pattern": "^-?([0-9]+(ms|s|m|h|d))+$",
+                        "description": "The longest wait (default 5m)"
+                      },
+                      "jitter": {
+                        "type": "boolean",
+                        "description": "Adds up to 20% at random (default true)"
+                      },
+                      "on": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "description": "Error kinds that are retried (default network, rate_limit, timeout); [any] retries every kind but cancelled, permission and <id>"
+                      },
+                      "respect_retry_after": {
+                        "type": "boolean",
+                        "description": "Wait as long as a provider's Retry-After asks (default true)"
+                      }
+                    },
+                    "required": [
+                      "max"
+                    ],
+                    "additionalProperties": false,
+                    "description": "Retries of a failed attempt"
+                  },
+                  "timeout": {
+                    "type": "string",
+                    "pattern": "^-?([0-9]+(ms|s|m|h|d))+$",
+                    "description": "The step fails with kind timeout after this long"
+                  },
+                  "on_error": {
+                    "anyOf": [
+                      {
+                        "enum": [
+                          "stop",
+                          "continue"
+                        ]
+                      },
+                      {
+                        "$ref": "#/$defs/steps"
+                      }
+                    ],
+                    "description": "stop (default), continue, or steps run with `error` set"
+                  },
+                  "approve_before": {
+                    "type": "string",
+                    "description": "A question; the step waits for a person's yes before it starts"
+                  },
+                  "idempotency_key": {
+                    "type": "string",
+                    "description": "A step with this key that already succeeded is not run again"
+                  },
+                  "on_unknown": {
+                    "enum": [
+                      "ask",
+                      "repeat"
+                    ],
+                    "description": "A step with an idempotency_key that was mid-call when Automation stopped: ask the owner (default) or repeat it"
+                  },
+                  "secret_output": {
+                    "type": "boolean",
+                    "description": "Mask the output in records"
+                  },
+                  "approve": {
+                    "type": "string",
+                    "description": "Asks a person yes or no"
+                  },
+                  "on_timeout": {
+                    "enum": [
+                      "reject",
+                      "approve",
+                      "fail"
+                    ],
+                    "description": "What a timeout counts as (default reject)"
+                  },
+                  "on_reject": {
+                    "enum": [
+                      "fail",
+                      "continue"
+                    ],
+                    "description": "fail (default) or continue"
+                  },
+                  "notify": {
+                    "type": "string",
+                    "description": "A tool called when the question is asked"
+                  }
+                },
+                "required": [
+                  "approve"
+                ],
+                "additionalProperties": false,
+                "title": "approve"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "description": "1–64 characters: letters, digits, _; starts with a letter. Unique in the automation"
+                  },
+                  "name": {
+                    "type": "string",
+                    "description": "Text for people"
+                  },
+                  "when": {
+                    "$ref": "#/$defs/expression",
+                    "description": "Checked just before the step; false skips it"
+                  },
+                  "needs": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Ids of steps this one waits for (default the step above)"
+                  },
+                  "with": {
+                    "description": "The step's input; references are resolved before it starts"
+                  },
+                  "output": {
+                    "description": "What to keep from the result (`result` is the raw result)"
+                  },
+                  "retry": {
+                    "type": "object",
+                    "properties": {
+                      "max": {
+                        "type": "integer",
+                        "description": "Attempts after the first, 1–20"
+                      },
+                      "delay": {
+                        "type": "string",
+                        "pattern": "^-?([0-9]+(ms|s|m|h|d))+$",
+                        "description": "Wait before the first retry (default 5s)"
+                      },
+                      "backoff": {
+                        "enum": [
+                          "fixed",
+                          "exponential"
+                        ],
+                        "description": "exponential doubles the wait each time (default)"
+                      },
+                      "max_delay": {
+                        "type": "string",
+                        "pattern": "^-?([0-9]+(ms|s|m|h|d))+$",
+                        "description": "The longest wait (default 5m)"
+                      },
+                      "jitter": {
+                        "type": "boolean",
+                        "description": "Adds up to 20% at random (default true)"
+                      },
+                      "on": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "description": "Error kinds that are retried (default network, rate_limit, timeout); [any] retries every kind but cancelled, permission and <id>"
+                      },
+                      "respect_retry_after": {
+                        "type": "boolean",
+                        "description": "Wait as long as a provider's Retry-After asks (default true)"
+                      }
+                    },
+                    "required": [
+                      "max"
+                    ],
+                    "additionalProperties": false,
+                    "description": "Retries of a failed attempt"
+                  },
+                  "timeout": {
+                    "type": "string",
+                    "pattern": "^-?([0-9]+(ms|s|m|h|d))+$",
+                    "description": "The step fails with kind timeout after this long"
+                  },
+                  "on_error": {
+                    "anyOf": [
+                      {
+                        "enum": [
+                          "stop",
+                          "continue"
+                        ]
+                      },
+                      {
+                        "$ref": "#/$defs/steps"
+                      }
+                    ],
+                    "description": "stop (default), continue, or steps run with `error` set"
+                  },
+                  "approve_before": {
+                    "type": "string",
+                    "description": "A question; the step waits for a person's yes before it starts"
+                  },
+                  "idempotency_key": {
+                    "type": "string",
+                    "description": "A step with this key that already succeeded is not run again"
+                  },
+                  "on_unknown": {
+                    "enum": [
+                      "ask",
+                      "repeat"
+                    ],
+                    "description": "A step with an idempotency_key that was mid-call when Automation stopped: ask the owner (default) or repeat it"
+                  },
+                  "secret_output": {
+                    "type": "boolean",
+                    "description": "Mask the output in records"
+                  },
+                  "set": {
+                    "type": "object",
+                    "additionalProperties": {},
+                    "description": "Keeps values in vars"
+                  }
+                },
+                "required": [
+                  "set"
+                ],
+                "additionalProperties": false,
+                "title": "set"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "description": "1–64 characters: letters, digits, _; starts with a letter. Unique in the automation"
+                  },
+                  "name": {
+                    "type": "string",
+                    "description": "Text for people"
+                  },
+                  "when": {
+                    "$ref": "#/$defs/expression",
+                    "description": "Checked just before the step; false skips it"
+                  },
+                  "needs": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Ids of steps this one waits for (default the step above)"
+                  },
+                  "with": {
+                    "description": "The step's input; references are resolved before it starts"
+                  },
+                  "output": {
+                    "description": "What to keep from the result (`result` is the raw result)"
+                  },
+                  "retry": {
+                    "type": "object",
+                    "properties": {
+                      "max": {
+                        "type": "integer",
+                        "description": "Attempts after the first, 1–20"
+                      },
+                      "delay": {
+                        "type": "string",
+                        "pattern": "^-?([0-9]+(ms|s|m|h|d))+$",
+                        "description": "Wait before the first retry (default 5s)"
+                      },
+                      "backoff": {
+                        "enum": [
+                          "fixed",
+                          "exponential"
+                        ],
+                        "description": "exponential doubles the wait each time (default)"
+                      },
+                      "max_delay": {
+                        "type": "string",
+                        "pattern": "^-?([0-9]+(ms|s|m|h|d))+$",
+                        "description": "The longest wait (default 5m)"
+                      },
+                      "jitter": {
+                        "type": "boolean",
+                        "description": "Adds up to 20% at random (default true)"
+                      },
+                      "on": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "description": "Error kinds that are retried (default network, rate_limit, timeout); [any] retries every kind but cancelled, permission and <id>"
+                      },
+                      "respect_retry_after": {
+                        "type": "boolean",
+                        "description": "Wait as long as a provider's Retry-After asks (default true)"
+                      }
+                    },
+                    "required": [
+                      "max"
+                    ],
+                    "additionalProperties": false,
+                    "description": "Retries of a failed attempt"
+                  },
+                  "timeout": {
+                    "type": "string",
+                    "pattern": "^-?([0-9]+(ms|s|m|h|d))+$",
+                    "description": "The step fails with kind timeout after this long"
+                  },
+                  "on_error": {
+                    "anyOf": [
+                      {
+                        "enum": [
+                          "stop",
+                          "continue"
+                        ]
+                      },
+                      {
+                        "$ref": "#/$defs/steps"
+                      }
+                    ],
+                    "description": "stop (default), continue, or steps run with `error` set"
+                  },
+                  "approve_before": {
+                    "type": "string",
+                    "description": "A question; the step waits for a person's yes before it starts"
+                  },
+                  "idempotency_key": {
+                    "type": "string",
+                    "description": "A step with this key that already succeeded is not run again"
+                  },
+                  "on_unknown": {
+                    "enum": [
+                      "ask",
+                      "repeat"
+                    ],
+                    "description": "A step with an idempotency_key that was mid-call when Automation stopped: ask the owner (default) or repeat it"
+                  },
+                  "secret_output": {
+                    "type": "boolean",
+                    "description": "Mask the output in records"
+                  },
+                  "run": {
+                    "type": "string",
+                    "description": "Runs another automation"
+                  },
+                  "wait": {
+                    "type": "boolean",
+                    "description": "Wait for its outputs (default true)"
+                  },
+                  "project": {
+                    "type": "string",
+                    "description": "Registered destination project id; default current project"
+                  }
+                },
+                "required": [
+                  "run"
+                ],
+                "additionalProperties": false,
+                "title": "run"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "description": "1–64 characters: letters, digits, _; starts with a letter. Unique in the automation"
+                  },
+                  "name": {
+                    "type": "string",
+                    "description": "Text for people"
+                  },
+                  "when": {
+                    "$ref": "#/$defs/expression",
+                    "description": "Checked just before the step; false skips it"
+                  },
+                  "needs": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Ids of steps this one waits for (default the step above)"
+                  },
+                  "with": {
+                    "description": "The step's input; references are resolved before it starts"
+                  },
+                  "output": {
+                    "description": "What to keep from the result (`result` is the raw result)"
+                  },
+                  "retry": {
+                    "type": "object",
+                    "properties": {
+                      "max": {
+                        "type": "integer",
+                        "description": "Attempts after the first, 1–20"
+                      },
+                      "delay": {
+                        "type": "string",
+                        "pattern": "^-?([0-9]+(ms|s|m|h|d))+$",
+                        "description": "Wait before the first retry (default 5s)"
+                      },
+                      "backoff": {
+                        "enum": [
+                          "fixed",
+                          "exponential"
+                        ],
+                        "description": "exponential doubles the wait each time (default)"
+                      },
+                      "max_delay": {
+                        "type": "string",
+                        "pattern": "^-?([0-9]+(ms|s|m|h|d))+$",
+                        "description": "The longest wait (default 5m)"
+                      },
+                      "jitter": {
+                        "type": "boolean",
+                        "description": "Adds up to 20% at random (default true)"
+                      },
+                      "on": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "description": "Error kinds that are retried (default network, rate_limit, timeout); [any] retries every kind but cancelled, permission and <id>"
+                      },
+                      "respect_retry_after": {
+                        "type": "boolean",
+                        "description": "Wait as long as a provider's Retry-After asks (default true)"
+                      }
+                    },
+                    "required": [
+                      "max"
+                    ],
+                    "additionalProperties": false,
+                    "description": "Retries of a failed attempt"
+                  },
+                  "timeout": {
+                    "type": "string",
+                    "pattern": "^-?([0-9]+(ms|s|m|h|d))+$",
+                    "description": "The step fails with kind timeout after this long"
+                  },
+                  "on_error": {
+                    "anyOf": [
+                      {
+                        "enum": [
+                          "stop",
+                          "continue"
+                        ]
+                      },
+                      {
+                        "$ref": "#/$defs/steps"
+                      }
+                    ],
+                    "description": "stop (default), continue, or steps run with `error` set"
+                  },
+                  "approve_before": {
+                    "type": "string",
+                    "description": "A question; the step waits for a person's yes before it starts"
+                  },
+                  "idempotency_key": {
+                    "type": "string",
+                    "description": "A step with this key that already succeeded is not run again"
+                  },
+                  "on_unknown": {
+                    "enum": [
+                      "ask",
+                      "repeat"
+                    ],
+                    "description": "A step with an idempotency_key that was mid-call when Automation stopped: ask the owner (default) or repeat it"
+                  },
+                  "secret_output": {
+                    "type": "boolean",
+                    "description": "Mask the output in records"
+                  },
+                  "emit": {
+                    "type": "string",
+                    "description": "Sends an event"
+                  }
+                },
+                "required": [
+                  "emit"
+                ],
+                "additionalProperties": false,
+                "title": "emit"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "description": "1–64 characters: letters, digits, _; starts with a letter. Unique in the automation"
+                  },
+                  "name": {
+                    "type": "string",
+                    "description": "Text for people"
+                  },
+                  "when": {
+                    "$ref": "#/$defs/expression",
+                    "description": "Checked just before the step; false skips it"
+                  },
+                  "needs": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Ids of steps this one waits for (default the step above)"
+                  },
+                  "with": {
+                    "description": "The step's input; references are resolved before it starts"
+                  },
+                  "output": {
+                    "description": "What to keep from the result (`result` is the raw result)"
+                  },
+                  "retry": {
+                    "type": "object",
+                    "properties": {
+                      "max": {
+                        "type": "integer",
+                        "description": "Attempts after the first, 1–20"
+                      },
+                      "delay": {
+                        "type": "string",
+                        "pattern": "^-?([0-9]+(ms|s|m|h|d))+$",
+                        "description": "Wait before the first retry (default 5s)"
+                      },
+                      "backoff": {
+                        "enum": [
+                          "fixed",
+                          "exponential"
+                        ],
+                        "description": "exponential doubles the wait each time (default)"
+                      },
+                      "max_delay": {
+                        "type": "string",
+                        "pattern": "^-?([0-9]+(ms|s|m|h|d))+$",
+                        "description": "The longest wait (default 5m)"
+                      },
+                      "jitter": {
+                        "type": "boolean",
+                        "description": "Adds up to 20% at random (default true)"
+                      },
+                      "on": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "description": "Error kinds that are retried (default network, rate_limit, timeout); [any] retries every kind but cancelled, permission and <id>"
+                      },
+                      "respect_retry_after": {
+                        "type": "boolean",
+                        "description": "Wait as long as a provider's Retry-After asks (default true)"
+                      }
+                    },
+                    "required": [
+                      "max"
+                    ],
+                    "additionalProperties": false,
+                    "description": "Retries of a failed attempt"
+                  },
+                  "timeout": {
+                    "type": "string",
+                    "pattern": "^-?([0-9]+(ms|s|m|h|d))+$",
+                    "description": "The step fails with kind timeout after this long"
+                  },
+                  "on_error": {
+                    "anyOf": [
+                      {
+                        "enum": [
+                          "stop",
+                          "continue"
+                        ]
+                      },
+                      {
+                        "$ref": "#/$defs/steps"
+                      }
+                    ],
+                    "description": "stop (default), continue, or steps run with `error` set"
+                  },
+                  "approve_before": {
+                    "type": "string",
+                    "description": "A question; the step waits for a person's yes before it starts"
+                  },
+                  "idempotency_key": {
+                    "type": "string",
+                    "description": "A step with this key that already succeeded is not run again"
+                  },
+                  "on_unknown": {
+                    "enum": [
+                      "ask",
+                      "repeat"
+                    ],
+                    "description": "A step with an idempotency_key that was mid-call when Automation stopped: ask the owner (default) or repeat it"
+                  },
+                  "secret_output": {
+                    "type": "boolean",
+                    "description": "Mask the output in records"
+                  },
+                  "return": {
+                    "description": "Ends the run with these outputs"
+                  }
+                },
+                "required": [
+                  "return"
+                ],
+                "additionalProperties": false,
+                "title": "return"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "description": "1–64 characters: letters, digits, _; starts with a letter. Unique in the automation"
+                  },
+                  "name": {
+                    "type": "string",
+                    "description": "Text for people"
+                  },
+                  "when": {
+                    "$ref": "#/$defs/expression",
+                    "description": "Checked just before the step; false skips it"
+                  },
+                  "needs": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Ids of steps this one waits for (default the step above)"
+                  },
+                  "with": {
+                    "description": "The step's input; references are resolved before it starts"
+                  },
+                  "output": {
+                    "description": "What to keep from the result (`result` is the raw result)"
+                  },
+                  "retry": {
+                    "type": "object",
+                    "properties": {
+                      "max": {
+                        "type": "integer",
+                        "description": "Attempts after the first, 1–20"
+                      },
+                      "delay": {
+                        "type": "string",
+                        "pattern": "^-?([0-9]+(ms|s|m|h|d))+$",
+                        "description": "Wait before the first retry (default 5s)"
+                      },
+                      "backoff": {
+                        "enum": [
+                          "fixed",
+                          "exponential"
+                        ],
+                        "description": "exponential doubles the wait each time (default)"
+                      },
+                      "max_delay": {
+                        "type": "string",
+                        "pattern": "^-?([0-9]+(ms|s|m|h|d))+$",
+                        "description": "The longest wait (default 5m)"
+                      },
+                      "jitter": {
+                        "type": "boolean",
+                        "description": "Adds up to 20% at random (default true)"
+                      },
+                      "on": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "description": "Error kinds that are retried (default network, rate_limit, timeout); [any] retries every kind but cancelled, permission and <id>"
+                      },
+                      "respect_retry_after": {
+                        "type": "boolean",
+                        "description": "Wait as long as a provider's Retry-After asks (default true)"
+                      }
+                    },
+                    "required": [
+                      "max"
+                    ],
+                    "additionalProperties": false,
+                    "description": "Retries of a failed attempt"
+                  },
+                  "timeout": {
+                    "type": "string",
+                    "pattern": "^-?([0-9]+(ms|s|m|h|d))+$",
+                    "description": "The step fails with kind timeout after this long"
+                  },
+                  "on_error": {
+                    "anyOf": [
+                      {
+                        "enum": [
+                          "stop",
+                          "continue"
+                        ]
+                      },
+                      {
+                        "$ref": "#/$defs/steps"
+                      }
+                    ],
+                    "description": "stop (default), continue, or steps run with `error` set"
+                  },
+                  "approve_before": {
+                    "type": "string",
+                    "description": "A question; the step waits for a person's yes before it starts"
+                  },
+                  "idempotency_key": {
+                    "type": "string",
+                    "description": "A step with this key that already succeeded is not run again"
+                  },
+                  "on_unknown": {
+                    "enum": [
+                      "ask",
+                      "repeat"
+                    ],
+                    "description": "A step with an idempotency_key that was mid-call when Automation stopped: ask the owner (default) or repeat it"
+                  },
+                  "secret_output": {
+                    "type": "boolean",
+                    "description": "Mask the output in records"
+                  },
+                  "fail": {
+                    "type": "string",
+                    "description": "Ends the run with an error"
+                  },
+                  "kind": {
+                    "type": "string",
+                    "description": "The error kind recorded (default failed)"
+                  },
+                  "details": {
+                    "description": "Kept in error.details"
+                  }
+                },
+                "required": [
+                  "fail"
+                ],
+                "additionalProperties": false,
+                "title": "fail"
+              }
+            ]
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/step"
+            }
+          },
+          "trigger": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "description": "Names the trigger in records (default kind and position: schedule_0)"
+                  },
+                  "filter": {
+                    "$ref": "#/$defs/expression",
+                    "description": "Checked with `trigger` filled in; false means no run"
+                  },
+                  "dedupe": {
+                    "type": "string",
+                    "description": "Two events with the same value start one run"
+                  },
+                  "dedupe_for": {
+                    "type": "string",
+                    "pattern": "^-?([0-9]+(ms|s|m|h|d))+$",
+                    "description": "How long a dedupe value is remembered (default 24h)"
+                  },
+                  "inputs": {
+                    "type": "object",
+                    "additionalProperties": {},
+                    "description": "The run's inputs; may refer to trigger"
+                  },
+                  "enabled": {
+                    "type": "boolean",
+                    "description": "Turns this trigger off without removing it"
+                  },
+                  "manual": {
+                    "description": "Someone or something starts it"
+                  }
+                },
+                "required": [
+                  "manual"
+                ],
+                "additionalProperties": false,
+                "title": "manual"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "description": "Names the trigger in records (default kind and position: schedule_0)"
+                  },
+                  "filter": {
+                    "$ref": "#/$defs/expression",
+                    "description": "Checked with `trigger` filled in; false means no run"
+                  },
+                  "dedupe": {
+                    "type": "string",
+                    "description": "Two events with the same value start one run"
+                  },
+                  "dedupe_for": {
+                    "type": "string",
+                    "pattern": "^-?([0-9]+(ms|s|m|h|d))+$",
+                    "description": "How long a dedupe value is remembered (default 24h)"
+                  },
+                  "inputs": {
+                    "type": "object",
+                    "additionalProperties": {},
+                    "description": "The run's inputs; may refer to trigger"
+                  },
+                  "enabled": {
+                    "type": "boolean",
+                    "description": "Turns this trigger off without removing it"
+                  },
+                  "schedule": {
+                    "type": "string",
+                    "description": "A cron time comes"
+                  },
+                  "timezone": {
+                    "type": "string",
+                    "description": "IANA name"
+                  },
+                  "catch_up": {
+                    "enum": [
+                      "skip",
+                      "once",
+                      "all"
+                    ],
+                    "description": "Times missed: skip (default), once, all"
+                  },
+                  "jitter": {
+                    "type": "string",
+                    "pattern": "^-?([0-9]+(ms|s|m|h|d))+$",
+                    "description": "A random delay up to this long"
+                  }
+                },
+                "required": [
+                  "schedule"
+                ],
+                "additionalProperties": false,
+                "title": "schedule"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "description": "Names the trigger in records (default kind and position: schedule_0)"
+                  },
+                  "filter": {
+                    "$ref": "#/$defs/expression",
+                    "description": "Checked with `trigger` filled in; false means no run"
+                  },
+                  "dedupe": {
+                    "type": "string",
+                    "description": "Two events with the same value start one run"
+                  },
+                  "dedupe_for": {
+                    "type": "string",
+                    "pattern": "^-?([0-9]+(ms|s|m|h|d))+$",
+                    "description": "How long a dedupe value is remembered (default 24h)"
+                  },
+                  "inputs": {
+                    "type": "object",
+                    "additionalProperties": {},
+                    "description": "The run's inputs; may refer to trigger"
+                  },
+                  "enabled": {
+                    "type": "boolean",
+                    "description": "Turns this trigger off without removing it"
+                  },
+                  "every": {
+                    "type": "string",
+                    "pattern": "^-?([0-9]+(ms|s|m|h|d))+$",
+                    "description": "An interval passes"
+                  },
+                  "starting": {
+                    "type": "string",
+                    "format": "date-time",
+                    "description": "The first time"
+                  },
+                  "catch_up": {
+                    "enum": [
+                      "skip",
+                      "once",
+                      "all"
+                    ],
+                    "description": "As for schedule"
+                  }
+                },
+                "required": [
+                  "every"
+                ],
+                "additionalProperties": false,
+                "title": "every"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "description": "Names the trigger in records (default kind and position: schedule_0)"
+                  },
+                  "filter": {
+                    "$ref": "#/$defs/expression",
+                    "description": "Checked with `trigger` filled in; false means no run"
+                  },
+                  "dedupe": {
+                    "type": "string",
+                    "description": "Two events with the same value start one run"
+                  },
+                  "dedupe_for": {
+                    "type": "string",
+                    "pattern": "^-?([0-9]+(ms|s|m|h|d))+$",
+                    "description": "How long a dedupe value is remembered (default 24h)"
+                  },
+                  "inputs": {
+                    "type": "object",
+                    "additionalProperties": {},
+                    "description": "The run's inputs; may refer to trigger"
+                  },
+                  "enabled": {
+                    "type": "boolean",
+                    "description": "Turns this trigger off without removing it"
+                  },
+                  "webhook": {
+                    "type": "object",
+                    "properties": {
+                      "secret": {
+                        "type": "string",
+                        "description": "env:NAME: the secret callers must prove"
+                      },
+                      "signature": {
+                        "enum": [
+                          "header",
+                          "hmac-sha256"
+                        ],
+                        "description": "How callers prove it (default header)"
+                      },
+                      "signature_header": {
+                        "type": "string",
+                        "description": "Another header name for the signature"
+                      },
+                      "methods": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "description": "Allowed HTTP methods (default POST)"
+                      },
+                      "respond": {
+                        "enum": [
+                          "accepted",
+                          "result"
+                        ],
+                        "description": "accepted (default) or result"
+                      },
+                      "respond_timeout": {
+                        "type": "string",
+                        "pattern": "^-?([0-9]+(ms|s|m|h|d))+$",
+                        "description": "For respond: result (default 30s)"
+                      },
+                      "max_body": {
+                        "type": "string",
+                        "pattern": "^[0-9]+(B|KB|MB|GB)$",
+                        "description": "Larger bodies get 413 (default 1MB)"
+                      }
+                    },
+                    "required": [
+                      "secret"
+                    ],
+                    "additionalProperties": false,
+                    "description": "An outside request with the automation's secret arrives"
+                  }
+                },
+                "required": [
+                  "webhook"
+                ],
+                "additionalProperties": false,
+                "title": "webhook"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "description": "Names the trigger in records (default kind and position: schedule_0)"
+                  },
+                  "filter": {
+                    "$ref": "#/$defs/expression",
+                    "description": "Checked with `trigger` filled in; false means no run"
+                  },
+                  "dedupe": {
+                    "type": "string",
+                    "description": "Two events with the same value start one run"
+                  },
+                  "dedupe_for": {
+                    "type": "string",
+                    "pattern": "^-?([0-9]+(ms|s|m|h|d))+$",
+                    "description": "How long a dedupe value is remembered (default 24h)"
+                  },
+                  "inputs": {
+                    "type": "object",
+                    "additionalProperties": {},
+                    "description": "The run's inputs; may refer to trigger"
+                  },
+                  "enabled": {
+                    "type": "boolean",
+                    "description": "Turns this trigger off without removing it"
+                  },
+                  "poll": {
+                    "type": "object",
+                    "properties": {
+                      "tool": {
+                        "type": "string",
+                        "description": "What to run each time"
+                      },
+                      "call": {
+                        "type": "string",
+                        "description": "Or a method"
+                      },
+                      "with": {
+                        "type": "object",
+                        "additionalProperties": {},
+                        "description": "Its input"
+                      },
+                      "every": {
+                        "type": "string",
+                        "pattern": "^-?([0-9]+(ms|s|m|h|d))+$",
+                        "description": "At least 1m"
+                      },
+                      "new_when": {
+                        "description": "changed (default), new_items, or an expression"
+                      },
+                      "items": {
+                        "type": "string",
+                        "description": "Where the list is, for new_items"
+                      },
+                      "key": {
+                        "type": "string",
+                        "description": "What makes an item the same item"
+                      },
+                      "first": {
+                        "enum": [
+                          "skip",
+                          "run"
+                        ],
+                        "description": "On the first poll: skip (default) or run"
+                      }
+                    },
+                    "required": [
+                      "every"
+                    ],
+                    "additionalProperties": false,
+                    "description": "A tool's answer has something new"
+                  }
+                },
+                "required": [
+                  "poll"
+                ],
+                "additionalProperties": false,
+                "title": "poll"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "description": "Names the trigger in records (default kind and position: schedule_0)"
+                  },
+                  "filter": {
+                    "$ref": "#/$defs/expression",
+                    "description": "Checked with `trigger` filled in; false means no run"
+                  },
+                  "dedupe": {
+                    "type": "string",
+                    "description": "Two events with the same value start one run"
+                  },
+                  "dedupe_for": {
+                    "type": "string",
+                    "pattern": "^-?([0-9]+(ms|s|m|h|d))+$",
+                    "description": "How long a dedupe value is remembered (default 24h)"
+                  },
+                  "inputs": {
+                    "type": "object",
+                    "additionalProperties": {},
+                    "description": "The run's inputs; may refer to trigger"
+                  },
+                  "enabled": {
+                    "type": "boolean",
+                    "description": "Turns this trigger off without removing it"
+                  },
+                  "file": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string",
+                        "description": "A folder inside permissions.folders"
+                      },
+                      "glob": {
+                        "type": "string",
+                        "description": "Matched against file names (default *)"
+                      },
+                      "events": {
+                        "type": "array",
+                        "items": {
+                          "enum": [
+                            "created",
+                            "changed",
+                            "removed"
+                          ]
+                        },
+                        "description": "Default [created]"
+                      },
+                      "recursive": {
+                        "type": "boolean",
+                        "description": "Include sub-folders"
+                      },
+                      "debounce": {
+                        "type": "string",
+                        "pattern": "^-?([0-9]+(ms|s|m|h|d))+$",
+                        "description": "Wait until the file is still (default 2s)"
+                      },
+                      "ignore": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "description": "Globs that never start a run"
+                      }
+                    },
+                    "required": [
+                      "path"
+                    ],
+                    "additionalProperties": false,
+                    "description": "A file appears, changes or goes"
+                  }
+                },
+                "required": [
+                  "file"
+                ],
+                "additionalProperties": false,
+                "title": "file"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "description": "Names the trigger in records (default kind and position: schedule_0)"
+                  },
+                  "filter": {
+                    "$ref": "#/$defs/expression",
+                    "description": "Checked with `trigger` filled in; false means no run"
+                  },
+                  "dedupe": {
+                    "type": "string",
+                    "description": "Two events with the same value start one run"
+                  },
+                  "dedupe_for": {
+                    "type": "string",
+                    "pattern": "^-?([0-9]+(ms|s|m|h|d))+$",
+                    "description": "How long a dedupe value is remembered (default 24h)"
+                  },
+                  "inputs": {
+                    "type": "object",
+                    "additionalProperties": {},
+                    "description": "The run's inputs; may refer to trigger"
+                  },
+                  "enabled": {
+                    "type": "boolean",
+                    "description": "Turns this trigger off without removing it"
+                  },
+                  "engine": {
+                    "type": "string",
+                    "description": "An Engine event"
+                  }
+                },
+                "required": [
+                  "engine"
+                ],
+                "additionalProperties": false,
+                "title": "engine"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "description": "Names the trigger in records (default kind and position: schedule_0)"
+                  },
+                  "filter": {
+                    "$ref": "#/$defs/expression",
+                    "description": "Checked with `trigger` filled in; false means no run"
+                  },
+                  "dedupe": {
+                    "type": "string",
+                    "description": "Two events with the same value start one run"
+                  },
+                  "dedupe_for": {
+                    "type": "string",
+                    "pattern": "^-?([0-9]+(ms|s|m|h|d))+$",
+                    "description": "How long a dedupe value is remembered (default 24h)"
+                  },
+                  "inputs": {
+                    "type": "object",
+                    "additionalProperties": {},
+                    "description": "The run's inputs; may refer to trigger"
+                  },
+                  "enabled": {
+                    "type": "boolean",
+                    "description": "Turns this trigger off without removing it"
+                  },
+                  "event": {
+                    "type": "string",
+                    "description": "Another automation sends an event"
+                  }
+                },
+                "required": [
+                  "event"
+                ],
+                "additionalProperties": false,
+                "title": "event"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "description": "Names the trigger in records (default kind and position: schedule_0)"
+                  },
+                  "filter": {
+                    "$ref": "#/$defs/expression",
+                    "description": "Checked with `trigger` filled in; false means no run"
+                  },
+                  "dedupe": {
+                    "type": "string",
+                    "description": "Two events with the same value start one run"
+                  },
+                  "dedupe_for": {
+                    "type": "string",
+                    "pattern": "^-?([0-9]+(ms|s|m|h|d))+$",
+                    "description": "How long a dedupe value is remembered (default 24h)"
+                  },
+                  "inputs": {
+                    "type": "object",
+                    "additionalProperties": {},
+                    "description": "The run's inputs; may refer to trigger"
+                  },
+                  "enabled": {
+                    "type": "boolean",
+                    "description": "Turns this trigger off without removing it"
+                  },
+                  "tool": {
+                    "type": "object",
+                    "properties": {
+                      "description": {
+                        "type": "string",
+                        "description": "What a calling model reads"
+                      },
+                      "title": {
+                        "type": "string",
+                        "description": "Shown in tool lists"
+                      },
+                      "confirm": {
+                        "anyOf": [
+                          {
+                            "type": "boolean"
+                          },
+                          {
+                            "enum": [
+                              "auto",
+                              "full_access",
+                              "sandboxed",
+                              "strict"
+                            ]
+                          }
+                        ],
+                        "description": "Ask the owner before a call runs the automation: true, false, or a mode (auto follows the owner's agent security mode at the time of the call)"
+                      }
+                    },
+                    "required": [],
+                    "additionalProperties": false,
+                    "description": "The automation is called as a tool"
+                  }
+                },
+                "required": [
+                  "tool"
+                ],
+                "additionalProperties": false,
+                "title": "tool"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "description": "Names the trigger in records (default kind and position: schedule_0)"
+                  },
+                  "filter": {
+                    "$ref": "#/$defs/expression",
+                    "description": "Checked with `trigger` filled in; false means no run"
+                  },
+                  "dedupe": {
+                    "type": "string",
+                    "description": "Two events with the same value start one run"
+                  },
+                  "dedupe_for": {
+                    "type": "string",
+                    "pattern": "^-?([0-9]+(ms|s|m|h|d))+$",
+                    "description": "How long a dedupe value is remembered (default 24h)"
+                  },
+                  "inputs": {
+                    "type": "object",
+                    "additionalProperties": {},
+                    "description": "The run's inputs; may refer to trigger"
+                  },
+                  "enabled": {
+                    "type": "boolean",
+                    "description": "Turns this trigger off without removing it"
+                  },
+                  "startup": {
+                    "description": "Automation starts"
+                  }
+                },
+                "required": [
+                  "startup"
+                ],
+                "additionalProperties": false,
+                "title": "startup"
+              }
+            ]
+          },
+          "expression": {
+            "description": "true, false, or an object with one operator: { \"gt\": [a, b] } (see automations.nodes for every operator)",
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "object",
+                "minProperties": 1,
+                "maxProperties": 1
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}

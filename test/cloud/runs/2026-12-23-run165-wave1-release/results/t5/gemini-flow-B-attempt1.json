@@ -1,0 +1,124 @@
+{
+  "yaml": "automation: cluaiz.automation/1\nname: t5-b-gemini\npermissions:\n  tools:\n    - plugin:web-search/web_fetch\n  models:\n    - gemini/gemini-3.5-flash\n  scopes:\n    - exec\nsteps:\n  - id: answer\n    agent: 'Read https://www.iana.org/domains/root/db/museum.html with web_fetch. What is the date of the IANA Report on Establishment of the .MUSEUM Top-Level Domain? Answer with the date only, as YYYY-MM-DD.'\n    model: gemini/gemini-3.5-flash\n    max_tokens: 1500\n    max_turns: 4\n    tools:\n      - plugin:web-search/web_fetch\n  - return:\n      answer: \"${{ steps.answer.output }}\"\n",
+  "question": "Read https://www.iana.org/domains/root/db/museum.html with web_fetch. What is the date of the IANA Report on Establishment of the .MUSEUM Top-Level Domain? Answer with the date only, as YYYY-MM-DD.",
+  "page": "https://www.iana.org/domains/root/db/museum.html",
+  "expect": "2001-10-30",
+  "latency_ms": 2750,
+  "approvals": [],
+  "run": {
+    "run_id": "run_50e9e2b5c675",
+    "automation": "t5-b-gemini",
+    "project": "/home/<user>/r165/homes/t5/workspace/r165-models",
+    "hash": "sha256:8476eaa9c050c90bea91702230fe8ed97192242929bcb438b51dfadc66acefa8",
+    "status": "failed",
+    "trigger": {
+      "id": null,
+      "kind": "manual",
+      "at": "2026-12-22T21:00:26.924Z"
+    },
+    "inputs": {},
+    "outputs": null,
+    "error": {
+      "kind": "provider",
+      "message": "gemini answered 400: Function call is missing a thought_signature in functionCall parts. This is required for tools to work correctly, and missing thought_signature may lead to degraded model performance. Additional data, function call `default_api:plugin_web-search_web_fetch` , position 2. Please refer to https://aistudio.google.com/docs/thought-signatures for more details.",
+      "step": "answer",
+      "details": {
+        "status": 502,
+        "type": "provider_error"
+      }
+    },
+    "waiting_for": null,
+    "created_at": "2026-12-22T21:00:26.924Z",
+    "started_at": "2026-12-22T21:00:26.928Z",
+    "finished_at": "2026-12-22T21:00:29.406Z",
+    "running_ms": 2476,
+    "steps_done": 1,
+    "task_id": "t_b4cc3aeb7f76460887906be71e9549ba",
+    "parent": null,
+    "rerun_of": null,
+    "dry_run": false,
+    "attempt": 0,
+    "folder": "/home/<user>/r165/homes/t5/workspace/r165-models/.agents/automations"
+  },
+  "got": {
+    "run": {
+      "run_id": "run_50e9e2b5c675",
+      "automation": "t5-b-gemini",
+      "project": "/home/<user>/r165/homes/t5/workspace/r165-models",
+      "hash": "sha256:8476eaa9c050c90bea91702230fe8ed97192242929bcb438b51dfadc66acefa8",
+      "status": "failed",
+      "trigger": {
+        "id": null,
+        "kind": "manual",
+        "at": "2026-12-22T21:00:26.924Z"
+      },
+      "inputs": {},
+      "outputs": null,
+      "error": {
+        "kind": "provider",
+        "message": "gemini answered 400: Function call is missing a thought_signature in functionCall parts. This is required for tools to work correctly, and missing thought_signature may lead to degraded model performance. Additional data, function call `default_api:plugin_web-search_web_fetch` , position 2. Please refer to https://aistudio.google.com/docs/thought-signatures for more details.",
+        "step": "answer",
+        "details": {
+          "status": 502,
+          "type": "provider_error"
+        }
+      },
+      "waiting_for": null,
+      "created_at": "2026-12-22T21:00:26.924Z",
+      "started_at": "2026-12-22T21:00:26.928Z",
+      "finished_at": "2026-12-22T21:00:29.406Z",
+      "running_ms": 2476,
+      "steps_done": 1,
+      "task_id": "t_b4cc3aeb7f76460887906be71e9549ba",
+      "parent": null,
+      "rerun_of": null,
+      "dry_run": false,
+      "attempt": 0,
+      "folder": "/home/<user>/r165/homes/t5/workspace/r165-models/.agents/automations"
+    },
+    "trigger": {
+      "kind": "manual",
+      "by": "cep",
+      "at": "2026-12-22T21:00:26.924Z"
+    },
+    "steps": [
+      {
+        "id": "answer",
+        "place": "steps[0]",
+        "kind": "agent",
+        "status": "failed",
+        "item": null,
+        "attempts": [
+          {
+            "started_at": "2026-12-22T21:00:26.931Z",
+            "ms": 2472,
+            "error": {
+              "kind": "provider",
+              "message": "gemini answered 400: Function call is missing a thought_signature in functionCall parts. This is required for tools to work correctly, and missing thought_signature may lead to degraded model performance. Additional data, function call `default_api:plugin_web-search_web_fetch` , position 2. Please refer to https://aistudio.google.com/docs/thought-signatures for more details.",
+              "step": null,
+              "details": {
+                "status": 502,
+                "type": "provider_error"
+              }
+            }
+          }
+        ],
+        "input": null,
+        "output": null,
+        "error": {
+          "kind": "provider",
+          "message": "gemini answered 400: Function call is missing a thought_signature in functionCall parts. This is required for tools to work correctly, and missing thought_signature may lead to degraded model performance. Additional data, function call `default_api:plugin_web-search_web_fetch` , position 2. Please refer to https://aistudio.google.com/docs/thought-signatures for more details.",
+          "step": "answer",
+          "details": {
+            "status": 502,
+            "type": "provider_error"
+          }
+        },
+        "tokens": null,
+        "model": null,
+        "detail": null
+      }
+    ],
+    "next": null
+  }
+}

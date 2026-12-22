@@ -1,0 +1,81 @@
+{
+  "input": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "tools.call",
+    "params": {
+      "kind": "plugin",
+      "name": "http-request",
+      "fn": "http_request",
+      "input": {
+        "url": "https://httpbingo.org/anything",
+        "method": "POST",
+        "file": {
+          "project_id": "<id>",
+          "path": "upload.txt",
+          "sha256": "8a9580f707968dc76c173088daa1847bd049ec87c43f98ace33281ef56793621"
+        }
+      },
+      "_meta": {
+        "approval": "<id>"
+      }
+    }
+  },
+  "http_status": 200,
+  "reply": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+      "content_type": "application/json",
+      "headers": {},
+      "http_status": 200,
+      "json": {
+        "args": {},
+        "data": "data:application/octet-stream;base64,c3ludGhldGljLXVwbG9hZC0wNDA=",
+        "files": {},
+        "form": {},
+        "headers": {
+          "Accept": [
+            "*/*"
+          ],
+          "Content-Length": [
+            "20"
+          ],
+          "Content-Type": [
+            "application/octet-stream"
+          ],
+          "Host": [
+            "httpbingo.org"
+          ],
+          "User-Agent": [
+            "Cluaiz/0.3.0 (+https://cluaiz.com)"
+          ],
+          "Via": [
+            "2 fly.io, 2 fly.io"
+          ],
+          "X-Forwarded-For": [
+            "<address>, <address>"
+          ],
+          "X-Forwarded-Port": [
+            "443"
+          ],
+          "X-Forwarded-Proto": [
+            "https"
+          ],
+          "X-Forwarded-Ssl": [
+            "on"
+          ],
+          "X-Request-Start": [
+            "t=1797972786711136"
+          ]
+        },
+        "json": null,
+        "method": "POST",
+        "origin": "<address>",
+        "url": "https://httpbingo.org/anything"
+      },
+      "status": "response",
+      "truncated": false
+    }
+  }
+}

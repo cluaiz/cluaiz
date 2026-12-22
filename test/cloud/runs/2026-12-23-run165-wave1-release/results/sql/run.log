@@ -1,0 +1,4 @@
+PASS fixture rows 1
+cap rows 100 truncated true
+PASS row cap
+SQL_EXIT=0

@@ -1,0 +1,13 @@
+20:09:21Z START t0_build
+20:51:38Z END t0_build exit=0
+20:51:38Z START run_nodes
+20:52:52Z END run_nodes exit=0
+20:52:52Z START run_t3
+20:57:37Z END run_t3 exit=0
+20:57:37Z START run_shell
+20:57:38Z END run_shell exit=0
+20:57:38Z START run_t4
+20:59:43Z END run_t4 exit=0
+20:59:43Z START run_cargo
+21:09:31Z END run_cargo exit=0
+PIPELINE_DONE

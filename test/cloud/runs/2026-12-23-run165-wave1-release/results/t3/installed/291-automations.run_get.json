@@ -1,0 +1,121 @@
+{
+  "input": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "automations.<id>",
+    "params": {
+      "<id>": "<id>"
+    }
+  },
+  "http_status": 200,
+  "reply": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+      "run": {
+        "<id>": "<id>",
+        "automation": "native-write-postgres",
+        "project": "<id>",
+        "hash": "sha256:1c1af5265b9d67fc2608025295f75b1d62c471814216f382917df1facbb45a9d",
+        "status": "succeeded",
+        "trigger": {
+          "id": null,
+          "kind": "manual",
+          "at": "2026-12-22T20:53:43.278Z"
+        },
+        "inputs": {},
+        "outputs": {
+          "success": true,
+          "data": {
+            "statements": [
+              {
+                "sql": "UPDATE fixture_items SET label = 'fixture040-approved-<project-id>-workflow' WHERE id = 1",
+                "rows": [],
+                "count": 1
+              }
+            ],
+            "source_id": "database"
+          }
+        },
+        "error": null,
+        "waiting_for": null,
+        "created_at": "2026-12-22T20:53:43.278Z",
+        "started_at": "2026-12-22T20:53:43.282Z",
+        "finished_at": "2026-12-22T20:53:53.764Z",
+        "running_ms": 10481,
+        "steps_done": 2,
+        "<id>": "<id>",
+        "parent": null,
+        "rerun_of": null,
+        "dry_run": false,
+        "attempt": 0,
+        "folder": "<id>/.agents/automations"
+      },
+      "trigger": {
+        "kind": "manual",
+        "by": "cep",
+        "at": "2026-12-22T20:53:43.278Z"
+      },
+      "steps": [
+        {
+          "id": "<id>",
+          "place": "steps[0]",
+          "kind": "tool",
+          "status": "succeeded",
+          "item": null,
+          "attempts": [
+            {
+              "started_at": "2026-12-22T20:53:43.285Z",
+              "ms": 10472,
+              "error": null
+            }
+          ],
+          "input": {
+            "tool": "mcp:sql-database-write/execute_sql",
+            "with": {
+              "sql": "UPDATE fixture_items SET label = 'fixture040-approved-<project-id>-workflow' WHERE id = 1"
+            }
+          },
+          "output": {
+            "success": true,
+            "data": {
+              "statements": [
+                {
+                  "sql": "UPDATE fixture_items SET label = 'fixture040-approved-<project-id>-workflow' WHERE id = 1",
+                  "rows": [],
+                  "count": 1
+                }
+              ],
+              "source_id": "database"
+            }
+          },
+          "error": null,
+          "tokens": null,
+          "model": null,
+          "detail": null
+        },
+        {
+          "id": "<id>",
+          "place": "steps[1]",
+          "kind": "return",
+          "status": "succeeded",
+          "item": null,
+          "attempts": [
+            {
+              "started_at": "2026-12-22T20:53:53.762Z",
+              "ms": 0,
+              "error": null
+            }
+          ],
+          "input": null,
+          "output": null,
+          "error": null,
+          "tokens": null,
+          "model": null,
+          "detail": null
+        }
+      ],
+      "next": null
+    }
+  }
+}

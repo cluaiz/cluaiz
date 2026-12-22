@@ -1,0 +1,28 @@
+{
+  "input": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "tools.call",
+    "params": {
+      "kind": "mcp",
+      "name": "sql-database",
+      "fn": "execute_sql",
+      "input": {
+        "sql": "SELECT id,label FROM fixture_items WHERE id=1"
+      }
+    }
+  },
+  "http_status": 200,
+  "reply": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+      "content": [
+        {
+          "type": "text",
+          "text": "{\n  \"success\": true,\n  \"data\": {\n    \"statements\": [\n      {\n        \"sql\": \"SELECT id,label FROM fixture_items WHERE id=1\",\n        \"rows\": [\n          {\n            \"id\": 1,\n            \"label\": \"fixture040-r165-0e948bfa\"\n          }\n        ],\n        \"count\": 1\n      }\n    ],\n    \"source_id\": \"database\"\n  }\n}"
+        }
+      ]
+    }
+  }
+}

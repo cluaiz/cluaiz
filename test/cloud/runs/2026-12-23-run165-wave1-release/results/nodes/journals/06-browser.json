@@ -1,0 +1,308 @@
+{
+  "yaml": "automation: cluaiz.automation/1\nname: t2-browser\npermissions:\n  tools:\n    - mcp:browser/agent_browser_open\n    - mcp:browser/agent_browser_get_text\n    - mcp:browser/agent_browser_close\n  scopes:\n    - exec\nsteps:\n  - id: browser\n    tool: mcp:browser/agent_browser_open\n    with:\n      url: https://www.iana.org/\n  - id: read_page\n    tool: mcp:browser/agent_browser_get_text\n    with:\n      selector: body\n  - id: close\n    tool: mcp:browser/agent_browser_close\n    with: {}\n  - return: \"${{ steps.read_page.output }}\"\n",
+  "run": {
+    "run_id": "run_9f2b6507b21e",
+    "automation": "t2-browser",
+    "project": "/home/<user>/r165/homes/nodes/workspace/r165-proja",
+    "hash": "sha256:7526cdec2c94445017f196da96bb950a75ad5c2f079cce62aba17bde5868d86d",
+    "status": "succeeded",
+    "trigger": {
+      "id": null,
+      "kind": "manual",
+      "at": "2026-12-22T20:52:10.430Z"
+    },
+    "inputs": {},
+    "outputs": {
+      "exitCode": 0,
+      "response": {
+        "_boundary": {
+          "nonce": "10a3eb0655f87a7cc2d9e527ec082fe9",
+          "origin": "https://www.iana.org/"
+        },
+        "data": {
+          "lifecycle": {
+            "effectiveLaunch": {
+              "browserLaunched": true,
+              "engine": "chrome",
+              "launchHash": 11677035664275012000
+            },
+            "launched": false,
+            "relaunchedBrowser": false,
+            "restartedBackground": false,
+            "restoreStatus": "not_configured",
+            "reused": true,
+            "saveStatus": "not_attempted"
+          },
+          "origin": "https://www.iana.org/",
+          "text": "The global coordination of the DNS Root, IP addressing, and other Internet protocol resources is performed as the Internet Assigned Numbers Authority (IANA) functions. Learn more.\n\nDomain Names\n\nManagement of the DNS Root Zone (assignments of ccTLDs and gTLDs) along with other functions such as the .int and .arpa zones.\n\nRoot Zone Management\nDatabase of Top Level Domains\n.int Registry\n.arpa Registry\nIDN Practices Repository\nNumber Resources\n\nCoordination of the global IP and AS number spaces, such as allocations made to Regional Internet Registries.\n\nIP Addresses & AS Numbers\nNetwork abuse information\nProtocol Assignments\n\nThe central repository for protocol name and number registries used in many Internet protocols.\n\nProtocol Registries\nApply for an assignment\nTime Zone Database\n\t\nDomain Names\t\nRoot Zone Registry\n.INT Registry\n.ARPA Registry\nIDN Repository\n\nNumber Resources\t\nNumber Registries\nRIR Allocation Data\nAbuse Information\n\nProtocols\t\nProtocol Registries\nTime Zone Database\n\nAbout Us\t\nNews\nPerformance\nThe Organization\nArchive\nContact Us\n\nThe IANA functions coordinate the Internet’s globally unique identifiers, and are provided by Public Technical Identifiers, an affiliate of ICANN.\n\nPrivacy Policy\nTerms of Service"
+        },
+        "error": null,
+        "success": true
+      },
+      "stderr": "",
+      "stdout": "{\"_boundary\":{\"nonce\":\"10a3eb0655f87a7cc2d9e527ec082fe9\",\"origin\":\"https://www.iana.org/\"},\"data\":{\"lifecycle\":{\"effectiveLaunch\":{\"browserLaunched\":true,\"engine\":\"chrome\",\"launchHash\":11677035664275010974},\"launched\":false,\"relaunchedBrowser\":false,\"restartedBackground\":false,\"restoreStatus\":\"not_configured\",\"reused\":true,\"saveStatus\":\"not_attempted\"},\"origin\":\"https://www.iana.org/\",\"text\":\"The global coordination of the DNS Root, IP addressing, and other Internet protocol resources is performed as the Internet Assigned Numbers Authority (IANA) functions. Learn more.\\n\\nDomain Names\\n\\nManagement of the DNS Root Zone (assignments of ccTLDs and gTLDs) along with other functions such as the .int and .arpa zones.\\n\\nRoot Zone Management\\nDatabase of Top Level Domains\\n.int Registry\\n.arpa Registry\\nIDN Practices Repository\\nNumber Resources\\n\\nCoordination of the global IP and AS number spaces, such as allocations made to Regional Internet Registries.\\n\\nIP Addresses & AS Numbers\\nNetwork abuse information\\nProtocol Assignments\\n\\nThe central repository for protocol name and number registries used in many Internet protocols.\\n\\nProtocol Registries\\nApply for an assignment\\nTime Zone Database\\n\\t\\nDomain Names\\t\\nRoot Zone Registry\\n.INT Registry\\n.ARPA Registry\\nIDN Repository\\n\\nNumber Resources\\t\\nNumber Registries\\nRIR Allocation Data\\nAbuse Information\\n\\nProtocols\\t\\nProtocol Registries\\nTime Zone Database\\n\\nAbout Us\\t\\nNews\\nPerformance\\nThe Organization\\nArchive\\nContact Us\\n\\nThe IANA functions coordinate the Internet’s globally unique identifiers, and are provided by Public Technical Identifiers, an affiliate of ICANN.\\n\\nPrivacy Policy\\nTerms of Service\"},\"error\":null,\"success\":true}\n"
+    },
+    "error": null,
+    "waiting_for": null,
+    "created_at": "2026-12-22T20:52:10.430Z",
+    "started_at": "2026-12-22T20:52:10.433Z",
+    "finished_at": "2026-12-22T20:52:14.199Z",
+    "running_ms": 3765,
+    "steps_done": 4,
+    "task_id": "t_e32184f8c1634198b3eb50d3660f2b2c",
+    "parent": null,
+    "rerun_of": null,
+    "dry_run": false,
+    "attempt": 0,
+    "folder": "/home/<user>/r165/homes/nodes/workspace/r165-proja/.agents/automations"
+  },
+  "got": {
+    "run": {
+      "run_id": "run_9f2b6507b21e",
+      "automation": "t2-browser",
+      "project": "/home/<user>/r165/homes/nodes/workspace/r165-proja",
+      "hash": "sha256:7526cdec2c94445017f196da96bb950a75ad5c2f079cce62aba17bde5868d86d",
+      "status": "succeeded",
+      "trigger": {
+        "id": null,
+        "kind": "manual",
+        "at": "2026-12-22T20:52:10.430Z"
+      },
+      "inputs": {},
+      "outputs": {
+        "exitCode": 0,
+        "response": {
+          "_boundary": {
+            "nonce": "10a3eb0655f87a7cc2d9e527ec082fe9",
+            "origin": "https://www.iana.org/"
+          },
+          "data": {
+            "lifecycle": {
+              "effectiveLaunch": {
+                "browserLaunched": true,
+                "engine": "chrome",
+                "launchHash": 11677035664275012000
+              },
+              "launched": false,
+              "relaunchedBrowser": false,
+              "restartedBackground": false,
+              "restoreStatus": "not_configured",
+              "reused": true,
+              "saveStatus": "not_attempted"
+            },
+            "origin": "https://www.iana.org/",
+            "text": "The global coordination of the DNS Root, IP addressing, and other Internet protocol resources is performed as the Internet Assigned Numbers Authority (IANA) functions. Learn more.\n\nDomain Names\n\nManagement of the DNS Root Zone (assignments of ccTLDs and gTLDs) along with other functions such as the .int and .arpa zones.\n\nRoot Zone Management\nDatabase of Top Level Domains\n.int Registry\n.arpa Registry\nIDN Practices Repository\nNumber Resources\n\nCoordination of the global IP and AS number spaces, such as allocations made to Regional Internet Registries.\n\nIP Addresses & AS Numbers\nNetwork abuse information\nProtocol Assignments\n\nThe central repository for protocol name and number registries used in many Internet protocols.\n\nProtocol Registries\nApply for an assignment\nTime Zone Database\n\t\nDomain Names\t\nRoot Zone Registry\n.INT Registry\n.ARPA Registry\nIDN Repository\n\nNumber Resources\t\nNumber Registries\nRIR Allocation Data\nAbuse Information\n\nProtocols\t\nProtocol Registries\nTime Zone Database\n\nAbout Us\t\nNews\nPerformance\nThe Organization\nArchive\nContact Us\n\nThe IANA functions coordinate the Internet’s globally unique identifiers, and are provided by Public Technical Identifiers, an affiliate of ICANN.\n\nPrivacy Policy\nTerms of Service"
+          },
+          "error": null,
+          "success": true
+        },
+        "stderr": "",
+        "stdout": "{\"_boundary\":{\"nonce\":\"10a3eb0655f87a7cc2d9e527ec082fe9\",\"origin\":\"https://www.iana.org/\"},\"data\":{\"lifecycle\":{\"effectiveLaunch\":{\"browserLaunched\":true,\"engine\":\"chrome\",\"launchHash\":11677035664275010974},\"launched\":false,\"relaunchedBrowser\":false,\"restartedBackground\":false,\"restoreStatus\":\"not_configured\",\"reused\":true,\"saveStatus\":\"not_attempted\"},\"origin\":\"https://www.iana.org/\",\"text\":\"The global coordination of the DNS Root, IP addressing, and other Internet protocol resources is performed as the Internet Assigned Numbers Authority (IANA) functions. Learn more.\\n\\nDomain Names\\n\\nManagement of the DNS Root Zone (assignments of ccTLDs and gTLDs) along with other functions such as the .int and .arpa zones.\\n\\nRoot Zone Management\\nDatabase of Top Level Domains\\n.int Registry\\n.arpa Registry\\nIDN Practices Repository\\nNumber Resources\\n\\nCoordination of the global IP and AS number spaces, such as allocations made to Regional Internet Registries.\\n\\nIP Addresses & AS Numbers\\nNetwork abuse information\\nProtocol Assignments\\n\\nThe central repository for protocol name and number registries used in many Internet protocols.\\n\\nProtocol Registries\\nApply for an assignment\\nTime Zone Database\\n\\t\\nDomain Names\\t\\nRoot Zone Registry\\n.INT Registry\\n.ARPA Registry\\nIDN Repository\\n\\nNumber Resources\\t\\nNumber Registries\\nRIR Allocation Data\\nAbuse Information\\n\\nProtocols\\t\\nProtocol Registries\\nTime Zone Database\\n\\nAbout Us\\t\\nNews\\nPerformance\\nThe Organization\\nArchive\\nContact Us\\n\\nThe IANA functions coordinate the Internet’s globally unique identifiers, and are provided by Public Technical Identifiers, an affiliate of ICANN.\\n\\nPrivacy Policy\\nTerms of Service\"},\"error\":null,\"success\":true}\n"
+      },
+      "error": null,
+      "waiting_for": null,
+      "created_at": "2026-12-22T20:52:10.430Z",
+      "started_at": "2026-12-22T20:52:10.433Z",
+      "finished_at": "2026-12-22T20:52:14.199Z",
+      "running_ms": 3765,
+      "steps_done": 4,
+      "task_id": "t_e32184f8c1634198b3eb50d3660f2b2c",
+      "parent": null,
+      "rerun_of": null,
+      "dry_run": false,
+      "attempt": 0,
+      "folder": "/home/<user>/r165/homes/nodes/workspace/r165-proja/.agents/automations"
+    },
+    "trigger": {
+      "kind": "manual",
+      "by": "cep",
+      "at": "2026-12-22T20:52:10.430Z"
+    },
+    "steps": [
+      {
+        "id": "browser",
+        "place": "steps[0]",
+        "kind": "tool",
+        "status": "succeeded",
+        "item": null,
+        "attempts": [
+          {
+            "started_at": "2026-12-22T20:52:10.436Z",
+            "ms": 3595,
+            "error": null
+          }
+        ],
+        "input": {
+          "tool": "mcp:browser/agent_browser_open",
+          "with": {
+            "url": "https://www.iana.org/"
+          }
+        },
+        "output": {
+          "exitCode": 0,
+          "response": {
+            "_boundary": {
+              "nonce": "e61681d4e9b6d56275b8db9eb7ba2ab9",
+              "origin": "https://www.iana.org/"
+            },
+            "data": {
+              "lifecycle": {
+                "effectiveLaunch": {
+                  "browserLaunched": true,
+                  "engine": "chrome",
+                  "launchHash": 11677035664275012000
+                },
+                "launched": true,
+                "relaunchedBrowser": false,
+                "restartedBackground": false,
+                "restoreStatus": "not_configured",
+                "reused": false,
+                "saveStatus": "not_attempted"
+              },
+              "targetId": "92C0584FE2E9A1AC2513A80A9FCE7BD7",
+              "title": "Internet Assigned Numbers Authority",
+              "url": "https://www.iana.org/"
+            },
+            "error": null,
+            "success": true
+          },
+          "stderr": "",
+          "stdout": "{\"_boundary\":{\"nonce\":\"e61681d4e9b6d56275b8db9eb7ba2ab9\",\"origin\":\"https://www.iana.org/\"},\"data\":{\"lifecycle\":{\"effectiveLaunch\":{\"browserLaunched\":true,\"engine\":\"chrome\",\"launchHash\":11677035664275010974},\"launched\":true,\"relaunchedBrowser\":false,\"restartedBackground\":false,\"restoreStatus\":\"not_configured\",\"reused\":false,\"saveStatus\":\"not_attempted\"},\"targetId\":\"92C0584FE2E9A1AC2513A80A9FCE7BD7\",\"title\":\"Internet Assigned Numbers Authority\",\"url\":\"https://www.iana.org/\"},\"error\":null,\"success\":true}\n"
+        },
+        "error": null,
+        "tokens": null,
+        "model": null,
+        "detail": null
+      },
+      {
+        "id": "read_page",
+        "place": "steps[1]",
+        "kind": "tool",
+        "status": "succeeded",
+        "item": null,
+        "attempts": [
+          {
+            "started_at": "2026-12-22T20:52:14.036Z",
+            "ms": 26,
+            "error": null
+          }
+        ],
+        "input": {
+          "tool": "mcp:browser/agent_browser_get_text",
+          "with": {
+            "selector": "body"
+          }
+        },
+        "output": {
+          "exitCode": 0,
+          "response": {
+            "_boundary": {
+              "nonce": "10a3eb0655f87a7cc2d9e527ec082fe9",
+              "origin": "https://www.iana.org/"
+            },
+            "data": {
+              "lifecycle": {
+                "effectiveLaunch": {
+                  "browserLaunched": true,
+                  "engine": "chrome",
+                  "launchHash": 11677035664275012000
+                },
+                "launched": false,
+                "relaunchedBrowser": false,
+                "restartedBackground": false,
+                "restoreStatus": "not_configured",
+                "reused": true,
+                "saveStatus": "not_attempted"
+              },
+              "origin": "https://www.iana.org/",
+              "text": "The global coordination of the DNS Root, IP addressing, and other Internet protocol resources is performed as the Internet Assigned Numbers Authority (IANA) functions. Learn more.\n\nDomain Names\n\nManagement of the DNS Root Zone (assignments of ccTLDs and gTLDs) along with other functions such as the .int and .arpa zones.\n\nRoot Zone Management\nDatabase of Top Level Domains\n.int Registry\n.arpa Registry\nIDN Practices Repository\nNumber Resources\n\nCoordination of the global IP and AS number spaces, such as allocations made to Regional Internet Registries.\n\nIP Addresses & AS Numbers\nNetwork abuse information\nProtocol Assignments\n\nThe central repository for protocol name and number registries used in many Internet protocols.\n\nProtocol Registries\nApply for an assignment\nTime Zone Database\n\t\nDomain Names\t\nRoot Zone Registry\n.INT Registry\n.ARPA Registry\nIDN Repository\n\nNumber Resources\t\nNumber Registries\nRIR Allocation Data\nAbuse Information\n\nProtocols\t\nProtocol Registries\nTime Zone Database\n\nAbout Us\t\nNews\nPerformance\nThe Organization\nArchive\nContact Us\n\nThe IANA functions coordinate the Internet’s globally unique identifiers, and are provided by Public Technical Identifiers, an affiliate of ICANN.\n\nPrivacy Policy\nTerms of Service"
+            },
+            "error": null,
+            "success": true
+          },
+          "stderr": "",
+          "stdout": "{\"_boundary\":{\"nonce\":\"10a3eb0655f87a7cc2d9e527ec082fe9\",\"origin\":\"https://www.iana.org/\"},\"data\":{\"lifecycle\":{\"effectiveLaunch\":{\"browserLaunched\":true,\"engine\":\"chrome\",\"launchHash\":11677035664275010974},\"launched\":false,\"relaunchedBrowser\":false,\"restartedBackground\":false,\"restoreStatus\":\"not_configured\",\"reused\":true,\"saveStatus\":\"not_attempted\"},\"origin\":\"https://www.iana.org/\",\"text\":\"The global coordination of the DNS Root, IP addressing, and other Internet protocol resources is performed as the Internet Assigned Numbers Authority (IANA) functions. Learn more.\\n\\nDomain Names\\n\\nManagement of the DNS Root Zone (assignments of ccTLDs and gTLDs) along with other functions such as the .int and .arpa zones.\\n\\nRoot Zone Management\\nDatabase of Top Level Domains\\n.int Registry\\n.arpa Registry\\nIDN Practices Repository\\nNumber Resources\\n\\nCoordination of the global IP and AS number spaces, such as allocations made to Regional Internet Registries.\\n\\nIP Addresses & AS Numbers\\nNetwork abuse information\\nProtocol Assignments\\n\\nThe central repository for protocol name and number registries used in many Internet protocols.\\n\\nProtocol Registries\\nApply for an assignment\\nTime Zone Database\\n\\t\\nDomain Names\\t\\nRoot Zone Registry\\n.INT Registry\\n.ARPA Registry\\nIDN Repository\\n\\nNumber Resources\\t\\nNumber Registries\\nRIR Allocation Data\\nAbuse Information\\n\\nProtocols\\t\\nProtocol Registries\\nTime Zone Database\\n\\nAbout Us\\t\\nNews\\nPerformance\\nThe Organization\\nArchive\\nContact Us\\n\\nThe IANA functions coordinate the Internet’s globally unique identifiers, and are provided by Public Technical Identifiers, an affiliate of ICANN.\\n\\nPrivacy Policy\\nTerms of Service\"},\"error\":null,\"success\":true}\n"
+        },
+        "error": null,
+        "tokens": null,
+        "model": null,
+        "detail": null
+      },
+      {
+        "id": "close",
+        "place": "steps[2]",
+        "kind": "tool",
+        "status": "succeeded",
+        "item": null,
+        "attempts": [
+          {
+            "started_at": "2026-12-22T20:52:14.067Z",
+            "ms": 126,
+            "error": null
+          }
+        ],
+        "input": {
+          "tool": "mcp:browser/agent_browser_close",
+          "with": {}
+        },
+        "output": {
+          "exitCode": 0,
+          "response": {
+            "_boundary": {
+              "nonce": "bec67a432d9a1005170b2ec228d63f53",
+              "origin": "unknown"
+            },
+            "data": {
+              "closed": true,
+              "lifecycle": {
+                "effectiveLaunch": {
+                  "browserLaunched": false,
+                  "engine": "chrome",
+                  "launchHash": null
+                },
+                "launched": false,
+                "relaunchedBrowser": false,
+                "restartedBackground": false,
+                "restoreStatus": "not_configured",
+                "reused": false,
+                "saveStatus": "not_configured"
+              },
+              "restoreStatus": "not_configured",
+              "saveStatus": "not_configured"
+            },
+            "error": null,
+            "success": true
+          },
+          "stderr": "",
+          "stdout": "{\"_boundary\":{\"nonce\":\"bec67a432d9a1005170b2ec228d63f53\",\"origin\":\"unknown\"},\"data\":{\"closed\":true,\"lifecycle\":{\"effectiveLaunch\":{\"browserLaunched\":false,\"engine\":\"chrome\",\"launchHash\":null},\"launched\":false,\"relaunchedBrowser\":false,\"restartedBackground\":false,\"restoreStatus\":\"not_configured\",\"reused\":false,\"saveStatus\":\"not_configured\"},\"restoreStatus\":\"not_configured\",\"saveStatus\":\"not_configured\"},\"error\":null,\"success\":true}\n"
+        },
+        "error": null,
+        "tokens": null,
+        "model": null,
+        "detail": null
+      },
+      {
+        "id": "_3",
+        "place": "steps[3]",
+        "kind": "return",
+        "status": "succeeded",
+        "item": null,
+        "attempts": [
+          {
+            "started_at": "2026-12-22T20:52:14.197Z",
+            "ms": 0,
+            "error": null
+          }
+        ],
+        "input": null,
+        "output": null,
+        "error": null,
+        "tokens": null,
+        "model": null,
+        "detail": null
+      }
+    ],
+    "next": null
+  },
+  "approvalsHandled": []
+}

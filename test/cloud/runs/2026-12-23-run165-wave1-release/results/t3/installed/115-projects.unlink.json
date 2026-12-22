@@ -1,0 +1,20 @@
+{
+  "input": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "projects.unlink",
+    "params": {
+      "id": "<id>"
+    }
+  },
+  "http_status": 200,
+  "reply": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+      "id": "<id>",
+      "removed": true,
+      "files_kept": true
+    }
+  }
+}

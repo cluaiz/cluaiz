@@ -1,0 +1,6 @@
+The expression evaluated to a falsy value:
+
+  assert(!reply.error && approvedIds.size)
+
+Installed client failed
+SERVER_CJS_EXIT=1

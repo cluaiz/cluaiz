@@ -1,0 +1,110 @@
+{
+  "yaml": "automation: cluaiz.automation/1\nname: t2-http-conn-200\npermissions:\n  tools:\n    - plugin:http-request/http_request\n  scopes:\n    - exec\nsteps:\n  - id: http_request\n    tool: plugin:http-request/http_request\n    with:\n      method: GET\n      url: https://httpbingo.org/status/200\n      connection: connection:r165-proja-24d81f:r165bearer\n  - return: \"${{ steps.http_request.output }}\"\n",
+  "run": {
+    "run_id": "run_7e301c496579",
+    "automation": "t2-http-conn-200",
+    "project": "/home/<user>/r165/homes/nodes/workspace/r165-proja",
+    "hash": "sha256:0cc04b279df73be83e4cda0802208d0630e180c29c92bca39f7a7820144199f0",
+    "status": "failed",
+    "trigger": {
+      "id": null,
+      "kind": "manual",
+      "at": "2026-12-22T20:52:21.526Z"
+    },
+    "inputs": {},
+    "outputs": null,
+    "error": {
+      "kind": "approval_rejected",
+      "message": "The owner did not approve this exact HTTP call",
+      "step": "http_request",
+      "details": null
+    },
+    "waiting_for": null,
+    "created_at": "2026-12-22T20:52:21.526Z",
+    "started_at": "2026-12-22T20:52:21.529Z",
+    "finished_at": "2026-12-22T20:52:21.788Z",
+    "running_ms": 259,
+    "steps_done": 1,
+    "task_id": "t_203c7862c182441cb8d0bac3b1cfffee",
+    "parent": null,
+    "rerun_of": null,
+    "dry_run": false,
+    "attempt": 0,
+    "folder": "/home/<user>/r165/homes/nodes/workspace/r165-proja/.agents/automations"
+  },
+  "got": {
+    "run": {
+      "run_id": "run_7e301c496579",
+      "automation": "t2-http-conn-200",
+      "project": "/home/<user>/r165/homes/nodes/workspace/r165-proja",
+      "hash": "sha256:0cc04b279df73be83e4cda0802208d0630e180c29c92bca39f7a7820144199f0",
+      "status": "failed",
+      "trigger": {
+        "id": null,
+        "kind": "manual",
+        "at": "2026-12-22T20:52:21.526Z"
+      },
+      "inputs": {},
+      "outputs": null,
+      "error": {
+        "kind": "approval_rejected",
+        "message": "The owner did not approve this exact HTTP call",
+        "step": "http_request",
+        "details": null
+      },
+      "waiting_for": null,
+      "created_at": "2026-12-22T20:52:21.526Z",
+      "started_at": "2026-12-22T20:52:21.529Z",
+      "finished_at": "2026-12-22T20:52:21.788Z",
+      "running_ms": 259,
+      "steps_done": 1,
+      "task_id": "t_203c7862c182441cb8d0bac3b1cfffee",
+      "parent": null,
+      "rerun_of": null,
+      "dry_run": false,
+      "attempt": 0,
+      "folder": "/home/<user>/r165/homes/nodes/workspace/r165-proja/.agents/automations"
+    },
+    "trigger": {
+      "kind": "manual",
+      "by": "cep",
+      "at": "2026-12-22T20:52:21.526Z"
+    },
+    "steps": [
+      {
+        "id": "http_request",
+        "place": "steps[0]",
+        "kind": "tool",
+        "status": "failed",
+        "item": null,
+        "attempts": [
+          {
+            "started_at": "2026-12-22T20:52:21.531Z",
+            "ms": 254,
+            "error": {
+              "kind": "approval_rejected",
+              "message": "The owner did not approve this exact HTTP call",
+              "step": null,
+              "details": null
+            }
+          }
+        ],
+        "input": null,
+        "output": null,
+        "error": {
+          "kind": "approval_rejected",
+          "message": "The owner did not approve this exact HTTP call",
+          "step": "http_request",
+          "details": null
+        },
+        "tokens": null,
+        "model": null,
+        "detail": null
+      }
+    ],
+    "next": null
+  },
+  "approvalsHandled": [
+    "ap_e4b3fc2a426643a19ae79725cbf019ef"
+  ]
+}

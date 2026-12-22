@@ -1,0 +1,54 @@
+{
+  "input": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "tools.set_settings",
+    "params": {
+      "kind": "mcp",
+      "name": "sql-database",
+      "patch": {
+        "user_settings": {
+          "CLUAIZ_SQL_DSN": "<secret>"
+        }
+      }
+    }
+  },
+  "http_status": 200,
+  "reply": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+      "schema": {},
+      "values": {
+        "enabled": true,
+        "security_mode": "inherit",
+        "execution_mode": "manual",
+        "trust_annotations": false
+      },
+      "user_settings": [
+        {
+          "name": "CLUAIZ_SQL_DSN",
+          "info": "Owner-supplied PostgreSQL or MySQL connection string for a restricted read-only account",
+          "required": true,
+          "secret": true,
+          "set": true,
+          "in_system": false
+        }
+      ],
+      "permissions": [
+        {
+          "kind": "network",
+          "title": "Internet",
+          "info": "Connects to the database in the saved owner setting",
+          "sensitive": false,
+          "default": false,
+          "on": false,
+          "chosen": false,
+          "options": {
+            "access": "full"
+          }
+        }
+      ]
+    }
+  }
+}

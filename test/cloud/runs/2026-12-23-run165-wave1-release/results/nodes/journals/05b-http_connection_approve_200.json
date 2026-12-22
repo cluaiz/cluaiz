@@ -1,0 +1,138 @@
+{
+  "yaml": "automation: cluaiz.automation/1\nname: t2-http-conn-200\npermissions:\n  tools:\n    - plugin:http-request/http_request\n  scopes:\n    - exec\nsteps:\n  - id: http_request\n    tool: plugin:http-request/http_request\n    with:\n      method: GET\n      url: https://httpbingo.org/status/200\n      connection: connection:r165-proja-24d81f:r165bearer\n  - return: \"${{ steps.http_request.output }}\"\n",
+  "run": {
+    "run_id": "run_66397be356ff",
+    "automation": "t2-http-conn-200",
+    "project": "/home/<user>/r165/homes/nodes/workspace/r165-proja",
+    "hash": "sha256:0cc04b279df73be83e4cda0802208d0630e180c29c92bca39f7a7820144199f0",
+    "status": "succeeded",
+    "trigger": {
+      "id": null,
+      "kind": "manual",
+      "at": "2026-12-22T20:52:20.747Z"
+    },
+    "inputs": {},
+    "outputs": {
+      "content_type": "text/plain",
+      "headers": {},
+      "http_status": 200,
+      "status": "response",
+      "text": "",
+      "truncated": false
+    },
+    "error": null,
+    "waiting_for": null,
+    "created_at": "2026-12-22T20:52:20.747Z",
+    "started_at": "2026-12-22T20:52:20.751Z",
+    "finished_at": "2026-12-22T20:52:21.463Z",
+    "running_ms": 711,
+    "steps_done": 2,
+    "task_id": "t_53e8646200f545558e82d35c71a5a82d",
+    "parent": null,
+    "rerun_of": null,
+    "dry_run": false,
+    "attempt": 0,
+    "folder": "/home/<user>/r165/homes/nodes/workspace/r165-proja/.agents/automations"
+  },
+  "got": {
+    "run": {
+      "run_id": "run_66397be356ff",
+      "automation": "t2-http-conn-200",
+      "project": "/home/<user>/r165/homes/nodes/workspace/r165-proja",
+      "hash": "sha256:0cc04b279df73be83e4cda0802208d0630e180c29c92bca39f7a7820144199f0",
+      "status": "succeeded",
+      "trigger": {
+        "id": null,
+        "kind": "manual",
+        "at": "2026-12-22T20:52:20.747Z"
+      },
+      "inputs": {},
+      "outputs": {
+        "content_type": "text/plain",
+        "headers": {},
+        "http_status": 200,
+        "status": "response",
+        "text": "",
+        "truncated": false
+      },
+      "error": null,
+      "waiting_for": null,
+      "created_at": "2026-12-22T20:52:20.747Z",
+      "started_at": "2026-12-22T20:52:20.751Z",
+      "finished_at": "2026-12-22T20:52:21.463Z",
+      "running_ms": 711,
+      "steps_done": 2,
+      "task_id": "t_53e8646200f545558e82d35c71a5a82d",
+      "parent": null,
+      "rerun_of": null,
+      "dry_run": false,
+      "attempt": 0,
+      "folder": "/home/<user>/r165/homes/nodes/workspace/r165-proja/.agents/automations"
+    },
+    "trigger": {
+      "kind": "manual",
+      "by": "cep",
+      "at": "2026-12-22T20:52:20.747Z"
+    },
+    "steps": [
+      {
+        "id": "http_request",
+        "place": "steps[0]",
+        "kind": "tool",
+        "status": "succeeded",
+        "item": null,
+        "attempts": [
+          {
+            "started_at": "2026-12-22T20:52:20.753Z",
+            "ms": 703,
+            "error": null
+          }
+        ],
+        "input": {
+          "tool": "plugin:http-request/http_request",
+          "with": {
+            "method": "GET",
+            "url": "https://httpbingo.org/status/200",
+            "connection": "connection:r165-proja-24d81f:r165bearer"
+          }
+        },
+        "output": {
+          "content_type": "text/plain",
+          "headers": {},
+          "http_status": 200,
+          "status": "response",
+          "text": "",
+          "truncated": false
+        },
+        "error": null,
+        "tokens": null,
+        "model": null,
+        "detail": null
+      },
+      {
+        "id": "_1",
+        "place": "steps[1]",
+        "kind": "return",
+        "status": "succeeded",
+        "item": null,
+        "attempts": [
+          {
+            "started_at": "2026-12-22T20:52:21.461Z",
+            "ms": 0,
+            "error": null
+          }
+        ],
+        "input": null,
+        "output": null,
+        "error": null,
+        "tokens": null,
+        "model": null,
+        "detail": null
+      }
+    ],
+    "next": null
+  },
+  "approvalsHandled": [
+    "ap_a31ddfb75c024520a20c89c674c4e268"
+  ]
+}

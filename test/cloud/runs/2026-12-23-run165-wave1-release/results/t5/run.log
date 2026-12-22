@@ -1,0 +1,70 @@
+CONTROL A true
+CONTROL B true
+{
+  "provider": "groq",
+  "model": "qwen/qwen3.8-27b",
+  "flow": "A",
+  "status": "PASS",
+  "answer": "2015-08-28",
+  "expect": "2015-08-28",
+  "latency_ms": 3972,
+  "tokens": {
+    "prompt": 726,
+    "completion": 11
+  },
+  "approvals": 0,
+  "error": null
+}
+{
+  "provider": "groq",
+  "model": "qwen/qwen3.8-27b",
+  "flow": "B",
+  "status": "PASS",
+  "answer": "2001-10-30",
+  "expect": "2001-10-30",
+  "latency_ms": 2751,
+  "tokens": {
+    "prompt": 1915,
+    "completion": 63
+  },
+  "approvals": 0,
+  "error": null
+}
+{
+  "provider": "gemini",
+  "model": "gemini-3.5-flash",
+  "flow": "A",
+  "status": "PASS",
+  "answer": "2015-08-28",
+  "expect": "2015-08-28",
+  "latency_ms": 4271,
+  "tokens": {
+    "prompt": 718,
+    "completion": 189
+  },
+  "approvals": 0,
+  "error": null
+}
+{
+  "provider": "gemini",
+  "model": "gemini-3.5-flash",
+  "flow": "B",
+  "status": "FAIL",
+  "answer": "",
+  "expect": "2001-10-30",
+  "latency_ms": 2750,
+  "tokens": null,
+  "approvals": 0,
+  "error": {
+    "kind": "provider",
+    "message": "gemini answered 400: Function call is missing a thought_signature in functionCall parts. This is required for tools to work correctly, and missing thought_signature may lead to degraded model performance. Additional data, function call `default_api:plugin_web-search_web_fetch` , position 2. Please refer to https://aistudio.google.com/docs/thought-signatures for more details.",
+    "step": "answer",
+    "details": {
+      "status": 502,
+      "type": "provider_error"
+    }
+  }
+}
+T5_TOTAL pass=3 other=1
+T5_EXIT=1
+KEY_IN_FILES=0

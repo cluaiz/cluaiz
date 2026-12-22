@@ -1,0 +1,61 @@
+{
+  "input": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "tools.set_settings",
+    "params": {
+      "kind": "plugin",
+      "name": "http-request",
+      "patch": {
+        "permissions": {
+          "files": true,
+          "network": true
+        }
+      }
+    }
+  },
+  "http_status": 200,
+  "reply": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+      "schema": {},
+      "values": {
+        "enabled": true,
+        "security_mode": "inherit",
+        "execution_mode": "auto",
+        "trust_annotations": false
+      },
+      "user_settings": [],
+      "permissions": [
+        {
+          "kind": "network",
+          "title": "Internet",
+          "info": "Read the public HTTPS endpoint the user selects",
+          "sensitive": false,
+          "default": true,
+          "on": true,
+          "chosen": true,
+          "options": {
+            "access": "full"
+          }
+        },
+        {
+          "kind": "files",
+          "title": "Files",
+          "info": "Read one approved file from the active project",
+          "sensitive": false,
+          "default": false,
+          "on": true,
+          "chosen": true,
+          "options": {
+            "can": [
+              "read"
+            ],
+            "where": "workspace"
+          }
+        }
+      ]
+    }
+  }
+}

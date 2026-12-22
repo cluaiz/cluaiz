@@ -1,0 +1,7 @@
+engine fcb36002015044591c7d58f4dae896c061f5aafb
+cluaiz-tools 5ceece481eeaa8726696b1ef40ac7c4d64d575db
+cluaiz-app 1bb6479f7f435f14f98f7a9d9a97cc53066fcdd8
+llama.cpp 066fed9d2b6d6db466bc786a8e9ebe3db9f16bc5 pinned 066fed9d2b6d6db466bc786a8e9ebe3db9f16bc5
+engine status:
+ m engine/llama/llama.cpp
+tools status:

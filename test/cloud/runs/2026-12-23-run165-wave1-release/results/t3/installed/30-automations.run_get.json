@@ -1,0 +1,59 @@
+{
+  "input": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "automations.<id>",
+    "params": {
+      "<id>": "<id>"
+    }
+  },
+  "http_status": 200,
+  "reply": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+      "run": {
+        "<id>": "<id>",
+        "automation": "credential-fixture",
+        "project": "<id>",
+        "hash": "sha256:4f59d035222499a99e8979d85dbf414f14ad68ca0216a37b6733fb1df9420e33",
+        "status": "running",
+        "trigger": {
+          "id": null,
+          "kind": "manual",
+          "at": "2026-12-22T20:53:07.548Z"
+        },
+        "inputs": {},
+        "outputs": null,
+        "error": null,
+        "waiting_for": null,
+        "created_at": "2026-12-22T20:53:07.548Z",
+        "started_at": "2026-12-22T20:53:07.551Z",
+        "finished_at": null,
+        "running_ms": 0,
+        "steps_done": 0,
+        "<id>": "<id>",
+        "parent": null,
+        "rerun_of": null,
+        "dry_run": false,
+        "attempt": 0,
+        "folder": "<id>/.agents/automations"
+      },
+      "trigger": {
+        "kind": "manual",
+        "by": "cep",
+        "at": "2026-12-22T20:53:07.548Z"
+      },
+      "steps": [
+        {
+          "id": "<id>",
+          "place": "steps[0]",
+          "kind": "tool",
+          "item": null,
+          "status": "running"
+        }
+      ],
+      "next": null
+    }
+  }
+}

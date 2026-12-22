@@ -1,0 +1,9 @@
+{
+  "host": {
+    "host_run_user": [
+      "1000"
+    ],
+    "host_entries_in_own_folder": 3
+  },
+  "seen": {}
+}

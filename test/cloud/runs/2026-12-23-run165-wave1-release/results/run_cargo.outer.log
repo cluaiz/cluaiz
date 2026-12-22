@@ -1,0 +1,8 @@
+20:59:43 run_sql
+SERVER_READY
+run_sql exit=0
+20:59:56 run_t5
+SERVER_READY
+run_t5 exit=0
+21:00:34 cargo_real
+cargo_real exit=0

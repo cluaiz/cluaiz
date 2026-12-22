@@ -1,0 +1,16 @@
+2026-12-22T20:57:38.796625Z  INFO 🛠️ Initializing Tools Engine (Registry & Governance)...
+2026-12-22T20:57:38.797017Z  INFO ✨ [ToolsRegistry] Discovered new Plugin: http-request
+2026-12-22T20:57:38.797122Z  INFO ✨ [ToolsRegistry] Discovered new Plugin: web-search
+2026-12-22T20:57:38.797220Z  INFO ✨ [ToolsRegistry] Discovered new MCP: browser
+2026-12-22T20:57:38.949430Z  INFO ⚡ NVIDIA GPU hardware acceleration verified.
+2026-12-22T20:57:39.219655Z  INFO NVIDIA CUDA + cuDNN 9 runtime libraries not installed yet; ONNX models run without CUDA until they are (run `cluaiz calibrate` to install them now)
+Starting the Cluaiz API server on http://localhost:33395 ...
+2026-12-22T20:57:39.220028Z  INFO 🔒 [Auth] Initialized local session secret at /home/<user>/r165/cluaiz-app/.agent/automation-web-nodes-proof/home/session.token
+2026-12-22T20:57:39.376425Z  INFO 🧩 [Llama-Engine] Backends loaded; GPU offload available
+2026-12-22T20:57:39.388229Z  INFO 🌐 Cluaiz API Server running on http://127.0.0.1:33395
+2026-12-22T20:57:39.482157Z  INFO Automation: saved child at /home/<user>/r165/cluaiz-app/.agent/automation-web-nodes-proof/home/workspace/other-test/.agents/automations/child.yaml
+2026-12-22T20:57:39.496998Z  INFO Automation: saved webnodes at /home/<user>/r165/cluaiz-app/.agent/automation-web-nodes-proof/home/workspace/web-test/.agents/automations/webnodes.yaml
+2026-12-22T20:57:39.511689Z  INFO Automation: saved other-http at /home/<user>/r165/cluaiz-app/.agent/automation-web-nodes-proof/home/workspace/other-test/.agents/automations/other-http.yaml
+2026-12-22T20:57:39.523682Z  INFO Automation: saved personal-http at /home/<user>/r165/cluaiz-app/.agent/automation-web-nodes-proof/home/workspace/web-test/.agents/automations/personal-http.yaml
+2026-12-22T20:58:57.631704Z  INFO Automation: saved webnodes at /home/<user>/r165/cluaiz-app/.agent/automation-web-nodes-proof/home/workspace/web-test/.agents/automations/webnodes.yaml
+2026-12-22T20:59:00.371050Z  INFO Automation: saved http-approval at /home/<user>/r165/cluaiz-app/.agent/automation-web-nodes-proof/home/workspace/web-test/.agents/automations/http-approval.yaml

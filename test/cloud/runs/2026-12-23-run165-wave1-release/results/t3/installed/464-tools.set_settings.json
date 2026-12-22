@@ -1,0 +1,62 @@
+{
+  "input": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "tools.set_settings",
+    "params": {
+      "kind": "mcp",
+      "name": "mongodb-write",
+      "patch": {
+        "user_settings": {
+          "CLUAIZ_DATABASE_PROJECT": "<id>"
+        }
+      }
+    }
+  },
+  "http_status": 200,
+  "reply": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+      "schema": {},
+      "values": {
+        "enabled": true,
+        "security_mode": "inherit",
+        "execution_mode": "manual",
+        "trust_annotations": false
+      },
+      "user_settings": [
+        {
+          "name": "CLUAIZ_DATABASE_PROJECT",
+          "info": "Exact registered project ID allowed to use this saved write connection",
+          "required": true,
+          "secret": true,
+          "set": true,
+          "in_system": false
+        },
+        {
+          "name": "MDB_MCP_CONNECTION_STRING",
+          "info": "Separate owner-saved connection for the mongodb-write tool; use an account restricted to intended inserts",
+          "required": true,
+          "secret": true,
+          "set": true,
+          "in_system": false
+        }
+      ],
+      "permissions": [
+        {
+          "kind": "network",
+          "title": "Internet",
+          "info": "Connects to the MongoDB deployment in the saved connection setting",
+          "sensitive": false,
+          "default": false,
+          "on": true,
+          "chosen": true,
+          "options": {
+            "access": "full"
+          }
+        }
+      ]
+    }
+  }
+}

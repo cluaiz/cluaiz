@@ -4,6 +4,7 @@
 
 | Area | Latest result | Run |
 |---|---|---|
+| [Release build, web and data nodes, provider flows](../cloud/runs/2026-12-23-run165-wave1-release/SUMMARY.md) | SQL, MongoDB and browser nodes save and run on Linux; App screens 107 checks; provider flows 3 / 4 (Gemini `agent` step fails); `phi-4-mini` crawl case fails | 165 |
 | [Cloud tool coverage](#cloud-tool-coverage) | Two invalid references on Qwen3 4B | 136 |
 | Repeat guard (Llama 3.2 3B, 40 prompts, setup B) | 33 / 40 correct, 0 loop prompts, 9 tool steps in 40 requests | 81 |
 | JSON schema with tools (Qwen3 0.6B) | default: weather calls 10 / 10; with `CLUAIZ_JSON_TOOLS_GRAMMAR=on` valid JSON 8 / 10 and weather calls 10 / 10 | 80 |

@@ -1,0 +1,31 @@
+{
+  "input": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "tools.call",
+    "params": {
+      "kind": "plugin",
+      "name": "web-search",
+      "fn": "web_fetch",
+      "input": {
+        "url": "https://www.iana.org/",
+        "format": "csv",
+        "selector": "a",
+        "attribute": "href"
+      }
+    }
+  },
+  "http_status": 200,
+  "reply": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+      "content": "\"value\"\r\n\"/about\"\r\n\"/domains\"\r\n\"/domains/root\"\r\n\"/domains/root/db\"\r\n\"/domains/int\"\r\n\"/domains/arpa\"\r\n\"/domains/idn-tables\"\r\n\"/numbers\"\r\n\"/numbers\"\r\n\"/help/abuse\"\r\n\"/protocols\"\r\n\"/protocols\"\r\n\"/protocols/apply\"\r\n\"/time-zones\"\r\n\"/domains\"\r\n\"/domains/root\"\r\n\"/domains/int\"\r\n\"/domains/arpa\"\r\n\"/domains/idn-tables\"\r\n\"/numbers\"\r\n\"/numbers/registries\"\r\n\"/numbers/allocations/\"\r\n\"/help/abuse\"\r\n\"/protocols\"\r\n\"/protocols\"\r\n\"/time-zones\"\r\n\"/about\"\r\n\"/news\"\r\n\"/performance\"\r\n\"/about/organization\"\r\n\"/archive\"\r\n\"/contact\"\r\n\"https://pti.icann.org\"\r\n\"https://www.icann.org/\"\r\n\"https://www.icann.org/privacy/policy\"\r\n\"https://www.icann.org/privacy/tos\"\r\n",
+      "output_truncated": false,
+      "source_truncated": false,
+      "status": "success",
+      "truncated": false,
+      "url": "https://www.iana.org/"
+    }
+  }
+}

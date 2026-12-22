@@ -1,0 +1,22 @@
+[
+  {
+    "provider": "gemini",
+    "model": "gemini-3.5-flash",
+    "flow": "B",
+    "status": "FAIL",
+    "answer": "",
+    "expect": "2001-10-30",
+    "latency_ms": 3356,
+    "tokens": null,
+    "approvals": 0,
+    "error": {
+      "kind": "provider",
+      "message": "gemini answered 400: Function call is missing a thought_signature in functionCall parts. This is required for tools to work correctly, and missing thought_signature may lead to degraded model performance. Additional data, function call `default_api:plugin_web-search_web_fetch` , position 2. Please refer to https://aistudio.google.com/docs/thought-signatures for more details.",
+      "step": "answer",
+      "details": {
+        "status": 502,
+        "type": "provider_error"
+      }
+    }
+  }
+]

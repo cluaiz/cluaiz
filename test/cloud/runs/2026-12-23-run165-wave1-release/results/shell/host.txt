@@ -1,0 +1,2 @@
+host: XDG_RUNTIME_DIR=/run/user/1000 entries=3 root=rw
+AGENT_EXIT=0

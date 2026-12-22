@@ -1,0 +1,31 @@
+{
+  "host": {
+    "host_run_user": [
+      "1000"
+    ],
+    "host_entries_in_own_folder": 3
+  },
+  "seen": {
+    "dbhub": {
+      "count": 4,
+      "tmpfs_run_user": true,
+      "xdg_runtime_dir": "/tmp/runtime",
+      "inside_run_user": [],
+      "unshare_net": false
+    },
+    "mongodb-mcp-server": {
+      "count": 4,
+      "tmpfs_run_user": true,
+      "xdg_runtime_dir": "/tmp/runtime",
+      "inside_run_user": [],
+      "unshare_net": false
+    },
+    "agent-browser": {
+      "count": 2,
+      "tmpfs_run_user": true,
+      "xdg_runtime_dir": "/tmp/runtime",
+      "inside_run_user": [],
+      "unshare_net": false
+    }
+  }
+}

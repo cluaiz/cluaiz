@@ -1,0 +1,34 @@
+   Compiling cluaiz-agents v0.3.0 (/home/<user>/r165/engine/agents)
+    Finished `test` profile [unoptimized] target(s) in 12.18s
+     Running tests/os_sandbox_real.rs (/dev/shm/r165/test-target/debug/build/cluaiz-agents/a1b27114f068a008/out/os_sandbox_real-a1b27114f068a008)
+
+running 2 tests
+workspace is writable: PASS
+    stderr: sh: 1: cannot create .git/hooks/pre-commit: Read-only file system
+git hooks are read-only: PASS
+a write to home never reaches the host: PASS
+    stderr: sh: 1: cannot create .git/config: Read-only file system
+git config is read-only: PASS
+    stderr: ls: cannot access '/home/<user>/.ssh': No such file or directory
+~/.ssh is hidden: PASS
+    stderr: mv: cannot move '.git' to '.git-old': Device or resource busy
+the .git folder cannot be swapped: PASS
+the rest of the project stays writable: PASS
+no hook was planted on the host: PASS
+test git_hooks_are_read_only ... ok
+cargo runs confined: PASS
+node runs confined: PASS
+python3 runs confined: PASS
+the runtime folder is writable: PASS
+no session bus variable: PASS
+    stderr: ls: cannot access '/run/user/1000': No such file or directory
+the host runtime folder is empty: PASS
+    stderr: 
+/run/docker.sock is not a socket inside: PASS
+network on when allowed: PASS
+    stderr: 
+network off when not allowed: PASS
+test real_confinement ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.29s
+

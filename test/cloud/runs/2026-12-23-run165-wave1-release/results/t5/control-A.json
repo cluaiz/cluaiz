@@ -1,0 +1,17 @@
+{
+  "page": "https://www.iana.org/domains/root/db/aaa.html",
+  "expect": "2015-08-28",
+  "held": true,
+  "reply": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+      "content": "Domains Protocols Numbers About .aaa String Information A-label ASCII form of the domain name, which is used internally in the DNS to represent this domain using the IDNA protocol aaa Category Classification based on purpose and governing global allocation policy Generic top-level domain Script The writing system (script) used for this domain label Latin Latn Status The current delegation status of the string Active Manager American Automobile Association, Inc. 1000 AAA Drive Heathrow, FL 32746 United States of America (the) Contacts Chris Niemi Administrative Markmonitor Inc. 1120 S. Rackham Way, Suite 300 Meridian, ID 83642 United States of America (the) @ +1(208) 389-5740 IANA Contact Technical GoDaddy Registry 100 S. Mill Ave, Suite 1600 Tempe, AZ 85281 United States of America (the) @ +1 480 505 8800 +1 480 624 2546 Additional Information Website http://www.aaa.com RDAP Base URLs https://rdap.nic.aaa/ WHOIS Server whois.nic.aaa Technical Status Delegated since 2015-08-28 NS a.nic.aaa 37.209.192.9, 2001:dcd:1:0:0:0:0:9 NS b.nic.aaa 37.209.194.9, 2001:dcd:2:0:0:0:0:9 NS c.nic.aaa 37.209.196.9, 2001:dcd:3:0:0:0:0:9 NS ns1.dns.nic.aaa 156.154.144.2, 2610:a1:1071:0:0:0:0:2 NS ns2.dns.nic.aaa 156.154.145.2, 2610:a1:1072:0:0:0:0:2 NS ns3.dns.nic.aaa 156.154.159.2, 2610:a1:1073:0:0:0:0:2 Secure delegation This delegation is secured using DNSSEC DS 62303 13 2 b81ce4c58e8407062d58a8227521225406030703276745a1e5ea957d31968ba6 Related Information Delegation of the .aaa domain to American Automobile Association, Inc. (2015-08-26) Last Updated 2026-12-15",
+      "description": "",
+      "status": "success",
+      "title": ".aaa Top-Level Domain",
+      "truncated": false,
+      "url": "https://www.iana.org/domains/root/db/aaa.html"
+    }
+  }
+}

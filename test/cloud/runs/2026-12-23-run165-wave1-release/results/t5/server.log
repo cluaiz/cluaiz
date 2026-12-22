@@ -1,0 +1,31 @@
+2026-12-22T20:59:56.717790Z  INFO 🛠️ Initializing Tools Engine (Registry & Governance)...
+2026-12-22T20:59:56.737569Z  INFO ⚡ NVIDIA GPU hardware acceleration verified.
+2026-12-22T20:59:57.004564Z  INFO NVIDIA CUDA + cuDNN 9 runtime libraries not installed yet; ONNX models run without CUDA until they are (run `cluaiz calibrate` to install them now)
+Starting the Cluaiz API server on http://localhost:8011 ...
+2026-12-22T20:59:57.004817Z  INFO 🔒 [Auth] Initialized local session secret at <path>/session.token
+2026-12-22T20:59:57.222194Z  INFO 🧩 [Llama-Engine] Backends loaded; GPU offload available
+2026-12-22T20:59:57.231546Z  INFO 🌐 Cluaiz API Server running on http://<address>:8011
+2026-12-22T20:59:57.827472Z  INFO ⚡ [PluginExecutor] Executing plugin binary at: "<path>/tools/plugins/web-search/cluaiz_plugin_web_search.wasm"
+2026-12-22T20:59:59.235636Z  INFO ⚡ [PluginExecutor] Executing plugin binary at: "<path>/tools/plugins/web-search/cluaiz_plugin_web_search.wasm"
+2026-12-22T21:00:00.773784Z  INFO Automation: saved t5-a-groq at <path>/workspace/r165-models/.agents/automations/t5-a-groq.yaml
+2026-12-22T21:00:00.791831Z  INFO ⚡ [PluginExecutor] Executing plugin binary at: "<path>/tools/plugins/web-search/cluaiz_plugin_web_search.wasm"
+2026-12-22T21:00:02.538778Z  INFO ⚡ [PluginExecutor] Executing plugin binary at: "<path>/tools/plugins/web-search/cluaiz_plugin_web_search.wasm"
+2026-12-22T21:00:03.863734Z  INFO 🤖 [API] groq/qwen/qwen3.8-27b answers at the provider groq
+2026-12-22T21:00:03.865834Z  INFO ⏱️ [Preflight] 2 ms total | model load 0 ms | registry + template + tags 1 ms | skills + tools 0 ms | rest 0 ms
+2026-12-22T21:00:09.767076Z  INFO Automation: saved t5-b-groq at <path>/workspace/r165-models/.agents/automations/t5-b-groq.yaml
+2026-12-22T21:00:09.782872Z  INFO 🤖 [API] groq/qwen/qwen3.8-27b answers at the provider groq
+2026-12-22T21:00:09.784742Z  INFO ⏱️ [Preflight] 2 ms total | model load 0 ms | registry + template + tags 1 ms | skills + tools 0 ms | rest 0 ms
+2026-12-22T21:00:10.293748Z  INFO ⚡ [PluginExecutor] Executing plugin binary at: "<path>/tools/plugins/web-search/cluaiz_plugin_web_search.wasm"
+2026-12-22T21:00:11.615603Z  INFO 🤖 [API] groq/qwen/qwen3.8-27b answers at the provider groq
+2026-12-22T21:00:11.617057Z  INFO ⏱️ [Preflight] 1 ms total | model load 0 ms | registry + template + tags 0 ms | skills + tools 0 ms | rest 0 ms
+2026-12-22T21:00:17.626384Z  INFO Automation: saved t5-a-gemini at <path>/workspace/r165-models/.agents/automations/t5-a-gemini.yaml
+2026-12-22T21:00:17.643146Z  INFO ⚡ [PluginExecutor] Executing plugin binary at: "<path>/tools/plugins/web-search/cluaiz_plugin_web_search.wasm"
+2026-12-22T21:00:19.224546Z  INFO ⚡ [PluginExecutor] Executing plugin binary at: "<path>/tools/plugins/web-search/cluaiz_plugin_web_search.wasm"
+2026-12-22T21:00:20.545228Z  INFO 🤖 [API] gemini/gemini-3.5-flash answers at the provider gemini
+2026-12-22T21:00:20.546212Z  INFO ⏱️ [Preflight] 1 ms total | model load 0 ms | registry + template + tags 0 ms | skills + tools 0 ms | rest 0 ms
+2026-12-22T21:00:26.916444Z  INFO Automation: saved t5-b-gemini at <path>/workspace/r165-models/.agents/automations/t5-b-gemini.yaml
+2026-12-22T21:00:26.931616Z  INFO 🤖 [API] gemini/gemini-3.5-flash answers at the provider gemini
+2026-12-22T21:00:26.933369Z  INFO ⏱️ [Preflight] 1 ms total | model load 0 ms | registry + template + tags 0 ms | skills + tools 0 ms | rest 0 ms
+2026-12-22T21:00:28.002120Z  INFO ⚡ [PluginExecutor] Executing plugin binary at: "<path>/tools/plugins/web-search/cluaiz_plugin_web_search.wasm"
+2026-12-22T21:00:29.317701Z  INFO 🤖 [API] gemini/gemini-3.5-flash answers at the provider gemini
+2026-12-22T21:00:29.319533Z  INFO ⏱️ [Preflight] 1 ms total | model load 0 ms | registry + template + tags 0 ms | skills + tools 0 ms | rest 0 ms

@@ -1,0 +1,119 @@
+{
+  "input": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "automations.<id>",
+    "params": {
+      "<id>": "<id>"
+    }
+  },
+  "http_status": 200,
+  "reply": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+      "run": {
+        "<id>": "<id>",
+        "automation": "native-write-mongodb",
+        "project": "<id>",
+        "hash": "sha256:c60d0b248751ca213b5ea3472ba5b25435e061124ea70dd9b44bd52418f5b2b9",
+        "status": "succeeded",
+        "trigger": {
+          "id": null,
+          "kind": "manual",
+          "at": "2026-12-22T20:55:02.149Z"
+        },
+        "inputs": {},
+        "outputs": {
+          "database": "fixture040",
+          "collection": "fixture_items",
+          "insertedCount": 1,
+          "insertedIds": [
+            "fixture040-approved-<project-id>-workflow"
+          ]
+        },
+        "error": null,
+        "waiting_for": null,
+        "created_at": "2026-12-22T20:55:02.149Z",
+        "started_at": "2026-12-22T20:55:02.153Z",
+        "finished_at": "2026-12-22T20:55:20.311Z",
+        "running_ms": 18157,
+        "steps_done": 2,
+        "<id>": "<id>",
+        "parent": null,
+        "rerun_of": null,
+        "dry_run": false,
+        "attempt": 0,
+        "folder": "<id>/.agents/automations"
+      },
+      "trigger": {
+        "kind": "manual",
+        "by": "cep",
+        "at": "2026-12-22T20:55:02.149Z"
+      },
+      "steps": [
+        {
+          "id": "<id>",
+          "place": "steps[0]",
+          "kind": "tool",
+          "status": "succeeded",
+          "item": null,
+          "attempts": [
+            {
+              "started_at": "2026-12-22T20:55:02.156Z",
+              "ms": 18148,
+              "error": null
+            }
+          ],
+          "input": {
+            "tool": "mcp:mongodb-write/insert-many",
+            "with": {
+              "connectionId": "preconfigured",
+              "database": "fixture040",
+              "collection": "fixture_items",
+              "documents": [
+                {
+                  "_id": "fixture040-approved-<project-id>-workflow",
+                  "label": "fixture040-approved-<project-id>-workflow"
+                }
+              ]
+            }
+          },
+          "output": {
+            "database": "fixture040",
+            "collection": "fixture_items",
+            "insertedCount": 1,
+            "insertedIds": [
+              "fixture040-approved-<project-id>-workflow"
+            ]
+          },
+          "error": null,
+          "tokens": null,
+          "model": null,
+          "detail": null
+        },
+        {
+          "id": "<id>",
+          "place": "steps[1]",
+          "kind": "return",
+          "status": "succeeded",
+          "item": null,
+          "attempts": [
+            {
+              "started_at": "2026-12-22T20:55:20.309Z",
+              "ms": 0,
+              "error": null
+            }
+          ],
+          "input": null,
+          "output": null,
+          "error": null,
+          "tokens": null,
+          "model": null,
+          "detail": null
+        }
+      ],
+      "next": null
+    }
+  }
+}

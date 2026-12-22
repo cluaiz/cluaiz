@@ -1,0 +1,330 @@
+{
+  "yaml": "automation: cluaiz.automation/1\nname: t5-a-groq\npermissions:\n  tools:\n    - plugin:web-search/web_crawl\n    - plugin:web-search/web_fetch\n  models:\n    - groq/qwen/qwen3.8-27b\n  scopes:\n    - exec\nsteps:\n  - id: crawl\n    tool: plugin:web-search/web_crawl\n    with:\n      crawl_url: https://www.iana.org/\n      depth: 1\n      max_pages: 3\n  - id: page\n    tool: plugin:web-search/web_fetch\n    with:\n      url: https://www.iana.org/domains/root/db/aaa.html\n      format: text\n  - id: answer\n    ask: 'Since which date is the .aaa domain delegated (\"Delegated since\")? Answer with the date only, as YYYY-MM-DD.'\n    model: groq/qwen/qwen3.8-27b\n    max_tokens: 1500\n    with:\n      page: \"${{ steps.page.output.content }}\"\n  - return:\n      answer: \"${{ steps.answer.output }}\"\n      source: https://www.iana.org/domains/root/db/aaa.html\n",
+  "question": "Since which date is the .aaa domain delegated (\"Delegated since\")? Answer with the date only, as YYYY-MM-DD.",
+  "page": "https://www.iana.org/domains/root/db/aaa.html",
+  "expect": "2015-08-28",
+  "latency_ms": 3972,
+  "approvals": [],
+  "run": {
+    "run_id": "run_e43045f667e1",
+    "automation": "t5-a-groq",
+    "project": "/home/<user>/r165/homes/t5/workspace/r165-models",
+    "hash": "sha256:1ddb485e266fa31155fad91bb993e803337beee3646e297a082d1e2f1c0b6837",
+    "status": "succeeded",
+    "trigger": {
+      "id": null,
+      "kind": "manual",
+      "at": "2026-12-22T21:00:00.784Z"
+    },
+    "inputs": {},
+    "outputs": {
+      "answer": "2015-08-28",
+      "source": "https://www.iana.org/domains/root/db/aaa.html"
+    },
+    "error": null,
+    "waiting_for": null,
+    "created_at": "2026-12-22T21:00:00.784Z",
+    "started_at": "2026-12-22T21:00:00.787Z",
+    "finished_at": "2026-12-22T21:00:04.559Z",
+    "running_ms": 3771,
+    "steps_done": 4,
+    "task_id": "t_14e932457f7d44378381bc545955063d",
+    "parent": null,
+    "rerun_of": null,
+    "dry_run": false,
+    "attempt": 0,
+    "folder": "/home/<user>/r165/homes/t5/workspace/r165-models/.agents/automations"
+  },
+  "got": {
+    "run": {
+      "run_id": "run_e43045f667e1",
+      "automation": "t5-a-groq",
+      "project": "/home/<user>/r165/homes/t5/workspace/r165-models",
+      "hash": "sha256:1ddb485e266fa31155fad91bb993e803337beee3646e297a082d1e2f1c0b6837",
+      "status": "succeeded",
+      "trigger": {
+        "id": null,
+        "kind": "manual",
+        "at": "2026-12-22T21:00:00.784Z"
+      },
+      "inputs": {},
+      "outputs": {
+        "answer": "2015-08-28",
+        "source": "https://www.iana.org/domains/root/db/aaa.html"
+      },
+      "error": null,
+      "waiting_for": null,
+      "created_at": "2026-12-22T21:00:00.784Z",
+      "started_at": "2026-12-22T21:00:00.787Z",
+      "finished_at": "2026-12-22T21:00:04.559Z",
+      "running_ms": 3771,
+      "steps_done": 4,
+      "task_id": "t_14e932457f7d44378381bc545955063d",
+      "parent": null,
+      "rerun_of": null,
+      "dry_run": false,
+      "attempt": 0,
+      "folder": "/home/<user>/r165/homes/t5/workspace/r165-models/.agents/automations"
+    },
+    "trigger": {
+      "kind": "manual",
+      "by": "cep",
+      "at": "2026-12-22T21:00:00.784Z"
+    },
+    "steps": [
+      {
+        "id": "crawl",
+        "place": "steps[0]",
+        "kind": "tool",
+        "status": "succeeded",
+        "item": null,
+        "attempts": [
+          {
+            "started_at": "2026-12-22T21:00:00.790Z",
+            "ms": 1741,
+            "error": null
+          }
+        ],
+        "input": {
+          "tool": "plugin:web-search/web_crawl",
+          "with": {
+            "crawl_url": "https://www.iana.org/",
+            "depth": 1,
+            "max_pages": 3
+          }
+        },
+        "output": {
+          "blocked": 0,
+          "continuation": {
+            "depth": 1,
+            "pending": [
+              {
+                "depth": 1,
+                "parent": "https://www.iana.org/",
+                "url": "https://www.iana.org/domains/root"
+              },
+              {
+                "depth": 1,
+                "parent": "https://www.iana.org/",
+                "url": "https://www.iana.org/domains/root/db"
+              },
+              {
+                "depth": 1,
+                "parent": "https://www.iana.org/",
+                "url": "https://www.iana.org/domains/int"
+              },
+              {
+                "depth": 1,
+                "parent": "https://www.iana.org/",
+                "url": "https://www.iana.org/domains/arpa"
+              },
+              {
+                "depth": 1,
+                "parent": "https://www.iana.org/",
+                "url": "https://www.iana.org/domains/idn-tables"
+              },
+              {
+                "depth": 1,
+                "parent": "https://www.iana.org/",
+                "url": "https://www.iana.org/numbers"
+              },
+              {
+                "depth": 1,
+                "parent": "https://www.iana.org/",
+                "url": "https://www.iana.org/help/abuse"
+              },
+              {
+                "depth": 1,
+                "parent": "https://www.iana.org/",
+                "url": "https://www.iana.org/protocols"
+              },
+              {
+                "depth": 1,
+                "parent": "https://www.iana.org/",
+                "url": "https://www.iana.org/protocols/apply"
+              },
+              {
+                "depth": 1,
+                "parent": "https://www.iana.org/",
+                "url": "https://www.iana.org/time-zones"
+              },
+              {
+                "depth": 1,
+                "parent": "https://www.iana.org/",
+                "url": "https://www.iana.org/numbers/registries"
+              },
+              {
+                "depth": 1,
+                "parent": "https://www.iana.org/",
+                "url": "https://www.iana.org/numbers/allocations/"
+              },
+              {
+                "depth": 1,
+                "parent": "https://www.iana.org/",
+                "url": "https://www.iana.org/news"
+              },
+              {
+                "depth": 1,
+                "parent": "https://www.iana.org/",
+                "url": "https://www.iana.org/performance"
+              },
+              {
+                "depth": 1,
+                "parent": "https://www.iana.org/",
+                "url": "https://www.iana.org/about/organization"
+              },
+              {
+                "depth": 1,
+                "parent": "https://www.iana.org/",
+                "url": "https://www.iana.org/archive"
+              },
+              {
+                "depth": 1,
+                "parent": "https://www.iana.org/",
+                "url": "https://www.iana.org/contact"
+              }
+            ],
+            "scope": null,
+            "seed": "https://www.iana.org/",
+            "visited": [
+              "https://www.iana.org/",
+              "https://www.iana.org/about",
+              "https://www.iana.org/domains"
+            ]
+          },
+          "failed": 0,
+          "pages": [
+            {
+              "content": "Internet Assigned Numbers Authority The global coordination of the DNS Root, IP addressing, and other Internet protocol resources is performed as the Internet Assigned Numbers Authority (IANA) functions. Learn more. Domain Names Management of the DNS Root Zone (assignments of ccTLDs and gTLDs) along with other functions such as the .int and .arpa zones. Root Zone Management Database of Top Level Domains .int Registry .arpa Registry IDN Practices Repository Number Resources Coordination of the global IP and AS number spaces, such as allocations made to Regional Internet Registries. IP Addresses & AS Numbers Network abuse information Protocol Assignments The central repository for protocol name and number registries used in many Internet protocols. Protocol Registries Apply for an assignment Time Zone Database",
+              "content_truncated": false,
+              "depth": 0,
+              "links_truncated": false,
+              "parent": null,
+              "source_truncated": false,
+              "status": "success",
+              "title": "Internet Assigned Numbers Authority",
+              "url": "https://www.iana.org/"
+            },
+            {
+              "content": "Domains Protocols Numbers About About IANA For the Internet to work as a single seamless network, technical identifiers must mean the same thing everywhere: network identifiers like domain names and IP addresses must be assigned to a single party and have the same meaning globally, and communication protocols must use codes that have the same interpretation by every software implementation. The Internet Assigned Numbers Authority (IANA) maintains the authoritative public registries that record these allocations and definitions, providing a common global point of reference. Although the Internet is decentralized by design, a limited set of its technical elements require this globally coordinated administration. The IANA role is a public service. The registries we maintain are openly published, our services are provided without charge, and we act as a neutral steward implementing policies developed by the communities we serve. Much of our work involves processing requests for identifiers",
+              "content_truncated": true,
+              "depth": 1,
+              "links_truncated": false,
+              "parent": "https://www.iana.org/",
+              "source_truncated": false,
+              "status": "success",
+              "title": "About us",
+              "url": "https://www.iana.org/about"
+            },
+            {
+              "content": "Domains Protocols Numbers About Domain Name Services We operate and maintain a number of key aspects of the DNS, including the root zone, and the .int and .arpa domains. The DNS Root Zone The root is the upper-most part of the DNS hierarchy, and involves delegating administrative responsibility of “top-level domains”, which are the last segment of a domain name. .INT The .int top-level domain, designed for the sole use of cross-national organisations, such as treaty organisations, that do not naturally fit into a specific country’s top-level domain. .ARPA The .arpa domain is used internally by Internet protocols for purposes not designed to be directly accessed, as defined in various technical standards. IDN Practices Repository A repository of permissible characters for different languages and writing systems provided for registration by different domain registries, helping to foster internationalization. Label Generation Rulesets The rules governing which characters may be used in in",
+              "content_truncated": true,
+              "depth": 1,
+              "links_truncated": false,
+              "parent": "https://www.iana.org/",
+              "source_truncated": false,
+              "status": "success",
+              "title": "Domain Name Services",
+              "url": "https://www.iana.org/domains"
+            }
+          ],
+          "pending": 17,
+          "requests": 4,
+          "sitemap_requests": 0,
+          "sitemap_truncated": false,
+          "status": "partial"
+        },
+        "error": null,
+        "tokens": null,
+        "model": null,
+        "detail": null
+      },
+      {
+        "id": "page",
+        "place": "steps[1]",
+        "kind": "tool",
+        "status": "succeeded",
+        "item": null,
+        "attempts": [
+          {
+            "started_at": "2026-12-22T21:00:02.537Z",
+            "ms": 1320,
+            "error": null
+          }
+        ],
+        "input": {
+          "tool": "plugin:web-search/web_fetch",
+          "with": {
+            "url": "https://www.iana.org/domains/root/db/aaa.html",
+            "format": "text"
+          }
+        },
+        "output": {
+          "content": "Domains Protocols Numbers About .aaa String Information A-label ASCII form of the domain name, which is used internally in the DNS to represent this domain using the IDNA protocol aaa Category Classification based on purpose and governing global allocation policy Generic top-level domain Script The writing system (script) used for this domain label Latin Latn Status The current delegation status of the string Active Manager American Automobile Association, Inc. 1000 AAA Drive Heathrow, FL 32746 United States of America (the) Contacts Chris Niemi Administrative Markmonitor Inc. 1120 S. Rackham Way, Suite 300 Meridian, ID 83642 United States of America (the) @ +1(208) 389-5740 IANA Contact Technical GoDaddy Registry 100 S. Mill Ave, Suite 1600 Tempe, AZ 85281 United States of America (the) @ +1 480 505 8800 +1 480 624 2546 Additional Information Website http://www.aaa.com RDAP Base URLs https://rdap.nic.aaa/ WHOIS Server whois.nic.aaa Technical Status Delegated since 2015-08-28 NS a.nic.aaa 37.209.192.9, 2001:dcd:1:0:0:0:0:9 NS b.nic.aaa 37.209.194.9, 2001:dcd:2:0:0:0:0:9 NS c.nic.aaa 37.209.196.9, 2001:dcd:3:0:0:0:0:9 NS ns1.dns.nic.aaa 156.154.144.2, 2610:a1:1071:0:0:0:0:2 NS ns2.dns.nic.aaa 156.154.145.2, 2610:a1:1072:0:0:0:0:2 NS ns3.dns.nic.aaa 156.154.159.2, 2610:a1:1073:0:0:0:0:2 Secure delegation This delegation is secured using DNSSEC DS 62303 13 2 b81ce4c58e8407062d58a8227521225406030703276745a1e5ea957d31968ba6 Related Information Delegation of the .aaa domain to American Automobile Association, Inc. (2015-08-26) Last Updated 2026-12-15",
+          "description": "",
+          "status": "success",
+          "title": ".aaa Top-Level Domain",
+          "truncated": false,
+          "url": "https://www.iana.org/domains/root/db/aaa.html"
+        },
+        "error": null,
+        "tokens": null,
+        "model": null,
+        "detail": null
+      },
+      {
+        "id": "answer",
+        "place": "steps[2]",
+        "kind": "ask",
+        "status": "succeeded",
+        "item": null,
+        "attempts": [
+          {
+            "started_at": "2026-12-22T21:00:03.863Z",
+            "ms": 690,
+            "error": null
+          }
+        ],
+        "input": {
+          "ask": "Since which date is the .aaa domain delegated (\"Delegated since\")? Answer with the date only, as YYYY-MM-DD.",
+          "with": {
+            "page": "Domains Protocols Numbers About .aaa String Information A-label ASCII form of the domain name, which is used internally in the DNS to represent this domain using the IDNA protocol aaa Category Classification based on purpose and governing global allocation policy Generic top-level domain Script The writing system (script) used for this domain label Latin Latn Status The current delegation status of the string Active Manager American Automobile Association, Inc. 1000 AAA Drive Heathrow, FL 32746 United States of America (the) Contacts Chris Niemi Administrative Markmonitor Inc. 1120 S. Rackham Way, Suite 300 Meridian, ID 83642 United States of America (the) @ +1(208) 389-5740 IANA Contact Technical GoDaddy Registry 100 S. Mill Ave, Suite 1600 Tempe, AZ 85281 United States of America (the) @ +1 480 505 8800 +1 480 624 2546 Additional Information Website http://www.aaa.com RDAP Base URLs https://rdap.nic.aaa/ WHOIS Server whois.nic.aaa Technical Status Delegated since 2015-08-28 NS a.nic.aaa 37.209.192.9, 2001:dcd:1:0:0:0:0:9 NS b.nic.aaa 37.209.194.9, 2001:dcd:2:0:0:0:0:9 NS c.nic.aaa 37.209.196.9, 2001:dcd:3:0:0:0:0:9 NS ns1.dns.nic.aaa 156.154.144.2, 2610:a1:1071:0:0:0:0:2 NS ns2.dns.nic.aaa 156.154.145.2, 2610:a1:1072:0:0:0:0:2 NS ns3.dns.nic.aaa 156.154.159.2, 2610:a1:1073:0:0:0:0:2 Secure delegation This delegation is secured using DNSSEC DS 62303 13 2 b81ce4c58e8407062d58a8227521225406030703276745a1e5ea957d31968ba6 Related Information Delegation of the .aaa domain to American Automobile Association, Inc. (2015-08-26) Last Updated 2026-12-15"
+          },
+          "model": "groq/qwen/qwen3.8-27b"
+        },
+        "output": "2015-08-28",
+        "error": null,
+        "tokens": {
+          "prompt": 726,
+          "completion": 11
+        },
+        "model": "groq/qwen/qwen3.8-27b",
+        "detail": {
+          "thinking": null,
+          "schema_attempts": 1
+        }
+      },
+      {
+        "id": "_3",
+        "place": "steps[3]",
+        "kind": "return",
+        "status": "succeeded",
+        "item": null,
+        "attempts": [
+          {
+            "started_at": "2026-12-22T21:00:04.557Z",
+            "ms": 0,
+            "error": null
+          }
+        ],
+        "input": null,
+        "output": null,
+        "error": null,
+        "tokens": null,
+        "model": null,
+        "detail": null
+      }
+    ],
+    "next": null
+  }
+}

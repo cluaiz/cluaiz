@@ -1,0 +1,386 @@
+{
+  "set": "ok",
+  "listed": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+      "models": [
+        {
+          "model": "gemini/models/antigravity-preview-05-2026",
+          "id": "models/antigravity-preview-05-2026",
+          "context": null
+        },
+        {
+          "model": "gemini/models/antigravity-preview-09-2026",
+          "id": "models/antigravity-preview-09-2026",
+          "context": null
+        },
+        {
+          "model": "gemini/models/antigravity-preview-latest",
+          "id": "models/antigravity-preview-latest",
+          "context": null
+        },
+        {
+          "model": "gemini/models/aqa",
+          "id": "models/aqa",
+          "context": null
+        },
+        {
+          "model": "gemini/models/deep-research-max-preview-04-2026",
+          "id": "models/deep-research-max-preview-04-2026",
+          "context": null
+        },
+        {
+          "model": "gemini/models/deep-research-preview-04-2026",
+          "id": "models/deep-research-preview-04-2026",
+          "context": null
+        },
+        {
+          "model": "gemini/models/gemini-2.5-computer-use-preview-10-2025",
+          "id": "models/gemini-2.5-computer-use-preview-10-2025",
+          "context": null
+        },
+        {
+          "model": "gemini/models/gemini-2.5-flash",
+          "id": "models/gemini-2.5-flash",
+          "context": null
+        },
+        {
+          "model": "gemini/models/gemini-2.5-flash-image",
+          "id": "models/gemini-2.5-flash-image",
+          "context": null
+        },
+        {
+          "model": "gemini/models/gemini-2.5-flash-lite",
+          "id": "models/gemini-2.5-flash-lite",
+          "context": null
+        },
+        {
+          "model": "gemini/models/gemini-2.5-flash-native-audio-latest",
+          "id": "models/gemini-2.5-flash-native-audio-latest",
+          "context": null
+        },
+        {
+          "model": "gemini/models/gemini-2.5-flash-native-audio-preview-09-2025",
+          "id": "models/gemini-2.5-flash-native-audio-preview-09-2025",
+          "context": null
+        },
+        {
+          "model": "gemini/models/gemini-2.5-flash-native-audio-preview-12-2025",
+          "id": "models/gemini-2.5-flash-native-audio-preview-12-2025",
+          "context": null
+        },
+        {
+          "model": "gemini/models/gemini-2.5-flash-preview-tts",
+          "id": "models/gemini-2.5-flash-preview-tts",
+          "context": null
+        },
+        {
+          "model": "gemini/models/gemini-2.5-pro",
+          "id": "models/gemini-2.5-pro",
+          "context": null
+        },
+        {
+          "model": "gemini/models/gemini-2.5-pro-preview-tts",
+          "id": "models/gemini-2.5-pro-preview-tts",
+          "context": null
+        },
+        {
+          "model": "gemini/models/gemini-3-flash-preview",
+          "id": "models/gemini-3-flash-preview",
+          "context": null
+        },
+        {
+          "model": "gemini/models/gemini-3-pro-image",
+          "id": "models/gemini-3-pro-image",
+          "context": null
+        },
+        {
+          "model": "gemini/models/gemini-3-pro-image-preview",
+          "id": "models/gemini-3-pro-image-preview",
+          "context": null
+        },
+        {
+          "model": "gemini/models/gemini-3.1-flash-image",
+          "id": "models/gemini-3.1-flash-image",
+          "context": null
+        },
+        {
+          "model": "gemini/models/gemini-3.1-flash-image-preview",
+          "id": "models/gemini-3.1-flash-image-preview",
+          "context": null
+        },
+        {
+          "model": "gemini/models/gemini-3.1-flash-lite",
+          "id": "models/gemini-3.1-flash-lite",
+          "context": null
+        },
+        {
+          "model": "gemini/models/gemini-3.1-flash-lite-image",
+          "id": "models/gemini-3.1-flash-lite-image",
+          "context": null
+        },
+        {
+          "model": "gemini/models/gemini-3.1-flash-lite-preview",
+          "id": "models/gemini-3.1-flash-lite-preview",
+          "context": null
+        },
+        {
+          "model": "gemini/models/gemini-3.1-flash-live-preview",
+          "id": "models/gemini-3.1-flash-live-preview",
+          "context": null
+        },
+        {
+          "model": "gemini/models/gemini-3.1-flash-tts-preview",
+          "id": "models/gemini-3.1-flash-tts-preview",
+          "context": null
+        },
+        {
+          "model": "gemini/models/gemini-3.1-pro-preview",
+          "id": "models/gemini-3.1-pro-preview",
+          "context": null
+        },
+        {
+          "model": "gemini/models/gemini-3.1-pro-preview-customtools",
+          "id": "models/gemini-3.1-pro-preview-customtools",
+          "context": null
+        },
+        {
+          "model": "gemini/models/gemini-3.5-flash",
+          "id": "models/gemini-3.5-flash",
+          "context": null
+        },
+        {
+          "model": "gemini/models/gemini-3.5-flash-lite",
+          "id": "models/gemini-3.5-flash-lite",
+          "context": null
+        },
+        {
+          "model": "gemini/models/gemini-3.5-live-translate-preview",
+          "id": "models/gemini-3.5-live-translate-preview",
+          "context": null
+        },
+        {
+          "model": "gemini/models/gemini-3.5-transcribe",
+          "id": "models/gemini-3.5-transcribe",
+          "context": null
+        },
+        {
+          "model": "gemini/models/gemini-3.5-transcribe-live",
+          "id": "models/gemini-3.5-transcribe-live",
+          "context": null
+        },
+        {
+          "model": "gemini/models/gemini-3.6-flash",
+          "id": "models/gemini-3.6-flash",
+          "context": null
+        },
+        {
+          "model": "gemini/models/gemini-3.7-flash",
+          "id": "models/gemini-3.7-flash",
+          "context": null
+        },
+        {
+          "model": "gemini/models/gemini-3.8-flash",
+          "id": "models/gemini-3.8-flash",
+          "context": null
+        },
+        {
+          "model": "gemini/models/gemini-3.8-flash-lite-tts",
+          "id": "models/gemini-3.8-flash-lite-tts",
+          "context": null
+        },
+        {
+          "model": "gemini/models/gemini-3.8-flash-tts",
+          "id": "models/gemini-3.8-flash-tts",
+          "context": null
+        },
+        {
+          "model": "gemini/models/gemini-3.8-live",
+          "id": "models/gemini-3.8-live",
+          "context": null
+        },
+        {
+          "model": "gemini/models/gemini-3.8-live-extended-thinking",
+          "id": "models/gemini-3.8-live-extended-thinking",
+          "context": null
+        },
+        {
+          "model": "gemini/models/gemini-4-argon",
+          "id": "models/gemini-4-argon",
+          "context": null
+        },
+        {
+          "model": "gemini/models/gemini-4-carbon",
+          "id": "models/gemini-4-carbon",
+          "context": null
+        },
+        {
+          "model": "gemini/models/gemini-4-helium",
+          "id": "models/gemini-4-helium",
+          "context": null
+        },
+        {
+          "model": "gemini/models/gemini-4-hydrogen",
+          "id": "models/gemini-4-hydrogen",
+          "context": null
+        },
+        {
+          "model": "gemini/models/gemini-4-live",
+          "id": "models/gemini-4-live",
+          "context": null
+        },
+        {
+          "model": "gemini/models/gemini-4-live-translate",
+          "id": "models/gemini-4-live-translate",
+          "context": null
+        },
+        {
+          "model": "gemini/models/gemini-4-neon",
+          "id": "models/gemini-4-neon",
+          "context": null
+        },
+        {
+          "model": "gemini/models/gemini-decision-1",
+          "id": "models/gemini-decision-1",
+          "context": null
+        },
+        {
+          "model": "gemini/models/gemini-decision-2",
+          "id": "models/gemini-decision-2",
+          "context": null
+        },
+        {
+          "model": "gemini/models/gemini-embedding-001",
+          "id": "models/gemini-embedding-001",
+          "context": null
+        },
+        {
+          "model": "gemini/models/gemini-embedding-2",
+          "id": "models/gemini-embedding-2",
+          "context": null
+        },
+        {
+          "model": "gemini/models/gemini-embedding-2-preview",
+          "id": "models/gemini-embedding-2-preview",
+          "context": null
+        },
+        {
+          "model": "gemini/models/gemini-flash-latest",
+          "id": "models/gemini-flash-latest",
+          "context": null
+        },
+        {
+          "model": "gemini/models/gemini-flash-lite-latest",
+          "id": "models/gemini-flash-lite-latest",
+          "context": null
+        },
+        {
+          "model": "gemini/models/gemini-helium",
+          "id": "models/gemini-helium",
+          "context": null
+        },
+        {
+          "model": "gemini/models/gemini-live-1",
+          "id": "models/gemini-live-1",
+          "context": null
+        },
+        {
+          "model": "gemini/models/gemini-live-duplex-1",
+          "id": "models/gemini-live-duplex-1",
+          "context": null
+        },
+        {
+          "model": "gemini/models/gemini-nano-banana-2.1",
+          "id": "models/gemini-nano-banana-2.1",
+          "context": null
+        },
+        {
+          "model": "gemini/models/gemini-nano-banana-3",
+          "id": "models/gemini-nano-banana-3",
+          "context": null
+        },
+        {
+          "model": "gemini/models/gemini-omni-1.1-flash",
+          "id": "models/gemini-omni-1.1-flash",
+          "context": null
+        },
+        {
+          "model": "gemini/models/gemini-omni-1.2-flash",
+          "id": "models/gemini-omni-1.2-flash",
+          "context": null
+        },
+        {
+          "model": "gemini/models/gemini-omni-flash-preview",
+          "id": "models/gemini-omni-flash-preview",
+          "context": null
+        },
+        {
+          "model": "gemini/models/gemini-pro-latest",
+          "id": "models/gemini-pro-latest",
+          "context": null
+        },
+        {
+          "model": "gemini/models/gemini-robotics-er-2-preview",
+          "id": "models/gemini-robotics-er-2-preview",
+          "context": null
+        },
+        {
+          "model": "gemini/models/gemini-robotics-er-2-streaming-preview",
+          "id": "models/gemini-robotics-er-2-streaming-preview",
+          "context": null
+        },
+        {
+          "model": "gemini/models/gemini-transcribe-1",
+          "id": "models/gemini-transcribe-1",
+          "context": null
+        },
+        {
+          "model": "gemini/models/gemini-transcribe-live-1",
+          "id": "models/gemini-transcribe-live-1",
+          "context": null
+        },
+        {
+          "model": "gemini/models/gemma-4-26b-a4b-it",
+          "id": "models/gemma-4-26b-a4b-it",
+          "context": null
+        },
+        {
+          "model": "gemini/models/gemma-4-31b-it",
+          "id": "models/gemma-4-31b-it",
+          "context": null
+        },
+        {
+          "model": "gemini/models/genie-4",
+          "id": "models/genie-4",
+          "context": null
+        },
+        {
+          "model": "gemini/models/lyria-3-clip-preview",
+          "id": "models/lyria-3-clip-preview",
+          "context": null
+        },
+        {
+          "model": "gemini/models/lyria-3-pro-preview",
+          "id": "models/lyria-3-pro-preview",
+          "context": null
+        },
+        {
+          "model": "gemini/models/lyria-3.5",
+          "id": "models/lyria-3.5",
+          "context": null
+        },
+        {
+          "model": "gemini/models/lyria-4",
+          "id": "models/lyria-4",
+          "context": null
+        },
+        {
+          "model": "gemini/models/nano-banana-pro-preview",
+          "id": "models/nano-banana-pro-preview",
+          "context": null
+        }
+      ]
+    }
+  }
+}

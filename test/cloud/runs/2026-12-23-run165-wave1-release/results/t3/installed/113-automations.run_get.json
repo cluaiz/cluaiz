@@ -1,0 +1,111 @@
+{
+  "input": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "automations.<id>",
+    "params": {
+      "<id>": "<id>"
+    }
+  },
+  "http_status": 200,
+  "reply": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+      "run": {
+        "<id>": "<id>",
+        "automation": "edge-parent",
+        "project": "<id>",
+        "hash": "sha256:4553a56f395785ea8cc04c63e5cafde605c5c41013afddd5a58a36881a77ef19",
+        "status": "failed",
+        "trigger": {
+          "id": null,
+          "kind": "manual",
+          "at": "2026-12-22T20:53:15.537Z"
+        },
+        "inputs": {},
+        "outputs": null,
+        "error": {
+          "kind": "permission",
+          "message": "the automation edge-child failed: Nested automation cycle rejected",
+          "step": "child",
+          "details": {
+            "<id>": "<id>",
+            "error": {
+              "kind": "permission",
+              "message": "Nested automation cycle rejected",
+              "step": "_0",
+              "details": null
+            }
+          }
+        },
+        "waiting_for": null,
+        "created_at": "2026-12-22T20:53:15.537Z",
+        "started_at": "2026-12-22T20:53:15.540Z",
+        "finished_at": "2026-12-22T20:53:15.568Z",
+        "running_ms": 27,
+        "steps_done": 1,
+        "<id>": "<id>",
+        "parent": null,
+        "rerun_of": null,
+        "dry_run": false,
+        "attempt": 0,
+        "folder": "<id>/.agents/automations"
+      },
+      "trigger": {
+        "kind": "manual",
+        "by": "cep",
+        "at": "2026-12-22T20:53:15.537Z"
+      },
+      "steps": [
+        {
+          "id": "<id>",
+          "place": "steps[0]",
+          "kind": "run",
+          "status": "failed",
+          "item": null,
+          "attempts": [
+            {
+              "started_at": "2026-12-22T20:53:15.543Z",
+              "ms": 22,
+              "error": {
+                "kind": "permission",
+                "message": "the automation edge-child failed: Nested automation cycle rejected",
+                "step": null,
+                "details": {
+                  "<id>": "<id>",
+                  "error": {
+                    "kind": "permission",
+                    "message": "Nested automation cycle rejected",
+                    "step": "_0",
+                    "details": null
+                  }
+                }
+              }
+            }
+          ],
+          "input": null,
+          "output": null,
+          "error": {
+            "kind": "permission",
+            "message": "the automation edge-child failed: Nested automation cycle rejected",
+            "step": "child",
+            "details": {
+              "<id>": "<id>",
+              "error": {
+                "kind": "permission",
+                "message": "Nested automation cycle rejected",
+                "step": "_0",
+                "details": null
+              }
+            }
+          },
+          "tokens": null,
+          "model": null,
+          "detail": null
+        }
+      ],
+      "next": null
+    }
+  }
+}

@@ -1,0 +1,111 @@
+{
+  "input": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "automations.<id>",
+    "params": {
+      "<id>": "<id>"
+    }
+  },
+  "http_status": 200,
+  "reply": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+      "run": {
+        "<id>": "<id>",
+        "automation": "credential-fixture",
+        "project": "<id>",
+        "hash": "sha256:4f59d035222499a99e8979d85dbf414f14ad68ca0216a37b6733fb1df9420e33",
+        "status": "succeeded",
+        "trigger": {
+          "id": null,
+          "kind": "manual",
+          "at": "2026-12-22T20:53:07.548Z"
+        },
+        "inputs": {},
+        "outputs": {
+          "content_type": "text/plain",
+          "headers": {},
+          "http_status": 204,
+          "status": "response",
+          "truncated": false
+        },
+        "error": null,
+        "waiting_for": null,
+        "created_at": "2026-12-22T20:53:07.548Z",
+        "started_at": "2026-12-22T20:53:07.551Z",
+        "finished_at": "2026-12-22T20:53:08.066Z",
+        "running_ms": 514,
+        "steps_done": 2,
+        "<id>": "<id>",
+        "parent": null,
+        "rerun_of": null,
+        "dry_run": false,
+        "attempt": 0,
+        "folder": "<id>/.agents/automations"
+      },
+      "trigger": {
+        "kind": "manual",
+        "by": "cep",
+        "at": "2026-12-22T20:53:07.548Z"
+      },
+      "steps": [
+        {
+          "id": "<id>",
+          "place": "steps[0]",
+          "kind": "tool",
+          "status": "succeeded",
+          "item": null,
+          "attempts": [
+            {
+              "started_at": "2026-12-22T20:53:07.554Z",
+              "ms": 506,
+              "error": null
+            }
+          ],
+          "input": {
+            "tool": "plugin:http-request/http_request",
+            "with": {
+              "connection": "connection:<id>:orders",
+              "method": "HEAD",
+              "url": "https://httpbingo.org/status/204"
+            }
+          },
+          "output": {
+            "content_type": "text/plain",
+            "headers": {},
+            "http_status": 204,
+            "status": "response",
+            "truncated": false
+          },
+          "error": null,
+          "tokens": null,
+          "model": null,
+          "detail": null
+        },
+        {
+          "id": "<id>",
+          "place": "steps[1]",
+          "kind": "return",
+          "status": "succeeded",
+          "item": null,
+          "attempts": [
+            {
+              "started_at": "2026-12-22T20:53:08.064Z",
+              "ms": 0,
+              "error": null
+            }
+          ],
+          "input": null,
+          "output": null,
+          "error": null,
+          "tokens": null,
+          "model": null,
+          "detail": null
+        }
+      ],
+      "next": null
+    }
+  }
+}

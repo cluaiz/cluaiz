@@ -1,0 +1,238 @@
+{
+  "yaml": "automation: cluaiz.automation/1\nname: t2-http-get\npermissions:\n  tools:\n    - plugin:http-request/http_request\n  scopes:\n    - exec\nsteps:\n  - id: http_request\n    tool: plugin:http-request/http_request\n    with:\n      method: GET\n      url: https://httpbingo.org/get\n  - return: \"${{ steps.http_request.output }}\"\n",
+  "sawPending": false,
+  "run": {
+    "run_id": "run_4f30f4c4870c",
+    "automation": "t2-http-get",
+    "project": "/home/<user>/r165/homes/nodes/workspace/r165-proja",
+    "hash": "sha256:55dc5cb7528e75b5ed732e9c55e65cae3ecdb2521e5236a1ac385b4f0bfd2342",
+    "status": "succeeded",
+    "trigger": {
+      "id": null,
+      "kind": "manual",
+      "at": "2026-12-22T20:52:19.159Z"
+    },
+    "inputs": {},
+    "outputs": {
+      "content_type": "application/json",
+      "headers": {},
+      "http_status": 200,
+      "json": {
+        "args": {},
+        "headers": {
+          "Accept": [
+            "*/*"
+          ],
+          "Host": [
+            "httpbingo.org"
+          ],
+          "User-Agent": [
+            "Cluaiz/0.3.0 (+https://cluaiz.com)"
+          ],
+          "Via": [
+            "2 fly.io, 2 fly.io"
+          ],
+          "X-Forwarded-For": [
+            "<vps>, 66.241.125.232"
+          ],
+          "X-Forwarded-Port": [
+            "443"
+          ],
+          "X-Forwarded-Proto": [
+            "https"
+          ],
+          "X-Forwarded-Ssl": [
+            "on"
+          ],
+          "X-Request-Start": [
+            "t=1797972739669154"
+          ]
+        },
+        "method": "GET",
+        "origin": "<vps>",
+        "url": "https://httpbingo.org/get"
+      },
+      "status": "response",
+      "truncated": false
+    },
+    "error": null,
+    "waiting_for": null,
+    "created_at": "2026-12-22T20:52:19.159Z",
+    "started_at": "2026-12-22T20:52:19.163Z",
+    "finished_at": "2026-12-22T20:52:19.698Z",
+    "running_ms": 534,
+    "steps_done": 2,
+    "task_id": "t_6de557f2597e4140baf9978567b75d33",
+    "parent": null,
+    "rerun_of": null,
+    "dry_run": false,
+    "attempt": 0,
+    "folder": "/home/<user>/r165/homes/nodes/workspace/r165-proja/.agents/automations"
+  },
+  "got": {
+    "run": {
+      "run_id": "run_4f30f4c4870c",
+      "automation": "t2-http-get",
+      "project": "/home/<user>/r165/homes/nodes/workspace/r165-proja",
+      "hash": "sha256:55dc5cb7528e75b5ed732e9c55e65cae3ecdb2521e5236a1ac385b4f0bfd2342",
+      "status": "succeeded",
+      "trigger": {
+        "id": null,
+        "kind": "manual",
+        "at": "2026-12-22T20:52:19.159Z"
+      },
+      "inputs": {},
+      "outputs": {
+        "content_type": "application/json",
+        "headers": {},
+        "http_status": 200,
+        "json": {
+          "args": {},
+          "headers": {
+            "Accept": [
+              "*/*"
+            ],
+            "Host": [
+              "httpbingo.org"
+            ],
+            "User-Agent": [
+              "Cluaiz/0.3.0 (+https://cluaiz.com)"
+            ],
+            "Via": [
+              "2 fly.io, 2 fly.io"
+            ],
+            "X-Forwarded-For": [
+              "<vps>, 66.241.125.232"
+            ],
+            "X-Forwarded-Port": [
+              "443"
+            ],
+            "X-Forwarded-Proto": [
+              "https"
+            ],
+            "X-Forwarded-Ssl": [
+              "on"
+            ],
+            "X-Request-Start": [
+              "t=1797972739669154"
+            ]
+          },
+          "method": "GET",
+          "origin": "<vps>",
+          "url": "https://httpbingo.org/get"
+        },
+        "status": "response",
+        "truncated": false
+      },
+      "error": null,
+      "waiting_for": null,
+      "created_at": "2026-12-22T20:52:19.159Z",
+      "started_at": "2026-12-22T20:52:19.163Z",
+      "finished_at": "2026-12-22T20:52:19.698Z",
+      "running_ms": 534,
+      "steps_done": 2,
+      "task_id": "t_6de557f2597e4140baf9978567b75d33",
+      "parent": null,
+      "rerun_of": null,
+      "dry_run": false,
+      "attempt": 0,
+      "folder": "/home/<user>/r165/homes/nodes/workspace/r165-proja/.agents/automations"
+    },
+    "trigger": {
+      "kind": "manual",
+      "by": "cep",
+      "at": "2026-12-22T20:52:19.159Z"
+    },
+    "steps": [
+      {
+        "id": "http_request",
+        "place": "steps[0]",
+        "kind": "tool",
+        "status": "succeeded",
+        "item": null,
+        "attempts": [
+          {
+            "started_at": "2026-12-22T20:52:19.165Z",
+            "ms": 526,
+            "error": null
+          }
+        ],
+        "input": {
+          "tool": "plugin:http-request/http_request",
+          "with": {
+            "method": "GET",
+            "url": "https://httpbingo.org/get"
+          }
+        },
+        "output": {
+          "content_type": "application/json",
+          "headers": {},
+          "http_status": 200,
+          "json": {
+            "args": {},
+            "headers": {
+              "Accept": [
+                "*/*"
+              ],
+              "Host": [
+                "httpbingo.org"
+              ],
+              "User-Agent": [
+                "Cluaiz/0.3.0 (+https://cluaiz.com)"
+              ],
+              "Via": [
+                "2 fly.io, 2 fly.io"
+              ],
+              "X-Forwarded-For": [
+                "<vps>, 66.241.125.232"
+              ],
+              "X-Forwarded-Port": [
+                "443"
+              ],
+              "X-Forwarded-Proto": [
+                "https"
+              ],
+              "X-Forwarded-Ssl": [
+                "on"
+              ],
+              "X-Request-Start": [
+                "t=1797972739669154"
+              ]
+            },
+            "method": "GET",
+            "origin": "<vps>",
+            "url": "https://httpbingo.org/get"
+          },
+          "status": "response",
+          "truncated": false
+        },
+        "error": null,
+        "tokens": null,
+        "model": null,
+        "detail": null
+      },
+      {
+        "id": "_1",
+        "place": "steps[1]",
+        "kind": "return",
+        "status": "succeeded",
+        "item": null,
+        "attempts": [
+          {
+            "started_at": "2026-12-22T20:52:19.696Z",
+            "ms": 0,
+            "error": null
+          }
+        ],
+        "input": null,
+        "output": null,
+        "error": null,
+        "tokens": null,
+        "model": null,
+        "detail": null
+      }
+    ],
+    "next": null
+  },
+  "approvalsHandled": []
+}

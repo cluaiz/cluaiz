@@ -1,0 +1,15 @@
+PASS: the test Engine lists the fixture tools: mcp:browser/agent_browser_a11y, mcp:browser/agent_browser_back, mcp:browser/agent_browser_click, mcp:browser/agent_browser_close, mcp:browser/agent_browser_console, mcp:browser/agent_browser_errors, mcp:browser/agent_browser_fill, mcp:browser/agent_browser_forward
+PASS: a project "Web test" is made ("web-test-45aa79")
+PASS: the Engine opens the project folder ("ok")
+PASS: a second project "Other test" is made (other-test-1dda30)
+PASS: the other project has an automation "child" that "Web test" may run ("ok")
+PASS: an automation "webnodes" in "Web test" to add the nodes to ("ok")
+PASS: "other-http" is saved ("ok")
+PASS: "personal-http" is saved ("ok")
+Error: Chrome could not be started (/nonexistent/chrome): spawn /nonexistent/chrome ENOENT
+    at ChildProcess.<anonymous> (/home/<user>/r165/cluaiz-app/.agent/automation-web-nodes-browser.cjs:39:118)
+    at ChildProcess.emit (node:events:518:28)
+    at ChildProcess._handle.onexit (node:internal/child_process:291:12)
+    at onErrorNT (node:internal/child_process:483:16)
+    at process.processTicksAndRejections (node:internal/process/task_queues:90:21)
+STATUS FAIL 8 checks

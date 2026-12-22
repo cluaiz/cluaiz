@@ -1,0 +1,72 @@
+{
+  "input": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "automations.<id>",
+    "params": {
+      "<id>": "<id>"
+    }
+  },
+  "http_status": 200,
+  "reply": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+      "run": {
+        "<id>": "<id>",
+        "automation": "same",
+        "project": "<id>",
+        "hash": "sha256:ca5a632b163998c00cfd550f384e14a70d50ec9b444aa3fcb6686c84ac60526d",
+        "status": "succeeded",
+        "trigger": {
+          "id": null,
+          "kind": "manual",
+          "at": "2026-12-22T20:53:09.916Z"
+        },
+        "inputs": {},
+        "outputs": "source",
+        "error": null,
+        "waiting_for": null,
+        "created_at": "2026-12-22T20:53:09.916Z",
+        "started_at": "2026-12-22T20:53:09.919Z",
+        "finished_at": "2026-12-22T20:53:09.923Z",
+        "running_ms": 3,
+        "steps_done": 1,
+        "<id>": "<id>",
+        "parent": null,
+        "rerun_of": null,
+        "dry_run": false,
+        "attempt": 0,
+        "folder": "<id>/.agents/automations"
+      },
+      "trigger": {
+        "kind": "manual",
+        "by": "cep",
+        "at": "2026-12-22T20:53:09.916Z"
+      },
+      "steps": [
+        {
+          "id": "<id>",
+          "place": "steps[0]",
+          "kind": "return",
+          "status": "succeeded",
+          "item": null,
+          "attempts": [
+            {
+              "started_at": "2026-12-22T20:53:09.922Z",
+              "ms": 0,
+              "error": null
+            }
+          ],
+          "input": null,
+          "output": null,
+          "error": null,
+          "tokens": null,
+          "model": null,
+          "detail": null
+        }
+      ],
+      "next": null
+    }
+  }
+}

@@ -1,0 +1,23 @@
+2026-12-22T23:43:54.555832Z  INFO 🛠️ Initializing Tools Engine (Registry & Governance)...
+2026-12-22T23:43:54.574448Z  INFO ⚡ NVIDIA GPU hardware acceleration verified.
+2026-12-22T23:43:54.842958Z  INFO NVIDIA CUDA + cuDNN 9 runtime libraries not installed yet; ONNX models run without CUDA until they are (run `cluaiz calibrate` to install them now)
+Starting the Cluaiz API server on http://localhost:8011 ...
+2026-12-22T23:43:54.843209Z  INFO 🔒 [Auth] Initialized local session secret at <path>/session.token
+2026-12-22T23:43:54.995254Z  INFO 🧩 [Llama-Engine] Backends loaded; GPU offload available
+2026-12-22T23:43:55.004472Z  INFO 🌐 Cluaiz API Server running on http://<address>:8011
+2026-12-22T23:43:55.663741Z  INFO ⚡ [PluginExecutor] Executing plugin binary at: "<path>/tools/plugins/web-search/cluaiz_plugin_web_search.wasm"
+2026-12-22T23:43:57.082756Z  INFO ⚡ [PluginExecutor] Executing plugin binary at: "<path>/tools/plugins/web-search/cluaiz_plugin_web_search.wasm"
+2026-12-22T23:43:58.527143Z  INFO Automation: saved t5-b-gemini at <path>/workspace/r165-models/.agents/automations/t5-b-gemini.yaml
+2026-12-22T23:43:58.543372Z  INFO 🤖 [API] gemini/gemini-3.5-flash answers at the provider gemini
+2026-12-22T23:43:58.545335Z  INFO ⏱️ [Preflight] 2 ms total | model load 0 ms | registry + template + tags 1 ms | skills + tools 0 ms | rest 0 ms
+2026-12-22T23:44:00.284811Z  INFO ⚡ [PluginExecutor] Executing plugin binary at: "<path>/tools/plugins/web-search/cluaiz_plugin_web_search.wasm"
+2026-12-22T23:44:01.616291Z  INFO 🤖 [API] gemini/gemini-3.5-flash answers at the provider gemini
+2026-12-22T23:44:01.617664Z  INFO ⏱️ [Preflight] 1 ms total | model load 0 ms | registry + template + tags 0 ms | skills + tools 0 ms | rest 0 ms
+2026-12-22T23:44:06.962263Z  INFO 🤖 [API] gemini/gemini-3.5-flash answers at the provider gemini
+2026-12-22T23:44:06.965788Z  INFO 🧰 [Tools] Suggested: browser Card ["get", "for", "a"]
+2026-12-22T23:44:06.966448Z  INFO ⏱️ [Preflight] 4 ms total | model load 0 ms | registry + template + tags 1 ms | skills + tools 2 ms | rest 0 ms
+2026-12-22T23:44:06.967066Z  INFO 🔌 [McpClient] Starting MCP server 'browser' in "<path>/workspace/r165-models": npx ["-y", "agent-browser@0.41.2", "mcp", "--tools", "all"]
+2026-12-22T23:44:08.253883Z  INFO 🤖 [API] gemini/gemini-3.5-flash answers at the provider gemini
+2026-12-22T23:44:08.255145Z  INFO 🧰 [Tools] Suggested: browser Title ["get", "for", "a"]
+2026-12-22T23:44:08.255603Z  WARN ⚠️ [ChatHandler] Last message is not the user's; tool hint left out
+2026-12-22T23:44:08.255672Z  INFO ⏱️ [Preflight] 1 ms total | model load 0 ms | registry + template + tags 1 ms | skills + tools 0 ms | rest 0 ms

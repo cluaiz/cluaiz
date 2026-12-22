@@ -1,0 +1,11 @@
+
+> @cluaiz/gui@0.1.0 build:extensions
+> node scripts/build-extension-packages.mjs
+
+vite v7.3.6 building client environment for production...
+transforming...
+✓ 1 modules transformed.
+rendering chunks...
+✓ built in 851ms
+Built SDK ESM/types with author CLI and preview, all @cluaiz/ui subpaths, @cluaiz/cep, 9 split packages, shared CSS and devkit preview. No packages published.
+BUILD_EXTENSIONS_EXIT=0

@@ -1,0 +1,19 @@
+T2_FAIL: sql_read_postgres: TypeError: Cannot read properties of undefined (reading 'find')
+    at /home/<user>/r165/scripts/nodes.cjs:153:43
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async runCase (/home/<user>/r165/scripts/nodes.cjs:76:20)
+    at async /home/<user>/r165/scripts/nodes.cjs:132:3
+T2_PASS: mongodb_find {"ok":true}
+T2_PASS: browser_open_and_get_text {"chars":3603}
+T2_PASS: web_fetch_selector_fields {"items":1,"sample":{"first_link":"/about","heading":"Domain Names"}}
+T2_PASS: web_discover_links {"count":"ok"}
+T2_PASS: web_crawl_bounded {"pageCount":3,"urls":["https://www.iana.org/","https://www.iana.org/about","https://www.iana.org/domains"]}
+T2_PASS: http_public_get {"http_status":200,"sawPending":false}
+T2_PASS: http_connection_approve_deny_and_secret_hygiene {"bearerReflection":"private_response","approvedStatus":200,"rejectedKind":"approval_rejected"}
+T2_PASS: sql_write_approved {"approved":true,"tag":"fixture040-r165-0e948bfa"}
+T2_PASS: mongodb_insert_many_approved {"approved":true,"tag":"r165-mg-4478d047"}
+T2_PASS: cross_project_run_wait {"outputs":{"greeting":"hi run165"}}
+SENTINEL_HITS=0 
+T2_TOTAL pass=11 fail=1
+NODES_EXIT=1
+OS_ERROR_30_IN_SERVER_LOG=0

@@ -1,0 +1,69 @@
+{
+  "input": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "automations.save",
+    "params": {
+      "project": "<id>",
+      "automation": {
+        "automation": "cluaiz.automation/1",
+        "name": "edge-parent",
+        "permissions": {
+          "projects": [
+            "<id>"
+          ],
+          "<id>": [
+            "<id>"
+          ]
+        },
+        "steps": [
+          {
+            "id": "<id>",
+            "run": "edge-child",
+            "project": "<id>"
+          },
+          {
+            "return": "${{ steps.child.output }}"
+          }
+        ]
+      },
+      "permissions_confirmed": true,
+      "overwrite": true,
+      "enable": true
+    }
+  },
+  "http_status": 200,
+  "reply": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+      "automation": {
+        "name": "edge-parent",
+        "project": "<id>",
+        "path": "<id>/.agents/automations/edge-parent.json",
+        "format": "json",
+        "enabled": true,
+        "updated_at": "2026-12-22T20:53:15Z",
+        "description": null,
+        "triggers": [],
+        "hash": "sha256:4553a56f395785ea8cc04c63e5cafde605c5c41013afddd5a58a36881a77ef19",
+        "tags": [],
+        "warnings": 0,
+        "last_run": {
+          "<id>": "<id>",
+          "status": "failed",
+          "finished_at": "2026-12-22T20:53:15.374Z"
+        }
+      },
+      "permissions": {
+        "projects": [
+          "<id>"
+        ],
+        "<id>": [
+          "<id>"
+        ]
+      },
+      "problems": []
+    }
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "input": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "projects.create",
+    "params": {
+      "name": "web-api-fixture"
+    }
+  },
+  "http_status": 200,
+  "reply": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+      "id": "<id>",
+      "name": "web-api-fixture",
+      "kind": "dedicated",
+      "created": "2026-12-22T20:52:53.791Z",
+      "updated": "2026-12-22T20:52:53.791Z",
+      "revision": 1,
+      "folder": "<test-home>/workspace/web-api-fixture",
+      "work_dir": "<test-home>/workspace/web-api-fixture"
+    }
+  }
+}

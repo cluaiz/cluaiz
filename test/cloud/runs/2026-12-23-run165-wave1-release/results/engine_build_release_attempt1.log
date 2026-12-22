@@ -1,0 +1,797 @@
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+   Compiling cfg-if v1.0.5
+   Compiling serde_core v1.0.229
+   Compiling libc v0.2.191
+   Compiling serde v1.0.229
+   Compiling log v0.4.35
+   Compiling find-msvc-tools v0.1.17
+   Compiling shlex v2.0.1
+   Compiling bitflags v2.13.2
+   Compiling memchr v2.8.4
+   Compiling portable-atomic v1.15.0
+   Compiling pin-project-lite v0.2.19
+   Compiling allocator-api2 v0.2.22
+   Compiling scopeguard v1.2.0
+   Compiling equivalent v1.0.3
+   Compiling critical-section v1.2.0
+   Compiling autocfg v1.5.1
+   Compiling foldhash v0.2.0
+   Compiling hashbrown v0.17.2
+   Compiling futures-core v0.3.34
+   Compiling syn v3.0.10
+   Compiling syn v2.0.119
+   Compiling jobserver v0.1.35
+   Compiling once_cell v1.21.4
+   Compiling pkg-config v0.3.34
+   Compiling cc v1.13.0
+   Compiling itoa v1.0.19
+   Compiling lock_api v0.4.14
+   Compiling crossbeam-utils v0.8.23
+   Compiling parking_lot_core v0.9.12
+   Compiling typenum v1.20.1
+   Compiling tracing-core v0.1.36
+   Compiling errno v0.3.15
+   Compiling signal-hook-registry v1.4.9
+   Compiling num-traits v0.2.19
+   Compiling futures-io v0.3.34
+   Compiling mio v1.2.5
+   Compiling indexmap v2.14.2
+   Compiling rustversion v1.0.23
+   Compiling stable_deref_trait v1.2.1
+   Compiling either v1.19.0
+   Compiling slab v0.4.12
+   Compiling version_check v0.9.5
+   Compiling rand_core v0.10.1
+   Compiling getrandom v0.4.3
+   Compiling bytes v1.12.2
+   Compiling thiserror v2.0.21
+   Compiling rustix v1.1.6
+   Compiling futures-sink v0.3.34
+   Compiling linux-raw-sys v0.12.1
+   Compiling socket2 v0.6.5
+   Compiling futures-channel v0.3.34
+   Compiling futures-task v0.3.34
+   Compiling percent-encoding v2.3.2
+   Compiling writeable v0.6.4
+   Compiling utf_types v1.0.0
+   Compiling litemap v0.8.3
+   Compiling icu_normalizer_data v2.4.0
+   Compiling utf8_iter v1.1.0
+   Compiling icu_properties_data v2.4.0
+   Compiling generic-array v0.14.7
+   Compiling strsim v0.11.1
+   Compiling ident_case v1.0.1
+   Compiling form_urlencoded v1.2.3
+   Compiling subtle v2.6.1
+   Compiling zmij v1.0.23
+   Compiling synstructure v0.14.0
+   Compiling zerocopy v0.8.66
+   Compiling ryu v1.0.23
+   Compiling lazy_static v1.5.1
+   Compiling serde_json v1.0.156
+   Compiling bitflags v1.3.2
+   Compiling simd-adler32 v0.3.10
+   Compiling crossbeam-epoch v0.9.21
+   Compiling crc32fast v1.5.6
+   Compiling getrandom v0.2.17
+   Compiling ring v0.17.14
+   Compiling bytemuck v1.25.2
+   Compiling parking v2.2.1
+   Compiling crypto-common v0.1.7
+   Compiling adler2 v2.0.1
+   Compiling atomic-waker v1.1.2
+   Compiling fastrand v2.5.0
+   Compiling cpufeatures v0.3.1
+   Compiling crossbeam-deque v0.8.8
+   Compiling untrusted v0.9.0
+   Compiling vcpkg v0.2.15
+   Compiling heck v0.5.0
+   Compiling uuid v1.29.3
+   Compiling encoding_rs v0.8.44
+   Compiling tracing-attributes v0.1.31
+   Compiling zeroize_derive v1.5.0
+   Compiling zerocopy-derive v0.8.66
+   Compiling rayon-core v1.13.0
+   Compiling rustls v0.23.48
+   Compiling serde_derive v1.0.229
+   Compiling zerofrom-derive v0.1.8
+   Compiling yoke-derive v0.8.4
+   Compiling tracing v0.1.44
+   Compiling zerovec-derive v0.11.7
+   Compiling displaydoc v0.2.7
+   Compiling zerofrom v0.1.8
+   Compiling yoke v0.8.4
+   Compiling thiserror-impl v2.0.21
+   Compiling tokio-macros v2.7.2
+   Compiling futures-macro v0.3.34
+   Compiling zerotrie v0.2.5
+   Compiling zerovec v0.11.9
+   Compiling zeroize v1.9.2
+   Compiling rustls-pki-types v1.16.0
+   Compiling futures-util v0.3.34
+   Compiling tinystr v0.8.5
+   Compiling icu_locale_core v2.4.0
+   Compiling potential_utf v0.1.6
+   Compiling icu_collections v2.4.0
+   Compiling anyhow v1.0.105
+   Compiling smallvec v1.16.6
+   Compiling miniz_oxide v0.9.1
+   Compiling http v1.6.0
+   Compiling parking_lot v0.12.5
+   Compiling tokio v1.54.1
+   Compiling icu_provider v2.4.0
+   Compiling itertools v0.14.0
+   Compiling icu_properties v2.4.0
+   Compiling icu_normalizer v2.4.0
+   Compiling multiversion_no_op v1.0.0
+   Compiling core_detect v1.0.0
+   Compiling arrayvec v0.7.9
+   Compiling simdutf8 v0.1.5
+   Compiling symphonia-core v0.5.5
+   Compiling idna_adapter v1.2.2
+   Compiling idna v1.1.0
+   Compiling url v2.5.9
+   Compiling ipnet v2.12.3
+   Compiling event-listener v5.4.2
+   Compiling block-buffer v0.10.4
+   Compiling libloading v0.8.9
+   Compiling base64 v0.22.1
+   Compiling unicode-segmentation v1.13.3
+   Compiling getrandom v0.3.4
+   Compiling digest v0.10.7
+   Compiling ppv-lite86 v0.2.21
+   Compiling http-body v1.1.0
+   Compiling webpki-roots v1.0.12
+   Compiling hybrid-array v0.4.15
+   Compiling fnv v1.0.7
+   Compiling iana-time-zone v0.1.65
+   Compiling glob v0.3.4
+   Compiling zlib-rs v0.6.9
+   Compiling static_assertions v1.1.0
+   Compiling clang-sys v1.9.1
+   Compiling chrono v0.4.34
+   Compiling darling_core v0.20.11
+   Compiling rayon v1.12.0
+   Compiling bumpalo v3.20.4
+   Compiling thiserror v1.0.69
+   Compiling cmov v0.5.4
+   Compiling tokio-util v0.7.20
+   Compiling tinyvec v1.13.3
+   Compiling rustls-webpki v0.103.17
+   Compiling flate2 v1.1.11
+   Compiling tower-service v0.3.3
+   Compiling httparse v1.10.1
+   Compiling unicode-width v0.2.3
+   Compiling darling_macro v0.20.11
+   Compiling ctutils v0.4.9
+   Compiling rand_core v0.9.5
+   Compiling crypto-common v0.2.2
+   Compiling block-buffer v0.12.1
+   Compiling thiserror-impl v1.0.69
+   Compiling chacha20 v0.10.2
+   Compiling castaway v0.2.4
+   Compiling cpufeatures v0.2.17
+   Compiling try-lock v0.2.5
+   Compiling cranelift-srcgen v0.123.24
+   Compiling const-oid v0.10.3
+   Compiling digest v0.11.3
+   Compiling cranelift-assembler-x64-meta v0.123.24
+   Compiling want v0.3.2
+   Compiling compact_str v0.9.1
+   Compiling rand v0.10.4
+   Compiling rand_chacha v0.9.0
+   Compiling darling v0.20.11
+   Compiling h2 v0.4.21
+   Compiling symphonia-metadata v0.5.5
+   Compiling openssl-sys v0.9.118
+   Compiling sync_wrapper v1.0.3
+   Compiling tower-layer v0.3.3
+   Compiling minimal-lexical v0.2.1
+   Compiling winnow v1.0.5
+   Compiling httpdate v1.0.3
+   Compiling regex-syntax v0.8.12
+   Compiling nom v7.1.3
+   Compiling rand v0.9.5
+   Compiling sha2 v0.10.9
+   Compiling pulley-macros v36.0.24
+   Compiling darling_core v0.24.1
+   Compiling hashbrown v0.16.1
+   Compiling option-ext v0.2.0
+   Compiling target-features v0.1.6
+   Compiling unsafe-libyaml v0.2.11
+   Compiling regex-automata v0.4.19
+   Compiling base64 v0.23.1
+   Compiling crunchy v0.2.4
+   Compiling serde_yaml v0.9.34+deprecated
+   Compiling tokio-rustls v0.26.6
+   Compiling cexpr v0.6.0
+   Compiling dirs-sys v0.4.1
+   Compiling regex v1.13.2
+   Compiling toml_parser v1.1.7+spec-1.1.0
+   Compiling tower v0.5.3
+   Compiling hyper v1.13.0
+   Compiling unicode-normalization v0.1.26
+   Compiling darling_macro v0.24.1
+   Compiling http-body-util v0.1.5
+   Compiling cranelift-bitset v0.123.24
+   Compiling block-padding v0.3.3
+   Compiling ahash v0.8.16
+   Compiling concurrent-queue v2.5.0
+   Compiling rustc-hash v1.1.0
+   Compiling unicode-bidi v0.3.18
+   Compiling tiny-keccak v2.0.2
+   Compiling cranelift-isle v0.123.24
+   Compiling foldhash v0.1.5
+   Compiling toml_datetime v1.1.3+spec-1.1.0
+   Compiling lazycell v1.3.0
+   Compiling cluaiz-core v0.3.0 (/home/<user>/r165/engine/engine/core)
+   Compiling libm v0.2.16
+   Compiling openssl-probe v0.2.2
+   Compiling unicode-properties v0.1.5
+   Compiling shlex v1.3.0
+   Compiling byteorder v1.5.1
+   Compiling stringprep v0.1.5
+   Compiling rustls-native-certs v0.8.5
+   Compiling toml_edit v0.25.21+spec-1.1.0
+   Compiling hyper-util v0.1.21
+   Compiling hashbrown v0.15.5
+   Compiling pulley-interpreter v36.0.24
+   Compiling inout v0.1.4
+   Compiling darling v0.24.1
+   Compiling dirs v5.0.1
+   Compiling symphonia-utils-xiph v0.5.5
+   Compiling cluaiz-context v0.3.0 (/home/<user>/r165/engine/context)
+   Compiling event-listener-strategy v0.5.4
+   Compiling serde_urlencoded v0.7.1
+   Compiling enumflags2_derive v0.7.12
+   Compiling futures-lite v2.7.0
+   Compiling miniz_oxide v0.8.9
+   Compiling onig_sys v69.9.3
+   Compiling aho-corasick v1.1.5
+   Compiling foreign-types-shared v0.1.1
+   Compiling cranelift-codegen-shared v0.123.24
+   Compiling openssl v0.10.82
+   Compiling target-lexicon v0.13.6
+   Compiling cranelift-codegen-meta v0.123.24
+   Compiling foreign-types v0.3.2
+   Compiling hyper-rustls v0.27.10
+   Compiling cipher v0.4.4
+   Compiling proc-macro-crate v3.5.0
+   Compiling cranelift-entity v0.123.24
+   Compiling tower-http v0.6.11
+   Compiling cranelift-assembler-x64 v0.123.24
+   Compiling zvariant_utils v4.2.0
+   Compiling derive_builder_core v0.20.2
+   Compiling async-trait v0.1.92
+   Compiling openssl-macros v0.1.1
+   Compiling fdeflate v0.3.7
+   Compiling constant_time_eq v0.6.2
+   Compiling mio v0.8.11
+   Compiling paste v1.0.15
+   Compiling semver v1.0.28
+   Compiling native-tls v0.2.18
+   Compiling esaxx-rs v0.1.10
+   Compiling signal-hook v0.3.18
+   Compiling time-core v0.1.9
+   Compiling base64ct v1.8.3
+   Compiling weezl v0.1.12
+   Compiling num-conv v0.2.2
+   Compiling bindgen v0.59.2
+   Compiling time-macros v0.2.32
+   Compiling pem-rfc7468 v1.0.0
+   Compiling derive_builder_macro v0.20.2
+   Compiling zvariant_derive v5.15.1
+   Compiling reqwest v0.12.28
+   Compiling cranelift-codegen v0.123.24
+   Compiling wasmtime-internal-math v36.0.24
+   Compiling const-random-macro v0.1.18
+   Compiling wrapcenum-derive v0.4.1
+   Compiling md-5 v0.10.6
+   Compiling nvml-wrapper-sys v0.9.1
+   Compiling half v2.7.1
+   Compiling tempfile v3.27.0
+   Compiling monostate-impl v0.1.18
+   Compiling gimli v0.32.3
+   Compiling num-integer v0.1.47
+   Compiling async-io v2.6.0
+   Compiling macro_rules_attribute-proc_macro v0.2.3
+   Compiling arbitrary v1.5.0
+   Compiling rustc-hash v2.1.4
+   Compiling peeking_take_while v0.1.2
+   Compiling hex v0.4.3
+   Compiling deranged v0.5.9
+   Compiling async-task v4.8.0
+   Compiling prettyplease v0.2.37
+   Compiling num_threads v0.1.8
+   Compiling base64 v0.13.1
+   Compiling powerfmt v0.2.1
+   Compiling filetime v0.2.30
+   Compiling pastey v0.2.3
+   Compiling rustix v0.38.44
+   Compiling spm_precompiled v0.1.4
+   Compiling time v0.3.55
+   Compiling macro_rules_attribute v0.2.3
+   Compiling cranelift-control v0.123.24
+   Compiling regalloc2 v0.12.2
+   Compiling ureq-proto v0.7.2
+   Compiling nvml-wrapper v0.12.1
+   Compiling onig v6.5.3
+   Compiling monostate v0.1.18
+   Compiling webpki-root-certs v1.0.12
+   Compiling const-random v0.1.20
+   Compiling multiversion-macros v0.8.1
+   Compiling derive_builder v0.20.2
+   Compiling der v0.8.3
+   Compiling cranelift-bforest v0.123.24
+   Compiling async-channel v2.5.0
+   Compiling sha2 v0.11.3
+   Compiling sysinfo v0.30.13
+   Compiling rayon-cond v0.4.0
+   Compiling zopfli v0.8.4
+   Compiling unicode-normalization-alignments v0.1.12
+   Compiling polling v3.12.0
+   Compiling dary_heap v0.3.9
+   Compiling macro_magic_core_macros v0.5.1
+   Compiling derive-syn-parse v0.2.0
+   Compiling audiopus_sys v0.1.8
+   Compiling wayland-sys v0.31.11
+   Compiling matrixmultiply v0.3.11
+   Compiling raw-cpuid v11.6.0
+   Compiling mime v0.3.18
+   Compiling wasmparser v0.236.1
+   Compiling unicase v2.10.0
+   Compiling crc-catalog v2.5.0
+   Compiling pom v1.1.0
+   Compiling object v0.37.3
+   Compiling typed-path v0.13.0
+   Compiling downcast-rs v1.2.1
+   Compiling unicode_categories v0.1.1
+   Compiling utf8-zero v0.8.1
+   Compiling linux-raw-sys v0.4.15
+   Compiling tokenizers v0.22.2
+   Compiling ureq v3.6.0
+   Compiling mime_guess v2.0.5
+   Compiling crc v3.4.0
+   Compiling zip v9.9.0
+   Compiling cluaiz-hw v0.3.0 (/home/<user>/r165/engine/engine/hardware)
+   Compiling macro_magic_core v0.5.1
+   Compiling signal-hook-mio v0.2.5
+   Compiling sonic-rs-sys v0.1.9
+   Compiling multiversion v0.8.1
+   Compiling ecb v0.1.2
+   Compiling cbc v0.1.2
+   Compiling aes v0.8.4
+   Compiling enumflags2 v0.7.12
+   Compiling hashlink v0.11.1
+   Compiling console v0.16.7
+   Compiling jpeg-decoder v0.3.2
+   Compiling tokio-stream v0.1.19
+   Compiling zcheapstr v1.4.0
+   Compiling dlib v0.5.3
+   Compiling futures-executor v0.3.34
+   Compiling futures-intrusive v0.5.0
+   Compiling piper v0.2.5
+   Compiling zune-inflate v0.2.54
+   Compiling wayland-backend v0.3.17
+   Compiling zstd-sys v2.2.0+zstd.1.6.0
+   Compiling num-complex v0.4.6
+   Compiling crossbeam-queue v0.3.14
+   Compiling nom v8.0.0
+   Compiling rawpointer v0.2.1
+   Compiling debug_unsafe v0.1.4
+   Compiling array-const-fn-init v0.1.1
+   Compiling color_quant v1.1.0
+   Compiling lzma-rust2 v0.15.8
+   Compiling unit-prefix v0.5.2
+   Compiling web-time v1.1.0
+   Compiling bindgen v0.69.5
+   Compiling bit_field v0.10.4
+   Compiling home v0.5.12
+   Compiling ref-cast v1.0.27
+   Compiling ttf-parser v0.25.1
+   Compiling hmac-sha256 v1.1.15
+   Compiling radium v0.7.0
+   Compiling rangemap v1.9.0
+   Compiling endi v1.1.1
+   Compiling extended v0.1.0
+   Compiling wasm-encoder v0.236.1
+   Compiling lebe v0.5.3
+   Compiling exr v1.74.3
+   Compiling symphonia-format-riff v0.5.5
+   Compiling lopdf v0.42.0
+   Compiling zvariant v5.15.1
+   Compiling ort-sys v2.0.0-rc.15
+   Compiling rustc_version v0.4.1
+   Compiling which v4.4.2
+   Compiling indicatif v0.18.6
+   Compiling cfb v0.14.0
+   Compiling gif v0.13.3
+   Compiling convert_case v0.10.0
+   Compiling prefix-trie v0.10.2
+   Compiling atoi_simd v0.18.1
+   Compiling sqlx-core v0.9.1
+   Compiling blocking v1.7.0
+   Compiling tiff v0.9.1
+   Compiling macro_magic_macros v0.5.1
+   Compiling itertools v0.12.1
+   Compiling type1-encoding-parser v0.1.1
+   Compiling adobe-cmap-parser v0.4.1
+   Compiling safetensors v0.8.0
+   Compiling png v0.17.16
+   Compiling async-lock v3.5.0
+   Compiling symphonia-format-mkv v0.5.5
+   Compiling symphonia-codec-vorbis v0.5.5
+   Compiling symphonia-format-isomp4 v0.5.5
+   Compiling symphonia-format-ogg v0.5.5
+   Compiling symphonia-bundle-flac v0.5.5
+   Compiling symphonia-bundle-mp3 v0.5.5
+   Compiling hmac v0.13.0
+   Compiling symphonia-codec-aac v0.5.5
+   Compiling symphonia-codec-adpcm v0.5.5
+   Compiling symphonia-codec-pcm v0.5.5
+   Compiling xattr v1.7.0
+   Compiling quick-xml v0.42.0
+   Compiling quick-xml v0.41.0
+   Compiling cobs v0.3.0
+   Compiling ref-cast-impl v1.0.27
+   Compiling libsqlite3-sys v0.40.0
+   Compiling wasmtime-internal-versioned-export-macros v36.0.24
+   Compiling strum_macros v0.28.0
+   Compiling qoi v0.4.1
+   Compiling serde_derive_internals v0.30.0
+   Compiling euclid v0.20.14
+   Compiling crossbeam-channel v0.5.17
+   Compiling memmap2 v0.9.12
+   Compiling dyn-clone v1.0.20
+   Compiling tap v1.0.1
+   Compiling data-encoding v2.11.1
+   Compiling leb128fmt v0.1.0
+   Compiling wayland-client v0.31.15
+   Compiling cfg_aliases v0.1.1
+   Compiling postscript v0.14.1
+   Compiling termcolor v1.4.1
+   Compiling cff-parser v0.2.0
+   Compiling scoped-tls v1.0.1
+   Compiling fast-float2 v0.2.4
+   Compiling office_oxide v0.1.15
+   Compiling pdf-extract v0.12.1
+   Compiling wasmprinter v0.236.1
+   Compiling strum v0.28.0
+   Compiling hickory-proto v0.26.4
+   Compiling nix v0.28.0
+   Compiling wyz v0.5.1
+   Compiling cluaiz-models v0.3.0 (/home/<user>/r165/engine/engine/models)
+   Compiling schemars_derive v1.2.3
+   Compiling wayland-scanner v0.31.11
+   Compiling image v0.24.9
+   Compiling postcard v1.2.0
+   Compiling tar v0.4.46
+   Compiling symphonia v0.5.5
+   Compiling infer v0.22.0
+   Compiling derive_more-impl v2.1.1
+   Compiling zbus_names v4.3.5
+   Compiling audiopus v0.2.0
+   Compiling rustc_version_runtime v0.3.0
+   Compiling async-signal v0.2.15
+   Compiling sha1 v0.11.0
+   Compiling md-5 v0.11.0
+   Compiling unicode-truncate v2.0.1
+   Compiling kasuari v0.4.13
+   Compiling rand_core v0.6.4
+   Compiling atoi v2.0.0
+   Compiling serde_path_to_error v0.1.20
+   Compiling cmake v0.1.58
+   Compiling spin v0.9.9
+   Compiling lru v0.18.5
+   Compiling thread_local v1.1.10
+   Compiling zstd-safe v8.4.0
+   Compiling wasmtime-internal-unwinder v36.0.24
+   Compiling tagptr v0.2.0
+   Compiling hound v3.5.1
+   Compiling same-file v1.0.6
+   Compiling strength_reduce v0.2.4
+   Compiling dotenvy v0.15.7
+   Compiling litrs v1.1.0
+   Compiling funty v2.0.0
+   Compiling indoc v2.0.8
+   Compiling instability v0.3.14
+   Compiling bitvec v1.1.1
+   Compiling document-features v0.2.12
+   Compiling transpose v0.2.3
+   Compiling walkdir v2.5.1
+   Compiling moka v0.12.16
+   Compiling ratatui-core v0.1.2
+   Compiling flume v0.12.0
+   Compiling llama-engine v0.3.0 (/home/<user>/r165/engine/engine/llama)
+warning: use of deprecated method `cc::Tool::env`: use `get_envs` instead
+   --> engine/llama/build.rs:398:26
+    |
+398 |     let inherited = msvc.env().iter().find(|(k, _)| k.eq_ignore_ascii_case("PATH")).map(|(_, v)| v.clone());
+    |                          ^^^
+    |
+    = note: `#[warn(deprecated)]` on by default
+
+   Compiling rand_chacha v0.3.1
+warning: `llama-engine` (build script) generated 1 warning
+   Compiling async-process v2.6.0
+   Compiling zbus_macros v5.19.0
+   Compiling derive_more v2.1.1
+   Compiling wasmtime-environ v36.0.24
+   Compiling schemars v1.2.3
+   Compiling hickory-net v0.26.4
+   Compiling wasmtime v36.0.24
+   Compiling hkdf v0.13.0
+   Compiling cranelift-native v0.123.24
+   Compiling cranelift-frontend v0.123.24
+   Compiling macro_magic v0.5.1
+   Compiling ndarray v0.17.2
+   Compiling futures v0.3.34
+   Compiling async-executor v1.14.1
+   Compiling primal-check v0.3.4
+   Compiling async-broadcast v0.7.2
+   Compiling serde_with_macros v3.25.0
+   Compiling serde_repr v0.1.21
+   Compiling async-recursion v1.2.0
+   Compiling typed-builder-macro v0.22.0
+   Compiling serde_bytes v0.11.19
+   Compiling whoami v2.1.3
+   Compiling ordered-stream v0.2.0
+   Compiling onnx-engine v0.3.0 (/home/<user>/r165/engine/engine/onnx)
+   Compiling siphasher v1.0.4
+   Compiling resolv-conf v0.7.6
+   Compiling inotify-sys v0.1.8
+   Compiling phf_shared v0.12.1
+   Compiling hickory-resolver v0.26.4
+   Compiling zbus v5.19.0
+   Compiling typed-builder v0.22.0
+   Compiling sqlx-postgres v0.9.1
+   Compiling ort v2.0.0-rc.15
+   Compiling bson v2.15.0
+   Compiling serde_with v3.25.0
+   Compiling rustfft v6.4.1
+   Compiling wasmtime-internal-cranelift v36.0.24
+   Compiling mongodb-internal-macros v3.10.2
+   Compiling wayland-protocols v0.32.13
+   Compiling cluaiz-cep v0.3.0 (/home/<user>/r165/engine/cep)
+   Compiling crossterm v0.29.0
+   Compiling rand v0.8.8
+   Compiling sqlx-mysql v0.9.1
+   Compiling cluaiz-plan v0.3.0 (/home/<user>/r165/engine/engine/plan)
+   Compiling async-fs v2.3.0
+   Compiling async-net v2.0.0
+warning: llama-engine@0.3.0: 🔩 Found local cached llama.cpp at "/home/<user>/r165/engine/engine/llama/llama.cpp"
+error: failed to run custom build command for `llama-engine v0.3.0 (/home/<user>/r165/engine/engine/llama)`
+
+Caused by:
+  process didn't exit successfully: `/dev/shm/r165/target/release/build/llama-engine/88a7f007e829d377/out/build_script_build` (exit status: 101)
+  --- stdout
+  cargo:rerun-if-changed=build.rs
+  cargo:rerun-if-changed=llama-revision.txt
+  cargo:warning=🔩 Found local cached llama.cpp at "/home/<user>/r165/engine/engine/llama/llama.cpp"
+  cargo:rerun-if-changed=/home/<user>/r165/engine/engine/llama/llama.cpp/include
+  cargo:rerun-if-changed=/home/<user>/r165/engine/engine/llama/llama.cpp/src
+  cargo:rerun-if-changed=/home/<user>/r165/engine/engine/llama/llama.cpp/common
+  cargo:rerun-if-changed=/home/<user>/r165/engine/engine/llama/llama.cpp/ggml/include
+  cargo:rerun-if-changed=/home/<user>/r165/engine/engine/llama/llama.cpp/ggml/src
+  cargo:rerun-if-changed=/home/<user>/r165/engine/engine/llama/llama.cpp/tools/mtmd
+  cargo:rerun-if-changed=/home/<user>/r165/engine/engine/llama/llama.cpp/vendor
+  cargo:rerun-if-changed=/home/<user>/r165/engine/engine/llama/llama.cpp/CMakeLists.txt
+  cargo:rerun-if-env-changed=TARGET
+  cargo:rerun-if-env-changed=BINDGEN_EXTRA_CLANG_ARGS_x86_64-unknown-linux-gnu
+  cargo:rerun-if-env-changed=BINDGEN_EXTRA_CLANG_ARGS_x86_64_unknown_linux_gnu
+  cargo:rerun-if-env-changed=BINDGEN_EXTRA_CLANG_ARGS
+  cargo:rerun-if-changed=/home/<user>/r165/engine/engine/llama/llama.cpp/tools/mtmd/mtmd-helper.h
+  cargo:rerun-if-changed=/home/<user>/r165/engine/engine/llama/llama.cpp/ggml/include/ggml.h
+  cargo:rerun-if-changed=/usr/lib/llvm-19/lib/clang/19/include/stdbool.h
+  cargo:rerun-if-changed=/usr/lib/llvm-19/lib/clang/19/include/stddef.h
+  cargo:rerun-if-changed=/usr/lib/llvm-19/lib/clang/19/include/__stddef_header_macro.h
+  cargo:rerun-if-changed=/usr/lib/llvm-19/lib/clang/19/include/__stddef_ptrdiff_t.h
+  cargo:rerun-if-changed=/usr/lib/llvm-19/lib/clang/19/include/__stddef_size_t.h
+  cargo:rerun-if-changed=/usr/lib/llvm-19/lib/clang/19/include/__stddef_wchar_t.h
+  cargo:rerun-if-changed=/usr/lib/llvm-19/lib/clang/19/include/__stddef_null.h
+  cargo:rerun-if-changed=/usr/lib/llvm-19/lib/clang/19/include/__stddef_max_align_t.h
+  cargo:rerun-if-changed=/usr/lib/llvm-19/lib/clang/19/include/__stddef_offsetof.h
+  cargo:rerun-if-changed=/usr/lib/llvm-19/lib/clang/19/include/stdint.h
+  cargo:rerun-if-changed=/usr/include/stdint.h
+  cargo:rerun-if-changed=/usr/include/x86_64-linux-gnu/bits/libc-header-start.h
+  cargo:rerun-if-changed=/usr/include/features.h
+  cargo:rerun-if-changed=/usr/include/features-time64.h
+  cargo:rerun-if-changed=/usr/include/x86_64-linux-gnu/bits/wordsize.h
+  cargo:rerun-if-changed=/usr/include/x86_64-linux-gnu/bits/timesize.h
+  cargo:rerun-if-changed=/usr/include/x86_64-linux-gnu/bits/wordsize.h
+  cargo:rerun-if-changed=/usr/include/stdc-predef.h
+  cargo:rerun-if-changed=/usr/include/x86_64-linux-gnu/sys/cdefs.h
+  cargo:rerun-if-changed=/usr/include/x86_64-linux-gnu/bits/wordsize.h
+  cargo:rerun-if-changed=/usr/include/x86_64-linux-gnu/bits/long-double.h
+  cargo:rerun-if-changed=/usr/include/x86_64-linux-gnu/gnu/stubs.h
+  cargo:rerun-if-changed=/usr/include/x86_64-linux-gnu/gnu/stubs-64.h
+  cargo:rerun-if-changed=/usr/include/x86_64-linux-gnu/bits/types.h
+  cargo:rerun-if-changed=/usr/include/features.h
+  cargo:rerun-if-changed=/usr/include/x86_64-linux-gnu/bits/wordsize.h
+  cargo:rerun-if-changed=/usr/include/x86_64-linux-gnu/bits/timesize.h
+  cargo:rerun-if-changed=/usr/include/x86_64-linux-gnu/bits/wordsize.h
+  cargo:rerun-if-changed=/usr/include/x86_64-linux-gnu/bits/typesizes.h
+  cargo:rerun-if-changed=/usr/include/x86_64-linux-gnu/bits/time64.h
+  cargo:rerun-if-changed=/usr/include/x86_64-linux-gnu/bits/wchar.h
+  cargo:rerun-if-changed=/usr/include/x86_64-linux-gnu/bits/wordsize.h
+  cargo:rerun-if-changed=/usr/include/x86_64-linux-gnu/bits/stdint-intn.h
+  cargo:rerun-if-changed=/usr/include/x86_64-linux-gnu/bits/types.h
+  cargo:rerun-if-changed=/usr/include/x86_64-linux-gnu/bits/stdint-uintn.h
+  cargo:rerun-if-changed=/usr/include/x86_64-linux-gnu/bits/types.h
+  cargo:rerun-if-changed=/usr/include/x86_64-linux-gnu/bits/stdint-least.h
+  cargo:rerun-if-changed=/usr/include/x86_64-linux-gnu/bits/types.h
+  cargo:rerun-if-changed=/usr/include/stdio.h
+  cargo:rerun-if-changed=/usr/include/x86_64-linux-gnu/bits/libc-header-start.h
+  cargo:rerun-if-changed=/usr/include/features.h
+  cargo:rerun-if-changed=/usr/lib/llvm-19/lib/clang/19/include/stddef.h
+  cargo:rerun-if-changed=/usr/lib/llvm-19/lib/clang/19/include/__stddef_size_t.h
+  cargo:rerun-if-changed=/usr/lib/llvm-19/lib/clang/19/include/__stddef_null.h
+  cargo:rerun-if-changed=/usr/lib/llvm-19/lib/clang/19/include/stdarg.h
+  cargo:rerun-if-changed=/usr/lib/llvm-19/lib/clang/19/include/__stdarg___gnuc_va_list.h
+  cargo:rerun-if-changed=/usr/include/x86_64-linux-gnu/bits/types.h
+  cargo:rerun-if-changed=/usr/include/x86_64-linux-gnu/bits/types/__fpos_t.h
+  cargo:rerun-if-changed=/usr/include/x86_64-linux-gnu/bits/types.h
+  cargo:rerun-if-changed=/usr/include/x86_64-linux-gnu/bits/types/__mbstate_t.h
+  cargo:rerun-if-changed=/usr/include/x86_64-linux-gnu/bits/types/__fpos64_t.h
+  cargo:rerun-if-changed=/usr/include/x86_64-linux-gnu/bits/types.h
+  cargo:rerun-if-changed=/usr/include/x86_64-linux-gnu/bits/types/__mbstate_t.h
+  cargo:rerun-if-changed=/usr/include/x86_64-linux-gnu/bits/types/__FILE.h
+  cargo:rerun-if-changed=/usr/include/x86_64-linux-gnu/bits/types/FILE.h
+  cargo:rerun-if-changed=/usr/include/x86_64-linux-gnu/bits/types/struct_FILE.h
+  cargo:rerun-if-changed=/usr/include/x86_64-linux-gnu/bits/types.h
+  cargo:rerun-if-changed=/usr/include/x86_64-linux-gnu/bits/types/cookie_io_functions_t.h
+  cargo:rerun-if-changed=/usr/include/x86_64-linux-gnu/bits/types.h
+  cargo:rerun-if-changed=/usr/include/x86_64-linux-gnu/bits/stdio_lim.h
+  cargo:rerun-if-changed=/usr/include/x86_64-linux-gnu/bits/floatn.h
+  cargo:rerun-if-changed=/usr/include/features.h
+  cargo:rerun-if-changed=/usr/include/x86_64-linux-gnu/bits/floatn-common.h
+  cargo:rerun-if-changed=/usr/include/features.h
+  cargo:rerun-if-changed=/usr/include/x86_64-linux-gnu/bits/long-double.h
+  cargo:rerun-if-changed=/home/<user>/r165/engine/engine/llama/llama.cpp/include/llama.h
+  cargo:rerun-if-changed=/home/<user>/r165/engine/engine/llama/llama.cpp/ggml/include/ggml.h
+  cargo:rerun-if-changed=/home/<user>/r165/engine/engine/llama/llama.cpp/ggml/include/ggml-cpu.h
+  cargo:rerun-if-changed=/home/<user>/r165/engine/engine/llama/llama.cpp/ggml/include/ggml.h
+  cargo:rerun-if-changed=/home/<user>/r165/engine/engine/llama/llama.cpp/ggml/include/ggml-backend.h
+  cargo:rerun-if-changed=/home/<user>/r165/engine/engine/llama/llama.cpp/ggml/include/ggml.h
+  cargo:rerun-if-changed=/home/<user>/r165/engine/engine/llama/llama.cpp/ggml/include/ggml-alloc.h
+  cargo:rerun-if-changed=/home/<user>/r165/engine/engine/llama/llama.cpp/ggml/include/ggml.h
+  cargo:rerun-if-changed=/home/<user>/r165/engine/engine/llama/llama.cpp/ggml/include/ggml-backend.h
+  cargo:rerun-if-changed=/home/<user>/r165/engine/engine/llama/llama.cpp/ggml/include/ggml-opt.h
+  cargo:rerun-if-changed=/home/<user>/r165/engine/engine/llama/llama.cpp/ggml/include/ggml.h
+  cargo:rerun-if-changed=/home/<user>/r165/engine/engine/llama/llama.cpp/ggml/include/ggml-backend.h
+  cargo:rerun-if-changed=/usr/lib/llvm-19/lib/clang/19/include/stdint.h
+  cargo:rerun-if-changed=/home/<user>/r165/engine/engine/llama/llama.cpp/ggml/include/gguf.h
+  cargo:rerun-if-changed=/home/<user>/r165/engine/engine/llama/llama.cpp/ggml/include/ggml.h
+  cargo:rerun-if-changed=/usr/lib/llvm-19/lib/clang/19/include/stdbool.h
+  cargo:rerun-if-changed=/usr/lib/llvm-19/lib/clang/19/include/stdint.h
+  cargo:rerun-if-changed=/usr/lib/llvm-19/lib/clang/19/include/stddef.h
+  cargo:rerun-if-changed=/usr/lib/llvm-19/lib/clang/19/include/__stddef_header_macro.h
+  cargo:rerun-if-changed=/usr/lib/llvm-19/lib/clang/19/include/__stddef_ptrdiff_t.h
+  cargo:rerun-if-changed=/usr/lib/llvm-19/lib/clang/19/include/__stddef_size_t.h
+  cargo:rerun-if-changed=/usr/lib/llvm-19/lib/clang/19/include/__stddef_wchar_t.h
+  cargo:rerun-if-changed=/usr/lib/llvm-19/lib/clang/19/include/__stddef_max_align_t.h
+  cargo:rerun-if-changed=/usr/lib/llvm-19/lib/clang/19/include/__stddef_offsetof.h
+  cargo:rerun-if-changed=/usr/lib/llvm-19/lib/clang/19/include/stdint.h
+  cargo:rerun-if-changed=/usr/include/stdio.h
+  cargo:rerun-if-changed=/usr/lib/llvm-19/lib/clang/19/include/stdbool.h
+  cargo:rerun-if-changed=/home/<user>/r165/engine/engine/llama/llama.cpp/tools/mtmd/mtmd.h
+  cargo:rerun-if-changed=/home/<user>/r165/engine/engine/llama/llama.cpp/ggml/include/ggml.h
+  cargo:rerun-if-changed=/home/<user>/r165/engine/engine/llama/llama.cpp/include/llama.h
+  cargo:rerun-if-changed=/usr/lib/llvm-19/lib/clang/19/include/stddef.h
+  cargo:rerun-if-changed=/usr/lib/llvm-19/lib/clang/19/include/__stddef_header_macro.h
+  cargo:rerun-if-changed=/usr/lib/llvm-19/lib/clang/19/include/__stddef_ptrdiff_t.h
+  cargo:rerun-if-changed=/usr/lib/llvm-19/lib/clang/19/include/__stddef_size_t.h
+  cargo:rerun-if-changed=/usr/lib/llvm-19/lib/clang/19/include/__stddef_wchar_t.h
+  cargo:rerun-if-changed=/usr/lib/llvm-19/lib/clang/19/include/__stddef_max_align_t.h
+  cargo:rerun-if-changed=/usr/lib/llvm-19/lib/clang/19/include/__stddef_offsetof.h
+  cargo:rerun-if-changed=/usr/lib/llvm-19/lib/clang/19/include/stdint.h
+  cargo:rerun-if-changed=/usr/lib/llvm-19/lib/clang/19/include/stdbool.h
+  cargo:rerun-if-changed=/usr/lib/llvm-19/lib/clang/19/include/stddef.h
+  cargo:rerun-if-changed=/usr/lib/llvm-19/lib/clang/19/include/__stddef_header_macro.h
+  cargo:rerun-if-changed=/usr/lib/llvm-19/lib/clang/19/include/__stddef_ptrdiff_t.h
+  cargo:rerun-if-changed=/usr/lib/llvm-19/lib/clang/19/include/__stddef_size_t.h
+  cargo:rerun-if-changed=/usr/lib/llvm-19/lib/clang/19/include/__stddef_wchar_t.h
+  cargo:rerun-if-changed=/usr/lib/llvm-19/lib/clang/19/include/__stddef_max_align_t.h
+  cargo:rerun-if-changed=/usr/lib/llvm-19/lib/clang/19/include/__stddef_offsetof.h
+  cargo:rerun-if-changed=/usr/lib/llvm-19/lib/clang/19/include/stdint.h
+  cargo:rerun-if-changed=/usr/lib/llvm-19/lib/clang/19/include/stdbool.h
+  CMAKE_TOOLCHAIN_FILE_x86_64-unknown-linux-gnu = None
+  CMAKE_TOOLCHAIN_FILE_x86_64_unknown_linux_gnu = None
+  HOST_CMAKE_TOOLCHAIN_FILE = None
+  CMAKE_TOOLCHAIN_FILE = None
+  CMAKE_GENERATOR_x86_64-unknown-linux-gnu = None
+  CMAKE_GENERATOR_x86_64_unknown_linux_gnu = None
+  HOST_CMAKE_GENERATOR = None
+  CMAKE_GENERATOR = None
+  CMAKE_PREFIX_PATH_x86_64-unknown-linux-gnu = None
+  CMAKE_PREFIX_PATH_x86_64_unknown_linux_gnu = None
+  HOST_CMAKE_PREFIX_PATH = None
+  CMAKE_PREFIX_PATH = None
+  CMAKE_x86_64-unknown-linux-gnu = None
+  CMAKE_x86_64_unknown_linux_gnu = None
+  HOST_CMAKE = None
+  CMAKE = None
+  -- The C compiler identification is GNU 14.2.0
+  -- The CXX compiler identification is GNU 14.2.0
+  -- Detecting C compiler ABI info
+  -- Detecting C compiler ABI info - done
+  -- Check for working C compiler: /usr/bin/cc - skipped
+  -- Detecting C compile features
+  -- Detecting C compile features - done
+  -- Detecting CXX compiler ABI info
+  -- Detecting CXX compiler ABI info - done
+  -- Check for working CXX compiler: /usr/bin/c++ - skipped
+  -- Detecting CXX compile features
+  -- Detecting CXX compile features - done
+  -- llama.cpp version: 1.1.1-dev
+  -- Found Git: /usr/bin/git (found version "2.47.3")
+  -- The ASM compiler identification is GNU
+  -- Found assembler: /usr/bin/cc
+  -- Performing Test CMAKE_HAVE_LIBC_PTHREAD
+  -- Performing Test CMAKE_HAVE_LIBC_PTHREAD - Success
+  -- Found Threads: TRUE
+  -- Warning: ccache not found - consider installing it for faster compilation or disable this warning with GGML_CCACHE=OFF
+  -- CMAKE_SYSTEM_PROCESSOR: x86_64
+  -- GGML_SYSTEM_ARCH: x86
+  -- Found OpenMP_C: -fopenmp (found version "4.5")
+  -- Found OpenMP_CXX: -fopenmp (found version "4.5")
+  -- Found OpenMP: TRUE (found version "4.5")
+  -- Including CPU backend
+  -- x86 detected
+  -- Adding CPU backend variant ggml-cpu-x64:  
+  -- x86 detected
+  -- Adding CPU backend variant ggml-cpu-sse42: -msse4.2 GGML_SSE42
+  -- x86 detected
+  -- Adding CPU backend variant ggml-cpu-sandybridge: -msse4.2;-mavx GGML_SSE42;GGML_AVX
+  -- x86 detected
+  -- Adding CPU backend variant ggml-cpu-ivybridge: -msse4.2;-mf16c;-mavx GGML_SSE42;GGML_F16C;GGML_AVX
+  -- x86 detected
+  -- Adding CPU backend variant ggml-cpu-piledriver: -msse4.2;-mf16c;-mfma;-mavx GGML_SSE42;GGML_F16C;GGML_FMA;GGML_AVX
+  -- x86 detected
+  -- Adding CPU backend variant ggml-cpu-haswell: -msse4.2;-mf16c;-mfma;-mbmi2;-mavx;-mavx2 GGML_SSE42;GGML_F16C;GGML_FMA;GGML_BMI2;GGML_AVX;GGML_AVX2
+  -- x86 detected
+  -- Adding CPU backend variant ggml-cpu-skylakex: -msse4.2;-mf16c;-mfma;-mbmi2;-mavx;-mavx2;-mavx512f;-mavx512cd;-mavx512vl;-mavx512dq;-mavx512bw GGML_SSE42;GGML_F16C;GGML_FMA;GGML_BMI2;GGML_AVX;GGML_AVX2;GGML_AVX512
+  -- x86 detected
+  -- Adding CPU backend variant ggml-cpu-cannonlake: -msse4.2;-mf16c;-mfma;-mbmi2;-mavx;-mavx2;-mavx512f;-mavx512cd;-mavx512vl;-mavx512dq;-mavx512bw;-mavx512vbmi GGML_SSE42;GGML_F16C;GGML_FMA;GGML_BMI2;GGML_AVX;GGML_AVX2;GGML_AVX512;GGML_AVX512_VBMI
+  -- x86 detected
+  -- Adding CPU backend variant ggml-cpu-cascadelake: -msse4.2;-mf16c;-mfma;-mbmi2;-mavx;-mavx2;-mavx512f;-mavx512cd;-mavx512vl;-mavx512dq;-mavx512bw;-mavx512vnni GGML_SSE42;GGML_F16C;GGML_FMA;GGML_BMI2;GGML_AVX;GGML_AVX2;GGML_AVX512;GGML_AVX512_VNNI
+  -- x86 detected
+  -- Adding CPU backend variant ggml-cpu-icelake: -msse4.2;-mf16c;-mfma;-mbmi2;-mavx;-mavx2;-mavx512f;-mavx512cd;-mavx512vl;-mavx512dq;-mavx512bw;-mavx512vbmi;-mavx512vnni GGML_SSE42;GGML_F16C;GGML_FMA;GGML_BMI2;GGML_AVX;GGML_AVX2;GGML_AVX512;GGML_AVX512_VBMI;GGML_AVX512_VNNI
+  -- x86 detected
+  -- Adding CPU backend variant ggml-cpu-cooperlake: -msse4.2;-mf16c;-mfma;-mbmi2;-mavx;-mavx2;-mavx512f;-mavx512cd;-mavx512vl;-mavx512dq;-mavx512bw;-mavx512vnni;-mavx512bf16 GGML_SSE42;GGML_F16C;GGML_FMA;GGML_BMI2;GGML_AVX;GGML_AVX2;GGML_AVX512;GGML_AVX512_VNNI;GGML_AVX512_BF16
+  -- x86 detected
+  -- Adding CPU backend variant ggml-cpu-zen4: -msse4.2;-mf16c;-mfma;-mbmi2;-mavx;-mavx2;-mavx512f;-mavx512cd;-mavx512vl;-mavx512dq;-mavx512bw;-mavx512vbmi;-mavx512vnni;-mavx512bf16 GGML_SSE42;GGML_F16C;GGML_FMA;GGML_BMI2;GGML_AVX;GGML_AVX2;GGML_AVX512;GGML_AVX512_VBMI;GGML_AVX512_VNNI;GGML_AVX512_BF16
+  -- x86 detected
+  -- Adding CPU backend variant ggml-cpu-alderlake: -msse4.2;-mf16c;-mfma;-mbmi2;-mavx;-mavx2;-mavxvnni GGML_SSE42;GGML_F16C;GGML_FMA;GGML_BMI2;GGML_AVX;GGML_AVX2;GGML_AVX_VNNI
+  -- x86 detected
+  -- Adding CPU backend variant ggml-cpu-sapphirerapids: -msse4.2;-mf16c;-mfma;-mbmi2;-mavx;-mavx2;-mavx512f;-mavx512cd;-mavx512vl;-mavx512dq;-mavx512bw;-mavx512vbmi;-mavx512vnni;-mavx512bf16;-mamx-tile;-mamx-int8 GGML_SSE42;GGML_F16C;GGML_FMA;GGML_BMI2;GGML_AVX;GGML_AVX2;GGML_AVX512;GGML_AVX512_VBMI;GGML_AVX512_VNNI;GGML_AVX512_BF16;GGML_AMX_TILE;GGML_AMX_INT8
+  -- Found CUDAToolkit: /usr/local/cuda/targets/x86_64-linux/include (found version "13.2.86")
+  -- CUDA Toolkit found
+  -- The CUDA compiler identification is unknown
+  -- Configuring incomplete, errors occurred!
+
+  --- stderr
+  error: 'rustfmt' is not installed for the toolchain 'stable-x86_64-unknown-linux-gnu'.
+  help: run `rustup component add rustfmt` to install it
+  Failed to run rustfmt: Internal rustfmt error (non-fatal, continuing)
+  running: cd "/dev/shm/r165/target/release/build/llama-engine/551d721fab3b124d/out/build" && CMAKE_PREFIX_PATH="" LC_ALL="C" "cmake" "/home/<user>/r165/engine/engine/llama/llama.cpp" "-B" "/dev/shm/r165/target/release/build/llama-engine/551d721fab3b124d/out/build" "-DGGML_NATIVE=OFF" "-DGGML_CPU_ALL_VARIANTS=ON" "-DLLAMA_BUILD_EXAMPLES=OFF" "-DLLAMA_BUILD_TESTS=OFF" "-DLLAMA_BUILD_SERVER=OFF" "-DLLAMA_BUILD_TOOLS=OFF" "-DLLAMA_BUILD_MTMD=ON" "-DMTMD_VIDEO=OFF" "-DLLAMA_BUILD_APP=OFF" "-DLLAMA_BUILD_COMMON=ON" "-DLLAMA_OPENSSL=OFF" "-DLLAMA_STATIC=OFF" "-DBUILD_SHARED_LIBS=ON" "-DGGML_BACKEND_DL=ON" "-DCMAKE_POLICY_DEFAULT_CMP0091=NEW" "-DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreadedDLL" "-DGGML_CUDA=ON" "-DCMAKE_CUDA_ARCHITECTURES=86;89" "-DGGML_METAL=OFF" "-DGGML_VULKAN=OFF" "-DGGML_HIP=OFF" "-DGGML_OPENVINO=OFF" "-DGGML_SYCL=OFF" "-DGGML_QNN=OFF" "-DGGML_CANN=OFF" "-DCMAKE_INSTALL_RPATH=$ORIGIN" "-DCMAKE_INSTALL_PREFIX=/dev/shm/r165/target/release/build/llama-engine/551d721fab3b124d/out" "-DCMAKE_C_FLAGS= -ffunction-sections -fdata-sections -fPIC -m64 -march=x86-64 -w" "-DCMAKE_C_COMPILER=/usr/bin/cc" "-DCMAKE_CXX_FLAGS= -ffunction-sections -fdata-sections -fPIC -m64 -march=x86-64 -w" "-DCMAKE_CXX_COMPILER=/usr/bin/c++" "-DCMAKE_ASM_FLAGS= -ffunction-sections -fdata-sections -fPIC -m64 -march=x86-64 -w" "-DCMAKE_ASM_COMPILER=/usr/bin/cc" "-DCMAKE_BUILD_TYPE=Release"
+  CMAKE_BUILD_TYPE=Release
+  CMake Error at ggml/src/ggml-cuda/CMakeLists.txt:73 (enable_language):
+    No CMAKE_CUDA_COMPILER could be found.
+
+    Tell CMake where to find the compiler by setting either the environment
+    variable "CUDACXX" or the CMake cache entry CMAKE_CUDA_COMPILER to the full
+    path to the compiler, or to the compiler name if it is in the PATH.
+
+
+
+  thread 'main' (21391) panicked at /home/<user>/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/cmake-0.1.58/src/lib.rs:1132:5:
+
+  command did not execute successfully, got: exit status: 1
+
+  build script failed, must exit now
+  note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+warning: build failed, waiting for other jobs to finish...
+ENGINE_BUILD_EXIT=101 seconds=239

@@ -1,0 +1,164 @@
+{
+  "yaml": "automation: cluaiz.automation/1\nname: t2-sql-read\npermissions:\n  tools:\n    - mcp:sql-database/execute_sql\n  scopes:\n    - exec\nsteps:\n  - id: sql_query\n    tool: mcp:sql-database/execute_sql\n    with:\n      sql: SELECT id, label FROM fixture_items ORDER BY id\n  - return: \"${{ steps.sql_query.output }}\"\n",
+  "run": {
+    "run_id": "run_ed19f3b2ef8e",
+    "automation": "t2-sql-read",
+    "project": "/home/<user>/r165/homes/nodes/workspace/r165-proja",
+    "hash": "sha256:476dd8caa3e2d614cdfd1ab1f8a259f95d808f3fd1b3a44723ee41d733dcb87e",
+    "status": "succeeded",
+    "trigger": {
+      "id": null,
+      "kind": "manual",
+      "at": "2026-12-22T20:51:41.328Z"
+    },
+    "inputs": {},
+    "outputs": {
+      "success": true,
+      "data": {
+        "statements": [
+          {
+            "sql": "SELECT id, label FROM fixture_items ORDER BY id",
+            "rows": [
+              {
+                "id": 1,
+                "label": "fixture040-r164-5ea4210a"
+              }
+            ],
+            "count": 1
+          }
+        ],
+        "source_id": "database"
+      }
+    },
+    "error": null,
+    "waiting_for": null,
+    "created_at": "2026-12-22T20:51:41.328Z",
+    "started_at": "2026-12-22T20:51:41.331Z",
+    "finished_at": "2026-12-22T20:51:51.774Z",
+    "running_ms": 10443,
+    "steps_done": 2,
+    "task_id": "t_ade38bf1c9cc4260843ebe7b42a8ee5a",
+    "parent": null,
+    "rerun_of": null,
+    "dry_run": false,
+    "attempt": 0,
+    "folder": "/home/<user>/r165/homes/nodes/workspace/r165-proja/.agents/automations"
+  },
+  "got": {
+    "run": {
+      "run_id": "run_ed19f3b2ef8e",
+      "automation": "t2-sql-read",
+      "project": "/home/<user>/r165/homes/nodes/workspace/r165-proja",
+      "hash": "sha256:476dd8caa3e2d614cdfd1ab1f8a259f95d808f3fd1b3a44723ee41d733dcb87e",
+      "status": "succeeded",
+      "trigger": {
+        "id": null,
+        "kind": "manual",
+        "at": "2026-12-22T20:51:41.328Z"
+      },
+      "inputs": {},
+      "outputs": {
+        "success": true,
+        "data": {
+          "statements": [
+            {
+              "sql": "SELECT id, label FROM fixture_items ORDER BY id",
+              "rows": [
+                {
+                  "id": 1,
+                  "label": "fixture040-r164-5ea4210a"
+                }
+              ],
+              "count": 1
+            }
+          ],
+          "source_id": "database"
+        }
+      },
+      "error": null,
+      "waiting_for": null,
+      "created_at": "2026-12-22T20:51:41.328Z",
+      "started_at": "2026-12-22T20:51:41.331Z",
+      "finished_at": "2026-12-22T20:51:51.774Z",
+      "running_ms": 10443,
+      "steps_done": 2,
+      "task_id": "t_ade38bf1c9cc4260843ebe7b42a8ee5a",
+      "parent": null,
+      "rerun_of": null,
+      "dry_run": false,
+      "attempt": 0,
+      "folder": "/home/<user>/r165/homes/nodes/workspace/r165-proja/.agents/automations"
+    },
+    "trigger": {
+      "kind": "manual",
+      "by": "cep",
+      "at": "2026-12-22T20:51:41.328Z"
+    },
+    "steps": [
+      {
+        "id": "sql_query",
+        "place": "steps[0]",
+        "kind": "tool",
+        "status": "succeeded",
+        "item": null,
+        "attempts": [
+          {
+            "started_at": "2026-12-22T20:51:41.333Z",
+            "ms": 10434,
+            "error": null
+          }
+        ],
+        "input": {
+          "tool": "mcp:sql-database/execute_sql",
+          "with": {
+            "sql": "SELECT id, label FROM fixture_items ORDER BY id"
+          }
+        },
+        "output": {
+          "success": true,
+          "data": {
+            "statements": [
+              {
+                "sql": "SELECT id, label FROM fixture_items ORDER BY id",
+                "rows": [
+                  {
+                    "id": 1,
+                    "label": "fixture040-r164-5ea4210a"
+                  }
+                ],
+                "count": 1
+              }
+            ],
+            "source_id": "database"
+          }
+        },
+        "error": null,
+        "tokens": null,
+        "model": null,
+        "detail": null
+      },
+      {
+        "id": "_1",
+        "place": "steps[1]",
+        "kind": "return",
+        "status": "succeeded",
+        "item": null,
+        "attempts": [
+          {
+            "started_at": "2026-12-22T20:51:51.773Z",
+            "ms": 0,
+            "error": null
+          }
+        ],
+        "input": null,
+        "output": null,
+        "error": null,
+        "tokens": null,
+        "model": null,
+        "detail": null
+      }
+    ],
+    "next": null
+  },
+  "approvalsHandled": []
+}

@@ -1,0 +1,42 @@
+{
+  "input": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "tools.call",
+    "params": {
+      "kind": "plugin",
+      "name": "web-search",
+      "fn": "web_fetch",
+      "input": {
+        "url": "https://www.iana.org/",
+        "format": "metadata"
+      }
+    }
+  },
+  "http_status": 200,
+  "reply": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+      "items": [
+        {
+          "name": "title",
+          "value": "Internet Assigned Numbers Authority"
+        },
+        {
+          "name": null,
+          "value": "text/html; charset=utf-8"
+        },
+        {
+          "name": "viewport",
+          "value": "width=device-width,initial-scale=1"
+        }
+      ],
+      "output_truncated": false,
+      "source_truncated": false,
+      "status": "success",
+      "truncated": false,
+      "url": "https://www.iana.org/"
+    }
+  }
+}

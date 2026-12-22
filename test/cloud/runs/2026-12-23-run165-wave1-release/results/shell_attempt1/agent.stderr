@@ -1,0 +1,1 @@
+error: agent: model 'qwen3.5-4b-gguf-Q4_K_M' is not installed (see `cluaiz list`, or `cluaiz pull qwen3.5-4b-gguf-Q4_K_M`)

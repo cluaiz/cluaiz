@@ -1,0 +1,29 @@
+{
+  "input": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "tools.call",
+    "params": {
+      "kind": "plugin",
+      "name": "http-request",
+      "fn": "http_request",
+      "input": {
+        "connection": "connection:<id>:orders",
+        "url": "https://example.com/",
+        "method": "HEAD"
+      }
+    }
+  },
+  "http_status": 200,
+  "reply": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "error": {
+      "code": -32010,
+      "message": "Connection does not allow this origin or method",
+      "data": {
+        "type": "tool_operation_failed"
+      }
+    }
+  }
+}

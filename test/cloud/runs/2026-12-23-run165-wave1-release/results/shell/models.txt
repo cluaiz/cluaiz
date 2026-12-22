@@ -1,0 +1,2 @@
+ID                        CATEGORY    FORMAT        SIZE
+qwen3.5-4b-gguf-Q4_K_M    chat        gguf       3.41 GB

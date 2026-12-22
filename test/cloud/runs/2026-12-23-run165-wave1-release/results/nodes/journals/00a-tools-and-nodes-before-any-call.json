@@ -1,0 +1,69 @@
+{
+  "tools": [
+    {
+      "id": "browser",
+      "fnCount": 25
+    },
+    {
+      "id": "mongodb",
+      "fnCount": 1
+    },
+    {
+      "id": "mongodb-write",
+      "fnCount": 1
+    },
+    {
+      "id": "sql-database",
+      "fnCount": 1
+    },
+    {
+      "id": "sql-database-write",
+      "fnCount": 1
+    },
+    {
+      "id": "http-request",
+      "fnCount": 1
+    },
+    {
+      "id": "web-search",
+      "fnCount": 4
+    }
+  ],
+  "nodeRefs": [
+    "mcp:browser/agent_browser_a11y",
+    "mcp:browser/agent_browser_back",
+    "mcp:browser/agent_browser_click",
+    "mcp:browser/agent_browser_close",
+    "mcp:browser/agent_browser_console",
+    "mcp:browser/agent_browser_errors",
+    "mcp:browser/agent_browser_fill",
+    "mcp:browser/agent_browser_forward",
+    "mcp:browser/agent_browser_get_html",
+    "mcp:browser/agent_browser_get_text",
+    "mcp:browser/agent_browser_get_title",
+    "mcp:browser/agent_browser_get_url",
+    "mcp:browser/agent_browser_network_requests",
+    "mcp:browser/agent_browser_network_route",
+    "mcp:browser/agent_browser_network_unroute",
+    "mcp:browser/agent_browser_open",
+    "mcp:browser/agent_browser_press",
+    "mcp:browser/agent_browser_read",
+    "mcp:browser/agent_browser_reload",
+    "mcp:browser/agent_browser_screenshot",
+    "mcp:browser/agent_browser_scroll",
+    "mcp:browser/agent_browser_select",
+    "mcp:browser/agent_browser_snapshot",
+    "mcp:browser/agent_browser_wait_for_selector",
+    "mcp:browser/agent_browser_wait_for_text",
+    "mcp:mongodb-write/insert-many",
+    "mcp:mongodb/find",
+    "mcp:sql-database-write/execute_sql",
+    "mcp:sql-database/execute_sql",
+    "plugin:http-request/http_request",
+    "plugin:web-search/web_crawl",
+    "plugin:web-search/web_discover",
+    "plugin:web-search/web_fetch",
+    "plugin:web-search/web_search"
+  ],
+  "cacheFiles": []
+}

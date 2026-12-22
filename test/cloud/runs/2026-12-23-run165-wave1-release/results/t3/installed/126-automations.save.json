@@ -1,0 +1,129 @@
+{
+  "input": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "automations.save",
+    "params": {
+      "project": "<id>",
+      "automation": {
+        "automation": "cluaiz.automation/1",
+        "name": "refresh-fixture",
+        "permissions": {
+          "tools": [
+            "plugin:web-search/web_fetch"
+          ],
+          "methods": [
+            "fs.write"
+          ],
+          "folders": [
+            "<id>"
+          ],
+          "scopes": [
+            "exec",
+            "write"
+          ]
+        },
+        "steps": [
+          {
+            "id": "<id>",
+            "tool": "plugin:web-search/web_fetch",
+            "with": {
+              "url": "https://httpbingo.org/etag/fixture040",
+              "refresh": {
+                "etag": "\"fixture040\"",
+                "last_modified": "Tue, 22 Dec 2026 20:53:17 GMT",
+                "url": "https://httpbingo.org/etag/fixture040",
+                "view": [
+                  null,
+                  null,
+                  null,
+                  null
+                ]
+              }
+            }
+          },
+          {
+            "if": {
+              "eq": [
+                {
+                  "var": "steps.read.output.status"
+                },
+                "success"
+              ]
+            },
+            "then": [
+              {
+                "call": "fs.write",
+                "with": {
+                  "path": "refresh-copy.txt",
+                  "text": "${{ steps.read.output.content }}"
+                }
+              }
+            ]
+          },
+          {
+            "return": "${{ steps.read.output }}"
+          }
+        ],
+        "on": [
+          {
+            "id": "<id>",
+            "every": "1m",
+            "starting": "2026-12-22T20:53:20.525Z"
+          }
+        ]
+      },
+      "permissions_confirmed": true,
+      "overwrite": true,
+      "enable": true
+    }
+  },
+  "http_status": 200,
+  "reply": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+      "automation": {
+        "name": "refresh-fixture",
+        "project": "<id>",
+        "path": "<id>/.agents/automations/refresh-fixture.json",
+        "format": "json",
+        "enabled": true,
+        "updated_at": "2026-12-22T20:53:17Z",
+        "description": null,
+        "triggers": [
+          {
+            "id": "<id>",
+            "kind": "every",
+            "status": "active"
+          }
+        ],
+        "hash": "sha256:ea88c6449dbf6899aecd9ea1f3e513f501d641986f1eb0f2725a432944e0649d",
+        "tags": [],
+        "warnings": 0,
+        "last_run": {
+          "<id>": "<id>",
+          "status": "succeeded",
+          "finished_at": "2026-12-22T20:53:17.263Z"
+        }
+      },
+      "permissions": {
+        "tools": [
+          "plugin:web-search/web_fetch"
+        ],
+        "methods": [
+          "fs.write"
+        ],
+        "folders": [
+          "<id>",
+          "refresh-copy.txt"
+        ],
+        "scopes": [
+          "exec",
+          "write"
+        ]
+      },
+      "problems": []
+    }
+  }
+}

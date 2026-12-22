@@ -1,0 +1,17 @@
+{
+  "page": "https://www.iana.org/domains/root/db/museum.html",
+  "expect": "2001-10-30",
+  "held": true,
+  "reply": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+      "content": "Domains Protocols Numbers About .museum String Information A-label ASCII form of the domain name, which is used internally in the DNS to represent this domain using the IDNA protocol museum Category Classification based on purpose and governing global allocation policy Generic top-level domain Script The writing system (script) used for this domain label Latin Latn Status The current delegation status of the string Active Manager Museum Domain Management Association International Council of Museums 22 rue de Palestro Paris, 75002 France Contacts Account Manager Administrative AFNIC 7, avenue du 8 mai 1945 Guyancourt, 78280 France @ +33139308300 +33 139308301 TLD Technical Contact Technical Association Française pour le Nommage Internet en Coopération (A.F.N.I.C.) 7, avenue du 8 mai 1945 Guyancourt, 78280 France @ +33 1 39 30 83 00 +33 1 39 30 83 01 Additional Information Website https://about.museum RDAP Base URLs https://rdap.nic.museum WHOIS Server whois.nic.museum Technical Status Delegated NS d.nic.fr 194.0.9.1, 2001:678:c:0:0:0:0:1 NS f.ext.nic.fr 194.146.106.46, 2001:67c:1010:11:0:0:0:53 NS g.ext.nic.fr 194.0.36.1, 2001:678:4c:0:0:0:0:1 Secure delegation This delegation is secured using DNSSEC DS 23046 13 2 c19f3e83b491c5690ef879dd0c1e4be96ee555c6ded17ff901312fa73fd9e53c Related Information IANA Report on Establishment of the .MUSEUM Top-Level Domain (2001-10-30) Last Updated 2026-08-04",
+      "description": "",
+      "status": "success",
+      "title": ".museum Top-Level Domain",
+      "truncated": false,
+      "url": "https://www.iana.org/domains/root/db/museum.html"
+    }
+  }
+}

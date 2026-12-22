@@ -1,0 +1,34 @@
+{
+  "input": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "tools.call",
+    "params": {
+      "kind": "mcp",
+      "name": "sql-database-write",
+      "fn": "execute_sql",
+      "input": {
+        "sql": "UPDATE fixture_items SET label = 'fixture040-approved-<project-id>' WHERE id = 1"
+      },
+      "_meta": {
+        "approval": "<id>"
+      }
+    }
+  },
+  "http_status": 200,
+  "reply": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "error": {
+      "code": -32003,
+      "message": "Approval required",
+      "data": {
+        "type": "<id>",
+        "<id>": "<id>",
+        "action": "tools.call",
+        "target": "{\"project\":\"<id>\",\"tool\":\"sql-database-write\",\"fn\":\"execute_sql\",\"input\":{\"sql\":\"UPDATE fixture_items SET label = 'fixture040-approved-<project-id>' WHERE id = 1\"}}",
+        "expires_at": "2026-12-22T20:58:42Z"
+      }
+    }
+  }
+}

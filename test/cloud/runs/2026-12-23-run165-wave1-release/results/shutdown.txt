@@ -1,0 +1,25 @@
+2026-12-22T23:50:42Z
+NAME: cluaiz-l4b
+ZONE: us-central1-a
+MACHINE_TYPE: g2-standard-8
+STATUS: TERMINATED
+
+NAME: cluaiz-mu-cpu
+ZONE: us-central1-a
+MACHINE_TYPE: e2-standard-4
+STATUS: TERMINATED
+
+NAME: cluaiz-r104
+ZONE: us-central1-a
+MACHINE_TYPE: e2-standard-8
+STATUS: RUNNING
+
+NAME: cluaiz-32gb
+ZONE: us-central1-c
+MACHINE_TYPE: g2-standard-8
+STATUS: TERMINATED
+
+NAME: cluaiz-web
+ZONE: us-central1-c
+MACHINE_TYPE: e2-micro
+STATUS: RUNNING

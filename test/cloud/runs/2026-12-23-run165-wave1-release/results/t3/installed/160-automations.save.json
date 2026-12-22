@@ -1,0 +1,69 @@
+{
+  "input": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "automations.save",
+    "params": {
+      "project": "<id>",
+      "automation": {
+        "automation": "cluaiz.automation/1",
+        "name": "native-write-postgres",
+        "permissions": {
+          "tools": [
+            "mcp:sql-database-write/execute_sql"
+          ],
+          "scopes": [
+            "exec",
+            "write"
+          ]
+        },
+        "steps": [
+          {
+            "id": "<id>",
+            "tool": "mcp:sql-database-write/execute_sql",
+            "with": {
+              "sql": "UPDATE fixture_items SET label = 'fixture040-approved-<project-id>-workflow' WHERE id = 1"
+            }
+          },
+          {
+            "return": "${{ steps.write.output }}"
+          }
+        ]
+      },
+      "permissions_confirmed": true,
+      "enable": true,
+      "overwrite": true
+    }
+  },
+  "http_status": 200,
+  "reply": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+      "automation": {
+        "name": "native-write-postgres",
+        "project": "<id>",
+        "path": "<id>/.agents/automations/native-write-postgres.json",
+        "format": "json",
+        "enabled": true,
+        "updated_at": "2026-12-22T20:53:43Z",
+        "description": null,
+        "triggers": [],
+        "hash": "sha256:1c1af5265b9d67fc2608025295f75b1d62c471814216f382917df1facbb45a9d",
+        "tags": [],
+        "warnings": 0,
+        "last_run": null
+      },
+      "permissions": {
+        "tools": [
+          "mcp:sql-database-write/execute_sql"
+        ],
+        "scopes": [
+          "exec",
+          "write"
+        ]
+      },
+      "problems": []
+    }
+  }
+}

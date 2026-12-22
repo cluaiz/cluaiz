@@ -1,0 +1,55 @@
+release build: ENGINE_BUILD_EXIT=0 seconds=2508
+version: cluaiz 0.3.0 (beta)
+root Cargo.toml: version = "0.3.0" channel = "beta"
+exe bytes: 103338624
+2aba7131bfe8cdfac4483d38fef7116ae9172e70bb89196592112f9416565532  ~/r165/engine/target/release/cluaiz
+ 
+103338624 cluaiz
+17 libggml-base.so
+21 libggml-base.so.1
+947288 libggml-base.so.1.2.0
+1483536 libggml-cpu-alderlake.so
+1679320 libggml-cpu-cannonlake.so
+1691312 libggml-cpu-cascadelake.so
+1687384 libggml-cpu-cooperlake.so
+1483536 libggml-cpu-haswell.so
+1687216 libggml-cpu-icelake.so
+1415024 libggml-cpu-ivybridge.so
+1410928 libggml-cpu-piledriver.so
+1392376 libggml-cpu-sandybridge.so
+1965592 libggml-cpu-sapphirerapids.so
+1679320 libggml-cpu-skylakex.so
+1065560 libggml-cpu-sse42.so
+1049288 libggml-cpu-x64.so
+1687384 libggml-cpu-zen4.so
+134571288 libggml-cuda.so
+12 libggml.so
+16 libggml.so.1
+51320 libggml.so.1.2.0
+20 libllama-common.so
+24 libllama-common.so.1
+6849584 libllama-common.so.1.1.1
+13 libllama.so
+17 libllama.so.1
+6068872 libllama.so.1.1.1
+12 libmtmd.so
+16 libmtmd.so.1
+2951592 libmtmd.so.1.1.1
+159 libonnxruntime_providers_cuda.so
+170 libonnxruntime_providers_nv_tensorrt_rtx.so
+161 libonnxruntime_providers_shared.so
+163 libonnxruntime_providers_tensorrt.so
+ 0x000000000000001d (RUNPATH)            Library runpath: [$ORIGIN]
+48e5357b225b115c9e5f54a9bb6d18c9f51a3522311147ae1957b222053f0421  ~/r165/wasm/http-request/cluaiz_plugin_http_request.wasm
+2b1a9c720b2c8b238ac6ec4b785faae7ad69c7ecd7a9eb0572b97389b314843f  ~/r165/wasm/web-search/cluaiz_plugin_web_search.wasm
+c4351f3802ffa5254d8c69f20a52e2fcf56925c6016fcf4203db25a07d811379  /usr/local/bin/agent-browser
+c43f3f73f6917481d2364daf7b7bf8c4fc4a7643580b4626f13f003131ec8716  ~/r163/node22/bin/node
+24768d3628534b47574b567b2c08b74ccf8ee00a13c60bc1ad5937a47e609467  ~/.agent-browser/browsers/chrome-159.0.8154.112/chrome
+rustc 1.100.0 (0ef1bc386 2026-11-09)
+v22.15.0
+agent-browser 0.41.2
+Google Chrome for Testing 159.0.8154.112 
+6.12.118+deb13-cloud-amd64
+PRETTY_NAME="Debian GNU/Linux 13 (trixie)"
+NVIDIA L4, 620.70.06, 23034 MiB
+bubblewrap 0.12.0

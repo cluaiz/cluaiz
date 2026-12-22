@@ -1,0 +1,7 @@
+20:51:09Z release build exit 0 seconds 2508 target 3.3G
+20:51:27Z wasm web-search exit 0
+20:51:35Z wasm http-request exit 0
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/nvme0n1p1  227G  215G  2.5G  99% /
+tmpfs            16G  3.4G   13G  22% /dev/shm
+20:51:38Z T0_DONE

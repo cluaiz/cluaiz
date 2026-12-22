@@ -1,0 +1,32 @@
+{
+  "input": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "tools.call",
+    "params": {
+      "kind": "plugin",
+      "name": "http-request",
+      "fn": "http_request",
+      "input": {
+        "url": "https://httpbingo.org/status/200",
+        "connection": "connection:<id>:orders"
+      },
+      "_meta": {
+        "approval": "<id>"
+      }
+    }
+  },
+  "http_status": 200,
+  "reply": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+      "content_type": "text/plain",
+      "headers": {},
+      "http_status": 200,
+      "status": "response",
+      "text": "",
+      "truncated": false
+    }
+  }
+}

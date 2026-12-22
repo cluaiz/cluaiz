@@ -1,0 +1,7 @@
+20:03:43Z engine fcb36002015044591c7d58f4dae896c061f5aafb want fcb36002015044591c7d58f4dae896c061f5aafb
+20:03:43Z cluaiz-tools 5ceece481eeaa8726696b1ef40ac7c4d64d575db want 5ceece481eeaa8726696b1ef40ac7c4d64d575db
+20:03:46Z cluaiz-app 1bb6479f7f435f14f98f7a9d9a97cc53066fcdd8 want 1bb6479f7f435f14f98f7a9d9a97cc53066fcdd8
+20:04:22Z npm ci exit 0
+20:05:38Z app ready
+20:07:51Z release build exit 101 seconds 239 target 1.9G
+20:07:51Z T0_FAILED

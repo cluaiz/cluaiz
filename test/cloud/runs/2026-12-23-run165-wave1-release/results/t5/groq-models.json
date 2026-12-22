@@ -1,0 +1,66 @@
+{
+  "set": "ok",
+  "listed": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+      "models": [
+        {
+          "model": "groq/allam-2-7b",
+          "id": "allam-2-7b",
+          "context": 4096
+        },
+        {
+          "model": "groq/canopylabs/orpheus-arabic-saudi",
+          "id": "canopylabs/orpheus-arabic-saudi",
+          "context": 4000
+        },
+        {
+          "model": "groq/canopylabs/orpheus-v1-english",
+          "id": "canopylabs/orpheus-v1-english",
+          "context": 4000
+        },
+        {
+          "model": "groq/meta-llama/llama-prompt-guard-2-22m",
+          "id": "meta-llama/llama-prompt-guard-2-22m",
+          "context": 512
+        },
+        {
+          "model": "groq/meta-llama/llama-prompt-guard-2-86m",
+          "id": "meta-llama/llama-prompt-guard-2-86m",
+          "context": 512
+        },
+        {
+          "model": "groq/openai/gpt-oss-120b",
+          "id": "openai/gpt-oss-120b",
+          "context": 131072
+        },
+        {
+          "model": "groq/openai/gpt-oss-20b",
+          "id": "openai/gpt-oss-20b",
+          "context": 131072
+        },
+        {
+          "model": "groq/openai/gpt-oss-safeguard-20b",
+          "id": "openai/gpt-oss-safeguard-20b",
+          "context": 131072
+        },
+        {
+          "model": "groq/qwen/qwen3.8-27b",
+          "id": "qwen/qwen3.8-27b",
+          "context": 131072
+        },
+        {
+          "model": "groq/whisper-large-v3",
+          "id": "whisper-large-v3",
+          "context": 448
+        },
+        {
+          "model": "groq/whisper-large-v3-turbo",
+          "id": "whisper-large-v3-turbo",
+          "context": 448
+        }
+      ]
+    }
+  }
+}

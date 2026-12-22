@@ -1,0 +1,102 @@
+{
+  "input": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "automations.save",
+    "params": {
+      "project": "<id>",
+      "automation": {
+        "automation": "cluaiz.automation/1",
+        "name": "refresh-fixture",
+        "permissions": {
+          "tools": [
+            "plugin:web-search/web_fetch"
+          ],
+          "methods": [
+            "fs.write"
+          ],
+          "folders": [
+            "<id>"
+          ],
+          "scopes": [
+            "exec",
+            "write"
+          ]
+        },
+        "steps": [
+          {
+            "id": "<id>",
+            "tool": "plugin:web-search/web_fetch",
+            "with": {
+              "url": "https://httpbingo.org/etag/fixture040",
+              "refresh": {}
+            }
+          },
+          {
+            "if": {
+              "eq": [
+                {
+                  "var": "steps.read.output.status"
+                },
+                "success"
+              ]
+            },
+            "then": [
+              {
+                "call": "fs.write",
+                "with": {
+                  "path": "refresh-copy.txt",
+                  "text": "${{ steps.read.output.content }}"
+                }
+              }
+            ]
+          },
+          {
+            "return": "${{ steps.read.output }}"
+          }
+        ]
+      },
+      "permissions_confirmed": true,
+      "overwrite": true,
+      "enable": true
+    }
+  },
+  "http_status": 200,
+  "reply": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+      "automation": {
+        "name": "refresh-fixture",
+        "project": "<id>",
+        "path": "<id>/.agents/automations/refresh-fixture.json",
+        "format": "json",
+        "enabled": true,
+        "updated_at": "2026-12-22T20:53:15Z",
+        "description": null,
+        "triggers": [],
+        "hash": "sha256:7bcdd47626b39a4444aa2d292511730acad29ca35d740fb5a56aeff98d4e505e",
+        "tags": [],
+        "warnings": 0,
+        "last_run": null
+      },
+      "permissions": {
+        "tools": [
+          "plugin:web-search/web_fetch"
+        ],
+        "methods": [
+          "fs.write"
+        ],
+        "folders": [
+          "<id>",
+          "refresh-copy.txt"
+        ],
+        "scopes": [
+          "exec",
+          "write"
+        ]
+      },
+      "problems": []
+    }
+  }
+}
