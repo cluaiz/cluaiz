@@ -662,105 +662,123 @@ impl ToolSearch {
 
     pub async fn load(id: &str, functions: &[String], query: &str, max_chars: usize) -> LoadResult {
         let catalog = Self::catalog(&[]);
-        let mut functions = functions.to_vec();
-        let mut found_by = None;
-        let entry = match catalog.iter().find(|e| e.id.eq_ignore_ascii_case(id)) {
-            Some(entry) => entry.clone(),
-            // A small model asks for a function by name as if it were the tool (`web-crawl` for
-            // `web_crawl` of `web-search`, Run 163): the one tool that has it is loaded with it
-            None => match owner_of_function(&catalog, id) {
-                Some((entry, function)) => {
-                    found_by = Some(function.clone());
-                    functions = vec![function];
-                    entry.clone()
-                }
-                None => {
-                    let installed: Vec<&str> = catalog.iter().map(|e| e.id.as_str()).collect();
-                    return LoadResult::refused(format!(
-                        "No switched-on tool has the id \"{}\". Installed tools: {}.",
-                        id,
-                        installed.join(", ")
-                    ));
-                }
-            },
+        let (entry, functions, found_by) = match pick(&catalog, id, functions) {
+            Ok(picked) => picked,
+            Err(refused) => return refused,
         };
         let compiled = ToolPromptCompiler::compile_tools(std::slice::from_ref(&entry.id)).await;
-        let instructions = compiled.skill_instructions;
-        let room = max_chars.saturating_sub(instructions.len() + 300);
-        if !instructions.is_empty() && instructions.len() + 300 > max_chars {
-            return LoadResult::refused(format!(
-                "Tool '{}' needs about {} tokens but only about {} are free. Unload a tool you do not need, or answer without it.",
-                entry.id,
-                tokens(instructions.len()),
-                tokens(max_chars)
-            ));
-        }
-
-        let mut schemas = compiled.function_schemas;
-        if !functions.is_empty() {
-            let wanted: HashSet<String> = functions.iter().map(|f| f.to_lowercase()).collect();
-            schemas.retain(|s| wanted.contains(&function_name(s).to_lowercase()));
-        }
-        let query_terms: HashSet<String> = terms(query).into_iter().chain(entity_terms(query)).collect();
-        let relevance = |schema: &Value| -> usize {
-            terms(&format!("{} {}", function_name(schema), function_description(schema)))
-                .iter()
-                .filter(|t| query_terms.contains(*t))
-                .count()
-        };
-        schemas.sort_by_key(|schema| std::cmp::Reverse(relevance(schema)));
-        let mut kept = Vec::new();
-        let mut left_out = Vec::new();
-        let mut used = 0;
-        // Without a list of functions, a large tool sends its most relevant functions in full
-        // and names the rest (the model asks for them with "functions")
-        let limit = if functions.is_empty() { MAX_FUNCTIONS_PER_LOAD } else { usize::MAX };
-        for schema in schemas {
-            let line = schema.to_string();
-            if kept.len() < limit && used + line.len() < room {
-                used += line.len() + 1;
-                kept.push(line);
-            } else {
-                left_out.push(function_name(&schema));
-            }
-        }
-        if kept.is_empty() && instructions.is_empty() {
-            return LoadResult::refused(if left_out.is_empty() {
-                format!("Tool '{}' has nothing to load.", entry.id)
-            } else {
-                format!(
-                    "Tool '{}' does not fit: about {} tokens are free. Unload a tool or load fewer functions (functions: {}).",
-                    entry.id,
-                    tokens(max_chars),
-                    left_out.join(", ")
-                )
-            });
-        }
-
-        let mut text = format!("Loaded tool '{}' ({}).\n", entry.id, entry.category);
-        if let Some(function) = &found_by {
-            text.push_str(&format!("\"{id}\" is not a tool id: it is the function '{function}' of the tool '{}'.\n", entry.id));
-        }
-        if !instructions.is_empty() {
-            text.push_str(&instructions);
-            text.push('\n');
-        }
-        if !kept.is_empty() {
-            text.push_str(&format!("Functions you can call now:\n<tools>\n{}\n</tools>\n", kept.join("\n")));
-        }
-        if !left_out.is_empty() {
-            text.push_str(&format!(
-                "More functions (call load_tool with \"functions\" to get them): {}\n",
-                left_out.join(", ")
-            ));
-        }
         let files = tool_files(Path::new(&entry_dir(&entry.id)));
-        if !files.is_empty() {
-            text.push_str(&format!("Its other files (read one with read_tool_file): {}\n", files.join(", ")));
-        }
-        text.push_str(&format!("When this tool is not useful, call unload_tool with id \"{}\".", entry.id));
-        LoadResult { loaded: Some(entry.id), text }
+        let wanted = Wanted { asked: id, functions: &functions, found_by: found_by.as_deref(), query };
+        assemble(&entry, &wanted, &compiled.skill_instructions, compiled.function_schemas, &files, max_chars)
     }
+}
+
+/// What `load_tool` was asked for
+struct Wanted<'a> {
+    /// The id as the model sent it
+    asked: &'a str,
+    /// Only these functions; all when empty
+    functions: &'a [String],
+    /// The function the id named, when the id was a function's name
+    found_by: Option<&'a str>,
+    query: &'a str,
+}
+
+/// The tool `load_tool` names: by its id, else (a small model asks for a function by name as if it
+/// were the tool: `web-crawl` for `web_crawl` of `web-search`, Run 163) the one tool that has that
+/// function, with only that function
+fn pick(catalog: &[CatalogEntry], id: &str, functions: &[String]) -> Result<(CatalogEntry, Vec<String>, Option<String>), LoadResult> {
+    if let Some(entry) = catalog.iter().find(|e| e.id.eq_ignore_ascii_case(id)) {
+        return Ok((entry.clone(), functions.to_vec(), None));
+    }
+    if let Some((entry, function)) = owner_of_function(catalog, id) {
+        return Ok((entry.clone(), vec![function.clone()], Some(function)));
+    }
+    let installed: Vec<&str> = catalog.iter().map(|e| e.id.as_str()).collect();
+    Err(LoadResult::refused(format!("No switched-on tool has the id \"{}\". Installed tools: {}.", id, installed.join(", "))))
+}
+
+/// The `load_tool` answer from the tool's instructions and function schemas
+fn assemble(entry: &CatalogEntry, wanted: &Wanted, instructions: &str, mut schemas: Vec<Value>, files: &[String], max_chars: usize) -> LoadResult {
+    let room = max_chars.saturating_sub(instructions.len() + 300);
+    if !instructions.is_empty() && instructions.len() + 300 > max_chars {
+        return LoadResult::refused(format!(
+            "Tool '{}' needs about {} tokens but only about {} are free. Unload a tool you do not need, or answer without it.",
+            entry.id,
+            tokens(instructions.len()),
+            tokens(max_chars)
+        ));
+    }
+    if !wanted.functions.is_empty() {
+        let names: HashSet<String> = wanted.functions.iter().map(|f| f.to_lowercase()).collect();
+        schemas.retain(|s| names.contains(&function_name(s).to_lowercase()));
+    }
+    // The function was found in the tool's listed names (for an MCP server that never listed its
+    // own, the names in its package's `expose`), but the tool does not offer it now
+    if let (Some(function), true) = (wanted.found_by, schemas.is_empty()) {
+        return LoadResult::refused(format!(
+            "\"{}\" is not a tool id. The tool '{}' lists a function '{function}', but it does not offer it now.",
+            wanted.asked, entry.id
+        ));
+    }
+    let query_terms: HashSet<String> = terms(wanted.query).into_iter().chain(entity_terms(wanted.query)).collect();
+    let relevance = |schema: &Value| -> usize {
+        terms(&format!("{} {}", function_name(schema), function_description(schema)))
+            .iter()
+            .filter(|t| query_terms.contains(*t))
+            .count()
+    };
+    schemas.sort_by_key(|schema| std::cmp::Reverse(relevance(schema)));
+    let mut kept = Vec::new();
+    let mut left_out = Vec::new();
+    let mut used = 0;
+    // Without a list of functions, a large tool sends its most relevant functions in full
+    // and names the rest (the model asks for them with "functions")
+    let limit = if wanted.functions.is_empty() { MAX_FUNCTIONS_PER_LOAD } else { usize::MAX };
+    for schema in schemas {
+        let line = schema.to_string();
+        if kept.len() < limit && used + line.len() < room {
+            used += line.len() + 1;
+            kept.push(line);
+        } else {
+            left_out.push(function_name(&schema));
+        }
+    }
+    if kept.is_empty() && instructions.is_empty() {
+        return LoadResult::refused(if left_out.is_empty() {
+            format!("Tool '{}' has nothing to load.", entry.id)
+        } else {
+            format!(
+                "Tool '{}' does not fit: about {} tokens are free. Unload a tool or load fewer functions (functions: {}).",
+                entry.id,
+                tokens(max_chars),
+                left_out.join(", ")
+            )
+        });
+    }
+
+    let mut text = format!("Loaded tool '{}' ({}).\n", entry.id, entry.category);
+    if let Some(function) = wanted.found_by {
+        text.push_str(&format!("\"{}\" is not a tool id: it is the function '{function}' of the tool '{}'.\n", wanted.asked, entry.id));
+    }
+    if !instructions.is_empty() {
+        text.push_str(instructions);
+        text.push('\n');
+    }
+    if !kept.is_empty() {
+        text.push_str(&format!("Functions you can call now:\n<tools>\n{}\n</tools>\n", kept.join("\n")));
+    }
+    if !left_out.is_empty() {
+        text.push_str(&format!(
+            "More functions (call load_tool with \"functions\" to get them): {}\n",
+            left_out.join(", ")
+        ));
+    }
+    if !files.is_empty() {
+        text.push_str(&format!("Its other files (read one with read_tool_file): {}\n", files.join(", ")));
+    }
+    text.push_str(&format!("When this tool is not useful, call unload_tool with id \"{}\".", entry.id));
+    LoadResult { loaded: Some(entry.id.clone()), text }
 }
 
 /// The one switched-on tool with a function of this name (case and `-` / `_` ignored), and the
@@ -1064,6 +1082,36 @@ mod tests {
         // Two tools with the same function: the model must say which
         tools.push(entry("other-search", "other-search", "Another search", &[], &["web_crawl"]));
         assert_eq!(found(&tools, "web-crawl"), None);
+    }
+
+    #[test]
+    fn a_load_by_function_name_sends_only_that_function_and_says_why() {
+        let tools = vec![entry("web-search", "web-search", "Searches the web", &[], &["web_search", "web_crawl"])];
+        let schema = |name: &str| json!({"type": "function", "function": {"name": name, "description": "d", "parameters": {"type": "object"}}});
+        let (picked, functions, found_by) = pick(&tools, "web-crawl", &[]).unwrap_or_else(|_| panic!("not picked"));
+        assert_eq!((picked.id.as_str(), functions.clone(), found_by.as_deref()), ("web-search", vec!["web_crawl".to_string()], Some("web_crawl")));
+        let wanted = Wanted { asked: "web-crawl", functions: &functions, found_by: found_by.as_deref(), query: "crawl a site" };
+        let loaded = assemble(&picked, &wanted, "", vec![schema("web_search"), schema("web_crawl")], &[], 20_000);
+        assert_eq!(loaded.loaded.as_deref(), Some("web-search"));
+        assert!(loaded.text.contains("\"web-crawl\" is not a tool id: it is the function 'web_crawl' of the tool 'web-search'"), "{}", loaded.text);
+        assert!(loaded.text.contains("\"name\":\"web_crawl\"") && !loaded.text.contains("\"name\":\"web_search\""), "{}", loaded.text);
+        // Listed, but the running tool does not offer it: refused, never "Loaded"
+        let missing = assemble(&picked, &wanted, "", vec![schema("web_search")], &[], 20_000);
+        assert_eq!(missing.loaded, None);
+        assert!(missing.text.contains("does not offer it now"), "{}", missing.text);
+        // An unknown id is refused with the installed ids
+        assert!(pick(&tools, "nothing-like-it", &[]).is_err());
+    }
+
+    #[test]
+    fn a_real_empty_tool_list_hides_the_declared_functions() {
+        let dir = std::env::temp_dir().join(format!("cluaiz-listed-empty-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(dir.join(".cache")).unwrap();
+        std::fs::write(dir.join("package.json"), r#"{"expose":{"execute_sql":["sql"]}}"#).unwrap();
+        // The server answered tools/list with nothing: that answer stands, expose does not refill it
+        std::fs::write(dir.join(".cache").join("tools_list.json"), "[]").unwrap();
+        assert!(listed_functions("mcp", &dir, None).is_empty());
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
