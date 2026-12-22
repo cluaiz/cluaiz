@@ -34,3 +34,14 @@ fn marks_go_and_text_stays() {
     says("**नमस्ते**, यह ठीक है।", "नमस्ते, यह ठीक है।");
     says("**重要**です。", "重要です。");
 }
+#[test]
+fn text_beside_an_address_a_fence_or_a_bracket_is_not_lost() {
+    says("请看https://example.com。然后运行它。", "请看。然后运行它。");
+    says("देखें https://example.com/a। फिर चलाएँ।", "देखें । फिर चलाएँ।");
+    says("```cargo run``` starts it.\nThen wait.", "cargo run starts it.\nThen wait.");
+    says("````\n```\nhidden\n````\nShown.", "Shown.");
+    says("{x <y and z> w}", "{x <y and z> w}");
+    says("Awww. That is sweet.", "Awww. That is sweet.");
+    says("www. is a prefix", "www. is a prefix");
+    says("a <a href=\"x\">link</a> <br/> end", "a link end");
+}

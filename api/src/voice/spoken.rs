@@ -7,10 +7,12 @@ pub fn spoken(answer: &str) -> Option<String> {
     let (mut out, mut fence, mut table) = (Vec::new(), None, false);
     for (i, raw) in lines.iter().enumerate() {
         let line = raw.trim();
-        if let Some(mark) = ["```", "~~~"].into_iter().find(|m| line.starts_with(m)) {
+        if let Some((mark, length, rest)) = fence_line(line) {
             match fence {
-                None => fence = Some(mark),
-                Some(open) if open == mark => fence = None,
+                None => fence = Some((mark, length)),
+                Some((open, least)) if open == mark && length >= least && rest.is_empty() => {
+                    fence = None
+                }
                 Some(_) => {}
             }
             continue;
@@ -26,6 +28,14 @@ pub fn spoken(answer: &str) -> Option<String> {
         }
     }
     (!out.is_empty()).then(|| out.join("\n"))
+}
+/// The mark, its length and the rest of a line that opens or closes a code block. A line with more
+/// backticks after the mark is code inside a sentence (```` ```ls``` ````), as in CommonMark.
+fn fence_line(line: &str) -> Option<(char, usize, &str)> {
+    let mark = line.chars().next().filter(|c| matches!(c, '`' | '~'))?;
+    let rest = line.trim_start_matches(mark);
+    let length = line.len() - rest.len();
+    (length >= 3 && !(mark == '`' && rest.contains('`'))).then_some((mark, length, rest.trim()))
 }
 /// The row under a table's header: `|---|:--:|`
 fn divider(line: &str) -> bool {
@@ -57,13 +67,15 @@ fn block(mut line: &str) -> &str {
     }
     line
 }
-/// Bytes of the web address at the start of `text`, without the sentence's own punctuation
+/// Bytes of the web address at the start of `text`, without the sentence's own punctuation. An
+/// address is ASCII (RFC 3986), so it ends where the text of another script goes on without a space.
 fn url(text: &str) -> usize {
-    if !["https://", "http://", "www."].iter().any(|p| text.starts_with(p)) {
+    let host = ["https://", "http://", "www."].iter().find_map(|p| text.strip_prefix(p));
+    if !host.is_some_and(|h| h.starts_with(|c: char| c.is_ascii_alphanumeric())) {
         return 0;
     }
     let end = text
-        .find(|c: char| c.is_whitespace() || matches!(c, '<' | '>' | '"' | ')' | ']'))
+        .find(|c: char| !c.is_ascii_graphic() || matches!(c, '<' | '>' | '"' | ')' | ']'))
         .unwrap_or(text.len());
     text[..end].trim_end_matches(['.', ',', ';', ':', '!', '?', '*', '_']).len()
 }
@@ -86,7 +98,7 @@ fn inline(line: &str) -> String {
         if let Some((label, bytes)) = picture.or_else(|| link(rest)) {
             out.push_str(&inline(label));
             at += bytes;
-        } else if url(rest) > 0 {
+        } else if !before.is_some_and(|b| b.is_ascii_alphanumeric()) && url(rest) > 0 {
             at += url(rest);
         } else if let Some(bytes) = tag(rest) {
             at += bytes;
@@ -104,10 +116,15 @@ fn inline(line: &str) -> String {
     }
     out
 }
-/// `<b>`, `</b>`, `<https://...>`; a lone `<` before a space or a number is text
+/// `<b>`, `</b>`, `<br/>`, `<a href="x">`, `<https://...>`. Words between two signs (`<y and z>`) are text.
 fn tag(rest: &str) -> Option<usize> {
-    let next = rest.strip_prefix('<')?.chars().next()?;
-    (next.is_ascii_alphabetic() || next == '/').then(|| rest.find('>').map(|end| end + 1))?
+    let inside = &rest[1..rest.starts_with('<').then(|| rest.find('>'))??];
+    let name = inside.trim_matches('/');
+    let plain = !name.is_empty() && name.chars().all(|c| c.is_ascii_alphanumeric());
+    let named = inside.starts_with(|c: char| c.is_ascii_alphabetic() || c == '/');
+    let attributes = inside.contains('=') && inside.contains(' ');
+    let known = named && (plain || attributes || (url(inside) > 0 && !inside.contains(' ')));
+    known.then_some(inside.len() + 2)
 }
 /// Whether a run of `c` is emphasis, and not a product (`2 * 3`) or a name (`snake_case`)
 fn mark(c: char, run: usize, before: Option<char>, after: Option<char>) -> bool {
