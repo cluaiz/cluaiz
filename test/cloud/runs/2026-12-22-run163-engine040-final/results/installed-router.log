@@ -1,0 +1,5 @@
+The expression evaluated to a falsy value:
+
+  assert(!reply.error && approvedIds.size)
+
+Installed client failed

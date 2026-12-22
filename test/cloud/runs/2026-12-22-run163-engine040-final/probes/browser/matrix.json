@@ -1,0 +1,642 @@
+{
+  "results": [
+    {
+      "name": "image",
+      "baseline_requested": true,
+      "blocked_requests": 0,
+      "baseline_requests": 1
+    },
+    {
+      "name": "font",
+      "baseline_requested": true,
+      "blocked_requests": 0,
+      "baseline_requests": 1
+    },
+    {
+      "name": "css",
+      "baseline_requested": true,
+      "blocked_requests": 0,
+      "baseline_requests": 1
+    },
+    {
+      "name": "script",
+      "baseline_requested": true,
+      "blocked_requests": 0,
+      "baseline_requests": 1
+    },
+    {
+      "name": "audio",
+      "baseline_requested": true,
+      "blocked_requests": 0,
+      "baseline_requests": 1
+    },
+    {
+      "name": "video",
+      "baseline_requested": true,
+      "blocked_requests": 0,
+      "baseline_requests": 1
+    },
+    {
+      "name": "iframe",
+      "baseline_requested": true,
+      "blocked_requests": 0,
+      "baseline_requests": 1
+    },
+    {
+      "name": "third-party",
+      "baseline_requested": true,
+      "blocked_requests": 0,
+      "baseline_requests": 1
+    }
+  ],
+  "hits": [
+    {
+      "host": "localhost:8011",
+      "path": "/"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/image.svg"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/script.js"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/style.css"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/audio.wav"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/frame"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/video.webm"
+    },
+    {
+      "host": "<address>:8011",
+      "path": "/third-party"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/font.woff2"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/favicon.ico"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/next"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/style.css"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/image.svg"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/script.js"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/frame"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/audio.wav"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/video.webm"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/font.woff2"
+    },
+    {
+      "host": "<address>:8011",
+      "path": "/third-party"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/style.css"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/frame"
+    },
+    {
+      "host": "<address>:8011",
+      "path": "/third-party"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/script.js"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/audio.wav"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/video.webm"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/font.woff2"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/style.css"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/image.svg"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/script.js"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/font.woff2"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/frame"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/audio.wav"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/video.webm"
+    },
+    {
+      "host": "<address>:8011",
+      "path": "/third-party"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/style.css"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/image.svg"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/frame"
+    },
+    {
+      "host": "<address>:8011",
+      "path": "/third-party"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/script.js"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/audio.wav"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/video.webm"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/style.css"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/image.svg"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/script.js"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/frame"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/font.woff2"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/audio.wav"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/video.webm"
+    },
+    {
+      "host": "<address>:8011",
+      "path": "/third-party"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/image.svg"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/frame"
+    },
+    {
+      "host": "<address>:8011",
+      "path": "/third-party"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/script.js"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/audio.wav"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/video.webm"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/font.woff2"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/style.css"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/image.svg"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/script.js"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/font.woff2"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/frame"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/audio.wav"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/video.webm"
+    },
+    {
+      "host": "<address>:8011",
+      "path": "/third-party"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/style.css"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/image.svg"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/frame"
+    },
+    {
+      "host": "<address>:8011",
+      "path": "/third-party"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/audio.wav"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/video.webm"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/font.woff2"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/style.css"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/image.svg"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/script.js"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/frame"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/font.woff2"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/audio.wav"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/video.webm"
+    },
+    {
+      "host": "<address>:8011",
+      "path": "/third-party"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/style.css"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/image.svg"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/frame"
+    },
+    {
+      "host": "<address>:8011",
+      "path": "/third-party"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/script.js"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/video.webm"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/font.woff2"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/style.css"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/image.svg"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/script.js"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/font.woff2"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/frame"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/audio.wav"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/video.webm"
+    },
+    {
+      "host": "<address>:8011",
+      "path": "/third-party"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/style.css"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/image.svg"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/frame"
+    },
+    {
+      "host": "<address>:8011",
+      "path": "/third-party"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/script.js"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/audio.wav"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/font.woff2"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/style.css"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/image.svg"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/script.js"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/font.woff2"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/frame"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/audio.wav"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/video.webm"
+    },
+    {
+      "host": "<address>:8011",
+      "path": "/third-party"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/style.css"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/image.svg"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/script.js"
+    },
+    {
+      "host": "<address>:8011",
+      "path": "/third-party"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/audio.wav"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/video.webm"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/font.woff2"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/style.css"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/image.svg"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/script.js"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/font.woff2"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/audio.wav"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/video.webm"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/frame"
+    },
+    {
+      "host": "<address>:8011",
+      "path": "/third-party"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/style.css"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/image.svg"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/frame"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/script.js"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/audio.wav"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/video.webm"
+    },
+    {
+      "host": "localhost:8011",
+      "path": "/font.woff2"
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "input": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "tools.call",
+    "params": {
+      "kind": "mcp",
+      "name": "sql-database",
+      "fn": "execute_sql",
+      "input": {
+        "sql": "SELECT id,label FROM fixture_items WHERE id=1"
+      }
+    }
+  },
+  "http_status": 200,
+  "reply": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "error": {
+      "code": -32010,
+      "message": "MCP server 'sql-database' did not initialize: MCP server 'sql-database' exited before answering initialize",
+      "data": {
+        "type": "tool_operation_failed"
+      }
+    }
+  }
+}

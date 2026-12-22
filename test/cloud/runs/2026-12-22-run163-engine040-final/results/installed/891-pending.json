@@ -1,0 +1,143 @@
+{
+  "input": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "approvals.list",
+    "params": {}
+  },
+  "http_status": 200,
+  "reply": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+      "pending": [
+        {
+          "id": "<id>",
+          "principal": "owner",
+          "method": "tools.call",
+          "target": "GET https://httpbingo.org/anything via connection:<id>:orders (0 bytes, request 7744ad1c13815e9e) via <test-home>/tools/plugins/http-request",
+          "created_at": "2026-12-22T09:13:10Z",
+          "expires_at": "2026-12-22T09:18:10Z",
+          "status": "pending"
+        },
+        {
+          "id": "<id>",
+          "principal": "owner",
+          "method": "tools.call",
+          "target": "{\"project\":\"<id>\",\"tool\":\"sql-database-write\",\"fn\":\"execute_sql\",\"input\":{\"sql\":\"UPDATE fixture_items SET label = 'fixture040-approved-<project-id>' WHERE id = 1 AND id=2\"}}",
+          "created_at": "2026-12-22T09:14:09Z",
+          "expires_at": "2026-12-22T09:19:09Z",
+          "status": "pending"
+        },
+        {
+          "id": "<id>",
+          "principal": "owner",
+          "method": "tools.call",
+          "target": "{\"project\":\"<id>\",\"tool\":\"sql-database-write\",\"fn\":\"execute_sql\",\"input\":{\"sql\":\"UPDATE fixture_items SET label = 'fixture040-approved-<project-id>' WHERE id = 1\"}}",
+          "created_at": "2026-12-22T09:14:19Z",
+          "expires_at": "2026-12-22T09:19:19Z",
+          "status": "pending"
+        },
+        {
+          "id": "<id>",
+          "principal": "owner",
+          "method": "tools.call",
+          "target": "{\"project\":\"<id>\",\"tool\":\"sql-database-write\",\"fn\":\"execute_sql\",\"input\":{\"sql\":\"UPDATE fixture_items SET label = 'fixture040-approved-<project-id>' WHERE id = 1\"}}",
+          "created_at": "2026-12-22T09:14:19Z",
+          "expires_at": "2026-12-22T09:19:19Z",
+          "status": "pending"
+        },
+        {
+          "id": "<id>",
+          "principal": "owner",
+          "method": "tools.call",
+          "target": "{\"project\":\"<id>\",\"tool\":\"sql-database-write\",\"fn\":\"execute_sql\",\"input\":{\"sql\":\"UPDATE fixture_items SET label = 'fixture040-approved-<project-id>-workflow' WHERE id = 1\"}}",
+          "created_at": "2026-12-22T09:14:30Z",
+          "expires_at": "2026-12-22T09:19:30Z",
+          "status": "pending"
+        },
+        {
+          "id": "<id>",
+          "principal": "owner",
+          "method": "tools.call",
+          "target": "{\"project\":\"<id>\",\"tool\":\"sql-database-write\",\"fn\":\"execute_sql\",\"input\":{\"sql\":\"UPDATE fixture_items SET label = 'fixture040-approved-<project-id>' WHERE id = 1 AND id=2\"}}",
+          "created_at": "2026-12-22T09:14:40Z",
+          "expires_at": "2026-12-22T09:19:40Z",
+          "status": "pending"
+        },
+        {
+          "id": "<id>",
+          "principal": "owner",
+          "method": "tools.call",
+          "target": "{\"project\":\"<id>\",\"tool\":\"sql-database-write\",\"fn\":\"execute_sql\",\"input\":{\"sql\":\"UPDATE fixture_items SET label = 'fixture040-approved-<project-id>' WHERE id = 1\"}}",
+          "created_at": "2026-12-22T09:14:50Z",
+          "expires_at": "2026-12-22T09:19:50Z",
+          "status": "pending"
+        },
+        {
+          "id": "<id>",
+          "principal": "owner",
+          "method": "tools.call",
+          "target": "{\"project\":\"<id>\",\"tool\":\"sql-database-write\",\"fn\":\"execute_sql\",\"input\":{\"sql\":\"UPDATE fixture_items SET label = 'fixture040-approved-<project-id>' WHERE id = 1\"}}",
+          "created_at": "2026-12-22T09:14:50Z",
+          "expires_at": "2026-12-22T09:19:50Z",
+          "status": "pending"
+        },
+        {
+          "id": "<id>",
+          "principal": "owner",
+          "method": "tools.call",
+          "target": "{\"project\":\"<id>\",\"tool\":\"sql-database-write\",\"fn\":\"execute_sql\",\"input\":{\"sql\":\"UPDATE fixture_items SET label = 'fixture040-approved-<project-id>-workflow' WHERE id = 1\"}}",
+          "created_at": "2026-12-22T09:15:00Z",
+          "expires_at": "2026-12-22T09:20:00Z",
+          "status": "pending"
+        },
+        {
+          "id": "<id>",
+          "principal": "owner",
+          "method": "tools.call",
+          "target": "{\"project\":\"<id>\",\"tool\":\"mongodb-write\",\"fn\":\"insert-many\",\"input\":{\"connectionId\":\"preconfigured\",\"database\":\"fixture040\",\"collection\":\"fixture_items\",\"documents\":[{\"_id\":\"fixture040-approved-<project-id>\",\"label\":\"unapproved\"}]}}",
+          "created_at": "2026-12-22T09:15:01Z",
+          "expires_at": "2026-12-22T09:20:01Z",
+          "status": "pending"
+        },
+        {
+          "id": "<id>",
+          "principal": "owner",
+          "method": "tools.call",
+          "target": "{\"project\":\"<id>\",\"tool\":\"mongodb-write\",\"fn\":\"insert-many\",\"input\":{\"connectionId\":\"preconfigured\",\"database\":\"fixture040\",\"collection\":\"fixture_items\",\"documents\":[{\"_id\":\"fixture040-approved-<project-id>\",\"label\":\"fixture040-approved-<project-id>\"}]}}",
+          "created_at": "2026-12-22T09:15:19Z",
+          "expires_at": "2026-12-22T09:20:19Z",
+          "status": "pending"
+        },
+        {
+          "id": "<id>",
+          "principal": "owner",
+          "method": "tools.call",
+          "target": "{\"project\":\"<id>\",\"tool\":\"mongodb-write\",\"fn\":\"insert-many\",\"input\":{\"connectionId\":\"preconfigured\",\"database\":\"fixture040\",\"collection\":\"fixture_items\",\"documents\":[{\"_id\":\"fixture040-approved-<project-id>\",\"label\":\"fixture040-approved-<project-id>\"}]}}",
+          "created_at": "2026-12-22T09:15:36Z",
+          "expires_at": "2026-12-22T09:20:36Z",
+          "status": "pending"
+        },
+        {
+          "id": "<id>",
+          "principal": "owner",
+          "method": "tools.call",
+          "target": "{\"project\":\"<id>\",\"tool\":\"mongodb-write\",\"fn\":\"insert-many\",\"input\":{\"connectionId\":\"preconfigured\",\"database\":\"fixture040\",\"collection\":\"fixture_items\",\"documents\":[{\"_id\":\"fixture040-approved-<project-id>-workflow\",\"label\":\"fixture040-approved-<project-id>-workflow\"}]}}",
+          "created_at": "2026-12-22T09:15:54Z",
+          "expires_at": "2026-12-22T09:20:54Z",
+          "status": "pending"
+        },
+        {
+          "id": "<id>",
+          "principal": "agent",
+          "method": "plugin:web-search",
+          "target": "{\"query\":\"web search tools\",\"max_results\":5}",
+          "created_at": "2026-12-22T09:16:09Z",
+          "expires_at": "2026-12-22T09:21:09Z",
+          "status": "pending"
+        }
+      ]
+    }
+  }
+}

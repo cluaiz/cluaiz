@@ -1,0 +1,77 @@
+{
+  "input": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "automations.save",
+    "params": {
+      "project": "<id>",
+      "automation": {
+        "automation": "cluaiz.automation/1",
+        "name": "native-write-mongodb",
+        "permissions": {
+          "tools": [
+            "mcp:mongodb-write/insert-many"
+          ],
+          "scopes": [
+            "exec",
+            "write"
+          ]
+        },
+        "steps": [
+          {
+            "id": "<id>",
+            "tool": "mcp:mongodb-write/insert-many",
+            "with": {
+              "connectionId": "preconfigured",
+              "database": "fixture040",
+              "collection": "fixture_items",
+              "documents": [
+                {
+                  "_id": "fixture040-approved-<project-id>-workflow",
+                  "label": "fixture040-approved-<project-id>-workflow"
+                }
+              ]
+            }
+          },
+          {
+            "return": "${{ steps.write.output }}"
+          }
+        ]
+      },
+      "permissions_confirmed": true,
+      "enable": true,
+      "overwrite": true
+    }
+  },
+  "http_status": 200,
+  "reply": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+      "automation": {
+        "name": "native-write-mongodb",
+        "project": "<id>",
+        "path": "<id>/.agents/automations/native-write-mongodb.json",
+        "format": "json",
+        "enabled": true,
+        "updated_at": "2026-12-22T09:15:36Z",
+        "description": null,
+        "triggers": [],
+        "hash": "sha256:79ae3d82076ad208630bd6d2d10be82312d9a7f22247bfddd3d42f24f29455f5",
+        "tags": [],
+        "warnings": 0,
+        "last_run": null
+      },
+      "permissions": {
+        "tools": [
+          "mcp:mongodb-write/insert-many"
+        ],
+        "scopes": [
+          "exec",
+          "write"
+        ]
+      },
+      "problems": []
+    }
+  }
+}

@@ -1,0 +1,62 @@
+   Compiling cluaiz-context v0.3.0 (<path>/context)
+   Compiling cluaiz-cep v0.3.0 (<path>/cep)
+   Compiling cluaiz-core v0.3.0 (<path>/engine/core)
+   Compiling cluaiz-hw v0.3.0 (<path>/engine/hardware)
+   Compiling cluaiz-security v0.3.0 (<path>/security)
+   Compiling cluaiz-models v0.3.0 (<path>/engine/models)
+   Compiling cluaiz-agents v0.3.0 (<path>/agents)
+    Finished `test` profile [unoptimized] target(s) in 22.35s
+     Running unittests src/lib.rs (target/debug/build/cluaiz-agents/73bfaeaf82bcc8d6/out/cluaiz_agents-73bfaeaf82bcc8d6)
+
+running 48 tests
+test plugins::http::connection::tests::host_field_names_are_not_server_echoes ... ok
+test plugins::http::connection::tests::a_reflected_key_is_withheld ... ok
+test plugins::http::connection::tests::query_key_reflection_is_withheld_after_form_and_json_decoding ... ok
+test plugins::http::tests::paginated_reads_have_a_valid_chat_label ... ok
+test plugins::http::tests::<id> ... ok
+test plugins::http::upload::tests::upload_check_requires_a_trusted_project ... ok
+test plugins::http::tests::invalid_writes_never_reach_transport ... ok
+test plugins::net::tests::a_flow_module_reaches_only_its_hosts ... ok
+test plugins::http::tests::approves_only_an_exact_write_shape ... ok
+test plugins::net::tests::a_key_goes_only_where_the_plugin_may_reach ... ok
+test plugins::net::tests::a_grant_cannot_be_forged_or_reused ... ok
+test plugins::net::tests::a_nat64_address_counts_as_the_address_inside_it ... ok
+test plugins::net::tests::a_plugin_without_the_permission_cannot_call ... ok
+test plugins::net::tests::a_large_answer_is_cut_at_the_limit ... ok
+test plugins::net::tests::a_query_credential_reaches_the_wire_once_and_not_the_response_url ... ok
+test plugins::http::connection::tests::basic_connection_checks_both_encoded_and_decoded_echoes ... ok
+test plugins::net::tests::a_secret_that_is_not_set_is_reported_without_a_request ... ok
+test plugins::net::tests::a_get_after_post_drops_the_body_headers ... ok
+test plugins::net::tests::a_url_with_a_password_is_refused ... ok
+test plugins::net::tests::a_redirect_cannot_leave_the_chosen_address_for_another_local_one ... ok
+test plugins::http::connection::tests::query_key_uses_saved_name_and_preserves_existing_scope_checks ... ok
+test plugins::net::tests::a_tool_is_asked_only_for_the_settings_its_manifest_names ... ok
+test plugins::net::tests::local_and_private_addresses_are_refused ... ok
+test plugins::http::upload::tests::uploads_are_pinned_and_bounded ... ok
+test plugins::net::tests::plain_http_and_other_schemes_are_refused ... ok
+test plugins::net::tests::a_saved_setting_reaches_only_its_own_plugin ... ok
+test plugins::net::tests::api_reads_do_not_repair_invalid_json_bytes ... ok
+test plugins::net::tests::crawl_get_refuses_a_redirect_before_following_it ... ok
+test plugins::net::tests::requests_per_call_are_limited ... ok
+test plugins::net::tests::single_hop_get_still_checks_network_permissions ... ok
+test plugins::net::tests::read_verbs_use_the_wire_method_and_hide_cookies ... ok
+test plugins::net::tests::query_metadata_cannot_be_forged_and_encoded_echoes_are_private ... ok
+test plugins::net::tests::the_users_choice_switches_the_network ... ok
+test plugins::net_slots::tests::workers_share_capacity_and_other_origins_remain_independent ... ok
+test plugins::http::connection::tests::connection_scope_and_destination_precede_transport ... ok
+test plugins::net::tests::the_address_the_user_chose_may_be_local ... ok
+test plugins::wasm::tests::a_module_runs_its_named_function_within_its_budget ... ok
+test plugins::net::tests::single_hop_metadata_is_bounded_and_selective ... ok
+test plugins::net::tests::redirects_never_replay_post_across_ports ... ok
+test plugins::wasm::tests::a_plugin_cannot_take_more_memory_than_allowed ... ok
+test plugins::wasm::tests::a_plugin_reaches_http_fetch_and_is_refused_without_the_permission ... ok
+test plugins::wasm::tests::a_plugin_answers_through_its_memory ... ok
+test plugins::wasm::tests::an_answer_outside_its_memory_is_an_error ... ok
+test plugins::wasm::tests::the_time_needs_no_permission ... ok
+test plugins::http::connection::organisation_tests::organisation_connections_require_matching_project_and_current_admin ... ok
+test plugins::net::tests::metadata_requests_cannot_send_bodies_or_follow_redirects ... ok
+test plugins::net::tests::a_write_accepted_before_timeout_cannot_spend_its_grant_again ... ok
+test plugins::wasm::tests::a_loop_that_never_ends_is_stopped ... ok
+
+test result: ok. 48 passed; 0 failed; 0 ignored; 0 measured; 291 filtered out; finished in 1.58s
+

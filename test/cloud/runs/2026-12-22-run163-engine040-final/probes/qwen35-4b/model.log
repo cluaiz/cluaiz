@@ -1,0 +1,9 @@
+MODEL_FOUND: qwen3.5-4b-gguf-Q4_K_M
+IANA_PASS
+PROBE_MODEL_FAIL: AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+'error' !== 'success'
+
+    at run (/home/<user>/r163/engine/test/cloud/remote/web_api040/refund.cjs:31:10)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async /home/<user>/r163/probe_qwen4b.cjs:78:3

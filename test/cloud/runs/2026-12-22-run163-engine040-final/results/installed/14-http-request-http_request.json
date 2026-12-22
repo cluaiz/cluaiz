@@ -1,0 +1,37 @@
+{
+  "input": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "tools.call",
+    "params": {
+      "kind": "plugin",
+      "name": "http-request",
+      "fn": "http_request",
+      "input": {
+        "url": "https://httpbingo.org/anything",
+        "method": "POST",
+        "file": {
+          "project_id": "<id>",
+          "path": "upload.txt",
+          "sha256": "8a9580f707968dc76c173088daa1847bd049ec87c43f98ace33281ef56793621"
+        }
+      }
+    }
+  },
+  "http_status": 200,
+  "reply": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "error": {
+      "code": -32003,
+      "message": "Approval required",
+      "data": {
+        "type": "<id>",
+        "<id>": "<id>",
+        "action": "tools.call",
+        "target": "POST https://httpbingo.org/anything (upload <id>/upload.txt sha256 8a9580f707968dc76c173088daa1847bd049ec87c43f98ace33281ef56793621, request b25d46cbd7761847) via <test-home>/tools/plugins/http-request",
+        "expires_at": "2026-12-22T09:17:41Z"
+      }
+    }
+  }
+}

@@ -1,0 +1,125 @@
+8749705e7aace7b6a212f3d2f8f0810e3ecaeb1d
+ M Cargo.lock
+ M agents/src/README.md
+ M agents/src/lib.rs
+ M agents/src/mcp/README.md
+ M agents/src/mcp/client.rs
+ M agents/src/mcp/mod.rs
+ M agents/src/memory/README.md
+ M agents/src/memory/backends/mod.rs
+ M agents/src/memory/external.rs
+ M agents/src/memory/mod.rs
+ M agents/src/memory/store.rs
+ M agents/src/memory/store_headers.rs
+ M agents/src/plugins/README.md
+ M agents/src/plugins/connection.rs
+ M agents/src/plugins/http.rs
+ M agents/src/plugins/net.rs
+ M agents/src/plugins/test_connection.rs
+ M agents/src/plugins/test_http_once.rs
+ M agents/src/plugins/test_upload.rs
+ M agents/src/tool_env.rs
+ M api/src/cep/README.md
+ M api/src/cep/methods/sessions.rs
+ M api/src/cep/methods/tools.rs
+ M api/src/cep/methods/tools/README.md
+ M api/src/cep/methods/tools/lifecycle.rs
+ M api/src/handlers/chat/README.md
+ M api/src/handlers/chat/agent_loop.rs
+ M api/src/handlers/chat/api_turn.rs
+ M api/src/handlers/chat/authorize.rs
+ M api/src/handlers/chat/ingest_events.rs
+ M api/src/handlers/chat/mod.rs
+ M api/src/handlers/chat/non_streaming.rs
+ M api/src/handlers/chat/preflight/mod.rs
+ M api/src/handlers/chat/preflight/turn_parts.rs
+ M api/src/handlers/chat/recall.rs
+ M api/src/providers/errors.rs
+ M automation/README.md
+ M automation/core/src/ease/explain.rs
+ M automation/core/src/ease/mod.rs
+ M automation/core/src/error.rs
+ M automation/core/src/format/json_schema.rs
+ M automation/core/src/format/tables.rs
+ M automation/core/src/host.rs
+ M automation/core/src/permissions.rs
+ M automation/core/src/run/agent.rs
+ M automation/core/src/run/kinds.rs
+ M automation/core/src/run/mod.rs
+ M automation/core/src/run/reaching.rs
+ M automation/core/src/run/step.rs
+ M automation/core/src/run/test_http_retry.rs
+ M automation/core/src/trigger/mod.rs
+ M automation/core/src/trigger/tests.rs
+ M automation/core/src/validate/uses.rs
+ M automation/core/tests/common/mod.rs
+ M automation/core/tests/ease.rs
+ M automation/core/tests/runner.rs
+ M automation/host/Cargo.toml
+ M automation/host/src/engine.rs
+ M automation/host/src/ingest.rs
+ M automation/host/src/lib.rs
+ M automation/host/src/reach.rs
+ M automation/host/src/triggers/mod.rs
+ M cep/README.md
+ M cep/src/dispatch.rs
+ M cep/src/envelope.rs
+ M docs/api/cep/agents-tools/tools/tools.call.md
+ M docs/api/cep/agents-tools/tools/tools.set_settings.md
+ M docs/api/cep/ai-inference/sessions/README.md
+ M docs/api/cep/ai-inference/sessions/sessions.list.md
+ M docs/api/cep/openrpc.json
+ M docs/automation/methods/automations.nodes.md
+ M docs/automation/permissions.md
+ M docs/automation/steps/agent.md
+ M docs/automation/steps/ask.md
+ M docs/automation/steps/call.md
+ M docs/automation/steps/run.md
+ M docs/automation/steps/tool.md
+ m engine/llama/llama.cpp
+?? agents/src/mcp/client_call.rs
+?? agents/src/mcp/database.rs
+?? agents/src/mcp/jobs.rs
+?? agents/src/plugins/query_key.rs
+?? agents/src/plugins/test_connection_org.rs
+?? api/src/cep/methods/tools/database.rs
+?? api/src/handlers/chat/recall/
+?? automation/core/tests/model_steps.rs
+?? automation/core/tests/native_writes.rs
+?? automation/core/tests/project_runs.rs
+?? automation/host/src/approval.rs
+?? automation/host/src/attachments.rs
+?? automation/host/src/chats.rs
+?? automation/host/src/cross_project.rs
+?? automation/host/src/database.rs
+?? automation/host/src/http.rs
+?? automation/host/src/routes.rs
+?? automation/host/src/test_cross_project.rs
+d7549f546ced5a5eb51b2884f9c703ae84ee05d9
+ M mcp/family.json
+ M mcp/sql-database/launch.cjs
+ M mcp/sql-database/package.json
+ M plugins/http-request/README.md
+ M plugins/http-request/SKILL.md
+ M plugins/web-search/README.md
+ M plugins/web-search/SKILL.md
+ M plugins/web-search/package.json
+ M plugins/web-search/src/crawl.rs
+ M plugins/web-search/src/discovery.rs
+ M plugins/web-search/src/fetch.rs
+ M plugins/web-search/src/frontier.rs
+ M plugins/web-search/src/lib.rs
+ M plugins/web-search/src/selection.rs
+ M plugins/web-search/src/test_crawl.rs
+ M plugins/web-search/src/test_selection.rs
+ M skills/family.json
+?? mcp/mongodb-write/
+?? mcp/sql-database-write/
+?? plugins/web-search/src/csv.rs
+?? plugins/web-search/src/origins.rs
+?? skills/video-editor/
+rustc 1.100.0 (0ef1bc386 2026-11-09)
+cargo 1.100.0 (3acc79c0c 2026-11-05)
+v20.19.2
+7c8538ba8f98cf2386643e8632b80ddc545423ff1ab360c97956387ce664ba3e  -
+050a9af63c10215dcfeb6685c6013a96d5f04ea9dc6a8e98df4755180c08efae  -

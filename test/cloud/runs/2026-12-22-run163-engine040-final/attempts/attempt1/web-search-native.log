@@ -1,0 +1,190 @@
+    Updating crates.io index
+ Downloading crates ...
+  Downloaded cssparser v0.38.0
+  Downloaded dtoa-short v0.3.5
+  Downloaded precomputed-hash v0.1.1
+  Downloaded cssparser-macros v0.7.1
+  Downloaded new_debug_unreachable v1.0.6
+  Downloaded rustc-hash v2.1.3
+  Downloaded robotstxt v0.3.0
+  Downloaded string_cache_codegen v0.11.2
+  Downloaded markup5ever v0.40.0
+  Downloaded phf_shared v0.14.0
+  Downloaded phf v0.14.0
+  Downloaded phf_generator v0.14.0
+  Downloaded ego-tree v0.11.1
+  Downloaded phf_codegen v0.14.0
+  Downloaded phf_macros v0.14.0
+  Downloaded scraper v0.29.0
+  Downloaded servo_arc v0.5.0
+  Downloaded string_cache v0.11.0
+  Downloaded dtoa v1.0.11
+  Downloaded roxmltree v0.20.0
+  Downloaded smallvec v1.16.5
+  Downloaded web_atoms v0.3.0
+  Downloaded selectors v0.41.0
+  Downloaded tendril v0.5.1
+  Downloaded html5ever v0.40.1
+  Downloaded memchr v2.8.3
+  Downloaded serde_json v1.0.154
+  Downloaded syn v3.0.9
+   Compiling proc-macro2 v1.0.107
+   Compiling unicode-ident v1.0.27
+   Compiling quote v1.0.47
+   Compiling stable_deref_trait v1.2.1
+   Compiling siphasher v1.0.4
+   Compiling phf_shared v0.14.0
+   Compiling fastrand v2.5.0
+   Compiling smallvec v1.16.5
+   Compiling phf_generator v0.14.0
+   Compiling libc v0.2.191
+   Compiling parking_lot_core v0.9.12
+   Compiling litemap v0.8.3
+   Compiling syn v3.0.9
+   Compiling syn v2.0.119
+   Compiling writeable v0.6.4
+   Compiling utf_types v1.0.0
+   Compiling scopeguard v1.2.0
+   Compiling cfg-if v1.0.5
+   Compiling new_debug_unreachable v1.0.6
+   Compiling lock_api v0.4.14
+   Compiling utf8_iter v1.1.0
+   Compiling string_cache_codegen v0.11.2
+   Compiling phf_codegen v0.14.0
+   Compiling precomputed-hash v0.1.1
+   Compiling icu_properties_data v2.4.0
+   Compiling icu_normalizer_data v2.4.0
+   Compiling web_atoms v0.3.0
+   Compiling parking_lot v0.12.5
+   Compiling string_cache v0.11.0
+   Compiling synstructure v0.14.0
+   Compiling phf_macros v0.14.0
+   Compiling dtoa v1.0.11
+   Compiling log v0.4.35
+   Compiling zerofrom-derive v0.1.8
+   Compiling yoke-derive v0.8.4
+   Compiling zerovec-derive v0.11.7
+   Compiling displaydoc v0.2.7
+   Compiling zerofrom v0.1.8
+   Compiling phf v0.14.0
+   Compiling yoke v0.8.4
+   Compiling itoa v1.0.18
+   Compiling zerovec v0.11.9
+   Compiling zerotrie v0.2.5
+   Compiling cssparser-macros v0.7.1
+   Compiling tinystr v0.8.5
+   Compiling potential_utf v0.1.6
+   Compiling icu_locale_core v2.4.0
+   Compiling icu_collections v2.4.0
+   Compiling dtoa-short v0.3.5
+   Compiling derive_more-impl v2.1.1
+   Compiling tendril v0.5.1
+   Compiling memchr v2.8.3
+   Compiling serde_core v1.0.229
+   Compiling icu_provider v2.4.0
+   Compiling zmij v1.0.23
+   Compiling icu_normalizer v2.4.0
+   Compiling icu_properties v2.4.0
+   Compiling derive_more v2.1.1
+   Compiling markup5ever v0.40.0
+   Compiling cssparser v0.38.0
+   Compiling servo_arc v0.5.0
+   Compiling rustc-hash v2.1.3
+   Compiling serde_json v1.0.154
+   Compiling bitflags v2.13.2
+   Compiling percent-encoding v2.3.2
+   Compiling form_urlencoded v1.2.3
+   Compiling selectors v0.41.0
+   Compiling html5ever v0.40.1
+   Compiling idna_adapter v1.2.2
+   Compiling idna v1.1.0
+   Compiling ego-tree v0.11.1
+   Compiling scraper v0.29.0
+   Compiling url v2.5.9
+   Compiling roxmltree v0.20.0
+   Compiling urlencoding v2.1.3
+   Compiling robotstxt v0.3.0
+   Compiling httpdate v1.0.3
+   Compiling cluaiz_plugin_web_search v1.4.0 (<path>/plugins/web-search)
+    Finished `test` profile [unoptimized] target(s) in 14.17s
+     Running unittests src/lib.rs (target/debug/build/cluaiz_plugin_web_search/b1b20b551dcd98da/out/cluaiz_plugin_web_search-b1b20b551dcd98da)
+
+running 60 tests
+test fetch::tests::a_bare_domain_and_plain_http_become_https ... ok
+test csv::tests::quoted_unicode_and_absent_cells_keep_their_columns ... ok
+test csv::tests::limits_include_header_and_never_emit_partial_records ... ok
+test fetch::tests::a_binary_file_is_not_passed_on_as_text ... ok
+test fetch::tests::a_refusal_and_a_bad_status_are_reported ... ok
+test fetch::tests::a_model_cannot_ask_for_the_users_own_address ... ok
+test fetch::tests::long_text_is_cut_on_a_character ... ok
+test html::tests::a_snippet_loses_its_tags ... ok
+test origins::tests::origins_are_exact_including_ports_and_subdomains ... ok
+test html::tests::details_come_from_the_page ... ok
+test search::tests::a_key_is_preferred_and_stops_the_chain ... ok
+test fetch::tests::an_html_page_becomes_text ... ok
+test html::tests::scripts_menus_and_what_is_inside_them_are_left_out ... ok
+test search::tests::a_used_up_key_moves_to_the_next_provider_and_is_reported ... ok
+test search::tests::each_keyed_answer_shape_is_read ... ok
+test search::tests::duckduckgo_results_are_read_and_ads_left_out ... ok
+test search::tests::results_are_limited_to_what_was_asked ... ok
+test search::tests::the_users_own_searxng_comes_first_and_its_address_stays_a_placeholder ... ok
+test search::tests::when_everything_fails_it_says_so_and_invents_nothing ... ok
+test test_crawl::crawl_checks_robots_before_seed ... ok
+test search::tests::without_any_setup_a_challenge_falls_through_to_labelled_wikipedia ... ok
+test test_crawl::crawl_fails_closed_on_missing_policy_or_bad_arguments ... ok
+test test_crawl::crawl_bad_paths_stop_before_network ... ok
+test test_crawl::crawl_budget_is_not_a_claim_of_completeness ... ok
+test test_crawl::crawl_no_filters_need_no_scope ... ok
+test test_crawl::crawl_segment_boundary ... ok
+test test_discovery::bad_discovery_inputs_never_fetch ... ok
+test test_crawl::crawl_path_scope_covers_resume_and_exclusion ... ok
+test test_discovery::discovery_resolves_base_deduplicates_and_preserves_queries ... ok
+test test_crawl::extra_origins_require_exact_grants_own_robots_and_matching_resume_scope ... ok
+test test_refresh::refresh_checks_revalidation_and_backoff ... ok
+test test_refresh::refresh_date_only_and_no_validators ... ok
+test test_refresh::refresh_failures_offer_no_replacement ... ok
+test test_selection::bad_options_never_issue_requests ... ok
+test test_refresh::refresh_rejects_bad_scope_and_validator_before_network ... ok
+test test_crawl::crawl_resume_keeps_history_and_rechecks_rules ... ok
+test test_selection::empty_url_and_bad_limits_never_fetch ... ok
+test test_selection::hrefs_keep_position_and_do_not_follow_links ... ok
+test test_selection::csv_uses_encoded_records_including_header_and_keeps_full_rows ... FAILED
+test test_selection::mime_parameters_cannot_turn_plain_text_into_html ... ok
+test test_crawl::crawl_depth_and_first_parent_are_stable ... ok
+test test_selection::incomplete_page_and_missing_match_are_distinct ... ok
+test test_selection::missing_fields_never_shift_rows_and_exclusions_remove_descendants ... ok
+test test_selection::raw_source_and_selected_markup_are_distinct ... ok
+test test_selection::limit_is_shared_and_counts_unicode ... ok
+test test_selection::selection_requires_html ... ok
+test test_selection::scoped_prices_and_explicit_menu_text ... ok
+test test_discovery::discovery_reports_redirects_and_limits ... ok
+test test_selection::page_views_keep_associations_and_bound_output ... ok
+test test_sitemap::sitemap_only_page_and_filtered_resume ... ok
+test test_sitemap::sitemap_rejects_invalid_inputs_and_denied_maps ... ok
+test test_sitemap::sitemap_rejects_partial_or_redirected_xml ... ok
+test tests::bad_input_is_an_answer_not_a_crash ... ok
+test tests::the_arguments_choose_the_function ... ok
+test test_sitemap::sitemap_urls_are_never_html_pages ... ok
+test test_selection::only_retained_items_count_towards_view_limits ... ok
+test test_crawl::crawl_resume_preserves_more_than_eight_links ... ok
+test test_crawl::crawl_ignored_links_do_not_spend_link_budget ... ok
+test test_sitemap::sitemap_index_budget_and_caps ... ok
+test test_refresh::refresh_three_of_one_hundred ... ok
+
+failures:
+
+---- test_selection::csv_uses_encoded_records_including_header_and_keeps_full_rows stdout ----
+
+thread 'test_selection::csv_uses_encoded_records_including_header_and_keeps_full_rows' (17191) panicked at src/test_selection.rs:14:5:
+assertion `left == right` failed
+  left: 0
+ right: 1
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    test_selection::csv_uses_encoded_records_including_header_and_keeps_full_rows
+
+test result: FAILED. 59 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+error: test failed, to rerun pass `--lib`

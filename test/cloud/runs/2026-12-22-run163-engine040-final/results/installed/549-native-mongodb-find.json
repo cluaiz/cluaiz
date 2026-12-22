@@ -1,0 +1,39 @@
+{
+  "input": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "tools.call",
+    "params": {
+      "kind": "mcp",
+      "name": "mongodb",
+      "fn": "find",
+      "input": {
+        "connectionId": "preconfigured",
+        "database": "fixture040",
+        "collection": "fixture_items",
+        "filter": {
+          "_id": "fixture040-approved-<project-id>-workflow"
+        },
+        "limit": 1
+      }
+    }
+  },
+  "http_status": 200,
+  "reply": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+      "content": [
+        {
+          "type": "text",
+          "text": "Query on collection \"fixture_items\" resulted in 0 documents. Returning 0 documents."
+        }
+      ],
+      "structuredContent": {
+        "documents": [],
+        "queryResultsCount": 0,
+        "appliedLimits": []
+      }
+    }
+  }
+}

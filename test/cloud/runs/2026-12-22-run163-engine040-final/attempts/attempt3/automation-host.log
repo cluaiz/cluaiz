@@ -1,0 +1,47 @@
+   Compiling cluaiz-context v0.3.0 (<path>/context)
+   Compiling ort-sys v2.0.0-rc.15
+   Compiling llama-engine v0.3.0 (<path>/engine/llama)
+warning: use of deprecated method `cc::Tool::env`: use `get_envs` instead
+   --> engine/llama/build.rs:398:26
+    |
+398 |     let inherited = msvc.env().iter().find(|(k, _)| k.eq_ignore_ascii_case("PATH")).map(|(_, v)| v.clone());
+    |                          ^^^
+    |
+    = note: `#[warn(deprecated)]` on by default
+
+warning: `llama-engine` (build script) generated 1 warning
+   Compiling ort v2.0.0-rc.15
+   Compiling cluaiz-core v0.3.0 (<path>/engine/core)
+   Compiling cluaiz-cep v0.3.0 (<path>/cep)
+   Compiling cluaiz-hw v0.3.0 (<path>/engine/hardware)
+   Compiling cluaiz-models v0.3.0 (<path>/engine/models)
+   Compiling cluaiz-media v0.3.0 (<path>/engine/media)
+   Compiling cluaiz-plan v0.3.0 (<path>/engine/plan)
+   Compiling onnx-engine v0.3.0 (<path>/engine/onnx)
+   Compiling cluaiz-security v0.3.0 (<path>/security)
+   Compiling cluaiz-agents v0.3.0 (<path>/agents)
+warning: llama-engine@0.3.0: 🔩 Found local cached llama.cpp at "<path>/engine/llama/llama.cpp"
+warning: llama-engine@0.3.0: In file included from <path>/engine/llama/llama.cpp/common/jinja/parser.h:4,
+warning: llama-engine@0.3.0:                  from <path>/engine/llama/llama.cpp/common/chat.h:7,
+warning: llama-engine@0.3.0:                  from src/ffi/chat_bridge.cpp:4:
+warning: llama-engine@0.3.0: <path>/engine/llama/llama.cpp/common/jinja/runtime.h:797:20: warning: 'std::string jinja::render_string_parts(const value_string&)' defined but not used [-Wunused-function]
+warning: llama-engine@0.3.0:   797 | static std::string render_string_parts(const value_string & parts) {
+warning: llama-engine@0.3.0:       |                    ^~~~~~~~~~~~~~~~~~~
+warning: llama-engine@0.3.0: In file included from <path>/engine/llama/llama.cpp/common/jinja/parser.h:3:
+warning: llama-engine@0.3.0: <path>/engine/llama/llama.cpp/common/jinja/lexer.h:49:20: warning: 'std::string jinja::type_to_string(token::type)' defined but not used [-Wunused-function]
+warning: llama-engine@0.3.0:    49 | static std::string type_to_string(token::type t) {
+warning: llama-engine@0.3.0:       |                    ^~~~~~~~~~~~~~
+warning: llama-engine@0.3.0: 🧿 [Llama-Engine] Industrial CMake Build Complete.
+   Compiling cluaiz-runtime v0.3.0 (<path>/engine/runtime)
+   Compiling cluaiz-automation v0.3.0 (<path>/automation/core)
+   Compiling cluaiz-api v0.3.0 (<path>/api)
+   Compiling cluaiz-automation-host v0.3.0 (<path>/automation/host)
+    Finished `test` profile [unoptimized] target(s) in 46.70s
+     Running unittests src/lib.rs (target/debug/build/cluaiz-automation-host/e9b59ea242d155ee/out/cluaiz_automation_host-e9b59ea242d155ee)
+
+running 2 tests
+test cross_project::tests::both_exact_grants_are_required ... ok
+test cross_project::test_cross_project::bilateral_grants_rename_revocation_and_deletion ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 9 filtered out; finished in 0.09s
+

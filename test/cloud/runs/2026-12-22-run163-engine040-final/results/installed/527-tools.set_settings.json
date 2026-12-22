@@ -1,0 +1,54 @@
+{
+  "input": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "tools.set_settings",
+    "params": {
+      "kind": "mcp",
+      "name": "mongodb",
+      "patch": {
+        "user_settings": {
+          "MDB_MCP_CONNECTION_STRING": "<secret>"
+        }
+      }
+    }
+  },
+  "http_status": 200,
+  "reply": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+      "schema": {},
+      "values": {
+        "enabled": true,
+        "security_mode": "inherit",
+        "execution_mode": "manual",
+        "trust_annotations": false
+      },
+      "user_settings": [
+        {
+          "name": "MDB_MCP_CONNECTION_STRING",
+          "info": "Owner-supplied MongoDB connection string for a database account restricted to read access",
+          "required": true,
+          "secret": true,
+          "set": true,
+          "in_system": false
+        }
+      ],
+      "permissions": [
+        {
+          "kind": "network",
+          "title": "Internet",
+          "info": "Connects to the MongoDB deployment in the saved connection setting",
+          "sensitive": false,
+          "default": false,
+          "on": false,
+          "chosen": false,
+          "options": {
+            "access": "full"
+          }
+        }
+      ]
+    }
+  }
+}

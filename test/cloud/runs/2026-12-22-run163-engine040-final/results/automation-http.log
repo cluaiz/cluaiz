@@ -1,0 +1,35 @@
+   Compiling ort-sys v2.0.0-rc.15
+warning: use of deprecated method `cc::Tool::env`: use `get_envs` instead
+   --> engine/llama/build.rs:398:26
+    |
+398 |     let inherited = msvc.env().iter().find(|(k, _)| k.eq_ignore_ascii_case("PATH")).map(|(_, v)| v.clone());
+    |                          ^^^
+    |
+    = note: `#[warn(deprecated)]` on by default
+
+warning: `llama-engine` (build script) generated 1 warning
+warning: llama-engine@0.3.0: 🔩 Found local cached llama.cpp at "<path>/engine/llama/llama.cpp"
+warning: llama-engine@0.3.0: In file included from <path>/engine/llama/llama.cpp/common/jinja/parser.h:4,
+warning: llama-engine@0.3.0:                  from <path>/engine/llama/llama.cpp/common/chat.h:7,
+warning: llama-engine@0.3.0:                  from src/ffi/chat_bridge.cpp:4:
+warning: llama-engine@0.3.0: <path>/engine/llama/llama.cpp/common/jinja/runtime.h:797:20: warning: 'std::string jinja::render_string_parts(const value_string&)' defined but not used [-Wunused-function]
+warning: llama-engine@0.3.0:   797 | static std::string render_string_parts(const value_string & parts) {
+warning: llama-engine@0.3.0:       |                    ^~~~~~~~~~~~~~~~~~~
+warning: llama-engine@0.3.0: In file included from <path>/engine/llama/llama.cpp/common/jinja/parser.h:3:
+warning: llama-engine@0.3.0: <path>/engine/llama/llama.cpp/common/jinja/lexer.h:49:20: warning: 'std::string jinja::type_to_string(token::type)' defined but not used [-Wunused-function]
+warning: llama-engine@0.3.0:    49 | static std::string type_to_string(token::type t) {
+warning: llama-engine@0.3.0:       |                    ^~~~~~~~~~~~~~
+warning: llama-engine@0.3.0: 🧿 [Llama-Engine] Industrial CMake Build Complete.
+   Compiling ort v2.0.0-rc.15
+   Compiling onnx-engine v0.3.0 (<path>/engine/onnx)
+   Compiling cluaiz-runtime v0.3.0 (<path>/engine/runtime)
+   Compiling cluaiz-api v0.3.0 (<path>/api)
+   Compiling cluaiz-automation-host v0.3.0 (<path>/automation/host)
+    Finished `test` profile [unoptimized] target(s) in 36.83s
+     Running unittests src/lib.rs (target/debug/build/cluaiz-automation-host/e9b59ea242d155ee/out/cluaiz_automation_host-e9b59ea242d155ee)
+
+running 1 test
+test http::tests::only_confirmed_exact_http_calls_reach_the_approval_path ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 10 filtered out; finished in 0.00s
+

@@ -1,0 +1,18 @@
+{
+  "input": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "workspace.set",
+    "params": {
+      "path": "<test-home>/workspace/web-api-fixture"
+    }
+  },
+  "http_status": 200,
+  "reply": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+      "path": "<test-home>/workspace/web-api-fixture"
+    }
+  }
+}

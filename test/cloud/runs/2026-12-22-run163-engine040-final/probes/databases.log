@@ -1,0 +1,17 @@
+/home/<user>/r163/engine/test/cloud/remote/web_api040/db-fixture.cjs:9
+    throw new Error('Use the dedicated local fixture database without URL options');
+    ^
+
+Error: Use the dedicated local fixture database without URL options
+    at fixtureDsn (/home/<user>/r163/engine/test/cloud/remote/web_api040/db-fixture.cjs:9:11)
+    at /home/<user>/r163/engine/test/cloud/remote/web_api040/databases.cjs:18:10
+    at Array.map (<anonymous>)
+    at Object.<anonymous> (/home/<user>/r163/engine/test/cloud/remote/web_api040/databases.cjs:15:30)
+    at Module._compile (node:internal/modules/cjs/loader:1730:14)
+    at Object..js (node:internal/modules/cjs/loader:1895:10)
+    at Module.load (node:internal/modules/cjs/loader:1465:32)
+    at Function._load (node:internal/modules/cjs/loader:1282:12)
+    at TracingChannel.traceSync (node:diagnostics_channel:322:14)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:235:24)
+
+Node.js v22.15.0

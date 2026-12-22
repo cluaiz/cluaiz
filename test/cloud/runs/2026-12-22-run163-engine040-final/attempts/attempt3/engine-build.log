@@ -1,0 +1,69 @@
+   Compiling cluaiz-core v0.3.0 (<path>/engine/core)
+   Compiling cluaiz-context v0.3.0 (<path>/context)
+   Compiling ort-sys v2.0.0-rc.15
+   Compiling llama-engine v0.3.0 (<path>/engine/llama)
+warning: use of deprecated method `cc::Tool::env`: use `get_envs` instead
+   --> engine/llama/build.rs:398:26
+    |
+398 |     let inherited = msvc.env().iter().find(|(k, _)| k.eq_ignore_ascii_case("PATH")).map(|(_, v)| v.clone());
+    |                          ^^^
+    |
+    = note: `#[warn(deprecated)]` on by default
+
+warning: `llama-engine` (build script) generated 1 warning
+   Compiling onnx-engine v0.3.0 (<path>/engine/onnx)
+   Compiling ort v2.0.0-rc.15
+   Compiling cluaiz-cep v0.3.0 (<path>/cep)
+   Compiling cluaiz-automation v0.3.0 (<path>/automation/core)
+   Compiling cluaiz-hw v0.3.0 (<path>/engine/hardware)
+   Compiling cluaiz-models v0.3.0 (<path>/engine/models)
+   Compiling cluaiz-media v0.3.0 (<path>/engine/media)
+   Compiling cluaiz-plan v0.3.0 (<path>/engine/plan)
+   Compiling cluaiz-security v0.3.0 (<path>/security)
+   Compiling cluaiz-agents v0.3.0 (<path>/agents)
+warning: llama-engine@0.3.0: 🔩 Found local cached llama.cpp at "<path>/engine/llama/llama.cpp"
+warning: llama-engine@0.3.0: In file included from <path>/engine/llama/llama.cpp/common/jinja/parser.h:4,
+warning: llama-engine@0.3.0:                  from <path>/engine/llama/llama.cpp/common/chat.h:7,
+warning: llama-engine@0.3.0:                  from src/ffi/chat_bridge.cpp:4:
+warning: llama-engine@0.3.0: <path>/engine/llama/llama.cpp/common/jinja/runtime.h:797:20: warning: 'std::string jinja::render_string_parts(const value_string&)' defined but not used [-Wunused-function]
+warning: llama-engine@0.3.0:   797 | static std::string render_string_parts(const value_string & parts) {
+warning: llama-engine@0.3.0:       |                    ^~~~~~~~~~~~~~~~~~~
+warning: llama-engine@0.3.0: In file included from <path>/engine/llama/llama.cpp/common/jinja/parser.h:3:
+warning: llama-engine@0.3.0: <path>/engine/llama/llama.cpp/common/jinja/lexer.h:49:20: warning: 'std::string jinja::type_to_string(token::type)' defined but not used [-Wunused-function]
+warning: llama-engine@0.3.0:    49 | static std::string type_to_string(token::type t) {
+warning: llama-engine@0.3.0:       |                    ^~~~~~~~~~~~~~
+warning: llama-engine@0.3.0: 🧿 [Llama-Engine] Industrial CMake Build Complete.
+   Compiling cluaiz-runtime v0.3.0 (<path>/engine/runtime)
+   Compiling cmd v0.3.0 (<path>/cmd)
+   Compiling cluaiz-terminal v0.3.0 (<path>/terminal)
+   Compiling cluaiz-api v0.3.0 (<path>/api)
+   Compiling cluaiz-automation-host v0.3.0 (<path>/automation/host)
+warning: variable does not need to be mutable
+   --> cmd/src/core/bootstrapper.rs:101:17
+    |
+101 |             let mut res = std::fs::copy(src, dest);
+    |                 ----^^^
+    |                 |
+    |                 help: remove this `mut`
+    |
+    = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `e`
+   --> cmd/src/core/bootstrapper.rs:102:24
+    |
+102 |             if let Err(ref e) = res {
+    |                        ^^^^^ help: if this is intentional, prefix it with an underscore: `_e`
+    |
+    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: `cmd` (bin "cluaiz") generated 2 warnings (run `cargo fix --bin "cluaiz" -p cmd` to apply 2 suggestions)
+warning: unused dependency `winres`
+  --> cmd/Cargo.toml:55:1
+   |
+55 | winres = "0.1"
+   | ^^^^^^^^^^^^^^
+   |
+   = note: `cargo::unused_dependencies` is set to `warn` by default
+help: consider removing the dependency on `winres`
+warning: `cmd` (manifest) generated 1 warning
+    Finished `dev` profile [unoptimized] target(s) in 51.08s

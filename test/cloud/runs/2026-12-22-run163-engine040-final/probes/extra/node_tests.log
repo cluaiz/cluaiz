@@ -1,0 +1,168 @@
+TAP version 13
+# Subtest: batch preflight checks existing inputs and exact browser version without invoking a browser
+ok 1 - batch preflight checks existing inputs and exact browser version without invoking a browser
+  ---
+  duration_ms: 9.322775
+  type: 'test'
+  ...
+# Subtest: batch preflight refuses owner model/output trees and existing results before builds
+ok 2 - batch preflight refuses owner model/output trees and existing results before builds
+  ---
+  duration_ms: 2.881629
+  type: 'test'
+  ...
+# Subtest: browser resource evidence counts only the fresh baseline interval
+ok 3 - browser resource evidence counts only the fresh baseline interval
+  ---
+  duration_ms: 0.738605
+  type: 'test'
+  ...
+# Subtest: batch CLI refuses a laptop invocation before loading model or browser inputs
+ok 4 - batch CLI refuses a laptop invocation before loading model or browser inputs
+  ---
+  duration_ms: 38.057902
+  type: 'test'
+  ...
+# Subtest: redaction removes machine paths, generated identities and bearer values
+ok 5 - redaction removes machine paths, generated identities and bearer values
+  ---
+  duration_ms: 34.362964
+  type: 'test'
+  ...
+# Subtest: source manifest includes new source and excludes runtime and key files
+ok 6 - source manifest includes new source and excludes runtime and key files
+  ---
+  duration_ms: 58.829209
+  type: 'test'
+  ...
+# Subtest: browser allowlist names and input fields exist in the pinned upstream schema
+not ok 7 - browser allowlist names and input fields exist in the pinned upstream schema
+  ---
+  duration_ms: 0.408522
+  type: 'test'
+  location: '/home/<user>/r163/engine/test/cloud/remote/web_api040/checks.test.cjs:40:1'
+  failureType: 'testCodeFailure'
+  error: "ENOENT: no such file or directory, open '/home/<user>/r163/cluaiz-tools/mcp/browser/package.json'"
+  code: 'ENOENT'
+  stack: |-
+    Object.openSync (node:fs:562:18)
+    Object.readFileSync (node:fs:446:35)
+    TestContext.<anonymous> (/home/<user>/r163/engine/test/cloud/remote/web_api040/checks.test.cjs:43:34)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: connector provenance hashes both new manifests and the exact launcher
+ok 8 - connector provenance hashes both new manifests and the exact launcher
+  ---
+  duration_ms: 64.503444
+  type: 'test'
+  ...
+# Subtest: write connector source inputs are included without credential files
+ok 9 - write connector source inputs are included without credential files
+  ---
+  duration_ms: 57.216449
+  type: 'test'
+  ...
+# Subtest: refund fixture approval policy permits only its bounded synthetic reads
+ok 10 - refund fixture approval policy permits only its bounded synthetic reads
+  ---
+  duration_ms: 17.498782
+  type: 'test'
+  ...
+# Subtest: fixture DSNs reject routing overrides, remote hosts and owner databases without leaking values
+ok 11 - fixture DSNs reject routing overrides, remote hosts and owner databases without leaking values
+  ---
+  duration_ms: 4.690287
+  type: 'test'
+  ...
+# Subtest: SQL installed manifests embed exact launcher and expose only SQL input
+ok 12 - SQL installed manifests embed exact launcher and expose only SQL input
+  ---
+  duration_ms: 1.088871
+  type: 'test'
+  ...
+# Subtest: SQL write mode requires its separate setting and generates the explicit write config
+ok 13 - SQL write mode requires its separate setting and generates the explicit write config
+  ---
+  duration_ms: 4.133768
+  type: 'test'
+  ...
+# Subtest: SQL launcher fixes readonly config without writing credentials, cleans after close
+ok 14 - SQL launcher fixes readonly config without writing credentials, cleans after close
+  ---
+  duration_ms: 2.999706
+  type: 'test'
+  ...
+# Subtest: SQL launcher rejects missing or unsupported DSNs without spawning or printing them
+ok 15 - SQL launcher rejects missing or unsupported DSNs without spawning or printing them
+  ---
+  duration_ms: 4.0187
+  type: 'test'
+  ...
+# Subtest: SQL Windows shell receives a quoted generated path, unsafe expansion is rejected
+ok 16 - SQL Windows shell receives a quoted generated path, unsafe expansion is rejected
+  ---
+  duration_ms: 3.34998
+  type: 'test'
+  ...
+# Subtest: SQL startup failures and unsuccessful exit fail with generic diagnostics
+ok 17 - SQL startup failures and unsuccessful exit fail with generic diagnostics
+  ---
+  duration_ms: 1.007958
+  type: 'test'
+  ...
+# Subtest: MongoDB manifest limits find and pins read-only/index/byte/deadline controls
+ok 18 - MongoDB manifest limits find and pins read-only/index/byte/deadline controls
+  ---
+  duration_ms: 0.452886
+  type: 'test'
+  ...
+# Subtest: write packages use explicit SQL mode or bounded Mongo insert inputs
+ok 19 - write packages use explicit SQL mode or bounded Mongo insert inputs
+  ---
+  duration_ms: 2.067553
+  type: 'test'
+  ...
+# Subtest: database build preflight requires all six fixture settings and hides invalid values
+ok 20 - database build preflight requires all six fixture settings and hides invalid values
+  ---
+  duration_ms: 102.106155
+  type: 'test'
+  ...
+# Subtest: write discovery schemas match their restricted inputs without starting a connector
+ok 21 - write discovery schemas match their restricted inputs without starting a connector
+  ---
+  duration_ms: 1.073763
+  type: 'test'
+  ...
+# Subtest: fragmented SSE retains real tool output and rejects incomplete streams
+ok 22 - fragmented SSE retains real tool output and rejects incomplete streams
+  ---
+  duration_ms: 9.553441
+  type: 'test'
+  ...
+# Subtest: approval, guessed answer, failed fetch and truncated fetch cannot prove a policy read
+ok 23 - approval, guessed answer, failed fetch and truncated fetch cannot prove a policy read
+  ---
+  duration_ms: 0.240613
+  type: 'test'
+  ...
+# Subtest: incomplete streams retain their parsed events for the failure record
+ok 24 - incomplete streams retain their parsed events for the failure record
+  ---
+  duration_ms: 1.097042
+  type: 'test'
+  ...
+1..24
+# tests 24
+# suites 0
+# pass 23
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 326.069318

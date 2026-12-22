@@ -1,0 +1,27 @@
+{
+  "input": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "projects.update",
+    "params": {
+      "id": "<id>",
+      "revision": 1,
+      "name": "renamed-edge-fixture"
+    }
+  },
+  "http_status": 200,
+  "reply": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+      "id": "<id>",
+      "name": "renamed-edge-fixture",
+      "kind": "dedicated",
+      "created": "2026-12-22T09:13:11.618Z",
+      "updated": "2026-12-22T09:13:12.021Z",
+      "revision": 2,
+      "folder": "<test-home>/workspace/renamed-edge-fixture",
+      "work_dir": "<test-home>/workspace/renamed-edge-fixture"
+    }
+  }
+}

@@ -1,0 +1,47 @@
+Cloning into '/home/<user>/r163/engine'...
+hint: Using 'master' as the name for the initial branch. This default branch name
+hint: is subject to change. To configure the initial branch name to use in all
+hint: of your new repositories, which will suppress this warning, call:
+hint:
+hint: 	git config --global init.defaultBranch <name>
+hint:
+hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+hint: 'development'. The just-created branch can be renamed via this command:
+hint:
+hint: 	git branch -m <name>
+done.
+From /home/<user>/r163/engine_inc.bundle
+ * branch              HEAD       -> FETCH_HEAD
+Reset branch 'main'
+Your branch is ahead of 'origin/main' by 64 commits.
+  (use "git push" to publish your local commits)
+Cloning into '/home/<user>/r163/tools'...
+hint: Using 'master' as the name for the initial branch. This default branch name
+hint: is subject to change. To configure the initial branch name to use in all
+hint: of your new repositories, which will suppress this warning, call:
+hint:
+hint: 	git config --global init.defaultBranch <name>
+hint:
+hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+hint: 'development'. The just-created branch can be renamed via this command:
+hint:
+hint: 	git branch -m <name>
+Note: switching to 'd7549f546ced5a5eb51b2884f9c703ae84ee05d9'.
+
+You are in 'detached HEAD' state. You can look around, make experimental
+changes and commit them, and you can discard any commits you make in this
+state without impacting any branches by switching back to a branch.
+
+If you want to create a new branch to retain commits you create, you may
+do so (now or later) by using -c with the switch command. Example:
+
+  git switch -c <new-branch-name>
+
+Or undo this operation with:
+
+  git switch -
+
+Turn off this advice by setting config variable advice.detachedHead to false
+
+Switched to a new branch 'main'
+0ea7085296ad0d52e0c4c8ae88485d9faf080d2fea3a9544fd6b7ac47d959a12  -

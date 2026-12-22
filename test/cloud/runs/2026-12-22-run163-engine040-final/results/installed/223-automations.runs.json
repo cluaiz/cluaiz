@@ -1,0 +1,109 @@
+{
+  "input": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "automations.runs",
+    "params": {
+      "project": "<id>",
+      "name": "refresh-fixture"
+    }
+  },
+  "http_status": 200,
+  "reply": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+      "runs": [
+        {
+          "<id>": "<id>",
+          "automation": "refresh-fixture",
+          "project": "<id>",
+          "hash": "sha256:9c3d8506ac89e4e62b70fe6431f91df29f9caddfa78df2de7693b738e82dd9ed",
+          "status": "succeeded",
+          "trigger": {
+            "id": "<id>",
+            "kind": "every",
+            "at": "2026-12-22T09:13:40.669Z"
+          },
+          "inputs": {},
+          "outputs": {
+            "http_status": 304,
+            "refresh": {
+              "etag": "\"fixture040\"",
+              "last_modified": "Tue, 22 Dec 2026 09:13:37 GMT",
+              "url": "https://httpbingo.org/etag/fixture040",
+              "view": [
+                null,
+                null,
+                null,
+                null
+              ]
+            },
+            "status": "not_modified",
+            "url": "https://httpbingo.org/etag/fixture040"
+          },
+          "error": null,
+          "waiting_for": null,
+          "created_at": "2026-12-22T09:13:40.670Z",
+          "started_at": "2026-12-22T09:13:40.677Z",
+          "finished_at": "2026-12-22T09:13:59.431Z",
+          "running_ms": 18753,
+          "steps_done": 3,
+          "<id>": "<id>",
+          "parent": null,
+          "rerun_of": null,
+          "dry_run": false,
+          "attempt": 0,
+          "folder": "<id>/.agents/automations"
+        },
+        {
+          "<id>": "<id>",
+          "automation": "refresh-fixture",
+          "project": "<id>",
+          "hash": "sha256:52acfff34f5e1c19b0c5a4ec1648a2bec996ccb63507f03c5fb7f2014bf585fd",
+          "status": "succeeded",
+          "trigger": {
+            "id": null,
+            "kind": "manual",
+            "at": "2026-12-22T09:13:18.211Z"
+          },
+          "inputs": {},
+          "outputs": {
+            "content": "{\n  \"args\": {},\n  \"headers\": {\n    \"Accept\": [\n      \"*/*\"\n    ],\n    \"Host\": [\n      \"httpbingo.org\"\n    ],\n    \"User-Agent\": [\n      \"Cluaiz/0.3.0 (+https://cluaiz.com)\"\n    ],\n    \"Via\": [\n      \"2 fly.io, 2 fly.io\"\n    ],\n    \"X-Forwarded-For\": [\n      \"<address>, <address>\"\n    ],\n    \"X-Forwarded-Port\": [\n      \"443\"\n    ],\n    \"X-Forwarded-Proto\": [\n      \"https\"\n    ],\n    \"X-Forwarded-Ssl\": [\n      \"on\"\n    ],\n    \"X-Request-Start\": [\n      \"t=1797930817086178\"\n    ]\n  },\n  \"method\": \"GET\",\n  \"origin\": \"<address>\",\n  \"url\": \"https://httpbingo.org/etag/fixture040\"\n}\n",
+            "description": "",
+            "http_status": 200,
+            "refresh": {
+              "etag": "\"fixture040\"",
+              "last_modified": "Tue, 22 Dec 2026 09:13:37 GMT",
+              "url": "https://httpbingo.org/etag/fixture040",
+              "view": [
+                null,
+                null,
+                null,
+                null
+              ]
+            },
+            "status": "success",
+            "title": "",
+            "truncated": false,
+            "url": "https://httpbingo.org/etag/fixture040"
+          },
+          "error": null,
+          "waiting_for": null,
+          "created_at": "2026-12-22T09:13:18.212Z",
+          "started_at": "2026-12-22T09:13:18.217Z",
+          "finished_at": "2026-12-22T09:13:37.137Z",
+          "running_ms": 18919,
+          "steps_done": 4,
+          "<id>": "<id>",
+          "parent": null,
+          "rerun_of": null,
+          "dry_run": false,
+          "attempt": 0,
+          "folder": "<id>/.agents/automations"
+        }
+      ],
+      "next": null
+    }
+  }
+}

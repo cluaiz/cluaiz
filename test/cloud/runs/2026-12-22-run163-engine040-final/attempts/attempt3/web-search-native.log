@@ -1,0 +1,68 @@
+   Compiling cluaiz_plugin_web_search v1.4.0 (<path>/plugins/web-search)
+    Finished `test` profile [unoptimized] target(s) in 1.15s
+     Running unittests src/lib.rs (target/debug/build/cluaiz_plugin_web_search/b1b20b551dcd98da/out/cluaiz_plugin_web_search-b1b20b551dcd98da)
+
+running 60 tests
+test fetch::tests::a_bare_domain_and_plain_http_become_https ... ok
+test csv::tests::limits_include_header_and_never_emit_partial_records ... ok
+test csv::tests::quoted_unicode_and_absent_cells_keep_their_columns ... ok
+test fetch::tests::a_binary_file_is_not_passed_on_as_text ... ok
+test fetch::tests::a_model_cannot_ask_for_the_users_own_address ... ok
+test fetch::tests::a_refusal_and_a_bad_status_are_reported ... ok
+test fetch::tests::long_text_is_cut_on_a_character ... ok
+test html::tests::a_snippet_loses_its_tags ... ok
+test origins::tests::origins_are_exact_including_ports_and_subdomains ... ok
+test html::tests::details_come_from_the_page ... ok
+test fetch::tests::an_html_page_becomes_text ... ok
+test html::tests::scripts_menus_and_what_is_inside_them_are_left_out ... ok
+test search::tests::a_key_is_preferred_and_stops_the_chain ... ok
+test search::tests::a_used_up_key_moves_to_the_next_provider_and_is_reported ... ok
+test search::tests::each_keyed_answer_shape_is_read ... ok
+test search::tests::when_everything_fails_it_says_so_and_invents_nothing ... ok
+test search::tests::duckduckgo_results_are_read_and_ads_left_out ... ok
+test test_crawl::crawl_bad_paths_stop_before_network ... ok
+test search::tests::the_users_own_searxng_comes_first_and_its_address_stays_a_placeholder ... ok
+test search::tests::results_are_limited_to_what_was_asked ... ok
+test test_crawl::crawl_checks_robots_before_seed ... ok
+test search::tests::without_any_setup_a_challenge_falls_through_to_labelled_wikipedia ... ok
+test test_crawl::crawl_fails_closed_on_missing_policy_or_bad_arguments ... ok
+test test_crawl::crawl_budget_is_not_a_claim_of_completeness ... ok
+test test_crawl::crawl_segment_boundary ... ok
+test test_discovery::bad_discovery_inputs_never_fetch ... ok
+test test_crawl::extra_origins_require_exact_grants_own_robots_and_matching_resume_scope ... ok
+test test_crawl::crawl_no_filters_need_no_scope ... ok
+test test_discovery::discovery_resolves_base_deduplicates_and_preserves_queries ... ok
+test test_crawl::crawl_path_scope_covers_resume_and_exclusion ... ok
+test test_refresh::refresh_checks_revalidation_and_backoff ... ok
+test test_crawl::crawl_resume_keeps_history_and_rechecks_rules ... ok
+test test_refresh::refresh_failures_offer_no_replacement ... ok
+test test_refresh::refresh_date_only_and_no_validators ... ok
+test test_refresh::refresh_rejects_bad_scope_and_validator_before_network ... ok
+test test_selection::bad_options_never_issue_requests ... ok
+test test_selection::empty_url_and_bad_limits_never_fetch ... ok
+test test_selection::csv_uses_encoded_records_including_header_and_keeps_full_rows ... ok
+test test_selection::hrefs_keep_position_and_do_not_follow_links ... ok
+test test_selection::incomplete_page_and_missing_match_are_distinct ... ok
+test test_selection::mime_parameters_cannot_turn_plain_text_into_html ... ok
+test test_crawl::crawl_depth_and_first_parent_are_stable ... ok
+test test_selection::missing_fields_never_shift_rows_and_exclusions_remove_descendants ... ok
+test test_selection::raw_source_and_selected_markup_are_distinct ... ok
+test test_selection::limit_is_shared_and_counts_unicode ... ok
+test test_selection::selection_requires_html ... ok
+test test_selection::scoped_prices_and_explicit_menu_text ... ok
+test test_selection::page_views_keep_associations_and_bound_output ... ok
+test test_discovery::discovery_reports_redirects_and_limits ... ok
+test test_sitemap::sitemap_only_page_and_filtered_resume ... ok
+test test_sitemap::sitemap_rejects_partial_or_redirected_xml ... ok
+test test_sitemap::sitemap_rejects_invalid_inputs_and_denied_maps ... ok
+test test_sitemap::sitemap_urls_are_never_html_pages ... ok
+test tests::bad_input_is_an_answer_not_a_crash ... ok
+test tests::the_arguments_choose_the_function ... ok
+test test_selection::only_retained_items_count_towards_view_limits ... ok
+test test_crawl::crawl_resume_preserves_more_than_eight_links ... ok
+test test_crawl::crawl_ignored_links_do_not_spend_link_budget ... ok
+test test_sitemap::sitemap_index_budget_and_caps ... ok
+test test_refresh::refresh_three_of_one_hundred ... ok
+
+test result: ok. 60 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+

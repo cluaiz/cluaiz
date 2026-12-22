@@ -1,0 +1,27 @@
+{
+  "input": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "approvals.approve",
+    "params": {
+      "<id>": "<id>"
+    }
+  },
+  "http_status": 200,
+  "reply": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+      "approval": {
+        "id": "<id>",
+        "principal": "owner",
+        "method": "tools.call",
+        "target": "{\"project\":\"<id>\",\"tool\":\"sql-database-write\",\"fn\":\"execute_sql\",\"input\":{\"sql\":\"UPDATE fixture_items SET label = 'fixture040-approved-<project-id>' WHERE id = 1\"}}",
+        "created_at": "2026-12-22T09:14:09Z",
+        "expires_at": "2026-12-22T09:19:09Z",
+        "status": "approved"
+      },
+      "grant": null
+    }
+  }
+}

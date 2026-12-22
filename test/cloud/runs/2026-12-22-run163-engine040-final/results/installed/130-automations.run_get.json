@@ -1,0 +1,111 @@
+{
+  "input": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "automations.<id>",
+    "params": {
+      "<id>": "<id>"
+    }
+  },
+  "http_status": 200,
+  "reply": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+      "run": {
+        "<id>": "<id>",
+        "automation": "edge-parent",
+        "project": "<id>",
+        "hash": "sha256:d93384bad6ad08ebadee50667a61570c9e1b271ad159efe525fd4b9f3e815ca1",
+        "status": "failed",
+        "trigger": {
+          "id": null,
+          "kind": "manual",
+          "at": "2026-12-22T09:13:12.347Z"
+        },
+        "inputs": {},
+        "outputs": null,
+        "error": {
+          "kind": "permission",
+          "message": "the automation edge-child failed: Cross-project run needs source projects permission and destination <id> opt-in",
+          "step": "child",
+          "details": {
+            "<id>": "<id>",
+            "error": {
+              "kind": "permission",
+              "message": "Cross-project run needs source projects permission and destination <id> opt-in",
+              "step": null,
+              "details": null
+            }
+          }
+        },
+        "waiting_for": null,
+        "created_at": "2026-12-22T09:13:12.347Z",
+        "started_at": "2026-12-22T09:13:12.352Z",
+        "finished_at": "2026-12-22T09:13:17.413Z",
+        "running_ms": 5060,
+        "steps_done": 1,
+        "<id>": "<id>",
+        "parent": null,
+        "rerun_of": null,
+        "dry_run": false,
+        "attempt": 0,
+        "folder": "<id>/.agents/automations"
+      },
+      "trigger": {
+        "kind": "manual",
+        "by": "cep",
+        "at": "2026-12-22T09:13:12.347Z"
+      },
+      "steps": [
+        {
+          "id": "<id>",
+          "place": "steps[0]",
+          "kind": "run",
+          "status": "failed",
+          "item": null,
+          "attempts": [
+            {
+              "started_at": "2026-12-22T09:13:12.356Z",
+              "ms": 5053,
+              "error": {
+                "kind": "permission",
+                "message": "the automation edge-child failed: Cross-project run needs source projects permission and destination <id> opt-in",
+                "step": null,
+                "details": {
+                  "<id>": "<id>",
+                  "error": {
+                    "kind": "permission",
+                    "message": "Cross-project run needs source projects permission and destination <id> opt-in",
+                    "step": null,
+                    "details": null
+                  }
+                }
+              }
+            }
+          ],
+          "input": null,
+          "output": null,
+          "error": {
+            "kind": "permission",
+            "message": "the automation edge-child failed: Cross-project run needs source projects permission and destination <id> opt-in",
+            "step": "child",
+            "details": {
+              "<id>": "<id>",
+              "error": {
+                "kind": "permission",
+                "message": "Cross-project run needs source projects permission and destination <id> opt-in",
+                "step": null,
+                "details": null
+              }
+            }
+          },
+          "tokens": null,
+          "model": null,
+          "detail": null
+        }
+      ],
+      "next": null
+    }
+  }
+}

@@ -1,0 +1,19 @@
+[
+  {
+    "label": "postgres",
+    "rows": 100,
+    "truncated": true,
+    "deniedWrite": "READONLY_VIOLATION"
+  },
+  {
+    "label": "mysql",
+    "rows": 100,
+    "truncated": true,
+    "deniedWrite": "READONLY_VIOLATION"
+  },
+  {
+    "label": "mongodb",
+    "rows": 100,
+    "outsideAllowlistDenied": true
+  }
+]

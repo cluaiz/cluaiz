@@ -1,0 +1,43 @@
+
+probe_db_httpbingo.sh     | 1 kB |   1.6 kB/s | ETA: 00:00:00 | 100%
+=== HTTPBINGO AS-IS ===
+HTTP/2 400 
+access-control-allow-credentials: true
+access-control-allow-origin: *
+content-type: application/json; charset=utf-8
+date: Tue, 22 Dec 2026 09:35:27 GMT
+content-length: 126
+server: Fly/4477299af (2026-12-18)
+via: 2 fly.io, 2 fly.io
+fly-request-id: 01MAEHP5BME9MHV2YA5ME63GMR-ord
+
+{
+  "status_code": 400,
+  "error": "Bad Request",
+  "detail": "base64 decode failed: illegal base64 data at input byte 128"
+}
+=== HTTPBINGO PADDED ===
+HTTP/2 200 
+access-control-allow-credentials: true
+access-control-allow-origin: *
+content-type: text/html
+date: Tue, 22 Dec 2026 09:35:27 GMT
+content-length: 26
+server: Fly/4477299af (2026-12-18)
+via: 2 fly.io, 2 fly.io
+fly-request-id: 01MAEHP5E0HN3XH9KVQ7RPTK6Q-ord
+
+&lt;h1&gt;Hello&lt;/h1&gt;=== HTTPBINGO NO-QS ===
+HTTP/2 200 
+access-control-allow-credentials: true
+access-control-allow-origin: *
+content-type: text/plain; charset=utf-8
+date: Tue, 22 Dec 2026 09:35:27 GMT
+content-length: 14
+server: Fly/4477299af (2026-12-18)
+via: 2 fly.io, 2 fly.io
+fly-request-id: 01MAEHP5GF18G1FTG8E8R8D0VK-ord
+
+<h1>Hello</h1>=== DATABASES.CJS ===
+
+Command exited with code 0.

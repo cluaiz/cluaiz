@@ -1,0 +1,108 @@
+2026-12-22T09:31:53.817218Z  INFO 🛠️ Initializing Tools Engine (Registry & Governance)...
+2026-12-22T09:31:53.839416Z  INFO ⚡ NVIDIA GPU hardware acceleration verified.
+2026-12-22T09:31:57.482607Z  INFO NVIDIA CUDA + cuDNN 9 runtime libraries not installed yet; ONNX models run without CUDA until they are (run `cluaiz calibrate` to install them now)
+Starting the Cluaiz API server on http://localhost:8011 ...
+2026-12-22T09:31:57.483273Z  INFO 🔒 [Auth] Initialized local session secret at /home/<user>/r163/tmp/cluaiz-web040.mjclpWeD/session.token
+2026-12-22T09:31:57.575749Z  INFO 📦 [Registry] Registered model folders found on disk: qwen3.5-4b-gguf-Q4_K_M
+2026-12-22T09:31:57.808550Z  INFO 🧩 [Llama-Engine] Backends loaded; GPU offload available
+2026-12-22T09:31:57.852854Z  INFO 🌐 Cluaiz API Server running on http://0.0.0.0:8011
+2026-12-22T09:32:54.628648Z  INFO 🤖 [API] Model override requested. Resolved 'qwen3.5-4b-gguf-Q4_K_M' to "/home/<user>/r163/tmp/cluaiz-web040.mjclpWeD/models/chat/qwen3.5-4b-gguf-Q4_K_M/Qwen3.5-4B-Q4_K_M.gguf"
+2026-12-22T09:32:55.155433Z  INFO 📐 [EngineHost] llama.cpp dry run, full GPU at 4096 tokens: model 2.54 + context 0.12 + compute 0.50 = 3.16 GB vs estimate 3.13 GB (+0.03) in 524 ms
+2026-12-22T09:32:55.157281Z  INFO 
+╔════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╗
+║                                           CLUAIZ RESOURCE EXECUTION PLAN                                           ║
+╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ [MODEL]
+║   • Model ID        : qwen3.5-4b-gguf-Q4_K_M
+║   • Architecture    : qwen35 | 32 layers | heads 16 | KV heads 4 | head size K 256 / V 256 | dense | hybrid: 8 attention layers with a KV cache, 24 linear-attention layers with a 2.2 MB state
+║   • Weights         : file 2.74 GB (as Hugging Face counts it) | input embeddings 0.49 GB (always CPU) | output head 0.49 GB | vocab 248320
+╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ [CONTEXT]
+║   • Native limit    : 262144 tokens
+║   • Active context  : 16384 tokens, KV Kv16 (Auto: 16384 tokens, KV Kv16, buffer 0.45 GB)
+╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ [HARDWARE]
+║   • GPU             : NVIDIA L4 | free 21.90 of 22.49 GB | buffer kept free 0.45 GB (card-sized gap: 0.15 GB reserve + 0.30 GB for the GPU pool, model not measured on this machine yet; estimate corrected by llama.cpp's dry run +0.03 GB)
+║   • RAM             : free 29.39 of 31.35 GB | Cluaiz may use 28.00 GB
+╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ [PLACEMENT]
+║   • Mode            : Full GPU
+║   • llama.cpp       : n_gpu_layers = -1 | n_cpu_moe = 0 | n_ctx = 16384 | KV Kv16 | offload_kqv = 1 | op_offload = 1
+║   • Blocks          : 32 on GPU, 0 in RAM (of 32)
+║   • VRAM            : 3.59 GB (weights + KV 0.55 + logits)
+║   • RAM             : 0.49 GB (incl. KV 0.00)
+║   • Reason         : Full GPU: weights 2.54 + KV 0.55 + buffers 0.50 = 3.59 GB vs usable VRAM 21.63 GB
+║   • Speed           : not measured (chosen by rule order; cluaiz bench --placements measures it)
+╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ [CANDIDATES]
+║   • Full GPU         [FITS]     VRAM  3.59 GB | RAM  0.49 GB | weights 2.54 + KV 0.55 + buffers 0.50 = 3.59 GB vs usable VRAM 21.63 GB
+║   • GPU + RAM split  [FITS]     VRAM  3.52 GB | RAM  0.56 GB | 31 / 32 blocks + output head on GPU (3.52 GB), 1 blocks in RAM
+║   • CPU only         [FITS]     VRAM  0.00 GB | RAM  3.57 GB | weights 2.54 + KV 0.55 + logits 0.47 = 3.57 GB in RAM
+╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+║ [SETTINGS]
+║   • batch 512 / ubatch 512 | threads 4 / batch 4 | flash attention Auto | KV setting Auto -> used Kv16 | mmap true
+╚════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╝
+
+2026-12-22T09:32:55.158232Z  INFO 🔮 [MTP] Auto: on with the per-answer guard (no measurement for this placement)
+2026-12-22T09:32:55.158534Z  INFO 📊 [Native-Llama] FFI Parameters: n_gpu_layers = -1, load_mode = 1, n_threads = 4, n_threads_batch = 4
+2026-12-22T09:32:55.158567Z  INFO 🧬 [Native-Llama] Loading model: /home/<user>/r163/tmp/cluaiz-web040.mjclpWeD/models/chat/qwen3.5-4b-gguf-Q4_K_M/Qwen3.5-4B-Q4_K_M.gguf | ctx: 16384 tokens
+2026-12-22T09:33:08.968209Z  INFO 🧬 [Native-Llama] Starting DNA Discovery for: "/home/<user>/r163/tmp/cluaiz-web040.mjclpWeD/models/chat/qwen3.5-4b-gguf-Q4_K_M"
+2026-12-22T09:33:08.973559Z  INFO 🧠 [Native-Llama] llama.cpp detected native thinking start tag: "<think>"
+2026-12-22T09:33:08.973586Z  INFO 🧠 [Native-Llama] llama.cpp detected native thinking end tag: "</think>"
+2026-12-22T09:33:08.973622Z  INFO 🎯 [Native-Llama] Hardware Handshake: Context Window strictly locked to: 16384 tokens
+2026-12-22T09:33:08.973651Z  INFO 🧠 [Native-Llama] op_offload = 1
+2026-12-22T09:33:08.973682Z  INFO 🧠 [Native-Llama] KV Cache offloaded to dedicated GPU VRAM (Single Source of Truth).
+2026-12-22T09:33:08.973707Z  INFO 🔍 [Native-Llama] Model Header Truth: is_pure_recurrent=false
+2026-12-22T09:33:08.973741Z  INFO ⚡ [Native-Llama] flash_attn_type=-1 (-1 auto, 0 off, 1 on), threads 4/4
+2026-12-22T09:33:08.973768Z  INFO 🔮 [MTP] MTP asked for, but this model has no multi-token-prediction layers: decoding without it
+2026-12-22T09:33:09.188047Z  INFO 🔍 [EngineHost] VRAM planned 3.59 GB, taken 3.63 GB | n_ctx planned 16384 created 16384 | n_gpu_layers -1 n_cpu_moe 0
+2026-12-22T09:33:09.188426Z  INFO ✅ [EngineHost] Model successfully loaded into unified process space: /home/<user>/r163/tmp/cluaiz-web040.mjclpWeD/models/chat/qwen3.5-4b-gguf-Q4_K_M/Qwen3.5-4B-Q4_K_M.gguf
+2026-12-22T09:33:09.199393Z  INFO 🧮 [Tokens] Conversation 40 tokens (1 messages) counted in 0.33 ms
+2026-12-22T09:33:09.204204Z  INFO 🧰 [Tools] Suggested: web-search Card ["web", "crawl", "with", "page", "title", "and", "the", "data", "fetch"]
+2026-12-22T09:33:09.206953Z  INFO ⏱️ [Preflight] 14579 ms total | model load 14560 ms | registry + template + tags 9 ms | skills + tools 7 ms | rest 0 ms
+2026-12-22T09:33:09.408146Z  INFO 🧰 [NativeTools] Format peg-native | grammar on (lazy false, 0 triggers)
+2026-12-22T09:33:09.408230Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-22T09:33:09.890804Z  INFO 🛑 [NativeStream] EOG reached for token=248046. Gracefully terminating generation.
+2026-12-22T09:33:09.891067Z  INFO 🧰 [NativeTools] Parsed 1 call(s): ["load_tool"]
+2026-12-22T09:33:09.891106Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 673 tokens in 173 ms (3893.30 t/s) | generation 27 tokens in 345 ms (78.25 t/s)
+2026-12-22T09:33:09.891128Z  INFO 🧠 [Context] prompt 673 tokens (0 from the cache) | context 700 of 16384 | stop eos
+2026-12-22T09:33:09.891948Z  INFO Tool call: tools load_tool (None)
+2026-12-22T09:33:09.892488Z  INFO 📦 [Tools] load_tool("web_crawl") -> None
+2026-12-22T09:33:09.892543Z  INFO ✅ [API] Tool 'load_tool' done (144 chars)
+2026-12-22T09:33:09.892617Z  INFO 🔄 [API] Step 1: generating again with the tool result
+2026-12-22T09:33:09.952174Z  INFO 🧰 [NativeTools] Format peg-native | grammar on (lazy false, 0 triggers)
+2026-12-22T09:33:09.952246Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-22T09:33:10.400620Z  INFO 🛑 [NativeStream] EOG reached for token=248046. Gracefully terminating generation.
+2026-12-22T09:33:10.400865Z  INFO 🧰 [NativeTools] Parsed 1 call(s): ["find_tools"]
+2026-12-22T09:33:10.400898Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 53 tokens in 42 ms (1271.75 t/s) | generation 25 tokens in 321 ms (77.80 t/s)
+2026-12-22T09:33:10.400925Z  INFO 🧠 [Context] prompt 753 tokens (700 from the cache) | context 778 of 16384 | stop eos
+2026-12-22T09:33:10.401231Z  INFO Tool call: tools find_tools (None)
+2026-12-22T09:33:10.401460Z  INFO 🔎 [Tools] find_tools("web crawl")
+2026-12-22T09:33:10.401774Z  INFO ✅ [API] Tool 'find_tools' done (137 chars)
+2026-12-22T09:33:10.401832Z  INFO 🔄 [API] Step 2: generating again with the tool result
+2026-12-22T09:33:10.475876Z  INFO 🧰 [NativeTools] Format peg-native | grammar on (lazy false, 0 triggers)
+2026-12-22T09:33:10.476031Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-22T09:33:10.939703Z  INFO 🛑 [NativeStream] EOG reached for token=248046. Gracefully terminating generation.
+2026-12-22T09:33:10.939946Z  INFO 🧰 [NativeTools] Parsed 1 call(s): ["load_tool"]
+2026-12-22T09:33:10.939975Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 55 tokens in 42 ms (1297.32 t/s) | generation 26 tokens in 333 ms (78.10 t/s)
+2026-12-22T09:33:10.939994Z  INFO 🧠 [Context] prompt 833 tokens (778 from the cache) | context 859 of 16384 | stop eos
+2026-12-22T09:33:10.940320Z  INFO Tool call: tools load_tool (None)
+2026-12-22T09:33:10.942491Z  INFO 📦 [Tools] load_tool("web-search") -> Some("web-search")
+2026-12-22T09:33:10.943480Z  INFO ✅ [API] Tool 'load_tool' done (3651 chars)
+2026-12-22T09:33:10.943543Z  INFO 🔄 [API] Step 3: generating again with the tool result
+2026-12-22T09:33:11.521584Z  INFO 🧰 [NativeTools] Format peg-native | grammar on (lazy false, 0 triggers)
+2026-12-22T09:33:11.521655Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-22T09:33:12.546420Z  INFO 🛑 [NativeStream] EOG reached for token=248046. Gracefully terminating generation.
+2026-12-22T09:33:12.546701Z  INFO 🧰 [NativeTools] Parsed 1 call(s): ["web_crawl"]
+2026-12-22T09:33:12.546740Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 2651 tokens in 541 ms (4896.35 t/s) | generation 58 tokens in 750 ms (77.35 t/s)
+2026-12-22T09:33:12.546762Z  INFO 🧠 [Context] prompt 2651 tokens (0 from the cache) | context 2709 of 16384 | stop eos
+2026-12-22T09:33:12.549269Z  INFO Tool call: plugin web-search (Some("web_crawl"))
+2026-12-22T09:33:12.690232Z  INFO ✅ [API] User approved execution of tool 'web-search'
+2026-12-22T09:33:12.692619Z  INFO ⚡ [PluginExecutor] Executing plugin binary at: "/home/<user>/r163/tmp/cluaiz-web040.mjclpWeD/tools/plugins/web-search/cluaiz_plugin_web_search.wasm"
+2026-12-22T09:33:31.679638Z  INFO ✅ [API] Tool 'web-search' done (4068 chars)
+2026-12-22T09:33:31.679853Z  INFO 🧾 [API] Turn 'chatcmpl-758bcf725e8148e3a08017b4b81da64b' stopped at step/repeat limit (max_steps=4): asking once more for a final answer without tools
+2026-12-22T09:33:31.685131Z  INFO 📝 [NativeTemplate] llama.cpp native common template rendered prompt (9529 bytes) in 2 ms
+2026-12-22T09:33:32.157065Z  INFO 🎲 [Native-Llama] Temperature is zero (0.00): Forcing Greedy Sampler.
+2026-12-22T09:33:33.900382Z  INFO ⏱️ [NativeStream] llama.cpp timings: prompt 2193 tokens in 451 ms (4865.26 t/s) | generation 124 tokens in 1633 ms (75.95 t/s)
+2026-12-22T09:33:33.900432Z  INFO 🧠 [Context] prompt 2193 tokens (0 from the cache) | context 2317 of 16384 | stop limit
+2026-12-22T09:33:34.748700Z  INFO ⚡ [PluginExecutor] Executing plugin binary at: "/home/<user>/r163/tmp/cluaiz-web040.mjclpWeD/tools/plugins/web-search/cluaiz_plugin_web_search.wasm"

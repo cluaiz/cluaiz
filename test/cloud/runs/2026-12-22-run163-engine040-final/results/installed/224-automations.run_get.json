@@ -1,0 +1,162 @@
+{
+  "input": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "automations.<id>",
+    "params": {
+      "<id>": "<id>"
+    }
+  },
+  "http_status": 200,
+  "reply": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+      "run": {
+        "<id>": "<id>",
+        "automation": "refresh-fixture",
+        "project": "<id>",
+        "hash": "sha256:9c3d8506ac89e4e62b70fe6431f91df29f9caddfa78df2de7693b738e82dd9ed",
+        "status": "succeeded",
+        "trigger": {
+          "id": "<id>",
+          "kind": "every",
+          "at": "2026-12-22T09:13:40.669Z"
+        },
+        "inputs": {},
+        "outputs": {
+          "http_status": 304,
+          "refresh": {
+            "etag": "\"fixture040\"",
+            "last_modified": "Tue, 22 Dec 2026 09:13:37 GMT",
+            "url": "https://httpbingo.org/etag/fixture040",
+            "view": [
+              null,
+              null,
+              null,
+              null
+            ]
+          },
+          "status": "not_modified",
+          "url": "https://httpbingo.org/etag/fixture040"
+        },
+        "error": null,
+        "waiting_for": null,
+        "created_at": "2026-12-22T09:13:40.670Z",
+        "started_at": "2026-12-22T09:13:40.677Z",
+        "finished_at": "2026-12-22T09:13:59.431Z",
+        "running_ms": 18753,
+        "steps_done": 3,
+        "<id>": "<id>",
+        "parent": null,
+        "rerun_of": null,
+        "dry_run": false,
+        "attempt": 0,
+        "folder": "<id>/.agents/automations"
+      },
+      "trigger": {
+        "scheduled_for": "2026-12-22T09:13:40.653Z",
+        "caught_up": false,
+        "kind": "every",
+        "id": "<id>",
+        "at": "2026-12-22T09:13:40.669Z"
+      },
+      "steps": [
+        {
+          "id": "<id>",
+          "place": "steps[0]",
+          "kind": "tool",
+          "status": "succeeded",
+          "item": null,
+          "attempts": [
+            {
+              "started_at": "2026-12-22T09:13:40.681Z",
+              "ms": 18736,
+              "error": null
+            }
+          ],
+          "input": {
+            "tool": "plugin:web-search/web_fetch",
+            "with": {
+              "url": "https://httpbingo.org/etag/fixture040",
+              "refresh": {
+                "etag": "\"fixture040\"",
+                "last_modified": "Tue, 22 Dec 2026 09:13:37 GMT",
+                "url": "https://httpbingo.org/etag/fixture040",
+                "view": [
+                  null,
+                  null,
+                  null,
+                  null
+                ]
+              }
+            }
+          },
+          "output": {
+            "http_status": 304,
+            "refresh": {
+              "etag": "\"fixture040\"",
+              "last_modified": "Tue, 22 Dec 2026 09:13:37 GMT",
+              "url": "https://httpbingo.org/etag/fixture040",
+              "view": [
+                null,
+                null,
+                null,
+                null
+              ]
+            },
+            "status": "not_modified",
+            "url": "https://httpbingo.org/etag/fixture040"
+          },
+          "error": null,
+          "tokens": null,
+          "model": null,
+          "detail": null
+        },
+        {
+          "id": "<id>",
+          "place": "steps[1]",
+          "kind": "if",
+          "status": "succeeded",
+          "item": null,
+          "attempts": [
+            {
+              "started_at": "2026-12-22T09:13:59.423Z",
+              "ms": 0,
+              "error": null
+            }
+          ],
+          "input": {
+            "if": false
+          },
+          "output": null,
+          "error": null,
+          "tokens": null,
+          "model": null,
+          "detail": null
+        },
+        {
+          "id": "<id>",
+          "place": "steps[2]",
+          "kind": "return",
+          "status": "succeeded",
+          "item": null,
+          "attempts": [
+            {
+              "started_at": "2026-12-22T09:13:59.428Z",
+              "ms": 0,
+              "error": null
+            }
+          ],
+          "input": null,
+          "output": null,
+          "error": null,
+          "tokens": null,
+          "model": null,
+          "detail": null
+        }
+      ],
+      "next": null
+    }
+  }
+}

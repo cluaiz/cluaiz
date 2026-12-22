@@ -1,0 +1,63 @@
+{
+  "input": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "tools.set_settings",
+    "params": {
+      "kind": "mcp",
+      "name": "sql-database-write",
+      "patch": {
+        "enabled": true,
+        "permissions": {
+          "network": true
+        }
+      }
+    }
+  },
+  "http_status": 200,
+  "reply": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+      "schema": {},
+      "values": {
+        "enabled": true,
+        "security_mode": "inherit",
+        "execution_mode": "manual",
+        "trust_annotations": false
+      },
+      "user_settings": [
+        {
+          "name": "CLUAIZ_DATABASE_PROJECT",
+          "info": "Exact registered project ID allowed to use this saved write connection",
+          "required": true,
+          "secret": true,
+          "set": false,
+          "in_system": false
+        },
+        {
+          "name": "CLUAIZ_SQL_WRITE_DSN",
+          "info": "Separate owner-supplied connection for a database account restricted to intended writes",
+          "required": true,
+          "secret": true,
+          "set": false,
+          "in_system": false
+        }
+      ],
+      "permissions": [
+        {
+          "kind": "network",
+          "title": "Internet",
+          "info": "Connects to the database in the saved owner setting",
+          "sensitive": false,
+          "default": false,
+          "on": true,
+          "chosen": true,
+          "options": {
+            "access": "full"
+          }
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,33 @@
+diff --git a/docs/api/cep/agents-tools/tools/tools.call.md b/docs/api/cep/agents-tools/tools/tools.call.md
+index 740103c8..bbf0ccf7 100644
+--- a/docs/api/cep/agents-tools/tools/tools.call.md
++++ b/docs/api/cep/agents-tools/tools/tools.call.md
+@@ -32,6 +32,11 @@ params:
+     req: true
+     desc: "The tool's folder name: 1–64 lowercase letters, digits, dots, underscores or hyphens"
+     example: "installed-tool"
++  - name: "settings"
++    type: "object | null"
++    req: false
++    desc: "Values for settings the tool names in its `env` (see `tools.get_settings`), for this call only; they come before the system environment and the saved values"
++    example: null
+ request_payload: |
+   {
+     "id": 1,
+@@ -58,7 +63,7 @@ errors:
+     when: "No installed tool of this kind and name"
+   - code: -32602
+     type: "invalid_params"
+-    when: "A bad `name`, or `fn` looks like a path"
++    when: "A bad `name`, `fn` looks like a path, or a `settings` name the tool does not ask for"
+   - code: -32002
+     type: "forbidden"
+     when: "The tool folder is outside the caller's roots (`data.needs: \"roots\"`)"
+@@ -109,6 +114,7 @@ flowchart TD
+ | `input` | any | Yes | The function's arguments, as JSON Required JSON value passed as the selected function’s arguments. Use the function inputSchema from tools.list; there is no one universal input shape. |
+ | `kind` | "skill" \| "plugin" \| "mcp" | Yes | skill, plugin or mcp Required enum: skill (instructions), plugin (a program run as a child process), mcp (server package). Kind and name must identify the same installed entry. |
+ | `name` | string | Yes | The tool's folder name: 1–64 lowercase letters, digits, dots, underscores or hyphens Required package/registry name, 1–64 ASCII lowercase letters/digits/dots/underscores/hyphens; first character must be a letter or digit. Not a path or arbitrary repository URL. |
++| `settings` | object \| null | No | Values for settings the tool names in its `env` (`user_settings` of `tools.get_settings`), by name, for this call only. They come before the system environment and the saved values, and are never saved or returned. A name the tool does not list is `invalid_params`. A plugin and a script tool get them for this call; an MCP server reads its settings when it starts, so a call with `settings` starts a server of its own with them and stops it after the answer, while the shared server keeps its usual values. |
+ 
+ Unknown top-level method parameters are rejected. `params._meta` is protocol metadata, not a domain option; approval retries must preserve the same method and domain parameters. Where a parameter is optional, omission follows the method-specific rules above rather than implying a universal zero or empty-string default.
+ 

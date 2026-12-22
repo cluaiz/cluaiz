@@ -1,0 +1,28 @@
+{
+  "input": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "tools.call",
+    "params": {
+      "kind": "plugin",
+      "name": "http-request",
+      "fn": "http_request",
+      "input": {
+        "url": "https://httpbingo.org/status/200?subscription_key=caller",
+        "connection": "connection:<id>:orders"
+      }
+    }
+  },
+  "http_status": 200,
+  "reply": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "error": {
+      "code": -32010,
+      "message": "Omit the saved credential parameter from request arguments",
+      "data": {
+        "type": "tool_operation_failed"
+      }
+    }
+  }
+}

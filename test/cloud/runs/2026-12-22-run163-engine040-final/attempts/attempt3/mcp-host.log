@@ -1,0 +1,32 @@
+    Finished `test` profile [unoptimized] target(s) in 0.33s
+     Running unittests src/lib.rs (target/debug/build/cluaiz-agents/73bfaeaf82bcc8d6/out/cluaiz_agents-73bfaeaf82bcc8d6)
+
+running 25 tests
+test installer::http_mcp::tests::error_for_a_bad_header_does_not_repeat_the_value ... ok
+test installer::http_mcp::tests::refuses_bad_urls_names_and_an_existing_server ... ok
+test installer::http_mcp::tests::header_is_split_at_the_first_colon ... ok
+test mcp::client::tests::test_restart_backoff_and_unavailable ... ok
+test mcp::client::tests::header_values_expand_named_settings ... ok
+test mcp::client::tests::tool_ttl_follows_ttl_ms_else_default ... ok
+test installer::http_mcp::tests::no_header_means_no_headers_and_no_settings ... ok
+test mcp::client::tests::expose_limits_tools_and_inputs ... ok
+test mcp::database_guard::tests::database_account_opt_in_is_for_one_exact_project ... ok
+test mcp::database_guard::tests::configuration_binding_uses_actual_credentials_manifest_and_workspace ... ok
+test mcp::database_guard::tests::escaped_credentials_are_checked_after_json_decoding ... ok
+test installer::http_mcp::tests::written_package_is_read_by_the_mcp_manifest_parser ... ok
+test mcp::database_guard::tests::write_discovery_is_static_and_missing_or_renamed_packages_fail_closed ... ok
+test mcp::http::tests::error_body_snippet_is_short ... ok
+test mcp::framing::tests::frames_preserve_unicode_and_do_not_consume_the_next_message ... ok
+test mcp::database_guard::tests::sql_shape_has_no_model_authorisation_or_connection_override ... ok
+test mcp::framing::tests::protected_frames_stop_reading_at_the_bound ... ok
+test mcp::client::tests::user_env_gives_only_the_named_values_of_this_package ... ok
+test mcp::http::tests::names_are_plain_or_base64_as_the_spec_shows ... ok
+test mcp::http::tests::sse_events_split_on_blank_lines_and_join_data_lines ... ok
+test mcp::http::tests::x_mcp_header_valid_schema_gives_paths_including_nested ... ok
+test mcp::manifest::tests::a_captured_manifest_is_parsed_without_rereading_a_file ... ok
+test mcp::http::tests::x_mcp_header_violations_make_the_tool_invalid ... ok
+test mcp::manifest::tests::url_form_and_command_form_are_told_apart ... ok
+test mcp::database_guard::tests::mongodb_inserts_are_bounded_and_cannot_select_another_connection ... ok
+
+test result: ok. 25 passed; 0 failed; 0 ignored; 0 measured; 313 filtered out; finished in 0.01s
+

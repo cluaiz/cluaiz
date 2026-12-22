@@ -1,0 +1,41 @@
+2026-12-22T08:25:23.369651Z  INFO 🛠️ Initializing Tools Engine (Registry & Governance)...
+2026-12-22T08:25:23.391635Z  INFO ⚡ NVIDIA GPU hardware acceleration verified.
+2026-12-22T08:25:27.030875Z  INFO NVIDIA CUDA + cuDNN 9 runtime libraries not installed yet; ONNX models run without CUDA until they are (run `cluaiz calibrate` to install them now)
+Starting the Cluaiz API server on http://localhost:8011 ...
+2026-12-22T08:25:27.031504Z  INFO 🔒 [Auth] Initialized local session secret at <path>/session.token
+2026-12-22T08:25:27.107547Z  INFO 📦 [Registry] Registered model folders found on disk: phi-4-mini-instruct-gguf-Q4_K_M
+2026-12-22T08:25:27.928764Z  INFO 🧩 [Llama-Engine] Backends loaded; GPU offload available
+2026-12-22T08:25:27.973936Z  INFO 🌐 Cluaiz API Server running on http://<address>:8011
+2026-12-22T08:25:29.303988Z  INFO ⚡ [PluginExecutor] Executing plugin binary at: "<path>/tools/plugins/web-search/cluaiz_plugin_web_search.wasm"
+2026-12-22T08:25:48.308203Z  INFO ⚡ [PluginExecutor] Executing plugin binary at: "<path>/tools/plugins/web-search/cluaiz_plugin_web_search.wasm"
+2026-12-22T08:26:07.137187Z  INFO ⚡ [PluginExecutor] Executing plugin binary at: "<path>/tools/plugins/web-search/cluaiz_plugin_web_search.wasm"
+2026-12-22T08:26:26.010943Z  INFO ⚡ [PluginExecutor] Executing plugin binary at: "<path>/tools/plugins/web-search/cluaiz_plugin_web_search.wasm"
+2026-12-22T08:26:44.921290Z  INFO ⚡ [PluginExecutor] Executing plugin binary at: "<path>/tools/plugins/web-search/cluaiz_plugin_web_search.wasm"
+2026-12-22T08:27:03.629533Z  INFO ⚡ [PluginExecutor] Executing plugin binary at: "<path>/tools/plugins/web-search/cluaiz_plugin_web_search.wasm"
+2026-12-22T08:27:22.638136Z  INFO ⚡ [PluginExecutor] Executing plugin binary at: "<path>/tools/plugins/web-search/cluaiz_plugin_web_search.wasm"
+2026-12-22T08:27:41.344885Z  INFO ⚡ [PluginExecutor] Executing plugin binary at: "<path>/tools/plugins/web-search/cluaiz_plugin_web_search.wasm"
+2026-12-22T08:28:00.278354Z  INFO ⚡ [PluginExecutor] Executing plugin binary at: "<path>/tools/plugins/web-search/cluaiz_plugin_web_search.wasm"
+2026-12-22T08:28:31.910195Z  INFO Automation: saved credential-fixture at <path>/workspace/web-api-fixture/.agents/automations/credential-fixture.json
+2026-12-22T08:28:51.326127Z  INFO Automation: saved same at <path>/workspace/workflow-destination/.agents/automations/same.json
+2026-12-22T08:28:51.971412Z  INFO Automation: saved same at <path>/workspace/web-api-fixture/.agents/automations/same.json
+2026-12-22T08:28:52.146529Z  INFO Automation: same (<id>) started same as run <id>
+2026-12-22T08:28:52.409404Z  INFO Automation: saved same at <path>/workspace/workflow-destination/.agents/automations/same.json
+2026-12-22T08:28:52.837519Z  INFO Automation: saved same at <path>/workspace/web-api-fixture/.agents/automations/same.json
+2026-12-22T08:28:53.405909Z  INFO Automation: saved edge-parent at <path>/workspace/web-api-fixture/.agents/automations/edge-parent.json
+2026-12-22T08:28:53.574224Z  INFO Automation: saved edge-child at <path>/workspace/project-edge-fixture/.agents/automations/edge-child.json
+2026-12-22T08:28:53.745529Z  INFO Automation: edge-parent (<id>) started edge-child as run <id>
+2026-12-22T08:28:54.284082Z  INFO Automation: edge-parent (<id>) started edge-child as run <id>
+2026-12-22T08:28:54.551438Z  INFO Automation: saved edge-child at <path>/workspace/renamed-edge-fixture/.agents/automations/edge-child.json
+2026-12-22T08:28:54.727548Z  INFO Automation: edge-parent (<id>) started edge-child as run <id>
+2026-12-22T08:28:54.984969Z  INFO Automation: saved edge-parent at <path>/workspace/web-api-fixture/.agents/automations/edge-parent.json
+2026-12-22T08:28:59.971105Z  INFO Automation: saved edge-parent at <path>/workspace/web-api-fixture/.agents/automations/edge-parent.json
+2026-12-22T08:29:00.129319Z  INFO Automation: saved edge-child at <path>/workspace/renamed-edge-fixture/.agents/automations/edge-child.json
+2026-12-22T08:29:00.300385Z  INFO Automation: edge-parent (<id>) started edge-child as run <id>
+2026-12-22T08:29:00.555770Z  INFO Automation: saved edge-child at <path>/workspace/renamed-edge-fixture/.agents/automations/edge-child.json
+2026-12-22T08:29:01.230790Z  INFO Automation: saved refresh-fixture at <path>/workspace/web-api-fixture/.agents/automations/refresh-fixture.json
+2026-12-22T08:29:01.383364Z  INFO ⚡ [PluginExecutor] Executing plugin binary at: "<path>/tools/plugins/web-search/cluaiz_plugin_web_search.wasm"
+2026-12-22T08:29:20.729518Z  INFO Automation: saved refresh-fixture at <path>/workspace/web-api-fixture/.agents/automations/refresh-fixture.json
+2026-12-22T08:29:23.715290Z  INFO Automation: tick started run <id> of refresh-fixture
+2026-12-22T08:29:23.723910Z  INFO ⚡ [PluginExecutor] Executing plugin binary at: "<path>/tools/plugins/web-search/cluaiz_plugin_web_search.wasm"
+2026-12-22T08:29:44.247485Z  INFO 🔌 [McpClient] Starting MCP server 'sql-database' in "<path>/workspace/web-api-fixture": node ["-e", "// Embedded verbatim in package.json so an installed manifest is self-contained.\nconst fs = require('node:fs');\nconst os = require('node:os');\nconst path = require('node:path');\nconst { spawn, execFileSync } = require('node:child_process');\nlet root;\nlet child;\nconst clean = () => {\n  if (root) fs.rmSync(root, { recursive: true, force: true });\n  root = undefined;\n};\ntry {\n  const readOnly = !process.argv.includes('--approved-writes');\n  const setting = readOnly ? 'CLUAIZ_SQL_DSN' : 'CLUAIZ_SQL_WRITE_DSN';\n  const dsn = process.env[setting];\n  if (!dsn || !['postgres:', 'postgresql:', 'mysql:'].includes(new URL(dsn).protocol)) {\n    throw new Error('Invalid database setting');\n  }\n  root = fs.mkdtempSync(path.join(os.tmpdir(), 'cluaiz-sql-'));\n  fs.chmodSync(root, 0o700);\n  const config = path.join(root, 'readonly.toml');\n  fs.writeFileSync(config, [\n    '[[sources]]', 'id = \"database\"', `dsn = \"\\${${setting}}\"`,\n    'query_timeout = 5', 'connection_timeout = 5',\n    '[[tools]]', 'name = \"execute_sql\"', 'source = \"database\"',\n    `readonly = ${readOnly}`, 'max_rows = 100', ''\n  ].join('\\n'), { mode: 0o600 });\n  // Resolve the pinned CLI through npx. The Windows shell sees constants and\n  // one quoted generated path only; credentials stay in the child environment.\n  const windows = process.platform === 'win32';\n  if (windows && /[\"%\\r\\n]/.test(config)) throw new Error('Unsafe temporary path');\n  const args = ['-y', '@bytebase/dbhub@2.3.0', '--transport', 'stdio', '--config', windows ? `\"${config}\"` : config];\n  child = spawn('npx', args, { stdio: ['inherit', 'inherit', 'pipe'],\n    windowsHide: true, shell: windows, detached: !windows && readOnly, env: process.env });\n  // Upstream diagnostics may include database details. Never forward them.\n  child.stderr.resume();\n  child.once('error', () => {\n    process.stderr.write('Database connector could not start. Check Node and npx.\\n');\n    process.exitCode = 1;\n  });\n  child.once('close', code => { clean(); process.exitCode = code === 0 ? 0 : 1; });\n  for (const signal of ['SIGINT', 'SIGTERM']) process.once(signal, () => {\n    if (!Number.isSafeInteger(child.pid) || child.pid <= 0) return;\n    try {\n      if (windows) execFileSync('taskkill', ['/PID', String(child.pid), '/T', '/F'],\n        { stdio: 'ignore', windowsHide: true, timeout: 5000 });\n      else process.kill(readOnly ? -child.pid : child.pid, signal);\n    } catch { process.stderr.write('Database connector shutdown needs checking.\\n'); }\n  });\n  process.once('exit', clean);\n} catch {\n  clean();\n  process.stderr.write('Database connector needs a valid saved PostgreSQL or MySQL setting and writable temporary directory.\\n');\n  process.exitCode = 1;\n}\n"]
+2026-12-22T08:29:44.398747Z  WARN ⚠️ [McpClient] MCP server 'sql-database' exited on its own; it restarts on the next call

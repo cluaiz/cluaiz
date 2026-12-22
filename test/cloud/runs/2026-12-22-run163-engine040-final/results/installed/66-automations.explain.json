@@ -1,0 +1,58 @@
+{
+  "input": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "automations.explain",
+    "params": {
+      "automation": {
+        "automation": "cluaiz.automation/1",
+        "name": "same",
+        "steps": [
+          {
+            "id": "<id>",
+            "run": "same",
+            "project": "<id>"
+          },
+          {
+            "return": "${{ steps.child.output }}"
+          }
+        ],
+        "permissions": {
+          "projects": [
+            "<id>"
+          ]
+        }
+      },
+      "mode": "plain"
+    }
+  },
+  "http_status": 200,
+  "reply": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+      "summary": "By hand → run the automation same in project <id> → end the run.",
+      "triggers": [
+        "By hand"
+      ],
+      "steps": [
+        {
+          "id": "<id>",
+          "text": "Run the automation same in project <id>",
+          "depth": 0,
+          "list": "steps"
+        },
+        {
+          "id": "<id>",
+          "text": "End the run",
+          "depth": 0,
+          "list": "steps"
+        }
+      ],
+      "touches": [
+        "Starts workflows in projects: <id>"
+      ],
+      "warnings": []
+    }
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "input": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "approvals.approve",
+    "params": {
+      "<id>": "<id>"
+    }
+  },
+  "http_status": 200,
+  "reply": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+      "approval": {
+        "id": "<id>",
+        "principal": "owner",
+        "method": "tools.call",
+        "target": "GET https://httpbingo.org/anything via connection:<id>:orders (0 bytes, request 7744ad1c13815e9e) via <test-home>/tools/plugins/http-request",
+        "created_at": "2026-12-22T09:13:04Z",
+        "expires_at": "2026-12-22T09:18:04Z",
+        "status": "approved"
+      },
+      "grant": null
+    }
+  }
+}

@@ -1,0 +1,69 @@
+    PID %CPU %MEM     ELAPSED COMMAND
+  59807  5.2  0.0       00:01 systemd
+   1464  0.9  0.6    03:46:03 otelopscol
+   4054  0.6  0.7    03:36:15 mongod
+  59799  0.2  0.0       00:03 sshd-session
+   3101  0.2  0.3    03:37:15 dockerd
+   1514  0.1  0.0    03:46:02 fluent-bit
+   1526  0.0  0.0    03:46:02 guest_telemetry
+   1253  0.0  0.0    03:46:07 google_guest_ag
+  50142  0.0  0.0       19:42 kworker/u32:2-kvfree_rcu_reclaim
+      1  0.0  0.0    03:46:15 systemd
+   2947  0.0  0.1    03:37:16 containerd
+===DF===
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/nvme0n1p1  227G  207G   11G  96% /
+===PIPELINE===
+== 1. RECONSTRUCT EXACT ENGINE & TOOLS WORKING TREES ==
+== 2. VERIFY 100% LF SOURCE HASH MATCH WITH WORKSPACE ==
+Source hashes: 777 files
+SOURCE_HASHES_EXACT_MATCH=OK
+== 3. RESTORE SEEDED TARGET CACHE ==
+== 4. RUN OFFICIAL prepare-and-check.sh BATCH ==
+PREPARE_AND_CHECK_EXIT=1
+-rw-rw-r-- 1 <user> <user> 93K Dec 22 08:16 /home/<user>/r163/results_r163.tar.gz
+BATCH_FINISHED 2026-12-22T08:16:51Z
+===PREPARE===
+Synthetic database fixture settings passed; values withheld.
+Source hashes: 777 files
+web-search-native exit=0
+web-search-wasm exit=0
+http-request-native exit=0
+http-request-wasm exit=0
+engine-build exit=0
+Source hashes: 777 files
+plugin-host exit=0
+mcp-host exit=0
+automation-core exit=0
+automation-host exit=0
+automation-http exit=0
+automation-database exit=0
+api-tools exit=0
+ln: failed to create hard link '/tmp/cluaiz-web040.UPG66ymK/models/chat/phi-4-mini-instruct-gguf-Q4_K_M/Phi-4-mini-instruct-Q4_K_M.gguf' => '/home/<user>/ch/models/chat/phi-4-mini-instruct-gguf-Q4_K_M/Phi-4-mini-instruct-Q4_K_M.gguf': Invalid cross-device link
+===EXITS===
+web-search-native exit=0
+web-search-wasm exit=0
+http-request-native exit=0
+http-request-wasm exit=0
+engine-build exit=0
+plugin-host exit=0
+mcp-host exit=0
+automation-core exit=0
+automation-host exit=0
+automation-http exit=0
+automation-database exit=0
+api-tools exit=0
+===LOGS===
+-rw-rw-r-- 1 <user> <user>  3133 Dec 22 08:16 /home/<user>/r163/results/api-tools.log
+-rw-rw-r-- 1 <user> <user>  2356 Dec 22 08:16 /home/<user>/r163/results/automation-database.log
+-rw-rw-r-- 1 <user> <user>  2360 Dec 22 08:15 /home/<user>/r163/results/automation-http.log
+-rw-rw-r-- 1 <user> <user>  5722 Dec 22 08:14 /home/<user>/r163/results/automation-host.log
+-rw-rw-r-- 1 <user> <user> 11911 Dec 22 08:04 /home/<user>/r163/results/automation-core.log
+-rw-rw-r-- 1 <user> <user>  2390 Dec 22 08:04 /home/<user>/r163/results/mcp-host.log
+-rw-rw-r-- 1 <user> <user>  7810 Dec 22 08:04 /home/<user>/r163/results/plugin-host.log
+-rw-rw-r-- 1 <user> <user> 20795 Dec 22 08:02 /home/<user>/r163/results/engine-build.log
+-rw-rw-r-- 1 <user> <user>  1345 Dec 22 07:11 /home/<user>/r163/results/http-request-wasm.log
+-rw-rw-r-- 1 <user> <user>  2197 Dec 22 07:10 /home/<user>/r163/results/http-request-native.log
+-rw-rw-r-- 1 <user> <user>  2541 Dec 22 07:10 /home/<user>/r163/results/web-search-wasm.log
+-rw-rw-r-- 1 <user> <user>  4501 Dec 22 07:10 /home/<user>/r163/results/web-search-native.log
+===BATCH_JSON===

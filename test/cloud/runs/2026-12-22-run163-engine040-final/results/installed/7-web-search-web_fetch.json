@@ -1,0 +1,29 @@
+{
+  "input": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "tools.call",
+    "params": {
+      "kind": "plugin",
+      "name": "web-search",
+      "fn": "web_fetch",
+      "input": {
+        "url": "https://www.iana.org/",
+        "format": "markdown"
+      }
+    }
+  },
+  "http_status": 200,
+  "reply": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+      "content": "# Internet Assigned Numbers Authority\n\nThe global coordination of the DNS Root, IP addressing, and other Internet protocol resources is performed as the Internet Assigned Numbers Authority (IANA) functions. Learn more.\n\n## Domain Names\n\nManagement of the DNS Root Zone (assignments of ccTLDs and gTLDs) along with other functions such as the .int and .arpa zones.\n\n- Root Zone Management\n\n- Database of Top Level Domains\n\n- .int Registry\n\n- .arpa Registry\n\n- IDN Practices Repository\n\n## Number Resources\n\nCoordination of the global IP and AS number spaces, such as allocations made to Regional Internet Registries.\n\n- IP Addresses & AS Numbers\n\n- Network abuse information\n\n## Protocol Assignments\n\nThe central repository for protocol name and number registries used in many Internet protocols.\n\n- Protocol Registries\n\n- Apply for an assignment\n\n- Time Zone Database\n\n- Root Zone Registry\n\n- .INT Registry\n\n- .ARPA Registry\n\n- IDN Repository\n\n- Number Registries\n\n- RIR Allocation Data\n\n- Abuse Information\n\n- Protocol Registries\n\n- Time Zone Database\n\n- News\n\n- Performance\n\n- The Organization\n\n- Archive\n\n- Contact Us\n\nThe IANA functions coordinate the Internet’s globally unique identifiers, and are provided by Public Technical Identifiers , an affiliate of ICANN .\n\n- Privacy Policy\n\n- Terms of Service",
+      "output_truncated": false,
+      "source_truncated": false,
+      "status": "success",
+      "truncated": false,
+      "url": "https://www.iana.org/"
+    }
+  }
+}

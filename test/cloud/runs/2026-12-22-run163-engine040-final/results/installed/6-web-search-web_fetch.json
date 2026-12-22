@@ -1,0 +1,31 @@
+{
+  "input": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "tools.call",
+    "params": {
+      "kind": "plugin",
+      "name": "web-search",
+      "fn": "web_fetch",
+      "input": {
+        "url": "https://www.iana.org/",
+        "format": "html"
+      }
+    }
+  },
+  "http_status": 200,
+  "reply": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+      "items": [
+        "<!doctype html><html><head><title>Internet Assigned Numbers Authority</title><meta charset=\"utf-8\"><meta content=\"text/html; charset=utf-8\" http-equiv=\"Content-type\"><meta content=\"width=device-width,initial-scale=1\" name=\"viewport\"><link href=\"/static/css/iana_website.1f6ad823fdc5.css\" rel=\"stylesheet\"><link rel=\"shortcut icon\" href=\"/static/img/bookmark_icon.e14a2530b3e9.ico\" type=\"image/ico\"><script src=\"/static/js/jquery.a8e7cabd4d49.js\"></script><script defer src=\"/static/js/dtable.46ee921d4414.js\"></script><script defer src=\"/static/js/relative-time.afe302b05f0d.js\"></script><link href=\"https://iana.org/\" rel=\"canonical\"><script>(function(){var cx=`010470622406686203020:boq_dnseony`,gcse=document.createElement(`script`);gcse.type=`text/javascript`,gcse.async=!0,gcse.src=`https://cse.google.com/cse.js?cx=`+cx;var s=document.getElementsByTagName(`script`)[0];s.parentNode.insertBefore(gcse,s)})();</script></head><body><div class=\"homepage\"><header><h1><span>Internet Assigned Numbers Authority</span></h1><div id=\"intro\"><p>The global coordination of the DNS Root, IP addressing, and other Internet protocol resources is performed as the Internet Assigned Numbers Authority (IANA) functions. <a class=\"avoid-break\" href=\"/about\">Learn more.</a></p></div></header><div id=\"main\"><div id=\"home-functions\"><div id=\"home-panels\"><div class=\"home-panel\" id=\"home-panel-domains\"><h2><a href=\"/domains\">Domain Names</a></h2><p>Management of the DNS Root Zone (assignments of ccTLDs and gTLDs) along with other functions such as the .int and .arpa zones.</p><ul><li><a href=\"/domains/root\">Root Zone Management</a></li><li><a href=\"/domains/root/db\">Database of Top Level Domains</a></li><li><a href=\"/domains/int\">.int Registry</a></li><li><a href=\"/domains/arpa\">.arpa Registry</a></li><li><a href=\"/domains/idn-tables\">IDN Practices Repository</a></li></ul></div><div class=\"home-panel\" id=\"home-panel-numbers\"><h2><a href=\"/numbers\">Number Resources</a></h2><p>Coordination of the global IP and AS number spaces, such as allocations made to Regional Internet Registries.</p><ul><li><a href=\"/numbers\">IP Addresses & AS Numbers</a></li><li><a href=\"/help/abuse\">Network abuse information</a></li></ul></div><div class=\"home-panel\" id=\"home-panel-protocols\"><h2><a href=\"/protocols\">Protocol Assignments</a></h2><p>The central repository for protocol name and number registries used in many Internet protocols.</p><ul><li><a href=\"/protocols\">Protocol Registries</a></li><li><a href=\"/protocols/apply\">Apply for an assignment</a></li><li><a href=\"/time-zones\">Time Zone Database</a></li></ul></div></div><div id=\"home-panel-search\"><gcse:search></gcse:search></div></div></div><footer><div id=\"footer\"><table class=\"navigation\"><tr><td class=\"section\"><a href=\"/domains\">Domain Names</a></td><td class=\"subsection\"><ul><li><a href=\"/domains/root\">Root Zone Registry</a></li><li><a href=\"/domains/int\">.INT Registry</a></li><li><a href=\"/domains/arpa\">.ARPA Registry</a></li><li><a href=\"/domains/idn-tables\">IDN Repository</a></li></ul></td></tr><tr><td class=\"section\"><a href=\"/numbers\">Number Resources</a></td><td class=\"subsection\"><ul><li><a href=\"/numbers/registries\">Number Registries</a></li><li><a href=\"/numbers/allocations/\">RIR Allocation Data</a></li><li><a href=\"/help/abuse\">Abuse Information</a></li></ul></td></tr><tr><td class=\"section\"><a href=\"/protocols\">Protocols</a></td><td class=\"subsection\"><ul><li><a href=\"/protocols\">Protocol Registries</a></li><li><a href=\"/time-zones\">Time Zone Database</a></li></ul></td></tr><tr><td class=\"section\"><a href=\"/about\">About Us</a></td><td class=\"subsection\"><ul><li><a href=\"/news\">News</a></li><li><a href=\"/performance\">Performance</a></li><li><a href=\"/about/organization\">The Organization</a></li><li><a href=\"/archive\">Archive</a></li><li><a href=\"/contact\">Contact Us</a></li></ul></td></tr></table><div id=\"custodian\"><p>The IANA functions coordinate the Internet’s globally unique identifiers, and are provided by <a href=\"https://pti.icann.org\">Public Technical Identifiers</a>, an affiliate of <a href=\"https://www.icann.org/\">ICANN</a>.</p></div><div id=\"legalnotice\"><ul><li><a href=\"https://www.icann.org/privacy/policy\">Privacy Policy</a></li><li><a href=\"https://www.icann.org/privacy/tos\">Terms of Service</a></li></ul></div></div></footer></div></body></html>"
+      ],
+      "output_truncated": false,
+      "source_truncated": false,
+      "status": "success",
+      "truncated": false,
+      "url": "https://www.iana.org/"
+    }
+  }
+}

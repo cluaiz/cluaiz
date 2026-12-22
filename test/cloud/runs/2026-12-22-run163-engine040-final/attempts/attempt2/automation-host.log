@@ -1,0 +1,128 @@
+   Compiling indexmap v2.14.2
+   Compiling tokio v1.54.1
+   Compiling rustix v1.1.6
+   Compiling linux-raw-sys v0.12.1
+   Compiling serde_json v1.0.156
+   Compiling symphonia-core v0.5.5
+   Compiling rustls v0.23.48
+   Compiling tokio-util v0.7.20
+   Compiling symphonia-metadata v0.5.5
+   Compiling serde_yaml v0.9.34+deprecated
+   Compiling h2 v0.4.21
+   Compiling tower v0.5.3
+   Compiling tokio-rustls v0.26.6
+   Compiling symphonia-utils-xiph v0.5.5
+   Compiling cluaiz-context v0.3.0 (<path>/context)
+   Compiling tower-http v0.6.11
+   Compiling tempfile v3.27.0
+   Compiling gimli v0.32.3
+   Compiling cluaiz-core v0.3.0 (<path>/engine/core)
+   Compiling hyper v1.13.0
+   Compiling regalloc2 v0.12.2
+   Compiling hyper-util v0.1.21
+   Compiling pulley-interpreter v36.0.24
+   Compiling zopfli v0.8.4
+   Compiling hyper-rustls v0.27.10
+   Compiling reqwest v0.12.28
+   Compiling polling v3.12.0
+   Compiling tokenizers v0.22.2
+   Compiling zip v9.9.0
+   Compiling cranelift-codegen v0.123.24
+   Compiling cluaiz-hw v0.3.0 (<path>/engine/hardware)
+   Compiling async-io v2.6.0
+   Compiling tokio-stream v0.1.19
+   Compiling lopdf v0.42.0
+   Compiling symphonia-format-riff v0.5.5
+   Compiling sqlx-core v0.9.1
+   Compiling wayland-sys v0.31.11
+   Compiling object v0.37.3
+   Compiling safetensors v0.8.0
+   Compiling symphonia-format-mkv v0.5.5
+   Compiling symphonia-codec-vorbis v0.5.5
+   Compiling symphonia-format-isomp4 v0.5.5
+   Compiling symphonia-format-ogg v0.5.5
+   Compiling symphonia-bundle-flac v0.5.5
+   Compiling symphonia-bundle-mp3 v0.5.5
+   Compiling xattr v1.7.0
+   Compiling symphonia-codec-adpcm v0.5.5
+   Compiling symphonia-codec-pcm v0.5.5
+   Compiling symphonia-codec-aac v0.5.5
+   Compiling pdf-extract v0.12.1
+   Compiling symphonia v0.5.5
+   Compiling wayland-backend v0.3.17
+   Compiling office_oxide v0.1.15
+   Compiling hickory-proto v0.26.4
+   Compiling cluaiz-models v0.3.0 (<path>/engine/models)
+   Compiling tar v0.4.46
+   Compiling ort-sys v2.0.0-rc.15
+   Compiling async-signal v0.2.15
+   Compiling schemars v1.2.3
+   Compiling llama-engine v0.3.0 (<path>/engine/llama)
+warning: use of deprecated method `cc::Tool::env`: use `get_envs` instead
+   --> engine/llama/build.rs:398:26
+    |
+398 |     let inherited = msvc.env().iter().find(|(k, _)| k.eq_ignore_ascii_case("PATH")).map(|(_, v)| v.clone());
+    |                          ^^^
+    |
+    = note: `#[warn(deprecated)]` on by default
+
+warning: `llama-engine` (build script) generated 1 warning
+   Compiling wayland-client v0.31.15
+   Compiling async-process v2.6.0
+   Compiling wasmtime-environ v36.0.24
+   Compiling hickory-net v0.26.4
+   Compiling cranelift-frontend v0.123.24
+   Compiling cranelift-native v0.123.24
+   Compiling hickory-resolver v0.26.4
+   Compiling zbus v5.19.0
+   Compiling cluaiz-media v0.3.0 (<path>/engine/media)
+   Compiling bson v2.15.0
+   Compiling sqlx-postgres v0.9.1
+   Compiling ort v2.0.0-rc.15
+   Compiling wasmtime-internal-cranelift v36.0.24
+   Compiling sqlx-sqlite v0.9.1
+   Compiling wayland-protocols v0.32.13
+   Compiling cluaiz-cep v0.3.0 (<path>/cep)
+   Compiling wasmtime-internal-unwinder v36.0.24
+   Compiling sqlx-mysql v0.9.1
+   Compiling cluaiz-plan v0.3.0 (<path>/engine/plan)
+   Compiling async-net v2.0.0
+   Compiling memfd v0.6.6
+   Compiling object_store v0.12.5
+   Compiling mongodb v3.10.2
+   Compiling ashpd v0.11.1
+   Compiling wasmtime v36.0.24
+   Compiling onnx-engine v0.3.0 (<path>/engine/onnx)
+   Compiling sqlx v0.9.1
+   Compiling cluaiz-security v0.3.0 (<path>/security)
+   Compiling axum-core v0.5.6
+   Compiling rfd v0.15.4
+   Compiling axum v0.8.9
+   Compiling cluaiz-agents v0.3.0 (<path>/agents)
+   Compiling mio v0.8.11
+   Compiling notify v6.1.1
+   Compiling cluaiz-automation v0.3.0 (<path>/automation/core)
+warning: llama-engine@0.3.0: 🔩 Found local cached llama.cpp at "<path>/engine/llama/llama.cpp"
+warning: llama-engine@0.3.0: In file included from <path>/engine/llama/llama.cpp/common/jinja/parser.h:4,
+warning: llama-engine@0.3.0:                  from <path>/engine/llama/llama.cpp/common/chat.h:7,
+warning: llama-engine@0.3.0:                  from src/ffi/chat_bridge.cpp:4:
+warning: llama-engine@0.3.0: <path>/engine/llama/llama.cpp/common/jinja/runtime.h:797:20: warning: 'std::string jinja::render_string_parts(const value_string&)' defined but not used [-Wunused-function]
+warning: llama-engine@0.3.0:   797 | static std::string render_string_parts(const value_string & parts) {
+warning: llama-engine@0.3.0:       |                    ^~~~~~~~~~~~~~~~~~~
+warning: llama-engine@0.3.0: In file included from <path>/engine/llama/llama.cpp/common/jinja/parser.h:3:
+warning: llama-engine@0.3.0: <path>/engine/llama/llama.cpp/common/jinja/lexer.h:49:20: warning: 'std::string jinja::type_to_string(token::type)' defined but not used [-Wunused-function]
+warning: llama-engine@0.3.0:    49 | static std::string type_to_string(token::type t) {
+warning: llama-engine@0.3.0:       |                    ^~~~~~~~~~~~~~
+warning: llama-engine@0.3.0: 🧿 [Llama-Engine] Industrial CMake Build Complete.
+   Compiling cluaiz-runtime v0.3.0 (<path>/engine/runtime)
+   Compiling cluaiz-api v0.3.0 (<path>/api)
+   Compiling cluaiz-automation-host v0.3.0 (<path>/automation/host)
+    Finished `test` profile [unoptimized] target(s) in 10m 00s
+     Running unittests src/lib.rs (target/debug/build/cluaiz-automation-host/e9b59ea242d155ee/out/cluaiz_automation_host-e9b59ea242d155ee)
+
+running 2 tests
+test cross_project::tests::both_exact_grants_are_required ... ok
+test cross_project::test_cross_project::bilateral_grants_rename_revocation_and_deletion ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 9 filtered out; finished in 0.08s
+

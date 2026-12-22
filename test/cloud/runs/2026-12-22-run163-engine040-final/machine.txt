@@ -1,0 +1,43 @@
+=== MACHINE 2026-12-22T09:05:18Z ===
+Linux <vps> 6.12.118+deb13-cloud-amd64 #1 SMP PREEMPT_DYNAMIC Debian 6.12.118-1 (2026-11-20) x86_64 GNU/Linux
+PRETTY_NAME="Debian GNU/Linux 13 (trixie)"
+VERSION_ID="13"
+VERSION="13 (trixie)"
+Tue Dec 22 09:05:18 2026       
++-----------------------------------------------------------------------------------------+
+| NVIDIA-SMI 620.70.06              KMD Version: 620.70.06     CUDA UMD Version: 13.5     |
++-----------------------------------------+------------------------+----------------------+
+| GPU  Name                 Persistence-M | Bus-Id          Disp.A | Volatile Uncorr. ECC |
+| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |
+|                                         |                        |               MIG M. |
+|=========================================+========================+======================|
+|   0  NVIDIA L4                      On  |   00000000:00:03.0 Off |                    0 |
+| N/A   41C    P8             16W /   72W |       0MiB /  23034MiB |      0%      Default |
+|                                         |                        |                  N/A |
++-----------------------------------------+------------------------+----------------------+
+
++-----------------------------------------------------------------------------------------+
+| Processes:                                                                              |
+|  GPU   GI   CI              PID   Type   Process name                        GPU Memory |
+|        ID   ID                                                               Usage      |
+|=========================================================================================|
+|  No running processes found                                                             |
++-----------------------------------------------------------------------------------------+
+               total        used        free      shared  buff/cache   available
+Mem:            31Gi       1.6Gi       4.4Gi        31Mi        25Gi        29Gi
+Swap:             0B          0B          0B
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/nvme0n1p1  227G  208G  9.9G  96% /
+8
+rustc 1.100.0 (0ef1bc386 2026-11-09)
+cargo 1.100.0 (3acc79c0c 2026-11-05)
+wasm32-unknown-unknown
+x86_64-unknown-linux-gnu
+v22.15.0
+10.9.2
+BROWSER_BIN=/usr/local/bin/agent-browser
+agent-browser 0.41.2
+NAMES        STATUS       PORTS
+r163-mongo   Up 4 hours   127.0.0.1:27017->27017/tcp
+r163-mysql   Up 4 hours   127.0.0.1:13306->3306/tcp
+r163-pg      Up 4 hours   127.0.0.1:15432->5432/tcp

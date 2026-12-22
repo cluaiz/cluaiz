@@ -1,0 +1,25 @@
+error: no test target named `openrpc_contract` in `cluaiz-api` package
+help: available test targets:
+    artifact_acceptance
+    cep_audio_contract
+    cep_contract
+    cep_docs
+    cep_exec_contract
+    cep_fs_contract
+    cep_models_contract
+    cep_prompt_storage
+    cep_system_contract
+    cep_tools_contract
+    document_contract
+    embedding_contract
+    ingest_http_contract
+    ingest_models
+    media_contract
+    media_resource_contract
+    mtp_contract
+    native_contract
+    ollama_delete_contract
+    processing_contract
+    reasoning_contract
+    tts_hardening
+    video_contract

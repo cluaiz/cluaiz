@@ -1,0 +1,26 @@
+[
+  {
+    "name": "execute_sql",
+    "description": "Execute SQL queries on the mysql database [READ-ONLY MODE] (limited to 100 rows; capped results carry \"truncated\": true)",
+    "inputSchema": {
+      "type": "object",
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "sql": {
+          "type": "string",
+          "description": "SQL to execute (multiple statements separated by ;)"
+        }
+      },
+      "required": [
+        "sql"
+      ]
+    },
+    "annotations": {
+      "title": "Execute SQL (mysql)",
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    }
+  }
+]

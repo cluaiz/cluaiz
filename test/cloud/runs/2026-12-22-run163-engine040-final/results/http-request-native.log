@@ -1,0 +1,17 @@
+   Compiling cluaiz_plugin_http_request v1.1.0 (<path>/plugins/http-request)
+    Finished `test` profile [unoptimized] target(s) in 0.41s
+     Running unittests src/lib.rs (target/debug/build/cluaiz_plugin_http_request/e5fb1d887d712076/out/cluaiz_plugin_http_request-e5fb1d887d712076)
+
+running 9 tests
+test test_http::repeated_fields_and_deadlines_are_preserved ... ok
+test test_http::protected_execution_only_asks_for_a_host_grant ... ok
+test test_http::metadata_and_text ... ok
+test test_http::never_expose_a_partial_json_value ... ok
+test test_http::numbered_pages_return_the_next_number_after_a_full_batch ... ok
+test test_http::numbered_pages_stop_on_failure_without_repeating_a_call ... ok
+test test_http::response_keeps_http_and_transport_errors_distinct ... ok
+test test_http::invalid_input_never_reaches_http ... ok
+test test_http::a_later_oversized_url_prevents_the_entire_batch ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

@@ -1,0 +1,59 @@
+{
+  "input": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "automations.<id>",
+    "params": {
+      "<id>": "<id>"
+    }
+  },
+  "http_status": 200,
+  "reply": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+      "run": {
+        "<id>": "<id>",
+        "automation": "refresh-fixture",
+        "project": "<id>",
+        "hash": "sha256:52acfff34f5e1c19b0c5a4ec1648a2bec996ccb63507f03c5fb7f2014bf585fd",
+        "status": "running",
+        "trigger": {
+          "id": null,
+          "kind": "manual",
+          "at": "2026-12-22T09:13:18.211Z"
+        },
+        "inputs": {},
+        "outputs": null,
+        "error": null,
+        "waiting_for": null,
+        "created_at": "2026-12-22T09:13:18.212Z",
+        "started_at": "2026-12-22T09:13:18.217Z",
+        "finished_at": null,
+        "running_ms": 0,
+        "steps_done": 0,
+        "<id>": "<id>",
+        "parent": null,
+        "rerun_of": null,
+        "dry_run": false,
+        "attempt": 0,
+        "folder": "<id>/.agents/automations"
+      },
+      "trigger": {
+        "kind": "manual",
+        "by": "cep",
+        "at": "2026-12-22T09:13:18.211Z"
+      },
+      "steps": [
+        {
+          "id": "<id>",
+          "place": "steps[0]",
+          "kind": "tool",
+          "item": null,
+          "status": "running"
+        }
+      ],
+      "next": null
+    }
+  }
+}

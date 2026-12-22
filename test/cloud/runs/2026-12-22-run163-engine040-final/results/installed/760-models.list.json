@@ -1,0 +1,96 @@
+{
+  "input": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "models.list",
+    "params": {}
+  },
+  "http_status": 200,
+  "reply": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": [
+      {
+        "id": "<id>",
+        "category": "chat",
+        "experimental": false,
+        "huggingface_repo": "",
+        "local_dir": "<test-home>/models/chat/phi-4-mini-instruct-gguf-Q4_K_M",
+        "files": [
+          {
+            "name": "Phi-4-mini-instruct-Q4_K_M.gguf",
+            "size_bytes": 2491874272,
+            "is_primary": true
+          }
+        ],
+        "extra_files": [
+          "config.json",
+          "model_manifest.json"
+        ],
+        "supported_tasks": [
+          "text-generation",
+          "chat-completion"
+        ],
+        "requires_gpu": false,
+        "metadata": {
+          "architecture": "phi3",
+          "parameters": "3.8B",
+          "context_window": "131072",
+          "quantization": "Q4_K_M",
+          "bit_depth": null,
+          "backend_type": "gguf",
+          "chat_template": "{% for message in messages %}{% if message['role'] == 'system' and 'tools' in message and message['tools'] is not none %}{{ '<|' + message['role'] + '|>' + message['content'] + '<|tool|>' + message['tools'] + '<|/tool|>' + '<|end|>' }}{% else %}{{ '<|' + message['role'] + '|>' + message['content'] + '<|end|>' }}{% endif %}{% endfor %}{% if add_generation_prompt %}{{ '<|assistant|>' }}{% endif %}",
+          "capabilities": {
+            "primary_file": "<test-home>/models/chat/phi-4-mini-instruct-gguf-Q4_K_M/Phi-4-mini-instruct-Q4_K_M.gguf",
+            "inputs": [
+              {
+                "modality": "text",
+                "state": "supported",
+                "evidence": [
+                  "tokenizer/text embedding: positive declaration"
+                ]
+              },
+              {
+                "modality": "image",
+                "state": "unknown",
+                "evidence": [
+                  "clip.has_vision_encoder / vision_config: no declaration"
+                ]
+              },
+              {
+                "modality": "audio",
+                "state": "unknown",
+                "evidence": [
+                  "clip.has_audio_encoder / audio_config: no declaration"
+                ]
+              }
+            ],
+            "projector": null,
+            "projector_candidates": [],
+            "diagnostics": [],
+            "asset_snapshot": [
+              {
+                "name": "Phi-4-mini-instruct-Q4_K_M.gguf",
+                "bytes": 2491874272,
+                "modified_ns": 1794731959404338000
+              },
+              {
+                "name": "config.json",
+                "bytes": 2539,
+                "modified_ns": 1797930584061206800
+              },
+              {
+                "name": "model_manifest.json",
+                "bytes": 948,
+                "modified_ns": 1797930584061206800
+              }
+            ],
+            "onnx_graphs": []
+          }
+        },
+        "format": "gguf",
+        "size": 2491874272
+      }
+    ]
+  }
+}

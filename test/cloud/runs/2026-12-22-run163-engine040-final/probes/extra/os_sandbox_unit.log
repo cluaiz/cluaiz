@@ -1,0 +1,43 @@
+   Compiling cluaiz-core v0.3.0 (/home/<user>/r163/engine/engine/core)
+   Compiling cluaiz-context v0.3.0 (/home/<user>/r163/engine/context)
+   Compiling cluaiz-cep v0.3.0 (/home/<user>/r163/engine/cep)
+   Compiling cluaiz-hw v0.3.0 (/home/<user>/r163/engine/engine/hardware)
+   Compiling cluaiz-security v0.3.0 (/home/<user>/r163/engine/security)
+   Compiling cluaiz-models v0.3.0 (/home/<user>/r163/engine/engine/models)
+   Compiling cluaiz-agents v0.3.0 (/home/<user>/r163/engine/agents)
+    Finished `test` profile [unoptimized] target(s) in 26.34s
+     Running unittests src/lib.rs (target/debug/build/cluaiz-agents/8b448699d9e0c87a/out/cluaiz_agents-8b448699d9e0c87a)
+
+running 29 tests
+test execution::os_sandbox::appcontainer::tests::one_container_per_workspace ... ok
+test execution::os_sandbox::appcontainer::tests::a_normal_launch_is_not_a_helper_run ... ok
+test execution::os_sandbox::appcontainer::tests::quoting_follows_the_c_runtime_rules ... ok
+test execution::os_sandbox::appcontainer::tests::cmd_gets_its_command_in_its_own_form ... ok
+test execution::os_sandbox::appcontainer::tests::secrets_inside_a_granted_root_are_denied ... ok
+test execution::os_sandbox::appcontainer::tests::git_hooks_and_config_reach_the_helper_as_read_only ... ok
+test execution::os_sandbox::appcontainer::tests::helper_args_round_trip ... ok
+test execution::os_sandbox::tests::a_mistyped_mode_confines_instead_of_turning_confinement_down ... ok
+test execution::os_sandbox::tests::a_root_that_is_also_writable_is_bound_once_writable ... ok
+test execution::os_sandbox::tests::a_workspace_at_home_masks_the_secret_folders_again ... ok
+test execution::os_sandbox::tests::a_secret_inside_a_read_root_is_masked_after_the_root ... ok
+test execution::os_sandbox::tests::appcontainer_refuses_the_home_folder_as_workspace ... ok
+test execution::os_sandbox::tests::appcontainer_reruns_this_binary_as_the_helper ... ok
+test execution::os_sandbox::tests::bubblewrap_hides_home_and_binds_the_workspace_last ... ok
+test execution::os_sandbox::tests::bubblewrap_routes_temp_and_npm_cache_inside_sandbox_tmp ... ok
+test execution::os_sandbox::git::tests::no_repository_guards_nothing ... ok
+test execution::os_sandbox::tests::bubblewrap_keeps_git_hooks_and_config_read_only_after_the_workspace ... ok
+test execution::os_sandbox::tests::off_never_wraps_even_with_a_backend ... ok
+test execution::os_sandbox::tests::network_is_cut_unless_allowed ... ok
+test execution::os_sandbox::git::tests::a_repository_keeps_its_hooks_and_config_and_its_git_folder_in_place ... ok
+test execution::os_sandbox::tests::seatbelt_denies_writes_to_git_hooks_and_config_after_the_workspace ... ok
+test execution::os_sandbox::tests::seatbelt_reopens_a_home_workspace_but_not_its_secrets ... ok
+test execution::os_sandbox::tests::seatbelt_profile_hides_home_and_keeps_the_workspace ... ok
+test execution::os_sandbox::tests::an_absent_engine_home_is_still_inside_its_existing_parent ... ok
+test execution::os_sandbox::tests::without_a_backend_auto_runs_plain_and_required_refuses ... ok
+test execution::os_sandbox::tests::toolchains_on_path_under_home_come_back_but_secrets_do_not ... ok
+test execution::os_sandbox::tests::seatbelt_rules_name_the_resolved_path_too ... ok
+test execution::os_sandbox::git::tests::a_git_file_guards_itself_and_the_folders_it_names_inside_the_workspace ... ok
+test execution::os_sandbox::tests::a_workspace_at_or_above_the_engine_home_runs_plain_in_auto_and_is_refused_in_required ... ok
+
+test result: ok. 29 passed; 0 failed; 0 ignored; 0 measured; 310 filtered out; finished in 0.01s
+

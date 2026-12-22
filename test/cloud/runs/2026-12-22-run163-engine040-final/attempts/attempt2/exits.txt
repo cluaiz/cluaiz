@@ -1,0 +1,12 @@
+web-search-native exit=0
+web-search-wasm exit=0
+http-request-native exit=0
+http-request-wasm exit=0
+engine-build exit=0
+plugin-host exit=0
+mcp-host exit=0
+automation-core exit=0
+automation-host exit=0
+automation-http exit=0
+automation-database exit=0
+api-tools exit=0

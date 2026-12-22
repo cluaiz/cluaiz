@@ -1,0 +1,68 @@
+{
+  "input": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "automations.save",
+    "params": {
+      "project": "<id>",
+      "automation": {
+        "automation": "cluaiz.automation/1",
+        "name": "credential-fixture",
+        "permissions": {
+          "tools": [
+            "plugin:http-request/http_request"
+          ],
+          "scopes": [
+            "exec"
+          ]
+        },
+        "steps": [
+          {
+            "id": "<id>",
+            "tool": "plugin:http-request/http_request",
+            "with": {
+              "connection": "connection:<id>:orders",
+              "method": "HEAD",
+              "url": "https://httpbingo.org/status/204"
+            }
+          },
+          {
+            "return": "${{ steps.read.output }}"
+          }
+        ]
+      },
+      "permissions_confirmed": true,
+      "enable": false
+    }
+  },
+  "http_status": 200,
+  "reply": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+      "automation": {
+        "name": "credential-fixture",
+        "project": "<id>",
+        "path": "<id>/.agents/automations/credential-fixture.json",
+        "format": "json",
+        "enabled": false,
+        "updated_at": "2026-12-22T09:12:53Z",
+        "description": null,
+        "triggers": [],
+        "hash": "sha256:c5cfa1929e41e796a68e685a6b1e605960b7220331fff18c03a80dab03c3692b",
+        "tags": [],
+        "warnings": 0,
+        "last_run": null
+      },
+      "permissions": {
+        "tools": [
+          "plugin:http-request/http_request"
+        ],
+        "scopes": [
+          "exec"
+        ]
+      },
+      "problems": []
+    }
+  }
+}

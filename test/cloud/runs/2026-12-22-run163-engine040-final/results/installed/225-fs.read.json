@@ -1,0 +1,21 @@
+{
+  "input": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "fs.read",
+    "params": {
+      "path": "<id>/refresh-copy.txt"
+    }
+  },
+  "http_status": 200,
+  "reply": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+      "path": "<id>/refresh-copy.txt",
+      "size": 594,
+      "binary": false,
+      "text": "{\n  \"args\": {},\n  \"headers\": {\n    \"Accept\": [\n      \"*/*\"\n    ],\n    \"Host\": [\n      \"httpbingo.org\"\n    ],\n    \"User-Agent\": [\n      \"Cluaiz/0.3.0 (+https://cluaiz.com)\"\n    ],\n    \"Via\": [\n      \"2 fly.io, 2 fly.io\"\n    ],\n    \"X-Forwarded-For\": [\n      \"<address>, <address>\"\n    ],\n    \"X-Forwarded-Port\": [\n      \"443\"\n    ],\n    \"X-Forwarded-Proto\": [\n      \"https\"\n    ],\n    \"X-Forwarded-Ssl\": [\n      \"on\"\n    ],\n    \"X-Request-Start\": [\n      \"t=1797930817086178\"\n    ]\n  },\n  \"method\": \"GET\",\n  \"origin\": \"<address>\",\n  \"url\": \"https://httpbingo.org/etag/fixture040\"\n}\n"
+    }
+  }
+}
