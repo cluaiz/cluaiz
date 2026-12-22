@@ -297,6 +297,7 @@ flowchart LR
 | [`src/update.rs`](src/update.rs) | Is a newer release out: one request to the GitHub releases list of `cluaiz/cluaiz` (pre-releases included), the same source the installers read; used by `cluaiz self update` and `system.update_check` |
 | [`src/url_resolver.rs`](src/url_resolver.rs) | A URL (http, `data:` base64, or file) as a local temporary file for attachments |
 | [`src/utils/slots.rs`](src/utils/slots.rs) | The model path of a slot (the active chat or vector model in `permission.json`) or of a model id, and capability notes in the log before a request |
+| [`src/voice/`](src/voice/README.md) | The state and rules of a voice call: packets, turns, playback, leases, background work. No HTTP and no model here |
 | [`src/handlers/`](src/handlers/README.md), [`src/cep/`](src/cep/README.md), [`src/providers/`](src/providers/README.md), [`src/native/`](src/native/README.md) | Each has its own README |
 
 ## Tests
