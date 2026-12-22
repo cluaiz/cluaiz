@@ -1,0 +1,13 @@
+{
+  "warmBrOpen": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "error": {
+      "code": -32010,
+      "message": "MCP tool 'agent_browser_open' failed: Failed to create socket directory: Read-only file system (os error 30)",
+      "data": {
+        "type": "tool_operation_failed"
+      }
+    }
+  }
+}

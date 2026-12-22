@@ -1,0 +1,535 @@
+{
+  "yaml": "automation: cluaiz.automation/1\nname: t2-crawl-site\npermissions:\n  tools:\n    - plugin:web-search/web_crawl\n  scopes:\n    - exec\nsteps:\n  - id: crawl_site\n    tool: plugin:web-search/web_crawl\n    with:\n      crawl_url: https://www.iana.org/\n      depth: 1\n      max_pages: 3\n  - return: \"${{ steps.crawl_site.output }}\"\n",
+  "run": {
+    "run_id": "run_850ea3251d00",
+    "automation": "t2-crawl-site",
+    "project": "/home/<user>/r164/home/workspace/r164-proja",
+    "hash": "sha256:4893a49e1223a7f1dfc56b2f48dd27998fac3f64ec63574334502735cee99509",
+    "status": "succeeded",
+    "trigger": {
+      "id": null,
+      "kind": "manual",
+      "at": "2026-12-22T12:28:08.077Z"
+    },
+    "inputs": {},
+    "outputs": {
+      "blocked": 0,
+      "continuation": {
+        "depth": 1,
+        "pending": [
+          {
+            "depth": 1,
+            "parent": "https://www.iana.org/",
+            "url": "https://www.iana.org/domains/root"
+          },
+          {
+            "depth": 1,
+            "parent": "https://www.iana.org/",
+            "url": "https://www.iana.org/domains/root/db"
+          },
+          {
+            "depth": 1,
+            "parent": "https://www.iana.org/",
+            "url": "https://www.iana.org/domains/int"
+          },
+          {
+            "depth": 1,
+            "parent": "https://www.iana.org/",
+            "url": "https://www.iana.org/domains/arpa"
+          },
+          {
+            "depth": 1,
+            "parent": "https://www.iana.org/",
+            "url": "https://www.iana.org/domains/idn-tables"
+          },
+          {
+            "depth": 1,
+            "parent": "https://www.iana.org/",
+            "url": "https://www.iana.org/numbers"
+          },
+          {
+            "depth": 1,
+            "parent": "https://www.iana.org/",
+            "url": "https://www.iana.org/help/abuse"
+          },
+          {
+            "depth": 1,
+            "parent": "https://www.iana.org/",
+            "url": "https://www.iana.org/protocols"
+          },
+          {
+            "depth": 1,
+            "parent": "https://www.iana.org/",
+            "url": "https://www.iana.org/protocols/apply"
+          },
+          {
+            "depth": 1,
+            "parent": "https://www.iana.org/",
+            "url": "https://www.iana.org/time-zones"
+          },
+          {
+            "depth": 1,
+            "parent": "https://www.iana.org/",
+            "url": "https://www.iana.org/numbers/registries"
+          },
+          {
+            "depth": 1,
+            "parent": "https://www.iana.org/",
+            "url": "https://www.iana.org/numbers/allocations/"
+          },
+          {
+            "depth": 1,
+            "parent": "https://www.iana.org/",
+            "url": "https://www.iana.org/news"
+          },
+          {
+            "depth": 1,
+            "parent": "https://www.iana.org/",
+            "url": "https://www.iana.org/performance"
+          },
+          {
+            "depth": 1,
+            "parent": "https://www.iana.org/",
+            "url": "https://www.iana.org/about/organization"
+          },
+          {
+            "depth": 1,
+            "parent": "https://www.iana.org/",
+            "url": "https://www.iana.org/archive"
+          },
+          {
+            "depth": 1,
+            "parent": "https://www.iana.org/",
+            "url": "https://www.iana.org/contact"
+          }
+        ],
+        "scope": null,
+        "seed": "https://www.iana.org/",
+        "visited": [
+          "https://www.iana.org/",
+          "https://www.iana.org/about",
+          "https://www.iana.org/domains"
+        ]
+      },
+      "failed": 0,
+      "pages": [
+        {
+          "content": "Internet Assigned Numbers Authority The global coordination of the DNS Root, IP addressing, and other Internet protocol resources is performed as the Internet Assigned Numbers Authority (IANA) functions. Learn more. Domain Names Management of the DNS Root Zone (assignments of ccTLDs and gTLDs) along with other functions such as the .int and .arpa zones. Root Zone Management Database of Top Level Domains .int Registry .arpa Registry IDN Practices Repository Number Resources Coordination of the global IP and AS number spaces, such as allocations made to Regional Internet Registries. IP Addresses & AS Numbers Network abuse information Protocol Assignments The central repository for protocol name and number registries used in many Internet protocols. Protocol Registries Apply for an assignment Time Zone Database",
+          "content_truncated": false,
+          "depth": 0,
+          "links_truncated": false,
+          "parent": null,
+          "source_truncated": false,
+          "status": "success",
+          "title": "Internet Assigned Numbers Authority",
+          "url": "https://www.iana.org/"
+        },
+        {
+          "content": "Domains Protocols Numbers About About IANA For the Internet to work as a single seamless network, technical identifiers must mean the same thing everywhere: network identifiers like domain names and IP addresses must be assigned to a single party and have the same meaning globally, and communication protocols must use codes that have the same interpretation by every software implementation. The Internet Assigned Numbers Authority (IANA) maintains the authoritative public registries that record these allocations and definitions, providing a common global point of reference. Although the Internet is decentralized by design, a limited set of its technical elements require this globally coordinated administration. The IANA role is a public service. The registries we maintain are openly published, our services are provided without charge, and we act as a neutral steward implementing policies developed by the communities we serve. Much of our work involves processing requests for identifiers",
+          "content_truncated": true,
+          "depth": 1,
+          "links_truncated": false,
+          "parent": "https://www.iana.org/",
+          "source_truncated": false,
+          "status": "success",
+          "title": "About us",
+          "url": "https://www.iana.org/about"
+        },
+        {
+          "content": "Domains Protocols Numbers About Domain Name Services We operate and maintain a number of key aspects of the DNS, including the root zone, and the .int and .arpa domains. The DNS Root Zone The root is the upper-most part of the DNS hierarchy, and involves delegating administrative responsibility of “top-level domains”, which are the last segment of a domain name. .INT The .int top-level domain, designed for the sole use of cross-national organisations, such as treaty organisations, that do not naturally fit into a specific country’s top-level domain. .ARPA The .arpa domain is used internally by Internet protocols for purposes not designed to be directly accessed, as defined in various technical standards. IDN Practices Repository A repository of permissible characters for different languages and writing systems provided for registration by different domain registries, helping to foster internationalization. Label Generation Rulesets The rules governing which characters may be used in in",
+          "content_truncated": true,
+          "depth": 1,
+          "links_truncated": false,
+          "parent": "https://www.iana.org/",
+          "source_truncated": false,
+          "status": "success",
+          "title": "Domain Name Services",
+          "url": "https://www.iana.org/domains"
+        }
+      ],
+      "pending": 17,
+      "requests": 4,
+      "sitemap_requests": 0,
+      "sitemap_truncated": false,
+      "status": "partial"
+    },
+    "error": null,
+    "waiting_for": null,
+    "created_at": "2026-12-22T12:28:08.077Z",
+    "started_at": "2026-12-22T12:28:08.084Z",
+    "finished_at": "2026-12-22T12:28:27.363Z",
+    "running_ms": 19278,
+    "steps_done": 2,
+    "task_id": "t_f8f2a79945b1455d804324286069326f",
+    "parent": null,
+    "rerun_of": null,
+    "dry_run": false,
+    "attempt": 0,
+    "folder": "/home/<user>/r164/home/workspace/r164-proja/.agents/automations"
+  },
+  "got": {
+    "run": {
+      "run_id": "run_850ea3251d00",
+      "automation": "t2-crawl-site",
+      "project": "/home/<user>/r164/home/workspace/r164-proja",
+      "hash": "sha256:4893a49e1223a7f1dfc56b2f48dd27998fac3f64ec63574334502735cee99509",
+      "status": "succeeded",
+      "trigger": {
+        "id": null,
+        "kind": "manual",
+        "at": "2026-12-22T12:28:08.077Z"
+      },
+      "inputs": {},
+      "outputs": {
+        "blocked": 0,
+        "continuation": {
+          "depth": 1,
+          "pending": [
+            {
+              "depth": 1,
+              "parent": "https://www.iana.org/",
+              "url": "https://www.iana.org/domains/root"
+            },
+            {
+              "depth": 1,
+              "parent": "https://www.iana.org/",
+              "url": "https://www.iana.org/domains/root/db"
+            },
+            {
+              "depth": 1,
+              "parent": "https://www.iana.org/",
+              "url": "https://www.iana.org/domains/int"
+            },
+            {
+              "depth": 1,
+              "parent": "https://www.iana.org/",
+              "url": "https://www.iana.org/domains/arpa"
+            },
+            {
+              "depth": 1,
+              "parent": "https://www.iana.org/",
+              "url": "https://www.iana.org/domains/idn-tables"
+            },
+            {
+              "depth": 1,
+              "parent": "https://www.iana.org/",
+              "url": "https://www.iana.org/numbers"
+            },
+            {
+              "depth": 1,
+              "parent": "https://www.iana.org/",
+              "url": "https://www.iana.org/help/abuse"
+            },
+            {
+              "depth": 1,
+              "parent": "https://www.iana.org/",
+              "url": "https://www.iana.org/protocols"
+            },
+            {
+              "depth": 1,
+              "parent": "https://www.iana.org/",
+              "url": "https://www.iana.org/protocols/apply"
+            },
+            {
+              "depth": 1,
+              "parent": "https://www.iana.org/",
+              "url": "https://www.iana.org/time-zones"
+            },
+            {
+              "depth": 1,
+              "parent": "https://www.iana.org/",
+              "url": "https://www.iana.org/numbers/registries"
+            },
+            {
+              "depth": 1,
+              "parent": "https://www.iana.org/",
+              "url": "https://www.iana.org/numbers/allocations/"
+            },
+            {
+              "depth": 1,
+              "parent": "https://www.iana.org/",
+              "url": "https://www.iana.org/news"
+            },
+            {
+              "depth": 1,
+              "parent": "https://www.iana.org/",
+              "url": "https://www.iana.org/performance"
+            },
+            {
+              "depth": 1,
+              "parent": "https://www.iana.org/",
+              "url": "https://www.iana.org/about/organization"
+            },
+            {
+              "depth": 1,
+              "parent": "https://www.iana.org/",
+              "url": "https://www.iana.org/archive"
+            },
+            {
+              "depth": 1,
+              "parent": "https://www.iana.org/",
+              "url": "https://www.iana.org/contact"
+            }
+          ],
+          "scope": null,
+          "seed": "https://www.iana.org/",
+          "visited": [
+            "https://www.iana.org/",
+            "https://www.iana.org/about",
+            "https://www.iana.org/domains"
+          ]
+        },
+        "failed": 0,
+        "pages": [
+          {
+            "content": "Internet Assigned Numbers Authority The global coordination of the DNS Root, IP addressing, and other Internet protocol resources is performed as the Internet Assigned Numbers Authority (IANA) functions. Learn more. Domain Names Management of the DNS Root Zone (assignments of ccTLDs and gTLDs) along with other functions such as the .int and .arpa zones. Root Zone Management Database of Top Level Domains .int Registry .arpa Registry IDN Practices Repository Number Resources Coordination of the global IP and AS number spaces, such as allocations made to Regional Internet Registries. IP Addresses & AS Numbers Network abuse information Protocol Assignments The central repository for protocol name and number registries used in many Internet protocols. Protocol Registries Apply for an assignment Time Zone Database",
+            "content_truncated": false,
+            "depth": 0,
+            "links_truncated": false,
+            "parent": null,
+            "source_truncated": false,
+            "status": "success",
+            "title": "Internet Assigned Numbers Authority",
+            "url": "https://www.iana.org/"
+          },
+          {
+            "content": "Domains Protocols Numbers About About IANA For the Internet to work as a single seamless network, technical identifiers must mean the same thing everywhere: network identifiers like domain names and IP addresses must be assigned to a single party and have the same meaning globally, and communication protocols must use codes that have the same interpretation by every software implementation. The Internet Assigned Numbers Authority (IANA) maintains the authoritative public registries that record these allocations and definitions, providing a common global point of reference. Although the Internet is decentralized by design, a limited set of its technical elements require this globally coordinated administration. The IANA role is a public service. The registries we maintain are openly published, our services are provided without charge, and we act as a neutral steward implementing policies developed by the communities we serve. Much of our work involves processing requests for identifiers",
+            "content_truncated": true,
+            "depth": 1,
+            "links_truncated": false,
+            "parent": "https://www.iana.org/",
+            "source_truncated": false,
+            "status": "success",
+            "title": "About us",
+            "url": "https://www.iana.org/about"
+          },
+          {
+            "content": "Domains Protocols Numbers About Domain Name Services We operate and maintain a number of key aspects of the DNS, including the root zone, and the .int and .arpa domains. The DNS Root Zone The root is the upper-most part of the DNS hierarchy, and involves delegating administrative responsibility of “top-level domains”, which are the last segment of a domain name. .INT The .int top-level domain, designed for the sole use of cross-national organisations, such as treaty organisations, that do not naturally fit into a specific country’s top-level domain. .ARPA The .arpa domain is used internally by Internet protocols for purposes not designed to be directly accessed, as defined in various technical standards. IDN Practices Repository A repository of permissible characters for different languages and writing systems provided for registration by different domain registries, helping to foster internationalization. Label Generation Rulesets The rules governing which characters may be used in in",
+            "content_truncated": true,
+            "depth": 1,
+            "links_truncated": false,
+            "parent": "https://www.iana.org/",
+            "source_truncated": false,
+            "status": "success",
+            "title": "Domain Name Services",
+            "url": "https://www.iana.org/domains"
+          }
+        ],
+        "pending": 17,
+        "requests": 4,
+        "sitemap_requests": 0,
+        "sitemap_truncated": false,
+        "status": "partial"
+      },
+      "error": null,
+      "waiting_for": null,
+      "created_at": "2026-12-22T12:28:08.077Z",
+      "started_at": "2026-12-22T12:28:08.084Z",
+      "finished_at": "2026-12-22T12:28:27.363Z",
+      "running_ms": 19278,
+      "steps_done": 2,
+      "task_id": "t_f8f2a79945b1455d804324286069326f",
+      "parent": null,
+      "rerun_of": null,
+      "dry_run": false,
+      "attempt": 0,
+      "folder": "/home/<user>/r164/home/workspace/r164-proja/.agents/automations"
+    },
+    "trigger": {
+      "kind": "manual",
+      "by": "cep",
+      "at": "2026-12-22T12:28:08.077Z"
+    },
+    "steps": [
+      {
+        "id": "crawl_site",
+        "place": "steps[0]",
+        "kind": "tool",
+        "status": "succeeded",
+        "item": null,
+        "attempts": [
+          {
+            "started_at": "2026-12-22T12:28:08.088Z",
+            "ms": 19263,
+            "error": null
+          }
+        ],
+        "input": {
+          "tool": "plugin:web-search/web_crawl",
+          "with": {
+            "crawl_url": "https://www.iana.org/",
+            "depth": 1,
+            "max_pages": 3
+          }
+        },
+        "output": {
+          "blocked": 0,
+          "continuation": {
+            "depth": 1,
+            "pending": [
+              {
+                "depth": 1,
+                "parent": "https://www.iana.org/",
+                "url": "https://www.iana.org/domains/root"
+              },
+              {
+                "depth": 1,
+                "parent": "https://www.iana.org/",
+                "url": "https://www.iana.org/domains/root/db"
+              },
+              {
+                "depth": 1,
+                "parent": "https://www.iana.org/",
+                "url": "https://www.iana.org/domains/int"
+              },
+              {
+                "depth": 1,
+                "parent": "https://www.iana.org/",
+                "url": "https://www.iana.org/domains/arpa"
+              },
+              {
+                "depth": 1,
+                "parent": "https://www.iana.org/",
+                "url": "https://www.iana.org/domains/idn-tables"
+              },
+              {
+                "depth": 1,
+                "parent": "https://www.iana.org/",
+                "url": "https://www.iana.org/numbers"
+              },
+              {
+                "depth": 1,
+                "parent": "https://www.iana.org/",
+                "url": "https://www.iana.org/help/abuse"
+              },
+              {
+                "depth": 1,
+                "parent": "https://www.iana.org/",
+                "url": "https://www.iana.org/protocols"
+              },
+              {
+                "depth": 1,
+                "parent": "https://www.iana.org/",
+                "url": "https://www.iana.org/protocols/apply"
+              },
+              {
+                "depth": 1,
+                "parent": "https://www.iana.org/",
+                "url": "https://www.iana.org/time-zones"
+              },
+              {
+                "depth": 1,
+                "parent": "https://www.iana.org/",
+                "url": "https://www.iana.org/numbers/registries"
+              },
+              {
+                "depth": 1,
+                "parent": "https://www.iana.org/",
+                "url": "https://www.iana.org/numbers/allocations/"
+              },
+              {
+                "depth": 1,
+                "parent": "https://www.iana.org/",
+                "url": "https://www.iana.org/news"
+              },
+              {
+                "depth": 1,
+                "parent": "https://www.iana.org/",
+                "url": "https://www.iana.org/performance"
+              },
+              {
+                "depth": 1,
+                "parent": "https://www.iana.org/",
+                "url": "https://www.iana.org/about/organization"
+              },
+              {
+                "depth": 1,
+                "parent": "https://www.iana.org/",
+                "url": "https://www.iana.org/archive"
+              },
+              {
+                "depth": 1,
+                "parent": "https://www.iana.org/",
+                "url": "https://www.iana.org/contact"
+              }
+            ],
+            "scope": null,
+            "seed": "https://www.iana.org/",
+            "visited": [
+              "https://www.iana.org/",
+              "https://www.iana.org/about",
+              "https://www.iana.org/domains"
+            ]
+          },
+          "failed": 0,
+          "pages": [
+            {
+              "content": "Internet Assigned Numbers Authority The global coordination of the DNS Root, IP addressing, and other Internet protocol resources is performed as the Internet Assigned Numbers Authority (IANA) functions. Learn more. Domain Names Management of the DNS Root Zone (assignments of ccTLDs and gTLDs) along with other functions such as the .int and .arpa zones. Root Zone Management Database of Top Level Domains .int Registry .arpa Registry IDN Practices Repository Number Resources Coordination of the global IP and AS number spaces, such as allocations made to Regional Internet Registries. IP Addresses & AS Numbers Network abuse information Protocol Assignments The central repository for protocol name and number registries used in many Internet protocols. Protocol Registries Apply for an assignment Time Zone Database",
+              "content_truncated": false,
+              "depth": 0,
+              "links_truncated": false,
+              "parent": null,
+              "source_truncated": false,
+              "status": "success",
+              "title": "Internet Assigned Numbers Authority",
+              "url": "https://www.iana.org/"
+            },
+            {
+              "content": "Domains Protocols Numbers About About IANA For the Internet to work as a single seamless network, technical identifiers must mean the same thing everywhere: network identifiers like domain names and IP addresses must be assigned to a single party and have the same meaning globally, and communication protocols must use codes that have the same interpretation by every software implementation. The Internet Assigned Numbers Authority (IANA) maintains the authoritative public registries that record these allocations and definitions, providing a common global point of reference. Although the Internet is decentralized by design, a limited set of its technical elements require this globally coordinated administration. The IANA role is a public service. The registries we maintain are openly published, our services are provided without charge, and we act as a neutral steward implementing policies developed by the communities we serve. Much of our work involves processing requests for identifiers",
+              "content_truncated": true,
+              "depth": 1,
+              "links_truncated": false,
+              "parent": "https://www.iana.org/",
+              "source_truncated": false,
+              "status": "success",
+              "title": "About us",
+              "url": "https://www.iana.org/about"
+            },
+            {
+              "content": "Domains Protocols Numbers About Domain Name Services We operate and maintain a number of key aspects of the DNS, including the root zone, and the .int and .arpa domains. The DNS Root Zone The root is the upper-most part of the DNS hierarchy, and involves delegating administrative responsibility of “top-level domains”, which are the last segment of a domain name. .INT The .int top-level domain, designed for the sole use of cross-national organisations, such as treaty organisations, that do not naturally fit into a specific country’s top-level domain. .ARPA The .arpa domain is used internally by Internet protocols for purposes not designed to be directly accessed, as defined in various technical standards. IDN Practices Repository A repository of permissible characters for different languages and writing systems provided for registration by different domain registries, helping to foster internationalization. Label Generation Rulesets The rules governing which characters may be used in in",
+              "content_truncated": true,
+              "depth": 1,
+              "links_truncated": false,
+              "parent": "https://www.iana.org/",
+              "source_truncated": false,
+              "status": "success",
+              "title": "Domain Name Services",
+              "url": "https://www.iana.org/domains"
+            }
+          ],
+          "pending": 17,
+          "requests": 4,
+          "sitemap_requests": 0,
+          "sitemap_truncated": false,
+          "status": "partial"
+        },
+        "error": null,
+        "tokens": null,
+        "model": null,
+        "detail": null
+      },
+      {
+        "id": "_1",
+        "place": "steps[1]",
+        "kind": "return",
+        "status": "succeeded",
+        "item": null,
+        "attempts": [
+          {
+            "started_at": "2026-12-22T12:28:27.360Z",
+            "ms": 0,
+            "error": null
+          }
+        ],
+        "input": null,
+        "output": null,
+        "error": null,
+        "tokens": null,
+        "model": null,
+        "detail": null
+      }
+    ],
+    "next": null
+  },
+  "approvalsHandled": []
+}

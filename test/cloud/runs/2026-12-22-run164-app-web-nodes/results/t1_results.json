@@ -1,0 +1,328 @@
+{
+  "checks": [
+    "the test Engine lists the fixture tools: mcp:browser/agent_browser_a11y, mcp:browser/agent_browser_back, mcp:browser/agent_browser_click, mcp:browser/agent_browser_close, mcp:browser/agent_browser_console, mcp:browser/agent_browser_errors, mcp:browser/agent_browser_fill, mcp:browser/agent_browser_forward",
+    "a project \"Web test\" is made (\"web-test-8d03ce\")",
+    "the Engine opens the project folder (\"ok\")",
+    "a second project \"Other test\" is made (other-test-e7fa4d)",
+    "the other project has an automation \"child\" that \"Web test\" may run (\"ok\")",
+    "an automation \"webnodes\" in \"Web test\" to add the nodes to (\"ok\")",
+    "\"other-http\" is saved (\"ok\")",
+    "\"personal-http\" is saved (\"ok\")",
+    "the nodes panel has a \"Web and data\" group with 7 nodes ([\"HTTP request Calls an HTTPS API. A POST, PUT, PATCH or DELETE, and any call with a connection or a file, asks for your approval when it runs.\",\"Read a web page The text, HTML, Markdown, CSV or JSON of a page, or only the parts a CSS selector picks.\",\"Find links The links, sitemap and feeds a page points to.\",\"Crawl a site Reads a site page by page from a start address or a sitemap, within the limits you set.\",\"Browser Opens a page in a real browser, clicks, types, reads and takes screenshots.\",\"SQL query Install SQL database in Toolkit\",\"MongoDB Install MongoDB in Toolkit\"])",
+    "\"HTTP request\" is in the group",
+    "\"Read a web page\" is in the group",
+    "\"Find links\" is in the group",
+    "\"Crawl a site\" is in the group",
+    "\"Browser\" is in the group",
+    "\"SQL query\" is in the group",
+    "\"MongoDB\" is in the group",
+    "SQL query and MongoDB say \"Install ... in Toolkit\" (their tools are not installed)",
+    "HTTP request, Read a web page and Browser, whose tools are installed, have no install note",
+    "the nodes panel has \"HTTP request\"",
+    "the step \"http_request\" is on the canvas",
+    "the node window is titled \"HTTP request\" (HTTP request)",
+    "the node window tabs show whole letters (overflow per tab: [0,0,0])",
+    "the field \"URL\" is there",
+    "the dropdown \"Method\" is there",
+    "\"Method\" offers \"POST\" (true)",
+    "a POST says it asks for approval when it runs",
+    "the button \"Add\" is there",
+    "the field \"Name\" is there",
+    "the field \"Value\" is there",
+    "the Add button's + lines up with the input edge (-1 px)",
+    "the dropdown \"Body type\" is there",
+    "\"Body type\" offers \"JSON\" (true)",
+    "the button \"New connection\" is there",
+    "the field \"Connection name\" is there",
+    "the field \"Connection address\" is there",
+    "the dropdown \"Allowed methods\" is there",
+    "\"Allowed methods\" offers \"POST\" (true)",
+    "the field \"Connection secret\" is there",
+    "the button \"Save connection\" is there",
+    "the new connection \"test-api\" is picked in the node, and the secret shows nowhere (test-api)",
+    "the Engine keeps connection:web-test-8d03ce:test-api as set and never returns the secret",
+    "the nodes panel has \"Read a web page\"",
+    "the step \"read_page\" is on the canvas",
+    "the field \"URL\" is there",
+    "the field \"CSS selector\" is there",
+    "the button \"Add\" is there",
+    "the field \"Name\" is there",
+    "the field \"Selector\" is there",
+    "the nodes panel has \"Find links\"",
+    "the step \"find_links\" is on the canvas",
+    "the field \"URL\" is there",
+    "the nodes panel has \"Crawl a site\"",
+    "the step \"crawl_site\" is on the canvas",
+    "the field \"Start URL\" is there",
+    "the field \"Max pages\" is there",
+    "Crawl a site shows the Repeat hint for big sites",
+    "the nodes panel has \"Browser\"",
+    "the step \"browser\" is on the canvas",
+    "the dropdown \"Operation\" is there",
+    "\"Operation\" offers \"agent_browser_click\" (true)",
+    "the nodes panel has \"SQL query\"",
+    "the step \"sql_query\" is on the canvas",
+    "an SQL node without its tool says \"Install SQL database in Toolkit\", once",
+    "the field \"SQL\" is there",
+    "the button \"YAML\" is there",
+    "the button \"Parameters\" is there",
+    "the SQL node writes tool: mcp:sql-database/execute_sql with sql: SELECT 1 (SQL query id: sql_query Run up to here INPUT No data yet. Run the automation, or run it up to this step, to see what comes in, then drag fields into the settings. Run up to here This step can read: ${{ inputs }} · What the run was started with ${{ trigger }} · What the trigger brought ${{ steps }} · Each step's result ${{ vars }} · Values kept with set ${{ run }} · The run's id, start time and automation ${{ now }} · The time now ${{ steps.first }} · set step ${{ steps.http_request }} · tool step ${{ steps.read_page }} · tool step ${{ steps.find_links }} · tool step ${{ steps.crawl_site }} · tool step ${{ steps.browser }} · tool step Parameters Settings YAML 1 2 3 4 5 id: sql_query tool: mcp:sql-database/execute_sql with: sql: SELECT 1 OUTPUT Pin This step has no record in the run shown. Run the automation, or pick a run in the logs, to see what came out.)",
+    "the nodes panel has \"MongoDB\"",
+    "the step \"mongodb\" is on the canvas",
+    "the field \"Database\" is there",
+    "the field \"Collection\" is there",
+    "a MongoDB node without its tool says so",
+    "the button \"YAML\" is there",
+    "the button \"Parameters\" is there",
+    "the MongoDB node writes tool: mcp:mongodb/find with connectionId: preconfigured, database and collection (MongoDB id: mongodb Run up to here INPUT No data yet. Run the automation, or run it up to this step, to see what comes in, then drag fields into the settings. Run up to here This step can read: ${{ inputs }} · What the run was started with ${{ trigger }} · What the trigger brought ${{ steps }} · Each step's result ${{ vars }} · Values kept with set ${{ run }} · The run's id, start time and automation ${{ now }} · The time now ${{ steps.first }} · set step ${{ steps.http_request }} · tool step ${{ steps.read_page }} · tool step ${{ steps.find_links }} · tool step ${{ steps.crawl_site }} · tool step ${{ steps.browser }} · tool step ${{ steps.sql_query }} · tool step Parameters Settings YAML 1 2 3 4 5 6 7 8 id: mongodb tool: mcp:mongodb/find with: connectionId: preconfigured database: shop collection: orders filter: {} OUTPUT Pin This step has no record in the run shown. Run the automation, or pick a run in the logs, to see what came out.)",
+    "the step \"sql_query\" can be clicked",
+    "the step \"mongodb\" can be clicked",
+    "the two nodes without a tool are removed before saving",
+    "the nodes panel has \"Run an automation\"",
+    "the step \"run\" is on the canvas",
+    "the dropdown \"Project\" is there",
+    "\"Project\" offers \"Other test\" (true)",
+    "the dropdown \"Automation\" is there",
+    "\"Automation\" offers \"child\" (true)",
+    "HTTP request saved method, URL, query, connection and a JSON body ({\"method\":\"POST\",\"url\":\"https://api.example.com/items\",\"query\":[[\"page\",\"2\"]],\"json\":{},\"connection\":\"connection:web-test-8d03ce:test-api\"})",
+    "Read a web page saved its selector and fields ({\"url\":\"https://example.com/blog\",\"format\":\"text\",\"selector\":\"article\",\"fields\":{\"title\":{\"selector\":\"h2\"}}})",
+    "Find links saved its URL",
+    "Crawl a site saved max_pages: 3",
+    "Browser saved the picked operation (mcp:browser/agent_browser_click)",
+    "the run step saved run: child and project: other-test-e7fa4d ({\"id\":\"run\",\"run\":\"child\",\"project\":\"other-test-e7fa4d\"})",
+    "an automation with that HTTP step is saved in the project (\"ok\")",
+    "its run starts (\"run_bfb511caebb8\")",
+    "the Approvals menu item counts the HTTP request (Approvals 1)",
+    "the Approvals page shows method, address, connection and body size (HTTP request POST https://api.example.com/items via connection:web-test-8d03ce:test-api (2 bytes, request d2235efa78936c5d) Asked by automation:web-test-8d03ce:run_bfb511caebb8 · open until 12:07:15 PM Deny Approve)",
+    "Deny ends the run without the call ({\"kind\":\"approval_rejected\",\"message\":\"The owner did not approve this exact HTTP call\",\"step\":\"post_item\",\"details\":null})",
+    "the answered request leaves the Approvals page",
+    "Approve lets the run past the approval to the call ({\"kind\":\"tool\",\"message\":\"Protected HTTP request failed; inspect the request status before retrying a write\",\"step\":\"post_item\",\"details\":null})",
+    "the Connections page lists test-api with \"set\" (test-api set)",
+    "the button \"Run\" is there",
+    "the logs bar shows the request with Approve and Deny (HTTP request · POST https://api.example.com/items via connection:web-test-8d03ce:test-api (2 bytes, request d2235efa78936c5d) Deny Approve)",
+    "after Deny the run shows as failed",
+    "the step \"http_request\" is on the canvas",
+    "\"other-http\": the node says \"Connections belong to Other test. Open it in Work to add one.\" and offers no working New connection (true)",
+    "the step \"http_request\" is on the canvas",
+    "\"personal-http\": the node says \"Personal automations cannot use a connection\" and offers no working New connection (none)",
+    "no page errors ()",
+    "every request outside Vite and the test Engine was stopped (0 to port 8000 blocked)"
+  ],
+  "pageErrors": [],
+  "blocked": [],
+  "shots": [
+    "01-palette-web-and-data",
+    "02-http-request",
+    "03-new-connection-dialog",
+    "04-http-with-connection",
+    "05-read-page",
+    "06-find-links",
+    "07-crawl",
+    "08-browser",
+    "09-sql-not-installed",
+    "10-mongodb-not-installed",
+    "11-run-other-project",
+    "12-saved",
+    "13-approvals-http",
+    "14-approvals-after-deny",
+    "15-connections-page",
+    "16-run-view-approval",
+    "17-run-view-after-deny",
+    "18-connection-other-project",
+    "19-connection-personal"
+  ],
+  "toolRefs": [
+    "mcp:browser/agent_browser_a11y",
+    "mcp:browser/agent_browser_back",
+    "mcp:browser/agent_browser_click",
+    "mcp:browser/agent_browser_close",
+    "mcp:browser/agent_browser_console",
+    "mcp:browser/agent_browser_errors",
+    "mcp:browser/agent_browser_fill",
+    "mcp:browser/agent_browser_forward",
+    "mcp:browser/agent_browser_get_html",
+    "mcp:browser/agent_browser_get_text",
+    "mcp:browser/agent_browser_get_title",
+    "mcp:browser/agent_browser_get_url",
+    "mcp:browser/agent_browser_network_requests",
+    "mcp:browser/agent_browser_network_route",
+    "mcp:browser/agent_browser_network_unroute",
+    "mcp:browser/agent_browser_open",
+    "mcp:browser/agent_browser_press",
+    "mcp:browser/agent_browser_read",
+    "mcp:browser/agent_browser_reload",
+    "mcp:browser/agent_browser_screenshot",
+    "mcp:browser/agent_browser_scroll",
+    "mcp:browser/agent_browser_select",
+    "mcp:browser/agent_browser_snapshot",
+    "mcp:browser/agent_browser_wait_for_selector",
+    "mcp:browser/agent_browser_wait_for_text",
+    "plugin:http-request/http_request",
+    "plugin:web-search/web_crawl",
+    "plugin:web-search/web_discover",
+    "plugin:web-search/web_fetch",
+    "plugin:web-search/web_search"
+  ],
+  "webRows": [
+    "HTTP request Calls an HTTPS API. A POST, PUT, PATCH or DELETE, and any call with a connection or a file, asks for your approval when it runs.",
+    "Read a web page The text, HTML, Markdown, CSV or JSON of a page, or only the parts a CSS selector picks.",
+    "Find links The links, sitemap and feeds a page points to.",
+    "Crawl a site Reads a site page by page from a start address or a sitemap, within the limits you set.",
+    "Browser Opens a page in a real browser, clicks, types, reads and takes screenshots.",
+    "SQL query Install SQL database in Toolkit",
+    "MongoDB Install MongoDB in Toolkit"
+  ],
+  "sqlYaml": "SQL query id: sql_query Run up to here INPUT No data yet. Run the automation, or run it up to this step, to see what comes in, then drag fields into the settings. Run up to here This step can read: ${{ inputs }} · What the run was started with ${{ trigger }} · What the trigger brought ${{ steps }} · Each step's result ${{ vars }} · Values kept with set ${{ run }} · The run's id, start time and automation ${{ now }} · The time now ${{ steps.first }} · set step ${{ steps.http_request }} · tool step ${{ steps.read_page }} · tool step ${{ steps.find_links }} · tool step ${{ steps.crawl_site }} · tool step ${{ steps.browser }} · tool step Parameters Settings YAML 1 2 3 4 5 id: sql_query tool: mcp:sql-database/execute_sql with: sql: SELECT 1 OUTPUT Pin This step has no record in the run shown. Run the automation, or pick a run in the logs, to see what came out.",
+  "mongoYaml": "MongoDB id: mongodb Run up to here INPUT No data yet. Run the automation, or run it up to this step, to see what comes in, then drag fields into the settings. Run up to here This step can read: ${{ inputs }} · What the run was started with ${{ trigger }} · What the trigger brought ${{ steps }} · Each step's result ${{ vars }} · Values kept with set ${{ run }} · The run's id, start time and automation ${{ now }} · The time now ${{ steps.first }} · set step ${{ steps.http_request }} · tool step ${{ steps.read_page }} · tool step ${{ steps.find_links }} · tool step ${{ steps.crawl_site }} · tool step ${{ steps.browser }} · tool step ${{ steps.sql_query }} · tool step Parameters Settings YAML 1 2 3 4 5 6 7 8 id: mongodb tool: mcp:mongodb/find with: connectionId: preconfigured database: shop collection: orders filter: {} OUTPUT Pin This step has no record in the run shown. Run the automation, or pick a run in the logs, to see what came out.",
+  "saveNote": "webnodes saved |  | ",
+  "saved": {
+    "automation": "cluaiz.automation/1",
+    "name": "webnodes",
+    "steps": [
+      {
+        "id": "first",
+        "set": {
+          "a": 1
+        }
+      },
+      {
+        "id": "http_request",
+        "tool": "plugin:http-request/http_request",
+        "with": {
+          "method": "POST",
+          "url": "https://api.example.com/items",
+          "query": [
+            [
+              "page",
+              "2"
+            ]
+          ],
+          "json": {},
+          "connection": "connection:web-test-8d03ce:test-api"
+        }
+      },
+      {
+        "id": "read_page",
+        "tool": "plugin:web-search/web_fetch",
+        "with": {
+          "url": "https://example.com/blog",
+          "format": "text",
+          "selector": "article",
+          "fields": {
+            "title": {
+              "selector": "h2"
+            }
+          }
+        }
+      },
+      {
+        "id": "find_links",
+        "tool": "plugin:web-search/web_discover",
+        "with": {
+          "discover_url": "https://example.com"
+        }
+      },
+      {
+        "id": "crawl_site",
+        "tool": "plugin:web-search/web_crawl",
+        "with": {
+          "crawl_url": "https://example.com",
+          "depth": 1,
+          "max_pages": 3
+        }
+      },
+      {
+        "id": "browser",
+        "tool": "mcp:browser/agent_browser_click",
+        "with": {}
+      },
+      {
+        "id": "run",
+        "run": "child",
+        "project": "other-test-e7fa4d"
+      }
+    ],
+    "permissions": {
+      "tools": [
+        "plugin:http-request/http_request",
+        "plugin:web-search/web_fetch",
+        "plugin:web-search/web_discover",
+        "plugin:web-search/web_crawl",
+        "mcp:browser/agent_browser_click"
+      ],
+      "scopes": [
+        "exec"
+      ],
+      "projects": [
+        "other-test-e7fa4d"
+      ]
+    }
+  },
+  "approvalShown": "HTTP request\n\nPOST https://api.example.com/items via connection:web-test-8d03ce:test-api (2 bytes, request d2235efa78936c5d)\n\nAsked by automation:web-test-8d03ce:run_bfb511caebb8 · open until 12:07:15 PM\n\nDeny\nApprove",
+  "deniedRun": {
+    "run_id": "run_bfb511caebb8",
+    "automation": "http-approval",
+    "project": "/home/<user>/r164/cluaiz-app/.agent/automation-web-nodes-proof/home/workspace/web-test",
+    "hash": "sha256:a3df5126cadcf623cf901eed45eb0f9cca5f155e73d93577a15e48d3dc79e263",
+    "status": "failed",
+    "trigger": {
+      "id": null,
+      "kind": "manual",
+      "at": "2026-12-22T12:02:15.575Z"
+    },
+    "inputs": {},
+    "outputs": null,
+    "error": {
+      "kind": "approval_rejected",
+      "message": "The owner did not approve this exact HTTP call",
+      "step": "post_item",
+      "details": null
+    },
+    "waiting_for": null,
+    "created_at": "2026-12-22T12:02:15.576Z",
+    "started_at": "2026-12-22T12:02:15.581Z",
+    "finished_at": "2026-12-22T12:02:21.467Z",
+    "running_ms": 5885,
+    "steps_done": 1,
+    "task_id": "t_e360cb7161e44c91acb888e70f5d31e2",
+    "parent": null,
+    "rerun_of": null,
+    "dry_run": false,
+    "attempt": 0,
+    "folder": "/home/<user>/r164/cluaiz-app/.agent/automation-web-nodes-proof/home/workspace/web-test/.agents/automations"
+  },
+  "approvedRun": {
+    "run_id": "run_19d66837d4dd",
+    "automation": "http-approval",
+    "project": "/home/<user>/r164/cluaiz-app/.agent/automation-web-nodes-proof/home/workspace/web-test",
+    "hash": "sha256:a3df5126cadcf623cf901eed45eb0f9cca5f155e73d93577a15e48d3dc79e263",
+    "status": "failed",
+    "trigger": {
+      "id": null,
+      "kind": "manual",
+      "at": "2026-12-22T12:02:21.818Z"
+    },
+    "inputs": {},
+    "outputs": null,
+    "error": {
+      "kind": "tool",
+      "message": "Protected HTTP request failed; inspect the request status before retrying a write",
+      "step": "post_item",
+      "details": null
+    },
+    "waiting_for": null,
+    "created_at": "2026-12-22T12:02:21.818Z",
+    "started_at": "2026-12-22T12:02:21.823Z",
+    "finished_at": "2026-12-22T12:02:23.067Z",
+    "running_ms": 1243,
+    "steps_done": 1,
+    "task_id": "t_a07b37aff67947a8bcb7b2594370aabd",
+    "parent": null,
+    "rerun_of": null,
+    "dry_run": false,
+    "attempt": 0,
+    "folder": "/home/<user>/r164/cluaiz-app/.agent/automation-web-nodes-proof/home/workspace/web-test/.agents/automations"
+  },
+  "pageErrorsCount": 0,
+  "status": "PASS"
+}

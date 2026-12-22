@@ -1,0 +1,163 @@
+{
+  "yaml": "automation: cluaiz.automation/1\nname: t2-sql-write\npermissions:\n  tools:\n    - mcp:sql-database-write/execute_sql\n  scopes:\n    - exec\n    - write\nsteps:\n  - id: write\n    tool: mcp:sql-database-write/execute_sql\n    with:\n      sql: UPDATE fixture_items SET label = 'fixture040-r164-5ea4210a' WHERE id = 1\n  - return: \"${{ steps.write.output }}\"\n",
+  "verify": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+      "content": [
+        {
+          "type": "text",
+          "text": "{\n  \"success\": true,\n  \"data\": {\n    \"statements\": [\n      {\n        \"sql\": \"SELECT id, label FROM fixture_items WHERE id = 1\",\n        \"rows\": [\n          {\n            \"id\": 1,\n            \"label\": \"fixture040-r164-5ea4210a\"\n          }\n        ],\n        \"count\": 1\n      }\n    ],\n    \"source_id\": \"database\"\n  }\n}"
+        }
+      ]
+    }
+  },
+  "run": {
+    "run_id": "run_3c91cf3dfb5d",
+    "automation": "t2-sql-write",
+    "project": "/home/<user>/r164/home/workspace/r164-proja",
+    "hash": "sha256:c6725dc62fec1603594d523514a0a559cd72d43c44a081ef012d914a8ffeb3bc",
+    "status": "succeeded",
+    "trigger": {
+      "id": null,
+      "kind": "manual",
+      "at": "2026-12-22T13:32:43.706Z"
+    },
+    "inputs": {},
+    "outputs": {
+      "success": true,
+      "data": {
+        "statements": [
+          {
+            "sql": "UPDATE fixture_items SET label = 'fixture040-r164-5ea4210a' WHERE id = 1",
+            "rows": [],
+            "count": 1
+          }
+        ],
+        "source_id": "database"
+      }
+    },
+    "error": null,
+    "waiting_for": null,
+    "created_at": "2026-12-22T13:32:43.706Z",
+    "started_at": "2026-12-22T13:32:43.712Z",
+    "finished_at": "2026-12-22T13:32:53.920Z",
+    "running_ms": 10207,
+    "steps_done": 2,
+    "task_id": "t_b8c9996cc3244c52888e022fd7d058cf",
+    "parent": null,
+    "rerun_of": null,
+    "dry_run": false,
+    "attempt": 0,
+    "folder": "/home/<user>/r164/home/workspace/r164-proja/.agents/automations"
+  },
+  "got": {
+    "run": {
+      "run_id": "run_3c91cf3dfb5d",
+      "automation": "t2-sql-write",
+      "project": "/home/<user>/r164/home/workspace/r164-proja",
+      "hash": "sha256:c6725dc62fec1603594d523514a0a559cd72d43c44a081ef012d914a8ffeb3bc",
+      "status": "succeeded",
+      "trigger": {
+        "id": null,
+        "kind": "manual",
+        "at": "2026-12-22T13:32:43.706Z"
+      },
+      "inputs": {},
+      "outputs": {
+        "success": true,
+        "data": {
+          "statements": [
+            {
+              "sql": "UPDATE fixture_items SET label = 'fixture040-r164-5ea4210a' WHERE id = 1",
+              "rows": [],
+              "count": 1
+            }
+          ],
+          "source_id": "database"
+        }
+      },
+      "error": null,
+      "waiting_for": null,
+      "created_at": "2026-12-22T13:32:43.706Z",
+      "started_at": "2026-12-22T13:32:43.712Z",
+      "finished_at": "2026-12-22T13:32:53.920Z",
+      "running_ms": 10207,
+      "steps_done": 2,
+      "task_id": "t_b8c9996cc3244c52888e022fd7d058cf",
+      "parent": null,
+      "rerun_of": null,
+      "dry_run": false,
+      "attempt": 0,
+      "folder": "/home/<user>/r164/home/workspace/r164-proja/.agents/automations"
+    },
+    "trigger": {
+      "kind": "manual",
+      "by": "cep",
+      "at": "2026-12-22T13:32:43.706Z"
+    },
+    "steps": [
+      {
+        "id": "write",
+        "place": "steps[0]",
+        "kind": "tool",
+        "status": "succeeded",
+        "item": null,
+        "attempts": [
+          {
+            "started_at": "2026-12-22T13:32:43.716Z",
+            "ms": 10195,
+            "error": null
+          }
+        ],
+        "input": {
+          "tool": "mcp:sql-database-write/execute_sql",
+          "with": {
+            "sql": "UPDATE fixture_items SET label = 'fixture040-r164-5ea4210a' WHERE id = 1"
+          }
+        },
+        "output": {
+          "success": true,
+          "data": {
+            "statements": [
+              {
+                "sql": "UPDATE fixture_items SET label = 'fixture040-r164-5ea4210a' WHERE id = 1",
+                "rows": [],
+                "count": 1
+              }
+            ],
+            "source_id": "database"
+          }
+        },
+        "error": null,
+        "tokens": null,
+        "model": null,
+        "detail": null
+      },
+      {
+        "id": "_1",
+        "place": "steps[1]",
+        "kind": "return",
+        "status": "succeeded",
+        "item": null,
+        "attempts": [
+          {
+            "started_at": "2026-12-22T13:32:53.918Z",
+            "ms": 0,
+            "error": null
+          }
+        ],
+        "input": null,
+        "output": null,
+        "error": null,
+        "tokens": null,
+        "model": null,
+        "detail": null
+      }
+    ],
+    "next": null
+  },
+  "approvalsHandled": [
+    "ap_5039a34d00164fa8a6a4d9b504eb2c74"
+  ]
+}

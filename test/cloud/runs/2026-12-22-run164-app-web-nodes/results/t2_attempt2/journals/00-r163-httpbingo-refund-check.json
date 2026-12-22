@@ -1,0 +1,12 @@
+{
+  "url": "https://httpbingo.org/base64/PHRpdGxlPlN5bnRoZXRpYyByZWZ1bmQgcG9saWN5PC90aXRsZT48cD5VbnVzZWQgZml4dHVyZSBvcmRlcnMgY2FuIGJlIHJlZnVuZGVkIHdpdGhpbiAzMCBkYXlzLjwvcD4?content-type=text%2Fhtml",
+  "reply": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+      "http_status": 400,
+      "message": "https://httpbingo.org/base64/PHRpdGxlPlN5bnRoZXRpYyByZWZ1bmQgcG9saWN5PC90aXRsZT48cD5VbnVzZWQgZml4dHVyZSBvcmRlcnMgY2FuIGJlIHJlZnVuZGVkIHdpdGhpbiAzMCBkYXlzLjwvcD4?content-type=text%2Fhtml answered with HTTP 400",
+      "status": "error"
+    }
+  }
+}

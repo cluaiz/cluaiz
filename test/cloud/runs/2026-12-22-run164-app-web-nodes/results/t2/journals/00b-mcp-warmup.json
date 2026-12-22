@@ -1,0 +1,5 @@
+{
+  "warmSql": true,
+  "warmMongo": true,
+  "warmBrowser": "deferred_to_T2.6"
+}

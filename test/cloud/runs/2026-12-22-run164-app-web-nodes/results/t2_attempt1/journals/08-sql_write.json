@@ -1,0 +1,122 @@
+{
+  "yaml": "automation: cluaiz.automation/1\nname: t2-sql-write\npermissions:\n  tools:\n    - mcp:sql-database-write/execute_sql\n  scopes:\n    - exec\n    - write\nsteps:\n  - id: write\n    tool: mcp:sql-database-write/execute_sql\n    with:\n      sql: INSERT INTO fixture_items (id, label) VALUES (12229, 'r164-sql-42821d63')\n  - return: \"${{ steps.write.output }}\"\n",
+  "verify": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+      "content": [
+        {
+          "type": "text",
+          "text": "{\n  \"success\": true,\n  \"data\": {\n    \"statements\": [\n      {\n        \"sql\": \"SELECT id, label FROM fixture_items WHERE id = 12229\",\n        \"rows\": [],\n        \"count\": 0\n      }\n    ],\n    \"source_id\": \"database\"\n  }\n}"
+        }
+      ]
+    }
+  },
+  "run": {
+    "run_id": "run_f80d464ec011",
+    "automation": "t2-sql-write",
+    "project": "/home/<user>/r164/home/workspace/r164-proja",
+    "hash": "sha256:cd9e8dcc133d312545b34e3bff6e9c9f09b13ca8c4981f420edac87c94fd3c51",
+    "status": "failed",
+    "trigger": {
+      "id": null,
+      "kind": "manual",
+      "at": "2026-12-22T12:28:39.320Z"
+    },
+    "inputs": {},
+    "outputs": null,
+    "error": {
+      "kind": "tool",
+      "message": "Database write outcome is unknown; inspect the database before retrying",
+      "step": "write",
+      "details": null
+    },
+    "waiting_for": null,
+    "created_at": "2026-12-22T12:28:39.321Z",
+    "started_at": "2026-12-22T12:28:39.326Z",
+    "finished_at": "2026-12-22T12:28:49.829Z",
+    "running_ms": 10502,
+    "steps_done": 1,
+    "task_id": "t_204f66a374d34689b99b66d894ee236f",
+    "parent": null,
+    "rerun_of": null,
+    "dry_run": false,
+    "attempt": 0,
+    "folder": "/home/<user>/r164/home/workspace/r164-proja/.agents/automations"
+  },
+  "got": {
+    "run": {
+      "run_id": "run_f80d464ec011",
+      "automation": "t2-sql-write",
+      "project": "/home/<user>/r164/home/workspace/r164-proja",
+      "hash": "sha256:cd9e8dcc133d312545b34e3bff6e9c9f09b13ca8c4981f420edac87c94fd3c51",
+      "status": "failed",
+      "trigger": {
+        "id": null,
+        "kind": "manual",
+        "at": "2026-12-22T12:28:39.320Z"
+      },
+      "inputs": {},
+      "outputs": null,
+      "error": {
+        "kind": "tool",
+        "message": "Database write outcome is unknown; inspect the database before retrying",
+        "step": "write",
+        "details": null
+      },
+      "waiting_for": null,
+      "created_at": "2026-12-22T12:28:39.321Z",
+      "started_at": "2026-12-22T12:28:39.326Z",
+      "finished_at": "2026-12-22T12:28:49.829Z",
+      "running_ms": 10502,
+      "steps_done": 1,
+      "task_id": "t_204f66a374d34689b99b66d894ee236f",
+      "parent": null,
+      "rerun_of": null,
+      "dry_run": false,
+      "attempt": 0,
+      "folder": "/home/<user>/r164/home/workspace/r164-proja/.agents/automations"
+    },
+    "trigger": {
+      "kind": "manual",
+      "by": "cep",
+      "at": "2026-12-22T12:28:39.320Z"
+    },
+    "steps": [
+      {
+        "id": "write",
+        "place": "steps[0]",
+        "kind": "tool",
+        "status": "failed",
+        "item": null,
+        "attempts": [
+          {
+            "started_at": "2026-12-22T12:28:39.330Z",
+            "ms": 10494,
+            "error": {
+              "kind": "tool",
+              "message": "Database write outcome is unknown; inspect the database before retrying",
+              "step": null,
+              "details": null
+            }
+          }
+        ],
+        "input": null,
+        "output": null,
+        "error": {
+          "kind": "tool",
+          "message": "Database write outcome is unknown; inspect the database before retrying",
+          "step": "write",
+          "details": null
+        },
+        "tokens": null,
+        "model": null,
+        "detail": null
+      }
+    ],
+    "next": null
+  },
+  "approvalsHandled": [
+    "ap_d187108c89e94b7f8605f63d42a286ea"
+  ]
+}

@@ -1,0 +1,43 @@
+Stopping instance(s) <vps>...
+.....................done.
+Updated [https://compute.googleapis.com/compute/v1/projects/<gcp-project>/zones/us-central1-c/instances/<vps>].
+Stopped at: 2026-12-22T13:38:17Z
+NAME: cluaiz-l4b
+ZONE: us-central1-a
+MACHINE_TYPE: g2-standard-8
+PREEMPTIBLE: 
+NETWORK_IP: <vps-internal>
+NAT_IP: 
+STATUS: TERMINATED
+
+NAME: cluaiz-mu-cpu
+ZONE: us-central1-a
+MACHINE_TYPE: e2-standard-4
+PREEMPTIBLE: 
+NETWORK_IP: <vps-internal>
+NAT_IP: 
+STATUS: TERMINATED
+
+NAME: cluaiz-r104
+ZONE: us-central1-a
+MACHINE_TYPE: e2-standard-8
+PREEMPTIBLE: 
+NETWORK_IP: <vps-internal>
+NAT_IP: 
+STATUS: TERMINATED
+
+NAME: <vps>
+ZONE: us-central1-c
+MACHINE_TYPE: g2-standard-8
+PREEMPTIBLE: 
+NETWORK_IP: <vps-internal>
+NAT_IP: 
+STATUS: TERMINATED
+
+NAME: cluaiz-web
+ZONE: us-central1-c
+MACHINE_TYPE: e2-micro
+PREEMPTIBLE: 
+NETWORK_IP: <vps-internal>
+NAT_IP: <web-ip>
+STATUS: RUNNING

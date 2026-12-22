@@ -1,0 +1,108 @@
+PASS: the test Engine lists the fixture tools: mcp:browser/agent_browser_a11y, mcp:browser/agent_browser_back, mcp:browser/agent_browser_click, mcp:browser/agent_browser_close, mcp:browser/agent_browser_console, mcp:browser/agent_browser_errors, mcp:browser/agent_browser_fill, mcp:browser/agent_browser_forward
+PASS: a project "Web test" is made ("web-test-8d03ce")
+PASS: the Engine opens the project folder ("ok")
+PASS: a second project "Other test" is made (other-test-e7fa4d)
+PASS: the other project has an automation "child" that "Web test" may run ("ok")
+PASS: an automation "webnodes" in "Web test" to add the nodes to ("ok")
+PASS: "other-http" is saved ("ok")
+PASS: "personal-http" is saved ("ok")
+PASS: the nodes panel has a "Web and data" group with 7 nodes (["HTTP request Calls an HTTPS API. A POST, PUT, PATCH or DELETE, and any call with a connection or a file, asks for your approval when it runs.","Read a web page The text, HTML, Markdown, CSV or JSON of a page, or only the parts a CSS selector picks.","Find links The links, sitemap and feeds a page points to.","Crawl a site Reads a site page by page from a start address or a sitemap, within the limits you set.","Browser Opens a page in a real browser, clicks, types, reads and takes screenshots.","SQL query Install SQL database in Toolkit","MongoDB Install MongoDB in Toolkit"])
+PASS: "HTTP request" is in the group
+PASS: "Read a web page" is in the group
+PASS: "Find links" is in the group
+PASS: "Crawl a site" is in the group
+PASS: "Browser" is in the group
+PASS: "SQL query" is in the group
+PASS: "MongoDB" is in the group
+PASS: SQL query and MongoDB say "Install ... in Toolkit" (their tools are not installed)
+PASS: HTTP request, Read a web page and Browser, whose tools are installed, have no install note
+PASS: the nodes panel has "HTTP request"
+PASS: the step "http_request" is on the canvas
+PASS: the node window is titled "HTTP request" (HTTP request)
+PASS: the node window tabs show whole letters (overflow per tab: [0,0,0])
+PASS: the field "URL" is there
+PASS: the dropdown "Method" is there
+PASS: "Method" offers "POST" (true)
+PASS: a POST says it asks for approval when it runs
+PASS: the button "Add" is there
+PASS: the field "Name" is there
+PASS: the field "Value" is there
+PASS: the Add button's + lines up with the input edge (-1 px)
+PASS: the dropdown "Body type" is there
+PASS: "Body type" offers "JSON" (true)
+PASS: the button "New connection" is there
+PASS: the field "Connection name" is there
+PASS: the field "Connection address" is there
+PASS: the dropdown "Allowed methods" is there
+PASS: "Allowed methods" offers "POST" (true)
+PASS: the field "Connection secret" is there
+PASS: the button "Save connection" is there
+PASS: the new connection "test-api" is picked in the node, and the secret shows nowhere (test-api)
+PASS: the Engine keeps connection:web-test-8d03ce:test-api as set and never returns the secret
+PASS: the nodes panel has "Read a web page"
+PASS: the step "read_page" is on the canvas
+PASS: the field "URL" is there
+PASS: the field "CSS selector" is there
+PASS: the button "Add" is there
+PASS: the field "Name" is there
+PASS: the field "Selector" is there
+PASS: the nodes panel has "Find links"
+PASS: the step "find_links" is on the canvas
+PASS: the field "URL" is there
+PASS: the nodes panel has "Crawl a site"
+PASS: the step "crawl_site" is on the canvas
+PASS: the field "Start URL" is there
+PASS: the field "Max pages" is there
+PASS: Crawl a site shows the Repeat hint for big sites
+PASS: the nodes panel has "Browser"
+PASS: the step "browser" is on the canvas
+PASS: the dropdown "Operation" is there
+PASS: "Operation" offers "agent_browser_click" (true)
+PASS: the nodes panel has "SQL query"
+PASS: the step "sql_query" is on the canvas
+PASS: an SQL node without its tool says "Install SQL database in Toolkit", once
+PASS: the field "SQL" is there
+PASS: the button "YAML" is there
+PASS: the button "Parameters" is there
+PASS: the SQL node writes tool: mcp:sql-database/execute_sql with sql: SELECT 1 (SQL query id: sql_query Run up to here INPUT No data yet. Run the automation, or run it up to this step, to see what comes in, then drag fields into the settings. Run up to here This step can read: ${{ inputs }} · What the run was started with ${{ trigger }} · What the trigger brought ${{ steps }} · Each step's result ${{ vars }} · Values kept with set ${{ run }} · The run's id, start time and automation ${{ now }} · The time now ${{ steps.first }} · set step ${{ steps.http_request }} · tool step ${{ steps.read_page }} · tool step ${{ steps.find_links }} · tool step ${{ steps.crawl_site }} · tool step ${{ steps.browser }} · tool step Parameters Settings YAML 1 2 3 4 5 id: sql_query tool: mcp:sql-database/execute_sql with: sql: SELECT 1 OUTPUT Pin This step has no record in the run shown. Run the automation, or pick a run in the logs, to see what came out.)
+PASS: the nodes panel has "MongoDB"
+PASS: the step "mongodb" is on the canvas
+PASS: the field "Database" is there
+PASS: the field "Collection" is there
+PASS: a MongoDB node without its tool says so
+PASS: the button "YAML" is there
+PASS: the button "Parameters" is there
+PASS: the MongoDB node writes tool: mcp:mongodb/find with connectionId: preconfigured, database and collection (MongoDB id: mongodb Run up to here INPUT No data yet. Run the automation, or run it up to this step, to see what comes in, then drag fields into the settings. Run up to here This step can read: ${{ inputs }} · What the run was started with ${{ trigger }} · What the trigger brought ${{ steps }} · Each step's result ${{ vars }} · Values kept with set ${{ run }} · The run's id, start time and automation ${{ now }} · The time now ${{ steps.first }} · set step ${{ steps.http_request }} · tool step ${{ steps.read_page }} · tool step ${{ steps.find_links }} · tool step ${{ steps.crawl_site }} · tool step ${{ steps.browser }} · tool step ${{ steps.sql_query }} · tool step Parameters Settings YAML 1 2 3 4 5 6 7 8 id: mongodb tool: mcp:mongodb/find with: connectionId: preconfigured database: shop collection: orders filter: {} OUTPUT Pin This step has no record in the run shown. Run the automation, or pick a run in the logs, to see what came out.)
+PASS: the step "sql_query" can be clicked
+PASS: the step "mongodb" can be clicked
+PASS: the two nodes without a tool are removed before saving
+PASS: the nodes panel has "Run an automation"
+PASS: the step "run" is on the canvas
+PASS: the dropdown "Project" is there
+PASS: "Project" offers "Other test" (true)
+PASS: the dropdown "Automation" is there
+PASS: "Automation" offers "child" (true)
+PASS: HTTP request saved method, URL, query, connection and a JSON body ({"method":"POST","url":"https://api.example.com/items","query":[["page","2"]],"json":{},"connection":"connection:web-test-8d03ce:test-api"})
+PASS: Read a web page saved its selector and fields ({"url":"https://example.com/blog","format":"text","selector":"article","fields":{"title":{"selector":"h2"}}})
+PASS: Find links saved its URL
+PASS: Crawl a site saved max_pages: 3
+PASS: Browser saved the picked operation (mcp:browser/agent_browser_click)
+PASS: the run step saved run: child and project: other-test-e7fa4d ({"id":"run","run":"child","project":"other-test-e7fa4d"})
+PASS: an automation with that HTTP step is saved in the project ("ok")
+PASS: its run starts ("run_bfb511caebb8")
+PASS: the Approvals menu item counts the HTTP request (Approvals 1)
+PASS: the Approvals page shows method, address, connection and body size (HTTP request POST https://api.example.com/items via connection:web-test-8d03ce:test-api (2 bytes, request d2235efa78936c5d) Asked by automation:web-test-8d03ce:run_bfb511caebb8 · open until 12:07:15 PM Deny Approve)
+PASS: Deny ends the run without the call ({"kind":"approval_rejected","message":"The owner did not approve this exact HTTP call","step":"post_item","details":null})
+PASS: the answered request leaves the Approvals page
+PASS: Approve lets the run past the approval to the call ({"kind":"tool","message":"Protected HTTP request failed; inspect the request status before retrying a write","step":"post_item","details":null})
+PASS: the Connections page lists test-api with "set" (test-api set)
+PASS: the button "Run" is there
+PASS: the logs bar shows the request with Approve and Deny (HTTP request · POST https://api.example.com/items via connection:web-test-8d03ce:test-api (2 bytes, request d2235efa78936c5d) Deny Approve)
+PASS: after Deny the run shows as failed
+PASS: the step "http_request" is on the canvas
+PASS: "other-http": the node says "Connections belong to Other test. Open it in Work to add one." and offers no working New connection (true)
+PASS: the step "http_request" is on the canvas
+PASS: "personal-http": the node says "Personal automations cannot use a connection" and offers no working New connection (none)
+PASS: no page errors ()
+PASS: every request outside Vite and the test Engine was stopped (0 to port 8000 blocked)
+STATUS PASS 107 checks

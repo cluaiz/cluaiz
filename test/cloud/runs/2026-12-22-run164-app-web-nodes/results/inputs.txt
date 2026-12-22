@@ -1,0 +1,13 @@
+=== BINARY & TOOL SHA256 ===
+cfc17646c663b7bc86cc75fe76d39616c3485010d12eb0ca738b4a2e0e635ea3  /home/<user>/r163/engine/target/debug/cluaiz
+48e5357b225b115c9e5f54a9bb6d18c9f51a3522311147ae1957b222053f0421  /home/<user>/r163/tools/plugins/http-request/target/wasm32-unknown-unknown/release/cluaiz_plugin_http_request.wasm
+2b1a9c720b2c8b238ac6ec4b785faae7ad69c7ecd7a9eb0572b97389b314843f  /home/<user>/r163/tools/plugins/web-search/target/wasm32-unknown-unknown/release/cluaiz_plugin_web_search.wasm
+c4351f3802ffa5254d8c69f20a52e2fcf56925c6016fcf4203db25a07d811379  /usr/local/bin/agent-browser
+c43f3f73f6917481d2364daf7b7bf8c4fc4a7643580b4626f13f003131ec8716  /home/<user>/r163/node22/bin/node
+24768d3628534b47574b567b2c08b74ccf8ee00a13c60bc1ad5937a47e609467  /home/<user>/.agent-browser/browsers/chrome-159.0.8154.112/chrome
+=== DOCKER DBS ===
+r163-mongo Up 7 hours 127.0.0.1:27017->27017/tcp
+r163-mysql Up 7 hours 127.0.0.1:13306->3306/tcp
+r163-pg Up 7 hours 127.0.0.1:15432->5432/tcp
+=== CHROME HEADLESS TEST ===
+Google Chrome for Testing 159.0.8154.112 

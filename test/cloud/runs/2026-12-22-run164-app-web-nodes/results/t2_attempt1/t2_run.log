@@ -1,0 +1,46 @@
+T2_SERVER_READY=1
+T2_PASS: web_fetch_selector_fields {"items":1,"sample":{"first_link":"/about","heading":"Domain Names"}}
+T2_PASS: web_discover_links {"count":"ok"}
+T2_PASS: web_crawl_bounded {"pageCount":3,"urls":["https://www.iana.org/","https://www.iana.org/about","https://www.iana.org/domains"]}
+T2_PASS: http_public_get {"http_status":200,"sawPending":false}
+T2_FAIL: http_connection_approve_deny_and_secret_hygiene: AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+undefined !== 200
+
+    at /home/<user>/r164/scripts/t2_real_nodes.cjs:282:12
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async runCase (/home/<user>/r164/scripts/t2_real_nodes.cjs:73:20)
+    at async /home/<user>/r164/scripts/t2_real_nodes.cjs:245:3
+T2_FAIL: browser_open_and_get_text: AssertionError [ERR_ASSERTION]: save t2-browser failed: {"code":-32602,"message":"the automation has 3 error(s); see data.problems","data":{"problems":[{"severity":"error","code":"unknown_node","path":"/steps/0/tool","message":"`mcp:browser/agent_browser_open` is not installed here or is not a method"},{"severity":"error","code":"unknown_node","path":"/steps/1/tool","message":"`mcp:browser/agent_browser_get_text` is not installed here or is not a method"},{"severity":"error","code":"unknown_node","path":"/steps/2/tool","message":"`mcp:browser/agent_browser_close` is not installed here or is not a method"}],"type":"invalid_automation"}}
+    at saveYaml (/home/<user>/r164/scripts/t2_real_nodes.cjs:120:5)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async /home/<user>/r164/scripts/t2_real_nodes.cjs:329:5
+    at async runCase (/home/<user>/r164/scripts/t2_real_nodes.cjs:73:20)
+    at async /home/<user>/r164/scripts/t2_real_nodes.cjs:305:3
+T2_FAIL: sql_read_postgres: AssertionError [ERR_ASSERTION]: save t2-sql-read failed: {"code":-32602,"message":"the automation has 1 error(s); see data.problems","data":{"problems":[{"severity":"error","code":"unknown_node","path":"/steps/0/tool","message":"`mcp:sql-database/execute_sql` is not installed here or is not a method"}],"type":"invalid_automation"}}
+    at saveYaml (/home/<user>/r164/scripts/t2_real_nodes.cjs:120:5)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async /home/<user>/r164/scripts/t2_real_nodes.cjs:354:5
+    at async runCase (/home/<user>/r164/scripts/t2_real_nodes.cjs:73:20)
+    at async /home/<user>/r164/scripts/t2_real_nodes.cjs:339:3
+T2_FAIL: sql_write_approved: AssertionError [ERR_ASSERTION]: {"kind":"tool","message":"Database write outcome is unknown; inspect the database before retrying","step":"write","details":null}
++ actual - expected
+
++ 'failed'
+- 'succeeded'
+
+    at /home/<user>/r164/scripts/t2_real_nodes.cjs:399:12
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async runCase (/home/<user>/r164/scripts/t2_real_nodes.cjs:73:20)
+    at async /home/<user>/r164/scripts/t2_real_nodes.cjs:367:3
+T2_FAIL: mongodb_find: AssertionError [ERR_ASSERTION]: save t2-mongo-find failed: {"code":-32602,"message":"the automation has 1 error(s); see data.problems","data":{"problems":[{"severity":"error","code":"unknown_node","path":"/steps/0/tool","message":"`mcp:mongodb/find` is not installed here or is not a method"}],"type":"invalid_automation"}}
+    at saveYaml (/home/<user>/r164/scripts/t2_real_nodes.cjs:120:5)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async /home/<user>/r164/scripts/t2_real_nodes.cjs:423:5
+    at async runCase (/home/<user>/r164/scripts/t2_real_nodes.cjs:73:20)
+    at async /home/<user>/r164/scripts/t2_real_nodes.cjs:405:3
+T2_PASS: mongodb_insert_many_approved {"approved":true,"tag":"r164-mg-0de946b7"}
+T2_PASS: cross_project_run_wait {"outputs":{"greeting":"hi run164"}}
+T2_TOTAL pass=6 fail=5
+T2_EXIT=1
+T2_FINISHED 2026-12-22T12:29:36Z

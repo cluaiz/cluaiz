@@ -1,0 +1,10 @@
+12:00:54 PM [vite] warning: `esbuild` option was specified by "vite:react-babel" plugin. This option is deprecated, please use `oxc` instead.
+12:00:54 PM [vite] warning: `optimizeDeps.esbuildOptions` option was specified by "vite:react-babel" plugin. This option is deprecated, please use `optimizeDeps.rolldownOptions` instead.
+You or a plugin you are using have set `optimizeDeps.esbuildOptions` but this option is now deprecated. Vite now uses Rolldown to optimize the dependencies. Please use `optimizeDeps.rolldownOptions` instead.
+
+  VITE v8.4.5  ready in 443 ms
+
+  ➜  Local:   http://127.0.0.1:42063/
+12:01:02 PM [vite] (client) [optimizer] bundling dependencies...
+12:01:04 PM [vite] (client) dependency optimized: @monaco-editor/react
+12:01:04 PM [vite] (client) optimized dependencies changed. reloading

@@ -1,0 +1,168 @@
+{
+  "childYaml": "automation: cluaiz.automation/1\nname: child-r164\ninputs:\n  who:\n    type: string\noutputs:\n  greeting: \"${{ steps.say.output.text }}\"\npermissions:\n  run_from:\n    - r164-proja-6c8c0e\nsteps:\n  - id: say\n    set:\n      text: \"hi ${{ inputs.who }}\"\n",
+  "parentYaml": "automation: cluaiz.automation/1\nname: caller-r164\npermissions:\n  projects:\n    - r164-projb-239ea8\nsteps:\n  - id: call_b\n    run: child-r164\n    project: r164-projb-239ea8\n    wait: true\n    with:\n      who: run164\n  - return: \"${{ steps.call_b.output }}\"\n",
+  "bRuns": {
+    "runs": [
+      {
+        "run_id": "run_e7cb9a377f2f",
+        "automation": "child-r164",
+        "project": "/home/<user>/r164/home/workspace/r164-projb",
+        "hash": "sha256:b722b969793fbbb5d71a6117729b340c9e00e93191ca12dea79c39b06fe1a433",
+        "status": "succeeded",
+        "trigger": {
+          "id": null,
+          "kind": "run",
+          "at": "2026-12-22T13:33:12.585Z"
+        },
+        "inputs": {
+          "who": "run164"
+        },
+        "outputs": {
+          "greeting": "hi run164"
+        },
+        "error": null,
+        "waiting_for": null,
+        "created_at": "2026-12-22T13:33:12.585Z",
+        "started_at": "2026-12-22T13:33:12.590Z",
+        "finished_at": "2026-12-22T13:33:12.606Z",
+        "running_ms": 15,
+        "steps_done": 1,
+        "task_id": "t_1b52747db06941828eddb37f72651374",
+        "parent": {
+          "automation": "caller-r164",
+          "project": "r164-proja-6c8c0e",
+          "run_id": "run_da63513c0222",
+          "depth": 1,
+          "ancestors": [
+            {
+              "project": "r164-proja-6c8c0e",
+              "automation": "caller-r164"
+            }
+          ]
+        },
+        "rerun_of": null,
+        "dry_run": false,
+        "attempt": 0,
+        "folder": "/home/<user>/r164/home/workspace/r164-projb/.agents/automations"
+      }
+    ],
+    "next": null
+  },
+  "run": {
+    "run_id": "run_da63513c0222",
+    "automation": "caller-r164",
+    "project": "/home/<user>/r164/home/workspace/r164-proja",
+    "hash": "sha256:65f3ba94c331a00a2df62c8cf5b5f4d3fcb8a9f1c9bf9e1e0cde9b446a5e61d9",
+    "status": "succeeded",
+    "trigger": {
+      "id": null,
+      "kind": "manual",
+      "at": "2026-12-22T13:33:12.556Z"
+    },
+    "inputs": {},
+    "outputs": {
+      "greeting": "hi run164"
+    },
+    "error": null,
+    "waiting_for": null,
+    "created_at": "2026-12-22T13:33:12.556Z",
+    "started_at": "2026-12-22T13:33:12.562Z",
+    "finished_at": "2026-12-22T13:33:12.625Z",
+    "running_ms": 63,
+    "steps_done": 2,
+    "task_id": "t_d189956ba0d94f79a0759e52a170118a",
+    "parent": null,
+    "rerun_of": null,
+    "dry_run": false,
+    "attempt": 0,
+    "folder": "/home/<user>/r164/home/workspace/r164-proja/.agents/automations"
+  },
+  "got": {
+    "run": {
+      "run_id": "run_da63513c0222",
+      "automation": "caller-r164",
+      "project": "/home/<user>/r164/home/workspace/r164-proja",
+      "hash": "sha256:65f3ba94c331a00a2df62c8cf5b5f4d3fcb8a9f1c9bf9e1e0cde9b446a5e61d9",
+      "status": "succeeded",
+      "trigger": {
+        "id": null,
+        "kind": "manual",
+        "at": "2026-12-22T13:33:12.556Z"
+      },
+      "inputs": {},
+      "outputs": {
+        "greeting": "hi run164"
+      },
+      "error": null,
+      "waiting_for": null,
+      "created_at": "2026-12-22T13:33:12.556Z",
+      "started_at": "2026-12-22T13:33:12.562Z",
+      "finished_at": "2026-12-22T13:33:12.625Z",
+      "running_ms": 63,
+      "steps_done": 2,
+      "task_id": "t_d189956ba0d94f79a0759e52a170118a",
+      "parent": null,
+      "rerun_of": null,
+      "dry_run": false,
+      "attempt": 0,
+      "folder": "/home/<user>/r164/home/workspace/r164-proja/.agents/automations"
+    },
+    "trigger": {
+      "kind": "manual",
+      "by": "cep",
+      "at": "2026-12-22T13:33:12.556Z"
+    },
+    "steps": [
+      {
+        "id": "call_b",
+        "place": "steps[0]",
+        "kind": "run",
+        "status": "succeeded",
+        "item": null,
+        "attempts": [
+          {
+            "started_at": "2026-12-22T13:33:12.566Z",
+            "ms": 51,
+            "error": null
+          }
+        ],
+        "input": {
+          "run": "child-r164",
+          "project": "r164-projb-239ea8",
+          "with": {
+            "who": "run164"
+          }
+        },
+        "output": {
+          "greeting": "hi run164"
+        },
+        "error": null,
+        "tokens": null,
+        "model": null,
+        "detail": null
+      },
+      {
+        "id": "_1",
+        "place": "steps[1]",
+        "kind": "return",
+        "status": "succeeded",
+        "item": null,
+        "attempts": [
+          {
+            "started_at": "2026-12-22T13:33:12.623Z",
+            "ms": 0,
+            "error": null
+          }
+        ],
+        "input": null,
+        "output": null,
+        "error": null,
+        "tokens": null,
+        "model": null,
+        "detail": null
+      }
+    ],
+    "next": null
+  },
+  "approvalsHandled": []
+}

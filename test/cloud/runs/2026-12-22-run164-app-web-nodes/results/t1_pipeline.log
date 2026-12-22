@@ -1,0 +1,36 @@
+=== 1. RECORD INPUTS AND COMMITS ===
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/nvme0n1p1  227G  210G  7.0G  97% /
+=== 2. UNPACK APP BUNDLE & NPM CI ===
+Cloning into '/home/<user>/r164/cluaiz-app'...
+From /home/<user>/r164/app_inc.bundle
+ * branch            HEAD       -> FETCH_HEAD
+Reset branch 'main'
+Your branch is ahead of 'origin/main' by 9 commits.
+  (use "git push" to publish your local commits)
+Running npm ci...
+NPM_CI_EXIT=1
+NPM_CI_FAILED (lockfile mismatch recorded in npm_ci.log); installing without touching lockfile to continue T1 UI check...
+NPM_INSTALL_FALLBACK_EXIT=0
+ M packages/extension-devkit/src/cli.mjs
+=== 3. T1 LITERAL (UNMODIFIED SCRIPT) ===
+T1_LITERAL_EXIT=1
+node:internal/modules/cjs/loader:1404
+  throw err;
+  ^
+
+Error: Cannot find module '/home/<user>/r164/cluaiz-app/.agent/automation-web-nodes-browser.cjs'
+    at Function._resolveFilename (node:internal/modules/cjs/loader:1401:15)
+    at defaultResolveImpl (node:internal/modules/cjs/loader:1057:19)
+    at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1062:22)
+    at Function._load (node:internal/modules/cjs/loader:1211:37)
+    at TracingChannel.traceSync (node:diagnostics_channel:322:14)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:235:24)
+    at Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:170:5)
+    at node:internal/main/run_main_module:36:49 {
+  code: 'MODULE_NOT_FOUND',
+  requireStack: []
+}
+
+Node.js v22.15.0
+=== 4. T1B LINUX CHROME RUNNER (NON-DESTRUCTIVE HARNESS) ===

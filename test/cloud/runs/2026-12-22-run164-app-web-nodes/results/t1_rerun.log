@@ -1,0 +1,38 @@
+=== 3. T1 LITERAL (UNMODIFIED SCRIPT) ===
+T1_LITERAL_EXIT=1
+    at ChildProcess._handle.onexit (node:internal/child_process:291:12)
+    at onErrorNT (node:internal/child_process:483:16)
+    at process.processTicksAndRejections (node:internal/process/task_queues:90:21) {
+  errno: -2,
+  code: 'ENOENT',
+  syscall: 'spawn C:/Program Files/Google/Chrome/Application/chrome.exe',
+  path: 'C:/Program Files/Google/Chrome/Application/chrome.exe',
+  spawnargs: [
+    '--headless',
+    '--disable-gpu',
+    '--no-first-run',
+    '--no-default-browser-check',
+    '--remote-debugging-port=0',
+    '--remote-debugging-address=127.0.0.1',
+    '--user-data-dir=/home/<user>/r164/cluaiz-app/.agent/automation-web-nodes-proof/chrome-profile',
+    'about:blank'
+  ]
+}
+
+Node.js v22.15.0
+=== 4. T1B LINUX CHROME RUNNER ===
+T1_LINUX_EXIT=1
+PASS: the test Engine lists the fixture tools: mcp:browser/agent_browser_a11y, mcp:browser/agent_browser_back, mcp:browser/agent_browser_click, mcp:browser/agent_browser_close, mcp:browser/agent_browser_console, mcp:browser/agent_browser_errors, mcp:browser/agent_browser_fill, mcp:browser/agent_browser_forward
+PASS: a project "Web test" is made ("web-test-ea2a1b")
+PASS: the Engine opens the project folder ("ok")
+PASS: a second project "Other test" is made (other-test-1a906c)
+PASS: the other project has an automation "child" that "Web test" may run ("ok")
+PASS: an automation "webnodes" in "Web test" to add the nodes to ("ok")
+PASS: "other-http" is saved ("ok")
+PASS: "personal-http" is saved ("ok")
+Error: Timeout: Vite
+    at until (/home/<user>/r164/cluaiz-app/.agent/automation-web-nodes-browser-linux.cjs:17:174)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async /home/<user>/r164/cluaiz-app/.agent/automation-web-nodes-browser-linux.cjs:76:3
+STATUS FAIL 8 checks
+T1_RERUN_DONE 2026-12-22T11:51:20Z

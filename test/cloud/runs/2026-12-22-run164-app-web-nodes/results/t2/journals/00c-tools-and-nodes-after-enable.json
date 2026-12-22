@@ -1,0 +1,41 @@
+{
+  "tools": [
+    {
+      "id": "browser",
+      "fnCount": 0
+    },
+    {
+      "id": "mongodb",
+      "fnCount": 0
+    },
+    {
+      "id": "mongodb-write",
+      "fnCount": 1
+    },
+    {
+      "id": "sql-database",
+      "fnCount": 0
+    },
+    {
+      "id": "sql-database-write",
+      "fnCount": 1
+    },
+    {
+      "id": "http-request",
+      "fnCount": 1
+    },
+    {
+      "id": "web-search",
+      "fnCount": 4
+    }
+  ],
+  "nodeRefs": [
+    "mcp:mongodb-write/insert-many",
+    "mcp:sql-database-write/execute_sql",
+    "plugin:http-request/http_request",
+    "plugin:web-search/web_crawl",
+    "plugin:web-search/web_discover",
+    "plugin:web-search/web_fetch",
+    "plugin:web-search/web_search"
+  ]
+}

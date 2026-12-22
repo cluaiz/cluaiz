@@ -1,0 +1,129 @@
+{
+  "yaml": "automation: cluaiz.automation/1\nname: t2-http-conn\npermissions:\n  tools:\n    - plugin:http-request/http_request\n  scopes:\n    - exec\nsteps:\n  - id: http_request\n    tool: plugin:http-request/http_request\n    with:\n      method: GET\n      url: https://httpbingo.org/bearer\n      connection: connection:r164-proja-d7a194:r164bearer\n  - return: \"${{ steps.http_request.output }}\"\n",
+  "run": {
+    "run_id": "run_91f83ce8b4ae",
+    "automation": "t2-http-conn",
+    "project": "/home/<user>/r164/home/workspace/r164-proja",
+    "hash": "sha256:b79d1d1ebf1547b088e6fe2688e06c24e8c6ada3ea0438fd3d0474ef8a8e67bf",
+    "status": "succeeded",
+    "trigger": {
+      "id": null,
+      "kind": "manual",
+      "at": "2026-12-22T13:11:30.639Z"
+    },
+    "inputs": {},
+    "outputs": {
+      "code": "private_response",
+      "message": "HTTP request failed",
+      "status": "error"
+    },
+    "error": null,
+    "waiting_for": null,
+    "created_at": "2026-12-22T13:11:30.639Z",
+    "started_at": "2026-12-22T13:11:30.644Z",
+    "finished_at": "2026-12-22T13:11:36.614Z",
+    "running_ms": 5969,
+    "steps_done": 2,
+    "task_id": "t_70c2ea3b366241e48a1a3db8157a3c09",
+    "parent": null,
+    "rerun_of": null,
+    "dry_run": false,
+    "attempt": 0,
+    "folder": "/home/<user>/r164/home/workspace/r164-proja/.agents/automations"
+  },
+  "got": {
+    "run": {
+      "run_id": "run_91f83ce8b4ae",
+      "automation": "t2-http-conn",
+      "project": "/home/<user>/r164/home/workspace/r164-proja",
+      "hash": "sha256:b79d1d1ebf1547b088e6fe2688e06c24e8c6ada3ea0438fd3d0474ef8a8e67bf",
+      "status": "succeeded",
+      "trigger": {
+        "id": null,
+        "kind": "manual",
+        "at": "2026-12-22T13:11:30.639Z"
+      },
+      "inputs": {},
+      "outputs": {
+        "code": "private_response",
+        "message": "HTTP request failed",
+        "status": "error"
+      },
+      "error": null,
+      "waiting_for": null,
+      "created_at": "2026-12-22T13:11:30.639Z",
+      "started_at": "2026-12-22T13:11:30.644Z",
+      "finished_at": "2026-12-22T13:11:36.614Z",
+      "running_ms": 5969,
+      "steps_done": 2,
+      "task_id": "t_70c2ea3b366241e48a1a3db8157a3c09",
+      "parent": null,
+      "rerun_of": null,
+      "dry_run": false,
+      "attempt": 0,
+      "folder": "/home/<user>/r164/home/workspace/r164-proja/.agents/automations"
+    },
+    "trigger": {
+      "kind": "manual",
+      "by": "cep",
+      "at": "2026-12-22T13:11:30.639Z"
+    },
+    "steps": [
+      {
+        "id": "http_request",
+        "place": "steps[0]",
+        "kind": "tool",
+        "status": "succeeded",
+        "item": null,
+        "attempts": [
+          {
+            "started_at": "2026-12-22T13:11:30.648Z",
+            "ms": 5956,
+            "error": null
+          }
+        ],
+        "input": {
+          "tool": "plugin:http-request/http_request",
+          "with": {
+            "method": "GET",
+            "url": "https://httpbingo.org/bearer",
+            "connection": "connection:r164-proja-d7a194:r164bearer"
+          }
+        },
+        "output": {
+          "code": "private_response",
+          "message": "HTTP request failed",
+          "status": "error"
+        },
+        "error": null,
+        "tokens": null,
+        "model": null,
+        "detail": null
+      },
+      {
+        "id": "_1",
+        "place": "steps[1]",
+        "kind": "return",
+        "status": "succeeded",
+        "item": null,
+        "attempts": [
+          {
+            "started_at": "2026-12-22T13:11:36.611Z",
+            "ms": 0,
+            "error": null
+          }
+        ],
+        "input": null,
+        "output": null,
+        "error": null,
+        "tokens": null,
+        "model": null,
+        "detail": null
+      }
+    ],
+    "next": null
+  },
+  "approvalsHandled": [
+    "ap_a98662baca8d419fb37c55d22988f044"
+  ]
+}

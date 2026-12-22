@@ -1,0 +1,10 @@
+# Run 164 T3 Provider Key Availability Check (no secrets printed)
+# Laptop workspace .env check:
+Cluaiz-Technologies/cluaiz/.env VAR_NAMES: []
+ai-run/.env: NOT_PRESENT
+Process env: GROQ_API_KEY set=False len=0; GEMINI_API_KEY set=False len=0; GOOGLE_API_KEY set=False len=0
+User/Machine env: no GROQ_API_KEY, GEMINI_API_KEY, or GOOGLE_API_KEY set
+
+# VM /home/<user>/.cluaiz/config/.env key name check (cut -d= -f1):
+===DOTENV_KEYS===
+(empty)

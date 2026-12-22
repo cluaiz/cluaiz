@@ -1,0 +1,102 @@
+{
+  "results": [
+    {
+      "name": "web_fetch_selector_fields",
+      "status": "PASS",
+      "ms": 19384,
+      "detail": {
+        "items": 1,
+        "sample": {
+          "first_link": "/about",
+          "heading": "Domain Names"
+        }
+      }
+    },
+    {
+      "name": "web_discover_links",
+      "status": "PASS",
+      "ms": 19137,
+      "detail": {
+        "count": "ok"
+      }
+    },
+    {
+      "name": "web_crawl_bounded",
+      "status": "PASS",
+      "ms": 19461,
+      "detail": {
+        "pageCount": 3,
+        "urls": [
+          "https://www.iana.org/",
+          "https://www.iana.org/about",
+          "https://www.iana.org/domains"
+        ]
+      }
+    },
+    {
+      "name": "http_public_get",
+      "status": "PASS",
+      "ms": 5726,
+      "detail": {
+        "http_status": 200,
+        "sawPending": false
+      }
+    },
+    {
+      "name": "http_connection_approve_deny_and_secret_hygiene",
+      "status": "PASS",
+      "ms": 12847,
+      "detail": {
+        "bearerReflection": "private_response",
+        "approvedStatus": 200,
+        "rejectedKind": "approval_rejected"
+      }
+    },
+    {
+      "name": "browser_open_and_get_text",
+      "status": "FAIL",
+      "ms": 2578,
+      "error": "AssertionError [ERR_ASSERTION]: browser MCP open failed: {\"code\":-32010,\"message\":\"MCP tool 'agent_browser_open' failed: Failed to create socket directory: Read-only file system (os error 30)\",\"data\":{\"type\":\"tool_operation_failed\"}}\n    at /home/<user>/r164/scripts/t2_real_nodes.cjs:340:5\n    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)\n    at async runCase (/home/<user>/r164/scripts/t2_real_nodes.cjs:73:20)\n    at async /home/<user>/r164/scripts/t2_real_nodes.cjs:337:3"
+    },
+    {
+      "name": "sql_read_postgres",
+      "status": "FAIL",
+      "ms": 23,
+      "error": "AssertionError [ERR_ASSERTION]: save t2-sql-read failed: {\"code\":-32602,\"message\":\"the automation has 1 error(s); see data.problems\",\"data\":{\"problems\":[{\"severity\":\"error\",\"code\":\"unknown_node\",\"path\":\"/steps/0/tool\",\"message\":\"`mcp:sql-database/execute_sql` is not installed here or is not a method\"}],\"type\":\"invalid_automation\"}}\n    at saveYaml (/home/<user>/r164/scripts/t2_real_nodes.cjs:135:5)\n    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)\n    at async /home/<user>/r164/scripts/t2_real_nodes.cjs:398:5\n    at async runCase (/home/<user>/r164/scripts/t2_real_nodes.cjs:73:20)\n    at async /home/<user>/r164/scripts/t2_real_nodes.cjs:383:3"
+    },
+    {
+      "name": "sql_write_approved",
+      "status": "PASS",
+      "ms": 10505,
+      "detail": {
+        "approved": true,
+        "tag": "fixture040-r164-5ea4210a"
+      }
+    },
+    {
+      "name": "mongodb_find",
+      "status": "FAIL",
+      "ms": 19,
+      "error": "AssertionError [ERR_ASSERTION]: save t2-mongo-find failed: {\"code\":-32602,\"message\":\"the automation has 1 error(s); see data.problems\",\"data\":{\"problems\":[{\"severity\":\"error\",\"code\":\"unknown_node\",\"path\":\"/steps/0/tool\",\"message\":\"`mcp:mongodb/find` is not installed here or is not a method\"}],\"type\":\"invalid_automation\"}}\n    at saveYaml (/home/<user>/r164/scripts/t2_real_nodes.cjs:135:5)\n    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)\n    at async /home/<user>/r164/scripts/t2_real_nodes.cjs:471:5\n    at async runCase (/home/<user>/r164/scripts/t2_real_nodes.cjs:73:20)\n    at async /home/<user>/r164/scripts/t2_real_nodes.cjs:450:3"
+    },
+    {
+      "name": "mongodb_insert_many_approved",
+      "status": "PASS",
+      "ms": 18285,
+      "detail": {
+        "approved": true,
+        "tag": "r164-mg-f54ba673"
+      }
+    },
+    {
+      "name": "cross_project_run_wait",
+      "status": "PASS",
+      "ms": 386,
+      "detail": {
+        "outputs": {
+          "greeting": "hi run164"
+        }
+      }
+    }
+  ]
+}
