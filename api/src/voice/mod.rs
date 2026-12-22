@@ -17,6 +17,9 @@ mod playback_tests;
 pub mod policy;
 #[cfg(test)]
 mod policy_tests;
+pub mod requests;
+#[cfg(test)]
+mod requests_tests;
 pub mod session;
 #[cfg(test)]
 mod session_tests;
