@@ -52,7 +52,7 @@ pub(super) fn retry_after(headers: &reqwest::header::HeaderMap) -> Option<Durati
         .trim()
         .parse()
         .ok()?;
-    (seconds.is_finite() && seconds >= 0.0).then(|| Duration::from_secs_f64(seconds))
+    Duration::try_from_secs_f64(seconds).ok()
 }
 
 /// The wait a provider names in its message ("Please try again in 8.27s", "in 450ms", "in 1m0s",
@@ -80,21 +80,28 @@ fn duration(text: &str) -> Option<Duration> {
         let number: String = rest.chars().take_while(|c| c.is_ascii_digit() || *c == '.').collect();
         let Ok(value) = number.parse::<f64>() else { break };
         rest = &rest[number.len()..];
-        let unit: String = rest.chars().take_while(|c| c.is_ascii_alphabetic()).collect();
-        rest = &rest[unit.len()..];
-        seconds += value * match unit.as_str() {
-            u if u.starts_with("ms") || u.starts_with("milli") => 0.001,
-            u if u.starts_with('h') => 3600.0,
-            u if u.starts_with('m') => 60.0,
-            _ => 1.0,
+        // The unit may follow after a space ("2 minutes", "500 ms"); a word that is no unit is
+        // left alone and the number is seconds
+        let after = rest.trim_start();
+        let word: String = after.chars().take_while(|c| c.is_ascii_alphabetic()).collect();
+        let scale = match word.as_str() {
+            "ms" | "msec" | "msecs" | "millisecond" | "milliseconds" => Some(0.001),
+            "s" | "sec" | "secs" | "second" | "seconds" => Some(1.0),
+            "m" | "min" | "mins" | "minute" | "minutes" => Some(60.0),
+            "h" | "hr" | "hrs" | "hour" | "hours" => Some(3600.0),
+            _ => None,
         };
+        if scale.is_some() {
+            rest = &after[word.len()..];
+        }
+        seconds += value * scale.unwrap_or(1.0);
         found = true;
         // "1m0s": the next part follows at once; anything else ends the duration
         if !rest.starts_with(|c: char| c.is_ascii_digit()) {
             break;
         }
     }
-    (found && seconds.is_finite() && seconds >= 0.0).then(|| Duration::from_secs_f64(seconds))
+    if found { Duration::try_from_secs_f64(seconds).ok() } else { None }
 }
 
 /// Waits `wait`; false when the person cancelled meanwhile
@@ -131,6 +138,19 @@ mod tests {
         assert_eq!(retry_after_text("Please try again in 1m0s."), Some(Duration::from_secs(60)));
         assert_eq!(retry_after_text("try again in 2m30s"), Some(Duration::from_secs(150)));
         assert_eq!(retry_after_text("try again in 1h2m"), Some(Duration::from_secs(3720)));
+        // A unit after a space
+        assert_eq!(retry_after_text("Please try again in 2 minutes."), Some(Duration::from_secs(120)));
+        assert_eq!(retry_after_text("try again in 1 minute"), Some(Duration::from_secs(60)));
+        assert_eq!(retry_after_text("try again in 500 ms"), Some(Duration::from_millis(500)));
+        assert_eq!(retry_after_text("try again in 5 and then"), Some(Duration::from_secs(5)));
+        // A number too large for a duration is no wait, never a panic
+        assert_eq!(retry_after_text(&format!("try again in {}s", "9".repeat(400))), None);
+        assert_eq!(retry_after_text("try again in 99999999999999999999999h"), None);
+        let mut headers = reqwest::header::HeaderMap::new();
+        headers.insert(reqwest::header::RETRY_AFTER, "1e30".parse().unwrap());
+        assert_eq!(retry_after(&headers), None);
+        headers.insert(reqwest::header::RETRY_AFTER, "30".parse().unwrap());
+        assert_eq!(retry_after(&headers), Some(Duration::from_secs(30)));
         // "retry in" with no number: Gemini's retryDelay names it
         assert_eq!(
             retry_after_text(r#"{"error":{"message":"Please retry in a moment.","details":[{"retryDelay": "17s"}]}}"#),

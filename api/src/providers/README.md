@@ -176,7 +176,8 @@ requested limit, the adapter chooses its default. For example, Anthropic require
 - `retry.rs`:
   - **Logic:** `wait_after`: a rate limit waits the provider's `Retry-After` or the wait its
     message names (`retry_after_text`: "try again in 8.27s", Gemini's "Please retry in 37.4s" or
-    `"retryDelay": "37s"`; units h, m, s, ms, as in "1m0s" or "1h2m"), else 4 s, then 8 s; a
+    `"retryDelay": "37s"`; units h, m, s, ms, as in "1m0s", "1h2m", "2 minutes" or "500 ms"; a number too large
+    for a duration is no wait), else 4 s, then 8 s; a
     named wait up to 60 s (`LONGEST_WAIT`) is waited whole, a longer one (a limit per hour or
     per day) returns the error at once, since a shorter wait would only be refused again; a busy provider waits 1 s, then 3 s; at most 2 more tries.
     `wait_after_send_error`: a connection that did not open, or timed out, once more after 1 s.
