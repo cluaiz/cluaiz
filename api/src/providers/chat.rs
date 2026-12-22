@@ -589,4 +589,26 @@ mod tests {
         assert_eq!(messages[0]["content"], "first");
         assert_eq!(seen.load(std::sync::atomic::Ordering::SeqCst), 2);
     }
+
+    #[tokio::test]
+    async fn a_refusal_under_a_generic_code_never_drops_turns() {
+        // Only generic codes, so the words alone make it a full context: only the refusal guard
+        // keeps the turns
+        let body = r#"{"error":{"message":"tool call validation failed: the prompt is too long for tool 'read_context' tokens","type":"invalid_request_error","failed_generation":"I will read it"}}"#;
+        assert_eq!(super::super::errors::classify(400, body), Failure::ContextFull);
+        let (url, seen) = refusing_server(body);
+        let mut config = cluaiz_core::providers::Provider::new(&url);
+        config.auth = Some("none".into());
+        let target = Target { provider: "test".into(), model: "test-model".into(), config };
+        let mut request = json!({"model": "test-model", "messages": [
+            {"role": "user", "content": "first"},
+            {"role": "assistant", "content": "one"},
+            {"role": "user", "content": "second"}
+        ]});
+        assert!(open(&target, &mut request, Room { drop_turns: true }, None).await.is_err());
+        let messages = request["messages"].as_array().unwrap();
+        assert_eq!(messages.len(), 4, "the three turns and the reminder: {messages:?}");
+        assert_eq!(messages[0]["content"], "first");
+        assert_eq!(seen.load(std::sync::atomic::Ordering::SeqCst), 2);
+    }
 }

@@ -110,7 +110,8 @@ requested limit, the adapter chooses its default. For example, Anthropic require
     (`room.drop_turns`). The refused call comes first because its body carries model output
     (`failed_generation`) and a tool name that may say "context"; a refused call never drops
     turns, also after its reminder (`a_refused_call_is_passed_on_before_any_turn_is_dropped` and
-    `a_refused_call_without_a_readable_call_never_drops_turns` run `open` against a local port).
+    `a_refused_call_without_a_readable_call_never_drops_turns` run `open` against a local port;
+    `a_refusal_under_a_generic_code_never_drops_turns` fails when the guard is taken out).
     The call is read from JSON or from Llama's `<function=name>{...}</function>`
     (`a_llama_style_refused_call_is_read`). Then lower `max_tokens` for Claude; send again without thinking off when the
     model cannot stop thinking; leave out an optional field the provider refuses; wait and retry
@@ -137,17 +138,19 @@ requested limit, the adapter chooses its default. For example, Anthropic require
     `error.metadata.raw`, where a proxy puts the upstream answer (OpenRouter: "Provider returned
     error" with the real cause in `raw`). A `raw` that is a JSON error, as a string or a value,
     gives only its own `error.code` / `error.type` and `error.message`; plain text in `raw` is
-    read as the upstream message. A body that is itself the error (vLLM, FastAPI:
-    `{"object":"error","message":...}`) gives its own message; a JSON body without a message
+    read as the upstream message. A body that is itself the error (vLLM:
+    `{"object":"error","message":...}`, FastAPI: `{"detail":...}`) gives its own message; a JSON body without a message
     gives no words, and only a body that is not JSON is read whole. No other field is read: `failed_generation`, `param`, details
     and links can hold model output or addresses with words such as "context" (a Groq refused
     call whose arguments named `src/context.rs` read as a full context and dropped turns). Words
     containing `://` are left out of every check. The words of a full context are "context
     length", "context window", "context size", "maximum context", "maximum number of tokens",
-    "input token count", "context too long/large", or "too long", "too large", "maximum length",
+    "input token count", "context limit", "exceed(s) context" (Anthropic: "input length and
+    `max_tokens` exceed context limit"), "context too long/large", or "too long", "too large", "maximum length",
     "reduce the length" together with "token", "prompt", "input" or "messages"; and they count
     only when every code of the error is generic (`invalid_request_error`, `bad_request`,
-    `invalid_argument`, vLLM's `BadRequestError`): `invalid_function_parameters`,
+    `invalid_argument`, vLLM's `BadRequestError`, a status as text such as LiteLLM's `"400"`, or
+    an empty type `None` / `null` / `error`): `invalid_function_parameters`,
     `string_above_max_length` or `tool_use_failed` name another cause. "retry in" and "please retry" mark a limit
     that passes, so Gemini's free tier ("exceeded your current quota ... Please retry in 37.4s")
     is a rate limit, not a quota, and its 37.4 s wait is waited (`retry.rs`). A 429 whose request alone is larger than the per-minute budget (OpenAI:

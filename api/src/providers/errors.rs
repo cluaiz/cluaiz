@@ -108,7 +108,7 @@ pub fn classify(status: u16, body: &str) -> Failure {
         }
         // A specific code that is not a context code (`invalid_function_parameters`,
         // `string_above_max_length`, `tool_use_failed`) names another cause, whatever the words
-        400 | 413 if codes.iter().all(|code| GENERIC_CODES.contains(&code.as_str())) && context_full(&words) => {
+        400 | 413 if codes.iter().all(|code| generic(code)) && context_full(&words) => {
             Failure::ContextFull
         }
         500..=599 => Failure::Busy,
@@ -127,16 +127,23 @@ const GENERIC_CODES: &[&str] = &[
     "bad_request_error",
 ];
 
-/// The `error` object of a JSON error body; a list of errors (Gemini) gives its first. A body
-/// that is itself the error (vLLM and FastAPI: `{"object":"error","message":...}`) is its own.
-fn error_of(value: &Value) -> Option<&Value> {
-    let value = value.as_array().and_then(|list| list.first()).unwrap_or(value);
-    value.get("error").or_else(|| value.get("message").and_then(Value::as_str).map(|_| value))
+/// A code that says only "a bad request": a listed one, a status as text (LiteLLM's `"400"`), or
+/// an empty type (`"None"`, `"null"`, `"error"`)
+fn generic(code: &str) -> bool {
+    GENERIC_CODES.contains(&code) || matches!(code, "none" | "null" | "error") || code.chars().all(|c| c.is_ascii_digit())
 }
 
-/// `error.message` of an error (or the error itself when it is a string)
+/// The `error` object of a JSON error body; a list of errors (Gemini) gives its first. A body
+/// that is itself the error (vLLM: `{"object":"error","message":...}`, FastAPI: `{"detail":...}`)
+/// is its own.
+fn error_of(value: &Value) -> Option<&Value> {
+    let value = value.as_array().and_then(|list| list.first()).unwrap_or(value);
+    value.get("error").or_else(|| message_of(value).map(|_| value))
+}
+
+/// `error.message` of an error (FastAPI: `detail`), or the error itself when it is a string
 fn message_of(error: &Value) -> Option<String> {
-    error.get("message").and_then(Value::as_str).or_else(|| error.as_str()).map(str::to_owned)
+    ["message", "detail"].iter().find_map(|field| error.get(*field).and_then(Value::as_str)).or_else(|| error.as_str()).map(str::to_owned)
 }
 
 /// A proxy's `error.metadata.raw` (OpenRouter puts the upstream answer there): a JSON error in
@@ -190,6 +197,9 @@ fn context_full(words: &str) -> bool {
         "maximum context",
         "maximum number of tokens",
         "input token count",
+        "context limit",
+        "exceed context",
+        "exceeds context",
         "context too long",
         "context too large",
         "context is too long",
@@ -508,6 +518,8 @@ mod tests {
             r#"{"object":"error","message":"Prompt contains 40000 tokens and 0 draft tokens, too large for model with 32768 maximum context length","type":"invalid_request_error","param":null,"code":null}"#,
             r#"{"error":{"code":400,"message":"The input token count (1200000) exceeds the maximum number of tokens allowed (1048576).","status":"INVALID_ARGUMENT"}}"#,
             r#"{"object":"error","message":"This model's maximum context length is 4096 tokens. However, you requested 5000 tokens.","type":"BadRequestError","param":null,"code":400}"#,
+            r#"{"type":"error","error":{"type":"invalid_request_error","message":"input length and `max_tokens` exceed context limit: 188240 + 21333 > 200000, decrease input length or `max_tokens` and try again"}}"#,
+            r#"{"error":{"message":"litellm.ContextWindowExceededError: litellm.BadRequestError: This model's maximum context length is 8192 tokens","type":"None","param":"None","code":"400"}}"#,
         ];
         for body in full {
             assert_eq!(classify(400, body), Failure::ContextFull, "{body}");
@@ -530,7 +542,11 @@ mod tests {
         let vllm = r#"{"object":"error","message":"The model `x` does not exist.","type":"NotFoundError","param":null,"code":404}"#;
         assert!(error_message(&target(), 404, vllm, None).ends_with(": The model `x` does not exist."));
         // JSON with no message is not read word by word
-        assert_eq!(classify(400, r#"{"detail":"prompt is too long, 9000 tokens"}"#), Failure::Other);
+        assert_eq!(classify(400, r#"{"info":"prompt is too long, 9000 tokens"}"#), Failure::Other);
+        // FastAPI's `detail` is the message
+        assert_eq!(classify(400, r#"{"detail":"prompt is too long, 9000 tokens"}"#), Failure::ContextFull);
+        assert_eq!(classify(413, r#"{"detail":"Request too large for model on tokens per minute (TPM): Limit 6000, Requested 9000"}"#), Failure::TokenRateExceeded);
+        assert_eq!(classify(429, r#"{"detail":"quota exceeded"}"#), Failure::Quota);
         assert_eq!(classify(400, "prompt is too long, 9000 tokens"), Failure::ContextFull);
     }
 
