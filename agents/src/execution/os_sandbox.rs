@@ -234,6 +234,9 @@ fn seatbelt_profile(policy: &SandboxPolicy) -> String {
     profile
 }
 
+/// The runtime folder (sockets) inside bubblewrap's private `/tmp`
+const SANDBOX_RUNTIME_DIR: &str = "/tmp/runtime";
+
 /// bubblewrap arguments, in the order that keeps the workspace the last word on its own path
 fn bwrap_args(policy: &SandboxPolicy) -> Vec<String> {
     let mut a: Vec<String> = Vec::new();
@@ -241,11 +244,17 @@ fn bwrap_args(policy: &SandboxPolicy) -> Vec<String> {
     let p = |path: &Path| path.to_string_lossy().into_owned();
 
     push(&["--ro-bind", "/", "/"]);
+    // `XDG_RUNTIME_DIR` is where a program keeps its sockets (XDG Base Directory spec). The host's
+    // `/run/user/<uid>` is read-only in here, so a server that makes a socket there stopped at
+    // start (`agent-browser`: "Failed to create socket directory: Read-only file system", Run 164).
+    // A folder in the sandbox's own `/tmp` takes its place
     push(&[
         "--proc", "/proc", "--dev", "/dev", "--tmpfs", "/tmp",
         "--setenv", "TMPDIR", "/tmp",
         "--setenv", "npm_config_cache", "/tmp/.npm",
         "--setenv", "npm_config_logs_dir", "/tmp/.npm-logs",
+        "--dir", SANDBOX_RUNTIME_DIR,
+        "--setenv", "XDG_RUNTIME_DIR", SANDBOX_RUNTIME_DIR,
     ]);
     for hide in policy.hidden.iter().filter(|h| !inside_other(h, &policy.hidden)) {
         push(&mask(hide).iter().map(String::as_str).collect::<Vec<_>>());
@@ -763,5 +772,15 @@ mod tests {
         let cache = pos(&c.args, &["--setenv", "npm_config_cache", "/tmp/.npm"]);
         let logs = pos(&c.args, &["--setenv", "npm_config_logs_dir", "/tmp/.npm-logs"]);
         assert!(tmp < tmpdir && tmp < cache && tmp < logs);
+    }
+
+    #[test]
+    fn bubblewrap_gives_a_writable_runtime_folder_for_sockets() {
+        let c = confine("npx", &[], &policy(), SandboxMode::Auto, &bwrap()).unwrap();
+        let tmp = pos(&c.args, &["--tmpfs", "/tmp"]);
+        let made = pos(&c.args, &["--dir", "/tmp/runtime"]);
+        let set = pos(&c.args, &["--setenv", "XDG_RUNTIME_DIR", "/tmp/runtime"]);
+        // The folder is made inside the fresh /tmp, before the program starts
+        assert!(tmp < made && made < set && set < pos(&c.args, &["--", "npx"]));
     }
 }

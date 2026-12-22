@@ -65,6 +65,10 @@ fn real_confinement() {
             all &= report(&format!("{tool} runs confined"), confined_ok(&agent, &format!("{tool} --version >/dev/null")));
         }
     }
+    if cfg!(target_os = "linux") {
+        // A server keeps its sockets under XDG_RUNTIME_DIR (agent-browser, Run 164)
+        all &= report("the runtime folder is writable", confined_ok(&agent, "test -n \"$XDG_RUNTIME_DIR\" && mkdir -p \"$XDG_RUNTIME_DIR/probe\""));
+    }
     let mut offline = agent.clone();
     offline.allow_network = false;
     all &= report("network on when allowed", confined_ok(&agent, "curl -s -o /dev/null --max-time 10 https://1.1.1.1"));
