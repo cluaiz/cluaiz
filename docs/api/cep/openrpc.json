@@ -1052,6 +1052,7 @@
           "required": false,
           "schema": {
             "default": null,
+            "description": "A short job label kept in the agent's AGENT.md (`cto`); empty removes it",
             "type": [
               "string",
               "null"
@@ -1071,6 +1072,7 @@
           "required": false,
           "schema": {
             "default": null,
+            "description": "Skill names kept in the agent's AGENT.md and returned by `agents.get`",
             "items": {
               "type": "string"
             },
@@ -4600,6 +4602,7 @@
           "name": "session_id",
           "required": true,
           "schema": {
+            "description": "The session the event belongs to",
             "type": "string"
           }
         },
@@ -4694,6 +4697,7 @@
           "name": "session_id",
           "required": true,
           "schema": {
+            "description": "The session the document is kept in",
             "type": "string"
           }
         },
@@ -4834,6 +4838,7 @@
           "name": "ref",
           "required": true,
           "schema": {
+            "description": "The document's key given to `embeddings.put_document`",
             "type": "string"
           }
         },
@@ -4841,6 +4846,7 @@
           "name": "session_id",
           "required": true,
           "schema": {
+            "description": "The session the document is kept in",
             "type": "string"
           }
         }
@@ -13334,7 +13340,7 @@
           "result": {
             "name": "result",
             "value": {
-              "api_auth_required": false,
+              "api_auth_required": true,
               "key_storage": "hash",
               "revoked": "ci-bot",
               "tokens": []
@@ -15306,8 +15312,7 @@
                   "trigger": "model_decision"
                 }
               ],
-              "skills": [],
-              "workflows": [
+              "skills": [
                 {
                   "description": "Cut a release",
                   "found_in": ".agents/skills",
