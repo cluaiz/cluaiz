@@ -29,6 +29,19 @@ mod sessions;
 const RECORDS: &str = "_record_operations";
 fn record_session(session: &str) -> bool { crate::memory::session_stem(session).eq_ignore_ascii_case(RECORDS) }
 
+/// Reads tried without the lock across the remote call before one that holds it
+const OPTIMISTIC_TRIES: usize = 2;
+
+/// A remote log with the queued events after it: those after its last seq whose id it does not
+/// hold yet (an event the sender appended, maybe under another number, but did not take out of the
+/// queue yet), in seq order
+fn with_queue(mut log: ReadLog, queued: Vec<Event>) -> ReadLog {
+    let have = log.events.last().map_or(0, |e| e.seq);
+    let sent: HashSet<String> = log.events.iter().map(|e| e.id.clone()).collect();
+    log.events.extend(queued.into_iter().filter(|e| e.seq > have && !sent.contains(&e.id)));
+    log
+}
+
 /// How often the sender retries while the remote store is down.
 const RETRY: Duration = Duration::from_secs(5);
 
@@ -37,6 +50,9 @@ struct QueueState {
     sessions: Mutex<HashMap<String, Arc<Mutex<Option<(u64, HashSet<String>)>>>>>,
     sender: Mutex<()>,
     deletes: Mutex<HashMap<String, u64>>,
+    /// Per session: moves (under the session's lock) whenever events leave the queue or the session
+    /// is deleted; a read that saw no move between its two looks saw what a locked read sees
+    changes: Mutex<HashMap<String, u64>>,
 }
 static QUEUES: std::sync::LazyLock<Mutex<HashMap<PathBuf, Weak<QueueState>>>> = std::sync::LazyLock::new(Default::default);
 fn queue_state(dir: &std::path::Path) -> Arc<QueueState> {
@@ -248,6 +264,16 @@ impl Shared {
         self.queue.deletes.lock().unwrap_or_else(|e| e.into_inner()).get(session).copied().unwrap_or(0)
     }
 
+    /// The session's change counter (taken under the session's lock)
+    fn changes(&self, session: &str) -> u64 {
+        self.queue.changes.lock().unwrap_or_else(|e| e.into_inner()).get(session).copied().unwrap_or(0)
+    }
+
+    /// Moves the change counter; called under the session's lock
+    fn changed(&self, session: &str) {
+        *self.queue.changes.lock().unwrap_or_else(|e| e.into_inner()).entry(session.to_string()).or_default() += 1;
+    }
+
     /// Sends one session's queue; returns how many events went out
     fn send_records(&self) -> Result<usize> {
         let lock = self.lock(RECORDS);
@@ -290,9 +316,6 @@ impl Shared {
                     }
                 }
             }
-            // Appended with their ids, not copied with their seqs: another Engine on the same database
-            // may have taken these seqs since they were numbered here. The store numbers them after its
-            // last event, and an id it already holds (a send that was cut after the write) is skipped.
             // Deleted since the queue was read: the events are not appended. A delete that lands
             // during the append itself is caught below, under the lock, and the sent events are
             // deleted again.
@@ -301,6 +324,9 @@ impl Shared {
                 let _guard = lock.lock().unwrap_or_else(|e| e.into_inner());
                 anyhow::ensure!(self.deletes(session) == deletes, "deleted while queued");
             }
+            // Appended with their ids, not copied with their seqs: another Engine on the same database
+            // may have taken these seqs since they were numbered here. The store numbers them after its
+            // last event, and an id it already holds (a send that was cut after the write) is skipped.
             let events = pending
                 .iter()
                 .map(|e| NewEvent { kind: e.kind.clone(), data: e.data.clone(), ts: Some(e.ts.clone()), id: Some(e.id.clone()) })
@@ -316,10 +342,12 @@ impl Shared {
         // new queue of it is sent on the next pass. A failure of such a stale send is not a store
         // that is down
         if self.deletes(session) != deletes || !self.session_dir(session).join("session").is_file() {
+            self.changed(session);
             self.remote.delete_session(session)?;
             return Ok(0);
         }
         sent?;
+        self.changed(session);
         let left: Vec<Event> = self.pending(session)?.into_iter().filter(|e| e.seq > sent_to).collect();
         if left.is_empty() {
             let _ = std::fs::remove_file(self.session_dir(session).join("pending.jsonl"));
@@ -483,54 +511,62 @@ impl EventStore for Outbox {
 
     fn read(&self, session: &str) -> Result<ReadLog> {
         anyhow::ensure!(!record_session(session), "The record outbox is not a chat session");
-        // The queue is read before and after the remote log, never with a lock held across the
-        // network. The sender takes an event out of the queue only after the remote store holds it,
-        // so an event sent during the remote read is in the first queue read, and one queued during
-        // it is in the second. Only an event queued and sent whole between the two queue reads
-        // could be missing; it shows as a gap after the remote log, and the read is done again.
-        let queued = || -> Result<Vec<Event>> {
-            let lock = self.shared.lock(session);
+        // An optimistic read: the change counter under the session's lock, the remote log without the
+        // lock, then the counter again under the lock. Unchanged, nothing left the queue and nothing
+        // was deleted meanwhile, so the remote log and the queue as it is now are what a fully locked
+        // read gives. Changed, it is tried again; the last try holds the lock across the remote read,
+        // which is always right. The counter moves only when a send succeeds or a session is deleted,
+        // so a store that is down does not make reads take the lock: its read fails at once.
+        let lock = self.shared.lock(session);
+        for attempt in 0..OPTIMISTIC_TRIES + 1 {
+            if attempt == OPTIMISTIC_TRIES {
+                let _guard = lock.lock().unwrap_or_else(|e| e.into_inner());
+                let log = self.shared.remote(|r| r.read(session))?;
+                return Ok(with_queue(log, self.shared.pending(session)?));
+            }
+            let seen = {
+                let _guard = lock.lock().unwrap_or_else(|e| e.into_inner());
+                self.shared.changes(session)
+            };
+            let log = self.shared.remote(|r| r.read(session))?;
             let _guard = lock.lock().unwrap_or_else(|e| e.into_inner());
-            self.shared.pending(session)
-        };
-        let mut tries = 0;
-        loop {
-            tries += 1;
-            let before = queued()?;
-            let mut log = self.shared.remote(|r| r.read(session))?;
-            let after = queued()?;
-            let have = log.events.last().map_or(0, |e| e.seq);
-            let mut extra: std::collections::BTreeMap<u64, Event> = std::collections::BTreeMap::new();
-            for event in before.into_iter().chain(after).filter(|e| e.seq > have) {
-                extra.entry(event.seq).or_insert(event);
+            if self.shared.changes(session) == seen {
+                return Ok(with_queue(log, self.shared.pending(session)?));
             }
-            let gap = extra.keys().next().is_some_and(|first| *first > have + 1);
-            if gap && tries < 3 {
-                continue;
-            }
-            log.events.extend(extra.into_values());
-            return Ok(log);
         }
+        unreachable!("the last try returns")
     }
 
     fn read_page(&self, session: &str, before_seq: Option<u64>, limit: usize) -> Result<Page> {
         anyhow::ensure!(!record_session(session), "The record outbox is not a chat session");
-        // The queue first (under its lock, not across the network), then the remote store below the
-        // oldest queued event: an event sent in between is on the remote store and below it
-        let pending = {
-            let lock = self.shared.lock(session);
-            let _guard = lock.lock().unwrap_or_else(|e| e.into_inner());
-            self.shared.pending(session)?
-        };
-        let queued: Vec<Event> = pending.into_iter().filter(|e| before_seq.is_none_or(|b| e.seq < b)).collect();
-        if queued.len() >= limit {
-            let start = queued.len() - limit;
-            return Ok(Page { events: queued[start..].to_vec(), more: true });
+        // As `read`: the queue and the counter under the lock, the remote page below the oldest queued
+        // event without it, the counter again; the page is joined with the queue it was bounded by
+        let lock = self.shared.lock(session);
+        for attempt in 0..OPTIMISTIC_TRIES + 1 {
+            let locked = attempt == OPTIMISTIC_TRIES;
+            let guard = lock.lock().unwrap_or_else(|e| e.into_inner());
+            let seen = self.shared.changes(session);
+            let mut queued: Vec<Event> = self.shared.pending(session)?.into_iter().filter(|e| before_seq.is_none_or(|b| e.seq < b)).collect();
+            let guard = if locked { Some(guard) } else { drop(guard); None };
+            if queued.len() >= limit {
+                let start = queued.len() - limit;
+                return Ok(Page { events: queued[start..].to_vec(), more: true });
+            }
+            let below = queued.first().map(|e| e.seq).or(before_seq);
+            let mut page = self.shared.remote(|r| r.read_page(session, below, limit - queued.len()))?;
+            if !locked {
+                let _guard = lock.lock().unwrap_or_else(|e| e.into_inner());
+                if self.shared.changes(session) != seen {
+                    continue;
+                }
+            }
+            drop(guard);
+            let sent: HashSet<&str> = page.events.iter().map(|e| e.id.as_str()).collect();
+            queued.retain(|e| !sent.contains(e.id.as_str()));
+            page.events.extend(queued);
+            return Ok(page);
         }
-        let below = queued.first().map(|e| e.seq).or(before_seq);
-        let mut page = self.shared.remote(|r| r.read_page(session, below, limit - queued.len()))?;
-        page.events.extend(queued);
-        Ok(page)
+        unreachable!("the last try returns")
     }
 
     fn put_blob(&self, session: &str, bytes: &[u8]) -> Result<String> {
@@ -566,6 +602,7 @@ impl EventStore for Outbox {
         }
         match std::fs::remove_dir_all(&dir) { Ok(()) => {}, Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}, Err(error) => return Err(error.into()) }
         *self.shared.queue.deletes.lock().unwrap_or_else(|e| e.into_inner()).entry(session.to_string()).or_default() += 1;
+        self.shared.changed(session);
         *guard = None;
         let mut report = self.shared.remote.delete_session(session)?;
         report.files += local.files; report.bytes += local.bytes;
@@ -595,21 +632,24 @@ impl EventStore for Outbox {
 
     fn set_header(&self, session: &str, change: HeaderChange) -> Result<SessionHeader> {
         anyhow::ensure!(!record_session(session), "The record outbox is not a chat session");
-        let mut header = self.shared.remote(|r| r.set_header(session, change))?;
-        self.shared.keep_header(&header);
+        let mut header = self.shared.remote(|r| r.set_header(session, change.clone()))?;
         // Events still queued here count too, and events the sender wrote just now (the store's header
         // follows its events only at the next sync)
         let queued = self.shared.pending(session)?.last().map_or(0, |e| e.seq);
         let stored = self.shared.remote(|r| r.last_seq(session)).unwrap_or(0);
         if queued.max(stored) > header.last_seq {
-            // Read again just before the write, so a change another call made meanwhile is kept
+            // Read again just before the write, so a change another call made meanwhile is kept, and
+            // this call's own change applied to it again in case the read is older than its write
             // (a short window between this read and the write remains)
-            if let Ok(Some(fresh)) = self.shared.remote.header(session) {
+            if let Ok(Some(mut fresh)) = self.shared.remote.header(session) {
+                change.apply(&mut fresh);
+                fresh.last_seq = fresh.last_seq.max(header.last_seq);
                 header = fresh;
             }
             header.last_seq = header.last_seq.max(queued.max(stored));
             self.shared.remote.put_header(&header)?;
         }
+        self.shared.keep_header(&header);
         Ok(header)
     }
 
@@ -727,6 +767,16 @@ mod tests {
         assert_eq!(outbox.append("queued", vec![message("new")]).unwrap()[0].seq, 1);
         drop(sender);
         let _ = std::fs::remove_dir_all(dir);
+    }
+
+    /// A queued event the remote log already holds (sent, not yet taken out of the queue, maybe
+    /// under another number) is not given twice
+    #[test]
+    fn a_queued_event_the_remote_log_holds_is_given_once() {
+        let event = |seq: u64, id: &str| Event { v: EVENT_VERSION, id: id.into(), session: "s".into(), seq, ts: now_rfc3339(), kind: "message".into(), data: serde_json::Map::new() };
+        let log = ReadLog { events: vec![event(1, "a"), event(2, "b")], skipped_lines: 0 };
+        let joined = with_queue(log, vec![event(3, "b"), event(4, "c")]);
+        assert_eq!(joined.events.iter().map(|e| (e.seq, e.id.as_str())).collect::<Vec<_>>(), [(1, "a"), (2, "b"), (4, "c")]);
     }
 
     #[test]
@@ -861,3 +911,7 @@ mod tests {
 #[cfg(test)]
 #[path = "test_outbox_records.rs"]
 mod record_tests;
+
+#[cfg(test)]
+#[path = "test_outbox_reads.rs"]
+mod read_tests;
