@@ -637,6 +637,20 @@ remote events, so a remote-only count underreported acknowledged local deletion.
 The sender remains asynchronous; deletion does not force a flush. Local filesystem
 errors except NotFound and remote deletion errors are returned. The queued-only
 regression pauses the sender and keeps the existing conformance assertion.
+
+Outbox reads (`read`, `read_page`) hold the session's lock. The sender takes an event out of
+`pending.jsonl` only under that lock, after the remote store holds it; without the lock a read
+could take the remote log just before the send and the queue just after it, and miss the event.
+Before its remote append the sender checks the delete counter again under the lock, so a session
+deleted while queued is not written back; a delete that lands during the append itself is still
+caught after it, and the sent events are deleted again. `Generic::sync` writes the header under
+the session's lock too: the sender's sync read the header before a `set_header` and wrote it
+after, losing the new title or project. Proof: the outbox conformance test under load (three
+copies of the full agents suite running alongside): before 10 of 200
+runs failed (missing event at `store.rs:797-800`, lost project at `store.rs:835`); after
+both fixes 0 of 200, then 0 of 200 again. Rerun: `cargo test -p cluaiz-agents --lib --no-run`,
+then loop the test binary with `memory::backends::outbox::tests::test_outbox_store_conformance`
+while the whole binary runs in parallel.
 Run125: focused regression1/1 passed; full release memory86 passed,0 failed,
 1 existing ignored stress test (4.85s). Rerun with an isolated home:
 `cargo test --release -p cluaiz-agents --lib memory:: -- --nocapture`.

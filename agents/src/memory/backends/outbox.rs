@@ -282,6 +282,13 @@ impl Shared {
             return Ok(0);
         }
         let sent = (|| -> Result<()> {
+            // Deleted since the queue was read: nothing of it goes out. A delete after this check
+            // is caught below, under the lock, and the sent events are deleted again.
+            {
+                let lock = self.lock(session);
+                let _guard = lock.lock().unwrap_or_else(|e| e.into_inner());
+                anyhow::ensure!(self.deletes(session) == deletes, "deleted while queued");
+            }
             for event in &pending {
                 for reference in blob_refs(event) {
                     let path = self.blob_path(blob_hex(&reference)?);
@@ -475,6 +482,10 @@ impl EventStore for Outbox {
 
     fn read(&self, session: &str) -> Result<ReadLog> {
         anyhow::ensure!(!record_session(session), "The record outbox is not a chat session");
+        // Under the session's lock: the sender takes an event out of the queue only under it, after
+        // the remote holds the event, so no event is between the two reads (missing from both)
+        let lock = self.shared.lock(session);
+        let _guard = lock.lock().unwrap_or_else(|e| e.into_inner());
         let mut log = self.shared.remote(|r| r.read(session))?;
         let have = log.events.last().map_or(0, |e| e.seq);
         log.events.extend(self.shared.pending(session)?.into_iter().filter(|e| e.seq > have));
@@ -483,6 +494,9 @@ impl EventStore for Outbox {
 
     fn read_page(&self, session: &str, before_seq: Option<u64>, limit: usize) -> Result<Page> {
         anyhow::ensure!(!record_session(session), "The record outbox is not a chat session");
+        // Under the session's lock, as `read`
+        let lock = self.shared.lock(session);
+        let _guard = lock.lock().unwrap_or_else(|e| e.into_inner());
         let queued: Vec<Event> = self.shared.pending(session)?.into_iter().filter(|e| before_seq.is_none_or(|b| e.seq < b)).collect();
         if queued.len() >= limit {
             let start = queued.len() - limit;

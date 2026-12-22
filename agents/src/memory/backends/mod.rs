@@ -261,7 +261,11 @@ impl<B: Backend> EventStore for Generic<B> {
     }
 
     fn sync(&self, session: &str) -> Result<()> {
-        // Databases make each write durable when it commits; the header follows once per turn
+        // Databases make each write durable when it commits; the header follows once per turn.
+        // Under the session's lock, as `set_header`: a header read before a `set_header` and
+        // written after it would undo the change (a title or project lost)
+        let lock = self.lock(session);
+        let _guard = lock.lock().unwrap_or_else(|e| e.into_inner());
         let last_seq = self.backend.last_seq(session)?;
         if last_seq == 0 {
             return Ok(());
