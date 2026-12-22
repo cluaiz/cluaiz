@@ -36,8 +36,9 @@ pub fn native_messages(events: &[Event]) -> Option<Vec<Value>> {
             value["attachments"] = list.iter().enumerate().map(|(index, file)| {
                 let mut shown = json!({ "id": format!("att-{index}"), "name": file.get("name"), "type": file.get("type"), "size": file.get("size") });
                 // A source the App can open itself is its preview; a kept data URL stays in the log
+                // (shown without a query or fragment, which can hold a signed URL's token)
                 if let Some(url) = file.get("url").and_then(Value::as_str).filter(|url| url.starts_with("http://") || url.starts_with("https://")) {
-                    shown["previewUrl"] = json!(url);
+                    shown["previewUrl"] = json!(url.split(['?', '#']).next().unwrap_or(""));
                 }
                 shown
             }).collect();
@@ -175,7 +176,7 @@ mod tests {
         store.append("c", vec![
             NewEvent::new("message", json!({ "pos": 0, "role": "user", "text": "", "attachments": [
                 { "name": "image-1.png", "type": "image/png", "size": 8, "part": "image_url", "blob": "sha256:00" },
-                { "name": "report.pdf", "type": "", "size": 0, "part": "file_url", "url": "https://example.com/report.pdf" }
+                { "name": "report.pdf", "type": "", "size": 0, "part": "file_url", "url": "https://example.com/report.pdf?token=secret" }
             ] })),
             NewEvent::new("message", json!({ "pos": 1, "role": "assistant", "text": "" })),
         ]).unwrap();

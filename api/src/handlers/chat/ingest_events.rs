@@ -34,9 +34,11 @@ fn attachments(store: &dyn cluaiz_agents::memory::EventStore, chat: &str, conten
     parts.iter().filter_map(media_of).enumerate().map(|(index, (part, url))| {
         let stem = if part == "input_audio" { "audio" } else { part.trim_end_matches("_url") };
         let Some((head, data)) = url.strip_prefix("data:").and_then(|rest| rest.split_once(',')) else {
-            let file = url.split(['?', '#']).next().unwrap_or("").rsplit(['/', '\\']).next().unwrap_or("").to_string();
+            // A signed URL carries its token in the query: only the address is kept
+            let address = url.split(['?', '#']).next().unwrap_or("");
+            let file = address.rsplit(['/', '\\']).next().unwrap_or("").to_string();
             let name = if file.is_empty() { format!("{stem}-{}", index + 1) } else { file };
-            return json!({ "name": name, "type": "", "size": 0, "part": part, "url": url });
+            return json!({ "name": name, "type": "", "size": 0, "part": part, "url": address });
         };
         let kind = head.split(';').next().unwrap_or("").to_string();
         let padding = data.bytes().rev().take_while(|b| *b == b'=').count() as u64;
@@ -284,7 +286,7 @@ mod tests {
         let content: MessageContent = serde_json::from_value(json!([
             { "type": "text", "text": "What is in it?" },
             { "type": "image_url", "image_url": { "url": "data:image/png;base64,iVBORw0KGgo=" } },
-            { "type": "file_url", "file_url": { "url": "https://example.com/files/report.pdf?x=1" } },
+            { "type": "file_url", "file_url": { "url": "https://example.com/files/report.pdf?X-Amz-Signature=abc123#page=2" } },
             { "type": "input_audio", "input_audio": { "data": "UklGRg==", "format": "wav" } }
         ])).unwrap();
         let only_media: MessageContent = serde_json::from_value(json!([
@@ -303,7 +305,7 @@ mod tests {
         let blob = store.get_blob(chat, logged[0]["blob"].as_str().unwrap()).unwrap();
         assert_eq!(blob, b"data:image/png;base64,iVBORw0KGgo=");
         assert_eq!(logged[1]["name"], "report.pdf");
-        assert_eq!(logged[1]["url"], "https://example.com/files/report.pdf?x=1");
+        assert_eq!(logged[1]["url"], "https://example.com/files/report.pdf", "no signature or fragment is kept");
         assert_eq!(logged[2]["name"], "audio-3.wav");
         assert_eq!(logged[2]["part"], "input_audio");
         // A message with media and no text is logged too
