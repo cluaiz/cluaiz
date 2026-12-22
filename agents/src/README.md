@@ -104,6 +104,7 @@ The [memory benchmark](../../test/benchmarks/memory-and-storage.md) retains the 
 | Item | Current behavior | Next step |
 |---|---|---|
 | Separate Engines editing the same project on one database | Last write wins; locks coordinate requests within one Engine only | No database version-check code in this change |
+| `load_tool` when an MCP server does not start | The compile gets no functions, so a load by function name answers that the tool "does not offer it now" (and a load by id "has nothing to load"); the real cause (missing setting, crash, Node not found) is only in the server log | Pass the start error from `ToolPromptCompiler::compile_tools` into the answer |
 
 Automation project operations retain the existing Projects lock while locating the
 current physical folder and completing native I/O. Local project.json identifies

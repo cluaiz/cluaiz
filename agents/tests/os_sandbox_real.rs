@@ -74,6 +74,9 @@ fn real_confinement() {
         if let Some(host) = std::env::var_os("XDG_RUNTIME_DIR").map(PathBuf::from).filter(|p| p.is_dir()) {
             all &= report("the host runtime folder is empty", !confined_ok(&agent, &format!("ls -A {} | grep -q .", q(&host))));
         }
+        for socket in ["/run/docker.sock", "/run/podman/podman.sock"].map(Path::new).into_iter().filter(|s| s.exists()) {
+            all &= report(&format!("{} is not a socket inside", socket.display()), !confined_ok(&agent, &format!("test -S {}", q(socket))));
+        }
     }
     let mut offline = agent.clone();
     offline.allow_network = false;
