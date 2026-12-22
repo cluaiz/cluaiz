@@ -114,7 +114,7 @@ payload: `turn_end.rs` (with `usage.mtp` when the engine drafted).
 |---|---|
 | Empty `messages`, unknown model | 400 before any work (also while another request is busy) |
 | Model load fails or does not fit | `error_response` with the planner's reason; nothing generated |
-| Provider error | the provider's message (`api/src/providers/errors.rs`); in a stream, the last chunk |
+| Provider error | the provider's message (`api/src/providers/errors.rs`); in a stream, the last chunk. The tool steps the failed turn finished are kept with its question (`record_interruption`, `turn.interrupted`), so a retry of that question, also with another model, gets them; a call the retry repeats is kept once, compared in its saved, redacted form (`combine_steps`, `a_retry_with_another_model_inherits_the_interrupted_work_once`) |
 | Context full | ledger compacted, recall instead of repeating, last resort the engine drops the oldest turns; the context report says what was dropped |
 | Tool call needs approval | the turn waits; rejected or timed-out calls go back to the model as a refused result |
 | Unreadable call, or answer only in thinking | corrected and asked again, not run (`cluaiz_agents::turn`) |

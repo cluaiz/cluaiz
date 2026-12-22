@@ -62,3 +62,36 @@ fn interrupted_tools_stay_with_the_question_until_edited() {
     store.delete_session(chat).unwrap();
     external::forget_external(chat);
 }
+
+#[test]
+fn a_retry_with_another_model_inherits_the_interrupted_work_once() {
+    let chat = &cluaiz_agents::memory::new_session_id();
+    external::register_external(chat);
+    let store = external::mem_store();
+    let user = |text: &str| ExternalMessage { role: "user".into(), content: MessageContent::Text(text.into()), ..Default::default() };
+    let sent = vec![user("hello"), user("find buyers")];
+    ingest_request(chat, &sent, "groq-model");
+    // The model wrote its call with spaces; the ledger keeps it redacted and re-serialised
+    let step = cluaiz_agents::RecordedStep {
+        name: "web-search".into(),
+        call_xml: "<tool_call>\n{\"name\": \"web_search\", \"arguments\": {\"query\": \"buyers\", \"api_key\": \"fixture-secret-1234\"}}\n</tool_call>".into(),
+        result: "buyer-4817".into(),
+    };
+    use crate::handlers::chat::context_plan::{render_history, HistoryMode};
+    let key = render_history(&sent, None, true, HistoryMode::Recent, 3).current_key.unwrap();
+    let record = cluaiz_agents::TurnRecord { key: key.clone(), block: String::new(), steps: vec![step.clone()] };
+    crate::handlers::chat::ingest_events::save_interruption(chat, record, &[], None, 2, "groq-model");
+    // The person retries the same question with another model: the request is logged again
+    // first, as preflight does, and must not hide the interrupted work
+    ingest_request(chat, &sent, "gemini-model");
+    let ledger = cluaiz_agents::ChatLedger::get(chat);
+    let previous = crate::handlers::chat::ingest_events::interrupted_steps(chat, &ledger, &key, 2);
+    assert_eq!(previous.len(), 1, "the retry must inherit the interrupted step");
+    assert_eq!(previous[0].result, "buyer-4817");
+    assert!(!previous[0].call_xml.contains("fixture-secret-1234"));
+    // The retry repeats the same call (unredacted, as the model wrote it): kept once
+    let combined = crate::handlers::chat::ingest_events::combine_steps(previous.clone(), vec![step]);
+    assert_eq!(combined.len(), 1, "{combined:?}");
+    store.delete_session(chat).unwrap();
+    external::forget_external(chat);
+}

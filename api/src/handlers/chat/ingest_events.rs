@@ -119,9 +119,13 @@ pub(super) fn combine_steps(mut previous: Vec<RecordedStep>, next: Vec<RecordedS
     if previous.is_empty() {
         return next;
     }
+    // The saved steps are redacted and re-serialised (`save_interruption`); the new ones are as the
+    // model wrote them, so a repeated call is compared in the saved form
     let from = previous.len();
     for step in next {
-        if !previous[..from].contains(&step) {
+        let call = records::redact_call(&step.call_xml);
+        let repeated = previous[..from].iter().any(|saved| saved.name == step.name && saved.result == step.result && records::redact_call(&saved.call_xml) == call);
+        if !repeated {
             previous.push(step);
         }
     }
