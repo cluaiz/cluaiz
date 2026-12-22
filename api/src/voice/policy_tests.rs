@@ -20,3 +20,12 @@ fn a_key_needs_every_group_its_call_or_job_uses() {
     reader.scopes = vec![Scope::Read];
     assert!(allow(&reader, &CALL).is_err());
 }
+#[test]
+fn background_work_never_takes_the_only_slot() {
+    for slots in [0, 1] {
+        let refused = background(slots).unwrap_err();
+        assert_eq!(refused.kind(), Some("needs_2_slots"));
+        assert!(refused.message.contains("serving.slots"));
+    }
+    assert!(background(2).is_ok() && background(8).is_ok());
+}

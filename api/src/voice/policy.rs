@@ -24,3 +24,14 @@ pub fn allow(principal: &Principal, uses: &[&str]) -> Result<(), CepError> {
         None => Ok(()),
     }
 }
+/// A background job answers with the chat model, which runs one turn per slot (`serving.slots`).
+/// With one slot the job would hold the model and the caller would wait for it, so it is refused.
+pub fn background(slots: u32) -> Result<(), CepError> {
+    if slots >= 2 {
+        return Ok(());
+    }
+    Err(CepError::conflict(
+        "needs_2_slots",
+        "Background work needs 2 slots, so the call can go on while it runs. Set serving.slots to 2 or more",
+    ))
+}
