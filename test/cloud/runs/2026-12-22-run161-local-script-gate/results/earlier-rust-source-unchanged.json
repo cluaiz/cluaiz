@@ -1,0 +1,26 @@
+[
+  {
+    "file": "agents/src/plugins/connection.rs",
+    "unchanged": true
+  },
+  {
+    "file": "agents/src/plugins/http.rs",
+    "unchanged": true
+  },
+  {
+    "file": "agents/src/plugins/net.rs",
+    "unchanged": true
+  },
+  {
+    "file": "agents/src/plugins/query_key.rs",
+    "unchanged": true
+  },
+  {
+    "file": "agents/src/plugins/test_connection.rs",
+    "unchanged": true
+  },
+  {
+    "file": "agents/src/plugins/test_http_once.rs",
+    "unchanged": true
+  }
+]

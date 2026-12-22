@@ -1,0 +1,28 @@
+{
+  "scope": "Only installed fixture from current HEAD plus new query fixture; exclude unrelated dirty source",
+  "original_success_helper_unchanged": true,
+  "baseline_installed_sha256": "d3bd8abe0f9f160da4f5e658774f8f1038ee3518a9797c9aad11fda9000e289e",
+  "syntax": [
+    {
+      "file": "test/cloud/remote/web_api040/installed.cjs",
+      "command": [
+        "node",
+        "--check",
+        "test/cloud/remote/web_api040/installed.cjs"
+      ],
+      "exit": 0
+    },
+    {
+      "file": "test/cloud/remote/web_api040/query-credential.cjs",
+      "command": [
+        "node",
+        "--check",
+        "test/cloud/remote/web_api040/query-credential.cjs"
+      ],
+      "exit": 0
+    }
+  ],
+  "tests_executed": false,
+  "build_or_cloud": false,
+  "helper_comparison": "Text and assertion order match HEAD after line-ending normalization; not a raw byte comparison"
+}

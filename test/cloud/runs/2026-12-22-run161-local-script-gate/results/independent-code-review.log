@@ -1,0 +1,17 @@
+Independent fresh-context static review: Run161 local script gate
+Verdict: PASS for the scoped script delta only. No blocking findings.
+
+Scope: git HEAD comparison of test/cloud/remote/web_api040/installed.cjs and the untracked query-credential.cjs. Read only source inspection; no fixture, network, VM, build or runtime tests executed by reviewer. Review uses code-review-protocol and understand-before-done instructions.
+
+SHA256 installed.cjs: c940748c67532fa26329ab135476e3e63c4d0775d4e9cb90963e1ad86e48d903
+SHA256 query-credential.cjs: d8b9621b9351a12e1da628414c6760fe91c6d505b2898aa9359c2b4cba443312
+
+Findings:
+- installed.cjs diff contains one added query fixture invocation inside the existing cleanup try/finally. No existing assertions removed or weakened. The original approved(input) helper still requires HTTP 200 and rejects replay with -32003; its function has no diff against HEAD.
+- query-credential.cjs adds 24 lines: synthetic reserved-character query secret, success using the original helper, caller duplicate credential rejection (-32010 with exact message), separate approval challenge (-32003), approval grant, private_response error assertion, and consumed-approval replay rejection (-32003). It does not skip, ignore or bypass existing tests.
+- protect(secret) precedes settings transport. Existing post() guards raw and masked replies and masks logged settings input. The random alphanumeric sentinel remains present in URL-encoded versions of this synthetic secret, so the existing sentinel assertion also catches that representation. Existing finally removes the connection setting, and existing post-cleanup audit/settings assertions remain intact.
+- Script sizes and structure are bounded; the new module has a single query-credential fixture responsibility and reuses existing call/settings/approved/protect helpers. URLs are established synthetic fixture endpoints. No product defaults, provider records, installer, source code or unrelated files were changed by this review.
+
+Evidence read: results/code-gate.log contains STATUS: PASS (code gate); results/provenance.json records original_success_helper_unchanged=true and node --check exits 0 for both scoped scripts. These are local static/syntax results only, not runtime results.
+
+Limits: This verdict approves static script structure only. It does not establish compiled product correctness, actual endpoint behavior, approval consumption at runtime, or real secret non-disclosure. Product source was not built or runtime tested. Owner sign-off and any later explicitly authorized runtime validation remain separate gates. Other dirty repository changes are outside this review.

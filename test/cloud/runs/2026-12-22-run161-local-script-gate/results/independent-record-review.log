@@ -1,0 +1,4 @@
+FINAL RECORD VERDICT: CLEAR.
+Run161 benchmark and ignored-plan checkpoint agree with code-gate.log PASS and provenance Node syntax exits0. Current approved(input) helper independently compared with HEAD and matches exactly after line-ending normalization; original assertions/order retained. Earlier Run160 failures remain history and are explicitly superseded only for this scoped script gate.
+Records describe isolated fixture scope and static checks only; no runtime test/build/network/cloud or full Engine/current-artifact acceptance claimed. Generic baseline still requires no provider choice.
+No gates/tests/builds/cloud or product edits performed; read-only record/helper comparison and this log only.

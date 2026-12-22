@@ -109,6 +109,7 @@ async function approved(input) {
       assert.equal(denied.error?.message, 'Connection does not allow this origin or method');
     }
     await require('./credential-flow.cjs')({ cep, project, connection: ref });
+    await require('./query-credential.cjs')({ cep, settings, approved, call, connection: ref, sentinel, protect });
   } finally { assert((await settings('')).result); }
   for (const file of ['cep-audit.jsonl', 'config/tool_settings.json']) {
     if (fs.existsSync(file)) assert(!fs.readFileSync(file, 'utf8').includes(sentinel), 'sentinel retained after removal');
