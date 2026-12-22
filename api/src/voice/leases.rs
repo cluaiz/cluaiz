@@ -20,6 +20,8 @@ pub enum Error {
     NotFound,
     Conflict,
     Busy,
+    /// The user already has as many open calls as one user may have
+    UserLimit,
     Invalid,
 }
 struct Entry {
@@ -40,11 +42,18 @@ pub struct Calls {
     tasks: Arc<TaskStore>,
     calls: HashMap<Uuid, Entry>,
     capacity: usize,
+    per_user: usize,
     timeout: Duration,
 }
 impl Calls {
-    pub fn new(tasks: Arc<TaskStore>, capacity: usize, timeout: Duration) -> Result<Self, Error> {
-        if capacity == 0 || timeout.is_zero() {
+    /// `per_user` keeps a share of `capacity` free for other users.
+    pub fn new(
+        tasks: Arc<TaskStore>,
+        capacity: usize,
+        per_user: usize,
+        timeout: Duration,
+    ) -> Result<Self, Error> {
+        if capacity == 0 || per_user == 0 || timeout.is_zero() {
             return Err(Error::Invalid);
         }
         Ok(Self {
@@ -52,6 +61,7 @@ impl Calls {
             calls: HashMap::new(),
             closed: VecDeque::new(),
             capacity,
+            per_user,
             timeout,
         })
     }
@@ -123,6 +133,14 @@ impl Calls {
             {
                 return Err(Error::Busy);
             }
+        }
+        let open = self
+            .calls
+            .values()
+            .filter(|e| e.call.session().owner().principal == owner.principal)
+            .count();
+        if open >= self.per_user {
+            return Err(Error::UserLimit);
         }
         if self.calls.len() >= self.capacity {
             return Err(Error::Busy);

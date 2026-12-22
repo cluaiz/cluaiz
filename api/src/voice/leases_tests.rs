@@ -10,6 +10,7 @@ fn lease_is_not_authorization() {
     let mut c = Calls::new(
         Arc::new(TaskStore::new(1, 60000, 60000)),
         3,
+        3,
         Duration::from_secs(45),
     )
     .unwrap();
@@ -49,6 +50,7 @@ fn expiry_cancels_the_call_and_releases_capacity() {
     let mut c = Calls::new(
         Arc::new(TaskStore::new(1, 60000, 60000)),
         1,
+        1,
         Duration::from_secs(45),
     )
     .unwrap();
@@ -72,6 +74,7 @@ fn end_releases_only_slot_and_bounds_replay_history() {
     let mut c = Calls::new(
         Arc::new(TaskStore::new(1, 60000, 60000)),
         1,
+        1,
         Duration::from_secs(45),
     )
     .unwrap();
@@ -88,4 +91,31 @@ fn end_releases_only_slot_and_bounds_replay_history() {
     c.end(&o, &b).unwrap();
     assert_eq!(c.end(&o, &a), Err(Error::NotFound));
     assert!(c.end(&o, &b).is_ok());
+}
+#[test]
+fn one_user_leaves_calls_free_for_others() {
+    let mut c = Calls::new(
+        Arc::new(TaskStore::new(1, 60000, 60000)),
+        3,
+        2,
+        Duration::from_secs(45),
+    )
+    .unwrap();
+    let mut o = call().owner().clone();
+    let mut open = Vec::new();
+    for chat in ["a", "b"] {
+        o.chat = chat.into();
+        open.push((o.clone(), c.start(o.clone(), chat, [1; 32]).unwrap()));
+    }
+    o.chat = "c".into();
+    assert!(matches!(
+        c.start(o.clone(), "c", [1; 32]),
+        Err(Error::UserLimit)
+    ));
+    let mut other = o.clone();
+    other.principal = "other".into();
+    other.chat = "d".into();
+    assert!(c.start(other, "c", [1; 32]).is_ok());
+    c.end(&open[0].0, &open[0].1).unwrap();
+    assert!(c.start(o, "c", [1; 32]).is_ok());
 }

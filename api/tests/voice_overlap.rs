@@ -28,6 +28,7 @@ async fn three_followups_during_one_minute_of_background_work() {
     let mut calls = Calls::new(
         Arc::new(TaskStore::new(1, 180000, 180000)),
         1,
+        1,
         Duration::from_secs(45),
     )
     .unwrap();
