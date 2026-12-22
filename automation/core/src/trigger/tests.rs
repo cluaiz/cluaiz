@@ -23,7 +23,7 @@ fn ids_kinds_and_switches() {
     assert_eq!(ids, vec![("webhook_0", "webhook", true), ("nightly", "schedule", false), ("manual_2", "manual", true)]);
     assert_eq!(all[1].body(), &json!("0 2 * * *"));
     assert_eq!(all[0].text("secret"), Some("env:H"));
-    assert!(all.iter().all(Spec::built));
+    assert!(all.iter().all(|s| crate::format::tables::trigger(s.kind).is_some()));
 }
 
 #[test]

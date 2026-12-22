@@ -18,10 +18,6 @@ use crate::run::Context;
 use chrono::{DateTime, SecondsFormat, Utc};
 use serde_json::{json, Map, Value};
 
-/// Kinds that start runs in this release. `tool` is checked and saved, and listens once automations
-/// are offered as tools.
-pub const BUILT: &[&str] = &["manual", "schedule", "every", "webhook", "poll", "file", "engine", "event", "tool", "startup"];
-
 /// `every` and `poll.every` are at least this long (*proposed*: 1 minute)
 pub const MIN_INTERVAL_MS: i64 = 60_000;
 
@@ -60,10 +56,6 @@ impl Spec {
 
     pub fn enabled(&self) -> bool {
         self.value.get("enabled").and_then(Value::as_bool).unwrap_or(true)
-    }
-
-    pub fn built(&self) -> bool {
-        BUILT.contains(&self.kind)
     }
 }
 

@@ -133,7 +133,7 @@ errors: []
 
 # automations.nodes
 
-The palette for building automations on this Engine. Every enabled installed tool (MCP servers, plugins, skills) and every CEP method an automation may call is listed with its input schema, its output schema when known, and what it needs. Methods that automations may not call (`not_callable`, owner-only and admin methods) are left out. The Engine routes (`ingest`, `embeddings`, `speech`, `transcription`) are listed once `call` steps can run them. Applications draw their node lists from it; `automations.draft` gives it to the model so it only uses what exists.
+The palette for building automations on this Engine. Every enabled installed tool (MCP servers, plugins, skills) and every CEP method an automation may call is listed with its input schema, its output schema when known, and what it needs. Methods that automations may not call (`not_callable`, owner-only and admin methods) are left out. The Engine routes (`ingest`, `embeddings`, `speech`, `transcription`) are not CEP methods and are not listed; a `call` step names them as [`call`](../steps/call.md#what-can-be-called) shows. Applications draw their node lists from it; `automations.draft` gives it to the model so it only uses what exists.
 
 ## Endpoint, execution and permissions
 
@@ -333,7 +333,6 @@ An illustrative answer; ids, times and contents will differ:
 | `nodes[].destructive`, `needs_approval` | Whether it deletes or overwrites (the MCP `destructiveHint`, a method's own mark), and whether the owner set the tool to ask first (`security_mode: require_approval`) |
 | `nodes[].scope` | For methods: the CEP scope it needs |
 | `steps`, `triggers`, `operators` | Every step kind, trigger kind and expression operator with its fields; see the reference pages |
-| `steps[].built`, `triggers[].built` | Whether this release runs it |
 | `triggers[].common` | The fields every trigger may have (`id`, `filter`, `dedupe`, …) |
 | `operators[].arguments`, `returns` | How many arguments (`2`, `1-2`, `0+`), and `bool` or `value` |
 

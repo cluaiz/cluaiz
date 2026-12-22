@@ -16,7 +16,7 @@ fn names(fields: &[Field]) -> Vec<&'static str> {
 
 /// Every step kind with its own fields
 pub fn step_kinds() -> Vec<Value> {
-    KINDS.iter().map(|k| json!({ "kind": k.key, "fields": names(k.fields), "description": k.desc, "built": k.runs })).collect()
+    KINDS.iter().map(|k| json!({ "kind": k.key, "fields": names(k.fields), "description": k.desc })).collect()
 }
 
 /// Every trigger kind with its fields (an object's, and those written beside the kind key), and
@@ -30,7 +30,7 @@ pub fn trigger_kinds() -> Vec<Value> {
                 _ => Vec::new(),
             };
             fields.extend(names(t.siblings));
-            json!({ "kind": t.key, "fields": fields, "common": names(TRIGGER_COMMON), "description": t.desc, "built": crate::trigger::BUILT.contains(&t.key) })
+            json!({ "kind": t.key, "fields": fields, "common": names(TRIGGER_COMMON), "description": t.desc })
         })
         .collect()
 }

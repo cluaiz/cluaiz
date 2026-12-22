@@ -183,6 +183,9 @@ full release memory passed86,0 failed,1 existing ignored (4.85s). Exact commands
 | `service.rs` | Runs as CEP tasks, `concurrency`, runs that go on after a restart |
 | `engine.rs` | The `StepHost`: CEP calls as the automation's principal, `ask` through the chat pipeline, questions to the owner as approvals |
 | `ingest.rs` | `call: ingest`: the Engine's ingest route for a step, inside the automation's folders, network hosts and models |
+| `routes.rs` | `call: embeddings`, `speech` and `transcription`: the Engine's own route handlers for a step, with the automation's models, and sources read as `attachments` reads them |
+| `chats.rs` | The chat a model step names in `session`: an existing one as it is, or one made for the automation (`state/chats.json`); the run's user; tool rounds as tool steps of the chat |
+| `attachments.rs` | `attachments` of `ask`/`agent` as the App's content parts (data URIs), read only where the automation may read; `project_root` for relative paths |
 | `catalog.rs` | What is installed and callable, read through `tools.list`, `models.list` and the method registry; the nodes of `automations.nodes` |
 | `methods/` | `automations.schema`, `validate`, `save`, `get`, `list`, `delete`, `enable`, `disable`, `run`, `rerun_from`, `runs`, `run_get`, `nodes`, `explain`, `draft`, `fix` |
 | `methods/common.rs` | What the methods share: scopes (project / user), reading an automation from params, summaries, typed errors, the owner's confirmation of permissions |
@@ -196,7 +199,7 @@ full release memory passed86,0 failed,1 existing ignored (4.85s). Exact commands
 | `webhook.rs` | `POST /v1/hooks/<automation>[/<trigger>]`, served without the API token, proved by the automation's secret |
 | `reach.rs` | Events for `emit` and `wait`, run addresses (`/v1/hooks/runs/...`), other automations, WebAssembly modules |
 
-## Built and not built
+## What is built
 
 Built: the format and every check, all operators, all seventeen step kinds, the common step fields
 (`when`, `needs`, `retry`, `timeout`, `on_error`, `approve_before`, `idempotency_key`,
@@ -215,10 +218,31 @@ tools (`Extension::tools` and `call_tool`, listed by `api/src/cep/mcp.rs` and of
 approval open for longer than the usual five minutes (`ApprovalStore::request_for`), and a module's
 own function, fuel and hosts in the WebAssembly runner (`wasm::run_module`, `NetAccess::for_hosts`).
 
-Not built yet (read and checked, and a run says so): automation templates as a registry kind, `tools`/`attachments`/`session` on `ask`,
-`tool_search`/`attachments`/`session` on `agent`, `settings` on `tool`, `call` to the Engine routes `embeddings`, `speech` and `transcription`,
-registry suggestions in `automations.draft`'s `missing`, `step.output_delta` streaming, multipart and
-binary webhook bodies, and WebAssembly components (WIT). Triggers listen for the automations of every project
+Model steps go through the Engine's own chat (`chat_completions`, `host/src/engine.rs` `ask`), with
+the chats, files and tools the App's chat uses:
+
+- `session` on `ask` and `agent` (`host/src/chats.rs`): an existing chat is used as it is (its header
+  is never changed) when it is a plain chat (kind `chat`) of the automation's project, or of a
+  project in `permissions.projects` (`permissions::chat_allowed`); any other name makes a chat with an Engine id, kind `chat`, `parent` the
+  automation's session, the run's project, `app: { source: "automation", automation }`, and keeps
+  `name -> id` in the automation's `state/chats.json`. `sessions.list` with `parent` lists them.
+- `attachments` on `ask` and `agent` (`host/src/attachments.rs`): the content parts the App sends
+  (`image_url`, `audio_url`, `video_url`, `file_url`), read only inside the automation's folders,
+  hosts and run files, once per step; a relative path starts at the project's folder.
+- `tools` on `ask` (up to 3 rounds) and `tool_search` on `agent` (the chat's `tools.discover`, then
+  `permissions.tools`), with every call in `detail.rounds`. A dry run calls only read-only tools in
+  these rounds. In a chat only the step's first request goes through the chat; when the step asked
+  again (tool rounds, schema retries), `StepHost::end_chat` logs the final answer with the chat's
+  `ingest_turn` at the first answer's place, each call as a tool step. A step that failed with no
+  answer takes back the empty first answer and its own message: one exchange per step, or none.
+- `settings` on `tool`: values for that call only (`tool_env::for_call`, `tools.call` `settings`);
+  `env:NAME` reads a secret named in the automation's `secrets` from the Engine's environment, also
+  when the text comes from an expression; the one-off MCP server of such a call is stopped
+  however the call ends.
+- `call` to the Engine routes `embeddings`, `speech` and `transcription` (`host/src/routes.rs`), each
+  through the route's own handler, as `ingest` is.
+
+Triggers listen for the automations of every project
 an automation was saved in (the `project` of each automation's settings, `runs::projects`) and of
 the current workspace. The methods work on the project named by `project` (a project id from
 `projects.list`, `methods::common::store`), else on the current project. A chat in a project is offered
@@ -228,6 +252,30 @@ the automations (`Service::store`). A linked project's files are in its workspac
 (`ProjectFolder::agents`, `Store::agents`), never in the user's folder.
 
 ## Tested
+
+Model steps in the Engine's chat, live on an isolated server (2026-12-22, Windows 11, debug build, port
+8011, `CLUAIZ_HOME` a new test folder), with a local OpenAI-compatible test provider (`stub`, port 8012)
+that records every request, and a local test MCP server (`echo-live`, one tool, one setting):
+- a project automation with `session: daily-notes` made the chat `s_..._3q7b` (kind `chat`, `parent`
+  `auto_deed095f_chat-live`, `project_id` the project, `app.source` `automation`), listed by
+  `sessions.list` with `parent` and with `project_id`;
+- the second run's request held run 1's message and answer, and run 3's held both;
+- an existing chat used as it is: only `last_seq` and `updated` changed in its header;
+- a PNG and a PDF: the model got `image_url` with a data URI and the PDF's text from the chat's own
+  extraction, with and without a chat, and a path outside `permissions.folders` was refused (`permission`);
+- `ask` with `tools`: one round, the call and its result in `detail.rounds`, and in a chat the
+  `tool_call`/`tool_result` events and the final answer;
+- `agent` with `tool_search`, `session` and two attachments: `tools.discover` found
+  `mcp:echo-live/echo`, the agent called it, and a second run in the same chat sent a history with
+  no `tool` message;
+- a `tool` step with `settings: { LIVE_REGION: env:CLUAIZ_HOME }`: the tool saw the value, the record
+  shows `***`, and the next call without settings did not see it; `tools.call` with a setting the
+  tool does not declare was refused (`-32602`);
+- `call` to `embeddings`, `speech` and `transcription` reached the test provider through the routes'
+  own handlers (two vectors, a WAV data URI, a transcript of the 32 437-byte upload), and a path
+  outside the folders was refused.
+
+`cargo test -p cluaiz-automation`: 80 + 1 + 7 + 10 + 2 + 20 + 3 + 24 passed. `cargo build -p cmd` passed.
 
 Automations in projects, runs as sessions, live on an isolated server (2026-12-03, Windows 11, debug
 build, port 8011, `e2e_automations.py`): saved into `<project>/.agents/automations/hello.yaml`, no
@@ -271,15 +319,18 @@ machine was busy with a build, and passed in the others.
 | Decision | Why | Alternative not taken |
 |---|---|---|
 | Automation is its own layer, outside the Engine and the API | automations use the Engine through small additive hooks (events, extension routes and tools) and can change without touching Engine code | automations inside `api` |
-| Not-built features fail with a message that says so | an automation must never look like it ran a step that does not exist | silently skip unknown fields |
+| A step kind the runner does not know fails with `invalid_input` ("is not a step kind"); every field in the format runs | an automation must never look like it ran a step that does not exist; the earlier "not built yet" errors were removed once each field worked | keep a "not built" error kind for fields still in the format |
+| Model steps use the Engine's chat (`chat_completions`) with the same sessions, attachments and tools as the App's chat | one chat, one memory and one set of permissions checks; an automation's chat opens in the App like any other | a separate model call path for automations |
+| An automation's chat gets a flat Engine id (`s_<date>_<time>_<4>`), with `parent` the automation's session, not a nested id under `auto_<key>_<name>/agents/` | a session id with `/agents/` is an agent's session: the chat answers as that agent (`ingest_events.rs` `agent_of`), the agent depth limit counts it (`agent_tool.rs`) and organisation clean-up skips it (`orgs.rs`); `sessions.list` finds the chat by `parent` | nest it under `agents/` |
+| Only a step's first request goes through its chat; when it asked again, `end_chat` logs the final answer with `ingest_turn` at the first answer's place; a failed step with no answer takes back its message and the empty answer | the chat logs an answer only after a user's message (`context_plan.rs` turn key), so an answer after tool results was lost; `tool` messages without their calls, and empty answers, in a chat's history are refused by providers on the next run; a retry that edited the step's message was logged as `message.edited`; a message left without its answer puts two user messages in a row, which strict chat templates refuse | log every round as chat messages |
+| `session` names only a plain chat of the automation's own project (or of `permissions.projects`) | a session id can come from an input or a webhook body; without the check a step could write into another automation's run, an agent's session or another project's chat | any session the owner may write |
+| Relative paths of `attachments`, `ingest`, `embeddings` and `transcription` start at the project's folder (`attachments::project_root`) | `call` steps already resolve paths there; the Engine's current workspace (used before) is the default workspace for a project automation, so `./files` named a folder that did not exist | the Engine's current workspace |
 | Methods take `project`, a project id | the Engine's current workspace is one value for every client, and opening a project in the App does not change it, so the App's automations all went to the default workspace (seen 2026-12-18: `ab.yaml` and `new-flow.yaml` in `~/.cluaiz/workspace/.agents/automations/` while projects were open) | every client sets `workspace.set` before each call (two clients overwrite each other) |
 | A linked project's automation files are in its workspace folder (`<Cluaiz home>/workspace/<id>/.agents/automations/`) | a linked project keeps Cluaiz files out of the user's folder, as its `project.json` already is; before, `ProjectOperation::root` (the user's folder) was used and the files went there | write `.agents` into the user's folder |
 | `call: ingest` runs the ingest route's own handler | one owner for text extraction; the step adds only the automation's limits | a second extractor in `automation`, or an HTTP call to the own server (needs the owner's token) |
 | A URL given to `ingest` is downloaded here: each redirect (5 at most) is checked against `permissions.network`, and a host only a pattern matches must have a public address (`http_fetch`'s own check, `net::is_public`) | the route follows a redirect to any host, so a granted host could have sent a step to one that is not granted, or to this machine | hand the URL to the route and check only its first host |
 | A file reference (`$file`) names only a file in a run's `files` folder (`run/context.rs` `file_path`), and a run's steps may read their own (`RunInfo.files`) | a webhook body can hold `{ "$file": ... }` too, and `${{ trigger.body.x.y }}` opened that path; and a large output given to `fs.read` or `ingest` was refused, being outside the granted folders | trust every object with `$file` |
 | A mocked `set` step puts its values into `vars` | the App's pinned outputs are mocks, and later steps read `vars` | only its output |
-| `call: ingest` runs the ingest route's own handler | one owner for text extraction; the step adds only the automation's limits | a second extractor in `automation`, or an HTTP call to the own server (needs the owner's token) |
-| A URL given to `ingest` is downloaded here: each redirect (5 at most) is checked against `permissions.network`, and a host only a pattern matches must have a public address (`http_fetch`'s own check, `net::is_public`) | the route follows a redirect to any host, so a granted host could have sent a step to one that is not granted, or to this machine | hand the URL to the route and check only its first host |
 | `tools.rs` reads the catalog snapshot (every method and tool) only when some enabled automation has an enabled `tool` trigger | chats ask for the automation tools on every message; reading the snapshot each time cost 15-17 ms per request on a desktop (debug build) and about 60 ms on a 1 vCPU VPS (measured 2026-11-20); with no such automation it is now 1-2 ms | cache the snapshot (it must follow tool and method changes) |
 
 Linked project test: `cargo test -p cluaiz-automation-host` (2026-12-18, Windows 11): 5 passed, with
@@ -298,12 +349,30 @@ Run 137 at 8ebe2623 logged both names being dropped and returned step_not_found 
 Run cargo test -p cluaiz-automation-host to check the replay positions in files and SQL.
 Then start a fresh two-step run, rename its project during the wait and rerun from s1.
 
-## Pending
 
-The "Not built yet" list above is the Pending list of this layer, and:
+## Cross-project nested runs
+
+A run step can name a registered `project` id. Source `permissions.projects`
+and destination `permissions.run_from` are exact id lists, with no wildcard.
+`host/src/cross_project.rs` checks both saved grants and the caller's grant;
+child steps repeat the check after waiting, resuming and before retries.
+Native projects belong to the owner's personal organisation; database-primary
+project envelopes must match the active organisation. Child permissions and
+credentials are not inherited. Protected HTTP steps use `host/src/http.rs`: the run needs the confirmed HTTP tool and exec scope, uploads also need the folder grant, and each exact request waits for a one-use owner approval. Personal project scope and current grants are checked again after the wait. The format table also drives schema, nodes and
+explain; step input records include the destination.
+
+Checks to run on the authorized VM: `cargo test -p cluaiz-automation --test
+project_runs` and `cargo test -p cluaiz-automation-host --lib cross_project::`.
+These checks have not run in the local continuation.
+
+## Pending
 
 | Item | Seen | Next step |
 |---|---|---|
+| Automation templates as a registry kind, registry suggestions in `automations.draft`'s `missing`, `step.output_delta` streaming (`stream` is accepted and logged), multipart and binary webhook bodies, WebAssembly components (WIT) | not in the code (2026-12-22) | build each when it is planned |
+| A step's attachments are sent to the model but not kept in the chat; the chat shows the step's text | live, 2026-12-22 | keep them as the App's attachments are kept, when the App's form is fixed |
+| While a step's tool rounds run, its chat shows an empty answer; the final answer replaces it, and a failed step takes it back with its message | live, 2026-12-22 | show the rounds as they happen, if the App wants it |
+| `cargo test -p cluaiz-automation-host` (with the new `attachments` unit test) was not run in the change of 2026-12-22 | it builds `cluaiz-api` tests (native backend build) | run it on a machine with room for that build |
 | Restart followed by executing an actual code module after project rename | Source rebasing and retained-Store tests cover its paths; no live module execution | Run a module fixture through restart |
 | The coding agent (`cluaiz agent`) and MCP clients are offered the current folder's `tool` automations, not those of the project the agent works in | `cmd/src/agent/automations.rs` lists MCP `tools/list`, which has no project (2026-12-18) | send the agent's project with the list and the run |
 | Linked projects saved with 0.3.0 have their automation files in the user's folder; they are no longer listed | the store reads only the workspace folder now (2026-12-18); none on the test machine | a one-off move script, if any user has such files |

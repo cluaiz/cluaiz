@@ -131,8 +131,6 @@ pub struct KindDef {
     pub ty: Ty,
     pub fields: &'static [Field],
     pub desc: &'static str,
-    /// Built in this release; other kinds are read and checked, and a run reports them as not built
-    pub runs: bool,
 }
 
 const ASK_FIELDS: &[Field] = &[
@@ -183,24 +181,22 @@ const WAIT_FORM: &[Field] = &[
 ];
 
 pub const KINDS: &[KindDef] = &[
-    KindDef { key: "tool", ty: Ty::Text, fields: &[f("settings", Ty::Map(&Ty::Any), "Settings for this call only; values may be env:NAME")], desc: "Runs an installed MCP tool, plugin function or skill", runs: true },
-    KindDef { key: "call", ty: Ty::Text, fields: &[], desc: "Runs a CEP method or an Engine route", runs: true },
-    KindDef { key: "ask", ty: Ty::Text, fields: ASK_FIELDS, desc: "One answer from a model", runs: true },
-    KindDef { key: "agent", ty: Ty::Text, fields: AGENT_FIELDS, desc: "A model with several rounds of tool calls", runs: true },
+    KindDef { key: "tool", ty: Ty::Text, fields: &[f("settings", Ty::Map(&Ty::Any), "Settings for this call only; values may be env:NAME")], desc: "Runs an installed MCP tool, plugin function or skill" },
+    KindDef { key: "call", ty: Ty::Text, fields: &[], desc: "Runs a CEP method or an Engine route" },
+    KindDef { key: "ask", ty: Ty::Text, fields: ASK_FIELDS, desc: "One answer from a model" },
+    KindDef { key: "agent", ty: Ty::Text, fields: AGENT_FIELDS, desc: "A model with several rounds of tool calls" },
     KindDef {
         key: "code",
         ty: Ty::Text,
         fields: &[f("fn", Ty::Text, "The exported function (default main)"), f("memory", Ty::Size, "Memory the module may use (default and most 256MB)"), f("fuel", Ty::Int, "Instructions it may run")],
         desc: "Your WebAssembly module",
-        runs: true,
     },
-    KindDef { key: "if", ty: Ty::Expr, fields: &[req("then", Ty::Steps, "Runs when true"), f("else", Ty::Steps, "Runs when false")], desc: "Runs then or else", runs: true },
+    KindDef { key: "if", ty: Ty::Expr, fields: &[req("then", Ty::Steps, "Runs when true"), f("else", Ty::Steps, "Runs when false")], desc: "Runs then or else" },
     KindDef {
         key: "switch",
         ty: Ty::List(&Ty::Object(SWITCH_CASE)),
         fields: &[f("default", Ty::Steps, "Runs when no case holds"), f("match", Ty::Any, "Short form: each case has `is` instead of `when`")],
         desc: "Runs the first case that holds",
-        runs: true,
     },
     KindDef {
         key: "each",
@@ -214,14 +210,12 @@ pub const KINDS: &[KindDef] = &[
             f("delay", Ty::Duration, "Wait between starting items"),
         ],
         desc: "Runs steps for every item of a list",
-        runs: true,
     },
     KindDef {
         key: "parallel",
         ty: Ty::Map(&Ty::Steps),
         fields: &[f("wait", Ty::Enum(&["all", "any"]), "all (default) or any"), f("stop_on_error", Ty::Bool, "A failed branch cancels the others (default true)")],
         desc: "Runs named branches at the same time",
-        runs: true,
     },
     KindDef {
         key: "repeat",
@@ -233,14 +227,12 @@ pub const KINDS: &[KindDef] = &[
             f("on_max", Ty::Enum(&["fail", "continue"]), "When max rounds ran: fail (default) or go on"),
         ],
         desc: "Runs steps again until a condition holds",
-        runs: true,
     },
     KindDef {
         key: "wait",
         ty: Ty::Object(WAIT_FORM),
         fields: &[f("on_timeout", Ty::Enum(&["fail", "continue"]), "fail (default) or continue")],
         desc: "Waits for a time, a duration, an event or a webhook",
-        runs: true,
     },
     KindDef {
         key: "approve",
@@ -251,24 +243,21 @@ pub const KINDS: &[KindDef] = &[
             f("notify", Ty::Text, "A tool called when the question is asked"),
         ],
         desc: "Asks a person yes or no",
-        runs: true,
     },
-    KindDef { key: "set", ty: Ty::Map(&Ty::Any), fields: &[], desc: "Keeps values in vars", runs: true },
+    KindDef { key: "set", ty: Ty::Map(&Ty::Any), fields: &[], desc: "Keeps values in vars" },
     KindDef {
         key: "run",
         ty: Ty::Text,
         fields: &[f("wait", Ty::Bool, "Wait for its outputs (default true)"), f("project", Ty::Text, "Registered destination project id; default current project")],
         desc: "Runs another automation",
-        runs: true,
     },
-    KindDef { key: "emit", ty: Ty::Text, fields: &[], desc: "Sends an event", runs: true },
-    KindDef { key: "return", ty: Ty::Any, fields: &[], desc: "Ends the run with these outputs", runs: true },
+    KindDef { key: "emit", ty: Ty::Text, fields: &[], desc: "Sends an event" },
+    KindDef { key: "return", ty: Ty::Any, fields: &[], desc: "Ends the run with these outputs" },
     KindDef {
         key: "fail",
         ty: Ty::Text,
         fields: &[f("kind", Ty::Text, "The error kind recorded (default failed)"), f("details", Ty::Any, "Kept in error.details")],
         desc: "Ends the run with an error",
-        runs: true,
     },
 ];
 

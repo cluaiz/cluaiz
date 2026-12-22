@@ -137,7 +137,8 @@ impl Runner {
             "run" => self.run_automation(st, map).await,
             "code" => self.code(st, map).await,
             "agent" => self.agent(st, map).await,
-            other => Err(Stop::Fail(AutomationError::not_built(&format!("the `{other}` step")))),
+            // Validation refuses a kind it does not know, so only an unchecked automation gets here
+            other => Err(fail(Kind::InvalidInput, format!("`{other}` is not a step kind"))),
         }
     }
 

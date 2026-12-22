@@ -26,7 +26,7 @@ const HOOKS_PER_MINUTE: u32 = 60;
 /// What a trigger is doing now, for `automations.get` and `automations.list`
 #[derive(Debug, Clone)]
 pub struct Live {
-    /// `active`, `disabled`, `waiting_for_permission`, `error`, `not_built`, `manual`
+    /// `active`, `disabled`, `waiting_for_permission`, `error`, `manual`
     pub status: &'static str,
     pub next_at: Option<String>,
     pub message: Option<String>,
@@ -114,7 +114,7 @@ impl Triggers {
         Ok(trigger::specs(automation)
             .iter()
             .map(|spec| {
-                let now = live.get(&spec.id).cloned().unwrap_or_else(|| Live::new(if !spec.built() { "not_built" } else if spec.kind == "manual" { "manual" } else if enabled { "error" } else { "disabled" }));
+                let now = live.get(&spec.id).cloned().unwrap_or_else(|| Live::new(if spec.kind == "manual" { "manual" } else if enabled { "error" } else { "disabled" }));
                 let kept = kept.get(&spec.id);
                 let mut out = json!({ "id": spec.id, "kind": spec.kind, "status": now.status });
                 if let Some(next) = now.next_at {
@@ -231,7 +231,7 @@ pub async fn sync(service: &Arc<Service>, project: &str, name: &str, startup: bo
     let set_all = |status: Live| {
         let mut map = live.lock().unwrap_or_else(|e| e.into_inner());
         for spec in &specs {
-            let now = if !spec.built() { Live::new("not_built") } else if spec.kind == "manual" { Live::new("manual") } else { status.clone() };
+            let now = if spec.kind == "manual" { Live::new("manual") } else { status.clone() };
             map.insert(spec.id.clone(), now);
         }
     };
@@ -247,10 +247,6 @@ pub async fn sync(service: &Arc<Service>, project: &str, name: &str, startup: bo
         let permissions = settings["permissions"].clone();
         for spec in specs.iter() {
             let id = spec.id.clone();
-            if !spec.built() {
-                set_live(&live, &id, |l| *l = Live::new("not_built"));
-                continue;
-            }
             if !spec.enabled() || switched_off.contains(&id.as_str()) {
                 set_live(&live, &id, |l| *l = Live::new("disabled"));
                 continue;

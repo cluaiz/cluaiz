@@ -116,11 +116,6 @@ impl AutomationError {
         self.kind == kind.as_str()
     }
 
-    /// A part of the format this release reads and checks, but does not run yet
-    pub fn not_built(what: &str) -> Self {
-        Self::new(Kind::Unavailable, format!("{what} is not built yet in this release of Automation"))
-    }
-
     pub fn to_value(&self) -> Value {
         serde_json::to_value(self).unwrap_or(Value::Null)
     }
