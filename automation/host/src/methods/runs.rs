@@ -110,6 +110,9 @@ pub struct RunsParams {
     pub name: Option<String>,
     /// Only runs of this project, by its id from `projects.list` (default every project)
     pub project: Option<String>,
+    /// Only runs of the personal automations: those in the current folder, which `automations.list`
+    /// gives without `project` (default false: every project); not with `project`
+    pub personal: Option<bool>,
     /// Only these statuses
     pub status: Option<Vec<String>>,
     /// Only runs created at or after this time
@@ -122,9 +125,23 @@ pub struct RunsParams {
 
 pub async fn runs(ctx: CallCtx, _call: Call, params: RunsParams) -> Result<Value, CepError> {
     let service = service::get(&ctx.state);
+    let list = select_runs(&service, &params).await?;
+    let limit = params.limit.unwrap_or(20).clamp(1, 200) as usize;
+    let mut list = list;
+    let next = (list.len() > limit).then(|| list[limit - 1].run_id.clone());
+    list.truncate(limit);
+    Ok(json!({ "runs": list, "next": next }))
+}
+
+/// The runs `params` asks for, newest first, from the `after` cursor on (not yet cut to `limit`)
+pub(crate) async fn select_runs(service: &service::Service, params: &RunsParams) -> Result<Vec<RunRecord>, CepError> {
+    let personal = params.personal.unwrap_or(false);
+    if personal && params.project.is_some() {
+        return Err(CepError::invalid_params("send `personal` or `project`, not both", vec![json!({ "path": "personal", "message": "not with project" })], None));
+    }
     let store = match (&params.name, &params.project) {
-        (None, None) => None,
-        _ => Some(common::store(&service, params.project.as_deref()).await?),
+        (None, None) if !personal => None,
+        _ => Some(common::store(service, params.project.as_deref()).await?),
     };
     if let (Some(name), Some(store)) = (&params.name, &store) {
         if store.find(name).map_err(|error| common::io("cannot read automations", error))?.is_none() && journal::list_runs(&service.paths, Some(name)).map_err(|error| crate::methods::common::io("cannot read automation runs", error))?.is_empty() {
@@ -134,7 +151,7 @@ pub async fn runs(ctx: CallCtx, _call: Call, params: RunsParams) -> Result<Value
     let since = params.since.as_deref().and_then(cluaiz_automation::expr::values::parse_time);
     let mut list: Vec<RunRecord> = journal::list_runs(&service.paths, params.name.as_deref()).map_err(|error| crate::methods::common::io("cannot read automation runs", error))?
         .into_iter()
-        .filter(|r| params.project.is_none() || store.as_ref().is_some_and(|store| cluaiz_automation::journal::project_key(&r.project) == cluaiz_automation::journal::project_key(&store.project_text())))
+        .filter(|r| (params.project.is_none() && !personal) || store.as_ref().is_some_and(|store| cluaiz_automation::journal::project_key(&r.project) == cluaiz_automation::journal::project_key(&store.project_text())))
         .filter(|r| params.status.as_ref().is_none_or(|wanted| wanted.iter().any(|w| serde_json::to_value(r.status).ok() == Some(json!(w)))))
         .filter(|r| since.is_none_or(|s| cluaiz_automation::expr::values::parse_time(&r.created_at).is_some_and(|c| c >= s)))
         .collect();
@@ -143,10 +160,7 @@ pub async fn runs(ctx: CallCtx, _call: Call, params: RunsParams) -> Result<Value
             list.drain(..=at);
         }
     }
-    let limit = params.limit.unwrap_or(20).clamp(1, 200) as usize;
-    let next = (list.len() > limit).then(|| list[limit - 1].run_id.clone());
-    list.truncate(limit);
-    Ok(json!({ "runs": list, "next": next }))
+    Ok(list)
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
@@ -277,3 +291,7 @@ pub async fn rerun_from(ctx: CallCtx, call: Call, params: RerunParams) -> Result
     let task = service.start(runner, created, &call.principal.id, &mode)?;
     Ok(json!({ "task": task, "run_id": run_id, "rerun_of": earlier.run_id, "from": params.from }))
 }
+
+#[cfg(test)]
+#[path = "test_personal_runs.rs"]
+mod test_personal_runs;

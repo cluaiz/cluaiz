@@ -27,6 +27,11 @@ params:
     req: false
     desc: "One automation (default every automation)"
     example: "weekly-issues"
+  - name: "personal"
+    type: "boolean | null"
+    req: false
+    desc: "Only runs of the personal automations: those in the current folder, which `automations.list` gives without `project` (default false: every project); not with `project`"
+    example: true
   - name: "since"
     type: "string | null"
     req: false
@@ -137,6 +142,7 @@ flowchart TD
 | `limit` | integer \| null | No | Runs per page, 1–200 (default 20) |
 | `after` | string \| null | No | The `next` cursor of the previous page |
 | `project` | string \| null | No | Only runs of this project, by its id from `projects.list` (default every project); an unknown id is `project_not_found` |
+| `personal` | boolean \| null | No | Only runs of the personal automations: those in the current folder, which `automations.list` gives without `project` (default `false`: every project). Not together with `project` (`invalid_params`). The App's Personal list sends `{"personal": true}` |
 
 Unknown parameters are rejected (`-32602`). `params._meta` is protocol metadata (such as an approval id), not an option of this method.
 
@@ -244,7 +250,7 @@ An illustrative answer; ids, times and contents will differ:
 | Code / boundary | Meaning | Recovery |
 |---|---|---|
 | HTTP 401 | Missing or wrong token while authentication is on | Send the configured token |
-| `-32602` / `invalid_params` | Missing required fields, wrong types or unknown fields | Correct the request; do not retry it unchanged |
+| `-32602` / `invalid_params` | Missing required fields, wrong types or unknown fields; `personal` together with `project` | Correct the request; do not retry it unchanged |
 | `-32002` / `forbidden` | The caller lacks the scope, owner role or roots; `data.needs` says which | Use an authorized caller |
 | `-32004` / `automation_not_found` | No automation with this name in the current project | List automations with `automations.list`; check the current project (`workspace.get`) |
 

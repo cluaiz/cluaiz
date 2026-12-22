@@ -350,6 +350,16 @@ Run cargo test -p cluaiz-automation-host to check the replay positions in files 
 Then start a fresh two-step run, rename its project during the wait and rerun from s1.
 
 
+## Personal runs list
+
+`automations.runs` without `project` lists every project's runs. `personal: true` lists only the runs
+of the personal automations: those in the current folder, which `automations.list` gives without
+`project` (`methods/runs.rs`, `select_runs`). It is refused together with `project`. The filter
+compares the run's project folder with the current folder's, as the `project` filter does.
+Test: `cargo test -p cluaiz-automation-host --lib test_personal_runs` (a run in the current folder and
+one in a created project, under an isolated `CLUAIZ_HOME`); before the parameter existed the request
+was refused (`unknown field personal`).
+
 ## Cross-project nested runs
 
 A run step can name a registered `project` id. Source `permissions.projects`

@@ -3354,6 +3354,17 @@
           }
         },
         {
+          "name": "personal",
+          "required": false,
+          "schema": {
+            "description": "Only runs of the personal automations: those in the current folder, which `automations.list`\ngives without `project` (default false: every project); not with `project`",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          }
+        },
+        {
           "name": "project",
           "required": false,
           "schema": {
