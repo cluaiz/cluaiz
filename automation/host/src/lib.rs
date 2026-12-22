@@ -2,7 +2,9 @@
 //! `cluaiz` program installs it before the server starts ([`install`]), and from then on it
 //! serves the `automations.*` methods and reaches the Engine only through its public doors.
 
+mod attachments;
 mod catalog;
+mod chats;
 mod engine;
 mod ingest;
 mod methods;

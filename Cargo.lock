@@ -1050,6 +1050,7 @@ dependencies = [
  "cluaiz-core",
  "cluaiz-security",
  "dirs 5.0.1",
+ "mime_guess",
  "notify",
  "reqwest 0.12.28",
  "schemars",

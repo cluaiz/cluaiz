@@ -8,7 +8,7 @@ use axum::extract::State;
 use axum::Json;
 use cluaiz_api::cep::CallCtx;
 use cluaiz_api::AppState;
-use cluaiz_automation::host::{AskAnswer, AskRequest, Catalog, CodeCall, AutomationCall, HostEvent, OwnerAnswer, OwnerQuestion, RunInfo, StepHost};
+use cluaiz_automation::host::{AskAnswer, AskRequest, Catalog, ChatEnd, ChatSession, CodeCall, AutomationCall, HostEvent, OwnerAnswer, OwnerQuestion, RunInfo, StepHost};
 use cluaiz_automation::permissions::{self, SCOPE_ORDER};
 use cluaiz_automation::validate::uses::parse_tool;
 use cluaiz_automation::{AutomationError, Kind};
@@ -185,17 +185,38 @@ impl StepHost for EngineDoor {
         Ok(result)
     }
 
-    async fn ask(&self, _run: &RunInfo, request: AskRequest) -> Result<AskAnswer, AutomationError> {
-        let messages = if request.messages.is_empty() { json!([{ "role": "system", "content": request.system }, { "role": "user", "content": request.user }]) } else { json!(request.messages) };
+    async fn ask(&self, run: &RunInfo, request: AskRequest) -> Result<AskAnswer, AutomationError> {
+        let mut messages = if request.messages.is_empty() {
+            let user = match request.attachments.is_empty() {
+                true => Value::String(request.user.clone()),
+                false => crate::attachments::content(run, &request.attachments, &request.user).await?,
+            };
+            vec![json!({ "role": "system", "content": request.system }), json!({ "role": "user", "content": user })]
+        } else {
+            request.messages.clone()
+        };
+        crate::attachments::into_parts(run, &mut messages).await?;
+        // Only the step's first request goes through its chat, which logs the step's message and
+        // the answer; the requests after it (tool rounds, retries) are not chat messages, and
+        // `end_chat` logs how the step ended
+        let chat = request.session.clone().filter(|_| messages.len() == request.turn_start);
         let mut body = json!({
             "messages": messages,
             "stream": false,
-            // A step keeps nothing in chat memory, and gets only the tools it names (an agent's,
-            // which Automation runs itself: they come back as tool_calls)
-            "temporary_chat": "lite",
+            // A step gets only the tools it names (those Automation runs itself: they come back as
+            // tool_calls), never the chat's own suggestions of installed tools
             "tool_search": false,
             "tool_choice": if request.tools.is_empty() { "none" } else { "auto" },
         });
+        match &chat {
+            // The step's chat keeps the exchange, as the App's chat does; it works in its own project
+            Some(session) => body["session_id"] = json!(session),
+            // A step without a chat keeps nothing in chat memory
+            None => {
+                body["temporary_chat"] = json!("lite");
+                if let Some(project) = &run.project_id { body["project_id"] = json!(project); }
+            }
+        }
         if !request.tools.is_empty() {
             body["tools"] = json!(request.tools);
         }
@@ -214,7 +235,11 @@ impl StepHost for EngineDoor {
                 body[name] = value;
             }
         }
-        let chat_request = serde_json::from_value(body).map_err(|e| AutomationError::new(Kind::InvalidInput, format!("the ask request is not valid: {e}")))?;
+        let mut chat_request: cluaiz_api::handlers::chat::ExternalChatRequest = serde_json::from_value(body).map_err(|e| AutomationError::new(Kind::InvalidInput, format!("the ask request is not valid: {e}")))?;
+        // The chat checks that this user may write to the session, as for any caller
+        if chat.is_some() {
+            chat_request.caller_user = Some(crate::chats::run_user(run));
+        }
         let response = cluaiz_api::handlers::chat::chat_completions(State(self.state.clone()), Json(chat_request)).await;
         let status = response.status();
         let bytes = axum::body::to_bytes(response.into_body(), MAX_ANSWER_BYTES).await.map_err(|e| AutomationError::new(Kind::Model, format!("the answer could not be read: {e}")))?;
@@ -240,6 +265,19 @@ impl StepHost for EngineDoor {
             prompt_tokens: answer["usage"]["prompt_tokens"].as_u64().unwrap_or(0),
             completion_tokens: answer["usage"]["completion_tokens"].as_u64().unwrap_or(0),
         })
+    }
+
+    async fn open_chat(&self, run: &RunInfo, name: &str) -> Result<ChatSession, AutomationError> {
+        let (run, name) = (run.clone(), name.to_string());
+        tokio::task::spawn_blocking(move || crate::chats::open(&run, &name)).await.map_err(|e| AutomationError::new(Kind::Unavailable, format!("the chat could not be opened: {e}")))?
+    }
+
+    async fn end_chat(&self, _run: &RunInfo, end: ChatEnd) -> Result<(), AutomationError> {
+        tokio::task::spawn_blocking(move || crate::chats::end(end)).await.map_err(|e| AutomationError::new(Kind::Unavailable, format!("the chat could not be written: {e}")))?
+    }
+
+    async fn attachment_parts(&self, run: &RunInfo, sources: &[String], text: &str) -> Result<Option<Value>, AutomationError> {
+        crate::attachments::content(run, sources, text).await.map(Some)
     }
 
     async fn approval(&self, run: &RunInfo, question: OwnerQuestion) -> Result<OwnerAnswer, AutomationError> {

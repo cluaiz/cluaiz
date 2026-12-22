@@ -56,7 +56,7 @@ async fn addresses(run: &RunInfo, url: &Url) -> Result<Vec<SocketAddr>, Automati
 
 /// The document at a URL as a data URI. The ingest route would follow a redirect to any host; here every hop is
 /// checked as the first one is. `read` counts the bytes of all of the step's documents.
-async fn fetched(run: &RunInfo, source: &str, limits: &MediaLimits, timeout: Duration, read: &mut u64) -> Result<String, AutomationError> {
+pub(crate) async fn fetched(run: &RunInfo, source: &str, limits: &MediaLimits, timeout: Duration, read: &mut u64) -> Result<String, AutomationError> {
     let mut url = Url::parse(source).map_err(|error| invalid(format!("`{source}` is not a URL ingest can read: {error}")))?;
     let failed = |error: reqwest::Error| network(error.without_url().to_string());
     for _ in 0..=MAX_REDIRECTS {
@@ -87,13 +87,13 @@ async fn fetched(run: &RunInfo, source: &str, limits: &MediaLimits, timeout: Dur
 }
 
 /// Adds to the bytes read so far; all of a step's documents together stay under the route's input limit
-fn count(limits: &MediaLimits, read: &mut u64, more: u64) -> Result<(), AutomationError> {
+pub(crate) fn count(limits: &MediaLimits, read: &mut u64, more: u64) -> Result<(), AutomationError> {
     *read = read.saturating_add(more);
     limits.check_input_bytes(*read).map_err(|error| AutomationError::new(Kind::Limit, error.to_string()))
 }
 
 /// The full path of a local document, when the automation may read it
-fn local(run: &RunInfo, roots: &[PathBuf], workspace: &Path, source: &str) -> Result<String, AutomationError> {
+pub(crate) fn local(run: &RunInfo, roots: &[PathBuf], workspace: &Path, source: &str) -> Result<String, AutomationError> {
     if source.contains("://") || source.starts_with("file:") {
         return Err(invalid("a document source is a path, an http(s) URL or a data URI".into()));
     }
@@ -112,7 +112,7 @@ fn local(run: &RunInfo, roots: &[PathBuf], workspace: &Path, source: &str) -> Re
 /// Runs the ingest route for a step and gives its answer: `{ status, total_sources, processed_sources }`, each
 /// source with its `parts` (each page's `text`) and `chunks`. Every source failing is the step's error; some failing is `partial`.
 pub async fn run(state: &Arc<AppState>, run: &RunInfo, mut params: Map<String, Value>) -> Result<Value, AutomationError> {
-    let workspace = state.current_workspace_dir.read().await.clone();
+    let workspace = crate::attachments::project_root(run)?;
     if !permissions::allows_scope(&run.permissions, "read") {
         return Err(denied("`ingest` needs the scope `read` in the automation's permissions.scopes".into()));
     }
