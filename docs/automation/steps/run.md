@@ -14,7 +14,7 @@ description: The run step: starts another saved automation with inputs and keeps
 | Field | Type | Default | Meaning |
 | --- | --- | --- | --- |
 | `run` | string |, (required) | The other automation's name |
-| `scope` | `project`, `user` | The project's, then the user's | Which automation of that name |
+| `project` | string | Current project | Registered destination project id |
 | `with` | object | `{}` | Its inputs, checked against its `inputs` |
 | `wait` | boolean | `true` | `true`: wait for it and use its outputs. `false`: start it and go on; the output is `{ run_id }` |
 | Common fields | | | |
@@ -41,4 +41,12 @@ sequenceDiagram
 - A failed sub-run fails this step with the sub-run's error kind; `error.details.run_id` points to it.
 - Cancelling this run cancels a sub-run it waits for.
 - An automation cannot run itself, directly or through others (`cycle`, checked at validation and when it
-  runs). Nesting is limited to 10 levels.
+  runs). Nesting is limited to 8 levels.
+
+For a different project, the source needs the exact destination id in
+`permissions.projects`. The destination needs the source id in
+`permissions.run_from`. Both grants must be confirmed. Grants and project
+access are checked again before child steps, including after a wait or restart.
+The child uses its own credentials and permissions. Cross-organisation calls
+are denied. Parent history includes project, automation and run id; cycle
+checks use both project and automation name.

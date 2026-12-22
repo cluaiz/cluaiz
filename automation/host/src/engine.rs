@@ -90,10 +90,6 @@ pub fn step_error(error: CepError) -> AutomationError {
 }
 
 impl EngineDoor {
-    async fn workspace(&self) -> PathBuf {
-        self.state.current_workspace_dir.read().await.clone()
-    }
-
     async fn invoke(&self, principal: &Arc<Principal>, method: &str, params: Map<String, Value>, approval: Option<String>) -> Result<Value, CepError> {
         let ctx = CallCtx { state: self.state.clone() };
         // A step's timeout or cancel ends the method too (a one-off tool server stops with it)
@@ -140,8 +136,14 @@ fn chrono_left_ms(expires_at: &str) -> Option<u64> {
 
 #[async_trait]
 impl StepHost for EngineDoor {
+    async fn check_run(&self, run: &RunInfo, parent: &Value) -> Result<(), AutomationError> {
+        crate::cross_project::check_run(&crate::service::get(&self.state), run, parent)
+    }
+
     async fn call(&self, run: &RunInfo, method: &str, params: Value) -> Result<Value, AutomationError> {
-        let principal = Arc::new(principal(run, &self.workspace().await));
+        let workspace = cluaiz_agents::workspace::project_operation(run.project_id.as_deref().unwrap_or(&run.project))
+            .map_err(|error| AutomationError::new(Kind::Unavailable, error))?.root.clone();
+        let principal = Arc::new(principal(run, &workspace));
         let mut params = match params {
             Value::Object(map) => map,
             Value::Null => Map::new(),
@@ -157,7 +159,10 @@ impl StepHost for EngineDoor {
         // CEP reads a relative path from the workspace, so `~/Notes` would become a folder named `~` there
         if method.starts_with("fs.") {
             for field in HOME_PATHS {
-                if let Some(full) = params.get(field).and_then(Value::as_str).filter(|p| p.starts_with('~')).map(expand_home) {
+                if let Some(full) = params.get(field).and_then(Value::as_str).map(|text| {
+                    let path = expand_home(text);
+                    if path.is_absolute() { path } else { workspace.join(path) }
+                }) {
                     params.insert(field.into(), Value::from(full.to_string_lossy()));
                 }
             }

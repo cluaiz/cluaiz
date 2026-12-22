@@ -233,6 +233,7 @@ impl Runner {
         if st.cancelled() {
             return Err(Stop::Cancelled);
         }
+        self.host.check_run(&st.info, &st.ctx.trigger["parent"]).await.map_err(Stop::Fail)?;
         let steps_run = st.run.steps_run.fetch_add(1, std::sync::atomic::Ordering::Relaxed) + 1;
         if steps_run > st.run.limits.max_steps {
             return Err(Stop::Fail(AutomationError::new(Kind::Limit, format!("more than limits.max_steps ({}) steps ran", st.run.limits.max_steps)).at_step(at.id)));
@@ -377,6 +378,7 @@ impl Runner {
             let attempt_at = journal::now_text();
             let shared = st.run.clone();
             let _slot = if WORKING_KINDS.contains(&kind.key) { shared.slots.acquire().await.ok() } else { None };
+            self.host.check_run(&st.info, &st.ctx.trigger["parent"]).await.map_err(Stop::Fail)?;
             let work = self.exec_kind(st, map, kind, at);
             let result = match timeout {
                 Some(ms) => match tokio::time::timeout(Duration::from_millis(ms.max(0) as u64), work).await {

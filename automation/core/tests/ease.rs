@@ -99,3 +99,16 @@ fn confirm_takes_a_mode() {
     }
     assert!(!validate(&with(json!("sometimes")), None, &TestCatalog).valid);
 }
+
+#[test]
+fn nested_project_is_visible_in_palette_explanation_and_touches() {
+    let flow=json!({"automation":"cluaiz.automation/1","name":"source",
+        "permissions":{"projects":["destination"]},"steps":[{"run":"child","project":"destination"}]});
+    let out=explained(flow);
+    let text=out["steps"][0]["text"].as_str().unwrap();
+    assert!(text.contains("in project") && text.contains("destination"));
+    assert!(out["touches"].as_array().unwrap().iter().any(|value|value.as_str().is_some_and(|text|text.contains("destination"))));
+    let kinds=ease::step_kinds();
+    let run=kinds.iter().find(|kind|kind["kind"]=="run").unwrap();
+    assert!(run["fields"].as_array().unwrap().contains(&json!("project")));
+}

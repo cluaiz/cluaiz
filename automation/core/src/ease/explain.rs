@@ -290,6 +290,9 @@ fn step_words(step: &StepRef, catalog: &dyn Catalog) -> String {
         "set" => format!("Keep {}", names(&value.as_object().map(|m| m.keys().cloned().collect::<Vec<_>>()).unwrap_or_default())),
         "run" => {
             let mut out = format!("Run the automation {}", text(Some(value)));
+            if let Some(project) = field("project") {
+                out.push_str(&format!(" in project {}", text(Some(project))));
+            }
             if field("wait") == Some(&Value::Bool(false)) {
                 out.push_str(" without waiting for it");
             }
@@ -355,6 +358,9 @@ fn touches(automation: &Value, report: &Report, catalog: &dyn Catalog) -> Vec<St
     let sends: Vec<String> = needed.tools.iter().filter(|t| catalog.tool(t).is_some_and(|i| i.sends || i.network)).cloned().collect();
     if !sends.is_empty() {
         out.push(format!("Sends data out with: {}", names(&sends)));
+    }
+    if !needed.projects.is_empty() {
+        out.push(format!("Starts workflows in projects: {}", names(&needed.projects)));
     }
     if !needed.folders.is_empty() {
         out.push(format!("Folders: {}", names(&needed.folders)));

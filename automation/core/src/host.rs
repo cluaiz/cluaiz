@@ -168,7 +168,8 @@ pub struct HostEvent {
 /// A `run` step: another automation
 #[derive(Debug, Clone)]
 pub struct AutomationCall {
-    /// An automation of the same project
+    /// Explicit registered destination; None keeps the current project
+    pub project: Option<String>,
     pub name: String,
     pub inputs: Value,
     /// Wait for its outputs, or only start it
@@ -194,6 +195,9 @@ pub struct CodeCall {
 
 #[async_trait]
 pub trait StepHost: Send + Sync {
+    /// Recheck a nested run before each step, including after resume.
+    async fn check_run(&self, _run: &RunInfo, _parent: &Value) -> Result<(), AutomationError> { Ok(()) }
+
     /// Runs a CEP method as the run's principal. A method that runs as a task is waited for and
     /// its result returned.
     async fn call(&self, run: &RunInfo, method: &str, params: Value) -> Result<Value, AutomationError>;

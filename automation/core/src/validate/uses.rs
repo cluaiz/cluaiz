@@ -175,6 +175,10 @@ fn step_node(step: &StepRef, catalog: &dyn Catalog, needed: &mut Needed, out: &m
             }
             None
         }
+        "run" => {
+            if let Some(project) = literal(step.map.get("project")) { needed.project(project); }
+            None
+        }
         "approve" => {
             if let Some(tool) = literal(step.map.get("notify")) {
                 tool_node(tool, &key("notify"), catalog, needed, out);

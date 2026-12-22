@@ -60,6 +60,8 @@ pub const RETRY: &[Field] = &[
 ];
 
 pub const PERMISSIONS: &[Field] = &[
+    f("projects", Ty::List(&Ty::Text), "Exact project ids this automation may launch a child in"),
+    f("run_from", Ty::List(&Ty::Text), "Exact source project ids allowed to launch this automation"),
     f("tools", Ty::List(&Ty::Text), "Tools for tool steps, ask and agent tools, poll triggers, approve notify (`mcp:github/*`, `*`)"),
     f("methods", Ty::List(&Ty::Text), "CEP methods and Engine routes for call steps and poll triggers (`fs.*`)"),
     f("folders", Ty::List(&Ty::Text), "Folders that steps and file triggers may use"),
@@ -255,7 +257,7 @@ pub const KINDS: &[KindDef] = &[
     KindDef {
         key: "run",
         ty: Ty::Text,
-        fields: &[f("wait", Ty::Bool, "Wait for its outputs (default true)")],
+        fields: &[f("wait", Ty::Bool, "Wait for its outputs (default true)"), f("project", Ty::Text, "Registered destination project id; default current project")],
         desc: "Runs another automation",
         runs: true,
     },

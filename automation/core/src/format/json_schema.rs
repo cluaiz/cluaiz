@@ -115,4 +115,19 @@ mod tests {
         assert_eq!(ask["title"], "ask");
         assert!(ask["properties"]["output_schema"].is_object() && ask["properties"]["when"].is_object());
     }
+
+    #[test]
+    fn nested_project_and_bilateral_grants_share_the_format_contract() {
+        let schema=automation_schema();
+        let run=schema["$defs"]["step"]["oneOf"].as_array().unwrap().iter()
+            .find(|step|step["title"]=="run").unwrap();
+        assert_eq!(run["properties"]["project"]["type"],"string");
+        assert_eq!(run["properties"]["wait"]["type"],"boolean");
+        for field in ["projects","run_from"] {
+            assert_eq!(schema["properties"]["permissions"]["properties"][field]["type"],"array");
+            assert_eq!(schema["properties"]["permissions"]["properties"][field]["items"]["type"],"string");
+        }
+        let kind=tables::KINDS.iter().find(|kind|kind.key=="run").unwrap();
+        assert!(kind.fields.iter().any(|field|field.name=="project"));
+    }
 }

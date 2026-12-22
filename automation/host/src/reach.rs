@@ -133,7 +133,10 @@ pub async fn hook_route(Path((run_id, token)): Path<(String, String)>, request: 
 /// A `run` step: the other automation runs with its own permissions and record; its parent points back
 pub async fn run_automation(state: &Arc<AppState>, run: &RunInfo, call: AutomationCall) -> Result<Value, AutomationError> {
     let service = service::get(state);
-    let store = service.store_at(run.project_id.as_deref().unwrap_or(&run.project)).map_err(|error| AutomationError::new(Kind::Unavailable, error.to_string()))?;
+    let source = run.project_id.as_deref().unwrap_or(&run.project);
+    let target = call.project.as_deref().unwrap_or(source);
+    crate::cross_project::authorize(&service, source, &run.automation, target, &call.name, &run.permissions, &call.parent)?;
+    let store = service.store_at(target).map_err(|error| AutomationError::new(Kind::Unavailable, error.to_string()))?;
     let file = store.find(&call.name).map_err(|error| AutomationError::new(Kind::Unavailable, error.to_string()))?.ok_or_else(|| AutomationError::new(Kind::NotFound, format!("there is no saved automation named {}", call.name)))?;
     let automation = file.automation.clone().map_err(|problem| AutomationError::new(Kind::InvalidInput, format!("the automation {} does not read: {}", call.name, problem.message)))?;
     let catalog = service.snapshot().await;
@@ -148,7 +151,7 @@ pub async fn run_automation(state: &Arc<AppState>, run: &RunInfo, call: Automati
     prepare_inputs(&automation, &call.inputs)?;
     let launch = Launch {
         automation,
-        project: store.project_text(),
+        project: if source != target { target.to_owned() } else { store.project_text() },
         permissions: settings["permissions"].clone(),
         inputs: call.inputs.clone(),
         trigger: json!({ "kind": "run", "by": "run", "parent": call.parent }),

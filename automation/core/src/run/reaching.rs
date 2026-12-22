@@ -74,18 +74,24 @@ impl Runner {
         if depth > MAX_DEPTH {
             return Err(fail(Kind::Limit, format!("automations started by run steps go {MAX_DEPTH} deep at most")));
         }
+        let project = map.get("project").map(|p| st.ctx.resolve(p).map_err(Stop::Fail)).transpose()?
+            .map(|p| p.as_str().filter(|id| !id.is_empty()).map(String::from).ok_or_else(|| fail(Kind::InvalidInput, "project must be a registered project id"))).transpose()?;
+        let mut ancestors = st.ctx.trigger["parent"]["ancestors"].as_array().cloned().unwrap_or_default();
+        if ancestors.len() >= MAX_DEPTH as usize { return Err(fail(Kind::Limit, "Nested automation ancestry limit")); }
+        ancestors.push(json!({"project":st.info.project_id.as_deref().unwrap_or(&st.info.project),"automation":st.info.automation}));
         let call = AutomationCall {
+            project: project.clone(),
             name: name.clone(),
             inputs: inputs.clone(),
             wait: map.get("wait").and_then(Value::as_bool).unwrap_or(true),
-            parent: json!({ "automation": st.info.automation, "project": st.info.project, "run_id": st.info.run_id, "depth": depth }),
+            parent: json!({ "automation": st.info.automation, "project": st.info.project_id.as_deref().unwrap_or(&st.info.project), "run_id": st.info.run_id, "depth": depth, "ancestors": ancestors }),
             dry_run: st.run.dry_run,
         };
         let info = st.info.clone();
         // The child has its own journal. A failed wait cannot prove that it did not send a write.
         if !call.dry_run { st.mark_external_effect(); }
         let output = cancellable(st, self.host.run_automation(&info, call)).await.ok_or(Stop::Cancelled)?.map_err(Stop::Fail)?;
-        Ok(KindOut::new(output, json!({ "run": name, "with": inputs })))
+        Ok(KindOut::new(output, json!({ "run": name, "project":project, "with": inputs })))
     }
 
     pub(super) async fn code(&self, st: &mut RunState, map: &Map<String, Value>) -> Result<KindOut, Stop> {
