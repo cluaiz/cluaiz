@@ -189,6 +189,11 @@ impl TaskStore {
         self.tasks().values().filter(live).filter(|t| t.method == method && !t.worker_returned).count()
     }
 
+    /// Whether the worker of this task has not returned yet
+    pub fn is_running(&self, id: &str) -> bool {
+        self.tasks().get(id).is_some_and(|t| !t.worker_returned)
+    }
+
     /// Starts `work` in the background and returns the task's view. `work` gets a handle for
     /// progress, events and cancel; its result becomes what `tasks.result` returns.
     pub fn start<F, Fut>(self: &Arc<Self>, principal: &str, method: &str, ttl_ms: Option<u64>, work: F) -> Result<Value, CepError>

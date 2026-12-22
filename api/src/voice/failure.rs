@@ -48,3 +48,21 @@ pub fn from_chat(status: u16, body: &Value) -> CepError {
         _ => CepError::conflict(kind, "The chat was refused"),
     }
 }
+/// Reasons a background job may show: constants, so no path or model text can pass
+const REASONS: [&str; 11] = [
+    "agent_failed",
+    "agent_not_found",
+    "busy",
+    "engine_error",
+    "exceed_context_size_error",
+    "forbidden",
+    "model_not_found",
+    "model_required",
+    "provider_model",
+    "read_only",
+    "session_not_found",
+];
+pub fn constant(failed: &CepError) -> &'static str {
+    let kind = failed.kind().unwrap_or_default();
+    REASONS.into_iter().find(|r| *r == kind).unwrap_or("worker_failed")
+}
