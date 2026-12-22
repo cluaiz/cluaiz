@@ -13667,7 +13667,7 @@
           "data": {
             "type": "invalid_params"
           },
-          "message": "A bad `name`, or `fn` looks like a path"
+          "message": "A bad `name`, `fn` looks like a path, or a `settings` name the tool does not ask for"
         },
         {
           "code": -32002,
@@ -13755,6 +13755,20 @@
           "schema": {
             "description": "The tool's folder name: 1–64 lowercase letters, digits, dots, underscores or hyphens",
             "type": "string"
+          }
+        },
+        {
+          "name": "settings",
+          "required": false,
+          "schema": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Values for settings the tool names in its `env` (see `tools.get_settings`), for this call\nonly; they come before the system environment and the saved values",
+            "type": [
+              "object",
+              "null"
+            ]
           }
         }
       ],

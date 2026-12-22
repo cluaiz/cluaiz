@@ -30,6 +30,9 @@ pub struct Execute {
     pub function: Option<String>,
     /// The function's arguments, as JSON
     pub input: Value,
+    /// Values for settings the tool names in its `env` (see `tools.get_settings`), for this call
+    /// only; they come before the system environment and the saved values
+    pub settings: Option<std::collections::BTreeMap<String, String>>,
 }
 
 /// How long an install waits for the user to answer its questions; then they count as no
@@ -180,8 +183,31 @@ pub async fn clear_cache(ctx: CallCtx, call: Call, params: Cache) -> Result<Valu
     .await
 }
 
-pub async fn execute(ctx: CallCtx, call: Call, params: Execute) -> Result<Value, CepError> {
+pub async fn execute(ctx: CallCtx, call: Call, mut params: Execute) -> Result<Value, CepError> {
     common::validate_name(&params.name)?;
+    let given = call_settings(&Target { kind: params.kind, name: params.name.clone() }, params.settings.take().unwrap_or_default())?;
+    cluaiz_agents::tool_env::for_call(given, execute_now(ctx, call, params)).await
+}
+
+/// `settings` of a call: only names the tool's manifest lists in `env`
+fn call_settings(target: &Target, settings: std::collections::BTreeMap<String, String>) -> Result<std::collections::HashMap<String, String>, CepError> {
+    if settings.is_empty() {
+        return Ok(Default::default());
+    }
+    let dir = ToolsEngine::resolve_component_dir(target.kind.as_str(), &target.name).ok_or_else(|| common::missing(target))?;
+    let declared: Vec<String> = cluaiz_agents::tool_env::declared(&cluaiz_agents::tool_env::manifest_in(&dir)).into_iter().map(|setting| setting.name).collect();
+    if let Some(name) = settings.keys().find(|name| !declared.contains(name)) {
+        let message = if declared.is_empty() {
+            format!("`{name}`: this tool asks for no settings")
+        } else {
+            format!("`{name}` is not one of this tool's settings: {}", declared.join(", "))
+        };
+        return Err(roots::invalid("settings", &message));
+    }
+    Ok(settings.into_iter().collect())
+}
+
+async fn execute_now(ctx: CallCtx, call: Call, params: Execute) -> Result<Value, CepError> {
     if params.function.as_ref().is_some_and(|name| {
         name.is_empty() || name.contains("..") || name.contains(['/', '\\', '\0'])
     }) {

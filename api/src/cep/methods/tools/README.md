@@ -32,7 +32,7 @@ flowchart LR
 - **`common.rs`:** allowed kinds and the protocol's lowercase 1–64-byte ID rule; existing component resolution; one roots decision per authorized package; relative assets stay in that package, including through symlinks. Blocking registry/file work leaves the async executor thread.
 - **`catalog.rs`:** existing registry/matcher output and known function schemas, with no server startup during listing. Validate a settings patch before modifying one registry snapshot and saving once. Disabling MCP also stops its retained server.
 - **`files.rs`:** package-specific flat tree, UTF-8 reads, fixed main-file writes and OS editor requests. Iteration avoids recursive stack growth, skips symlinks, reports partial results, and caps returned entries. Cache counts use actual immediate `.cache` files.
-- **`lifecycle.rs`:** reuses installer/uninstaller/cache clearer/unified executor. A plain skill must have its actual instruction file, preventing the executor's old missing-skill fallback text from becoming a successful result here.
+- **`lifecycle.rs`:** reuses installer/uninstaller/cache clearer/unified executor. `tools.call` `settings` gives values for that call only; each name must be one the tool declares in its `env` (else `-32602`), and the call runs inside `tool_env::for_call`. A plain skill must have its actual instruction file, preventing the executor's old missing-skill fallback text from becoming a successful result here.
 - **`../tools.rs`:** names/scopes/examples and export policy. Settings and file-write methods are not MCP tools. Opening an editor is owner-only. Execution requires exec scope; installation, mutation, removal and cache cleanup require write scope.
 
 ## Lifetime and errors

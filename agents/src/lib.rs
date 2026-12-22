@@ -512,9 +512,10 @@ impl ToolsEngine {
                         anyhow::bail!("Plugin '{}' has no function '{}'. Its functions: {}", name, function, functions.join(", "));
                     }
                 }
-                // A plugin may wait on the network, and that must not hold up the async workers
-                let (plugin, input) = (name.to_owned(), payload.as_bytes().to_vec());
-                let bytes = tokio::task::spawn_blocking(move || Self::execute_plugin_by_name(&plugin, &input)).await??;
+                // A plugin may wait on the network, and that must not hold up the async workers.
+                // Values given for this call go with it to that thread
+                let (plugin, input, given) = (name.to_owned(), payload.as_bytes().to_vec(), crate::tool_env::call_values());
+                let bytes = tokio::task::spawn_blocking(move || crate::tool_env::for_call_sync(given, || Self::execute_plugin_by_name(&plugin, &input))).await??;
                 Ok(String::from_utf8_lossy(&bytes).to_string())
             }
         }
