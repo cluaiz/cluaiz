@@ -67,3 +67,25 @@ fn expiry_cancels_the_call_and_releases_capacity() {
     assert!(c.access(&owner, &lease).is_err());
     assert!(c.start(owner, "two", [1; 32]).is_ok());
 }
+#[test]
+fn end_releases_only_slot_and_bounds_replay_history() {
+    let mut c = Calls::new(
+        Arc::new(TaskStore::new(1, 60000, 60000)),
+        1,
+        Duration::from_secs(45),
+    )
+    .unwrap();
+    let o = call().owner().clone();
+    let a = c.start(o.clone(), "a", [1; 32]).unwrap();
+    c.end(&o, &a).unwrap();
+    assert!(matches!(
+        c.start(o.clone(), "a", [1; 32]),
+        Err(Error::Conflict)
+    ));
+    let b = c.start(o.clone(), "b", [1; 32]).unwrap();
+    c.end(&o, &a).unwrap();
+    assert!(c.access(&o, &b).is_ok());
+    c.end(&o, &b).unwrap();
+    assert_eq!(c.end(&o, &a), Err(Error::NotFound));
+    assert!(c.end(&o, &b).is_ok());
+}

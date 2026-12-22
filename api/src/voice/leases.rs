@@ -5,7 +5,7 @@ use super::{
 };
 use cluaiz_cep::TaskStore;
 use std::{
-    collections::HashMap,
+    collections::{HashMap, VecDeque},
     sync::Arc,
     time::{Duration, Instant},
 };
@@ -29,7 +29,14 @@ struct Entry {
     digest: [u8; 32],
     seen: Instant,
 }
+struct Closed {
+    owner: Owner,
+    key: String,
+    lease: Lease,
+    at: Instant,
+}
 pub struct Calls {
+    closed: VecDeque<Closed>,
     tasks: Arc<TaskStore>,
     calls: HashMap<Uuid, Entry>,
     capacity: usize,
@@ -43,19 +50,40 @@ impl Calls {
         Ok(Self {
             tasks,
             calls: HashMap::new(),
+            closed: VecDeque::new(),
             capacity,
             timeout,
         })
     }
     /// Run from the host timer as well as before admission, including while no clients are connected.
     pub fn reap(&mut self, now: Instant) {
-        self.calls.retain(|_, entry| {
+        self.closed
+            .retain(|c| now.saturating_duration_since(c.at) < self.timeout);
+        self.calls.retain(|&id, entry| {
+            if entry.call.session().state() == State::Ended {
+                if self.closed.len() == self.capacity {
+                    self.closed.pop_front();
+                }
+                self.closed.push_back(Closed {
+                    owner: entry.call.session().owner().clone(),
+                    key: std::mem::take(&mut entry.key),
+                    lease: Lease {
+                        call: id,
+                        client: entry.client,
+                    },
+                    at: now,
+                });
+                return false;
+            }
             let keep = now.saturating_duration_since(entry.seen) < self.timeout;
             if !keep {
                 entry.call.end();
             }
             keep
         });
+    }
+    pub fn contains(&self, id: &Uuid) -> bool {
+        self.calls.contains_key(id)
     }
     pub fn start(&mut self, owner: Owner, key: &str, digest: [u8; 32]) -> Result<Lease, Error> {
         if key.trim().is_empty()
@@ -68,6 +96,13 @@ impl Calls {
         }
         let now = Instant::now();
         self.reap(now);
+        if self
+            .closed
+            .iter()
+            .any(|c| c.owner.principal == owner.principal && c.key == key)
+        {
+            return Err(Error::Conflict);
+        }
         for (&id, e) in &self.calls {
             let s = e.call.session();
             if owner.principal == s.owner().principal && key == e.key {
@@ -115,6 +150,9 @@ impl Calls {
             .filter(|e| e.client == lease.client && e.call.session().owner() == owner)
             .ok_or(Error::NotFound)
     }
+    pub fn worker(&mut self, owner: &Owner, lease: &Lease) -> Result<&mut Call, Error> {
+        Ok(&mut self.entry(owner, lease)?.call)
+    }
     pub fn access(&mut self, owner: &Owner, lease: &Lease) -> Result<&mut Call, Error> {
         let e = self.entry(owner, lease)?;
         if matches!(e.call.session().state(), State::Ended | State::Failed) {
@@ -124,11 +162,16 @@ impl Calls {
         Ok(&mut e.call)
     }
     pub fn end(&mut self, owner: &Owner, lease: &Lease) -> Result<(), Error> {
-        let e = self.entry(owner, lease)?;
-        if e.call.session().state() != State::Ended {
-            e.call.end();
-            e.seen = Instant::now();
+        self.reap(Instant::now());
+        if self
+            .closed
+            .iter()
+            .any(|c| &c.owner == owner && &c.lease == lease)
+        {
+            return Ok(());
         }
+        self.entry(owner, lease)?.call.end();
+        self.reap(Instant::now());
         Ok(())
     }
 }
