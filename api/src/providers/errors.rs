@@ -28,9 +28,11 @@ pub enum Failure {
     Other,
 }
 
-/// The kind of a failed answer, from its status and body
+/// The kind of a failed answer, from its status and the whole body: the provider's error code
+/// first, then the words of its message. `error_message` and the retry in `chat.rs` both use it
+/// on the same body, so the words the person reads and what the Engine does always agree.
 pub fn classify(status: u16, body: &str) -> Failure {
-    let lower = body.to_lowercase();
+    let lower = provider_message(body).unwrap_or_else(|| body.to_string()).to_lowercase();
     // A limit per minute or day passes; a spending cap or an empty balance does not. Words are
     // matched in the message, never in links (Groq's per-minute limit links to its billing page).
     let words: String = lower
@@ -67,10 +69,18 @@ pub fn classify(status: u16, body: &str) -> Failure {
     let code = error_code(body);
     if matches!(status, 400 | 413) {
         match code.as_deref() {
-            Some("rate_limit_exceeded") if !quota => return Failure::TokenRateExceeded,
+            Some("rate_limit_exceeded" | "insufficient_quota") if quota => return Failure::Quota,
+            Some("rate_limit_exceeded") => return Failure::TokenRateExceeded,
             Some("context_length_exceeded" | "exceed_context_size_error") => return Failure::ContextFull,
             _ => {}
         }
+    }
+    // OpenAI sends a request that is larger than the whole per-minute budget as a 429
+    // ("Request too large for gpt-4o ... on tokens per min (TPM): Limit 30000, Requested 50000"):
+    // waiting never lets it through, so it is not retried
+    let per_minute_tokens = words.contains("tokens per min") || words.split(|c: char| !c.is_alphanumeric()).any(|unit| matches!(unit, "tpm" | "itpm" | "otpm"));
+    if status == 429 && !quota && words.contains("request too large") && per_minute_tokens {
+        return Failure::TokenRateExceeded;
     }
     match status {
         401 | 403 => Failure::Key,
@@ -89,6 +99,15 @@ pub fn classify(status: u16, body: &str) -> Failure {
         _ if lower.contains("overloaded") => Failure::Busy,
         _ => Failure::Other,
     }
+}
+
+/// `error.message` of a JSON error body (or `error` when it is a string); a list of errors
+/// (Gemini) gives its first
+fn provider_message(body: &str) -> Option<String> {
+    let value: Value = serde_json::from_str(body).ok()?;
+    let value = value.as_array().and_then(|list| list.first().cloned()).unwrap_or(value);
+    let error = value.get("error")?;
+    error.get("message").and_then(Value::as_str).map(str::to_owned).or_else(|| error.as_str().map(str::to_owned))
 }
 
 /// `error.code` (or `error.type` when it is not a number) of a JSON error body, lowercased
@@ -110,25 +129,10 @@ fn context_full(lower: &str) -> bool {
 /// A failed provider answer in plain words. A context overflow says "exceeds the available
 /// context", as the Engine's own error does, so callers that make room for it work the same.
 pub fn error_message(target: &Target, status: u16, body: &str, key: Option<&str>) -> String {
-    let detail = serde_json::from_str::<Value>(body)
-        .ok()
-        .and_then(|v| {
-            // Some providers answer with a list of errors (Gemini)
-            let v = v
-                .as_array()
-                .and_then(|list| list.first().cloned())
-                .unwrap_or(v);
-            let error = v.get("error")?;
-            error
-                .get("message")
-                .and_then(Value::as_str)
-                .map(str::to_owned)
-                .or_else(|| error.as_str().map(str::to_owned))
-        })
-        .unwrap_or_else(|| body.chars().take(400).collect());
+    let detail = provider_message(body).unwrap_or_else(|| body.chars().take(400).collect());
     let detail = redact(detail.trim(), key);
     let name = target.full_name();
-    let what = match classify(status, &detail) {
+    let what = match classify(status, body) {
         // Signed in, but the account may not use this model (AWS and Google say "not authorized")
         Failure::Key if detail.contains("not authorized to perform") || detail.contains("PERMISSION_DENIED") => {
             format!("{} accepted the sign-in but this account may not use '{}' ({status}); give it access at the provider", target.provider, target.model)
@@ -292,8 +296,32 @@ mod tests {
         // llama-server (tools/server/server-common.cpp format_error_response)
         let llama = r#"{"error":{"code":400,"message":"request (9000 tokens) exceeds the available context size (8192 tokens), try increasing it","type":"exceed_context_size_error"}}"#;
         assert_eq!(classify(400, llama), Failure::ContextFull);
-        // A spending cap stays a quota even with that code
+        // A spending cap stays a quota even with that code, on a 429 and on a 400 / 413
         assert_eq!(classify(429, r#"{"error":{"message":"You exceeded your current quota","code":"rate_limit_exceeded"}}"#), Failure::Quota);
+        assert_eq!(classify(413, r#"{"error":{"message":"Request too large: you exceeded your current quota","code":"rate_limit_exceeded"}}"#), Failure::Quota);
+    }
+
+    #[test]
+    fn the_message_and_the_retry_read_the_same_code() {
+        // Code only, plain words: the person reads what the Engine does
+        let rate = r#"{"error":{"message":"Request too large","code":"rate_limit_exceeded"}}"#;
+        assert_eq!(classify(413, rate), Failure::TokenRateExceeded);
+        let message = error_message(&target(), 413, rate, None);
+        assert!(message.contains("token rate limit") && !message.contains(CONTEXT_FULL), "{message}");
+        let full = r#"{"error":{"message":"Invalid request","code":"context_length_exceeded"}}"#;
+        assert_eq!(classify(400, full), Failure::ContextFull);
+        assert!(error_message(&target(), 400, full, None).contains(CONTEXT_FULL));
+    }
+
+    #[test]
+    fn a_request_larger_than_the_per_minute_budget_is_not_retried_on_a_429() {
+        let openai = r#"{"error":{"message":"Request too large for gpt-4o in organization org-test on tokens per min (TPM): Limit 30000, Requested 50000. The input or output tokens must be reduced in order to run successfully.","type":"tokens","param":null,"code":"rate_limit_exceeded"}}"#;
+        let failure = classify(429, openai);
+        assert_eq!(failure, Failure::TokenRateExceeded);
+        assert_eq!(super::super::retry::wait_after(failure, 1, None), None);
+        // An ordinary per-minute limit still waits
+        let busy = r#"{"error":{"message":"Rate limit reached for gpt-4o on tokens per min (TPM): Limit 30000, Used 29000, Requested 2000. Please try again in 2s.","code":"rate_limit_exceeded"}}"#;
+        assert_eq!(classify(429, busy), Failure::RateLimited);
     }
 
     fn target() -> Target {

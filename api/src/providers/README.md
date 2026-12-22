@@ -126,8 +126,14 @@ requested limit, the adapter chooses its default. For example, Anthropic require
     per-minute budget arrives as a 413 "Request too large for model ... on tokens per minute
     (TPM)", which the word `too large` used to make ContextFull, and a ContextFull answer drops the
     oldest turns: the next request lost its history), `context_length_exceeded` (OpenAI) and
-    `exceed_context_size_error` (llama-server) are ContextFull; then the words. Tested with
-    real-shaped bodies in `provider_bodies_are_told_apart_by_their_code`; `error_message` and `send_error` write one sentence that names the
+    `exceed_context_size_error` (llama-server) are ContextFull, and with quota words either code
+    is Quota; then the words of `error.message`. A 429 whose request alone is larger than the
+    per-minute budget (OpenAI: "Request too large ... tokens per min (TPM)") is TokenRateExceeded,
+    since waiting never lets it through. `classify` and `error_message` read the same whole body,
+    so the message the person sees and the retry in `chat.rs` never disagree. Tested with
+    real-shaped bodies in `provider_bodies_are_told_apart_by_their_code`,
+    `the_message_and_the_retry_read_the_same_code` and
+    `a_request_larger_than_the_per_minute_budget_is_not_retried_on_a_429`; `error_message` and `send_error` write one sentence that names the
     provider and what to do; `refused_field`, `tool_call_refused`, `refused_calls`,
     `thinking_required` recognise refusals that `open` can fix.
 - `retry.rs`:
