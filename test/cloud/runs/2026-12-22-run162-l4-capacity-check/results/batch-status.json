@@ -1,0 +1,29 @@
+{
+  "run": 162,
+  "timestamp": "2026-12-22T09:12:30+05:30",
+  "status": "blocked_before_build",
+  "engine_head": "fcbe7686",
+  "engine_dirty": true,
+  "tools_head": "d7549f5",
+  "tools_dirty": true,
+  "attempts": [
+    {
+      "role": "test-l4-a",
+      "zone": "us-central1-a",
+      "code": "ZONE_RESOURCE_POOL_EXHAUSTED_WITH_DETAILS",
+      "sub_state": "STOCKOUT"
+    },
+    {
+      "role": "test-l4-c",
+      "zone": "us-central1-c",
+      "code": "ZONE_RESOURCE_POOL_EXHAUSTED_WITH_DETAILS",
+      "sub_state": "STOCKOUT"
+    }
+  ],
+  "remote_tests_executed": false,
+  "vms_created_or_resized": false,
+  "settings_changed": false,
+  "ssh_host_key_bypass": false,
+  "website_touched": false,
+  "final_status": "All four test VMs TERMINATED; website RUNNING and untouched"
+}

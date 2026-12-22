@@ -1,0 +1,32 @@
+[
+  {
+    "role": "test-l4-a",
+    "zone": "us-central1-a",
+    "machine_type": "g2-standard-8",
+    "status": "TERMINATED"
+  },
+  {
+    "role": "test-mu-cpu",
+    "zone": "us-central1-a",
+    "machine_type": "e2-standard-4",
+    "status": "TERMINATED"
+  },
+  {
+    "role": "test-cpu",
+    "zone": "us-central1-a",
+    "machine_type": "e2-standard-8",
+    "status": "TERMINATED"
+  },
+  {
+    "role": "test-l4-c",
+    "zone": "us-central1-c",
+    "machine_type": "g2-standard-8",
+    "status": "TERMINATED"
+  },
+  {
+    "role": "website",
+    "zone": "us-central1-c",
+    "machine_type": "e2-micro",
+    "status": "RUNNING"
+  }
+]
