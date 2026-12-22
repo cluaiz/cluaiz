@@ -27,7 +27,7 @@ the same list as OpenRPC: [`docs/api/cep/openrpc.json`](../docs/api/cep/openrpc.
 | `registry.rs` | `Registry<Ctx>`, `Meta`, `Call`. A method's params type is its schema (schemars). Bad names, duplicates and missing examples panic at start. |
 | `principal.rs` | `Principal`, `Scope` (read / write / exec / admin), roots, the owner, and `groups`: the CEP method groups (the part of a method name before the dot) a principal may call, `None` for all. An API key's `groups` setting fills it; `dispatch.rs` refuses a method outside them with `forbidden`, and `discover.rs` leaves it out of `rpc.discover` |
 | `approval.rs` | Approvals bound to principal + method + params hash, used once, with expiry; waiters for the chat agent loop |
-| `task.rs` | Tasks for long work: working / completed / failed / cancelled, progress, an events cursor, per-principal limit |
+| `task.rs` | Tasks for long work: working / completed / failed / cancelled, progress, an events cursor, per-principal limit. `start_scoped` binds a task to one organisation, project and chat (`TaskScope`): `tasks.*` and the event ring never show it, `scoped_status` / `scoped_result` / `scoped_cancel` need the same scope, and `stop_confirmed` tells when the worker really returned (tests: `test_scoped_tasks.rs`) |
 | `discover.rs` | The OpenRPC document, filtered to what the caller may call |
 | `protocol.rs` | The crate's own methods: `rpc.discover`, `tasks.get` / `result` / `cancel` / `list` |
 | `dispatch.rs` | `Engine::call` (bytes in, bytes out) and `Engine::invoke` (one call, used by MCP). A panic in a method becomes `-32603`. A method runs to its end when its caller leaves, unless the call sets `stop_with_caller`. |

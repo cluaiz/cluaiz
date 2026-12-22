@@ -46,8 +46,19 @@ pub struct Progress {
     pub message: Option<String>,
 }
 
+/// Server-resolved scope for work whose results must stay inside one chat.
+/// Generic tasks.* callers never supply a scope and cannot observe scoped jobs.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TaskScope {
+    pub organization: String,
+    pub project: Option<String>,
+    pub chat: String,
+}
+
 struct Task {
     principal: String,
+    scope: Option<TaskScope>,
+    worker_returned: bool,
     method: String,
     status: Status,
     status_message: Option<String>,
@@ -74,6 +85,9 @@ impl Task {
             "ttl_ms": self.ttl_ms,
             "poll_ms": POLL_MS,
         });
+        if self.scope.is_some() {
+            view["stop_confirmed"] = json!(self.worker_returned);
+        }
         if let Some(message) = &self.status_message {
             view["status_message"] = json!(message);
         }
@@ -145,7 +159,15 @@ impl TaskStore {
 
     fn update(&self, id: &str, change: impl FnOnce(&mut Task)) {
         if let Some(task) = self.tasks().get_mut(id) {
+            if task.scope.is_some() && task.status.is_terminal() { return; }
             change(task);
+            if task.scope.is_some() {
+                if let Some(p) = task.progress.as_mut() {
+                    p.message = None;
+                    p.unit = None;
+                }
+                task.events.clear();
+            }
             task.updated_ms = now_ms();
         }
     }
@@ -157,24 +179,47 @@ impl TaskStore {
         F: FnOnce(TaskHandle) -> Fut,
         Fut: Future<Output = Result<Value, CepError>> + Send + 'static,
     {
+        self.start_scoped(principal, method, None, ttl_ms, work)
+    }
+
+    pub fn start_scoped<F, Fut>(
+        self: &Arc<Self>, principal: &str, method: &str, scope: Option<TaskScope>,
+        ttl_ms: Option<u64>, work: F,
+    ) -> Result<Value, CepError>
+    where
+        F: FnOnce(TaskHandle) -> Fut,
+        Fut: Future<Output = Result<Value, CepError>> + Send + 'static,
+    {
         let now = now_ms();
+        let private = scope.is_some();
+        let ttl = ttl_ms.unwrap_or(self.default_ttl_ms).min(self.max_ttl_ms);
+        if private && ttl < 2 {
+            return Err(CepError::invalid_params("Scoped tasks need at least 2 ms for work and result retention", Vec::new(), None));
+        }
         let id = format!("t_{}", uuid::Uuid::new_v4().simple());
         let cancel = Arc::new(AtomicBool::new(false));
         let view = {
             let mut tasks = self.tasks();
-            tasks.retain(|_, t| t.created_ms + t.ttl_ms > now);
-            let running = tasks.values().filter(|t| t.principal == principal && !t.status.is_terminal()).count();
+            tasks.retain(|_, t| {
+                let live = t.created_ms.saturating_add(t.ttl_ms) > now;
+                if !live && t.scope.is_some() { t.cancel.store(true, Ordering::Release); }
+                live
+            });
+            let running = tasks.values().filter(|t| t.principal == principal && (!t.status.is_terminal()
+                || (t.scope.is_some() && !t.worker_returned))).count();
             if running >= self.max_running_per_principal {
                 return Err(CepError::conflict("too_many_tasks", format!("{running} tasks are already running")));
             }
             let task = Task {
                 principal: principal.into(),
+                scope,
+                worker_returned: false,
                 method: method.into(),
                 status: Status::Working,
                 status_message: None,
                 created_ms: now,
                 updated_ms: now,
-                ttl_ms: ttl_ms.unwrap_or(self.default_ttl_ms).min(self.max_ttl_ms),
+                ttl_ms: ttl,
                 progress: None,
                 events: Vec::new(),
                 next_seq: 1,
@@ -186,17 +231,39 @@ impl TaskStore {
             tasks.insert(id.clone(), task);
             view
         };
-        let handle = TaskHandle { store: self.clone(), id: id.clone(), cancel };
+        let handle = TaskHandle { store: self.clone(), id: id.clone(), cancel: cancel.clone() };
         let future = work(handle);
         let store = self.clone();
         let method = method.to_string();
         tokio::spawn(async move {
-            let outcome = future.await;
+            let mut returned = true;
+            let outcome = if private {
+                // Leave time to read the outcome before the task expires.
+                let retention = (ttl / 2).min(MAX_WAIT_MS);
+                let remaining = now.saturating_add(ttl - retention).saturating_sub(now_ms());
+                if cancel.load(Ordering::Acquire) {
+                    Err(CepError::cancelled())
+                } else if remaining == 0 {
+                    cancel.store(true, Ordering::Release);
+                    Err(CepError::timeout("Worker deadline reached"))
+                } else {
+                    match tokio::time::timeout(Duration::from_millis(remaining), future).await {
+                        Ok(Ok(value)) => Ok(value),
+                        Ok(Err(_)) => Err(CepError::unavailable("worker_failed", "Worker failed")),
+                        Err(_) => {
+                            returned = false;
+                            cancel.store(true, Ordering::Release);
+                            Err(CepError::timeout("Worker deadline reached"))
+                        }
+                    }
+                }
+            } else { future.await };
             let notice = {
                 let mut tasks = store.tasks();
                 let Some(task) = tasks.get_mut(&id) else { return };
+                task.worker_returned = returned;
                 // A cancelled task stays cancelled, whatever the work returned
-                let notice = (task.status != Status::Cancelled).then(|| match &outcome {
+                let notice = (task.scope.is_none() && task.status != Status::Cancelled).then(|| match &outcome {
                     Ok(_) => ("task.done", json!({ "task_id": id, "method": method })),
                     Err(error) => ("task.failed", json!({ "task_id": id, "method": method, "error": { "code": error.code, "message": error.message } })),
                 });
@@ -218,25 +285,35 @@ impl TaskStore {
         Ok(view)
     }
 
-    fn owned<'a>(tasks: &'a mut HashMap<String, Task>, principal: &str, id: &str) -> Result<&'a mut Task, CepError> {
+    fn owned<'a>(tasks: &'a mut HashMap<String, Task>, principal: &str, id: &str, scope: Option<&TaskScope>) -> Result<&'a mut Task, CepError> {
         tasks
             .get_mut(id)
-            .filter(|t| t.principal == principal && t.created_ms + t.ttl_ms > now_ms())
+            .filter(|t| t.principal == principal && t.scope.as_ref() == scope && t.created_ms.saturating_add(t.ttl_ms) > now_ms())
             .ok_or_else(|| CepError::not_found("task_not_found", format!("No task {id}")))
     }
 
     /// Status and progress; with `after`, the events after that cursor too
     pub fn get(&self, principal: &str, id: &str, after: Option<u64>) -> Result<Value, CepError> {
         let mut tasks = self.tasks();
-        Ok(Self::owned(&mut tasks, principal, id)?.view(id, Some(after.unwrap_or(0))))
+        Ok(Self::owned(&mut tasks, principal, id, None)?.view(id, Some(after.unwrap_or(0))))
+    }
+
+    /// Read only the current status. Work event bodies are never copied to the status channel.
+    pub fn scoped_status(&self, principal: &str, id: &str, scope: &TaskScope) -> Result<Value, CepError> {
+        let mut tasks = self.tasks();
+        Ok(Self::owned(&mut tasks, principal, id, Some(scope))?.view(id, None))
     }
 
     /// The final result or error, exactly what a direct call would return. Waits up to `wait_ms`;
     /// still running after that is a `timeout` and the caller asks again.
     pub async fn result(&self, principal: &str, id: &str, wait_ms: u64) -> Result<Value, CepError> {
+        self.scoped_result(principal, id, None, wait_ms).await
+    }
+
+    pub async fn scoped_result(&self, principal: &str, id: &str, scope: Option<&TaskScope>, wait_ms: u64) -> Result<Value, CepError> {
         let mut finished = {
             let mut tasks = self.tasks();
-            let task = Self::owned(&mut tasks, principal, id)?;
+            let task = Self::owned(&mut tasks, principal, id, scope)?;
             if task.status == Status::Cancelled {
                 return Err(CepError::cancelled());
             }
@@ -248,7 +325,7 @@ impl TaskStore {
         let wait = Duration::from_millis(wait_ms.min(MAX_WAIT_MS));
         let _ = tokio::time::timeout(wait, finished.wait_for(|done| *done)).await;
         let mut tasks = self.tasks();
-        let task = Self::owned(&mut tasks, principal, id)?;
+        let task = Self::owned(&mut tasks, principal, id, scope)?;
         match (&task.outcome, task.status) {
             (_, Status::Cancelled) => Err(CepError::cancelled()),
             (Some(outcome), _) => outcome.clone(),
@@ -258,7 +335,20 @@ impl TaskStore {
 
     pub fn cancel(&self, principal: &str, id: &str) -> Result<Value, CepError> {
         let mut tasks = self.tasks();
-        let task = Self::owned(&mut tasks, principal, id)?;
+        let task = Self::owned(&mut tasks, principal, id, None)?;
+        Self::cancel_task(task, id)
+    }
+
+    pub fn scoped_cancel(&self, principal: &str, id: &str, scope: &TaskScope) -> Result<Value, CepError> {
+        let mut tasks = self.tasks();
+        let task = Self::owned(&mut tasks, principal, id, Some(scope))?;
+        if task.status == Status::Cancelled {
+            return Ok(task.view(id, None));
+        }
+        Self::cancel_task(task, id)
+    }
+
+    fn cancel_task(task: &mut Task, id: &str) -> Result<Value, CepError> {
         if task.status.is_terminal() {
             return Err(CepError::invalid_params(format!("Task {id} has already ended"), Vec::new(), None));
         }
@@ -275,11 +365,15 @@ impl TaskStore {
         let now = now_ms();
         let tasks = self.tasks();
         let mut own: Vec<(&String, &Task)> =
-            tasks.iter().filter(|(_, t)| t.principal == principal && t.created_ms + t.ttl_ms > now).collect();
+            tasks.iter().filter(|(_, t)| t.scope.is_none() && t.principal == principal && t.created_ms + t.ttl_ms > now).collect();
         own.sort_by_key(|(_, t)| std::cmp::Reverse(t.created_ms));
         own.into_iter().map(|(id, t)| t.view(id, None)).collect()
     }
 }
+
+#[cfg(test)]
+#[path = "test_scoped_tasks.rs"]
+mod scoped_task_tests;
 
 #[cfg(test)]
 mod tests {
