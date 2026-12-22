@@ -59,6 +59,8 @@ struct Task {
     principal: String,
     scope: Option<TaskScope>,
     worker_returned: bool,
+    /// Why a scoped job failed, as a constant of the code that ran it
+    reason: Option<&'static str>,
     method: String,
     status: Status,
     status_message: Option<String>,
@@ -87,6 +89,9 @@ impl Task {
         });
         if self.scope.is_some() {
             view["stop_confirmed"] = json!(self.worker_returned);
+        }
+        if let Some(reason) = self.reason.filter(|_| self.status == Status::Failed) {
+            view["reason"] = json!(reason);
         }
         if let Some(message) = &self.status_message {
             view["status_message"] = json!(message);
@@ -132,6 +137,11 @@ impl TaskHandle {
         self.cancel.clone()
     }
 
+    /// Why this job is about to fail. A constant, so it never holds a path or text of a model
+    pub fn reason(&self, reason: &'static str) {
+        self.store.update(&self.id, |task| task.reason = Some(reason));
+    }
+
     pub fn progress(&self, progress: Progress) {
         self.store.update(&self.id, |task| task.progress = Some(progress));
     }
@@ -170,6 +180,13 @@ impl TaskStore {
             }
             task.updated_ms = now_ms();
         }
+    }
+
+    /// Tasks of `method` whose worker has not returned, of every principal together
+    pub fn running(&self, method: &str) -> usize {
+        let now = now_ms();
+        let live = |t: &&Task| t.created_ms.saturating_add(t.ttl_ms) > now;
+        self.tasks().values().filter(live).filter(|t| t.method == method && !t.worker_returned).count()
     }
 
     /// Starts `work` in the background and returns the task's view. `work` gets a handle for
@@ -214,6 +231,7 @@ impl TaskStore {
                 principal: principal.into(),
                 scope,
                 worker_returned: false,
+                reason: None,
                 method: method.into(),
                 status: Status::Working,
                 status_message: None,
@@ -262,6 +280,9 @@ impl TaskStore {
                 let mut tasks = store.tasks();
                 let Some(task) = tasks.get_mut(&id) else { return };
                 task.worker_returned = returned;
+                if !returned || matches!(&outcome, Err(e) if e.code == crate::error::TIMEOUT) {
+                    task.reason = Some("deadline");
+                }
                 // A cancelled task stays cancelled, whatever the work returned
                 let notice = (task.scope.is_none() && task.status != Status::Cancelled).then(|| match &outcome {
                     Ok(_) => ("task.done", json!({ "task_id": id, "method": method })),

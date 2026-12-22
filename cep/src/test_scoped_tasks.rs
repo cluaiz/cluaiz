@@ -193,3 +193,51 @@ async fn unconfirmed_timeout_still_consumes_quota() {
         .is_err());
     release.send(()).unwrap();
 }
+#[tokio::test]
+async fn a_failed_scoped_job_keeps_the_reason_its_worker_named() {
+    let store = Arc::new(TaskStore::new(8, 60000, 60000));
+    let failed = |ttl, named: bool| {
+        let work = move |h: TaskHandle| async move {
+            if named {
+                h.reason("busy");
+                return Err(CepError::unavailable("private", "private"));
+            }
+            std::future::pending().await
+        };
+        let view = store.start_scoped("p", "work.start", Some(scope()), ttl, work).unwrap();
+        view["task_id"].as_str().unwrap().to_owned()
+    };
+    for (id, reason) in [(failed(None, true), "busy"), (failed(Some(50), false), "deadline")] {
+        let _ = store.scoped_result("p", &id, Some(&scope()), 1000).await;
+        let view = store.scoped_status("p", &id, &scope()).unwrap();
+        assert_eq!((view["status"].as_str(), view["reason"].as_str()), (Some("failed"), Some(reason)));
+        assert!(!view.to_string().contains("private"));
+    }
+}
+#[tokio::test]
+async fn jobs_of_every_user_count_until_their_worker_returned() {
+    let store = Arc::new(TaskStore::new(8, 60000, 60000));
+    let (release, held) = tokio::sync::oneshot::channel::<()>();
+    let mut ids = Vec::new();
+    let mut held = Some(held);
+    for user in ["a", "b"] {
+        let wait = held.take();
+        let view = store.start_scoped(user, "work.start", Some(scope()), None, |_| async move {
+            if let Some(wait) = wait {
+                let _ = wait.await;
+            }
+            Ok(Value::Null)
+        });
+        ids.push(view.unwrap()["task_id"].as_str().unwrap().to_owned());
+    }
+    store.start("a", "other.task", None, |_| std::future::pending()).unwrap();
+    store.scoped_result("b", &ids[1], Some(&scope()), 1000).await.unwrap();
+    assert_eq!(store.running("work.start"), 1);
+    // A cancelled job still holds the model until its worker stopped
+    store.scoped_cancel("a", &ids[0], &scope()).unwrap();
+    assert_eq!(store.running("work.start"), 1);
+    release.send(()).unwrap();
+    while store.running("work.start") > 0 {
+        tokio::task::yield_now().await;
+    }
+}
