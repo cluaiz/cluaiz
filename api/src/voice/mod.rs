@@ -8,3 +8,6 @@ mod playback_tests;
 pub mod session;
 #[cfg(test)]
 mod session_tests;
+#[cfg(test)]
+mod test_work;
+pub mod work;
