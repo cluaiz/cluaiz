@@ -12,6 +12,7 @@ mod reach;
 mod cross_project;
 mod http;
 mod approval;
+mod database;
 mod records;
 mod record_copy;
 mod routes;

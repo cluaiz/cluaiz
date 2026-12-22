@@ -85,6 +85,9 @@ impl StepHost for TestHost {
     async fn call(&self, _run: &RunInfo, method: &str, params: Value) -> Result<Value, AutomationError> {
         self.calls.lock().unwrap().push((method.to_string(), params.clone()));
         match (method, params.get("fn").and_then(Value::as_str)) {
+            ("tools.call",Some("execute_sql"|"insert-many"))
+                if matches!(params["name"].as_str(),Some("sql-database-write"|"mongodb-write")) =>
+                Err(AutomationError::new(Kind::Network,"synthetic response lost after acceptance")),
             ("fs.read", _) => Ok(json!({ "text": format!("contents of {}", params["path"].as_str().unwrap_or_default()) })),
             ("notes.create", _) => Ok(json!({ "id": "note_1", "text": params["text"] })),
             ("tools.call", Some("echo")) => Ok(json!({ "content": [{ "type": "text", "text": params["input"].to_string() }] })),

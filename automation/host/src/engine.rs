@@ -167,6 +167,9 @@ impl StepHost for EngineDoor {
                 }
             }
         }
+        if crate::database::protected(method,&Value::Object(params.clone())) {
+            return crate::database::execute(self,run,&Value::Object(params)).await;
+        }
         if crate::http::protected(method, &Value::Object(params.clone())) {
             return crate::http::execute(self, run, &Value::Object(params)).await;
         }

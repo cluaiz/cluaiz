@@ -87,6 +87,11 @@ struct Retry {
 
 /// A lost response does not tell us whether the server already applied the write.
 fn http_read(kind: &str, name: &str, params: &Value) -> Option<bool> {
+    if (kind == "tool" && matches!(name.split('/').next(),Some("mcp:sql-database-write"|"mcp:mongodb-write")))
+        || (kind == "call" && name == "tools.call" && params["kind"] == "mcp"
+            && matches!(params["name"].as_str(),Some("sql-database-write"|"mongodb-write"))) {
+        return Some(false);
+    }
     let input = match (kind, name) {
         ("tool", n) if n.split('/').next() == Some("plugin:http-request") => params,
         ("call", "tools.call") if params["kind"] == "plugin" && params["name"] == "http-request" => &params["input"],

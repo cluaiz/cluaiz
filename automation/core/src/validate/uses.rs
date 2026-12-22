@@ -97,6 +97,13 @@ pub fn check(automation: &Value, catalog: &dyn Catalog, out: &mut Vec<Problem>) 
 /// without one uses none)
 fn reads(method: &str, with: Option<&Value>, needed: &mut Needed) {
     let field = |name: &str| with.and_then(|w| w.get(name));
+    if method == "tools.call" && literal(field("kind")) == Some("mcp") {
+        if let (Some(name),Some(function)) = (literal(field("name")),literal(field("fn"))) {
+            if matches!(name,"sql-database-write"|"mongodb-write") {
+                needed.tool(&format!("mcp:{name}/{function}")); needed.scope("write");
+            }
+        }
+    }
     if method.starts_with("fs.") {
         if let Some(path) = literal(field("path")) {
             needed.folder(path);
@@ -195,6 +202,7 @@ fn tool_node(name: &str, at: &str, catalog: &dyn Catalog, needed: &mut Needed, o
         return None;
     }
     needed.tool(name);
+    if matches!(name.split('/').next(),Some("mcp:sql-database-write"|"mcp:mongodb-write")) { needed.scope("write"); }
     let found = catalog.tool(name);
     if found.is_none() && !catalog.names().is_empty() {
         out.push(unknown_node(name, at, catalog));
