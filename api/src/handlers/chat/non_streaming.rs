@@ -23,6 +23,7 @@ pub async fn execute_non_streaming(
     let ended = match cluaiz_agents::turn::run(&mut turn, max_steps).await {
         Ok(ended) => ended,
         Err(_) => {
+            super::preflight::record_interruption(&ctx, turn.tool_turns.steps(), &turn.tool_events);
             if keep_alive_val == Some(0) {
                 state.host.unload_model().await;
             }

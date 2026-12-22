@@ -13,7 +13,7 @@ mod tools;
 mod turn_parts;
 #[allow(unused_imports)]
 use turn_parts::*;
-pub use turn_parts::{context_report, media_continuation, record_turn, tool_event, TurnMemory, FINAL_ANSWER_PIVOT};
+pub use turn_parts::{context_report, media_continuation, record_interruption, record_turn, tool_event, TurnMemory, FINAL_ANSWER_PIVOT};
 
 pub struct PreparedChatContext {
     /// The loaded model's turn for this request (`admission`); held until the context is dropped,

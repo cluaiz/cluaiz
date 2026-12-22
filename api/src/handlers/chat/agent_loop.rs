@@ -174,6 +174,9 @@ pub async fn execute_streaming_loop(
                 }
             }
         };
+        if outcome.is_err() {
+            super::preflight::record_interruption(&ctx, turn.tool_turns.steps(), &turn.tool_events);
+        }
         while let Ok(data) = chunks.try_recv() {
             yield Ok::<_, Infallible>(Event::default().data(data));
         }

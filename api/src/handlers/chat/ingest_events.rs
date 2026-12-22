@@ -101,9 +101,51 @@ pub fn history_messages(chat: &str) -> Vec<ExternalMessage> {
     }
 }
 
+/// Only a retry of the same question can inherit work from an interrupted attempt.
+pub(super) fn interrupted_steps(chat: &str, ledger: &cluaiz_agents::ChatLedger, key: &str, count: usize) -> Vec<RecordedStep> {
+    ledger.record(key).filter(|_| {
+        let pos = count.saturating_sub(1) as u64;
+        cluaiz_agents::memory::store_for(chat).read_shared(chat).is_ok_and(|log| {
+            log.events.iter().rev().find(|e| match e.kind.as_str() {
+                "turn.interrupted" => e.data.get("user_pos").and_then(Value::as_u64) == Some(pos),
+                "message" | "message.edited" | "message.retracted" => true,
+                _ => false,
+            }).is_some_and(|e| e.kind == "turn.interrupted")
+        })
+    }).map(|record| record.steps.clone()).unwrap_or_default()
+}
+
+pub(super) fn combine_steps(mut previous: Vec<RecordedStep>, next: Vec<RecordedStep>) -> Vec<RecordedStep> {
+    if previous.is_empty() {
+        return next;
+    }
+    let from = previous.len();
+    for step in next {
+        if !previous[..from].contains(&step) {
+            previous.push(step);
+        }
+    }
+    previous
+}
+
+/// A failed generation has no answer. Log the completed work for recall and
+/// keep the same steps for rendering the next request, without a success card.
+pub(super) fn save_interruption(chat: &str, mut record: cluaiz_agents::TurnRecord, tool_events: &[Value], compaction: Option<&Value>, count: usize, model: &str) {
+    let mut ledger = cluaiz_agents::ChatLedger::get(chat);
+    let previous = interrupted_steps(chat, &ledger, &record.key, count);
+    ingest_turn(chat, &record.steps, tool_events, compaction, None, count, model);
+    for step in &mut record.steps {
+        step.call_xml = records::redact_call(&step.call_xml);
+    }
+    record.steps = combine_steps(previous, record.steps);
+    ledger.set_turn(record);
+    ledger.bindings = cluaiz_agents::SessionToolManager::get_session_tools(chat);
+    cluaiz_agents::ChatLedger::put(chat, ledger);
+}
+
 /// Logs what the Engine did in a turn (a compaction, tool loads and unloads, tool steps) and its
 /// answer at position `answer_pos`, then makes the log durable
-pub fn ingest_turn(chat: &str, steps: &[RecordedStep], tool_events: &[Value], compaction: Option<&Value>, answer: &str, answer_pos: usize, model: &str) -> Vec<cluaiz_agents::memory::Event> {
+pub fn ingest_turn(chat: &str, steps: &[RecordedStep], tool_events: &[Value], compaction: Option<&Value>, answer: Option<&str>, answer_pos: usize, model: &str) -> Vec<cluaiz_agents::memory::Event> {
     let mut events = Vec::new();
     if let Some(compaction) = compaction.filter(|c| !c.is_null()) {
         events.push(NewEvent::new("context_edit", json!({ "op": "compaction", "detail": compaction })));
@@ -125,7 +167,11 @@ pub fn ingest_turn(chat: &str, steps: &[RecordedStep], tool_events: &[Value], co
         events.push(NewEvent::new("tool_call", json!({ "step": index, "tool": step.name, "call": call, "files": files })));
         events.push(NewEvent::new("tool_result", json!({ "step": index, "tool": step.name, "result": step.result })));
     }
-    events.push(transcript::answer_event(answer, answer_pos));
+    // An interrupted turn has no assistant slot. Bind its work to the question instead.
+    events.push(match answer {
+        Some(text) => transcript::answer_event(text, answer_pos),
+        None => NewEvent::new("turn.interrupted", json!({ "user_pos": answer_pos.saturating_sub(1) })),
+    });
     // Everything of the turn was done by the main agent with this model
     let author = events::agent_author(agent_of(chat), model);
     let events: Vec<NewEvent> = events.into_iter().map(|e| e.by(author.clone())).collect();

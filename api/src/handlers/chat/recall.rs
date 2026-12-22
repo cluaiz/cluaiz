@@ -5,13 +5,11 @@
 //! The Chat Map (cards and index) of up to 4 chats is kept in RAM and rebuilt from the chat's
 //! event log when the log has grown.
 
-use cluaiz_agents::memory::transcript::transcript;
 use cluaiz_context::memory::{
-    active_task, build_cards, episodes, expand, recall, tasks, Card, CardIndex, Enrichment, Episode, EpisodeRules, EpisodeSummary, MessageIn, Task, TaskUpdate, Window,
+    active_task, build_cards, episodes, expand, recall, tasks, Card, CardIndex, Episode, EpisodeRules, EpisodeSummary, MessageIn, Task, TaskUpdate, Window,
 };
 use serde_json::{json, Value};
 use std::collections::HashSet;
-use std::sync::{Arc, LazyLock, Mutex};
 
 /// Chats whose Chat Map stays in RAM (least recently used dropped first)
 const HOT_CHATS: usize = 4;
@@ -47,207 +45,13 @@ pub struct ChatMap {
     steps: Steps,
 }
 
-static MAPS: LazyLock<Mutex<Vec<(String, Arc<ChatMap>)>>> = LazyLock::new(|| Mutex::new(Vec::new()));
+mod cache;
+mod log;
+#[cfg(test)]
+mod interruption_tests;
 
-/// Messages of the chat for the card builder: the visible transcript, with the tools and files
-/// of each answer's tool steps
-type Logged = (u64, Vec<MessageIn>, Vec<TaskUpdate>, std::collections::HashMap<String, EpisodeSummary>, Steps);
-
-fn messages(chat: &str, log: &cluaiz_agents::memory::ReadLog) -> Logged {
-    let store = cluaiz_agents::memory::store_for(chat);
-    let slots = transcript(&super::ingest_events::with_blob_texts(store.as_ref(), chat, &log.events));
-    let mut tools: std::collections::HashMap<u64, (Vec<String>, Vec<String>)> = Default::default();
-    // Tool steps are logged just before the answer message they belong to
-    let mut pending: (Vec<String>, Vec<String>) = Default::default();
-    let mut steps: Steps = Default::default();
-    let mut pending_steps: Vec<(String, String)> = Vec::new();
-    for event in &log.events {
-        match event.kind.as_str() {
-            "tool_result" => {
-                // A large result is kept in a blob
-                let result = match event.data.get("result") {
-                    Some(Value::String(text)) => text.clone(),
-                    Some(Value::Object(blob)) => blob
-                        .get("blob")
-                        .and_then(Value::as_str)
-                        .and_then(|reference| store.get_blob(chat, reference).ok())
-                        .map(|bytes| String::from_utf8_lossy(&bytes).into_owned())
-                        .unwrap_or_default(),
-                    _ => String::new(),
-                };
-                pending_steps.push((event.str("tool").unwrap_or_default().to_string(), result));
-            }
-            "tool_call" => {
-                if let Some(tool) = event.str("tool") {
-                    pending.0.push(tool.to_string());
-                }
-                match event.data.get("files").and_then(Value::as_array) {
-                    Some(files) => pending.1.extend(files.iter().filter_map(Value::as_str).map(str::to_string)),
-                    // Imported or older events: the files come from the arguments
-                    None => {
-                        let args = event.data.get("args").cloned().or_else(|| {
-                            cluaiz_agents::memory::records::call_json(event.str("call").unwrap_or_default())
-                                .and_then(|c| c.get("arguments").cloned())
-                        });
-                        pending.1.extend(args.map(|a| cluaiz_agents::memory::records::files_touched(&a)).unwrap_or_default());
-                    }
-                }
-            }
-            "message" if event.str("source") == Some("engine") => {
-                if let Some(pos) = event.data.get("pos").and_then(Value::as_u64) {
-                    tools.insert(pos, std::mem::take(&mut pending));
-                    steps.insert(pos, std::mem::take(&mut pending_steps));
-                }
-            }
-            _ => {}
-        }
-    }
-    let times: std::collections::HashMap<&str, &str> = log.events.iter().map(|e| (e.id.as_str(), e.ts.as_str())).collect();
-    // Idle-time cards: the newest one for a turn wins; it describes the question and the answer
-    let mut enriched: std::collections::HashMap<u64, Enrichment> = Default::default();
-    for event in log.events.iter().filter(|e| e.kind == "card_enrichment") {
-        let Ok(enrichment) = serde_json::from_value::<Enrichment>(Value::Object(event.data.clone())) else { continue };
-        for key in ["user_pos", "answer_pos"] {
-            if let Some(pos) = event.data.get(key).and_then(Value::as_u64) {
-                enriched.insert(pos, enrichment.clone());
-            }
-        }
-    }
-    let messages = slots
-        .into_iter()
-        .map(|(pos, logged)| {
-            let (tools, files) = tools.remove(&pos).unwrap_or_default();
-            let tool_text: String = steps
-                .get(&pos)
-                .map(|s| s.iter().map(|(_, result)| result.as_str()).collect::<Vec<_>>().join("\n"))
-                .unwrap_or_default()
-                .chars()
-                .take(MAX_TOOL_TEXT_CHARS)
-                .collect();
-            MessageIn {
-                tool_text,
-                ts: times.get(logged.event_id.as_str()).copied().unwrap_or_default().to_string(),
-                id: logged.event_id,
-                pos,
-                role: logged.role,
-                text: logged.text,
-                tools,
-                files,
-                enrichment: enriched.remove(&pos),
-            }
-        })
-        .collect();
-    let updates = log
-        .events
-        .iter()
-        .filter(|e| e.kind == "task")
-        .filter_map(|e| serde_json::from_value::<TaskUpdate>(Value::Object(e.data.clone())).ok())
-        .collect();
-    let summaries = log
-        .events
-        .iter()
-        .filter(|e| e.kind == "episode_summary")
-        .filter_map(|e| Some((e.str("episode")?.to_string(), serde_json::from_value::<EpisodeSummary>(Value::Object(e.data.clone())).ok()?)))
-        .collect();
-    (log.events.last().map_or(0, |e| e.seq), messages, updates, summaries, steps)
-}
-
-/// The chat's Chat Map, rebuilt when its log has grown
-pub fn chat_map(chat: &str) -> Option<Arc<ChatMap>> {
-    let log = match cluaiz_agents::memory::store_for(chat).read_shared(chat) {
-        Ok(log) => log,
-        Err(e) => {
-            tracing::warn!("⚠️ [Memory] Could not read chat {}: {}", chat, e);
-            return None;
-        }
-    };
-    // The kept map when the log has not grown (checked before anything is built)
-    let version = log.events.last().map_or(0, |e| e.seq);
-    {
-        let mut maps = MAPS.lock().unwrap_or_else(|e| e.into_inner());
-        if let Some(at) = maps.iter().position(|(id, map)| id == chat && map.version == version) {
-            let hit = maps.remove(at);
-            maps.push(hit.clone());
-            return Some(hit.1);
-        }
-    }
-    let (version, messages, updates, summaries, steps) = messages(chat, &log);
-    // Let go of the shared log before the long part, so an append meanwhile does not copy it
-    drop(log);
-    let map = Arc::new(build_map(chat, version, messages, updates, summaries, steps));
-    let mut maps = MAPS.lock().unwrap_or_else(|e| e.into_inner());
-    maps.retain(|(id, _)| id != chat);
-    maps.push((chat.to_string(), map.clone()));
-    if maps.len() > HOT_CHATS {
-        maps.remove(0);
-    }
-    Some(map)
-}
-
-/// Chats whose Chat Map is being built again in the background
-static REBUILDING: LazyLock<Mutex<HashSet<String>>> = LazyLock::new(|| Mutex::new(HashSet::new()));
-
-/// Events a kept Chat Map may be behind before a chat request asks for a new build (the request's
-/// own message; the end of each turn builds it again anyway)
-const HOT_MAP_SLACK: u64 = 8;
-
-/// The chat's Chat Map for a chat request: the last one built, also when the log has grown since
-/// (what was added since is the newest part of the chat, which the prompt shows); a map further
-/// behind is built again in the background. Only a chat with no map yet is built here. At 20k
-/// messages a build takes about 300 ms, more than the whole budget of a request's preparation.
-pub fn chat_map_hot(chat: &str) -> Option<Arc<ChatMap>> {
-    let kept = MAPS.lock().unwrap_or_else(|e| e.into_inner()).iter().find(|(id, _)| id == chat).map(|(_, map)| Arc::clone(map));
-    let Some(map) = kept else { return chat_map(chat) };
-    let newest = cluaiz_agents::memory::store_for(chat).read_shared(chat).ok().and_then(|log| log.events.last().map(|e| e.seq)).unwrap_or(0);
-    if newest > map.version + HOT_MAP_SLACK {
-        refresh_later(chat);
-    }
-    Some(map)
-}
-
-/// Builds the chat's Chat Map again in the background when its log has grown (one build at a time
-/// per chat)
-pub fn refresh_later(chat: &str) {
-    if !REBUILDING.lock().unwrap_or_else(|e| e.into_inner()).insert(chat.to_string()) {
-        return;
-    }
-    let chat = chat.to_string();
-    std::thread::spawn(move || {
-        let _ = chat_map(&chat);
-        REBUILDING.lock().unwrap_or_else(|e| e.into_inner()).remove(&chat);
-    });
-}
-
-/// A chat's Chat Map without keeping it in RAM (searches over other chats)
-fn chat_map_uncached(chat: &str) -> Option<ChatMap> {
-    let log = cluaiz_agents::memory::store_for(chat).read(chat).ok()?;
-    let (version, messages, updates, summaries, steps) = messages(chat, &log);
-    Some(build_map(chat, version, messages, updates, summaries, steps))
-}
-
-fn build_map(
-    chat: &str,
-    version: u64,
-    messages: Vec<MessageIn>,
-    updates: Vec<TaskUpdate>,
-    summaries: std::collections::HashMap<String, EpisodeSummary>,
-    steps: Steps,
-) -> ChatMap {
-    let started = std::time::Instant::now();
-    let cards = build_cards(&messages);
-    let index = CardIndex::build(&cards);
-    let texts: Vec<String> = messages.into_iter().map(|m| m.text).collect();
-    let episodes = episodes(&cards, &texts.iter().map(String::as_str).collect::<Vec<_>>(), EpisodeRules::default());
-    let mut episodes = episodes;
-    for episode in &mut episodes {
-        episode.summary = summaries.get(&episode.id).cloned();
-    }
-    let user_text = |pos: u64| cards.iter().position(|c| c.pos == pos && c.role == "user").map(|i| texts[i].clone());
-    let tasks = tasks(&cards, &episodes, &updates, &user_text);
-    let map = ChatMap { version, cards, index, texts, episodes, tasks, steps };
-    tracing::info!("🗺️ [Memory] Chat map of {} built: {} cards in {} ms", chat, map.cards.len(), started.elapsed().as_millis());
-    map
-}
+use cache::chat_map_uncached;
+pub use cache::{chat_map, chat_map_hot, forget, refresh_later};
 
 impl ChatMap {
     /// Text of the message behind card `index`
@@ -270,10 +74,17 @@ impl ChatMap {
 
     /// Position of the answer whose tool steps belong to `card` (its own, or the answer to it)
     fn steps_at(&self, card: &Card) -> Option<u64> {
-        [card.pos, card.pos + 1]
-            .into_iter()
-            .take(if card.role == "user" { 2 } else { 1 })
-            .find(|pos| self.steps.get(pos).is_some_and(|s| !s.is_empty()))
+        // A follow-up user message may itself own interrupted work.
+        let has_steps = |pos| self.steps.get(&pos).is_some_and(|s| !s.is_empty());
+        if has_steps(card.pos) {
+            return Some(card.pos);
+        }
+        let next = card.pos.checked_add(1)?;
+        if card.role != "user" || !has_steps(next) {
+            return None;
+        }
+        let index = self.cards.binary_search_by_key(&next, |c| c.pos).ok()?;
+        (self.cards[index].role == "assistant").then_some(next)
     }
 
     /// Whether the hit matched on what its tools returned rather than on the message itself
@@ -667,11 +478,6 @@ pub fn search_other_chats(query: &str, this_chat: &str, workspace: Option<&str>,
     }
     let lines: Vec<String> = found.into_iter().take(limit).map(|(_, line)| line).collect();
     format!("{}\n{}", cluaiz_core::prompts::text("chat.recall_other_chats"), lines.join("\n"))
-}
-
-/// Drops the chat's Chat Map from RAM (its history was deleted)
-pub fn forget(chat: &str) {
-    MAPS.lock().unwrap_or_else(|e| e.into_inner()).retain(|(id, _)| id != chat);
 }
 
 /// What auto-recall adds to a request

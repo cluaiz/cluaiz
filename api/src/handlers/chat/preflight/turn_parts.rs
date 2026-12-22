@@ -202,6 +202,18 @@ pub(super) fn add_turn(ledger: &mut cluaiz_agents::ChatLedger, ctx: &PreparedCha
     }
 }
 
+/// Only an identified session can own interrupted work. Two unrelated clients
+/// can share the same opening message, which keys the anonymous RAM ledger.
+pub fn record_interruption(ctx: &PreparedChatContext, steps: Vec<cluaiz_agents::RecordedStep>, tool_events: &[serde_json::Value]) {
+    let Some((chat, key)) = &ctx.ledger_turn else { return };
+    if steps.is_empty() {
+        return;
+    }
+    let record = cluaiz_agents::TurnRecord { key: key.clone(), block: ctx.tool_hint.clone(), steps };
+    super::super::ingest_events::save_interruption(chat, record, tool_events, ctx.plan_report.get("compaction"), ctx.message_count, &ctx.resolved_model_name);
+    super::super::recall::refresh_later(chat);
+}
+
 /// Records what the Engine added to the turn that just ended. Returns, for a chat the app keeps
 /// (external storage), every event this request added, for the app to store.
 pub fn record_turn(
@@ -219,7 +231,9 @@ pub fn record_turn(
         }
         return None;
     };
-    super::super::ingest_events::ingest_turn(chat, &steps, tool_events, ctx.plan_report.get("compaction"), answer, ctx.message_count, &ctx.resolved_model_name);
+    let previous = super::super::ingest_events::interrupted_steps(chat, &cluaiz_agents::ChatLedger::get(chat), key, ctx.message_count);
+    super::super::ingest_events::ingest_turn(chat, &steps, tool_events, ctx.plan_report.get("compaction"), Some(answer), ctx.message_count, &ctx.resolved_model_name);
+    let steps = super::super::ingest_events::combine_steps(previous, steps);
     // The Chat Map with this turn, ready for the next request
     super::super::recall::refresh_later(chat);
     let external = cluaiz_agents::memory::is_external(chat);
