@@ -221,6 +221,9 @@ async fn execute_now(ctx: CallCtx, call: Call, params: Execute) -> Result<Value,
         kind: params.kind,
         name: params.name,
     };
+    if cluaiz_agents::mcp::database::protected(target.kind.as_str(),&target.name) {
+        return super::database::execute(&call,&workspace,&target.name,params.function.as_deref(),params.input).await;
+    }
     if target.kind == Kind::Plugin && target.name == "http-request"
         && cluaiz_agents::plugins::http::protected(&params.input) {
         use cluaiz_agents::plugins::http;

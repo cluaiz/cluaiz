@@ -406,6 +406,17 @@ impl cluaiz_agents::turn::Agent for ApiTurn<'_> {
         } else {
             ("plugin".to_string(), raw_fn_name.to_string(), None)
         };
+        let database = if cluaiz_agents::mcp::database::protected(&comp_type,&comp_name) {
+            let Some(session) = ctx.chat_id.as_deref() else { return CallRun::Done("Select a project session for SQL writes.".into()); };
+            let Ok(scope) = cluaiz_agents::plugins::http::connection::Scope::chat(request.caller_user.as_deref(),session) else {
+                return CallRun::Done("SQL write connection is unavailable in this project session.".into());
+            };
+            let input = serde_json::from_str::<Value>(&payload_str).unwrap_or(Value::Null);
+            let Ok(call) = cluaiz_agents::mcp::database::Call::prepare(scope,&comp_name,tool_sub_func.as_deref(),input) else {
+                return CallRun::Done("Enable and configure the SQL write connector for this project.".into());
+            };
+            Some(call)
+        } else { None };
         let api_input = (comp_type == "plugin" && comp_name == "http-request")
             .then(|| serde_json::from_str::<Value>(&payload_str).unwrap_or(Value::Null));
         use cluaiz_agents::plugins::http;
@@ -418,7 +429,7 @@ impl cluaiz_agents::turn::Agent for ApiTurn<'_> {
             };
             Some(scope)
         } else { None };
-        let display = if let Some(input) = &api_input {
+        let display = if let Some(database) = &database { database.display().to_string() } else if let Some(input) = &api_input {
             if scope.is_some() && http::check(input,scope.as_ref()).is_err() {
                 return CallRun::Done("Connection does not allow this request.".into());
             }
@@ -458,7 +469,9 @@ impl cluaiz_agents::turn::Agent for ApiTurn<'_> {
             .unwrap_or(cluaiz_agents::SecurityMode::Inherit);
 
         // Human-in-the-loop approval gate; searching other chats asks first (policy cross_chat: ask)
-        let assessment = if api_input.is_some() {
+        let assessment = if database.is_some() {
+            super::authorize::Assessment { requires_approval:true, capabilities:vec!["database:exact_write".into()] }
+        } else if api_input.is_some() {
             super::authorize::Assessment { requires_approval: true, capabilities: vec!["http:exact".to_string()] }
         } else if let Some(automation) = &extension {
             // A strict chat asks before every automation; other modes keep the automation's own confirm rule
@@ -479,7 +492,12 @@ impl cluaiz_agents::turn::Agent for ApiTurn<'_> {
             self.tool_events.push(super::authorize::approval_event(&public_call_name, &decision));
             denial = decision.err();
         } else if assessment.requires_approval {
-            let pending = super::authorize::request(&self.state, &comp_type, &public_call_name, &display, ctx.chat_id.as_deref()).await;
+            let pending = if let Some(database) = &database {
+                super::authorize::request_bound(&self.state,&comp_type,&public_call_name,&display,ctx.chat_id.as_deref(),
+                    &json!({"chat":ctx.chat_id,"call":database.binding()})).await
+            } else {
+                super::authorize::request(&self.state,&comp_type,&public_call_name,&display,ctx.chat_id.as_deref()).await
+            };
             self.send(self.chunk(model, json!([{
                 "index": 0,
                 "delta": { "permission_request": {
@@ -547,6 +565,8 @@ impl cluaiz_agents::turn::Agent for ApiTurn<'_> {
                 self.tool_events.push(super::preflight::tool_event(meta_name, &meta_payload, &outcome.text));
                 self.unloaded = outcome.unloaded;
                 Ok(outcome.text)
+            } else if let Some(database) = database {
+                database.execute().await.map(|result|cluaiz_agents::ToolsEngine::mcp_text_for_model(&result.to_string()))
             } else if let Some(input) = api_input {
                 http::execute_scoped(input,scope).await
             } else {

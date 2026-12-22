@@ -132,18 +132,30 @@ pub struct PendingApproval {
     /// The approval id the user answers (`approvals.approve {approval_id}`)
     pub request_id: String,
     decision: oneshot::Receiver<Decision>,
+    binding: Option<(String,[u8;32])>,
 }
 
 /// Registers the call for approval. The caller shows it to the user (the streaming path sends
 /// a `permission_request` chunk; every path lists it in `approvals.list`).
 pub async fn request(state: &Arc<AppState>, comp_type: &str, tool_name: &str, payload: &str, chat: Option<&str>) -> PendingApproval {
+    register(state,comp_type,tool_name,payload,chat,None)
+}
+
+pub async fn request_bound(state: &Arc<AppState>, comp_type: &str, tool_name: &str, payload: &str,
+    chat: Option<&str>, binding: &serde_json::Value) -> PendingApproval {
+    register(state,comp_type,tool_name,payload,chat,Some(cluaiz_cep::approval::params_digest(binding)))
+}
+
+fn register(state: &Arc<AppState>, comp_type: &str, tool_name: &str, payload: &str,
+    chat: Option<&str>, digest: Option<[u8;32]>) -> PendingApproval {
     let approvals = &state.cep.shared().approvals;
-    let approval = approvals.request("agent", &format!("{comp_type}:{tool_name}"), [0; 32], payload);
+    let method = format!("{comp_type}:{tool_name}");
+    let approval = approvals.request("agent", &method, digest.unwrap_or([0;32]), payload);
     if let Some(chat) = chat {
         REQUESTS.lock().unwrap_or_else(|e| e.into_inner()).insert(approval.id.clone(), (chat.to_string(), tool_name.to_string()));
     }
     let decision = approvals.wait(&approval.id);
-    PendingApproval { request_id: approval.id, decision }
+    PendingApproval { request_id: approval.id, decision, binding:digest.map(|digest|(method,digest)) }
 }
 
 /// Whether `reason` from [`wait`] means nobody answered
@@ -157,7 +169,7 @@ fn timeout_reason() -> String {
 
 /// Waits for the decision. `Err` carries the reason the call must not run.
 pub async fn wait(state: &Arc<AppState>, pending: PendingApproval, tool_name: &str) -> Result<(), String> {
-    let outcome = match tokio::time::timeout(std::time::Duration::from_secs(APPROVAL_TIMEOUT_SECS), pending.decision).await {
+    let mut outcome = match tokio::time::timeout(std::time::Duration::from_secs(APPROVAL_TIMEOUT_SECS), pending.decision).await {
         Ok(Ok(decision)) if decision.approved => {
             tracing::info!("✅ [API] User approved execution of tool '{}'", tool_name);
             Ok(())
@@ -172,6 +184,13 @@ pub async fn wait(state: &Arc<AppState>, pending: PendingApproval, tool_name: &s
             Err(timeout_reason())
         }
     };
+    if outcome.is_ok() {
+        if let Some((method,digest)) = pending.binding {
+            if !state.cep.shared().approvals.consume(&pending.request_id,"agent",&method,digest) {
+                outcome = Err("Approval does not match this exact call or was already used.".into());
+            }
+        }
+    }
     // A late answer finds nothing waiting
     state.cep.shared().approvals.forget(&pending.request_id);
     REQUESTS.lock().unwrap_or_else(|e| e.into_inner()).remove(&pending.request_id);

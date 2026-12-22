@@ -4,6 +4,7 @@ mod catalog;
 mod common;
 mod files;
 mod lifecycle;
+mod database;
 
 use crate::cep::CallCtx;
 use cluaiz_cep::{Meta, Registry, Scope};
