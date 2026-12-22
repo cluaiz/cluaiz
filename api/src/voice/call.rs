@@ -86,6 +86,9 @@ impl Call {
     pub fn status(&self, id: &str) -> Result<serde_json::Value, cluaiz_cep::CepError> {
         self.work.status(&self.session, id)
     }
+    pub fn cancel_work(&self, id: &str) -> Result<serde_json::Value, cluaiz_cep::CepError> {
+        self.work.cancel(&self.session, id)
+    }
     pub async fn idle(
         &mut self,
         id: &str,
@@ -99,6 +102,40 @@ impl Call {
         }
         self.output = Some(Playback::new(&self.session, t, rate)?);
         Ok(())
+    }
+    pub fn queue(&mut self, t: &Turn, pcm: &[i16], last: bool) -> Result<u64, playback::Error> {
+        if !self.session.accepts(t) {
+            return Err(playback::Error::Stale);
+        }
+        self.output
+            .as_mut()
+            .ok_or(playback::Error::Stale)?
+            .enqueue(&self.session, pcm, last)
+    }
+    pub fn output(&self) -> Option<&Playback> {
+        self.output.as_ref()
+    }
+    pub fn played(
+        &mut self,
+        t: &Turn,
+        id: u64,
+        count: usize,
+        complete: bool,
+    ) -> Result<bool, playback::Error> {
+        if !self.session.accepts(t) {
+            return Err(playback::Error::Stale);
+        }
+        let done = self.output.as_mut().ok_or(playback::Error::Stale)?.played(
+            &mut self.session,
+            t.generation,
+            id,
+            count,
+            complete,
+        )?;
+        if done {
+            self.finish(t);
+        }
+        Ok(done)
     }
     pub fn finish(&mut self, t: &Turn) -> bool {
         if !self.session.finish(t) {

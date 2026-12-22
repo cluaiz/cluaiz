@@ -107,3 +107,23 @@ async fn deadline_leaves_time_to_read_failure() {
     assert_eq!(event["status"], "failed");
     assert_eq!(event["stop_confirmed"], false);
 }
+#[tokio::test]
+async fn receipt_can_be_cancelled_after_barge_in() {
+    use super::call::{Call, Packet, Transcript};
+    let mut c = Call::new(
+        call().owner().clone(),
+        Arc::new(TaskStore::new(1, 60000, 60000)),
+    );
+    let Packet::Transcribe(t, _) = c.input(1, 1, &[1, 0], true).unwrap() else {
+        panic!()
+    };
+    assert_eq!(c.transcript(&t, "go", true, false), Transcript::Chat("go"));
+    let (session, work) = c.work_for(&t).unwrap();
+    let id = work
+        .submit(session, &t, "a", [1; 32], |_| std::future::pending())
+        .unwrap();
+    assert!(c.interrupt(t.generation));
+    assert!(c.work_for(&t).is_none());
+    assert!(c.cancel_work("unknown").is_err());
+    assert!(c.cancel_work(&id).is_ok());
+}
