@@ -241,7 +241,12 @@ fn bwrap_args(policy: &SandboxPolicy) -> Vec<String> {
     let p = |path: &Path| path.to_string_lossy().into_owned();
 
     push(&["--ro-bind", "/", "/"]);
-    push(&["--proc", "/proc", "--dev", "/dev", "--tmpfs", "/tmp"]);
+    push(&[
+        "--proc", "/proc", "--dev", "/dev", "--tmpfs", "/tmp",
+        "--setenv", "TMPDIR", "/tmp",
+        "--setenv", "npm_config_cache", "/tmp/.npm",
+        "--setenv", "npm_config_logs_dir", "/tmp/.npm-logs",
+    ]);
     for hide in policy.hidden.iter().filter(|h| !inside_other(h, &policy.hidden)) {
         push(&mask(hide).iter().map(String::as_str).collect::<Vec<_>>());
     }
@@ -748,5 +753,15 @@ mod tests {
     fn off_never_wraps_even_with_a_backend() {
         let c = confine("sh", &[], &policy(), SandboxMode::Off, &bwrap()).unwrap();
         assert_eq!((c.program.as_str(), c.backend), ("sh", "none"));
+    }
+
+    #[test]
+    fn bubblewrap_routes_temp_and_npm_cache_inside_sandbox_tmp() {
+        let c = confine("npx", &[], &policy(), SandboxMode::Auto, &bwrap()).unwrap();
+        let tmp = pos(&c.args, &["--tmpfs", "/tmp"]);
+        let tmpdir = pos(&c.args, &["--setenv", "TMPDIR", "/tmp"]);
+        let cache = pos(&c.args, &["--setenv", "npm_config_cache", "/tmp/.npm"]);
+        let logs = pos(&c.args, &["--setenv", "npm_config_logs_dir", "/tmp/.npm-logs"]);
+        assert!(tmp < tmpdir && tmp < cache && tmp < logs);
     }
 }
