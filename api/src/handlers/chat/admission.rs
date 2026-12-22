@@ -89,12 +89,88 @@ pub struct Turn {
 impl Drop for Turn {
     fn drop(&mut self) {
         let mut state = self.admission.state.lock().unwrap_or_else(|e| e.into_inner());
-        state.running = state.running.saturating_sub(1);
-        if state.running == 0 {
-            state.running_org = None;
+        state.release();
+    }
+}
+
+impl State {
+    /// A running turn ended: its slot goes to the next waiting turn, if it may start now
+    fn release(&mut self) {
+        self.running = self.running.saturating_sub(1);
+        if self.running == 0 {
+            self.running_org = None;
         }
-        // The slot goes to the next waiting turn, if it may start now
+        self.pass_on();
+    }
+
+    /// Takes waiting turn `id` of `org` out of the queue, if it is still there
+    fn leave(&mut self, org: &str, id: u64) {
+        if let Some(queue) = self.waiting.get_mut(org) {
+            queue.retain(|(waiting, _, _)| *waiting != id);
+            if queue.is_empty() {
+                self.waiting.remove(org);
+                self.order.retain(|o| o != org);
+            }
+        }
+    }
+}
+
+/// A turn in the queue. Dropped without being granted (its request went away: the client left, a
+/// timeout around the request), it leaves the queue; dropped after its slot was given but before it
+/// took it, it gives the slot back to the next waiting turn. Without this a granted slot nobody took
+/// stayed counted as running, and with one slot every later chat answered `busy` until a restart.
+struct Waiting {
+    admission: &'static Admission,
+    org: String,
+    id: u64,
+    rx: oneshot::Receiver<()>,
+    /// Set once the turn was taken or its place given up, so the slot is counted back once only
+    done: bool,
+}
+
+impl Waiting {
+    /// The slot was given: the turn now holds it
+    fn take(mut self) -> Turn {
+        self.done = true;
+        Turn { admission: self.admission }
+    }
+
+    /// Waits for the slot, at most `timeout`. If this future is dropped first, `Drop` cleans up.
+    async fn wait(mut self, timeout: Duration) -> Result<Turn, Busy> {
+        match tokio::time::timeout(timeout, &mut self.rx).await {
+            Ok(Ok(())) => Ok(self.take()),
+            _ => self.give_up(),
+        }
+    }
+
+    /// The wait ended without the grant being seen. A grant that came in the same moment is taken
+    /// (the slot is already counted for this turn); otherwise the turn leaves the queue.
+    fn give_up(mut self) -> Result<Turn, Busy> {
+        let mut state = self.admission.state.lock().unwrap_or_else(|e| e.into_inner());
+        self.done = true;
+        if self.rx.try_recv().is_ok() {
+            return Ok(Turn { admission: self.admission });
+        }
+        state.leave(&self.org, self.id);
+        // A turn of another model that waited at the head may have kept others back
         state.pass_on();
+        Err(Busy::Waited)
+    }
+}
+
+impl Drop for Waiting {
+    fn drop(&mut self) {
+        if self.done {
+            return;
+        }
+        // Grants are sent under this lock, so the turn is either still queued or already granted
+        let mut state = self.admission.state.lock().unwrap_or_else(|e| e.into_inner());
+        if self.rx.try_recv().is_ok() {
+            state.release();
+        } else {
+            state.leave(&self.org, self.id);
+            state.pass_on();
+        }
     }
 }
 
@@ -131,7 +207,7 @@ impl From<&cluaiz_core::ServingSettings> for Limits {
 impl Admission {
     /// Waits for `model` on behalf of `org`
     pub async fn enter(&'static self, org: &str, model: &str, limits: Limits) -> Result<Turn, Busy> {
-        let (id, rx) = {
+        let waiting = {
             let mut state = self.state.lock().unwrap_or_else(|e| e.into_inner());
             state.capacity = limits.capacity.max(1);
             if state.running < state.capacity && state.queued() == 0 && (state.running == 0 || state.model == model) {
@@ -157,24 +233,9 @@ impl Admission {
                 }
             }
             state.waiting.entry(org.to_string()).or_default().push_back((id, model.to_string(), tx));
-            (id, rx)
+            Waiting { admission: self, org: org.to_string(), id, rx, done: false }
         };
-        match tokio::time::timeout(limits.timeout, rx).await {
-            Ok(Ok(())) => Ok(Turn { admission: self }),
-            _ => {
-                let mut state = self.state.lock().unwrap_or_else(|e| e.into_inner());
-                if let Some(queue) = state.waiting.get_mut(org) {
-                    queue.retain(|(waiting, _, _)| *waiting != id);
-                    if queue.is_empty() {
-                        state.waiting.remove(org);
-                        state.order.retain(|o| o != org);
-                    }
-                }
-                // A turn of another model that waited at the head may have kept others back
-                state.pass_on();
-                Err(Busy::Waited)
-            }
-        }
+        waiting.wait(limits.timeout).await
     }
 
     /// Turns waiting now
@@ -330,6 +391,154 @@ mod tests {
         assert_eq!(events.len(), 4, "{events:?}");
         assert_eq!(events[0].0, events[1].0, "{events:?}");
         assert!(!events[1].1 && events[2].1 && events[2].0 != events[0].0, "{events:?}");
+    }
+
+    fn running(a: &Admission) -> usize {
+        a.state.lock().unwrap().running
+    }
+
+    /// Polls a future once, as a request handler is polled before its client goes away
+    async fn poll_once<F: std::future::Future + Unpin>(f: &mut F) -> Option<F::Output> {
+        std::future::poll_fn(|cx| std::task::Poll::Ready(match std::pin::Pin::new(&mut *f).poll(cx) {
+            std::task::Poll::Ready(out) => Some(out),
+            std::task::Poll::Pending => None,
+        }))
+        .await
+    }
+
+    #[tokio::test]
+    async fn a_slot_given_to_a_turn_that_went_away_goes_to_the_next() {
+        let a = leak();
+        let held = a.enter("o", "m", limits(10, 0, 5_000)).await.unwrap();
+        let mut gone = Box::pin(a.enter("o", "m", limits(10, 0, 5_000)));
+        assert!(poll_once(&mut gone).await.is_none(), "the second turn queues");
+        // Same organisation, so it waits behind `gone` (another one would go first, round robin)
+        let next = tokio::spawn(async move { a.enter("o", "m", limits(10, 0, 2_000)).await.is_ok() });
+        tokio::time::sleep(Duration::from_millis(20)).await;
+        assert_eq!(a.queued(), 2);
+        drop(held); // the slot is given to `gone`
+        assert_eq!(a.queued(), 1, "`gone` was granted, `next` still waits");
+        assert_eq!(running(a), 1);
+        drop(gone); // its request went away before it saw the grant
+        assert!(next.await.unwrap(), "the next waiting turn gets the slot");
+        assert_eq!(running(a), 0);
+        assert!(a.enter("o", "m", limits(10, 0, 50)).await.is_ok(), "no slot is lost");
+        assert_eq!(running(a), 0);
+    }
+
+    #[tokio::test]
+    async fn a_turn_dropped_while_queued_leaves_the_queue() {
+        let a = leak();
+        let held = a.enter("o", "m", limits(10, 0, 5_000)).await.unwrap();
+        let mut gone = Box::pin(a.enter("o", "m", limits(10, 0, 5_000)));
+        assert!(poll_once(&mut gone).await.is_none());
+        let next = tokio::spawn(async move { a.enter("o", "m", limits(10, 0, 2_000)).await.is_ok() });
+        tokio::time::sleep(Duration::from_millis(20)).await;
+        assert_eq!(a.queued(), 2);
+        drop(gone);
+        assert_eq!(a.queued(), 1, "the dropped turn keeps no place");
+        assert_eq!(running(a), 1);
+        drop(held);
+        assert!(next.await.unwrap());
+        assert_eq!((running(a), a.queued()), (0, 0));
+    }
+
+    /// Queues a turn the way `enter` does, without waiting yet
+    fn queue_by_hand(a: &'static Admission, org: &str) -> Waiting {
+        let mut state = a.state.lock().unwrap();
+        let (tx, rx) = oneshot::channel();
+        state.next_id += 1;
+        let id = state.next_id;
+        state.order.push_back(org.to_string());
+        state.waiting.entry(org.to_string()).or_default().push_back((id, "m".to_string(), tx));
+        Waiting { admission: a, org: org.to_string(), id, rx, done: false }
+    }
+
+    #[tokio::test]
+    async fn a_grant_that_comes_with_the_timeout_is_counted_once() {
+        let a = leak();
+        let held = a.enter("o", "m", limits(10, 0, 5_000)).await.unwrap();
+        let late = queue_by_hand(a, "o");
+        drop(held); // the grant is sent in the moment the wait runs out
+        let turn = late.give_up().expect("the grant that came is taken");
+        assert_eq!((running(a), a.queued()), (1, 0));
+        drop(turn);
+        assert_eq!(running(a), 0);
+        // Without a grant the turn leaves the queue and the running turn keeps its slot
+        let held = a.enter("o", "m", limits(10, 0, 5_000)).await.unwrap();
+        let late = queue_by_hand(a, "o");
+        assert_eq!(late.give_up().err(), Some(Busy::Waited));
+        assert_eq!((running(a), a.queued()), (1, 0));
+        drop(held);
+        assert_eq!(running(a), 0);
+        assert!(a.enter("o", "m", limits(10, 0, 50)).await.is_ok());
+    }
+
+    struct Inside(Arc<std::sync::atomic::AtomicUsize>);
+
+    impl Inside {
+        fn count(inside: Arc<std::sync::atomic::AtomicUsize>, most: &std::sync::atomic::AtomicUsize) -> Self {
+            let now = inside.fetch_add(1, std::sync::atomic::Ordering::SeqCst) + 1;
+            most.fetch_max(now, std::sync::atomic::Ordering::SeqCst);
+            Self(inside)
+        }
+    }
+
+    impl Drop for Inside {
+        fn drop(&mut self) {
+            self.0.fetch_sub(1, std::sync::atomic::Ordering::SeqCst);
+        }
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+    async fn many_turns_that_time_out_or_go_away_never_lose_or_exceed_a_slot() {
+        let a = leak();
+        let slots = 2;
+        let inside = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let most = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let mut seed: u64 = 0x2545_f491_4f6c_dd1d;
+        let mut next = move || {
+            seed ^= seed << 13;
+            seed ^= seed >> 7;
+            seed ^= seed << 17;
+            seed
+        };
+        let mut tasks = Vec::new();
+        for _ in 0..600 {
+            let (inside, most) = (inside.clone(), most.clone());
+            let wait = 1 + next() % 4;
+            let hold = next() % 3;
+            let org = ["a", "b", "c"][(next() % 3) as usize];
+            let lim = Limits { capacity: slots, ..limits(1_000, 0, wait) };
+            let task = tokio::spawn(async move {
+                if let Ok(_turn) = a.enter(org, "m", lim).await {
+                    // Counted down before the turn ends, also when the task is aborted here
+                    let _inside = Inside::count(inside, &most);
+                    assert!(running(a) <= slots, "more turns run than slots");
+                    tokio::time::sleep(Duration::from_millis(hold)).await;
+                }
+            });
+            // Some requests go away while they wait or right after their grant
+            if next() % 3 == 0 {
+                let abort = task.abort_handle();
+                let after = next() % 3;
+                tokio::spawn(async move {
+                    tokio::time::sleep(Duration::from_millis(after)).await;
+                    abort.abort();
+                });
+            }
+            tasks.push(task);
+            if next() % 4 == 0 {
+                tokio::task::yield_now().await;
+            }
+        }
+        for t in tasks {
+            let _ = t.await;
+        }
+        tokio::time::sleep(Duration::from_millis(20)).await;
+        assert!(most.load(std::sync::atomic::Ordering::SeqCst) <= slots);
+        assert_eq!((running(a), a.queued()), (0, 0), "every slot came back");
+        assert!(a.enter("o", "m", Limits { capacity: slots, ..limits(10, 0, 50) }).await.is_ok());
     }
 
     #[tokio::test]
