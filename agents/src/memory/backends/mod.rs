@@ -324,7 +324,7 @@ impl<B: Backend> EventStore for Generic<B> {
 
     fn list_sessions(&self, filter: &SessionFilter) -> Result<Vec<SessionHeader>> {
         let mut sessions: Vec<SessionHeader> =
-            self.backend.headers()?.into_iter().filter(|h| filter.project_id.is_none() || h.project_id == filter.project_id).collect();
+            self.backend.headers()?.into_iter().filter(|h| filter.matches(h)).collect();
         sessions.sort_by(|a, b| b.updated.cmp(&a.updated));
         Ok(sessions)
     }

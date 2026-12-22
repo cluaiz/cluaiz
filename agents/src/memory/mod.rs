@@ -58,7 +58,11 @@ pub fn session_stem(session_id: &str) -> String {
 /// Headers of every stored session across the configured stores (each session once, the newest header
 /// wins), most recently updated first; `project` keeps one project's sessions
 pub fn all_sessions(project: Option<&str>) -> Vec<SessionHeader> {
-    let filter = SessionFilter { project_id: project.map(str::to_string) };
+    all_sessions_matching(&SessionFilter { project_id: project.map(str::to_string), ..Default::default() })
+}
+
+/// `all_sessions` with every filter a store applies: project, parent session and kinds
+pub fn all_sessions_matching(filter: &SessionFilter) -> Vec<SessionHeader> {
     let mut seen = std::collections::HashMap::<String, SessionHeader>::new();
     for rule in backends::config::all_rules() {
         let store = match backends::config::chain_of(&rule) {
@@ -68,7 +72,7 @@ pub fn all_sessions(project: Option<&str>) -> Vec<SessionHeader> {
                 continue;
             }
         };
-        match store.list_sessions(&filter) {
+        match store.list_sessions(filter) {
             Ok(headers) => {
                 for header in headers {
                     match seen.get(&header.id) {

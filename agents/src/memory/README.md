@@ -372,6 +372,18 @@ Dependencies: `serde_json`, `zstd`, `sha2`, `chrono`, `cluaiz_core` (home folder
     per turn (not per append). It is written through a temp file and a rename, so a crash keeps
     the old header whole. `list_sessions` reads only headers, newest first, optionally one
     project's sessions; a session without a header is not listed.
+  - **List filters:** `SessionFilter` has `project_id`, `parent` (the header's `parent` equals it)
+    and `kinds` (a header without a kind counts as `chat`; empty: every kind). `SessionFilter::matches`
+    is the one test: the files store applies it while it walks `sessions/`, including nested
+    `agents/` and `runs/` folders, so an automation's runs (`auto_<key>_<name>/runs/<run_id>`) and
+    chats nested under it are found by `parent`; the RAM store and every `Backend` (SQL, document,
+    plugin) apply it to `headers()`; cache, outbox, mirror, lazy and assets stores pass the filter to
+    their inner store. Why one function, not a filter per backend: a new filter field then works in
+    every store at once. Not taken: a filter in `sessions.list` only, because `all_sessions_matching`
+    callers and plugin stores would each need their own copy. Tested in the shared conformance
+    test (every backend) and `store::headers` (nested folders); 2026-12-21: `cargo test -p
+    cluaiz-agents`, 329 passed, 0 failed, 3 ignored (Postgres, MySQL and MongoDB conformance run only
+    with their `CLUAIZ_TEST_*_URL` set).
 - `backends/`:
   - **Logic:** a store is chosen per session by `config/storage.json` (`backends/config.rs`): named
     stores, and a rule (primary, replicas, assets store, `never_remote`, `local_cache`) at three levels, the session's
@@ -728,3 +740,5 @@ headerless-run regression, hashed-header recovery and unrecoverable-id rejection
 | Old vector lines of a removed or replaced model stay in the logs | they are never read (another model key) but take disk until the session is deleted | a compaction of embedding lines per model |
 | Rerun the memory journeys on the current Engine | their results predate later memory changes | a recorded run |
 | A long chat with many nested agents through the Engine | the million-event test is on the store alone; no end-to-end run with years of turns and many agents | a recorded long run |
+| `parent` and `kinds` filters on Postgres, MySQL and MongoDB | the filter runs on the headers each backend returns, so it needs no SQL; the conformance test that checks it ran on files, RAM, SQLite, plugin, mirror and outbox stores only | the conformance run with a configured server |
+| Listing reads every header, then filters | `parent` and `kinds` do not make the walk cheaper; a home with very many sessions reads them all per call | an index of headers by parent and kind when listing gets slow |

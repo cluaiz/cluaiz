@@ -12,6 +12,11 @@ owner_only: false
 destructive: false
 idempotent: true
 params:
+  - name: "kind"
+    type: "string | string[] | null"
+    req: false
+    desc: "Only the sessions of this kind or these kinds: `chat` (also a header without a kind), `agent`, `run`, `automation`. An empty list keeps every kind"
+    example: null
   - name: "limit"
     type: "integer | null"
     req: false
@@ -21,6 +26,11 @@ params:
     type: "string | null"
     req: false
     desc: "Only the sessions of this organisation"
+    example: null
+  - name: "parent"
+    type: "string | null"
+    req: false
+    desc: "Only the sessions whose header names this session as `parent`, nested ones included (an automation's runs and chats: `auto_<project key>_<name>`)"
     example: null
   - name: "project_id"
     type: "string | null"
@@ -50,7 +60,8 @@ response: |
           "title": "Quarterly report",
           "updated": "2026-12-03T10:05:00.000Z"
         }
-      ]
+      ],
+      "total": 1
     }
   }
 errors: []
@@ -58,7 +69,7 @@ errors: []
 
 # sessions.list
 
-Lists stored sessions by their headers, newest change first, across every store the storage rules name (`storage.*`). A session logged before headers existed is listed with the times of its first and last event. `project_id` keeps one project's sessions.
+Lists stored sessions by their headers, newest change first, across every store the storage rules name (`storage.*`). A session logged before headers existed is listed with the times of its first and last event. `project_id` keeps one project's sessions, `parent` keeps the sessions inside one session (the runs and chats of an automation), and `kind` keeps one kind or a list of kinds. Sessions nested inside another session's folder (`<parent>/runs/<run_id>`, `<parent>/agents/<name>`) are listed with the rest. Filters sent together all apply; a filter left out does not apply.
 
 ## Endpoint, execution and permissions
 
@@ -75,14 +86,14 @@ Send a Bearer token when API authentication is on. Authentication failures are H
 
 ## How it works
 
-1. Read every session header (within `project_id` when sent)
+1. Read every session header, nested ones included (within `project_id`, `parent` and `kind` when sent)
 2. Keep the sessions the caller may open, without memory sessions, within `org_id` when sent
 3. Return at most `limit` (default 500, at most 5000), most recently updated first, with the total
 
 ```mermaid
 flowchart TD
     C["Client request"] --> A["Authentication, scope and typed params"]
-    A --> P0["Read every session header (within project_id when sent)"]
+    A --> P0["Read every session header, nested ones included (within project_id, parent and kind when sent)"]
     P0 --> P1["Keep the sessions the caller may open, without memory sessions, …"]
     P1 --> P2["Return at most limit (default 500, at most 5000), most recently …"]
     P2 --> R["JSON-RPC result or error"]
@@ -92,8 +103,10 @@ flowchart TD
 
 | Parameter | Type | Required | Meaning, default and constraints |
 |---|---|---|---|
+| `kind` | string \| string[] \| null | No | Only the sessions of this kind or these kinds: `chat` (also a header without a kind), `agent`, `run`, `automation`. An empty list keeps every kind |
 | `limit` | integer \| null | No | Most sessions (default 500, at most 5000) |
 | `org_id` | string \| null | No | Only the sessions of this organisation |
+| `parent` | string \| null | No | Only the sessions whose header names this session as `parent`, nested ones included (an automation's runs and chats: `auto_<project key>_<name>`) |
 | `project_id` | string \| null | No | Only the sessions of this project |
 
 Unknown parameters are refused (`-32602`). A parameter left out takes the default named in its row; without a named default it does not apply to the call.
@@ -131,10 +144,62 @@ The result holds what the last step of How it works returns. The example shows t
         "title": "Quarterly report",
         "updated": "2026-12-03T10:05:00.000Z"
       }
-    ]
+    ],
+    "total": 1
   }
 }
 ```
+
+Each row is the session's header. Besides the fields above, a row carries these when its header has them:
+
+| Field | Meaning |
+|---|---|
+| `kind` | `chat`, `agent`, `run`, `automation` (or `memory`, which is never listed). A row without `kind` is a chat |
+| `parent` | The session this one belongs to: an agent's chat, a run's automation session |
+| `automation` | The automation a `run` session is a run of (its name) |
+| `run` | A run session's record: status, inputs, outputs, error, times |
+| `app` | The app's own fields for the session, as `sessions.set_header` saved them |
+| `owner`, `org_id`, `share`, `members` | Who owns the session and who may open it |
+
+### The runs and chats of one automation
+
+An automation keeps its own session, `auto_<project key>_<name>` (kind `automation`); each run is a session inside it, `auto_<project key>_<name>/runs/<run_id>` (kind `run`, `parent` the automation's session). `parent` lists them, and `kind` keeps the runs apart from chats:
+
+```json
+{
+  "id": 2,
+  "jsonrpc": "2.0",
+  "method": "sessions.list",
+  "params": {
+    "kind": ["run", "chat"],
+    "parent": "auto_office-report_daily"
+  }
+}
+```
+
+```json
+{
+  "id": 2,
+  "jsonrpc": "2.0",
+  "result": {
+    "sessions": [
+      {
+        "automation": "daily",
+        "created": "2026-12-21T09:00:00.000Z",
+        "id": "auto_office-report_daily/runs/run_1",
+        "kind": "run",
+        "last_seq": 6,
+        "parent": "auto_office-report_daily",
+        "project_id": "office-report",
+        "updated": "2026-12-21T09:00:04.000Z"
+      }
+    ],
+    "total": 1
+  }
+}
+```
+
+`kind: "chat"` alone lists only chats, without agents, runs or automation sessions.
 
 ## Errors and recovery
 

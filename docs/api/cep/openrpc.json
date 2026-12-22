@@ -10423,7 +10423,8 @@
                   "title": "Quarterly report",
                   "updated": "2026-12-03T10:05:00.000Z"
                 }
-              ]
+              ],
+              "total": 1
             }
           }
         }
@@ -10431,6 +10432,33 @@
       "name": "sessions.list",
       "paramStructure": "by-name",
       "params": [
+        {
+          "name": "kind",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  }
+                ],
+                "description": "One session kind, or a list of them"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Only the sessions of this kind or these kinds: `chat` (also a header without a kind), `agent`,\n`run`, `automation`. An empty list keeps every kind"
+          }
+        },
         {
           "name": "limit",
           "required": false,
@@ -10451,6 +10479,18 @@
           "schema": {
             "default": null,
             "description": "Only the sessions of this organisation",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "parent",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "Only the sessions whose header names this session as `parent`, nested ones included (an\nautomation's runs and chats: `auto_<project key>_<name>`)",
             "type": [
               "string",
               "null"

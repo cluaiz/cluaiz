@@ -163,7 +163,7 @@ impl EventStore for MemStore {
             .lock()
             .unwrap_or_else(|e| e.into_inner())
             .values()
-            .filter(|h| filter.project_id.is_none() || h.project_id == filter.project_id)
+            .filter(|h| filter.matches(h))
             .cloned()
             .collect();
         sessions.sort_by(|a, b| b.updated.cmp(&a.updated));

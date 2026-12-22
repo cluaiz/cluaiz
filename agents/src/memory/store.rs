@@ -99,6 +99,20 @@ pub struct SessionHeader {
 pub struct SessionFilter {
     /// Only the sessions of this project
     pub project_id: Option<String>,
+    /// Only the sessions whose header names this session as `parent` (an automation's runs and chats)
+    pub parent: Option<String>,
+    /// Only the sessions of these kinds; a header without a kind is `chat`. Empty: every kind
+    pub kinds: Vec<String>,
+}
+
+impl SessionFilter {
+    /// The one test every backend applies to a header
+    pub fn matches(&self, header: &SessionHeader) -> bool {
+        let kind = header.kind.as_deref().unwrap_or("chat");
+        self.project_id.as_ref().is_none_or(|project| header.project_id.as_ref() == Some(project))
+            && self.parent.as_ref().is_none_or(|parent| header.parent.as_ref() == Some(parent))
+            && (self.kinds.is_empty() || self.kinds.iter().any(|k| k == kind))
+    }
 }
 
 /// Fields a header change sets; `None` leaves a field as it is, `Some(None)` clears it
@@ -817,9 +831,32 @@ pub(crate) mod tests {
             .unwrap();
         assert_eq!((header.id.as_str(), header.last_seq), (paged, 10));
         store.set_header("conformance-other", HeaderChange { title: Some(Some("Other".into())), ..Default::default() }).unwrap();
-        let in_project = store.list_sessions(&SessionFilter { project_id: Some("office-report".into()) }).unwrap();
+        let in_project = store.list_sessions(&SessionFilter { project_id: Some("office-report".into()), ..Default::default() }).unwrap();
         assert_eq!(in_project.iter().map(|h| h.id.as_str()).collect::<Vec<_>>(), [paged]);
         assert_eq!(store.list_sessions(&SessionFilter::default()).unwrap().len(), 2);
+        // Parent and kind: an automation's sessions apart from plain chats (no kind is `chat`)
+        let (auto, run, chat) = ("conformance-auto", "conformance-auto/runs/r1", "conformance-auto/agents/c1");
+        store.set_header(auto, HeaderChange { kind: Some(Some("automation".into())), ..Default::default() }).unwrap();
+        for (id, kind) in [(run, "run"), (chat, "chat")] {
+            store.set_header(id, HeaderChange { kind: Some(Some(kind.into())), parent: Some(Some(auto.into())), automation: Some(Some("daily".into())), ..Default::default() }).unwrap();
+        }
+        let ids = |filter: SessionFilter| {
+            let mut ids: Vec<String> = store.list_sessions(&filter).unwrap().into_iter().map(|h| h.id).collect();
+            ids.sort();
+            ids
+        };
+        let of_auto = SessionFilter { parent: Some(auto.into()), ..Default::default() };
+        assert_eq!(ids(of_auto.clone()), [chat, run]);
+        assert_eq!(ids(SessionFilter { kinds: vec!["run".into()], ..of_auto.clone() }), [run]);
+        assert_eq!(ids(SessionFilter { kinds: vec!["chat".into()], ..Default::default() }), [chat, "conformance-other", paged]);
+        assert_eq!(ids(SessionFilter { kinds: vec!["automation".into(), "run".into()], ..Default::default() }), [auto, run]);
+        assert!(ids(SessionFilter { parent: Some("conformance-none".into()), ..Default::default() }).is_empty());
+        assert!(ids(SessionFilter { project_id: Some("office-report".into()), ..of_auto }).is_empty());
+        let row = store.list_sessions(&SessionFilter { kinds: vec!["run".into()], ..Default::default() }).unwrap().remove(0);
+        assert_eq!((row.parent.as_deref(), row.automation.as_deref()), (Some(auto), Some("daily")));
+        for id in [run, chat, auto] {
+            store.delete_session(id).unwrap();
+        }
         let cleared = store.set_header(paged, HeaderChange { project_id: Some(None), ..Default::default() }).unwrap();
         assert_eq!((cleared.title.as_deref(), cleared.project_id, cleared.app), (Some("Report"), None, Some(json!({ "pinned": true }))));
         store.delete_session(paged).unwrap();

@@ -41,6 +41,16 @@ may open all of its sessions. Every `sessions.*` method answers `session_not_fou
 caller may not open, and `sessions.list` and recall across sessions leave such sessions out.
 Organisations and members: [`orgs.*`](../../system/orgs/), [`users.me`](../../system/users/users.me.md).
 
+## Listing sessions by project, parent and kind
+
+[`sessions.list`](sessions.list.md) filters by `project_id`, `org_id`, `parent` and `kind`. A header's
+`kind` is `chat` (also when a header has none), `agent`, `run` or `automation`; `parent` names the
+session it belongs to. An automation keeps its own session `auto_<project key>_<name>`, and each run
+is a session inside it (`auto_<project key>_<name>/runs/<run_id>`, `parent` the automation's
+session), so `{"parent": "auto_office-report_daily"}` lists the runs and chats of that automation and
+`{"kind": "chat"}` lists chats only. Nested sessions are listed with the rest, and the access rules
+above apply to every row.
+
 ## Where a session is kept (`storage`)
 
 A chat request's `storage` decides where the Engine keeps the session:

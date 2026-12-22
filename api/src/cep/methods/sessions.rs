@@ -3,10 +3,10 @@
 //! lives in the stores its storage rule names (`storage.*`); these methods read and write there.
 
 use crate::cep::CallCtx;
-use cluaiz_agents::memory::{app_messages, directory, store_for, SessionHeader, EventStore, HeaderChange, NewEvent};
+use cluaiz_agents::memory::{app_messages, directory, store_for, SessionFilter, SessionHeader, EventStore, HeaderChange, NewEvent};
 use cluaiz_cep::{Call, CepError, Meta, Registry, Scope};
 use schemars::JsonSchema;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::sync::Arc;
 
@@ -24,9 +24,35 @@ struct Sessions {
     /// Only the sessions of this organisation
     #[serde(default)]
     org_id: Option<String>,
+    /// Only the sessions whose header names this session as `parent`, nested ones included (an
+    /// automation's runs and chats: `auto_<project key>_<name>`)
+    #[serde(default)]
+    parent: Option<String>,
+    /// Only the sessions of this kind or these kinds: `chat` (also a header without a kind), `agent`,
+    /// `run`, `automation`. An empty list keeps every kind
+    #[serde(default)]
+    kind: Option<Kinds>,
     /// Most sessions (default 500, at most 5000)
     #[serde(default)]
     limit: Option<usize>,
+}
+
+/// One session kind, or a list of them
+#[derive(Deserialize, Serialize, JsonSchema)]
+#[serde(untagged)]
+#[schemars(inline)]
+enum Kinds {
+    One(String),
+    Many(Vec<String>),
+}
+
+impl Kinds {
+    fn into_vec(self) -> Vec<String> {
+        match self {
+            Self::One(kind) => vec![kind],
+            Self::Many(kinds) => kinds,
+        }
+    }
 }
 
 #[derive(Deserialize, JsonSchema)]
@@ -226,13 +252,14 @@ pub fn register(registry: &mut Registry<CallCtx>) {
             "sessions.list",
             Meta::new(Scope::Read, "Stored sessions (their headers), most recently updated first").example(
                 json!({ "project_id": "office-report" }),
-                json!({ "sessions": [{ "id": "c1", "title": "Quarterly report", "project_id": "office-report", "created": "2026-12-03T10:00:00.000Z", "updated": "2026-12-03T10:05:00.000Z", "last_seq": 12 }] }),
+                json!({ "sessions": [{ "id": "c1", "title": "Quarterly report", "project_id": "office-report", "created": "2026-12-03T10:00:00.000Z", "updated": "2026-12-03T10:05:00.000Z", "last_seq": 12 }], "total": 1 }),
             ),
             |_: CallCtx, call: Call, p: Sessions| async move {
                 let limit = p.limit.unwrap_or(500).min(5000);
                 let user = user_of(&call);
+                let filter = SessionFilter { project_id: p.project_id, parent: p.parent, kinds: p.kind.map(Kinds::into_vec).unwrap_or_default() };
                 let sessions = tokio::task::spawn_blocking(move || {
-                    let mut sessions = cluaiz_agents::memory::all_sessions(p.project_id.as_deref());
+                    let mut sessions = cluaiz_agents::memory::all_sessions_matching(&filter);
                     sessions.retain(|h| h.kind.as_deref() != Some(cluaiz_agents::memory::embeddings::MEMORY_KIND) && directory::may_open(h, &user) && p.org_id.as_deref().is_none_or(|org| directory::org_of(h) == org));
                     sessions
                 })

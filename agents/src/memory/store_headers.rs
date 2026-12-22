@@ -16,7 +16,7 @@ pub(super) fn list(root: &Path, filter: &SessionFilter) -> Result<Vec<SessionHea
     let mut headers = Vec::new();
     while let Some(dir) = pending.pop() {
         if let Some(header) = JsonlStore::read_header_file(&dir.join("session.json")).or_else(|| JsonlStore::header_from_log(&dir)) {
-            if filter.project_id.is_none() || header.project_id == filter.project_id { headers.push(header); }
+            if filter.matches(&header) { headers.push(header); }
         }
         for kind in ["agents", "runs"] { pending.extend(folders(&dir.join(kind))?); }
     }
@@ -36,7 +36,31 @@ mod tests {
             store.set_header(id, HeaderChange { project_id: Some(Some("project".into())), ..Default::default() })?;
         }
         assert_eq!(store.list_sessions(&SessionFilter::default())?.len(), 3);
-        assert_eq!(store.list_sessions(&SessionFilter {project_id:Some("other".into())})?.len(), 0);
+        assert_eq!(store.list_sessions(&SessionFilter {project_id:Some("other".into()), ..Default::default()})?.len(), 0);
+        std::fs::remove_dir_all(root)?;
+        Ok(())
+    }
+
+    #[test]
+    fn parent_and_kind_find_nested_sessions_of_an_automation() -> Result<()> {
+        let root = std::env::temp_dir().join(format!("cluaiz-nested-filter-{}", uuid::Uuid::new_v4().simple()));
+        let store = JsonlStore::new(root.clone());
+        let child = |kind: &str, parent: &str| HeaderChange { kind: Some(Some(kind.into())), parent: Some(Some(parent.into())), ..Default::default() };
+        store.set_header("auto_p_daily", HeaderChange { kind: Some(Some("automation".into())), ..Default::default() })?;
+        store.set_header("auto_p_daily/runs/run_1", child("run", "auto_p_daily"))?;
+        store.set_header("auto_p_daily/agents/chat_1", child("chat", "auto_p_daily"))?;
+        store.set_header("auto_p_daily/runs/run_1/agents/helper", child("agent", "auto_p_daily/runs/run_1"))?;
+        store.set_header("plain", HeaderChange::default())?;
+        let ids = |filter: SessionFilter| -> Result<Vec<String>> {
+            let mut ids: Vec<String> = store.list_sessions(&filter)?.into_iter().map(|h| h.id).collect();
+            ids.sort();
+            Ok(ids)
+        };
+        assert_eq!(ids(SessionFilter { parent: Some("auto_p_daily".into()), ..Default::default() })?, ["auto_p_daily/agents/chat_1", "auto_p_daily/runs/run_1"]);
+        assert_eq!(ids(SessionFilter { parent: Some("auto_p_daily/runs/run_1".into()), ..Default::default() })?, ["auto_p_daily/runs/run_1/agents/helper"]);
+        assert_eq!(ids(SessionFilter { kinds: vec!["chat".into()], ..Default::default() })?, ["auto_p_daily/agents/chat_1", "plain"]);
+        assert_eq!(ids(SessionFilter { parent: Some("auto_p_daily".into()), kinds: vec!["run".into()], ..Default::default() })?, ["auto_p_daily/runs/run_1"]);
+        assert_eq!(ids(SessionFilter::default())?.len(), 5);
         std::fs::remove_dir_all(root)?;
         Ok(())
     }
