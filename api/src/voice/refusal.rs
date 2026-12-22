@@ -1,5 +1,5 @@
 //! Refusals a client can act on: a stable reason, and the value the Engine expected instead.
-use super::{call::Call, frames};
+use super::{call::Call, failure::Role, frames};
 use cluaiz_cep::{error, CepError};
 use serde_json::{json, Value};
 /// `data` holds the reason in `type` and the fields of `extra`.
@@ -24,4 +24,12 @@ pub fn packet(why: &frames::Error, call: &Call) -> CepError {
     let state = format!("{:?}", session.state()).to_lowercase();
     let now = json!({ "expected_seq": call.expected_seq(), "epoch": session.epoch(), "state": state });
     conflict(reason, message, now)
+}
+/// Adds which model of the call an error is about: `stt`, `chat` or `tts`
+pub fn for_role(role: Role, mut error: CepError) -> CepError {
+    let data = error.data.get_or_insert_with(|| json!({}));
+    if let Some(data) = data.as_object_mut() {
+        data.insert("role".into(), json!(role.name()));
+    }
+    error
 }

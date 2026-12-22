@@ -27,3 +27,11 @@ fn a_refused_packet_says_why_and_what_comes_next() {
     let why = c.input(1, 1877, &frame, false).err().unwrap();
     assert_eq!(packet(&why, &c).kind(), Some("not_listening"));
 }
+#[test]
+fn an_error_keeps_its_reason_and_gets_its_role() {
+    use super::{failure::Role, refusal::for_role};
+    let gone = for_role(Role::Tts, cluaiz_cep::CepError::not_found("model_not_found", "x"));
+    assert_eq!((gone.kind(), &gone.data.as_ref().unwrap()["role"]), (Some("model_not_found"), &"tts".into()));
+    let bare = for_role(Role::Stt, cluaiz_cep::CepError::parse_error());
+    assert_eq!(bare.data.unwrap()["role"], "stt");
+}

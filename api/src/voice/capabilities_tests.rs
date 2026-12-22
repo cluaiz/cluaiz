@@ -66,3 +66,23 @@ fn empty_inventory_never_implies_universal_coverage() {
         Err(Error::InvalidCatalogue)
     );
 }
+#[test]
+fn a_failed_setup_names_the_model_and_the_reason() {
+    use crate::voice::failure::Role;
+    let stt = json!({"model":"s","data":["en"]});
+    let tts = json!({"model":"t","data":[{"id":"v","language":"en","default":false}],
+"capabilities":{"languages":["en"],"voice_mode":"preset","language_control":"auto","coherent_input":true}});
+    let broken = json!({"model":"s","data":["not a tag"]});
+    let bare = json!({"model":"t","data":[{"id":"v"}]});
+    for (stt, tts, ids, voice, tag, expected) in [
+        (&stt, &tts, ("S", "t"), "v", "en", (Role::Stt, "model_id_differs")),
+        (&stt, &tts, ("s", "T"), "v", "en", (Role::Tts, "model_id_differs")),
+        (&broken, &tts, ("s", "t"), "v", "en", (Role::Stt, "model_contract_error")),
+        (&stt, &bare, ("s", "t"), "v", "en", (Role::Tts, "model_contract_error")),
+        (&stt, &tts, ("s", "t"), "w", "en", (Role::Tts, "unknown_voice")),
+        (&stt, &tts, ("s", "t"), "v", "x y", (Role::Stt, "invalid_language")),
+    ] {
+        let error = inspect(stt, tts, ids, voice, tag).unwrap_err();
+        assert_eq!(at_fault(&error, stt, ids.0), expected);
+    }
+}

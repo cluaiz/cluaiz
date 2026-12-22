@@ -1,4 +1,5 @@
 //! Negotiation consumes audio.languages and audio.voices without guessing a package family.
+use super::failure::Role;
 use crate::handlers::audio::language::valid_tag;
 use serde_json::Value;
 #[derive(Debug, PartialEq, Eq)]
@@ -108,4 +109,18 @@ pub fn inspect(
             .ok_or(Error::InvalidCatalogue)?,
         voice_mode: mode.into(),
     })
+}
+/// Which model a failed `inspect` is about, and a stable reason for the client
+pub fn at_fault(error: &Error, stt: &Value, stt_id: &str) -> (Role, &'static str) {
+    let declared = stt["data"].as_array();
+    let readable = declared.is_some_and(|d| d.iter().all(|t| t.as_str().is_some_and(valid_tag)));
+    match error {
+        Error::WrongModel if stt["model"] != stt_id => (Role::Stt, "model_id_differs"),
+        Error::WrongModel => (Role::Tts, "model_id_differs"),
+        Error::InvalidCatalogue if !readable => (Role::Stt, "model_contract_error"),
+        Error::InvalidCatalogue => (Role::Tts, "model_contract_error"),
+        Error::UnknownVoice => (Role::Tts, "unknown_voice"),
+        Error::AmbiguousVoice => (Role::Tts, "ambiguous_voice"),
+        Error::InvalidSelection => (Role::Stt, "invalid_language"),
+    }
 }
