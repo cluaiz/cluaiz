@@ -117,10 +117,14 @@ impl<Ctx: Clone + Send + 'static> Engine<Ctx> {
             self.record(&principal, entry.name, Some(entry.meta.scope), digest, Some(denied.code), started);
             return Err(denied);
         }
+        let stop_with_caller = meta.stop_with_caller;
         let call = Call::new(principal.clone(), entry.name, digest, meta.approval, self.shared.clone());
         let future = (entry.handler)(ctx, call, Value::Object(params));
-        // A panic in a method becomes an internal error, never a dropped connection
-        let outcome = match tokio::spawn(future).await {
+        // A panic in a method becomes an internal error, never a dropped connection. The method runs
+        // to its end even when the caller stops waiting, unless the caller asked otherwise
+        // (`stop_with_caller`, an automation step's timeout or cancel)
+        let mut task = AbortOnDrop(tokio::spawn(future), stop_with_caller);
+        let outcome = match (&mut task.0).await {
             Ok(outcome) => outcome,
             Err(join) => {
                 let trace = uuid::Uuid::new_v4().simple().to_string();
@@ -141,5 +145,66 @@ impl<Ctx: Clone + Send + 'static> Engine<Ctx> {
             let ms = started.elapsed().as_millis() as u64;
             audit.record(&AuditEntry { principal: &principal.id, method, scope, digest, code, ms });
         }
+    }
+}
+
+/// A method's task; with `true` it is ended when the call awaiting it is dropped (ending a finished
+/// task does nothing)
+struct AbortOnDrop<T>(tokio::task::JoinHandle<T>, bool);
+
+impl<T> Drop for AbortOnDrop<T> {
+    fn drop(&mut self) {
+        if self.1 {
+            self.0.abort();
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::registry::{Meta, NoParams};
+    use serde_json::json;
+    use std::sync::atomic::{AtomicBool, Ordering};
+    use std::time::Duration;
+
+    /// Whether the method of each test ended early (its future was dropped before the sleep ended)
+    static STOPPED: AtomicBool = AtomicBool::new(false);
+    static KEPT_STOPPED: AtomicBool = AtomicBool::new(false);
+
+    struct Flag(&'static AtomicBool);
+    impl Drop for Flag {
+        fn drop(&mut self) {
+            self.0.store(true, Ordering::SeqCst);
+        }
+    }
+
+    fn waiting(flag: &'static AtomicBool) -> Engine<()> {
+        let mut registry: Registry<()> = Registry::new();
+        registry.add("test.wait", Meta::new(Scope::Read, "Waits").example(json!({}), json!(1)), move |_: (), _: Call, _: NoParams| async move {
+            let _flag = Flag(flag);
+            tokio::time::sleep(Duration::from_millis(400)).await;
+            std::mem::forget(_flag);
+            Ok(1)
+        });
+        Engine::new(registry, ApprovalStore::new(Duration::from_secs(60)), TaskStore::new(4, 60_000, 60_000), Limits::default(), "test", "0")
+    }
+
+    #[tokio::test]
+    async fn a_call_that_asks_to_stop_with_its_caller_stops_its_method() {
+        let engine = waiting(&STOPPED);
+        let call = engine.invoke((), Arc::new(Principal::owner()), "test.wait", Map::new(), CallMeta { stop_with_caller: true, ..Default::default() });
+        assert!(tokio::time::timeout(Duration::from_millis(50), call).await.is_err());
+        tokio::time::sleep(Duration::from_millis(50)).await;
+        assert!(STOPPED.load(Ordering::SeqCst), "the method kept running after its caller stopped waiting");
+    }
+
+    #[tokio::test]
+    async fn a_client_call_runs_to_its_end_when_the_caller_goes() {
+        let engine = waiting(&KEPT_STOPPED);
+        let call = engine.invoke((), Arc::new(Principal::owner()), "test.wait", Map::new(), CallMeta::default());
+        assert!(tokio::time::timeout(Duration::from_millis(50), call).await.is_err());
+        tokio::time::sleep(Duration::from_millis(600)).await;
+        assert!(!KEPT_STOPPED.load(Ordering::SeqCst), "a client's method was cut off halfway");
     }
 }

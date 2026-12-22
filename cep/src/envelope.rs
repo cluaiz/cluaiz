@@ -16,6 +16,11 @@ pub struct Meta {
     /// A client trace id, echoed in logs
     #[serde(default)]
     pub trace: Option<String>,
+    /// Set only by callers inside the Engine (an automation step): the method ends when the caller
+    /// stops waiting (its timeout or cancel). A client's request is never read into it, so a closed
+    /// connection does not cut a method off halfway
+    #[serde(skip)]
+    pub stop_with_caller: bool,
 }
 
 /// One valid request

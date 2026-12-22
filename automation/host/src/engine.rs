@@ -96,7 +96,8 @@ impl EngineDoor {
 
     async fn invoke(&self, principal: &Arc<Principal>, method: &str, params: Map<String, Value>, approval: Option<String>) -> Result<Value, CepError> {
         let ctx = CallCtx { state: self.state.clone() };
-        self.state.cep.invoke(ctx, principal.clone(), method, params, CallMeta { approval, ..Default::default() }).await
+        // A step's timeout or cancel ends the method too (a one-off tool server stops with it)
+        self.state.cep.invoke(ctx, principal.clone(), method, params, CallMeta { approval, stop_with_caller: true, ..Default::default() }).await
     }
 
     /// Waits for the user's answer to an approval, as long as the approval is open; `None` when

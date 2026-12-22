@@ -30,7 +30,7 @@ the same list as OpenRPC: [`docs/api/cep/openrpc.json`](../docs/api/cep/openrpc.
 | `task.rs` | Tasks for long work: working / completed / failed / cancelled, progress, an events cursor, per-principal limit |
 | `discover.rs` | The OpenRPC document, filtered to what the caller may call |
 | `protocol.rs` | The crate's own methods: `rpc.discover`, `tasks.get` / `result` / `cancel` / `list` |
-| `dispatch.rs` | `Engine::call` (bytes in, bytes out) and `Engine::invoke` (one call, used by MCP). A panic in a method becomes `-32603`. |
+| `dispatch.rs` | `Engine::call` (bytes in, bytes out) and `Engine::invoke` (one call, used by MCP). A panic in a method becomes `-32603`. A method runs to its end when its caller leaves, unless the call sets `stop_with_caller`. |
 
 Adding an Engine method (from `api/src/cep/methods/<group>.rs`):
 
@@ -64,6 +64,7 @@ Rules for every method:
 | A key's `groups` limit is checked in `dispatch.rs` after the scope check, and `rpc.discover` lists only allowed groups | scopes say what kind of action (read, write); groups say which part of the Engine (`models`, `sessions`), so an owner can give a key chat access without file access (`groups_limit_which_methods_a_principal_calls`) | a list of single method names per key (long, and breaks when a method is added) |
 | Bad names, duplicates and missing examples panic at start | a broken registry is found when the Engine starts, not by a client | warn and continue |
 | A panic inside a method becomes error `-32603` | one broken method must not drop the connection (`dispatch.rs`) | let it propagate |
+| A call made with `stop_with_caller` (set only inside the Engine, by an automation step; `#[serde(skip)]`, so a client's `_meta` cannot set it) aborts its method's task when the caller stops waiting; every other call runs to its end | left running, a tool call with its own settings kept its one-off MCP server alive until the tool answered (live, 2026-12-22: the process outlived a 2 s step timeout; with the abort it ended with the step). A client's closed connection must not cut a write method off halfway (`a_call_that_asks_to_stop_with_its_caller_stops_its_method`, `a_client_call_runs_to_its_end_when_the_caller_goes`) | abort every dropped call (a closed HTTP request would stop a write in the middle) |
 | Events also go into a bounded ring with a `seq`, read by cursor (`system.events`) | a client outside the process (the App) sees a load the CLI or a chat started; the cursor lets it page and long-poll without missing what came in between | a server-sent event stream per client (a second transport beside JSON-RPC, and it loses what came while the client was away) |
 | The ring keeps 1024 events, the long poll waits at most 30 s | a load sends about 110 notices (`engine/runtime/src/load_events.rs`), so 1024 holds about 9 loads in well under 1 MB; 30 s stays under common proxy and client timeouts | an unbounded log (memory grows with every load); a file on disk (`models.load_history` already keeps finished loads) |
 
@@ -83,7 +84,8 @@ Tests: `test_an_approval_fits_one_call_once`, `test_one_approval_may_stay_open_l
 `test_names`, `test_suggestions_and_schema`, `test_task_lifecycle_and_owner`, `test_cancel_failure_and_limit`,
 `test_single_notification_and_batch`, `test_params_errors_show_the_path_and_example`,
 `test_scope_roots_and_approval_round_trip`, `test_tasks_panics_and_discovery_document`,
-`test_one_approval_covers_every_path_of_the_call`, `groups_limit_which_methods_a_principal_calls` (added 2026-12-07, run in the key security work), and the event tests above.
+`test_one_approval_covers_every_path_of_the_call`, `groups_limit_which_methods_a_principal_calls` (added 2026-12-07, run in the key security work), `a_call_that_asks_to_stop_with_its_caller_stops_its_method`, `a_client_call_runs_to_its_end_when_the_caller_goes` (added 2026-12-22), and the event tests above.
+`cargo test -p cluaiz-cep` on 2026-12-22: 25 unit tests and 5 in `tests/dispatch.rs` passed.
 
 End to end over HTTP, MCP and the C ABI: `test/cep/` (see [`test/README.md`](../test/README.md)).
 
