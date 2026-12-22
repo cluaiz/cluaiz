@@ -41,8 +41,27 @@ All fields of [`ask`](ask.md) (with `agent` in place of `ask` as the instruction
 | --- | --- | --- | --- |
 | `tools` | list |, (required) | Tools the agent may call |
 | `max_turns` | integer | `10` | Most rounds of tool calls. At the limit the agent is asked for its final answer |
-| `tool_search` | boolean | `false` | Let the agent find and load other installed tools that `permissions.tools` allows, as the coding agent does |
+| `tool_search` | boolean | `false` | Let the agent find other installed tools that `permissions.tools` allows, with the chat's own tool search. See [Tool search](#tool-search) |
 | `stop_when` | expression | - | Checked after each round with `round` (`{ index, calls, results }`); true stops the agent and asks for its answer |
+
+`session` and `attachments` work as in [`ask`](ask.md#a-chat-session): the step's message, each tool
+call with its result (as tool steps) and the final answer are added to the chat, and the files go
+with the step's message.
+
+## Tool search
+
+With `tool_search: true`, before the first round the Engine's tool search (`tools.discover`, the
+search the chat uses to suggest installed tools) looks for tools that fit the instruction. The
+functions of its best 3 matches are added to `tools`, each only when `permissions.tools` allows it.
+A found tool that reaches the network is left out when the automation gets outside content and the
+step has no `allow_untrusted`, since it would let a step send data out without the owner's
+approval. Found tools are called as named tools are, so `tool_search` asks for the scope `exec` in
+`permissions.scopes`. In a dry run, a found or named tool that may change something is not called,
+as in [`ask`](ask.md#tools-inside-ask). The record keeps what was found and what was left out, with the reason:
+
+```json
+"tool_search": { "found": ["plugin:notes/find"], "left_out": [{ "tool": "plugin:notes/delete", "why": "not in permissions.tools" }] }
+```
 
 ## How it runs
 

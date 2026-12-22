@@ -339,7 +339,7 @@ impl Runner {
                 return Err(Stop::Fail(AutomationError::new(Kind::ApprovalRejected, format!("the owner did not approve: {question}"))));
             }
         }
-        if kind.key == "agent" && map.get("allow_untrusted") != Some(&Value::Bool(true)) && self.untrusted(st, map) {
+        if matches!(kind.key, "agent" | "ask") && map.get("allow_untrusted") != Some(&Value::Bool(true)) && self.untrusted(st, map) {
             let question = format!("Step {} of automation {} is a model that reads outside content and can use tools that send data out. Let it run?", at.id, st.info.automation);
             let answer = self.ask_and_wait(st, &question, at, json!({ "tools": map.get("tools") }), None).await?;
             if answer.approved != Some(true) {

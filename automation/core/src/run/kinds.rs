@@ -8,6 +8,7 @@ use crate::error::{AutomationError, Kind};
 use crate::expr::values::equal;
 use crate::format::tables::KindDef;
 use crate::host::AskRequest;
+use super::agent::ASK_ROUNDS;
 use crate::validate::uses::{parse_tool, ToolName};
 use crate::{permissions, refs, schema};
 use serde_json::{json, Map, Value};
@@ -208,11 +209,6 @@ impl Runner {
     }
 
     async fn ask(&self, st: &mut RunState, map: &Map<String, Value>) -> Result<KindOut, Stop> {
-        for field in ["tools", "attachments", "session"] {
-            if map.get(field).is_some_and(|v| !v.is_null() && v != &json!([])) {
-                return Err(Stop::Fail(AutomationError::not_built(&format!("`{field}` on an ask step"))));
-            }
-        }
         let text_of = |st: &mut RunState, field: &str| -> Result<Option<String>, Stop> {
             map.get(field).map(|v| st.ctx.resolve(v).map(|v| refs::to_text(&v))).transpose().map_err(Stop::Fail)
         };
@@ -221,6 +217,7 @@ impl Runner {
         if !permissions::allows_model(&st.info.permissions, model.as_deref()) {
             return Err(fail(Kind::Permission, format!("the model `{}` is not in the automation's permissions.models", model.as_deref().unwrap_or("default (needs *)"))));
         }
+        let toolbox = self.toolbox(st, map)?;
         let data = match map.get("with") {
             Some(with) => st.ctx.resolve(with).map_err(Stop::Fail)?,
             None => Value::Null,
@@ -232,16 +229,17 @@ impl Runner {
             Value::String(text) => user.push_str(&format!("\n\nData:\n{text}")),
             other => user.push_str(&format!("\n\nData:\n{other}")),
         }
-        let system = match text_of(st, "system")? {
+        let extra = text_of(st, "system")?;
+        let system = match &extra {
             Some(extra) => format!("{STEP_INSTRUCTIONS}\n\n{extra}"),
             None => STEP_INSTRUCTIONS.to_string(),
         };
+        let (mut messages, session, chat) = self.conversation(st, map, system, extra.as_deref(), user).await?;
+        let turn_start = messages.len();
         let output_schema = map.get("output_schema").cloned();
         let number = |field: &str| map.get(field).and_then(Value::as_f64);
-        let mut request = AskRequest {
+        let base = AskRequest {
             model: model.clone(),
-            system,
-            user: user.clone(),
             output_schema: output_schema.clone(),
             think: map.get("think").and_then(Value::as_str).map(String::from),
             effort: map.get("effort").and_then(Value::as_str).map(String::from),
@@ -249,37 +247,93 @@ impl Runner {
             temperature: number("temperature"),
             top_p: number("top_p"),
             seed: map.get("seed").and_then(Value::as_i64),
+            session: session.clone(),
+            turn_start,
             ..Default::default()
         };
-        let record_input = json!({ "ask": instruction, "with": data, "model": model });
-        let retries = map.get("schema_retries").and_then(Value::as_u64).unwrap_or(1);
-        let (mut prompt_tokens, mut completion_tokens) = (0u64, 0u64);
-        let mut tries = 0;
-        loop {
-            let info_run = st.info.clone();
-            let answer = cancellable(st, self.host.ask(&info_run, request.clone())).await.ok_or(Stop::Cancelled)?.map_err(Stop::Fail)?;
-            prompt_tokens += answer.prompt_tokens;
-            completion_tokens += answer.completion_tokens;
-            let finish = |result: Value| {
-                let mut out = KindOut::new(result, record_input.clone());
-                out.tokens = json!({ "prompt": prompt_tokens, "completion": completion_tokens });
-                out.model = Some(answer.model.clone());
-                out.detail = json!({ "thinking": answer.thinking, "schema_attempts": tries + 1 });
-                out
-            };
-            let Some(wanted) = &output_schema else {
-                return Ok(finish(Value::String(answer.text.trim().to_string())));
-            };
-            let problems = match check_answer(&answer.text, wanted) {
-                Ok(parsed) => return Ok(finish(parsed)),
-                Err(problems) => problems,
-            };
-            if tries >= retries {
-                return Err(Stop::Fail(AutomationError::new(Kind::InvalidOutput, format!("the answer did not match output_schema: {}", problems.join("; "))).with_details(json!({ "answer": answer.text, "problems": problems }))));
-            }
-            tries += 1;
-            request.user = format!("{user}\n\nYour last answer did not have the required JSON shape: {}. Answer again with JSON only.", problems.join("; "));
+        let mut record_input = json!({ "ask": instruction, "with": data, "model": model });
+        if !toolbox.is_empty() {
+            record_input["tools"] = json!(toolbox.names());
         }
+        let retries = map.get("schema_retries").and_then(Value::as_u64).unwrap_or(1);
+        let outcome: Result<(KindOut, String), Stop> = async {
+            // With tools: up to ASK_ROUNDS rounds of calls first, recorded as an agent's are
+            let mut rounds = None;
+            let first = if toolbox.is_empty() {
+                None
+            } else {
+                let mut done = self.rounds(st, map, &base, &mut messages, &toolbox, ASK_ROUNDS).await?;
+                let answer = self.final_answer(st, &base, &mut messages, &mut done).await?;
+                rounds = Some(done);
+                Some(answer)
+            };
+            let (mut prompt_tokens, mut completion_tokens) = rounds.as_ref().map_or((0, 0), |r| (r.prompt_tokens, r.completion_tokens));
+            let user_at = messages.iter().rposition(|m| m["role"] == "user").unwrap_or(0);
+            // Without a chat or tools, the request is the step's system text and user message (its
+            // attachments still paths), as always
+            let simple = base.session.is_none() && toolbox.is_empty() && messages[user_at]["content"].is_string();
+            let user_text = refs::to_text(&messages[user_at]["content"]);
+            let mut tries = 0;
+            let mut next = first;
+            loop {
+                let answer = match next.take() {
+                    Some(answer) => answer,
+                    None => {
+                        let info_run = st.info.clone();
+                        let request = match simple {
+                            true => AskRequest {
+                                system: refs::to_text(&messages[0]["content"]),
+                                user: refs::to_text(&messages[user_at]["content"]),
+                                attachments: messages[user_at]["attachments"].as_array().into_iter().flatten().filter_map(Value::as_str).map(String::from).collect(),
+                                ..base.clone()
+                            },
+                            false => AskRequest { messages: messages.clone(), ..base.clone() },
+                        };
+                        let answer = cancellable(st, self.host.ask(&info_run, request)).await.ok_or(Stop::Cancelled)?.map_err(Stop::Fail)?;
+                        prompt_tokens += answer.prompt_tokens;
+                        completion_tokens += answer.completion_tokens;
+                        answer
+                    }
+                };
+                let finish = |result: Value| {
+                    let mut out = KindOut::new(result, record_input.clone());
+                    out.tokens = json!({ "prompt": prompt_tokens, "completion": completion_tokens });
+                    out.model = Some(rounds.as_ref().map(|r| r.model.clone()).filter(|m| !m.is_empty()).unwrap_or_else(|| answer.model.clone()));
+                    out.detail = json!({ "thinking": answer.thinking, "schema_attempts": tries + 1 });
+                    if let Some(done) = &rounds {
+                        out.detail["rounds"] = json!(done.rounds);
+                        out.extra.insert("rounds".into(), json!(done.rounds.len()));
+                    }
+                    if !chat.is_null() {
+                        out.detail["chat"] = chat.clone();
+                    }
+                    out
+                };
+                let Some(wanted) = &output_schema else {
+                    return Ok((finish(Value::String(answer.text.trim().to_string())), answer.text.clone()));
+                };
+                let problems = match check_answer(&answer.text, wanted) {
+                    Ok(parsed) => return Ok((finish(parsed), answer.text.clone())),
+                    Err(problems) => problems,
+                };
+                if tries >= retries {
+                    return Err(Stop::Fail(AutomationError::new(Kind::InvalidOutput, format!("the answer did not match output_schema: {}", problems.join("; "))).with_details(json!({ "answer": answer.text, "problems": problems }))));
+                }
+                tries += 1;
+                let again = format!("Your last answer did not have the required JSON shape: {}. Answer again with JSON only.", problems.join("; "));
+                if !simple {
+                    // After tool rounds, in a chat (whose step message stays as it was logged), or
+                    // with attachments already read: the conversation goes on, the answer, then the
+                    // request to fix it
+                    messages.push(json!({ "role": "assistant", "content": answer.text }));
+                    messages.push(json!({ "role": "user", "content": again }));
+                } else {
+                    messages[user_at]["content"] = Value::String(format!("{user_text}\n\n{again}"));
+                }
+            }
+        }
+        .await;
+        self.end_turn(st, session, turn_start, &messages, outcome).await
     }
 
     async fn switch(&self, st: &mut RunState, map: &Map<String, Value>, at: &At<'_>) -> Result<KindOut, Stop> {

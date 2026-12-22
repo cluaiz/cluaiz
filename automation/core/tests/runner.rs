@@ -379,12 +379,11 @@ async fn changed_compares_with_the_last_succeeded_run() {
 }
 
 #[tokio::test]
-async fn parts_not_built_yet_say_so() {
+async fn tool_search_asks_the_engine_for_tools() {
     let b = bench(TestHost::default());
     let done = run(&b, automation(json!([{ "agent": "look around", "tools": ["mcp:x/echo"], "tool_search": true }]))).await;
-    let error = done.error.unwrap();
-    assert_eq!(error.kind, "unavailable");
-    assert!(error.message.contains("not built yet"), "{}", error.message);
+    assert_eq!(done.status, RunStatus::Succeeded, "{:?}", done.error);
+    assert_eq!(b.host.calls_to("tools.discover"), 1);
 }
 
 #[tokio::test]

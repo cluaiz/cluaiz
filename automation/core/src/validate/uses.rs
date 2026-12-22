@@ -92,8 +92,9 @@ pub fn check(automation: &Value, catalog: &dyn Catalog, out: &mut Vec<Problem>) 
     needed
 }
 
-/// What a method's written input reads: the path of an `fs.*` method; for `ingest` local files and URLs (a data URI
-/// needs nothing) and its model, when it names one
+/// What a method's written input reads: the path of an `fs.*` method; for an Engine route its local files and URLs (a
+/// data URI needs nothing) and its model (a route without one uses the default model, which needs `*`; `ingest`
+/// without one uses none)
 fn reads(method: &str, with: Option<&Value>, needed: &mut Needed) {
     let field = |name: &str| with.and_then(|w| w.get(name));
     if method.starts_with("fs.") {
@@ -101,22 +102,35 @@ fn reads(method: &str, with: Option<&Value>, needed: &mut Needed) {
             needed.folder(path);
         }
     }
-    if method != "ingest" {
+    if !permissions::ROUTES.contains(&method) {
         return;
     }
-    let sources = match field("source") {
-        Some(Value::Array(list)) => list.iter().collect::<Vec<_>>(),
-        one => one.into_iter().collect(),
+    // Where each route takes its documents, audio or image from
+    let sources = match method {
+        "ingest" => match field("source") {
+            Some(Value::Array(list)) => list.iter().collect::<Vec<_>>(),
+            one => one.into_iter().collect(),
+        },
+        "transcription" => field("file").into_iter().chain(field("input_source").and_then(|s| s.get("data"))).collect(),
+        "embeddings" => field("input").and_then(Value::as_array).into_iter().flatten().filter_map(|part| part.get("source")).collect(),
+        _ => Vec::new(),
     };
     for source in sources.into_iter().filter_map(|s| literal(Some(s))) {
-        match permissions::url_host(source) {
-            Some(host) => needed.host(host),
-            None if source.is_empty() || source.starts_with("data:") => {}
-            None => needed.folder(source),
-        }
+        source_needs(source, needed);
     }
-    if let Some(model) = literal(field("model")) {
-        needed.model(Some(model));
+    match literal(field("model")) {
+        Some(model) => needed.model(Some(model)),
+        None if method != "ingest" => needed.model(None),
+        None => {}
+    }
+}
+
+/// A local path needs its folder, a URL its host; a data URI needs nothing
+fn source_needs(source: &str, needed: &mut Needed) {
+    match permissions::url_host(source) {
+        Some(host) => needed.host(host),
+        None if source.is_empty() || source.starts_with("data:") => {}
+        None => needed.folder(source),
     }
 }
 
@@ -133,6 +147,17 @@ fn step_node(step: &StepRef, catalog: &dyn Catalog, needed: &mut Needed, out: &m
         "ask" | "agent" => {
             let model = literal(step.map.get("model"));
             needed.model(model);
+            for attachment in step.map.get("attachments").and_then(Value::as_array).into_iter().flatten().filter_map(|a| literal(Some(a))) {
+                source_needs(attachment, needed);
+            }
+            // A chat is written to: the exchange is added to it
+            if step.map.get("session").is_some_and(|s| !s.is_null()) {
+                needed.scope("write");
+            }
+            // The tools a search finds are called as any tool is, with the scope `exec`
+            if step.map.get("tool_search") == Some(&Value::Bool(true)) {
+                needed.scope("exec");
+            }
             if let Some(model) = model {
                 if catalog.model_installed(model) == Some(false) {
                     out.push(Problem::warning("model_not_installed", key("model"), format!("`{model}` is not installed now; the step fails until it is")));

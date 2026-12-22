@@ -88,6 +88,25 @@ pub fn names_host(permissions: &Value, host: &str) -> bool {
     list(permissions, "network").any(|pattern| pattern.eq_ignore_ascii_case(host))
 }
 
+/// May a step's `session` use this existing chat? Only a plain chat (kind `chat`, or a chat
+/// logged before kinds existed) at the top level: never a run, an agent's session or the
+/// automation's own session, which have `/` in their id or another kind. And only a chat of the
+/// automation's project (`run_project`; `None` is the user's personal chats), or of a project
+/// listed in `permissions.projects`. The text is the reason a chat is refused.
+pub fn chat_allowed(permissions: &Value, run_project: Option<&str>, id: &str, kind: Option<&str>, project: Option<&str>) -> Result<(), String> {
+    if id.contains('/') || kind.is_some_and(|k| k != "chat") {
+        return Err(format!("`{id}` is not a chat (its kind: {}); `session` names a chat", kind.unwrap_or("nested")));
+    }
+    if project == run_project || project.is_some_and(|p| list(permissions, "projects").any(|granted| granted == p)) {
+        return Ok(());
+    }
+    Err(match (project, run_project) {
+        (Some(p), _) => format!("the chat `{id}` belongs to the project `{p}`; add it to the automation's permissions.projects to use it"),
+        (None, Some(own)) => format!("the chat `{id}` is a personal chat, and this automation belongs to the project `{own}`"),
+        (None, None) => unreachable!("same project"),
+    })
+}
+
 /// The host of an http(s) URL, without user, port or path
 pub fn url_host(url: &str) -> Option<&str> {
     let rest = url.strip_prefix("https://").or_else(|| url.strip_prefix("http://"))?;
@@ -232,6 +251,21 @@ mod tests {
         assert!(allows_scope(&p, "read") && allows_scope(&p, "write") && !allows_scope(&p, "exec"));
         assert!(allows_folder(&p, "~/Notes/a.md") && allows_folder(&p, "~/Notes") && !allows_folder(&p, "~/NotesOld/a"));
         assert!(not_callable("tokens.create") && not_callable("automations.save") && !not_callable("automations.run"));
+    }
+
+    #[test]
+    fn a_step_uses_only_plain_chats_of_its_own_project() {
+        let none = json!({});
+        assert!(chat_allowed(&none, None, "s_1", Some("chat"), None).is_ok());
+        assert!(chat_allowed(&none, None, "s_1", None, None).is_ok(), "a chat logged before kinds");
+        assert!(chat_allowed(&none, Some("p1"), "s_1", Some("chat"), Some("p1")).is_ok());
+        for (id, kind) in [("auto_k_x/runs/run_1", Some("run")), ("auto_k_x/runs/run_1", None), ("s_1/agents/helper", Some("agent")), ("s_2", Some("agent")), ("auto_k_x", Some("automation"))] {
+            assert!(chat_allowed(&none, None, id, kind, None).is_err(), "{id} {kind:?}");
+        }
+        assert!(chat_allowed(&none, Some("p1"), "s_1", Some("chat"), Some("p2")).unwrap_err().contains("permissions.projects"));
+        assert!(chat_allowed(&none, Some("p1"), "s_1", Some("chat"), None).is_err(), "a personal chat from a project automation");
+        assert!(chat_allowed(&none, None, "s_1", Some("chat"), Some("p2")).is_err(), "a project chat from a personal automation");
+        assert!(chat_allowed(&json!({ "projects": ["p2"] }), Some("p1"), "s_1", Some("chat"), Some("p2")).is_ok());
     }
 
     #[test]

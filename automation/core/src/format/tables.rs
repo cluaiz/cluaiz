@@ -137,16 +137,17 @@ const ASK_FIELDS: &[Field] = &[
     f("model", Ty::Text, "An installed model id, or <provider>/<model>; default the default chat model"),
     f("system", Ty::Text, "Extra system text, before the instruction"),
     f("output_schema", Ty::Schema, "The answer must be JSON of this shape"),
-    f("tools", Ty::List(&Ty::Text), "Tools the model may call while answering"),
-    f("attachments", Ty::List(&Ty::Any), "Files, images or sounds for the model"),
+    f("tools", Ty::List(&Ty::Text), "Tools the model may call while answering (up to 3 rounds)"),
+    f("attachments", Ty::List(&Ty::Any), "Files, images or sounds for the model: paths, data URIs or file references"),
     f("think", Ty::Enum(&["on", "off", "auto"]), "Thinking, as in chat (default auto)"),
     f("effort", Ty::Enum(&["low", "medium", "high"]), "Thinking effort"),
     f("max_tokens", Ty::Int, "Most tokens in the answer"),
     f("temperature", Ty::Number, "As in chat"),
     f("top_p", Ty::Number, "As in chat"),
     f("seed", Ty::Int, "As in chat"),
-    f("session", Ty::Text, "A chat id whose memory the model gets"),
+    f("session", Ty::Text, "A chat id or a name: the model gets that chat's memory and the exchange is added to it; a name this automation has no chat for yet makes one"),
     f("schema_retries", Ty::Int, "Times to ask again when the answer does not match output_schema (default 1)"),
+    f("allow_untrusted", Ty::Bool, "The owner read the untrusted_with_tools warning: no approval before the step"),
 ];
 
 const AGENT_FIELDS: &[Field] = &[
@@ -159,6 +160,7 @@ const AGENT_FIELDS: &[Field] = &[
     f("stop_when", Ty::Expr, "Checked after each round; true stops the agent"),
     f("think", Ty::Enum(&["on", "off", "auto"]), "As in ask"),
     f("max_tokens", Ty::Int, "As in ask"),
+    f("attachments", Ty::List(&Ty::Any), "As in ask"),
     f("session", Ty::Text, "As in ask"),
     f("allow_untrusted", Ty::Bool, "The owner read the untrusted_with_tools warning: no approval before the step"),
 ];

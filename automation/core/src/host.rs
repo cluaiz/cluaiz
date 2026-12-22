@@ -70,15 +70,26 @@ impl Catalog for NoCatalog {
     }
 }
 
-/// One `ask` request, as the chat pipeline receives it. An `agent` step sends the whole
-/// conversation in `messages` (OpenAI chat messages) and its tools in `tools`.
+/// One `ask` request, as the chat pipeline receives it. Model steps send the whole conversation in
+/// `messages` (OpenAI chat messages) and their tools in `tools`; a step without either sends
+/// `system` and `user`. The step's own user message may carry `attachments` (paths and data URIs;
+/// in `messages`, a field of that message): the host sends them as the chat's content parts.
 #[derive(Debug, Clone, Default)]
 pub struct AskRequest {
     pub model: Option<String>,
     pub system: String,
     pub user: String,
+    /// Files, images or sounds sent with `user`: paths and data URIs
+    pub attachments: Vec<String>,
     /// When not empty, the conversation to send instead of `system` and `user`
     pub messages: Vec<Value>,
+    /// The chat this exchange is kept in ([`StepHost::open_chat`]); `None`: nothing is kept
+    pub session: Option<String>,
+    /// With `session`: the number of messages of the step's first request (the chat so far and
+    /// the step's message). Only that request goes through the chat, which logs the step's
+    /// message and its answer; the requests after it (tool rounds, retries) are not chat messages,
+    /// and [`StepHost::end_chat`] logs how the step ended
+    pub turn_start: usize,
     /// OpenAI function tools the model may call; its calls come back in `tool_calls`
     pub tools: Vec<Value>,
     /// `response_format` with this schema
@@ -89,6 +100,30 @@ pub struct AskRequest {
     pub temperature: Option<f64>,
     pub top_p: Option<f64>,
     pub seed: Option<i64>,
+}
+
+/// A chat a model step works in (`session`)
+#[derive(Debug, Clone, Default)]
+pub struct ChatSession {
+    /// The chat's session id
+    pub id: String,
+    /// The chat's messages so far, oldest first (OpenAI chat messages)
+    pub history: Vec<Value>,
+    /// Made for this automation now
+    pub new: bool,
+}
+
+/// How a model step that works in a chat ended ([`StepHost::end_chat`])
+#[derive(Debug, Clone, Default)]
+pub struct ChatEnd {
+    pub session: String,
+    /// The position of the step's answer in the chat ([`AskRequest::turn_start`])
+    pub position: usize,
+    /// The messages after the first request: tool calls and results, retries
+    pub rounds: Vec<Value>,
+    /// The final answer; `None` when the step failed
+    pub answer: Option<String>,
+    pub model: String,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -165,6 +200,25 @@ pub trait StepHost: Send + Sync {
 
     /// One answer from a model through the chat pipeline (installed or a provider's)
     async fn ask(&self, run: &RunInfo, request: AskRequest) -> Result<AskAnswer, AutomationError>;
+
+    /// The chat a model step names in `session`: a chat the run's user may write to, as it is, or
+    /// the chat this automation made for that name earlier; else a new chat linked to the automation
+    async fn open_chat(&self, _run: &RunInfo, _name: &str) -> Result<ChatSession, AutomationError> {
+        Err(AutomationError::new(crate::Kind::Unavailable, "chats cannot be opened here"))
+    }
+
+    /// The end of a step that worked in a chat and asked more than once: its tool steps and final
+    /// answer replace the first answer, so the chat keeps one exchange per step; a failed step
+    /// leaves no empty answer behind
+    async fn end_chat(&self, _run: &RunInfo, _end: ChatEnd) -> Result<(), AutomationError> {
+        Ok(())
+    }
+
+    /// A step's attachments, read once, as the content parts of its message with `text` last;
+    /// `None` leaves them as paths for [`StepHost::ask`] to read
+    async fn attachment_parts(&self, _run: &RunInfo, _sources: &[String], _text: &str) -> Result<Option<Value>, AutomationError> {
+        Ok(None)
+    }
 
     /// A question to the user, as an approval
     async fn approval(&self, run: &RunInfo, question: OwnerQuestion) -> Result<OwnerAnswer, AutomationError>;
