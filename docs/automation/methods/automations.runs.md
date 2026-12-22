@@ -67,7 +67,7 @@ response: |
           "run_id": "run_8f2c51d0",
           "automation": "weekly-issues",
           "project": "~/work/reports",
-          "flow_hash": "sha256:4b1e9c…",
+          "hash": "sha256:4b1e9c…",
           "status": "succeeded",
           "trigger": {
             "id": "schedule_0",
@@ -142,7 +142,7 @@ flowchart TD
 | `limit` | integer \| null | No | Runs per page, 1–200 (default 20) |
 | `after` | string \| null | No | The `next` cursor of the previous page |
 | `project` | string \| null | No | Only runs of this project, by its id from `projects.list` (default every project); an unknown id is `project_not_found` |
-| `personal` | boolean \| null | No | Only runs of the personal automations: those in the current folder, which `automations.list` gives without `project` (default `false`: every project). Not together with `project` (`invalid_params`). The App's Personal list sends `{"personal": true}` |
+| `personal` | boolean \| null | No | Only runs of the personal automations: those in the current folder, which `automations.list` gives without `project` (default `false`: every project). Not together with `project` (`invalid_params`). |
 
 Unknown parameters are rejected (`-32602`). `params._meta` is protocol metadata (such as an approval id), not an option of this method.
 
@@ -211,7 +211,7 @@ An illustrative answer; ids, times and contents will differ:
         "run_id": "run_8f2c51d0",
         "automation": "weekly-issues",
         "project": "~/work/reports",
-        "flow_hash": "sha256:4b1e9c…",
+        "hash": "sha256:4b1e9c…",
         "status": "succeeded",
         "trigger": {
           "id": "schedule_0",

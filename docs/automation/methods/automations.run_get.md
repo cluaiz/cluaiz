@@ -60,7 +60,7 @@ response: |
         "run_id": "run_8f2c51d0",
         "automation": "weekly-issues",
         "project": "~/work/reports",
-        "flow_hash": "sha256:4b1e9c…",
+        "hash": "sha256:4b1e9c…",
         "status": "succeeded",
         "trigger": {
           "id": "schedule_0",
@@ -267,7 +267,7 @@ An illustrative answer; ids, times and contents will differ:
       "run_id": "run_8f2c51d0",
       "automation": "weekly-issues",
       "project": "~/work/reports",
-      "flow_hash": "sha256:4b1e9c…",
+      "hash": "sha256:4b1e9c…",
       "status": "succeeded",
       "trigger": {
         "id": "schedule_0",

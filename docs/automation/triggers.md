@@ -252,7 +252,7 @@ listed in [Events](events.md#engine-events).
 ```
 
 Starts when an automation runs an [`emit`](steps/emit-return-fail.md#emit) step with this name.
-`trigger.data` is the emitted data; `trigger.from` is `{ automation, scope, run_id }` of the sender; `trigger.hops` counts the events that led to this one (a chain of automations starting each other stops at 8). A
+`trigger.data` is the emitted data; `trigger.from` is `{ automation, project, run_id }` of the sender (`project` is its folder); `trigger.hops` counts the events that led to this one (a chain of automations starting each other stops at 8). A
 automation never starts on its own events, so an event cannot start the automation that sends it again and
 again.
 

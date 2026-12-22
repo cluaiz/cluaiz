@@ -16,7 +16,7 @@ async fn ids(service: &service::Service, params: Value) -> Result<Vec<String>, C
     Ok(ids)
 }
 
-/// The App's Personal list asks for `personal: true`: only the runs of the automations in the
+/// `personal: true` gives only the runs of the automations in the
 /// current folder, not every project's runs
 #[tokio::test]
 async fn personal_runs_are_only_the_personal_automations_runs() -> anyhow::Result<()> {

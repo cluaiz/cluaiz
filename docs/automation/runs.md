@@ -11,8 +11,8 @@ description: The shape of an automation run record returned by automations.runs,
 {
   "run_id": "run_8f2c51d0",
   "automation": "support-reply",
-  "scope": "user",
-  "flow_hash": "sha256:4b1e…",
+  "project": "~/work/reports",
+  "hash": "sha256:4b1e…",
   "status": "waiting",
   "trigger": { "id": "webhook_0", "kind": "webhook", "at": "2026-11-10T18:02:11+05:30" },
   "inputs": {},
@@ -27,15 +27,17 @@ description: The shape of an automation run record returned by automations.runs,
   "task_id": "task_77e1…",
   "parent": null,
   "rerun_of": null,
-  "dry_run": false
+  "dry_run": false,
+  "attempt": 0
 }
 ```
 
 | Field | Meaning |
 | --- | --- |
 | `run_id` | `run_` and 8 or more hex characters; unique on this machine |
-| `automation`, `scope` | Which automation |
-| `flow_hash` | The hash of the automation file the run used; a run keeps using that version even if the file changes |
+| `automation` | The automation's name |
+| `project` | The folder the automation is in |
+| `hash` | The hash of the automation file the run used; a run keeps using that version even if the file changes |
 | `status` | `queued`, `running`, `waiting`, `succeeded`, `failed`, `cancelled` |
 | `trigger` | `id`, `kind`, `at`; the full trigger data is in `automations.run_get` |
 | `inputs`, `outputs` | The run's inputs; its outputs once `succeeded` |
@@ -47,6 +49,8 @@ description: The shape of an automation run record returned by automations.runs,
 | `parent` | `{ run_id, step }` when started by a `run` step |
 | `rerun_of` | `{ run_id, from_step }` for `automations.rerun_from` |
 | `dry_run` | `true` for test runs |
+| `attempt` | How many times the run was resumed after a restart |
+| `folder` | The folder of the automation's file when the run started; left out when it is not known |
 
 ## Step records
 
