@@ -40,6 +40,9 @@ pub struct Meta {
     /// May be listed as an MCP tool (when the MCP token has the scope)
     pub mcp: bool,
     pub owner_only: bool,
+    /// Accepted calls are written to the audit log. A stream of packets inside one audited call
+    /// (`stream_packet`) is not: refusals still are
+    pub audit_accepted: bool,
     pub example_params: Value,
     pub example_result: Value,
     /// The method's own errors (the protocol's are the same for every method)
@@ -69,6 +72,7 @@ impl Meta {
             idempotent,
             mcp: true,
             owner_only: false,
+            audit_accepted: true,
             example_params: json!({}),
             example_result: Value::Null,
             errors: Vec::new(),
@@ -99,6 +103,13 @@ impl Meta {
 
     pub fn idempotent(mut self, idempotent: bool) -> Self {
         self.idempotent = idempotent;
+        self
+    }
+
+    /// One packet of a stream another call opened (microphone audio): its accepted calls would push
+    /// the calls that matter out of the audit log
+    pub fn stream_packet(mut self) -> Self {
+        self.audit_accepted = false;
         self
     }
 

@@ -134,7 +134,8 @@ impl<Ctx: Clone + Send + 'static> Engine<Ctx> {
         };
         let code = outcome.as_ref().err().map(|e| e.code);
         let denied = matches!(code, Some(error::UNAUTHENTICATED | error::FORBIDDEN | error::APPROVAL_REQUIRED));
-        if entry.meta.scope != Scope::Read || denied {
+        let accepted_packet = code.is_none() && !entry.meta.audit_accepted;
+        if (entry.meta.scope != Scope::Read || denied) && !accepted_packet {
             self.record(&principal, entry.name, Some(entry.meta.scope), digest, code, started);
         }
         outcome
@@ -206,5 +207,47 @@ mod tests {
         assert!(tokio::time::timeout(Duration::from_millis(50), call).await.is_err());
         tokio::time::sleep(Duration::from_millis(600)).await;
         assert!(!KEPT_STOPPED.load(Ordering::SeqCst), "a client's method was cut off halfway");
+    }
+
+    #[derive(Default)]
+    struct Lines(std::sync::Mutex<Vec<(String, Option<i32>)>>);
+    impl Audit for Lines {
+        fn record(&self, entry: &AuditEntry) {
+            self.0.lock().unwrap().push((entry.method.to_owned(), entry.code));
+        }
+    }
+
+    #[derive(serde::Deserialize, schemars::JsonSchema)]
+    struct Packet {
+        good: bool,
+    }
+
+    #[tokio::test]
+    async fn accepted_stream_packets_are_not_audited_and_everything_else_is() {
+        let mut registry = Registry::new();
+        for (name, packet) in [("test.packet", true), ("test.start", false)] {
+            let meta = Meta::new(Scope::Exec, "Packet").example(json!({ "good": true }), json!(true));
+            let meta = if packet { meta.stream_packet() } else { meta };
+            registry.add(name, meta, |_: (), _, p: Packet| async move {
+                if p.good { Ok(true) } else { Err(CepError::conflict("late", "Late")) }
+            });
+        }
+        let lines = Arc::new(Lines::default());
+        let engine = Engine::new(registry, ApprovalStore::new(Duration::from_secs(60)), TaskStore::new(1, 1000, 1000), Limits::default(), "t", "0").with_audit(lines.clone());
+        let mut reader = Principal::owner();
+        reader.scopes = vec![Scope::Read];
+        for who in [Arc::new(Principal::owner()), Arc::new(reader)] {
+            for name in ["test.start", "test.packet"] {
+                for good in [true, false] {
+                    let params = json!({ "good": good }).as_object().unwrap().clone();
+                    let _ = engine.invoke((), who.clone(), name, params, CallMeta::default()).await;
+                }
+            }
+        }
+        let late = Some(error::CONFLICT);
+        let denied = Some(error::FORBIDDEN);
+        let expected = [("test.start", None), ("test.start", late), ("test.packet", late), ("test.start", denied), ("test.start", denied), ("test.packet", denied), ("test.packet", denied)];
+        let seen = lines.0.lock().unwrap().clone();
+        assert_eq!(seen, expected.map(|(name, code)| (name.to_owned(), code)));
     }
 }
