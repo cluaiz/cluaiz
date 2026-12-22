@@ -19,6 +19,7 @@ pub mod state;
 pub mod update;
 pub mod url_resolver;
 pub mod utils;
+pub mod voice;
 
 use axum::Router;
 pub use state::AppState;
