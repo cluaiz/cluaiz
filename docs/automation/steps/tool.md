@@ -37,7 +37,7 @@ flowchart LR
 | --- | --- | --- | --- |
 | `tool` | string | Yes | The tool's name, see [Names](#names) |
 | `with` | object | No | The function's arguments. Must match its input schema |
-| `settings` | object | No | Settings for this call only, for tools that declare settings (`tools.get_settings`); values may be `env:NAME` |
+| `settings` | object | No | Values for the tool's settings, for this call only. See [Settings](#settings) |
 | Common fields | | | See [Steps](README.md#fields-every-step-may-have) |
 
 ## Names
@@ -57,6 +57,30 @@ not installed is a validation error (`unknown_node`), and `automations.draft` su
 `with` is checked against the function's input schema before the call (`invalid_input` when it does
 not match: a missing required field, a wrong type). Fields the schema does not list are refused when
 the schema says `additionalProperties: false`, and passed on otherwise.
+
+## Settings
+
+A tool names the values it reads (API keys, addresses) in its `env`; `tools.get_settings` lists them
+as `user_settings`. Usually the user saves them once in Tools. `settings` gives them for one call:
+
+```yaml
+- id: search
+  tool: plugin:web-search/search
+  with: { query: "${{ inputs.topic }}" }
+  settings: { TAVILY_API_KEY: env:SHOP_TAVILY_KEY }
+```
+
+- `env:NAME` is the secret `NAME`, from the Engine's environment, as for a webhook's secret; name it
+  in the automation's `secrets`. Any other value is used as written (references allowed). A value
+  that becomes `env:NAME` from a reference (an input, a webhook body) reads only a name in
+  `secrets` too; any other name fails the step with `permission`.
+- The step sends them to `tools.call` as `settings`. They come before the environment and the saved
+  values, for this call only; a name the tool does not list fails the step with `invalid_input`.
+- A plugin and a script tool get them for this call. An MCP server reads its settings when it
+  starts, so a call with `settings` gets a server of its own, started with them and stopped after
+  the answer, also when the step times out or the run is cancelled; the server other calls use
+  keeps its usual values.
+- The values are not written into the step's record.
 
 ## Output
 

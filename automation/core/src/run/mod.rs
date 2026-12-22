@@ -106,6 +106,8 @@ pub(crate) struct Shared {
     pub outside_content: bool,
     /// Reused records come from an earlier run and are written to this run as `reused`
     pub copy_records: bool,
+    /// The names in the automation's `secrets`: the only environment values `env:NAME` may read
+    pub secret_names: Vec<String>,
 }
 
 /// Running time without waiting time: `limits.timeout` counts the first, `limits.max_wait` the second
@@ -358,6 +360,7 @@ impl Runner {
             hook_token,
             outside_content: crate::validate::uses::outside_triggers(&automation),
             copy_records: copy,
+            secret_names: automation.get("secrets").and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_str).map(String::from).collect(),
         };
         let mut st = RunState { writes: vec![Arc::new(AtomicU64::new(0))], info, ctx, run: Arc::new(shared), stops: vec![cancel] };
         st.save();

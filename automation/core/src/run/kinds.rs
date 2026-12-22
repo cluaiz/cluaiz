@@ -76,6 +76,27 @@ pub(crate) fn method_allowed(permissions: &Value, method: &str) -> Result<(), Au
     Ok(())
 }
 
+/// A tool step's `settings`, for this call only: `env:NAME` is the secret NAME (from the
+/// Engine's environment, as a webhook's secret is), any other value is used as written. NAME
+/// must be in the automation's `secrets`, also when the text comes from an expression (an input
+/// or a webhook body), so that no other value of the Engine's environment can be read, and the
+/// records mask it
+fn tool_settings(st: &mut RunState, map: &Map<String, Value>) -> Result<Map<String, Value>, AutomationError> {
+    let mut out = Map::new();
+    for (name, value) in map.get("settings").and_then(Value::as_object).into_iter().flatten() {
+        let value = refs::to_text(&st.ctx.resolve(value)?);
+        let value = match value.strip_prefix("env:") {
+            Some(secret) if !st.run.secret_names.iter().any(|s| s == secret) => {
+                return Err(AutomationError::new(Kind::Permission, format!("settings.{name} reads `{secret}`, which is not in the automation's `secrets`")));
+            }
+            Some(secret) => std::env::var(secret).ok().filter(|v| !v.is_empty()).ok_or_else(|| AutomationError::new(Kind::InvalidInput, format!("the secret `{secret}` of settings.{name} has no value in the Engine's environment")))?,
+            None => value,
+        };
+        out.insert(name.clone(), Value::String(value));
+    }
+    Ok(out)
+}
+
 impl Runner {
     pub(super) async fn exec_kind(&self, st: &mut RunState, map: &Map<String, Value>, kind: &'static KindDef, at: &At<'_>) -> Result<KindOut, Stop> {
         match kind.key {
@@ -133,9 +154,7 @@ impl Runner {
     async fn tool(&self, st: &mut RunState, map: &Map<String, Value>) -> Result<KindOut, Stop> {
         let name = refs::to_text(&st.ctx.resolve(&map["tool"]).map_err(Stop::Fail)?);
         let tool = tool_allowed(&st.info.permissions, &name).map_err(Stop::Fail)?;
-        if map.get("settings").is_some_and(|s| s.as_object().is_some_and(|m| !m.is_empty())) {
-            return Err(Stop::Fail(AutomationError::not_built("`settings` on a tool step")));
-        }
+        let settings = tool_settings(st, map).map_err(Stop::Fail)?;
         let input = match map.get("with") {
             Some(with) => st.ctx.resolve(with).map_err(Stop::Fail)?,
             None => json!({}),
@@ -154,7 +173,10 @@ impl Runner {
             out.detail = json!({ "dry_run": "not run: it may change something" });
             return Ok(out);
         }
-        let params = tools_call_params(&tool, paths_for_files(st, input));
+        let mut params = tools_call_params(&tool, paths_for_files(st, input));
+        if !settings.is_empty() {
+            params["settings"] = Value::Object(settings);
+        }
         let info_run = st.info.clone();
         st.mark_http(&params);
         let raw = cancellable(st, self.host.call(&info_run, "tools.call", params)).await.ok_or(Stop::Cancelled)?.map_err(Stop::Fail)?;
