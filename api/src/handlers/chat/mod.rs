@@ -193,6 +193,7 @@ async fn admit(state: &AppState, request: &types::ExternalChatRequest) -> Result
             let message = match why {
                 admission::Busy::Full => "The model is busy and its queue is full; retry later",
                 admission::Busy::Waited => "The model stayed busy for the whole queue wait; retry later",
+                admission::Busy::Cancelled => "The request was stopped while it waited for the model",
             };
             let mut response = (StatusCode::TOO_MANY_REQUESTS, Json(json!({ "error": { "message": message, "type": "rate_limit_error", "code": "busy" } }))).into_response();
             response.headers_mut().insert(axum::http::header::RETRY_AFTER, axum::http::HeaderValue::from(retry));

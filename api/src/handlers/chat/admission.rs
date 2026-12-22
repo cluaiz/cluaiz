@@ -15,7 +15,7 @@
 //! turn of the old model, and its own turn failed with "No model loaded in EngineHost").
 
 use std::collections::{HashMap, VecDeque};
-use std::sync::{LazyLock, Mutex};
+use std::sync::{atomic::{AtomicBool, Ordering}, Arc, LazyLock, Mutex};
 use std::time::Duration;
 use tokio::sync::oneshot;
 
@@ -135,12 +135,21 @@ impl Waiting {
         Turn { admission: self.admission }
     }
 
-    /// Waits for the slot, at most `timeout`. If this future is dropped first, `Drop` cleans up.
-    async fn wait(mut self, timeout: Duration) -> Result<Turn, Busy> {
-        match tokio::time::timeout(timeout, &mut self.rx).await {
-            Ok(Ok(())) => Ok(self.take()),
-            _ => self.give_up(),
-        }
+    /// Waits for the slot, at most `timeout` or until `cancel` is set. If this future is dropped
+    /// first, or the turn is cancelled, `Drop` cleans up.
+    async fn wait(mut self, timeout: Duration, cancel: Option<Arc<AtomicBool>>) -> Result<Turn, Busy> {
+        let cancelled = async {
+            while !stopped(&cancel) {
+                tokio::time::sleep(CANCEL_CHECK).await;
+            }
+        };
+        let granted = tokio::select! {
+            biased;
+            granted = &mut self.rx => granted.is_ok(),
+            () = cancelled, if cancel.is_some() => return Err(Busy::Cancelled),
+            () = tokio::time::sleep(timeout) => false,
+        };
+        if granted { Ok(self.take()) } else { self.give_up() }
     }
 
     /// The wait ended without the grant being seen. A grant that came in the same moment is taken
@@ -181,6 +190,15 @@ pub enum Busy {
     Full,
     /// It waited the whole queue timeout
     Waited,
+    /// Its caller stopped it while it waited
+    Cancelled,
+}
+
+/// How often a waiting turn looks whether its caller stopped it
+const CANCEL_CHECK: Duration = Duration::from_millis(25);
+
+fn stopped(cancel: &Option<Arc<AtomicBool>>) -> bool {
+    cancel.as_ref().is_some_and(|flag| flag.load(Ordering::Acquire))
 }
 
 /// The limits a turn waits under
@@ -207,6 +225,14 @@ impl From<&cluaiz_core::ServingSettings> for Limits {
 impl Admission {
     /// Waits for `model` on behalf of `org`
     pub async fn enter(&'static self, org: &str, model: &str, limits: Limits) -> Result<Turn, Busy> {
+        self.enter_unless(org, model, limits, None).await
+    }
+
+    /// `enter`, and leaves the queue soon after `cancel` is set: a stopped turn keeps no place in it
+    pub async fn enter_unless(&'static self, org: &str, model: &str, limits: Limits, cancel: Option<Arc<AtomicBool>>) -> Result<Turn, Busy> {
+        if stopped(&cancel) {
+            return Err(Busy::Cancelled);
+        }
         let waiting = {
             let mut state = self.state.lock().unwrap_or_else(|e| e.into_inner());
             state.capacity = limits.capacity.max(1);
@@ -235,7 +261,7 @@ impl Admission {
             state.waiting.entry(org.to_string()).or_default().push_back((id, model.to_string(), tx));
             Waiting { admission: self, org: org.to_string(), id, rx, done: false }
         };
-        waiting.wait(limits.timeout).await
+        waiting.wait(limits.timeout, cancel).await
     }
 
     /// Turns waiting now
@@ -297,7 +323,6 @@ mod tests {
             drop(turn);
         }));
         wait_until(|| a.queued() == 6).await;
-        assert_eq!(a.queued(), 6);
         drop(first);
         for t in tasks {
             t.await.unwrap();
@@ -434,7 +459,6 @@ mod tests {
         // Same organisation, so it waits behind `gone` (another one would go first, round robin)
         let next = tokio::spawn(async move { a.enter("o", "m", limits(10, 0, 2_000)).await.is_ok() });
         wait_until(|| a.queued() == 2).await;
-        assert_eq!(a.queued(), 2);
         drop(held); // the slot is given to `gone`
         assert_eq!(a.queued(), 1, "`gone` was granted, `next` still waits");
         assert_eq!(running(a), 1);
@@ -453,7 +477,6 @@ mod tests {
         assert!(poll_once(&mut gone).await.is_none());
         let next = tokio::spawn(async move { a.enter("o", "m", limits(10, 0, 2_000)).await.is_ok() });
         wait_until(|| a.queued() == 2).await;
-        assert_eq!(a.queued(), 2);
         drop(gone);
         assert_eq!(a.queued(), 1, "the dropped turn keeps no place");
         assert_eq!(running(a), 1);
@@ -557,6 +580,27 @@ mod tests {
         assert!(most.load(std::sync::atomic::Ordering::SeqCst) <= slots);
         assert_eq!((running(a), a.queued()), (0, 0), "every slot came back");
         assert!(a.enter("o", "m", Limits { capacity: slots, ..limits(10, 0, 50) }).await.is_ok());
+    }
+
+    #[tokio::test]
+    async fn a_stopped_turn_leaves_the_queue_and_the_next_one_runs() {
+        let a = leak();
+        let held = a.enter("o", "m", limits(1, 0, 5_000)).await.unwrap();
+        let cancel = Arc::new(AtomicBool::new(false));
+        let flag = cancel.clone();
+        let stopped = tokio::spawn(async move { a.enter_unless("o", "m", limits(1, 0, 5_000), Some(flag)).await.err() });
+        tokio::time::sleep(Duration::from_millis(20)).await;
+        assert_eq!(a.queued(), 1);
+        cancel.store(true, Ordering::Release);
+        let left = tokio::time::timeout(Duration::from_millis(500), stopped).await;
+        assert_eq!(left.expect("still queued after its caller stopped it").unwrap(), Some(Busy::Cancelled));
+        assert_eq!(a.queued(), 0);
+        let next = tokio::spawn(async move { a.enter("o", "m", limits(1, 0, 5_000)).await.is_ok() });
+        tokio::time::sleep(Duration::from_millis(20)).await;
+        drop(held);
+        assert!(next.await.unwrap());
+        assert_eq!(a.enter_unless("o", "m", limits(1, 0, 50), Some(cancel)).await.err(), Some(Busy::Cancelled));
+        assert!(a.enter("o", "m", limits(1, 0, 50)).await.is_ok(), "no slot is lost");
     }
 
     #[tokio::test]
