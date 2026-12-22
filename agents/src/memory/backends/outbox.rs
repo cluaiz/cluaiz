@@ -633,6 +633,9 @@ impl EventStore for Outbox {
     fn set_header(&self, session: &str, change: HeaderChange) -> Result<SessionHeader> {
         anyhow::ensure!(!record_session(session), "The record outbox is not a chat session");
         let mut header = self.shared.remote(|r| r.set_header(session, change.clone()))?;
+        // Kept at once: a store that drops before the last seq is written must not leave the old owner
+        // or share here, where it decides who may open the session
+        self.shared.keep_header(&header);
         // Events still queued here count too, and events the sender wrote just now (the store's header
         // follows its events only at the next sync)
         let queued = self.shared.pending(session)?.last().map_or(0, |e| e.seq);

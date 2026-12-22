@@ -647,8 +647,9 @@ seq are added unless the log already holds their id (sent, not yet taken out). C
 is tried again, and after 2 optimistic tries the last one holds the lock across the remote read,
 which is always right. The counter moves only when a send succeeds or a session is deleted, so a
 store that is down does not push reads onto the lock: its read fails at once. `read_page` does
-the same with the queue it was bounded by. Reads therefore no longer block an append while the
-remote store is slow; other calls still hold the session's lock across a remote call: `known()`
+the same with the queue it was bounded by. A read blocks an append only on
+its last try, for one remote read, when the queue was sent or the session deleted during both
+earlier tries; other calls still hold the session's lock across a remote call: `known()`
 (the first use of a session here reads the remote last seq), `delete_session`, and the sender's
 delete of a session that was deleted while it was being sent. Just before its remote append (after
 the blobs are uploaded) the sender checks the delete counter again under the lock, so a session
@@ -775,6 +776,8 @@ headerless-run regression, hashed-header recovery and unrecoverable-id rejection
 | Rerun the memory journeys on the current Engine | their results predate later memory changes | a recorded run |
 | A long chat with many nested agents through the Engine | the million-event test is on the store alone; no end-to-end run with years of turns and many agents | a recorded long run |
 | Queued events numbered behind the remote store (another Engine wrote the session meanwhile) | `read` adds only queued events after the remote log's last seq, so such an event is not shown until it is sent | number queued events from the remote store's last seq when it is known, or show them by id |
+| A session deleted and started again while its events are being sent | the sender then deletes the session on the remote store, with the title and owner already set on the new one; if that delete fails, the old events stay on the remote store | a delete limited to the events of that send, and a retry of a failed one |
+| Page order when the remote store numbered queued events lower | a page read between the remote append and the queue removal can hold those events out of order | join the page by id and the remote store's number |
 | Two `set_header` calls on one session behind an outbox | `Outbox::set_header` writes the queued last seq with a header it read again just before; a change between that read and the write is lost | a header change applied by the store under its own lock (a `set_last_seq` call) instead of a whole-header write |
 | `parent` and `kinds` filters on Postgres, MySQL and MongoDB | the filter runs on the headers each backend returns, so it needs no SQL; the conformance test that checks it ran on files, RAM, SQLite, plugin, mirror and outbox stores only | the conformance run with a configured server |
 | Listing reads every header, then filters | `parent` and `kinds` do not make the walk cheaper; a home with very many sessions reads them all per call | an index of headers by parent and kind when listing gets slow |
