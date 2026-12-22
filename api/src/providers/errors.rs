@@ -241,10 +241,14 @@ pub(super) fn thinking_required(status: u16, body: &str) -> bool {
 }
 
 /// The call(s) the model made, from the refusal (`failed_generation`), in the Engine's
-/// `<tool_call>` form; None when the refusal does not carry them as JSON
+/// `<tool_call>` form: JSON, or Llama's `<function=name>{...}</function>`; None when the refusal
+/// carries neither
 pub(super) fn refused_calls(body: &str) -> Option<String> {
     let error: Value = serde_json::from_str(body).ok()?;
     let failed = error.pointer("/error/failed_generation")?.as_str()?.trim();
+    if failed.contains("<function=") {
+        return llama_calls(failed);
+    }
     let start = failed.find(['{', '['])?;
     let value: Value = serde_json::from_str(&failed[start..]).ok()?;
     let calls: Vec<Value> = match value {
@@ -265,6 +269,31 @@ pub(super) fn refused_calls(body: &str) -> Option<String> {
         })
         .collect();
     (!text.is_empty()).then(|| text.join("\n"))
+}
+
+/// Llama's calls: `<function=name>{"a": 1}</function>` (also `<function=name{...}>`), one or more
+fn llama_calls(failed: &str) -> Option<String> {
+    let calls: Vec<String> = failed
+        .split("<function=")
+        .skip(1)
+        .filter_map(|piece| {
+            let piece = piece.split("</function>").next().unwrap_or(piece);
+            let end = piece.find(['>', '{', '(']).unwrap_or(piece.len());
+            let name = piece[..end].trim();
+            if name.is_empty() || !name.chars().all(|c| c.is_alphanumeric() || matches!(c, '_' | '-' | '.')) {
+                return None;
+            }
+            let arguments = match (piece.find('{'), piece.rfind('}')) {
+                (Some(open), Some(close)) if close > open => {
+                    let value: Value = serde_json::from_str(&piece[open..=close]).ok()?;
+                    value.to_string()
+                }
+                _ => "{}".into(),
+            };
+            Some(cluaiz_core::tool_calls::canonical_call(name, &arguments))
+        })
+        .collect();
+    (!calls.is_empty()).then(|| calls.join("\n"))
 }
 
 /// Words a provider uses when it does not take a field
@@ -427,6 +456,19 @@ mod tests {
         assert_eq!(detail.chars().count(), DETAIL_CHARS, "{message}");
         let plain = "x".repeat(2000);
         assert!(error_message(&target(), 418, &plain, None).chars().count() < DETAIL_CHARS + 40);
+    }
+
+    #[test]
+    fn a_llama_style_refused_call_is_read() {
+        let body = r#"{"error":{"message":"Failed to call a function. Please adjust your prompt.","type":"invalid_request_error","code":"tool_use_failed","failed_generation":"<function=read_file>{\"path\": \"src/context.rs\"}</function> <function=list_dir{\"path\": \".\"}></function>"}}"#;
+        assert!(tool_call_refused(body));
+        let calls = refused_calls(body).unwrap();
+        let (_, found) = cluaiz_core::tool_calls::split_calls(&calls);
+        assert_eq!(found, vec![
+            ("read_file".to_string(), "{\"path\":\"src/context.rs\"}".to_string()),
+            ("list_dir".to_string(), "{\"path\":\".\"}".to_string()),
+        ]);
+        assert_ne!(classify(400, body), Failure::ContextFull);
     }
 
     #[test]

@@ -108,9 +108,11 @@ requested limit, the adapter chooses its default. For example, Anthropic require
   - **Flow:** On a non-2xx answer, in order: pass on a refused call to a function not in
     `tools`, or send once more with a reminder; drop the oldest turn when the context is full
     (`room.drop_turns`). The refused call comes first because its body carries model output
-    (`failed_generation`) and a tool name that may say "context"; dropping turns never answers a
-    refused call (`a_refused_call_is_passed_on_before_any_turn_is_dropped` runs `open` against a
-    local port and checks that no turn is dropped and one request is sent). Then lower `max_tokens` for Claude; send again without thinking off when the
+    (`failed_generation`) and a tool name that may say "context"; a refused call never drops
+    turns, also after its reminder (`a_refused_call_is_passed_on_before_any_turn_is_dropped` and
+    `a_refused_call_without_a_readable_call_never_drops_turns` run `open` against a local port).
+    The call is read from JSON or from Llama's `<function=name>{...}</function>`
+    (`a_llama_style_refused_call_is_read`). Then lower `max_tokens` for Claude; send again without thinking off when the
     model cannot stop thinking; leave out an optional field the provider refuses; wait and retry
     rate limits and busy answers. The stream is read on a spawned task; thinking is passed on as
     it comes (also with thinking off), and an answer with nothing in it is asked for once more.

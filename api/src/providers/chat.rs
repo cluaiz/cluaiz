@@ -106,7 +106,8 @@ pub async fn open(
         // The model called a function that is not in `tools` (such as a suggested tool it did
         // not load), and the provider refused it: the call it names is passed on; without one,
         // the request is sent once more with a reminder of how tools are loaded.
-        if status == 400 && tool_call_refused(&text) {
+        let refused = status == 400 && tool_call_refused(&text);
+        if refused {
             if let Some(calls) = refused_calls(&text) {
                 return Ok((Opened::Calls(calls), opening));
             }
@@ -118,7 +119,8 @@ pub async fn open(
                 continue;
             }
         }
-        if failure == Failure::ContextFull && room.drop_turns && turns_dropped < MOST_DROPS {
+        // A refused call is never a full context, also after its reminder was sent
+        if failure == Failure::ContextFull && !refused && room.drop_turns && turns_dropped < MOST_DROPS {
             let removed = body
                 .get_mut("messages")
                 .and_then(Value::as_array_mut)
@@ -565,5 +567,26 @@ mod tests {
             assert_eq!(request["messages"].as_array().unwrap().len(), 6);
             assert_eq!(seen.load(std::sync::atomic::Ordering::SeqCst), 1);
         }
+    }
+
+    #[tokio::test]
+    async fn a_refused_call_without_a_readable_call_never_drops_turns() {
+        // Words that read as a full context, a refusal with no call to pass on: the reminder is
+        // sent once, then the error goes back; no turn is dropped either time
+        let body = r#"{"error":{"message":"tool call validation failed: the prompt is too long for tool 'read_context' tokens","type":"invalid_request_error","code":"tool_use_failed","failed_generation":"I will read it"}}"#;
+        let (url, seen) = refusing_server(body);
+        let mut config = cluaiz_core::providers::Provider::new(&url);
+        config.auth = Some("none".into());
+        let target = Target { provider: "test".into(), model: "test-model".into(), config };
+        let mut request = json!({"model": "test-model", "messages": [
+            {"role": "user", "content": "first"},
+            {"role": "assistant", "content": "one"},
+            {"role": "user", "content": "second"}
+        ]});
+        assert!(open(&target, &mut request, Room { drop_turns: true }, None).await.is_err());
+        let messages = request["messages"].as_array().unwrap();
+        assert_eq!(messages.len(), 4, "the three turns and the reminder: {messages:?}");
+        assert_eq!(messages[0]["content"], "first");
+        assert_eq!(seen.load(std::sync::atomic::Ordering::SeqCst), 2);
     }
 }
