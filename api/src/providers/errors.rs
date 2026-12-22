@@ -16,6 +16,8 @@ pub enum Failure {
     NoModel,
     /// Too many requests for now (429): worth waiting for
     RateLimited,
+    /// One request exceeds the provider's token rate budget even with an empty window.
+    TokenRateExceeded,
     /// A spending cap, quota or billing limit: waiting does not help
     Quota,
     /// The request does not fit the model's context
@@ -65,6 +67,12 @@ pub fn classify(status: u16, body: &str) -> Failure {
         402 => Failure::Quota,
         429 if quota => Failure::Quota,
         429 => Failure::RateLimited,
+        400 | 413 if words.contains("tokens per minute")
+            || words.contains("tokens per second")
+            || words.split(|c: char| !c.is_alphanumeric()).any(|unit| matches!(unit, "tpm" | "itpm" | "otpm")) =>
+        {
+            Failure::TokenRateExceeded
+        }
         400 | 413 if context_full(&lower) => Failure::ContextFull,
         500..=599 => Failure::Busy,
         _ if lower.contains("overloaded") => Failure::Busy,
@@ -109,6 +117,7 @@ pub fn error_message(target: &Target, status: u16, body: &str, key: Option<&str>
         Failure::Key => format!("{} refused the key ({status}); check it with `cluaiz provider test {}`", target.provider, target.provider),
         // A provider can list a model it no longer serves to this key (NVIDIA lists retired ones)
         Failure::NoModel => format!("{} does not serve the model '{}' to this key ({status}), even when its model list shows it; pick another from `cluaiz provider models {}`", target.provider, target.model, target.provider),
+        Failure::TokenRateExceeded => format!("{} token rate limit exceeded ({status}); reduce the request size or use another model", target.provider),
         Failure::RateLimited => format!("{} is rate limiting this key ({status}); wait, or use another model", target.provider),
         Failure::Quota => format!("{} stopped this key at its spending or quota limit ({status}); raise the limit at the provider, or use another model", target.provider),
         Failure::ContextFull => format!("the request {CONTEXT_FULL} of {name} ({status})"),
@@ -231,6 +240,22 @@ pub(super) fn refused_field<'a>(status: u16, body: &str, sent: &[&'a str]) -> Op
 mod tests {
     use super::*;
     use cluaiz_core::providers::Provider;
+
+    #[test]
+    fn oversized_token_rate_request_preserves_history_and_does_not_retry() {
+        for unit in ["input tokens per minute (ITPM)", "tokens per minute (TPM)", "(TPM)"] {
+            let body = format!("Request too large for model on {unit}: Limit 7000, Requested 8719");
+            let failure = classify(413, &body);
+            assert_eq!(failure, Failure::TokenRateExceeded);
+            assert_eq!(super::super::retry::wait_after(failure, 1, None), None);
+            let message = error_message(&target(), 413, &body, None);
+            assert!(message.contains("token rate limit") && message.contains("8719"));
+            assert!(!message.contains(CONTEXT_FULL));
+        }
+        assert_eq!(classify(413, "Request too large: 8719 tokens, 7000 TPM limit"), Failure::TokenRateExceeded);
+        assert_eq!(classify(413, "context too large"), Failure::ContextFull);
+        assert_eq!(classify(429, "tokens per minute"), Failure::RateLimited);
+    }
 
     fn target() -> Target {
         Target {
