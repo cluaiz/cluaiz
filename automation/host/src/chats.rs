@@ -78,9 +78,9 @@ fn write_names(run: &RunInfo, names: Map<String, Value>) -> Result<(), Automatio
     })
 }
 
-/// A chat's messages so far, as the chat pipeline reads them for `history: "engine"`
+/// A chat's messages so far, with the files earlier steps sent (within the media limit)
 fn history(id: &str) -> Vec<Value> {
-    cluaiz_api::handlers::chat::ingest_events::history_messages(id).into_iter().map(|m| json!({ "role": m.role, "content": m.content.text_content() })).collect()
+    cluaiz_api::handlers::chat::ingest_events::history_with_media(id)
 }
 
 /// A chat that exists, when the user may write to it and the automation may use it (a plain
