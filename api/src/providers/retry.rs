@@ -14,7 +14,9 @@ const LONGEST_WAIT: Duration = Duration::from_secs(20);
 /// An answer with no text, thinking or call is asked for once more
 pub(super) const EMPTY_ANSWER_TRIES: u32 = 1;
 
-/// How long to wait before try `attempt` (1 for the first retry) after `failure`; None: no retry
+/// How long to wait before try `attempt` (1 for the first retry) after `failure`; None: no retry.
+/// A rate limit whose named wait is longer than LONGEST_WAIT goes back at once: a shorter wait
+/// would only be refused again.
 pub(super) fn wait_after(
     failure: Failure,
     attempt: u32,
@@ -24,11 +26,11 @@ pub(super) fn wait_after(
         return None;
     }
     match failure {
-        Failure::RateLimited => Some(
-            retry_after
-                .unwrap_or(Duration::from_secs(2u64 << attempt.min(4)))
-                .min(LONGEST_WAIT),
-        ),
+        Failure::RateLimited => match retry_after {
+            Some(wait) if wait > LONGEST_WAIT => None,
+            Some(wait) => Some(wait),
+            None => Some(Duration::from_secs(2u64 << attempt.min(4)).min(LONGEST_WAIT)),
+        },
         Failure::Busy => Some(Duration::from_secs(if attempt == 1 { 1 } else { 3 })),
         _ => None,
     }
@@ -51,11 +53,17 @@ pub(super) fn retry_after(headers: &reqwest::header::HeaderMap) -> Option<Durati
     (seconds.is_finite() && seconds >= 0.0).then(|| Duration::from_secs_f64(seconds))
 }
 
-/// The wait a provider names in its message ("Please try again in 8.27s", "in 450ms"), when it
-/// sends no `Retry-After` header
+/// The wait a provider names in its message ("Please try again in 8.27s", "in 450ms", Gemini's
+/// "Please retry in 37.4s" or its `"retryDelay": "37s"`), when it sends no `Retry-After` header
 pub(super) fn retry_after_text(body: &str) -> Option<Duration> {
     let lower = body.to_lowercase();
-    let after = &lower[lower.find("try again in ")? + "try again in ".len()..];
+    let after = ["try again in ", "retry in "]
+        .iter()
+        .find_map(|phrase| lower.find(phrase).map(|at| &lower[at + phrase.len()..]))
+        .or_else(|| {
+            let after = &lower[lower.find("\"retrydelay\"")? + "\"retrydelay\"".len()..];
+            Some(after.trim_start().strip_prefix(':')?.trim_start().strip_prefix('"')?)
+        })?;
     let number: String = after
         .chars()
         .take_while(|c| c.is_ascii_digit() || *c == '.')
@@ -103,15 +111,33 @@ mod tests {
             Some(Duration::from_secs(60))
         );
         assert_eq!(retry_after_text("slow down"), None);
+        // Gemini names its wait in the message and in `details[].retryDelay`
+        assert_eq!(
+            retry_after_text("You exceeded your current quota. Please retry in 37.4s."),
+            Some(Duration::from_secs_f64(37.4))
+        );
+        assert_eq!(
+            retry_after_text(r#"{"error":{"code":429,"details":[{"@type":"type.googleapis.com/google.rpc.RetryInfo","retryDelay": "12s"}]}}"#),
+            Some(Duration::from_secs(12))
+        );
         // A rate limit waits what the provider says, at most LONGEST_WAIT; a busy provider 1s then 3s
         assert_eq!(
             wait_after(Failure::RateLimited, 1, Some(Duration::from_secs(8))),
             Some(Duration::from_secs(8))
         );
         assert_eq!(
-            wait_after(Failure::RateLimited, 1, Some(Duration::from_secs(90))),
+            wait_after(Failure::RateLimited, 1, Some(LONGEST_WAIT)),
             Some(LONGEST_WAIT)
         );
+        // A named wait past LONGEST_WAIT is not cut short and tried: the error goes back at once
+        assert_eq!(wait_after(Failure::RateLimited, 1, Some(Duration::from_secs(90))), None);
+        let gemini = retry_after_text("Please retry in 37.4s.");
+        assert_eq!(wait_after(Failure::RateLimited, 1, gemini), None);
+        let groq = retry_after_text("Please try again in 8.27s.");
+        assert_eq!(wait_after(Failure::RateLimited, 1, groq), Some(Duration::from_secs_f64(8.27)));
+        // Without a named wait: 4 s, then 8 s
+        assert_eq!(wait_after(Failure::RateLimited, 1, None), Some(Duration::from_secs(4)));
+        assert_eq!(wait_after(Failure::RateLimited, 2, None), Some(Duration::from_secs(8)));
         assert_eq!(
             wait_after(Failure::Busy, 2, None),
             Some(Duration::from_secs(3))

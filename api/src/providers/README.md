@@ -150,7 +150,8 @@ requested limit, the adapter chooses its default. For example, Anthropic require
     `invalid_argument`, vLLM's `BadRequestError`): `invalid_function_parameters`,
     `string_above_max_length` or `tool_use_failed` name another cause. "retry in" and "please retry" mark a limit
     that passes, so Gemini's free tier ("exceeded your current quota ... Please retry in 37.4s")
-    is waited for. A 429 whose request alone is larger than the per-minute budget (OpenAI:
+    is a rate limit, not a quota (its 37.4 s wait is past `LONGEST_WAIT`, so `retry.rs` returns it
+    at once). A 429 whose request alone is larger than the per-minute budget (OpenAI:
     "Request too large ... tokens per min (TPM)") is TokenRateExceeded, since waiting never lets
     it through. `classify` and `error_message` read the same body, so the message the person
     sees and the retry in `chat.rs` never disagree; the provider's words in the message are
@@ -168,8 +169,10 @@ requested limit, the adapter chooses its default. For example, Anthropic require
     provider and what to do; `refused_field`, `tool_call_refused`, `refused_calls`,
     `thinking_required` recognise refusals that `open` can fix.
 - `retry.rs`:
-  - **Logic:** `wait_after`: a rate limit waits the provider's `Retry-After` (else 4 s, then 8 s),
-    never more than 20 s; a busy provider waits 1 s, then 3 s; at most 2 more tries.
+  - **Logic:** `wait_after`: a rate limit waits the provider's `Retry-After` or the wait its
+    message names (`retry_after_text`: "try again in 8.27s", Gemini's "Please retry in 37.4s" or
+    `"retryDelay": "37s"`), else 4 s, then 8 s; a named wait longer than 20 s (`LONGEST_WAIT`)
+    returns the error at once, since a shorter wait would only be refused again; a busy provider waits 1 s, then 3 s; at most 2 more tries.
     `wait_after_send_error`: a connection that did not open, or timed out, once more after 1 s.
     `EMPTY_ANSWER_TRIES` (1). `pause` ends early on cancel.
 - `models.rs`:
@@ -204,7 +207,8 @@ requested limit, the adapter chooses its default. For example, Anthropic require
 - **Key refused (401/403):** not retried; the message names the provider and the key's source.
 - **Model not served to this key (404):** not retried; the message says the list may show it
   anyway and points to `cluaiz provider models`.
-- **Rate limit (429):** waited for (the provider's `Retry-After`, at most 20 s), up to 2 more tries.
+- **Rate limit (429):** waited for (the provider's `Retry-After` or named wait), up to 2 more
+  tries; a named wait past 20 s returns the error at once.
 - **Quota or billing limit:** not retried; waiting does not help.
 - **Busy (5xx, 529, "overloaded"):** up to 2 more tries, after 1 s and 3 s.
 - **Connection not opened or timed out:** one more try after 1 s.
