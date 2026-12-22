@@ -29,6 +29,9 @@ mod requests_tests;
 pub mod session;
 #[cfg(test)]
 mod session_tests;
+pub mod spoken;
+#[cfg(test)]
+mod spoken_tests;
 #[cfg(test)]
 mod test_work;
 pub mod turn;

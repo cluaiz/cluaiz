@@ -1,0 +1,36 @@
+use super::spoken::spoken;
+fn says(answer: &str, voice: &str) {
+    assert_eq!(spoken(answer).as_deref(), Some(voice), "{answer}");
+}
+#[test]
+fn tables_code_and_rules_are_left_to_the_screen() {
+    says(
+        "Two rows:\n\n| a | b |\n|---|:-:|\n| 1 | 2 |\n| 3 | 4 |\n\nDone.",
+        "Two rows:\nDone.",
+    );
+    says("a | b\n--- | ---\n1 | 2\nEnd", "End");
+    says("Run it:\n```sh\nls | wc\n```\n---\nThen stop.", "Run it:\nThen stop.");
+    says("Cut off:\n~~~\nlet x", "Cut off:");
+    says("Yes | no is fine.", "Yes | no is fine.");
+    for silent in ["", "```\nls\n```", "|a|b|\n|-|-|\n|1|2|", "https://x.test", "***"] {
+        assert_eq!(spoken(silent), None, "{silent}");
+    }
+}
+#[test]
+fn links_are_said_by_their_text() {
+    says("See [the page](https://x.test/a?b=c).", "See the page.");
+    says("See [the page][1].\n\n[1]: https://x.test/a", "See the page.");
+    says("![A chart](a.png) Read https://x.test/a, then go.", "A chart Read , then go.");
+    says("At <https://x.test> or www.x.test now", "At or now");
+    says("[**Bold** page](x) and [note] stay", "Bold page and [note] stay");
+}
+#[test]
+fn marks_go_and_text_stays() {
+    says("## Result\n> **Two** _new_ rows, `a.rs`", "Result\nTwo new rows, a.rs");
+    says("- [x] first\n* second\n1. third", "first\nsecond\n1. third");
+    says("~~old~~ new<br>line", "old newline");
+    says("2 * 3 = 6, 2**3 = 8, a < b and c > d", "2 * 3 = 6, 2**3 = 8, a < b and c > d");
+    says("keep snake_case and #1 and -5", "keep snake_case and #1 and -5");
+    says("**नमस्ते**, यह ठीक है।", "नमस्ते, यह ठीक है।");
+    says("**重要**です。", "重要です。");
+}
