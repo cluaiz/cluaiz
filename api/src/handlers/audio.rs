@@ -13,6 +13,8 @@ use serde::Deserialize;
 use serde_json::{json, Value};
 use std::{convert::Infallible, sync::Arc};
 
+#[path = "audio_language.rs"]
+pub(crate) mod language;
 #[path = "audio_types.rs"]
 mod types;
 pub use types::{
@@ -181,24 +183,16 @@ fn validate_options(payload: &AudioExecuteRequest, task: AudioTask) -> anyhow::R
     {
         anyhow::bail!("languages and translate_to apply to speech-to-text only");
     }
-    // TTS `language`: the text's language (Cluaiz extension, like Google/Azure languageCode)
-    if params.language.as_deref().is_some_and(|code| {
-        !(2..=12).contains(&code.len())
-            || !code
-                .chars()
-                .all(|c| c.is_ascii_alphabetic() || c == '-' || c == '_')
+    if params.language.as_deref().is_some_and(|tag| {
+        !tag.eq_ignore_ascii_case("auto") && !language::valid_tag(tag)
     }) {
-        anyhow::bail!("language must be a language code such as \"cs\", \"hi\" or \"en-US\"");
+        anyhow::bail!("language must be a language identifier or auto");
     }
-    if params.languages.len() > MAX_SPEAKER_LANGUAGES
-        || params.languages.iter().any(|code| {
-            !(2..=5).contains(&code.len())
-                || !code
-                    .chars()
-                    .all(|c| c.is_ascii_alphabetic() || c == '-' || c == '_')
-        })
-    {
-        anyhow::bail!("languages must be at most {MAX_SPEAKER_LANGUAGES} language codes such as \"hi\" or \"en\"");
+    if params.languages.len() > MAX_SPEAKER_LANGUAGES {
+        anyhow::bail!("languages must contain at most {MAX_SPEAKER_LANGUAGES} language identifiers");
+    }
+    if let Some(index) = params.languages.iter().position(|tag| !language::valid_tag(tag)) {
+        anyhow::bail!("languages[{index}] must be a valid language identifier");
     }
     if let Some(target) = params
         .translate_to
@@ -286,7 +280,7 @@ pub(crate) async fn dispatch_audio(
             "Empty input or audio task/input modality mismatch",
         );
     }
-    let options = match validate_options(&payload, task) {
+    let mut options = match validate_options(&payload, task) {
         Ok(options) => options,
         Err(e) => return error(StatusCode::BAD_REQUEST, "unsupported_parameter", e),
     };
@@ -431,10 +425,13 @@ pub(crate) async fn dispatch_audio(
     if task != AudioTask::TextToSpeech {
         if let Some(language) = options.language.as_deref().map(str::trim).filter(|l| !l.is_empty() && !l.eq_ignore_ascii_case("auto")) {
             let known = model.stt_languages();
-            let base = language.split(['-', '_']).next().unwrap_or(language).to_ascii_lowercase();
-            if !known.is_empty() && !known.contains(&base) && !known.contains(&language.to_ascii_lowercase()) {
-                let hint = if known.len() == 1 { " Use a multilingual model (Whisper) for other languages." } else { "" };
-                return error(StatusCode::BAD_REQUEST, "unsupported_language", format!("The transcription model does not read '{language}'. It reads: {}.{hint}", known.join(", ")));
+            if !known.is_empty() {
+                let Some(selected) = language::transcription_tag(language, &known) else {
+                    return error(StatusCode::BAD_REQUEST, "unsupported_language", format!(
+                        "The transcription model does not read '{language}'. It reads: {}.", known.join(", ")
+                    ));
+                };
+                options.language = Some(selected.to_owned());
             }
         }
     }

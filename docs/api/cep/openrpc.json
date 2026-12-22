@@ -22,7 +22,7 @@
           },
           "languages": {
             "default": [],
-            "description": "The speaker's languages (ISO 639-1): without `language`, speech is detected among only these",
+            "description": "Speaker language identifiers, optionally including script and region. Matching depends on the model.",
             "items": {
               "type": "string"
             },

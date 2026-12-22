@@ -74,6 +74,41 @@ fn test_unsupported_audio_options_are_errors() {
     assert!(validate_options(&request, AudioTask::SpeechToText).is_err());
 }
 #[test]
+fn speaker_tags_keep_their_spelling_and_the_request_limit() -> anyhow::Result<()> {
+    let mut input = request();
+    for (tags, valid) in [
+        (vec!["es-419", "sr_Latn_RS", "zh-Hant"], true),
+        (vec!["fr", "fr--CA"], false),
+        (vec!["sw"; MAX_SPEAKER_LANGUAGES], true),
+        (vec!["sw"; MAX_SPEAKER_LANGUAGES + 1], false),
+    ] {
+        input.parameters = Some(AudioParameters {
+            languages: tags.iter().map(|s| s.to_string()).collect(),
+            ..Default::default()
+        });
+        let result = validate_options(&input, AudioTask::SpeechToText);
+        assert_eq!(result.is_ok(), valid);
+        if let Err(error) = &result {
+            let reason = if tags.len() > MAX_SPEAKER_LANGUAGES { "at most" } else { "languages[1]" };
+            assert!(error.to_string().contains(reason));
+        }
+        if valid {
+            assert_eq!(result?.languages, tags);
+        }
+        assert!(validate_options(&input, AudioTask::TextToSpeech).is_err());
+    }
+    for tag in ["auto", "AUTO", "es-419", "yue-Hant-HK"] {
+        input.parameters = Some(AudioParameters {
+            language: Some(tag.to_owned()),
+            ..Default::default()
+        });
+        let options = validate_options(&input, AudioTask::TextToSpeech)?;
+        assert_eq!(options.language.as_deref(), Some(tag));
+    }
+    Ok(())
+}
+
+#[test]
 fn test_explicit_missing_model_is_not_replaced() {
     let entry:ModelRegistryEntry=serde_json::from_value(json!({
         "id":"model-long","category":"tts","format_type":"ONNX","huggingface_repo":"",

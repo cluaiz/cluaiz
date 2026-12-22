@@ -62,7 +62,7 @@ params:
       - name: "languages"
         type: "string[]"
         req: false
-        desc: "The speaker's languages (ISO 639-1): without `language`, speech is detected among only these"
+        desc: "Speaker language identifiers, optionally including script and region. Matching depends on the model."
         example: null
       - name: "speaker_labels"
         type: "boolean | null"
@@ -204,7 +204,7 @@ flowchart TD
 | `parameters` | object \| null | No | Task options Task options; controls unsupported by the selected family/task return errors. |
 | `parameters.beam_size` | integer \| null | No | Only 1 is supported Only 1. |
 | `parameters.language` | string \| null | No | Speech: the text's language ("cs", "hi", "en-US"). Transcription: the spoken language, or "auto" |
-| `parameters.languages` | string[] | No | The speaker's languages (ISO 639-1): without `language`, speech is detected among only these Candidate language codes for detection when appropriate; not a voice list. |
+| `parameters.languages` | string[] | No | Speaker language identifiers, optionally including script and region. Matching depends on the model. Candidate language codes for detection when appropriate; not a voice list. |
 | `parameters.speaker_labels` | boolean \| null | No | Only false is supported Only false. |
 | `parameters.speed` | number \| null | No | Speech rate, 0.25 to 4.0 (speech only) Speech only, 0.25–4.0 where supported. |
 | `parameters.temperature` | number \| null | No | Transcription sampling temperature; only 0 (greedy) is supported Transcription: only 0 supported. |

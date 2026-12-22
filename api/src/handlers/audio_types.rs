@@ -16,7 +16,7 @@ pub struct AudioParameters {
     pub temperature: Option<f32>,
     /// Speech: the text's language ("cs", "hi", "en-US"). Transcription: the spoken language, or "auto"
     pub language: Option<String>,
-    /// The speaker's languages (ISO 639-1): without `language`, speech is detected among only these
+    /// Speaker language identifiers, optionally including script and region. Matching depends on the model.
     #[serde(default)]
     pub languages: Vec<String>,
     /// Speech rate, 0.25 to 4.0 (speech only)
