@@ -27,6 +27,8 @@ pub mod policy;
 #[cfg(test)]
 mod policy_tests;
 pub mod refusal;
+#[cfg(test)]
+mod refusal_tests;
 pub mod requests;
 #[cfg(test)]
 mod requests_tests;

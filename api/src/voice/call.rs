@@ -40,6 +40,9 @@ impl Call {
     pub fn session(&self) -> &Session {
         &self.session
     }
+    pub fn expected_seq(&self) -> u64 {
+        self.input.expected()
+    }
     pub fn input(
         &mut self,
         epoch: u64,

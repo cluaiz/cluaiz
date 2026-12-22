@@ -40,6 +40,10 @@ impl Capture {
             samples: Vec::new(),
         }
     }
+    /// The number of the next packet
+    pub fn expected(&self) -> u64 {
+        self.last + 1
+    }
     pub fn reset(&mut self, session: &Session) {
         *self = Self::new(session);
     }
