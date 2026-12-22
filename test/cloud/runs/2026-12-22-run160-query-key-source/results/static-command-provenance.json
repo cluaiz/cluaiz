@@ -1,0 +1,79 @@
+{
+  "rust_parse": [
+    [
+      "rustfmt",
+      "--edition",
+      "2021",
+      "--emit",
+      "stdout",
+      "--config",
+      "skip_children=true",
+      "agents/src/plugins/connection.rs"
+    ],
+    [
+      "rustfmt",
+      "--edition",
+      "2021",
+      "--emit",
+      "stdout",
+      "--config",
+      "skip_children=true",
+      "agents/src/plugins/http.rs"
+    ],
+    [
+      "rustfmt",
+      "--edition",
+      "2021",
+      "--emit",
+      "stdout",
+      "--config",
+      "skip_children=true",
+      "agents/src/plugins/net.rs"
+    ],
+    [
+      "rustfmt",
+      "--edition",
+      "2021",
+      "--emit",
+      "stdout",
+      "--config",
+      "skip_children=true",
+      "agents/src/plugins/query_key.rs"
+    ],
+    [
+      "rustfmt",
+      "--edition",
+      "2021",
+      "--emit",
+      "stdout",
+      "--config",
+      "skip_children=true",
+      "agents/src/plugins/test_connection.rs"
+    ],
+    [
+      "rustfmt",
+      "--edition",
+      "2021",
+      "--emit",
+      "stdout",
+      "--config",
+      "skip_children=true",
+      "agents/src/plugins/test_http_once.rs"
+    ]
+  ],
+  "node_syntax": [
+    [
+      "node",
+      "--check",
+      "test/cloud/remote/web_api040/installed.cjs"
+    ],
+    [
+      "node",
+      "--check",
+      "test/cloud/remote/web_api040/query-credential.cjs"
+    ]
+  ],
+  "note": "Rust stdout was discarded; checks parse source only. No compiler, build, test execution or cloud access.",
+  "source_gate": "Scoped git snapshot uses source files backed up before this turn, then current source and new query_key.rs. Broad concurrent dirty work is excluded.",
+  "script_gate": "Scoped script snapshot retains two gate failures. The moved HTTP200 assertion remains at installed.cjs line 77."
+}

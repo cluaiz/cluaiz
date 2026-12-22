@@ -1,0 +1,8 @@
+Independent original-plan scope critique (read-only)
+Finding: calling provider-specific OAuth/cookie/signing and streaming mandatory remaining Engine implementation expanded the original committed scope misleadingly. They are explicitly separate reviews/design decisions, not an unconditional implementation requirement or a reason to force the owner to select a vendor for generic web/API capability.
+Evidence: Engine plan line176: "Streaming requires a separate transport decision because this host returns one buffered JSON response."
+Line177: "Start with bearer and API-key headers, then Basic. Query keys require URL redaction. OAuth login, refresh, cookies and signed requests each need provider-specific review. Do not advertise them based on token support alone."
+Line191: "Stop at login or access challenges."
+Original generic work: bounded HTTP methods/inputs/output, saved scoped credentials and approvals, discovery/crawl, rendered-page navigation/resource controls and acceptance. AI-selected destinations remain possible within those permissions and access boundaries; naming a provider is only necessary if separately choosing to build/test that provider-specific authentication.
+Nuance: separate review means no implicit implementation approval, not a promise that arbitrary authenticated services already work. Generic browser work stops on login/access challenges. Existing runtime/platform acceptance still remains open; this critique does not close it.
+No source/plan edits, research/network, tests/builds/cloud or product implementation performed.

@@ -1,0 +1,34 @@
+[
+  {
+    "file": "agents/src/plugins/connection.rs",
+    "sha256": "ddc312518f9b84600fca55403dd217f573e62d8e4fd134020c50b172c2ae8649"
+  },
+  {
+    "file": "agents/src/plugins/http.rs",
+    "sha256": "cb0db9bdd4daacee8e882d164aa814a2ec214866fb7412524c7c49c6c53c8a1c"
+  },
+  {
+    "file": "agents/src/plugins/net.rs",
+    "sha256": "b7694c2b6d7e27e27e941a7bec9276f4f38d556f08875d6116bd479f2db26286"
+  },
+  {
+    "file": "agents/src/plugins/query_key.rs",
+    "sha256": "30814ff39b2ea952b1f39d6cf581d16ab2e917587584b88199cb2d1a3ca32691"
+  },
+  {
+    "file": "agents/src/plugins/test_connection.rs",
+    "sha256": "d79af185d064bee10fcf71b6b31cc6b55b05cdc9847d490fe9fff8440b1b5733"
+  },
+  {
+    "file": "agents/src/plugins/test_http_once.rs",
+    "sha256": "3a114beaf31b1f796b9b1b13f1be975f471319dbd981c2cd7af8e31894429f80"
+  },
+  {
+    "file": "test/cloud/remote/web_api040/installed.cjs",
+    "sha256": "3d4008c1c4dfbc9c8f64de49f45eca055a4d035e66a86b728ec122cc1900ea13"
+  },
+  {
+    "file": "test/cloud/remote/web_api040/query-credential.cjs",
+    "sha256": "cdc69f404441060cae60c1f38a5f2082a4b1a5fa25d1583293e3ed85d2a59e96"
+  }
+]

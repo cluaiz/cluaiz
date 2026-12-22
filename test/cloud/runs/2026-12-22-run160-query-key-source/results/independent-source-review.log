@@ -1,0 +1,31 @@
+Independent final query-key static review
+Finding: no concrete blocker identified in final inspected source, fixtures or documentation.
+Prior fixture robustness note addressed: new wire fixture bounds accept deadline, read timeout and header bytes.
+Checked: host-only persisted secret values, serde-skipped metadata, saved-name injection after project/origin/method validation, duplicate decoded parameter rejection, single-hop approved request, final_url scrub, raw/form/JSON reflections, exact approval replay checks, separate installed withheld-echo fixture.
+Installed helper retains original HTTP200 assertion; withheld helper requires private_response and approval replay denial.
+No tests/builds/cloud/network executed; compile/type correctness and real endpoint acceptance remain unproven.
+No general protection against arbitrary transformations by credential-receiving service is established.
+agents\src\plugins\connection.rs
+lines=175 sha256=ddc312518f9b84600fca55403dd217f573e62d8e4fd134020c50b172c2ae8649
+agents\src\plugins\http.rs
+lines=180 sha256=cb0db9bdd4daacee8e882d164aa814a2ec214866fb7412524c7c49c6c53c8a1c
+agents\src\plugins\net.rs
+lines=794 sha256=b7694c2b6d7e27e27e941a7bec9276f4f38d556f08875d6116bd479f2db26286
+agents\src\plugins\query_key.rs
+lines=32 sha256=30814ff39b2ea952b1f39d6cf581d16ab2e917587584b88199cb2d1a3ca32691
+agents\src\plugins\test_connection.rs
+lines=133 sha256=d79af185d064bee10fcf71b6b31cc6b55b05cdc9847d490fe9fff8440b1b5733
+agents\src\plugins\test_http_once.rs
+lines=137 sha256=3a114beaf31b1f796b9b1b13f1be975f471319dbd981c2cd7af8e31894429f80
+agents\src\plugins\README.md
+lines=185 sha256=701cbf21cd812062af67aa0dfcd6d69406704fd80faef831ff0bf0fa7a959595
+test\cloud\remote\web_api040\installed.cjs
+lines=162 sha256=3d4008c1c4dfbc9c8f64de49f45eca055a4d035e66a86b728ec122cc1900ea13
+test\cloud\remote\web_api040\query-credential.cjs
+lines=15 sha256=cdc69f404441060cae60c1f38a5f2082a4b1a5fa25d1583293e3ed85d2a59e96
+docs\api\cep\agents-tools\tools\tools.set_settings.md
+lines=378 sha256=5d1ebd857582ad07467777ef7c33b1a30878ffb6a3d5709b1aaead5140de4260
+../cluaiz-tools/plugins\http-request\README.md
+lines=67 sha256=0f54a416bdab7fe61c4eb8b9c5f90a81188a1be999249487fcb9504fd2b69c39
+../cluaiz-tools/plugins\http-request\SKILL.md
+lines=35 sha256=4bd6059163a7229dc7fc1aa96689dc835f6ef455fcbde824672b4ff0378d8fa5

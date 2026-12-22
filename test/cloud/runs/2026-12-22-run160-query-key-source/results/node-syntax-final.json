@@ -1,0 +1,12 @@
+[
+  {
+    "file": "test/cloud/remote/web_api040/installed.cjs",
+    "kind": "syntax only; no execution",
+    "exit": 0
+  },
+  {
+    "file": "test/cloud/remote/web_api040/query-credential.cjs",
+    "kind": "syntax only; no execution",
+    "exit": 0
+  }
+]

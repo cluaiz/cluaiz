@@ -1,0 +1,42 @@
+[
+  {
+    "file": "agents/src/plugins/connection.rs",
+    "kind": "Rust parsing only; no compilation or tests",
+    "exit": 0
+  },
+  {
+    "file": "agents/src/plugins/http.rs",
+    "kind": "Rust parsing only; no compilation or tests",
+    "exit": 0
+  },
+  {
+    "file": "agents/src/plugins/net.rs",
+    "kind": "Rust parsing only; no compilation or tests",
+    "exit": 0
+  },
+  {
+    "file": "agents/src/plugins/test_connection.rs",
+    "kind": "Rust parsing only; no compilation or tests",
+    "exit": 0
+  },
+  {
+    "file": "agents/src/plugins/test_http_once.rs",
+    "kind": "Rust parsing only; no compilation or tests",
+    "exit": 0
+  },
+  {
+    "file": "agents/src/plugins/query_key.rs",
+    "kind": "Rust parsing only; no compilation or tests",
+    "exit": 0
+  },
+  {
+    "file": "test/cloud/remote/web_api040/installed.cjs",
+    "kind": "Node syntax only; no execution",
+    "exit": 0
+  },
+  {
+    "file": "test/cloud/remote/web_api040/query-credential.cjs",
+    "kind": "Node syntax only; no execution",
+    "exit": 0
+  }
+]

@@ -1,0 +1,2 @@
+STATUS: REJECTED (1 violation(s) in code gate)
+  - test/cloud/remote/web_api040/installed.cjs: TEST_TAMPER_ALERT removed assertion/test: assert.equal(reply.result?.http_status, 200);

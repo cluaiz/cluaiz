@@ -1,0 +1,14 @@
+{
+  "owner": "Finish remaining implementation; tests deferred",
+  "tests_executed": false,
+  "build_executed": false,
+  "cloud_accessed": false,
+  "source_gate": "PASS",
+  "script_gate": "REJECTED: moved original HTTP200 assertion is flagged as removed; exact assertion remains in approved helper",
+  "retry_boundary": "Two gate failures retained; no third retry or checker weakening",
+  "runtime_acceptance": "not established",
+  "remaining_provider_input": "Not required for baseline. Owner clarified generic AI-selected website/API use; prior provider-selection blocker was a scope mistake.",
+  "streaming": "Existing http_fetch ABI returns buffered JSON; separate event/cancellation/backpressure contract not implemented",
+  "product_source_committed": false,
+  "scope_correction": "OAuth/cookies/signing and streaming are separately reviewed design work, not required missing baseline implementation. No automatic login claimed."
+}
