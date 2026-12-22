@@ -2,6 +2,9 @@
 pub mod call;
 #[cfg(test)]
 mod call_tests;
+pub mod capabilities;
+#[cfg(test)]
+mod capabilities_tests;
 pub mod frames;
 #[cfg(test)]
 mod frames_tests;
