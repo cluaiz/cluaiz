@@ -688,6 +688,9 @@ pub struct ActiveUserSettings {
     /// How chat requests for the loaded model wait their turn (`crate::serving`)
     #[serde(default)]
     pub serving: crate::serving::ServingSettings,
+    /// Voice calls and their background jobs (`crate::voice`)
+    #[serde(default)]
+    pub voice: crate::voice::VoiceSettings,
     /// Limits of API access (`crate::serving::AuthSettings`)
     #[serde(default)]
     pub auth: crate::serving::AuthSettings,
@@ -714,6 +717,7 @@ impl Default for ActiveUserSettings {
             context: cluaiz_context::Policy::default(),
             embeddings: crate::embeddings::EmbeddingSettings::default(),
             serving: crate::serving::ServingSettings::default(),
+            voice: crate::voice::VoiceSettings::default(),
             auth: crate::serving::AuthSettings::default(),
             ops: crate::serving::OpsSettings::default(),
         }

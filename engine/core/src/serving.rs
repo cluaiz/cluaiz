@@ -211,7 +211,7 @@ impl OpsSettings {
 }
 
 /// `base` with the top-level fields of `patch` replaced
-fn merge_flat<T: Serialize + serde::de::DeserializeOwned>(base: &T, patch: &serde_json::Map<String, serde_json::Value>) -> Result<T, String> {
+pub(crate) fn merge_flat<T: Serialize + serde::de::DeserializeOwned>(base: &T, patch: &serde_json::Map<String, serde_json::Value>) -> Result<T, String> {
     let mut merged = serde_json::to_value(base).map_err(|e| e.to_string())?;
     if let Some(fields) = merged.as_object_mut() {
         for (key, value) in patch {
