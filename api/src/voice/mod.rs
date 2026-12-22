@@ -1,4 +1,7 @@
 //! Voice call state and per-generation cancellation.
+pub mod call;
+#[cfg(test)]
+mod call_tests;
 pub mod frames;
 #[cfg(test)]
 mod frames_tests;
