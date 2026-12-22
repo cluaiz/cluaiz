@@ -1,0 +1,18 @@
+[
+  {
+    "role": "test-l4-a",
+    "status": "TERMINATED"
+  },
+  {
+    "role": "test-cpu",
+    "status": "TERMINATED"
+  },
+  {
+    "role": "test-l4-c",
+    "status": "TERMINATED"
+  },
+  {
+    "role": "website",
+    "status": "RUNNING"
+  }
+]

@@ -1,0 +1,90 @@
+{
+  "parent": "cluaiz-automation-1b81bcca4c38ec42",
+  "dependencies": [
+    {
+      "name": "uuid",
+      "file": "<path>\\target\\debug\\deps\\libuuid-122c52aad2790a20.rlib",
+      "fingerprint": "2046119160551601929"
+    },
+    {
+      "name": "futures",
+      "file": "<path>\\target\\debug\\deps\\libfutures-ae54fc53ebe38a5b.rlib",
+      "fingerprint": "12214766853796308712"
+    },
+    {
+      "name": "chrono_tz",
+      "file": "<path>\\target\\debug\\deps\\libchrono_tz-5e02932925b07469.rlib",
+      "fingerprint": "2749364164596204183"
+    },
+    {
+      "name": "serde",
+      "file": "<path>\\target\\debug\\deps\\libserde-dc0e310532cc9f9d.rlib",
+      "fingerprint": "10786881235782510688"
+    },
+    {
+      "name": "glob",
+      "file": "<path>\\target\\debug\\deps\\libglob-4ab0f327fdb66572.rlib",
+      "fingerprint": "11950827341126573610"
+    },
+    {
+      "name": "hmac",
+      "file": "<path>\\target\\debug\\deps\\libhmac-45217493ef625fe5.rlib",
+      "fingerprint": "8856936741905468805"
+    },
+    {
+      "name": "serde_yaml",
+      "file": "<path>\\target\\debug\\deps\\libserde_yaml-483bcc9c18981f17.rlib",
+      "fingerprint": "12114320339014960109"
+    },
+    {
+      "name": "tempfile",
+      "file": "<path>\\target\\debug\\deps\\libtempfile-4092dbfaf742d664.rlib",
+      "fingerprint": "1291326223522812237"
+    },
+    {
+      "name": "sha2",
+      "file": "<path>\\target\\debug\\deps\\libsha2-91be8309dbce8cac.rlib",
+      "fingerprint": "14105189377915657259"
+    },
+    {
+      "name": "async_trait",
+      "file": "<path>\\target\\debug\\deps\\async_trait-e4da216c09c5734a.dll",
+      "fingerprint": "8754154698648150119"
+    },
+    {
+      "name": "strsim",
+      "file": "<path>\\target\\debug\\deps\\libstrsim-4cc6f5b1d92672a6.rlib",
+      "fingerprint": "9016605164707955144"
+    },
+    {
+      "name": "regex",
+      "file": "<path>\\target\\debug\\deps\\libregex-b06b56365a528173.rlib",
+      "fingerprint": "2830175158852546688"
+    },
+    {
+      "name": "base64",
+      "file": "<path>\\target\\debug\\deps\\libbase64-7f64abffe8445030.rlib",
+      "fingerprint": "13125191248452425143"
+    },
+    {
+      "name": "chrono",
+      "file": "<path>\\target\\debug\\deps\\libchrono-0d1624acd026c438.rlib",
+      "fingerprint": "2484969333286605437"
+    },
+    {
+      "name": "tracing",
+      "file": "<path>\\target\\debug\\deps\\libtracing-b3e18cfeac298dbd.rlib",
+      "fingerprint": "5711305026029261184"
+    },
+    {
+      "name": "tokio",
+      "file": "<path>\\target\\debug\\deps\\libtokio-6c2a6b0f696c66e7.rlib",
+      "fingerprint": "14896450416404897925"
+    },
+    {
+      "name": "serde_json",
+      "file": "<path>\\target\\debug\\deps\\libserde_json-a6c10c19ef680037.rlib",
+      "fingerprint": "7392210992980799797"
+    }
+  ]
+}

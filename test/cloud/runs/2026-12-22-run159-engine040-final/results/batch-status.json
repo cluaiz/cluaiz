@@ -1,0 +1,20 @@
+{
+  "status": "blocked_before_build",
+  "owner_authorization": "Final batch on existing L4 test VM; no cloud setting changes",
+  "attempts": [
+    {
+      "role": "test-l4-a",
+      "zone": "us-central1-a",
+      "result": "ZONE_RESOURCE_POOL_EXHAUSTED"
+    },
+    {
+      "role": "test-l4-c",
+      "zone": "us-central1-c",
+      "result": "ZONE_RESOURCE_POOL_EXHAUSTED_WITH_DETAILS"
+    }
+  ],
+  "remote_tests_executed": false,
+  "settings_changed": false,
+  "ssh_host_key_bypass": false,
+  "final_status": "Both L4 test VMs and prior CPU test VM TERMINATED; website RUNNING, read only"
+}

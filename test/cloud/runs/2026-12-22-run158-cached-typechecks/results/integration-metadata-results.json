@@ -1,0 +1,17 @@
+[
+  {
+    "exit": 0,
+    "scope": "Integration test code typecheck only; tests not run",
+    "case": "project_runs"
+  },
+  {
+    "exit": 0,
+    "scope": "Integration test code typecheck only; tests not run",
+    "case": "native_writes"
+  },
+  {
+    "exit": 0,
+    "scope": "Integration test code typecheck only; tests not run",
+    "case": "ease"
+  }
+]

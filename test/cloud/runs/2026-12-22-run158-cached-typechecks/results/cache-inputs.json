@@ -1,0 +1,82 @@
+[
+  {
+    "name": "serde",
+    "file": "libserde-dc0e310532cc9f9d.rlib",
+    "sha256": "6DBA8D2C591EB924EDB7A84973C6507E9491DA3E065D555D868E275B5B92A44D"
+  },
+  {
+    "name": "serde_json",
+    "file": "libserde_json-56f67e9249cd8984.rlib",
+    "sha256": "8CC5024C8C58270B59A1BFBECF466379DC351F96999CB51024AACB2D522B1495"
+  },
+  {
+    "name": "serde_yaml",
+    "file": "libserde_yaml-483bcc9c18981f17.rlib",
+    "sha256": "1BE75CB8BF75BC1B8525EC57226A2A6A2C5603E6636D2AF7B58864AE44349270"
+  },
+  {
+    "name": "regex",
+    "file": "libregex-b06b56365a528173.rlib",
+    "sha256": "296BC636D507638A881EFF6B217FF5553FAB14EE1A760290D0108C6650B5D8A2"
+  },
+  {
+    "name": "chrono",
+    "file": "libchrono-185731f1efcc18bc.rlib",
+    "sha256": "6B92E154F1D12C55B7F8C49F48BF070EA930B2A5EE54B6D5F8DF7FFE1BB8A07C"
+  },
+  {
+    "name": "chrono_tz",
+    "file": "libchrono_tz-5e02932925b07469.rlib",
+    "sha256": "F255B61B01A1D849D2DF0F143E50E80DBE2A6D5D6BADF93997266BE23AEFC17B"
+  },
+  {
+    "name": "sha2",
+    "file": "libsha2-91be8309dbce8cac.rlib",
+    "sha256": "FB11081ED99B023E81315476BC86427C918EF6E926DC13979A648BA640ADE35A"
+  },
+  {
+    "name": "hmac",
+    "file": "libhmac-45217493ef625fe5.rlib",
+    "sha256": "E9008567DB5DC0622B3BF279132B71F80AEA50021131C67B98F06DD4504EB53A"
+  },
+  {
+    "name": "glob",
+    "file": "libglob-4ab0f327fdb66572.rlib",
+    "sha256": "4D15BE6635AF0C715D8BE2607C37A0D40510D3C162D4114082D9AB45033480CC"
+  },
+  {
+    "name": "base64",
+    "file": "libbase64-4b1f1a855e1d80c0.rlib",
+    "sha256": "6DE45A3CDC48E63DFF639F51E641B99BC723F153D27E0432CE48E7516E3461F9"
+  },
+  {
+    "name": "async_trait",
+    "file": "async_trait-e4da216c09c5734a.dll",
+    "sha256": "96BC4731A7061906CA0367A47A894C8E172457A816FD53C3373E8726E70F2784"
+  },
+  {
+    "name": "futures",
+    "file": "libfutures-ae54fc53ebe38a5b.rlib",
+    "sha256": "950FF69658BE42FB2FEAF6FE60C27F1AFC142C29CD4C2B860EB168734F8041B2"
+  },
+  {
+    "name": "tokio",
+    "file": "libtokio-9bdff526ea2781c9.rlib",
+    "sha256": "242FAFC2612512F2C69BBF18FBF0EF4BF4619B26173BE50FD86778A52C9A50E2"
+  },
+  {
+    "name": "strsim",
+    "file": "libstrsim-4cc6f5b1d92672a6.rlib",
+    "sha256": "A998B19DFFA43AD125B632FDF405BDE7492167567751D280EF791F9B474F065C"
+  },
+  {
+    "name": "uuid",
+    "file": "libuuid-122c52aad2790a20.rlib",
+    "sha256": "A9317CB80E7D79FD99236012A0B7CDBC6FB39E974E9F98C65D4397FD79AEEBEF"
+  },
+  {
+    "name": "tracing",
+    "file": "libtracing-b3e18cfeac298dbd.rlib",
+    "sha256": "CD7CE14B27A66B8F204C25F8E37BDD076409425CEF8F7BF67EC853F78F527CE9"
+  }
+]

@@ -1,0 +1,5 @@
+{
+  "exit": 1,
+  "scope": "Metadata type check only; existing dependencies; no Cargo/codegen/link/network/Engine build",
+  "seconds": 6.3741114
+}

@@ -1,0 +1,6 @@
+Independent read-only Run158 record/method review
+Recorded coherent library exit=0 4.4358022s; unit-test metadata exit=0 5.8107438s; three integration metadata exits=0, combined provenance8.1300081s.
+Successful logs are empty; source inventories before/after byte-identical,57 Rust entries. Coherent cache lists16dependencies, test cache17. Initial log has64 Rust diagnostic error entries.
+Record blockers: retained typecheck-arguments.json is initial failed cohort, not coherent successful invocation. Exact successful library/unit/integration argv and extern/cohort mappings not retained. Three JSON records retain absolute local user/workspace paths and need redaction. Distinguish49 library files from57 inventoried Rust sources if using49.
+Scope: metadata type checking only for pure Automation core/configured test code; no whole Engine/host type or runtime acceptance. No Cargo/link/codegen/test execution established.
+No tools invoked for tests/builds/network/cloud/installs; only record reading and this review log.
