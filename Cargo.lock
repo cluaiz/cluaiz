@@ -1012,6 +1012,7 @@ dependencies = [
  "tower",
  "tower-http",
  "tracing",
+ "unicode-segmentation",
  "uuid",
  "wayland-sys",
  "zip",

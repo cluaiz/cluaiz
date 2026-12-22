@@ -17,6 +17,8 @@ cluaiz-context = { path = "../context" }
 cluaiz-cep = { path = "../cep" }
 schemars = "1"
 icu_locale_core = { version = "2.4", features = ["alloc"] }
+# Where a sentence ends in any script (Unicode UAX 29): speech stops at the end of one (voice/spoken.rs)
+unicode-segmentation = "1.13"
 
 axum = { version = "0.8", features = ["macros"] }
 hyper = { version = "1", features = ["http1", "server", "client"] }

@@ -1,6 +1,8 @@
 //! The part of a written answer that is read aloud. Markup is recognised by its Markdown syntax,
 //! so the rules hold for every language. The written answer in the chat stays complete.
 
+use unicode_segmentation::UnicodeSegmentation;
+
 /// `None` when nothing is left to say, for example an answer that is only code or a table.
 pub fn spoken(answer: &str) -> Option<String> {
     let lines: Vec<&str> = answer.lines().collect();
@@ -138,4 +140,16 @@ fn mark(c: char, run: usize, before: Option<char>, after: Option<char>) -> bool 
         '_' => !spaced && !joined,
         _ => !spaced && !numbers && (run >= 2 || !joined),
     }
+}
+/// The start of `text` with at most `max` characters, up to the end of a sentence in any script
+/// (Unicode UAX 29). A first sentence longer than that ends after a word instead.
+pub fn opening(text: &str, max: usize) -> &str {
+    let Some((limit, _)) = text.char_indices().nth(max) else {
+        return text;
+    };
+    let last = |ends: &mut dyn Iterator<Item = usize>| ends.take_while(|&end| end <= limit).last();
+    let sentences = text.split_sentence_bound_indices().map(|(at, part)| at + part.len());
+    let words = text.split_word_bound_indices().map(|(at, part)| at + part.len());
+    let end = last(&mut { sentences }).or_else(|| last(&mut { words })).unwrap_or(limit);
+    text[..end].trim_end()
 }

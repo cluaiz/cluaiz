@@ -1,4 +1,4 @@
-use super::spoken::spoken;
+use super::spoken::{opening, spoken};
 fn says(answer: &str, voice: &str) {
     assert_eq!(spoken(answer).as_deref(), Some(voice), "{answer}");
 }
@@ -44,4 +44,21 @@ fn text_beside_an_address_a_fence_or_a_bracket_is_not_lost() {
     says("Awww. That is sweet.", "Awww. That is sweet.");
     says("www. is a prefix", "www. is a prefix");
     says("a <a href=\"x\">link</a> <br/> end", "a link end");
+}
+#[test]
+fn a_long_answer_is_spoken_up_to_the_end_of_a_sentence() {
+    let hindi = "यह पहला वाक्य है। यह दूसरा वाक्य है। ".repeat(60);
+    assert!(hindi.len() > 4096 && hindi.chars().count() < 4096);
+    assert_eq!(opening(&hindi, 4096), hindi);
+    for (text, max, start) in [
+        ("One is here. Two is here. Three.", 27, "One is here. Two is here."),
+        ("यह एक है। यह दो है। यह तीन है।", 21, "यह एक है। यह दो है।"),
+        ("这是一。这是二。这是三。", 9, "这是一。这是二。"),
+        ("هل هذا واحد؟ نعم هذا اثنان. ثلاثة", 14, "هل هذا واحد؟"),
+        ("one two three four", 9, "one two"),
+        ("abcdefgh", 3, "abc"),
+    ] {
+        assert_eq!(opening(text, max), start, "{text}");
+        assert!(start.chars().count() <= max);
+    }
 }
