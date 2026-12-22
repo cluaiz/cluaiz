@@ -422,7 +422,10 @@ Dependencies: `serde_json`, `zstd`, `sha2`, `chrono`, `cluaiz_core` (home folder
 - `app_messages.rs`:
   - **Logic:** the App's message objects as `app.message` events (a newer version has the same
     `msg_id`), deletions as `app.message.deleted`; `fold` gives each message's newest version in
-    the order the messages first appeared.
+    the order the messages first appeared. `native_messages` builds the first view from the
+    transcript; a logged `attachments` list becomes the App's `{id, name, type, size}` (an http(s)
+    source also as `previewUrl`), and a message with files but no text is shown
+    (`native_messages_show_their_attachments`).
   - **Why:** the session lives in one place for the Engine and the App; reactions, stars and edits are
     new events, nothing is rewritten.
 - `events.rs`: the event shapes and the version number (bump it when a kind changes shape).

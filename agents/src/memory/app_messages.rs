@@ -24,12 +24,24 @@ pub fn native_messages(events: &[Event]) -> Option<Vec<Value>> {
     let transcript = super::transcript::transcript(events);
     let by_id: HashMap<_, _> = events.iter().map(|event| (event.id.as_str(), event)).collect();
     Some(transcript.into_iter().filter_map(|(position, message)| {
-        if !matches!(message.role.as_str(), "user" | "assistant" | "system") || message.text.is_empty() {
+        let event = by_id.get(message.event_id.as_str())?;
+        let attachments = event.data.get("attachments").and_then(Value::as_array).filter(|list| !list.is_empty());
+        // A message with no text still shows when it carried files
+        if !matches!(message.role.as_str(), "user" | "assistant" | "system") || (message.text.is_empty() && attachments.is_none()) {
             return None;
         }
-        let event = by_id.get(message.event_id.as_str())?;
         let date = chrono::DateTime::parse_from_rfc3339(&event.ts).map_or(0, |date| date.timestamp_millis());
         let mut value = json!({ "id": format!("engine-message:{position}"), "sender": message.role, "text": message.text, "date": date, "time": "" });
+        if let Some(list) = attachments {
+            value["attachments"] = list.iter().enumerate().map(|(index, file)| {
+                let mut shown = json!({ "id": format!("att-{index}"), "name": file.get("name"), "type": file.get("type"), "size": file.get("size") });
+                // A source the App can open itself is its preview; a kept data URL stays in the log
+                if let Some(url) = file.get("url").and_then(Value::as_str).filter(|url| url.starts_with("http://") || url.starts_with("https://")) {
+                    shown["previewUrl"] = json!(url);
+                }
+                shown
+            }).collect();
+        }
         if let Some(author) = event.data.get("author") {
             value["author"] = author.clone();
             if let Some(model) = author.get("model").and_then(Value::as_str).filter(|model| !model.is_empty()) {
@@ -153,6 +165,26 @@ mod tests {
         assert_eq!(native[1]["text"], "Saved reply");
         store.append("c", changes_for_log(&log, &[], true).unwrap()).unwrap();
         assert!(view(&store.read("c").unwrap().events).is_empty());
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn native_messages_show_their_attachments() {
+        let root = std::env::temp_dir().join(format!("cluaiz-native-att-test-{}", uuid::Uuid::new_v4().simple()));
+        let store = JsonlStore::new(root.clone());
+        store.append("c", vec![
+            NewEvent::new("message", json!({ "pos": 0, "role": "user", "text": "", "attachments": [
+                { "name": "image-1.png", "type": "image/png", "size": 8, "part": "image_url", "blob": "sha256:00" },
+                { "name": "report.pdf", "type": "", "size": 0, "part": "file_url", "url": "https://example.com/report.pdf" }
+            ] })),
+            NewEvent::new("message", json!({ "pos": 1, "role": "assistant", "text": "" })),
+        ]).unwrap();
+        let native = view(&store.read("c").unwrap().events);
+        assert_eq!(native.len(), 1, "an empty answer stays hidden; files with no text show");
+        assert_eq!(native[0]["attachments"], json!([
+            { "id": "att-0", "name": "image-1.png", "type": "image/png", "size": 8 },
+            { "id": "att-1", "name": "report.pdf", "type": "", "size": 0, "previewUrl": "https://example.com/report.pdf" }
+        ]));
         let _ = std::fs::remove_dir_all(root);
     }
 

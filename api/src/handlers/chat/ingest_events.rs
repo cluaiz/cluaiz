@@ -7,15 +7,63 @@
 //! answer the Engine logs its tool steps, tool loads and unloads, a compaction, and the answer.
 //! Private chats (`temporary_chat`) log nothing.
 
-use super::types::{ExternalMessage, MessageContent};
+use super::types::{ContentPart, ExternalMessage, MessageContent};
 use cluaiz_agents::memory::transcript::{self, ClientMessage};
 use cluaiz_agents::memory::{events, records, NewEvent};
 use cluaiz_agents::RecordedStep;
 use serde_json::{json, Value};
 
+/// A media part's kind (its OpenAI part type) and its source as sent
+fn media_of(part: &ContentPart) -> Option<(&'static str, String)> {
+    Some(match part {
+        ContentPart::Text { .. } => return None,
+        ContentPart::ImageUrl { image_url } => ("image_url", image_url.url.clone()),
+        ContentPart::AudioUrl { audio_url } => ("audio_url", audio_url.url.clone()),
+        ContentPart::FileUrl { file_url } => ("file_url", file_url.url.clone()),
+        ContentPart::VideoUrl { video_url } => ("video_url", video_url.url.clone()),
+        ContentPart::InputAudio { input_audio } => ("input_audio", format!("data:audio/{};base64,{}", input_audio.format, input_audio.data)),
+    })
+}
+
+/// The media of a message as logged attachments, `{name, type, size, part}` with the media
+/// itself: a data URL as a blob of the session (`blob`), any other source as it was sent (`url`).
+/// A data URL over the attachment limit (`media.limits`) is listed without its bytes.
+fn attachments(store: &dyn cluaiz_agents::memory::EventStore, chat: &str, content: &MessageContent) -> Vec<Value> {
+    let MessageContent::Array(parts) = content else { return Vec::new() };
+    let limit = cluaiz_core::Settings::current().media.limits.max_input_bytes();
+    parts.iter().filter_map(media_of).enumerate().map(|(index, (part, url))| {
+        let stem = if part == "input_audio" { "audio" } else { part.trim_end_matches("_url") };
+        let Some((head, data)) = url.strip_prefix("data:").and_then(|rest| rest.split_once(',')) else {
+            let file = url.split(['?', '#']).next().unwrap_or("").rsplit(['/', '\\']).next().unwrap_or("").to_string();
+            let name = if file.is_empty() { format!("{stem}-{}", index + 1) } else { file };
+            return json!({ "name": name, "type": "", "size": 0, "part": part, "url": url });
+        };
+        let kind = head.split(';').next().unwrap_or("").to_string();
+        let padding = data.bytes().rev().take_while(|b| *b == b'=').count() as u64;
+        let size = (data.len() as u64 * 3 / 4).saturating_sub(padding);
+        let extension = kind.rsplit('/').next().filter(|sub| !sub.is_empty() && sub.chars().all(char::is_alphanumeric) && kind.contains('/'));
+        let name = match extension {
+            Some(extension) => format!("{stem}-{}.{extension}", index + 1),
+            None => format!("{stem}-{}", index + 1),
+        };
+        let mut entry = json!({ "name": name, "type": kind, "size": size, "part": part });
+        if size <= limit {
+            match store.put_blob(chat, url.as_bytes()) {
+                Ok(reference) => entry["blob"] = json!(reference),
+                Err(e) => tracing::warn!("⚠️ [Memory] Could not keep an attachment of chat {}: {}", chat, e),
+            }
+        }
+        entry
+    }).collect()
+}
+
 /// A new or edited message as it is logged, with the fields besides its text
-fn client_message(message: &ExternalMessage, workspace: &str) -> ClientMessage {
+fn client_message(store: &dyn cluaiz_agents::memory::EventStore, chat: &str, message: &ExternalMessage, workspace: &str) -> ClientMessage {
     let mut extra = serde_json::Map::new();
+    let media = attachments(store, chat, &message.content);
+    if !media.is_empty() {
+        extra.insert("attachments".into(), Value::Array(media));
+    }
     // OpenAI tool fields are logged as sent (rendering them comes later)
     if let Some(calls) = &message.tool_calls {
         extra.insert("tool_calls".into(), calls.clone());
@@ -68,7 +116,7 @@ pub fn ingest_request(chat: &str, messages: &[ExternalMessage], model: &str) -> 
         let changes = transcript::changes(&with_blob_texts(store.as_ref(), chat, &log.events), &sent);
         // The shared log is let go before the append, which then extends it in place
         drop(log);
-        let events = transcript::change_events(changes, |pos| client_message(&messages[pos], &workspace))
+        let events = transcript::change_events(changes, |pos| client_message(store.as_ref(), chat, &messages[pos], &workspace))
             .into_iter()
             .map(|event| {
                 let author = match event.data.get("role").and_then(Value::as_str) {
@@ -226,5 +274,46 @@ mod tests {
         assert!(transcript::change_events(transcript::changes(&resolved, &sent), |_| unreachable!()).is_empty());
         // A log without blobs is used as it is
         assert!(matches!(with_blob_texts(&store, "s1", &log.events[1..]), std::borrow::Cow::Borrowed(_)));
+    }
+
+    /// An automation step sends a file with its question: the model saw it, so the log keeps it
+    #[test]
+    fn a_message_with_media_logs_its_attachments() {
+        let chat = &cluaiz_agents::memory::new_session_id();
+        cluaiz_agents::memory::external::register_external(chat);
+        let content: MessageContent = serde_json::from_value(json!([
+            { "type": "text", "text": "What is in it?" },
+            { "type": "image_url", "image_url": { "url": "data:image/png;base64,iVBORw0KGgo=" } },
+            { "type": "file_url", "file_url": { "url": "https://example.com/files/report.pdf?x=1" } },
+            { "type": "input_audio", "input_audio": { "data": "UklGRg==", "format": "wav" } }
+        ])).unwrap();
+        let only_media: MessageContent = serde_json::from_value(json!([
+            { "type": "image_url", "image_url": { "url": "data:image/jpeg;base64,/9j/4AAQ" } }
+        ])).unwrap();
+        let user = |content| ExternalMessage { role: "user".into(), content, ..Default::default() };
+        ingest_request(chat, &[user(content), user(only_media)], "model");
+        let store = cluaiz_agents::memory::store_for(chat);
+        let events = store.read(chat).unwrap().events;
+        assert_eq!(events[0].data["text"], "What is in it?");
+        let logged = events[0].data["attachments"].as_array().unwrap();
+        assert_eq!(logged.len(), 3);
+        assert_eq!(logged[0]["name"], "image-1.png");
+        assert_eq!(logged[0]["type"], "image/png");
+        assert_eq!(logged[0]["size"], 8);
+        let blob = store.get_blob(chat, logged[0]["blob"].as_str().unwrap()).unwrap();
+        assert_eq!(blob, b"data:image/png;base64,iVBORw0KGgo=");
+        assert_eq!(logged[1]["name"], "report.pdf");
+        assert_eq!(logged[1]["url"], "https://example.com/files/report.pdf?x=1");
+        assert_eq!(logged[2]["name"], "audio-3.wav");
+        assert_eq!(logged[2]["part"], "input_audio");
+        // A message with media and no text is logged too
+        assert_eq!(events[1].data["text"], "");
+        assert_eq!(events[1].data["attachments"][0]["name"], "image-1.jpeg");
+        // The App's view shows them
+        let view = cluaiz_agents::memory::app_messages::view(&events);
+        assert_eq!(view.len(), 2);
+        assert_eq!(view[0]["attachments"][1]["name"], "report.pdf");
+        assert_eq!(view[1]["text"], "");
+        assert_eq!(view[1]["attachments"][0]["type"], "image/jpeg");
     }
 }
