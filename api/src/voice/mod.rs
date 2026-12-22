@@ -17,6 +17,9 @@ mod failure_tests;
 pub mod frames;
 #[cfg(test)]
 mod frames_tests;
+pub mod jobs;
+#[cfg(test)]
+mod test_jobs;
 pub mod leases;
 #[cfg(test)]
 mod leases_tests;
