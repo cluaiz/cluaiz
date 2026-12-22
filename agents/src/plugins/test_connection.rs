@@ -76,3 +76,58 @@ fn host_field_names_are_not_server_echoes() {
     assert_eq!(filter(clean.clone(),Some("truncated")),clean);
     assert_eq!(filter(json!({"body":"truncated"}),Some("truncated"))["code"],"private_response");
 }
+
+#[test]
+fn query_key_uses_saved_name_and_preserves_existing_scope_checks() {
+    let dir=std::env::temp_dir().join(format!("connection-{}",uuid::Uuid::new_v4()));
+    let scope=Scope{work:dir.clone(),id:"one".into(),section:"$http:local:one".into()};
+    let name="connection:one:orders";
+    let raw=json!({"origin":"https://orders.test","methods":["GET"],"kind":"api_key_query",
+        "parameter":"subscription_key","secret":"fixture-only+/=&?"});
+    scope.save(&dir,name,&raw.to_string()).unwrap();
+    let input=json!({"url":"https://orders.test/v1?tag=a&tag=b","connection":name});
+    let mut request=super::super::prepare(&input).unwrap();
+    scope.apply(&dir,name,&mut request).unwrap();
+    assert_eq!(request.url.query_pairs().last().unwrap().1,"fixture-only+/=&?");
+    assert_eq!(request.private_query.as_deref(),Some("subscription_key"));
+    assert_eq!(request.headers["cache-control"],"no-store");
+    assert!(!request.headers.contains_key("x-api-key"));
+    assert_eq!(query_key::public_url(request.url.clone(),request.private_query.as_deref()).as_str(),input["url"].as_str().unwrap());
+    assert!(!serde_json::to_string(&scope.list(&dir)).unwrap().contains("fixture-only"));
+    for url in ["https://orders.test:444/v1","https://other.test/v1",
+        "https://orders.test/?subscription_key=caller","https://orders.test/?SUBSCRIPTION_KEY=caller",
+        "https://orders.test/?%73ubscription_key=caller"] {
+        let mut request=super::super::prepare(&json!({"url":url,"connection":name})).unwrap();
+        assert!(scope.apply(&dir,name,&mut request).is_err());
+        assert!(request.private_query.is_none());
+    }
+    let mut denied=super::super::prepare(&json!({"url":"https://orders.test","method":"POST"})).unwrap();
+    assert!(scope.apply(&dir,name,&mut denied).is_err());
+    let other=Scope{work:dir.clone(),id:"two".into(),section:"$http:local:two".into()};
+    assert!(other.apply(&dir,name,&mut denied).is_err());
+    for parameter in [json!(null),json!(""),json!("a&b"),json!("x".repeat(65))] {
+        let mut invalid=raw.clone();invalid["parameter"]=parameter;
+        assert!(scope.save(&dir,name,&invalid.to_string()).is_err());
+    }
+    let mut invalid=raw.clone();invalid["kind"]=json!("bearer");
+    assert!(scope.save(&dir,name,&invalid.to_string()).is_err());
+    let long=format!("https://orders.test/{}","x".repeat(4050));
+    let mut request=super::super::prepare(&json!({"url":long})).unwrap();
+    assert!(query_key::apply(&mut request,"subscription_key".into(),&"x".repeat(2048)).is_err());
+    assert!(request.private_query.is_none());
+    scope.save(&dir,name,"").unwrap();
+    std::fs::remove_file(dir.join("tool_settings.json")).unwrap();
+    std::fs::remove_dir(dir).unwrap();
+}
+
+#[test]
+fn query_key_reflection_is_withheld_after_form_and_json_decoding() {
+    let secret="fixture-only+/=&?";
+    let encoded=url::form_urlencoded::Serializer::new(String::new()).append_pair("key",secret).finish();
+    let lower=encoded.replace("%2B","%2b").replace("%2F","%2f").replace("%3D","%3d");
+    for body in [secret.to_owned(),encoded,lower] {
+        assert_eq!(filter(json!({"body":body}),Some(secret))["code"],"private_response");
+    }
+    let nested=json!({"body":r#"{"url":"https://orders.test/?key=fixture-only%2B%2F%3D%26%3F"}"#});
+    assert_eq!(filter(nested,Some(secret))["code"],"private_response");
+}

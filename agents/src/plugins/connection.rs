@@ -1,10 +1,12 @@
-//! Connections are private to the local owner's active personal project.
+//! Connections belong to an authorised project inside the local owner's active organisation.
 use super::{Approved, super::net};
 use crate::memory::directory::{self, LOCAL_USER};
 use anyhow::{ensure, Result};
 use std::path::Path;
 use url::Url;
 use base64::{Engine, engine::general_purpose::STANDARD};
+#[path="query_key.rs"]
+pub(in crate::plugins) mod query_key;
 
 #[derive(serde::Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -13,13 +15,22 @@ struct Key {
     kind: String,
     methods: Vec<String>,
     secret: String,
+    #[serde(default)]
+    parameter: Option<String>,
 }
 
 fn key(raw: &str) -> Result<Key> {
     let k: Key = serde_json::from_str(raw).map_err(|_| anyhow::anyhow!("Invalid connection JSON"))?;
     let u = Url::parse(&k.origin).map_err(|_| anyhow::anyhow!("Invalid connection origin"))?;
     ensure!(u.scheme()=="https" && u.origin().ascii_serialization()==k.origin, "Use a canonical HTTPS origin");
-    ensure!(matches!(k.kind.as_str(),"bearer"|"api_key"|"basic"), "Use bearer, api_key or basic");
+    ensure!(matches!(k.kind.as_str(),"bearer"|"api_key"|"basic"|"api_key_query"),
+        "Use bearer, api_key, basic or api_key_query");
+    ensure!(match (&k.parameter, k.kind.as_str()) {
+        (Some(name), "api_key_query") => (1..=64).contains(&name.len())
+            && name.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b,b'_'|b'-'|b'.')),
+        (None, kind) => kind != "api_key_query",
+        _ => false,
+    }, "Only api_key_query requires a parameter name");
     ensure!(!k.methods.is_empty() && k.methods.iter().all(|s| matches!(s.as_str(),
         "GET"|"HEAD"|"OPTIONS"|"POST"|"PUT"|"PATCH"|"DELETE")), "Invalid allowed methods");
     ensure!((8..=2048).contains(&k.secret.len()) && k.secret.bytes().all(|b| b.is_ascii_graphic()
@@ -49,15 +60,33 @@ pub struct Scope {
 impl Scope {
     pub fn owner(work: &Path, owner: bool) -> Result<Self> {
         ensure!(owner, "Only the local owner can use a connection");
+        directory::ensure_user(LOCAL_USER)?;
         let org = directory::working_org(LOCAL_USER)?;
-        ensure!(org == directory::personal_org(LOCAL_USER), "Select your personal organisation");
+        let organisation = directory::org(&org)?.ok_or_else(|| anyhow::anyhow!("Unknown organisation"))?;
+        ensure!(organisation.is_admin(LOCAL_USER) && organisation.deleting_after.is_none(), "Organisation owner or admin required");
         let dir = work.canonicalize()?;
         let mut projects = crate::workspace::projects::Projects::shared().list()?.into_iter()
             .filter(|p| p.work_dir.canonicalize().is_ok_and(|d| d == dir));
         let id = projects.next().ok_or_else(|| anyhow::anyhow!("Select a registered project"))?.project.id;
         ensure!(valid(&id) && projects.next().is_none(), "Ambiguous connection project");
+        let belongs = if crate::memory::backends::records::files_primary("project", &id)? {
+            org == directory::personal_org(LOCAL_USER)
+        } else {
+            crate::memory::backends::records::get_for_org("project", &id, &org)?.is_some()
+        };
+        ensure!(belongs, "Project does not belong to the active organisation");
         Ok(Self { work:dir, section: format!("$http:{org}:{id}"), id })
     }
+
+    /// Trusted dispatchers refresh this after approval and again before queued execution.
+    pub fn refreshed(&self) -> Result<Self> {
+        let current = Self::owner(&self.work, true)?;
+        ensure!(current.id == self.id && current.section == self.section, "Connection scope changed");
+        Ok(current)
+    }
+
+    pub fn project_id(&self) -> &str { &self.id }
+    pub fn work_dir(&self) -> &Path { &self.work }
 
     pub fn chat(user: Option<&str>, session: &str) -> Result<Self> {
         ensure!(user == Some(LOCAL_USER), "Local owner required");
@@ -65,7 +94,7 @@ impl Scope {
         let scope = Self::owner(&current.work,true)?;
         let h = crate::memory::store_for(session).header(session)?.ok_or_else(|| anyhow::anyhow!("No session"))?;
         ensure!(scope.id==current.id && h.project_id.as_ref()==Some(&scope.id)
-            && directory::owner_of(&h)==LOCAL_USER && directory::org_of(&h)==directory::personal_org(LOCAL_USER),
+            && directory::owner_of(&h)==LOCAL_USER && directory::org_of(&h)==directory::working_org(LOCAL_USER)?,
             "Connection session mismatch");
         Ok(scope)
     }
@@ -97,6 +126,9 @@ impl Scope {
         let k = key(&raw)?;
         ensure!(k.origin == request.url.origin().ascii_serialization() && k.methods.contains(&request.method),
             "Connection does not allow this origin or method");
+        if let Some(parameter) = k.parameter {
+            return query_key::apply(request,parameter,&k.secret);
+        }
         let (header,value) = if k.kind=="bearer" { ("authorization",format!("Bearer {}",k.secret)) }
             else if k.kind=="basic" { ("authorization",format!("Basic {}",STANDARD.encode(k.secret))) }
             else { ("x-api-key",k.secret) };
@@ -120,11 +152,13 @@ pub(in crate::plugins) fn private_values(headers: &std::collections::HashMap<Str
 }
 
 pub(in crate::plugins) fn filter(reply: serde_json::Value, secret: Option<&str>) -> serde_json::Value {
+    let contains = |text: &str, s: &str| text.contains(s)
+        || url::form_urlencoded::parse(text.as_bytes()).any(|(key,value)| key.contains(s) || value.contains(s));
     let reflects = |s: &str| {
         reply["truncated"]==true || reply.as_object().is_some_and(|obj|
-            obj.values().any(|v| v.as_str().is_some_and(|text| text.contains(s)))) ||
+            obj.values().any(|v| v.as_str().is_some_and(|text| contains(text,s)))) ||
         reply["body"].as_str().and_then(|v| serde_json::from_str::<serde_json::Value>(v).ok())
-            .is_some_and(|json| json.to_string().contains(s))
+            .is_some_and(|json| contains(&json.to_string(),s))
     };
     if secret.is_some_and(reflects) {
         return serde_json::json!({"code":"private_response","error":"Private or incomplete response withheld"});
@@ -135,3 +169,7 @@ pub(in crate::plugins) fn filter(reply: serde_json::Value, secret: Option<&str>)
 #[cfg(test)]
 #[path="test_connection.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path="test_connection_org.rs"]
+mod organisation_tests;

@@ -350,6 +350,23 @@ console.log(reply.result);
 
 ## Limits, state and related operations
 
+For HTTP Request connections, the local owner saves a JSON string in
+`patch.user_settings["connection:PROJECT_ID:NAME"]`. It contains the canonical
+HTTPS `origin`, allowed `methods`, credential `kind` and `secret`. Header kinds
+are `bearer`, `api_key` (X-API-Key) and `basic` (username:password). A query key
+uses `kind: "api_key_query"` and also requires `parameter`, 1 to 64 ASCII letters,
+digits, dots, underscores or hyphens. Other kinds reject `parameter`. Connection
+names use the active registered project ID. The owner must be an owner or admin
+of its active organisation. Listing shows saved connection names without values.
+An empty string removes the saved connection.
+
+Pass only that connection name to `tools.call`; omit the credential parameter
+from its URL and query pairs. The host checks the project, origin and method,
+then requires exact approval before sending the saved key. It refuses redirects,
+withholds credential echoes and removes the key parameter from its response
+URL. Prefer a header key when the service supports it, because the chosen
+service can log its received URL. Query keys do not implement OAuth login.
+
 Unknown typed patch fields or enum strings fail; this method does not install tools, change global Engine permission roots or turn annotation hints into a security guarantee. Disabling stops an MCP process after registry persistence; arbitrary concurrent work is not transactionally rolled back. Package locations come from the existing registry/installer and pass caller roots. Relative file operations stay inside that package even for the unrestricted owner; absolute paths, .. and escaping symlinks are not accepted as assets.
 
 - [`tools.get_settings`](tools.get_settings.md): use its separate documented contract.

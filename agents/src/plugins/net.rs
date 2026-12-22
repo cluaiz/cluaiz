@@ -15,6 +15,7 @@ use reqwest::header::{HeaderMap, HeaderName, HeaderValue, LOCATION};
 use reqwest::{redirect::Policy, Method, Url};
 use serde::Deserialize;
 use serde_json::{json, Value};
+use super::http::connection::query_key;
 use std::collections::HashMap;
 use std::io::Read;
 use std::net::{IpAddr, SocketAddr, ToSocketAddrs};
@@ -46,6 +47,8 @@ struct Request {
     url: String,
     #[serde(default)]
     headers: HashMap<String, String>,
+    #[serde(skip)]
+    private_query: Option<String>,
     #[serde(default)]
     body: Option<String>,
     #[serde(skip)]
@@ -69,6 +72,7 @@ pub struct NetAccess {
     api_only: bool,
     approved_only: bool,
     approved: Option<Request>,
+    private_values: Vec<String>,
     requests: u32,
     started: Instant,
 }
@@ -126,6 +130,7 @@ impl NetAccess {
             api_only: false,
             approved_only: false,
             approved: None,
+            private_values: Vec::new(),
             requests: 0,
             started: Instant::now(),
         }
@@ -133,16 +138,17 @@ impl NetAccess {
 
     pub(super) fn authorize(&mut self, request: super::http::Approved) {
         self.approved_only = true;
+        self.private_values = super::http::connection::private_values(&request.headers);
+        self.private_values.extend(query_key::values(request.url.as_str(),request.private_query.as_deref()));
         self.approved = Some(Request { url: request.url.to_string(), method: Some(request.method),
-            headers: request.headers, body: request.body, upload: request.upload, max_bytes: Some(request.max_bytes),
+            headers: request.headers, private_query: request.private_query, body: request.body, upload: request.upload, max_bytes: Some(request.max_bytes),
             timeout_ms: Some(request.timeout_ms) });
     }
 
     /// Always answers with JSON: `{status, final_url, content_type, body, truncated}` or `{code, error}`
     pub fn fetch(&mut self, raw: &[u8]) -> Value {
-        let secrets = self.approved.as_ref().map(|r| super::http::connection::private_values(&r.headers)).unwrap_or_default();
         let reply = self.try_fetch(raw).unwrap_or_else(|refused| json!({ "code": refused.code, "error": refused.message }));
-        secrets.iter().fold(reply, |v,s| super::http::connection::filter(v,Some(s)))
+        self.private_values.iter().fold(reply, |v,s| super::http::connection::filter(v,Some(s)))
     }
 
     fn try_fetch(&mut self, raw: &[u8]) -> Result<Value, Refused> {
@@ -261,15 +267,18 @@ impl NetAccess {
             response
                 .take(limit + 1)
                 .read_to_end(&mut bytes)
-                .or_else(|e| refuse("network", e.to_string()))?;
+                .or_else(|e| refuse("network", if request.private_query.is_some() {
+                    "Could not read the credential-bearing response".to_owned()
+                } else { e.to_string() }))?;
             let truncated = bytes.len() as u64 > limit;
             bytes.truncate(limit as usize);
             if single_hop && !truncated && std::str::from_utf8(&bytes).is_err() {
                 return refuse("invalid_encoding", "Expected UTF-8 response");
             }
+            let public_url = query_key::public_url(url,request.private_query.as_deref());
             let mut result = json!({
                 "status": status.as_u16(),
-                "final_url": url.as_str(),
+                "final_url": public_url.as_str(),
                 "content_type": content_type,
                 "body": String::from_utf8_lossy(&bytes),
                 "truncated": truncated,

@@ -20,6 +20,7 @@ pub(super) struct Approved {
     pub method: String,
     pub url: Url,
     pub headers: HashMap<String, String>,
+    pub private_query: Option<String>,
     pub body: Option<String>,
     pub upload: Option<Vec<u8>>,
     pub max_bytes: u64,
@@ -98,7 +99,7 @@ pub(super) fn prepare(input: &Value) -> Result<Approved> {
     }
     let limit = |name:&str,default,max| map.get(name).map_or(Some(default),Value::as_u64)
         .filter(|v| (1..=max).contains(v)).ok_or_else(|| anyhow::anyhow!("Invalid request limit"));
-    Ok(Approved { method:method.into(),url,headers,body,upload:None,max_bytes:limit("max_bytes",16384,65536)?,timeout_ms:limit("timeout_ms",10000,20000)? })
+    Ok(Approved { method:method.into(),url,headers,private_query:None,body,upload:None,max_bytes:limit("max_bytes",16384,65536)?,timeout_ms:limit("timeout_ms",10000,20000)? })
 }
 
 pub(super) fn grant(input: &Value, scope: Option<&connection::Scope>) -> Result<Approved> {
@@ -120,12 +121,15 @@ pub fn check(input: &Value, scope: Option<&connection::Scope>) -> Result<()> {
 /// Only trusted dispatchers call this after their exact call approval succeeds.
 /// No user-supplied permission flag or HTTP transport arguments cross the WASM boundary.
 pub async fn execute_scoped(input: Value, scope: Option<connection::Scope>) -> Result<String> {
-    let mut grant = grant(&input,scope.as_ref())?;
+    let scope = scope.map(|scope| scope.refreshed()).transpose()?;
+    check(&input,scope.as_ref())?;
     ensure!(protected(&input), "Expected a protected HTTP request");
     let entry = crate::ToolsEngine::get_tool("http-request")?
         .filter(|t| t.enabled && t.is_wasm_plugin() && t.category == "plugin")
         .ok_or_else(|| anyhow::anyhow!("Enable the HTTP Request WASM plugin"))?;
     tokio::task::spawn_blocking(move || {
+        let scope = scope.map(|scope| scope.refreshed()).transpose()?;
+        let mut grant = grant(&input,scope.as_ref())?;
         let dir = crate::ToolsEngine::resolve_component_dir("plugin", "http-request")
             .ok_or_else(|| anyhow::anyhow!("Missing HTTP Request plugin"))?.canonicalize()?;
         ensure!(dir == std::path::Path::new(&entry.local_dir).canonicalize()?, "HTTP plugin location changed");

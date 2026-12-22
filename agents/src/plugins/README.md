@@ -134,16 +134,37 @@ Run cargo test -p cluaiz-agents --lib plugins:: for the one-use and shape checks
 
 ## Project connections
 
-Use the local owner's registered work directory and personal organisation.
+Use the local owner's registered work directory and active organisation.
+The local owner must be that organisation's owner or admin. Native file-backed
+projects belong to the personal organisation; database-backed project envelopes
+must match the active organisation. Settings remain separate per organisation
+and stable project ID. Approval and queued execution recheck that identity and
+current membership before resolving the saved credential.
 Basic connections take username:password in the saved secret. The username must be nonempty and the password must contain at least eight bytes. Both encoded and decoded password echoes are withheld. The connection name includes the stable project ID. The existing local tool
 settings file keeps the secret as plain text under a separate section.
 Only the host constructs the Authorization or X-API-Key header after approval.
+For APIs that require a query key, save kind `api_key_query` and a `parameter`
+containing 1 to 64 ASCII letters, digits, dots, underscores or hyphens. Only
+this kind accepts `parameter`. The host appends the saved secret after checking
+the origin and method; caller arguments must omit that parameter, including
+case variants. It still uses exact approval, single-hop HTTPS and the existing
+project/organisation checks. The encoded URL must fit 4096 bytes. The host sends
+Cache-Control: no-store, removes the credential parameter from its response URL
+and withholds raw or form-decoded secret echoes. Keys can still enter logs at
+the chosen service; use header credentials when its API supports them.
+`query_key.rs` holds injection, private-value capture and response URL removal;
+`connection.rs` validates the saved definition and scope. No new WASM import or
+CEP request field is needed.
 A different port, project, origin or method fails before transport. The host
 withholds truncated replies and direct secret echoes. Only trust the chosen
 server, which receives the credential and could transform it.
 
 Run cargo test -p cluaiz-agents --lib plugins::http for the two header types,
 cross-project denial, method checks, response filtering and removal.
+The isolated organisation regression covers a native personal project and a
+SQLite-backed shared project, organisation switches, lost admin status and an
+organisation pending deletion. Runtime evidence belongs in
+`../../../test/benchmarks/tools-and-agents.md`.
 
 A numbered batch allows up to eight public GET calls. Protected calls require a separate approval per request. Run cargo test -p cluaiz-agents --lib plugins::http to check their separation.
 
@@ -161,3 +182,4 @@ Run cargo test -p cluaiz-agents --lib uploads_are_pinned_and_bounded.
 |---|---|---|
 | Native plugins on Windows in `auto` run unconfined | AppContainer is not used in `auto` on Windows (Node.js and per-user Python cannot start in it) | see `../execution/README.md` |
 | A recorded run with the published plugins | the unit tests use test modules, not the registry's plugins | the CPU test run, or a run folder |
+| Query-key regression execution | saved-field, duplicate, encoded-echo, wire and replay fixtures are written but unrun | owner deferred tests; run the current-source batch later |
