@@ -1,0 +1,134 @@
+//! The caller resolves the authenticated owner and current chat membership on every access.
+use super::{
+    call::Call,
+    session::{Owner, State},
+};
+use cluaiz_cep::TaskStore;
+use std::{
+    collections::HashMap,
+    sync::Arc,
+    time::{Duration, Instant},
+};
+use uuid::Uuid;
+#[derive(Clone, PartialEq, Eq)]
+pub struct Lease {
+    pub call: Uuid,
+    pub client: Uuid,
+}
+#[derive(Debug, PartialEq)]
+pub enum Error {
+    NotFound,
+    Conflict,
+    Busy,
+    Invalid,
+}
+struct Entry {
+    call: Call,
+    client: Uuid,
+    key: String,
+    digest: [u8; 32],
+    seen: Instant,
+}
+pub struct Calls {
+    tasks: Arc<TaskStore>,
+    calls: HashMap<Uuid, Entry>,
+    capacity: usize,
+    timeout: Duration,
+}
+impl Calls {
+    pub fn new(tasks: Arc<TaskStore>, capacity: usize, timeout: Duration) -> Result<Self, Error> {
+        if capacity == 0 || timeout.is_zero() {
+            return Err(Error::Invalid);
+        }
+        Ok(Self {
+            tasks,
+            calls: HashMap::new(),
+            capacity,
+            timeout,
+        })
+    }
+    /// Run from the host timer as well as before admission, including while no clients are connected.
+    pub fn reap(&mut self, now: Instant) {
+        self.calls.retain(|_, entry| {
+            let keep = now.saturating_duration_since(entry.seen) < self.timeout;
+            if !keep {
+                entry.call.end();
+            }
+            keep
+        });
+    }
+    pub fn start(&mut self, owner: Owner, key: &str, digest: [u8; 32]) -> Result<Lease, Error> {
+        if key.trim().is_empty()
+            || key.len() > 128
+            || owner.principal.is_empty()
+            || owner.chat.is_empty()
+            || owner.organization.is_empty()
+        {
+            return Err(Error::Invalid);
+        }
+        let now = Instant::now();
+        self.reap(now);
+        for (&id, e) in &self.calls {
+            let s = e.call.session();
+            if owner.principal == s.owner().principal && key == e.key {
+                if s.owner() != &owner
+                    || digest != e.digest
+                    || matches!(s.state(), State::Ended | State::Failed)
+                {
+                    return Err(Error::Conflict);
+                }
+                return Ok(Lease {
+                    call: id,
+                    client: e.client,
+                });
+            }
+            if s.owner().chat == owner.chat
+                && s.owner().organization == owner.organization
+                && s.state() != State::Ended
+            {
+                return Err(Error::Busy);
+            }
+        }
+        if self.calls.len() >= self.capacity {
+            return Err(Error::Busy);
+        }
+        let lease = Lease {
+            call: Uuid::new_v4(),
+            client: Uuid::new_v4(),
+        };
+        self.calls.insert(
+            lease.call,
+            Entry {
+                call: Call::new(owner, self.tasks.clone()),
+                client: lease.client,
+                key: key.into(),
+                digest,
+                seen: now,
+            },
+        );
+        Ok(lease)
+    }
+    fn entry(&mut self, owner: &Owner, lease: &Lease) -> Result<&mut Entry, Error> {
+        self.reap(Instant::now());
+        self.calls
+            .get_mut(&lease.call)
+            .filter(|e| e.client == lease.client && e.call.session().owner() == owner)
+            .ok_or(Error::NotFound)
+    }
+    pub fn access(&mut self, owner: &Owner, lease: &Lease) -> Result<&mut Call, Error> {
+        let e = self.entry(owner, lease)?;
+        if matches!(e.call.session().state(), State::Ended | State::Failed) {
+            return Err(Error::NotFound);
+        }
+        e.seen = Instant::now();
+        Ok(&mut e.call)
+    }
+    pub fn end(&mut self, owner: &Owner, lease: &Lease) -> Result<(), Error> {
+        let e = self.entry(owner, lease)?;
+        if e.call.session().state() != State::Ended {
+            e.call.end();
+            e.seen = Instant::now();
+        }
+        Ok(())
+    }
+}

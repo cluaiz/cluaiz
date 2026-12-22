@@ -8,6 +8,9 @@ mod capabilities_tests;
 pub mod frames;
 #[cfg(test)]
 mod frames_tests;
+pub mod leases;
+#[cfg(test)]
+mod leases_tests;
 pub mod playback;
 #[cfg(test)]
 mod playback_tests;

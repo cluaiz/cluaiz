@@ -1,0 +1,69 @@
+use super::{call::Packet, leases::*, session_tests::call};
+use cluaiz_cep::TaskStore;
+use std::{
+    sync::Arc,
+    time::{Duration, Instant},
+};
+use uuid::Uuid;
+#[test]
+fn lease_is_not_authorization() {
+    let mut c = Calls::new(
+        Arc::new(TaskStore::new(1, 60000, 60000)),
+        3,
+        Duration::from_secs(45),
+    )
+    .unwrap();
+    let owner = call().owner().clone();
+    let lease = c.start(owner.clone(), "once", [1; 32]).unwrap();
+    assert!(c.start(owner.clone(), "once", [1; 32]).unwrap() == lease);
+    assert!(matches!(
+        c.start(owner.clone(), "once", [2; 32]),
+        Err(Error::Conflict)
+    ));
+    let mut other = owner.clone();
+    other.project = Some("other".into());
+    assert!(c.access(&other, &lease).is_err());
+    other = owner.clone();
+    other.organization = "other".into();
+    assert!(c.end(&other, &lease).is_err());
+    other = owner.clone();
+    other.principal = "other".into();
+    assert!(c.access(&other, &lease).is_err());
+    assert!(c
+        .access(
+            &owner,
+            &Lease {
+                client: Uuid::new_v4(),
+                ..lease.clone()
+            }
+        )
+        .is_err());
+    assert!(c.start(owner.clone(), "twice", [1; 32]).is_err());
+    c.end(&owner, &lease).unwrap();
+    c.end(&owner, &lease).unwrap();
+    assert!(c.access(&owner, &lease).is_err());
+    assert!(c.start(owner, "twice", [1; 32]).is_ok());
+}
+#[test]
+fn expiry_cancels_the_call_and_releases_capacity() {
+    let mut c = Calls::new(
+        Arc::new(TaskStore::new(1, 60000, 60000)),
+        1,
+        Duration::from_secs(45),
+    )
+    .unwrap();
+    let owner = call().owner().clone();
+    let lease = c.start(owner.clone(), "one", [1; 32]).unwrap();
+    let Packet::Transcribe(turn, _) = c
+        .access(&owner, &lease)
+        .unwrap()
+        .input(1, 1, &[1, 0], true)
+        .unwrap()
+    else {
+        panic!()
+    };
+    c.reap(Instant::now() + Duration::from_secs(46));
+    assert!(turn.cancelled());
+    assert!(c.access(&owner, &lease).is_err());
+    assert!(c.start(owner, "two", [1; 32]).is_ok());
+}
