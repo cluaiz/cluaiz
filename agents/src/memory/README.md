@@ -638,19 +638,27 @@ The sender remains asynchronous; deletion does not force a flush. Local filesyst
 errors except NotFound and remote deletion errors are returned. The queued-only
 regression pauses the sender and keeps the existing conformance assertion.
 
-Outbox reads (`read`, `read_page`) hold the session's lock. The sender takes an event out of
-`pending.jsonl` only under that lock, after the remote store holds it; without the lock a read
-could take the remote log just before the send and the queue just after it, and miss the event.
-Before its remote append the sender checks the delete counter again under the lock, so a session
-deleted while queued is not written back; a delete that lands during the append itself is still
-caught after it, and the sent events are deleted again. `Generic::sync` writes the header under
-the session's lock too: the sender's sync read the header before a `set_header` and wrote it
-after, losing the new title or project. Proof: the outbox conformance test under load (three
-copies of the full agents suite running alongside): before 10 of 200
-runs failed (missing event at `store.rs:797-800`, lost project at `store.rs:835`); after
-both fixes 0 of 200, then 0 of 200 again. Rerun: `cargo test -p cluaiz-agents --lib --no-run`,
-then loop the test binary with `memory::backends::outbox::tests::test_outbox_store_conformance`
-while the whole binary runs in parallel.
+Outbox reads never hold a lock across the network, so a store that is down never blocks an
+append. `read` reads the queue under the session's lock, then the remote log without it, then the
+queue again, and joins them by seq. The sender takes an event out of `pending.jsonl` only after
+the remote store holds it, so an event sent during the remote read is in the first queue read and
+one queued during it is in the second. Only an event queued and sent whole between the two queue
+reads could be missing; it shows as a gap after the remote log and the read is done again (up to 3
+tries, then the log is returned as read). `read_page` reads the queue first and then the remote
+store below the oldest queued event, which an event sent in between is already in. Just before
+its remote append (after the blobs are uploaded) the sender checks the delete counter again under
+the lock, so a session deleted while queued is not appended; a delete that lands during the append
+itself is caught after it, under the lock, and the sent events are deleted again (they can be seen
+for that moment). `Generic::sync` writes the header under the session's lock: the sender's sync
+read the header before a `set_header` and wrote it after, losing the new title or project.
+`Outbox::set_header` reads the header again just before it writes the queued last seq, which
+narrows but does not close a race between two `set_header` calls on one session (Pending).
+Proof: the outbox conformance test under load (three copies of the full agents suite running
+alongside), 200 runs each: before 10 failed (missing event at `store.rs:797-800`, lost project at
+`store.rs:835`); with the locked reads 0 and 0; with the reads above (no lock across the network)
+0. Rerun: `cargo test -p cluaiz-agents --lib --no-run`, then loop the test binary with
+`memory::backends::outbox::tests::test_outbox_store_conformance` while the whole binary runs in
+parallel.
 Run125: focused regression1/1 passed; full release memory86 passed,0 failed,
 1 existing ignored stress test (4.85s). Rerun with an isolated home:
 `cargo test --release -p cluaiz-agents --lib memory:: -- --nocapture`.
@@ -757,5 +765,6 @@ headerless-run regression, hashed-header recovery and unrecoverable-id rejection
 | Old vector lines of a removed or replaced model stay in the logs | they are never read (another model key) but take disk until the session is deleted | a compaction of embedding lines per model |
 | Rerun the memory journeys on the current Engine | their results predate later memory changes | a recorded run |
 | A long chat with many nested agents through the Engine | the million-event test is on the store alone; no end-to-end run with years of turns and many agents | a recorded long run |
+| Two `set_header` calls on one session behind an outbox | `Outbox::set_header` writes the queued last seq with a header it read again just before; a change between that read and the write is lost | a header change applied by the store under its own lock (a `set_last_seq` call) instead of a whole-header write |
 | `parent` and `kinds` filters on Postgres, MySQL and MongoDB | the filter runs on the headers each backend returns, so it needs no SQL; the conformance test that checks it ran on files, RAM, SQLite, plugin, mirror and outbox stores only | the conformance run with a configured server |
 | Listing reads every header, then filters | `parent` and `kinds` do not make the walk cheaper; a home with very many sessions reads them all per call | an index of headers by parent and kind when listing gets slow |
