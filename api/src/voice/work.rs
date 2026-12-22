@@ -140,6 +140,7 @@ impl Work {
                     .scoped_result(&s.owner().principal, id, Some(&scope), 0)
                     .await?
             }
+            Some("cancelled") if view["stop_confirmed"] != true => return Ok(None),
             Some("failed" | "cancelled") => {}
             _ => return Ok(None),
         }

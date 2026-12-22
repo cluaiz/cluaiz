@@ -51,3 +51,59 @@ async fn background_survives_interruption_and_three_turns() {
     );
     assert_eq!(jobs.take_idle(&s, &id, true).await.unwrap(), None);
 }
+#[tokio::test]
+async fn cancellation_waits_for_worker_return() {
+    let mut s = call();
+    let t = s.begin(1).unwrap();
+    let mut jobs = Work::new(&s, Arc::new(TaskStore::new(1, 60000, 60000)));
+    let (start, started) = tokio::sync::oneshot::channel();
+    let (release, wait) = tokio::sync::oneshot::channel();
+    let id = jobs
+        .submit(&s, &t, "job", [1; 32], move |h| async move {
+            start.send(()).unwrap();
+            wait.await.unwrap();
+            assert!(h.is_cancelled());
+            Ok(json!("late"))
+        })
+        .unwrap();
+    started.await.unwrap();
+    s.finish(&t);
+    assert_eq!(jobs.cancel(&s, &id).unwrap()["stop_confirmed"], false);
+    assert!(jobs.take_idle(&s, &id, true).await.unwrap().is_none());
+    release.send(()).unwrap();
+    let event = tokio::time::timeout(std::time::Duration::from_secs(1), async {
+        loop {
+            if let Some(v) = jobs.take_idle(&s, &id, true).await.unwrap() {
+                break v;
+            }
+            tokio::task::yield_now().await;
+        }
+    })
+    .await
+    .unwrap();
+    assert_eq!(event["status"], "cancelled");
+    assert_eq!(event["stop_confirmed"], true);
+    assert!(event.get("result").is_none());
+}
+#[tokio::test]
+async fn deadline_leaves_time_to_read_failure() {
+    let mut s = call();
+    let t = s.begin(1).unwrap();
+    let mut jobs = Work::new(&s, Arc::new(TaskStore::new(1, 1000, 1000)));
+    let id = jobs
+        .submit(&s, &t, "job", [1; 32], |_| std::future::pending())
+        .unwrap();
+    s.finish(&t);
+    let event = tokio::time::timeout(std::time::Duration::from_millis(900), async {
+        loop {
+            if let Some(v) = jobs.take_idle(&s, &id, true).await.unwrap() {
+                break v;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(5)).await;
+        }
+    })
+    .await
+    .unwrap();
+    assert_eq!(event["status"], "failed");
+    assert_eq!(event["stop_confirmed"], false);
+}
