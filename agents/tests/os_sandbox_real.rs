@@ -68,6 +68,12 @@ fn real_confinement() {
     if cfg!(target_os = "linux") {
         // A server keeps its sockets under XDG_RUNTIME_DIR (agent-browser, Run 164)
         all &= report("the runtime folder is writable", confined_ok(&agent, "test -n \"$XDG_RUNTIME_DIR\" && mkdir -p \"$XDG_RUNTIME_DIR/probe\""));
+        // The host session's sockets (bus, gpg-agent, keyring SSH) are out of reach, and so are
+        // the variables that name them
+        all &= report("no session bus variable", confined_ok(&agent, "test -z \"$DBUS_SESSION_BUS_ADDRESS\" && test -z \"$SSH_AUTH_SOCK\""));
+        if let Some(host) = std::env::var_os("XDG_RUNTIME_DIR").map(PathBuf::from).filter(|p| p.is_dir()) {
+            all &= report("the host runtime folder is empty", !confined_ok(&agent, &format!("ls -A {} | grep -q .", q(&host))));
+        }
     }
     let mut offline = agent.clone();
     offline.allow_network = false;

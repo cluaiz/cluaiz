@@ -237,6 +237,32 @@ fn seatbelt_profile(policy: &SandboxPolicy) -> String {
 /// The runtime folder (sockets) inside bubblewrap's private `/tmp`
 const SANDBOX_RUNTIME_DIR: &str = "/tmp/runtime";
 
+/// Variables that point a program at the host session's sockets (the session bus with its secret
+/// service, the Wayland display, the SSH agent). Unset inside bubblewrap only; an unconfined
+/// command keeps them.
+const HOST_SESSION_VARS: [&str; 3] = ["DBUS_SESSION_BUS_ADDRESS", "WAYLAND_DISPLAY", "SSH_AUTH_SOCK"];
+
+/// The host's runtime folders to hide: `/run/user` (every user's `/run/user/<uid>`: the session
+/// bus, `gnupg/S.gpg-agent`, the keyring's SSH socket) and the host's `XDG_RUNTIME_DIR` when it
+/// is elsewhere. A read-only bind does not stop `connect()` on a socket, so they must be masked.
+/// Only folders that exist: bubblewrap cannot make a mount point inside the read-only root.
+fn host_runtime_masks(host_xdg: Option<&str>, is_dir: &dyn Fn(&Path) -> bool) -> Vec<PathBuf> {
+    let mut masks = Vec::new();
+    let run_user = Path::new("/run/user");
+    if is_dir(run_user) {
+        masks.push(run_user.to_path_buf());
+    }
+    // Resolved first: `/var/run` is often a link to `/run`, and a mount point inside the `/run/user`
+    // mask just made would not exist
+    let resolved = host_xdg.filter(|x| x.starts_with('/')).map(|x| std::fs::canonicalize(x).unwrap_or_else(|_| PathBuf::from(x)));
+    if let Some(xdg) = resolved.filter(|p| !p.starts_with(run_user) && !p.starts_with("/tmp")) {
+        if is_dir(&xdg) {
+            masks.push(xdg);
+        }
+    }
+    masks
+}
+
 /// bubblewrap arguments, in the order that keeps the workspace the last word on its own path
 fn bwrap_args(policy: &SandboxPolicy) -> Vec<String> {
     let mut a: Vec<String> = Vec::new();
@@ -256,6 +282,13 @@ fn bwrap_args(policy: &SandboxPolicy) -> Vec<String> {
         "--dir", SANDBOX_RUNTIME_DIR,
         "--setenv", "XDG_RUNTIME_DIR", SANDBOX_RUNTIME_DIR,
     ]);
+    let host_xdg = std::env::var("XDG_RUNTIME_DIR").ok();
+    for runtime in host_runtime_masks(host_xdg.as_deref(), &|p: &Path| p.is_dir()) {
+        push(&["--tmpfs", &p(&runtime)]);
+    }
+    for name in HOST_SESSION_VARS {
+        push(&["--unsetenv", name]);
+    }
     for hide in policy.hidden.iter().filter(|h| !inside_other(h, &policy.hidden)) {
         push(&mask(hide).iter().map(String::as_str).collect::<Vec<_>>());
     }
@@ -772,6 +805,22 @@ mod tests {
         let cache = pos(&c.args, &["--setenv", "npm_config_cache", "/tmp/.npm"]);
         let logs = pos(&c.args, &["--setenv", "npm_config_logs_dir", "/tmp/.npm-logs"]);
         assert!(tmp < tmpdir && tmp < cache && tmp < logs);
+    }
+
+    #[test]
+    fn the_host_runtime_folders_are_masked_and_session_variables_unset() {
+        let dirs = ["/run/user", "/var/run/user/1000"];
+        let is_dir = |p: &Path| dirs.iter().any(|d| Path::new(d) == p);
+        assert_eq!(host_runtime_masks(Some("/run/user/1000"), &is_dir), vec![PathBuf::from("/run/user")]);
+        assert_eq!(host_runtime_masks(Some("/var/run/user/1000"), &is_dir), vec![PathBuf::from("/run/user"), PathBuf::from("/var/run/user/1000")]);
+        // Inside the sandbox's own /tmp, or missing: nothing more to mask
+        assert_eq!(host_runtime_masks(Some("/tmp/xdg"), &|_| true), vec![PathBuf::from("/run/user")]);
+        assert!(host_runtime_masks(None, &|_| false).is_empty());
+        let c = confine("npx", &[], &policy(), SandboxMode::Auto, &bwrap()).unwrap();
+        let program = pos(&c.args, &["--", "npx"]);
+        for name in HOST_SESSION_VARS {
+            assert!(pos(&c.args, &["--unsetenv", name]) < program);
+        }
     }
 
     #[test]
