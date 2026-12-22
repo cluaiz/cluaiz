@@ -68,9 +68,6 @@ pub(crate) fn method_allowed(permissions: &Value, method: &str) -> Result<(), Au
     if permissions::not_callable(method) {
         return Err(AutomationError::new(Kind::NotCallable, format!("`{method}` cannot be called from an automation")));
     }
-    if permissions::ROUTES.contains(&method) && !permissions::BUILT_ROUTES.contains(&method) {
-        return Err(AutomationError::not_built(&format!("the Engine route `{method}` in a call step")));
-    }
     if !permissions::allows_method(permissions, method) {
         return Err(AutomationError::new(Kind::Permission, format!("`{method}` is not in the automation's permissions.methods")));
     }

@@ -3,7 +3,8 @@ description: The call step: runs one CEP method or Engine route in the same prog
 
 # `call`: run an Engine method or route
 
-Runs one CEP method through the Engine's CEP dispatcher, or the Engine's `ingest` route, in the same program (not over HTTP).
+Runs one CEP method through the Engine's CEP dispatcher, or one of the Engine's routes (`ingest`,
+`embeddings`, `speech`, `transcription`), in the same program (not over HTTP).
 
 ```yaml
 - id: text
@@ -19,7 +20,7 @@ Runs one CEP method through the Engine's CEP dispatcher, or the Engine's `ingest
 flowchart LR
     C["call: name"] --> K{"a CEP method<br/>or an Engine route?"}
     K -- method --> M["CEP dispatcher, in-process"]
-    K -- route --> RT["ingest"]
+    K -- route --> RT["ingest, embeddings,<br/>speech, transcription"]
     M --> P{"method, scope, folders,<br/>hosts, model allowed?"}
     RT --> P
     P -- no --> NP["failed: permission"]
@@ -68,6 +69,22 @@ read; when only some of the documents cannot be read, `status` is `partial` and 
   with: { document: "${{ steps.text.output.processed_sources[0].chunks }}" }
 ```
 
+**The `embeddings`, `speech` and `transcription` routes** run the same code as
+[`POST /v1/embeddings`](../../api/inference/embeddings.md), [`POST /v1/audio/speech`](../../api/inference/audio_speech.md) and
+[`POST /v1/audio/transcriptions`](../../api/inference/audio_transcriptions.md), with that request as `with`, so an installed model or a provider's
+model answers as it does for any caller. The automation's limits are on top:
+
+| Route | `with` | What is checked |
+| --- | --- | --- |
+| `embeddings` | `input`: a text, a list of texts, or one image part with text parts; `model` | The model. An image `source` is read as an `ingest` source is |
+| `speech` | `input` (the text), `voice`, `language`, `speed`; `model` | The model |
+| `transcription` | `file` (or `input_source`), `language`, `prompt`; `model` | The model. The audio is read as an `ingest` source is |
+
+A `model` must be in `permissions.models`; without one the route uses the default model of its kind,
+which needs `*`. A local file is read by the step and sent as a data URI, so the route never opens a
+path the automation may not read. A step takes one answer: `stream` is always off. Each route changes
+nothing, so it needs the scope `read` and runs for real in a dry run.
+
 For a chat answer, use [`ask`](ask.md) or [`agent`](agent.md), not a route.
 
 **Not callable from an automation** (`not_callable`): `automations.*` methods that change automations (`automations.save`,
@@ -77,7 +94,9 @@ programs; use a plugin for a program, through [`tool`](tool.md) or [`code`](code
 
 ## Output
 
-The method's `result`, or for `ingest` the route's JSON answer: `{ status, total_sources, processed_sources }`.
+The method's `result`, or a route's JSON answer: for `ingest` `{ status, total_sources, processed_sources }`, for
+`embeddings` `{ data: [{ embedding, index }], model, usage }`, for `speech` and `transcription`
+`{ status, task, model, output }` with `output.audio_data` (a WAV data URI) or `output.text`.
 
 ## Permissions
 

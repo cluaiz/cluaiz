@@ -11,6 +11,7 @@ mod methods;
 mod reach;
 mod records;
 mod record_copy;
+mod routes;
 mod runs;
 mod service;
 mod tools;

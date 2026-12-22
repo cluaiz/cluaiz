@@ -151,6 +151,9 @@ impl StepHost for EngineDoor {
         if method == "ingest" {
             return crate::ingest::run(&self.state, run, params).await;
         }
+        if permissions::ROUTES.contains(&method) {
+            return crate::routes::run(&self.state, run, method, params).await;
+        }
         // CEP reads a relative path from the workspace, so `~/Notes` would become a folder named `~` there
         if method.starts_with("fs.") {
             for field in HOME_PATHS {
