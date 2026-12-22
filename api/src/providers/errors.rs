@@ -61,6 +61,17 @@ pub fn classify(status: u16, body: &str) -> Failure {
         ]
         .iter()
         .any(|w| words.contains(w));
+    // The provider's own code says it best when the body has one: Groq's per-minute budget is
+    // `rate_limit_exceeded` even on a 413 whose message says "Request too large"; OpenAI's and
+    // llama-server's full context are `context_length_exceeded` / `exceed_context_size_error`
+    let code = error_code(body);
+    if matches!(status, 400 | 413) {
+        match code.as_deref() {
+            Some("rate_limit_exceeded") if !quota => return Failure::TokenRateExceeded,
+            Some("context_length_exceeded" | "exceed_context_size_error") => return Failure::ContextFull,
+            _ => {}
+        }
+    }
     match status {
         401 | 403 => Failure::Key,
         404 => Failure::NoModel,
@@ -78,6 +89,14 @@ pub fn classify(status: u16, body: &str) -> Failure {
         _ if lower.contains("overloaded") => Failure::Busy,
         _ => Failure::Other,
     }
+}
+
+/// `error.code` (or `error.type` when it is not a number) of a JSON error body, lowercased
+fn error_code(body: &str) -> Option<String> {
+    let value: Value = serde_json::from_str(body).ok()?;
+    let value = value.as_array().and_then(|list| list.first().cloned()).unwrap_or(value);
+    let error = value.get("error")?;
+    ["code", "type"].iter().find_map(|field| error.get(*field).and_then(Value::as_str)).map(str::to_lowercase)
 }
 
 fn context_full(lower: &str) -> bool {
@@ -255,6 +274,26 @@ mod tests {
         assert_eq!(classify(413, "Request too large: 8719 tokens, 7000 TPM limit"), Failure::TokenRateExceeded);
         assert_eq!(classify(413, "context too large"), Failure::ContextFull);
         assert_eq!(classify(429, "tokens per minute"), Failure::RateLimited);
+    }
+
+    #[test]
+    fn provider_bodies_are_told_apart_by_their_code() {
+        // Groq: the per-minute budget on a 413 that says "Request too large"
+        let groq = r#"{"error":{"message":"Request too large for model `qwen/qwen3-32b` in organization `org_test` service tier `on_demand` on tokens per minute (TPM): Limit 6000, Requested 8719, please reduce your message size and try again. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing","type":"tokens","code":"rate_limit_exceeded"}}"#;
+        assert_eq!(classify(413, groq), Failure::TokenRateExceeded);
+        let message = error_message(&target(), 413, groq, None);
+        assert!(message.contains("token rate limit") && !message.contains(CONTEXT_FULL), "{message}");
+        // The code alone decides, whatever the words
+        assert_eq!(classify(413, r#"{"error":{"message":"Request too large","code":"rate_limit_exceeded"}}"#), Failure::TokenRateExceeded);
+        // OpenAI: a real full context
+        let openai = r#"{"error":{"message":"This model's maximum context length is 128000 tokens. However, your messages resulted in 130512 tokens. Please reduce the length of the messages.","type":"invalid_request_error","param":"messages","code":"context_length_exceeded"}}"#;
+        assert_eq!(classify(400, openai), Failure::ContextFull);
+        assert!(error_message(&target(), 400, openai, None).contains(CONTEXT_FULL));
+        // llama-server (tools/server/server-common.cpp format_error_response)
+        let llama = r#"{"error":{"code":400,"message":"request (9000 tokens) exceeds the available context size (8192 tokens), try increasing it","type":"exceed_context_size_error"}}"#;
+        assert_eq!(classify(400, llama), Failure::ContextFull);
+        // A spending cap stays a quota even with that code
+        assert_eq!(classify(429, r#"{"error":{"message":"You exceeded your current quota","code":"rate_limit_exceeded"}}"#), Failure::Quota);
     }
 
     fn target() -> Target {

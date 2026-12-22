@@ -120,8 +120,14 @@ requested limit, the adapter chooses its default. For example, Anthropic require
     usage in the last event, every event (Gemini) or `x_groq`. `sse_lines` keeps a character
     split across chunks whole.
 - `errors.rs`:
-  - **Logic:** `classify(status, body)` gives a `Failure` (Key, NoModel, RateLimited, Quota,
-    ContextFull, Busy, Other); `error_message` and `send_error` write one sentence that names the
+  - **Logic:** `classify(status, body)` gives a `Failure` (Key, NoModel, RateLimited,
+    TokenRateExceeded, Quota, ContextFull, Busy, Other). On a 400 or 413 the body's own
+    `error.code` / `error.type` decides first: `rate_limit_exceeded` is TokenRateExceeded (Groq's
+    per-minute budget arrives as a 413 "Request too large for model ... on tokens per minute
+    (TPM)", which the word `too large` used to make ContextFull, and a ContextFull answer drops the
+    oldest turns: the next request lost its history), `context_length_exceeded` (OpenAI) and
+    `exceed_context_size_error` (llama-server) are ContextFull; then the words. Tested with
+    real-shaped bodies in `provider_bodies_are_told_apart_by_their_code`; `error_message` and `send_error` write one sentence that names the
     provider and what to do; `refused_field`, `tool_call_refused`, `refused_calls`,
     `thinking_required` recognise refusals that `open` can fix.
 - `retry.rs`:
@@ -187,7 +193,7 @@ requested limit, the adapter chooses its default. For example, Anthropic require
 | `google.rs`: Sign-ins without a key | Vertex AI, Bedrock and Azure are used with the person's cloud login, not a pasted key. | not recorded |
 | `chat.rs`: `open` sends a chat request until it is answered or cannot be | The caller gets either a stream or one clear error; every wait ends when the person cancels. | not recorded |
 | `stream.rs`: `Decoder::read` turns one SSE `data:` line into `Read::Piece` (thinking, text, a call being written), `Read::Done`, `Read::Error` or `Read::Nothing` | Every provider's stream ends up in one form the Engine already handles. | not recorded |
-| `errors.rs`: `classify(status, body)` gives a `Failure` (Key, NoModel, RateLimited, Quota, ContextFull, Busy, Other) | The kind decides between retry, change and giving up; the text never holds the key (`redact`). | not recorded |
+| `errors.rs`: `classify(status, body)` gives a `Failure` (Key, NoModel, RateLimited, TokenRateExceeded, Quota, ContextFull, Busy, Other), the provider's error code before its words | The kind decides between retry, change and giving up; the text never holds the key (`redact`). | not recorded |
 
 ## Tests
 
