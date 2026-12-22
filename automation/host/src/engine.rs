@@ -167,6 +167,9 @@ impl StepHost for EngineDoor {
                 }
             }
         }
+        if crate::http::protected(method, &Value::Object(params.clone())) {
+            return crate::http::execute(self, run, &Value::Object(params)).await;
+        }
         let mut outcome = self.invoke(&principal, method, params.clone(), None).await;
         // A call that needs the user's approval waits for it, then goes on with that approval
         if let Err(error) = &outcome {

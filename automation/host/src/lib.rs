@@ -10,6 +10,8 @@ mod ingest;
 mod methods;
 mod reach;
 mod cross_project;
+mod http;
+mod approval;
 mod records;
 mod record_copy;
 mod routes;
