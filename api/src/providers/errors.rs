@@ -40,7 +40,11 @@ pub fn classify(status: u16, body: &str) -> Failure {
     if has("insufficient_quota") {
         return Failure::Quota;
     }
-    let text = provider_text(body).unwrap_or_else(|| body.to_string());
+    // A JSON body is read only through its error; the whole body only when it is not JSON
+    let text = match serde_json::from_str::<Value>(body) {
+        Ok(_) => provider_text(body).unwrap_or_default(),
+        Err(_) => body.to_string(),
+    };
     // Words are matched in the message, never in links (Groq's per-minute limit links to its
     // billing page, Gemini's errors link to pages whose address may say "context")
     let words: String = text
@@ -102,16 +106,32 @@ pub fn classify(status: u16, body: &str) -> Failure {
         400 | 413 if words.contains("tokens per minute") || words.contains("tokens per second") || tpm_unit => {
             Failure::TokenRateExceeded
         }
-        400 | 413 if context_full(&words) => Failure::ContextFull,
+        // A specific code that is not a context code (`invalid_function_parameters`,
+        // `string_above_max_length`, `tool_use_failed`) names another cause, whatever the words
+        400 | 413 if codes.iter().all(|code| GENERIC_CODES.contains(&code.as_str())) && context_full(&words) => {
+            Failure::ContextFull
+        }
         500..=599 => Failure::Busy,
         _ if words.contains("overloaded") => Failure::Busy,
         _ => Failure::Other,
     }
 }
 
-/// The `error` object of a JSON error body; a list of errors (Gemini) gives its first
+/// Codes and types that say only "a bad request", leaving the cause to the message
+const GENERIC_CODES: &[&str] = &[
+    "invalid_request_error",
+    "bad_request",
+    "invalid_argument",
+    "invalid_request",
+    "badrequesterror",
+    "bad_request_error",
+];
+
+/// The `error` object of a JSON error body; a list of errors (Gemini) gives its first. A body
+/// that is itself the error (vLLM and FastAPI: `{"object":"error","message":...}`) is its own.
 fn error_of(value: &Value) -> Option<&Value> {
-    value.as_array().and_then(|list| list.first()).unwrap_or(value).get("error")
+    let value = value.as_array().and_then(|list| list.first()).unwrap_or(value);
+    value.get("error").or_else(|| value.get("message").and_then(Value::as_str).map(|_| value))
 }
 
 /// `error.message` of an error (or the error itself when it is a string)
@@ -144,22 +164,43 @@ fn provider_text(body: &str) -> Option<String> {
     }
 }
 
-/// `error.code` (or `error.type` when it is not a number) of a JSON error body and of a proxy's
+/// `error.code` and `error.type` (those that are text) of a JSON error body and of a proxy's
 /// `metadata.raw`, lowercased
 fn error_codes(body: &str) -> Vec<String> {
     let Ok(value) = serde_json::from_str::<Value>(body) else { return Vec::new() };
-    let code = |error: &Value| ["code", "type"].iter().find_map(|field| error.get(*field).and_then(Value::as_str)).map(str::to_lowercase);
+    let codes = |error: &Value| -> Vec<String> {
+        ["code", "type"].iter().filter_map(|field| error.get(*field).and_then(Value::as_str)).map(str::to_lowercase).collect()
+    };
     let Some(error) = error_of(&value) else { return Vec::new() };
-    let raw = raw_of(error);
-    [code(error), raw.as_ref().and_then(error_of).and_then(code)].into_iter().flatten().collect()
+    let mut found = codes(error);
+    if let Some(raw) = raw_of(error) {
+        found.extend(error_of(&raw).map(codes).unwrap_or_default());
+    }
+    found
 }
 
+/// The words of a context overflow. "too long" and the like count only about the request
+/// ("prompt is too long", "reduce the length of the messages"), never about a name or a field
+/// ("string too long. Expected a string with maximum length 64").
 fn context_full(words: &str) -> bool {
-    words.contains("context")
-        || words.contains("too long")
-        || words.contains("too large")
-        || words.contains("reduce the length")
-        || words.contains("maximum length")
+    let named = [
+        "context length",
+        "context window",
+        "context size",
+        "maximum context",
+        "maximum number of tokens",
+        "input token count",
+        "context too long",
+        "context too large",
+        "context is too long",
+        "context is too large",
+        CONTEXT_FULL,
+    ]
+    .iter()
+    .any(|w| words.contains(w));
+    let size = ["too long", "too large", "maximum length", "reduce the length"].iter().any(|w| words.contains(w));
+    let request = ["token", "prompt", "input", "messages"].iter().any(|w| words.contains(w));
+    named || (size && request)
 }
 
 /// The most characters of the provider's own words kept in an error
@@ -456,6 +497,41 @@ mod tests {
         assert_eq!(detail.chars().count(), DETAIL_CHARS, "{message}");
         let plain = "x".repeat(2000);
         assert!(error_message(&target(), 418, &plain, None).chars().count() < DETAIL_CHARS + 40);
+    }
+
+    #[test]
+    fn a_full_context_is_told_by_its_words_and_not_by_a_name() {
+        let full = [
+            r#"{"type":"error","error":{"type":"invalid_request_error","message":"prompt is too long: 210000 tokens > 200000 maximum"}}"#,
+            r#"{"error":{"message":"This model's maximum context length is 128000 tokens. However, your messages resulted in 130000 tokens.","type":"invalid_request_error","param":"messages","code":null}}"#,
+            r#"{"error":{"code":400,"message":"Provider returned error","metadata":{"raw":"maximum context length exceeded"}}}"#,
+            r#"{"object":"error","message":"Prompt contains 40000 tokens and 0 draft tokens, too large for model with 32768 maximum context length","type":"invalid_request_error","param":null,"code":null}"#,
+            r#"{"error":{"code":400,"message":"The input token count (1200000) exceeds the maximum number of tokens allowed (1048576).","status":"INVALID_ARGUMENT"}}"#,
+            r#"{"object":"error","message":"This model's maximum context length is 4096 tokens. However, you requested 5000 tokens.","type":"BadRequestError","param":null,"code":400}"#,
+        ];
+        for body in full {
+            assert_eq!(classify(400, body), Failure::ContextFull, "{body}");
+            assert!(error_message(&target(), 400, body, None).contains(CONTEXT_FULL), "{body}");
+        }
+        let not_full = [
+            r#"{"error":{"message":"Invalid schema for function 'get_context': In context=('properties', 'path'), 'required' is required to be supplied","type":"invalid_request_error","param":"tools[0].function.parameters","code":"invalid_function_parameters"}}"#,
+            r#"{"error":{"message":"Invalid 'tools[0].function.name': string too long. Expected a string with maximum length 64, but got a string with length 80 instead.","type":"invalid_request_error","param":"tools[0].function.name","code":"string_above_max_length"}}"#,
+            r#"{"error":{"message":"Invalid 'tools[0].function.name': string too long. Expected a string with maximum length 64.","type":"invalid_request_error"}}"#,
+            r#"{"error":{"message":"tool call validation failed: attempted to call tool 'read_context' which was not in request.tools","type":"invalid_request_error","code":"tool_use_failed"}}"#,
+            r#"{"error":{"message":"the prompt is too long for this model","type":"invalid_request_error","code":"tool_use_failed"}}"#,
+        ];
+        for body in not_full {
+            assert_ne!(classify(400, body), Failure::ContextFull, "{body}");
+        }
+    }
+
+    #[test]
+    fn a_body_that_is_itself_the_error_gives_its_message() {
+        let vllm = r#"{"object":"error","message":"The model `x` does not exist.","type":"NotFoundError","param":null,"code":404}"#;
+        assert!(error_message(&target(), 404, vllm, None).ends_with(": The model `x` does not exist."));
+        // JSON with no message is not read word by word
+        assert_eq!(classify(400, r#"{"detail":"prompt is too long, 9000 tokens"}"#), Failure::Other);
+        assert_eq!(classify(400, "prompt is too long, 9000 tokens"), Failure::ContextFull);
     }
 
     #[test]

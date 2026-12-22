@@ -137,10 +137,18 @@ requested limit, the adapter chooses its default. For example, Anthropic require
     `error.metadata.raw`, where a proxy puts the upstream answer (OpenRouter: "Provider returned
     error" with the real cause in `raw`). A `raw` that is a JSON error, as a string or a value,
     gives only its own `error.code` / `error.type` and `error.message`; plain text in `raw` is
-    read as the upstream message. No other field is read: `failed_generation`, `param`, details
+    read as the upstream message. A body that is itself the error (vLLM, FastAPI:
+    `{"object":"error","message":...}`) gives its own message; a JSON body without a message
+    gives no words, and only a body that is not JSON is read whole. No other field is read: `failed_generation`, `param`, details
     and links can hold model output or addresses with words such as "context" (a Groq refused
     call whose arguments named `src/context.rs` read as a full context and dropped turns). Words
-    containing `://` are left out of every check. "retry in" and "please retry" mark a limit
+    containing `://` are left out of every check. The words of a full context are "context
+    length", "context window", "context size", "maximum context", "maximum number of tokens",
+    "input token count", "context too long/large", or "too long", "too large", "maximum length",
+    "reduce the length" together with "token", "prompt", "input" or "messages"; and they count
+    only when every code of the error is generic (`invalid_request_error`, `bad_request`,
+    `invalid_argument`, vLLM's `BadRequestError`): `invalid_function_parameters`,
+    `string_above_max_length` or `tool_use_failed` name another cause. "retry in" and "please retry" mark a limit
     that passes, so Gemini's free tier ("exceeded your current quota ... Please retry in 37.4s")
     is waited for. A 429 whose request alone is larger than the per-minute budget (OpenAI:
     "Request too large ... tokens per min (TPM)") is TokenRateExceeded, since waiting never lets
@@ -152,6 +160,8 @@ requested limit, the adapter chooses its default. For example, Anthropic require
     `a_request_larger_than_the_per_minute_budget_is_not_retried_on_a_429`,
     `a_proxy_error_is_read_from_its_upstream_body`,
     `model_output_in_an_error_is_never_read_as_its_cause`,
+    `a_full_context_is_told_by_its_words_and_not_by_a_name`,
+    `a_body_that_is_itself_the_error_gives_its_message`,
     `a_free_tier_limit_that_says_retry_in_is_waited_for`,
     `the_providers_words_in_an_error_are_capped` and
     `insufficient_quota_alone_is_a_quota_on_any_status`; `error_message` and `send_error` write one sentence that names the
