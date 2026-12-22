@@ -86,8 +86,10 @@ fn runtime_masks(policy: &SandboxPolicy, host: &Host) -> Vec<PathBuf> {
     };
     // A wrong value (`/`, `/usr`, the home folder, a folder above the workspace) would hide what
     // the command needs: only a folder of this user's alone, above none of the bound paths
+    // Roots compared as given and resolved: the XDG value is resolved, and a root may be spelled
+    // through a link (Fedora Silverblue: `/home` is `/var/home`)
     let roots = std::iter::once(&policy.workspace).chain(&policy.read_roots).chain(&policy.write_roots);
-    let covers_a_root = roots.into_iter().any(|root| root.starts_with(&xdg));
+    let covers_a_root = roots.into_iter().any(|root| root.starts_with(&xdg) || (host.resolve)(root).is_some_and(|real| real.starts_with(&xdg)));
     let elsewhere = xdg != Path::new("/") && !xdg.starts_with(run_user) && !xdg.starts_with("/tmp");
     if elsewhere && !covers_a_root && (host.is_dir)(&xdg) && (host.private)(&xdg) {
         masks.push(xdg);
@@ -155,6 +157,21 @@ mod tests {
         // Not this user's alone (owner or mode)
         assert!(mounts(&masks_on(Some("/srv/shared"), &dirs, &[], false)).is_empty());
         assert!(mounts(&masks_on(Some("/usr"), &dirs, &[], false)).is_empty());
+    }
+
+    #[test]
+    fn a_runtime_folder_above_a_root_spelled_through_a_link_is_not_masked() {
+        // `/home` is a link to `/var/home`; the workspace is given as /home/u/run/project
+        let resolve = |p: &Path| {
+            let text = p.to_string_lossy();
+            text.starts_with("/home/").then(|| PathBuf::from(format!("/var{text}"))).or_else(|| text.starts_with("/var/home/").then(|| p.to_path_buf()))
+        };
+        let policy = SandboxPolicy { workspace: PathBuf::from("/home/u/run/project"), ..Default::default() };
+        let host = Host { xdg: Some("/home/u/run"), is_dir: &|_: &Path| true, resolve: &resolve, private: &|_: &Path| true };
+        assert!(!mounts(&args(&policy, &host)).contains(&"/var/home/u/run".to_string()));
+        // Not above the workspace: masked
+        let other = SandboxPolicy { workspace: PathBuf::from("/home/u/project"), ..Default::default() };
+        assert!(mounts(&args(&other, &host)).contains(&"/var/home/u/run".to_string()));
     }
 
     #[test]
