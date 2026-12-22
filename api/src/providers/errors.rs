@@ -130,7 +130,7 @@ const GENERIC_CODES: &[&str] = &[
 /// A code that says only "a bad request": a listed one, a status as text (LiteLLM's `"400"`), or
 /// an empty type (`"None"`, `"null"`, `"error"`)
 fn generic(code: &str) -> bool {
-    GENERIC_CODES.contains(&code) || matches!(code, "none" | "null" | "error") || code.chars().all(|c| c.is_ascii_digit())
+    GENERIC_CODES.contains(&code) || matches!(code, "none" | "null" | "error") || (!code.is_empty() && code.chars().all(|c| c.is_ascii_digit()))
 }
 
 /// The `error` object of a JSON error body; a list of errors (Gemini) gives its first. A body
@@ -532,6 +532,9 @@ mod tests {
             r#"{"error":{"message":"tool call validation failed: attempted to call tool 'read_context' which was not in request.tools","type":"invalid_request_error","code":"tool_use_failed"}}"#,
             r#"{"error":{"message":"the prompt is too long for this model","type":"invalid_request_error","code":"tool_use_failed"}}"#,
         ];
+        // An empty code is not a generic one
+        assert!(!generic(""));
+        assert!(generic("400"));
         for body in not_full {
             assert_ne!(classify(400, body), Failure::ContextFull, "{body}");
         }

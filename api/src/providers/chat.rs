@@ -119,6 +119,18 @@ pub async fn open(
                 continue;
             }
         }
+        // Claude needs `max_tokens`; a model with a lower limit than the Engine's default gets
+        // the request again with a smaller one. Tried before dropping turns: "input length and
+        // `max_tokens` exceed context limit" often fits once the answer budget is smaller.
+        let max_tokens = body["max_tokens"].as_u64().unwrap_or(0) as usize;
+        if status == 400
+            && text.contains("max_tokens")
+            && max_tokens > super::anthropic::SMALL_MAX_TOKENS
+            && Compat::wire_of(&target.config) == super::compat::Wire::Anthropic
+        {
+            body["max_tokens"] = json!(super::anthropic::SMALL_MAX_TOKENS);
+            continue;
+        }
         // A refused call is never a full context, also after its reminder was sent
         if failure == Failure::ContextFull && !refused && room.drop_turns && turns_dropped < MOST_DROPS {
             let removed = body
@@ -131,17 +143,6 @@ pub async fn open(
                 turns_dropped += 1;
                 continue;
             }
-        }
-        // Claude needs `max_tokens`; a model with a lower limit than the Engine's default gets
-        // the request again with a smaller one
-        let max_tokens = body["max_tokens"].as_u64().unwrap_or(0) as usize;
-        if status == 400
-            && text.contains("max_tokens")
-            && max_tokens > super::anthropic::SMALL_MAX_TOKENS
-            && Compat::wire_of(&target.config) == super::compat::Wire::Anthropic
-        {
-            body["max_tokens"] = json!(super::anthropic::SMALL_MAX_TOKENS);
-            continue;
         }
         // A model that cannot stop thinking refused a request that asked it to: sent again
         // without that ask; its thinking is shown as it comes
@@ -510,7 +511,16 @@ mod tests {
 
     /// Answers every request on a local port with one 400 body and counts the requests
     fn refusing_server(body: &'static str) -> (String, std::sync::Arc<std::sync::atomic::AtomicUsize>) {
+        answering_server(vec![(400, body)]).0
+    }
+
+    /// Answers request n with `answers[n]` (the last one again after the list) and keeps the
+    /// request bodies
+    #[allow(clippy::type_complexity)]
+    fn answering_server(answers: Vec<(u16, &'static str)>) -> ((String, std::sync::Arc<std::sync::atomic::AtomicUsize>), std::sync::Arc<std::sync::Mutex<Vec<String>>>) {
         use std::io::{Read, Write};
+        let bodies = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
+        let kept = bodies.clone();
         let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
         let url = format!("http://{}/v1", listener.local_addr().unwrap());
         let seen = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
@@ -533,12 +543,15 @@ mod tests {
                         if request.len() >= end + 4 + length { break; }
                     }
                 }
-                count.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
-                let answer = format!("HTTP/1.1 400 Bad Request\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len());
+                let index = count.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+                let text = String::from_utf8_lossy(&request).into_owned();
+                kept.lock().unwrap().push(text.split_once("\r\n\r\n").map(|(_, body)| body.to_string()).unwrap_or_default());
+                let (status, body) = answers[index.min(answers.len() - 1)];
+                let answer = format!("HTTP/1.1 {status} Status\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len());
                 let _ = stream.write_all(answer.as_bytes());
             }
         });
-        (url, seen)
+        ((url, seen), bodies)
     }
 
     #[tokio::test]
@@ -610,5 +623,29 @@ mod tests {
         assert_eq!(messages.len(), 4, "the three turns and the reminder: {messages:?}");
         assert_eq!(messages[0]["content"], "first");
         assert_eq!(seen.load(std::sync::atomic::Ordering::SeqCst), 2);
+    }
+
+    #[tokio::test]
+    async fn a_smaller_answer_budget_is_tried_before_any_turn_is_dropped() {
+        let body = r#"{"type":"error","error":{"type":"invalid_request_error","message":"input length and `max_tokens` exceed context limit: 175000 + 32000 > 200000, decrease input length or `max_tokens` and try again"}}"#;
+        assert_eq!(super::super::errors::classify(400, body), Failure::ContextFull);
+        let ((url, seen), bodies) = answering_server(vec![(400, body), (200, "")]);
+        let mut config = cluaiz_core::providers::Provider::new(&url);
+        config.auth = Some("none".into());
+        config.kind = cluaiz_core::providers::ANTHROPIC.into();
+        let target = Target { provider: "claude".into(), model: "claude-test".into(), config };
+        let mut request = json!({"model": "claude-test", "max_tokens": 32000, "messages": [
+            {"role": "user", "content": "first"},
+            {"role": "assistant", "content": "one"},
+            {"role": "user", "content": "second"}
+        ]});
+        let (opened, opening) = open(&target, &mut request, Room { drop_turns: true }, None).await.unwrap();
+        assert!(matches!(opened, Opened::Stream { .. }));
+        assert_eq!(opening.dropped, 0);
+        assert_eq!(request["messages"].as_array().unwrap().len(), 3);
+        assert_eq!(request["max_tokens"], super::super::anthropic::SMALL_MAX_TOKENS);
+        assert_eq!(seen.load(std::sync::atomic::Ordering::SeqCst), 2, "one retry");
+        let sent: Value = serde_json::from_str(&bodies.lock().unwrap()[1]).unwrap();
+        assert_eq!(sent["max_tokens"], super::super::anthropic::SMALL_MAX_TOKENS);
     }
 }

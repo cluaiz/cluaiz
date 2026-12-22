@@ -106,14 +106,17 @@ requested limit, the adapter chooses its default. For example, Anthropic require
   - **Logic:** `open` sends a chat request until it is answered or cannot be. `ProviderRun` is a
     provider model as the model of the Engine's own chat (`dispatch`, `dispatch_prepared`).
   - **Flow:** On a non-2xx answer, in order: pass on a refused call to a function not in
-    `tools`, or send once more with a reminder; drop the oldest turn when the context is full
-    (`room.drop_turns`). The refused call comes first because its body carries model output
+    `tools`, or send once more with a reminder; for Claude, an error that names `max_tokens`
+    while it is above `SMALL_MAX_TOKENS` is sent again with that smaller budget, before any turn
+    is dropped ("input length and `max_tokens` exceed context limit" often fits then;
+    `a_smaller_answer_budget_is_tried_before_any_turn_is_dropped`); drop the oldest turn when the
+    context is full (`room.drop_turns`). The refused call comes first because its body carries model output
     (`failed_generation`) and a tool name that may say "context"; a refused call never drops
     turns, also after its reminder (`a_refused_call_is_passed_on_before_any_turn_is_dropped` and
     `a_refused_call_without_a_readable_call_never_drops_turns` run `open` against a local port;
     `a_refusal_under_a_generic_code_never_drops_turns` fails when the guard is taken out).
     The call is read from JSON or from Llama's `<function=name>{...}</function>`
-    (`a_llama_style_refused_call_is_read`). Then lower `max_tokens` for Claude; send again without thinking off when the
+    (`a_llama_style_refused_call_is_read`). Then send again without thinking off when the
     model cannot stop thinking; leave out an optional field the provider refuses; wait and retry
     rate limits and busy answers. The stream is read on a spawned task; thinking is passed on as
     it comes (also with thinking off), and an answer with nothing in it is asked for once more.
