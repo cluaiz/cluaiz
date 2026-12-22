@@ -102,18 +102,7 @@ pub async fn open(
         let message = error_message(target, status, &text, key.as_deref());
         let failure = classify(status, &text);
 
-        if failure == Failure::ContextFull && room.drop_turns && turns_dropped < MOST_DROPS {
-            let removed = body
-                .get_mut("messages")
-                .and_then(Value::as_array_mut)
-                .map(drop_oldest_turn)
-                .unwrap_or(0);
-            if removed > 0 {
-                opening.dropped += removed;
-                turns_dropped += 1;
-                continue;
-            }
-        }
+        // Checked before a full context: a refused call is never answered by dropping turns.
         // The model called a function that is not in `tools` (such as a suggested tool it did
         // not load), and the provider refused it: the call it names is passed on; without one,
         // the request is sent once more with a reminder of how tools are loaded.
@@ -126,6 +115,18 @@ pub async fn open(
                 if let Some(messages) = body.get_mut("messages").and_then(Value::as_array_mut) {
                     messages.push(json!({ "role": "system", "content": TOOLS_REMINDER }));
                 }
+                continue;
+            }
+        }
+        if failure == Failure::ContextFull && room.drop_turns && turns_dropped < MOST_DROPS {
+            let removed = body
+                .get_mut("messages")
+                .and_then(Value::as_array_mut)
+                .map(drop_oldest_turn)
+                .unwrap_or(0);
+            if removed > 0 {
+                opening.dropped += removed;
+                turns_dropped += 1;
                 continue;
             }
         }
@@ -503,5 +504,66 @@ mod tests {
         assert_eq!(body(&run, 110)["max_tokens"], 100);
         let unlimited = ProviderRun::new(target, None, Default::default());
         assert!(body(&unlimited, 60).get("max_tokens").is_none());
+    }
+
+    /// Answers every request on a local port with one 400 body and counts the requests
+    fn refusing_server(body: &'static str) -> (String, std::sync::Arc<std::sync::atomic::AtomicUsize>) {
+        use std::io::{Read, Write};
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("http://{}/v1", listener.local_addr().unwrap());
+        let seen = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let count = seen.clone();
+        std::thread::spawn(move || {
+            for stream in listener.incoming().flatten() {
+                let mut stream = stream;
+                let mut request = Vec::new();
+                let mut buffer = [0u8; 4096];
+                // Read the head, then the body its Content-Length names
+                loop {
+                    let read = stream.read(&mut buffer).unwrap_or(0);
+                    if read == 0 { break; }
+                    request.extend_from_slice(&buffer[..read]);
+                    let text = String::from_utf8_lossy(&request);
+                    if let Some(end) = text.find("\r\n\r\n") {
+                        let length = text[..end].lines()
+                            .find_map(|line| line.to_ascii_lowercase().strip_prefix("content-length:").map(|v| v.trim().parse::<usize>().unwrap_or(0)))
+                            .unwrap_or(0);
+                        if request.len() >= end + 4 + length { break; }
+                    }
+                }
+                count.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+                let answer = format!("HTTP/1.1 400 Bad Request\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len());
+                let _ = stream.write_all(answer.as_bytes());
+            }
+        });
+        (url, seen)
+    }
+
+    #[tokio::test]
+    async fn a_refused_call_is_passed_on_before_any_turn_is_dropped() {
+        // The tool's name says "context", so the words alone read as a full context: the refused
+        // call is still passed on, and no turn is dropped
+        for body in [
+            r#"{"error":{"message":"tool call validation failed: attempted to call tool 'read_context' which was not in request.tools","type":"invalid_request_error","code":"tool_use_failed","failed_generation":"{\"name\": \"read_context\", \"arguments\": {\"path\": \"src/context.rs\"}}"}}"#,
+            r#"{"error":{"message":"tool call validation failed: attempted to call tool 'read_file' which was not in request.tools","type":"invalid_request_error","code":"tool_use_failed","failed_generation":"{\"name\": \"read_file\", \"arguments\": {\"path\": \"src/context.rs\", \"note\": \"the context is too long\"}}"}}"#,
+        ] {
+            let (url, seen) = refusing_server(body);
+            let mut config = cluaiz_core::providers::Provider::new(&url);
+            config.auth = Some("none".into());
+            let target = Target { provider: "test".into(), model: "test-model".into(), config };
+            let mut request = json!({"model": "test-model", "messages": [
+                {"role": "system", "content": "rules"},
+                {"role": "user", "content": "first"},
+                {"role": "assistant", "content": "one"},
+                {"role": "user", "content": "second"},
+                {"role": "assistant", "content": "two"},
+                {"role": "user", "content": "third"}
+            ]});
+            let (opened, opening) = open(&target, &mut request, Room { drop_turns: true }, None).await.unwrap();
+            assert!(matches!(opened, Opened::Calls(_)));
+            assert_eq!(opening.dropped, 0);
+            assert_eq!(request["messages"].as_array().unwrap().len(), 6);
+            assert_eq!(seen.load(std::sync::atomic::Ordering::SeqCst), 1);
+        }
     }
 }

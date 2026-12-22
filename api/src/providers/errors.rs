@@ -28,44 +28,35 @@ pub enum Failure {
     Other,
 }
 
-/// The kind of a failed answer, from its status and the whole body: the provider's error code
-/// first, then the words of its message. `error_message` and the retry in `chat.rs` both use it
-/// on the same body, so the words the person reads and what the Engine does always agree.
+/// The kind of a failed answer, from its status and the body's error: the provider's error code
+/// first, then the words of its message. Only `error.code` / `error.type`, `error.message` and a
+/// proxy's `error.metadata.raw` are read, never other fields (`failed_generation` holds model
+/// output that may say "context"). `error_message` and the retry in `chat.rs` both use it on the
+/// same body, so the words the person reads and what the Engine does always agree.
 pub fn classify(status: u16, body: &str) -> Failure {
-    let code = error_code(body);
+    let codes = error_codes(body);
+    let has = |code: &str| codes.iter().any(|c| c == code);
     // OpenAI's `insufficient_quota` is an empty balance whatever the status: waiting never helps
-    if code.as_deref() == Some("insufficient_quota") {
+    if has("insufficient_quota") {
         return Failure::Quota;
     }
-    let text = provider_text(body);
-    let first = classify_text(status, code.as_deref(), text.as_deref().unwrap_or(body));
-    // Proxies wrap the real cause (OpenRouter: "Provider returned error" with the upstream body
-    // in `metadata.raw`, or words outside the message): when the message alone gives only Other
-    // or RateLimited, the words of the whole body may name the cause. The whole body can only
-    // sharpen the answer, never turn a named cause back into Other or RateLimited.
-    if text.is_some() && matches!(first, Failure::Other | Failure::RateLimited) {
-        let whole = classify_text(status, code.as_deref(), body);
-        if !matches!(whole, Failure::Other | Failure::RateLimited) {
-            return whole;
-        }
-    }
-    first
-}
-
-fn classify_text(status: u16, code: Option<&str>, text: &str) -> Failure {
-    let lower = text.to_lowercase();
-    // A limit per minute or day passes; a spending cap or an empty balance does not. Words are
-    // matched in the message, never in links (Groq's per-minute limit links to its billing page).
-    let words: String = lower
+    let text = provider_text(body).unwrap_or_else(|| body.to_string());
+    // Words are matched in the message, never in links (Groq's per-minute limit links to its
+    // billing page, Gemini's errors link to pages whose address may say "context")
+    let words: String = text
+        .to_lowercase()
         .split_whitespace()
         .filter(|w| !w.contains("://"))
         .collect::<Vec<_>>()
         .join(" ");
+    // A limit per minute or day passes; a spending cap or an empty balance does not
     let passes = [
         "per minute",
         "per day",
         "per second",
         "try again in",
+        "retry in",
+        "please retry",
         "(tpm)",
         "(rpm)",
         "(tpd)",
@@ -88,18 +79,18 @@ fn classify_text(status: u16, code: Option<&str>, text: &str) -> Failure {
     // `rate_limit_exceeded` even on a 413 whose message says "Request too large"; OpenAI's and
     // llama-server's full context are `context_length_exceeded` / `exceed_context_size_error`
     if matches!(status, 400 | 413) {
-        match code {
-            Some("rate_limit_exceeded") if quota => return Failure::Quota,
-            Some("rate_limit_exceeded") => return Failure::TokenRateExceeded,
-            Some("context_length_exceeded" | "exceed_context_size_error") => return Failure::ContextFull,
-            _ => {}
+        if has("rate_limit_exceeded") {
+            return if quota { Failure::Quota } else { Failure::TokenRateExceeded };
+        }
+        if has("context_length_exceeded") || has("exceed_context_size_error") {
+            return Failure::ContextFull;
         }
     }
     // OpenAI sends a request that is larger than the whole per-minute budget as a 429
     // ("Request too large for gpt-4o ... on tokens per min (TPM): Limit 30000, Requested 50000"):
     // waiting never lets it through, so it is not retried
-    let per_minute_tokens = words.contains("tokens per min") || words.split(|c: char| !c.is_alphanumeric()).any(|unit| matches!(unit, "tpm" | "itpm" | "otpm"));
-    if status == 429 && !quota && words.contains("request too large") && per_minute_tokens {
+    let tpm_unit = words.split(|c: char| !c.is_alphanumeric()).any(|unit| matches!(unit, "tpm" | "itpm" | "otpm"));
+    if status == 429 && !quota && words.contains("request too large") && (words.contains("tokens per min") || tpm_unit) {
         return Failure::TokenRateExceeded;
     }
     match status {
@@ -108,31 +99,44 @@ fn classify_text(status: u16, code: Option<&str>, text: &str) -> Failure {
         402 => Failure::Quota,
         429 if quota => Failure::Quota,
         429 => Failure::RateLimited,
-        400 | 413 if words.contains("tokens per minute")
-            || words.contains("tokens per second")
-            || words.split(|c: char| !c.is_alphanumeric()).any(|unit| matches!(unit, "tpm" | "itpm" | "otpm")) =>
-        {
+        400 | 413 if words.contains("tokens per minute") || words.contains("tokens per second") || tpm_unit => {
             Failure::TokenRateExceeded
         }
-        400 | 413 if context_full(&lower) => Failure::ContextFull,
+        400 | 413 if context_full(&words) => Failure::ContextFull,
         500..=599 => Failure::Busy,
-        _ if lower.contains("overloaded") => Failure::Busy,
+        _ if words.contains("overloaded") => Failure::Busy,
         _ => Failure::Other,
     }
 }
 
-/// `error.message` of a JSON error body (or `error` when it is a string), followed by
-/// `error.metadata.raw` when a proxy put the upstream answer there (OpenRouter: a string or a
-/// JSON value); a list of errors (Gemini) gives its first
+/// The `error` object of a JSON error body; a list of errors (Gemini) gives its first
+fn error_of(value: &Value) -> Option<&Value> {
+    value.as_array().and_then(|list| list.first()).unwrap_or(value).get("error")
+}
+
+/// `error.message` of an error (or the error itself when it is a string)
+fn message_of(error: &Value) -> Option<String> {
+    error.get("message").and_then(Value::as_str).or_else(|| error.as_str()).map(str::to_owned)
+}
+
+/// A proxy's `error.metadata.raw` (OpenRouter puts the upstream answer there): a JSON error in
+/// it, as a string or a value, gives its own error; plain text is the upstream message
+fn raw_of(error: &Value) -> Option<Value> {
+    match error.get("metadata")?.get("raw")? {
+        Value::String(text) => Some(serde_json::from_str::<Value>(text).unwrap_or_else(|_| Value::String(text.clone()))),
+        Value::Null => None,
+        other => Some(other.clone()),
+    }
+}
+
+/// `error.message` of a JSON error body, followed by the message of a proxy's `metadata.raw`
 fn provider_text(body: &str) -> Option<String> {
     let value: Value = serde_json::from_str(body).ok()?;
-    let value = value.as_array().and_then(|list| list.first().cloned()).unwrap_or(value);
-    let error = value.get("error")?;
-    let message = error.get("message").and_then(Value::as_str).map(str::to_owned).or_else(|| error.as_str().map(str::to_owned));
-    let raw = error.get("metadata").and_then(|metadata| metadata.get("raw")).and_then(|raw| match raw {
-        Value::Null => None,
+    let error = error_of(&value)?;
+    let message = message_of(error);
+    let raw = raw_of(error).and_then(|raw| match &raw {
         Value::String(text) => Some(text.clone()),
-        other => Some(other.to_string()),
+        other => error_of(other).and_then(message_of),
     });
     match (message, raw) {
         (Some(message), Some(raw)) => Some(format!("{message}: {raw}")),
@@ -140,27 +144,33 @@ fn provider_text(body: &str) -> Option<String> {
     }
 }
 
-/// `error.code` (or `error.type` when it is not a number) of a JSON error body, lowercased
-fn error_code(body: &str) -> Option<String> {
-    let value: Value = serde_json::from_str(body).ok()?;
-    let value = value.as_array().and_then(|list| list.first().cloned()).unwrap_or(value);
-    let error = value.get("error")?;
-    ["code", "type"].iter().find_map(|field| error.get(*field).and_then(Value::as_str)).map(str::to_lowercase)
+/// `error.code` (or `error.type` when it is not a number) of a JSON error body and of a proxy's
+/// `metadata.raw`, lowercased
+fn error_codes(body: &str) -> Vec<String> {
+    let Ok(value) = serde_json::from_str::<Value>(body) else { return Vec::new() };
+    let code = |error: &Value| ["code", "type"].iter().find_map(|field| error.get(*field).and_then(Value::as_str)).map(str::to_lowercase);
+    let Some(error) = error_of(&value) else { return Vec::new() };
+    let raw = raw_of(error);
+    [code(error), raw.as_ref().and_then(error_of).and_then(code)].into_iter().flatten().collect()
 }
 
-fn context_full(lower: &str) -> bool {
-    lower.contains("context")
-        || lower.contains("too long")
-        || lower.contains("too large")
-        || lower.contains("reduce the length")
-        || lower.contains("maximum length")
+fn context_full(words: &str) -> bool {
+    words.contains("context")
+        || words.contains("too long")
+        || words.contains("too large")
+        || words.contains("reduce the length")
+        || words.contains("maximum length")
 }
+
+/// The most characters of the provider's own words kept in an error
+const DETAIL_CHARS: usize = 400;
 
 /// A failed provider answer in plain words. A context overflow says "exceeds the available
 /// context", as the Engine's own error does, so callers that make room for it work the same.
 pub fn error_message(target: &Target, status: u16, body: &str, key: Option<&str>) -> String {
-    let detail = provider_text(body).unwrap_or_else(|| body.chars().take(400).collect());
-    let detail = redact(detail.trim(), key);
+    // Redacted whole, then cut, so no piece of a key is left at the cut
+    let detail = provider_text(body).unwrap_or_else(|| body.to_string());
+    let detail: String = redact(detail.trim(), key).chars().take(DETAIL_CHARS).collect();
     let name = target.full_name();
     let what = match classify(status, body) {
         // Signed in, but the account may not use this model (AWS and Google say "not authorized")
@@ -293,6 +303,7 @@ pub(super) fn refused_field<'a>(status: u16, body: &str, sent: &[&'a str]) -> Op
 mod tests {
     use super::*;
     use cluaiz_core::providers::Provider;
+    use serde_json::json;
 
     #[test]
     fn oversized_token_rate_request_preserves_history_and_does_not_retry() {
@@ -363,6 +374,9 @@ mod tests {
         assert!(message.contains(CONTEXT_FULL) && message.contains("maximum context length"), "{message}");
         let context_json = r#"{"error":{"code":400,"message":"Provider returned error","metadata":{"raw":{"error":{"message":"maximum context length exceeded"}}}}}"#;
         assert_eq!(classify(400, context_json), Failure::ContextFull);
+        // The upstream code decides as the provider's own would
+        let coded = r#"{"error":{"code":400,"message":"Provider returned error","metadata":{"raw":"{\"error\":{\"message\":\"Invalid request\",\"code\":\"context_length_exceeded\"}}"}}}"#;
+        assert_eq!(classify(400, coded), Failure::ContextFull);
         // A spending limit named only upstream is a quota, not a wait
         let quota = r#"{"error":{"code":429,"message":"Provider returned error","metadata":{"raw":"{\"error\":{\"message\":\"Your credit balance is too low to access the API.\"}}","provider_name":"Anthropic"}}}"#;
         let failure = classify(429, quota);
@@ -372,9 +386,47 @@ mod tests {
         // Upstream words that only say "wait" stay a wait
         let wait = r#"{"error":{"code":429,"message":"Provider returned error","metadata":{"raw":"Rate limit reached. Please try again in 2s."}}}"#;
         assert_eq!(classify(429, wait), Failure::RateLimited);
-        // Words outside the message are read when the message names no cause
-        let outside = r#"{"error":{"message":"Bad request","details":"prompt is too long for this model"}}"#;
-        assert_eq!(classify(400, outside), Failure::ContextFull);
+    }
+
+    /// Groq's refused call: `failed_generation` is the model's own output and may say "context"
+    const REFUSED_CALL: &str = r#"{"error":{"message":"tool call validation failed: attempted to call tool 'read_file' which was not in request.tools","type":"invalid_request_error","code":"tool_use_failed","failed_generation":"{\"name\": \"read_file\", \"arguments\": {\"path\": \"src/context.rs\", \"note\": \"the context is too long\"}}"}}"#;
+
+    #[test]
+    fn model_output_in_an_error_is_never_read_as_its_cause() {
+        assert_ne!(classify(400, REFUSED_CALL), Failure::ContextFull);
+        assert!(refused_calls(REFUSED_CALL).is_some());
+        // The same body behind OpenRouter, as JSON in `metadata.raw`
+        let inner: Value = serde_json::from_str(REFUSED_CALL).unwrap();
+        let proxied = json!({"error": {"code": 400, "message": "Provider returned error", "metadata": {"raw": inner}}}).to_string();
+        assert_ne!(classify(400, &proxied), Failure::ContextFull);
+        let proxied_text = json!({"error": {"code": 400, "message": "Provider returned error", "metadata": {"raw": REFUSED_CALL}}}).to_string();
+        assert_ne!(classify(400, &proxied_text), Failure::ContextFull);
+        // Fields other than the message are not read
+        let other_fields = r#"{"error":{"message":"Bad request","param":"context","details":"prompt is too long"}}"#;
+        assert_eq!(classify(400, other_fields), Failure::Other);
+        // A help link whose address says "context" is not a full context
+        let gemini = r#"{"error":{"code":400,"message":"Invalid value at 'contents'. See https://ai.google.dev/gemini-api/docs/long-context for help.","status":"INVALID_ARGUMENT"}}"#;
+        assert_eq!(classify(400, gemini), Failure::Other);
+        let link_busy = r#"{"error":{"message":"Bad request, see https://example.com/overloaded-errors"}}"#;
+        assert_eq!(classify(418, link_busy), Failure::Other);
+    }
+
+    #[test]
+    fn a_free_tier_limit_that_says_retry_in_is_waited_for() {
+        let gemini = r#"[{"error":{"code":429,"message":"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://ai.google.dev/gemini-api/docs/rate-limits. Please retry in 37.4s.","status":"RESOURCE_EXHAUSTED"}}]"#;
+        let failure = classify(429, gemini);
+        assert_eq!(failure, Failure::RateLimited);
+        assert!(super::super::retry::wait_after(failure, 1, None).is_some());
+    }
+
+    #[test]
+    fn the_providers_words_in_an_error_are_capped() {
+        let long = format!(r#"{{"error":{{"message":"{}","metadata":{{"raw":"{}"}}}}}}"#, "a".repeat(600), "b".repeat(600));
+        let message = error_message(&target(), 418, &long, None);
+        let detail = message.split_once(": ").map(|(_, detail)| detail).unwrap_or("");
+        assert_eq!(detail.chars().count(), DETAIL_CHARS, "{message}");
+        let plain = "x".repeat(2000);
+        assert!(error_message(&target(), 418, &plain, None).chars().count() < DETAIL_CHARS + 40);
     }
 
     #[test]

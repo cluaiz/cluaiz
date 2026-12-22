@@ -105,9 +105,12 @@ requested limit, the adapter chooses its default. For example, Anthropic require
 - `chat.rs`:
   - **Logic:** `open` sends a chat request until it is answered or cannot be. `ProviderRun` is a
     provider model as the model of the Engine's own chat (`dispatch`, `dispatch_prepared`).
-  - **Flow:** On a non-2xx answer, in order: drop the oldest turn when the context is full
-    (`room.drop_turns`); pass on a refused call to a function not in `tools`, or send once more
-    with a reminder; lower `max_tokens` for Claude; send again without thinking off when the
+  - **Flow:** On a non-2xx answer, in order: pass on a refused call to a function not in
+    `tools`, or send once more with a reminder; drop the oldest turn when the context is full
+    (`room.drop_turns`). The refused call comes first because its body carries model output
+    (`failed_generation`) and a tool name that may say "context"; dropping turns never answers a
+    refused call (`a_refused_call_is_passed_on_before_any_turn_is_dropped` runs `open` against a
+    local port and checks that no turn is dropped and one request is sent). Then lower `max_tokens` for Claude; send again without thinking off when the
     model cannot stop thinking; leave out an optional field the provider refuses; wait and retry
     rate limits and busy answers. The stream is read on a spawned task; thinking is passed on as
     it comes (also with thinking off), and an answer with nothing in it is asked for once more.
@@ -130,17 +133,25 @@ requested limit, the adapter chooses its default. For example, Anthropic require
     `exceed_context_size_error` (llama-server) are ContextFull, and with quota words
     `rate_limit_exceeded` is Quota; then the words of `error.message` followed by
     `error.metadata.raw`, where a proxy puts the upstream answer (OpenRouter: "Provider returned
-    error" with the real cause in `raw`, as a string or JSON). When those words give only Other or
-    RateLimited, the words of the whole body are read too and win only when they name a cause, so
-    a context overflow behind a proxy still drops the oldest turns and a quota behind a proxy is
-    not retried. A 429 whose request alone is larger than the
-    per-minute budget (OpenAI: "Request too large ... tokens per min (TPM)") is TokenRateExceeded,
-    since waiting never lets it through. `classify` and `error_message` read the same whole body,
-    so the message the person sees and the retry in `chat.rs` never disagree. Tested with
-    real-shaped bodies in `provider_bodies_are_told_apart_by_their_code`,
-    `the_message_and_the_retry_read_the_same_code` and
+    error" with the real cause in `raw`). A `raw` that is a JSON error, as a string or a value,
+    gives only its own `error.code` / `error.type` and `error.message`; plain text in `raw` is
+    read as the upstream message. No other field is read: `failed_generation`, `param`, details
+    and links can hold model output or addresses with words such as "context" (a Groq refused
+    call whose arguments named `src/context.rs` read as a full context and dropped turns). Words
+    containing `://` are left out of every check. "retry in" and "please retry" mark a limit
+    that passes, so Gemini's free tier ("exceeded your current quota ... Please retry in 37.4s")
+    is waited for. A 429 whose request alone is larger than the per-minute budget (OpenAI:
+    "Request too large ... tokens per min (TPM)") is TokenRateExceeded, since waiting never lets
+    it through. `classify` and `error_message` read the same body, so the message the person
+    sees and the retry in `chat.rs` never disagree; the provider's words in the message are
+    redacted, then cut at 400 characters (`DETAIL_CHARS`). Tested with real-shaped bodies in
+    `provider_bodies_are_told_apart_by_their_code`,
+    `the_message_and_the_retry_read_the_same_code`,
     `a_request_larger_than_the_per_minute_budget_is_not_retried_on_a_429`,
-    `a_proxy_error_is_read_from_its_upstream_body` and
+    `a_proxy_error_is_read_from_its_upstream_body`,
+    `model_output_in_an_error_is_never_read_as_its_cause`,
+    `a_free_tier_limit_that_says_retry_in_is_waited_for`,
+    `the_providers_words_in_an_error_are_capped` and
     `insufficient_quota_alone_is_a_quota_on_any_status`; `error_message` and `send_error` write one sentence that names the
     provider and what to do; `refused_field`, `tool_call_refused`, `refused_calls`,
     `thinking_required` recognise refusals that `open` can fix.
