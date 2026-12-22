@@ -93,9 +93,9 @@ test('write connector source inputs are included without credential files', t =>
 
 test('refund fixture approval policy permits only its bounded synthetic reads', () => {
   const { validate, allowed } = require('./refund.cjs');
-  const generated = validate();
-  assert.equal(new URL(generated.seed).origin, 'https://httpbingo.org');
-  assert.equal(generated.phrase, '30 days');
+  // No built-in fixture any more: a missing one stops the run before the model is asked
+  assert.throws(()=>validate(), /QA040_REFUND_FIXTURE is required/);
+  assert.throws(()=>validate(''), /QA040_REFUND_FIXTURE is required/);
   const fixture = validate({seed:'https://fixture.test/',url:'https://fixture.test/refund',phrase:'30 days'});
   assert(allowed({discover_url:fixture.seed},fixture));
   assert(allowed({url:fixture.url,max_chars:5000},fixture));

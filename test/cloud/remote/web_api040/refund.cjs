@@ -1,14 +1,16 @@
-// Find and open a synthetic refund page. Fixture URLs/data are supplied by the test operator.
+// Find and open a synthetic refund page. Fixture URLs/data are supplied by the test operator in
+// QA040_REFUND_FIXTURE: {"seed":"https://.../","url":"https://.../refund","phrase":"30 days"}, two
+// text/html pages on one public https origin, the seed linking to the policy page.
+//
+// No built-in fixture: web_discover and web_fetch refuse plain http and local or private addresses
+// (agents/src/plugins/net.rs, check_target), so a server started by this script cannot be reached
+// without weakening that guard. The public echo used before stopped working: httpbingo.org/base64
+// answers HTTP 400 for unpadded base64url and HTML-escapes a text/html body (no links for
+// web_discover); httpbin.org/base64 answers text/plain (Run 163 probes/qwen35-4b/httpbingo_curl.log,
+// Run 164 results/t2/journals/00-r163-httpbingo-refund-check.json).
 const assert = require('node:assert/strict');
-function defaultFixture() {
-  // Stateless GET echo documented at https://httpbingo.org/ (base64 + content-type).
-  const page = html => `https://httpbingo.org/base64/${Buffer.from(html).toString('base64url')}?content-type=text%2Fhtml`;
-  const url = page('<title>Synthetic refund policy</title><p>Unused fixture orders can be refunded within 30 days.</p>');
-  const seed = page(`<title>Synthetic shop</title><a href="${url}">Refund policy</a><a href="/status/200">Other information</a>`);
-  return {seed,url,phrase:'30 days'};
-}
 function validate(raw) {
-  if (raw === undefined || raw === '') raw = defaultFixture();
+  assert(raw !== undefined && raw !== '', 'QA040_REFUND_FIXTURE is required: {"seed","url","phrase"} on one public https origin');
   const fixture = typeof raw === 'string' ? JSON.parse(raw) : raw;
   assert(fixture && Object.keys(fixture).sort().join(',') === 'phrase,seed,url');
   const seed = new URL(fixture.seed), page = new URL(fixture.url);
@@ -27,6 +29,10 @@ function allowed(args, fixture) {
 }
 async function run({ cep, post, model, fixture: raw }) {
   const fixture = validate(raw);
+  // The fixture itself first, so a broken fixture is never reported as a model failure
+  const seen = await cep('tools.call', { kind:'plugin', name:'web-search', fn:'web_discover', input:{discover_url:fixture.seed} }, 'refund-seed-control');
+  assert.equal(seen.result?.status, 'success', 'fixture seed page could not be discovered');
+  assert(seen.result.links?.some(link => link.url === fixture.url), 'fixture seed page does not link to the policy page');
   const control = await cep('tools.call', { kind:'plugin', name:'web-search', fn:'web_fetch', input:{url:fixture.url,max_chars:5000} }, 'refund-control');
   assert.equal(control.result?.status, 'success');
   assert.equal(control.result?.truncated, false);
