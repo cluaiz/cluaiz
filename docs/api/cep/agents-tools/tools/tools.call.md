@@ -36,7 +36,7 @@ params:
     type: "object | null"
     req: false
     desc: "Values for settings the tool names in its `env` (see `tools.get_settings`), for this call only; they come before the system environment and the saved values"
-    example: {"TAVILY_API_KEY": "tvly-..."}
+    example: null
 request_payload: |
   {
     "id": 1,
