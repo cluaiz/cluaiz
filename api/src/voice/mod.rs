@@ -8,6 +8,9 @@ mod capabilities_tests;
 pub mod certainty;
 #[cfg(test)]
 mod certainty_tests;
+pub mod failure;
+#[cfg(test)]
+mod failure_tests;
 pub mod frames;
 #[cfg(test)]
 mod frames_tests;
