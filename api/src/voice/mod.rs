@@ -8,6 +8,9 @@ mod capabilities_tests;
 pub mod certainty;
 #[cfg(test)]
 mod certainty_tests;
+pub mod commands;
+#[cfg(test)]
+mod commands_tests;
 pub mod failure;
 #[cfg(test)]
 mod failure_tests;
@@ -23,6 +26,7 @@ mod playback_tests;
 pub mod policy;
 #[cfg(test)]
 mod policy_tests;
+pub mod refusal;
 pub mod requests;
 #[cfg(test)]
 mod requests_tests;
