@@ -130,6 +130,8 @@ pub struct CatalogEntry {
     function_terms: HashSet<String>,
     function_description_terms: HashSet<String>,
     description_terms: HashSet<String>,
+    /// The functions' own names, as the tool lists them
+    function_names: Vec<String>,
     /// Estimated tokens `load_tool` adds (instructions plus known functions)
     load_cost: usize,
 }
@@ -146,9 +148,11 @@ impl CatalogEntry {
         let functions = listed_functions(&entry.category, &local_dir, manifest.as_ref());
         let mut function_terms = HashSet::new();
         let mut function_description_terms = HashSet::new();
+        let mut function_names = Vec::new();
         for function in &functions {
             if let Some(name) = function.get("name").and_then(Value::as_str) {
                 function_terms.extend(terms(name));
+                function_names.push(name.to_string());
             }
             if let Some(description) = function.get("description").and_then(Value::as_str) {
                 function_description_terms.extend(terms(description));
@@ -179,6 +183,7 @@ impl CatalogEntry {
             function_terms,
             function_description_terms,
             description_terms: terms(&format!("{} {}", entry.description, manifest_title_or_empty(&manifest))).into_iter().collect(),
+            function_names,
             load_cost: estimate_load_cost(&local_dir, &functions),
         }
     }
@@ -209,6 +214,7 @@ impl CatalogEntry {
             function_terms: HashSet::new(),
             function_description_terms: HashSet::new(),
             description_terms: terms(description).into_iter().collect(),
+            function_names: Vec::new(),
             load_cost: 0,
         }
     }
@@ -655,13 +661,28 @@ impl ToolSearch {
     }
 
     pub async fn load(id: &str, functions: &[String], query: &str, max_chars: usize) -> LoadResult {
-        let Some(entry) = Self::catalog(&[]).into_iter().find(|e| e.id.eq_ignore_ascii_case(id)) else {
-            let installed: Vec<String> = Self::catalog(&[]).into_iter().map(|e| e.id).collect();
-            return LoadResult::refused(format!(
-                "No switched-on tool has the id \"{}\". Installed tools: {}.",
-                id,
-                installed.join(", ")
-            ));
+        let catalog = Self::catalog(&[]);
+        let mut functions = functions.to_vec();
+        let mut found_by = None;
+        let entry = match catalog.iter().find(|e| e.id.eq_ignore_ascii_case(id)) {
+            Some(entry) => entry.clone(),
+            // A small model asks for a function by name as if it were the tool (`web-crawl` for
+            // `web_crawl` of `web-search`, Run 163): the one tool that has it is loaded with it
+            None => match owner_of_function(&catalog, id) {
+                Some((entry, function)) => {
+                    found_by = Some(function.clone());
+                    functions = vec![function];
+                    entry.clone()
+                }
+                None => {
+                    let installed: Vec<&str> = catalog.iter().map(|e| e.id.as_str()).collect();
+                    return LoadResult::refused(format!(
+                        "No switched-on tool has the id \"{}\". Installed tools: {}.",
+                        id,
+                        installed.join(", ")
+                    ));
+                }
+            },
         };
         let compiled = ToolPromptCompiler::compile_tools(std::slice::from_ref(&entry.id)).await;
         let instructions = compiled.skill_instructions;
@@ -717,6 +738,9 @@ impl ToolSearch {
         }
 
         let mut text = format!("Loaded tool '{}' ({}).\n", entry.id, entry.category);
+        if let Some(function) = &found_by {
+            text.push_str(&format!("\"{id}\" is not a tool id: it is the function '{function}' of the tool '{}'.\n", entry.id));
+        }
         if !instructions.is_empty() {
             text.push_str(&instructions);
             text.push('\n');
@@ -737,6 +761,16 @@ impl ToolSearch {
         text.push_str(&format!("When this tool is not useful, call unload_tool with id \"{}\".", entry.id));
         LoadResult { loaded: Some(entry.id), text }
     }
+}
+
+/// The one switched-on tool with a function of this name (case and `-` / `_` ignored), and the
+/// function's own name. None when no tool or more than one has it.
+fn owner_of_function<'a>(catalog: &'a [CatalogEntry], name: &str) -> Option<(&'a CatalogEntry, String)> {
+    let plain = |text: &str| text.trim().to_lowercase().replace('-', "_");
+    let wanted = plain(name);
+    let mut owners = catalog.iter().filter_map(|entry| entry.function_names.iter().find(|f| plain(f) == wanted).map(|f| (entry, f.clone())));
+    let owner = owners.next()?;
+    owners.next().is_none().then_some(owner)
 }
 
 /// `read_tool_file`: a file of a switched-on tool, whole, or the tool's files when `path` is empty
@@ -937,6 +971,7 @@ mod tests {
             function_terms: functions.iter().flat_map(|f| terms(f)).collect(),
             function_description_terms: HashSet::new(),
             description_terms: terms(description).into_iter().collect(),
+            function_names: functions.iter().map(|f| f.to_string()).collect(),
             load_cost: 0,
         }
     }
@@ -1016,6 +1051,19 @@ mod tests {
         let catalog = vec![entry("fetch", "fetch", "Web content fetching", &[], &["fetch_url"])];
         let c = ToolSearch::suggest(&catalog, "that fetch was rude", None);
         assert!(c.iter().all(|c| c.level == Level::Title));
+    }
+
+    #[test]
+    fn a_function_name_finds_the_one_tool_that_has_it() {
+        let mut tools = catalog();
+        tools.push(entry("web-search", "web-search", "Searches the web and reads pages", &[], &["web_search", "web_crawl"]));
+        let found = |tools: &[CatalogEntry], name: &str| owner_of_function(tools, name).map(|(entry, function)| (entry.id.clone(), function));
+        assert_eq!(found(&tools, "web-crawl"), Some(("web-search".to_string(), "web_crawl".to_string())));
+        assert_eq!(found(&tools, "WEB_CRAWL"), Some(("web-search".to_string(), "web_crawl".to_string())));
+        assert_eq!(found(&tools, "crawl"), None);
+        // Two tools with the same function: the model must say which
+        tools.push(entry("other-search", "other-search", "Another search", &[], &["web_crawl"]));
+        assert_eq!(found(&tools, "web-crawl"), None);
     }
 
     #[test]
