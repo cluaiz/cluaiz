@@ -23,8 +23,8 @@ and `cluaiz mcp-server`.)
 ![MCP server process: started on the first call, reused, stopped after 10 idle minutes or when more than 4 run; restarted after 1 s then 2 s; unavailable after 3 crashes in 10 minutes](../../../docs/assets/engine/mcp-server-life.png)
 
 ## Interface
-- **`client.rs`:** `McpClient::{list_tools, call_tool, get_cached_tools, clear_tool_cache,
-  stop_server, is_unavailable}`; `Job` (Windows job object, a no-op elsewhere).
+- **`client.rs`:** `McpClient::{list_tools, call_tool, get_cached_tools, declared_tools,
+  clear_tool_cache, stop_server, is_unavailable}`; `Job` (Windows job object, a no-op elsewhere).
 - **`http.rs`:** `HttpSession`, the Streamable HTTP transport.
 - **`manifest.rs`:** `McpManifest`, `McpDiscovery`, `McpActivation`, `McpExecution`,
   `McpManifestParser::parse_file`.
@@ -126,8 +126,13 @@ Messages show the URL without its query string, and header values are never put 
     since a first start can include a package download (`npx -y`, `uvx`).
   - **Running servers:** a server with no request for 10 minutes is stopped and started again on
     its next call; at most 4 run at once, and starting one more stops the least recently used.
-  - **Tool lists:** `tools/list` is read page by page (at most 50 pages) and cached per server;
-    `clear_tool_cache` drops the cache.
+  - **Tool lists:** `tools/list` is read page by page (at most 50 pages) and cached per server,
+    in memory and in `<package>/.cache/tools_list.json`; `clear_tool_cache` drops the memory
+    cache. A tool call does not list, so a server that was only called, or never ran, has no
+    saved list: then `declared_tools` gives the functions named in the package's `expose`
+    (name and allowed inputs only, no hints), and `tool_search::listed_functions` (behind
+    `tools.list` and the automation catalog) uses it. The real list replaces it once a server
+    answered `tools/list`.
   - **Windows:** ending the launcher (`npx.cmd`, `uvx`) would leave the real server running and
     holding handles it inherited (such as a listening port); the job object ends all of them
     when the server stops and when the Engine exits.
@@ -153,6 +158,7 @@ Messages show the URL without its query string, and header values are never put 
 |---|---|---|
 | One long-lived process per server, reused for every call | starting `npx` / `uvx` servers takes seconds (the first start may download a package) | a process per call |
 | A call with values for that call only (`tool_env::call_values`, from `tools.call` `settings`) starts its own process and stops it after the call | a server reads its settings from its environment when it starts, so the shared process would not see them, and the values must not stay in a process other calls use | restart the shared process with the values |
+| A server with no saved tool list is listed from its `expose` names (`declared_tools`), without starting it | `automations.save` refused `mcp:sql-database/execute_sql` and `mcp:mongodb/find` as `unknown_node` because nothing had listed those servers yet (Run 164, T2.7 and T2.9); `expose` is already the only set of functions a call may use (`check_exposed`), so a name there is always callable. No hints are invented: such a function counts as neither read-only nor offline until the real list says so | start the server from the catalog to ask `tools/list`: saving would then start third-party processes (`npx` downloads, database connections) and fail while a database setting is still empty |
 | At most 4 servers running, idle stop after 10 minutes | each server holds memory while idle | keep every started server |
 | Crash backoff 1 s, 2 s, then unavailable after 3 crashes in 10 minutes | a server that crashes on start would otherwise be restarted in a loop on every call | restart without limit |
 | HTTP transport on the existing `reqwest` (no new dependency) | `reqwest` is already used by the installer; an event stream is read with `Response::chunk`, which needs no extra feature | a dedicated MCP SDK crate, or turning on reqwest's `stream` feature |
@@ -167,6 +173,8 @@ Messages show the URL without its query string, and header values are never put 
 | Test | What it proves |
 |---|---|
 | `user_env_gives_only_the_named_values_of_this_package` | a server gets only the values its manifest names |
+| `declared_tools_come_from_expose_until_the_server_listed_its_own` | a package with `expose` and no saved list gives one function per name, sorted, with only the allowed inputs and no annotations, and writes no cache file; no `expose`, nothing |
+| `an_mcp_server_that_never_ran_lists_its_exposed_functions` (`tool_search.rs`) | an empty cache lists the `expose` names; once `.cache/tools_list.json` exists, its entries (with their hints) win |
 | `expose_limits_tools_and_inputs` | with an `expose` list, only the listed tools and their listed inputs are shown to the model, and a call outside it is refused whatever sends it (`only_exposed`, `check_exposed`) |
 | `test_restart_backoff_and_unavailable` | the 1 s / 2 s backoff and the unavailable state after 3 crashes |
 | `header_values_expand_named_settings` | `${NAME}` in header values |

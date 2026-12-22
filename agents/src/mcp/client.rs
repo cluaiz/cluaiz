@@ -702,6 +702,25 @@ impl McpClient {
         }
         None
     }
+
+    /// The functions a package names in `expose`, for a server whose real list is not known yet
+    /// (it never ran here). Each has only its name and an input schema with the allowed inputs
+    /// and nothing else; no hints, so nothing is taken as read-only or offline. Lets a catalog
+    /// know the function without starting the server; the real list replaces it once a running
+    /// server answered `tools/list`.
+    pub fn declared_tools(mcp_dir: &Path) -> Option<Vec<Value>> {
+        let exposed = exposed_tools(mcp_dir)?;
+        let mut names: Vec<&String> = exposed.keys().collect();
+        names.sort();
+        let tools: Vec<Value> = names
+            .into_iter()
+            .map(|name| {
+                let properties: serde_json::Map<String, Value> = exposed[name].iter().map(|input| (input.clone(), json!({}))).collect();
+                json!({ "name": name, "inputSchema": { "type": "object", "properties": properties, "additionalProperties": false } })
+            })
+            .collect();
+        (!tools.is_empty()).then_some(tools)
+    }
 }
 
 /// The values of the settings named in the package's `env`: the system environment first, then
@@ -806,6 +825,24 @@ mod tests {
         assert!(check_exposed(&exposed, "open", &json!({"url": "https://a"})).is_ok());
         assert!(check_exposed(&exposed, "open", &json!({"extraArgs": ["--x"]})).is_err());
         assert!(check_exposed(&exposed, "eval", &json!({"script": "1"})).is_err());
+    }
+
+    #[test]
+    fn declared_tools_come_from_expose_until_the_server_listed_its_own() {
+        let dir = std::env::temp_dir().join(format!("cluaiz-declared-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(&dir).unwrap();
+        // No package.json, or no expose: nothing declared
+        assert_eq!(McpClient::declared_tools(&dir), None);
+        std::fs::write(dir.join("package.json"), r#"{"expose":{"find":["database","filter"],"aggregate":[]}}"#).unwrap();
+        let declared = McpClient::declared_tools(&dir).unwrap();
+        assert_eq!(declared, vec![
+            json!({"name": "aggregate", "inputSchema": {"type": "object", "properties": {}, "additionalProperties": false}}),
+            json!({"name": "find", "inputSchema": {"type": "object", "properties": {"database": {}, "filter": {}}, "additionalProperties": false}}),
+        ]);
+        // No cache file was written, and nothing claims to be read-only
+        assert!(!tools_list_cache(&dir).exists());
+        assert!(declared.iter().all(|tool| tool.get("annotations").is_none()));
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

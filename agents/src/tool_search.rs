@@ -235,11 +235,14 @@ fn read_manifest(local_dir: &Path) -> Option<Value> {
     serde_json::from_str(&std::fs::read_to_string(local_dir.join("package.json")).ok()?).ok()
 }
 
-/// Functions a tool offers without starting it: an MCP server's last known tool list, or the
-/// `functions` / `tools` of a plugin's or skill's manifest
+/// Functions a tool offers without starting it: an MCP server's last known tool list (else the
+/// functions its package names in `expose`), or the `functions` / `tools` of a plugin's or
+/// skill's manifest
 pub fn listed_functions(category: &str, local_dir: &Path, manifest: Option<&Value>) -> Vec<Value> {
     if category == "mcp" {
-        return McpClient::get_cached_tools(local_dir).unwrap_or_default();
+        return McpClient::get_cached_tools(local_dir)
+            .or_else(|| McpClient::declared_tools(local_dir))
+            .unwrap_or_default();
     }
     manifest
         .and_then(|m| m.get("functions").or_else(|| m.get("tools")))
@@ -1013,6 +1016,22 @@ mod tests {
         let catalog = vec![entry("fetch", "fetch", "Web content fetching", &[], &["fetch_url"])];
         let c = ToolSearch::suggest(&catalog, "that fetch was rude", None);
         assert!(c.iter().all(|c| c.level == Level::Title));
+    }
+
+    #[test]
+    fn an_mcp_server_that_never_ran_lists_its_exposed_functions() {
+        let dir = std::env::temp_dir().join(format!("cluaiz-listed-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("package.json"), r#"{"expose":{"execute_sql":["sql"]}}"#).unwrap();
+        // Empty cache: the names from expose
+        let names = |functions: Vec<Value>| functions.iter().filter_map(|f| f["name"].as_str().map(String::from)).collect::<Vec<_>>();
+        assert_eq!(names(listed_functions("mcp", &dir, None)), ["execute_sql"]);
+        // Once the server listed its own, that list wins
+        std::fs::create_dir_all(dir.join(".cache")).unwrap();
+        std::fs::write(dir.join(".cache").join("tools_list.json"), r#"[{"name":"execute_sql","annotations":{"readOnlyHint":true}}]"#).unwrap();
+        let listed = listed_functions("mcp", &dir, None);
+        assert_eq!(listed[0]["annotations"]["readOnlyHint"], true);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
