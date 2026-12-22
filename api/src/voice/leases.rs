@@ -20,6 +20,8 @@ pub enum Error {
     NotFound,
     Conflict,
     Busy,
+    /// This chat has a call: the same user's (`own`, which may be taken over), or another member's
+    ChatHasCall { own: bool },
     /// The user already has as many open calls as one user may have
     UserLimit,
     Invalid,
@@ -65,13 +67,19 @@ impl Calls {
             timeout,
         })
     }
+    /// New limits for the calls started from now on; open calls keep running.
+    pub fn set_limits(&mut self, capacity: usize, per_user: usize, timeout: Duration) {
+        self.capacity = capacity.max(1);
+        self.per_user = per_user.max(1);
+        self.timeout = timeout.max(Duration::from_secs(1));
+    }
     /// Run from the host timer as well as before admission, including while no clients are connected.
     pub fn reap(&mut self, now: Instant) {
         self.closed
             .retain(|c| now.saturating_duration_since(c.at) < self.timeout);
         self.calls.retain(|&id, entry| {
             if entry.call.session().state() == State::Ended {
-                if self.closed.len() == self.capacity {
+                while self.closed.len() >= self.capacity {
                     self.closed.pop_front();
                 }
                 self.closed.push_back(Closed {
@@ -96,6 +104,17 @@ impl Calls {
         self.calls.contains_key(id)
     }
     pub fn start(&mut self, owner: Owner, key: &str, digest: [u8; 32]) -> Result<Lease, Error> {
+        self.start_or_replace(owner, key, digest, false)
+    }
+    /// With `take_over`, the user's own open call on this chat ends and the new one takes its place:
+    /// a client that was reloaded has lost its lease and cannot end the old call itself.
+    pub fn start_or_replace(
+        &mut self,
+        owner: Owner,
+        key: &str,
+        digest: [u8; 32],
+        take_over: bool,
+    ) -> Result<Lease, Error> {
         if key.trim().is_empty()
             || key.len() > 128
             || owner.principal.is_empty()
@@ -113,6 +132,7 @@ impl Calls {
         {
             return Err(Error::Conflict);
         }
+        let mut replaced = None;
         for (&id, e) in &self.calls {
             let s = e.call.session();
             if owner.principal == s.owner().principal && key == e.key {
@@ -131,19 +151,28 @@ impl Calls {
                 && s.owner().organization == owner.organization
                 && s.state() != State::Ended
             {
-                return Err(Error::Busy);
+                let own = s.owner().principal == owner.principal;
+                if !(own && take_over) {
+                    return Err(Error::ChatHasCall { own });
+                }
+                replaced = Some(id);
             }
         }
+        let freed = usize::from(replaced.is_some());
         let open = self
             .calls
             .values()
             .filter(|e| e.call.session().owner().principal == owner.principal)
             .count();
-        if open >= self.per_user {
+        if open - freed >= self.per_user {
             return Err(Error::UserLimit);
         }
-        if self.calls.len() >= self.capacity {
+        if self.calls.len() - freed >= self.capacity {
             return Err(Error::Busy);
+        }
+        if let Some(old) = replaced.and_then(|id| self.calls.get_mut(&id)) {
+            old.call.end();
+            self.reap(now);
         }
         let lease = Lease {
             call: Uuid::new_v4(),
