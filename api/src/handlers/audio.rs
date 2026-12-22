@@ -184,14 +184,14 @@ fn validate_options(payload: &AudioExecuteRequest, task: AudioTask) -> anyhow::R
         anyhow::bail!("languages and translate_to apply to speech-to-text only");
     }
     if params.language.as_deref().is_some_and(|tag| {
-        !tag.eq_ignore_ascii_case("auto") && !language::valid_tag(tag)
+        !language::accepted_tag(tag, language::SPEECH_LETTERS)
     }) {
         anyhow::bail!("language must be a language identifier or auto");
     }
     if params.languages.len() > MAX_SPEAKER_LANGUAGES {
         anyhow::bail!("languages must contain at most {MAX_SPEAKER_LANGUAGES} language identifiers");
     }
-    if let Some(index) = params.languages.iter().position(|tag| !language::valid_tag(tag)) {
+    if let Some(index) = params.languages.iter().position(|tag| !language::accepted_tag(tag, language::SPEAKER_LETTERS)) {
         anyhow::bail!("languages[{index}] must be a valid language identifier");
     }
     if let Some(target) = params
@@ -427,8 +427,9 @@ pub(crate) async fn dispatch_audio(
             let known = model.stt_languages();
             if !known.is_empty() {
                 let Some(selected) = language::transcription_tag(language, &known) else {
+                    let hint = if known.len() == 1 { " Use a multilingual model (Whisper) for other languages." } else { "" };
                     return error(StatusCode::BAD_REQUEST, "unsupported_language", format!(
-                        "The transcription model does not read '{language}'. It reads: {}.", known.join(", ")
+                        "The transcription model does not read '{language}'. It reads: {}.{hint}", known.join(", ")
                     ));
                 };
                 options.language = Some(selected.to_owned());

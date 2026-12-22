@@ -9,10 +9,33 @@ pub(crate) fn valid_tag(tag: &str) -> bool {
     if tag.len() > MAX_TAG_BYTES {
         return false;
     }
-    if tag.contains('_') {
-        return LanguageIdentifier::try_from_str(&tag.replace('_', "-")).is_ok();
+    let tag = without_extlangs(&tag.replace('_', "-"));
+    LanguageIdentifier::try_from_str(&tag).is_ok()
+}
+
+/// BCP 47 lets up to three 3-letter subtags follow a 2 or 3-letter language (`zh-yue`,
+/// `zh-cmn-Hans`). The parser knows only the canonical form without them.
+fn without_extlangs(tag: &str) -> String {
+    let letters = |part: &str, sizes: std::ops::RangeInclusive<usize>| {
+        sizes.contains(&part.len()) && part.bytes().all(|b| b.is_ascii_alphabetic())
+    };
+    let mut parts: Vec<&str> = tag.split('-').collect();
+    if letters(parts[0], 2..=3) {
+        let extra = parts[1..].iter().take(3).take_while(|p| letters(p, 3..=3)).count();
+        parts.drain(1..1 + extra);
     }
-    LanguageIdentifier::try_from_str(tag).is_ok()
+    parts.join("-")
+}
+
+/// Letters a request's `language` and each entry of `languages` may have when they are no known tag
+pub(super) const SPEECH_LETTERS: usize = 12;
+pub(super) const SPEAKER_LETTERS: usize = 5;
+
+/// What a request may name: a language tag, or anything of `letters` letters at most that requests
+/// could name before tags were checked. The model decides whether it knows it.
+pub(super) fn accepted_tag(tag: &str, letters: usize) -> bool {
+    let plain = |c: char| c.is_ascii_alphabetic() || c == '-' || c == '_';
+    valid_tag(tag) || ((2..=letters).contains(&tag.len()) && tag.chars().all(plain))
 }
 
 /// Prefer the package spelling of the full identifier. Some tokenizers expose
@@ -54,9 +77,24 @@ mod tests {
             "ca-ES-valencia",
             "sl-rozaj-biske-1994",
             "yue-Hant-HK",
+            "zh-yue",
+            "zh-cmn-Hans",
         ] {
             assert!(valid_tag(tag), "{tag}");
         }
+    }
+
+    #[test]
+    fn every_tag_accepted_before_is_still_accepted() {
+        for tag in ["zh-yue", "zh-cmn-Hans", "zh_yue", "ar-arz-EG", "yue"] {
+            assert!(accepted_tag(tag, SPEECH_LETTERS), "{tag}");
+        }
+        // Not a language, and accepted by the letters-only check requests had before
+        assert!(accepted_tag("auto", SPEAKER_LETTERS));
+        assert!(!accepted_tag("not a code!", SPEECH_LETTERS));
+        assert!(!accepted_tag("fr--CA", SPEAKER_LETTERS));
+        let known = ["zh"].map(String::from);
+        assert_eq!(transcription_tag("zh-cmn-Hans", &known), Some("zh"));
     }
 
     #[test]
