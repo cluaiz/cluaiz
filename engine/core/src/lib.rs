@@ -4,6 +4,7 @@
 pub mod agent_files;
 pub mod embeddings;
 pub mod env;
+pub mod runtime_settings;
 pub mod serving;
 pub mod settings;
 pub mod units;
