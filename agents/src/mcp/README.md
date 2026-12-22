@@ -130,7 +130,7 @@ Messages show the URL without its query string, and header values are never put 
     in memory and in `<package>/.cache/tools_list.json`; `clear_tool_cache` drops the memory
     cache. A tool call does not list, so a server that was only called, or never ran, has no
     saved list: then `declared_tools` gives the functions named in the package's `expose`
-    (name and allowed inputs only, no hints), and `tool_search::listed_functions` (behind
+    (name and allowed inputs only, counted the strict way; see Decisions), and `tool_search::listed_functions` (behind
     `tools.list` and the automation catalog) uses it. The real list replaces it once a server
     answered `tools/list`.
   - **Windows:** ending the launcher (`npx.cmd`, `uvx`) would leave the real server running and
@@ -158,7 +158,7 @@ Messages show the URL without its query string, and header values are never put 
 |---|---|---|
 | One long-lived process per server, reused for every call | starting `npx` / `uvx` servers takes seconds (the first start may download a package) | a process per call |
 | A call with values for that call only (`tool_env::call_values`, from `tools.call` `settings`) starts its own process and stops it after the call | a server reads its settings from its environment when it starts, so the shared process would not see them, and the values must not stay in a process other calls use | restart the shared process with the values |
-| A server with no saved tool list is listed from its `expose` names (`declared_tools`), without starting it | `automations.save` refused `mcp:sql-database/execute_sql` and `mcp:mongodb/find` as `unknown_node` because nothing had listed those servers yet (Run 164, T2.7 and T2.9); `expose` is already the only set of functions a call may use (`check_exposed`), so a name there is always callable. No hints are invented: such a function counts as neither read-only nor offline until the real list says so | start the server from the catalog to ask `tools/list`: saving would then start third-party processes (`npx` downloads, database connections) and fail while a database setting is still empty |
+| A server with no saved tool list is listed from its `expose` names (`declared_tools`), without starting it | `automations.save` refused `mcp:sql-database/execute_sql` and `mcp:mongodb/find` as `unknown_node` because nothing had listed those servers yet (Run 164, T2.7 and T2.9); `expose` is already the only set of functions a call may use (`check_exposed`), so a declared name is one the Engine lets through; whether the server really has it is known only when it runs (a call to a missing function fails then, and `load_tool` says the tool does not offer it). Nothing about its effects is known, so each counts the strict way until the real list replaces it: not read-only (a dry run skips it), reading private data (`x-cluaiz-declared`, `NodeInfo::private`), and reaching the network (`openWorldHint: true`) when the package asks for `permissions.network`. The outside-content rule (`untrusted_with_tools`) counts a network tool as not private; for a declared database function that would have let a web tool plus the database through without the owner's yes, so `private` keeps it counted as private too | start the server from the catalog to ask `tools/list`: saving would then start third-party processes (`npx` downloads, database connections) and fail while a database setting is still empty |
 | At most 4 servers running, idle stop after 10 minutes | each server holds memory while idle | keep every started server |
 | Crash backoff 1 s, 2 s, then unavailable after 3 crashes in 10 minutes | a server that crashes on start would otherwise be restarted in a loop on every call | restart without limit |
 | HTTP transport on the existing `reqwest` (no new dependency) | `reqwest` is already used by the installer; an event stream is read with `Response::chunk`, which needs no extra feature | a dedicated MCP SDK crate, or turning on reqwest's `stream` feature |
@@ -173,7 +173,9 @@ Messages show the URL without its query string, and header values are never put 
 | Test | What it proves |
 |---|---|
 | `user_env_gives_only_the_named_values_of_this_package` | a server gets only the values its manifest names |
-| `declared_tools_come_from_expose_until_the_server_listed_its_own` | a package with `expose` and no saved list gives one function per name, sorted, with only the allowed inputs and no annotations, and writes no cache file; no `expose`, nothing |
+| `declared_tools_come_from_expose_until_the_server_listed_its_own` | a package with `expose` and no saved list gives one function per name, sorted, with only the allowed inputs and `x-cluaiz-declared`, and writes no cache file; with `permissions.network` each also gets `openWorldHint: true` and never `readOnlyHint`; no `expose`, nothing |
+| `a_real_empty_tool_list_hides_the_declared_functions` (`tool_search.rs`) | a server that answered `tools/list` with nothing lists nothing; `expose` does not refill it |
+| `a_function_known_only_by_name_counts_as_private_even_when_it_reaches_the_network` (`automation/core/src/validate/tests.rs`) | a web tool plus a declared database function needs the owner's yes; the same pair with a plain network tool does not |
 | `an_mcp_server_that_never_ran_lists_its_exposed_functions` (`tool_search.rs`) | an empty cache lists the `expose` names; once `.cache/tools_list.json` exists, its entries (with their hints) win |
 | `expose_limits_tools_and_inputs` | with an `expose` list, only the listed tools and their listed inputs are shown to the model, and a call outside it is refused whatever sends it (`only_exposed`, `check_exposed`) |
 | `test_restart_backoff_and_unavailable` | the 1 s / 2 s backoff and the unavailable state after 3 crashes |
@@ -264,4 +266,5 @@ database writes, approvals and platform cleanup remain acceptance work.
 | No OAuth | servers that need the MCP authorization flow cannot be used; a fixed token in `headers` works | the authorization flow of the spec |
 | No `CancelledNotification` on timeout | after a timeout the server may keep working on the call | send it on timeout |
 | An HTTP server is not under the OS sandbox or the `network` permission | it is a remote service, not a process of ours; each call is still asked per `registry/types.rs` | decide whether `network` should gate HTTP packages |
+| Declared functions have no input types or required inputs | `declared_tools` knows only the allowed input names from `expose`, so `automations.save` checks unknown inputs but not types or missing inputs until the server's real list is saved | ship the input schemas in the package, as the write packages do |
 | `url` is read only from the package's own `execution` block | the parser's `versions` fallback does not read a `url` | read it there too if a registry package needs it |

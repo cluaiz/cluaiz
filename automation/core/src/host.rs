@@ -36,6 +36,9 @@ pub struct NodeInfo {
     pub network: bool,
     /// Sends something people receive (mail, posts, payments): `x-cluaiz-sends`
     pub sends: bool,
+    /// Counts as reading private data even when it reaches the network: an MCP function known only
+    /// from its package's `expose` (`x-cluaiz-declared`), whose effects are not known yet
+    pub private: bool,
     /// Runs as a task; its result is waited for
     pub task: bool,
 }

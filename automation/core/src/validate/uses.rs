@@ -49,8 +49,9 @@ pub fn untrusted_with_tools(outside: bool, tools: &[Option<NodeInfo>]) -> bool {
     let reaches_out = |info: &Option<NodeInfo>| info.as_ref().is_some_and(|i| i.network || i.sends);
     let sends = tools.iter().any(reaches_out);
     let receives_outside = outside || tools.iter().any(|i| i.as_ref().is_some_and(|i| i.network));
-    // A tool not known to reach the network works on this computer: it can read private data
-    let private = tools.iter().any(|i| !i.as_ref().is_some_and(|i| i.network));
+    // A tool not known to reach the network works on this computer: it can read private data. A
+    // function known only by name (`private`) counts as private even though it reaches the network
+    let private = tools.iter().any(|i| !i.as_ref().is_some_and(|i| i.network && !i.private));
     sends && receives_outside && private
 }
 

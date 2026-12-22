@@ -46,7 +46,8 @@ fn function_info(function: &Value) -> NodeInfo {
     let schema = function.get("inputSchema").or_else(|| function.get("input_schema")).or_else(|| function.get("parameters")).cloned();
     let sends = schema.as_ref().and_then(|s| s.get("x-cluaiz-sends")).and_then(Value::as_bool).unwrap_or(false);
     let description = function.get("description").and_then(Value::as_str).map(String::from);
-    NodeInfo { description, input_schema: schema, scope: Some("exec".into()), read_only: hint("readOnlyHint") == Some(true), network: hint("openWorldHint") == Some(true), sends, task: false }
+    let private = function.get("x-cluaiz-declared").and_then(Value::as_bool) == Some(true);
+    NodeInfo { description, input_schema: schema, scope: Some("exec".into()), read_only: hint("readOnlyHint") == Some(true), network: hint("openWorldHint") == Some(true), sends, private, task: false }
 }
 
 impl Snapshot {
@@ -72,7 +73,7 @@ impl Snapshot {
             }
             snapshot.methods.insert(
                 method.name.to_string(),
-                NodeInfo { description: Some(method.meta.summary.to_string()), input_schema: Some(method.params_schema.clone()), scope: Some(method.meta.scope.name().to_string()), read_only: method.meta.scope == Scope::Read, network: false, sends: false, task: method.meta.execution == Execution::Task },
+                NodeInfo { description: Some(method.meta.summary.to_string()), input_schema: Some(method.params_schema.clone()), scope: Some(method.meta.scope.name().to_string()), read_only: method.meta.scope == Scope::Read, network: false, sends: false, private: false, task: method.meta.execution == Execution::Task },
             );
         }
         let owner = Arc::new(Principal::owner());

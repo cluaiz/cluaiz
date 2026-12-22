@@ -704,19 +704,26 @@ impl McpClient {
     }
 
     /// The functions a package names in `expose`, for a server whose real list is not known yet
-    /// (it never ran here). Each has only its name and an input schema with the allowed inputs
-    /// and nothing else; no hints, so nothing is taken as read-only or offline. Lets a catalog
-    /// know the function without starting the server; the real list replaces it once a running
-    /// server answered `tools/list`.
+    /// (it never ran here). Each has its name, an input schema with the allowed inputs, and
+    /// `x-cluaiz-declared: true`. Nothing is known about what it does, so each counts the strict
+    /// way: not read-only, and reading private data (`x-cluaiz-declared`); a package that asks
+    /// for `permissions.network` also gets `openWorldHint: true`. Lets a catalog know the function
+    /// without starting the server; the real list replaces it once a running server answered
+    /// `tools/list`.
     pub fn declared_tools(mcp_dir: &Path) -> Option<Vec<Value>> {
         let exposed = exposed_tools(mcp_dir)?;
+        let network = crate::tool_env::manifest_in(mcp_dir).pointer("/permissions/network").is_some();
         let mut names: Vec<&String> = exposed.keys().collect();
         names.sort();
         let tools: Vec<Value> = names
             .into_iter()
             .map(|name| {
                 let properties: serde_json::Map<String, Value> = exposed[name].iter().map(|input| (input.clone(), json!({}))).collect();
-                json!({ "name": name, "inputSchema": { "type": "object", "properties": properties, "additionalProperties": false } })
+                let mut tool = json!({ "name": name, "inputSchema": { "type": "object", "properties": properties, "additionalProperties": false }, "x-cluaiz-declared": true });
+                if network {
+                    tool["annotations"] = json!({ "openWorldHint": true });
+                }
+                tool
             })
             .collect();
         (!tools.is_empty()).then_some(tools)
@@ -836,12 +843,17 @@ mod tests {
         std::fs::write(dir.join("package.json"), r#"{"expose":{"find":["database","filter"],"aggregate":[]}}"#).unwrap();
         let declared = McpClient::declared_tools(&dir).unwrap();
         assert_eq!(declared, vec![
-            json!({"name": "aggregate", "inputSchema": {"type": "object", "properties": {}, "additionalProperties": false}}),
-            json!({"name": "find", "inputSchema": {"type": "object", "properties": {"database": {}, "filter": {}}, "additionalProperties": false}}),
+            json!({"name": "aggregate", "inputSchema": {"type": "object", "properties": {}, "additionalProperties": false}, "x-cluaiz-declared": true}),
+            json!({"name": "find", "inputSchema": {"type": "object", "properties": {"database": {}, "filter": {}}, "additionalProperties": false}, "x-cluaiz-declared": true}),
         ]);
         // No cache file was written, and nothing claims to be read-only
         assert!(!tools_list_cache(&dir).exists());
         assert!(declared.iter().all(|tool| tool.get("annotations").is_none()));
+        // A package that asks for the network: each function reaches it
+        std::fs::write(dir.join("package.json"), r#"{"permissions":{"network":{"allow":false}},"expose":{"find":[]}}"#).unwrap();
+        let declared = McpClient::declared_tools(&dir).unwrap();
+        assert_eq!(declared[0]["annotations"], json!({"openWorldHint": true}));
+        assert_eq!(declared[0].pointer("/annotations/readOnlyHint"), None);
         let _ = std::fs::remove_dir_all(&dir);
     }
 

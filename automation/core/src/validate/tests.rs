@@ -170,3 +170,18 @@ fn normalized_and_hash() {
     assert_eq!(report.normalized["limits"]["max_parallel"], 4);
     assert!(report.hash.starts_with("sha256:") && report.hash.len() == 71);
 }
+
+#[test]
+fn a_function_known_only_by_name_counts_as_private_even_when_it_reaches_the_network() {
+    use crate::validate::uses::untrusted_with_tools;
+    let web = Some(NodeInfo { network: true, ..Default::default() });
+    let declared = Some(NodeInfo { network: true, private: true, ..Default::default() });
+    let networked = Some(NodeInfo { network: true, ..Default::default() });
+    // A web tool and a database function known only from expose: outside content, sending and
+    // private data together, so the step needs the owner's yes
+    assert!(untrusted_with_tools(false, &[web.clone(), declared.clone()]));
+    // The same pair with a plain network tool was let through: nothing private
+    assert!(!untrusted_with_tools(false, &[web, networked]));
+    // Alone it reaches the network and reads private data: all three
+    assert!(untrusted_with_tools(false, &[declared]));
+}
