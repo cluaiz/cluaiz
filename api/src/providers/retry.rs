@@ -9,14 +9,16 @@ use super::errors::Failure;
 
 /// Tries after the first, for a rate limit or a busy provider
 const MOST_TRIES: u32 = 2;
-/// The longest wait for a rate limit
-const LONGEST_WAIT: Duration = Duration::from_secs(20);
+/// The longest wait a provider may name for a rate limit; a longer one (a limit per hour or per
+/// day) returns the error at once
+const LONGEST_WAIT: Duration = Duration::from_secs(60);
 /// An answer with no text, thinking or call is asked for once more
 pub(super) const EMPTY_ANSWER_TRIES: u32 = 1;
 
 /// How long to wait before try `attempt` (1 for the first retry) after `failure`; None: no retry.
-/// A rate limit whose named wait is longer than LONGEST_WAIT goes back at once: a shorter wait
-/// would only be refused again.
+/// A rate limit waits the time the provider names (Gemini "retry in 37.4s", Anthropic
+/// `retry-after: 30`, OpenAI "try again in 1m0s"); one longer than LONGEST_WAIT goes back at once,
+/// since a shorter wait would only be refused again.
 pub(super) fn wait_after(
     failure: Failure,
     attempt: u32,
@@ -29,7 +31,7 @@ pub(super) fn wait_after(
         Failure::RateLimited => match retry_after {
             Some(wait) if wait > LONGEST_WAIT => None,
             Some(wait) => Some(wait),
-            None => Some(Duration::from_secs(2u64 << attempt.min(4)).min(LONGEST_WAIT)),
+            None => Some(Duration::from_secs(2u64 << attempt.min(3))),
         },
         Failure::Busy => Some(Duration::from_secs(if attempt == 1 { 1 } else { 3 })),
         _ => None,
@@ -53,31 +55,46 @@ pub(super) fn retry_after(headers: &reqwest::header::HeaderMap) -> Option<Durati
     (seconds.is_finite() && seconds >= 0.0).then(|| Duration::from_secs_f64(seconds))
 }
 
-/// The wait a provider names in its message ("Please try again in 8.27s", "in 450ms", Gemini's
-/// "Please retry in 37.4s" or its `"retryDelay": "37s"`), when it sends no `Retry-After` header
+/// The wait a provider names in its message ("Please try again in 8.27s", "in 450ms", "in 1m0s",
+/// Gemini's "Please retry in 37.4s"), else Gemini's `"retryDelay": "37s"`, when it sends no
+/// `Retry-After` header
 pub(super) fn retry_after_text(body: &str) -> Option<Duration> {
     let lower = body.to_lowercase();
-    let after = ["try again in ", "retry in "]
+    let named = ["try again in ", "retry in "]
         .iter()
-        .find_map(|phrase| lower.find(phrase).map(|at| &lower[at + phrase.len()..]))
-        .or_else(|| {
-            let after = &lower[lower.find("\"retrydelay\"")? + "\"retrydelay\"".len()..];
-            Some(after.trim_start().strip_prefix(':')?.trim_start().strip_prefix('"')?)
-        })?;
-    let number: String = after
-        .chars()
-        .take_while(|c| c.is_ascii_digit() || *c == '.')
-        .collect();
-    let value: f64 = number.parse().ok()?;
-    let unit = after[number.len()..].trim_start();
-    let seconds = if unit.starts_with("ms") {
-        value / 1000.0
-    } else if unit.starts_with('m') && !unit.starts_with("ms") {
-        value * 60.0
-    } else {
-        value
-    };
-    (seconds.is_finite() && seconds >= 0.0).then(|| Duration::from_secs_f64(seconds))
+        .filter_map(|phrase| lower.find(phrase).map(|at| &lower[at + phrase.len()..]))
+        .find_map(duration);
+    named.or_else(|| {
+        let after = &lower[lower.find("\"retrydelay\"")? + "\"retrydelay\"".len()..];
+        duration(after.trim_start().strip_prefix(':')?.trim_start().strip_prefix('"')?)
+    })
+}
+
+/// A duration at the start of `text`: "8.27s", "450ms", "1m", "1m0s", "2m30s", "1h2m"; a bare
+/// number is seconds
+fn duration(text: &str) -> Option<Duration> {
+    let mut rest = text;
+    let mut seconds = 0.0;
+    let mut found = false;
+    loop {
+        let number: String = rest.chars().take_while(|c| c.is_ascii_digit() || *c == '.').collect();
+        let Ok(value) = number.parse::<f64>() else { break };
+        rest = &rest[number.len()..];
+        let unit: String = rest.chars().take_while(|c| c.is_ascii_alphabetic()).collect();
+        rest = &rest[unit.len()..];
+        seconds += value * match unit.as_str() {
+            u if u.starts_with("ms") || u.starts_with("milli") => 0.001,
+            u if u.starts_with('h') => 3600.0,
+            u if u.starts_with('m') => 60.0,
+            _ => 1.0,
+        };
+        found = true;
+        // "1m0s": the next part follows at once; anything else ends the duration
+        if !rest.starts_with(|c: char| c.is_ascii_digit()) {
+            break;
+        }
+    }
+    (found && seconds.is_finite() && seconds >= 0.0).then(|| Duration::from_secs_f64(seconds))
 }
 
 /// Waits `wait`; false when the person cancelled meanwhile
@@ -111,6 +128,14 @@ mod tests {
             Some(Duration::from_secs(60))
         );
         assert_eq!(retry_after_text("slow down"), None);
+        assert_eq!(retry_after_text("Please try again in 1m0s."), Some(Duration::from_secs(60)));
+        assert_eq!(retry_after_text("try again in 2m30s"), Some(Duration::from_secs(150)));
+        assert_eq!(retry_after_text("try again in 1h2m"), Some(Duration::from_secs(3720)));
+        // "retry in" with no number: Gemini's retryDelay names it
+        assert_eq!(
+            retry_after_text(r#"{"error":{"message":"Please retry in a moment.","details":[{"retryDelay": "17s"}]}}"#),
+            Some(Duration::from_secs(17))
+        );
         // Gemini names its wait in the message and in `details[].retryDelay`
         assert_eq!(
             retry_after_text("You exceeded your current quota. Please retry in 37.4s."),
@@ -125,14 +150,17 @@ mod tests {
             wait_after(Failure::RateLimited, 1, Some(Duration::from_secs(8))),
             Some(Duration::from_secs(8))
         );
+        // A named wait up to a minute is waited whole; a longer one goes back at once
         assert_eq!(
-            wait_after(Failure::RateLimited, 1, Some(LONGEST_WAIT)),
-            Some(LONGEST_WAIT)
+            wait_after(Failure::RateLimited, 1, Some(Duration::from_secs(60))),
+            Some(Duration::from_secs(60))
         );
-        // A named wait past LONGEST_WAIT is not cut short and tried: the error goes back at once
         assert_eq!(wait_after(Failure::RateLimited, 1, Some(Duration::from_secs(90))), None);
         let gemini = retry_after_text("Please retry in 37.4s.");
-        assert_eq!(wait_after(Failure::RateLimited, 1, gemini), None);
+        assert_eq!(wait_after(Failure::RateLimited, 1, gemini), Some(Duration::from_secs_f64(37.4)));
+        let hourly = retry_after_text("Rate limit reached for requests per day. Please try again in 1h2m.");
+        assert_eq!(hourly, Some(Duration::from_secs(3720)));
+        assert_eq!(wait_after(Failure::RateLimited, 1, hourly), None);
         let groq = retry_after_text("Please try again in 8.27s.");
         assert_eq!(wait_after(Failure::RateLimited, 1, groq), Some(Duration::from_secs_f64(8.27)));
         // Without a named wait: 4 s, then 8 s
