@@ -149,64 +149,6 @@ pub fn history_messages(chat: &str) -> Vec<ExternalMessage> {
     }
 }
 
-/// A logged attachment as the OpenAI part it was sent as; None when its media was not kept or
-/// its blob cannot be read
-fn attachment_part(store: &dyn cluaiz_agents::memory::EventStore, chat: &str, file: &Value) -> Option<(Value, u64)> {
-    let part = file.get("part").and_then(Value::as_str)?;
-    let url = match (file.get("blob").and_then(Value::as_str), file.get("url").and_then(Value::as_str)) {
-        (Some(reference), _) => String::from_utf8(store.get_blob(chat, reference).map_err(|e| tracing::warn!("⚠️ [Memory] An attachment of chat {} cannot be read: {}", chat, e)).ok()?).ok()?,
-        (None, Some(url)) => url.to_string(),
-        (None, None) => return None,
-    };
-    let size = file.get("size").and_then(Value::as_u64).unwrap_or(0);
-    if part == "input_audio" {
-        let (head, data) = url.strip_prefix("data:audio/")?.split_once(";base64,")?;
-        return Some((json!({ "type": "input_audio", "input_audio": { "data": data, "format": head } }), size));
-    }
-    Some((json!({ "type": part, part: { "url": url } }), size))
-}
-
-/// The logged transcript as chat messages in the OpenAI shape, each message's logged media sent
-/// again with it (automation chats: the model sees the files of earlier steps). The media of the
-/// newest messages comes first within `media.limits.max_input_bytes`; older media past it is left
-/// out and its message goes as text.
-pub fn history_with_media(chat: &str) -> Vec<Value> {
-    let store = cluaiz_agents::memory::store_for(chat);
-    let log = match store.read_shared(chat) {
-        Ok(log) => log,
-        Err(e) => {
-            tracing::warn!("⚠️ [Memory] Could not read the transcript of chat {}: {}", chat, e);
-            return Vec::new();
-        }
-    };
-    let events = with_blob_texts(store.as_ref(), chat, &log.events);
-    let by_id: std::collections::HashMap<&str, &cluaiz_agents::memory::Event> = events.iter().map(|e| (e.id.as_str(), e)).collect();
-    let mut budget = cluaiz_core::Settings::current().media.limits.max_input_bytes();
-    let mut messages: Vec<Value> = transcript::transcript(&events)
-        .into_values()
-        .rev()
-        .map(|message| {
-            let files = by_id.get(message.event_id.as_str()).and_then(|e| e.data.get("attachments")).and_then(Value::as_array);
-            let mut parts = Vec::new();
-            for file in files.into_iter().flatten() {
-                if let Some((part, size)) = attachment_part(store.as_ref(), chat, file).filter(|(_, size)| *size <= budget) {
-                    budget -= size;
-                    parts.push(part);
-                }
-            }
-            if parts.is_empty() {
-                return json!({ "role": message.role, "content": message.text });
-            }
-            if !message.text.is_empty() {
-                parts.insert(0, json!({ "type": "text", "text": message.text }));
-            }
-            json!({ "role": message.role, "content": parts })
-        })
-        .collect();
-    messages.reverse();
-    messages
-}
-
 /// Only a retry of the same question can inherit work from an interrupted attempt.
 pub(super) fn interrupted_steps(chat: &str, ledger: &cluaiz_agents::ChatLedger, key: &str, count: usize) -> Vec<RecordedStep> {
     ledger.record(key).filter(|_| {
@@ -373,20 +315,5 @@ mod tests {
         assert_eq!(view[0]["attachments"][1]["name"], "report.pdf");
         assert_eq!(view[1]["text"], "");
         assert_eq!(view[1]["attachments"][0]["type"], "image/jpeg");
-        // The automation's next step sends them again, as they were sent
-        let history = history_with_media(chat);
-        assert_eq!(history.len(), 2);
-        assert_eq!(history[0]["content"], json!([
-            { "type": "text", "text": "What is in it?" },
-            { "type": "image_url", "image_url": { "url": "data:image/png;base64,iVBORw0KGgo=" } },
-            { "type": "file_url", "file_url": { "url": "https://example.com/files/report.pdf?x=1" } },
-            { "type": "input_audio", "input_audio": { "data": "UklGRg==", "format": "wav" } }
-        ]));
-        assert_eq!(history[1]["content"], json!([{ "type": "image_url", "image_url": { "url": "data:image/jpeg;base64,/9j/4AAQ" } }]));
-        // A message without media stays plain text
-        let text_chat = &cluaiz_agents::memory::new_session_id();
-        cluaiz_agents::memory::external::register_external(text_chat);
-        ingest_request(text_chat, &[ExternalMessage { role: "user".into(), content: MessageContent::Text("hi".into()), ..Default::default() }], "model");
-        assert_eq!(history_with_media(text_chat), vec![json!({ "role": "user", "content": "hi" })]);
     }
 }
