@@ -26,6 +26,9 @@ pub struct Turn {
     cancelled: Arc<AtomicBool>,
 }
 impl Turn {
+    pub fn cancellation(&self) -> Arc<AtomicBool> {
+        self.cancelled.clone()
+    }
     pub fn cancelled(&self) -> bool {
         self.cancelled.load(Ordering::Acquire)
     }
