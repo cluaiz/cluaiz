@@ -152,6 +152,7 @@ Messages show the URL without its query string, and header values are never put 
 | Decision | Why | Alternative not taken |
 |---|---|---|
 | One long-lived process per server, reused for every call | starting `npx` / `uvx` servers takes seconds (the first start may download a package) | a process per call |
+| A call with values for that call only (`tool_env::call_values`, from `tools.call` `settings`) starts its own process and stops it after the call | a server reads its settings from its environment when it starts, so the shared process would not see them, and the values must not stay in a process other calls use | restart the shared process with the values |
 | At most 4 servers running, idle stop after 10 minutes | each server holds memory while idle | keep every started server |
 | Crash backoff 1 s, 2 s, then unavailable after 3 crashes in 10 minutes | a server that crashes on start would otherwise be restarted in a loop on every call | restart without limit |
 | HTTP transport on the existing `reqwest` (no new dependency) | `reqwest` is already used by the installer; an event stream is read with `Response::chunk`, which needs no extra feature | a dedicated MCP SDK crate, or turning on reqwest's `stream` feature |
@@ -203,6 +204,41 @@ only on the next use after the TTL, and one extra `tools/list` per TTL. Stdio se
 (404), so the `ttlMs` wording is not quoted here. Tests: `tool_ttl_follows_ttl_ms_else_default` (unit) and
 `http_tool_list_is_reused_within_ttl_ms_then_read_again` in `tests/mcp_http.rs`
 (`cargo test -p cluaiz-agents`).
+
+## Approved native database calls
+
+The optional sql-database-write and mongodb-write packages use database.rs
+instead of normal MCP execution. Trusted API/chat/workflow dispatchers request
+an exact one-use owner approval for the project, operation, input and current
+manifest/credential digest. Scope and settings are rechecked after approval
+and after initialization, immediately before tools/call. Workflows also
+recheck saved grants and cross-project authority at that last boundary.
+Write discovery reads the package's static schema before any session lookup.
+Protected writes reject transient per-call setting overrides, so neither their
+saved project opt-in nor their saved connection can be replaced by call input.
+A missing static schema or renamed write package fails closed; listing tools
+does not start its credential-bearing subprocess.
+
+Each approved call has a private stdio server with the frozen settings snapshot.
+It is not put into the cached server pool. SQL accepts execute_sql; MongoDB
+accepts only insert-many with preconfigured connection and 1 to 16 documents
+within 65536 input bytes. The response cap is 65536 serialized bytes, with
+direct configured credential echoes withheld. Database stdio frames are
+limited to 1 MiB before JSON parsing; database stderr is drained without
+logging its content. A failed response does not prove rollback.
+
+client_call.rs owns the temporary process, jobs.rs retains the Windows job
+implementation, and framing.rs bounds transport frames. Unix write servers
+get a private process group: TERM first, then group KILL after six seconds.
+The write launcher keeps its children in that group. Native call retry is
+disabled in Automation, including parent retries after the call was attempted.
+This is reused approval/process infrastructure; no new general database API.
+
+Pure binding guards passed 5 tests and framing passed 2 tests in local subset
+wrappers. These do not compile or exercise the dispatchers. See
+[tools and agents evidence](../../../test/benchmarks/tools-and-agents.md)
+for logs, source hashes and rerun instructions. Actual Engine type checks,
+database writes, approvals and platform cleanup remain acceptance work.
 
 ## Pending
 

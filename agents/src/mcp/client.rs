@@ -16,6 +16,10 @@ use tokio::sync::{oneshot, Mutex, RwLock};
 use tokio::time::timeout;
 use super::http::HttpSession;
 use super::manifest::McpManifestParser;
+#[path = "client_call.rs"]
+mod calls;
+
+pub(super) use calls::{Frozen, database as call_database};
 use once_cell::sync::Lazy;
 
 /// First start can include a package download (`npx -y`, `uvx`), and a server's first call can
@@ -131,22 +135,32 @@ struct McpSession {
 
 impl McpSession {
     async fn start(mcp_dir: &Path) -> Result<Arc<Self>> {
-        let manifest = McpManifestParser::parse_file(mcp_dir.join("package.json"))
-            .ok_or_else(|| anyhow!("Failed to parse MCP package.json in {:?}", mcp_dir))?;
+        Self::start_bound(mcp_dir,None).await
+    }
+    async fn start_bound(mcp_dir: &Path, frozen: Option<Frozen>) -> Result<Arc<Self>> {
+        let bound = frozen.is_some();
+        let (manifest,fixed_env,workspace) = match frozen {
+            Some(snapshot) => (snapshot.manifest,Some(snapshot.env),snapshot.workspace),
+            None => (McpManifestParser::parse_file(mcp_dir.join("package.json"))
+                .ok_or_else(|| anyhow!("Failed to parse MCP package.json in {:?}", mcp_dir))?,None,crate::ToolsEngine::workspace_dir()),
+        };
+        let bounded = bound || super::database_guard::is_write(&manifest.name) || matches!(manifest.name.as_str(),"sql-database"|"mongodb");
         let exec = manifest.execution
             .ok_or_else(|| anyhow!("No execution configuration found for MCP in {:?}", mcp_dir))?;
         if exec.command.trim().is_empty() {
             return Err(anyhow!("MCP execution needs a command or a url for {:?}", mcp_dir));
         }
 
-        let workspace = crate::ToolsEngine::workspace_dir();
         tracing::info!("🔌 [McpClient] Starting MCP server '{}' in {:?}: {} {:?}",
             manifest.name, workspace, exec.command, exec.args);
 
         // The server's environment: the system basics, its fixed `execution.env`, and the values
         // named in its `env`. Not the Engine's own: that holds the user's provider keys.
-        let mut own_env = exec.env.clone();
-        own_env.extend(user_env(mcp_dir, &cluaiz_core::EnvironmentManager::current().config_dir()));
+        let own_env = fixed_env.unwrap_or_else(|| {
+            let mut env = exec.env.clone();
+            env.extend(user_env(mcp_dir, &cluaiz_core::EnvironmentManager::current().config_dir()));
+            env
+        });
         // OS confinement (bubblewrap on Linux; see execution/os_sandbox.rs)
         let mcp_id = mcp_dir.file_name().map(|name| name.to_string_lossy().into_owned()).unwrap_or_default();
         let network = crate::execution::os_sandbox::tool_network(&cluaiz_core::EnvironmentManager::current().config_dir(), "mcp", &mcp_id, mcp_dir);
@@ -154,6 +168,8 @@ impl McpSession {
         let program = program_path(&exec.command);
         let confined = crate::execution::os_sandbox::confine_here(&program.to_string_lossy(), &exec.args, &policy)?;
         let mut cmd = Command::new(&confined.program);
+        #[cfg(unix)]
+        if bound { use std::os::unix::process::CommandExt; cmd.process_group(0); }
         // Servers start in the open workspace, as other MCP clients do. The package folder
         // holds Cluaiz's own package.json, which npm would read as an npm project.
         cmd.args(&confined.args)
@@ -174,10 +190,12 @@ impl McpSession {
         let job = job::Job::of(&child);
         let stdin = child.stdin.take().ok_or_else(|| anyhow!("Failed to open MCP stdin"))?;
         let stdout = child.stdout.take().ok_or_else(|| anyhow!("Failed to open MCP stdout"))?;
-        if let Some(stderr) = child.stderr.take() {
+        if let Some(mut stderr) = child.stderr.take() {
             let name = manifest.name.clone();
             std::thread::spawn(move || {
+                if bounded { let _ = std::io::copy(&mut stderr,&mut std::io::sink()); return; }
                 for line in BufReader::new(stderr).lines().map_while(|line| line.ok()) {
+                    if super::database_guard::is_write(&name) { continue; }
                     tracing::debug!("[MCP {} stderr] {}", name, line);
                 }
             });
@@ -197,12 +215,14 @@ impl McpSession {
             stopping: AtomicBool::new(false),
             warm: AtomicBool::new(false),
         });
+        let mut startup = calls::Owned { session:session.clone(),armed:bound };
 
         // One reader owns stdout: responses go to their waiting request, server requests
         // are answered, notifications are logged.
         let reader_session = session.clone();
         std::thread::spawn(move || {
-            for line in BufReader::new(stdout).lines().map_while(|line| line.ok()) {
+            let mut reader = BufReader::new(stdout);
+            while let Ok(Some(line)) = super::framing::line(&mut reader,bounded.then_some(1 << 20)) {
                 let Ok(message) = serde_json::from_str::<Value>(line.trim()) else { continue };
                 let id = message.get("id").cloned();
                 match (message.get("method").and_then(|m| m.as_str()), id) {
@@ -252,6 +272,7 @@ impl McpSession {
         }), START_TIMEOUT).await
             .map_err(|e| anyhow!("MCP server '{}' did not initialize: {}", manifest.name, e))?;
         session.send(&json!({"jsonrpc": "2.0", "method": "notifications/initialized"}))?;
+        startup.armed = false;
         Ok(session)
     }
 
@@ -498,6 +519,22 @@ fn start_idle_reaper() {
     });
 }
 
+/// A one-off server (a call with its own setting values), stopped however its call ends
+struct StopOnDrop(Running);
+impl Drop for StopOnDrop {
+    fn drop(&mut self) {
+        self.0.stop();
+    }
+}
+
+/// Tells a one-off call's task that its caller is gone; a call that already ended ignores it
+struct CancelOnDrop(Arc<tokio::sync::Notify>);
+impl Drop for CancelOnDrop {
+    fn drop(&mut self) {
+        self.0.notify_one();
+    }
+}
+
 /// Subprocess IPC client communicating with external MCP servers over stdio with full JSON-RPC 2.0 protocol handshake
 /// Most `tools/list` pages read from one server
 const MAX_TOOL_PAGES: usize = 50;
@@ -507,6 +544,8 @@ pub struct McpClient;
 impl McpClient {
     /// Discovers tools from an MCP server conforming to JSON-RPC 2.0 `tools/list`
     pub async fn list_tools(mcp_dir: &Path) -> Result<Vec<Value>> {
+        if let Some(tools) = super::database_guard::catalog(mcp_dir.file_name().and_then(|name|name.to_str()).unwrap_or(""),
+            &crate::tool_env::manifest_in(mcp_dir)).map_err(anyhow::Error::msg)? { return Ok(tools); }
         let manifest_path = mcp_dir.join("package.json");
 
         // 1. Check in-memory cache first
@@ -596,8 +635,32 @@ impl McpClient {
 
     /// Calls a tool on the server's running process
     pub async fn call_tool(mcp_dir: &Path, tool_name: &str, arguments: Value) -> Result<Value> {
+        anyhow::ensure!(!mcp_dir.file_name().and_then(|name|name.to_str()).is_some_and(super::database_guard::is_write),
+            "SQL writes require the trusted exact approval path");
+        anyhow::ensure!(!crate::tool_env::manifest_in(mcp_dir)["id"].as_str().is_some_and(super::database_guard::is_write),
+            "Database writes require the trusted exact approval path");
         if let Some(exposed) = exposed_tools(mcp_dir) {
             check_exposed(&exposed, tool_name, &arguments)?;
+        }
+        // Setting values for this call only: the shared server was started with the usual ones, so
+        // this call gets a server of its own, started with these, and stopped after the answer.
+        // It runs in a task of its own, which is never dropped half way: when the caller drops the
+        // call (a step timeout, a cancelled run), the task still finishes the start and then stops
+        // the server at once, so no process keeps the values
+        let values = crate::tool_env::call_values();
+        if !values.is_empty() {
+            let (dir, name) = (mcp_dir.to_path_buf(), tool_name.to_string());
+            let cancel = Arc::new(tokio::sync::Notify::new());
+            let cancelled = cancel.clone();
+            let task = tokio::spawn(crate::tool_env::for_call(values, async move {
+                let server = StopOnDrop(start_server(&dir).await?);
+                tokio::select! {
+                    result = server.0.request("tools/call", json!({ "name": name, "arguments": arguments }), START_TIMEOUT) => calls::checked(result.map_err(|e| anyhow!("MCP tool error: {}", e))?, &name),
+                    _ = cancelled.notified() => Err(anyhow!("the call was cancelled")),
+                }
+            }));
+            let _cancel = CancelOnDrop(cancel);
+            return task.await.map_err(|e| anyhow!("MCP tool call failed: {e}"))?;
         }
         let session = session_for(mcp_dir).await?;
         let limit = if session.warm().load(Ordering::SeqCst) { REQUEST_TIMEOUT } else { START_TIMEOUT };
@@ -605,14 +668,7 @@ impl McpClient {
             .map_err(|e| anyhow!("MCP tool error: {}", e))?;
         session.warm().store(true, Ordering::SeqCst);
 
-        // A tool-level failure is a result with `isError: true` (MCP spec).
-        if result.get("isError").and_then(|e| e.as_bool()) == Some(true) {
-            let texts: Vec<&str> = result.get("content").and_then(|c| c.as_array())
-                .map(|items| items.iter().filter_map(|c| c.get("text").and_then(|t| t.as_str())).collect())
-                .unwrap_or_default();
-            return Err(anyhow!("MCP tool '{}' failed: {}", tool_name, if texts.is_empty() { result.to_string() } else { texts.join("\n") }));
-        }
-        Ok(result)
+        calls::checked(result,tool_name)
     }
 
     /// Whether the server crashed so often lately that it is not started again for now
