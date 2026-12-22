@@ -11,6 +11,9 @@ fn a_write_accepted_before_timeout_cannot_spend_its_grant_again() {
         loop {
             match listener.accept() {
                 Ok((mut socket,_)) => {
+                    // The accepted socket keeps the listener's non-blocking mode on Windows, so a read before
+                    // the request arrived failed with WouldBlock (10035); the reads below wait instead
+                    socket.set_nonblocking(false).unwrap();
                     socket.set_read_timeout(Some(std::time::Duration::from_secs(1))).unwrap();
                     let mut request = Vec::new();
                     let mut bytes = [0u8;1024];
@@ -87,6 +90,8 @@ fn a_query_credential_reaches_the_wire_once_and_not_the_response_url() {
                 Err(error) => panic!("fixture accept failed: {error}"),
             }
         };
+        // The accepted socket keeps the listener's non-blocking mode on Windows (see above)
+        socket.set_nonblocking(false).unwrap();
         socket.set_read_timeout(Some(std::time::Duration::from_secs(1))).unwrap();
         let mut request=Vec::new();
         let mut bytes=[0;1024];
