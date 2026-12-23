@@ -18,7 +18,7 @@ fn workspace(home: &Home) -> Workspace {
 fn the_prompt_lists_sources_as_knowledge_apart_from_skills() {
     let home = Home::new("index");
     home.site("help", "Help centre", json!([
-        { "url": "https://acme.com/refund", "title": "Refunds", "file": "refund.md" },
+        { "url": "https://acme.com/refund", "title": "Refunds", "file": "refund.md", "note": "Ask here first" },
         { "url": "https://acme.com/new", "title": "Not copied yet", "file": "" }
     ]));
     home.api("shop", json!({ "base": "https://api.shop.com/v1", "sign_in": "bearer", "methods": ["GET"], "connection": "connection:p-1:shop",
@@ -28,7 +28,7 @@ fn the_prompt_lists_sources_as_knowledge_apart_from_skills() {
     assert!(prompt.text.starts_with("Knowledge saved in this project") && !prompt.text.contains("skill") && !prompt.text.to_lowercase().contains("follow"));
     for line in [
         "\n- \"Help centre\" (website): https://acme.com/help. Note: Refund rules. Saved pages: 1\n",
-        "\n  - \"Help centre/refund\": Refunds, https://acme.com/refund\n",
+        "\n  - \"Help centre/refund\": Refunds, https://acme.com/refund. Note: Ask here first\n",
         "\n- \"shop\" (api): https://api.shop.com/v1, connection connection:p-1:shop. Endpoints: 1\n",
         "\n  - GET /orders/{id}: One order. Note: Needs the id",
     ] {

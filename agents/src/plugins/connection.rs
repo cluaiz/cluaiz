@@ -46,7 +46,7 @@ fn valid(s: &str) -> bool {
     (1..=100).contains(&s.len()) && s.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b,b'-'|b'_'))
 }
 
-pub(super) fn valid_reference(s: &str) -> bool {
+pub(crate) fn valid_reference(s: &str) -> bool {
     let mut p = s.split(':');
     p.next()==Some("connection") && p.next().is_some_and(valid) && p.next().is_some_and(valid) && p.next().is_none()
 }

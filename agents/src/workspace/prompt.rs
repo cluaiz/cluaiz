@@ -210,11 +210,16 @@ impl Workspace {
         WorkspacePrompt { text: sections.join("\n\n"), budget, parts }
     }
 
-    /// What `read_item` returns for a name: an item of the index, or an instruction file by its
-    /// label (`.agents/AGENTS.md`). Err lists the names it knows.
+    /// What `read_item` returns for a name: an item of the index, a source or one of its pages
+    /// (`source_text.rs`), or an instruction file by its label (`.agents/AGENTS.md`). Err lists the names it knows.
     pub fn read_item(&self, name: &str, kind: Option<&str>) -> Result<(String, String), String> {
-        let wanted = name.trim().trim_start_matches('/');
+        let wanted = name.trim().trim_matches('"').trim_start_matches('/');
         let kind = kind.and_then(Kind::parse);
+        if self.find(wanted, kind).is_none() && matches!(kind, None | Some(Kind::Website | Kind::Api)) {
+            if let Some(source) = self.sources.read(wanted, kind) {
+                return source;
+            }
+        }
         if (kind == Some(Kind::Memory) || kind.is_none() && self.find(wanted, kind).is_none()) && self.memory_error.is_some() {
             return Err(self.memory_error.clone().unwrap_or_default());
         }
@@ -232,25 +237,33 @@ impl Workspace {
             let body = super::split_front_matter(&text).1;
             return Ok((format!("{} · {} lines", file.label, body.lines().count()), format!("{}:\n\n{body}", file.label)));
         }
-        let names: Vec<&str> = self.index().filter(|item| item.trigger != Some(Trigger::Manual)).map(|item| item.name.as_str()).collect();
+        let items = self.index().filter(|item| item.trigger != Some(Trigger::Manual)).map(|item| item.name.as_str());
+        let names: Vec<&str> = items.chain(self.sources.items.iter().take(self.sources.listed).map(|source| source.name.as_str())).collect();
         Err(format!("there is nothing named '{wanted}'. Names: {}", names.join(", ")))
     }
 
     /// The `read_item` schema, when there is anything to read
     pub fn read_item_schema(&self) -> Option<serde_json::Value> {
-        if self.index().next().is_none() && self.instructions.is_empty() {
+        let sources = !self.sources.items.is_empty();
+        if self.index().next().is_none() && self.instructions.is_empty() && !sources {
             return None;
+        }
+        let mut description = prompts::text("workspace.read_item");
+        let mut kinds = vec!["rule", "skill", "memory"];
+        if sources {
+            description = format!("{description} {}", prompts::text("workspace.read_source"));
+            kinds.extend(["website", "api"]);
         }
         Some(serde_json::json!({
             "type": "function",
             "function": {
                 "name": READ_ITEM,
-                "description": prompts::text("workspace.read_item"),
+                "description": description,
                 "parameters": {
                     "type": "object",
                     "properties": {
                         "name": { "type": "string", "description": "The name as listed" },
-                        "kind": { "type": "string", "enum": ["rule", "skill", "memory"], "description": "When two items have the same name: the kind in brackets after it" }
+                        "kind": { "type": "string", "enum": kinds, "description": "When two items have the same name: the kind in brackets after it" }
                     },
                     "required": ["name"]
                 }
