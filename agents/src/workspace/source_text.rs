@@ -52,7 +52,7 @@ impl Endpoint {
 
 impl Api {
     /// The saved connection; a text that is no reference (a key by mistake) is never shown
-    fn connection(&self) -> Option<&str> {
+    pub(super) fn connection(&self) -> Option<&str> {
         self.connection.as_deref().filter(|name| crate::plugins::http::connection::valid_reference(name))
     }
 

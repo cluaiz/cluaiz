@@ -25,6 +25,7 @@ pub mod memory;
 pub mod projects;
 pub mod record_copy;
 mod prompt;
+pub mod source_call;
 mod source_text;
 pub mod sources;
 
