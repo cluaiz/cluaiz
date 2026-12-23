@@ -507,7 +507,7 @@ mod client_call_tests {
     }
 
     /// Gemini 3's parallel calls as a client sends them back: only the first carries the thought
-    /// signature (https://aistudio.google.com/docs/thought-signatures, read 2026-12-23)
+    /// signature (https://aistudio.google.com/docs/thought-signatures?generate-content=true, read 2026-12-23)
     fn gemini_calls(signature: serde_json::Value) -> serde_json::Value {
         json!([
             { "id": "g-1", "type": "function", "extra_content": { "google": { "thought_signature": signature } }, "function": { "name": "get_weather", "arguments": "{\"city\":\"Paris\"}" } },

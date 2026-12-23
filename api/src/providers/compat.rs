@@ -127,7 +127,7 @@ pub struct Compat {
 /// Gemini 3 refuses a request whose earlier call lost its thought signature (HTTP 400, run 165).
 /// On the OpenAI API it comes as `extra_content.google.thought_signature` beside `function`
 /// (recorded: `tests/fixtures/gemini_thoughts_then_call.sse`); Google's page
-/// (https://aistudio.google.com/docs/thought-signatures, read 2026-12-23) asks for it back and
+/// (https://aistudio.google.com/docs/thought-signatures?generate-content=true, read 2026-12-23) asks for it back and
 /// shows it only in the Gemini API's own form.
 pub const GEMINI_CLIENT_CALL_FIELDS: &[FieldPath] = &[&["extra_content", "google", "thought_signature"]];
 

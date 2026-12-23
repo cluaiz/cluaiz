@@ -129,7 +129,7 @@ KV cache.
 
 | Item | Why it matters | Needs |
 |---|---|---|
-| Earlier parallel calls are written back one call, one result at a time (`tool_turns::step_messages`) | Gemini 3 refuses calls and results interleaved this way (https://aistudio.google.com/docs/thought-signatures, read 2026-12-23); the client-run path sends them grouped | group a step's parallel calls in one assistant message, then their results |
+| Parallel calls the Engine ran in the current turn are written back one call, one result at a time (`tool_turns::step_messages`) | Gemini 3 refuses calls and results interleaved this way (https://aistudio.google.com/docs/thought-signatures?generate-content=true, read 2026-12-23); the client-run path sends them grouped | group a step's parallel calls in one assistant message, then their results |
 | A raised `serving.slots` does not start turns that already wait (`admission.rs` starts waiting turns only when a turn ends or a waiting turn leaves) | waiting turns keep waiting until the next turn ends, or time out | call `pass_on` when the capacity grows |
 | Admission uses the current `serving.slots` while the loaded model fixed its slots when it loaded (`engine/runtime/src/native_load.rs`: `n_seq_max` from `serving.slots`; `host_load.rs` keeps that count) | after a change without a reload, more turns may be admitted than the model has slots, or fewer | take the capacity from the loaded model |
 | Route and unit tests not run since October and not in CI (`logit_bias_takes_token_ids_and_openai_range`, `approval_mode_tightens_and_names_the_field`, `tool_choice_takes_openai_forms`) | the api suite builds both native backends | a CI job with the CPU backend |
