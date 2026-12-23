@@ -947,6 +947,7 @@ dependencies = [
  "futures",
  "glob",
  "half",
+ "html5ever",
  "httpdate",
  "mongodb",
  "object_store",

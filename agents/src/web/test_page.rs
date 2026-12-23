@@ -70,3 +70,44 @@ fn a_page_nested_without_end_is_refused_and_a_deep_one_does_not_overflow() {
     let long = "<ul><li>a<li>b<br><img src=x></ul><p>c".repeat(20_000);
     assert_eq!(text(&parse(&long).unwrap(), false).lines().count(), 60_000);
 }
+
+/// 2 MB made to cost the parser or the writer far more than their size: each is refused or read soon
+#[test]
+fn a_hostile_page_ends_soon() {
+    let fill = |start: String, part: &dyn Fn(usize) -> String| {
+        let mut page = start;
+        let mut n = 0;
+        while page.len() < 2_000_000 {
+            page.push_str(&part(n));
+            n += 1;
+        }
+        page
+    };
+    let bold: String = (0..4_000).map(|n| format!("<b a={n}>")).collect();
+    let pages = [
+        ("wrong end tags", fill(String::new(), &|_| "<div></x>".into()), true),
+        ("end tags in comments", fill(String::new(), &|_| "<div><!--</div>-->".into()), true),
+        ("end tags in attributes", fill(String::new(), &|_| "<div a='</div>'>".into()), true),
+        ("void elements closed", fill(String::new(), &|_| "<div><br></br></img>".into()), true),
+        ("in a table", fill("<table>".into(), &|_| "<div></x>".into()), true),
+        ("formatting opened again in each paragraph", fill(bold, &|_| "<p>x".into()), true),
+        ("one tag of many attributes", fill("<a ".into(), &|n| format!("a{n} ")), false),
+        ("list entries far inside", fill("<ul>".repeat(4_000), &|_| "<li>x".into()), false),
+        ("a code block of marks", fill("<pre>".into(), &|_| "`".into()), false),
+    ];
+    for (name, page, refused) in pages {
+        let started = std::time::Instant::now();
+        let read = parse(&page).map(|doc| { let details = details(&doc); (details.title, text(&doc, true).len()) });
+        let took = started.elapsed();
+        println!("{name}: {took:?}, {:?}", read.as_ref().map(|(_, length)| length).map_err(|e| e["message"].clone()));
+        assert!(!refused || read.is_err(), "{name} was read");
+        assert!(read.is_err() || read.is_ok_and(|(_, length)| length < 60_000_000), "{name}: too much text");
+        assert!(took < std::time::Duration::from_secs(20), "{name}: {took:?}");
+    }
+}
+
+#[test]
+fn elements_that_nest_nothing_do_not_count_as_deep() {
+    let page = "<div><br><img src=x><hr><!-- <div><div> --></x></p><input>a</div><p>b".repeat(6_000);
+    assert_eq!(text(&parse(&page).unwrap(), false).lines().count(), 12_000);
+}

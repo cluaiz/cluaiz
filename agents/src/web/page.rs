@@ -1,8 +1,10 @@
 //! What a web page says: its title, its text without the site's menus, header and footer, and two
 //! signals of the page itself (`noindex`, `sign_in`). Only the structure of the HTML decides.
 use super::error;
-use scraper::{node::Element, Html, Selector};
+use html5ever::tendril::TendrilSink;
+use scraper::{node::Element, Html, HtmlTreeSink, Selector};
 use serde_json::Value;
+use std::time::{Duration, Instant};
 
 /// Deepest nesting read. The HTML parser takes time by the square of it
 const MAX_DEPTH: usize = 5_000;
@@ -13,26 +15,43 @@ pub fn is_html(answer: &Value) -> bool {
         || (kind.is_empty() && answer["body"].as_str().unwrap_or("").trim_start().starts_with('<'))
 }
 
-/// The page, unless its elements are nested so deep that parsing it would hold the Engine up
+/// Most nodes read: a page can make the parser open the same elements again in every paragraph
+const MAX_NODES: usize = 500_000;
+/// Most work: for each tag the parser goes through the elements still open. A page at `MAX_DEPTH` whose
+/// every element is opened and closed once needs a quarter of it
+const MAX_WORK: usize = 100_000_000;
+/// Longest time one page may take, for what the limits above do not see. Far more than a page within
+/// them needs, so that a busy computer does not refuse it
+const MAX_TIME: Duration = Duration::from_secs(10);
+/// Bytes given to the parser between two looks at the limits
+const PIECE: usize = 256;
+
+/// The page, unless building its tree goes over a limit. The tree itself is measured: what its tags
+/// look like in the text says little, since end tags that fit nothing are ignored. Takes up to
+/// `MAX_TIME`, so it belongs on a blocking thread
 pub fn parse(html: &str) -> Result<Html, Value> {
-    let mut depth = 0usize;
-    for (at, _) in html.match_indices('<') {
-        match html.as_bytes().get(at + 1) {
-            Some(b'/') => depth = depth.saturating_sub(1),
-            Some(c) if c.is_ascii_alphabetic() && !never_closed(&html[at + 1..]) => depth += 1,
-            _ => {}
-        }
-        if depth > MAX_DEPTH {
+    let started = Instant::now();
+    let mut parser = html5ever::parse_document(HtmlTreeSink::new(Html::new_document()), Default::default());
+    let (mut rest, mut work) = (html, 0usize);
+    while !rest.is_empty() {
+        let end = (PIECE.min(rest.len())..).find(|at| rest.is_char_boundary(*at)).unwrap_or(rest.len());
+        let (piece, after) = rest.split_at(end);
+        parser.process(piece.into());
+        rest = after;
+        let page = parser.tokenizer.sink.sink.0.borrow();
+        let mut nodes = page.tree.nodes();
+        let many = nodes.len() > MAX_NODES;
+        // The newest node is where the page goes on, so it is as deep as the elements still open
+        let depth = nodes.next_back().map_or(0, |node| node.ancestors().take(MAX_DEPTH + 1).count());
+        work += depth * piece.matches('<').count();
+        if many || depth > MAX_DEPTH || work > MAX_WORK {
             return Err(error("The page is nested too deeply to read"));
         }
+        if started.elapsed() > MAX_TIME {
+            return Err(error("The page takes too long to read"));
+        }
     }
-    Ok(Html::parse_document(html))
-}
-
-/// A tag that is often or always left open without nesting anything
-fn never_closed(tag: &str) -> bool {
-    let name: String = tag.chars().take_while(char::is_ascii_alphanumeric).take(8).collect::<String>().to_ascii_lowercase();
-    matches!(name.as_str(), "area" | "base" | "br" | "circle" | "col" | "dd" | "dt" | "embed" | "hr" | "img" | "input" | "li" | "line" | "link" | "meta" | "option" | "p" | "path" | "polygon" | "rect" | "source" | "td" | "th" | "tr" | "track" | "use" | "wbr")
+    Ok(parser.finish())
 }
 
 pub struct Details {

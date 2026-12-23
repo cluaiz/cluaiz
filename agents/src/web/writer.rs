@@ -5,6 +5,16 @@ fn is_inline(name: &str) -> bool {
     matches!(name, "a" | "abbr" | "b" | "bdi" | "bdo" | "button" | "cite" | "code" | "data" | "del" | "dfn" | "em" | "font" | "i" | "img" | "input" | "ins" | "kbd" | "label" | "mark" | "math" | "meter" | "output" | "picture" | "q" | "rp" | "rt" | "ruby" | "s" | "samp" | "small" | "span" | "strike" | "strong" | "sub" | "sup" | "time" | "tt" | "u" | "var" | "wbr")
 }
 
+/// Entries deeper than this are written at its indent, so that a page nested without need does not grow
+const MOST_INDENTS: usize = 16;
+
+/// `text` as a block of code that nothing in it can end
+pub fn fenced(text: &str) -> String {
+    let longest = text.split(|c| c != '`').map(str::len).max().unwrap_or(0);
+    let fence = "`".repeat(longest.max(2) + 1);
+    format!("{fence}\n{text}\n{fence}")
+}
+
 /// Collects a page's text block by block, as Markdown or without marks
 #[derive(Default)]
 pub struct Writer {
@@ -74,7 +84,7 @@ impl Writer {
         }
         let text = if self.marks { escaped(&text) } else { text };
         let entry = !self.lists.is_empty();
-        let indent = if self.marks { "  ".repeat(self.lists.len().saturating_sub(1)) } else { String::new() };
+        let indent = if self.marks { "  ".repeat(self.lists.len().saturating_sub(1).min(MOST_INDENTS)) } else { String::new() };
         let mark = std::mem::take(&mut self.mark);
         let hang = if entry && mark.is_empty() && self.marks { "  " } else { "" };
         self.block(&format!("{indent}{hang}{mark}{text}"), entry);
@@ -137,9 +147,7 @@ impl Writer {
         if self.row.is_some() || text.is_empty() {
             return self.line.push_str(text);
         }
-        let mut fence = "```".to_owned();
-        while text.contains(&fence) { fence.push('`'); }
-        let text = if self.marks { format!("{fence}\n{text}\n{fence}") } else { text.to_owned() };
+        let text = if self.marks { fenced(text) } else { text.to_owned() };
         self.block(&text, false);
     }
 }

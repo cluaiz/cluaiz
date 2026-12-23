@@ -49,7 +49,8 @@ not a fix there.
 | Text of a page is escaped in Markdown (`\<b>`, `\*`) | a page can show text that looks like a link, an image or HTML; in the copy it stays text | leaving it to whoever shows the copy |
 | Only structure decides what is left out | `nav`, and `header` / `footer` outside an article or section (the HTML standard's rule), work in every language | words or class names |
 | `noindex` and `sign_in` are signals, nothing is hidden | the user chooses; the App can leave such a page unticked | dropping the pages here |
-| Nesting over 5,000 elements is refused, and the text is walked in a loop | the HTML parser's time grows by the square of the depth, and a recursive walk would overflow the stack of the Engine; WebAssembly limited both for the plugin | no limit |
+| The page is given to the parser in pieces of 256 bytes, and the tree built so far is measured after each: at most 5,000 deep, 500,000 nodes and 100 million steps through open elements, and 10 seconds for anything these do not see | the parser's time grows by the square of the depth, and it opens formatting elements again in each paragraph; 2 MB of `<div></x>` took minutes before and end in seconds now, also in a debug build (`a_hostile_page_ends_soon`) | counting tags in the text, which end tags that fit nothing lead astray |
+| The text is walked in a loop | a recursive walk of a deep page would overflow the stack of the Engine | recursion with a small depth limit |
 
 ## Limits
 
