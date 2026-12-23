@@ -241,3 +241,55 @@ async fn jobs_of_every_user_count_until_their_worker_returned() {
         tokio::task::yield_now().await;
     }
 }
+#[tokio::test]
+async fn a_job_that_panics_fails_and_gives_its_place_back() {
+    let store = Arc::new(TaskStore::new(1, 60000, 60000));
+    let broken = |_| async {
+        tokio::task::yield_now().await;
+        if true {
+            panic!("private");
+        }
+        Ok(Value::Null)
+    };
+    let id = |view: Value| view["task_id"].as_str().unwrap().to_owned();
+    let job = id(store.start_scoped("p", "work.start", Some(scope()), None, broken).unwrap());
+    let ended = store.scoped_result("p", &job, Some(&scope()), 1000).await.unwrap_err();
+    assert_eq!(ended.kind(), Some("worker_failed"));
+    let view = store.scoped_status("p", &job, &scope()).unwrap();
+    assert_eq!((view["status"].as_str(), view["reason"].as_str(), &view["stop_confirmed"]), (Some("failed"), Some("worker_failed"), &json!(true)));
+    assert!(!view.to_string().contains("private"));
+    assert_eq!((store.running("work.start"), store.is_running(&job)), (0, false));
+    // The same for an ordinary task: its reader learns that it ended, and the only place is free
+    let task = id(store.start("p", "ordinary", None, broken).unwrap());
+    assert_eq!(store.result("p", &task, 1000).await.unwrap_err().code, crate::error::INTERNAL_ERROR);
+    assert_eq!(store.get("p", &task, None).unwrap()["status"], "failed");
+    assert!(store.start("p", "ordinary", None, |_| async { Ok(Value::Null) }).is_ok());
+}
+#[tokio::test]
+async fn a_cancelled_job_that_panics_stays_cancelled_and_has_stopped() {
+    let store = Arc::new(TaskStore::new(1, 60000, 60000));
+    let (started, begun) = tokio::sync::oneshot::channel();
+    let (go, wait) = tokio::sync::oneshot::channel::<()>();
+    let work = |_| async move {
+        started.send(()).unwrap();
+        let _ = wait.await;
+        if true {
+            panic!("private");
+        }
+        Ok(Value::Null)
+    };
+    let view = store.start_scoped("p", "work.start", Some(scope()), None, work).unwrap();
+    let id = view["task_id"].as_str().unwrap();
+    begun.await.unwrap();
+    store.scoped_cancel("p", id, &scope()).unwrap();
+    assert_eq!(store.running("work.start"), 1);
+    go.send(()).unwrap();
+    tokio::time::timeout(Duration::from_secs(1), async {
+        while store.running("work.start") > 0 {
+            tokio::task::yield_now().await;
+        }
+    })
+    .await
+    .expect("the job never gave its place back");
+    assert_eq!(store.scoped_status("p", id, &scope()).unwrap()["status"], "cancelled");
+}

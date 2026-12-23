@@ -158,6 +158,30 @@ impl TaskHandle {
     }
 }
 
+/// Ends the task when its work is over, also when the work panicked or was aborted: without it such a
+/// task would stay `working` and keep its place until it expires.
+struct Finish {
+    store: Arc<TaskStore>,
+    id: String,
+    /// The outcome, and whether the worker has returned; `None` until the work came to an end
+    end: Option<(Result<Value, CepError>, bool)>,
+}
+
+impl Finish {
+    fn with(mut self, outcome: Result<Value, CepError>, returned: bool) {
+        self.end = Some((outcome, returned));
+    }
+}
+
+impl Drop for Finish {
+    fn drop(&mut self) {
+        let broken = || (Err(CepError::unavailable("worker_failed", "Worker failed")), true);
+        let crashed = self.end.is_none();
+        let (outcome, returned) = self.end.take().unwrap_or_else(broken);
+        self.store.finish(&self.id, outcome, returned, crashed);
+    }
+}
+
 impl TaskStore {
     pub fn new(max_running_per_principal: usize, default_ttl_ms: u64, max_ttl_ms: u64) -> Self {
         Self { max_running_per_principal, default_ttl_ms, max_ttl_ms, tasks: Mutex::new(HashMap::new()) }
@@ -255,9 +279,8 @@ impl TaskStore {
             view
         };
         let handle = TaskHandle { store: self.clone(), id: id.clone(), cancel: cancel.clone() };
+        let finish = Finish { store: self.clone(), id, end: None };
         let future = work(handle);
-        let store = self.clone();
-        let method = method.to_string();
         tokio::spawn(async move {
             let mut returned = true;
             let outcome = if private {
@@ -281,34 +304,44 @@ impl TaskStore {
                     }
                 }
             } else { future.await };
-            let notice = {
-                let mut tasks = store.tasks();
-                let Some(task) = tasks.get_mut(&id) else { return };
-                task.worker_returned = returned;
-                if !returned || matches!(&outcome, Err(e) if e.code == crate::error::TIMEOUT) {
-                    task.reason = Some("deadline");
-                }
-                // A cancelled task stays cancelled, whatever the work returned
-                let notice = (task.scope.is_none() && task.status != Status::Cancelled).then(|| match &outcome {
-                    Ok(_) => ("task.done", json!({ "task_id": id, "method": method })),
-                    Err(error) => ("task.failed", json!({ "task_id": id, "method": method, "error": { "code": error.code, "message": error.message } })),
-                });
-                if task.status != Status::Cancelled {
-                    task.status = if outcome.is_ok() { Status::Completed } else { Status::Failed };
-                    if let Err(error) = &outcome {
-                        task.status_message = Some(error.message.clone());
-                    }
-                    task.outcome = Some(outcome);
-                }
-                task.updated_ms = now_ms();
-                let _ = task.finished.send(true);
-                notice
-            };
-            if let Some((name, data)) = notice {
-                crate::events::publish(name, data);
-            }
+            finish.with(outcome, returned);
         });
         Ok(view)
+    }
+
+    /// `crashed`: the work panicked or was aborted, so it named no reason itself
+    fn finish(&self, id: &str, outcome: Result<Value, CepError>, returned: bool, crashed: bool) {
+        let notice = {
+            let mut tasks = self.tasks();
+            let Some(task) = tasks.get_mut(id) else { return };
+            task.worker_returned = returned;
+            if !returned || matches!(&outcome, Err(e) if e.code == crate::error::TIMEOUT) {
+                task.reason = Some("deadline");
+            } else if crashed {
+                task.reason = Some("worker_failed");
+            }
+            // An ordinary task answers as a method that panics does: an internal error with a trace ID
+            let outcome = if crashed && task.scope.is_none() { Err(CepError::internal(id)) } else { outcome };
+            // A cancelled task stays cancelled, whatever the work returned
+            let method = &task.method;
+            let notice = (task.scope.is_none() && task.status != Status::Cancelled).then(|| match &outcome {
+                Ok(_) => ("task.done", json!({ "task_id": id, "method": method })),
+                Err(error) => ("task.failed", json!({ "task_id": id, "method": method, "error": { "code": error.code, "message": error.message } })),
+            });
+            if task.status != Status::Cancelled {
+                task.status = if outcome.is_ok() { Status::Completed } else { Status::Failed };
+                if let Err(error) = &outcome {
+                    task.status_message = Some(error.message.clone());
+                }
+                task.outcome = Some(outcome);
+            }
+            task.updated_ms = now_ms();
+            let _ = task.finished.send(true);
+            notice
+        };
+        if let Some((name, data)) = notice {
+            crate::events::publish(name, data);
+        }
     }
 
     fn owned<'a>(tasks: &'a mut HashMap<String, Task>, principal: &str, id: &str, scope: Option<&TaskScope>) -> Result<&'a mut Task, CepError> {
