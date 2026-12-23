@@ -264,6 +264,16 @@ mod tests {
         Box::leak(Box::new(Admission::default()))
     }
 
+    /// Lets the other tasks run until `reached` holds (the queue state decides, not a sleep)
+    async fn wait_until(mut reached: impl FnMut() -> bool) {
+        let waited = tokio::time::timeout(Duration::from_secs(5), async {
+            while !reached() {
+                tokio::task::yield_now().await;
+            }
+        });
+        waited.await.expect("the expected queue state was not reached in 5 s");
+    }
+
     #[tokio::test]
     async fn another_org_goes_next_even_behind_many_turns() {
         let a = leak();
@@ -275,10 +285,10 @@ mod tests {
             tasks.push(tokio::spawn(async move {
                 let turn = a.enter("org_a", "m", limits(100, 0, 5_000)).await.unwrap();
                 order.lock().unwrap().push(format!("a{i}"));
-                tokio::time::sleep(Duration::from_millis(5)).await;
                 drop(turn);
             }));
-            tokio::time::sleep(Duration::from_millis(2)).await;
+            // Each one queued before the next is sent, so they queue in this order
+            wait_until(|| a.queued() == i + 1).await;
         }
         let o = order.clone();
         tasks.push(tokio::spawn(async move {
@@ -286,8 +296,7 @@ mod tests {
             o.lock().unwrap().push("b".into());
             drop(turn);
         }));
-        tokio::time::sleep(Duration::from_millis(10)).await;
-        assert_eq!(a.queued(), 6);
+        wait_until(|| a.queued() == 6).await;
         drop(first);
         for t in tasks {
             t.await.unwrap();
@@ -298,28 +307,37 @@ mod tests {
         let held = a.enter("org_a", "m", limits(100, 0, 5_000)).await.unwrap();
         let o2 = Arc::new(Mutex::new(Vec::new()));
         let mut t2 = Vec::new();
+        // a0 holds the model until it is told to end, so c queues while a0 runs
+        let (end_a0, a0_may_end) = oneshot::channel::<()>();
+        let mut a0_may_end = Some(a0_may_end);
         for i in 0..3 {
             let o2 = o2.clone();
+            let may_end = a0_may_end.take();
             t2.push(tokio::spawn(async move {
                 let turn = a.enter("org_a", "m", limits(100, 0, 5_000)).await.unwrap();
                 o2.lock().unwrap().push(format!("a{i}"));
-                tokio::time::sleep(Duration::from_millis(20)).await;
+                if let Some(may_end) = may_end {
+                    may_end.await.unwrap();
+                }
                 drop(turn);
             }));
-            tokio::time::sleep(Duration::from_millis(2)).await;
+            wait_until(|| a.queued() == i + 1).await;
         }
         drop(held);
-        tokio::time::sleep(Duration::from_millis(5)).await; // a0 runs now
+        wait_until(|| o2.lock().unwrap().len() == 1).await; // a0 runs now
         let o = o2.clone();
         t2.push(tokio::spawn(async move {
             let turn = a.enter("org_c", "m", limits(100, 0, 5_000)).await.unwrap();
             o.lock().unwrap().push("c".into());
             drop(turn);
         }));
+        wait_until(|| a.queued() == 3).await; // a1, a2 and c wait
+        end_a0.send(()).unwrap();
         for t in t2 {
             t.await.unwrap();
         }
-        assert_eq!(o2.lock().unwrap()[..2], ["a0".to_string(), "c".to_string()], "{:?}", o2.lock().unwrap());
+        let got = o2.lock().unwrap().clone();
+        assert_eq!(got[..2], ["a0".to_string(), "c".to_string()], "{got:?}");
         assert_eq!(order.len(), 6);
     }
 
@@ -328,7 +346,7 @@ mod tests {
         let a = leak();
         let held = a.enter("o", "m", limits(1, 0, 1_000)).await.unwrap();
         let waiting = tokio::spawn(async move { a.enter("o", "m", limits(1, 0, 1_000)).await.map(|_| ()) });
-        tokio::time::sleep(Duration::from_millis(20)).await;
+        wait_until(|| a.queued() == 1).await;
         assert_eq!(a.enter("o", "m", limits(1, 0, 1_000)).await.err(), Some(Busy::Full));
         assert_eq!(a.enter("p", "m", limits(10, 1, 50)).await.err(), Some(Busy::Waited));
         drop(held);
@@ -342,7 +360,7 @@ mod tests {
         let a = leak();
         let _held = a.enter("x", "m", limits(10, 1, 2_000)).await.unwrap();
         let _w = tokio::spawn(async move { a.enter("x", "m", limits(10, 1, 2_000)).await.map(|_| ()) });
-        tokio::time::sleep(Duration::from_millis(20)).await;
+        wait_until(|| a.queued() == 1).await;
         assert_eq!(a.enter("x", "m", limits(10, 1, 50)).await.err(), Some(Busy::Full));
         assert_eq!(a.enter("y", "m", limits(10, 1, 50)).await.err(), Some(Busy::Waited), "y may queue (and here times out)");
     }
@@ -355,7 +373,7 @@ mod tests {
         let _second = a.enter("org_b", "m", two).await.unwrap();
         // The third waits for a slot and gets it when one ends
         let waiting = tokio::spawn(async move { a.enter("org_c", "m", Limits { capacity: 2, ..limits(10, 0, 5_000) }).await.is_ok() });
-        tokio::time::sleep(Duration::from_millis(10)).await;
+        wait_until(|| a.queued() == 1).await;
         assert_eq!(a.queued(), 1);
         drop(first);
         assert!(waiting.await.unwrap());
@@ -379,9 +397,9 @@ mod tests {
             })
         };
         let switch = turn_of("o", "big", order.clone());
-        tokio::time::sleep(Duration::from_millis(10)).await;
+        wait_until(|| a.queued() == 1).await;
         let later = turn_of("p", "small", order.clone());
-        tokio::time::sleep(Duration::from_millis(10)).await;
+        wait_until(|| a.queued() == 2).await;
         assert!(order.lock().unwrap().is_empty(), "a free slot does not start a turn of another model");
         drop(old);
         switch.await.unwrap();
@@ -414,8 +432,7 @@ mod tests {
         assert!(poll_once(&mut gone).await.is_none(), "the second turn queues");
         // Same organisation, so it waits behind `gone` (another one would go first, round robin)
         let next = tokio::spawn(async move { a.enter("o", "m", limits(10, 0, 2_000)).await.is_ok() });
-        tokio::time::sleep(Duration::from_millis(20)).await;
-        assert_eq!(a.queued(), 2);
+        wait_until(|| a.queued() == 2).await;
         drop(held); // the slot is given to `gone`
         assert_eq!(a.queued(), 1, "`gone` was granted, `next` still waits");
         assert_eq!(running(a), 1);
@@ -433,8 +450,7 @@ mod tests {
         let mut gone = Box::pin(a.enter("o", "m", limits(10, 0, 5_000)));
         assert!(poll_once(&mut gone).await.is_none());
         let next = tokio::spawn(async move { a.enter("o", "m", limits(10, 0, 2_000)).await.is_ok() });
-        tokio::time::sleep(Duration::from_millis(20)).await;
-        assert_eq!(a.queued(), 2);
+        wait_until(|| a.queued() == 2).await;
         drop(gone);
         assert_eq!(a.queued(), 1, "the dropped turn keeps no place");
         assert_eq!(running(a), 1);
@@ -535,7 +551,6 @@ mod tests {
         for t in tasks {
             let _ = t.await;
         }
-        tokio::time::sleep(Duration::from_millis(20)).await;
         assert!(most.load(std::sync::atomic::Ordering::SeqCst) <= slots);
         assert_eq!((running(a), a.queued()), (0, 0), "every slot came back");
         assert!(a.enter("o", "m", Limits { capacity: slots, ..limits(10, 0, 50) }).await.is_ok());
