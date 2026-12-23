@@ -215,8 +215,8 @@ impl Workspace {
             let body = item.body()?;
             let heading = match item.kind {
                 Kind::Skill => format!("Skill {} (its files are in {})", item.name, item.folder().display()),
-                Kind::Rule => format!("Rule {}", item.name),
                 Kind::Memory => format!("Memory {} ({})", item.name, item.path.display()),
+                _ => format!("Rule {}", item.name),
             };
             return Ok((format!("{} · {} lines", item.name, body.lines().count()), format!("{heading}:\n\n{body}")));
         }

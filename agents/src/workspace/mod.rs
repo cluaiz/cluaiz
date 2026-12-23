@@ -25,6 +25,7 @@ pub mod memory;
 pub mod projects;
 pub mod record_copy;
 mod prompt;
+pub mod sources;
 
 pub use instructions::{Instruction, BUDGET};
 pub use memory::{FORGET, REMEMBER};
@@ -46,6 +47,10 @@ pub enum Kind {
     Skill,
     /// A fact of the project's memory
     Memory,
+    /// A saved website (`sources.rs`)
+    Website,
+    /// A saved external API (`sources.rs`)
+    Api,
 }
 
 impl Kind {
@@ -54,6 +59,8 @@ impl Kind {
             Kind::Rule => "rules",
             Kind::Skill => "skills",
             Kind::Memory => "memory",
+            Kind::Website => "websites",
+            Kind::Api => "apis",
         }
     }
 
@@ -63,11 +70,13 @@ impl Kind {
             Kind::Rule => "rule",
             Kind::Skill => "skill",
             Kind::Memory => "memory",
+            Kind::Website => "website",
+            Kind::Api => "api",
         }
     }
 
     pub fn parse(value: &str) -> Option<Self> {
-        [Kind::Rule, Kind::Skill, Kind::Memory].into_iter().find(|kind| kind.name().eq_ignore_ascii_case(value.trim()))
+        [Kind::Rule, Kind::Skill, Kind::Memory, Kind::Website, Kind::Api].into_iter().find(|kind| kind.name().eq_ignore_ascii_case(value.trim()))
     }
 }
 
@@ -238,7 +247,7 @@ impl Workspace {
                 let wanted = match kind {
                     Kind::Rule => from.rules,
                     Kind::Skill => from.skills || source.starts_with("~/.cluaiz/tools/"),
-                    Kind::Memory => true,
+                    _ => true,
                 };
                 if !wanted || seen.iter().any(|done| same_file(done, &place)) {
                     continue;
@@ -265,6 +274,7 @@ impl Workspace {
                     workspace.skills = found;
                 }
                 Kind::Memory => workspace.memory = found,
+                Kind::Website | Kind::Api => {}
             }
         }
         if let Err(error) = memory::load(&mut workspace, dir) {
