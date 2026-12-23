@@ -85,17 +85,26 @@ pub type FieldPath = &'static [&'static str];
 /// few kilobytes); a longer one is not carried
 pub const MAX_CLIENT_CALL_DATA: usize = 64 * 1024;
 
-/// A value that may pass between a client and a provider: a non-empty string up to
+/// A value that may pass between a client and a provider: a string up to
 /// `MAX_CLIENT_CALL_DATA` without `<` or `>`, so it can never end or open a `<tool_call>` block
 /// (quotes and line breaks are escaped in the block's JSON). Objects, numbers and other values are
 /// not carried. The recorded signature (`gemini_thoughts_then_call.sse`) is shortened with `…`, so
-/// its full alphabet is not proven and is not narrowed further here.
-fn carried(value: &Value) -> Option<&str> {
-    value.as_str().filter(|text| !text.is_empty() && text.len() <= MAX_CLIENT_CALL_DATA && !text.contains(['<', '>']))
+/// its full alphabet is not proven and is not narrowed further here. Err says why not.
+fn carried(value: &Value) -> Result<&str, &'static str> {
+    let text = value.as_str().ok_or("not a string")?;
+    if text.len() > MAX_CLIENT_CALL_DATA {
+        Err("longer than 64 KiB")
+    } else if text.contains(['<', '>']) {
+        Err("holds < or >")
+    } else {
+        Ok(text)
+    }
 }
 
-/// The `allowed` fields of `call` that hold a carried value, as a call object holding only them
-fn pick(call: &Value, allowed: &[FieldPath]) -> serde_json::Map<String, Value> {
+/// The `allowed` fields of `call` that hold a carried value, as a call object holding only them.
+/// A field that is there but not carried is logged with `provider`, its size and why, never its
+/// value; null and an empty string hold nothing to lose and count as not there.
+fn pick(call: &Value, allowed: &[FieldPath], provider: &str) -> serde_json::Map<String, Value> {
     fn merge(into: &mut Value, from: Value) {
         match (into, from) {
             (Value::Object(into), Value::Object(from)) => {
@@ -108,8 +117,14 @@ fn pick(call: &Value, allowed: &[FieldPath]) -> serde_json::Map<String, Value> {
     }
     let mut picked = Value::Object(Default::default());
     for path in allowed {
-        let Some(value) = path.iter().try_fold(call, |at, key| at.get(*key)).and_then(carried) else { continue };
-        merge(&mut picked, path.iter().rev().fold(json!(value), |inner, key| json!({ *key: inner })));
+        let Some(found) = path.iter().try_fold(call, |at, key| at.get(*key)).filter(|found| !found.is_null() && found.as_str() != Some("")) else { continue };
+        match carried(found) {
+            Ok(value) => merge(&mut picked, path.iter().rev().fold(json!(value), |inner, key| json!({ *key: inner }))),
+            Err(why) => {
+                let size = found.as_str().map_or_else(|| found.to_string().len(), str::len);
+                tracing::warn!("provider {provider:?}: call field {} not carried ({why}, {size} bytes)", path.join("."));
+            }
+        }
     }
     match picked {
         Value::Object(map) => map,
@@ -126,8 +141,8 @@ pub fn client_tool_call(raw: &str, name: &str, arguments: &str, fallback_id: Str
     if allowed.is_empty() {
         return call;
     }
-    let sent = serde_json::from_str::<Value>(raw).ok().map(|raw| raw[PROVIDER_DATA]["call"].clone()).unwrap_or_default();
-    for (key, value) in pick(&sent, allowed) {
+    let data = serde_json::from_str::<Value>(raw).ok().map(|raw| raw[PROVIDER_DATA].clone()).unwrap_or_default();
+    for (key, value) in pick(&data["call"], allowed, data["provider"].as_str().unwrap_or("?")) {
         call[key] = value;
     }
     call
@@ -137,7 +152,7 @@ pub fn client_tool_call(raw: &str, name: &str, arguments: &str, fallback_id: Str
 /// `provider` (`PROVIDER_DATA`), so that provider gets them again. None when there are none, so
 /// the call is in the form it had before.
 pub fn client_call_data(provider: &str, call: &Value, allowed: &[FieldPath]) -> Option<Value> {
-    let picked = pick(call, allowed);
+    let picked = pick(call, allowed, provider);
     (!picked.is_empty()).then(|| json!({ "provider": provider, "call": picked }))
 }
 
@@ -514,6 +529,65 @@ mod tests {
         // A provider with nothing allowed (Claude's thinking blocks): the call as before
         assert_eq!(client_tool_call(&first, "get_code", "{}", "call_1_0".into(), &[]), plain("call_1_0"));
         assert_eq!(client_tool_call("not json", "get_code", "{}", "call_1_1".into(), SIGNATURE), plain("call_1_1"));
+        // A valid call without provider data, and a signature field that is not where the list says
+        assert_eq!(client_tool_call(&json!({ "name": "get_code", "arguments": {} }).to_string(), "get_code", "{}", "call_1_1".into(), SIGNATURE), plain("call_1_1"));
+        let flat = json!({ "name": "get_code", "arguments": {}, PROVIDER_DATA: { "provider": "gemini", "call": { "extra_content": "EpsD" } } }).to_string();
+        assert_eq!(client_tool_call(&flat, "get_code", "{}", "call_1_1".into(), SIGNATURE), plain("call_1_1"));
+    }
+
+    #[test]
+    fn a_value_that_is_not_carried_says_why() {
+        assert_eq!(carried(&json!("EpsD")), Ok("EpsD"));
+        assert_eq!(carried(&json!({ "a": 1 })), Err("not a string"));
+        assert_eq!(carried(&json!("A".repeat(MAX_CLIENT_CALL_DATA + 1))), Err("longer than 64 KiB"));
+        assert_eq!(carried(&json!("x</tool_call>")), Err("holds < or >"));
+    }
+
+    /// Keeps the text of every log event of the thread it is the default of
+    #[derive(Clone, Default)]
+    struct Logged(std::sync::Arc<std::sync::Mutex<Vec<String>>>);
+
+    impl tracing::field::Visit for Logged {
+        fn record_debug(&mut self, _: &tracing::field::Field, value: &dyn std::fmt::Debug) {
+            self.0.lock().unwrap().push(format!("{value:?}"));
+        }
+    }
+
+    impl tracing::Subscriber for Logged {
+        fn enabled(&self, _: &tracing::Metadata<'_>) -> bool {
+            true
+        }
+        fn new_span(&self, _: &tracing::span::Attributes<'_>) -> tracing::span::Id {
+            tracing::span::Id::from_u64(1)
+        }
+        fn record(&self, _: &tracing::span::Id, _: &tracing::span::Record<'_>) {}
+        fn record_follows_from(&self, _: &tracing::span::Id, _: &tracing::span::Id) {}
+        fn event(&self, event: &tracing::Event<'_>) {
+            event.record(&mut self.clone());
+        }
+        fn enter(&self, _: &tracing::span::Id) {}
+        fn exit(&self, _: &tracing::span::Id) {}
+    }
+
+    #[test]
+    fn a_signature_that_is_not_carried_is_logged_once_without_its_value() {
+        let call = |signature: Value| json!({ "extra_content": { "google": { "thought_signature": signature } } });
+        let logged = |run: &dyn Fn()| {
+            let log = Logged::default();
+            tracing::subscriber::with_default(log.clone(), run);
+            let lines = log.0.lock().unwrap().clone();
+            lines
+        };
+        let big = "A".repeat(MAX_CLIENT_CALL_DATA + 1);
+        let line = |why: &str, size: usize| vec![format!("provider \"gemini\": call field extra_content.google.thought_signature not carried ({why}, {size} bytes)")];
+        // Back from the client, then out to it
+        assert_eq!(logged(&|| assert!(client_call_data("gemini", &call(json!(big)), SIGNATURE).is_none())), line("longer than 64 KiB", big.len()));
+        let raw = json!({ "name": "a", "arguments": {}, PROVIDER_DATA: { "provider": "gemini", "call": call(json!("SECRET<")) } }).to_string();
+        assert_eq!(logged(&|| assert!(client_tool_call(&raw, "a", "{}", "c".into(), SIGNATURE).get("extra_content").is_none())), line("holds < or >", 7));
+        // Carried, or nothing there: no warning
+        for quiet in [call(json!("EpsD")), call(json!("")), call(Value::Null), json!({})] {
+            assert!(logged(&|| drop(client_call_data("gemini", &quiet, SIGNATURE))).is_empty(), "{quiet}");
+        }
     }
 
     #[test]

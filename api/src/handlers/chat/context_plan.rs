@@ -558,5 +558,13 @@ mod client_call_tests {
         let first = out[1]["tool_calls"][0].as_object().unwrap();
         assert_eq!(first["extra_content"], json!({ "google": { "thought_signature": "EpsD" } }));
         assert!(!first.contains_key("anthropic_thinking"));
+        // `extra_content` as a plain string, and an extra field inside `function` (`strict`)
+        let mut calls = gemini_calls(json!("EpsD"));
+        calls[0]["extra_content"] = json!("EpsD");
+        calls[1]["function"]["strict"] = json!(true);
+        let out = request_for(&sent_back(calls), Some(&gemini));
+        let sent = out[1]["tool_calls"].as_array().unwrap();
+        assert!(sent[0].get("extra_content").is_none(), "{out:?}");
+        assert!(sent[1]["function"].get("strict").is_none(), "{out:?}");
     }
 }

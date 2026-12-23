@@ -63,7 +63,10 @@ requested limit, the adapter chooses its default. For example, Anthropic require
     fields that pass between the provider and a client that runs the tool itself (Gemini:
     `extra_content.google.thought_signature`; every other provider: none, so their calls reach
     the client as `id`, `type`, `function` only). `client_tool_call` and `client_call_data` apply
-    that list in both directions. Not settable in providers.json.
+    that list in both directions. A provider whose providers.json sets `compat.thinking` to
+    `gemini` gets Gemini's list too (a proxy in front of Gemini's OpenAI API); the list itself is
+    not settable. Test: `a_provider_set_to_geminis_format_exchanges_geminis_call_fields`; the
+    whole server path: `tests/provider_call_fields_contract.rs`.
   - **Flow:** `Compat::of(target)` detects from the base URL, then applies `compat` from
     providers.json field by field.
 - `history.rs`:

@@ -164,6 +164,11 @@ impl Compat {
         let set = &target.config.compat;
         if let Some(format) = set.thinking.as_deref().and_then(ThinkingFormat::parse) {
             compat.thinking = format;
+            // A provider set to Gemini's format (a proxy in front of Gemini's OpenAI API) sends
+            // Gemini's calls, so their thought signature passes as on Gemini's own URLs
+            if format == ThinkingFormat::Gemini && compat.wire == Wire::OpenAi {
+                compat.client_call_fields = GEMINI_CLIENT_CALL_FIELDS;
+            }
         }
         if let Some(on) = set.reasoning_effort {
             compat.reasoning_effort = on;
@@ -348,5 +353,21 @@ mod tests {
         // An unknown name changes nothing
         t.config.compat.thinking = Some("mystery".into());
         assert_eq!(Compat::of(&t).thinking, ThinkingFormat::OpenAi);
+    }
+
+    #[test]
+    fn a_provider_set_to_geminis_format_exchanges_geminis_call_fields() {
+        // Gemini's own URLs, and a proxy whose providers.json says it speaks Gemini's format
+        assert_eq!(Compat::of(&target("https://generativelanguage.googleapis.com/v1beta/openai")).client_call_fields, GEMINI_CLIENT_CALL_FIELDS);
+        let mut proxy = target("https://proxy.example.com/v1");
+        assert!(Compat::of(&proxy).client_call_fields.is_empty());
+        proxy.config.compat.thinking = Some("gemini".into());
+        assert_eq!(Compat::of(&proxy).client_call_fields, GEMINI_CLIENT_CALL_FIELDS);
+        // Another format, and the Anthropic wire, exchange none
+        proxy.config.compat.thinking = Some("openrouter".into());
+        assert!(Compat::of(&proxy).client_call_fields.is_empty());
+        let mut claude = target("https://api.anthropic.com/v1");
+        claude.config.compat.thinking = Some("gemini".into());
+        assert!(Compat::of(&claude).client_call_fields.is_empty());
     }
 }

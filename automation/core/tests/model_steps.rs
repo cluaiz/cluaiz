@@ -259,6 +259,32 @@ async fn ask_with_tools_runs_up_to_three_rounds_and_records_the_calls() {
 }
 
 #[tokio::test]
+async fn a_providers_fields_on_each_call_go_back_unchanged_in_every_round() {
+    // Gemini 3 signs the first of its parallel calls in each round; the next request must carry
+    // every earlier call as it came (https://aistudio.google.com/docs/thought-signatures?generate-content=true)
+    let c = chats();
+    let round = |n: u32| AskAnswer {
+        tool_calls: vec![
+            json!({ "id": format!("c{n}a"), "type": "function", "extra_content": { "google": { "thought_signature": format!("SIG{n}") } }, "function": { "name": "mcp_x_weather", "arguments": "{\"city\":\"Pune\"}" } }),
+            json!({ "id": format!("c{n}b"), "type": "function", "function": { "name": "mcp_x_weather", "arguments": "{\"city\":\"Goa\"}" } }),
+        ],
+        ..Default::default()
+    };
+    *c.host.inner.agent_script.lock().unwrap() = vec![round(1), round(2), round(3), AskAnswer { text: "sunny".into(), ..Default::default() }];
+    let done = run_in(&c, request(automation(json!([{ "ask": "Weather?", "tools": ["mcp:x/weather"] }])), json!({}))).await;
+    assert_eq!(done.status, RunStatus::Succeeded, "{:?}", done.error);
+    let asks = c.host.inner.asks.lock().unwrap();
+    assert_eq!(asks.len(), 4);
+    for (ask, rounds) in asks.iter().zip(0..) {
+        let sent: Vec<&Value> = ask.messages.iter().filter(|m| m["role"] == "assistant" && m["tool_calls"].is_array()).collect();
+        assert_eq!(sent.len(), rounds, "request {rounds} carries every earlier round");
+        for (n, message) in sent.iter().enumerate() {
+            assert_eq!(message["tool_calls"], json!(round(n as u32 + 1).tool_calls), "round {} as it came", n + 1);
+        }
+    }
+}
+
+#[tokio::test]
 async fn a_dry_run_calls_only_tools_that_change_nothing_in_model_rounds() {
     let c = chats();
     let call = |id: &str, f: &str| AskAnswer { tool_calls: vec![json!({ "id": id, "type": "function", "function": { "name": f, "arguments": "{\"q\":\"x\"}" } })], ..Default::default() };

@@ -301,17 +301,19 @@ flowchart LR
 
 ## Tests
 
-21 contract test files in `tests/` (each starts the router in-process; ignored ones need a model or a
-native package) and unit tests in `src/` (providers 49, chat handlers 20, CEP methods 9, others 9):
+23 contract test files in `tests/` (each starts the router in-process; ignored ones need a model or a
+native package) and unit tests in `src/` (providers 76, chat handlers 55, CEP methods 18, others 21):
 
 | File | Tests (ignored) |
 |---|---|
 | `cep_contract.rs`, `cep_docs.rs`, `cep_system_contract.rs`, `cep_fs_contract.rs`, `cep_exec_contract.rs`, `cep_models_contract.rs`, `cep_tools_contract.rs`, `cep_audio_contract.rs` | 3, 1, 3, 2, 2, 1, 1, 1 |
 | `native_contract.rs`, `ollama_delete_contract.rs` | 5, 1 |
+| `cep_prompt_storage.rs` | 1 |
 | `embedding_contract.rs`, `tts_hardening.rs` | 2 (2), 1 (1) |
 | `media_contract.rs`, `media_resource_contract.rs`, `video_contract.rs`, `document_contract.rs`, `processing_contract.rs` | 4 (2), 2, 2 (1), 2 (1), 1 |
 | `ingest_http_contract.rs`, `ingest_models.rs` | 2, 1 (1) |
 | `reasoning_contract.rs`, `mtp_contract.rs` | 3 (1), 1 (1) |
+| `provider_call_fields_contract.rs`: a Gemini thought signature through `/v1/chat/completions` to the client and back to a fake provider on a local port, also after the history is compacted (no key, no model) | 1 |
 
 `api` links the runtime and both backends, so these tests build llama.cpp and ONNX Runtime. The test names
 and counts above come from the files; they were not rerun for this README.
