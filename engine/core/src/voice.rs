@@ -57,7 +57,8 @@ impl VoiceSettings {
             ("max_spoken_characters", s.max_spoken_characters as u64, 1..=65_536),
             ("remembered_jobs_per_user", s.remembered_jobs_per_user as u64, 1..=s.remembered_jobs as u64),
             ("remembered_jobs", s.remembered_jobs as u64, 1..=100_000),
-            ("remember_jobs_seconds", s.remember_jobs_seconds, 60..=86_400),
+            // A background job and its answer live one hour, so a longer memory would name jobs that are gone
+            ("remember_jobs_seconds", s.remember_jobs_seconds, 60..=3600),
         ];
         match checks.iter().find(|(_, value, allowed)| !allowed.contains(value)) {
             Some((name, _, allowed)) => Err(format!("{name} must be {} to {}", allowed.start(), allowed.end())),
@@ -82,7 +83,7 @@ mod tests {
         for bad in [
             json!({ "max_calls": 0 }), json!({ "max_calls": 3 }), json!({ "max_calls_per_user": 33 }), json!({ "lease_seconds": 30 }),
             json!({ "turn_seconds": 0 }), json!({ "max_spoken_characters": 0 }), json!({ "remembered_jobs": 1 }),
-            json!({ "remember_jobs_seconds": 1 }), json!({ "unknown": 2 }), json!(3),
+            json!({ "remember_jobs_seconds": 1 }), json!({ "remember_jobs_seconds": 3601 }), json!({ "unknown": 2 }), json!(3),
         ] {
             assert!(base.merged_with(&bad).is_err(), "{bad}");
         }
