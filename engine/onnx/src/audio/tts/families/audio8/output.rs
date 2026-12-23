@@ -80,7 +80,7 @@ pub(super) fn send(
     )?)?;
     if let Some(sink) = sink.as_deref_mut() {
         if !sink(cluaiz_media::wav::encode_data_uri(&part, rate, limits)?) {
-            bail!("Audio8 speech request cancelled");
+            return Err(crate::audio::tts::SpeechStopped.into());
         }
     }
     all.extend(part);

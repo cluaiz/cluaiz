@@ -1,5 +1,7 @@
 use anyhow::{anyhow, Result};
 use ort::session::Session;
+pub use super::audio_stream::AudioSink;
+use super::audio_stream::AudioStream;
 use super::reading::{self, Chunk};
 #[cfg(test)]
 use super::reading::chunk_tts_text;
@@ -66,9 +68,6 @@ pub fn route_tts_text(
     route_tts_input(engine, session, raw_text_input, None, None, 1.0, None)
 }
 
-/// Receives each part of the audio as soon as it is final, as a WAV data URI; false stops sending.
-pub type AudioSink<'a> = &'a mut (dyn FnMut(String) -> bool + Send);
-
 /// Synthesize text with a requested voice (None: by language), the text's language (None: from
 /// its script, the voice or the model) and speaking rate (1.0 = normal). With `on_audio`, Kokoro
 /// and Piper send each phrase while the next one is synthesized; the returned WAV is the whole
@@ -83,55 +82,6 @@ pub fn route_tts_with(
     on_audio: Option<AudioSink<'_>>,
 ) -> Result<String> {
     route_tts_input(engine, session, raw_text_input, voice, language, speed, on_audio)
-}
-
-/// Sends the part of the audio that later phrases can no longer change. Joining the next phrase
-/// may trim the quiet end of the audio or blend its last samples, so that end is held back until
-/// the next phrase (or the end of the text).
-struct AudioStream<'a> {
-    sink: Option<AudioSink<'a>>,
-    sample_rate: usize,
-    sent: usize,
-}
-
-/// Samples blended when two phrases join without a pause (reading::append_audio)
-const JOIN_OVERLAP: usize = 120;
-/// Below this level a sample may count as the silence a later join trims
-const QUIET_LEVEL: f32 = 0.005;
-
-impl<'a> AudioStream<'a> {
-    fn new(sink: Option<AudioSink<'a>>, sample_rate: usize) -> Self {
-        Self { sink, sample_rate, sent: 0 }
-    }
-
-    fn settled(&mut self, all: &[f32]) -> Result<()> {
-        let quiet_end = all.iter().rev().take_while(|v| v.abs() <= QUIET_LEVEL).count();
-        self.send(all, all.len().saturating_sub(quiet_end + JOIN_OVERLAP))
-    }
-
-    fn finish(&mut self, all: &[f32]) -> Result<()> {
-        self.send(all, all.len())
-    }
-
-    fn send(&mut self, all: &[f32], end: usize) -> Result<()> {
-        let Some(sink) = self.sink.as_mut() else {
-            return Ok(());
-        };
-        if end <= self.sent {
-            return Ok(());
-        }
-        // Each part is its own small WAV; the level is clamped, not normalised (the whole text's
-        // peak is not known yet)
-        let part: Vec<f32> = all[self.sent..end].iter().map(|v| v.clamp(-0.95, 0.95)).collect();
-        let wav = super::vocoder::NativeVocoder::new(self.sample_rate, 1920, 480, 80).encode_wav_bytes(&part)?;
-        use base64::Engine;
-        let uri = format!("data:audio/wav;base64,{}", base64::engine::general_purpose::STANDARD.encode(&wav));
-        if !sink(uri) {
-            self.sink = None; // the client left: stop sending parts
-        }
-        self.sent = end;
-        Ok(())
-    }
 }
 
 fn route_tts_input(

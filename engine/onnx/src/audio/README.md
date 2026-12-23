@@ -172,4 +172,4 @@ Decimal/grouping/time separators between digits, configured abbreviations, inter
 
 ## Tests
 
-Part of the `onnx-engine` tests (69 unit, 11 ignored; not run on 2026-11-21, native build). Pending items: [`onnx/README.md`](../../README.md#pending).
+Part of the `onnx-engine` tests (71 unit, 11 ignored; not run on 2026-11-21, native build). Pending items: [`onnx/README.md`](../../README.md#pending).

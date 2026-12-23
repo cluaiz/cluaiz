@@ -9,6 +9,7 @@ pub mod rules_g2p;
 pub mod romanized;
 mod numbers;
 mod rbnf;
+mod audio_stream;
 mod reading;
 pub mod tts_router;
 pub mod vocoder;
@@ -37,6 +38,7 @@ pub fn is_experimental_family(tag: &str) -> bool {
         .any(|t| t.eq_ignore_ascii_case(tag))
 }
 pub use manifest_loader::TtsModelManifest;
+pub use audio_stream::SpeechStopped;
 pub use tts_router::route_tts_inference;
 pub use vocoder::NativeVocoder;
 

@@ -666,7 +666,7 @@ impl OnnxHost {
                     inputs,
                 });
         }
-        if result.is_err() || keep_alive == Some(0) || filled {
+        if result.as_ref().is_err_and(|e| !onnx_engine::audio::tts::SpeechStopped::caused(e)) || keep_alive == Some(0) || filled {
             state.resident = None;
         }
         drop(state);

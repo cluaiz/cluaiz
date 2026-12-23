@@ -31,6 +31,7 @@ graph TD
 | [`audio/stt/`](src/audio/stt/) | Typed PCM and legacy source entries for supported uncached Whisper (`input_features`) and Moonshine (`input_values`) encoder/decoder graphs. |
 | [`audio/stt/families/`](src/audio/stt/families/) | Modular STT family adapters (`whisper.rs` for fixed-window Mel-spectrogram encoders, `moonshine.rs` for variable-length raw-waveform encoders). |
 | [`audio/tts/`](src/audio/tts/) | Existing family pipelines for voice synthesis; family acceptance is measured separately. |
+| [`audio/tts/audio_stream.rs`](src/audio/tts/audio_stream.rs) | Hands on each part of Kokoro's and Piper's audio when later phrases can no longer change it. When nobody takes a part, the synthesis ends there with `SpeechStopped` instead of finishing a text nobody hears; families without parts run to their end. |
 | [`cudnn_driver/mod.rs`](src/cudnn_driver/mod.rs) | The folder separates manifest lookup, detection, library loading and download into manifest.rs, detect.rs, load.rs and download.rs. Detects, downloads, SHA-256 verifies, and extracts pinned NVIDIA cuDNN 9 (`9.8.0.87`) runtime shared libraries into `<cluaiz_home>/bin/`, beside `cluaiz` and the GPU packs. |
 | [`vision.rs`](src/vision.rs) | CLIP and ViT visual embedding extraction. |
 | [`engine.rs`](src/engine.rs) | ONNX Runtime session pooling and execution. |
@@ -76,7 +77,7 @@ STT input preparation directly imports shared source/audio/resample functions. O
 
 ## Tests
 
-69 unit tests and `tests/media_integration.rs`; 11 are ignored (need model files or a GPU provider).
+71 unit tests and `tests/media_integration.rs`; 11 are ignored (need model files or a GPU provider).
 `onnx-engine` builds ONNX Runtime, so the tests were not run on 2026-11-21. Speech and embeddings
 were measured in cloud runs (voice and embedding table in `test/benchmarks/`).
 
