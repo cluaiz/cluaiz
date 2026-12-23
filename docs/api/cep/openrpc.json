@@ -15166,6 +15166,199 @@
           "data": {
             "type": "invalid_params"
           },
+          "message": "A wrong name, origin, kind, method or key; nothing was saved"
+        },
+        {
+          "code": -32010,
+          "data": {
+            "type": "project_unavailable"
+          },
+          "message": "The folder is no registered project of the active organisation"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "name",
+              "value": "shop"
+            },
+            {
+              "name": "origin",
+              "value": "https://api.example.com"
+            },
+            {
+              "name": "kind",
+              "value": "bearer"
+            },
+            {
+              "name": "methods",
+              "value": [
+                "GET"
+              ]
+            },
+            {
+              "name": "secret",
+              "value": "sk-..."
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "connection": "connection:p-1:shop"
+            }
+          }
+        }
+      ],
+      "name": "web.connect",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "kind",
+          "required": true,
+          "schema": {
+            "description": "`bearer`, `api_key` (the X-API-Key header), `basic` (`secret` is `user:password`) or `api_key_query`",
+            "type": "string"
+          }
+        },
+        {
+          "name": "methods",
+          "required": true,
+          "schema": {
+            "description": "The methods the key may be used with, e.g. `[\"GET\"]`",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        {
+          "name": "name",
+          "required": true,
+          "schema": {
+            "description": "A short name for the key, e.g. `shop`: letters, digits, `-` and `_`. Saving it again replaces it",
+            "type": "string"
+          }
+        },
+        {
+          "name": "origin",
+          "required": true,
+          "schema": {
+            "description": "The only place the key is sent to, e.g. `https://api.example.com`: no path",
+            "type": "string"
+          }
+        },
+        {
+          "name": "parameter",
+          "required": false,
+          "schema": {
+            "description": "The query parameter of the key, only for `api_key_query`",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "path",
+          "required": false,
+          "schema": {
+            "description": "The project folder (default: the workspace)",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "secret",
+          "required": true,
+          "schema": {
+            "description": "The key, 8 to 2048 characters. No method returns it",
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "Save an API key for a project; the Engine sends it only to its origin, with its methods, after an approval",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": false,
+        "mcp": false,
+        "owner_only": true,
+        "scope": "write"
+      }
+    },
+    {
+      "errors": [
+        {
+          "code": -32010,
+          "data": {
+            "type": "project_unavailable"
+          },
+          "message": "The folder is no registered project of the active organisation"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [],
+          "result": {
+            "name": "result",
+            "value": {
+              "connections": [
+                "connection:p-1:shop"
+              ],
+              "project_id": "p-1"
+            }
+          }
+        }
+      ],
+      "name": "web.connections",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "path",
+          "required": false,
+          "schema": {
+            "description": "The project folder (default: the workspace)",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "The names of a project's saved API keys, never the keys",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": true,
+        "mcp": false,
+        "owner_only": true,
+        "scope": "read"
+      }
+    },
+    {
+      "errors": [
+        {
+          "code": -32602,
+          "data": {
+            "type": "invalid_params"
+          },
           "message": "A wrong address, limit, path prefix or `continuation`; nothing was requested"
         },
         {
@@ -15370,6 +15563,79 @@
           "data": {
             "type": "invalid_params"
           },
+          "message": "A wrong name"
+        },
+        {
+          "code": -32010,
+          "data": {
+            "type": "project_unavailable"
+          },
+          "message": "The folder is no registered project of the active organisation"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "name",
+              "value": "shop"
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "connection": "connection:p-1:shop"
+            }
+          }
+        }
+      ],
+      "name": "web.disconnect",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "name",
+          "required": true,
+          "schema": {
+            "description": "The key's name, e.g. `shop`",
+            "type": "string"
+          }
+        },
+        {
+          "name": "path",
+          "required": false,
+          "schema": {
+            "description": "The project folder (default: the workspace)",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "Remove a project's saved API key",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": false,
+        "mcp": false,
+        "owner_only": true,
+        "scope": "write"
+      }
+    },
+    {
+      "errors": [
+        {
+          "code": -32602,
+          "data": {
+            "type": "invalid_params"
+          },
           "message": "A wrong address, format, limit or `refresh`; nothing was requested"
         },
         {
@@ -15552,7 +15818,7 @@
           "name": "connection",
           "required": false,
           "schema": {
-            "description": "A saved key of this project, `connection:<project id>:<name>`; the Engine adds the key itself",
+            "description": "A saved key of this project, as `web.connections` lists it; the Engine adds the key itself",
             "type": [
               "string",
               "null"

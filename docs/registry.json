@@ -907,9 +907,24 @@
             "file_path": "docs/api/cep/filesystem/workspace/workspace.set.md"
           },
           {
+            "slug": "cep-web-connect",
+            "title": "web.connect",
+            "file_path": "docs/api/cep/filesystem/web/web.connect.md"
+          },
+          {
+            "slug": "cep-web-connections",
+            "title": "web.connections",
+            "file_path": "docs/api/cep/filesystem/web/web.connections.md"
+          },
+          {
             "slug": "cep-web-crawl",
             "title": "web.crawl",
             "file_path": "docs/api/cep/filesystem/web/web.crawl.md"
+          },
+          {
+            "slug": "cep-web-disconnect",
+            "title": "web.disconnect",
+            "file_path": "docs/api/cep/filesystem/web/web.disconnect.md"
           },
           {
             "slug": "cep-web-read",

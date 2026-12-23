@@ -31,7 +31,7 @@ flowchart LR
     HTTP --> Engine["CEP engine: parse, principal, scope"]
     FFI --> Engine
     MCP --> Engine
-    Engine --> Registry["Method registry (180 methods)"]
+    Engine --> Registry["Method registry (183 methods)"]
     Registry -->|"sync"| Result["result"]
     Registry -->|"task"| Tasks["tasks.get / tasks.result"]
     Registry -->|"outside roots, system.exec"| Approvals["approvals.approve"]
@@ -210,7 +210,7 @@ console.log(await cep("tasks.result", { task_id: task.task_id, wait_ms: 30000 })
 ### Changes from 0.2.0 to the beta freeze
 
 Version 1 is frozen from the beta on. These are all the changes to methods between the `v0.2.0` tag and
-the freeze, found by comparing `openrpc.json` at `v0.2.0` (101 methods) with the current file (180 methods).
+the freeze, found by comparing `openrpc.json` at `v0.2.0` (101 methods) with the current file (183 methods).
 
 | In 0.2.0 | Now |
 |---|---|

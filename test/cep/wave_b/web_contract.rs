@@ -61,5 +61,42 @@ async fn websites_are_read_without_a_plugin_for_the_owner_and_not_for_a_key() ->
     let asked = call(&owner, "web.request", json!({ "url": "https://127.0.0.1/orders", "method": "DELETE" })).await?;
     assert_eq!(asked["error"]["code"], -32003, "{asked}");
     assert_eq!(call(&key, "web.request", json!({ "url": "https://127.0.0.1/" })).await?["error"]["code"], -32002);
+    let saved = call(&owner, "web.connect", json!({ "name": "shop", "origin": "https://127.0.0.1", "kind": "bearer", "methods": ["GET"], "secret": "fixture-only-1234" })).await?;
+    let reference = format!("connection:{}:shop", project.project.id);
+    assert_eq!(saved["result"], json!({ "connection": reference }), "{saved}");
+    let listed = call(&owner, "web.connections", json!({})).await?;
+    assert_eq!(listed["result"], json!({ "project_id": project.project.id, "connections": [reference] }), "{listed}");
+    let mut with_key = json!({ "url": "https://127.0.0.1/orders", "connection": reference });
+    for asks in [with_key.clone(), json!({ "url": "https://127.0.0.1/orders", "method": "PUT", "json": {} })] {
+        let asked = call(&owner, "web.request", asks).await?;
+        assert_eq!(asked["error"]["code"], -32003, "{asked}");
+        assert!(!asked.to_string().contains("fixture-only"));
+    }
+    let asked = call(&owner, "web.request", with_key.clone()).await?;
+    let approval = asked["error"]["data"]["approval_id"].as_str().context("approval id")?;
+    engine.shared().approvals.decide(approval, true, None).map_err(|error| anyhow::anyhow!("{error:?}"))?;
+    with_key["_meta"] = json!({ "approval": approval });
+    let sent = call(&owner, "web.request", with_key.clone()).await?;
+    assert_eq!(sent["result"]["code"], "blocked", "{sent}");
+    assert_eq!(call(&owner, "web.request", with_key).await?["error"]["code"], -32003, "an approval is for one call");
+    // Another address or method than the key's own is refused before anyone is asked
+    for other in [json!({ "url": "https://127.0.0.2/", "connection": reference }), json!({ "url": "https://127.0.0.1/", "method": "POST", "connection": reference })] {
+        assert_eq!(call(&owner, "web.request", other).await?["error"]["code"], -32602);
+    }
+    for (method, params) in [("web.request", json!({ "url": "https://127.0.0.1/", "connection": reference })), ("web.connections", json!({})), ("web.disconnect", json!({ "name": "shop" }))] {
+        assert_eq!(call(&key, method, params).await?["error"]["code"], -32002, "{method}");
+    }
+    // Another project by its `path`, while this one stays open; each has its own keys
+    let beta = Projects::shared().create("Beta", None)?;
+    let definition = json!({ "name": "maps", "origin": "https://127.0.0.1", "kind": "api_key", "methods": ["GET"], "secret": "fixture-only-5678", "path": beta.work_dir });
+    let maps = call(&owner, "web.connect", definition).await?["result"]["connection"].clone();
+    assert_eq!(maps, format!("connection:{}:maps", beta.project.id));
+    let elsewhere = json!({ "url": "https://127.0.0.1/", "connection": maps, "path": beta.work_dir });
+    assert_eq!(call(&owner, "web.request", elsewhere).await?["error"]["code"], -32003);
+    assert_eq!(call(&owner, "web.request", json!({ "url": "https://127.0.0.1/", "connection": maps })).await?["error"]["code"], -32602);
+    assert_eq!(call(&owner, "web.connections", json!({})).await?["result"]["connections"], json!([reference]));
+    call(&owner, "web.disconnect", json!({ "name": "shop" })).await?;
+    assert_eq!(call(&owner, "web.connections", json!({})).await?["result"]["connections"], json!([]));
+    drop(home);
     Ok(())
 }

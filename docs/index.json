@@ -672,10 +672,31 @@
   "metadata": true
  },
  {
+  "title": "web.connect",
+  "description": "Save an API key for a project; the Engine sends it only to its origin, with its methods, after an approval",
+  "kind": "docs",
+  "path": "docs/api/cep/filesystem/web/web.connect.md",
+  "metadata": true
+ },
+ {
+  "title": "web.connections",
+  "description": "The names of a project's saved API keys, never the keys",
+  "kind": "docs",
+  "path": "docs/api/cep/filesystem/web/web.connections.md",
+  "metadata": true
+ },
+ {
   "title": "web.crawl",
   "description": "Find the pages of a website, a bounded number per call, with title, text and signals; no plugin is needed",
   "kind": "docs",
   "path": "docs/api/cep/filesystem/web/web.crawl.md",
+  "metadata": true
+ },
+ {
+  "title": "web.disconnect",
+  "description": "Remove a project's saved API key",
+  "kind": "docs",
+  "path": "docs/api/cep/filesystem/web/web.disconnect.md",
   "metadata": true
  },
  {

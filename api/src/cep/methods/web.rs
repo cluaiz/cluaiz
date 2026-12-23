@@ -86,7 +86,7 @@ struct RequestParams {
     /// The form fields of a write, as `[name, value]` pairs
     #[serde(skip_serializing_if = "Option::is_none")]
     form: Option<Vec<[String; 2]>>,
-    /// A saved key of this project, `connection:<project id>:<name>`; the Engine adds the key itself
+    /// A saved key of this project, as `web.connections` lists it; the Engine adds the key itself
     #[serde(skip_serializing_if = "Option::is_none")]
     connection: Option<String>,
     /// 1 to 20000 (default 10000)
@@ -100,6 +100,41 @@ struct RequestParams {
     pagination: Option<Value>,
     /// The project folder (default: the workspace)
     #[serde(skip_serializing)]
+    path: Option<String>,
+}
+
+#[derive(Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+struct ConnectParams {
+    /// A short name for the key, e.g. `shop`: letters, digits, `-` and `_`. Saving it again replaces it
+    name: String,
+    /// The only place the key is sent to, e.g. `https://api.example.com`: no path
+    origin: String,
+    /// `bearer`, `api_key` (the X-API-Key header), `basic` (`secret` is `user:password`) or `api_key_query`
+    kind: String,
+    /// The methods the key may be used with, e.g. `["GET"]`
+    methods: Vec<String>,
+    /// The key, 8 to 2048 characters. No method returns it
+    secret: String,
+    /// The query parameter of the key, only for `api_key_query`
+    parameter: Option<String>,
+    /// The project folder (default: the workspace)
+    path: Option<String>,
+}
+
+#[derive(Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+struct DisconnectParams {
+    /// The key's name, e.g. `shop`
+    name: String,
+    /// The project folder (default: the workspace)
+    path: Option<String>,
+}
+
+#[derive(Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+struct ConnectionsParams {
+    /// The project folder (default: the workspace)
     path: Option<String>,
 }
 
@@ -125,7 +160,7 @@ async fn reading(params: impl Serialize, reader: fn(&Value) -> Result<Value, Str
     tokio::task::spawn_blocking(move || reader(&input)).await.map_err(|error| failed(error.to_string()))?.map_err(|wrong| roots::invalid("params", &wrong))
 }
 
-/// The registered project of a call that uses its keys: only for the owner
+/// The registered project of a call that uses or saves its keys: only for the owner
 async fn keys(ctx: &CallCtx, call: &Call, path: Option<&str>) -> Result<Project, CepError> {
     if !call.principal.owner {
         return Err(CepError::forbidden("owner"));
@@ -151,6 +186,14 @@ async fn request(ctx: CallCtx, call: Call, p: RequestParams) -> Result<Value, Ce
         call.require_approval(&label)?;
     }
     http::call(input, scope).await.map_err(|error| CepError::unavailable("web_unavailable", error.to_string()))
+}
+
+/// Saves a key under its name, or removes it when `definition` is empty
+fn save(project: &Project, name: &str, definition: &str) -> Result<Value, CepError> {
+    let reference = format!("connection:{}:{name}", project.project_id());
+    let config = cluaiz_core::EnvironmentManager::current().config_dir();
+    project.save(&config, &reference, definition).map_err(|error| roots::invalid("params", &error.to_string()))?;
+    Ok(json!({ "connection": reference }))
 }
 
 pub fn register(registry: &mut Registry<CallCtx>) {
@@ -202,5 +245,47 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                     json!({ "status": "response", "http_status": 200, "content_type": "application/json", "truncated": false, "headers": {}, "json": { "id": 7, "state": "sent" } }),
                 ),
             request,
+        )
+        .add(
+            "web.connections",
+            Meta::new(Scope::Read, "The names of a project's saved API keys, never the keys")
+                .owner_only()
+                .error(-32010, "project_unavailable", "The folder is no registered project of the active organisation")
+                .example(json!({}), json!({ "project_id": "p-1", "connections": ["connection:p-1:shop"] })),
+            |ctx: CallCtx, call: Call, p: ConnectionsParams| async move {
+                let project = keys(&ctx, &call, p.path.as_deref()).await?;
+                let names: Vec<String> = project.list(&cluaiz_core::EnvironmentManager::current().config_dir()).into_iter().map(|key| key.name).collect();
+                Ok(json!({ "project_id": project.project_id(), "connections": names }))
+            },
+        )
+        .add(
+            "web.connect",
+            Meta::new(Scope::Write, "Save an API key for a project; the Engine sends it only to its origin, with its methods, after an approval")
+                .no_mcp()
+                .owner_only()
+                .error(-32602, "invalid_params", "A wrong name, origin, kind, method or key; nothing was saved")
+                .error(-32010, "project_unavailable", "The folder is no registered project of the active organisation")
+                .example(
+                    json!({ "name": "shop", "origin": "https://api.example.com", "kind": "bearer", "methods": ["GET"], "secret": "sk-..." }),
+                    json!({ "connection": "connection:p-1:shop" }),
+                ),
+            |ctx: CallCtx, call: Call, p: ConnectParams| async move {
+                let project = keys(&ctx, &call, p.path.as_deref()).await?;
+                let mut definition = json!({ "origin": p.origin, "kind": p.kind, "methods": p.methods, "secret": p.secret });
+                if let Some(parameter) = p.parameter {
+                    definition["parameter"] = json!(parameter);
+                }
+                save(&project, &p.name, &definition.to_string())
+            },
+        )
+        .add(
+            "web.disconnect",
+            Meta::new(Scope::Write, "Remove a project's saved API key")
+                .no_mcp()
+                .owner_only()
+                .error(-32602, "invalid_params", "A wrong name")
+                .error(-32010, "project_unavailable", "The folder is no registered project of the active organisation")
+                .example(json!({ "name": "shop" }), json!({ "connection": "connection:p-1:shop" })),
+            |ctx: CallCtx, call: Call, p: DisconnectParams| async move { save(&keys(&ctx, &call, p.path.as_deref()).await?, &p.name, "") },
         );
 }

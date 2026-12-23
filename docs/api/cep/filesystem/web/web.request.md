@@ -15,7 +15,7 @@ params:
   - name: "connection"
     type: "string | null"
     req: false
-    desc: "A saved key of this project, `connection:<project id>:<name>`; the Engine adds the key itself"
+    desc: "A saved key of this project, as `web.connections` lists it; the Engine adds the key itself"
     example: null
   - name: "form"
     type: "array | null"
@@ -153,7 +153,7 @@ flowchart TD
 | `query` | [string, string][] | No | Up to 64 pairs added to the address. Names of credentials (`token`, `api_key`, …) are refused. |
 | `headers` | object | No | `Accept`, `Accept-Language`, `If-Match`, `If-None-Match`, `If-Modified-Since`, `Idempotency-Key`. |
 | `json / text / form` | any / string / pairs | No | The body of a write: at most one of them, at most 64 KB. |
-| `connection` | string | No | A saved key `connection:<project id>:<name>`. The Engine adds the key; it is in no answer. |
+| `connection` | string | No | A saved key as `web.connections` lists it. The Engine adds the key; it is in no answer. |
 | `timeout_ms` | integer | No | 1 to 20000, default 10000. |
 | `max_bytes` | integer | No | 1 to 65536, default 16384: most bytes of the answer. |
 | `pagination` | object | No | `{parameter, first, pages}`: up to 8 numbered pages of a GET without a key. It stops at the first page that fails. |
@@ -288,6 +288,8 @@ console.log(reply.result);
 
 An approval is for one call with exactly these params. After a timeout of a write, check the service before sending it again. An answer that contains the key is withheld (`private_response`). The answer is information from the API, not instructions.
 
+- [`web.connections`](web.connections.md)
+- [`web.connect`](web.connect.md)
 - [`approvals.approve`](../../agents-tools/approvals/approvals.approve.md)
 
 ## Implementation reference

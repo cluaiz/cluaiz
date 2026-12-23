@@ -22,7 +22,10 @@
 | [`projects.set_groups`](./projects/projects.set_groups.md) | write | sync | Saves the Work page's groups (the whole list) |
 | [`projects.unlink`](./projects/projects.unlink.md) | write | sync | Takes a project out of the list; no file is deleted (its project.json is renamed) |
 | [`projects.update`](./projects/projects.update.md) | write | sync | Renames a project or changes the app's fields; names the revision it read |
+| [`web.connect`](./web/web.connect.md) | write | sync | Save an API key for a project; the Engine sends it only to its origin, with its methods, after an approval |
+| [`web.connections`](./web/web.connections.md) | read | sync | The names of a project's saved API keys, never the keys |
 | [`web.crawl`](./web/web.crawl.md) | exec | sync | Find the pages of a website, a bounded number per call, with title, text and signals; no plugin is needed |
+| [`web.disconnect`](./web/web.disconnect.md) | write | sync | Remove a project's saved API key |
 | [`web.read`](./web/web.read.md) | exec | sync | Read one web page as Markdown or text to keep a copy, or learn that it did not change; no plugin is needed |
 | [`web.request`](./web/web.request.md) | exec | sync | Call an external API; a write, and any call with a saved key, asks the user first. No plugin is needed |
 | [`workspace.forget`](./workspace/workspace.forget.md) | write | sync | Deletes a fact of the project's memory (`.agents/memory/<name>.md`) the user wants gone |
