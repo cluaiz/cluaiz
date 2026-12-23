@@ -6,6 +6,7 @@ use serde_json::{json, Value};
 use crate::plugins::net::NetAccess;
 
 mod page;
+mod text;
 mod writer;
 
 /// Requests one call may make, the limit of `plugins::net`
@@ -58,3 +59,5 @@ fn answer(http: &mut dyn Http, work: impl FnOnce(&mut Counted) -> Result<Value, 
     }
 }
 
+#[cfg(test)]
+mod test_page;
