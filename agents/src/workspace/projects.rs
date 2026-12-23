@@ -286,7 +286,8 @@ impl Projects {
         loop {
             let name = if n == 1 { base.to_string() } else { format!("{base}-{n}") };
             let path = self.root.join(&name);
-            if !path.exists() {
+            // `sources` in the workspace holds the Personal sources
+            if !path.exists() && name != super::sources::FOLDER {
                 return path;
             }
             n += 1;
@@ -316,6 +317,7 @@ impl Projects {
             return Ok((existing, false));
         }
         anyhow::ensure!(!same_place(path, &self.root), "The workspace folder itself cannot be a project");
+        anyhow::ensure!(!same_place(path, &self.root.join(super::sources::FOLDER)), "The folder of the Personal sources cannot be a project");
         let fallback = path.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_else(|| "Folder".into());
         let name = check_name(name.unwrap_or(&fallback))?;
         let id = new_id(&name);
@@ -448,6 +450,10 @@ mod tests {
 #[cfg(test)]
 #[path = "test_projects_primary.rs"]
 mod primary_tests;
+
+#[cfg(test)]
+#[path = "test_project_sources.rs"]
+mod source_tests;
 
 #[cfg(test)]
 #[path = "test_project_concurrency.rs"]

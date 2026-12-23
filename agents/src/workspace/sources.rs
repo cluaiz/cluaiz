@@ -15,7 +15,8 @@ use std::path::{Path, PathBuf};
 
 use serde::Deserialize;
 
-use super::Kind;
+use super::{projects, same_file, Kind};
+use crate::memory::{backends::records, directory};
 
 /// The folder of the sources in a project's folder and in the Personal folder
 pub const FOLDER: &str = "sources";
@@ -145,7 +146,49 @@ fn read_record(kind: Kind, folder: &Path) -> Result<Record, String> {
     Ok(record)
 }
 
+/// Whether `user` may read the sources of a project, or with None the Personal ones: the local
+/// owner, and the members of an organisation the project belongs to (the owner's personal
+/// organisation, which also has Personal). An API key and a signed-in user are their own users.
+pub fn may_read(user: &str, project: Option<&str>) -> bool {
+    let member = || -> anyhow::Result<bool> {
+        let owners = directory::personal_org(directory::LOCAL_USER);
+        for org in directory::orgs_of(user)? {
+            let has = match project {
+                Some(id) if !records::files_primary("project", id)? => records::get_for_org("project", id, &org.id)?.is_some(),
+                _ => org.id == owners,
+            };
+            if has {
+                return Ok(true);
+            }
+        }
+        Ok(false)
+    };
+    user == directory::LOCAL_USER || member().unwrap_or_else(|error| {
+        tracing::warn!("Sources are left out, the access check failed: {error:#}");
+        false
+    })
+}
+
 impl Sources {
+    /// The sources of a chat in `dir` (`root` is its repository root): those of the registered
+    /// project whose files are there, from the project's own folder in the workspace, then the
+    /// Personal ones, as the settings say. A `sources` folder anywhere else is the user's own.
+    pub(super) fn of(root: &Path, dir: &Path, personal: &Path, loads: &cluaiz_core::SourceLoads, user: &str, problems: &mut Vec<String>) -> Self {
+        let _guard = projects::lock();
+        let mut sources = Self { items: Vec::new(), room_pct: loads.room_pct, listed: loads.listed };
+        if loads.project {
+            let known = projects::Projects::shared().local();
+            let project = [dir, root].into_iter().find_map(|place| known.iter().find(|found| same_file(&found.work_dir, place)));
+            if let Some(found) = project.filter(|found| may_read(user, Some(&found.project.id))) {
+                sources.add(&found.folder, FOLDER, problems);
+            }
+        }
+        if loads.personal && may_read(user, None) {
+            sources.add(personal, "~/.cluaiz/workspace/sources", problems);
+        }
+        sources
+    }
+
     /// Adds the sources of `home` (a project's folder, or the Personal one). A source it has already,
     /// from a nearer home, hides one of the same name and kind.
     pub(super) fn add(&mut self, home: &Path, label: &str, problems: &mut Vec<String>) {

@@ -291,8 +291,14 @@ impl Workspace {
     /// [`Workspace::scan`] with the user's homes: the Cluaiz home (`~/.cluaiz/CLUAIZ.md`, its
     /// installed skills) and the Personal folder (`<CLUAIZ_HOME>/workspace/.agents/`), as
     /// `config/agent_files.json` says. A file with a mistake is named in `problems` and the defaults
-    /// are used.
+    /// are used. For the local owner; a request of someone else uses [`Workspace::for_folder_as`].
     pub fn for_folder(dir: &Path, installed: &[String]) -> Self {
+        Self::for_folder_as(dir, installed, crate::memory::directory::LOCAL_USER)
+    }
+
+    /// [`Workspace::for_folder`] for `user`, who gets a project's sources only as a member of its
+    /// organisation (`sources::may_read`)
+    pub fn for_folder_as(dir: &Path, installed: &[String], user: &str) -> Self {
         let env = cluaiz_core::EnvironmentManager::current();
         let (cluaiz, personal) = (env.global_dir.clone(), env.default_workspace_dir());
         let project = crate::ToolsEngine::current_project().and_then(|p| p.agents_home.clone());
@@ -304,6 +310,7 @@ impl Workspace {
         let loads = files.for_chat(project_id.as_deref());
         let mut workspace = Self::scan_with(dir, Homes { cluaiz: Some(&cluaiz), personal: Some(&personal), project: project.as_deref() }, installed, &loads);
         workspace.problems.extend(problem);
+        workspace.sources = sources::Sources::of(&workspace.root, dir, &personal, &loads.sources, user, &mut workspace.problems);
         workspace
     }
 
