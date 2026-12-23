@@ -7,6 +7,8 @@ use crate::plugins::net::NetAccess;
 
 mod discovery;
 mod page;
+mod paths;
+mod sitemap;
 mod text;
 mod writer;
 
