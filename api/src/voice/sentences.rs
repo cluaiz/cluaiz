@@ -2,11 +2,12 @@
 //! `spoken` says about the whole answer, wherever the text was split on its way here. Nothing is
 //! released before later text can no longer change it.
 
+use super::endings::{abbreviated, dense, settled, LEAST};
 use super::spoken::{definition, divider, fence_line, line_text, rule, walk};
+use unicode_segmentation::UnicodeSegmentation;
 
-/// Letters and digits a piece has at least: shorter ones are spoken with the next, a voice reads a
-/// single word badly
-const LEAST: usize = 12;
+/// A line longer than this is only read at its end
+const LINE: usize = 8 * 1024;
 
 #[derive(Debug, PartialEq)]
 pub struct Piece {
@@ -38,6 +39,8 @@ impl Sentences {
             self.line.push_str(part);
             if part.ends_with('\n') {
                 self.end_line(&mut out);
+            } else if part.contains(|c: char| !c.is_ascii_graphic()) {
+                self.open_line(&mut out);
             }
         }
         out
@@ -89,11 +92,66 @@ impl Sentences {
         }
     }
     /// Reads a whole line; `after` bytes were written after it
-    fn take_line(&mut self, line: &str, taken: usize, after: usize, out: &mut Vec<Piece>) {
+    fn take_line(&mut self, line: &str, mut taken: usize, after: usize, out: &mut Vec<Piece>) {
+        self.cut(line, None, &mut taken, after, out);
         let (text, _) = walk(line_text(line), usize::MAX);
         self.ready.push_str(&text[taken.min(text.len())..]);
         self.ready.push('\n');
         self.release(after, LEAST, out);
+    }
+    /// Reads the sentences of a line that goes on
+    fn open_line(&mut self, out: &mut Vec<Piece>) {
+        let start = self.line.trim_start();
+        let undecided = ["```", "~~~", "["].iter().any(|s| start.starts_with(s))
+            || start.chars().all(|c| matches!(c, '`' | '~' | ' '));
+        if self.fence.is_some()
+            || self.table
+            || undecided
+            || self.line.len() > LINE
+            || self.line.contains('|')
+        {
+            return;
+        }
+        let line = std::mem::take(&mut self.line);
+        let mut taken = self.taken;
+        self.cut(&line, Some(settled(&line)), &mut taken, 0, out);
+        (self.line, self.taken) = (line, taken);
+    }
+    /// Takes the sentences of `line`; of one that goes on only its first `known` bytes are read
+    fn cut(
+        &mut self,
+        line: &str,
+        known: Option<usize>,
+        taken: &mut usize,
+        after: usize,
+        out: &mut Vec<Piece>,
+    ) {
+        let part = line_text(&line[..known.unwrap_or(line.len())]);
+        let (text, _) = walk(part, usize::MAX);
+        if *taken >= text.len() {
+            return;
+        }
+        let from = part.as_ptr() as usize - line.as_ptr() as usize;
+        let ends = text
+            .split_sentence_bound_indices()
+            .map(|(at, s)| at + s.len());
+        for end in ends.filter(|&e| e < text.len()) {
+            // Only the next letter tells whether a full stop ends a sentence (Unicode UAX 29, SB8)
+            let certain = known.is_none() || text[end..].contains(char::is_alphabetic);
+            if end <= *taken || !certain || abbreviated(&text[..end]) {
+                continue;
+            }
+            self.take(&text, end, taken);
+            self.release(after + line.len() - from - walk(part, end).1, LEAST, out);
+        }
+        while let Some(end) = dense(&text[*taken..]).map(|end| end + *taken) {
+            self.take(&text, end, taken);
+            self.release(after + line.len() - from - walk(part, end).1, LEAST, out);
+        }
+    }
+    fn take(&mut self, text: &str, end: usize, taken: &mut usize) {
+        self.ready.push_str(&text[*taken..end]);
+        *taken = end;
     }
     /// Hands on what is ready, except the last `rest` written bytes, when it has `least` letters
     fn release(&mut self, rest: usize, least: usize, out: &mut Vec<Piece>) {
