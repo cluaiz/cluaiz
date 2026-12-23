@@ -28,6 +28,7 @@ page) is an answer with `status: "error"`. Both functions block; call them on a 
 | `read.rs` | one page, and the `refresh` object (ETag, Last-Modified) |
 | `page.rs` | title, description, `noindex`, `sign_in`, and which elements are not the page's own text |
 | `text.rs`, `writer.rs` | the text, block by block, as Markdown or plain lines |
+| `plain.rs` | plain text, Markdown, JSON and XML as harmless Markdown |
 
 ## Who owns this code
 
@@ -51,6 +52,7 @@ not a fix there.
 | `noindex` and `sign_in` are signals, nothing is hidden | the user chooses; the App can leave such a page unticked | dropping the pages here |
 | The page is given to the parser in pieces of 256 bytes, and the tree built so far is measured after each: at most 5,000 deep, 500,000 nodes and 100 million steps through open elements, and 10 seconds for anything these do not see | the parser's time grows by the square of the depth, and it opens formatting elements again in each paragraph; 2 MB of `<div></x>` took minutes before and end in seconds now, also in a debug build (`a_hostile_page_ends_soon`) | counting tags in the text, which end tags that fit nothing lead astray |
 | The text is walked in a loop | a recursive walk of a deep page would overflow the stack of the Engine | recursion with a small depth limit |
+| A body that is not HTML is made harmless too (`plain.rs`): plain text escaped, images and HTML of a Markdown file as text, JSON and XML as a block of code | an image in a copy is loaded by whoever shows it and tells the website | leaving Markdown as it is; dropping its images |
 
 ## Limits
 

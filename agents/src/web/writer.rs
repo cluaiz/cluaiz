@@ -34,7 +34,7 @@ pub struct Writer {
 
 /// `text` of a page so that it stays text in Markdown: a website that shows `[a](b)` or `<b>` does not
 /// put a link or HTML into the copy
-fn escaped(text: &str) -> String {
+pub fn escaped(text: &str) -> String {
     let word = |c: Option<char>| c.is_some_and(char::is_alphanumeric);
     let mut out = String::with_capacity(text.len());
     let mut before = None;

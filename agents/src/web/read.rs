@@ -1,6 +1,6 @@
 //! Reads one page for keeping. The caller owns the copy and its `refresh` object: sent back, it lets
 //! the website answer "not changed" instead of the page.
-use super::{discovery::{self, Got}, error, limit, page, sitemap, text, Counted, MAX_MOVES};
+use super::{discovery::{self, Got}, error, limit, page, plain, sitemap, text, Counted, MAX_MOVES};
 use serde_json::{json, Value};
 
 const DEFAULT_CHARS: u64 = 50_000;
@@ -114,5 +114,6 @@ fn extract(answer: &Value, body: &str, format: &str) -> Result<Value, Value> {
     if !(kind.starts_with("text/") || kind.contains("json") || kind.contains("xml")) {
         return Err(error(format!("This address is not a text page ({kind})")));
     }
-    Ok(json!({ "title": "", "description": "", "noindex": false, "sign_in": false, "content": body }))
+    let content = if format == "markdown" { plain::markdown(&kind, body) } else { body.to_owned() };
+    Ok(json!({ "title": "", "description": "", "noindex": false, "sign_in": false, "content": content }))
 }

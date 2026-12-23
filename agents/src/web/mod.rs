@@ -12,6 +12,7 @@ mod frontier;
 mod origins;
 mod page;
 mod paths;
+mod plain;
 mod read;
 mod sitemap;
 mod text;

@@ -164,11 +164,29 @@ fn a_page_is_read_with_its_details_and_cut_on_a_character() {
     assert_eq!((&out["content"], &out["truncated"], &out["url"]), (&json!("हि"), &json!(true), &json!("https://site.test/a")));
     assert_eq!((&out["title"], &out["description"], &out["format"]), (&json!("Refunds & returns"), &json!("How long"), &json!("markdown")));
     reply["content_type"] = json!("text/plain");
-    assert_eq!(read(&json!({"url":"http://site.test/a"}), reply.clone(), json!({}))["content"], body);
+    assert_eq!(read(&json!({"url":"http://site.test/a","format":"text"}), reply.clone(), json!({}))["content"], body);
     reply["content_type"] = json!("application/pdf");
     assert_eq!(read(&json!({"url":"https://site.test/a"}), reply, json!({}))["status"], "error");
     for bad in [json!({"url":""}), json!({"url":"ftp://site.test"}), json!({"url":"{{url:OWN}}/"}), json!({"url":"https://a:b@site.test/"}), json!({"url":"https://site.test","format":"html"}), json!({"url":"https://site.test","max_chars":0})] {
         let mut http = Fake::new(|_| panic!("unexpected request"));
         assert_eq!(handle(bad.to_string().as_bytes(), &mut http)["invalid"], true, "{bad}");
     }
+}
+
+/// A copy is shown as Markdown, so nothing of another text format may become an image or HTML in it
+#[test]
+fn a_body_that_is_not_html_stays_harmless_in_markdown() {
+    let content = |mime: &str, body: &str| {
+        let reply = json!({"status":200,"content_type":mime,"body":body,"truncated":false});
+        read(&json!({"url":"https://site.test/a"}), reply, json!({}))["content"].as_str().unwrap().to_owned()
+    };
+    assert_eq!(content("text/plain", "a ![x](https://t.test/1.png)\n  # b\r\n<img src=x>\n"), "a !\\[x\\](https://t.test/1.png)\n  \\# b\n\\<img src=x>");
+    let page = "# Title\n\n![x](https://t.test/1.png) \\\\![x](u) \\![x](u) [link](/a) 1 < 2 <b>c</b> <!-- d -->\n\n```rust\nVec<T> ![x](u)\n```\n![y][z]\n";
+    let safe = "# Title\n\n\\![x](https://t.test/1.png) \\\\\\![x](u) \\![x](u) [link](/a) 1 < 2 \\<b>c\\</b> \\<!-- d -->\n\n```rust\nVec<T> ![x](u)\n```\n\\![y][z]";
+    assert_eq!(content("text/markdown; charset=utf-8", page), safe);
+    // What only looks like the end or the start of a code block does not hide anything
+    assert_eq!(content("text/markdown", "~~~\n```\r~~~ \r![x](u)"), "~~~\n```\n~~~ \n\\![x](u)");
+    assert_eq!(content("text/markdown", " ```\n![x](u)\n``` a`b\n![x](u)"), " ```\n\\![x](u)\n``` a`b\n\\![x](u)");
+    assert_eq!(content("application/json", "{\"a\":\"```\\n![x](u)\"}"), "````\n{\"a\":\"```\\n![x](u)\"}\n````");
+    assert_eq!(content("application/xml", "<a/>\n```\n<img src=x>"), "````\n<a/>\n```\n<img src=x>\n````");
 }
