@@ -1,5 +1,5 @@
 //! A website for tests: a function from the request to the answer.
-use super::{read, Http, Value};
+use super::{crawl, read, Http, Value};
 use serde_json::json;
 
 pub struct Fake<F: FnMut(&Value) -> Value> {
@@ -23,6 +23,12 @@ impl<F: FnMut(&Value) -> Value> Http for Fake<F> {
 /// The answer; wrong input, which never reaches the network, is marked `invalid`
 fn told(result: Result<Value, String>) -> Value {
     result.unwrap_or_else(|message| json!({ "status": "error", "invalid": true, "message": message }))
+}
+
+/// `web.crawl` with a JSON input on a pretended website
+pub fn handle(input: &[u8], http: &mut dyn Http) -> Value {
+    let args = serde_json::from_slice(input).unwrap();
+    told(super::answer(http, |http| crawl::run(http, &args)))
 }
 
 /// `web.read` with a JSON input on a pretended website

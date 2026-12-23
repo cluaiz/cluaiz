@@ -45,6 +45,7 @@ own README:
 | `src/mcp/` | MCP client: long-lived servers, timeouts, idle stop, crash backoff |
 | `src/memory/` | chat event store (files, or SQL, document, plugin and object stores with replicas and an outbox) and notes |
 | `src/plugins/` | plugin manifest, WASM and native plugin execution |
+| `src/web/` | reading websites without a plugin: finding a site's pages, one page as Markdown |
 | `src/registry/` | `tools_registry.json` |
 
 `lifecycle/`, `skills/`, `telemetry/` and `workspace/` are covered in `src/README.md`.

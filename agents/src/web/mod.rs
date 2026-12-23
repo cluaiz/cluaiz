@@ -1,10 +1,12 @@
-//! Reading websites, built into the Engine. No plugin is involved. Every request goes through
+//! Reading websites, built into the Engine: finding the pages of a site ([`crawl`]) and reading one
+//! page as Markdown or text ([`read`]). No plugin is involved. Every request goes through
 //! `plugins::net`, and what a website answers is data: nothing here acts on it.
 
 use serde_json::{json, Value};
 
 use crate::plugins::net::NetAccess;
 
+mod crawl;
 mod discovery;
 mod frontier;
 mod origins;
@@ -65,14 +67,25 @@ fn answer(http: &mut dyn Http, work: impl FnOnce(&mut Counted) -> Result<Value, 
     }
 }
 
+/// Finds and reads a bounded number of a website's pages. Blocks: call it on a blocking thread
+pub fn crawl(args: &Value) -> Result<Value, String> {
+    answer(&mut NetAccess::for_reader(), |http| crawl::run(http, args))
+}
+
 /// Reads one page, or learns that it did not change. Blocks: call it on a blocking thread
 pub fn read(args: &Value) -> Result<Value, String> {
     answer(&mut NetAccess::for_reader(), |http| read::run(http, args))
 }
 
 #[cfg(test)]
+mod test_crawl;
+#[cfg(test)]
+mod test_moves;
+#[cfg(test)]
 mod test_page;
 #[cfg(test)]
 mod test_read;
 #[cfg(test)]
 mod test_site;
+#[cfg(test)]
+mod test_sitemap;
