@@ -4,7 +4,7 @@ transport: "POST /v1/cep"
 category: "filesystem"
 category_title: "Filesystem & Workspace"
 group: "workspace"
-summary: "A project's agent files: AGENTS.md instructions, rules with their trigger, skills and memory facts, with name and description"
+summary: "A project's agent files: AGENTS.md instructions, rules with their trigger, skills and memory facts, with name and description, and its sources (saved websites and external APIs)"
 scope: "read"
 execution: "sync"
 mcp: true
@@ -68,6 +68,17 @@ response: |
           "name": "release",
           "path": "/project/.agents/skills/release/SKILL.md"
         }
+      ],
+      "sources": [
+        {
+          "description": "Refund rules",
+          "found_in": "sources/websites",
+          "kind": "website",
+          "name": "Help centre",
+          "pages": 12,
+          "path": "C:/Users/me/.cluaiz/workspace/project/sources/websites/help-centre/source.json",
+          "url": "https://example.com/help"
+        }
       ]
     }
   }
@@ -82,7 +93,7 @@ errors:
 
 # workspace.index
 
-List a project's agent files, as the terminal agent finds them: the AGENTS.md instructions, the rules (with their trigger) and skills of its `.agents/` folders and of the Personal folder (`~/.cluaiz/workspace/.agents/`), and the facts of its memory (`.agents/memory/`). Use it to show a project's agent setup in a settings screen. The index is built from the files on every call; nothing is cached or written.
+List a project's agent files, as the terminal agent finds them: the AGENTS.md instructions, the rules (with their trigger) and skills of its `.agents/` folders and of the Personal folder (`~/.cluaiz/workspace/.agents/`), and the facts of its memory (`.agents/memory/`); and the project's sources: the websites and external APIs saved in its folder in the workspace. Use it to show a project's agent setup in a settings screen. The index is built from the files on every call; nothing is cached or written.
 
 ## Endpoint, execution and permissions
 
@@ -101,7 +112,8 @@ Send a Bearer token when API authentication is enabled. Authentication failures 
 2. Find the project root (the folder with `.git`, else the folder)
 3. Read `~/.cluaiz/CLUAIZ.md` and each folder's `.agents/AGENTS.md`, `AGENTS.md`, `CLAUDE.md` or `GEMINI.md` from the root down
 4. Read `rules/`, `skills/<name>/SKILL.md` and `memory/` of each `.agents/` (or `.agent/`) folder, nearest first, then the Personal folder `~/.cluaiz/workspace/.agents/`
-5. Return each item's name, description and file; list files that could not be used in `problems`
+5. Read `sources/websites/<name>/source.json` and `sources/apis/<name>/source.json` of the project's folder in the workspace, or of the Personal folder with no project, for the owner or a member of the project's organisation
+6. Return each item's name, description and file; list files that could not be used in `problems`
 
 ```mermaid
 flowchart TD
@@ -110,7 +122,8 @@ flowchart TD
     P0 --> P1["Find the project root (the folder with `.git`, else the folder)"]
     P1 --> P2["Read `~/.cluaiz/CLUAIZ.md` and each folder's `.agents/AGENTS.md`, `AGENTS.md`, `CLAUDE.md` or `GEMINI.md` from the root down"]
     P2 --> P3["Read `rules/`, `skills/<name>/SKILL.md` and `memory/` of each `.agents/` (or `.agent/`) folder, nearest first, then the Personal folder `~/.cluaiz/workspace/.agents/`"]
-    P3 --> P4["Return each item's name, description and file; list files that could not be used in `problems`"]
+    P3 --> S["Read the `source.json` of each website and API of the project, for its owner and members"]
+    S --> P4["Return each item's name, description and file; list files that could not be used in `problems`"]
     P4 --> R["JSON-RPC result or explicit error"]
 ```
 
@@ -159,7 +172,8 @@ Any folder inside the caller's roots.
 - `rules`, `skills`, `memory`: one object per item: `kind`, `name`, `description` (front matter, else the first heading), `path` (the file; a skill's `SKILL.md`), `found_in` (the folder it was found in, e.g. `.agents/rules`, `web/.agents/skills`, `~/.cluaiz/workspace/.agents/rules`). A nearer item hides a farther one of the same name.
   - rules also have `trigger` (`always_on`, `model_decision`, `glob`, `manual`) and `globs`;
   - memory facts also have `status` (`confirmed`, or `superseded` for a file an older Engine marked when a newer fact replaced it) and `superseded_by` (the newer fact's name, or null). A fact replaced now is rewritten in place. Memory is read only from the project's folders, never from the Personal folder.
-- `problems`: files that could not be used as they are, and why (an unknown `trigger`, a glob rule without `globs`, a file that cannot be read).
+- `sources`: the saved websites and external APIs: `kind` (`website` or `api`), `name`, `description` (the user's note), `url` (first or base address), `pages` (saved pages) or `endpoints` (how many), `path` (its `source.json`) and `found_in`. Texts are cut to one line. Empty for a caller that is neither the owner nor a member of the project's organisation, and for a source outside the caller's roots. Which ones a chat gets is set by `sources` in [`agent_files.json`](../../../../reference/engine-configuration.md#agent_filesjson).
+- `problems`: files that could not be used as they are, and why (an unknown `trigger`, a glob rule without `globs`, a file that cannot be read, a `source.json` that is no valid record or a link).
 
 ## Errors and recovery
 

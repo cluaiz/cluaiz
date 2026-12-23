@@ -15331,6 +15331,17 @@
                   "name": "release",
                   "path": "/project/.agents/skills/release/SKILL.md"
                 }
+              ],
+              "sources": [
+                {
+                  "description": "Refund rules",
+                  "found_in": "sources/websites",
+                  "kind": "website",
+                  "name": "Help centre",
+                  "pages": 12,
+                  "path": "C:/Users/me/.cluaiz/workspace/project/sources/websites/help-centre/source.json",
+                  "url": "https://example.com/help"
+                }
               ]
             }
           }
@@ -15357,7 +15368,7 @@
           "title": "AnyValue"
         }
       },
-      "summary": "A project's agent files: AGENTS.md instructions, rules with their trigger, skills and memory facts, with name and description",
+      "summary": "A project's agent files: AGENTS.md instructions, rules with their trigger, skills and memory facts, with name and description, and its sources (saved websites and external APIs)",
       "x-cep": {
         "destructive": false,
         "execution": "sync",
@@ -15374,7 +15385,7 @@
           "data": {
             "type": "invalid_params"
           },
-          "message": "`kind` is not rule, skill or memory"
+          "message": "`kind` is not rule, skill, memory, website or api"
         },
         {
           "code": -32004,
@@ -15424,7 +15435,7 @@
           "name": "kind",
           "required": false,
           "schema": {
-            "description": "rule, skill or memory, when two items share a name",
+            "description": "rule, skill, memory, website or api, when two items share a name",
             "type": [
               "string",
               "null"
@@ -15435,7 +15446,7 @@
           "name": "name",
           "required": true,
           "schema": {
-            "description": "The item's name, as `workspace.index` lists it (an instruction file by its label, e.g. `.agents/AGENTS.md`)",
+            "description": "The item's name, as `workspace.index` lists it (an instruction file by its label, e.g. `.agents/AGENTS.md`)\nor a saved page as `<website>/<page>`",
             "type": "string"
           }
         },
@@ -15457,7 +15468,7 @@
           "title": "AnyValue"
         }
       },
-      "summary": "The text of one rule, skill, memory fact or instruction file of a project, without its front matter",
+      "summary": "The text of one rule, skill, memory fact, instruction file, saved web page or external API of a project, without its front matter",
       "x-cep": {
         "destructive": false,
         "execution": "sync",

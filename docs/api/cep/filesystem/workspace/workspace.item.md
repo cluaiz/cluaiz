@@ -4,7 +4,7 @@ transport: "POST /v1/cep"
 category: "filesystem"
 category_title: "Filesystem & Workspace"
 group: "workspace"
-summary: "The text of one rule, skill, memory fact or instruction file of a project, without its front matter"
+summary: "The text of one rule, skill, memory fact, instruction file, saved web page or external API of a project, without its front matter"
 scope: "read"
 execution: "sync"
 mcp: true
@@ -15,12 +15,12 @@ params:
   - name: "kind"
     type: "string | null"
     req: false
-    desc: "rule, skill or memory, when two items share a name"
+    desc: "rule, skill, memory, website or api, when two items share a name"
     example: "skill"
   - name: "name"
     type: "string"
     req: true
-    desc: "The item's name, as `workspace.index` lists it (an instruction file by its label, e.g. `.agents/AGENTS.md`)"
+    desc: "The item's name, as `workspace.index` lists it (an instruction file by its label, e.g. `.agents/AGENTS.md`) or a saved page as `<website>/<page>`"
     example: "release"
   - name: "path"
     type: "string | null"
@@ -53,7 +53,7 @@ response: |
 errors:
   - code: -32602
     type: "invalid_params"
-    when: "`kind` is not rule, skill or memory"
+    when: "`kind` is not rule, skill, memory, website or api"
   - code: -32004
     type: "item_not_found"
     when: "Nothing of that name; `error.message` lists the names"
@@ -64,7 +64,7 @@ errors:
 
 # workspace.item
 
-Read the text of one item of a project's index: a rule, skill, memory fact, or an instruction file by its label. This is what the agent's `read_item` tool returns to the model, for a client that shows or edits the item.
+Read the text of one item of a project's index: a rule, skill, memory fact, an instruction file by its label, or a source: a website, one of its saved pages or an external API. This is what the agent's `read_item` tool returns to the model, for a client that shows or edits the item.
 
 ## Endpoint, execution and permissions
 
@@ -98,8 +98,8 @@ flowchart TD
 
 | Parameter | Type | Required | Meaning, default and constraints |
 |---|---|---|---|
-| `name` | string | Yes | The name as `workspace.index` lists it (a leading `/` is ignored), or an instruction file's label such as `.agents/AGENTS.md` |
-| `kind` | string | No | `rule`, `skill` or `memory`, when two items share a name; without it the first match wins (rules, then skills, memory) |
+| `name` | string | Yes | The name as `workspace.index` lists it (a leading `/` is ignored), an instruction file's label such as `.agents/AGENTS.md`, or a source: `<website>`, `<website>/<page>`, `<api>`, `sources` for all of them, `<name>/from <n>` for the rest of a list of over 100 lines |
+| `kind` | string | No | `rule`, `skill`, `memory`, `website` or `api`, when two items share a name; without it the first match wins (rules, then skills, memory, instruction files, sources) |
 | `path` | string | No | The project folder: absolute, or relative to the workspace (default: the workspace, `workspace.get`). The project root is the folder with `.git` above it, else this folder. |
 
 Unknown parameters are rejected.
@@ -139,7 +139,7 @@ By its label.
 
 ## Response and field meanings
 
-The item's fields as in `workspace.index`, plus `text`. An instruction file comes back as `kind: "instructions"` with `name` (its label), `path` and `text`.
+The item's fields as in `workspace.index`, plus `text`. A source has the fields of `sources` in `workspace.index`, `name` as asked for, and the `text` the model gets: a page is headed as a copy of a website with its address and date. An instruction file comes back as `kind: "instructions"` with `name` (its label), `path` and `text`.
 
 ## Errors and recovery
 
@@ -148,7 +148,7 @@ The item's fields as in `workspace.index`, plus `text`. An instruction file come
 | HTTP 401 | Missing/invalid token while authentication is enabled | Supply the configured token; a CEP params change cannot repair authentication |
 | `-32602` / typed params | Missing required fields, wrong JSON types, unknown fields, or a `path` that is not a folder | Correct the request against this page; do not retry the same invalid payload |
 | `-32002` / principal | The folder (or the item's file) is outside the caller's roots | Inspect `error.data.needs`; use an authorized caller or a folder inside its roots |
-| `-32004` / `item_not_found` | Nothing of that name | `error.message` lists the names; call `workspace.index` |
+| `-32004` / `item_not_found` | Nothing of that name, or a page that is missing, outside its source's folder or over 256 KB | `error.message` lists the names; call `workspace.index` |
 | `-32010` / `item_unreadable` | The item's file could not be read | Check the file; the index is built from the files each time |
 
 ## cURL

@@ -84,14 +84,27 @@ impl Source {
         self.record.website.iter().flat_map(|site| &site.pages).filter(|page| page.has_copy())
     }
 
+    /// Where it is: a website's first address, an API's base address
+    pub fn url(&self) -> String {
+        let at = self.record.website.as_ref().map(|site| &site.start).or(self.record.api.as_ref().map(|api| &api.base));
+        address(at.map_or("", String::as_str), ADDRESS_CHARS)
+    }
+
+    /// The user's note, on one line
+    pub fn note(&self) -> String {
+        clean(self.record.note.as_deref().unwrap_or_default(), NOTE_CHARS)
+    }
+
+    /// How many saved pages or endpoints it has
+    pub fn count(&self) -> usize {
+        self.pages().count() + self.record.api.as_ref().map_or(0, |api| api.endpoints.len())
+    }
+
     /// Its line in the list
     fn head(&self) -> String {
-        let (at, rest) = match (&self.record.website, &self.record.api) {
-            (Some(site), _) => (&site.start, format!(". Saved pages: {}", self.pages().count())),
-            (_, Some(api)) => (&api.base, format!("{}. Endpoints: {}", api.connection().map(|name| format!(", connection {name}")).unwrap_or_default(), api.endpoints.len())),
-            _ => return String::new(),
-        };
-        format!("\"{}\" ({}): {}{}{rest}", self.name, self.kind.name(), address(at, ADDRESS_CHARS), noted(&self.record.note, NOTE_CHARS))
+        let connection = self.record.api.as_ref().and_then(Api::connection).map(|name| format!(", connection {name}")).unwrap_or_default();
+        let what = if self.kind == Kind::Website { "Saved pages" } else { "Endpoints" };
+        format!("\"{}\" ({}): {}{}{connection}. {what}: {}", self.name, self.kind.name(), self.url(), noted(&self.record.note, NOTE_CHARS), self.count())
     }
 
     /// One line per saved page or endpoint for the list
@@ -185,7 +198,7 @@ impl Sources {
 
     /// What `read_item` returns for `<source>`, `<website>/<page>`, `sources`, and `<name>/from <n>`
     /// for the rest of a long list. None when no source is meant.
-    pub(super) fn read(&self, wanted: &str, kind: Option<Kind>) -> Option<Result<(String, String), String>> {
+    pub fn read(&self, wanted: &str, kind: Option<Kind>) -> Option<Result<(String, String), String>> {
         let (name, rest) = wanted.split_once('/').unwrap_or((wanted, ""));
         let from = if rest.is_empty() { Some(1) } else { rest.strip_prefix("from ").and_then(|line| line.trim().parse().ok()) };
         let source = self.items.iter().find(|source| kind.is_none_or(|kind| source.kind == kind) && source.name.to_lowercase() == name.to_lowercase());

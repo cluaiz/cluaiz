@@ -3,7 +3,7 @@
 //! its `.agents/` folders, and its memory (`.agents/memory/`).
 
 use crate::cep::{roots, CallCtx};
-use cluaiz_agents::workspace::{memory, Item, Kind, Workspace};
+use cluaiz_agents::workspace::{memory, sources::Source, Item, Kind, Workspace};
 use cluaiz_cep::{Call, CepError, Meta, NoParams, Registry, Scope};
 use schemars::JsonSchema;
 use serde::Deserialize;
@@ -27,8 +27,9 @@ struct FolderParams {
 #[serde(deny_unknown_fields)]
 struct ItemParams {
     /// The item's name, as `workspace.index` lists it (an instruction file by its label, e.g. `.agents/AGENTS.md`)
+    /// or a saved page as `<website>/<page>`
     name: String,
-    /// rule, skill or memory, when two items share a name
+    /// rule, skill, memory, website or api, when two items share a name
     kind: Option<String>,
     /// The project folder (default: the workspace)
     path: Option<String>,
@@ -68,7 +69,11 @@ async fn scan(ctx: &CallCtx, call: &Call, path: Option<&str>) -> Result<Workspac
     if !dir.is_dir() {
         return Err(roots::invalid("path", "The project folder must be a directory"));
     }
-    available(Workspace::for_folder(&dir, &[]))
+    let user = call.principal.user().unwrap_or_else(|| cluaiz_agents::memory::directory::LOCAL_USER.to_string());
+    let mut workspace = Workspace::for_folder_as(&dir, &[], &user);
+    // A linked project's sources are in the Cluaiz home, which may be outside the caller's roots
+    workspace.sources.items.retain(|source| call.principal.within_roots(&source.folder));
+    available(workspace)
 }
 
 fn available(workspace: Workspace) -> Result<Workspace, CepError> {
@@ -95,6 +100,19 @@ fn item_json(item: &Item) -> serde_json::Value {
     value
 }
 
+fn source_json(source: &Source) -> serde_json::Value {
+    let mut value = json!({
+        "kind": source.kind.name(),
+        "name": source.name,
+        "description": source.note(),
+        "url": source.url(),
+        "path": roots::display(&source.folder.join("source.json")),
+        "found_in": source.found_in,
+    });
+    value[if source.kind == Kind::Website { "pages" } else { "endpoints" }] = json!(source.count());
+    value
+}
+
 fn index_json(workspace: &Workspace) -> serde_json::Value {
     let list = |items: &[Item]| items.iter().map(item_json).collect::<Vec<_>>();
     json!({
@@ -103,6 +121,7 @@ fn index_json(workspace: &Workspace) -> serde_json::Value {
         "rules": list(&workspace.rules),
         "skills": list(&workspace.skills),
         "memory": list(&workspace.memory),
+        "sources": workspace.sources.items.iter().map(source_json).collect::<Vec<_>>(),
         "problems": workspace.problems,
     })
 }
@@ -115,7 +134,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
     registry
         .add(
             "workspace.index",
-            Meta::new(Scope::Read, "A project's agent files: AGENTS.md instructions, rules with their trigger, skills and memory facts, with name and description")
+            Meta::new(Scope::Read, "A project's agent files: AGENTS.md instructions, rules with their trigger, skills and memory facts, with name and description, and its sources (saved websites and external APIs)")
                 .error(-32602, "invalid_params", "The path is not a folder, or is drive-relative / root-relative")
                 .error(-32002, "forbidden", "The folder is outside the caller's roots (`data.needs: \"roots\"`)")
                 .example(
@@ -126,6 +145,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                         "rules": [{ "kind": "rule", "name": "style", "description": "Code style for the Rust crates", "path": "/project/.agents/rules/style.md", "found_in": ".agents/rules", "trigger": "model_decision", "globs": [] }],
                         "skills": [{ "kind": "skill", "name": "release", "description": "Cut a release", "path": "/project/.agents/skills/release/SKILL.md", "found_in": ".agents/skills" }],
                         "memory": [fact_example()],
+                        "sources": [{ "kind": "website", "name": "Help centre", "description": "Refund rules", "url": "https://example.com/help", "pages": 12, "path": "C:/Users/me/.cluaiz/workspace/project/sources/websites/help-centre/source.json", "found_in": "sources/websites" }],
                         "problems": []
                     }),
                 ),
@@ -133,8 +153,8 @@ pub fn register(registry: &mut Registry<CallCtx>) {
         )
         .add(
             "workspace.item",
-            Meta::new(Scope::Read, "The text of one rule, skill, memory fact or instruction file of a project, without its front matter")
-                .error(-32602, "invalid_params", "`kind` is not rule, skill or memory")
+            Meta::new(Scope::Read, "The text of one rule, skill, memory fact, instruction file, saved web page or external API of a project, without its front matter")
+                .error(-32602, "invalid_params", "`kind` is not rule, skill, memory, website or api")
                 .error(-32004, "item_not_found", "Nothing of that name; `error.message` lists the names")
                 .error(-32002, "forbidden", "The folder or the item's file is outside the caller's roots")
                 .example(
@@ -144,7 +164,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
             |ctx: CallCtx, call: Call, p: ItemParams| async move {
                 let workspace = scan(&ctx, &call, p.path.as_deref()).await?;
                 let kind = match p.kind.as_deref() {
-                    Some(kind) => Some(Kind::parse(kind).ok_or_else(|| roots::invalid("kind", "kind is rule, skill or memory"))?),
+                    Some(kind) => Some(Kind::parse(kind).ok_or_else(|| roots::invalid("kind", "kind is rule, skill, memory, website or api"))?),
                     None => None,
                 };
                 let name = p.name.trim();
@@ -164,7 +184,16 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                     let text = std::fs::read_to_string(&file.path).map_err(|error| roots::io_error("read", error))?;
                     return Ok(json!({ "kind": "instructions", "name": file.label, "path": roots::display(&file.path), "text": cluaiz_agents::workspace::split_front_matter(&text).1 }));
                 }
-                let names: Vec<&str> = workspace.index().map(|item| item.name.as_str()).chain(workspace.instructions.iter().map(|file| file.label.as_str())).collect();
+                if let Some(read) = workspace.sources.read(name, kind) {
+                    let (_, text) = read.map_err(|error| CepError::not_found("item_not_found", error))?;
+                    let owner = name.split('/').next().unwrap_or(name);
+                    let source = workspace.sources.items.iter().find(|source| kind.is_none_or(|kind| kind == source.kind) && source.name.eq_ignore_ascii_case(owner));
+                    let mut value = source.map(source_json).unwrap_or_else(|| json!({ "kind": "sources" }));
+                    value["name"] = json!(name);
+                    value["text"] = json!(text);
+                    return Ok(value);
+                }
+                let names: Vec<&str> = workspace.index().map(|item| item.name.as_str()).chain(workspace.instructions.iter().map(|file| file.label.as_str())).chain(workspace.sources.items.iter().map(|source| source.name.as_str())).collect();
                 Err(CepError::not_found("item_not_found", format!("Nothing named {name}; names: {}", names.join(", "))))
             },
         )

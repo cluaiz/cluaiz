@@ -188,11 +188,7 @@ fn store(session: &str) -> Arc<dyn EventStore> {
 /// The user a call acts for: the owner token is the local user; any other caller (a named token,
 /// an extension) is its own user, so it never sees the owner's sessions
 pub(crate) fn user_of(call: &Call) -> String {
-    if call.principal.owner {
-        return directory::LOCAL_USER.to_string();
-    }
-    let id: String = call.principal.id.chars().map(|c| if c.is_ascii_alphanumeric() { c } else { '_' }).take(60).collect();
-    format!("u_{id}")
+    call.principal.user().unwrap_or_else(|| directory::LOCAL_USER.to_string())
 }
 
 /// Refuses a session the caller may not open, as "not found" (its existence is not told), and a

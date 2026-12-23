@@ -12,6 +12,7 @@ cluaiz-cep = { path = "../../../cep" }
 cluaiz-agents = { path = "../../../agents" }
 # api/src/cep/methods/workspace.rs (compiled in by fs_methods_contract) reads the home from cluaiz-core
 cluaiz-core = { path = "../../../engine/core" }
+anyhow = "1"
 base64 = "0.22"
 chrono = "0.4"
 dirs = "5"
@@ -36,6 +37,10 @@ path = "roots_contract.rs"
 [[test]]
 name = "fs_methods_contract"
 path = "fs_methods_contract.rs"
+
+[[test]]
+name = "workspace_sources_contract"
+path = "workspace_sources_contract.rs"
 
 [[test]]
 name = "folder_picker_contract"

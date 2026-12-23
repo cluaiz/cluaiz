@@ -80,6 +80,13 @@ impl Principal {
         Ok(())
     }
 
+    /// The memory user the caller is: None for the owner, else its own user (`u_token_<name>`), so
+    /// it never sees what is the owner's
+    pub fn user(&self) -> Option<String> {
+        let id = self.id.chars().map(|c| if c.is_ascii_alphanumeric() { c } else { '_' }).take(60).collect::<String>();
+        (!self.owner).then(|| format!("u_{id}"))
+    }
+
     /// Whether the method `method` is in one of the allowed groups
     pub fn allows_method(&self, method: &str) -> bool {
         let group = method.split('.').next().unwrap_or(method);
@@ -99,6 +106,12 @@ impl Principal {
 mod tests {
     use super::*;
     use crate::error::FORBIDDEN;
+
+    #[test]
+    fn only_the_owner_is_not_a_user_of_its_own() {
+        assert_eq!(Principal::owner().user(), None);
+        assert_eq!(token(&[Scope::Read], &[]).user().as_deref(), Some("u_token_t"));
+    }
 
     fn token(scopes: &[Scope], roots: &[&str]) -> Principal {
         Principal { groups: None,

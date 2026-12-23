@@ -687,14 +687,14 @@
  },
  {
   "title": "workspace.index",
-  "description": "A project's agent files: AGENTS.md instructions, rules with their trigger, skills and memory facts, with name and description",
+  "description": "A project's agent files: AGENTS.md instructions, rules with their trigger, skills and memory facts, with name and description, and its sources (saved websites and external APIs)",
   "kind": "docs",
   "path": "docs/api/cep/filesystem/workspace/workspace.index.md",
   "metadata": true
  },
  {
   "title": "workspace.item",
-  "description": "The text of one rule, skill, memory fact or instruction file of a project, without its front matter",
+  "description": "The text of one rule, skill, memory fact, instruction file, saved web page or external API of a project, without its front matter",
   "kind": "docs",
   "path": "docs/api/cep/filesystem/workspace/workspace.item.md",
   "metadata": true
