@@ -917,6 +917,11 @@
             "file_path": "docs/api/cep/filesystem/web/web.read.md"
           },
           {
+            "slug": "cep-web-request",
+            "title": "web.request",
+            "file_path": "docs/api/cep/filesystem/web/web.request.md"
+          },
+          {
             "slug": "cep-projects-create",
             "title": "projects.create",
             "file_path": "docs/api/cep/filesystem/projects/projects.create.md"

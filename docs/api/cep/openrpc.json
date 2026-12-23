@@ -15492,6 +15492,227 @@
     {
       "errors": [
         {
+          "code": -32602,
+          "data": {
+            "type": "invalid_params"
+          },
+          "message": "The input is not allowed, or the saved key is not for this address or method; nothing was sent"
+        },
+        {
+          "code": -32002,
+          "data": {
+            "type": "forbidden"
+          },
+          "message": "The caller is no member of the project, or is not the owner and names a saved key"
+        },
+        {
+          "code": -32003,
+          "data": {
+            "type": "approval_required"
+          },
+          "message": "A write or a call with a key: the user approves this exact call, then it is sent again with `_meta.approval`"
+        },
+        {
+          "code": -32010,
+          "data": {
+            "type": "project_unavailable"
+          },
+          "message": "A saved key needs a registered project of the active organisation"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "url",
+              "value": "https://api.example.com/orders/7"
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "content_type": "application/json",
+              "headers": {},
+              "http_status": 200,
+              "json": {
+                "id": 7,
+                "state": "sent"
+              },
+              "status": "response",
+              "truncated": false
+            }
+          }
+        }
+      ],
+      "name": "web.request",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "connection",
+          "required": false,
+          "schema": {
+            "description": "A saved key of this project, `connection:<project id>:<name>`; the Engine adds the key itself",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "form",
+          "required": false,
+          "schema": {
+            "description": "The form fields of a write, as `[name, value]` pairs",
+            "items": {
+              "items": {
+                "type": "string"
+              },
+              "maxItems": 2,
+              "minItems": 2,
+              "type": "array"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "headers",
+          "required": false,
+          "schema": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Accept, Accept-Language, If-Match, If-None-Match, If-Modified-Since, Idempotency-Key",
+            "type": [
+              "object",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "json",
+          "required": false,
+          "schema": {
+            "description": "The JSON body of a write; use one of `json`, `text` and `form`"
+          }
+        },
+        {
+          "name": "max_bytes",
+          "required": false,
+          "schema": {
+            "description": "Most bytes of the answer, 1 to 65536 (default 16384)",
+            "format": "uint64",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "method",
+          "required": false,
+          "schema": {
+            "description": "GET (default), HEAD, OPTIONS, POST, PUT, PATCH or DELETE",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "pagination",
+          "required": false,
+          "schema": {
+            "description": "`{parameter, first, pages}`: up to 8 numbered pages of a GET without a key"
+          }
+        },
+        {
+          "name": "path",
+          "required": false,
+          "schema": {
+            "description": "The project folder (default: the workspace)",
+            "type": [
+              "string",
+              "null"
+            ],
+            "writeOnly": true
+          }
+        },
+        {
+          "name": "query",
+          "required": false,
+          "schema": {
+            "description": "Up to 64 `[name, value]` text pairs added to the address",
+            "items": {
+              "items": {
+                "type": "string"
+              },
+              "maxItems": 2,
+              "minItems": 2,
+              "type": "array"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "text",
+          "required": false,
+          "schema": {
+            "description": "The plain text body of a write",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "timeout_ms",
+          "required": false,
+          "schema": {
+            "description": "1 to 20000 (default 10000)",
+            "format": "uint64",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "url",
+          "required": true,
+          "schema": {
+            "description": "The https address, without a key or password in it",
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "Call an external API; a write, and any call with a saved key, asks the user first. No plugin is needed",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": false,
+        "mcp": true,
+        "owner_only": false,
+        "scope": "exec"
+      }
+    },
+    {
+      "errors": [
+        {
           "code": -32002,
           "data": {
             "type": "forbidden"

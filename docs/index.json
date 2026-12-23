@@ -686,6 +686,13 @@
   "metadata": true
  },
  {
+  "title": "web.request",
+  "description": "Call an external API; a write, and any call with a saved key, asks the user first. No plugin is needed",
+  "kind": "docs",
+  "path": "docs/api/cep/filesystem/web/web.request.md",
+  "metadata": true
+ },
+ {
   "title": "workspace.forget",
   "description": "Deletes a fact of the project's memory (.agents/memory/.md) the user wants gone",
   "kind": "docs",

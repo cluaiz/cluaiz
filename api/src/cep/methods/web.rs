@@ -2,6 +2,7 @@
 //! (`cluaiz_agents::web`). No plugin has to be installed.
 
 use crate::cep::{roots, CallCtx};
+use cluaiz_agents::plugins::http::{self, connection::Scope as Project};
 use cluaiz_cep::{Call, CepError, Meta, Registry, Scope};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
@@ -62,6 +63,46 @@ struct ReadParams {
     path: Option<String>,
 }
 
+#[derive(Deserialize, Serialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+struct RequestParams {
+    /// The https address, without a key or password in it
+    url: String,
+    /// GET (default), HEAD, OPTIONS, POST, PUT, PATCH or DELETE
+    #[serde(skip_serializing_if = "Option::is_none")]
+    method: Option<String>,
+    /// Up to 64 `[name, value]` text pairs added to the address
+    #[serde(skip_serializing_if = "Option::is_none")]
+    query: Option<Vec<[String; 2]>>,
+    /// Accept, Accept-Language, If-Match, If-None-Match, If-Modified-Since, Idempotency-Key
+    #[serde(skip_serializing_if = "Option::is_none")]
+    headers: Option<std::collections::BTreeMap<String, String>>,
+    /// The JSON body of a write; use one of `json`, `text` and `form`
+    #[serde(skip_serializing_if = "Option::is_none")]
+    json: Option<Value>,
+    /// The plain text body of a write
+    #[serde(skip_serializing_if = "Option::is_none")]
+    text: Option<String>,
+    /// The form fields of a write, as `[name, value]` pairs
+    #[serde(skip_serializing_if = "Option::is_none")]
+    form: Option<Vec<[String; 2]>>,
+    /// A saved key of this project, `connection:<project id>:<name>`; the Engine adds the key itself
+    #[serde(skip_serializing_if = "Option::is_none")]
+    connection: Option<String>,
+    /// 1 to 20000 (default 10000)
+    #[serde(skip_serializing_if = "Option::is_none")]
+    timeout_ms: Option<u64>,
+    /// Most bytes of the answer, 1 to 65536 (default 16384)
+    #[serde(skip_serializing_if = "Option::is_none")]
+    max_bytes: Option<u64>,
+    /// `{parameter, first, pages}`: up to 8 numbered pages of a GET without a key
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pagination: Option<Value>,
+    /// The project folder (default: the workspace)
+    #[serde(skip_serializing)]
+    path: Option<String>,
+}
+
 /// The project folder of a call, for a caller who may work on its sources
 async fn project(ctx: &CallCtx, call: &Call, path: Option<&str>) -> Result<PathBuf, CepError> {
     let workspace = ctx.state.current_workspace_dir.read().await.clone();
@@ -82,6 +123,34 @@ async fn reading(params: impl Serialize, reader: fn(&Value) -> Result<Value, Str
     let failed = |error: String| CepError::unavailable("web_unavailable", error);
     let input = serde_json::to_value(params).map_err(|error| failed(error.to_string()))?;
     tokio::task::spawn_blocking(move || reader(&input)).await.map_err(|error| failed(error.to_string()))?.map_err(|wrong| roots::invalid("params", &wrong))
+}
+
+/// The registered project of a call that uses its keys: only for the owner
+async fn keys(ctx: &CallCtx, call: &Call, path: Option<&str>) -> Result<Project, CepError> {
+    if !call.principal.owner {
+        return Err(CepError::forbidden("owner"));
+    }
+    let dir = project(ctx, call, path).await?;
+    Project::owner(&dir, true).map_err(|error| CepError::unavailable("project_unavailable", error.to_string()))
+}
+
+/// Sends the request. A write, and any call with a saved key, first needs the approval of exactly
+/// this call, as `tools.call` does for the `http-request` plugin
+async fn request(ctx: CallCtx, call: Call, p: RequestParams) -> Result<Value, CepError> {
+    let wrong = |error: anyhow::Error| roots::invalid("params", &error.to_string());
+    let input = serde_json::to_value(&p).map_err(|error| wrong(error.into()))?;
+    let scope = if http::needs_project(&input) {
+        Some(keys(&ctx, &call, p.path.as_deref()).await?)
+    } else {
+        project(&ctx, &call, p.path.as_deref()).await?;
+        None
+    };
+    let label = http::description(&input).map_err(wrong)?;
+    http::check(&input, scope.as_ref()).map_err(wrong)?;
+    if http::protected(&input) {
+        call.require_approval(&label)?;
+    }
+    http::call(input, scope).await.map_err(|error| CepError::unavailable("web_unavailable", error.to_string()))
 }
 
 pub fn register(registry: &mut Registry<CallCtx>) {
@@ -120,5 +189,18 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                 project(&ctx, &call, p.path.as_deref()).await?;
                 reading(p, cluaiz_agents::web::read).await
             },
+        )
+        .add(
+            "web.request",
+            Meta::new(Scope::Exec, "Call an external API; a write, and any call with a saved key, asks the user first. No plugin is needed")
+                .error(-32602, "invalid_params", "The input is not allowed, or the saved key is not for this address or method; nothing was sent")
+                .error(-32002, "forbidden", "The caller is no member of the project, or is not the owner and names a saved key")
+                .error(-32003, "approval_required", "A write or a call with a key: the user approves this exact call, then it is sent again with `_meta.approval`")
+                .error(-32010, "project_unavailable", "A saved key needs a registered project of the active organisation")
+                .example(
+                    json!({ "url": "https://api.example.com/orders/7" }),
+                    json!({ "status": "response", "http_status": 200, "content_type": "application/json", "truncated": false, "headers": {}, "json": { "id": 7, "state": "sent" } }),
+                ),
+            request,
         );
 }

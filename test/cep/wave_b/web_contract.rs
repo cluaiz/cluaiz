@@ -54,6 +54,12 @@ async fn websites_are_read_without_a_plugin_for_the_owner_and_not_for_a_key() ->
         let reader = Principal { scopes: vec![Scope::Read], ..Principal::owner() };
         assert_eq!(call(&reader, method, json!({ "url": "https://127.0.0.1/" })).await?["error"]["code"], -32002);
     }
-    drop(home);
+
+    // An API: a read is sent, a write or a call with a key asks first, and the key is never shown
+    let blocked = call(&owner, "web.request", json!({ "url": "https://127.0.0.1/orders" })).await?;
+    assert_eq!((&blocked["result"]["status"], &blocked["result"]["code"]), (&json!("error"), &json!("blocked")), "{blocked}");
+    let asked = call(&owner, "web.request", json!({ "url": "https://127.0.0.1/orders", "method": "DELETE" })).await?;
+    assert_eq!(asked["error"]["code"], -32003, "{asked}");
+    assert_eq!(call(&key, "web.request", json!({ "url": "https://127.0.0.1/" })).await?["error"]["code"], -32002);
     Ok(())
 }

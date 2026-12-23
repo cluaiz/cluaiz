@@ -18,7 +18,7 @@ Python here is test tooling only; nothing in the Engine imports it.
 
 `audio_task.rs` is a task client over the real CEP router for audio acceptance (no audio or inference answer is made up); `api/tests/cep_audio_contract.rs` and `api/tests/media_contract.rs` include it by path.
 
-`roots_contract.rs` imports the production `api/src/cep/roots.rs`. `fs_methods_contract.rs` imports the production file and workspace method modules, registers them with the real CEP dispatcher, and runs real file operations in temporary folders. `workspace_sources_contract.rs` runs `workspace.index` and `workspace.item` on two projects with a saved website and an API: the owner, an API key, and a client limited to the linked folder. `web_contract.rs` runs the `web.*` methods without a request to the internet: refused addresses and params, and no access for an API key. This Cargo workspace builds the CEP core and these modules without the inference runtime.
+`roots_contract.rs` imports the production `api/src/cep/roots.rs`. `fs_methods_contract.rs` imports the production file and workspace method modules, registers them with the real CEP dispatcher, and runs real file operations in temporary folders. `workspace_sources_contract.rs` runs `workspace.index` and `workspace.item` on two projects with a saved website and an API: the owner, an API key, and a client limited to the linked folder. `web_contract.rs` runs the `web.*` methods without a request to the internet: refused addresses and params, no access for an API key, and approval for a write. This Cargo workspace builds the CEP core and these modules without the inference runtime.
 
 ```powershell
 cargo test --offline --manifest-path test/cep/wave_b/Cargo.toml --target-dir target/cep-wave-b-contracts
