@@ -7,6 +7,9 @@ use url::Url;
 pub mod connection;
 #[path="upload.rs"]
 mod upload;
+#[path="http_call.rs"]
+mod call;
+pub use call::call;
 
 pub fn needs_project(input: &Value) -> bool {
     input.get("connection").is_some() || input.get("file").is_some()

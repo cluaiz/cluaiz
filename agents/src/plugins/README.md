@@ -30,7 +30,7 @@ keys, addresses) as the user sees them, and the secret filling for plugin reques
 - **`wasm.rs`:** `run_file(path, payload, max_memory_mb, NetAccess)`,
   `run_module(wasm, payload, &Budget, NetAccess)`, `Budget { function, memory_bytes, fuel }`,
   `ModuleError` (`Limit` when out of fuel or memory, …).
-- **`net.rs`:** `NetAccess::{none, for_plugin, for_hosts, for_reader, fetch}`, `UserSetting`,
+- **`net.rs`:** `NetAccess::{none, for_plugin, for_hosts, for_reader, for_api, fetch}`, `UserSetting`,
   `user_settings`, `save_user_setting`, `save_setting`, `settings_set`.
 - **Plugin ABI (WebAssembly):** the module exports `memory`, `allocate(len) -> ptr` and the
   function (`execute_cel(ptr, len) -> u64` by default); the result is `(ptr << 32) | len` of its
@@ -168,6 +168,15 @@ The isolated organisation regression covers a native personal project and a
 SQLite-backed shared project, organisation switches, lost admin status and an
 organisation pending deletion. Runtime evidence belongs in
 `../../../test/benchmarks/tools-and-agents.md`.
+
+### Calls the Engine makes itself
+
+`http_call.rs` (`http::call`) takes the same input and gives the same answer as the `http-request` plugin,
+with no plugin installed: the CEP method `web.request` uses it for the external APIs of a project. It is
+not a second set of rules: `prepare` and `grant` build the request, and `net.rs` sends it with
+`NetAccess::for_api`, which sends a write or a call with a key only for a request handed to `authorize`,
+once. The caller gets the approval first. File uploads stay with the plugin, whose file permission the user
+switches on. Run `cargo test -p cluaiz-agents --lib http::call`.
 
 A numbered batch allows up to eight public GET calls. Protected calls require a separate approval per request. Run cargo test -p cluaiz-agents --lib plugins::http to check their separation.
 

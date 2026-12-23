@@ -120,6 +120,15 @@ impl NetAccess {
         access
     }
 
+    /// For an API call the Engine makes itself: any public host, single reads, and one write or call
+    /// with a key only when [`Self::authorize`] was given exactly that request
+    pub(super) fn for_api() -> Self {
+        let mut access = Self::none();
+        access.allowed = true;
+        access.api_only = true;
+        access
+    }
+
     fn host_allowed(&self, url: &Url) -> bool {
         let Some(hosts) = &self.hosts else { return true };
         let host = url.host_str().unwrap_or_default().to_ascii_lowercase();
