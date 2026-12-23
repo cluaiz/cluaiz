@@ -33,24 +33,28 @@ pub fn spoken(answer: &str) -> Option<String> {
 }
 /// The mark, its length and the rest of a line that opens or closes a code block. A line with more
 /// backticks after the mark is code inside a sentence (```` ```ls``` ````), as in CommonMark.
-fn fence_line(line: &str) -> Option<(char, usize, &str)> {
+pub(super) fn fence_line(line: &str) -> Option<(char, usize, &str)> {
     let mark = line.chars().next().filter(|c| matches!(c, '`' | '~'))?;
     let rest = line.trim_start_matches(mark);
     let length = line.len() - rest.len();
     (length >= 3 && !(mark == '`' && rest.contains('`'))).then_some((mark, length, rest.trim()))
 }
 /// The row under a table's header: `|---|:--:|`
-fn divider(line: &str) -> bool {
+pub(super) fn divider(line: &str) -> bool {
     line.contains('|')
         && line.contains('-')
         && line.trim().chars().all(|c| matches!(c, '|' | '-' | ':' | ' '))
 }
-fn rule(line: &str) -> bool {
+pub(super) fn rule(line: &str) -> bool {
     line.len() >= 3 && ['-', '*', '_', '='].iter().any(|r| line.chars().all(|c| c == *r))
 }
 /// `[1]: https://...`, the target of a link written elsewhere
-fn definition(line: &str) -> bool {
+pub(super) fn definition(line: &str) -> bool {
     line.starts_with('[') && line.split_once("]:").is_some_and(|(_, to)| url(to.trim()) > 0)
+}
+/// The part of a line that holds its text
+pub(super) fn line_text(line: &str) -> &str {
+    block(line.trim())
 }
 /// A line without its heading, quote, bullet and checkbox marks
 fn block(mut line: &str) -> &str {
@@ -93,8 +97,12 @@ fn link(text: &str) -> Option<(&str, usize)> {
     Some((label, label.len() + 2 + end))
 }
 fn inline(line: &str) -> String {
+    walk(line, usize::MAX).0
+}
+/// The spoken text of a line up to `until` bytes of it, and how far that is in `line`
+pub(super) fn walk(line: &str, until: usize) -> (String, usize) {
     let (mut out, mut at) = (String::new(), 0);
-    while let Some(c) = line[at..].chars().next() {
+    while let Some(c) = line[at..].chars().next().filter(|_| out.len() < until) {
         let (rest, before) = (&line[at..], line[..at].chars().next_back());
         let picture = rest.strip_prefix('!').and_then(link).map(|(t, n)| (t, n + 1));
         if let Some((label, bytes)) = picture.or_else(|| link(rest)) {
@@ -116,7 +124,7 @@ fn inline(line: &str) -> String {
             at += c.len_utf8();
         }
     }
-    out
+    (out, at)
 }
 /// `<b>`, `</b>`, `<br/>`, `<a href="x">`, `<https://...>`. Words between two signs (`<y and z>`) are text.
 fn tag(rest: &str) -> Option<usize> {
