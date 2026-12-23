@@ -6,6 +6,8 @@ use serde_json::{json, Value};
 use crate::plugins::net::NetAccess;
 
 mod discovery;
+mod frontier;
+mod origins;
 mod page;
 mod paths;
 mod sitemap;
