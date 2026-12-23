@@ -6,6 +6,7 @@ use serde_json::{json, Value};
 use crate::plugins::net::NetAccess;
 
 mod page;
+mod writer;
 
 /// Requests one call may make, the limit of `plugins::net`
 pub(crate) const MAX_REQUESTS: u32 = crate::plugins::net::MAX_REQUESTS;
