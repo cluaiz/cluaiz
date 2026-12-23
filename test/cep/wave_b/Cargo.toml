@@ -45,3 +45,7 @@ path = "workspace_sources_contract.rs"
 [[test]]
 name = "folder_picker_contract"
 path = "folder_picker_contract.rs"
+
+[[test]]
+name = "web_contract"
+path = "web_contract.rs"

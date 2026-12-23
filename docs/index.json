@@ -672,6 +672,20 @@
   "metadata": true
  },
  {
+  "title": "web.crawl",
+  "description": "Find the pages of a website, a bounded number per call, with title, text and signals; no plugin is needed",
+  "kind": "docs",
+  "path": "docs/api/cep/filesystem/web/web.crawl.md",
+  "metadata": true
+ },
+ {
+  "title": "web.read",
+  "description": "Read one web page as Markdown or text to keep a copy, or learn that it did not change; no plugin is needed",
+  "kind": "docs",
+  "path": "docs/api/cep/filesystem/web/web.read.md",
+  "metadata": true
+ },
+ {
   "title": "workspace.forget",
   "description": "Deletes a fact of the project's memory (.agents/memory/.md) the user wants gone",
   "kind": "docs",
@@ -1960,6 +1974,13 @@
   "metadata": true
  },
  {
+  "title": "agents/src/web",
+  "description": "Reading websites, built into the Engine: finding the pages of a site within limits, and one page as Markdown or text with conditional refresh.",
+  "kind": "readme",
+  "path": "agents/src/web/README.md",
+  "metadata": true
+ },
+ {
   "title": "api",
   "description": "The Engine's HTTP and SSE server (Axum): routes, auth, CEP, providers, and the optional local pipe or socket transport.",
   "kind": "readme",
@@ -2276,7 +2297,7 @@
  },
  {
   "title": "test/cep/waveb",
-  "description": "Tests of the fs, workspace, system, storage, models and tools CEP methods.",
+  "description": "Tests of the fs, web, workspace, system, storage, models and tools CEP methods.",
   "kind": "readme",
   "path": "test/cep/wave_b/README.md",
   "metadata": true

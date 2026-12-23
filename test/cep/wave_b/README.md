@@ -1,15 +1,15 @@
 <!-- name: test/cep/wave_b
-description: Tests of the fs, workspace, system, storage, models and tools CEP methods. -->
+description: Tests of the fs, web, workspace, system, storage, models and tools CEP methods. -->
 
 # CEP file, system, model and tool tests (`test/cep/wave_b/`)
 
 ![Two kinds of tests: cargo test (unit and contract tests, no server) and the test/ folder (journeys against a started server, model regressions, Mac, CPU and cloud scripts), recorded in test/benchmarks with raw logs in test/cloud/runs](../../../docs/assets/contributing/test-kinds.png)
 
-Tests for the `fs.*`, `workspace.*`, `system.*`, `storage.*`, `models.*` and `tools.*` CEP methods. Two kinds:
+Tests for the `fs.*`, `web.*`, `workspace.*`, `system.*`, `storage.*`, `models.*` and `tools.*` CEP methods. Two kinds:
 
 | Kind | Files | Needs |
 |---|---|---|
-| Rust contracts (no CUDA build) | `roots_contract.rs`, `fs_methods_contract.rs`, `workspace_sources_contract.rs`, `isolated_home.rs` | `cargo` only |
+| Rust contracts (no CUDA build) | `roots_contract.rs`, `fs_methods_contract.rs`, `workspace_sources_contract.rs`, `web_contract.rs`, `isolated_home.rs` | `cargo` only |
 | Live journeys against a built Engine | `fs_http_journey.py`, `system_http_journey.py`, `models_http_journey.py`, `tools_http_journey.py`, helper `journey_home.py` | a built `cluaiz.exe`, an isolated seed home |
 
 Python here is test tooling only; nothing in the Engine imports it.
@@ -18,7 +18,7 @@ Python here is test tooling only; nothing in the Engine imports it.
 
 `audio_task.rs` is a task client over the real CEP router for audio acceptance (no audio or inference answer is made up); `api/tests/cep_audio_contract.rs` and `api/tests/media_contract.rs` include it by path.
 
-`roots_contract.rs` imports the production `api/src/cep/roots.rs`. `fs_methods_contract.rs` imports the production file and workspace method modules, registers them with the real CEP dispatcher, and runs real file operations in temporary folders. `workspace_sources_contract.rs` runs `workspace.index` and `workspace.item` on two projects with a saved website and an API: the owner, an API key, and a client limited to the linked folder. This Cargo workspace builds the CEP core and these modules without the inference runtime.
+`roots_contract.rs` imports the production `api/src/cep/roots.rs`. `fs_methods_contract.rs` imports the production file and workspace method modules, registers them with the real CEP dispatcher, and runs real file operations in temporary folders. `workspace_sources_contract.rs` runs `workspace.index` and `workspace.item` on two projects with a saved website and an API: the owner, an API key, and a client limited to the linked folder. `web_contract.rs` runs the `web.*` methods without a request to the internet: refused addresses and params, and no access for an API key. This Cargo workspace builds the CEP core and these modules without the inference runtime.
 
 ```powershell
 cargo test --offline --manifest-path test/cep/wave_b/Cargo.toml --target-dir target/cep-wave-b-contracts

@@ -31,6 +31,7 @@ pub mod system_exec;
 pub mod security;
 pub mod tokens;
 pub mod tools;
+pub mod web;
 pub mod workspace;
 
 pub fn registry() -> Registry<CallCtx> {
@@ -61,6 +62,7 @@ pub fn registry() -> Registry<CallCtx> {
     security::register(&mut registry);
     tokens::register(&mut registry);
     tools::register(&mut registry);
+    web::register(&mut registry);
     workspace::register(&mut registry);
     registry
 }

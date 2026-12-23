@@ -907,6 +907,16 @@
             "file_path": "docs/api/cep/filesystem/workspace/workspace.set.md"
           },
           {
+            "slug": "cep-web-crawl",
+            "title": "web.crawl",
+            "file_path": "docs/api/cep/filesystem/web/web.crawl.md"
+          },
+          {
+            "slug": "cep-web-read",
+            "title": "web.read",
+            "file_path": "docs/api/cep/filesystem/web/web.read.md"
+          },
+          {
             "slug": "cep-projects-create",
             "title": "projects.create",
             "file_path": "docs/api/cep/filesystem/projects/projects.create.md"

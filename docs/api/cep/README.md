@@ -31,7 +31,7 @@ flowchart LR
     HTTP --> Engine["CEP engine: parse, principal, scope"]
     FFI --> Engine
     MCP --> Engine
-    Engine --> Registry["Method registry (90 methods)"]
+    Engine --> Registry["Method registry (179 methods)"]
     Registry -->|"sync"| Result["result"]
     Registry -->|"task"| Tasks["tasks.get / tasks.result"]
     Registry -->|"outside roots, system.exec"| Approvals["approvals.approve"]
@@ -210,7 +210,7 @@ console.log(await cep("tasks.result", { task_id: task.task_id, wait_ms: 30000 })
 ### Changes from 0.2.0 to the beta freeze
 
 Version 1 is frozen from the beta on. These are all the changes to methods between the `v0.2.0` tag and
-the freeze, found by comparing `openrpc.json` at `v0.2.0` (101 methods) with the current file (177 methods).
+the freeze, found by comparing `openrpc.json` at `v0.2.0` (101 methods) with the current file (179 methods).
 
 | In 0.2.0 | Now |
 |---|---|
@@ -223,8 +223,8 @@ the freeze, found by comparing `openrpc.json` at `v0.2.0` (101 methods) with the
 
 The method groups added since 0.2.0: `activity.*`, `agents.*`, `automations.*`, `embeddings.*`, `orgs.*`,
 `projects.*`, `security.*`, `storage.*` (copy, rules, stores, sync), `usage.get`, `users.*`, the rest of
-`sessions.*`, `fs.choose_folder`, `system.backup`, `tokens.rotate` and `tokens.show`. Their pages are
-listed in [the method list](#the-methods).
+`sessions.*`, `web.*`, `fs.choose_folder`, `system.backup`, `tokens.rotate` and `tokens.show`. Their pages
+are listed in [the method list](#the-methods).
 
 ## The Engine inside your program: `cep_call` / `cep_free`
 

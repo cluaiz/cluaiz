@@ -169,6 +169,14 @@ pub fn may_read(user: &str, project: Option<&str>) -> bool {
     })
 }
 
+/// Whether `user` may work on the sources of the project that has `dir`, or of Personal when none has
+pub fn may_add(user: &str, dir: &Path) -> bool {
+    let _guard = projects::lock();
+    let known = projects::Projects::shared().local();
+    let project = dir.ancestors().find_map(|place| known.iter().find(|found| same_file(&found.work_dir, place)));
+    may_read(user, project.map(|found| found.project.id.as_str()))
+}
+
 impl Sources {
     /// The sources of a chat in `dir` (`root` is its repository root): those of the registered
     /// project whose files are there, from the project's own folder in the workspace, then the

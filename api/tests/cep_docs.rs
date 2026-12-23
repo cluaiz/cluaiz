@@ -18,7 +18,7 @@ use std::path::{Path, PathBuf};
 const CATEGORIES: [(&str, &str, &[&str]); 5] = [
     ("ai-inference", "AI & Inference Core", &["chat", "audio", "sessions", "notes", "embeddings", "prompts", "context", "kv"]),
     ("agents-tools", "Agents, MCP & Tools", &["agents", "tools", "approvals"]),
-    ("filesystem", "Filesystem & Workspace", &["fs", "workspace", "projects"]),
+    ("filesystem", "Filesystem & Workspace", &["fs", "workspace", "projects", "web"]),
     ("models", "Models & Engine Vault", &["models", "providers"]),
     ("system", "System & Infrastructure", &["system", "config", "storage", "users", "orgs", "activity", "usage", "tokens", "security", "tasks", "rpc"]),
 ];

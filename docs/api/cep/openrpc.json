@@ -15162,6 +15162,336 @@
     {
       "errors": [
         {
+          "code": -32602,
+          "data": {
+            "type": "invalid_params"
+          },
+          "message": "A wrong address, limit, path prefix or `continuation`; nothing was requested"
+        },
+        {
+          "code": -32002,
+          "data": {
+            "type": "forbidden"
+          },
+          "message": "The caller is no member of the project, or its folder is outside the caller's roots"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "url",
+              "value": "example.com"
+            },
+            {
+              "name": "max_pages",
+              "value": 2
+            },
+            {
+              "name": "max_chars",
+              "value": 80
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "blocked": 0,
+              "continuation": null,
+              "failed": 0,
+              "pages": [
+                {
+                  "content": "This domain is for use in documentation examples without needing permission.",
+                  "content_truncated": true,
+                  "depth": 0,
+                  "links_truncated": false,
+                  "noindex": false,
+                  "parent": null,
+                  "sign_in": false,
+                  "source_truncated": false,
+                  "status": "success",
+                  "title": "Example Domain",
+                  "url": "https://example.com/"
+                }
+              ],
+              "pending": 0,
+              "requests": 2,
+              "sitemap_requests": 0,
+              "sitemap_truncated": false,
+              "status": "success",
+              "url": "https://example.com/"
+            }
+          }
+        }
+      ],
+      "name": "web.crawl",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "allowed_origins",
+          "required": false,
+          "schema": {
+            "description": "1 to 8 further https origins to follow, e.g. `https://docs.example.com`",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "continuation",
+          "required": false,
+          "schema": {
+            "description": "The `continuation` of the last answer, to go on: with that answer's `url` and the same options"
+          }
+        },
+        {
+          "name": "depth",
+          "required": false,
+          "schema": {
+            "description": "How many links away from the start a page may be, 0 to 10 (default 1)",
+            "format": "uint64",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "exclude_paths",
+          "required": false,
+          "schema": {
+            "description": "1 to 32 path prefixes that are left out, also when `include_paths` has them",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "include_paths",
+          "required": false,
+          "schema": {
+            "description": "1 to 32 path prefixes that found pages must have, e.g. `/help`; the start is always read",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "max_chars",
+          "required": false,
+          "schema": {
+            "description": "Characters of text per page, 1 to 3000 (default 1000)",
+            "format": "uint64",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "max_pages",
+          "required": false,
+          "schema": {
+            "description": "Most pages of this call, 1 to 15 (default 4)",
+            "format": "uint64",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "path",
+          "required": false,
+          "schema": {
+            "description": "The project folder the pages are for (default: the workspace)",
+            "type": [
+              "string",
+              "null"
+            ],
+            "writeOnly": true
+          }
+        },
+        {
+          "name": "sitemap_url",
+          "required": false,
+          "schema": {
+            "description": "The website's XML sitemap, on the same host as the start; needs a depth of 1 or more",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "url",
+          "required": true,
+          "schema": {
+            "description": "Where to start, e.g. `https://example.com/help`; a bare domain gets https",
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "Find the pages of a website, a bounded number per call, with title, text and signals; no plugin is needed",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": false,
+        "mcp": true,
+        "owner_only": false,
+        "scope": "exec"
+      }
+    },
+    {
+      "errors": [
+        {
+          "code": -32602,
+          "data": {
+            "type": "invalid_params"
+          },
+          "message": "A wrong address, format, limit or `refresh`; nothing was requested"
+        },
+        {
+          "code": -32002,
+          "data": {
+            "type": "forbidden"
+          },
+          "message": "The caller is no member of the project, or its folder is outside the caller's roots"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "url",
+              "value": "https://example.com/refund"
+            },
+            {
+              "name": "refresh",
+              "value": {}
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "content": "# Refunds\n\n30 days.",
+              "description": "How long a refund takes",
+              "format": "markdown",
+              "http_status": 200,
+              "noindex": false,
+              "refresh": {
+                "etag": "\"v1\"",
+                "url": "https://example.com/refund",
+                "view": [
+                  "markdown",
+                  50000
+                ]
+              },
+              "sign_in": false,
+              "status": "success",
+              "title": "Refunds",
+              "truncated": false,
+              "url": "https://example.com/refund"
+            }
+          }
+        }
+      ],
+      "name": "web.read",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "format",
+          "required": false,
+          "schema": {
+            "description": "`markdown` (default) or `text`",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "max_chars",
+          "required": false,
+          "schema": {
+            "description": "Most characters of `content`, 1 to 200000 (default 50000)",
+            "format": "uint64",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "path",
+          "required": false,
+          "schema": {
+            "description": "The project folder the page is for (default: the workspace)",
+            "type": [
+              "string",
+              "null"
+            ],
+            "writeOnly": true
+          }
+        },
+        {
+          "name": "refresh",
+          "required": false,
+          "schema": {
+            "description": "`{}` for the first copy, then the `refresh` of the last answer with its `url` and the same options:\na page that did not change is answered with `not_modified`, and one longer than `max_chars` is an error"
+          }
+        },
+        {
+          "name": "url",
+          "required": true,
+          "schema": {
+            "description": "The page's address",
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "Read one web page as Markdown or text to keep a copy, or learn that it did not change; no plugin is needed",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": false,
+        "mcp": true,
+        "owner_only": false,
+        "scope": "exec"
+      }
+    },
+    {
+      "errors": [
+        {
           "code": -32002,
           "data": {
             "type": "forbidden"

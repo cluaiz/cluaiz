@@ -22,6 +22,8 @@
 | [`projects.set_groups`](./projects/projects.set_groups.md) | write | sync | Saves the Work page's groups (the whole list) |
 | [`projects.unlink`](./projects/projects.unlink.md) | write | sync | Takes a project out of the list; no file is deleted (its project.json is renamed) |
 | [`projects.update`](./projects/projects.update.md) | write | sync | Renames a project or changes the app's fields; names the revision it read |
+| [`web.crawl`](./web/web.crawl.md) | exec | sync | Find the pages of a website, a bounded number per call, with title, text and signals; no plugin is needed |
+| [`web.read`](./web/web.read.md) | exec | sync | Read one web page as Markdown or text to keep a copy, or learn that it did not change; no plugin is needed |
 | [`workspace.forget`](./workspace/workspace.forget.md) | write | sync | Deletes a fact of the project's memory (`.agents/memory/<name>.md`) the user wants gone |
 | [`workspace.get`](./workspace/workspace.get.md) | read | sync | Returns the current workspace directory; for a caller whose roots hold them, also the Cluaiz home (its CLUAIZ.md is read in every chat) and the default workspace (the agent files used with no project, in its `.agents/`) |
 | [`workspace.index`](./workspace/workspace.index.md) | read | sync | A project's agent files: AGENTS.md instructions, rules with their trigger, skills and memory facts, with name and description, and its sources (saved websites and external APIs) |
