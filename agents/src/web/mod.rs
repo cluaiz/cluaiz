@@ -5,6 +5,7 @@ use serde_json::{json, Value};
 
 use crate::plugins::net::NetAccess;
 
+mod discovery;
 mod page;
 mod text;
 mod writer;
