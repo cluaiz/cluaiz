@@ -49,7 +49,7 @@ Every type here is plain state, so each rule has a unit test that needs no model
 ## Tests
 
 `cargo test -p cluaiz-api --lib voice::` runs the unit tests of this folder. On 2026-12-23 the same files ran in a
-small crate that includes them by path (Windows 11, rustc 1.94.1): 66 passed, 0 failed. `api/tests/voice_overlap.rs`
+small crate that includes them by path (Windows 11, rustc 1.94.1): 67 passed, 0 failed. `api/tests/voice_overlap.rs`
 runs one background job of 60 s with three follow-up turns during it and one result after it; it ran in 60.06 s.
 Both use injected text and samples, no model.
 

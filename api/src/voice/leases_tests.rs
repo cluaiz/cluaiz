@@ -157,3 +157,17 @@ fn new_limits_apply_to_the_next_start() {
     c.set_limits(1, 1, Duration::from_secs(45));
     assert!(c.access(&before, &first).is_ok());
 }
+#[test]
+fn an_open_call_keeps_the_lease_time_it_was_opened_with() {
+    let tasks = Arc::new(TaskStore::new(1, 60000, 60000));
+    let mut c = Calls::new(tasks, 2, 2, Duration::from_secs(120)).unwrap();
+    let mut o = call().owner().clone();
+    let long = c.start(o.clone(), "a", [1; 32]).unwrap();
+    c.set_limits(2, 2, Duration::from_secs(40));
+    o.chat = "second".into();
+    let short = c.start(o, "b", [1; 32]).unwrap();
+    c.reap(Instant::now() + Duration::from_secs(60));
+    assert_eq!((c.contains(&long.call), c.contains(&short.call)), (true, false));
+    c.reap(Instant::now() + Duration::from_secs(121));
+    assert!(!c.contains(&long.call));
+}

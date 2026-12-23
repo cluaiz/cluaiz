@@ -32,6 +32,8 @@ struct Entry {
     key: String,
     digest: [u8; 32],
     seen: Instant,
+    /// How long this call waits for its client, as set when it was opened
+    timeout: Duration,
 }
 struct Closed {
     owner: Owner,
@@ -67,7 +69,8 @@ impl Calls {
             timeout,
         })
     }
-    /// New limits for the calls started from now on; open calls keep running.
+    /// New limits for the calls started from now on; open calls keep running, with the lease time
+    /// they were opened with.
     pub fn set_limits(&mut self, capacity: usize, per_user: usize, timeout: Duration) {
         self.capacity = capacity.max(1);
         self.per_user = per_user.max(1);
@@ -93,7 +96,7 @@ impl Calls {
                 });
                 return false;
             }
-            let keep = now.saturating_duration_since(entry.seen) < self.timeout;
+            let keep = now.saturating_duration_since(entry.seen) < entry.timeout;
             if !keep {
                 entry.call.end();
             }
@@ -186,6 +189,7 @@ impl Calls {
                 key: key.into(),
                 digest,
                 seen: now,
+                timeout: self.timeout,
             },
         );
         Ok(lease)
