@@ -10,6 +10,7 @@ mod frontier;
 mod origins;
 mod page;
 mod paths;
+mod read;
 mod sitemap;
 mod text;
 mod writer;
@@ -64,5 +65,14 @@ fn answer(http: &mut dyn Http, work: impl FnOnce(&mut Counted) -> Result<Value, 
     }
 }
 
+/// Reads one page, or learns that it did not change. Blocks: call it on a blocking thread
+pub fn read(args: &Value) -> Result<Value, String> {
+    answer(&mut NetAccess::for_reader(), |http| read::run(http, args))
+}
+
 #[cfg(test)]
 mod test_page;
+#[cfg(test)]
+mod test_read;
+#[cfg(test)]
+mod test_site;
