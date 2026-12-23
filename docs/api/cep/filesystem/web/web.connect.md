@@ -77,6 +77,9 @@ errors:
   - code: -32010
     type: "project_unavailable"
     when: "The folder is no registered project of the active organisation"
+  - code: -32010
+    type: "settings_unavailable"
+    when: "The file of the saved keys is damaged or cannot be written; nothing was changed"
 ---
 
 # web.connect
@@ -178,6 +181,7 @@ For an API that has no header for it.
 | `-32602` / `invalid_params` | A wrong name, origin, kind, method or key | Correct it; nothing was saved |
 | `-32002` / `forbidden` | The caller is no member of the project, lacks the scope, or the folder is outside its roots | Inspect `error.data.needs`; use an authorized caller |
 | `-32010` / `project_unavailable` | The folder is no registered project of the active organisation, or the user is not its owner or admin | Open or create the project first (`projects.create`, `projects.link`) |
+| `-32010` / `settings_unavailable` | `config/tool_settings.json`, which holds the saved keys, is damaged or cannot be written; nothing was changed | Repair the file, or move it away to start a new one |
 
 ## cURL
 

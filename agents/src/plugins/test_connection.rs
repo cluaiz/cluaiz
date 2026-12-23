@@ -30,7 +30,7 @@ fn connection_scope_and_destination_precede_transport() {
         assert!(a.list(&dir).is_empty());
     }
     std::fs::remove_file(dir.join("tool_settings.json")).unwrap();
-    std::fs::remove_dir(dir).unwrap();
+    std::fs::remove_dir_all(dir).unwrap();
 }
 
 #[test]
@@ -67,7 +67,7 @@ fn basic_connection_checks_both_encoded_and_decoded_echoes() {
     }
     scope.save(&dir,name,"").unwrap();
     std::fs::remove_file(dir.join("tool_settings.json")).unwrap();
-    std::fs::remove_dir(dir).unwrap();
+    std::fs::remove_dir_all(dir).unwrap();
 }
 
 #[test]
@@ -117,7 +117,7 @@ fn query_key_uses_saved_name_and_preserves_existing_scope_checks() {
     assert!(request.private_query.is_none());
     scope.save(&dir,name,"").unwrap();
     std::fs::remove_file(dir.join("tool_settings.json")).unwrap();
-    std::fs::remove_dir(dir).unwrap();
+    std::fs::remove_dir_all(dir).unwrap();
 }
 
 #[test]

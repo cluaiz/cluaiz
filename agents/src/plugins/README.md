@@ -169,6 +169,13 @@ SQLite-backed shared project, organisation switches, lost admin status and an
 organisation pending deletion. Runtime evidence belongs in
 `../../../test/benchmarks/tools-and-agents.md`.
 
+### The file of saved values
+
+`save_setting` is the only writer of `config/tool_settings.json`. It holds a lock (`tool_settings.lock`, also
+against another process) from the read to the write, writes a new file and renames it, and refuses to write
+when the file cannot be read as JSON, because saving would drop every other value. Before, most of 24
+saves at once were lost (`settings_saved_at_once_are_all_kept`, `a_damaged_settings_file_is_never_written_over`).
+
 ### Calls the Engine makes itself
 
 `http_call.rs` (`http::call`) takes the same input and gives the same answer as the `http-request` plugin,

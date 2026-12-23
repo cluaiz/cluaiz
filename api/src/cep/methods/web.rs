@@ -192,7 +192,10 @@ async fn request(ctx: CallCtx, call: Call, p: RequestParams) -> Result<Value, Ce
 fn save(project: &Project, name: &str, definition: &str) -> Result<Value, CepError> {
     let reference = format!("connection:{}:{name}", project.project_id());
     let config = cluaiz_core::EnvironmentManager::current().config_dir();
-    project.save(&config, &reference, definition).map_err(|error| roots::invalid("params", &error.to_string()))?;
+    project.save(&config, &reference, definition).map_err(|error| match error.downcast_ref::<std::io::Error>() {
+        Some(file) => CepError::unavailable("settings_unavailable", file.to_string()),
+        None => roots::invalid("params", &error.to_string()),
+    })?;
     Ok(json!({ "connection": reference }))
 }
 
@@ -265,6 +268,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                 .owner_only()
                 .error(-32602, "invalid_params", "A wrong name, origin, kind, method or key; nothing was saved")
                 .error(-32010, "project_unavailable", "The folder is no registered project of the active organisation")
+                .error(-32010, "settings_unavailable", "The file of the saved keys is damaged or cannot be written; nothing was changed")
                 .example(
                     json!({ "name": "shop", "origin": "https://api.example.com", "kind": "bearer", "methods": ["GET"], "secret": "sk-..." }),
                     json!({ "connection": "connection:p-1:shop" }),
@@ -285,6 +289,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                 .owner_only()
                 .error(-32602, "invalid_params", "A wrong name")
                 .error(-32010, "project_unavailable", "The folder is no registered project of the active organisation")
+                .error(-32010, "settings_unavailable", "The file of the saved keys is damaged or cannot be written; nothing was changed")
                 .example(json!({ "name": "shop" }), json!({ "connection": "connection:p-1:shop" })),
             |ctx: CallCtx, call: Call, p: DisconnectParams| async move { save(&keys(&ctx, &call, p.path.as_deref()).await?, &p.name, "") },
         );

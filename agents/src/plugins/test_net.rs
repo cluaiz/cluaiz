@@ -265,3 +265,33 @@ fn a_large_answer_is_cut_at_the_limit() {
     assert_eq!(answer["body"], "0123");
     assert_eq!(answer["truncated"], true);
 }
+
+#[test]
+fn settings_saved_at_once_are_all_kept() {
+    let folder = std::env::temp_dir().join(format!("cluaiz-net-many-{}", uuid::Uuid::new_v4()));
+    std::thread::scope(|threads| {
+        for n in 0..24 {
+            let folder = &folder;
+            threads.spawn(move || save_setting(&format!("tool-{}", n % 3), &format!("K{n}"), "value", folder).unwrap());
+        }
+    });
+    let kept: usize = (0..3).map(|tool| read_settings(&format!("tool-{tool}"), &folder).len()).sum();
+    assert_eq!(kept, 24);
+    let _ = std::fs::remove_dir_all(&folder);
+}
+
+#[test]
+fn a_damaged_settings_file_is_never_written_over() {
+    let folder = std::env::temp_dir().join(format!("cluaiz-net-damaged-{}", uuid::Uuid::new_v4()));
+    std::fs::create_dir_all(&folder).unwrap();
+    let file = folder.join("tool_settings.json");
+    for damaged in ["{ \"one\": { \"KEY\": \"kept\" ", "[1]", "{ \"one\": 5 }"] {
+        std::fs::write(&file, damaged).unwrap();
+        for value in ["new", ""] {
+            let error = save_setting("one", "OTHER", value, &folder).unwrap_err().to_string();
+            assert!(error.contains("tool_settings.json") && !error.contains("kept"), "{error}");
+            assert_eq!(std::fs::read_to_string(&file).unwrap(), damaged);
+        }
+    }
+    let _ = std::fs::remove_dir_all(&folder);
+}

@@ -396,30 +396,38 @@ impl NetAccess {
 /// Sets one of a plugin's values, or removes it when `value` is empty. Only the user's own command
 /// calls this: a plugin has no way to write here.
 pub fn save_setting(plugin_id: &str, name: &str, value: &str, config_dir: &Path) -> std::io::Result<()> {
-    let path = config_dir.join("tool_settings.json");
-    let mut all: serde_json::Map<String, Value> = std::fs::read_to_string(&path)
-        .ok()
-        .and_then(|text| serde_json::from_str(&text).ok())
-        .unwrap_or_default();
-    let section = all.entry(plugin_id).or_insert_with(|| json!({}));
-    if !section.is_object() {
-        *section = json!({});
-    }
-    if let Some(section) = section.as_object_mut() {
-        if value.is_empty() {
-            section.remove(name);
-        } else {
-            section.insert(name.to_owned(), json!(value));
-        }
-    }
+    use std::io::{Error, ErrorKind, Write};
     std::fs::create_dir_all(config_dir)?;
-    std::fs::write(&path, serde_json::to_vec_pretty(&all)?)?;
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o600))?;
+    let path = config_dir.join("tool_settings.json");
+    // Held from the read to the write, also against another process such as the command line
+    let lock = std::fs::OpenOptions::new().create(true).truncate(false).write(true).open(config_dir.join("tool_settings.lock"))?;
+    lock.lock()?;
+    let damaged = || Error::new(ErrorKind::InvalidData, format!("{} is damaged, so nothing was saved. Repair the file, or move it away to start a new one", path.display()));
+    let mut all: serde_json::Map<String, Value> = match std::fs::read_to_string(&path) {
+        Ok(text) => serde_json::from_str(&text).map_err(|_| damaged())?,
+        Err(error) if error.kind() == ErrorKind::NotFound => Default::default(),
+        Err(error) if error.kind() == ErrorKind::InvalidData => return Err(damaged()),
+        Err(error) => return Err(error),
+    };
+    let section = all.entry(plugin_id).or_insert_with(|| json!({})).as_object_mut().ok_or_else(damaged)?;
+    if value.is_empty() {
+        section.remove(name);
+    } else {
+        section.insert(name.to_owned(), json!(value));
     }
-    Ok(())
+    // A stop in the middle leaves the old file whole
+    let new = config_dir.join("tool_settings.json.new");
+    let mut options = std::fs::OpenOptions::new();
+    options.create(true).truncate(true).write(true);
+    #[cfg(unix)]
+    std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
+    let mut file = options.open(&new)?;
+    #[cfg(unix)]
+    file.set_permissions(std::os::unix::fs::PermissionsExt::from_mode(0o600))?;
+    file.write_all(&serde_json::to_vec_pretty(&all)?)?;
+    file.sync_all()?;
+    drop(file);
+    std::fs::rename(&new, &path)
 }
 
 /// A value a tool asks the user for, named in its manifest's `env`. The value itself is never part

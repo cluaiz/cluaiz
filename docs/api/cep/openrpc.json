@@ -15174,6 +15174,13 @@
             "type": "project_unavailable"
           },
           "message": "The folder is no registered project of the active organisation"
+        },
+        {
+          "code": -32010,
+          "data": {
+            "type": "settings_unavailable"
+          },
+          "message": "The file of the saved keys is damaged or cannot be written; nothing was changed"
         }
       ],
       "examples": [
@@ -15571,6 +15578,13 @@
             "type": "project_unavailable"
           },
           "message": "The folder is no registered project of the active organisation"
+        },
+        {
+          "code": -32010,
+          "data": {
+            "type": "settings_unavailable"
+          },
+          "message": "The file of the saved keys is damaged or cannot be written; nothing was changed"
         }
       ],
       "examples": [
