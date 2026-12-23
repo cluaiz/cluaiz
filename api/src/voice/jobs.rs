@@ -1,8 +1,8 @@
 //! Background jobs of a chat (`work.*`): the private task of each job, repeated requests, and whether
 //! there is room for one more. The caller authorizes the session and checks the agent before each use.
-use super::{failure, policy::Room, requests::Requests, session::Owner};
+use super::{failure, policy::Room, refusal::conflict, requests::Requests, session::Owner};
 use cluaiz_cep::{task::TaskScope, CepError, TaskHandle, TaskStore};
-use serde_json::Value;
+use serde_json::{json, Value};
 use std::{future::Future, sync::Arc, time::Instant};
 /// The method that starts jobs; the task store counts running jobs by it
 pub const METHOD: &str = "work.start";
@@ -15,10 +15,22 @@ pub struct Request<'a> {
 pub struct Jobs {
     store: Arc<TaskStore>,
     recent: Requests,
+    /// The task and the model of each job, until its worker has returned
+    models: Vec<(String, String)>,
 }
 impl Jobs {
     pub fn new(store: Arc<TaskStore>, recent: Requests) -> Self {
-        Self { store, recent }
+        Self { store, recent, models: Vec::new() }
+    }
+    /// The other half of `Room::admit`: a call with another chat model than a running job would load
+    /// it only when the job ends. Keep the lock on `Jobs` until the call is open.
+    pub fn admit_call(&mut self, model: &str) -> Result<(), CepError> {
+        self.models.retain(|(task, _)| self.store.is_running(task));
+        let Some((_, busy)) = self.models.iter().find(|(_, m)| m != model) else {
+            return Ok(());
+        };
+        let message = "A background job uses another chat model. Start with its model, or wait until it ends";
+        Err(conflict("other_model", message, json!({ "role": "chat", "model": busy })))
     }
     pub fn recent(&mut self) -> &mut Requests {
         &mut self.recent
@@ -52,6 +64,10 @@ impl Jobs {
             run(handle.clone()).await.inspect_err(|e| handle.reason(failure::constant(e)))
         };
         let view = self.store.start_scoped(user, METHOD, Some(scope(r.owner)), None, work)?;
+        self.models.retain(|(task, _)| self.store.is_running(task));
+        if let Some(task) = view["task_id"].as_str() {
+            self.models.push((task.to_owned(), room.model.clone()));
+        }
         self.recent.keep(user, r.id, r.digest, Instant::now(), view.clone());
         Ok(view)
     }

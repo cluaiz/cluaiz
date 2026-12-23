@@ -103,3 +103,25 @@ async fn a_cancelled_job_is_confirmed_only_after_its_worker_stopped() {
     let view = ended(&store, &o, &task).await;
     assert_eq!((view["status"].as_str(), view.get("result")), (Some("cancelled"), None));
 }
+#[tokio::test]
+async fn a_call_keeps_the_model_of_the_running_jobs() {
+    let (mut j, store) = jobs(8);
+    let o = call().owner().clone();
+    let refused = |j: &mut Jobs, model: &str| j.admit_call(model).err().and_then(|e| e.kind().map(str::to_owned));
+    assert_eq!(refused(&mut j, "big"), None);
+    let (stop, wait) = oneshot::channel::<()>();
+    let hold = |_| async move {
+        let _ = wait.await;
+        Ok(Value::Null)
+    };
+    let task = id(&j.start(&ask(&o, "1"), &room(3), hold).unwrap());
+    assert_eq!((refused(&mut j, "llm"), refused(&mut j, "big").as_deref()), (None, Some("other_model")));
+    // A cancelled job holds its model until its worker has stopped
+    j.cancel(&o, &task).unwrap();
+    assert_eq!(refused(&mut j, "big").as_deref(), Some("other_model"));
+    stop.send(()).unwrap();
+    while store.running(METHOD) > 0 {
+        tokio::task::yield_now().await;
+    }
+    assert_eq!(refused(&mut j, "big"), None);
+}
