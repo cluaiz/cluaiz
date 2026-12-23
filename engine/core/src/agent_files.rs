@@ -64,6 +64,19 @@ pub struct ProjectFiles {
     pub skills: Switch,
 }
 
+/// The `sources/` folders: saved websites and external APIs (`<project folder>/sources/`, and
+/// `<CLUAIZ_HOME>/workspace/sources/` for Personal)
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct SourceFiles {
+    pub project: Switch,
+    pub personal: When,
+    /// Share of the room for agent files that their list may take in the prompt, 0 to 100
+    pub room_pct: u8,
+    /// Most pages of one website, or endpoints of one API, listed in the prompt
+    pub listed: usize,
+}
+
 /// What one project changes; a field left out keeps the general value
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
@@ -97,6 +110,7 @@ pub struct AgentFiles {
     pub global: GlobalFile,
     pub personal: PersonalFiles,
     pub project: ProjectFiles,
+    pub sources: SourceFiles,
     /// By skill name; a skill that is not here is `auto`
     pub skills: BTreeMap<String, SkillMode>,
     /// By project id
@@ -121,6 +135,12 @@ impl Default for ProjectFiles {
     }
 }
 
+impl Default for SourceFiles {
+    fn default() -> Self {
+        Self { project: Switch::On, personal: When::NoProject, room_pct: 25, listed: 20 }
+    }
+}
+
 /// The kinds of files one place gives to a chat
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Kinds {
@@ -133,6 +153,15 @@ impl Kinds {
     pub const ALL: Self = Self { instructions: true, rules: true, skills: true };
 }
 
+/// Which `sources/` folders one chat gets, and how much of them its prompt lists
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SourceLoads {
+    pub project: bool,
+    pub personal: bool,
+    pub room_pct: u8,
+    pub listed: usize,
+}
+
 /// The settings worked out for one chat
 #[derive(Debug, Clone, PartialEq)]
 pub struct Loads {
@@ -140,6 +169,7 @@ pub struct Loads {
     pub global_room_pct: u8,
     pub personal: Kinds,
     pub project: Kinds,
+    pub sources: SourceLoads,
     /// By skill name in lower case
     skills: BTreeMap<String, SkillMode>,
 }
@@ -147,11 +177,18 @@ pub struct Loads {
 impl Loads {
     /// Every file of every place
     pub fn all() -> Self {
-        Self { global: true, global_room_pct: GlobalFile::default().room_pct, personal: Kinds::ALL, project: Kinds::ALL, skills: BTreeMap::new() }
+        Self { global: true, global_room_pct: GlobalFile::default().room_pct, personal: Kinds::ALL, project: Kinds::ALL, sources: AgentFiles::default().sources.for_chat(false), skills: BTreeMap::new() }
     }
 
     pub fn skill(&self, name: &str) -> SkillMode {
         self.skills.get(&name.to_lowercase()).copied().unwrap_or(SkillMode::Auto)
+    }
+}
+
+impl SourceFiles {
+    fn for_chat(&self, in_project: bool) -> SourceLoads {
+        let personal = if in_project { self.personal == When::Always } else { self.personal != When::Off };
+        SourceLoads { project: in_project && self.project == Switch::On, personal, room_pct: self.room_pct, listed: self.listed }
     }
 }
 
@@ -209,7 +246,11 @@ impl AgentFiles {
     }
 
     fn check(&self) -> Result<(), String> {
-        if self.global.room_pct > 100 { Err("global.room_pct must be 0 to 100".into()) } else { Ok(()) }
+        match (self.global.room_pct, self.sources.room_pct) {
+            (101.., _) => Err("global.room_pct must be 0 to 100".into()),
+            (_, 101..) => Err("sources.room_pct must be 0 to 100".into()),
+            _ => Ok(()),
+        }
     }
 
     /// What a chat gets: in the project with this id, or with no project (None)
@@ -234,6 +275,7 @@ impl AgentFiles {
             personal: from_personal,
             // The folder of a chat with no project is the Personal one
             project: if project.is_some() { from_project } else { from_personal },
+            sources: self.sources.for_chat(project.is_some()),
             skills: self.skills.iter().map(lower).chain(change.skills.iter().map(lower)).collect(),
         }
     }
@@ -272,6 +314,20 @@ mod tests {
 
         let files = files.merged_with(&json!({ "projects": { "shop": null }, "skills": { "Release": null } })).unwrap();
         assert!(files.projects.is_empty() && files.skills.is_empty());
+    }
+
+    #[test]
+    fn sources_of_the_personal_folder_stay_out_of_projects_unless_asked_for() {
+        let files = AgentFiles::default();
+        assert_eq!(files.for_chat(Some("shop")).sources, SourceLoads { project: true, personal: false, room_pct: 25, listed: 20 });
+        let alone = files.for_chat(None).sources;
+        assert!(alone.personal && !alone.project);
+        let changed = files.merged_with(&json!({ "sources": { "project": "off", "personal": "always", "listed": 5 } })).unwrap();
+        assert_eq!(changed.for_chat(Some("shop")).sources, SourceLoads { project: false, personal: true, room_pct: 25, listed: 5 });
+        assert!(!files.merged_with(&json!({ "sources": { "personal": "off" } })).unwrap().for_chat(None).sources.personal);
+        for patch in [json!({ "sources": { "room_pct": 101 } }), json!({ "sources": { "pages": 3 } }), json!({ "sources": { "listed": -1 } })] {
+            assert!(files.merged_with(&patch).is_err(), "{patch}");
+        }
     }
 
     #[test]

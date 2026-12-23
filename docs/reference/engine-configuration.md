@@ -9,7 +9,7 @@ The Engine keeps its settings in JSON files in the config folder: `~/.cluaiz/con
 | File | What it holds | Change it with | Reference |
 |---|---|---|---|
 | `settings.json` | Load and speed settings, samplers, ONNX, media limits, chat memory, context runtime | `cluaiz config get/set/reset`, CEP `config.get` / `config.set` | below |
-| `agent_files.json` | Which `CLUAIZ.md`, `AGENTS.md`, rules and skills a chat gets | The file itself, CEP `config.set` section `agent_files` | [below](#agent_filesjson) |
+| `agent_files.json` | Which `CLUAIZ.md`, `AGENTS.md`, rules, skills and sources a chat gets | The file itself, CEP `config.set` section `agent_files` | [below](#agent_filesjson) |
 | `permission.json` | Port, host, API auth and tokens, security mode, default models | `cluaiz permission`, `cluaiz token`, `cluaiz model set-chat/set-vector` | [permission.json](../engine/permission.md) |
 | `hardware_profile.json` | The saved hardware probe (written by the Engine) | `cluaiz calibrate` | [hardware profile](../engine/system_control.md) |
 | `vram_margins.json` | What models really took on this GPU (written by the Engine) | - | [two runtimes](../engine/dual_engine_architecture.md) |
@@ -27,6 +27,7 @@ chat gets. The Engine writes it with the defaults at its first start:
   "global": { "instructions": "on", "room_pct": 50 },
   "personal": { "instructions": "no_project", "rules": "no_project", "skills": "always" },
   "project": { "instructions": "on", "rules": "on", "skills": "on" },
+  "sources": { "project": "on", "personal": "no_project", "room_pct": 25, "listed": 20 },
   "skills": {},
   "projects": {}
 }
@@ -38,6 +39,10 @@ chat gets. The Engine writes it with the defaults at its first start:
 | `global.room_pct` | 0 to 100 | Share of the room for instruction files kept for `CLUAIZ.md`, so a long project file does not push it out |
 | `personal.*` | `always`, `no_project`, `off` | `always`: in every chat; `no_project`: only in chats with no project |
 | `project.*` | `on`, `off` | The open project's own files. Files of another project are never read |
+| `sources.project` | `on`, `off` | The project's saved websites and external APIs (`<CLUAIZ_HOME>/workspace/<project folder>/sources/`) |
+| `sources.personal` | `always`, `no_project`, `off` | Those of the Personal folder (`<CLUAIZ_HOME>/workspace/sources/`), as `personal.*` above |
+| `sources.room_pct` | 0 to 100 | Share of the room for agent files that the list of sources may take in the prompt |
+| `sources.listed` | 0 or more | Most pages of one website, or endpoints of one API, listed in the prompt; the model reads the rest with `read_item` |
 | `skills.<name>` | `auto`, `named`, `off` | `auto` (a skill not listed here): used when it fits the message; `named`: only when the message names it |
 | `projects.<id>` | `personal` (`on`, `off`), `skills` | What one project changes. The id is in `projects.list` |
 
