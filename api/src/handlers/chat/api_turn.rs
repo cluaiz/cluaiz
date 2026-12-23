@@ -355,7 +355,7 @@ impl cluaiz_agents::turn::Agent for ApiTurn<'_> {
             let calls = self.client_call.get_or_insert_with(|| json!([]));
             let index = calls.as_array().map_or(0, Vec::len);
             // With what its provider must get back (Gemini 3's thought signature)
-            let call = cluaiz_core::tool_calls::client_tool_call(&call.raw, raw_fn_name, &payload_str, format!("call_{}_{index}", Utc::now().timestamp_millis()));
+            let call = crate::providers::client_tool_call(ctx.provider.as_ref().map(|run| &run.target), &call.raw, raw_fn_name, &payload_str, format!("call_{}_{index}", Utc::now().timestamp_millis()));
             if let Some(list) = calls.as_array_mut() {
                 list.push(call.clone());
             }

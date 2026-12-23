@@ -32,7 +32,8 @@ requested limit, the adapter chooses its default. For example, Anthropic require
 - **Re-exported from `mod.rs`:**
   - Chat: `open`, `Opened`, `Opening`, `Room`, `ProviderRun` (`chat.rs`); `chat_body`,
     `ChatParts`, `Sampling`, `Thinking`, `ThinkMode`, `Effort` (`request.rs`).
-  - Format: `Compat`, `ThinkingFormat`, `Wire`, `IdForm`, `chat_url` (`compat.rs`);
+  - Format: `Compat`, `ThinkingFormat`, `Wire`, `IdForm`, `chat_url`, `client_tool_call`,
+    `client_call_data` (`compat.rs`);
     `openai_conversation`, `openai_conversation_with_parts`, `drop_oldest_turn` (`history.rs`).
   - Stream: `Decoder`, `Read`, `Finished`, `StreamedCalls`, `sse_lines`, `data_of`,
     `delta_reasoning`, `event_usage`, `THINK_START`, `THINK_END` (`stream.rs`).
@@ -58,7 +59,11 @@ requested limit, the adapter chooses its default. For example, Anthropic require
     (`ThinkingFormat`: OpenAI, Gemini, Qwen, QwenTemplate, Nvidia, Zai, DeepSeek, OpenRouter,
     Together, Anthropic, None), `reasoning_effort`, the answer-limit field name, usage in the
     stream, call id form (`IdForm`), `reasoning_content` on calls, wire format (`Wire`), prompt
-    caching marks for Claude (`prompt_cache`, default on).
+    caching marks for Claude (`prompt_cache`, default on), and `client_call_fields`: the call
+    fields that pass between the provider and a client that runs the tool itself (Gemini:
+    `extra_content.google.thought_signature`; every other provider: none, so their calls reach
+    the client as `id`, `type`, `function` only). `client_tool_call` and `client_call_data` apply
+    that list in both directions. Not settable in providers.json.
   - **Flow:** `Compat::of(target)` detects from the base URL, then applies `compat` from
     providers.json field by field.
 - `history.rs`:

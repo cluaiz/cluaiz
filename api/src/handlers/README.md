@@ -35,6 +35,7 @@ Rules for this folder:
 
 | Item | Why it matters | Needs |
 |---|---|---|
+| The Ollama-style chat (`ollama.rs`) writes a client's calls with only name and arguments, in and out | a Gemini 3 call through `/api/chat` loses its thought signature, and Gemini refuses the next request (HTTP 400) | the provider's `client_call_fields` on both sides, as `/v1/chat/completions` does |
 | `/api/generate` does not read `raw`, `suffix`, `template` or `context` | raw completions and fill-in-the-middle through Ollama's route are not there | a raw-prompt path in the chat pipeline |
 | `/api/show` sends no tensor list (`verbose`) and no `capabilities` | Ollama clients that read capabilities (tools, vision) see none | ggml tensor type names; a mapping from the package capabilities |
 | ONNX models still show `parameter_size: Unknown` | no size class for speech models in Ollama clients | a count from the ONNX initializers |

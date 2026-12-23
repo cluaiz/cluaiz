@@ -379,6 +379,7 @@ These checks have not run in the local continuation.
 
 | Item | Seen | Next step |
 |---|---|---|
+| A tool round's result is found by the first `tool` message with the call's id across all rounds (`host/src/chats.rs`, `tool_steps`) | a model that reuses a call id in a later round gets the earlier round's result recorded for it | look the result up in the same round |
 | Automation templates as a registry kind, registry suggestions in `automations.draft`'s `missing`, `step.output_delta` streaming (`stream` is accepted and logged), multipart and binary webhook bodies, WebAssembly components (WIT) | not in the code (2026-12-22) | build each when it is planned |
 | A step's attachments are sent to the model but not kept in the chat; the chat shows the step's text | live, 2026-12-22 | keep them as the App's attachments are kept, when the App's form is fixed |
 | While a step's tool rounds run, its chat shows an empty answer; the final answer replaces it, and a failed step takes it back with its message | live, 2026-12-22 | show the rounds as they happen, if the App wants it |

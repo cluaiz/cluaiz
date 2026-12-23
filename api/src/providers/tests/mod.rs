@@ -417,6 +417,65 @@ fn claude_thinking_text_and_calls_with_the_signature_kept() {
     assert_eq!(out.finish.as_deref(), Some("tool_calls"));
 }
 
+/// A provider's calls as the server chat hands them to a client: the blocks the stream reader
+/// keeps, read by the chat's tool parser, then the client's tool call
+fn client_calls(fixture: &str, target: &cluaiz_core::providers::Target) -> Vec<Value> {
+    let mut decoder = Decoder::new(&Compat::of(target));
+    for line in fixture.lines() {
+        if let Some(data) = data_of(line) {
+            decoder.read(data);
+        }
+    }
+    let blocks = decoder.finish(&target.provider).calls.join("\n");
+    crate::handlers::chat::tool_parser::extract_tool_calls(&blocks)
+        .iter()
+        .enumerate()
+        .map(|(i, call)| super::client_tool_call(Some(target), &call.raw_json, &call.raw_fn_name, &call.payload_str, format!("call_1_{i}")))
+        .collect()
+}
+
+#[test]
+fn a_claude_call_reaches_a_client_as_before() {
+    let calls = client_calls(include_str!("fixtures/anthropic_thinking_then_calls.sse"), &claude());
+    assert_eq!(calls.len(), 2);
+    for (i, call) in calls.iter().enumerate() {
+        let mut fields: Vec<&String> = call.as_object().unwrap().keys().collect();
+        fields.sort();
+        assert_eq!(fields, ["function", "id", "type"], "no thinking block or other field goes to the client: {call}");
+        assert_eq!(call["id"], format!("call_1_{i}"));
+    }
+}
+
+#[test]
+fn a_gemini_signature_survives_the_whole_client_round_trip() {
+    use crate::handlers::chat::context_plan::{render_history, HistoryMode};
+    use crate::handlers::chat::types::{ExternalMessage, MessageContent};
+    let gemini = cluaiz_core::providers::Target {
+        provider: "gemini".into(),
+        config: cluaiz_core::providers::Provider::new(GEMINI),
+        model: "gemini-3-flash".into(),
+    };
+    let calls = client_calls(include_str!("fixtures/gemini_thoughts_then_call.sse"), &gemini);
+    let signature = calls[0]["extra_content"]["google"]["thought_signature"].clone();
+    assert!(signature.as_str().is_some_and(|s| s.starts_with("EpsD")), "the client gets the signature: {calls:?}");
+    // The client sends the call back with its result, as OpenAI clients do
+    let text = |role: &str, text: &str| ExternalMessage { role: role.into(), content: MessageContent::Text(text.into()), ..Default::default() };
+    let messages = vec![
+        text("user", "list it"),
+        ExternalMessage { role: "assistant".into(), tool_calls: Some(Value::Array(calls)), ..Default::default() },
+        text("tool", "a.txt"),
+    ];
+    let next = |to: Option<&cluaiz_core::providers::Target>| {
+        let rendered = render_history(&messages, None, true, HistoryMode::Recent, 3, to);
+        let pairs: Vec<(String, String)> = rendered.messages.iter().map(|m| (m.role.clone(), m.content.text_content())).collect();
+        super::history::openai_conversation(&pairs, Some(&gemini))
+    };
+    let out = next(Some(&gemini));
+    assert_eq!(out[1]["tool_calls"][0]["extra_content"]["google"]["thought_signature"], signature, "{out:?}");
+    // The preflight must pass the request's provider: without it the signature is lost
+    assert!(next(None)[1]["tool_calls"][0].get("extra_content").is_none());
+}
+
 #[test]
 fn claude_gets_its_thinking_block_back_before_its_calls() {
     // The answer as the Engine keeps it, then the next request to the same provider

@@ -7,6 +7,7 @@
 //! (how the conversation is written) or `stream.rs` (how the answer is read).
 
 use cluaiz_core::providers::{Provider, Target};
+use cluaiz_core::tool_calls::FieldPath;
 
 /// The request format a provider speaks
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -117,7 +118,18 @@ pub struct Compat {
     pub content_not_null: bool,
     /// Anthropic wire: mark the stable start of the request with `cache_control`
     pub prompt_cache: bool,
+    /// Fields of a tool call that pass between this provider and a client that runs the tool
+    /// itself (out with the call, back with the client's assistant message). Every other field the
+    /// provider sends with a call stays in the Engine, and nothing else a client sends reaches it.
+    pub client_call_fields: &'static [FieldPath],
 }
+
+/// Gemini 3 refuses a request whose earlier call lost its thought signature (HTTP 400, run 165).
+/// On the OpenAI API it comes as `extra_content.google.thought_signature` beside `function`
+/// (recorded: `tests/fixtures/gemini_thoughts_then_call.sse`); Google's page
+/// (https://aistudio.google.com/docs/thought-signatures, read 2026-12-23) asks for it back and
+/// shows it only in the Gemini API's own form.
+pub const GEMINI_CLIENT_CALL_FIELDS: &[FieldPath] = &[&["extra_content", "google", "thought_signature"]];
 
 impl Default for Compat {
     fn default() -> Self {
@@ -132,6 +144,7 @@ impl Default for Compat {
             tool_call_ids: IdForm::Any,
             content_not_null: false,
             prompt_cache: true,
+            client_call_fields: &[],
         }
     }
 }
@@ -223,6 +236,7 @@ pub fn detect(base_url: &str) -> Compat {
         || (has("aiplatform.googleapis.com") && has("openapi"))
     {
         compat.thinking = ThinkingFormat::Gemini;
+        compat.client_call_fields = GEMINI_CLIENT_CALL_FIELDS;
         // Vertex AI's OpenAI URL refuses `reasoning_effort` (Google AI Studio's takes it)
         compat.reasoning_effort = !has("aiplatform.googleapis.com");
     } else if has("deepseek.com") {
@@ -251,6 +265,19 @@ pub fn detect(base_url: &str) -> Compat {
         compat.max_tokens_field = "max_completion_tokens";
     }
     compat
+}
+
+/// The OpenAI tool call a client gets for a call of `target` (None: an installed model): the
+/// Engine's id, name and arguments, plus the provider's `client_call_fields`
+pub fn client_tool_call(target: Option<&Target>, raw: &str, name: &str, arguments: &str, id: String) -> serde_json::Value {
+    let allowed = target.map_or(&[][..], |target| Compat::of(target).client_call_fields);
+    cluaiz_core::tool_calls::client_tool_call(raw, name, arguments, id, allowed)
+}
+
+/// What a client sent back with a call that `target` gets again: its `client_call_fields` only
+pub fn client_call_data(target: Option<&Target>, call: &serde_json::Value) -> Option<serde_json::Value> {
+    let target = target?;
+    cluaiz_core::tool_calls::client_call_data(&target.provider, call, Compat::of(target).client_call_fields)
 }
 
 #[cfg(test)]

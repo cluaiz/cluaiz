@@ -238,7 +238,7 @@ impl PreparedChatContext {
                         }
                     }
                     let again =
-                        context_plan::render_history(&request.messages, Some(&compacted), tool_role, history_mode, policy.recent_turns_min, provider.as_ref().map(|run| run.target.provider.as_str()));
+                        context_plan::render_history(&request.messages, Some(&compacted), tool_role, history_mode, policy.recent_turns_min, provider.as_ref().map(|run| &run.target));
                     augmented_messages = again.messages;
                     origin = again.origin;
                     context_plan::inject(&mut augmented_messages, &mut origin, "", &project_text);

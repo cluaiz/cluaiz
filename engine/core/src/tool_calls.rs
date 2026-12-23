@@ -76,68 +76,69 @@ pub fn provider_data_of(provider: &str, id: Option<&str>, call_fields: &serde_js
     Some(data)
 }
 
-/// Most bytes a client may send back with one call besides its name and arguments (Gemini 3's
-/// thought signature is a few kilobytes); fields past it are not carried on
-pub const MAX_CLIENT_CALL_DATA: usize = 64 * 1024;
-/// Longest call id taken from a client
-const MAX_CLIENT_CALL_ID: usize = 256;
+/// A field inside an OpenAI tool call, by its keys: `["extra_content", "google",
+/// "thought_signature"]`. Each provider lists the fields that pass between it and a client
+/// (`Compat::client_call_fields` in the api crate); every other field stays in the Engine.
+pub type FieldPath = &'static [&'static str];
 
-/// A call in the Engine's form (`raw`: its `<tool_call>` JSON) as an OpenAI tool call for a client.
-/// When its provider sent fields besides the name and arguments (Gemini 3's `extra_content` with
-/// the thought signature), the call carries them and the provider's own id, so a client that sends
-/// the call back, as OpenAI clients do, hands them to the provider again (`client_call_data`).
-/// Every other call is `fallback_id`, `type` and `function`, as before.
-pub fn client_tool_call(raw: &str, name: &str, arguments: &str, fallback_id: String) -> Value {
+/// Longest field value carried between a client and a provider (Gemini 3's thought signature is a
+/// few kilobytes); a longer one is not carried
+pub const MAX_CLIENT_CALL_DATA: usize = 64 * 1024;
+
+/// A value that may pass between a client and a provider: a non-empty string up to
+/// `MAX_CLIENT_CALL_DATA` without `<` or `>`, so it can never end or open a `<tool_call>` block
+/// (quotes and line breaks are escaped in the block's JSON). Objects, numbers and other values are
+/// not carried. The recorded signature (`gemini_thoughts_then_call.sse`) is shortened with `…`, so
+/// its full alphabet is not proven and is not narrowed further here.
+fn carried(value: &Value) -> Option<&str> {
+    value.as_str().filter(|text| !text.is_empty() && text.len() <= MAX_CLIENT_CALL_DATA && !text.contains(['<', '>']))
+}
+
+/// The `allowed` fields of `call` that hold a carried value, as a call object holding only them
+fn pick(call: &Value, allowed: &[FieldPath]) -> serde_json::Map<String, Value> {
+    fn merge(into: &mut Value, from: Value) {
+        match (into, from) {
+            (Value::Object(into), Value::Object(from)) => {
+                for (key, value) in from {
+                    merge(into.entry(key).or_insert(Value::Null), value);
+                }
+            }
+            (into, from) => *into = from,
+        }
+    }
+    let mut picked = Value::Object(Default::default());
+    for path in allowed {
+        let Some(value) = path.iter().try_fold(call, |at, key| at.get(*key)).and_then(carried) else { continue };
+        merge(&mut picked, path.iter().rev().fold(json!(value), |inner, key| json!({ *key: inner })));
+    }
+    match picked {
+        Value::Object(map) => map,
+        _ => Default::default(),
+    }
+}
+
+/// A call in the Engine's form (`raw`: its `<tool_call>` JSON) as an OpenAI tool call for a client:
+/// `fallback_id`, `type` and `function`, plus the `allowed` fields its provider sent (Gemini 3's
+/// thought signature), so a client that sends the call back, as OpenAI clients do, hands them to
+/// the provider again (`client_call_data`). With nothing allowed the call is only those three.
+pub fn client_tool_call(raw: &str, name: &str, arguments: &str, fallback_id: String, allowed: &[FieldPath]) -> Value {
     let mut call = json!({ "id": fallback_id, "type": "function", "function": { "name": name, "arguments": arguments } });
-    let Some(data) = serde_json::from_str::<Value>(raw).ok().and_then(|raw| raw.get(PROVIDER_DATA).cloned()) else {
-        return call;
-    };
-    let extra = |part: &str, known: &[&str]| -> Vec<(String, Value)> {
-        data[part].as_object().into_iter().flatten().filter(|(k, _)| !known.contains(&k.as_str())).map(|(k, v)| (k.clone(), v.clone())).collect()
-    };
-    let (fields, function) = (extra("call", &CALL_FIELDS), extra("function", &FUNCTION_FIELDS));
-    if fields.is_empty() && function.is_empty() {
+    if allowed.is_empty() {
         return call;
     }
-    if let Some(id) = data["id"].as_str().filter(|id| !id.trim().is_empty()) {
-        call["id"] = json!(id);
-    }
-    for (key, value) in fields {
+    let sent = serde_json::from_str::<Value>(raw).ok().map(|raw| raw[PROVIDER_DATA]["call"].clone()).unwrap_or_default();
+    for (key, value) in pick(&sent, allowed) {
         call[key] = value;
-    }
-    for (key, value) in function {
-        call["function"][key] = value;
     }
     call
 }
 
-/// What a client sent back with an OpenAI tool call besides its name and arguments, as the call
-/// data of `provider` (`PROVIDER_DATA`), so that provider gets it again. It is client input: only
-/// object values are kept, at most `MAX_CLIENT_CALL_DATA` bytes in all, and the id only beside
-/// them. None when nothing is kept, so other calls stay as they were.
-pub fn client_call_data(provider: &str, call: &Value) -> Option<Value> {
-    fn keep(fields: Option<&serde_json::Map<String, Value>>, known: &[&str], room: &mut usize) -> serde_json::Map<String, Value> {
-        let mut kept = serde_json::Map::new();
-        for (key, value) in fields.into_iter().flatten() {
-            if known.contains(&key.as_str()) || !value.is_object() {
-                continue;
-            }
-            let size = key.len() + value.to_string().len();
-            if size <= *room {
-                *room -= size;
-                kept.insert(key.clone(), value.clone());
-            }
-        }
-        kept
-    }
-    let mut room = MAX_CLIENT_CALL_DATA;
-    let fields = keep(call.as_object(), &CALL_FIELDS, &mut room);
-    let function = keep(call["function"].as_object(), &FUNCTION_FIELDS, &mut room);
-    if fields.is_empty() && function.is_empty() {
-        return None;
-    }
-    let id = call["id"].as_str().filter(|id| id.len() <= MAX_CLIENT_CALL_ID);
-    provider_data_of(provider, id, &fields, &function)
+/// The `allowed` fields a client sent back with an OpenAI tool call, as the call data of
+/// `provider` (`PROVIDER_DATA`), so that provider gets them again. None when there are none, so
+/// the call is in the form it had before.
+pub fn client_call_data(provider: &str, call: &Value, allowed: &[FieldPath]) -> Option<Value> {
+    let picked = pick(call, allowed);
+    (!picked.is_empty()).then(|| json!({ "provider": provider, "call": picked }))
 }
 
 /// `(role, content)` messages as OpenAI messages: an assistant message's `<tool_call>` blocks
@@ -170,7 +171,14 @@ pub fn openai_messages_for(messages: &[(String, String)], provider: Option<&str>
                             .and_then(|data| data["id"].as_str())
                             .filter(|id| !used_ids.contains(*id))
                             .map(str::to_owned)
-                            .unwrap_or_else(|| format!("call_{calls}"));
+                            .unwrap_or_else(|| {
+                                // Never an id the conversation already uses (a provider's own `call_2`)
+                                let mut n = calls;
+                                while used_ids.contains(&format!("call_{n}")) {
+                                    n += 1;
+                                }
+                                format!("call_{n}")
+                            });
                         used_ids.insert(id.clone());
                         last_call = Some((id.clone(), call.name.clone()));
                         waiting.push_back((id.clone(), call.name.clone()));
@@ -491,18 +499,32 @@ mod tests {
         assert!(provider_data_of("groq", None, &Default::default(), &Default::default()).is_none());
     }
 
+    const SIGNATURE: &[FieldPath] = &[&["extra_content", "google", "thought_signature"]];
+
     #[test]
-    fn a_client_gets_a_providers_call_with_what_it_must_send_back() {
+    fn a_client_gets_only_the_allowed_fields_of_a_providers_call() {
         // Gemini 3's parallel calls: only the first carries the thought signature
-        let first = json!({ "name": "get_code", "arguments": {}, PROVIDER_DATA: { "provider": "gemini", "id": "g-1", "call": { "extra_content": { "google": { "thought_signature": "SIG" } } } } }).to_string();
+        let first = json!({ "name": "get_code", "arguments": {}, PROVIDER_DATA: { "provider": "gemini", "id": "g-1", "call": { "extra_content": { "google": { "thought_signature": "EpsD", "other": 1 } } } } }).to_string();
         let second = json!({ "name": "get_code", "arguments": {}, PROVIDER_DATA: { "provider": "gemini", "id": "g-2" } }).to_string();
-        let call = client_tool_call(&first, "get_code", "{}", "call_1_0".into());
-        assert_eq!(call, json!({ "id": "g-1", "type": "function", "extra_content": { "google": { "thought_signature": "SIG" } }, "function": { "name": "get_code", "arguments": "{}" } }));
-        // Without fields beside name and arguments the call is as before, under the Engine's id
-        let plain = json!({ "id": "call_1_1", "type": "function", "function": { "name": "get_code", "arguments": "{}" } });
-        assert_eq!(client_tool_call(&second, "get_code", "{}", "call_1_1".into()), plain);
-        assert_eq!(client_tool_call(&json!({ "name": "get_code", "arguments": {} }).to_string(), "get_code", "{}", "call_1_1".into()), plain);
-        assert_eq!(client_tool_call("not json", "get_code", "{}", "call_1_1".into()), plain);
+        let plain = |id: &str| json!({ "id": id, "type": "function", "function": { "name": "get_code", "arguments": "{}" } });
+        let mut signed = plain("call_1_0");
+        signed["extra_content"] = json!({ "google": { "thought_signature": "EpsD" } });
+        assert_eq!(client_tool_call(&first, "get_code", "{}", "call_1_0".into(), SIGNATURE), signed);
+        assert_eq!(client_tool_call(&second, "get_code", "{}", "call_1_1".into(), SIGNATURE), plain("call_1_1"));
+        // A provider with nothing allowed (Claude's thinking blocks): the call as before
+        assert_eq!(client_tool_call(&first, "get_code", "{}", "call_1_0".into(), &[]), plain("call_1_0"));
+        assert_eq!(client_tool_call("not json", "get_code", "{}", "call_1_1".into(), SIGNATURE), plain("call_1_1"));
+    }
+
+    #[test]
+    fn a_generated_id_never_repeats_a_providers_id() {
+        let own = canonical_call_with("a", "{}", Some(&json!({ "provider": "p", "id": "call_2" })));
+        let two = format!("{own}\n{}", canonical_call("b", "{}"));
+        let out = openai_messages_for(&[msg("user", "go"), msg("assistant", &two), msg("tool", "A"), msg("tool", "B")], Some("p"));
+        let ids = (out[1]["tool_calls"][0]["id"].clone(), out[1]["tool_calls"][1]["id"].clone());
+        assert_eq!(ids.0, "call_2");
+        assert_ne!(ids.0, ids.1, "{out:?}");
+        assert_eq!((out[2]["tool_call_id"].clone(), out[3]["tool_call_id"].clone()), ids);
     }
 
     #[test]
