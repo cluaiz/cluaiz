@@ -33,6 +33,11 @@ mongodb = "3"
 object_store = { version = "0.12", features = ["aws", "gcp", "azure"] }
 futures = "0.3"
 url = "2"
+# Reading websites (src/web): HTML, sitemaps, robots.txt and the dates of conditional requests
+scraper = { version = "0.29", default-features = false }
+roxmltree = "0.20"
+robotstxt = "0.3"
+httpdate = "1"
 base64 = "0.22"
 half = "2"
 
