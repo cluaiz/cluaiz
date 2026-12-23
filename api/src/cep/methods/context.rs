@@ -45,7 +45,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                     json!({ "chat_id": "c1", "request": { "model": "qwen3-4b-gguf-Q4_K_M", "messages": [{ "role": "user", "content": "Hi" }] } }),
                     json!({ "plan": { "prompt_tokens": 412, "n_ctx": 8192 }, "tools": { "cards": [] } }),
                 ),
-            |ctx: CallCtx, _: Call, p: Preview| async move {
+            |ctx: CallCtx, call: Call, p: Preview| async move {
                 let mut request: ExternalChatRequest = serde_json::from_value(p.request).map_err(|e| {
                     CepError::invalid_params(format!("`request` is not a chat request: {e}"), vec![json!({ "path": "request", "message": e.to_string() })], None)
                 })?;
@@ -54,6 +54,8 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                 }
                 request.session_id = Some(p.chat_id);
                 request.preview = true;
+                // As in the chat route: what a request may see is what its caller may see
+                request.caller_user = Some(call.principal.user().unwrap_or_else(|| cluaiz_agents::memory::directory::LOCAL_USER.to_string()));
                 chat::engine_history(&mut request);
                 let request_id = format!("preview-{}", uuid::Uuid::new_v4().simple());
                 match PreparedChatContext::prepare(&ctx.state, &request, &request_id, None).await {
