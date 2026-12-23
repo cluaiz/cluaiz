@@ -9,6 +9,7 @@ use crate::principal::{Principal, Scope};
 use crate::registry::{digest_of, Call, Registry, Shared};
 use crate::task::TaskStore;
 use serde_json::{Map, Value};
+use std::sync::atomic::Ordering;
 use std::sync::{Arc, OnceLock};
 use std::time::Instant;
 
@@ -119,6 +120,7 @@ impl<Ctx: Clone + Send + 'static> Engine<Ctx> {
         }
         let stop_with_caller = meta.stop_with_caller;
         let call = Call::new(principal.clone(), entry.name, digest, meta.approval, self.shared.clone());
+        let audited = call.audited.clone();
         let future = (entry.handler)(ctx, call, Value::Object(params));
         // A panic in a method becomes an internal error, never a dropped connection. The method runs
         // to its end even when the caller stops waiting, unless the caller asked otherwise
@@ -134,7 +136,7 @@ impl<Ctx: Clone + Send + 'static> Engine<Ctx> {
         };
         let code = outcome.as_ref().err().map(|e| e.code);
         let denied = matches!(code, Some(error::UNAUTHENTICATED | error::FORBIDDEN | error::APPROVAL_REQUIRED));
-        let accepted_packet = code.is_none() && !entry.meta.audit_accepted;
+        let accepted_packet = code.is_none() && !entry.meta.audit_accepted && !audited.load(Ordering::Acquire);
         if (entry.meta.scope != Scope::Read || denied) && !accepted_packet {
             self.record(&principal, entry.name, Some(entry.meta.scope), digest, code, started);
         }
@@ -220,6 +222,27 @@ mod tests {
     #[derive(serde::Deserialize, schemars::JsonSchema)]
     struct Packet {
         good: bool,
+        #[serde(default)]
+        last: bool,
+    }
+
+    #[tokio::test]
+    async fn a_packet_that_starts_work_is_audited_when_its_method_says_so() {
+        let mut registry = Registry::new();
+        let meta = Meta::new(Scope::Exec, "Packet").example(json!({ "good": true }), json!(true)).stream_packet();
+        registry.add("test.packet", meta, |_: (), call: Call, p: Packet| async move {
+            if p.last {
+                call.audit();
+            }
+            Ok(true)
+        });
+        let lines = Arc::new(Lines::default());
+        let engine = Engine::new(registry, ApprovalStore::new(Duration::from_secs(60)), TaskStore::new(1, 1000, 1000), Limits::default(), "t", "0").with_audit(lines.clone());
+        for last in [false, false, true, false] {
+            let params = json!({ "good": true, "last": last }).as_object().unwrap().clone();
+            engine.invoke((), Arc::new(Principal::owner()), "test.packet", params, CallMeta::default()).await.unwrap();
+        }
+        assert_eq!(*lines.0.lock().unwrap(), [("test.packet".to_owned(), None)]);
     }
 
     #[tokio::test]

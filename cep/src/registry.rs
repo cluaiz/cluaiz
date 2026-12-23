@@ -107,7 +107,7 @@ impl Meta {
     }
 
     /// One packet of a stream another call opened (microphone audio): its accepted calls would push
-    /// the calls that matter out of the audit log
+    /// the calls that matter out of the audit log. The method names the ones that count with `Call::audit`
     pub fn stream_packet(mut self) -> Self {
         self.audit_accepted = false;
         self
@@ -146,11 +146,18 @@ pub struct Call {
     /// Set once this call's approval is used: one approval covers every check of the call
     /// (a copy with two outside paths, an audio run with an outside model and source)
     approved: Arc<AtomicBool>,
+    pub(crate) audited: Arc<AtomicBool>,
 }
 
 impl Call {
     pub(crate) fn new(principal: Arc<Principal>, method: &'static str, digest: [u8; 32], approval: Option<String>, shared: Arc<Shared>) -> Self {
-        Self { principal, method, digest, approval, shared, approved: Arc::new(AtomicBool::new(false)) }
+        Self { principal, method, digest, approval, shared, approved: Arc::new(AtomicBool::new(false)), audited: Arc::default() }
+    }
+
+    /// Writes this call to the audit log although its method is a `stream_packet`: the packet that
+    /// starts work, not the ones before it
+    pub fn audit(&self) {
+        self.audited.store(true, Ordering::Release);
     }
 
     /// Goes on only with an approval made for exactly this call; otherwise asks the user
