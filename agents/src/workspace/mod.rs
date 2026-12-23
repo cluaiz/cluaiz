@@ -25,6 +25,7 @@ pub mod memory;
 pub mod projects;
 pub mod record_copy;
 mod prompt;
+mod source_text;
 pub mod sources;
 
 pub use instructions::{Instruction, BUDGET};
@@ -157,6 +158,8 @@ pub struct Workspace {
     pub skills: Vec<Item>,
     /// The project's memory, live and replaced facts
     pub memory: Vec<Item>,
+    /// Saved websites and external APIs: knowledge, listed apart from the items above
+    pub sources: sources::Sources,
     /// Files that could not be used as they are, and why
     pub problems: Vec<String>,
     pub memory_error: Option<String>,

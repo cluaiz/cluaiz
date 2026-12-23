@@ -1,7 +1,7 @@
 use super::*;
 use serde_json::json;
 
-pub(super) struct Home(pub PathBuf);
+pub(in crate::workspace) struct Home(pub PathBuf);
 
 impl Home {
     pub fn new(name: &str) -> Self {
@@ -41,7 +41,7 @@ impl Drop for Home {
 }
 
 /// Makes a folder link (a junction on Windows); whether it worked
-pub(super) fn link(target: &Path, at: &Path) -> bool {
+pub(in crate::workspace) fn link(target: &Path, at: &Path) -> bool {
     std::fs::create_dir_all(at.parent().unwrap()).unwrap();
     #[cfg(windows)]
     let plain = |path: &Path| path.to_string_lossy().replace('/', "\\");

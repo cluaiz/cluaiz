@@ -190,4 +190,4 @@ impl Sources {
 
 #[cfg(test)]
 #[path = "test_sources.rs"]
-mod tests;
+pub(super) mod tests;

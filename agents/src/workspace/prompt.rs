@@ -1,6 +1,6 @@
 //! A workspace in the system prompt, within a budget that follows the model's context.
 //!
-//! Three parts, each led by a managed prompt (`cluaiz_core::prompts`):
+//! Four parts, each led by a managed prompt (`cluaiz_core::prompts`):
 //!
 //! 1. **Instructions** (`workspace.instructions`): the AGENTS.md files, farthest first. A share
 //!    of the room is kept for the global file (`global.room_pct`); then the nearest files come first. A file that does not fit whole is cut, and says how to read the
@@ -11,6 +11,9 @@
 //!    skill and live memory fact (and per always-on rule that did not fit): its name and
 //!    description (a fact's description is the fact). The model reads
 //!    one with `read_item`. `manual` rules and skills are left out (the user names them).
+//!
+//! 4. **Sources** (`workspace.sources`): the project's saved websites and APIs, within their own
+//!    share (`sources.room_pct`), as information (`source_text.rs`).
 //!
 //! The index is placed first in the budget, because without it the model cannot find anything.
 
@@ -49,7 +52,7 @@ pub enum Placement {
 
 #[derive(Clone, Debug, serde::Serialize)]
 pub struct Part {
-    /// "instructions", "rule" or "skill"
+    /// "instructions", or the kind of an item or source ("rule", "skill", "memory", "website", "api")
     pub kind: String,
     pub name: String,
     pub placement: Placement,
@@ -74,9 +77,10 @@ fn kind_name(kind: Kind) -> &'static str {
 impl Workspace {
     /// The workspace's part of the system prompt within `budget` characters
     pub fn prompt(&self, budget: usize) -> WorkspacePrompt {
-        let mut parts: Vec<Part> = Vec::new();
-        // The blank lines between the three sections
-        let budget_left = budget.saturating_sub(4);
+        let (sources_text, mut parts) = self.sources.index(budget * usize::from(self.sources.room_pct) / 100);
+        // The blank lines between the sections
+        let sources_room = if sources_text.is_empty() { 0 } else { sources_text.len() + 2 };
+        let budget_left = budget.saturating_sub(4 + sources_room);
 
         // Always-on rules with their text; the ones that do not fit whole join the index
         let always: Vec<(&super::Item, String)> = self
@@ -199,6 +203,9 @@ impl Workspace {
         }
         if !index_lines.is_empty() {
             sections.push(format!("{index_heading}{}", index_lines.concat()));
+        }
+        if !sources_text.is_empty() {
+            sections.push(sources_text);
         }
         WorkspacePrompt { text: sections.join("\n\n"), budget, parts }
     }

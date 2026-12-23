@@ -109,6 +109,7 @@ Lists every prompt.
 | `workspace.instructions` | Heading of the project's AGENTS.md files in the agent's system prompt | none |
 | `workspace.rules` | Heading of the project's always-on rules | none |
 | `workspace.index` | Heading of the index of rules and skills read on demand, and of the project's memory facts | none |
+| `workspace.sources` | Heading of the project's saved websites and external APIs, listed as information | none |
 | `workspace.cut` | Note after an instruction file that did not fit whole | `name` |
 | `workspace.read_item_hint` | In a chat's `<tools_hint>`, when the project's index lists rules or skills | none |
 | `workspace.read_item` | Description of the `read_item` tool | none |
