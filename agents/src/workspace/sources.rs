@@ -22,6 +22,8 @@ pub const FOLDER: &str = "sources";
 const FORMAT: &str = "cluaiz.source/1";
 /// Largest `source.json` read; one of 1,000 pages is about 300 KB
 const MAX_RECORD_BYTES: u64 = 1024 * 1024;
+/// Most characters of a source's name
+const NAME_CHARS: usize = 60;
 
 /// The sources a chat gets, and how much of them its prompt lists
 #[derive(Default)]
@@ -88,6 +90,34 @@ pub(super) struct Endpoint {
     pub note: Option<String>,
 }
 
+/// Characters nobody sees: zero-width, text direction and tag characters
+fn hidden(c: char) -> bool {
+    matches!(c, '\u{ad}' | '\u{200b}'..='\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2060}'..='\u{206f}' | '\u{feff}' | '\u{e0000}'..='\u{e007f}')
+}
+
+fn cut(text: String, max: usize) -> String {
+    if text.chars().count() <= max { text } else { text.chars().take(max.saturating_sub(1)).chain(['…']).collect() }
+}
+
+/// A text of a record as one line of at most `max` characters, without the marks a prompt is built with
+pub(super) fn clean(text: &str, max: usize) -> String {
+    let plain: String = text
+        .chars()
+        .map(|c| match c {
+            c if c.is_control() || hidden(c) => ' ',
+            '"' | '`' | '<' | '>' | '[' | ']' | '{' | '}' | '|' => '\'',
+            c => c,
+        })
+        .collect();
+    cut(plain.split_whitespace().collect::<Vec<_>>().join(" "), max)
+}
+
+/// An address or path of a record: [`clean`], but `{id}` and `filter[x]` stay as an API writes them
+pub(super) fn address(text: &str, max: usize) -> String {
+    let marks = |c: char| c.is_whitespace() || c.is_control() || hidden(c) || matches!(c, '"' | '`' | '<' | '>' | '|');
+    cut(text.chars().filter(|c| !marks(*c)).collect(), max)
+}
+
 /// The text of a file inside `folder` (canonical), of at most `max` bytes. A link out of it is refused
 pub(super) fn read_inside(folder: &Path, file: &Path, max: u64) -> Result<String, String> {
     let real = file.canonicalize().map_err(|_| "the file is missing".to_string())?;
@@ -114,3 +144,50 @@ fn read_record(kind: Kind, folder: &Path) -> Result<Record, String> {
     }
     Ok(record)
 }
+
+impl Sources {
+    /// Adds the sources of `home` (a project's folder, or the Personal one). A source it has already,
+    /// from a nearer home, hides one of the same name and kind.
+    pub(super) fn add(&mut self, home: &Path, label: &str, problems: &mut Vec<String>) {
+        let place = home.join(FOLDER);
+        let Ok(data) = std::fs::symlink_metadata(&place) else { return };
+        let root = match place.canonicalize() {
+            Ok(root) if data.is_dir() => root,
+            _ => return problems.push(format!("{} is not used: it is a link or not a folder", place.display())),
+        };
+        let mut found: Vec<Source> = Vec::new();
+        for kind in [Kind::Website, Kind::Api] {
+            let Ok(entries) = std::fs::read_dir(root.join(kind.folder())) else { continue };
+            let mut folders: Vec<PathBuf> = entries.flatten().map(|entry| entry.path()).filter(|path| path.is_dir()).collect();
+            folders.sort();
+            for path in folders {
+                let read = path.canonicalize().map_err(|error| error.to_string()).and_then(|real| {
+                    if real == path { read_record(kind, &real) } else { Err("it is a link".into()) }
+                });
+                let record = match read {
+                    Ok(record) => record,
+                    Err(error) => {
+                        problems.push(format!("{} is not used: {error}", path.join("source.json").display()));
+                        continue;
+                    }
+                };
+                let id = path.file_name().map(|name| clean(&name.to_string_lossy(), NAME_CHARS)).unwrap_or_default();
+                let mut name = clean(&record.name.replace(['/', '\\'], "-"), NAME_CHARS);
+                let same = |other: &Source| other.name.to_lowercase() == name.to_lowercase();
+                if self.items.iter().any(|other| other.kind == kind && same(other)) {
+                    continue;
+                }
+                if name.is_empty() || found.iter().any(same) {
+                    problems.push(format!("{}: its name is empty or used twice; it is listed with its folder's name", path.display()));
+                    name = format!("{name} ({id})").trim().to_string();
+                }
+                found.push(Source { kind, name, folder: path, found_in: format!("{label}/{}", kind.folder()), record });
+            }
+        }
+        self.items.extend(found);
+    }
+}
+
+#[cfg(test)]
+#[path = "test_sources.rs"]
+mod tests;
