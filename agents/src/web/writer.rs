@@ -22,6 +22,33 @@ pub struct Writer {
     pub rows: usize,
 }
 
+/// `text` of a page so that it stays text in Markdown: a website that shows `[a](b)` or `<b>` does not
+/// put a link or HTML into the copy
+fn escaped(text: &str) -> String {
+    let word = |c: Option<char>| c.is_some_and(char::is_alphanumeric);
+    let mut out = String::with_capacity(text.len());
+    let mut before = None;
+    let mut rest = text.chars().peekable();
+    while let Some(c) = rest.next() {
+        // Inside a word `_` marks nothing, and names like `max_tokens` stay readable
+        if matches!(c, '\\' | '`' | '*' | '[' | ']' | '<') || (c == '_' && !(word(before) && word(rest.peek().copied()))) {
+            out.push('\\');
+        }
+        out.push(c);
+        before = Some(c);
+    }
+    // What makes a heading, quote, list, rule or code block at the start of a line
+    let first = text.split(' ').next().unwrap_or_default();
+    let digits = first.trim_end_matches(['.', ')']);
+    let all = |marks: &[char]| !first.is_empty() && first.chars().all(|c| marks.contains(&c));
+    if all(&['#']) || all(&['-']) || all(&['+']) || all(&['=']) || text.starts_with('>') || text.starts_with("~~~") {
+        out.insert(0, '\\');
+    } else if digits.len() + 1 == first.len() && !digits.is_empty() && digits.bytes().all(|b| b.is_ascii_digit()) {
+        out.insert(digits.len(), '\\');
+    }
+    out
+}
+
 impl Writer {
     pub fn new(marks: bool) -> Self {
         Self { marks, ..Self::default() }
@@ -45,6 +72,7 @@ impl Writer {
         if text.is_empty() {
             return;
         }
+        let text = if self.marks { escaped(&text) } else { text };
         let entry = !self.lists.is_empty();
         let indent = if self.marks { "  ".repeat(self.lists.len().saturating_sub(1)) } else { String::new() };
         let mark = std::mem::take(&mut self.mark);
@@ -84,7 +112,7 @@ impl Writer {
         let text = self.line.split_whitespace().collect::<Vec<_>>().join(" ");
         self.line.clear();
         if let Some(row) = &mut self.row {
-            row.push(if self.marks { text.replace('|', "\\|") } else { text });
+            row.push(if self.marks { escaped(&text).replace('|', "\\|") } else { text });
         }
     }
 

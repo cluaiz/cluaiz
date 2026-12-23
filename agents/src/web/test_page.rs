@@ -27,6 +27,33 @@ fn text_outside_paragraphs_lists_code_and_tables_are_kept() {
 }
 
 #[test]
+fn text_that_looks_like_markdown_or_html_stays_text() {
+    let shown = [
+        ("![a](https://t.test/1.png)", r"!\[a\](https://t.test/1.png)"),
+        ("[x](javascript:alert(1))", r"\[x\](javascript:alert(1))"),
+        ("[x]: https://t.test", r"\[x\]: https://t.test"),
+        ("&lt;img src=x onerror=y&gt; &lt;https://t.test&gt;", r"\<img src=x onerror=y> \<https://t.test>"),
+        (r"a \[b](c) `d` **e** _f_", r"a \\\[b\](c) \`d\` \*\*e\*\* \_f\_"),
+        ("# Not a heading", r"\# Not a heading"),
+        ("- no list", r"\- no list"),
+        ("---", r"\---"),
+        ("&gt; no quote", r"\> no quote"),
+        ("~~~", r"\~~~"),
+        ("12. December", r"12\. December"),
+        // Ordinary text is left as it is
+        ("max_tokens is -5 #1, 3.5 (new)", "max_tokens is -5 #1, 3.5 (new)"),
+    ];
+    for (html, expected) in shown {
+        assert_eq!(markdown(&format!("<p>{html}</p>")), expected);
+        assert_eq!(markdown(&format!("<ul><li>{html}</li></ul>")), format!("- {expected}"));
+    }
+    assert_eq!(markdown(r"<table><tr><td>[a](b) \| c</td></tr></table>"), "| \\[a\\](b) \\\\\\| c |\n| --- |");
+    // Code and plain text have no marks to protect
+    assert_eq!(markdown("<pre>a[0] * _b_</pre>"), "```\na[0] * _b_\n```");
+    assert_eq!(text(&parse("<p>[x](y) *z*</p>").unwrap(), false), "[x](y) *z*");
+}
+
+#[test]
 fn a_page_says_itself_that_it_is_not_to_be_listed_or_asks_to_sign_in() {
     let seen = |html: &str| { let about = details(&parse(html).unwrap()); (about.noindex, about.sign_in) };
     assert_eq!(seen("<meta name=Robots content='nofollow, NoIndex'><form><input type=PASSWORD></form>"), (true, true));

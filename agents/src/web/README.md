@@ -46,6 +46,7 @@ not a fix there.
 | A moved start address becomes the start (`url` in the answer) | `example.com` very often leads to `www.example.com`; the plugin stopped there | an error the user has to solve |
 | Unclear robots.txt stops the walk | only rules, or 404 / 410 for "no rules", are an answer | reading on when it fails |
 | Text is taken block by block | many pages have no `<p>`; text in `<div>` and tables stays | a list of tags, as in the plugin, which left tables out and stopped at 100 parts |
+| Text of a page is escaped in Markdown (`\<b>`, `\*`) | a page can show text that looks like a link, an image or HTML; in the copy it stays text | leaving it to whoever shows the copy |
 | Only structure decides what is left out | `nav`, and `header` / `footer` outside an article or section (the HTML standard's rule), work in every language | words or class names |
 | `noindex` and `sign_in` are signals, nothing is hidden | the user chooses; the App can leave such a page unticked | dropping the pages here |
 | Nesting over 5,000 elements is refused, and the text is walked in a loop | the HTML parser's time grows by the square of the depth, and a recursive walk would overflow the stack of the Engine; WebAssembly limited both for the plugin | no limit |
