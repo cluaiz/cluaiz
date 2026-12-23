@@ -30,7 +30,7 @@ keys, addresses) as the user sees them, and the secret filling for plugin reques
 - **`wasm.rs`:** `run_file(path, payload, max_memory_mb, NetAccess)`,
   `run_module(wasm, payload, &Budget, NetAccess)`, `Budget { function, memory_bytes, fuel }`,
   `ModuleError` (`Limit` when out of fuel or memory, …).
-- **`net.rs`:** `NetAccess::{none, for_plugin, for_hosts, fetch}`, `UserSetting`,
+- **`net.rs`:** `NetAccess::{none, for_plugin, for_hosts, for_reader, fetch}`, `UserSetting`,
   `user_settings`, `save_user_setting`, `save_setting`, `settings_set`.
 - **Plugin ABI (WebAssembly):** the module exports `memory`, `allocate(len) -> ptr` and the
   function (`execute_cel(ptr, len) -> u64` by default); the result is `(ptr << 32) | len` of its
@@ -75,6 +75,9 @@ keys, addresses) as the user sees them, and the secret filling for plugin reques
 - **`network` switched off by the user:** `{code: "permission_off"}` with the command to turn it
   on.
 - **Host not allowed, http, local or private address:** `{code: "blocked"}`.
+- **The Engine's own page reader (`for_reader`, used by `../web/`):** any public host, reads only. A
+  redirect is answered with its `location` instead of `redirect_blocked`; the reader asks the robots.txt
+  of that place before it sends a new request, which is checked like the first.
 - **Too many requests:** `{code: "limit"}` after 16.
 - **Bad request JSON:** `{code: "bad_request"}`.
 - **Out of fuel or memory:** `ModuleError::Limit` with the budget it passed.

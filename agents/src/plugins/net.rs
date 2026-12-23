@@ -24,7 +24,7 @@ use std::time::{Duration, Instant};
 
 
 const MAX_BODY_BYTES: u64 = 5 * 1024 * 1024;
-const MAX_REQUESTS: u32 = 16;
+pub(crate) const MAX_REQUESTS: u32 = 16;
 const MAX_REDIRECTS: u32 = 5;
 const CALL_DEADLINE: Duration = Duration::from_secs(60);
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(20);
@@ -70,6 +70,8 @@ pub struct NetAccess {
     /// Their values: the system environment first, then the user's saved values
     settings: HashMap<String, String>,
     api_only: bool,
+    /// The Engine's own page reader (`crate::web`): single reads, told where a redirect leads
+    reader: bool,
     approved_only: bool,
     approved: Option<Request>,
     private_values: Vec<String>,
@@ -108,6 +110,16 @@ impl NetAccess {
         access
     }
 
+    /// For the Engine's own page reader: any public host, reads only, no secrets or settings. It
+    /// learns where a redirect leads instead of being taken there, so it can ask that website's
+    /// robots.txt first; the next request is checked like any other.
+    pub(crate) fn for_reader() -> Self {
+        let mut access = Self::none();
+        access.allowed = true;
+        access.reader = true;
+        access
+    }
+
     fn host_allowed(&self, url: &Url) -> bool {
         let Some(hosts) = &self.hosts else { return true };
         let host = url.host_str().unwrap_or_default().to_ascii_lowercase();
@@ -128,6 +140,7 @@ impl NetAccess {
             names,
             settings,
             api_only: false,
+            reader: false,
             approved_only: false,
             approved: None,
             private_values: Vec::new(),
@@ -164,6 +177,9 @@ impl NetAccess {
         if !approved && (self.approved_only || (self.api_only &&
             !matches!(request.method.as_deref(), Some("GET_NO_REDIRECT" | "HEAD" | "OPTIONS")))) {
             return refuse("approval_required","HTTP operation needs an exact approval");
+        }
+        if self.reader && request.method.as_deref() != Some("GET_NO_REDIRECT") {
+            return refuse("bad_request", "The page reader only reads");
         }
         if approved {
             let Some(grant) = self.approved.take() else { return refuse("approval_required","No matching HTTP approval"); };
@@ -225,6 +241,10 @@ impl NetAccess {
             let status = response.status();
             let location = response.headers().get(LOCATION).and_then(|v| v.to_str().ok()).map(str::to_owned);
             if let (true, Some(location)) = (matches!(status.as_u16(), 301 | 302 | 303 | 307 | 308), location) {
+                if self.reader {
+                    let next = url.join(&location).or_else(|e| refuse("network", format!("Bad redirect: {e}")))?;
+                    return Ok(json!({ "status": status.as_u16(), "final_url": url.as_str(), "location": next.as_str() }));
+                }
                 if single_hop {
                     return refuse("redirect_blocked", "Redirect refused for a single-hop request");
                 }
@@ -716,6 +736,25 @@ mod tests {
         let base = format!("http://127.0.0.1:{port}");
         let answer = access(&[("OWN_URL", base.as_str())]).fetch(br#"{"url":"{{url:OWN_URL}}/go","method":"GET_NO_REDIRECT"}"#);
         assert_eq!(code(&answer), "redirect_blocked", "{answer}");
+    }
+
+    #[test]
+    fn the_page_reader_only_reads_public_addresses_and_is_told_of_a_redirect() {
+        for url in ["https://127.0.0.1/", "https://192.168.1.1/", "http://example.com/", "https://me:secret@example.com/"] {
+            let request = json!({ "url": url, "method": "GET_NO_REDIRECT" }).to_string();
+            assert_eq!(code(&NetAccess::for_reader().fetch(request.as_bytes())), "blocked", "{url}");
+        }
+        for method in ["GET", "POST", "HEAD", "APPROVED_HTTP"] {
+            let request = json!({ "url": "https://example.com/", "method": method }).to_string();
+            assert_ne!(code(&NetAccess::for_reader().fetch(request.as_bytes())), "", "{method}");
+        }
+        let port = local_server(vec!["HTTP/1.1 302 Found\r\nLocation: /private\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".into()]);
+        let base = format!("http://127.0.0.1:{port}");
+        let mut reader = access(&[("OWN_URL", base.as_str())]);
+        reader.reader = true;
+        let answer = reader.fetch(br#"{"url":"{{url:OWN_URL}}/go","method":"GET_NO_REDIRECT"}"#);
+        assert_eq!(answer["location"], format!("{base}/private"), "{answer}");
+        assert!(answer.get("body").is_none());
     }
 
     #[test]
