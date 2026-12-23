@@ -694,11 +694,16 @@ folders. The Personal folder, `~/.cluaiz/workspace/.agents/`, gives its skills t
   then its saved pages or endpoints, within `sources.room_pct` of the share
   ([`agent_files.json`](../../reference/engine-configuration.md#agent_filesjson)). What does not fit is counted
   with the name that reads it. The model reads one with `read_item`: a page by `<website>/<page>` (headed as
-  a copy of a website with its address and date, up to 256 KB), an API by its name (how to call it with the
-  `http-request` tool and its saved connection; a call asks for approval as any call of that tool), all of
+  a copy of a website with its address and date, up to 256 KB), an API by its name (how to call it with
+  `http_request` and its saved connection), all of
   them by `sources`, and the rest of a long list by `<name>/from <n>`. A chat gets only the sources of its own
   project, and only when its caller is the owner or a member of the project's organisation; a chat with no
   project gets the Personal ones.
+- **Calling a saved API.** When the project has an API that needs no key, or whose key is saved, and the
+  `http-request` plugin is not installed, the model gets the Engine's own `http_request`. It reaches only the
+  saved addresses, with the methods and the connection saved for them. A write, and any call with a key, asks for
+  approval each time, in every approval mode; a read without a key asks only in a `strict` chat. With the plugin
+  installed, its own function is used.
 - **Items named in the message** (a rule, skill or fact whose name is in the user's
   message) go whole in a `<context>` block in front of it: at most 3, within half the share, once
   per chat (kept in the chat's ledger; a compaction clears it).
@@ -727,7 +732,7 @@ folders. The Personal folder, `~/.cluaiz/workspace/.agents/`, gives its skills t
 `context_report.plan.project` reports `root`, `budget_chars`, `chars`, `parts` (each file's `kind`,
 `name`, `placement`: `whole`, `cut`, `index` or `left`, `chars`, `total`), `problems` (files that
 could not be used), `with_message` (items sent in the `<context>` block, as `kind:name`),
-`workflow` (the `/<workflow>` that ran) and `read_item` (offered). Null when the chat got none.
+`workflow` (the `/<workflow>` that ran), `read_item` and `http_request` (offered). Null when the chat got none.
 
 Measured with Qwen3.8-4B Q4_K_M (8K context) on a test project with an AGENTS.md, one rule, one
 workflow and one memory fact (2026-11-02): the answers followed AGENTS.md (prices as "Rs 450", the

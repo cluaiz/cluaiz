@@ -384,7 +384,16 @@ impl cluaiz_agents::turn::Agent for ApiTurn<'_> {
         } else {
             (raw_fn_name, payload_str.clone())
         };
-        let resolved_target = if is_meta_tool || extension.is_some() || agent_call {
+        // One of the project's saved APIs, called without the http-request plugin
+        let mut saved_api = None;
+        if let (true, Some(workspace)) = (ctx.api_call && raw_fn_name == cluaiz_agents::workspace::source_call::CALL_API, &ctx.project) {
+            let input = serde_json::from_str::<Value>(&payload_str).unwrap_or(Value::Null);
+            if let Err(why) = workspace.sources.may_call(&input) {
+                return CallRun::Done(format!("{raw_fn_name}: {why}"));
+            }
+            saved_api = Some(input);
+        }
+        let resolved_target = if is_meta_tool || extension.is_some() || agent_call || saved_api.is_some() {
             None
         } else if let Some(ref sid) = session_id {
             cluaiz_agents::ToolsEngine::resolve_function_target_for_session(sid, raw_fn_name)
@@ -396,6 +405,9 @@ impl cluaiz_agents::turn::Agent for ApiTurn<'_> {
             ("automation".to_string(), automation.tool.clone(), None)
         } else if agent_call {
             ("agent".to_string(), raw_fn_name.to_string(), None)
+        } else if saved_api.is_some() {
+            // Shown and approved as the plugin's call
+            ("plugin".to_string(), "http-request".to_string(), Some(raw_fn_name.to_string()))
         } else if is_meta_tool {
             ("tools".to_string(), raw_fn_name.to_string(), None)
         } else if let Some(target) = resolved_target {
@@ -476,6 +488,10 @@ impl cluaiz_agents::turn::Agent for ApiTurn<'_> {
         } else if agent_call {
             // The agent's own tool calls ask for approval themselves; a strict chat asks first
             super::authorize::Assessment { requires_approval: ctx.approval_mode == "strict", capabilities: vec!["agent:run".to_string()] }
+        } else if saved_api.is_some() {
+            // A read without a key; writes and calls with a key are `http:exact` above
+            let asks = ctx.approval_mode == "strict" && !super::authorize::granted(ctx.chat_id.as_deref(), &comp_name);
+            super::authorize::Assessment { requires_approval: asks, capabilities: vec!["http:read".to_string()] }
         } else if is_meta_tool
             && super::recall::needs_cross_chat_approval(meta_name, &meta_payload, ctx.chat_id.as_deref())
         {
@@ -564,6 +580,8 @@ impl cluaiz_agents::turn::Agent for ApiTurn<'_> {
                 Ok(outcome.text)
             } else if let Some(database) = database {
                 database.execute().await.map(|result|cluaiz_agents::ToolsEngine::mcp_text_for_model(&result.to_string()))
+            } else if let Some(input) = saved_api {
+                http::call(input, scope).await.map(|answer| answer.to_string())
             } else if let Some(input) = api_input {
                 http::execute_scoped(input,scope).await
             } else {

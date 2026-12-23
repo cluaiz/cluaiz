@@ -96,6 +96,8 @@ pub struct PreparedChatContext {
     pub project: Option<Arc<cluaiz_agents::workspace::Workspace>>,
     /// `read_item` was offered
     pub project_read: bool,
+    /// `http_request` was offered for the project's saved APIs, without its plugin
+    pub api_call: bool,
     /// The project's items this message got whole (kept in the ledger, not sent twice)
     pub project_sent: Vec<String>,
     /// Keeps idle-time jobs away until the request ends
@@ -200,7 +202,7 @@ impl PreparedChatContext {
         let model::ResolveModelStep { preflight_started, foreground, send_telemetry, include_usage, target_slot, provider, logit_bias, approval_mode, active_model_path, resolved_model_name, media_lease, settings, is_gguf, document_images, model_load_ms, registry_ms, start_time, after_load, dynamic_context_limit, chat_tmpl, dyn_think_start, dyn_think_end } = model::resolve_model(state, request, request_id, &progress).await?;
         let history::PrepareHistoryStep { validated_max_tokens, skip_brain, ledger_chat, live_conversation, ledger, mut tool_ids_to_compile, inline_tool_ids, history_mode, policy, native_tools, tool_role, render_ms, mut augmented_messages, mut origin, note_user, z0_note_ids, z0_notes, block_notes, project, project_text, ingest_ms, current_turn_key, earlier_keys } = history::prepare_history(state, request, request_id, &provider, dynamic_context_limit, &chat_tmpl, &resolved_model_name).await?;
 
-        let tools::ChooseToolsStep { tool_choice, client_tools, initial_user_query, previous_user_query, before_tools, n_ctx_limit, answer_reserve, thinks, open_task, matcher_ms, project_read, memory_tools, remember_tool, extension_tools, agent_tool, system_tools, template_tools, hint, tool_load_room, auto_loaded, tools_report, after_tools } = tools::choose_tools(state, request, request_id, &mut tool_ids_to_compile, &inline_tool_ids, dynamic_context_limit, &dyn_think_start, &augmented_messages, history_mode, &ledger, &ledger_chat, &policy, &provider, is_gguf, &project, native_tools).await?;
+        let tools::ChooseToolsStep { tool_choice, client_tools, initial_user_query, previous_user_query, before_tools, n_ctx_limit, answer_reserve, thinks, open_task, matcher_ms, project_read, memory_tools, remember_tool, extension_tools, agent_tool, api_call, system_tools, template_tools, hint, tool_load_room, auto_loaded, tools_report, after_tools } = tools::choose_tools(state, request, request_id, &mut tool_ids_to_compile, &inline_tool_ids, dynamic_context_limit, &dyn_think_start, &augmented_messages, history_mode, &ledger, &ledger_chat, &policy, &provider, is_gguf, &project, native_tools).await?;
 
         context_plan::inject(&mut augmented_messages, &mut origin, &hint, &system_tools);
 
@@ -326,6 +328,7 @@ impl PreparedChatContext {
         if !plan_report["project"].is_null() {
             plan_report["project"]["with_message"] = json!(project_sent);
             plan_report["project"]["read_item"] = json!(project_read);
+            plan_report["project"]["http_request"] = json!(api_call);
         }
 
         // 🧠 1. THINKING MONOLOGUE VISIBILITY (think_mode: "on" | "off" | "auto")
@@ -586,6 +589,7 @@ impl PreparedChatContext {
             user: note_user.clone(),
             project: project.as_ref().map(|p| p.workspace.clone()),
             project_read,
+            api_call,
             project_sent,
             _foreground: foreground,
             tool_hint: turn_block,

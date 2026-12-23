@@ -20,6 +20,7 @@ pub(super) struct ChooseToolsStep {
     pub(super) remember_tool: bool,
     pub(super) extension_tools: Vec<super::super::automations::OfferedTool>,
     pub(super) agent_tool: bool,
+    pub(super) api_call: bool,
     pub(super) system_tools: String,
     pub(super) template_tools: Vec<serde_json::Value>,
     pub(super) hint: String,
@@ -379,6 +380,16 @@ pub(super) async fn choose_tools(state: &Arc<AppState>, request: &ExternalChatRe
         }
     }
 
+    // http_request for the project's saved APIs, when the plugin of that function is not installed
+    let mut api_call = false;
+    if tools_allowed && !lean_tools && !cluaiz_agents::ToolSearch::is_installed_tool_id("http-request") {
+        if let Some(schema) = project.as_ref().and_then(|p| p.workspace.sources.call_schema()) {
+            meta_schemas.push(schema);
+            offer_meta_tools = true;
+            api_call = true;
+        }
+    }
+
     if project_read && hint_lines.is_empty() {
         hint_lines = project.as_ref().map(|p| p.read_hint()).unwrap_or_default();
     }
@@ -535,5 +546,5 @@ pub(super) async fn choose_tools(state: &Arc<AppState>, request: &ExternalChatRe
         "estimate": "load costs and load room are estimated from characters"
     });
     let after_tools = std::time::Instant::now();
-    Ok(ChooseToolsStep { tool_choice, client_tools, initial_user_query, previous_user_query, before_tools, n_ctx_limit, answer_reserve, thinks, open_task, matcher_ms, project_read, memory_tools, remember_tool, extension_tools, agent_tool, system_tools, template_tools, hint, tool_load_room, auto_loaded, tools_report, after_tools })
+    Ok(ChooseToolsStep { tool_choice, client_tools, initial_user_query, previous_user_query, before_tools, n_ctx_limit, answer_reserve, thinks, open_task, matcher_ms, project_read, memory_tools, remember_tool, extension_tools, agent_tool, api_call, system_tools, template_tools, hint, tool_load_room, auto_loaded, tools_report, after_tools })
 }
