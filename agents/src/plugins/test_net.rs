@@ -267,6 +267,14 @@ fn a_large_answer_is_cut_at_the_limit() {
 }
 
 #[test]
+fn an_ipv4_address_written_as_ipv6_and_site_local_ones_are_not_public() {
+    for address in ["::7f00:1", "::a9fe:a9fe", "::808:808", "fec0::1", "feff::1"] {
+        assert!(!is_public(address.parse().unwrap()), "{address}");
+    }
+    assert!(is_public("2606:4700:4700::1111".parse().unwrap()));
+}
+
+#[test]
 fn settings_saved_at_once_are_all_kept() {
     let folder = std::env::temp_dir().join(format!("cluaiz-net-many-{}", uuid::Uuid::new_v4()));
     std::thread::scope(|threads| {

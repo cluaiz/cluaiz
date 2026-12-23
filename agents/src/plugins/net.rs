@@ -585,6 +585,9 @@ pub fn is_public(ip: IpAddr) -> bool {
                 || v6.is_unspecified()
                 || first & 0xfe00 == 0xfc00
                 || first & 0xffc0 == 0xfe80
+                || first & 0xffc0 == 0xfec0
+                // An IPv4 address in the old "compatible" form
+                || segments[..6] == [0; 6]
                 || first & 0xff00 == 0xff00
                 || first == 0x0064
                 || first == 0x2002
