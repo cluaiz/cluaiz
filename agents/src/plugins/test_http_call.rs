@@ -80,3 +80,13 @@ fn the_beginning_of_a_cut_answer_is_given_as_what_it_is() {
     cut["content_type"] = json!("image/png");
     assert!(answer(&json!({ "method": "GET" }), &cut).get("beginning").is_none());
 }
+
+#[test]
+fn a_field_that_is_null_is_a_field_that_was_not_given() {
+    use super::super::{needs_project, protected};
+    let input = json!({ "url": "https://127.0.0.1/", "connection": null, "file": null });
+    assert!(!needs_project(&input) && !protected(&input));
+    assert_eq!(blocking(input).unwrap()["code"], "blocked");
+    let write = json!({ "url": "https://127.0.0.1/", "method": "POST", "connection": null });
+    assert!(protected(&write) && !needs_project(&write));
+}

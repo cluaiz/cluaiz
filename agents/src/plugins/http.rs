@@ -12,7 +12,12 @@ mod call;
 pub use call::call;
 
 pub fn needs_project(input: &Value) -> bool {
-    input.get("connection").is_some() || input.get("file").is_some()
+    given(input, "connection").is_some() || given(input, "file").is_some()
+}
+
+/// A field with a value: models often send an unused one as null
+fn given<'a>(input: &'a Value, name: &str) -> Option<&'a Value> {
+    input.get(name).filter(|value| !value.is_null())
 }
 
 pub fn protected(input: &Value) -> bool {
@@ -41,7 +46,7 @@ fn pairs(value: &Value) -> Result<Vec<(&str, &str)>> {
 }
 
 pub(super) fn prepare(input: &Value) -> Result<Approved> {
-    if let Some(name) = input.get("connection") {
+    if let Some(name) = given(input, "connection") {
         ensure!(connection::valid_reference(name.as_str().unwrap_or_default()), "Invalid connection reference");
     }
     let map = input.as_object().ok_or_else(|| anyhow::anyhow!("Expected API input"))?;
@@ -54,7 +59,7 @@ pub(super) fn prepare(input: &Value) -> Result<Approved> {
     ensure!(write || matches!(method,"GET"|"HEAD"|"OPTIONS"), "Unsupported method");
     if let Some(p) = input.get("pagination") {
         let p = p.as_object().ok_or_else(|| anyhow::anyhow!("Invalid pagination"))?;
-        ensure!(method=="GET" && input.get("connection").is_none()
+        ensure!(method=="GET" && given(input, "connection").is_none()
             && p.keys().all(|k| matches!(k.as_str(),"parameter"|"first"|"pages")), "Public GET pagination only");
         let field = p.get("parameter").and_then(Value::as_str).unwrap_or("");
         let first = p.get("first").and_then(Value::as_u64);
@@ -96,7 +101,7 @@ pub(super) fn prepare(input: &Value) -> Result<Approved> {
         headers.insert("content-type".to_owned(),mime.to_owned());
         body=Some(data);
     }
-    if let Some(file)=map.get("file") {
+    if let Some(file)=given(input, "file") {
         ensure!(write && body.is_none(),"Use one body on a write");
         upload::label(file)?;
     }
@@ -107,7 +112,7 @@ pub(super) fn prepare(input: &Value) -> Result<Approved> {
 
 pub(super) fn grant(input: &Value, scope: Option<&connection::Scope>) -> Result<Approved> {
     let mut request = prepare(input)?;
-    if let Some(file)=input.get("file") {
+    if let Some(file)=given(input, "file") {
         ensure!(scope.is_some_and(|s|file["project_id"]==s.id.as_str()),"Wrong upload project");
     }
     if let Some(name) = input["connection"].as_str() {
@@ -140,7 +145,7 @@ pub async fn execute_scoped(input: Value, scope: Option<connection::Scope>) -> R
         ensure!(manifest["id"]=="http-request" && manifest["build_type"]=="wasm","Invalid HTTP plugin");
         let config=cluaiz_core::EnvironmentManager::current().config_dir();
         let mut net=super::net::NetAccess::for_plugin("http-request",&manifest,&config);
-        if let Some(file)=input.get("file") {
+        if let Some(file)=given(&input, "file") {
             let permissions=crate::permissions::effective(&config,"plugin","http-request",&manifest);
             ensure!(["files","network"].iter().all(|kind|permissions.iter().any(|p|p.kind==*kind && p.on)),
                 "Enable file and network permissions for uploads");
@@ -171,7 +176,7 @@ pub fn description(input:&Value) -> Result<String> {
         }
     }
     let digest = format!("{:x}", Sha256::digest(serde_json::to_vec(input)?));
-    let payload=match input.get("file") {
+    let payload=match given(input, "file") {
         Some(file)=>upload::label(file)?,
         None=>format!("{} bytes",r.body.as_ref().map_or(0,String::len)),
     };

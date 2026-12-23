@@ -1,7 +1,7 @@
 //! An API call the Engine makes itself, with the input and the answer of the `http-request` plugin
 //! and no plugin installed. The checks are the same ones: `prepare` and `grant` build the request,
 //! `net.rs` sends it.
-use super::{check, connection::Scope, grant, prepare, protected};
+use super::{check, connection::Scope, given, grant, prepare, protected};
 use crate::plugins::net::NetAccess;
 use anyhow::{ensure, Result};
 use serde_json::{json, Value};
@@ -10,7 +10,7 @@ use serde_json::{json, Value};
 /// read. A [`protected`] input (a write, or any call with a saved key) must have its exact approval
 /// already: only trusted dispatchers call this. Err is an input that is not allowed.
 pub async fn call(input: Value, scope: Option<Scope>) -> Result<Value> {
-    ensure!(input.get("file").is_none(), "File uploads need the HTTP Request plugin and its file permission");
+    ensure!(given(&input, "file").is_none(), "File uploads need the HTTP Request plugin and its file permission");
     let scope = scope.map(|scope| scope.refreshed()).transpose()?;
     check(&input, scope.as_ref())?;
     tokio::task::spawn_blocking(move || {
