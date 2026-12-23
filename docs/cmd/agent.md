@@ -620,7 +620,9 @@ quarter of it (the context size in tokens, as characters; 48,000 characters at m
 
 `manual` rules are not in the prompt. The model reads any item with the `read_item` tool (its name;
 `kind` when a rule and a skill share a name; an instruction file by its label such as
-`.agents/AGENTS.md`). `read_item` never asks; `--disallowed-tools "read_item"` turns it off.
+`.agents/AGENTS.md`; a Markdown file inside a skill's folder as `<skill name>/<path>`, such as
+`help-site/pages/refunds.md`). A file whose front matter has a `url` is a copy of a web page: it is
+given to the model as information, not instructions. `read_item` never asks; `--disallowed-tools "read_item"` turns it off.
 
 `/memory` shows what went where: each file in the prompt (whole or cut, with its size), in the
 index, or left out, and how much of the share is used. Small models do not always read an item on

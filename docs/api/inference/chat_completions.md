@@ -686,7 +686,10 @@ folders. The Personal folder, `~/.cluaiz/workspace/.agents/`, gives its skills t
   index. The same files give the same text, so the system prompt (and the KV cache) stays the same
   while they do; a changed file is in the next request's prompt.
 - **`read_item`.** When the index lists rules or skills, the model gets `read_item`
-  (`{"name": "delivery"}`), answered by the Engine without an approval prompt. The memory functions
+  (`{"name": "delivery"}`), answered by the Engine without an approval prompt. A Markdown file inside
+  a skill's folder is read as `<skill name>/<path>` (`{"name": "help-site/pages/refunds.md"}`, up to
+  256 KB, never outside that folder); one with a `url` in its front matter is a copy of a web page and
+  is headed as information, not instructions. The memory functions
   (`remember`, `recall`) come along with it, as with any tool in the prompt.
 - **Items named in the message** (a rule, skill or fact whose name is in the user's
   message) go whole in a `<context>` block in front of it: at most 3, within half the share, once
