@@ -67,6 +67,7 @@ pub fn render_history(
     tool_role: bool,
     mode: HistoryMode,
     recent_turns: usize,
+    provider: Option<&str>,
 ) -> Rendered {
     let mut rendered = Rendered {
         messages: Vec::with_capacity(messages.len()),
@@ -106,7 +107,7 @@ pub fn render_history(
             continue;
         }
         let mut message = original.clone();
-        append_client_calls(&mut message);
+        append_client_calls(&mut message, provider);
         let mut steps = Vec::new();
         if message.role.eq_ignore_ascii_case("user") {
             media_first(&mut message.content);
@@ -187,8 +188,10 @@ pub fn inject(messages: &mut Vec<ExternalMessage>, origin: &mut Vec<Option<usize
 
 /// Puts `block` in front of a message's text
 /// The OpenAI `tool_calls` a client sends back with an assistant message, in the Engine's form
-/// (`<tool_call>` blocks after the text), so the template renders the call its result answers
-fn append_client_calls(message: &mut ExternalMessage) {
+/// (`<tool_call>` blocks after the text), so the template renders the call its result answers.
+/// For a provider's model, what the client sent back with a call besides name and arguments
+/// (Gemini 3's thought signature) is kept for that provider (`client_call_data`).
+fn append_client_calls(message: &mut ExternalMessage, provider: Option<&str>) {
     if !message.role.eq_ignore_ascii_case("assistant") {
         return;
     }
@@ -202,7 +205,8 @@ fn append_client_calls(message: &mut ExternalMessage) {
                 serde_json::Value::Null => "{}".to_string(),
                 value => value.to_string(),
             };
-            Some(cluaiz_core::tool_calls::canonical_call(function["name"].as_str()?, &arguments))
+            let data = provider.and_then(|provider| cluaiz_core::tool_calls::client_call_data(provider, call));
+            Some(cluaiz_core::tool_calls::canonical_call_with(function["name"].as_str()?, &arguments, data.as_ref()))
         })
         .collect();
     let text = message.content.text_content();
@@ -473,13 +477,72 @@ mod client_call_tests {
             tool_calls: Some(json!([{ "id": "c1", "type": "function", "function": { "name": "get_weather", "arguments": "{\"city\":\"Paris\"}" } }])),
             ..Default::default()
         };
-        append_client_calls(&mut message);
+        append_client_calls(&mut message, None);
         let text = message.content.text_content();
         let converted = cluaiz_core::tool_calls::openai_messages(&[("assistant".into(), text.clone()), ("tool".into(), "18".into())]);
         assert_eq!(converted[0]["tool_calls"][0]["function"]["name"], "get_weather");
         assert_eq!(converted[1]["name"], "get_weather");
         // sent twice (the text already holds the call): once
-        append_client_calls(&mut message);
+        append_client_calls(&mut message, None);
         assert_eq!(message.content.text_content(), text);
+    }
+
+    /// Gemini 3's parallel calls as a client sends them back: only the first carries the thought
+    /// signature (https://aistudio.google.com/docs/thought-signatures, read 2026-12-23)
+    fn gemini_calls_sent_back() -> ExternalMessage {
+        ExternalMessage {
+            role: "assistant".into(),
+            tool_calls: Some(json!([
+                { "id": "g-1", "type": "function", "extra_content": { "google": { "thought_signature": "SIG" } }, "function": { "name": "get_weather", "arguments": "{\"city\":\"Paris\"}" } },
+                { "id": "g-2", "type": "function", "function": { "name": "get_weather", "arguments": "{\"city\":\"Rome\"}" } }
+            ])),
+            ..Default::default()
+        }
+    }
+
+    fn sent_to(provider: &str, message: &ExternalMessage) -> Vec<serde_json::Value> {
+        let pairs = [("user".to_string(), "weather?".to_string()), ("assistant".into(), message.content.text_content()), ("tool".into(), "18".into()), ("tool".into(), "21".into())];
+        cluaiz_core::tool_calls::openai_messages_for(&pairs, Some(provider))
+    }
+
+    #[test]
+    fn a_providers_signature_the_client_sends_back_goes_to_that_provider_only() {
+        let mut message = gemini_calls_sent_back();
+        append_client_calls(&mut message, Some("gemini"));
+        let out = sent_to("gemini", &message);
+        let calls = &out[1]["tool_calls"];
+        assert_eq!(calls[0]["extra_content"]["google"]["thought_signature"], "SIG", "{out:?}");
+        assert_eq!(calls[0]["id"], "g-1");
+        assert!(calls[1].get("extra_content").is_none(), "the second parallel call has none: {out:?}");
+        // Both results follow both calls, in order (calls and results not interleaved)
+        assert_eq!((out[2]["tool_call_id"].clone(), out[3]["tool_call_id"].clone()), (calls[0]["id"].clone(), calls[1]["id"].clone()));
+        // Another provider gets names and arguments only, as before
+        let out = sent_to("groq", &message);
+        assert!(out[1]["tool_calls"].as_array().unwrap().iter().all(|c| c.get("extra_content").is_none() && c["id"] != "g-1"), "{out:?}");
+        // A local model (no provider) keeps the plain form
+        let mut local = gemini_calls_sent_back();
+        append_client_calls(&mut local, None);
+        assert!(!local.content.text_content().contains("SIG"));
+    }
+
+    #[test]
+    fn only_bounded_objects_a_client_sends_with_a_call_are_kept() {
+        let big = "x".repeat(cluaiz_core::tool_calls::MAX_CLIENT_CALL_DATA + 1);
+        let mut message = ExternalMessage {
+            role: "assistant".into(),
+            tool_calls: Some(json!([
+                { "id": "c1", "type": "function", "extra_content": "not an object", "function": { "name": "a", "arguments": "{}", "strict": true } },
+                { "id": "c2", "type": "function", "extra_content": { "google": { "thought_signature": big } }, "function": { "name": "b", "arguments": "{}" } },
+                { "id": "i".repeat(300), "type": "function", "extra_content": { "google": { "thought_signature": "S" } }, "function": { "name": "c", "arguments": "{}" } }
+            ])),
+            ..Default::default()
+        };
+        append_client_calls(&mut message, Some("gemini"));
+        let calls = cluaiz_core::tool_calls::parse_calls(&message.content.text_content()).1;
+        assert!(calls[0].provider_data.is_none(), "a string and a bool are not carried on");
+        assert!(calls[1].provider_data.is_none(), "a field past the size limit is not carried on");
+        let data = calls[2].provider_data.as_ref().expect("a small object is carried on");
+        assert_eq!(data["call"]["extra_content"]["google"]["thought_signature"], "S");
+        assert!(data.get("id").is_none(), "an id past 256 bytes is not");
     }
 }

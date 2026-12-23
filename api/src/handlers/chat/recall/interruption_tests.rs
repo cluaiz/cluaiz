@@ -22,7 +22,7 @@ fn interrupted_tools_stay_with_the_question_until_edited() {
         result: "buyer-4817".into(),
     };
     use crate::handlers::chat::context_plan::{render_history, HistoryMode};
-    let key = render_history(&sent, None, true, HistoryMode::Recent, 3).current_key.unwrap();
+    let key = render_history(&sent, None, true, HistoryMode::Recent, 3, None).current_key.unwrap();
     let record = cluaiz_agents::TurnRecord { key, block: String::new(), steps: vec![step] };
     crate::handlers::chat::ingest_events::save_interruption(chat, record, &[], None, 2, "first");
     let mut retry = cluaiz_agents::ChatLedger::get(chat).turns.last().unwrap().as_ref().clone();
@@ -39,7 +39,7 @@ fn interrupted_tools_stay_with_the_question_until_edited() {
     assert_eq!(combined, turn.steps);
     assert_eq!(combined.len(), 2);
     for tool_role in [true, false] {
-        let rendered = render_history(&sent, Some(&ledger), tool_role, HistoryMode::Recent, 3);
+        let rendered = render_history(&sent, Some(&ledger), tool_role, HistoryMode::Recent, 3, None);
         let texts: Vec<_> = rendered.messages.iter().map(|m| m.content.text_content()).collect();
         assert_eq!(texts[1], "find buyers");
         assert_eq!(texts.iter().filter(|t| t.contains("buyer-4817")).count(), 1);
@@ -78,7 +78,7 @@ fn a_retry_with_another_model_inherits_the_interrupted_work_once() {
         result: "buyer-4817".into(),
     };
     use crate::handlers::chat::context_plan::{render_history, HistoryMode};
-    let key = render_history(&sent, None, true, HistoryMode::Recent, 3).current_key.unwrap();
+    let key = render_history(&sent, None, true, HistoryMode::Recent, 3, None).current_key.unwrap();
     let record = cluaiz_agents::TurnRecord { key: key.clone(), block: String::new(), steps: vec![step.clone()] };
     crate::handlers::chat::ingest_events::save_interruption(chat, record, &[], None, 2, "groq-model");
     // The person retries the same question with another model: the request is logged again

@@ -354,11 +354,8 @@ impl cluaiz_agents::turn::Agent for ApiTurn<'_> {
         if ctx.client_tools.iter().any(|name| name == raw_fn_name) {
             let calls = self.client_call.get_or_insert_with(|| json!([]));
             let index = calls.as_array().map_or(0, Vec::len);
-            let call = json!({
-                "id": format!("call_{}_{index}", Utc::now().timestamp_millis()),
-                "type": "function",
-                "function": {"name": raw_fn_name, "arguments": payload_str}
-            });
+            // With what its provider must get back (Gemini 3's thought signature)
+            let call = cluaiz_core::tool_calls::client_tool_call(&call.raw, raw_fn_name, &payload_str, format!("call_{}_{index}", Utc::now().timestamp_millis()));
             if let Some(list) = calls.as_array_mut() {
                 list.push(call.clone());
             }

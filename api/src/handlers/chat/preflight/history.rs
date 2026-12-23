@@ -77,7 +77,7 @@ pub(super) async fn prepare_history(state: &Arc<AppState>, request: &ExternalCha
     let native_tools = policy.tool_format == "native" && (provider.is_some() || super::super::tool_turns::template_renders_tools(chat_tmpl.as_deref()));
     let tool_role = native_tools || provider.is_some() || super::super::tool_turns::template_has_tool_role(chat_tmpl.as_deref());
     let render_started = std::time::Instant::now();
-    let rendered = context_plan::render_history(&request.messages, ledger.as_ref(), tool_role, history_mode, policy.recent_turns_min);
+    let rendered = context_plan::render_history(&request.messages, ledger.as_ref(), tool_role, history_mode, policy.recent_turns_min, provider.as_ref().map(|run| run.target.provider.as_str()));
     let render_ms = render_started.elapsed().as_millis() as u64;
     let mut augmented_messages = rendered.messages;
     let mut origin = rendered.origin;
