@@ -11,6 +11,7 @@ mod certainty_tests;
 pub mod commands;
 #[cfg(test)]
 mod commands_tests;
+mod endings;
 pub mod failure;
 #[cfg(test)]
 mod failure_tests;
