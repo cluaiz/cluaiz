@@ -36,6 +36,9 @@ mod refusal_tests;
 pub mod requests;
 #[cfg(test)]
 mod requests_tests;
+pub mod sentences;
+#[cfg(test)]
+mod sentences_tests;
 pub mod session;
 #[cfg(test)]
 mod session_tests;
