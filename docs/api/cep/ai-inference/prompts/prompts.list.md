@@ -114,6 +114,7 @@ Lists every prompt.
 | `workspace.source_website` | Heading of a saved website that `read_item` returns, above its pages | `name`, `url`, `note` |
 | `workspace.source_api` | Heading of a saved external API that `read_item` returns: how to call it, above its endpoints | `name`, `url`, `note`, `methods`, `sign_in` |
 | `workspace.read_source` | Added to the description of `read_item` when the project has sources | none |
+| `workspace.read_source_hint` | In a chat's `<tools_hint>`, when the project has sources | none |
 | `workspace.cut` | Note after an instruction file that did not fit whole | `name` |
 | `workspace.read_item_hint` | In a chat's `<tools_hint>`, when the project's index lists rules or skills | none |
 | `workspace.read_item` | Description of the `read_item` tool | none |

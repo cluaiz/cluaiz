@@ -8,6 +8,7 @@ use std::collections::HashSet;
 use std::sync::Arc;
 
 use cluaiz_agents::workspace::{budget_for, matching, Kind, Placement, Workspace, WorkspacePrompt};
+use cluaiz_agents::memory::{directory, SessionHeader};
 use cluaiz_context::Policy;
 use serde_json::{json, Value};
 
@@ -18,18 +19,30 @@ pub struct Project {
 }
 
 /// The workspace's agent files for a chat with a context of `n_ctx` tokens. None when the policy
-/// turns them off or the chat keeps nothing of the user's (a strict private chat).
-pub fn for_chat(policy: &Policy, n_ctx: usize, strict_private: bool) -> Result<Option<Project>, String> {
+/// turns them off or the chat keeps nothing of the user's (a strict private chat). `user` is who the
+/// answer is for ([`reader`]): the project's sources are given only to its members.
+pub fn for_chat(policy: &Policy, n_ctx: usize, strict_private: bool, user: &str) -> Result<Option<Project>, String> {
     if policy.project_files == "off" || strict_private {
         return Ok(None);
     }
-    let workspace = scan(&cluaiz_agents::ToolsEngine::workspace_dir());
+    let workspace = Workspace::for_folder_as(&cluaiz_agents::ToolsEngine::workspace_dir(), &installed(), user);
     if let Some(error) = &workspace.memory_error { return Err(error.clone()); }
     let prompt = workspace.prompt(budget_for(n_ctx));
     Ok(Some(Project { workspace: Arc::new(workspace), prompt }))
 }
 
 impl Project {
+    /// How to use `read_item`, for a chat whose tools say nothing else: for the listed rules and
+    /// skills, for the sources, or both
+    pub fn read_hint(&self) -> String {
+        let listed = |source: bool| {
+            let of = |kind: &str| matches!(kind, "website" | "api") == source && kind != "memory";
+            self.prompt.parts.iter().any(|part| of(&part.kind) && matches!(part.placement, Placement::Index | Placement::Cut))
+        };
+        let hints = [(listed(false), "workspace.read_item_hint"), (listed(true), "workspace.read_source_hint")];
+        hints.iter().filter(|(shown, _)| *shown).map(|(_, id)| format!("{}\n", cluaiz_core::prompts::text(id))).collect()
+    }
+
     /// Items the model can only reach with `read_item`: listed in the index, or cut
     pub fn has_unread(&self) -> bool {
         self.prompt.parts.iter().any(|part| part.kind != "memory" && matches!(part.placement, Placement::Index | Placement::Cut))
@@ -109,8 +122,27 @@ pub fn read_item(workspace: &Workspace, name: &str, kind: &str) -> (String, Opti
 /// The workspace's agent files. Skills installed from the registry are left out of the index:
 /// the model finds them with the tool search, like every installed tool.
 pub fn scan(dir: &std::path::Path) -> Workspace {
-    let installed: Vec<String> = cluaiz_agents::ToolsEngine::registry().map(|registry| registry.installed_tools.into_keys().collect()).unwrap_or_default();
-    Workspace::for_folder(dir, &installed)
+    Workspace::for_folder(dir, &installed())
+}
+
+fn installed() -> Vec<String> {
+    cluaiz_agents::ToolsEngine::registry().map(|registry| registry.installed_tools.into_keys().collect()).unwrap_or_default()
+}
+
+/// Who an answer is for: the request's caller. A request the Engine makes itself (an agent of a
+/// chat) names none: then it is the owner of its session, and nobody when others share that session,
+/// since any of them may have asked. An organisation's admins open its sessions unshared, so a session
+/// outside the owner's personal organisation counts as shared.
+pub fn reader(caller: Option<&str>, session: Option<&SessionHeader>) -> String {
+    match (caller, session) {
+        (Some(caller), _) => caller.to_string(),
+        (None, Some(header)) => {
+            let owner = directory::owner_of(header);
+            let alone = header.share.as_deref().is_none_or(|share| share == "owner") && directory::org_of(header) == directory::personal_org(owner);
+            if alone { owner.to_string() } else { String::new() }
+        }
+        (None, None) => directory::LOCAL_USER.to_string(),
+    }
 }
 
 /// `context_report.plan.project`: the project root, the budget, and how each file went in
@@ -195,6 +227,31 @@ pub fn glob_rules(workspace: &Workspace, files: &[String], sent: &mut Vec<String
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_shared_session_never_reads_as_its_owner() {
+        let session = |share: Option<&str>, org: Option<&str>| SessionHeader { owner: Some("u_owner".into()), share: share.map(Into::into), org_id: org.map(Into::into), ..Default::default() };
+        // The caller counts, whoever owns the session
+        assert_eq!(reader(Some("u_token_ci"), Some(&session(None, None))), "u_token_ci");
+        // An agent of a chat names no caller
+        assert_eq!(reader(None, None), "u_owner");
+        assert_eq!(reader(None, Some(&session(Some("owner"), Some("org_u_owner")))), "u_owner");
+        assert_eq!(reader(None, Some(&SessionHeader { owner: Some("u_token_ci".into()), ..Default::default() })), "u_token_ci");
+        for shared in [session(Some("org"), None), session(Some("members"), None), session(None, Some("org_shop"))] {
+            assert_eq!(reader(None, Some(&shared)), "");
+        }
+    }
+
+    #[test]
+    fn the_hint_names_sources_without_the_wording_of_rules() {
+        let part = |kind: &str, placement| cluaiz_agents::workspace::Part { kind: kind.into(), name: "x".into(), placement, chars: 1, total: 1 };
+        let project = |parts| Project { workspace: Arc::new(Workspace::default()), prompt: WorkspacePrompt { parts, ..Default::default() } };
+        let sources = project(vec![part("website", Placement::Index), part("memory", Placement::Index), part("skill", Placement::Left)]);
+        assert!(sources.has_unread() && sources.read_hint().contains("saved page") && !sources.read_hint().contains("follow"));
+        let skills = project(vec![part("skill", Placement::Index), part("api", Placement::Left)]);
+        assert!(skills.read_hint().contains("follow it") && !skills.read_hint().contains("saved page"));
+        assert_eq!(project(vec![part("skill", Placement::Index), part("api", Placement::Index)]).read_hint().lines().count(), 2);
+    }
 
     #[test]
     fn a_tool_call_on_a_project_file_brings_its_glob_rules_once() {

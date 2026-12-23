@@ -39,6 +39,7 @@ const DEFAULTS: &[&str] = &[
     include_str!("../prompts/workspace.source_website.md"),
     include_str!("../prompts/workspace.source_api.md"),
     include_str!("../prompts/workspace.read_source.md"),
+    include_str!("../prompts/workspace.read_source_hint.md"),
     include_str!("../prompts/workspace.cut.md"),
     include_str!("../prompts/workspace.read_item.md"),
     include_str!("../prompts/workspace.read_item_hint.md"),

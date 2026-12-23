@@ -380,7 +380,7 @@ pub(super) async fn choose_tools(state: &Arc<AppState>, request: &ExternalChatRe
     }
 
     if project_read && hint_lines.is_empty() {
-        hint_lines = format!("{}\n", cluaiz_core::prompts::text("workspace.read_item_hint"));
+        hint_lines = project.as_ref().map(|p| p.read_hint()).unwrap_or_default();
     }
 
     // Bound tools: whole schemas and whole skill instructions, or left out; never cut. With

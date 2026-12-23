@@ -105,7 +105,11 @@ pub(super) async fn prepare_history(state: &Arc<AppState>, request: &ExternalCha
     block_notes.extend(relevant_notes);
     // The workspace's agent files (AGENTS.md, .agents/), as the terminal agent reads them: the
     // same files give the same text, so the system prompt stays the same while they do
-    let project = if request.plain_prompt { None } else { super::super::project::for_chat(&policy, dynamic_context_limit, skip_brain)
+    let session = request.session_id.as_deref().filter(|_| request.caller_user.is_none());
+    let session = session.map(|id| cluaiz_agents::memory::store_for(id).header(id)).transpose()
+        .map_err(|error| error_response(request, request_id, format!("The session store could not be read: {error}"), "server_error", Some("session_store_unavailable")))?.flatten();
+    let reader = super::super::project::reader(request.caller_user.as_deref(), session.as_ref());
+    let project = if request.plain_prompt { None } else { super::super::project::for_chat(&policy, dynamic_context_limit, skip_brain, &reader)
         .map_err(|error| error_response(request, request_id, error, "server_error", Some("project_memory_unavailable")))? };
     let project_text = project.as_ref().map(|p| p.prompt.text.clone()).unwrap_or_default();
     context_plan::inject(&mut augmented_messages, &mut origin, "", &project_text);
