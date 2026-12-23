@@ -20,6 +20,7 @@ mod frames_tests;
 pub mod jobs;
 #[cfg(test)]
 mod test_jobs;
+pub mod language_match;
 pub mod leases;
 #[cfg(test)]
 mod leases_tests;

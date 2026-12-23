@@ -86,3 +86,80 @@ fn a_failed_setup_names_the_model_and_the_reason() {
         assert_eq!(at_fault(&error, stt, ids.0), expected);
     }
 }
+/// The two models of a call whose voice speaks `voice` and whose recognizer declares `read`
+fn heard_and_spoken(tag: &str, read: &[&str], voice: &str) -> Result<Support, Error> {
+    let stt = json!({"model":"s","data":read});
+    let tts = json!({"model":"t","data":[{"id":"v","language":voice,"default":false}],
+"capabilities":{"languages":[voice],"voice_mode":"preset","language_control":"explicit","coherent_input":true}});
+    inspect(&stt, &tts, ("s", "t"), "v", tag)
+}
+#[test]
+fn a_language_without_a_region_is_covered_by_any_region_of_it() {
+    for (tag, declared) in [("en", "en-us"), ("pt", "pt_BR"), ("es", "es-419"), ("sr-Latn", "sr-Latn-RS"), ("ar", "ar-EG")] {
+        let s = heard_and_spoken(tag, &[declared], declared).unwrap();
+        for found in [s.recognition, s.synthesis] {
+            assert!(!matches!(found, Coverage::Unsupported | Coverage::Exact), "{tag} by {declared}: {found:?}");
+        }
+    }
+}
+#[test]
+fn another_region_is_covered_but_never_exact() {
+    for (tag, declared) in [("en-AU", "en-US"), ("pt-PT", "pt-BR"), ("fr-CA", "fr-FR"), ("zh-Hant-HK", "zh-Hant-TW")] {
+        let s = heard_and_spoken(tag, &[declared], declared).unwrap();
+        for found in [s.recognition, s.synthesis] {
+            assert!(!matches!(found, Coverage::Unsupported | Coverage::Exact), "{tag} by {declared}: {found:?}");
+        }
+    }
+}
+#[test]
+fn another_script_or_language_is_not_covered() {
+    for (tag, declared) in [("zh-Hant", "zh-Hans"), ("zh-Hans-CN", "zh-Hant-CN"), ("sr-Latn", "sr-Cyrl"), ("sr-Latn-RS", "sr-Cyrl-RS"), ("yue", "zh-HK"), ("zh", "zh-yue"), ("nb", "nn-NO")] {
+        let s = heard_and_spoken(tag, &[declared], declared).unwrap();
+        assert_eq!((s.recognition, s.synthesis), (Coverage::Unsupported, Coverage::Unsupported), "{tag} by {declared}");
+    }
+}
+#[test]
+fn a_script_only_one_side_names_is_not_claimed() {
+    for (tag, declared) in [("zh", "zh-Hans"), ("zh-TW", "zh-Hans-CN"), ("sr", "sr-Latn")] {
+        let s = heard_and_spoken(tag, &[declared], declared).unwrap();
+        assert_eq!((s.recognition, s.synthesis), (Coverage::Unknown, Coverage::Unknown), "{tag} by {declared}");
+    }
+}
+#[test]
+fn the_region_that_is_used_is_reported_in_the_models_spelling() {
+    use Coverage::*;
+    for (tag, declared, coverage, used) in [
+        ("en", &["en-gb", "en-us"][..], Narrower, Some("en-gb")),
+        ("EN-us", &["en-gb", "en_US"], Exact, Some("en_US")),
+        ("en-US", &["en-GB", "en"], PrimaryOnly, Some("en")),
+        ("en-AU", &["fr", "en-US"], OtherVariety, Some("en-US")),
+        ("ca-valencia", &["ca-ES"], Narrower, Some("ca-ES")),
+        ("de-1996", &["de-1901"], OtherVariety, Some("de-1901")),
+        ("zh-Hant-TW", &["zh-Hans", "zh", "zh-Hant"], PrimaryOnly, Some("zh-Hant")),
+        ("zh-cmn-Hans", &["zh"], PrimaryOnly, Some("zh")),
+        ("zh-yue", &["yue"], Exact, Some("yue")),
+        ("zh", &["zh-Hans-CN", "zh-Hans-SG"], Unknown, Some("zh-Hans-CN")),
+        ("sr", &["sr-Cyrl", "sr-Latn"], Unknown, None),
+        ("sr", &["sr-Latn", "sr"], Exact, Some("sr")),
+        ("am", &[], Unknown, None),
+        ("am", &["ti"], Unsupported, None),
+    ] {
+        let s = heard_and_spoken(tag, declared, "und").unwrap();
+        assert_eq!((s.recognition, s.recognition_tag.as_deref()), (coverage, used), "{tag} by {declared:?}");
+    }
+    // A voice that fits does not help when the model does not take the language
+    let s = {
+        let tts = json!({"model":"t","data":[{"id":"v","language":"en-us","default":false}],
+"capabilities":{"languages":["fr"],"voice_mode":"preset","language_control":"explicit","coherent_input":true}});
+        inspect(&json!({"model":"s","data":["en"]}), &tts, ("s", "t"), "v", "en").unwrap()
+    };
+    assert_eq!((s.synthesis, s.synthesis_tag), (Unsupported, None));
+    // The model has both regions; the chosen voice speaks one of them
+    let stt = json!({"model":"s","data":[]});
+    let tts = json!({"model":"t","data":[{"id":"v","language":"en-gb","default":false},{"id":"d","language":null,"default":true}],
+"capabilities":{"languages":["en-us","en-gb"],"voice_mode":"preset","language_control":"explicit","coherent_input":false}});
+    for (voice, tag, coverage, used) in [("v", "en", Narrower, "en-gb"), ("v", "en-US", OtherVariety, "en-gb"), ("d", "en-GB", Exact, "en-gb")] {
+        let s = inspect(&stt, &tts, ("s", "t"), voice, tag).unwrap();
+        assert_eq!((s.synthesis, s.synthesis_tag.as_deref()), (coverage, Some(used)), "{voice} {tag}");
+    }
+}

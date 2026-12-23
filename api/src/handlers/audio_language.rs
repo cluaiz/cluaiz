@@ -1,30 +1,45 @@
 //! Speech identifier syntax and lookup against the selected transcription package.
-use icu_locale_core::LanguageIdentifier;
+use icu_locale_core::{subtags::Language, LanguageIdentifier};
 
 /// Preserve caller spelling, including legacy underscore separators. Bound parsing work
 /// before allocating for variants. Language, script, region and variants belong here,
 /// while locale preferences such as calendars do not select a speech language.
 pub(crate) fn valid_tag(tag: &str) -> bool {
+    identifier(tag).is_some()
+}
+
+pub(crate) struct Identifier {
+    pub id: LanguageIdentifier,
+    /// The language an extended one is written under: `zh` for `zh-yue`, whose own language is `yue`
+    pub within: Option<Language>,
+}
+
+/// The parts of a tag, or `None` when it is not a language tag
+pub(crate) fn identifier(tag: &str) -> Option<Identifier> {
     const MAX_TAG_BYTES: usize = 255;
     if tag.len() > MAX_TAG_BYTES {
-        return false;
+        return None;
     }
-    let tag = without_extlangs(&tag.replace('_', "-"));
-    LanguageIdentifier::try_from_str(&tag).is_ok()
+    let (tag, extended) = without_extlangs(&tag.replace('_', "-"));
+    let mut id = LanguageIdentifier::try_from_str(&tag).ok()?;
+    let own = extended.and_then(|e| Language::try_from_str(&e).ok());
+    let within = own.map(|own| std::mem::replace(&mut id.language, own));
+    Some(Identifier { id, within })
 }
 
 /// BCP 47 lets up to three 3-letter subtags follow a 2 or 3-letter language (`zh-yue`,
-/// `zh-cmn-Hans`). The parser knows only the canonical form without them.
-fn without_extlangs(tag: &str) -> String {
+/// `zh-cmn-Hans`). The parser knows only the form without them; the last one is returned beside it.
+fn without_extlangs(tag: &str) -> (String, Option<String>) {
     let letters = |part: &str, sizes: std::ops::RangeInclusive<usize>| {
         sizes.contains(&part.len()) && part.bytes().all(|b| b.is_ascii_alphabetic())
     };
     let mut parts: Vec<&str> = tag.split('-').collect();
+    let mut extended = None;
     if letters(parts[0], 2..=3) {
         let extra = parts[1..].iter().take(3).take_while(|p| letters(p, 3..=3)).count();
-        parts.drain(1..1 + extra);
+        extended = parts.drain(1..1 + extra).last().map(str::to_owned);
     }
-    parts.join("-")
+    (parts.join("-"), extended)
 }
 
 /// Letters a request's `language` and each entry of `languages` may have when they are no known tag

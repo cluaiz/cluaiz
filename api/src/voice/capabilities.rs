@@ -1,18 +1,15 @@
 //! Negotiation consumes audio.languages and audio.voices without guessing a package family.
-use super::failure::Role;
+pub use super::language_match::Coverage;
+use super::{failure::Role, language_match::{best, Found}};
 use crate::handlers::audio::language::valid_tag;
 use serde_json::Value;
-#[derive(Debug, PartialEq, Eq)]
-pub enum Coverage {
-    Exact,
-    PrimaryOnly,
-    Unknown,
-    Unsupported,
-}
 #[derive(Debug, PartialEq, Eq)]
 pub struct Support {
     pub recognition: Coverage,
     pub synthesis: Coverage,
+    /// The declared tags the models are given, in their own spelling. `None`: the request's own tag
+    pub recognition_tag: Option<String>,
+    pub synthesis_tag: Option<String>,
     pub explicit_language: bool,
     pub coherent_input: bool,
     pub voice_mode: String,
@@ -26,29 +23,10 @@ pub enum Error {
     InvalidSelection,
 }
 
-fn coverage(tag: &str, available: &Value) -> Result<Coverage, Error> {
+fn coverage<'a>(tag: &str, available: &'a Value) -> Result<Found<'a>, Error> {
     let entries = available.as_array().ok_or(Error::InvalidCatalogue)?;
-    let mut exact = false;
-    let mut primary = false;
-    let requested = tag.replace('_', "-");
-    let base = requested.split('-').next().ok_or(Error::InvalidSelection)?;
-    for entry in entries {
-        let id = entry
-            .as_str()
-            .filter(|s| valid_tag(s))
-            .ok_or(Error::InvalidCatalogue)?;
-        exact |= id.replace('_', "-").eq_ignore_ascii_case(&requested);
-        primary |= id.eq_ignore_ascii_case(base);
-    }
-    Ok(if exact {
-        Coverage::Exact
-    } else if primary {
-        Coverage::PrimaryOnly
-    } else if entries.is_empty() {
-        Coverage::Unknown
-    } else {
-        Coverage::Unsupported
-    })
+    let declared: Option<Vec<&str>> = entries.iter().map(Value::as_str).collect();
+    best(tag, &declared.ok_or(Error::InvalidCatalogue)?).ok_or(Error::InvalidCatalogue)
 }
 /// Check one requested language at a time. Unknown coverage cannot authorize a fallback.
 pub fn inspect(
@@ -85,24 +63,23 @@ pub fn inspect(
         .filter(|m| !m.trim().is_empty())
         .ok_or(Error::InvalidCatalogue)?;
     let model = coverage(tag, &caps["languages"])?;
+    let read = coverage(tag, &stt["data"])?;
     let synthesis = match chosen.get("language") {
+        // The voice decides which region is heard, the list of the model whether it can be asked for
         Some(Value::String(lang)) => {
-            let single = Value::Array(vec![Value::String(lang.clone())]);
-            match (model, coverage(tag, &single)?) {
-                (Coverage::Unsupported, _) | (_, Coverage::Unsupported) => Coverage::Unsupported,
-                (Coverage::Unknown, _) => Coverage::Unknown,
-                (Coverage::PrimaryOnly, _) | (_, Coverage::PrimaryOnly) => Coverage::PrimaryOnly,
-                _ => Coverage::Exact,
-            }
+            let voice = best(tag, &[lang.as_str()]).ok_or(Error::InvalidCatalogue)?;
+            let coverage = voice.coverage.max(model.coverage);
+            Found { coverage, tag: voice.tag.filter(|_| coverage != Coverage::Unsupported) }
         }
-        Some(Value::Null) if chosen["default"] == true => model,
-        Some(Value::Null) if model == Coverage::Unsupported => Coverage::Unsupported,
-        Some(Value::Null) => Coverage::Unknown,
+        Some(Value::Null) if chosen["default"] == true || model.coverage == Coverage::Unsupported => model,
+        Some(Value::Null) => Found { coverage: Coverage::Unknown, tag: None },
         _ => return Err(Error::InvalidCatalogue),
     };
     Ok(Support {
-        recognition: coverage(tag, &stt["data"])?,
-        synthesis,
+        recognition: read.coverage,
+        synthesis: synthesis.coverage,
+        recognition_tag: read.tag.map(str::to_owned),
+        synthesis_tag: synthesis.tag.map(str::to_owned),
         explicit_language,
         coherent_input: caps["coherent_input"]
             .as_bool()
