@@ -43,7 +43,8 @@ struct Set {
     #[serde(default)]
     rules: Option<String>,
     /// The organisation's own choices, replaced whole: `delete_after_days` (default 30),
-    /// `default_share` for new sessions (`owner`, `members` or `org`)
+    /// `default_share` for new sessions (`owner`, `members` or `org`), `voice` for its calls:
+    /// `think_mode` (`off`, `on` or `auto`) and `reasoning_effort` as for chats, else as in `config.get`
     #[serde(default)]
     #[schemars(with = "Option<Value>")]
     settings: Option<OrgSettings>,

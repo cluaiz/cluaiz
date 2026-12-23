@@ -1,8 +1,10 @@
 //! Voice call settings (`voice` in `config/settings.json`): how many calls may be open, how long a
-//! silent client keeps one, how long the models may take, how much of an answer is spoken, and how
-//! long `work.start` requests are remembered. Read when a call or a job starts and for each turn, so a
-//! change needs no restart. The packet and playback sizes are part of the protocol, not settings.
+//! silent client keeps one, how long the models may take, how much a model thinks before a spoken
+//! answer, how much of an answer is spoken, and how long `work.start` requests are remembered. Read
+//! when a call or a job starts and for each turn, so a change needs no restart. The packet and playback
+//! sizes are part of the protocol, not settings.
 
+use crate::settings::{FeatureState, ThinkingBudget};
 use serde::{Deserialize, Serialize};
 use std::ops::RangeInclusive;
 
@@ -18,6 +20,11 @@ pub struct VoiceSettings {
     pub lease_seconds: u64,
     /// Seconds recognition, answer and speech of one turn may take together; playback is not counted
     pub turn_seconds: u64,
+    /// Thinking before a spoken answer, as `optimization.think_mode` for chats: `off`, `on` or `auto`.
+    /// The caller hears nothing while a model thinks
+    pub think_mode: FeatureState,
+    /// How much a model may think then, as `optimization.reasoning_effort` for chats
+    pub reasoning_effort: ThinkingBudget,
     /// Characters of an answer that are spoken, up to the end of a sentence; the rest is text only
     pub max_spoken_characters: usize,
     /// The latest `work.start` requests of one user that are recognised when they are repeated
@@ -35,6 +42,8 @@ impl Default for VoiceSettings {
             max_calls_per_user: 4,
             lease_seconds: 120,
             turn_seconds: 180,
+            think_mode: FeatureState::Off,
+            reasoning_effort: ThinkingBudget::Auto,
             max_spoken_characters: 4096,
             remembered_jobs_per_user: 128,
             remembered_jobs: 1024,
@@ -43,7 +52,29 @@ impl Default for VoiceSettings {
     }
 }
 
+/// What an organisation chooses for its own calls; a value left out is the Engine's
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct OrgVoice {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub think_mode: Option<FeatureState>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reasoning_effort: Option<ThinkingBudget>,
+}
+
+impl OrgVoice {
+    pub fn is_empty(&self) -> bool {
+        *self == Self::default()
+    }
+}
+
 impl VoiceSettings {
+    /// The thinking of one spoken answer. Off comes with an effort of zero: a model that cannot leave
+    /// its thinking out then closes it at once, instead of thinking unheard
+    pub fn thinking(&self, org: &OrgVoice) -> (FeatureState, ThinkingBudget) {
+        let mode = org.think_mode.unwrap_or(self.think_mode);
+        let effort = org.reasoning_effort.unwrap_or(self.reasoning_effort);
+        (mode, if mode == FeatureState::Off { ThinkingBudget::Tokens(0) } else { effort })
+    }
     /// A partial update (only the keys a client changed); unknown keys and bad values are an error
     pub fn merged_with(&self, patch: &serde_json::Value) -> Result<Self, String> {
         let patch = patch.as_object().ok_or("voice settings update must be a JSON object")?;
@@ -86,6 +117,25 @@ mod tests {
             json!({ "remember_jobs_seconds": 1 }), json!({ "remember_jobs_seconds": 3601 }), json!({ "unknown": 2 }), json!(3),
         ] {
             assert!(base.merged_with(&bad).is_err(), "{bad}");
+        }
+    }
+
+    #[test]
+    fn a_call_thinks_as_its_organisation_chose() {
+        let engine = VoiceSettings::default();
+        let org = |v| serde_json::from_value::<OrgVoice>(v).unwrap();
+        assert_eq!(engine.thinking(&org(json!({}))).0, FeatureState::Off, "off until someone chooses");
+        let on = org(json!({ "think_mode": "on", "reasoning_effort": "low" }));
+        assert_eq!(engine.thinking(&on), (FeatureState::On, ThinkingBudget::Low));
+        // One value is enough; the other one is the Engine's
+        let engine = engine.merged_with(&json!({ "think_mode": "auto", "reasoning_effort": 256 })).unwrap();
+        assert_eq!(engine.thinking(&org(json!({}))), (FeatureState::Auto, ThinkingBudget::Tokens(256)));
+        assert_eq!(engine.thinking(&org(json!({ "reasoning_effort": "high" }))), (FeatureState::Auto, ThinkingBudget::High));
+        // No effort can switch on what is off: the budget is zero, so a model that cannot leave its
+        // thinking out closes it at once
+        assert_eq!(engine.thinking(&org(json!({ "think_mode": "off" }))), (FeatureState::Off, ThinkingBudget::Tokens(0)));
+        for bad in [json!({ "think_mode": "sometimes" }), json!({ "reasoning_effort": "lots" })] {
+            assert!(engine.merged_with(&bad).is_err(), "{bad}");
         }
     }
 

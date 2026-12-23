@@ -7886,7 +7886,7 @@
           "required": false,
           "schema": {
             "default": null,
-            "description": "The organisation's own choices, replaced whole: `delete_after_days` (default 30),\n`default_share` for new sessions (`owner`, `members` or `org`)"
+            "description": "The organisation's own choices, replaced whole: `delete_after_days` (default 30),\n`default_share` for new sessions (`owner`, `members` or `org`), `voice` for its calls:\n`think_mode` (`off`, `on` or `auto`) and `reasoning_effort` as for chats, else as in `config.get`"
           }
         }
       ],

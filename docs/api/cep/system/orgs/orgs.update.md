@@ -30,7 +30,7 @@ params:
   - name: "settings"
     type: "any"
     req: false
-    desc: "The organisation's own choices, replaced whole: `delete_after_days` (default 30), `default_share` for new sessions (`owner`, `members` or `org`)"
+    desc: "The organisation's own choices, replaced whole: `delete_after_days` (default 30), `default_share` for new sessions (`owner`, `members` or `org`), `voice` for its calls: `think_mode` (`off`, `on` or `auto`) and `reasoning_effort` as for chats, else as in `config.get`"
     example: null
 request_payload: |
   {
@@ -114,9 +114,26 @@ flowchart TD
 | `name` | string \| null | No | New name |
 | `org_id` | string | Yes | The organisation |
 | `rules` | string \| null | No | The organisation's rules (`AGENTS.md`), replaced whole; sent before every session's own rules |
-| `settings` | any | No | The organisation's own choices, replaced whole: `delete_after_days` (default 30), `default_share` for new sessions (`owner`, `members` or `org`) |
+| `settings` | any | No | The organisation's own choices, replaced whole: `delete_after_days` (default 30), `default_share` for new sessions (`owner`, `members` or `org`), `voice` for its calls: `think_mode` (`off`, `on` or `auto`) and `reasoning_effort` as for chats, else as in `config.get` |
 
 Unknown parameters are refused (`-32602`). A parameter left out takes the default named in its row; without a named default it does not apply to the call.
+
+### Thinking in voice calls
+
+`settings.voice` holds how much the chat model thinks before a spoken answer in the calls of this organisation. It uses the
+names and values of the chat settings. Written chats and background jobs keep their own settings.
+
+```json
+{ "org_id": "org_acme", "settings": { "voice": { "think_mode": "on", "reasoning_effort": "low" } } }
+```
+
+| `think_mode` | In a call |
+|---|---|
+| `off` | The model answers at once. A model that always thinks gets a budget of zero, so it closes its thinking and answers |
+| `on` | It may think up to `reasoning_effort`; the caller hears the answer after that |
+| `auto` | As in chats: the model may think, and models without thinking just answer |
+
+A key left out takes the Engine's value: `voice.think_mode` and `voice.reasoning_effort` of `config.set`. The next answer uses a change.
 
 ## Request examples
 
@@ -232,7 +249,7 @@ console.log(reply.result);
 
 ## Limits, state and related operations
 
-Fields left out keep their value. The rules are read when an agent runs (`agents.run`) in the organisation's sessions.
+Fields left out keep their value; `settings` is one field, so send all of its keys. The rules are read when an agent runs (`agents.run`) in the organisation's sessions.
 
 - [`orgs.add_member`](orgs.add_member.md)
 - [`orgs.create`](orgs.create.md)

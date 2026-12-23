@@ -25,7 +25,7 @@ fn test_directory_primary_across_two_homes() -> Result<()> {
     match mode.as_deref() {
         Some("write") => {
             for id in ["u_a", "u_b", "u_c"] { ensure_user(id)?; }
-            save_org(&Org { id:"org_team".into(), owner:"u_a".into(), members:vec![Member {user:"u_b".into(),role:"viewer".into()}], settings:OrgSettings {delete_after_days:Some(0),default_share:None}, ..Default::default() })?;
+            save_org(&Org { id:"org_team".into(), owner:"u_a".into(), members:vec![Member {user:"u_b".into(),role:"viewer".into()}], settings:OrgSettings {delete_after_days:Some(0),..Default::default()}, ..Default::default() })?;
             save_org(&Org { id:"org_private".into(), owner:"u_c".into(), ..Default::default() })?;
         }
         Some("read_edit") => {

@@ -52,6 +52,9 @@ pub struct OrgSettings {
     /// Who may open a new session of the organisation: `owner` (default), `members` or `org`
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub default_share: Option<String>,
+    /// Thinking in the organisation's voice calls; a value left out is the Engine's (`voice` in `config.get`)
+    #[serde(default, skip_serializing_if = "cluaiz_core::OrgVoice::is_empty")]
+    pub voice: cluaiz_core::OrgVoice,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -488,7 +491,7 @@ mod tests {
             members: vec![Member { user: "u_sita".into(), role: "member".into() }, Member { user: "u_vee".into(), role: "viewer".into() }],
             created: now(),
             deleting_after: None,
-            settings: OrgSettings { delete_after_days: Some(7), default_share: None },
+            settings: OrgSettings { delete_after_days: Some(7), ..Default::default() },
         })
         .unwrap();
 

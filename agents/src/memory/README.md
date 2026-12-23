@@ -240,7 +240,7 @@ replicas and failed-enqueue retry are detailed in
           session.json, events.jsonl, ledger.jsonl, kv/    its own conversation, same files as a chat
           agents/<child>/          an agent of that agent (nested), same files again
   users/<user-id>/user.json        one user
-  orgs/<org-id>/org.json           one organisation (+ AGENTS.md, its instructions)
+  orgs/<org-id>/org.json           one organisation and its settings (+ AGENTS.md, its instructions)
   activity/<yyyy-mm>/<date>.jsonl  one line per action; month.json and overview.json are totals
   notes/notes.jsonl                facts and preferences that outlive a chat
   sessions/memory_notes/           notes as items with their vectors (a memory session, not listed)
