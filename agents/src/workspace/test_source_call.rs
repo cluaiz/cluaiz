@@ -10,6 +10,9 @@ fn only_saved_apis_are_called_and_only_as_they_were_saved() {
     let sources = home.load().0;
     assert_eq!(sources.call_schema().unwrap()["function"]["name"], super::CALL_API);
     let key = "connection:p-1:shop";
+    assert_eq!(sources.call_schema().unwrap()["function"]["parameters"]["properties"]["max_bytes"]["maximum"], 32768);
+    assert_eq!(sources.may_call(&json!({ "url": "https://open.com/x", "max_bytes": 32768, "connection": null })), Ok(()));
+    assert!(sources.may_call(&json!({ "url": "https://open.com/x", "max_bytes": 32769 })).unwrap_err().contains("max_bytes"));
     for good in [json!({ "url": "https://api.shop.com/v1/orders?id=7", "connection": key }), json!({ "url": "https://api.shop.com/v1", "connection": key }), json!({ "url": "https://open.com/x", "method": "POST", "json": {} })] {
         assert_eq!(sources.may_call(&good), Ok(()), "{good}");
     }

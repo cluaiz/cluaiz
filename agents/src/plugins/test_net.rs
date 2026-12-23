@@ -295,3 +295,25 @@ fn a_damaged_settings_file_is_never_written_over() {
     }
     let _ = std::fs::remove_dir_all(&folder);
 }
+
+/// With a key, the whole answer is searched for it before the answer is cut
+#[test]
+fn a_cut_answer_to_a_call_with_a_key_is_shown_only_without_the_key() {
+    let ask = |body: String| {
+        let port = local_server(vec![format!("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len())]);
+        let base = format!("http://127.0.0.1:{port}");
+        let mut net = access(&[("OWN_URL", &base)]);
+        let mut grant = crate::plugins::http::prepare(&json!({ "url": "https://fixture.test/", "max_bytes": 20 })).unwrap();
+        grant.headers.insert("authorization".into(), "Bearer fixture-only-key".into());
+        net.authorize(grant);
+        net.approved.as_mut().unwrap().url = "{{url:OWN_URL}}/".into();
+        net.fetch(br#"{"method":"APPROVED_HTTP","url":""}"#)
+    };
+    let clean = ask(format!("\"{}\"", "a".repeat(100)));
+    assert_eq!((clean["body"].as_str().map(str::len), &clean["truncated"]), (Some(20), &json!(true)), "{clean}");
+    // Whole, cut in two by the limit, after the limit, and written with an escape
+    for echo in ["fixture-only-key".to_owned(), format!("{}fixture-only-key", "a".repeat(10)), format!("{}fixture-only-key", "a".repeat(60)), format!("{}fixture-only-\\u006bey", "a".repeat(10))] {
+        let answer = ask(format!("\"{echo}\""));
+        assert_eq!(code(&answer), "private_response", "{answer}");
+    }
+}

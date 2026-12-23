@@ -70,11 +70,20 @@ fn answer(input: &Value, reply: &Value) -> Value {
     for key in ["etag", "last_modified", "retry_after", "allow"] {
         if let Some(value) = reply[key].as_str() { out["headers"][key] = json!(value); }
     }
-    if truncated || input["method"] == "HEAD" || matches!(status, 204 | 205 | 304) {
+    if input["method"] == "HEAD" || matches!(status, 204 | 205 | 304) {
         return out;
     }
     let body = reply["body"].as_str().unwrap_or("");
-    if mime == "application/json" || mime.ends_with("+json") {
+    let is_json = mime == "application/json" || mime.ends_with("+json");
+    if truncated {
+        // Under a name of its own, so that nobody takes it for the whole. A character cut in two is left out
+        if is_json || mime.starts_with("text/") {
+            out["beginning"] = json!(body.trim_end_matches('\u{fffd}'));
+            out["note"] = json!("Only the beginning of the answer. For more, ask for less at once (a filter, a page) or set a higher max_bytes");
+        }
+        return out;
+    }
+    if is_json {
         match serde_json::from_str::<Value>(body) {
             Ok(value) => out["json"] = value,
             Err(_) => out["body_error"] = json!("invalid_json"),

@@ -221,7 +221,7 @@ Asks first, as above.
 
 ## Response and field meanings
 
-`status: "response"` with `http_status`, `content_type`, `truncated`, `headers` (`etag`, `last_modified`, `retry_after`, `allow` when sent) and the body as `json` or `text`. A body that was cut is left out and `truncated` is true; `body_error` is `invalid_json` or `unsupported_content_type`. `status: "error"` with `code` and `message` when no answer came, such as `blocked` for a private address. With `pagination`: `status` `success` or `partial`, `pages` (`page`, `response`) and `next_page`.
+`status: "response"` with `http_status`, `content_type`, `truncated`, `headers` (`etag`, `last_modified`, `retry_after`, `allow` when sent) and the body as `json` or `text`. When the body is longer than `max_bytes`, `truncated` is true, `json` and `text` are left out, `beginning` holds its first part as text and `note` says so; `body_error` is `invalid_json` or `unsupported_content_type`. `status: "error"` with `code` and `message` when no answer came, such as `blocked` for a private address. With `pagination`: `status` `success` or `partial`, `pages` (`page`, `response`) and `next_page`.
 
 ## Errors and recovery
 

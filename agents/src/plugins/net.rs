@@ -75,6 +75,8 @@ pub struct NetAccess {
     approved_only: bool,
     approved: Option<Request>,
     private_values: Vec<String>,
+    /// Bytes of an answer to a call with a key that are given on, after the key was looked for in all of it
+    shown: Option<usize>,
     requests: u32,
     started: Instant,
 }
@@ -153,6 +155,7 @@ impl NetAccess {
             approved_only: false,
             approved: None,
             private_values: Vec::new(),
+            shown: None,
             requests: 0,
             started: Instant::now(),
         }
@@ -170,7 +173,15 @@ impl NetAccess {
     /// Always answers with JSON: `{status, final_url, content_type, body, truncated}` or `{code, error}`
     pub fn fetch(&mut self, raw: &[u8]) -> Value {
         let reply = self.try_fetch(raw).unwrap_or_else(|refused| json!({ "code": refused.code, "error": refused.message }));
-        self.private_values.iter().fold(reply, |v,s| super::http::connection::filter(v,Some(s)))
+        let mut reply = self.private_values.iter().fold(reply, |v,s| super::http::connection::filter(v,Some(s)));
+        // The whole answer was searched for the key; only now is it cut to what was asked for
+        if let (Some(limit), Some(body)) = (self.shown, reply["body"].as_str().map(str::to_owned)) {
+            if body.len() > limit {
+                reply["body"] = json!(&body[..body.floor_char_boundary(limit)]);
+                reply["truncated"] = json!(true);
+            }
+        }
+        reply
     }
 
     fn try_fetch(&mut self, raw: &[u8]) -> Result<Value, Refused> {
@@ -221,7 +232,11 @@ impl NetAccess {
             other => return refuse("bad_request", format!("Method {other} is not supported")),
         };
         let mut body = request.upload.or_else(|| request.body.map(String::into_bytes));
-        let limit = request.max_bytes.unwrap_or(MAX_BODY_BYTES).min(MAX_BODY_BYTES);
+        let mut limit = request.max_bytes.unwrap_or(MAX_BODY_BYTES).min(MAX_BODY_BYTES);
+        if approved && !self.private_values.is_empty() {
+            self.shown = Some(limit as usize);
+            limit = MAX_BODY_BYTES;
+        }
         let timeout = match request.timeout_ms {
             Some(0) => return refuse("bad_request", "timeout_ms must be positive"),
             Some(ms) => REQUEST_TIMEOUT.min(Duration::from_millis(ms)),

@@ -702,7 +702,8 @@ folders. The Personal folder, `~/.cluaiz/workspace/.agents/`, gives its skills t
 - **Calling a saved API.** When the project has an API that needs no key, or whose key is saved, and the
   `http-request` plugin is not installed, the model gets the Engine's own `http_request`. It reaches only the
   saved addresses, with the methods and the connection saved for them. A write, and any call with a key, asks for
-  approval each time, in every approval mode; a read without a key asks only in a `strict` chat. With the plugin
+  approval each time, in every approval mode; a read without a key asks only in a `strict` chat. An answer over `max_bytes` (default 16 KB, at most 32 KB
+  here) is cut: the model gets its beginning and a note. With the plugin
   installed, its own function is used.
 - **Items named in the message** (a rule, skill or fact whose name is in the user's
   message) go whole in a `<context>` block in front of it: at most 3, within half the share, once

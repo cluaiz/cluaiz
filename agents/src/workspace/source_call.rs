@@ -10,6 +10,9 @@ use super::sources::{Api, Sources};
 /// The function a model calls, named as the plugin's so that an API is described one way
 pub const CALL_API: &str = "http_request";
 
+/// Most bytes of an answer a model may ask for: about 8,000 tokens
+const MAX_ANSWER: u64 = 32 * 1024;
+
 impl Api {
     /// It needs no sign-in, or its key is saved
     fn callable(&self) -> bool {
@@ -42,6 +45,7 @@ impl Sources {
                 "connection": { "type": "string", "description": "As the API's description gives it" },
                 "query": pairs("[name, value] pairs added to the address"),
                 "json": { "description": "JSON body of a write" },
+                "max_bytes": { "type": "integer", "minimum": 1, "maximum": MAX_ANSWER, "description": "Most bytes of the answer, default 16384. A longer answer is cut" },
                 "form": pairs("Form fields of a write, instead of json")
             }, "required": ["url"] }
         } }))
@@ -50,6 +54,9 @@ impl Sources {
     /// Whether `input` calls one of the saved APIs as it was saved. Err tells the model what is wrong
     pub fn may_call(&self, input: &Value) -> Result<(), String> {
         let url = input["url"].as_str().and_then(|url| url::Url::parse(url).ok()).ok_or("\"url\" is not a whole address")?;
+        if input["max_bytes"].as_u64().is_some_and(|bytes| bytes > MAX_ANSWER) {
+            return Err(format!("max_bytes is at most {MAX_ANSWER}"));
+        }
         let method = input["method"].as_str().unwrap_or("GET");
         let mut wrong = "this address is not of an API saved in the project".to_string();
         for api in self.apis().filter(|api| api.has(&url)) {

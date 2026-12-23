@@ -67,3 +67,16 @@ fn numbered_pages_stop_at_the_first_that_fails_and_are_all_checked_before() {
         assert!(public(&bad, |_| panic!("no request")).is_err());
     }
 }
+
+/// The model gets something of a long answer, and is told that it is not all of it
+#[test]
+fn the_beginning_of_a_cut_answer_is_given_as_what_it_is() {
+    let mut cut = reply(200, "application/json", "[{\"n\":1},{\"n\u{fffd}");
+    cut["truncated"] = json!(true);
+    let out = answer(&json!({ "method": "GET" }), &cut);
+    assert_eq!((&out["beginning"], &out["truncated"]), (&json!("[{\"n\":1},{\"n"), &json!(true)));
+    assert!(out["note"].as_str().is_some_and(|note| note.contains("max_bytes")), "{out}");
+    assert!(out.get("json").is_none() && out.get("text").is_none());
+    cut["content_type"] = json!("image/png");
+    assert!(answer(&json!({ "method": "GET" }), &cut).get("beginning").is_none());
+}

@@ -159,7 +159,8 @@ the chosen service; use header credentials when its API supports them.
 `connection.rs` validates the saved definition and scope. No new WASM import or
 CEP request field is needed.
 A different port, project, origin or method fails before transport. The host
-withholds truncated replies and direct secret echoes. Only trust the chosen
+searches the whole reply (up to 5 MB, a longer one is withheld) for the key, withholds it when the key is
+in it, and only then cuts it to `max_bytes`. Only trust the chosen
 server, which receives the credential and could transform it.
 
 Run cargo test -p cluaiz-agents --lib plugins::http for the two header types,
@@ -179,7 +180,7 @@ saves at once were lost (`settings_saved_at_once_are_all_kept`, `a_damaged_setti
 ### Calls the Engine makes itself
 
 `http_call.rs` (`http::call`) takes the same input and gives the same answer as the `http-request` plugin,
-with no plugin installed: the CEP method `web.request` uses it for the external APIs of a project. It is
+with no plugin installed, except that a cut answer comes with its beginning and a note: the CEP method `web.request` uses it for the external APIs of a project. It is
 not a second set of rules: `prepare` and `grant` build the request, and `net.rs` sends it with
 `NetAccess::for_api`, which sends a write or a call with a key only for a request handed to `authorize`,
 once. The caller gets the approval first. File uploads stay with the plugin, whose file permission the user
