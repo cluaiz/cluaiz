@@ -91,8 +91,8 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                 if found.is_none() {
                     return Err(stream_not_found(&p.stream_id));
                 }
-                // Also interrupt native generation between its steps
-                cluaiz_core::GLOBAL_CANCEL_SIGNAL.store(true, Ordering::SeqCst);
+                // Not `GLOBAL_CANCEL_SIGNAL` too: that is Ctrl+C of the CLI, which clears it before each answer.
+                // Nothing clears it in a server, and it would stop every other chat
                 tracing::info!("🛑 [StreamControl] Cancel for stream '{}' ({})", p.stream_id, p.reason.as_deref().unwrap_or("no reason given"));
                 Ok(json!({ "stream_id": p.stream_id, "status": "cancelled" }))
             },

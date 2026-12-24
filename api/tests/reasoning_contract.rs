@@ -86,6 +86,35 @@ async fn test_skip_control_is_scoped_and_rejects_unknown_unsupported_and_unauthe
     Ok(())
 }
 
+#[tokio::test]
+async fn test_cancel_stops_only_the_named_stream() -> Result<()> {
+    let workspace = tempfile::tempdir()?;
+    let router = cluaiz_api::routes::build_api_router(Arc::new(AppState::new_test_state(workspace.path().to_owned())));
+    let prefix = uuid::Uuid::new_v4().simple().to_string();
+    let (id, other_id) = (format!("{prefix}-stopped"), format!("{prefix}-other"));
+    let (stopped, other) = (Arc::new(AtomicBool::new(false)), Arc::new(AtomicBool::new(false)));
+    {
+        let mut streams = ACTIVE_STREAMS.write().unwrap();
+        for (key, flag) in [(&id, &stopped), (&other_id, &other)] {
+            streams.insert(key.clone(), StreamSignals { cancel: flag.clone(), ..Default::default() });
+        }
+    }
+    let reply = support::cep(&router, "chat.cancel", json!({"stream_id":id})).await?;
+    {
+        let mut streams = ACTIVE_STREAMS.write().unwrap();
+        streams.remove(&id);
+        streams.remove(&other_id);
+    }
+    assert_eq!(reply.expect("cancel accepted")["status"], "cancelled");
+    assert!(stopped.load(Ordering::Acquire));
+    assert!(!other.load(Ordering::Acquire));
+    // Nothing in a server clears this one: set here, later answers of shared steps were empty
+    assert!(!cluaiz_core::GLOBAL_CANCEL_SIGNAL.load(Ordering::Acquire), "one chat's stop reached the whole process");
+    let reply = support::cep(&router, "chat.cancel", json!({"stream_id":id})).await?;
+    assert_eq!(reply.unwrap_err()["data"]["type"], "stream_not_found");
+    Ok(())
+}
+
 #[test]
 fn test_skip_visibility_preserves_split_native_end_marker_and_answer() {
     let mut filter = cluaiz_models::StreamingReasoningFilter::new(

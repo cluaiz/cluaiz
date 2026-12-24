@@ -47,13 +47,14 @@ pub(crate) struct Shared {
 }
 
 /// A text request as a job: its text goes to `tx`, its end to the reports. `keep` lives until it ends
-/// (a media lease).
+/// (a media lease). It stops on its own `cancel`; a request without one (the CLI) stops on Ctrl+C
+/// (`GLOBAL_CANCEL_SIGNAL`), as on the path alone.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn text_job(
     prompt: String,
     key: Option<String>,
     max_tokens: usize,
-    cancel: Arc<AtomicBool>,
+    cancel: Option<Arc<AtomicBool>>,
     skip: Option<Arc<AtomicBool>>,
     tx: mpsc::Sender<String>,
     mut reports: Reports,
@@ -66,12 +67,12 @@ pub(crate) fn text_job(
         max_tokens,
         key,
         callback: Box::new(move |token: String| {
-            if stop.load(Ordering::SeqCst) || cluaiz_core::GLOBAL_CANCEL_SIGNAL.load(Ordering::SeqCst) {
+            if stop.as_deref().unwrap_or(&cluaiz_core::GLOBAL_CANCEL_SIGNAL).load(Ordering::SeqCst) {
                 return false;
             }
             tx_text.blocking_send(token).is_ok()
         }),
-        cancel,
+        cancel: cancel.unwrap_or_default(),
         skip_reasoning: skip,
         done: Box::new(move |done: JobDone| {
             let _keep = keep;
@@ -185,7 +186,7 @@ mod tests {
                 context: global.clone(),
                 request_context: Some(context.clone().blocking_lock_owned()),
             };
-            let job = text_job(String::new(), None, 100, Default::default(), None, tx, reports, None);
+            let job = text_job(String::new(), None, 100, None, None, tx, reports, None);
             (job.done)(JobDone {
                 result: Ok(()),
                 context: Some(ContextReport { n_tokens, ..Default::default() }),
@@ -197,5 +198,31 @@ mod tests {
         assert_eq!(first.blocking_lock().as_ref().map(|r| r.n_tokens), Some(50));
         assert_eq!(second.blocking_lock().as_ref().map(|r| r.n_tokens), Some(100));
         assert_eq!(global.blocking_lock().as_ref().map(|r| r.n_tokens), Some(100));
+    }
+
+    /// One test, because `GLOBAL_CANCEL_SIGNAL` belongs to the whole process
+    #[test]
+    fn a_job_stops_on_its_own_flag_and_only_a_job_without_one_on_ctrl_c() {
+        let job = |cancel: Option<Arc<AtomicBool>>| {
+            let (tx, rx) = mpsc::channel(8);
+            let reports = Reports { timings: Default::default(), thinking: Default::default(), context: Default::default(), request_context: None };
+            (text_job(String::new(), None, 100, cancel, None, tx, reports, None), rx)
+        };
+        let (first, second) = (Arc::new(AtomicBool::new(false)), Arc::new(AtomicBool::new(false)));
+        let (mut one, _rx1) = job(Some(first.clone()));
+        let (mut two, mut rx2) = job(Some(second));
+        let (mut cli, _rx3) = job(None);
+        assert!((one.callback)("a".into()) && (two.callback)("b".into()) && (cli.callback)("c".into()));
+
+        first.store(true, Ordering::SeqCst);
+        assert!(!(one.callback)("a".into()), "a stopped request goes on");
+        assert!((two.callback)("b".into()) && (cli.callback)("c".into()), "the stop of one request reached another");
+
+        cluaiz_core::GLOBAL_CANCEL_SIGNAL.store(true, Ordering::SeqCst);
+        let (with_flag, without) = ((two.callback)("d".into()), (cli.callback)("c".into()));
+        cluaiz_core::GLOBAL_CANCEL_SIGNAL.store(false, Ordering::SeqCst);
+        assert!(with_flag, "the process-wide signal stopped a request that has its own flag");
+        assert!(!without, "Ctrl+C does not stop a request of the CLI");
+        assert_eq!([rx2.try_recv(), rx2.try_recv(), rx2.try_recv()], [Ok("b".into()), Ok("b".into()), Ok("d".into())]);
     }
 }

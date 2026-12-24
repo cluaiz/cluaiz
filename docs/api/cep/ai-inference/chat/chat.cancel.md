@@ -65,14 +65,14 @@ Send a Bearer token when API authentication is enabled. Authentication failures 
 ## How it works
 
 1. Find the selected id in the active stream registry
-2. Set the cancellation flag and interrupt native generation between steps
+2. Set the cancellation flag of that stream; its generation stops between native steps
 3. Return an acknowledgement; the original stream remains the source of completion output
 
 ```mermaid
 flowchart TD
     C["Client request"] --> A["Authentication, principal and typed params"]
     A --> P0["Find the selected id in the active stream registry"]
-    P0 --> P1["Set the cancellation flag and interrupt native generation between steps"]
+    P0 --> P1["Set the cancellation flag of that stream; its generation stops between native steps"]
     P1 --> P2["Return an acknowledgement; the original stream remains the source of completion output"]
     P2 --> R["JSON-RPC result or explicit error"]
 ```
@@ -232,7 +232,7 @@ console.log(reply.result);
 
 ## Limits, state and related operations
 
-Cancellation is cooperative and does not delete saved chat history or undo already executed tool side effects. The current cancellation path also sets the shared native cancel signal; do not claim strict per-model isolation.
+Cancellation is cooperative and does not delete saved chat history or undo already executed tool side effects. It stops the named stream only: other running chats and later requests go on, with one slot and with several (`serving.slots`).
 
 - [`chat.tools`](chat.tools.md): use its separate documented contract.
 - [`sessions.events`](../sessions/sessions.events.md): use its separate documented contract.

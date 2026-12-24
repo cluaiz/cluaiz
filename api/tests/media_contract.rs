@@ -371,7 +371,7 @@ async fn real_router_image_audio_metadata_errors_and_continuation() -> Result<()
             .write()
             .expect("test stream registry")
             .remove(&ctx.request_id);
-        assert!(cluaiz_core::GLOBAL_CANCEL_SIGNAL.load(std::sync::atomic::Ordering::Acquire));
+        assert!(!cluaiz_core::GLOBAL_CANCEL_SIGNAL.load(std::sync::atomic::Ordering::Acquire), "one chat's stop reached the whole process");
     }
     let prepared = ctx
         .prepared_media
@@ -478,7 +478,7 @@ async fn real_router_image_audio_metadata_errors_and_continuation() -> Result<()
         .as_str()
         .context("Text recovery missing")?
         .contains('5'));
-    cluaiz_core::GLOBAL_CANCEL_SIGNAL.store(false, std::sync::atomic::Ordering::Release);
+    // A request without its own stop flag answers after a `chat.cancel`: nothing had to be reset
     let legacy = json!({"messages":[{"role":"user","content":"What is 2 plus 3? Reply with the digit only."}],"think_mode":"off","samplers":{"temp":0.0,"seed":31}}).to_string();
     assert!(
         collect_native(state.host.dispatch_stream(&legacy, 32).await)

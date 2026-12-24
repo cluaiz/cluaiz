@@ -124,7 +124,7 @@ payload: `turn_end.rs` (with `usage.mtp` when the engine drafted).
 | Tool call needs approval | the turn waits; rejected or timed-out calls go back to the model as a refused result |
 | Unreadable call, or answer only in thinking | corrected and asked again, not run (`cluaiz_agents::turn`) |
 | Step or repeat limit | one more answer without tools (`prepare_final_answer`, `agents/src/turn.rs`); a call in it is not run, the text before it is the answer |
-| Cancel | `chat.cancel` sets the stream's flag; generation and tool waits stop |
+| Cancel | `chat.cancel` sets the flag of that stream and nothing else; its generation stops and no further tool or step starts; a tool that runs already ends first. Other chats go on (`test_cancel_stops_only_the_named_stream`) |
 | Embedding model missing | word matching for notes |
 
 Cost of the final answer at the limit: the tool schemas leave the prompt, so it is processed again without the

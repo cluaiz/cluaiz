@@ -249,12 +249,11 @@ impl EngineHost {
         context: Option<tokio::sync::OwnedMutexGuard<Option<ContextReport>>>,
     ) -> HostResponse {
         let (tx, rx) = mpsc::channel::<String>(128);
-        let cancel = cancel.unwrap_or_default();
         let changed = match &expected_key {
             Some(key) => self.active_fingerprint.lock().await.as_deref() != Some(key.as_str()),
             None => false,
         };
-        if changed || cancel.load(std::sync::atomic::Ordering::Acquire) {
+        if changed || cancel.as_ref().is_some_and(|signal| signal.load(std::sync::atomic::Ordering::Acquire)) {
             let message = if changed { "Model/configuration changed before execution; retry" } else { "Request cancelled before execution" };
             let _ = tx.send(error_token(message)).await;
             return HostResponse::TokenStream(rx);
