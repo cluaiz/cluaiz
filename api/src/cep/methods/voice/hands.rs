@@ -33,18 +33,29 @@ pub(super) struct Seen {
     pub used: AtomicBool,
     /// The words of the user
     pub said: OnceLock<String>,
-    /// The jobs this turn started
-    started: Mutex<Vec<String>>,
-    /// It was told that a job is at this work already
+    started: Mutex<Vec<Started>>,
+    /// It was told that a job from before this turn is at this work already
     told: AtomicBool,
 }
+/// A job this turn started
+struct Started {
+    job: String,
+    /// What it has to do
+    task: String,
+    /// The model gave it out again and was told so
+    told: bool,
+}
 impl Seen {
-    /// A small model that is asked how far a job is gives the same work out again. It is told so once; when it
-    /// then calls again, the user may really want it twice
+    /// A small model that is asked how far a job is gives the same work out again, and some give it out twice in
+    /// one turn. It is told so once; when it then calls again, the user may really want it twice
     fn again(&self, chat: &str, given: &Value) -> bool {
         let (task, said) = (given["task"].as_str().unwrap_or_default(), self.said.get().map_or("", String::as_str));
-        let started = self.started.lock().unwrap_or_else(|e| e.into_inner());
-        board().does(chat, said, task, &started) && !self.told.swap(true, Ordering::AcqRel)
+        let mut started = self.started.lock().unwrap_or_else(|e| e.into_inner());
+        if let Some(twice) = started.iter_mut().find(|begun| same(&begun.task, task)) {
+            return !std::mem::replace(&mut twice.told, true);
+        }
+        let begun: Vec<_> = started.iter().map(|begun| begun.job.clone()).collect();
+        board().does(chat, said, task, &begun) && !self.told.swap(true, Ordering::AcqRel)
     }
 }
 /// In a turn the user did not ask for (`words` false) the model sees the same functions, so that its prompt
@@ -74,7 +85,7 @@ pub(super) fn functions(desk: &Desk, call: &Call, owner: &Owner, tools: &Tools, 
                     Err(e) => Err(e),
                 };
                 if let Ok(Some(task)) = done.as_ref().map(|d| d["task_id"].as_str().filter(|_| d["started"] == true)) {
-                    seen.started.lock().unwrap_or_else(|e| e.into_inner()).push(task.to_owned());
+                    seen.started.lock().unwrap_or_else(|e| e.into_inner()).push(Started { job: task.to_owned(), task: given["task"].as_str().unwrap_or_default().to_owned(), told: false });
                 }
                 let failed = |e: CepError| json!({"done":false,"reason":e.kind(),"message":e.message});
                 done.unwrap_or_else(failed).to_string()
@@ -203,6 +214,11 @@ fn schemas(tools: &Tools) -> Vec<Value> {
         ),
     ]
 }
+/// The same words, whatever the capitals and marks
+fn same(a: &str, b: &str) -> bool {
+    let bare = |text: &str| text.chars().filter(|c| c.is_alphanumeric()).flat_map(char::to_lowercase).collect::<String>();
+    bare(a) == bare(b)
+}
 fn text(given: &Value, name: &str) -> Option<String> {
     given[name].as_str().map(str::trim).filter(|t| !t.is_empty()).map(str::to_owned)
 }
@@ -298,8 +314,22 @@ fn cut(text: &str, most: usize) -> String {
 #[path = "hands_written_tests.rs"]
 mod written_tests;
 #[cfg(test)]
+#[path = "hands_jobs_tests.rs"]
+mod jobs_tests;
+#[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Each piece of work has its own notice: the second one that is repeated is not started because of the first
+    #[test]
+    fn every_job_of_a_turn_that_is_given_out_again_is_told_once() {
+        let seen = Seen::default();
+        for (job, task) in [("t_1", "Find a train"), ("t_2", "Write a plan")] {
+            seen.started.lock().unwrap().push(Started { job: job.into(), task: task.into(), told: false });
+        }
+        let again = |task: &str| seen.again("no-such-chat", &json!({ "task": task }));
+        assert_eq!([again("find a  train."), again("Write a plan"), again("Find a train"), again("Sing")], [true, true, false, false]);
+    }
 
     #[test]
     fn the_list_has_what_a_question_about_a_job_needs() {

@@ -226,7 +226,10 @@ impl Pool {
             _ => invalid("request_id", "1 to 128 characters"),
         })?;
         self.clean();
-        let start = json!({"call_id":l.call.to_string(),"lease_id":l.client.to_string(),"state":"listening","epoch":1,"settings":w.models.settings,"coverage":w.models.coverage,"next_seq":1});
+        let mut start = json!({"call_id":l.call.to_string(),"lease_id":l.client.to_string(),"state":"listening","epoch":1,"settings":w.models.settings,"coverage":w.models.coverage,"next_seq":1});
+        if let Some(why) = w.models.no_jobs(cluaiz_core::Settings::current().serving.slots) {
+            start["no_jobs"] = why;
+        }
         let lane = self.lanes.entry(l.call).or_insert_with(|| Lane {
             // The last call on this chat may be over while its question is still written
             log: chat_log(&w.owner.chat),

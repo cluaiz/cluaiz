@@ -9,7 +9,7 @@ use super::{
     recheck,
     report::{self, Telling},
     say,
-    work::Desk,
+    work::{self, Desk},
 };
 use crate::{
     handlers::chat::{
@@ -586,7 +586,15 @@ pub(super) async fn request(desk: &Desk, call: &Call, owner: &Owner, m: &Models,
     .map_err(|_| CepError::internal("voice.answer"))?;
     // The same in every turn of the call: an installed model then reads only what is new in the talk
     let works = policy::allow(&call.principal, &policy::WORK).is_ok();
-    let more = if works {
+    // Where no job can start, the voice says so and why, and offers no function
+    let room = work::room(&owner.chat, m.cloud).await;
+    let mut last = String::new();
+    let more = if let (true, Err(why)) = (works, &room) {
+        last = prompts::text("voice.jobs_off_last");
+        req.tool_choice = Some(json!("none"));
+        prompts::render("voice.jobs_off", &[("reason", &why.message)])
+    } else if works {
+        last = prompts::text("voice.jobs_first");
         let tools = hands::Tools::installed().await;
         req.turn_tools = Some(Arc::new(hands::functions(desk, call, owner, &tools, words, seen.clone())));
         (req.parallel_tool_calls, req.max_steps) = (Some(true), Some(STEPS));
@@ -601,8 +609,9 @@ pub(super) async fn request(desk: &Desk, call: &Call, owner: &Owner, m: &Models,
     // Part of this turn's system prompt, never a message: the chat log keeps only what was said
     let style = style(s);
     // What to do comes before how to talk. The other way round, a small model talks about the work and
-    // does not hand it out
-    req.turn_instruction = Some(format!("{more}\n{style}").trim().to_owned());
+    // does not hand it out. The last words say what comes first, a call or that no work can start: after
+    // "react in a word or two" a model begins to talk, and then makes no call or promises one
+    req.turn_instruction = Some(format!("{more}\n{style}\n{last}").trim().to_owned());
     Ok(req)
 }
 /// What is done when the chat turn is over

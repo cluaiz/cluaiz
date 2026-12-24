@@ -226,7 +226,12 @@ impl Work {
 /// What is known of a job that failed: the reason, and the end of what it wrote
 fn unfinished(reason: &str, written: &str) -> String {
     // Its text may still say that all is well
-    let reason = if reason == "nothing_made" { "nothing_made: nothing was made or saved, whatever its text says" } else { reason };
+    let reason = match reason {
+        "nothing_made" => "nothing_made: nothing was made or saved, whatever its text says",
+        // The user can only help when they learn what is too small
+        "exceed_context_size_error" => "exceed_context_size_error: the task with the instructions and tools of a job is longer than the context one slot of the model has. It works again with more context for each slot (setting serving.ctx_per_slot) or with a shorter task",
+        reason => reason,
+    };
     let from = written.char_indices().rev().nth(WRITTEN - 1).map_or(0, |(at, _)| at);
     match written[from..].trim() {
         "" => format!("Reason: {reason}. It wrote nothing."),
@@ -242,6 +247,8 @@ mod tests {
     fn a_failed_job_tells_its_reason_and_the_end_of_its_text() {
         assert_eq!(unfinished("deadline", " \n"), "Reason: deadline. It wrote nothing.");
         assert!(unfinished("nothing_made", "I saved it.").starts_with("Reason: nothing_made: nothing was made or saved"));
+        let full = unfinished("exceed_context_size_error", "");
+        assert!(full.contains("serving.ctx_per_slot") && full.ends_with("It wrote nothing."), "{full}");
         let long = format!("start{}end", "क".repeat(5000));
         let told = unfinished("busy", &long);
         assert!(told.starts_with("Reason: busy.") && told.ends_with("end") && !told.contains("start"));

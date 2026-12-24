@@ -11,7 +11,7 @@ const NEWS: &str = "start_job(with='web-search', task='Find the current AI news'
 const FIRMS: &str = "start_job(with='web-search', task='How businesses use AI, and its supply and demand', title='AI in business', agent_name='Research')";
 
 /// Answers request n with `answers[n]` and keeps each request's body
-fn provider(answers: Vec<String>) -> (String, Arc<Mutex<Vec<String>>>) {
+pub(super) fn provider(answers: Vec<String>) -> (String, Arc<Mutex<Vec<String>>>) {
     let bodies = Arc::<Mutex<Vec<String>>>::default();
     let kept = bodies.clone();
     let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
@@ -41,7 +41,7 @@ fn provider(answers: Vec<String>) -> (String, Arc<Mutex<Vec<String>>>) {
     (url, bodies)
 }
 /// An answer with text and, when `real` is there, a proper call of `start_job`
-fn answer(text: &str, real: Option<&str>) -> String {
+pub(super) fn answer(text: &str, real: Option<&str>) -> String {
     let mut delta = json!({"role":"assistant","content":text});
     if let Some(task) = real {
         let given = json!({"with":"web-search","task":task,"title":"Work","agent_name":"Research"}).to_string();

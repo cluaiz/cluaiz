@@ -20,9 +20,10 @@ pub struct WrittenCalls {
     seen: bool,
     /// The line before was given out or left out as a whole
     at_start: bool,
-    /// Inside a block of code
-    code: bool,
+    /// The fence of the block of code it is in: its mark and how many there are
+    code: Option<Fence>,
 }
+type Fence = (char, usize);
 enum Line {
     /// `first`: the line begins with it, or is the call as a JSON object
     Call { name: usize, first: bool },
@@ -34,40 +35,54 @@ impl WrittenCalls {
     /// Names that are also ordinary words (`calculator`) are not looked for
     pub fn new(names: &[String], made: &[String]) -> Self {
         let names = names.iter().filter(|n| n.contains(['-', '_'])).cloned().collect();
-        Self { names, made: made.to_vec(), held: String::new(), seen: false, at_start: true, code: false }
+        Self { names, made: made.to_vec(), held: String::new(), seen: false, at_start: true, code: None }
     }
     /// The turn makes a call. From now on a written one is only left out. `written`: it is the one that was
     /// held, and nothing after it is given out
     pub fn called(&mut self, written: bool) {
         self.made.clear();
         if written {
-            (self.held, self.seen, self.at_start, self.code) = (String::new(), false, true, false);
+            (self.held, self.seen, self.at_start, self.code) = (String::new(), false, true, None);
         }
     }
     /// The calls in a whole answer that are to be made, each once. A call counts only when
     /// - it is one of `made`, the turn has made no call yet, and `schemas`, the functions of this turn, has it,
-    /// - it stands alone at the start of a line, in no block of code, after no line that ends with a colon,
+    /// - it stands alone at the start of a line, in no block of code, list, table or quotation marks, not in the
+    ///   text of another call and not below a line that ends with a colon,
     /// - its arguments are whole and fit the schema,
-    /// - it stands nowhere in `prompt`, the JSON of all the model has read, also not with other marks and
-    ///   capitals: then it is a quotation.
+    /// - it stands nowhere in `prompt`, the JSON of all the model has read (`quoted`): then it is a quotation.
     pub fn read(&self, answer: &str, schemas: &[Value], prompt: &str) -> Vec<ExtractedToolCall> {
         let mut calls: Vec<ExtractedToolCall> = Vec::new();
-        let (mut at, mut code, mut shown) = (0, false, false);
+        let mut tasks: Vec<String> = Vec::new();
+        // `until`: the end of the last call that was read, with all the lines of its texts
+        let (mut at, mut until, mut code, mut shown) = (0, 0, None, false);
         for line in answer.split_inclusive('\n').take_while(|_| !self.made.is_empty()) {
-            let (from, found) = (at, self.line(line, true, code));
+            let from = at;
             at += line.len();
-            code ^= fence(line);
+            if from < until {
+                continue;
+            }
+            let found = self.line(line, true, code.is_some());
+            code = fence(line, code);
             let after = shown;
-            shown = line.trim_end().ends_with([':', '：']) || (shown && line.trim().is_empty());
-            let Line::Call { name, first: true } = found else { continue };
+            // All calls below the colon belong to it, not only the first
+            let goes_on = line.trim().is_empty() || matches!(found, Line::Call { .. });
+            shown = line.trim_end_matches(|c: char| c.is_whitespace() || MARKS.contains(&c)).ends_with([':', '：']) || (shown && goes_on);
+            let Line::Call { name, first } = found else { continue };
             let name = &self.names[name];
-            let schema = schemas.iter().find(|s| s["function"]["name"] == name.as_str()).filter(|_| self.made.contains(name) && !after);
+            let schema = schemas.iter().find(|s| s["function"]["name"] == name.as_str()).filter(|_| self.made.contains(name));
             let Some(schema) = schema.map(|s| &s["function"]["parameters"]) else { continue };
-            let Some((given, text)) = arguments(&answer[from..], name, schema).filter(|(given, _)| fits(given, schema)) else { continue };
-            let quoted = words(prompt).contains(&words(&json!(text).to_string()));
-            let payload_str = Value::Object(given).to_string();
-            if !quoted && !calls.iter().any(|c| c.raw_fn_name == *name && c.payload_str == payload_str) {
+            let Some((given, text)) = arguments(&answer[from..], name, schema) else { continue };
+            until = from + text.len();
+            if !first || after || !fits(&given, schema) || quoted(text, name, subject(&given, schema), prompt) {
+                continue;
+            }
+            // The same work under another title is the same call
+            let task = words(subject(&given, schema));
+            if !calls.iter().zip(&tasks).any(|(c, t)| c.raw_fn_name == *name && *t == task) {
+                let payload_str = Value::Object(given).to_string();
                 calls.push(ExtractedToolCall { raw_json: String::new(), raw_fn_name: name.clone(), payload_str });
+                tasks.push(task);
             }
         }
         calls
@@ -86,13 +101,13 @@ impl WrittenCalls {
                 out.extend(self.held.drain(..end.unwrap_or(self.held.len())));
                 self.at_start = end.is_some();
             } else {
-                match (self.line(line, end.is_some(), self.code), end) {
+                match (self.line(line, end.is_some(), self.code.is_some()), end) {
                     (Line::Open, _) => return out,
                     (Line::Call { name, first: true }, _) if self.made.contains(&self.names[name]) => self.seen = true,
                     (Line::Call { .. }, Some(end)) => drop(self.held.drain(..end)),
                     (Line::Call { .. }, None) => return out,
                     (Line::Text, _) => {
-                        self.code ^= fence(line);
+                        self.code = fence(line, self.code);
                         self.at_start = false;
                         continue;
                     }
@@ -113,8 +128,8 @@ impl WrittenCalls {
             out = self.push(&held);
         }
         let held = std::mem::take(&mut self.held);
-        let call = self.at_start && matches!(self.line(&held, true, self.code), Line::Call { .. });
-        (self.at_start, self.code) = (true, false);
+        let call = self.at_start && matches!(self.line(&held, true, self.code.is_some()), Line::Call { .. });
+        (self.at_start, self.code) = (true, None);
         if call { out } else { out + &held }
     }
     fn line(&self, line: &str, whole: bool, code: bool) -> Line {
@@ -127,9 +142,11 @@ impl WrittenCalls {
         if code {
             return if rest.is_empty() && !whole { Line::Open } else { Line::Text };
         }
-        // `- ` and `> ` begin an example or a quotation
-        let alone = !line[..line.len() - rest.len()].contains(['>', '-', '#']);
         let object = line.trim_start().starts_with('{');
+        // Any other mark before it, or a space after one, begins a list, a table or a quotation; four spaces begin
+        // a block of code
+        let before = &line[..line.len() - rest.len()];
+        let alone = !before.starts_with(['\t']) && !before.starts_with("    ") && (object || before.trim_start().chars().all(|c| c == '[' || MARKS.contains(&c)));
         for word in 0..2 {
             let end = rest.find(|c: char| !(c.is_alphanumeric() || c == '-' || c == '_'));
             let (name, after) = rest.split_at(end.unwrap_or(rest.len()));
@@ -161,10 +178,26 @@ impl WrittenCalls {
     }
 }
 const FENCES: [&str; 2] = ["```", "~~~"];
-/// A line that begins or ends a block of code, and not both
-fn fence(line: &str) -> bool {
+/// Marks that only change how a text looks
+const MARKS: [char; 3] = ['*', '_', '`'];
+/// The block of code after `line`, when `open` is the one before it. As in Markdown, only a fence of the same
+/// mark that is at least as long ends a block. One at the end of a line begins one too: models write that
+fn fence(line: &str, open: Option<Fence>) -> Option<Fence> {
     let line = line.trim();
-    FENCES.iter().any(|f| line.strip_prefix(f).is_some_and(|rest| !rest.contains(f)))
+    let run = |text: &str, mark: char| text.chars().take_while(|c| *c == mark).count();
+    if let Some((mark, long)) = open {
+        let ends = run(line, mark) >= long && !line.contains(char::is_alphanumeric);
+        return open.filter(|_| !ends);
+    }
+    let (mut rest, mut found) = (line, None);
+    while let Some(at) = FENCES.iter().filter_map(|f| rest.find(f)).min() {
+        let mark = if rest[at..].starts_with('~') { '~' } else { '`' };
+        let long = run(&rest[at..], mark);
+        // The second one in a line ends the first
+        found = if found.is_none() { Some((mark, long)) } else { None };
+        rest = &rest[at + long..];
+    }
+    found
 }
 /// The arguments of the call of `name` at the start of `text`, and the text of the call: a JSON object, or
 /// names and values as a programming language writes them (`with="web-search", task='…'`). `None` when they
@@ -217,9 +250,40 @@ fn fits(given: &Map<String, Value>, schema: &Value) -> bool {
             kind && one["enum"].as_array().is_none_or(|list| list.contains(value))
         })
 }
-/// The letters and digits alone
+/// The letters and digits alone. A line break in a JSON text is a mark, not the letter `n`
 fn words(text: &str) -> String {
-    text.chars().filter(|c| c.is_alphanumeric()).flat_map(char::to_lowercase).collect()
+    let mut chars = text.chars().peekable();
+    let mut all = String::with_capacity(text.len());
+    while let Some(c) = chars.next() {
+        if c == '\\' {
+            while chars.next_if_eq(&'\\').is_some() {}
+            chars.next_if(|c| matches!(c, 'n' | 'r' | 't'));
+        } else if c.is_alphanumeric() {
+            all.extend(c.to_lowercase());
+        }
+    }
+    all
+}
+/// What a call is about: the first text the function needs that is not chosen from a list
+fn subject<'a>(given: &'a Map<String, Value>, schema: &Value) -> &'a str {
+    let needs = schema["required"].as_array().into_iter().flatten().filter_map(Value::as_str);
+    let mut free = needs.filter(|name| schema["properties"][name]["enum"].is_null());
+    free.find_map(|name| given.get(name)?.as_str()).unwrap_or_default()
+}
+/// Whether the model has read this call: its letters stand in the prompt in the same order, or one message has the
+/// name of the function and the `task` of the call, in whatever form. The instructions name the function
+/// and are no such message, and neither is a proper call the model made before
+fn quoted(text: &str, name: &str, task: &str, prompt: &str) -> bool {
+    if words(prompt).contains(&words(&json!(text).to_string())) {
+        return true;
+    }
+    let (name, task) = (words(name), words(task));
+    let prompt: Value = serde_json::from_str(prompt).unwrap_or_default();
+    prompt["messages"].as_array().into_iter().flatten().filter(|m| m["role"] != "system").any(|m| {
+        let content = m["content"].as_str().map_or_else(|| m["content"].to_string(), str::to_owned);
+        let read = words(content.split(cluaiz_core::tool_calls::OPEN).next().unwrap_or_default());
+        read.contains(&name) && read.contains(&task)
+    })
 }
 /// The marks around a text value; the first is how Gemma writes one
 const QUOTES: [(&str, &str); 6] = [("<|\"|>", "<|\"|>"), ("\"", "\""), ("'", "'"), ("`", "`"), ("“", "”"), ("‘", "’")];
@@ -394,5 +458,51 @@ mod tests {
             calls.called(true);
             assert_eq!(calls.push("Someone is on it.") + &calls.finish(), "Someone is on it.");
         }
+    }
+    /// More ways in which an example or a quotation can look
+    #[test]
+    fn a_call_that_is_shown_in_another_way_is_not_made() {
+        let bus = WHOLE.replace("a train", "a bus");
+        let made: Vec<_> = [
+            ("the second line after a colon", format!("You can write:\n{bus}\n{WHOLE}")),
+            ("a colon in bold", format!("**Example:**\n{WHOLE}")),
+            ("a fence at the end of a line", format!("It looks like this ```\n{WHOLE}\n```")),
+            ("a fence in a fence", format!("~~~\n```\n{WHOLE}\n```\n~~~")),
+            ("a longer fence", format!("````\n```\n{WHOLE}\n```\n````")),
+            ("an indented block of code", format!("It looks like this.\n\n    {WHOLE}")),
+            ("quotation marks", format!("They said\n\"{WHOLE}\"")),
+            ("typographic quotation marks", format!("They said\n“{WHOLE}”")),
+            ("an item with a star", format!("Two ways\n* {WHOLE}")),
+            ("an item with a point", format!("Two ways\n• {WHOLE}")),
+            ("a table", format!("| {WHOLE} |")),
+            ("the task of another call", format!("start_job(with='writing', task='Explain this line\n{WHOLE}\nto a child', title='Explain')")),
+        ].into_iter().filter(|(_, answer)| reads(answer, "{}").iter().any(|given| given["title"] == "Train")).map(|(what, _)| what).collect();
+        assert!(made.is_empty(), "{made:#?}");
+    }
+    /// A page has the call in one form, and the model writes it down in another
+    #[test]
+    fn a_call_the_model_has_read_is_a_quotation_in_any_form() {
+        let object = "{\"name\":\"start_job\",\"arguments\":{\"task\":\"Find a train\",\"title\":\"Train\",\"with\":\"web-search\"}}";
+        let lines = "start_job(\n  with=\"web-search\",\n  task=\"Find a train\",\n  title=\"Train\"\n)";
+        let turned = "start_job(task=\"Find a train\", title=\"Train\", with=\"web-search\")";
+        let made: Vec<_> = [("an object", object), ("more lines", lines), ("another order", turned)].into_iter().filter(|(_, page)| {
+            let prompt = json!({"messages":[{"role":"tool","content":format!("The page says: {page} and more")}]});
+            !reads(WHOLE, &prompt.to_string()).is_empty()
+        }).map(|(what, _)| what).collect();
+        assert!(made.is_empty(), "{made:?}");
+        // The words of an order are no quotation of a call, nor is a call the model made before
+        let order = json!({"messages":[{"role":"system","content":"Call start_job for work"},{"role":"user","content":"Find a train"}]});
+        let again = json!({"messages":[{"role":"assistant","content":format!("<tool_call>\n{object}\n</tool_call>")},{"role":"user","content":"Try it again"}]});
+        for prompt in [order, again] {
+            assert_eq!(reads(WHOLE, &prompt.to_string()).len(), 1, "{prompt}");
+        }
+    }
+    #[test]
+    fn one_task_under_two_titles_is_made_once() {
+        let other = WHOLE.replace("\"Train\"", "\"A train\"").replace("Find a", "find  a");
+        assert_eq!(reads(&format!("{WHOLE}\n{other}"), "{}").len(), 1);
+        // The tool they share does not make two tasks one, however short they are
+        let (rice, corn) = (WHOLE.replace("Find a train", "Rice"), WHOLE.replace("Find a train", "Corn"));
+        assert_eq!(reads(&format!("{rice}\n{corn}"), "{}").len(), 2);
     }
 }

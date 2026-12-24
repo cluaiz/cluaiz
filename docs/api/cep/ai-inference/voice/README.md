@@ -184,7 +184,7 @@ Section `voice` of [`config.set`](../../system/config/config.set.md). A change i
 | `report_after_ms` | 1500 | How long it is quiet before the call tells a result (200 to 60000) |
 | `greet_after_ms` | 1500 | How long it is quiet at the start before the voice speaks first (200 to 30000, 0 = never) |
 | `update_after_ms` | 20000 | How long it is quiet before the voice tells what the running jobs do (5000 to 600000, 0 = never) |
-| `check_promises` | true | After an answer that started no job and does not end with a question, the model is asked once more whether work has to be given out, when the sound of the answer is made. A started job shows as `job.started`. When the answer promised what no job can do, the voice says so at the next quiet moment (`voice.say`, kind `update`); nothing else is seen of it. The user's words, `voice.interrupt` with the reason `manual` and the end of the call cancel it; after a noise or an echo it goes on. Not with an installed model and `serving.slots` 1, where no job can start. With a provider this is one more request with the whole talk for each such turn |
+| `check_promises` | true | After an answer that started no job and does not end with a question, the model is asked once more whether work has to be given out, when the sound of the answer is made. A started job shows as `job.started`. When the answer promised what no job can do, the voice says so at the next quiet moment (`voice.say`, kind `update`); nothing else is seen of it. The user's words, `voice.interrupt` with the reason `manual` and the end of the call cancel it; after a noise or an echo it goes on. Not with an installed model and `serving.slots` 1, where no job can start: the voice is told to say why, and `no_jobs` in the reply of `voice.start` has the reason. With a provider this is one more request with the whole talk for each such turn |
 | `live_transcript` | true | The words appear while the user talks (`transcript.partial`), and what was read at the user's last pause becomes the transcript, so the answer begins earlier |
 | `live_transcript_every_ms` | 200 | Between the beginnings of two of these transcriptions at least (50 to 60000). A slow machine takes longer |
 | `live_transcript_load` | 75 | Percent of the time the recognition model may work while the user talks (1 to 100). A lower value is slower text and less heat |
@@ -197,7 +197,7 @@ An organisation chooses `think_mode` and `reasoning_effort` for its own calls wi
 ## Instructions of the voice
 
 `prompts.set` replaces them: `voice.style` (how to talk; `settings.spoken_instruction` of `voice.start` replaces it
-for one call), `voice.jobs` (what goes to a job), `voice.report` (how to tell a result), `voice.worker` (the worker
+for one call), `voice.jobs` (what goes to a job), `voice.jobs_first` (the last words of the instructions: the calls come first, one for each piece of work), `voice.jobs_off` (in place of both with an installed model and `serving.slots` 1, while the chat has no job and no agent with a provider's model: no job can start, and why) with `voice.jobs_off_last` as the last words, `voice.report` (how to tell a result), `voice.worker` (the worker
 of a job), and `voice.job_done`, `voice.job_failed`, `voice.job_asks` (the first line of a result in the chat), `voice.greet`, `voice.update` and `voice.not_started` (what the voice says by itself), `voice.check` (whether work has to be given out),
 `voice.jobs_now` (how far the jobs are, before the words of the user; it is not in the chat log),
 and `chat.unasked` (the note before such a message).

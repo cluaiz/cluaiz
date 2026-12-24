@@ -89,7 +89,10 @@ const DEFAULTS: &[&str] = &[
     include_str!("../prompts/tools.denied.md"),
     include_str!("../prompts/voice.style.md"),
     include_str!("../prompts/voice.jobs.md"),
+    include_str!("../prompts/voice.jobs_first.md"),
     include_str!("../prompts/voice.jobs_now.md"),
+    include_str!("../prompts/voice.jobs_off.md"),
+    include_str!("../prompts/voice.jobs_off_last.md"),
     include_str!("../prompts/voice.report.md"),
     include_str!("../prompts/voice.greet.md"),
     include_str!("../prompts/voice.update.md"),
@@ -568,6 +571,7 @@ Reply with only one JSON object and nothing else: \
         let note = store.render("voice.jobs_now", &[("jobs", "- Researcher: working")]);
         assert!(note.contains("\n- Researcher: working\n") && note.trim_end().ends_with(':') && !note.contains("{{"), "{note}");
         assert!(store.render("voice.jobs", &[("tools", "mail (Sends mail)")]).contains("mail (Sends mail)"));
+        assert!(store.render("voice.jobs_off", &[("reason", "One slot")]).contains("One slot"));
     }
 
     #[test]

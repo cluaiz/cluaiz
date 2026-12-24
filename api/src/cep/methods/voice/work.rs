@@ -163,6 +163,18 @@ fn named(mut view: Value) -> Value {
     }
     view
 }
+/// Whether the voice of a chat has anything to do with jobs, or why not: with one slot an installed model cannot
+/// start one. Still open to it are the jobs the chat has, and its agents with a provider's model
+pub(super) async fn room(chat: &str, cloud: bool) -> Result<(), CepError> {
+    let slots = policy::background(Settings::current().serving.slots);
+    if cloud || slots.is_ok() || !board().listed(chat, &[]).is_empty() {
+        return Ok(());
+    }
+    let chat = chat.to_owned();
+    let away = |def: &AgentDef| def.role.as_deref() != Some(agents::JOB_ROLE) && crate::providers::target_for_model(def.model.as_deref()).is_some();
+    let read = tokio::task::spawn_blocking(move || agents::all(&chat).is_ok_and(|all| all.iter().any(away)));
+    if read.await.unwrap_or(false) { Ok(()) } else { slots }
+}
 /// Starts a job and returns at once. The caller has checked that `call` may work in the chat (`policy::WORK`)
 pub(super) async fn begin(desk: &Desk, call: &Call, a: Ask) -> Result<Value, CepError> {
     if a.request_id.trim().is_empty() || a.request_id.len() > 128 {

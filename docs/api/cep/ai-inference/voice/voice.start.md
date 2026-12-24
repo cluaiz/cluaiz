@@ -295,6 +295,7 @@ A client that was reloaded has lost its `lease_id`. It takes its call over with 
 | `next_seq` | Number of the first packet |
 | `settings` | The settings in use |
 | `coverage` | How well the speech models fit `settings.language`; see [Language](#language). `voice_mode` and `coherent_input` describe the speech model |
+| `no_jobs` | Only when no job can start with the installed model of the call: `reason` (`needs_2_slots`) and `message`, for the client to show. With `serving.slots` 2 or more, or a provider's model, it is absent |
 
 ## Errors and recovery
 

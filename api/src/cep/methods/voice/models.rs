@@ -10,6 +10,7 @@ use crate::{
     voice::{
         capabilities::{at_fault, inspect, Coverage},
         failure::Role,
+        policy,
         refusal::for_role,
     },
 };
@@ -66,6 +67,14 @@ pub(super) struct Models {
     /// The tags the speech models are asked for: declared ones, or the caller's own
     pub stt_language: String,
     pub tts_language: String,
+}
+impl Models {
+    /// Why no job can start with the installed model of this call. A client shows it: a small model that is told
+    /// to say it does not always do so
+    pub(super) fn no_jobs(&self, slots: u32) -> Option<Value> {
+        let why = policy::background(slots).err().filter(|_| !self.cloud)?;
+        Some(json!({"reason":why.kind(),"message":why.message}))
+    }
 }
 /// Refuses a mode that does not exist
 pub(super) fn approval_mode(path: &str, mode: Option<&str>) -> Result<(), CepError> {

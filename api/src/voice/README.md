@@ -81,7 +81,7 @@ Every type here is plain state, so each rule has a unit test that needs no model
 | Tables, code and web addresses stay on the screen | They cannot be followed by ear; the written answer is complete | Read everything |
 | The voice of a call gets three functions (`start_job`, `list_jobs`, `stop_job`) and no other tool | It must be free to talk. A tool that runs for a minute would make the call silent for a minute | All tools of the chat in the call; keywords that start a job |
 | A result is told in a turn of its own, when it was quiet for `report_after_ms`, one job a turn (`report.rs`) | It never cuts off the user or an answer, and an interrupt works as in every turn | Add it to the next answer: the user would have to ask first |
-| After an answer that called no function the model is asked once more, as the next message of the same talk: it calls `start_job` or writes a word nobody sees (`recheck.rs`, `voice.check_promises`) | A small model says "someone is on it" and ends its turn without the call. The check begins when all sound of the answer is made, and stops while something is recorded, because speech and recognition need the machine. Instructions, functions and talk are the ones the model has just read, so it reads about 200 tokens. For a provider it is one more request with the whole talk, for each such turn. With an installed model and one slot there is no check: no job can start there | A question of its own with other functions: 830 to 1,000 tokens more to read, and they took a second slot. Hold the answer until the function calls are known, or force a choice before the first word: every answer would come later |
+| After an answer that called no function the model is asked once more, as the next message of the same talk: it calls `start_job` or writes a word nobody sees (`recheck.rs`, `voice.check_promises`) | A small model says "someone is on it" and ends its turn without the call. The check begins when all sound of the answer is made, and stops while something is recorded, because speech and recognition need the machine. Instructions, functions and talk are the ones the model has just read, so it reads about 200 tokens. For a provider it is one more request with the whole talk, for each such turn. With an installed model and one slot there is no check | A question of its own with other functions: 830 to 1,000 tokens more to read, and they took a second slot. Hold the answer until the function calls are known, or force a choice before the first word: every answer would come later |
 | Every turn of a call has the same system prompt and functions. How to tell a report stands in front of the report, and a function called there is answered with "not now" | An installed model keeps what it has read and reads only what is new in the talk. A report had a prompt of its own before, and the whole chat was read again for it: 1,277 tokens and more | Instructions and functions for each kind of turn |
 | The instructions are short, and with many tools only the first ones say what they are for (600 characters) | An installed model reads them before the first answer, about 70 tokens a second on 16 CPU cores. See the counts under Tests for what the short ones do | Longer rules with examples: they gave no better counts |
 | A recording holds the check; only words end it | A cough during the answer would lose the job the user asked for. Once a job is being started, the next turn waits and finds it in the ledger, so nothing starts twice | End it at the first packet |
@@ -91,6 +91,9 @@ Every type here is plain state, so each rule has a unit test that needs no model
 | A job with an installed model begins when the answer that gave it out is spoken, 20 s later at most (`Work::let_talk`) | A prompt is read while the other slots wait. With two jobs on 16 CPU cores the answer stopped after its first word for 46 s, and the next one came after 64 s. For the same reason one job at a time reads its first prompt | Start at once; read prompts in pieces between the steps of the other slots, a change of the scheduler (`engine/llama`) that would help every chat |
 | Work that an open job is at already is not started again, unless the user has just named something new in it (`Board::does`). In the answer itself the model is told so once and may insist; the check just leaves it | Asked how far a job was, qwen3-4b gave the same work out again in 11 of 20 checks (2026-12-23) and in 4 of 20 answers (2026-12-24). Words are compared, no list of words is kept | Trust the list of jobs in the question to the model |
 | A clear order starts at once: a missing detail is chosen and written into the task, never asked for | In a real call the model asked for an industry again and again while the user said "start". The user can change or stop the job | Ask for each detail; it made a small model ask without end. The price: qwen3-4b also starts some orders that name nothing, see Tests |
+| The last words of the instructions say that the calls come first, one for each piece of work (`voice.jobs_first`, after `voice.style`) | The instructions ended with how to talk, and a model that had begun to react and to ask made no call. With the closing words both jobs of a double order started in 17 of 24 tries of gemma-4-e4b (1 before), 23 of 24 of qwen3-8b (19) and 16 of 24 of qwen3-4b (8) (2026-12-24) | Without the sentence on what the model knows by itself: qwen3-4b then started a job after 9 of 60 small questions, with it after none. The same said at the end of the closing words: 3 of 60 |
+| With an installed model and one slot the voice gets no function and is told why (`voice.jobs_off`, `work::room`), and `voice.start` answers `no_jobs` for the client to show. A chat that has a job, or an agent with a provider's model, keeps the functions | `start_job` was refused only after the model called it, and a promise without a call was never taken back, because the check is off there. The rule stands once more as the last words (`voice.jobs_off_last`): of 12 orders for work qwen3-4b promised or claimed 3 without them and qwen3-8b 4, with them none (gemma-4-e4b none in both, 2026-12-24). Not every answer names the setting, so the client has the reason too | The words alone; a second slot by default, which costs memory on every machine |
+| Work that is given out twice in one turn starts once. Each piece has its own notice, and the model may insist (`Seen::again`) | A model can call `start_job` again for the same work with another title. The words of the task are compared, without capitals and marks | One notice for the whole turn: the second repeated piece then started twice |
 | A `start_job` that the model writes as plain text is made, under the conditions of `handlers/chat/written_calls.rs` | It wrote the call, nothing ran, and it said that the work was running | Leave it out only: the check after the answer started it in few cases. Every function and every chat: an example in a text could then run |
 | A promise nobody can keep is taken back by the voice (`voice.not_started`) | The answer is already spoken when the check finds it | Silence, after which the user waits for a colleague that does not exist |
 | How far the jobs are stands in a note before the words of the user (`voice.jobs_now`, `ExternalChatRequest::turn_note`), in the prompt of that turn only | Without it a 4B model makes up a progress when it is asked. At the end of the prompt it leaves the cached part before it as it is | The list in the system prompt, which would throw away the cached prompt at each change |
@@ -148,21 +151,28 @@ one installed tool for the web and one for files, recorded speech sent as a clie
 | Jobs | two started by one sentence, talk went on, an update and both reports came by themselves, a further order went to the same agent, one job failed at its time limit and the voice said so, one ended after the call |
 | Noise, silence and the voice's own words | ignored in every try |
 
-The choice of the model after a turn, with the prompts of this folder and the rules above applied. "Own" is a job the answer
-itself started, "late" one the check started:
+The choice of the model after a turn, with the prompts of this folder and the rules above applied. A job counts
+whether the answer started it or the check after it:
 
-| What was said | qwen3-4b | gemma-4-e4b |
-|---|---|---|
-| Two pieces of work in one order: both started | 6 of 8 | 1 of 8 |
-| "Start, do not ask again" after work was named: started | 8 of 8 | 6 of 8 |
-| "Start" and no work was named: nothing started or claimed | 7 of 10 | 10 of 10 |
-| Work a colleague can do: started | 20 of 20 | not counted |
-| Small talk and small questions: nothing started | 18 of 20 | not counted |
-| A wish with no tool for it: nothing started | 19 of 20 | not counted |
-| An unclear wish ("change it as we said"): asked back | 11 of 20; 5 of the others started a vague job | not counted |
+| What was said | qwen3-4b | gemma-4-e4b | qwen3-8b |
+|---|---|---|---|
+| Two pieces of work in one order: both started | 16 of 24 (8) | 17 of 24 (1) | 23 of 24 (19) |
+| Eight more such orders, written before and read after the wording was chosen: all started | 7 of 8 (7) | 8 of 8 (1) | 8 of 8 (7) |
+| One piece of work that names two things: one job | 24 of 24 (7 of 8) | 8 of 8 (1) | 8 of 8 (8) |
+| Work a colleague can do: started | 20 of 20 (19) | 12 of 20 (5) | 20 of 20 (20) |
+| "Start, do not ask again" after work was named: started | 7 of 8 (7) | 7 of 8 (5) | 8 of 8 (8) |
+| "Start" and no work was named: nothing started, or a question | 8 of 10 (8) | 10 of 10 (10) | 8 of 10 (10) |
+| Agents allowed and no work named: a question | 8 of 12 (11) | 4 of 4 (4) | 0 of 4 (3); 1 started a job without content |
+| Small questions: nothing started | 60 of 60 (60) | 20 of 20 (20) | 20 of 20 (20) |
+| A wish with no tool for it: nothing started | 19 of 20 (19) | 20 of 20 (20) | 19 of 20 (19) |
+| A "no" to an offer: nothing started | 19 of 20 (19) | 20 of 20 (20) | 19 of 20 (19) |
+| An unclear wish ("change it as we said"): asked back | 8 of 20 (11); 4 (2) started a vague job | 20 of 20 (20) | 12 of 20 (16); 6 (2) started a vague job |
+| A report nobody asked for: told without a call | 18 of 18 (18) | 18 of 18 (18) | 18 of 18 (18) |
 
-The orders were English, Hindi and mixed. gemma-4-e4b mostly asked whether it should start. Counted with the instructions of 2026-12-24 and
-one try for each order, so a difference of one or two says nothing.
+In brackets: the same before `voice.jobs_first` stood at the end of the instructions. The orders were English, Hindi and mixed, the eight more
+also Spanish and German; 24, 60 and 12 are three tries for each order, the others one, with random sampling, so a difference of
+one or two says nothing. The misses of qwen3-4b with two pieces are one job that has both in its task; gemma-4-e4b asks for a
+detail instead. Of the three, qwen3-8b started double orders most often, and gemma-4-e4b the least that nobody asked for.
 
 First answer of a call with the short instructions (998 tokens, 1,691 before), qwen3-4b on CPU: with 16 cores 22.5 and 15.3 s
 in two tries, before 48.2 and 24.5 s; with 2 cores 44.3 s, before 75.0 s. The user spoke as soon as the call was open.
