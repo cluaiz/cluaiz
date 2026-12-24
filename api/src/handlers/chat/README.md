@@ -38,7 +38,7 @@ instead of retracting its facts from an empty scan.
 | File | What it does |
 |---|---|
 | `mod.rs` | entry `chat_completions` (registered in `routes.rs`); `unknown_session` refuses a session id with no header and no events (temporary chats and `storage: "none"` are not checked); `request_project` finds the request's project (`project_id`, else the project its chat was last used in, `memory/routes.json`) and records a new one in the chat's header; the whole request runs in that project (`ToolsEngine::in_project`; streamed answers through `InProject`, the progress stream's own task gets the same project), so tools run in its folder and its `.agents/` files go into the prompt; `engine_history` applies `storage` (`engine`, `external`, `none`) and `history` (`client`, `engine`) |
-| `types.rs` | the request (`ExternalChatRequest`, OpenAI fields plus the Engine's own), field checks, the live stream registry `ACTIVE_STREAMS` |
+| `types.rs` | the request (`ExternalChatRequest`, OpenAI fields plus the Engine's own; `turn`, set only inside the Engine, says whether a call, a chat or a job asks), field checks, the live stream registry `ACTIVE_STREAMS` |
 | `processing.rs` | with `stream` and `return_progress`: progress events from before preflight, so file decoding and model load are visible |
 | `preflight/mod.rs` | `PreparedChatContext::prepare` and `dispatch`. `prepare` runs three step files in order, then plans the context and builds the request |
 | `preflight/model.rs` | step 1, `resolve_model`: the slot, a provider or local model, load, settings, chat template, the context limit |

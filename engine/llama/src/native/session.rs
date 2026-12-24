@@ -135,7 +135,7 @@ impl NativeSession {
         scheduler.free(&self.llama)
     }
 
-    /// Shared steps: puts requests into free slots (prompts processed, first tokens sampled)
+    /// Shared steps: puts requests into free slots (`batch_step` reads their prompts)
     pub fn batch_admit(&mut self, scheduler: &mut super::batch::Scheduler, dna: &StructuralDNA, jobs: Vec<super::batch::Job>) {
         if jobs.is_empty() {
             return;
@@ -147,10 +147,10 @@ impl NativeSession {
         unsafe { scheduler.admit(&mut self.llama, dna, jobs) }
     }
 
-    /// Shared steps: one step over every running request
-    pub fn batch_step(&mut self, scheduler: &mut super::batch::Scheduler) {
+    /// Shared steps: the next token of every generating request and a piece of one prompt
+    pub fn batch_step(&mut self, scheduler: &mut super::batch::Scheduler, dna: &StructuralDNA) {
         // SAFETY: as in `batch_admit`.
-        unsafe { scheduler.step(&mut self.llama) }
+        unsafe { scheduler.step(&mut self.llama, dna) }
     }
 
     /// Text generation keeps the existing prefill/prefix-cache behavior.

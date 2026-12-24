@@ -19,6 +19,30 @@ impl ChatMessage {
     }
 }
 
+/// Whose turn a request is, in the order in which the slots of one model read prompts. The Engine sets it;
+/// a client cannot.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Turn {
+    /// An answer in a call: somebody waits for it in silence
+    Spoken,
+    #[default]
+    Chat,
+    /// A background job or idle-time work (card, summary): nobody waits for its first word
+    Job,
+}
+
+impl Turn {
+    /// `prompt` (`ChatEnvelope::to_prompt`) with its turn. At the end, because a slot finds the chat it
+    /// has read before by the start of this text
+    pub fn mark(self, prompt: String) -> String {
+        match (self, prompt.strip_suffix('}')) {
+            (Self::Chat, _) | (_, None) => prompt,
+            (turn, Some(start)) => format!("{start},\"turn\":{}}}", serde_json::json!(turn)),
+        }
+    }
+}
+
 /// Shared generation options and messages. The default text form uses `to_prompt`;
 /// prepared media stays typed inside the process for its backend consumer.
 #[derive(Debug, Clone, Serialize)]

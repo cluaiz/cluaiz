@@ -4,7 +4,7 @@
 //!
 //! Flow: `EngineHost::dispatch_request` → `submit` (the first request starts the scheduler thread) →
 //! the thread takes the session lock for one step at a time (admit waiting requests into free slots, one
-//! shared decode) → each request's text goes to its own stream, and its reports to the host's
+//! shared decode, a piece of one prompt) → each request's text goes to its own stream, and its reports to the host's
 //! "last generation" fields when it ends. With nothing to do for `IDLE` the thread ends; the next
 //! request starts it again.
 //!
@@ -131,11 +131,10 @@ pub(crate) fn spawn_scheduler(shared: Shared) {
                 free = slots();
                 continue;
             };
-            if !jobs.is_empty() {
-                let dna = shared.dna.blocking_lock();
-                session.batch_admit(&mut scheduler, &dna, jobs);
-            }
-            session.batch_step(&mut scheduler);
+            let dna = shared.dna.blocking_lock();
+            session.batch_admit(&mut scheduler, &dna, jobs);
+            session.batch_step(&mut scheduler, &dna);
+            drop(dna);
             free = session.batch_free(&scheduler);
         }
         tracing::debug!("🧵 [Batch] Scheduler idle; thread ends");

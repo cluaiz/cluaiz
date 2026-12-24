@@ -173,6 +173,10 @@ pub struct ExternalChatRequest {
     /// Trusted in-process turns can be interrupted without touching other requests.
     #[serde(skip)]
     pub turn_cancel: Option<Arc<AtomicBool>>,
+    /// Whose turn it is: the slots of an installed model read a spoken one first and a job last. Never read
+    /// from the body.
+    #[serde(skip)]
+    pub turn: cluaiz_core::chat::Turn,
     /// A style for this answer only, at the end of the system prompt (a spoken turn). It is not a
     /// message, so the chat log never holds it. Never read from the body.
     #[serde(skip)]

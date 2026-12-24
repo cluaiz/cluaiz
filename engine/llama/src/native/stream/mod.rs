@@ -11,7 +11,7 @@ mod decode;
 mod fit;
 mod mtp_guard;
 mod output;
-mod prefill;
+pub(crate) mod prefill;
 mod request;
 mod sequence;
 mod template;

@@ -522,6 +522,8 @@ impl PreparedChatContext {
             }
         }
 
+        json_prompt = request.turn.mark(json_prompt);
+
         // Where the time before the first token goes (model load is reported on its own); also in
         // the context report, for the PERF suite
         let timing = json!({

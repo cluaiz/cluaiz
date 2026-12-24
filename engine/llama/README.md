@@ -55,7 +55,7 @@ graph TD
 |---|---|
 | [`native/core.rs`](src/native/core.rs) | `NativeLlama`, its reports and timings, backend and GPU discovery. |
 | [`native/core_load.rs`](src/native/core_load.rs) | `NativeLlama::load` and the calls on a loaded context (resize, prompt cache save/load, prefill, streaming); split from `core.rs` unchanged. |
-| [`native/stream/`](src/native/stream/mod.rs) | Token generation for one request, one file per part: `request.rs` (the prompt or the API envelope, parsed once), `thinking.rs` (thinking on/off, hidden, budget, close text), `template.rs` (chat template render, native tool calls or inline tools), `fit.rs` (old turns dropped or results shortened until the prompt fits), `prefill.rs` (KV reuse: common prefix, RAM prompt cache, shared chunks, checkpoints; chunked prefill a stop can interrupt), `constraints.rs` (tool-call and answer grammars, parser, stop strings, sampler chain), `decode.rs` (the loop: sample, emit, decode with MTP guesses), `context_shift.rs` (context full while answering), `mtp_guard.rs` (MTP guard and numbers), `output.rs` (UTF-8 pieces, thinking tags over tokens, parser streaming, `stop` strings, final calls), `sequence.rs` (the per-answer state), `run.rs` (one request: `start` reads it, fits the prompt and brings the KV in line, `finish` reports; a request alone generates with `decode::generate` between them), `step.rs` (a request's part of a shared step: keep the sampled token with the same checks as `decode.rs`, `decode::before_token` / `keep_token`, and sample the next from its own row). Why one `Sequence` struct for the per-answer state while the model, context and sampler chain are shared: several answers can then share one context, one `Sequence` per sequence id. Split from one 1,714-line file (2026-12-05) with no change in behaviour: run 106 compares outputs of 14 fixed cases byte for byte before and after (`test/cloud/runs/2026-12-05-run106-stream-split`). |
+| [`native/stream/`](src/native/stream/mod.rs) | Token generation for one request, one file per part: `request.rs` (the prompt or the API envelope, parsed once), `thinking.rs` (thinking on/off, hidden, budget, close text), `template.rs` (chat template render, native tool calls or inline tools), `fit.rs` (old turns dropped or results shortened until the prompt fits), `prefill.rs` (KV reuse: common prefix, RAM prompt cache, shared chunks, checkpoints; the rest in chunks, `Reading`, between which a stop ends it and other slots go on), `constraints.rs` (tool-call and answer grammars, parser, stop strings, sampler chain), `decode.rs` (the loop: sample, emit, decode with MTP guesses), `context_shift.rs` (context full while answering), `mtp_guard.rs` (MTP guard and numbers), `output.rs` (UTF-8 pieces, thinking tags over tokens, parser streaming, `stop` strings, final calls), `sequence.rs` (the per-answer state), `run.rs` (one request: `prepare` reads it and fits the prompt, `Prepared::read` brings the KV in line chunk by chunk, `Prepared::complete` builds the constraints, `start` is all three in one go, `finish` reports; a request alone generates with `decode::generate` between them), `step.rs` (a request's part of a shared step: keep the sampled token with the same checks as `decode.rs`, `decode::before_token` / `keep_token`, and sample the next from its own row). Why one `Sequence` struct for the per-answer state while the model, context and sampler chain are shared: several answers can then share one context, one `Sequence` per sequence id. Split from one 1,714-line file (2026-12-05) with no change in behaviour: run 106 compares outputs of 14 fixed cases byte for byte before and after (`test/cloud/runs/2026-12-05-run106-stream-split`). |
 | [`native/sampler.rs`](src/native/sampler.rs) | Llama.cpp native sampler chain (temp, top_p, min_p, penalties). The request's `logit_bias` (`ChatEnvelope.logit_bias`) is llama.cpp's own logit-bias sampler, added after a tool-call grammar and before the penalties and cuts, the place `common_sampler_init` gives it (`llama.cpp/common/sampling.cpp:330-343`, ahead of the default list that starts with penalties, `common/common.h:268`). Why there: a ban or a push has to change the scores before top-k/top-p/min-p cut the list, else a -100 token could already be the only one left, or a +100 token already cut. Ids outside the vocabulary are dropped, as llama-server does (`tools/server/server-schema.cpp:433`); the API refuses them earlier. Empty: no sampler is added. Checked live on 2026-11-23 (Qwen3.5-0.8B, greedy and `temperature: 0.7`; see `api/src/handlers/chat/README.md`). |
 | [`native/templater.rs`](src/native/templater.rs) | Direct C-ABI Jinja chat templating from the custom fork. |
 | [`ffi/llama_cpp.rs`](src/ffi/llama_cpp.rs) | Raw `extern "C"` bindings to compiled `llama.cpp` (including `llama_sampler_init_logit_bias` and the `LlamaLogitBias` mirror of `llama_logit_bias`). |
@@ -63,7 +63,7 @@ graph TD
 | [`native/session.rs`](src/native/session.rs) | Paired model/projector lifetime, memory preflight, prepared media/text generation and pointer-free model telemetry used by EngineHost. |
 | [`native/media.rs`](src/native/media.rs) | Private projector/bitmap/chunk owners, queried audio preparation, template association and native encoder prefill. |
 | [`native/context.rs`](src/native/context.rs) | Shared native batch ownership and context shifting. |
-| [`native/batch.rs`](src/native/batch.rs) | Shared steps over the slots (llama-server `update_slots`): the request queue with its gate for work that needs the model alone (`Queue`, `Exclusive`), and the `Scheduler` that admits requests into free slots and runs one `llama_decode` per step for all of them ([Slots](#slots-several-kv-sequences-in-one-context-servingslots)). |
+| [`native/batch.rs`](src/native/batch.rs) | Shared steps over the slots (llama-server `update_slots`): the request queue with its gate for work that needs the model alone (`Queue`, `Exclusive`), and the `Scheduler` that admits requests into free slots, runs one `llama_decode` per step for all that generate, and reads a piece of one prompt after it ([Slots](#slots-several-kv-sequences-in-one-context-servingslots)). |
 | [`native/slot.rs`](src/native/slot.rs) | One `Slot` per KV sequence: its checkpoints and the reports of its last answer ([Slots](#slots-several-kv-sequences-in-one-context-servingslots)). |
 | [`native/prompt_cache.rs`](src/native/prompt_cache.rs) | RAM prompt cache (llama-server `--cache-ram`): earlier prompts' sequence states and the selection rule; off unless `CLUAIZ_PROMPT_CACHE_MB` is set. |
 | [`native/speech.rs`](src/native/speech.rs) | Experimental libmtmd speech generator, independent backbone/projector, vocabulary-derived language guard and optional authorized speaker PCM through the shared bitmap owner. |
@@ -722,18 +722,31 @@ The base for serving several users from one loaded model, as llama-server's `--p
   the free slot whose last request shares the longest start with it, if that is a tenth of the request or more
   (llama-server's `slot_prompt_similarity`); otherwise into the slot that rested longest (`slot::choose`). Before
   that rule every request took slot 0 for the few template marks all prompts share, and a short request beside a
-  chat threw the KV of the chat away (2026-12-23: 1,483 tokens read again in 25 s on 16 CPU threads). Its prompt is processed by the same
-  `stream::run::start` as a request alone, and its first token is sampled right after its prompt (before the next
-  decode overwrites the logits). The keep-a-token checks (limit, stop, end of generation, thinking closed at an
+  chat threw the KV of the chat away (2026-12-23: 1,483 tokens read again in 25 s on 16 CPU threads). Its prompt is read by the same code
+  as that of a request alone (`stream::run::prepare`, `Prepared::read`), and its first token is sampled right after
+  the last piece (before the next decode overwrites the logits). The keep-a-token checks (limit, stop, end of generation, thinking closed at an
   end inside it, text out, context room) are the functions `decode::generate` itself calls, so both paths follow
   one set of rules. Not chosen: a second copy of the loop for batching (two sets of rules to keep equal).
-- **What is not shared yet.** A prompt is processed in its own decodes while the other slots wait (llama-server
-  puts prompt chunks into the step's batch); MTP does not draft in shared steps, and media prompts, continuations
+- **Prompts are read in pieces between the steps** (`Scheduler::read`). After each step one prompt goes on by one
+  piece, so a slot that answers waits for a piece and not for a whole prompt. Decisions:
+  - *Whose prompt goes on* (`next_prompt`): a spoken turn first, then a chat, then a job, each in the order they
+    came. While a spoken turn is read or answered, no job's prompt goes on. The Engine sets the turn
+    (`cluaiz_core::chat::Turn`: voice calls, background jobs, cards); a client cannot. Not chosen: turns in
+    rotation, with which a call waits for every other prompt.
+  - *How long a piece is* (`piece`): what the machine read in half a second at its last piece, 64 tokens at least.
+    One slow CPU core pool needs short pieces, and on a GPU short ones would only cost speed. While nobody
+    generates, a chat or a spoken turn is read in the whole chunks of a request alone; a job is still read in
+    pieces, because a call can begin meanwhile. Not chosen: one fixed length.
+  - *Not in the batch of the step*, as llama-server does it. The matrix sizes of a step would then change with every
+    piece, and with them the last digits of the other answers.
+  - A stop ends a prompt before its next piece, also one that waits. The time of the prompt in the timings is wall
+    time, so it holds the steps of the others.
+- **What is not shared yet.** MTP does not draft in shared steps, and media prompts, continuations
   and the benchmark run alone after the running requests (`Queue::exclusive`), because they follow or clear one
   sequence. Each request's timings are its own wall clock (prompt and generation); llama.cpp's counters cover
   every slot of a step.
 - **MTP and media run alone.** On a model that drafts with MTP, a text request runs alone (old path, slot 0,
-  with MTP) when no other request runs or waits (`Queue::idle`); with others present it shares the steps without
+  with MTP) when no other request runs or waits (`Queue::alone`); with others present it shares the steps without
   drafting. Media requests always run alone between shared steps. Tested (laptop CPU, Qwen3.5-2B-MTP,
   `serving.slots` 4, `CLUAIZ_MTP=on`): one request alone drafted 192 and kept 126 guesses, and its text was the
   same as the one-slot golden case `mtp`; three requests at once all answered. Not chosen: one drafter per slot
@@ -761,6 +774,19 @@ The base for serving several users from one loaded model, as llama-server's `--p
   Qwen3.5-0.8B an image request sent among 4 text requests ran alone between them and named red and blue.
   Unit tests: `first_request_starts_the_scheduler_and_idle_ends_it`, `exclusive_work_stops_admission_and_restarts_the_queue`.
   The golden cases at one slot stayed the same after the scheduler was added (14 of 14).
+- **Prompts in pieces, measured** (2026-12-25, 16 vCPU without a GPU, qwen3-4b Q4_K_M, nothing else on the machine,
+  the build before and this one in turn). First text of an answer in a call while jobs begin: see
+  `api/src/voice/README.md`, Tests; 26 s became 3 to 4 s. One user, 5 pairs of 2 answers: prompt 94.8 t/s before and
+  94.2 after with one slot, 94.8 and 95.0 with four. Generation 21.4 and 21.1 t/s (-1.7%) with one slot, 21.1 and
+  20.4 (-3.1%) with four; in a second round with other prompts 23.9 and 23.6 (-1.3%), 23.5 and 22.9 (-2.3%).
+  The difference is not the code: with hard links to the same library files the new program was at 23.4 t/s against
+  23.5 of the old one (-0.3%), with the other build's copy of these files at 23.2 against 23.1 (+0.5%; 18 to 20 values
+  each, four slots). The files are the same to the byte, and copies of one build differ by 1 to 2% too, so the
+  difference goes with the copy (most likely with its place in memory). At temperature 0 the answers were the same as before: 7 questions
+  each with one and four slots, qwen3-4b, gemma-4-e4b and qwen3.5-2b with MTP (`CLUAIZ_MTP=on`: its guard ends the
+  guesses by measured speed, which can change an answer from run to run). Unit tests:
+  `a_spoken_turn_is_read_first_and_no_job_while_it_lasts`, `a_piece_takes_half_a_second_and_is_never_tiny`,
+  `checkpoints_stand_before_the_end_and_after_the_reused_part`.
 - **Four slots, one request** (same laptop, Qwen3-0.6B, `serving.slots` 4, no `ctx_per_slot`): the planned
   4096 tokens became 4 sequences of 1024 (`context 71 of 1024` in the log) and the answer finished normally.
   Its text differs from the one-slot answer after the first line: the KV and attention run over a
@@ -770,7 +796,8 @@ The base for serving several users from one loaded model, as llama-server's `--p
 
 | Item | State | Next |
 |---|---|---|
-| Prompts in the step's batch | a new request's prompt runs in its own decodes; the other slots wait for it | prompt chunks mixed into the step's batch, as llama-server does |
+| Gaps while a prompt is read | an answer beside it gets one token for each piece (64 tokens or more), on a CPU about 0.7 s apart | shorter pieces while a spoken turn is answered, if a chat beside a call is found to disturb it |
+| Prompt pieces on a GPU | the length follows the measured speed, but nothing was measured on a GPU or with layers in RAM | the same comparison on a GPU |
 | Memory planning | the planner sizes the KV for the planned context; `ctx_per_slot` times the slots can be larger | count the slots in the plan |
 | Load on a GPU | run 112 measured a 4-vCPU CPU VM only (32 slots: 36.9-47.6 total t/s against 35.4-37.2 with one slot) | the L4 ladder of 1 to 100 users, when the project's one GPU is free |
 | MTP and media in every slot | they run alone (MTP only when nobody else runs or waits) | a drafter state and a media layout per slot |

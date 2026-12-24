@@ -1,6 +1,7 @@
 //! A text prompt into the KV: what the context already holds is reused (the common prefix, the RAM
 //! prompt cache, shared chunks after dropped history, checkpoints of sliding-window and recurrent
-//! memory), and only the rest is processed, in chunks that a stop can interrupt.
+//! memory), and only the rest is processed, in chunks (`Reading`). A stop can interrupt it between two
+//! chunks, and in shared steps the other slots go on between them (`crate::native::batch`).
 
 use crate::ffi::llama_cpp;
 use crate::native::core::{ContextReport, NativeLlama};
@@ -13,7 +14,7 @@ const CACHE_REUSE_MIN_CHUNK: usize = 256;
 /// Prompt chunk of an idle-time job: a request that arrives waits for one chunk at most. Not smaller:
 /// with layers in RAM every decode has a fixed cost (weights copied to the GPU, or a CPU pass under 32
 /// tokens), so small chunks would multiply it without stopping sooner.
-const BACKGROUND_PROMPT_CHUNK: usize = 64;
+pub(super) const BACKGROUND_PROMPT_CHUNK: usize = 64;
 
 /// What prefill needs to know about the request and the context
 pub(super) struct PrefillInput<'a> {
@@ -27,70 +28,124 @@ pub(super) struct PrefillInput<'a> {
     pub can_shift: bool,
     pub shifting: cluaiz_core::ContextShiftingMode,
     pub kv_reuse: Option<&'a str>,
-    pub background: bool,
-    pub cancel: Option<&'a AtomicBool>,
     /// The slot's KV sequence id
     pub seq_id: i32,
 }
 
-/// How prefill ended
-pub(super) enum Prefilled {
-    /// The KV holds these tokens; generation goes on from the last one
-    Ready { tokens: Vec<i32>, n_cur: i32, started: std::time::Instant },
-    /// A stop came between two prompt chunks: the KV keeps these tokens and nothing is generated
-    Stopped(Vec<i32>),
+/// Where a prompt stands after one chunk
+#[derive(Debug, PartialEq)]
+pub(crate) enum Read {
+    /// More chunks to process
+    More,
+    /// The KV holds the whole prompt, and the last decode gave the logits of its last token
+    Ready,
+    /// A stop came before this chunk: the KV keeps the tokens that were in it before (`Reading::tokens`)
+    Stopped,
 }
 
-/// Processes `tokens` from position `start_pos` in chunks (the last token gets logits); false when a
-/// decode failed or the request was stopped (`stopped` is set)
-///
-/// # Safety
-/// `llama` holds a loaded model and context; `batch` has room for `llama.n_batch` tokens.
-pub(super) unsafe fn decode_from(
-    llama: &NativeLlama,
-    batch: &mut llama_cpp::LlamaBatch,
-    tokens: &[i32],
-    start_pos: usize,
+/// A prompt on its way into the KV
+pub(super) struct Reading {
+    /// What the KV holds when all is processed: the reused tokens, then the new ones
+    pub tokens: Vec<i32>,
+    /// Tokens the KV held at the start
+    reused: usize,
+    /// Tokens the KV holds now
+    done: usize,
+    /// Where checkpoints are taken, in order; those behind `done` are taken
+    cuts: Vec<usize>,
     seq_id: i32,
-    background: bool,
-    cancel: Option<&AtomicBool>,
-    stopped: &std::cell::Cell<bool>,
-) -> bool {
-    let cap = if background { BACKGROUND_PROMPT_CHUNK } else { usize::MAX };
-    let mut start = 0;
-    for len in llama.prompt_chunk_lens(tokens.len(), cap) {
-        let chunk = &tokens[start..(start + len).min(tokens.len())];
-        let chunk_start = start;
-        start += chunk.len();
-        if chunk.is_empty() {
-            break;
-        }
+    /// The one attempt to process everything from nothing is used up
+    from_nothing: bool,
+    pub started: std::time::Instant,
+}
+
+impl Reading {
+    pub(super) fn left(&self) -> usize {
+        self.tokens.len() - self.done
+    }
+
+    /// The end of the part `done` is in: the next checkpoint, or the end of the prompt
+    fn part_end(&self) -> usize {
+        self.cuts.iter().copied().find(|cut| *cut > self.done).unwrap_or(self.tokens.len())
+    }
+
+    /// Processes the next chunk, `cap` tokens at most. With the same `cap` each time the chunks are those
+    /// of `prompt_chunk_lens` for the part
+    ///
+    /// # Safety
+    /// `llama` holds a loaded model and context, the same since `begin_text`, and nobody else changed the
+    /// sequence; `batch` has room for `llama.n_batch` tokens.
+    pub(super) unsafe fn next(
+        &mut self,
+        llama: &mut NativeLlama,
+        batch: &mut llama_cpp::LlamaBatch,
+        cap: usize,
+        cancel: Option<&AtomicBool>,
+        report: &mut ContextReport,
+    ) -> anyhow::Result<Read> {
+        let mem = llama_cpp::llama_get_memory(llama.ctx_ptr);
+        let seq = self.seq_id;
         if cancel.is_some_and(|c| c.load(Ordering::SeqCst)) {
-            stopped.set(true);
-            return false;
-        }
-        for (i, token) in chunk.iter().enumerate() {
-            let index = chunk_start + i;
-            *batch.token.add(i) = *token;
-            *batch.pos.add(i) = (start_pos + index) as i32;
-            *batch.n_seq_id.add(i) = 1;
-            *(*batch.seq_id.add(i)).add(0) = seq_id;
-            *batch.logits.add(i) = i8::from(index + 1 == tokens.len());
-        }
-        batch.n_tokens = chunk.len() as i32;
-        let rc = llama_cpp::llama_decode(llama.ctx_ptr, *batch);
-        if rc != 0 {
-            tracing::warn!("⚠️ [Llama-Lib] Prefill chunk decode failed with code {} at position {}", rc, start_pos + chunk_start);
-            return false;
-        }
-        // MTP: the drafter sees every target decode, prompt chunks included (llama-server); it follows
-        // the first slot only
-        if let Some(mtp) = llama.mtp.as_ref().filter(|_| seq_id == crate::native::context::FIRST_SLOT) {
-            let pos0 = (start_pos + chunk_start) as i32;
-            mtp.seq_rm(pos0);
-            if !mtp.process_run(chunk, pos0, chunk_start + chunk.len() == tokens.len()) {
-                tracing::warn!("🔮 [MTP] The drafter could not read prompt chunk at {pos0}; its guesses may be worse");
+            // Stopped for a request: the KV keeps the cached prefix, the rest of this prompt goes
+            let kept = self.reused;
+            if llama_cpp::llama_memory_seq_rm(mem, seq, kept as i32, -1) {
+                self.tokens.truncate(kept);
+                llama.slots[seq as usize].checkpoints.retain(|c| c.n_tokens as usize <= kept);
+            } else {
+                llama_cpp::llama_memory_seq_rm(mem, seq, -1, -1);
+                llama.slots[seq as usize].checkpoints.clear();
+                self.tokens.clear();
             }
+            return Ok(Read::Stopped);
+        }
+        if self.done == self.tokens.len() {
+            return Ok(Read::Ready);
+        }
+        let end = self.part_end();
+        let len = llama.prompt_chunk_lens(end - self.done, cap)[0].min(end - self.done);
+        if !decode_chunk(llama, batch, &self.tokens[self.done..self.done + len], self.done, seq, self.done + len == end) {
+            if self.from_nothing {
+                return Err(anyhow::anyhow!("Fatal: Full prefill fallback failed"));
+            }
+            tracing::warn!("⚠️ [Llama-Lib] Delta prefill failed (KV cache mismatch). Falling back to full prefill from scratch...");
+            llama_cpp::llama_memory_seq_rm(mem, seq, -1, -1);
+            llama.slots[seq as usize].checkpoints.clear();
+            report.cache_n = 0;
+            (self.from_nothing, self.reused, self.done) = (true, 0, 0);
+            self.cuts.clear();
+            return Ok(Read::More);
+        }
+        self.done += len;
+        if self.cuts.contains(&self.done) {
+            if let Some(checkpoint) = crate::native::context::take_checkpoint(llama.ctx_ptr, seq, self.done as i32) {
+                crate::native::context::remember_checkpoint(&mut llama.slots[seq as usize].checkpoints, checkpoint);
+            }
+        }
+        Ok(if self.done == self.tokens.len() { Read::Ready } else { Read::More })
+    }
+}
+
+/// Processes one chunk from position `start`; `last`: its last token gets logits. false: the decode failed
+unsafe fn decode_chunk(llama: &NativeLlama, batch: &mut llama_cpp::LlamaBatch, chunk: &[i32], start: usize, seq_id: i32, last: bool) -> bool {
+    for (i, token) in chunk.iter().enumerate() {
+        *batch.token.add(i) = *token;
+        *batch.pos.add(i) = (start + i) as i32;
+        *batch.n_seq_id.add(i) = 1;
+        *(*batch.seq_id.add(i)).add(0) = seq_id;
+        *batch.logits.add(i) = i8::from(last && i + 1 == chunk.len());
+    }
+    batch.n_tokens = chunk.len() as i32;
+    let rc = llama_cpp::llama_decode(llama.ctx_ptr, *batch);
+    if rc != 0 {
+        tracing::warn!("⚠️ [Llama-Lib] Prefill chunk decode failed with code {} at position {}", rc, start);
+        return false;
+    }
+    // MTP: the drafter sees every target decode, prompt chunks included (llama-server); it follows
+    // the first slot only
+    if let Some(mtp) = llama.mtp.as_ref().filter(|_| seq_id == crate::native::context::FIRST_SLOT) {
+        mtp.seq_rm(start as i32);
+        if !mtp.process_run(chunk, start as i32, last) {
+            tracing::warn!("🔮 [MTP] The drafter could not read prompt chunk at {start}; its guesses may be worse");
         }
     }
     true
@@ -253,17 +308,11 @@ unsafe fn reuse(llama: &mut NativeLlama, cached: &mut Vec<i32>, input: &PrefillI
     (n_past, common_prefix)
 }
 
-/// Brings the KV in line with a text prompt and processes what is new
+/// Brings the KV in line with a text prompt; `Reading::next` processes what is new
 ///
 /// # Safety
-/// `llama` holds a loaded model and context; `batch` has room for `llama.n_batch` tokens.
-pub(super) unsafe fn prefill_text(
-    llama: &mut NativeLlama,
-    batch: &mut llama_cpp::LlamaBatch,
-    input: &PrefillInput,
-    report: &mut ContextReport,
-) -> anyhow::Result<Prefilled> {
-    let mem = llama_cpp::llama_get_memory(llama.ctx_ptr);
+/// `llama` holds a loaded model and context.
+pub(super) unsafe fn begin_text(llama: &mut NativeLlama, input: &PrefillInput, report: &mut ContextReport) -> anyhow::Result<Reading> {
     let seq = input.seq_id;
     let prompt_tokens = input.prompt_tokens;
     let mut cached = input.cached.to_vec();
@@ -290,15 +339,8 @@ pub(super) unsafe fn prefill_text(
         report.edit_at = Some(common_prefix);
         "edit"
     };
-    let new_tokens = if input.is_pivot { prompt_tokens.to_vec() } else { prompt_tokens[n_past..].to_vec() };
-    cached.extend_from_slice(&new_tokens);
-    tracing::debug!("🔍 [KV-Debug] context {} tokens, {} from the cache, {} to process", cached.len(), n_past, new_tokens.len());
-
-    // The request was stopped between two prompt chunks
-    let stopped = std::cell::Cell::new(false);
-    let decode = |llama: &NativeLlama, batch: &mut llama_cpp::LlamaBatch, tokens: &[i32], start: usize| {
-        decode_from(llama, batch, tokens, start, seq, input.background, input.cancel, &stopped)
-    };
+    cached.extend_from_slice(if input.is_pivot { prompt_tokens } else { &prompt_tokens[n_past..] });
+    tracing::debug!("🔍 [KV-Debug] context {} tokens, {} from the cache, {} to process", cached.len(), n_past, cached.len() - n_past);
     // Sliding-window and recurrent (or hybrid) models cannot roll their KV back: checkpoint a few
     // tokens before the prompt end, so the next turn can restart there when its history differs from
     // this one's generation prompt onwards (llama-server does the same)
@@ -306,43 +348,30 @@ pub(super) unsafe fn prefill_text(
         || llama_cpp::llama_model_is_recurrent(llama.model_ptr)
         || llama_cpp::llama_model_is_hybrid(llama.model_ptr);
     let tail = llama.checkpoint_tail();
-    let started = std::time::Instant::now();
-    let (mut prefilled, mut done) = (true, 0);
-    for before_end in [tail + crate::native::context::CHECKPOINT_EARLY, tail] {
-        let split = new_tokens.len().saturating_sub(before_end);
-        if !swa || split == 0 || !prefilled {
-            continue;
-        }
-        prefilled = decode(llama, batch, &new_tokens[done..split], n_past + done);
-        done = split;
-        if prefilled {
-            if let Some(checkpoint) = crate::native::context::take_checkpoint(llama.ctx_ptr, seq, (n_past + split) as i32) {
-                crate::native::context::remember_checkpoint(&mut llama.slots[seq as usize].checkpoints, checkpoint);
-            }
-        }
+    Ok(Reading {
+        cuts: if swa { checkpoints_at(n_past, cached.len(), tail) } else { Vec::new() },
+        tokens: cached,
+        reused: n_past,
+        done: n_past,
+        seq_id: seq,
+        from_nothing: false,
+        started: std::time::Instant::now(),
+    })
+}
+
+/// Where a prompt that is processed from `from` to `end` gets its checkpoints
+fn checkpoints_at(from: usize, end: usize, tail: usize) -> Vec<usize> {
+    [tail + crate::native::context::CHECKPOINT_EARLY, tail].iter().filter_map(|before| end.checked_sub(*before)).filter(|cut| *cut > from).collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::checkpoints_at;
+
+    #[test]
+    fn checkpoints_stand_before_the_end_and_after_the_reused_part() {
+        assert_eq!(checkpoints_at(0, 1000, 4), vec![932, 996]);
+        assert_eq!(checkpoints_at(950, 1000, 4), vec![996], "the early one is in the reused part");
+        assert!(checkpoints_at(996, 1000, 4).is_empty() && checkpoints_at(0, 3, 4).is_empty());
     }
-    prefilled = prefilled && decode(llama, batch, &new_tokens[done..], n_past + done);
-    if stopped.get() {
-        // Stopped for a request: the KV keeps the cached prefix, the rest of this prompt goes
-        if llama_cpp::llama_memory_seq_rm(mem, seq, n_past as i32, -1) {
-            cached.truncate(n_past);
-            llama.slots[seq as usize].checkpoints.retain(|c| c.n_tokens as usize <= n_past);
-        } else {
-            llama_cpp::llama_memory_seq_rm(mem, seq, -1, -1);
-            llama.slots[seq as usize].checkpoints.clear();
-            cached.clear();
-        }
-        return Ok(Prefilled::Stopped(cached));
-    }
-    if !prefilled {
-        tracing::warn!("⚠️ [Llama-Lib] Delta prefill failed (KV cache mismatch). Falling back to full prefill from scratch...");
-        llama_cpp::llama_memory_seq_rm(mem, seq, -1, -1);
-        llama.slots[seq as usize].checkpoints.clear();
-        report.cache_n = 0;
-        if !decode(llama, batch, &cached, 0) {
-            return Err(anyhow::anyhow!("Fatal: Full prefill fallback failed"));
-        }
-    }
-    let n_cur = cached.len() as i32;
-    Ok(Prefilled::Ready { tokens: cached, n_cur, started })
 }

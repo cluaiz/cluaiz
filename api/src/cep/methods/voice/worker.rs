@@ -22,6 +22,7 @@ use crate::{
 use axum::{extract::State, Json};
 use cluaiz_agents::memory::NewEvent;
 use cluaiz_cep::{Call, CepError, TaskHandle};
+use cluaiz_core::chat::Turn;
 use futures::StreamExt;
 use serde_json::{json, Value};
 use std::{future::Future, sync::{atomic::Ordering, Arc, LazyLock}, time::Duration};
@@ -111,6 +112,7 @@ impl Work {
         request.caller_user = Some(user);
         // `refresh` has checked the chat; the session of its agent is opened by the same users
         request.turn_cancel = Some(handle.cancel_flag());
+        request.turn = Turn::Job;
         let (tools, made) = making::functions(&self.desk.ctx, &self.call, &job.owner, &job.model).await;
         request.turn_tools = Some(Arc::new(tools));
         let mut begins = None;

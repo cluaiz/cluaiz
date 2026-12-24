@@ -1,12 +1,13 @@
 //! One request from start to end: read it, render and fit the prompt, bring the KV in line (text or
 //! media prefill), build the answer's constraints (`start`), generate, and report what happened
 //! (`finish`). A request alone on the model (`run`) generates with `decode::generate`; requests that
-//! share the model step together in `crate::native::batch`, between the same `start` and `finish`.
+//! share the model step together in `crate::native::batch`, between the same `prepare`, `Prepared::read`,
+//! `Prepared::complete` and `finish`; `start` is the first three of them without anything in between.
 
 use super::constraints::{Constraints, Shape};
 use super::decode::Gen;
 use super::output::{Output, Rules};
-use super::prefill::{PrefillInput, Prefilled};
+use super::prefill::{begin_text, PrefillInput, Read, Reading, BACKGROUND_PROMPT_CHUNK};
 use super::request::Request;
 use super::sequence::{set_grammar, Sequence};
 use super::template::Renderer;
@@ -17,6 +18,7 @@ use crate::ffi::reasoning::ReasoningHandle;
 use crate::native::context::SafeBatch;
 use crate::native::core::{ContextReport, GenerationTimings, NativeLlama};
 use crate::native::media::{MediaInput, Projector};
+use cluaiz_core::chat::Turn;
 use cluaiz_models::types::StructuralDNA;
 use std::sync::atomic::{AtomicBool, Ordering};
 use tracing::info;
@@ -57,6 +59,35 @@ pub(crate) enum Started {
     Stopped(Vec<i32>),
 }
 
+/// One request whose prompt is on its way into the KV. It owns the request, so that other requests can take
+/// their steps between two chunks of its prompt.
+pub(crate) struct Prepared {
+    request: Request,
+    think: ThinkPlan,
+    reading: Option<Reading>,
+    /// The tokens and positions of a media prompt, which is evaluated as a whole
+    media: Option<(Vec<i32>, i32)>,
+    report: ContextReport,
+    formatted_prompt: String,
+    prompt_opens_thinking: bool,
+    native_apply: Option<serde_json::Value>,
+    native_tools: bool,
+    parse_tools: bool,
+    parse_answer: bool,
+    tools_callable: bool,
+    template_schema: bool,
+    tool_choice: Option<String>,
+    max_tokens: usize,
+    n_ctx: usize,
+    gen_reserve: usize,
+    add_bos: bool,
+    can_shift: bool,
+    shifting: cluaiz_core::ContextShiftingMode,
+    vocab: *const std::ffi::c_void,
+    prefill_started: std::time::Instant,
+    pub(crate) seq_id: i32,
+}
+
 /// The rules the text side follows, read from what the request owns
 pub(super) fn rules_of<'a>(think: &'a ThinkPlan, cons: &'a Constraints, request: &'a Request, native_tools: bool) -> Rules<'a> {
     Rules {
@@ -73,6 +104,11 @@ pub(super) fn rules_of<'a>(think: &'a ThinkPlan, cons: &'a Constraints, request:
 }
 
 impl Active {
+    /// Whose turn this request is
+    pub(crate) fn turn(&self) -> Turn {
+        self.request.turn
+    }
+
     /// What stays fixed while this request generates
     pub(super) fn gen<'a>(&self, skip_reasoning: Option<&'a AtomicBool>, cancel: Option<&'a AtomicBool>) -> Gen<'a> {
         Gen {
@@ -125,8 +161,7 @@ pub(super) fn run(
     }
 }
 
-/// Reads the request, renders and fits its prompt, brings the slot's KV in line and builds the
-/// answer's constraints
+/// Reads the request, brings its prompt into the slot's KV in one go and builds the answer's constraints
 ///
 /// # Safety
 /// `llama` holds a loaded model and context; `batch` has room for `llama.n_batch` tokens.
@@ -143,6 +178,31 @@ pub(crate) unsafe fn start(
     seq_id: i32,
     batch: &mut llama_cpp::LlamaBatch,
 ) -> anyhow::Result<Started> {
+    let mut prepared = prepare(llama, prompt, max_tokens, dna, last_prefilled_tokens, media, seq_id)?;
+    let cap = if prepared.turn() == Turn::Job { BACKGROUND_PROMPT_CHUNK } else { usize::MAX };
+    loop {
+        match prepared.read(llama, batch, cap, cancel)? {
+            Read::More => {}
+            Read::Ready => return Ok(Started::Ready(Box::new(prepared.complete(llama, dna, callback)?))),
+            Read::Stopped => return Ok(Started::Stopped(prepared.stopped(llama))),
+        }
+    }
+}
+
+/// Reads the request, renders and fits its prompt and drops from the slot's KV what the prompt does not
+/// start with. The prompt itself is processed by `Prepared::read`; a media prompt is processed here.
+///
+/// # Safety
+/// `llama` holds a loaded model and context.
+pub(crate) unsafe fn prepare(
+    llama: &mut NativeLlama,
+    prompt: &str,
+    max_tokens: usize,
+    dna: &StructuralDNA,
+    last_prefilled_tokens: &[i32],
+    media: Option<(&mut MediaInput, &mut Projector)>,
+    seq_id: i32,
+) -> anyhow::Result<Prepared> {
     let is_media = media.is_some();
     // A slot is one KV sequence of the context; media prompts are evaluated into the first one only
     if seq_id < 0 || seq_id as u32 >= llama.n_slots {
@@ -255,10 +315,10 @@ pub(crate) unsafe fn start(
 
         // Wall clock of the prompt decodes (with MTP the prompt numbers are this)
         let mut prefill_started = std::time::Instant::now();
-        let (full_prompt_tokens, n_cur) = if let Some((input, projector)) = media {
+        let (reading, media) = if let Some((input, projector)) = media {
             let prefill = input.evaluate(projector, llama, max_tokens, &mut messages, |l: &NativeLlama, m: &[(String, String)]| renderer.render(l, m))?;
             report = prefill.context;
-            (prefill.text_tokens, prefill.positions)
+            (None, Some((prefill.text_tokens, prefill.positions)))
         } else {
             let input = PrefillInput {
                 cached: last_prefilled_tokens,
@@ -270,39 +330,99 @@ pub(crate) unsafe fn start(
                 can_shift,
                 shifting,
                 kv_reuse: request.kv_reuse.as_deref(),
-                background: request.background,
-                cancel,
                 seq_id,
             };
-            match super::prefill::prefill_text(llama, batch, &input, &mut report)? {
-                Prefilled::Ready { tokens, n_cur, started } => {
-                    prefill_started = started;
-                    (tokens, n_cur)
-                }
-                Prefilled::Stopped(cached) => {
-                    report.stop = "cancel";
-                    report.n_tokens = cached.len();
-                    info!("🛑 [NativeStream] Stopped while processing the prompt; {} cached tokens kept", cached.len());
-                    llama.slot_mut(seq_id).last_context = Some(report);
-                    return Ok(Started::Stopped(cached));
-                }
-            }
+            let reading = begin_text(llama, &input, &mut report)?;
+            prefill_started = reading.started;
+            (Some(reading), None)
         };
-        if request.return_prompt {
-            report.prompt = Some(formatted_prompt.clone());
-        }
-        report.prompt_tokens = n_cur.max(0) as usize;
-        report.processed_tokens = report.prompt_tokens.saturating_sub(report.cache_n);
-        let n_vocab = llama_cpp::llama_vocab_n_tokens(vocab);
-        let shape = Shape {
-            native_apply: renderer.native_apply.borrow().clone(),
+        let native_apply = renderer.native_apply.borrow().clone();
+        Ok(Prepared {
+            request,
+            think,
+            reading,
+            media,
+            report,
+            formatted_prompt,
+            prompt_opens_thinking,
+            native_apply,
             native_tools: native_tools.is_some(),
             parse_tools,
             parse_answer,
             tools_callable,
             template_schema: template_schema.is_some(),
-            tool_choice: tool_choice.as_deref(),
-        };
+            tool_choice,
+            max_tokens,
+            n_ctx,
+            gen_reserve,
+            add_bos,
+            can_shift,
+            shifting,
+            vocab,
+            prefill_started,
+            seq_id,
+        })
+    }
+}
+
+impl Prepared {
+    /// Whose prompt this is, for the order of the prompts in shared steps
+    pub(crate) fn turn(&self) -> Turn {
+        self.request.turn
+    }
+
+    /// Processes the next chunk of the prompt, `cap` tokens at most
+    ///
+    /// # Safety
+    /// `llama` is the model and context of `prepare`, whose sequence `seq_id` nobody else has changed;
+    /// `batch` has room for `llama.n_batch` tokens.
+    pub(crate) unsafe fn read(&mut self, llama: &mut NativeLlama, batch: &mut llama_cpp::LlamaBatch, cap: usize, cancel: Option<&AtomicBool>) -> anyhow::Result<Read> {
+        match &mut self.reading {
+            Some(reading) => reading.next(llama, batch, cap, cancel, &mut self.report),
+            None => Ok(Read::Ready),
+        }
+    }
+
+    /// Prompt tokens that are still to be processed
+    pub(crate) fn left(&self) -> usize {
+        self.reading.as_ref().map_or(0, Reading::left)
+    }
+
+    /// Ends a request that was stopped while its prompt was processed (`Read::Stopped`); returns the
+    /// tokens the KV keeps
+    pub(crate) fn stopped(self, llama: &mut NativeLlama) -> Vec<i32> {
+        let Prepared { mut report, reading, seq_id, .. } = self;
+        let cached = reading.map(|r| r.tokens).unwrap_or_default();
+        report.stop = "cancel";
+        report.n_tokens = cached.len();
+        info!("🛑 [NativeStream] Stopped while processing the prompt; {} cached tokens kept", cached.len());
+        llama.slot_mut(seq_id).last_context = Some(report);
+        cached
+    }
+
+    /// Builds the answer's constraints when the prompt is in the KV (`Read::Ready`)
+    ///
+    /// # Safety
+    /// `llama` and `dna` are those of `prepare`.
+    pub(crate) unsafe fn complete(self, llama: &mut NativeLlama, dna: &StructuralDNA, callback: &mut dyn FnMut(String) -> bool) -> anyhow::Result<Active> {
+        let Prepared {
+            request, think, reading, media, mut report, formatted_prompt, prompt_opens_thinking, native_apply, native_tools, parse_tools, parse_answer,
+            tools_callable, template_schema, tool_choice, max_tokens, n_ctx, gen_reserve, add_bos, can_shift, shifting, vocab, prefill_started, seq_id,
+        } = self;
+        let is_media = media.is_some();
+        let is_pivot = request.is_pivot;
+        let (full_prompt_tokens, n_cur) = media.unwrap_or_else(|| {
+            let tokens = reading.map(|r| r.tokens).unwrap_or_default();
+            let n_cur = tokens.len() as i32;
+            (tokens, n_cur)
+        });
+        if request.return_prompt {
+            report.prompt = Some(formatted_prompt);
+        }
+        report.prompt_tokens = n_cur.max(0) as usize;
+        report.processed_tokens = report.prompt_tokens.saturating_sub(report.cache_n);
+        let n_vocab = llama_cpp::llama_vocab_n_tokens(vocab);
+        let shape = Shape { native_apply, native_tools, parse_tools, parse_answer, tools_callable, template_schema, tool_choice: tool_choice.as_deref() };
         let mut cons = Constraints::build(llama, dna, vocab, &request, shape, &full_prompt_tokens)?;
         cluaiz_core::live::start();
         let room = n_ctx.saturating_sub(n_cur.max(0) as usize + gen_reserve);
@@ -316,7 +436,7 @@ pub(crate) unsafe fn start(
             prompt_opens_thinking,
         )?;
         cons.sampler.sampler = root;
-        let mut seq = Sequence::new(full_prompt_tokens, n_cur, report, Output::new(&rules_of(&think, &cons, &request, native_tools.is_some())));
+        let mut seq = Sequence::new(full_prompt_tokens, n_cur, report, Output::new(&rules_of(&think, &cons, &request, native_tools)));
         // The prompt's own thinking end tag (thinking off) is not output: nothing to replay
         set_grammar(&mut seq.grammar_active, cons.tool_grammar, vocab, cons.template_strict || !prompt_opens_thinking, "");
         if prompt_opens_thinking {
@@ -325,13 +445,13 @@ pub(crate) unsafe fn start(
                 let _ = callback(think.start_tag.clone());
             }
         }
-        Ok(Started::Ready(Box::new(Active {
+        Ok(Active {
             request,
             think,
             cons,
             reasoning,
             seq,
-            native_tools: native_tools.is_some(),
+            native_tools,
             max_tokens,
             n_ctx,
             add_bos,
@@ -345,7 +465,7 @@ pub(crate) unsafe fn start(
             mtp_allowed: !is_media && !is_pivot,
             prefill_started,
             seq_id,
-        })))
+        })
     }
 }
 

@@ -2,6 +2,8 @@
 //! the request's own settings (samplers, thinking, output shape, tools, stops). Parsed once, before
 //! anything touches the model.
 
+use cluaiz_core::chat::Turn;
+
 /// A request's tools: their schemas, whether calls are read from the answer, and `tool_choice`
 pub(super) type Tools = (serde_json::Value, bool, Option<String>);
 
@@ -31,8 +33,8 @@ pub(super) struct Request {
     pub keep_prefix: bool,
     /// Debug: the rendered prompt goes into the context report (template tests)
     pub return_prompt: bool,
-    /// An idle-time job (card, summary): its prompt goes in small chunks, so it stops quickly
-    pub background: bool,
+    /// Whose turn it is: in shared steps a spoken one is read first and a job last
+    pub turn: Turn,
     /// OpenAI `stop`: the answer ends before the first of these strings (not sent)
     pub stops: Vec<String>,
     /// OpenAI `logit_bias` as [token, bias] pairs (`ChatEnvelope::logit_bias`)
@@ -75,7 +77,11 @@ impl Request {
         request.parallel_tool_calls = envelope.get("parallel_tool_calls").and_then(|p| p.as_bool()) == Some(true);
         request.keep_prefix = envelope.get("thinking_off_keeps_prefix").and_then(|k| k.as_bool()) == Some(true);
         request.return_prompt = envelope.get("return_prompt").and_then(|k| k.as_bool()) == Some(true);
-        request.background = envelope.get("background").and_then(|k| k.as_bool()) == Some(true);
+        request.turn = if envelope.get("background").and_then(|k| k.as_bool()) == Some(true) {
+            Turn::Job
+        } else {
+            envelope.get("turn").and_then(|t| serde_json::from_value(t.clone()).ok()).unwrap_or_default()
+        };
         request.stops = envelope
             .get("stop")
             .and_then(|s| s.as_array())
@@ -93,7 +99,7 @@ impl Request {
 
 #[cfg(test)]
 mod tests {
-    use super::Request;
+    use super::{Request, Turn};
 
     #[test]
     fn plain_text_envelopes_and_continuations_are_read() {
@@ -108,7 +114,11 @@ mod tests {
         assert_eq!(env.messages, vec![("system".into(), "s".into()), ("user".into(), "u".into())]);
         assert_eq!((env.think_mode(), env.stops.clone(), env.logit_bias.clone()), ("off".into(), vec!["x".to_string()], vec![(5, -1.5)]));
         let (_, parse, choice) = env.tools.clone().unwrap();
-        assert!(!parse && choice.as_deref() == Some("none") && env.parallel_tool_calls && env.background && env.kv_reuse.as_deref() == Some("chunk") && env.budget_message.is_none());
+        assert!(!parse && choice.as_deref() == Some("none") && env.parallel_tool_calls && env.turn == Turn::Job && env.kv_reuse.as_deref() == Some("chunk") && env.budget_message.is_none());
+        for turn in [Turn::Spoken, Turn::Chat, Turn::Job] {
+            assert_eq!(Request::parse(&turn.mark(r#"{"messages":[]}"#.into())).turn, turn);
+        }
+        assert_eq!(Request::parse(r#"{"messages":[],"turn":"x"}"#).turn, Turn::Chat);
         // An object without messages is a plain prompt
         assert!(Request::parse(r#"{"a":1}"#).messages.is_empty());
         assert_eq!(Request::parse(r#"{"pivot_prompt":"go on"}"#).messages, vec![("user".into(), "go on".into())]);

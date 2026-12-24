@@ -422,6 +422,7 @@ impl Job {
         // Not the flag of the turn: at the deadline the chat model stops and the speech is still played
         let stop = Stop(Arc::default());
         req.turn_cancel = Some(stop.0.clone());
+        req.turn = cluaiz_core::chat::Turn::Spoken;
         // Work the model gives out in plain text, in a turn the user asked for, is given out
         let made: &[&str] = if works { &["start_job"] } else { &[] };
         req.turn_text = Some(chat.knowing(hands::names(&req), made));
