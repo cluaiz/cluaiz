@@ -32,6 +32,10 @@ pub(crate) const MAX_CHECKPOINTS: usize = 4;
 /// Prompt tokens processed after the checkpoint: llama-server checkpoints 4 tokens before the end
 /// of a prompt, so the generation prompt (which history renders differently) stays after it.
 pub(crate) const CHECKPOINT_TAIL: usize = 4;
+/// A second checkpoint this many tokens before that one. When the last words of a prompt are replaced (a short
+/// question, with the generation prompt after it), the one at the end lies behind the change and only this one
+/// helps. llama-server has one there too, a whole micro-batch earlier
+pub(crate) const CHECKPOINT_EARLY: usize = 64;
 
 /// Copies the sliding-window state now, labelled with the positions processed so far.
 ///

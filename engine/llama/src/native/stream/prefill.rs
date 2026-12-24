@@ -306,15 +306,22 @@ pub(super) unsafe fn prefill_text(
         || llama_cpp::llama_model_is_recurrent(llama.model_ptr)
         || llama_cpp::llama_model_is_hybrid(llama.model_ptr);
     let tail = llama.checkpoint_tail();
-    let split = if swa && new_tokens.len() > tail { new_tokens.len() - tail } else { 0 };
     let started = std::time::Instant::now();
-    let mut prefilled = decode(llama, batch, &new_tokens[..split], n_past);
-    if prefilled && split > 0 {
-        if let Some(checkpoint) = crate::native::context::take_checkpoint(llama.ctx_ptr, seq, (n_past + split) as i32) {
-            crate::native::context::remember_checkpoint(&mut llama.slots[seq as usize].checkpoints, checkpoint);
+    let (mut prefilled, mut done) = (true, 0);
+    for before_end in [tail + crate::native::context::CHECKPOINT_EARLY, tail] {
+        let split = new_tokens.len().saturating_sub(before_end);
+        if !swa || split == 0 || !prefilled {
+            continue;
+        }
+        prefilled = decode(llama, batch, &new_tokens[done..split], n_past + done);
+        done = split;
+        if prefilled {
+            if let Some(checkpoint) = crate::native::context::take_checkpoint(llama.ctx_ptr, seq, (n_past + split) as i32) {
+                crate::native::context::remember_checkpoint(&mut llama.slots[seq as usize].checkpoints, checkpoint);
+            }
         }
     }
-    prefilled = prefilled && decode(llama, batch, &new_tokens[split..], n_past + split);
+    prefilled = prefilled && decode(llama, batch, &new_tokens[done..], n_past + done);
     if stopped.get() {
         // Stopped for a request: the KV keeps the cached prefix, the rest of this prompt goes
         if llama_cpp::llama_memory_seq_rm(mem, seq, n_past as i32, -1) {

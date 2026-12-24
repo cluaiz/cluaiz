@@ -374,6 +374,19 @@ their first word. No unit test: the llama suite is not run on the dev machine.
 | Lines from other architectures, Vulkan, Metal, multimodal (mtmd / CLIP) loads | only an OLMoE load on CUDA was counted | the same count on those loads |
 | `print_info:` (58 lines per load, fixed, not per tensor) | kept: it is llama.cpp's model summary | the owner's call if the log should be shorter |
 
+## Restart points of sliding-window and recurrent models
+
+Such a model (Gemma 4, Qwen3.5) cannot take back the end of its memory. `native/stream/prefill.rs` copies its state near
+the end of each prompt, and the next prompt goes on at the newest copy that lies in the shared beginning. A slot keeps
+four copies (`MAX_CHECKPOINTS`), two of each prompt.
+
+| Decision | Why | Not taken |
+|---|---|---|
+| One copy 4 tokens before the end, and one 64 tokens before that (`CHECKPOINT_TAIL`, `CHECKPOINT_EARLY`) | When only a short last message is replaced, the copy at 4 tokens lies behind the change, because the generation prompt alone is longer. That is the first question of a voice call, whose instructions were read ahead with `?` in its place. Qwen3.5 2B Q4_K_M, 16 CPU cores, 2026-12-24: the first question read 611 of 611 tokens again before, 76 of 611 with it; the second one 43 of 650 and 44 of 651 | llama-server's distance, a micro-batch of 512 tokens: more is read again. A copy at the start of the last user message, which llama-server has too: the token list does not say where that is |
+| Four copies as before | Each one costs memory for the whole state of such a model. A prompt that goes back more than two prompts is read from its start | Eight copies |
+
+Prompts with pictures or sound (`native/media.rs`) have the copy at 4 tokens only.
+
 ## RAM prompt cache (off by default)
 
 **What it does:** [`native/prompt_cache.rs`](src/native/prompt_cache.rs) is llama-server's `--cache-ram`
