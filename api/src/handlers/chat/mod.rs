@@ -16,6 +16,7 @@ mod written_calls;
 mod live_ledger;
 pub(crate) mod recall;
 pub mod semantic;
+mod stoppable;
 pub mod non_streaming;
 pub mod preflight;
 mod processing;

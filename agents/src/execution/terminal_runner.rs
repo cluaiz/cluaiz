@@ -43,6 +43,17 @@ impl CancelHandle {
     }
 }
 
+tokio::task_local! {
+    /// Turns true when the call that runs now is stopped
+    static STOP: watch::Receiver<bool>;
+}
+
+/// Runs `call`. A program it starts without a cancel signal of its own ends, with all that it started, when
+/// `stop` turns true
+pub async fn until_stopped<F: std::future::Future>(stop: watch::Receiver<bool>, call: F) -> F::Output {
+    STOP.scope(stop, call).await
+}
+
 /// Manages sandboxed OS process execution.
 /// Acts strictly as an Execution Backend without command heuristics or guessing.
 pub struct SandboxTerminalRunner;
@@ -164,11 +175,12 @@ impl SandboxTerminalRunner {
         venv_dir: Option<&Path>,
         stdin_input: Option<&str>,
         timeout_secs: Option<u64>,
-        mut cancel_rx: Option<watch::Receiver<bool>>,
+        cancel_rx: Option<watch::Receiver<bool>>,
         on_line: Option<tokio::sync::mpsc::UnboundedSender<String>>,
         extra_env: Option<&std::collections::HashMap<String, String>>,
     ) -> Result<TerminalRunResult> {
         Self::validate_command(command_line, cwd, security_mode)?;
+        let mut cancel_rx = cancel_rx.or_else(|| STOP.try_with(Clone::clone).ok());
 
         let start_time = Instant::now();
         let trimmed = command_line.trim();

@@ -8,7 +8,7 @@
 use crate::state::AppState;
 use cluaiz_cep::approval::Decision;
 use std::collections::HashMap;
-use std::sync::{Arc, LazyLock, Mutex};
+use std::sync::{atomic::AtomicBool, Arc, LazyLock, Mutex};
 use std::time::Instant;
 use tokio::sync::oneshot;
 
@@ -16,6 +16,9 @@ use tokio::sync::oneshot;
 pub const APPROVAL_TIMEOUT_SECS: u64 = 120;
 /// What the model reads for a call made after a confirmation went unanswered in the same turn
 pub const NOBODY_ANSWERED: &str = "An earlier confirmation in this turn was not answered, so this call was not run and no more will be asked. Tell the user what you need instead of calling again.";
+
+/// Why a call did not run whose chat was stopped while the user was asked
+const STOPPED: &str = "The chat was stopped before the user answered.";
 
 /// The chat and tool of each pending approval, so an approval can become a grant
 static REQUESTS: LazyLock<Mutex<HashMap<String, (String, String)>>> = LazyLock::new(Default::default);
@@ -167,9 +170,16 @@ fn timeout_reason() -> String {
     format!("User confirmation timed out after {} seconds. Operation skipped.", APPROVAL_TIMEOUT_SECS)
 }
 
-/// Waits for the decision. `Err` carries the reason the call must not run.
-pub async fn wait(state: &Arc<AppState>, pending: PendingApproval, tool_name: &str) -> Result<(), String> {
-    let mut outcome = match tokio::time::timeout(std::time::Duration::from_secs(APPROVAL_TIMEOUT_SECS), pending.decision).await {
+/// Waits for the decision, at most until the chat is stopped (`stop`). `Err` carries the reason the call must
+/// not run.
+pub async fn wait(state: &Arc<AppState>, pending: PendingApproval, tool_name: &str, stop: &AtomicBool) -> Result<(), String> {
+    let answer = tokio::time::timeout(std::time::Duration::from_secs(APPROVAL_TIMEOUT_SECS), pending.decision);
+    let answer = tokio::select! {
+        answer = answer => Some(answer),
+        _ = super::stoppable::stopped(stop) => None,
+    };
+    let stopped = answer.is_none();
+    let mut outcome = match answer.unwrap_or(Ok(Ok(Decision { approved: false, feedback: Some(STOPPED.to_string()) }))) {
         Ok(Ok(decision)) if decision.approved => {
             tracing::info!("✅ [API] User approved execution of tool '{}'", tool_name);
             Ok(())
@@ -193,6 +203,10 @@ pub async fn wait(state: &Arc<AppState>, pending: PendingApproval, tool_name: &s
     }
     // A late answer finds nothing waiting
     state.cep.shared().approvals.forget(&pending.request_id);
+    if stopped {
+        // A client that shows the question takes it away
+        cluaiz_cep::events::publish("approval.decided", serde_json::json!({ "approval_id": pending.request_id, "status": "stopped" }));
+    }
     REQUESTS.lock().unwrap_or_else(|e| e.into_inner()).remove(&pending.request_id);
     outcome
 }

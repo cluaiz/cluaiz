@@ -37,7 +37,7 @@ What an [`engine` trigger](triggers.md#engine) or a [`wait`](steps/wait.md) with
 | `task.done` | A CEP task succeeded | `task_id`, `method` |
 | `task.failed` | A CEP task failed | `task_id`, `method`, `error` |
 | `approval.requested` | An approval is waiting | `approval_id`, `method`, `principal` |
-| `approval.decided` | An approval was answered | `approval_id`, `status` |
+| `approval.decided` | An approval was answered (`approved`, `rejected`), or its chat was stopped before the answer (`stopped`) | `approval_id`, `status` |
 | `tool.installed`, `tool.uninstalled` | A tool was installed or removed | `kind`, `name` |
 | `automation.finished` | A run of any automation succeeded | `automation`, `run_id`, `outputs` |
 | `automation.failed` | A run of any automation failed | `automation`, `run_id`, `error` |

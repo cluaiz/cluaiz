@@ -4,6 +4,7 @@
 //! approval gate, and the SSE chunks a streaming client sees.
 
 use super::preflight::PreparedChatContext;
+use super::stoppable;
 use super::tool_parser;
 use super::types::{ExternalChatRequest, ACTIVE_STREAMS, DEFAULT_MAX_TOKENS};
 use crate::state::AppState;
@@ -613,7 +614,7 @@ impl cluaiz_agents::turn::Agent for ApiTurn<'_> {
                     "timeout_seconds": super::authorize::APPROVAL_TIMEOUT_SECS
                 }}
             }])));
-            let decision = super::authorize::wait(&self.state, pending, &public_call_name).await;
+            let decision = super::authorize::wait(&self.state, pending, &public_call_name, &ctx.cancel_signal).await;
             self.tool_events.push(super::authorize::approval_event(&public_call_name, &decision));
             self.nobody_answered = decision.as_ref().err().is_some_and(|reason| super::authorize::timed_out(reason));
             denial = decision.err();
@@ -648,7 +649,10 @@ impl cluaiz_agents::turn::Agent for ApiTurn<'_> {
                 }}
             }])));
             let executed = if let Some(automation) = &extension {
-                super::automations::run(&self.state, automation, &payload_str, ctx.chat_id.as_deref()).await.map_err(|e| anyhow::anyhow!(e))
+                let (state, automation, input, chat) = (self.state.clone(), automation.clone(), payload_str.clone(), ctx.chat_id.clone());
+                let run = async move { super::automations::run(&state, &automation, &input, chat.as_deref()).await };
+                let Some(ended) = stoppable::run(&ctx.cancel_signal, run).await else { return CallRun::Stop };
+                ended.map_err(|e| anyhow::anyhow!(e))
             } else if let Some(refused) = own_refused {
                 Ok(refused)
             } else if let Some(own) = &own {
@@ -656,7 +660,7 @@ impl cluaiz_agents::turn::Agent for ApiTurn<'_> {
             } else if agent_call {
                 let session = ctx.chat_id.clone().unwrap_or_default();
                 let asking = ctx.resolved_model_name.clone();
-                let text = super::agent_tool::run(self.state.clone(), session, asking, payload_str.clone()).await;
+                let text = super::agent_tool::run(self.state.clone(), session, asking, payload_str.clone(), Arc::clone(&ctx.cancel_signal)).await;
                 self.tool_events.push(super::preflight::tool_event(raw_fn_name, &payload_str, &text));
                 Ok(text)
             } else if is_meta_tool {
@@ -672,16 +676,23 @@ impl cluaiz_agents::turn::Agent for ApiTurn<'_> {
                 self.tool_events.push(super::preflight::tool_event(meta_name, &meta_payload, &outcome.text));
                 self.unloaded = outcome.unloaded;
                 Ok(outcome.text)
-            } else if let Some(database) = database {
-                database.execute().await.map(|result|cluaiz_agents::ToolsEngine::mcp_text_for_model(&result.to_string()))
-            } else if let Some(input) = saved_api {
-                http::call(input, scope).await.map(|answer| answer.to_string())
-            } else if let Some(input) = api_input {
-                http::execute_scoped(input,scope).await
             } else {
-                cluaiz_agents::ToolsEngine::execute_tool_by_name(&comp_type, &comp_name, tool_sub_func.as_deref(), &payload_str)
-                    .await
-                    .map(|output| if comp_type == "mcp" { cluaiz_agents::ToolsEngine::mcp_text_for_model(&output) } else { output })
+                let (kind, name, function, input) = (comp_type.clone(), comp_name.clone(), tool_sub_func.clone(), payload_str.clone());
+                let run = async move {
+                    if let Some(database) = database {
+                        database.execute().await.map(|result|cluaiz_agents::ToolsEngine::mcp_text_for_model(&result.to_string()))
+                    } else if let Some(input) = saved_api {
+                        http::call(input, scope).await.map(|answer| answer.to_string())
+                    } else if let Some(input) = api_input {
+                        http::execute_scoped(input,scope).await
+                    } else {
+                        cluaiz_agents::ToolsEngine::execute_tool_by_name(&kind, &name, function.as_deref(), &input)
+                            .await
+                            .map(|output| if kind == "mcp" { cluaiz_agents::ToolsEngine::mcp_text_for_model(&output) } else { output })
+                    }
+                };
+                let Some(ended) = stoppable::run(&ctx.cancel_signal, run).await else { return CallRun::Stop };
+                ended
             };
             match executed {
                 Ok(text) => {

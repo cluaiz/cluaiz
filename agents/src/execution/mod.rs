@@ -12,5 +12,5 @@ pub use policy::{ExecutionPolicy, PolicyDecision};
 pub use policy_rules::{HARD_DENIED_PATTERNS, SENSITIVE_SYSTEM_PATHS, READ_ONLY_COMMAND_PREFIXES};
 pub use environment::{EnvironmentResolver, ResolvedEnvironment};
 pub use result::{TerminalRunResult, DEFAULT_MAX_STDOUT_BYTES, DEFAULT_MAX_STDERR_BYTES};
-pub use terminal_runner::{SandboxTerminalRunner, CancelHandle, StdinMode};
+pub use terminal_runner::{until_stopped, SandboxTerminalRunner, CancelHandle, StdinMode};
 pub use script_runner::{DeclarativeScriptRunner, ExecutionManifest};

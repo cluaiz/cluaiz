@@ -213,6 +213,7 @@ first, 27 unit tests pass on Windows 11. The macOS rerun is the proof still to c
 | Decision | Why (evidence) | Alternative not taken |
 |---|---|---|
 | A read-only start (`ls`, `git status`) runs without approval only when the line does not chain | `chains` catches `;`, `\|`, `&`, redirects, backticks, `$(` and new lines: a read-only start says nothing about the rest of the line | trust the first word |
+| A call can be stopped without handing a signal through every function (`until_stopped`, a task-local value) | the chat calls a tool by its name, and only some tools start a program | a cancel argument in `execute_tool_by_name` and all it calls |
 | Timeout and cancel kill the whole process tree (`taskkill /T /F`, `kill -9 -<pgid>`) | killing only the shell leaves its children running | kill the shell only |
 | stdout and stderr are read on plain threads | tokio's child pipes ended the whole program on Windows | tokio pipes |
 | Windows confinement: an AppContainer helper, as Jan does | our policy is a few roots and one network switch | Codex's restricted-token backend with sandbox users and firewall rules |

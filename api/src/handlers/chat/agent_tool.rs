@@ -7,7 +7,7 @@
 use serde_json::{json, Value};
 use std::future::Future;
 use std::pin::Pin;
-use std::sync::Arc;
+use std::sync::{atomic::AtomicBool, Arc};
 
 /// The tool's function name
 pub const AGENT_RUN_TOOL: &str = "agent_run";
@@ -49,8 +49,8 @@ pub fn schema(session: &str) -> anyhow::Result<Option<Value>> {
 }
 
 /// Runs the call: the agent's answer, or why it did not answer. `model` is the asking model (the
-/// author of the question in the session).
-pub fn run(state: Arc<crate::AppState>, session: String, model: String, arguments: String) -> Pin<Box<dyn Future<Output = String> + Send>> {
+/// author of the question in the session). `stop`: the flag of the asking turn, which ends the agent's too.
+pub fn run(state: Arc<crate::AppState>, session: String, model: String, arguments: String, stop: Arc<AtomicBool>) -> Pin<Box<dyn Future<Output = String> + Send>> {
     // Boxed: the agent's own turn goes through the chat pipeline, which may call this again
     Box::pin(async move {
         let args: Value = serde_json::from_str(&arguments).unwrap_or_default();
@@ -67,7 +67,7 @@ pub fn run(state: Arc<crate::AppState>, session: String, model: String, argument
             return format!("There is no agent '{name}' in this chat.");
         }
         let asker = cluaiz_agents::memory::events::agent_author(&asker_name(&session), &model);
-        match crate::cep::methods::agents::run(state, session, name.clone(), message, None, asker).await {
+        match crate::cep::methods::agents::run(state, session, name.clone(), message, None, asker, Some(stop)).await {
             Ok(answer) => {
                 let text = answer["answer"].as_str().unwrap_or_default();
                 if text.trim().is_empty() { format!("{name} gave no answer.") } else { format!("{name} answered:\n{text}") }

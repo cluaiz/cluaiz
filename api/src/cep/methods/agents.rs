@@ -233,7 +233,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
             |ctx: CallCtx, call: Call, p: RunParams| async move {
                 check_path(&p.name)?;
                 gate_write(&call, &p.session_id).await?;
-                run(ctx.state.clone(), p.session_id, p.name, p.message, p.max_tokens, events::user_author(&user_of(&call))).await
+                run(ctx.state.clone(), p.session_id, p.name, p.message, p.max_tokens, events::user_author(&user_of(&call)), None).await
             },
         );
 }
@@ -311,6 +311,7 @@ pub(crate) async fn run(
     message: String,
     max_tokens: Option<u32>,
     asker: Value,
+    stop: Option<std::sync::Arc<std::sync::atomic::AtomicBool>>,
 ) -> Result<Value, CepError> {
     let (parent, path, question) = (session.clone(), name.clone(), message.clone());
     let (def, mut body) = tokio::task::spawn_blocking(move || ask(&parent, &path, &question))
@@ -331,6 +332,7 @@ pub(crate) async fn run(
         serde_json::from_value(body).map_err(|e| CepError::invalid_params(format!("the agent's request is not valid: {e}"), Vec::new(), None))?;
     // Asked by a model (its `agent_run` tool): it runs inside that model's turn, which holds the model
     request.within_turn = asker.get("agent").is_some();
+    request.turn_cancel = stop;
     let started = std::time::Instant::now();
     let response = crate::handlers::chat::chat_completions(State(state), Json(request)).await;
     let status = response.status();

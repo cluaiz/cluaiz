@@ -234,6 +234,8 @@ console.log(reply.result);
 
 Cancellation is cooperative and does not delete saved chat history or undo already executed tool side effects. It stops the named stream only: other running chats and later requests go on, with one slot and with several (`serving.slots`).
 
+An approval the chat waits for is gone: it leaves `approvals.list`, and `approval.decided` with the status `stopped` is sent. A command or script that the chat runs is ended with everything it started. A plugin, a request to an MCP server and a database write go on to their end in the background; their result does not enter the chat.
+
 - [`chat.tools`](chat.tools.md): use its separate documented contract.
 - [`sessions.events`](../sessions/sessions.events.md): use its separate documented contract.
 

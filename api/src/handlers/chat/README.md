@@ -49,6 +49,7 @@ instead of retracting its facts from an empty scan.
 | `agent_loop.rs` | the SSE stream: content and `reasoning_content` deltas, tool events, permission requests, the context report, `[DONE]` |
 | `non_streaming.rs` | the same turn as one JSON; `separate_reasoning`; `finish_reason`. For a spoken turn (`turn_text`, set only inside the Engine) the reply and the chat log hold the text that `listener.rs` gave out; when the turn is stopped, only what the voice handed on of it (`given.rs`) |
 | `listener.rs` | the answer as a spoken turn hears it while the model writes: without thinking, also with unknown marks or a second block, and without tool calls. Text chats do not use it |
+| `stoppable.rs` | waiting that ends when the chat is stopped: for an approval, and for a tool, which runs in a task of its own. A command or script is ended with all it started (`cluaiz_agents::execution::until_stopped`). Everything else goes on and its result goes nowhere, because breaking off a request to a server or a write leaves half of it behind. Engine functions (tool search, memory) take milliseconds and are waited for. An agent the model asked gets the same stop flag (`agent_tool.rs`). Tests: `a_stop_ends_the_program_of_a_call_at_once`, `other_work_goes_on_and_a_call_nobody_stops_gives_its_result`. Not chosen: dropping the tool's future, which leaves its program running |
 | `given.rs` | what a spoken turn gave out of an answer. The voice hands on whole sentences and may be stopped in one; the chat asks here before it writes its log. Text chats do not use it |
 | `api_turn.rs` | the API side of an agent turn (`cluaiz_agents::turn`): thinking filter, calls found only in the answer, tools run through the approval gate. A call of a loaded skill is answered at once with `tools.guidance_only`: a skill is only instructions, so there is nothing to approve or run (`api/tests/skill_call_contract.rs`) |
 | `tool_parser.rs` | `extract_tool_call`: a `<tool_call>` block, also inside markdown fences or with nested JSON |
@@ -110,6 +111,14 @@ payload: `turn_end.rs` (with `usage.mtp` when the engine drafted).
 - Live runs, written up in `test/benchmarks/` with raw files in `test/cloud/runs/`: thinking budget (runs 30, 31), KV reuse across turns
   (run 21, `multiturn_cache.py`), tools and schemas (runs 73, 80), final answer at the limit (runs 73, 79), repeat guard (run 81),
   token budget (run 78), media first (run 76).
+- Stop during a tool or an open approval, 2026-12-25, Linux, Qwen3 4B, an MCP tool that takes 8 s, `serving.slots` 1 and 2, one run
+  each. From `chat.cancel` to the end of the stream: running tool 7.0 s before, 0.02 s now; open approval 119 s before,
+  0.02 s now. The five questions after each stop were answered. `api/tests/stop_tools_contract.rs` checks the same with a
+  stand-in provider, and that a running command and what it started are ended, that a late approval finds nothing
+  (`approval_not_found`), that no result enters the chat and that the chat's next message works:
+  `cargo test -p cluaiz-api --no-default-features --test stop_tools_contract`.
+- `work.cancel` in a voice call (same model, 3 slots): the job was over and its approval gone within 0.1 s before and after; the
+  call answered the next sentence.
 - Not proved: the final no-tools answer with client `tools` at a limit, on an image request, or with inline
   (non-native) tools (Pending).
 
@@ -124,7 +133,7 @@ payload: `turn_end.rs` (with `usage.mtp` when the engine drafted).
 | Tool call needs approval | the turn waits; rejected or timed-out calls go back to the model as a refused result |
 | Unreadable call, or answer only in thinking | corrected and asked again, not run (`cluaiz_agents::turn`) |
 | Step or repeat limit | one more answer without tools (`prepare_final_answer`, `agents/src/turn.rs`); a call in it is not run, the text before it is the answer |
-| Cancel | `chat.cancel` sets the flag of that stream and nothing else; its generation stops and no further tool or step starts; a tool that runs already ends first. Other chats go on (`test_cancel_stops_only_the_named_stream`) |
+| Cancel | `chat.cancel` sets the flag of that stream and nothing else; its generation stops and no further tool or step starts. The wait for an approval ends at once and the approval is gone; so does the wait for a tool (`stoppable.rs`). Other chats go on (`test_cancel_stops_only_the_named_stream`) |
 | Embedding model missing | word matching for notes |
 
 Cost of the final answer at the limit: the tool schemas leave the prompt, so it is processed again without the
@@ -139,6 +148,8 @@ KV cache.
 | Admission uses the current `serving.slots` while the loaded model fixed its slots when it loaded (`engine/runtime/src/native_load.rs`: `n_seq_max` from `serving.slots`; `host_load.rs` keeps that count) | after a change without a reload, more turns may be admitted than the model has slots, or fewer | take the capacity from the loaded model |
 | Route and unit tests not run since October and not in CI (`logit_bias_takes_token_ids_and_openai_range`, `approval_mode_tightens_and_names_the_field`, `tool_choice_takes_openai_forms`) | the api suite builds both native backends | a CI job with the CPU backend |
 | Earlier tool steps confuse a model whose template has no tool role and no native llama.cpp tool format (Granite 3.1 3B-A800M: 0 / 6 right after a Gemini or Qwen turn with a tool call, 3 / 3 without; run 129) | such a model answers empty or copies `<tool_response>` text after a model switch | open. Checked 2026-12-11: Granite already gets native tools (`[NativeTools] Format peg-native` in the log), so earlier steps already go in as `tool` messages; making role-printing templates count as having a tool role changed nothing (Qwen then Granite, max_tokens 1500: 0 / 3, Granite wrote `<tool_response>` text or nothing). Next: read the prompt Granite gets for the earlier turn's `<tool_call>` assistant text |
+| A stopped chat does not tell an MCP server that nobody waits for its answer | the server works on until it is done, for nothing | send `notifications/cancelled` with the request's id from `McpClient` |
+| Ending a running command at a stop is not run on Windows | the process tree is ended another way there (`taskkill /T /F`) | `stop_tools_contract` and the `stoppable` tests on Windows |
 | `logit_bias` on an ONNX chat model is refused | no ONNX chat sampler takes a bias | an ONNX logit hook |
 | `approval_mode` can only tighten the global mode | loosening per chat needs an owner decision (auth on: one token is every caller) | owner decision, then a rule in `cluaiz_security::chat_security_mode` |
 | `approval_mode` `sandboxed` under global `full_access` does not re-check flows | a chat reads only the flow's precomputed `confirm` | the flow's `changes` in `OfferedTool` |

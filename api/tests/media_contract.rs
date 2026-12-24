@@ -474,7 +474,7 @@ async fn real_router_image_audio_metadata_errors_and_continuation() -> Result<()
     .await?;
     assert_eq!(status, StatusCode::OK);
     let recovery: Value = serde_json::from_str(&recovery)?;
-    assert!(recovery["choices"][0]["message"]["content"]
+    assert!(recovery["message"]["content"]
         .as_str()
         .context("Text recovery missing")?
         .contains('5'));
