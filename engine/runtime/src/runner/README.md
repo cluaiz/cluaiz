@@ -42,8 +42,7 @@ graph LR
 | The child keeps private copies of both pipes; its standard output then goes to the error output and its standard input is empty (`take_pipes`) | a `printf` in a native library would otherwise land inside a message, and on Windows a library that looks at the input waits as long as the read of the next message | searching for the next good message |
 | On Windows the child switches off the crash dialog and the crash report (`crash_quietly`) | the report held the dead process, its memory and its client for 1.6 to 1.9 s; without it the error comes after about 0.2 s | leaving it on: the server's log and `load_history.jsonl` already name the crash |
 | A damaged, cut or oversized message ends the process | the state after it is unknown; a restart is safe | skipping it |
-| Text only against credit (`WINDOW`, 128 pieces) | a client that does not read must not fill the memory of either process, and must not block the pipe for Stop and other messages | an unbounded queue; blocking the pipe |
-| A stop closes the text channel of a generation whose client does not read | the model waits in that channel and would never look at the stop flag | leaving it to the client |
+| Text only against credit (`WINDOW`, 128 pieces); the rest waits in the child, in the [`TextQueue`](../text_queue.rs) of the request, up to `serving.max_unread_bytes` | a client that does not read must not block the model, nor the pipe for Stop and other messages, and one limit holds for both modes | text without limit through the pipe; blocking the pipe |
 | The server alone writes `vram_margins.json` and `load_history.jsonl`; the child reports to it | two writers would lose each other's entries | a merge on write |
 | The thread that starts the child also reads from it until it ends | Linux sends the death signal when the starting **thread** ends, not the process | starting it from a tokio worker, whose threads come and go |
 | The child ends with `_exit` | exit handlers of GPU libraries can hang while another thread computes | `exit` |
@@ -70,8 +69,8 @@ wrong lengths, a message that never ends, the text window, Stop with a client th
 crash limit).
 
 With a model, on Linux and Windows: [`runner_crash.py`](../../../../test/engine_regression/README.md#crashes-of-the-model-process),
-19 cases on Linux and 20 on Windows. The machines: Linux with 16 vCPU and no GPU (Qwen3 0.6B Q4_K_M), Linux with an
-NVIDIA L4 (Qwen3 1.7B Q8_0, before the cases `abort_load` and `fault_mid` existed), and Windows Server 2022 with 8 vCPU
+21 cases on Linux and 22 on Windows (`app_start` is one more); all passed on both on 2026-12-25. The machines: Linux with 16 vCPU and no GPU (Qwen3 0.6B Q4_K_M), Linux with an
+NVIDIA L4 (Qwen3 1.7B Q8_0, before the cases `abort_load`, `fault_mid`, `unread_answer` and `unread_limit` existed), and Windows Server 2022 with 8 vCPU
 and no GPU (Qwen3 1.7B Q4_K_M), there with the program and the home below a folder with a space, an umlaut and Hindi
 letters in its name.
 
@@ -81,7 +80,7 @@ letters in its name.
 | 20 crashes in a row, Linux | server 108 to 109 MB, 20 threads, 13 files | the first one ends the server |
 | 20 crashes in a row, Windows | server 53 to 56 MB, 15 threads, 245 to 247 handles | the first one ends the server |
 | 20 crashes in a row, L4 | server 292 to 294 MB, same threads and files, 4092 MiB on the card before and after | the first one ends the server |
-| A client that stops reading, then Stop | the next answer is complete 179 ms later (L4: 126 ms, Windows: 366 ms) | the model stays blocked |
+| A client that stops reading (`slow_client`, `unread_answer`, `unread_limit`) | the other slot: 22.3 ms per token beside a client that reads and beside one that does not (Windows: 73.1 and 71.8 ms); Stop frees the slot; an unread answer of 1500 tokens is finished and then read in full; beyond `max_unread_bytes` one error | the same: 22.2 and 22.1 ms (Windows: 69.7 and 64.0 ms) |
 
 On Windows also: the model process is gone 126 ms after a killed server, the program file can be replaced after every
 case, and no window opens when the Engine starts as the App starts it and the model crashes. An abort of llama.cpp ends
@@ -114,4 +113,4 @@ The first token comes 1 to 6 ms later with 1 slot. With 4 slots on Windows it ca
 | The App's window on a real desktop | the window check ran in a session without a desktop: it sees windows that open, not a flash on a screen | one start of the App on Windows with the setting on |
 | macOS runs | only the closed pipe ends the child there | `runner_system.py` reads `/proc` or calls Win32; a part for macOS |
 | A real CUDA error in the middle of an answer | tested with `ggml_abort` and `kill -9` on a GPU; a full card did not make one | a way to cause one |
-| One client that stops reading holds up the other slots of its model, with and without this setting | `batch_host.rs` sends text with a blocking call from the thread that serves all slots | text that never waits: a queue per request with a limit in bytes, and an error for a client that stays behind |
+| A client that stops reading keeps its turn | the slot of the model is free, but the turn counts against `serving.slots` in `api/src/handlers/chat/admission.rs` until the client reads on or leaves; with 1 slot other chats get `busy` meanwhile | an end for a connection that takes nothing for a set time |

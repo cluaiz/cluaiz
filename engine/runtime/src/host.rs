@@ -76,7 +76,7 @@ pub enum HostResponse {
 }
 
 /// A failed generation ends its token stream with one token in this form (see `stream_error`).
-fn error_token(message: impl std::fmt::Display) -> String {
+pub(crate) fn error_token(message: impl std::fmt::Display) -> String {
     format!("[ERROR: {}]", message)
 }
 

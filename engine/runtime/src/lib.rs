@@ -13,6 +13,7 @@ pub mod media_support;
 pub mod onnx_host;
 pub mod speech_host;
 mod speech_plan;
+mod text_queue;
 pub mod vram_use;
 
 pub use host::runner;

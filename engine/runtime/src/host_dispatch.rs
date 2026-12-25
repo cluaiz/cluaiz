@@ -2,6 +2,7 @@
 //! here from `host.rs` unchanged.
 
 use super::*;
+use crate::text_queue::TextQueue;
 
 impl EngineHost {
     pub(super) async fn dispatch_request(
@@ -44,6 +45,7 @@ impl EngineHost {
             other => other,
         };
         let (tx, rx) = mpsc::channel::<String>(128);
+        let text = TextQueue::new(tx);
         let shared = shared_steps.then(|| self.batch_shared());
 
         let llama_arc = self.active_session.clone();
@@ -97,7 +99,7 @@ impl EngineHost {
                     } else {
                         "Model/configuration changed before execution; retry"
                     };
-                    let _ = tx.blocking_send(error_token(message));
+                    text.fail(message);
                     return;
                 }
 
@@ -139,7 +141,7 @@ impl EngineHost {
                     }
                 }
 
-                let tx_clone = tx.clone();
+                let pieces = text.clone();
                 llama.set_cancel_control(cancel.clone());
                 let mut fault = crate::fault::Fault::of(match &request {
                     GenerationRequest::Text { prompt, .. } => prompt,
@@ -154,7 +156,7 @@ impl EngineHost {
                         return false;
                     }
                     fault.piece();
-                    tx_clone.blocking_send(token).is_ok()
+                    pieces.push(token)
                 });
 
                 llama.set_reasoning_control(skip);
@@ -203,7 +205,7 @@ impl EngineHost {
                         // Media embeddings hold KV positions no text token list describes: the next
                         // text request starts from an empty cache instead of matching a wrong prefix
                         *tokens_guard = if is_media { Vec::new() } else { new_tokens };
-                        // Stored before the sender drops, so it is ready when the stream ends
+                        // Stored before the queue drops, so it is ready when the stream ends
                         *timings_arc.blocking_lock() = Some(llama.timings());
                         *thinking_arc.blocking_lock() = llama.thinking_report();
                         let report = llama.context_report();
@@ -220,13 +222,13 @@ impl EngineHost {
                         *timings_arc.blocking_lock() = None;
                         *thinking_arc.blocking_lock() = None;
                         *context_arc.blocking_lock() = None;
-                        let _ = tx.blocking_send(error_token(e));
+                        text.fail(e);
                     }
                 }
                 // The answer is complete for the client; then the chat's KV is saved for later turns
                 // (now, or once at the end of the turn for a step with `persist: false`)
                 drop(context);
-                drop(tx);
+                drop(text);
                 let mut unsaved = unsaved_arc.blocking_lock();
                 *unsaved = None;
                 if let (true, true, Some(id)) = (succeeded, memory.enabled, &chat) {
@@ -237,7 +239,7 @@ impl EngineHost {
                     }
                 }
             } else {
-                let _ = tx.blocking_send(error_token("No model loaded in EngineHost"));
+                text.fail("No model loaded in EngineHost");
             }
             // The session lock goes before the gate opens for the scheduler
             drop(llama_guard);
@@ -273,7 +275,7 @@ impl EngineHost {
         *self.memory_owner.lock().await = None;
         let reports = batch_host::Reports { timings: self.last_timings.clone(), thinking: self.last_thinking.clone(), context: self.last_context.clone(), request_context: context };
         let keep = media_lease.map(|lease| Box::new(lease) as Box<dyn std::any::Any + Send>);
-        let job = batch_host::text_job(prompt, expected_key, max_tokens, cancel, skip, tx, reports, keep);
+        let job = batch_host::text_job(prompt, expected_key, max_tokens, cancel, skip, TextQueue::new(tx), reports, keep);
         batch_host::submit(&self.batch_shared(), job);
         HostResponse::TokenStream(rx)
     }

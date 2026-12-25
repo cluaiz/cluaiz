@@ -10,7 +10,7 @@ server, the same crash hits the server itself, and the crash cases fail: that is
 The cases `abort_*` and `print` need a debug build (`CLUAIZ_FAULT`, engine/runtime/src/fault.rs). Linux and
 Windows (runner_system.py). Never point --home at a home in use.
 
-`slow_client` needs small socket buffers, else the system itself keeps the whole answer. A network of its own has
+`slow_client`, `unread_answer` and `unread_limit` need small socket buffers, else the system itself keeps the whole answer. A network of its own has
 them without a change to the machine (Linux):
 
     sudo unshare -n bash -c 'ip link set lo up; sysctl -qw net.ipv4.tcp_wmem="4096 16384 16384"; \
@@ -48,7 +48,7 @@ def vram():
 
 class Server:
     def __init__(self, slots=1, fault=None, n_ctx=None, quiet=False, **serving):
-        serving = {"isolate_models": True, "crash_limit": 0, **serving} if ISOLATED else {}
+        serving = {**({"isolate_models": True, "crash_limit": 0} if ISOLATED else {}), **serving}
         settings = json.loads(json.dumps(BASE))
         settings["serving"] = {"slots": slots, **serving}
         if n_ctx:
@@ -438,34 +438,87 @@ def case_stop():
     works(s)
 
 
-def case_slow_client():
-    """A client that stops reading: the model waits, memory stays bounded, and Stop still reaches it"""
+def small_buffers():
     buffer = 0 if system.WINDOWS else int(open("/proc/sys/net/ipv4/tcp_wmem").read().split()[2])
     assert buffer <= 65536, f"the system keeps {buffer} bytes per connection, more than an answer: start this script as its first lines say"
+
+
+def idle_after(server, wait):
+    """Seconds until the model computes nothing any more"""
+    begun = time.time()
+    while time.time() - begun < wait:
+        busy, at = server.busy_seconds(), time.time() - begun
+        time.sleep(1)
+        if server.busy_seconds() - busy < 0.05:
+            return at
+    raise AssertionError(f"the model still computes after {wait} s")
+
+
+ENDLESS = {"logit_bias": {"1000": 100}}  # one token again and again: such an answer never ends by itself
+
+
+def case_slow_client():
+    """A client that stops reading: the other slot answers at its usual speed, and Stop frees the slot of the slow one"""
+    small_buffers()
     s = Server(slots=2, n_ctx=16384)
     yield s
     works(s)
-    slow = Chat(LONG, 7000, read=False, logit_bias={"1000": 100})  # one token again and again: it never ends by itself
+    took, beside = {}, {}
+    for read in (True, False):
+        beside[read] = Chat(LONG, 7000, read=read, **ENDLESS)
+        assert beside[read].first.wait(60) and beside[read].id, f"no text: {beside[read].errors} {beside[read].broken}"
+        other = Chat(LONG + " Another one.", 1200, **ENDLESS).end(150)
+        other.answered()
+        took[read] = 1000 * (other.times[-1] - other.times[0]) / (len(other.times) - 1)
+        # Both answers were in the shared steps to the end; one that had ended by itself would be "not found" here
+        cep(s, "chat.cancel", {"stream_id": beside[read].id})
+        idle = idle_after(s, 20)
+    slow = beside[False]
+    print(f"      {took[True]:.1f} ms per token beside a client that reads, {took[False]:.1f} beside one that does not; the model was idle {idle:.0f} s after the stop")
+    assert took[False] < 1.3 * took[True], took
+    works(s)
+    slow.read = True
+    slow.end(30)
+    assert not slow.errors and slow.done, f"{slow.errors} {slow.broken}"
+
+
+def case_unread_answer():
+    """1 slot and a client that stops reading: the model finishes the answer, and a client that reads on gets all of it"""
+    small_buffers()
+    s = Server(n_ctx=16384)
+    yield s
+    works(s)
+    slow = Chat(LONG, 1500, read=False, **ENDLESS)
     assert slow.first.wait(60) and slow.id, f"no text: {slow.errors} {slow.broken}"
-    begun = time.time()
-    while True:
-        busy = s.busy_seconds()
-        time.sleep(2)
-        if s.busy_seconds() - busy < 0.1:
-            break
-        assert time.time() - begun < 100, "the model never waits for the client"
+    idle = idle_after(s, 150)
+    busy = s.busy_seconds()
+    slow.read = True
+    slow.end(60).answered()
+    busy = s.busy_seconds() - busy
+    print(f"      the model was idle after {idle:.0f} s; {slow.pieces} pieces of 1500 tokens read after that in {busy:.1f} s of processor time")
+    assert slow.done and slow.pieces > 1400, f"{slow.pieces} pieces"
+    assert busy < 2, f"the model had only waited for the client: {busy:.1f} s of processor time after it read on"
+
+
+def case_unread_limit():
+    """A client that stays behind more than serving.max_unread_bytes: only its request ends, with its text and one error"""
+    small_buffers()
+    s = Server(slots=2, n_ctx=16384, max_unread_bytes=4096)
+    yield s
+    works(s)
+    slow, other = Chat(LONG, 7000, read=False, **ENDLESS), Chat(LONG + " Another one.", 1200, **ENDLESS)
+    assert slow.first.wait(60) and slow.id, f"no text: {slow.errors} {slow.broken}"
+    other.end(150).answered()
+    idle_after(s, 150)
     before = s.usage()
+    works(s)
     time.sleep(4)
     after = s.usage()
     assert after["rss_mb"] - before["rss_mb"] < 5, f"{before} {after}"
-    # The client still does not read; an answer that had ended by itself would be "not found" here
-    cep(s, "chat.cancel", {"stream_id": slow.id})
-    # The slots of a model wait together for that client, so an answer shows that the stop came through
-    begun = time.time()
-    Chat("Say hello.", 16).end(20).answered()
-    print(f"      waited at {before['rss_mb']} -> {after['rss_mb']} MB; {1000 * (time.time() - begun):.0f} ms after the stop another answer was complete")
     slow.read = True
     slow.end(30)
+    assert len(slow.errors) == 1 and "max_unread_bytes" in slow.errors[0] and slow.pieces > 100, f"{slow.errors} {slow.pieces} pieces {slow.broken}"
+    print(f"      {slow.pieces} pieces and then {slow.errors[0][:110]}")
 
 
 def case_print():

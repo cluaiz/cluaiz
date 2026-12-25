@@ -63,6 +63,7 @@ graph TD
 | [`host.rs`](src/host.rs) | Unified engine host for model preparation and streaming dispatch. The active context it reports is one slot's (`NativeLlama::n_ctx`); the load warning compares the plan with all slots together. |
 | [`host_load.rs`](src/host_load.rs) | `EngineHost`'s load path (`load_model_inner`, `load_model_attempts`, the GPU peak and plan report), split from `host.rs` to keep it under 1,000 lines; same `impl EngineHost`, code unchanged. |
 | [`host_dispatch.rs`](src/host_dispatch.rs) | `EngineHost::dispatch_request` and `dispatch_shared` (one request alone or in shared steps), split from `host.rs` the same way. |
+| [`text_queue.rs`](src/text_queue.rs) | The text of one request between the model and its reader. The model's thread only appends; a task per request hands the pieces on. One thread serves every slot, so a wait for one client would stop the answers of all. The queue holds at most `serving.max_unread_bytes` (1 MiB, above the size of most whole answers); beyond that the request ends with its text and one error. Pieces are never merged, because the error is recognised as a piece of its own. Alternative not taken: pausing only the slot of the slow client, which keeps the slot busy for a client that may never read again. |
 | [`runner/`](src/runner/README.md) | The chat model in a process of its own (`serving.isolate_models`): a crash of llama.cpp or the driver ends the requests on that model, not the server. `EngineHost` keeps its methods; loads, generations, counts and saves go there while such a process runs. |
 | [`native_load.rs`](src/native_load.rs) | Synchronous translation of the chat execution plan into native model/context parameters. Slots: `serving.slots` becomes llama.cpp `n_seq_max` and the context is `ServingSettings::context_tokens` (the planned context, or `ctx_per_slot` times the slots); with the default of 1 slot the parameters are the same as before slots existed. After a chat load with a MoE cache it is the only caller of `NativeLlama::set_moe_prefetch` with the plan's `expert_prefetch_bytes` (the fork's setter needs the context, so it cannot be a context param); log line `📥 [MoE] Expert prefetch on: at most N MiB per MoE cache upload`. Off (no call) when the value is 0 or for embedding loads. For a chat plan that reads from disk it also asks `cluaiz_plan::load_prefetch::lazy_host_weights` and, when true, sets the fork's thread-local `llama_cluaiz_set_lazy_host_weights` right before `NativeLlama::load` and resets it right after (Auto off; `CLUAIZ_LAZY_HOST_WEIGHTS=on` for tests, run 61). |
 | [`media_admission.rs`](src/media_admission.rs) | Per-host prepared-chat permit and owned preparation lifetime; separate from byte budgets and model planning. |
@@ -166,9 +167,14 @@ passing the registry spelling from `models.load`; every caller would have to agr
 ## Tests
 
 `a_job_stops_on_its_own_flag_and_only_a_job_without_one_on_ctrl_c` (`batch_host.rs`) covers the stop of shared steps.
+`a_client_that_does_not_read_holds_up_no_other_slot`, `a_client_too_far_behind_gets_its_text_and_one_error` and
+`a_stop_reaches_a_job_whose_text_nobody_reads` cover clients that stop reading. With a real model they are the cases
+`slow_client`, `unread_answer` and `unread_limit` of [`runner_crash.py`](../../test/engine_regression/README.md#crashes-of-the-model-process).
+With the blocking send in its place, these three cases and the three unit tests fail. The queue costs no time per token
+(`runner_speed.py`, before and after, CPU, Qwen3 0.6B): 8.19 and 8.13 ms with 1 slot, 18.04 and 17.93 ms with 4 slots.
 
-21 unit tests (`src/`, 3 of them for `same_file_key`; counted with `grep "#[test]"` on 2026-12-03); no `tests/` folder. `cluaiz-runtime` links both backends, so `cargo test -p cluaiz-runtime` builds llama.cpp again; the tests were not
-run on 2026-11-21 nor on 2026-12-03 (the `same_file_key` fix was checked on the real flow instead, see above). Every cloud run loads models through this crate (`test/benchmarks/`).
+44 unit tests (`cargo test -p cluaiz-runtime --lib --no-default-features`, passed on Linux and Windows on 2026-12-25); no
+`tests/` folder. `cluaiz-runtime` links both backends, so its tests build llama.cpp again. Every cloud run loads models through this crate (`test/benchmarks/`).
 
 ## Pending
 

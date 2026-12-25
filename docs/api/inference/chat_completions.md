@@ -381,6 +381,7 @@ organisation's many. A turn that cannot wait gets HTTP 429 with `code: "busy"` a
 | `isolate_models` | `false` | The chat model runs in a process of its own: a crash of llama.cpp or the graphics driver ends the requests on that model with an error (with `slots` above 1 all that run at once), and the server goes on; the next request loads the model again. Read when a model loads |
 | `crash_limit` | `3` | Crashes of one model in a row, without a finished answer between them, after which it waits (0: no limit) |
 | `crash_pause_seconds` | `60` | How long it waits; requests for it get an error that says so |
+| `max_unread_bytes` | `1048576` | Text of one streamed answer that may wait for a client that reads slower than the model writes. Beyond it only that request ends: the client still gets the text up to there, then one error. 0: no limit |
 
 A provider's model (`<provider>/<model>`) does not queue: it does not use the local model.
 

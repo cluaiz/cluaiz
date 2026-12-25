@@ -28,6 +28,9 @@ pub struct ServingSettings {
     /// (0: no limit)
     pub crash_limit: u32,
     pub crash_pause_seconds: u64,
+    /// Bytes of an answer that may wait for a client that reads slower than the model writes; beyond that
+    /// its request ends with an error (0: no limit)
+    pub max_unread_bytes: usize,
 }
 
 /// Most slots one context may hold (llama.cpp's `LLAMA_MAX_SEQ`)
@@ -35,7 +38,7 @@ pub const MAX_SLOTS: u32 = 256;
 
 impl Default for ServingSettings {
     fn default() -> Self {
-        Self { max_queued: 64, per_org_max_queued: 16, queue_timeout_seconds: 60, slots: 1, ctx_per_slot: 0, isolate_models: false, crash_limit: 3, crash_pause_seconds: 60 }
+        Self { max_queued: 64, per_org_max_queued: 16, queue_timeout_seconds: 60, slots: 1, ctx_per_slot: 0, isolate_models: false, crash_limit: 3, crash_pause_seconds: 60, max_unread_bytes: 1024 * 1024 }
     }
 }
 
@@ -282,6 +285,8 @@ mod tests {
         assert_eq!((s.isolate_models, s.crash_limit, s.crash_pause_seconds), (false, 3, 60));
         let s = s.merged_with(&serde_json::json!({ "isolate_models": true, "crash_limit": 0 })).unwrap();
         assert_eq!((s.isolate_models, s.crash_limit), (true, 0));
+        assert_eq!(s.max_unread_bytes, 1024 * 1024);
+        assert_eq!(s.merged_with(&serde_json::json!({ "max_unread_bytes": 0 })).unwrap().max_unread_bytes, 0);
         // One slot and no per-slot size: the planned context, as before slots
         assert_eq!(ServingSettings::default().context_tokens(4096), 4096);
         assert_eq!(AuthSettings::default().merged_with(&serde_json::json!({ "max_api_keys": 50 })).unwrap().max_api_keys, 50);

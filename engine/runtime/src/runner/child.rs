@@ -295,13 +295,11 @@ impl Runner {
     }
 }
 
-/// Sends the text of one request as the client takes it. A stop reaches a generation that waits for a
-/// client who does not read: its channel is closed, which ends it, and the text already made still goes out.
+/// Sends the text of one request as the client takes it; what the client has not taken waits in the
+/// request's `TextQueue`. After a stop the text already made still goes out, unless the client has left.
 async fn forward(id: u64, mut text: mpsc::Receiver<String>, running: &Running) {
     let mut pieces = Vec::new();
     let mut credit = false;
-    let mut stopped = false;
-    let mut look = tokio::time::interval(Duration::from_millis(20));
     loop {
         tokio::select! {
             permit = running.credits.acquire(), if !credit => {
@@ -323,12 +321,6 @@ async fn forward(id: u64, mut text: mpsc::Receiver<String>, running: &Running) {
                 if running.gone.load(Ordering::SeqCst) {
                     return;
                 }
-                stopped = true;
-            }
-            _ = look.tick(), if stopped => {
-                if text.capacity() == 0 {
-                    text.close();
-                }
             }
         }
     }
@@ -337,29 +329,44 @@ async fn forward(id: u64, mut text: mpsc::Receiver<String>, running: &Running) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::text_queue::TextQueue;
 
-    /// A client that reads nothing: a stop still ends the generation, which waits in `blocking_send`
+    /// A client that reads nothing: its text waits within the limit, and a stop ends the generation
     #[tokio::test(flavor = "multi_thread")]
     async fn a_stop_ends_a_generation_whose_client_does_not_read() {
-        let running = Running {
+        let running = Arc::new(Running {
             cancel: Arc::default(),
             skip: Arc::default(),
             progress_cancel: None,
             gone: Arc::default(),
             stopped: Arc::default(),
             credits: Arc::new(Semaphore::new(WINDOW)),
-        };
+        });
         let (tx, rx) = mpsc::channel(128);
+        let text = TextQueue::with_limit(tx, 1024 * 1024);
         let made = Arc::new(AtomicU64::new(0));
-        let count = made.clone();
-        let generation = tokio::task::spawn_blocking(move || while tx.blocking_send("word".to_string()).is_ok() { count.fetch_add(1, Ordering::SeqCst); });
+        let (count, cancel) = (made.clone(), running.cancel.clone());
+        let generation = tokio::task::spawn_blocking(move || {
+            while !cancel.load(Ordering::SeqCst) && text.push("word".to_string()) {
+                count.fetch_add(1, Ordering::SeqCst);
+                std::thread::sleep(Duration::from_micros(200));
+            }
+            text
+        });
         let stop = async {
-            tokio::time::sleep(Duration::from_millis(300)).await;
-            // Bounded: what was sent ahead, what waits in the channel, and one batch between them
-            assert!(made.load(Ordering::SeqCst) <= 2 * WINDOW as u64 + 64, "{made:?} pieces for a client that reads none");
+            tokio::time::sleep(Duration::from_millis(400)).await;
+            let before = made.load(Ordering::SeqCst);
+            assert!(before > 2 * WINDOW as u64 + 64, "the generation waits for the client after {before} pieces");
+            running.cancel.store(true, Ordering::SeqCst);
             running.stopped.notify_one();
-            tokio::time::timeout(Duration::from_secs(5), generation).await.expect("the stop did not reach the generation").unwrap();
+            let text = tokio::time::timeout(Duration::from_secs(5), generation).await.expect("the stop did not reach the generation").unwrap();
+            // The client leaves: the text it never took goes too
+            running.gone.store(true, Ordering::SeqCst);
+            running.stopped.notify_one();
+            text
         };
-        tokio::select! { _ = forward(1, rx, &running) => panic!("all text went out without credits"), _ = stop => {} }
+        let sending = forward(1, rx, &running);
+        let (text, ()) = tokio::time::timeout(Duration::from_secs(10), async { tokio::join!(stop, sending) }).await.expect("text without credits kept the request");
+        assert!(!text.push("more".into()), "a client that has left still gets text");
     }
 }
