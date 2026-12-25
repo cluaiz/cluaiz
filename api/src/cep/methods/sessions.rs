@@ -194,7 +194,7 @@ struct PutBlob {
 struct GetBlob {
     /// The session the blob belongs to
     session_id: String,
-    /// `sha256:<hex>` from `sessions.put_blob` or an event
+    /// `sha256:<hex>` from `sessions.put_blob`, `sessions.files` or an event
     #[serde(rename = "ref")]
     reference: String,
 }
@@ -334,7 +334,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
             Meta::new(Scope::Read, "The files the user sent in the chats the caller may open, newest first, in pages: names and places, not their content")
                 .example(
                     json!({ "type": "application/pdf", "limit": 1 }),
-                    json!({ "files": [{ "session_id": "s_20261225_101500_k3p9", "message_id": "m3", "name": "budget.pdf", "type": "application/pdf", "size": 48213, "date": "2026-12-25T10:15:02.000Z" }],
+                    json!({ "files": [{ "session_id": "s_20261225_101500_k3p9", "message_id": "m3", "name": "budget.pdf", "type": "application/pdf", "size": 48213, "ref": "sha256:2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824", "date": "2026-12-25T10:15:02.000Z" }],
                         "total": 7, "next": "2026-12-25T10:15:02.000Z|s_20261225_101500_k3p9|m3|0", "building": false }),
                 ),
             |_: CallCtx, call: Call, p: Files| async move {
@@ -638,9 +638,14 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                 use base64::Engine as _;
                 let session = p.session_id;
                 let reference = p.reference;
-                tokio::task::spawn_blocking(move || match store(&session).get_blob(&session, &reference) {
-                    Ok(bytes) => Ok(json!({ "ref": reference, "size": bytes.len(), "base64": base64::engine::general_purpose::STANDARD.encode(&bytes) })),
-                    Err(_) => Err(CepError::not_found("blob_not_found", format!("No blob {reference}"))),
+                tokio::task::spawn_blocking(move || {
+                    // Not a blob: a file of `sessions.files` whose content is inside its message
+                    let bytes = match store(&session).get_blob(&session, &reference) {
+                        Ok(bytes) => Some(bytes),
+                        Err(_) => cluaiz_agents::memory::file_index::content(&session, &reference).map_err(store_error)?,
+                    };
+                    let bytes = bytes.ok_or_else(|| CepError::not_found("blob_not_found", format!("No blob {reference}")))?;
+                    Ok(json!({ "ref": reference, "size": bytes.len(), "base64": base64::engine::general_purpose::STANDARD.encode(&bytes) }))
                 })
                 .await
                 .map_err(|_| CepError::internal("sessions.get_blob"))?

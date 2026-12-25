@@ -11115,6 +11115,7 @@
                   "date": "2026-12-25T10:15:02.000Z",
                   "message_id": "m3",
                   "name": "budget.pdf",
+                  "ref": "sha256:2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824",
                   "session_id": "s_20261225_101500_k3p9",
                   "size": 48213,
                   "type": "application/pdf"
@@ -11248,7 +11249,7 @@
           "name": "ref",
           "required": true,
           "schema": {
-            "description": "`sha256:<hex>` from `sessions.put_blob` or an event",
+            "description": "`sha256:<hex>` from `sessions.put_blob`, `sessions.files` or an event",
             "type": "string"
           }
         },

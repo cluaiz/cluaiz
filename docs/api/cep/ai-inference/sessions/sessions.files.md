@@ -58,6 +58,7 @@ response: |
           "date": "2026-12-25T10:15:02.000Z",
           "message_id": "m3",
           "name": "budget.pdf",
+          "ref": "sha256:2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824",
           "session_id": "s_20261225_101500_k3p9",
           "size": 48213,
           "type": "application/pdf"
@@ -83,7 +84,7 @@ Lists the files the user sent in every chat the caller may open: name, type, siz
 | Required scope | `read` |
 | MCP | Offered to MCP clients |
 | Idempotent | Yes |
-| Side effects | Keeps the names of the files per chat in `memory/file_index/`, so the next call reads no log |
+| Side effects | Keeps the names and hashes of the files per chat in `memory/file_index/`, so the next call reads no log. It writes no content |
 
 Send a Bearer token when API authentication is on. Authentication failures are HTTP 401; method errors are JSON-RPC error objects, normally with HTTP 200, so check for `error` in the reply. See [the common CEP contract](../../README.md).
 
@@ -136,7 +137,15 @@ Replace ids with values from your Engine.
 
 The example shows the shape; ids, counts and times depend on your Engine.
 
-A row has `session_id`, `message_id`, `name`, `type`, `size` and `date` (when the message was sent). It also has `ref` when the bytes are kept as a blob of the chat (`sessions.get_blob`), or `url`, without its query, when the file was sent as an address. With neither, the content is inside the message: open the chat at `message_id`.
+A row has `session_id`, `message_id`, `name`, `type`, `size` and `date` (when the message was sent). Where the content is:
+
+| Field | When | Read it with |
+|---|---|---|
+| `ref` | The message names a kept blob, or holds the content itself: `previewUrl` is a data URL, or a sound or video without a preview has its `audio_url` or `video_url` part | `sessions.get_blob` with the row's `session_id` and `ref` |
+| `url` | The file was sent as an address; shown without its query | the address |
+| neither | The message does not hold the content, or it is not known which part belongs to the file | open the chat at `message_id` |
+
+For content inside a message, `ref` is `sha256:` and the hash of the bytes. The message itself is not changed, so its `previewUrl` is still the data URL and not this `ref`: find an attachment of a message by name, size and type, or by the hash of its content.
 
 ```json
 {

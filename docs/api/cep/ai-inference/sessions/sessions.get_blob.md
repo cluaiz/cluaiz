@@ -15,7 +15,7 @@ params:
   - name: "ref"
     type: "string"
     req: true
-    desc: "`sha256:<hex>` from `sessions.put_blob` or an event"
+    desc: "`sha256:<hex>` from `sessions.put_blob`, `sessions.files` or an event"
     example: "sha256:2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824"
   - name: "session_id"
     type: "string"
@@ -61,21 +61,21 @@ Returns the bytes behind a blob reference of the session, base64.
 | Required scope | `read` |
 | MCP | Offered to MCP clients |
 | Idempotent | Yes: the same call again gives the same state |
-| Side effects | None: read only |
+| Side effects | The first time a file inside a message is asked for, the files of that chat are written to its `blobs/` folder; no message changes |
 
 Send a Bearer token when API authentication is on. Authentication failures are HTTP 401; method errors are JSON-RPC error objects, normally with HTTP 200, so check for `error` in the reply. See [the common CEP contract](../../README.md).
 
 ## How it works
 
 1. Check that the caller may open the session (owner, a shared member, or the organisation by its `share`)
-2. Read the bytes stored under `ref`
+2. Read the bytes stored under `ref`; for a file of `sessions.files` that is still inside its message, take them out of the message
 3. Return them base64-encoded with their size
 
 ```mermaid
 flowchart TD
     C["Client request"] --> A["Authentication, scope and typed params"]
     A --> P0["Check that the caller may open the session (owner, a shared …"]
-    P0 --> P1["Read the bytes stored under ref"]
+    P0 --> P1["Read the bytes stored under ref, or take them out of the message"]
     P1 --> P2["Return them base64-encoded with their size"]
     P2 --> R["JSON-RPC result or error"]
 ```

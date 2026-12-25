@@ -83,9 +83,9 @@ fn a_damaged_or_removed_list_is_made_again() -> Result<()> {
         assert_eq!(names(chat), ["a.txt"]);
         let path = folder().join(file_name(chat));
         let whole = std::fs::read_to_string(&path)?;
-        // Only the name and the size of a file are kept, not the preview, which is its content
+        // The hash of the content is kept, not the content
         assert!(whole.contains("a.txt") && !whole.contains("data:") && !whole.contains("c2VjcmV0"), "{whole}");
-        for damaged in ["", &whole[..whole.len() / 2], "[]", "{\"last_seq\":1,\"files\":[{}]}", "{\"last_seq\":99,\"files\":[]}"] {
+        for damaged in ["", &whole[..whole.len() / 2], "[]", "{\"last_seq\":1,\"files\":[{}]}", "{\"last_seq\":99,\"files\":[]}", "{\"format\":1,\"last_seq\":1,\"files\":[]}"] {
             std::fs::write(&path, damaged)?;
             kept().clear();
             assert_eq!(names(chat), ["a.txt"], "{damaged}");

@@ -247,7 +247,7 @@ replicas and failed-enqueue retry are detailed in
   sessions/memory_project_<hash>/  one project's facts and files with their vectors
   outbox/<store>/<session>/        events waiting for a remote database
   app_index/<session>.json          App message ids, hashes and the seq they cover (a cache; rebuilt from the log)
-  file_index/<hash of the id>.json  names of the files the user sent in a chat (a cache; rebuilt from the log)
+  file_index/<hash of the id>.json  names and hashes of the files the user sent in a chat (a cache; rebuilt from the log)
   routes.json                      session id -> project id
 ```
 
@@ -343,7 +343,7 @@ Details are in `backends/` under [Files](#files).
 | `backup.rs` | `create` (one zip of `memory/` and `config/` with a `backup.json` manifest; saved KV only when asked) and `restore` (what the home held moves to `<part>.before-restore-<time>` first); CEP `system.backup`, CLI `cluaiz restore`. Test: `a_backup_restores_every_file_and_moves_the_old_home_aside` |
 | `activity.rs` | `usage(from, to, org, user)`: model calls per user and model for `usage.get`; one line per action (model call with tokens and time, tool step, file touched, git commit / push, agent run, session deleted; numbers and a pointer, no text); `month.json`, `overview.json`, rebuildable from the day files; CEP `activity.*` |
 | `app_messages.rs` | The App's message view, initialized from the native transcript for sessions without App events |
-| `file_index.rs` | The files the user sent, per chat, for one list over all chats (`sessions.files`): made from `app_messages::view`, so an edited or deleted message has no old files in it. Name, type, size, blob reference or address, never content. A list is used only when it is the one of the chat's last event (`is_current`); missing, damaged or older ones are made again within the time a call has, the longest unchecked first |
+| `file_index.rs` | The files the user sent, per chat, for one list over all chats (`sessions.files`): made from `app_messages::view`, so an edited or deleted message has no old files in it. Name, type, size, blob reference or address, never content. A file inside its message has the hash of its content as reference; `content` takes the bytes out of the message for `sessions.get_blob`. A list is used only when it is the one of the chat's last event (`is_current`); missing, damaged or older ones are made again within the time a call has, the longest unchecked first |
 | `app_index.rs` | `AppIndex`: per session the App message ids in view order, a hash of each newest version and the last seq covered; `sessions.put_messages` diffs against it and reads only events after that seq (`catch_up`); a native session, a lower last seq or a missing file reads the log whole once. Run 102 (debug build, 9,000 messages of 3.7 KB): first call after a restart 222 ms with the index, 2,433 ms without (`test/cloud/runs/2026-12-04-run102-run101-fixes/results/item4_put_messages.out`) |
 | `transcript.rs` | `ClientMessage`, `Logged`, `message_key`, `transcript`, `diff`, `Change`, `changes`, `change_events` |
 | `external.rs` | `MemStore`, `register_external`, `forget_external`, `is_external`, `mem_store`, `store_for(session)` |
@@ -546,6 +546,7 @@ Dependencies: `serde_json`, `zstd`, `sha2`, `chrono`, `cluaiz_core` (home folder
 | Pages read the open segment backwards in 256 KiB chunks | opening the last page costs the same at 1,000 and 1,000,000 events (`test_a_million_events_open_and_append_stay_flat`: 21 ms and 39 ms) | parse the whole open segment (1 s at 8 MiB in a debug build) |
 | One folder per session: log, header, ledger, `blobs/`, `kv/` (saved KV), `checkpoints/` (agent) | the owner's rule (2026-12-03): nothing of a session scattered across `memory/blobs`, `kv_cache/sessions` and `sessions/`; deleting a session deletes its folder (run 91: `sessions.delete` removed log, ledger and 70 MB of KV) | shared content-addressed blobs (the same file in two sessions is stored twice now) |
 | The list of sent files asks the store for the last seq, not only the header (`file_index::is_current`) | the header follows the events in `sync`; an Engine stopped between the two leaves it behind, and a deleted message would keep its file in the list (test `an_event_without_its_header_is_seen`). The header is asked too, because plain files do not show what another Engine appended | `header.last_seq` alone: no question to the store, but wrong after such a stop |
+| A file inside a message (a data URL) stays there; its reference is the hash of its bytes, and `file_index::content` reads it out when it is first asked for, all files of the chat at once, into the chat's `blobs/` | no message is rewritten, so every App reads its messages back as before; a chat that nobody opens this way costs no disk; deleting the chat deletes the folder. Chats from before need nothing but a new list (`FORMAT`) | a blob when the message is stored: each file twice on disk from then on, and old chats need a pass over every log. A reference in the stored message: an older App or another Engine on the same database reads a message without its file |
 | Header refreshed in `sync`, not in `append` | one small write per turn instead of one per event | rewrite it on every append |
 | Secrets are redacted before an event is written | the log must not keep keys (`test_secrets_are_redacted`) | redact on read |
 
@@ -553,7 +554,9 @@ Dependencies: `serde_json`, `zstd`, `sha2`, `chrono`, `cluaiz_core` (home folder
 
 Files the user sent (2026-12-25, Ubuntu 24.04 VM, 16 vCPU, network disk): `cargo test -p cluaiz-agents --lib file_index`
 4 passed (each on plain files and on a shared SQLite store), `cargo test -p cluaiz-api --no-default-features --test cep_files_contract`
-3 passed. Speed, release build, chats of 20 messages with 5 files
+4 passed. 100 messages with a picture of 1 MB each, release build (`-- --ignored --nocapture speed_of_pictures`): first
+list 568 ms, later ones 1.1 ms; content of the first picture 431 ms, of the other 99 a median of 1.8 ms.
+Speed of the list alone, release build, chats of 20 messages with 5 files
 (`CLUAIZ_ITEMS=2000 cargo test --release … --test cep_files_contract -- --ignored --nocapture`):
 
 | Call | 1,000 chats | 2,000 chats |
