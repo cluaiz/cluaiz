@@ -4,17 +4,19 @@
 use super::{
     super::{agents, sessions::user_of},
     access::refresh,
+    hub::chat_log,
     making,
     pipeline::guarded,
     report::{self, Report},
     work::Desk,
 };
 use crate::{
-    handlers::chat::{self, ingest_events::close_question, types::ExternalChatRequest},
+    handlers::chat::{self, ingest_events::close_question, turn_tools::TurnTools, types::ExternalChatRequest},
     providers::{data_of, sse_lines},
     voice::{
         board::{board, End, Held, Job, Status, Told},
         failure::{constant, from_chat},
+        job_tools::{AGENT, DRAFT},
         policy,
         reading::{begun, Reading, Seen},
     },
@@ -22,11 +24,11 @@ use crate::{
 use axum::{extract::State, Json};
 use cluaiz_agents::memory::NewEvent;
 use cluaiz_cep::{Call, CepError, TaskHandle};
-use cluaiz_core::chat::Turn;
+use cluaiz_core::{chat::Turn, prompts, Settings};
 use futures::StreamExt;
 use serde_json::{json, Value};
 use std::{future::Future, sync::{atomic::Ordering, Arc, LazyLock}, time::Duration};
-use tokio::sync::{oneshot, Mutex};
+use tokio::sync::{oneshot, Mutex, OwnedMutexGuard};
 /// A stopped job may end its turn in order for this long
 const GRACE: Duration = Duration::from_secs(2);
 const LOOK: Duration = Duration::from_millis(50);
@@ -60,17 +62,25 @@ pub(super) fn run(mut w: Work, handle: TaskHandle, ready: oneshot::Sender<()>) -
     async move {
         let _held = held;
         // On the heap: a whole chat turn is large, and a job is passed on through several functions
-        let work = Box::pin(guarded(w.work(&handle, (told, started), ready)));
+        let mut session = None;
+        let work = Box::pin(guarded(async {
+            w.prepare((told, started), ready).await?;
+            // Its time begins when the jobs before it are over
+            session = Some(w.turn_comes(&handle).await?);
+            let ended = tokio::time::timeout(w.time, w.work(&handle)).await;
+            ended.unwrap_or_else(|_| Err(CepError::timeout("The job took too long")))
+        }));
         let ended = tokio::select! {
-            ended = tokio::time::timeout(w.time, work) => {
-                ended.unwrap_or_else(|_| Err(CepError::timeout("The job took too long")))
-            }
+            ended = work => ended,
             _ = stopped(&handle) => Err(CepError::cancelled()),
         };
         let by_user = handle.is_cancelled();
         // A turn that goes on in a task of its own ends too
         handle.cancel_flag().store(true, Ordering::Release);
-        w.end(ended, by_user).await
+        // The next job of the agent finds the conversation closed
+        let ended = w.end(ended, by_user).await;
+        drop(session);
+        ended
     }
 }
 async fn stopped(handle: &TaskHandle) {
@@ -86,12 +96,13 @@ impl Work {
     async fn tell(&self, told: Told) {
         report::tell(&self.desk.hub, &self.job.owner, told).await;
     }
-    async fn work(&self, handle: &TaskHandle, (told, started): (Told, NewEvent), ready: oneshot::Sender<()>) -> Result<String, CepError> {
-        let (job, chat, user) = (&self.job, self.job.owner.chat.clone(), user_of(&self.call));
+    /// Makes the agent when it is a new one, and tells that the job is given out
+    async fn prepare(&self, (told, started): (Told, NewEvent), ready: oneshot::Sender<()>) -> Result<(), CepError> {
+        let job = &self.job;
         let made = match self.make {
             true => {
-                let (chat, name, label) = (chat.clone(), job.agent.clone(), job.agent_name.clone());
-                let (model, user) = (job.model.clone(), user.clone());
+                let (chat, name, label) = (job.owner.chat.clone(), job.agent.clone(), job.agent_name.clone());
+                let (model, user) = (job.model.clone(), user_of(&self.call));
                 blocking(move || agents::make_worker(&chat, &name, &label, &model, user)).await?
             }
             false => Ok(()),
@@ -101,8 +112,60 @@ impl Work {
         self.tell(told).await;
         made?;
         let _ = ready.send(());
+        Ok(())
+    }
+    /// Waits until the earlier jobs of the agent are over. The lock is on the conversation of the agent
+    async fn turn_comes(&self, handle: &TaskHandle) -> Result<OwnedMutexGuard<()>, CepError> {
+        while !board().take_up(&self.job.task) {
+            if handle.is_cancelled() {
+                return Err(CepError::cancelled());
+            }
+            tokio::time::sleep(LOOK).await;
+        }
+        // A stopped job is over at once, but its last turn may still be written
+        Ok(chat_log(&self.job.session).lock_owned().await)
+    }
+    /// What the work is done with, when that is something the agent has to call: the function or the tool. A skill
+    /// is only read, and a text needs nothing
+    async fn needs(&self) -> Option<String> {
+        let with = self.job.with.clone();
+        let own = [("automations", DRAFT), ("agents", AGENT)].into_iter().find(|(kind, _)| *kind == with);
+        if let Some((_, function)) = own {
+            return Some(function.to_owned());
+        }
+        let find = move || cluaiz_agents::ToolSearch::catalog(&[]).into_iter().find(|t| t.name == with && t.category != "skill").map(|t| t.id);
+        blocking(find).await.ok().flatten().filter(|_| !self.job.with.is_empty())
+    }
+    async fn work(&self, handle: &TaskHandle) -> Result<String, CepError> {
+        let job = &self.job;
+        let (tools, made) = making::functions(&self.desk.ctx, &self.call, &job.owner, &job.model).await;
+        let (tools, needs) = (Arc::new(tools), self.needs().await);
+        let about = |prompt: &str| needs.as_ref().map(|tool| prompts::render(prompt, &[("tool", tool)]));
+        let (mut message, mut note) = (job.message.clone(), about("voice.worker_tool"));
+        let mut reminders = Settings::current().voice.tool_reminders;
+        loop {
+            let (answer, used) = self.turn(handle, message, note.take(), tools.clone()).await?;
+            // An agent may say that it looked, or that it did it, and have called nothing
+            let Some(again) = about("voice.worker_again").filter(|_| !used) else {
+                return made.end(Ok(answer));
+            };
+            if reminders == 0 {
+                return if self.make {
+                    Err(CepError::conflict("tool_not_used", "The agent answered without the tool its work needs"))
+                } else {
+                    // Its answer may stand in its earlier work
+                    made.end(Ok(format!("{answer}\n\n(No tool was used in this job.)")))
+                };
+            }
+            reminders -= 1;
+            message = again;
+        }
+    }
+    /// One turn of the agent: its answer, and whether it used a tool
+    async fn turn(&self, handle: &TaskHandle, message: String, note: Option<String>, tools: Arc<TurnTools>) -> Result<(String, bool), CepError> {
+        let (job, chat, user) = (&self.job, self.job.owner.chat.clone(), user_of(&self.call));
         refresh(&self.call, &job.owner, &policy::WORK).await?;
-        let (name, message) = (job.agent.clone(), job.message.clone());
+        let name = job.agent.clone();
         let (_, mut body) = blocking(move || agents::ask(&chat, &name, &message)).await??;
         body["stream"] = json!(true);
         body["model"] = json!(job.model);
@@ -113,8 +176,7 @@ impl Work {
         // `refresh` has checked the chat; the session of its agent is opened by the same users
         request.turn_cancel = Some(handle.cancel_flag());
         request.turn = Turn::Job;
-        let (tools, made) = making::functions(&self.desk.ctx, &self.call, &job.owner, &job.model).await;
-        request.turn_tools = Some(Arc::new(tools));
+        (request.turn_note, request.turn_tools) = (note, Some(tools));
         let mut begins = None;
         if self.installed {
             begins = Some(BEGINS.clone().lock_owned().await);
@@ -137,7 +199,8 @@ impl Work {
                 }
             }
         }
-        made.end(reading.end())
+        let used = reading.used();
+        Ok((reading.end()?, used))
     }
     /// An installed model reads the long prompt of a job while every other slot waits. The answer that gives the
     /// job out would stop in its first word for that time, so it is spoken first
@@ -198,7 +261,8 @@ impl Work {
     /// Tells the end of the job, unless `work.cancel` has told it
     async fn end(self, ended: Result<String, CepError>, by_user: bool) -> Result<Value, CepError> {
         let written = board().written(&self.job.task);
-        if ended.is_err() {
+        // One that waited behind another job has asked nothing
+        if ended.is_err() && board().begun(&self.job.task) {
             let (session, text, model) = (self.job.session.clone(), written.clone(), self.job.model.clone());
             let _ = blocking(move || close_question(&session, &text, &model)).await;
         }
@@ -230,6 +294,7 @@ fn unfinished(reason: &str, written: &str) -> String {
     // Its text may still say that all is well
     let reason = match reason {
         "nothing_made" => "nothing_made: nothing was made or saved, whatever its text says",
+        "tool_not_used" => "tool_not_used: the work needs a tool and the agent used none, so nothing in its text was looked up or done",
         // The user can only help when they learn what is too small
         "exceed_context_size_error" => "exceed_context_size_error: the task with the instructions and tools of a job is longer than the context one slot of the model has. It works again with more context for each slot (setting serving.ctx_per_slot) or with a shorter task",
         reason => reason,
@@ -249,6 +314,7 @@ mod tests {
     fn a_failed_job_tells_its_reason_and_the_end_of_its_text() {
         assert_eq!(unfinished("deadline", " \n"), "Reason: deadline. It wrote nothing.");
         assert!(unfinished("nothing_made", "I saved it.").starts_with("Reason: nothing_made: nothing was made or saved"));
+        assert!(unfinished("tool_not_used", "I looked it up.").contains("nothing in its text was looked up or done. What it wrote"));
         let full = unfinished("exceed_context_size_error", "");
         assert!(full.contains("serving.ctx_per_slot") && full.ends_with("It wrote nothing."), "{full}");
         let long = format!("start{}end", "क".repeat(5000));

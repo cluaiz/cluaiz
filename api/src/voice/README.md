@@ -27,7 +27,7 @@ Every type here is plain state, so each rule has a unit test that needs no model
 | `failure.rs` | The role, reason and retry hint of a failed turn; the reasons a failed job may show |
 | `policy.rs` | Key groups a call or a job needs, and `Room`: whether one more job may start |
 | `board.rs` | What is known of the background jobs: steps, text, approval, end; the list of a chat, also after a restart |
-| `names.rs` | Which agent a job goes to: a readable name is unique in its chat and leads to the same agent |
+| `names.rs` | Which agent a job goes to: a readable name is unique in its chat and leads to the same agent, and a call has one agent for each kind of work (`colleague`) |
 | `reading.rs` | Reads the stream of a job's chat turn into steps, questions and the result |
 | `talk.rs` | When the voice tells by itself what the running jobs do, and about which steps |
 | `jobs.rs`, `requests.rs` | Background jobs: start, repeat, status, answer and cancel; the remembered `work.start` requests |
@@ -43,6 +43,10 @@ Every type here is plain state, so each rule has a unit test that needs no model
 | The client acknowledges samples it played | The Engine makes speech faster than it is heard, so only the client knows what was heard | Count sent bytes |
 | Uncertain speech is asked again, not answered | A recognizer writes text for silence too; an answer to it looks like the call talks to itself | Answer every transcript |
 | `certainty.rs` checks the recording and the text's shape, not words | The recognizers return no confidence value, and word lists would work for some languages only | A list of known false phrases |
+| A call has `voice.agents_per_kind` agents, 1 by default, for each choice of `with` (`names::colleague`). An ID or a name the model gives comes first, then the agent of that kind | Models give the same kind of work a new role name each time: one real call ended with five agents, four of them for automations. The choice comes from a fixed list, so it can be compared in every language | Compare the names or the tasks by their words: that works in few languages. The rule in the prompt alone: it holds in some models only |
+| More work for a busy agent waits (`Board::take_up`), in the order it was given out. It takes no slot and its time has not begun | A follow-up needs what the agent has found, and two turns in one session would write over each other | Refuse it with `agent_busy`, as `work.start` does: the voice would have to come back to it. A second agent: it knows nothing of the first one's work |
+| `start_job` says in `wish` whether the wish is clear, before the task. `unclear` starts nothing and tells the model to ask once | The words come from speech recognition. A model that has to fill in a task makes one up for words that name none | A score of the recognition: it is high for wrong words too. A list of vague words: it works in few languages |
+| A job whose `with` is a tool, automations or agents has to use a tool (`Work::needs`). An agent that answers without one is asked again `voice.tool_reminders` times. Then the job of a new agent fails with `tool_not_used`, and the result of one that has worked before says that no tool was used | A worker in a real call read a note of the project, called nothing else and answered as if it had done the work. Loading a tool and reading the memory do not count | Trust the text. Fail follow-ups too: their answer may stand in the work before |
 | Jobs of all users together leave one slot free (`serving.slots` - 1 at most) | A job that takes the last slot makes every caller wait for it | Queue the job, count per user, or raise the setting for the user |
 | A job uses the chat model of the open calls | Another model is loaded only when the running turns end, so both the job and the calls would wait | Load the agent's model anyway |
 | A call uses the chat model of the running jobs (`Jobs::admit_call`) | The same wait from the other side: the call would be silent until the job ends | Start the call and let its first turn wait |
@@ -183,6 +187,17 @@ approval shows the trigger.
 
 In Hindi, qwen3-4b gave the answer before it once more in 6 of 11 turns instead of answering them, and in another call wrote the same
 words until the deadline. gemma-4-e4b understood two of three Hindi wishes, and answered all three in English.
+One agent for each kind of work, a wish that is not clear, and misheard words: 57 conversations in English, Hindi and Hinglish, twice before and twice after, with
+gemma-4-e4b and stand-ins for the agents ([run 170](../../../test/cloud/runs/2026-12-25-run170-voice-jobs-speech/SUMMARY.md)):
+
+| | Before | After |
+|---|---|---|
+| Right, all conversations | 79 of 114 | 95 of 114 |
+| Work of the same kind went to a second agent | 5 of 30 | 0 of 30 |
+| A wish that names no work, or is misheard, started a job | 7 of 36 | 1 of 36 |
+| Named work started in the first turn | 64 of 72 | 63 of 72 |
+| A follow-up to finished work was given out to its agent | 6 of 18 | 9 of 18 |
+
 A provider was measured with a stand-in on the same machine that gives fixed answers: transcript 0.7 to 1.25 s, first sound 0.98 to 1.5 s.
 A call with the model of a real provider was not measured.
 
@@ -204,6 +219,9 @@ the character limit. The log was equal to the deltas, or to `answer.final` at th
 | Item | Why it matters | Needs |
 |---|---|---|
 | A call with a provider's model, with a GPU, and with a real microphone and speaker | Speed and echo there are unknown: the measured calls used installed models on a CPU and recorded speech | A provider key or a GPU machine, and the App |
+| A client that sends the languages of its user | Without `settings.languages` or `voice.languages` a call hears one language only, and Hindi in a call with an English voice becomes English words | The App sends its list of spoken languages with `voice.start` |
+| A small model that asks where it could start, or promises a follow-up and gives nothing out | gemma-4-e4b asked for the style of a text in 9 of 72 first turns, and 6 of 18 follow-ups to finished work were only promised (table above) | A larger model measured with the same conversations |
+| The rules for jobs with the models of a provider | They were measured with installed models | A provider key |
 | An answer that repeats itself runs until the deadline | A small model did it in Hindi | A guard in the voice against repeated sentences |
 | What was heard of an interrupted answer | The chat log keeps every sentence that was given out, also those that were not played yet, so the next answer may refer to unheard text | The played sample count written to the chat log |
 | Speech longer than the media limits | `voice.max_spoken_characters` accepts 65536, but a recording that is too long is refused. Each sentence is one recording, so only a very long sentence is concerned: at its end by a voice that sends parts (`voice.shortened`), as a whole by the others (text only). The default 4096 is about five minutes | A measured limit for each speech model |

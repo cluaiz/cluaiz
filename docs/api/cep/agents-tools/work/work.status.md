@@ -137,7 +137,7 @@ Replace IDs and model names with values from your Engine.
 | `status` | `working`, `completed`, `failed` or `cancelled` |
 | `stop_confirmed` | Whether the model has stopped working on the job |
 | `result.answer` | The agent's answer, once completed |
-| `reason` | Why it failed, such as `busy`, `model_not_found` or `nothing_made` (it began to make an automation or an agent and made none) |
+| `reason` | Why it failed, such as `busy`, `model_not_found` or `nothing_made` (it began to make an automation or an agent and made none) or `tool_not_used` (the work needs a tool and the agent used none) |
 
 ## Errors and recovery
 

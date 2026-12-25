@@ -10,15 +10,15 @@ use std::time::Duration;
 const HOME: &str = "CLUAIZ_VOICE_JOBS_HOME";
 
 #[derive(serde::Deserialize, schemars::JsonSchema)]
-struct Probe {
+pub(super) struct Probe {
     session: String,
     model: String,
 }
 fn written(task: &str) -> String {
-    format!("start_job(with='writing', task='{task}', title='{task}', agent_name='{task}')")
+    format!("start_job(with='writing', wish='clear', task='{task}', title='{task}', agent='new', agent_name='{task}')")
 }
 /// One turn of the voice in `session`, asked by the caller. Returns whether the caller may open the chat
-async fn turn(ctx: CallCtx, call: Call, p: Probe, jobs: work::Shared) -> Result<Value, CepError> {
+pub(super) async fn turn(ctx: CallCtx, call: Call, p: Probe, jobs: work::Shared) -> Result<Value, CepError> {
     // The owner as the call began with it: what another user would need to reach the chat
     let owner = Owner { principal: call.principal.id.clone(), organization: "org_u_owner".into(), project: None, chat: p.session.clone() };
     let owner = super::super::access::owner(&call, &p.session, &policy::WORK).await.unwrap_or(owner);
@@ -56,7 +56,7 @@ async fn offers(ctx: CallCtx, call: Call, session: String, jobs: work::Shared) -
     Ok(json!(offers))
 }
 /// What the functions answered, as the model got it in its second request
-fn told(sent: &Arc<Mutex<Vec<String>>>) -> Vec<Value> {
+pub(super) fn told(sent: &Arc<Mutex<Vec<String>>>) -> Vec<Value> {
     let body: Value = serde_json::from_str(&sent.lock().unwrap()[1]).unwrap();
     let results = body["messages"].as_array().unwrap().iter().filter(|m| m["role"] == "tool");
     results.map(|m| serde_json::from_str(m["content"].as_str().unwrap()).unwrap()).collect()

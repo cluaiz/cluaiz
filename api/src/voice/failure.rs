@@ -49,7 +49,7 @@ pub fn from_chat(status: u16, body: &Value) -> CepError {
     }
 }
 /// Reasons a background job may show: constants, so no path or model text can pass
-const REASONS: [&str; 14] = [
+const REASONS: [&str; 15] = [
     "agent_not_found",
     "busy",
     "empty_answer",
@@ -64,6 +64,7 @@ const REASONS: [&str; 14] = [
     "read_only",
     "session_not_found",
     "session_store_unavailable",
+    "tool_not_used",
 ];
 pub fn constant(failed: &CepError) -> &'static str {
     if failed.code == error::TIMEOUT {
@@ -76,6 +77,6 @@ pub fn constant(failed: &CepError) -> &'static str {
 pub fn again(reason: &str) -> bool {
     matches!(
         reason,
-        "busy" | "deadline" | "empty_answer" | "engine_error" | "nothing_made" | "only_thought" | "provider_error" | "session_store_unavailable" | "worker_failed"
+        "busy" | "deadline" | "empty_answer" | "engine_error" | "nothing_made" | "only_thought" | "provider_error" | "session_store_unavailable" | "tool_not_used" | "worker_failed"
     )
 }

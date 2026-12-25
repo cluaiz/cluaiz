@@ -436,7 +436,7 @@ impl Job {
         say::log(&self.owner.chat, before, &m.settings.chat).await;
         let question = self.change(|_, v| Ok(words.then(|| v.words.take()))).await?;
         if works {
-            req.turn_note = hands::standing(&self.owner.chat);
+            req.turn_note = hands::standing(&self.owner.chat, &sessions::user_of(&self.call));
         }
         let said_now = question.as_ref().map(|q| q.text.clone());
         if let Some(said) = &said_now {

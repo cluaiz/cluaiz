@@ -30,7 +30,7 @@ async fn three_followups_and_an_interruption_during_one_job() {
     let mut jobs = Jobs::new(store.clone(), Requests::new(8, 8, Duration::from_secs(60)));
     let mut calls = Calls::new(store.clone(), 1, 1, Duration::from_secs(45)).unwrap();
     let lease = calls.start(o.clone(), "call", [0; 32]).unwrap();
-    let room = Room { slots: 2, model: Some("llm".into()), in_use: vec!["llm".into()], per_user: 4 };
+    let room = Room { slots: 2, model: Some("llm".into()), in_use: vec!["llm".into()], per_user: 4, session: "room/agents/one".into() };
     let request = Request { owner: &o, id: "job", digest: [1; 32] };
     let (finish, wait) = tokio::sync::oneshot::channel::<()>();
     assert!(jobs.repeated(&request).unwrap().is_none());

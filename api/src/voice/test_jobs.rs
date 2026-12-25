@@ -9,7 +9,7 @@ fn jobs(per_user: usize) -> (Jobs, Arc<TaskStore>) {
     (Jobs::new(store.clone(), recent), store)
 }
 fn room(slots: u32) -> Room {
-    Room { slots, model: Some("llm".into()), in_use: vec!["llm".into()], per_user: 8 }
+    Room { slots, model: Some("llm".into()), in_use: vec!["llm".into()], per_user: 8, session: uuid::Uuid::new_v4().to_string() }
 }
 const TIME: Duration = Duration::from_secs(60);
 fn ask<'a>(owner: &'a Owner, id: &'a str) -> Request<'a> {
@@ -144,7 +144,7 @@ async fn an_expired_job_holds_neither_the_model_nor_a_place() {
 async fn jobs_on_a_provider_model_run_together_up_to_the_limit_of_their_user() {
     let (mut j, _store) = jobs(8);
     let o = call().owner().clone();
-    let cloud = || Room { slots: 1, model: None, in_use: vec!["llm".into()], per_user: 3 };
+    let cloud = || Room { slots: 1, model: None, in_use: vec!["llm".into()], per_user: 3, session: uuid::Uuid::new_v4().to_string() };
     for id in ["1", "2", "3"] {
         j.start(&ask(&o, id), cloud(), TIME, |_| std::future::pending()).unwrap();
     }
@@ -156,11 +156,23 @@ async fn jobs_on_a_provider_model_run_together_up_to_the_limit_of_their_user() {
     // They hold no model of this machine
     assert!(j.admit_call("big").is_ok());
 }
+/// Two jobs of one agent run one after the other, so the second one takes no slot. It counts for its user
+#[tokio::test]
+async fn a_job_behind_another_one_of_its_agent_needs_no_slot_of_its_own() {
+    let (mut j, _store) = jobs(8);
+    let o = call().owner().clone();
+    let of = |agent: &str| Room { per_user: 3, session: agent.into(), ..room(2) };
+    let mut start = |id: &str, agent: &str| j.start(&ask(&o, id), of(agent), TIME, |_| std::future::pending()).map_err(|e| e.kind().unwrap().to_owned());
+    assert!(start("1", "a").is_ok());
+    assert_eq!(start("2", "b").unwrap_err(), "slots_busy");
+    assert!(start("2", "a").is_ok() && start("3", "a").is_ok());
+    assert_eq!(start("4", "a").unwrap_err(), "job_limit");
+}
 #[tokio::test]
 async fn two_jobs_never_ask_for_two_installed_models() {
     let (mut j, _store) = jobs(8);
     let o = call().owner().clone();
-    let on = |model: &str| Room { slots: 4, model: Some(model.into()), in_use: Vec::new(), per_user: 8 };
+    let on = |model: &str| Room { slots: 4, model: Some(model.into()), in_use: Vec::new(), per_user: 8, session: uuid::Uuid::new_v4().to_string() };
     j.start(&ask(&o, "1"), on("a"), TIME, |_| std::future::pending()).unwrap();
     let refused = j.start(&ask(&o, "2"), on("b"), TIME, |_| async { Ok(Value::Null) }).unwrap_err();
     assert_eq!(refused.kind(), Some("other_model"));

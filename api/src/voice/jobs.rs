@@ -3,7 +3,7 @@
 use super::{failure, policy::Room, refusal::conflict, requests::Requests, session::Owner};
 use cluaiz_cep::{task::TaskScope, CepError, TaskHandle, TaskStore};
 use serde_json::{json, Value};
-use std::{future::Future, sync::Arc, time::{Duration, Instant}};
+use std::{collections::HashSet, future::Future, sync::Arc, time::{Duration, Instant}};
 /// The method that starts jobs; the task store counts running jobs by it
 pub const METHOD: &str = "work.start";
 /// Kept free at the end of a task, so a job that took all its time still ends by itself
@@ -25,6 +25,7 @@ struct Running {
     user: String,
     /// `None`: a provider's model
     model: Option<String>,
+    session: String,
 }
 impl Jobs {
     pub fn new(store: Arc<TaskStore>, recent: Requests) -> Self {
@@ -71,9 +72,11 @@ impl Jobs {
         self.forget_returned();
         let user = &r.owner.principal;
         let own = self.running.iter().filter(|j| &j.user == user).count();
-        let local: Vec<_> = self.running.iter().filter_map(|j| j.model.clone()).collect();
-        let count = local.len();
-        room.in_use.extend(local);
+        let local = || self.running.iter().filter(|j| j.model.is_some());
+        // A job that waits behind another one of its agent needs no slot of its own
+        let others: HashSet<_> = local().map(|j| &j.session).filter(|s| **s != room.session).collect();
+        let count = others.len();
+        room.in_use.extend(local().filter_map(|j| j.model.clone()));
         room.admit(own, count)?;
         // `run` is called here and now: what it does before its first await is done when `start` returns
         let work = move |handle: TaskHandle| {
@@ -84,7 +87,7 @@ impl Jobs {
         let ttl = (time + SPARE).as_millis() as u64;
         let view = self.store.start_scoped(user, METHOD, Some(scope(r.owner)), Some(ttl), work)?;
         if let Some(task) = view["task_id"].as_str() {
-            self.running.push(Running { task: task.to_owned(), user: user.clone(), model: room.model });
+            self.running.push(Running { task: task.to_owned(), user: user.clone(), model: room.model, session: room.session });
         }
         self.recent.keep(user, r.id, r.digest, Instant::now(), view.clone());
         Ok(view)

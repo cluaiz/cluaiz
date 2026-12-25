@@ -100,6 +100,8 @@ const DEFAULTS: &[&str] = &[
     include_str!("../prompts/voice.not_started.md"),
     include_str!("../prompts/chat.unasked.md"),
     include_str!("../prompts/voice.worker.md"),
+    include_str!("../prompts/voice.worker_tool.md"),
+    include_str!("../prompts/voice.worker_again.md"),
     include_str!("../prompts/voice.job_done.md"),
     include_str!("../prompts/voice.job_failed.md"),
     include_str!("../prompts/voice.job_asks.md"),
@@ -568,8 +570,11 @@ Reply with only one JSON object and nothing else: \
         }
         assert!(["voice.style", "voice.report", "voice.worker"].iter().all(|id| store.get(id).is_some_and(|p| p.variables.is_empty())));
         // The words of the user follow the note, so its last line says whose they are
-        let note = store.render("voice.jobs_now", &[("jobs", "- Researcher: working")]);
-        assert!(note.contains("\n- Researcher: working\n") && note.trim_end().ends_with(':') && !note.contains("{{"), "{note}");
+        let note = store.render("voice.jobs_now", &[("jobs", "- Researcher: working"), ("agents", "- job-1: Researcher")]);
+        assert!(note.contains("\n- Researcher: working\n") && note.contains("\n- job-1: Researcher\n") && note.trim_end().ends_with(':') && !note.contains("{{"), "{note}");
+        for id in ["voice.worker_tool", "voice.worker_again"] {
+            assert!(store.render(id, &[("tool", "web-search")]).contains("web-search"), "{id}");
+        }
         assert!(store.render("voice.jobs", &[("tools", "mail (Sends mail)")]).contains("mail (Sends mail)"));
         assert!(store.render("voice.jobs_off", &[("reason", "One slot")]).contains("One slot"));
     }

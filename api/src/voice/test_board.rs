@@ -20,6 +20,7 @@ fn job(task: &str) -> Job {
         agent: task.into(),
         agent_name: "Researcher".into(),
         user: "user".into(),
+        with: "web-search".into(),
         session: format!("chat/agents/{task}"),
         model: "cloud/one".into(),
         message: "Compare the prices".into(),
@@ -134,7 +135,7 @@ impl Place {
         Self { jobs: Jobs::new(store.clone(), recent), store, owner: call().owner().clone() }
     }
     fn start(&mut self, work: impl Future<Output = Value> + Send + 'static) -> String {
-        let room = Room { slots: 1, model: None, in_use: Vec::new(), per_user: 4 };
+        let room = Room { slots: 1, model: None, in_use: Vec::new(), per_user: 4, session: "chat/agents/one".into() };
         let request = Request { owner: &self.owner, id: "one", digest: [1; 32] };
         let run = |handle: TaskHandle| {
             board().start(job(handle.id()));

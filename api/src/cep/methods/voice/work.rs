@@ -13,7 +13,7 @@ use crate::{
     voice::{
         board::{board, short, End, Job},
         jobs::{answer, cancel, Jobs, Request},
-        names::{choose, Chosen},
+        names::{choose, colleague, Chosen},
         policy::{self, Room},
         requests::Requests,
         session::Owner,
@@ -91,6 +91,15 @@ pub(super) struct Ask {
     pub agent_name: Option<String>,
     pub model: Option<String>,
     pub approval_mode: Option<String>,
+    /// The voice of a call gives it out
+    pub spoken: Option<Spoken>,
+}
+/// What the voice says of a job besides
+pub(super) struct Spoken {
+    /// The kind of work: the choice `with` of `start_job`
+    pub with: String,
+    /// The agent it names, by its ID
+    pub agent: Option<String>,
 }
 
 async fn allowed(call: &Call, chat: &str, project: &Option<String>) -> Result<Owner, CepError> {
@@ -117,6 +126,8 @@ struct Worker {
 async fn worker_of(a: &Ask, user: String, title: &str) -> Result<Worker, CepError> {
     let (chat, title) = (a.owner.chat.clone(), title.to_owned());
     let (agent, named) = (a.agent.clone(), a.agent_name.clone());
+    // From the voice of a call: the agent it names, the kind of work, and how many agents may do that
+    let spoken = a.spoken.as_ref().map(|s| (s.agent.clone().unwrap_or_default(), s.with.clone(), Settings::current().voice.agents_per_kind));
     let read = tokio::task::spawn_blocking(move || {
         let made = |def: &AgentDef| def.role.as_deref() == Some(agents::JOB_ROLE);
         let own = |def: AgentDef, path: String| {
@@ -131,8 +142,9 @@ async fn worker_of(a: &Ask, user: String, title: &str) -> Result<Worker, CepErro
         }
         let all = agents::all(&chat)?;
         let wanted = named.as_deref().unwrap_or(&title);
+        let id = spoken.as_ref().map_or("", |(id, ..)| id.as_str());
         if named.is_some() {
-            let is_it = |def: &&AgentDef| !made(def) && def.name.to_lowercase() == wanted.to_lowercase();
+            let is_it = |def: &&AgentDef| !made(def) && [wanted, id].iter().any(|name| def.name.to_lowercase() == name.to_lowercase());
             if let Some(def) = all.iter().find(is_it) {
                 return Ok(own(def.clone(), def.name.clone()));
             }
@@ -141,7 +153,9 @@ async fn worker_of(a: &Ask, user: String, title: &str) -> Result<Worker, CepErro
         let mut known = board().agents(&chat, &user, &events);
         // One that was deleted leaves its name free
         known.retain(|k| k.busy || all.iter().any(|def| def.name == k.agent));
-        let Chosen { name, agent } = choose(wanted, &known, named.is_none());
+        // A call has one agent for each kind of work, whatever name the model gives this time
+        let same = spoken.as_ref().and_then(|(id, with, most)| colleague(&[id, named.as_deref().unwrap_or_default()], with, &known, *most));
+        let Chosen { name, agent } = same.unwrap_or_else(|| choose(wanted, &known, named.is_none()));
         let make = agent.is_none();
         let path = agent.unwrap_or_else(|| format!("job-{}", &uuid::Uuid::new_v4().simple().to_string()[..8]));
         Ok(Worker { path, name, model: None, make })
@@ -224,7 +238,9 @@ pub(super) async fn begin(desk: &Desk, call: &Call, a: Ask) -> Result<Value, Cep
         agents::installed(&model)?;
     }
     let session = agent_session(&a.owner.chat, &who.path);
-    if board().busy(&session) {
+    // A follow-up from a call waits until the agent is ready; it has the whole conversation then
+    let ahead = board().ahead(&session);
+    if ahead > 0 && a.spoken.is_none() {
         return Err(CepError::conflict("agent_busy", "This agent works on another job. Wait for it, or start one without an agent"));
     }
     let work = worker::Work {
@@ -237,7 +253,8 @@ pub(super) async fn begin(desk: &Desk, call: &Call, a: Ask) -> Result<Value, Cep
             agent: who.path,
             agent_name: who.name,
             user,
-            session,
+            with: a.spoken.map(|s| s.with).unwrap_or_default(),
+            session: session.clone(),
             model: model.clone(),
             message: a.message,
         },
@@ -251,9 +268,12 @@ pub(super) async fn begin(desk: &Desk, call: &Call, a: Ask) -> Result<Value, Cep
         model: (!cloud).then_some(model),
         in_use,
         per_user: limits.max_jobs_per_user,
+        session,
     };
+    // The jobs before it may take their whole time
+    let time = work.time * (ahead as u32 + 1);
     let (ready, begun) = oneshot::channel();
-    let view = jobs.start(&request, room, work.time, move |handle| worker::run(work, handle, ready))?;
+    let view = jobs.start(&request, room, time, move |handle| worker::run(work, handle, ready))?;
     drop(lock);
     // Its session can be read when the caller has the answer. An error here is the end of the job
     let _ = begun.await;
@@ -322,6 +342,7 @@ pub(super) fn register(reg: &mut Registry<CallCtx>, hub: Hub, jobs: Shared) {
                     agent_name: p.agent_name,
                     model: p.model,
                     approval_mode: p.approval_mode,
+                    spoken: None,
                 };
                 begin(&desk, &call, ask).await
             }
@@ -333,7 +354,7 @@ pub(super) fn register(reg: &mut Registry<CallCtx>, hub: Hub, jobs: Shared) {
             .no_mcp()
             .example(
                 json!({"session_id":"chat"}),
-                json!({"jobs":[{"task_id":"t_example","title":"Prices","agent":"job-1a2b3c4d","agent_name":"Researcher","session_id":"chat/agents/job-1a2b3c4d","model":"assistant","status":"working","text":"price of rice","step":2,"created_at":"2026-12-23T10:00:00.000Z","ended_at":null,"reason":null,"result":null,"approval":null}]}),
+                json!({"jobs":[{"task_id":"t_example","title":"Prices","agent":"job-1a2b3c4d","agent_name":"Researcher","session_id":"chat/agents/job-1a2b3c4d","model":"assistant","with":"web-search","status":"working","queued":false,"text":"price of rice","step":2,"created_at":"2026-12-23T10:00:00.000Z","ended_at":null,"reason":null,"result":null,"approval":null}]}),
             ),
         |_, call: Call, p: List| async move {
             let o = allowed(&call, &p.session_id, &p.project_id).await?;

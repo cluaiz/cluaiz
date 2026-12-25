@@ -26,6 +26,8 @@ pub struct Reading {
     failed: Option<String>,
     /// The answer reached its token limit
     cut: bool,
+    /// It called something that does work. Finding, loading and reading what the Engine keeps does none
+    used: bool,
 }
 impl Reading {
     pub fn read(&mut self, chunk: &Value) -> Seen {
@@ -44,6 +46,7 @@ impl Reading {
         }
         if let Some(call) = delta["tool_calls"].get(0) {
             self.answer.clear();
+            self.used |= call["type"] != "tools";
             let f = &call["function"];
             let tool = f["name"].as_str().unwrap_or("tool").to_owned();
             return Seen::Step { tool, text: about(f) };
@@ -65,6 +68,10 @@ impl Reading {
             Some("failed") => Seen::Over { status: "failed", why: None },
             _ => Seen::Over { status: "completed", why: None },
         }
+    }
+    /// Whether the agent has used a tool
+    pub fn used(&self) -> bool {
+        self.used
     }
     /// The result of the job. One that wrote nothing after its last step gives what it wrote before
     pub fn end(self) -> Result<String, CepError> {

@@ -42,6 +42,7 @@ fn room(model: Option<&str>, in_use: &[&str]) -> Room {
         model: model.map(str::to_owned),
         in_use: in_use.iter().map(|m| m.to_string()).collect(),
         per_user: 3,
+        session: "chat/agents/job-1".into(),
     }
 }
 #[test]

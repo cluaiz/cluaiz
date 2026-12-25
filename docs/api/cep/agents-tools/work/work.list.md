@@ -44,6 +44,7 @@ response: |
           "created_at": "2026-12-23T10:00:00.000Z",
           "ended_at": null,
           "model": "assistant",
+          "queued": false,
           "reason": null,
           "result": null,
           "session_id": "chat/agents/job-1a2b3c4d",
@@ -51,7 +52,8 @@ response: |
           "step": 2,
           "task_id": "t_example",
           "text": "price of rice",
-          "title": "Prices"
+          "title": "Prices",
+          "with": "web-search"
         }
       ]
     }
@@ -130,6 +132,7 @@ Replace IDs and model names with values from your Engine.
         "created_at": "2026-12-23T10:00:00.000Z",
         "ended_at": null,
         "model": "assistant",
+        "queued": false,
         "reason": null,
         "result": null,
         "session_id": "chat/agents/job-1a2b3c4d",
@@ -137,7 +140,8 @@ Replace IDs and model names with values from your Engine.
         "step": 2,
         "task_id": "t_example",
         "text": "price of rice",
-        "title": "Prices"
+        "title": "Prices",
+        "with": "web-search"
       }
     ]
   }
@@ -151,6 +155,8 @@ Replace IDs and model names with values from your Engine.
 | `agent_name` | Its readable name, unique in the chat |
 | `session_id` | The session the job works in. `sessions.messages` reads it, also while the job runs |
 | `status` | `working`, `input_required` (waits for an approval), `completed`, `failed` or `cancelled` |
+| `queued` | Whether the job waits until its agent has done an earlier one. Its `status` is `working` then |
+| `with` | What the work is done with, for a job that the voice of a call gave out: an installed tool, `writing`, `automations` or `agents`. Else null |
 | `step` | How many steps with a tool it has begun |
 | `text` | In short: the result, else the last step, else the task. Always there |
 | `result` | The whole result of a completed job, else null |

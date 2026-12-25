@@ -50,6 +50,8 @@ pub struct Job {
     pub agent_name: String,
     /// The user it works for
     pub user: String,
+    /// What the work is done with, the choice `with` of `start_job`: the kind of work. Empty: not known
+    pub with: String,
     /// The session of the job, inside the chat
     pub session: String,
     pub model: String,
@@ -63,6 +65,10 @@ struct Step {
 }
 struct Entry {
     job: Job,
+    /// The order in which the jobs were given out
+    number: u64,
+    /// Its agent is at it. Until then an earlier job of the same agent comes first
+    begun: bool,
     status: Status,
     created: String,
     ended: Option<String>,
@@ -73,6 +79,18 @@ struct Entry {
     reason: Option<&'static str>,
     result: Option<String>,
 }
+/// An agent as the voice of a call sees it
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Colleague {
+    pub agent: String,
+    pub name: String,
+    /// The kinds of work it has done
+    pub with: Vec<String>,
+    /// Its jobs that are not over
+    pub open: usize,
+    /// What it did, the last job first
+    pub titles: Vec<String>,
+}
 /// How a job ended
 pub enum End {
     Done(String),
@@ -82,6 +100,8 @@ pub enum End {
 #[derive(Default)]
 pub struct Board {
     jobs: HashMap<String, Entry>,
+    /// Jobs given out until now
+    given: u64,
 }
 static BOARD: LazyLock<Mutex<Board>> = LazyLock::new(Default::default);
 pub fn board() -> MutexGuard<'static, Board> {
@@ -129,10 +149,13 @@ impl Entry {
         });
         let more = json!({"model":self.job.model,"status":self.status.name(),"step":self.steps.len(),
             "created_at":self.created,"ended_at":self.ended,"reason":self.reason,"result":self.result,
-            "approval":self.approval});
+            "approval":self.approval,"with":with(&self.job.with),"queued":!self.begun && !self.status.over()});
         join(&mut view, more);
         view
     }
+}
+fn with(kind: &str) -> Value {
+    if kind.is_empty() { Value::Null } else { json!(kind) }
 }
 fn join(to: &mut Value, more: Value) {
     if let (Some(to), Value::Object(more)) = (to.as_object_mut(), more) {
@@ -155,8 +178,11 @@ impl Board {
             };
             self.jobs.remove(&oldest);
         }
+        self.given += 1;
         let entry = Entry {
             job,
+            number: self.given,
+            begun: false,
             status: Status::Working,
             created: now(),
             ended: None,
@@ -173,6 +199,7 @@ impl Board {
         kept["text"] = json!(entry.job.message);
         kept["created_at"] = json!(entry.created);
         kept["user"] = json!(entry.job.user);
+        kept["with"] = with(&entry.job.with);
         self.jobs.insert(entry.job.task.clone(), entry);
         (Some(("job.started", told)), NewEvent::new(STARTED, kept))
     }
@@ -255,7 +282,25 @@ impl Board {
     }
     /// A job that still runs in `session`: one agent does one job at a time
     pub fn busy(&self, session: &str) -> bool {
-        self.jobs.values().any(|e| e.job.session == session && !e.status.over())
+        self.ahead(session) > 0
+    }
+    /// How many open jobs the agent of `session` has
+    pub fn ahead(&self, session: &str) -> usize {
+        self.jobs.values().filter(|e| e.job.session == session && !e.status.over()).count()
+    }
+    /// The agent takes up this job, unless an earlier one of it is still open. Tells whether it did
+    pub fn take_up(&mut self, task: &str) -> bool {
+        let Some(e) = self.jobs.get(task) else { return true };
+        let (session, number) = (&e.job.session, e.number);
+        let earlier = self.jobs.values().any(|o| o.job.session == *session && o.number < number && !o.status.over());
+        if let Some(e) = self.jobs.get_mut(task).filter(|_| !earlier) {
+            e.begun = true;
+        }
+        !earlier
+    }
+    /// The agent has been at this job
+    pub fn begun(&self, task: &str) -> bool {
+        self.jobs.get(task).is_some_and(|e| e.begun)
     }
     /// Whether an open job of the chat is at this work already, and `said` brings nothing new to it. A small
     /// model that is asked how far a job is gives the same work out again. Words are compared, not understood:
@@ -275,19 +320,45 @@ impl Board {
         for event in log.iter().filter(|e| e.kind == STARTED) {
             if let (Some(agent), Some(name)) = (event.str("agent"), event.str("agent_name")) {
                 let mine = event.str("user") == Some(user);
-                known.insert(agent.to_owned(), Known { name: name.to_owned(), agent: agent.to_owned(), mine, busy: false });
+                let one = known.entry(agent.to_owned()).or_insert_with(|| Known::new(name, agent));
+                (one.name, one.mine) = (name.to_owned(), mine);
+                one.did(event.str("with").unwrap_or_default());
             }
         }
         // One that has just started may not be in the log yet
-        for Entry { job, .. } in self.jobs.values().filter(|e| e.job.owner.chat == chat && !e.status.over()) {
-            let (name, agent) = (job.agent_name.clone(), job.agent.clone());
-            known.insert(agent.clone(), Known { name, agent, mine: job.user == user, busy: true });
+        for Entry { job, status, .. } in self.jobs.values().filter(|e| e.job.owner.chat == chat) {
+            let one = known.entry(job.agent.clone()).or_insert_with(|| Known { mine: job.user == user, ..Known::new(&job.agent_name, &job.agent) });
+            if !status.over() {
+                (one.name, one.mine, one.busy) = (job.agent_name.clone(), job.user == user, true);
+            }
+            one.did(&job.with);
         }
         known.into_values().collect()
     }
+    /// The agents of the chat that work for `user`, the last one first: ID, name, kinds of work, jobs still open and
+    /// the titles of what they did. From memory
+    pub fn colleagues(&self, chat: &str, user: &str) -> Vec<Colleague> {
+        let mut mine: Vec<_> = self.jobs.values().filter(|e| e.job.owner.chat == chat && e.job.user == user).collect();
+        mine.sort_by_key(|e| std::cmp::Reverse(e.number));
+        let mut list: Vec<Colleague> = Vec::new();
+        for Entry { job, status, .. } in mine {
+            let at = list.iter().position(|c| c.agent == job.agent).unwrap_or_else(|| {
+                list.push(Colleague { agent: job.agent.clone(), name: job.agent_name.clone(), ..Default::default() });
+                list.len() - 1
+            });
+            let one = &mut list[at];
+            if !job.with.is_empty() && !one.with.contains(&job.with) {
+                one.with.push(job.with.clone());
+            }
+            one.open += usize::from(!status.over());
+            one.titles.push(job.title.clone());
+        }
+        list
+    }
     /// The answer a running job writes in `session`, as a message that is not in the log yet
     pub fn live(&self, session: &str) -> Option<Value> {
-        let e = self.jobs.values().find(|e| e.job.session == session && !e.status.over())?;
+        // The ones behind it have not begun
+        let e = self.jobs.values().filter(|e| e.job.session == session && !e.status.over()).min_by_key(|e| e.number)?;
         let steps: Vec<_> = e.steps.iter().map(|s| json!({"tool":s.tool,"text":s.text,"status":s.status})).collect();
         Some(json!({"id":format!("live:{}", e.job.task),"sender":"assistant","text":e.written,"running":true,"steps":steps}))
     }
@@ -301,8 +372,8 @@ impl Board {
                 STARTED => {
                     let mut view = json!({"task_id":task,"text":short(event.str("text").unwrap_or_default()),
                         "status":Status::Failed.name(),"reason":"engine_restarted","step":0,"ended_at":null,
-                        "result":null,"approval":null});
-                    for name in ["title", "agent", "agent_name", "session_id", "model", "created_at"] {
+                        "result":null,"approval":null,"queued":false});
+                    for name in ["title", "agent", "agent_name", "session_id", "model", "created_at", "with"] {
                         view[name] = field(name);
                     }
                     jobs.insert(task, view);

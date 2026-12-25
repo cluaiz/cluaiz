@@ -1,9 +1,9 @@
 //! What the voice of a call can do besides talking: give out work, look at the jobs, stop one. It gets no
 //! other function, so every task goes to a job and the call goes on.
-use super::{access::refresh, work::{self, Ask, Desk}};
+use super::{super::sessions::user_of, access::refresh, work::{self, Ask, Desk, Spoken}};
 use crate::{
     handlers::chat::{turn_tools::TurnTools, ExternalChatRequest},
-    voice::{board::{board, short}, policy, session::Owner},
+    voice::{board::{board, short, Colleague}, policy, session::Owner},
 };
 use cluaiz_cep::{Call, CepError};
 use cluaiz_core::prompts;
@@ -16,6 +16,9 @@ const PART: usize = 6000;
 const JOBS: usize = 12;
 /// Ended jobs in the note of a turn; the reports of all stand in the chat
 const ENDED: usize = 3;
+/// Agents in the note of a turn, and what each did last
+const AGENTS: usize = 8;
+const DID: usize = 3;
 /// Installed tools the voice knows by name
 const TOOLS: usize = 40;
 /// Characters for what the tools are for: with many tools the later ones are only named, because an installed
@@ -25,6 +28,11 @@ const ABOUT: usize = 600;
 const NO_TOOL: &str = "nothing here";
 /// What a job can do without a tool: its report is the text
 const TEXT: &str = "writing";
+/// The choices for how clear the wish is. With the second one nothing starts
+const CLEAR: &str = "clear";
+const UNCLEAR: &str = "unclear";
+/// In place of an ID: somebody who is not here yet
+const NEW: &str = "new";
 
 /// What is known of one turn
 #[derive(Default)]
@@ -76,7 +84,7 @@ pub(super) fn functions(desk: &Desk, call: &Call, owner: &Owner, tools: &Tools, 
                     return json!({"done":false,"reason":"not_now","message":"The user has asked for nothing. Tell the report now"}).to_string();
                 }
                 if function == "start_job" && seen.again(&owner.chat, &given) {
-                    let running = standing(&owner.chat).unwrap_or_default();
+                    let running = standing(&owner.chat, &user_of(&call)).unwrap_or_default();
                     return json!({"done":false,"reason":"already_running","message":"A colleague is at this work already, so nothing was started. Tell the user how it stands. Only if the user wants it a second time, call again","jobs":running}).to_string();
                 }
                 // The chat may have been moved, shared or closed since the question
@@ -151,11 +159,29 @@ impl Tools {
     }
 }
 /// How the jobs of the chat stand at this moment, for the note in front of the user's words. Read from memory,
-/// so it costs the answer no time. `None`: there is no job
-pub(super) fn standing(chat: &str) -> Option<String> {
-    let jobs = board().listed(chat, &[]);
-    let lines = lines(&jobs);
-    (!lines.is_empty()).then(|| prompts::render("voice.jobs_now", &[("jobs", &lines.join("\n"))]))
+/// so it costs the answer no time. Also the agents that work for `user`, with the ID that reaches each. `None`:
+/// there is no job
+pub(super) fn standing(chat: &str, user: &str) -> Option<String> {
+    let (jobs, colleagues) = {
+        let board = board();
+        (board.listed(chat, &[]), board.colleagues(chat, user))
+    };
+    let (lines, agents) = (lines(&jobs), agents(&colleagues));
+    (!lines.is_empty()).then(|| prompts::render("voice.jobs_now", &[("jobs", &lines.join("\n")), ("agents", &agents)]))
+}
+fn agents(colleagues: &[Colleague]) -> String {
+    let line = |c: &Colleague| {
+        let state = match c.open {
+            0 => "free".to_owned(),
+            1 => "at work".to_owned(),
+            more => format!("at work, {} more waiting", more - 1),
+        };
+        let did: Vec<_> = c.titles.iter().take(DID).map(|t| format!("\"{t}\"")).collect();
+        let with = if c.with.is_empty() { "any work".to_owned() } else { c.with.join(", ") };
+        format!("- {}: {}, works with {with}, {state}; did {}", c.agent, c.name, did.join(", "))
+    };
+    let list: Vec<_> = colleagues.iter().take(AGENTS).map(line).collect();
+    if list.is_empty() { "none".to_owned() } else { list.join("\n") }
 }
 fn lines(jobs: &[Value]) -> Vec<String> {
     let open = |j: &&Value| matches!(j["status"].as_str(), Some("working" | "input_required"));
@@ -164,7 +190,8 @@ fn lines(jobs: &[Value]) -> Vec<String> {
 }
 fn line(job: &Value) -> String {
     let field = |name: &str| job[name].as_str().unwrap_or_default();
-    let mut line = format!("- {}, \"{}\" (task_id {}): {}", field("agent_name"), field("title"), field("task_id"), field("status"));
+    let status = if job["queued"] == true { "waits until the colleague has done the job before it" } else { field("status") };
+    let mut line = format!("- {}, \"{}\" (task_id {}): {status}", field("agent_name"), field("title"), field("task_id"));
     let known = match job["step"].as_u64() {
         _ if job["result"].is_string() => Some(("result", field("text"))),
         _ if job["reason"].is_string() => Some(("reason", field("reason"))),
@@ -191,11 +218,13 @@ fn schemas(tools: &Tools) -> Vec<Value> {
             "Give one task to a colleague, who works in the background. The result comes later by itself",
             json!({
                 "with":{"type":"string","enum":tools.choices(),"description":"What it is done with, chosen first. `nothing here`: none of these reaches the wish, as with a call, an order, a payment, a message to somebody or a device"},
+                "wish":{"type":"string","enum":[CLEAR,UNCLEAR],"description":"`clear`: the work is named, also when details are missing. `unclear`: what is to be done is not said, or the words make no sense here and may be misheard. Nothing starts then, and you ask"},
                 "task":{"type":"string","description":"All the colleague needs: what to do, the facts from the talk, the result that is wanted. They did not hear the talk"},
                 "title":{"type":"string","description":"Two to five words, in the user's language"},
-                "agent_name":{"type":"string","description":"The colleague's role in one or two words, in the user's language. The same name goes on with the same colleague"}
+                "agent":{"type":"string","description":"Who does it: the ID of a colleague from the note who does this kind of work, also while they work, or `new` for another kind of work"},
+                "agent_name":{"type":"string","description":"The colleague's name from the note. For a new one: the role in one or two words, in the user's language"}
             }),
-            json!(["with", "task", "title", "agent_name"]),
+            json!(["with", "wish", "task", "title", "agent", "agent_name"]),
         ),
         function(
             "list_jobs",
@@ -226,8 +255,11 @@ pub(super) async fn start(desk: &Desk, call: &Call, owner: &Owner, given: &Value
     if text(given, "with").as_deref() == Some(NO_TOOL) {
         return Err(CepError::unavailable("no_tool", "Nothing was started, because nobody here has a tool for it. Tell the user so, and offer the nearest thing a colleague can really do"));
     }
+    if text(given, "wish").as_deref() == Some(UNCLEAR) {
+        return Err(CepError::unavailable("unclear", "Nothing was started. Ask the user one short question about what they want. When they have answered, start with the most likely meaning and do not ask again"));
+    }
     if text(given, "task").is_none() {
-        return Err(CepError::unavailable("no_task", "Nothing was started, because the call has no `task`. Call start_job again with `with`, `task`, `title` and `agent_name`, once for each separate task"));
+        return Err(CepError::unavailable("no_task", "Nothing was started, because the call has no `task`. Call start_job again with all its fields, once for each separate task"));
     }
     let ask = Ask {
         owner: owner.clone(),
@@ -239,13 +271,18 @@ pub(super) async fn start(desk: &Desk, call: &Call, owner: &Owner, given: &Value
         agent_name: text(given, "agent_name").map(|n| n.chars().take(60).collect()),
         model: None,
         approval_mode: None,
+        spoken: Some(Spoken { with: text(given, "with").unwrap_or_default(), agent: text(given, "agent").filter(|a| a != NEW) }),
     };
     let started = work::begin(desk, call, ask).await.map_err(|e| {
         tracing::info!("[Voice] A job was not started: {:?}", e.kind());
         e
     })?;
-    Ok(json!({"started":true,"task_id":started["task_id"],"title":started["title"],"agent_name":started["agent_name"],
-        "result":"not there yet"}))
+    let mut told = json!({"started":true,"task_id":started["task_id"],"title":started["title"],"agent":started["agent"],
+        "agent_name":started["agent_name"],"result":"not there yet"});
+    if started["session_id"].as_str().is_some_and(|session| board().ahead(session) > 1) {
+        told["begins"] = json!("when this colleague has done the job before it");
+    }
+    Ok(told)
 }
 async fn run(desk: &Desk, call: &Call, owner: Owner, function: &str, given: &Value) -> Result<Value, CepError> {
     let text = |name: &str| text(given, name);
@@ -317,6 +354,9 @@ mod written_tests;
 #[path = "hands_jobs_tests.rs"]
 mod jobs_tests;
 #[cfg(test)]
+#[path = "hands_agents_tests.rs"]
+mod agents_tests;
+#[cfg(test)]
 mod tests {
     use super::*;
 
@@ -356,6 +396,7 @@ mod tests {
         assert!(lines(&[]).is_empty());
         // The task is not a step that was done
         assert_eq!(lines(&[job(json!({}))]), ["- Researcher, \"Rice\" (task_id t_1): working"]);
+        assert!(lines(&[job(json!({"queued":true}))])[0].contains("waits until the colleague has done the job before it"));
         assert!(lines(&[job(json!({"step":2,"text":"open the page"}))])[0].ends_with("working; last step: open the page"));
         assert!(lines(&[job(json!({"status":"input_required","step":1,"text":"ls","approval":{"tool":"terminal"}}))])[0].contains("button on the screen: terminal"));
         assert!(lines(&[job(json!({"status":"failed","text":"","reason":"deadline"}))])[0].ends_with("failed; reason: deadline"));
@@ -364,6 +405,18 @@ mod tests {
         let all = lines(&[done(5), done(4), job(json!({})), done(3), done(2)]);
         assert_eq!(all.len(), 1 + ENDED);
         assert!(all[0].contains("working") && all[1].contains("t_5") && all[1].ends_with("completed; result: 42"), "{all:?}");
+    }
+    #[test]
+    fn the_note_names_each_agent_with_the_id_that_reaches_it() {
+        let one = |agent: &str, with: &[&str], open, titles: &[&str]| Colleague {
+            agent: agent.into(), name: "Researcher".into(), with: with.iter().map(|w| w.to_string()).collect(), open, titles: titles.iter().map(|t| t.to_string()).collect(),
+        };
+        assert_eq!(agents(&[]), "none");
+        let list = [one("job-1", &["web-search", "writing"], 0, &["Rice", "Wheat"]), one("job-2", &[], 1, &["Oats"]), one("job-3", &["mail"], 3, &["A", "B", "C", "D"])];
+        assert_eq!(agents(&list), "- job-1: Researcher, works with web-search, writing, free; did \"Rice\", \"Wheat\"\n\
+            - job-2: Researcher, works with any work, at work; did \"Oats\"\n\
+            - job-3: Researcher, works with mail, at work, 2 more waiting; did \"A\", \"B\", \"C\"");
+        assert_eq!(agents(&vec![list[0].clone(); 20]).lines().count(), AGENTS);
     }
     /// The chat has only the beginning of a long result: what stands further down is found by its part
     #[test]
@@ -410,6 +463,9 @@ mod tests {
         assert!(many.chars().count() < 1100 && many.starts_with("tool-0 (x") && many.ends_with("; tool-39"), "{many}");
         assert!(mail(true).text().ends_with("and others") && choices(&mail(true)).as_array().unwrap().len() == 6);
         // The choice comes before the task, and is required
-        assert_eq!(schemas(&mail(false))[0]["function"]["parameters"]["required"][0], "with");
+        let start = schemas(&mail(false))[0]["function"]["parameters"].clone();
+        assert_eq!(start["required"][0], "with");
+        // Whether the wish is clear comes before the task too
+        assert_eq!((&start["required"][1], &start["properties"]["wish"]["enum"]), (&json!("wish"), &json!([CLEAR, UNCLEAR])));
     }
 }

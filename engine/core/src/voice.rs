@@ -35,6 +35,11 @@ pub struct VoiceSettings {
     pub remember_jobs_seconds: u64,
     /// Background jobs one user may have running at once
     pub max_jobs_per_user: usize,
+    /// Agents of a chat for one kind of work (`with` of `start_job`) that a call may have. When there are as many,
+    /// more work of the kind goes to one of them and waits for its turn
+    pub agents_per_kind: usize,
+    /// How often the agent of a job is told that it has not used the tool its work needs
+    pub tool_reminders: usize,
     /// Seconds one job may take, with the waiting for its approvals
     pub job_seconds: u64,
     /// How much an installed model may think in a job when it corrects something it wrote for an automation or
@@ -76,6 +81,8 @@ impl Default for VoiceSettings {
             remembered_jobs: 1024,
             remember_jobs_seconds: 3600,
             max_jobs_per_user: 4,
+            agents_per_kind: 1,
+            tool_reminders: 1,
             job_seconds: 3600,
             correct_effort: ThinkingBudget::Tokens(256),
             report_after_ms: 1500,
@@ -116,7 +123,7 @@ impl VoiceSettings {
     pub fn merged_with(&self, patch: &serde_json::Value) -> Result<Self, String> {
         let patch = patch.as_object().ok_or("voice settings update must be a JSON object")?;
         let s: Self = crate::serving::merge_flat(self, patch)?;
-        let checks: [(&str, u64, RangeInclusive<u64>); 15] = [
+        let checks: [(&str, u64, RangeInclusive<u64>); 17] = [
             ("max_calls", s.max_calls as u64, 1..=10_000),
             ("max_calls_per_user", s.max_calls_per_user as u64, 1..=s.max_calls as u64),
             // Longer than the longest wait of `voice.events` (30 s), or a waiting client loses its call
@@ -129,6 +136,8 @@ impl VoiceSettings {
             ("remember_jobs_seconds", s.remember_jobs_seconds, 60..=s.job_seconds.max(60)),
             // The Engine runs at most 8 tasks of one user
             ("max_jobs_per_user", s.max_jobs_per_user as u64, 1..=8),
+            ("agents_per_kind", s.agents_per_kind as u64, 1..=8),
+            ("tool_reminders", s.tool_reminders as u64, 0..=3),
             ("job_seconds", s.job_seconds, 60..=43_200),
             ("report_after_ms", s.report_after_ms, 200..=60_000),
             // 0 switches both off
@@ -156,6 +165,8 @@ mod tests {
         assert_eq!(base.max_spoken_characters, 4096);
         assert_eq!((base.remembered_jobs_per_user, base.remembered_jobs, base.remember_jobs_seconds), (128, 1024, 3600));
         assert_eq!((base.max_jobs_per_user, base.job_seconds, base.report_after_ms), (4, 3600, 1500));
+        assert_eq!((base.agents_per_kind, base.tool_reminders), (1, 1));
+        assert_eq!(base.merged_with(&json!({ "agents_per_kind": 3, "tool_reminders": 0 })).unwrap().agents_per_kind, 3);
         assert_eq!(base.correct_effort, ThinkingBudget::Tokens(256));
         assert_eq!(base.merged_with(&json!({ "correct_effort": "low" })).unwrap().correct_effort, ThinkingBudget::Low);
         assert_eq!((base.greet_after_ms, base.update_after_ms), (1500, 20_000));
@@ -169,7 +180,7 @@ mod tests {
             json!({ "max_calls": 0 }), json!({ "max_calls": 3 }), json!({ "max_calls_per_user": 33 }), json!({ "lease_seconds": 30 }),
             json!({ "turn_seconds": 0 }), json!({ "max_spoken_characters": 0 }), json!({ "remembered_jobs": 1 }),
             json!({ "remember_jobs_seconds": 1 }), json!({ "remember_jobs_seconds": 3601 }), json!({ "unknown": 2 }), json!(3),
-            json!({ "correct_effort": "lots" }), json!({ "max_jobs_per_user": 0 }), json!({ "max_jobs_per_user": 9 }), json!({ "job_seconds": 59 }), json!({ "report_after_ms": 0 }),
+            json!({ "correct_effort": "lots" }), json!({ "max_jobs_per_user": 0 }), json!({ "max_jobs_per_user": 9 }), json!({ "job_seconds": 59 }), json!({ "agents_per_kind": 0 }), json!({ "agents_per_kind": 9 }), json!({ "tool_reminders": 4 }), json!({ "report_after_ms": 0 }),
             json!({ "greet_after_ms": 199 }), json!({ "greet_after_ms": 30_001 }), json!({ "update_after_ms": 4_999 }), json!({ "update_after_ms": 600_001 }),
             json!({ "live_transcript_every_ms": 0 }), json!({ "live_transcript_load": 0 }), json!({ "live_transcript_load": 101 }),
         ] {

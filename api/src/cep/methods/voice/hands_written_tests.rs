@@ -7,8 +7,8 @@ use axum::{extract::State, Json};
 use std::{io::{Read, Write}, time::Duration};
 
 const HOME: &str = "CLUAIZ_WRITTEN_CALLS_HOME";
-const NEWS: &str = "start_job(with='web-search', task='Find the current AI news', title='AI news', agent_name='News')";
-const FIRMS: &str = "start_job(with='web-search', task='How businesses use AI, and its supply and demand', title='AI in business', agent_name='Research')";
+const NEWS: &str = "start_job(with='web-search', wish='clear', task='Find the current AI news', title='AI news', agent='new', agent_name='News')";
+const FIRMS: &str = "start_job(with='web-search', wish='clear', task='How businesses use AI, and its supply and demand', title='AI in business', agent='new', agent_name='Research')";
 
 /// Answers request n with `answers[n]` and keeps each request's body
 pub(super) fn provider(answers: Vec<String>) -> (String, Arc<Mutex<Vec<String>>>) {
@@ -44,7 +44,7 @@ pub(super) fn provider(answers: Vec<String>) -> (String, Arc<Mutex<Vec<String>>>
 pub(super) fn answer(text: &str, real: Option<&str>) -> String {
     let mut delta = json!({"role":"assistant","content":text});
     if let Some(task) = real {
-        let given = json!({"with":"web-search","task":task,"title":"Work","agent_name":"Research"}).to_string();
+        let given = json!({"with":"web-search","wish":"clear","task":task,"title":"Work","agent":"new","agent_name":"Research"}).to_string();
         delta["tool_calls"] = json!([{"index":0,"id":"c1","type":"function","function":{"name":"start_job","arguments":given}}]);
     }
     let chunk = |delta: Value, end: Value| format!("data: {}\n\n", json!({"choices":[{"index":0,"delta":delta,"finish_reason":end}]}));

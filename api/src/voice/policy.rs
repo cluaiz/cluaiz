@@ -47,6 +47,8 @@ pub struct Room {
     pub in_use: Vec<String>,
     /// `voice.max_jobs_per_user`
     pub per_user: usize,
+    /// The session the job works in. Jobs of one session run one after the other, so together they take one slot
+    pub session: String,
 }
 impl Room {
     /// `own` counts the running jobs of this user, `local` those of all users on installed models. One

@@ -129,7 +129,7 @@ their `generation` is that of the turn at that moment, or null.
 | `job.approval` | `approval_id`, `tool`, `category`, `capabilities`, `parameters`, `timeout_seconds` | It waits for the user: `approvals.approve` or `approvals.reject` |
 | `job.approval_done` | `approval_id`, `approved` | It goes on; after a refusal `text` is the reason |
 | `job.done` | | `text` is the beginning of the result |
-| `job.failed` | `reason`, `retryable` | `nothing_made`: it began to make an automation or an agent and made none |
+| `job.failed` | `reason`, `retryable` | `nothing_made`: it began to make an automation or an agent and made none. `tool_not_used`: the work needs a tool and the agent used none |
 | `job.stopped` | | It was stopped by `work.cancel` or by the voice |
 | `job.report` | `status` | The call begins to tell this job: `completed`, `failed` or `input_required` |
 
@@ -141,8 +141,11 @@ first sound, it steps back (`voice.stop` with the reason `speech`) and comes aga
 counts as told. A stopped job is not told.
 
 **Agents and their names.** The voice names each agent by its role, in the language of the user ("Researcher"). A
-name is unique in its chat. The same name again is the same agent, which goes on in its own session and remembers its
-earlier work; while it is busy, a second one gets the next number ("Researcher 2"). In a chat with several members
+name is unique in its chat. The voice has one agent for each kind of work, which is what `start_job` names in `with`: more work of a
+kind goes to the agent that does it already, whatever name the model gives. That agent goes on in its own session and remembers its
+earlier work. While it is busy, the new job waits for it (`queued` in [`work.list`](../../agents-tools/work/work.list.md)) and takes no slot of its own. Another kind of work gets a new agent.
+`voice.agents_per_kind` allows more agents of a kind, which then work at the same time. With `work.start` a busy agent's name gives
+a second one with the next number ("Researcher 2"). In a chat with several members
 a name never leads to the agent of another member: there too the next number is used.
 
 **In the chat.** `sessions.messages` shows a started job as a row `job-start:<task_id>` with `sender: "job"`, the task as
@@ -163,7 +166,7 @@ the text and the steps so far.
 
 **Questions of the voice.** The model of a call has three functions, `start_job`, `list_jobs` and `stop_job`, and no
 other tool. The tools belong to the jobs. The voice knows the names of the installed tools and offers only what a job can do
-with them. `start_job` names in `with` what the work is done with; the choice `nothing here` starts nothing. An API key without the group `agents` can call; its voice starts no jobs.
+with them. `start_job` names in `with` what the work is done with; the choice `nothing here` starts nothing. In `wish` it says whether the wish is clear: `unclear` starts nothing, and the voice asks one short question. In `agent` it names a colleague by the ID it reads before the user's words, or `new`. An API key without the group `agents` can call; its voice starts no jobs.
 
 ## Settings
 
@@ -179,7 +182,9 @@ Section `voice` of [`config.set`](../../system/config/config.set.md). A change i
 | `reasoning_effort` | `auto` | How much it may think then: `auto`, `low`, `medium`, `high`, `max` or a number of tokens. With `off` it is zero |
 | `max_spoken_characters` | 4096 | How much of an answer is spoken, up to the end of a sentence |
 | `max_jobs_per_user` | 4 | Running jobs of one user (1 to 8). With an installed model `serving.slots` - 1 jobs run at once in the Engine |
-| `job_seconds` | 3600 | The most time one job may take (60 to 43200) |
+| `agents_per_kind` | 1 | Agents of a chat for one kind of work that a call may have (1 to 8). When there are as many, more work of the kind waits for one of them |
+| `tool_reminders` | 1 | How often the agent of a job that needs a tool is asked again when it answered without one (0 to 3). After that a new agent's job fails with `tool_not_used`; the result of an agent that has worked before says that no tool was used |
+| `job_seconds` | 3600 | The most time one job may take (60 to 43200). Waiting for an earlier job of the agent is not counted |
 | `correct_effort` | 256 | How much an installed model may think in a job when it corrects an automation or an agent it wrote: as `reasoning_effort`, 0 is not at all |
 | `report_after_ms` | 1500 | How long it is quiet before the call tells a result (200 to 60000) |
 | `greet_after_ms` | 1500 | How long it is quiet at the start before the voice speaks first (200 to 30000, 0 = never) |
@@ -198,6 +203,6 @@ An organisation chooses `think_mode` and `reasoning_effort` for its own calls wi
 
 `prompts.set` replaces them: `voice.style` (how to talk; `settings.spoken_instruction` of `voice.start` replaces it
 for one call), `voice.jobs` (what goes to a job), `voice.jobs_first` (the last words of the instructions: the calls come first, one for each piece of work), `voice.jobs_off` (in place of both with an installed model and `serving.slots` 1, while the chat has no job and no agent with a provider's model: no job can start, and why) with `voice.jobs_off_last` as the last words, `voice.report` (how to tell a result), `voice.worker` (the worker
-of a job), and `voice.job_done`, `voice.job_failed`, `voice.job_asks` (the first line of a result in the chat), `voice.greet`, `voice.update` and `voice.not_started` (what the voice says by itself), `voice.check` (whether work has to be given out),
-`voice.jobs_now` (how far the jobs are, before the words of the user; it is not in the chat log),
+of a job), `voice.worker_tool` (which tool its task needs) and `voice.worker_again` (when it answered without that tool), and `voice.job_done`, `voice.job_failed`, `voice.job_asks` (the first line of a result in the chat), `voice.greet`, `voice.update` and `voice.not_started` (what the voice says by itself), `voice.check` (whether work has to be given out),
+`voice.jobs_now` (how far the jobs are and who does them, with the ID of each agent, before the words of the user; it is not in the chat log),
 and `chat.unasked` (the note before such a message).
