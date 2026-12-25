@@ -8,7 +8,7 @@ use cluaiz_agents::memory::directory::{self, Member, LOCAL_USER};
 use cluaiz_agents::workspace::projects::Projects;
 use home::{child, isolated, World, CHILD, OWNER};
 use serde_json::{json, Value};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::process::{Command, Stdio};
 use tower::ServiceExt;
 
@@ -550,6 +550,35 @@ fn a_folder_that_cannot_be_written_is_an_error_and_changes_nothing() -> Result<(
         rights(&place, 0o755)?;
         rights(&place.join("Shop"), 0o755)?;
         assert_eq!(w.page(OWNER, &chat, "m2", "Shop", "<html>2").await?["saved"], "version");
+        Ok(())
+    })
+}
+
+/// As an editor holds the document it shows: others may read the file, not replace or remove it
+#[cfg(windows)]
+#[test]
+fn a_file_another_program_holds_open_is_an_error_and_loses_nothing() -> Result<()> {
+    use std::os::windows::fs::OpenOptionsExt;
+    const FILE_SHARE_READ: u32 = 1;
+    isolated("a_file_another_program_holds_open_is_an_error_and_loses_nothing", |w| async move {
+        let file = w.home.join("workspace/artifacts/Shop/Shop.html");
+        let hold = || std::fs::OpenOptions::new().read(true).share_mode(FILE_SHARE_READ).open(&file);
+        let chat = w.chat(OWNER, None).await?;
+        let id = w.page(OWNER, &chat, "m1", "Shop", "<html>1").await?["artifact"]["id"].clone();
+        let held = hold()?;
+        assert_eq!(w.no(OWNER, "artifacts.save", page(&chat, "m2", "Shop", "<html>2")).await?, "os_permission_denied");
+        assert_eq!((w.list(OWNER, json!({})).await?.len(), w.text(&id, None).await?), (1, "<html>1".into()));
+        drop(held);
+        assert_eq!(w.page(OWNER, &chat, "m2", "Shop", "<html>2").await?["saved"], "version");
+        assert_eq!(w.text(&id, Some(1)).await?, "<html>1");
+        // Trash changes only the record; a removal for good is finished when the file is free
+        let held = hold()?;
+        w.ok(OWNER, "artifacts.delete", json!({ "id": id })).await?;
+        w.no(OWNER, "artifacts.delete", json!({ "id": id, "forever": true })).await?;
+        assert_eq!(w.ok(OWNER, "artifacts.get", json!({ "id": id, "version": 1 })).await?["text"], "<html>1");
+        drop(held);
+        w.ok(OWNER, "artifacts.delete", json!({ "id": id, "forever": true })).await?;
+        assert_eq!(folders(&w.home.join("workspace/artifacts")), Vec::<String>::new());
         Ok(())
     })
 }

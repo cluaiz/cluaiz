@@ -69,6 +69,7 @@ renamed.
 |---|---|
 | The Engine stops in the middle of a save | The old version is read; a `.part-` folder older than a day is removed |
 | Disk full, or no right to write | The save is an error (`filesystem_error`, `os_permission_denied`); the item is as before |
+| Windows: another program holds the newest file open and lets nobody replace it | The save is an error (`os_permission_denied`) and the old version stays; the same save works once the file is closed. A removal for good is an error too, and the item stays in Trash |
 | `artifact.json` is damaged or missing | Title, type and versions come from the files; star, pin and Trash are lost; the damaged file is kept as `artifact.json.damaged` at the next change |
 | The folder was copied by hand | The copy gets an id of its own, the same at every read |
 | The folder was renamed by hand | It keeps its id |
@@ -90,7 +91,11 @@ On Linux (Ubuntu 24.04 VM, 16 vCPU, network disk) on 2026-12-25:
 | Processes killed while they save, in the same run | 20 of 20 left a whole version, none older than the last confirmed one |
 | `CLUAIZ_SMALL_DISK=<mounted 4 MB tmpfs> … -- --ignored a_full_disk_is_an_error_and_keeps_the_old_version` | passed: `filesystem_error`, and the old version is read |
 
-Speed, release build, items of 4.4 KB in 20 projects, through the router
+On Windows Server 2022 (8 vCPU, NTFS) on the same day the contract test gives 15 passed, 3 ignored, among them the
+killed processes (20 of 20). One test there is only for Windows, one on Linux only for file rights:
+`a_file_another_program_holds_open_is_an_error_and_loses_nothing`. The full disk was not repeated on Windows.
+
+Speed, on the Linux machine, release build, items of 4.4 KB in 20 projects, through the router
 (`CLUAIZ_ITEMS=2000 cargo test --release … -- --ignored --nocapture speed_of_a_large_list`):
 
 | Call | 2,000 items | 5,000 items |
@@ -108,7 +113,7 @@ file is in the memory of the OS. The target was 200 ms for 2,000 items.
 
 | Item | Why it matters | Needs |
 |---|---|---|
-| Windows and macOS | the names and the renames are written for them, the tests ran on Linux only | a run on both |
+| macOS | the names and the renames are written for it, the tests ran on Linux and Windows only | a run there |
 | Two Engines on one home | the lock is inside one process: two that save the same new item at once can make two items | a lock file, if such a setup is used |
 | Over 2,000 items | every call reads all records of the places it may read | an index that is made again from the folders, when real homes get there |
 | Automations | see Decisions | a rule for whom an automation acts |
