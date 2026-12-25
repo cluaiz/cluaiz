@@ -6,10 +6,12 @@
 //! <CLUAIZ_HOME>/memory/users/<user>/artifacts/         another user's, made without a project
 //! ```
 //!
-//! The folders are the list: nothing else has to agree with them.
+//! The folders are the list: nothing else has to agree with them. Only an unchanged record is not
+//! read again (`known`).
 
 mod change;
 mod folder;
+mod known;
 mod names;
 
 pub use change::{delete, empty_trash, restore, save, separate, update, Change, New, Saved};
@@ -216,14 +218,14 @@ fn derived(record: &Record, place: &Place, name: &str) -> String {
 /// The items of a place, by folder name. A folder copied by hand, or put in another project, has
 /// the id of the first one in its record: it gets one of its own, the same at every read.
 fn scan(place: &Place) -> Vec<Item> {
-    let mut found: Vec<(String, PathBuf, Record)> = std::fs::read_dir(&place.folder)
+    let folders: Vec<(String, PathBuf)> = std::fs::read_dir(&place.folder)
         .into_iter()
         .flatten()
         .flatten()
         .filter(|entry| entry.file_type().is_ok_and(|kind| kind.is_dir()))
         .filter_map(|entry| Some((entry.file_name().into_string().ok().filter(|name| !name.starts_with('.'))?, entry.path())))
-        .filter_map(|(name, path)| folder::read(&path).map(|record| (name, path, record)))
         .collect();
+    let mut found = known::records(&place.folder, folders);
     found.sort_by(|a, b| a.0.cmp(&b.0));
     let at_home = |name: &str, record: &Record| record.folder == name && record.project_id == place.project;
     let mut ids: HashSet<String> = found.iter().filter(|(name, _, record)| at_home(name, record)).map(|(.., record)| record.id.clone()).collect();

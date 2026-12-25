@@ -43,7 +43,8 @@ flowchart TD
 
 | Decision | Why | Alternative not taken |
 |---|---|---|
-| The folders are the list; there is no index | 2,000 items are listed in 152 ms after the disk cache was emptied and 26 ms after that (numbers below), and a folder removed, copied or renamed by hand needs no repair | an index file, which has to agree with the folders after every change by hand |
+| The folders are the list; there is no index | a folder removed, copied or renamed by hand needs no repair | an index file, which has to agree with the folders after every change by hand |
+| An unchanged `artifact.json` is not opened again ([`known.rs`](known.rs)): folders, size, times and (Linux, macOS) inode are asked at every call | on Windows opening the files is most of the time of a list. A file changed by hand or by another process has another stamp; one written less than 3 s ago, one that is damaged and one over 64 KB is read every time | watch the folders, which misses changes on network drives; a fixed time without a look, which shows old titles |
 | Items are in the project's folder in the Cluaiz workspace, also for a project linked to a code folder | a linked folder is the user's repository; the Engine puts nothing in it | a folder inside the repository, which shows up in its version control |
 | The title the chat uses is kept apart from the title the user gave (`chat_title`) | after a rename the next version still finds its item | match by the shown title, which makes a second item after every rename |
 | A wrong guess can be corrected with `separate` | two things in one chat can have the same title | ask the user at every save |
@@ -88,6 +89,7 @@ On Linux (Ubuntu 24.04 VM, 16 vCPU, network disk) on 2026-12-25:
 | Test | Result |
 |---|---|
 | `cargo test -p cluaiz-api --no-default-features --test cep_artifacts_contract` | 15 passed, 0 failed, 3 ignored (two need a mounted disk or measure, one is the process that is killed) |
+| `cargo test -p cluaiz-agents --lib known` | 1 passed: changes by hand, of the same size, with an older date and by a move are seen, also of a damaged record |
 | Processes killed while they save, in the same run | 20 of 20 left a whole version, none older than the last confirmed one |
 | `CLUAIZ_SMALL_DISK=<mounted 4 MB tmpfs> … -- --ignored a_full_disk_is_an_error_and_keeps_the_old_version` | passed: `filesystem_error`, and the old version is read |
 
@@ -101,13 +103,23 @@ Speed, on the Linux machine, release build, items of 4.4 KB in 20 projects, thro
 | Call | 2,000 items | 5,000 items |
 |---|---|---|
 | List after a cold start, median (slowest) of 5 | 151.6 ms (154.6) | 380.7 ms (401.5) |
-| List, median (slowest) of 20 | 26.2 ms (26.9) | 61.9 ms (64.1) |
-| Search by title | 25.3 ms (25.6) | 60.3 ms (61.9) |
-| Get one | 24.0 ms (24.8) | 59.1 ms (59.7) |
-| Save a new one | 30.2 ms | 65.2 ms |
+| List, median (slowest) of 20 | 12.0 ms (12.3) | 29.1 ms (30.9) |
+| Search by title | 11.4 ms (11.7) | 27.8 ms (28.7) |
+| Get one | 10.7 ms (11.1) | 25.6 ms (27.0) |
+| Save a new one | 14.4 ms | 28.1 ms |
 
 "After a cold start" has the file system mounted again before each call (`CLUAIZ_COLD` holds the command), so no
 file is in the memory of the OS. The target was 200 ms for 2,000 items.
+
+What an unchanged record saves (`known.rs`), median of 20 lists. The cold start was measured without it; it is the
+first list after a start of the Engine, which reads every record.
+
+| Machine | Items | Every record read | Only changed records read |
+|---|---|---|---|
+| Linux, as above | 2,000 / 5,000 | 26.2 / 61.9 ms | 12.0 / 29.1 ms |
+| Windows Server 2022, 8 vCPU, NTFS, Defender on | 5,000 | 349.8 ms | 109.1 ms |
+
+On that Windows machine 2,000 small files take 30 ms to ask for size and times and 76 ms to open and read.
 
 ## Pending
 
@@ -115,6 +127,6 @@ file is in the memory of the OS. The target was 200 ms for 2,000 items.
 |---|---|---|
 | macOS | the names and the renames are written for it, the tests ran on Linux and Windows only | a run there |
 | Two Engines on one home | the lock is inside one process: two that save the same new item at once can make two items | a lock file, if such a setup is used |
-| Over 2,000 items | every call reads all records of the places it may read | an index that is made again from the folders, when real homes get there |
+| Over 5,000 items | every call asks for size and times of all records of the places it may read, and the first one after a start reads them | an index that is made again from the folders, when real homes get there |
 | Automations | see Decisions | a rule for whom an automation acts |
 | `system.backup` | it packs `memory/` and `config/`, so items in the workspace are not in it | a decision about the workspace in backups |
