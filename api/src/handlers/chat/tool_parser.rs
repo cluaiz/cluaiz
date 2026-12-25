@@ -215,6 +215,15 @@ mod tests {
     }
 
     #[test]
+    fn an_object_in_the_arguments_stays_one_with_its_quotes() {
+        let given = serde_json::json!({"flow":{"name":"a","steps":[{"id":"w","call":"fs.write","with":{"text":"say \"hi\"\n</b> {{x}}"}}]}});
+        let block = cluaiz_core::tool_calls::canonical_call("draft_automation", &given.to_string());
+        let call = extract_tool_call(&block).unwrap();
+        assert_eq!(call.raw_fn_name, "draft_automation");
+        assert_eq!(serde_json::from_str::<Value>(&call.payload_str).unwrap(), given);
+    }
+
+    #[test]
     fn test_extract_markdown_fenced_tool_call() {
         let input = "<tool_call>\n```json\n{\"name\": \"search\", \"arguments\": \"rust lang\"}\n```\n</tool_call>";
         let call = extract_tool_call(input).expect("Should extract fenced tool call");

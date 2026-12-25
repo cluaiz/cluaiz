@@ -10,6 +10,9 @@ pub(crate) mod context_plan;
 pub(crate) mod automations;
 mod agent_tool;
 pub mod ingest_events;
+pub(crate) mod given;
+mod listener;
+mod written_calls;
 mod live_ledger;
 pub(crate) mod recall;
 pub mod semantic;
@@ -21,6 +24,7 @@ mod tool_budget;
 pub mod tool_parser;
 mod tool_turns;
 mod turn_end;
+pub(crate) mod turn_tools;
 pub mod types;
 
 use crate::AppState;
@@ -182,13 +186,15 @@ async fn admit(state: &AppState, request: &types::ExternalChatRequest) -> Result
         Some(model) => model.to_string(),
         None => state.permission_schema.read().await.active_slots.get("chat_slot").and_then(|slot| slot.model_id.clone()).unwrap_or_default(),
     };
-    match admission::CHAT.enter(&org, &model, (&serving).into()).await {
+    match admission::CHAT.enter_unless(&org, &model, (&serving).into(), request.turn_cancel.clone()).await {
         Ok(turn) => {
             admission::ADMITTED.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
             Ok(Some(turn))
         }
         Err(why) => {
-            admission::BUSY.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+            if why != admission::Busy::Cancelled {
+                admission::BUSY.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+            }
             let retry = serving.queue_timeout_seconds.clamp(1, 60);
             let message = match why {
                 admission::Busy::Full => "The model is busy and its queue is full; retry later",

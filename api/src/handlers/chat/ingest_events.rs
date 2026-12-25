@@ -73,6 +73,9 @@ fn client_message(store: &dyn cluaiz_agents::memory::EventStore, chat: &str, mes
     if let Some(call_id) = &message.tool_call_id {
         extra.insert("tool_call_id".into(), json!(call_id));
     }
+    if let Some(job) = &message.job {
+        extra.insert("job".into(), job.about.clone());
+    }
     extra.insert("workspace".into(), json!(workspace));
     ClientMessage { role: message.role.clone(), text: message.content.text_content(), id: message.id.clone(), extra }
 }
@@ -121,7 +124,10 @@ pub fn ingest_request(chat: &str, messages: &[ExternalMessage], model: &str) -> 
         let events = transcript::change_events(changes, |pos| client_message(store.as_ref(), chat, &messages[pos], &workspace))
             .into_iter()
             .map(|event| {
+                let at = event.data.get("pos").and_then(Value::as_u64).and_then(|pos| messages.get(pos as usize));
                 let author = match event.data.get("role").and_then(Value::as_str) {
+                    // The result of a job stands where a question stands, but nobody asked it
+                    Some("user") if at.is_some_and(|m| m.job.is_some()) => events::agent_author(at.and_then(|m| m.job.as_ref()).map_or("main", |j| &j.agent), ""),
                     Some("user") => events::user_author(&owner),
                     _ => events::agent_author(agent_of(chat), model),
                 };
@@ -140,15 +146,104 @@ pub fn ingest_request(chat: &str, messages: &[ExternalMessage], model: &str) -> 
 pub fn history_messages(chat: &str) -> Vec<ExternalMessage> {
     let store = cluaiz_agents::memory::store_for(chat);
     match store.read_shared(chat) {
-        Ok(log) => transcript::transcript(&with_blob_texts(store.as_ref(), chat, &log.events))
-            .into_values()
-            .map(|m| ExternalMessage { role: m.role, content: MessageContent::Text(m.text), ..Default::default() })
-            .collect(),
+        Ok(log) => {
+            let jobs: std::collections::HashMap<&str, super::types::JobResult> = log.events.iter().filter_map(|e| {
+                let agent = e.data.get("author").and_then(|a| a["agent"].as_str()).unwrap_or("main");
+                Some((e.id.as_str(), super::types::JobResult { agent: agent.into(), about: e.data.get("job")?.clone() }))
+            }).collect();
+            transcript::transcript(&with_blob_texts(store.as_ref(), chat, &log.events))
+                .into_values()
+                .map(|m| ExternalMessage { job: jobs.get(m.event_id.as_str()).cloned(), role: m.role, content: MessageContent::Text(m.text), ..Default::default() })
+                .collect()
+        }
         Err(e) => {
             tracing::warn!("⚠️ [Memory] Could not read the transcript of chat {}: {}", chat, e);
             Vec::new()
         }
     }
+}
+
+/// The last message of the chat still waits for its answer: another turn is at work on it
+pub(crate) fn unanswered(chat: &str) -> bool {
+    history_messages(chat).last().is_some_and(|m| m.role == "user")
+}
+
+/// Writes a message of the assistant that answers nothing: what a call said by itself (`kind`). Not when it
+/// stands there already, because the client sent it with a typed question
+pub(crate) fn log_unasked(chat: &str, kind: &str, text: &str, model: &str) {
+    let messages = history_messages(chat);
+    if messages.iter().rev().take(6).any(|m| m.role == "assistant" && m.content.text_ref() == text) {
+        return;
+    }
+    let mut event = transcript::answer_event(text, messages.len());
+    event.data.insert("said".into(), json!(kind));
+    let store = cluaiz_agents::memory::store_for(chat);
+    if let Err(e) = store.append(chat, vec![event.by(events::agent_author(agent_of(chat), model))]) {
+        tracing::warn!("⚠️ [Memory] Could not log what the call said in chat {}: {}", chat, e);
+    }
+}
+
+/// A function that was called for the last question after its answer was written. The next request renders it
+/// with that question, as a call of the model; the log and the App do not have it. Not when the chat went on
+pub(crate) fn add_late_step(chat: &str, question: &str, name: &str, arguments: &Value, result: &str) {
+    let messages = history_messages(chat);
+    let asked: Vec<_> = messages.iter().filter(|m| m.role == "user").map(|m| m.content.text_content()).collect();
+    if asked.last().is_none_or(|last| last.trim() != question.trim()) {
+        return;
+    }
+    let seen = asked[..asked.len() - 1].iter().filter(|text| text.trim() == question.trim()).count();
+    let key = cluaiz_agents::turn_key(question, seen);
+    let mut ledger = cluaiz_agents::ChatLedger::get(chat);
+    let mut record = ledger.record(&key).cloned().unwrap_or_else(|| cluaiz_agents::TurnRecord { key, block: String::new(), steps: Vec::new() });
+    let call = json!({ "name": name, "arguments": arguments });
+    let call_xml = format!("{}\n{call}\n{}", cluaiz_core::tool_calls::OPEN, cluaiz_core::tool_calls::CLOSE);
+    record.steps.push(RecordedStep { call_xml, name: name.to_owned(), result: result.to_owned() });
+    ledger.set_turn(record);
+    cluaiz_agents::ChatLedger::put(chat, ledger);
+}
+
+/// Writes the result of a job into the chat without asking a model. The empty answer keeps questions and
+/// answers in turn, as for a stopped turn. Call it only while no turn is at work (`unanswered`)
+pub(crate) fn log_job(chat: &str, result: ExternalMessage, model: &str) {
+    let mut messages = history_messages(chat);
+    messages.push(result);
+    let answer_pos = messages.len();
+    ingest_request(chat, &messages, model);
+    ingest(chat, &[], &[], None, Some(""), answer_pos, model, "not_told");
+}
+
+/// Gives a question whose turn was dropped its answer, the text until then: the next question of the chat
+/// follows an answer
+pub(crate) fn close_question(chat: &str, text: &str, model: &str) {
+    let messages = history_messages(chat);
+    if messages.last().is_some_and(|m| m.role == "user") {
+        ingest(chat, &[], &[], None, Some(text), messages.len(), model, "stopped");
+    }
+}
+
+/// Takes the result of a job, and what was said about it, out of the transcript: nothing of it was heard,
+/// and it is told again later. `about` are fields of its `job`. Not when the chat went on after it.
+pub(crate) fn retract_job(chat: &str, about: &Value) -> bool {
+    let store = cluaiz_agents::memory::store_for(chat);
+    let retracted = store.read_shared(chat).and_then(|log| {
+        let is_it = |id: &str| {
+            log.events.iter().rev().find(|e| e.id == id).and_then(|e| e.data.get("job")).is_some_and(|job| {
+                about.as_object().is_some_and(|fields| fields.iter().all(|(name, value)| job.get(name) == Some(value)))
+            })
+        };
+        let messages = transcript::transcript(&log.events);
+        let last: Vec<_> = messages.iter().rev().take(2).collect();
+        let Some(at) = last.iter().position(|(_, m)| is_it(&m.event_id)).filter(|&at| at == 0 || last[0].1.role == "assistant") else {
+            return Ok(false);
+        };
+        let events = last[..=at].iter().map(|(pos, m)| NewEvent::new("message.retracted", json!({ "pos": pos, "retracts": m.event_id }))).collect();
+        drop(log);
+        store.append(chat, events).map(|_| true)
+    });
+    retracted.unwrap_or_else(|e| {
+        tracing::warn!("⚠️ [Memory] Could not take a job's result out of chat {}: {}", chat, e);
+        false
+    })
 }
 
 /// Only a retry of the same question can inherit work from an interrupted attempt.
@@ -200,6 +295,13 @@ pub(super) fn save_interruption(chat: &str, mut record: cluaiz_agents::TurnRecor
 /// Logs what the Engine did in a turn (a compaction, tool loads and unloads, tool steps) and its
 /// answer at position `answer_pos`, then makes the log durable
 pub fn ingest_turn(chat: &str, steps: &[RecordedStep], tool_events: &[Value], compaction: Option<&Value>, answer: Option<&str>, answer_pos: usize, model: &str) -> Vec<cluaiz_agents::memory::Event> {
+    ingest(chat, steps, tool_events, compaction, answer, answer_pos, model, "")
+}
+
+/// The same. `no_answer` says why an answer without text is one: `stopped`, `empty`, `only_thought` or
+/// `not_told`. It keeps the place, because questions and answers take turns, but it is no message
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn ingest(chat: &str, steps: &[RecordedStep], tool_events: &[Value], compaction: Option<&Value>, answer: Option<&str>, answer_pos: usize, model: &str, no_answer: &str) -> Vec<cluaiz_agents::memory::Event> {
     let mut events = Vec::new();
     if let Some(compaction) = compaction.filter(|c| !c.is_null()) {
         events.push(NewEvent::new("context_edit", json!({ "op": "compaction", "detail": compaction })));
@@ -223,7 +325,13 @@ pub fn ingest_turn(chat: &str, steps: &[RecordedStep], tool_events: &[Value], co
     }
     // An interrupted turn has no assistant slot. Bind its work to the question instead.
     events.push(match answer {
-        Some(text) => transcript::answer_event(text, answer_pos),
+        Some(text) => {
+            let mut event = transcript::answer_event(text, answer_pos);
+            if text.trim().is_empty() && !no_answer.is_empty() {
+                event.data.insert("no_answer".into(), json!(no_answer));
+            }
+            event
+        }
         None => NewEvent::new("turn.interrupted", json!({ "user_pos": answer_pos.saturating_sub(1) })),
     });
     // Everything of the turn was done by the main agent with this model
@@ -276,6 +384,157 @@ mod tests {
         assert!(transcript::change_events(transcript::changes(&resolved, &sent), |_| unreachable!()).is_empty());
         // A log without blobs is used as it is
         assert!(matches!(with_blob_texts(&store, "s1", &log.events[1..]), std::borrow::Cow::Borrowed(_)));
+    }
+
+    /// A turn stopped before its first word still has a reply in the log, so the next question does not
+    /// follow another one: strict chat templates refuse two user messages in a row
+    #[test]
+    fn a_stopped_turn_leaves_question_and_reply_in_turn() {
+        let chat = &cluaiz_agents::memory::new_session_id();
+        cluaiz_agents::memory::external::register_external(chat);
+        let user = |text: &str| ExternalMessage { role: "user".into(), content: MessageContent::Text(text.into()), ..Default::default() };
+        ingest_request(chat, &[user("One?")], "model");
+        ingest_turn(chat, &[], &[], None, Some(""), 1, "model");
+        let mut next = history_messages(chat);
+        next.push(user("Two?"));
+        ingest_request(chat, &next, "model");
+        let roles: Vec<String> = history_messages(chat).into_iter().map(|m| m.role).collect();
+        assert_eq!(roles, ["user", "assistant", "user"]);
+    }
+
+    /// A job's result is written by its agent, never as words of the user, and one that nobody heard can
+    /// be taken back
+    #[test]
+    fn a_job_result_is_not_a_question_of_the_user() {
+        let chat = &cluaiz_agents::memory::new_session_id();
+        cluaiz_agents::memory::external::register_external(chat);
+        let user = |text: &str| ExternalMessage { role: "user".into(), content: MessageContent::Text(text.into()), ..Default::default() };
+        let result = |task: &str| ExternalMessage {
+            job: Some(super::super::types::JobResult { agent: "job-1".into(), about: json!({ "task_id": task, "title": "Prices", "status": "completed" }) }),
+            ..user("The job has finished.\n\nRice is cheaper.")
+        };
+        ingest_request(chat, &[user("Compare the prices")], "model");
+        assert!(unanswered(chat));
+        ingest_turn(chat, &[], &[], None, Some("I start it."), 1, "model");
+        assert!(!unanswered(chat));
+        log_job(chat, result("t_1"), "model");
+        let events = cluaiz_agents::memory::store_for(chat).read(chat).unwrap().events;
+        let logged = events.iter().find(|e| e.data.get("job").is_some()).unwrap();
+        assert_eq!((&logged.data["author"], &logged.data["pos"]), (&json!({ "agent": "job-1" }), &json!(2)));
+        assert_eq!(logged.data["job"]["task_id"], "t_1");
+        // Another job, or a chat that went on: nothing is taken back
+        assert!(!retract_job(chat, &json!({ "task_id": "t_2" })));
+        assert!(retract_job(chat, &json!({ "task_id": "t_1", "status": "completed" })));
+        let texts: Vec<String> = history_messages(chat).into_iter().map(|m| m.content.text_content()).collect();
+        assert_eq!(texts, ["Compare the prices", "I start it."]);
+        log_job(chat, result("t_1"), "model");
+        let mut next = history_messages(chat);
+        next.push(user("Thanks"));
+        ingest_request(chat, &next, "model");
+        assert!(!retract_job(chat, &json!({ "task_id": "t_1" })));
+        assert_eq!(history_messages(chat).len(), 5);
+    }
+
+    /// The log and the App keep a whole result; every prompt has only its beginning, marked as a job's, and
+    /// the rows of a start never reach a prompt
+    #[test]
+    fn a_long_job_result_does_not_fill_the_prompt() {
+        use crate::handlers::chat::context_plan::{render_history, HistoryMode};
+        let chat = &cluaiz_agents::memory::new_session_id();
+        cluaiz_agents::memory::external::register_external(chat);
+        let user = |text: &str| ExternalMessage { role: "user".into(), content: MessageContent::Text(text.into()), ..Default::default() };
+        ingest_request(chat, &[user("Compare the prices")], "model");
+        let started = NewEvent::new("job.started", json!({ "task_id": "t_1", "title": "Prices", "agent": "job-1", "text": "Compare" }));
+        cluaiz_agents::memory::store_for(chat).append(chat, vec![started]).unwrap();
+        ingest_turn(chat, &[], &[], None, Some("I start it."), 1, "model");
+        let whole = format!("[Background job] It has finished.\n\n{}", "क".repeat(50_000));
+        let about = json!({ "task_id": "t_1", "status": "completed" });
+        log_job(chat, ExternalMessage { job: Some(super::super::types::JobResult { agent: "job-1".into(), about }), ..user(&whole) }, "model");
+        let mut messages = history_messages(chat);
+        assert_eq!(messages[2].content.text_content(), whole);
+        messages.push(user("Thanks"));
+        let prompt = render_history(&messages, None, true, HistoryMode::Recent, 4, None).messages;
+        assert_eq!(prompt.len(), 5, "question, answer, result, its empty answer, question");
+        let shown = prompt[2].content.text_content();
+        assert!(shown.starts_with("[Background job] It has finished.\n\nक") && shown.contains("क (…)\n\n"));
+        assert!(shown.ends_with("[Only the first 2400 of 50000 characters of this report are here. task_id: t_1]"), "{shown}");
+        assert_eq!(shown.chars().filter(|c| *c == 'क').count(), 2400);
+        // The next request finds the log as it was: nothing counts as edited
+        ingest_request(chat, &messages, "model");
+        let events = cluaiz_agents::memory::store_for(chat).read(chat).unwrap().events;
+        assert!(events.iter().all(|e| e.kind != "message.edited"));
+    }
+
+    /// A call greets before the first question: the log has an answer without a question, and it is not
+    /// written again when an app sends the whole chat with a typed question
+    #[test]
+    fn what_a_call_said_by_itself_is_a_message_of_the_assistant() {
+        let chat = &cluaiz_agents::memory::new_session_id();
+        cluaiz_agents::memory::external::register_external(chat);
+        let user = |text: &str| ExternalMessage { role: "user".into(), content: MessageContent::Text(text.into()), ..Default::default() };
+        log_unasked(chat, "greeting", "Hello, what can I do for you?", "model");
+        let mut messages = history_messages(chat);
+        messages.push(user("Find a train"));
+        ingest_request(chat, &messages, "model");
+        ingest_turn(chat, &[], &[], None, Some("I look."), 2, "model");
+        log_unasked(chat, "update", "They read the timetable.", "model");
+        log_unasked(chat, "update", "They read the timetable.", "model");
+        let rows: Vec<_> = history_messages(chat).into_iter().map(|m| (m.role, m.content.text_content())).collect();
+        assert_eq!(rows.iter().map(|r| r.0.as_str()).collect::<Vec<_>>(), ["assistant", "user", "assistant", "assistant"]);
+        assert!(!unanswered(chat));
+        let events = cluaiz_agents::memory::store_for(chat).read(chat).unwrap().events;
+        assert!(events.iter().all(|e| e.kind == "message"));
+        let view = cluaiz_agents::memory::app_messages::view(&events);
+        assert_eq!((&view[0]["sender"], &view[0]["said"], &view[3]["said"]), (&json!("assistant"), &json!("greeting"), &json!("update")));
+        assert!(view[2].get("said").is_none());
+    }
+
+    /// The job was started after the answer: the next request shows its call, so it is not started twice
+    #[test]
+    fn a_job_started_after_the_answer_is_seen_by_the_next_question() {
+        use crate::handlers::chat::context_plan::{render_history, HistoryMode};
+        let chat = &cluaiz_agents::memory::new_session_id();
+        cluaiz_agents::memory::external::register_external(chat);
+        let user = |text: &str| ExternalMessage { role: "user".into(), content: MessageContent::Text(text.into()), ..Default::default() };
+        for at in 0..2 {
+            let mut messages = history_messages(chat);
+            messages.push(user("Find a train"));
+            ingest_request(chat, &messages, "model");
+            ingest_turn(chat, &[], &[], None, Some("Someone is on it."), at * 2 + 1, "model");
+        }
+        let count = cluaiz_agents::memory::store_for(chat).read(chat).unwrap().events.len();
+        add_late_step(chat, "Find a train", "start_job", &json!({ "task": "Find a train" }), r#"{"started":true}"#);
+        add_late_step(chat, "Another question", "start_job", &json!({ "task": "x" }), "{}");
+        assert_eq!(cluaiz_agents::memory::store_for(chat).read(chat).unwrap().events.len(), count, "the log is as it was");
+        let mut messages = history_messages(chat);
+        messages.push(user("And how far is it?"));
+        let ledger = cluaiz_agents::ChatLedger::get(chat);
+        let prompt = render_history(&messages, Some(&ledger), true, HistoryMode::Recent, 4, None).messages;
+        let roles: Vec<_> = prompt.iter().map(|m| m.role.as_str()).collect();
+        assert_eq!(roles, ["user", "assistant", "user", "assistant", "tool", "assistant", "user"]);
+        assert!(prompt[3].content.text_content().contains("start_job") && prompt[4].content.text_content().contains("started"));
+        cluaiz_agents::ChatLedger::delete(chat);
+    }
+
+    #[test]
+    fn an_answer_without_text_says_why_and_is_not_shown() {
+        let chat = &cluaiz_agents::memory::new_session_id();
+        cluaiz_agents::memory::external::register_external(chat);
+        let user = |text: &str| ExternalMessage { role: "user".into(), content: MessageContent::Text(text.into()), ..Default::default() };
+        for (at, why) in ["only_thought", "empty", ""].into_iter().enumerate() {
+            let mut messages = history_messages(chat);
+            messages.push(user("Hi"));
+            ingest_request(chat, &messages, "model");
+            ingest(chat, &[], &[], None, Some(if why.is_empty() { "Hello" } else { " " }), at * 2 + 1, "model", why);
+        }
+        let mut messages = history_messages(chat);
+        messages.push(user("Hi"));
+        ingest_request(chat, &messages, "model");
+        close_question(chat, "", "model");
+        let events = cluaiz_agents::memory::store_for(chat).read(chat).unwrap().events;
+        let why: Vec<_> = events.iter().filter(|e| e.data["role"] == "assistant").map(|e| e.data.get("no_answer").cloned()).collect();
+        assert_eq!(why, [Some(json!("only_thought")), Some(json!("empty")), None, Some(json!("stopped"))]);
+        assert_eq!(history_messages(chat).len(), 8, "questions and answers take turns");
     }
 
     /// An automation step sends a file with its question: the model saw it, so the log keeps it

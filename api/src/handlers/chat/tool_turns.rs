@@ -389,14 +389,16 @@ pub fn needs_load(ctx: &PreparedChatContext, turns: &ToolTurns, session_id: Opti
     if ctx.tool_load_room.is_none() || cluaiz_agents::ToolSearch::is_meta_tool(name) {
         return false;
     }
+    !is_loaded(ctx, turns, session_id, name) && cluaiz_agents::ToolSearch::is_installed_tool_id(name)
+}
+
+/// Whether the model has the tool `name` in this conversation: chosen by the user, or loaded by itself
+pub fn is_loaded(ctx: &PreparedChatContext, turns: &ToolTurns, session_id: Option<&str>, name: &str) -> bool {
     let loaded = |id: &String| id.eq_ignore_ascii_case(name.trim());
     let bound = session_id
         .map(cluaiz_agents::SessionToolManager::get_active_tool_ids)
         .unwrap_or_default();
-    !ctx.loaded_tool_ids.iter().any(loaded)
-        && !bound.iter().any(loaded)
-        && !turns.loaded_ids().iter().any(loaded)
-        && cluaiz_agents::ToolSearch::is_installed_tool_id(name)
+    ctx.loaded_tool_ids.iter().any(loaded) || bound.iter().any(loaded) || turns.loaded_ids().iter().any(loaded)
 }
 
 /// Answers an unloaded tool is kept out of the suggestions

@@ -16,6 +16,8 @@ use serde_json::{json, Value};
 
 /// Largest answer read back from the chat pipeline
 const MAX_ANSWER_BYTES: usize = 16 * 1024 * 1024;
+/// The `role` of an agent that the Engine made for background jobs. Its `description` is its readable name
+pub(crate) const JOB_ROLE: &str = "job";
 
 #[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -84,7 +86,7 @@ fn def_json(def: &AgentDef, session: &str, path: &str) -> Value {
     value
 }
 
-fn check_path(name: &str) -> Result<(), CepError> {
+pub(super) fn check_path(name: &str) -> Result<(), CepError> {
     if agents::valid_path(name) {
         Ok(())
     } else {
@@ -94,6 +96,15 @@ fn check_path(name: &str) -> Result<(), CepError> {
 
 fn not_found(name: &str) -> CepError {
     CepError::not_found("agent_not_found", format!("No agent '{name}' in this session"))
+}
+
+/// A model by exactly this name can be loaded here. The chat pipeline would answer with its own error
+/// for a missing one, but only after a job or a call has started.
+pub(super) fn installed(model: &str) -> Result<(), CepError> {
+    match crate::utils::slots::resolve_model_by_id(model) {
+        Some(_) => Ok(()),
+        None => Err(CepError::not_found("model_not_found", "This model is not installed")),
+    }
 }
 
 fn failed(e: impl std::fmt::Display) -> CepError {
@@ -184,21 +195,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                     if def.instructions.trim().is_empty() {
                         return Err(CepError::invalid_params("An agent needs `instructions` (its system prompt)", Vec::new(), None));
                     }
-                    agents::save(&p.session_id, &p.name, &def).map_err(failed)?;
-                    // The agent's own session belongs where the session belongs
-                    let id = agents::agent_session(&p.session_id, &p.name);
-                    let parent = store_for(&p.session_id).header(&p.session_id).ok().flatten().unwrap_or_default();
-                    let change = HeaderChange {
-                        title: Some(Some(def.name.clone())),
-                        kind: Some(Some("agent".into())),
-                        parent: Some(Some(p.session_id.clone())),
-                        owner: Some(Some(parent.owner.clone().unwrap_or(user))),
-                        org_id: Some(Some(directory::org_of(&parent))),
-                        share: Some(parent.share.clone()),
-                        members: Some(parent.members.clone()),
-                        ..Default::default()
-                    };
-                    store_for(&id).set_header(&id, change).map_err(failed)?;
+                    save(&p.session_id, &p.name, &def, &def.name, user)?;
                     Ok(def_json(&def, &p.session_id, &p.name))
                 })
                 .await
@@ -241,6 +238,68 @@ pub fn register(registry: &mut Registry<CallCtx>) {
         );
 }
 
+/// Writes the agent and the header of its own session, which belongs where the chat belongs
+fn save(session: &str, path: &str, def: &AgentDef, title: &str, user: String) -> Result<(), CepError> {
+    agents::save(session, path, def).map_err(failed)?;
+    let id = agents::agent_session(session, path);
+    let parent = store_for(session).header(session).ok().flatten().unwrap_or_default();
+    let change = HeaderChange {
+        title: Some(Some(title.to_string())),
+        kind: Some(Some("agent".into())),
+        parent: Some(Some(session.to_string())),
+        owner: Some(Some(parent.owner.clone().unwrap_or(user))),
+        org_id: Some(Some(directory::org_of(&parent))),
+        share: Some(parent.share.clone()),
+        members: Some(parent.members.clone()),
+        ..Default::default()
+    };
+    store_for(&id).set_header(&id, change).map_err(failed)?;
+    Ok(())
+}
+
+/// A new agent for background jobs. `label` is its readable name
+pub(super) fn make_worker(session: &str, name: &str, label: &str, model: &str, user: String) -> Result<(), CepError> {
+    let def = AgentDef {
+        name: name.to_string(),
+        description: label.to_string(),
+        role: Some(JOB_ROLE.into()),
+        model: Some(model.to_string()),
+        instructions: cluaiz_core::prompts::text("voice.worker"),
+        ..Default::default()
+    };
+    save(session, name, &def, label, user)
+}
+
+/// The agents directly in the chat
+pub(super) fn all(session: &str) -> Result<Vec<AgentDef>, CepError> {
+    agents::list(session).map_err(failed)
+}
+
+pub(super) fn known(session: &str, name: &str) -> Result<AgentDef, CepError> {
+    agents::get(session, name).map_err(failed)?.ok_or_else(|| not_found(name))
+}
+
+/// An agent, and its conversation with `message` as the next question: its rules, then what was said
+pub(super) fn ask(session: &str, name: &str, message: &str) -> Result<(AgentDef, Value), CepError> {
+    let def = known(session, name)?;
+    let id = agents::agent_session(session, name);
+    let store = store_for(&id);
+    let log = store.read_shared(&id).map_err(failed)?;
+    // A message over 8 KB is a blob reference in the log: read its text back
+    let events = crate::handlers::chat::ingest_events::with_blob_texts(store.as_ref(), &id, &log.events);
+    let rules = rules_for(session)?;
+    let system = if rules.is_empty() { def.instructions.clone() } else { format!("{rules}\n\n{}", def.instructions) };
+    let mut messages = vec![json!({ "role": "system", "content": system })];
+    messages.extend(transcript::transcript(&events).into_values().filter(|m| m.role != "system").map(|m| json!({ "role": m.role, "content": m.text })));
+    messages.push(json!({ "role": "user", "content": message }));
+    let mut body = json!({ "messages": messages, "session_id": id });
+    if def.tools.as_ref().and_then(Value::as_str) == Some("none") {
+        body["tool_choice"] = json!("none");
+        body["tool_search"] = json!(false);
+    }
+    Ok((def, body))
+}
+
 /// Runs agent `name` of `session` with `message`: it answers in its own conversation, with its
 /// AGENT.md as the system prompt after the organisation's and the session's rules. The parent
 /// session records who asked (`asker`, an event author) and the answer, and one `agent_run` activity
@@ -253,42 +312,18 @@ pub(crate) async fn run(
     max_tokens: Option<u32>,
     asker: Value,
 ) -> Result<Value, CepError> {
-    let (parent, path) = (session.clone(), name.clone());
-    let (def, history, system) = tokio::task::spawn_blocking(move || {
-        let def = agents::get(&parent, &path).map_err(failed)?.ok_or_else(|| not_found(&path))?;
-        let id = agents::agent_session(&parent, &path);
-        let store = store_for(&id);
-        let log = store.read_shared(&id).map_err(failed)?;
-        // A message over 8 KB is a blob reference in the log: read its text back
-        let events = crate::handlers::chat::ingest_events::with_blob_texts(store.as_ref(), &id, &log.events);
-        let history: Vec<Value> = transcript::transcript(&events)
-            .into_values()
-            .filter(|m| m.role != "system")
-            .map(|m| json!({ "role": m.role, "content": m.text }))
-            .collect();
-        let rules = rules_for(&parent)?;
-        let system = if rules.is_empty() { def.instructions.clone() } else { format!("{rules}
-
-{}", def.instructions) };
-        Ok::<_, CepError>((def, history, system))
-    })
-    .await
-    .map_err(|_| CepError::internal("agents.run"))??;
+    let (parent, path, question) = (session.clone(), name.clone(), message.clone());
+    let (def, mut body) = tokio::task::spawn_blocking(move || ask(&parent, &path, &question))
+        .await
+        .map_err(|_| CepError::internal("agents.run"))??;
     let id = agents::agent_session(&session, &name);
-    let mut messages = vec![json!({ "role": "system", "content": system })];
-    messages.extend(history);
-    messages.push(json!({ "role": "user", "content": message }));
-    let mut body = json!({ "messages": messages, "stream": false, "session_id": id });
+    body["stream"] = json!(false);
     // No model of its own: the asking model's (so the main model's turn is not unloaded mid-call)
     if let Some(model) = def.model.as_deref().or_else(|| asker["model"].as_str().filter(|m| !m.is_empty())) {
         body["model"] = json!(model);
     }
     if let Some(max) = max_tokens {
         body["max_tokens"] = json!(max);
-    }
-    if def.tools.as_ref().and_then(Value::as_str) == Some("none") {
-        body["tool_choice"] = json!("none");
-        body["tool_search"] = json!(false);
     }
     // `caller_user` stays None (internal): the caller was already checked on the parent session, and
     // the agent's session carries the parent's owner and sharing

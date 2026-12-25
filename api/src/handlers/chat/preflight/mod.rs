@@ -204,7 +204,9 @@ impl PreparedChatContext {
 
         let tools::ChooseToolsStep { tool_choice, client_tools, initial_user_query, previous_user_query, before_tools, n_ctx_limit, answer_reserve, thinks, open_task, matcher_ms, project_read, memory_tools, remember_tool, extension_tools, agent_tool, api_call, system_tools, template_tools, hint, tool_load_room, auto_loaded, tools_report, after_tools } = tools::choose_tools(state, request, request_id, &mut tool_ids_to_compile, &inline_tool_ids, dynamic_context_limit, &dyn_think_start, &augmented_messages, history_mode, &ledger, &ledger_chat, &policy, &provider, is_gguf, &project, native_tools).await?;
 
-        context_plan::inject(&mut augmented_messages, &mut origin, &hint, &system_tools);
+        // Not part of `turn_block` below: the note is true only now, so later turns do not get it
+        let front = context_plan::noted(request.turn_note.as_deref(), &hint);
+        context_plan::inject(&mut augmented_messages, &mut origin, &front, &system_tools);
 
         // The plan of the final prompt. When the history uses most of the room, the chat's
         // ledger gives back old tool hints and old tool results (batched, at least
@@ -243,9 +245,13 @@ impl PreparedChatContext {
                         context_plan::render_history(&request.messages, Some(&compacted), tool_role, history_mode, policy.recent_turns_min, provider.as_ref().map(|run| &run.target));
                     augmented_messages = again.messages;
                     origin = again.origin;
+                    if !request.plain_prompt {
+                        context_plan::ask_before(&mut augmented_messages, &mut origin);
+                    }
                     context_plan::inject(&mut augmented_messages, &mut origin, "", &project_text);
                     context_plan::inject(&mut augmented_messages, &mut origin, "", &super::recall::notes_system(&z0_notes));
-                    context_plan::inject(&mut augmented_messages, &mut origin, &hint, &system_tools);
+                    context_plan::inject(&mut augmented_messages, &mut origin, "", request.turn_instruction.as_deref().unwrap_or_default());
+                    context_plan::inject(&mut augmented_messages, &mut origin, &front, &system_tools);
                     plan = context_plan::plan_messages(&state.host, &augmented_messages, n_ctx_limit, answer_reserve, thinks, &policy);
                     compaction = Some(report);
                 }
@@ -426,9 +432,8 @@ impl PreparedChatContext {
             stop: request.stop.clone().map(|s| s.into_vec()).unwrap_or_default(),
             logit_bias: logit_bias.clone(),
         };
-        let cancel_signal = progress
-            .as_ref()
-            .map(|p| p.cancellation())
+        let cancel_signal = request.turn_cancel.clone()
+            .or_else(|| progress.as_ref().map(|p| p.cancellation()))
             .unwrap_or_else(|| Arc::new(std::sync::atomic::AtomicBool::new(false)));
         let prepared_media = if let Some(lease) = media_lease.clone() {
             if let Some(p) = &progress {

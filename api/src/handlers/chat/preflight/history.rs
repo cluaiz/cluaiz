@@ -81,6 +81,9 @@ pub(super) async fn prepare_history(state: &Arc<AppState>, request: &ExternalCha
     let render_ms = render_started.elapsed().as_millis() as u64;
     let mut augmented_messages = rendered.messages;
     let mut origin = rendered.origin;
+    if !request.plain_prompt {
+        context_plan::ask_before(&mut augmented_messages, &mut origin);
+    }
     // Durable notes: pinned ones go into the system prompt, chosen when the chat starts (and
     // kept in its ledger, so the system prompt stays the same); later ones travel with the
     // message, like the ones that fit it
@@ -114,6 +117,7 @@ pub(super) async fn prepare_history(state: &Arc<AppState>, request: &ExternalCha
     let project_text = project.as_ref().map(|p| p.prompt.text.clone()).unwrap_or_default();
     context_plan::inject(&mut augmented_messages, &mut origin, "", &project_text);
     context_plan::inject(&mut augmented_messages, &mut origin, "", &super::super::recall::notes_system(&z0_notes));
+    context_plan::inject(&mut augmented_messages, &mut origin, "", request.turn_instruction.as_deref().unwrap_or_default());
     // The chat's event log: what the client sent (a preview changes nothing)
     let ingest_started = std::time::Instant::now();
     if let (Some(chat), false) = (&ledger_chat, request.preview) {

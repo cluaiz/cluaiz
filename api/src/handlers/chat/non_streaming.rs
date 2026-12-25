@@ -23,7 +23,18 @@ pub async fn execute_non_streaming(
     let ended = match cluaiz_agents::turn::run(&mut turn, max_steps).await {
         Ok(ended) => ended,
         Err(_) => {
-            super::preflight::record_interruption(&ctx, turn.tool_turns.steps(), &turn.tool_events);
+            if request.turn_cancel.is_some() {
+                // The next request reads its history from the log: no question may stay without a reply there.
+                // The reply is what a spoken turn heard until the error, or empty. After a stop it is what was given out
+                let stopped = request.turn_cancel.as_ref().is_some_and(|flag| flag.load(std::sync::atomic::Ordering::Acquire));
+                let mut heard = std::mem::take(&mut turn.visible_answer);
+                if let Some(voice) = request.turn_text.as_ref().filter(|_| stopped) {
+                    heard = voice.reply(heard).await;
+                }
+                super::preflight::record_turn(&state, &ctx, turn.tool_turns.steps(), &heard, if stopped { "stopped" } else { "empty" }, &turn.tool_events);
+            } else {
+                super::preflight::record_interruption(&ctx, turn.tool_turns.steps(), &turn.tool_events);
+            }
             if keep_alive_val == Some(0) {
                 state.host.unload_model().await;
             }
@@ -34,6 +45,7 @@ pub async fn execute_non_streaming(
     // A client-run call ends the answer: OpenAI `tool_calls`, finish_reason "tool_calls"
     let client_call = turn.client_call.take();
     turn.settle().await;
+    turn.finish_listener();
     let budget_spent = turn.budget_spent;
     let calls_off = turn.calls_off;
     // Still `StepLimit` after the final no-tools answer (`ApiTurn::prepare_final_answer`): that answer made a call
@@ -65,6 +77,10 @@ pub async fn execute_non_streaming(
             ctx.dyn_think_end.as_deref(),
         );
     final_content.push_str(call_text);
+    if let Some(voice) = &request.turn_text {
+        // Speech cannot be taken back: the reply and the chat log hold what was given out to be spoken
+        final_content = voice.reply(std::mem::take(&mut turn.visible_answer)).await;
+    }
 
     let mut message_json = json!({
         "role": "assistant",
@@ -114,12 +130,19 @@ pub async fn execute_non_streaming(
 
     super::turn_end::end_tools(&ctx, req_session_id.as_deref(), &tool_turns);
     // What the Engine added to this turn, so the next request renders it the same way
-    if let Some(events) = super::preflight::record_turn(&state, &ctx, tool_turns.steps(), &final_content, &tool_events) {
+    let stopped = request.turn_cancel.as_ref().is_some_and(|flag| flag.load(std::sync::atomic::Ordering::Acquire));
+    let no_answer = if stopped { "stopped" } else { super::turn_end::no_answer(client_call.is_some(), reasoning_opt.is_some()) };
+    if let Some(events) = super::preflight::record_turn(&state, &ctx, tool_turns.steps(), &final_content, no_answer, &tool_events) {
         response["memory_events"] = events;
     }
     turn_memory.finish().await;
 
     super::turn_end::apply_keep_alive(&state, keep_alive_val).await;
+
+    // A stopped turn is recorded like a stopped stream: the text until then is its answer
+    if stopped {
+        return axum::http::StatusCode::CONFLICT.into_response();
+    }
 
     Json(response).into_response()
 }

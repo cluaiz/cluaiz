@@ -215,12 +215,14 @@ pub fn record_interruption(ctx: &PreparedChatContext, steps: Vec<cluaiz_agents::
 }
 
 /// Records what the Engine added to the turn that just ended. Returns, for a chat the app keeps
-/// (external storage), every event this request added, for the app to store.
+/// (external storage), every event this request added, for the app to store. `no_answer`: why there is no
+/// text, when there is none (`ingest_events::ingest`).
 pub fn record_turn(
     state: &Arc<AppState>,
     ctx: &PreparedChatContext,
     steps: Vec<cluaiz_agents::RecordedStep>,
     answer: &str,
+    no_answer: &str,
     tool_events: &[serde_json::Value],
 ) -> Option<serde_json::Value> {
     let Some((chat, key)) = &ctx.ledger_turn else {
@@ -232,7 +234,7 @@ pub fn record_turn(
         return None;
     };
     let previous = super::super::ingest_events::interrupted_steps(chat, &cluaiz_agents::ChatLedger::get(chat), key, ctx.message_count);
-    super::super::ingest_events::ingest_turn(chat, &steps, tool_events, ctx.plan_report.get("compaction"), Some(answer), ctx.message_count, &ctx.resolved_model_name);
+    super::super::ingest_events::ingest(chat, &steps, tool_events, ctx.plan_report.get("compaction"), Some(answer), ctx.message_count, &ctx.resolved_model_name, no_answer);
     let steps = super::super::ingest_events::combine_steps(previous, steps);
     // The Chat Map with this turn, ready for the next request
     super::super::recall::refresh_later(chat);

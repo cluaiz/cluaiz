@@ -323,6 +323,7 @@ mod tests {
             drop(turn);
         }));
         wait_until(|| a.queued() == 6).await;
+        assert_eq!(a.queued(), 6);
         drop(first);
         for t in tasks {
             t.await.unwrap();
@@ -459,6 +460,7 @@ mod tests {
         // Same organisation, so it waits behind `gone` (another one would go first, round robin)
         let next = tokio::spawn(async move { a.enter("o", "m", limits(10, 0, 2_000)).await.is_ok() });
         wait_until(|| a.queued() == 2).await;
+        assert_eq!(a.queued(), 2);
         drop(held); // the slot is given to `gone`
         assert_eq!(a.queued(), 1, "`gone` was granted, `next` still waits");
         assert_eq!(running(a), 1);
@@ -477,6 +479,7 @@ mod tests {
         assert!(poll_once(&mut gone).await.is_none());
         let next = tokio::spawn(async move { a.enter("o", "m", limits(10, 0, 2_000)).await.is_ok() });
         wait_until(|| a.queued() == 2).await;
+        assert_eq!(a.queued(), 2);
         drop(gone);
         assert_eq!(a.queued(), 1, "the dropped turn keeps no place");
         assert_eq!(running(a), 1);

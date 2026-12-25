@@ -240,3 +240,12 @@ pub fn record_activity(ctx: &PreparedChatContext, session_id: Option<&str>, repo
         }
     }
 }
+
+/// Why an answer has no text, for the log of the chat. A call of the client's own function is an answer
+pub(super) fn no_answer(client_call: bool, thought: bool) -> &'static str {
+    match (client_call, thought) {
+        (true, _) => "",
+        (_, true) => "only_thought",
+        _ => "empty",
+    }
+}

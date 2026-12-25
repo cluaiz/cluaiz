@@ -143,7 +143,8 @@ pub(super) async fn choose_tools(state: &Arc<AppState>, request: &ExternalChatRe
     if schema_alone && !custom_grammar && !request.plain_prompt {
         tracing::info!("📐 [ChatHandler] response_format without the client's tools: the Engine's own functions are left out of this request so the schema applies");
     }
-    let tools_allowed = !request.plain_prompt && tool_choice.mode != "none" && tool_choice.function.is_none() && !custom_grammar && !schema_alone;
+    let only_own = request.turn_tools.as_ref().is_some_and(|own| own.only);
+    let tools_allowed = !request.plain_prompt && !only_own && tool_choice.mode != "none" && tool_choice.function.is_none() && !custom_grammar && !schema_alone;
     if !tools_allowed {
         tool_ids_to_compile.clear();
     }
@@ -460,12 +461,17 @@ pub(super) async fn choose_tools(state: &Arc<AppState>, request: &ExternalChatRe
         }
     }
 
-    if !client_schemas.is_empty() {
+    // The client's functions, and the ones Engine code gave this turn (`turn_tools`)
+    let mut given_schemas = client_schemas;
+    if let Some(own) = request.turn_tools.as_ref().filter(|_| tool_choice.mode != "none") {
+        given_schemas.extend(own.schemas.iter().cloned());
+    }
+    if !given_schemas.is_empty() {
         if native_tools {
-            template_tools.extend(client_schemas.iter().cloned());
+            template_tools.extend(given_schemas.iter().cloned());
             template_tools = super::super::tool_turns::unique_functions(template_tools);
         } else {
-            let block = cluaiz_core::tool_calls::inline_tools(&client_schemas);
+            let block = cluaiz_core::tool_calls::inline_tools(&given_schemas);
             system_tools = [system_tools, block]
                 .into_iter()
                 .filter(|part| !part.is_empty())

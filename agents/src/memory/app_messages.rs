@@ -32,6 +32,16 @@ pub fn native_messages(events: &[Event]) -> Option<Vec<Value>> {
         }
         let date = chrono::DateTime::parse_from_rfc3339(&event.ts).map_or(0, |date| date.timestamp_millis());
         let mut value = json!({ "id": format!("engine-message:{position}"), "sender": message.role, "text": message.text, "date": date, "time": "" });
+        if let Some(job) = event.data.get("job") {
+            // The result of a background job. Its first line is for the model: the App shows the title
+            value["sender"] = json!("job");
+            value["job"] = job.clone();
+            value["text"] = json!(message.text.split_once("\n\n").map_or("", |(_, result)| result));
+        }
+        if let Some(kind) = event.data.get("said") {
+            // The assistant said it in a call without being asked: a greeting, or a word on the running jobs
+            value["said"] = kind.clone();
+        }
         if let Some(list) = attachments {
             value["attachments"] = list.iter().enumerate().map(|(index, file)| {
                 let mut shown = json!({ "id": format!("att-{index}"), "name": file.get("name"), "type": file.get("type"), "size": file.get("size") });
@@ -54,7 +64,39 @@ pub fn native_messages(events: &[Event]) -> Option<Vec<Value>> {
 }
 
 pub fn view(events: &[Event]) -> Vec<Value> {
-    native_messages(events).unwrap_or_else(|| fold(events))
+    native_messages(events).map_or_else(|| fold(events), |messages| with_job_starts(messages, events))
+}
+
+/// ID of the row of a background job that was started in the chat. The row is only shown: it is no message
+/// of the transcript, so no model reads it
+const JOB_START: &str = "job-start:";
+
+/// Puts a row where each background job was started, until its result has a row of its own. A stopped job
+/// has no result, so its start stays with that status
+fn with_job_starts(messages: Vec<Value>, events: &[Event]) -> Vec<Value> {
+    let result = |task: &str| messages.iter().any(|m| m["job"]["task_id"] == task && (m["job"]["status"] == "completed" || m["job"]["status"] == "failed"));
+    let ended: HashMap<&str, &Value> = events.iter().filter(|e| e.kind == "job.ended").filter_map(|e| Some((e.str("task_id")?, e.data.get("status")?))).collect();
+    let seq: HashMap<&str, u64> = events.iter().map(|e| (e.id.as_str(), e.seq)).collect();
+    let at: HashMap<String, u64> = super::transcript::transcript(events).into_iter()
+        .filter_map(|(position, m)| Some((format!("engine-message:{position}"), *seq.get(m.event_id.as_str())?))).collect();
+    let mut starts = events.iter().filter(|e| e.kind == "job.started").filter_map(|e| {
+        let task = e.str("task_id").filter(|task| !result(task))?;
+        let field = |name: &str| e.data.get(name).cloned().unwrap_or(Value::Null);
+        let status = ended.get(task).copied().cloned().unwrap_or_else(|| json!("working"));
+        let date = chrono::DateTime::parse_from_rfc3339(&e.ts).map_or(0, |date| date.timestamp_millis());
+        Some((e.seq, json!({ "id": format!("{JOB_START}{task}"), "sender": "job", "text": field("text"), "date": date, "time": "",
+            "job": { "task_id": task, "title": field("title"), "agent": field("agent"), "agent_name": field("agent_name"), "session_id": field("session_id"), "status": status } })))
+    }).collect::<Vec<_>>().into_iter().peekable();
+    let mut rows = Vec::new();
+    for message in &messages {
+        let here = message["id"].as_str().and_then(|id| at.get(id)).copied().unwrap_or(0);
+        while let Some((_, start)) = starts.next_if(|(seq, _)| *seq < here) {
+            rows.push(start);
+        }
+        rows.push(message.clone());
+    }
+    rows.extend(starts.map(|(_, start)| start));
+    rows
 }
 
 /// The App's messages as they stand now: each message's newest version, in the order the
@@ -113,6 +155,10 @@ pub fn changes(current: &[Value], wanted: &[Value], replace: bool) -> Result<Vec
 }
 
 pub fn changes_for_log(log: &[Event], wanted: &[Value], replace: bool) -> Result<Vec<NewEvent>, String> {
+    // The Engine's own row of a started job is not kept as a message
+    let shown = |m: &&Value| !message_id(m).is_some_and(|id| id.starts_with(JOB_START));
+    let wanted: Vec<Value> = wanted.iter().filter(shown).cloned().collect();
+    let wanted = wanted.as_slice();
     if let Some(native) = native_messages(log) {
         let mut events = changes(&[], &native, false)?;
         // Keep the App view after the first edit or deletion, including when
@@ -166,6 +212,50 @@ mod tests {
         assert_eq!(native[1]["text"], "Saved reply");
         store.append("c", changes_for_log(&log, &[], true).unwrap()).unwrap();
         assert!(view(&store.read("c").unwrap().events).is_empty());
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn a_started_job_has_a_row_until_its_result_has_one() {
+        let root = std::env::temp_dir().join(format!("cluaiz-native-start-test-{}", uuid::Uuid::new_v4().simple()));
+        let store = JsonlStore::new(root.clone());
+        let started = |task: &str| NewEvent::new("job.started", json!({ "task_id": task, "title": "Prices", "agent": "job-1", "agent_name": "Researcher", "session_id": "c/agents/job-1", "text": "Compare" }));
+        let ended = |task: &str, status: &str| NewEvent::new("job.ended", json!({ "task_id": task, "status": status }));
+        let ids = |list: &[Value]| list.iter().map(|m| m["id"].as_str().unwrap().to_owned()).collect::<Vec<_>>();
+        store.append("c", vec![
+            NewEvent::new("message", json!({ "pos": 0, "role": "user", "text": "Compare the prices" })),
+            started("t_1"), started("t_2"),
+            NewEvent::new("message", json!({ "pos": 1, "role": "assistant", "text": "I start it." })),
+        ]).unwrap();
+        let rows = view(&store.read("c").unwrap().events);
+        assert_eq!(ids(&rows), ["engine-message:0", "job-start:t_1", "job-start:t_2", "engine-message:1"]);
+        assert_eq!((&rows[1]["sender"], &rows[1]["job"]["agent_name"], &rows[1]["job"]["status"]), (&json!("job"), &json!("Researcher"), &json!("working")));
+        store.append("c", vec![
+            ended("t_1", "completed"), ended("t_2", "cancelled"),
+            NewEvent::new("message", json!({ "pos": 2, "role": "user", "text": "It has finished.\n\nRice is cheaper.", "job": { "task_id": "t_1", "status": "completed" } })),
+        ]).unwrap();
+        let log = store.read("c").unwrap().events;
+        let rows = view(&log);
+        assert_eq!(ids(&rows), ["engine-message:0", "job-start:t_2", "engine-message:1", "engine-message:2"]);
+        assert_eq!(rows[1]["job"]["status"], "cancelled");
+        let kept = changes_for_log(&log, &rows, true).unwrap();
+        assert!(kept.iter().all(|e| !e.data["msg_id"].as_str().unwrap().starts_with("job-start:")));
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn a_job_result_is_shown_as_the_job_and_not_as_the_user() {
+        let root = std::env::temp_dir().join(format!("cluaiz-native-job-test-{}", uuid::Uuid::new_v4().simple()));
+        let store = JsonlStore::new(root.clone());
+        let job = json!({ "task_id": "t_1", "title": "Prices", "status": "completed" });
+        store.append("c", vec![
+            NewEvent::new("message", json!({ "pos": 0, "role": "user", "text": "The job \"Prices\" has finished.\n\nRice is cheaper.\n\nWheat is not.", "job": job })),
+            NewEvent::new("message", json!({ "pos": 1, "role": "assistant", "text": "" })),
+        ]).unwrap();
+        let native = view(&store.read("c").unwrap().events);
+        assert_eq!(native.len(), 1);
+        assert_eq!((&native[0]["sender"], &native[0]["job"]), (&json!("job"), &job));
+        assert_eq!(native[0]["text"], "Rice is cheaper.\n\nWheat is not.");
         let _ = std::fs::remove_dir_all(root);
     }
 

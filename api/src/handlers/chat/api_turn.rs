@@ -45,6 +45,10 @@ pub struct ApiTurn<'a> {
     // Streaming display state
     think_filter: cluaiz_models::StreamingReasoningFilter,
     call_text_guard: tool_parser::ToolCallTextGuard,
+    /// A spoken turn: finds the text that is certain to be answer. `visible_answer` is then what it heard
+    listener: Option<super::listener::Listener>,
+    /// Then leaves out calls the model wrote as text
+    written_calls: super::written_calls::WrittenCalls,
     /// The answer as the client sees it (logged in the chat's event log)
     pub visible_answer: String,
     pub token_count: usize,
@@ -117,6 +121,14 @@ impl<'a> ApiTurn<'a> {
                 ctx.active_think_mode == "off" && ctx.dyn_think_start.is_none() && ctx.dyn_think_end.is_none(),
             ),
             call_text_guard: tool_parser::ToolCallTextGuard::default(),
+            listener: request.turn_text.is_some().then(|| {
+                let (start, end) = (ctx.dyn_think_start.as_deref(), ctx.dyn_think_end.as_deref());
+                super::listener::Listener::new(start, end, ctx.active_think_mode != "off")
+            }),
+            written_calls: {
+                let (names, made) = request.turn_text.as_ref().map_or((&[][..], &[][..]), |text| (&text.names, &text.made));
+                super::written_calls::WrittenCalls::new(names, made)
+            },
             visible_answer: String::new(),
             token_count: 0,
             reasoning_tokens: 0,
@@ -137,6 +149,23 @@ impl<'a> ApiTurn<'a> {
     fn send(&self, data: Value) {
         if let Some(sink) = &self.sink {
             let _ = sink.send(data.to_string());
+        }
+    }
+
+    /// Gives a spoken turn the answer text that is certain
+    fn tell(&mut self, text: String) {
+        if let Some(to) = self.request.turn_text.as_ref().filter(|_| !text.is_empty()) {
+            self.visible_answer.push_str(&text);
+            to.send(text);
+        }
+    }
+
+    /// The model has ended: a spoken turn gets the text that was held until now, unless it was stopped
+    pub fn finish_listener(&mut self) {
+        let stopped = self.request.turn_cancel.as_ref().is_some_and(|flag| flag.load(Ordering::Acquire));
+        if let Some(rest) = self.listener.as_mut().map(|l| l.finish(stopped)) {
+            let rest = self.written_calls.push(&rest) + &self.written_calls.finish();
+            self.tell(rest);
         }
     }
 
@@ -190,6 +219,15 @@ impl<'a> ApiTurn<'a> {
     /// is the whole text before the call
     fn answer_with_calls(&mut self, text: String, answer: &str, calls: Vec<tool_parser::ExtractedToolCall>) -> Generated {
         self.call_text_guard.clear();
+        if let Some(before) = self.listener.as_mut().map(|l| l.called()) {
+            let before = self.written_calls.push(&before) + &self.written_calls.finish();
+            self.written_calls.called(false);
+            // The sentence before a call is spoken now, not when the call was answered: a line ends it
+            self.tell(before);
+            if self.visible_answer.chars().last().is_some_and(|c| c != '\n') {
+                self.tell("\n".into());
+            }
+        }
         let open = cluaiz_core::tool_calls::OPEN;
         let call_text = answer.find(open).map_or("", |at| &answer[at..]);
         let at = text.rfind(call_text).filter(|_| !call_text.is_empty()).or_else(|| text.rfind(open)).unwrap_or(text.len());
@@ -199,6 +237,26 @@ impl<'a> ApiTurn<'a> {
             said,
             calls: calls.into_iter().map(|call| ToolCall { name: call.raw_fn_name, arguments: call.payload_str, raw: call.raw_json }).collect(),
         }
+    }
+
+    /// Calls that the model wrote as text in a spoken turn and that are made (`written_calls`). From here on
+    /// they are like the calls it makes properly, with the same approval
+    fn take_written_calls(&mut self, answer: &str) -> Option<Vec<tool_parser::ExtractedToolCall>> {
+        let own = self.request.turn_tools.as_ref().filter(|_| !self.calls_off)?;
+        let mut calls = self.written_calls.read(answer, &own.schemas, &self.ctx.json_prompt);
+        if calls.is_empty() {
+            return None;
+        }
+        tracing::info!("[API] The model wrote {} call(s) as text; they are made", calls.len());
+        let data = self.ctx.provider.as_ref().and_then(|run| crate::providers::unsigned_call_data(&run.target));
+        for call in &mut calls {
+            call.raw_json = cluaiz_core::tool_calls::call_with(&call.raw_fn_name, &call.payload_str, data.as_ref());
+        }
+        let before = self.listener.as_mut().map(|l| l.called()).unwrap_or_default();
+        let before = self.written_calls.push(&before);
+        self.written_calls.called(true);
+        self.tell(before);
+        Some(calls)
     }
 
     /// Adds the last step to `generated`: the engine's own count (the native path does not stream
@@ -224,6 +282,10 @@ impl<'a> ApiTurn<'a> {
         let (content, reasoning) = self.think_filter.process_token(token);
         if !should_skip && reasoning.is_some() {
             self.reasoning_tokens += 1;
+        }
+        if let Some(more) = self.listener.as_mut().map(|l| l.push(token)) {
+            let more = self.written_calls.push(&more);
+            self.tell(more);
         }
         if !self.streaming() {
             return;
@@ -271,6 +333,10 @@ impl cluaiz_agents::turn::Agent for ApiTurn<'_> {
                 } else {
                     tracing::info!("🔄 [API] Step {step}: generating again with the tool result");
                     self.tool_turns.continuation(self.ctx)
+                };
+                let prompt = match &self.request.turn_tools {
+                    Some(own) => own.with_effort(prompt),
+                    None => prompt,
                 };
                 let response = self.ctx
                     .dispatch(&self.state.host, Some(&prompt), max_tokens)
@@ -339,6 +405,9 @@ impl cluaiz_agents::turn::Agent for ApiTurn<'_> {
         if !calls.is_empty() && !self.calls_off {
             return Ok(self.answer_with_calls(text, &answer, calls));
         }
+        if let Some(calls) = self.take_written_calls(&answer) {
+            return Ok(self.answer_with_calls(text, &answer, calls));
+        }
         self.last_raw = text.clone();
         Ok(Generated::Answer { said: text, calls: Vec::new() })
     }
@@ -365,15 +434,20 @@ impl cluaiz_agents::turn::Agent for ApiTurn<'_> {
             return CallRun::Client;
         }
 
+        if let Some(refused) = request.turn_tools.as_ref().and_then(|own| own.refuses(raw_fn_name)) {
+            return CallRun::Done(refused);
+        }
+        // A function Engine code gave this turn
+        let own = request.turn_tools.clone().filter(|own| own.has(raw_fn_name));
         // A saved automation offered in this turn: it runs in Automation, after the chat's own approval
-        let extension = ctx.extension_tools.iter().find(|t| t.function == raw_fn_name).cloned();
+        let extension = ctx.extension_tools.iter().find(|t| t.function == raw_fn_name && own.is_none()).cloned();
         // One of the session's agents, given a task by the model
         let agent_call = ctx.agent_tool && raw_fn_name == super::agent_tool::AGENT_RUN_TOOL && extension.is_none();
 
         // find_tools / load_tool / unload_tool, memory and project reads are answered by the Engine
         // itself; a tool called by its id before it was loaded is answered as load_tool
-        let implicit_load = extension.is_none() && !agent_call && super::tool_turns::needs_load(ctx, &self.tool_turns, session_id.as_deref(), raw_fn_name);
-        let is_meta_tool = !agent_call && (implicit_load
+        let implicit_load = extension.is_none() && own.is_none() && !agent_call && super::tool_turns::needs_load(ctx, &self.tool_turns, session_id.as_deref(), raw_fn_name);
+        let is_meta_tool = !agent_call && own.is_none() && (implicit_load
             || (ctx.tool_load_room.is_some() && cluaiz_agents::ToolSearch::is_meta_tool(raw_fn_name))
             || ((ctx.memory_tools || raw_fn_name == super::recall::TASK_UPDATE_TOOL)
                 && ctx.ledger_turn.is_some()
@@ -386,14 +460,14 @@ impl cluaiz_agents::turn::Agent for ApiTurn<'_> {
         };
         // One of the project's saved APIs, called without the http-request plugin
         let mut saved_api = None;
-        if let (true, Some(workspace)) = (ctx.api_call && raw_fn_name == cluaiz_agents::workspace::source_call::CALL_API, &ctx.project) {
+        if let (true, Some(workspace)) = (own.is_none() && ctx.api_call && raw_fn_name == cluaiz_agents::workspace::source_call::CALL_API, &ctx.project) {
             let input = serde_json::from_str::<Value>(&payload_str).unwrap_or(Value::Null);
             if let Err(why) = workspace.sources.may_call(&input) {
                 return CallRun::Done(format!("{raw_fn_name}: {why}"));
             }
             saved_api = Some(input);
         }
-        let resolved_target = if is_meta_tool || extension.is_some() || agent_call || saved_api.is_some() {
+        let resolved_target = if is_meta_tool || own.is_some() || extension.is_some() || agent_call || saved_api.is_some() {
             None
         } else if let Some(ref sid) = session_id {
             cluaiz_agents::ToolsEngine::resolve_function_target_for_session(sid, raw_fn_name)
@@ -403,6 +477,8 @@ impl cluaiz_agents::turn::Agent for ApiTurn<'_> {
         };
         let (comp_type, comp_name, tool_sub_func) = if let Some(automation) = &extension {
             ("automation".to_string(), automation.tool.clone(), None)
+        } else if own.is_some() {
+            ("engine".to_string(), raw_fn_name.to_string(), None)
         } else if agent_call {
             ("agent".to_string(), raw_fn_name.to_string(), None)
         } else if saved_api.is_some() {
@@ -415,6 +491,11 @@ impl cluaiz_agents::turn::Agent for ApiTurn<'_> {
         } else {
             ("plugin".to_string(), raw_fn_name.to_string(), None)
         };
+        // A skill is instructions, which the model has when it is loaded: nothing would run, so the user
+        // is not asked for it
+        if comp_type == "skill" && tool_sub_func.is_none() && super::tool_turns::is_loaded(ctx, &self.tool_turns, session_id.as_deref(), &comp_name) {
+            return CallRun::Done(cluaiz_core::prompts::render("tools.guidance_only", &[("tool", &comp_name)]));
+        }
         let database = if cluaiz_agents::mcp::database::protected(&comp_type,&comp_name) {
             let Some(session) = ctx.chat_id.as_deref() else { return CallRun::Done("Select a project session for SQL writes.".into()); };
             let Ok(scope) = cluaiz_agents::plugins::http::connection::Scope::chat(request.caller_user.as_deref(),session) else {
@@ -446,7 +527,9 @@ impl cluaiz_agents::turn::Agent for ApiTurn<'_> {
                 return CallRun::Done("Invalid HTTP request. Use public inputs or a saved connection.".to_string());
             };
             json!({"request":label}).to_string()
-        } else { payload_str.clone() };
+        } else {
+            own.as_ref().and_then(|own| own.shown(raw_fn_name, &payload_str)).unwrap_or_else(|| payload_str.clone())
+        };
         let api_input = api_input.filter(cluaiz_agents::plugins::http::protected);
         let public_call_name = comp_name.clone();
         tracing::info!("Tool call: {} {} ({:?})", comp_type, public_call_name, tool_sub_func);
@@ -477,6 +560,11 @@ impl cluaiz_agents::turn::Agent for ApiTurn<'_> {
             .map(|t| t.security_mode)
             .unwrap_or(cluaiz_agents::SecurityMode::Inherit);
 
+        // A call of its own function that cannot be done is answered before the user is asked for it
+        let (own_asks, own_refused) = match &own {
+            Some(own) => own.before(raw_fn_name, ctx.approval_mode, &payload_str).await,
+            None => (None, None),
+        };
         // Human-in-the-loop approval gate; searching other chats asks first (policy cross_chat: ask)
         let assessment = if database.is_some() {
             super::authorize::Assessment { requires_approval:true, capabilities:vec!["database:exact_write".into()] }
@@ -485,6 +573,8 @@ impl cluaiz_agents::turn::Agent for ApiTurn<'_> {
         } else if let Some(automation) = &extension {
             // A strict chat asks before every automation; other modes keep the automation's own confirm rule
             super::authorize::Assessment { requires_approval: automation.confirm || ctx.approval_mode == "strict", capabilities: vec!["automation:run".to_string()] }
+        } else if own.is_some() {
+            super::authorize::Assessment { requires_approval: own_asks.is_some(), capabilities: vec![own_asks.unwrap_or("engine:own").to_string()] }
         } else if agent_call {
             // The agent's own tool calls ask for approval themselves; a strict chat asks first
             super::authorize::Assessment { requires_approval: ctx.approval_mode == "strict", capabilities: vec!["agent:run".to_string()] }
@@ -559,6 +649,10 @@ impl cluaiz_agents::turn::Agent for ApiTurn<'_> {
             }])));
             let executed = if let Some(automation) = &extension {
                 super::automations::run(&self.state, automation, &payload_str, ctx.chat_id.as_deref()).await.map_err(|e| anyhow::anyhow!(e))
+            } else if let Some(refused) = own_refused {
+                Ok(refused)
+            } else if let Some(own) = &own {
+                Ok((own.run)(raw_fn_name.to_string(), serde_json::from_str(&payload_str).unwrap_or(Value::Null)).await)
             } else if agent_call {
                 let session = ctx.chat_id.clone().unwrap_or_default();
                 let asking = ctx.resolved_model_name.clone();

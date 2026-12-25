@@ -21,7 +21,9 @@ pub fn schema(session: &str) -> anyhow::Result<Option<Value>> {
     if session.matches("/agents/").count() >= MAX_DEPTH {
         return Ok(None);
     }
-    let agents = cluaiz_agents::memory::agents::list(session)?;
+    let mut agents = cluaiz_agents::memory::agents::list(session)?;
+    // The worker of one background job is no agent the chat hands tasks to
+    agents.retain(|a| a.role.as_deref() != Some(crate::cep::methods::agents::JOB_ROLE));
     if agents.is_empty() {
         return Ok(None);
     }

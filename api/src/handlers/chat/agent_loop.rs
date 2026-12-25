@@ -245,7 +245,8 @@ pub async fn execute_streaming_loop(
         super::turn_end::end_tools(&ctx, req_session_id.as_deref(), &tool_turns);
         // What the Engine added to this turn, so the next request renders it the same way (before
         // the closing chunk, which carries the new events for apps that keep the chat themselves)
-        let memory_events = super::preflight::record_turn(&state_clone, &ctx, tool_turns.steps(), &visible_answer, &tool_events);
+        let no_answer = super::turn_end::no_answer(client_call, reasoning_tokens_count > 0);
+        let memory_events = super::preflight::record_turn(&state_clone, &ctx, tool_turns.steps(), &visible_answer, no_answer, &tool_events);
 
         // Engine report (llama.cpp timings + load values) is always sent, like llama-server's "timings"
         let mut engine_chunk = json!({

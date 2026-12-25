@@ -115,6 +115,9 @@ pub fn render_history(
             let seen = occurrences.entry(trimmed(&original.content)).or_insert(0);
             let key = cluaiz_agents::turn_key(&text, *seen);
             *seen += 1;
+            if let Some(job) = &message.job {
+                message.content = MessageContent::Text(job.shown(&text));
+            }
             if index == last_index {
                 rendered.current_key = Some(key);
             } else {
@@ -153,6 +156,34 @@ pub fn hidden_messages(message_count: usize, origin: &[Option<usize>], plan: &Re
         }
     }
     (0..message_count.saturating_sub(1)).filter(|i| !shown[*i]).collect()
+}
+
+/// Puts a user message before each one the assistant wrote without being asked, such as the greeting of a
+/// call: Anthropic, Gemini and many chat templates want the user first and then both in turns. The last
+/// message stays as it is, because an answer may be continued.
+pub fn ask_before(messages: &mut Vec<ExternalMessage>, origin: &mut Vec<Option<usize>>) {
+    let spoken = |m: &ExternalMessage| m.role.eq_ignore_ascii_case("assistant") && m.tool_calls.is_none() && !m.content.text_ref().contains(cluaiz_core::tool_calls::OPEN);
+    let mut at = 0;
+    while at + 1 < messages.len() {
+        let unasked = messages[at].role.eq_ignore_ascii_case("assistant")
+            && (at == 0 || messages[at - 1].role.eq_ignore_ascii_case("system") || spoken(&messages[at - 1]));
+        if unasked {
+            let text = cluaiz_core::prompts::text("chat.unasked").trim().to_owned();
+            messages.insert(at, ExternalMessage { role: "user".into(), content: MessageContent::Text(text), ..Default::default() });
+            origin.insert(at, None);
+            at += 1;
+        }
+        at += 1;
+    }
+}
+
+/// The hint of a turn with its note (`turn_note`) behind it, next to the user's words
+pub fn noted(note: Option<&str>, hint: &str) -> String {
+    match note.map(str::trim).filter(|note| !note.is_empty()) {
+        Some(note) if hint.is_empty() => note.to_owned(),
+        Some(note) => format!("{hint}\n\n{note}"),
+        None => hint.to_owned(),
+    }
 }
 
 /// Adds what the Engine puts into this request: the tool hint in front of the current user
@@ -526,6 +557,44 @@ mod client_call_tests {
         assert_eq!((out[2]["tool_call_id"].clone(), out[3]["tool_call_id"].clone()), (calls[0]["id"].clone(), calls[1]["id"].clone()));
         // An installed model gets the plain form
         assert!(!format!("{:?}", request_for(&sent_back(gemini_calls(json!("EpsD"))), None)).contains("EpsD"));
+    }
+
+    /// Every provider and template gets the user first, and then both in turns
+    #[test]
+    fn a_message_nobody_asked_for_gets_a_user_message_before_it() {
+        let say = |role: &str, text: &str| ExternalMessage { role: role.into(), content: MessageContent::Text(text.into()), ..Default::default() };
+        let roles = |m: &[ExternalMessage]| m.iter().map(|m| m.role.clone()).collect::<Vec<_>>();
+        let mut messages = vec![say("system", "s"), say("assistant", "Hello"), say("assistant", "They read"), say("user", "Good")];
+        let mut origin = vec![Some(0), Some(1), Some(2), Some(3)];
+        ask_before(&mut messages, &mut origin);
+        assert_eq!(roles(&messages), ["system", "user", "assistant", "user", "assistant", "user"]);
+        assert_eq!(origin, [Some(0), None, Some(1), None, Some(2), Some(3)]);
+        let again = messages.clone();
+        ask_before(&mut messages, &mut origin);
+        assert_eq!(messages.len(), again.len());
+        // A chat in turns, an answer to be continued, and an answer after a call stay as they are
+        let call = format!("{}{{}}</tool_call>", cluaiz_core::tool_calls::OPEN);
+        for same in [vec![say("user", "a"), say("assistant", "b"), say("user", "c")], vec![say("user", "a"), say("assistant", "b"), say("assistant", "c")],
+            vec![say("user", "a"), say("assistant", &call), say("assistant", "b"), say("user", "c")]] {
+            let mut messages = same.clone();
+            ask_before(&mut messages, &mut vec![None; same.len()]);
+            assert_eq!(messages.len(), same.len(), "{:?}", roles(&same));
+        }
+    }
+
+    #[test]
+    fn a_note_stands_between_the_hint_and_the_words_of_the_user() {
+        let with = |note, hint: &str| {
+            let mut messages = vec![ExternalMessage { role: "user".into(), content: MessageContent::Text("How far is it?".into()), ..Default::default() }];
+            inject(&mut messages, &mut vec![None], &noted(note, hint), "");
+            messages[0].content.text_content()
+        };
+        assert_eq!(with(None, ""), "How far is it?");
+        assert_eq!(with(Some(" "), ""), "How far is it?");
+        assert!(with(Some("One job works."), "").starts_with("One job works."));
+        let (hint, note, words) = ("Tools: a", "One job works.", "How far is it?");
+        let all = with(Some(note), hint);
+        assert!(all.find(hint) < all.find(note) && all.find(note) < all.find(words) && all.ends_with(words), "{all}");
     }
 
     #[test]

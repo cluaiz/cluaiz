@@ -170,6 +170,24 @@ pub struct ExternalChatRequest {
     /// holds the model, so this request does not queue for it (`admission`). Never read from the body.
     #[serde(skip)]
     pub within_turn: bool,
+    /// Trusted in-process turns can be interrupted without touching other requests.
+    #[serde(skip)]
+    pub turn_cancel: Option<Arc<AtomicBool>>,
+    /// A style for this answer only, at the end of the system prompt (a spoken turn). It is not a
+    /// message, so the chat log never holds it. Never read from the body.
+    #[serde(skip)]
+    pub turn_instruction: Option<String>,
+    /// What the model needs to know at this moment, in front of the user's words in this prompt only: neither
+    /// the chat log nor a later prompt has it (how far background jobs are). Never read from the body.
+    #[serde(skip)]
+    pub turn_note: Option<String>,
+    /// Gets the answer's text as it is written, without thinking (a spoken turn reads it aloud), and
+    /// tells what was given out of it (`given`). The reply stays a whole, not a stream. Never read from the body.
+    #[serde(skip)]
+    pub turn_text: Option<super::given::TurnText>,
+    /// Functions of the Engine's own code for this turn (`turn_tools`). Never read from the body.
+    #[serde(skip)]
+    pub turn_tools: Option<Arc<super::turn_tools::TurnTools>>,
     /// llama.cpp load settings for this request (llama.cpp names). Missing = auto (planner + user settings).
     /// A value different from the loaded model's reloads it; n_gpu_layers / n_cpu_moe / offload_kqv bypass the planner.
     #[serde(default)]
@@ -310,6 +328,33 @@ pub struct ExternalMessage {
     pub tool_calls: Option<serde_json::Value>,
     #[serde(default)]
     pub tool_call_id: Option<String>,
+    /// The message is the result of a background job, not words of the user. Never read from the body.
+    #[serde(skip)]
+    pub job: Option<JobResult>,
+}
+
+/// Whose result a message holds, as the chat log keeps it
+#[derive(Clone, Debug)]
+pub struct JobResult {
+    /// The agent that did the job: the author of the message
+    pub agent: String,
+    /// `{task_id, title, agent, agent_name, session_id, status}`, and `{call_id, generation}` of the turn
+    /// that told it in a call
+    pub about: Value,
+}
+impl JobResult {
+    /// Characters of a result in a prompt. The log and the App have all of it
+    const SHOWN: usize = 2400;
+    /// What a model reads of a logged result: the first line, which says what it is, its beginning, and how
+    /// much is missing. It is the same in every later turn, so the start of the prompt stays as it was
+    pub fn shown(&self, text: &str) -> String {
+        let (head, result) = text.split_once("\n\n").unwrap_or(("", text));
+        let Some((at, _)) = result.char_indices().nth(Self::SHOWN) else {
+            return text.to_owned();
+        };
+        let (shown, all, task) = (Self::SHOWN, result.chars().count(), self.about["task_id"].as_str().unwrap_or_default());
+        format!("{head}\n\n{} (…)\n\n[Only the first {shown} of {all} characters of this report are here. task_id: {task}]", result[..at].trim_end())
+    }
 }
 
 /// API error type of an engine error: llama-server's `exceed_context_size_error` (HTTP 400) when the
