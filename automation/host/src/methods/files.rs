@@ -1,7 +1,8 @@
 //! `automations.schema`, `automations.validate`, `automations.save`, `automations.get`, `automations.list`, `automations.delete`
 //! (docs/automation/methods/).
 
-use super::common::{self, given, owner_confirms, typed, FormatName, Given};
+use super::common::{self, confirm, given, owner_confirms, typed, FormatName, Given};
+use crate::folders::narrowed;
 use crate::service;
 use cluaiz_api::cep::CallCtx;
 use cluaiz_automation::format::{json_schema, tables};
@@ -13,13 +14,16 @@ use cluaiz_cep::error as code;
 use cluaiz_cep::{Call, CepError};
 use schemars::JsonSchema;
 use serde::Deserialize;
-use serde_json::{json, Value};
+use serde_json::{json, Map, Value};
 
 #[derive(Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct SchemaParams {
     /// A format version such as `cluaiz.automation/1`; default the newest
     pub version: Option<String>,
+    /// The short schema for the argument of a function a model calls: the kinds of steps and triggers without
+    /// the fields beside them. Default false
+    pub short: Option<bool>,
 }
 
 pub async fn schema(_ctx: CallCtx, _call: Call, params: SchemaParams) -> Result<Value, CepError> {
@@ -27,7 +31,8 @@ pub async fn schema(_ctx: CallCtx, _call: Call, params: SchemaParams) -> Result<
     if !tables::VERSIONS.contains(&version.as_str()) {
         return Err(typed(code::INVALID_PARAMS, "unknown_version", format!("`{version}` is not a format this release reads"), json!({ "versions": tables::VERSIONS })));
     }
-    Ok(json!({ "version": version, "versions": tables::VERSIONS, "formats": ["json", "yaml"], "schema": json_schema::automation_schema() }))
+    let schema = if params.short.unwrap_or(false) { json_schema::short_schema() } else { json_schema::automation_schema() };
+    Ok(json!({ "version": version, "versions": tables::VERSIONS, "formats": ["json", "yaml"], "schema": schema }))
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
@@ -82,6 +87,8 @@ pub struct SaveParams {
     pub overwrite: Option<bool>,
     /// The user accepted `permissions_needed` from the last answer
     pub permissions_confirmed: Option<bool>,
+    /// The places of folders that are links, as `folders_lead_to` of the last answer gave them: the user saw them
+    pub folders_lead_to: Option<Map<String, Value>>,
     /// Turn its triggers on after saving (default true)
     pub enable: Option<bool>,
     /// The project, by its id from `projects.list` (default the current folder)
@@ -112,18 +119,21 @@ pub async fn save(ctx: CallCtx, call: Call, params: SaveParams) -> Result<Value,
     // What the user must have confirmed: what the file lists, and what its steps use
     let wanted = permissions::merge(automation.get("permissions").unwrap_or(&Value::Null), &report.permissions_needed);
     let confirmed = store.settings_inner(&name).map_err(|error| common::io("cannot read automation settings", error))?["permissions"].clone();
-    if !permissions::covers(&confirmed, &wanted) {
+    let kept = if let Some(open) = service::unconfirmed(&automation, &report.permissions_needed, &confirmed, Some(&store.project)) {
         if !params.permissions_confirmed.unwrap_or(false) {
-            return Err(typed(code::CONFLICT, "permissions_unconfirmed", "the automation needs permissions the owner has not confirmed; show permissions_needed to the owner and save again with permissions_confirmed: true", json!({ "permissions_needed": wanted, "permissions_missing": report.permissions_missing })));
+            let why = "the automation needs permissions the owner has not confirmed; show permissions_needed to the owner and save again with permissions_confirmed: true";
+            return Err(common::ask_user(&call, open, why, json!(report.permissions_missing), &confirmed, &store.project));
         }
-        owner_confirms(&call, &format!("let the automation {name} use {wanted}"))?;
-    }
+        confirm(&call, &format!("the automation {name}"), &wanted, &confirmed, &store.project, params.folders_lead_to.as_ref())?
+    } else {
+        narrowed(wanted.clone(), &confirmed)
+    };
     let covered = automation.get("permissions").is_some_and(|p| permissions::covers(p, &wanted));
     let text = if covered { text } else { store::with_permissions(&text, format, &automation, &wanted) };
     let path = store.save_inner(&name, format, &text).map_err(|e| common::io("cannot write the automation file", e))?;
     let enabled = params.enable.unwrap_or(true);
     let switched_off = store.settings_inner(&name).map_err(|error| common::io("cannot read automation settings", error))?["disabled_triggers"].clone();
-    store.set_settings_inner(&name, &json!({ "enabled": enabled, "permissions": wanted, "hash": report.hash, "disabled_triggers": switched_off, "project": store.project_text() })).map_err(|e| common::io("cannot keep the automation's settings", e))?;
+    store.set_settings_inner(&name, &json!({ "enabled": enabled, "permissions": kept, "hash": report.hash, "disabled_triggers": switched_off, "project": store.project_text() })).map_err(|e| common::io("cannot keep the automation's settings", e))?;
         let file = store.find_inner(&name).map_err(|error| common::io("cannot read automations", error))?.ok_or_else(|| common::not_found(&name))?;
         (path, wanted, file)
     };

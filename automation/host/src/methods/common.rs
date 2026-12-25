@@ -1,7 +1,8 @@
 //! What the `automations.*` methods share: names and scopes, reading an automation from params, automation
 //! summaries, typed errors, and the user's confirmation of permissions.
 
-use crate::service::Service;
+use crate::folders::{self, Places};
+use crate::service::{Service, Unconfirmed};
 use cluaiz_automation::format::{parse_text, Format};
 use cluaiz_automation::journal;
 use cluaiz_automation::problem::Problem;
@@ -10,7 +11,8 @@ use cluaiz_cep::error as code;
 use cluaiz_cep::{Call, CepError};
 use schemars::JsonSchema;
 use serde::Deserialize;
-use serde_json::{json, Value};
+use serde_json::{json, Map, Value};
+use std::path::Path;
 
 #[derive(Debug, Clone, Copy, Deserialize, JsonSchema)]
 #[serde(rename_all = "lowercase")]
@@ -114,6 +116,42 @@ pub fn owner_confirms(call: &Call, what: &str) -> Result<(), CepError> {
     } else {
         call.require_approval(what)
     }
+}
+
+/// Nothing was done: the user must agree to `open` first. Its data has what to show them
+pub fn ask_user(call: &Call, open: Unconfirmed, permissions: &str, missing: Value, before: &Value, project: &Path) -> CepError {
+    let mut message = open.message(permissions);
+    let mut data = json!({ "permissions_needed": open.wanted, "permissions_missing": missing });
+    let leads = Places::of(&open.wanted, before, project).leads();
+    // Another caller does not learn what a link on this machine points to; its approval names it
+    if call.principal.owner && !leads.is_empty() {
+        message = format!("{message}. {}", folders::leads_text(&leads));
+        data["folders_lead_to"] = json!(leads);
+    }
+    typed(code::CONFLICT, "permissions_unconfirmed", message, data)
+}
+
+/// The user's yes to `wanted`: the permissions to keep, with the places its folders lead to. Folders that are
+/// links are confirmed only with their places in view: a caller who is the user sends them back (`shown`), for
+/// another caller the approval names them
+pub fn confirm(call: &Call, what: &str, wanted: &Value, before: &Value, project: &Path, shown: Option<&Map<String, Value>>) -> Result<Value, CepError> {
+    let places = Places::of(wanted, before, project);
+    let leads = places.leads();
+    let links = folders::leads_text(&leads);
+    if call.principal.owner && places.linked() && shown != Some(&leads) {
+        let message = format!("{links}. Allow it only if that is the place you mean");
+        return Err(typed(code::CONFLICT, "permissions_unconfirmed", message, json!({ "permissions_needed": wanted, "folders_lead_to": leads })));
+    }
+    let target = format!("let {what} use {wanted}{}", if links.is_empty() { links.clone() } else { format!("; {links}") });
+    let approvals = &call.shared.approvals;
+    let stale = |id: &String| places.linked() && !approvals.target(id).is_some_and(|text| text.contains(&links));
+    if !call.principal.owner && call.approval.as_ref().is_some_and(stale) {
+        // The approval was given before the link led here
+        let again = approvals.request(&call.principal.id, call.method, call.digest, &target);
+        return Err(CepError::approval_required(&again.id, call.method, &target, &again.expires_at));
+    }
+    owner_confirms(call, &target)?;
+    Ok(places.confirmed(wanted.clone(), before))
 }
 
 /// The summary of `automations.get`, `automations.list` and `automations.save`

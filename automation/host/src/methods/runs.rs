@@ -1,6 +1,6 @@
 //! `automations.run`, `automations.runs`, `automations.run_get` (docs/automation/methods/).
 
-use super::common::{self, owner_confirms, typed};
+use super::common::{self, confirm, typed};
 use crate::service::{self, concurrency, Launch};
 use cluaiz_api::cep::CallCtx;
 use cluaiz_automation::journal::{self, RunRecord};
@@ -28,6 +28,8 @@ pub struct RunParams {
     pub automation: Option<Value>,
     /// For an inline `automation`: the user accepts its permissions
     pub permissions_confirmed: Option<bool>,
+    /// The places of folders that are links, as `folders_lead_to` of the last answer gave them: the user saw them
+    pub folders_lead_to: Option<Map<String, Value>>,
     /// The run's inputs, checked against the automation's `inputs`
     pub inputs: Option<Value>,
     /// Sample trigger data for a test; default `{ kind: "manual" }`
@@ -63,8 +65,8 @@ pub async fn run(ctx: CallCtx, call: Call, params: RunParams) -> Result<Value, C
         return Err(common::invalid_automation(&report.problems));
     }
     let granted = if expected.is_some() {
-        if let Some(wanted) = service::unconfirmed(&automation, &report.permissions_needed, &confirmed) {
-            return Err(typed(code::CONFLICT, "permissions_unconfirmed", "the automation asks for permissions the owner has not confirmed (it was changed outside Automation, or never saved with automations.save); save it again with automations.save", json!({ "permissions_needed": wanted, "permissions_confirmed": confirmed })));
+        if let Some(open) = service::unconfirmed(&automation, &report.permissions_needed, &confirmed, Some(&store.project)) {
+            return Err(typed(code::CONFLICT, "permissions_unconfirmed", open.message("the automation asks for permissions the owner has not confirmed (it was changed outside Automation, or never saved with automations.save); save it again with automations.save"), json!({ "permissions_needed": open.wanted, "permissions_confirmed": confirmed })));
         }
         confirmed
     } else {
@@ -72,8 +74,7 @@ pub async fn run(ctx: CallCtx, call: Call, params: RunParams) -> Result<Value, C
         if !params.permissions_confirmed.unwrap_or(false) {
             return Err(typed(code::CONFLICT, "permissions_unconfirmed", "an unsaved automation runs only with permissions_confirmed: true", json!({ "permissions_needed": wanted })));
         }
-        owner_confirms(&call, &format!("let an unsaved automation use {wanted}"))?;
-        wanted
+        confirm(&call, "an unsaved automation", &wanted, &Value::Null, &store.project, params.folders_lead_to.as_ref())?
     };
     let inputs = params.inputs.unwrap_or(Value::Null);
     prepare_inputs(&automation, &inputs).map_err(|error| typed(code::INVALID_PARAMS, "invalid_input", error.message, error.details))?;
@@ -260,8 +261,8 @@ pub async fn rerun_from(ctx: CallCtx, call: Call, params: RerunParams) -> Result
         return Err(common::invalid_automation(&report.problems));
     }
     let confirmed = store.settings(&earlier.automation).map_err(|error| common::io("cannot read automation settings", error))?["permissions"].clone();
-    if let Some(wanted) = service::unconfirmed(&automation, &report.permissions_needed, &confirmed) {
-        return Err(typed(code::CONFLICT, "permissions_unconfirmed", "the automation asks for permissions the owner has not confirmed; save it again with automations.save", json!({ "permissions_needed": wanted })));
+    if let Some(open) = service::unconfirmed(&automation, &report.permissions_needed, &confirmed, Some(&store.project)) {
+        return Err(typed(code::CONFLICT, "permissions_unconfirmed", open.message("the automation asks for permissions the owner has not confirmed; save it again with automations.save"), json!({ "permissions_needed": open.wanted })));
     }
     let inputs = params.inputs.unwrap_or_else(|| earlier.inputs.clone());
     prepare_inputs(&automation, &inputs).map_err(|error| typed(code::INVALID_PARAMS, "invalid_input", error.message, error.details))?;

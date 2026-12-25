@@ -1,15 +1,14 @@
 //! `automations.enable` and `automations.disable`: an automation's triggers on or off (docs/automation/methods/).
 
-use super::common::{self, owner_confirms, typed};
+use super::common::{self, confirm};
 use crate::service;
 use crate::triggers;
 use cluaiz_api::cep::CallCtx;
 use cluaiz_automation::validate;
-use cluaiz_cep::error as code;
 use cluaiz_cep::{Call, CepError};
 use schemars::JsonSchema;
 use serde::Deserialize;
-use serde_json::{json, Value};
+use serde_json::{json, Map, Value};
 
 #[derive(Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -18,6 +17,8 @@ pub struct EnableParams {
     pub name: String,
     /// The user accepts the permissions the file asks for
     pub permissions_confirmed: Option<bool>,
+    /// The places of folders that are links, as `folders_lead_to` of the last answer gave them: the user saw them
+    pub folders_lead_to: Option<Map<String, Value>>,
     /// Only these trigger ids (default all)
     pub triggers: Option<Vec<String>>,
     /// The project, by its id from `projects.list` (default the current folder)
@@ -63,12 +64,13 @@ pub async fn enable(ctx: CallCtx, call: Call, params: EnableParams) -> Result<Va
         return Err(common::invalid_automation(&report.problems));
     }
     let mut settings = store.settings_inner(&file.name).map_err(|error| common::io("cannot read automation settings", error))?;
-    if let Some(wanted) = service::unconfirmed(&automation, &report.permissions_needed, &settings["permissions"]) {
+    if let Some(open) = service::unconfirmed(&automation, &report.permissions_needed, &settings["permissions"], Some(&store.project)) {
         if !params.permissions_confirmed.unwrap_or(false) {
-            return Err(typed(code::CONFLICT, "permissions_unconfirmed", "the file asks for permissions the owner has not confirmed; show them and call again with permissions_confirmed: true", json!({ "permissions_needed": wanted, "permissions_missing": report.permissions_missing })));
+            let why = "the file asks for permissions the owner has not confirmed; show them and call again with permissions_confirmed: true";
+            return Err(common::ask_user(&call, open, why, json!(report.permissions_missing), &settings["permissions"], &store.project));
         }
-        owner_confirms(&call, &format!("let the automation {} use {wanted}", file.name))?;
-        settings["permissions"] = wanted;
+        let kept = confirm(&call, &format!("the automation {}", file.name), &open.wanted, &settings["permissions"], &store.project, params.folders_lead_to.as_ref())?;
+        settings["permissions"] = kept;
     }
     let mut off = switched_off(&settings);
     match &params.triggers {

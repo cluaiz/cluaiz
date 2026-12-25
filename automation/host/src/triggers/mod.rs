@@ -240,8 +240,8 @@ pub async fn sync(service: &Arc<Service>, project: &str, name: &str, startup: bo
         set_all(Live::new("disabled"));
     } else if !report.valid {
         set_all(Live::error("the automation has errors; automations.validate lists them"));
-    } else if service::unconfirmed(&automation, &report.permissions_needed, &settings["permissions"]).is_some() {
-        set_all(Live { status: "waiting_for_permission", next_at: None, message: Some("the file asks for permissions not confirmed; automations.enable with permissions_confirmed".into()) });
+    } else if let Some(open) = service::unconfirmed(&automation, &report.permissions_needed, &settings["permissions"], Some(&store.project)) {
+        set_all(Live { status: "waiting_for_permission", next_at: None, message: Some(open.message("the file asks for permissions not confirmed; automations.enable with permissions_confirmed")) });
     } else {
         let switched_off: Vec<&str> = settings["disabled_triggers"].as_array().map(|a| a.iter().filter_map(Value::as_str).collect()).unwrap_or_default();
         let permissions = settings["permissions"].clone();
@@ -321,8 +321,8 @@ pub async fn fire(service: &Arc<Service>, project: &str, name: &str, id: &str, d
     if !report.valid {
         return failed("the automation has errors; automations.validate lists them".into());
     }
-    if service::unconfirmed(&automation, &report.permissions_needed, &settings["permissions"]).is_some() {
-        return failed("the file asks for permissions the owner has not confirmed".into());
+    if let Some(open) = service::unconfirmed(&automation, &report.permissions_needed, &settings["permissions"], Some(&store.project)) {
+        return failed(open.message("the file asks for permissions the owner has not confirmed"));
     }
     let (trigger_data, inputs) = match trigger::admit(&owner, &spec, data, chrono::Utc::now()) {
         Ok(Admit::Run { trigger, inputs }) => (trigger, inputs),

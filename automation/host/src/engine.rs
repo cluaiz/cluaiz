@@ -3,6 +3,7 @@
 //! caller), the chat pipeline for `ask`, and the approval store for questions to the user.
 
 use crate::catalog::Snapshot;
+use crate::folders::{self, Places};
 use async_trait::async_trait;
 use axum::extract::State;
 use axum::Json;
@@ -41,7 +42,8 @@ pub(crate) fn expand_home(path: &str) -> PathBuf {
     }
 }
 
-/// The run's principal: the automation's scopes (never admin) and its folders, plus the folders of the
+/// The run's principal: the automation's scopes (never admin) and its folders that still lead where
+/// the user confirmed them, plus the folders of the
 /// tools it may run (the Engine checks a tool's folder against the caller's roots)
 pub fn principal(run: &RunInfo, workspace: &Path) -> Principal {
     let list = |field: &str| -> Vec<String> { run.permissions.get(field).and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_str).map(String::from).collect() };
@@ -54,7 +56,7 @@ pub fn principal(run: &RunInfo, workspace: &Path) -> Principal {
             _ => Scope::Read,
         })
         .collect();
-    let mut roots: Vec<PathBuf> = list("folders").iter().filter_map(|f| cluaiz_api::cep::roots::resolve(&expand_home(f).to_string_lossy(), workspace, false).ok()).collect();
+    let mut roots = folders::granted(&run.permissions, workspace);
     // Made by the Engine, so its full form is asked for as a granted folder's is
     roots.extend(run.files.iter().filter_map(|f| cluaiz_api::cep::roots::resolve(&f.to_string_lossy(), workspace, false).ok()));
     for tool in list("tools") {
@@ -185,7 +187,15 @@ impl StepHost for EngineDoor {
                 outcome = self.invoke(&principal, method, params, Some(id)).await;
             }
         }
-        let result = outcome.map_err(step_error)?;
+        let result = outcome.map_err(|error| {
+            // A folder that leads elsewhere since the run began is no longer granted; say so
+            let places = || Places::of(&run.permissions, &run.permissions, &workspace).ask_again(&run.permissions);
+            let roots = error.data.as_ref().is_some_and(|d| d["needs"] == "roots");
+            let why = roots.then(places).flatten();
+            let mut error = step_error(error);
+            error.message.extend(why.map(|why| format!(". {why}")));
+            error
+        })?;
         // A method that runs as a task: wait for its result
         if let Some(task_id) = result.get("task").and_then(|t| t.get("task_id")).and_then(Value::as_str) {
             let tasks = &self.state.cep.shared().tasks;

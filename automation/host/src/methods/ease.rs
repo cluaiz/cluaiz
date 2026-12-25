@@ -30,6 +30,8 @@ pub struct NodesParams {
     pub schemas: Option<bool>,
     /// Include `steps`, `triggers` and `operators` (default true)
     pub catalog: Option<bool>,
+    /// Include `guide`: how an automation is written, as text for a model, with these nodes (default false)
+    pub guide: Option<bool>,
 }
 
 pub async fn nodes(ctx: CallCtx, _call: Call, params: NodesParams) -> Result<Value, CepError> {
@@ -47,6 +49,7 @@ pub async fn nodes(ctx: CallCtx, _call: Call, params: NodesParams) -> Result<Val
             words.iter().all(|w| text.contains(w))
         });
     }
+    let guide = params.guide.unwrap_or(false).then(|| ease::draft::guide(&nodes));
     if !params.schemas.unwrap_or(true) {
         for node in &mut nodes {
             if let Some(map) = node.as_object_mut() {
@@ -56,6 +59,9 @@ pub async fn nodes(ctx: CallCtx, _call: Call, params: NodesParams) -> Result<Val
         }
     }
     let mut out = json!({ "nodes": nodes });
+    if let Some(guide) = guide {
+        out["guide"] = json!(guide);
+    }
     if params.catalog.unwrap_or(true) {
         out["steps"] = json!(ease::step_kinds());
         out["triggers"] = json!(ease::trigger_kinds());

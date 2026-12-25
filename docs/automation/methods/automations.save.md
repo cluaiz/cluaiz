@@ -37,6 +37,11 @@ params:
     req: false
     desc: "The owner accepted `permissions_needed` from the last answer"
     example: true
+  - name: "folders_lead_to"
+    type: "object | null"
+    req: false
+    desc: "The places of folders that are links, as `folders_lead_to` of the last answer gave them: the owner saw them"
+    example: null
   - name: "text"
     type: "string | null"
     req: false
@@ -159,6 +164,8 @@ errors:
 
 Writes an automation file into the current project's `.agents/automations/` (the default workspace `~/.cluaiz/workspace` when no project is chosen), after the checks of `automations.validate`. When the automation uses more than its `permissions` list (or has none), the first call answers `permissions_unconfirmed` with the list; the caller shows it to the owner and calls again with `permissions_confirmed: true`, and the list is written into the file.
 
+The places the folders lead to are kept with the owner's yes ([where a folder leads](../permissions.md#where-a-folder-leads)). The answer is `permissions_unconfirmed` too when one of them leads to another place than then, or when no place was kept.
+
 ## Endpoint, execution and permissions
 
 | Property | Contract |
@@ -175,7 +182,7 @@ Send a Bearer token when API authentication is enabled. Authentication failures 
 ## How it works
 
 1. Validate as `automations.validate`; errors refuse the save
-2. Compare used permissions with the automation's own; when more is needed and not confirmed, answer `permissions_unconfirmed`
+2. Compare used permissions with the automation's own, and the places of its folders with the confirmed ones; when something is not confirmed, answer `permissions_unconfirmed`
 3. An automation of that name exists: without `overwrite`, answer `automation_exists`; with it, ask for approval
 4. Write the file in the format given (YAML text as sent, comments kept)
 5. Enable its triggers unless `enable` is false
@@ -184,7 +191,7 @@ Send a Bearer token when API authentication is enabled. Authentication failures 
 flowchart TD
     C["Client request"] --> A["Authentication, principal and typed params"]
     A --> P0["Validate as automations.validate; errors refuse the save"]
-    P0 --> P1["Compare used permissions with the automation's own; when more is needed and not confirmed, answer permissions_unconfirmed"]
+    P0 --> P1["Compare used permissions with the automation's own, and the places of its folders with the confirmed ones; when something is not confirmed, answer permissions_unconfirmed"]
     P1 --> P2["An automation of that name exists: without overwrite, answer automation_exists; with it, ask for approval"]
     P2 --> P3["Write the file in the format given (YAML text as sent, comments kept)"]
     P3 --> P4["Enable its triggers unless enable is false"]
@@ -200,6 +207,7 @@ flowchart TD
 | `format` | "json" \| "yaml" \| null | No | The format of `text`; required with `text` |
 | `overwrite` | boolean \| null | No | Replace an automation of the same name (asks for approval); default false |
 | `permissions_confirmed` | boolean \| null | No | The owner accepted `permissions_needed` from the last answer |
+| `folders_lead_to` | object \| null | No | The places of folders that are links, as `folders_lead_to` of the last answer gave them: the owner saw them |
 | `enable` | boolean \| null | No | Turn its triggers on after saving (default true) |
 | `project` | string \| null | No | The project, by its id from `projects.list` (default the current folder); an unknown id is `project_not_found` |
 
@@ -393,7 +401,7 @@ An illustrative answer; ids, times and contents will differ:
 | `-32602` / `invalid_params` | Missing required fields, wrong types or unknown fields | Correct the request; do not retry it unchanged |
 | `-32002` / `forbidden` | The caller lacks the scope, owner role or roots; `data.needs` says which | Use an authorized caller |
 | `-32602` / `invalid_automation` | The automation has errors; `data.problems` lists them (see Validation) | Fix each problem at its `path`; `automations.validate` checks without saving |
-| `-32005` / `permissions_unconfirmed` | The automation needs permissions that are not confirmed; `data.permissions_needed` and `data.permissions_missing` list them | Show them to the owner; call again with `permissions_confirmed: true` |
+| `-32005` / `permissions_unconfirmed` | The automation needs permissions that are not confirmed; `data.permissions_needed` and `data.permissions_missing` list them | Show them to the owner; call again with `permissions_confirmed: true`. A folder that leads elsewhere: `data.folders_lead_to` has the folder as written and its place, and the message says both. Send it back unchanged with the yes |
 | `-32005` / `automation_exists` | An automation of this name exists in the current project | Send `overwrite: true`, or another `name` |
 | `-32003` / `approval_required` | Replacing a file needs the owner's approval | Approve, then retry with `params._meta.approval` |
 | `-32006` / `too_large` | The text is over 1 MB | Split the automation |

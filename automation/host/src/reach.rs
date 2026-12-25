@@ -145,8 +145,8 @@ pub async fn run_automation(state: &Arc<AppState>, run: &RunInfo, call: Automati
         return Err(AutomationError::new(Kind::InvalidInput, format!("the automation {} has errors; automations.validate lists them", call.name)));
     }
     let settings = store.settings(&file.name).map_err(|error| AutomationError::new(Kind::Unavailable, error.to_string()))?;
-    if service::unconfirmed(&automation, &report.permissions_needed, &settings["permissions"]).is_some() {
-        return Err(AutomationError::new(Kind::Permission, format!("the automation {} asks for permissions the owner has not confirmed", call.name)));
+    if let Some(open) = service::unconfirmed(&automation, &report.permissions_needed, &settings["permissions"], Some(&store.project)) {
+        return Err(AutomationError::new(Kind::Permission, open.message(&format!("the automation {} asks for permissions the owner has not confirmed", call.name))));
     }
     prepare_inputs(&automation, &call.inputs)?;
     let launch = Launch {

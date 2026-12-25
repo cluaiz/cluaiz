@@ -47,6 +47,11 @@ params:
     req: false
     desc: "For an inline `automation`: the owner accepts its permissions"
     example: null
+  - name: "folders_lead_to"
+    type: "object | null"
+    req: false
+    desc: "The places of folders that are links, as `folders_lead_to` of the last answer gave them: the owner saw them"
+    example: null
   - name: "stream"
     type: "boolean | null"
     req: false
@@ -155,6 +160,7 @@ flowchart TD
 | `dry_run` | boolean \| null | No | No side effects (default false) |
 | `mocks` | object \| null | No | Step id → output to use instead of running that step |
 | `permissions_confirmed` | boolean \| null | No | For an inline `automation`: the owner accepts its permissions |
+| `folders_lead_to` | object \| null | No | The places of folders that are links, as `folders_lead_to` of the last answer gave them: the owner saw them |
 | `stream` | boolean \| null | No | Report `step.output_delta` events for model steps (default false) |
 | `concurrency` | "parallel" \| null | No | `parallel` runs even if another run of this automation is going |
 | `project` | string \| null | No | The project, by its id from `projects.list` (default the current folder); an unknown id is `project_not_found` |
@@ -268,7 +274,7 @@ The call answers at once with a task handle:
 | `-32602` / `invalid_automation` | The automation has errors; `data.problems` lists them (see Validation) | Fix each problem at its `path`; `automations.validate` checks without saving |
 | `-32602` / `invalid_input` | The inputs do not match the automation's `inputs`; `data.errors` | Correct the inputs |
 | `-32005` / `skipped` | `concurrency: skip` and a run is going | Wait, or pass `concurrency: parallel` |
-| `-32005` / `permissions_unconfirmed` | An inline automation's permissions are not confirmed | Send `permissions_confirmed: true` after showing them |
+| `-32005` / `permissions_unconfirmed` | An inline automation's permissions are not confirmed, or a folder of a saved one leads to another place than the confirmed one | Inline: send `permissions_confirmed: true` after showing them, with `data.folders_lead_to` when it is there. Saved: confirm again with `automations.enable` or `automations.save` |
 
 ### Invalid-field example
 

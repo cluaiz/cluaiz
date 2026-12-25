@@ -22,6 +22,11 @@ params:
     req: false
     desc: "The owner accepts the permissions the file asks for"
     example: null
+  - name: "folders_lead_to"
+    type: "object | null"
+    req: false
+    desc: "The places of folders that are links, as `folders_lead_to` of the last answer gave them: the owner saw them"
+    example: null
   - name: "triggers"
     type: "string[] | null"
     req: false
@@ -98,7 +103,7 @@ errors:
 
 # automations.enable
 
-Starts listening for the automation's triggers. When the file asks for more than the owner confirmed (it was changed outside Automation, or it came with a project), the answer is `permissions_unconfirmed` until called with `permissions_confirmed: true`.
+Starts listening for the automation's triggers. When the file asks for more than the owner confirmed (it was changed outside Automation, or it came with a project), or when one of its folders leads to another place than the confirmed one ([where a folder leads](../permissions.md#where-a-folder-leads)), the answer is `permissions_unconfirmed` until called with `permissions_confirmed: true`.
 
 ## Endpoint, execution and permissions
 
@@ -116,14 +121,14 @@ Send a Bearer token when API authentication is enabled. Authentication failures 
 ## How it works
 
 1. Validate the file (errors refuse)
-2. Compare its permissions with the confirmed ones
+2. Compare its permissions, and the places of its folders, with the confirmed ones
 3. Start each trigger (schedules get their next time, file watchers start, webhooks open)
 
 ```mermaid
 flowchart TD
     C["Client request"] --> A["Authentication, principal and typed params"]
     A --> P0["Validate the file (errors refuse)"]
-    P0 --> P1["Compare its permissions with the confirmed ones"]
+    P0 --> P1["Compare its permissions, and the places of its folders, with the confirmed ones"]
     P1 --> P2["Start each trigger (schedules get their next time, file watchers start, webhooks open)"]
     P2 --> R["JSON-RPC result or explicit error"]
 ```
@@ -134,6 +139,7 @@ flowchart TD
 |---|---|---|---|
 | `name` | string | Yes | The automation's name |
 | `permissions_confirmed` | boolean \| null | No | The owner accepts the permissions the file asks for |
+| `folders_lead_to` | object \| null | No | The places of folders that are links, as `folders_lead_to` of the last answer gave them: the owner saw them |
 | `triggers` | string[] \| null | No | Only these trigger ids (default all) |
 | `project` | string \| null | No | The project, by its id from `projects.list` (default the current folder); an unknown id is `project_not_found` |
 
@@ -234,7 +240,7 @@ An illustrative answer; ids, times and contents will differ:
 | `-32002` / `forbidden` | The caller lacks the scope, owner role or roots; `data.needs` says which | Use an authorized caller |
 | `-32004` / `automation_not_found` | No automation with this name in the current project | List automations with `automations.list`; check the current project (`workspace.get`) |
 | `-32602` / `invalid_automation` | The automation has errors; `data.problems` lists them (see Validation) | Fix each problem at its `path`; `automations.validate` checks without saving |
-| `-32005` / `permissions_unconfirmed` | The file asks for permissions not confirmed; `data.permissions_missing` | Show them; call again with `permissions_confirmed: true` |
+| `-32005` / `permissions_unconfirmed` | The file asks for permissions not confirmed; `data.permissions_missing` | Show them; call again with `permissions_confirmed: true`. A folder that leads elsewhere: `data.folders_lead_to` has the folder as written and its place, and the message says both. Send it back unchanged with the yes |
 
 ### Invalid-field example
 

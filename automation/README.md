@@ -133,7 +133,7 @@ full release memory passed86,0 failed,1 existing ignored (4.85s). Exact commands
 | `format/tables.rs` | Every field of the file, every step kind and trigger |
 | `format/parse.rs` | JSON or YAML 1.2 text to one JSON model |
 | `format/check.rs` | Structure: unknown and missing fields, types, kinds, expressions, cron, timezones |
-| `format/json_schema.rs` | The JSON Schema made from the tables |
+| `format/json_schema.rs` | The JSON Schema made from the tables, and a short one for the argument of a function a model calls |
 | `format/mod.rs` | A step's kind, generated ids, inner step lists, walking every step |
 | `validate/mod.rs` | Meaning checks in order, with the problems they report |
 | `validate/graph.rs` | Ids, `needs` and references: which step can read which, cycles, a step read before it can have run |
@@ -173,7 +173,7 @@ full release memory passed86,0 failed,1 existing ignored (4.85s). Exact commands
 | `host.rs` | `StepHost` and `Catalog`: what a run asks of the Engine |
 | `ease/mod.rs` | The palette of `automations.nodes`: step kinds, triggers, operators, from the format's tables |
 | `ease/explain.rs` | An automation in plain words, with no model: triggers (cron lines too), steps, conditions, what it touches |
-| `ease/draft.rs` | What `automations.draft` and `automations.fix` give a model and read back: the format in short, the nodes, corrections, changes as JSON Pointers, sample data for a test |
+| `ease/draft.rs` | What `automations.draft` and `automations.fix` give a model and read back (`automations.nodes` gives the same text with `guide: true`, for a model that writes the file itself): the format in short, the nodes, corrections, changes as JSON Pointers, sample data for a test |
 
 ## `host/src`
 
@@ -182,6 +182,7 @@ full release memory passed86,0 failed,1 existing ignored (4.85s). Exact commands
 | `lib.rs` | `install()`: the extension the API serves |
 | `service.rs` | Runs as CEP tasks, `concurrency`, runs that go on after a restart |
 | `engine.rs` | The `StepHost`: CEP calls as the automation's principal, `ask` through the chat pipeline, questions to the owner as approvals |
+| `folders.rs` | Where the folders of `permissions` lead: the place kept at the user's yes, the comparison before and during a run, the words the user reads |
 | `ingest.rs` | `call: ingest`: the Engine's ingest route for a step, inside the automation's folders, network hosts and models |
 | `routes.rs` | `call: embeddings`, `speech` and `transcription`: the Engine's own route handlers for a step, with the automation's models, and sources read as `attachments` reads them |
 | `chats.rs` | The chat a model step names in `session`: an existing one as it is, or one made for the automation (`state/chats.json`); the run's user; tool rounds as tool steps of the chat |
@@ -350,6 +351,37 @@ Run cargo test -p cluaiz-automation-host to check the replay positions in files 
 Then start a fresh two-step run, rename its project during the wait and rerun from s1.
 
 
+## Confirmed folders
+
+`permissions.folders` is confirmed as text, and a link can send the same text elsewhere later. So the place
+each folder leads to is kept in the automation's settings, inside the confirmed permissions
+(`folders_resolved`), and compared before a run starts and again at each step (`folders.rs`).
+
+| Decision | Why | Alternative not taken |
+|---|---|---|
+| The place is kept at the yes and compared | Path and place are what the user agreed to | Refuse every link: a user whose folder is a link could not use it |
+| Only the user's yes writes a place (`common::confirm`: save, enable, an unsaved run) | A run, a draft, or a save that needs no new yes would accept a link that appeared in between | Write the place at the first run |
+| A link is confirmed only with its place in view: `folders_lead_to` comes back with the yes, or the approval names it | A yes to the path alone says nothing about the place | A warning beside the yes |
+| A path that does not exist yet is granted as a write resolves it | A step may create a file or folder; the place is the path itself | Grant only what exists: the step failed with "needs roots" |
+| No kept place means not confirmed | Filling it in silently would accept a link that is already there | Fill it at the start of the Engine |
+| Paths are compared resolved; Windows and macOS in any letter case | Short names, `\\?\`, `/` and a mapped drive are the same folder | Compare the text |
+| Paths relative to the project follow it when the Engine renames its folder | Only the last name may differ, and the project's folder may not be a link | Ask after each rename |
+
+What it protects from: a link or junction that is put in place of a confirmed folder or file, or pointed
+elsewhere, by another automation, a synced folder, an unpacked archive or a program that can write there.
+What it does not protect from:
+
+- A program with the user's own rights, such as the shell of a chat with full access where commands are not
+  confined. It can write the other place itself, or the settings that hold the yes.
+- The short moment between the check and the write. `fs.write` resolves the path, checks it and opens it by
+  name. Refusing a link at the last name only would leave the folders above it open; closing it fully needs
+  every `fs.*` method to work from an open folder handle, with other calls on each system.
+
+Tests: `cargo test -p cluaiz-automation-host test_new_paths -- --nocapture` (its own home, no model) saves, runs
+and writes through the real methods. On 2026-12-23 (Linux) all its cases passed. Before the change a new file
+and a new folder were refused, and the file behind a link was overwritten. The spellings of Windows
+(`spellings`) run only there.
+
 ## Personal runs list
 
 `automations.runs` without `project` lists every project's runs. `personal: true` lists only the runs
@@ -383,6 +415,7 @@ These checks have not run in the local continuation.
 | A step's attachments are sent to the model but not kept in the chat; the chat shows the step's text | live, 2026-12-22 | keep them as the App's attachments are kept, when the App's form is fixed |
 | While a step's tool rounds run, its chat shows an empty answer; the final answer replaces it, and a failed step takes it back with its message | live, 2026-12-22 | show the rounds as they happen, if the App wants it |
 | `cargo test -p cluaiz-automation-host` (with the new `attachments` unit test) was not run in the change of 2026-12-22 | it builds `cluaiz-api` tests (native backend build) | run it on a machine with room for that build |
+| The cases of confirmed folders on Windows (junctions, `\\?\`, short names, a mapped drive, letter case) | tested on Linux only (2026-12-23) | `cargo test -p cluaiz-automation-host test_new_paths -- --nocapture` on Windows |
 | Restart followed by executing an actual code module after project rename | Source rebasing and retained-Store tests cover its paths; no live module execution | Run a module fixture through restart |
 | The coding agent (`cluaiz agent`) and MCP clients are offered the current folder's `tool` automations, not those of the project the agent works in | `cmd/src/agent/automations.rs` lists MCP `tools/list`, which has no project (2026-12-18) | send the agent's project with the list and the run |
 | Linked projects saved with 0.3.0 have their automation files in the user's folder; they are no longer listed | the store reads only the workspace folder now (2026-12-18); none on the test machine | a one-off move script, if any user has such files |

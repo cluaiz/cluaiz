@@ -17,6 +17,11 @@ params:
     req: false
     desc: "Include `steps`, `triggers` and `operators` (default true)"
     example: false
+  - name: "guide"
+    type: "boolean | null"
+    req: false
+    desc: "Include `guide`: how an automation is written, as text for a model, with these nodes (default false)"
+    example: false
   - name: "kind"
     type: "\"tool\" | \"call\" | \"all\" | null"
     req: false
@@ -173,6 +178,7 @@ flowchart TD
 | `query` | string \| null | No | Words matched against names, titles and descriptions; every word must match (case is ignored) |
 | `schemas` | boolean \| null | No | Include input and output schemas (default true); false makes a short list |
 | `catalog` | boolean \| null | No | Include `steps`, `triggers` and `operators` (default true) |
+| `guide` | boolean \| null | No | Include `guide`, a text for a model that writes an automation: the format in short, the listed nodes, the rules and an example (default false). `automations.draft` gives its model the same text |
 
 Unknown parameters are rejected (`-32602`). `params._meta` is protocol metadata (such as an approval id), not an option of this method.
 
@@ -334,6 +340,7 @@ An illustrative answer; ids, times and contents will differ:
 | `nodes[].scope` | For methods: the CEP scope it needs |
 | `steps`, `triggers`, `operators` | Every step kind, trigger kind and expression operator with its fields; see the reference pages |
 | `triggers[].common` | The fields every trigger may have (`id`, `filter`, `dedupe`, …) |
+| `guide` | With `guide: true`: the text for a model that writes an automation |
 | `operators[].arguments`, `returns` | How many arguments (`2`, `1-2`, `0+`), and `bool` or `value` |
 
 ## Errors and recovery

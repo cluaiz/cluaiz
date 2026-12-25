@@ -322,11 +322,12 @@ async fn test_run(service: &Arc<service::Service>, principal: &str, project: Opt
         map.entry("kind").or_insert(json!("manual"));
         map.insert("by".into(), json!("draft"));
     }
-    let project = match crate::methods::common::store(service, project).await { Ok(store) => store.project_text(), Err(error) => return (None, json!({"status":"not_started","error":error.message})) };
+    let store = match crate::methods::common::store(service, project).await { Ok(store) => store, Err(error) => return (None, json!({"status":"not_started","error":error.message})) };
+    let wanted = permissions::merge(automation.get("permissions").unwrap_or(&Value::Null), &report.permissions_needed);
     let launch = Launch {
         automation: automation.clone(),
-        project,
-        permissions: permissions::merge(automation.get("permissions").unwrap_or(&Value::Null), &report.permissions_needed),
+        project: store.project_text(),
+        permissions: crate::folders::Places::of(&wanted, &Value::Null, &store.project).unasked(wanted),
         inputs: draft::sample_inputs(automation),
         trigger,
         dry_run: true,

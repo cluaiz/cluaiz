@@ -6,6 +6,7 @@ mod attachments;
 mod catalog;
 mod chats;
 mod engine;
+mod folders;
 mod ingest;
 mod methods;
 mod reach;
@@ -18,6 +19,10 @@ mod record_copy;
 mod routes;
 mod runs;
 mod service;
+#[cfg(test)]
+mod test_job_functions;
+#[cfg(test)]
+mod test_new_paths;
 mod tools;
 mod triggers;
 mod webhook;

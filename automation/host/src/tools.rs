@@ -67,7 +67,7 @@ async fn offered(service: &Service) -> Result<Option<(Vec<Offered>, Snapshot)>, 
             continue;
         }
         let report = validate::validate(&automation, Some(&file.name), &catalog);
-        if !report.valid || service::unconfirmed(&automation, &report.permissions_needed, &settings["permissions"]).is_some() {
+        if !report.valid || service::unconfirmed(&automation, &report.permissions_needed, &settings["permissions"], None).is_some() {
             continue;
         }
         out.push(Offered { file, project: store.project_text(), automation, spec, report });

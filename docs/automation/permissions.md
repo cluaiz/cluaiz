@@ -23,7 +23,7 @@ permissions:
 | --- | --- | --- | --- |
 | `tools` | list | Tools for `tool` steps, `ask`/`agent` `tools`, `poll` triggers, `approve` `notify` | `mcp:github/*` matches every tool of that server; `*` alone matches all installed tools |
 | `methods` | list | CEP methods and Engine routes for `call` steps and `poll` triggers | `fs.*` matches a group |
-| `folders` | list | Folders that `call` steps (`fs.*`, `ingest`, `embeddings`, `transcription`), `ask`/`agent` `attachments`, tools that take paths, and `file` triggers may use | A folder includes everything below it; `~` is the home folder; project-relative paths (`./docs`) are inside the project |
+| `folders` | list | Folders that `call` steps (`fs.*`, `ingest`, `embeddings`, `transcription`), `ask`/`agent` `attachments`, tools that take paths, and `file` triggers may use | A folder includes everything below it; a path that does not exist yet is allowed too, so a step can create it; `~` is the home folder; project-relative paths (`./docs`) are inside the project |
 | `network` | list | Hosts `code` steps may reach with `http_fetch`, and URLs that `ingest`, `embeddings`, `transcription` and `attachments` may read | `*.example.com` matches sub-domains, not `example.com` itself |
 | `models` | list | Models for `ask`, `agent`, `ingest`, `embeddings`, `speech` and `transcription` | Model ids, `<provider>/*`, or `*` |
 | `scopes` | list | The highest CEP scopes the automation's `call` steps may use; `write` also lets `ask`/`agent` add to a chat (`session`), `exec` lets them call tools | `read`, `write`, `exec`. `admin` is never granted to an automation |
@@ -55,11 +55,35 @@ sequenceDiagram
 3. When the file is changed by hand or by another program and asks for more than was confirmed, the
    automation's triggers are paused (`waiting_for_permission`) until the owner confirms again
    (`automations.enable`).
-4. At run time, every step is checked again. A step that reaches outside the list fails with kind
+4. The place each folder leads to is kept with the confirmed list. When a folder leads somewhere else
+   later, the owner is asked again ([where a folder leads](#where-a-folder-leads)).
+5. At run time, every step is checked again. A step that reaches outside the list fails with kind
    `permission`, naming what is missing.
 
 A project's automation (`.agents/automations/`) comes with the project, possibly from someone else. It is not
 enabled until the owner of this Engine confirms its permissions, even if the file lists them.
+
+## Where a folder leads
+
+A path can be a link (on Windows a junction too), and a link can be pointed somewhere else after the owner
+agreed. So a folder is confirmed as two things: the path as it is written, and the place it leads to.
+
+- **Shown.** When a folder leads to another place than the path says, the owner sees both before agreeing:
+  "`~/Notes` leads to `D:/Sync/Notes`".
+- **Kept.** The place is written with the owner's yes (`automations.save`, `automations.enable`, or the run
+  of an unsaved automation). It is not part of the automation's file, and a file that names places is refused.
+- **Checked.** A run may use a folder only while it still leads there. Otherwise nothing is read or written
+  there. The answer names the folder, the place then and the place now. `automations.list` shows it on the
+  trigger: `waiting_for_permission` with a `message`, or `last_error` when the trigger was already listening.
+- **A folder that is a link** goes on working while the link stays the same.
+- **A path that does not exist yet** leads to itself. A step can create it, and it stays confirmed after that.
+- **The same folder in other words** is no change: upper and lower case and short names on Windows, `/` and `\`,
+  a project the Engine gave another name.
+- **An automation with folders whose places were never kept** asks once: "this place was not kept when you
+  allowed it". Automations without folders are not asked.
+
+This limits what an automation may touch. It does not limit a program that runs with the owner's rights, such
+as the shell of a chat with full access: that program can reach the files itself.
 
 ## Who a run acts as
 

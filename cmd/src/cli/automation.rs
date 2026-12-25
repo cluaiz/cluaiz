@@ -130,6 +130,14 @@ fn print_problems(problems: &Value) {
     }
 }
 
+/// What the user is asked to allow, and where folders that are links lead
+fn print_needed(error: &Value) {
+    println!("  {}", serde_json::to_string_pretty(&error["data"]["permissions_needed"]).unwrap_or_default());
+    for (folder, place) in error["data"]["folders_lead_to"].as_object().into_iter().flatten() {
+        println!("  {folder} is a link and leads to {}", place.as_str().unwrap_or_default());
+    }
+}
+
 fn print_triggers(triggers: &Value) {
     for trigger in triggers.as_array().into_iter().flatten() {
         let status = trigger["status"].as_str().unwrap_or_default();
@@ -261,7 +269,7 @@ pub async fn execute(command: AutomationCommand) -> Result<()> {
                 Ok(saved) => saved,
                 Err(error) if error["data"]["type"] == "permissions_unconfirmed" => {
                     println!("This automation needs these permissions:");
-                    println!("  {}", serde_json::to_string_pretty(&error["data"]["permissions_needed"]).unwrap_or_default());
+                    print_needed(&error);
                     print!("Allow them? [y/N] ");
                     std::io::stdout().flush()?;
                     let mut answer = String::new();
@@ -270,6 +278,7 @@ pub async fn execute(command: AutomationCommand) -> Result<()> {
                         return Err(eyre!("not saved: the permissions were not allowed"));
                     }
                     params["permissions_confirmed"] = json!(true);
+                    params["folders_lead_to"] = error["data"]["folders_lead_to"].clone();
                     cep("automations.save", params).await?
                 }
                 Err(error) => {
@@ -315,7 +324,7 @@ pub async fn execute(command: AutomationCommand) -> Result<()> {
                 Ok(enabled) => enabled,
                 Err(error) if error["data"]["type"] == "permissions_unconfirmed" => {
                     println!("The file asks for permissions you have not allowed:");
-                    println!("  {}", serde_json::to_string_pretty(&error["data"]["permissions_needed"]).unwrap_or_default());
+                    print_needed(&error);
                     print!("Allow them? [y/N] ");
                     std::io::stdout().flush()?;
                     let mut answer = String::new();
@@ -325,6 +334,7 @@ pub async fn execute(command: AutomationCommand) -> Result<()> {
                     }
                     let mut params = params;
                     params["permissions_confirmed"] = json!(true);
+                    params["folders_lead_to"] = error["data"]["folders_lead_to"].clone();
                     cep("automations.enable", params).await?
                 }
                 Err(error) => return Err(eyre!("automations.enable: {}", error["message"].as_str().unwrap_or("failed"))),

@@ -3,6 +3,7 @@
 
 use crate::catalog::Snapshot;
 use crate::engine::EngineDoor;
+use crate::folders::{self, Places};
 use cluaiz_api::AppState;
 use cluaiz_automation::journal::{self, Paths, RunStatus};
 use cluaiz_automation::permissions;
@@ -11,6 +12,7 @@ use cluaiz_automation::store::Store;
 use cluaiz_cep::{CepError, Progress};
 use serde_json::{json, Map, Value};
 use std::collections::HashMap;
+use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
 use tokio::sync::Semaphore;
@@ -75,10 +77,31 @@ pub struct Launched {
     pub status: &'static str,
 }
 
-/// The permissions a saved automation asks for, when the user has not confirmed them all
-pub fn unconfirmed(automation: &Value, needed: &Value, confirmed: &Value) -> Option<Value> {
+/// What a saved automation asks for that the user has not confirmed
+pub struct Unconfirmed {
+    pub wanted: Value,
+    /// Set when only the places of its folders are open: the reason in plain words
+    pub folders: Option<String>,
+}
+
+impl Unconfirmed {
+    pub fn message(&self, permissions: &str) -> String {
+        self.folders.clone().unwrap_or_else(|| permissions.to_owned())
+    }
+}
+
+/// The permissions a saved automation asks for, when the user has not confirmed them all, or when a
+/// folder leads to another place than the confirmed one. Without `project` the disk is not looked at.
+pub fn unconfirmed(automation: &Value, needed: &Value, confirmed: &Value, project: Option<&Path>) -> Option<Unconfirmed> {
     let wanted = permissions::merge(automation.get("permissions").unwrap_or(&Value::Null), needed);
-    (!permissions::covers(confirmed, &wanted)).then_some(wanted)
+    if !permissions::covers(confirmed, &wanted) {
+        return Some(Unconfirmed { wanted, folders: None });
+    }
+    let folders = match project {
+        Some(project) => Places::of(&wanted, confirmed, project).ask_again(confirmed),
+        None => (!folders::all_kept(confirmed, &wanted)).then(String::new),
+    };
+    folders.map(|why| Unconfirmed { wanted, folders: Some(why) })
 }
 
 /// `concurrency` of an automation: the short form or the object's `mode`

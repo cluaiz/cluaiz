@@ -17,6 +17,11 @@ params:
     req: false
     desc: "A format version such as `cluaiz.automation/1`; default the newest"
     example: "cluaiz.automation/1"
+  - name: "short"
+    type: "boolean | null"
+    req: false
+    desc: "The short schema for the argument of a function a model calls: the kinds of steps and triggers without the fields beside them. Default false"
+    example: true
 request_payload: |
   {
     "id": 1,
@@ -100,6 +105,7 @@ flowchart TD
 | Parameter | Type | Required | Meaning, default and constraints |
 |---|---|---|---|
 | `version` | string \| null | No | A format version such as `cluaiz.automation/1`; default the newest |
+| `short` | boolean \| null | No | The short schema for the argument of a function a model calls: the kinds of steps and triggers without the fields beside them. Default false |
 
 Unknown parameters are rejected (`-32602`). `params._meta` is protocol metadata (such as an approval id), not an option of this method.
 
