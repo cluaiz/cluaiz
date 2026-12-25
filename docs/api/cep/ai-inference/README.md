@@ -42,6 +42,7 @@ How it works: [`sessions.*` overview](./sessions/README.md), [`context.*` overvi
 | [`sessions.delete`](./sessions/sessions.delete.md) | write | sync | Deletes a session's event log, ledger, saved KV, context reports and Chat Map |
 | [`sessions.events`](./sessions/sessions.events.md) | read | sync | A session's event log, oldest first |
 | [`sessions.export`](./sessions/sessions.export.md) | read | sync | A session's events and cards, for an app's own store |
+| [`sessions.files`](./sessions/sessions.files.md) | read | sync | The files the user sent in the chats the caller may open, newest first, in pages: names and places, not their content |
 | [`sessions.get_blob`](./sessions/sessions.get_blob.md) | read | sync | Bytes stored for a session, by reference |
 | [`sessions.grants`](./sessions/sessions.grants.md) | read | sync | Tools the user allowed for this session, with minutes left |
 | [`sessions.header`](./sessions/sessions.header.md) | read | sync | A session's header: title, project, times, last seq and the app's own fields |

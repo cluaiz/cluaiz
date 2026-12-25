@@ -572,6 +572,11 @@
             "file_path": "docs/api/cep/ai-inference/sessions/sessions.grants.md"
           },
           {
+            "slug": "cep-sessions-files",
+            "title": "sessions.files",
+            "file_path": "docs/api/cep/ai-inference/sessions/sessions.files.md"
+          },
+          {
             "slug": "cep-memory-header",
             "title": "sessions.header",
             "file_path": "docs/api/cep/ai-inference/sessions/sessions.header.md"

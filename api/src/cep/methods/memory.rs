@@ -282,6 +282,7 @@ pub(crate) fn delete_session(session: &str) -> Result<Value, CepError> {
     let kv = cluaiz_runtime::session_kv::delete(session);
     cluaiz_agents::ChatLedger::delete(session);
     cluaiz_agents::memory::app_index::forget(session);
+    cluaiz_agents::memory::file_index::forget(session);
     recall::forget(session);
     cluaiz_agents::memory::external::forget_external(session);
     authorize::forget(session);

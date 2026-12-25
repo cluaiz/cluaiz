@@ -14,6 +14,8 @@ use std::sync::Arc;
 const MAX_BLOB: usize = 64 * 1024 * 1024;
 /// Most messages in one `sessions.put_messages`
 const MAX_MESSAGES: usize = 100_000;
+/// How long one `sessions.files` works on lists that are not made yet, before it answers with the others
+const FILES_BUDGET: std::time::Duration = std::time::Duration::from_millis(500);
 
 #[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -35,6 +37,26 @@ struct Sessions {
     /// Most sessions (default 500, at most 5000)
     #[serde(default)]
     limit: Option<usize>,
+}
+
+#[derive(Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+struct Files {
+    /// Only the chats of this project
+    #[serde(default)]
+    project_id: Option<String>,
+    /// Part of the file's name, in any case
+    #[serde(default)]
+    query: Option<String>,
+    /// The start of the media type: `image/`, `application/pdf`
+    #[serde(rename = "type", default)]
+    kind: Option<String>,
+    /// Most files (default 50, at most 500)
+    #[serde(default)]
+    limit: Option<usize>,
+    /// `next` of the page before
+    #[serde(default)]
+    after: Option<String>,
 }
 
 /// One session kind, or a list of them
@@ -242,6 +264,47 @@ fn header_json(header: &SessionHeader) -> Value {
     serde_json::to_value(header).unwrap_or(Value::Null)
 }
 
+/// Whether the caller sees the session in a list
+fn listed(header: &SessionHeader, user: &str) -> bool {
+    header.kind.as_deref() != Some(cluaiz_agents::memory::embeddings::MEMORY_KIND) && directory::may_open(header, user)
+}
+
+fn files(user: &str, p: &Files) -> Value {
+    use cluaiz_agents::memory::file_index;
+    let mut chats = cluaiz_agents::memory::all_sessions_matching(&SessionFilter::default());
+    file_index::keep_only(&chats);
+    // Before anything is read or counted: neither `total` nor `building` tells of a chat of others
+    chats.retain(|header| p.project_id.as_ref().is_none_or(|id| header.project_id.as_ref() == Some(id)) && listed(header, user));
+    let (lists, building) = file_index::of(&chats, FILES_BUDGET);
+    let query = p.query.as_deref().map(|text| text.trim().to_lowercase()).unwrap_or_default();
+    let kind = p.kind.as_deref().unwrap_or_default().to_ascii_lowercase();
+    let mut rows = Vec::new();
+    for (session, list) in &lists {
+        for (place, file) in list.files.iter().enumerate() {
+            if file.name.to_lowercase().contains(&query) && file.kind.to_ascii_lowercase().starts_with(&kind) {
+                rows.push((format!("{}|{session}|{}|{place}", file.date, file.message_id), session, file));
+            }
+        }
+    }
+    rows.sort_by(|a, b| b.0.cmp(&a.0));
+    let total = rows.len();
+    if let Some(after) = &p.after {
+        rows.retain(|(mark, ..)| mark < after);
+    }
+    let limit = p.limit.unwrap_or(50).clamp(1, 500);
+    let next = if rows.len() > limit { rows.get(limit - 1).map(|(mark, ..)| mark.clone()) } else { None };
+    let files: Vec<Value> = rows
+        .iter()
+        .take(limit)
+        .map(|(_, session, file)| {
+            let mut row = json!(file);
+            row["session_id"] = json!(session);
+            row
+        })
+        .collect();
+    json!({ "files": files, "total": total, "next": next, "building": building })
+}
+
 pub fn register(registry: &mut Registry<CallCtx>) {
     registry
         .add(
@@ -256,7 +319,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                 let filter = SessionFilter { project_id: p.project_id, parent: p.parent, kinds: p.kind.map(Kinds::into_vec).unwrap_or_default() };
                 let sessions = tokio::task::spawn_blocking(move || {
                     let mut sessions = cluaiz_agents::memory::all_sessions_matching(&filter);
-                    sessions.retain(|h| h.kind.as_deref() != Some(cluaiz_agents::memory::embeddings::MEMORY_KIND) && directory::may_open(h, &user) && p.org_id.as_deref().is_none_or(|org| directory::org_of(h) == org));
+                    sessions.retain(|h| listed(h, &user) && p.org_id.as_deref().is_none_or(|org| directory::org_of(h) == org));
                     sessions
                 })
                     .await
@@ -264,6 +327,19 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                 let total = sessions.len();
                 let sessions: Vec<Value> = sessions.iter().take(limit).map(header_json).collect();
                 Ok(json!({ "sessions": sessions, "total": total }))
+            },
+        )
+        .add(
+            "sessions.files",
+            Meta::new(Scope::Read, "The files the user sent in the chats the caller may open, newest first, in pages: names and places, not their content")
+                .example(
+                    json!({ "type": "application/pdf", "limit": 1 }),
+                    json!({ "files": [{ "session_id": "s_20261225_101500_k3p9", "message_id": "m3", "name": "budget.pdf", "type": "application/pdf", "size": 48213, "date": "2026-12-25T10:15:02.000Z" }],
+                        "total": 7, "next": "2026-12-25T10:15:02.000Z|s_20261225_101500_k3p9|m3|0", "building": false }),
+                ),
+            |_: CallCtx, call: Call, p: Files| async move {
+                let user = user_of(&call);
+                tokio::task::spawn_blocking(move || files(&user, &p)).await.map_err(|_| CepError::internal("sessions.files"))
             },
         )
         .add(

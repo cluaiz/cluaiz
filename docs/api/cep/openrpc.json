@@ -11092,6 +11092,123 @@
       }
     },
     {
+      "errors": [],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "type",
+              "value": "application/pdf"
+            },
+            {
+              "name": "limit",
+              "value": 1
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "building": false,
+              "files": [
+                {
+                  "date": "2026-12-25T10:15:02.000Z",
+                  "message_id": "m3",
+                  "name": "budget.pdf",
+                  "session_id": "s_20261225_101500_k3p9",
+                  "size": 48213,
+                  "type": "application/pdf"
+                }
+              ],
+              "next": "2026-12-25T10:15:02.000Z|s_20261225_101500_k3p9|m3|0",
+              "total": 7
+            }
+          }
+        }
+      ],
+      "name": "sessions.files",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "after",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "`next` of the page before",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "limit",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "Most files (default 50, at most 500)",
+            "format": "uint",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "project_id",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "Only the chats of this project",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "query",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "Part of the file's name, in any case",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "type",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "The start of the media type: `image/`, `application/pdf`",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "The files the user sent in the chats the caller may open, newest first, in pages: names and places, not their content",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": true,
+        "mcp": true,
+        "owner_only": false,
+        "scope": "read"
+      }
+    },
+    {
       "errors": [
         {
           "code": -32004,
