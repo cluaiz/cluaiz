@@ -6,6 +6,10 @@ authors.workspace = true
 default-run = "cluaiz"
 autobins = false
 
+[lib]
+name = "cluaiz_cmd"
+path = "src/lib.rs"
+
 [[bin]]
 name = "cluaiz"
 path = "src/main.rs"

@@ -25,7 +25,7 @@ The full references are [docs/cmd/commands_reference.md](../docs/cmd/commands_re
 
 ```mermaid
 flowchart LR
-    MAIN["src/main.rs<br/>clap: Cli / Commands"]
+    MAIN["src/lib.rs<br/>clap: Cli / Commands"]
     CLI["src/cli/<br/>commands"]
     CHAT["src/chat/<br/>cluaiz run"]
     AGENT["src/agent/<br/>cluaiz agent"]
@@ -65,7 +65,8 @@ a running server, from the `models.load` task (`chat/remote.rs`).
 ## Build
 
 Build it with `cargo build --release -p cmd` (only this package; building the whole workspace
-rebuilds the GPU backends). The package is `cmd`; its binary is `cluaiz` (`src/main.rs`). The
+rebuilds the GPU backends). The package is `cmd`; its binary is `cluaiz`. `src/main.rs` only calls
+`cluaiz_cmd::run` of `src/lib.rs`: another program can be the whole `cluaiz` and give `serve` more extensions. The
 ggml / llama libraries are loaded from the program's folder at run time (core and GPU packs).
 
 [`build.rs`](build.rs), on Windows, compiles the program's resources: the icon
@@ -79,8 +80,8 @@ the build prints the error and goes on; the program works without its icon.
 
 | Where | Count (2026-11-21) | Run |
 |---|---|---|
-| `src/agent/` unit tests | 37 | `cargo test --release -p cmd --bin cluaiz -- agent:: --test-threads=1` |
-| `src/chat/`, `src/cli/` unit tests | 9, 8 | `cargo test --release -p cmd --bin cluaiz` |
+| `src/agent/` unit tests | 37 | `cargo test --release -p cmd --lib -- agent:: --test-threads=1` |
+| `src/chat/`, `src/cli/` unit tests | 9, 8 | `cargo test --release -p cmd --lib` |
 | `tests/agent/tools.rs` | 12 | see [`tests/agent/README.md`](tests/agent/README.md) |
 | `tests/agent_keyboard.rs` | 1, ignored | `CLUAIZ_KEYBOARD_HOME=<home> cargo test -p cmd --test agent_keyboard -- --ignored --nocapture` |
 

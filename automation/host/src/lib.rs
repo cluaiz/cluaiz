@@ -71,10 +71,14 @@ impl Extension for Automation {
     }
 }
 
-/// Installs Automation into the server this process will start. Call once, before the server
-/// boots; a second call does nothing.
-pub fn install() {
-    if !cluaiz_api::cep::extensions::install(vec![Arc::new(Automation)]) {
-        tracing::warn!("Automation was already installed");
+/// Installs Automation and the extensions of the host program: extensions can be installed only once in a
+/// process. Call once, before the server boots; a second call does nothing and gives `false`.
+pub fn install_with(extra: Vec<Arc<dyn Extension>>) -> bool {
+    let mut extensions: Vec<Arc<dyn Extension>> = vec![Arc::new(Automation)];
+    extensions.extend(extra);
+    let installed = cluaiz_api::cep::extensions::install(extensions);
+    if !installed {
+        tracing::warn!("Extensions were already installed");
     }
+    installed
 }

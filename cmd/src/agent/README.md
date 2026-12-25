@@ -114,7 +114,7 @@ No HTTP request is needed for the local CLI path. There is one EngineHost for th
 
 ```sh
 cargo build --release -p cmd
-cargo test --release -p cmd --bin cluaiz -- agent:: --test-threads=1
+cargo test --release -p cmd --lib -- agent:: --test-threads=1
 cargo test --release -p cluaiz-terminal
 ```
 

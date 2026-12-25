@@ -4,7 +4,7 @@ description: Handlers of the cluaiz subcommands other than chat and agent: one f
 # CLI subcommands (`cmd/src/cli/`)
 
 The handlers of the `cluaiz` subcommands other than the chat and the agent (those live in
-[`../chat/`](../chat/) and [`../agent/`](../agent/)). `main.rs` parses the command line with clap and calls
+[`../chat/`](../chat/) and [`../agent/`](../agent/)). `lib.rs` parses the command line with clap and calls
 one `execute` / `handle_*` function here. Each file owns one command or one piece shared by several (load
 flags, dotted keys, talking to a running server). The commands reuse the same code the API uses (model
 resolution, settings merge, the download flow, providers, CEP methods), so the terminal and the API behave the
@@ -24,7 +24,7 @@ same.
 
 ```mermaid
 flowchart LR
-    MAIN["main.rs<br/>clap Cli / Commands"]
+    MAIN["lib.rs<br/>clap Cli / Commands"]
     HELP["help.rs<br/>banner, groups, help all"]
     LOCAL["Local commands<br/>list · show · rm · status · bench · config · ingest"]
     DL["pull.rs → install.rs<br/>resolve, ask, download"]
@@ -49,7 +49,7 @@ flowchart LR
 ```
 
 ## Interface
-- **Entry points** (called from `main.rs`): `run::execute(RunArgs, verbose)`,
+- **Entry points** (called from `lib.rs`): `run::execute(RunArgs, verbose)`,
   `pull::execute`, `list::execute`, `show::execute`, `rm::execute`, `status::execute`,
   `bench::execute`, `config_cmd::execute`, `ingest::execute(path)`,
   `component::execute(type, ComponentCommand)`, `provider::execute`, `flow::execute`,
@@ -122,7 +122,7 @@ flowchart LR
 - `mcp_server.rs`: `cluaiz mcp-server`: stdin lines → the running Engine's `/mcp`, replies →
   stdout; logs only on stderr (the MCP stdio transport needs a clean stdout).
 - `storage.rs`: `storage temp-status|temp-clean` (temporary media of the server).
-- `token.rs`: `token session|show|create|list|remove` (`session` prints the owner session token from `session.token`, new on every Engine start, so a local client such as the App in a browser can connect while `api_auth.required` is on) (API keys in `permission.json`; a hashed key shows only its hint, `auth.key_storage` decides how `create` stores a key) and `security alerts [--unread] [--mark-read]` (reads the Engine's `security-alerts.json`; the Engine owns the record, the CLI only shows it). Moved out of `main.rs` to keep that file under 800 lines.
+- `token.rs`: `token session|show|create|list|remove` (`session` prints the owner session token from `session.token`, new on every Engine start, so a local client such as the App in a browser can connect while `api_auth.required` is on) (API keys in `permission.json`; a hashed key shows only its hint, `auth.key_storage` decides how `create` stores a key) and `security alerts [--unread] [--mark-read]` (reads the Engine's `security-alerts.json`; the Engine owns the record, the CLI only shows it). Moved out of `lib.rs` to keep that file under 800 lines.
 - `restore.rs`: `cluaiz restore <file>`: a backup of CEP `system.backup` back into this home; refuses while this home's `/health` answers; what the home held moves aside first (`cluaiz_agents::memory::backup::restore`).
 - `self_cmd.rs`: `self update` runs the release's own installer from its tag (picks the GPU pack,
   checks every file; models and settings stay); `self uninstall` removes the Cluaiz home, the

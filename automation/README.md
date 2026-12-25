@@ -17,7 +17,7 @@ a separate layer, not part of the Engine and not part of the API. The user docs 
 ## Rules
 
 1. **The Engine never depends on Automation.** `cmd` installs it before `cluaiz serve` starts
-   (`cluaiz_automation_host::install()`); the API offers one extension point for that
+   (`cluaiz_automation_host::install_with(extensions)`); the API offers one extension point for that
    (`api/src/cep/extensions.rs`).
 2. **Steps reach the Engine only through its public doors.** `call` and `tool` steps go through
    `CepEngine::invoke` as the principal `automation:<name>`, so scopes, folder roots, approvals and the

@@ -31,5 +31,5 @@ flowchart LR
   limit. Additional Strict-read regression denies the prompt and asserts file content is absent.
 - Invalid arguments must not create a file; denied write/feedback must leave the destination absent;
   nonzero child exit must remain an error. Temp directories hold test data, not user project files.
-- Run from repository root: `cargo test --release --offline -p cmd --bin cluaiz -- agent::tools:: --test-threads=1`.
+- Run from repository root: `cargo test --release --offline -p cmd --lib -- agent::tools:: --test-threads=1`.
 - These are executor regressions, not model inference, full terminal acceptance or OS sandbox proof.
