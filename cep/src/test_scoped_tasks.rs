@@ -293,3 +293,13 @@ async fn a_cancelled_job_that_panics_stays_cancelled_and_has_stopped() {
     .expect("the job never gave its place back");
     assert_eq!(store.scoped_status("p", id, &scope()).unwrap()["status"], "cancelled");
 }
+/// Only a worker that never stops comes this far: its task expired and no reader can find it
+#[tokio::test]
+async fn an_expired_job_counts_nowhere() {
+    let store = Arc::new(TaskStore::new(8, 60000, 60000));
+    let stuck = store.start_scoped("p", "work.start", Some(scope()), Some(40), |_| std::future::pending()).unwrap();
+    let id = stuck["task_id"].as_str().unwrap();
+    assert_eq!((store.running("work.start"), store.is_running(id)), (1, true));
+    tokio::time::sleep(Duration::from_millis(80)).await;
+    assert_eq!((store.running("work.start"), store.is_running(id)), (0, false));
+}

@@ -192,6 +192,11 @@ impl ApprovalStore {
         rx
     }
 
+    /// What the user was asked, also after the answer
+    pub fn target(&self, id: &str) -> Option<String> {
+        self.items().get(id).map(|a| a.target.clone())
+    }
+
     /// Stops waiting (the caller gave up), and forgets a still-pending approval
     pub fn forget(&self, id: &str) {
         self.waiters.lock().unwrap_or_else(|e| e.into_inner()).remove(id);

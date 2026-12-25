@@ -77,6 +77,11 @@ struct Task {
 }
 
 impl Task {
+    /// Its worker has not returned, and it has not expired: an expired task is removed at the next start
+    fn is_running(&self, now: u64) -> bool {
+        !self.worker_returned && self.created_ms.saturating_add(self.ttl_ms) > now
+    }
+
     fn view(&self, id: &str, after: Option<u64>) -> Value {
         let mut view = json!({
             "task_id": id,
@@ -209,13 +214,12 @@ impl TaskStore {
     /// Tasks of `method` whose worker has not returned, of every principal together
     pub fn running(&self, method: &str) -> usize {
         let now = now_ms();
-        let live = |t: &&Task| t.created_ms.saturating_add(t.ttl_ms) > now;
-        self.tasks().values().filter(live).filter(|t| t.method == method && !t.worker_returned).count()
+        self.tasks().values().filter(|t| t.method == method && t.is_running(now)).count()
     }
 
-    /// Whether the worker of this task has not returned yet
+    /// Whether the worker of this task has not returned yet. As in `running`, an expired task counts no more
     pub fn is_running(&self, id: &str) -> bool {
-        self.tasks().get(id).is_some_and(|t| !t.worker_returned)
+        self.tasks().get(id).is_some_and(|t| t.is_running(now_ms()))
     }
 
     /// Starts `work` in the background and returns the task's view. `work` gets a handle for
