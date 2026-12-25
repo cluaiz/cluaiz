@@ -23,7 +23,7 @@ pub mod providers;
 
 pub use agent_files::{AgentFiles, Loads, SkillMode, SourceLoads};
 pub use embeddings::{EmbeddingProject, EmbeddingSearch, EmbeddingSettings, EmbeddingSource, EmbeddingSources};
-pub use serving::{AccessLogMode, AuthSettings, KeyStorage, OidcSettings, OpsSettings, RateLimitSettings, RateWindow, ServingSettings, check_windows, MAX_SLOTS};
+pub use serving::{AccessLogMode, ArtifactSettings, AuthSettings, KeyStorage, OidcSettings, OpsSettings, RateLimitSettings, RateWindow, ServingSettings, check_windows, MAX_SLOTS};
 pub use voice::{OrgVoice, VoiceSettings};
 pub use env::{session_stem, EnvironmentManager, EnvironmentMode};
 pub use settings::{

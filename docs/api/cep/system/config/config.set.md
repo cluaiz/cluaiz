@@ -18,7 +18,7 @@ params:
     desc: "Only the fields to change"
     example: {"cross_chat":"ask"}
   - name: "section"
-    type: "\"gguf\" | \"onnx\" | \"optimization\" | \"context\" | \"storage\" | \"kv\" | \"engine\" | \"embeddings\" | \"serving\" | \"voice\" | \"auth\" | \"ops\" | \"agent_files\""
+    type: "\"gguf\" | \"onnx\" | \"optimization\" | \"context\" | \"storage\" | \"kv\" | \"engine\" | \"embeddings\" | \"serving\" | \"voice\" | \"auth\" | \"ops\" | \"artifacts\" | \"agent_files\""
     req: true
     desc: "The section to change"
     example: "context"
@@ -89,7 +89,7 @@ flowchart TD
 | Parameter | Type | Required | Meaning, default and constraints |
 |---|---|---|---|
 | `patch` | any | Yes | Only the fields to change Required object/value accepted by the selected section. See the section-specific behavior below. |
-| `section` | "gguf" \| "onnx" \| "optimization" \| "context" \| "storage" \| "kv" \| "engine" \| "embeddings" \| "serving" \| "voice" \| "auth" \| "ops" \| "agent_files" | Yes | The section to change |
+| `section` | "gguf" \| "onnx" \| "optimization" \| "context" \| "storage" \| "kv" \| "engine" \| "embeddings" \| "serving" \| "voice" \| "auth" \| "ops" \| "agent_files" \| "artifacts" | Yes | The section to change |
 
 Unknown top-level method parameters are rejected. `params._meta` is protocol metadata, not a domain option; approval retries must preserve the same method and domain parameters. Where a parameter is optional, omission follows the method-specific rules above rather than implying a universal zero or empty-string default.
 
@@ -311,7 +311,7 @@ console.log(reply.result);
 
 ## Limits, state and related operations
 
-GGUF accepts n_gpu_layers (-1 Auto, 0 CPU, N), n_ctx (-1 Max, 0 Auto, N), no_mmap, batch_size, ubatch_size, think_mode and samplers, all at the top level of the patch. If samplers is supplied, the sampler struct is reconstructed: omitted sampler members become unset; do not assume nested merge. ONNX/optimization use their existing merged validation. Context patches allow policy fields; percentages are whole0–100 and recent_turns_min<=50, with a backup on first migration of that section. Storage requires cleanup_policy. KV accepts enabled,max_disk_gb>=0,max_age_days and immediately enforces disk/age limits, potentially deleting cache. Engine applies PermissionSchema merge rules (some objects replace whole), ignores unknown fields and can affect access/connectivity. Section `agent_files` merges nested fields into `agent_files.json` ([fields](../../../../reference/engine-configuration.md#agent_filesjson)), `null` removes a skill or project entry, and it holds from the next message. None of this rewrites an already loaded model’s captured load settings.
+GGUF accepts n_gpu_layers (-1 Auto, 0 CPU, N), n_ctx (-1 Max, 0 Auto, N), no_mmap, batch_size, ubatch_size, think_mode and samplers, all at the top level of the patch. If samplers is supplied, the sampler struct is reconstructed: omitted sampler members become unset; do not assume nested merge. ONNX/optimization use their existing merged validation. Context patches allow policy fields; percentages are whole0–100 and recent_turns_min<=50, with a backup on first migration of that section. Storage requires cleanup_policy. KV accepts enabled,max_disk_gb>=0,max_age_days and immediately enforces disk/age limits, potentially deleting cache. Engine applies PermissionSchema merge rules (some objects replace whole), ignores unknown fields and can affect access/connectivity. Section `agent_files` merges nested fields into `agent_files.json` ([fields](../../../../reference/engine-configuration.md#agent_filesjson)), `null` removes a skill or project entry, and it holds from the next message. Section `artifacts` takes `trash_days` (30; 0 keeps items until the user removes them), `keep_versions` (20; 0 keeps all) and `max_file_mb` (25); an unknown field or a bad value is an error. None of this rewrites an already loaded model’s captured load settings.
 
 - [`config.get`](config.get.md): use its separate documented contract.
 - [`system.plan`](../system/system.plan.md): use its separate documented contract.

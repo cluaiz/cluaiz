@@ -38,11 +38,13 @@ enum Section {
     Auth,
     /// Operations: the Prometheus `/metrics` route on or off
     Ops,
+    /// Things the AI made: days in Trash, versions kept, largest file
+    Artifacts,
     /// agent_files.json: which CLUAIZ.md, AGENTS.md, rules and skills a chat gets, and when
     AgentFiles,
 }
 
-const SECTIONS: [Section; 13] = [Section::Gguf, Section::Onnx, Section::Optimization, Section::Context, Section::Storage, Section::Kv, Section::Engine, Section::Embeddings, Section::Serving, Section::Voice, Section::Auth, Section::Ops, Section::AgentFiles];
+const SECTIONS: [Section; 14] = [Section::Gguf, Section::Onnx, Section::Optimization, Section::Context, Section::Storage, Section::Kv, Section::Engine, Section::Embeddings, Section::Serving, Section::Voice, Section::Auth, Section::Ops, Section::Artifacts, Section::AgentFiles];
 
 impl Section {
     fn name(self) -> &'static str {
@@ -59,6 +61,7 @@ impl Section {
             Section::Voice => "voice",
             Section::Auth => "auth",
             Section::Ops => "ops",
+            Section::Artifacts => "artifacts",
             Section::AgentFiles => "agent_files",
         }
     }
@@ -157,6 +160,7 @@ async fn section_value(ctx: &CallCtx, section: Section) -> Value {
         Section::Voice => json!(settings.voice),
         Section::Auth => json!(settings.auth),
         Section::Ops => json!(settings.ops),
+        Section::Artifacts => json!(settings.artifacts),
         // What is in use: the defaults while the file has a mistake (`workspace.index` names it)
         Section::AgentFiles => json!(cluaiz_core::AgentFiles::load().unwrap_or_default()),
         Section::Engine => {
@@ -324,6 +328,11 @@ async fn set(ctx: &CallCtx, section: Section, patch: Value) -> Result<(), CepErr
         Section::Ops => {
             let mut current = Settings::current();
             current.ops = current.ops.merged_with(&patch).map_err(|e| bad_patch(section, e))?;
+            Settings::update(current).map_err(save_error)
+        }
+        Section::Artifacts => {
+            let mut current = Settings::current();
+            current.artifacts = current.artifacts.merged_with(&patch).map_err(|e| bad_patch(section, e))?;
             Settings::update(current).map_err(save_error)
         }
         Section::Auth => {

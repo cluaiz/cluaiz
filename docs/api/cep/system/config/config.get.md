@@ -13,7 +13,7 @@ destructive: false
 idempotent: true
 params:
   - name: "section"
-    type: "\"gguf\" | \"onnx\" | \"optimization\" | \"context\" | \"storage\" | \"kv\" | \"engine\" | \"embeddings\" | \"serving\" | \"voice\" | \"auth\" | \"ops\" | \"agent_files\" | null"
+    type: "\"gguf\" | \"onnx\" | \"optimization\" | \"context\" | \"storage\" | \"kv\" | \"engine\" | \"embeddings\" | \"serving\" | \"voice\" | \"auth\" | \"ops\" | \"artifacts\" | \"agent_files\" | null"
     req: false
     desc: "One section; all of them when absent"
     example: "kv"
@@ -59,14 +59,14 @@ Send a Bearer token when API authentication is enabled. Authentication failures 
 
 ## How it works
 
-1. Select one requested section or all seven sections
+1. Select one requested section or every section
 2. Read the relevant Settings/permission owner projections
 3. Return an object keyed by section names
 
 ```mermaid
 flowchart TD
     C["Client request"] --> A["Authentication, principal and typed params"]
-    A --> P0["Select one requested section or all seven sections"]
+    A --> P0["Select one requested section or every section"]
     P0 --> P1["Read the relevant Settings/permission owner projections"]
     P1 --> P2["Return an object keyed by section names"]
     P2 --> R["JSON-RPC result or explicit error"]
@@ -76,7 +76,7 @@ flowchart TD
 
 | Parameter | Type | Required | Meaning, default and constraints |
 |---|---|---|---|
-| `section` | "gguf" \| "onnx" \| "optimization" \| "context" \| "storage" \| "kv" \| "engine" \| "embeddings" \| "serving" \| "voice" \| "auth" \| "ops" \| "agent_files" \| null | No | One section; all of them when absent Omitted: all sections. Exact enum string selects only one section. |
+| `section` | "gguf" \| "onnx" \| "optimization" \| "context" \| "storage" \| "kv" \| "engine" \| "embeddings" \| "serving" \| "voice" \| "auth" \| "ops" \| "agent_files" \| "artifacts" \| null | No | One section; all of them when absent Omitted: all sections. Exact enum string selects only one section. |
 
 Unknown top-level method parameters are rejected. `params._meta` is protocol metadata, not a domain option; approval retries must preserve the same method and domain parameters. Where a parameter is optional, omission follows the method-specific rules above rather than implying a universal zero or empty-string default.
 

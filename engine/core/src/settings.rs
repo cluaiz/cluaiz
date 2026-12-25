@@ -697,6 +697,9 @@ pub struct ActiveUserSettings {
     /// Operations: the `/metrics` route (`crate::serving::OpsSettings`)
     #[serde(default)]
     pub ops: crate::serving::OpsSettings,
+    /// Trash, versions and file size of artifacts (`crate::serving::ArtifactSettings`)
+    #[serde(default)]
+    pub artifacts: crate::serving::ArtifactSettings,
 }
 
 fn default_cleanup_policy() -> String {
@@ -720,6 +723,7 @@ impl Default for ActiveUserSettings {
             voice: crate::voice::VoiceSettings::default(),
             auth: crate::serving::AuthSettings::default(),
             ops: crate::serving::OpsSettings::default(),
+            artifacts: crate::serving::ArtifactSettings::default(),
         }
     }
 }
