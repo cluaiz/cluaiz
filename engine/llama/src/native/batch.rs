@@ -242,16 +242,10 @@ impl Scheduler {
         }
     }
 
-    /// The free slot for `prompt`: the one whose last request shares the longest start with it (its KV
-    /// prefix is reused), else the lowest free id
+    /// The free slot for `prompt` (`slot::choose`)
     fn pick_slot(&self, llama: &NativeLlama, prompt: &str) -> Option<i32> {
-        let busy: Vec<i32> = self.running.iter().map(|r| r.active.seq_id).collect();
-        llama
-            .slots
-            .iter()
-            .filter(|s| !busy.contains(&s.id))
-            .max_by_key(|s| (s.prompt.bytes().zip(prompt.bytes()).take_while(|(a, b)| a == b).count(), std::cmp::Reverse(s.id)))
-            .map(|s| s.id)
+        let busy = |id: i32| self.running.iter().any(|r| r.active.seq_id == id);
+        crate::native::slot::choose(llama.slots.iter().filter(|s| !busy(s.id)), prompt)
     }
 
     /// Puts `jobs` into free slots: their prompts into the KV and their first tokens sampled
@@ -271,7 +265,9 @@ impl Scheduler {
             tracing::info!("🧵 [Batch] Slot {} takes a request ({} tokens of its last one in the KV, {} running)", seq_id, cached.len(), self.running.len());
             let started = Instant::now();
             let outcome = start(llama, &prompt, max_tokens, dna, &cached, &mut *callback, None, Some(&cancel), seq_id, &mut batch.batch);
-            llama.slot_mut(seq_id).prompt = prompt;
+            let used = 1 + llama.slots.iter().map(|s| s.used).max().unwrap_or(0);
+            let slot = llama.slot_mut(seq_id);
+            (slot.prompt, slot.used) = (prompt, used);
             match outcome {
                 Err(e) => {
                     // The slot's KV is unknown after a failed prompt: its next request starts from nothing

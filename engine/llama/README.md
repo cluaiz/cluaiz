@@ -180,7 +180,7 @@ each run into phases by the time-stamped logs).
 
 In short: turns text into one normalized vector with a GGUF embedding model, using the model's own pooling and width.
 
-`native::embedding::EmbeddingModel` takes an embedding-enabled `NativeLlama`, retaining its existing model/context destructor. It queries native pooling and output width rather than selecting a model by name. Mean, CLS and last-token sequence pooling are accepted; no-pooling, reranking and encoder-decoder models return an error. Whole-sequence evaluation uses the existing RAII batch and tokenizer; inputs beyond the active sequence limit are rejected without truncation. Sequence output is copied before the next native operation and normalized through `cluaiz_core::contracts::normalize_embedding`. This boundary alone does not wire the HTTP endpoint or certify arbitrary GGUF exports.
+`native::embedding::EmbeddingModel` takes an embedding-enabled `NativeLlama`, retaining its existing model/context destructor. It queries native pooling and output width rather than selecting a model by name. Mean, CLS and last-token sequence pooling are accepted; no-pooling, reranking and encoder-decoder models return an error. Whole-sequence evaluation uses the existing RAII batch and tokenizer; `embed` rejects inputs beyond the active sequence limit without truncation, so an API caller never gets the vector of half a text. `embed_long`, for the Engine's own texts, halves such a text at spaces until each part fits and averages the vectors by their tokens (alternative not taken: cutting at the limit, which loses the end of the text). Sequence output is copied before the next native operation and normalized through `cluaiz_core::contracts::normalize_embedding`. This boundary alone does not wire the HTTP endpoint or certify arbitrary GGUF exports.
 
 ```mermaid
 graph LR
@@ -706,7 +706,10 @@ The base for serving several users from one loaded model, as llama-server's `--p
 - **Shared steps** (`native/batch.rs`, llama-server's `update_slots`). Each step every generating slot keeps its
   sampled token and puts it into one batch with its sequence id; one `llama_decode` runs for all; each slot
   samples its next token from its own row (`llama_sampler_sample` with the row index). A request is admitted into
-  the free slot whose last request shares the longest start with it, its prompt is processed by the same
+  the free slot whose last request shares the longest start with it, if that is a tenth of the request or more
+  (llama-server's `slot_prompt_similarity`); otherwise into the slot that rested longest (`slot::choose`). Before
+  that rule every request took slot 0 for the few template marks all prompts share, and a short request beside a
+  chat threw the KV of the chat away (2026-12-23: 1,483 tokens read again in 25 s on 16 CPU threads). Its prompt is processed by the same
   `stream::run::start` as a request alone, and its first token is sampled right after its prompt (before the next
   decode overwrites the logits). The keep-a-token checks (limit, stop, end of generation, thinking closed at an
   end inside it, text out, context room) are the functions `decode::generate` itself calls, so both paths follow

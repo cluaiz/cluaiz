@@ -207,3 +207,35 @@ mod span_tests {
         assert!(spans.tokens.is_empty());
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    /// The way of a call of an installed model: schema, grammar, text of the model, call of the turn
+    #[test]
+    fn a_function_with_an_object_argument_gets_a_grammar_and_its_call_keeps_the_object() {
+        let template = concat!(env!("CARGO_MANIFEST_DIR"), "/llama.cpp/models/templates/Qwen-Qwen3-0.6B.jinja");
+        let template = std::fs::read_to_string(template).unwrap();
+        let tools = ChatTools::new(std::ptr::null(), Some(&template)).unwrap();
+        let step = json!({"type":"object","properties":{"id":{"type":"string"},"call":{"type":"string"},"with":{}},"additionalProperties":true});
+        let flow = json!({"type":"object","required":["name","steps"],"additionalProperties":true,"properties":{
+            "name":{"type":"string","pattern":"^[a-z0-9][a-z0-9_-]{0,63}$"},"steps":{"type":"array","items":step}}});
+        let request = json!({"messages":[{"role":"user","content":"hi"}],"tools":[{"type":"function","function":{
+            "name":"draft_automation","description":"d","parameters":{"type":"object","properties":{"flow":flow}}}}]});
+        let applied = tools.apply(&request).unwrap();
+        let grammar = applied["grammar"].as_str().unwrap();
+        assert!(grammar.contains("call") && grammar.contains("additional"), "{grammar}");
+        println!("{grammar}");
+        let given = json!({"flow":{"name":"a","steps":[{"id":"w","call":"fs.write","with":{"text":"say \"hi\" {{x}}"}}]}});
+        // The grammar writes the name first
+        let text = format!("<tool_call>\n{{\"name\": \"draft_automation\", \"arguments\": {given}}}\n</tool_call>");
+        let parsed = ChatParser::new(&tools, &applied).unwrap().parse(&text, &TokenSpans::default(), false).unwrap();
+        println!("{parsed}");
+        let call = &parsed["tool_calls"][0];
+        let call = call.get("function").unwrap_or(call);
+        let arguments = call["arguments"].as_str().map_or_else(|| call["arguments"].clone(), |a| serde_json::from_str(a).unwrap());
+        assert_eq!((call["name"].as_str(), arguments), (Some("draft_automation"), given));
+    }
+}

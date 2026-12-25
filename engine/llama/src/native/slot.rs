@@ -24,6 +24,8 @@ pub struct Slot {
     pub tokens: Vec<i32>,
     /// The raw request text of that request, to give a follow-up the slot that holds its prefix
     pub prompt: String,
+    /// Which request of the scheduler took it last, counted from 1. 0: none yet
+    pub used: u64,
 }
 
 impl Slot {
@@ -33,14 +35,51 @@ impl Slot {
     }
 }
 
+/// A slot is worth keeping for a request when a tenth of the request stands in it already (llama-server
+/// `slot_prompt_similarity`, 0.1)
+const ALIKE: usize = 10;
+/// Bytes that count as nothing in common: every request of a model begins with the same few template marks, and
+/// in a very short one they are more than a tenth
+const MARKS: usize = 32;
+
+/// The free slot for `prompt`: the one whose last request shares the longest start with it, so that its KV
+/// prefix is reused. When no slot shares enough, the one that was not used for the longest time: a short
+/// request beside a long chat then leaves the KV of the chat alone
+pub fn choose<'a>(free: impl Iterator<Item = &'a Slot>, prompt: &str) -> Option<i32> {
+    let shared = |s: &Slot| s.prompt.bytes().zip(prompt.bytes()).take_while(|(a, b)| a == b).count();
+    let alike = |s: &Slot| Some(shared(s)).filter(|n| *n > MARKS && n * ALIKE >= prompt.len()).unwrap_or(0);
+    free.max_by_key(|s| (alike(s), std::cmp::Reverse((s.used, s.id)))).map(|s| s.id)
+}
+
 #[cfg(test)]
 mod tests {
-    use super::Slot;
+    use super::{choose, Slot};
 
     #[test]
     fn one_slot_per_sequence_id() {
         let slots = Slot::all(3);
         assert_eq!(slots.iter().map(|s| s.id).collect::<Vec<_>>(), vec![0, 1, 2]);
         assert_eq!(Slot::all(0).len(), 1);
+    }
+
+    #[test]
+    fn a_strange_request_leaves_the_slot_of_a_chat_alone() {
+        let mut slots = Slot::all(3);
+        let mut used = 0;
+        let mut take = |prompt: &str, busy: &[i32]| {
+            let id = choose(slots.iter().filter(|s| !busy.contains(&s.id)), prompt)?;
+            used += 1;
+            (slots[id as usize].prompt, slots[id as usize].used) = (prompt.to_owned(), used);
+            Some(id)
+        };
+        let talk = format!("<|im_start|>system\n{}", "Talk. ".repeat(500));
+        let check = |n: u32| format!("<|im_start|>user\n{}{n}", "Decide. ".repeat(100));
+        assert_eq!(take(&talk, &[]), Some(0));
+        assert_eq!(take(&check(1), &[]), Some(1), "both begin with a template mark only");
+        assert_eq!(take(&format!("{talk}more"), &[]), Some(0), "the chat finds its KV again");
+        assert_eq!(take(&check(2), &[]), Some(1), "and so does the next check");
+        assert_eq!(take("<|im_start|>a job", &[0]), Some(2), "a slot nobody used comes first");
+        assert_eq!(take("<|im_start|>another", &[]), Some(0), "then the one that rested longest");
+        assert_eq!(take("x", &[0, 1, 2]), None);
     }
 }
