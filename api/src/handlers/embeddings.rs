@@ -70,12 +70,22 @@ pub(crate) fn is_embedding_model(
 /// Embeds texts with an installed embedding model for the Engine's own use (note matching, the
 /// embedding queue, search); the same hosts as `/v1/embeddings`, on the device of the `embeddings`
 /// settings ("cpu": no GPU layers, "gpu": all, "auto": the planner). A GGUF model busy with another
-/// request is waited for, in line.
+/// request is waited for, in line. A text over the model's limit is embedded in parts (GGUF).
 pub async fn embed_texts(
     host: &cluaiz_runtime::EngineHost,
     entry: &cluaiz_models::types::manifest::ModelRegistryEntry,
     texts: Vec<String>,
 ) -> anyhow::Result<Vec<Vec<f32>>> {
+    embed_each(host, entry, texts).await?.into_iter().collect()
+}
+
+/// [`embed_texts`] with one result per text: a text that cannot be embedded does not hold back the
+/// others. The outer error is the model's (not loaded, busy), not a text's.
+pub(crate) async fn embed_each(
+    host: &cluaiz_runtime::EngineHost,
+    entry: &cluaiz_models::types::manifest::ModelRegistryEntry,
+    texts: Vec<String>,
+) -> anyhow::Result<Vec<anyhow::Result<Vec<f32>>>> {
     let mut settings = cluaiz_core::Settings::current();
     match settings.embeddings.device.as_str() {
         "cpu" => settings.optimization.n_gpu_layers = Some(0),
@@ -87,11 +97,11 @@ pub async fn embed_texts(
     }
     let outputs = if entry.format_type.eq_ignore_ascii_case("gguf") {
         let admission = host.embeddings.acquire().await.ok_or_else(|| anyhow::anyhow!("the embedding model stayed busy too long"))?;
-        host.embeddings.embed(entry.clone(), texts, settings, None, admission).await?.into_iter().map(|o| o.vector).collect()
+        host.embeddings.embed_each(entry.clone(), texts, settings, admission).await?.into_iter().map(|o| o.map(|o| o.vector)).collect()
     } else {
         let model = OnnxModel::from_package(entry)?;
         let inputs = texts.into_iter().map(PreparedEmbedding::Text).collect();
-        host.onnx.embed(model, inputs, settings, None).await?.into_iter().map(|o| o.vector).collect()
+        host.onnx.embed_each(model, inputs, settings).await?.into_iter().map(|o| o.map(|o| o.vector)).collect()
     };
     Ok(outputs)
 }

@@ -440,6 +440,28 @@ impl OnnxHost {
         settings: ActiveUserSettings,
         keep_alive: Option<i32>,
     ) -> Result<Vec<onnx_engine::text::EmbeddingOutput>> {
+        self.embed_inputs(model, inputs, settings, keep_alive, false).await?.into_iter().collect()
+    }
+
+    /// [`Self::embed`] where an input that fails is an error in its own place, without holding back
+    /// the others
+    pub async fn embed_each(
+        &self,
+        model: OnnxModel,
+        inputs: Vec<onnx_engine::text::EmbeddingInput>,
+        settings: ActiveUserSettings,
+    ) -> Result<Vec<Result<onnx_engine::text::EmbeddingOutput>>> {
+        self.embed_inputs(model, inputs, settings, None, true).await
+    }
+
+    async fn embed_inputs(
+        &self,
+        model: OnnxModel,
+        inputs: Vec<onnx_engine::text::EmbeddingInput>,
+        settings: ActiveUserSettings,
+        keep_alive: Option<i32>,
+        each: bool,
+    ) -> Result<Vec<Result<onnx_engine::text::EmbeddingOutput>>> {
         let owner = self.clone();
         let handle = tokio::runtime::Handle::current();
         tokio::task::spawn_blocking(move || {
@@ -457,13 +479,20 @@ impl OnnxHost {
                     let mut outputs = Vec::new();
                     let mut bytes = 0u64;
                     for input in &inputs {
-                        let output = engine.execute_embedding(input, settings.media.limits)?;
+                        let output = match engine.execute_embedding(input, settings.media.limits) {
+                            Ok(output) => output,
+                            Err(error) if each => {
+                                outputs.push(Err(error));
+                                continue;
+                            }
+                            Err(error) => return Err(error),
+                        };
                         bytes = (output.vector.len() as u64)
                             .checked_mul(4)
                             .and_then(|size| bytes.checked_add(size))
                             .context("Embedding batch output size overflow")?;
                         settings.media.limits.check_decoded_bytes(bytes)?;
-                        outputs.push(output);
+                        outputs.push(Ok(output));
                     }
                     Ok(outputs)
                 },

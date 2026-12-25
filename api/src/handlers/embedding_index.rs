@@ -39,7 +39,8 @@ pub fn touch_chat() {
 #[derive(Debug, Default, Clone, Serialize)]
 pub struct QueueStatus {
     pub running: bool,
-    /// "idle" (waiting for chat to be quiet), "working", "waiting" (rate limit), "off" or "no_model"
+    /// "idle" (waiting for chat to be quiet), "working", "waiting" (rate limit), "failed" (resting
+    /// after a failed batch), "off" or "no_model"
     pub state: String,
     pub texts_embedded: u64,
     pub batches: u64,
@@ -55,9 +56,34 @@ struct Queue {
     status: QueueStatus,
     /// Session → (last seq, settings fingerprint) it was fully embedded at
     done: HashMap<String, (u64, u64)>,
+    /// (session, model key, hash of the text) of the texts the model could not embed: not tried again
+    /// until the text or the model changes, the session is reindexed or the Engine starts again
+    refused: HashSet<(String, String, u64)>,
 }
 
-static QUEUE: LazyLock<Mutex<Queue>> = LazyLock::new(|| Mutex::new(Queue { status: QueueStatus::default(), done: HashMap::new() }));
+impl Queue {
+    /// `jobs` without the texts their model refused
+    fn open(&self, session: &str, jobs: Vec<embeddings::Job>, keys: &HashMap<Source, String>) -> Vec<embeddings::Job> {
+        if self.refused.is_empty() {
+            return jobs;
+        }
+        let refused = |j: &embeddings::Job| keys.get(&j.source).is_some_and(|k| self.refused.contains(&refusal(session, k, &j.text)));
+        jobs.into_iter().filter(|j| !refused(j)).collect()
+    }
+}
+
+fn refusal(session: &str, key: &str, text: &str) -> (String, String, u64) {
+    (session.to_string(), key.to_string(), embeddings::text_hash(text))
+}
+
+/// The wait after `failures` failed batches in a row (a model that does not load, a store that cannot
+/// be written): 10 s, doubled each time up to 43 minutes, so a lasting fault does not load the
+/// model again and again
+fn rest_after(failures: u32) -> Duration {
+    TICK * 5 * 2u32.pow(failures.saturating_sub(1).min(8))
+}
+
+static QUEUE: LazyLock<Mutex<Queue>> = LazyLock::new(|| Mutex::new(Queue { status: QueueStatus::default(), done: HashMap::new(), refused: HashSet::new() }));
 
 fn queue() -> std::sync::MutexGuard<'static, Queue> {
     QUEUE.lock().unwrap_or_else(|e| e.into_inner())
@@ -72,8 +98,12 @@ pub fn queue_status() -> QueueStatus {
 pub fn reindex(session: Option<&str>) -> usize {
     let mut q = queue();
     match session {
-        Some(id) => q.done.remove(id).map_or(0, |_| 1),
+        Some(id) => {
+            q.refused.retain(|(session, _, _)| session != id);
+            q.done.remove(id).map_or(0, |_| 1)
+        }
         None => {
+            q.refused.clear();
             let n = q.done.len();
             q.done.clear();
             n
@@ -142,15 +172,17 @@ fn next_batch(settings: &EmbeddingSettings, models: &HashMap<Source, (ModelRegis
         embeddings::resolve_texts(&*store, &header.id, &mut events);
         let agent = header.kind.as_deref() == Some("agent");
         let jobs = embeddings::pending(&events, settings, agent, |s| keys.get(&s).cloned());
-        {
+        let jobs = {
             let mut q = queue();
             q.status.sessions_checked += 1;
+            let jobs = q.open(&header.id, jobs, &keys);
             if jobs.is_empty() {
                 let last = events.last().map_or(header.last_seq, |e| e.seq.max(header.last_seq));
                 q.done.insert(header.id.clone(), (last, print));
                 continue;
             }
-        }
+            jobs
+        };
         // One model per backlog; texts up to the RAM limit. The queue embeds the backlog in batches
         // before it reads the session again, so a long session is read once, not once per batch
         let key = keys[&jobs[0].source].clone();
@@ -207,6 +239,8 @@ pub async fn run_queue(host: Arc<cluaiz_runtime::EngineHost>) {
     let mut projects_read: Option<Instant> = None;
     // The session being worked through, with the settings it was found under
     let mut backlog: Option<(Batch, EmbeddingSettings)> = None;
+    // After a failed batch: the failures in a row, when to try again, and the model and settings
+    let mut failed: Option<(u32, Instant, String, EmbeddingSettings)> = None;
     loop {
         let settings = cluaiz_core::Settings::current().embeddings;
         let (batch_size, per_minute, idle_only) = settings.pace(ram_gb());
@@ -215,6 +249,18 @@ pub async fn run_queue(host: Arc<cluaiz_runtime::EngineHost>) {
             set_state("off");
             tokio::time::sleep(TICK).await;
             continue;
+        }
+        if let Some((_, until, key, under)) = &failed {
+            let (key, wanted) = (key.clone(), settings.clone());
+            let same = *under == settings
+                && tokio::task::spawn_blocking(move || source_models(&wanted).values().any(|(_, k)| *k == key)).await.unwrap_or(true);
+            if !same {
+                failed = None; // another model or other settings: tried at once
+            } else if Instant::now() < *until {
+                set_state("failed");
+                tokio::time::sleep(TICK).await;
+                continue;
+            }
         }
         let quiet_ms = now_ms().saturating_sub(LAST_CHAT_MS.load(Ordering::Relaxed));
         if idle_only && quiet_ms < settings.idle_after_seconds * 1000 {
@@ -273,53 +319,61 @@ pub async fn run_queue(host: Arc<cluaiz_runtime::EngineHost>) {
         backlog = Some((work, settings.clone()));
         let started = Instant::now();
         let texts: Vec<String> = batch.jobs.iter().map(|j| j.text.clone()).collect();
-        match crate::handlers::embeddings::embed_texts(&host, &batch.model, texts).await {
-            Ok(vectors) if vectors.len() == batch.jobs.len() => {
-                let events: Vec<_> = batch.jobs.iter().zip(&vectors).map(|(job, v)| job.event(&batch.key, v, &settings)).collect();
-                let session = batch.session.clone();
-                let written = tokio::task::spawn_blocking(move || {
-                    let store = store_for(&session);
-                    let written = store.append(&session, events)?;
-                    store.sync(&session)?;
-                    Ok::<_, anyhow::Error>(written.len())
-                })
-                .await;
+        let kept = match crate::handlers::embeddings::embed_each(&host, &batch.model, texts).await {
+            Ok(vectors) => keep(&batch, vectors, &settings).await,
+            Err(e) => Err(e),
+        };
+        match kept {
+            Ok(n) => {
+                failed = None;
+                window.1 += n as u32;
                 let mut q = queue();
-                match written {
-                    Ok(Ok(n)) => {
-                        q.status.texts_embedded += n as u64;
-                        q.status.batches += 1;
-                        q.status.last_batch_ms = started.elapsed().as_millis() as u64;
-                        window.1 += n as u32;
-                    }
-                    Ok(Err(e)) => {
-                        q.status.errors += 1;
-                        q.status.last_error = Some(format!("{:#}", e));
-                        backlog = None;
-                    }
-                    Err(_) => {
-                        q.status.errors += 1;
-                        backlog = None;
-                    }
-                }
-            }
-            Ok(_) => {
-                let mut q = queue();
-                q.status.errors += 1;
-                q.status.last_error = Some("the model returned another number of vectors".into());
+                q.status.texts_embedded += n as u64;
+                q.status.batches += 1;
+                q.status.last_batch_ms = started.elapsed().as_millis() as u64;
             }
             Err(e) => {
                 backlog = None;
-                tracing::warn!("⚠️ [Embeddings] Batch of {} texts not embedded with {}: {:#}", batch.jobs.len(), batch.model.id, e);
-                {
-                    let mut q = queue();
-                    q.status.errors += 1;
-                    q.status.last_error = Some(format!("{:#}", e));
-                }
-                tokio::time::sleep(TICK * 5).await;
+                let failures = failed.as_ref().map_or(1, |(n, ..)| n + 1);
+                let rest = rest_after(failures);
+                failed = Some((failures, Instant::now() + rest, batch.key.clone(), settings.clone()));
+                tracing::warn!("⚠️ [Embeddings] Batch of {} texts not embedded with {}; next try in {} s: {:#}", batch.jobs.len(), batch.model.id, rest.as_secs(), e);
+                let mut q = queue();
+                q.status.errors += 1;
+                q.status.last_error = Some(format!("{:#}", e));
             }
         }
     }
+}
+
+/// Writes the vectors of a batch into its session and marks the texts the model refused; returns how
+/// many vectors were written
+async fn keep(batch: &Batch, vectors: Vec<anyhow::Result<Vec<f32>>>, settings: &EmbeddingSettings) -> anyhow::Result<usize> {
+    anyhow::ensure!(vectors.len() == batch.jobs.len(), "the model returned another number of vectors");
+    let mut events = Vec::new();
+    for (job, vector) in batch.jobs.iter().zip(vectors) {
+        match vector {
+            Ok(vector) => events.push(job.event(&batch.key, &vector, settings)),
+            Err(e) => {
+                tracing::warn!("⚠️ [Embeddings] Text {} (part {}) of session {} left out, {} cannot embed it: {:#}", job.target, job.chunk, batch.session, batch.model.id, e);
+                let mut q = queue();
+                q.status.errors += 1;
+                q.status.last_error = Some(format!("{:#}", e));
+                q.refused.insert(refusal(&batch.session, &batch.key, &job.text));
+            }
+        }
+    }
+    if events.is_empty() {
+        return Ok(0);
+    }
+    let session = batch.session.clone();
+    tokio::task::spawn_blocking(move || {
+        let store = store_for(&session);
+        let written = store.append(&session, events)?;
+        store.sync(&session)?;
+        Ok(written.len())
+    })
+    .await?
 }
 
 /// The model key serving each (session, current key, source), by the session's last seq: working it
@@ -564,4 +618,32 @@ pub fn session_coverage(session: &str) -> anyhow::Result<serde_json::Value> {
         }
     }
     Ok(serde_json::Value::Object(out))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn job(text: &str) -> embeddings::Job {
+        embeddings::Job { target: "ev_1".into(), source: Source::Chat, chunk: 0, chunks: 1, text: text.into() }
+    }
+
+    #[test]
+    fn a_refused_text_is_left_out_until_it_or_the_model_changes() {
+        let mut q = Queue { status: QueueStatus::default(), done: HashMap::new(), refused: HashSet::new() };
+        q.refused.insert(refusal("s", "m1", "bad"));
+        let open = |session: &str, key: &str| {
+            let keys = HashMap::from([(Source::Chat, key.to_string())]);
+            q.open(session, vec![job("good"), job("bad"), job("bad, changed")], &keys).into_iter().map(|j| j.text).collect::<Vec<_>>()
+        };
+        assert_eq!(open("s", "m1"), ["good", "bad, changed"]);
+        assert_eq!(open("s", "m2").len(), 3);
+        assert_eq!(open("other", "m1").len(), 3);
+    }
+
+    #[test]
+    fn failures_in_a_row_wait_longer_up_to_a_limit() {
+        let waits: Vec<u64> = [1, 2, 3, 9, 100].into_iter().map(|n| rest_after(n).as_secs()).collect();
+        assert_eq!(waits, [10, 20, 40, 2560, 2560]);
+    }
 }

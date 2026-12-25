@@ -41,22 +41,51 @@ impl EmbeddingModel {
         })
     }
 
-    /// Executes one whole sequence. Oversize inputs fail instead of being truncated.
-    pub fn embed(&mut self, text: &str, limits: MediaLimits) -> Result<(Vec<f32>, usize)> {
-        limits.check_input_bytes(u64::try_from(text.len())?)?;
-        if text.trim().is_empty() {
-            return Err(InvalidEmbeddingInput("Embedding text is empty".into()).into());
+    /// The vector of a text of any length: one over the sequence limit is embedded in parts, and
+    /// their vectors are averaged by their tokens. Returns the tokens of all parts.
+    pub fn embed_long(&mut self, text: &str, limits: MediaLimits) -> Result<(Vec<f32>, usize)> {
+        let parts = parts_within(text.trim(), &mut |part| {
+            Ok(self.tokens_of(part)?.len() <= self.capacity())
+        })?;
+        if let [whole] = parts[..] {
+            return self.embed(whole, limits);
         }
+        let (mut sum, mut tokens) = (vec![0.0; self.dimensions], 0);
+        for part in parts {
+            let (vector, count) = self.embed(part, limits)?;
+            for (total, value) in sum.iter_mut().zip(vector) {
+                *total += value * count as f32;
+            }
+            tokens += count;
+        }
+        Ok((normalize_embedding(sum)?, tokens))
+    }
+
+    /// The most tokens of one sequence
+    fn capacity(&self) -> usize {
+        self.llama.n_ctx.min(self.llama.n_batch) as usize
+    }
+
+    fn tokens_of(&self, text: &str) -> Result<Vec<i32>> {
         // SAFETY: vocabulary belongs to the live owned model; tokenizer returns owned IDs.
-        let tokens = unsafe {
+        unsafe {
             super::tokenizer::tokenize(
                 llama_cpp::llama_model_get_vocab(self.llama.model_ptr),
                 text,
                 true,
                 true,
             )
-        }?;
-        let capacity = self.llama.n_ctx.min(self.llama.n_batch) as usize;
+        }
+    }
+
+    /// Executes one whole sequence. Oversize inputs fail instead of being truncated.
+    pub fn embed(&mut self, text: &str, limits: MediaLimits) -> Result<(Vec<f32>, usize)> {
+        limits.check_input_bytes(u64::try_from(text.len())?)?;
+        if text.trim().is_empty() {
+            return Err(InvalidEmbeddingInput("Embedding text is empty".into()).into());
+        }
+        let tokens = self.tokens_of(text)?;
+        let capacity = self.capacity();
         if tokens.is_empty() || tokens.len() > capacity {
             return Err(InvalidEmbeddingInput(format!(
                 "Embedding input has {} tokens; active sequence limit is {capacity}",
@@ -105,5 +134,61 @@ impl EmbeddingModel {
             std::slice::from_raw_parts(output, self.dimensions).to_vec()
         };
         Ok((normalize_embedding(vector)?, tokens.len()))
+    }
+}
+
+/// `text` in parts that each fit: one that does not is halved at the last space before its middle
+/// (at the middle when it has none), and its halves again
+fn parts_within<'a>(
+    text: &'a str,
+    fits: &mut impl FnMut(&str) -> Result<bool>,
+) -> Result<Vec<&'a str>> {
+    if fits(text)? {
+        return Ok(vec![text]);
+    }
+    let middle = text.floor_char_boundary(text.len() / 2);
+    let at = text[..middle]
+        .rfind(char::is_whitespace)
+        .unwrap_or(middle);
+    let (first, second) = (text[..at].trim(), text[at..].trim());
+    if first.is_empty() || second.is_empty() {
+        return Err(InvalidEmbeddingInput(
+            "Embedding text cannot be split to fit the active sequence limit".into(),
+        )
+        .into());
+    }
+    let mut parts = parts_within(first, fits)?;
+    parts.extend(parts_within(second, fits)?);
+    Ok(parts)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_long_text_is_split_at_spaces_and_loses_no_word() -> Result<()> {
+        let text = (0..652).map(|n| format!("w{n}")).collect::<Vec<_>>().join(" ");
+        let words = |t: &str| t.split_whitespace().count();
+        let parts = parts_within(&text, &mut |t| Ok(words(t) <= 512))?;
+        assert_eq!(parts.len(), 2);
+        assert_eq!(parts.join(" "), text);
+        assert_eq!(parts_within("short", &mut |t| Ok(words(t) <= 512))?, ["short"]);
+        Ok(())
+    }
+
+    #[test]
+    fn a_long_text_without_spaces_is_split_between_letters() -> Result<()> {
+        let text = "\u{0928}\u{092e}".repeat(50);
+        let parts = parts_within(&text, &mut |t| Ok(t.chars().count() <= 30))?;
+        assert!(parts.iter().all(|p| p.chars().count() <= 30));
+        assert_eq!(parts.concat(), text);
+        Ok(())
+    }
+
+    #[test]
+    fn a_text_that_never_fits_is_refused() {
+        let error = parts_within("ab cd", &mut |_| Ok(false)).unwrap_err();
+        assert!(error.is::<InvalidEmbeddingInput>());
     }
 }

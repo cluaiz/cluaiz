@@ -104,6 +104,30 @@ impl EmbeddingHost {
         keep_alive: Option<i32>,
         admission: crate::media_admission::MediaLease,
     ) -> Result<Vec<EmbeddingOutput>> {
+        self.run(entry, texts, settings, keep_alive, admission, false).await?.into_iter().collect()
+    }
+
+    /// [`Self::embed`] for the Engine's own texts: one over the model's limit is embedded in parts,
+    /// and a text that fails is an error in its own place, without holding back the others
+    pub async fn embed_each(
+        &self,
+        entry: ModelRegistryEntry,
+        texts: Vec<String>,
+        settings: ActiveUserSettings,
+        admission: crate::media_admission::MediaLease,
+    ) -> Result<Vec<Result<EmbeddingOutput>>> {
+        self.run(entry, texts, settings, None, admission, true).await
+    }
+
+    async fn run(
+        &self,
+        entry: ModelRegistryEntry,
+        texts: Vec<String>,
+        settings: ActiveUserSettings,
+        keep_alive: Option<i32>,
+        admission: crate::media_admission::MediaLease,
+        each: bool,
+    ) -> Result<Vec<Result<EmbeddingOutput>>> {
         let owner = self.clone();
         let cancellation = Arc::new(AtomicBool::new(false));
         let mut guard = cluaiz_media::request::PreparationGuard::new(Arc::clone(&cancellation));
@@ -182,13 +206,25 @@ impl EmbeddingHost {
                     if cancellation.load(Ordering::Acquire) {
                         bail!("Embedding request cancelled");
                     }
-                    let (vector, tokens) = resident.model.embed(&text, settings.media.limits)?;
+                    let embedded = if each {
+                        resident.model.embed_long(&text, settings.media.limits)
+                    } else {
+                        resident.model.embed(&text, settings.media.limits)
+                    };
+                    let (vector, tokens) = match embedded {
+                        Ok(embedded) => embedded,
+                        Err(error) if each => {
+                            outputs.push(Err(error));
+                            continue;
+                        }
+                        Err(error) => return Err(error),
+                    };
                     bytes = u64::try_from(vector.len())?
                         .checked_mul(4)
                         .and_then(|size| bytes.checked_add(size))
                         .context("Embedding output size overflow")?;
                     settings.media.limits.check_decoded_bytes(bytes)?;
-                    outputs.push(EmbeddingOutput { vector, tokens });
+                    outputs.push(Ok(EmbeddingOutput { vector, tokens }));
                 }
                 if cancellation.load(Ordering::Acquire) {
                     bail!("Embedding request cancelled");

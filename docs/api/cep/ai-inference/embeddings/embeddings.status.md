@@ -60,7 +60,7 @@ Shows which sources are embedded and with which model, and what the background q
 ## How it works
 
 1. `sources.<source>.choice` is the setting ("auto" or a model id); `model` is the key of the installed model it resolves to (null: no model).
-2. `queue.state` is `working`, `idle` (no work, or chat requests ran within `idle_after_seconds`), `waiting` (the per-minute limit), `no_model` or `off`.
+2. `queue.state` is `working`, `idle` (no work, or chat requests ran within `idle_after_seconds`), `waiting` (the per-minute limit), `failed` (resting after a batch that failed as a whole), `no_model` or `off`.
 3. `queue.texts_embedded`, `batches`, `errors` and `last_error` count from the Engine's start; `sessions_waiting` is the number of sessions whose log changed since the queue last read them.
 
 ## Errors and recovery

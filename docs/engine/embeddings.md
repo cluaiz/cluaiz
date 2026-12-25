@@ -36,6 +36,13 @@ queue reads every session once.
 - In idle mode the queue runs only when no chat request started for `idle_after_seconds`.
 - A long text is cut into parts of `chunk_chars` (paragraph, line or space), each repeating
   `overlap_chars` of the one before; facts and documents are cut at their headings first.
+- A part over the model's token limit is split at a space until each piece fits; its vector is the
+  average of the pieces, by their tokens (GGUF models).
+- A text that a model cannot embed is left out and logged once; the other texts of its batch are kept.
+  It is tried again when the text or the model changes, after `embeddings.reindex`, or after a restart.
+- When a whole batch fails (the model does not load, the store cannot be written), the queue rests 10
+  seconds, twice as long after each further failure, up to 43 minutes. Other settings or another model
+  end the rest.
 - When the model of a source changes, the queue embeds that source again with the new model; search in a
   session keeps using the old model's vectors until `switch_at_coverage` of its texts have new ones.
 
