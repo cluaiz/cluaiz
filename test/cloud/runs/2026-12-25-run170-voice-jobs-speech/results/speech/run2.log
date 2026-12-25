@@ -1,0 +1,17 @@
+swift-int8.hi.hi.t4 {"n": 60, "wer": 103.7, "cer": 118.9, "sound_wer": 16.5, "scripts": {"latin": 60}} lang {'hi': 60} enc 0.40 dec 0.66 median 1.03 p90 1.33 rss 851 MB (start 52) load 0.6s
+swift-int8.hi.en.t4 {"n": 60, "wer": 103.7, "cer": 118.6, "sound_wer": 16.4, "scripts": {"latin": 60}} lang {'en': 60} enc 0.39 dec 0.64 median 1.02 p90 1.41 rss 852 MB (start 52) load 0.6s
+swift-int8.mix.hi.t4 {"n": 60, "wer": 89.8, "cer": 85.8, "sound_wer": 31.5, "scripts": {"latin": 60}} lang {'hi': 60} enc 0.40 dec 0.32 median 0.71 p90 0.90 rss 3160 MB (start 52) load 0.6s
+swift-int8.mix.en.t4 {"n": 60, "wer": 89.1, "cer": 85.1, "sound_wer": 30.9, "scripts": {"latin": 60}} lang {'en': 60} enc 0.37 dec 0.30 median 0.68 p90 0.82 rss 3160 MB (start 52) load 0.6s
+swift-int8.en.en.t4 {"n": 60, "wer": 24.5, "cer": 13.5, "sound_wer": 18.9, "scripts": {"latin": 60}} lang {'en': 60} enc 0.40 dec 0.39 median 0.80 p90 1.08 rss 848 MB (start 52) load 0.5s
+swift-int8.ina.en.t4 {"n": 60, "wer": 27.6, "cer": 13.5, "sound_wer": 18.8, "scripts": {"latin": 60}} lang {'en': 60} enc 0.38 dec 0.21 median 0.59 p90 0.74 rss 2567 MB (start 52) load 0.5s
+swift-uint8.hi.hi.t4 {"n": 60, "wer": 102.9, "cer": 119.1, "sound_wer": 15.9, "scripts": {"latin": 60}} lang {'hi': 60} enc 0.40 dec 0.70 median 1.07 p90 1.41 rss 851 MB (start 52) load 0.4s
+swift-uint8.mix.hi.t4 {"n": 60, "wer": 89.5, "cer": 85.6, "sound_wer": 31.4, "scripts": {"latin": 60}} lang {'hi': 60} enc 0.42 dec 0.32 median 0.72 p90 0.88 rss 3150 MB (start 52) load 0.4s
+basehindi-int8.hi.hi.t4 {"n": 60, "wer": 19.2, "cer": 9.2, "sound_wer": 9.7, "scripts": {"dev": 60}} lang {'hi': 60} enc 0.40 dec 1.66 median 1.98 p90 3.10 rss 856 MB (start 52) load 4.2s
+basehindi-int8.mix.hi.t4 {"n": 60, "wer": 117.2, "cer": 112.1, "sound_wer": 91.8, "scripts": {"dev": 60}} lang {'hi': 60} enc 0.34 dec 1.28 median 1.29 p90 3.78 rss 3164 MB (start 52) load 4.2s
+hindismall-int8.hi.hi.t4 {"n": 60, "wer": 16.6, "cer": 6.6, "sound_wer": 7.5, "scripts": {"dev": 60}} lang {'hi': 60} enc 1.25 dec 1.57 median 2.77 p90 3.53 rss 1428 MB (start 53) load 35.0s
+hindismall-int8.mix.hi.t4 {"n": 60, "wer": 82.8, "cer": 79.6, "sound_wer": 64.3, "scripts": {"dev": 60}} lang {'hi': 60} enc 1.24 dec 0.96 median 2.13 p90 2.80 rss 3734 MB (start 53) load 35.0s
+hindismall-int8.ina.hi.t4 {"n": 60, "wer": 100.0, "cer": 100.0, "sound_wer": 73.9, "scripts": {"dev": 60}} lang {'hi': 60} enc 1.22 dec 0.42 median 1.61 p90 1.98 rss 3322 MB (start 53) load 3.2s
+hindismall-int8.ina.en.t4 {"n": 60, "wer": 99.8, "cer": 98.6, "sound_wer": 74.1, "scripts": {"dev": 47, "latin": 10, "none": 3}} lang {'en': 60} enc 0.92 dec 0.32 median 1.24 p90 1.66 rss 3322 MB (start 53) load 3.2s
+turbo-q4.en.en+hi.t4 {"n": 60, "wer": 4.7, "cer": 2.1, "sound_wer": 2.9, "scripts": {"latin": 60}} lang {'en': 60} enc 8.69 dec 0.74 median 9.46 p90 11.14 rss 2579 MB (start 52) load 3.7s
+turbo-q4.ina.en+hi.t4 {"n": 60, "wer": 7.1, "cer": 3.0, "sound_wer": 4.1, "scripts": {"latin": 60}} lang {'en': 60} enc 62.61 dec 1.29 median 10.73 p90 25.05 rss 4450 MB (start 52) load 3.7s
+ALL2DONE

@@ -1,0 +1,4 @@
+apex-int8.hi.hi.t4 {"n": 60, "wer": 102.4, "cer": 118.3, "sound_wer": 14.4, "scripts": {"latin": 60}} lang {'hi': 60} enc 42.80 dec 0.50 median 6.87 p90 7.40 rss 1851 MB (start 52) load 30.5s
+apex-int8.mix.hi.t4 {"n": 60, "wer": 89.5, "cer": 86.0, "sound_wer": 35.0, "scripts": {"latin": 60}} lang {'hi': 60} enc 6.24 dec 0.30 median 6.54 p90 6.85 rss 4172 MB (start 52) load 30.5s
+apex-int8.ina.en.t4 {"n": 60, "wer": 27.6, "cer": 17.6, "sound_wer": 20.3, "scripts": {"latin": 60}} lang {'en': 60} enc 6.22 dec 0.26 median 6.55 p90 6.80 rss 2664 MB (start 52) load 2.5s
+ALL3DONE

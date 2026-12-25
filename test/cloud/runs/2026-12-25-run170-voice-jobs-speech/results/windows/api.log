@@ -1,0 +1,561 @@
+warning: unused imports: `Command` and `Stdio`
+warning: unused variable: `body`
+warning: unused variable: `body`
+     Running unittests src\lib.rs (V:\vj\target\debug\deps\cluaiz_api-9c86356dd5d45fb0.exe)
+running 377 tests
+test auth::tests::test_session_token_persists_in_selected_environment ... ignored, writes only in an explicitly supplied isolated CLUAIZ_HOME / CLUAIZ_MEDIA_TEST_HOME
+test auth::tests::test_constant_time_compare ... ok
+test auth_guard::tests::the_app_origin_is_recognised ... ok
+test auth::tests::test_extract_bearer_token ... ok
+test auth::tests::test_a_key_is_its_own_user_and_never_the_owner ... ok
+test cep::methods::activity::tests::usage_csv_has_a_header_and_quotes_commas ... ok
+test auth_guard::tests::a_loopback_key_is_refused_from_the_network_and_an_expired_key_gets_token_expired ... ok
+test cep::methods::models::tests::unload_takes_one_model_or_all ... ok
+test cep::methods::audio::tests::test_cancellation_closes_worker_receiver_and_sets_preparation_flag ... ok
+test cep::methods::audio::tests::test_worker_failure_or_missing_completion_is_not_success ... ok
+test cep::methods::audio::tests::test_audio_events_and_final_domain_output ... ok
+test cep::methods::storage::tests::test_storage_locked_file_reports_failure_instead_of_success ... ok
+test cep::methods::storage::tests::test_storage_counts_actual_files_and_cleanup_results ... ok
+test cep::methods::storage::tests::test_storage_missing_is_empty_and_invalid_root_is_an_error ... ok
+test cep::methods::providers::tests::test_model_patch_preserves_saved_kind_and_catalogue_fields ... ok
+test cep::methods::system::tests::test_chat_inputs_mark_positive_capabilities_available_without_session_state ... ok
+test auth_oidc::tests::tokens_are_checked_for_signature_issuer_audience_and_time ... ok
+test auth_guard::tests::a_key_with_its_own_limit_gets_429_with_retry_after_and_rate_headers ... ok
+test cep::methods::storage_rules::tests::test_copy_refuses_divergent_session_even_at_the_same_length ... ok
+test auth_guard::tests::a_burst_raises_its_alert_even_when_the_failed_auth_limit_is_below_the_alert_level ... ok
+test cep::methods::tokens::tests::expiry_takes_7_30_90_days_or_a_future_date ... ok
+test cep::methods::system::tests::test_plan_overrides_apply_without_changing_saved_auto_settings ... ok
+test cep::methods::system::tests::test_plan_rejects_invalid_or_unused_fields ... ok
+test cep::methods::tokens::tests::rules_check_sources_scopes_groups_and_limits ... ok
+test cep::methods::voice::hands::tests::a_job_names_a_tool_that_is_here_or_none ... ok
+test cep::methods::voice::hands::tests::the_list_has_what_a_question_about_a_job_needs ... ok
+test cep::methods::voice::hands::tests::the_check_gets_the_same_functions_and_runs_none ... ok
+test cep::methods::voice::hands::tests::every_part_of_a_long_result_can_be_read ... ok
+test cep::methods::voice::hands::tests::the_note_names_each_agent_with_the_id_that_reaches_it ... ok
+test cep::methods::voice::hands::tests::every_job_of_a_turn_that_is_given_out_again_is_told_once ... ok
+test cep::methods::agents::org_rule_tests::rules_follow_primary_before_agent_prompt ... FAILED
+test cep::methods::voice::hands::tests::the_voice_has_three_functions_and_each_tells_what_it_needs ... ok
+test cep::methods::voice::hands::tests::the_note_tells_how_far_each_job_is_and_claims_no_more ... ok
+test cep::methods::voice::media::tests::the_logged_reason_holds_nothing_in_quotes ... ok
+test cep::methods::voice::models::tests::the_settings_about_talking_have_bounds ... ok
+test cep::methods::voice::models::tests::a_call_hears_the_languages_of_its_user ... ok
+test cep::methods::voice::pipeline::tests::an_answer_without_words_says_why ... ok
+test cep::methods::voice::recheck::tests::a_cough_holds_the_check_and_does_not_end_it ... ok
+test cep::methods::voice::pipeline::tests::text_that_comes_together_with_the_end_is_not_lost ... ok
+test cep::methods::voice::recheck::tests::after_a_question_the_user_decides ... ok
+test cep::methods::voice::recheck::tests::the_user_who_goes_on_cancels_the_check ... ok
+test cep::methods::voice::report::tests::a_report_waits_longer_while_somebody_speaks_and_after_it_failed ... ok
+test cep::methods::voice::recheck::tests::only_whole_calls_of_start_job_start_something ... ok
+test cep::methods::workspace::tests::failed_primary_is_not_a_successful_empty_workspace ... ok
+test cep::methods::voice::worker::tests::a_failed_job_tells_its_reason_and_the_end_of_its_text ... ok
+test handlers::audio::language::tests::accepts_languages_scripts_regions_and_variants ... ok
+test handlers::audio::language::tests::every_tag_accepted_before_is_still_accepted ... ok
+test handlers::audio::language::tests::transcription_uses_only_declared_identifiers ... ok
+test handlers::audio::language::tests::limits_bytes_even_for_syntactically_valid_variants ... ok
+test handlers::audio::language::tests::rejects_malformed_or_non_language_input ... ok
+test handlers::audio::tests::speaker_tags_keep_their_spelling_and_the_request_limit ... ok
+test handlers::audio::tests::test_explicit_missing_model_is_not_replaced ... ok
+test handlers::audio::tests::test_unsupported_audio_options_are_errors ... ok
+test handlers::chat::admission::tests::a_grant_that_comes_with_the_timeout_is_counted_once ... ok
+test handlers::chat::admission::tests::a_slot_given_to_a_turn_that_went_away_goes_to_the_next ... ok
+test handlers::chat::admission::tests::a_turn_dropped_while_queued_leaves_the_queue ... ok
+test cep::methods::models::tests::unload_with_nothing_loaded_lists_nothing ... ok
+test handlers::chat::admission::tests::another_org_goes_next_even_behind_many_turns ... ok
+test handlers::chat::admission::tests::as_many_turns_run_as_the_model_has_slots ... ok
+test handlers::chat::admission::tests::many_turns_that_time_out_or_go_away_never_lose_or_exceed_a_slot ... ok
+test handlers::chat::admission::tests::turns_of_the_same_model_share_the_slots ... ok
+test handlers::chat::agent_tool::tests::asker_is_main_or_the_agent ... ok
+test handlers::chat::agent_tool::tests::too_deep_gets_no_tool ... ok
+test handlers::chat::automations::tests::names_models_accept ... ok
+test handlers::chat::context_plan::client_call_tests::a_call_the_client_sends_back_reaches_the_prompt ... ok
+test handlers::chat::context_plan::client_call_tests::a_gemini_signature_the_client_sends_back_goes_to_gemini ... ok
+test handlers::chat::context_plan::client_call_tests::a_message_nobody_asked_for_gets_a_user_message_before_it ... ok
+test handlers::chat::context_plan::client_call_tests::a_note_stands_between_the_hint_and_the_words_of_the_user ... ok
+test handlers::chat::context_plan::client_call_tests::another_provider_gets_the_plain_calls_even_when_the_client_sends_a_signature ... ok
+test handlers::chat::context_plan::client_call_tests::only_a_plain_signature_string_is_carried ... ok
+test handlers::chat::given::tests::a_stopped_turn_keeps_only_what_was_given_out ... ok
+test handlers::chat::given::tests::a_turn_at_its_deadline_keeps_the_text_of_its_last_event ... ok
+test handlers::chat::given::tests::the_reply_waits_until_the_last_sentence_is_given_out ... ok
+test handlers::chat::admission::tests::a_full_queue_and_a_long_wait_are_busy ... ok
+test handlers::chat::ingest_events::tests::a_job_started_after_the_answer_is_seen_by_the_next_question ... ok
+test handlers::chat::ingest_events::tests::a_job_result_is_not_a_question_of_the_user ... ok
+test handlers::chat::ingest_events::tests::a_long_job_result_does_not_fill_the_prompt ... ok
+test handlers::chat::ingest_events::tests::a_message_with_media_logs_its_attachments ... ok
+test handlers::chat::ingest_events::tests::a_stopped_turn_leaves_question_and_reply_in_turn ... ok
+test handlers::chat::ingest_events::tests::an_answer_without_text_says_why_and_is_not_shown ... ok
+test handlers::chat::admission::tests::an_org_limit_leaves_room_for_others ... ok
+test handlers::chat::admission::tests::a_turn_for_another_model_waits_for_the_running_turns_and_the_rest_wait_behind_it ... ok
+test handlers::chat::admission::tests::a_stopped_turn_leaves_the_queue_and_the_next_one_runs ... ok
+test handlers::chat::ingest_events::tests::what_a_call_said_by_itself_is_a_message_of_the_assistant ... ok
+test handlers::chat::listener::tests::a_bracket_that_never_closes_hides_no_mark ... ok
+test handlers::chat::listener::tests::a_stopped_turn_keeps_only_what_was_given_out ... ok
+test handlers::chat::listener::tests::an_answer_is_heard_at_once ... ok
+test handlers::chat::listener::tests::an_end_mark_alone_closes_thinking_when_the_model_was_asked_to_think ... ok
+test handlers::chat::listener::tests::a_tool_call_is_not_heard ... ok
+test handlers::chat::listener::tests::an_unknown_block_may_be_empty_or_begin_like_a_link ... ok
+test handlers::chat::listener::tests::text_with_brackets_is_heard ... ok
+test handlers::chat::listener::tests::the_answer_goes_on_after_a_call_whose_end_was_not_pushed ... ok
+test handlers::chat::live_ledger::tests::a_later_turn_of_the_same_conversation_finds_its_ledger_and_another_conversation_does_not ... ok
+test handlers::chat::preflight::media_tool_step_tests::media_final_answer_offers_no_tools_even_with_loaded_ones ... ok
+test handlers::chat::preflight::media_tool_step_tests::media_step_without_loaded_tools_keeps_the_request_tools ... ok
+test handlers::chat::preflight::usage_option_tests::only_include_usage_true_asks_for_the_usage_chunk ... ok
+test handlers::chat::preflight::media_tool_step_tests::media_step_after_load_tool_lists_the_loaded_functions ... ok
+test handlers::chat::project::tests::a_shared_session_never_reads_as_its_owner ... ok
+test handlers::chat::processing::tests::test_dropped_progress_stream_cancels_its_preflight_task ... ok
+test handlers::chat::listener::tests::thinking_is_never_heard ... ok
+test handlers::chat::listener::tests::an_opening_word_in_brackets_delays_the_answer_only_a_little ... ok
+test handlers::chat::project::tests::the_hint_names_sources_without_the_wording_of_rules ... ok
+test handlers::chat::recall::interruption_tests::a_retry_with_another_model_inherits_the_interrupted_work_once ... ok
+test handlers::chat::ingest_events::tests::a_message_kept_as_a_blob_comes_back_in_the_transcript ... ok
+test handlers::chat::tool_budget::tests::a_model_under_two_billion_weights_gets_the_lean_tool_set ... ok
+test handlers::chat::recall::interruption_tests::interrupted_tools_stay_with_the_question_until_edited ... ok
+test handlers::chat::tool_budget::tests::an_unknown_or_zero_count_never_reduces_tools ... ok
+test handlers::chat::tool_budget::tests::small_model_tools_full_turns_the_rule_off ... ok
+test handlers::chat::tool_budget::tests::the_report_names_what_was_left_out ... ok
+test handlers::chat::tool_budget::tests::tool_search_functions_are_the_meta_schemas ... ok
+test handlers::chat::tool_budget::tests::two_billion_weights_and_more_keep_every_tool ... ok
+test handlers::chat::project::tests::a_tool_call_on_a_project_file_brings_its_glob_rules_once ... ok
+test handlers::chat::tool_parser::tests::every_whole_block_is_read_in_order ... ok
+test handlers::chat::tool_parser::tests::an_object_in_the_arguments_stays_one_with_its_quotes ... ok
+test handlers::chat::tool_parser::tests::test_extract_clean_tool_call ... ok
+test handlers::chat::tool_parser::tests::test_extract_markdown_fenced_tool_call ... ok
+test handlers::chat::tool_parser::tests::test_guard_hides_tool_call_markup ... ok
+test handlers::chat::tool_parser::tests::test_guard_releases_text_that_is_not_a_call ... ok
+test handlers::chat::tool_parser::tests::test_no_tool_call ... ok
+test handlers::chat::tool_turns::tests::test_each_step_is_added_once ... ok
+test handlers::chat::tool_turns::tests::test_templates_without_tool_role_get_a_user_tool_response ... ok
+test handlers::chat::tool_turns::tests::test_tool_role_detection ... ok
+test handlers::chat::tool_parser::tests::the_first_of_several_calls_is_taken_with_what_its_provider_sent ... ok
+test handlers::chat::turn_end::tests::no_time_and_no_tokens_give_zero_not_a_division_error ... ok
+test handlers::chat::turn_end::tests::prompt_estimate_only_when_there_is_text ... ok
+test handlers::chat::turn_end::tests::speed_of_a_very_short_answer_uses_the_whole_time ... ok
+test handlers::chat::turn_end::tests::usage_has_the_openai_fields_and_totals ... ok
+test handlers::chat::turn_end::tests::usage_reports_mtp_for_the_last_generation_when_it_drafted ... ok
+test handlers::chat::turn_tools::tests::a_turn_that_only_gives_out_work_runs_no_other_function ... ok
+test handlers::chat::turn_tools::tests::the_functions_say_what_the_user_sees_and_how_much_the_next_step_thinks ... ok
+test handlers::chat::turn_tools::tests::the_user_is_not_asked_for_a_call_that_cannot_be_done ... ok
+test handlers::chat::types::openai_field_tests::fields_an_installed_model_cannot_honour_are_named ... ok
+test handlers::chat::types::openai_field_tests::approval_mode_tightens_and_names_the_field ... ok
+test handlers::chat::types::openai_field_tests::logit_bias_takes_token_ids_and_openai_range ... ok
+test handlers::chat::types::openai_field_tests::max_completion_tokens_is_the_answer_limit_unless_max_tokens_is_sent ... ok
+test handlers::chat::types::openai_field_tests::stop_takes_a_string_or_a_list ... ok
+test handlers::chat::types::openai_field_tests::tool_choice_takes_openai_forms ... ok
+test handlers::chat::written_calls::tests::a_call_the_model_has_read_is_a_quotation_in_any_form ... ok
+test handlers::chat::written_calls::tests::a_call_that_is_explained_or_shown_is_not_made ... ok
+test handlers::chat::written_calls::tests::a_call_the_model_has_read_somewhere_is_not_made ... ok
+test handlers::chat::written_calls::tests::a_call_that_is_shown_in_another_way_is_not_made ... ok
+test handlers::chat::written_calls::tests::a_turn_that_made_a_call_makes_no_written_one ... ok
+test handlers::chat::written_calls::tests::a_sentence_about_a_tool_stays ... ok
+test handlers::chat::written_calls::tests::after_a_written_call_that_is_made_nothing_is_given_out ... ok
+test handlers::chat::written_calls::tests::a_written_call_is_read_with_its_arguments ... ok
+test handlers::chat::written_calls::tests::one_task_under_two_titles_is_made_once ... ok
+test handlers::chat::written_calls::tests::a_call_written_as_text_is_left_out ... ok
+test handlers::chat::written_calls::tests::only_a_function_of_the_turn_with_arguments_that_fit_is_made ... ok
+test handlers::chat::written_calls::tests::text_does_not_wait ... ok
+test handlers::embeddings::tests::test_requests_reject_empty_batches_audio_and_unsupported_encoding ... ok
+test handlers::metrics::tests::every_metric_has_help_type_and_a_value ... ok
+test handlers::embedding_index::tests::a_refused_text_is_left_out_until_it_or_the_model_changes ... ok
+test handlers::embedding_index::tests::failures_in_a_row_wait_longer_up_to_a_limit ... ok
+test handlers::ollama::tests::a_generate_prompt_is_one_user_turn_after_the_system_text ... ok
+test handlers::ollama::tests::keep_alive_numbers_are_seconds_in_ollama ... ok
+test handlers::ollama::tests::an_ollama_chat_becomes_the_openai_request ... ok
+test handlers::ollama::tests::the_openai_reply_becomes_ollamas_final_object ... ok
+test providers::anthropic::tests::a_thinking_block_is_never_marked ... ok
+test providers::anthropic::tests::an_image_is_a_base64_block_and_a_lone_answer_gets_a_user_turn_first ... ok
+test providers::anthropic::tests::the_request_has_what_claude_takes ... ok
+test providers::anthropic::tests::the_conversation_becomes_messages_with_tool_use_and_results ... ok
+test providers::anthropic::tests::prompt_caching_marks_the_system_prompt_the_last_tool_and_the_last_message ... ok
+test providers::anthropic::tests::tool_choice_uses_anthropic_names ... ok
+test providers::aws::tests::a_profile_is_read_from_the_credentials_file ... ok
+test providers::aws::tests::paths_are_encoded_twice_and_queries_once ... ok
+test providers::azure::tests::a_service_principal_asks_for_the_cognitive_services_scope ... ok
+test providers::azure::tests::the_cli_token_and_its_end_are_read ... ok
+test providers::aws::tests::signatures_match_the_aws_test_suite ... ok
+test providers::aws::tests::a_bedrock_request_is_signed_for_its_region_and_service ... ok
+test providers::chat::tests::a_refused_call_is_passed_on_before_any_turn_is_dropped ... ok
+test providers::chat::tests::a_refusal_under_a_generic_code_never_drops_turns ... ok
+test providers::chat::tests::test_tool_continuation_sends_only_the_remaining_explicit_budget ... ok
+test providers::chat::tests::a_refused_call_without_a_readable_call_never_drops_turns ... ok
+test providers::compat::tests::a_provider_set_to_geminis_format_exchanges_geminis_call_fields ... ok
+test providers::compat::tests::known_providers_are_told_from_the_url ... ok
+test providers::compat::tests::providers_json_wins_over_the_url ... ok
+test providers::errors::tests::a_body_that_is_itself_the_error_gives_its_message ... ok
+test providers::errors::tests::a_free_tier_limit_that_says_retry_in_is_waited_for ... ok
+test providers::errors::tests::a_llama_style_refused_call_is_read ... ok
+test providers::errors::tests::a_model_that_cannot_stop_thinking_is_known ... ok
+test providers::chat::tests::a_smaller_answer_budget_is_tried_before_any_turn_is_dropped ... ok
+test providers::errors::tests::a_refused_call_is_passed_on_to_the_engine ... ok
+test providers::errors::tests::a_refused_optional_field_is_named ... ok
+test providers::errors::tests::a_proxy_error_is_read_from_its_upstream_body ... ok
+test providers::errors::tests::a_request_larger_than_the_per_minute_budget_is_not_retried_on_a_429 ... ok
+test providers::errors::tests::each_failure_has_its_kind ... ok
+test providers::errors::tests::errors_name_the_cause_and_never_the_key ... ok
+test providers::errors::tests::insufficient_quota_alone_is_a_quota_on_any_status ... ok
+test providers::errors::tests::oversized_token_rate_request_preserves_history_and_does_not_retry ... ok
+test providers::errors::tests::a_full_context_is_told_by_its_words_and_not_by_a_name ... ok
+test providers::errors::tests::model_output_in_an_error_is_never_read_as_its_cause ... ok
+test providers::errors::tests::the_message_and_the_retry_read_the_same_code ... ok
+test providers::errors::tests::provider_bodies_are_told_apart_by_their_code ... ok
+test providers::google::tests::form_values_are_encoded ... ok
+test providers::errors::tests::the_providers_words_in_an_error_are_capped ... ok
+test providers::history::tests::nine_character_ids_are_stable_and_distinct ... ok
+test providers::history::tests::the_oldest_turn_goes_and_the_system_prompt_and_last_turn_stay ... ok
+test providers::history::tests::each_provider_gets_the_conversation_in_its_own_rules ... ok
+test providers::google::tests::a_service_account_signs_a_token_request_that_verifies ... ok
+test providers::http::tests::each_provider_gets_its_key_its_way ... ok
+test providers::media::gemini_speech::tests::test_gemini_no_audio_reason_names_finish_reason_and_text ... ok
+test providers::http::tests::headers_carry_the_key_the_version_and_the_files_own ... ok
+test providers::media::gemini_speech::tests::test_gemini_pcm_response_becomes_wav ... ok
+test providers::media::speech::tests::a_streamed_wav_gets_its_real_sizes ... ok
+test providers::media::gemini_speech::tests::test_gemini_speech_endpoint_uses_official_host_only ... ok
+test providers::media::transcription::tests::a_transcription_request_is_multipart_with_the_audio_last ... ok
+test providers::models::tests::context_sizes_are_read_from_each_providers_field ... ok
+test providers::request::tests::samplers_limit_and_the_requests_own_fields ... ok
+test providers::request::tests::every_form_of_thinking_off_can_be_taken_out_again ... ok
+test providers::request::tests::thinking_on_off_and_its_level_reach_each_provider_in_its_own_fields ... ok
+test providers::retry::tests::waits_follow_the_kind_and_the_providers_word ... ok
+test providers::stream::tests::a_character_split_between_chunks_arrives_whole ... ok
+test providers::stream::tests::gemini_thinking_is_taken_out_of_the_answer_with_or_without_tags ... ok
+test providers::stream::tests::streamed_calls_are_put_together_as_each_provider_sends_them ... ok
+test providers::tests::a_claude_error_event_is_an_error ... ok
+test providers::tests::a_claude_call_reaches_a_client_as_before ... ok
+test providers::tests::an_empty_answer_is_seen_as_empty ... ok
+test providers::tests::an_error_after_the_start_is_an_error ... ok
+test providers::tests::a_gemini_signature_survives_the_whole_client_round_trip ... ok
+test providers::tests::cached_prompt_tokens_in_each_providers_usage_form ... ok
+test providers::tests::claude_thinking_text_and_calls_with_the_signature_kept ... ok
+test providers::tests::claude_gets_its_thinking_block_back_before_its_calls ... ok
+test providers::tests::deepseek_reasoning_content_is_thinking ... ok
+test providers::tests::every_fixture_says_where_it_comes_from ... ok
+test providers::tests::gemini_call_after_thinking ... ok
+test providers::tests::gemini_parallel_calls_stay_two_and_the_first_keeps_its_signature ... ok
+test providers::tests::gemini_thoughts_are_thinking_and_the_rest_is_the_answer ... ok
+test providers::tests::mistral_two_whole_calls_in_one_event ... ok
+test providers::tests::openai_call_arguments_in_pieces ... ok
+test providers::tests::groq_thinking_field_then_a_call ... ok
+test providers::tests::openrouter_comments_are_skipped_and_reasoning_is_thinking ... ok
+test providers::tests::think_tags_in_the_text_are_thinking_even_when_cut ... ok
+test providers::tests::urls_and_formats_of_each_platform ... ok
+test routes::tests::test_inline_body_bytes_accounts_for_base64_padding_and_overflow ... ok
+test utils::tests::keep_alive_takes_minutes_or_ollama_durations ... ok
+test providers::retry::tests::a_stop_is_seen_at_once ... ok
+test voice::call_tests::interrupt_rejects_callback_then_a_new_turn_can_finish ... ok
+test voice::call_tests::only_final_certain_turns_can_reach_work_or_playback ... ok
+test voice::call_tests::the_call_speaks_up_by_itself_only_while_it_listens ... ok
+test voice::capabilities_tests::a_failed_setup_names_the_model_and_the_reason ... ok
+test voice::capabilities_tests::a_language_without_a_region_is_covered_by_any_region_of_it ... ok
+test voice::capabilities_tests::a_script_only_one_side_names_is_not_claimed ... ok
+test voice::capabilities_tests::another_region_is_covered_but_never_exact ... ok
+test voice::capabilities_tests::another_script_or_language_is_not_covered ... ok
+test voice::capabilities_tests::empty_inventory_never_implies_universal_coverage ... ok
+test voice::capabilities_tests::one_declared_tag_that_is_none_does_not_hide_the_others ... ok
+test utils::tests::test_standard_local_source_uses_owner_and_shared_canonical_path ... ok
+test voice::capabilities_tests::the_region_that_is_used_is_reported_in_the_models_spelling ... ok
+test voice::capabilities_tests::voice_may_be_narrower_than_model ... ok
+test utils::tests::test_standard_relative_missing_and_inline_sources_share_one_boundary ... ok
+test voice::certainty_tests::clear_speech_in_any_script_is_answered ... ok
+test voice::certainty_tests::noise_is_told_apart_from_speech_that_could_not_be_read ... ok
+test voice::certainty_tests::text_from_silence_or_a_touch_is_not_answered ... ok
+test voice::commands_tests::a_refused_command_uses_its_number_and_the_next_one_runs ... ok
+test voice::commands_tests::a_wrong_number_is_told_the_expected_one ... ok
+test voice::commands_tests::old_answers_are_forgotten_and_counting_goes_on ... ok
+test voice::endings::tests::a_pause_needs_a_mark_a_space_and_enough_letters ... ok
+test voice::endings::tests::a_short_form_is_known_by_its_shape ... ok
+test voice::endings::tests::an_open_link_mark_or_address_is_not_settled ... ok
+test voice::failure_tests::a_busy_chat_is_not_a_broken_chat ... ok
+test voice::failure_tests::a_failure_names_its_role_and_a_stable_reason ... ok
+test voice::failure_tests::a_job_names_only_reasons_that_are_known ... ok
+test voice::failure_tests::details_never_reach_the_client ... ok
+test voice::frames_tests::final_seals_input_until_the_next_turn_and_capture_is_call_bound ... ok
+test voice::frames_tests::invalid_packets_or_old_epochs_never_join_audio ... ok
+test voice::frames_tests::retries_are_idempotent_and_release_can_be_empty ... ok
+test voice::certainty_tests::a_steady_noise_is_nobody_speaking ... ok
+test voice::certainty_tests::text_that_is_not_speech_is_not_answered ... ok
+test voice::hearing_tests::a_doubtful_word_waits_until_it_is_said_twice ... ok
+test voice::hearing_tests::a_shown_word_changes_only_when_two_passes_agree ... ok
+test voice::hearing_tests::a_slow_machine_transcribes_at_pauses_only ... ok
+test voice::hearing_tests::passes_follow_the_speed_of_the_model_and_a_pause_comes_first ... ok
+test voice::hearing_tests::the_end_of_the_voice_is_found_over_the_noise_of_the_room ... ok
+test voice::hearing_tests::words_of_every_script_are_held_back_whole ... ok
+test voice::leases_tests::a_reloaded_client_takes_over_its_own_call_and_nobody_elses ... ok
+test voice::leases_tests::an_open_call_keeps_the_lease_time_it_was_opened_with ... ok
+test voice::leases_tests::end_releases_only_slot_and_bounds_replay_history ... ok
+test voice::leases_tests::expiry_cancels_the_call_and_releases_capacity ... ok
+test voice::leases_tests::lease_is_not_authorization ... ok
+test voice::leases_tests::new_limits_apply_to_the_next_start ... ok
+test voice::leases_tests::one_user_leaves_calls_free_for_others ... ok
+test voice::names::tests::a_busy_agent_gets_a_second_one_with_a_name_of_its_own ... ok
+test voice::names::tests::a_name_never_reaches_the_agent_of_another_user ... ok
+test voice::names::tests::one_agent_does_one_kind_of_work_until_the_chat_may_have_more ... ok
+test voice::names::tests::the_same_name_is_the_same_agent_while_it_is_free ... ok
+test voice::playback_tests::interrupted_before_the_next_read ... ok
+test voice::playback_tests::playback_requires_ordered_consumption ... ok
+test voice::playback_tests::pressure_and_stale_audio ... ok
+test voice::policy_tests::a_job_never_brings_another_model_into_an_open_call ... ok
+test voice::policy_tests::a_key_needs_every_group_its_call_or_job_uses ... ok
+test voice::policy_tests::a_provider_model_needs_no_slot_but_counts_for_its_user ... ok
+test voice::policy_tests::background_work_never_takes_the_only_slot ... ok
+test voice::frames_tests::stale_samples_do_not_validate_an_empty_release_or_exhaust_capacity ... ok
+test voice::refusal_tests::an_error_keeps_its_reason_and_gets_its_role ... ok
+test voice::requests_tests::a_repeated_request_returns_its_first_job_until_it_expires ... ok
+test voice::requests_tests::one_user_cannot_take_the_room_of_another ... ok
+test voice::frames_tests::utterance_length_is_bounded ... ok
+test voice::sentences_tests::a_line_with_a_bar_is_read_before_the_next_one ... ok
+test voice::sentences_tests::a_list_is_read_with_the_words_that_are_shown ... ok
+test voice::sentences_tests::a_long_first_sentence_can_begin_with_its_first_part ... ok
+test voice::sentences_tests::a_piece_waits_until_nothing_can_change_it ... ok
+test voice::refusal_tests::a_refused_packet_says_why_and_what_comes_next ... ok
+test voice::sentences_tests::a_table_whose_head_begins_with_sentences_keeps_them ... ok
+test voice::sentences_tests::a_script_without_marks_is_cut_at_its_spaces ... ok
+test voice::sentences_tests::code_tables_and_links_in_pieces_stay_on_the_screen ... ok
+test voice::sentences_tests::parts_and_sentences_say_what_the_whole_answer_says ... ok
+test voice::sentences_tests::pieces_say_what_the_whole_answer_says ... ok
+test handlers::chat::stoppable::tests::other_work_goes_on_and_a_call_nobody_stops_gives_its_result ... ok
+test voice::sentences_tests::sentences_end_in_every_script ... ok
+test voice::sentences_tests::short_forms_and_numbers_are_not_cut ... ok
+test voice::sentences_tests::short_sentences_are_spoken_together ... ok
+test voice::session_tests::barge_in_fences_late_callbacks ... ok
+test voice::session_tests::epoch_and_call_are_both_required ... ok
+test voice::session_tests::failed_and_ended_calls_cannot_resume ... ok
+test voice::spoken_tests::a_long_answer_is_spoken_up_to_the_end_of_a_sentence ... ok
+test voice::spoken_tests::links_are_said_by_their_text ... ok
+test voice::spoken_tests::marks_go_and_text_stays ... ok
+test voice::spoken_tests::tables_code_and_rules_are_left_to_the_screen ... ok
+test voice::spoken_tests::text_beside_an_address_a_fence_or_a_bracket_is_not_lost ... ok
+test voice::test_board::a_deadline_leaves_time_to_read_the_failure ... ok
+test voice::test_board::a_job_can_be_stopped_after_the_user_talked_over_the_answer ... ok
+test cep::methods::voice::hands::jobs_tests::jobs_start_up_to_the_limit_and_only_for_the_user_of_the_chat ... ok
+test voice::test_board::a_job_tells_its_steps_its_approval_and_its_one_end ... ok
+test voice::test_board::a_running_job_shows_what_it_wrote_until_now ... ok
+test voice::test_board::a_short_text_is_one_line ... ok
+test voice::test_board::a_stop_shows_at_once_and_is_confirmed_when_the_worker_has_returned ... ok
+test voice::test_board::a_job_survives_an_interruption_and_three_turns ... ok
+test voice::test_board::an_agent_belongs_to_one_user_in_one_chat ... ok
+test voice::test_board::work_that_goes_on_is_known_again ... ok
+test voice::test_board::the_list_is_complete_after_a_restart ... ok
+test voice::test_echo::a_sentence_that_is_repeated_on_purpose_is_kept ... ok
+test voice::test_echo::a_text_the_app_read_aloud_is_known ... ok
+test voice::test_echo::a_user_who_talks_over_the_voice_is_heard ... ok
+test voice::test_echo::what_the_voice_says_is_not_taken_for_the_user ... ok
+test voice::test_job_tools::a_failed_read_shows_its_place_and_an_example_for_it ... ok
+test voice::test_job_tools::a_fence_around_the_text_is_dropped ... ok
+test voice::test_job_tools::a_function_is_offered_only_with_its_methods ... ok
+test voice::test_job_tools::an_automation_is_an_object_and_a_text_is_still_read ... ok
+test voice::test_job_tools::only_saving_asks_and_a_strict_chat_asks_for_an_agent_too ... ok
+test voice::test_job_tools::permissions_are_the_same_in_any_order_and_never_when_one_is_left_out ... ok
+test voice::test_job_tools::problems_name_the_place_and_warnings_are_left_out ... ok
+test voice::test_job_tools::the_model_cannot_name_a_project_or_a_chat ... ok
+test voice::test_jobs::a_call_keeps_the_model_of_the_running_jobs ... ok
+test voice::test_jobs::a_cancelled_job_is_confirmed_only_after_its_worker_stopped ... ok
+test voice::test_jobs::a_failed_job_names_a_known_reason_and_no_details ... ok
+test voice::test_jobs::a_job_behind_another_one_of_its_agent_needs_no_slot_of_its_own ... ok
+test voice::test_echo::a_minute_of_speech_is_compared_quickly ... ok
+test voice::test_jobs::ended_jobs_make_room_and_a_running_one_is_never_forgotten ... ok
+test voice::test_jobs::jobs_of_all_users_leave_one_slot_to_the_call ... ok
+test voice::test_jobs::jobs_on_a_provider_model_run_together_up_to_the_limit_of_their_user ... ok
+test voice::test_jobs::two_jobs_never_ask_for_two_installed_models ... ok
+test voice::test_reading::a_job_has_begun_when_its_model_writes ... ok
+test voice::test_reading::a_job_that_failed_or_wrote_nothing_has_no_result ... ok
+test voice::test_reading::a_question_and_its_refusal_are_seen ... ok
+test voice::test_reading::the_result_is_what_stands_after_the_last_step ... ok
+test voice::test_talk::many_steps_and_the_same_step_twice_do_not_pile_up ... ok
+test voice::test_talk::nothing_new_means_silence ... ok
+test voice::test_jobs::an_expired_job_holds_neither_the_model_nor_a_place ... ok
+test voice::test_talk::the_pauses_grow_until_the_user_speaks ... ok
+test voice::test_talk::what_ended_or_waits_is_left_to_its_report ... ok
+test voice::test_unsaid::a_question_the_chat_did_not_write_comes_back_in_its_place ... ok
+test voice::test_unsaid::a_turn_stopped_while_it_listens_gives_its_sound_to_the_next ... ok
+test voice::test_unsaid::a_failed_turn_leaves_nothing_and_the_sound_has_a_limit ... ok
+test voice::test_work::background_survives_interruption_and_three_turns ... ok
+test voice::test_work::cancellation_waits_for_worker_return ... ok
+test voice::test_work::receipt_can_be_cancelled_after_barge_in ... ok
+test voice::turn_tests::invalid_settings_and_scores_fail_closed ... ok
+test voice::turn_tests::only_requested_scores_count_and_mode_change_restarts_threshold ... ok
+test voice::turn_tests::short_noise_is_ignored_and_timeout_does_not_authorize ... ok
+test voice::turn_tests::thinking_pause_is_not_a_turn ... ok
+test cep::methods::voice::hands::agents_tests::one_agent_does_one_kind_of_work_and_uses_its_tool ... ok
+test cep::methods::voice::hands::written_tests::work_that_is_given_out_in_plain_text_starts_once_and_only_when_it_is_meant ... ok
+test voice::test_work::deadline_leaves_time_to_read_failure ... ok
+test voice::sentences_tests::a_long_answer_costs_little ... ok
+test voice::sentences_tests::random_answers_say_the_same_in_any_pieces ... ok
+test handlers::chat::stoppable::tests::a_stop_ends_the_program_of_a_call_at_once ... ok
+test voice::sentences_tests::a_very_long_line_is_read_while_it_is_written ... ok
+thread 'cep::methods::agents::org_rule_tests::rules_follow_primary_before_agent_prompt' (5632) panicked at api\src\cep\methods\test_agent_org_rules.rs:14:13:
+running 1 test
+test cep::methods::agents::org_rule_tests::rules_follow_primary_before_agent_prompt ... FAILED
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 376 filtered out; finished in 0.04s
+thread 'cep::methods::agents::org_rule_tests::rules_follow_primary_before_agent_prompt' (6616) panicked at api\src\cep\methods\test_agent_org_rules.rs:37:13:
+  left: "Session instruction"
+ right: "Organisation instruction\n\nSession instruction"
+test result: FAILED. 375 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out; finished in 16.92s
+error: test failed, to rerun pass `-p cluaiz-api --lib`
+     Running ..\test\media_regression\artifact_acceptance.rs (V:\vj\target\debug\deps\artifact_acceptance-9d4a8cf08dcd86cf.exe)
+running 4 tests
+test embedding_acceptance::real_final_executable_embeddings_and_vision ... ignored, requires isolated home, final executable and explicit GGUF/ONNX/image/chat model paths
+test processing_acceptance::real_repeated_attachments_report_progress_and_keep_loaded_plan ... ignored, requires fresh CLUAIZ_HOME, executable, explicit registry/settings/model ID and optional image
+test real_chat_planner_only_selected_models_settings_and_timings ... ignored, requires final executable, fresh CLUAIZ_HOME and explicit read-only Chat registry/settings/root
+test real_final_executable_attachments_and_onnx_apis ... ignored, requires fresh isolated CLUAIZ_HOME, final executable, native package and real model/sample paths
+test result: ok. 0 passed; 0 failed; 4 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests\cep_artifacts_contract.rs (V:\vj\target\debug\deps\cep_artifacts_contract-28d8fd3bcd981fad.exe)
+running 18 tests
+test a_full_disk_is_an_error_and_keeps_the_old_version ... ignored, needs a mounted small disk
+test a_file_another_program_holds_open_is_an_error_and_loses_nothing ... ok
+test a_save_cut_short_at_any_step_leaves_the_old_version ... ok
+test a_wrong_guess_is_made_an_item_of_its_own ... ok
+test a_repeated_save_is_one_item_and_a_changed_one_is_a_version ... ok
+test saves_until_killed ... ignored, the process that the next test kills
+test a_list_is_filtered_searched_and_read_in_pages ... ok
+test speed_of_a_large_list ... ignored, a measurement
+test only_the_owner_on_this_machine_gets_a_path ... ok
+test the_folder_of_a_linked_project_stays_as_it_is ... ok
+test only_a_kept_chat_saves_and_the_item_outlives_it ... ok
+test the_list_survives_what_a_person_does_to_the_folders ... ok
+test saves_at_the_same_moment_lose_nothing ... ok
+test trash_keeps_restores_and_is_emptied_after_its_days ... ok
+test a_title_never_decides_a_path ... ok
+test a_viewer_reads_a_member_writes_and_others_know_nothing ... ok
+test versions_over_the_limit_go_and_the_newest_never ... ok
+test a_killed_process_leaves_a_whole_version ... ok
+test result: ok. 15 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 23.87s
+     Running tests\cep_audio_contract.rs (V:\vj\target\debug\deps\cep_audio_contract-88f39b05857fe5f2.exe)
+running 1 test
+test test_audio_validation_tasks_policy_and_route_cutover ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.18s
+     Running tests\cep_contract.rs (V:\vj\target\debug\deps\cep_contract-86282d3c8ceea76e.exe)
+running 3 tests
+test test_route_table_is_the_standard_routes_and_cep ... ok
+test test_mcp_discover_stateless_and_unsupported_version ... ok
+test test_cep_endpoint_basics ... ok
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.80s
+     Running tests\cep_docs.rs (V:\vj\target\debug\deps\cep_docs-9f230594607aa11a.exe)
+running 1 test
+test test_cep_docs_match_the_registry ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.04s
+     Running tests\cep_exec_contract.rs (V:\vj\target\debug\deps\cep_exec_contract-759bbca6068f46a5.exe)
+running 2 tests
+test test_download_and_pull_refuse_an_empty_model_before_any_request ... ok
+test test_exec_asks_the_owner_for_every_call_and_refuses_a_shell_line ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.17s
+     Running tests\cep_files_contract.rs (V:\vj\target\debug\deps\cep_files_contract-d07f4977d768c39b.exe)
+running 6 tests
+test speed_of_pictures_inside_messages ... ignored, a measurement
+test speed_with_many_chats ... ignored, a measurement
+test a_caller_learns_nothing_of_the_chats_of_others ... ok
+test files_follow_their_messages_and_never_hold_content ... ok
+test pages_stay_in_order_while_files_arrive ... ok
+test a_file_inside_its_message_opens_by_its_reference ... ok
+test result: ok. 4 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.39s
+     Running tests\cep_fs_contract.rs (V:\vj\target\debug\deps\cep_fs_contract-9aeb77576c0e84fb.exe)
+running 2 tests
+test test_delete_and_rename_act_on_a_link_not_its_target ... ok
+test test_real_api_router_fs_workspace_round_trip_and_old_routes_removed ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s
+     Running tests\cep_models_contract.rs (V:\vj\target\debug\deps\cep_models_contract-7786f1ea010b534c.exe)
+running 1 test
+test test_models_registry_inspect_remove_validation_and_retired_routes ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.23s
+     Running tests\cep_prompt_storage.rs (V:\vj\target\debug\deps\cep_prompt_storage-dfa63d381bc8a24f.exe)
+running 1 test
+test primary_errors_are_cep_errors_not_defaults ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.21s
+     Running tests\cep_system_contract.rs (V:\vj\target\debug\deps\cep_system_contract-967c7a1677e5e93a.exe)
+running 4 tests
+test test_system_events_reads_by_cursor_and_rejects_bad_params ... ok
+test test_plan_path_roots_and_storage_write_scope_are_checked ... ok
+test test_planner_rejects_bad_params_and_missing_models_without_loading ... ok
+test test_system_telemetry_has_domain_results_and_old_routes_are_gone ... ok
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.23s
+     Running tests\cep_tools_contract.rs (V:\vj\target\debug\deps\cep_tools_contract-b7f8b98cd00238fe.exe)
+running 1 test
+test test_tools_install_task_files_settings_cache_execution_and_boundaries ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.42s
+     Running tests\context_preview_contract.rs (V:\vj\target\debug\deps\context_preview_contract-490068d2d6f808a0.exe)
+running 1 test
+test a_key_does_not_see_the_sources_of_the_owner ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.15s
+     Running tests\document_contract.rs (V:\vj\target\debug\deps\document_contract-00262720df96d13a.exe)
+running 2 tests
+test real_router_pdf_attachment_reaches_text_only_llama ... ignored, requires isolated CLUAIZ_HOME / CLUAIZ_MEDIA_TEST_HOME and a real text GGUF
+test test_router_document_extraction_content_errors_auth_and_workspace ... ok
+test result: ok. 1 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.28s
+     Running tests\embedding_contract.rs (V:\vj\target\debug\deps\embedding_contract-4dffd4d5ffbcd877.exe)
+running 2 tests
+test real_router_selected_gguf_text_embeddings ... ignored, requires isolated home, CLUAIZ_GGUF_EMBEDDING_MODEL and test texts
+test real_router_selected_onnx_image_and_text_embeddings ... ignored, requires isolated home, real ONNX image/text packages and test text
+test result: ok. 0 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests\ingest_http_contract.rs (V:\vj\target\debug\deps\ingest_http_contract-26b690bb690d6ad8.exe)
+running 2 tests
+test direct_ingest_returns_text_metadata_and_ordered_partial_results ... ok
+test direct_ingest_distinguishes_validation_schema_model_and_parse_errors ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.14s
+     Running tests\ingest_models.rs (V:\vj\target\debug\deps\ingest_models-ffff56567d8e6c73.exe)
+running 1 test
+test real_ingest_selected_models_and_native_fallback ... ignored, requires an isolated home, source registry and actual ONNX/GGUF packages
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests\media_contract.rs (V:\vj\target\debug\deps\media_contract-e590e3309cb0d620.exe)
+running 4 tests
+test real_router_image_audio_metadata_errors_and_continuation ... ignored, requires real installed model/audio and isolated CLUAIZ_HOME / CLUAIZ_MEDIA_TEST_HOME
+test real_router_onnx_audio_selected_model_and_retention ... ignored, requires installed ONNX speech packages, online WAV and isolated CLUAIZ_HOME
+test continuation_retains_real_buffers_and_request_options ... ok
+test transport_parts_preserve_order_without_reading_sources ... ok
+test result: ok. 2 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests\media_resource_contract.rs (V:\vj\target\debug\deps\media_resource_contract-2b74ec990b03ffa9.exe)
+running 2 tests
+test test_busy_attachment_rejects_before_fetch_and_releases_for_retry ... ok
+test test_inline_attachment_transport_accepts_large_json_and_bounds_oversize ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.96s
+     Running tests\mtp_contract.rs (V:\vj\target\debug\deps\mtp_contract-a3260c0af1d8d3de.exe)
+running 1 test
+test mtp_usage_is_returned_for_streaming_and_non_streaming ... ignored, requires a fresh isolated home and CLUAIZ_MTP_TEST_MODEL pointing to a native MTP GGUF
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests\native_contract.rs (V:\vj\target\debug\deps\native_contract-4c6287390e55dbab.exe)
+running 4 tests
+test native_disconnect_drops_stream_and_shutdown_reaps_idle_connections ... ok
+test native_requires_session_auth_before_public_or_auth_disabled_routes ... ok
+test native_preserves_binary_sse_body_limits_and_partial_http_reads ... ok
+test native_connection_capacity_recovers_when_an_owned_stream_disconnects ... ok
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.18s
+     Running tests\ollama_delete_contract.rs (V:\vj\target\debug\deps\ollama_delete_contract-c8a96ae074918334.exe)
+running 1 test
+test test_ollama_delete_removes_an_installed_model ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s
+     Running tests\processing_contract.rs (V:\vj\target\debug\deps\processing_contract-56f08ed8dbfa30bb.exe)
+running 1 test
+test test_processing_unknown_model_reports_terminal_error_without_token_pollution ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+     Running tests\provider_call_fields_contract.rs (V:\vj\target\debug\deps\provider_call_fields_contract-47fda45a109371de.exe)
+running 1 test
+test a_gemini_signature_goes_to_the_client_and_back_to_the_provider ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.60s
+     Running tests\reasoning_contract.rs (V:\vj\target\debug\deps\reasoning_contract-f55c9b0af009b507.exe)
+running 4 tests
+test real_skip_reasoning_ends_native_thinking_and_preserves_next_request ... ignored, requires fresh isolated CLUAIZ_HOME and a read-only thinking GGUF
+test test_skip_visibility_preserves_split_native_end_marker_and_answer ... ok
+test test_cancel_stops_only_the_named_stream ... ok
+test test_skip_control_is_scoped_and_rejects_unknown_unsupported_and_unauthenticated ... ok
+test result: ok. 3 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.12s
+     Running tests\skill_call_contract.rs (V:\vj\target\debug\deps\skill_call_contract-bca4f8230e58f15c.exe)
+running 1 test
+test a_called_skill_is_answered_at_once_and_nobody_is_asked ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.61s
+     Running tests\stop_tools_contract.rs (V:\vj\target\debug\deps\stop_tools_contract-d9a776c982173895.exe)
+running 1 test
+test a_stop_ends_an_open_approval_and_a_running_command ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 15.48s
+     Running tests\tts_hardening.rs (V:\vj\target\debug\deps\tts_hardening-0efdcacc7ef33023.exe)
+running 1 test
+test test_real_tts_capabilities_admission_devices_and_backend_replacement ... ignored, requires isolated CLUAIZ_HOME under target, installed CLUAIZ_TTS_ENGINE_MODEL and CLUAIZ_TTS_ONNX_MODEL, text/output paths
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests\video_contract.rs (V:\vj\target\debug\deps\video_contract-8f0ac39af7b83465.exe)
+running 2 tests
+test real_video_api_json_sse_and_planner_reach_selected_vision_model ... ignored, requires real vision GGUF/projector, packaged video provider, and an empty isolated CLUAIZ_HOME
+test test_video_transport_is_ordered_and_audio_is_explicit ... ok
+test result: ok. 1 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests\voice_overlap.rs (V:\vj\target\debug\deps\voice_overlap-6d8d55b011de6aee.exe)
+running 1 test
+test three_followups_and_an_interruption_during_one_job ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+running 0 tests
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+error: 1 target failed:
+EXIT 101 after 679 s, free GB 4.9

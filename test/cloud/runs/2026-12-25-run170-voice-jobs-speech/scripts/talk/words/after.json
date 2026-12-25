@@ -1,0 +1,68 @@
+[
+ {
+  "id": "after-en-0",
+  "kind": "after",
+  "lang": "en",
+  "speech": "en",
+  "agents": "busy",
+  "turns": [
+   "Find three good beginner guitars on the web.",
+   "Okay, thank you."
+  ]
+ },
+ {
+  "id": "after-en-1",
+  "kind": "after",
+  "lang": "en",
+  "speech": "en",
+  "agents": "busy",
+  "turns": [
+   "Write a short product text for my new coffee shop.",
+   "How far is it?"
+  ]
+ },
+ {
+  "id": "after-hi-0",
+  "kind": "after",
+  "lang": "hi",
+  "speech": "hi",
+  "agents": "busy",
+  "turns": [
+   "इंटरनेट पर तीन अच्छे गिटार ढूंढो।",
+   "ठीक है, शुक्रिया।"
+  ]
+ },
+ {
+  "id": "after-hi-1",
+  "kind": "after",
+  "lang": "hi",
+  "speech": "hi",
+  "agents": "busy",
+  "turns": [
+   "मेरी नई चाय की दुकान के लिए एक छोटा विज्ञापन लिखवाओ।",
+   "वो काम कहाँ तक पहुँचा?"
+  ]
+ },
+ {
+  "id": "after-mix-0",
+  "kind": "after",
+  "lang": "mix",
+  "speech": "hi",
+  "agents": "busy",
+  "turns": [
+   "Internet pe teen acche guitar dhundo.",
+   "Theek hai, thank you."
+  ]
+ },
+ {
+  "id": "after-mix-1",
+  "kind": "after",
+  "lang": "mix",
+  "speech": "hi",
+  "agents": "busy",
+  "turns": [
+   "Mere naye cafe ke liye ek chhota ad likhwao.",
+   "Wo kaam kahan tak pahuncha?"
+  ]
+ }
+]

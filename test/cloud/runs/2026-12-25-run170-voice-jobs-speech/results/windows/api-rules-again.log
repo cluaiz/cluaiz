@@ -1,0 +1,20 @@
+warning: llama-engine@0.3.0: ðŸ”© Found local cached llama.cpp at "V:\\vj\\src\\engine\\llama\\llama.cpp"
+warning: llama-engine@0.3.0: ðŸ§¿ [Llama-Engine] Industrial CMake Build Complete.
+warning: unused imports: `Command` and `Stdio`
+ --> agents\src\mcp\client_call.rs:2:17
+  |
+2 | use super::{Arc,Command,Duration,McpSession,Result,Stdio,START_TIMEOUT};
+  |                 ^^^^^^^                            ^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: `cluaiz-agents` (lib) generated 1 warning (run `cargo fix --lib -p cluaiz-agents` to apply 1 suggestion)
+    Finished `test` profile [unoptimized] target(s) in 0.79s
+     Running unittests src\lib.rs (V:\vj\target\debug\deps\cluaiz_api-9c86356dd5d45fb0.exe)
+
+running 1 test
+test cep::methods::agents::org_rule_tests::rules_follow_primary_before_agent_prompt ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 376 filtered out; finished in 2.13s
+
+EXIT 0 after 3 s, free GB 4.9

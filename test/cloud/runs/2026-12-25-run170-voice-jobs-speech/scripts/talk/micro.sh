@@ -1,0 +1,4 @@
+# micro.sh <variant|none> <n> [exe] [conversations] [model]: first turns only, with the prompts of v/<variant> in place of the built-in ones
+export LD_LIBRARY_PATH=/mnt/work/voicefix/run/lib; W=/mnt/work/voicefix; e=${3:-talk-src}; m=${5:-gemma-4-e4b-it-gguf-Q4_K_M}; t=$e-$1-${m%%-gguf*}; H=$W/run/home-m-$t; mkdir -p $H $W/talk/micro; [ -d $H/tools ] || cp -r $W/run/talkhome/. $H/; rm -rf $H/prompts; [ $1 = none ] || { mkdir -p $H/prompts; cp $W/talk/v/$1/*.md $H/prompts/; }
+export CLUAIZ_HOME=$H TALK_HOME=$H TALK_SERVER=http://127.0.0.1:8012/v1 TALK_MODEL=talk/$m TALK_IN=$W/talk/v/${4:-micro.json} TALK_OUT=$W/talk/micro/$t.jsonl TALK_N=$2 TMPDIR=$W/tmp RUST_LOG=warn
+cd $W/$([ $e = talk-base ] && echo base || echo src)/api; $W/run/$e --exact cep::methods::voice::hands::talk_tests::conversations --nocapture > $W/logs/micro-$t.log 2>&1; tail -3 $W/logs/micro-$t.log

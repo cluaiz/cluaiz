@@ -1,0 +1,7 @@
+The base (0a2e18de) on the same machine, full run of the unit tests of cluaiz-api:
+thread 'cep::methods::agents::org_rule_tests::rules_follow_primary_before_agent_prompt' (6152) panicked at api\src\cep\methods\test_agent_org_rules.rs:14:13:
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 371 filtered out; finished in 0.05s
+thread 'cep::methods::agents::org_rule_tests::rules_follow_primary_before_agent_prompt' (4764) panicked at api\src\cep\methods\test_agent_org_rules.rs:37:13:
+  left: "Session instruction"
+ right: "Organisation instruction\n\nSession instruction"
+test result: FAILED. 370 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out; finished in 17.91s

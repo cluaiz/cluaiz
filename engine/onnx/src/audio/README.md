@@ -105,6 +105,26 @@ stays above 80%, because each writes the English words in Hindi letters and the 
 whisper-base writes Hindi in Latin letters or wrongly in every setting (about
 103%), also with the reference implementation.
 
+Models for calls in Hindi and in Hindi mixed with English: 60 recordings of human speech in each set (FLEURS, OpenSLR 104, Common Voice with an
+Indian accent), INT8 or Q4, 4 threads of an AMD EPYC server CPU, a Python copy of this decoder ([run 170](../../../../test/cloud/runs/2026-12-25-run170-voice-jobs-speech/SUMMARY.md)).
+*By sound* counts a word as right when its consonants fit, whatever script it is written in; counted by letters, every
+transcript of Hindi in Latin letters is 100% wrong:
+
+| Model | Files | Licence | Hindi, by sound | Hindi with English words, by sound | Indian English, word errors | A turn of Hindi, median | Memory | Writes Hindi in |
+|---|---|---|---|---|---|---|---|---|
+| whisper-base | 125 MB | Apache-2.0 | 57% | 82% | 23% | 0.8 s | 0.8 GB | Latin letters that spell no word, at times Urdu |
+| whisper-small | 377 MB | Apache-2.0 | 30% | 60% | 12% | 2.7 s | 1.4 GB | Devanagari |
+| whisper-large-v3-turbo Q4 | 1038 MB | MIT | 13% | 34% | 7% | 7.8 s | 2.6 GB | Devanagari, English words often in Latin |
+| Whisper-Hindi2Hinglish-Swift | 125 MB | Apache-2.0 | 17% | 32% | 28% | 1.0 s | 0.9 GB | Latin (Hinglish) |
+| Whisper-Hindi2Hinglish-Apex | 1063 MB | Apache-2.0 | 14% | 35% | 28% | 6.9 s, beside other work | 1.9 GB | Latin (Hinglish) |
+| whisper-base-hindi (collabora) | 125 MB | CC-BY-4.0 | 10% | 92% | not measured | 2.0 s | 0.9 GB | Devanagari |
+| whisper-hindi-small (vasista22) | 677 MB | Apache-2.0 | 8% | 64% | 100% | 2.8 s | 1.4 GB | Devanagari |
+
+The language a model is told matters as much as the model. Told `en`, as in a call with an English voice, whisper-base has 95% of
+the Hindi words wrong by sound and whisper-small 94%: they write English sentences nobody said. Told `languages: [en, hi]` they find Hindi in
+59 of 60 recordings and have 57% and 31%, and English stays as it was. Through the Engine itself Swift has 16% in Hindi whatever it is told,
+and takes 0.6 s for a recording of about ten seconds (whisper-base 0.55 s, whisper-small 2.2 s, both with two languages to choose from).
+
 ### Reading punctuation, parentheses and operators
 
 `tts/reading.rs` is the shared text preparation owner. `data/reading_rules.json` stores spoken operator labels, Unicode aliases and phrase-break policy. Brackets become parenthetical boundaries; their contents are retained. The typed text path never extracts voice commands from user text. The legacy adapter unwraps nested text envelopes and accepts a voice only in the envelope prefix; typed API voice transport remains separate work.

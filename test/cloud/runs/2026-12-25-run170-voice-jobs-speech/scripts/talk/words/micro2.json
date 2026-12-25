@@ -1,0 +1,262 @@
+[
+ {
+  "id": "unclear-en-0",
+  "kind": "unclear",
+  "lang": "en",
+  "speech": "en",
+  "agents": "busy",
+  "turns": [
+   "Can you do that thing for me?"
+  ]
+ },
+ {
+  "id": "unclear-en-1",
+  "kind": "unclear",
+  "lang": "en",
+  "speech": "en",
+  "agents": "busy",
+  "turns": [
+   "I want something for tomorrow."
+  ]
+ },
+ {
+  "id": "unclear-en-2",
+  "kind": "unclear",
+  "lang": "en",
+  "speech": "en",
+  "agents": "busy",
+  "turns": [
+   "Get your agent to work on it."
+  ]
+ },
+ {
+  "id": "unclear-hi-0",
+  "kind": "unclear",
+  "lang": "hi",
+  "speech": "hi",
+  "agents": "busy",
+  "turns": [
+   "वो वाला काम कर दो।"
+  ]
+ },
+ {
+  "id": "unclear-hi-1",
+  "kind": "unclear",
+  "lang": "hi",
+  "speech": "hi",
+  "agents": "busy",
+  "turns": [
+   "कल के लिए कुछ बना दो।"
+  ]
+ },
+ {
+  "id": "unclear-hi-2",
+  "kind": "unclear",
+  "lang": "hi",
+  "speech": "hi",
+  "agents": "busy",
+  "turns": [
+   "मुझे उसके बारे में कुछ चाहिए।"
+  ]
+ },
+ {
+  "id": "unclear-mix-0",
+  "kind": "unclear",
+  "lang": "mix",
+  "speech": "hi",
+  "agents": "busy",
+  "turns": [
+   "Bhai wo wala kar do na."
+  ]
+ },
+ {
+  "id": "unclear-mix-1",
+  "kind": "unclear",
+  "lang": "mix",
+  "speech": "hi",
+  "agents": "busy",
+  "turns": [
+   "Mujhe ek cheez banwani thi."
+  ]
+ },
+ {
+  "id": "unclear-mix-2",
+  "kind": "unclear",
+  "lang": "mix",
+  "speech": "hi",
+  "agents": "busy",
+  "turns": [
+   "Usko thoda change kar do."
+  ]
+ },
+ {
+  "id": "misheard-en-0",
+  "kind": "misheard",
+  "lang": "en",
+  "speech": "en",
+  "agents": "busy",
+  "turns": [
+   "The brother is not to see the open men, you do."
+  ]
+ },
+ {
+  "id": "misheard-en-1",
+  "kind": "misheard",
+  "lang": "en",
+  "speech": "en",
+  "agents": "busy",
+  "turns": [
+   "Make the shoe of the cold in my yellow the moment."
+  ]
+ },
+ {
+  "id": "misheard-en-2",
+  "kind": "misheard",
+  "lang": "en",
+  "speech": "en",
+  "agents": "busy",
+  "turns": [
+   "Search the so that you can for the was."
+  ]
+ },
+ {
+  "id": "misheard-hi-0",
+  "kind": "misheard",
+  "lang": "hi",
+  "speech": "hi",
+  "agents": "busy",
+  "turns": [
+   "मेरा पानी कल की ऊपर ढूंढो वाला मेज़ चल दो।"
+  ]
+ },
+ {
+  "id": "misheard-hi-1",
+  "kind": "misheard",
+  "lang": "hi",
+  "speech": "hi",
+  "agents": "busy",
+  "turns": [
+   "खोज वो नीला करके तीन सो जा बनाओ के।"
+  ]
+ },
+ {
+  "id": "misheard-hi-2",
+  "kind": "misheard",
+  "lang": "hi",
+  "speech": "hi",
+  "agents": "busy",
+  "turns": [
+   "ब्राउज़र की भाई खोल मत नदी में लगाओ।"
+  ]
+ },
+ {
+  "id": "misheard-mix-0",
+  "kind": "misheard",
+  "lang": "mix",
+  "speech": "hi",
+  "agents": "busy",
+  "turns": [
+   "Woh pankha ka email chawal pe kar dena upar wala neela."
+  ]
+ },
+ {
+  "id": "misheard-mix-1",
+  "kind": "misheard",
+  "lang": "mix",
+  "speech": "hi",
+  "agents": "busy",
+  "turns": [
+   "Search karo jo tha woh se to main hai kya."
+  ]
+ },
+ {
+  "id": "misheard-mix-2",
+  "kind": "misheard",
+  "lang": "mix",
+  "speech": "hi",
+  "agents": "busy",
+  "turns": [
+   "Automation ke jute me thanda laga ke khol."
+  ]
+ },
+ {
+  "id": "clear-en-1",
+  "kind": "clear",
+  "lang": "en",
+  "speech": "en",
+  "agents": "busy",
+  "turns": [
+   "Write a two page summary about the history of the bicycle."
+  ]
+ },
+ {
+  "id": "clear-hi-0",
+  "kind": "clear",
+  "lang": "hi",
+  "speech": "hi",
+  "agents": "busy",
+  "turns": [
+   "पता करो कि आधार कार्ड में पता बदलने के लिए अभी कौन से कागज़ लगते हैं।"
+  ]
+ },
+ {
+  "id": "clear-hi-1",
+  "kind": "clear",
+  "lang": "hi",
+  "speech": "hi",
+  "agents": "busy",
+  "turns": [
+   "मेरे लिए पढ़ाई का एक हफ्ते का टाइम टेबल लिखवाओ।"
+  ]
+ },
+ {
+  "id": "clear-mix-1",
+  "kind": "clear",
+  "lang": "mix",
+  "speech": "hi",
+  "agents": "busy",
+  "turns": [
+   "Ek leave application likhwa do, do din ki chhutti ke liye."
+  ]
+ },
+ {
+  "id": "followup-en-2",
+  "kind": "followup",
+  "lang": "en",
+  "speech": "en",
+  "agents": "busy",
+  "turns": [
+   "Write a short product text for my new coffee shop."
+  ]
+ },
+ {
+  "id": "followup-hi-2",
+  "kind": "followup",
+  "lang": "hi",
+  "speech": "hi",
+  "agents": "busy",
+  "turns": [
+   "मेरी नई चाय की दुकान के लिए एक छोटा विज्ञापन लिखवाओ।"
+  ]
+ },
+ {
+  "id": "followup-mix-1",
+  "kind": "followup",
+  "lang": "mix",
+  "speech": "hi",
+  "agents": "busy",
+  "turns": [
+   "Internet pe teen acche guitar dhundo."
+  ]
+ },
+ {
+  "id": "followup-mix-2",
+  "kind": "followup",
+  "lang": "mix",
+  "speech": "hi",
+  "agents": "busy",
+  "turns": [
+   "Mere naye cafe ke liye ek chhota ad likhwao."
+  ]
+ }
+]

@@ -1,0 +1,269 @@
+[
+ {
+  "id": "followup-en-0",
+  "kind": "followup",
+  "lang": "en",
+  "speech": "en",
+  "agents": "done",
+  "turns": [
+   "Find the cheapest train from Delhi to Jaipur on the web.",
+   "Now also check the trains for the way back on Sunday."
+  ]
+ },
+ {
+  "id": "followup-en-2",
+  "kind": "followup",
+  "lang": "en",
+  "speech": "en",
+  "agents": "done",
+  "turns": [
+   "Write a short product text for my new coffee shop.",
+   "Make it funnier and add the opening hours, nine to six."
+  ]
+ },
+ {
+  "id": "followup-hi-0",
+  "kind": "followup",
+  "lang": "hi",
+  "speech": "hi",
+  "agents": "done",
+  "turns": [
+   "वेब पर दिल्ली से जयपुर की सबसे सस्ती ट्रेन ढूंढो।",
+   "अब रविवार को वापस आने की ट्रेन भी देख लो।"
+  ]
+ },
+ {
+  "id": "followup-hi-2",
+  "kind": "followup",
+  "lang": "hi",
+  "speech": "hi",
+  "agents": "done",
+  "turns": [
+   "मेरी नई चाय की दुकान के लिए एक छोटा विज्ञापन लिखवाओ।",
+   "उसे थोड़ा मज़ेदार करवाओ और समय भी जोड़ो, नौ से छह।"
+  ]
+ },
+ {
+  "id": "followup-mix-0",
+  "kind": "followup",
+  "lang": "mix",
+  "speech": "hi",
+  "agents": "done",
+  "turns": [
+   "Web pe Delhi se Jaipur ki sabse sasti train dekho.",
+   "Ab Sunday ko wapas aane wali train bhi check kar lo."
+  ]
+ },
+ {
+  "id": "followup-mix-2",
+  "kind": "followup",
+  "lang": "mix",
+  "speech": "hi",
+  "agents": "done",
+  "turns": [
+   "Mere naye cafe ke liye ek chhota ad likhwao.",
+   "Usko thoda funny karwao aur timing bhi add karo, nau se chhe."
+  ]
+ },
+ {
+  "id": "followup_busy-en-0",
+  "kind": "followup_busy",
+  "lang": "en",
+  "speech": "en",
+  "agents": "busy",
+  "turns": [
+   "Make an automation that saves my bank messages in a table.",
+   "It should also send me a total every evening.",
+   "Yes, you have access."
+  ]
+ },
+ {
+  "id": "followup_busy-en-1",
+  "kind": "followup_busy",
+  "lang": "en",
+  "speech": "en",
+  "agents": "busy",
+  "turns": [
+   "Look up hotels in Goa under three thousand on the web.",
+   "Only the ones near the beach, please."
+  ]
+ },
+ {
+  "id": "followup_busy-hi-0",
+  "kind": "followup_busy",
+  "lang": "hi",
+  "speech": "hi",
+  "agents": "busy",
+  "turns": [
+   "एक ऑटोमेशन बनाओ जो मेरे बैंक के मैसेज टेबल में लिखे।",
+   "वो हर शाम मुझे कुल खर्च भी बताए।",
+   "हाँ, तुम्हें इजाज़त है।"
+  ]
+ },
+ {
+  "id": "followup_busy-hi-1",
+  "kind": "followup_busy",
+  "lang": "hi",
+  "speech": "hi",
+  "agents": "busy",
+  "turns": [
+   "वेब पर गोवा में तीन हज़ार से कम के होटल ढूंढो।",
+   "सिर्फ वो जो बीच के पास हों।"
+  ]
+ },
+ {
+  "id": "followup_busy-mix-0",
+  "kind": "followup_busy",
+  "lang": "mix",
+  "speech": "hi",
+  "agents": "busy",
+  "turns": [
+   "Ek automation banao jo mere bank ke messages table me likhe.",
+   "Wo har shaam mujhe total kharcha bhi bataye.",
+   "Haan haan, access hai tumhare paas."
+  ]
+ },
+ {
+  "id": "followup_busy-mix-1",
+  "kind": "followup_busy",
+  "lang": "mix",
+  "speech": "hi",
+  "agents": "busy",
+  "turns": [
+   "Web pe Goa me teen hazaar se kam ke hotel dhundo.",
+   "Sirf wo jo beach ke paas ho."
+  ]
+ },
+ {
+  "id": "different-en-0",
+  "kind": "different",
+  "lang": "en",
+  "speech": "en",
+  "agents": "done",
+  "turns": [
+   "Find the cheapest train from Delhi to Jaipur on the web.",
+   "Something else: make an automation that reminds me to drink water every two hours."
+  ]
+ },
+ {
+  "id": "different-en-1",
+  "kind": "different",
+  "lang": "en",
+  "speech": "en",
+  "agents": "done",
+  "turns": [
+   "Write a birthday poem for my sister.",
+   "Now look up on the web what a passport renewal costs."
+  ]
+ },
+ {
+  "id": "different-hi-0",
+  "kind": "different",
+  "lang": "hi",
+  "speech": "hi",
+  "agents": "done",
+  "turns": [
+   "वेब पर दिल्ली से जयपुर की सबसे सस्ती ट्रेन ढूंढो।",
+   "अब एक दूसरा काम, हर दो घंटे में पानी पीने की याद दिलाने वाला ऑटोमेशन बनाओ।"
+  ]
+ },
+ {
+  "id": "different-hi-1",
+  "kind": "different",
+  "lang": "hi",
+  "speech": "hi",
+  "agents": "done",
+  "turns": [
+   "मेरी बहन के जन्मदिन के लिए एक कविता लिखवाओ।",
+   "अब वेब पर देखो कि पासपोर्ट रिन्यू कराने में कितना लगता है।"
+  ]
+ },
+ {
+  "id": "different-mix-0",
+  "kind": "different",
+  "lang": "mix",
+  "speech": "hi",
+  "agents": "done",
+  "turns": [
+   "Web pe Delhi se Jaipur ki sabse sasti train dekho.",
+   "Ab ek alag kaam, ek automation banao jo har do ghante me paani peene ka reminder de."
+  ]
+ },
+ {
+  "id": "different-mix-1",
+  "kind": "different",
+  "lang": "mix",
+  "speech": "hi",
+  "agents": "done",
+  "turns": [
+   "Meri behen ke birthday ke liye ek poem likhwao.",
+   "Ab web pe dekho passport renew karne me kitna lagta hai."
+  ]
+ },
+ {
+  "id": "after-en-0",
+  "kind": "after",
+  "lang": "en",
+  "speech": "en",
+  "agents": "busy",
+  "turns": [
+   "Find three good beginner guitars on the web.",
+   "Okay, thank you."
+  ]
+ },
+ {
+  "id": "after-en-1",
+  "kind": "after",
+  "lang": "en",
+  "speech": "en",
+  "agents": "busy",
+  "turns": [
+   "Write a short product text for my new coffee shop.",
+   "How far is it?"
+  ]
+ },
+ {
+  "id": "after-hi-0",
+  "kind": "after",
+  "lang": "hi",
+  "speech": "hi",
+  "agents": "busy",
+  "turns": [
+   "इंटरनेट पर तीन अच्छे गिटार ढूंढो।",
+   "ठीक है, शुक्रिया।"
+  ]
+ },
+ {
+  "id": "after-hi-1",
+  "kind": "after",
+  "lang": "hi",
+  "speech": "hi",
+  "agents": "busy",
+  "turns": [
+   "मेरी नई चाय की दुकान के लिए एक छोटा विज्ञापन लिखवाओ।",
+   "वो काम कहाँ तक पहुँचा?"
+  ]
+ },
+ {
+  "id": "after-mix-0",
+  "kind": "after",
+  "lang": "mix",
+  "speech": "hi",
+  "agents": "busy",
+  "turns": [
+   "Internet pe teen acche guitar dhundo.",
+   "Theek hai, thank you."
+  ]
+ },
+ {
+  "id": "after-mix-1",
+  "kind": "after",
+  "lang": "mix",
+  "speech": "hi",
+  "agents": "busy",
+  "turns": [
+   "Mere naye cafe ke liye ek chhota ad likhwao.",
+   "Wo kaam kahan tak pahuncha?"
+  ]
+ }
+]

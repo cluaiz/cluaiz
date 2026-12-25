@@ -1,0 +1,10 @@
+"id":"whisper-hinglish-swift-INT8"
+"id":"whisper-small-INT8"
+"id":"whisper-base-INT8"
+engine.whisper-base-INT8.hi.en {"n": 60, "wer": 105.2, "cer": 103.5, "sound_wer": 96.3, "scripts": {"latin": 59, "none": 1}} median 0.39 p90 0.50 peak rss 706 MB
+engine.whisper-base-INT8.hi.en+hi {"n": 60, "wer": 103.1, "cer": 106.6, "sound_wer": 61.7, "scripts": {"latin": 55, "arab": 4, "dev": 1}} median 0.55 p90 0.70 peak rss 713 MB
+engine.whisper-base-INT8.mix.en {"n": 60, "wer": 93.7, "cer": 82.9, "sound_wer": 87.7, "scripts": {"latin": 59, "none": 1}} median 0.29 p90 0.35 peak rss 760 MB
+engine.whisper-base-INT8.mix.en+hi {"n": 60, "wer": 92.8, "cer": 84.6, "sound_wer": 82.5, "scripts": {"arab": 6, "latin": 47, "none": 6, "dev": 1}} median 0.35 p90 0.44 peak rss 760 MB
+engine.whisper-base-INT8.ina.en {"n": 60, "wer": 22.4, "cer": 11.2, "sound_wer": 16.7, "scripts": {"latin": 60}} median 0.31 p90 0.35 peak rss 760 MB
+engine.whisper-base-INT8.ina.en+hi {"n": 60, "wer": 22.4, "cer": 11.2, "sound_wer": 16.7, "scripts": {"latin": 60}} median 0.34 p90 0.43 peak rss 760 MB
+ENGDONE

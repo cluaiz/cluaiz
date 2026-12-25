@@ -1,0 +1,78 @@
+     Running unittests src/main.rs (/mnt/work/voicefix/target/debug/build/cmd/60370662ad56cf27/out/cluaiz-60370662ad56cf27)
+running 69 tests
+test agent::automations::tests::listed_automations_become_functions ... ok
+test agent::attachments::tests::encoded_image_becomes_an_attachment_without_leaking_into_the_draft ... ok
+test agent::context_tests::a_small_context_says_what_to_do ... ok
+test agent::commands::tests::test_help_and_suggestions_are_the_built_in_commands ... ok
+test agent::attachments::tests::text_stays_text_and_quoted_file_drops_keep_spaces_and_order ... ok
+test agent::display::tests::test_disconnected_screen_never_implicitly_approves ... ok
+test agent::context_tests::the_compact_request_carries_the_conversation_that_fits ... ok
+test agent::display::tests::test_streamed_tool_markup_is_hidden_by_the_existing_filter ... ok
+test agent::completion::tests::test_commands_and_spaced_unicode_files_use_workspace_boundary ... ok
+test agent::line_diff::tests::a_replaced_file_shows_what_went_and_what_came ... ok
+test agent::line_diff::tests::only_changed_lines_and_their_context_are_shown ... ok
+test agent::rules::tests::an_allow_rule_names_its_tool ... ok
+test agent::rules::tests::chained_commands_are_not_allowed_by_a_rule_and_deny_finds_any_part ... ok
+test agent::rules::tests::rules_allow_deny_and_ask ... ok
+test agent::sessions::tests::a_new_conversation_gets_an_engine_session_id ... ok
+test agent::terminal_state::tests::a_call_being_written_shows_its_arguments_as_text ... ok
+test agent::checkpoints::tests::changes_are_counted_and_undone ... ok
+test agent::terminal_state::tests::running_command_shows_its_last_lines_live ... ok
+test agent::terminal_state::tests::a_made_change_stays_open_and_coloured ... ok
+test agent::terminal_state::tests::shell_output_is_shown_whole_and_folds ... ok
+test agent::terminal_state::tests::test_actual_event_roles_and_collapsed_reasoning_keep_answer_separate ... ok
+test agent::terminal_state::tests::test_deltas_update_one_answer_and_failed_tool_has_no_success_label ... ok
+test agent::terminal_state::tests::the_footer_shows_the_context_and_speed_live ... ok
+test agent::terminal_state::tests::test_progress_follows_thinking_and_tool_in_conversation_order ... ok
+test agent::tools::tests::a_call_row_shows_every_argument ... ok
+test agent::terminal_state::tests::test_closing_pending_approval_sends_denial ... ok
+test agent::tools::tests::a_read_only_start_does_not_cover_the_rest_of_the_line ... ok
+test agent::terminal_state::tests::test_tool_only_turn_does_not_insert_an_empty_assistant_entry ... ok
+test agent::tools::tests::empty_optional_arguments_are_left_out ... ok
+test agent::tools::tests::paths_resolve_inside_the_folder ... ok
+test agent::rules::tests::settings_files_are_layered_and_bad_ones_are_reported ... ok
+test agent::checkpoints::tests::checkpoints_survive_a_restart_and_rewind_several_requests ... ok
+test agent::rules::tests::always_allow_suggests_a_narrow_rule_and_saves_it ... ok
+test agent::skills::tests::test_skills_are_listed_with_their_source_and_none_says_where_they_go ... ok
+test agent::validation::tests::test_incomplete_and_invalid_calls_are_rejected_before_history ... ok
+test agent::validation::tests::an_unreadable_call_is_quoted_from_its_opening_tag ... ok
+test agent::instructions::tests::test_init_writes_into_agents_and_never_over_existing_instructions ... ok
+test agent::validation::tests::test_limit_blocks_complete_calls_and_plain_text_remains_valid ... ok
+test chat::markdown::tests::a_table_is_aligned ... ok
+test chat::markdown::tests::markers_are_removed_from_a_line ... ok
+test chat::markdown::tests::screen_layout_reuses_markdown_without_ansi_or_changing_code ... ok
+test chat::print::tests::tool_call_blocks_are_left_out ... ok
+test chat::provider::tests::an_attached_image_and_sound_become_content_parts ... ok
+test chat::provider::tests::a_providers_call_goes_back_to_it_with_its_signature ... ok
+test chat::provider::tests::calls_and_results_are_paired_for_the_provider ... ok
+test chat::provider::tests::a_call_without_a_result_is_answered_and_a_lone_result_is_user_text ... ok
+test agent::instructions::tests::test_summary_shows_what_went_into_the_prompt_and_where_files_go ... ok
+test chat::provider::tests::flags_without_meaning_at_a_provider_are_named_and_c_sets_the_context ... ok
+test cli::args::tests::llama_short_flags_become_long_names ... ok
+test cli::automation::tests::a_piped_yes_with_a_byte_order_mark_counts ... ok
+test cli::install::picker_tests::line_names_the_quantization_and_what_comes_along ... ok
+test cli::args::tests::value_parsers ... ok
+test cli::args::tests::load_flags_apply_like_llama_params ... ok
+test cli::config_cmd::tests::set_validates_and_maps_auto_to_null ... ok
+test cli::keys::tests::set_only_existing_keys ... ok
+test cli::self_cmd::tests::test_newest_release_is_read_from_the_github_list ... ok
+test cli::self_cmd::tests::test_only_a_real_newer_release_counts ... ok
+test cli::self_cmd::tests::test_uninstall_removes_only_the_installer_path_block ... ok
+test agent::tools::tests::the_third_identical_call_in_a_request_says_so ... ok
+test agent::tools::tests::strict_read_requires_permission_and_denial_does_not_expose_content ... ok
+test agent::tools::tests::files_are_read_searched_and_edited ... ok
+test agent::tools::tests::test_denied_write_and_feedback_do_not_mutate_files ... ok
+test agent::tools::tests::always_allow_saves_the_rule_for_the_folder_and_stops_asking ... ok
+test agent::tools::tests::a_glob_rule_comes_with_the_first_result_of_a_matching_file ... ok
+test agent::tools::tests::remember_asks_even_in_full_access_and_saves_only_a_confirmed_fact ... ok
+test tests::mcp_add_without_url_fails ... ok
+test tests::mcp_add_parses_name_url_and_repeated_headers ... ok
+test agent::tools::tests::test_invalid_arguments_do_not_write_and_failed_command_is_error ... ok
+test agent::terminal_state::tests::test_all_reasoning_chunks_close_on_answer_ready_or_error_and_can_reopen ... ok
+test result: ok. 69 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+     Running tests/agent_keyboard.rs (/mnt/work/voicefix/target/debug/build/cmd/84eb7c1a47debd75/out/agent_keyboard-84eb7c1a47debd75)
+running 1 test
+test a_user_command_is_answered_on_the_keyboard ... ignored, starts the real agent; needs CLUAIZ_KEYBOARD_HOME
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+real	1m9.043s
+EXIT 0
