@@ -125,6 +125,11 @@ fn orgs_dir() -> PathBuf {
     root().join("orgs")
 }
 
+/// The folder of a user (`user.json`, its notes and personal artifacts)
+pub fn user_dir(id: &str) -> PathBuf {
+    users_dir().join(id)
+}
+
 /// The folder of an organisation (its `AGENTS.md`, `memory/`, `skills/`)
 pub fn org_dir(id: &str) -> PathBuf {
     orgs_dir().join(id)

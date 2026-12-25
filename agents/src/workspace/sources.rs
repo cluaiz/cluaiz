@@ -92,7 +92,7 @@ pub(super) struct Endpoint {
 }
 
 /// Characters nobody sees: zero-width, text direction and tag characters
-fn hidden(c: char) -> bool {
+pub(super) fn hidden(c: char) -> bool {
     matches!(c, '\u{ad}' | '\u{200b}'..='\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2060}'..='\u{206f}' | '\u{feff}' | '\u{e0000}'..='\u{e007f}')
 }
 
@@ -146,24 +146,31 @@ fn read_record(kind: Kind, folder: &Path) -> Result<Record, String> {
     Ok(record)
 }
 
-/// Whether `user` may read the sources of a project, or with None the Personal ones: the local
-/// owner, and the members of an organisation the project belongs to (the owner's personal
-/// organisation, which also has Personal). An API key and a signed-in user are their own users.
-pub fn may_read(user: &str, project: Option<&str>) -> bool {
-    let member = || -> anyhow::Result<bool> {
-        let owners = directory::personal_org(directory::LOCAL_USER);
-        for org in directory::orgs_of(user)? {
-            let has = match project {
-                Some(id) if !records::files_primary("project", id)? => records::get_for_org("project", id, &org.id)?.is_some(),
-                _ => org.id == owners,
-            };
-            if has {
-                return Ok(true);
-            }
+/// The role `user` has in a project, or with None in Personal: `owner` for the local owner, else the
+/// role in an organisation the project belongs to (the owner's personal organisation, which also has
+/// Personal). An API key and a signed-in user are their own users. None: it may not know of it.
+pub fn role(user: &str, project: Option<&str>) -> anyhow::Result<Option<String>> {
+    if user == directory::LOCAL_USER {
+        return Ok(Some("owner".into()));
+    }
+    let owners = directory::personal_org(directory::LOCAL_USER);
+    let mut found: Option<String> = None;
+    for org in directory::orgs_of(user)? {
+        let has = match project {
+            Some(id) if !records::files_primary("project", id)? => records::get_for_org("project", id, &org.id)?.is_some(),
+            _ => org.id == owners,
+        };
+        // Of two organisations the one that lets the user do more counts
+        if has && found.as_deref().is_none_or(|role| role == "viewer") {
+            found = org.role_of(user).map(str::to_string);
         }
-        Ok(false)
-    };
-    user == directory::LOCAL_USER || member().unwrap_or_else(|error| {
+    }
+    Ok(found)
+}
+
+/// Whether `user` may read the sources of a project, or with None the Personal ones
+pub fn may_read(user: &str, project: Option<&str>) -> bool {
+    role(user, project).map(|role| role.is_some()).unwrap_or_else(|error| {
         tracing::warn!("Sources are left out, the access check failed: {error:#}");
         false
     })

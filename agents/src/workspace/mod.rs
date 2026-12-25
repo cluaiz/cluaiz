@@ -19,6 +19,7 @@
 //! `model_decision`, `glob` (with `globs`) or `manual`, as in Antigravity. The index is built from
 //! the files each time; nobody writes or maintains it.
 
+pub mod artifacts;
 mod instructions;
 pub mod matching;
 pub mod memory;

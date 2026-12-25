@@ -21,6 +21,7 @@ use crate::memory::{backends::records, directory};
 
 pub const FILE: &str = "project.json";
 const REMOVED: &str = "project.removed.json";
+const PERSONAL: [&str; 2] = [super::sources::FOLDER, super::artifacts::FOLDER];
 static FOLDERS: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
 pub(super) fn lock() -> std::sync::MutexGuard<'static, ()> { FOLDERS.lock().unwrap_or_else(|error| error.into_inner()) }
@@ -286,8 +287,8 @@ impl Projects {
         loop {
             let name = if n == 1 { base.to_string() } else { format!("{base}-{n}") };
             let path = self.root.join(&name);
-            // `sources` in the workspace holds the Personal sources
-            if !path.exists() && name != super::sources::FOLDER {
+            // `sources` and `artifacts` in the workspace hold the Personal ones
+            if !path.exists() && !PERSONAL.contains(&name.as_str()) {
                 return path;
             }
             n += 1;
@@ -317,7 +318,7 @@ impl Projects {
             return Ok((existing, false));
         }
         anyhow::ensure!(!same_place(path, &self.root), "The workspace folder itself cannot be a project");
-        anyhow::ensure!(!same_place(path, &self.root.join(super::sources::FOLDER)), "The folder of the Personal sources cannot be a project");
+        anyhow::ensure!(!PERSONAL.iter().any(|name| same_place(path, &self.root.join(name))), "The folder of the Personal sources or artifacts cannot be a project");
         let fallback = path.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_else(|| "Folder".into());
         let name = check_name(name.unwrap_or(&fallback))?;
         let id = new_id(&name);

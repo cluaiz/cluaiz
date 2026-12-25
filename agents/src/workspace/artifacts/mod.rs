@@ -1,0 +1,308 @@
+//! Artifacts: what the AI made for a user, one folder each.
+//!
+//! ```text
+//! <project folder in the workspace>/artifacts/<name>/<name>.<ext>, artifact.json, versions/<n>.<ext>
+//! <CLUAIZ_HOME>/workspace/artifacts/                   the owner's, made without a project
+//! <CLUAIZ_HOME>/memory/users/<user>/artifacts/         another user's, made without a project
+//! ```
+//!
+//! The folders are the list: nothing else has to agree with them.
+
+mod folder;
+mod names;
+
+pub use folder::Version;
+
+use super::{projects, sources};
+use crate::memory::directory;
+use folder::Record;
+use serde::{Deserialize, Serialize};
+use std::collections::HashSet;
+use std::path::PathBuf;
+
+pub const FOLDER: &str = "artifacts";
+
+/// The words of the `type` field and of the extension a file without a readable record has
+const KINDS: [(Kind, &str, &[&str]); 7] = [
+    (Kind::Page, "page", &["html", "htm"]),
+    (Kind::Drawing, "drawing", &["svg"]),
+    (Kind::Document, "document", &["md", "txt", "pdf", "doc", "docx"]),
+    (Kind::Picture, "picture", &["png", "jpg", "jpeg", "gif", "webp"]),
+    (Kind::Table, "table", &["csv", "xlsx"]),
+    (Kind::Slides, "slides", &["pptx"]),
+    (Kind::File, "file", &[]),
+];
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Kind {
+    Page,
+    Drawing,
+    Document,
+    Picture,
+    Table,
+    Slides,
+    File,
+}
+
+impl Kind {
+    pub fn name(self) -> &'static str {
+        KINDS.iter().find(|(kind, ..)| *kind == self).map_or("file", |(_, name, _)| name)
+    }
+
+    pub fn parse(name: &str) -> Option<Self> {
+        KINDS.iter().find(|(_, known, _)| *known == name).map(|(kind, ..)| *kind)
+    }
+
+    fn of(extension: &str) -> Self {
+        KINDS.iter().find(|(.., extensions)| extensions.contains(&extension)).map_or(Kind::File, |(kind, ..)| *kind)
+    }
+}
+
+#[derive(Debug)]
+pub enum Error {
+    /// No such item or version, or one of a place the user may not know of
+    NotFound,
+    /// The user may read the project, not change it
+    ReadOnly,
+    Invalid(&'static str),
+    TooLarge { limit: u64, size: u64 },
+    /// The item is there, its file was removed by hand
+    FileMissing,
+    Io(std::io::Error),
+    /// The projects or organisations could not be read
+    Store(anyhow::Error),
+}
+
+impl From<std::io::Error> for Error {
+    fn from(error: std::io::Error) -> Self {
+        Self::Io(error)
+    }
+}
+
+impl From<anyhow::Error> for Error {
+    fn from(error: anyhow::Error) -> Self {
+        Self::Store(error)
+    }
+}
+
+fn stamp(at: chrono::DateTime<chrono::Utc>) -> String {
+    at.to_rfc3339_opts(chrono::SecondsFormat::Millis, true)
+}
+
+fn now() -> String {
+    stamp(chrono::Utc::now())
+}
+
+/// A folder of artifacts the user may read
+#[derive(Clone)]
+struct Place {
+    /// None: the user's own, without a project
+    project: Option<String>,
+    folder: PathBuf,
+    write: bool,
+}
+
+pub struct Item {
+    record: Record,
+    folder: PathBuf,
+    write: bool,
+}
+
+/// What a list and every answer show of an item
+#[derive(Serialize)]
+pub struct Shown<'a> {
+    pub id: &'a str,
+    pub title: &'a str,
+    #[serde(rename = "type")]
+    pub kind: Kind,
+    pub extension: &'a str,
+    pub size: u64,
+    pub version: u32,
+    pub project_id: Option<&'a str>,
+    pub session_id: Option<&'a str>,
+    pub message_id: Option<&'a str>,
+    pub created: &'a str,
+    pub updated: &'a str,
+    pub starred: bool,
+    pub pinned: bool,
+    pub deleted: Option<&'a str>,
+}
+
+impl Item {
+    pub fn id(&self) -> &str {
+        &self.record.id
+    }
+
+    pub fn project(&self) -> Option<&str> {
+        self.record.project_id.as_deref()
+    }
+
+    pub fn versions(&self) -> &[Version] {
+        &self.record.versions
+    }
+
+    pub fn show(&self) -> Shown<'_> {
+        let (r, v) = (&self.record, self.record.current());
+        Shown {
+            id: &r.id,
+            title: &r.title,
+            kind: r.kind,
+            extension: v.map_or("", |v| &v.extension),
+            size: v.map_or(0, |v| v.size),
+            version: v.map_or(0, |v| v.number),
+            project_id: r.project_id.as_deref(),
+            session_id: v.and_then(|v| v.session_id.as_deref()),
+            message_id: v.and_then(|v| v.message_id.as_deref()),
+            created: &r.created,
+            updated: &r.updated,
+            starred: r.starred,
+            pinned: r.pinned,
+            deleted: r.deleted.as_deref(),
+        }
+    }
+
+    fn version(&self, number: Option<u32>) -> Result<&Version, Error> {
+        match number {
+            Some(number) => self.record.versions.iter().find(|v| v.number == number),
+            None => self.record.current(),
+        }
+        .ok_or(Error::NotFound)
+    }
+
+    /// The file and the bytes of a version (default: the newest)
+    pub fn read(&self, number: Option<u32>) -> Result<(&Version, Vec<u8>), Error> {
+        let version = self.version(number)?;
+        Ok((version, folder::content(&self.folder, &self.record, version)?))
+    }
+
+    pub fn path(&self, number: Option<u32>) -> Result<PathBuf, Error> {
+        Ok(folder::file_of(&self.folder, &self.record, self.version(number)?))
+    }
+}
+
+/// The user's own place, for what was made without a project. Nobody else ever reads it.
+fn personal(user: &str) -> Place {
+    let home = if user == directory::LOCAL_USER { projects::Projects::default_root() } else { directory::user_dir(user) };
+    Place { project: None, folder: home.join(FOLDER), write: true }
+}
+
+/// The user's own place, then every project the user may read
+fn places(user: &str) -> Result<Vec<Place>, Error> {
+    let mut places = vec![personal(user)];
+    for found in projects::Projects::shared().list_inner()? {
+        if let Some(role) = sources::role(user, Some(&found.project.id))? {
+            places.push(Place { project: Some(found.project.id), folder: found.folder.join(FOLDER), write: role != "viewer" });
+        }
+    }
+    Ok(places)
+}
+
+/// Whether `user` may know of an item of this project, or without one of this user's own place
+pub fn may_see(user: &str, project: Option<&str>, own_of: &str) -> bool {
+    match project {
+        Some(id) => sources::may_read(user, Some(id)),
+        None => user == own_of,
+    }
+}
+
+fn derived(record: &Record, place: &Place, name: &str) -> String {
+    let text = format!("{}\n{}\n{name}", record.id, place.project.as_deref().unwrap_or_default());
+    format!("a_{}", &folder::digest(text.as_bytes())[..32])
+}
+
+/// The items of a place, by folder name. A folder copied by hand, or put in another project, has
+/// the id of the first one in its record: it gets one of its own, the same at every read.
+fn scan(place: &Place) -> Vec<Item> {
+    let mut found: Vec<(String, PathBuf, Record)> = std::fs::read_dir(&place.folder)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter(|entry| entry.file_type().is_ok_and(|kind| kind.is_dir()))
+        .filter_map(|entry| Some((entry.file_name().into_string().ok().filter(|name| !name.starts_with('.'))?, entry.path())))
+        .filter_map(|(name, path)| folder::read(&path).map(|record| (name, path, record)))
+        .collect();
+    found.sort_by(|a, b| a.0.cmp(&b.0));
+    let at_home = |name: &str, record: &Record| record.folder == name && record.project_id == place.project;
+    let mut ids: HashSet<String> = found.iter().filter(|(name, _, record)| at_home(name, record)).map(|(.., record)| record.id.clone()).collect();
+    let items = found.into_iter().map(|(name, path, mut record)| {
+        let renamed = !record.id.is_empty() && record.project_id == place.project;
+        if !at_home(&name, &record) && !(renamed && ids.insert(record.id.clone())) {
+            record.id = derived(&record, place, &name);
+            record.seen.clear();
+        }
+        (record.folder, record.project_id) = (name, place.project.clone());
+        Item { record, folder: path, write: place.write }
+    });
+    items.collect()
+}
+
+fn all(places: &[Place]) -> Vec<Item> {
+    places.iter().flat_map(scan).collect()
+}
+
+fn readable(user: &str) -> Result<Vec<Item>, Error> {
+    let places = {
+        let _guard = projects::lock();
+        places(user)?
+    };
+    Ok(all(&places))
+}
+
+pub fn get(user: &str, id: &str) -> Result<Item, Error> {
+    readable(user)?.into_iter().find(|item| item.record.id == id).ok_or(Error::NotFound)
+}
+
+#[derive(Default)]
+pub struct Filter {
+    pub project: Option<String>,
+    /// Only the user's own items without a project
+    pub personal: bool,
+    pub kind: Option<Kind>,
+    pub starred: Option<bool>,
+    pub pinned: Option<bool>,
+    pub trash: bool,
+    /// Part of the title, in any case
+    pub query: Option<String>,
+    pub limit: usize,
+    /// `next` of the page before
+    pub after: Option<String>,
+}
+
+pub struct Page {
+    pub items: Vec<Item>,
+    pub total: usize,
+    pub next: Option<String>,
+}
+
+/// Newest change of content first. A page goes on after the last item of the one before, so a new
+/// item in between moves nothing.
+pub fn list(user: &str, filter: &Filter) -> Result<Page, Error> {
+    let query = filter.query.as_deref().map(|text| text.trim().to_lowercase()).unwrap_or_default();
+    let places = {
+        let _guard = projects::lock();
+        places(user)?
+    };
+    let asked = |place: &Place| match &filter.project {
+        Some(id) => place.project.as_ref() == Some(id),
+        None => !filter.personal || place.project.is_none(),
+    };
+    let mut items = all(&places.into_iter().filter(asked).collect::<Vec<_>>());
+    items.retain(|Item { record: r, .. }| {
+        r.deleted.is_some() == filter.trash
+            && filter.kind.is_none_or(|kind| kind == r.kind)
+            && filter.starred.is_none_or(|starred| starred == r.starred)
+            && filter.pinned.is_none_or(|pinned| pinned == r.pinned)
+            && (query.is_empty() || r.title.to_lowercase().contains(&query))
+    });
+    let mark = |item: &Item| format!("{}|{}", item.record.updated, item.record.id);
+    items.sort_by_cached_key(|item| std::cmp::Reverse(mark(item)));
+    let total = items.len();
+    if let Some(after) = &filter.after {
+        items.retain(|item| mark(item) < *after);
+    }
+    let next = (items.len() > filter.limit).then(|| items.get(filter.limit.saturating_sub(1)).map(mark)).flatten();
+    items.truncate(filter.limit);
+    Ok(Page { items, total, next })
+}
+
