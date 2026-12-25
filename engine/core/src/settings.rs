@@ -752,6 +752,11 @@ impl Settings {
         Ok(())
     }
 
+    /// Replaces the cached settings without writing them: a model process uses the server's
+    pub fn replace_cached(settings: ActiveUserSettings) {
+        *CACHED_SETTINGS.write().unwrap() = settings;
+    }
+
     /// Loads settings directly from disk or creates default if missing.
     pub fn load_from_disk() -> anyhow::Result<ActiveUserSettings> {
         let env = EnvironmentManager::current();

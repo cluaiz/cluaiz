@@ -45,7 +45,7 @@ impl Turn {
 
 /// Shared generation options and messages. The default text form uses `to_prompt`;
 /// prepared media stays typed inside the process for its backend consumer.
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ChatEnvelope<Content = String> {
     pub messages: Vec<ChatMessage<Content>>,
     /// Values sent with this request; null = the user's setting, then the model's default, then llama.cpp's
@@ -58,7 +58,7 @@ pub struct ChatEnvelope<Content = String> {
     pub grammar: Option<String>,
     pub response_format: Option<serde_json::Value>,
     /// Native tool schemas survive text/media conversion; omitted for callers without tools.
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tools: Option<serde_json::Value>,
     /// OpenAI `tool_choice` as llama.cpp takes it: "none" or "required" (a named function arrives
     /// as "required" with `tools` cut to that function); None = "auto". Kept through text/media

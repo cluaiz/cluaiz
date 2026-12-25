@@ -104,6 +104,7 @@ impl EngineHost {
         });
         let mut dna_guard = self.dna.lock().await;
         let first = observed_load(model_id, 1, || load_with_plan(model_path, plan, settings, &hw, &mut dna_guard));
+        crate::fault::loading();
         drop(dna_guard);
         // A load that fails on the GPU (most often the KV cache or a compute buffer that did not fit)
         // is planned again: the miss is recorded, so the planner keeps that much more free on this
@@ -307,9 +308,7 @@ impl EngineHost {
     /// memory would be counted as this one's.
     pub(super) async fn learn_gpu_peak(&self) {
         let Some(gpu) = self.gpu_use.lock().await.clone() else { return };
-        let others = self.speech.resident_model().is_some()
-            || self.embeddings.resident_model().is_some()
-            || self.onnx.any_resident().await;
+        let others = runner::child::others_loaded() || self.other_models_resident().await;
         if others {
             return;
         }

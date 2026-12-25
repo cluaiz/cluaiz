@@ -3,6 +3,7 @@
 
 pub mod session_kv;
 pub mod embedding_host;
+mod fault;
 pub mod host;
 pub mod load_events;
 pub mod load_history;
@@ -14,6 +15,7 @@ pub mod speech_host;
 mod speech_plan;
 pub mod vram_use;
 
+pub use host::runner;
 pub use host::{stream_error, EngineHost, GenerationContext, HostResponse, ModelDescription, PlacementRefused};
 
 /// The hardware a GGUF model is planned on: live free memory, and the GPUs llama.cpp's loaded

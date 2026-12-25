@@ -33,7 +33,7 @@ What an [`engine` trigger](triggers.md#engine) or a [`wait`](steps/wait.md) with
 | `model.load_retry` | A placement did not load; a smaller one is tried (at most 3 loads) | `model`, `attempt`, placement fields, `detail`, `message` |
 | `model.loaded` | A chat model was loaded into memory | `model`, `attempt`, placement fields, `vram_taken_gb`, `ms`, `message` |
 | `model.load_failed`, `model.load_refused` | It was not loaded (`refused`: no placement fits) | `model`, placement fields, `detail`, `ms`, `message` |
-| `model.unloaded` | A chat model left memory | `model`, `ms`, `message` |
+| `model.unloaded` | A chat model left memory; `detail` is there when its own process crashed (`serving.isolate_models`) | `model`, `ms`, `detail`, `message` |
 | `task.done` | A CEP task succeeded | `task_id`, `method` |
 | `task.failed` | A CEP task failed | `task_id`, `method`, `error` |
 | `approval.requested` | An approval is waiting | `approval_id`, `method`, `principal` |

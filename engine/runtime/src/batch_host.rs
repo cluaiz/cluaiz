@@ -62,6 +62,7 @@ pub(crate) fn text_job(
 ) -> Job {
     let tx_text = tx.clone();
     let stop = cancel.clone();
+    let mut fault = crate::fault::Fault::of(&prompt);
     Job {
         prompt,
         max_tokens,
@@ -70,6 +71,7 @@ pub(crate) fn text_job(
             if stop.as_deref().unwrap_or(&cluaiz_core::GLOBAL_CANCEL_SIGNAL).load(Ordering::SeqCst) {
                 return false;
             }
+            fault.piece();
             tx_text.blocking_send(token).is_ok()
         }),
         cancel: cancel.unwrap_or_default(),

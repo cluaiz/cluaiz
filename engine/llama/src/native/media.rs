@@ -27,7 +27,7 @@ use std::{
 };
 
 /// Actual encoder queries after native initialization; not API route availability.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct ProjectorSupport {
     pub vision: bool,
     pub audio_sample_rate: Option<NonZeroU32>,

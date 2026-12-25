@@ -108,6 +108,7 @@ pub async fn run_daemon_with_native_endpoint(endpoint: Option<String>) -> anyhow
         task.abort();
         let _ = task.await;
     }
+    host.close_runner().await;
     tokio::task::spawn_blocking(cluaiz_media::documents::release_native_providers).await??;
     result?;
     Ok(())

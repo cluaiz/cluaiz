@@ -1,7 +1,7 @@
 //! Request-scoped observations, independent of inference backend and transport.
 //! Counts are supplied only by the operation doing the work; elapsed time is not a percentage.
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use std::{
     collections::BTreeMap,
     sync::{
@@ -11,7 +11,7 @@ use std::{
     time::Instant,
 };
 
-#[derive(Debug, Clone, Copy, Serialize, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum ProcessingStage {
     Queued,
@@ -25,7 +25,7 @@ pub enum ProcessingStage {
     Request,
 }
 
-#[derive(Debug, Clone, Copy, Serialize, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum ProcessingState {
     Running,
@@ -35,30 +35,31 @@ pub enum ProcessingState {
     Cancelled,
 }
 
-#[derive(Debug, Clone, Copy, Serialize, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
 pub struct AttachmentRef {
     pub message_index: usize,
     pub part_index: usize,
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub frame_index: Option<usize>,
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ProcessingEvent {
     pub stage: ProcessingStage,
     pub state: ProcessingState,
     pub elapsed_ms: u64,
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub attachment: Option<AttachmentRef>,
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub work: Option<ProcessingWork>,
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ProcessingWork {
     pub completed: u64,
     pub total: u64,
-    pub unit: &'static str,
+    #[serde(deserialize_with = "crate::wire::word")]
+    pub unit: crate::wire::Word,
 }
 
 struct Shared {
@@ -76,11 +77,16 @@ pub struct ProcessingReporter(Arc<Shared>);
 
 impl ProcessingReporter {
     pub fn new(send: impl Fn(ProcessingEvent) + Send + Sync + 'static) -> Self {
+        Self::with_cancellation(send, Arc::new(AtomicBool::new(false)))
+    }
+
+    /// A reporter whose cancellation flag the caller already holds
+    pub fn with_cancellation(send: impl Fn(ProcessingEvent) + Send + Sync + 'static, cancel: Arc<AtomicBool>) -> Self {
         Self(Arc::new(Shared {
             start: Instant::now(),
             terminal: AtomicBool::new(false),
             terminal_event: Mutex::new(None),
-            cancel: Arc::new(AtomicBool::new(false)),
+            cancel,
             message_offset: AtomicUsize::new(0),
             origins: Mutex::new(BTreeMap::new()),
             send: Box::new(send),

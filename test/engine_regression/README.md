@@ -43,6 +43,25 @@ python test/engine_regression/run.py --api http://127.0.0.1:8011 \
 Exit code 0 when every check passed, 1 otherwise. Options: `--only`, `--skip`, `--runs` (the first run
 is the cold one), `--max-tokens` (64), `--allow-big`, `--min-ratio`.
 
+## Crashes of the model process
+
+`runner_crash.py` (Linux and Windows) crashes the process that runs the chat model in 20 cases (a real `ggml_abort`, a
+write to address 0, `kill -9` or `TerminateProcess` while it loads, reads a prompt and answers with 1 and 4 slots, 20
+crashes in a row, the server killed, Ctrl+C, the App's way to start the Engine) and checks that every request ends with
+one error, the server lives, the next request is answered and the program file can be replaced after the server ended. `--isolate off`
+runs the same crashes with the model inside the server. The case of a client that stops reading needs small socket
+buffers; the first lines of the script say how to start it so. `runner_gpu.sh` runs all of it on an NVIDIA GPU and
+shows who holds GPU memory. `runner_speed.py` measures what the process costs per
+token. `runner_system.py` holds what they ask of Linux and Windows. Both start their own server on `--home` (a copy of a home with models) and `--port` (from 8121).
+
+```bash
+cargo build -p cmd --no-default-features   # debug: the abort and print cases need it
+python3 test/engine_regression/runner_crash.py --exe target/debug/cluaiz --home <test home> --model <chat model id> \
+    [--media-model <vision model id>] [--other-model <embedding model id>] [--isolate off]
+```
+
+Results: [`engine/runtime/src/runner/README.md`](../../engine/runtime/src/runner/README.md#tests).
+
 ## Granite tool history
 
 With the isolated Engine running on port 8011, run `python -I test/engine_regression/granite_tool_history_probe.py`.

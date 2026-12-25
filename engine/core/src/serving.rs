@@ -21,6 +21,13 @@ pub struct ServingSettings {
     /// Context tokens of each slot; 0: the model's planned context is shared by the slots (llama-server
     /// divides `--ctx-size` by `--parallel` the same way). Read when a model loads.
     pub ctx_per_slot: u32,
+    /// Run the chat model in its own process (`cluaiz_runtime::runner`), so that a crash of llama.cpp or
+    /// the graphics driver ends the requests on that model and not the server. Read when a model loads.
+    pub isolate_models: bool,
+    /// Crashes of one model in a row after which it is not started again for `crash_pause_seconds`
+    /// (0: no limit)
+    pub crash_limit: u32,
+    pub crash_pause_seconds: u64,
 }
 
 /// Most slots one context may hold (llama.cpp's `LLAMA_MAX_SEQ`)
@@ -28,7 +35,7 @@ pub const MAX_SLOTS: u32 = 256;
 
 impl Default for ServingSettings {
     fn default() -> Self {
-        Self { max_queued: 64, per_org_max_queued: 16, queue_timeout_seconds: 60, slots: 1, ctx_per_slot: 0 }
+        Self { max_queued: 64, per_org_max_queued: 16, queue_timeout_seconds: 60, slots: 1, ctx_per_slot: 0, isolate_models: false, crash_limit: 3, crash_pause_seconds: 60 }
     }
 }
 
@@ -270,6 +277,11 @@ mod tests {
         assert!(ServingSettings::default().merged_with(&serde_json::json!({ "slots": 257 })).is_err());
         let s = ServingSettings::default().merged_with(&serde_json::json!({ "slots": 4, "ctx_per_slot": 2048 })).unwrap();
         assert_eq!(s.context_tokens(8192), 8192);
+        // A model runs inside the server unless isolation is switched on
+        let s = ServingSettings::default();
+        assert_eq!((s.isolate_models, s.crash_limit, s.crash_pause_seconds), (false, 3, 60));
+        let s = s.merged_with(&serde_json::json!({ "isolate_models": true, "crash_limit": 0 })).unwrap();
+        assert_eq!((s.isolate_models, s.crash_limit), (true, 0));
         // One slot and no per-slot size: the planned context, as before slots
         assert_eq!(ServingSettings::default().context_tokens(4096), 4096);
         assert_eq!(AuthSettings::default().merged_with(&serde_json::json!({ "max_api_keys": 50 })).unwrap().max_api_keys, 50);

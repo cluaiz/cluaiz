@@ -378,6 +378,9 @@ organisation's many. A turn that cannot wait gets HTTP 429 with `code: "busy"` a
 | `queue_timeout_seconds` | `60` | Longest wait before `busy` |
 | `slots` | `1` | Turns answered at once on the loaded model (llama-server `--parallel`): each gets its own KV sequence and they share one decode per step; 1 to 256, read when a model loads. With more than 1, image and audio requests run alone between them and a session's saved KV is not used |
 | `ctx_per_slot` | `0` | Context tokens of each slot; 0: the slots share the planned context; read when a model loads |
+| `isolate_models` | `false` | The chat model runs in a process of its own: a crash of llama.cpp or the graphics driver ends the requests on that model with an error (with `slots` above 1 all that run at once), and the server goes on; the next request loads the model again. Read when a model loads |
+| `crash_limit` | `3` | Crashes of one model in a row, without a finished answer between them, after which it waits (0: no limit) |
+| `crash_pause_seconds` | `60` | How long it waits; requests for it get an error that says so |
 
 A provider's model (`<provider>/<model>`) does not queue: it does not use the local model.
 

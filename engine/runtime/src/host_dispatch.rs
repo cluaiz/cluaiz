@@ -12,6 +12,10 @@ impl EngineHost {
         skip: Option<Arc<std::sync::atomic::AtomicBool>>,
         context: Option<GenerationContext>,
     ) -> HostResponse {
+        let (request, context) = match self.dispatch_to_runner(request, max_tokens, cancel.clone(), skip.clone(), context).await {
+            Ok(response) => return response,
+            Err(own) => own,
+        };
         let mut context = match context {
             Some(context) => Some(context.lock_owned().await),
             None => None,
@@ -137,6 +141,10 @@ impl EngineHost {
 
                 let tx_clone = tx.clone();
                 llama.set_cancel_control(cancel.clone());
+                let mut fault = crate::fault::Fault::of(match &request {
+                    GenerationRequest::Text { prompt, .. } => prompt,
+                    GenerationRequest::Media(_) => "",
+                });
                 let callback = Box::new(move |token: String| {
                     if cancel
                         .as_deref()
@@ -145,6 +153,7 @@ impl EngineHost {
                     {
                         return false;
                     }
+                    fault.piece();
                     tx_clone.blocking_send(token).is_ok()
                 });
 

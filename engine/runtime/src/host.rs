@@ -24,6 +24,8 @@ mod host_load;
 mod host_dispatch;
 #[path = "native_load.rs"]
 pub(crate) mod native_load;
+#[path = "runner/mod.rs"]
+pub mod runner;
 use native_load::load_with_plan;
 use crate::load_events::{self, LoadEvent};
 use crate::load_history;
@@ -86,7 +88,7 @@ pub fn stream_error(token: &str) -> Option<&str> {
 }
 
 /// llama.cpp's description of the loaded model, the values llama-bench prints.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct ModelDescription {
     /// e.g. "qwen3 4B Q4_K - Medium" (llama_model_desc)
     pub desc: String,
@@ -150,6 +152,8 @@ pub struct EngineHost {
     slots: Arc<std::sync::atomic::AtomicU32>,
     /// The loaded model drafts with MTP
     mtp: Arc<std::sync::atomic::AtomicBool>,
+    /// The process the model runs in, when it is not this one (`serving.isolate_models`)
+    runner: Arc<runner::Slot>,
 }
 
 /// Token counting for the loaded model
@@ -174,6 +178,7 @@ impl EngineHost {
         let onnx = crate::onnx_host::OnnxHost::with_transition(Arc::clone(&model_transition), room.clone());
         let embeddings = crate::embedding_host::EmbeddingHost::with_transition(Arc::clone(&model_transition), room.clone());
         let speech = crate::speech_host::SpeechHost::with_transition(Arc::clone(&model_transition), room.clone());
+        let shown = runner::Shown { room: room.clone(), ..Default::default() };
         room.register("ONNX", onnx.idle_releaser());
         room.register("speech", speech.idle_releaser());
         room.register("embedding", embeddings.idle_releaser());
@@ -183,29 +188,30 @@ impl EngineHost {
             embeddings,
             speech,
             room,
-            current_plan: Arc::new(Mutex::new(None)),
-            loaded_settings: Arc::new(Mutex::new(None)),
+            current_plan: shown.current_plan.clone(),
+            loaded_settings: shown.loaded_settings.clone(),
             active_session: Arc::new(Mutex::new(None)),
             model_transition,
-            active_model_path: Arc::new(Mutex::new(None)),
-            active_model_id: Arc::new(Mutex::new(None)),
-            active_fingerprint: Arc::new(Mutex::new(None)),
+            active_model_path: shown.active_model_path.clone(),
+            active_model_id: shown.active_model_id.clone(),
+            active_fingerprint: shown.active_fingerprint.clone(),
             dna: Arc::new(Mutex::new(StructuralDNA::default())),
             last_prefilled_tokens: Arc::new(Mutex::new(Vec::new())),
-            last_timings: Arc::new(Mutex::new(None)),
-            last_thinking: Arc::new(Mutex::new(None)),
-            last_context: Arc::new(Mutex::new(None)),
+            last_timings: shown.last_timings.clone(),
+            last_thinking: shown.last_thinking.clone(),
+            last_context: shown.last_context.clone(),
             memory_owner: Arc::new(Mutex::new(None)),
             gpu_use: Arc::new(Mutex::new(None)),
             unsaved_chat: Arc::new(Mutex::new(None)),
-            thinking_tags_cache: Arc::new(Mutex::new(None)),
+            thinking_tags_cache: shown.thinking_tags_cache.clone(),
             plan_report: Arc::new(Mutex::new(None)),
             vocab: Arc::new(std::sync::RwLock::new(None)),
-            description: Arc::new(std::sync::RwLock::new(None)),
-            template_tags: Arc::new(std::sync::RwLock::new(None)),
+            description: shown.description.clone(),
+            template_tags: shown.template_tags.clone(),
             batch: Arc::new(Default::default()),
             slots: Arc::new(std::sync::atomic::AtomicU32::new(1)),
             mtp: Arc::new(std::sync::atomic::AtomicBool::new(false)),
+            runner: runner::Slot::new(shown),
         }
     }
 
@@ -214,6 +220,9 @@ impl EngineHost {
     /// is loaded; the caller then estimates.
     pub fn count_tokens(&self, texts: &[&str]) -> Option<Vec<usize>> {
         use std::hash::{Hash, Hasher};
+        if let Some(counts) = self.count_in_runner(texts) {
+            return Some(counts);
+        }
         let guard = self.vocab.read().unwrap_or_else(|e| e.into_inner());
         let counter = guard.as_ref()?;
         texts
@@ -254,6 +263,10 @@ impl EngineHost {
                     return tags.clone();
                 }
             }
+        }
+        if let Some(tags) = self.thinking_tags_in_runner(custom_tmpl).await {
+            *self.thinking_tags_cache.lock().await = Some((custom_tmpl.map(str::to_string), tags.clone()));
+            return tags;
         }
         let llama_guard = self.active_session.lock().await;
         let tags = match llama_guard.as_ref() {
@@ -306,6 +319,9 @@ impl EngineHost {
         let _transition = self.model_transition.lock().await;
         let path_str = model_path.to_string_lossy().to_string();
         let key = Self::load_key(&path_str, settings);
+        if let Some(loaded) = self.load_in_runner(model_id, &path_str, &key, settings).await {
+            return loaded;
+        }
 
         if self.is_model_loaded_with_fingerprint(&key).await {
             if let Some(plan) = self.current_plan.lock().await.clone() {
@@ -455,6 +471,7 @@ impl EngineHost {
         settings: &ActiveUserSettings,
     ) -> anyhow::Result<ExecutionPlan> {
         let _transition = self.model_transition.lock().await;
+        self.close_runner().await;
         let model_id = std::path::Path::new(model_path)
             .parent()
             .and_then(|dir| dir.file_name())
@@ -465,6 +482,7 @@ impl EngineHost {
     /// Safely unloads the active model from unified process memory
     pub async fn unload_model(&self) {
         let _transition = self.model_transition.lock().await;
+        self.close_runner().await;
         self.unload_model_inner().await;
     }
 
@@ -584,6 +602,9 @@ impl EngineHost {
     /// Saves `chat`'s KV once its turn has ended, when its last step was not saved and the context
     /// still holds it (another chat may have run since). Waits for a running generation.
     pub async fn save_session_kv(&self, chat: &str) {
+        if self.save_kv_in_runner(chat).await {
+            return;
+        }
         let llama_arc = self.active_session.clone();
         let path_arc = self.active_model_path.clone();
         let fingerprint_arc = self.active_fingerprint.clone();
@@ -618,6 +639,7 @@ impl EngineHost {
         package: &cluaiz_models::capabilities::PackageCapabilities,
     ) -> crate::media_support::MediaSupportReport {
         use crate::media_support::{resolve_support, ValidatedPairing, CURRENT_NATIVE_CHAT_INPUTS};
+        let there = self.projector_in_runner();
         let (Ok(session), Ok(model)) = (
             self.active_session.try_lock(),
             self.active_model_path.try_lock(),
@@ -629,11 +651,11 @@ impl EngineHost {
             .as_deref()
             .and_then(|path| std::path::Path::new(path).canonicalize().ok())
             .is_some_and(|path| path == package.primary_file);
-        if let Some(support) = session
-            .as_ref()
-            .filter(|_| selected)
-            .and_then(NativeSession::projector_support)
-        {
+        let (support, projector) = match &there {
+            Some(projector) => (projector.as_ref().and_then(|p| p.support), projector.as_ref().map(|p| p.path.as_path())),
+            None => (session.as_ref().and_then(NativeSession::projector_support), session.as_ref().and_then(NativeSession::projector_path)),
+        };
+        if let Some(support) = support.filter(|_| selected) {
             inputs.retain(|input| match input {
                 cluaiz_core::Modality::Image => support.vision,
                 cluaiz_core::Modality::Audio => support.audio_sample_rate.is_some(),
@@ -643,7 +665,7 @@ impl EngineHost {
         let pairing = model
             .as_deref()
             .filter(|_| selected)
-            .zip(session.as_ref().and_then(NativeSession::projector_path))
+            .zip(projector)
             .map(|(model, projector)| ValidatedPairing {
                 model: std::path::Path::new(model),
                 projector,

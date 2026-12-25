@@ -9,6 +9,7 @@ pub mod serving;
 pub mod voice;
 pub mod settings;
 pub mod units;
+pub mod wire;
 pub mod contracts;
 pub mod chat;
 pub mod tool_calls;

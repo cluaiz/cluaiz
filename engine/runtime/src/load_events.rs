@@ -4,14 +4,14 @@
 //! events. Nobody listening costs nothing: a notice without subscribers is dropped. The finished
 //! action is kept in `load_history`; these are only the live view.
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use std::sync::OnceLock;
 use tokio::sync::broadcast;
 
 /// Notices a slow subscriber can fall behind by before it misses some (a load sends about 110)
 const BACKLOG: usize = 512;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Kind {
     Started,
@@ -23,7 +23,7 @@ pub enum Kind {
     Unloaded,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, Serialize)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct LoadEvent {
     pub kind: Option<Kind>,
     /// Installed model id
@@ -32,8 +32,8 @@ pub struct LoadEvent {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub attempt: Option<u8>,
     /// `weights`, `fallback`, `context`, `warmup` (kind `step`)
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub step: Option<&'static str>,
+    #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "cluaiz_core::wire::optional_word")]
+    pub step: Option<cluaiz_core::wire::Word>,
     /// Weights read, in percent (step `weights`)
     #[serde(skip_serializing_if = "Option::is_none")]
     pub percent: Option<u8>,
@@ -112,6 +112,8 @@ fn bus() -> &'static broadcast::Sender<LoadEvent> {
 }
 
 pub fn publish(event: LoadEvent) {
+    // In a model process the server publishes it
+    let Some(event) = crate::runner::child::report(event, |event| crate::runner::FromRunner::LoadEvent { event }) else { return };
     let sender = bus();
     if sender.receiver_count() > 0 {
         let _ = sender.send(event);

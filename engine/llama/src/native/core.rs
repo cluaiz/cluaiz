@@ -81,7 +81,7 @@ impl std::error::Error for ContextExceeded {}
 
 /// What the context rules did in one generation (sent to the client in the engine report).
 /// Token counts are the model's own; names follow llama-server where it has one.
-#[derive(Debug, Clone, Default, serde::Serialize)]
+#[derive(Debug, Clone, Default, serde::Serialize, serde::Deserialize)]
 pub struct ContextReport {
     pub n_ctx: usize,
     /// Prompt tokens after fitting, cached or not
@@ -98,10 +98,12 @@ pub struct ContextReport {
     /// The context limit cut the history or the answer (llama-server `truncated`)
     pub truncated: bool,
     /// "eos" = the model ended, "limit" = max_tokens or the context ended it, "cancel", "error"
-    pub stop: &'static str,
+    #[serde(deserialize_with = "cluaiz_core::wire::word")]
+    pub stop: cluaiz_core::wire::Word,
     /// How the KV cache was matched: "prefix" (only the common prefix is kept) or "chunk"
     /// (llama-server `--cache-reuse`: shared chunks after it are moved too)
-    pub kv_reuse: &'static str,
+    #[serde(deserialize_with = "cluaiz_core::wire::word")]
+    pub kv_reuse: cluaiz_core::wire::Word,
     /// Prompt tokens kept by moving shared chunks (part of `cache_n`)
     pub reused_chunk_tokens: usize,
     /// Prompt tokens processed for this request (`prompt_tokens - cache_n`)
@@ -110,11 +112,12 @@ pub struct ContextReport {
     /// cache), "edit" (the prompt differs inside the cache from `edit_at`), "history_drop" (old
     /// turns dropped to fit), "shift" (a continuation shifted the context), "restart" (the cache
     /// could not be cut at the change: sliding-window or recurrent memory), "media"
-    pub cause: &'static str,
+    #[serde(deserialize_with = "cluaiz_core::wire::word")]
+    pub cause: cluaiz_core::wire::Word,
     /// First prompt position that differs from the cache (causes "edit" and "restart")
     pub edit_at: Option<usize>,
     /// Messages the chat template did not show (indexes; see `missing_messages`)
-    #[serde(skip_serializing_if = "Vec::is_empty")]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub template_dropped: Vec<usize>,
     /// The rendered prompt, when the request asked for it (`return_prompt`, for template tests)
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -125,7 +128,7 @@ pub struct ContextReport {
 }
 
 /// MTP speculative decoding in one answer: tokens the drafter guessed and the target kept
-#[derive(Debug, Clone, Copy, Default, serde::Serialize)]
+#[derive(Debug, Clone, Copy, Default, serde::Serialize, serde::Deserialize)]
 pub struct MtpReport {
     pub drafted: u64,
     pub accepted: u64,
@@ -150,7 +153,7 @@ impl ContextReport {
 }
 
 /// What the thinking budget did in one generation (sent to the client in the engine report).
-#[derive(Debug, Clone, serde::Serialize)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct ThinkingReport {
     /// Effort asked for (auto, low, ..., or a number)
     pub effort: cluaiz_core::ThinkingBudget,
@@ -162,12 +165,13 @@ pub struct ThinkingReport {
     pub used_tokens: usize,
     /// "model" = the model ended it, "budget" / "skip" = the engine closed it, "closed" = the
     /// model ended its answer with thinking still open and the engine closed it so it answers
-    pub ended_by: &'static str,
+    #[serde(deserialize_with = "cluaiz_core::wire::word")]
+    pub ended_by: cluaiz_core::wire::Word,
 }
 
 /// Timings of the last generation, measured by llama.cpp itself (the numbers llama-cli and
 /// llama-server print). Field names match llama-server's `timings` object.
-#[derive(Debug, Clone, Copy, Default, serde::Serialize)]
+#[derive(Debug, Clone, Copy, Default, serde::Serialize, serde::Deserialize)]
 pub struct GenerationTimings {
     /// Prompt tokens processed (tokens reused from the KV cache are not counted)
     pub prompt_n: i32,

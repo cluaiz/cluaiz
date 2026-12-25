@@ -6,8 +6,11 @@ fn path() -> std::path::PathBuf {
     cluaiz_core::EnvironmentManager::current().config_dir().join("vram_margins.json")
 }
 
-/// Reads the measurements once per process
+/// Reads the measurements once per process. A model process gets them from the server with each load.
 pub fn load() {
+    if crate::runner::child::is_child() {
+        return;
+    }
     static LOADED: std::sync::Once = std::sync::Once::new();
     LOADED.call_once(|| {
         let measured = std::fs::read_to_string(path())
@@ -18,7 +21,11 @@ pub fn load() {
     });
 }
 
+/// Writes them; in a model process the new ones go to the server, the only writer of the file
 pub fn save() {
+    if crate::runner::child::report_margins() {
+        return;
+    }
     let path = path();
     let saved = serde_json::to_string_pretty(&cluaiz_plan::margin::snapshot())
         .map_err(anyhow::Error::from)

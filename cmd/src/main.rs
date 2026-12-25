@@ -85,6 +85,9 @@ enum CliCommand {
         #[arg(long)]
         native_endpoint: Option<String>,
     },
+    /// The process of one chat model (`serving.isolate_models`); started by `cluaiz serve`
+    #[command(hide = true)]
+    Runner,
     /// Measure prompt and generation speed (llama-bench)
     Bench(cli::bench::BenchArgs),
     /// View and change engine settings (settings.json)
@@ -368,6 +371,11 @@ async fn main() -> Result<()> {
     if std::env::var_os("GGML_LOG_LEVEL").is_none() {
         std::env::set_var("GGML_LOG_LEVEL", "ERROR");
     }
+    // A model process: its output is a pipe to the server, so nothing here may print before it
+    if std::env::args().nth(1).as_deref() == Some("runner") {
+        cluaiz_runtime::runner::child::run(cluaiz_core::VERSION, || init_logging(0, true, false)).await?;
+        return Ok(());
+    }
     color_eyre::install()?;
 
     // Colours only on a terminal (NO_COLOR is honoured by `colored` itself)
@@ -519,12 +527,18 @@ async fn main() -> Result<()> {
                     eprintln!("{} {warning}", "Note:".yellow().bold());
                 }
             }
+            // With `serving.isolate_models` a chat model runs in a process of this same program
+            if let Ok(program) = std::env::current_exe() {
+                cluaiz_runtime::runner::enable(program, cluaiz_core::VERSION);
+            }
             // Automation runs next to the Engine and serves its automations.* methods at /v1/cep
             cluaiz_automation_host::install();
             if let Err(e) = cluaiz_api::run_daemon_with_native_endpoint(native_endpoint).await {
                 fail("serve", e);
             }
         }
+        // Handled at the top of `main`, before anything prints
+        CliCommand::Runner => {}
         CliCommand::Bench(args) => {
             if let Err(e) = cli::bench::execute(args, verbose).await {
                 fail("bench", e);

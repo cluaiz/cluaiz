@@ -298,7 +298,8 @@ callback once (from `route_llama_logs`, `native/core.rs`, through a `Once`). The
 (`api/src/lib.rs`, `run_daemon_with_native_endpoint`, through `cluaiz_runtime::report_previous_abort`) logs one
 warn line with that text and renames the file to `last_crash.prev.txt` (an older `.prev` is replaced).
 The home folder is `EnvironmentManager::current().global_dir`, so `CLUAIZ_HOME` is honoured.
-This does not recover anything: the process still ends.
+This does not recover anything: the process still ends. With `serving.isolate_models` that process holds only the
+chat model and the server goes on ([`runner/`](../runtime/src/runner/README.md)); it reads the marker itself then.
 
 | Decision | Why | Alternative not taken |
 |---|---|---|
@@ -313,14 +314,12 @@ killed or crashed process without `ggml_abort` (segfault) leaves no marker.
 **Test.** `cargo test -p llama-engine --lib abort_report` (marker write, read, rename, long message). Status
 2026-11-27: the three tests passed when the module was compiled alone with `rustc --test` (3 passed, 0 failed);
 the crate test run was not done because it started a full CUDA llama.cpp rebuild. The abort path itself needs
-a forced `ggml_abort` and is not tested yet.
+a forced `ggml_abort`: `test/engine_regression/runner_crash.py`, cases `abort_*` (debug build).
 
 ### Pending
 
 | Item | Why it matters | Needs |
 |---|---|---|
-| Stage 1 runner process | a crash still ends the whole server; this only records it | the runner split of `EngineHost` (plan, owner's yes) |
-| Forced abort test | the callback is not proven to run in a real abort | a debug-only trigger and a cached build |
 | Crate test run | see Test | a build that reuses the cached llama.cpp |
 
 ## llama.cpp log lines

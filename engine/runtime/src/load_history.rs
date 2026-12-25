@@ -104,6 +104,8 @@ fn read_file(path: &std::path::Path) -> (Vec<Record>, usize) {
 /// Appends `record` with the next seq and the time now. A failed write is logged, never returned:
 /// the history must not stop a load.
 pub fn append(record: Record) {
+    // In a model process the server writes it: one writer per file
+    let Some(record) = crate::runner::child::report(record, |record| crate::runner::FromRunner::History { record }) else { return };
     append_to(&path(), record, KEPT);
 }
 
