@@ -124,7 +124,8 @@ flowchart LR
   the same dispatcher. Methods marked `no_mcp` are not offered. Extensions may add tools. Protocol versions: 2026-07-28, 2025-11-25, 2025-06-18, 2025-03-26. `server/discover` answers `supportedVersions`, `capabilities` and `serverInfo`. A request needs no `initialize` (the server keeps no session); a version in `_meta` (`io.modelcontextprotocol/protocolVersion`) or the `MCP-Protocol-Version` header that is not supported gets error -32022 with `data.supported`. No version at all is accepted as before.
 - `extensions.rs`: layers outside the Engine that serve their own methods at `/v1/cep`. The
   program that starts the server installs them (Automation's `automations.*`); they reach the Engine
-  only through its public doors.
+  only through its public doors. Extension routes get the API's general CORS headers, except those of an
+  extension whose `own_origins()` is true: it answers preflight requests and sets the headers itself.
 - `roots.rs`: canonical filesystem paths shared by `fs.*` and attachments; authorization is
   `Call::check_path`.
 - `methods/mod.rs`: `registry()`, every group registered once. `rpc.discover` and `tasks.*`

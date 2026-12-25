@@ -25,7 +25,7 @@ mod tool_budget;
 pub mod tool_parser;
 mod tool_turns;
 mod turn_end;
-pub(crate) mod turn_tools;
+pub mod turn_tools;
 pub mod types;
 
 use crate::AppState;

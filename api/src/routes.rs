@@ -75,8 +75,10 @@ pub fn build_api_router(state: Arc<AppState>) -> Router {
             crate::auth::auth_middleware,
         ))
         // Extension routes (Automation's webhooks) prove their callers themselves
-        .merge(crate::cep::extensions::routes())
+        .merge(crate::cep::extensions::routes(false))
         .layer(cors)
+        // The same, for those that decide themselves which origins may read them
+        .merge(crate::cep::extensions::routes(true))
         .with_state(state)
 }
 

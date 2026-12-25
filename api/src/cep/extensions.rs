@@ -43,6 +43,12 @@ pub trait Extension: Send + Sync {
         None
     }
 
+    /// True: `routes` set their own CORS headers and answer their own preflight requests, so the API's general
+    /// ones (every origin) are not put on them
+    fn own_origins(&self) -> bool {
+        false
+    }
+
     /// Tools the extension offers to MCP clients (`POST /mcp`, next to the Engine's methods) and
     /// to chats, such as Automation's automations. Their names must not be CEP method names.
     fn tools(&self, _state: Arc<AppState>) -> Option<ToolList> {
@@ -88,10 +94,11 @@ pub(crate) fn installed() -> &'static [Arc<dyn Extension>] {
     EXTENSIONS.get().map(Vec::as_slice).unwrap_or_default()
 }
 
-/// The routes of every installed extension, as one router
-pub(crate) fn routes() -> axum::Router<Arc<AppState>> {
+/// The routes of the installed extensions that do, or do not, set their own CORS headers, as one router
+pub(crate) fn routes(own_origins: bool) -> axum::Router<Arc<AppState>> {
     installed()
         .iter()
+        .filter(|e| e.own_origins() == own_origins)
         .filter_map(|e| e.routes())
         .fold(axum::Router::new(), axum::Router::merge)
 }
