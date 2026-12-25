@@ -1006,6 +1006,7 @@ dependencies = [
  "schemars",
  "serde",
  "serde_json",
+ "serde_yaml",
  "sysinfo 0.33.1",
  "tempfile",
  "tokio",

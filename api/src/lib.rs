@@ -134,6 +134,7 @@ async fn shutdown_signal() {
         tracing::warn!("Cannot listen for API shutdown: {error}");
         std::future::pending::<()>().await;
     }
+    voice::CLOSING.notify_waiters();
 }
 
 /// Port the API server listens on: `CLUAIZ_PORT`, else permission.json `api_port`.

@@ -163,3 +163,15 @@ fn the_region_that_is_used_is_reported_in_the_models_spelling() {
         assert_eq!((s.synthesis, s.synthesis_tag.as_deref()), (coverage, Some(used)), "{voice} {tag}");
     }
 }
+#[test]
+fn one_declared_tag_that_is_none_does_not_hide_the_others() {
+    let stt = json!({"model":"s","data":["not a tag", "fr", "en"]});
+    let mut tts = json!({"model":"t","data":[{"id":"v","language":"en","default":false}],
+"capabilities":{"languages":["x y", "en"],"voice_mode":"preset","language_control":"explicit","coherent_input":true}});
+    let found = inspect(&stt, &tts, ("s", "t"), "v", "en").unwrap();
+    assert_eq!((found.recognition, found.synthesis), (Coverage::Exact, Coverage::Exact));
+    // A broken speech model is not blamed on the recognizer
+    tts["capabilities"]["languages"] = json!(["x y"]);
+    let error = inspect(&stt, &tts, ("s", "t"), "v", "en").unwrap_err();
+    assert_eq!(at_fault(&error, &stt, "s"), (crate::voice::failure::Role::Tts, "model_contract_error"));
+}

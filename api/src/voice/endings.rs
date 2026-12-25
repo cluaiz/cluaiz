@@ -50,6 +50,20 @@ fn open(line: &str) -> Option<usize> {
     });
     found.map(|(at, _)| at)
 }
+/// The end of the last part of a sentence that is followed by a pause and has enough letters, with the space
+/// after it. Only a mark that a space follows counts: "1,000" and "10:30" go on
+pub(super) fn pause(text: &str) -> Option<usize> {
+    let mark = |c: char| matches!(c, ',' | ';' | ':' | '،' | '؛' | '、' | '，' | '；' | '：');
+    let wide = |c: char| matches!(c, '、' | '，' | '；' | '：');
+    let ends = text.char_indices().filter(|&(at, c)| {
+        let after = &text[at + c.len_utf8()..];
+        mark(c) && (after.starts_with(char::is_whitespace) || (wide(c) && !after.is_empty()))
+    });
+    let end = ends.last().map(|(at, c)| at + c.len_utf8())?;
+    let letters = text[..end].chars().filter(|c| c.is_alphanumeric()).count();
+    let space = text[end..].len() - text[end..].trim_start().len();
+    (letters >= LEAST).then_some(end + space)
+}
 /// Whether the full stop at the end of `text` probably belongs to a short form ("Dr.", "e.g.", "3."): the
 /// word is very short, starts with a capital and is short, or has a full stop inside. A sentence that
 /// ends in such a word is spoken with the next one. No list of words: this holds in every language.
@@ -69,25 +83,38 @@ pub(super) fn abbreviated(text: &str) -> bool {
     let capital = word.starts_with(char::is_uppercase);
     letters > 0 && (letters <= if capital { 4 } else { 2 } || word.contains('.'))
 }
-/// Where to cut a long text whose script puts no spaces between words
+/// Where to cut a long text whose script puts no spaces between words. It looks at the characters in
+/// their order, so the place is the same for a text that is still growing
 pub(super) fn dense(text: &str) -> Option<usize> {
-    let (limit, _) = text.char_indices().nth(LONG)?;
-    let letters = text.chars().filter(|c| c.is_alphanumeric()).count();
-    if letters <= DENSE * text.split_whitespace().count() {
-        return None;
+    let (mut letters, mut words, mut inside, mut space) = (0, 0, false, None);
+    let mut limit = text.len();
+    for (n, (at, c)) in text.char_indices().enumerate() {
+        if n == LONGEST {
+            limit = at;
+        }
+        if n >= LONG && letters > DENSE * words {
+            if space.is_some() {
+                return space;
+            }
+            // The characters after the limit tell whether a word or a letter ends there
+            if n >= LONGEST + 8 {
+                let words = text[..at].split_word_bound_indices();
+                let ends = words.map(|(at, w)| at + w.len());
+                return ends.take_while(|&end| end <= limit).last();
+            }
+        }
+        if c.is_whitespace() {
+            inside = false;
+            if letters >= LEAST {
+                space = Some(at + c.len_utf8());
+            }
+        } else {
+            words += usize::from(!inside);
+            inside = true;
+            letters += usize::from(c.is_alphanumeric());
+        }
     }
-    let ends = |to: usize| text[..to].char_indices().filter(|(_, c)| c.is_whitespace());
-    let space = |to: usize| ends(to).last().map(|(at, c)| at + c.len_utf8());
-    let enough =
-        |end: &usize| text[..*end].chars().filter(|c| c.is_alphanumeric()).count() >= LEAST;
-    space(limit)
-        .filter(enough)
-        .or_else(|| space(text.len()).filter(enough))
-        .or_else(|| {
-            let (limit, _) = text.char_indices().nth(LONGEST)?;
-            let words = text.split_word_bound_indices().map(|(at, w)| at + w.len());
-            words.take_while(|&end| end <= limit).last()
-        })
+    None
 }
 
 #[cfg(test)]
@@ -118,6 +145,19 @@ mod tests {
             "",
         ] {
             assert!(!abbreviated(end), "{end}");
+        }
+    }
+    #[test]
+    fn a_pause_needs_a_mark_a_space_and_enough_letters() {
+        for (text, said) in [
+            ("Paris is lovely, and so ", Some("Paris is lovely,")),
+            ("जयपुर बहुत सुंदर शहर है, और ", Some("जयपुर बहुत सुंदर शहर है,")),
+            ("巴黎是一座非常美丽而且古老的城市，那里", Some("巴黎是一座非常美丽而且古老的城市，")),
+            ("Well, it ", None),
+            ("It costs 1,000 rupees at 10:30 ", None),
+            ("Paris is lovely,", None),
+        ] {
+            assert_eq!(pause(text).map(|end| text[..end].trim_end()), said, "{text}");
         }
     }
     #[test]

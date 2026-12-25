@@ -44,6 +44,10 @@ impl Capture {
     pub fn expected(&self) -> u64 {
         self.last + 1
     }
+    /// An utterance has begun and not ended
+    pub fn open(&self, session: &Session) -> bool {
+        self.generation == session.generation() && !self.finalized && !self.samples.is_empty()
+    }
     pub fn reset(&mut self, session: &Session) {
         *self = Self::new(session);
     }

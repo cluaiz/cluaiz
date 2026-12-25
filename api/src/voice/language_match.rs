@@ -23,16 +23,22 @@ pub struct Found<'a> {
     pub coverage: Coverage,
     pub tag: Option<&'a str>,
 }
-/// `None` when a tag is not a language tag.
+/// A declared tag that is no language tag is passed over. `None` when all of them are, or the requested
+/// one is.
 pub fn best<'a>(requested: &str, declared: &[&'a str]) -> Option<Found<'a>> {
     let wanted = identifier(requested)?;
     let mut fits = Vec::new();
+    let mut read = 0;
     for tag in declared {
-        let has = identifier(tag)?;
+        let Some(has) = identifier(tag) else { continue };
+        read += 1;
         // Of tags that fit equally well, one that names the requested script or region is closer
         let missing = (has.id.script != wanted.id.script, has.id.region != wanted.id.region);
         let fit = compare(&wanted, &has);
         fits.extend(fit.map(|coverage| ((coverage, missing), *tag, has.id.script)));
+    }
+    if read == 0 && !declared.is_empty() {
+        return None;
     }
     let Some(&((coverage, _), tag, script)) = fits.iter().min_by_key(|(rank, ..)| *rank) else {
         let none = if declared.is_empty() { Coverage::Unknown } else { Coverage::Unsupported };

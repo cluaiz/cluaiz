@@ -3,9 +3,11 @@
 use super::{failure, policy::Room, refusal::conflict, requests::Requests, session::Owner};
 use cluaiz_cep::{task::TaskScope, CepError, TaskHandle, TaskStore};
 use serde_json::{json, Value};
-use std::{future::Future, sync::Arc, time::Instant};
+use std::{future::Future, sync::Arc, time::{Duration, Instant}};
 /// The method that starts jobs; the task store counts running jobs by it
 pub const METHOD: &str = "work.start";
+/// Kept free at the end of a task, so a job that took all its time still ends by itself
+const SPARE: Duration = Duration::from_secs(60);
 /// One `work.start` request. The same `id` with other parameters (`digest`) is refused.
 pub struct Request<'a> {
     pub owner: &'a Owner,
@@ -15,18 +17,28 @@ pub struct Request<'a> {
 pub struct Jobs {
     store: Arc<TaskStore>,
     recent: Requests,
-    /// The task and the model of each job, until its worker has returned
-    models: Vec<(String, String)>,
+    running: Vec<Running>,
+}
+/// One job, until its worker has returned
+struct Running {
+    task: String,
+    user: String,
+    /// `None`: a provider's model
+    model: Option<String>,
 }
 impl Jobs {
     pub fn new(store: Arc<TaskStore>, recent: Requests) -> Self {
-        Self { store, recent, models: Vec::new() }
+        Self { store, recent, running: Vec::new() }
     }
-    /// The other half of `Room::admit`: a call with another chat model than a running job would load
-    /// it only when the job ends. Keep the lock on `Jobs` until the call is open.
+    fn forget_returned(&mut self) {
+        self.running.retain(|r| self.store.is_running(&r.task));
+    }
+    /// The other half of `Room::admit`: a call with another installed chat model than a running job would
+    /// load it only when the job ends. Keep the lock on `Jobs` until the call is open.
     pub fn admit_call(&mut self, model: &str) -> Result<(), CepError> {
-        self.models.retain(|(task, _)| self.store.is_running(task));
-        let Some((_, busy)) = self.models.iter().find(|(_, m)| m != model) else {
+        self.forget_returned();
+        let mut models = self.running.iter().filter_map(|r| r.model.as_deref());
+        let Some(busy) = models.find(|m| *m != model) else {
             return Ok(());
         };
         let message = "A background job uses another chat model. Start with its model, or wait until it ends";
@@ -45,39 +57,42 @@ impl Jobs {
             return Ok(None);
         };
         // The request ID may come from another chat of the same user: its job stays private to it
-        self.status(r.owner, first["task_id"].as_str().unwrap_or_default())?;
+        let task = first["task_id"].as_str().unwrap_or_default();
+        self.store.scoped_status(user, task, &scope(r.owner))?;
         Ok(Some(first))
     }
     /// Call `repeated` first and keep the lock on `Jobs` between the two, so two requests cannot both
-    /// take the last free slot.
-    pub fn start<F, Fut>(&mut self, r: &Request, room: &Room, run: F) -> Result<Value, CepError>
+    /// take the last free slot. `time` is the most the job may take; `run` ends it before that.
+    pub fn start<F, Fut>(&mut self, r: &Request, mut room: Room, time: Duration, run: F) -> Result<Value, CepError>
     where
         F: FnOnce(TaskHandle) -> Fut + Send + 'static,
         Fut: Future<Output = Result<Value, CepError>> + Send + 'static,
     {
-        room.admit(self.store.running(METHOD))?;
+        self.forget_returned();
         let user = &r.owner.principal;
-        let work = move |handle: TaskHandle| async move {
-            if handle.is_cancelled() {
-                return Err(CepError::cancelled());
-            }
-            run(handle.clone()).await.inspect_err(|e| handle.reason(failure::constant(e)))
+        let own = self.running.iter().filter(|j| &j.user == user).count();
+        let local: Vec<_> = self.running.iter().filter_map(|j| j.model.clone()).collect();
+        let count = local.len();
+        room.in_use.extend(local);
+        room.admit(own, count)?;
+        // `run` is called here and now: what it does before its first await is done when `start` returns
+        let work = move |handle: TaskHandle| {
+            let job = run(handle.clone());
+            async move { job.await.inspect_err(|e| handle.reason(failure::constant(e))) }
         };
-        let view = self.store.start_scoped(user, METHOD, Some(scope(r.owner)), None, work)?;
-        self.models.retain(|(task, _)| self.store.is_running(task));
+        // The store ends a task half a minute before its time is over
+        let ttl = (time + SPARE).as_millis() as u64;
+        let view = self.store.start_scoped(user, METHOD, Some(scope(r.owner)), Some(ttl), work)?;
         if let Some(task) = view["task_id"].as_str() {
-            self.models.push((task.to_owned(), room.model.clone()));
+            self.running.push(Running { task: task.to_owned(), user: user.clone(), model: room.model });
         }
         self.recent.keep(user, r.id, r.digest, Instant::now(), view.clone());
         Ok(view)
     }
-    pub fn status(&self, owner: &Owner, task: &str) -> Result<Value, CepError> {
-        self.store.scoped_status(&owner.principal, task, &scope(owner))
-    }
-    /// A cancelled job answers the same again.
-    pub fn cancel(&self, owner: &Owner, task: &str) -> Result<Value, CepError> {
-        self.store.scoped_cancel(&owner.principal, task, &scope(owner))
-    }
+}
+/// A cancelled job answers the same again. It needs no `Jobs`, so it never waits for a job to start.
+pub fn cancel(store: &TaskStore, owner: &Owner, task: &str) -> Result<Value, CepError> {
+    store.scoped_cancel(&owner.principal, task, &scope(owner))
 }
 /// The status of a job, with its answer once it is complete
 pub async fn answer(store: &TaskStore, owner: &Owner, task: &str) -> Result<Value, CepError> {

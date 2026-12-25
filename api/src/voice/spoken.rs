@@ -17,9 +17,18 @@ pub fn spoken(answer: &str) -> Option<String> {
                 }
                 Some(_) => {}
             }
+            table = false;
             continue;
         }
-        table = line.contains('|') && (table || lines.get(i + 1).is_some_and(|l| divider(l)));
+        let head = !table && lines.get(i + 1).is_some_and(|l| divider(l));
+        table = fence.is_none() && line.contains('|') && (table || head);
+        if table && head {
+            // Sentences before its first `|` are text (`Sentences::head`)
+            let text = super::sentences::Sentences::before_table(line);
+            if text.chars().any(char::is_alphanumeric) {
+                out.push(text);
+            }
+        }
         if fence.is_some() || table || rule(line) || definition(line) {
             continue;
         }
@@ -43,7 +52,11 @@ pub(super) fn fence_line(line: &str) -> Option<(char, usize, &str)> {
 pub(super) fn divider(line: &str) -> bool {
     line.contains('|')
         && line.contains('-')
-        && line.trim().chars().all(|c| matches!(c, '|' | '-' | ':' | ' '))
+        && in_divider(line)
+}
+/// Whether the start of a line may still become such a row
+pub(super) fn in_divider(line: &str) -> bool {
+    line.trim().chars().all(|c| matches!(c, '|' | '-' | ':' | ' '))
 }
 pub(super) fn rule(line: &str) -> bool {
     line.len() >= 3 && ['-', '*', '_', '='].iter().any(|r| line.chars().all(|c| c == *r))

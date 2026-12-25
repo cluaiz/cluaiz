@@ -1,6 +1,8 @@
 use super::sentences::{Piece, Sentences};
 use super::spoken::spoken;
 
+const FUZZ: usize = 20_000;
+
 /// The pieces of an answer that arrives `step` characters at a time
 fn cut(answer: &str, step: usize) -> Vec<Piece> {
     let (letters, mut s): (Vec<char>, _) = (answer.chars().collect(), Sentences::default());
@@ -81,6 +83,42 @@ fn a_piece_waits_until_nothing_can_change_it() {
     assert_eq!(s.push(" one"), [Piece { written: "Here is another line to read. ".into(), said: "Here is another line to read.".into() }]);
 }
 #[test]
+fn a_long_first_sentence_can_begin_with_its_first_part() {
+    let mut s = Sentences::default();
+    assert_eq!(s.push("Jaipur is a lovely city, and you "), []);
+    let part = Piece { written: "Jaipur is a lovely city, ".into(), said: "Jaipur is a lovely city,".into() };
+    assert_eq!(s.clause(), [part]);
+    assert_eq!(s.clause(), [], "once");
+    assert_eq!(s.push("can go today. Then "), [Piece { written: "and you can go today. ".into(), said: "and you can go today.".into() }]);
+    for open in ["Well, it ", "```\nlet a = first_one, b ", "| the first cell, and | ", "see [the long page, and "] {
+        let mut s = Sentences::default();
+        s.push(open);
+        assert_eq!(s.clause(), [], "{open}");
+    }
+}
+#[test]
+fn parts_and_sentences_say_what_the_whole_answer_says() {
+    let words = |t: &str| t.split_whitespace().map(str::to_owned).collect::<Vec<_>>();
+    for answer in [
+        "जयपुर बहुत सुंदर शहर है, और वहाँ **हवा महल**, जो पुराना है, देख सकते हैं। फिर [यह पेज](https://x.te/a,b), जो नया है, पढ़ो।",
+        "- First of all, take the `red, blue` one; it is there.\n- Second: go on, 1,000 times, at 10:30.\n\n| a, b | c |\n|---|---|\n| d | e |\nDone, with all of it.",
+    ] {
+        for step in [1, 4, 9] {
+            let (letters, mut s): (Vec<char>, _) = (answer.chars().collect(), Sentences::default());
+            let mut pieces = Vec::new();
+            for part in letters.chunks(step) {
+                pieces.extend(s.push(&part.iter().collect::<String>()));
+                pieces.extend(s.clause());
+            }
+            pieces.extend(s.finish());
+            let said: Vec<_> = pieces.iter().map(|p| p.said.as_str()).collect();
+            assert_eq!(words(&said.join(" ")), words(&spoken(answer).unwrap()), "{step}");
+            let written: String = pieces.iter().map(|p| p.written.as_str()).collect();
+            assert!(answer.starts_with(&written), "{written}");
+        }
+    }
+}
+#[test]
 fn code_tables_and_links_in_pieces_stay_on_the_screen() {
     says("Run this command now:\n```sh\nls | wc. Then it ends. Yes\n```\nAfter that it is done.", &["Run this command now:", "After that it is done."]);
     says("Here are the two rows:\n\n| a. B | b |\n|---|:-:|\n| One is. Two is | 2 |\n\nThat was all of it.", &["Here are the two rows:", "That was all of it."]);
@@ -123,4 +161,81 @@ fn a_long_answer_costs_little() {
     assert_eq!(cut(&"a".repeat(1 << 20), 4).len(), 1);
     assert_eq!(cut(&"word ".repeat(5_000), 5).len(), 1);
     assert!(from.elapsed().as_secs() < 60, "{:?}", from.elapsed());
+}
+/// A line with `|` waits for the next line, which must not overtake it
+#[test]
+fn a_line_with_a_bar_is_read_before_the_next_one() {
+    says("Use `ls | wc -l` for it.\nIt lists the files. Then it counts them. That is all.", &["Use ls | wc -l for it.", "It lists the files.", "Then it counts them.", "That is all."]);
+    says("- Yes | No\n- Pick one of them. Then press the key. Done now.", &["Yes | No\nPick one of them.", "Then press the key.", "Done now."]);
+    says("Either a | b is fine here.\n\nIt lists the files. Then it counts them.", &["Either a | b is fine here.", "It lists the files.", "Then it counts them."]);
+    // It is read as soon as the next line cannot be the row under the head of a table
+    let mut s = Sentences::default();
+    assert_eq!(s.push("Either a | b is fine here.\n"), []);
+    assert_eq!(s.push("- "), [], "may be a row: - | -");
+    assert_eq!(s.push("It "), [Piece { written: "Either a | b is fine here.\n".into(), said: "Either a | b is fine here.".into() }]);
+}
+/// Sentences before the first `|` of a table are read, as they are heard before the table is known
+#[test]
+fn a_table_whose_head_begins_with_sentences_keeps_them() {
+    for answer in ["Here are the results. They are all good. City | Price\n---|---\nParis | 3\n", "Here are the results. They are all good. | City | Price |\n|---|---|\n| Paris | 3 |\n"] {
+        says(&format!("{answer}\nThat was all of it."), &["Here are the results.", "They are all good.", "That was all of it."]);
+        assert_eq!(spoken(answer).unwrap(), "Here are the results. They are all good.");
+    }
+}
+/// Random answers in random pieces: the same words in the same order as the whole answer, and no panic
+#[test]
+fn random_answers_say_the_same_in_any_pieces() {
+    let parts = ["Hello there. ", "It is noon! ", "a", " ", "\n", "\n\n", "```", "```sh\n", "~~~\n", "`", "|", " | ", "| a | b |\n", "|---|---|\n", "-", "**", "*", "_", "# ", "- ", "> ", "[", "]", "(", ")", "[x](http://a.b/c. d)", "![p](q)", "<", ">", "<b>", "</b>", "https://x.y/z", "Dr. ", "3.", "5 ", "यह एक वाक्य है। ", "今天天气很好。", "👩‍👩‍👧 ", "e\u{301}", "\r\n", "1. ", "[1]: http://x.y\n", "\\", "---\n", "===", "Next one goes. ", "?\" ", "...", "วันนี้อากาศดี", "วันนี้อากาศดีมากเหมาะกับการเดินเล่น ", "&amp;", "~~", "\t"];
+    let mut seed = 0x9E37_79B9_7F4A_7C15_u64;
+    let mut random = move |below: usize| {
+        seed ^= seed << 13;
+        seed ^= seed >> 7;
+        seed ^= seed << 17;
+        (seed % below as u64) as usize
+    };
+    let words = |t: &str| t.chars().filter(|c| c.is_alphanumeric()).collect::<String>();
+    for _ in 0..FUZZ {
+        let answer: String = (0..1 + random(16)).map(|_| parts[random(parts.len())]).collect();
+        let (mut s, mut pieces, step) = (Sentences::default(), Vec::new(), 1 + random(6));
+        let mut rest = answer.as_str();
+        while !rest.is_empty() {
+            let at = rest.char_indices().nth(1 + random(step)).map_or(rest.len(), |(at, _)| at);
+            pieces.extend(s.push(&rest[..at]));
+            rest = &rest[at..];
+        }
+        pieces.extend(s.finish());
+        let said: String = pieces.iter().map(|p| p.said.as_str()).collect();
+        assert_eq!(words(&said), words(&spoken(&answer).unwrap_or_default()), "{answer:?}");
+        let written: String = pieces.iter().map(|p| p.written.as_str()).collect();
+        assert!(answer.starts_with(&written), "{written:?} of {answer:?}");
+    }
+}
+#[test]
+fn a_very_long_line_is_read_while_it_is_written() {
+    let (mut s, from) = (Sentences::default(), std::time::Instant::now());
+    let (mut waits, mut longest) = (0, 0);
+    for _ in 0..2500 {
+        waits = if s.push("It is a fine day today. ").is_empty() { waits + 1 } else { 0 };
+        longest = longest.max(waits);
+    }
+    assert!(longest < 60, "{longest} sentences without a word");
+    assert!(from.elapsed().as_secs() < 60, "{:?}", from.elapsed());
+}
+/// What the client shows and what is read differ in form only: the same words in the same order
+#[test]
+fn a_list_is_read_with_the_words_that_are_shown() {
+    let words = |text: &str| -> Vec<String> {
+        text.split(|c: char| !c.is_alphanumeric()).filter(|w| !w.is_empty()).map(str::to_owned).collect()
+    };
+    for answer in [
+        "I can help with:\n\n1. **Web search:** find news\n2. *Files*, read and write\n- [ ] `code` for you\n\n## More\nAsk me.",
+        "मैं यह कर सकता हूँ:\n* **खोज** - वेब पर\n* **फ़ाइलें** - पढ़ना\n\nबताइए, क्या करूँ?",
+    ] {
+        for step in [1, 5, usize::MAX] {
+            let pieces = cut(answer, step);
+            let (shown, read): (String, Vec<_>) = (pieces.iter().map(|p| p.written.as_str()).collect(), pieces.iter().map(|p| p.said.as_str()).collect());
+            assert_eq!(words(&shown), words(&read.join(" ")), "{answer}");
+            assert!(!read.join("").contains(['*', '#', '`', '[']), "{read:?}");
+        }
+    }
 }

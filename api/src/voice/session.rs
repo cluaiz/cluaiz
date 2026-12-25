@@ -26,6 +26,10 @@ pub struct Turn {
     cancelled: Arc<AtomicBool>,
 }
 impl Turn {
+    /// For work that is made ready before its turn begins, or is dropped
+    pub fn ahead() -> Self {
+        Self { number: 0, generation: 0, cancelled: Arc::new(AtomicBool::new(false)) }
+    }
     pub fn cancellation(&self) -> Arc<AtomicBool> {
         self.cancelled.clone()
     }
@@ -60,7 +64,7 @@ impl Session {
     pub fn state(&self) -> State {
         self.state
     }
-    pub(super) fn generation(&self) -> u64 {
+    pub fn generation(&self) -> u64 {
         self.current.generation
     }
     pub fn epoch(&self) -> u64 {

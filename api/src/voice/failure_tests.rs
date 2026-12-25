@@ -41,3 +41,10 @@ fn a_busy_chat_is_not_a_broken_chat() {
     let empty = report(Role::Chat, &from_chat(500, &json!(null)));
     assert_eq!(empty["reason"], "chat_failed");
 }
+#[test]
+fn a_job_names_only_reasons_that_are_known() {
+    assert_eq!(constant(&CepError::timeout("x")), "deadline");
+    assert_eq!(constant(&CepError::unavailable("provider_error", "C:/x")), "provider_error");
+    assert_eq!(constant(&CepError::unavailable("C:/x", "C:/x")), "worker_failed");
+    assert!(again("busy") && !again("forbidden") && !again("exceed_context_size_error"));
+}

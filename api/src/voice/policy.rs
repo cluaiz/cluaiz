@@ -41,24 +41,35 @@ pub fn background(slots: u32) -> Result<(), CepError> {
 pub struct Room {
     /// `serving.slots`
     pub slots: u32,
-    /// The model of the job's agent
-    pub model: String,
-    /// The chat model of every open call of this Engine
-    pub open_calls: Vec<String>,
+    /// The installed model of the job. `None`: a provider's model, which uses no slot of this machine
+    pub model: Option<String>,
+    /// The installed chat models of the open calls and of the running jobs
+    pub in_use: Vec<String>,
+    /// `voice.max_jobs_per_user`
+    pub per_user: usize,
 }
 impl Room {
-    /// `running` counts the jobs of all users. One slot stays free for the calls. A model switch waits
-    /// until the running turns end, so a job with another model would stop every open call.
-    pub fn admit(&self, running: usize) -> Result<(), CepError> {
+    /// `own` counts the running jobs of this user, `local` those of all users on installed models. One
+    /// slot stays free for the calls. A model switch waits until the running turns end, so a job with
+    /// another installed model would stop every open call.
+    pub fn admit(&self, own: usize, local: usize) -> Result<(), CepError> {
+        if own >= self.per_user {
+            let now = json!({ "running": own, "limit": self.per_user });
+            let message = "The user has as many running jobs as voice.max_jobs_per_user allows";
+            return Err(conflict("job_limit", message, now));
+        }
+        let Some(model) = &self.model else {
+            return Ok(());
+        };
         background(self.slots)?;
-        if running + 1 >= self.slots as usize {
-            let now = json!({ "running": running, "slots": self.slots });
+        if local + 1 >= self.slots as usize {
+            let now = json!({ "running": local, "slots": self.slots });
             let message = "The other slots run background jobs. Wait for one, or raise serving.slots";
             return Err(conflict("slots_busy", message, now));
         }
-        if self.open_calls.iter().any(|m| *m != self.model) {
-            let message = "The agent needs the same model as the open calls";
-            return Err(conflict("other_model", message, json!({ "model": self.model })));
+        if self.in_use.iter().any(|m| m != model) {
+            let message = "An open call or a running job uses another installed model";
+            return Err(conflict("other_model", message, json!({ "model": model })));
         }
         Ok(())
     }

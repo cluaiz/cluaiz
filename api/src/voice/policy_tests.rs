@@ -31,12 +31,22 @@ fn background_work_never_takes_the_only_slot() {
 }
 #[test]
 fn a_job_never_brings_another_model_into_an_open_call() {
-    let room = |open: &[&str]| Room {
+    let room = |open: &[&str]| room(Some("a"), open);
+    assert!(room(&[]).admit(0, 0).is_ok() && room(&["a", "a"]).admit(0, 0).is_ok());
+    assert_eq!(room(&["a", "b"]).admit(0, 0).unwrap_err().kind(), Some("other_model"));
+    assert_eq!(room(&["a"]).admit(1, 1).unwrap_err().kind(), Some("slots_busy"));
+}
+fn room(model: Option<&str>, in_use: &[&str]) -> Room {
+    Room {
         slots: 2,
-        model: "a".into(),
-        open_calls: open.iter().map(|m| m.to_string()).collect(),
-    };
-    assert!(room(&[]).admit(0).is_ok() && room(&["a", "a"]).admit(0).is_ok());
-    assert_eq!(room(&["a", "b"]).admit(0).unwrap_err().kind(), Some("other_model"));
-    assert_eq!(room(&["a"]).admit(1).unwrap_err().kind(), Some("slots_busy"));
+        model: model.map(str::to_owned),
+        in_use: in_use.iter().map(|m| m.to_string()).collect(),
+        per_user: 3,
+    }
+}
+#[test]
+fn a_provider_model_needs_no_slot_but_counts_for_its_user() {
+    let one_slot = Room { slots: 1, ..room(None, &["b"]) };
+    assert!(one_slot.admit(2, 9).is_ok());
+    assert_eq!(room(None, &[]).admit(3, 0).unwrap_err().kind(), Some("job_limit"));
 }

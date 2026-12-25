@@ -99,6 +99,17 @@ impl Call {
     ) -> Result<Option<serde_json::Value>, cluaiz_cep::CepError> {
         self.work.take_idle(&self.session, id, quiet).await
     }
+    /// A turn that starts without the microphone: the Engine has something to tell. `None` when the call
+    /// does not listen now. Microphone samples of an utterance that never ended are dropped with it.
+    pub fn speak_up(&mut self) -> Option<Turn> {
+        let turn = self.session.begin(self.session.epoch())?;
+        self.confirmed = true;
+        Some(turn)
+    }
+    /// Packets of an utterance came, and its last one did not
+    pub fn hears(&self) -> bool {
+        self.input.open(&self.session)
+    }
     pub fn start_audio(&mut self, t: &Turn, rate: u32) -> Result<(), playback::Error> {
         if !self.confirmed || self.output.is_some() {
             return Err(playback::Error::Invalid);
