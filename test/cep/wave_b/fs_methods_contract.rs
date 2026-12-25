@@ -242,7 +242,14 @@ async fn test_workspace_set_reuses_existing_agent_workspace_owner() {
     );
     assert_eq!(plain(f.ctx.state.current_workspace_dir.read().await.clone()), actual);
     assert_eq!(plain(cluaiz_agents::ToolsEngine::workspace_dir()), actual);
-    assert_eq!(f.ok("workspace.get", json!({})).await, result);
+    // `get` names the same folder, and for this caller, who may see them, the home and the default workspace
+    let env = cluaiz_core::EnvironmentManager::current();
+    let now = f.ok("workspace.get", json!({})).await;
+    assert_eq!(now["path"], result["path"]);
+    for (key, dir) in [("home", env.global_dir.clone()), ("default", env.default_workspace_dir())] {
+        assert_eq!(now[key], json!(plain(dir)), "{key}");
+    }
+    assert_eq!(now.as_object().map(|o| o.len()), Some(3), "{now}");
 }
 
 #[cfg(any(windows, unix))]
