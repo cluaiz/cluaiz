@@ -56,6 +56,7 @@ graph LR
 | llama.cpp's own message | in the server log and in `load_history.jsonl` (outcome `failed`), not in the answer |
 | Crash after crash | "ended 3 times in a row … not started again for N s" |
 | The server is killed (Windows: also by the Task Manager or the job of the App) | the kernel ends the child (Linux: parent-death signal, Windows: job object); everywhere the closed pipe ends it |
+| The model is unloaded while a client is behind with a finished answer | the client gets the rest: the child ends when all have their text, when nobody took any for 2 s, or after 10 s; what is left then ends with "The model was unloaded while this request ran" |
 | Ctrl+C | the child is in its own process group (Windows: it has no console): the running answer ends first, then the child |
 | The program file was replaced by another version | a load is refused with "restart the server" |
 
@@ -64,13 +65,13 @@ on disk is used again.
 
 ## Tests
 
-Without a model: `cargo test -p cluaiz-runtime --lib runner` (12 tests: messages cut at every byte, stray prints,
-wrong lengths, a message that never ends, the text window, Stop with a client that does not read, versions, the
-crash limit).
+Without a model: `cargo test -p cluaiz-runtime --lib runner` (13 tests: messages cut at every byte, stray prints,
+wrong lengths, a message that never ends, the text window, Stop with a client that does not read, an unload
+while a client is behind, versions, the crash limit).
 
 With a model, on Linux and Windows: [`runner_crash.py`](../../../../test/engine_regression/README.md#crashes-of-the-model-process),
-21 cases on Linux and 22 on Windows (`app_start` is one more); all passed on both on 2026-12-25. The machines: Linux with 16 vCPU and no GPU (Qwen3 0.6B Q4_K_M), Linux with an
-NVIDIA L4 (Qwen3 1.7B Q8_0, before the cases `abort_load`, `fault_mid`, `unread_answer` and `unread_limit` existed), and Windows Server 2022 with 8 vCPU
+23 cases on Linux and 24 on Windows (`app_start` is one more); all passed on both on 2026-12-25. The machines: Linux with 16 vCPU and no GPU (Qwen3 0.6B Q4_K_M), Linux with an
+NVIDIA L4 (Qwen3 1.7B Q8_0, before the cases `abort_load`, `fault_mid`, `unread_answer`, `unread_limit`, `own_timings` and `unload_unread` existed), and Windows Server 2022 with 8 vCPU
 and no GPU (Qwen3 1.7B Q4_K_M), there with the program and the home below a folder with a space, an umlaut and Hindi
 letters in its name.
 

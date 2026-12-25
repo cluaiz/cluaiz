@@ -129,6 +129,7 @@ impl Slot {
         if let Err(error) = client.call::<()>(|call| ToRunner::Unload { call }).await {
             tracing::warn!("🧩 [Runner] Unload: {error}");
         }
+        client.delivered().await;
         client.close();
         self.wait_until_left().await;
     }

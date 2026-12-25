@@ -10,7 +10,7 @@ server, the same crash hits the server itself, and the crash cases fail: that is
 The cases `abort_*` and `print` need a debug build (`CLUAIZ_FAULT`, engine/runtime/src/fault.rs). Linux and
 Windows (runner_system.py). Never point --home at a home in use.
 
-`slow_client`, `unread_answer`, `unread_limit` and `own_timings` need small socket buffers, else the system itself keeps the whole answer. A network of its own has
+`slow_client`, `unread_answer`, `unread_limit`, `own_timings` and `unload_unread` need small socket buffers, else the system itself keeps the whole answer. A network of its own has
 them without a change to the machine (Linux):
 
     sudo unshare -n bash -c 'ip link set lo up; sysctl -qw net.ipv4.tcp_wmem="4096 16384 16384"; \
@@ -538,6 +538,25 @@ def case_own_timings():
     made = [chat.engine["timings"]["predicted_n"] for chat in (slow, other)]
     print(f"      timings of {made[0]} and {made[1]} tokens for answers of 1500 and 20")
     assert abs(made[0] - 1500) <= 1 and abs(made[1] - 20) <= 1, made
+
+
+def case_unload_unread():
+    """An unload while a client is behind with a finished answer: the client still gets all of it"""
+    small_buffers()
+    s = Server(n_ctx=16384)
+    yield s
+    works(s)
+    slow = Chat(LONG, 1500, read=False, **ENDLESS)
+    assert slow.first.wait(60) and slow.id, f"no text: {slow.errors} {slow.broken}"
+    idle_after(s, 150)
+    unload = threading.Thread(target=cep, args=(s, "models.unload", {"all": True}))
+    unload.start()
+    time.sleep(1)
+    slow.read = True
+    slow.end(60).answered()
+    unload.join(60)
+    print(f"      {slow.pieces} pieces of 1500 tokens")
+    assert slow.done and slow.pieces > 1400, f"{slow.pieces} pieces"
 
 
 def case_print():

@@ -13,7 +13,7 @@ use std::collections::{HashMap, VecDeque};
 use std::io::{Read, Write};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, OnceLock, Weak};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 use tokio::sync::{mpsc, oneshot, OwnedMutexGuard};
 
 /// Messages that may wait for the pipe; more senders wait
@@ -22,6 +22,9 @@ const QUEUE: usize = 256;
 const HELLO_WAIT: Duration = Duration::from_secs(120);
 /// A message that stays unfinished this long, three looks in a row, means a process that no longer writes
 const STALL_LOOK: Duration = Duration::from_secs(5);
+/// How long an unload waits for a client that takes nothing of its finished answer, and for all of them
+const UNREAD_PAUSE: Duration = Duration::from_secs(2);
+const UNREAD_WAIT: Duration = Duration::from_secs(10);
 
 pub(super) enum Outgoing {
     /// The frame up to its data, and the data
@@ -51,6 +54,8 @@ pub(crate) struct Client {
     requests: Mutex<HashMap<u64, Request>>,
     calls: Mutex<HashMap<u64, Answer>>,
     next: AtomicU64,
+    /// Pieces of text the clients took, of all requests
+    taken: AtomicU64,
     /// Odd while a message is being read (`frame::read`)
     progress: AtomicU64,
     /// The server closed the pipe itself: the end is no crash
@@ -108,6 +113,7 @@ impl Client {
                 requests: Mutex::default(),
                 calls: Mutex::default(),
                 next: AtomicU64::new(1),
+                taken: AtomicU64::new(0),
                 progress: AtomicU64::new(0),
                 closing: AtomicBool::new(false),
                 ended: OnceLock::new(),
@@ -274,6 +280,20 @@ impl Client {
         }
     }
 
+    /// Waits while clients still take text of answers that are finished: the process has the rest of it. Ends
+    /// when all have theirs, when none took any for `UNREAD_PAUSE`, and after `UNREAD_WAIT` in any case.
+    pub(super) async fn delivered(&self) {
+        let started = Instant::now();
+        let (mut seen, mut since) = (self.taken.load(Ordering::Relaxed), started);
+        while !lock(&self.requests).is_empty() && since.elapsed() < UNREAD_PAUSE && started.elapsed() < UNREAD_WAIT {
+            tokio::time::sleep(Duration::from_millis(10)).await;
+            let now = self.taken.load(Ordering::Relaxed);
+            if now != seen {
+                (seen, since) = (now, Instant::now());
+            }
+        }
+    }
+
     /// Closes the pipe: the process ends, and is killed when it does not
     pub(super) fn close(&self) {
         self.closing.store(true, Ordering::Release);
@@ -368,6 +388,7 @@ impl Client {
                 room = text.reserve(), if !waiting.is_empty() => {
                     let (Ok(room), Some(piece)) = (room, waiting.pop_front()) else { break };
                     room.send(piece);
+                    self.taken.fetch_add(1, Ordering::Relaxed);
                     taken += 1;
                     if taken >= WINDOW / 4 {
                         let _ = self.send(ToRunner::Credit { id, pieces: std::mem::take(&mut taken) }, Vec::new()).await;
@@ -445,11 +466,15 @@ mod tests {
     /// A client on two pipes, and the ends a model process would hold. No host behind it: an end is not
     /// written to the load history of this machine.
     async fn connect(stall_look: Duration) -> (Arc<Client>, PipeReader, PipeWriter) {
+        connect_to(Weak::new(), stall_look).await
+    }
+
+    async fn connect_to(slot: Weak<Slot>, stall_look: Duration) -> (Arc<Client>, PipeReader, PipeWriter) {
         let (input, to_server) = pipe().unwrap();
         let (from_server, output) = pipe().unwrap();
         let mut writer = to_server.try_clone().unwrap();
         writer.write_all(&frame::encode(&FromRunner::Hello { version: "1".into() }, 0, FROM_RUNNER).unwrap()).unwrap();
-        let client = Client::open(Weak::new(), "1".into(), HELLO_WAIT, stall_look, move || Ok((None, input, output))).await.unwrap();
+        let client = Client::open(slot, "1".into(), HELLO_WAIT, stall_look, move || Ok((None, input, output))).await.unwrap();
         (client, from_server, to_server)
     }
 
@@ -561,6 +586,42 @@ mod tests {
         drop(ask(&client, None));
         asked(&mut from_server);
         assert!(matches!(hear(&mut from_server), ToRunner::Cancel { gone: true, .. }));
+    }
+
+    /// The model process keeps the text a client has not taken; the unload must not throw it away
+    #[tokio::test(flavor = "multi_thread")]
+    async fn an_unload_leaves_a_finished_answer_to_a_client_that_is_behind() {
+        let slot = Slot::new(Shown::default());
+        let (client, mut from_server, mut to_server) = connect_to(Arc::downgrade(&slot), STALL_LOOK).await;
+        *lock(&slot.client) = Some(client.clone());
+        let answer = ask(&client, None);
+        let id = asked(&mut from_server);
+        // The process: a finished answer of three windows, sent as the client takes it; it ends with the pipe
+        std::thread::spawn(move || {
+            let (mut credit, mut left, mut ended) = (WINDOW, 3 * WINDOW, false);
+            loop {
+                while credit > 0 && left > 0 {
+                    say(&mut to_server, FromRunner::Text { id, pieces: vec!["a".into()] });
+                    (credit, left) = (credit - 1, left - 1);
+                }
+                if left == 0 && !std::mem::replace(&mut ended, true) {
+                    say(&mut to_server, FromRunner::End { id, timings: None, thinking: None, context: None });
+                }
+                let Ok(Some((text, _))) = frame::read(&mut from_server, TO_RUNNER, &AtomicU64::new(0)) else { return };
+                match serde_json::from_slice(&text).unwrap() {
+                    ToRunner::Credit { pieces, .. } => credit += pieces,
+                    ToRunner::Unload { call } => say(&mut to_server, FromRunner::Reply { call, result: Ok(serde_json::Value::Null) }),
+                    _ => {}
+                }
+            }
+        });
+        let unload = tokio::spawn(async move { slot.close().await });
+        // The client reads on only after the model is gone
+        tokio::time::sleep(Duration::from_millis(300)).await;
+        let (text, error) = text_and_error(answer).await;
+        assert_eq!((text.len(), error), (3 * WINDOW, None));
+        tokio::time::timeout(Duration::from_secs(5), unload).await.expect("the unload never ends").unwrap();
+        assert!(!client.is_live());
     }
 
     #[tokio::test(flavor = "multi_thread")]
