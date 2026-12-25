@@ -24,6 +24,7 @@ pub mod directory;
 pub mod embeddings;
 pub mod events;
 pub mod external;
+pub mod file_index;
 pub mod notes;
 pub(crate) mod prompt_overrides;
 pub mod records;

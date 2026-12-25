@@ -247,6 +247,7 @@ replicas and failed-enqueue retry are detailed in
   sessions/memory_project_<hash>/  one project's facts and files with their vectors
   outbox/<store>/<session>/        events waiting for a remote database
   app_index/<session>.json          App message ids, hashes and the seq they cover (a cache; rebuilt from the log)
+  file_index/<hash of the id>.json  names of the files the user sent in a chat (a cache; rebuilt from the log)
   routes.json                      session id -> project id
 ```
 
@@ -342,6 +343,7 @@ Details are in `backends/` under [Files](#files).
 | `backup.rs` | `create` (one zip of `memory/` and `config/` with a `backup.json` manifest; saved KV only when asked) and `restore` (what the home held moves to `<part>.before-restore-<time>` first); CEP `system.backup`, CLI `cluaiz restore`. Test: `a_backup_restores_every_file_and_moves_the_old_home_aside` |
 | `activity.rs` | `usage(from, to, org, user)`: model calls per user and model for `usage.get`; one line per action (model call with tokens and time, tool step, file touched, git commit / push, agent run, session deleted; numbers and a pointer, no text); `month.json`, `overview.json`, rebuildable from the day files; CEP `activity.*` |
 | `app_messages.rs` | The App's message view, initialized from the native transcript for sessions without App events |
+| `file_index.rs` | The files the user sent, per chat, for one list over all chats (`sessions.files`): made from `app_messages::view`, so an edited or deleted message has no old files in it. Name, type, size, blob reference or address, never content. A list is used only when it is the one of the chat's last event (`is_current`); missing, damaged or older ones are made again within the time a call has, the longest unchecked first |
 | `app_index.rs` | `AppIndex`: per session the App message ids in view order, a hash of each newest version and the last seq covered; `sessions.put_messages` diffs against it and reads only events after that seq (`catch_up`); a native session, a lower last seq or a missing file reads the log whole once. Run 102 (debug build, 9,000 messages of 3.7 KB): first call after a restart 222 ms with the index, 2,433 ms without (`test/cloud/runs/2026-12-04-run102-run101-fixes/results/item4_put_messages.out`) |
 | `transcript.rs` | `ClientMessage`, `Logged`, `message_key`, `transcript`, `diff`, `Change`, `changes`, `change_events` |
 | `external.rs` | `MemStore`, `register_external`, `forget_external`, `is_external`, `mem_store`, `store_for(session)` |
@@ -543,10 +545,26 @@ Dependencies: `serde_json`, `zstd`, `sha2`, `chrono`, `cluaiz_core` (home folder
 | The App's messages are events in the session's log | one place for the session; the old App file copy rewrote the whole session on every message | a second store for the App |
 | Pages read the open segment backwards in 256 KiB chunks | opening the last page costs the same at 1,000 and 1,000,000 events (`test_a_million_events_open_and_append_stay_flat`: 21 ms and 39 ms) | parse the whole open segment (1 s at 8 MiB in a debug build) |
 | One folder per session: log, header, ledger, `blobs/`, `kv/` (saved KV), `checkpoints/` (agent) | the owner's rule (2026-12-03): nothing of a session scattered across `memory/blobs`, `kv_cache/sessions` and `sessions/`; deleting a session deletes its folder (run 91: `sessions.delete` removed log, ledger and 70 MB of KV) | shared content-addressed blobs (the same file in two sessions is stored twice now) |
+| The list of sent files asks the store for the last seq, not only the header (`file_index::is_current`) | the header follows the events in `sync`; an Engine stopped between the two leaves it behind, and a deleted message would keep its file in the list (test `an_event_without_its_header_is_seen`). The header is asked too, because plain files do not show what another Engine appended | `header.last_seq` alone: no question to the store, but wrong after such a stop |
 | Header refreshed in `sync`, not in `append` | one small write per turn instead of one per event | rewrite it on every append |
 | Secrets are redacted before an event is written | the log must not keep keys (`test_secrets_are_redacted`) | redact on read |
 
 ## Tested
+
+Files the user sent (2026-12-25, Ubuntu 24.04 VM, 16 vCPU, network disk): `cargo test -p cluaiz-agents --lib file_index`
+4 passed (each on plain files and on a shared SQLite store), `cargo test -p cluaiz-api --no-default-features --test cep_files_contract`
+3 passed. Speed, release build, chats of 20 messages with 5 files
+(`CLUAIZ_ITEMS=2000 cargo test --release … --test cep_files_contract -- --ignored --nocapture`):
+
+| Call | 1,000 chats | 2,000 chats |
+|---|---|---|
+| First ever, no lists on disk | 200 ms | 401 ms |
+| First after a restart, lists on disk | 122 ms | 247 ms |
+| After that, median of 20 | 15.7 ms | 31.4 ms |
+| Part of it: `last_seq` of every chat, first time / later | 82 ms / 0.1 ms | 170 ms / 0.2 ms |
+
+Each first call was complete in one go. The logs were in the memory of the OS, so a disk read for the first
+time takes longer; a call then ends after about 500 ms (`FILES_BUDGET`) with `building: true`.
 
 Run 101 (2026-12-04, Google Cloud `e2-standard-4` CPU VM, Ubuntu 24.04, Qwen3 4B Q4_K_M, isolated homes,
 port 8011; write-up with every number in
@@ -769,6 +787,8 @@ headerless-run regression, hashed-header recovery and unrecoverable-id rejection
 
 | Item | Why it matters | Needs |
 |---|---|---|
+| Files sent through the chat API without an App record have no `ref` in `sessions.files` | their blob is the data URL as text, not the bytes, so an app cannot open it like the others | keep such attachments as bytes |
+| `sessions.files` with chats on a database over a network | it asks the store once per chat; measured on plain files only (above) | a store call that gives the last seq of many chats |
 | PostgreSQL/MySQL append locks need runtime acceptance | Run128 proves SQLite contention and rollback; server lock paths have source review only | Run the same conformance and concurrency checks against configured servers |
 | Concurrent storage copy | A live writer can change records during a copy | Stop other writers first. Consider enforcing an exclusive maintenance window. |
 | Database activity reads load every line. Usage filters a whole date range in one pass. | activity growth increases read work | move the date filter into the store query when activity grows |
