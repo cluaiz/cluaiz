@@ -304,12 +304,16 @@ pub fn canonical_call(name: &str, arguments: &str) -> String {
 
 /// As `canonical_call`, keeping what the provider sent with the call (`PROVIDER_DATA`)
 pub fn canonical_call_with(name: &str, arguments: &str, provider_data: Option<&Value>) -> String {
+    format!("{OPEN}\n{}\n{CLOSE}", call_with(name, arguments, provider_data))
+}
+/// The same without the marks around it
+pub fn call_with(name: &str, arguments: &str, provider_data: Option<&Value>) -> String {
     let arguments = serde_json::from_str::<Value>(arguments).unwrap_or_else(|_| json!(arguments));
     let mut call = json!({ "name": name, "arguments": arguments });
     if let Some(data) = provider_data.filter(|data| data.is_object()) {
         call[PROVIDER_DATA] = data.clone();
     }
-    format!("{OPEN}\n{call}\n{CLOSE}")
+    call.to_string()
 }
 
 /// Messages without what providers sent with their calls (`PROVIDER_DATA`), for an installed

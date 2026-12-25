@@ -65,6 +65,7 @@ const DEFAULTS: &[&str] = &[
     include_str!("../prompts/chat.noted.md"),
     include_str!("../prompts/chat.noted_proposed.md"),
     include_str!("../prompts/chat.noted_by_app.md"),
+    include_str!("../prompts/tools.guidance_only.md"),
     include_str!("../prompts/chat.noted_similar.md"),
     include_str!("../prompts/chat.note_replaced.md"),
     include_str!("../prompts/chat.note_change_proposed.md"),
@@ -86,6 +87,19 @@ const DEFAULTS: &[&str] = &[
     include_str!("../prompts/tools.hint_titles.md"),
     include_str!("../prompts/tools.hint_find.md"),
     include_str!("../prompts/tools.denied.md"),
+    include_str!("../prompts/voice.style.md"),
+    include_str!("../prompts/voice.jobs.md"),
+    include_str!("../prompts/voice.jobs_now.md"),
+    include_str!("../prompts/voice.report.md"),
+    include_str!("../prompts/voice.greet.md"),
+    include_str!("../prompts/voice.update.md"),
+    include_str!("../prompts/voice.check.md"),
+    include_str!("../prompts/voice.not_started.md"),
+    include_str!("../prompts/chat.unasked.md"),
+    include_str!("../prompts/voice.worker.md"),
+    include_str!("../prompts/voice.job_done.md"),
+    include_str!("../prompts/voice.job_failed.md"),
+    include_str!("../prompts/voice.job_asks.md"),
 ];
 
 /// Replaced texts kept per prompt
@@ -540,6 +554,20 @@ Reply with only one JSON object and nothing else: \
         assert!(store.set("tools.workspace", "  \n").is_err());
         assert!(store.set("nope", "x").is_err());
         let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn the_messages_of_a_job_are_one_line_with_its_title_and_task() {
+        let store = Store::new(&home("voice"));
+        for id in ["voice.job_done", "voice.job_failed", "voice.job_asks"] {
+            let line = store.render(id, &[("agent", "Researcher"), ("title", "Prices"), ("task", "Compare them")]);
+            assert!(line.contains("Researcher") && line.contains("\"Prices\"") && line.contains("Compare them") && !line.contains("{{") && line.lines().count() == 1, "{line}");
+        }
+        assert!(["voice.style", "voice.report", "voice.worker"].iter().all(|id| store.get(id).is_some_and(|p| p.variables.is_empty())));
+        // The words of the user follow the note, so its last line says whose they are
+        let note = store.render("voice.jobs_now", &[("jobs", "- Researcher: working")]);
+        assert!(note.contains("\n- Researcher: working\n") && note.trim_end().ends_with(':') && !note.contains("{{"), "{note}");
+        assert!(store.render("voice.jobs", &[("tools", "mail (Sends mail)")]).contains("mail (Sends mail)"));
     }
 
     #[test]
