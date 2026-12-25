@@ -482,6 +482,56 @@
             "file_path": "docs/api/cep/ai-inference/audio/audio.voices.md"
           },
           {
+            "slug": "cep-voice-overview",
+            "title": "voice: overview",
+            "file_path": "docs/api/cep/ai-inference/voice/README.md"
+          },
+          {
+            "slug": "cep-voice-start",
+            "title": "voice.start",
+            "file_path": "docs/api/cep/ai-inference/voice/voice.start.md"
+          },
+          {
+            "slug": "cep-voice-input",
+            "title": "voice.input",
+            "file_path": "docs/api/cep/ai-inference/voice/voice.input.md"
+          },
+          {
+            "slug": "cep-voice-events",
+            "title": "voice.events",
+            "file_path": "docs/api/cep/ai-inference/voice/voice.events.md"
+          },
+          {
+            "slug": "cep-voice-played",
+            "title": "voice.played",
+            "file_path": "docs/api/cep/ai-inference/voice/voice.played.md"
+          },
+          {
+            "slug": "cep-voice-interrupt",
+            "title": "voice.interrupt",
+            "file_path": "docs/api/cep/ai-inference/voice/voice.interrupt.md"
+          },
+          {
+            "slug": "cep-voice-change",
+            "title": "voice.change",
+            "file_path": "docs/api/cep/ai-inference/voice/voice.change.md"
+          },
+          {
+            "slug": "cep-voice-pause",
+            "title": "voice.pause",
+            "file_path": "docs/api/cep/ai-inference/voice/voice.pause.md"
+          },
+          {
+            "slug": "cep-voice-resume",
+            "title": "voice.resume",
+            "file_path": "docs/api/cep/ai-inference/voice/voice.resume.md"
+          },
+          {
+            "slug": "cep-voice-end",
+            "title": "voice.end",
+            "file_path": "docs/api/cep/ai-inference/voice/voice.end.md"
+          },
+          {
             "slug": "cep-memory-overview",
             "title": "memory: overview",
             "file_path": "docs/api/cep/ai-inference/sessions/README.md"
@@ -815,6 +865,26 @@
             "slug": "cep-agents-set",
             "title": "agents.set",
             "file_path": "docs/api/cep/agents-tools/agents/agents.set.md"
+          },
+          {
+            "slug": "cep-work-start",
+            "title": "work.start",
+            "file_path": "docs/api/cep/agents-tools/work/work.start.md"
+          },
+          {
+            "slug": "cep-work-list",
+            "title": "work.list",
+            "file_path": "docs/api/cep/agents-tools/work/work.list.md"
+          },
+          {
+            "slug": "cep-work-status",
+            "title": "work.status",
+            "file_path": "docs/api/cep/agents-tools/work/work.status.md"
+          },
+          {
+            "slug": "cep-work-cancel",
+            "title": "work.cancel",
+            "file_path": "docs/api/cep/agents-tools/work/work.cancel.md"
           }
         ]
       },

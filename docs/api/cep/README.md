@@ -31,7 +31,7 @@ flowchart LR
     HTTP --> Engine["CEP engine: parse, principal, scope"]
     FFI --> Engine
     MCP --> Engine
-    Engine --> Registry["Method registry (183 methods)"]
+    Engine --> Registry["Method registry (196 methods)"]
     Registry -->|"sync"| Result["result"]
     Registry -->|"task"| Tasks["tasks.get / tasks.result"]
     Registry -->|"outside roots, system.exec"| Approvals["approvals.approve"]
@@ -49,8 +49,8 @@ Every method has its own page, grouped like the App's API sidebar:
 
 | Category | Groups | Index |
 |---|---|---|
-| AI & Inference Core | `chat`, `audio`, `memory`, `notes`, `prompts`, `context`, `kv`; direct Ingest is separate | [ai-inference/](ai-inference/README.md) |
-| Agents, MCP & Tools | `tools`, `approvals` | [agents-tools/](agents-tools/README.md) |
+| AI & Inference Core | `chat`, `audio`, `voice`, `sessions`, `notes`, `embeddings`, `prompts`, `context`, `kv`; direct Ingest is separate | [ai-inference/](ai-inference/README.md) |
+| Agents, MCP & Tools | `agents`, `tools`, `approvals`, `work` | [agents-tools/](agents-tools/README.md) |
 | Filesystem & Workspace | `fs`, `workspace` | [filesystem/](filesystem/README.md) |
 | Models & Engine Vault | `models`, `providers` | [models/](models/README.md) |
 | System & Infrastructure | `system`, `config`, `storage`, `tokens`, `tasks`, `rpc` | [system/](system/README.md) |
@@ -210,7 +210,7 @@ console.log(await cep("tasks.result", { task_id: task.task_id, wait_ms: 30000 })
 ### Changes from 0.2.0 to the beta freeze
 
 Version 1 is frozen from the beta on. These are all the changes to methods between the `v0.2.0` tag and
-the freeze, found by comparing `openrpc.json` at `v0.2.0` (101 methods) with the current file (183 methods).
+the freeze, found by comparing `openrpc.json` at `v0.2.0` (101 methods) with the current file (196 methods).
 
 | In 0.2.0 | Now |
 |---|---|
@@ -222,9 +222,9 @@ the freeze, found by comparing `openrpc.json` at `v0.2.0` (101 methods) with the
 | `chat.import_app` | removed; sessions are imported with `sessions.import` |
 
 The method groups added since 0.2.0: `activity.*`, `agents.*`, `automations.*`, `embeddings.*`, `orgs.*`,
-`projects.*`, `security.*`, `storage.*` (copy, rules, stores, sync), `usage.get`, `users.*`, the rest of
-`sessions.*`, `web.*`, `fs.choose_folder`, `system.backup`, `tokens.rotate` and `tokens.show`. Their pages
-are listed in [the method list](#the-methods).
+`projects.*`, `security.*`, `storage.*` (copy, rules, stores, sync), `usage.get`, `users.*`, `voice.*`, `work.*`, the rest of
+`sessions.*`, `web.*`, `fs.choose_folder`, `system.backup`, `tokens.rotate` and `tokens.show`. Their pages are
+listed in [the method list](#the-methods).
 
 ## The Engine inside your program: `cep_call` / `cep_free`
 

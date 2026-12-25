@@ -444,7 +444,9 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                     let store = store(&session);
                     let log = store.read_shared(&session).map_err(store_error)?;
                     // A message over 8 KB is a blob reference in the log: read its text back
-                    let messages = app_messages::view(&crate::handlers::chat::ingest_events::with_blob_texts(store.as_ref(), &session, &log.events));
+                    let mut messages = app_messages::view(&crate::handlers::chat::ingest_events::with_blob_texts(store.as_ref(), &session, &log.events));
+                    // A background job that works in this session now: its steps and its text so far
+                    messages.extend(crate::voice::board::board().live(&session));
                     let total = messages.len();
                     let end = total.saturating_sub(p.offset.unwrap_or(0));
                     let start = p.limit.map_or(0, |l| end.saturating_sub(l));

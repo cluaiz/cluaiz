@@ -25,5 +25,9 @@
 | [`tools.set_settings`](./tools/tools.set_settings.md) | write | sync | Validate and save a tool settings patch |
 | [`tools.uninstall`](./tools/tools.uninstall.md) | write | sync | Remove an installed tool and update its registry |
 | [`tools.write_file`](./tools/tools.write_file.md) | write | sync | Write SKILL.md or package.json in an installed tool package |
+| [`work.cancel`](./work/work.cancel.md) | exec | sync | Stop a background job; `stop_confirmed` tells when its model has stopped |
+| [`work.list`](./work/work.list.md) | read | sync | The background jobs of a chat, newest first: running ones with their step, ended ones with their result |
+| [`work.start`](./work/work.start.md) | exec | sync | Give work to an agent of the chat, which does it in the background with the tools of the chat |
+| [`work.status`](./work/work.status.md) | read | sync | Read a background job: its status, its answer, or the reason it failed |
 
 All categories: [CEP reference](../README.md). Folder: `docs/api/cep/agents-tools/`.

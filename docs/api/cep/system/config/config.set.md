@@ -18,7 +18,7 @@ params:
     desc: "Only the fields to change"
     example: {"cross_chat":"ask"}
   - name: "section"
-    type: "\"gguf\" | \"onnx\" | \"optimization\" | \"context\" | \"storage\" | \"kv\" | \"engine\" | \"embeddings\" | \"serving\" | \"auth\" | \"ops\" | \"agent_files\""
+    type: "\"gguf\" | \"onnx\" | \"optimization\" | \"context\" | \"storage\" | \"kv\" | \"engine\" | \"embeddings\" | \"serving\" | \"voice\" | \"auth\" | \"ops\" | \"agent_files\""
     req: true
     desc: "The section to change"
     example: "context"
@@ -89,7 +89,7 @@ flowchart TD
 | Parameter | Type | Required | Meaning, default and constraints |
 |---|---|---|---|
 | `patch` | any | Yes | Only the fields to change Required object/value accepted by the selected section. See the section-specific behavior below. |
-| `section` | "gguf" \| "onnx" \| "optimization" \| "context" \| "storage" \| "kv" \| "engine" \| "embeddings" \| "serving" \| "auth" \| "ops" \| "agent_files" | Yes | The section to change |
+| `section` | "gguf" \| "onnx" \| "optimization" \| "context" \| "storage" \| "kv" \| "engine" \| "embeddings" \| "serving" \| "voice" \| "auth" \| "ops" \| "agent_files" | Yes | The section to change |
 
 Unknown top-level method parameters are rejected. `params._meta` is protocol metadata, not a domain option; approval retries must preserve the same method and domain parameters. Where a parameter is optional, omission follows the method-specific rules above rather than implying a universal zero or empty-string default.
 

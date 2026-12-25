@@ -145,6 +145,7 @@ Lists every prompt.
 | `chat.task_hint` | In `<tools_hint>`: while a task is open | none |
 | `chat.automation_hint` | In `<tools_hint>`: saved automations that fit the message, offered as tools | `automations` |
 | `chat.no_memory` | A memory tool result in a chat that keeps no memory | none |
+| `tools.guidance_only` | Around the instructions of a loaded tool that has no function (a skill), and the result when the model calls it anyway | `tool` |
 | `tools.header` | Heading before the inline `<tools>` block | none |
 | `tools.call_format` | How a model writes a `<tool_call>` block | none |
 | `tools.call_format_hint` | In `<tools_hint>`, when the system prompt has no tool block: how to call a tool, and the tools callable now | `tools`, `workspace` |

@@ -168,6 +168,34 @@
   "metadata": true
  },
  {
+  "title": "work.cancel",
+  "description": "Stop a background job; stopconfirmed tells when its model has stopped",
+  "kind": "docs",
+  "path": "docs/api/cep/agents-tools/work/work.cancel.md",
+  "metadata": true
+ },
+ {
+  "title": "work.list",
+  "description": "The background jobs of a chat, newest first: running ones with their step, ended ones with their result",
+  "kind": "docs",
+  "path": "docs/api/cep/agents-tools/work/work.list.md",
+  "metadata": true
+ },
+ {
+  "title": "work.start",
+  "description": "Give work to an agent of the chat, which does it in the background with the tools of the chat",
+  "kind": "docs",
+  "path": "docs/api/cep/agents-tools/work/work.start.md",
+  "metadata": true
+ },
+ {
+  "title": "work.status",
+  "description": "Read a background job: its status, its answer, or the reason it failed",
+  "kind": "docs",
+  "path": "docs/api/cep/agents-tools/work/work.status.md",
+  "metadata": true
+ },
+ {
   "title": "AI & Inference Core",
   "description": "Generated list of the AI & Inference Core CEP methods, from the Rust method registry.",
   "kind": "docs",
@@ -536,6 +564,76 @@
   "description": "Creates or changes a session's header (title, project, the app's own fields)",
   "kind": "docs",
   "path": "docs/api/cep/ai-inference/sessions/sessions.set_header.md",
+  "metadata": true
+ },
+ {
+  "title": "Voice calls (voice.)",
+  "description": "A call on a chat: microphone packets in, recognised text, the answer and speech out, with interruption and background jobs.",
+  "kind": "docs",
+  "path": "docs/api/cep/ai-inference/voice/README.md",
+  "metadata": true
+ },
+ {
+  "title": "voice.change",
+  "description": "Change how the open call talks",
+  "kind": "docs",
+  "path": "docs/api/cep/ai-inference/voice/voice.change.md",
+  "metadata": true
+ },
+ {
+  "title": "voice.end",
+  "description": "End the call",
+  "kind": "docs",
+  "path": "docs/api/cep/ai-inference/voice/voice.end.md",
+  "metadata": true
+ },
+ {
+  "title": "voice.events",
+  "description": "Wait for what happens in the call: text, state and speech to play",
+  "kind": "docs",
+  "path": "docs/api/cep/ai-inference/voice/voice.events.md",
+  "metadata": true
+ },
+ {
+  "title": "voice.input",
+  "description": "Send the next packet of microphone audio",
+  "kind": "docs",
+  "path": "docs/api/cep/ai-inference/voice/voice.input.md",
+  "metadata": true
+ },
+ {
+  "title": "voice.interrupt",
+  "description": "Stop the current turn and listen again",
+  "kind": "docs",
+  "path": "docs/api/cep/ai-inference/voice/voice.interrupt.md",
+  "metadata": true
+ },
+ {
+  "title": "voice.pause",
+  "description": "Stop the microphone and the current turn",
+  "kind": "docs",
+  "path": "docs/api/cep/ai-inference/voice/voice.pause.md",
+  "metadata": true
+ },
+ {
+  "title": "voice.played",
+  "description": "Report how much of a chunk was heard",
+  "kind": "docs",
+  "path": "docs/api/cep/ai-inference/voice/voice.played.md",
+  "metadata": true
+ },
+ {
+  "title": "voice.resume",
+  "description": "Listen again after a pause",
+  "kind": "docs",
+  "path": "docs/api/cep/ai-inference/voice/voice.resume.md",
+  "metadata": true
+ },
+ {
+  "title": "voice.start",
+  "description": "Start a push-to-talk call on a chat, with installed speech models",
+  "kind": "docs",
+  "path": "docs/api/cep/ai-inference/voice/voice.start.md",
   "metadata": true
  },
  {
@@ -2062,6 +2160,13 @@
   "description": "Every call to a model provider in providers.json: request format, signing, reading the streamed answer back, and errors.",
   "kind": "readme",
   "path": "api/src/providers/README.md",
+  "metadata": true
+ },
+ {
+  "title": "api/src/voice",
+  "description": "The state and rules of one voice call: microphone packets, turns, playback, leases and background work.",
+  "kind": "readme",
+  "path": "api/src/voice/README.md",
   "metadata": true
  },
  {

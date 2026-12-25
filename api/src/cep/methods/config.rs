@@ -1,5 +1,5 @@
 //! `config.*`: the saved settings, by section (`gguf`, `onnx`, `optimization`, `context`,
-//! `storage`, `kv`, `engine`, `agent_files`).
+//! `storage`, `kv`, `engine`, `voice`, `agent_files`…).
 //!
 //! `config.set` changes only the fields it is given and answers with the section as saved.
 
@@ -32,6 +32,8 @@ enum Section {
     Embeddings,
     /// How chat turns wait for the loaded model: queue sizes and wait time
     Serving,
+    /// Voice calls and their background jobs: how many, how long they are kept, how much is spoken
+    Voice,
     /// API access: how many keys, how keys are stored, rate limits, the access log, alerts, App access, OpenID Connect
     Auth,
     /// Operations: the Prometheus `/metrics` route on or off
@@ -40,7 +42,7 @@ enum Section {
     AgentFiles,
 }
 
-const SECTIONS: [Section; 12] = [Section::Gguf, Section::Onnx, Section::Optimization, Section::Context, Section::Storage, Section::Kv, Section::Engine, Section::Embeddings, Section::Serving, Section::Auth, Section::Ops, Section::AgentFiles];
+const SECTIONS: [Section; 13] = [Section::Gguf, Section::Onnx, Section::Optimization, Section::Context, Section::Storage, Section::Kv, Section::Engine, Section::Embeddings, Section::Serving, Section::Voice, Section::Auth, Section::Ops, Section::AgentFiles];
 
 impl Section {
     fn name(self) -> &'static str {
@@ -54,6 +56,7 @@ impl Section {
             Section::Engine => "engine",
             Section::Embeddings => "embeddings",
             Section::Serving => "serving",
+            Section::Voice => "voice",
             Section::Auth => "auth",
             Section::Ops => "ops",
             Section::AgentFiles => "agent_files",
@@ -151,6 +154,7 @@ async fn section_value(ctx: &CallCtx, section: Section) -> Value {
         Section::Kv => json!(settings.kv),
         Section::Embeddings => json!(settings.embeddings),
         Section::Serving => json!(settings.serving),
+        Section::Voice => json!(settings.voice),
         Section::Auth => json!(settings.auth),
         Section::Ops => json!(settings.ops),
         // What is in use: the defaults while the file has a mistake (`workspace.index` names it)
@@ -330,6 +334,11 @@ async fn set(ctx: &CallCtx, section: Section, patch: Value) -> Result<(), CepErr
         Section::Serving => {
             let mut current = Settings::current();
             current.serving = current.serving.merged_with(&patch).map_err(|e| bad_patch(section, e))?;
+            Settings::update(current).map_err(save_error)
+        }
+        Section::Voice => {
+            let mut current = Settings::current();
+            current.voice = current.voice.merged_with(&patch).map_err(|e| bad_patch(section, e))?;
             Settings::update(current).map_err(save_error)
         }
         Section::Embeddings => {

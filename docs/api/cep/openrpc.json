@@ -306,6 +306,11 @@
             "type": "string"
           },
           {
+            "const": "voice",
+            "description": "Voice calls and their background jobs: how many, how long they are kept, how much is spoken",
+            "type": "string"
+          },
+          {
             "const": "auth",
             "description": "API access: how many keys, how keys are stored, rate limits, the access log, alerts, App access, OpenID Connect",
             "type": "string"
@@ -347,6 +352,102 @@
           "definition"
         ],
         "type": "string"
+      },
+      "VoiceCallSettings": {
+        "additionalProperties": false,
+        "properties": {
+          "approval_mode": {
+            "description": "The approval mode of the jobs this call starts: `full_access`, `sandboxed` or `strict`. Never looser\nthan the Engine's own mode, which counts without it",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "chat": {
+            "description": "A chat model: an installed one, or `<provider>/<model>` of a provider in providers.json",
+            "type": "string"
+          },
+          "greet_after_ms": {
+            "description": "Milliseconds of silence at the start of the call before the voice speaks first, in one sentence that\nfits the chat: 200 to 30000, 0 = never. Without it: `voice.greet_after_ms`",
+            "format": "uint64",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "language": {
+            "description": "The language spoken in the call, such as `hi`, `pt-BR` or `zh-Hant`. `coverage` in the reply tells\nwhich region or script the models really use",
+            "type": "string"
+          },
+          "speed": {
+            "description": "How fast the voice speaks: 0.5 to 2.0, 1.0 is its own pace. Only for a model with\n`capabilities.speed` in `audio.voices`",
+            "format": "float",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "spoken_instruction": {
+            "default": null,
+            "description": "How to answer aloud, for this call only: it is not written to the chat",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "stt": {
+            "description": "An installed speech-to-text model",
+            "type": "string"
+          },
+          "tts": {
+            "description": "An installed text-to-speech model",
+            "type": "string"
+          },
+          "update_after_ms": {
+            "description": "Milliseconds nobody talks before the voice says what the running jobs have done meanwhile: 5000 to\n600000, 0 = never. Without it: `voice.update_after_ms`",
+            "format": "uint64",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "voice": {
+            "description": "A voice of that model, from `audio.voices`",
+            "type": "string"
+          }
+        },
+        "required": [
+          "stt",
+          "chat",
+          "tts",
+          "voice",
+          "language"
+        ],
+        "type": "object"
+      },
+      "VoicePauseReason": {
+        "enum": [
+          "mute",
+          "device_lost",
+          "transport"
+        ],
+        "type": "string"
+      },
+      "VoiceStopReason": {
+        "oneOf": [
+          {
+            "const": "manual",
+            "description": "The user pressed stop",
+            "type": "string"
+          },
+          {
+            "const": "speech",
+            "description": "The user started to speak",
+            "type": "string"
+          }
+        ]
       },
       "Window": {
         "additionalProperties": false,
@@ -1673,6 +1774,7 @@
                   "en-GB",
                   "hi"
                 ],
+                "speed": true,
                 "voice_mode": "preset"
               },
               "data": [
@@ -2185,6 +2287,18 @@
       "name": "automations.enable",
       "paramStructure": "by-name",
       "params": [
+        {
+          "name": "folders_lead_to",
+          "required": false,
+          "schema": {
+            "additionalProperties": true,
+            "description": "The places of folders that are links, as `folders_lead_to` of the last answer gave them: the user saw them",
+            "type": [
+              "object",
+              "null"
+            ]
+          }
+        },
         {
           "name": "name",
           "required": true,
@@ -2797,6 +2911,17 @@
           }
         },
         {
+          "name": "guide",
+          "required": false,
+          "schema": {
+            "description": "Include `guide`: how an automation is written, as text for a model, with these nodes (default false)",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          }
+        },
+        {
           "name": "kind",
           "required": false,
           "schema": {
@@ -3065,6 +3190,18 @@
             "description": "No side effects (default false)",
             "type": [
               "boolean",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "folders_lead_to",
+          "required": false,
+          "schema": {
+            "additionalProperties": true,
+            "description": "The places of folders that are links, as `folders_lead_to` of the last answer gave them: the user saw them",
+            "type": [
+              "object",
               "null"
             ]
           }
@@ -3517,6 +3654,18 @@
           }
         },
         {
+          "name": "folders_lead_to",
+          "required": false,
+          "schema": {
+            "additionalProperties": true,
+            "description": "The places of folders that are links, as `folders_lead_to` of the last answer gave them: the user saw them",
+            "type": [
+              "object",
+              "null"
+            ]
+          }
+        },
+        {
           "name": "format",
           "required": false,
           "schema": {
@@ -3627,6 +3776,17 @@
       "name": "automations.schema",
       "paramStructure": "by-name",
       "params": [
+        {
+          "name": "short",
+          "required": false,
+          "schema": {
+            "description": "The short schema for the argument of a function a model calls: the kinds of steps and triggers without\nthe fields beside them. Default false",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          }
+        },
         {
           "name": "version",
           "required": false,
@@ -15162,6 +15322,1269 @@
     {
       "errors": [
         {
+          "code": -32004,
+          "data": {
+            "type": "call_not_found"
+          },
+          "message": "The call ended, expired, was taken over, or belongs to someone else"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "call_id",
+              "value": "00000000-0000-4000-8000-000000000001"
+            },
+            {
+              "name": "lease_id",
+              "value": "00000000-0000-4000-8000-000000000002"
+            },
+            {
+              "name": "update_after_ms",
+              "value": 60000
+            },
+            {
+              "name": "speed",
+              "value": 1.2
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "speed": 1.2,
+              "update_after_ms": 60000
+            }
+          }
+        }
+      ],
+      "name": "voice.change",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "call_id",
+          "required": true,
+          "schema": {
+            "description": "From `voice.start`",
+            "type": "string"
+          }
+        },
+        {
+          "name": "lease_id",
+          "required": true,
+          "schema": {
+            "description": "From `voice.start`",
+            "type": "string"
+          }
+        },
+        {
+          "name": "speed",
+          "required": false,
+          "schema": {
+            "description": "As in the settings of `voice.start`. It counts from the next sentence that is made",
+            "format": "float",
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "update_after_ms",
+          "required": false,
+          "schema": {
+            "description": "As in the settings of `voice.start`",
+            "format": "uint64",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "Change how the open call talks",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": true,
+        "mcp": false,
+        "owner_only": false,
+        "scope": "exec"
+      }
+    },
+    {
+      "errors": [
+        {
+          "code": -32004,
+          "data": {
+            "type": "call_not_found"
+          },
+          "message": "The call ended, expired, was taken over, or belongs to someone else"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "call_id",
+              "value": "00000000-0000-4000-8000-000000000001"
+            },
+            {
+              "name": "lease_id",
+              "value": "00000000-0000-4000-8000-000000000002"
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "state": "ended"
+            }
+          }
+        }
+      ],
+      "name": "voice.end",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "call_id",
+          "required": true,
+          "schema": {
+            "description": "From `voice.start`",
+            "type": "string"
+          }
+        },
+        {
+          "name": "cmd",
+          "required": false,
+          "schema": {
+            "description": "Accepted from clients that number every command; any number ends the call",
+            "format": "uint64",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "lease_id",
+          "required": true,
+          "schema": {
+            "description": "From `voice.start`",
+            "type": "string"
+          }
+        },
+        {
+          "name": "request_id",
+          "required": false,
+          "schema": {
+            "description": "Accepted like `cmd`; a repeated end succeeds without it",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "End the call",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": true,
+        "mcp": false,
+        "owner_only": false,
+        "scope": "exec"
+      }
+    },
+    {
+      "errors": [
+        {
+          "code": -32004,
+          "data": {
+            "type": "call_not_found"
+          },
+          "message": "The call ended, expired, was taken over, or belongs to someone else"
+        },
+        {
+          "code": -32005,
+          "data": {
+            "type": "cursor_expired"
+          },
+          "message": "`after` is older than the events the Engine keeps; go on from `data.latest`"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "call_id",
+              "value": "00000000-0000-4000-8000-000000000001"
+            },
+            {
+              "name": "lease_id",
+              "value": "00000000-0000-4000-8000-000000000002"
+            },
+            {
+              "name": "after",
+              "value": 2
+            },
+            {
+              "name": "generation",
+              "value": 1
+            },
+            {
+              "name": "after_chunk",
+              "value": 4
+            },
+            {
+              "name": "limit",
+              "value": 16
+            },
+            {
+              "name": "wait_ms",
+              "value": 10000
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "audio": [],
+              "epoch": 1,
+              "events": [
+                {
+                  "data": {
+                    "text": "It is noon."
+                  },
+                  "generation": 1,
+                  "id": 3,
+                  "type": "answer.final"
+                }
+              ],
+              "generation": 1,
+              "latest": 3,
+              "next": 3,
+              "state": "processing",
+              "turn": 1
+            }
+          }
+        }
+      ],
+      "name": "voice.events",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "after",
+          "required": false,
+          "schema": {
+            "description": "`next` of the last reply: events after it are returned (default 0)",
+            "format": "uint64",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "after_chunk",
+          "required": false,
+          "schema": {
+            "description": "The last chunk you have, with its `generation`: only later chunks are returned. Without it the\nunacknowledged chunks are sent again",
+            "format": "uint64",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "call_id",
+          "required": true,
+          "schema": {
+            "description": "From `voice.start`",
+            "type": "string"
+          }
+        },
+        {
+          "name": "generation",
+          "required": false,
+          "schema": {
+            "description": "The generation `after_chunk` belongs to; chunks of a newer one are returned from its first",
+            "format": "uint64",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "lease_id",
+          "required": true,
+          "schema": {
+            "description": "From `voice.start`",
+            "type": "string"
+          }
+        },
+        {
+          "name": "limit",
+          "required": false,
+          "schema": {
+            "description": "Most events in one reply, 1 to 64 (default 32)",
+            "format": "uint",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "wait_ms",
+          "required": false,
+          "schema": {
+            "description": "Wait this long for something new, up to 30000 (default 0)",
+            "format": "uint64",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "Wait for what happens in the call: text, state and speech to play",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": true,
+        "mcp": false,
+        "owner_only": false,
+        "scope": "read"
+      }
+    },
+    {
+      "errors": [
+        {
+          "code": -32004,
+          "data": {
+            "type": "call_not_found"
+          },
+          "message": "The call ended, expired, was taken over, or belongs to someone else"
+        },
+        {
+          "code": -32005,
+          "data": {
+            "type": "packet_gap"
+          },
+          "message": "Not the next packet; `data.expected_seq` is its number"
+        },
+        {
+          "code": -32005,
+          "data": {
+            "type": "packet_conflict"
+          },
+          "message": "This packet number had other content"
+        },
+        {
+          "code": -32005,
+          "data": {
+            "type": "stale_epoch"
+          },
+          "message": "The packet is from before a pause; `data.epoch` is the current epoch"
+        },
+        {
+          "code": -32005,
+          "data": {
+            "type": "not_listening"
+          },
+          "message": "The call answers or is paused (`data.state`)"
+        },
+        {
+          "code": -32005,
+          "data": {
+            "type": "too_long"
+          },
+          "message": "60 s are recorded: send a final packet"
+        },
+        {
+          "code": -32005,
+          "data": {
+            "type": "invalid_packet"
+          },
+          "message": "Not whole frames of 512 samples, or more than 8"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "call_id",
+              "value": "00000000-0000-4000-8000-000000000001"
+            },
+            {
+              "name": "lease_id",
+              "value": "00000000-0000-4000-8000-000000000002"
+            },
+            {
+              "name": "epoch",
+              "value": 1
+            },
+            {
+              "name": "seq",
+              "value": 1
+            },
+            {
+              "name": "pcm_b64",
+              "value": "AAA="
+            },
+            {
+              "name": "final",
+              "value": true
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "accepted_seq": 1,
+              "credit_frames": 8
+            }
+          }
+        }
+      ],
+      "name": "voice.input",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "call_id",
+          "required": true,
+          "schema": {
+            "description": "From `voice.start`",
+            "type": "string"
+          }
+        },
+        {
+          "name": "epoch",
+          "required": true,
+          "schema": {
+            "description": "The current epoch: `voice.pause` raises it",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        {
+          "name": "final",
+          "required": true,
+          "schema": {
+            "description": "The last packet of what was said: the turn starts",
+            "type": "boolean"
+          }
+        },
+        {
+          "name": "heard",
+          "required": false,
+          "schema": {
+            "default": [],
+            "description": "With the final packet: texts your app read aloud outside the call while this was recorded, or up to a\nsecond before. A recording that only repeats one of them is ignored. At most 8 of 4096 characters",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        {
+          "name": "lease_id",
+          "required": true,
+          "schema": {
+            "description": "From `voice.start`",
+            "type": "string"
+          }
+        },
+        {
+          "name": "pcm_b64",
+          "required": true,
+          "schema": {
+            "description": "Mono PCM16LE at 16 kHz in base64: 512 to 4096 samples in steps of 512; the final packet may be\nshorter, or empty after other packets",
+            "type": "string"
+          }
+        },
+        {
+          "name": "seq",
+          "required": true,
+          "schema": {
+            "description": "The packet number, from 1 in each epoch",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "Send the next packet of microphone audio",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": false,
+        "mcp": false,
+        "owner_only": false,
+        "scope": "exec"
+      }
+    },
+    {
+      "errors": [
+        {
+          "code": -32004,
+          "data": {
+            "type": "call_not_found"
+          },
+          "message": "The call ended, expired, was taken over, or belongs to someone else"
+        },
+        {
+          "code": -32005,
+          "data": {
+            "type": "cmd_out_of_order"
+          },
+          "message": "Not the next command number; `data.expected_cmd` is"
+        },
+        {
+          "code": -32005,
+          "data": {
+            "type": "request_conflict"
+          },
+          "message": "This `cmd` or `request_id` was used for another command"
+        },
+        {
+          "code": -32005,
+          "data": {
+            "type": "stale_turn"
+          },
+          "message": "Not the current turn (`data.turn`, `data.generation`)"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "call_id",
+              "value": "00000000-0000-4000-8000-000000000001"
+            },
+            {
+              "name": "lease_id",
+              "value": "00000000-0000-4000-8000-000000000002"
+            },
+            {
+              "name": "cmd",
+              "value": 1
+            },
+            {
+              "name": "request_id",
+              "value": "stop"
+            },
+            {
+              "name": "generation",
+              "value": 1
+            },
+            {
+              "name": "turn",
+              "value": 1
+            },
+            {
+              "name": "reason",
+              "value": "manual"
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "epoch": 1,
+              "state": "listening",
+              "stopped_generation": 1
+            }
+          }
+        }
+      ],
+      "name": "voice.interrupt",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "call_id",
+          "required": true,
+          "schema": {
+            "description": "From `voice.start`",
+            "type": "string"
+          }
+        },
+        {
+          "name": "cmd",
+          "required": true,
+          "schema": {
+            "description": "The number of this command, from 1: pause, resume and interrupt count together",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        {
+          "name": "generation",
+          "required": true,
+          "schema": {
+            "description": "The generation of that turn",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        {
+          "name": "lease_id",
+          "required": true,
+          "schema": {
+            "description": "From `voice.start`",
+            "type": "string"
+          }
+        },
+        {
+          "name": "reason",
+          "required": true,
+          "schema": {
+            "$ref": "#/components/schemas/VoiceStopReason",
+            "description": "What stopped it"
+          }
+        },
+        {
+          "name": "request_id",
+          "required": true,
+          "schema": {
+            "description": "A new ID for each command. The same command again returns its first answer",
+            "type": "string"
+          }
+        },
+        {
+          "name": "turn",
+          "required": true,
+          "schema": {
+            "description": "The turn to stop",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "Stop the current turn and listen again",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": false,
+        "mcp": false,
+        "owner_only": false,
+        "scope": "exec"
+      }
+    },
+    {
+      "errors": [
+        {
+          "code": -32004,
+          "data": {
+            "type": "call_not_found"
+          },
+          "message": "The call ended, expired, was taken over, or belongs to someone else"
+        },
+        {
+          "code": -32005,
+          "data": {
+            "type": "cmd_out_of_order"
+          },
+          "message": "Not the next command number; `data.expected_cmd` is"
+        },
+        {
+          "code": -32005,
+          "data": {
+            "type": "request_conflict"
+          },
+          "message": "This `cmd` or `request_id` was used for another command"
+        },
+        {
+          "code": -32005,
+          "data": {
+            "type": "wrong_state"
+          },
+          "message": "The call is paused already"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "call_id",
+              "value": "00000000-0000-4000-8000-000000000001"
+            },
+            {
+              "name": "lease_id",
+              "value": "00000000-0000-4000-8000-000000000002"
+            },
+            {
+              "name": "cmd",
+              "value": 1
+            },
+            {
+              "name": "request_id",
+              "value": "pause"
+            },
+            {
+              "name": "reason",
+              "value": "mute"
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "epoch": 2,
+              "state": "paused",
+              "stopped_generation": null
+            }
+          }
+        }
+      ],
+      "name": "voice.pause",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "call_id",
+          "required": true,
+          "schema": {
+            "description": "From `voice.start`",
+            "type": "string"
+          }
+        },
+        {
+          "name": "cmd",
+          "required": true,
+          "schema": {
+            "description": "The number of this command, from 1: pause, resume and interrupt count together",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        {
+          "name": "lease_id",
+          "required": true,
+          "schema": {
+            "description": "From `voice.start`",
+            "type": "string"
+          }
+        },
+        {
+          "name": "reason",
+          "required": true,
+          "schema": {
+            "$ref": "#/components/schemas/VoicePauseReason",
+            "description": "Why the microphone stopped"
+          }
+        },
+        {
+          "name": "request_id",
+          "required": true,
+          "schema": {
+            "description": "A new ID for each command. The same command again returns its first answer",
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "Stop the microphone and the current turn",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": false,
+        "mcp": false,
+        "owner_only": false,
+        "scope": "exec"
+      }
+    },
+    {
+      "errors": [
+        {
+          "code": -32004,
+          "data": {
+            "type": "call_not_found"
+          },
+          "message": "The call ended, expired, was taken over, or belongs to someone else"
+        },
+        {
+          "code": -32005,
+          "data": {
+            "type": "stale_turn"
+          },
+          "message": "The turn is over; drop its chunks"
+        },
+        {
+          "code": -32005,
+          "data": {
+            "type": "chunk_out_of_order"
+          },
+          "message": "Not the next chunk; `data.expected_chunk` is"
+        },
+        {
+          "code": -32005,
+          "data": {
+            "type": "invalid_samples"
+          },
+          "message": "Fewer samples than before, or more than the chunk has"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "call_id",
+              "value": "00000000-0000-4000-8000-000000000001"
+            },
+            {
+              "name": "lease_id",
+              "value": "00000000-0000-4000-8000-000000000002"
+            },
+            {
+              "name": "generation",
+              "value": 1
+            },
+            {
+              "name": "chunk",
+              "value": 1
+            },
+            {
+              "name": "samples",
+              "value": 32
+            },
+            {
+              "name": "complete",
+              "value": true
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "samples": 32,
+              "through_chunk": 1
+            }
+          }
+        }
+      ],
+      "name": "voice.played",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "call_id",
+          "required": true,
+          "schema": {
+            "description": "From `voice.start`",
+            "type": "string"
+          }
+        },
+        {
+          "name": "chunk",
+          "required": true,
+          "schema": {
+            "description": "The chunk, in order",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        {
+          "name": "complete",
+          "required": true,
+          "schema": {
+            "description": "The whole chunk was heard",
+            "type": "boolean"
+          }
+        },
+        {
+          "name": "generation",
+          "required": true,
+          "schema": {
+            "description": "The generation the chunk came with",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        {
+          "name": "lease_id",
+          "required": true,
+          "schema": {
+            "description": "From `voice.start`",
+            "type": "string"
+          }
+        },
+        {
+          "name": "samples",
+          "required": true,
+          "schema": {
+            "description": "Samples of this chunk that were heard so far",
+            "format": "uint",
+            "minimum": 0,
+            "type": "integer"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "Report how much of a chunk was heard",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": false,
+        "mcp": false,
+        "owner_only": false,
+        "scope": "exec"
+      }
+    },
+    {
+      "errors": [
+        {
+          "code": -32004,
+          "data": {
+            "type": "call_not_found"
+          },
+          "message": "The call ended, expired, was taken over, or belongs to someone else"
+        },
+        {
+          "code": -32005,
+          "data": {
+            "type": "cmd_out_of_order"
+          },
+          "message": "Not the next command number; `data.expected_cmd` is"
+        },
+        {
+          "code": -32005,
+          "data": {
+            "type": "request_conflict"
+          },
+          "message": "This `cmd` or `request_id` was used for another command"
+        },
+        {
+          "code": -32005,
+          "data": {
+            "type": "wrong_state"
+          },
+          "message": "The call is not paused"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "call_id",
+              "value": "00000000-0000-4000-8000-000000000001"
+            },
+            {
+              "name": "lease_id",
+              "value": "00000000-0000-4000-8000-000000000002"
+            },
+            {
+              "name": "cmd",
+              "value": 2
+            },
+            {
+              "name": "request_id",
+              "value": "resume"
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "epoch": 2,
+              "state": "listening",
+              "stopped_generation": null
+            }
+          }
+        }
+      ],
+      "name": "voice.resume",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "call_id",
+          "required": true,
+          "schema": {
+            "description": "From `voice.start`",
+            "type": "string"
+          }
+        },
+        {
+          "name": "cmd",
+          "required": true,
+          "schema": {
+            "description": "The number of this command, from 1: pause, resume and interrupt count together",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        {
+          "name": "lease_id",
+          "required": true,
+          "schema": {
+            "description": "From `voice.start`",
+            "type": "string"
+          }
+        },
+        {
+          "name": "request_id",
+          "required": true,
+          "schema": {
+            "description": "A new ID for each command. The same command again returns its first answer",
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "Listen again after a pause",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": false,
+        "mcp": false,
+        "owner_only": false,
+        "scope": "exec"
+      }
+    },
+    {
+      "errors": [
+        {
+          "code": -32005,
+          "data": {
+            "type": "chat_has_call"
+          },
+          "message": "The chat has an open call; `data.own` tells whether it is yours and `take_over` works"
+        },
+        {
+          "code": -32005,
+          "data": {
+            "type": "voice_limit"
+          },
+          "message": "The user has `voice.max_calls_per_user` open calls"
+        },
+        {
+          "code": -32005,
+          "data": {
+            "type": "voice_busy"
+          },
+          "message": "The Engine has `voice.max_calls` open calls"
+        },
+        {
+          "code": -32004,
+          "data": {
+            "type": "model_not_found"
+          },
+          "message": "A model is not installed; `data.role` is stt, chat or tts"
+        },
+        {
+          "code": -32005,
+          "data": {
+            "type": "unknown_voice"
+          },
+          "message": "The speech model has no such voice"
+        },
+        {
+          "code": -32005,
+          "data": {
+            "type": "unsupported_language"
+          },
+          "message": "The recognition model does not declare the language in this script"
+        },
+        {
+          "code": -32005,
+          "data": {
+            "type": "script_required"
+          },
+          "message": "The recognition model reads the language in several scripts and `language` names none"
+        },
+        {
+          "code": -32005,
+          "data": {
+            "type": "other_model"
+          },
+          "message": "A background job runs with another chat model (`data.model`)"
+        },
+        {
+          "code": -32005,
+          "data": {
+            "type": "request_conflict"
+          },
+          "message": "This `request_id` was used for another call"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "version",
+              "value": 1
+            },
+            {
+              "name": "request_id",
+              "value": "begin"
+            },
+            {
+              "name": "session_id",
+              "value": "chat"
+            },
+            {
+              "name": "settings",
+              "value": {
+                "chat": "assistant",
+                "language": "fr",
+                "stt": "recognizer",
+                "tts": "speaker",
+                "voice": "default"
+              }
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "call_id": "00000000-0000-4000-8000-000000000001",
+              "epoch": 1,
+              "lease_id": "00000000-0000-4000-8000-000000000002",
+              "next_seq": 1,
+              "state": "listening"
+            }
+          }
+        }
+      ],
+      "name": "voice.start",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "project_id",
+          "required": false,
+          "schema": {
+            "description": "The project of that chat, when it has one",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "request_id",
+          "required": true,
+          "schema": {
+            "description": "A new ID for each start. The same request again returns the same call",
+            "type": "string"
+          }
+        },
+        {
+          "name": "session_id",
+          "required": true,
+          "schema": {
+            "description": "An existing chat the caller may write to",
+            "type": "string"
+          }
+        },
+        {
+          "name": "settings",
+          "required": true,
+          "schema": {
+            "$ref": "#/components/schemas/VoiceCallSettings",
+            "description": "The models, the voice and the language of the call"
+          }
+        },
+        {
+          "name": "take_over",
+          "required": false,
+          "schema": {
+            "default": false,
+            "description": "End your own open call on this chat and start this one: for a client that was reloaded",
+            "type": "boolean"
+          }
+        },
+        {
+          "name": "version",
+          "required": true,
+          "schema": {
+            "description": "The version of the voice protocol: 1",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "Start a push-to-talk call on a chat, with installed speech models",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": false,
+        "mcp": false,
+        "owner_only": false,
+        "scope": "exec"
+      }
+    },
+    {
+      "errors": [
+        {
           "code": -32602,
           "data": {
             "type": "invalid_params"
@@ -15988,6 +17411,473 @@
         "mcp": true,
         "owner_only": false,
         "scope": "exec"
+      }
+    },
+    {
+      "errors": [
+        {
+          "code": -32004,
+          "data": {
+            "type": "task_not_found"
+          },
+          "message": "No such job of this chat, or it was kept for its hour"
+        },
+        {
+          "code": -32602,
+          "data": {
+            "type": "invalid_params"
+          },
+          "message": "The job had already ended"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "session_id",
+              "value": "chat"
+            },
+            {
+              "name": "task_id",
+              "value": "t_example"
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "status": "cancelled",
+              "stop_confirmed": false,
+              "task_id": "t_example"
+            }
+          }
+        }
+      ],
+      "name": "work.cancel",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "project_id",
+          "required": false,
+          "schema": {
+            "description": "The project of that chat, when it has one",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "session_id",
+          "required": true,
+          "schema": {
+            "description": "The chat the job belongs to",
+            "type": "string"
+          }
+        },
+        {
+          "name": "task_id",
+          "required": true,
+          "schema": {
+            "description": "From `work.start`",
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "Stop a background job; `stop_confirmed` tells when its model has stopped",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": true,
+        "mcp": false,
+        "owner_only": false,
+        "scope": "exec"
+      }
+    },
+    {
+      "errors": [],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "session_id",
+              "value": "chat"
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "jobs": [
+                {
+                  "agent": "job-1a2b3c4d",
+                  "agent_name": "Researcher",
+                  "approval": null,
+                  "created_at": "2026-12-23T10:00:00.000Z",
+                  "ended_at": null,
+                  "model": "assistant",
+                  "reason": null,
+                  "result": null,
+                  "session_id": "chat/agents/job-1a2b3c4d",
+                  "status": "working",
+                  "step": 2,
+                  "task_id": "t_example",
+                  "text": "price of rice",
+                  "title": "Prices"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "name": "work.list",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "project_id",
+          "required": false,
+          "schema": {
+            "description": "The project of that chat, when it has one",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "session_id",
+          "required": true,
+          "schema": {
+            "description": "The chat",
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "The background jobs of a chat, newest first: running ones with their step, ended ones with their result",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": true,
+        "mcp": false,
+        "owner_only": false,
+        "scope": "read"
+      }
+    },
+    {
+      "errors": [
+        {
+          "code": -32005,
+          "data": {
+            "type": "job_limit"
+          },
+          "message": "The user has `voice.max_jobs_per_user` running jobs"
+        },
+        {
+          "code": -32005,
+          "data": {
+            "type": "agent_busy"
+          },
+          "message": "The agent works on another job"
+        },
+        {
+          "code": -32005,
+          "data": {
+            "type": "needs_2_slots"
+          },
+          "message": "`serving.slots` is 1: a job with an installed model would hold the only slot"
+        },
+        {
+          "code": -32005,
+          "data": {
+            "type": "slots_busy"
+          },
+          "message": "Jobs with an installed model use every slot but the one kept for calls (`data.running`, `data.slots`)"
+        },
+        {
+          "code": -32005,
+          "data": {
+            "type": "other_model"
+          },
+          "message": "An open call or a running job uses another installed model"
+        },
+        {
+          "code": -32005,
+          "data": {
+            "type": "model_required"
+          },
+          "message": "No model was named and none is chosen"
+        },
+        {
+          "code": -32005,
+          "data": {
+            "type": "work_limit"
+          },
+          "message": "Every remembered request of the user belongs to a running job"
+        },
+        {
+          "code": -32005,
+          "data": {
+            "type": "request_conflict"
+          },
+          "message": "This `request_id` was used with other parameters"
+        },
+        {
+          "code": -32004,
+          "data": {
+            "type": "agent_not_found"
+          },
+          "message": "No such agent in the session"
+        },
+        {
+          "code": -32004,
+          "data": {
+            "type": "model_not_found"
+          },
+          "message": "The model is not installed"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "session_id",
+              "value": "chat"
+            },
+            {
+              "name": "title",
+              "value": "Prices"
+            },
+            {
+              "name": "agent_name",
+              "value": "Researcher"
+            },
+            {
+              "name": "message",
+              "value": "Compare the prices of three suppliers"
+            },
+            {
+              "name": "request_id",
+              "value": "first"
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "agent": "job-1a2b3c4d",
+              "agent_name": "Researcher",
+              "session_id": "chat/agents/job-1a2b3c4d",
+              "status": "working",
+              "stop_confirmed": false,
+              "task_id": "t_example",
+              "title": "Prices"
+            }
+          }
+        }
+      ],
+      "name": "work.start",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "agent",
+          "required": false,
+          "schema": {
+            "description": "The ID of an agent of this chat (`agents.set`, or `agent` of an earlier job), which goes on with its\nconversation",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "agent_name",
+          "required": false,
+          "schema": {
+            "description": "Instead of `agent`: a readable name for its role, up to 60 characters. The same name again is the same\nagent; while that one works, a second one gets the next number. Without both, a new agent has the title\nas its name",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "approval_mode",
+          "required": false,
+          "schema": {
+            "description": "`full_access`, `sandboxed` or `strict`. Without it: that of your open call, or the Engine's own",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "message",
+          "required": true,
+          "schema": {
+            "description": "What is to be done, up to 32768 bytes",
+            "type": "string"
+          }
+        },
+        {
+          "name": "model",
+          "required": false,
+          "schema": {
+            "description": "The chat model. Without it: the agent's own, that of your open call on this chat, or the Engine's",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "project_id",
+          "required": false,
+          "schema": {
+            "description": "The project of that chat, when it has one",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "request_id",
+          "required": true,
+          "schema": {
+            "description": "A new ID for each job. The same request again returns the first job",
+            "type": "string"
+          }
+        },
+        {
+          "name": "session_id",
+          "required": true,
+          "schema": {
+            "description": "The chat the job belongs to",
+            "type": "string"
+          }
+        },
+        {
+          "name": "title",
+          "required": false,
+          "schema": {
+            "description": "A name for the job, up to 200 characters. Without it: the beginning of the message",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "Give work to an agent of the chat, which does it in the background with the tools of the chat",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": false,
+        "mcp": false,
+        "owner_only": false,
+        "scope": "exec"
+      }
+    },
+    {
+      "errors": [
+        {
+          "code": -32004,
+          "data": {
+            "type": "task_not_found"
+          },
+          "message": "No such job of this chat, or it was kept for its hour"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "session_id",
+              "value": "chat"
+            },
+            {
+              "name": "task_id",
+              "value": "t_example"
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "result": {
+                "answer": "Three points were open."
+              },
+              "status": "completed",
+              "stop_confirmed": true,
+              "task_id": "t_example"
+            }
+          }
+        }
+      ],
+      "name": "work.status",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "project_id",
+          "required": false,
+          "schema": {
+            "description": "The project of that chat, when it has one",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "session_id",
+          "required": true,
+          "schema": {
+            "description": "The chat the job belongs to",
+            "type": "string"
+          }
+        },
+        {
+          "name": "task_id",
+          "required": true,
+          "schema": {
+            "description": "From `work.start`",
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "Read a background job: its status, its answer, or the reason it failed",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": true,
+        "mcp": false,
+        "owner_only": false,
+        "scope": "read"
       }
     },
     {

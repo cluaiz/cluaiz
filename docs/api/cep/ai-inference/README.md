@@ -2,7 +2,7 @@
 
 <!-- Generated from the CEP registry by api/tests/cep_docs.rs; do not edit. -->
 
-How it works: [`sessions.*` overview](./sessions/README.md), [`context.*` overview](./context/README.md).
+How it works: [`sessions.*` overview](./sessions/README.md), [`context.*` overview](./context/README.md), [`voice.*` overview](./voice/README.md).
 
 | Method | Scope | Runs as | Summary |
 |---|---|---|---|
@@ -56,5 +56,14 @@ How it works: [`sessions.*` overview](./sessions/README.md), [`context.*` overvi
 | [`sessions.revoke_grants`](./sessions/sessions.revoke_grants.md) | write | sync | Asks again for this session's tools (or one tool) |
 | [`sessions.search`](./sessions/sessions.search.md) | read | sync | Messages of a session that fit a query, or text from the other sessions |
 | [`sessions.set_header`](./sessions/sessions.set_header.md) | write | sync | Creates or changes a session's header (title, project, the app's own fields) |
+| [`voice.change`](./voice/voice.change.md) | exec | sync | Change how the open call talks |
+| [`voice.end`](./voice/voice.end.md) | exec | sync | End the call |
+| [`voice.events`](./voice/voice.events.md) | read | sync | Wait for what happens in the call: text, state and speech to play |
+| [`voice.input`](./voice/voice.input.md) | exec | sync | Send the next packet of microphone audio |
+| [`voice.interrupt`](./voice/voice.interrupt.md) | exec | sync | Stop the current turn and listen again |
+| [`voice.pause`](./voice/voice.pause.md) | exec | sync | Stop the microphone and the current turn |
+| [`voice.played`](./voice/voice.played.md) | exec | sync | Report how much of a chunk was heard |
+| [`voice.resume`](./voice/voice.resume.md) | exec | sync | Listen again after a pause |
+| [`voice.start`](./voice/voice.start.md) | exec | sync | Start a push-to-talk call on a chat, with installed speech models |
 
 All categories: [CEP reference](../README.md). Folder: `docs/api/cep/ai-inference/`.

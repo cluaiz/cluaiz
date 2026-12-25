@@ -33,6 +33,7 @@ pub mod tokens;
 pub mod tools;
 pub mod web;
 pub mod workspace;
+pub mod voice;
 
 pub fn registry() -> Registry<CallCtx> {
     let mut registry = Registry::new();
@@ -40,6 +41,7 @@ pub fn registry() -> Registry<CallCtx> {
     agents::register(&mut registry);
     approvals::register(&mut registry);
     audio::register(&mut registry);
+    voice::register(&mut registry);
     audit::register(&mut registry);
     chat::register(&mut registry);
     config::register(&mut registry);

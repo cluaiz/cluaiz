@@ -16,8 +16,8 @@ use std::path::{Path, PathBuf};
 
 /// The five categories (the App's API sidebar) and the CEP groups in each
 const CATEGORIES: [(&str, &str, &[&str]); 5] = [
-    ("ai-inference", "AI & Inference Core", &["chat", "audio", "sessions", "notes", "embeddings", "prompts", "context", "kv"]),
-    ("agents-tools", "Agents, MCP & Tools", &["agents", "tools", "approvals"]),
+    ("ai-inference", "AI & Inference Core", &["chat", "audio", "sessions", "notes", "embeddings", "prompts", "context", "kv", "voice"]),
+    ("agents-tools", "Agents, MCP & Tools", &["agents", "tools", "approvals", "work"]),
     ("filesystem", "Filesystem & Workspace", &["fs", "workspace", "projects", "web"]),
     ("models", "Models & Engine Vault", &["models", "providers"]),
     ("system", "System & Infrastructure", &["system", "config", "storage", "users", "orgs", "activity", "usage", "tokens", "security", "tasks", "rpc"]),
