@@ -54,7 +54,7 @@ fn call(request: &[u8]) -> Option<Vec<u8>> {
         Ok(engine) => engine,
         Err(message) => return Some(error_reply(&CepError::unavailable("engine_start_failed", message))),
     };
-    let ctx = CallCtx { state: engine.state.clone() };
+    let ctx = CallCtx { state: engine.state.clone(), remote: false };
     engine.runtime.block_on(engine.state.cep.call(ctx, engine.owner.clone(), request))
 }
 

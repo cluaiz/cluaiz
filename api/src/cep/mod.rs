@@ -17,6 +17,8 @@ use std::time::Duration;
 #[derive(Clone)]
 pub struct CallCtx {
     pub state: Arc<AppState>,
+    /// The request came from another machine, so a path of this one is of no use to it
+    pub remote: bool,
 }
 
 pub type CepEngine = Engine<CallCtx>;

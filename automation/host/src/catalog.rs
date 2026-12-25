@@ -78,7 +78,7 @@ impl Snapshot {
         }
         let owner = Arc::new(Principal::owner());
         let call = |method: &'static str, params: Map<String, Value>| {
-            let ctx = CallCtx { state: state.clone() };
+            let ctx = CallCtx { state: state.clone(), remote: false };
             let owner = owner.clone();
             async move { state.cep.invoke(ctx, owner, method, params, CallMeta::default()).await }
         };

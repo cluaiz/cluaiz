@@ -29,7 +29,7 @@ struct World {
 impl World {
     async fn get(&self, method: &str, params: Value) -> Result<Value> {
         let Value::Object(params) = params else { unreachable!() };
-        let ctx = CallCtx { state: self.state.clone() };
+        let ctx = CallCtx { state: self.state.clone(), remote: false };
         let answer = self.state.cep.invoke(ctx, self.owner.clone(), method, params, envelope::Meta::default()).await;
         answer.map_err(|e| anyhow!("{method}: {e:?}"))
     }
@@ -51,7 +51,7 @@ impl World {
     /// The answer of a method that must ask the user first: its reason, and where links lead
     async fn asks(&self, method: &str, params: Value) -> Result<(String, Value)> {
         let Value::Object(params) = params else { unreachable!() };
-        let ctx = CallCtx { state: self.state.clone() };
+        let ctx = CallCtx { state: self.state.clone(), remote: false };
         let answer = self.state.cep.invoke(ctx, self.owner.clone(), method, params, envelope::Meta::default()).await;
         let error = answer.err().with_context(|| format!("{method} did not ask"))?;
         ensure!(error.kind() == Some("permissions_unconfirmed"), "{error:?}");
@@ -307,7 +307,7 @@ async fn other_caller(w: &World) -> Result<()> {
     let params = json!({"automation":World::automation("asked", &folder, json!(["write"])),"project":w.project,"permissions_confirmed":true});
     let who = Arc::new(Principal { id: "token:bot".into(), owner: false, ..Principal::owner() });
     let save = |approval: Option<String>| {
-        let ctx = CallCtx { state: w.state.clone() };
+        let ctx = CallCtx { state: w.state.clone(), remote: false };
         let meta = envelope::Meta { approval, ..Default::default() };
         w.state.cep.invoke(ctx, who.clone(), "automations.save", params.as_object().unwrap().clone(), meta)
     };

@@ -119,7 +119,7 @@ async fn answer(state: &Arc<AppState>, method: &str, params: Map<String, Value>)
             if let Some(call) = super::extensions::call_tool(state, &name, arguments.clone(), caller) {
                 return Ok(tool_result(call.await));
             }
-            let ctx = CallCtx { state: state.clone() };
+            let ctx = CallCtx { state: state.clone(), remote: false };
             match state.cep.invoke(ctx, MCP.clone(), &name, arguments, CallMeta::default()).await {
                 Err(error) if error.code == METHOD_NOT_FOUND => Err(CepError::invalid_params(format!("Unknown tool: {name}"), Vec::new(), None)),
                 outcome => Ok(tool_result(outcome)),

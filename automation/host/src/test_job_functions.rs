@@ -127,7 +127,7 @@ impl World {
     async fn invoke(&self, who: &Arc<Principal>, method: &str, params: Value) -> Result<Value, CepError> {
         let Value::Object(params) = params else { unreachable!() };
         let meta = envelope::Meta { stop_with_caller: true, ..Default::default() };
-        self.state.cep.invoke(CallCtx { state: self.state.clone() }, who.clone(), method, params, meta).await
+        self.state.cep.invoke(CallCtx { state: self.state.clone(), remote: false }, who.clone(), method, params, meta).await
     }
     /// `invoke` for a call that must work
     async fn get(&self, who: &Arc<Principal>, method: &str, params: Value) -> Result<Value> {

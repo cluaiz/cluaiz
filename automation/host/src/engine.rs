@@ -93,7 +93,7 @@ pub fn step_error(error: CepError) -> AutomationError {
 
 impl EngineDoor {
     async fn invoke(&self, principal: &Arc<Principal>, method: &str, params: Map<String, Value>, approval: Option<String>) -> Result<Value, CepError> {
-        let ctx = CallCtx { state: self.state.clone() };
+        let ctx = CallCtx { state: self.state.clone(), remote: false };
         // A step's timeout or cancel ends the method too (a one-off tool server stops with it)
         self.state.cep.invoke(ctx, principal.clone(), method, params, CallMeta { approval, stop_with_caller: true, ..Default::default() }).await
     }

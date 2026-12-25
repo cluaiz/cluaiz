@@ -104,7 +104,7 @@ async fn jobs_start_up_to_the_limit_and_only_for_the_user_of_the_chat() {
     let shared = work::Shared::default();
     registry.add("probe.offers", Meta::new(Scope::Exec, "What a turn offers the model").example(json!({"session":"chat","model":"m"}), json!([])), move |ctx, call, p: Probe| offers(ctx, call, p.session, shared.clone()));
     let engine = Engine::new(registry, ApprovalStore::new(Duration::from_secs(60)), TaskStore::new(32, 600_000, 600_000), Limits::default(), "Test", "0");
-    let ctx = CallCtx { state: Arc::new(crate::AppState::new_test_state(std::env::temp_dir())) };
+    let ctx = CallCtx { state: Arc::new(crate::AppState::new_test_state(std::env::temp_dir())), remote: false };
     let me = Arc::new(Principal::owner());
     let you = Arc::new(Principal { id: "token:you".into(), scopes: Scope::ALL.to_vec(), roots: None, on_denied: OnDenied::Error, owner: false, groups: None });
     let ask = async |who: &Arc<Principal>, method: &str, params: Value| {

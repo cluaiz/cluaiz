@@ -8,14 +8,14 @@ use super::CallCtx;
 use crate::state::AppState;
 use axum::{
     body::Bytes,
-    extract::{Extension, State},
+    extract::{ConnectInfo, Extension, State},
     http::{header, HeaderMap, StatusCode},
     response::{IntoResponse, Response},
 };
 use crate::auth::Caller;
 use cluaiz_cep::{envelope, CepError};
 use serde_json::Value;
-use std::sync::Arc;
+use std::{net::SocketAddr, sync::Arc};
 
 tokio::task_local! {
     /// The API key name and client address of the request being served (set by the auth middleware
@@ -35,13 +35,13 @@ fn json_reply(status: StatusCode, body: Vec<u8>) -> Response {
     (status, [(header::CONTENT_TYPE, "application/json")], body).into_response()
 }
 
-pub async fn handle(State(state): State<Arc<AppState>>, caller: Option<Extension<Caller>>, headers: HeaderMap, body: Bytes) -> Response {
+pub async fn handle(State(state): State<Arc<AppState>>, caller: Option<Extension<Caller>>, peer: Option<Extension<ConnectInfo<SocketAddr>>>, headers: HeaderMap, body: Bytes) -> Response {
     if !is_json(&headers) {
         let error = CepError::invalid_request("Content-Type must be application/json");
         let body = serde_json::to_vec(&envelope::err(Value::Null, &error)).unwrap_or_default();
         return json_reply(StatusCode::UNSUPPORTED_MEDIA_TYPE, body);
     }
-    let ctx = CallCtx { state: state.clone() };
+    let ctx = CallCtx { state: state.clone(), remote: peer.is_some_and(|Extension(peer)| !peer.0.ip().to_canonical().is_loopback()) };
     match state.cep.call(ctx, Arc::new(caller.map_or(Caller::Owner, |Extension(c)| c).principal()), &body).await {
         Some(reply) => json_reply(StatusCode::OK, reply),
         // Only notifications: nothing to answer

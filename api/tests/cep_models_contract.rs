@@ -208,6 +208,7 @@ async fn test_models_registry_inspect_remove_validation_and_retired_routes() -> 
             .call(
                 cluaiz_api::cep::CallCtx {
                     state: state.clone(),
+                    remote: false,
                 },
                 principal.clone(),
                 &request,

@@ -362,6 +362,7 @@ async fn test_tools_install_task_files_settings_cache_execution_and_boundaries()
             .call(
                 cluaiz_api::cep::CallCtx {
                     state: state.clone(),
+                    remote: false,
                 },
                 principal.clone(),
                 &request,

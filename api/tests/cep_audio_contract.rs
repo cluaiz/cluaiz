@@ -116,6 +116,7 @@ async fn test_audio_validation_tasks_policy_and_route_cutover() -> Result<()> {
         .call(
             cluaiz_api::cep::CallCtx {
                 state: state.clone(),
+                    remote: false,
             },
             principal,
             &request,
@@ -150,7 +151,7 @@ async fn test_audio_validation_tasks_policy_and_route_cutover() -> Result<()> {
         "input_source":{"type":"file","data":outside.path()}});
     for method in ["audio.run", "tasks.result"] {
         let bytes = serde_json::to_vec(&json!({"jsonrpc":"2.0","id":1,"method":method,"params":next_params}))?;
-        let reply = state.cep.call(cluaiz_api::cep::CallCtx { state:state.clone() }, source_principal.clone(), &bytes)
+        let reply = state.cep.call(cluaiz_api::cep::CallCtx { state:state.clone(), remote: false }, source_principal.clone(), &bytes)
             .await.context("Scoped source reply")?;
         let reply: Value = serde_json::from_slice(&reply)?;
         if method == "audio.run" {

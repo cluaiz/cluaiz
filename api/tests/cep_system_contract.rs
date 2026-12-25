@@ -111,6 +111,7 @@ async fn test_plan_path_roots_and_storage_write_scope_are_checked() -> Result<()
             .call(
                 cluaiz_api::cep::CallCtx {
                     state: state.clone(),
+                    remote: false,
                 },
                 principal.clone(),
                 &bytes,
