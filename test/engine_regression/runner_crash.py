@@ -10,7 +10,7 @@ server, the same crash hits the server itself, and the crash cases fail: that is
 The cases `abort_*` and `print` need a debug build (`CLUAIZ_FAULT`, engine/runtime/src/fault.rs). Linux and
 Windows (runner_system.py). Never point --home at a home in use.
 
-`slow_client`, `unread_answer` and `unread_limit` need small socket buffers, else the system itself keeps the whole answer. A network of its own has
+`slow_client`, `unread_answer`, `unread_limit` and `own_timings` need small socket buffers, else the system itself keeps the whole answer. A network of its own has
 them without a change to the machine (Linux):
 
     sudo unshare -n bash -c 'ip link set lo up; sysctl -qw net.ipv4.tcp_wmem="4096 16384 16384"; \
@@ -118,7 +118,7 @@ class Chat(threading.Thread):
         super().__init__(daemon=True)
         self.body = {"model": model or A.model, "messages": [{"role": "user", "content": content}], "max_tokens": max_tokens, "stream": True, "temperature": 0,
                      "think_mode": "off", "tools": [], "stream_options": {"include_usage": True}, **body}
-        self.text, self.pieces, self.errors, self.broken, self.done, self.status, self.id = "", 0, [], None, False, None, None
+        self.text, self.pieces, self.errors, self.broken, self.done, self.status, self.id, self.engine = "", 0, [], None, False, None, None, None
         self.first = threading.Event()
         self.read, self.times = read, []
         self.start()
@@ -149,6 +149,7 @@ class Chat(threading.Thread):
                     break
                 event = json.loads(line[5:])
                 self.id = self.id or event.get("id")
+                self.engine = event.get("engine") or self.engine
                 if event.get("error"):
                     self.errors.append(json.dumps(event["error"]))
                 for choice in event.get("choices") or []:
@@ -519,6 +520,24 @@ def case_unread_limit():
     slow.end(30)
     assert len(slow.errors) == 1 and "max_unread_bytes" in slow.errors[0] and slow.pieces > 100, f"{slow.errors} {slow.pieces} pieces {slow.broken}"
     print(f"      {slow.pieces} pieces and then {slow.errors[0][:110]}")
+
+
+def case_own_timings():
+    """A client that reads on late gets the timings of its own answer, not of one that ended meanwhile"""
+    small_buffers()
+    s = Server(slots=2, n_ctx=16384)
+    yield s
+    works(s)
+    slow = Chat(LONG, 1500, read=False, **ENDLESS)
+    assert slow.first.wait(60) and slow.id, f"no text: {slow.errors} {slow.broken}"
+    idle_after(s, 150)
+    other = Chat("Say hello.", 20, **ENDLESS).end(60)
+    other.answered()
+    slow.read = True
+    slow.end(60).answered()
+    made = [chat.engine["timings"]["predicted_n"] for chat in (slow, other)]
+    print(f"      timings of {made[0]} and {made[1]} tokens for answers of 1500 and 20")
+    assert abs(made[0] - 1500) <= 1 and abs(made[1] - 20) <= 1, made
 
 
 def case_print():

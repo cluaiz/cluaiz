@@ -125,6 +125,12 @@ pub struct ContextReport {
     /// MTP guesses in this answer, when MTP drafted (none = MTP not used)
     #[serde(skip_serializing_if = "Option::is_none")]
     pub mtp: Option<MtpReport>,
+    /// Timings and thinking of the same generation: the host's `last_*` may be of a request that ended since.
+    /// The engine report shows them beside the context, not in it
+    #[serde(skip)]
+    pub timings: Option<GenerationTimings>,
+    #[serde(skip)]
+    pub thinking: Option<ThinkingReport>,
 }
 
 /// MTP speculative decoding in one answer: tokens the drafter guessed and the target kept

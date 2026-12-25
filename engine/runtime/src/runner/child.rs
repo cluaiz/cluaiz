@@ -266,7 +266,8 @@ impl Runner {
         // Held by the generation until it has ended, also when nobody reads its text any more
         let context = context.lock().await.clone();
         self.running().remove(&id);
-        let (timings, thinking) = (self.host.last_timings().await, self.host.last_thinking().await);
+        // Of this request; the host's last ones may be of another
+        let (timings, thinking) = context.as_ref().map_or((None, None), |report| (report.timings, report.thinking.clone()));
         if is_media {
             let session = self.host.active_session.lock().await;
             let projector = session.as_ref().and_then(|s| Some(ProjectorState { path: s.projector_path()?.to_path_buf(), support: s.projector_support() }));

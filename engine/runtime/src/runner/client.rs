@@ -186,6 +186,7 @@ impl Client {
             }
             FromRunner::End { id, timings, thinking, context } => {
                 let request = lock(&self.requests).remove(&id);
+                let context = context.map(|report| ContextReport { timings, thinking: thinking.clone(), ..report });
                 if let Some(slot) = slot.upgrade() {
                     runtime.block_on(slot.finished(timings, thinking, context.clone()));
                 }

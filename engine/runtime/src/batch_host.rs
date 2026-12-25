@@ -82,9 +82,9 @@ pub(crate) fn text_job(
                 Ok(()) => {
                     // Stored before the queue drops, so they are ready when the stream ends
                     *reports.timings.blocking_lock() = done.timings;
-                    *reports.thinking.blocking_lock() = done.thinking;
+                    *reports.thinking.blocking_lock() = done.thinking.clone();
                     if let Some(mut context) = reports.request_context.take() {
-                        *context = done.context.clone();
+                        *context = done.context.clone().map(|report| ContextReport { timings: done.timings, thinking: done.thinking.clone(), ..report });
                     }
                     *reports.context.blocking_lock() = done.context;
                 }
@@ -195,11 +195,13 @@ mod tests {
             (job.done)(JobDone {
                 result: Ok(()),
                 context: Some(ContextReport { n_tokens, ..Default::default() }),
-                timings: None,
+                timings: Some(GenerationTimings { predicted_n: n_tokens as i32, ..Default::default() }),
                 thinking: None,
                 slot: 0,
             });
         }
+        let timed = |context: &Mutex<Option<ContextReport>>| context.blocking_lock().as_ref().and_then(|r| r.timings).map(|t| t.predicted_n);
+        assert_eq!((timed(&first), timed(&second)), (Some(50), Some(100)));
         assert_eq!(first.blocking_lock().as_ref().map(|r| r.n_tokens), Some(50));
         assert_eq!(second.blocking_lock().as_ref().map(|r| r.n_tokens), Some(100));
         assert_eq!(global.blocking_lock().as_ref().map(|r| r.n_tokens), Some(100));

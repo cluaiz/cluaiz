@@ -206,9 +206,10 @@ impl EngineHost {
                         // text request starts from an empty cache instead of matching a wrong prefix
                         *tokens_guard = if is_media { Vec::new() } else { new_tokens };
                         // Stored before the queue drops, so it is ready when the stream ends
-                        *timings_arc.blocking_lock() = Some(llama.timings());
-                        *thinking_arc.blocking_lock() = llama.thinking_report();
-                        let report = llama.context_report();
+                        let (timings, thinking) = (Some(llama.timings()), llama.thinking_report());
+                        *timings_arc.blocking_lock() = timings;
+                        *thinking_arc.blocking_lock() = thinking.clone();
+                        let report = llama.context_report().map(|report| ContextReport { timings, thinking, ..report });
                         if let Some(context) = context.as_deref_mut() {
                             *context = report.clone();
                         }

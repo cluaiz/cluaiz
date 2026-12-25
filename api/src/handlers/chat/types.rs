@@ -371,7 +371,7 @@ pub fn engine_error_type(message: &str) -> &'static str {
     }
 }
 
-/// The request's context and the host's latest timings and model load diagnostics.
+/// The request's context, timings and thinking, and the values the loaded model was loaded with.
 pub async fn engine_report(
     host: &cluaiz_runtime::EngineHost,
     context: Option<&cluaiz_runtime::ContextReport>,
@@ -380,8 +380,8 @@ pub async fn engine_report(
     let settings = host.loaded_settings.lock().await.clone();
     let physical_cores = cluaiz_hw::HardwareProber::current().cpu.physical_cores;
     json!({
-        "timings": host.last_timings().await,
-        "thinking": host.last_thinking().await,
+        "timings": context.and_then(|report| report.timings),
+        "thinking": context.and_then(|report| report.thinking.as_ref()),
         "context": context,
         "load": plan.map(|p| json!({
             "placement": format!("{:?}", p.selected_tier),
