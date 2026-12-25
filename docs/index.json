@@ -469,6 +469,13 @@
   "metadata": true
  },
  {
+  "title": "sessions.files",
+  "description": "The files the user sent in the chats the caller may open, newest first, in pages: names and places, not their content",
+  "kind": "docs",
+  "path": "docs/api/cep/ai-inference/sessions/sessions.files.md",
+  "metadata": true
+ },
+ {
   "title": "sessions.getblob",
   "description": "Bytes stored for a session, by reference",
   "kind": "docs",
@@ -641,6 +648,55 @@
   "description": "Generated list of the Filesystem & Workspace CEP methods, from the Rust method registry.",
   "kind": "docs",
   "path": "docs/api/cep/filesystem/README.md",
+  "metadata": true
+ },
+ {
+  "title": "artifacts.delete",
+  "description": "Moves an item to Trash, or removes one that is in Trash for good",
+  "kind": "docs",
+  "path": "docs/api/cep/filesystem/artifacts/artifacts.delete.md",
+  "metadata": true
+ },
+ {
+  "title": "artifacts.get",
+  "description": "One item with its versions and its content; the owner on this machine also gets the path of the file",
+  "kind": "docs",
+  "path": "docs/api/cep/filesystem/artifacts/artifacts.get.md",
+  "metadata": true
+ },
+ {
+  "title": "artifacts.list",
+  "description": "The items the caller may see, newest content first, in pages",
+  "kind": "docs",
+  "path": "docs/api/cep/filesystem/artifacts/artifacts.list.md",
+  "metadata": true
+ },
+ {
+  "title": "artifacts.restore",
+  "description": "Takes an item out of Trash; with version, makes that version's content the newest version",
+  "kind": "docs",
+  "path": "docs/api/cep/filesystem/artifacts/artifacts.restore.md",
+  "metadata": true
+ },
+ {
+  "title": "artifacts.save",
+  "description": "Saves something a chat made as an item of the chat's project: once per key and content, else as a new version or a new item",
+  "kind": "docs",
+  "path": "docs/api/cep/filesystem/artifacts/artifacts.save.md",
+  "metadata": true
+ },
+ {
+  "title": "artifacts.separate",
+  "description": "Makes one version of an item an item of its own; the other versions stay",
+  "kind": "docs",
+  "path": "docs/api/cep/filesystem/artifacts/artifacts.separate.md",
+  "metadata": true
+ },
+ {
+  "title": "artifacts.update",
+  "description": "Renames, stars or pins an item",
+  "kind": "docs",
+  "path": "docs/api/cep/filesystem/artifacts/artifacts.update.md",
   "metadata": true
  },
  {
@@ -2107,6 +2163,13 @@
   "metadata": true
  },
  {
+  "title": "agents/src/workspace/artifacts",
+  "description": "What the AI made for a user (pages, documents, pictures), kept as plain files of the project: the folders on disk, the rule for a new version, Trash, and what was measured.",
+  "kind": "readme",
+  "path": "agents/src/workspace/artifacts/README.md",
+  "metadata": true
+ },
+ {
   "title": "api",
   "description": "The Engine's HTTP and SSE server (Axum): routes, auth, CEP, providers, and the optional local pipe or socket transport.",
   "kind": "readme",
@@ -2391,6 +2454,13 @@
   "description": "The runtime host: loads, shares and unloads models for chat, ONNX tasks and GGUF speech.",
   "kind": "readme",
   "path": "engine/runtime/README.md",
+  "metadata": true
+ },
+ {
+  "title": "engine/runtime/src/runner",
+  "description": "The chat model in a process of its own, so that a crash of llama.cpp or the graphics driver does not end the server.",
+  "kind": "readme",
+  "path": "engine/runtime/src/runner/README.md",
   "metadata": true
  },
  {
