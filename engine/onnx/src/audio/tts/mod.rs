@@ -10,7 +10,9 @@ pub mod romanized;
 mod numbers;
 mod rbnf;
 mod audio_stream;
+mod phrasing;
 mod reading;
+mod word_times;
 pub mod tts_router;
 pub mod vocoder;
 pub mod g2p;
@@ -39,6 +41,7 @@ pub fn is_experimental_family(tag: &str) -> bool {
 }
 pub use manifest_loader::TtsModelManifest;
 pub use audio_stream::SpeechStopped;
+pub use word_times::{WordTime, WordTimes};
 pub use tts_router::route_tts_inference;
 pub use vocoder::NativeVocoder;
 

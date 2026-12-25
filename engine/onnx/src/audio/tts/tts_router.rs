@@ -3,6 +3,8 @@ use ort::session::Session;
 pub use super::audio_stream::AudioSink;
 use super::audio_stream::AudioStream;
 use super::reading::{self, Chunk};
+use super::phrasing::Phrasing;
+use super::word_times::{self, Places, WordTimes};
 #[cfg(test)]
 use super::reading::chunk_tts_text;
 
@@ -56,7 +58,7 @@ pub fn route_tts_inference(
     // Only the legacy envelope prefix can select a voice; user text is never metadata.
     let voice = prompt.find("[TEXT_INPUT")
         .and_then(|start| extract_parameter(&prompt[..start], "voice"));
-    route_tts_input(engine, session, &raw_text_input, voice.as_deref(), None, 1.0, None)
+    route_tts_input(engine, session, &raw_text_input, voice.as_deref(), None, 1.0, None, None)
 }
 
 /// Synthesize actual text without interpreting transport tags as user content.
@@ -65,13 +67,14 @@ pub fn route_tts_text(
     session: &mut Session,
     raw_text_input: &str,
 ) -> Result<String> {
-    route_tts_input(engine, session, raw_text_input, None, None, 1.0, None)
+    route_tts_input(engine, session, raw_text_input, None, None, 1.0, None, None)
 }
 
 /// Synthesize text with a requested voice (None: by language), the text's language (None: from
 /// its script, the voice or the model) and speaking rate (1.0 = normal). With `on_audio`, Kokoro
 /// and Piper send each phrase while the next one is synthesized; the returned WAV is the whole
-/// text either way.
+/// text either way. `words` gets the times of the words from Kokoro.
+#[allow(clippy::too_many_arguments)]
 pub fn route_tts_with(
     engine: &crate::engine::OnnxEngine,
     session: &mut Session,
@@ -79,11 +82,13 @@ pub fn route_tts_with(
     voice: Option<&str>,
     language: Option<&str>,
     speed: f32,
+    words: Option<&WordTimes>,
     on_audio: Option<AudioSink<'_>>,
 ) -> Result<String> {
-    route_tts_input(engine, session, raw_text_input, voice, language, speed, on_audio)
+    route_tts_input(engine, session, raw_text_input, voice, language, speed, words, on_audio)
 }
 
+#[allow(clippy::too_many_arguments)]
 fn route_tts_input(
     engine: &crate::engine::OnnxEngine,
     session: &mut Session,
@@ -91,6 +96,7 @@ fn route_tts_input(
     requested_voice: Option<&str>,
     requested_language: Option<&str>,
     speed: f32,
+    words: Option<&WordTimes>,
     on_audio: Option<AudioSink<'_>>,
 ) -> Result<String> {
     if raw_text_input.trim().is_empty() {
@@ -124,6 +130,11 @@ fn route_tts_input(
         .map(str::to_owned)
         .unwrap_or_else(|| base_language.to_owned());
     let text_chunks = reading::prepare(raw_text_input, &language)?;
+    // Only a caller that asks pays for reading each word once more
+    let words = words.map(|times| {
+        let spoken = text_chunks.iter().map(reading::spoken_words).sum();
+        (Places::new(&reading::words_alone(raw_text_input, &language), spoken), times)
+    });
     let normalized_text = text_chunks.iter().map(|chunk| chunk.text.as_str()).collect::<Vec<_>>().join(" ");
     let raw_text_input = normalized_text.as_str();
     tracing::debug!(
@@ -168,7 +179,7 @@ fn route_tts_input(
             handle_vits_piper(engine, session, &text_chunks, &manifest, sample_rate, speed, on_audio)
         }
         super::family_adapter::TtsFamily::Kokoro => {
-            handle_kokoro(engine, session, &text_chunks, sample_rate, requested_voice, requested_language, speed, on_audio)
+            handle_kokoro(engine, session, &text_chunks, sample_rate, requested_voice, requested_language, speed, words, on_audio)
         }
         super::family_adapter::TtsFamily::Matcha => {
             let pcm = super::families::matcha::execute(engine, session, raw_text_input)?;
@@ -335,8 +346,10 @@ fn handle_kokoro(
     requested_voice: Option<&str>,
     requested_language: Option<&str>,
     speed: f32,
+    mut words: Option<(Places, &WordTimes)>,
     on_audio: Option<AudioSink<'_>>,
 ) -> Result<String> {
+    let mut phrasing = Phrasing::new(on_audio.is_some());
     let mut stream = AudioStream::new(on_audio, sample_rate);
     tracing::debug!(
         "🎙️ [TTS Router] Kokoro Handler Activated with sample_rate={}Hz.",
@@ -379,13 +392,18 @@ fn handle_kokoro(
         .map_err(|e| anyhow!("Kokoro style embedding load failed for voice '{}': {}. Place a voice .bin file in the model's voices/ directory.", selected_voice, e))?;
 
     let mut pause_before_ms = 0;
-    for (chunk_idx, text_chunk) in text_chunks.iter().enumerate() {
+    let mut rest = text_chunks;
+    while !rest.is_empty() {
+        let made = std::time::Duration::from_secs_f64(all_pcm_samples.len() as f64 / sample_rate as f64);
+        let (text_chunk, chunks) = reading::phrase(rest, phrasing.room(made))?;
+        rest = &rest[chunks..];
         let processed_text = super::g2p::process_text_for_family_with_lang(
             text_chunk.text.trim(),
             &super::family_adapter::TtsFamily::Kokoro,
             model_dir,
             Some(active_lang),
         );
+        let processed_text = tight(&processed_text);
         let mut token_ids: Vec<i64> = if let Some(ref pmap) = phoneme_map {
             let ids = pmap.text_to_ids_no_pad(&processed_text);
             pmap.require_phonemes(&ids)?;
@@ -407,27 +425,66 @@ fn handle_kokoro(
         }
 
         tracing::debug!(
-            "🎙️ [Kokoro Handler] Chunk {}/{}: {} chars → {} tokens",
-            chunk_idx + 1,
-            text_chunks.len(),
+            "🎙️ [Kokoro Handler] {} chunks in one phrase, {} left: {} chars → {} tokens",
+            chunks,
+            rest.len(),
             text_chunk.text.len(),
             token_ids.len()
         );
 
-        let chunk_pcm =
+        let began = std::time::Instant::now();
+        let super::families::kokoro::Voiced { pcm, frames } =
             super::families::kokoro::execute(session, &token_ids, &style_vector, speed)?;
+        phrasing.made(text_chunk.text.chars().count(), began.elapsed());
 
-        reading::append_audio(&mut all_pcm_samples, &chunk_pcm, sample_rate, pause_before_ms)?;
+        let voiced = reading::voiced(&pcm, sample_rate)?;
+        let cut = voiced.start;
+        reading::append_audio(&mut all_pcm_samples, &pcm[voiced.clone()], sample_rate, pause_before_ms)?;
+        if let Some((places, times)) = words.as_mut() {
+            // Where the first sample that the voice made would be: before the sound when quiet was cut
+            let from = all_pcm_samples.len() as f64 - voiced.len() as f64 - cut as f64;
+            let spans = kokoro_words(&processed_text, phoneme_map.as_ref(), &frames).unwrap_or_default();
+            let sum: f64 = frames.iter().map(|&f| f64::from(f)).sum();
+            let ms = |frame: f64| (from + frame * pcm.len() as f64 / sum) * 1000.0 / sample_rate as f64;
+            let spans: Vec<_> = spans.into_iter().map(|(start, end)| (ms(start), ms(end))).collect();
+            times.add(places.times(reading::spoken_words(&text_chunk), &spans));
+        }
         stream.settled(&all_pcm_samples)?;
         pause_before_ms = text_chunk.pause_after_ms;
     }
 
+    reading::end_audio(&mut all_pcm_samples, sample_rate, pause_before_ms)?;
     stream.finish(&all_pcm_samples)?;
     let sanitized_pcm = sanitize_audio_pcm(all_pcm_samples)?;
     let wav_bytes = vocoder_wav.encode_wav_bytes(&sanitized_pcm)?;
     use base64::Engine;
     let b64 = base64::engine::general_purpose::STANDARD.encode(&wav_bytes);
     Ok(format!("data:audio/wav;base64,{}", b64))
+}
+
+/// Phonemes as the voice learned them: a closing mark stands right behind its word, an opening one right
+/// before it. The reading rules put spaces around both
+fn tight(phonemes: &str) -> String {
+    let mut out = String::with_capacity(phonemes.len());
+    for part in phonemes.split_whitespace() {
+        let closing = part.chars().all(|c| matches!(c, ',' | '.' | '!' | '?' | ';' | ':' | ')' | '”' | '…'));
+        if !out.is_empty() && !closing && !out.ends_with(['(', '“']) {
+            out.push(' ');
+        }
+        out.push_str(part);
+    }
+    out
+}
+
+/// From which to which frame each word of a phrase sounds (`word_times::spans`)
+fn kokoro_words(phonemes: &str, map: Option<&super::phoneme_map::PhonemeMap>, frames: &[f32]) -> Option<Vec<(f64, f64)>> {
+    // Without the two tokens around the phrase
+    let tokens = |text: &str| map.map(|map| map.text_to_ids_no_pad(text).len().saturating_sub(2));
+    let parts = phonemes.split(' ').map(|part| {
+        let word = part.trim_end_matches([',', '.', '!', '?', ';', ':', ')', '”', '…']);
+        Some((tokens(part)?, tokens(word)?))
+    });
+    word_times::spans(&parts.collect::<Option<Vec<_>>>()?, tokens(" ")?, frames)
 }
 
 // NOTE: handle_diffusion_tts (Supertonic) removed.
@@ -481,6 +538,12 @@ mod tests {
         for case in data["languages"].as_array().unwrap() {
             assert_eq!(super::super::rules_g2p::script_language(case["input"].as_str().unwrap(), case["model"].as_str().unwrap()), case["expected"].as_str());
         }
+    }
+
+    #[test]
+    fn test_marks_stand_at_their_words_as_in_the_training_of_the_voice() {
+        assert_eq!(tight("jˈɛs , ( ðɪs wˈʌn ) ɪz ɡˈʊd . "), "jˈɛs, (ðɪs wˈʌn) ɪz ɡˈʊd.");
+        assert_eq!(tight(" . "), ".");
     }
 
     fn fixture() -> (String, usize, String) {

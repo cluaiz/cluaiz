@@ -8,6 +8,7 @@ use axum::{
 use cluaiz_models::types::manifest::{ModelRegistry, ModelRegistryEntry};
 use cluaiz_runtime::onnx_host::{
     AudioEvent, AudioInput, AudioOutput as NativeOutput, AudioTask, OnnxModel, SttOptions,
+    SttPass, WordTimes,
 };
 use serde::Deserialize;
 use serde_json::{json, Value};
@@ -209,6 +210,8 @@ fn validate_options(payload: &AudioExecuteRequest, task: AudioTask) -> anyhow::R
         translate: task == AudioTask::SpeechTranslation,
         voice: params.voice_id.filter(|v| !is_default_voice(v)),
         speed: params.speed,
+        pass: None,
+        words: None,
     })
 }
 
@@ -252,6 +255,26 @@ pub(crate) async fn dispatch_audio(
     call: Option<&cluaiz_cep::Call>,
     cancellation: Arc<std::sync::atomic::AtomicBool>,
 ) -> Result<DispatchedAudio, AudioError> {
+    dispatch_held(state, payload, call, cancellation, Held::default()).await
+}
+
+/// What the caller holds of a request while it runs
+#[derive(Default)]
+pub(crate) struct Held {
+    /// Ends a transcription early, or lets it go on from the last one while the sound grows
+    pub pass: Option<Arc<SttPass>>,
+    /// Gets the times of the spoken words
+    pub words: Option<Arc<WordTimes>>,
+}
+
+/// [`dispatch_audio`] for a caller that holds something of the request
+pub(crate) async fn dispatch_held(
+    state: &Arc<AppState>,
+    payload: AudioExecuteRequest,
+    call: Option<&cluaiz_cep::Call>,
+    cancellation: Arc<std::sync::atomic::AtomicBool>,
+    held: Held,
+) -> Result<DispatchedAudio, AudioError> {
     let is_text = payload
         .input_source
         .source_type
@@ -284,6 +307,7 @@ pub(crate) async fn dispatch_audio(
         Ok(options) => options,
         Err(e) => return error(StatusCode::BAD_REQUEST, "unsupported_parameter", e),
     };
+    (options.pass, options.words) = (held.pass, held.words);
     let entry = selected_model(state, payload.model.as_deref(), task).await?;
     if let Some(call) = call {
         authorize_model(state, call, &entry)

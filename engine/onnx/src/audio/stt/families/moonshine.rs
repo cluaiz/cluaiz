@@ -7,6 +7,7 @@
 
 use super::{SttEncoderKind, SttFamilyProfile};
 use crate::engine::OnnxEngine;
+use crate::media::SttPass;
 use anyhow::{anyhow, bail, Context, Result};
 use cluaiz_core::media_limits::MediaLimits;
 use ort::session::Session;
@@ -124,6 +125,8 @@ pub fn resolve_moonshine_profile(engine: &OnnxEngine) -> Result<SttFamilyProfile
         transcribe_token: None,
         translate_token: None,
         no_timestamps_token: None,
+        never: Vec::new(),
+        never_first: Vec::new(),
         supported_languages,
         // Moonshine paper / reference implementation bounds generation at ~6.5 tokens per second of audio.
         tokens_per_second_budget: 6.5,
@@ -138,6 +141,7 @@ pub fn encode_moonshine_waveform(
     pcm_samples: &[f32],
     profile: &SttFamilyProfile,
     limits: MediaLimits,
+    pass: &SttPass,
 ) -> Result<(Vec<usize>, Vec<f32>)> {
     let SttEncoderKind::RawWaveform { do_normalize } = profile.encoder_kind else {
         bail!("Moonshine encoder requires RawWaveform profile");
@@ -171,16 +175,18 @@ pub fn encode_moonshine_waveform(
 
     let num_samples = samples.len();
     let input_values = Value::from_array(([1usize, num_samples], samples))?;
-    let outputs = encoder.run(ort::inputs!["input_values" => input_values])?;
-    let output = outputs
-        .values()
-        .next()
-        .ok_or_else(|| anyhow!("Moonshine STT encoder output missing"))?;
-    let (shape, data) = output.try_extract_tensor::<f32>()?;
-    Ok((
-        shape.iter().map(|&n| n as usize).collect::<Vec<_>>(),
-        data.to_vec(),
-    ))
+    pass.during(|options| {
+        let outputs = encoder.run_with_options(ort::inputs!["input_values" => input_values], options)?;
+        let output = outputs
+            .values()
+            .next()
+            .ok_or_else(|| anyhow!("Moonshine STT encoder output missing"))?;
+        let (shape, data) = output.try_extract_tensor::<f32>()?;
+        Ok((
+            shape.iter().map(|&n| n as usize).collect::<Vec<_>>(),
+            data.to_vec(),
+        ))
+    })
 }
 
 #[cfg(test)]
@@ -311,6 +317,8 @@ mod tests {
             transcribe_token: None,
             translate_token: None,
             no_timestamps_token: None,
+            never: Vec::new(),
+            never_first: Vec::new(),
             supported_languages: vec!["en".to_string(), "english".to_string()],
             tokens_per_second_budget: 6.5,
             min_token_budget: 24,
@@ -318,17 +326,22 @@ mod tests {
 
         let pcm = [0.25f32, -0.25, 0.5, -0.5];
         let (shape, out) =
-            encode_moonshine_waveform(&mut session, &pcm, &profile, MediaLimits::default())
+            encode_moonshine_waveform(&mut session, &pcm, &profile, MediaLimits::default(), &SttPass::default())
                 .unwrap();
         assert_eq!(shape, vec![1, 4]);
         assert_eq!(out, pcm);
 
         profile.encoder_kind = SttEncoderKind::RawWaveform { do_normalize: true };
         let (norm_shape, norm_out) =
-            encode_moonshine_waveform(&mut session, &pcm, &profile, MediaLimits::default())
+            encode_moonshine_waveform(&mut session, &pcm, &profile, MediaLimits::default(), &SttPass::default())
                 .unwrap();
         assert_eq!(norm_shape, vec![1, 4]);
         let mean: f32 = norm_out.iter().sum::<f32>() / (norm_out.len() as f32);
         assert!(mean.abs() < 1e-5, "normalized mean={mean}");
+
+        let stopped = SttPass::default();
+        stopped.stop();
+        let error = encode_moonshine_waveform(&mut session, &pcm, &profile, MediaLimits::default(), &stopped).unwrap_err();
+        assert!(crate::audio::tts::SpeechStopped::caused(&error), "its owner keeps the model loaded");
     }
 }

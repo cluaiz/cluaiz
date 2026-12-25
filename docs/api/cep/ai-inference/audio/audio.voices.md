@@ -39,6 +39,7 @@ response: |
           "en-GB",
           "hi"
         ],
+        "speed": true,
         "voice_mode": "preset"
       },
       "data": [
@@ -162,7 +163,7 @@ Use this inventory when building the corresponding speech request.
 
 ## Response and field meanings
 
-object:"list" and model identify the inventory. data[] voice ids/languages include a default choice. capabilities describes languages, voice mode, language control and related constraints. A default-only GGUF inventory can mean reference-audio mode rather than dozens of missing presets.
+object:"list" and model identify the inventory. data[] voice ids/languages include a default choice. capabilities describes languages, voice mode, language control and related constraints; `speed: true` means that the `speed` of a request changes the pace. A default-only GGUF inventory can mean reference-audio mode rather than dozens of missing presets.
 
 The following response is an illustrative shape. IDs, byte counts, timings and array contents depend on the actual request and machine; shortened nested objects are not a second schema or a measured result.
 
@@ -179,6 +180,7 @@ The following response is an illustrative shape. IDs, byte counts, timings and a
         "en-GB",
         "hi"
       ],
+      "speed": true,
       "voice_mode": "preset"
     },
     "data": [

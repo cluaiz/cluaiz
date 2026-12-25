@@ -3,6 +3,7 @@
 use super::{SttEncoderKind, SttFamilyProfile};
 use crate::audio::stt::spectrogram::compute_log_mel_spectrogram;
 use crate::engine::OnnxEngine;
+use crate::media::SttPass;
 use anyhow::{anyhow, bail, Context, Result};
 use cluaiz_core::media_limits::MediaLimits;
 use ort::session::Session;
@@ -52,6 +53,17 @@ pub fn resolve_whisper_profile(engine: &OnnxEngine) -> Result<SttFamilyProfile> 
     let translate_token = token("<|translate|>")?;
     let no_timestamps_token = token("<|notimestamps|>")?;
     let end_of_text_token = token("<|endoftext|>")?;
+    // The model's own lists. The end of the text stays allowed in the first place: silence then gives no
+    // words instead of invented ones
+    let generation: serde_json::Value = std::fs::read(dir.join("generation_config.json"))
+        .ok()
+        .and_then(|bytes| serde_json::from_slice(&bytes).ok())
+        .unwrap_or_default();
+    let listed = |name: &str| -> Vec<i64> {
+        let ids = generation.get(name).and_then(|v| v.as_array());
+        let ids = ids.into_iter().flatten().filter_map(|v| v.as_i64());
+        ids.filter(|&id| id >= 0 && id != end_of_text_token).collect()
+    };
     let max_target_positions = base
         .max_target_positions
         .filter(|cap| *cap > 4)
@@ -72,9 +84,13 @@ pub fn resolve_whisper_profile(engine: &OnnxEngine) -> Result<SttFamilyProfile> 
         transcribe_token: Some(transcribe_token),
         translate_token: Some(translate_token),
         no_timestamps_token: Some(no_timestamps_token),
+        never: listed("suppress_tokens"),
+        never_first: listed("begin_suppress_tokens"),
         supported_languages: Vec::new(),
-        tokens_per_second_budget: 15.0,
-        min_token_budget: 64,
+        // Seconds do not limit the tokens: scripts written with byte tokens need several for each letter,
+        // and a decoder that is stuck is stopped by its repetition. The decoder's own length is the limit
+        tokens_per_second_budget: 0.0,
+        min_token_budget: max_target_positions,
     })
 }
 
@@ -85,6 +101,7 @@ pub fn encode_whisper_features(
     pcm_samples: &[f32],
     profile: &SttFamilyProfile,
     limits: MediaLimits,
+    pass: &SttPass,
 ) -> Result<(Vec<usize>, Vec<f32>)> {
     let SttEncoderKind::MelSpectrogram {
         n_mels,
@@ -128,14 +145,16 @@ pub fn encode_whisper_features(
     let (mel_flat, _actual_frames) = compute_log_mel_spectrogram(pcm_samples, &audio_cfg);
     let shape_vec = vec![1usize, n_mels, max_frames];
     let mel = Value::from_array((shape_vec, mel_flat))?;
-    let outputs = encoder.run(ort::inputs!["input_features" => mel])?;
-    let output = outputs
-        .values()
-        .next()
-        .ok_or_else(|| anyhow!("STT encoder output missing"))?;
-    let (shape, data) = output.try_extract_tensor::<f32>()?;
-    Ok((
-        shape.iter().map(|&n| n as usize).collect::<Vec<_>>(),
-        data.to_vec(),
-    ))
+    pass.during(|options| {
+        let outputs = encoder.run_with_options(ort::inputs!["input_features" => mel], options)?;
+        let output = outputs
+            .values()
+            .next()
+            .ok_or_else(|| anyhow!("STT encoder output missing"))?;
+        let (shape, data) = output.try_extract_tensor::<f32>()?;
+        Ok((
+            shape.iter().map(|&n| n as usize).collect::<Vec<_>>(),
+            data.to_vec(),
+        ))
+    })
 }

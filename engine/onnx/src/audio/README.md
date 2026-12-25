@@ -75,13 +75,54 @@ Alphabet JSON rules may use `before_sequence`/`after_sequence` for consecutive n
 
 Vietnamese OOV syllables use canonical decomposition to extract tone marks, reconstruct the remaining vowel-quality letters, then append the configured tone after the segmental sequence. `suffix_marks`, `default_suffix`, `checked_endings` and `checked_suffixes` are data-owned; existing languages keep empty defaults. The Northern/Hanoi-oriented data follows [Kirby2011](https://doi.org/10.1017/S0025100311000181), with documented segmental approximations. Model-specific missing-symbol fallbacks keep longer tone sequences ahead of their shorter prefixes and retain glottal stops. A model's tone arrows approximate pitch contours and do not certify Vietnamese phonation, intelligibility or all dialects. Existing dictionary lookup remains first; native WAV/transcription acceptance is separate. When no Vietnamese voice exists, the language data prefers an available Chinese voice; this remains a fallback, not a native Vietnamese voice or listening certification.
 
+### Whisper decoding
+
+`stt/decoder.rs` decodes greedily as the reference does. Word error rates of 40 FLEURS test clips (CC-BY 4.0), CPU,
+2026-12-23, from a Python copy of both decoders:
+
+| Decision | Why | Alternative not taken |
+|---|---|---|
+| No repetition penalty; a text that repeats itself is cut and ended | The penalty of 1.25 fell on the byte tokens that Hindi needs again and again and pushed the text out of its script. With the points below, whisper-small INT8 in Hindi went from 76.8% to 58.9%, whisper-base INT8 in English from 23.2% to 11.9% | A smaller penalty |
+| The limit is the length of the decoder, not tokens per second | One Hindi letter can take three tokens | A budget for each script |
+| The suppressed tokens of `generation_config.json` are used | The reference does it | A list of our own |
+| A pass over a recording that grows begins with the tokens of the pass before (`Growing`) | One run of the decoder checks all of them. Only new words cost a run each | Decode from the beginning each time |
+| A word the model gives less than half of the probability is shown only when a second pass says it too (`Growing::sure`) | Changed words in the live text fell from 141 to 68 on 20 English clips, and the text came 0.15 s later | Show all: words flicker |
+| The model shows whether it writes time marks (`wants_marks`): its scores after the task token are read in the first step, which is made anyway | A model trained only on text with marks loses its way without them: whisper-base-hindi (collabora) had 99.3% word errors without marks and 18.8% with them. It gives the marks 1.000 of the probability, a model trained without them 0.000. Only a model that wants marks takes one step more. The marks are not in the text | A setting for each model, or marks for all: more steps for each sentence |
+| Only the cached decoder has a memory arena on the CPU (`load_audio_package`) | The arena keeps the most memory a run ever took. Without it in the encoder and the first decoder, 2 threads, six passes: whisper-base INT8 took 505 MB, not 705, and 1231 ms, not 1165; whisper-base-hindi 514 MB, not 750, and 1694 ms, not 1646 | No arena at all: 285 MB, and 2508 ms |
+| The encoder always gets the whole 30 s window | Cut to the length of the sound plus 2 s it is two to three times faster and as good in English (7.4% and 6.6%), but whisper-small gets worse in Hindi (58.0% to 67.0%) and in Hindi mixed with English (84.6% to 118.2%) | The shorter window |
+
+The model decides more than the decoder. Hindi through the Engine (INT8, 2 cores, 40 FLEURS clips and 20 sentences said
+by `hf_alpha`, word error rate and time for each clip):
+
+| Model | Files | FLEURS before | FLEURS now | Said by the voice, now | Time |
+|---|---|---|---|---|---|
+| whisper-small | 390 MB | 76.6% | 59.8% | 52.7% | 6.1 s |
+| whisper-hindi-small (vasista22) | 706 MB | 88.1% | 15.8% | 55.6% | 5.3 s |
+| whisper-base-hindi (collabora) | 125 MB | not usable | 20.1% | 18.3% | 2.7 s |
+
+The two Hindi models cannot write English (99% word errors), and in sentences that mix both languages every model here
+stays above 80%, because each writes the English words in Hindi letters and the reference has them in Latin ones.
+whisper-base writes Hindi in Latin letters or wrongly in every setting (about
+103%), also with the reference implementation.
+
 ### Reading punctuation, parentheses and operators
 
 `tts/reading.rs` is the shared text preparation owner. `data/reading_rules.json` stores spoken operator labels, Unicode aliases and phrase-break policy. Brackets become parenthetical boundaries; their contents are retained. The typed text path never extracts voice commands from user text. The legacy adapter unwraps nested text envelopes and accepts a voice only in the envelope prefix; typed API voice transport remains separate work.
 
 Operator labels cover English and the existing22 rule-language codes. They come from [Unicode CLDR](https://github.com/unicode-org/cldr-json) commit `91c267402229a59e3ef2774544f001bf959e8809`; Hindi/English use documented shorter editorial forms. The Unicode-3.0 license is in `tts/data/CLDR-LICENSE.txt` and the CLI's bundled third-party notices. Rust contains no language-word replacement list. Same-script model preferences use the existing G2P rule data, so Marathi/Nepali are not automatically relabeled Hindi.
 
-Piper/Kokoro use configured minimum boundary gaps: comma120ms, parenthesis100ms, sentence280ms and paragraph360ms. Existing quiet leading/trailing padding counts toward the target; excessive padding is capped at twice that minimum while preserving20ms guards next to speech. The detector uses0.5% of the incoming chunk's peak gain; samples above this threshold are never eligible for trimming. Quiet consonant edges remain a listening-review risk. Byte-budget splits keep whole words and use the previous crossfade without inventing a sentence pause. Extra native calls at phrase boundaries can increase synthesis time. Other model families receive normalized text, but their native timing is not certified by these two handlers' PCM join.
+Pauses are configured by mark: comma 120 ms, parenthesis 100 ms, sentence 280 ms, paragraph 360 ms, end of a line 240 ms. Quiet samples are those below 0.5% of the peak of their phrase; louder ones are never cut, and 20 ms stay next to the voice.
+
+**Kokoro says a whole sentence in one run** (`tts/phrasing.rs`): the marks inside a sentence (`joined_pause_ms`) are left to the voice, which then speaks the sentence with one melody. Its own pauses, measured on 2026-12-23 with five voices, are 120 to 240 ms at a comma and 240 to 380 ms at the end of a sentence. The quiet it puts around every run (260 to 530 ms before, 450 to 730 ms after) is cut (`reading::voiced`), and the pause of the last mark is added (`reading::end_audio`), so that the next sentence of a call may follow at once.
+
+| Three sentences of a call, `af_heart` / `hf_alpha` | Before | Now |
+|---|---|---|
+| Pause between two sentences | 760 to 800 ms / 930 to 970 ms | 340 to 370 ms / 340 to 350 ms |
+| Request to the first word that sounds | 770, 1110, 972 ms / 758, 1393, 1081 ms | 354, 641, 485 ms / 374, 828, 690 ms |
+
+When someone listens while the speech is made, the first run gets only as many letters as this machine makes in 400 ms, and each later one as many as the sound that waits allows; the speed is measured on every run. A slow machine therefore begins with the first part of the sentence, up to a comma, and a fast one says the sentence whole. Alternative not taken: a run for each comma, as Piper still does. It is the fastest start on every machine, but each part falls in tone as if the sentence ended.
+
+**Word times** (`tts/word_times.rs`): Kokoro predicts how many frames each of its tokens sounds. That value is not an output of the exported graph, so it is declared as one when the graph is loaded (`kokoro::with_durations`: a few bytes behind the file in memory, the file on disk stays as it is). The sound is the same bit by bit, and the frames multiplied by 600 are exactly the samples (75,000, 48,600 and 45,000 in three phrases). A graph without this value, or with its weights in a second file, speaks without times. A number that is read as several words is one word of the text. When a text is not read word by word (`5 - 3`), its times are spread evenly. Alternative not taken: finding the words in the sound with the recognition model, which costs a run of another model for each sentence.
 
 Decimal/grouping/time separators between digits, configured abbreviations, internal word hyphens/apostrophes and URI/email structure are preserved. Full number-to-word grammar, general math/Markdown/URL reading, arbitrary abbreviation expansion, emotional emphasis and all-language voice quality are not implemented or certified by this policy. Unsupported language/operator combinations fail explicitly; punctuation-only input is not sent to the model as speech. Regression inputs live in test-only `data/reading_tests.json`.
 
@@ -106,7 +147,7 @@ Decimal/grouping/time separators between digits, configured abbreviations, inter
   - **Logic:** Builds dynamic Slaney mel filterbank matrices (80 and 128 channels).
 - [`decoder.rs`](./stt/decoder.rs):
   - **Logic:** Autoregressive ONNX inference loop executing encoder-decoder transformer layers.
-  - **Input policy:** Typed calls retain shared PCM and choose mono plus `LimitToUnit` peak policy before resampling at the processor rate. Legacy calls decode through shared utilities first. Oversized recording windows and native errors fail explicitly. Cached decoder topologies are rejected until their cache contract is implemented.
+  - **Input policy:** Typed calls retain shared PCM and choose mono plus `LimitToUnit` peak policy before resampling at the processor rate. Legacy calls decode through shared utilities first. Oversized recording windows and native errors fail explicitly. The first step runs the uncached decoder and the next ones the cached one, when its cache matches (`load_audio_package`).
 
 ### B. Registered ONNX TTS Engine (`src/audio/tts/`)
 - [`tts_router.rs`](./tts/tts_router.rs):
@@ -122,6 +163,10 @@ Decimal/grouping/time separators between digits, configured abbreviations, inter
   - **Logic:** Rule-based and lexicon-assisted Grapheme-to-Phoneme converter.
 - [`reading.rs`](./tts/reading.rs):
   - **Logic:** Data-owned spoken symbols, content-preserving parenthetical boundaries, word-preserving chunks and a shared PCM join that bounds quiet boundary padding relative to chunk gain and adds missing quiet samples.
+- [`phrasing.rs`](./tts/phrasing.rs):
+  - **Logic:** How much of a sentence one run of the voice gets, from the measured speed of this machine.
+- [`word_times.rs`](./tts/word_times.rs):
+  - **Logic:** When each word of the text is heard, from the frames the voice predicts for its tokens.
 - [`vocoder.rs`](./tts/vocoder.rs):
   - **Logic:** Native WAV encoder constructing standard PCM RIFF headers from float32 audio buffers.
 - [`neural_vocoder.rs`](./tts/neural_vocoder.rs):

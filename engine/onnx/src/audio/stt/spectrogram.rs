@@ -3,11 +3,15 @@ use super::mel_bank::build_mel_filterbank;
 use std::f32::consts::PI;
 use rayon::prelude::*;
 
+/// The least energy a band counts with
+const SILENCE: f32 = 1e-10;
+
 pub fn compute_log_mel_spectrogram(samples: &[f32], config: &AudioConfig) -> (Vec<f32>, usize) {
     let actual_samples = samples.len().min(config.max_samples);
-    let actual_frames = ((actual_samples + config.hop_length - 1) / config.hop_length).min(config.max_frames);
     let target_len = config.max_samples;
     let pad_len = config.n_fft / 2;
+    // Every frame whose window still touches the recording; the later ones are silence
+    let actual_frames = ((actual_samples + pad_len).div_ceil(config.hop_length) + 1).min(config.max_frames);
 
     let mut s30 = vec![0.0f32; target_len];
     let copy_len = samples.len().min(target_len);
@@ -57,7 +61,7 @@ pub fn compute_log_mel_spectrogram(samples: &[f32], config: &AudioConfig) -> (Ve
                     let power = complex_buf[bin].norm_sqr();
                     energy += filter_row[bin] * power;
                 }
-                mels[mel_idx] = energy.max(1e-10).log10();
+                mels[mel_idx] = energy.max(SILENCE).log10();
             }
             mels
         })
@@ -75,14 +79,17 @@ pub fn compute_log_mel_spectrogram(samples: &[f32], config: &AudioConfig) -> (Ve
         .cloned()
         .fold(f32::NEG_INFINITY, f32::max);
 
-    let silence_normalized = -1.5f32;
+    let normalized = |v: f32| (v.max(global_max - 8.0) + 4.0) / 4.0;
+    // Silence after the recording is normalized like the rest of it: Whisper was trained on that value,
+    // which depends on the loudest moment
+    let silence_normalized = normalized(SILENCE.log10());
 
     let mut flat = Vec::with_capacity(config.n_mels * config.max_frames);
     for mel_idx in 0..config.n_mels {
         for frame_idx in 0..config.max_frames {
             if frame_idx < actual_frames {
                 let v = mel_matrix[mel_idx][frame_idx];
-                flat.push(((v.max(global_max - 8.0)) + 4.0) / 4.0);
+                flat.push(normalized(v));
             } else {
                 flat.push(silence_normalized);
             }

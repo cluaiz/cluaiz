@@ -6,25 +6,38 @@ use std::sync::{
 };
 use tokenizers::Tokenizer;
 
+/// Opens the graph at `path`; `graph` is the same with something declared that the file does not have
+fn commit(
+    builder: &mut ort::session::builder::SessionBuilder,
+    path: &std::path::Path,
+    graph: Option<&[u8]>,
+) -> ort::Result<Session> {
+    match graph {
+        Some(graph) => builder.commit_from_memory(graph),
+        None => builder.commit_from_file(path),
+    }
+}
+
 /// Attempt Windows DirectML with its required session options. Other platforms
 /// skip this provider so the caller can continue to its existing CPU fallback.
 pub(crate) fn try_directml_session(
     builder: &ort::session::builder::SessionBuilder,
     path: &std::path::Path,
+    graph: Option<&[u8]>,
     cpu: &ort::ep::ExecutionProviderDispatch,
 ) -> Option<Session> {
     #[cfg(windows)]
     {
         let attempt = (|| -> ort::Result<Session> {
-            builder
+            let mut builder = builder
                 .clone()
                 .with_memory_pattern(false)?
                 .with_parallel_execution(false)?
                 .with_execution_providers([
                     ort::ep::DirectML::default().build().error_on_failure(),
                     cpu.clone(),
-                ])?
-                .commit_from_file(path)
+                ])?;
+            commit(&mut builder, path, graph)
         })();
         match attempt {
             Ok(session) => {
@@ -39,7 +52,7 @@ pub(crate) fn try_directml_session(
     }
     #[cfg(not(windows))]
     {
-        let _ = (builder, path, cpu);
+        let _ = (builder, path, graph, cpu);
         None
     }
 }
@@ -244,8 +257,10 @@ impl OnnxEngine {
             tracing::info!("📡 [Telemetry] {:.1}GB VRAM free, {:.1}GB needed: running on the GPU.", free_vram_gb, required_vram);
         }
 
+        let path = std::path::Path::new(model_path);
+        let graph = crate::audio::tts::families::kokoro::with_durations(path);
         for i in 0..pool_size {
-            let mut builder = Session::builder(crate::ort_env::environment()?)
+            let mut builder = crate::ort_env::session()
                 .map_err(|e| anyhow::anyhow!("Session builder error: {:?}", e))?
                 .with_optimization_level(ort::session::builder::GraphOptimizationLevel::Level3)
                 .map_err(|e| anyhow::anyhow!("Opt level error: {:?}", e))?
@@ -279,7 +294,7 @@ impl OnnxEngine {
                     .with_execution_providers([cuda_ep.build().error_on_failure(), cpu_ep.clone()])
                 {
                     Err(e) => tracing::warn!("⚠️ [ONNX Cascade] CUDA provider could not be registered: {e}. Trying DirectML/CoreML fallback..."),
-                    Ok(mut cuda_builder) => match cuda_builder.commit_from_file(model_path) {
+                    Ok(mut cuda_builder) => match commit(&mut cuda_builder, path, graph.as_deref()) {
                         Ok(sess) => {
                             tracing::info!(
                                 session = i,
@@ -296,7 +311,7 @@ impl OnnxEngine {
             }
 
             if session_opt.is_none() && use_gpu {
-                session_opt = try_directml_session(&builder, model_path.as_ref(), &cpu_ep);
+                session_opt = try_directml_session(&builder, path, graph.as_deref(), &cpu_ep);
             }
 
             // Tier 3: CPU Thread Pool Arena
@@ -304,7 +319,7 @@ impl OnnxEngine {
                 if let Ok(mut cpu_builder) =
                     builder.clone().with_execution_providers([cpu_ep.clone()])
                 {
-                    if let Ok(sess) = cpu_builder.commit_from_file(model_path) {
+                    if let Ok(sess) = commit(&mut cpu_builder, path, graph.as_deref()) {
                         tracing::info!("⚙️ [Sovereign-Cascade] ONNX Session [{}] committed on Tier 3 (CPU Thread Pool).", i);
                         session_opt = Some(sess);
                     }
@@ -315,7 +330,7 @@ impl OnnxEngine {
             if session_opt.is_none() {
                 tracing::warn!("⚠️ [Sovereign-Cascade] CPU RAM Pressure high. Falling back to Tier 4 (SSD Memory Arena / Low-RAM Swap).");
                 let fallback_cpu_ep = ort::ep::CPU::default().with_arena_allocator(false).build();
-                let mut ssd_builder = Session::builder(crate::ort_env::environment()?)
+                let mut ssd_builder = crate::ort_env::session()
                     .map_err(|e| anyhow::anyhow!("Session builder error: {:?}", e))?
                     .with_optimization_level(ort::session::builder::GraphOptimizationLevel::Level1)
                     .map_err(|e| anyhow::anyhow!("Opt error: {:?}", e))?
@@ -482,7 +497,7 @@ impl OnnxEngine {
         }
 
         // All CPU cores unless the user set a thread count (0 = ONNX Runtime's default: all)
-        let encoder_builder = Session::builder(crate::ort_env::environment()?)
+        let encoder_builder = crate::ort_env::session()
             .map_err(|e| anyhow::anyhow!("Encoder session builder error: {:?}", e))?
             .with_optimization_level(ort::session::builder::GraphOptimizationLevel::Level3)
             .map_err(|e| anyhow::anyhow!("Encoder opt level error: {:?}", e))?
@@ -524,7 +539,7 @@ impl OnnxEngine {
         }
 
         if session_opt.is_none() && use_gpu {
-            session_opt = try_directml_session(&encoder_builder, encoder_path.as_ref(), &cpu_ep);
+            session_opt = try_directml_session(&encoder_builder, encoder_path.as_ref(), None, &cpu_ep);
         }
 
         // Tier 3: CPU
@@ -548,7 +563,7 @@ impl OnnxEngine {
                 "⚠️ [Sovereign-Cascade] CPU RAM Pressure high for Encoder. Tier 4 fallback."
             );
             let fallback_cpu_ep = ort::ep::CPU::default().with_arena_allocator(false).build();
-            let mut ssd_builder = Session::builder(crate::ort_env::environment()?)
+            let mut ssd_builder = crate::ort_env::session()
                 .map_err(|e| anyhow::anyhow!("Session builder error: {:?}", e))?
                 .with_optimization_level(ort::session::builder::GraphOptimizationLevel::Level1)
                 .map_err(|e| anyhow::anyhow!("Opt error: {:?}", e))?
@@ -654,7 +669,7 @@ mod provider_tests {
         let builder = Session::builder(crate::ort_env::environment().expect("ONNX Runtime"))?;
         let cpu = ort::ep::CPU::default().build().error_on_failure();
         // Empty path cannot be an ONNX file, regardless of provider availability.
-        assert!(try_directml_session(&builder, std::path::Path::new(""), &cpu).is_none());
+        assert!(try_directml_session(&builder, std::path::Path::new(""), None, &cpu).is_none());
         let session = builder
             .with_execution_providers([cpu])?
             .commit_from_memory(IDENTITY_GRAPH)?;

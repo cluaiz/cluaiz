@@ -1,5 +1,7 @@
 {
-  "chunk_bytes": 140,
+  "chunk_letters": 140,
+  "joined_pause_ms": 200,
+  "cut_pause_ms": 60,
   "silence_fraction": 0.005,
   "max_pause_factor": 2,
   "boundary_guard_ms": 20,

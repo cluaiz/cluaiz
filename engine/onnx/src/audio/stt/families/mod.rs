@@ -36,15 +36,24 @@ pub struct SttFamilyProfile {
     pub transcribe_token: Option<i64>,
     pub translate_token: Option<i64>,
     pub no_timestamps_token: Option<i64>,
+    /// Tokens the model's own configuration keeps out of a transcript, such as notes and brackets
+    pub never: Vec<i64>,
+    /// Tokens it keeps out of the first place, such as a lone space
+    pub never_first: Vec<i64>,
     /// Explicit supported language codes (empty means dynamic tokenizer vocabulary lookup, as in Whisper).
     pub supported_languages: Vec<String>,
-    /// Token generation rate cap per second of audio (e.g. 6.5 for Moonshine, 15.0 for Whisper).
+    /// Token generation rate cap per second of audio (6.5 for Moonshine; Whisper has none, see `min_token_budget`).
     pub tokens_per_second_budget: f32,
     /// Minimum token budget floor before clamping to `max_target_positions`.
     pub min_token_budget: usize,
 }
 
 impl SttFamilyProfile {
+    /// A time mark such as `<|1.20|>`: these stand after "no timestamps" in the vocabulary
+    pub fn is_mark(&self, token: u32) -> bool {
+        self.no_timestamps_token.is_some_and(|none| i64::from(token) > none)
+    }
+
     /// Computes the maximum number of autoregressive decoder steps for a given audio duration.
     pub fn max_decode_steps(&self, audio_duration_secs: f32) -> usize {
         let reserved_prefix = if self.transcribe_token.is_some() { 4 } else { 2 };

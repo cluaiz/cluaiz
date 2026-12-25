@@ -1,14 +1,17 @@
 //! Typed ONNX audio entry points and validated session/processor contracts.
-use crate::{engine::try_directml_session, OnnxEngine};
+use crate::{audio::tts::WordTimes, engine::try_directml_session, OnnxEngine};
 use anyhow::{bail, Context, Result};
 use cluaiz_core::{media::DecodedAudio, media_limits::MediaLimits};
 use ort::{
-    session::Session,
+    session::{RunOptions, Session},
     value::{TensorElementType, ValueType},
 };
 use std::{
     path::{Path, PathBuf},
-    sync::{Arc, Mutex},
+    sync::{
+        atomic::{AtomicBool, AtomicUsize, Ordering},
+        Arc, Mutex, PoisonError,
+    },
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -54,6 +57,90 @@ pub struct SttOptions {
     pub voice: Option<String>,
     /// TTS speaking rate (1.0 = the model's normal pace)
     pub speed: Option<f32>,
+    /// What the caller holds of this transcription while it runs
+    pub pass: Option<Arc<SttPass>>,
+    /// Gets the times of the spoken words, each before its sound, from a voice that knows them
+    pub words: Option<Arc<WordTimes>>,
+}
+
+/// A recording that is transcribed again and again while it grows. Each pass begins with the text of the
+/// one before, so the decoder only checks it, in one step, and goes on from there.
+#[derive(Default)]
+pub struct Growing {
+    /// The tokens of each window
+    texts: Mutex<Vec<Vec<u32>>>,
+    /// Bytes of the last text up to its first word the model was not sure of
+    sure: AtomicUsize,
+}
+
+impl Growing {
+    pub fn sure(&self) -> usize {
+        self.sure.load(Ordering::Acquire)
+    }
+    pub(crate) fn texts(&self) -> Vec<Vec<u32>> {
+        self.texts.lock().unwrap_or_else(PoisonError::into_inner).clone()
+    }
+    pub(crate) fn keep(&self, texts: Vec<Vec<u32>>, sure: usize) {
+        *self.texts.lock().unwrap_or_else(PoisonError::into_inner) = texts;
+        self.sure.store(sure, Ordering::Release);
+    }
+}
+
+/// Ends a transcription that nobody waits for any more, also in the middle of the encoder, which is
+/// one long run of the model. The next request then finds the model free at once.
+#[derive(Default)]
+pub struct SttPass {
+    stopped: AtomicBool,
+    /// The run that goes on now
+    run: Mutex<Option<Arc<RunOptions>>>,
+    pub(crate) growing: Option<Arc<Growing>>,
+}
+
+impl SttPass {
+    /// One pass over a recording that grows
+    pub fn of(growing: Arc<Growing>) -> Self {
+        Self { growing: Some(growing), ..Self::default() }
+    }
+    pub fn stop(&self) {
+        // Set before the lock is taken: a run that begins later sees it
+        self.stopped.store(true, Ordering::Release);
+        if let Some(run) = self.current().as_ref() {
+            let _ = run.terminate();
+        }
+    }
+    pub fn stopped(&self) -> bool {
+        self.stopped.load(Ordering::Acquire)
+    }
+    fn current(&self) -> std::sync::MutexGuard<'_, Option<Arc<RunOptions>>> {
+        self.run.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+    /// Lets `work` run the model with options that `stop` can end
+    pub(crate) fn during<T>(&self, work: impl FnOnce(&RunOptions) -> Result<T>) -> Result<T> {
+        let options = Arc::new(RunOptions::new()?);
+        {
+            let mut current = self.current();
+            self.check()?;
+            *current = Some(options.clone());
+        }
+        let made = work(&options);
+        *self.current() = None;
+        // The error of a run that was ended is no fault of the model
+        self.check()?;
+        made
+    }
+    /// An error that lets the owner of the model keep it loaded
+    pub(crate) fn check(&self) -> Result<()> {
+        if self.stopped() {
+            return Err(crate::audio::tts::SpeechStopped.into());
+        }
+        Ok(())
+    }
+}
+
+impl std::fmt::Debug for SttPass {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("SttPass").field("stopped", &self.stopped()).finish()
+    }
 }
 
 #[derive(Debug, Clone)]
@@ -74,6 +161,7 @@ impl OnnxEngine {
         self.build_session_with_optimization(
             path,
             ort::session::builder::GraphOptimizationLevel::Level3,
+            self.settings.enable_cpu_mem_arena,
         )
     }
 
@@ -81,9 +169,10 @@ impl OnnxEngine {
         &self,
         path: &Path,
         optimization: ort::session::builder::GraphOptimizationLevel,
+        arena: bool,
     ) -> Result<Session> {
         let settings = &self.settings;
-        let builder = Session::builder(crate::ort_env::environment()?)?
+        let builder = crate::ort_env::session()?
             .with_optimization_level(optimization)
             .map_err(|e| anyhow::anyhow!(e.to_string()))?
             .with_intra_threads(settings.intra_op_num_threads)
@@ -91,7 +180,7 @@ impl OnnxEngine {
             .with_deterministic_compute(settings.use_deterministic_compute)
             .map_err(|e| anyhow::anyhow!(e.to_string()))?;
         let cpu = ort::ep::CPU::default()
-            .with_arena_allocator(settings.enable_cpu_mem_arena)
+            .with_arena_allocator(arena)
             .build();
         if settings.n_gpu_layers != 0 {
             if crate::cudnn_driver::is_cuda_runtime_ready_or_spawn_background() {
@@ -118,7 +207,7 @@ impl OnnxEngine {
                     }
                 }
             }
-            if let Some(session) = try_directml_session(&builder, path, &cpu) {
+            if let Some(session) = try_directml_session(&builder, path, None, &cpu) {
                 return Ok(session);
             }
         }
@@ -149,8 +238,14 @@ impl OnnxEngine {
         let mut encoder = None;
         let mut cached_decoder = None;
         self.cached_decoder_session = None;
+        // The arena keeps the most memory a run ever took. Only the decoder that runs once for each word is
+        // much faster with it; the other graphs run once for each recording
+        let each_word = |path: &Path| path.file_stem().is_some_and(|name| name.to_string_lossy().contains("with_past"));
+        let cached = graphs.iter().any(|path| each_word(path));
         for path in graphs {
-            let session = self.build_session(path)?;
+            let arena = self.settings.enable_cpu_mem_arena && (!cached || each_word(path));
+            let best = ort::session::builder::GraphOptimizationLevel::Level3;
+            let session = self.build_session_with_optimization(path, best, arena)?;
             if session.inputs().len() == 1 && session.inputs()[0].name() == "input_features" {
                 let config = stt_config(self)?;
                 validate_tensor(
@@ -285,6 +380,7 @@ impl OnnxEngine {
                     options.voice.as_deref(),
                     options.language.as_deref(),
                     options.speed.unwrap_or(1.0),
+                    options.words.as_deref(),
                     callback,
                 )?;
                 limits.check_decoded_bytes(output.len() as u64)?;

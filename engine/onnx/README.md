@@ -36,7 +36,7 @@ graph TD
 | [`vision.rs`](src/vision.rs) | CLIP and ViT visual embedding extraction. |
 | [`engine.rs`](src/engine.rs) | ONNX Runtime session pooling and execution. |
 | [`media.rs`](src/media.rs) | Typed audio tasks/results, session probing, captured provider policy and processor/signature validation. |
-| [`ort_env.rs`](src/ort_env.rs) | The one ONNX Runtime environment of the process, made on first use; every session is built on it. |
+| [`ort_env.rs`](src/ort_env.rs) | The one ONNX Runtime environment of the process, made on first use; every session begins with its `session()`. The threads of a session sleep between two pieces of work (`allow_spinning` off): ONNX Runtime lets them spin by default. One whisper-base INT8 pass over 8 s of speech, 16 cores of a busy machine, 2026-12-23: 7.8 CPU seconds with spinning and 2.7 without, 995 and 933 ms. Fewer threads were not needed: with 4 it is 2.6 CPU seconds and 1104 ms. |
 
 Image byte decoding now calls `cluaiz_media::image::decode_image` directly with core media limits. ONNX retains its current CLIP resize/normalization step; processor-config-driven normalization and runtime/API vision dispatch are separate pending phases.
 

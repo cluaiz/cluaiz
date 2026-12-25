@@ -17,9 +17,9 @@ use std::sync::{
 
 #[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
-struct CatalogParams {
+pub(super) struct CatalogParams {
     /// An installed model id (default: the active slot, else the first installed model for the task)
-    model: Option<String>,
+    pub(super) model: Option<String>,
 }
 
 pub fn register(registry: &mut Registry<CallCtx>) {
@@ -37,7 +37,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
             json!({"object":"list","model":"kokoro-82m-onnx",
                    "data":[{"id":"default","language":null,"default":true},{"id":"af_heart","language":"en-US","default":false},
                            {"id":"hf_alpha","language":"hi","default":false}],
-                   "capabilities":{"languages":["en-US","en-GB","hi"],"language_control":"explicit","voice_mode":"preset","coherent_input":false}}),
+                   "capabilities":{"languages":["en-US","en-GB","hi"],"language_control":"explicit","voice_mode":"preset","coherent_input":false,"speed":true}}),
         ),
         voices,
     );
@@ -89,7 +89,7 @@ fn contract_error(error: impl ToString) -> CepError {
     error
 }
 
-async fn voices(ctx: CallCtx, call: Call, params: CatalogParams) -> Result<Value, CepError> {
+pub(super) async fn voices(ctx: CallCtx, call: Call, params: CatalogParams) -> Result<Value, CepError> {
     if let Some(target) = cloud_catalogue_target(&ctx, &params, AudioTask::TextToSpeech, "tts").await {
         let languages = catalogue_values(&target, "languages");
         let language = (languages.len() == 1).then(|| &languages[0]);
@@ -126,7 +126,7 @@ async fn voices(ctx: CallCtx, call: Call, params: CatalogParams) -> Result<Value
     Ok(json!({"object":"list","model":model.id,"data":data,"capabilities":capabilities}))
 }
 
-async fn languages(ctx: CallCtx, call: Call, params: CatalogParams) -> Result<Value, CepError> {
+pub(super) async fn languages(ctx: CallCtx, call: Call, params: CatalogParams) -> Result<Value, CepError> {
     if let Some(target) = cloud_catalogue_target(&ctx, &params, AudioTask::SpeechToText, "stt").await {
         return Ok(json!({"object":"list","model":target.full_name(),"data":catalogue_values(&target, "languages")}));
     }

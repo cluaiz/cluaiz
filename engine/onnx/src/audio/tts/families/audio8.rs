@@ -45,9 +45,9 @@ impl Runtime {
         // on the inspected INT4/FP16 export it changes the very first semantic logits,
         // causing noise and a missing speech EOS (see the recorded differential proof).
         let optimization = ort::session::builder::GraphOptimizationLevel::All;
-        let slow = engine.build_session_with_optimization(&p.slow, optimization)?;
-        let fast = engine.build_session_with_optimization(&p.fast, optimization)?;
-        let decoder = engine.build_session_with_optimization(&p.decoder, optimization)?;
+        let slow = engine.build_session_with_optimization(&p.slow, optimization, engine.settings.enable_cpu_mem_arena)?;
+        let fast = engine.build_session_with_optimization(&p.fast, optimization, engine.settings.enable_cpu_mem_arena)?;
+        let decoder = engine.build_session_with_optimization(&p.decoder, optimization, engine.settings.enable_cpu_mem_arena)?;
         let m = &p.manifest;
         for (session, name, element, shape) in [
             (

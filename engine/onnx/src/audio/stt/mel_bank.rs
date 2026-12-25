@@ -8,16 +8,18 @@ pub fn build_mel_filterbank(config: &AudioConfig) -> Vec<Vec<f32>> {
     let f_min = 0.0f32;
     let f_max = (config.sample_rate / 2) as f32;
 
+    // Slaney's scale: linear to 1000 Hz, then 27 steps for each factor of 6.4
+    let step = 6.4f32.ln() / 27.0;
     let hz_to_mel = |hz: f32| -> f32 {
         if hz >= 1000.0 {
-            15.0 + (hz / 1000.0).ln() / 0.06870054
+            15.0 + (hz / 1000.0).ln() / step
         } else {
             3.0 * hz / 200.0
         }
     };
     let mel_to_hz = |mel: f32| -> f32 {
         if mel >= 15.0 {
-            1000.0 * (0.06870054 * (mel - 15.0)).exp()
+            1000.0 * (step * (mel - 15.0)).exp()
         } else {
             200.0 * mel / 3.0
         }

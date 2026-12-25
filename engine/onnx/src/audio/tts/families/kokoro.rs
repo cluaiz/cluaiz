@@ -90,13 +90,49 @@ fn load_style_from_file(path: &Path) -> Result<Vec<f32>> {
     Ok(style_vector)
 }
 
+/// The number of frames the model gives each token, as this value is called in the exported graph
+const DURATIONS: &str = "/encoder/Clip_output_0";
+/// A larger graph is not read as a whole for the durations
+const LARGEST: u64 = 512 << 20;
+
+/// The graph file with the durations declared as one more output, or `None` when this is no such graph. The
+/// sound stays the same. Protobuf joins two `graph` fields of one message, so the few bytes that declare the
+/// output can stand behind the file.
+pub(crate) fn with_durations(path: &Path) -> Option<Vec<u8>> {
+    let dir = path.parent()?;
+    let weights = |end: &str| path.with_file_name(format!("{}{end}", path.file_name().unwrap_or_default().to_string_lossy())).exists();
+    let voices = dir.join("voices").is_dir() || dir.parent().is_some_and(|d| d.join("voices").is_dir());
+    // Weights in a file of their own are found only next to the graph file
+    if !voices || weights("_data") || weights(".data") || std::fs::metadata(path).ok()?.len() > LARGEST {
+        return None;
+    }
+    let mut graph = std::fs::read(path).ok()?;
+    let name = DURATIONS.as_bytes();
+    if !graph.windows(name.len()).any(|part| part == name) {
+        return None;
+    }
+    let field = |tag: u8, value: &[u8]| -> Vec<u8> {
+        // All are shorter than 128 bytes, so their length is one byte
+        [&[tag, value.len() as u8], value].concat()
+    };
+    // ModelProto.graph (7) { output (12) { name (1) } }
+    graph.extend(field(0x3a, &field(0x62, &field(0x0a, name))));
+    Some(graph)
+}
+
+/// The sound of one phrase, and the frames of each token when the graph tells them (`with_durations`)
+pub struct Voiced {
+    pub pcm: Vec<f32>,
+    pub frames: Vec<f32>,
+}
+
 /// Execute Kokoro ONNX model with style-conditioned input.
 pub fn execute(
     session: &mut Session,
     phoneme_ids: &[i64],
     style_vector: &[f32],
     speed: f32,
-) -> Result<Vec<f32>> {
+) -> Result<Voiced> {
     if phoneme_ids.is_empty() {
         return Err(anyhow!("Cannot synthesize: empty phoneme ID sequence"));
     }
@@ -162,7 +198,9 @@ pub fn execute(
             if pcm.is_empty() {
                 return Err(anyhow!("Kokoro model produced empty audio output"));
             }
-            return Ok(pcm);
+            let frames = outputs.get(DURATIONS).and_then(|v| v.try_extract_tensor::<f32>().ok());
+            let frames = frames.map(|(_, frames)| frames.to_vec()).unwrap_or_default();
+            return Ok(Voiced { pcm, frames });
         }
     }
 

@@ -25,7 +25,7 @@ pub fn capabilities(entry: &ModelRegistryEntry) -> Result<onnx_engine::audio::tt
     Ok(onnx_engine::audio::tts::capabilities::TtsCapabilities {
         languages: llama_engine::native::speech::language_codes(&header.speech_languages)?,
         language_control: if header.speech_languages.is_empty() { "auto" } else { "explicit" },
-        voice_mode: if reference { "reference_source" } else { "generated" }, coherent_input: true,
+        voice_mode: if reference { "reference_source" } else { "generated" }, coherent_input: true, speed: true,
     })
 }
 

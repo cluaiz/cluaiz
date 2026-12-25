@@ -13,6 +13,8 @@ pub struct TtsCapabilities {
     pub voice_mode: &'static str,
     /// Fresh independent sentences may choose different speakers; submit coherent text.
     pub coherent_input: bool,
+    /// The `speed` of a request changes the pace.
+    pub speed: bool,
 }
 
 impl TtsCapabilities {
@@ -32,7 +34,7 @@ pub fn discover(dir: &Path) -> Result<TtsCapabilities> {
         let protocol: serde_json::Value = serde_json::from_str(include_str!("families/audio8/protocol.json"))?;
         let languages = protocol["supported_languages"].as_array().into_iter().flatten()
             .filter_map(|v| v.as_str().map(str::to_owned)).collect();
-        return Ok(TtsCapabilities { languages, language_control: "auto", voice_mode: "reference_profile", coherent_input: true });
+        return Ok(TtsCapabilities { languages, language_control: "auto", voice_mode: "reference_profile", coherent_input: true, speed: true });
     }
     let mut languages: Vec<_> = voices.iter().filter_map(|v| v.language.clone()).collect();
     if languages.is_empty() {
@@ -40,7 +42,9 @@ pub fn discover(dir: &Path) -> Result<TtsCapabilities> {
     }
     languages.sort();
     languages.dedup();
-    Ok(TtsCapabilities { languages, language_control: "explicit", voice_mode: if voices.is_empty() { "embedded" } else { "preset" }, coherent_input: false })
+    // The router gives the speed to these families only
+    let speed = matches!(family, TtsFamily::Kokoro | TtsFamily::VitsPiper | TtsFamily::GenericOnnx);
+    Ok(TtsCapabilities { languages, language_control: "explicit", voice_mode: if voices.is_empty() { "embedded" } else { "preset" }, coherent_input: false, speed })
 }
 
 #[cfg(test)]
@@ -57,7 +61,7 @@ mod tests {
         let caps = discover(dir.path())?;
         assert_eq!(caps.languages.len(), 11);
         assert_eq!(caps.language_control, "auto");
-        assert!(caps.coherent_input);
+        assert!(caps.coherent_input && caps.speed);
         assert!(caps.validate_language_control(Some("en")).is_err());
         assert!(caps.validate_language_control(Some("auto")).is_ok());
         assert!(caps.validate_language_control(None).is_ok());

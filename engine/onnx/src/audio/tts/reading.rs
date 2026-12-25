@@ -6,7 +6,12 @@ use std::{collections::HashMap, sync::OnceLock};
 
 #[derive(Deserialize)]
 struct Rules {
-    chunk_bytes: usize,
+    /// The most letters of one run of a voice
+    chunk_letters: usize,
+    /// A mark with at most this pause stands inside a sentence
+    joined_pause_ms: u32,
+    /// The pause where a text was cut only because it is long
+    cut_pause_ms: u32,
     silence_fraction: f32,
     max_pause_factor: usize,
     boundary_guard_ms: usize,
@@ -37,7 +42,7 @@ fn rules() -> Result<&'static Rules> {
         .get_or_init(|| {
             let data: Rules = serde_json::from_str(include_str!("data/reading_rules.json"))
                 .map_err(|e| e.to_string())?;
-            if data.chunk_bytes == 0
+            if data.chunk_letters == 0
                 || data.max_pause_factor == 0
                 || !(0.0..1.0).contains(&data.silence_fraction)
             {
@@ -115,7 +120,7 @@ pub(super) fn prepare(text: &str, language: &str) -> Result<Vec<Chunk>> {
                 if let Some(dash) = rules.punctuation.get(&'—') {
                     current.push(' ');
                     current.push_str(&dash.emit);
-                    emit(&mut current, &mut chunks, dash.pause_ms, rules.chunk_bytes);
+                    emit(&mut current, &mut chunks, dash.pause_ms, rules.chunk_letters);
                 }
                 continue;
             }
@@ -131,13 +136,13 @@ pub(super) fn prepare(text: &str, language: &str) -> Result<Vec<Chunk>> {
                     boundary.pause_ms
                 };
                 if boundary.opening {
-                    emit(&mut current, &mut chunks, pause, rules.chunk_bytes);
+                    emit(&mut current, &mut chunks, pause, rules.chunk_letters);
                     current.push_str(&boundary.emit);
                     current.push(' ');
                 } else {
                     current.push(' ');
                     current.push_str(&boundary.emit);
-                    emit(&mut current, &mut chunks, pause, rules.chunk_bytes);
+                    emit(&mut current, &mut chunks, pause, rules.chunk_letters);
                 }
             } else if rules
                 .operator_words
@@ -157,7 +162,7 @@ pub(super) fn prepare(text: &str, language: &str) -> Result<Vec<Chunk>> {
             }
         }
     }
-    emit(&mut current, &mut chunks, 0, rules.chunk_bytes);
+    emit(&mut current, &mut chunks, 0, rules.chunk_letters);
     if chunks.is_empty() {
         bail!("TTS input contains no readable text");
     }
@@ -168,8 +173,52 @@ pub(super) fn prepare(text: &str, language: &str) -> Result<Vec<Chunk>> {
     Ok(chunks)
 }
 
-fn emit(current: &mut String, chunks: &mut Vec<Chunk>, pause: u32, limit: usize) {
+/// The next phrase of `rest`, and how many of its chunks it has (`phrasing::phrase`)
+pub(super) fn phrase(rest: &[Chunk], room: usize) -> Result<(Chunk, usize)> {
+    let rules = rules()?;
+    let inside = |c: &Chunk| c.pause_after_ms <= rules.joined_pause_ms;
+    let (mut phrase, n) = super::phrasing::phrase(rest, room, rules.chunk_letters, inside);
+    if phrase.pause_after_ms == 0 {
+        // Cut because it is long, or the end of a text without a mark, which is read like the end of a line
+        phrase.pause_after_ms = if n < rest.len() { rules.cut_pause_ms } else { rules.punctuation[&'\n'].pause_ms };
+    }
+    Ok((phrase, n))
+}
+
+/// How many words each word of `text` has when it is read alone. A sign without words has none
+pub(super) fn words_alone(text: &str, language: &str) -> Vec<usize> {
+    let words = |word| prepare(word, language).map_or(0, |chunks| chunks.iter().map(spoken_words).sum());
+    text.split_whitespace().map(words).collect()
+}
+pub(super) fn spoken_words(chunk: &Chunk) -> usize {
+    chunk.text.split_whitespace().filter(|w| w.contains(char::is_alphanumeric)).count()
+}
+
+/// `pcm` without the quiet before and after the voice, except a short guard. A voice makes up to half a
+/// second of it: it would delay the first sound and make the pauses longer than the marks ask for
+pub(super) fn voiced(pcm: &[f32], rate: usize) -> Result<std::ops::Range<usize>> {
+    let rules = rules()?;
+    let limit = rules.silence_fraction * pcm.iter().copied().map(f32::abs).fold(0.0, f32::max);
+    let guard = rate.checked_mul(rules.boundary_guard_ms).context("TTS guard size overflow")? / 1000;
+    let loud = |v: &f32| v.abs() > limit;
+    let Some(first) = pcm.iter().position(loud) else { return Ok(0..pcm.len()) };
+    let last = pcm.iter().rposition(loud).unwrap_or(first);
+    Ok(first.saturating_sub(guard)..(last + 1 + guard).min(pcm.len()))
+}
+
+/// The pause after the last phrase: what is spoken next, such as the next sentence of a call, may follow at
+/// once
+pub(super) fn end_audio(all: &mut Vec<f32>, rate: usize, pause_ms: u32) -> Result<()> {
+    let pause = rate.checked_mul(pause_ms as usize).context("TTS pause size overflow")? / 1000;
+    let length = all.len().checked_add(pause).context("TTS audio size overflow")?;
+    all.resize(length, 0.0);
+    Ok(())
+}
+
+fn emit(current: &mut String, chunks: &mut Vec<Chunk>, pause: u32, letters: usize) {
     let text = current.split_whitespace().collect::<Vec<_>>().join(" ");
+    // As bytes of this script, for the cut below
+    let limit = letters * text.len() / text.chars().count().max(1);
     current.clear();
     if text.chars().any(char::is_alphanumeric) {
         chunks.extend(chunk_tts_text(&text, limit).into_iter().map(|text| Chunk {
@@ -321,6 +370,31 @@ mod tests {
                 assert!(chunks[0].text.contains(label.as_str()), "{language} {symbol}: {}", chunks[0].text);
             }
         }
+    }
+
+    #[test]
+    fn test_quiet_around_a_phrase_is_cut_to_the_guard() {
+        let mut pcm = vec![0.0; 300];
+        pcm.extend([0.5, 0.0, -0.4]);
+        pcm.extend([0.001; 400]);
+        assert_eq!(voiced(&pcm, 1000).unwrap(), 280..323);
+        assert_eq!(voiced(&[0.5; 4], 1000).unwrap(), 0..4);
+        assert_eq!(voiced(&[0.0; 4], 1000).unwrap(), 0..4, "nothing but quiet stays as it is");
+    }
+
+    #[test]
+    fn test_a_sentence_is_one_phrase_with_the_pause_of_its_last_mark() {
+        let chunks = prepare("Yes, you can go there today, and come back. Bye", "en").unwrap();
+        let (first, n) = phrase(&chunks, usize::MAX).unwrap();
+        assert_eq!((first.text.as_str(), first.pause_after_ms, n), ("Yes , you can go there today , and come back .", 280, 3));
+        let (last, _) = phrase(&chunks[n..], usize::MAX).unwrap();
+        assert_eq!((last.text.as_str(), last.pause_after_ms), ("Bye", 240));
+        // A long text without marks: cut by letters, not by the bytes of its script
+        let long = "नमस्ते ".repeat(50);
+        let chunks = prepare(&long, "hi").unwrap();
+        assert_eq!(chunks[0].text.chars().count(), 139);
+        assert_eq!(phrase(&chunks, usize::MAX).unwrap().0.pause_after_ms, 60);
+        assert_eq!(words_alone("It has 250 rooms .", "en"), [1, 1, 3, 1, 0]);
     }
 
     #[test]

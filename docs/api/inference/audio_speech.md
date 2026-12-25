@@ -177,12 +177,12 @@ The following are example Piper packages. Install a compatible package first and
 The existing `data` array now has an additive sibling `capabilities` object:
 
 ```json
-{"languages":["en","es"],"language_control":"explicit","voice_mode":"reference_source","coherent_input":true}
+{"languages":["en","es"],"language_control":"explicit","voice_mode":"reference_source","coherent_input":true,"speed":true}
 ```
 
 This is a schema example, not a named model's complete inventory. A default-only model can support multiple languages. Count named speakers from `data` entries with `default:false`; `default` is a control. GGUF languages come from actual header codec tokens and native ISO aliases without loading weights. ONNX languages come from voices/configuration; Audio8's automatic-language list comes from its export protocol. `audio.languages` remains STT-only.
 
-`language_control` is `explicit` or `auto`. `voice_mode` is `preset`, `embedded`, `generated` (no declared reference encoder), `reference_source` (authorized GGUF audio), or `reference_profile` (package-local encoded profile). `coherent_input:true` tells clients to keep a narration together: independent unconditioned requests may choose different speakers. It does not guarantee speaker identity. A reference encoder is advertised only when the inspected matching projector declares one.
+`language_control` is `explicit` or `auto`. `voice_mode` is `preset`, `embedded`, `generated` (no declared reference encoder), `reference_source` (authorized GGUF audio), or `reference_profile` (package-local encoded profile). `coherent_input:true` tells clients to keep a narration together: independent unconditioned requests may choose different speakers. It does not guarantee speaker identity. `speed:true` means that `speed` changes the pace; other models speak at their own. A reference encoder is advertised only when the inspected matching projector declares one.
 
 One TTS request is admitted at a time across ONNX/GGUF, before reference decoding. A request that arrives while another runs waits in line (arrival order); it returns HTTP 429 `speech_busy` only after waiting 120 seconds; stopping a client releases admission after outstanding preparation/native work finishes. Native load/frame operations remain non-preemptible.
 

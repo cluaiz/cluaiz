@@ -4,13 +4,17 @@ use cluaiz_core::ActiveUserSettings;
 use cluaiz_models::{
     capabilities::PackageCapabilities, prober::OnnxProber, types::manifest::ModelRegistryEntry,
 };
-pub use onnx_engine::media::{AudioInput, AudioOutput, AudioTask, SttOptions};
+pub use onnx_engine::media::{AudioInput, AudioOutput, AudioTask, Growing, SttOptions, SttPass};
+pub use onnx_engine::audio::tts::{WordTime, WordTimes};
 pub use onnx_engine::audio::tts::is_experimental_family;
 pub use onnx_engine::text::{EmbeddingInput, EmbeddingOutput};
 use onnx_engine::OnnxEngine;
 use std::{
     path::PathBuf,
-    sync::{Arc, Mutex},
+    sync::{
+        atomic::{AtomicUsize, Ordering},
+        Arc, Mutex,
+    },
     time::Duration,
 };
 use tokio::sync::mpsc;
@@ -183,6 +187,8 @@ struct AudioState {
 #[derive(Clone, Default)]
 pub struct OnnxHost {
     state: Arc<Mutex<AudioState>>,
+    /// Requests that wait for `state`
+    waiting: Arc<AtomicUsize>,
     transition: Arc<tokio::sync::Mutex<()>>,
     room: crate::media_room::MediaRoom,
 }
@@ -331,6 +337,11 @@ impl OnnxHost {
     pub(crate) fn idle_releaser(&self) -> impl Fn() -> bool + Send + Sync + 'static {
         let state = Arc::downgrade(&self.state);
         move || state.upgrade().is_some_and(|state| free_idle(&state))
+    }
+
+    /// Whether a request waits for the model at work. Work that can be left out gives way to it
+    pub fn is_waited_for(&self) -> bool {
+        self.waiting.load(Ordering::Relaxed) > 0
     }
 
     /// Release only an inactive ONNX TTS resident when the GGUF speech backend is selected.
@@ -515,10 +526,10 @@ impl OnnxHost {
             handle,
             retry_blocked,
         } = lease;
-        let mut state = self
-            .state
-            .lock()
-            .map_err(|_| anyhow::anyhow!("ONNX owner mutex poisoned"))?;
+        self.waiting.fetch_add(1, Ordering::Relaxed);
+        let state = self.state.lock();
+        self.waiting.fetch_sub(1, Ordering::Relaxed);
+        let mut state = state.map_err(|_| anyhow::anyhow!("ONNX owner mutex poisoned"))?;
         if OnnxModel::from_package(&model.entry)?.asset_key != model.asset_key {
             bail!("Selected ONNX package changed while queued; retry with current assets");
         }
