@@ -119,10 +119,30 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                                       "message":"loading: GpuOnly on the plan, 8192 tokens"}}],
                    "next":2,"latest_seq":2}),
         ),
-        |_: CallCtx, _: Call, params: EventsParams| async move {
+        |_: CallCtx, call: Call, params: EventsParams| async move {
             let limit = params.limit.unwrap_or(EVENTS_DEFAULT_LIMIT).clamp(1, EVENTS_MAX_LIMIT);
-            let page = cluaiz_cep::events::wait_since(params.after.unwrap_or(0), limit, params.wait_ms.unwrap_or(0)).await;
-            serde_json::to_value(page).map_err(|_| CepError::internal("system.events"))
+            let user = super::sessions::user_of(&call);
+            let wait = std::time::Duration::from_millis(params.wait_ms.unwrap_or(0).min(cluaiz_cep::events::MAX_WAIT_MS));
+            let until = tokio::time::Instant::now() + wait;
+            let mut after = params.after.unwrap_or(0);
+            loop {
+                let left = until.saturating_duration_since(tokio::time::Instant::now());
+                let mut page = cluaiz_cep::events::wait_since(after, limit, left.as_millis() as u64).await;
+                let found = !page.events.is_empty();
+                let user = user.clone();
+                page = tokio::task::spawn_blocking(move || {
+                    page.events.retain(|event| super::artifacts::may_see_event(&event.name, &event.data, &user));
+                    page
+                })
+                .await
+                .map_err(|_| CepError::internal("system.events"))?;
+                // Only notices of others: read on, the caller is not told that there were any
+                if page.events.is_empty() && found {
+                    after = page.next;
+                    continue;
+                }
+                return serde_json::to_value(page).map_err(|_| CepError::internal("system.events"));
+            }
         },
     );
     registry.add(

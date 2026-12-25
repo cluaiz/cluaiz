@@ -27,6 +27,7 @@ flowchart LR
 
 ## File Breakdown and Lifecycle
 - **mod.rs:** Starts the test router on an OS-assigned port, sends one request and reads its full response. A local RAII server guard aborts its listener task on return/error. Model owners belong to the supplied router state and remain inspectable between requests.
+- **home.rs:** Runs a test in a process of its own with an empty Cluaiz home (`isolated`), and calls CEP methods through the router as the owner or as an API key (`World`). Settings and stores are global to a process, so such tests cannot share one.
 
 ## Failure and Recovery
 - **Errors:** Listener, request and response failures propagate; no mocked HTTP/model output replaces them. The fixed bearer token is isolated fixture auth data, never a production default.

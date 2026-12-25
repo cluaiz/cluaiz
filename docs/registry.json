@@ -1007,6 +1007,41 @@
             "file_path": "docs/api/cep/filesystem/web/web.request.md"
           },
           {
+            "slug": "cep-artifacts-delete",
+            "title": "artifacts.delete",
+            "file_path": "docs/api/cep/filesystem/artifacts/artifacts.delete.md"
+          },
+          {
+            "slug": "cep-artifacts-get",
+            "title": "artifacts.get",
+            "file_path": "docs/api/cep/filesystem/artifacts/artifacts.get.md"
+          },
+          {
+            "slug": "cep-artifacts-list",
+            "title": "artifacts.list",
+            "file_path": "docs/api/cep/filesystem/artifacts/artifacts.list.md"
+          },
+          {
+            "slug": "cep-artifacts-restore",
+            "title": "artifacts.restore",
+            "file_path": "docs/api/cep/filesystem/artifacts/artifacts.restore.md"
+          },
+          {
+            "slug": "cep-artifacts-save",
+            "title": "artifacts.save",
+            "file_path": "docs/api/cep/filesystem/artifacts/artifacts.save.md"
+          },
+          {
+            "slug": "cep-artifacts-separate",
+            "title": "artifacts.separate",
+            "file_path": "docs/api/cep/filesystem/artifacts/artifacts.separate.md"
+          },
+          {
+            "slug": "cep-artifacts-update",
+            "title": "artifacts.update",
+            "file_path": "docs/api/cep/filesystem/artifacts/artifacts.update.md"
+          },
+          {
             "slug": "cep-projects-create",
             "title": "projects.create",
             "file_path": "docs/api/cep/filesystem/projects/projects.create.md"

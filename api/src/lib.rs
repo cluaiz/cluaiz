@@ -61,6 +61,7 @@ pub async fn run_daemon_with_native_endpoint(endpoint: Option<String>) -> anyhow
     cluaiz_cep::events::publish("engine.started", serde_json::json!({ "version": env!("CARGO_PKG_VERSION") }));
     tokio::spawn(forward_load_events());
     tokio::spawn(cep::methods::orgs::removal_job());
+    tokio::spawn(cep::methods::artifacts::trash_job());
     tokio::spawn(handlers::embedding_index::run_queue(host.clone()));
     let app = routes::build_api_router(state);
 

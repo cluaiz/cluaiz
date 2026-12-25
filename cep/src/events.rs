@@ -140,6 +140,12 @@ pub fn publish(name: &str, data: Value) {
     ring().push(name, data, at);
 }
 
+/// A notice only for `system.events`, which checks who may see it. Live subscribers get every notice
+/// without a caller to check, so they do not get this one.
+pub fn note(name: &str, data: Value) {
+    ring().push(name, data, crate::approval::rfc3339(crate::approval::now_ms()));
+}
+
 pub fn subscribe() -> broadcast::Receiver<Event> {
     bus().subscribe()
 }

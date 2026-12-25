@@ -321,6 +321,11 @@
             "type": "string"
           },
           {
+            "const": "artifacts",
+            "description": "Things the AI made: days in Trash, versions kept, largest file",
+            "type": "string"
+          },
+          {
             "const": "agent_files",
             "description": "agent_files.json: which CLUAIZ.md, AGENTS.md, rules and skills a chat gets, and when",
             "type": "string"
@@ -1463,6 +1468,931 @@
         "mcp": false,
         "owner_only": true,
         "scope": "admin"
+      }
+    },
+    {
+      "errors": [
+        {
+          "code": -32004,
+          "data": {
+            "type": "artifact_not_found"
+          },
+          "message": "No item or version with this id that the caller may see"
+        },
+        {
+          "code": -32002,
+          "data": {
+            "type": "forbidden"
+          },
+          "message": "The caller only reads this project (`data.needs: \"write\"`), or the OS refused access (`os_permission_denied`)"
+        },
+        {
+          "code": -32010,
+          "data": {
+            "type": "filesystem_error"
+          },
+          "message": "The disk is full or could not be written; the item is as before"
+        },
+        {
+          "code": -32602,
+          "data": {
+            "type": "invalid_params"
+          },
+          "message": "`forever` for an item that is not in Trash"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "id",
+              "value": "a_5f0c2d7e9b1a4c3e8f6d0b2a4c6e8f10"
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "deleted": "2026-12-25T11:00:00.000Z",
+              "id": "a_5f0c2d7e9b1a4c3e8f6d0b2a4c6e8f10"
+            }
+          }
+        }
+      ],
+      "name": "artifacts.delete",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "forever",
+          "required": false,
+          "schema": {
+            "default": false,
+            "description": "Remove an item that is in Trash for good",
+            "type": "boolean"
+          }
+        },
+        {
+          "name": "id",
+          "required": true,
+          "schema": {
+            "description": "The item's id",
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "Moves an item to Trash, or removes one that is in Trash for good",
+      "x-cep": {
+        "destructive": true,
+        "execution": "sync",
+        "idempotent": true,
+        "mcp": true,
+        "owner_only": false,
+        "scope": "write"
+      }
+    },
+    {
+      "errors": [
+        {
+          "code": -32004,
+          "data": {
+            "type": "artifact_not_found"
+          },
+          "message": "No item or version with this id that the caller may see"
+        },
+        {
+          "code": -32004,
+          "data": {
+            "type": "artifact_file_missing"
+          },
+          "message": "The file was removed from its folder by hand"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "id",
+              "value": "a_5f0c2d7e9b1a4c3e8f6d0b2a4c6e8f10"
+            },
+            {
+              "name": "version",
+              "value": 1
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "artifact": {
+                "created": "2026-12-25T10:15:02.000Z",
+                "deleted": null,
+                "extension": "md",
+                "id": "a_5f0c2d7e9b1a4c3e8f6d0b2a4c6e8f10",
+                "message_id": "m7",
+                "pinned": false,
+                "project_id": "office-report-a1b2c3",
+                "session_id": "s_20261225_101500_k3p9",
+                "size": 8120,
+                "starred": false,
+                "title": "Quarterly report",
+                "type": "document",
+                "updated": "2026-12-25T10:21:40.000Z",
+                "version": 2
+              },
+              "path": "C:/Users/me/.cluaiz/workspace/office-report/artifacts/Quarterly report/versions/1.md",
+              "text": "# Quarterly report\n",
+              "versions": [
+                {
+                  "created": "2026-12-25T10:15:02.000Z",
+                  "extension": "md",
+                  "message_id": "m3",
+                  "number": 1,
+                  "session_id": "s_20261225_101500_k3p9",
+                  "size": 19
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "name": "artifacts.get",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "content",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "Also the content (default true)",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "id",
+          "required": true,
+          "schema": {
+            "description": "The item's id",
+            "type": "string"
+          }
+        },
+        {
+          "name": "version",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "A version's number (default: the newest)",
+            "format": "uint32",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "One item with its versions and its content; the owner on this machine also gets the path of the file",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": true,
+        "mcp": true,
+        "owner_only": false,
+        "scope": "read"
+      }
+    },
+    {
+      "errors": [
+        {
+          "code": -32602,
+          "data": {
+            "type": "invalid_params"
+          },
+          "message": "`type` is not a known one"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "type",
+              "value": "document"
+            },
+            {
+              "name": "limit",
+              "value": 1
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "artifacts": [
+                {
+                  "created": "2026-12-25T10:15:02.000Z",
+                  "deleted": null,
+                  "extension": "md",
+                  "id": "a_5f0c2d7e9b1a4c3e8f6d0b2a4c6e8f10",
+                  "message_id": "m7",
+                  "pinned": false,
+                  "project_id": "office-report-a1b2c3",
+                  "session_id": "s_20261225_101500_k3p9",
+                  "size": 8120,
+                  "starred": false,
+                  "title": "Quarterly report",
+                  "type": "document",
+                  "updated": "2026-12-25T10:21:40.000Z",
+                  "version": 2
+                }
+              ],
+              "next": "2026-12-25T10:21:40.000Z|a_5f0c2d7e9b1a4c3e8f6d0b2a4c6e8f10",
+              "total": 12
+            }
+          }
+        }
+      ],
+      "name": "artifacts.list",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "after",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "`next` of the page before",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "limit",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "Most items (default 50, at most 500)",
+            "format": "uint",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "personal",
+          "required": false,
+          "schema": {
+            "default": false,
+            "description": "Only the caller's own items without a project",
+            "type": "boolean"
+          }
+        },
+        {
+          "name": "pinned",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "Only pinned (true) or only not pinned (false) ones",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "project_id",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "Only this project",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "query",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "Part of the title, in any case",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "starred",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "Only starred (true) or only not starred (false) ones",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "trash",
+          "required": false,
+          "schema": {
+            "default": false,
+            "description": "What is in Trash instead of what is not",
+            "type": "boolean"
+          }
+        },
+        {
+          "name": "type",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "Only this type: `page`, `drawing`, `document`, `picture`, `table`, `slides` or `file`",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "The items the caller may see, newest content first, in pages",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": true,
+        "mcp": true,
+        "owner_only": false,
+        "scope": "read"
+      }
+    },
+    {
+      "errors": [
+        {
+          "code": -32004,
+          "data": {
+            "type": "artifact_not_found"
+          },
+          "message": "No item or version with this id that the caller may see"
+        },
+        {
+          "code": -32002,
+          "data": {
+            "type": "forbidden"
+          },
+          "message": "The caller only reads this project (`data.needs: \"write\"`), or the OS refused access (`os_permission_denied`)"
+        },
+        {
+          "code": -32010,
+          "data": {
+            "type": "filesystem_error"
+          },
+          "message": "The disk is full or could not be written; the item is as before"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "id",
+              "value": "a_5f0c2d7e9b1a4c3e8f6d0b2a4c6e8f10"
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "created": "2026-12-25T10:15:02.000Z",
+              "deleted": null,
+              "extension": "md",
+              "id": "a_5f0c2d7e9b1a4c3e8f6d0b2a4c6e8f10",
+              "message_id": "m7",
+              "pinned": false,
+              "project_id": "office-report-a1b2c3",
+              "session_id": "s_20261225_101500_k3p9",
+              "size": 8120,
+              "starred": false,
+              "title": "Quarterly report",
+              "type": "document",
+              "updated": "2026-12-25T10:21:40.000Z",
+              "version": 2
+            }
+          }
+        }
+      ],
+      "name": "artifacts.restore",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "id",
+          "required": true,
+          "schema": {
+            "description": "The item's id",
+            "type": "string"
+          }
+        },
+        {
+          "name": "version",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "Make this version's content the newest version",
+            "format": "uint32",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "Takes an item out of Trash; with `version`, makes that version's content the newest version",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": false,
+        "mcp": true,
+        "owner_only": false,
+        "scope": "write"
+      }
+    },
+    {
+      "errors": [
+        {
+          "code": -32002,
+          "data": {
+            "type": "forbidden"
+          },
+          "message": "The caller only reads this project (`data.needs: \"write\"`), or the OS refused access (`os_permission_denied`)"
+        },
+        {
+          "code": -32010,
+          "data": {
+            "type": "filesystem_error"
+          },
+          "message": "The disk is full or could not be written; the item is as before"
+        },
+        {
+          "code": -32004,
+          "data": {
+            "type": "session_not_found"
+          },
+          "message": "The Engine does not keep this chat (a temporary chat), or the caller may not open it"
+        },
+        {
+          "code": -32602,
+          "data": {
+            "type": "invalid_params"
+          },
+          "message": "Both or neither of `text` / `data_base64`, or a field that is not valid"
+        },
+        {
+          "code": -32006,
+          "data": {
+            "type": "too_large"
+          },
+          "message": "Larger than the setting `artifacts.max_file_mb`"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "session_id",
+              "value": "s_20261225_101500_k3p9"
+            },
+            {
+              "name": "key",
+              "value": "m7:0"
+            },
+            {
+              "name": "message_id",
+              "value": "m7"
+            },
+            {
+              "name": "title",
+              "value": "Quarterly report"
+            },
+            {
+              "name": "type",
+              "value": "document"
+            },
+            {
+              "name": "extension",
+              "value": "md"
+            },
+            {
+              "name": "text",
+              "value": "# Quarterly report\n"
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "artifact": {
+                "created": "2026-12-25T10:15:02.000Z",
+                "deleted": null,
+                "extension": "md",
+                "id": "a_5f0c2d7e9b1a4c3e8f6d0b2a4c6e8f10",
+                "message_id": "m7",
+                "pinned": false,
+                "project_id": "office-report-a1b2c3",
+                "session_id": "s_20261225_101500_k3p9",
+                "size": 8120,
+                "starred": false,
+                "title": "Quarterly report",
+                "type": "document",
+                "updated": "2026-12-25T10:21:40.000Z",
+                "version": 2
+              },
+              "saved": "version"
+            }
+          }
+        }
+      ],
+      "name": "artifacts.save",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "data_base64",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "The content as standard base64 (send this or `text`)",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "extension",
+          "required": true,
+          "schema": {
+            "description": "`html`, `svg`, `md`, `png`: 1 to 10 letters and digits",
+            "type": "string"
+          }
+        },
+        {
+          "name": "id",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "The item the user had open: the content becomes a version of it",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "key",
+          "required": true,
+          "schema": {
+            "description": "The client's own text for the message and the place in it, at most 200 bytes. The same key and\ncontent again change nothing",
+            "type": "string"
+          }
+        },
+        {
+          "name": "message_id",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "The message it is in",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "session_id",
+          "required": true,
+          "schema": {
+            "description": "The chat that made it. A chat the Engine does not keep (a temporary one) is refused",
+            "type": "string"
+          }
+        },
+        {
+          "name": "text",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "The content as text (send this or `data_base64`)",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "title",
+          "required": true,
+          "schema": {
+            "description": "Shown on the card; cut at 200 characters",
+            "type": "string"
+          }
+        },
+        {
+          "name": "type",
+          "required": true,
+          "schema": {
+            "description": "`page`, `drawing`, `document`, `picture`, `table`, `slides` or `file`",
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "Saves something a chat made as an item of the chat's project: once per key and content, else as a new version or a new item",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": true,
+        "mcp": true,
+        "owner_only": false,
+        "scope": "write"
+      }
+    },
+    {
+      "errors": [
+        {
+          "code": -32004,
+          "data": {
+            "type": "artifact_not_found"
+          },
+          "message": "No item or version with this id that the caller may see"
+        },
+        {
+          "code": -32002,
+          "data": {
+            "type": "forbidden"
+          },
+          "message": "The caller only reads this project (`data.needs: \"write\"`), or the OS refused access (`os_permission_denied`)"
+        },
+        {
+          "code": -32010,
+          "data": {
+            "type": "filesystem_error"
+          },
+          "message": "The disk is full or could not be written; the item is as before"
+        },
+        {
+          "code": -32602,
+          "data": {
+            "type": "invalid_params"
+          },
+          "message": "The item has only one version, or it is in Trash"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "id",
+              "value": "a_0d1e"
+            },
+            {
+              "name": "version",
+              "value": 2
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "artifact": {
+                "created": "2026-12-25T10:15:02.000Z",
+                "deleted": null,
+                "extension": "md",
+                "id": "a_5f0c2d7e9b1a4c3e8f6d0b2a4c6e8f10",
+                "message_id": "m7",
+                "pinned": false,
+                "project_id": "office-report-a1b2c3",
+                "session_id": "s_20261225_101500_k3p9",
+                "size": 8120,
+                "starred": false,
+                "title": "Quarterly report",
+                "type": "document",
+                "updated": "2026-12-25T10:21:40.000Z",
+                "version": 2
+              },
+              "from": {
+                "created": "2026-12-25T10:15:02.000Z",
+                "deleted": null,
+                "extension": "md",
+                "id": "a_5f0c2d7e9b1a4c3e8f6d0b2a4c6e8f10",
+                "message_id": "m7",
+                "pinned": false,
+                "project_id": "office-report-a1b2c3",
+                "session_id": "s_20261225_101500_k3p9",
+                "size": 8120,
+                "starred": false,
+                "title": "Quarterly report",
+                "type": "document",
+                "updated": "2026-12-25T10:21:40.000Z",
+                "version": 2
+              }
+            }
+          }
+        }
+      ],
+      "name": "artifacts.separate",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "id",
+          "required": true,
+          "schema": {
+            "description": "The item's id",
+            "type": "string"
+          }
+        },
+        {
+          "name": "version",
+          "required": true,
+          "schema": {
+            "description": "The version that becomes an item of its own",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "Makes one version of an item an item of its own; the other versions stay",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": false,
+        "mcp": true,
+        "owner_only": false,
+        "scope": "write"
+      }
+    },
+    {
+      "errors": [
+        {
+          "code": -32004,
+          "data": {
+            "type": "artifact_not_found"
+          },
+          "message": "No item or version with this id that the caller may see"
+        },
+        {
+          "code": -32002,
+          "data": {
+            "type": "forbidden"
+          },
+          "message": "The caller only reads this project (`data.needs: \"write\"`), or the OS refused access (`os_permission_denied`)"
+        },
+        {
+          "code": -32010,
+          "data": {
+            "type": "filesystem_error"
+          },
+          "message": "The disk is full or could not be written; the item is as before"
+        }
+      ],
+      "examples": [
+        {
+          "name": "example",
+          "params": [
+            {
+              "name": "id",
+              "value": "a_5f0c2d7e9b1a4c3e8f6d0b2a4c6e8f10"
+            },
+            {
+              "name": "title",
+              "value": "Quarterly report"
+            },
+            {
+              "name": "starred",
+              "value": false
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": {
+              "created": "2026-12-25T10:15:02.000Z",
+              "deleted": null,
+              "extension": "md",
+              "id": "a_5f0c2d7e9b1a4c3e8f6d0b2a4c6e8f10",
+              "message_id": "m7",
+              "pinned": false,
+              "project_id": "office-report-a1b2c3",
+              "session_id": "s_20261225_101500_k3p9",
+              "size": 8120,
+              "starred": false,
+              "title": "Quarterly report",
+              "type": "document",
+              "updated": "2026-12-25T10:21:40.000Z",
+              "version": 2
+            }
+          }
+        }
+      ],
+      "name": "artifacts.update",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "id",
+          "required": true,
+          "schema": {
+            "description": "The item's id",
+            "type": "string"
+          }
+        },
+        {
+          "name": "pinned",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "Pin or unpin it",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "starred",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "Star or unstar it",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "title",
+          "required": false,
+          "schema": {
+            "default": null,
+            "description": "A new title; the folder on disk keeps its name",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "title": "AnyValue"
+        }
+      },
+      "summary": "Renames, stars or pins an item",
+      "x-cep": {
+        "destructive": false,
+        "execution": "sync",
+        "idempotent": true,
+        "mcp": true,
+        "owner_only": false,
+        "scope": "write"
       }
     },
     {

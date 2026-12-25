@@ -7,6 +7,7 @@ use cluaiz_cep::Registry;
 pub mod activity;
 pub mod agents;
 pub mod approvals;
+pub mod artifacts;
 pub mod audio;
 pub mod audit;
 pub mod chat;
@@ -40,6 +41,7 @@ pub fn registry() -> Registry<CallCtx> {
     activity::register(&mut registry);
     agents::register(&mut registry);
     approvals::register(&mut registry);
+    artifacts::register(&mut registry);
     audio::register(&mut registry);
     voice::register(&mut registry);
     audit::register(&mut registry);

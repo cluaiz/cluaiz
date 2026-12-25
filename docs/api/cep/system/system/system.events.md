@@ -77,7 +77,7 @@ errors: []
 
 # system.events
 
-Read the Engine's recent events after a cursor, so a client outside the Engine (the App, a script) sees what happened even when it did not start it: a model load moving step by step (`model.load_started`, `model.load_step`, `model.load_retry`, `model.loaded`, `model.load_failed`, `model.load_refused`, `model.unloaded`), a download (`model.downloaded`), a task ending (`task.done`, `task.failed`), an approval (`approval.requested`, `approval.decided`), a tool installed or removed (`tool.installed`, `tool.uninstalled`), an automation (`automation.finished`, `automation.failed`) and `engine.started`. With `wait_ms` the call waits (long-polls) until a new event arrives, so a client does not have to ask again every second.
+Read the Engine's recent events after a cursor, so a client outside the Engine (the App, a script) sees what happened even when it did not start it: a model load moving step by step (`model.load_started`, `model.load_step`, `model.load_retry`, `model.loaded`, `model.load_failed`, `model.load_refused`, `model.unloaded`), a download (`model.downloaded`), a task ending (`task.done`, `task.failed`), an approval (`approval.requested`, `approval.decided`), a tool installed or removed (`tool.installed`, `tool.uninstalled`), an automation (`automation.finished`, `automation.failed`), an artifact saved, changed or deleted (`artifact.saved`, `artifact.changed`, `artifact.deleted`, with the item's `id` and `project_id`) and `engine.started`. With `wait_ms` the call waits (long-polls) until a new event arrives, so a client does not have to ask again every second.
 
 ## Endpoint, execution and permissions
 
@@ -94,7 +94,7 @@ Send a Bearer token when API authentication is enabled. Authentication failures 
 ## How it works
 
 1. Every event the Engine publishes gets the next `seq` (1, 2, 3, ... for this Engine run) and its time `at`, and goes into a ring that keeps the newest 1024; the oldest is dropped when it is full
-2. Return the events with `seq` greater than `after`, oldest first, at most `limit`
+2. Return the events with `seq` greater than `after`, oldest first, at most `limit`. Events of an artifact are only for callers who may see that artifact; the others are neither given it nor woken by it
 3. When there are none and `wait_ms` is above 0, wait until a new event arrives or `wait_ms` (at most 30000) has passed, then read again
 4. `next` is the `seq` of the last event returned (or `after` when none); `latest_seq` is the newest `seq` held
 
