@@ -116,9 +116,25 @@ pub(super) async fn pause(wait: Duration, cancel: Option<&AtomicBool>) -> bool {
     !cancel.is_some_and(|c| c.load(Ordering::Relaxed))
 }
 
+/// Returns when the person cancelled, for work that does not look at the flag itself
+pub(super) async fn stopped(cancel: &AtomicBool) {
+    while !cancel.load(Ordering::Relaxed) {
+        tokio::time::sleep(Duration::from_millis(25)).await;
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[tokio::test]
+    async fn a_stop_is_seen_at_once() {
+        let cancel = AtomicBool::new(false);
+        let wait = Duration::from_millis(60);
+        assert!(tokio::time::timeout(wait, stopped(&cancel)).await.is_err());
+        cancel.store(true, Ordering::Relaxed);
+        assert!(tokio::time::timeout(wait, stopped(&cancel)).await.is_ok());
+    }
 
     #[test]
     fn waits_follow_the_kind_and_the_providers_word() {

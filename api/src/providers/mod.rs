@@ -39,7 +39,7 @@ mod stream;
 mod tests;
 
 pub use chat::{open, Opened, Opening, ProviderRun, Room};
-pub use compat::{chat_url, client_call_data, client_tool_call, Compat, IdForm, ThinkingFormat, Wire};
+pub use compat::{chat_url, client_call_data, client_tool_call, unsigned_call_data, Compat, IdForm, ThinkingFormat, Wire};
 pub use errors::{classify, error_message, send_error, Failure, CONTEXT_FULL};
 pub use history::{drop_oldest_turn, openai_conversation, openai_conversation_with_parts};
 pub use http::{client, request, Auth, ANTHROPIC_VERSION};

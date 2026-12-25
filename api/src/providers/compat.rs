@@ -279,6 +279,14 @@ pub fn client_tool_call(target: Option<&Target>, raw: &str, name: &str, argument
     cluaiz_core::tool_calls::client_tool_call(raw, name, arguments, id, allowed)
 }
 
+/// What a call needs that `target` did not make itself, when the Engine puts one into the running turn.
+/// Gemini checks the signature of every call of the turn and names this text for a call that has none (its
+/// thought signature page, read 2026-12-24). Nothing for other providers
+pub fn unsigned_call_data(target: &Target) -> Option<serde_json::Value> {
+    let signed = Compat::of(target).client_call_fields == GEMINI_CLIENT_CALL_FIELDS;
+    signed.then(|| serde_json::json!({"provider":target.provider,"call":{"extra_content":{"google":{"thought_signature":"skip_thought_signature_validator"}}}}))
+}
+
 /// What a client sent back with a call that `target` gets again: its `client_call_fields` only
 pub fn client_call_data(target: Option<&Target>, call: &serde_json::Value) -> Option<serde_json::Value> {
     let target = target?;
@@ -363,6 +371,11 @@ mod tests {
         assert!(Compat::of(&proxy).client_call_fields.is_empty());
         proxy.config.compat.thinking = Some("gemini".into());
         assert_eq!(Compat::of(&proxy).client_call_fields, GEMINI_CLIENT_CALL_FIELDS);
+        // A call the Engine puts into the turn has the text Gemini asks for in place of its signature
+        let data = unsigned_call_data(&proxy).unwrap();
+        assert_eq!(data["call"]["extra_content"]["google"]["thought_signature"], "skip_thought_signature_validator");
+        assert_eq!(data["provider"], serde_json::json!(proxy.provider));
+        assert!(unsigned_call_data(&target("https://api.openai.com/v1")).is_none());
         // Another format, and the Anthropic wire, exchange none
         proxy.config.compat.thinking = Some("openrouter".into());
         assert!(Compat::of(&proxy).client_call_fields.is_empty());

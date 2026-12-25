@@ -310,7 +310,12 @@ impl ProviderRun {
         let thinking = Thinking::of(think_mode, effort);
         let mut body = self.step_body(&compat, messages, envelope, max_tokens, thinking);
         let room = Room { drop_turns: true };
-        let (response, key, opening) = match open(&target, &mut body, room, Some(&cancel)).await {
+        // A provider may take seconds until it begins to answer: a stop does not wait for that
+        let opened = tokio::select! {
+            opened = open(&target, &mut body, room, Some(&cancel)) => opened,
+            _ = retry::stopped(&cancel) => Err("The answer was stopped".to_string()),
+        };
+        let (response, key, opening) = match opened {
             Ok((Opened::Stream { response, key }, opening)) => (response, key, opening),
             Ok((Opened::Calls(calls), _)) => {
                 let (tx, rx) = tokio::sync::mpsc::channel::<String>(1);
