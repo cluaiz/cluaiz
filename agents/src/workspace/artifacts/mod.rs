@@ -1,4 +1,4 @@
-//! Artifacts: what the AI made for a user, one folder each.
+//! Artifacts: what the AI made for a user, one folder each (README.md).
 //!
 //! ```text
 //! <project folder in the workspace>/artifacts/<name>/<name>.<ext>, artifact.json, versions/<n>.<ext>
@@ -8,9 +8,11 @@
 //!
 //! The folders are the list: nothing else has to agree with them.
 
+mod change;
 mod folder;
 mod names;
 
+pub use change::{delete, empty_trash, restore, save, separate, update, Change, New, Saved};
 pub use folder::Version;
 
 use super::{projects, sources};
