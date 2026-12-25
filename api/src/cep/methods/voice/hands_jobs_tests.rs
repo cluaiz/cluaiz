@@ -48,7 +48,7 @@ async fn offers(ctx: CallCtx, call: Call, session: String, jobs: work::Shared) -
         cluaiz_core::Settings::update(settings).unwrap();
         let m = Models {
             settings: serde_json::from_value(json!({"stt":"a","chat":"busy/m","tts":"c","voice":"d","language":"en"})).unwrap(),
-            cloud, explicit: false, speak: true, paced: false, coverage: json!({}), stt_language: "en".into(), tts_language: "en".into(),
+            cloud, explicit: false, speak: true, paced: false, coverage: json!({}), stt_language: "en".into(), tts_language: "en".into(), heard: Vec::new(),
         };
         let req = request(&desk, &call, &owner, &m, true, &Arc::default()).await?;
         offers.push(json!([req.turn_instruction, req.turn_tools.is_some(), req.tool_choice, m.no_jobs(slots)]));

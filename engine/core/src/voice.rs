@@ -55,6 +55,9 @@ pub struct VoiceSettings {
     /// After an answer without a function, the model is asked once more whether work has to be given out.
     /// It takes one short step of an installed model, or one more request to a provider
     pub check_promises: bool,
+    /// Languages the users of this Engine speak in calls, such as `["hi", "en"]`, for a client that names none
+    /// (`settings.languages` of `voice.start`). Each recording is heard in one of them or in the language of the call
+    pub languages: Vec<String>,
     /// Transcribe while the user talks: the words appear at once, and the answer begins earlier
     pub live_transcript: bool,
     /// Milliseconds between two of these texts at least; a slow machine takes longer
@@ -89,6 +92,7 @@ impl Default for VoiceSettings {
             greet_after_ms: 1500,
             update_after_ms: 20_000,
             check_promises: true,
+            languages: Vec::new(),
             live_transcript: true,
             live_transcript_every_ms: 200,
             live_transcript_load: 75,
@@ -146,6 +150,10 @@ impl VoiceSettings {
             ("live_transcript_every_ms", s.live_transcript_every_ms, 50..=60_000),
             ("live_transcript_load", u64::from(s.live_transcript_load), 1..=100),
         ];
+        let tag = |t: &String| (2..=35).contains(&t.len()) && t.chars().all(|c| c.is_ascii_alphanumeric() || c == '-');
+        if s.languages.len() > 8 || !s.languages.iter().all(tag) {
+            return Err("languages must be at most 8 language tags such as hi or en-US".to_owned());
+        }
         match checks.iter().find(|(_, value, allowed)| !allowed.contains(value)) {
             Some((name, _, allowed)) => Err(format!("{name} must be {} to {}", allowed.start(), allowed.end())),
             None => Ok(s),
@@ -165,6 +173,8 @@ mod tests {
         assert_eq!(base.max_spoken_characters, 4096);
         assert_eq!((base.remembered_jobs_per_user, base.remembered_jobs, base.remember_jobs_seconds), (128, 1024, 3600));
         assert_eq!((base.max_jobs_per_user, base.job_seconds, base.report_after_ms), (4, 3600, 1500));
+        assert!(base.languages.is_empty());
+        assert_eq!(base.merged_with(&json!({ "languages": ["hi", "en-US"] })).unwrap().languages, ["hi", "en-US"]);
         assert_eq!((base.agents_per_kind, base.tool_reminders), (1, 1));
         assert_eq!(base.merged_with(&json!({ "agents_per_kind": 3, "tool_reminders": 0 })).unwrap().agents_per_kind, 3);
         assert_eq!(base.correct_effort, ThinkingBudget::Tokens(256));
@@ -180,7 +190,7 @@ mod tests {
             json!({ "max_calls": 0 }), json!({ "max_calls": 3 }), json!({ "max_calls_per_user": 33 }), json!({ "lease_seconds": 30 }),
             json!({ "turn_seconds": 0 }), json!({ "max_spoken_characters": 0 }), json!({ "remembered_jobs": 1 }),
             json!({ "remember_jobs_seconds": 1 }), json!({ "remember_jobs_seconds": 3601 }), json!({ "unknown": 2 }), json!(3),
-            json!({ "correct_effort": "lots" }), json!({ "max_jobs_per_user": 0 }), json!({ "max_jobs_per_user": 9 }), json!({ "job_seconds": 59 }), json!({ "agents_per_kind": 0 }), json!({ "agents_per_kind": 9 }), json!({ "tool_reminders": 4 }), json!({ "report_after_ms": 0 }),
+            json!({ "correct_effort": "lots" }), json!({ "max_jobs_per_user": 0 }), json!({ "max_jobs_per_user": 9 }), json!({ "job_seconds": 59 }), json!({ "agents_per_kind": 0 }), json!({ "agents_per_kind": 9 }), json!({ "tool_reminders": 4 }), json!({ "languages": ["not a tag"] }), json!({ "languages": "hi" }), json!({ "report_after_ms": 0 }),
             json!({ "greet_after_ms": 199 }), json!({ "greet_after_ms": 30_001 }), json!({ "update_after_ms": 4_999 }), json!({ "update_after_ms": 600_001 }),
             json!({ "live_transcript_every_ms": 0 }), json!({ "live_transcript_load": 0 }), json!({ "live_transcript_load": 101 }),
         ] {

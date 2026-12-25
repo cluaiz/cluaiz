@@ -28,6 +28,11 @@ fn coverage<'a>(tag: &str, available: &'a Value) -> Result<Found<'a>, Error> {
     let declared: Option<Vec<&str>> = entries.iter().map(Value::as_str).collect();
     best(tag, &declared.ok_or(Error::InvalidCatalogue)?).ok_or(Error::InvalidCatalogue)
 }
+/// The spelling the recognition model has for a language, or `None` when it does not read it for certain
+pub fn read(tag: &str, stt: &Value) -> Option<String> {
+    let found = coverage(tag, &stt["data"]).ok().filter(|f| f.coverage != Coverage::Unsupported)?;
+    found.tag.map(str::to_owned)
+}
 /// Check one requested language at a time. Unknown coverage cannot authorize a fallback.
 pub fn inspect(
     stt: &Value,

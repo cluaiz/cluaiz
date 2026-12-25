@@ -220,7 +220,9 @@ async fn dispatch(
         instruction: None,
         keep_alive: None,
         parameters: Some(AudioParameters {
-            language: (!speech || m.explicit).then(|| language.clone()),
+            // Several languages: the recognition finds the one of this recording
+            language: if speech { m.explicit } else { m.heard.is_empty() }.then(|| language.clone()),
+            languages: if speech { Vec::new() } else { m.heard.clone() },
             voice_id: speech.then(|| s.voice.clone()),
             speed: s.speed.filter(|_| speech),
             ..Default::default()

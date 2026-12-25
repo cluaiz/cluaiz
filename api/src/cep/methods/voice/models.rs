@@ -7,8 +7,9 @@ use super::{
 };
 use crate::{
     cep::CallCtx,
+    handlers::audio::language::valid_tag,
     voice::{
-        capabilities::{at_fault, inspect, Coverage},
+        capabilities::{at_fault, inspect, read, Coverage},
         failure::Role,
         policy,
         refusal::for_role,
@@ -34,6 +35,11 @@ pub(super) struct Settings {
     /// The language spoken in the call, such as `hi`, `pt-BR` or `zh-Hant`. `coverage` in the reply tells
     /// which region or script the models really use
     pub language: String,
+    /// Languages the user speaks besides, such as `["hi", "en"]`, 8 at most. What they say is then recognized in the
+    /// one of these and `language` it sounds like, again in each turn. Without it: `voice.languages`; with neither,
+    /// everything is read as `language`. Those the model does not know are left out
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub languages: Option<Vec<String>>,
     /// How to answer aloud, for this call only: it is not written to the chat
     #[serde(default)]
     pub spoken_instruction: Option<String>,
@@ -67,7 +73,11 @@ pub(super) struct Models {
     /// The tags the speech models are asked for: declared ones, or the caller's own
     pub stt_language: String,
     pub tts_language: String,
+    /// The languages the user may be speaking, when there are several: each recording is heard in one of them
+    pub heard: Vec<String>,
 }
+/// Languages of one call at most
+const LANGUAGES: usize = 8;
 impl Models {
     /// Why no job can start with the installed model of this call. A client shows it: a small model that is told
     /// to say it does not always do so
@@ -140,6 +150,20 @@ impl Settings {
         agents::installed(&self.chat).map_err(|e| for_role(Role::Chat, e))?;
         Ok(false)
     }
+    /// The languages a recording may be in, `first` before the others. Empty when it is only that one
+    fn heard(&self, first: &str, stt: &Value) -> Result<Vec<String>, CepError> {
+        let more = self.languages.clone().unwrap_or_else(|| cluaiz_core::Settings::current().voice.languages);
+        if more.len() > LANGUAGES || !more.iter().all(|tag| valid_tag(tag)) {
+            return Err(invalid("settings.languages", "At most 8 language tags such as hi or en-US"));
+        }
+        let mut heard = vec![first.to_owned()];
+        for tag in more.iter().filter_map(|tag| read(tag, stt)) {
+            if !heard.contains(&tag) {
+                heard.push(tag);
+            }
+        }
+        Ok(if heard.len() > 1 { heard } else { Vec::new() })
+    }
     pub async fn resolve(self, ctx: &CallCtx, call: &Call) -> Result<Models, CepError> {
         if call.principal.roots.is_some() {
             return Err(CepError::forbidden("roots"));
@@ -182,8 +206,15 @@ impl Settings {
             "synthesis":format!("{:?}",caps.synthesis),"synthesis_language":caps.synthesis_tag,
             "voice_mode":caps.voice_mode,"coherent_input":caps.coherent_input});
         let own = || self.language.clone();
+        let stt_language = caps.recognition_tag.unwrap_or_else(own);
+        let mut coverage = coverage;
+        let heard = self.heard(&stt_language, &stt)?;
+        if !heard.is_empty() {
+            coverage["recognition_languages"] = json!(heard);
+        }
         Ok(Models {
-            stt_language: caps.recognition_tag.unwrap_or_else(own),
+            stt_language,
+            heard,
             tts_language: caps.synthesis_tag.unwrap_or_else(own),
             settings: self,
             cloud,
@@ -199,6 +230,23 @@ impl Settings {
 mod tests {
     use super::*;
 
+    #[test]
+    fn a_call_hears_the_languages_of_its_user() {
+        let settings = |languages: Value| -> Settings {
+            serde_json::from_value(json!({"stt":"a","chat":"b","tts":"c","voice":"d","language":"en-US","languages":languages})).unwrap()
+        };
+        let stt = json!({"data":["en","hi","ur"]});
+        let heard = |languages| settings(languages).heard("en", &stt);
+        // Hindi in a call with an English voice is not forced into English words
+        assert_eq!(heard(json!(["hi-IN", "en-US", "hi"])).unwrap(), ["en", "hi"]);
+        // One language is no choice, and one the model does not know is none either
+        for one in [json!(null), json!([]), json!(["en"]), json!(["xx"])] {
+            assert!(heard(one.clone()).unwrap().is_empty(), "{one}");
+        }
+        for bad in [json!(["not a tag"]), json!([""]), json!(vec!["hi"; 9])] {
+            assert!(heard(bad.clone()).is_err(), "{bad}");
+        }
+    }
     #[test]
     fn the_settings_about_talking_have_bounds() {
         let settings = |more: Value| -> Settings {

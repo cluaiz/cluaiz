@@ -53,6 +53,11 @@ params:
         req: true
         desc: "The language spoken in the call, such as `hi`, `pt-BR` or `zh-Hant`. `coverage` in the reply tells which region or script the models really use"
         example: "fr"
+      - name: "languages"
+        type: "array | null"
+        req: false
+        desc: "Languages the user speaks besides, such as `[\"hi\", \"en\"]`, 8 at most. What they say is then recognized in the one of these and `language` it sounds like, again in each turn. Without it: `voice.languages`; with neither, everything is read as `language`. Those the model does not know are left out"
+        example: null
       - name: "speed"
         type: "number | null"
         req: false
@@ -242,6 +247,11 @@ Replace IDs and model names with values from your Engine.
 
 `language` is compared with the tags the models declare (`audio.languages`, `audio.voices`). `coverage.recognition` and
 `coverage.synthesis` tell how well they fit; `recognition_language` and `synthesis_language` are the declared tags the call really uses.
+
+**Several languages.** The recognition writes everything in `language` when that is the only one: Hindi in a call set to `en` then
+comes out as English words that were never said. Name the languages the user speaks in `languages`, whatever language the voice has. Each recording is
+then heard in the one of these and `language` that it sounds like, and `coverage.recognition_languages` lists them. A client that sends no
+`languages` gets those of the setting `voice.languages`.
 
 | Coverage | Meaning | Example: requested, declared |
 |---|---|---|
