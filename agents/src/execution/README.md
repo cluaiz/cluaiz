@@ -13,7 +13,7 @@ servers and `system.exec` run through here.
 ## At a glance
 
 - **Platform Support:** Windows (PowerShell, `cmd.exe` when the line starts with it, ConPTY,
-  `taskkill /T`), Linux and macOS (`sh -c`, a pty, `kill -9 -<pgid>`).
+  a job object), Linux and macOS (`sh -c`, a pty, `kill -9 -<pgid>`).
 - **Reusability Level:** Internal execution backend of `cluaiz-agents`, used by `cmd` and `api`.
 - **Note on the name:** "Sandbox" means checked and limited, not isolated: a command runs with
   the user's rights. Only WebAssembly plugins are closed in (`plugins/`).
@@ -78,8 +78,8 @@ flowchart LR
     line starts with `cmd`, `sh -c` elsewhere), starts the process with the resolved environment,
     reads stdout and stderr line by line on their own threads (non-UTF-8 console bytes become
     replacement characters), optionally streams each line to a callback.
-  - **Flow:** Ends on exit, on timeout (180 s by default) or on cancel; then `kill_tree` ends the
-    command and everything it started (`taskkill /PID /T /F`, `kill -9 -<pgid>`). Output that a
+  - **Flow:** Ends on exit, on timeout (180 s by default) or on cancel; then `Tree::end` ends the
+    command and everything it started (on Windows its job object, `../job.rs`; `kill -9 -<pgid>` elsewhere). Output that a
     background child keeps open is read for at most 2 s more (`OUTPUT_GRACE`).
   - **Why:** Killing only the shell leaves its children running; tokio's child pipes ended the
     whole program on Windows, so pipes are read on plain threads.
@@ -214,7 +214,8 @@ first, 27 unit tests pass on Windows 11. The macOS rerun is the proof still to c
 |---|---|---|
 | A read-only start (`ls`, `git status`) runs without approval only when the line does not chain | `chains` catches `;`, `\|`, `&`, redirects, backticks, `$(` and new lines: a read-only start says nothing about the rest of the line | trust the first word |
 | A call can be stopped without handing a signal through every function (`until_stopped`, a task-local value) | the chat calls a tool by its name, and only some tools start a program | a cancel argument in `execute_tool_by_name` and all it calls |
-| Timeout and cancel kill the whole process tree (`taskkill /T /F`, `kill -9 -<pgid>`) | killing only the shell leaves its children running | kill the shell only |
+| Timeout and cancel end the whole process tree (a job object on Windows, `kill -9 -<pgid>` elsewhere) | killing only the shell leaves its children running. The job knows every process of the command, also one whose parent has ended | kill the shell only. `taskkill /T /F` alone: it follows the ids of the parents, so it left a program whose parent had ended, and an id given out again can lead to a stranger. It is still used when Windows refuses the job |
+| The job of a command does not end with its handle, the one of an MCP server does | a finished command may leave a program running on purpose (`a_program_left_in_the_background_does_not_hold_the_answer`) | one kind of job for both |
 | stdout and stderr are read on plain threads | tokio's child pipes ended the whole program on Windows | tokio pipes |
 | Windows confinement: an AppContainer helper, as Jan does | our policy is a few roots and one network switch | Codex's restricted-token backend with sandbox users and firewall rules |
 | An ACL entry is written only when the folder does not have it yet | an inheritable entry walks the whole tree (seconds on a project with `target/`) | write it every time |
@@ -229,7 +230,7 @@ first, 27 unit tests pass on Windows 11. The macOS rerun is the proof still to c
 |---|---|
 | Approval policy (`policy.rs`) | `test_hard_denied_destructive_commands_all_os`, `test_cross_platform_sensitive_paths_blocked_in_sandbox`, `test_non_existent_cwd_denied`, `test_strict_mode_confirmation_and_read_only_allowed`, `test_sandboxed_safe_commands_allowed`, `a_read_only_start_does_not_cover_a_chained_line`, `test_dangerous_command_blocked` |
 | Environment | `test_secret_scrubbing`, `a_tool_gets_only_the_system_basics_and_its_own_values`, `test_venv_path_injection`, `test_clean_shell_and_stdin` |
-| Terminal runner and PTY | `terminal_output_becomes_plain_lines`, `a_command_asks_and_the_keyboard_answers`, `stopping_and_the_timeout_end_a_waiting_command`, `a_timeout_also_ends_what_the_command_started`, `a_program_left_in_the_background_does_not_hold_the_answer`, `output_that_is_not_utf8_is_kept`, `test_truncate_small_output`, `test_truncate_large_output`, `test_signal_explanation`, `test_sandbox_runner_basic_echo`, `test_streaming_sends_each_line_while_keeping_the_output`, `test_cancel_handle` |
+| Terminal runner and PTY | `terminal_output_becomes_plain_lines`, `a_command_asks_and_the_keyboard_answers`, `stopping_and_the_timeout_end_a_waiting_command`, `a_timeout_also_ends_what_the_command_started`, `a_stop_ends_every_process_of_its_command_and_no_other` (Windows, `test_stop_tree.rs`), `a_program_left_in_the_background_does_not_hold_the_answer`, `output_that_is_not_utf8_is_kept`, `test_truncate_small_output`, `test_truncate_large_output`, `test_signal_explanation`, `test_sandbox_runner_basic_echo`, `test_streaming_sends_each_line_while_keeping_the_output`, `test_cancel_handle` |
 | OS sandbox (all backends, built as text on every OS) | `bubblewrap_hides_home_and_binds_the_workspace_last`, `network_is_cut_unless_allowed`, `a_root_that_is_also_writable_is_bound_once_writable`, `without_a_backend_auto_runs_plain_and_required_refuses`, `a_workspace_at_home_masks_the_secret_folders_again`, `seatbelt_profile_hides_home_and_keeps_the_workspace`, `seatbelt_reopens_a_home_workspace_but_not_its_secrets`, `appcontainer_reruns_this_binary_as_the_helper`, `appcontainer_refuses_the_home_folder_as_workspace`, `a_mistyped_mode_confines_instead_of_turning_confinement_down`, `toolchains_on_path_under_home_come_back_but_secrets_do_not`, `a_secret_inside_a_read_root_is_masked_after_the_root`, `a_workspace_at_or_above_the_engine_home_runs_plain_in_auto_and_is_refused_in_required`, `bubblewrap_keeps_git_hooks_and_config_read_only_after_the_workspace`, `seatbelt_denies_writes_to_git_hooks_and_config_after_the_workspace`, `off_never_wraps_even_with_a_backend`, `bubblewrap_routes_temp_and_npm_cache_inside_sandbox_tmp`, `bubblewrap_gives_a_writable_runtime_folder_for_sockets`, `the_session_masks_come_after_tmp_and_before_the_workspace`, `the_runtime_folders_are_masked_and_the_session_variables_unset`, `a_wrong_runtime_folder_value_is_never_masked`, `container_engine_sockets_are_covered_once_and_only_when_present`, `a_runtime_folder_above_a_root_spelled_through_a_link_is_not_masked`, `git_hooks_and_config_reach_the_helper_as_read_only`, `a_repository_keeps_its_hooks_and_config_and_its_git_folder_in_place`, `a_git_file_guards_itself_and_the_folders_it_names_inside_the_workspace`, `no_repository_guards_nothing`, `secrets_inside_a_granted_root_are_denied`, `one_container_per_workspace`, `quoting_follows_the_c_runtime_rules`, `cmd_gets_its_command_in_its_own_form`, `helper_args_round_trip`, `a_normal_launch_is_not_a_helper_run` |
 
 Real machines: `agents/tests/os_sandbox_real.rs` (ignored by default) passed on Windows (run 27) and
@@ -251,6 +252,13 @@ assertion ensure host-visible PIDs. No runtime timeout or sandbox default change
 Run128 passed three whole-crate release rounds: 287 library and 11 integration
 tests per round, zero failures, six pre-existing ignored tests and no doctest
 examples. Setup, diagnostics and limits are in the [sandbox benchmark](../../../test/benchmarks/os-sandbox.md).
+
+On Windows a stop is checked with real processes (Windows cloud machine, 2026-12-25): `cmd` with a child and a
+grandchild, PowerShell with the same, and a child whose parent has already ended. Each refused a polite `taskkill`
+without `/F` first. With the job object all are gone, and the stopped call returned after 2 to 7 ms. Before, with
+`taskkill /T /F`, the third one ran on and the call returned after 4.1 s. A command that nobody stopped, its child, and
+a program that a finished command had left running went on in every case:
+`cargo test -p cluaiz-agents --lib -- stop_tree --nocapture`.
 
 On Linux the runner starts a separate process group. On timeout or cancellation it passes
 the negative group ID after the option delimiter to kill. A failed termination command now
@@ -279,6 +287,7 @@ on Linux before closing the issue. The latter must still print before, return in
 | macOS: Seatbelt leaves the session sockets reachable | the profile is `(allow default)` with writes denied: connecting to a unix socket is allowed (including `SSH_AUTH_SOCK` under `/private/tmp/com.apple.launchd.*`), and Mach services such as the keychain's are not limited. `XDG_RUNTIME_DIR` is usually unset there, so `agent-browser` would use `~/.agent-browser`, which Seatbelt keeps read-only. Not changed: limiting sockets and Mach lookups needs a profile tested on a Mac |
 | Ubuntu 23.10+ blocks bubblewrap by default (AppArmor) | Run 28: the probe falls back to unconfined; the user needs the AppArmor profile in run 28's SUMMARY. A notice that names it, or an installer step, is not built |
 | Agent commands keep the network | No network permission for agent commands yet; cutting it would break `npm install` and `cargo build` |
+| Windows: a program that asks to leave the job, or that starts before the command is in it, runs on after a stop | the job lets a program leave it (`JOB_OBJECT_LIMIT_BREAKAWAY_OK`), as a process on Linux can leave its group; the command joins its job right after its start. Neither case is tested |
 | Windows: agent and MCP through `required` end to end | Run 27 called the helper directly; the agent and MCP paths are covered by unit tests only |
 | Toolchain read roots measured on Linux and macOS (does `cargo build`, `npm test`, `python` run confined?) | Derived from `PATH` (`toolchain_roots`), unit-tested only; read-only, so a download into `~/.cargo/registry` or `~/.npm` fails |
 | Windows: per-user toolchains (Python under AppData) in `required` mode | Not given back: a read root on Windows is an ACL grant on the user's own folders |

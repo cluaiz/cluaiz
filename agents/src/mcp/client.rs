@@ -31,9 +31,7 @@ const IDLE_STOP: Duration = Duration::from_secs(10 * 60);
 /// Most servers running at once; starting one more stops the least recently used
 const MAX_RUNNING: usize = 4;
 
-#[path = "jobs.rs"]
-mod jobs;
-use jobs::job;
+use crate::job::Job;
 
 static MCP_TOOL_CACHE: Lazy<Arc<RwLock<HashMap<PathBuf, Vec<Value>>>>> = Lazy::new(|| {
     Arc::new(RwLock::new(HashMap::new()))
@@ -123,7 +121,7 @@ struct McpSession {
     stdin: std::sync::Mutex<Option<ChildStdin>>,
     child: std::sync::Mutex<Child>,
     /// The server's processes, ended together (Windows)
-    job: Option<job::Job>,
+    job: Option<Job>,
     pending: PendingMap,
     next_id: AtomicU64,
     alive: Arc<AtomicBool>,
@@ -187,7 +185,7 @@ impl McpSession {
 
         let mut child = cmd.spawn()
             .map_err(|e| anyhow!("Failed to spawn MCP server '{}' ({}): {}", manifest.name, exec.command, e))?;
-        let job = job::Job::of(&child);
+        let job = Job::of(&child);
         let stdin = child.stdin.take().ok_or_else(|| anyhow!("Failed to open MCP stdin"))?;
         let stdout = child.stdout.take().ok_or_else(|| anyhow!("Failed to open MCP stdout"))?;
         if let Some(mut stderr) = child.stderr.take() {

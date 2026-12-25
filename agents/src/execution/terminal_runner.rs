@@ -249,6 +249,8 @@ impl SandboxTerminalRunner {
         let mut child = cmd.spawn()
             .map_err(|e| anyhow!("Failed to spawn sandbox process: {}", e))?;
 
+        let tree = Tree::of(&child);
+
         // 4. Handle Stdin Stream (with automatic pipe drop to prevent process deadlock)
         if let Some(mut stdin_pipe) = child.stdin.take() {
             if let Some(input_str) = stdin_input {
@@ -287,14 +289,14 @@ impl SandboxTerminalRunner {
                 std::future::pending::<()>().await;
             } => {
                 tracing::warn!("🛑 [TerminalRunner] Command cancelled by user. Terminating process...");
-                kill_tree(child.id()).await;
+                tree.end().await;
                 let _ = child.kill().await;
                 cancelled = true;
                 child.wait().await
             }
             _ = tokio::time::sleep(effective_timeout) => {
                 tracing::warn!("⏱️ [TerminalRunner] Command exceeded timeout of {}s. Terminating...", effective_timeout.as_secs());
-                kill_tree(child.id()).await;
+                tree.end().await;
                 let _ = child.kill().await;
                 child.wait().await
             }
@@ -338,7 +340,34 @@ fn group_kill_command(pid: u32) -> Command {
     kill
 }
 
-/// Ends a command and what it started. Killing only the shell leaves its children running.
+/// A command and what it started
+struct Tree {
+    pid: Option<u32>,
+    #[cfg(windows)]
+    job: Option<crate::job::Job>,
+}
+
+impl Tree {
+    fn of(child: &tokio::process::Child) -> Self {
+        Self {
+            pid: child.id(),
+            #[cfg(windows)]
+            job: child.raw_handle().and_then(crate::job::Job::of_command),
+        }
+    }
+
+    /// Killing only the shell would leave its children running
+    async fn end(&self) {
+        // `taskkill /T` follows the ids of the parents: it misses a process whose parent has ended, and an id
+        // that Windows gave out again could lead it to a stranger. It is left for a Windows that refuses the job
+        #[cfg(windows)]
+        if self.job.as_ref().is_some_and(crate::job::Job::end) {
+            return;
+        }
+        kill_tree(self.pid).await;
+    }
+}
+
 async fn kill_tree(pid: Option<u32>) {
     let Some(pid) = pid else { return };
     #[cfg(target_os = "windows")]
@@ -400,6 +429,10 @@ fn read_output(
     });
     OutputReader { done, lines }
 }
+
+#[cfg(all(test, windows))]
+#[path = "test_stop_tree.rs"]
+mod test_stop_tree;
 
 #[cfg(test)]
 mod tests {

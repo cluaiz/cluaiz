@@ -24,7 +24,7 @@ and `cluaiz mcp-server`.)
 
 ## Interface
 - **`client.rs`:** `McpClient::{list_tools, call_tool, get_cached_tools, declared_tools,
-  clear_tool_cache, stop_server, is_unavailable}`; `Job` (Windows job object, a no-op elsewhere).
+  clear_tool_cache, stop_server, is_unavailable}`; `Job` (Windows job object, a no-op elsewhere; `../job.rs`, also used for commands).
 - **`http.rs`:** `HttpSession`, the Streamable HTTP transport.
 - **`manifest.rs`:** `McpManifest`, `McpDiscovery`, `McpActivation`, `McpExecution`,
   `McpManifestParser::parse_file`.
@@ -237,7 +237,7 @@ direct configured credential echoes withheld. Database stdio frames are
 limited to 1 MiB before JSON parsing; database stderr is drained without
 logging its content. A failed response does not prove rollback.
 
-client_call.rs owns the temporary process, jobs.rs retains the Windows job
+client_call.rs owns the temporary process, `../job.rs` holds the Windows job
 implementation, and framing.rs bounds transport frames. Unix write servers
 get a private process group: TERM first, then group KILL after six seconds.
 The write launcher keeps its children in that group. Native call retry is

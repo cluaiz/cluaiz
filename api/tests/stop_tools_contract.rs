@@ -1,7 +1,7 @@
 //! `chat.cancel` while a chat waits for an approval and while its tool runs: the answer ends at once, the
-//! approval is gone, the command is ended with what it started, and its result reaches nobody. Against a fake
-//! provider on a local port, without a key or a model. `CLUAIZ_HOME` is a temporary folder (this file holds one
-//! test).
+//! approval is gone, the command is ended with what it started, and its result reaches nobody. The same for a
+//! command of an agent that the model asked. Against a fake provider on a local port, without a key or a model.
+//! `CLUAIZ_HOME` is a temporary folder (this file holds one test).
 
 mod support;
 
@@ -10,7 +10,6 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use axum::Router;
-use cluaiz_agents::ToolsEngine;
 use serde_json::{json, Value};
 
 /// Answers request n with `answers[n]` and keeps each request's body
@@ -80,17 +79,21 @@ async fn stop(router: &Router, chat: tokio::task::JoinHandle<anyhow::Result<(axu
 async fn a_stop_ends_an_open_approval_and_a_running_command() -> anyhow::Result<()> {
     let home = tempfile::tempdir()?;
     std::env::set_var("CLUAIZ_HOME", home.path());
+    let workspace = tempfile::tempdir()?;
+    let folder = workspace.path();
     // Says that it runs, and that it was left to run on
     #[cfg(windows)]
     let command = "Set-Content stop-began.txt x; Start-Sleep 6; Set-Content stop-late.txt x; 'the late result'";
     #[cfg(not(windows))]
     let command = "echo x > stop-began.txt; sleep 6; echo x > stop-late.txt; echo the late result";
-    let (url, bodies) = fake_provider(vec![call("run_command", json!({ "command": command })), call("run_command", json!({ "command": command })), sse(json!({ "role": "assistant", "content": "Fine." }), "stop")]);
+    let runs = call("run_command", json!({ "command": command, "cwd": folder }));
+    let says = |text: &str| sse(json!({ "role": "assistant", "content": text }), "stop");
+    let asks_agent = call("agent_run", json!({ "name": "raman", "message": "Run it" }));
+    let (url, bodies) = fake_provider(vec![runs.clone(), runs.clone(), says("Fine."), asks_agent, runs, says("Fine too.")]);
     let config = home.path().join("config");
     std::fs::create_dir_all(&config)?;
     let providers = json!({ "providers": { "fake": { "base_url": url, "auth": "none", "models": { "m": { "context": 32768, "tools": true } } } } });
     std::fs::write(config.join("providers.json"), serde_json::to_vec(&providers)?)?;
-    let workspace = tempfile::tempdir()?;
     let router = cluaiz_api::create_router(cluaiz_api::AppState::new_test_state(workspace.path().to_owned()));
     let session = support::cep(&router, "sessions.create", json!({})).await?.map_err(|error| anyhow::anyhow!("{error}"))?["id"].clone();
     let chat = || {
@@ -109,7 +112,6 @@ async fn a_stop_ends_an_open_approval_and_a_running_command() -> anyhow::Result<
     let events = support::cep(&router, "system.events", json!({})).await?.unwrap().to_string();
     assert!(events.contains("\"stopped\""), "no client was told: {events}");
 
-    let folder = ToolsEngine::workspace_dir();
     let runs = chat();
     until("the second approval", async || !approvals(&router).await.is_empty()).await?;
     support::cep(&router, "approvals.approve", json!({ "approval_id": approvals(&router).await[0]["id"] })).await?.map_err(|e| anyhow::anyhow!("{e}"))?;
@@ -130,5 +132,25 @@ async fn a_stop_ends_an_open_approval_and_a_running_command() -> anyhow::Result<
     for asked in messages.iter().flat_map(|m| m["tool_calls"].as_array().cloned().unwrap_or_default()) {
         assert!(messages.iter().any(|m| m["tool_call_id"] == asked["id"]), "a call without an answer goes to the model: {sent}");
     }
+
+    // The command of an agent that the model asked: the stop of the chat reaches it
+    std::fs::remove_file(folder.join("stop-began.txt"))?;
+    support::cep(&router, "agents.set", json!({ "session_id": session, "name": "raman", "description": "Runs commands", "instructions": "You are Raman." })).await?.map_err(|e| anyhow::anyhow!("{e}"))?;
+    let asks = chat();
+    until("the agent's command", async || {
+        for approval in approvals(&router).await {
+            let _ = support::cep(&router, "approvals.approve", json!({ "approval_id": approval["id"] })).await;
+        }
+        folder.join("stop-began.txt").exists()
+    })
+    .await?;
+    assert_eq!(bodies.lock().unwrap().len(), 5, "the model asked the agent, and the agent the command");
+    let (_, took) = stop(&router, asks).await?;
+    assert!(took < Duration::from_secs(3), "the wait for the agent went on for {took:?}");
+    tokio::time::sleep(Duration::from_secs(7)).await;
+    assert!(!folder.join("stop-late.txt").exists(), "the agent's command went on");
+    assert_eq!(bodies.lock().unwrap().len(), 5, "the agent or the chat asked its model after the stop");
+    let (_, next) = chat().await??;
+    assert!(next.contains("Fine too."), "{next}");
     Ok(())
 }
