@@ -758,6 +758,12 @@ fn assemble(entry: &CatalogEntry, wanted: &Wanted, instructions: &str, mut schem
     }
 
     let mut text = format!("Loaded tool '{}' ({}).\n", entry.id, entry.category);
+    // Small models call whatever was loaded by its name. When it has no function they are told so
+    // before the instructions and once more after them, where they start to write
+    let guidance = (kept.is_empty() && left_out.is_empty()).then(|| cluaiz_core::prompts::render("tools.guidance_only", &[("tool", &entry.id)]));
+    if let Some(guidance) = &guidance {
+        text.push_str(&format!("{}\n", guidance.trim_end()));
+    }
     if let Some(function) = wanted.found_by {
         text.push_str(&format!("\"{}\" is not a tool id: it is the function '{function}' of the tool '{}'.\n", wanted.asked, entry.id));
     }
@@ -778,6 +784,9 @@ fn assemble(entry: &CatalogEntry, wanted: &Wanted, instructions: &str, mut schem
         text.push_str(&format!("Its other files (read one with read_tool_file): {}\n", files.join(", ")));
     }
     text.push_str(&format!("When this tool is not useful, call unload_tool with id \"{}\".", entry.id));
+    if let Some(guidance) = &guidance {
+        text.push_str(&format!("\n{}", guidance.trim_end()));
+    }
     LoadResult { loaded: Some(entry.id.clone()), text }
 }
 
@@ -1101,6 +1110,21 @@ mod tests {
         assert!(missing.text.contains("does not offer it now"), "{}", missing.text);
         // An unknown id is refused with the installed ids
         assert!(pick(&tools, "nothing-like-it", &[]).is_err());
+    }
+
+    #[test]
+    fn a_loaded_tool_without_functions_says_first_and_last_that_it_cannot_be_called() {
+        let sketches = entry("sketches", "Sketches", "Draws sketches", &[], &[]);
+        let wanted = Wanted { asked: "sketches", functions: &[], found_by: None, query: "" };
+        let told = "\"sketches\" is guidance, not a function: there is nothing to call. Answer the user now, following it.";
+        let skill = assemble(&sketches, &wanted, "Use plain lines.", vec![], &[], 20_000).text;
+        assert!(skill.starts_with(&format!("Loaded tool 'sketches' (skill).\n{told}\nUse plain lines.\n")) && skill.ends_with(told), "{skill}");
+        // With a function, in full or only named, there is something to call
+        let schema = json!({"type":"function","function":{"name":"draw","description":"Draws","parameters":{"type":"object"}}});
+        for room in [20_000, 320] {
+            let text = assemble(&sketches, &wanted, "Use plain lines.", vec![schema.clone()], &[], room).text;
+            assert!(text.contains("draw") && !text.contains("nothing to call"), "{text}");
+        }
     }
 
     #[test]
