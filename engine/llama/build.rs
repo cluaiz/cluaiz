@@ -206,6 +206,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!("cargo:rerun-if-changed=src/ffi/reasoning_bridge.cpp");
     println!("cargo:rerun-if-changed=src/ffi/chat_bridge.cpp");
     println!("cargo:rerun-if-changed=src/ffi/sampler_bridge.cpp");
+    println!("cargo:rerun-if-changed=src/ffi/decode_bridge.cpp");
+    println!("cargo:rerun-if-changed=src/ffi/guard.h");
     println!("cargo:rerun-if-changed=src/ffi/memory_bridge.cpp");
     println!("cargo:rerun-if-changed=src/ffi/speculative_bridge.cpp");
     let mut bridge = cc::Build::new();
@@ -223,6 +225,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .file("src/ffi/reasoning_bridge.cpp")
         .file("src/ffi/chat_bridge.cpp")
         .file("src/ffi/sampler_bridge.cpp")
+        .file("src/ffi/decode_bridge.cpp")
         .file("src/ffi/memory_bridge.cpp")
         .file("src/ffi/speculative_bridge.cpp")
         // Not /EHsc: with it MSVC takes for granted that llama.cpp's C functions never throw and may leave

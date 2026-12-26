@@ -278,9 +278,8 @@ extern "C" {
     /// 🏛️ Free batch memory.
     pub fn llama_batch_free(batch: LlamaBatch);
 
-    /// ⚡ Execute a decode pass.
-    pub fn llama_decode(ctx: *mut std::ffi::c_void, batch: LlamaBatch) -> i32;
-    pub fn llama_encode(ctx: *mut std::ffi::c_void, batch: LlamaBatch) -> i32;
+    /// `llama_decode` / `llama_encode` with their exceptions as an error (`decode_bridge.cpp`)
+    fn cluaiz_decode(ctx: *mut std::ffi::c_void, batch: LlamaBatch, encode: bool, code: *mut i32, error: *mut c_char, size: usize) -> bool;
     /// Actual context pooling enum from the pinned llama.h.
     pub fn llama_pooling_type(ctx: *const std::ffi::c_void) -> i32;
     pub fn llama_get_embeddings_seq(ctx: *mut std::ffi::c_void, seq_id: i32) -> *mut c_float;
@@ -539,3 +538,33 @@ unsafe impl Sync for LlamaModelParams {}
 unsafe impl Send for LlamaContextParams {}
 unsafe impl Sync for LlamaContextParams {}
 
+/// What `llama_decode` and `llama_encode` return when llama.cpp threw: below -1, a fatal error to every caller
+pub const DECODE_THREW: i32 = -100;
+
+/// ⚡ Execute a decode pass. An exception of llama.cpp (a lost GPU, no memory) is logged and returned as
+/// `DECODE_THREW`; it does not reach Rust, where it would end the process.
+///
+/// # Safety
+/// As llama.cpp's `llama_decode`: a live context, and a batch whose arrays hold `n_tokens` entries.
+pub unsafe fn llama_decode(ctx: *mut std::ffi::c_void, batch: LlamaBatch) -> i32 {
+    decode_or_encode(ctx, batch, false)
+}
+
+/// The encoder's pass, as `llama_decode`
+///
+/// # Safety
+/// As `llama_decode`.
+pub unsafe fn llama_encode(ctx: *mut std::ffi::c_void, batch: LlamaBatch) -> i32 {
+    decode_or_encode(ctx, batch, true)
+}
+
+unsafe fn decode_or_encode(ctx: *mut std::ffi::c_void, batch: LlamaBatch, encode: bool) -> i32 {
+    let mut message = [0u8; 512];
+    let mut code = 0;
+    if cluaiz_decode(ctx, batch, encode, &mut code, message.as_mut_ptr().cast(), message.len()) {
+        return code;
+    }
+    let text = std::ffi::CStr::from_bytes_until_nul(&message).map(|m| m.to_string_lossy().into_owned()).unwrap_or_default();
+    tracing::error!("❌ [Llama-Lib] llama.cpp threw in {}: {text}", if encode { "llama_encode" } else { "llama_decode" });
+    DECODE_THREW
+}

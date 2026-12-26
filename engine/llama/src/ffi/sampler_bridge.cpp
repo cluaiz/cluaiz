@@ -2,37 +2,10 @@
 // it is given a token it does not take (llama_grammar_accept_token); an exception that reaches Rust ends the
 // whole process, so here it becomes an error the request returns. No sampling logic lives here.
 #include "common.h"
+#include "guard.h"
 #include "llama.h"
 
-#include <algorithm>
 #include <cmath>
-#include <cstring>
-#include <exception>
-
-namespace {
-
-void write_error(char * out, size_t size, const char * message) {
-    if (out && size > 0) {
-        const size_t n = std::min(size - 1, std::strlen(message));
-        std::memcpy(out, message, n);
-        out[n] = '\0';
-    }
-}
-
-template <typename F>
-bool guarded(char * error, size_t size, F && call) noexcept {
-    try {
-        call();
-        return true;
-    } catch (const std::exception & e) {
-        write_error(error, size, e.what());
-    } catch (...) {
-        write_error(error, size, "unknown exception");
-    }
-    return false;
-}
-
-}  // namespace
 
 extern "C" bool cluaiz_sampler_apply(llama_sampler * smpl, llama_token_data_array * cur_p, char * error, size_t size) noexcept {
     return guarded(error, size, [&] { llama_sampler_apply(smpl, cur_p); });
