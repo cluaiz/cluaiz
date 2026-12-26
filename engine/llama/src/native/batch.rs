@@ -202,6 +202,8 @@ struct Running {
     prompt_ms: f64,
     generation_started: Instant,
     ended: bool,
+    /// The samplers failed: the request ends with this instead of an answer
+    error: Option<anyhow::Error>,
 }
 
 /// One request whose prompt is read, in a slot
@@ -368,8 +370,12 @@ impl Scheduler {
             Ok(active) => {
                 let mut active = Box::new(active);
                 let prompt_ms = started.elapsed().as_secs_f64() * 1000.0;
-                let next = active.first(llama, skip.as_deref());
-                self.running.push(Running { active, next, callback, cancel, skip, done, prompt_ms, generation_started: Instant::now(), ended: false });
+                let next = match active.first(llama, skip.as_deref()) {
+                    Ok(next) => next,
+                    // Its slot's tokens were taken when the request came: the next request starts from nothing
+                    Err(e) => return done(JobDone { result: Err(e), context: None, thinking: None, timings: None, slot: seq_id }),
+                };
+                self.running.push(Running { active, next, callback, cancel, skip, done, prompt_ms, generation_started: Instant::now(), ended: false, error: None });
             }
         }
     }
@@ -384,7 +390,7 @@ impl Scheduler {
         let mut rows: Vec<(usize, i32)> = Vec::with_capacity(self.running.len());
         for (i, r) in self.running.iter_mut().enumerate() {
             match r.active.advance(llama, r.next, r.skip.as_deref(), Some(&r.cancel), &mut *r.callback) {
-                Some(token) => {
+                Ok(Some(token)) => {
                     let row = batch.n_tokens;
                     *batch.token.add(row as usize) = token;
                     *batch.pos.add(row as usize) = r.active.n_cur();
@@ -394,7 +400,8 @@ impl Scheduler {
                     batch.n_tokens += 1;
                     rows.push((i, row));
                 }
-                None => r.ended = true,
+                Ok(None) => r.ended = true,
+                Err(e) => (r.ended, r.error) = (true, Some(e)),
             }
         }
         if batch.n_tokens > 0 {
@@ -409,7 +416,10 @@ impl Scheduler {
                 for (i, row) in rows {
                     let r = &mut self.running[i];
                     r.active.decoded(row);
-                    r.next = r.active.next(llama, r.skip.as_deref());
+                    match r.active.next(llama, r.skip.as_deref()) {
+                        Ok(next) => r.next = next,
+                        Err(e) => (r.ended, r.error) = (true, Some(e)),
+                    }
                 }
             }
         }
@@ -422,6 +432,11 @@ impl Scheduler {
             }
             let mut r = self.running.swap_remove(i);
             let seq_id = r.active.seq_id;
+            if let Some(e) = r.error.take() {
+                tracing::error!("❌ [Batch] Slot {} ended with an error: {e}", seq_id);
+                (r.done)(JobDone { result: Err(e), context: None, thinking: None, timings: None, slot: seq_id });
+                continue;
+            }
             let generated = r.active.tokens_out();
             let processed = r.active.processed_tokens() as i32;
             let generation_ms = r.generation_started.elapsed().as_secs_f64() * 1000.0;

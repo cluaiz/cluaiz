@@ -205,6 +205,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     // Engine-owned ABI adapter; the pinned upstream reasoning implementation is linked below.
     println!("cargo:rerun-if-changed=src/ffi/reasoning_bridge.cpp");
     println!("cargo:rerun-if-changed=src/ffi/chat_bridge.cpp");
+    println!("cargo:rerun-if-changed=src/ffi/sampler_bridge.cpp");
     println!("cargo:rerun-if-changed=src/ffi/memory_bridge.cpp");
     println!("cargo:rerun-if-changed=src/ffi/speculative_bridge.cpp");
     let mut bridge = cc::Build::new();
@@ -221,9 +222,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .include(llama_path.join("vendor"))
         .file("src/ffi/reasoning_bridge.cpp")
         .file("src/ffi/chat_bridge.cpp")
+        .file("src/ffi/sampler_bridge.cpp")
         .file("src/ffi/memory_bridge.cpp")
         .file("src/ffi/speculative_bridge.cpp")
-        .flag_if_supported("/EHsc")
+        // Not /EHsc: with it MSVC takes for granted that llama.cpp's C functions never throw and may leave
+        // out the bridges' catch blocks around them
+        .flag_if_supported("/EHs")
         .compile("cluaiz-reasoning-bridge");
 
     // ═══════════════════════════════════════════════════════════════

@@ -14,14 +14,14 @@ impl Active {
     ///
     /// # Safety
     /// The last decode on `llama`'s context was this request's last prompt chunk.
-    pub(crate) unsafe fn first(&mut self, llama: &NativeLlama, skip: Option<&AtomicBool>) -> i32 {
+    pub(crate) unsafe fn first(&mut self, llama: &NativeLlama, skip: Option<&AtomicBool>) -> anyhow::Result<i32> {
         let gen = self.gen(skip, None);
         let (seq, cons, _, reasoning) = self.parts();
         first_token(llama.ctx_ptr, seq, &gen, cons, reasoning)
     }
 
     /// Keeps `token` and returns the token to decode for this request, or None when the answer ended
-    /// (`seq.report.stop` says why)
+    /// (`seq.report.stop` says why). Err: the samplers failed and the request ends with that error
     ///
     /// # Safety
     /// The logits of this request's row are still those of the last decode.
@@ -32,17 +32,17 @@ impl Active {
         skip: Option<&AtomicBool>,
         cancel: Option<&AtomicBool>,
         callback: &mut dyn FnMut(String) -> bool,
-    ) -> Option<i32> {
+    ) -> anyhow::Result<Option<i32>> {
         let gen = self.gen(skip, cancel);
         let slot = self.seq_id as usize;
         let (seq, cons, rules, reasoning) = self.parts();
-        if !before_token(llama, seq, &gen, cons, &rules, reasoning, &mut token) {
-            return None;
+        if !before_token(llama, seq, &gen, cons, &rules, reasoning, &mut token)? {
+            return Ok(None);
         }
         if !keep_token(llama.ctx_ptr, &mut llama.slots[slot].checkpoints, seq, &gen, cons, &rules, token, &mut None, callback) {
-            return None;
+            return Ok(None);
         }
-        Some(token)
+        Ok(Some(token))
     }
 
     /// The token went into the step's batch at `row` and was decoded: it is in the KV now
@@ -55,7 +55,7 @@ impl Active {
     ///
     /// # Safety
     /// The last decode on `llama`'s context held this request's token at `seq.row`.
-    pub(crate) unsafe fn next(&mut self, llama: &NativeLlama, skip: Option<&AtomicBool>) -> i32 {
+    pub(crate) unsafe fn next(&mut self, llama: &NativeLlama, skip: Option<&AtomicBool>) -> anyhow::Result<i32> {
         let gen = self.gen(skip, None);
         let (seq, cons, _, reasoning) = self.parts();
         next_token(llama.ctx_ptr, seq, &gen, cons, reasoning)

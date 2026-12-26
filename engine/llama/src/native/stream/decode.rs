@@ -72,11 +72,11 @@ pub(super) unsafe fn generate(
     let generation_started = std::time::Instant::now();
     seq.guard = super::mtp_guard::Guard::new(mtp.is_some() && llama.mtp_guard);
 
-    let mut next_token_id = first_token(llama.ctx_ptr, seq, gen, cons, reasoning);
+    let mut next_token_id = first_token(llama.ctx_ptr, seq, gen, cons, reasoning)?;
     tracing::debug!("🎲 [NativeStream] Initial sampled token_id: {}", next_token_id);
 
     loop {
-        if !before_token(llama, seq, gen, cons, rules, reasoning, &mut next_token_id) {
+        if !before_token(llama, seq, gen, cons, rules, reasoning, &mut next_token_id)? {
             break;
         }
         if !keep_token(llama.ctx_ptr, &mut llama.slots[gen.seq_id as usize].checkpoints, seq, gen, cons, rules, next_token_id, &mut mtp, callback) {
@@ -166,7 +166,7 @@ pub(super) unsafe fn generate(
                 seq.row = 0;
             }
         }
-        next_token_id = next_token(llama.ctx_ptr, seq, gen, cons, reasoning);
+        next_token_id = next_token(llama.ctx_ptr, seq, gen, cons, reasoning)?;
     }
 
     // Guesses left unchecked when generation stopped leave the KV
@@ -188,8 +188,8 @@ pub(super) unsafe fn generate(
 ///
 /// # Safety
 /// `ctx` holds the logits of the sequence's last prompt token; `cons` and `reasoning` belong to it.
-pub(super) unsafe fn first_token(ctx: *mut std::ffi::c_void, seq: &mut Sequence, gen: &Gen, cons: &Constraints, reasoning: &ReasoningHandle) -> i32 {
-    reasoning.poll(skip_requested(gen), false, &mut seq.ended_by);
+pub(super) unsafe fn first_token(ctx: *mut std::ffi::c_void, seq: &mut Sequence, gen: &Gen, cons: &Constraints, reasoning: &ReasoningHandle) -> anyhow::Result<i32> {
+    reasoning.poll(skip_requested(seq, gen), false, &mut seq.ended_by);
     crate::native::sampler::sample_token(cons.sampler.sampler, cons.checked_grammar, ctx, gen.n_vocab)
 }
 
@@ -198,53 +198,66 @@ pub(super) unsafe fn first_token(ctx: *mut std::ffi::c_void, seq: &mut Sequence,
 ///
 /// # Safety
 /// The last decode gave logits for `seq.row`; `cons` and `reasoning` belong to the sequence.
-pub(super) unsafe fn next_token(ctx: *mut std::ffi::c_void, seq: &mut Sequence, gen: &Gen, cons: &Constraints, reasoning: &ReasoningHandle) -> i32 {
+pub(super) unsafe fn next_token(ctx: *mut std::ffi::c_void, seq: &mut Sequence, gen: &Gen, cons: &Constraints, reasoning: &ReasoningHandle) -> anyhow::Result<i32> {
     let line_done = seq.think.line_end && gen.grace > 0 && seq.think.tokens >= gen.max_think_tokens;
-    reasoning.poll(skip_requested(gen), line_done, &mut seq.ended_by);
+    reasoning.poll(skip_requested(seq, gen), line_done, &mut seq.ended_by);
     seq.think.line_end = false;
     crate::native::sampler::sample_token_at(cons.sampler.sampler, cons.checked_grammar, ctx, gen.n_vocab, seq.row)
 }
 
-fn skip_requested(gen: &Gen) -> bool {
-    gen.skip_reasoning.is_some_and(|signal| signal.load(Ordering::Acquire))
+/// Only while thinking is open: the gate alone also counts from a thinking tag in a call's arguments on
+fn skip_requested(seq: &Sequence, gen: &Gen) -> bool {
+    seq.think.in_block && gen.skip_reasoning.is_some_and(|signal| signal.load(Ordering::Acquire))
 }
 
 /// Before `token` is kept: the answer's limit, a stop, the model's end. A model that ends inside its
 /// thinking has its thinking closed once and `token` is sampled again from the same row. false: the
-/// answer ends here (`seq.report.stop` says why, "eos" stays for the model's end).
+/// answer ends here (`seq.report.stop` says why, "eos" stays for the model's end). Err: the samplers
+/// failed; only this request ends.
 ///
 /// # Safety
 /// The logits of `seq.row` are still those of the last decode.
-pub(super) unsafe fn before_token(llama: &NativeLlama, seq: &mut Sequence, gen: &Gen, cons: &Constraints, rules: &Rules, reasoning: &ReasoningHandle, token: &mut i32) -> bool {
+pub(super) unsafe fn before_token(llama: &NativeLlama, seq: &mut Sequence, gen: &Gen, cons: &Constraints, rules: &Rules, reasoning: &ReasoningHandle, token: &mut i32) -> anyhow::Result<bool> {
     loop {
         if seq.n_gen >= gen.max_tokens as i32 {
             seq.report.stop = "limit";
-            return false;
+            return Ok(false);
         }
         // Checked on every token: while a tool call is being written nothing reaches the callback, so a
         // stop asked for then would wait for the whole call
         if llama.interrupt_signal.load(Ordering::SeqCst) || gen.cancel.unwrap_or(&cluaiz_core::GLOBAL_CANCEL_SIGNAL).load(Ordering::SeqCst) {
             seq.report.stop = "cancel";
-            return false;
+            return Ok(false);
         }
         // Upstream standard: check if token is end of generation
         if !llama_cpp::llama_vocab_is_eog(gen.vocab, *token) {
-            return true;
+            return Ok(true);
         }
-        // The model ended while its thinking was still open: its answer or tool call is inside the
-        // thinking, where no parser takes it and the user sees nothing. Thinking is closed for it once,
-        // as the thinking budget closes it (llama.cpp's reasoning sampler writes the template's end
-        // tag), and the model goes on outside it.
-        if seq.think.in_block && !rules.think_end_tag.is_empty() && !seq.closed_open_thinking && reasoning.force() {
-            seq.closed_open_thinking = true;
-            seq.ended_by = "closed";
-            info!("🧠 [NativeStream] The model ended inside its thinking; thinking closed so it answers outside it");
-            *token = crate::native::sampler::sample_token_at(cons.sampler.sampler, cons.checked_grammar, llama.ctx_ptr, gen.n_vocab, seq.row);
+        if close_open_thinking(seq, rules, reasoning) {
+            *token = crate::native::sampler::sample_token_at(cons.sampler.sampler, cons.checked_grammar, llama.ctx_ptr, gen.n_vocab, seq.row)?;
             continue;
         }
         tracing::info!("🛑 [NativeStream] EOG reached for token={}. Gracefully terminating generation.", *token);
-        return false;
+        return Ok(false);
     }
+}
+
+/// The model ended while its thinking was still open: its answer is inside the thinking, where no parser
+/// takes it and the user sees nothing. Thinking is closed for it once, as the thinking budget closes it
+/// (llama.cpp's reasoning sampler writes the template's end tag), and the model goes on outside it. false:
+/// nothing is open, or a grammar refuses that text (`ReasoningHandle::force`): the end the model chose is
+/// then the end of the answer.
+///
+/// # Safety
+/// `reasoning` belongs to this sequence's live samplers.
+pub(super) unsafe fn close_open_thinking(seq: &mut Sequence, rules: &Rules, reasoning: &ReasoningHandle) -> bool {
+    let closed = seq.think.in_block && !rules.think_end_tag.is_empty() && !seq.closed_open_thinking && reasoning.force();
+    if closed {
+        seq.closed_open_thinking = true;
+        seq.ended_by = "closed";
+        info!("🧠 [NativeStream] The model ended inside its thinking; thinking closed so it answers outside it");
+    }
+    closed
 }
 
 /// Keeps `token`: the history, the text sent out, the thinking counts, room in the context for the next
