@@ -86,6 +86,19 @@ impl EmbeddingHost {
         self.state.try_lock().ok().and_then(|mut state| state.take()).is_some()
     }
 
+    /// Whether an embedding model is loaded or may be about to load. Never waits, see
+    /// `EngineHost::other_models_resident`
+    pub(crate) fn may_be_resident(&self) -> bool {
+        self.state.try_lock().map_or(true, |state| state.is_some())
+    }
+
+    /// Runs `during` as a request at work does: with this owner's lock held
+    #[cfg(test)]
+    pub(crate) fn at_work(&self, during: &dyn Fn()) {
+        let _state = self.state.lock();
+        during();
+    }
+
     /// Nonblocking status; a busy or empty owner has no currently reportable resident.
     pub fn resident_model(&self) -> Option<String> {
         self.state

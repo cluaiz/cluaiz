@@ -114,7 +114,21 @@ impl SpeechHost {
         rx
     }
 
-    /// The loaded speech model's id, if any.
+    /// Whether a speech model is loaded or may be about to load. Never waits, see
+    /// `EngineHost::other_models_resident`
+    pub(crate) fn may_be_resident(&self) -> bool {
+        self.loaded.try_lock().map_or(true, |loaded| loaded.is_some())
+    }
+
+    /// Runs `during` as a request at work does: with this owner's lock held
+    #[cfg(test)]
+    pub(crate) fn at_work(&self, during: &dyn Fn()) {
+        let _loaded = self.loaded.lock();
+        during();
+    }
+
+    /// The loaded speech model's id, if any. Waits for a running request, so never call it while holding
+    /// `EngineHost::model_transition`
     pub fn resident_model(&self) -> Option<String> {
         self.loaded.lock().ok()?.as_ref().map(|r| r.id.clone())
     }

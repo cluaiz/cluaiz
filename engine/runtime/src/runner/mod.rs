@@ -271,7 +271,7 @@ impl EngineHost {
             self.runner.show(None).await;
         }
         crate::vram_use::load();
-        let others_loaded = self.other_models_resident().await;
+        let others_loaded = self.other_models_resident();
         client.send_settings().await?;
         client
             .call(|call| {
@@ -390,8 +390,10 @@ impl EngineHost {
         self.runner.close().await;
     }
 
-    /// A speech or embedding model is loaded next to the chat model
-    pub(super) async fn other_models_resident(&self) -> bool {
-        self.speech.resident_model().is_some() || self.embeddings.resident_model().is_some() || self.onnx.any_resident().await
+    /// A speech or embedding model is loaded next to the chat model, or its owner is at work and may load
+    /// one. Callers hold `model_transition`, and an owner that loads holds its own lock while it waits for
+    /// that one: waiting for the owner here would let neither go on, so a busy owner counts as loaded.
+    pub(super) fn other_models_resident(&self) -> bool {
+        self.speech.may_be_resident() || self.embeddings.may_be_resident() || self.onnx.may_be_resident()
     }
 }

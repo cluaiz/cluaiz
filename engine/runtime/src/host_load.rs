@@ -304,11 +304,11 @@ impl EngineHost {
 
     /// The GPU pool of a loaded model keeps growing with longer prompts after the load-time
     /// measurement. Before each request the model's use so far is measured again and the planner
-    /// learns the larger value. Skipped while another model of this process is resident, whose
-    /// memory would be counted as this one's.
+    /// learns the larger value. Skipped while another model of this process is resident or may be
+    /// loading, whose memory would be counted as this one's.
     pub(super) async fn learn_gpu_peak(&self) {
         let Some(gpu) = self.gpu_use.lock().await.clone() else { return };
-        let others = runner::child::others_loaded() || self.other_models_resident().await;
+        let others = runner::child::others_loaded() || self.other_models_resident();
         if others {
             return;
         }

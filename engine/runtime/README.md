@@ -83,6 +83,7 @@ graph TD
 ## Request ownership and failure behavior
 
 - **Model transitions:** one transition mutex serializes native load/unload allocations and publication; generation uses the paired session mutex. Requests queued after a selected-model/configuration change fail with an error instead of running on the new model. Native pointers are private to the session.
+- **Lock order:** an ONNX, speech or embedding request takes its owner's lock first and the transition second, when it has to load. So whoever holds the transition never waits for an owner's lock. `EngineHost::other_models_resident` (asked by `learn_gpu_peak` and by a load into a model process) only tries the locks, and a busy owner counts as loaded: the GPU measurement is then left out and the next request makes it. Up to 0.3.0 it waited, and a call whose speech recognition loaded while its chat model was already there stopped all speech until a restart. A time limit on the wait was not taken: it would leave a pause in every such call. Tests: `beside_other_owners_tests` in `host.rs`.
 
 ## ONNX audio ownership
 

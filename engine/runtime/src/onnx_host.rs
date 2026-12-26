@@ -756,7 +756,21 @@ impl OnnxHost {
         .await?
     }
 
-    /// Whether any ONNX model is loaded (the active one or one kept for another task)
+    /// Whether an ONNX model is loaded or may be about to load. Never waits, see
+    /// `EngineHost::other_models_resident`
+    pub(crate) fn may_be_resident(&self) -> bool {
+        self.state.try_lock().map_or(true, |state| state.resident.is_some() || !state.parked.is_empty())
+    }
+
+    /// Runs `during` as a request at work does: with this owner's lock held
+    #[cfg(test)]
+    pub(crate) fn at_work(&self, during: &dyn Fn()) {
+        let _state = self.state.lock();
+        during();
+    }
+
+    /// Whether any ONNX model is loaded (the active one or one kept for another task). Waits for a running
+    /// request, so never call it while holding `EngineHost::model_transition`
     pub async fn any_resident(&self) -> bool {
         let owner = self.clone();
         tokio::task::spawn_blocking(move || {

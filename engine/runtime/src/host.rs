@@ -110,6 +110,8 @@ pub struct EngineHost {
     pub loaded_settings: Arc<Mutex<Option<ActiveUserSettings>>>,
     active_session: Arc<Mutex<Option<NativeSession>>>,
     /// Serialize load/unload transitions, including native allocations before publication.
+    /// Taken last: the owners above hold their own lock when they take it to load. Whoever holds it
+    /// must not wait for an owner's lock (`other_models_resident`)
     model_transition: Arc<Mutex<()>>,
     /// Idle ONNX, speech and embedding models, freed for the chat or for each other
     room: crate::media_room::MediaRoom,
@@ -805,6 +807,70 @@ mod same_file_key_tests {
     #[test]
     fn a_missing_file_keeps_the_path_as_given() {
         assert_eq!(same_file_key("/no/such/dir/a.gguf"), "/no/such/dir/a.gguf");
+    }
+}
+
+#[cfg(test)]
+mod beside_other_owners_tests {
+    use super::*;
+    use std::sync::atomic::{AtomicBool, Ordering};
+    use std::time::Duration;
+
+    type AtWork = fn(&EngineHost, &dyn Fn());
+
+    /// The chat model is loaded and asked for once more while `owner` holds its lock and waits for the
+    /// transition, as at the start of a call. In a thread of its own: threads that wait for each other
+    /// never end, and the test must
+    fn chat_is_ready_while_loading(owner: AtWork) {
+        let (done, answer) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            let runtime = tokio::runtime::Builder::new_multi_thread().worker_threads(2).enable_all().build().unwrap();
+            runtime.block_on(async move {
+                let host = Arc::new(EngineHost::new());
+                assert!(!host.other_models_resident());
+                let (path, settings) = (std::path::Path::new("loaded.gguf"), ActiveUserSettings::default());
+                let hw = SystemInfo::default();
+                *host.current_plan.lock().await = Some(Planner::create_plan("loaded", &ModelGeometry::default(), &hw, &settings));
+                *host.active_fingerprint.lock().await = Some(EngineHost::load_key("loaded.gguf", &settings));
+                *host.gpu_use.lock().await = Some(GpuUse { key: "test".into(), free_before_gb: 0.0, planned_gb: 0.0 });
+
+                let answered = Arc::new(AtomicBool::new(false));
+                let (at_work, begun) = std::sync::mpsc::channel();
+                let loading = tokio::task::spawn_blocking({
+                    let (host, answered) = (host.clone(), answered.clone());
+                    move || owner(&host, &|| {
+                        at_work.send(host.other_models_resident()).unwrap();
+                        // The chat comes first to the transition, or there is nothing to wait for
+                        while !answered.load(Ordering::Acquire) && host.model_transition.try_lock().is_ok() {
+                            std::thread::sleep(Duration::from_millis(1));
+                        }
+                        drop(host.model_transition.blocking_lock());
+                    })
+                });
+                let counted = tokio::task::spawn_blocking(move || begun.recv().unwrap()).await.unwrap();
+                let plan = host.ensure_loaded("loaded", path, &settings).await;
+                answered.store(true, Ordering::Release);
+                loading.await.unwrap();
+                done.send((counted, plan.map(|plan| plan.model_id).ok())).unwrap();
+            });
+        });
+        let answer = answer.recv_timeout(Duration::from_secs(60)).expect("the chat model and the other owner wait for each other");
+        assert_eq!(answer, (true, Some("loaded".to_string())), "a busy owner counts as loaded");
+    }
+
+    #[test]
+    fn a_loaded_chat_model_does_not_wait_for_an_onnx_load() {
+        chat_is_ready_while_loading(|host, during| host.onnx.at_work(during));
+    }
+
+    #[test]
+    fn a_loaded_chat_model_does_not_wait_for_a_speech_load() {
+        chat_is_ready_while_loading(|host, during| host.speech.at_work(during));
+    }
+
+    #[test]
+    fn a_loaded_chat_model_does_not_wait_for_an_embedding_load() {
+        chat_is_ready_while_loading(|host, during| host.embeddings.at_work(during));
     }
 }
 
