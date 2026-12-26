@@ -17,6 +17,7 @@ unsafe extern "C" {
         reasoning: *mut *mut c_void,
     ) -> *mut c_void;
     fn cluaiz_reasoning_force(sampler: *mut c_void) -> bool;
+    fn cluaiz_reasoning_close(sampler: *mut c_void);
     fn cluaiz_reasoning_is_open(sampler: *const c_void) -> bool;
     fn cluaiz_reasoning_is_forcing(sampler: *const c_void) -> bool;
 }
@@ -98,6 +99,20 @@ impl ReasoningHandle {
             bail!("Native reasoning sampler initialization failed");
         }
         Ok((root, Self { gate: borrowed, grammar, vocab, forced: tags.forced.to_string() }))
+    }
+
+    /// Keeps the gate with the text, before each next token. The gate compares tokens, the stream compares text:
+    /// a tag that ends inside a token (`>\n`) ends the thinking only for the stream, and a start tag in a call's
+    /// arguments opens thinking only for the gate. A gate left open there would write the closing text into the
+    /// answer or the call when its budget is spent.
+    ///
+    /// # Safety
+    /// The owning composed chain must still be alive on this generation thread.
+    pub(crate) unsafe fn follow(&self, thinking: bool) {
+        if !thinking {
+            // SAFETY: lifetime/thread exclusivity is required by the caller.
+            unsafe { cluaiz_reasoning_close(self.gate) }
+        }
     }
 
     /// Closes open thinking: the sampler writes the closing text from the next token on. false: no thinking

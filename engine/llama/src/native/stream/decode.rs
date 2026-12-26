@@ -199,6 +199,7 @@ pub(super) unsafe fn first_token(ctx: *mut std::ffi::c_void, seq: &mut Sequence,
 /// # Safety
 /// The last decode gave logits for `seq.row`; `cons` and `reasoning` belong to the sequence.
 pub(super) unsafe fn next_token(ctx: *mut std::ffi::c_void, seq: &mut Sequence, gen: &Gen, cons: &Constraints, reasoning: &ReasoningHandle) -> anyhow::Result<i32> {
+    reasoning.follow(seq.think.in_block);
     let line_done = seq.think.line_end && gen.grace > 0 && seq.think.tokens >= gen.max_think_tokens;
     reasoning.poll(skip_requested(seq, gen), line_done, &mut seq.ended_by);
     seq.think.line_end = false;

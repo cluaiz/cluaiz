@@ -45,6 +45,15 @@ extern "C" bool cluaiz_reasoning_force(llama_sampler * sampler) noexcept {
     return common_reasoning_budget_force(sampler);
 }
 
+// Thinking is over although the gate has not seen its end: a new start tag opens it again
+extern "C" void cluaiz_reasoning_close(llama_sampler * sampler) noexcept {
+    if (!sampler) { return; }
+    const auto state = common_reasoning_budget_get_state(sampler);
+    if (state != REASONING_BUDGET_IDLE && state != REASONING_BUDGET_DONE) {
+        llama_sampler_reset(sampler);
+    }
+}
+
 extern "C" bool cluaiz_reasoning_is_open(const llama_sampler * sampler) noexcept {
     return sampler && common_reasoning_budget_get_state(sampler) == REASONING_BUDGET_COUNTING;
 }
