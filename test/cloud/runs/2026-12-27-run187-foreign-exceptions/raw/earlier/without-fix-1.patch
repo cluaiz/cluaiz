@@ -1,0 +1,12 @@
+diff --git a/engine/runtime/src/runner/mod.rs b/engine/runtime/src/runner/mod.rs
+index 3a5ae3ee..9414e1d0 100644
+--- a/engine/runtime/src/runner/mod.rs
++++ b/engine/runtime/src/runner/mod.rs
+@@ -394,6 +394,6 @@ impl EngineHost {
+     /// one. Callers hold `model_transition`, and an owner that loads holds its own lock while it waits for
+     /// that one: waiting for the owner here would let neither go on, so a busy owner counts as loaded.
+     pub(super) fn other_models_resident(&self) -> bool {
+-        self.speech.may_be_resident() || self.embeddings.may_be_resident() || self.onnx.may_be_resident()
++        self.speech.resident_model().is_some() || self.embeddings.resident_model().is_some() || tokio::task::block_in_place(|| tokio::runtime::Handle::current().block_on(self.onnx.any_resident()))
+     }
+ }

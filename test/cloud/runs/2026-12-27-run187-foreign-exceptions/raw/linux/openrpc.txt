@@ -1,0 +1,38 @@
+FAIL openrpc.json differs from live rpc.discover; run with --write
+EXIT 1
+WROTE /mnt/r186/src/docs/api/cep/openrpc.json: 204 methods, 16 automations.*
+ docs/api/cep/openrpc.json | 14 +++++++++++++-
+ 1 file changed, 13 insertions(+), 1 deletion(-)
+diff --git a/docs/api/cep/openrpc.json b/docs/api/cep/openrpc.json
+index 1e20db60..f153166d 100644
+--- a/docs/api/cep/openrpc.json
++++ b/docs/api/cep/openrpc.json
+@@ -386,4 +386,14 @@
+             "type": "string"
+           },
++          "languages": {
++            "description": "Languages the user speaks besides, such as `[\"hi\", \"en\"]`, 8 at most. What they say is then recognized in the\none of these and `language` it sounds like, again in each turn. Without it: `voice.languages`; with neither,\neverything is read as `language`. Those the model does not know are left out",
++            "items": {
++              "type": "string"
++            },
++            "type": [
++              "array",
++              "null"
++            ]
++          },
+           "speed": {
+             "description": "How fast the voice speaks: 0.5 to 2.0, 1.0 is its own pace. Only for a model with\n`capabilities.speed` in `audio.voices`",
+@@ -18572,4 +18582,5 @@
+                   "ended_at": null,
+                   "model": "assistant",
++                  "queued": false,
+                   "reason": null,
+                   "result": null,
+@@ -18579,5 +18590,6 @@
+                   "task_id": "t_example",
+                   "text": "price of rice",
+-                  "title": "Prices"
++                  "title": "Prices",
++                  "with": "web-search"
+                 }
+               ]

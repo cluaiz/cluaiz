@@ -1,0 +1,24 @@
+chat 200
+speech 200 132238 bytes
+heard 200 b'{"status":"success","task":"speech_to_text","model":"whisper-base-INT8","info":null,"output":{"text":"What is the capita'
+round 1 ok [('speak', 200, 2.7), ('hear', 200, 5.1)] chats 13 no answer: 0 errors: []
+round 2 ok [('speak', 200, 2.7), ('hear', 200, 5.1)] chats 12 no answer: 0 errors: []
+round 3 ok [('speak', 200, 2.7), ('hear', 200, 5.2)] chats 12 no answer: 0 errors: []
+round 4 ok [('speak', 200, 2.7), ('hear', 200, 5.0)] chats 12 no answer: 0 errors: []
+round 5 ok [('speak', 200, 2.7), ('hear', 200, 5.2)] chats 13 no answer: 0 errors: []
+round 6 ok [('speak', 200, 2.7), ('hear', 200, 5.1)] chats 13 no answer: 0 errors: []
+round 7 ok [('speak', 200, 2.7), ('hear', 200, 5.0)] chats 12 no answer: 0 errors: []
+round 8 ok [('speak', 200, 2.7), ('hear', 200, 5.2)] chats 12 no answer: 0 errors: []
+round 9 ok [('speak', 200, 2.7), ('hear', 200, 4.9)] chats 12 no answer: 0 errors: []
+round 10 ok [('speak', 200, 2.7), ('hear', 200, 5.1)] chats 12 no answer: 0 errors: []
+round 11 ok [('speak', 200, 2.6), ('hear', 200, 5.0)] chats 11 no answer: 0 errors: []
+round 12 ok [('speak', 200, 2.8), ('hear', 200, 5.2)] chats 13 no answer: 0 errors: []
+round 13 ok [('speak', 200, 2.7), ('hear', 200, 5.1)] chats 13 no answer: 0 errors: []
+round 14 ok [('speak', 200, 2.8), ('hear', 200, 5.2)] chats 14 no answer: 0 errors: []
+round 15 ok [('speak', 200, 2.7), ('hear', 200, 5.1)] chats 12 no answer: 0 errors: []
+round 16 ok [('speak', 200, 2.8), ('hear', 200, 5.1)] chats 13 no answer: 0 errors: []
+round 17 ok [('speak', 200, 2.7), ('hear', 200, 5.1)] chats 12 no answer: 0 errors: []
+round 18 ok [('speak', 200, 2.6), ('hear', 200, 4.9)] chats 12 no answer: 0 errors: []
+round 19 ok [('speak', 200, 2.7), ('hear', 200, 5.0)] chats 13 no answer: 0 errors: []
+round 20 ok [('speak', 200, 2.7), ('hear', 200, 5.0)] chats 12 no answer: 0 errors: []
+DONE hang-fixed: rounds 20, hangs 0

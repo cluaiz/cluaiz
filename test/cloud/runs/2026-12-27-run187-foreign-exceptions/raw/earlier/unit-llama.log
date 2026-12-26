@@ -1,0 +1,1409 @@
+   Compiling num-traits v0.2.19
+   Compiling libc v0.2.191
+   Compiling getrandom v0.2.17
+   Compiling ring v0.17.14
+   Compiling chrono v0.4.34
+   Compiling euclid v0.20.14
+   Compiling clang-sys v1.9.1
+   Compiling rustls-webpki v0.103.17
+   Compiling rustls v0.23.48
+   Compiling cluaiz-context v0.3.0 (/mnt/r184/src/context)
+   Compiling bindgen v0.59.2
+   Compiling cluaiz-core v0.3.0 (/mnt/r184/src/engine/core)
+   Compiling tokio-rustls v0.26.6
+   Compiling hyper-rustls v0.27.10
+   Compiling reqwest v0.12.28
+   Compiling sonic-rs-sys v0.1.9
+   Compiling cluaiz-hw v0.3.0 (/mnt/r184/src/engine/hardware)
+   Compiling bindgen v0.69.5
+   Compiling cluaiz-models v0.3.0 (/mnt/r184/src/engine/models)
+   Compiling llama-engine v0.3.0 (/mnt/r184/src/engine/llama)
+warning: use of deprecated method `cc::Tool::env`: use `get_envs` instead
+   --> engine/llama/build.rs:409:26
+    |
+409 |     let inherited = msvc.env().iter().find(|(k, _)| k.eq_ignore_ascii_case("PATH")).map(|(_, v)| v.clone());
+    |                          ^^^
+    |
+    = note: `#[warn(deprecated)]` on by default
+
+warning: `llama-engine` (build script) generated 1 warning
+   Compiling pdf-extract v0.12.1
+   Compiling image v0.24.9
+   Compiling cluaiz-plan v0.3.0 (/mnt/r184/src/engine/plan)
+   Compiling cluaiz-media v0.3.0 (/mnt/r184/src/engine/media)
+warning: llama-engine@0.3.0: 🔩 Found local cached llama.cpp at "/mnt/r184/src/engine/llama/llama.cpp"
+warning: llama-engine@0.3.0: In file included from /mnt/r184/src/engine/llama/llama.cpp/common/jinja/parser.h:4,
+warning: llama-engine@0.3.0:                  from /mnt/r184/src/engine/llama/llama.cpp/common/chat.h:7,
+warning: llama-engine@0.3.0:                  from src/ffi/chat_bridge.cpp:4:
+warning: llama-engine@0.3.0: /mnt/r184/src/engine/llama/llama.cpp/common/jinja/runtime.h:797:20: warning: 'std::string jinja::render_string_parts(const value_string&)' defined but not used [-Wunused-function]
+warning: llama-engine@0.3.0:   797 | static std::string render_string_parts(const value_string & parts) {
+warning: llama-engine@0.3.0:       |                    ^~~~~~~~~~~~~~~~~~~
+warning: llama-engine@0.3.0: In file included from /mnt/r184/src/engine/llama/llama.cpp/common/jinja/parser.h:3:
+warning: llama-engine@0.3.0: /mnt/r184/src/engine/llama/llama.cpp/common/jinja/lexer.h:49:20: warning: 'std::string jinja::type_to_string(token::type)' defined but not used [-Wunused-function]
+warning: llama-engine@0.3.0:    49 | static std::string type_to_string(token::type t) {
+warning: llama-engine@0.3.0:       |                    ^~~~~~~~~~~~~~
+warning: llama-engine@0.3.0: src/ffi/decode_bridge.cpp: In lambda function:
+warning: llama-engine@0.3.0: src/ffi/decode_bridge.cpp:8:68: warning: 'int32_t llama_encode(llama_context*, llama_batch)' is deprecated: use llama_process with LLAMA_PROCESS_TYPE_ENCODE instead [-Wdeprecated-declarations]
+warning: llama-engine@0.3.0:     8 |     return guarded(error, size, [&] { *code = encode ? llama_encode(ctx, batch) : llama_decode(ctx, batch); });
+warning: llama-engine@0.3.0:       |                                                        ~~~~~~~~~~~~^~~~~~~~~~~~
+warning: llama-engine@0.3.0: In file included from src/ffi/decode_bridge.cpp:4:
+warning: llama-engine@0.3.0: /mnt/r184/src/engine/llama/llama.cpp/include/llama.h:997:34: note: declared here
+warning: llama-engine@0.3.0:   997 |     DEPRECATED(LLAMA_API int32_t llama_encode(
+warning: llama-engine@0.3.0:       |                                  ^~~~~~~~~~~~
+warning: llama-engine@0.3.0: /mnt/r184/src/engine/llama/llama.cpp/include/llama.h:30:36: note: in definition of macro 'DEPRECATED'
+warning: llama-engine@0.3.0:    30 | #    define DEPRECATED(func, hint) func __attribute__((deprecated(hint)))
+warning: llama-engine@0.3.0:       |                                    ^~~~
+warning: llama-engine@0.3.0: src/ffi/decode_bridge.cpp:8:95: warning: 'int32_t llama_decode(llama_context*, llama_batch)' is deprecated: use llama_process with LLAMA_PROCESS_TYPE_DECODE instead [-Wdeprecated-declarations]
+warning: llama-engine@0.3.0:     8 |     return guarded(error, size, [&] { *code = encode ? llama_encode(ctx, batch) : llama_decode(ctx, batch); });
+warning: llama-engine@0.3.0:       |                                                                                   ~~~~~~~~~~~~^~~~~~~~~~~~
+warning: llama-engine@0.3.0: /mnt/r184/src/engine/llama/llama.cpp/include/llama.h:1014:34: note: declared here
+warning: llama-engine@0.3.0:  1014 |     DEPRECATED(LLAMA_API int32_t llama_decode(
+warning: llama-engine@0.3.0:       |                                  ^~~~~~~~~~~~
+warning: llama-engine@0.3.0: /mnt/r184/src/engine/llama/llama.cpp/include/llama.h:30:36: note: in definition of macro 'DEPRECATED'
+warning: llama-engine@0.3.0:    30 | #    define DEPRECATED(func, hint) func __attribute__((deprecated(hint)))
+warning: llama-engine@0.3.0:       |                                    ^~~~
+warning: llama-engine@0.3.0: 🧿 [Llama-Engine] Industrial CMake Build Complete.
+    Finished `release` profile [optimized] target(s) in 7m 41s
+     Running unittests src/lib.rs (/mnt/r184/target/release/build/llama-engine/58b10a45b2e0b342/out/llama_engine-58b10a45b2e0b342)
+
+running 59 tests
+test abort_report::tests::long_message_is_cut_on_a_char_boundary ... ok
+test ffi::chat::span_tests::spans_follow_a_cut_text ... ok
+test ffi::mtmd::bindgen_test_layout_ggml_tensor ... ok
+test ffi::mtmd::bindgen_test_layout_mtmd_context_params ... ok
+test ffi::mtmd::bindgen_test_layout_mtmd_helper_embd_batch ... ok
+test ffi::mtmd::bindgen_test_layout_mtmd_input_part ... ok
+test ffi::mtmd::bindgen_test_layout_mtmd_input_text ... ok
+test ffi::mtmd::tests::an_exception_of_the_library_is_a_null_handle ... ok
+test ffi::mtmd::tests::test_mtmd_audio_copies_pcm_and_native_defaults_link ... ok
+test ffi::mtmd::tests::test_mtmd_image_copies_rgb_and_survives_source_drop ... ok
+test moe_override::tests::empty_override_list_is_null ... ok
+test moe_override::tests::patterns_match_llama_cpp_n_cpu_moe ... ok
+test native::batch::tests::a_piece_takes_half_a_second_and_is_never_tiny ... ok
+test native::batch::tests::a_spoken_turn_is_read_first_and_no_job_while_it_lasts ... ok
+test abort_report::tests::write_then_take_renames_and_clears ... ok
+test native::batch::tests::first_request_starts_the_scheduler_and_idle_ends_it ... ok
+test ffi::chat::tests::a_function_with_an_object_argument_gets_a_grammar_and_its_call_keeps_the_object ... ok
+test abort_report::tests::second_crash_replaces_older_prev ... ok
+test native::embedding::tests::a_long_text_is_split_at_spaces_and_loses_no_word ... ok
+test native::embedding::tests::a_long_text_without_spaces_is_split_between_letters ... ok
+test native::embedding::tests::a_text_that_never_fits_is_refused ... ok
+test native::load_steps::tests::a_failure_carries_the_last_error_line_and_says_whether_memory_ran_out ... ok
+test native::load_steps::tests::steps_reach_the_observer_once_per_percent_and_only_inside_observe ... ok
+test native::batch::tests::only_one_request_runs_alone_and_the_next_queues_for_shared_steps ... ok
+test native::media::tests::test_media_template_preserves_literal_marker_and_rejects_loss_reorder ... ok
+test native::media::tests::test_native_copy_budget_counts_retained_arcs_instead_of_configured_ceiling ... ok
+test native::media::tests::test_projector_load_callback_cancel_and_null_fail_closed ... ok
+test native::media::tests::test_media_audio_uses_shared_mono_rate_and_rejects_unsupported_or_budget ... ok
+test native::media::tests::test_removing_old_media_turn_preserves_system_current_pixels_and_original_identity ... ok
+test native::media::tests::test_shared_audio_bitmap_prepares_stereo_and_checks_copy_budget ... ok
+test native::projection::layout_tests::ffi_structs_match_the_c_headers ... ok
+test native::prompt_cache::tests::an_earlier_prompt_that_shares_more_wins_over_the_current_one ... ok
+test native::prompt_cache::tests::an_entry_that_would_keep_less_than_a_quarter_of_itself_is_skipped ... ok
+test native::prompt_cache::tests::the_oldest_go_first_and_the_limit_holds ... ok
+test native::session::tests::test_session_encoded_images_change_answers_and_recover_text ... ignored, requires externally supplied CLUAIZ_MEDIA_MODEL and CLUAIZ_MEDIA_PROJECTOR files
+test native::session::tests::test_session_media_online_audio_and_text_regression ... ignored, requires model/projector and CLUAIZ_MEDIA_AUDIO_URL / CLUAIZ_MEDIA_EXPECTED
+test native::prompt_cache::tests::the_same_prompt_is_kept_once_and_take_frees_its_bytes ... ok
+test native::session::tests::test_session_real_projector_query_reuse_reload_unload_and_drop ... ignored, requires externally supplied CLUAIZ_MEDIA_MODEL and CLUAIZ_MEDIA_PROJECTOR files
+test native::slot::tests::a_strange_request_leaves_the_slot_of_a_chat_alone ... ok
+test native::slot::tests::one_slot_per_sequence_id ... ok
+test native::speculative::tests::mtp_override_values ... ok
+test native::stream::output::stop_tests::stop_strings_end_the_answer_before_them ... ok
+test native::speech::tests::test_requested_language_uses_actual_vocabulary_not_an_assumed_model_list ... ok
+test native::stream::prefill::tests::checkpoints_stand_before_the_end_and_after_the_reused_part ... ok
+test native::stream::request::tests::plain_text_envelopes_and_continuations_are_read ... ok
+test native::core::tests::prompt_chunks_are_full_with_no_small_tail ... ok
+test native::batch::tests::exclusive_work_stops_admission_and_restarts_the_queue ... ok
+llama_model_loader: loaded meta data with 20 key-value pairs and 0 tensors from /mnt/r184/src/engine/llama/llama.cpp/models/ggml-vocab-qwen35.gguf (version GGUF V3 (latest))
+llama_model_loader: Dumping metadata keys/values. Note: KV overrides do not apply in this output.
+llama_model_loader: - kv   0:                       general.architecture str              = qwen2
+llama_model_loader: - kv   1:                               general.name str              = qwen2
+llama_model_loader: - kv   2:                          qwen2.block_count u32              = 32
+llama_model_loader: - kv   3:                       qwen2.context_length u32              = 32768
+llama_model_loader: - kv   4:                     qwen2.embedding_length u32              = 4096
+llama_model_loader: - kv   5:                  qwen2.feed_forward_length u32              = 11008
+llama_model_loader: - kv   6:                 qwen2.attention.head_count u32              = 32
+llama_model_loader: - kv   7:              qwen2.attention.head_count_kv u32              = 32
+llama_model_loader: - kv   8:                       qwen2.rope.freq_base f32              = 1000000.000000
+llama_model_loader: - kv   9:     qwen2.attention.layer_norm_rms_epsilon f32              = 0.000001
+llama_model_loader: - kv  10:                          general.file_type u32              = 1
+llama_model_loader: - kv  11:                       tokenizer.ggml.model str              = gpt2
+llama_model_loader: - kv  12:                         tokenizer.ggml.pre str              = qwen35
+llama_model_loader: - kv  13:                      tokenizer.ggml.tokens arr[str,151936]  = ["!", "\"", "#", "$", "%", "&", "'", ...
+llama_model_loader: - kv  14:                  tokenizer.ggml.token_type arr[i32,151936]  = [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, ...
+llama_model_loader: - kv  15:                      tokenizer.ggml.merges arr[str,151387]  = ["Ġ Ġ", "ĠĠ ĠĠ", "i n", "Ġ t",...
+llama_model_loader: - kv  16:                tokenizer.ggml.eos_token_id u32              = 151643
+llama_model_loader: - kv  17:            tokenizer.ggml.padding_token_id u32              = 151643
+llama_model_loader: - kv  18:                tokenizer.ggml.bos_token_id u32              = 151643
+llama_model_loader: - kv  19:                    tokenizer.chat_template str              = {% for message in messages %}{% if lo...
+print_info: file format = GGUF V3 (latest)
+print_info: file type   = F16
+print_info: file size   = 0.00 MiB (-nan BPW) 
+llama_model_loader: loaded meta data with 20 key-value pairs and 0 tensors from /mnt/r184/src/engine/llama/llama.cpp/models/ggml-vocab-qwen35.gguf (version GGUF V3 (latest))
+llama_model_loader: Dumping metadata keys/values. Note: KV overrides do not apply in this output.
+llama_model_loader: - kv   0:                       general.architecture str              = qwen2
+llama_model_loader: - kv   1:                               general.name str              = qwen2
+llama_model_loader: - kv   2:                          qwen2.block_count u32              = 32
+llama_model_loader: - kv   3:                       qwen2.context_length u32              = 32768
+llama_model_loader: - kv   4:                     qwen2.embedding_length u32              = 4096
+llama_model_loader: - kv   5:                  qwen2.feed_forward_length u32              = 11008
+llama_model_loader: - kv   6:                 qwen2.attention.head_count u32              = 32
+llama_model_loader: - kv   7:              qwen2.attention.head_count_kv u32              = 32
+llama_model_loader: - kv   8:                       qwen2.rope.freq_base f32              = 1000000.000000
+llama_model_loader: - kv   9:     qwen2.attention.layer_norm_rms_epsilon f32              = 0.000001
+llama_model_loader: - kv  10:                          general.file_type u32              = 1
+llama_model_loader: - kv  11:                       tokenizer.ggml.model str              = gpt2
+llama_model_loader: - kv  12:                         tokenizer.ggml.pre str              = qwen35
+llama_model_loader: - kv  13:                      tokenizer.ggml.tokens arr[str,151936]  = ["!", "\"", "#", "$", "%", "&", "'", ...
+llama_model_loader: - kv  14:                  tokenizer.ggml.token_type arr[i32,151936]  = [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, ...
+llama_model_loader: - kv  15:                      tokenizer.ggml.merges arr[str,151387]  = ["Ġ Ġ", "ĠĠ ĠĠ", "i n", "Ġ t",...
+llama_model_loader: - kv  16:                tokenizer.ggml.eos_token_id u32              = 151643
+llama_model_loader: - kv  17:            tokenizer.ggml.padding_token_id u32              = 151643
+llama_model_loader: - kv  18:                tokenizer.ggml.bos_token_id u32              = 151643
+llama_model_loader: - kv  19:                    tokenizer.chat_template str              = {% for message in messages %}{% if lo...
+print_info: file format = GGUF V3 (latest)
+print_info: file type   = F16
+print_info: file size   = 0.00 MiB (-nan BPW) 
+llama_model_loader: loaded meta data with 20 key-value pairs and 0 tensors from /mnt/r184/src/engine/llama/llama.cpp/models/ggml-vocab-qwen35.gguf (version GGUF V3 (latest))
+llama_model_loader: Dumping metadata keys/values. Note: KV overrides do not apply in this output.
+llama_model_loader: - kv   0:                       general.architecture str              = qwen2
+llama_model_loader: - kv   1:                               general.name str              = qwen2
+llama_model_loader: - kv   2:                          qwen2.block_count u32              = 32
+llama_model_loader: - kv   3:                       qwen2.context_length u32              = 32768
+llama_model_loader: - kv   4:                     qwen2.embedding_length u32              = 4096
+llama_model_loader: - kv   5:                  qwen2.feed_forward_length u32              = 11008
+llama_model_loader: - kv   6:                 qwen2.attention.head_count u32              = 32
+llama_model_loader: - kv   7:              qwen2.attention.head_count_kv u32              = 32
+llama_model_loader: - kv   8:                       qwen2.rope.freq_base f32              = 1000000.000000
+llama_model_loader: - kv   9:     qwen2.attention.layer_norm_rms_epsilon f32              = 0.000001
+llama_model_loader: - kv  10:                          general.file_type u32              = 1
+llama_model_loader: - kv  11:                       tokenizer.ggml.model str              = gpt2
+llama_model_loader: - kv  12:                         tokenizer.ggml.pre str              = qwen35
+llama_model_loader: - kv  13:                      tokenizer.ggml.tokens arr[str,151936]  = ["!", "\"", "#", "$", "%", "&", "'", ...
+llama_model_loader: - kv  14:                  tokenizer.ggml.token_type arr[i32,151936]  = [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, ...
+llama_model_loader: - kv  15:                      tokenizer.ggml.merges arr[str,151387]  = ["Ġ Ġ", "ĠĠ ĠĠ", "i n", "Ġ t",...
+llama_model_loader: - kv  16:                tokenizer.ggml.eos_token_id u32              = 151643
+llama_model_loader: - kv  17:            tokenizer.ggml.padding_token_id u32              = 151643
+llama_model_loader: - kv  18:                tokenizer.ggml.bos_token_id u32              = 151643
+llama_model_loader: - kv  19:                    tokenizer.chat_template str              = {% for message in messages %}{% if lo...
+print_info: file format = GGUF V3 (latest)
+print_info: file type   = F16
+print_info: file size   = 0.00 MiB (-nan BPW) 
+llama_model_loader: loaded meta data with 20 key-value pairs and 0 tensors from /mnt/r184/src/engine/llama/llama.cpp/models/ggml-vocab-qwen35.gguf (version GGUF V3 (latest))
+llama_model_loader: Dumping metadata keys/values. Note: KV overrides do not apply in this output.
+llama_model_loader: - kv   0:                       general.architecture str              = qwen2
+llama_model_loader: - kv   1:                               general.name str              = qwen2
+llama_model_loader: - kv   2:                          qwen2.block_count u32              = 32
+llama_model_loader: - kv   3:                       qwen2.context_length u32              = 32768
+llama_model_loader: - kv   4:                     qwen2.embedding_length u32              = 4096
+llama_model_loader: - kv   5:                  qwen2.feed_forward_length u32              = 11008
+llama_model_loader: - kv   6:                 qwen2.attention.head_count u32              = 32
+llama_model_loader: - kv   7:              qwen2.attention.head_count_kv u32              = 32
+llama_model_loader: - kv   8:                       qwen2.rope.freq_base f32              = 1000000.000000
+llama_model_loader: - kv   9:     qwen2.attention.layer_norm_rms_epsilon f32              = 0.000001
+llama_model_loader: - kv  10:                          general.file_type u32              = 1
+llama_model_loader: - kv  11:                       tokenizer.ggml.model str              = gpt2
+llama_model_loader: - kv  12:                         tokenizer.ggml.pre str              = qwen35
+llama_model_loader: - kv  13:                      tokenizer.ggml.tokens arr[str,151936]  = ["!", "\"", "#", "$", "%", "&", "'", ...
+llama_model_loader: - kv  14:                  tokenizer.ggml.token_type arr[i32,151936]  = [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, ...
+llama_model_loader: - kv  15:                      tokenizer.ggml.merges arr[str,151387]  = ["Ġ Ġ", "ĠĠ ĠĠ", "i n", "Ġ t",...
+llama_model_loader: - kv  16:                tokenizer.ggml.eos_token_id u32              = 151643
+llama_model_loader: - kv  17:            tokenizer.ggml.padding_token_id u32              = 151643
+llama_model_loader: - kv  18:                tokenizer.ggml.bos_token_id u32              = 151643
+llama_model_loader: - kv  19:                    tokenizer.chat_template str              = {% for message in messages %}{% if lo...
+print_info: file format = GGUF V3 (latest)
+print_info: file type   = F16
+print_info: file size   = 0.00 MiB (-nan BPW) 
+init_tokenizer: initializing tokenizer for type 2
+init_tokenizer: initializing tokenizer for type 2
+load: 0 unused tokens
+load: control token: 151644 '<|im_start|>' is not marked as EOG
+load: control-looking token: 128247 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+init_tokenizer: initializing tokenizer for type 2
+init_tokenizer: initializing tokenizer for type 2
+load: 0 unused tokens
+load: control token: 151644 '<|im_start|>' is not marked as EOG
+load: control-looking token: 128247 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+load: printing all EOG tokens:
+load:   - 128247 ('</s>')
+load:   - 151643 ('<|endoftext|>')
+load:   - 151645 ('<|im_end|>')
+load: special tokens cache size = 294
+load: 0 unused tokens
+load: control token: 151644 '<|im_start|>' is not marked as EOG
+load: control-looking token: 128247 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+load: 0 unused tokens
+load: control token: 151644 '<|im_start|>' is not marked as EOG
+load: control-looking token: 128247 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+load: printing all EOG tokens:
+load:   - 128247 ('</s>')
+load:   - 151643 ('<|endoftext|>')
+load:   - 151645 ('<|im_end|>')
+load: special tokens cache size = 294
+load: printing all EOG tokens:
+load:   - 128247 ('</s>')
+load:   - 151643 ('<|endoftext|>')
+load:   - 151645 ('<|im_end|>')
+load: special tokens cache size = 294
+load: printing all EOG tokens:
+load:   - 128247 ('</s>')
+load:   - 151643 ('<|endoftext|>')
+load:   - 151645 ('<|im_end|>')
+load: special tokens cache size = 294
+load: token to piece cache size = 0.9338 MB
+print_info: arch                  = qwen2
+print_info: vocab_only            = 1
+print_info: no_alloc              = 0
+print_info: vocab type            = BPE
+print_info: n_vocab               = 151936
+print_info: n_merges              = 151387
+print_info: BOS token             = 151643 '<|endoftext|>'
+print_info: EOS token             = 151643 '<|endoftext|>'
+print_info: EOT token             = 151645 '<|im_end|>'
+print_info: PAD token             = 151643 '<|endoftext|>'
+print_info: LF token              = 198 'Ċ'
+print_info: EOG token             = 128247 '</s>'
+print_info: EOG token             = 151643 '<|endoftext|>'
+print_info: EOG token             = 151645 '<|im_end|>'
+print_info: max token length      = 256
+llama_model_load: vocab only - skipping tensors
+load: token to piece cache size = 0.9338 MB
+print_info: arch                  = qwen2
+print_info: vocab_only            = 1
+print_info: no_alloc              = 0
+print_info: vocab type            = BPE
+print_info: n_vocab               = 151936
+print_info: n_merges              = 151387
+print_info: BOS token             = 151643 '<|endoftext|>'
+print_info: EOS token             = 151643 '<|endoftext|>'
+print_info: EOT token             = 151645 '<|im_end|>'
+print_info: PAD token             = 151643 '<|endoftext|>'
+print_info: LF token              = 198 'Ċ'
+print_info: EOG token             = 128247 '</s>'
+print_info: EOG token             = 151643 '<|endoftext|>'
+print_info: EOG token             = 151645 '<|im_end|>'
+print_info: max token length      = 256
+llama_model_load: vocab only - skipping tensors
+load: token to piece cache size = 0.9338 MB
+print_info: arch                  = qwen2
+print_info: vocab_only            = 1
+print_info: no_alloc              = 0
+print_info: vocab type            = BPE
+print_info: n_vocab               = 151936
+print_info: n_merges              = 151387
+print_info: BOS token             = 151643 '<|endoftext|>'
+print_info: EOS token             = 151643 '<|endoftext|>'
+print_info: EOT token             = 151645 '<|im_end|>'
+print_info: PAD token             = 151643 '<|endoftext|>'
+print_info: LF token              = 198 'Ċ'
+print_info: EOG token             = 128247 '</s>'
+print_info: EOG token             = 151643 '<|endoftext|>'
+print_info: EOG token             = 151645 '<|im_end|>'
+print_info: max token length      = 256
+llama_model_load: vocab only - skipping tensors
+load: token to piece cache size = 0.9338 MB
+print_info: arch                  = qwen2
+print_info: vocab_only            = 1
+print_info: no_alloc              = 0
+print_info: vocab type            = BPE
+print_info: n_vocab               = 151936
+print_info: n_merges              = 151387
+print_info: BOS token             = 151643 '<|endoftext|>'
+print_info: EOS token             = 151643 '<|endoftext|>'
+print_info: EOT token             = 151645 '<|im_end|>'
+print_info: PAD token             = 151643 '<|endoftext|>'
+print_info: LF token              = 198 'Ċ'
+print_info: EOG token             = 128247 '</s>'
+print_info: EOG token             = 151643 '<|endoftext|>'
+print_info: EOG token             = 151645 '<|im_end|>'
+print_info: max token length      = 256
+llama_model_load: vocab only - skipping tensors
+test native::stream::thinking_call_tests::a_call_after_the_closed_thinking_is_read ... ok
+test native::stream::thinking_call_tests::a_call_is_not_counted_against_the_thinking_budget ... ok
+test native::stream::thinking_call_tests::a_call_opened_inside_the_thinking_ends_it_and_the_answer ... ok
+llama_model_loader: loaded meta data with 20 key-value pairs and 0 tensors from /mnt/r184/src/engine/llama/llama.cpp/models/ggml-vocab-qwen35.gguf (version GGUF V3 (latest))
+llama_model_loader: Dumping metadata keys/values. Note: KV overrides do not apply in this output.
+llama_model_loader: - kv   0:                       general.architecture str              = qwen2
+llama_model_loader: - kv   1:                               general.name str              = qwen2
+llama_model_loader: - kv   2:                          qwen2.block_count u32              = 32
+llama_model_loader: - kv   3:                       qwen2.context_length u32              = 32768
+llama_model_loader: - kv   4:                     qwen2.embedding_length u32              = 4096
+llama_model_loader: - kv   5:                  qwen2.feed_forward_length u32              = 11008
+llama_model_loader: - kv   6:                 qwen2.attention.head_count u32              = 32
+llama_model_loader: - kv   7:              qwen2.attention.head_count_kv u32              = 32
+llama_model_loader: - kv   8:                       qwen2.rope.freq_base f32              = 1000000.000000
+llama_model_loader: - kv   9:     qwen2.attention.layer_norm_rms_epsilon f32              = 0.000001
+llama_model_loader: - kv  10:                          general.file_type u32              = 1
+llama_model_loader: - kv  11:                       tokenizer.ggml.model str              = gpt2
+llama_model_loader: - kv  12:                         tokenizer.ggml.pre str              = qwen35
+llama_model_loader: - kv  13:                      tokenizer.ggml.tokens arr[str,151936]  = ["!", "\"", "#", "$", "%", "&", "'", ...
+llama_model_loader: - kv  14:                  tokenizer.ggml.token_type arr[i32,151936]  = [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, ...
+llama_model_loader: - kv  15:                      tokenizer.ggml.merges arr[str,151387]  = ["Ġ Ġ", "ĠĠ ĠĠ", "i n", "Ġ t",...
+llama_model_loader: - kv  16:                tokenizer.ggml.eos_token_id u32              = 151643
+llama_model_loader: - kv  17:            tokenizer.ggml.padding_token_id u32              = 151643
+llama_model_loader: - kv  18:                tokenizer.ggml.bos_token_id u32              = 151643
+llama_model_loader: - kv  19:                    tokenizer.chat_template str              = {% for message in messages %}{% if lo...
+print_info: file format = GGUF V3 (latest)
+print_info: file type   = F16
+print_info: file size   = 0.00 MiB (-nan BPW) 
+test native::stream::thinking_call_tests::a_grammar_that_refuses_the_replayed_tag_still_works ... ok
+llama_model_loader: loaded meta data with 20 key-value pairs and 0 tensors from /mnt/r184/src/engine/llama/llama.cpp/models/ggml-vocab-qwen35.gguf (version GGUF V3 (latest))
+llama_model_loader: Dumping metadata keys/values. Note: KV overrides do not apply in this output.
+llama_model_loader: - kv   0:                       general.architecture str              = qwen2
+llama_model_loader: - kv   1:                               general.name str              = qwen2
+llama_model_loader: - kv   2:                          qwen2.block_count u32              = 32
+llama_model_loader: - kv   3:                       qwen2.context_length u32              = 32768
+llama_model_loader: - kv   4:                     qwen2.embedding_length u32              = 4096
+llama_model_loader: - kv   5:                  qwen2.feed_forward_length u32              = 11008
+llama_model_loader: - kv   6:                 qwen2.attention.head_count u32              = 32
+llama_model_loader: - kv   7:              qwen2.attention.head_count_kv u32              = 32
+llama_model_loader: - kv   8:                       qwen2.rope.freq_base f32              = 1000000.000000
+llama_model_loader: - kv   9:     qwen2.attention.layer_norm_rms_epsilon f32              = 0.000001
+llama_model_loader: - kv  10:                          general.file_type u32              = 1
+llama_model_loader: - kv  11:                       tokenizer.ggml.model str              = gpt2
+llama_model_loader: - kv  12:                         tokenizer.ggml.pre str              = qwen35
+llama_model_loader: - kv  13:                      tokenizer.ggml.tokens arr[str,151936]  = ["!", "\"", "#", "$", "%", "&", "'", ...
+llama_model_loader: - kv  14:                  tokenizer.ggml.token_type arr[i32,151936]  = [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, ...
+llama_model_loader: - kv  15:                      tokenizer.ggml.merges arr[str,151387]  = ["Ġ Ġ", "ĠĠ ĠĠ", "i n", "Ġ t",...
+llama_model_loader: - kv  16:                tokenizer.ggml.eos_token_id u32              = 151643
+llama_model_loader: - kv  17:            tokenizer.ggml.padding_token_id u32              = 151643
+llama_model_loader: - kv  18:                tokenizer.ggml.bos_token_id u32              = 151643
+llama_model_loader: - kv  19:                    tokenizer.chat_template str              = {% for message in messages %}{% if lo...
+print_info: file format = GGUF V3 (latest)
+print_info: file type   = F16
+print_info: file size   = 0.00 MiB (-nan BPW) 
+llama_model_loader: loaded meta data with 20 key-value pairs and 0 tensors from /mnt/r184/src/engine/llama/llama.cpp/models/ggml-vocab-qwen35.gguf (version GGUF V3 (latest))
+llama_model_loader: Dumping metadata keys/values. Note: KV overrides do not apply in this output.
+llama_model_loader: - kv   0:                       general.architecture str              = qwen2
+llama_model_loader: - kv   1:                               general.name str              = qwen2
+llama_model_loader: - kv   2:                          qwen2.block_count u32              = 32
+llama_model_loader: - kv   3:                       qwen2.context_length u32              = 32768
+llama_model_loader: - kv   4:                     qwen2.embedding_length u32              = 4096
+llama_model_loader: - kv   5:                  qwen2.feed_forward_length u32              = 11008
+llama_model_loader: - kv   6:                 qwen2.attention.head_count u32              = 32
+llama_model_loader: - kv   7:              qwen2.attention.head_count_kv u32              = 32
+llama_model_loader: - kv   8:                       qwen2.rope.freq_base f32              = 1000000.000000
+llama_model_loader: - kv   9:     qwen2.attention.layer_norm_rms_epsilon f32              = 0.000001
+llama_model_loader: - kv  10:                          general.file_type u32              = 1
+llama_model_loader: - kv  11:                       tokenizer.ggml.model str              = gpt2
+llama_model_loader: - kv  12:                         tokenizer.ggml.pre str              = qwen35
+llama_model_loader: - kv  13:                      tokenizer.ggml.tokens arr[str,151936]  = ["!", "\"", "#", "$", "%", "&", "'", ...
+llama_model_loader: - kv  14:                  tokenizer.ggml.token_type arr[i32,151936]  = [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, ...
+llama_model_loader: - kv  15:                      tokenizer.ggml.merges arr[str,151387]  = ["Ġ Ġ", "ĠĠ ĠĠ", "i n", "Ġ t",...
+llama_model_loader: - kv  16:                tokenizer.ggml.eos_token_id u32              = 151643
+llama_model_loader: - kv  17:            tokenizer.ggml.padding_token_id u32              = 151643
+llama_model_loader: - kv  18:                tokenizer.ggml.bos_token_id u32              = 151643
+llama_model_loader: - kv  19:                    tokenizer.chat_template str              = {% for message in messages %}{% if lo...
+print_info: file format = GGUF V3 (latest)
+print_info: file type   = F16
+print_info: file size   = 0.00 MiB (-nan BPW) 
+llama_model_loader: loaded meta data with 20 key-value pairs and 0 tensors from /mnt/r184/src/engine/llama/llama.cpp/models/ggml-vocab-qwen35.gguf (version GGUF V3 (latest))
+llama_model_loader: Dumping metadata keys/values. Note: KV overrides do not apply in this output.
+llama_model_loader: - kv   0:                       general.architecture str              = qwen2
+llama_model_loader: - kv   1:                               general.name str              = qwen2
+llama_model_loader: - kv   2:                          qwen2.block_count u32              = 32
+llama_model_loader: - kv   3:                       qwen2.context_length u32              = 32768
+llama_model_loader: - kv   4:                     qwen2.embedding_length u32              = 4096
+llama_model_loader: - kv   5:                  qwen2.feed_forward_length u32              = 11008
+llama_model_loader: - kv   6:                 qwen2.attention.head_count u32              = 32
+llama_model_loader: - kv   7:              qwen2.attention.head_count_kv u32              = 32
+llama_model_loader: - kv   8:                       qwen2.rope.freq_base f32              = 1000000.000000
+llama_model_loader: - kv   9:     qwen2.attention.layer_norm_rms_epsilon f32              = 0.000001
+llama_model_loader: - kv  10:                          general.file_type u32              = 1
+llama_model_loader: - kv  11:                       tokenizer.ggml.model str              = gpt2
+llama_model_loader: - kv  12:                         tokenizer.ggml.pre str              = qwen35
+llama_model_loader: - kv  13:                      tokenizer.ggml.tokens arr[str,151936]  = ["!", "\"", "#", "$", "%", "&", "'", ...
+llama_model_loader: - kv  14:                  tokenizer.ggml.token_type arr[i32,151936]  = [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, ...
+llama_model_loader: - kv  15:                      tokenizer.ggml.merges arr[str,151387]  = ["Ġ Ġ", "ĠĠ ĠĠ", "i n", "Ġ t",...
+llama_model_loader: - kv  16:                tokenizer.ggml.eos_token_id u32              = 151643
+llama_model_loader: - kv  17:            tokenizer.ggml.padding_token_id u32              = 151643
+llama_model_loader: - kv  18:                tokenizer.ggml.bos_token_id u32              = 151643
+llama_model_loader: - kv  19:                    tokenizer.chat_template str              = {% for message in messages %}{% if lo...
+print_info: file format = GGUF V3 (latest)
+print_info: file type   = F16
+print_info: file size   = 0.00 MiB (-nan BPW) 
+init_tokenizer: initializing tokenizer for type 2
+load: 0 unused tokens
+load: control token: 151644 '<|im_start|>' is not marked as EOG
+load: control-looking token: 128247 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+init_tokenizer: initializing tokenizer for type 2
+load: printing all EOG tokens:
+load:   - 128247 ('</s>')
+load:   - 151643 ('<|endoftext|>')
+load:   - 151645 ('<|im_end|>')
+load: special tokens cache size = 294
+init_tokenizer: initializing tokenizer for type 2
+load: 0 unused tokens
+load: control token: 151644 '<|im_start|>' is not marked as EOG
+load: control-looking token: 128247 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+init_tokenizer: initializing tokenizer for type 2
+load: 0 unused tokens
+load: control token: 151644 '<|im_start|>' is not marked as EOG
+load: control-looking token: 128247 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+load: token to piece cache size = 0.9338 MB
+print_info: arch                  = qwen2
+print_info: vocab_only            = 1
+print_info: no_alloc              = 0
+print_info: vocab type            = BPE
+print_info: n_vocab               = 151936
+print_info: n_merges              = 151387
+print_info: BOS token             = 151643 '<|endoftext|>'
+print_info: EOS token             = 151643 '<|endoftext|>'
+print_info: EOT token             = 151645 '<|im_end|>'
+print_info: PAD token             = 151643 '<|endoftext|>'
+print_info: LF token              = 198 'Ċ'
+print_info: EOG token             = 128247 '</s>'
+print_info: EOG token             = 151643 '<|endoftext|>'
+print_info: EOG token             = 151645 '<|im_end|>'
+print_info: max token length      = 256
+llama_model_load: vocab only - skipping tensors
+load: printing all EOG tokens:
+load:   - 128247 ('</s>')
+load:   - 151643 ('<|endoftext|>')
+load:   - 151645 ('<|im_end|>')
+load: special tokens cache size = 294
+load: 0 unused tokens
+load: control token: 151644 '<|im_start|>' is not marked as EOG
+load: control-looking token: 128247 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+load: printing all EOG tokens:
+load:   - 128247 ('</s>')
+load:   - 151643 ('<|endoftext|>')
+load:   - 151645 ('<|im_end|>')
+load: special tokens cache size = 294
+load: printing all EOG tokens:
+load:   - 128247 ('</s>')
+load:   - 151643 ('<|endoftext|>')
+load:   - 151645 ('<|im_end|>')
+load: special tokens cache size = 294
+load: token to piece cache size = 0.9338 MB
+print_info: arch                  = qwen2
+print_info: vocab_only            = 1
+print_info: no_alloc              = 0
+print_info: vocab type            = BPE
+print_info: n_vocab               = 151936
+print_info: n_merges              = 151387
+print_info: BOS token             = 151643 '<|endoftext|>'
+print_info: EOS token             = 151643 '<|endoftext|>'
+print_info: EOT token             = 151645 '<|im_end|>'
+print_info: PAD token             = 151643 '<|endoftext|>'
+print_info: LF token              = 198 'Ċ'
+print_info: EOG token             = 128247 '</s>'
+print_info: EOG token             = 151643 '<|endoftext|>'
+print_info: EOG token             = 151645 '<|im_end|>'
+print_info: max token length      = 256
+llama_model_load: vocab only - skipping tensors
+test native::stream::thinking_call_tests::a_thinking_tag_in_an_argument_does_not_open_thinking ... ok
+load: token to piece cache size = 0.9338 MB
+print_info: arch                  = qwen2
+print_info: vocab_only            = 1
+print_info: no_alloc              = 0
+print_info: vocab type            = BPE
+print_info: n_vocab               = 151936
+print_info: n_merges              = 151387
+print_info: BOS token             = 151643 '<|endoftext|>'
+print_info: EOS token             = 151643 '<|endoftext|>'
+print_info: EOT token             = 151645 '<|im_end|>'
+print_info: PAD token             = 151643 '<|endoftext|>'
+print_info: LF token              = 198 'Ċ'
+print_info: EOG token             = 128247 '</s>'
+print_info: EOG token             = 151643 '<|endoftext|>'
+print_info: EOG token             = 151645 '<|im_end|>'
+print_info: max token length      = 256
+llama_model_load: vocab only - skipping tensors
+load: token to piece cache size = 0.9338 MB
+print_info: arch                  = qwen2
+print_info: vocab_only            = 1
+print_info: no_alloc              = 0
+print_info: vocab type            = BPE
+print_info: n_vocab               = 151936
+print_info: n_merges              = 151387
+print_info: BOS token             = 151643 '<|endoftext|>'
+print_info: EOS token             = 151643 '<|endoftext|>'
+print_info: EOT token             = 151645 '<|im_end|>'
+print_info: PAD token             = 151643 '<|endoftext|>'
+print_info: LF token              = 198 'Ċ'
+print_info: EOG token             = 128247 '</s>'
+print_info: EOG token             = 151643 '<|endoftext|>'
+print_info: EOG token             = 151645 '<|im_end|>'
+print_info: max token length      = 256
+llama_model_load: vocab only - skipping tensors
+llama_model_loader: loaded meta data with 20 key-value pairs and 0 tensors from /mnt/r184/src/engine/llama/llama.cpp/models/ggml-vocab-qwen35.gguf (version GGUF V3 (latest))
+llama_model_loader: Dumping metadata keys/values. Note: KV overrides do not apply in this output.
+llama_model_loader: - kv   0:                       general.architecture str              = qwen2
+llama_model_loader: - kv   1:                               general.name str              = qwen2
+llama_model_loader: - kv   2:                          qwen2.block_count u32              = 32
+llama_model_loader: - kv   3:                       qwen2.context_length u32              = 32768
+llama_model_loader: - kv   4:                     qwen2.embedding_length u32              = 4096
+llama_model_loader: - kv   5:                  qwen2.feed_forward_length u32              = 11008
+llama_model_loader: - kv   6:                 qwen2.attention.head_count u32              = 32
+llama_model_loader: - kv   7:              qwen2.attention.head_count_kv u32              = 32
+llama_model_loader: - kv   8:                       qwen2.rope.freq_base f32              = 1000000.000000
+llama_model_loader: - kv   9:     qwen2.attention.layer_norm_rms_epsilon f32              = 0.000001
+llama_model_loader: - kv  10:                          general.file_type u32              = 1
+llama_model_loader: - kv  11:                       tokenizer.ggml.model str              = gpt2
+llama_model_loader: - kv  12:                         tokenizer.ggml.pre str              = qwen35
+llama_model_loader: - kv  13:                      tokenizer.ggml.tokens arr[str,151936]  = ["!", "\"", "#", "$", "%", "&", "'", ...
+llama_model_loader: - kv  14:                  tokenizer.ggml.token_type arr[i32,151936]  = [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, ...
+llama_model_loader: - kv  15:                      tokenizer.ggml.merges arr[str,151387]  = ["Ġ Ġ", "ĠĠ ĠĠ", "i n", "Ġ t",...
+llama_model_loader: - kv  16:                tokenizer.ggml.eos_token_id u32              = 151643
+llama_model_loader: - kv  17:            tokenizer.ggml.padding_token_id u32              = 151643
+llama_model_loader: - kv  18:                tokenizer.ggml.bos_token_id u32              = 151643
+llama_model_loader: - kv  19:                    tokenizer.chat_template str              = {% for message in messages %}{% if lo...
+print_info: file format = GGUF V3 (latest)
+print_info: file type   = F16
+print_info: file size   = 0.00 MiB (-nan BPW) 
+test native::stream::thinking_call_tests::a_thinking_tag_in_an_argument_starts_no_budget ... ok
+test native::stream::thinking_call_tests::an_end_inside_the_thinking_is_still_closed_once_and_answered ... ok
+test native::stream::thinking_call_tests::a_token_the_grammar_refuses_is_an_error_and_not_the_end_of_the_process ... ok
+init_tokenizer: initializing tokenizer for type 2
+load: 0 unused tokens
+load: control token: 151644 '<|im_start|>' is not marked as EOG
+load: control-looking token: 128247 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+llama_model_loader: loaded meta data with 20 key-value pairs and 0 tensors from /mnt/r184/src/engine/llama/llama.cpp/models/ggml-vocab-qwen35.gguf (version GGUF V3 (latest))
+llama_model_loader: Dumping metadata keys/values. Note: KV overrides do not apply in this output.
+llama_model_loader: - kv   0:                       general.architecture str              = qwen2
+llama_model_loader: - kv   1:                               general.name str              = qwen2
+llama_model_loader: - kv   2:                          qwen2.block_count u32              = 32
+llama_model_loader: - kv   3:                       qwen2.context_length u32              = 32768
+llama_model_loader: - kv   4:                     qwen2.embedding_length u32              = 4096
+llama_model_loader: - kv   5:                  qwen2.feed_forward_length u32              = 11008
+llama_model_loader: - kv   6:                 qwen2.attention.head_count u32              = 32
+llama_model_loader: - kv   7:              qwen2.attention.head_count_kv u32              = 32
+llama_model_loader: - kv   8:                       qwen2.rope.freq_base f32              = 1000000.000000
+llama_model_loader: - kv   9:     qwen2.attention.layer_norm_rms_epsilon f32              = 0.000001
+llama_model_loader: - kv  10:                          general.file_type u32              = 1
+llama_model_loader: - kv  11:                       tokenizer.ggml.model str              = gpt2
+llama_model_loader: - kv  12:                         tokenizer.ggml.pre str              = qwen35
+llama_model_loader: - kv  13:                      tokenizer.ggml.tokens arr[str,151936]  = ["!", "\"", "#", "$", "%", "&", "'", ...
+llama_model_loader: - kv  14:                  tokenizer.ggml.token_type arr[i32,151936]  = [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, ...
+llama_model_loader: - kv  15:                      tokenizer.ggml.merges arr[str,151387]  = ["Ġ Ġ", "ĠĠ ĠĠ", "i n", "Ġ t",...
+llama_model_loader: - kv  16:                tokenizer.ggml.eos_token_id u32              = 151643
+llama_model_loader: - kv  17:            tokenizer.ggml.padding_token_id u32              = 151643
+llama_model_loader: - kv  18:                tokenizer.ggml.bos_token_id u32              = 151643
+llama_model_loader: - kv  19:                    tokenizer.chat_template str              = {% for message in messages %}{% if lo...
+print_info: file format = GGUF V3 (latest)
+print_info: file type   = F16
+print_info: file size   = 0.00 MiB (-nan BPW) 
+load: printing all EOG tokens:
+load:   - 128247 ('</s>')
+load:   - 151643 ('<|endoftext|>')
+load:   - 151645 ('<|im_end|>')
+load: special tokens cache size = 294
+llama_model_loader: loaded meta data with 20 key-value pairs and 0 tensors from /mnt/r184/src/engine/llama/llama.cpp/models/ggml-vocab-qwen35.gguf (version GGUF V3 (latest))
+llama_model_loader: Dumping metadata keys/values. Note: KV overrides do not apply in this output.
+llama_model_loader: - kv   0:                       general.architecture str              = qwen2
+llama_model_loader: - kv   1:                               general.name str              = qwen2
+llama_model_loader: - kv   2:                          qwen2.block_count u32              = 32
+llama_model_loader: - kv   3:                       qwen2.context_length u32              = 32768
+llama_model_loader: - kv   4:                     qwen2.embedding_length u32              = 4096
+llama_model_loader: - kv   5:                  qwen2.feed_forward_length u32              = 11008
+llama_model_loader: - kv   6:                 qwen2.attention.head_count u32              = 32
+llama_model_loader: - kv   7:              qwen2.attention.head_count_kv u32              = 32
+llama_model_loader: - kv   8:                       qwen2.rope.freq_base f32              = 1000000.000000
+llama_model_loader: - kv   9:     qwen2.attention.layer_norm_rms_epsilon f32              = 0.000001
+llama_model_loader: - kv  10:                          general.file_type u32              = 1
+llama_model_loader: - kv  11:                       tokenizer.ggml.model str              = gpt2
+llama_model_loader: - kv  12:                         tokenizer.ggml.pre str              = qwen35
+llama_model_loader: - kv  13:                      tokenizer.ggml.tokens arr[str,151936]  = ["!", "\"", "#", "$", "%", "&", "'", ...
+llama_model_loader: - kv  14:                  tokenizer.ggml.token_type arr[i32,151936]  = [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, ...
+llama_model_loader: - kv  15:                      tokenizer.ggml.merges arr[str,151387]  = ["Ġ Ġ", "ĠĠ ĠĠ", "i n", "Ġ t",...
+llama_model_loader: - kv  16:                tokenizer.ggml.eos_token_id u32              = 151643
+llama_model_loader: - kv  17:            tokenizer.ggml.padding_token_id u32              = 151643
+llama_model_loader: - kv  18:                tokenizer.ggml.bos_token_id u32              = 151643
+llama_model_loader: - kv  19:                    tokenizer.chat_template str              = {% for message in messages %}{% if lo...
+print_info: file format = GGUF V3 (latest)
+print_info: file type   = F16
+print_info: file size   = 0.00 MiB (-nan BPW) 
+load: token to piece cache size = 0.9338 MB
+print_info: arch                  = qwen2
+print_info: vocab_only            = 1
+print_info: no_alloc              = 0
+print_info: vocab type            = BPE
+print_info: n_vocab               = 151936
+print_info: n_merges              = 151387
+print_info: BOS token             = 151643 '<|endoftext|>'
+print_info: EOS token             = 151643 '<|endoftext|>'
+print_info: EOT token             = 151645 '<|im_end|>'
+print_info: PAD token             = 151643 '<|endoftext|>'
+print_info: LF token              = 198 'Ċ'
+print_info: EOG token             = 128247 '</s>'
+print_info: EOG token             = 151643 '<|endoftext|>'
+print_info: EOG token             = 151645 '<|im_end|>'
+print_info: max token length      = 256
+llama_model_load: vocab only - skipping tensors
+llama_model_loader: loaded meta data with 42 key-value pairs and 0 tensors from /mnt/r184/src/engine/llama/llama.cpp/models/ggml-vocab-gemma-4.gguf (version GGUF V3 (latest))
+llama_model_loader: Dumping metadata keys/values. Note: KV overrides do not apply in this output.
+llama_model_loader: - kv   0:                       general.architecture str              = gemma4
+llama_model_loader: - kv   1:                               general.type str              = model
+llama_model_loader: - kv   2:                               general.name str              = 47b6801b24d15ff9bcd8c96dfaea0be9ed3a0301
+llama_model_loader: - kv   3:                           general.finetune str              = 47b6801b24d15ff9bcd8c96dfaea0be9ed3a0301
+llama_model_loader: - kv   4:                         gemma4.block_count u32              = 30
+llama_model_loader: - kv   5:                      gemma4.context_length u32              = 262144
+llama_model_loader: - kv   6:                    gemma4.embedding_length u32              = 2816
+llama_model_loader: - kv   7:                 gemma4.feed_forward_length u32              = 2112
+llama_model_loader: - kv   8:                gemma4.attention.head_count u32              = 16
+llama_model_loader: - kv   9:             gemma4.attention.head_count_kv arr[i32,30]      = [8, 8, 8, 8, 8, 2, 8, 8, 8, 8, 8, 2, ...
+llama_model_loader: - kv  10:                      gemma4.rope.freq_base f32              = 1000000.000000
+llama_model_loader: - kv  11:                  gemma4.rope.freq_base_swa f32              = 10000.000000
+llama_model_loader: - kv  12:    gemma4.attention.layer_norm_rms_epsilon f32              = 0.000001
+llama_model_loader: - kv  13:                        gemma4.expert_count u32              = 128
+llama_model_loader: - kv  14:                   gemma4.expert_used_count u32              = 8
+llama_model_loader: - kv  15:                gemma4.attention.key_length u32              = 512
+llama_model_loader: - kv  16:              gemma4.attention.value_length u32              = 512
+llama_model_loader: - kv  17:                          general.file_type u32              = 1
+llama_model_loader: - kv  18:             gemma4.final_logit_softcapping f32              = 30.000000
+llama_model_loader: - kv  19:            gemma4.attention.sliding_window u32              = 1024
+llama_model_loader: - kv  20:          gemma4.attention.shared_kv_layers u32              = 0
+llama_model_loader: - kv  21:    gemma4.embedding_length_per_layer_input u32              = 0
+llama_model_loader: - kv  22:    gemma4.attention.sliding_window_pattern arr[bool,30]     = [true, true, true, true, true, false,...
+llama_model_loader: - kv  23:            gemma4.attention.key_length_swa u32              = 256
+llama_model_loader: - kv  24:          gemma4.attention.value_length_swa u32              = 256
+llama_model_loader: - kv  25:          gemma4.expert_feed_forward_length u32              = 704
+llama_model_loader: - kv  26:                gemma4.rope.dimension_count u32              = 512
+llama_model_loader: - kv  27:            gemma4.rope.dimension_count_swa u32              = 256
+llama_model_loader: - kv  28:               general.quantization_version u32              = 2
+llama_model_loader: - kv  29:                       tokenizer.ggml.model str              = gemma4
+llama_model_loader: - kv  30:                      tokenizer.ggml.tokens arr[str,262144]  = ["<pad>", "<eos>", "<bos>", "<unk>", ...
+llama_model_loader: - kv  31:                      tokenizer.ggml.scores arr[f32,262144]  = [-1000.000000, -1000.000000, -1000.00...
+llama_model_loader: - kv  32:                  tokenizer.ggml.token_type arr[i32,262144]  = [3, 3, 3, 3, 3, 1, 1, 1, 1, 1, 1, 1, ...
+llama_model_loader: - kv  33:                      tokenizer.ggml.merges arr[str,514906]  = ["\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n \n", ...
+llama_model_loader: - kv  34:                tokenizer.ggml.bos_token_id u32              = 2
+llama_model_loader: - kv  35:                tokenizer.ggml.eos_token_id u32              = 1
+llama_model_loader: - kv  36:            tokenizer.ggml.unknown_token_id u32              = 3
+llama_model_loader: - kv  37:            tokenizer.ggml.padding_token_id u32              = 0
+llama_model_loader: - kv  38:               tokenizer.ggml.mask_token_id u32              = 4
+llama_model_loader: - kv  39:                    tokenizer.chat_template str              = {%- macro format_parameters(propertie...
+llama_model_loader: - kv  40:            tokenizer.ggml.add_space_prefix bool             = false
+llama_model_loader: - kv  41:               tokenizer.ggml.add_bos_token bool             = true
+print_info: file format = GGUF V3 (latest)
+print_info: file type   = F16
+print_info: file size   = 0.00 MiB (-nan BPW) 
+init_tokenizer: initializing tokenizer for type 2
+test native::stream::thinking_call_tests::asking_a_grammar_about_an_end_token_is_only_a_no ... ok
+load: 0 unused tokens
+load: control token: 151644 '<|im_start|>' is not marked as EOG
+load: control-looking token: 128247 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+init_tokenizer: initializing tokenizer for type 2
+load: printing all EOG tokens:
+load:   - 128247 ('</s>')
+load:   - 151643 ('<|endoftext|>')
+load:   - 151645 ('<|im_end|>')
+load: special tokens cache size = 294
+load: 0 unused tokens
+load: control token: 151644 '<|im_start|>' is not marked as EOG
+load: control-looking token: 128247 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+load: token to piece cache size = 0.9338 MB
+print_info: arch                  = qwen2
+print_info: vocab_only            = 1
+print_info: no_alloc              = 0
+print_info: vocab type            = BPE
+print_info: n_vocab               = 151936
+print_info: n_merges              = 151387
+print_info: BOS token             = 151643 '<|endoftext|>'
+print_info: EOS token             = 151643 '<|endoftext|>'
+print_info: EOT token             = 151645 '<|im_end|>'
+print_info: PAD token             = 151643 '<|endoftext|>'
+print_info: LF token              = 198 'Ċ'
+print_info: EOG token             = 128247 '</s>'
+print_info: EOG token             = 151643 '<|endoftext|>'
+print_info: EOG token             = 151645 '<|im_end|>'
+print_info: max token length      = 256
+llama_model_load: vocab only - skipping tensors
+load: printing all EOG tokens:
+load:   - 128247 ('</s>')
+load:   - 151643 ('<|endoftext|>')
+load:   - 151645 ('<|im_end|>')
+load: special tokens cache size = 294
+test native::stream::thinking_call_tests::thinking_past_the_budget_is_closed ... ok
+load: token to piece cache size = 0.9338 MB
+print_info: arch                  = qwen2
+print_info: vocab_only            = 1
+print_info: no_alloc              = 0
+print_info: vocab type            = BPE
+print_info: n_vocab               = 151936
+print_info: n_merges              = 151387
+print_info: BOS token             = 151643 '<|endoftext|>'
+print_info: EOS token             = 151643 '<|endoftext|>'
+print_info: EOT token             = 151645 '<|im_end|>'
+print_info: PAD token             = 151643 '<|endoftext|>'
+print_info: LF token              = 198 'Ċ'
+print_info: EOG token             = 128247 '</s>'
+print_info: EOG token             = 151643 '<|endoftext|>'
+print_info: EOG token             = 151645 '<|im_end|>'
+print_info: max token length      = 256
+llama_model_load: vocab only - skipping tensors
+test native::stream::thinking_call_tests::thinking_that_looks_like_the_start_of_a_call_is_sent ... ok
+init_tokenizer: initializing tokenizer for type 2
+load: 0 unused tokens
+load: control token: 258884 '<|video|>' is not marked as EOG
+load: control token: 256000 '<|audio>' is not marked as EOG
+load: control token: 258881 '<|audio|>' is not marked as EOG
+load: control token: 258880 '<|image|>' is not marked as EOG
+load: control token: 255999 '<|image>' is not marked as EOG
+load: control token: 258883 '<audio|>' is not marked as EOG
+load: control token: 258882 '<image|>' is not marked as EOG
+load: control-looking token:    212 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+load: control token:    105 '<|turn>' is not marked as EOG
+load: control token:     98 '<|think|>' is not marked as EOG
+load: control-looking token:     50 '<|tool_response>' was not control-type; this is probably a bug in the model. its type will be overridden
+load: control token:     47 '<tool|>' is not marked as EOG
+load: control token:     46 '<|tool>' is not marked as EOG
+load: control token:      4 '<mask>' is not marked as EOG
+load: control token:      3 '<unk>' is not marked as EOG
+load: control token:      2 '<bos>' is not marked as EOG
+load: control token:      0 '<pad>' is not marked as EOG
+load: printing all EOG tokens:
+load:   - 1 ('<eos>')
+load:   - 50 ('<|tool_response>')
+load:   - 106 ('<turn|>')
+load:   - 212 ('</s>')
+load: '</s>' is a normal token here, removing it from EOG list
+load: special tokens cache size = 24
+load: token to piece cache size = 1.9445 MB
+print_info: arch                  = gemma4
+print_info: vocab_only            = 1
+print_info: no_alloc              = 0
+print_info: vocab type            = BPE
+print_info: n_vocab               = 262144
+print_info: n_merges              = 514906
+print_info: BOS token             = 2 '<bos>'
+print_info: EOS token             = 1 '<eos>'
+print_info: UNK token             = 3 '<unk>'
+print_info: PAD token             = 0 '<pad>'
+print_info: MASK token            = 4 '<mask>'
+print_info: LF token              = 107 '
+'
+print_info: EOG token             = 1 '<eos>'
+print_info: EOG token             = 50 '<|tool_response>'
+print_info: EOG token             = 106 '<turn|>'
+print_info: max token length      = 93
+llama_model_load: vocab only - skipping tensors
+llama_model_loader: loaded meta data with 42 key-value pairs and 0 tensors from /mnt/r184/src/engine/llama/llama.cpp/models/ggml-vocab-gemma-4.gguf (version GGUF V3 (latest))
+llama_model_loader: Dumping metadata keys/values. Note: KV overrides do not apply in this output.
+llama_model_loader: - kv   0:                       general.architecture str              = gemma4
+llama_model_loader: - kv   1:                               general.type str              = model
+llama_model_loader: - kv   2:                               general.name str              = 47b6801b24d15ff9bcd8c96dfaea0be9ed3a0301
+llama_model_loader: - kv   3:                           general.finetune str              = 47b6801b24d15ff9bcd8c96dfaea0be9ed3a0301
+llama_model_loader: - kv   4:                         gemma4.block_count u32              = 30
+llama_model_loader: - kv   5:                      gemma4.context_length u32              = 262144
+llama_model_loader: - kv   6:                    gemma4.embedding_length u32              = 2816
+llama_model_loader: - kv   7:                 gemma4.feed_forward_length u32              = 2112
+llama_model_loader: - kv   8:                gemma4.attention.head_count u32              = 16
+llama_model_loader: - kv   9:             gemma4.attention.head_count_kv arr[i32,30]      = [8, 8, 8, 8, 8, 2, 8, 8, 8, 8, 8, 2, ...
+llama_model_loader: - kv  10:                      gemma4.rope.freq_base f32              = 1000000.000000
+llama_model_loader: - kv  11:                  gemma4.rope.freq_base_swa f32              = 10000.000000
+llama_model_loader: - kv  12:    gemma4.attention.layer_norm_rms_epsilon f32              = 0.000001
+llama_model_loader: - kv  13:                        gemma4.expert_count u32              = 128
+llama_model_loader: - kv  14:                   gemma4.expert_used_count u32              = 8
+llama_model_loader: - kv  15:                gemma4.attention.key_length u32              = 512
+llama_model_loader: - kv  16:              gemma4.attention.value_length u32              = 512
+llama_model_loader: - kv  17:                          general.file_type u32              = 1
+llama_model_loader: - kv  18:             gemma4.final_logit_softcapping f32              = 30.000000
+llama_model_loader: - kv  19:            gemma4.attention.sliding_window u32              = 1024
+llama_model_loader: - kv  20:          gemma4.attention.shared_kv_layers u32              = 0
+llama_model_loader: - kv  21:    gemma4.embedding_length_per_layer_input u32              = 0
+llama_model_loader: - kv  22:    gemma4.attention.sliding_window_pattern arr[bool,30]     = [true, true, true, true, true, false,...
+llama_model_loader: - kv  23:            gemma4.attention.key_length_swa u32              = 256
+llama_model_loader: - kv  24:          gemma4.attention.value_length_swa u32              = 256
+llama_model_loader: - kv  25:          gemma4.expert_feed_forward_length u32              = 704
+llama_model_loader: - kv  26:                gemma4.rope.dimension_count u32              = 512
+llama_model_loader: - kv  27:            gemma4.rope.dimension_count_swa u32              = 256
+llama_model_loader: - kv  28:               general.quantization_version u32              = 2
+llama_model_loader: - kv  29:                       tokenizer.ggml.model str              = gemma4
+llama_model_loader: - kv  30:                      tokenizer.ggml.tokens arr[str,262144]  = ["<pad>", "<eos>", "<bos>", "<unk>", ...
+llama_model_loader: - kv  31:                      tokenizer.ggml.scores arr[f32,262144]  = [-1000.000000, -1000.000000, -1000.00...
+llama_model_loader: - kv  32:                  tokenizer.ggml.token_type arr[i32,262144]  = [3, 3, 3, 3, 3, 1, 1, 1, 1, 1, 1, 1, ...
+llama_model_loader: - kv  33:                      tokenizer.ggml.merges arr[str,514906]  = ["\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n \n", ...
+llama_model_loader: - kv  34:                tokenizer.ggml.bos_token_id u32              = 2
+llama_model_loader: - kv  35:                tokenizer.ggml.eos_token_id u32              = 1
+llama_model_loader: - kv  36:            tokenizer.ggml.unknown_token_id u32              = 3
+llama_model_loader: - kv  37:            tokenizer.ggml.padding_token_id u32              = 0
+llama_model_loader: - kv  38:               tokenizer.ggml.mask_token_id u32              = 4
+llama_model_loader: - kv  39:                    tokenizer.chat_template str              = {%- macro format_parameters(propertie...
+llama_model_loader: - kv  40:            tokenizer.ggml.add_space_prefix bool             = false
+llama_model_loader: - kv  41:               tokenizer.ggml.add_bos_token bool             = true
+print_info: file format = GGUF V3 (latest)
+print_info: file type   = F16
+print_info: file size   = 0.00 MiB (-nan BPW) 
+init_tokenizer: initializing tokenizer for type 2
+load: 0 unused tokens
+load: control token: 258884 '<|video|>' is not marked as EOG
+load: control token: 256000 '<|audio>' is not marked as EOG
+load: control token: 258881 '<|audio|>' is not marked as EOG
+load: control token: 258880 '<|image|>' is not marked as EOG
+load: control token: 255999 '<|image>' is not marked as EOG
+load: control token: 258883 '<audio|>' is not marked as EOG
+load: control token: 258882 '<image|>' is not marked as EOG
+load: control-looking token:    212 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+load: control token:    105 '<|turn>' is not marked as EOG
+load: control token:     98 '<|think|>' is not marked as EOG
+load: control-looking token:     50 '<|tool_response>' was not control-type; this is probably a bug in the model. its type will be overridden
+load: control token:     47 '<tool|>' is not marked as EOG
+load: control token:     46 '<|tool>' is not marked as EOG
+load: control token:      4 '<mask>' is not marked as EOG
+load: control token:      3 '<unk>' is not marked as EOG
+load: control token:      2 '<bos>' is not marked as EOG
+load: control token:      0 '<pad>' is not marked as EOG
+load: printing all EOG tokens:
+load:   - 1 ('<eos>')
+load:   - 50 ('<|tool_response>')
+load:   - 106 ('<turn|>')
+load:   - 212 ('</s>')
+load: '</s>' is a normal token here, removing it from EOG list
+load: special tokens cache size = 24
+load: token to piece cache size = 1.9445 MB
+print_info: arch                  = gemma4
+print_info: vocab_only            = 1
+print_info: no_alloc              = 0
+print_info: vocab type            = BPE
+print_info: n_vocab               = 262144
+print_info: n_merges              = 514906
+print_info: BOS token             = 2 '<bos>'
+print_info: EOS token             = 1 '<eos>'
+print_info: UNK token             = 3 '<unk>'
+print_info: PAD token             = 0 '<pad>'
+print_info: MASK token            = 4 '<mask>'
+print_info: LF token              = 107 '
+'
+print_info: EOG token             = 1 '<eos>'
+print_info: EOG token             = 50 '<|tool_response>'
+print_info: EOG token             = 106 '<turn|>'
+print_info: max token length      = 93
+llama_model_load: vocab only - skipping tensors
+llama_model_loader: loaded meta data with 42 key-value pairs and 0 tensors from /mnt/r184/src/engine/llama/llama.cpp/models/ggml-vocab-gemma-4.gguf (version GGUF V3 (latest))
+llama_model_loader: Dumping metadata keys/values. Note: KV overrides do not apply in this output.
+llama_model_loader: - kv   0:                       general.architecture str              = gemma4
+llama_model_loader: - kv   1:                               general.type str              = model
+llama_model_loader: - kv   2:                               general.name str              = 47b6801b24d15ff9bcd8c96dfaea0be9ed3a0301
+llama_model_loader: - kv   3:                           general.finetune str              = 47b6801b24d15ff9bcd8c96dfaea0be9ed3a0301
+llama_model_loader: - kv   4:                         gemma4.block_count u32              = 30
+llama_model_loader: - kv   5:                      gemma4.context_length u32              = 262144
+llama_model_loader: - kv   6:                    gemma4.embedding_length u32              = 2816
+llama_model_loader: - kv   7:                 gemma4.feed_forward_length u32              = 2112
+llama_model_loader: - kv   8:                gemma4.attention.head_count u32              = 16
+llama_model_loader: - kv   9:             gemma4.attention.head_count_kv arr[i32,30]      = [8, 8, 8, 8, 8, 2, 8, 8, 8, 8, 8, 2, ...
+llama_model_loader: - kv  10:                      gemma4.rope.freq_base f32              = 1000000.000000
+llama_model_loader: - kv  11:                  gemma4.rope.freq_base_swa f32              = 10000.000000
+llama_model_loader: - kv  12:    gemma4.attention.layer_norm_rms_epsilon f32              = 0.000001
+llama_model_loader: - kv  13:                        gemma4.expert_count u32              = 128
+llama_model_loader: - kv  14:                   gemma4.expert_used_count u32              = 8
+llama_model_loader: - kv  15:                gemma4.attention.key_length u32              = 512
+llama_model_loader: - kv  16:              gemma4.attention.value_length u32              = 512
+llama_model_loader: - kv  17:                          general.file_type u32              = 1
+llama_model_loader: - kv  18:             gemma4.final_logit_softcapping f32              = 30.000000
+llama_model_loader: - kv  19:            gemma4.attention.sliding_window u32              = 1024
+llama_model_loader: - kv  20:          gemma4.attention.shared_kv_layers u32              = 0
+llama_model_loader: - kv  21:    gemma4.embedding_length_per_layer_input u32              = 0
+llama_model_loader: - kv  22:    gemma4.attention.sliding_window_pattern arr[bool,30]     = [true, true, true, true, true, false,...
+llama_model_loader: - kv  23:            gemma4.attention.key_length_swa u32              = 256
+llama_model_loader: - kv  24:          gemma4.attention.value_length_swa u32              = 256
+llama_model_loader: - kv  25:          gemma4.expert_feed_forward_length u32              = 704
+llama_model_loader: - kv  26:                gemma4.rope.dimension_count u32              = 512
+llama_model_loader: - kv  27:            gemma4.rope.dimension_count_swa u32              = 256
+llama_model_loader: - kv  28:               general.quantization_version u32              = 2
+llama_model_loader: - kv  29:                       tokenizer.ggml.model str              = gemma4
+llama_model_loader: - kv  30:                      tokenizer.ggml.tokens arr[str,262144]  = ["<pad>", "<eos>", "<bos>", "<unk>", ...
+llama_model_loader: - kv  31:                      tokenizer.ggml.scores arr[f32,262144]  = [-1000.000000, -1000.000000, -1000.00...
+llama_model_loader: - kv  32:                  tokenizer.ggml.token_type arr[i32,262144]  = [3, 3, 3, 3, 3, 1, 1, 1, 1, 1, 1, 1, ...
+llama_model_loader: - kv  33:                      tokenizer.ggml.merges arr[str,514906]  = ["\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n \n", ...
+llama_model_loader: - kv  34:                tokenizer.ggml.bos_token_id u32              = 2
+llama_model_loader: - kv  35:                tokenizer.ggml.eos_token_id u32              = 1
+llama_model_loader: - kv  36:            tokenizer.ggml.unknown_token_id u32              = 3
+llama_model_loader: - kv  37:            tokenizer.ggml.padding_token_id u32              = 0
+llama_model_loader: - kv  38:               tokenizer.ggml.mask_token_id u32              = 4
+llama_model_loader: - kv  39:                    tokenizer.chat_template str              = {%- macro format_parameters(propertie...
+llama_model_loader: - kv  40:            tokenizer.ggml.add_space_prefix bool             = false
+llama_model_loader: - kv  41:               tokenizer.ggml.add_bos_token bool             = true
+print_info: file format = GGUF V3 (latest)
+print_info: file type   = F16
+print_info: file size   = 0.00 MiB (-nan BPW) 
+init_tokenizer: initializing tokenizer for type 2
+load: 0 unused tokens
+load: control token: 258884 '<|video|>' is not marked as EOG
+load: control token: 256000 '<|audio>' is not marked as EOG
+load: control token: 258881 '<|audio|>' is not marked as EOG
+load: control token: 258880 '<|image|>' is not marked as EOG
+load: control token: 255999 '<|image>' is not marked as EOG
+load: control token: 258883 '<audio|>' is not marked as EOG
+load: control token: 258882 '<image|>' is not marked as EOG
+load: control-looking token:    212 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+load: control token:    105 '<|turn>' is not marked as EOG
+load: control token:     98 '<|think|>' is not marked as EOG
+load: control-looking token:     50 '<|tool_response>' was not control-type; this is probably a bug in the model. its type will be overridden
+load: control token:     47 '<tool|>' is not marked as EOG
+load: control token:     46 '<|tool>' is not marked as EOG
+load: control token:      4 '<mask>' is not marked as EOG
+load: control token:      3 '<unk>' is not marked as EOG
+load: control token:      2 '<bos>' is not marked as EOG
+load: control token:      0 '<pad>' is not marked as EOG
+load: printing all EOG tokens:
+load:   - 1 ('<eos>')
+load:   - 50 ('<|tool_response>')
+load:   - 106 ('<turn|>')
+load:   - 212 ('</s>')
+load: '</s>' is a normal token here, removing it from EOG list
+load: special tokens cache size = 24
+load: token to piece cache size = 1.9445 MB
+print_info: arch                  = gemma4
+print_info: vocab_only            = 1
+print_info: no_alloc              = 0
+print_info: vocab type            = BPE
+print_info: n_vocab               = 262144
+print_info: n_merges              = 514906
+print_info: BOS token             = 2 '<bos>'
+print_info: EOS token             = 1 '<eos>'
+print_info: UNK token             = 3 '<unk>'
+print_info: PAD token             = 0 '<pad>'
+print_info: MASK token            = 4 '<mask>'
+print_info: LF token              = 107 '
+'
+print_info: EOG token             = 1 '<eos>'
+print_info: EOG token             = 50 '<|tool_response>'
+print_info: EOG token             = 106 '<turn|>'
+print_info: max token length      = 93
+llama_model_load: vocab only - skipping tensors
+llama_model_loader: loaded meta data with 42 key-value pairs and 0 tensors from /mnt/r184/src/engine/llama/llama.cpp/models/ggml-vocab-gemma-4.gguf (version GGUF V3 (latest))
+llama_model_loader: Dumping metadata keys/values. Note: KV overrides do not apply in this output.
+llama_model_loader: - kv   0:                       general.architecture str              = gemma4
+llama_model_loader: - kv   1:                               general.type str              = model
+llama_model_loader: - kv   2:                               general.name str              = 47b6801b24d15ff9bcd8c96dfaea0be9ed3a0301
+llama_model_loader: - kv   3:                           general.finetune str              = 47b6801b24d15ff9bcd8c96dfaea0be9ed3a0301
+llama_model_loader: - kv   4:                         gemma4.block_count u32              = 30
+llama_model_loader: - kv   5:                      gemma4.context_length u32              = 262144
+llama_model_loader: - kv   6:                    gemma4.embedding_length u32              = 2816
+llama_model_loader: - kv   7:                 gemma4.feed_forward_length u32              = 2112
+llama_model_loader: - kv   8:                gemma4.attention.head_count u32              = 16
+llama_model_loader: - kv   9:             gemma4.attention.head_count_kv arr[i32,30]      = [8, 8, 8, 8, 8, 2, 8, 8, 8, 8, 8, 2, ...
+llama_model_loader: - kv  10:                      gemma4.rope.freq_base f32              = 1000000.000000
+llama_model_loader: - kv  11:                  gemma4.rope.freq_base_swa f32              = 10000.000000
+llama_model_loader: - kv  12:    gemma4.attention.layer_norm_rms_epsilon f32              = 0.000001
+llama_model_loader: - kv  13:                        gemma4.expert_count u32              = 128
+llama_model_loader: - kv  14:                   gemma4.expert_used_count u32              = 8
+llama_model_loader: - kv  15:                gemma4.attention.key_length u32              = 512
+llama_model_loader: - kv  16:              gemma4.attention.value_length u32              = 512
+llama_model_loader: - kv  17:                          general.file_type u32              = 1
+llama_model_loader: - kv  18:             gemma4.final_logit_softcapping f32              = 30.000000
+llama_model_loader: - kv  19:            gemma4.attention.sliding_window u32              = 1024
+llama_model_loader: - kv  20:          gemma4.attention.shared_kv_layers u32              = 0
+llama_model_loader: - kv  21:    gemma4.embedding_length_per_layer_input u32              = 0
+llama_model_loader: - kv  22:    gemma4.attention.sliding_window_pattern arr[bool,30]     = [true, true, true, true, true, false,...
+llama_model_loader: - kv  23:            gemma4.attention.key_length_swa u32              = 256
+llama_model_loader: - kv  24:          gemma4.attention.value_length_swa u32              = 256
+llama_model_loader: - kv  25:          gemma4.expert_feed_forward_length u32              = 704
+llama_model_loader: - kv  26:                gemma4.rope.dimension_count u32              = 512
+llama_model_loader: - kv  27:            gemma4.rope.dimension_count_swa u32              = 256
+llama_model_loader: - kv  28:               general.quantization_version u32              = 2
+llama_model_loader: - kv  29:                       tokenizer.ggml.model str              = gemma4
+llama_model_loader: - kv  30:                      tokenizer.ggml.tokens arr[str,262144]  = ["<pad>", "<eos>", "<bos>", "<unk>", ...
+llama_model_loader: - kv  31:                      tokenizer.ggml.scores arr[f32,262144]  = [-1000.000000, -1000.000000, -1000.00...
+llama_model_loader: - kv  32:                  tokenizer.ggml.token_type arr[i32,262144]  = [3, 3, 3, 3, 3, 1, 1, 1, 1, 1, 1, 1, ...
+llama_model_loader: - kv  33:                      tokenizer.ggml.merges arr[str,514906]  = ["\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n \n", ...
+llama_model_loader: - kv  34:                tokenizer.ggml.bos_token_id u32              = 2
+llama_model_loader: - kv  35:                tokenizer.ggml.eos_token_id u32              = 1
+llama_model_loader: - kv  36:            tokenizer.ggml.unknown_token_id u32              = 3
+llama_model_loader: - kv  37:            tokenizer.ggml.padding_token_id u32              = 0
+llama_model_loader: - kv  38:               tokenizer.ggml.mask_token_id u32              = 4
+llama_model_loader: - kv  39:                    tokenizer.chat_template str              = {%- macro format_parameters(propertie...
+llama_model_loader: - kv  40:            tokenizer.ggml.add_space_prefix bool             = false
+llama_model_loader: - kv  41:               tokenizer.ggml.add_bos_token bool             = true
+print_info: file format = GGUF V3 (latest)
+print_info: file type   = F16
+print_info: file size   = 0.00 MiB (-nan BPW) 
+init_tokenizer: initializing tokenizer for type 2
+load: 0 unused tokens
+load: control token: 258884 '<|video|>' is not marked as EOG
+load: control token: 256000 '<|audio>' is not marked as EOG
+load: control token: 258881 '<|audio|>' is not marked as EOG
+load: control token: 258880 '<|image|>' is not marked as EOG
+load: control token: 255999 '<|image>' is not marked as EOG
+load: control token: 258883 '<audio|>' is not marked as EOG
+load: control token: 258882 '<image|>' is not marked as EOG
+load: control-looking token:    212 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+load: control token:    105 '<|turn>' is not marked as EOG
+load: control token:     98 '<|think|>' is not marked as EOG
+load: control-looking token:     50 '<|tool_response>' was not control-type; this is probably a bug in the model. its type will be overridden
+load: control token:     47 '<tool|>' is not marked as EOG
+load: control token:     46 '<|tool>' is not marked as EOG
+load: control token:      4 '<mask>' is not marked as EOG
+load: control token:      3 '<unk>' is not marked as EOG
+load: control token:      2 '<bos>' is not marked as EOG
+load: control token:      0 '<pad>' is not marked as EOG
+load: printing all EOG tokens:
+load:   - 1 ('<eos>')
+load:   - 50 ('<|tool_response>')
+load:   - 106 ('<turn|>')
+load:   - 212 ('</s>')
+load: '</s>' is a normal token here, removing it from EOG list
+load: special tokens cache size = 24
+load: token to piece cache size = 1.9445 MB
+print_info: arch                  = gemma4
+print_info: vocab_only            = 1
+print_info: no_alloc              = 0
+print_info: vocab type            = BPE
+print_info: n_vocab               = 262144
+print_info: n_merges              = 514906
+print_info: BOS token             = 2 '<bos>'
+print_info: EOS token             = 1 '<eos>'
+print_info: UNK token             = 3 '<unk>'
+print_info: PAD token             = 0 '<pad>'
+print_info: MASK token            = 4 '<mask>'
+print_info: LF token              = 107 '
+'
+print_info: EOG token             = 1 '<eos>'
+print_info: EOG token             = 50 '<|tool_response>'
+print_info: EOG token             = 106 '<turn|>'
+print_info: max token length      = 93
+llama_model_load: vocab only - skipping tensors
+llama_model_loader: loaded meta data with 20 key-value pairs and 0 tensors from /mnt/r184/src/engine/llama/llama.cpp/models/ggml-vocab-qwen35.gguf (version GGUF V3 (latest))
+llama_model_loader: Dumping metadata keys/values. Note: KV overrides do not apply in this output.
+llama_model_loader: - kv   0:                       general.architecture str              = qwen2
+llama_model_loader: - kv   1:                               general.name str              = qwen2
+llama_model_loader: - kv   2:                          qwen2.block_count u32              = 32
+llama_model_loader: - kv   3:                       qwen2.context_length u32              = 32768
+llama_model_loader: - kv   4:                     qwen2.embedding_length u32              = 4096
+llama_model_loader: - kv   5:                  qwen2.feed_forward_length u32              = 11008
+llama_model_loader: - kv   6:                 qwen2.attention.head_count u32              = 32
+llama_model_loader: - kv   7:              qwen2.attention.head_count_kv u32              = 32
+llama_model_loader: - kv   8:                       qwen2.rope.freq_base f32              = 1000000.000000
+llama_model_loader: - kv   9:     qwen2.attention.layer_norm_rms_epsilon f32              = 0.000001
+llama_model_loader: - kv  10:                          general.file_type u32              = 1
+llama_model_loader: - kv  11:                       tokenizer.ggml.model str              = gpt2
+llama_model_loader: - kv  12:                         tokenizer.ggml.pre str              = qwen35
+llama_model_loader: - kv  13:                      tokenizer.ggml.tokens arr[str,151936]  = ["!", "\"", "#", "$", "%", "&", "'", ...
+llama_model_loader: - kv  14:                  tokenizer.ggml.token_type arr[i32,151936]  = [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, ...
+llama_model_loader: - kv  15:                      tokenizer.ggml.merges arr[str,151387]  = ["Ġ Ġ", "ĠĠ ĠĠ", "i n", "Ġ t",...
+llama_model_loader: - kv  16:                tokenizer.ggml.eos_token_id u32              = 151643
+llama_model_loader: - kv  17:            tokenizer.ggml.padding_token_id u32              = 151643
+llama_model_loader: - kv  18:                tokenizer.ggml.bos_token_id u32              = 151643
+llama_model_loader: - kv  19:                    tokenizer.chat_template str              = {% for message in messages %}{% if lo...
+print_info: file format = GGUF V3 (latest)
+print_info: file type   = F16
+print_info: file size   = 0.00 MiB (-nan BPW) 
+init_tokenizer: initializing tokenizer for type 2
+load: 0 unused tokens
+load: control token: 151644 '<|im_start|>' is not marked as EOG
+load: control-looking token: 128247 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+load: printing all EOG tokens:
+load:   - 128247 ('</s>')
+load:   - 151643 ('<|endoftext|>')
+load:   - 151645 ('<|im_end|>')
+load: special tokens cache size = 294
+load: token to piece cache size = 0.9338 MB
+print_info: arch                  = qwen2
+print_info: vocab_only            = 1
+print_info: no_alloc              = 0
+print_info: vocab type            = BPE
+print_info: n_vocab               = 151936
+print_info: n_merges              = 151387
+print_info: BOS token             = 151643 '<|endoftext|>'
+print_info: EOS token             = 151643 '<|endoftext|>'
+print_info: EOT token             = 151645 '<|im_end|>'
+print_info: PAD token             = 151643 '<|endoftext|>'
+print_info: LF token              = 198 'Ċ'
+print_info: EOG token             = 128247 '</s>'
+print_info: EOG token             = 151643 '<|endoftext|>'
+print_info: EOG token             = 151645 '<|im_end|>'
+print_info: max token length      = 256
+llama_model_load: vocab only - skipping tensors
+Grammar still awaiting trigger after token 27 (`<`)
+Grammar still awaiting trigger after token 130957 (`｜`)
+Grammar still awaiting trigger after token 5936 (`DS`)
+Grammar still awaiting trigger after token 2668 (`ML`)
+Grammar still awaiting trigger after token 130957 (`｜`)
+Grammar still awaiting trigger after token 1688 (`function`)
+Grammar still awaiting trigger after token 45636 (`_calls`)
+Grammar triggered on regex: '<｜DSML｜function_calls>'
+llama_model_loader: loaded meta data with 20 key-value pairs and 0 tensors from /mnt/r184/src/engine/llama/llama.cpp/models/ggml-vocab-qwen35.gguf (version GGUF V3 (latest))
+llama_model_loader: Dumping metadata keys/values. Note: KV overrides do not apply in this output.
+llama_model_loader: - kv   0:                       general.architecture str              = qwen2
+llama_model_loader: - kv   1:                               general.name str              = qwen2
+llama_model_loader: - kv   2:                          qwen2.block_count u32              = 32
+llama_model_loader: - kv   3:                       qwen2.context_length u32              = 32768
+llama_model_loader: - kv   4:                     qwen2.embedding_length u32              = 4096
+llama_model_loader: - kv   5:                  qwen2.feed_forward_length u32              = 11008
+llama_model_loader: - kv   6:                 qwen2.attention.head_count u32              = 32
+llama_model_loader: - kv   7:              qwen2.attention.head_count_kv u32              = 32
+llama_model_loader: - kv   8:                       qwen2.rope.freq_base f32              = 1000000.000000
+llama_model_loader: - kv   9:     qwen2.attention.layer_norm_rms_epsilon f32              = 0.000001
+llama_model_loader: - kv  10:                          general.file_type u32              = 1
+llama_model_loader: - kv  11:                       tokenizer.ggml.model str              = gpt2
+llama_model_loader: - kv  12:                         tokenizer.ggml.pre str              = qwen35
+llama_model_loader: - kv  13:                      tokenizer.ggml.tokens arr[str,151936]  = ["!", "\"", "#", "$", "%", "&", "'", ...
+llama_model_loader: - kv  14:                  tokenizer.ggml.token_type arr[i32,151936]  = [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, ...
+llama_model_loader: - kv  15:                      tokenizer.ggml.merges arr[str,151387]  = ["Ġ Ġ", "ĠĠ ĠĠ", "i n", "Ġ t",...
+llama_model_loader: - kv  16:                tokenizer.ggml.eos_token_id u32              = 151643
+llama_model_loader: - kv  17:            tokenizer.ggml.padding_token_id u32              = 151643
+llama_model_loader: - kv  18:                tokenizer.ggml.bos_token_id u32              = 151643
+llama_model_loader: - kv  19:                    tokenizer.chat_template str              = {% for message in messages %}{% if lo...
+print_info: file format = GGUF V3 (latest)
+print_info: file type   = F16
+print_info: file size   = 0.00 MiB (-nan BPW) 
+init_tokenizer: initializing tokenizer for type 2
+load: 0 unused tokens
+load: control token: 151644 '<|im_start|>' is not marked as EOG
+load: control-looking token: 128247 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+load: printing all EOG tokens:
+load:   - 128247 ('</s>')
+load:   - 151643 ('<|endoftext|>')
+load:   - 151645 ('<|im_end|>')
+load: special tokens cache size = 294
+load: token to piece cache size = 0.9338 MB
+print_info: arch                  = qwen2
+print_info: vocab_only            = 1
+print_info: no_alloc              = 0
+print_info: vocab type            = BPE
+print_info: n_vocab               = 151936
+print_info: n_merges              = 151387
+print_info: BOS token             = 151643 '<|endoftext|>'
+print_info: EOS token             = 151643 '<|endoftext|>'
+print_info: EOT token             = 151645 '<|im_end|>'
+print_info: PAD token             = 151643 '<|endoftext|>'
+print_info: LF token              = 198 'Ċ'
+print_info: EOG token             = 128247 '</s>'
+print_info: EOG token             = 151643 '<|endoftext|>'
+print_info: EOG token             = 151645 '<|im_end|>'
+print_info: max token length      = 256
+llama_model_load: vocab only - skipping tensors
+Grammar still awaiting trigger after token 522 (`</`)
+Grammar still awaiting trigger after token 26865 (`think`)
+Grammar still awaiting trigger after token 29 (`>`)
+Grammar still awaiting trigger after token 130957 (`｜`)
+Grammar still awaiting trigger after token 5936 (`DS`)
+Grammar still awaiting trigger after token 2668 (`ML`)
+Grammar still awaiting trigger after token 130957 (`｜`)
+Grammar still awaiting trigger after token 1688 (`function`)
+Grammar still awaiting trigger after token 45636 (`_calls`)
+Grammar still awaiting trigger after token 397 (`>
+`)
+Grammar still awaiting trigger after token 27 (`<`)
+Grammar still awaiting trigger after token 130957 (`｜`)
+Grammar still awaiting trigger after token 5936 (`DS`)
+Grammar still awaiting trigger after token 2668 (`ML`)
+Grammar still awaiting trigger after token 130957 (`｜`)
+Grammar still awaiting trigger after token 22430 (`invoke`)
+Grammar still awaiting trigger after token 829 (` name`)
+Grammar still awaiting trigger after token 428 (`="`)
+Grammar still awaiting trigger after token 455 (`get`)
+Grammar still awaiting trigger after token 69364 (`_weather`)
+Grammar still awaiting trigger after token 881 (`">
+`)
+Grammar still awaiting trigger after token 27 (`<`)
+Grammar still awaiting trigger after token 130957 (`｜`)
+Grammar still awaiting trigger after token 5936 (`DS`)
+Grammar still awaiting trigger after token 2668 (`ML`)
+Grammar still awaiting trigger after token 130957 (`｜`)
+Grammar still awaiting trigger after token 16181 (`parameter`)
+Grammar still awaiting trigger after token 829 (` name`)
+Grammar still awaiting trigger after token 428 (`="`)
+Grammar still awaiting trigger after token 8926 (`city`)
+Grammar still awaiting trigger after token 1 (`"`)
+Grammar still awaiting trigger after token 914 (` string`)
+Grammar still awaiting trigger after token 428 (`="`)
+Grammar still awaiting trigger after token 1866 (`true`)
+Grammar still awaiting trigger after token 755 (`">`)
+Grammar still awaiting trigger after token 47 (`P`)
+Grammar still awaiting trigger after token 2886 (`une`)
+Grammar still awaiting trigger after token 522 (`</`)
+Grammar still awaiting trigger after token 130957 (`｜`)
+Grammar still awaiting trigger after token 5936 (`DS`)
+Grammar still awaiting trigger after token 2668 (`ML`)
+Grammar still awaiting trigger after token 130957 (`｜`)
+Grammar still awaiting trigger after token 16181 (`parameter`)
+Grammar still awaiting trigger after token 397 (`>
+`)
+Grammar still awaiting trigger after token 522 (`</`)
+Grammar still awaiting trigger after token 130957 (`｜`)
+Grammar still awaiting trigger after token 5936 (`DS`)
+Grammar still awaiting trigger after token 2668 (`ML`)
+Grammar still awaiting trigger after token 130957 (`｜`)
+Grammar still awaiting trigger after token 22430 (`invoke`)
+Grammar still awaiting trigger after token 397 (`>
+`)
+Grammar still awaiting trigger after token 522 (`</`)
+Grammar still awaiting trigger after token 130957 (`｜`)
+Grammar still awaiting trigger after token 5936 (`DS`)
+Grammar still awaiting trigger after token 2668 (`ML`)
+Grammar still awaiting trigger after token 130957 (`｜`)
+Grammar still awaiting trigger after token 1688 (`function`)
+Grammar still awaiting trigger after token 45636 (`_calls`)
+Grammar still awaiting trigger after token 29 (`>`)
+Grammar still awaiting trigger after token 151643 (`<|endoftext|>`)
+llama_model_loader: loaded meta data with 20 key-value pairs and 0 tensors from /mnt/r184/src/engine/llama/llama.cpp/models/ggml-vocab-qwen35.gguf (version GGUF V3 (latest))
+llama_model_loader: Dumping metadata keys/values. Note: KV overrides do not apply in this output.
+llama_model_loader: - kv   0:                       general.architecture str              = qwen2
+llama_model_loader: - kv   1:                               general.name str              = qwen2
+llama_model_loader: - kv   2:                          qwen2.block_count u32              = 32
+llama_model_loader: - kv   3:                       qwen2.context_length u32              = 32768
+llama_model_loader: - kv   4:                     qwen2.embedding_length u32              = 4096
+llama_model_loader: - kv   5:                  qwen2.feed_forward_length u32              = 11008
+llama_model_loader: - kv   6:                 qwen2.attention.head_count u32              = 32
+llama_model_loader: - kv   7:              qwen2.attention.head_count_kv u32              = 32
+llama_model_loader: - kv   8:                       qwen2.rope.freq_base f32              = 1000000.000000
+llama_model_loader: - kv   9:     qwen2.attention.layer_norm_rms_epsilon f32              = 0.000001
+llama_model_loader: - kv  10:                          general.file_type u32              = 1
+llama_model_loader: - kv  11:                       tokenizer.ggml.model str              = gpt2
+llama_model_loader: - kv  12:                         tokenizer.ggml.pre str              = qwen35
+llama_model_loader: - kv  13:                      tokenizer.ggml.tokens arr[str,151936]  = ["!", "\"", "#", "$", "%", "&", "'", ...
+llama_model_loader: - kv  14:                  tokenizer.ggml.token_type arr[i32,151936]  = [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, ...
+llama_model_loader: - kv  15:                      tokenizer.ggml.merges arr[str,151387]  = ["Ġ Ġ", "ĠĠ ĠĠ", "i n", "Ġ t",...
+llama_model_loader: - kv  16:                tokenizer.ggml.eos_token_id u32              = 151643
+llama_model_loader: - kv  17:            tokenizer.ggml.padding_token_id u32              = 151643
+llama_model_loader: - kv  18:                tokenizer.ggml.bos_token_id u32              = 151643
+llama_model_loader: - kv  19:                    tokenizer.chat_template str              = {% for message in messages %}{% if lo...
+print_info: file format = GGUF V3 (latest)
+print_info: file type   = F16
+print_info: file size   = 0.00 MiB (-nan BPW) 
+init_tokenizer: initializing tokenizer for type 2
+load: 0 unused tokens
+load: control token: 151644 '<|im_start|>' is not marked as EOG
+load: control-looking token: 128247 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+load: printing all EOG tokens:
+load:   - 128247 ('</s>')
+load:   - 151643 ('<|endoftext|>')
+load:   - 151645 ('<|im_end|>')
+load: special tokens cache size = 294
+load: token to piece cache size = 0.9338 MB
+print_info: arch                  = qwen2
+print_info: vocab_only            = 1
+print_info: no_alloc              = 0
+print_info: vocab type            = BPE
+print_info: n_vocab               = 151936
+print_info: n_merges              = 151387
+print_info: BOS token             = 151643 '<|endoftext|>'
+print_info: EOS token             = 151643 '<|endoftext|>'
+print_info: EOT token             = 151645 '<|im_end|>'
+print_info: PAD token             = 151643 '<|endoftext|>'
+print_info: LF token              = 198 'Ċ'
+print_info: EOG token             = 128247 '</s>'
+print_info: EOG token             = 151643 '<|endoftext|>'
+print_info: EOG token             = 151645 '<|im_end|>'
+print_info: max token length      = 256
+llama_model_load: vocab only - skipping tensors
+Grammar still awaiting trigger after token 27 (`<`)
+Grammar still awaiting trigger after token 130957 (`｜`)
+Grammar still awaiting trigger after token 5936 (`DS`)
+Grammar still awaiting trigger after token 2668 (`ML`)
+Grammar still awaiting trigger after token 130957 (`｜`)
+Grammar still awaiting trigger after token 1688 (`function`)
+Grammar still awaiting trigger after token 45636 (`_calls`)
+Grammar triggered on regex: '<｜DSML｜function_calls>'
+llama_model_loader: loaded meta data with 20 key-value pairs and 0 tensors from /mnt/r184/src/engine/llama/llama.cpp/models/ggml-vocab-qwen35.gguf (version GGUF V3 (latest))
+llama_model_loader: Dumping metadata keys/values. Note: KV overrides do not apply in this output.
+llama_model_loader: - kv   0:                       general.architecture str              = qwen2
+llama_model_loader: - kv   1:                               general.name str              = qwen2
+llama_model_loader: - kv   2:                          qwen2.block_count u32              = 32
+llama_model_loader: - kv   3:                       qwen2.context_length u32              = 32768
+llama_model_loader: - kv   4:                     qwen2.embedding_length u32              = 4096
+llama_model_loader: - kv   5:                  qwen2.feed_forward_length u32              = 11008
+llama_model_loader: - kv   6:                 qwen2.attention.head_count u32              = 32
+llama_model_loader: - kv   7:              qwen2.attention.head_count_kv u32              = 32
+llama_model_loader: - kv   8:                       qwen2.rope.freq_base f32              = 1000000.000000
+llama_model_loader: - kv   9:     qwen2.attention.layer_norm_rms_epsilon f32              = 0.000001
+llama_model_loader: - kv  10:                          general.file_type u32              = 1
+llama_model_loader: - kv  11:                       tokenizer.ggml.model str              = gpt2
+llama_model_loader: - kv  12:                         tokenizer.ggml.pre str              = qwen35
+llama_model_loader: - kv  13:                      tokenizer.ggml.tokens arr[str,151936]  = ["!", "\"", "#", "$", "%", "&", "'", ...
+llama_model_loader: - kv  14:                  tokenizer.ggml.token_type arr[i32,151936]  = [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, ...
+llama_model_loader: - kv  15:                      tokenizer.ggml.merges arr[str,151387]  = ["Ġ Ġ", "ĠĠ ĠĠ", "i n", "Ġ t",...
+llama_model_loader: - kv  16:                tokenizer.ggml.eos_token_id u32              = 151643
+llama_model_loader: - kv  17:            tokenizer.ggml.padding_token_id u32              = 151643
+llama_model_loader: - kv  18:                tokenizer.ggml.bos_token_id u32              = 151643
+llama_model_loader: - kv  19:                    tokenizer.chat_template str              = {% for message in messages %}{% if lo...
+print_info: file format = GGUF V3 (latest)
+print_info: file type   = F16
+print_info: file size   = 0.00 MiB (-nan BPW) 
+init_tokenizer: initializing tokenizer for type 2
+load: 0 unused tokens
+load: control token: 151644 '<|im_start|>' is not marked as EOG
+load: control-looking token: 128247 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+load: printing all EOG tokens:
+load:   - 128247 ('</s>')
+load:   - 151643 ('<|endoftext|>')
+load:   - 151645 ('<|im_end|>')
+load: special tokens cache size = 294
+load: token to piece cache size = 0.9338 MB
+print_info: arch                  = qwen2
+print_info: vocab_only            = 1
+print_info: no_alloc              = 0
+print_info: vocab type            = BPE
+print_info: n_vocab               = 151936
+print_info: n_merges              = 151387
+print_info: BOS token             = 151643 '<|endoftext|>'
+print_info: EOS token             = 151643 '<|endoftext|>'
+print_info: EOT token             = 151645 '<|im_end|>'
+print_info: PAD token             = 151643 '<|endoftext|>'
+print_info: LF token              = 198 'Ċ'
+print_info: EOG token             = 128247 '</s>'
+print_info: EOG token             = 151643 '<|endoftext|>'
+print_info: EOG token             = 151645 '<|im_end|>'
+print_info: max token length      = 256
+llama_model_load: vocab only - skipping tensors
+Grammar still awaiting trigger after token 522 (`</`)
+Grammar still awaiting trigger after token 26865 (`think`)
+Grammar still awaiting trigger after token 29 (`>`)
+Grammar still awaiting trigger after token 130957 (`｜`)
+Grammar still awaiting trigger after token 5936 (`DS`)
+Grammar still awaiting trigger after token 2668 (`ML`)
+Grammar still awaiting trigger after token 130957 (`｜`)
+Grammar still awaiting trigger after token 1688 (`function`)
+Grammar still awaiting trigger after token 45636 (`_calls`)
+Grammar still awaiting trigger after token 397 (`>
+`)
+Grammar still awaiting trigger after token 27 (`<`)
+Grammar still awaiting trigger after token 130957 (`｜`)
+Grammar still awaiting trigger after token 5936 (`DS`)
+Grammar still awaiting trigger after token 2668 (`ML`)
+Grammar still awaiting trigger after token 130957 (`｜`)
+Grammar still awaiting trigger after token 22430 (`invoke`)
+Grammar still awaiting trigger after token 829 (` name`)
+Grammar still awaiting trigger after token 428 (`="`)
+Grammar still awaiting trigger after token 455 (`get`)
+Grammar still awaiting trigger after token 69364 (`_weather`)
+Grammar still awaiting trigger after token 881 (`">
+`)
+Grammar still awaiting trigger after token 27 (`<`)
+Grammar still awaiting trigger after token 130957 (`｜`)
+Grammar still awaiting trigger after token 5936 (`DS`)
+Grammar still awaiting trigger after token 2668 (`ML`)
+Grammar still awaiting trigger after token 130957 (`｜`)
+Grammar still awaiting trigger after token 16181 (`parameter`)
+Grammar still awaiting trigger after token 829 (` name`)
+Grammar still awaiting trigger after token 428 (`="`)
+Grammar still awaiting trigger after token 8926 (`city`)
+Grammar still awaiting trigger after token 1 (`"`)
+Grammar still awaiting trigger after token 914 (` string`)
+Grammar still awaiting trigger after token 428 (`="`)
+Grammar still awaiting trigger after token 1866 (`true`)
+Grammar still awaiting trigger after token 755 (`">`)
+Grammar still awaiting trigger after token 47 (`P`)
+Grammar still awaiting trigger after token 2886 (`une`)
+Grammar still awaiting trigger after token 522 (`</`)
+Grammar still awaiting trigger after token 130957 (`｜`)
+Grammar still awaiting trigger after token 5936 (`DS`)
+Grammar still awaiting trigger after token 2668 (`ML`)
+Grammar still awaiting trigger after token 130957 (`｜`)
+Grammar still awaiting trigger after token 16181 (`parameter`)
+Grammar still awaiting trigger after token 397 (`>
+`)
+Grammar still awaiting trigger after token 522 (`</`)
+Grammar still awaiting trigger after token 130957 (`｜`)
+Grammar still awaiting trigger after token 5936 (`DS`)
+Grammar still awaiting trigger after token 2668 (`ML`)
+Grammar still awaiting trigger after token 130957 (`｜`)
+Grammar still awaiting trigger after token 22430 (`invoke`)
+Grammar still awaiting trigger after token 397 (`>
+`)
+Grammar still awaiting trigger after token 522 (`</`)
+Grammar still awaiting trigger after token 130957 (`｜`)
+Grammar still awaiting trigger after token 5936 (`DS`)
+Grammar still awaiting trigger after token 2668 (`ML`)
+Grammar still awaiting trigger after token 130957 (`｜`)
+Grammar still awaiting trigger after token 1688 (`function`)
+Grammar still awaiting trigger after token 45636 (`_calls`)
+Grammar still awaiting trigger after token 29 (`>`)
+Grammar still awaiting trigger after token 151643 (`<|endoftext|>`)
+test native::stream::thinking_call_tests::other_formats_end_the_thinking_at_a_call ... ok
+
+test result: ok. 56 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 2.53s
+
+EXIT 0

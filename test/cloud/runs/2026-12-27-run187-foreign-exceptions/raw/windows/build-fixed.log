@@ -1,0 +1,27 @@
+   Compiling llama-engine v0.3.0 (T:\src\cluaiz\engine\llama)
+warning: unused imports: `Command` and `Stdio`
+ --> agents\src\mcp\client_call.rs:2:17
+  |
+2 | use super::{Arc,Command,Duration,McpSession,Result,Stdio,START_TIMEOUT};
+  |                 ^^^^^^^                            ^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: `cluaiz-agents` (lib) generated 1 warning (run `cargo fix --lib -p cluaiz-agents` to apply 1 suggestion)
+warning: use of deprecated method `cc::Tool::env`: use `get_envs` instead
+   --> engine\llama\build.rs:409:26
+    |
+409 |     let inherited = msvc.env().iter().find(|(k, _)| k.eq_ignore_ascii_case("PATH")).map(|(_, v)| v.clone());
+    |                          ^^^
+    |
+    = note: `#[warn(deprecated)]` on by default
+
+warning: `llama-engine` (build script) generated 1 warning
+warning: llama-engine@0.3.0: 🔩 Found local cached llama.cpp at "T:\\src\\cluaiz\\engine\\llama\\llama.cpp"
+warning: llama-engine@0.3.0: 🧿 [Llama-Engine] Industrial CMake Build Complete.
+   Compiling cluaiz-runtime v0.3.0 (T:\src\cluaiz\engine\runtime)
+   Compiling cluaiz-api v0.3.0 (T:\src\cluaiz\api)
+   Compiling cluaiz-automation-host v0.3.0 (T:\src\cluaiz\automation\host)
+   Compiling cmd v0.3.0 (T:\src\cluaiz\cmd)
+    Finished `release` profile [optimized] target(s) in 4m 36s
+EXIT 0 after 277 s

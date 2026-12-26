@@ -1,0 +1,5 @@
+{"kind": "open", "seed": 1, "ok": false, "status": 0, "s": 19.2, "answer": "RemoteDisconnected('Remote end closed connection without response')"}
+{"kind": "open", "seed": 2, "ok": false, "status": 0, "s": 10.7, "answer": "RemoteDisconnected('Remote end closed connection without response')"}
+{"kind": "open", "seed": 3, "ok": false, "status": 0, "s": 11.0, "answer": "RemoteDisconnected('Remote end closed connection without response')"}
+{"kind": "dead2", "seed": 1, "ok": false, "status": 0, "s": 2.9, "answer": "RemoteDisconnected('Remote end closed connection without response')"}
+{"kind": "dead2", "seed": 2, "ok": false, "status": 0, "s": 2.9, "answer": "RemoteDisconnected('Remote end closed connection without response')"}

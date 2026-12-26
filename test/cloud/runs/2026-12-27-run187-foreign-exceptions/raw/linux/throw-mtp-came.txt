@@ -1,0 +1,24 @@
+first chat (200, '"The capital of France is Paris."')
+first tool (200, '[{"id": "call_1798320570798_0", "type": "function", "function": {"name": "get_weather", "arguments": "{\\"city\\":\\"Pune\\"}"}}]')
+llama_synchronize 0 chat thrown PROCESS END -6 (0, "RemoteDisconnected('Remote end closed connection without response')")
+   next ok (200, '"The capital of France is Paris."')
+llama_synchronize 0 chat thrown PROCESS END -6 (0, "RemoteDisconnected('Remote end closed connection without response')")
+   next ok (200, '"The capital of Italy is Rome."')
+llama_synchronize 0 chat thrown PROCESS END -6 (0, "RemoteDisconnected('Remote end closed connection without response')")
+   next ok (200, '"The capital of Japan is Tokyo."')
+llama_decode 0 chat thrown alive (200, '"The capital of France is Paris."')
+   next ok (200, '"The capital of France is Paris."')
+llama_decode 0 chat thrown alive (200, '"The capital of Italy is Rome."')
+   next ok (200, '"The capital of Italy is Rome."')
+llama_decode 0 chat thrown alive (200, '"The capital of Japan is Tokyo."')
+   next ok (200, '"The capital of Japan is Tokyo."')
+llama_get_logits_ith 0 tool thrown PROCESS END -6 (0, "RemoteDisconnected('Remote end closed connection without response')")
+   next ok (200, '[{"id": "call_1798320642268_0", "type": "function", "function": {"name": "get_weather", "arguments": "{\\"city\\":\\"Pune\\"}"}}]')
+llama_get_logits_ith 0 tool thrown PROCESS END -6 (0, "RemoteDisconnected('Remote end closed connection without response')")
+   next ok (200, '[{"id": "call_1798320661872_0", "type": "function", "function": {"name": "get_weather", "arguments": "{\\"city\\":\\"Delhi\\"}"}}]')
+llama_get_logits_ith 0 tool thrown PROCESS END -6 (0, "RemoteDisconnected('Remote end closed connection without response')")
+   next ok (200, '[{"id": "call_1798320681817_0", "type": "function", "function": {"name": "get_weather", "arguments": "{\\"city\\":\\"Paris\\"}"}}]')
+DONE throw-mtp-came qwen3.5-2b-mtp-gguf-Q4_K_M
+llama_synchronize+0 chat                     thrown 3/3  process ended 3  the request [0, 0, 0]  next right 3/3
+llama_decode+0 chat                          thrown 3/3  process ended 0  the request [200, 200, 200]  next right 3/3
+llama_get_logits_ith+0 tool                  thrown 3/3  process ended 3  the request [0, 0, 0]  next right 3/3

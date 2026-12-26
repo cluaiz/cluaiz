@@ -1,0 +1,16 @@
+first embed (200, 'vector of 768 numbers')
+llama_get_embeddings_seq 0 embed thrown PROCESS END -6 (0, "RemoteDisconnected('Remote end closed connection without response')")
+   next ok (200, 'vector of 768 numbers')
+llama_get_embeddings_seq 0 embed thrown PROCESS END -6 (0, "RemoteDisconnected('Remote end closed connection without response')")
+   next ok (200, 'vector of 768 numbers')
+llama_get_embeddings_seq 0 embed thrown PROCESS END -6 (0, "RemoteDisconnected('Remote end closed connection without response')")
+   next ok (200, 'vector of 768 numbers')
+llama_memory_clear 0 embed thrown PROCESS END -6 (0, "RemoteDisconnected('Remote end closed connection without response')")
+   next ok (200, 'vector of 768 numbers')
+llama_memory_clear 0 embed thrown PROCESS END -6 (0, "RemoteDisconnected('Remote end closed connection without response')")
+   next ok (200, 'vector of 768 numbers')
+llama_memory_clear 0 embed thrown PROCESS END -6 (0, "RemoteDisconnected('Remote end closed connection without response')")
+   next ok (200, 'vector of 768 numbers')
+DONE throw-embed-came nomic-embed-text-v1.5-gguf-Q4_K_M
+llama_get_embeddings_seq+0 embed             thrown 3/3  process ended 3  the request [0, 0, 0]  next right 3/3
+llama_memory_clear+0 embed                   thrown 3/3  process ended 3  the request [0, 0, 0]  next right 3/3

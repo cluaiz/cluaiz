@@ -1,0 +1,13 @@
+e3de14cb fix(llama): a decode that fails in the middle of an answer is an error, not a short answer
+fe2d6ee4 fix(llama): an exception while waiting for a decode ends the request, not the process
+88842b63 docs(cep): tokens.rotate says what expires_at takes, and rotate and show have diagrams
+fcba8598 fix(llama): an exception while reading an image or audio ends the request, not the process
+67edae2a fix(runtime): a loaded chat model no longer waits for a speech model that waits for it
+f4107464 fix(llama): an exception out of llama_decode is a failed decode, not the end of the process
+54d1fdcb fix(llama): a grammar that refuses the replayed end tag stays usable
+336e9fd5 fix(llama): an end token in the closing text of the thinking no longer ends the process
+e2183426 fix(llama): the thinking budget stops counting where the thinking ends
+eedadaaf fix(llama): a tool call opened inside the thinking ends the thinking
+c0e14e9b fix(llama): an exception of llama.cpp's samplers ends the request, not the process
+96dc2e84 refactor(cmd): the program is a library that takes more extensions for serve
+21d79cbc feat(api): an extension can set the CORS headers of its own routes

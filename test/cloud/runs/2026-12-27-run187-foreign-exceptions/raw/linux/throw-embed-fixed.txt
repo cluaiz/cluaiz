@@ -1,0 +1,16 @@
+first embed (200, 'vector of 768 numbers')
+llama_get_embeddings_seq 0 embed thrown alive (500, '{"status":"error","error":{"type":"embedding_failed","message":"Native sequence embedding is unavailable","details":null}}')
+   next ok (200, 'vector of 768 numbers')
+llama_get_embeddings_seq 0 embed thrown alive (500, '{"status":"error","error":{"type":"embedding_failed","message":"Native sequence embedding is unavailable","details":null}}')
+   next ok (200, 'vector of 768 numbers')
+llama_get_embeddings_seq 0 embed thrown alive (500, '{"status":"error","error":{"type":"embedding_failed","message":"Native sequence embedding is unavailable","details":null}}')
+   next ok (200, 'vector of 768 numbers')
+llama_memory_clear 0 embed thrown alive (200, 'vector of 768 numbers')
+   next ok (200, 'vector of 768 numbers')
+llama_memory_clear 0 embed thrown alive (200, 'vector of 768 numbers')
+   next ok (200, 'vector of 768 numbers')
+llama_memory_clear 0 embed thrown alive (200, 'vector of 768 numbers')
+   next ok (200, 'vector of 768 numbers')
+DONE throw-embed-fixed nomic-embed-text-v1.5-gguf-Q4_K_M
+llama_get_embeddings_seq+0 embed             thrown 3/3  process ended 0  the request [500, 500, 500]  next right 3/3
+llama_memory_clear+0 embed                   thrown 3/3  process ended 0  the request [200, 200, 200]  next right 3/3

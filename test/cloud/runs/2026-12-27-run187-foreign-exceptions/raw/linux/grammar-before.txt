@@ -1,0 +1,11 @@
+open 1 NOT OK 0 19.2 "RemoteDisconnected('Remote end closed connection without response')"
+PROCESS END -6 ["2026-12-26T22:05:57.929475Z  INFO 🧠 [NativeStream] Auto thinking ceiling 2412 tokens (High's share of room 3216; no speed measured yet)", '2026-12-26T22:06:02.619589Z  INFO 🧠 [NativeStream] The model ended inside its thinking; thinking closed so it answers outside it', 'fatal runtime error: Rust cannot catch foreign exceptions, aborting']
+open 2 NOT OK 0 10.7 "RemoteDisconnected('Remote end closed connection without response')"
+PROCESS END -6 ["2026-12-26T22:06:10.954747Z  INFO 🧠 [NativeStream] Auto thinking ceiling 2412 tokens (High's share of room 3216; no speed measured yet)", '2026-12-26T22:06:15.168546Z  INFO 🧠 [NativeStream] The model ended inside its thinking; thinking closed so it answers outside it', 'fatal runtime error: Rust cannot catch foreign exceptions, aborting']
+open 3 NOT OK 0 11.0 "RemoteDisconnected('Remote end closed connection without response')"
+PROCESS END -6 ["2026-12-26T22:06:23.118264Z  INFO 🧠 [NativeStream] Auto thinking ceiling 2412 tokens (High's share of room 3216; no speed measured yet)", '2026-12-26T22:06:27.626582Z  INFO 🧠 [NativeStream] The model ended inside its thinking; thinking closed so it answers outside it', 'fatal runtime error: Rust cannot catch foreign exceptions, aborting']
+dead2 1 NOT OK 0 2.9 "RemoteDisconnected('Remote end closed connection without response')"
+PROCESS END -6 ['2026-12-26T22:06:32.054824Z  INFO 🧰 [NativeTools] Format peg-native | grammar on (lazy false, 0 triggers)', '2026-12-26T22:06:32.054845Z  INFO 🎲 [Native-Llama] Dynamic Sampler Chain (Penalties -> Top-K(40) -> Top-P(0.95) -> Min-P(0.05) -> Temp(0.8) -> Dist): seed=1', 'fatal runtime error: Rust cannot catch foreign exceptions, aborting']
+dead2 2 NOT OK 0 2.9 "RemoteDisconnected('Remote end closed connection without response')"
+PROCESS END -6 ['2026-12-26T22:06:36.479008Z  INFO 🧰 [NativeTools] Format peg-native | grammar on (lazy false, 0 triggers)', '2026-12-26T22:06:36.479030Z  INFO 🎲 [Native-Llama] Dynamic Sampler Chain (Penalties -> Top-K(40) -> Top-P(0.95) -> Min-P(0.05) -> Temp(0.8) -> Dist): seed=2', 'fatal runtime error: Rust cannot catch foreign exceptions, aborting']
+DONE grammar-before process ends: 5 {'open': 3, 'dead2': 2} | right: {'open': '0/3', 'dead2': '0/2'}

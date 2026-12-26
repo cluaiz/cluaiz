@@ -1,0 +1,8 @@
+chat 200
+speech 200 132610 bytes
+heard 400 b'{"status":"error","error":{"type":"invalid_request_error","message":"Cannot prepare message 0, part 0: Unsupported or co'
+round 1 ok [('hear', 400, 0.0), ('speak', 200, 2.0)] chats 3 no answer: 0 errors: [('hear', 400, 0.0, '{"status":"error","error":{"type":"invalid_request_error","message":"Cannot prepare message 0, part 0: Unsupported or co')]
+round 2 ok [('hear', 400, 0.0), ('speak', 200, 2.4)] chats 4 no answer: 0 errors: [('hear', 400, 0.0, '{"status":"error","error":{"type":"invalid_request_error","message":"Cannot prepare message 0, part 0: Unsupported or co')]
+round 3 HANG [('hear', 400, 0.0), ('speak', 0, 60.0)] chats 0 no answer: 3 errors: [('hear', 400, 0.0, '{"status":"error","error":{"type":"invalid_request_error","message":"Cannot prepare message 0, part 0: Unsupported or co'), ('chat', 429, 60.0, '{"error":{"message":"The model stayed busy for the whole queue wait; retry later","type":"rate_limit_error","code":"busy')]
+   after it: process alive | chat 200 | speech 200 | recognition 400 (0 = no answer in 30 s)
+DONE hang-before: rounds 3, hangs 1
