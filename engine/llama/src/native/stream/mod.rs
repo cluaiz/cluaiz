@@ -7,7 +7,7 @@
 
 mod constraints;
 mod context_shift;
-mod decode;
+pub(super) mod decode;
 mod fit;
 mod mtp_guard;
 mod output;

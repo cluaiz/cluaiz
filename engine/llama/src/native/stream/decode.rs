@@ -146,9 +146,13 @@ pub(super) unsafe fn generate(
                 *batch.logits.add(i) = 1;
             }
             batch.n_tokens = batch_tokens.len() as i32;
-            if llama_cpp::llama_decode(llama.ctx_ptr, *batch) != 0 {
+            let code = llama_cpp::llama_decode(llama.ctx_ptr, *batch);
+            if code != 0 {
                 if gen.is_media {
                     anyhow::bail!("Media generation decode failed at position {}", seq.n_cur);
+                }
+                if let Some(error) = fatal_decode(code) {
+                    return Err(error);
                 }
                 tracing::error!("❌ [NativeStream] llama_decode failed at position {}", seq.n_cur);
                 seq.report.stop = "error";
@@ -184,6 +188,13 @@ pub(super) unsafe fn generate(
         }
     }
     Ok(())
+}
+
+/// The error of a request whose decode failed for good (llama.h: below 0; it threw: `DECODE_THREW`). Without it
+/// the client would take the text so far for the whole answer. None for the codes above 0, where the context is
+/// still sound (1: no room for the token): the answer then ends with what there is.
+pub(crate) fn fatal_decode(code: i32) -> Option<anyhow::Error> {
+    (code < 0).then(|| anyhow::anyhow!("The answer was stopped: llama.cpp could not compute its next token (code {code})"))
 }
 
 /// The first token of the answer, from the prompt's last logits
@@ -298,4 +309,18 @@ pub(super) unsafe fn keep_token(
         seq.n_gen += 1;
     }
     super::context_shift::keep_room(ctx, checkpoints, seq, gen, mtp)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A failed decode is an error of the request, not a short answer; a full context still ends the answer
+    #[test]
+    fn a_decode_that_failed_for_good_is_an_error() {
+        assert!(fatal_decode(1).is_none() && fatal_decode(2).is_none());
+        for code in [-1, -2, llama_cpp::DECODE_THREW] {
+            assert!(fatal_decode(code).unwrap().to_string().contains(&code.to_string()));
+        }
+    }
 }

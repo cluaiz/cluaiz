@@ -405,10 +405,12 @@ impl Scheduler {
             }
         }
         if batch.n_tokens > 0 {
-            if llama_cpp::llama_decode(llama.ctx_ptr, *batch) != 0 {
+            let code = llama_cpp::llama_decode(llama.ctx_ptr, *batch);
+            if code != 0 {
                 tracing::error!("❌ [Batch] llama_decode failed for a step of {} slots", rows.len());
                 for (i, _) in &rows {
                     let r = &mut self.running[*i];
+                    r.error = crate::native::stream::decode::fatal_decode(code);
                     r.active.stop_with("error");
                     r.ended = true;
                 }
