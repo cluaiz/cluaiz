@@ -385,6 +385,16 @@
             "description": "The language spoken in the call, such as `hi`, `pt-BR` or `zh-Hant`. `coverage` in the reply tells\nwhich region or script the models really use",
             "type": "string"
           },
+          "languages": {
+            "description": "Languages the user speaks besides, such as `[\"hi\", \"en\"]`, 8 at most. What they say is then recognized in the\none of these and `language` it sounds like, again in each turn. Without it: `voice.languages`; with neither,\neverything is read as `language`. Those the model does not know are left out",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
           "speed": {
             "description": "How fast the voice speaks: 0.5 to 2.0, 1.0 is its own pace. Only for a model with\n`capabilities.speed` in `audio.voices`",
             "format": "float",
@@ -18571,6 +18581,7 @@
                   "created_at": "2026-12-23T10:00:00.000Z",
                   "ended_at": null,
                   "model": "assistant",
+                  "queued": false,
                   "reason": null,
                   "result": null,
                   "session_id": "chat/agents/job-1a2b3c4d",
@@ -18578,7 +18589,8 @@
                   "step": 2,
                   "task_id": "t_example",
                   "text": "price of rice",
-                  "title": "Prices"
+                  "title": "Prices",
+                  "with": "web-search"
                 }
               ]
             }
