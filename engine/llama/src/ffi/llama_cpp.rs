@@ -559,12 +559,19 @@ pub unsafe fn llama_encode(ctx: *mut std::ffi::c_void, batch: LlamaBatch) -> i32
 }
 
 unsafe fn decode_or_encode(ctx: *mut std::ffi::c_void, batch: LlamaBatch, encode: bool) -> i32 {
-    let mut message = [0u8; 512];
     let mut code = 0;
-    if cluaiz_decode(ctx, batch, encode, &mut code, message.as_mut_ptr().cast(), message.len()) {
-        return code;
+    let name = if encode { "llama_encode" } else { "llama_decode" };
+    if threw(name, |error, size| cluaiz_decode(ctx, batch, encode, &mut code, error, size)) { DECODE_THREW } else { code }
+}
+
+/// Runs a call of a bridge that writes what llama.cpp threw into the buffer it is given and returns false then
+/// (`guard.h`). True when it threw; what it said is in the log.
+pub(crate) fn threw(name: &str, call: impl FnOnce(*mut c_char, usize) -> bool) -> bool {
+    let mut message = [0u8; 512];
+    if call(message.as_mut_ptr().cast(), message.len()) {
+        return false;
     }
     let text = std::ffi::CStr::from_bytes_until_nul(&message).map(|m| m.to_string_lossy().into_owned()).unwrap_or_default();
-    tracing::error!("❌ [Llama-Lib] llama.cpp threw in {}: {text}", if encode { "llama_encode" } else { "llama_decode" });
-    DECODE_THREW
+    tracing::error!("❌ [Llama-Lib] llama.cpp threw in {name}: {text}");
+    true
 }

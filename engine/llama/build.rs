@@ -207,6 +207,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!("cargo:rerun-if-changed=src/ffi/chat_bridge.cpp");
     println!("cargo:rerun-if-changed=src/ffi/sampler_bridge.cpp");
     println!("cargo:rerun-if-changed=src/ffi/decode_bridge.cpp");
+    println!("cargo:rerun-if-changed=src/ffi/media_bridge.cpp");
     println!("cargo:rerun-if-changed=src/ffi/guard.h");
     println!("cargo:rerun-if-changed=src/ffi/memory_bridge.cpp");
     println!("cargo:rerun-if-changed=src/ffi/speculative_bridge.cpp");
@@ -222,10 +223,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .include(llama_path.join("ggml/include"))
         .include(llama_path.join("common"))
         .include(llama_path.join("vendor"))
+        .include(llama_path.join("tools/mtmd"))
         .file("src/ffi/reasoning_bridge.cpp")
         .file("src/ffi/chat_bridge.cpp")
         .file("src/ffi/sampler_bridge.cpp")
         .file("src/ffi/decode_bridge.cpp")
+        .file("src/ffi/media_bridge.cpp")
         .file("src/ffi/memory_bridge.cpp")
         .file("src/ffi/speculative_bridge.cpp")
         // Not /EHsc: with it MSVC takes for granted that llama.cpp's C functions never throw and may leave
@@ -319,21 +322,22 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 
-/// Generate only the pinned multimodal C API; opaque llama/ggml handles stay pointers.
+/// Generate only the pinned multimodal C API; opaque llama/ggml handles stay pointers. Calls that can throw are
+/// left out: Rust reaches them through media_bridge.cpp.
 fn generate_mtmd_bindings(source: &Path, output: &Path) -> Result<(), Box<dyn std::error::Error>> {
     let mtmd = source.join("tools/mtmd");
     let bindings = bindgen::Builder::default()
         .header(mtmd.join("mtmd-helper.h").to_string_lossy())
         .clang_arg(format!("-I{}", source.join("include").display()))
         .clang_arg(format!("-I{}", source.join("ggml/include").display()))
-        .allowlist_type("mtmd_context_params|mtmd_input_text|mtmd_input_part")
+        .allowlist_type("mtmd_context_params|mtmd_input_text|mtmd_input_part|mtmd_helper_post_decode_callback")
         .allowlist_function(concat!(
-            "mtmd_(context_params_default|default_marker|init_from_file|free|",
+            "mtmd_(context_params_default|default_marker|free|",
             "support_vision|support_audio|get_audio_sample_rate|get_marker|",
-            "bitmap_(init|init_from_audio|free|get_nx|get_ny|get_data|get_n_bytes|is_audio|set_id)|",
+            "bitmap_(free|get_nx|get_ny|get_data|get_n_bytes|is_audio|set_id)|",
             "input_chunks_(init|free|size|get)|input_chunk_(get_type|get_tokens_text|get_n_tokens|get_id)|",
-            "tokenize|tokenize_from_parts|encode_chunk|get_output_embd|",
-            "helper_(get_n_tokens|get_n_pos|eval_chunks|eval_chunk_single|decode_image_chunk))"
+            "get_output_embd|",
+            "helper_(get_n_tokens|get_n_pos))"
         ))
         .opaque_type("llama_model|llama_context|ggml_tensor|ggml_backend_device")
         .generate_comments(false)
