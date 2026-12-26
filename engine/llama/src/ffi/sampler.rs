@@ -1,7 +1,7 @@
 //! llama.cpp's sampler calls with their exceptions as errors (`sampler_bridge.cpp`): a grammar that is given
 //! a token it does not take ends the request, not the process.
 
-use super::llama_cpp::LlamaTokenDataArray;
+use super::llama_cpp::{cluaiz_logits_ith, LlamaTokenDataArray};
 use anyhow::{bail, Result};
 use std::ffi::{c_char, c_void, CStr, CString};
 
@@ -34,6 +34,18 @@ pub unsafe fn apply(smpl: *mut c_void, cur_p: &mut LlamaTokenDataArray) -> Resul
 pub unsafe fn accept(smpl: *mut c_void, token: i32) -> Result<()> {
     // SAFETY: caller guarantees the sampler; the buffer lives for the call
     checked(|error, size| unsafe { cluaiz_sampler_accept(smpl, token, error, size) })
+}
+
+/// The logits of row `idx`; null when the row has none. This waits for the decode, and a GPU that was lost
+/// during it is noticed here
+///
+/// # Safety
+/// `ctx` is a live context of this generation thread; the pointer is valid until its next decode.
+pub unsafe fn logits(ctx: *mut c_void, idx: i32) -> Result<*mut f32> {
+    let mut out = std::ptr::null_mut();
+    // SAFETY: caller guarantees the context; the buffer lives for the call
+    checked(|error, size| unsafe { cluaiz_logits_ith(ctx, idx, &mut out, error, size) })?;
+    Ok(out)
 }
 
 /// llama.cpp's own sampling from row `idx`: apply, pick and accept

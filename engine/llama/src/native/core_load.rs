@@ -368,11 +368,11 @@ impl NativeLlama {
             }
             tokens.truncate(self.n_batch.max(1) as usize);
             let batch = llama_cpp::llama_batch_get_one(tokens.as_mut_ptr(), tokens.len() as i32);
-            if llama_cpp::llama_decode(self.ctx_ptr, batch) != 0 {
+            // The decode only hands the work over: the device can fail until the wait is over
+            if llama_cpp::llama_decode(self.ctx_ptr, batch) != 0 || !llama_cpp::llama_synchronize(self.ctx_ptr) {
                 warn!("⚠️ [Native-Llama] Warmup decode failed; the first message will pay the warmup cost");
             }
             llama_cpp::llama_memory_clear(llama_cpp::llama_get_memory(self.ctx_ptr), true);
-            llama_cpp::llama_synchronize(self.ctx_ptr);
             llama_cpp::llama_perf_context_reset(self.ctx_ptr);
         }
     }

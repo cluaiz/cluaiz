@@ -5,8 +5,7 @@
 //! The backbone runs in its own model and context, separate from the chat model, so speaking never
 //! touches a chat's state.
 
-use crate::ffi::llama_cpp;
-use crate::ffi::mtmd;
+use crate::ffi::{llama_cpp, mtmd, sampler as checked};
 use anyhow::{bail, Context, Result};
 use cluaiz_core::{media::DecodedAudio, media_limits::MediaLimits};
 use std::ffi::{c_void, CStr, CString};
@@ -268,7 +267,7 @@ impl SpeechModel {
         let sampler = Sampler::new(options.seed.unwrap_or(u32::MAX))?;
         // About 12.5 frames per second of speech; a generous bound on a text's length
         let max_frames = options.max_frames.unwrap_or(64 + text.chars().count() * 4);
-        let mut sampled = sampler.sample(ctx);
+        let mut sampled = sampler.sample(ctx)?;
         // SAFETY: live context with embeddings on; the pointer is read before the next step.
         let mut hidden: *const f32 = unsafe { llama_cpp::llama_get_embeddings_ith(ctx, -1) };
         if hidden.is_null() { bail!("Speech prompt produced no hidden state"); }
@@ -291,7 +290,7 @@ impl SpeechModel {
             frames += 1;
             hidden = next;
             let sampler_started = Instant::now();
-            sampled = sampler.sample(ctx);
+            sampled = sampler.sample(ctx)?;
             timings.generation_seconds += sampler_started.elapsed().as_secs_f64();
             if frames % PCM_POLL_FRAMES == 0 {
                 generator.emit_delta(&mut emitted_native, self.sample_rate, options.limits, &mut tempo, &mut on_pcm, &mut timings)?;
@@ -437,12 +436,12 @@ impl Sampler {
         }
     }
 
-    fn sample(&self, ctx: *mut c_void) -> i32 {
+    fn sample(&self, ctx: *mut c_void) -> Result<i32> {
         // SAFETY: live sampler and context; the token is accepted as tools/tts does.
         unsafe {
-            let token = llama_cpp::llama_sampler_sample(self.0.as_ptr(), ctx, -1);
-            llama_cpp::llama_sampler_accept(self.0.as_ptr(), token);
-            token
+            let token = checked::sample(self.0.as_ptr(), ctx, -1)?;
+            checked::accept(self.0.as_ptr(), token)?;
+            Ok(token)
         }
     }
 }

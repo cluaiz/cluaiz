@@ -229,9 +229,6 @@ extern "C" {
     pub fn llama_vocab_bos(vocab: *const std::ffi::c_void) -> i32;
     pub fn llama_model_has_encoder(model: *const std::ffi::c_void) -> bool;
     pub fn llama_model_has_decoder(model: *const std::ffi::c_void) -> bool;
-    /// Clears the KV / recurrent memory (data = true also zeroes the buffers).
-    pub fn llama_memory_clear(mem: *mut std::ffi::c_void, data: bool);
-    pub fn llama_synchronize(ctx: *mut std::ffi::c_void);
     /// Batch view over `tokens` (positions assigned by llama.cpp); nothing to free.
     pub fn llama_batch_get_one(tokens: *mut i32, n_tokens: i32) -> LlamaBatch;
 
@@ -280,15 +277,16 @@ extern "C" {
 
     /// `llama_decode` / `llama_encode` with their exceptions as an error (`decode_bridge.cpp`)
     fn cluaiz_decode(ctx: *mut std::ffi::c_void, batch: LlamaBatch, encode: bool, code: *mut i32, error: *mut c_char, size: usize) -> bool;
+    // The calls that wait for the device, the same way
+    fn cluaiz_synchronize(ctx: *mut std::ffi::c_void, error: *mut c_char, size: usize) -> bool;
+    pub(super) fn cluaiz_logits_ith(ctx: *mut std::ffi::c_void, i: i32, out: *mut *mut c_float, error: *mut c_char, size: usize) -> bool;
+    fn cluaiz_embeddings_ith(ctx: *mut std::ffi::c_void, i: i32, out: *mut *mut c_float, error: *mut c_char, size: usize) -> bool;
+    fn cluaiz_embeddings_seq(ctx: *mut std::ffi::c_void, seq_id: i32, out: *mut *mut c_float, error: *mut c_char, size: usize) -> bool;
+    fn cluaiz_memory_clear(mem: *mut std::ffi::c_void, data: bool, error: *mut c_char, size: usize) -> bool;
     /// Actual context pooling enum from the pinned llama.h.
     pub fn llama_pooling_type(ctx: *const std::ffi::c_void) -> i32;
-    pub fn llama_get_embeddings_seq(ctx: *mut std::ffi::c_void, seq_id: i32) -> *mut c_float;
     pub fn llama_model_n_embd_out(model: *const std::ffi::c_void) -> i32;
 
-    /// 📐 Extract Embeddings
-    pub fn llama_get_embeddings(ctx: *mut std::ffi::c_void) -> *mut c_float;
-    /// Hidden state of output `i` (negative counts from the end); needs `embeddings` on the context
-    pub fn llama_get_embeddings_ith(ctx: *mut std::ffi::c_void, i: i32) -> *mut c_float;
     pub fn llama_model_n_embd(model: *const std::ffi::c_void) -> i32;
     pub fn llama_model_n_head(model: *const std::ffi::c_void) -> i32;
     pub fn llama_model_n_layer(model: *const std::ffi::c_void) -> i32;
@@ -306,9 +304,6 @@ extern "C" {
         buf: *mut c_char,
         buf_size: usize,
     ) -> i32;
-
-    /// 📊 Get Logits
-    pub fn llama_get_logits_ith(ctx: *mut std::ffi::c_void, i: i32) -> *mut c_float;
 
     /// 🎲 Industrial Sampler Suite
     pub fn llama_sampler_chain_init(params: LlamaSamplerChainParams) -> *mut std::ffi::c_void;
@@ -333,7 +328,6 @@ extern "C" {
         n_logit_bias: i32,
         logit_bias: *const LlamaLogitBias,
     ) -> *mut std::ffi::c_void;
-    pub fn llama_sampler_sample(sampler: *mut std::ffi::c_void, ctx: *mut std::ffi::c_void, idx: i32) -> i32;
     pub fn llama_sampler_accept(sampler: *mut std::ffi::c_void, token: i32);
     pub fn llama_sampler_apply(sampler: *mut std::ffi::c_void, cur_p: *mut LlamaTokenDataArray);
     pub fn llama_sampler_free(sampler: *mut std::ffi::c_void);
@@ -562,6 +556,42 @@ unsafe fn decode_or_encode(ctx: *mut std::ffi::c_void, batch: LlamaBatch, encode
     let mut code = 0;
     let name = if encode { "llama_encode" } else { "llama_decode" };
     if threw(name, |error, size| cluaiz_decode(ctx, batch, encode, &mut code, error, size)) { DECODE_THREW } else { code }
+}
+
+/// Waits for the work of the last decode. False when llama.cpp threw: a lost GPU is often noticed only here.
+///
+/// # Safety
+/// A live context of this thread.
+pub unsafe fn llama_synchronize(ctx: *mut std::ffi::c_void) -> bool {
+    !threw("llama_synchronize", |error, size| cluaiz_synchronize(ctx, error, size))
+}
+
+/// Hidden state of output `i` (negative counts from the end); needs `embeddings` on the context. Null when
+/// there is none or llama.cpp threw.
+///
+/// # Safety
+/// A live context of this thread; the pointer is valid until its next decode.
+pub unsafe fn llama_get_embeddings_ith(ctx: *mut std::ffi::c_void, i: i32) -> *mut c_float {
+    let mut out = std::ptr::null_mut();
+    if threw("llama_get_embeddings_ith", |error, size| cluaiz_embeddings_ith(ctx, i, &mut out, error, size)) { std::ptr::null_mut() } else { out }
+}
+
+/// Pooled embedding of a sequence. Null when there is none or llama.cpp threw.
+///
+/// # Safety
+/// As `llama_get_embeddings_ith`.
+pub unsafe fn llama_get_embeddings_seq(ctx: *mut std::ffi::c_void, seq_id: i32) -> *mut c_float {
+    let mut out = std::ptr::null_mut();
+    if threw("llama_get_embeddings_seq", |error, size| cluaiz_embeddings_seq(ctx, seq_id, &mut out, error, size)) { std::ptr::null_mut() } else { out }
+}
+
+/// Clears the KV / recurrent memory (data = true also zeroes the buffers). The memory is empty also when
+/// llama.cpp threw on the way to the device; the next decode then says that the device is gone.
+///
+/// # Safety
+/// The memory of a live context of this thread.
+pub unsafe fn llama_memory_clear(mem: *mut std::ffi::c_void, data: bool) {
+    threw("llama_memory_clear", |error, size| cluaiz_memory_clear(mem, data, error, size));
 }
 
 /// Runs a call of a bridge that writes what llama.cpp threw into the buffer it is given and returns false then

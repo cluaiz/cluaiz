@@ -25,7 +25,7 @@ pub unsafe fn sample_token_at(chain: *mut std::ffi::c_void, grammar: *mut std::f
     if grammar.is_null() {
         return checked::sample(chain, ctx, idx);
     }
-    let logits = llama_cpp::llama_get_logits_ith(ctx, idx);
+    let logits = checked::logits(ctx, idx)?;
     if logits.is_null() {
         return checked::sample(chain, ctx, idx);
     }

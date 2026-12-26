@@ -63,8 +63,10 @@ pub(super) unsafe fn generate(
     // finished on the device. llama.cpp's counters see only the target's decodes, and only after a
     // synchronize, so they missed chunks (0.0 t/s in a split placement). The generation is timed here too
     // (see `Slot::mtp_timings`)
+    if mtp.is_some() && !llama_cpp::llama_synchronize(llama.ctx_ptr) {
+        anyhow::bail!("The device failed while it read the prompt");
+    }
     let prompt_timings = mtp.map(|_| {
-        llama_cpp::llama_synchronize(llama.ctx_ptr);
         let ms = prefill_started.elapsed().as_secs_f64() * 1000.0;
         let n = seq.report.processed_tokens as i32;
         crate::native::core::GenerationTimings { prompt_n: n, prompt_ms: ms, prompt_per_second: if ms > 0.0 { n as f64 * 1000.0 / ms } else { 0.0 }, ..Default::default() }

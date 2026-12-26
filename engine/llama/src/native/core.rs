@@ -327,6 +327,7 @@ impl NativeLlama {
                     rc => Err(anyhow::anyhow!("llama_decode failed with code {}", rc)),
                 }
             };
+            let wait = || if llama_cpp::llama_synchronize(ctx) { Ok(()) } else { Err(anyhow::anyhow!("The device failed during the benchmark")) };
             let run = |n_prompt: usize, n_gen: usize| -> anyhow::Result<()> {
                 let mut done = 0;
                 while done < n_prompt {
@@ -345,7 +346,7 @@ impl NativeLlama {
                     done += n;
                 }
                 if n_prompt > 0 {
-                    llama_cpp::llama_synchronize(ctx);
+                    wait()?;
                 }
                 // a prompt-only run draws no generation token (llama-bench runs no generation there)
                 if n_gen == 0 {
@@ -354,7 +355,7 @@ impl NativeLlama {
                 let mut token = bos.unwrap_or_else(|| random_token());
                 for _ in 0..n_gen {
                     decode(std::slice::from_mut(&mut token))?;
-                    llama_cpp::llama_synchronize(ctx);
+                    wait()?;
                     token = random_token();
                 }
                 Ok(())
