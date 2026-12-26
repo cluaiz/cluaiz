@@ -296,6 +296,34 @@ fn asking_a_grammar_about_an_end_token_is_only_a_no() {
     }
 }
 
+/// A grammar that refuses the replayed end of the thinking stays as it was. After a throw it would hold no
+/// position any more, and llama.cpp aborts the process when such a grammar is asked for the next token
+#[test]
+fn a_grammar_that_refuses_the_replayed_tag_still_works() {
+    let model = Vocab::load(QWEN.vocab);
+    let vocab = model.vocab();
+    let yes = model.tokens("yes")[0];
+    // SAFETY: as in `answer_in`
+    unsafe {
+        let grammar = tool_grammar(vocab, &json!({"grammar": "root ::= \"yes\"", "grammar_lazy": false, "triggers": []}));
+        let mut active = false;
+        set_grammar(&mut active, grammar, vocab, true, "</think>");
+        let chain = ffi::llama_sampler_chain_init(ffi::LlamaSamplerChainParams { no_perf: true });
+        ffi::llama_sampler_chain_add(chain, ffi::llama_sampler_init_greedy());
+        let logits = vec![0.0; ffi::llama_vocab_n_tokens(vocab) as usize];
+        assert!(sample_logits(chain, grammar, &logits).unwrap().is_some());
+        ffi::llama_sampler_free(chain);
+        ffi::llama_sampler_free(grammar);
+
+        // A tag it takes moves it on
+        let grammar = tool_grammar(vocab, &json!({"grammar": "root ::= \"</think>\" \"yes\"", "grammar_lazy": false, "triggers": []}));
+        active = false;
+        set_grammar(&mut active, grammar, vocab, true, "</think>");
+        assert!(crate::ffi::sampler::accept(grammar, yes).is_ok());
+        ffi::llama_sampler_free(grammar);
+    }
+}
+
 /// llama.cpp's exception comes back as an error of the request
 #[test]
 fn a_token_the_grammar_refuses_is_an_error_and_not_the_end_of_the_process() {

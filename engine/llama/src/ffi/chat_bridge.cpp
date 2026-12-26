@@ -12,6 +12,7 @@
 #include <memory>
 #include <mutex>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace {
@@ -421,12 +422,20 @@ extern "C" void cluaiz_tool_grammar_set_active(llama_sampler * smpl, const llama
     }
     auto * ctx = static_cast<cluaiz_tool_grammar *>(smpl->ctx);
     if (active && !ctx->active && replay && replay[0]) {
+        // On a copy: a grammar that threw holds no position any more, and llama.cpp aborts the process when
+        // it is asked for the next token
+        llama_sampler * copy = nullptr;
         try {
+            copy = llama_sampler_clone(ctx->grammar);
             for (const auto token : common_tokenize(vocab, replay, false, true)) {
-                llama_sampler_accept(ctx->grammar, token);
+                llama_sampler_accept(copy, token);
             }
+            std::swap(ctx->grammar, copy);
         } catch (...) {
             // the end tag is not part of the grammar's language: it only matters for triggers
+        }
+        if (copy) {
+            llama_sampler_free(copy);
         }
     }
     ctx->active = active;
