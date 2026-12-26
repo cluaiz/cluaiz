@@ -142,7 +142,8 @@ extern "C" void cluaiz_chat_templates_free(cluaiz_chat_templates * tmpls) noexce
 //           "chat_template_kwargs": {..}, "tool_choice": "auto" | "none" | "required",
 //           "json_schema": {..}}
 // returns: {"prompt", "format", "grammar", "grammar_lazy", "triggers": [{"type", "value", "token"}],
-//           "preserved_tokens", "additional_stops", "generation_prompt", "parser_serial", "request"}
+//           "preserved_tokens", "additional_stops", "thinking_end_tags", "generation_prompt",
+//           "parser_serial", "request"}
 //           or {"error"}
 extern "C" char * cluaiz_chat_apply(const cluaiz_chat_templates * tmpls, const char * request) noexcept {
     if (!tmpls || !tmpls->tmpls || !request) {
@@ -183,6 +184,13 @@ extern "C" char * cluaiz_chat_apply(const cluaiz_chat_templates * tmpls, const c
             stops.push_back(stop);
         }
         out["additional_stops"] = stops;
+        // Every tag that ends the thinking block in this format; for many it is also the tag that opens a
+        // tool call
+        auto think_ends = common_json::array();
+        for (const auto & tag : params.thinking_end_tags) {
+            think_ends.push_back(tag);
+        }
+        out["thinking_end_tags"] = think_ends;
         {
             std::lock_guard<std::mutex> lock(tmpls->m);
             tmpls->last = std::make_unique<common_chat_parser_params>(parser_params_from(params, tmpls->vocab));

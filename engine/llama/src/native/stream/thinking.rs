@@ -16,6 +16,9 @@ pub(super) struct ThinkPlan {
     pub suppress: bool,
     pub start_tag: String,
     pub end_tag: String,
+    /// Other tags that end thinking in the format the answer is read in: for many models the tag that
+    /// opens a tool call (`read_end_tags`)
+    pub also_ends: Vec<String>,
 }
 
 impl ThinkPlan {
@@ -53,7 +56,18 @@ impl ThinkPlan {
                 "on" | "true" | "1" | "show" => false,
                 _ => false, // "auto" lets model natural tags emit
             };
-        Self { enable, zero_budget, suppress, start_tag, end_tag }
+        Self { enable, zero_budget, suppress, start_tag, end_tag, also_ends: Vec::new() }
+    }
+
+    /// Takes every tag that ends thinking from the render the answer is read with (llama.cpp's
+    /// `thinking_end_tags`): its parser and its tool-call grammar end thinking at each of them, so the
+    /// stream and the thinking gate have to as well
+    pub fn read_end_tags(&mut self, apply: &serde_json::Value) {
+        if self.end_tag.is_empty() {
+            return;
+        }
+        let tags = apply["thinking_end_tags"].as_array().into_iter().flatten().filter_map(|tag| tag.as_str());
+        self.also_ends = tags.filter(|tag| !tag.is_empty() && !tag.contains(&self.end_tag)).map(str::to_string).collect();
     }
 
     /// The model thinks before answering (its room is taken from the answer's)

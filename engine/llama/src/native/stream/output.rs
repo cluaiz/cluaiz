@@ -22,6 +22,8 @@ pub(super) struct Thinking {
 pub(super) struct Rules<'a> {
     pub think_start_tag: &'a str,
     pub think_end_tag: &'a str,
+    /// Other tags that end thinking: the parser reads what starts with them as the answer (a tool call)
+    pub also_ends: &'a [String],
     pub suppress_thinking: bool,
     pub native_parser: Option<&'a crate::ffi::chat::ChatParser>,
     pub native_tools: bool,
@@ -53,11 +55,16 @@ pub(super) struct Output {
     /// Recent output text: a tag can arrive split over several tokens (Gemma 4: "<|channel>" + "thought")
     tag_window: String,
     tag_window_len: usize,
+    /// Thinking text held back while it could be the start of a tag that opens a call
+    think_hold: String,
+    /// The parser sees a tool call: a thinking tag in its arguments is their text
+    in_call: bool,
 }
 
 impl Output {
     pub fn new(rules: &Rules) -> Self {
-        Self { tag_window_len: rules.think_start_tag.len().max(rules.think_end_tag.len()), ..Default::default() }
+        let ends = rules.also_ends.iter().map(String::len).max().unwrap_or(0);
+        Self { tag_window_len: rules.think_start_tag.len().max(rules.think_end_tag.len()).max(ends), ..Default::default() }
     }
 
     /// One accepted token. `set_grammar(active, replay)` wakes or puts to sleep the grammar.
@@ -107,13 +114,26 @@ impl Output {
 
         // Dynamic thinking tag state tracking over the recent text (tags may span tokens)
         self.tag_window.push_str(emit_str);
-        if !think_start_tag.is_empty() && self.tag_window.contains(think_start_tag) {
+        if !think_start_tag.is_empty() && !self.in_call && self.tag_window.contains(think_start_tag) {
             think.in_block = true;
             self.tag_window.clear();
         }
         if !think_end_tag.is_empty() && self.tag_window.contains(think_end_tag) {
             think.in_block = false;
             self.tag_window.clear();
+        }
+        // Thinking also ends where the model opens a tool call inside it (Qwen3.5: `<tool_call>` without
+        // `</think>` before it). (the tag, the text from it on)
+        let mut call_opened = None;
+        if think.in_block {
+            let first = rules.also_ends.iter().filter_map(|tag| self.tag_window.find(tag.as_str()).map(|at| (at, tag))).min_by_key(|(at, _)| *at);
+            if let Some((at, tag)) = first {
+                let opened = self.tag_window[at..].to_string();
+                call_opened = Some((tag.as_str(), opened));
+                info!("🧠 [NativeStream] The model wrote {tag:?} inside its thinking; thinking ends there");
+                think.in_block = false;
+                self.tag_window.clear();
+            }
         }
         if self.tag_window.len() > self.tag_window_len {
             let mut cut = self.tag_window.len() - self.tag_window_len;
@@ -128,9 +148,18 @@ impl Output {
         // Thinking just ended: the grammar wakes up and sees the end tag (llama-server)
         // (a strict grammar starts at the answer itself: nothing to replay)
         if !rules.template_strict {
-            set_grammar(!think.in_block, if rules.grammar_lazy { think_end_tag } else { "" });
+            let ended_by = call_opened.as_ref().map_or(think_end_tag, |(tag, _)| *tag);
+            set_grammar(!think.in_block, if rules.grammar_lazy { ended_by } else { "" });
         }
         self.generated.push_str(emit_str);
+        if let Some((_, opened)) = call_opened {
+            // The reader of the stream knows only the end tag: it gets that one. The call goes the way of
+            // every call: read by the parser, sent when it is whole
+            self.answer_raw.push_str(&opened);
+            let text = std::mem::take(&mut self.think_hold) + emit_str;
+            let shown = if rules.suppress_thinking { "" } else { text.strip_suffix(opened.as_str()).unwrap_or("") };
+            return if callback(format!("{shown}{think_end_tag}")) { Flow::Go } else { Flow::Stop("cancel") };
+        }
         // A start tag over several tokens (Gemma 4: "<|channel>" + "thought"): its first tokens went to
         // the answer parser, which sends nothing of them. The reader of the stream needs the whole tag,
         // or the thinking looks like the answer.
@@ -158,6 +187,7 @@ impl Output {
             let parsed = parser.parse(&self.generated, &self.spans, true).ok();
             // The call being written is not sent yet: a terminal shows it as progress
             if let Some(call) = parsed.as_ref().and_then(|p| p["tool_calls"].as_array()).and_then(|calls| calls.last()) {
+                self.in_call = true;
                 cluaiz_core::live::set_call(call["name"].as_str().unwrap_or_default(), call["arguments"].as_str().unwrap_or_default());
             }
             if let Some(delta) = parsed.as_ref().and_then(|p| p["content"].as_str()).and_then(|c| {
@@ -171,7 +201,13 @@ impl Output {
             // hidden thinking: not sent, still counted
         } else if !emit_str.is_empty() {
             tracing::debug!("📤 [NativeStream] Emitting token_id {}: {:?}", token, emit_str);
-            let text = opened.unwrap_or_else(|| emit_str.to_string());
+            let mut text = std::mem::take(&mut self.think_hold) + opened.as_deref().unwrap_or(emit_str);
+            if think.in_block {
+                self.think_hold = text.split_off(text.len() - held_back(&text, rules.also_ends));
+                if text.is_empty() {
+                    return Flow::Go;
+                }
+            }
             if !rules.req_stops.is_empty() && !think.in_block && !was_thinking {
                 // Request `stop` strings: send nothing that could begin one; at a match send the text
                 // before it and end the answer (finish_reason "stop")
@@ -203,6 +239,10 @@ impl Output {
     /// The end of the answer: text held for a `stop` string that never came, then with native tool calls
     /// the rest of the answer and each call as a <tool_call> block. `stop` is the report's stop reason.
     pub fn finish(&mut self, stop: &str, rules: &Rules, callback: &mut dyn FnMut(String) -> bool) {
+        // Thinking held for a call that never came
+        if !self.think_hold.is_empty() && stop != "cancel" {
+            callback(std::mem::take(&mut self.think_hold));
+        }
         // Text held for a `stop` string that never came is part of the answer
         if !self.stop_hold.is_empty() && stop != "stop" && stop != "cancel" {
             callback(std::mem::take(&mut self.stop_hold));
@@ -267,15 +307,17 @@ fn stop_match(held: &str, stops: &[String]) -> StopScan {
     if let Some(at) = stops.iter().filter_map(|stop| held.find(stop.as_str())).min() {
         return StopScan::Found(at);
     }
-    // The longest end of `held` that is the beginning of a stop string stays held
-    let keep = stops
-        .iter()
-        .flat_map(|stop| (1..stop.len()).filter(|n| stop.is_char_boundary(*n)).map(move |n| &stop[..n]))
-        .filter(|prefix| held.ends_with(prefix))
+    StopScan::Send(held.len() - held_back(held, stops))
+}
+
+/// Bytes at the end of `text` that could begin one of `tags` (the longest such end)
+fn held_back(text: &str, tags: &[String]) -> usize {
+    tags.iter()
+        .flat_map(|tag| (1..tag.len()).filter(|n| tag.is_char_boundary(*n)).map(move |n| &tag[..n]))
+        .filter(|prefix| text.ends_with(prefix))
         .map(str::len)
         .max()
-        .unwrap_or(0);
-    StopScan::Send(held.len() - keep)
+        .unwrap_or(0)
 }
 
 #[cfg(test)]

@@ -18,6 +18,8 @@ mod template;
 mod thinking;
 pub(crate) mod run;
 mod step;
+#[cfg(test)]
+mod thinking_call_tests;
 
 use crate::native::core::NativeLlama;
 use crate::native::media::{MediaInput, Projector};

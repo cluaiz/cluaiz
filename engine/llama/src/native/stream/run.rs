@@ -93,6 +93,7 @@ pub(super) fn rules_of<'a>(think: &'a ThinkPlan, cons: &'a Constraints, request:
     Rules {
         think_start_tag: &think.start_tag,
         think_end_tag: &think.end_tag,
+        also_ends: &think.also_ends,
         suppress_thinking: think.suppress,
         native_parser: cons.native_parser.as_ref(),
         native_tools,
@@ -406,7 +407,7 @@ impl Prepared {
     /// `llama` and `dna` are those of `prepare`.
     pub(crate) unsafe fn complete(self, llama: &mut NativeLlama, dna: &StructuralDNA, callback: &mut dyn FnMut(String) -> bool) -> anyhow::Result<Active> {
         let Prepared {
-            request, think, reading, media, mut report, formatted_prompt, prompt_opens_thinking, native_apply, native_tools, parse_tools, parse_answer,
+            request, mut think, reading, media, mut report, formatted_prompt, prompt_opens_thinking, native_apply, native_tools, parse_tools, parse_answer,
             tools_callable, template_schema, tool_choice, max_tokens, n_ctx, gen_reserve, add_bos, can_shift, shifting, vocab, prefill_started, seq_id,
         } = self;
         let is_media = media.is_some();
@@ -422,8 +423,15 @@ impl Prepared {
         report.prompt_tokens = n_cur.max(0) as usize;
         report.processed_tokens = report.prompt_tokens.saturating_sub(report.cache_n);
         let n_vocab = llama_cpp::llama_vocab_n_tokens(vocab);
+        if let Some(apply) = &native_apply {
+            think.read_end_tags(apply);
+        }
         let shape = Shape { native_apply, native_tools, parse_tools, parse_answer, tools_callable, template_schema, tool_choice: tool_choice.as_deref() };
         let mut cons = Constraints::build(llama, dna, vocab, &request, shape, &full_prompt_tokens)?;
+        if cons.native_parser.is_none() {
+            // Nobody reads a tool call out of the text: only the end tag ends thinking
+            think.also_ends.clear();
+        }
         cluaiz_core::live::start();
         let room = n_ctx.saturating_sub(n_cur.max(0) as usize + gen_reserve);
         let (thinking_budget, limit) = think.limit(llama, &request, room);
@@ -431,7 +439,8 @@ impl Prepared {
         let (root, reasoning) = crate::ffi::reasoning::ReasoningHandle::wrap(
             cons.sampler.sampler,
             vocab,
-            (&think.start_tag, &think.end_tag, &close_text),
+            cons.tool_grammar,
+            crate::ffi::reasoning::ThinkTags { start: &think.start_tag, end: &think.end_tag, also_ends: &think.also_ends, forced: &close_text },
             limit.tokens + limit.grace,
             prompt_opens_thinking,
         )?;
