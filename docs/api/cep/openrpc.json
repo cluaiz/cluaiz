@@ -14681,6 +14681,7 @@
           "required": false,
           "schema": {
             "default": null,
+            "description": "Or a custom expiry: RFC 3339, or a date YYYY-MM-DD (the end of that day, UTC); must be in the future. Not together with `expires_in_days`",
             "type": [
               "string",
               "null"

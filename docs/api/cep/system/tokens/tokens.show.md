@@ -62,6 +62,16 @@ Shows the full key of an API key that is stored plain. Only the owner may call i
 2. A key stored plain (`auth.key_storage` = `plain`, the default) is returned in full.
 3. A key stored as a hash is refused with `key_hashed`: the Engine keeps only its SHA-256 and cannot rebuild the key. Use [`tokens.rotate`](tokens.rotate.md) to get a new key under the same name.
 
+```mermaid
+flowchart TD
+    C["Client request"] --> A["Authentication, scope and typed params"]
+    A --> F{"Key found by token or index?"}
+    F -- "no" --> N["token_not_found"]
+    F -- "yes" --> K{"How is the key stored?"}
+    K -- "plain" --> R["Name and full key"]
+    K -- "hash" --> H["key_hashed: rotate it for a new key"]
+```
+
 ## Errors and recovery
 
 | Code / type | Meaning | Recovery |

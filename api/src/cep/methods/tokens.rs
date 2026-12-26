@@ -80,6 +80,7 @@ struct Rotate {
     /// A new expiry; default: the same lifetime as before, counted from now
     #[serde(default)]
     expires_in_days: Option<u32>,
+    /// Or a custom expiry: RFC 3339, or a date YYYY-MM-DD (the end of that day, UTC); must be in the future. Not together with `expires_in_days`
     #[serde(default)]
     expires_at: Option<String>,
 }

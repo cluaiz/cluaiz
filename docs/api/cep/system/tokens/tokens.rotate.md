@@ -15,7 +15,7 @@ params:
   - name: "expires_at"
     type: "string | null"
     req: false
-    desc: ""
+    desc: "Or a custom expiry: RFC 3339, or a date YYYY-MM-DD (the end of that day, UTC); must be in the future. Not together with `expires_in_days`"
     example: null
   - name: "expires_in_days"
     type: "integer | null"
@@ -91,6 +91,22 @@ Replaces an API key with a new one. The name, `sources`, `scopes`, `groups` and 
 3. Expiry: `expires_in_days` (7, 30 or 90) or `expires_at` when sent. Otherwise the key keeps the same lifetime as before, counted from now (a 30-day key gets 30 days again). A key without expiry stays without expiry.
 4. Save `permission.json`, update the running server and return the new key with the key list.
 
+```mermaid
+flowchart TD
+    C["Client request"] --> A["Authentication, scope and typed params"]
+    A --> F{"Key found by token or index?"}
+    F -- "no" --> N["token_not_found"]
+    F -- "yes" --> E{"Expiry sent?"}
+    E -- "no" --> S["Same lifetime as before, from now"]
+    E -- "valid" --> G["The expiry that was sent"]
+    E -- "not valid, or both fields" --> I["invalid_params: the old key stays"]
+    S --> W["Store a new key with the old name and rules"]
+    G --> W
+    W --> P{"permission.json written?"}
+    P -- "no" --> X["settings_not_saved: the old key stays"]
+    P -- "yes" --> R["New key and key list; the old key no longer works"]
+```
+
 ## Errors and recovery
 
 | Code / type | Meaning | Recovery |
@@ -118,7 +134,7 @@ Send a Bearer token when API authentication is on. Authentication failures are H
 
 | Parameter | Type | Required | Meaning, default and constraints |
 |---|---|---|---|
-| `expires_at` | string \| null | No |  |
+| `expires_at` | string \| null | No | Or a custom expiry: RFC 3339, or a date YYYY-MM-DD (the end of that day, UTC); must be in the future. Not together with `expires_in_days` |
 | `expires_in_days` | integer \| null | No | A new expiry; default: the same lifetime as before, counted from now |
 | `index` | integer \| null | No | Or its position in `tokens.list`, from 1 |
 | `token` | string \| null | No | The key's name, or its hint |
