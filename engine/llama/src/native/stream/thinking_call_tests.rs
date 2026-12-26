@@ -275,6 +275,27 @@ fn thinking_past_the_budget_is_closed() {
     assert!(answer.sent.ends_with("</think> thirteen fourteen") || answer.sent.ends_with("</think>thirteen fourteen"), "{}", answer.sent);
 }
 
+/// A closing text may hold an end token (a request's own budget message). llama.cpp aborts the process when a
+/// grammar is given one it does not take, so asking must not do that
+#[test]
+fn asking_a_grammar_about_an_end_token_is_only_a_no() {
+    let model = Vocab::load(QWEN.vocab);
+    let vocab = model.vocab();
+    // SAFETY: as in `answer_in`
+    unsafe {
+        let grammar = tool_grammar(vocab, &json!({"grammar": "root ::= \"yes\"", "grammar_lazy": false, "triggers": []}));
+        let mut active = false;
+        set_grammar(&mut active, grammar, vocab, true, "");
+        let end = std::ffi::CStr::from_ptr(ffi::llama_vocab_get_text(vocab, ffi::llama_vocab_eos(vocab))).to_str().unwrap().to_string();
+        assert!(crate::ffi::sampler::takes(grammar, vocab, "yes"));
+        assert!(!crate::ffi::sampler::takes(grammar, vocab, "no"));
+        assert!(!crate::ffi::sampler::takes(grammar, vocab, &end));
+        assert!(!crate::ffi::sampler::takes(grammar, vocab, &format!("ye{end}")));
+        assert!(crate::ffi::sampler::takes(grammar, vocab, &format!("yes{end}")));
+        ffi::llama_sampler_free(grammar);
+    }
+}
+
 /// llama.cpp's exception comes back as an error of the request
 #[test]
 fn a_token_the_grammar_refuses_is_an_error_and_not_the_end_of_the_process() {

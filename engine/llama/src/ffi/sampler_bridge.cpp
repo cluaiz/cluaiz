@@ -5,6 +5,7 @@
 #include "llama.h"
 
 #include <algorithm>
+#include <cmath>
 #include <cstring>
 #include <exception>
 
@@ -45,17 +46,26 @@ extern "C" bool cluaiz_sampler_sample(llama_sampler * smpl, llama_context * ctx,
     return guarded(error, size, [&] { *token = llama_sampler_sample(smpl, ctx, idx); });
 }
 
-// Whether `grammar`, as it stands now, takes all of `text`: tried on a copy, the grammar itself does not move
+// Whether `grammar`, as it stands now, takes all of `text`: tried on a copy, the grammar itself does not move.
+// Each token is asked for before it is given: given an end token it refuses, llama.cpp aborts the process
 extern "C" bool cluaiz_sampler_takes(const llama_sampler * grammar, const llama_vocab * vocab, const char * text) noexcept {
     llama_sampler * copy = nullptr;
-    const bool taken = guarded(nullptr, 0, [&] {
+    bool taken = true;
+    const bool answered = guarded(nullptr, 0, [&] {
         copy = llama_sampler_clone(grammar);
         for (const auto token : common_tokenize(vocab, text, false, true)) {
+            llama_token_data one = { token, 1.0f, 0.0f };
+            llama_token_data_array cur = { &one, 1, -1, false };
+            llama_sampler_apply(copy, &cur);
+            if (one.logit == -INFINITY) {
+                taken = false;
+                return;
+            }
             llama_sampler_accept(copy, token);
         }
     });
     if (copy) {
         llama_sampler_free(copy);
     }
-    return taken;
+    return answered && taken;
 }
