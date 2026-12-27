@@ -283,6 +283,14 @@ extern "C" {
     fn cluaiz_embeddings_ith(ctx: *mut std::ffi::c_void, i: i32, out: *mut *mut c_float, error: *mut c_char, size: usize) -> bool;
     fn cluaiz_embeddings_seq(ctx: *mut std::ffi::c_void, seq_id: i32, out: *mut *mut c_float, error: *mut c_char, size: usize) -> bool;
     fn cluaiz_memory_clear(mem: *mut std::ffi::c_void, data: bool, error: *mut c_char, size: usize) -> bool;
+    // The state of a context or of one sequence, the same way: each call waits for the last decode first
+    fn cluaiz_state_save_file(ctx: *mut std::ffi::c_void, path: *const c_char, tokens: *const i32, n_tokens: usize, out: *mut bool, error: *mut c_char, size: usize) -> bool;
+    fn cluaiz_state_load_file(ctx: *mut std::ffi::c_void, path: *const c_char, tokens: *mut i32, capacity: usize, n_tokens: *mut usize, out: *mut bool, error: *mut c_char, size: usize) -> bool;
+    fn cluaiz_state_seq_save_file(ctx: *mut std::ffi::c_void, path: *const c_char, seq_id: i32, tokens: *const i32, n_tokens: usize, out: *mut usize, error: *mut c_char, size: usize) -> bool;
+    fn cluaiz_state_seq_load_file(ctx: *mut std::ffi::c_void, path: *const c_char, seq_id: i32, tokens: *mut i32, capacity: usize, n_tokens: *mut usize, out: *mut usize, error: *mut c_char, size: usize) -> bool;
+    fn cluaiz_state_seq_get_size(ctx: *mut std::ffi::c_void, seq_id: i32, flags: u32, out: *mut usize, error: *mut c_char, size: usize) -> bool;
+    fn cluaiz_state_seq_get_data(ctx: *mut std::ffi::c_void, data: *mut u8, n_bytes: usize, seq_id: i32, flags: u32, out: *mut usize, error: *mut c_char, size: usize) -> bool;
+    fn cluaiz_state_seq_set_data(ctx: *mut std::ffi::c_void, data: *const u8, n_bytes: usize, seq_id: i32, flags: u32, out: *mut usize, error: *mut c_char, size: usize) -> bool;
     /// Actual context pooling enum from the pinned llama.h.
     pub fn llama_pooling_type(ctx: *const std::ffi::c_void) -> i32;
     pub fn llama_model_n_embd_out(model: *const std::ffi::c_void) -> i32;
@@ -382,58 +390,6 @@ extern "C" {
 
     /// 🧠 Backend Buffer Types
     pub fn ggml_backend_dev_buffer_type(device: *mut std::ffi::c_void) -> *const std::ffi::c_void;
-
-    /// 💾 State Save
-    pub fn llama_state_save_file(
-        ctx: *mut std::ffi::c_void,
-        path_session: *const c_char,
-        tokens: *const i32,
-        n_token_count: usize,
-    ) -> bool;
-
-    pub fn llama_state_seq_save_file(
-        ctx: *mut std::ffi::c_void,
-        path_session: *const c_char,
-        seq_id: i32,
-        tokens: *const i32,
-        n_token_count: usize,
-    ) -> usize;
-
-    /// 💾 State Load
-    pub fn llama_state_load_file(
-        ctx: *mut std::ffi::c_void,
-        path_session: *const c_char,
-        tokens_out: *mut i32,
-        n_token_capacity: usize,
-        n_token_count_out: *mut usize,
-    ) -> bool;
-
-    /// Size / copy / restore of one sequence's state; flags 1 = only the part that cannot be
-    /// rolled back (sliding-window cells), as llama-server's context checkpoints use it
-    pub fn llama_state_seq_get_size_ext(ctx: *mut std::ffi::c_void, seq_id: i32, flags: u32) -> usize;
-    pub fn llama_state_seq_get_data_ext(
-        ctx: *mut std::ffi::c_void,
-        dst: *mut u8,
-        size: usize,
-        seq_id: i32,
-        flags: u32,
-    ) -> usize;
-    pub fn llama_state_seq_set_data_ext(
-        ctx: *mut std::ffi::c_void,
-        src: *const u8,
-        size: usize,
-        dest_seq_id: i32,
-        flags: u32,
-    ) -> usize;
-
-    pub fn llama_state_seq_load_file(
-        ctx: *mut std::ffi::c_void,
-        path_session: *const c_char,
-        seq_id: i32,
-        tokens_out: *mut i32,
-        n_token_capacity: usize,
-        n_token_count_out: *mut usize,
-    ) -> usize;
 
     pub fn ggml_get_name(tensor: *const std::ffi::c_void) -> *const c_char;
 
@@ -592,6 +548,71 @@ pub unsafe fn llama_get_embeddings_seq(ctx: *mut std::ffi::c_void, seq_id: i32) 
 /// The memory of a live context of this thread.
 pub unsafe fn llama_memory_clear(mem: *mut std::ffi::c_void, data: bool) {
     threw("llama_memory_clear", |error, size| cluaiz_memory_clear(mem, data, error, size));
+}
+
+/// Saves the whole state of the context with its tokens. False when it could not or llama.cpp threw.
+///
+/// # Safety
+/// A live context of this thread, a NUL-terminated path, `n_tokens` tokens.
+pub unsafe fn llama_state_save_file(ctx: *mut std::ffi::c_void, path: *const c_char, tokens: *const i32, n_tokens: usize) -> bool {
+    let mut out = false;
+    !threw("llama_state_save_file", |error, size| cluaiz_state_save_file(ctx, path, tokens, n_tokens, &mut out, error, size)) && out
+}
+
+/// Loads a state of `llama_state_save_file`. False when it could not or llama.cpp threw.
+///
+/// # Safety
+/// A live context of this thread, a NUL-terminated path, room for `capacity` tokens.
+pub unsafe fn llama_state_load_file(ctx: *mut std::ffi::c_void, path: *const c_char, tokens: *mut i32, capacity: usize, n_tokens: *mut usize) -> bool {
+    let mut out = false;
+    !threw("llama_state_load_file", |error, size| cluaiz_state_load_file(ctx, path, tokens, capacity, n_tokens, &mut out, error, size)) && out
+}
+
+/// Saves the state of one sequence with its tokens; the bytes written. 0 when it could not or llama.cpp threw.
+///
+/// # Safety
+/// As `llama_state_save_file`.
+pub unsafe fn llama_state_seq_save_file(ctx: *mut std::ffi::c_void, path: *const c_char, seq_id: i32, tokens: *const i32, n_tokens: usize) -> usize {
+    bytes("llama_state_seq_save_file", |out, error, size| cluaiz_state_seq_save_file(ctx, path, seq_id, tokens, n_tokens, out, error, size))
+}
+
+/// Loads a state of `llama_state_seq_save_file`; the bytes read. 0 when it could not or llama.cpp threw.
+///
+/// # Safety
+/// As `llama_state_load_file`.
+pub unsafe fn llama_state_seq_load_file(ctx: *mut std::ffi::c_void, path: *const c_char, seq_id: i32, tokens: *mut i32, capacity: usize, n_tokens: *mut usize) -> usize {
+    bytes("llama_state_seq_load_file", |out, error, size| cluaiz_state_seq_load_file(ctx, path, seq_id, tokens, capacity, n_tokens, out, error, size))
+}
+
+/// Size of one sequence's state; flags 1 = only the part that cannot be rolled back (sliding-window cells), as
+/// llama-server's context checkpoints use it. 0 when there is none or llama.cpp threw.
+///
+/// # Safety
+/// A live context of this thread.
+pub unsafe fn llama_state_seq_get_size_ext(ctx: *mut std::ffi::c_void, seq_id: i32, flags: u32) -> usize {
+    bytes("llama_state_seq_get_size_ext", |out, error, size| cluaiz_state_seq_get_size(ctx, seq_id, flags, out, error, size))
+}
+
+/// Copies one sequence's state to `data`; the bytes written. 0 when it could not or llama.cpp threw.
+///
+/// # Safety
+/// A live context of this thread, room for `n_bytes`.
+pub unsafe fn llama_state_seq_get_data_ext(ctx: *mut std::ffi::c_void, data: *mut u8, n_bytes: usize, seq_id: i32, flags: u32) -> usize {
+    bytes("llama_state_seq_get_data_ext", |out, error, size| cluaiz_state_seq_get_data(ctx, data, n_bytes, seq_id, flags, out, error, size))
+}
+
+/// Puts a copied state into a sequence; the bytes read. 0 when it could not or llama.cpp threw.
+///
+/// # Safety
+/// A live context of this thread, `n_bytes` bytes of a state of the same model and layout.
+pub unsafe fn llama_state_seq_set_data_ext(ctx: *mut std::ffi::c_void, data: *const u8, n_bytes: usize, seq_id: i32, flags: u32) -> usize {
+    bytes("llama_state_seq_set_data_ext", |out, error, size| cluaiz_state_seq_set_data(ctx, data, n_bytes, seq_id, flags, out, error, size))
+}
+
+/// The number of bytes a state call answers with, 0 when it threw
+fn bytes(name: &str, call: impl FnOnce(*mut usize, *mut c_char, usize) -> bool) -> usize {
+    let mut out = 0;
+    if threw(name, |error, size| call(&mut out, error, size)) { 0 } else { out }
 }
 
 /// Runs a call of a bridge that writes what llama.cpp threw into the buffer it is given and returns false then
