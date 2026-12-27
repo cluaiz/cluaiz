@@ -1,0 +1,16 @@
+first (200, 'The capital of France is Paris.', True)
+in:llama_state_seq_save_file 0 saved thrown 1x PROCESS END -6 (0, "RemoteDisconnected('Remote end closed connection without response')", False)
+   next ok (200, 'The capital of France is Paris.')
+in:llama_state_seq_save_file 0 saved thrown 1x PROCESS END -6 (0, "RemoteDisconnected('Remote end closed connection without response')", False)
+   next ok (200, 'The capital of Italy is Rome.')
+in:llama_state_seq_save_file 0 saved thrown 1x PROCESS END -6 (0, "RemoteDisconnected('Remote end closed connection without response')", False)
+   next ok (200, 'The capital of Japan is Tokyo.')
+in:llama_state_seq_load_file 0 saved thrown 1x PROCESS END -6 (0, "RemoteDisconnected('Remote end closed connection without response')", False)
+   next ok (200, 'The capital of France is Paris.')
+in:llama_state_seq_load_file 0 saved thrown 1x PROCESS END -6 (0, "RemoteDisconnected('Remote end closed connection without response')", False)
+   next ok (200, 'The capital of Italy is Rome.')
+in:llama_state_seq_load_file 0 saved thrown 1x PROCESS END -6 (0, "RemoteDisconnected('Remote end closed connection without response')", False)
+   next ok (200, 'The capital of Japan is Tokyo.')
+DONE saved-before qwen3.5-0.8b-gguf-Q4_K_M
+in:llama_state_seq_save_file 0 saved             thrown 3/3  process ended 3  the request [0, 0, 0]  next right 3/3
+in:llama_state_seq_load_file 0 saved             thrown 3/3  process ended 3  the request [0, 0, 0]  next right 3/3

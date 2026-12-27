@@ -1,0 +1,10 @@
+0bec74f docs(llama): name the test program that makes llama.cpp throw, which is in the repo
+70100f3 fix(llama): unloading a model whose device failed leaves its memory instead of ending the process
+a649db8 fix(llama): an exception in any MTP call ends the guessing, not the process
+c001c66 fix(llama): an exception while a state is saved or loaded is a failed call, not the end of the process
+d55a5fd test(llama): run 187, a throwing llama.cpp and speech beside chat, before and after, on Linux and Windows
+ffed1f8 docs(cep): openrpc.json has the languages of voice.start and the new fields of a job
+ 066fed9d2b6d6db466bc786a8e9ebe3db9f16bc5 engine/llama/llama.cpp (066fed9)
+rustc 1.100.1 (20ddd0171 2026-11-25)
+16
+Ubuntu 24.04.5 LTS
