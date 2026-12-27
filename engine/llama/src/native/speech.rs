@@ -154,8 +154,9 @@ impl SpeechModel {
         let Some(projector) = projector else {
             // SAFETY: handles owned here and not used after.
             unsafe {
-                llama_cpp::llama_free(context.as_ptr());
-                llama_cpp::llama_model_free(model.as_ptr());
+                if llama_cpp::llama_free(context.as_ptr()) {
+                    llama_cpp::llama_model_free(model.as_ptr());
+                }
             }
             bail!("Speech projector load failed; check that it belongs to this model");
         };
@@ -359,8 +360,9 @@ impl Drop for SpeechModel {
         // SAFETY: each handle is owned once and freed in reverse order of creation.
         unsafe {
             mtmd::mtmd_free(self.projector.as_ptr());
-            llama_cpp::llama_free(self.context.as_ptr());
-            llama_cpp::llama_model_free(self.model.as_ptr());
+            if llama_cpp::llama_free(self.context.as_ptr()) {
+                llama_cpp::llama_model_free(self.model.as_ptr());
+            }
         }
     }
 }

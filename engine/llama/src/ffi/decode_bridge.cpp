@@ -9,6 +9,16 @@ extern "C" bool cluaiz_decode(llama_context * ctx, llama_batch batch, bool encod
     return guarded(error, size, [&] { *code = encode ? llama_encode(ctx, batch) : llama_decode(ctx, batch); });
 }
 
+// Frees the context after a wait for its last work. llama.cpp waits in its destructor too, and an exception that
+// leaves a destructor ends the process before any catch. false: the wait threw, and the context stays in memory,
+// because its device would throw again.
+extern "C" bool cluaiz_free(llama_context * ctx, char * error, size_t size) noexcept {
+    return guarded(error, size, [&] {
+        llama_synchronize(ctx);
+        llama_free(ctx);
+    });
+}
+
 extern "C" bool cluaiz_synchronize(llama_context * ctx, char * error, size_t size) noexcept {
     return guarded(error, size, [&] { llama_synchronize(ctx); });
 }

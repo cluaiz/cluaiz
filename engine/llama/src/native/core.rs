@@ -639,12 +639,15 @@ impl Drop for NativeLlama {
             }
             self.chat_tools = None;
             // The draft context reads the target context: freed first
-            self.mtp = None;
+            let mut freed = self.mtp.take().is_none_or(crate::native::speculative::MtpDrafter::free);
             if !self.ctx_ptr.is_null() {
                 self.clear_moe_prefetch();
-                llama_cpp::llama_free(self.ctx_ptr);
+                freed &= llama_cpp::llama_free(self.ctx_ptr);
             }
-            if !self.model_ptr.is_null() {
+            // A context that could not be freed may still have work that reads the weights
+            if !freed {
+                tracing::error!("❌ [Native-Llama] The device failed while the model was unloaded; its memory is free again when the program ends");
+            } else if !self.model_ptr.is_null() {
                 llama_cpp::llama_model_free(self.model_ptr);
             }
         }

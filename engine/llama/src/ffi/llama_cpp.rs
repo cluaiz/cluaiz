@@ -241,9 +241,6 @@ extern "C" {
     /// 🗑️ Free model memory.
     pub fn llama_model_free(model: *mut std::ffi::c_void);
 
-    /// 🗑️ Free context memory.
-    pub fn llama_free(ctx: *mut std::ffi::c_void);
-
     /// Fork-only (`llama.cpp/include/llama-cluaiz.h`, `CLUAIZ_PATCHES.md`): advisory OS prefetch of the
     /// host experts the MoE cache uploads, at most `max_bytes` per upload; 0 = off. Set 0 before `llama_free`.
     pub fn llama_cluaiz_set_moe_prefetch(ctx: *mut std::ffi::c_void, max_bytes: usize);
@@ -278,6 +275,7 @@ extern "C" {
     /// `llama_decode` / `llama_encode` with their exceptions as an error (`decode_bridge.cpp`)
     fn cluaiz_decode(ctx: *mut std::ffi::c_void, batch: LlamaBatch, encode: bool, code: *mut i32, error: *mut c_char, size: usize) -> bool;
     // The calls that wait for the device, the same way
+    fn cluaiz_free(ctx: *mut std::ffi::c_void, error: *mut c_char, size: usize) -> bool;
     fn cluaiz_synchronize(ctx: *mut std::ffi::c_void, error: *mut c_char, size: usize) -> bool;
     pub(super) fn cluaiz_logits_ith(ctx: *mut std::ffi::c_void, i: i32, out: *mut *mut c_float, error: *mut c_char, size: usize) -> bool;
     fn cluaiz_embeddings_ith(ctx: *mut std::ffi::c_void, i: i32, out: *mut *mut c_float, error: *mut c_char, size: usize) -> bool;
@@ -520,6 +518,16 @@ unsafe fn decode_or_encode(ctx: *mut std::ffi::c_void, batch: LlamaBatch, encode
 /// A live context of this thread.
 pub unsafe fn llama_synchronize(ctx: *mut std::ffi::c_void) -> bool {
     !threw("llama_synchronize", |error, size| cluaiz_synchronize(ctx, error, size))
+}
+
+/// 🗑️ Frees a context. False when llama.cpp threw while it waited for the last work: the context is then still
+/// there, and what it uses (its model) has to stay too. A lost device cannot give its memory back before the
+/// process ends.
+///
+/// # Safety
+/// A live context of this thread; not used again after true.
+pub unsafe fn llama_free(ctx: *mut std::ffi::c_void) -> bool {
+    !threw("llama_free", |error, size| cluaiz_free(ctx, error, size))
 }
 
 /// Hidden state of output `i` (negative counts from the end); needs `embeddings` on the context. Null when

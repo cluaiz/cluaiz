@@ -167,10 +167,23 @@ impl MtpDrafter {
     }
 }
 
+impl MtpDrafter {
+    /// Frees the drafter. False when llama.cpp threw while it waited for the last work: its context is then still
+    /// there and needs the model.
+    pub fn free(mut self) -> bool {
+        self.release()
+    }
+
+    fn release(&mut self) -> bool {
+        let handle = std::mem::replace(&mut self.handle, std::ptr::null_mut());
+        // SAFETY: the handle came from cluaiz_mtp_init and is freed once; the bridge takes null as nothing to do.
+        !threw("cluaiz_mtp_free", |error, size| unsafe { cluaiz_mtp_free(handle, error, size) })
+    }
+}
+
 impl Drop for MtpDrafter {
     fn drop(&mut self) {
-        // SAFETY: the handle came from cluaiz_mtp_init and is freed once.
-        threw("cluaiz_mtp_free", |error, size| unsafe { cluaiz_mtp_free(self.handle, error, size) });
+        self.release();
     }
 }
 

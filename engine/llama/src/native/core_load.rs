@@ -425,7 +425,9 @@ impl NativeLlama {
         unsafe {
             if !self.ctx_ptr.is_null() {
                 self.clear_moe_prefetch();
-                llama_cpp::llama_free(self.ctx_ptr);
+                if !llama_cpp::llama_free(self.ctx_ptr) {
+                    return Err(anyhow::anyhow!("Context Resize Failure: the device failed"));
+                }
             }
             self.ctx_ptr = llama_cpp::llama_init_from_model(self.model_ptr, ctx_params);
             if self.ctx_ptr.is_null() {

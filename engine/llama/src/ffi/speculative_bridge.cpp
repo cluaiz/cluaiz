@@ -23,7 +23,15 @@ struct cluaiz_mtp {
     llama_tokens         draft;
 };
 
+// The waits come first: llama.cpp waits for both contexts in destructors, where an exception ends the process.
+// When one throws, nothing is freed.
 static void release(cluaiz_mtp * mtp) {
+    if (mtp->ctx_dft != nullptr) {
+        llama_synchronize(mtp->ctx_dft);
+    }
+    if (mtp->params.speculative.draft.ctx_tgt != nullptr) {
+        llama_synchronize(mtp->params.speculative.draft.ctx_tgt);
+    }
     if (mtp->spec != nullptr) {
         common_speculative_free(mtp->spec);
     }
