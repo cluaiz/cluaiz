@@ -143,8 +143,7 @@ unsafe fn decode_chunk(llama: &NativeLlama, batch: &mut llama_cpp::LlamaBatch, c
     // MTP: the drafter sees every target decode, prompt chunks included (llama-server); it follows
     // the first slot only
     if let Some(mtp) = llama.mtp.as_ref().filter(|_| seq_id == crate::native::context::FIRST_SLOT) {
-        mtp.seq_rm(start as i32);
-        if !mtp.process_run(chunk, start as i32, last) {
+        if !(mtp.seq_rm(start as i32) && mtp.process_run(chunk, start as i32, last)) {
             tracing::warn!("🔮 [MTP] The drafter could not read prompt chunk at {start}; its guesses may be worse");
         }
     }

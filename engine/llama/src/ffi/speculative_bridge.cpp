@@ -2,14 +2,18 @@
 // that reads the model's own multi-token-prediction (NextN) layers. The context and the drafter
 // are made the way llama-server makes them (`common_speculative_init_result`,
 // `common_speculative_init`); the target decode and the verification stay in Rust.
+//
+// Every call that reaches llama.cpp is guarded (`guard.h`): the drafter decodes, reads rows of the target's last
+// decode and waits for the device, and a GPU backend throws there when its device is lost. A call that returns bool
+// and takes `error` says false when llama.cpp threw, and why.
 #include "common.h"
+#include "guard.h"
 #include "llama.h"
 #include "speculative.h"
 
 #include <algorithm>
 #include <cstdint>
-#include <cstdio>
-#include <exception>
+#include <stdexcept>
 #include <vector>
 
 struct cluaiz_mtp {
@@ -19,10 +23,14 @@ struct cluaiz_mtp {
     llama_tokens         draft;
 };
 
-static void cluaiz_mtp_error(char * err, size_t err_len, const char * text) {
-    if (err != nullptr && err_len > 0) {
-        snprintf(err, err_len, "%s", text);
+static void release(cluaiz_mtp * mtp) {
+    if (mtp->spec != nullptr) {
+        common_speculative_free(mtp->spec);
     }
+    if (mtp->ctx_dft != nullptr) {
+        llama_free(mtp->ctx_dft);
+    }
+    delete mtp;
 }
 
 // The MTP draft context over the target's NextN layers (the model was loaded with `load_mtp`), and
@@ -35,13 +43,14 @@ extern "C" cluaiz_mtp * cluaiz_mtp_init(
         int32_t         n_max,
         float           p_min,
         char          * err,
-        size_t          err_len) {
+        size_t          err_len) noexcept {
     if (llama_model_n_layer_nextn(model_tgt) <= 0) {
-        cluaiz_mtp_error(err, err_len, "the model has no multi-token-prediction layers");
+        write_error(err, err_len, "the model has no multi-token-prediction layers");
         return nullptr;
     }
-    auto * mtp = new cluaiz_mtp();
-    try {
+    cluaiz_mtp * mtp = nullptr;
+    const bool made = guarded(err, err_len, [&] {
+        mtp = new cluaiz_mtp();
         mtp->params.speculative.types       = { COMMON_SPECULATIVE_TYPE_DRAFT_MTP };
         mtp->params.speculative.draft.n_max = n_max;
         // a draft stops at the first guess the drafter gives less than p_min (llama-server
@@ -67,45 +76,27 @@ extern "C" cluaiz_mtp * cluaiz_mtp_init(
 
         mtp->ctx_dft = llama_init_from_model(model_tgt, cparams);
         if (mtp->ctx_dft == nullptr) {
-            cluaiz_mtp_error(err, err_len, "llama.cpp could not create the MTP draft context");
-            delete mtp;
-            return nullptr;
+            throw std::runtime_error("llama.cpp could not create the MTP draft context");
         }
 
         mtp->params.speculative.draft.ctx_tgt = ctx_tgt;
         mtp->params.speculative.draft.ctx_dft = mtp->ctx_dft;
         mtp->spec = common_speculative_init(mtp->params.speculative, 1);
         if (mtp->spec == nullptr) {
-            cluaiz_mtp_error(err, err_len, "llama.cpp could not start the MTP drafter");
-            llama_free(mtp->ctx_dft);
-            delete mtp;
-            return nullptr;
+            throw std::runtime_error("llama.cpp could not start the MTP drafter");
         }
+    });
+    if (made) {
         return mtp;
-    } catch (const std::exception & e) {
-        cluaiz_mtp_error(err, err_len, e.what());
-        if (mtp->spec != nullptr) {
-            common_speculative_free(mtp->spec);
-        }
-        if (mtp->ctx_dft != nullptr) {
-            llama_free(mtp->ctx_dft);
-        }
-        delete mtp;
-        return nullptr;
     }
+    if (mtp != nullptr) {
+        guarded(nullptr, 0, [&] { release(mtp); });
+    }
+    return nullptr;
 }
 
-extern "C" void cluaiz_mtp_free(cluaiz_mtp * mtp) {
-    if (mtp == nullptr) {
-        return;
-    }
-    if (mtp->spec != nullptr) {
-        common_speculative_free(mtp->spec);
-    }
-    if (mtp->ctx_dft != nullptr) {
-        llama_free(mtp->ctx_dft);
-    }
-    delete mtp;
+extern "C" bool cluaiz_mtp_free(cluaiz_mtp * mtp, char * error, size_t size) noexcept {
+    return mtp == nullptr || guarded(error, size, [&] { release(mtp); });
 }
 
 // The most tokens one draft can hold (after llama.cpp's own limits for the model)
@@ -115,39 +106,40 @@ extern "C" int32_t cluaiz_mtp_n_max(const cluaiz_mtp * mtp) {
 
 // Tells the drafter about tokens the target just decoded (sequence 0): every target decode,
 // prompt chunks included, as llama-server does after each `llama_decode`. `output[i]` is the
-// batch's logits flag of token i.
+// batch's logits flag of token i. `ok`: the drafter's own answer.
 extern "C" bool cluaiz_mtp_process(
         cluaiz_mtp        * mtp,
         const llama_token * tokens,
         const llama_pos   * pos,
         const int8_t      * output,
-        int32_t             n_tokens) {
+        int32_t             n_tokens,
+        bool              * ok,
+        char              * error,
+        size_t              size) noexcept {
+    *ok = true;
     if (mtp == nullptr || n_tokens <= 0) {
         return true;
     }
-    try {
+    return guarded(error, size, [&] {
         common_batch batch(mtp->ctx_dft);
         for (int32_t i = 0; i < n_tokens; i++) {
             batch.add(tokens[i], pos[i], 0, output[i] != 0);
         }
-        return common_speculative_process(mtp->spec, batch);
-    } catch (const std::exception &) {
-        return false;
-    }
+        *ok = common_speculative_process(mtp->spec, batch);
+    });
 }
 
 // A new generation over `prompt` (the tokens in the target context)
-extern "C" void cluaiz_mtp_begin(cluaiz_mtp * mtp, const llama_token * prompt, int32_t n_prompt) {
-    if (mtp == nullptr) {
-        return;
-    }
-    llama_tokens tokens(prompt, prompt + (n_prompt > 0 ? n_prompt : 0));
-    common_speculative_begin(mtp->spec, 0, tokens);
+extern "C" bool cluaiz_mtp_begin(cluaiz_mtp * mtp, const llama_token * prompt, int32_t n_prompt, char * error, size_t size) noexcept {
+    return mtp == nullptr || guarded(error, size, [&] {
+        llama_tokens tokens(prompt, prompt + (n_prompt > 0 ? n_prompt : 0));
+        common_speculative_begin(mtp->spec, 0, tokens);
+    });
 }
 
 // Drafts up to `n_max` tokens after `id_last`, which goes into the target at `pos0`; `prompt` holds
-// the tokens before it. Writes them to `out` (room for `cap`) and returns how many.
-extern "C" int32_t cluaiz_mtp_draft(
+// the tokens before it. Writes them to `out` (room for `cap`) and their number to `n_out`.
+extern "C" bool cluaiz_mtp_draft(
         cluaiz_mtp        * mtp,
         llama_pos           pos0,
         llama_token         id_last,
@@ -155,11 +147,15 @@ extern "C" int32_t cluaiz_mtp_draft(
         int32_t             n_prompt,
         int32_t             n_max,
         llama_token       * out,
-        int32_t             cap) {
+        int32_t             cap,
+        int32_t           * n_out,
+        char              * error,
+        size_t              size) noexcept {
+    *n_out = 0;
     if (mtp == nullptr || n_max <= 0 || cap <= 0) {
-        return 0;
+        return true;
     }
-    try {
+    return guarded(error, size, [&] {
         llama_tokens before(prompt, prompt + (n_prompt > 0 ? n_prompt : 0));
         mtp->draft.clear();
         auto & dp = common_speculative_get_draft_params(mtp->spec, 0);
@@ -175,22 +171,16 @@ extern "C" int32_t cluaiz_mtp_draft(
         for (int32_t i = 0; i < n; i++) {
             out[i] = mtp->draft[i];
         }
-        return n;
-    } catch (const std::exception &) {
-        return 0;
-    }
+        *n_out = n;
+    });
 }
 
 // How many tokens of the last draft the target accepted
-extern "C" void cluaiz_mtp_accept(cluaiz_mtp * mtp, uint16_t n_accepted) {
-    if (mtp != nullptr) {
-        common_speculative_accept(mtp->spec, 0, n_accepted);
-    }
+extern "C" bool cluaiz_mtp_accept(cluaiz_mtp * mtp, uint16_t n_accepted, char * error, size_t size) noexcept {
+    return mtp == nullptr || guarded(error, size, [&] { common_speculative_accept(mtp->spec, 0, n_accepted); });
 }
 
 // Removes the draft context's tokens from `p0` on, as the target's are removed
-extern "C" void cluaiz_mtp_seq_rm(cluaiz_mtp * mtp, llama_pos p0) {
-    if (mtp != nullptr) {
-        llama_memory_seq_rm(llama_get_memory(mtp->ctx_dft), 0, p0, -1);
-    }
+extern "C" bool cluaiz_mtp_seq_rm(cluaiz_mtp * mtp, llama_pos p0, char * error, size_t size) noexcept {
+    return mtp == nullptr || guarded(error, size, [&] { llama_memory_seq_rm(llama_get_memory(mtp->ctx_dft), 0, p0, -1); });
 }

@@ -673,7 +673,8 @@ grows, and MTP can lose, when:
 ### Failure and recovery
 
 - Drafter cannot be made (no NextN layers, context creation fails): logged, the model runs without MTP.
-- Drafter fails to read a batch: drafting stops for that answer; generation continues plain.
+- Drafter fails to read a batch, or llama.cpp throws in any of its calls (`guard.h`): the log says which, drafting
+  stops for that answer, and generation continues plain. Run 189 made each of these calls throw.
 - Target cannot drop refused guesses (`llama_memory_seq_rm` false): the answer stops with `stop = error`
   and an error line. Not seen in tests.
 - Generation stops with guesses unchecked: the KV of both contexts is cut back to the last kept token.

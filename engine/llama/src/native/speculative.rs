@@ -9,15 +9,17 @@
 //! rules) or forced by the `CLUAIZ_MTP` test override ([`env_override`]); its memory is not in the
 //! load plan yet.
 
+use crate::ffi::llama_cpp::threw;
 use std::ffi::{c_char, c_void, CStr};
 use std::sync::atomic::{AtomicU64, Ordering};
 
+// Those that take `error` return false when llama.cpp threw (`guard.h`)
 unsafe extern "C" {
     fn cluaiz_mtp_init(model: *mut c_void, ctx: *mut c_void, n_max: i32, p_min: f32, err: *mut c_char, err_len: usize) -> *mut c_void;
-    fn cluaiz_mtp_free(mtp: *mut c_void);
+    fn cluaiz_mtp_free(mtp: *mut c_void, error: *mut c_char, size: usize) -> bool;
     fn cluaiz_mtp_n_max(mtp: *const c_void) -> i32;
-    fn cluaiz_mtp_process(mtp: *mut c_void, tokens: *const i32, pos: *const i32, output: *const i8, n_tokens: i32) -> bool;
-    fn cluaiz_mtp_begin(mtp: *mut c_void, prompt: *const i32, n_prompt: i32);
+    fn cluaiz_mtp_process(mtp: *mut c_void, tokens: *const i32, pos: *const i32, output: *const i8, n_tokens: i32, ok: *mut bool, error: *mut c_char, size: usize) -> bool;
+    fn cluaiz_mtp_begin(mtp: *mut c_void, prompt: *const i32, n_prompt: i32, error: *mut c_char, size: usize) -> bool;
     fn cluaiz_mtp_draft(
         mtp: *mut c_void,
         pos0: i32,
@@ -27,9 +29,12 @@ unsafe extern "C" {
         n_max: i32,
         out: *mut i32,
         cap: i32,
-    ) -> i32;
-    fn cluaiz_mtp_accept(mtp: *mut c_void, n_accepted: u16);
-    fn cluaiz_mtp_seq_rm(mtp: *mut c_void, p0: i32);
+        n_out: *mut i32,
+        error: *mut c_char,
+        size: usize,
+    ) -> bool;
+    fn cluaiz_mtp_accept(mtp: *mut c_void, n_accepted: u16, error: *mut c_char, size: usize) -> bool;
+    fn cluaiz_mtp_seq_rm(mtp: *mut c_void, p0: i32, error: *mut c_char, size: usize) -> bool;
 }
 
 /// Tokens drafted per step, llama-server's default (`--spec-draft-n-max 3`)
@@ -68,7 +73,9 @@ pub fn p_min() -> f32 {
 }
 
 /// llama.cpp's MTP drafter over a loaded model and its context. Freed before the context. Used only
-/// by the thread that owns the context (every generation call holds `&mut NativeLlama`).
+/// by the thread that owns the context (every generation call holds `&mut NativeLlama`). A call that returns
+/// false could not do its work or llama.cpp threw in it: the drafter then no longer follows the target, and the
+/// answer goes on without guesses.
 pub struct MtpDrafter {
     handle: *mut c_void,
     /// Tokens drafted and accepted since load, for the log
@@ -103,7 +110,10 @@ impl MtpDrafter {
     pub fn process(&self, tokens: &[i32], pos: &[i32], output: &[i8]) -> bool {
         let n = tokens.len().min(pos.len()).min(output.len());
         // SAFETY: the three slices hold at least n entries.
-        unsafe { cluaiz_mtp_process(self.handle, tokens.as_ptr(), pos.as_ptr(), output.as_ptr(), n as i32) }
+        let mut ok = false;
+        !threw("cluaiz_mtp_process", |error, size| unsafe {
+            cluaiz_mtp_process(self.handle, tokens.as_ptr(), pos.as_ptr(), output.as_ptr(), n as i32, &mut ok, error, size)
+        }) && ok
     }
 
     /// The tokens of a batch the target decoded from position `start`, all in sequence 0
@@ -122,41 +132,45 @@ impl MtpDrafter {
         self.process(tokens, &pos, &vec![1i8; tokens.len()])
     }
 
-    pub fn begin(&self, prompt: &[i32]) {
+    /// A new answer over `prompt` (the tokens in the target's context)
+    pub fn begin(&self, prompt: &[i32]) -> bool {
         // SAFETY: live handle; the slice is read during the call only.
-        unsafe { cluaiz_mtp_begin(self.handle, prompt.as_ptr(), prompt.len() as i32) }
+        !threw("cluaiz_mtp_begin", |error, size| unsafe { cluaiz_mtp_begin(self.handle, prompt.as_ptr(), prompt.len() as i32, error, size) })
     }
 
-    /// Up to `n_max` guesses after `id_last` (which goes in at `pos0`; `prompt` = the tokens before it)
+    /// Up to `n_max` guesses after `id_last` (which goes in at `pos0`; `prompt` = the tokens before it); none
+    /// when llama.cpp threw
     pub fn draft(&self, pos0: i32, id_last: i32, prompt: &[i32], n_max: i32) -> Vec<i32> {
         let cap = n_max.max(0) as usize;
         let mut out = vec![0i32; cap];
+        let mut n = 0;
         // SAFETY: live handle; out has room for cap tokens.
-        let n = unsafe {
-            cluaiz_mtp_draft(self.handle, pos0, id_last, prompt.as_ptr(), prompt.len() as i32, n_max, out.as_mut_ptr(), cap as i32)
-        };
-        out.truncate(n.max(0) as usize);
+        let failed = threw("cluaiz_mtp_draft", |error, size| unsafe {
+            cluaiz_mtp_draft(self.handle, pos0, id_last, prompt.as_ptr(), prompt.len() as i32, n_max, out.as_mut_ptr(), cap as i32, &mut n, error, size)
+        });
+        out.truncate(if failed { 0 } else { n.max(0) as usize });
         self.drafted.fetch_add(out.len() as u64, Ordering::Relaxed);
         out
     }
 
-    pub fn accept(&self, n_accepted: usize) {
+    /// How many tokens of the last draft the target kept
+    pub fn accept(&self, n_accepted: usize) -> bool {
         self.accepted.fetch_add(n_accepted as u64, Ordering::Relaxed);
         // SAFETY: live handle.
-        unsafe { cluaiz_mtp_accept(self.handle, n_accepted.min(u16::MAX as usize) as u16) }
+        !threw("cluaiz_mtp_accept", |error, size| unsafe { cluaiz_mtp_accept(self.handle, n_accepted.min(u16::MAX as usize) as u16, error, size) })
     }
 
     /// Drops the draft context's tokens from `p0` on (the target's were dropped too)
-    pub fn seq_rm(&self, p0: i32) {
+    pub fn seq_rm(&self, p0: i32) -> bool {
         // SAFETY: live handle.
-        unsafe { cluaiz_mtp_seq_rm(self.handle, p0.max(0)) }
+        !threw("cluaiz_mtp_seq_rm", |error, size| unsafe { cluaiz_mtp_seq_rm(self.handle, p0.max(0), error, size) })
     }
 }
 
 impl Drop for MtpDrafter {
     fn drop(&mut self) {
         // SAFETY: the handle came from cluaiz_mtp_init and is freed once.
-        unsafe { cluaiz_mtp_free(self.handle) }
+        threw("cluaiz_mtp_free", |error, size| unsafe { cluaiz_mtp_free(self.handle, error, size) });
     }
 }
 

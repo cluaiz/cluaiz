@@ -54,9 +54,7 @@ pub(super) unsafe fn generate(
     // MTP (not with media in the prompt: the drafter did not see it)
     // MTP's drafter follows one sequence: the first slot's
     let mut mtp = llama.mtp.as_ref().filter(|_| mtp_allowed && gen.seq_id == crate::native::context::FIRST_SLOT);
-    if let Some(m) = mtp {
-        m.begin(&seq.history);
-    }
+    mtp = mtp.filter(|m| m.begin(&seq.history));
     let mtp_before = mtp.map(|m| m.totals());
     // With MTP the prompt numbers are the wall clock of the prompt work: the target's decodes and the
     // drafter reading every chunk (its cost on long prompts), up to the moment the last chunk has
@@ -99,10 +97,7 @@ pub(super) unsafe fn generate(
                 // the KV keeps the agreed guesses, the rest goes
                 let refused = j < draft.len();
                 seq.check = None;
-                if let Some(m) = mtp {
-                    m.accept(j);
-                    m.seq_rm(seq.n_cur);
-                }
+                mtp = mtp.filter(|m| m.accept(j) && m.seq_rm(seq.n_cur));
                 if refused && !llama_cpp::llama_memory_seq_rm(mem, gen.seq_id, seq.n_cur, -1) {
                     tracing::error!("❌ [MTP] The target could not drop refused guesses at {}", seq.n_cur);
                     seq.report.stop = "error";
@@ -131,7 +126,7 @@ pub(super) unsafe fn generate(
                     let n_max = if probing { 0 } else { m.n_max().min(room).min(left) };
                     let draft = if n_max > 0 { m.draft(seq.n_cur, next_token_id, &seq.history[..seq.history.len().saturating_sub(1)], n_max) } else { Vec::new() };
                     // What the drafter wrote from this token on is decoded again with the target's rows
-                    m.seq_rm(seq.n_cur);
+                    mtp = mtp.filter(|m| m.seq_rm(seq.n_cur));
                     draft
                 }
                 None => Vec::new(),
