@@ -126,6 +126,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
             .error(-32004, "tool_not_found", "No installed tool of this kind and name")
             .error(-32602, "invalid_params", "An unknown `security_mode` / `execution_mode`, a bad `name`, or a `user_settings` name or permission the tool does not ask for")
             .error(-32010, "tool_operation_failed", "The tool registry or the user's settings could not be saved")
+            .error(-32002, "forbidden", "Only the owner sends `security_mode`, `execution_mode`, `trust_annotations` or `permissions` (`data.needs: \"owner\"`)")
             .example(
                 json!({"kind":"skill","name":"installed-tool","patch":{"enabled":true}}),
                 json!({"schema":{},"values":{"enabled":true},"user_settings":[]}),
@@ -178,8 +179,9 @@ pub fn register(registry: &mut Registry<CallCtx>) {
         "tools.write_file",
         Meta::new(
             Scope::Write,
-            "Write SKILL.md or package.json in an installed tool package",
+            "Write SKILL.md or package.json in an installed tool package (owner only)",
         )
+        .owner_only()
         .no_mcp()
         .error(-32004, "tool_not_found", "No installed tool of this kind and name")
         .error(-32602, "invalid_params", "`name` is not 1–64 lowercase letters, digits, dots, underscores or hyphens")

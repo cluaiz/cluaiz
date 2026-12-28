@@ -383,6 +383,8 @@ fn owners_choice(section: Section, patch: &Value) -> bool {
     match section {
         Section::Auth => true,
         Section::Engine => FIELDS.iter().any(|field| patch.get(field).is_some()),
+        // The backups hold the keys: moving their folder would open the old ones
+        Section::Ops => patch.get("backup_dir").is_some(),
         _ => false,
     }
 }

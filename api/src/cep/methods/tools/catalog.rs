@@ -140,6 +140,11 @@ pub async fn get(ctx: CallCtx, call: Call, target: Target) -> Result<Value, CepE
 }
 
 pub async fn set(ctx: CallCtx, call: Call, params: Set) -> Result<Value, CepError> {
+    // What a tool may do, and whether it asks first, is the owner's choice, as `config.set` keeps it
+    let asked = &params.patch;
+    if !call.principal.owner && (asked.security_mode.is_some() || asked.execution_mode.is_some() || asked.trust_annotations.is_some() || asked.permissions.is_some()) {
+        return Err(CepError::forbidden("owner"));
+    }
     let target = Target {
         kind: params.kind,
         name: params.name,
