@@ -86,8 +86,10 @@ Automation webhooks write the same lines (`automation/host/src/webhook.rs:43`).
   - **Logic:** serde struct with a default function per field; `load` / `save` against
     `EnvironmentManager::current().config_dir()/permission.json`.
   - **Flow of `merge_patch`:** every known field is validated into a local value first (enum fields
-    against their allowed list, switches as booleans); only when all pass are they assigned. Object
-    fields (`api_auth`, `active_slots`, `exec`, `chat_models`, `vector_models`) are replaced whole
+    against their allowed list, switches as booleans); only when all pass are they assigned. Of
+    `api_auth` only `required` changes: the keys belong to `tokens.*`, so a patch without them, or with
+    the list as `config.get` showed it, keeps them, and any other list is an error (test
+    `the_login_switch_changes_alone_and_never_the_keys`). The other object fields (`active_slots`, `exec`, `chat_models`, `vector_models`) are replaced whole
     when they parse, skipped when they do not.
   - **Why the address is not patched:** `api_port`, `api_host`, `connection_protocol` change only
     through the CLI (`cluaiz permission port|host`) or the file, never through a remote CEP call.

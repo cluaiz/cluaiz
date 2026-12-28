@@ -101,7 +101,7 @@ This request uses the documented selection. Read the result semantics below befo
 
 ### 2. Read every section
 
-Use only in a trusted client because the engine section can contain security settings.
+Use only in a trusted client because the engine section can contain security settings. `engine.api_auth` has the login switch (`required`) and the API keys by name, hint and rules; it never has a key or its hash. The owner reads a key stored plain with `tokens.show`.
 The read-only `engine.max_attachment_bytes` reports the current encoded source limit per attachment, in bytes.
 
 ```json

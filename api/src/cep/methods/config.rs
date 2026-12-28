@@ -177,6 +177,8 @@ async fn section_value(ctx: &CallCtx, section: Section) -> Value {
                         .map(|(id, _, _)| id).collect::<Vec<_>>());
                 }
             }
+            // Names and hints only: any key with the read scope can call `config.get`
+            engine["api_auth"] = json!(schema.api_auth.shown());
             engine["api_port"] = json!(live_port);
             engine["saved_api_port"] = json!(schema.api_port);
             engine["max_attachment_bytes"] = json!(settings.media.limits.max_input_bytes());
@@ -396,12 +398,17 @@ pub fn register(registry: &mut Registry<CallCtx>) {
             Meta::new(Scope::Write, "Changes the given fields of one settings section; answers with the section as saved")
                 .no_mcp()
                 .error(-32602, "invalid_params", "An unknown field or an invalid value in `patch` (section engine ignores unknown fields instead)")
+                .error(-32002, "forbidden", "`api_auth` of section engine was sent by someone other than the owner")
                 .error(-32010, "settings_not_saved", "settings.json or permission.json could not be written")
                 .example(
                 json!({ "section": "context", "patch": { "cross_chat": "ask" } }),
                 json!({ "context": { "cross_chat": "ask" } }),
             ),
-            |ctx: CallCtx, _: Call, p: Set| async move {
+            |ctx: CallCtx, call: Call, p: Set| async move {
+                // Who may call the Engine is the owner's choice, as in `tokens.*`
+                if p.section == Section::Engine && p.patch.get("api_auth").is_some() && !call.principal.owner {
+                    return Err(CepError::forbidden("owner"));
+                }
                 let storage_before = Settings::current().auth.key_storage;
                 set(&ctx, p.section, p.patch).await?;
                 let mut out = serde_json::Map::new();

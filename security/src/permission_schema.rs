@@ -270,6 +270,7 @@ impl PermissionSchema {
             }
         };
         let modes: Vec<&str> = SECURITY_MODES.iter().map(|m| m.id).collect();
+        let login = obj.get("api_auth").map(|patch| self.api_auth.switch_of(patch)).transpose()?.flatten();
         let mode = text("agent_security_mode", &modes)?;
         let os_sandbox = text("os_sandbox", &OS_SANDBOX_MODES)?;
         let flags = [
@@ -292,10 +293,8 @@ impl PermissionSchema {
             }
         }
         {
-            if let Some(auth_val) = obj.get("api_auth") {
-                if let Ok(incoming) = serde_json::from_value::<ApiAuth>(auth_val.clone()) {
-                    self.api_auth = incoming;
-                }
+            if let Some(required) = login {
+                self.api_auth.required = required;
             }
             if let Some(slots) = obj.get("active_slots") {
                 if let Ok(parsed) = serde_json::from_value::<HashMap<String, SlotConfig>>(slots.clone()) {
@@ -365,6 +364,62 @@ mod merge_tests {
         assert_eq!(schema.os_sandbox, "required");
         assert!(schema.merge_patch(&serde_json::json!({"os_sandbox": "maybe"})).is_err());
         assert_eq!(schema.os_sandbox, "required", "a bad value saves nothing");
+    }
+
+    #[test]
+    fn the_login_switch_changes_alone_and_never_the_keys() {
+        use serde_json::json;
+        let mut schema = PermissionSchema::default();
+        let now = chrono::Utc::now();
+        schema.api_auth.add(ApiToken::new("plain", "sk-cluaiz-test0000aaaa1111", cluaiz_core::KeyStorage::Plain, now)).unwrap();
+        schema.api_auth.add(ApiToken::new("hashed", "sk-cluaiz-test0000bbbb2222", cluaiz_core::KeyStorage::Hash, now)).unwrap();
+        let keys = schema.api_auth.tokens.clone();
+
+        schema.merge_patch(&json!({ "api_auth": { "required": true } })).unwrap();
+        assert!(schema.api_auth.required);
+        assert_eq!(schema.api_auth.tokens, keys);
+
+        // The list sent back as it was read, with or without the key values
+        for list in [json!(keys), json!(schema.api_auth.shown().tokens)] {
+            schema.merge_patch(&json!({ "api_auth": { "required": false, "tokens": list } })).unwrap();
+            assert!(!schema.api_auth.required);
+            assert_eq!(schema.api_auth.tokens, keys);
+            schema.api_auth.required = true;
+        }
+
+        // Every other value is an error, and nothing of the patch is saved
+        for bad in [
+            json!({ "required": false, "tokens": [] }),
+            json!({ "required": false, "tokens": ["sk-cluaiz-other00000000"] }),
+            json!({ "required": false, "tokens": [{ "name": "new", "token": "sk-cluaiz-other00000000" }] }),
+            json!({ "required": "no" }),
+            json!({ "required": null }),
+            json!({ "requird": false }),
+            json!(false),
+            json!(null),
+        ] {
+            let patch = json!({ "api_auth": bad, "agent_security_mode": "full_access" });
+            assert!(schema.merge_patch(&patch).is_err(), "{patch}");
+            assert!(schema.api_auth.required, "{patch}");
+            assert_eq!(schema.api_auth.tokens, keys, "{patch}");
+            assert_ne!(schema.agent_security_mode, "full_access", "{patch}");
+        }
+        schema.merge_patch(&json!({ "api_auth": {} })).unwrap();
+        assert!(schema.api_auth.required, "an empty patch changes nothing");
+    }
+
+    #[test]
+    fn the_shown_keys_hold_no_key_and_no_hash() {
+        let mut auth = ApiAuth::default();
+        for (name, key, storage) in [
+            ("plain", "sk-cluaiz-test0000aaaa1111", cluaiz_core::KeyStorage::Plain),
+            ("hashed", "sk-cluaiz-test0000bbbb2222", cluaiz_core::KeyStorage::Hash),
+        ] {
+            auth.add(ApiToken::new(name, key, storage, chrono::Utc::now())).unwrap();
+        }
+        let shown = serde_json::to_string(&auth.shown()).unwrap();
+        assert!(shown.contains("…1111") && shown.contains("\"hashed\""), "{shown}");
+        assert!(!shown.contains("test0000") && !shown.contains(&crate::api_keys::hash_key("sk-cluaiz-test0000bbbb2222")), "{shown}");
     }
 
     #[test]

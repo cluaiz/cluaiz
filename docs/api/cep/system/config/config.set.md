@@ -48,6 +48,9 @@ errors:
   - code: -32602
     type: "invalid_params"
     when: "An unknown field or an invalid value in `patch` (section engine ignores unknown fields instead)"
+  - code: -32002
+    type: "forbidden"
+    when: "`api_auth` of section engine was sent by someone other than the owner"
   - code: -32010
     type: "settings_not_saved"
     when: "settings.json or permission.json could not be written"
@@ -171,14 +174,34 @@ Use actual validated policy fields; changing percentages is not a one-off chat c
 }
 ```
 
-### 5. Change the agent's security mode
+### 5. Require a key from every client
 
-Section `engine` saves `agent_security_mode` (`full_access`, `sandboxed` or `strict`), `os_sandbox` (`auto`, `required` or `off`) and the switches `stream_telemetry`, `lazy_load_model` and `model_header_info`, besides `api_auth`, `active_slots`, `chat_models`, `vector_models` and `exec`. A wrong value for one of these is `invalid_params` and saves nothing. The address fields `api_port`, `api_host` and `connection_protocol` are not changed by this method. The next tool call reads the new mode.
+`api_auth.required` in section `engine` turns the login on or off alone; the saved API keys are never changed by it. Only the owner may send `api_auth` (`forbidden` for everyone else). `tokens` may be left out, or sent back as `config.get` returned it; any other list is `invalid_params`, because keys are made, replaced and removed with `tokens.create`, `tokens.rotate` and `tokens.revoke`. The next request already needs a key, also from the client that turned the login on, unless it sends the owner's session token (`cluaiz token session`).
 
 ```json
 {
   "jsonrpc": "2.0",
   "id": 5,
+  "method": "config.set",
+  "params": {
+    "section": "engine",
+    "patch": {
+      "api_auth": {
+        "required": true
+      }
+    }
+  }
+}
+```
+
+### 6. Change the agent's security mode
+
+Section `engine` saves `agent_security_mode` (`full_access`, `sandboxed` or `strict`), `os_sandbox` (`auto`, `required` or `off`) and the switches `stream_telemetry`, `lazy_load_model` and `model_header_info`, besides `api_auth.required`, `active_slots`, `chat_models`, `vector_models` and `exec`. A wrong value for one of these is `invalid_params` and saves nothing. The address fields `api_port`, `api_host` and `connection_protocol` are not changed by this method. The next tool call reads the new mode.
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 6,
   "method": "config.set",
   "params": {
     "section": "engine",

@@ -170,6 +170,33 @@ pub struct ApiAuth {
 }
 
 impl ApiAuth {
+    /// The login switch and the keys as `config.get` shows them: the stored record without the key
+    /// and without its hash
+    pub fn shown(&self) -> Self {
+        let hide = |key: &ApiToken| ApiToken { token: None, hash: None, hint: key.shown_hint(), ..key.clone() };
+        Self { required: self.required, tokens: self.tokens.iter().map(hide).collect() }
+    }
+
+    /// Reads the switch from an `api_auth` settings patch. Keys are made, replaced and removed only by
+    /// `tokens.*`, so a patch never changes them: `tokens` may be sent back as it was read, and any
+    /// other list is an error.
+    pub fn switch_of(&self, patch: &serde_json::Value) -> Result<Option<bool>, String> {
+        let fields = patch.as_object().ok_or("api_auth must be an object")?;
+        if let Some(unknown) = fields.keys().find(|name| !matches!(name.as_str(), "required" | "tokens")) {
+            return Err(format!("api_auth has no field '{unknown}'"));
+        }
+        if let Some(sent) = fields.get("tokens") {
+            let same = |keys: &[ApiToken]| serde_json::to_value(keys).is_ok_and(|keys| keys == *sent);
+            if !same(&self.tokens) && !same(&self.shown().tokens) {
+                return Err("api_auth.tokens cannot be changed here; use tokens.create, tokens.rotate and tokens.revoke".into());
+            }
+        }
+        match fields.get("required") {
+            None => Ok(None),
+            Some(value) => value.as_bool().map(Some).ok_or_else(|| "api_auth.required must be true or false".into()),
+        }
+    }
+
     pub fn generate_token() -> String {
         format!("{KEY_PREFIX}{}", uuid::Uuid::new_v4().simple())
     }
