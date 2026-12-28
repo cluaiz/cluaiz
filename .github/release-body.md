@@ -38,7 +38,8 @@
 - **API keys:** make a new key for each client with `cluaiz token create`, then restart the Engine. The App on the same computer connects as before.
 - **Login:** stays as it was, on or off.
 - **Carried over:** notes, prompts, context settings and installed models.
-- **Set again:** the other settings of `permission.json`, such as the port; your old values are in `permission.json.broken`. Chats start new, and the old chat files stay in the Cluaiz home.
+- **If you had API keys, set again:** the other settings of `permission.json`, such as the port and the listen address (`api_host`); your old values are in `permission.json.broken`. With a listen address of your own, start the first time with `CLUAIZ_HOST=<address>`.
+- **Chats:** start new; the old chat files stay in the Cluaiz home.
 
 Found a bug? Open an issue with the output of `cluaiz --version` and `cluaiz status`.
 
