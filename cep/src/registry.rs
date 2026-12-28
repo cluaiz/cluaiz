@@ -2,6 +2,7 @@
 //! method is described once: its Rust params type is its schema.
 
 use crate::approval::{params_digest, ApprovalStore};
+use crate::closed::Closed;
 use crate::error::CepError;
 use crate::principal::{OnDenied, Principal, Scope};
 use crate::task::TaskStore;
@@ -132,6 +133,8 @@ pub struct Shared {
     pub tasks: Arc<TaskStore>,
     /// Discovery entries, built once the registry is complete
     pub(crate) discovery: OnceLock<crate::discover::Discovery>,
+    /// Files and folders only the owner may touch, asked for at every check (see `Engine::with_closed`)
+    pub(crate) closed: OnceLock<fn() -> Closed>,
 }
 
 /// One call, as its method sees it: who calls, and the protocol services. A clone (for work
@@ -147,11 +150,13 @@ pub struct Call {
     /// (a copy with two outside paths, an audio run with an outside model and source)
     approved: Arc<AtomicBool>,
     pub(crate) audited: Arc<AtomicBool>,
+    /// The closed paths, asked for once in a call: a listing checks every file
+    closed: Arc<OnceLock<Closed>>,
 }
 
 impl Call {
     pub(crate) fn new(principal: Arc<Principal>, method: &'static str, digest: [u8; 32], approval: Option<String>, shared: Arc<Shared>) -> Self {
-        Self { principal, method, digest, approval, shared, approved: Arc::new(AtomicBool::new(false)), audited: Arc::default() }
+        Self { principal, method, digest, approval, shared, approved: Arc::new(AtomicBool::new(false)), audited: Arc::default(), closed: Arc::default() }
     }
 
     /// Writes this call to the audit log although its method is a `stream_packet`: the packet that
@@ -179,12 +184,34 @@ impl Call {
     /// Roots check for a path the method already resolved (canonical): inside goes on; outside is
     /// `forbidden`, or an approval for a principal that asks the user
     pub fn check_path(&self, resolved: &Path) -> Result<(), CepError> {
+        self.check_closed(|closed| closed.hides(resolved, self.principal.roots.as_deref().unwrap_or_default()))?;
         if self.principal.within_roots(resolved) {
             return Ok(());
         }
         match self.principal.on_denied {
             OnDenied::Error => Err(CepError::forbidden("roots")),
             OnDenied::Ask => self.require_approval(&resolved.display().to_string()),
+        }
+    }
+
+    /// `check_path` for a path the call writes, deletes or moves
+    pub fn check_write(&self, resolved: &Path) -> Result<(), CepError> {
+        self.check_closed(|closed| closed.keeps(resolved))?;
+        self.check_path(resolved)
+    }
+
+    /// `check_path` for a call that takes the whole folder (delete, move, copy, open as a project): nothing
+    /// inside it may be closed either
+    pub fn check_tree(&self, resolved: &Path) -> Result<(), CepError> {
+        self.check_closed(|closed| closed.hides_inside(resolved))?;
+        self.check_path(resolved)
+    }
+
+    fn check_closed(&self, touches: impl Fn(&Closed) -> bool) -> Result<(), CepError> {
+        let closed = self.shared.closed.get().filter(|_| !self.principal.owner);
+        match closed.is_some_and(|paths| touches(self.closed.get_or_init(paths))) {
+            true => Err(CepError::forbidden("owner")),
+            false => Ok(()),
         }
     }
 

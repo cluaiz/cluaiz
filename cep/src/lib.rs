@@ -5,6 +5,7 @@
 //! `Registry<Ctx>` and hands requests to `Engine::call`.
 
 pub mod approval;
+pub mod closed;
 pub mod discover;
 pub mod dispatch;
 pub mod envelope;
@@ -16,6 +17,7 @@ pub mod registry;
 pub mod task;
 
 pub use approval::ApprovalStore;
+pub use closed::Closed;
 pub use dispatch::{Audit, AuditEntry, Engine, Limits};
 pub use error::CepError;
 pub use principal::{OnDenied, Principal, Scope};

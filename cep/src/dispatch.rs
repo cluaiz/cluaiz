@@ -50,13 +50,19 @@ pub struct Engine<Ctx> {
 
 impl<Ctx: Clone + Send + 'static> Engine<Ctx> {
     pub fn new(registry: Registry<Ctx>, approvals: ApprovalStore, tasks: TaskStore, limits: Limits, title: &str, version: &str) -> Self {
-        let shared = Arc::new(Shared { approvals, tasks: Arc::new(tasks), discovery: OnceLock::new() });
+        let shared = Arc::new(Shared { approvals, tasks: Arc::new(tasks), discovery: OnceLock::new(), closed: OnceLock::new() });
         let _ = shared.discovery.set(Discovery::build(&registry, title, version));
         Self { registry, shared, limits, audit: None }
     }
 
     pub fn with_audit(mut self, audit: Arc<dyn Audit>) -> Self {
         self.audit = Some(audit);
+        self
+    }
+
+    /// The files and folders that are the owner's alone, for every call of another caller
+    pub fn with_closed(self, paths: fn() -> crate::closed::Closed) -> Self {
+        let _ = self.shared.closed.set(paths);
         self
     }
 
