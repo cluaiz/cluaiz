@@ -156,6 +156,11 @@ fn default_model_header_info() -> bool { false }
 fn default_api_port() -> u16 { 8000 }
 fn default_agent_security_mode() -> String { "sandboxed".to_string() }
 
+/// `api_auth.required` of a file that is JSON but does not fit [`PermissionSchema`]. Only `true` counts
+fn says_login_is_required(data: &str) -> bool {
+    serde_json::from_str::<serde_json::Value>(data).is_ok_and(|file| file["api_auth"]["required"] == true)
+}
+
 impl PermissionSchema {
     fn file_path() -> PathBuf {
         let env = EnvironmentManager::current();
@@ -167,10 +172,10 @@ impl PermissionSchema {
         Self::load_from(&Self::file_path())
     }
 
-    /// A missing file is the defaults. A file that cannot be read or parsed is the defaults too (the
-    /// owner's choice of behaviour is unchanged), but it is no longer silent: a warning names the
-    /// file and the error, and the broken file is copied to `permission.json.broken` before a later
-    /// save can replace it, so its tokens and settings can be recovered.
+    /// A missing file is the defaults. A file that cannot be read or parsed is the defaults too, with one
+    /// exception: a JSON file that says login is required keeps it required, so a server never opens
+    /// because of a value it cannot read. A warning names the file and the place of the error, and the
+    /// broken file is copied to `permission.json.broken` before a later save can replace it.
     pub fn load_from(path: &std::path::Path) -> Self {
         let data = match std::fs::read_to_string(path) {
             Ok(data) => data,
@@ -185,12 +190,19 @@ impl PermissionSchema {
             Err(e) => {
                 let kept = path.with_extension("json.broken");
                 let copied = std::fs::write(&kept, &data).is_ok();
+                let mut schema = Self::default();
+                schema.api_auth.required = says_login_is_required(&data);
+                // The place only: the text of the error quotes the value, and that can be a key
                 tracing::warn!(
-                    "permission.json is not valid ({}): {e}. Using the defaults{}",
+                    "permission.json is not valid ({}): {} at line {} column {}. Using the defaults{}{}",
                     path.display(),
+                    if e.is_data() { "a field or value that does not fit" } else { "not JSON" },
+                    e.line(),
+                    e.column(),
+                    if schema.api_auth.required { "; login stays required, make new API keys with `cluaiz token create`" } else { "" },
                     if copied { format!("; the file was copied to {}", kept.display()) } else { String::new() }
                 );
-                Self::default()
+                schema
             }
         }
     }
@@ -498,3 +510,7 @@ mod token_and_slot_tests {
         assert!(error.contains("approval_mode") && error.contains("strict"), "{error}");
     }
 }
+
+#[cfg(test)]
+#[path = "permission_load_tests.rs"]
+mod load_tests;

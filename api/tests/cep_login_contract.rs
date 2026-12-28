@@ -179,3 +179,32 @@ fn a_key_reaches_no_file_that_would_make_it_the_owner() -> Result<()> {
         Ok(())
     })
 }
+
+/// A home whose keys are plain text, as before keys had names: login stays required through starts and saves,
+/// the old keys open nothing, and the owner's session makes a new key and changes the switch
+#[test]
+fn login_stays_required_when_old_keys_cannot_be_read() -> Result<()> {
+    isolated("login_stays_required_when_old_keys_cannot_be_read", |w| async move {
+        let old = "sk-cluaiz-11112222333344445555666677778888";
+        let file = w.home.join("config/permission.json");
+        std::fs::create_dir_all(w.home.join("config"))?;
+        std::fs::write(&file, json!({ "api_auth": { "required": true, "tokens": [old] } }).to_string())?;
+        for _ in 0..2 {
+            let w = World::started(&w.home);
+            assert_eq!((status(&w, None).await?, status(&w, Some(old)).await?, status(&w, Some(OWNER)).await?), (401, 401, 200));
+        }
+        // Another setting is saved: the switch is saved as it is
+        let first = World::started(&w.home);
+        first.ok(OWNER, "config.set", engine(json!({ "stream_telemetry": true }))).await?;
+        let second = World::started(&w.home);
+        assert_eq!((status(&second, None).await?, status(&second, Some(old)).await?), (401, 401));
+        let made = second.ok(OWNER, "tokens.create", json!({ "name": "new" })).await?;
+        let new = made["token"].as_str().unwrap_or_default().to_string();
+        let third = World::started(&w.home);
+        assert_eq!((status(&third, None).await?, status(&third, Some(old)).await?, status(&third, Some(&new)).await?), (401, 401, 200));
+        assert!(std::fs::read_to_string(w.home.join("config/permission.json.broken"))?.contains(old));
+        third.ok(OWNER, "config.set", engine(json!({ "api_auth": { "required": false } }))).await?;
+        assert_eq!(status(&World::started(&w.home), None).await?, 200);
+        Ok(())
+    })
+}

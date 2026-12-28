@@ -46,6 +46,13 @@ impl World {
         Ok(Self { router: cluaiz_api::create_router(state), home })
     }
 
+    /// The Engine started on this home: its settings come from the files, and it has no other key
+    pub fn started(home: &Path) -> Self {
+        let mut state = cluaiz_api::AppState::new_test_state(home.join("workspace"));
+        state.permission_schema = std::sync::Arc::new(tokio::sync::RwLock::new(cluaiz_security::PermissionSchema::load()));
+        Self { router: cluaiz_api::create_router(state), home: home.to_path_buf() }
+    }
+
     /// The whole reply of one call of `who`: the owner, or a key by its name
     pub async fn reply(&self, who: &str, method: &str, params: Value) -> Result<Value> {
         let request = Request::builder().method("POST").uri("/v1/cep").header("content-type", "application/json").header("authorization", format!("Bearer {who}"));

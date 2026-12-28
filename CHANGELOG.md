@@ -40,6 +40,12 @@ Commits: [`f59fc91d`](https://github.com/cluaiz/cluaiz/commit/f59fc91d) (2026-12
 - **Automations and project records:** with an API key, change them with `automations.*` and `projects.*`, not as files.
 - **Folders of an automation:** one that was allowed the whole Cluaiz home needs the inner folders it works in named in its permissions.
 
+### Upgrading from 0.2.0
+- **API keys:** make a new key for each client with `cluaiz token create`, then restart the Engine. The App on the same computer connects as before.
+- **Login:** stays as it was, on or off.
+- **Carried over:** notes, prompts, context settings and installed models.
+- **Set again:** the other settings of `permission.json`, such as the port; your old values are in `permission.json.broken`. Chats start new, and the old chat files stay in the Cluaiz home.
+
 ## [0.3.0] - 2026-12-16
 
 First beta, 240 commits. [Release page](https://github.com/cluaiz/cluaiz/releases/tag/v0.3.0) · [Release notes](https://github.com/cluaiz/cluaiz/blob/v0.3.0/.github/release-notes.md) · [All commits](https://github.com/cluaiz/cluaiz/compare/v0.2.0...v0.3.0)

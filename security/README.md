@@ -34,7 +34,7 @@ Two copies of the settings exist at run time:
 | Construct | Kind | What it is |
 |---|---|---|
 | `PermissionSchema` | struct, serde | The whole `permission.json`. Every field has a serde default, so an old or partial file loads |
-| `PermissionSchema::load()`, `load_from(path)` | fn | Reads the file; a missing file gives `Default`; an unreadable or invalid one gives `Default` with a warning, and an invalid one is copied to `permission.json.broken` |
+| `PermissionSchema::load()`, `load_from(path)` | fn | Reads the file; a missing file gives `Default`; an unreadable or invalid one gives `Default` with a warning, and an invalid one is copied to `permission.json.broken`. Of an invalid file that is JSON, `api_auth.required: true` is kept |
 | `PermissionSchema::save()`, `save_to(path)` | fn | Writes `permission.json.tmp`, then renames it over the file |
 | `PermissionSchema::save()` | fn | Writes the whole file, pretty JSON |
 | `PermissionSchema::merge_patch(&Value)` | fn | Applies a CEP `config.set` patch: checks every known field first, then writes; unknown fields are ignored |
@@ -145,6 +145,9 @@ Automation webhooks write the same lines (`automation/host/src/webhook.rs:43`).
 | `merge_tests::the_listed_modes_are_the_saved_values_and_one_is_the_default` | `SECURITY_MODES` and the stored values agree; exactly one default | same |
 | `token_and_slot_tests::chat_mode_only_tightens` | a request mode never loosens the global one; absent = global; unknown global = sandboxed; a bad id is an error | same |
 | `merge_tests::a_broken_file_loads_as_defaults_and_is_kept_for_recovery` | an invalid file gives defaults and is copied to `.broken`; a missing file gives defaults | same |
+| `load_tests::login_stays_required_when_the_keys_cannot_be_read`, `…_when_another_field_has_the_wrong_type`, `…_at_the_next_start_and_after_a_save` | JSON that does not fit and says login is required: it stays required at every start and after a save, with the other fields at their defaults | same |
+| `load_tests::login_that_was_off_or_not_named_stays_off` | `false`, no `required`, a value that is not `true`, and a file that is not JSON leave login off | same |
+| `load_tests::the_log_names_the_place_and_never_a_value_of_the_file` | six files with a made-up key in six places: the captured warning has the line and column and no part of the key | same |
 | `merge_tests::save_replaces_the_file_whole_and_leaves_no_temporary_file` | the saved values load back; no `.tmp` is left | same |
 | `api_keys::tests::a_hashed_key_keeps_only_the_sha256_and_a_hint_and_still_matches` | with `hash` the saved JSON holds no key, only the hash and `sk-cluaiz-…1111`; the key still finds its name; SHA-256 of `abc` matches the known value | same |
 | `api_keys::tests::plain_and_hashed_keys_live_side_by_side_and_hash_all_converts_plain_ones` | a mixed file works; `hash_all` converts once, a second run changes nothing, keys keep working | same |
@@ -162,7 +165,7 @@ Automation webhooks write the same lines (`automation/host/src/webhook.rs:43`).
 | `token_and_slot_tests::each_slot_getter_takes_the_slot_model_first_then_the_older_field` | chat, embedding, vision and audio getters: the slot's `model_id` wins; a missing slot or a slot without a model falls back to `chat_models.text` / `vector_models.*`; neither gives none | same |
 | `audit::tests::test_lines_rotation_and_no_params` | lines are written, the newest is first, the hash is 64 hex chars, rotation at the size limit, no file past `KEEP` | same |
 
-Result on 2026-12-06 (Windows 11): 21 passed, 0 failed (`cargo test -p cluaiz-security`). By hand, `cluaiz -v permission` with a cut file in a temporary home printed the warning, showed port 8000 (the default) and left `permission.json.broken`.
+Result on 2026-12-06 (Windows 11): 21 passed, 0 failed (`cargo test -p cluaiz-security`). By hand, `cluaiz -v permission` with a cut file in a temporary home printed the warning, showed port 8000 (the default) and left `permission.json.broken`. On 2026-12-28 (Linux): `load_tests` 5 passed, 40 times in a row; with the reader before them 4 of the 5 fail.
 
 Covered elsewhere: the bearer token on HTTP routes in several `api/tests/*_contract.rs` suites (for example
 `embedding_contract.rs:91`, `document_contract.rs:44`: a request without a key gets 401), `system.exec` policy in `api/tests/cep_exec_contract.rs`,
@@ -175,7 +178,8 @@ Not tested here: a crash between the write and the rename, concurrent writers.
 | Failure | What the code does |
 |---|---|
 | `permission.json` missing | `load()` returns defaults; the file is created on the first `save()` |
-| `permission.json` is not valid JSON | `load()` returns defaults with a `warn` line naming the file and the error, and copies the file to `permission.json.broken`, so a later save cannot lose its tokens. Why defaults and not a refusal to start: the defaults are the owner's choice, unchanged; refusing would change the start-up behaviour |
+| `permission.json` is not valid JSON | `load()` returns defaults with a `warn` line naming the file, line and column, and copies the file to `permission.json.broken`, so a later save cannot lose its tokens. Why defaults and not a refusal to start: refusing would change the start-up behaviour. Such a file cannot say whether login was required, so login is off |
+| `permission.json` is JSON, but a field does not fit (for example the plain text keys of 0.2.0) | the same, but `api_auth.required: true` is kept, and a later save writes it. Why: the default would open the server to everyone. The keys are not taken over (there is one key format and no reader of an older one); the session token or `cluaiz token create` makes new ones. Why the warning has no text of the error: `serde_json` quotes the value, which can be a key |
 | `save()` fails or is interrupted | the error goes to the caller (`anyhow::Result`); the new content is written to `permission.json.tmp` and renamed over the file, so a crash leaves the old file whole |
 | Two processes save at once | the last writer wins; there is no lock across processes |
 | Audit file cannot be written | a `warn` log line; the CEP call itself still succeeds |

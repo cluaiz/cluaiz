@@ -6,8 +6,9 @@ description: The permission.json settings: listen address, API keys, approval mo
 `permission.json` is in the config folder (`~/.cluaiz/config/permission.json`, or
 `<CLUAIZ_HOME>/config/permission.json`). The schema is `security/src/permission_schema.rs`.
 Missing fields take their defaults. If the file cannot be parsed, the Engine uses the defaults, logs a
-warning with the error, and copies the broken file to `permission.json.broken` so its tokens and
-settings can be recovered. A save writes a temporary file and renames it, so a crash never leaves a cut file.
+warning with the place of the error (never a value of the file), and copies the broken file to
+`permission.json.broken` so its settings can be recovered. One setting is kept: a file that is JSON and has
+`api_auth.required: true` leaves login required. A save writes a temporary file and renames it, so a crash never leaves a cut file.
 
 Change it with `cluaiz permission …`, `cluaiz token …`, `cluaiz model set-chat|set-vector`, or
 from the App settings screen.
@@ -64,11 +65,11 @@ A server that is already running keeps the setting it started with: restart `clu
 `cluaiz token create` (recorded 2026-11-21: HTTP 200 without a key before the restart, 401 after). The CEP
 method `tokens.create` (owner only) adds a key to the running server at once but does not turn the guard on.
 
-A `permission.json` that lists keys as plain strings (the format before 2026-12-04) stops the Engine at
-start with exit code 78. Move it once with
-`python test/cloud/runs/2026-12-04-run102-run101-fixes/scripts/migrate_api_token_names.py --home <home>` (it
-shows the change; add `--apply` to write it, the old file is kept as `permission.json.before-token-names`):
-the keys keep their values and become `key1`, `key2`, …
+**Upgrading from 0.2.0.** The API keys of 0.2.0 end with the upgrade, and login stays as it was. If it was on,
+the App on the same computer connects as before (it reads the session token itself). Make a new key for every
+other client with `cluaiz token create --name <name>` and restart `cluaiz serve`, or with `tokens.create` in the
+running server, called with the token that `cluaiz token session` shows. Set the other fields of this file that
+you had changed again; the old values are in `permission.json.broken`.
 
 With the guard on, every request sends the key as a bearer token:
 
