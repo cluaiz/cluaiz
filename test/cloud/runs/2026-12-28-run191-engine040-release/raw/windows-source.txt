@@ -1,0 +1,3 @@
+37fb9632 docs(release): release notes and changelog for 0.4.0
+ 066fed9d2b6d6db466bc786a8e9ebe3db9f16bc5 engine/llama/llama.cpp (066fed9)
+rustc 1.94.1 (e408947bf 2026-03-25)

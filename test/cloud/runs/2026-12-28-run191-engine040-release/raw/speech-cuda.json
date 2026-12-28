@@ -1,0 +1,17 @@
+[
+ {
+  "check": "speech 1 with the CUDA files installed",
+  "ok": true,
+  "detail": "(200, 112436, 3.08)"
+ },
+ {
+  "check": "speech 2 with the CUDA files installed",
+  "ok": true,
+  "detail": "(200, 112436, 0.19)"
+ },
+ {
+  "check": "chat beside it",
+  "ok": true,
+  "detail": "200"
+ }
+]

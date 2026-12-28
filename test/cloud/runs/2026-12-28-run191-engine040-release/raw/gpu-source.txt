@@ -1,0 +1,6 @@
+37fb9632 docs(release): release notes and changelog for 0.4.0
+ 066fed9d2b6d6db466bc786a8e9ebe3db9f16bc5 engine/llama/llama.cpp (066fed9)
+rustc 1.100.0 (0ef1bc386 2026-11-09)
+Cuda compilation tools, release 12.9, V12.9.41
+Build cuda_12.9.r12.9/compiler.35813241_0
+GPU 0: NVIDIA L4

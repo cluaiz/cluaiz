@@ -1,0 +1,36 @@
+PASS health | {"status":"alive","engine":"Cluaiz Engine","version":"0.4.0","channel":"beta","message":"Cluaiz Engine is alive and operational.","chat_queued":0,"embedding_queue":"idle"}
+PASS models.list | ['all-minilm-l6-v2-embedding-gguf-Q4_K_M', 'kokoro-82m-v1.0-onnx-UINT8', 'qwen3-4b-gguf-Q4_K_M']
+PASS chat | (200, 'qwen3-4b-gguf-Q4_K_M', [{'index': 0, 'message': {'role': 'assistant', 'content': 'Paris.'}, 'finish_reason': 'stop'}], 3.0)
+PASS chat, streamed | (49, "Sure! Here's the count from 1 to 10:\n\n1, 2, 3, 4, 5, 6, 7, 8, 9, 10.")
+PASS chat with thinking | (200, 'The sum of 17 and 25 is **42**. \n\n**Step-by-Step Explanation:**\n1. Break down the numbers:  \n   - 17 = 10 + 7  \n   - 25 = 20 + 5  \n\n2. Add the tens: 10 + 20 = 30  \n3. Add the ones: 7 + 
+PASS tool call | [{'id': 'call_1798439150878_0', 'type': 'function', 'function': {'name': 'get_weather', 'arguments': '{"city":"Oslo"}'}}]
+PASS embeddings | ('all-minilm-l6-v2-embedding-gguf-Q4_K_M', [384, 384, 384], [0.772, 0.191])
+PASS speech | (200, 'kokoro-82m-v1.0-onnx-UINT8', 112854)
+PASS a chat kept by the Engine | [{'index': 0, 'message': {'role': 'assistant', 'content': 'The project code is HARBOR-7.'}, 'finish_reason': 'stop'}]
+PASS automations.save | release-check
+PASS automations.run | ('succeeded', None)
+PASS notes | None
+PASS tokens.create reader | None
+PASS tokens.create writer | None
+PASS tokens.create temp | None
+PASS login on | None
+PASS no key: refused | 
+PASS wrong key: refused | 
+PASS key reader opens /v1/models | 
+PASS key writer opens /v1/models | 
+PASS key temp opens /v1/models | 
+PASS reader may not write | {'code': -32002, 'message': 'Not allowed: needs write', 'data': {'type': 'forbidden', 'needs': 'write'}}
+PASS a write key may not change engine api_auth | {'code': -32002, 'message': 'Not allowed: needs owner', 'data': {'type': 'forbidden', 'needs': 'owner'}}
+PASS a write key may not change engine agent_security_mode | {'code': -32002, 'message': 'Not allowed: needs owner', 'data': {'type': 'forbidden', 'needs': 'owner'}}
+PASS a write key may not change auth app_access | {'code': -32002, 'message': 'Not allowed: needs owner', 'data': {'type': 'forbidden', 'needs': 'owner'}}
+PASS config.get has no key | None
+PASS rotated: the old key is refused, the new one works | None
+PASS revoked: refused | None
+PASS stop | -15
+PASS after a restart the login is still on | 
+PASS after a restart a key still works | 
+PASS after a restart a revoked key stays refused | 
+PASS after a restart the chat is there | 4
+PASS a chat with a key after the restart | 200
+PASS login off, the keys stay | (None, 2)
+TOTAL 35 of 35

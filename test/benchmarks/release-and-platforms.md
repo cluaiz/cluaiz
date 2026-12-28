@@ -4,6 +4,7 @@
 
 | Area | Latest result | Run |
 |---|---|---|
+| Engine 0.4.0 before the release (37fb9632 and 56f49528), Linux, Windows and NVIDIA L4 | tests 1699 passed, 0 failed on each of Linux and Windows; live checks 37 / 37 on the GPU, 35 / 35 on Linux, 32 / 33 on Windows (a wrong answer of a 0.6B model, the same in 0.3.0); 14143 mixed requests in six minutes on the GPU, 0 failed; upgrade from 0.3.0 35 / 35, API keys and login kept | [191](../cloud/runs/2026-12-28-run191-engine040-release/SUMMARY.md) |
 | Exceptions of llama.cpp and the speech/chat lock circle, Linux and Windows without a GPU (branch `fix/foreign-exception-abort`, against main 96dc2e84) | a throwing library ended the process 30 / 30 and 18 / 18 times before, 0 after, next request right 60 / 60; speech, recognition and chat at once hung in 4 / 4 runs before, 0 of 60 rounds after; tests 1167 and 1168 passed, 0 failed | [187](../cloud/runs/2026-12-27-run187-foreign-exceptions/SUMMARY.md) |
 | Exceptions of llama.cpp while a state is saved or loaded, in MTP calls and while a model is unloaded, Linux without a GPU (branch `fix/foreign-exception-state`, against d55a5fd0) | a throwing library ended the process in 31 of 31 throws before (calls without a guard), 0 of 31 after; the next request right 38 of 38; tests of four crates 621 passed, 0 failed | [189](../cloud/runs/2026-12-27-run189-state-mtp-unload/SUMMARY.md) |
 | [Windows working tree](#run-138) | 619 passed, 31 ignored across five packages | 138 |
