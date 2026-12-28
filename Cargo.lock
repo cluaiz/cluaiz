@@ -934,7 +934,7 @@ dependencies = [
 
 [[package]]
 name = "cluaiz-agents"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -975,7 +975,7 @@ dependencies = [
 
 [[package]]
 name = "cluaiz-api"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "anyhow",
  "async-stream",
@@ -1022,7 +1022,7 @@ dependencies = [
 
 [[package]]
 name = "cluaiz-automation"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "async-trait",
  "base64 0.22.1",
@@ -1045,7 +1045,7 @@ dependencies = [
 
 [[package]]
 name = "cluaiz-automation-host"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -1089,7 +1089,7 @@ dependencies = [
 
 [[package]]
 name = "cluaiz-cep"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "chrono",
  "schemars",
@@ -1105,7 +1105,7 @@ dependencies = [
 
 [[package]]
 name = "cluaiz-context"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "chrono",
  "serde",
@@ -1114,7 +1114,7 @@ dependencies = [
 
 [[package]]
 name = "cluaiz-core"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "anyhow",
  "chrono",
@@ -1130,7 +1130,7 @@ dependencies = [
 
 [[package]]
 name = "cluaiz-ffi"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "cluaiz-api",
  "cluaiz-cep",
@@ -1140,7 +1140,7 @@ dependencies = [
 
 [[package]]
 name = "cluaiz-hw"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "anyhow",
  "cluaiz-core",
@@ -1156,7 +1156,7 @@ dependencies = [
 
 [[package]]
 name = "cluaiz-media"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "anyhow",
  "audiopus",
@@ -1189,7 +1189,7 @@ dependencies = [
 
 [[package]]
 name = "cluaiz-models"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "anyhow",
  "chrono",
@@ -1213,7 +1213,7 @@ dependencies = [
 
 [[package]]
 name = "cluaiz-plan"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "anyhow",
  "cluaiz-core",
@@ -1226,7 +1226,7 @@ dependencies = [
 
 [[package]]
 name = "cluaiz-runtime"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "anyhow",
  "base64 0.22.1",
@@ -1249,7 +1249,7 @@ dependencies = [
 
 [[package]]
 name = "cluaiz-security"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "anyhow",
  "chrono",
@@ -1264,7 +1264,7 @@ dependencies = [
 
 [[package]]
 name = "cluaiz-terminal"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "crossterm 0.29.0",
  "ratatui",
@@ -1283,7 +1283,7 @@ dependencies = [
 
 [[package]]
 name = "cmd"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "anyhow",
  "arboard",
@@ -3628,7 +3628,7 @@ checksum = "02b614978e47ce529faee66579f2b2fe19c94aa96d910a6a9a8043b2b02d8175"
 
 [[package]]
 name = "llama-engine"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "anyhow",
  "base64 0.22.1",
@@ -4495,7 +4495,7 @@ dependencies = [
 
 [[package]]
 name = "onnx-engine"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "anyhow",
  "base64 0.22.1",
@@ -4829,7 +4829,7 @@ checksum = "f6b464fbc74e149a392436b17d523f769e057cb6877f6a5c4618bc6f11800548"
 
 [[package]]
 name = "plugin_testing"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "reqwest 0.13.5",
  "serde",

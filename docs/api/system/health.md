@@ -13,7 +13,7 @@ response: |
     "engine": "Cluaiz Engine",
     "message": "Cluaiz Engine is alive and operational.",
     "status": "alive",
-    "version": "0.3.0"
+    "version": "0.4.0"
   }
 errors:
 ---
@@ -77,6 +77,6 @@ println!("{:#?}", res.json::<serde_json::Value>().await?);
   "engine": "Cluaiz Engine",
   "message": "Cluaiz Engine is alive and operational.",
   "status": "alive",
-  "version": "0.3.0"
+  "version": "0.4.0"
 }
 ```

@@ -24,13 +24,13 @@ response: |
     "id": 1,
     "jsonrpc": "2.0",
     "result": {
-      "current": "0.2.0",
+      "current": "0.3.0",
       "latest": {
         "prerelease": false,
-        "published_at": "2026-12-15T08:00:00Z",
-        "tag": "v0.3.0",
-        "url": "https://github.com/cluaiz/cluaiz/releases/tag/v0.3.0",
-        "version": "0.3.0"
+        "published_at": "2026-12-28T08:00:00Z",
+        "tag": "v0.4.0",
+        "url": "https://github.com/cluaiz/cluaiz/releases/tag/v0.4.0",
+        "version": "0.4.0"
       },
       "update_available": true
     }

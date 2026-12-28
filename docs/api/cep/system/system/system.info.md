@@ -53,7 +53,7 @@ response: |
       "network": {
         "lan_ip": "192.168.1.20"
       },
-      "version": "0.3.0"
+      "version": "0.4.0"
     }
   }
 errors: []
@@ -154,7 +154,7 @@ The following response is an illustrative shape. IDs, byte counts, timings and a
     "network": {
       "lan_ip": "192.168.1.20"
     },
-    "version": "0.3.0"
+    "version": "0.4.0"
   }
 }
 ```
