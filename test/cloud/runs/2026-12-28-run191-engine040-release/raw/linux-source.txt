@@ -1,4 +1,4 @@
-37fb963 docs(release): release notes and changelog for 0.4.0
-1bfb9c1 docs(readme): the newest version, voice calls, websites and artifacts in the feature tables
+69bd966 docs(release): the release notes and changelog count of 0.4.0 with its last fixes
+6d79043 fix(security): login stays required when permission.json does not fit, and the log shows no value of the file
  066fed9d2b6d6db466bc786a8e9ebe3db9f16bc5 engine/llama/llama.cpp (066fed9)
 rustc 1.100.1 (20ddd0171 2026-11-25)

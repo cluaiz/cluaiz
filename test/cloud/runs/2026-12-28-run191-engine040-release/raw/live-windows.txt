@@ -1,9 +1,9 @@
 PASS health | {"status":"alive","engine":"Cluaiz Engine","version":"0.4.0","channel":"beta","message":"Cluaiz Engine is alive and operational.","chat_queued":0,"embedding_queue":"no_model"}
 PASS models.list | ['qwen3-0.6b-gguf-Q8_0']
-PASS chat | (200, 'qwen3-0.6b-gguf-Q8_0', [{'index': 0, 'message': {'role': 'assistant', 'content': 'Paris.'}, 'finish_reason': 'stop'}], 5.6)
+PASS chat | (200, 'qwen3-0.6b-gguf-Q8_0', [{'index': 0, 'message': {'role': 'assistant', 'content': 'Paris.'}, 'finish_reason': 'stop'}], 4.9)
 PASS chat, streamed | (44, 'Count from 1 to 10:\n\n1, 2, 3, 4, 5, 6, 7, 8, 9, 10.')
 PASS chat with thinking | (200, 'To solve the addition problem $17 + 25$, we can break it down step by step:\n\n1. Add the units digits: $7 + 5 = 12$.\n2. Write down the result and carry over any excess digit from the tens pla
-PASS tool call | [{'id': 'call_1798439655143_0', 'type': 'function', 'function': {'name': 'get_weather', 'arguments': '{"city":"Oslo"}'}}]
+PASS tool call | [{'id': 'call_1798453896935_0', 'type': 'function', 'function': {'name': 'get_weather', 'arguments': '{"city":"Oslo"}'}}]
 PASS a chat kept by the Engine | [{'index': 0, 'message': {'role': 'assistant', 'content': 'The project code is HARBOR-7.'}, 'finish_reason': 'stop'}]
 PASS automations.save | release-check
 PASS automations.run | ('succeeded', None)

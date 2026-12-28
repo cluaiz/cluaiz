@@ -1,0 +1,47 @@
+old: the test before 3346c2fb; new: 3346c2fb. late: the helper left looks every 5 s; never: it never looks.
+
+10:41:37 built old-late exit 0
+10:44:38 old-late 1 returned=False after 181 s exit= helpers left=1 
+10:44:38 old-late 1 leftover helper ended by hand, returned=True test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 429 filtered out; finished in 180.21s
+10:46:03 built new-late exit 0
+10:46:15 new-late 1 returned=True after 11 s exit=0 helpers left=0 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 429 filtered out; finished in 10.81s
+10:46:26 new-late 2 returned=True after 11 s exit=0 helpers left=0 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 429 filtered out; finished in 10.77s
+10:46:37 new-late 3 returned=True after 11 s exit=0 helpers left=0 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 429 filtered out; finished in 10.76s
+10:47:59 built new-never exit 0
+10:48:39 new-never 1 returned=True after 40 s exit=101 helpers left=0 test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 429 filtered out; finished in 39.04s
+10:50:02 built new exit 0
+10:50:12 new 1 returned=True after 10 s exit=0 helpers left=0 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 429 filtered out; finished in 9.24s
+10:50:22 new 2 returned=True after 9 s exit=0 helpers left=0 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 429 filtered out; finished in 9.34s
+10:50:31 new 3 returned=True after 10 s exit=0 helpers left=0 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 429 filtered out; finished in 9.46s
+10:50:41 new 4 returned=True after 9 s exit=0 helpers left=0 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 429 filtered out; finished in 9.40s
+10:50:50 new 5 returned=True after 9 s exit=0 helpers left=0 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 429 filtered out; finished in 9.40s
+10:51:00 new 6 returned=True after 9 s exit=0 helpers left=0 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 429 filtered out; finished in 9.44s
+10:51:09 new 7 returned=True after 9 s exit=0 helpers left=0 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 429 filtered out; finished in 9.43s
+10:51:19 new 8 returned=True after 9 s exit=0 helpers left=0 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 429 filtered out; finished in 9.43s
+10:51:28 new 9 returned=True after 9 s exit=0 helpers left=0 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 429 filtered out; finished in 9.25s
+10:51:37 new 10 returned=True after 10 s exit=0 helpers left=0 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 429 filtered out; finished in 9.47s
+10:51:47 new 11 returned=True after 9 s exit=0 helpers left=0 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 429 filtered out; finished in 9.45s
+10:51:56 new 12 returned=True after 9 s exit=0 helpers left=0 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 429 filtered out; finished in 9.43s
+10:52:06 new 13 returned=True after 9 s exit=0 helpers left=0 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 429 filtered out; finished in 9.40s
+10:52:15 new 14 returned=True after 9 s exit=0 helpers left=0 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 429 filtered out; finished in 9.41s
+10:52:24 new 15 returned=True after 9 s exit=0 helpers left=0 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 429 filtered out; finished in 8.96s
+10:52:33 new 16 returned=True after 9 s exit=0 helpers left=0 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 429 filtered out; finished in 8.96s
+10:52:43 new 17 returned=True after 9 s exit=0 helpers left=0 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 429 filtered out; finished in 8.97s
+10:52:52 new 18 returned=True after 9 s exit=0 helpers left=0 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 429 filtered out; finished in 9.39s
+10:53:01 new 19 returned=True after 9 s exit=0 helpers left=0 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 429 filtered out; finished in 9.15s
+10:53:10 new 20 returned=True after 9 s exit=0 helpers left=0 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 429 filtered out; finished in 9.06s
+10:53:19 new 21 returned=True after 9 s exit=0 helpers left=0 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 429 filtered out; finished in 9.08s
+10:53:29 new 22 returned=True after 9 s exit=0 helpers left=0 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 429 filtered out; finished in 9.17s
+10:53:38 new 23 returned=True after 9 s exit=0 helpers left=0 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 429 filtered out; finished in 8.99s
+10:53:47 new 24 returned=True after 9 s exit=0 helpers left=0 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 429 filtered out; finished in 8.87s
+10:53:56 new 25 returned=True after 9 s exit=0 helpers left=0 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 429 filtered out; finished in 9.15s
+10:54:05 new 26 returned=True after 9 s exit=0 helpers left=0 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 429 filtered out; finished in 9.29s
+10:54:15 new 27 returned=True after 9 s exit=0 helpers left=0 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 429 filtered out; finished in 9.30s
+10:54:24 new 28 returned=True after 9 s exit=0 helpers left=0 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 429 filtered out; finished in 8.96s
+10:54:33 new 29 returned=True after 9 s exit=0 helpers left=0 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 429 filtered out; finished in 9.10s
+10:54:42 new 30 returned=True after 9 s exit=0 helpers left=0 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 429 filtered out; finished in 8.95s
+
+new-never 1:
+thread 'execution::terminal_runner::test_stop_tree::a_stop_ends_every_process_of_its_command_and_no_other' (3944) panicked at agents\src\execution\test_stop_tree.rs:108:5:
+["left"] went on after `go`
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace

@@ -5,7 +5,7 @@ PASS old: key plain | None
 PASS old: automation | None
 PASS old: project | None
 PASS old: serving.slots 3 | None
-PASS old: chat | {"id":"chatcmpl-02dda6190c9941a8b6f9c251e58f8e75","object":"chat.completion","created":1798438135,"model":"qwen3-0.6b-gguf-Q4_K_M","choices":[{"index"
+PASS old: chat | {"id":"chatcmpl-aec9e08c226948c0b07fe97b569eb611","object":"chat.completion","created":1798445491,"model":"qwen3-0.6b-gguf-Q4_K_M","choices":[{"index"
 PASS old: note | None
 PASS old: context.cross_chat ask | None
 PASS old: prompt | None
@@ -18,12 +18,12 @@ PASS new: key writer still opens /v1/models |
 PASS new: key plain still opens /v1/models | 
 PASS new: the same keys are listed | [('reader', ['read'], 'plain'), ('writer', ['read', 'write'], 'plain'), ('plain', [], 'plain')]
 PASS new: the read key still may not write | {'code': -32002, 'message': 'Not allowed: needs write', 'data': {'type': 'forbidden', 'needs': 'write'}}
-PASS new: chat with key reader | (200, '{"id":"chatcmpl-457805dc105d489fa20e9cecabdc9623","object":"chat.completion","created":1798438137,"model":"qwen3-0.6b-gguf-Q4_K_M","choices":[{"index":0,"messag')
-PASS new: chat with key writer | (200, '{"id":"chatcmpl-d38f0d26c7fd47c38f16e884a73828f6","object":"chat.completion","created":1798438137,"model":"qwen3-0.6b-gguf-Q4_K_M","choices":[{"index":0,"messag')
-PASS new: chat with key plain | (200, '{"id":"chatcmpl-4521ccde4f2746e69b917a3570596ac8","object":"chat.completion","created":1798438137,"model":"qwen3-0.6b-gguf-Q4_K_M","choices":[{"index":0,"messag')
-PASS new: the old chat is listed | {"sessions": [{"id": "s_20261228_060854_wovz", "title": "Harbor", "created": "2026-12-28T06:08:54.317Z", "updated": "2026-12-28T06:08:55.121Z", "last_seq": 2, "org_id": "org_u_owner", "owner": "u_owne
-PASS new: its text is there | {"session_id": "s_20261228_060854_wovz", "total": 2, "messages": [{"id": "engine-message:0", "sender": "user", "text": "The project code is HARBOR-7. Reply OK.", "date": 1798438135051, "time": "", "au
-PASS new: the old chat goes on | {"id":"chatcmpl-ee7cdedf40134fac9ae88cd911667490","object":"chat.completion","created":1798438137,"model":"qwen3-0.6b-gguf-Q4_K_M","choices":[{"index":0,"message":{"role":"assistant","content":"The pr
+PASS new: chat with key reader | (200, '{"id":"chatcmpl-5f082a703a4249898d7b543bff80d437","object":"chat.completion","created":1798445493,"model":"qwen3-0.6b-gguf-Q4_K_M","choices":[{"index":0,"messag')
+PASS new: chat with key writer | (200, '{"id":"chatcmpl-f065be78105e4619bee50c34c9b9ea60","object":"chat.completion","created":1798445493,"model":"qwen3-0.6b-gguf-Q4_K_M","choices":[{"index":0,"messag')
+PASS new: chat with key plain | (200, '{"id":"chatcmpl-1d3c65bd218b4b9fb4662d21429415f0","object":"chat.completion","created":1798445493,"model":"qwen3-0.6b-gguf-Q4_K_M","choices":[{"index":0,"messag')
+PASS new: the old chat is listed | {"sessions": [{"id": "s_20261228_081130_0jzi", "title": "Harbor", "created": "2026-12-28T08:11:30.362Z", "updated": "2026-12-28T08:11:31.171Z", "last_seq": 2, "org_id": "org_u_owner", "owner": "u_owne
+PASS new: its text is there | {"session_id": "s_20261228_081130_0jzi", "total": 2, "messages": [{"id": "engine-message:0", "sender": "user", "text": "The project code is HARBOR-7. Reply OK.", "date": 1798445491100, "time": "", "au
+PASS new: the old chat goes on | {"id":"chatcmpl-11fbc301eeb0438c96a9e63e10f2c8c5","object":"chat.completion","created":1798445493,"model":"qwen3-0.6b-gguf-Q4_K_M","choices":[{"index":0,"message":{"role":"assistant","content":"The pr
 PASS new: the note is there | None
 PASS new: context.cross_chat ask | None
 PASS new: the prompt is there | None

@@ -3,7 +3,7 @@ PASS models.list | ['all-minilm-l6-v2-embedding-gguf-Q4_K_M', 'kokoro-82m-v1.0-o
 PASS chat | (200, 'qwen3-4b-gguf-Q4_K_M', [{'index': 0, 'message': {'role': 'assistant', 'content': 'Paris.'}, 'finish_reason': 'stop'}], 3.0)
 PASS chat, streamed | (49, "Sure! Here's the count from 1 to 10:\n\n1, 2, 3, 4, 5, 6, 7, 8, 9, 10.")
 PASS chat with thinking | (200, 'The sum of 17 and 25 is **42**. \n\n**Step-by-Step Explanation:**\n1. Break down the numbers:  \n   - 17 = 10 + 7  \n   - 25 = 20 + 5  \n\n2. Add the tens: 10 + 20 = 30  \n3. Add the ones: 7 + 
-PASS tool call | [{'id': 'call_1798439150878_0', 'type': 'function', 'function': {'name': 'get_weather', 'arguments': '{"city":"Oslo"}'}}]
+PASS tool call | [{'id': 'call_1798445601966_0', 'type': 'function', 'function': {'name': 'get_weather', 'arguments': '{"city":"Oslo"}'}}]
 PASS embeddings | ('all-minilm-l6-v2-embedding-gguf-Q4_K_M', [384, 384, 384], [0.772, 0.191])
 PASS speech | (200, 'kokoro-82m-v1.0-onnx-UINT8', 112854)
 PASS a chat kept by the Engine | [{'index': 0, 'message': {'role': 'assistant', 'content': 'The project code is HARBOR-7.'}, 'finish_reason': 'stop'}]
