@@ -1,36 +1,38 @@
-## Cluaiz Engine 0.3.0 (beta)
+## Cluaiz Engine 0.4.0
 
-**[Full release notes, every commit](https://github.com/cluaiz/cluaiz/blob/v0.3.0/.github/release-notes.md)** · [Changelog](https://github.com/cluaiz/cluaiz/blob/main/CHANGELOG.md) · [All commits](https://github.com/cluaiz/cluaiz/compare/v0.2.0...v0.3.0)
+**[Full release notes, every commit](https://github.com/cluaiz/cluaiz/blob/v0.4.0/.github/release-notes.md)** · [Changelog](https://github.com/cluaiz/cluaiz/blob/main/CHANGELOG.md) · [All commits](https://github.com/cluaiz/cluaiz/compare/v0.3.0...v0.4.0)
 
 ### New
-- **Database stores:** sessions, notes, agents, projects, prompts and automations can live in SQLite, Postgres, MySQL, MongoDB or a plugin store; files on disk stay the default.
-- **Copy and switch stores:** `storage.copy` moves every record between stores, `storage.switch_primary` changes where new data goes, and replicas with an outbox keep writes safe while a database is down.
-- **Users and organisations:** profiles, roles (owner, admin, member, viewer), sharing, per-organisation settings, OpenID Connect sign-in, and `system.backup` with `cluaiz restore`.
-- **Projects and agents:** chats, agents, automations and facts grouped per project; agents with their own conversation inside a session, and the `agent_run` tool to hand a task to one.
-- **Many users on one model:** `serving.slots` gives each request its own KV sequence and one shared decoding step; a full queue answers HTTP 429 with `Retry-After`.
-- **API keys:** each key is its own user with a name, expiry, request windows and allowed method groups; `tokens.show`, `tokens.rotate`, access log and alerts.
-- **Embeddings and activity:** vectors kept in the session log of every store and searched with `embeddings.*`; per-day activity and `usage.get`.
+- **Voice calls:** `voice.*` runs a spoken conversation inside a chat, with turns, interruption and sentence-by-sentence speech; `work.*` hands longer tasks to background jobs.
+- **Artifacts:** pages, documents and pictures made in a chat are kept as files of the project, with versions, stars and a Trash (`artifacts.*`); `sessions.files` lists the files sent in each chat.
+- **Websites and APIs:** `web.*` finds and reads the pages of a site, keeps the API keys of a project and calls its APIs without a plugin.
+- **Exact approval:** an HTTP or database write is approved for that one request, in chat, CEP and automations.
+- **Automation steps:** read documents, make embeddings and speech, transcribe audio, start automations in other projects, and reach only the network hosts an automation names.
+- **Model in its own process:** with `serving.isolate_models`, a crash of the chat model or the graphics driver leaves the server running.
+- **Instructions:** `CLUAIZ.md` holds what every chat should know, and `agent_files.json` says which project files a chat gets.
 
 ### Updated
-- **Sessions:** chats are sessions on disk and in CEP (`memory.*` methods are now `sessions.*`), and session ids are made by the Engine.
-- **Automations:** flows are automations that live in projects, runs are sessions, and `flows.*` is now `automations.*`.
-- **CEP:** one verb per meaning (`models.delete`, `providers.delete`, `tools.uninstall`); method version 1 is frozen from this beta.
-- **Settings:** lowercase values only, one name per setting, and a flat `gguf` section.
-- **Long chats:** history appends instead of rewriting, so long sessions stay fast.
-- **Cloud providers:** prompt caching marks for Claude and cached prompt tokens in usage.
-- **Models:** Qwen4 models load, and Qwen3.5 tool calls parse.
-
-### Removed
-- `chat.import_app`, and the readers of the older storage layout (old chat folders, `kv_cache`, `registry.yaml`).
+- **API keys:** with login on, an API key can no longer change the sign-in settings; login can be switched alone without touching the keys, and `config.get` shows keys by name and hint only.
+- **Many users:** a long prompt is read in pieces between the answers of the others, and a short request leaves the saved context of a chat in place.
+- **Speech:** transcripts continue while the audio grows, and spoken words come with their times.
+- **Cloud providers:** rate limits and full contexts are told apart, and the wait a provider names is followed.
+- **Automations:** `automations.*` works on the project it names, and a project's tool automations are offered to its own chats.
+- **Stop:** ends the wait for an approval, a tool or a provider at once, and on Windows every process a command started.
 
 ### Fixed
-- **Model switching:** a switch waits for running turns and never unloads a model in use; a chat after `models.load` does not load the model again.
-- **Tool calls:** `parallel_tool_calls` returns every call, and answer limits carry across tool steps and retries.
-- **Storage:** note ids, activity and queued messages are kept once through copies, outages and a full disk; two Engines on one database keep every event once.
-- **Security:** a wrong or revoked key is refused even with authentication off, and removing the last key keeps authentication on.
-- **Timeouts:** a command timeout also ends the processes it started on Linux.
-- **Pull:** only a gated Hugging Face repository asks for a license and token; a missing name says so, and a speech package in a layout the Engine does not run is refused before any download.
-- **Stability:** the model registry is never read half-written, live VRAM readings no longer leak file handles, and user messages over 8 KB stay in history.
+- **Stability:** an error inside llama.cpp while sampling, decoding, reading an image or sound, saving a state or unloading ends that request, and the server goes on.
+- **Answers:** a decode that fails in the middle of an answer is reported as an error instead of a short answer.
+- **Thinking models:** a tool call opened inside the thinking works, and the thinking budget stops counting where the thinking ends.
+- **Speech beside chat:** a loaded chat model and a speech model no longer wait for each other.
+- **Interrupted turns:** the tool work done before an error stays in the chat, and a retry goes on from it.
+- **Linux sandbox:** commands get their own temporary folder and do not see the sockets of the desktop session or of containers.
+- **Storage:** queued messages and session headers stay complete when several writers work at once.
+
+### Upgrading from 0.3.0
+- **Files of the Cluaiz home:** API keys, company sign-ins, MCP clients and automations open `workspace` and `models`, and read `tools` and `CLUAIZ.md`. Chats, users, settings and storage are reached with their own methods (`sessions.*`, `users.*`, `config.*`, `storage.*`). The owner's access is unchanged.
+- **Owner only:** the sign-in settings, the approval mode, the sandbox, `ops.backup_dir`, the permissions of a tool and `tools.write_file`.
+- **Automations and project records:** with an API key, change them with `automations.*` and `projects.*`, not as files.
+- **Folders of an automation:** one that was allowed the whole Cluaiz home needs the inner folders it works in named in its permissions.
 
 Found a bug? Open an issue with the output of `cluaiz --version` and `cluaiz status`.
 

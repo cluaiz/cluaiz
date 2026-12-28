@@ -2,6 +2,44 @@
 
 Every Cluaiz Engine release, newest first. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.4.0] - 2026-12-28
+
+267 commits. [Release page](https://github.com/cluaiz/cluaiz/releases/tag/v0.4.0) · [Release notes](https://github.com/cluaiz/cluaiz/blob/v0.4.0/.github/release-notes.md) · [All commits](https://github.com/cluaiz/cluaiz/compare/v0.3.0...v0.4.0)
+
+Commits: [`f59fc91d`](https://github.com/cluaiz/cluaiz/commit/f59fc91d) (2026-12-16) to [`1bfb9c17`](https://github.com/cluaiz/cluaiz/commit/1bfb9c17) (2026-12-28)
+
+### New
+- **Voice calls:** `voice.*` runs a spoken conversation inside a chat, with turns, interruption and sentence-by-sentence speech; `work.*` hands longer tasks to background jobs.
+- **Artifacts:** pages, documents and pictures made in a chat are kept as files of the project, with versions, stars and a Trash (`artifacts.*`); `sessions.files` lists the files sent in each chat.
+- **Websites and APIs:** `web.*` finds and reads the pages of a site, keeps the API keys of a project and calls its APIs without a plugin.
+- **Exact approval:** an HTTP or database write is approved for that one request, in chat, CEP and automations.
+- **Automation steps:** read documents, make embeddings and speech, transcribe audio, start automations in other projects, and reach only the network hosts an automation names.
+- **Model in its own process:** with `serving.isolate_models`, a crash of the chat model or the graphics driver leaves the server running.
+- **Instructions:** `CLUAIZ.md` holds what every chat should know, and `agent_files.json` says which project files a chat gets.
+
+### Updated
+- **API keys:** with login on, an API key can no longer change the sign-in settings; login can be switched alone without touching the keys, and `config.get` shows keys by name and hint only.
+- **Many users:** a long prompt is read in pieces between the answers of the others, and a short request leaves the saved context of a chat in place.
+- **Speech:** transcripts continue while the audio grows, and spoken words come with their times.
+- **Cloud providers:** rate limits and full contexts are told apart, and the wait a provider names is followed.
+- **Automations:** `automations.*` works on the project it names, and a project's tool automations are offered to its own chats.
+- **Stop:** ends the wait for an approval, a tool or a provider at once, and on Windows every process a command started.
+
+### Fixed
+- **Stability:** an error inside llama.cpp while sampling, decoding, reading an image or sound, saving a state or unloading ends that request, and the server goes on.
+- **Answers:** a decode that fails in the middle of an answer is reported as an error instead of a short answer.
+- **Thinking models:** a tool call opened inside the thinking works, and the thinking budget stops counting where the thinking ends.
+- **Speech beside chat:** a loaded chat model and a speech model no longer wait for each other.
+- **Interrupted turns:** the tool work done before an error stays in the chat, and a retry goes on from it.
+- **Linux sandbox:** commands get their own temporary folder and do not see the sockets of the desktop session or of containers.
+- **Storage:** queued messages and session headers stay complete when several writers work at once.
+
+### Upgrading from 0.3.0
+- **Files of the Cluaiz home:** API keys, company sign-ins, MCP clients and automations open `workspace` and `models`, and read `tools` and `CLUAIZ.md`. Chats, users, settings and storage are reached with their own methods (`sessions.*`, `users.*`, `config.*`, `storage.*`). The owner's access is unchanged.
+- **Owner only:** the sign-in settings, the approval mode, the sandbox, `ops.backup_dir`, the permissions of a tool and `tools.write_file`.
+- **Automations and project records:** with an API key, change them with `automations.*` and `projects.*`, not as files.
+- **Folders of an automation:** one that was allowed the whole Cluaiz home needs the inner folders it works in named in its permissions.
+
 ## [0.3.0] - 2026-12-16
 
 First beta, 240 commits. [Release page](https://github.com/cluaiz/cluaiz/releases/tag/v0.3.0) · [Release notes](https://github.com/cluaiz/cluaiz/blob/v0.3.0/.github/release-notes.md) · [All commits](https://github.com/cluaiz/cluaiz/compare/v0.2.0...v0.3.0)
