@@ -2,6 +2,7 @@
 //! recent requests, and the idle-time job queue. The planner's settings are `config` section
 //! `context`.
 
+use super::sessions::gate_known;
 use crate::cep::{error_from_response, CallCtx};
 use crate::handlers::chat::{self, background, context_plan, preflight::PreparedChatContext, types::ExternalChatRequest};
 use cluaiz_cep::{Call, CepError, Meta, NoParams, Registry, Scope};
@@ -52,6 +53,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                 if request.messages.is_empty() {
                     return Err(CepError::invalid_params("`request.messages` cannot be empty", Vec::new(), None));
                 }
+                gate_known(&call, &p.chat_id).await?;
                 request.session_id = Some(p.chat_id);
                 request.preview = true;
                 // As in the chat route: what a request may see is what its caller may see
@@ -68,7 +70,8 @@ pub fn register(registry: &mut Registry<CallCtx>) {
             "context.reports",
             Meta::new(Scope::Read, "Ids of a chat's kept context reports, newest last")
                 .example(json!({ "chat_id": "c1" }), json!({ "chat_id": "c1", "reports": ["chatcmpl-1a2b"] })),
-            |_: CallCtx, _: Call, p: Reports| async move {
+            |_: CallCtx, call: Call, p: Reports| async move {
+                gate_known(&call, &p.chat_id).await?;
                 Ok(json!({ "chat_id": p.chat_id, "reports": context_plan::recall(&p.chat_id, None).unwrap_or(json!([])) }))
             },
         )
@@ -80,7 +83,8 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                 json!({ "chat_id": "c1", "request_id": "chatcmpl-1a2b" }),
                 json!({ "chat_id": "c1", "request_id": "chatcmpl-1a2b", "context_report": { "timing": { "preflight_ms": 23 } } }),
             ),
-            |_: CallCtx, _: Call, p: Report| async move {
+            |_: CallCtx, call: Call, p: Report| async move {
+                gate_known(&call, &p.chat_id).await?;
                 let report = context_plan::recall(&p.chat_id, Some(&p.request_id))
                     .ok_or_else(|| CepError::not_found("report_not_found", "No such report (the newest 20 per chat are kept, in memory)"))?;
                 Ok(json!({ "chat_id": p.chat_id, "request_id": p.request_id, "context_report": report }))

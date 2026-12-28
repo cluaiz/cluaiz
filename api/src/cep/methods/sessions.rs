@@ -244,6 +244,24 @@ async fn check(call: &Call, session: &str, write: bool) -> Result<(), CepError> 
     .map_err(|_| CepError::internal("session access"))?
 }
 
+/// `gate`, for what is kept by a chat's id without a session (a temporary chat's tools and reports): only a
+/// session of someone else is refused
+pub(crate) async fn gate_known(call: &Call, session: &str) -> Result<(), CepError> {
+    if call.principal.owner {
+        return Ok(());
+    }
+    let (user, session) = (user_of(call), session.to_string());
+    tokio::task::spawn_blocking(move || {
+        let _ = directory::ensure_user(&user);
+        match store(&session).header(&session).map_err(store_error)? {
+            Some(header) if !directory::may_open(&header, &user) => Err(CepError::not_found("session_not_found", format!("No session '{session}'"))),
+            _ => Ok(()),
+        }
+    })
+    .await
+    .map_err(|_| CepError::internal("session access"))?
+}
+
 /// The error for a session id the Engine did not make
 pub(crate) fn unknown_session(session: &str) -> CepError {
     CepError::not_found("session_not_found", format!("No session '{session}'. Make one with sessions.create and use the id it returns"))

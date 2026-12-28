@@ -2,6 +2,7 @@
 //! tools and context telemetry, and the read-only import of the App's chats.
 
 
+use super::sessions::gate_known;
 use crate::cep::CallCtx;
 use crate::handlers::chat::types::ACTIVE_STREAMS;
 use cluaiz_agents::{SessionToolBinding, ToolsEngine};
@@ -126,7 +127,10 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                 json!({ "model": "qwen3-4b-gguf-Q4_K_M", "chat_id": "c1" }),
                 json!({ "model": "qwen3-4b-gguf-Q4_K_M", "chat_id": "c1", "telemetry": {} }),
             ),
-            |_: CallCtx, _: Call, p: Telemetry| async move {
+            |_: CallCtx, call: Call, p: Telemetry| async move {
+                if let Some(chat) = &p.chat_id {
+                    gate_known(&call, chat).await?;
+                }
                 let model = p.model.unwrap_or_else(|| "default".to_string());
                 let chat = p.chat_id.unwrap_or_else(|| "default".to_string());
                 let active = ToolsEngine::get_active_tool_ids_for_session(&chat);
@@ -140,7 +144,8 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                 json!({ "chat_id": "c1" }),
                 json!({ "chat_id": "c1", "active_tools": [{ "id": "web-search", "turns": 3 }] }),
             ),
-            |_: CallCtx, _: Call, p: SessionId| async move {
+            |_: CallCtx, call: Call, p: SessionId| async move {
+                gate_known(&call, &p.chat_id).await?;
                 Ok(json!({ "chat_id": p.chat_id, "active_tools": ToolsEngine::get_session_tools(&p.chat_id) }))
             },
         )
@@ -152,7 +157,8 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                 json!({ "chat_id": "c1", "tools": ["web-search", { "id": "calc", "turns": 2 }], "detach": ["old-tool"] }),
                 json!({ "chat_id": "c1", "active_tools": [{ "id": "web-search", "turns": 3 }] }),
             ),
-            |_: CallCtx, _: Call, p: SetTools| async move {
+            |_: CallCtx, call: Call, p: SetTools| async move {
+                gate_known(&call, &p.chat_id).await?;
                 let mut tools = Vec::with_capacity(p.tools.len());
                 for (i, value) in p.tools.into_iter().enumerate() {
                     let input: ToolInput = serde_json::from_value(value).map_err(|e| {
