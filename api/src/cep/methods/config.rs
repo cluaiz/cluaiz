@@ -376,6 +376,17 @@ async fn set(ctx: &CallCtx, section: Section, patch: Value) -> Result<(), CepErr
     }
 }
 
+/// Who may call the Engine, and what runs without asking, is the owner's choice, as in `tokens.*`: a key
+/// with the write scope could otherwise give itself more than the owner gave it
+fn owners_choice(section: Section, patch: &Value) -> bool {
+    const FIELDS: [&str; 4] = ["api_auth", "agent_security_mode", "os_sandbox", "exec"];
+    match section {
+        Section::Auth => true,
+        Section::Engine => FIELDS.iter().any(|field| patch.get(field).is_some()),
+        _ => false,
+    }
+}
+
 pub fn register(registry: &mut Registry<CallCtx>) {
     registry
         .add(
@@ -398,15 +409,14 @@ pub fn register(registry: &mut Registry<CallCtx>) {
             Meta::new(Scope::Write, "Changes the given fields of one settings section; answers with the section as saved")
                 .no_mcp()
                 .error(-32602, "invalid_params", "An unknown field or an invalid value in `patch` (section engine ignores unknown fields instead)")
-                .error(-32002, "forbidden", "`api_auth` of section engine was sent by someone other than the owner")
+                .error(-32002, "forbidden", "Section auth, or `api_auth`, `agent_security_mode`, `os_sandbox` or `exec` of section engine, was sent by someone other than the owner")
                 .error(-32010, "settings_not_saved", "settings.json or permission.json could not be written")
                 .example(
                 json!({ "section": "context", "patch": { "cross_chat": "ask" } }),
                 json!({ "context": { "cross_chat": "ask" } }),
             ),
             |ctx: CallCtx, call: Call, p: Set| async move {
-                // Who may call the Engine is the owner's choice, as in `tokens.*`
-                if p.section == Section::Engine && p.patch.get("api_auth").is_some() && !call.principal.owner {
+                if owners_choice(p.section, &p.patch) && !call.principal.owner {
                     return Err(CepError::forbidden("owner"));
                 }
                 let storage_before = Settings::current().auth.key_storage;

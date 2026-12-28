@@ -111,7 +111,8 @@ Per key (`tokens.create`):
 - `sources`: `any` (default) or `loopback` (only from this machine). A loopback key used from another
   address gets HTTP 403 `source_not_allowed`.
 - `scopes` (`read`, `write`, `exec`, `admin`) and `groups` (CEP method groups such as `models`, `sessions`):
-  which CEP methods the key may call. Default: all. A refused call is the CEP error `forbidden`. These
+  which CEP methods the key may call. Default: all. A refused call is the CEP error `forbidden`. No scope lets
+  a key change the login, section `auth`, the approval mode, the sandbox or `exec` with `config.set`: these stay the owner's. These
   limit CEP (`/v1/cep`) only: the OpenAI and Ollama style routes (`/v1/chat/completions`, `/api/chat`, ...)
   stay open to every valid key.
 - `rate_limits`: the key's own list of limits. It replaces `auth.rate_limit.limits` for this key and

@@ -1,5 +1,6 @@
 //! The login switch (`config.set` section engine, `api_auth.required`) through the real router: it
-//! changes alone, the keys stay, no reply holds a key, and only the owner may change it.
+//! changes alone, the keys stay, no reply holds a key, and only the owner may change it. The other
+//! settings that decide who may call the Engine and what runs without asking are the owner's too.
 #[path = "support/home.rs"]
 mod home;
 use anyhow::Result;
@@ -70,6 +71,53 @@ fn the_login_switch_keeps_every_key_and_is_the_owners() -> Result<()> {
             assert_eq!(w.ok(OWNER, "tokens.revoke", json!({ "token": name })).await?["api_auth_required"], true);
         }
         assert_eq!((status(&w, None).await?, status(&w, Some(&key)).await?, status(&w, Some(OWNER)).await?), (401, 401, 200));
+        Ok(())
+    })
+}
+
+/// A key with every scope is still not the owner: it cannot change who may call the Engine or what runs
+/// without asking, and nothing of a refused patch is saved
+#[test]
+fn a_key_cannot_give_itself_more_than_the_owner_gave_it() -> Result<()> {
+    isolated("a_key_cannot_give_itself_more_than_the_owner_gave_it", |w| async move {
+        w.ok(OWNER, "config.set", engine(json!({ "agent_security_mode": "strict", "os_sandbox": "required" }))).await?;
+        for (name, scopes) in [("writer", json!(["read", "write"])), ("all", json!(["read", "write", "exec", "admin"]))] {
+            let made = w.ok(OWNER, "tokens.create", json!({ "name": name, "scopes": scopes })).await?;
+            let key = made["token"].as_str().unwrap_or_default().to_string();
+            let before = w.ok(OWNER, "config.get", json!({})).await?;
+            for patch in [
+                json!({ "oidc": { "issuer": "https://login.example.com", "audience": "app" } }),
+                json!({ "key_storage": "hash" }),
+                json!({ "access_log": "off" }),
+                json!({ "rate_limit": { "enabled": false } }),
+                json!({ "max_api_keys": 9 }),
+                json!({}),
+            ] {
+                assert_eq!(w.no(&key, "config.set", json!({ "section": "auth", "patch": patch })).await?, "forbidden", "{name}: {patch}");
+            }
+            for patch in [
+                json!({ "agent_security_mode": "full_access" }),
+                json!({ "os_sandbox": "off" }),
+                json!({ "exec": { "allow_shell": true, "without_approval": true } }),
+                json!({ "lazy_load_model": false, "exec": { "without_approval": true } }),
+            ] {
+                assert_eq!(w.no(&key, "config.set", engine(patch.clone())).await?, "forbidden", "{name}: {patch}");
+            }
+            let after = w.ok(OWNER, "config.get", json!({})).await?;
+            assert_eq!((&after["auth"], &after["engine"]["exec"], &after["engine"]["agent_security_mode"], &after["engine"]["os_sandbox"], &after["engine"]["lazy_load_model"]),
+                (&before["auth"], &before["engine"]["exec"], &json!("strict"), &json!("required"), &before["engine"]["lazy_load_model"]));
+            // Everything else stays open to a key that may write settings
+            w.ok(&key, "config.set", engine(json!({ "lazy_load_model": true }))).await?;
+            w.ok(&key, "config.set", json!({ "section": "kv", "patch": { "max_age_days": 20 } })).await?;
+        }
+        let saved = w.ok(OWNER, "config.set", json!({ "section": "auth", "patch": { "max_api_keys": 9 } })).await?;
+        assert_eq!(saved["auth"]["max_api_keys"], 9);
+        // Without a key while the login is off, the caller is the owner
+        let request = Request::builder().method("POST").uri("/v1/cep").header("content-type", "application/json");
+        let body = json!({ "jsonrpc": "2.0", "id": 1, "method": "config.set", "params": engine(json!({ "agent_security_mode": "sandboxed" })) }).to_string();
+        let reply = w.router.clone().oneshot(request.body(Body::from(body))?).await?;
+        let reply: Value = serde_json::from_slice(&axum::body::to_bytes(reply.into_body(), usize::MAX).await?)?;
+        assert_eq!(reply["result"]["engine"]["agent_security_mode"], "sandboxed", "{reply}");
         Ok(())
     })
 }

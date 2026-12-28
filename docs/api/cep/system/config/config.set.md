@@ -50,7 +50,7 @@ errors:
     when: "An unknown field or an invalid value in `patch` (section engine ignores unknown fields instead)"
   - code: -32002
     type: "forbidden"
-    when: "`api_auth` of section engine was sent by someone other than the owner"
+    when: "Section auth, or `api_auth`, `agent_security_mode`, `os_sandbox` or `exec` of section engine, was sent by someone other than the owner"
   - code: -32010
     type: "settings_not_saved"
     when: "settings.json or permission.json could not be written"
@@ -66,7 +66,7 @@ Update a saved settings section through its existing validation/merge owner. Thi
 |---|---|
 | Wire endpoint | `POST /v1/cep`; logical method `config.set` |
 | Execution | Synchronous domain result in the JSON-RPC result field |
-| Required scope | `write` |
+| Required scope | `write`; only the owner for section `auth` and for `api_auth`, `agent_security_mode`, `os_sandbox` and `exec` of section `engine` |
 | MCP facade | Not exposed by the current read-only MCP facade |
 | Side effects | Updates the state described below |
 
@@ -196,7 +196,7 @@ Use actual validated policy fields; changing percentages is not a one-off chat c
 
 ### 6. Change the agent's security mode
 
-Section `engine` saves `agent_security_mode` (`full_access`, `sandboxed` or `strict`), `os_sandbox` (`auto`, `required` or `off`) and the switches `stream_telemetry`, `lazy_load_model` and `model_header_info`, besides `api_auth.required`, `active_slots`, `chat_models`, `vector_models` and `exec`. A wrong value for one of these is `invalid_params` and saves nothing. The address fields `api_port`, `api_host` and `connection_protocol` are not changed by this method. The next tool call reads the new mode.
+Section `engine` saves `agent_security_mode` (`full_access`, `sandboxed` or `strict`), `os_sandbox` (`auto`, `required` or `off`) and the switches `stream_telemetry`, `lazy_load_model` and `model_header_info`, besides `api_auth.required`, `active_slots`, `chat_models`, `vector_models` and `exec`. A wrong value for one of these is `invalid_params` and saves nothing. The address fields `api_port`, `api_host` and `connection_protocol` are not changed by this method. The next tool call reads the new mode. `agent_security_mode`, `os_sandbox` and `exec` decide what runs without asking, so only the owner may send them; an API key gets `forbidden` with any scope, and nothing of that patch is saved.
 
 ```json
 {

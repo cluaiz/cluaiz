@@ -5318,7 +5318,7 @@
           "data": {
             "type": "forbidden"
           },
-          "message": "`api_auth` of section engine was sent by someone other than the owner"
+          "message": "Section auth, or `api_auth`, `agent_security_mode`, `os_sandbox` or `exec` of section engine, was sent by someone other than the owner"
         },
         {
           "code": -32010,

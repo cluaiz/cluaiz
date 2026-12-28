@@ -91,6 +91,10 @@ Automation webhooks write the same lines (`automation/host/src/webhook.rs:43`).
     the list as `config.get` showed it, keeps them, and any other list is an error (test
     `the_login_switch_changes_alone_and_never_the_keys`). The other object fields (`active_slots`, `exec`, `chat_models`, `vector_models`) are replaced whole
     when they parse, skipped when they do not.
+  - **Who may send them:** `config.set` takes `api_auth`, `agent_security_mode`, `os_sandbox` and `exec`, and
+    the whole section `auth`, from the owner only (`owners_choice` in `api/src/cep/methods/config.rs`, test
+    `a_key_cannot_give_itself_more_than_the_owner_gave_it`): a key with the write scope could otherwise
+    switch off the approvals that limit it.
   - **Why the address is not patched:** `api_port`, `api_host`, `connection_protocol` change only
     through the CLI (`cluaiz permission port|host`) or the file, never through a remote CEP call.
   - **Why `remove_token` takes an index, the full key or a masked suffix:** the CLI and the App list
