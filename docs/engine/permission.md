@@ -112,7 +112,7 @@ Per key (`tokens.create`):
   address gets HTTP 403 `source_not_allowed`.
 - `scopes` (`read`, `write`, `exec`, `admin`) and `groups` (CEP method groups such as `models`, `sessions`):
   which CEP methods the key may call. Default: all. A refused call is the CEP error `forbidden`. No scope lets
-  a key change the login, section `auth`, the approval mode, the sandbox or `exec` with `config.set`: these stay the owner's. These
+  a key change the login, section `auth`, the approval mode, the sandbox or `exec` with `config.set`, or open the owner's files (below): these stay the owner's. These
   limit CEP (`/v1/cep`) only: the OpenAI and Ollama style routes (`/v1/chat/completions`, `/api/chat`, ...)
   stay open to every valid key.
 - `rate_limits`: the key's own list of limits. It replaces `auth.rate_limit.limits` for this key and
@@ -132,6 +132,25 @@ limit gets HTTP 429 with `Retry-After` (seconds) and `X-RateLimit-Limit`, `X-Rat
 `X-RateLimit-Reset` (Unix seconds). A request inside the limits carries the same three headers for its
 tightest window. `tokens.list` shows each limit's `remaining` and `reset_at`. The counters live in memory
 and start again when the Engine restarts. The access log is for people to read; the limits never count from it.
+
+**What a key opens as a file.** Of the Cluaiz home a key gets, with `fs.*` and as an attachment:
+
+| Folder | A key with the scope |
+|---|---|
+| `workspace` | reads and writes. `.agents/automations/` and `.agents/project.json` of a project are changed with `automations.*` and `projects.*`, which ask the owner where it matters |
+| `models` | reads and writes |
+| `tools`, `CLUAIZ.md` | reads; the owner changes them |
+| everything else: chats, users, logs, settings, backups, the session token | the owner only |
+
+A key works with its own chats, their attachments and what is shared with it through `sessions.*`, `context.*`,
+`chat.*` and `kv.*`. A SQLite store and the folder of `ops.backup_dir` are the owner's wherever they are. The same
+holds for company sign-ins, MCP clients and automations; an automation also reads the files of its own run and the
+folders the owner allowed it.
+
+**A key is not a user of the operating system.** Outside the Cluaiz home a key with the `read` or `write` scope
+works on every file the Engine can reach, and tools that run with the `exec` scope are programs of the user who
+started the Engine. Give a key only the scopes its program needs, and give the Engine its own system user when a
+program you do not trust holds a key with `write` or `exec`.
 
 **What cannot be enforced.** A client name or `User-Agent` header can be faked, so "only the CLI" or "only the
 App" cannot be enforced for an API key. The real controls are `sources: loopback`, `scopes` and `groups`, and

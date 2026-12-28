@@ -4,11 +4,11 @@ transport: "POST /v1/cep"
 category: "agents-tools"
 category_title: "Agents, MCP & Tools"
 group: "tools"
-summary: "Write SKILL.md or package.json in an installed tool package"
+summary: "Write SKILL.md or package.json in an installed tool package (owner only)"
 scope: "write"
 execution: "sync"
 mcp: false
-owner_only: false
+owner_only: true
 destructive: false
 idempotent: false
 params:
@@ -69,7 +69,7 @@ Replace the installed package’s main editable text file: SKILL.md for skill, p
 |---|---|
 | Wire endpoint | `POST /v1/cep`; logical method `tools.write_file` |
 | Execution | Synchronous domain result in the JSON-RPC result field |
-| Required scope | `write` |
+| Required scope | `write`; owner principal required |
 | MCP facade | Not exposed by the current read-only MCP facade |
 | Side effects | Updates the state described below |
 
@@ -257,7 +257,7 @@ console.log(reply.result);
 
 ## Limits, state and related operations
 
-Existing content is overwritten. No arbitrary asset path, append option or source-code executor is provided by this method. A currently running server need not reload simply because package.json changed; apply its normal lifecycle deliberately. Package locations come from the existing registry/installer and pass caller roots. Relative file operations stay inside that package even for the unrestricted owner; absolute paths, .. and escaping symlinks are not accepted as assets.
+Owner-only: what an installed tool says and asks for is what later runs on this machine. An API key reads the files with [`tools.read_file`](tools.read_file.md). Existing content is overwritten. No arbitrary asset path, append option or source-code executor is provided by this method. A currently running server need not reload simply because package.json changed; apply its normal lifecycle deliberately. Package locations come from the existing registry/installer and pass caller roots. Relative file operations stay inside that package even for the unrestricted owner; absolute paths, .. and escaping symlinks are not accepted as assets.
 
 - [`tools.read_file`](tools.read_file.md): use its separate documented contract.
 - [`tools.open_file`](tools.open_file.md): use its separate documented contract.

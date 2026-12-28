@@ -92,7 +92,8 @@ What the caller may do comes after authentication, in CEP:
 | Caller | Principal | Scopes | Paths |
 |---|---|---|---|
 | `POST /v1/cep` (HTTP), the C library (`cep_call`) | `owner` | read, write, exec, admin | no roots: any canonical path |
-| `/mcp` and `cluaiz mcp-server` | `mcp` | read only; methods marked `no_mcp` (for example `system.exec`) are not listed | any canonical path (read methods only) |
+| `POST /v1/cep` with an API key or a company sign-in | `token:<name>`, `oidc:<id>` | the key's scopes (default all); never the owner's methods and settings | any canonical path but the closed ones (section 3.2) |
+| `/mcp` and `cluaiz mcp-server` | `mcp` | read only; methods marked `no_mcp` (for example `system.exec`) are not listed | any canonical path but the closed ones (read methods only) |
 
 `system.exec` is an `admin` method, marked destructive and hidden from MCP. Every call needs the owner's approval, and it runs a program with its arguments (`{program, args}`), not a shell line. permission.json `exec` holds the owner's two switches, both off by default: `allow_shell` (accept `{command}`, run by `cmd /C` / `sh -c`) and `without_approval`.
 
@@ -113,6 +114,10 @@ Located in [`api/src/cep/roots.rs`](../../api/src/cep/roots.rs) (path resolution
 
 * Every method that touches a path (`fs.*`, `workspace.*`, `models.*`, `system.plan`, tool install roots) calls `Call::check_path` on the canonical path.
 * Inside the principal's roots, the call runs. Outside, the principal's `on_denied` decides: `error` gives `-32002 forbidden` (`data.needs: "roots"`), `ask` gives `-32003 approval_required` with an approval id.
+* The Cluaiz home is the owner's (`roots::closed`, `cep/src/closed.rs`). Every other caller gets of it, as files, only `workspace` and `models`, and reads `tools` and `CLUAIZ.md`; chats, users, logs, prompts and programs are reached by their own methods, which know whose they are. The nearest named folder decides, so one of the caller's own roots inside the home (a run's files, a folder the owner allowed an automation) is open to it. `session.token`, the `config` folder (API keys, provider keys, settings), `backups`, the folder of `ops.backup_dir`, the files of a local store and, on Linux, `/proc` stay closed with any scope and any roots. The answer is `-32002 forbidden` with `data.needs: "owner"`; a listing leaves the closed files out; deleting, moving, copying or opening as a project a folder that holds one is refused (`Call::check_tree`), and so is a write into what is only read (`Call::check_write`).
+* In a project, `.agents/automations/` and `.agents/project.json` are written by another caller only through `automations.*` and `projects.*`: an automation runs with the permissions the owner confirmed, and these methods ask for them (`project_record` in `api/src/cep/methods/fs.rs`).
+* A document or attachment (`/v1/ingest`, a file in a chat, an image, a sound) sent by path is a file its sender reads: for a caller other than the owner the same paths are closed, and for everyone the ones that hold keys, because the text would go into an answer or to a model (`utils::authorize_source`).
+* A folder of this machine named as a network share, a short (8.3) name, another case, a link or a junction is compared by the file it leads to (`roots::resolve`).
 * An approval (`approvals.approve`) is bound to the principal, the method and a digest of the params, is used once and expires after 5 minutes. One approval covers every path checked inside the same call (for example both paths of `fs.copy`).
 
 ---

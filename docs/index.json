@@ -162,7 +162,7 @@
  },
  {
   "title": "tools.writefile",
-  "description": "Write SKILL.md or package.json in an installed tool package",
+  "description": "Write SKILL.md or package.json in an installed tool package (owner only)",
   "kind": "docs",
   "path": "docs/api/cep/agents-tools/tools/tools.write_file.md",
   "metadata": true
@@ -351,7 +351,7 @@
  },
  {
   "title": "kv.status",
-  "description": "Where saved KV caches are kept, the disk they use, and the sessions that have one (most recently used first)",
+  "description": "Where saved KV caches are kept, the disk they use, and the caller's sessions that have one (most recently used first)",
   "kind": "docs",
   "path": "docs/api/cep/ai-inference/kv/kv.status.md",
   "metadata": true

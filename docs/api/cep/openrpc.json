@@ -7013,7 +7013,7 @@
           "title": "AnyValue"
         }
       },
-      "summary": "Where saved KV caches are kept, the disk they use, and the sessions that have one (most recently used first)",
+      "summary": "Where saved KV caches are kept, the disk they use, and the caller's sessions that have one (most recently used first)",
       "x-cep": {
         "destructive": false,
         "execution": "sync",
@@ -15848,6 +15848,13 @@
             "type": "tool_operation_failed"
           },
           "message": "The tool registry or the user's settings could not be saved"
+        },
+        {
+          "code": -32002,
+          "data": {
+            "type": "forbidden"
+          },
+          "message": "Only the owner sends `security_mode`, `execution_mode`, `trust_annotations` or `permissions` (`data.needs: \"owner\"`)"
         }
       ],
       "examples": [
@@ -16117,13 +16124,13 @@
           "title": "AnyValue"
         }
       },
-      "summary": "Write SKILL.md or package.json in an installed tool package",
+      "summary": "Write SKILL.md or package.json in an installed tool package (owner only)",
       "x-cep": {
         "destructive": false,
         "execution": "sync",
         "idempotent": false,
         "mcp": false,
-        "owner_only": false,
+        "owner_only": true,
         "scope": "write"
       }
     },

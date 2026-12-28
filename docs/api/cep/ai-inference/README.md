@@ -26,7 +26,7 @@ How it works: [`sessions.*` overview](./sessions/README.md), [`context.*` overvi
 | [`embeddings.status`](./embeddings/embeddings.status.md) | read | sync | The embedding settings in use, the model of each source, the background queue's counters, and with `session_id` that session's coverage per source |
 | [`kv.clear`](./kv/kv.clear.md) | write | sync | Forgets every session's saved KV |
 | [`kv.delete`](./kv/kv.delete.md) | write | sync | Forgets one session's saved KV |
-| [`kv.status`](./kv/kv.status.md) | read | sync | Where saved KV caches are kept, the disk they use, and the sessions that have one (most recently used first) |
+| [`kv.status`](./kv/kv.status.md) | read | sync | Where saved KV caches are kept, the disk they use, and the caller's sessions that have one (most recently used first) |
 | [`notes.confirm`](./notes/notes.confirm.md) | write | sync | A proposed note becomes confirmed. A proposed change does its work: it replaces the note it names, or forgets it; in a project, it rewrites or deletes the fact it names. A workspace note of a project becomes a fact of its `.agents/memory/` |
 | [`notes.create`](./notes/notes.create.md) | write | sync | A note written by the user, confirmed at once. It replaces only the note named in `replaces`; `similar` lists notes that may be about the same thing |
 | [`notes.invalidate`](./notes/notes.invalidate.md) | write | sync | Forgets a note: it leaves the notes (kept out of sight for `notes_history_days`, when set). A proposal is turned down |

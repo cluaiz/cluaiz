@@ -4,7 +4,7 @@ transport: "POST /v1/cep"
 category: "ai-inference"
 category_title: "AI & Inference Core"
 group: "kv"
-summary: "Where saved KV caches are kept, the disk they use, and the sessions that have one (most recently used first)"
+summary: "Where saved KV caches are kept, the disk they use, and the caller's sessions that have one (most recently used first)"
 scope: "read"
 execution: "sync"
 mcp: true

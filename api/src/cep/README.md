@@ -127,7 +127,11 @@ flowchart LR
   only through its public doors. Extension routes get the API's general CORS headers, except those of an
   extension whose `own_origins()` is true: it answers preflight requests and sets the headers itself.
 - `roots.rs`: canonical filesystem paths shared by `fs.*` and attachments; authorization is
-  `Call::check_path`.
+  `Call::check_path`. `closed` names what is the owner's alone: the Cluaiz home but for the workspace, the models and,
+  to read, the tools and `CLUAIZ.md`. A list of what is open was chosen over a list of what is closed, so a new
+  folder of the home starts closed. The CEP engine asks for it in every path check (`Engine::with_closed`), so a new method that takes a path is
+  covered without code of its own (tests: `api/tests/cep_home_contract.rs`). A method that writes to a path asks
+  `Call::check_write`, one that takes a whole folder `Call::check_tree`.
 - `methods/mod.rs`: `registry()`, every group registered once. `rpc.discover` and `tasks.*`
   come from `cluaiz-cep`.
 - `methods/` groups:

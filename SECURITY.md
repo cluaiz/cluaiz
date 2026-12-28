@@ -26,6 +26,7 @@ All incoming requests are evaluated through our standard HTTP Bearer token middl
 Every path is canonicalized and checked against the caller's roots before it is used (the owner's own HTTP and C library calls have no roots; see the principal table in the architecture document):
 * **Canonical paths:** every path is resolved with `std::fs::canonicalize` before it is checked, so symlinks, `../` sequences and Windows extended-length prefixes (`\\?\`) are resolved first.
 * **Closest existing parent:** before a new file is created, the closest folder that already exists is checked, so a new path outside the workspace is refused.
+* **The Cluaiz home is the owner's:** an API key, a company sign-in or an MCP client opens only the workspace, the models and, to read, the installed tools and `CLUAIZ.md`. Chats, users and settings are reached through their own methods, which check whose they are. The session token, the `config` folder and the backups are never read as an attachment.
 * `fs.delete` and `fs.rename` act on a link itself, never on its target. See [Security & Auth Architecture](docs/architecture/security-and-auth-architecture.md) and the [CEP reference](docs/api/cep/README.md).
 
 ### 3. Capability-Based Human-in-the-Loop (HITL) Gate
