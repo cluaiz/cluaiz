@@ -41,6 +41,21 @@ async fn started(dir: &Path, names: &[&str]) -> Vec<String> {
     }
 }
 
+/// The names of those that do not end by themselves in time. They are ended here: they hold the output pipe of
+/// their command, and the test could not return before they are gone
+async fn ended_by_force(names: &[&'static str], ids: &[String]) -> Vec<&'static str> {
+    let began = Instant::now();
+    while ids.iter().any(|id| alive(id)) && began.elapsed() < Duration::from_secs(30) {
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    let late: Vec<_> = names.iter().zip(ids).filter(|(_, id)| alive(id)).collect();
+    for (_, id) in &late {
+        let only = [format!("PID eq {id}"), "IMAGENAME eq powershell.exe".to_owned()];
+        let _ = std::process::Command::new("taskkill.exe").args(["/F", "/FI", &only[0], "/FI", &only[1]]).output();
+    }
+    late.into_iter().map(|(name, _)| *name).collect()
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn a_stop_ends_every_process_of_its_command_and_no_other() {
     let dir = std::env::temp_dir().join(format!("cluaiz-stop-tree-{}", uuid::Uuid::new_v4().simple()));
@@ -54,7 +69,8 @@ async fn a_stop_ends_every_process_of_its_command_and_no_other() {
     let left = run(call(&dir, "-Name leaver -Starts left -Leaves"), None).await.unwrap();
     assert_eq!(left.exit_code, 0, "{left:?}");
     let goes_on = run(format!("{}; 'the end'", call(&dir, "-Name other -Starts other-child")), None);
-    let others = started(&dir, &["left", "other", "other-child"]).await;
+    let other_names = ["left", "other", "other-child"];
+    let others = started(&dir, &other_names).await;
 
     let mut survived = Vec::new();
     for (what, command, names) in [
@@ -83,8 +99,11 @@ async fn a_stop_ends_every_process_of_its_command_and_no_other() {
     let untouched = others.iter().all(|id| alive(id));
     std::fs::write(dir.join("go"), "").unwrap();
     let ended = goes_on.await.unwrap();
+    // Each looks for `go` from time to time, so the folder stays until all have seen it
+    let late = ended_by_force(&other_names, &others).await;
     let _ = std::fs::remove_dir_all(&dir);
     assert!(survived.is_empty(), "{survived:?}");
     assert!(untouched, "a stop reached another command");
     assert!(ended.exit_code == 0 && !ended.cancelled && ended.stdout.contains("the end"), "{ended:?}");
+    assert!(late.is_empty(), "{late:?} went on after `go`");
 }
