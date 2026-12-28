@@ -7,7 +7,7 @@ The AI engine where models, voice, vision, memory, tools, agents and workflows w
 
 </br>
 <p align="center">
-  <img src="https://img.shields.io/badge/Status-Pre--release_v0.1.0-orange?style=for-the-badge" alt="Status">
+  <img src="https://img.shields.io/github/v/release/cluaiz/cluaiz?style=for-the-badge&label=Version" alt="Version">
   <img src="https://img.shields.io/badge/License-Apache_2.0-blue.svg?style=for-the-badge" alt="License">
   <img src="https://img.shields.io/badge/Built_with-Rust-e43716?style=for-the-badge&logo=rust&logoColor=white" alt="Rust">
   <img src="https://img.shields.io/badge/Platform-Win_|_Mac_|_Linux-lightgrey?style=for-the-badge" alt="Platform">
@@ -68,6 +68,7 @@ what you build.
 | **Chat** | Text chat with tool calls and thinking models, streaming or not | [Chat](docs/api/inference/chat_completions.md) |
 | **Vision and audio in chat** | Images, audio, video frames and documents in a message, with a model that has a vision or audio projector | [Chat attachments](docs/api/inference/chat_completions.md) |
 | **Speech and transcription** | Text-to-speech (Kokoro, Audio8 and other ONNX families) and speech-to-text (Whisper, Moonshine) | [Speech](docs/api/inference/audio_speech.md), [Transcriptions](docs/api/inference/audio_transcriptions.md) |
+| **Voice calls** | A spoken conversation inside a chat: the Engine listens, answers aloud, stops when interrupted and hands longer work to a background job | [Voice](docs/api/cep/ai-inference/voice/README.md) |
 | **Embeddings and documents** | Text and image vectors; PDF, DOCX, text and code turned into text, chunks or vectors, with or without a model | [Embeddings](docs/api/inference/embeddings.md), [Ingest](docs/api/inference/ingest.md) |
 | **Big models on small machines** | A planner measures free GPU memory and RAM on every load and picks the placement, context size and KV cache type; MoE experts can sit in RAM | [Placement](docs/engine/llm_optimization.md), [MoE](docs/engine/moe_ssd_streaming.md) |
 | **Cloud models the same way** | Any OpenAI-compatible provider used as `<provider>/<model>`, with the Engine's memory and tools | [Providers](docs/engine/providers.md) |
@@ -76,6 +77,7 @@ what you build.
 | **Tools** | Skills, plugins and MCP servers from the [cluaiz-tools](https://github.com/cluaiz/cluaiz-tools) registry, with permission levels, approvals and an audit log | [Tools](docs/engine/tools.md) |
 | **Memory and projects** | Project rules, notes kept between conversations that become memory only when you confirm them, and a view of what reached the model | [Chat memory](docs/api/inference/chat_completions.md) |
 | **Your data in your database** | Sessions, notes, agents, projects and automations in files, SQLite, Postgres, MySQL or MongoDB; copy between stores and switch at any time | [Storage](docs/engine/storage.md) |
+| **Websites, APIs and artifacts** | Pages of a website read as text a project can keep, HTTP APIs with their saved keys, called after your approval, and the files a chat makes, with versions and a Trash | [Read a page](docs/api/cep/filesystem/web/web.read.md), [Artifacts](docs/api/cep/filesystem/artifacts/artifacts.save.md) |
 | **Teams on one Engine** | Users and organisations with roles, API keys that are their own users, and `serving.slots` to answer several requests at once on one model | [Users and keys](docs/api/README.md#authentication--token-security), [Many requests at once](docs/api/inference/chat_completions.md#many-requests-at-once) |
 | **Workflows** | Reusable flows the Engine runs by hand or on schedule, file and webhook triggers | [Automation](docs/automation/README.md) |
 
