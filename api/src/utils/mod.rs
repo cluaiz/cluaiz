@@ -3,10 +3,12 @@ pub mod slots;
 
 /// Shared filesystem authorization for every attachment consumer. Remote/inline data
 /// has no client-selected local file; temporary source lifetime belongs to cluaiz-media.
-/// Standard routes execute as the authenticated user. CEP methods check their own `Call` principal.
+/// `owner`: the source was sent by the owner, or by the Engine itself. For any other caller an attachment is a
+/// file it reads, so the owner's folders are closed as in `fs.read`. CEP methods check their own `Call`.
 pub(crate) async fn authorize_source(
     state: &std::sync::Arc<crate::AppState>,
     source: &mut String,
+    owner: bool,
 ) -> Result<Option<std::path::PathBuf>, (&'static str, String)> {
     let Some(path) = cluaiz_media::source::local_source_path(source)
         .map_err(|error| ("invalid_request_error", error.to_string()))?
@@ -19,6 +21,14 @@ pub(crate) async fn authorize_source(
         .ok_or_else(|| ("invalid_request_error", "Media path must be UTF-8".into()))?;
     let canonical = crate::cep::roots::resolve(path, &workspace, false)
         .map_err(|error| ("invalid_request_error", error.to_string()))?;
+    // The text of an attachment goes into a prompt or into the answer, so keys are never read as one
+    let closed = crate::cep::roots::closed();
+    if closed.secret.iter().any(|secret| cluaiz_cep::closed::holds(secret, &canonical)) {
+        return Err(("permission_error", "The session token, the Engine's settings and its backups cannot be attached".into()));
+    }
+    if !owner && closed.hides(&canonical, &[]) {
+        return Err(("permission_error", "Only the owner attaches files of the Cluaiz home outside the workspace; send the file itself as a data URI".into()));
+    }
     *source = canonical
         .to_str()
         .ok_or_else(|| ("invalid_request_error", "Media path must be UTF-8".into()))?
@@ -29,6 +39,7 @@ pub(crate) async fn authorize_source(
 /// Actual shared request policy/preparation owner; consumers import it directly.
 pub(crate) async fn prepare_authorized_media(
     state: &std::sync::Arc<crate::AppState>,
+    owner: bool,
     mut request: cluaiz_core::ChatEnvelope<Vec<cluaiz_core::media::InputPart>>,
     settings: &cluaiz_core::ActiveUserSettings,
     document_images: bool,
@@ -50,7 +61,7 @@ pub(crate) async fn prepare_authorized_media(
             | InputPart::Video { source, .. } => source,
             _ => continue,
         };
-        if let Some(canonical) = authorize_source(state, source).await? {
+        if let Some(canonical) = authorize_source(state, source, owner).await? {
             allowed.insert(canonical);
         }
     }
@@ -75,6 +86,7 @@ pub(crate) async fn prepare_authorized_media(
 /// Prepare one authorized audio source for STT or a speech speaker reference.
 pub(crate) async fn prepare_authorized_audio(
     state: &std::sync::Arc<crate::AppState>,
+    owner: bool,
     source: String,
     settings: &cluaiz_core::ActiveUserSettings,
     cancellation: Option<std::sync::Arc<std::sync::atomic::AtomicBool>>,
@@ -102,7 +114,7 @@ pub(crate) async fn prepare_authorized_audio(
         logit_bias: Vec::new(),
     };
     let prepared =
-        prepare_authorized_media(state, request, settings, false, cancellation, None)
+        prepare_authorized_media(state, owner, request, settings, false, cancellation, None)
             .await?;
     match prepared.messages.into_iter().flat_map(|m| m.content).next() {
         Some(PreparedPart::Audio { audio }) => Ok(audio),
@@ -116,7 +128,7 @@ pub(crate) async fn authorize_source_for_call(
     call: &cluaiz_cep::Call,
     source: &mut String,
 ) -> Result<(), cluaiz_cep::CepError> {
-    let path = authorize_source(state, source)
+    let path = authorize_source(state, source, true)
         .await
         .map_err(|(_, message)| crate::cep::roots::invalid("source", &message))?;
     if let Some(path) = path {
@@ -200,7 +212,7 @@ mod tests {
         let state = Arc::new(crate::AppState::new_test_state(workspace.path().to_owned()));
         state.permission_schema.write().await.agent_security_mode = "strict".into();
         let mut source = file.to_string_lossy().to_string();
-        let canonical = authorize_source(&state, &mut source)
+        let canonical = authorize_source(&state, &mut source, false)
             .await
             .unwrap()
             .unwrap();
@@ -214,7 +226,7 @@ mod tests {
         std::fs::write(workspace.path().join("notes.md"), "notes").unwrap();
         let state = Arc::new(crate::AppState::new_test_state(workspace.path().to_owned()));
         let mut relative = "notes.md".to_owned();
-        let resolved = authorize_source(&state, &mut relative)
+        let resolved = authorize_source(&state, &mut relative, false)
             .await
             .unwrap()
             .unwrap();
@@ -224,7 +236,7 @@ mod tests {
         );
         let mut missing = "missing.md".to_owned();
         assert_eq!(
-            authorize_source(&state, &mut missing)
+            authorize_source(&state, &mut missing, true)
                 .await
                 .unwrap_err()
                 .0,
@@ -232,7 +244,7 @@ mod tests {
         );
         let mut inline = "data:text/plain;base64,bm90ZXM=".to_owned();
         let before = inline.clone();
-        assert!(authorize_source(&state, &mut inline)
+        assert!(authorize_source(&state, &mut inline, false)
             .await
             .unwrap()
             .is_none());

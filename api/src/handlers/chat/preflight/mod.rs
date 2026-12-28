@@ -467,12 +467,14 @@ impl PreparedChatContext {
                     )
                 })?;
             let (owned_state, owned_settings) = (state.clone(), settings.clone());
+            let owner = request.caller_user.as_deref().is_none_or(|user| user == cluaiz_agents::memory::directory::LOCAL_USER);
             let (cancellation, observer) = (cancel_signal.clone(), progress.clone());
             // A disconnected preflight must not release the permit while spawn_blocking decodes.
             let (prepared, _) = lease
                 .prepare(cancel_signal.clone(), async move {
                     prepare_authorized_media(
                         &owned_state,
+                        owner,
                         typed,
                         &owned_settings,
                         document_images,

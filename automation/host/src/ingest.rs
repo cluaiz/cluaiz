@@ -103,7 +103,7 @@ pub(crate) fn local(run: &RunInfo, roots: &[PathBuf], workspace: &Path, source: 
         return Err(outside());
     }
     let path = cluaiz_api::cep::roots::resolve(&expand_home(source).to_string_lossy(), workspace, false).map_err(step_error)?;
-    if !roots.iter().any(|root| path.starts_with(root)) {
+    if !roots.iter().any(|root| path.starts_with(root)) || cluaiz_api::cep::roots::closed().hides(&path, roots) {
         return Err(outside());
     }
     path.to_str().map(String::from).ok_or_else(|| invalid("the path is not UTF-8".into()))
@@ -143,7 +143,7 @@ pub async fn run(state: &Arc<AppState>, run: &RunInfo, mut params: Map<String, V
     }
     params.insert("source".into(), Value::from(sources));
     let payload: IngestPayload = serde_json::from_value(Value::Object(params)).map_err(|error| invalid(format!("ingest: {error}")))?;
-    let response = file_ingest(State(state.clone()), Json(payload)).await;
+    let response = file_ingest(State(state.clone()), None, Json(payload)).await;
     let status = response.status();
     let body = axum::body::to_bytes(response.into_body(), MAX_BODY_BYTES).await.map_err(|error| AutomationError::new(Kind::Unavailable, format!("ingest answer: {error}")))?;
     let mut answer: Value = serde_json::from_slice(&body).map_err(|error| AutomationError::new(Kind::Unavailable, format!("ingest answer: {error}")))?;

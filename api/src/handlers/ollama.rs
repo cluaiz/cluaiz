@@ -9,7 +9,7 @@ use std::sync::Arc;
 
 use axum::{
     body::{Body, Bytes},
-    extract::State,
+    extract::{Extension, State},
     http::{header, StatusCode},
     response::{IntoResponse, Response},
     Json,
@@ -17,18 +17,18 @@ use axum::{
 use futures::StreamExt;
 use serde_json::{json, Map, Value};
 
-use crate::AppState;
+use crate::{auth::Caller, AppState};
 
 /// `POST /api/chat`: the client's messages and the client's own tools, with nothing the Engine
 /// would add to a chat (`plain_prompt`)
-pub async fn chat(state: State<Arc<AppState>>, body: Bytes) -> Response {
-    run(state, body, Kind::Chat).await
+pub async fn chat(state: State<Arc<AppState>>, caller: Option<Extension<Caller>>, body: Bytes) -> Response {
+    run(state, caller, body, Kind::Chat).await
 }
 
 /// `POST /api/generate`: a prompt (and an optional system text) as one chat turn, with nothing
 /// the Engine would add to a chat (`plain_prompt`)
-pub async fn generate(state: State<Arc<AppState>>, body: Bytes) -> Response {
-    run(state, body, Kind::Generate).await
+pub async fn generate(state: State<Arc<AppState>>, caller: Option<Extension<Caller>>, body: Bytes) -> Response {
+    run(state, caller, body, Kind::Generate).await
 }
 
 /// `GET /api/version`: this Engine's version
@@ -63,7 +63,7 @@ pub async fn ps(State(state): State<Arc<AppState>>) -> Json<Value> {
 }
 
 /// `POST /api/embed`: `{"model", "input": text or list}` → `{"model", "embeddings": [[...]]}`
-pub async fn embed(state: State<Arc<AppState>>, body: Bytes) -> Response {
+pub async fn embed(state: State<Arc<AppState>>, caller: Option<Extension<Caller>>, body: Bytes) -> Response {
     let request: Value = match serde_json::from_slice(&body) {
         Ok(v) => v,
         Err(e) => return error(StatusCode::BAD_REQUEST, &format!("invalid JSON: {e}")),
@@ -76,7 +76,7 @@ pub async fn embed(state: State<Arc<AppState>>, body: Bytes) -> Response {
     if let Some(minutes) = request.get("keep_alive").and_then(keep_alive_minutes) {
         openai.insert("keep_alive".into(), json!(minutes));
     }
-    let inner = super::embeddings::embeddings_entry(state, Bytes::from(Value::Object(openai).to_string())).await;
+    let inner = super::embeddings::embeddings_entry(state, caller, Bytes::from(Value::Object(openai).to_string())).await;
     let status = inner.status();
     let bytes = axum::body::to_bytes(inner.into_body(), usize::MAX).await.unwrap_or_default();
     let reply: Value = serde_json::from_slice(&bytes).unwrap_or(Value::Null);
@@ -101,7 +101,7 @@ enum Kind {
     Generate,
 }
 
-async fn run(state: State<Arc<AppState>>, body: Bytes, kind: Kind) -> Response {
+async fn run(state: State<Arc<AppState>>, caller: Option<Extension<Caller>>, body: Bytes, kind: Kind) -> Response {
     let request: Value = match serde_json::from_slice(&body) {
         Ok(v) => v,
         Err(e) => return error(StatusCode::BAD_REQUEST, &format!("invalid JSON: {e}")),
@@ -118,6 +118,8 @@ async fn run(state: State<Arc<AppState>>, body: Bytes, kind: Kind) -> Response {
     // (`GenerateHandler` and `ChatHandler` in ollama/server/routes.go). The Engine adds nothing
     // either; the client's tools still go to the model (`to_openai`)
     chat_request.plain_prompt = true;
+    // As in `chat_route`: what a request may read is what its caller may read
+    chat_request.caller_user = Some(caller.map_or(Caller::Owner, |Extension(caller)| caller).user());
     let inner = super::chat::chat_completions(state, Json(chat_request)).await;
     let status = inner.status();
     if !status.is_success() {

@@ -80,8 +80,10 @@ pub struct IngestPayload {
 /// Direct document extraction using the same media service and model owners as chat.
 pub async fn file_ingest(
     State(state): State<Arc<AppState>>,
+    caller: Option<axum::extract::Extension<crate::auth::Caller>>,
     Json(payload): Json<IngestPayload>,
 ) -> Response {
+    let owner = crate::auth::Caller::owns(caller);
     let processor = match Processor::select(&payload) {
         Ok(processor) => processor,
         Err(response) => return response,
@@ -126,7 +128,7 @@ pub async fn file_ingest(
     let mut output_bytes = 0u64;
     for original in sources {
         let mut source = original.clone();
-        let allowed = match authorize_source(&state, &mut source).await {
+        let allowed = match authorize_source(&state, &mut source, owner).await {
             Ok(allowed) => allowed,
             Err((kind, message)) => {
                 return task_error(

@@ -24,6 +24,7 @@ fn multipart(fields: &[(&str, String)], wav: &[u8]) -> (Vec<u8>, String) {
 pub async fn forward_transcription(
     state: std::sync::Arc<crate::AppState>,
     target: Target,
+    owner: bool,
     request: Value,
 ) -> axum::response::Response {
     if let Err(message) = target.check_kind("stt") {
@@ -70,7 +71,7 @@ pub async fn forward_transcription(
         }
     };
     let settings = cluaiz_core::Settings::current();
-    let audio = match crate::utils::prepare_authorized_audio(&state, source, &settings, None).await
+    let audio = match crate::utils::prepare_authorized_audio(&state, owner, source, &settings, None).await
     {
         Ok(audio) => audio,
         Err((kind, message)) => {

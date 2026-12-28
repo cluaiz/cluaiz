@@ -147,21 +147,26 @@ fn validate(payload: &EmbeddingRequest) -> anyhow::Result<()> {
 }
 /// POST /v1/embeddings: a provider's model (providers.json) goes to the provider; every other
 /// request is the Engine's own
-pub async fn embeddings_entry(state: State<Arc<AppState>>, body: axum::body::Bytes) -> Response {
+pub async fn embeddings_entry(
+    state: State<Arc<AppState>>,
+    caller: Option<axum::extract::Extension<crate::auth::Caller>>,
+    body: axum::body::Bytes,
+) -> Response {
     if let Ok(raw) = serde_json::from_slice::<serde_json::Value>(&body) {
         if let Some(target) = crate::providers::media_target(&state.0, &raw, "cloud_embed_slot", "embedding").await {
             return crate::providers::forward_embeddings(target, raw).await;
         }
     }
     match Json::<EmbeddingRequest>::from_bytes(&body) {
-        Ok(request) => generate_embeddings(state, request).await,
+        Ok(request) => generate_embeddings(state, crate::auth::Caller::owns(caller), request).await,
         Err(rejection) => rejection.into_response(),
     }
 }
 
-/// POST /v1/embeddings: string/string batch, or one image with optional text parts.
+/// POST /v1/embeddings: string/string batch, or one image with optional text parts. `owner`: see `authorize_source`.
 pub async fn generate_embeddings(
     State(state): State<Arc<AppState>>,
+    owner: bool,
     Json(payload): Json<EmbeddingRequest>,
 ) -> Response {
     if let Err(e) = validate(&payload) {
@@ -237,7 +242,7 @@ pub async fn generate_embeddings(
                 logit_bias: Vec::new(),
             };
             let request = match prepare_authorized_media(
-                &state, request, &settings, false, None, None,
+                &state, owner, request, &settings, false, None, None,
             )
             .await
             {

@@ -47,6 +47,11 @@ impl KeyCaller {
 }
 
 impl Caller {
+    /// Whether a request is the owner's: one the auth middleware did not see comes from the Engine itself
+    pub fn owns(caller: Option<axum::extract::Extension<Caller>>) -> bool {
+        caller.is_none_or(|axum::extract::Extension(caller)| caller == Caller::Owner)
+    }
+
     /// The CEP principal: the owner, or `token:<name>` with every scope but no owner-only methods
     pub fn principal(&self) -> cluaiz_cep::Principal {
         match self {

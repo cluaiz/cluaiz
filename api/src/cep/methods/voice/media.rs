@@ -118,7 +118,7 @@ pub(super) async fn recognize(
 ) -> Result<String, CepError> {
     let pass = Arc::new(growing.map(SttPass::of).unwrap_or_default());
     let reading = Reading { pass, cancelled: Arc::default() };
-    let held = Held { pass: Some(reading.pass.clone()), words: None };
+    let held = Held { pass: Some(reading.pass.clone()), ..Default::default() };
     let handles = (reading.cancelled.clone(), held);
     let mut events = dispatch(ctx, call, handles, m, input).await?;
     while let Some(event) = events.recv().await {
@@ -160,7 +160,7 @@ pub(super) async fn speak(
     };
     until_stopped(t, async {
         let words = Arc::<WordTimes>::default();
-        let held = Held { pass: None, words: Some(words.clone()) };
+        let held = Held { words: Some(words.clone()), ..Default::default() };
         let mut events = dispatch(ctx, call, (t.cancellation(), held), m, input).await?;
         let mut parts = false;
         while let Some(event) = events.recv().await {

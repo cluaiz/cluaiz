@@ -49,9 +49,9 @@ pub async fn run(state: &Arc<AppState>, run: &RunInfo, route: &str, mut params: 
                 }
             }
             let body = serde_json::to_vec(&params).unwrap_or_default();
-            cluaiz_api::handlers::embeddings::embeddings_entry(State(state.clone()), body.into()).await
+            cluaiz_api::handlers::embeddings::embeddings_entry(State(state.clone()), None, body.into()).await
         }
-        "speech" => cluaiz_api::handlers::audio::speech(State(state.clone()), Json(Value::Object(params))).await,
+        "speech" => cluaiz_api::handlers::audio::speech(State(state.clone()), None, Json(Value::Object(params))).await,
         "transcription" => {
             if let Some(file) = params.get("file").and_then(Value::as_str).map(String::from) {
                 params.insert("file".into(), Value::String(data_uri(run, &file, &mut read).await?));
@@ -64,7 +64,7 @@ pub async fn run(state: &Arc<AppState>, run: &RunInfo, route: &str, mut params: 
                     source.insert("type".into(), Value::String("base64".into()));
                 }
             }
-            cluaiz_api::handlers::audio::transcriptions(State(state.clone()), Json(Value::Object(params))).await
+            cluaiz_api::handlers::audio::transcriptions(State(state.clone()), None, Json(Value::Object(params))).await
         }
         other => return Err(AutomationError::new(Kind::NotFound, format!("`{other}` is not an Engine route"))),
     };
