@@ -1003,6 +1003,7 @@ dependencies = [
  "reqwest 0.12.28",
  "rfd",
  "ring",
+ "same-file",
  "schemars",
  "serde",
  "serde_json",

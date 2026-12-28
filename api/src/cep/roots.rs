@@ -1,7 +1,7 @@
 //! Shared canonical filesystem paths for CEP and attachment consumers.
 //! Moved from `handlers/fs_jail.rs`; authorization belongs to `Call::check_path`.
 
-use cluaiz_cep::CepError;
+use cluaiz_cep::{Closed, CepError};
 use std::path::{Component, Path, PathBuf};
 
 /// Resolve relative paths against the workspace, including not-yet-created writes.
@@ -29,7 +29,7 @@ pub fn resolve(input: &str, workspace: &Path, write: bool) -> Result<PathBuf, Ce
         workspace.join(raw)
     };
     match std::fs::canonicalize(&candidate) {
-        Ok(path) => return Ok(path),
+        Ok(path) => return Ok(local(path)),
         Err(error) if write && error.kind() == std::io::ErrorKind::NotFound => {}
         Err(error) => return Err(io_error("resolve path", error)),
     }
@@ -37,7 +37,7 @@ pub fn resolve(input: &str, workspace: &Path, write: bool) -> Result<PathBuf, Ce
     let mut ancestor = candidate.as_path();
     let mut resolved = loop {
         match std::fs::canonicalize(ancestor) {
-            Ok(path) => break path,
+            Ok(path) => break local(path),
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
                 ancestor = ancestor
                     .parent()
@@ -62,7 +62,7 @@ pub fn resolve(input: &str, workspace: &Path, write: bool) -> Result<PathBuf, Ce
         }
         // A later component can become existing again after `missing/..`.
         match std::fs::canonicalize(&resolved) {
-            Ok(path) => resolved = path,
+            Ok(path) => resolved = local(path),
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
                 if std::fs::symlink_metadata(&resolved).is_ok() {
                     return Err(invalid(
@@ -88,6 +88,68 @@ pub fn resolve_entry(input: &str, workspace: &Path) -> Result<PathBuf, CepError>
     let entry = resolve(&parent.to_string_lossy(), workspace, false)?.join(name);
     std::fs::symlink_metadata(&entry).map_err(|e| io_error("resolve path", e))?;
     Ok(entry)
+}
+
+/// A path of this machine written as a network share (`\\localhost\C$\...`, or a mapped drive) by its
+/// local name, when it leads to the Cluaiz home or above it: the same file has one name in every check.
+/// On macOS `/System/Volumes/Data/Users` is `/Users`.
+fn local(path: PathBuf) -> PathBuf {
+    let text = path.to_string_lossy();
+    if !(cfg!(windows) && text.starts_with(r"\\?\UNC\") || cfg!(target_os = "macos") && text.starts_with("/System/Volumes/")) {
+        return path;
+    }
+    let Ok(home) = std::fs::canonicalize(cluaiz_core::EnvironmentManager::current().global_dir) else { return path };
+    let children = std::fs::read_dir(&home).into_iter().flatten().flatten().map(|entry| entry.path()).collect::<Vec<_>>();
+    let named = path.ancestors().find_map(|shared| {
+        let known = home.ancestors().chain(children.iter().map(PathBuf::as_path)).find(|known| same_file::is_same_file(shared, known).unwrap_or(false))?;
+        Some(known.join(path.strip_prefix(shared).ok()?))
+    });
+    named.unwrap_or(path)
+}
+
+/// What is the owner's alone. The Cluaiz home holds the session token (it is the owner), the settings with
+/// the API keys and provider keys, every user's chats, the logs and the backups, so another caller gets of
+/// it only the workspace and the models, and may read the installed tools and the instructions of every
+/// chat. Everything else in it is reached by its own methods, which know whose it is. Asked for at every
+/// call, because folders of the home can be moved by a link and the backup folder is a setting.
+pub fn closed() -> Closed {
+    let env = cluaiz_core::EnvironmentManager::current();
+    let home = &env.global_dir;
+    let full = |path: PathBuf| resolve(&path.to_string_lossy(), home, true).unwrap_or(path);
+    let mut closed = Closed {
+        secret: vec![home.join("session.token"), env.config_dir(), home.join("config"), home.join("backups")],
+        private: vec![home.clone(), home.join("memory")],
+        open: vec![env.default_workspace_dir(), env.models_dir()],
+        read_only: vec![env.tools_dir(), home.join("CLUAIZ.md")],
+    };
+    // What the Engine reads of its own process (its environment, its memory)
+    if cfg!(target_os = "linux") {
+        closed.secret.push("/proc".into());
+    }
+    // A folder that was moved to another disk, with a link in its place
+    for folder in [home.clone(), home.join("memory")] {
+        for entry in std::fs::read_dir(folder).into_iter().flatten().flatten() {
+            let named = closed.open.iter().chain(&closed.read_only).any(|path| *path == entry.path());
+            if !named && entry.file_type().is_ok_and(|kind| kind.is_symlink()) {
+                closed.private.push(entry.path());
+            }
+        }
+    }
+    let backups = cluaiz_core::Settings::current().ops.backup_dir;
+    if !backups.trim().is_empty() {
+        let backups = full(backups.trim().into());
+        // A folder above the home is not only for backups: what the home opens stays open
+        match cluaiz_cep::closed::holds(&backups, &full(home.clone())) {
+            true => closed.private.push(backups),
+            false => closed.secret.push(backups),
+        }
+    }
+    let stores = cluaiz_agents::memory::backends::config::StorageConfig::load().unwrap_or_default().stores;
+    closed.secret.extend(stores.values().flat_map(|store| store.local_files()));
+    for list in [&mut closed.secret, &mut closed.private, &mut closed.open, &mut closed.read_only] {
+        list.iter_mut().for_each(|path| *path = full(std::mem::take(path)));
+    }
+    closed
 }
 
 /// Human-readable output only: permission comparisons always use canonical paths.

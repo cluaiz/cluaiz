@@ -142,7 +142,10 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                 if !path.is_absolute() {
                     return Err(roots::invalid("path", "The folder path must be absolute"));
                 }
-                call.check_path(&path)?;
+                // Where the folder is, not how it was written: a link may lead into the Cluaiz home
+                let at = roots::resolve(&p.path, &path, true)?;
+                call.check_tree(&at)?;
+                call.check_write(&at)?;
                 blocking(move || {
                     let (found, created) = Projects::shared().link(&path, p.name.as_deref(), p.app).map_err(failure)?;
                     Ok(json!({ "created": created, "project": project_json(&found) }))

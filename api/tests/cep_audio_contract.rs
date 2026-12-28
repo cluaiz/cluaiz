@@ -26,7 +26,9 @@ use tower::ServiceExt;
 async fn test_audio_validation_tasks_policy_and_route_cutover() -> Result<()> {
     let home = isolated_home::IsolatedHome::new()?;
     let workspace = tempfile::tempdir()?;
-    let primary = home.path().join("metadata.gguf");
+    let models = home.path().join("models");
+    std::fs::create_dir_all(&models)?;
+    let primary = models.join("metadata.gguf");
     model_fixtures::gguf(
         &primary,
         &[("general.name", "metadata")],
@@ -35,7 +37,7 @@ async fn test_audio_validation_tasks_policy_and_route_cutover() -> Result<()> {
     );
     let entry: ModelRegistryEntry = serde_json::from_value(json!({
         "id":"metadata-speech", "category":"tts", "format_type":"gguf", "huggingface_repo":"",
-        "local_dir":home.path(), "files":[{"name":"metadata.gguf","size_bytes":primary.metadata()?.len(),"is_primary":true}],
+        "local_dir":models, "files":[{"name":"metadata.gguf","size_bytes":primary.metadata()?.len(),"is_primary":true}],
         "supported_tasks":["text_to_speech"], "requires_gpu":false,
         "metadata":{"architecture":"metadata-test","parameters":"unknown","context_window":"unknown",
             "quantization":null,"bit_depth":null,"chat_template":null}

@@ -14,6 +14,8 @@ use std::{
 
 // Preserve bounded recursion and report partial listings explicitly.
 const MAX_LIST_DEPTH: usize = 12;
+/// In a project's `.agents/`: what has its own methods (see `project_record`)
+const RECORDS: [&str; 3] = ["automations", "project.json", "project.removed.json"];
 
 #[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -233,8 +235,44 @@ fn worker_error(error: tokio::task::JoinError) -> CepError {
 
 fn checked(call: &Call, workspace: &Path, path: &str, write: bool) -> Result<PathBuf, CepError> {
     let resolved = roots::resolve(path, workspace, write)?;
-    call.check_path(&resolved)?;
+    if write {
+        call.check_write(&resolved)?;
+        project_record(call, &[Path::new(path), &resolved])?;
+    } else {
+        call.check_path(&resolved)?;
+    }
     Ok(resolved)
+}
+
+/// The automations and the record of a project, `.agents/automations/` and `.agents/project.json`, are changed
+/// by another caller than the owner only through `automations.*` and `projects.*`: an automation that the owner
+/// turned on runs with the permissions the owner gave it, and these methods ask the owner
+fn project_record(call: &Call, paths: &[&Path]) -> Result<(), CepError> {
+    let kept = |path: &&Path| {
+        let names: Vec<_> = path.components().map(|part| part.as_os_str().to_string_lossy().to_lowercase()).collect();
+        names.windows(2).any(|pair| pair[0] == ".agents" && RECORDS.iter().any(|name| pair[1].split(':').next() == Some(name)))
+    };
+    match !call.principal.owner && paths.iter().any(kept) {
+        true => Err(CepError::forbidden("owner")),
+        false => Ok(()),
+    }
+}
+
+/// `project_record` for a folder that is moved or copied with all it holds, or that becomes an `.agents`
+fn project_records_inside(call: &Call, from: &Path, to: &Path) -> Result<(), CepError> {
+    if call.principal.owner || !from.is_dir() {
+        return Ok(());
+    }
+    let agents = |path: &Path| path.file_name().is_some_and(|name| name.eq_ignore_ascii_case(".agents"));
+    let mut folders = vec![from.to_path_buf()];
+    while let Some(folder) = folders.pop() {
+        if (agents(&folder) || folder == from && agents(to)) && RECORDS.iter().any(|name| folder.join(name).exists()) {
+            return Err(CepError::forbidden("owner"));
+        }
+        let entries = fs::read_dir(&folder).into_iter().flatten().flatten();
+        folders.extend(entries.filter(|entry| entry.file_type().is_ok_and(|kind| kind.is_dir())).map(|entry| entry.path()));
+    }
+    Ok(())
 }
 
 fn parents(path: &Path) -> Result<(), CepError> {
@@ -400,7 +438,9 @@ fn list_item(
 /// A link is removed or renamed itself, never its target (as `rm` / `mv` do)
 fn checked_entry(call: &Call, workspace: &Path, path: &str) -> Result<PathBuf, CepError> {
     let entry = roots::resolve_entry(path, workspace)?;
-    call.check_path(&entry)?;
+    call.check_tree(&entry)?;
+    call.check_write(&entry)?;
+    project_record(call, &[Path::new(path), &entry])?;
     Ok(entry)
 }
 
@@ -422,6 +462,7 @@ fn delete(call: &Call, workspace: &Path, params: PathParams) -> Result<Value, Ce
 fn rename(call: &Call, workspace: &Path, params: TransferParams) -> Result<Value, CepError> {
     let from = checked_entry(call, workspace, &params.from)?;
     let to = checked(call, workspace, &params.to, true)?;
+    project_records_inside(call, &from, &to)?;
     parents(&to)?;
     fs::rename(&from, &to).map_err(|e| roots::io_error("rename path", e))?;
     Ok(json!({"from": roots::display(&from), "to": roots::display(&to)}))
@@ -429,10 +470,12 @@ fn rename(call: &Call, workspace: &Path, params: TransferParams) -> Result<Value
 
 fn copy(call: &Call, workspace: &Path, params: TransferParams) -> Result<Value, CepError> {
     let from = checked(call, workspace, &params.from, false)?;
+    call.check_tree(&from)?;
     let to = checked(call, workspace, &params.to, true)?;
     if to.starts_with(&from) {
         return Err(roots::invalid("to", "Cannot copy a path into itself"));
     }
+    project_records_inside(call, &from, &to)?;
     parents(&to)?;
     copy_tree(workspace, &from, &to, &from, &to, &mut HashSet::new())?;
     Ok(json!({"from": roots::display(&from), "to": roots::display(&to)}))

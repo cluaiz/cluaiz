@@ -41,6 +41,8 @@ futures = "0.3"
 sysinfo = "0.33"
 dirs = "5.0"
 rfd = "0.15"
+# One file under two names (a network share of this machine); already built for walkdir
+same-file = "1"
 reqwest = { version = "0.12", default-features = false, features = ["rustls-tls"] }
 
 [target.'cfg(unix)'.dependencies]

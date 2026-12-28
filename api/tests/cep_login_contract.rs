@@ -1,6 +1,7 @@
 //! The login switch (`config.set` section engine, `api_auth.required`) through the real router: it
 //! changes alone, the keys stay, no reply holds a key, and only the owner may change it. The other
-//! settings that decide who may call the Engine and what runs without asking are the owner's too.
+//! settings that decide who may call the Engine and what runs without asking are the owner's too, and
+//! so are the files that hold them.
 #[path = "support/home.rs"]
 mod home;
 use anyhow::Result;
@@ -118,6 +119,63 @@ fn a_key_cannot_give_itself_more_than_the_owner_gave_it() -> Result<()> {
         let reply = w.router.clone().oneshot(request.body(Body::from(body))?).await?;
         let reply: Value = serde_json::from_slice(&axum::body::to_bytes(reply.into_body(), usize::MAX).await?)?;
         assert_eq!(reply["result"]["engine"]["agent_security_mode"], "sandboxed", "{reply}");
+        Ok(())
+    })
+}
+
+/// The session token makes its reader the owner, and the settings hold the keys: a key never reaches them
+/// as files, whatever its scopes, and an attachment is never one of them
+#[test]
+fn a_key_reaches_no_file_that_would_make_it_the_owner() -> Result<()> {
+    isolated("a_key_reaches_no_file_that_would_make_it_the_owner", |w| async move {
+        let home = w.home.clone();
+        let at = |name: &str| home.join(name).to_string_lossy().into_owned();
+        std::fs::write(home.join("session.token"), "the-owner")?;
+        std::fs::create_dir_all(home.join("backups"))?;
+        std::fs::write(home.join("backups/home.zip"), "keys")?;
+        std::fs::write(home.join("workspace/notes.md"), "notes")?;
+        std::fs::create_dir_all(home.join("other-backups"))?;
+        w.ok(OWNER, "config.set", json!({ "section": "ops", "patch": { "backup_dir": at("other-backups") } })).await?;
+        let made = w.ok(OWNER, "tokens.create", json!({ "name": "all" })).await?;
+        let key = made["token"].as_str().unwrap_or_default().to_string();
+        let permission = std::fs::read(home.join("config/permission.json"))?;
+
+        for name in ["session.token", "config/permission.json", "config/settings.json", "backups/home.zip", "workspace/../session.token", "workspace/../config/permission.json"] {
+            assert_eq!(w.no(&key, "fs.read", json!({ "path": at(name) })).await?, "forbidden", "{name}");
+        }
+        for name in ["session.token", "config/permission.json", "config/new.json", "other-backups/new.zip"] {
+            assert_eq!(w.no(&key, "fs.write", json!({ "path": at(name), "text": "{}" })).await?, "forbidden", "{name}");
+        }
+        for name in ["config", "session.token", "."] {
+            // `.` has no name of its own: the whole home by its folder name
+            let path = if name == "." { home.to_string_lossy().into_owned() } else { at(name) };
+            assert_eq!(w.no(&key, "fs.copy", json!({ "from": path, "to": at("workspace/taken") })).await?, "forbidden", "copy {name}");
+            assert_eq!(w.no(&key, "fs.rename", json!({ "from": path, "to": at("workspace/taken") })).await?, "forbidden", "move {name}");
+            assert_eq!(w.no(&key, "fs.delete", json!({ "path": path })).await?, "forbidden", "delete {name}");
+        }
+        assert_eq!(w.no(&key, "fs.rename", json!({ "from": at("workspace/notes.md"), "to": at("config/permission.json") })).await?, "forbidden");
+        assert_eq!(w.no(&key, "fs.list", json!({ "path": at("config") })).await?, "forbidden");
+        assert_eq!(w.no(&key, "workspace.set", json!({ "path": at("config") })).await?, "forbidden");
+        assert_eq!(w.no(&key, "fs.list", json!({ "path": home.to_string_lossy() })).await?, "forbidden");
+        let above = home.parent().map(|above| above.to_string_lossy().into_owned());
+        let seen = w.ok(&key, "fs.list", json!({ "path": at("workspace"), "root": above, "recursive": true })).await?.to_string();
+        assert!(seen.contains("notes.md") && !seen.contains("session.token") && !seen.contains("permission.json"), "{seen}");
+        assert_eq!((std::fs::read(home.join("config/permission.json"))?, std::fs::read_to_string(home.join("session.token"))?), (permission, "the-owner".to_string()));
+
+        // As a document or an attachment
+        for source in [at("session.token"), at("config/permission.json")] {
+            let request = Request::builder().method("POST").uri("/v1/ingest").header("content-type", "application/json").header("authorization", format!("Bearer {key}"));
+            let reply = w.router.clone().oneshot(request.body(Body::from(json!({ "source": source }).to_string()))?).await?;
+            assert_eq!(reply.status().as_u16(), 403, "{source}");
+        }
+
+        // Its own files stay open to the key, and everything to the owner
+        assert_eq!(w.ok(&key, "fs.read", json!({ "path": at("workspace/notes.md") })).await?["text"], "notes");
+        w.ok(&key, "fs.write", json!({ "path": at("workspace/new.md"), "text": "new" })).await?;
+        w.ok(&key, "fs.copy", json!({ "from": at("workspace/new.md"), "to": at("workspace/copy.md") })).await?;
+        w.ok(&key, "fs.delete", json!({ "path": at("workspace/copy.md") })).await?;
+        assert_eq!(w.ok(OWNER, "fs.read", json!({ "path": at("session.token") })).await?["text"], "the-owner");
+        w.ok(OWNER, "fs.read", json!({ "path": at("config/permission.json") })).await?;
         Ok(())
     })
 }

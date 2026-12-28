@@ -61,8 +61,8 @@ async fn get(router: &Router, path: &str) -> Result<(StatusCode, Value)> {
 async fn test_models_registry_inspect_remove_validation_and_retired_routes() -> Result<()> {
     let home = isolated_home::IsolatedHome::new()?;
     let workspace = tempfile::tempdir()?;
-    let gguf = entry(home.path(), "metadata-package", "chat", "gguf")?;
-    let onnx = entry(home.path(), "graph-package", "embedding", "onnx")?;
+    let gguf = entry(&home.path().join("models"), "metadata-package", "chat", "gguf")?;
+    let onnx = entry(&home.path().join("models"), "graph-package", "embedding", "onnx")?;
     let mut registry = cluaiz_models::types::manifest::ModelRegistry::default();
     registry
         .installed_models

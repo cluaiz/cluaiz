@@ -295,7 +295,8 @@ pub fn register(registry: &mut Registry<CallCtx>) {
         |ctx: CallCtx, call: Call, params: SetParams| async move {
             let workspace = ctx.state.current_workspace_dir.read().await.clone();
             let path = roots::resolve(&params.path, &workspace, false)?;
-            call.check_path(&path)?;
+            call.check_tree(&path)?;
+            call.check_write(&path)?;
             if !path.is_dir() {
                 return Err(roots::invalid("path", "Workspace must be a directory"));
             }

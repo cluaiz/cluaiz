@@ -82,6 +82,23 @@ impl StoreSpec {
         self.kind == "files" || (self.kind == "sql" && self.url.as_deref().is_some_and(|u| u.to_ascii_lowercase().starts_with("sqlite:")))
     }
 
+    /// Where a store keeps its data on this machine: the folder of an object store, or the database of a SQLite
+    /// store and the files SQLite writes beside it
+    pub fn local_files(&self) -> Vec<PathBuf> {
+        let url = self.url.as_deref().unwrap_or_default();
+        if self.kind == "objects" {
+            return url::Url::parse(url).ok().filter(|url| url.scheme() == "file").and_then(|url| url.to_file_path().ok()).into_iter().collect();
+        }
+        if self.kind != "sql" || !self.is_local() {
+            return Vec::new();
+        }
+        let url = super::sql::sqlite_url(url);
+        let path = url.trim_start_matches("sqlite:").trim_start_matches("//").split('?').next().unwrap_or_default();
+        let decoded = url::Url::parse(&format!("file:///{}", path.trim_start_matches('/'))).ok().and_then(|url| url.to_file_path().ok());
+        let named = [Some(PathBuf::from(path)), decoded].into_iter().flatten().filter_map(|path| std::path::absolute(path).ok());
+        named.flat_map(|path| ["", "-wal", "-shm", "-journal"].map(|end| PathBuf::from(format!("{}{end}", path.display())))).collect()
+    }
+
     /// The spec with secrets hidden: passwords in URLs, tokens and option values with key/secret in their name
     pub fn masked(&self) -> Self {
         let mut spec = self.clone();

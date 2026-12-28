@@ -142,7 +142,7 @@ struct ConnectionsParams {
 async fn project(ctx: &CallCtx, call: &Call, path: Option<&str>) -> Result<PathBuf, CepError> {
     let workspace = ctx.state.current_workspace_dir.read().await.clone();
     let dir = roots::resolve(path.unwrap_or("."), &workspace, false)?;
-    call.check_path(&dir)?;
+    call.check_write(&dir)?;
     if !dir.is_dir() {
         return Err(roots::invalid("path", "The project folder must be a directory"));
     }
