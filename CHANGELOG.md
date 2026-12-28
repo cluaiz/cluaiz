@@ -4,9 +4,9 @@ Every Cluaiz Engine release, newest first. The format is based on [Keep a Change
 
 ## [0.4.0] - 2026-12-28
 
-267 commits. [Release page](https://github.com/cluaiz/cluaiz/releases/tag/v0.4.0) · [Release notes](https://github.com/cluaiz/cluaiz/blob/v0.4.0/.github/release-notes.md) · [All commits](https://github.com/cluaiz/cluaiz/compare/v0.3.0...v0.4.0)
+271 commits. [Release page](https://github.com/cluaiz/cluaiz/releases/tag/v0.4.0) · [Release notes](https://github.com/cluaiz/cluaiz/blob/v0.4.0/.github/release-notes.md) · [All commits](https://github.com/cluaiz/cluaiz/compare/v0.3.0...v0.4.0)
 
-Commits: [`f59fc91d`](https://github.com/cluaiz/cluaiz/commit/f59fc91d) (2026-12-16) to [`1bfb9c17`](https://github.com/cluaiz/cluaiz/commit/1bfb9c17) (2026-12-28)
+Commits: [`f59fc91d`](https://github.com/cluaiz/cluaiz/commit/f59fc91d) (2026-12-16) to [`6d790439`](https://github.com/cluaiz/cluaiz/commit/6d790439) (2026-12-28)
 
 ### New
 - **Voice calls:** `voice.*` runs a spoken conversation inside a chat, with turns, interruption and sentence-by-sentence speech; `work.*` hands longer tasks to background jobs.

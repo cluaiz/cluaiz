@@ -1,6 +1,6 @@
 ## Cluaiz Engine 0.4.0
 
-**267 commits** from [`f59fc91d`](https://github.com/cluaiz/cluaiz/commit/f59fc91d) (2026-12-16) to [`1bfb9c17`](https://github.com/cluaiz/cluaiz/commit/1bfb9c17) (2026-12-28). Every commit is listed below; click a hash to open it on GitHub.
+**271 commits** from [`f59fc91d`](https://github.com/cluaiz/cluaiz/commit/f59fc91d) (2026-12-16) to [`6d790439`](https://github.com/cluaiz/cluaiz/commit/6d790439) (2026-12-28). Every commit is listed below; click a hash to open it on GitHub.
 
 [Changelog](https://github.com/cluaiz/cluaiz/blob/main/CHANGELOG.md) · [Compare v0.3.0...v0.4.0](https://github.com/cluaiz/cluaiz/compare/v0.3.0...v0.4.0)
 
@@ -9,18 +9,18 @@
 | Kind | Commits |
 |---|---:|
 | New features | 103 |
-| Fixes | 99 |
+| Fixes | 101 |
 | Refactors, build, CI and cleanup | 13 |
-| Docs | 13 |
-| Tests | 39 |
-| **Total** | **267** |
+| Docs | 14 |
+| Tests | 40 |
+| **Total** | **271** |
 
 ### Areas
 
 | Area | New | Fixed | Updated |
 |---|---:|---:|---:|
 | [Memory, sessions and storage](#memory-sessions-and-storage) | 3 | 5 | 0 |
-| [OS sandbox and security](#os-sandbox-and-security) | 1 | 10 | 0 |
+| [OS sandbox and security](#os-sandbox-and-security) | 1 | 11 | 0 |
 | [Voice calls](#voice-calls) | 20 | 16 | 1 |
 | [Websites, HTTP and plugins](#websites-http-and-plugins) | 19 | 7 | 1 |
 | [MCP](#mcp) | 2 | 4 | 1 |
@@ -30,9 +30,9 @@
 | [API and CEP](#api-and-cep) | 15 | 5 | 0 |
 | [Speech, vision, documents and cloud providers](#speech-vision-documents-and-cloud-providers) | 3 | 15 | 0 |
 | [CLI, logs and installer](#cli-logs-and-installer) | 5 | 13 | 5 |
-| [Build, CI and cleanup](#build-ci-and-cleanup) | 0 | 0 | 1 |
-| [Docs](#docs) | | | 13 |
-| [Tests](#tests) | | | 39 |
+| [Build, CI and cleanup](#build-ci-and-cleanup) | 0 | 1 | 1 |
+| [Docs](#docs) | | | 14 |
+| [Tests](#tests) | | | 40 |
 
 ### Memory, sessions and storage
 
@@ -68,6 +68,7 @@
 - An attachment sent by path follows the same rule as a file that is read · [`312d34d6`](https://github.com/cluaiz/cluaiz/commit/312d34d6) · 2026-12-28
 - Context, chat and kv methods answer for the caller's own sessions · [`ca5550a2`](https://github.com/cluaiz/cluaiz/commit/ca5550a2) · 2026-12-28
 - The owner decides what a tool may do and where backups go · [`8b50e535`](https://github.com/cluaiz/cluaiz/commit/8b50e535) · 2026-12-28
+- Login stays required when permission.json does not fit, and the log shows no value of the file · [`6d790439`](https://github.com/cluaiz/cluaiz/commit/6d790439) · 2026-12-28
 
 ### Voice calls
 
@@ -356,6 +357,10 @@
 
 ### Build, CI and cleanup
 
+**Fixed**
+
+- The CEP contracts build with the crate that api/src/cep/roots.rs uses · [`56f49528`](https://github.com/cluaiz/cluaiz/commit/56f49528) · 2026-12-28
+
 **Updated**
 
 - 0.4.0 · [`e9a3ba7e`](https://github.com/cluaiz/cluaiz/commit/e9a3ba7e) · 2026-12-28
@@ -401,6 +406,10 @@
 **readme** (1)
 
 - The newest version, voice calls, websites and artifacts in the feature tables · [`1bfb9c17`](https://github.com/cluaiz/cluaiz/commit/1bfb9c17) · 2026-12-28
+
+**release** (1)
+
+- Release notes and changelog for 0.4.0 · [`37fb9632`](https://github.com/cluaiz/cluaiz/commit/37fb9632) · 2026-12-28
 
 ### Tests
 
@@ -481,3 +490,7 @@
 **upload** (1)
 
 - Check that hidden Windows files cannot be uploaded · [`09c4fa0c`](https://github.com/cluaiz/cluaiz/commit/09c4fa0c) · 2026-12-22
+
+**release** (1)
+
+- Run 191, Engine 0.4.0 on Linux, Windows and an NVIDIA GPU, and the upgrade from 0.3.0 · [`67e22388`](https://github.com/cluaiz/cluaiz/commit/67e22388) · 2026-12-28
