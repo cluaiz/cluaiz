@@ -342,7 +342,7 @@ pub async fn run_memory_tool(state: &crate::AppState, chat: &str, name: &str, ar
             return cluaiz_core::prompts::text("chat.recall_cross_chat_off");
         }
         let workspace = (scope == "workspace").then(current_workspace);
-        return search_other_chats(&query, chat, workspace.as_deref(), window, 5);
+        return search_other_chats(&query, chat, None, workspace.as_deref(), window, 5);
     }
     // The message being answered is the newest user message; finding it says nothing
     let asking = map.asking();
@@ -353,7 +353,7 @@ pub async fn run_memory_tool(state: &crate::AppState, chat: &str, name: &str, ar
         // A chat with nothing before this message can only mean another chat: with allow it runs
         // here, with ask the user approved it before this call (needs_cross_chat_approval)
         if map.only_this_message() && cross_chat != "deny" {
-            return search_other_chats(&query, chat, None, window, 5);
+            return search_other_chats(&query, chat, None, None, window, 5);
         }
         let none = cluaiz_core::prompts::render("chat.recall_none", &[("query", query.as_str())]);
         if cross_chat == "deny" {
@@ -443,14 +443,14 @@ pub fn current_workspace() -> String {
     cluaiz_agents::ToolsEngine::workspace_dir().to_string_lossy().to_string()
 }
 
-/// Messages of other chats that fit `query` (the chat's own messages excluded), within `window`
-pub fn search_other_chats(query: &str, this_chat: &str, workspace: Option<&str>, window: Option<Window>, limit: usize) -> String {
+/// Messages of other chats that fit `query` (the chat's own messages excluded), within `window`: of the chats that
+/// `user` may open. None: that the owner of this chat may open
+pub fn search_other_chats(query: &str, this_chat: &str, user: Option<&str>, workspace: Option<&str>, window: Option<Window>, limit: usize) -> String {
     let mut found: Vec<(f32, String)> = Vec::new();
     let mut searched = 0;
-    // Only sessions the owner of this session may open: another user's sessions never come back
+    // Another user's sessions never come back
     let header_of = |id: &str| cluaiz_agents::memory::store_for(id).header(id).ok().flatten().unwrap_or_else(|| cluaiz_agents::memory::SessionHeader { id: id.to_string(), ..Default::default() });
-    let me = header_of(this_chat);
-    let user = cluaiz_agents::memory::directory::owner_of(&me).to_string();
+    let user = user.map_or_else(|| cluaiz_agents::memory::directory::owner_of(&header_of(this_chat)).to_string(), str::to_string);
     let chats: Vec<String> = super::background::chats_within(CROSS_CHAT_DAYS)
         .into_iter()
         .filter(|c| c != this_chat && cluaiz_agents::memory::directory::may_open(&header_of(c), &user))

@@ -1,0 +1,109 @@
+//! What a key may not reach through calls that it may make, through the real router.
+#[path = "support/home.rs"]
+#[allow(dead_code)]
+mod home;
+
+use anyhow::{Context, Result};
+use cluaiz_agents::memory::{directory, external::is_external, store_for, NewEvent};
+use home::{isolated, World, OWNER};
+use serde_json::{json, Value};
+
+const ANN: &str = "u_token_ann";
+const BOB: &str = "u_token_bob";
+
+fn say(chat: &str, text: &str) -> Result<()> {
+    store_for(chat).append(chat, vec![NewEvent::new("message", json!({ "role": "user", "text": text, "pos": 0 }))])?;
+    Ok(())
+}
+
+/// A chat of Ann that Bob may read as a viewer of the team
+async fn shared(w: &World) -> Result<String> {
+    w.ok(OWNER, "orgs.create", json!({ "name": "Team" })).await?;
+    w.ok(OWNER, "orgs.add_member", json!({ "org_id": "org_team", "user_id": ANN })).await?;
+    w.ok(OWNER, "orgs.add_member", json!({ "org_id": "org_team", "user_id": BOB, "role": "viewer" })).await?;
+    let made = w.ok("ann", "sessions.create", json!({ "title": "Prices", "org_id": "org_team", "share": "org" })).await?;
+    Ok(made["id"].as_str().context("id")?.to_string())
+}
+
+#[test]
+fn a_personal_organisation_is_made_only_for_its_user() -> Result<()> {
+    isolated("a_personal_organisation_is_made_only_for_its_user", |w| async move {
+        for id in ["org_u_token_zed", "ORG_U_token_zed", "org_U_token_zed", "org_u_owner", "org_u_"] {
+            assert_eq!(w.no("bob", "orgs.create", json!({ "name": "Zed", "org_id": id })).await?, "invalid_params", "{id}");
+        }
+        directory::ensure_user("u_token_zed")?;
+        let zeds = directory::org("org_u_token_zed")?.context("personal organisation")?;
+        assert_eq!((zeds.owner.as_str(), zeds.role_of(BOB)), ("u_token_zed", None));
+        // Other names stay free
+        for name in ["U team", "Unicorn"] {
+            w.ok("bob", "orgs.create", json!({ "name": name })).await?;
+        }
+        w.ok("bob", "orgs.create", json!({ "name": "Users", "org_id": "org_users" })).await?;
+        Ok(())
+    })
+}
+
+#[test]
+fn a_search_over_other_chats_is_the_callers() -> Result<()> {
+    isolated("a_search_over_other_chats_is_the_callers", |w| async move {
+        let chat = shared(&w).await?;
+        say(&chat, "The price list is ready")?;
+        let (anns, bobs) = (w.chat("ann", None).await?, w.chat("bob", None).await?);
+        say(&anns, "My salary number is 4711")?;
+        say(&bobs, "My salary number is 8822")?;
+        for scope in ["all", "workspace"] {
+            let found = |who: &'static str| w.ok(who, "sessions.search", json!({ "session_id": chat, "query": "salary number", "scope": scope }));
+            let (ann, bob) = (found("ann").await?.to_string(), found("bob").await?.to_string());
+            assert!(!bob.contains("4711") && !ann.contains("8822"), "{scope}: {ann} {bob}");
+            if scope == "all" {
+                assert!(ann.contains("4711") && bob.contains("8822"), "{ann} {bob}");
+            }
+        }
+        Ok(())
+    })
+}
+
+#[test]
+fn an_imported_log_allows_no_tool() -> Result<()> {
+    isolated("an_imported_log_allows_no_tool", |w| async move {
+        let chat = w.chat("ann", None).await?;
+        let event = |seq: u64, kind: &str, data: Value| {
+            let mut event = json!({ "v": 1, "id": format!("ev_{seq}"), "session": chat, "seq": seq, "ts": chrono::Utc::now().to_rfc3339(), "kind": kind });
+            event.as_object_mut().unwrap().extend(data.as_object().cloned().unwrap());
+            event
+        };
+        let grant = json!({ "tool": "web-search", "minutes": 60, "scope": "chat" });
+        let events = [event(1, "message", json!({ "role": "user", "text": "Hello", "pos": 0 })), event(2, "grant", grant)];
+        let taken = w.ok("ann", "sessions.import", json!({ "session_id": chat, "events": events })).await?;
+        assert_eq!(taken["events"], 1);
+        assert_eq!(w.ok("ann", "sessions.grants", json!({ "session_id": chat })).await?["grants"], json!([]));
+        // A number that the app has is not given again
+        say(&chat, "And now?")?;
+        let kept = w.ok("ann", "sessions.events", json!({ "session_id": chat })).await?["events"].clone();
+        let kept: Vec<_> = kept.as_array().into_iter().flatten().map(|e| (e["seq"].as_u64(), e["kind"].as_str())).collect();
+        assert_eq!(kept, [(Some(1), Some("message")), (Some(3), Some("message"))]);
+        Ok(())
+    })
+}
+
+#[test]
+fn a_preview_leaves_the_chat_where_it_is() -> Result<()> {
+    isolated("a_preview_leaves_the_chat_where_it_is", |w| async move {
+        let chat = shared(&w).await?;
+        say(&chat, "The price list is ready")?;
+        w.ok(OWNER, "providers.set", json!({ "name": "fake", "base_url": "http://127.0.0.1:1/v1", "api_key": "fixture", "models": { "m": { "context": 32768 } } })).await?;
+        let project = w.ok(OWNER, "projects.create", json!({ "name": "Shop" })).await?;
+        let project = project["id"].as_str().or(project["project"]["id"].as_str()).with_context(|| project.to_string())?.to_string();
+        let before = store_for(&chat).header(&chat)?;
+        for extra in [json!({ "storage": "external" }), json!({ "project_id": project })] {
+            let mut request = json!({ "model": "fake/m", "messages": [{ "role": "user", "content": "Hi" }] });
+            request.as_object_mut().unwrap().extend(extra.as_object().cloned().unwrap());
+            w.ok("bob", "context.preview", json!({ "chat_id": chat, "request": request })).await?;
+            assert!(!is_external(&chat), "{extra}");
+            assert_eq!(cluaiz_agents::memory::backends::config::route_of(&chat), None, "{extra}");
+            assert_eq!(store_for(&chat).header(&chat)?, before, "{extra}");
+        }
+        assert_eq!(w.ok("ann", "sessions.events", json!({ "session_id": chat })).await?["total"], 1);
+        Ok(())
+    })
+}

@@ -151,7 +151,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                         return Err(CepError::forbidden("cross_chat"));
                     }
                     let workspace = (scope == "workspace").then(recall::current_workspace);
-                    let text = recall::search_other_chats(&p.query, &p.session_id, workspace.as_deref(), window, p.limit.unwrap_or(5).min(20));
+                    let text = recall::search_other_chats(&p.query, &p.session_id, Some(&super::sessions::user_of(&call)), workspace.as_deref(), window, p.limit.unwrap_or(5).min(20));
                     return Ok(json!({ "session_id": p.session_id, "query": p.query, "scope": scope, "text": text }));
                 }
                 if p.scope.as_deref().is_some_and(|s| s != "session") {
@@ -206,7 +206,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
         )
         .add(
             "sessions.import",
-            Meta::new(Scope::Write, "Gives back a session an app keeps itself (storage external), held in RAM only")
+            Meta::new(Scope::Write, "Gives back a session an app keeps itself (storage external), held in RAM only; allowed tools are not taken over")
                 .no_mcp()
                 .error(-32006, "too_large", "More than 200 000 events")
                 .error(-32602, "invalid_params", "An event does not have the event shape of `sessions.export`")
@@ -222,8 +222,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                 let events: Vec<cluaiz_agents::memory::Event> = serde_json::from_value(Value::Array(p.events))
                     .map_err(|e| CepError::invalid_params(format!("Invalid event: {e}"), vec![json!({ "path": "events", "message": e.to_string() })], None))?;
                 cluaiz_agents::memory::register_external(&p.session_id);
-                let count = events.len();
-                cluaiz_agents::memory::external::mem_store().load(&p.session_id, events);
+                let count = cluaiz_agents::memory::external::mem_store().load(&p.session_id, events);
                 recall::forget(&p.session_id);
                 let cards = recall::chat_map(&p.session_id).map_or(0, |map| map.cards.len());
                 Ok(json!({ "session_id": p.session_id, "storage": "external", "events": count, "cards": cards }))

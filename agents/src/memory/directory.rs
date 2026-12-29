@@ -140,6 +140,12 @@ pub fn personal_org(user: &str) -> String {
     format!("org_{user}")
 }
 
+/// Whether the id has the form of a personal organisation, also of a user that does not exist yet: every user id
+/// begins with `u_`. Letter case is not looked at, as the folders of some systems do not know it either
+pub fn is_personal_org(id: &str) -> bool {
+    id.get(..6).is_some_and(|start| start.eq_ignore_ascii_case("org_u_"))
+}
+
 fn write_json<T: Serialize>(path: &PathBuf, value: &T) -> Result<()> {
     write_native_json(path, &serde_json::to_string_pretty(value)?)
 }

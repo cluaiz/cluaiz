@@ -8558,7 +8558,7 @@
           "data": {
             "type": "invalid_params"
           },
-          "message": "The name is empty or the id is not valid"
+          "message": "The name is empty, or the id is not valid or a personal one (`org_u_`…)"
         },
         {
           "code": -32009,
@@ -11483,7 +11483,7 @@
           "title": "AnyValue"
         }
       },
-      "summary": "Gives back a session an app keeps itself (storage external), held in RAM only",
+      "summary": "Gives back a session an app keeps itself (storage external), held in RAM only; allowed tools are not taken over",
       "x-cep": {
         "destructive": false,
         "execution": "sync",

@@ -4,7 +4,7 @@ transport: "POST /v1/cep"
 category: "ai-inference"
 category_title: "AI & Inference Core"
 group: "sessions"
-summary: "Gives back a session an app keeps itself (storage external), held in RAM only"
+summary: "Gives back a session an app keeps itself (storage external), held in RAM only; allowed tools are not taken over"
 scope: "write"
 execution: "sync"
 mcp: false

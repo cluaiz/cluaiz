@@ -46,7 +46,7 @@ How it works: [`sessions.*` overview](./sessions/README.md), [`context.*` overvi
 | [`sessions.get_blob`](./sessions/sessions.get_blob.md) | read | sync | Bytes stored for a session, by reference |
 | [`sessions.grants`](./sessions/sessions.grants.md) | read | sync | Tools the user allowed for this session, with minutes left |
 | [`sessions.header`](./sessions/sessions.header.md) | read | sync | A session's header: title, project, times, last seq and the app's own fields |
-| [`sessions.import`](./sessions/sessions.import.md) | write | sync | Gives back a session an app keeps itself (storage external), held in RAM only |
+| [`sessions.import`](./sessions/sessions.import.md) | write | sync | Gives back a session an app keeps itself (storage external), held in RAM only; allowed tools are not taken over |
 | [`sessions.index`](./sessions/sessions.index.md) | read | sync | A session's cards (one per visible message, no text), episodes, tasks and graph |
 | [`sessions.item`](./sessions/sessions.item.md) | read | sync | The exact message behind a reference (m:<position>) |
 | [`sessions.list`](./sessions/sessions.list.md) | read | sync | Stored sessions (their headers), most recently updated first |

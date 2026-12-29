@@ -179,7 +179,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
         .add(
             "orgs.create",
             Meta::new(Scope::Write, "Makes an organisation; the caller is its owner and admin")
-                .error(-32602, "invalid_params", "The name is empty or the id is not valid")
+                .error(-32602, "invalid_params", "The name is empty, or the id is not valid or a personal one (`org_u_`…)")
                 .error(-32009, "org_exists", "An organisation with this id exists")
                 .example(json!({ "name": "Acme" }), org_example.clone()),
             |_: CallCtx, call: Call, p: Create| async move {
@@ -194,6 +194,9 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                 });
                 if !id.starts_with("org_") || !directory::valid_id(&id) {
                     return Err(CepError::invalid_params("An organisation id is org_ followed by letters, digits, _ or -", Vec::new(), None));
+                }
+                if directory::is_personal_org(&id) {
+                    return Err(CepError::invalid_params("An organisation id that begins with org_u_ is a user's personal one", Vec::new(), None));
                 }
                 blocking(move || {
                     directory::ensure_user(&user).map_err(failed)?;

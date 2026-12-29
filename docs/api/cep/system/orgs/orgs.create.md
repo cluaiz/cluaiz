@@ -52,7 +52,7 @@ response: |
 errors:
   - code: -32602
     type: "invalid_params"
-    when: "The name is empty or the id is not valid"
+    when: "The name is empty, or the id is not valid or a personal one (`org_u_`…)"
   - code: -32009
     type: "org_exists"
     when: "An organisation with this id exists"

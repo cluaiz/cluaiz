@@ -48,6 +48,8 @@ pub use types::{
 pub(crate) fn engine_history(request: &mut types::ExternalChatRequest) {
     match request.storage.as_deref() {
         None | Some("engine") => {}
+        // A preview writes nothing: it does not move the chat to another store
+        Some("external") if request.preview => {}
         Some("external") => match request.session_id.as_deref() {
             Some(chat) => cluaiz_agents::memory::register_external(chat),
             None => tracing::warn!("⚠️ [Memory] storage \"external\" needs a session_id; nothing is kept"),
@@ -75,7 +77,7 @@ pub(crate) fn request_project(request: &types::ExternalChatRequest) -> anyhow::R
     let chat = request.session_id.as_deref().filter(|_| request.temporary_chat.is_none());
     let id = match &request.project_id {
         Some(id) => {
-            if let Some(chat) = chat {
+            if let Some(chat) = chat.filter(|_| !request.preview) {
                 if cluaiz_agents::memory::backends::config::route_of(chat).as_deref() != Some(id) {
                     let (chat, id) = (chat.to_string(), id.clone());
                     let remember = move || -> anyhow::Result<()> {

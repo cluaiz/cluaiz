@@ -498,7 +498,7 @@
  },
  {
   "title": "sessions.import",
-  "description": "Gives back a session an app keeps itself (storage external), held in RAM only",
+  "description": "Gives back a session an app keeps itself (storage external), held in RAM only; allowed tools are not taken over",
   "kind": "docs",
   "path": "docs/api/cep/ai-inference/sessions/sessions.import.md",
   "metadata": true

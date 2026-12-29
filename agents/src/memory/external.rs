@@ -20,15 +20,20 @@ pub struct MemStore {
 }
 
 impl MemStore {
-    /// Replaces a session's events (import); the app has all of them
-    pub fn load(&self, session: &str, mut events: Vec<Event>) {
+    /// Replaces a session's events (import); the app has all of them. Allowed tools (`grant`) are left out: the user
+    /// allows a tool on this Engine, and a log from outside cannot do it for them. Returns how many it took
+    pub fn load(&self, session: &str, mut events: Vec<Event>) -> usize {
         events.sort_by_key(|e| e.seq);
         for event in &mut events {
             event.session = session.to_string();
         }
+        // Of all events, so that a number the app has already is not given again
         let last = events.last().map_or(0, |e| e.seq);
+        events.retain(|e| e.kind != "grant");
+        let taken = events.len();
         self.sessions.lock().unwrap_or_else(|e| e.into_inner()).insert(session.to_string(), events);
         self.delivered.lock().unwrap_or_else(|e| e.into_inner()).insert(session.to_string(), last);
+        taken
     }
 
     /// Events the app has not been given yet, oldest first: what a request and its answer added,
@@ -55,6 +60,7 @@ impl EventStore for MemStore {
         let mut sessions = self.sessions.lock().unwrap_or_else(|e| e.into_inner());
         let log = sessions.entry(session.to_string()).or_default();
         let now = chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true);
+        let given = self.delivered.lock().unwrap_or_else(|e| e.into_inner()).get(session).copied().unwrap_or(0);
         let mut written = Vec::new();
         for mut new in events {
             if new.id.as_ref().is_some_and(|id| log.iter().any(|e| &e.id == id)) {
@@ -76,7 +82,7 @@ impl EventStore for MemStore {
                 v: EVENT_VERSION,
                 id: new.event_id(),
                 session: session.to_string(),
-                seq: log.last().map_or(1, |e| e.seq + 1),
+                seq: log.last().map_or(0, |e| e.seq).max(given) + 1,
                 ts: new.ts.unwrap_or_else(|| now.clone()),
                 kind: new.kind,
                 data: new.data,
