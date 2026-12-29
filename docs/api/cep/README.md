@@ -125,7 +125,7 @@ Every method can answer the protocol's errors below; each method page lists its 
 | -32602 | `invalid_params` (or a more exact type) | `data.errors[]` has `path` and `message`; `data.example` has the method's example params |
 | -32603 | - | Internal error: `data.trace_id` points into the Engine log |
 | -32001 | `unauthenticated` | No valid token while authentication is required |
-| -32002 | `forbidden` | `data.needs`: the missing scope, `roots`, `owner` or `cross_chat` |
+| -32002 | `forbidden` | `data.needs`: the missing scope, `roots`, `owner`, `cross_chat`, or `engine` for the files of the artifacts, which nobody opens as files |
 | -32003 | `approval_required` | `data.approval_id`, `action`, `target`, `expires_at`: see [Approvals](#approvals) |
 | -32004 | `*_not_found` | A chat, file, model, note, task, tool, report… |
 | -32005 | conflict types | Busy or wrong state (`pull_running`, `reasoning_unavailable`, `approval_decided`…) |

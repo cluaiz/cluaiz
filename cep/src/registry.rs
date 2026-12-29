@@ -184,6 +184,7 @@ impl Call {
     /// Roots check for a path the method already resolved (canonical): inside goes on; outside is
     /// `forbidden`, or an approval for a principal that asks the user
     pub fn check_path(&self, resolved: &Path) -> Result<(), CepError> {
+        self.check_sealed(|closed| closed.seals(resolved))?;
         self.check_closed(|closed| closed.hides(resolved, self.principal.roots.as_deref().unwrap_or_default()))?;
         if self.principal.within_roots(resolved) {
             return Ok(());
@@ -207,9 +208,29 @@ impl Call {
         self.check_path(resolved)
     }
 
+    /// For a call that deletes, moves or copies a whole folder: the Engine's own files in it stay where they are
+    pub fn check_whole(&self, resolved: &Path) -> Result<(), CepError> {
+        self.check_sealed(|closed| closed.seals_inside(resolved))
+    }
+
+    /// Whether the path is closed to every caller; a folder list leaves it out
+    pub fn sealed(&self, resolved: &Path) -> bool {
+        self.closed().is_some_and(|closed| closed.seals(resolved))
+    }
+
+    fn closed(&self) -> Option<&Closed> {
+        self.shared.closed.get().map(|paths| self.closed.get_or_init(paths))
+    }
+
+    fn check_sealed(&self, touches: impl Fn(&Closed) -> bool) -> Result<(), CepError> {
+        match self.closed().is_some_and(touches) {
+            true => Err(CepError::forbidden("engine")),
+            false => Ok(()),
+        }
+    }
+
     fn check_closed(&self, touches: impl Fn(&Closed) -> bool) -> Result<(), CepError> {
-        let closed = self.shared.closed.get().filter(|_| !self.principal.owner);
-        match closed.is_some_and(|paths| touches(self.closed.get_or_init(paths))) {
+        match !self.principal.owner && self.closed().is_some_and(touches) {
             true => Err(CepError::forbidden("owner")),
             false => Ok(()),
         }

@@ -73,7 +73,7 @@ impl CepError {
         Self::typed(UNAUTHENTICATED, "unauthenticated", "A valid Bearer token is required", Value::Null)
     }
 
-    /// `needs` is the missing scope, "roots" or "owner"
+    /// `needs` is the missing scope, "roots", "owner", or "engine" for files that no caller opens
     pub fn forbidden(needs: &str) -> Self {
         Self::typed(FORBIDDEN, "forbidden", format!("Not allowed: needs {needs}"), json!({ "needs": needs }))
     }

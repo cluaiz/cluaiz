@@ -117,6 +117,7 @@ pub fn closed() -> Closed {
     let home = &env.global_dir;
     let full = |path: PathBuf| resolve(&path.to_string_lossy(), home, true).unwrap_or(path);
     let mut closed = Closed {
+        sealed: Vec::new(),
         secret: vec![home.join("session.token"), env.config_dir(), home.join("config"), home.join("backups")],
         private: vec![home.clone(), home.join("memory")],
         open: vec![env.default_workspace_dir(), env.models_dir()],
