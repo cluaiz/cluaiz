@@ -1,9 +1,25 @@
-//! `storage.*`: temporary media status and cleanup.
+//! `storage.*`: storage usage, temporary media status and cleanup.
+
+#[path = "storage_cache.rs"]
+mod cache;
+#[path = "storage_usage.rs"]
+pub(crate) mod usage;
 
 use crate::cep::{roots, CallCtx};
+pub(crate) use cache::invalidate as invalidate_usage;
 use cluaiz_cep::{Call, CepError, Meta, NoParams, Registry, Scope};
+use schemars::JsonSchema;
+use serde::Deserialize;
 use serde_json::{json, Value};
 use std::{fs, path::Path};
+
+#[derive(Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+struct UsageParams {
+    /// Storage kind to include the 20 largest items for
+    #[serde(default)]
+    kind: Option<usage::UsageKind>,
+}
 
 #[derive(Default)]
 struct Usage {
@@ -12,6 +28,28 @@ struct Usage {
 }
 
 pub fn register(registry: &mut Registry<CallCtx>) {
+    registry.add(
+        "storage.usage",
+        Meta::new(Scope::Read, "Disk space and Engine storage use by kind; counts in the background and never waits")
+            .owner_only()
+            .error(-32602, "invalid_params", "`kind` is not one of the ten storage kinds")
+            .error(-32002, "forbidden", "Only the Engine's own user may call this (`data.needs: \"owner\"`)")
+            .example(
+                json!({"kind":"models"}),
+                json!({"disk":{"name":"C:","total_bytes":512000000000_u64,"free_bytes":120000000000_u64},
+                       "used_bytes":1000,"counted_at":"2026-12-29T10:00:00Z","counting":false,
+                       "kinds":[{"kind":"models","bytes":1000,"count":1}],
+                       "largest":[{"id":"m1","name":"Model 1","bytes":1000}]}),
+            ),
+        |_: CallCtx, _: Call, params: UsageParams| async move {
+            let env = cluaiz_core::EnvironmentManager::current();
+            let backup_dir = match cluaiz_core::Settings::current().ops.backup_dir.trim() {
+                "" => env.global_dir.join("backups"),
+                dir => std::path::PathBuf::from(dir),
+            };
+            Ok(cache::get_usage(env, backup_dir, params.kind))
+        },
+    );
     registry.add("storage.status",
         Meta::new(Scope::Read, "Temporary media storage usage")
             .error(-32005, "storage_path_invalid", "The temporary media path exists but is not a folder")
@@ -35,7 +73,9 @@ pub fn register(registry: &mut Registry<CallCtx>) {
             let path = cluaiz_core::EnvironmentManager::current()
                 .local_dir
                 .join("temp_media");
-            clean(&path)
+            let result = clean(&path)?;
+            invalidate_usage();
+            Ok(result)
         },
     );
 }
@@ -135,5 +175,18 @@ mod tests {
         assert!(clean(root.path()).is_err());
         assert!(root.path().join("locked").exists());
         drop(held);
+    }
+
+    #[test]
+    fn test_storage_usage_params_and_owner_only_registration() {
+        assert!(serde_json::from_value::<UsageParams>(json!({})).is_ok());
+        assert!(serde_json::from_value::<UsageParams>(json!({"kind": "models"})).is_ok());
+        assert!(serde_json::from_value::<UsageParams>(json!({"kind": "bogus"})).is_err());
+        assert!(serde_json::from_value::<UsageParams>(json!({"extra": true})).is_err());
+        let mut reg = Registry::<CallCtx>::new();
+        register(&mut reg);
+        let entry = reg.get("storage.usage").unwrap();
+        assert!(entry.meta.owner_only);
+        assert_eq!(entry.meta.scope, Scope::Read);
     }
 }

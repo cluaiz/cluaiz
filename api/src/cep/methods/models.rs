@@ -511,6 +511,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                     models::PullError::Failed(message) => CepError::unavailable("download_failed", message),
                 })?;
                 cluaiz_cep::events::publish("model.downloaded", json!({ "model": model }));
+                super::storage::invalidate_usage();
                 Ok(pulled)
             })
         },
@@ -532,10 +533,12 @@ pub fn register(registry: &mut Registry<CallCtx>) {
             let model = params.model.trim().to_string();
             models::check_pull_id(&model).map_err(|message| roots::invalid("model", message))?;
             crate::providers::refuse_provider_model(&model, "models.discard")?;
-            models::discard(&model).await.map_err(|error| match error {
+            let discarded = models::discard(&model).await.map_err(|error| match error {
                 models::PullError::Busy => CepError::conflict("pull_running", "This model is still downloading; stop it with `tasks.cancel` first"),
                 models::PullError::Failed(message) => CepError::unavailable("discard_failed", message),
-            })
+            })?;
+            super::storage::invalidate_usage();
+            Ok(discarded)
         },
     );
 }
@@ -563,6 +566,7 @@ pub(crate) async fn remove_installed(
             cluaiz_core::DeleteError::Failed(message) => CepError::unavailable("model_remove_failed", message),
         })?;
         cluaiz_runtime::vram_use::forget_model(&entry.id);
+        super::storage::invalidate_usage();
         Ok(result)
     })
     .await
