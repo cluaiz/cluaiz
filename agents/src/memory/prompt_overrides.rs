@@ -5,28 +5,30 @@ use std::path::Path;
 
 struct Records;
 
-fn scope(home: &Path, id: &str) -> Result<(String, String), String> {
+/// The Engine has one set of prompts, whichever organisation is open: its records are the machine's own user's
+pub(super) fn org() -> String { directory::personal_org(directory::LOCAL_USER) }
+
+fn check(home: &Path) -> Result<(), String> {
     if home != cluaiz_core::EnvironmentManager::current().global_dir {
         return Err("Prompt store does not belong to the current Engine home".into());
     }
-    let org = directory::working_org(directory::LOCAL_USER).map_err(|error| error.to_string())?;
-    Ok((format!("{org}/{id}"), org))
+    Ok(())
 }
 
 impl OverrideStore for Records {
     fn load(&self, home: &Path, id: &str) -> Result<Option<OverrideRecord>, String> {
-        let (key, org) = scope(home, id)?;
-        if records::files_primary("prompt", &key).map_err(|error| error.to_string())? { return Ok(None); }
-        let record: OverrideRecord = records::get_for_org("prompt", &key, &org).map_err(|error| error.to_string())?
+        check(home)?;
+        if records::files_primary("prompt", id).map_err(|error| error.to_string())? { return Ok(None); }
+        let record: OverrideRecord = records::get_for_org("prompt", id, &org()).map_err(|error| error.to_string())?
             .map(|body| serde_json::from_str(&body).map_err(|error| error.to_string())).transpose()?.unwrap_or_default();
         record.validate()?;
         Ok(Some(record))
     }
 
     fn save(&self, home: &Path, id: &str, record: &OverrideRecord) -> Result<(), String> {
-        let (key, org) = scope(home, id)?;
+        check(home)?;
         let body = serde_json::to_string(record).map_err(|error| error.to_string())?;
-        records::put_native("prompt", &key, &org, &body).map_err(|error| error.to_string())
+        records::put_native("prompt", id, &org(), &body).map_err(|error| error.to_string())
     }
 }
 

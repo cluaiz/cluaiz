@@ -138,8 +138,10 @@ Run cargo test -p cluaiz-agents --lib plugins:: for the one-use and shape checks
 ## Project connections
 
 Use the local owner's registered work directory. The local owner must be owner or
-admin of the project's organisation; which organisation is open does not matter. Settings remain separate per organisation
-and stable project ID. Approval and queued execution recheck that identity and
+admin of the project's organisation; which organisation is open does not matter. The settings section is
+`$http:{project id}`: connections stay with the project when it changes organisation, and
+who may use them is asked again each time. (Before 0.4.0 the section also held the organisation;
+a connection saved then is entered again.) Approval and queued execution recheck that identity and
 current membership before resolving the saved credential.
 Basic connections take username:password in the saved secret. The username must be nonempty and the password must contain at least eight bytes. Both encoded and decoded password echoes are withheld. The connection name includes the stable project ID. The existing local tool
 settings file keeps the secret as plain text under a separate section.

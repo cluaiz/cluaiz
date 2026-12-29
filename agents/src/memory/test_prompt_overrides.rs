@@ -40,21 +40,22 @@ fn prompt_overrides_across_two_homes() -> Result<()> {
     let store = Checked(Store::current());
     let native = cluaiz_core::EnvironmentManager::current().global_dir.join("prompts/tools.hint.md");
     let org = directory::personal_org(directory::LOCAL_USER);
-    let key = format!("{org}/tools.hint");
+    let key = "tools.hint";
     match phase.as_deref() {
         Some("create") => {
             assert!(!store.get_checked("tools.hint")?.context("prompt")?.overridden);
             assert_eq!(store.set("tools.hint", "first")?.text, "first");
             assert_eq!(store.set("tools.hint", "second")?.text, "second");
             assert!(native.exists());
-            let encoded: serde_json::Value = serde_json::from_str(&config::record_store("replica")?.record("prompt", &key)?.context("replica")?)?;
+            let encoded: serde_json::Value = serde_json::from_str(&config::record_store("replica")?.record("prompt", key)?.context("replica")?)?;
             let body: OverrideRecord = serde_json::from_str(encoded["body"].as_str().context("replica body")?)?;
             assert_eq!(body.text.as_deref(), Some("second"));
             directory::save_org(&directory::Org { id:"org_other".into(), owner:directory::LOCAL_USER.into(), ..Default::default() })?;
             directory::save_user(&directory::User { id:directory::LOCAL_USER.into(), active_org:Some("org_other".into()), ..Default::default() })?;
-            assert!(!store.get_checked("tools.hint")?.context("other prompt")?.overridden);
-            store.set("tools.hint", "other organisation")?;
+            assert_eq!(store.get_checked("tools.hint")?.context("the same set")?.text, "second");
+            assert!(store.list_checked()?.iter().any(|prompt| prompt.id == "tools.hint" && prompt.overridden));
             directory::save_user(&directory::User { id:directory::LOCAL_USER.into(), ..Default::default() })?;
+            directory::remove_org("org_other")?;
             assert_eq!(store.get_checked("tools.hint")?.context("personal prompt")?.text, "second");
         }
         Some("edit") => {
@@ -75,9 +76,9 @@ fn prompt_overrides_across_two_homes() -> Result<()> {
         Some("negative") => {
             assert!(native.exists()); // Stale native "third" must not override the reset in the primary.
             assert!(!store.get_checked("tools.hint")?.context("prompt")?.overridden);
-            records::put("prompt", &key, &org, "invalid json")?;
+            records::put("prompt", key, &org, "invalid json")?;
             assert!(store.get_checked("tools.hint").is_err());
-            records::put("prompt", &key, &org, &serde_json::to_string(&OverrideRecord::default())?)?;
+            records::put("prompt", key, &org, &serde_json::to_string(&OverrideRecord::default())?)?;
             assert!(Store::new(&root.join("unrelated")).get_checked("tools.hint").is_err());
             settings.default.primary = Some("offline".into()); settings.default.replicas.clear(); settings.save()?;
             let before = std::fs::read(&native)?;
@@ -91,9 +92,11 @@ fn prompt_overrides_across_two_homes() -> Result<()> {
         Some("files") => {
             settings.default.primary = Some("files".into()); settings.save()?;
             store.set("tools.hint", "native primary")?;
+            directory::save_org(&directory::Org { id:"org_third".into(), owner:directory::LOCAL_USER.into(), ..Default::default() })?;
+            directory::save_user(&directory::User { id:directory::LOCAL_USER.into(), active_org:Some("org_third".into()), ..Default::default() })?;
             assert_eq!(store.get_checked("tools.hint")?.context("prompt")?.text, "native primary");
-            assert!(config::named_store("files")?.record("prompt", &key)?.is_none());
-            let encoded: serde_json::Value = serde_json::from_str(&config::record_store("replica")?.record("prompt", &key)?.context("replica")?)?;
+            assert!(config::named_store("files")?.record("prompt", key)?.is_none());
+            let encoded: serde_json::Value = serde_json::from_str(&config::record_store("replica")?.record("prompt", key)?.context("replica")?)?;
             let body: OverrideRecord = serde_json::from_str(encoded["body"].as_str().context("replica body")?)?;
             assert_eq!(body.text.as_deref(), Some("native primary"));
             assert!(!store.reset("tools.hint")?.overridden);

@@ -348,7 +348,7 @@ Details are in `backends/` under [Files](#files).
 | `store_headers.rs` | Lists native session headers through the supported agents/runs hierarchy, using the configured store root, including named file stores |
 | `events.rs` | `Event` (`v`, `id`, `session`, `seq`, `ts`, `kind`, `author`), `NewEvent`, `EVENT_VERSION` (1); kinds `message`, `message.edited`, `message.retracted`, `tool_call`, `tool_result`, `approval`, `context_edit` |
 | `agents.rs` | agents of a session: `AGENT.md` front matter (name, description, role, model, tools, skills, agents) and the agent's session `<session>/agents/<name>` (kind `agent`, `parent`); CEP `agents.*` in `api/src/cep/methods/agents.rs` |
-| `directory.rs` | users (`users/<id>/user.json`), organisations (`orgs/<id>/org.json`, `AGENTS.md`), a personal organisation `org_<user>` per user; `may_open` / `may_write` / `may_manage` decide access from the header (`owner`, `org_id`, `share`, `members`) and the role in the organisation (`owner`, `admin`, `member`, `viewer`: a viewer reads what is shared and writes nothing); a header without owner belongs to the local user `u_owner` |
+| `directory.rs` | users (`users/<id>/user.json`), organisations (`orgs/<id>/org.json`, `AGENTS.md`), a personal organisation `org_<user>` per user; `role` is the one access rule for sessions, projects, runs, sources, artifacts and connections; `may_open` / `may_write` / `may_manage` ask it with a header (`owner`, `org_id`, `share`, `members`) and the role in the organisation (`owner`, `admin`, `member`, `viewer`: a viewer reads what is shared and writes nothing); a header without owner belongs to the local user `u_owner` |
 | `backup.rs` | `create` (one zip of `memory/` and `config/` with a `backup.json` manifest; saved KV only when asked) and `restore` (what the home held moves to `<part>.before-restore-<time>` first); CEP `system.backup`, CLI `cluaiz restore`. Test: `a_backup_restores_every_file_and_moves_the_old_home_aside` |
 | `activity.rs` | `usage(from, to, org, user)`: model calls per user and model for `usage.get`; one line per action (model call with tokens and time, tool step, file touched, git commit / push, agent run, session deleted; numbers and a pointer, no text); `month.json`, `overview.json`, rebuildable from the day files; CEP `activity.*` |
 | `app_messages.rs` | The App's message view, initialized from the native transcript for sessions without App events |
@@ -360,7 +360,7 @@ Details are in `backends/` under [Files](#files).
 | `notes.rs` | `Note`, `Extra`, `NoteStore`, `KINDS` (`preference`, `fact`, `person`, `instruction`, `other`), `FACT_PREFIX`, `normalize_id`, `word_overlap`, `same_subject`, `similar`, `SIMILAR_WORDS` (1/3) |
 | `embeddings.rs` | event kind `embedding` (`KIND`), `Source` (`chat`, `summary`, `tool`, `note`, `fact`, `agent`, `document`), `Encoding` (`f16b64`, `f32b64`), `model_key`, `text_hash`, `cosine`, `encode`, `decode`, `normalise`, `chunks`, `sections`, `embeddable`, `dead_targets`, `pending`, `coverage`, `active_model`, `chunk_text`, `Job`, `Index`, `Filter`, `Hit`, `VectorQuery`, `search`, memory sessions (`MEMORY_KIND`, `NOTES_SESSION`, `project_session`, `live_items`, `sync_items`, `item_scores`, `project_files`), `sync_document`, `resolve_texts`; settings are `cluaiz_core::EmbeddingSettings` |
 | `records.rs` | `REDACTED`, `call_json`, `files_touched`, `redact`, `redact_call` |
-| `prompt_overrides.rs` | Registers the core prompt callback over existing record storage, using the Engine owner's working organisation; `test_prompt_overrides.rs` exercises two homes and native/replica behavior |
+| `prompt_overrides.rs` | Registers the core prompt callback over existing record storage, one set per Engine; `test_prompt_overrides.rs` exercises two homes and native/replica behavior |
 | `backends/` | `Backend`, `Generic`, `BlobStore`, `WithAssets`, `copy_session`, `block`; `sql::SqlBackend`, `document::DocumentBackend`, `plugin::PluginBackend`, `objects::ObjectBlobs`, `mirror::Mirror`, `outbox::Outbox`, `config::{StorageConfig, StoreSpec, Rule, chain_for, set_route, route_of, sync_status, sync_now}` |
 
 Public Rust API of `cluaiz-agents`, used by the API and the CLI. Runs on Windows, Linux and macOS.
@@ -661,8 +661,8 @@ Long-session memory through the Engine: `test/context-runtime/memory_suite.py` a
 (results from October 2026, not rerun since).
 
 Automation definitions use `automation` records and saved per-automation state
-uses `automation_run`, with keys `<project>/<working org>/<file>` and
-`<project>/<working org>/<automation>/<state file>`. The Automation RunStore host
+uses `automation_run`, with keys `<project>/<file>` and
+`<project>/<automation>/<state file>`. The Automation RunStore host
 forwards them through this record layer; native owners retain project/state files.
 Run headers and events remain sessions in the existing EventStore. Native header
 discovery includes nested agents and runs in the configured store root; the
@@ -711,9 +711,9 @@ Run125: focused regression1/1 passed; full release memory86 passed,0 failed,
 1 existing ignored stress test (4.85s). Rerun with an isolated home:
 `cargo test --release -p cluaiz-agents --lib memory:: -- --nocapture`.
 
-Prompt overrides use `prompt` records, keyed `<Engine owner working org>/<prompt id>`
-so namespaces with the same public prompt id do not overwrite each other. These
-are shared Engine instructions, as with native prompts, not caller-private data. Each
+Prompt overrides use `prompt` records, keyed by the prompt id: one set per Engine, in files and in
+a database. They are shared Engine instructions, not caller-private data. The record is in the
+machine's own user's Personal, so neither opening nor deleting another organisation changes a prompt. Each
 body contains optional current text and its newest20 history entries. Reset
 clears the current text and retains history. The `prompt_overrides.rs` adapter
 registers the core hook during tools/workspace startup and rejects a Store for

@@ -2,9 +2,9 @@
 //! Between two database stores every kind is copied as envelopes (`records::copy_kind`). When one
 //! side is `files`, the kinds that keep native files there go through their own snapshot and merge
 //! functions; kinds with no installed extension are listed in `not_copied`. Prompt overrides
-//! of other organisations than this home's working one are not written into its prompt files.
+//! that are not in the machine's own user's Personal are not written into the prompt files.
 use super::{config, records};
-use crate::memory::{activity, agents, directory, notes};
+use crate::memory::{activity, agents, directory, notes, prompt_overrides};
 use crate::workspace::record_copy::{self, CopyProject};
 use anyhow::{Context, Result};
 use serde_json::{json, Value};
@@ -32,11 +32,8 @@ fn native_rows(kind: &str) -> Result<Vec<Row>> {
                 list.iter().map(|note| Ok((note.id.clone(), directory::personal_org(note.user.as_deref().unwrap_or(directory::LOCAL_USER)), cluaiz_core::later::saved(|| serde_json::to_string(note))?))).collect::<Result<_>>()?
             }
         }
-        "prompt" => {
-            let org = directory::working_org(directory::LOCAL_USER)?;
-            cluaiz_core::prompts::Store::current().native_records().map_err(anyhow::Error::msg)?.into_iter()
-                .map(|(id, record)| Ok((format!("{org}/{id}"), org.clone(), serde_json::to_string(&record)?))).collect::<Result<_>>()?
-        }
+        "prompt" => cluaiz_core::prompts::Store::current().native_records().map_err(anyhow::Error::msg)?.into_iter()
+            .map(|(id, record)| Ok((id, prompt_overrides::org(), serde_json::to_string(&record)?))).collect::<Result<_>>()?,
         _ => anyhow::bail!("No native reader for {kind}"),
     })
 }
@@ -55,12 +52,9 @@ fn merge_native(kind: &str, rows: &[Row], sequence: &[Row]) -> Result<()> {
         }
         "note_sequence" => {}
         "prompt" => {
-            let org = directory::working_org(directory::LOCAL_USER)?;
             let store = cluaiz_core::prompts::Store::current();
-            // Only this home's working organisation has prompt files here
-            anyhow::ensure!(rows.iter().all(|row| row.1 == org), "Cannot restore another organisation's prompt files");
-            for (key, _, body) in rows {
-                let id = key.strip_prefix(&format!("{org}/")).context("Invalid prompt record id")?;
+            anyhow::ensure!(rows.iter().all(|row| row.1 == prompt_overrides::org()), "Cannot restore another organisation's prompt files");
+            for (id, _, body) in rows {
                 store.merge_native(id, &serde_json::from_str(body)?).map_err(anyhow::Error::msg)?;
             }
         }

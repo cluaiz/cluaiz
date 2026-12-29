@@ -68,8 +68,8 @@ impl Scope {
         let (id, org) = (project.id.clone(), project.org());
         ensure!(valid(&id) && projects.next().is_none(), "Ambiguous connection project");
         let organisation = directory::org(&org)?.ok_or_else(|| anyhow::anyhow!("Unknown organisation"))?;
-        ensure!(organisation.is_admin(LOCAL_USER) && organisation.deleting_after.is_none(), "Organisation owner or admin required");
-        Ok(Self { work:dir, section: format!("$http:{org}:{id}"), id })
+        ensure!(directory::manages(&org, LOCAL_USER)? && organisation.deleting_after.is_none(), "Organisation owner or admin required");
+        Ok(Self { work:dir, section: format!("$http:{id}"), id })
     }
 
     /// Trusted dispatchers refresh this after approval and again before queued execution.
