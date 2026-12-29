@@ -43,6 +43,18 @@ pub fn memory_root() -> PathBuf {
     cluaiz_core::EnvironmentManager::current().global_dir.join("memory")
 }
 
+/// Writes a record's file whole or not at all: a file beside it, on disk before the rename, so neither a stop nor a
+/// power cut leaves half of it
+pub(crate) fn write_whole(path: &std::path::Path, body: &[u8]) -> std::io::Result<()> {
+    let mut part = path.as_os_str().to_owned();
+    part.push(".part");
+    let mut file = std::fs::File::create(&part)?;
+    std::io::Write::write_all(&mut file, body)?;
+    file.sync_all()?;
+    drop(file);
+    std::fs::rename(part, path)
+}
+
 /// A new session id, made only by the Engine: `s_<yyyymmdd>_<hhmmss>_<4 random lowercase letters or digits>`
 /// (local time, so ids sort by start time; the random part keeps two sessions of the same second apart)
 pub fn new_session_id() -> String {

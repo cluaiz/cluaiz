@@ -343,11 +343,7 @@ impl JsonlStore {
     /// Writes the header through a temp file, so a crash leaves the old one whole
     fn write_header(&self, session: &str, header: &SessionHeader) -> Result<()> {
         std::fs::create_dir_all(self.session_dir(session))?;
-        let path = self.header_path(session);
-        let temp = path.with_extension("json.part");
-        std::fs::write(&temp, cluaiz_core::later::saved(|| serde_json::to_vec_pretty(header))?)?;
-        std::fs::rename(&temp, &path)?;
-        Ok(())
+        Ok(super::write_whole(&self.header_path(session), &cluaiz_core::later::saved(|| serde_json::to_vec_pretty(header))?)?)
     }
 
     /// The newest events of an uncompressed log file with seq below `before`, read backwards in

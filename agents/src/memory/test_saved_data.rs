@@ -249,3 +249,56 @@ fn a_record_that_cannot_be_read_stops_nothing_and_stays() -> Result<()> {
         Ok(())
     })
 }
+
+/// An Engine is killed while it changes every kind of record again and again: each is whole, as it was before or after
+/// one of the changes, and none is missing
+#[test]
+fn a_stop_in_the_middle_of_a_write_leaves_every_record_whole() -> Result<()> {
+    const WRITER: &str = "CLUAIZ_SAVED_WRITER";
+    if let Ok(record) = std::env::var(WRITER) {
+        return write_until_killed(&serde_json::from_str(&record)?);
+    }
+    in_every_store("a_stop_in_the_middle_of_a_write_leaves_every_record_whole", |data| {
+        let record = json!({ "user": data.user, "org": data.org, "project": data.project, "note": data.note, "chat": data.chat });
+        let mut changes = Vec::new();
+        for wait in [350u64, 410, 470, 530, 590, 650] {
+            let mut writer = std::process::Command::new(std::env::current_exe()?)
+                .args(["memory::saved_data::a_stop_in_the_middle_of_a_write_leaves_every_record_whole", "--exact"])
+                .env(WRITER, record.to_string()).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null()).spawn()?;
+            std::thread::sleep(std::time::Duration::from_millis(wait));
+            assert!(writer.try_wait()?.is_none(), "it was still writing");
+            writer.kill()?;
+            writer.wait()?;
+            let user = directory::user(&data.user)?.context("user")?;
+            let org = directory::org(&data.org)?.context("org")?;
+            let project = Projects::shared().get(&data.project)?.context("project")?.project;
+            let notes = NoteStore::shared().all()?;
+            let note = notes.iter().find(|n| n.id == data.note).context("note")?;
+            let header = store_for(&data.chat).header(&data.chat)?.context("header")?;
+            assert_eq!((org.owner.as_str(), org.members.len(), note.text.as_str(), header.owner.as_deref()), (data.user.as_str(), 1, "the office opens at nine", Some(data.user.as_str())));
+            assert_eq!(project.app, Some(json!({ "icon": "x" })));
+            changes.push(user.name.trim_start_matches("change ").parse::<u64>().unwrap_or(0));
+        }
+        assert!(changes.windows(2).any(|pair| pair[0] != pair[1]), "it did write: {changes:?}");
+        assert!(super::unreadable::list().is_empty() || data.store != "files", "{:?}", super::unreadable::list());
+        Ok(())
+    })
+}
+
+fn write_until_killed(record: &Value) -> Result<()> {
+    let id = |kind: &str| record[kind].as_str().unwrap_or_default().to_string();
+    let (projects, chat) = (Projects::shared(), id("chat"));
+    let filler = "x".repeat(20_000);
+    for n in std::process::id() as u64 * 1000.. {
+        let mut user = directory::user(&id("user"))?.context("user")?;
+        user.name = format!("change {n}");
+        directory::save_user(&user)?;
+        let mut org = directory::org(&id("org"))?.context("org")?;
+        org.name = format!("{n}{filler}");
+        directory::save_org(&org)?;
+        projects.touch(&id("project"))?;
+        NoteStore::shared().update(&id("note"), None, Some(n % 2 == 0), 0)?;
+        store_for(&chat).set_header(&chat, HeaderChange { title: Some(Some(format!("{n}{filler}"))), ..Default::default() })?;
+    }
+    Ok(())
+}

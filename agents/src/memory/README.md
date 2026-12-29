@@ -498,6 +498,9 @@ Dependencies: `serde_json`, `zstd`, `sha2`, `chrono`, `cluaiz_core` (home folder
   `unreadable.rs` names its kind and id, once in the log and in `unreadable::list()`; its content is named nowhere.
   Lines of `notes.jsonl` that cannot be read stay in the file. Checked in files, SQLite, Postgres and MongoDB with
   a cut off and an empty record of each kind (`test_saved_data.rs`).
+- **A stop in the middle of a write:** a session header, user, organisation and project file is written beside the old
+  one and is on disk before it takes its place (`write_whole`). A test kills a writing Engine six times in each of
+  the four stores: every record is whole. A power cut was not tested.
 - **Embedding model removed or changed:** its vector file is dropped; notes fall back to word
   matching (`api/src/handlers/chat/semantic.rs`).
 - **Temporary sessions (`temporary_chat`):** nothing is logged.

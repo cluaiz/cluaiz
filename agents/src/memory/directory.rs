@@ -179,10 +179,7 @@ fn write_json<T: Serialize>(path: &PathBuf, value: &T) -> Result<()> {
 
 fn write_native_json(path: &PathBuf, body: &str) -> Result<()> {
     std::fs::create_dir_all(path.parent().context("folder")?)?;
-    let temp = path.with_extension("json.part");
-    std::fs::write(&temp, body)?;
-    std::fs::rename(&temp, path)?;
-    Ok(())
+    Ok(super::write_whole(path, body.as_bytes())?)
 }
 
 fn read_primary<T: serde::de::DeserializeOwned>(kind: &str, id: &str, path: PathBuf) -> Result<Option<T>> {

@@ -156,10 +156,7 @@ impl Projects {
     fn write_native_file(folder: &Path, body: &str) -> Result<()> {
         let dir = folder.join(".agents");
         std::fs::create_dir_all(&dir)?;
-        let temp = dir.join("project.json.part");
-        std::fs::write(&temp, body)?;
-        std::fs::rename(&temp, dir.join(FILE))?;
-        Ok(())
+        Ok(crate::memory::write_whole(&dir.join(FILE), body.as_bytes())?)
     }
 
     /// Every project, newest change first
