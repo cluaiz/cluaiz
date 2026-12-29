@@ -99,10 +99,10 @@ struct Update {
     /// A new title; the folder on disk keeps its name
     #[serde(default)]
     title: Option<String>,
-    /// Star or unstar it
+    /// Star or unstar it for the caller
     #[serde(default)]
     starred: Option<bool>,
-    /// Pin or unpin it
+    /// Pin or unpin it for the caller
     #[serde(default)]
     pinned: Option<bool>,
 }
@@ -303,7 +303,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
         )
         .add(
             "artifacts.update",
-            changes(Meta::new(Scope::Write, "Renames, stars or pins an item"))
+            changes(Meta::new(Scope::Write, "Renames an item, or sets the caller's own star or pin on it"))
                 .idempotent(true)
                 .example(json!({ "id": "a_5f0c2d7e9b1a4c3e8f6d0b2a4c6e8f10", "title": "Quarterly report", "starred": false }), example()),
             |_: CallCtx, call: Call, p: Update| async move {

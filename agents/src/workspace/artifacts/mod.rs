@@ -147,7 +147,7 @@ impl Item {
         &self.record.versions
     }
 
-    fn show<'a>(&'a self, (session_id, message_id): (Option<&'a str>, Option<&'a str>)) -> Shown<'a> {
+    fn show<'a>(&'a self, mark: folder::Mark, (session_id, message_id): (Option<&'a str>, Option<&'a str>)) -> Shown<'a> {
         let (r, v) = (&self.record, self.record.current());
         Shown {
             id: &r.id,
@@ -161,8 +161,8 @@ impl Item {
             message_id,
             created: &r.created,
             updated: &r.updated,
-            starred: r.starred,
-            pinned: r.pinned,
+            starred: mark.starred,
+            pinned: mark.pinned,
             deleted: r.deleted.as_deref(),
         }
     }
@@ -214,7 +214,7 @@ impl Viewer {
     }
 
     pub fn show<'a>(&self, item: &'a Item) -> Shown<'a> {
-        item.show(item.record.current().map_or((None, None), |version| self.origin(version)))
+        item.show(item.record.mark(&self.user), item.record.current().map_or((None, None), |version| self.origin(version)))
     }
 
     /// The chat and the message a version is from, for a user who may open that chat
@@ -334,10 +334,11 @@ pub fn list(viewer: &Viewer, filter: &Filter) -> Result<Page, Error> {
     };
     let mut items = all(&places.into_iter().filter(asked).collect::<Vec<_>>());
     items.retain(|Item { record: r, .. }| {
+        let mark = r.mark(&viewer.user);
         r.deleted.is_some() == filter.trash
             && filter.kind.is_none_or(|kind| kind == r.kind)
-            && filter.starred.is_none_or(|starred| starred == r.starred)
-            && filter.pinned.is_none_or(|pinned| pinned == r.pinned)
+            && filter.starred.is_none_or(|starred| starred == mark.starred)
+            && filter.pinned.is_none_or(|pinned| pinned == mark.pinned)
             && (query.is_empty() || r.title.to_lowercase().contains(&query))
     });
     let mark = |item: &Item| format!("{}|{}", item.record.updated, item.record.id);

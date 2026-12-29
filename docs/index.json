@@ -694,7 +694,7 @@
  },
  {
   "title": "artifacts.update",
-  "description": "Renames, stars or pins an item",
+  "description": "Renames an item, or sets the caller's own star or pin on it",
   "kind": "docs",
   "path": "docs/api/cep/filesystem/artifacts/artifacts.update.md",
   "metadata": true

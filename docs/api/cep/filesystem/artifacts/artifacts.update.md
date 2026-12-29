@@ -4,7 +4,7 @@ transport: "POST /v1/cep"
 category: "filesystem"
 category_title: "Filesystem & Workspace"
 group: "artifacts"
-summary: "Renames, stars or pins an item"
+summary: "Renames an item, or sets the caller's own star or pin on it"
 scope: "write"
 execution: "sync"
 mcp: true
@@ -20,12 +20,12 @@ params:
   - name: "pinned"
     type: "boolean | null"
     req: false
-    desc: "Pin or unpin it"
+    desc: "Pin or unpin it for the caller"
     example: null
   - name: "starred"
     type: "boolean | null"
     req: false
-    desc: "Star or unstar it"
+    desc: "Star or unstar it for the caller"
     example: false
   - name: "title"
     type: "string | null"
@@ -78,7 +78,7 @@ errors:
 
 # artifacts.update
 
-Changes the title, the star or the pin of an item. A field that is left out stays as it is.
+Changes the title of an item, or the caller's own star or pin on it. A field that is left out stays as it is.
 
 ## Endpoint, execution and permissions
 
@@ -111,8 +111,8 @@ flowchart TD
 | Parameter | Type | Required | Meaning, default and constraints |
 |---|---|---|---|
 | `id` | string | Yes | The item's id |
-| `pinned` | boolean \| null | No | Pin or unpin it |
-| `starred` | boolean \| null | No | Star or unstar it |
+| `pinned` | boolean \| null | No | Pin or unpin it for the caller |
+| `starred` | boolean \| null | No | Star or unstar it for the caller |
 | `title` | string \| null | No | A new title; the folder on disk keeps its name |
 
 An empty title is refused. Unknown parameters are refused (`-32602`). A parameter left out takes the default named in its row; without a named default it does not apply to the call.

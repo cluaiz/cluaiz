@@ -84,7 +84,7 @@ mod tests {
         std::fs::create_dir_all(&folder)?;
         let version = serde_json::json!({ "number": 1, "created": "", "size": 1, "extension": "md", "sha256": "", "session_id": null, "message_id": null });
         let record = serde_json::json!({ "id": name, "title": title, "type": "document", "file": "a.md", "chat_title": "", "project_id": null, "folder": name, "created": "",
-            "updated": "", "starred": false, "pinned": false, "deleted": null, "versions": [version], "seen": [] });
+            "updated": "", "deleted": null, "versions": [version], "seen": [] });
         let path = folder.join(names::RECORD);
         std::fs::write(&path, record.to_string())?;
         std::fs::File::options().write(true).open(&path)?.set_modified(SystemTime::now() - Duration::from_secs(age))?;

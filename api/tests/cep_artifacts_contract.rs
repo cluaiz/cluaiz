@@ -248,6 +248,11 @@ fn a_viewer_reads_a_member_writes_and_others_know_nothing() -> Result<()> {
         org.members[0].role = "member".into();
         directory::save_org(&org)?;
         w.ok("ann", "artifacts.restore", json!({ "id": id })).await?;
+        // A star is only for who set it
+        w.ok("ann", "artifacts.update", json!({ "id": id, "starred": true })).await?;
+        let owners = w.ok(OWNER, "artifacts.update", json!({ "id": id, "pinned": true })).await?;
+        assert!(owners["pinned"] == true && owners["starred"] == false, "{owners}");
+        assert!(w.list("ann", json!({ "starred": true, "pinned": false })).await?.len() == 1 && w.list(OWNER, json!({ "starred": true })).await?.is_empty());
         assert_eq!(w.page("ann", &hers, "a1", "Hers", "<html>x").await?["artifact"]["project_id"], json!(project));
         Ok(())
     })

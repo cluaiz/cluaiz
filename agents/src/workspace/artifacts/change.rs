@@ -62,8 +62,7 @@ fn first(place: &Place, title: String, kind: Kind, version: Version, seen: Vec<S
         folder: String::new(),
         created: version.created.clone(),
         updated: version.created.clone(),
-        starred: false,
-        pinned: false,
+        marks: Default::default(),
         deleted: None,
         versions: vec![version],
         seen,
@@ -144,14 +143,17 @@ pub struct Change {
     pub pinned: Option<bool>,
 }
 
-/// Rename, star, pin. The folder keeps its name: a program may have the file open.
+/// Renames it, or sets the user's own star or pin. The folder keeps its name: a program may have the file open.
 pub fn update(viewer: &Viewer, id: &str, new: Change) -> Result<Item, Error> {
     let title = new.title.map(|title| names::title(&title).ok_or(Error::Invalid("title"))).transpose()?;
     change(viewer, id, |item| {
         let r = &mut item.record;
         r.title = title.unwrap_or_else(|| r.title.clone());
-        r.starred = new.starred.unwrap_or(r.starred);
-        r.pinned = new.pinned.unwrap_or(r.pinned);
+        if new.starred.is_some() || new.pinned.is_some() {
+            let mark = r.marks.entry(viewer.user.clone()).or_default();
+            mark.starred = new.starred.unwrap_or(mark.starred);
+            mark.pinned = new.pinned.unwrap_or(mark.pinned);
+        }
         Ok(folder::save_record(&item.folder, r)?)
     })
 }

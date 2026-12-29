@@ -8,6 +8,7 @@
 use super::{names, Error, Kind};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
+use std::collections::BTreeMap;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
@@ -52,6 +53,18 @@ impl PartialEq for Seen {
     }
 }
 
+/// What one person set on an item
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub(super) struct Mark {
+    #[serde(default)]
+    pub starred: bool,
+    #[serde(default)]
+    pub pinned: bool,
+    /// Fields of a later version, kept as they are
+    #[serde(flatten, serialize_with = "cluaiz_core::later::write")]
+    pub later: cluaiz_core::Later,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub(super) struct Record {
     pub id: String,
@@ -67,8 +80,9 @@ pub(super) struct Record {
     pub folder: String,
     pub created: String,
     pub updated: String,
-    pub starred: bool,
-    pub pinned: bool,
+    /// By user: a star or a pin is only for who set it
+    #[serde(default)]
+    pub marks: BTreeMap<String, Mark>,
     pub deleted: Option<String>,
     /// Oldest first, never empty
     pub versions: Vec<Version>,
@@ -81,6 +95,10 @@ pub(super) struct Record {
 impl Record {
     pub fn current(&self) -> Option<&Version> {
         self.versions.last()
+    }
+
+    pub fn mark(&self, user: &str) -> Mark {
+        self.marks.get(user).cloned().unwrap_or_default()
     }
 
     pub fn remember(&mut self, seen: Seen) {
@@ -191,8 +209,7 @@ fn recover(folder: &Path) -> Option<Record> {
         folder: String::new(),
         created,
         updated,
-        starred: false,
-        pinned: false,
+        marks: BTreeMap::new(),
         deleted: None,
         versions,
         seen: Vec::new(),

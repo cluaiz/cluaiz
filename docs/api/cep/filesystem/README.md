@@ -10,7 +10,7 @@
 | [`artifacts.restore`](./artifacts/artifacts.restore.md) | write | sync | Takes an item out of Trash; with `version`, makes that version's content the newest version |
 | [`artifacts.save`](./artifacts/artifacts.save.md) | write | sync | Saves something a chat made as an item of the chat's project: once per key and content, else as a new version or a new item |
 | [`artifacts.separate`](./artifacts/artifacts.separate.md) | write | sync | Makes one version of an item an item of its own; the other versions stay |
-| [`artifacts.update`](./artifacts/artifacts.update.md) | write | sync | Renames, stars or pins an item |
+| [`artifacts.update`](./artifacts/artifacts.update.md) | write | sync | Renames an item, or sets the caller's own star or pin on it |
 | [`fs.choose_folder`](./fs/fs.choose_folder.md) | read | sync | Opens the host folder picker and returns the chosen folder; the workspace stays as it is |
 | [`fs.copy`](./fs/fs.copy.md) | write | sync | Copies a file or directory between authorized paths |
 | [`fs.delete`](./fs/fs.delete.md) | write | sync | Deletes a file or directory; a link is removed itself, never its target |
