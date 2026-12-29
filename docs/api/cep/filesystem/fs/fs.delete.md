@@ -91,7 +91,7 @@ flowchart TD
 | Parameter | Type | Required | Meaning, default and constraints |
 |---|---|---|---|
 | `path` | string | Yes | Absolute, or relative to the workspace Paths are on the Engine host, not the browser. Absolute paths or paths relative to the selected workspace are accepted after canonicalization and caller-root checks. Empty, drive-relative and root-relative ambiguous paths are invalid. Must end in a concrete file/folder entry name, not .. or an unnamed root. |
-| `mode` | "bin" \| "permanent" \| null | No | `bin` moves it into the Recycle Bin or Trash of this machine, from where the user can put it back; `permanent` frees the disk at once. Left out: the saved setting `delete.mode` ([`config.set`](../../system/config/config.set.md)), and where no bin takes it, permanently. |
+| `mode` | "bin" \| "permanent" \| null | No | `bin` moves it into the Recycle Bin or Trash of this machine, from where the user can put it back; `permanent` frees the disk at once. Left out: the saved setting `delete.mode` ([`config.set`](../../system/config/config.set.md)), and where no bin takes it, permanently. A file in the project of another person than the user of this machine never goes into the bin. |
 
 Unknown top-level method parameters are rejected. `params._meta` is protocol metadata, not a domain option; approval retries must preserve the same method and domain parameters. Where a parameter is optional, omission follows the method-specific rules above rather than implying a universal zero or empty-string default.
 
@@ -171,7 +171,7 @@ The following response is an illustrative shape. IDs, byte counts, timings and a
 | `-32004` / `file_not_found` | The path does not exist | Refresh the relevant inventory/IDs and check whether the resource expired |
 | `-32602` / `invalid_params` | The path does not end in a file or folder name (for example `..`) | Correct the option/value combination; install required assets where relevant |
 | `-32002` / `forbidden` | The path is outside the caller's roots (`data.needs: "roots"`), or the OS refused access (`os_permission_denied`) | Read the error message, correct the backend/filesystem/configuration condition, then retry deliberately |
-| `-32005` / `no_bin` | `mode` was `bin` and no Recycle Bin or Trash takes it (a server without a desktop, a thing larger than the bin); nothing was deleted | Send `permanent`, or leave `mode` out |
+| `-32005` / `no_bin` | `mode` was `bin` and no Recycle Bin or Trash takes it (a server without a desktop, a thing larger than the bin, a file of another person); nothing was deleted | Send `permanent`, or leave `mode` out |
 
 ### Invalid-field example
 

@@ -108,6 +108,22 @@ fn the_things_of_another_person_never_go_into_the_bin() -> Result<()> {
     })
 }
 
+/// A file in a project is its owner's, whoever deletes it
+#[test]
+fn a_file_in_the_project_of_another_person_never_goes_into_the_bin() -> Result<()> {
+    isolated("a_file_in_the_project_of_another_person_never_goes_into_the_bin", |w| async move {
+        let bin = bin(&w)?;
+        let project = w.ok("ann", "projects.create", json!({ "name": "Plan" })).await?;
+        let path = PathBuf::from(project["folder"].as_str().context("folder")?).join("price.txt");
+        std::fs::write(&path, "12")?;
+        assert_eq!(w.no(OWNER, "fs.delete", json!({ "path": path, "mode": "bin" })).await?, "no_bin");
+        assert!(path.exists());
+        assert_eq!(w.ok(OWNER, "fs.delete", json!({ "path": path })).await?["went"], "permanent");
+        assert!(!path.exists() && names(&bin.join("files")).is_empty());
+        Ok(())
+    })
+}
+
 /// The bin of the test's own home (Linux: `XDG_DATA_HOME`)
 fn bin(w: &World) -> Result<PathBuf> {
     let bin = w.home.join("data/Trash");

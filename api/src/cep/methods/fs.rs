@@ -2,6 +2,7 @@
 
 use crate::cep::{deletion, roots, CallCtx};
 use base64::prelude::*;
+use cluaiz_agents::memory::directory::LOCAL_USER;
 use cluaiz_cep::{Call, CepError, Meta, NoParams, Registry, Scope};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
@@ -459,10 +460,21 @@ fn checked_entry(call: &Call, workspace: &Path, path: &str) -> Result<PathBuf, C
     Ok(entry)
 }
 
+/// Whether `path` belongs to the machine's own user: the files of a project are its owner's, any other file
+/// is the caller's
+fn owners(call: &Call, path: &Path) -> bool {
+    let inside = |folder: &Path| folder.canonicalize().is_ok_and(|folder| path.starts_with(folder));
+    let projects = cluaiz_agents::workspace::projects::Projects::shared().list()
+        .inspect_err(|error| tracing::warn!("Whose file it is comes from the caller, the projects cannot be read: {error:#}")).unwrap_or_default();
+    // A project may lie inside another one: the nearest counts
+    let nearest = projects.into_iter().filter(|found| inside(&found.folder) || inside(&found.work_dir)).max_by_key(|found| found.work_dir.components().count());
+    nearest.map_or(call.principal.user == LOCAL_USER, |found| found.project.owner() == LOCAL_USER)
+}
+
 fn delete(call: &Call, workspace: &Path, params: DeleteParams) -> Result<Value, CepError> {
     let path = checked_entry(call, workspace, &params.path)?;
     fs::symlink_metadata(&path).map_err(|e| roots::io_error("delete path", e))?;
-    let went = cluaiz_core::delete_with(&path, params.mode.map(Into::into), true, |path| Ok(cluaiz_core::remove_once(path)?))
+    let went = cluaiz_core::delete_with(&path, params.mode.map(Into::into), owners(call, &path), |path| Ok(cluaiz_core::remove_once(path)?))
         .map_err(|error| deletion::failure(error, "filesystem_error"))?;
     Ok(json!({"path": roots::display(&path), "went": went.as_str()}))
 }
