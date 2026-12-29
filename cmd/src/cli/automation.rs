@@ -3,6 +3,7 @@
 
 use crate::cli::server::{cep, cep_reply};
 use clap::Subcommand;
+use cluaiz_core::DeleteMode;
 use color_eyre::eyre::{eyre, Result};
 use colored::Colorize;
 use serde_json::{json, Map, Value};
@@ -349,7 +350,8 @@ pub async fn execute(command: AutomationCommand) -> Result<()> {
         }
         AutomationCommand::Remove { name } => {
             let removed = cep("automations.delete", json!({ "name": name })).await?;
-            println!("removed {} and {} runs", removed["removed"].as_str().unwrap_or_default(), removed["runs_removed"]);
+            let place = if removed["went"] == "bin" { DeleteMode::Bin } else { DeleteMode::Permanent }.place();
+            println!("removed {} ({place}) and {} runs", removed["removed"].as_str().unwrap_or_default(), removed["runs_removed"]);
         }
         AutomationCommand::Draft { request, out, model, no_test } => {
             let mut params = json!({ "request": request, "test": !no_test });

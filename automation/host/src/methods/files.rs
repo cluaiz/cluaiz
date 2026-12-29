@@ -4,7 +4,8 @@
 use super::common::{self, confirm, given, owner_confirms, typed, FormatName, Given};
 use crate::folders::narrowed;
 use crate::service;
-use cluaiz_api::cep::CallCtx;
+use cluaiz_agents::memory::backends::records;
+use cluaiz_api::cep::{deletion, CallCtx};
 use cluaiz_automation::format::{json_schema, tables};
 use cluaiz_automation::journal;
 use cluaiz_automation::permissions;
@@ -12,6 +13,7 @@ use cluaiz_automation::store;
 use cluaiz_automation::validate::{self, Report};
 use cluaiz_cep::error as code;
 use cluaiz_cep::{Call, CepError};
+use cluaiz_core::{DeleteError, DeleteMode};
 use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::{json, Map, Value};
@@ -228,6 +230,29 @@ pub struct RemoveParams {
     pub cancel_runs: Option<bool>,
     /// The project, by its id from `projects.list` (default the current folder)
     pub project: Option<String>,
+    /// `bin` or `permanent`: how the file goes; without it the setting `delete.mode` counts. The runs
+    /// always go permanently
+    #[serde(default)]
+    pub mode: Option<deletion::Mode>,
+}
+
+/// How the files of the automations of `scope` go, known before anybody is asked or a run is stopped. In a database there is no file to put back, and the
+/// file of another person never goes into the bin of this machine's user (`own`).
+fn how(scope: &str, mode: Option<DeleteMode>) -> Result<(Option<DeleteMode>, bool), CepError> {
+    let storage = |error: String| CepError::unavailable("automation_storage", error);
+    let project = crate::records::record_project_id(scope).map_err(|error| storage(error.to_string()))?;
+    if !records::files_primary("automation", &format!("{project}/")).map_err(|error| storage(error.to_string()))? {
+        if mode == Some(DeleteMode::Bin) {
+            return Err(deletion::failure(DeleteError::NoBin("the automations of this project are kept in a database".into()), "automation_storage"));
+        }
+        return Ok((Some(DeleteMode::Permanent), true));
+    }
+    let found = cluaiz_agents::workspace::projects::Projects::shared().get(&project).map_err(|error| storage(error.to_string()))?;
+    let own = found.is_none_or(|found| found.project.owner() == cluaiz_agents::memory::directory::LOCAL_USER);
+    if !own && mode == Some(DeleteMode::Bin) {
+        return Err(deletion::failure(DeleteError::NoBin("the project belongs to another person than the user of this machine".into()), "automation_storage"));
+    }
+    Ok((mode, own))
 }
 
 pub async fn remove(ctx: CallCtx, call: Call, params: RemoveParams) -> Result<Value, CepError> {
@@ -235,6 +260,7 @@ pub async fn remove(ctx: CallCtx, call: Call, params: RemoveParams) -> Result<Va
     let store = common::store(&service, &call.principal.user, params.project.as_deref(), true).await?;
     let _guard = store::lock();
     let file = common::find_inner(&store, &params.name)?;
+    let (mode, own) = how(&store.scope_text(), params.mode.map(Into::into))?;
     let project = store.project_text();
     let running = service.running(&project, &file.name);
     let cancelled = if running.is_empty() {
@@ -245,7 +271,11 @@ pub async fn remove(ctx: CallCtx, call: Call, params: RemoveParams) -> Result<Va
         return Err(typed(code::CONFLICT, "automation_running", format!("{} run(s) of {} are going; send cancel_runs: true to stop them", running.len(), file.name), json!({ "runs": running })));
     };
     owner_confirms(&call, &format!("delete the automation file {}", common::display(&file.path)))?;
-    store.remove_inner(&file).map_err(|e| common::io("cannot remove the automation file", e))?;
+    let mut went = DeleteMode::Permanent;
+    store.remove_inner(&file, |path| {
+        went = cluaiz_core::delete_with(path, mode, own, cluaiz_core::remove_permanent)?;
+        Ok(())
+    }).map_err(|error| deletion::failure(error, "automation_storage"))?;
     service.triggers.stop(&store.scope_text(), &file.name);
     store.forget_inner(&file.name).map_err(|error| common::io("cannot remove automation state", error))?;
     let mut removed = 0;
@@ -258,5 +288,5 @@ pub async fn remove(ctx: CallCtx, call: Call, params: RemoveParams) -> Result<Va
             crate::runs::forget_automation(&store.scope_text(), &file.name).map_err(|error| common::io("cannot delete automation session", error))?;
         }
     }
-    Ok(json!({ "removed": file.name, "project": common::display(&store.project), "runs_removed": removed, "runs_cancelled": cancelled }))
+    Ok(json!({ "removed": file.name, "project": common::display(&store.project), "runs_removed": removed, "runs_cancelled": cancelled, "went": went.as_str() }))
 }

@@ -72,7 +72,8 @@ pub fn register(registry: &mut Registry<CallCtx>) {
             .error(NOT_FOUND, "automation_not_found", "No automation with this name in the current project")
             .error(CONFLICT, "automation_running", "Runs are going; `data.runs` lists them")
             .error(APPROVAL, "approval_required", "A caller other than the owner deletes an automation file")
-            .example(json!({ "name": "water-reminder" }), json!({ "removed": "water-reminder", "project": "~/work/reports", "runs_removed": 12, "runs_cancelled": 0 })),
+            .error(-32005, "no_bin", cluaiz_api::cep::deletion::NO_BIN)
+            .example(json!({ "name": "water-reminder" }), json!({ "removed": "water-reminder", "project": "~/work/reports", "runs_removed": 12, "runs_cancelled": 0, "went": "bin" })),
         files::remove,
     );
     registry.add(

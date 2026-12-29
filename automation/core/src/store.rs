@@ -126,15 +126,18 @@ impl Store {
 
     pub fn remove(&self, file: &AutomationFile) -> std::io::Result<()> {
         let _guard = lock();
-        self.remove_inner(file)
+        self.remove_inner(file, |path| std::fs::remove_file(path))
     }
 
-    pub fn remove_inner(&self, file: &AutomationFile) -> std::io::Result<()> {
-        if !crate::format::check::valid_name(&file.name) { return Err(std::io::Error::other("Invalid automation name")); }
+    /// `remove_file` takes the file itself away; the records go after it, so a file that cannot be deleted
+    /// leaves the automation whole
+    pub fn remove_inner<E: From<std::io::Error>>(&self, file: &AutomationFile, mut remove_file: impl FnMut(&Path) -> Result<(), E>) -> Result<(), E> {
+        if !crate::format::check::valid_name(&file.name) { return Err(std::io::Error::other("Invalid automation name").into()); }
         let project = self.paths.0.project_folder(&self.scope_text())?;
         for suffix in [".json", ".yaml", ".yml"] {
+            let path = project.agents.join(".agents/automations").join(format!("{}{suffix}", file.name));
+            if std::fs::symlink_metadata(&path).is_ok() { remove_file(&path)?; }
             self.paths.0.delete_record(&self.scope_text(), "automation", &format!("{}{suffix}", file.name))?;
-            match std::fs::remove_file(project.agents.join(".agents/automations").join(format!("{}{suffix}", file.name))) { Ok(()) => {}, Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}, Err(error) => return Err(error) }
         }
         Ok(())
     }

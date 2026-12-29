@@ -16,6 +16,7 @@ fn alone(test: &str) -> Result<bool> {
     let home = std::env::temp_dir().join(format!("project-org-{}", uuid::Uuid::new_v4().simple()));
     let output = std::process::Command::new(std::env::current_exe()?)
         .args([&format!("test_project_org::{test}"), "--exact", "--nocapture"])
+        .env("XDG_DATA_HOME", home.join("data")).env_remove("XDG_CURRENT_DESKTOP")
         .envs([("CLUAIZ_HOME", home.as_os_str()), ("CLUAIZ_PORT", "8011".as_ref()), ("CLUAIZ_PROJECT_ORG", "1".as_ref())])
         .output()?;
     let _ = std::fs::remove_dir_all(&home);
@@ -205,5 +206,53 @@ async fn an_automation_stays_in_its_projects_organisation() -> Result<()> {
         let id = crate::runs::automation_session(&service::get(&state).store_at(&project)?.scope_text(), "daily");
         assert_eq!(directory::org_of(&store_for(&id).header(&id)?.context("session")?), org);
     }
+    Ok(())
+}
+
+/// The file goes as `mode` says; the bin is the one of the test's home
+#[tokio::test(flavor = "multi_thread")]
+async fn a_deleted_automation_goes_as_asked_and_can_be_put_back() -> Result<()> {
+    if !alone("a_deleted_automation_goes_as_asked_and_can_be_put_back")? { return Ok(()); }
+    ensure!(extensions::install(vec![Arc::new(Automation)]));
+    let state = Arc::new(cluaiz_api::boot::boot());
+    for user in [directory::LOCAL_USER, "u_ann"] { directory::ensure_user(user)?; }
+    let call = |user: &'static str, method: &'static str, params: Value| {
+        let ctx = CallCtx { state: state.clone(), remote: false };
+        let answer = state.cep.invoke(ctx, person(user), method, params.as_object().cloned().unwrap_or_default(), envelope::Meta::default());
+        async move { answer.await.map_err(|e| anyhow!("{method}: {e:?}")) }
+    };
+    let bin = cluaiz_core::EnvironmentManager::current().global_dir.join("data/Trash");
+    std::fs::create_dir_all(&bin)?;
+    let automation = json!({ "automation": "cluaiz.automation/1", "name": "daily", "steps": [{ "set": { "value": 2 } }] });
+    let mut places = Vec::new();
+    for user in [directory::LOCAL_USER, "u_ann"] {
+        let id = call(user, "projects.create", json!({ "name": user })).await?["id"].as_str().context("project")?.to_string();
+        service::get(&state).store_at(&id)?.save("daily", cluaiz_automation::format::Format::Json, &automation.to_string())?;
+        let file = service::get(&state).store_at(&id)?.dir().join("daily.json");
+        ensure!(file.is_file());
+        places.push((id, file));
+    }
+    let delete = |user: &'static str, project: &str, mode: Value| {
+        let mut params = json!({ "name": "daily", "project": project });
+        if !mode.is_null() { params["mode"] = mode; }
+        call(user, "automations.delete", params)
+    };
+    let (mine, file) = &places[0];
+    ensure!(delete("u_owner", mine, json!("ask")).await.is_err() && file.is_file());
+    if cfg!(target_os = "linux") {
+        for mode in [json!("bin"), Value::Null] {
+            assert_eq!(delete("u_owner", mine, mode).await?["went"], "bin");
+            assert_eq!(call("u_owner", "automations.list", json!({ "project": mine })).await?["automations"], json!([]));
+            std::fs::rename(bin.join("files/daily.json"), file)?;
+            std::fs::remove_file(bin.join("info/daily.json.trashinfo"))?;
+            let found = call("u_owner", "automations.get", json!({ "name": "daily", "project": mine })).await?;
+            assert_eq!(found["automation"]["enabled"], false, "{found}");
+        }
+    }
+    assert_eq!(delete("u_owner", mine, json!("permanent")).await?["went"], "permanent");
+    ensure!(!file.exists());
+    let (anns, file) = &places[1];
+    let refused = delete("u_ann", anns, json!("bin")).await.unwrap_err().to_string();
+    ensure!(refused.contains("no_bin") && file.is_file(), "{refused}");
     Ok(())
 }
