@@ -23,6 +23,9 @@ pub(crate) async fn authorize_source(
         .map_err(|error| ("invalid_request_error", error.to_string()))?;
     // The text of an attachment goes into a prompt or into the answer, so keys are never read as one
     let closed = crate::cep::roots::closed();
+    if closed.seals(&canonical) {
+        return Err(("permission_error", "The folder of the artifacts is only for the Engine: read the item with `artifacts.get`".into()));
+    }
     if closed.secret.iter().any(|secret| cluaiz_cep::closed::holds(secret, &canonical)) {
         return Err(("permission_error", "The session token, the Engine's settings and its backups cannot be attached".into()));
     }

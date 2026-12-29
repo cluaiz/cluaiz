@@ -302,7 +302,7 @@ flowchart LR
 
 ## Tests
 
-25 contract test files in `tests/` (each starts the router in-process; ignored ones need a model or a
+28 contract test files in `tests/` (each starts the router in-process; ignored ones need a model or a
 native package) and unit tests in `src/` (providers 76, chat handlers 55, CEP methods 18, others 21):
 
 | File | Tests (ignored) |

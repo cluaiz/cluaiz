@@ -243,3 +243,42 @@ fn a_key_plants_nothing_that_runs_as_the_owner() -> Result<()> {
         Ok(())
     })
 }
+
+/// The artifacts lie in the workspace, and not even the owner reaches them as files
+#[test]
+fn no_file_method_opens_the_artifacts() -> Result<()> {
+    isolated("no_file_method_opens_the_artifacts", |w| async move {
+        let workspace = w.home.join("workspace");
+        put(&workspace.join("notes.md"), "open")?;
+        let chat = w.chat(OWNER, None).await?;
+        let made = w.ok(OWNER, "artifacts.save", json!({ "session_id": chat, "key": "m1:0", "title": "Shop", "type": "page", "extension": "html", "text": "<html>" })).await?;
+        let shown = w.ok(OWNER, "artifacts.get", json!({ "id": made["artifact"]["id"] })).await?;
+        let file = std::path::PathBuf::from(shown["path"].as_str().context("path")?);
+        assert!(file.is_file());
+        let all = key(&w, "all", &EVERY).await?;
+        for who in [OWNER, &all] {
+            for path in [&file, file.parent().context("item")?, &workspace.join(".artifact")] {
+                refused(&w, who, path).await?;
+            }
+            // A new file in it, and the whole folder with it inside
+            assert_eq!(w.no(who, "fs.write", json!({ "path": text(&workspace.join(".artifact/new/a.txt")), "text": "x" })).await?, "forbidden");
+            for method in ["fs.copy", "fs.rename"] {
+                assert_eq!(w.no(who, method, json!({ "from": text(&workspace), "to": text(&w.home.join("models/taken")) })).await?, "forbidden", "{method}");
+            }
+            assert_eq!(w.no(who, "fs.delete", json!({ "path": text(&workspace) })).await?, "forbidden");
+            // The workspace itself is opened and listed as before, without a word of what is left out
+            w.ok(who, "workspace.set", json!({ "path": text(&workspace) })).await?;
+            for recursive in [false, true] {
+                let listed = w.ok(who, "fs.list", json!({ "path": text(&workspace), "recursive": recursive })).await?;
+                let names: Vec<_> = listed["items"].as_array().context("items")?.iter().filter_map(|item| item["path"].as_str()).collect();
+                assert!(names.contains(&"notes.md") && !listed.to_string().contains("rtifact") && !listed.to_string().contains("Shop"), "{listed}");
+                assert_eq!((&listed["truncated"], &listed["skipped"]), (&json!(false), &json!(0)));
+            }
+        }
+        assert_eq!(w.ok(OWNER, "artifacts.get", json!({ "id": made["artifact"]["id"] })).await?["text"], "<html>");
+        // Nor does a command that works in the workspace, where the system can confine it
+        let policy = cluaiz_agents::execution::os_sandbox::SandboxPolicy::for_agent(&workspace);
+        assert!(policy.hidden.contains(&workspace.join(".artifact")), "{:?}", policy.hidden);
+        Ok(())
+    })
+}

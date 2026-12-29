@@ -65,11 +65,15 @@ pub async fn run(at: Place, spec: Spec) {
     if let Err(error) = watcher.watch(&watch.root, mode) {
         return at.set(|l| *l = Live::error(format!("cannot watch {}: {error}", watch.root.display())));
     }
-    let mut settle = Settle::new(existing(&watch));
+    // No caller reads the artifacts as files, so a file there starts nothing
+    let closed = cluaiz_api::cep::roots::closed();
+    let mut found = existing(&watch);
+    found.retain(|(path, _)| !closed.seals(path));
+    let mut settle = Settle::new(found);
     loop {
         tokio::select! {
             path = touched.recv() => match path {
-                Some(path) if watch.wants(&path) => settle.touch(path, now_ms()),
+                Some(path) if watch.wants(&path) && !closed.seals(&path) => settle.touch(path, now_ms()),
                 Some(_) => continue,
                 None => return at.set(|l| *l = Live::error("the folder watcher stopped")),
             },

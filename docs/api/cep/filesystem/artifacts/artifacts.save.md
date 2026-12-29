@@ -308,7 +308,7 @@ console.log(reply.result);
 - **After a delete:** the same key and content is refused (`artifact_deleted`), and new content that names the deleted item becomes a new item. When the folder of the item is put back, for example from the bin of the system, it is an item as before.
 - **Whose it is:** the item belongs to the caller, also in a shared project or a shared chat, and only the caller opens it. It stays with its owner when the chat, the project or the organisation goes.
 - **Title:** it is shown as sent (one line, at most 200 characters) and never decides a path; the file gets a safe name made from it. After a rename by the user, the title the chat uses still finds the item.
-- **Where:** `<CLUAIZ_HOME>/workspace/.artifact/<id>/`, for every project and without one. The owner on this machine gets the path of a file from [`artifacts.get`](artifacts.get.md).
+- **Where:** `<CLUAIZ_HOME>/workspace/.artifact/<id>/`, for every project and without one. The `fs.*` methods do not open this folder for anybody; the owner on this machine gets the path of a file from [`artifacts.get`](artifacts.get.md).
 - **Content:** it is stored and given back, never opened or run.
 - **Size:** `artifacts.max_file_mb` (25). The request itself is limited by the server's request size.
 

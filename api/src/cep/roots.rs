@@ -110,14 +110,18 @@ fn local(path: PathBuf) -> PathBuf {
 /// What is the owner's alone. The Cluaiz home holds the session token (it is the owner), the settings with
 /// the API keys and provider keys, every user's chats, the logs and the backups, so another caller gets of
 /// it only the workspace and the models, and may read the installed tools and the instructions of every
-/// chat. Everything else in it is reached by its own methods, which know whose it is. Asked for at every
+/// chat. The artifacts in the workspace are sealed: whose one is stands in its record, so not even the
+/// owner opens them as files. Everything else in it is reached by its own methods, which know whose it is. Asked for at every
 /// call, because folders of the home can be moved by a link and the backup folder is a setting.
 pub fn closed() -> Closed {
     let env = cluaiz_core::EnvironmentManager::current();
     let home = &env.global_dir;
     let full = |path: PathBuf| resolve(&path.to_string_lossy(), home, true).unwrap_or(path);
+    // Its name in the workspace, and where a link in its place leads
+    let artifacts = cluaiz_agents::workspace::artifacts::root();
+    let name = artifacts.file_name().unwrap_or_default();
     let mut closed = Closed {
-        sealed: Vec::new(),
+        sealed: vec![full(env.default_workspace_dir()).join(name), full(artifacts.clone())],
         secret: vec![home.join("session.token"), env.config_dir(), home.join("config"), home.join("backups")],
         private: vec![home.clone(), home.join("memory")],
         open: vec![env.default_workspace_dir(), env.models_dir()],

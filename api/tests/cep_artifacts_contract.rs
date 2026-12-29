@@ -435,6 +435,7 @@ fn a_project_folder_holds_no_artifact() -> Result<()> {
         w.ok(OWNER, "projects.unlink", json!({ "id": own.project.id })).await?;
         assert_eq!(w.list(OWNER, json!({ "personal": true })).await?[0]["id"], ids[1]);
         assert_eq!(w.text(&ids[1], None).await?, "<html>");
+        Projects::shared().link("u_owner", &root(&w), None, None).err().context("the folder of the artifacts is no project")?;
         Ok(())
     })
 }

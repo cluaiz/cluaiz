@@ -370,6 +370,9 @@ fn walk(
         }
     };
     for entry in entries {
+        if entry.as_ref().is_ok_and(|entry| call.sealed(&dir.join(entry.file_name()))) {
+            continue;
+        }
         let prepared = entry
             .map_err(|e| roots::io_error("read directory entry", e))
             .and_then(|entry| list_item(call, workspace, root, entry));
@@ -438,6 +441,7 @@ fn list_item(
 /// A link is removed or renamed itself, never its target (as `rm` / `mv` do)
 fn checked_entry(call: &Call, workspace: &Path, path: &str) -> Result<PathBuf, CepError> {
     let entry = roots::resolve_entry(path, workspace)?;
+    call.check_whole(&entry)?;
     call.check_tree(&entry)?;
     call.check_write(&entry)?;
     project_record(call, &[Path::new(path), &entry])?;
@@ -470,6 +474,7 @@ fn rename(call: &Call, workspace: &Path, params: TransferParams) -> Result<Value
 
 fn copy(call: &Call, workspace: &Path, params: TransferParams) -> Result<Value, CepError> {
     let from = checked(call, workspace, &params.from, false)?;
+    call.check_whole(&from)?;
     call.check_tree(&from)?;
     let to = checked(call, workspace, &params.to, true)?;
     if to.starts_with(&from) {

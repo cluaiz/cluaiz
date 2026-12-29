@@ -135,7 +135,9 @@ flowchart LR
   to read, the tools and `CLUAIZ.md`. A list of what is open was chosen over a list of what is closed, so a new
   folder of the home starts closed. The CEP engine asks for it in every path check (`Engine::with_closed`), so a new method that takes a path is
   covered without code of its own (tests: `api/tests/cep_home_contract.rs`). A method that writes to a path asks
-  `Call::check_write`, one that takes a whole folder `Call::check_tree`.
+  `Call::check_write`, one that takes a whole folder `Call::check_tree`. `sealed` is closed to the owner too:
+  `workspace/.artifact`, where whose an item is stands in its record and only `artifacts.*` reads that. A folder
+  list leaves it out (`Call::sealed`), and a delete, move or copy of a folder around it is refused (`Call::check_whole`).
 - `methods/mod.rs`: `registry()`, every group registered once. `rpc.discover` and `tasks.*`
   come from `cluaiz-cep`.
 - `methods/` groups:

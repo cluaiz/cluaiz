@@ -439,13 +439,15 @@ fn cluaiz_home() -> Option<PathBuf> {
     std::env::var_os("CLUAIZ_HOME").map(PathBuf::from).or_else(|| home().map(|h| h.join(".cluaiz")))
 }
 
-/// What every confined process loses: the secret folders and files under `$HOME`, and the Cluaiz home.
+/// What every confined process loses: the secret folders and files under `$HOME`, the Cluaiz home, and the artifacts.
 /// Only those that exist: bubblewrap mounts a mask on each, and a mount point it would have to create
 /// inside a read-only root fails the whole command (run 28: `Can't mkdir ~/.cargo/credentials`); a path
 /// that does not exist holds nothing to hide.
 fn secrets() -> Vec<PathBuf> {
     let mut hidden: Vec<PathBuf> = home().into_iter().flat_map(|h| SECRET_DIRS.iter().chain(&SECRET_FILES).map(move |d| h.join(d))).collect();
     hidden.extend(cluaiz_home());
+    // Inside the default workspace, which a command may have as its own
+    hidden.push(crate::workspace::artifacts::root());
     hidden.retain(|path| path.exists());
     hidden
 }

@@ -2164,7 +2164,7 @@
  },
  {
   "title": "agents/src/workspace/artifacts",
-  "description": "What the AI made for a user (pages, documents, pictures), kept as plain files of the project: the folders on disk, the rule for a new version, Trash, and what was measured.",
+  "description": "What the AI made for a user (pages, documents, pictures), kept as plain files in one place: the folders on disk, whose an item is, the rule for a new version, deleting, and what was measured.",
   "kind": "readme",
   "path": "agents/src/workspace/artifacts/README.md",
   "metadata": true

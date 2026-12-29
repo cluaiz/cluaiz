@@ -361,6 +361,7 @@ impl Projects {
         }
         anyhow::ensure!(!same_place(path, &self.root), "The workspace folder itself cannot be a project");
         anyhow::ensure!(!same_place(path, &self.root.join(super::sources::FOLDER)), "The folder of the Personal sources cannot be a project");
+        anyhow::ensure!(!path.ancestors().any(|at| same_place(at, &super::artifacts::root())), "The folder of the artifacts cannot be a project");
         let fallback = path.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_else(|| "Folder".into());
         let name = check_name(name.unwrap_or(&fallback))?;
         let id = new_id(&name);
