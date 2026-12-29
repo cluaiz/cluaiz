@@ -1287,6 +1287,11 @@
             "file_path": "docs/api/cep/system/storage/storage.test_store.md"
           },
           {
+            "slug": "cep-storage-usage",
+            "title": "storage.usage",
+            "file_path": "docs/api/cep/system/storage/storage.usage.md"
+          },
+          {
             "slug": "cep-tokens-create",
             "title": "tokens.create",
             "file_path": "docs/api/cep/system/tokens/tokens.create.md"

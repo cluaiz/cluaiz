@@ -88,9 +88,12 @@ everywhere.
     files already on disk, relocates graph-parent files together, keeps shared helper folders,
     and registers the model in `model_registry.json` only when `validate_package` passes (the
     primary weight file exists; an ONNX package has every required asset).
-  - **Flow:** `discard` removes what a stopped download left (an installed model is never
-    touched); `uninstall` / `purge_model` delete an installed model; `complete_onnx_assets`
-    fetches assets an existing ONNX install is missing.
+  - **Flow:** `discard` removes what a stopped download left permanently (an installed model is never
+    touched; `discard_local` also works offline for `<category>/<folder>` or a `.download.json` id written when a pull starts);
+    `uninstall` / `uninstall_with_mode` delete the folder via `cluaiz_core::delete_path` before removing the registry entry,
+    so a failed delete leaves the model installed and usable; `complete_onnx_assets` fetches assets an existing ONNX install is missing.
+    `InstalledStateRegistry::load()` and `find()` rescan for unregistered model folders (skipping symlinks, `.part`, and `.download.json` folders)
+    so a model restored from the system bin reappears without restart.
 - `auto_heal.rs`: fetches a missing config or tokenizer file from listed fallback repositories
   when the model's own repository does not have it.
 - `package_tests/bundles.rs`: bundle tests for manifest-owned packages.
