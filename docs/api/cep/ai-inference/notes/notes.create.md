@@ -80,6 +80,9 @@ errors:
   - code: -32004
     type: "note_not_found"
     when: "`replaces` names no live note"
+  - code: -32004
+    type: "session_not_found"
+    when: "`chat_id` is a chat the caller may not open"
   - code: -32010
     type: "notes_unavailable"
     when: "The notes file could not be written"
@@ -87,7 +90,7 @@ errors:
 
 # notes.create
 
-Persist a user-authored fact or preference beyond the immediate message. User notes are confirmed on creation; this is not a model-generated proposal awaiting confirmation. Nothing is replaced by guessing: the note replaces another only when `replaces` names it, and `similar` lists notes that may be about the same thing so the App can ask the user.
+Persist a user-authored fact or preference beyond the immediate message. User notes are confirmed on creation; this is not a model-generated proposal awaiting confirmation. Nothing is replaced by guessing: the note replaces another only when `replaces` names it, and `similar` lists notes that may be about the same thing so the App can ask the user. The note belongs to the caller; a note of a chat (`scope: "chat"`) belongs to those who may open that chat.
 
 ## Endpoint, execution and permissions
 

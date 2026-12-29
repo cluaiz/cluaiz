@@ -56,7 +56,7 @@ errors:
 
 # notes.confirm
 
-Confirm a proposed note. Use the actual note id from notes.list. The shared store updates lifecycle state and returns any supersession changes; this is distinct from editing note text.
+Confirm a proposed note. Use the actual note id from notes.list. The shared store updates lifecycle state and returns any supersession changes; this is distinct from editing note text. A note the caller may not change answers `note_not_found`, like one that is not there.
 
 ## Endpoint, execution and permissions
 

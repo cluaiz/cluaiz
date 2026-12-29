@@ -278,6 +278,11 @@ automation, a run (who started it) and a line of usage. A message names its writ
 a chat of several people. In usage, `user` and `org` stay the ones the line counts for, and `made_by` is
 there only when somebody else asked. Missing means "not known"; it is never guessed.
 
+**Whose a note is** (`Note::role`): a note of a chat is for those who may open the chat; every other note, and
+one whose chat is not there, is of its `made_by`. A note that names nobody is the machine's own user's. The
+same function decides for `notes.*`, for what goes into a prompt and for the search by meaning. A note's
+`user` (a person of an app) divides the notes of one key further; it opens nothing to another key.
+
 **An organisation that is removed** gives every project back to the Personal of the project's owner
 (`workspace/org_end.rs`), before its other sessions go. Notes and facts of the project's memory, automations
 and runs go with it; a chat in it goes to the Personal of the chat's own owner and is no longer shared with

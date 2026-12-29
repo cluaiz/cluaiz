@@ -59,7 +59,7 @@ errors:
 
 # notes.pin
 
-Change whether a stored note is pinned for future prompt construction. Pinning is a presentation/context policy, not confirmation, text editing or a global toggle for every note.
+Change whether a stored note is pinned for future prompt construction. Pinning is a presentation/context policy, not confirmation, text editing or a global toggle for every note. A note the caller may not change answers `note_not_found`, like one that is not there.
 
 ## Endpoint, execution and permissions
 

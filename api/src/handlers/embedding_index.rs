@@ -496,23 +496,6 @@ fn sessions_in(scope: &SearchScope) -> Vec<SessionHeader> {
     headers
 }
 
-/// Whether `user` may read the note where it is kept: a note of one chat goes to those who may open the chat
-fn may_read(note: &cluaiz_agents::memory::notes::Note, user: &str) -> bool {
-    use cluaiz_agents::memory::directory;
-    if note.scope != "session" {
-        return true;
-    }
-    let Some(chat) = note.owner.as_deref() else { return false };
-    match store_for(chat).header(chat) {
-        // A chat without a header is the local user's
-        Ok(header) => directory::may_open(&header.unwrap_or_default(), user),
-        Err(e) => {
-            tracing::warn!("⚠️ [Embeddings] The chat of note {} could not be read: {:#}", note.id, e);
-            false
-        }
-    }
-}
-
 /// Old model key → sessions still served by it
 type Older = HashMap<String, HashSet<String>>;
 
@@ -526,8 +509,8 @@ fn search_model(settings: &EmbeddingSettings, scope: &SearchScope, sources: &[So
         headers.retain(|h| only.contains(&h.id));
     }
     let mut older: Older = HashMap::new();
-    let notes = cluaiz_agents::memory::notes::NoteStore::shared().all()?;
-    let note_visible = |id: &str| notes.iter().any(|n| n.id == id && n.is_live() && n.belongs_to(scope.notes_user.as_deref()) && may_read(n, &scope.user));
+    let notes = cluaiz_agents::memory::notes::open_to(cluaiz_agents::memory::notes::NoteStore::shared().all()?, &scope.user);
+    let note_visible = |id: &str| notes.iter().any(|n| n.id == id && n.is_live() && n.belongs_to(scope.notes_user.as_deref()));
     let mut found = Vec::new();
     let mut native_done: HashSet<String> = HashSet::new();
     if settings.search.backend_native && only.is_none() && !headers.is_empty() {
@@ -682,7 +665,8 @@ mod tests {
         }
         store_for("s_ann").set_header("s_ann", HeaderChange { owner: Some(Some("u_token_ann".into())), ..Default::default() }).unwrap();
         let add = |text: &str, scope: &str, owner: Option<&str>| NoteStore::shared().add(text, scope, owner, "active", false, "user", Vec::new(), 0).unwrap().id;
-        let notes = [add("chat of Ann", "session", Some("s_ann")), add("a chat without a header", "session", Some("s_old")), add("for all", "global", None)];
+        let bobs = NoteStore::shared().add("of Bob", "global", None, "active", false, ("user", Some("u_token_bob")), Vec::new(), 0).unwrap().id;
+        let notes = [add("chat of Ann", "session", Some("s_ann")), add("a chat without a header", "session", Some("s_old")), add("names nobody", "global", None), bobs];
         let items: Vec<_> = notes.iter().map(|id| (id.clone(), format!("text of {id}"))).collect();
         let store = store_for(embeddings::NOTES_SESSION);
         let events = embeddings::sync_items(&*store, embeddings::NOTES_SESSION, Source::Note, &items, None).unwrap();
@@ -698,9 +682,9 @@ mod tests {
             ids.sort();
             ids
         };
-        let [ann, old, all] = notes;
-        assert_eq!(found("u_token_ann"), [ann.clone(), all.clone()]);
-        assert_eq!(found("u_token_bob"), [all.clone()]);
-        assert_eq!(found(directory::LOCAL_USER), [old, all]);
+        let [ann, old, unnamed, bobs] = notes;
+        assert_eq!(found("u_token_ann"), [ann]);
+        assert_eq!(found("u_token_bob"), [bobs]);
+        assert_eq!(found(directory::LOCAL_USER), [old, unnamed]);
     }
 }

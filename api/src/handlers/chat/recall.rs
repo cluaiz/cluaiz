@@ -164,7 +164,9 @@ pub fn forget_schema() -> Value {
 
 /// Notes for a chat: the pinned ones, and the live ones that fit the message (at most
 /// `notes_max`): by meaning with an embedding model (`notes_recall_pct`), and by words (two shared
-/// words, or a third of a short note's words), most alike first
+/// words, or a third of a short note's words), most alike first. Only notes `asked_by`, the caller the
+/// answer is for, may open; `user` is the person of an app.
+#[allow(clippy::too_many_arguments)]
 pub async fn notes_for(
     state: &crate::AppState,
     policy: &cluaiz_context::Policy,
@@ -172,10 +174,11 @@ pub async fn notes_for(
     chat: Option<&str>,
     workspace: &str,
     message: &str,
+    asked_by: &str,
 ) -> anyhow::Result<(Vec<cluaiz_agents::memory::notes::Note>, Vec<cluaiz_agents::memory::notes::Note>)> {
     let all = cluaiz_agents::memory::notes::NoteStore::shared().all()?;
     let note_items = note_items(&all);
-    let live: Vec<_> = all.into_iter().filter(|n| n.is_live() && n.belongs_to(user) && n.applies_to(chat, Some(workspace))).collect();
+    let live: Vec<_> = cluaiz_agents::memory::notes::open_to(all, asked_by).into_iter().filter(|n| n.is_live() && n.belongs_to(user) && n.applies_to(chat, Some(workspace))).collect();
     let pinned: Vec<_> = live.iter().filter(|n| n.pinned).cloned().collect();
     let others: Vec<_> = live.into_iter().filter(|n| !n.pinned).collect();
     if others.is_empty() || message.trim().is_empty() {
@@ -574,8 +577,12 @@ async fn notes_tool(state: &crate::AppState, chat: &str, name: &str, args: &Valu
     let failed = |e: anyhow::Error| format!("The note could not be saved: {e}");
     let kind = Some(arg("kind").to_ascii_lowercase()).filter(|k| KINDS.contains(&k.as_str()));
     let extra = Extra { user: user.map(str::to_string), kind: kind.clone() };
-    // A note of another user of the app is not there for this one
-    let theirs = |id: &str| NoteStore::shared().all().map(|all| all.iter().any(|n| n.id == notes::normalize_id(id) && !n.belongs_to(user)));
+    // A note of another user of the app, or of another person, is not there for this one
+    let caller = asked_by.unwrap_or_default();
+    let theirs = |id: &str| -> anyhow::Result<bool> {
+        let Some(note) = NoteStore::shared().all()?.into_iter().find(|n| n.id == notes::normalize_id(id)) else { return Ok(false) };
+        Ok(!note.belongs_to(user) || !note.may_change(caller)?)
+    };
     let scope = match arg("scope").as_str() {
         "chat" => "chat",
         "global" => "global",
@@ -637,6 +644,9 @@ async fn notes_tool(state: &crate::AppState, chat: &str, name: &str, args: &Valu
         }
         return app_note(chat, event, add_status);
     }
+    if let Err(error) = asked_by.map(cluaiz_agents::memory::directory::ensure_user).transpose() {
+        return failed(error);
+    }
     let store = NoteStore::shared();
     if replaces.is_empty() || replaces.eq_ignore_ascii_case("none") {
         // Saved first, so a note the user asked for is never lost; what it may repeat (notes of
@@ -654,7 +664,7 @@ async fn notes_tool(state: &crate::AppState, chat: &str, name: &str, args: &Valu
             return saved;
         }
         let all: Vec<_> = match store.all() { Ok(all) => all, Err(error) => return failed(error) }.into_iter().filter(|n| n.id != note.id).collect();
-        let mut lines: Vec<String> = similar_notes(state, policy, &all, &text, scope, owner.as_deref(), user).await.iter().map(|n| format!("[{} · {}] {}", n.id, note_date(n), n.text)).collect();
+        let mut lines: Vec<String> = similar_notes(state, policy, &all, &text, scope, owner.as_deref(), user, caller).await.iter().map(|n| format!("[{} · {}] {}", n.id, note_date(n), n.text)).collect();
         if let Some(dir) = &project {
             let workspace = super::project::scan(dir);
             lines.extend(similar_facts(state, policy, &workspace, &text).await);
@@ -699,6 +709,7 @@ pub fn note_user(user: Option<&str>) -> Option<String> {
 
 /// The live notes that may be about the same thing as `text` (same scope and owner), most alike
 /// first: by meaning with an embedding model (`notes_similar_pct`), else by words
+#[allow(clippy::too_many_arguments)]
 pub async fn similar_notes<'a>(
     state: &crate::AppState,
     policy: &cluaiz_context::Policy,
@@ -707,13 +718,16 @@ pub async fn similar_notes<'a>(
     scope: &str,
     owner: Option<&str>,
     user: Option<&str>,
+    asked_by: &str,
 ) -> Vec<&'a cluaiz_agents::memory::notes::Note> {
-    let candidates: Vec<&cluaiz_agents::memory::notes::Note> =
-        all.iter().filter(|n| n.is_live() && n.scope == scope && n.owner.as_deref() == owner && n.belongs_to(user)).collect();
+    let candidates: Vec<&cluaiz_agents::memory::notes::Note> = all
+        .iter()
+        .filter(|n| n.is_live() && n.scope == scope && n.owner.as_deref() == owner && n.belongs_to(user) && n.role(asked_by).is_ok_and(|role| role.is_some()))
+        .collect();
     let refs: Vec<String> = candidates.iter().map(|n| n.id.clone()).collect();
     match super::semantic::similarities(state, note_items(all), text, &refs).await {
         Some(scores) => top(candidates, &scores, policy.notes_similar_pct),
-        None => cluaiz_agents::memory::notes::similar(all, text, scope, owner, user, SIMILAR_SHOWN).into_iter().map(|(note, _)| note).collect(),
+        None => cluaiz_agents::memory::notes::similar(candidates, text, scope, owner, user, SIMILAR_SHOWN).into_iter().map(|(note, _)| note).collect(),
     }
 }
 

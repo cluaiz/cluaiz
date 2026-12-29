@@ -85,6 +85,11 @@ pub(super) async fn prepare_history(state: &Arc<AppState>, request: &ExternalCha
     if !request.plain_prompt {
         context_plan::ask_before(&mut augmented_messages, &mut origin);
     }
+    // Who the answer is for: only what that person may open goes into it
+    let session = request.session_id.as_deref().filter(|_| request.caller_user.is_none());
+    let session = session.map(|id| cluaiz_agents::memory::store_for(id).header(id)).transpose()
+        .map_err(|error| error_response(request, request_id, format!("The session store could not be read: {error}"), "server_error", Some("session_store_unavailable")))?.flatten();
+    let reader = super::super::project::reader(request.caller_user.as_deref(), session.as_ref());
     // Durable notes: pinned ones go into the system prompt, chosen when the chat starts (and
     // kept in its ledger, so the system prompt stays the same); later ones travel with the
     // message, like the ones that fit it
@@ -96,7 +101,7 @@ pub(super) async fn prepare_history(state: &Arc<AppState>, request: &ExternalCha
     let (pinned_notes, relevant_notes) = if request.plain_prompt {
         (Vec::new(), Vec::new())
     } else {
-        super::super::recall::notes_for(state, &policy, note_user.as_deref(), ledger_chat.as_deref(), &workspace, &note_query).await.map_err(|error| error_response(request, request_id, format!("The notes store could not be read: {error}"), "server_error", Some("notes_unavailable")))?
+        super::super::recall::notes_for(state, &policy, note_user.as_deref(), ledger_chat.as_deref(), &workspace, &note_query, &reader).await.map_err(|error| error_response(request, request_id, format!("The notes store could not be read: {error}"), "server_error", Some("notes_unavailable")))?
     };
     let starting = ledger.as_ref().is_none_or(|saved| saved.turns.is_empty() && saved.notes.is_none())
         && request.messages.iter().filter(|m| !m.role.eq_ignore_ascii_case("system")).count() <= 1;
@@ -109,10 +114,6 @@ pub(super) async fn prepare_history(state: &Arc<AppState>, request: &ExternalCha
     block_notes.extend(relevant_notes);
     // The workspace's agent files (AGENTS.md, .agents/), as the terminal agent reads them: the
     // same files give the same text, so the system prompt stays the same while they do
-    let session = request.session_id.as_deref().filter(|_| request.caller_user.is_none());
-    let session = session.map(|id| cluaiz_agents::memory::store_for(id).header(id)).transpose()
-        .map_err(|error| error_response(request, request_id, format!("The session store could not be read: {error}"), "server_error", Some("session_store_unavailable")))?.flatten();
-    let reader = super::super::project::reader(request.caller_user.as_deref(), session.as_ref());
     let project = if request.plain_prompt { None } else { super::super::project::for_chat(&policy, dynamic_context_limit, skip_brain, &reader)
         .map_err(|error| error_response(request, request_id, error, "server_error", Some("project_memory_unavailable")))? };
     let project_text = project.as_ref().map(|p| p.prompt.text.clone()).unwrap_or_default();

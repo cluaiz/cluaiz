@@ -1,6 +1,7 @@
 //! `notes.*`: durable notes, facts and preferences that outlive a chat. See
 //! `cluaiz_agents::memory::notes`.
 
+use super::sessions::user_of;
 use crate::cep::CallCtx;
 use crate::handlers::chat::recall::current_workspace;
 use cluaiz_agents::memory::notes::{self, Note, NoteStore};
@@ -21,7 +22,8 @@ struct List {
     /// Only notes that apply to this chat (with the current workspace)
     #[serde(default)]
     chat_id: Option<String>,
-    /// Only the notes of this user of an app (the chat request's `user`); without it, every note
+    /// Only the notes of this user of an app (the chat request's `user`); without it, every note the
+    /// caller may see
     #[serde(default)]
     user: Option<String>,
     /// Only notes of this kind: preference, fact, person, instruction or other
@@ -94,7 +96,18 @@ fn to_project(call: &Call, value: &mut Value, note: &Note) -> Result<(), CepErro
     Ok(())
 }
 
-fn change(id: &str, status: Option<&str>, pinned: Option<bool>) -> Result<Value, CepError> {
+/// The note, if the caller may change it (`Note::role`); for others there is none
+fn own_note(id: &str, caller: &str) -> Result<Note, CepError> {
+    let id = notes::normalize_id(id);
+    let note = NoteStore::shared().all().map_err(store_error)?.into_iter().find(|n| n.id == id);
+    match note {
+        Some(note) if note.may_change(caller).map_err(store_error)? => Ok(note),
+        _ => Err(CepError::not_found("note_not_found", format!("No note {id}"))),
+    }
+}
+
+fn change(id: &str, caller: &str, status: Option<&str>, pinned: Option<bool>) -> Result<Value, CepError> {
+    own_note(id, caller)?;
     match NoteStore::shared().update(id, status, pinned, notes::history_days()).map_err(store_error)? {
         Some(change) => Ok(json!({ "note": change.note, "superseded": change.superseded, "forgotten": change.forgotten })),
         None => Err(CepError::not_found("note_not_found", format!("No note {id}"))),
@@ -106,11 +119,10 @@ pub fn register(registry: &mut Registry<CallCtx>) {
     registry
         .add(
             "notes.list",
-            Meta::new(Scope::Read, "Notes, newest last").example(json!({ "status": "confirmed" }), json!({ "workspace": "D:/work", "notes": [note] })),
-            |_: CallCtx, _: Call, p: List| async move {
+            Meta::new(Scope::Read, "The caller's notes and those of chats it may open, newest last").example(json!({ "status": "confirmed" }), json!({ "workspace": "D:/work", "notes": [note] })),
+            |_: CallCtx, call: Call, p: List| async move {
                 let workspace = current_workspace();
-                let notes: Vec<Note> = NoteStore::shared()
-                    .all().map_err(store_error)?
+                let notes: Vec<Note> = notes::open_to(NoteStore::shared().all().map_err(store_error)?, &user_of(&call))
                     .into_iter()
                     .filter(|n| p.scope.as_deref().is_none_or(|s| n.scope == s))
                     .filter(|n| p.status.as_deref().is_none_or(|s| n.status == s))
@@ -127,6 +139,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                 .idempotent(false)
                 .error(-32602, "invalid_params", "`text` is empty or over 2000 characters, `scope` is unknown, or scope chat has no `chat_id`")
                 .error(-32004, "note_not_found", "`replaces` names no live note")
+                .error(-32004, "session_not_found", "`chat_id` is a chat the caller may not open")
                 .error(-32010, "notes_unavailable", "The notes file could not be written")
                 .example(json!({ "text": "Prefers tabs over spaces", "scope": "workspace" }), json!({ "note": note, "superseded": null, "similar": [] })),
             |_: CallCtx, call: Call, p: Create| async move {
@@ -141,6 +154,12 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                     "chat" => Some(p.chat_id.clone().ok_or_else(|| CepError::invalid_params("scope chat needs `chat_id`", Vec::new(), None))?),
                     _ => return Err(CepError::invalid_params("`scope` is chat, workspace or global", Vec::new(), None)),
                 };
+                let caller = user_of(&call);
+                if let ("chat", Some(chat)) = (scope, &owner) {
+                    super::sessions::check_known(&call, chat, true).await?;
+                }
+                // Without a record of its maker a note would count as lost
+                cluaiz_agents::memory::directory::ensure_user(&caller).map_err(store_error)?;
                 let store = NoteStore::shared();
                 let history = notes::history_days();
                 let user = crate::handlers::chat::recall::note_user(p.user.as_deref());
@@ -150,11 +169,11 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                 let extra = notes::Extra { user: user.clone(), kind: p.kind.clone() };
                 let mut value = match p.replaces.as_deref().map(str::trim).filter(|r| !r.is_empty()) {
                     Some(target) => {
-                        if store.all().map_err(store_error)?.iter().any(|n| n.id == notes::normalize_id(target) && !n.belongs_to(user.as_deref())) {
+                        if !own_note(target, &caller).is_ok_and(|n| n.belongs_to(user.as_deref())) {
                             return Err(CepError::not_found("note_not_found", format!("No live note {target}")));
                         }
                         let change = store
-                            .replace(target, text, "confirmed", ("user", Some(call.principal.user.as_str())), Vec::new(), history)
+                            .replace(target, text, "confirmed", ("user", Some(caller.as_str())), Vec::new(), history)
                             .map_err(store_error)?
                             .ok_or_else(|| CepError::not_found("note_not_found", format!("No live note {target}")))?;
                         let mut note = change.note;
@@ -164,9 +183,9 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                         json!({ "note": note, "superseded": change.superseded, "similar": [] })
                     }
                     None => {
-                        let note = store.add_with(text, scope, owner.as_deref(), "confirmed", p.pinned, ("user", Some(call.principal.user.as_str())), Vec::new(), extra, history).map_err(store_error)?;
-                        let all = store.all().map_err(store_error)?;
-                        let others: Vec<Note> = all.iter().filter(|n| n.id != note.id).cloned().collect();
+                        let note = store.add_with(text, scope, owner.as_deref(), "confirmed", p.pinned, ("user", Some(caller.as_str())), Vec::new(), extra, history).map_err(store_error)?;
+                        let mut others = notes::open_to(store.all().map_err(store_error)?, &caller);
+                        others.retain(|n| n.id != note.id);
                         let similar: Vec<&Note> = notes::similar(&others, text, scope, owner.as_deref(), user.as_deref(), 3).into_iter().map(|(n, _)| n).collect();
                         json!({ "note": note, "superseded": null, "similar": similar })
                     }
@@ -184,7 +203,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                 .error(-32010, "memory_not_saved", "The note is confirmed, but its project fact could not be written")
                 .example(json!({ "id": "n7" }), json!({ "note": note, "superseded": null, "forgotten": null })),
             |_: CallCtx, call: Call, p: Id| async move {
-                let mut value = change(&p.id, Some("confirmed"), None)?;
+                let mut value = change(&p.id, &user_of(&call), Some("confirmed"), None)?;
                 if let Ok(note) = serde_json::from_value::<Note>(value["note"].clone()) {
                     to_project(&call, &mut value, &note)?;
                 }
@@ -197,7 +216,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                 .error(-32004, "note_not_found", "No note with this id")
                 .error(-32010, "notes_unavailable", "The notes file could not be written")
                 .example(json!({ "id": "n7" }), json!({ "note": note, "superseded": null, "forgotten": null })),
-            |_: CallCtx, _: Call, p: Id| async move { change(&p.id, Some("invalidated"), None) },
+            |_: CallCtx, call: Call, p: Id| async move { change(&p.id, &user_of(&call), Some("invalidated"), None) },
         )
         .add(
             "notes.pin",
@@ -205,7 +224,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                 .error(-32004, "note_not_found", "No note with this id")
                 .error(-32010, "notes_unavailable", "The notes file could not be written")
                 .example(json!({ "id": "n7", "pinned": true }), json!({ "note": note, "superseded": null, "forgotten": null })),
-            |_: CallCtx, _: Call, p: Pin| async move { change(&p.id, None, Some(p.pinned)) },
+            |_: CallCtx, call: Call, p: Pin| async move { change(&p.id, &user_of(&call), None, Some(p.pinned)) },
         )
         .add(
             "notes.move",
@@ -221,7 +240,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                     json!({ "note": { "id": "n7", "status": "moved", "moved_to": "D:/work/.agents/memory/prefers-tabs-over-spaces.md" }, "project_fact": { "name": "prefers-tabs-over-spaces", "path": "D:/work/.agents/memory/prefers-tabs-over-spaces.md", "replaced": [] } }),
                 ),
             |_: CallCtx, call: Call, p: Id| async move {
-                let note = NoteStore::shared().all().map_err(store_error)?.into_iter().find(|n| n.id == p.id).ok_or_else(|| CepError::not_found("note_not_found", format!("No note {}", p.id)))?;
+                let note = own_note(&p.id, &user_of(&call))?;
                 let dir = crate::handlers::chat::project::note_project(&note)
                     .filter(|_| note.is_live())
                     .ok_or_else(|| CepError::invalid_params("Only a live workspace note of a project folder can move", vec![json!({ "path": "id", "message": "not a project note" })], None))?;

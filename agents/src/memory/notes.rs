@@ -13,11 +13,11 @@
 //! record layer. Reads and mutations return store errors without a file fallback.
 
 use serde::{Deserialize, Serialize};
-use std::collections::{BTreeMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::io::Write;
 use std::path::PathBuf;
 use std::sync::{LazyLock, Mutex};
-use super::{backends::records, unreadable};
+use super::{backends::records, directory, unreadable};
 use cluaiz_core::later::saved;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -121,9 +121,41 @@ impl Note {
         self.user.as_deref() == user
     }
 
+    /// The chat the note is of, for a note of one chat
+    fn chat(&self) -> Option<&str> {
+        self.owner.as_deref().filter(|_| matches!(self.scope.as_str(), "chat" | "session"))
+    }
+
+    /// The role the caller has towards the note, by the one access rule (`directory::role`). A note of a
+    /// chat is for those who may open the chat; every other note, and one whose chat is not there, is of
+    /// who made it. A note that names nobody is the machine's own user's.
+    pub fn role(&self, caller: &str) -> anyhow::Result<Option<String>> {
+        if let Some(header) = self.chat().map(|chat| super::store_for(chat).header(chat)).transpose()?.flatten() {
+            return Ok(directory::access(&header, caller));
+        }
+        let maker = self.made_by.as_deref().unwrap_or(directory::LOCAL_USER);
+        directory::role(&directory::Thing { owner: Some(maker), org: directory::personal_org(maker), share: None, members: &[] }, caller)
+    }
+
+    /// Whether the caller may change the note: as [`Note::role`], except a viewer of its chat
+    pub fn may_change(&self, caller: &str) -> anyhow::Result<bool> {
+        Ok(self.role(caller)?.is_some_and(|role| role != "viewer"))
+    }
+
     fn is_dead(&self) -> bool {
         matches!(self.status.as_str(), "superseded" | "invalidated" | "moved")
     }
+}
+
+/// The notes among `notes` the caller may open ([`Note::role`]). A note whose chat or maker cannot be
+/// read now stays closed.
+pub fn open_to(notes: Vec<Note>, caller: &str) -> Vec<Note> {
+    let mut known: HashMap<(Option<String>, Option<String>), bool> = HashMap::new();
+    let mut open = |note: &Note| *known.entry((note.chat().map(str::to_string), note.made_by.clone())).or_insert_with(|| match note.role(caller) {
+        Ok(role) => role.is_some(),
+        Err(error) => { tracing::warn!("Who may open note {} could not be read: {error:#}", note.id); false }
+    });
+    notes.into_iter().filter(|note| open(note)).collect()
 }
 
 /// How a proposal names a fact of a project's memory (`fact:<name>`) instead of a note
@@ -176,9 +208,9 @@ pub const SIMILAR_WORDS: f32 = 1.0 / 3.0;
 
 /// The live notes among `notes` that may be about the same thing as `text`, most alike first, with
 /// their word overlap. Only notes of `scope` and `owner` (the ones a new note there could replace).
-pub fn similar<'a>(notes: &'a [Note], text: &str, scope: &str, owner: Option<&str>, user: Option<&str>, limit: usize) -> Vec<(&'a Note, f32)> {
+pub fn similar<'a>(notes: impl IntoIterator<Item = &'a Note>, text: &str, scope: &str, owner: Option<&str>, user: Option<&str>, limit: usize) -> Vec<(&'a Note, f32)> {
     let mut found: Vec<(&Note, f32)> = notes
-        .iter()
+        .into_iter()
         .filter(|n| n.is_live() && n.scope == scope && n.owner.as_deref() == owner && n.belongs_to(user))
         .map(|n| (n, word_overlap(&n.text, text)))
         .filter(|(_, score)| *score >= SIMILAR_WORDS)

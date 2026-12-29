@@ -250,11 +250,17 @@ pub(crate) async fn gate_known(call: &Call, session: &str) -> Result<(), CepErro
     if call.principal.owner {
         return Ok(());
     }
+    check_known(call, session, false).await
+}
+
+/// `gate_known` for everybody; with `write` also a viewer of the session is refused
+pub(crate) async fn check_known(call: &Call, session: &str, write: bool) -> Result<(), CepError> {
     let (user, session) = (user_of(call), session.to_string());
     tokio::task::spawn_blocking(move || {
         let _ = directory::ensure_user(&user);
         match store(&session).header(&session).map_err(store_error)? {
             Some(header) if !directory::may_open(&header, &user) => Err(CepError::not_found("session_not_found", format!("No session '{session}'"))),
+            Some(header) if write && !directory::may_write(&header, &user) => Err(CepError::forbidden("write")),
             _ => Ok(()),
         }
     })

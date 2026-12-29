@@ -457,7 +457,7 @@ pub fn may_write(header: &SessionHeader, user: &str) -> bool {
 
 /// The caller's role towards a session it may open (`owner` of the session, or its role in the
 /// session's organisation), None when it may not open it
-fn access(header: &SessionHeader, user: &str) -> Option<String> {
+pub(crate) fn access(header: &SessionHeader, user: &str) -> Option<String> {
     let owner = owner_of(header);
     if owner == user {
         return Some("owner".into());

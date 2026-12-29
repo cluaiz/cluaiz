@@ -30,7 +30,7 @@ How it works: [`sessions.*` overview](./sessions/README.md), [`context.*` overvi
 | [`notes.confirm`](./notes/notes.confirm.md) | write | sync | A proposed note becomes confirmed. A proposed change does its work: it replaces the note it names, or forgets it; in a project, it rewrites or deletes the fact it names. A workspace note of a project becomes a fact of its `.agents/memory/` |
 | [`notes.create`](./notes/notes.create.md) | write | sync | A note written by the user, confirmed at once. It replaces only the note named in `replaces`; `similar` lists notes that may be about the same thing |
 | [`notes.invalidate`](./notes/notes.invalidate.md) | write | sync | Forgets a note: it leaves the notes (kept out of sight for `notes_history_days`, when set). A proposal is turned down |
-| [`notes.list`](./notes/notes.list.md) | read | sync | Notes, newest last |
+| [`notes.list`](./notes/notes.list.md) | read | sync | The caller's notes and those of chats it may open, newest last |
 | [`notes.move`](./notes/notes.move.md) | write | sync | A confirmed workspace note, saved before notes of a project became its `.agents/memory/` facts, becomes one now |
 | [`notes.pin`](./notes/notes.pin.md) | write | sync | Pins or unpins a note; pinned notes go into the system prompt of new chats |
 | [`prompts.get`](./prompts/prompts.get.md) | read | sync | One prompt and the text in use |

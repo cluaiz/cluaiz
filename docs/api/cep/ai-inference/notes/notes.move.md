@@ -60,7 +60,7 @@ errors:
 
 # notes.move
 
-Turn one confirmed `workspace` note into a fact of its project's memory (`.agents/memory/`). Notes
+Turn one confirmed `workspace` note into a fact of its project's memory (`.agents/memory/`). Notes A note the caller may not change answers `note_not_found`, like one that is not there.
 of a project that are confirmed now move on their own ([`notes.confirm`](notes.confirm.md),
 [`notes.create`](notes.create.md)); this method is for the notes saved before that, one at a time,
 when the user asks. Nothing moves without a call: the Engine does not write into project folders on

@@ -4,7 +4,7 @@ transport: "POST /v1/cep"
 category: "ai-inference"
 category_title: "AI & Inference Core"
 group: "notes"
-summary: "Notes, newest last"
+summary: "The caller's notes and those of chats it may open, newest last"
 scope: "read"
 execution: "sync"
 mcp: true
@@ -35,7 +35,7 @@ params:
   - name: "user"
     type: "string | null"
     req: false
-    desc: "Only the notes of this user of an app (the chat request's `user`); without it, every note"
+    desc: "Only the notes of this user of an app (the chat request's `user`); without it, every note the caller may see"
     example: null
 request_payload: |
   {
@@ -70,6 +70,8 @@ errors: []
 
 Read persisted note records, optionally filtered by scope, status and applicability to a conversation. This is the place to obtain actual note ids before updating them.
 
+A caller sees the notes it made (`made_by`) and the notes of chats it may open. A note that names nobody is the machine's own user's. An app that signs in with a key keeps the notes of its own users (`user`) under that key.
+
 ## Endpoint, execution and permissions
 
 | Property | Contract |
@@ -84,7 +86,7 @@ Send a Bearer token when API authentication is enabled. Authentication failures 
 
 ## How it works
 
-1. Read the shared note store in stored order
+1. Read the shared note store in stored order, without the notes the caller may not open
 2. Apply supplied scope/status equality filters
 3. When chat_id is supplied, keep notes applicable to that chat/current workspace
 

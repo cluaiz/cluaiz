@@ -50,6 +50,10 @@ Session creation propagates profile-store errors instead of choosing a stale
 organisation. Existing session access keeps its header-owner policy.
 Activity reads run on blocking workers and report primary-store failures. The
 owner-only totals policy and per-user day/usage filtering are unchanged.
+`notes.*` and `projects.*` answer only for what the caller may open (`Note::role`, `Project::role`: the one
+access rule, `directory::role`); anything else is "not found". A chat request that names a project its
+caller has no role in goes on without that project (`handlers/chat/mod.rs::opens_project`).
+
 `notes.*` reads and writes use the configured note primary through `NoteStore`;
 read failures return `notes_unavailable` instead of an empty note list.
 Agent-definition reads and writes use their configured primary, retaining the
