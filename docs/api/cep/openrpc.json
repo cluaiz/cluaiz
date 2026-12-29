@@ -1980,6 +1980,13 @@
           "message": "The Engine does not keep this chat (a temporary chat), or the caller may not open it"
         },
         {
+          "code": -32004,
+          "data": {
+            "type": "artifact_deleted"
+          },
+          "message": "The same key and content were in an item that was deleted since: a window that saves late brings nothing back"
+        },
+        {
           "code": -32602,
           "data": {
             "type": "invalid_params"

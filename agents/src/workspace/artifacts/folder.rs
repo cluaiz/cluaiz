@@ -139,7 +139,7 @@ pub(super) fn digest(bytes: &[u8]) -> String {
 }
 
 /// Writes through a file beside it, on disk before the rename, so a reader never sees half a file
-fn write(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
+pub(super) fn write(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
     let mut part = path.as_os_str().to_owned();
     part.push(".part");
     let part = PathBuf::from(part);

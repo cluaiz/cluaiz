@@ -11,9 +11,11 @@ mod change;
 mod folder;
 mod known;
 mod names;
+mod removed;
 
 pub use change::{delete, empty_trash, restore, save, separate, update, Change, New, Saved};
 pub use folder::Version;
+pub use removed::forget as forget_chat;
 
 use super::projects::{self, Project, Projects};
 use crate::memory::{directory, store_for};
@@ -72,6 +74,8 @@ impl Kind {
 pub enum Error {
     /// No such item or version, or one the user may not know of
     NotFound,
+    /// This save was in an item that was deleted since
+    Deleted,
     Invalid(&'static str),
     TooLarge { limit: u64, size: u64 },
     /// The item is there, its file was removed by hand

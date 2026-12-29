@@ -106,6 +106,9 @@ errors:
   - code: -32004
     type: "session_not_found"
     when: "The Engine does not keep this chat (a temporary chat), or the caller may not open it"
+  - code: -32004
+    type: "artifact_deleted"
+    when: "The same key and content were in an item that was deleted since: a window that saves late brings nothing back"
   - code: -32602
     type: "invalid_params"
     when: "Both or neither of `text` / `data_base64`, or a field that is not valid"
@@ -135,7 +138,7 @@ Send a Bearer token when API authentication is on. Authentication failures are H
 
 1. Refuse a chat the Engine does not keep, or one the caller may not open
 2. Find the project of the chat, if the caller may open it
-3. Same key and content as before: change nothing, answer same
+3. Same key and content as before: change nothing, answer same; when that item was deleted, refuse
 4. The item named by id, else the item of the same chat, type, extension and title: add a version
 5. Else make a new item
 
@@ -144,7 +147,7 @@ flowchart TD
     C["Client request"] --> A["Authentication, scope and typed params"]
     A --> P0["Refuse a chat the Engine does not keep, or one the caller may not open"]
     P0 --> P1["Find the project of the chat, if the caller may open it"]
-    P1 --> P2["Same key and content as before: change nothing, answer same"]
+    P1 --> P2["Same key and content as before: change nothing, answer same; when that item was deleted, refuse"]
     P2 --> P3["The item named by id, else the item of the same chat, type, extension and title: add a version"]
     P3 --> P4["Else make a new item"]
     P4 --> R["JSON-RPC result or error"]
@@ -224,6 +227,7 @@ The example shows the shape; ids, counts and times depend on your Engine.
 | `-32002` / `forbidden` | The OS refused access (`os_permission_denied`): another program holds the file, or the folder is not writable | Close the file in the other program, or fix the rights of the folder |
 | `-32010` / `filesystem_error` | The disk is full or could not be written; the item is as before | Free space or fix the disk, then send the same request again |
 | `-32004` / `session_not_found` | The Engine does not keep this chat (a temporary chat), or the caller may not open it | Do not save from a temporary chat; for a kept chat, check the id |
+| `-32004` / `artifact_deleted` | The same key and content were in an item that was deleted since: a window that saves late brings nothing back | Leave it; new content, or the same under a new `key`, is saved |
 | `-32602` / `invalid_params` | Both or neither of `text` / `data_base64`, or a field that is not valid | Fix the field named in `error.data` |
 | `-32006` / `too_large` | Larger than the setting `artifacts.max_file_mb` | Send a smaller file, or raise the setting (`config.set`) |
 
@@ -302,7 +306,7 @@ console.log(reply.result);
 
 ## Limits, state and related operations
 
-- **In Trash:** the same key and content answers `same` with `artifact.deleted` set, and the item stays in Trash. New content for an item in Trash becomes a new item.
+- **After a delete:** the same key and content is refused (`artifact_deleted`), and new content that names it becomes a new item. When the folder of the item is put back, for example from the bin of the system, it is an item as before.
 - **Whose it is:** the item belongs to the caller, also in a shared project or a shared chat, and only the caller opens it. It stays with its owner when the chat, the project or the organisation goes.
 - **Title:** it is shown as sent (one line, at most 200 characters) and never decides a path; the file gets a safe name made from it. After a rename by the user, the title the chat uses still finds the item.
 - **Where:** `<CLUAIZ_HOME>/workspace/.artifact/<id>/`, for every project and without one. The owner on this machine gets the path of a file from [`artifacts.get`](artifacts.get.md).

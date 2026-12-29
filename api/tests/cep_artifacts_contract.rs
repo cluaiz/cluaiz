@@ -169,6 +169,29 @@ fn trash_keeps_restores_and_is_emptied_after_its_days() -> Result<()> {
 }
 
 #[test]
+fn a_late_save_brings_nothing_back_and_an_item_put_back_is_as_before() -> Result<()> {
+    isolated("a_late_save_brings_nothing_back_and_an_item_put_back_is_as_before", |w| async move {
+        let chat = w.chat(OWNER, None).await?;
+        let id = w.page(OWNER, &chat, "m1:0", "Shop", "<html>1").await?["artifact"]["id"].clone();
+        w.page(OWNER, &chat, "m2:0", "Shop", "<html>2").await?;
+        let (at, kept) = (folder(&w, &id), w.home.join("kept"));
+        copy(&at, &kept)?;
+        w.ok(OWNER, "artifacts.delete", json!({ "id": id })).await?;
+        w.ok(OWNER, "artifacts.delete", json!({ "id": id, "forever": true })).await?;
+        for (key, text) in [("m1:0", "<html>1"), ("m2:0", "<html>2")] {
+            assert_eq!(w.no(OWNER, "artifacts.save", page(&chat, key, "Shop", text)).await?, "artifact_deleted");
+        }
+        assert_eq!(w.page(OWNER, &chat, "m3:0", "Shop", "<html>3").await?["saved"], "new");
+        copy(&kept, &at)?;
+        let late = w.page(OWNER, &chat, "m1:0", "Shop", "<html>1").await?;
+        assert_eq!((&late["saved"], &late["artifact"]["id"], w.text(&id, None).await?), (&json!("same"), &id, "<html>2".into()));
+        w.ok(OWNER, "sessions.delete", json!({ "session_id": chat })).await?;
+        assert_eq!(std::fs::read_dir(root(&w).join(".removed"))?.count(), 0);
+        Ok(())
+    })
+}
+
+#[test]
 fn only_a_kept_chat_saves_and_the_item_outlives_it() -> Result<()> {
     isolated("only_a_kept_chat_saves_and_the_item_outlives_it", |w| async move {
         // A temporary chat has no session of the Engine, whatever id it names

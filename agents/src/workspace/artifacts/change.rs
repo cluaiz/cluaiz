@@ -1,6 +1,6 @@
 //! Every change of an artifact. All of them hold one lock, so two saves never work on one folder at once.
 
-use super::{folder, names, now, root, stamp, Error, Item, Kind, Version, Viewer};
+use super::{folder, names, now, removed, root, stamp, Error, Item, Kind, Version, Viewer};
 use folder::{Record, Seen};
 use std::sync::{Mutex, MutexGuard};
 
@@ -91,6 +91,10 @@ pub fn save(viewer: &Viewer, new: New) -> Result<(Saved, Item), Error> {
     if let Some(at) = items.iter().position(|item| item.record.seen.contains(&seen)) {
         return Ok((Saved::Same, items.swap_remove(at)));
     }
+    // A second window that saves late must not bring back what the user deleted
+    if removed::holds(&root(), &viewer.user, &seen) {
+        return Err(Error::Deleted);
+    }
     let of_chat = |item: &Item| -> Result<bool, Error> {
         let r = &item.record;
         Ok(r.deleted.is_none() && r.kind == new.kind && r.chat_title == title
@@ -173,8 +177,16 @@ pub fn delete(viewer: &Viewer, id: &str, forever: bool) -> Result<Item, Error> {
         if item.record.deleted.is_none() {
             return Err(Error::Invalid("forever"));
         }
-        Ok(folder::remove(&item.folder, &item.record)?)
+        remove(item)
     })
+}
+
+fn remove(item: &Item) -> Result<(), Error> {
+    // On a full disk the item must still go
+    if let Err(error) = removed::remember(&root(), item.owner(), &item.record) {
+        tracing::warn!("The saves of a deleted artifact are not remembered: {error}");
+    }
+    Ok(folder::remove(&item.folder, &item.record)?)
 }
 
 /// Out of Trash; with `version`, the content of that version as the newest one
@@ -215,9 +227,9 @@ pub fn empty_trash(at: chrono::DateTime<chrono::Utc>) -> Result<Vec<Item>, Error
     let oldest = stamp(at - chrono::Duration::days(days.into()));
     for item in super::scan() {
         if days != 0 && item.record.deleted.as_ref().is_some_and(|deleted| *deleted < oldest) {
-            match folder::remove(&item.folder, &item.record) {
+            match remove(&item) {
                 Ok(()) => removed.push(item),
-                Err(error) => tracing::warn!("An artifact in Trash was not removed: {error}"),
+                Err(error) => tracing::warn!("An artifact in Trash was not removed: {error:?}"),
             }
         }
     }

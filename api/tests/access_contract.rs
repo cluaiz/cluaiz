@@ -144,6 +144,11 @@ fn what_somebody_makes_names_them() -> Result<()> {
             let versions = w.ok(who, "artifacts.get", json!({ "id": id })).await?["versions"].clone();
             assert!(versions.as_array().is_some_and(|all| all.len() == 1) && versions[0]["made_by"] == maker, "{versions}");
         }
+        // Ann deletes the same text without deleting it for Bob
+        let (hers, his) = (save("ann", "m5:0", "16").await?, save("bob", "m5:0", "16").await?);
+        w.ok("ann", "artifacts.delete", json!({ "id": hers["artifact"]["id"] })).await?;
+        w.ok("ann", "artifacts.delete", json!({ "id": hers["artifact"]["id"], "forever": true })).await?;
+        assert_eq!((&save("bob", "m5:0", "16").await?["artifact"]["id"], save("ann", "m5:0", "16").await.is_err()), (&his["artifact"]["id"], true));
         Ok(())
     })
 }

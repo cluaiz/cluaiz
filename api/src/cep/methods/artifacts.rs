@@ -139,6 +139,7 @@ struct Separate {
 fn failure(error: Error) -> CepError {
     match error {
         Error::NotFound => CepError::not_found("artifact_not_found", "No artifact or version with this id"),
+        Error::Deleted => CepError::not_found("artifact_deleted", "This save was in an item that was deleted; new content is saved as a new item"),
         Error::Invalid(field) => roots::invalid(field, &format!("`{field}` is not valid here")),
         Error::TooLarge { limit, size } => CepError::too_large(limit, size),
         Error::FileMissing => CepError::not_found("artifact_file_missing", "The item is in the list, but its file was removed from its folder"),
@@ -211,6 +212,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
             writes(Meta::new(Scope::Write, "Saves something a chat made as an item of the caller: once per key and content, else as a new version or a new item"))
                 .idempotent(true)
                 .error(-32004, "session_not_found", "The Engine does not keep this chat (a temporary chat), or the caller may not open it")
+                .error(-32004, "artifact_deleted", "The same key and content were in an item that was deleted since: a window that saves late brings nothing back")
                 .error(-32602, "invalid_params", "Both or neither of `text` / `data_base64`, or a field that is not valid")
                 .error(-32006, "too_large", "Larger than the setting `artifacts.max_file_mb`")
                 .example(
