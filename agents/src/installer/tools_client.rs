@@ -606,7 +606,8 @@ impl ToolsInstaller {
         Self::component_dir(component_type, component_id).is_some_and(|dir| dir.is_dir())
     }
 
-    pub async fn remove_component(component_type: &str, component_id: &str) -> Result<()> {
+    /// Removes an installed component as `mode` says (none: the setting); tells how it went
+    pub async fn remove_component(component_type: &str, component_id: &str, mode: Option<cluaiz_core::DeleteMode>) -> Result<cluaiz_core::DeleteMode> {
         let component_dir = Self::component_dir(component_type, component_id).ok_or_else(|| {
             anyhow::anyhow!("Invalid {} name '{}'.", component_type, component_id)
         })?;
@@ -616,7 +617,7 @@ impl ToolsInstaller {
         if component_type == "mcp" {
             crate::McpClient::stop_server(&component_dir).await;
         }
-        std::fs::remove_dir_all(&component_dir)?;
+        let went = cluaiz_core::delete_path(&component_dir, mode)?;
         crate::permissions::forget(&EnvironmentManager::current().config_dir(), component_type, component_id);
 
         if let Ok(mut reg) = ToolsRegistry::load() {
@@ -625,7 +626,7 @@ impl ToolsInstaller {
         }
 
         tracing::info!("🗑️ [ToolsEngine] Removed {} '{}'", component_type, component_id);
-        Ok(())
+        Ok(went)
     }
 
     pub fn list_installed_components(component_type: &str) -> Result<Vec<String>> {

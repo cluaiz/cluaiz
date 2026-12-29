@@ -1,6 +1,6 @@
 //! `fs.*`: files inside the caller's roots. Paths go through `cep::roots` and `Call::check_path`.
 
-use crate::cep::{roots, CallCtx};
+use crate::cep::{deletion, roots, CallCtx};
 use base64::prelude::*;
 use cluaiz_cep::{Call, CepError, Meta, NoParams, Registry, Scope};
 use schemars::JsonSchema;
@@ -55,6 +55,16 @@ struct ListParams {
 struct PathParams {
     /// Absolute, or relative to the workspace
     path: String,
+}
+
+#[derive(Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+struct DeleteParams {
+    /// Absolute, or relative to the workspace
+    path: String,
+    /// `bin` or `permanent`; without it the setting `delete.mode` counts
+    #[serde(default)]
+    mode: Option<deletion::Mode>,
 }
 
 #[derive(Deserialize, JsonSchema)]
@@ -134,11 +144,12 @@ pub fn register(registry: &mut Registry<CallCtx>) {
             .error(-32004, "file_not_found", "The path does not exist")
             .error(-32602, "invalid_params", "The path does not end in a file or folder name (for example `..`)")
             .error(-32002, "forbidden", "The path is outside the caller's roots (`data.needs: \"roots\"`), or the OS refused access (`os_permission_denied`)")
+            .error(-32005, "no_bin", deletion::NO_BIN)
             .example(
                 json!({"path":"old.txt"}),
-                json!({"path":"/project/old.txt"}),
+                json!({"path":"/project/old.txt","went":"bin"}),
             ),
-        |ctx: CallCtx, call: Call, p: PathParams| blocking(ctx, call, p, delete),
+        |ctx: CallCtx, call: Call, p: DeleteParams| blocking(ctx, call, p, delete),
     );
     registry.add(
         "fs.rename",
@@ -448,19 +459,12 @@ fn checked_entry(call: &Call, workspace: &Path, path: &str) -> Result<PathBuf, C
     Ok(entry)
 }
 
-fn delete(call: &Call, workspace: &Path, params: PathParams) -> Result<Value, CepError> {
+fn delete(call: &Call, workspace: &Path, params: DeleteParams) -> Result<Value, CepError> {
     let path = checked_entry(call, workspace, &params.path)?;
-    let kind = fs::symlink_metadata(&path).map_err(|e| roots::io_error("delete path", e))?.file_type();
-    let result = if kind.is_symlink() {
-        // A link to a folder is a directory entry on Windows
-        fs::remove_file(&path).or_else(|_| fs::remove_dir(&path))
-    } else if kind.is_dir() {
-        fs::remove_dir_all(&path)
-    } else {
-        fs::remove_file(&path)
-    };
-    result.map_err(|e| roots::io_error("delete path", e))?;
-    Ok(json!({"path": roots::display(&path)}))
+    fs::symlink_metadata(&path).map_err(|e| roots::io_error("delete path", e))?;
+    let went = cluaiz_core::delete_with(&path, params.mode.map(Into::into), true, |path| Ok(cluaiz_core::remove_once(path)?))
+        .map_err(|error| deletion::failure(error, "filesystem_error"))?;
+    Ok(json!({"path": roots::display(&path), "went": went.as_str()}))
 }
 
 fn rename(call: &Call, workspace: &Path, params: TransferParams) -> Result<Value, CepError> {

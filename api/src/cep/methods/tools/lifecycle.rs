@@ -2,12 +2,24 @@ use super::{
     common::{self, Kind, Target},
     files,
 };
-use crate::cep::{roots, CallCtx};
+use crate::cep::{deletion, roots, CallCtx};
 use cluaiz_agents::{installer::ToolsInstaller, ToolsEngine};
 use cluaiz_cep::{Call, CepError};
 use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::{json, Value};
+
+#[derive(Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Uninstall {
+    /// skill, plugin or mcp
+    pub kind: Kind,
+    /// The tool's folder name: 1–64 lowercase letters, digits, dots, underscores or hyphens
+    pub name: String,
+    /// `bin` or `permanent`; without it the setting `delete.mode` counts
+    #[serde(default)]
+    pub mode: Option<deletion::Mode>,
+}
 
 #[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -98,15 +110,19 @@ pub async fn install(ctx: CallCtx, call: Call, target: Target) -> Result<Value, 
     })
 }
 
-pub async fn remove(ctx: CallCtx, call: Call, target: Target) -> Result<Value, CepError> {
+pub async fn remove(ctx: CallCtx, call: Call, params: Uninstall) -> Result<Value, CepError> {
+    let target = Target { kind: params.kind, name: params.name };
     common::validate_name(&target.name)?;
     let workspace = ctx.state.current_workspace_dir.read().await.clone();
     common::installer_directory(&call, &workspace, &target, false)?;
-    ToolsInstaller::remove_component(target.kind.as_str(), &target.name)
-        .await
-        .map_err(common::unavailable)?;
+    let went = ToolsInstaller::remove_component(target.kind.as_str(), &target.name, params.mode.map(Into::into)).await.map_err(|error| {
+        match error.downcast::<cluaiz_core::DeleteError>() {
+            Ok(error) => deletion::failure(error, "tool_operation_failed"),
+            Err(error) => common::unavailable(error),
+        }
+    })?;
     cluaiz_cep::events::publish("tool.uninstalled", json!({"kind":target.kind,"name":target.name}));
-    Ok(json!({"kind":target.kind,"name":target.name}))
+    Ok(json!({"kind":target.kind,"name":target.name,"went":went.as_str()}))
 }
 
 /// Authorize a single target or the common category root once, before any deletion.

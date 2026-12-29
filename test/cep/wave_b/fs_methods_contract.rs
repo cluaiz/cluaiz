@@ -3,6 +3,8 @@
 //! Real filesystem, real principal/approval stores and real ToolsEngine workspace;
 //! this is method acceptance, not HTTP/AppState/native transport acceptance.
 
+#[path = "../../../api/src/cep/deletion.rs"]
+pub mod deletion;
 #[path = "../../../api/src/cep/methods/fs.rs"]
 mod files;
 #[path = "../../../api/src/cep/methods/fs_picker.rs"]
@@ -13,7 +15,7 @@ pub mod roots;
 mod workspace;
 
 mod cep {
-    pub use crate::roots;
+    pub use crate::{deletion, roots};
     use std::{path::PathBuf, sync::Arc};
     use tokio::sync::RwLock;
 

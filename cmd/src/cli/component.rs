@@ -226,11 +226,12 @@ fn add_http_mcp(component_type: &str, name: &str, url: &str, headers: &[String])
 
 async fn remove_component(component_type: &str, component_name: &str) -> Result<()> {
     println!("  {} [Cluaiz {}] Removing: {}", "🗑️".cyan(), component_type.to_uppercase(), component_name.bold());
-    if let Err(e) = ToolsInstaller::remove_component(component_type, component_name).await {
-        println!("  {} Error removing {}: {}", "❌".red(), component_type, e);
-        std::process::exit(1);
-    } else {
-        println!("  {} Successfully removed {} '{}' from tools_registry.json", "✅".green(), component_type, component_name.bold());
+    match ToolsInstaller::remove_component(component_type, component_name, None).await {
+        Err(e) => {
+            println!("  {} Error removing {}: {}", "❌".red(), component_type, e);
+            std::process::exit(1);
+        }
+        Ok(went) => println!("  {} Removed {} '{}' ({})", "✅".green(), component_type, component_name.bold(), went.place()),
     }
     Ok(())
 }

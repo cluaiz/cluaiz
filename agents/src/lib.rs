@@ -178,7 +178,7 @@ impl ToolsEngine {
 
     /// Removes an installed tool from filesystem and syncs registry
     pub async fn remove_tool(category: &str, tool_id: &str) -> Result<()> {
-        ToolsInstaller::remove_component(category, tool_id).await
+        ToolsInstaller::remove_component(category, tool_id, None).await.map(|_| ())
     }
 
     /// Returns active tools bound to a specific chat session

@@ -66,9 +66,10 @@ pub fn register(registry: &mut Registry<CallCtx>) {
         .error(-32602, "invalid_params", "`name` is not 1–64 lowercase letters, digits, dots, underscores or hyphens")
         .error(-32002, "forbidden", "The tool folder is outside the caller's roots (`data.needs: \"roots\"`)")
         .error(-32010, "tool_operation_failed", "The installer, registry or tool itself failed (its message is passed on)")
+        .error(-32005, "no_bin", crate::cep::deletion::NO_BIN)
         .example(
             json!({"kind":"skill","name":"installed-tool"}),
-            json!({"kind":"skill","name":"installed-tool"}),
+            json!({"kind":"skill","name":"installed-tool","went":"bin"}),
         ),
         lifecycle::remove,
     );

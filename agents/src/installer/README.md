@@ -88,7 +88,7 @@ flowchart TD
     `https://raw.githubusercontent.com/cluaiz/cluaiz-tools/main/registry.json`. Only the config
     folder counts: a `package.json` in the folder a command runs in never chooses where tools
     come from. The install banner prints the URL in use.
-  - **Remove:** deletes the tool's folder and forgets its permission choices
+  - **Remove:** moves the tool's folder into the bin of the system or deletes it (`cluaiz_core::delete`), and forgets its permission choices
     (`permissions::forget`).
   - **Cache:** each tool's `.cache` folder; clearing with `all` removes every cached file,
     otherwise only temporary ones (`temp_*`, `*.tmp`). The installed tool is never removed.
