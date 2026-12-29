@@ -23,6 +23,8 @@ mod service;
 mod test_job_functions;
 #[cfg(test)]
 mod test_new_paths;
+#[cfg(test)]
+mod test_project_org;
 mod tools;
 mod triggers;
 mod webhook;

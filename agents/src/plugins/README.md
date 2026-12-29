@@ -137,10 +137,8 @@ Run cargo test -p cluaiz-agents --lib plugins:: for the one-use and shape checks
 
 ## Project connections
 
-Use the local owner's registered work directory and active organisation.
-The local owner must be that organisation's owner or admin. Native file-backed
-projects belong to the personal organisation; database-backed project envelopes
-must match the active organisation. Settings remain separate per organisation
+Use the local owner's registered work directory. The local owner must be owner or
+admin of the project's organisation; which organisation is open does not matter. Settings remain separate per organisation
 and stable project ID. Approval and queued execution recheck that identity and
 current membership before resolving the saved credential.
 Basic connections take username:password in the saved secret. The username must be nonempty and the password must contain at least eight bytes. Both encoded and decoded password echoes are withheld. The connection name includes the stable project ID. The existing local tool

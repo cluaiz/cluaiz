@@ -32,7 +32,7 @@ fn linked_private_facts_survive_refresh() -> Result<()> {
             let projects = Projects::shared();
             let external = PathBuf::from(std::env::var("CLUAIZ_HOME")?).join("external");
             std::fs::create_dir_all(&external)?;
-            let (linked, _) = projects.link(&external, None, None)?;
+            let (linked, _) = projects.link("u_owner", &external, None, None)?;
             let home = linked.folder.clone();
             let dir = home.join(".agents/memory");
             std::fs::create_dir_all(&dir)?;
@@ -113,7 +113,7 @@ fn linked_private_facts_survive_refresh() -> Result<()> {
 #[test]
 fn concurrent_fact_creates_reject_duplicate_name() -> Result<()> {
     isolated("workspace::projects::memory_concurrency_tests::concurrent_fact_creates_reject_duplicate_name", || {
-        let found = Projects::shared().create("Facts", None)?;
+        let found = Projects::shared().create("u_owner", "Facts", None)?;
         let barrier = Arc::new(Barrier::new(2));
         let outcomes = std::thread::scope(
             |scope| -> Result<Vec<(String, Result<memory::Saved, String>)>> {
@@ -180,7 +180,7 @@ fn rename_and_reads_keep_one_folder_and_rebase_memory_writes() -> Result<()> {
         "workspace::projects::memory_concurrency_tests::rename_and_reads_keep_one_folder_and_rebase_memory_writes",
         || {
             let projects = Projects::shared();
-            let found = projects.create("Initial", None)?;
+            let found = projects.create("u_owner", "Initial", None)?;
             std::fs::write(found.work_dir.join("keep.txt"), "user data")?;
             let workspace = Workspace::for_folder(&found.work_dir, &[]);
             let barrier = Arc::new(Barrier::new(3));

@@ -16,7 +16,7 @@ use std::path::{Path, PathBuf};
 use serde::Deserialize;
 
 use super::{projects, same_file, Kind};
-use crate::memory::{backends::records, directory};
+use crate::memory::directory;
 
 /// The folder of the sources in a project's folder and in the Personal folder
 pub const FOLDER: &str = "sources";
@@ -146,26 +146,22 @@ fn read_record(kind: Kind, folder: &Path) -> Result<Record, String> {
     Ok(record)
 }
 
-/// The role `user` has in a project, or with None in Personal: `owner` for the local owner, else the
-/// role in an organisation the project belongs to (the owner's personal organisation, which also has
-/// Personal). An API key and a signed-in user are their own users. None: it may not know of it.
+/// The role `user` has in a project, or with None in Personal: `owner` for the local owner and the
+/// project's own, else the role in the project's organisation (Personal is in the local owner's).
+/// None: it may not know of it.
 pub fn role(user: &str, project: Option<&str>) -> anyhow::Result<Option<String>> {
     if user == directory::LOCAL_USER {
         return Ok(Some("owner".into()));
     }
-    let owners = directory::personal_org(directory::LOCAL_USER);
-    let mut found: Option<String> = None;
-    for org in directory::orgs_of(user)? {
-        let has = match project {
-            Some(id) if !records::files_primary("project", id)? => records::get_for_org("project", id, &org.id)?.is_some(),
-            _ => org.id == owners,
-        };
-        // Of two organisations the one that lets the user do more counts
-        if has && found.as_deref().is_none_or(|role| role == "viewer") {
-            found = org.role_of(user).map(str::to_string);
-        }
-    }
-    Ok(found)
+    let org = match project {
+        Some(id) => match projects::Projects::shared().get_inner(id)? {
+            Some(found) if found.project.owner() == user => return Ok(Some("owner".into())),
+            Some(found) => found.project.org(),
+            None => return Ok(None),
+        },
+        None => directory::personal_org(directory::LOCAL_USER),
+    };
+    Ok(directory::org(&org)?.and_then(|org| org.role_of(user).map(str::to_string)))
 }
 
 /// Whether `user` may read the sources of a project, or with None the Personal ones

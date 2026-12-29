@@ -26,7 +26,7 @@ fn linked_project_automations_stay_out_of_the_user_folder() -> Result<()> {
     };
     let user = PathBuf::from(root).join("user-code");
     std::fs::create_dir_all(&user)?;
-    let (found, _) = Projects::shared().link(&user, Some("code"), None)?;
+    let (found, _) = Projects::shared().link("u_owner", &user, Some("code"), None)?;
     assert!(!same_file(&found.folder, &found.work_dir));
     let paths = Paths(Arc::new(SessionRuns));
     let store = Store::new(paths.clone(), &found.work_dir)?;

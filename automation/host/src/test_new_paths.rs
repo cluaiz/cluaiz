@@ -111,7 +111,7 @@ async fn a_confirmed_path_is_granted_only_where_it_led() -> Result<()> {
     ensure!(extensions::install(vec![Arc::new(Automation)]));
     directory::ensure_user(directory::LOCAL_USER)?;
     let state = Arc::new(cluaiz_api::boot::boot());
-    let project = Projects::shared().create("work", None)?;
+    let project = Projects::shared().create("u_owner", "work", None)?;
     let (inside, outside) = (root.join("inside"), root.join("outside"));
     std::fs::create_dir_all(&inside)?;
     std::fs::create_dir_all(&outside)?;
@@ -422,7 +422,7 @@ async fn written_places(w: &World) -> Result<()> {
 /// Paths relative to the project go with it when it gets another name, and not when a link takes its place
 async fn renamed_project(w: &World) -> Result<()> {
     let projects = Projects::shared();
-    let made = projects.create("first", None)?;
+    let made = projects.create("u_owner", "first", None)?;
     let w = World { state: w.state.clone(), owner: w.owner.clone(), project: made.project.id.clone(), inside: made.work_dir.clone(), outside: w.outside.clone() };
     w.save("relative", Path::new("./notes")).await?;
     let started = w.run("relative", Path::new("./notes/a.txt")).await?;

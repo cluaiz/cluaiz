@@ -63,9 +63,12 @@ fn ensure_automation(project: &str, automation: &str) -> std::io::Result<(Sessio
     let project_id = if std::path::Path::new(project).is_absolute() { cluaiz_agents::workspace::project_id(std::path::Path::new(project)).map_err(std::io::Error::other)? } else { project.to_string() };
     config::set_route(&id, Some(&project_id)).map_err(other)?;
     let store = store_for(&id);
+    let org = cluaiz_agents::workspace::project_org(&project_id).map_err(std::io::Error::other)?;
     if let Some(header) = store.header(&id).map_err(other)? {
-        if directory::org_of(&header) != directory::working_org(OWNER).map_err(other)? { return Err(std::io::Error::other("Automation session belongs to another organisation")); }
-        return Ok((header, project_id));
+        if directory::org_of(&header) == org { return Ok((header, project_id)); }
+        // The project went to another organisation, and its automations with it
+        let change = HeaderChange { org_id: Some(Some(org)), ..Default::default() };
+        return store.set_header(&id, change).map(|header| (header, project_id)).map_err(other);
     }
     let change = HeaderChange {
         title: Some(Some(automation.to_string())),
@@ -73,7 +76,7 @@ fn ensure_automation(project: &str, automation: &str) -> std::io::Result<(Sessio
         kind: Some(Some("automation".into())),
         automation: Some(Some(automation.to_string())),
         owner: Some(Some(OWNER.into())),
-        org_id: Some(Some(directory::working_org(OWNER).map_err(other)?)),
+        org_id: Some(Some(org)),
         ..Default::default()
     };
     store.set_header(&id, change).map(|header| (header, project_id)).map_err(other)
@@ -193,11 +196,10 @@ impl RunStore for SessionRuns {
 
     fn list(&self) -> std::io::Result<Vec<RunRecord>> {
         let settings = config::StorageConfig::load().map_err(other)?;
-        let org = directory::working_org(OWNER).map_err(other)?;
         let mut found = std::collections::BTreeMap::new();
         for primary in config::all_rules().into_iter().map(|rule| rule.primary).collect::<std::collections::BTreeSet<_>>() {
             for header in config::record_store(&primary).map_err(other)?.list_sessions(&SessionFilter::default()).map_err(other)? {
-                if header.kind.as_deref() != Some("run") || directory::org_of(&header) != org || settings.resolve(&header.id, header.project_id.as_deref()).primary != primary { continue; }
+                if header.kind.as_deref() != Some("run") || settings.resolve(&header.id, header.project_id.as_deref()).primary != primary { continue; }
                 if let Some(body) = header.run {
                     let Ok(mut record) = serde_json::from_value::<RunRecord>(body) else { unreadable::name("automation_run", &header.id); continue; };
                     let mut scoped = record.clone(); scoped.project_id = header.project_id.clone();

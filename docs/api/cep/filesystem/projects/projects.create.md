@@ -69,15 +69,17 @@ Send a Bearer token when API authentication is on. Authentication failures are H
 
 1. Check that the projects folder is inside the caller's roots
 2. Make a project with its own folder in the workspace and an id from the name
-3. Return it with revision 1
+3. Save who made it (`owner`) and the organisation that user has open (`org_id`)
+4. Return it with revision 1
 
 ```mermaid
 flowchart TD
     C["Client request"] --> A["Authentication, scope and typed params"]
     A --> P0["Check that the projects folder is inside the caller's roots"]
     P0 --> P1["Make a project with its own folder in the workspace and an id from …"]
-    P1 --> P2["Return it with revision 1"]
-    P2 --> R["JSON-RPC result or error"]
+    P1 --> P2["Save who made it (owner) and the organisation that user has open (org_id)"]
+    P2 --> P3["Return it with revision 1"]
+    P3 --> R["JSON-RPC result or error"]
 ```
 
 ## Parameters, defaults and value effects

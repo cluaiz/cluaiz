@@ -526,5 +526,30 @@ pub fn project_id(dir: &Path) -> Result<String, String> {
     memory::project_id(dir, agent_folders(dir, Some(&home)).0)
 }
 
+/// The organisation of a record scope: the project's; a folder that is no project is the machine's
+/// own user's. Takes no lock, since a [`ProjectOperation`] may be held.
+pub fn project_org(id: &str) -> Result<String, String> {
+    let projects = projects::Projects::shared();
+    // While the store is away a write still waits in the outbox: this machine's copy says where it goes
+    let find = || projects.get_inner(id).or_else(|error| match projects.local().into_iter().find(|found| found.project.id == id) {
+        Some(found) => Ok(Some(found)),
+        None => Err(format!("{error:#}")),
+    });
+    // A folder that is renamed while the list is read is missing for that moment
+    let found = match find()? { None if !id.starts_with(memory::FOLDER) => find()?, found => found };
+    Ok(found.map_or_else(|| crate::memory::directory::personal_org(crate::memory::directory::LOCAL_USER), |found| found.project.org()))
+}
+
+/// The organisation a new chat of `user` goes to: its project's while the user is in that one, else the
+/// one the user has open
+pub fn org_for_new(user: &str, project: Option<&str>) -> anyhow::Result<String> {
+    use crate::memory::directory;
+    if let Some(found) = project.map(|id| projects::Projects::shared().get(id)).transpose()?.flatten() {
+        let org = found.project.org();
+        if directory::org(&org)?.is_some_and(|o| o.role_of(user).is_some() && o.deleting_after.is_none()) { return Ok(org); }
+    }
+    directory::working_org(user)
+}
+
 #[cfg(test)]
 mod tests;

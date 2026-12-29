@@ -151,7 +151,7 @@ fn only_a_kept_chat_saves_and_the_item_outlives_it() -> Result<()> {
     isolated("only_a_kept_chat_saves_and_the_item_outlives_it", |w| async move {
         // A temporary chat has no session of the Engine, whatever id it names
         assert_eq!(w.no(OWNER, "artifacts.save", page("7d0c8f3e-temporary", "m1:0", "Shop", "<html>")).await?, "session_not_found");
-        let project = Projects::shared().create("Alpha", None)?;
+        let project = Projects::shared().create("u_owner", "Alpha", None)?;
         let project = project.project.id.as_str();
         let (chat, own) = (w.chat(OWNER, Some(project)).await?, w.chat("ann", None).await?);
         let id = w.page(OWNER, &chat, "m1:0", "Shop", "<html>1").await?["artifact"]["id"].clone();
@@ -175,7 +175,7 @@ fn only_a_kept_chat_saves_and_the_item_outlives_it() -> Result<()> {
 #[test]
 fn a_viewer_reads_a_member_writes_and_others_know_nothing() -> Result<()> {
     isolated("a_viewer_reads_a_member_writes_and_others_know_nothing", |w| async move {
-        let project = Projects::shared().create("Alpha", None)?.project.id;
+        let project = Projects::shared().create("u_owner", "Alpha", None)?.project.id;
         let mut org = directory::org(&directory::personal_org(LOCAL_USER))?.context("organisation")?;
         org.members = vec![Member::new("u_token_ann", "viewer")];
         directory::save_org(&org)?;
@@ -307,16 +307,16 @@ fn the_folder_of_a_linked_project_stays_as_it_is() -> Result<()> {
     isolated("the_folder_of_a_linked_project_stays_as_it_is", |w| async move {
         let code = tempfile::tempdir()?;
         std::fs::write(code.path().join("main.rs"), "fn main() {}")?;
-        let (linked, _) = Projects::shared().link(code.path(), Some("Code"), None)?;
+        let (linked, _) = Projects::shared().link("u_owner", code.path(), Some("Code"), None)?;
         let chat = w.chat(OWNER, Some(&linked.project.id)).await?;
         w.page(OWNER, &chat, "m1", "Shop", "<html>").await?;
         assert_eq!(folders(code.path()), ["main.rs"]);
         assert_eq!(folders(&linked.folder.join("artifacts")), ["Shop"]);
         // Personal has its folder in the workspace, so a project of that name gets another one
-        let named = Projects::shared().create("Artifacts", None)?;
+        let named = Projects::shared().create("u_owner", "Artifacts", None)?;
         assert!(named.folder.ends_with("artifacts-2"));
         // A renamed project takes its items along
-        let project = Projects::shared().create("Before", None)?;
+        let project = Projects::shared().create("u_owner", "Before", None)?;
         let chat = w.chat(OWNER, Some(&project.project.id)).await?;
         let id = w.page(OWNER, &chat, "m1", "Shop", "<html>").await?["artifact"]["id"].clone();
         Projects::shared().update(&project.project.id, 1, Some("After"), None)?;
@@ -500,7 +500,7 @@ fn a_wrong_guess_is_made_an_item_of_its_own() -> Result<()> {
 #[test]
 fn a_list_is_filtered_searched_and_read_in_pages() -> Result<()> {
     isolated("a_list_is_filtered_searched_and_read_in_pages", |w| async move {
-        let project = Projects::shared().create("Alpha", None)?.project.id;
+        let project = Projects::shared().create("u_owner", "Alpha", None)?.project.id;
         let (chat, own) = (w.chat(OWNER, Some(&project)).await?, w.chat(OWNER, None).await?);
         for n in 0..7 {
             w.page(OWNER, &chat, &format!("k{n}"), &format!("Page {n}"), "<html>").await?;
@@ -615,7 +615,7 @@ fn speed_of_a_large_list() -> Result<()> {
         let count: usize = std::env::var("CLUAIZ_ITEMS").ok().and_then(|n| n.parse().ok()).unwrap_or(2000);
         let mut chats = Vec::new();
         for n in 0..20 {
-            let project = Projects::shared().create(&format!("Project {n}"), None)?.project.id;
+            let project = Projects::shared().create("u_owner", &format!("Project {n}"), None)?.project.id;
             chats.push(w.chat(OWNER, Some(&project)).await?);
         }
         let text = "<p>text</p>".repeat(400);

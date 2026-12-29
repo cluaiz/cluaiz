@@ -1,6 +1,6 @@
 //! Bilateral nested-run grants. Projects keep separate credentials and permissions.
 use crate::service::Service;
-use cluaiz_agents::memory::{backends::records, directory};
+use cluaiz_agents::memory::directory;
 use cluaiz_automation::{host::RunInfo, permissions, AutomationError, Kind};
 use serde_json::Value;
 
@@ -11,24 +11,17 @@ fn names(value: &Value, field: &str, id: &str) -> bool {
     value[field].as_array().is_some_and(|list| list.iter().any(|v| v.as_str() == Some(id)))
 }
 
-fn project(id: &str) -> Result<(), AutomationError> {
+/// The organisation of a project that may take part in a cross-project run
+fn project(id: &str) -> Result<String, AutomationError> {
     if id.is_empty() || id.len() > 128 || !id.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_')) {
         return Err(denied("Use a registered project id for a cross-project run"));
     }
-    let org = directory::working_org(directory::LOCAL_USER).map_err(unavailable)?;
     let found = cluaiz_agents::workspace::projects::Projects::shared().get(id).map_err(unavailable)?;
-    if found.is_none() { return Err(denied("Cross-project run project no longer exists")); }
-    // Native projects belong to the local owner's personal organisation. Database-primary
-    // projects must have the same organisation in their authoritative envelope.
-    if records::files_primary("project", id).map_err(unavailable)? {
-        if org != directory::personal_org(directory::LOCAL_USER) { return Err(denied("Cross-organisation runs are not allowed")); }
-    } else if records::get_for_org("project", id, &org).map_err(unavailable)?.is_none() {
-        return Err(denied("Cross-organisation runs are not allowed"));
-    }
+    let org = found.ok_or_else(|| denied("Cross-project run project no longer exists"))?.project.org();
     let org = directory::org(&org).map_err(unavailable)?.ok_or_else(|| denied("Organisation no longer exists"))?;
     if org.deleting_after.is_some() { return Err(denied("Organisation pending deletion cannot run cross-project automations")); }
     if !org.is_admin(directory::LOCAL_USER) { return Err(denied("Project owner membership required")); }
-    Ok(())
+    Ok(org.id)
 }
 
 fn grants(source: &Value, destination: &Value, source_id: &str, target_id: &str) -> Result<(), AutomationError> {
@@ -43,8 +36,7 @@ pub fn authorize(service: &Service, source: &str, source_name: &str, target: &st
         return Err(denied("Nested automation cycle rejected"));
     }
     if source == target { return Ok(()); }
-    project(source)?;
-    project(target)?;
+    if project(source)? != project(target)? { return Err(denied("Cross-organisation runs are not allowed")); }
     let from = service.store_at(source).map_err(unavailable)?;
     let to = service.store_at(target).map_err(unavailable)?;
     if from.find(source_name).map_err(unavailable)?.is_none() || to.find(name).map_err(unavailable)?.is_none() {

@@ -56,7 +56,7 @@ fn project_facts_across_two_homes() -> Result<()> {
         let mut native = settings.clone();
         native.default.primary = Some("files".into());
         native.save()?;
-        let project = projects.create("Native files", None)?;
+        let project = projects.create("u_owner", "Native files", None)?;
         let workspace = Workspace::for_folder(&project.work_dir, &[]);
         let saved = save(&workspace, "native-fact", "Keep both copies.", "test", None)
             .map_err(anyhow::Error::msg)?;
@@ -81,7 +81,7 @@ fn project_facts_across_two_homes() -> Result<()> {
             .is_none());
         return Ok(());
     } else if phase.as_deref() == Some("create") {
-        let project = projects.create("Memory test", None)?;
+        let project = projects.create("u_owner", "Memory test", None)?;
         let workspace = Workspace::for_folder(&project.work_dir, &[]);
         let saved = save(&workspace, "deploy-port", "Port is 9000.", "test", None)
             .map_err(anyhow::Error::msg)?;
@@ -99,7 +99,7 @@ fn project_facts_across_two_homes() -> Result<()> {
         let sub = repo.join("sub");
         std::fs::create_dir_all(repo.join(".git"))?;
         std::fs::create_dir_all(&sub)?;
-        let (linked, _) = projects.link(&sub, None, None)?;
+        let (linked, _) = projects.link("u_owner", &sub, None, None)?;
         let outside = Workspace::for_folder(&sub, &[]);
         assert_eq!(outside.root, repo);
         save(

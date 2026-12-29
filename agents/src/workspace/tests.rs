@@ -437,7 +437,7 @@ async fn two_chats_in_two_linked_projects_at_once_each_see_their_own_project() -
     for (name, text) in [("alpha", "Deploy with alpha steps."), ("beta", "Deploy with beta steps.")] {
         let outside = base.join(name);
         std::fs::create_dir_all(&outside).unwrap();
-        let (found, _) = projects.link(&outside, None, None).unwrap();
+        let (found, _) = projects.link("u_owner", &outside, None, None).unwrap();
         write(&found.folder.join(".agents/skills/deploy/SKILL.md"), &format!("---\nname: deploy\ndescription: deploy\n---\n{text}"));
         write(&found.folder.join(".agents/AGENTS.md"), &format!("{name} project rules"));
         dirs.push(Arc::new(projects.dirs(&found.project.id)?.context("project dirs")?));

@@ -8,12 +8,12 @@ fn native_project_copy_preserves_folders_raw_metadata_and_linked_paths() -> Resu
     let home=crate::memory::memory_root().join("native-project-copy");
     let source=Projects::new(home.join("source"));
     let target=Projects::new(home.join("target"));
-    let active=source.create("Source project",Some(json!({"icon":"test"})))?;
-    let removed=source.create("Removed source",None)?;
+    let active=source.create("u_owner", "Source project",Some(json!({"icon":"test"})))?;
+    let removed=source.create("u_owner", "Removed source",None)?;
     source.remove(&removed.project.id)?;
     let linked_path=home.join("user-files"); std::fs::create_dir_all(&linked_path)?;
     std::fs::write(linked_path.join("keep.txt"),"user content")?;
-    let (linked,_)=source.link(&linked_path,Some("Linked"),None)?;
+    let (linked,_)=source.link("u_owner", &linked_path,Some("Linked"),None)?;
     let mut value=serde_json::to_value(&active.project)?;
     value["future"]=json!({"keep":true});
     let body=serde_json::to_string_pretty(&value)?+"\n";
@@ -53,7 +53,7 @@ fn native_project_copy_rejects_corrupt_duplicate_and_foreign_records() -> Result
     let root=crate::memory::memory_root().join("bad-native-project-copy");
     let projects=Projects::new(root);
     assert!(projects.native_records()?.is_empty());
-    let found=projects.create("Keep",None)?;
+    let found=projects.create("u_owner", "Keep",None)?;
     let org=directory::personal_org(directory::LOCAL_USER);
     let body=std::fs::read_to_string(found.folder.join(".agents").join(FILE))?;
     assert!(projects.merge_native(&found.project.id,"org_foreign",&body).is_err());

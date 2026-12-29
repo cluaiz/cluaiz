@@ -10823,7 +10823,7 @@
           "required": false,
           "schema": {
             "default": null,
-            "description": "The organisation (one the caller is a member of); the caller's working organisation when left out",
+            "description": "The organisation (one the caller is a member of); when left out the project's, if the caller is in it, else the caller's working organisation",
             "type": [
               "string",
               "null"

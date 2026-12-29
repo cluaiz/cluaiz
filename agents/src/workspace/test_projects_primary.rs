@@ -51,13 +51,13 @@ fn test_projects_across_two_homes() -> Result<()> {
     let projects = Projects::shared();
     let manifest = root.join("ids.json");
     if phase.as_deref() == Some("create") {
-        let first = projects.create("Office", Some(json!({"icon":"test"})))?;
-        let second = projects.create("Office", None)?;
+        let first = projects.create("u_owner", "Office", Some(json!({"icon":"test"})))?;
+        let second = projects.create("u_owner", "Office", None)?;
         assert_ne!(first.folder, second.folder);
         let outside = root.join("linked");
         std::fs::create_dir_all(&outside)?;
         std::fs::write(outside.join("keep.txt"), "keep")?;
-        let (linked, created) = projects.link(&outside, None, None)?;
+        let (linked, created) = projects.link("u_owner", &outside, None, None)?;
         assert!(created);
         std::fs::write(first.folder.join("user.txt"), "keep user data")?;
         std::fs::write(&manifest,json!({"first":first.project.id,"second":second.project.id,"linked":linked.project.id,"first_folder":first.folder}).to_string())?;
@@ -210,7 +210,7 @@ fn test_projects_across_two_homes() -> Result<()> {
                         .is_err()
                         && projects.list().is_err()
                 );
-                let queued = projects.create("Queued while unavailable", None)?;
+                let queued = projects.create("u_owner", "Queued while unavailable", None)?;
                 assert!(queued.folder.join(".agents").join(FILE).exists());
                 settings.save()?;
                 assert!(projects.get(&queued.project.id)?.is_some());

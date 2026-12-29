@@ -1,5 +1,5 @@
 //! Automation's existing RunStore bridge to the Engine's record primary and outboxes.
-use cluaiz_agents::{memory::{backends::records, directory}, workspace};
+use cluaiz_agents::{memory::backends::records, workspace};
 use std::io::{Error, Result};
 
 pub(super) fn record_project_id(project: &str) -> Result<String> {
@@ -11,11 +11,12 @@ pub(super) fn record_project_id(project: &str) -> Result<String> {
     }
 }
 
+/// The key begins with the project alone: an id is given once, and the organisation is the project's
 fn scope(project: &str, kind: &str) -> Result<(String, String)> {
     if !matches!(kind, "automation" | "automation_run") { return Err(Error::other("Invalid automation record kind")); }
     let id = record_project_id(project)?;
-    let org = directory::working_org(directory::LOCAL_USER).map_err(Error::other)?;
-    Ok((format!("{id}/{org}/"), org))
+    let org = workspace::project_org(&id).map_err(Error::other)?;
+    Ok((format!("{id}/"), org))
 }
 
 fn key(prefix: &str, name: &str) -> Result<String> {

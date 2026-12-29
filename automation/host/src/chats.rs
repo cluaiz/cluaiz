@@ -127,7 +127,7 @@ pub(crate) fn open(run: &RunInfo, name: &str) -> Result<ChatSession, AutomationE
     let parent: Option<SessionHeader> = store_for(&parent_id).header(&parent_id).map_err(unavailable)?;
     let org = match &parent {
         Some(parent) => directory::org_of(parent),
-        None => directory::working_org(&user).map_err(unavailable)?,
+        None => cluaiz_agents::workspace::org_for_new(&user, project.as_deref()).map_err(unavailable)?,
     };
     let share = directory::org(&org).map_err(unavailable)?.and_then(|o| o.settings.default_share);
     // A project's automation makes a project chat; any other is the user's own

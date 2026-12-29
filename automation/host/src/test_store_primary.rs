@@ -92,7 +92,7 @@ fn automation_files_and_settings_across_homes() -> Result<()> {
     let projects = Projects::shared();
     let manifest = root.join("project.json");
     let found = if matches!(phase.as_deref(), Some("create" | "native")) {
-        let found = projects.create("Stored automation", None)?;
+        let found = projects.create("u_owner", "Stored automation", None)?;
         if phase.as_deref() == Some("create") {
             std::fs::write(&manifest, json!({"id":found.project.id}).to_string())?;
         }
@@ -247,7 +247,7 @@ let mut record: RunRecord = serde_json::from_value(json!({"run_id":"run_shared",
             )?
             .is_none());
             assert!(store.save("../escape", Format::Json, changed).is_err());
-            let key = format!("{}/org_u_owner/../escape.yaml", found.project.id);
+            let key = format!("{}/../escape.yaml", found.project.id);
             records::put("automation", &key, "org_u_owner", original)?;
             assert!(store.list().is_err());
             records::delete("automation", &key)?;
@@ -255,6 +255,14 @@ let mut record: RunRecord = serde_json::from_value(json!({"run_id":"run_shared",
             let spec = down.stores.get_mut("db").context("db")?;
             spec.kind = "plugin".into();
             spec.url = Some("http://127.0.0.1:1".into());
+            down.save()?;
+            // Only the store of the users is away: the project's own store is enough
+            assert!(store.list()?.is_empty());
+            assert_eq!(store.settings("news")?["enabled"], false);
+            down.projects.insert(
+                found.project.id.clone(),
+                serde_json::from_value(json!({"primary":"db","replicas":["replica"]}))?,
+            );
             down.save()?;
             assert!(store.list().is_err() && store.settings("news").is_err());
             assert!(triggers::read(&trigger_owner).is_err());
@@ -268,9 +276,8 @@ let mut record: RunRecord = serde_json::from_value(json!({"run_id":"run_shared",
                 "step-key"
             )
             .is_err());
-            assert!(store
-                .save("unknown-org", Format::Yaml, "name: unknown-org\nsteps: []")
-                .is_err());
+            // The project is known here, so a save waits for its store
+            store.save("waiting", Format::Yaml, "name: waiting\nsteps: []")?;
             down.stores.insert(
                 "directory".into(),
                 settings
@@ -291,7 +298,7 @@ let mut record: RunRecord = serde_json::from_value(json!({"run_id":"run_shared",
                 .context("enqueue with healthy directory and offline project store")?;
             assert!(store.dir().join("queued.yaml").is_file());
             settings.save()?;
-            assert!(store.find("queued")?.is_some());
+            assert!(store.find("queued")?.is_some() && store.find("waiting")?.is_some());
         }
         Some("native") => {
             runs.save(&record)?;
@@ -396,8 +403,8 @@ let mut record: RunRecord = serde_json::from_value(json!({"run_id":"run_shared",
                 ("automation_run", "news/settings.json", r#"{"enabled":false}"#),
             ] {
                 let rows = [
-                    (format!("{project_id}/org_u_owner/{suffix}"), "org_u_owner".into(), replacement.into()),
-                    (format!("{project_id}/org_other/{suffix}"), "org_other".into(), replacement.into()),
+                    (format!("{project_id}/{suffix}"), "org_u_owner".into(), replacement.into()),
+                    (format!("{project_id}/{suffix}"), "org_other".into(), replacement.into()),
                 ];
                 let error = crate::record_copy::restore(kind, &local, &rows).expect_err("foreign owner");
                 assert!(error.to_string().contains("Invalid automation owner"));
@@ -415,7 +422,7 @@ let mut record: RunRecord = serde_json::from_value(json!({"run_id":"run_shared",
                 ("automation", "news.json", "{}"),
                 ("automation_run", "news/settings.json", r#"{"enabled":false}"#),
             ] {
-                let rows = [(format!("{project_id}/org_u_owner/{suffix}"), "org_u_owner".into(), replacement.into())];
+                let rows = [(format!("{project_id}/{suffix}"), "org_u_owner".into(), replacement.into())];
                 let error = crate::record_copy::restore(kind, &local, &rows).expect_err("foreign native session");
                 assert!(error.to_string().contains("belongs to another organisation"));
                 assert_eq!(std::fs::read_to_string(renamed.work_dir.join(".agents/automations/news.json"))?, changed);
@@ -436,15 +443,15 @@ let mut record: RunRecord = serde_json::from_value(json!({"run_id":"run_shared",
             assert_eq!(report["copied"]["automation_run"], 2);
             assert_eq!(report["not_copied"], json!([]));
             let db = config::named_store("db")?;
-            let key = format!("{}/org_u_owner/news.json", found.project.id);
+            let key = format!("{}/news.json", found.project.id);
             let copied: Value = serde_json::from_str(&db.record("automation", &key)?.context("copied automation")?)?;
             assert_eq!(copied["body"], changed);
-            let key = format!("{}/org_u_owner/news/settings.json", found.project.id);
+            let key = format!("{}/news/settings.json", found.project.id);
             let copied: Value = serde_json::from_str(&db.record("automation_run", &key)?.context("copied settings")?)?;
             let saved: Value = serde_json::from_str(copied["body"].as_str().context("settings body")?)?;
             assert_eq!(saved["enabled"], true);
             let id = crate::records::record_project_id(&old_store.scope_text())?;
-            let key = format!("{id}/org_u_owner/news.yaml");
+            let key = format!("{id}/news.yaml");
             let copied: Value = serde_json::from_str(&db.record("automation", &key)?.context("unregistered automation")?)?;
             assert_eq!(copied["body"], original);
             let state_file = runs.state_dir(&store.scope_text(), "news").join("settings.json");

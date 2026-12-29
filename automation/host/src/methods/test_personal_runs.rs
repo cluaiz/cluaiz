@@ -41,7 +41,7 @@ async fn personal_runs_are_only_the_personal_automations_runs() -> anyhow::Resul
     let state = std::sync::Arc::new(cluaiz_api::boot::boot());
     let service = crate::service::get(&state);
     let personal = service.store().await?;
-    let project = Projects::shared().create("other", None)?;
+    let project = Projects::shared().create("u_owner", "other", None)?;
     let other = service.store_at(&project.project.id)?;
     assert_ne!(personal.project_text(), other.project_text());
     RunDir::create(&service.paths, &record("run_aaaa0001", &personal.project_text()), &json!({}), &json!({}))?;

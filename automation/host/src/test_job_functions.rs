@@ -236,7 +236,7 @@ async fn a_job_drafts_saves_and_makes_agents_with_the_rights_of_its_user() -> Re
     directory::ensure_user(directory::LOCAL_USER)?;
     let w = World { state: Arc::new(cluaiz_api::boot::boot()), provider };
     let owner = Arc::new(Principal::owner());
-    let project = Projects::shared().create("work", None)?;
+    let project = Projects::shared().create("u_owner", "work", None)?;
     let id = project.project.id.clone();
     let chat = w.chat(&owner, Some(&id)).await?;
 
@@ -491,7 +491,7 @@ async fn another_caller(w: &World, project: &str) -> Result<()> {
 }
 
 async fn wrong_project(w: &World, owner: &Arc<Principal>, chat: &Chat) -> Result<()> {
-    let other = Projects::shared().create("other", None)?.project.id;
+    let other = Projects::shared().create("u_owner", "other", None)?.project.id;
     let wrong = Chat { id: chat.id.clone(), project: Some(other.clone()) };
     let refused = w.save(owner, &wrong, json!(flow("moved"))).await?;
     ensure!(refused["done"] == false, "{refused}");

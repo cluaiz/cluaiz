@@ -1,6 +1,6 @@
 use super::*;
 use anyhow::{Context, Result};
-use crate::memory::backends::{config, config::StorageConfig};
+use crate::memory::{backends::{config, config::StorageConfig}, directory};
 use serde_json::{json, Value};
 
 #[test]
@@ -31,7 +31,7 @@ fn private_facts_keep_their_location_across_homes_and_copies() -> Result<()> {
     let repo = root.join("repo");
     let public = repo.join(".agents/memory/confidential.md");
     if phase.as_deref() == Some("create") {
-        let (found, _) = projects.link(&repo, None, None)?;
+        let (found, _) = projects.link("u_owner", &repo, None, None)?;
         let private = found.folder.join(".agents/memory/confidential.md");
         std::fs::create_dir_all(private.parent().context("private folder")?)?;
         std::fs::write(&private, "---\nname: confidential\ncreated: 2026-12-10T00:00:00Z\n---\nInitial private fact.\n")?;

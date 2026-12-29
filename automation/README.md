@@ -30,28 +30,28 @@ a separate layer, not part of the Engine and not part of the API. The user docs 
    `automations.schema` and the step list all read it. Operators are described once in
    `core/src/expr/mod.rs` (`OPS`).
 
-Creating an automation session reads the owner's working organisation from the
-configured directory primary. A directory error is returned to the run caller.
+An automation, its records and its runs are in the organisation of their project
+(`cluaiz_agents::workspace::project_org`), never in the one the user has open: it runs on when the
+user switches. A folder that is no project is in the machine's own user's Personal. A directory
+error is returned to the run caller.
 
 Database restores write definitions into the matching project and JSON state into the matching automation session. Unknown projects, foreign owners and conflicting formats stop the copy.
 For an offline files-to-database copy, the Automation extension exports native definitions and
 saved state for registered and open projects and folders already recorded in its settings. It uses
-the same project and organisation keys as live Automation. Native definition and state paths are
-shared across organisations, so a copy that finds those files in a multi-organisation home stops.
+the same project keys as live Automation, and the project's organisation in each record.
 Run headers and events are sessions.
 
 The existing `RunStore` also exposes project record list/put/delete hooks. Its
 standalone folder implementation selects native files; `SessionRuns` forwards
 `automation` and `automation_run` through the Engine's existing record primary,
 replicas and outbox. Project ids reuse workspace scope resolution, and reads
-filter the owner's working organisation; keys include that organisation below
-the project id so another organisation cannot overwrite or delete hidden rows.
+return only rows of the project's organisation. A key begins with the project id alone: an id is
+given once, so two organisations never share one.
 This hook does not create another Backend or queue. Native-file owners remain
 responsible for their file writes.
 
 Native copies share one location per project and automation name. Export rejects
-a session owned by another organisation. Multiple memberships make native
-ownership ambiguous, so the copy stops. Restore checks the keys, owners and
+a session that is in another organisation than its project. Restore checks the keys, owners and
 state JSON for one record kind before writing any file of that kind. A later
 filesystem error can still leave earlier writes in place. Correct the error
 and repeat the copy. Run `cargo test -p cluaiz-automation-host` to check that
@@ -398,8 +398,7 @@ A run step can name a registered `project` id. Source `permissions.projects`
 and destination `permissions.run_from` are exact id lists, with no wildcard.
 `host/src/cross_project.rs` checks both saved grants and the caller's grant;
 child steps repeat the check after waiting, resuming and before retries.
-Native projects belong to the owner's personal organisation; database-primary
-project envelopes must match the active organisation. Child permissions and
+Both projects must be in the same organisation. Child permissions and
 credentials are not inherited. Protected HTTP steps use `host/src/http.rs`: the run needs the confirmed HTTP tool and exec scope, uploads also need the folder grant, and each exact request waits for a one-use owner approval. Personal project scope and current grants are checked again after the wait. The format table also drives schema, nodes and
 explain; step input records include the destination.
 

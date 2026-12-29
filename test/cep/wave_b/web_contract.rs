@@ -31,7 +31,7 @@ use std::{sync::Arc, time::Duration};
 #[tokio::test]
 async fn websites_are_read_without_a_plugin_for_the_owner_and_not_for_a_key() -> Result<()> {
     let home = isolated_home::IsolatedHome::new()?;
-    let project = Projects::shared().create("Alpha", None)?;
+    let project = Projects::shared().create("u_owner", "Alpha", None)?;
     let ctx = cep::CallCtx { state: Arc::new(cep::WorkspaceState { current_workspace_dir: Arc::new(tokio::sync::RwLock::new(project.work_dir.clone())) }) };
     let mut registry = Registry::new();
     web::register(&mut registry);
@@ -87,7 +87,7 @@ async fn websites_are_read_without_a_plugin_for_the_owner_and_not_for_a_key() ->
         assert_eq!(call(&key, method, params).await?["error"]["code"], -32002, "{method}");
     }
     // Another project by its `path`, while this one stays open; each has its own keys
-    let beta = Projects::shared().create("Beta", None)?;
+    let beta = Projects::shared().create("u_owner", "Beta", None)?;
     let definition = json!({ "name": "maps", "origin": "https://127.0.0.1", "kind": "api_key", "methods": ["GET"], "secret": "fixture-only-5678", "path": beta.work_dir });
     let maps = call(&owner, "web.connect", definition).await?["result"]["connection"].clone();
     assert_eq!(maps, format!("connection:{}:maps", beta.project.id));

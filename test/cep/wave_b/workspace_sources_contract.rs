@@ -40,8 +40,8 @@ fn save(folder: &Path, kind: &str, name: &str, detail: Value) -> Result<()> {
 async fn sources_are_listed_and_read_for_the_owner_and_hidden_from_a_key() -> Result<()> {
     let home = isolated_home::IsolatedHome::new()?;
     let outside = tempfile::tempdir()?;
-    let (alpha, _) = Projects::shared().link(outside.path(), Some("Alpha"), None)?;
-    let beta = Projects::shared().create("Beta", None)?;
+    let (alpha, _) = Projects::shared().link("u_owner", outside.path(), Some("Alpha"), None)?;
+    let beta = Projects::shared().create("u_owner", "Beta", None)?;
     let page = json!({ "url": "https://acme.com/refund", "title": "Refunds", "file": "refund.md" });
     save(&alpha.folder.join("sources/websites/help"), "website", "Help", json!({ "start": "https://acme.com", "pages": [page] }))?;
     save(&beta.folder.join("sources/apis/shop"), "api", "Shop", json!({ "base": "https://api.shop.com", "sign_in": "none", "methods": ["GET"], "endpoints": [] }))?;

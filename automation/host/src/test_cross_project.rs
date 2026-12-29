@@ -25,8 +25,8 @@ async fn bilateral_grants_rename_revocation_and_deletion() -> anyhow::Result<()>
     let state = std::sync::Arc::new(cluaiz_api::boot::boot());
     let service = crate::service::get(&state);
     let projects = Projects::shared();
-    let source = projects.create("source", None)?;
-    let destination = projects.create("destination", None)?;
+    let source = projects.create("u_owner", "source", None)?;
+    let destination = projects.create("u_owner", "destination", None)?;
     let source_id = &source.project.id;
     let target_id = &destination.project.id;
     let from = service.store_at(source_id)?;
@@ -62,7 +62,14 @@ async fn bilateral_grants_rename_revocation_and_deletion() -> anyhow::Result<()>
     let mut user = directory::ensure_user(directory::LOCAL_USER)?;
     user.active_org = Some("org_cross040".into());
     directory::save_user(&user)?;
-    assert!(check_run(&service, &run, &parent).is_err(), "native projects cannot cross organisations");
+    assert!(check_run(&service, &run, &parent).is_ok(), "both projects stay in their organisation when the user opens another");
+    let foreign = projects.create("u_owner", "foreign", None)?.project.id;
+    let there = service.store_at(&foreign)?;
+    there.save("same", Format::Json, text)?;
+    there.set_settings("same", &json!({"permissions":accepts}))?;
+    let to_foreign = json!({"projects":[foreign]});
+    let refused = authorize(&service, source_id, "same", &foreign, "same", &to_foreign, &parent).unwrap_err();
+    assert_eq!(refused.message, "Cross-organisation runs are not allowed");
     user.active_org = None;
     directory::save_user(&user)?;
     let mut personal = directory::org(&directory::personal_org(directory::LOCAL_USER))?.ok_or_else(||anyhow::anyhow!("Missing fixture organisation"))?;

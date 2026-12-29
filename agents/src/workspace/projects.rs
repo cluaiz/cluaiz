@@ -39,6 +39,12 @@ pub struct Project {
     /// RFC 3339, UTC
     pub created: String,
     pub updated: String,
+    /// The user it belongs to and the organisation it is in. What lies in a project has neither of
+    /// its own: automations, runs, connections and memory ask the project
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub owner: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub org_id: Option<String>,
     /// When it was last opened (IDE recent folders)
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub opened: Option<String>,
@@ -51,6 +57,18 @@ pub struct Project {
     /// Fields of a later version, kept as they are
     #[serde(flatten, serialize_with = "cluaiz_core::later::write")]
     pub later: cluaiz_core::Later,
+}
+
+impl Project {
+    /// The machine's own user when it names none
+    pub fn owner(&self) -> &str {
+        self.owner.as_deref().unwrap_or(directory::LOCAL_USER)
+    }
+
+    /// The owner's Personal when it names none
+    pub fn org(&self) -> String {
+        self.org_id.clone().unwrap_or_else(|| directory::personal_org(self.owner()))
+    }
 }
 
 /// A project with where it is on disk
@@ -90,6 +108,12 @@ pub fn kebab(name: &str) -> String {
 fn new_id(name: &str) -> String {
     let short: String = uuid::Uuid::new_v4().simple().to_string().chars().take(6).collect();
     format!("{}-{short}", kebab(name).chars().take(40).collect::<String>().trim_matches('-'))
+}
+
+/// The organisation the user has open. A project can be made while the database is away: then it is
+/// not known, and the project is in its owner's Personal, where nobody else sees it
+fn open_org(user: &str) -> Option<String> {
+    directory::working_org(user).inspect_err(|error| tracing::warn!("A new project goes to Personal, the open organisation cannot be read: {error:#}")).ok()
 }
 
 fn check_name(name: &str) -> Result<String> {
@@ -145,7 +169,7 @@ impl Projects {
 
     fn write(folder: &Path, project: &Project) -> Result<()> {
         let body = saved(|| serde_json::to_string(project))?;
-        records::put_native("project", &project.id, &directory::personal_org(directory::LOCAL_USER), &body)?;
+        records::put_native("project", &project.id, &project.org(), &body)?;
         Self::write_file(folder, project)
     }
 
@@ -230,8 +254,7 @@ impl Projects {
     /// Caller must stop all other writers, including other processes.
     pub fn native_records(&self) -> Result<Vec<(String, String, String)>> {
         let _guard = lock();
-        let org = directory::personal_org(directory::LOCAL_USER);
-        Ok(self.native_entries(false)?.into_iter().map(|(id, (_, body))| (id, org.clone(), body)).collect())
+        self.native_entries(false)?.into_iter().map(|(id, (_, body))| Ok((id, serde_json::from_str::<Project>(&body)?.org(), body))).collect()
     }
 
     pub(super) fn native_projects(&self) -> Result<Vec<Found>> {
@@ -250,7 +273,7 @@ impl Projects {
         let _guard = lock();
         let project: Project = serde_json::from_str(body)?;
         Self::validate_record(id, &project)?;
-        anyhow::ensure!(org == directory::personal_org(directory::LOCAL_USER), "Native project organisation mismatch");
+        anyhow::ensure!(org == project.org(), "Native project organisation mismatch");
         let existing = self.native_entries(true)?;
         if let Some((_, saved)) = existing.get(id).filter(|_| project.kind == "linked") {
             let local: Project = serde_json::from_str(saved)?;
@@ -306,22 +329,22 @@ impl Projects {
         }
     }
 
-    /// A new dedicated project: a new folder named after it
-    pub fn create(&self, name: &str, app: Option<Value>) -> Result<Found> {
+    /// A new dedicated project of `user`, in the organisation the user has open: a new folder named after it
+    pub fn create(&self, user: &str, name: &str, app: Option<Value>) -> Result<Found> {
         let _guard = lock();
         let name = check_name(name)?;
         std::fs::create_dir_all(&self.root)?;
         let folder = self.free_folder(&kebab(&name));
         std::fs::create_dir_all(&folder)?;
-        let time = now();
-        let project = Project { id: new_id(&name), name, kind: "dedicated".into(), path: None, created: time.clone(), updated: time, opened: None, revision: 1, app, later: Default::default() };
+        let (time, org) = (now(), open_org(user));
+        let project = Project { id: new_id(&name), name, kind: "dedicated".into(), path: None, created: time.clone(), updated: time, owner: Some(user.into()), org_id: org, opened: None, revision: 1, app, later: Default::default() };
         Self::write(&folder, &project)?;
         Self::read(&folder)?.context("project written")
     }
 
     /// A folder as a project: the project that already has it, else a new linked one (a folder
     /// inside the workspace that is a dedicated project's folder is that project)
-    pub fn link(&self, path: &Path, name: Option<&str>, app: Option<Value>) -> Result<(Found, bool)> {
+    pub fn link(&self, user: &str, path: &Path, name: Option<&str>, app: Option<Value>) -> Result<(Found, bool)> {
         let _guard = lock();
         anyhow::ensure!(path.is_absolute(), "The folder path must be absolute");
         anyhow::ensure!(path.is_dir(), "No folder at {}", path.display());
@@ -339,8 +362,8 @@ impl Projects {
         let (folder, kind, linked) = if inside { (path.to_path_buf(), "dedicated", None) } else { (self.free_folder(&id), "linked", Some(path.to_string_lossy().trim_start_matches(r"\\?\").to_string())) };
         std::fs::create_dir_all(&folder)?;
         Self::read(&folder)?;
-        let time = now();
-        let project = Project { id, name, kind: kind.into(), path: linked, created: time.clone(), updated: time, opened: None, revision: 1, app, later: Default::default() };
+        let (time, org) = (now(), open_org(user));
+        let project = Project { id, name, kind: kind.into(), path: linked, created: time.clone(), updated: time, owner: Some(user.into()), org_id: org, opened: None, revision: 1, app, later: Default::default() };
         Self::write(&folder, &project)?;
         Ok((Self::read(&folder)?.context("project written")?, true))
     }
@@ -428,10 +451,10 @@ mod tests {
     fn test_create_rename_link_and_remove() {
         let (projects, root) = temp();
         assert_eq!(kebab("  Office Report 2026! "), "office-report-2026");
-        let office = projects.create("Office Report", None).unwrap();
+        let office = projects.create("u_owner", "Office Report", None).unwrap();
         assert!(office.folder.ends_with("office-report"));
         // Same name again: a suffix
-        let second = projects.create("Office report", None).unwrap();
+        let second = projects.create("u_owner", "Office report", None).unwrap();
         assert!(second.folder.ends_with("office-report-2"));
         // Rename: the folder follows, the id stays, a stale revision is refused
         let renamed = projects.update(&office.project.id, 1, Some("Yearly Report"), Some(Some(serde_json::json!({ "icon": "📊" })))).unwrap();
@@ -441,13 +464,13 @@ mod tests {
         // A folder elsewhere: a linked project, found again by path (any spelling)
         let outside = root.join("Downloads");
         std::fs::create_dir_all(&outside).unwrap();
-        let (linked, created) = projects.link(&outside, None, None).unwrap();
+        let (linked, created) = projects.link("u_owner", &outside, None, None).unwrap();
         assert!(created && linked.project.kind == "linked");
         assert_eq!(linked.folder.file_name().unwrap().to_string_lossy(), linked.project.id);
-        let again = projects.link(&root.join("Downloads").join("."), None, None).unwrap();
+        let again = projects.link("u_owner", &root.join("Downloads").join("."), None, None).unwrap();
         assert!(!again.1 && again.0.project.id == linked.project.id);
         // The dedicated project's own folder is that project
-        assert_eq!(projects.link(&renamed.folder, None, None).unwrap().0.project.id, office.project.id);
+        assert_eq!(projects.link("u_owner", &renamed.folder, None, None).unwrap().0.project.id, office.project.id);
         let dirs = projects.dirs(&linked.project.id).unwrap();
         assert_eq!((dirs.work.clone(), dirs.agents_home.clone()), (outside.clone(), Some(linked.folder.clone())));
         assert_eq!(projects.list().len(), 3);

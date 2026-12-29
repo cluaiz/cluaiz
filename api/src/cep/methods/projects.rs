@@ -3,6 +3,7 @@
 //! Work shows it, and a chat request names it with `project_id`. Groups of the Work page are kept
 //! in `<CLUAIZ_HOME>/config/work_groups.json`.
 
+use super::sessions::user_of;
 use crate::cep::{roots, CallCtx};
 use cluaiz_agents::workspace::projects::{Found, Projects};
 use cluaiz_cep::{Call, CepError, Meta, NoParams, Registry, Scope};
@@ -125,9 +126,10 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                 .error(-32602, "invalid_params", "The name is empty or too long")
                 .example(json!({ "name": "Office report" }), json!({ "id": "office-report-a1b2c3", "name": "Office report", "kind": "dedicated", "revision": 1 })),
             |_: CallCtx, call: Call, p: Create| async move {
+                let user = user_of(&call);
                 let root = Projects::default_root();
                 call.check_path(&root)?;
-                blocking(move || Projects::shared().create(&p.name, p.app).map(|f| project_json(&f)).map_err(failure)).await
+                blocking(move || Projects::shared().create(&user, &p.name, p.app).map(|f| project_json(&f)).map_err(failure)).await
             },
         )
         .add(
@@ -146,8 +148,9 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                 let at = roots::resolve(&p.path, &path, true)?;
                 call.check_tree(&at)?;
                 call.check_write(&at)?;
+                let user = user_of(&call);
                 blocking(move || {
-                    let (found, created) = Projects::shared().link(&path, p.name.as_deref(), p.app).map_err(failure)?;
+                    let (found, created) = Projects::shared().link(&user, &path, p.name.as_deref(), p.app).map_err(failure)?;
                     Ok(json!({ "created": created, "project": project_json(&found) }))
                 })
                 .await

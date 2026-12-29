@@ -49,7 +49,7 @@ pub(super) fn isolated(name: &str, test: impl FnOnce() -> Result<()>) -> Result<
 fn concurrent_project_edits_reject_one_stale_revision() -> Result<()> {
     isolated("workspace::projects::concurrency_tests::concurrent_project_edits_reject_one_stale_revision", || {
         let projects = Projects::shared();
-        let found = projects.create("Before", None)?;
+        let found = projects.create("u_owner", "Before", None)?;
         let barrier = Arc::new(Barrier::new(2));
         let outcomes = std::thread::scope(|scope| -> Result<Vec<Result<Found>>> {
             let handles: Vec<_> = ["First", "Second"]
@@ -95,7 +95,7 @@ fn reads_racing_with_rename_keep_one_local_folder() -> Result<()> {
         "workspace::projects::concurrency_tests::reads_racing_with_rename_keep_one_local_folder",
         || {
             let projects = Projects::shared();
-            let found = projects.create("Initial", None)?;
+            let found = projects.create("u_owner", "Initial", None)?;
             std::fs::write(found.work_dir.join("keep.txt"), "user data")?;
             let barrier = Arc::new(Barrier::new(2));
             std::thread::scope(|scope| -> Result<()> {

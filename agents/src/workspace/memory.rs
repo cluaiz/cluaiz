@@ -27,10 +27,15 @@ use std::path::PathBuf;
 use cluaiz_core::prompts;
 
 use super::{split_front_matter, Kind, Workspace};
-use crate::memory::{backends::records, directory};
+use crate::memory::backends::records;
+
+/// Begins the scope of a folder that is no project
+pub(super) const FOLDER: &str = "folder_";
 
 fn scope(workspace: &Workspace) -> Result<(String, String), String> {
-    Ok((match &workspace.memory_project { Some(id) => id.clone(), None => project_id(&workspace.root, &workspace.root)? }, directory::personal_org(directory::LOCAL_USER)))
+    let id = match &workspace.memory_project { Some(id) => id.clone(), None => project_id(&workspace.root, &workspace.root)? };
+    let org = super::project_org(&id)?;
+    Ok((id, org))
 }
 
 pub(super) fn project_id(dir: &std::path::Path, root: &std::path::Path) -> Result<String, String> {
@@ -41,7 +46,7 @@ pub(super) fn project_id(dir: &std::path::Path, root: &std::path::Path) -> Resul
     } else {
         super::projects::Projects::shared().list_inner().map_err(|error| error.to_string())?.into_iter()
             .find(|found| super::same_file(&found.work_dir, dir)).map(|found| found.project.id)
-            .unwrap_or_else(|| format!("folder_{}", crate::memory::session_stem(&root.to_string_lossy())))
+            .unwrap_or_else(|| format!("{FOLDER}{}", crate::memory::session_stem(&root.to_string_lossy())))
     };
     Ok(id)
 }

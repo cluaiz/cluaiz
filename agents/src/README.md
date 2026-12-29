@@ -112,3 +112,12 @@ Automation project operations retain the existing Projects lock while locating t
 current physical folder and completing native I/O. Local project.json identifies
 this machine's folder; it does not replace database-primary data. A registered ID
 continues to identify the same project after its dedicated folder is renamed.
+
+A project saves its `owner` and `org_id` when it is made: the caller, and the organisation the caller
+has open. Automations, runs, connections and project memory have no organisation of their own to go
+wrong: `workspace::project_org` reads the project's. So nothing in a project changes place when
+somebody opens another organisation; that choice only says where a new project or chat goes, and a chat
+made in a project goes to the project's organisation when its user is in it (`workspace::org_for_new`).
+While the database is away `project_org` reads this machine's `project.json`; a project made then has no
+`org_id` and is in its owner's Personal. Test: `an_automation_stays_in_its_projects_organisation`
+(automation/host).

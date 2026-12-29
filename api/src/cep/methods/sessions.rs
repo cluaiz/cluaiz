@@ -123,7 +123,7 @@ struct CreateSession {
     /// The project the session belongs to
     #[serde(default)]
     project_id: Option<String>,
-    /// The organisation (one the caller is a member of); the caller's working organisation when left out
+    /// The organisation (one the caller is a member of); when left out the project's, if the caller is in it, else the caller's working organisation
     #[serde(default)]
     org_id: Option<String>,
     /// Who may open it: `owner`, `members` or `org`; the organisation's `default_share` when left out
@@ -269,8 +269,9 @@ pub(crate) fn unknown_session(session: &str) -> CepError {
 
 /// A session that names no owner becomes the user's, in the organisation they work in
 fn claim(store: &dyn EventStore, session: &str, user: &str) -> Result<(), CepError> {
-    if store.header(session).map_err(store_error)?.is_none_or(|h| h.owner.is_none()) {
-        let org = directory::working_org(user).map_err(store_error)?;
+    let header = store.header(session).map_err(store_error)?;
+    if header.as_ref().is_none_or(|h| h.owner.is_none()) {
+        let org = cluaiz_agents::workspace::org_for_new(user, header.as_ref().and_then(|h| h.project_id.as_deref())).map_err(store_error)?;
         let share = directory::org(&org).map_err(store_error)?.and_then(|o| o.settings.default_share);
         let change = HeaderChange { owner: Some(Some(user.to_string())), share: Some(share), org_id: Some(Some(org)), ..Default::default() };
         store.set_header(session, change).map_err(store_error)?;
@@ -415,7 +416,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                     let org = match p.org_id {
                         Some(org) if directory::orgs_of(&user).map_err(store_error)?.iter().any(|o| o.id == org) => org,
                         Some(org) => return Err(CepError::invalid_params(format!("Not a member of organisation '{org}'"), Vec::new(), None)),
-                        None => directory::working_org(&user).map_err(store_error)?,
+                        None => cluaiz_agents::workspace::org_for_new(&user, p.project_id.as_deref()).map_err(store_error)?,
                     };
                     let share = p.share.or(directory::org(&org).map_err(store_error)?.and_then(|o| o.settings.default_share));
                     let session = cluaiz_agents::memory::new_session_id();

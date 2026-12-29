@@ -60,7 +60,7 @@ impl Data {
         let mut org = Org { id: format!("org_{part}"), name: "Team".into(), owner: user.clone(), members: vec![Member::new("u_owner", "member")], ..Default::default() };
         org.settings.voice.think_mode = Some(cluaiz_core::FeatureState::Off);
         directory::save_org(&org)?;
-        let project = Projects::shared().create(&format!("Plan {part}"), Some(json!({ "icon": "x" })))?.project.id;
+        let project = Projects::shared().create("u_owner", &format!("Plan {part}"), Some(json!({ "icon": "x" })))?.project.id;
         let note = NoteStore::shared().add("the office opens at nine", "global", None, "active", false, "user", Vec::new(), 0)?.id;
         let chat = format!("s_{part}");
         store_for(&chat).set_header(&chat, HeaderChange { title: Some(Some("Chat".into())), owner: Some(Some(user.clone())), org_id: Some(Some(org.id.clone())), ..Default::default() })?;
@@ -191,7 +191,7 @@ fn a_record_that_cannot_be_read_stops_nothing_and_stays() -> Result<()> {
         let projects = Projects::shared();
         directory::ensure_user("u_token_other")?;
         directory::save_org(&Org { id: "org_other".into(), owner: "u_token_other".into(), ..Default::default() })?;
-        let project = projects.create("Other", None)?.project.id;
+        let project = projects.create("u_owner", "Other", None)?.project.id;
         let note = NoteStore::shared().add("a second note", "global", None, "active", false, "user", Vec::new(), 0)?.id;
         store_for("s_other").set_header("s_other", HeaderChange { owner: Some(Some("u_token_other".into())), ..Default::default() })?;
         let whole: Vec<String> = KINDS.iter().map(|kind| data.raw(kind)).collect::<Result<_>>()?;

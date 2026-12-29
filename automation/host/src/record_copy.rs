@@ -2,7 +2,7 @@
 use crate::runs::{automation_session, native_project_paths, SessionRuns};
 use anyhow::{Context, Result};
 use cluaiz_agents::memory::{backends::config, backends::copy_records::Row, directory, SessionFilter};
-use cluaiz_agents::workspace::record_copy::CopyProject;
+use cluaiz_agents::workspace::{project_org, record_copy::CopyProject};
 use cluaiz_automation::{format::{check::valid_name, Format}, journal::RunStore};
 use std::{collections::BTreeSet, fs, io::ErrorKind, path::Path};
 
@@ -42,9 +42,8 @@ fn definitions(root: &Path) -> Result<Vec<(String, String, String)>> {
     Ok(definitions)
 }
 fn record_org<'a>(
-    headers: &'a std::collections::BTreeMap<String, String>, session: &str, fallback: &'a str, ambiguous: bool,
+    headers: &'a std::collections::BTreeMap<String, String>, session: &str, fallback: &'a str,
 ) -> Result<&'a str> {
-    anyhow::ensure!(!ambiguous, "Native automation files share one location across organisations: {session}");
     let owner = headers.get(session).map_or(fallback, String::as_str);
     anyhow::ensure!(owner == fallback, "Native automation session belongs to another organisation: {session}");
     Ok(owner)
@@ -66,8 +65,6 @@ fn local_folders(projects: &[CopyProject]) -> Result<Vec<std::path::PathBuf>> {
 pub fn rows(kind: &str, projects: &[CopyProject]) -> Result<Option<Vec<Row>>> {
     if !matches!(kind, "automation" | "automation_run") { return Ok(None); }
     let _guard = cluaiz_automation::store::lock();
-    let org = directory::working_org(directory::LOCAL_USER).map_err(anyhow::Error::msg)?;
-    let ambiguous = directory::orgs_of(directory::LOCAL_USER)?.len() > 1;
     let source = config::named_store(config::FILES)?;
     let headers = source.list_sessions(&SessionFilter::default())?;
     let owners = headers.iter().filter(|header| header.kind.as_deref() == Some("automation"))
@@ -82,12 +79,13 @@ pub fn rows(kind: &str, projects: &[CopyProject]) -> Result<Option<Vec<Row>>> {
         let scope = store.scope_text();
         let project_id = crate::records::record_project_id(&scope)?;
         if settings.resolve("", Some(&project_id)).primary != config::FILES { continue; }
+        let org = project_org(&project_id).map_err(anyhow::Error::msg)?;
         let definitions = definitions(&store.agents)?;
         if kind == "automation" {
             for (name, file, text) in definitions {
                 let session = automation_session(&scope, &name);
-                let org = record_org(&owners, &session, &org, ambiguous)?;
-                rows.push((format!("{project_id}/{org}/{file}"), org.into(), text));
+                let org = record_org(&owners, &session, &org)?;
+                rows.push((format!("{project_id}/{file}"), org.into(), text));
             }
             continue;
         }
@@ -103,9 +101,9 @@ pub fn rows(kind: &str, projects: &[CopyProject]) -> Result<Option<Vec<Row>>> {
             let session = automation_session(&scope, &name);
             for &file in STATE_FILES {
                 let Some(text) = read_file(&runs.root(), &dir.join(file))? else { continue };
-                let org = record_org(&owners, &session, &org, ambiguous)?;
+                let org = record_org(&owners, &session, &org)?;
                 let _: serde_json::Map<String, serde_json::Value> = serde_json::from_str(&text).with_context(|| format!("Invalid automation state: {file}"))?;
-                rows.push((format!("{project_id}/{org}/{name}/{file}"), org.into(), text));
+                rows.push((format!("{project_id}/{name}/{file}"), org.into(), text));
             }
         }
     }
@@ -118,8 +116,6 @@ pub fn restore(kind: &str, projects: &[CopyProject], rows: &[Row]) -> Result<boo
     if !matches!(kind, "automation" | "automation_run") { return Ok(false); }
     if rows.is_empty() { return Ok(true); }
     let _guard = cluaiz_automation::store::lock();
-    let owner = directory::working_org(directory::LOCAL_USER).map_err(anyhow::Error::msg)?;
-    anyhow::ensure!(directory::orgs_of(directory::LOCAL_USER)?.len() <= 1, "Ambiguous native automation owner");
     let paths = cluaiz_automation::journal::Paths(std::sync::Arc::new(SessionRuns));
     let mut stores = std::collections::BTreeMap::new();
     for folder in local_folders(projects)? {
@@ -134,10 +130,9 @@ pub fn restore(kind: &str, projects: &[CopyProject], rows: &[Row]) -> Result<boo
     let mut pending = Vec::with_capacity(rows.len());
     let mut seen = BTreeSet::new();
     for (key, org, body) in rows {
-        let (id, suffix) = key.split_once('/').context("Missing automation project")?;
-        let (scope, file) = suffix.split_once('/').context("Missing automation owner")?;
-        anyhow::ensure!(scope == owner && org == &owner, "Invalid automation owner");
+        let (id, file) = key.split_once('/').context("Missing automation project")?;
         let store = stores.get(id).context("Unknown automation project")?;
+        anyhow::ensure!(*org == project_org(id).map_err(anyhow::Error::msg)?, "Invalid automation owner");
         let name = if kind == "automation" {
             let (_, name) = Format::of_file(file).context("Invalid automation file")?;
             anyhow::ensure!(valid_name(name) && !file.contains(['/', '\\', ':']) && seen.insert((id, name)), "Invalid or duplicate automation");
@@ -155,7 +150,7 @@ pub fn restore(kind: &str, projects: &[CopyProject], rows: &[Row]) -> Result<boo
         };
         let session = automation_session(&store.scope_text(), name);
         if let Some(header) = native.header(&session)? {
-            anyhow::ensure!(directory::org_of(&header) == owner, "Native automation session belongs to another organisation: {session}");
+            anyhow::ensure!(directory::org_of(&header) == *org, "Native automation session belongs to another organisation: {session}");
         }
     }
     for (root, path, body) in pending {

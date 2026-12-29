@@ -123,7 +123,7 @@ fn linked_project_facts_copy_with_their_native_location() -> Result<()> {
         "default": {"primary": "files"}
     }))?;
     settings.save()?;
-    let (found, _) = crate::workspace::projects::Projects::shared().link(&root, Some("Linked project"), None)?;
+    let (found, _) = crate::workspace::projects::Projects::shared().link("u_owner", &root, Some("Linked project"), None)?;
     for (base, name, text) in [
         (&found.work_dir, "shared", "shared fact"),
         (&found.work_dir, "secret", "shadowed fact"),

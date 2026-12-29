@@ -20,7 +20,7 @@ params:
   - name: "org_id"
     type: "string | null"
     req: false
-    desc: "The organisation (one the caller is a member of); the caller's working organisation when left out"
+    desc: "The organisation (one the caller is a member of); when left out the project's, if the caller is in it, else the caller's working organisation"
     example: null
   - name: "project_id"
     type: "string | null"
@@ -76,7 +76,7 @@ errors:
 
 Makes a new session and returns its header. The Engine makes the id (`s_<yyyymmdd>_<hhmmss>_<4 random lowercase letters or digits>`, local time, so ids sort by start time); a client never chooses it. Use the returned `id` as `session_id` in chat requests, `sessions.put_messages` and `agents.set`.
 
-The caller becomes the `owner`. Without `org_id` the session goes into the caller's working organisation (`users.switch`); with `org_id` the caller must be a member. Without `share`, the organisation's `default_share` is used. `kind` is `chat` (default) or `run`; an agent's own session is made by `agents.set`. With `project_id`, the session is routed to that project's storage rule.
+The caller becomes the `owner`. Without `org_id` the session goes into the organisation of its project when the caller is in that one, else into the caller's working organisation (`users.switch`); with `org_id` the caller must be a member. Without `share`, the organisation's `default_share` is used. `kind` is `chat` (default) or `run`; an agent's own session is made by `agents.set`. With `project_id`, the session is routed to that project's storage rule.
 
 ## Endpoint, execution and permissions
 
@@ -95,7 +95,7 @@ Send a Bearer token when API authentication is on. Authentication failures are H
 
 1. Refuse a bad `project_id`, a title over 500 characters, or an unknown `share` or `kind`
 2. Make the caller's user record when it is new
-3. Pick the organisation: `org_id` when the caller is a member, else the caller's working organisation
+3. Pick the organisation: `org_id` when the caller is a member, else the project's when the caller is in it, else the caller's working organisation
 4. Take `share`, else the organisation's `default_share`
 5. Make the id and, with `project_id`, route the session to that project's storage rule
 6. Save the header and return it

@@ -1,7 +1,7 @@
 use super::*;
 use anyhow::{Context, Result};
 use cluaiz_agents::{
-    memory::backends::{config, config::StorageConfig},
+    memory::{backends::{config, config::StorageConfig}, directory},
     workspace::projects::Projects,
 };
 use cluaiz_automation::journal::RunStore;
@@ -59,7 +59,7 @@ fn project_record_bridge_across_homes() -> Result<()> {
     let manifest = root.join("project.json");
     let bridge = crate::runs::SessionRuns;
     if phase.as_deref() == Some("create") {
-        let found = projects.create("Automation bridge", None)?;
+        let found = projects.create("u_owner", "Automation bridge", None)?;
         let rule = serde_json::from_value(json!({"primary":"auto_db","replicas":["replica"]}))?;
         settings.projects.insert(found.project.id.clone(), rule);
         settings.save()?;
@@ -85,11 +85,11 @@ fn project_record_bridge_across_homes() -> Result<()> {
     } else if phase.as_deref() == Some("native") {
         settings.default.primary = Some("files".into());
         settings.save()?;
-        let found = projects.create("Native automation", None)?;
+        let found = projects.create("u_owner", "Native automation", None)?;
         let project = found.work_dir.to_string_lossy();
         assert!(bridge.records(&project, "automation")?.is_none());
         bridge.put_record(&project, "automation", "native.json", "native body")?;
-        let key = format!("{}/org_u_owner/native.json", found.project.id);
+        let key = format!("{}/native.json", found.project.id);
         config::record_store("replica")?.records("automation")?;
         assert!(config::named_store("replica")?
             .record("automation", &key)?
@@ -165,7 +165,7 @@ fn project_record_bridge_across_homes() -> Result<()> {
                 assert!(bridge.records(&project, "user").is_err());
                 records::put(
                     "automation",
-                    &format!("{id}/org_u_owner/foreign.yaml"),
+                    &format!("{id}/foreign.yaml"),
                     "org_other",
                     "hidden",
                 )?;
@@ -173,7 +173,7 @@ fn project_record_bridge_across_homes() -> Result<()> {
                     .records(&project, "automation")?
                     .context("database")?
                     .is_empty());
-                records::delete("automation", &format!("{id}/org_u_owner/foreign.yaml"))?;
+                records::delete("automation", &format!("{id}/foreign.yaml"))?;
                 directory::save_org(&directory::Org {
                     id: "org_other".into(),
                     owner: directory::LOCAL_USER.into(),
@@ -182,30 +182,39 @@ fn project_record_bridge_across_homes() -> Result<()> {
                 let mut user = directory::ensure_user(directory::LOCAL_USER)?;
                 user.active_org = Some("org_other".into());
                 directory::save_user(&user)?;
-                assert!(bridge
-                    .records(&project, "automation_run")?
-                    .context("other org")?
-                    .is_empty());
+                assert_eq!(
+                    bridge
+                        .records(&project, "automation_run")?
+                        .context("another organisation is open")?[0]
+                        .1,
+                    "{\"value\":2}"
+                );
                 bridge.put_record(
                     &project,
                     "automation_run",
-                    "news/previous.json",
-                    "other organisation",
+                    "news/other.json",
+                    "made while another organisation is open",
                 )?;
-                bridge.delete_record(&project, "automation_run", "news/previous.json")?;
-                assert!(bridge
-                    .records(&project, "automation_run")?
-                    .context("other org deleted")?
-                    .is_empty());
                 user.active_org = None;
                 directory::save_user(&user)?;
                 assert_eq!(
                     bridge
                         .records(&project, "automation_run")?
-                        .context("first org unchanged")?[0]
+                        .context("back in Personal")?
+                        .iter()
+                        .find(|(name, _)| name == "news/previous.json")
+                        .context("previous")?
                         .1,
                     "{\"value\":2}"
                 );
+                assert_eq!(
+                    bridge
+                        .records(&project, "automation_run")?
+                        .context("both")?
+                        .len(),
+                    2
+                );
+                bridge.delete_record(&project, "automation_run", "news/other.json")?;
                 let mut down = settings.clone();
                 let spec = down.stores.get_mut("auto_db").context("auto db")?;
                 spec.kind = "plugin".into();

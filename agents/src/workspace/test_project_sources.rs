@@ -29,10 +29,10 @@ fn seen(dir: &Path, user: &str) -> Vec<String> {
 fn a_chat_sees_only_the_sources_of_its_own_project() -> Result<()> {
     isolated("workspace::projects::source_tests::a_chat_sees_only_the_sources_of_its_own_project", || {
         let projects = Projects::shared();
-        let alpha = projects.create("Alpha", None)?;
+        let alpha = projects.create("u_owner", "Alpha", None)?;
         let outside = std::env::temp_dir().join(format!("cluaiz-sources-linked-{}", uuid::Uuid::new_v4().simple()));
         std::fs::create_dir_all(&outside)?;
-        let (beta, _) = projects.link(&outside, Some("Beta"), None)?;
+        let (beta, _) = projects.link("u_owner", &outside, Some("Beta"), None)?;
         let personal = Projects::default_root();
         save_api(&alpha.folder, "alpha")?;
         save_api(&beta.folder, "beta")?;
@@ -65,7 +65,7 @@ fn a_chat_sees_only_the_sources_of_its_own_project() -> Result<()> {
 #[test]
 fn another_user_or_key_sees_no_sources_until_it_is_a_member() -> Result<()> {
     isolated("workspace::projects::source_tests::another_user_or_key_sees_no_sources_until_it_is_a_member", || {
-        let alpha = Projects::shared().create("Alpha", None)?;
+        let alpha = Projects::shared().create("u_owner", "Alpha", None)?;
         save_api(&alpha.folder, "alpha")?;
         save_api(&Projects::default_root(), "personal")?;
         std::fs::create_dir_all(alpha.folder.join("sources/apis/broken"))?;
@@ -90,10 +90,10 @@ fn another_user_or_key_sees_no_sources_until_it_is_a_member() -> Result<()> {
 fn a_project_never_gets_the_folder_of_the_personal_sources() -> Result<()> {
     isolated("workspace::projects::source_tests::a_project_never_gets_the_folder_of_the_personal_sources", || {
         let projects = Projects::shared();
-        assert!(projects.create("Sources", None)?.folder.ends_with("sources-2"));
+        assert!(projects.create("u_owner", "Sources", None)?.folder.ends_with("sources-2"));
         save_api(&Projects::default_root(), "personal")?;
-        assert!(projects.link(&Projects::default_root().join("sources"), None, None).is_err());
-        assert!(same_file(&projects.create("Sources", None)?.folder, &Projects::default_root().join("sources-3")));
+        assert!(projects.link("u_owner", &Projects::default_root().join("sources"), None, None).is_err());
+        assert!(same_file(&projects.create("u_owner", "Sources", None)?.folder, &Projects::default_root().join("sources-3")));
         Ok(())
     })
 }

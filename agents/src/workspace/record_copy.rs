@@ -1,6 +1,5 @@
 //! Native sources of project records for an offline storage copy.
 use super::{agent_folders, memory, project_id, projects::Projects, same_file, split_front_matter, AGENT_FOLDERS};
-use crate::memory::directory;
 use anyhow::{Context, Result};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -44,7 +43,7 @@ pub(crate) fn facts(project: &CopyProject) -> Result<Vec<Fact>> {
     let sources = project.private.iter().map(|path| (path.as_path(), true))
         .chain(folders.into_iter().rev().map(|path| (path, false)));
     let mut facts = BTreeMap::new();
-    let org = directory::personal_org(directory::LOCAL_USER);
+    let org = super::project_org(&project.id).map_err(anyhow::Error::msg)?;
     for (root, private) in sources {
         for agent in AGENT_FOLDERS.iter().take(if private { 1 } else { AGENT_FOLDERS.len() }) {
             let dir = root.join(agent).join("memory");
@@ -99,7 +98,7 @@ pub fn restore_file(root: &Path, path: &Path, text: &str) -> Result<()> {
 
 pub(crate) fn restore_fact(projects: &[CopyProject], key: &str, org: &str, text: &str, private: bool) -> Result<()> {
     let (id, name) = key.split_once('/').context("Invalid project memory id")?;
-    anyhow::ensure!(org == directory::personal_org(directory::LOCAL_USER), "Invalid project memory owner");
+    anyhow::ensure!(org == super::project_org(id).map_err(anyhow::Error::msg)?, "Invalid project memory owner");
     anyhow::ensure!(!name.is_empty() && name == memory::slug(name)
         && split_front_matter(text).0.get("name").and_then(|v| v.as_str()) == Some(name), "Project memory name mismatch");
     let project = projects.iter().find(|p| p.id == id).context("Unknown project memory workspace")?;

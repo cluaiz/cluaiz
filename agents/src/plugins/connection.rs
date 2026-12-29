@@ -1,4 +1,4 @@
-//! Connections belong to an authorised project inside the local owner's active organisation.
+//! Connections belong to an authorised project and are used by an admin of its organisation.
 use super::{Approved, super::net};
 use crate::memory::directory::{self, LOCAL_USER};
 use anyhow::{ensure, Result};
@@ -61,20 +61,14 @@ impl Scope {
     pub fn owner(work: &Path, owner: bool) -> Result<Self> {
         ensure!(owner, "Only the local owner can use a connection");
         directory::ensure_user(LOCAL_USER)?;
-        let org = directory::working_org(LOCAL_USER)?;
-        let organisation = directory::org(&org)?.ok_or_else(|| anyhow::anyhow!("Unknown organisation"))?;
-        ensure!(organisation.is_admin(LOCAL_USER) && organisation.deleting_after.is_none(), "Organisation owner or admin required");
         let dir = work.canonicalize()?;
         let mut projects = crate::workspace::projects::Projects::shared().list()?.into_iter()
             .filter(|p| p.work_dir.canonicalize().is_ok_and(|d| d == dir));
-        let id = projects.next().ok_or_else(|| anyhow::anyhow!("Select a registered project"))?.project.id;
+        let project = projects.next().ok_or_else(|| anyhow::anyhow!("Select a registered project"))?.project;
+        let (id, org) = (project.id.clone(), project.org());
         ensure!(valid(&id) && projects.next().is_none(), "Ambiguous connection project");
-        let belongs = if crate::memory::backends::records::files_primary("project", &id)? {
-            org == directory::personal_org(LOCAL_USER)
-        } else {
-            crate::memory::backends::records::get_for_org("project", &id, &org)?.is_some()
-        };
-        ensure!(belongs, "Project does not belong to the active organisation");
+        let organisation = directory::org(&org)?.ok_or_else(|| anyhow::anyhow!("Unknown organisation"))?;
+        ensure!(organisation.is_admin(LOCAL_USER) && organisation.deleting_after.is_none(), "Organisation owner or admin required");
         Ok(Self { work:dir, section: format!("$http:{org}:{id}"), id })
     }
 
@@ -94,7 +88,7 @@ impl Scope {
         let scope = Self::owner(&current.work,true)?;
         let h = crate::memory::store_for(session).header(session)?.ok_or_else(|| anyhow::anyhow!("No session"))?;
         ensure!(scope.id==current.id && h.project_id.as_ref()==Some(&scope.id)
-            && directory::owner_of(&h)==LOCAL_USER && directory::org_of(&h)==directory::working_org(LOCAL_USER)?,
+            && directory::owner_of(&h)==LOCAL_USER && directory::org_of(&h)==crate::workspace::project_org(&scope.id).map_err(anyhow::Error::msg)?,
             "Connection session mismatch");
         Ok(scope)
     }
