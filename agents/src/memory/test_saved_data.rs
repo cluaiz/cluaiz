@@ -91,7 +91,8 @@ impl Data {
             return Ok(std::fs::read_to_string(self.file(kind)?)?);
         }
         if kind != "session" {
-            let envelope: Value = serde_json::from_str(&config::named_store("db")?.record(kind, self.id(kind))?.context("record")?)?;
+            // Through the queue: what was saved just now may still wait in it
+            let envelope: Value = serde_json::from_str(&config::record_store("db")?.record(kind, self.id(kind))?.context("record")?)?;
             return Ok(envelope["body"].as_str().context("body")?.into());
         }
         let (url, chat) = (self.url.clone(), self.chat.clone());
@@ -115,7 +116,7 @@ impl Data {
         }
         if kind != "session" {
             let store = config::named_store("db")?;
-            let mut envelope: Value = serde_json::from_str(&store.record(kind, self.id(kind))?.context("record")?)?;
+            let mut envelope: Value = serde_json::from_str(&config::record_store("db")?.record(kind, self.id(kind))?.context("record")?)?;
             envelope["body"] = json!(body);
             return store.put_record(kind, self.id(kind), envelope["org_id"].as_str().context("org")?, &envelope.to_string());
         }
