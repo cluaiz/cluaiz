@@ -133,7 +133,7 @@ fn a_deleted_item_is_gone_and_a_late_save_brings_nothing_back() -> Result<()> {
         // As the bin of the system would keep it
         let (at, bin) = (folder(&w, &id), w.home.join("bin of the system"));
         copy(&at, &bin)?;
-        assert_eq!(w.ok(OWNER, "artifacts.delete", json!({ "id": id })).await?, json!({ "id": id }));
+        assert_eq!(w.ok(OWNER, "artifacts.delete", json!({ "id": id, "mode": "permanent" })).await?, json!({ "id": id, "went": "permanent" }));
         assert!(!at.exists() && folders(&root(&w)).is_empty() && w.list(OWNER, json!({})).await?.is_empty());
         for (method, params) in [("artifacts.get", json!({ "id": id })), ("artifacts.delete", json!({ "id": id })), ("artifacts.restore", json!({ "id": id, "version": 1 }))] {
             assert_eq!(w.no(OWNER, method, params).await?, "artifact_not_found", "{method}");

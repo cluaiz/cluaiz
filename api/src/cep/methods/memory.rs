@@ -1,9 +1,11 @@
 //! `memory.*`: a session's event log, its Chat Map (cards), search over it, export and import, and
 //! deleting a session's history with everything derived from it.
 
-use crate::cep::CallCtx;
+use crate::cep::{deletion, CallCtx};
 use crate::handlers::chat::{authorize, context_plan, recall};
+use cluaiz_agents::memory::{directory, store::SessionHeader};
 use cluaiz_cep::{Call, CepError, Meta, Registry, Scope};
+use cluaiz_core::{DeleteError, DeleteMode};
 use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::{json, Value};
@@ -17,6 +19,16 @@ const MAX_IMPORT_EVENTS: usize = 200_000;
 struct SessionId {
     /// The session: the same value as `session_id` in chat completions
     session_id: String,
+}
+
+#[derive(Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+struct DeleteSession {
+    /// The session: the same value as `session_id` in chat completions
+    session_id: String,
+    /// `bin` or `permanent`; without it the setting `delete.mode` counts
+    #[serde(default)]
+    mode: Option<deletion::Mode>,
 }
 
 #[derive(Deserialize, JsonSchema)]
@@ -233,13 +245,14 @@ pub fn register(registry: &mut Registry<CallCtx>) {
             Meta::new(Scope::Write, "Deletes a session's event log, ledger, saved KV, context reports and Chat Map")
                 .destructive()
                 .error(-32010, "event_log_unreadable", "The session's event log could not be removed")
+                .error(-32005, "no_bin", deletion::NO_BIN)
                 .example(
                 json!({ "session_id": "c1" }),
-                json!({ "session_id": "c1", "events": { "files": 1, "bytes": 2048 }, "ledger": true, "saved_kv": true, "folder_removed": true }),
+                json!({ "session_id": "c1", "events": { "files": 1, "bytes": 2048 }, "ledger": true, "saved_kv": true, "folder_removed": true, "went": "bin" }),
             ),
-            |_: CallCtx, call: Call, p: SessionId| async move {
+            |_: CallCtx, call: Call, p: DeleteSession| async move {
                 super::sessions::gate_write(&call, &p.session_id).await?;
-                delete_session(&p.session_id)
+                delete_session(&p.session_id, p.mode.map(Into::into))
             },
         )
         .add(
@@ -270,15 +283,34 @@ pub fn register(registry: &mut Registry<CallCtx>) {
 }
 
 /// Deletes a session with everything of it: event log (in its store), ledger, saved KV, Chat Map,
-/// approvals, context reports and its folder (blobs, agents, checkpoints). Used by `sessions.delete`
-/// and by the removal of a deleted organisation.
-pub(crate) fn delete_session(session: &str) -> Result<Value, CepError> {
-    cluaiz_agents::memory::agents::delete_tree(session).map_err(log_error)?;
-    // Recorded first: the line takes the organisation and owner from the header
-    cluaiz_agents::memory::activity::record(json!({ "kind": "session_deleted", "session": session }));
-    let events = cluaiz_agents::memory::store_for(session).delete_session(session).map_err(log_error)?;
-    // The saved KV first: the ledger removes the session's whole folder, KV included
+/// approvals, context reports and its folder (blobs, agents, checkpoints), as `mode` says (none: the
+/// setting). Used by `sessions.delete` and by the removal of a deleted organisation.
+///
+/// Into the bin goes the folder of a chat that is kept only in files and belongs to the machine's own
+/// user; put back, it is a chat again. What is derived from it is made anew then.
+pub(crate) fn delete_session(session: &str, mode: Option<DeleteMode>) -> Result<Value, CepError> {
+    let header = cluaiz_agents::memory::store_for(session).header(session).map_err(log_error)?.unwrap_or_else(|| SessionHeader { id: session.into(), ..Default::default() });
+    let folder = cluaiz_core::EnvironmentManager::current().session_dir(session);
+    let mode = mode.or_else(|| (!only_files(session)).then_some(DeleteMode::Permanent));
+    if mode == Some(DeleteMode::Bin) && !only_files(session) {
+        return Err(deletion::failure(DeleteError::NoBin("the chat is not kept in files alone".into()), "no_bin"));
+    }
+    // A cache, too large for a bin: it goes first in any case
     let kv = cluaiz_runtime::session_kv::delete(session);
+    let mut events = (0, 0);
+    let mut went = DeleteMode::Permanent;
+    if folder.is_dir() && mode != Some(DeleteMode::Permanent) {
+        let log = log_files(&folder);
+        // Without a bin the files go below, one by one, as in every store
+        let result = cluaiz_core::delete_with(&folder, mode, directory::owner_of(&header) == directory::LOCAL_USER, |_| Ok(()));
+        went = result.map_err(|error| deletion::failure(error, "event_log_unreadable"))?;
+        if went == DeleteMode::Bin { events = log; }
+    }
+    cluaiz_agents::memory::agents::delete_tree(session).map_err(log_error)?;
+    cluaiz_agents::memory::activity::record(json!({
+        "kind": "session_deleted", "session": session, "org": directory::org_of(&header), "user": directory::owner_of(&header),
+    }));
+    let left = cluaiz_agents::memory::store_for(session).delete_session(session).map_err(log_error)?;
     cluaiz_agents::ChatLedger::delete(session);
     cluaiz_agents::memory::app_index::forget(session);
     cluaiz_agents::memory::file_index::forget(session);
@@ -287,16 +319,30 @@ pub(crate) fn delete_session(session: &str) -> Result<Value, CepError> {
     cluaiz_agents::memory::external::forget_external(session);
     authorize::forget(session);
     context_plan::forget_reports(session);
-    // Everything else of the session is in its folder (blobs, saved KV, agent checkpoints)
-    let folder = cluaiz_core::EnvironmentManager::current().session_dir(session);
+    // Everything else of the session is in its folder (blobs, agent checkpoints)
     if folder.exists() {
         let _ = std::fs::remove_dir_all(&folder);
     }
     Ok(json!({
         "session_id": session,
-        "events": { "files": events.files, "bytes": events.bytes },
+        "events": { "files": left.files as u64 + events.0, "bytes": left.bytes + events.1 },
         "ledger": true,
         "saved_kv": kv,
         "folder_removed": !folder.exists(),
+        "went": went.as_str(),
     }))
+}
+
+/// Whether the chat is nowhere but in the files of this machine
+fn only_files(session: &str) -> bool {
+    let place = cluaiz_agents::memory::backends::config::resolve_session(session);
+    !cluaiz_agents::memory::external::is_external(session)
+        && place.primary == cluaiz_agents::memory::backends::config::FILES && place.replicas.is_empty() && place.assets.is_none()
+}
+
+/// Number and size of the files of its log and header
+fn log_files(folder: &std::path::Path) -> (u64, u64) {
+    let ours = |name: &str| name == "session.json" || name == "events.jsonl" || name.starts_with("events-");
+    let files = std::fs::read_dir(folder).into_iter().flatten().flatten().filter(|entry| ours(&entry.file_name().to_string_lossy()));
+    files.filter_map(|entry| entry.metadata().ok()).fold((0, 0), |(files, bytes), data| (files + 1, bytes + data.len()))
 }

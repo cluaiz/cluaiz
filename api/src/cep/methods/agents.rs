@@ -215,7 +215,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                         return Err(not_found(&p.name));
                     }
                     let id = agents::agent_session(&p.session_id, &p.name);
-                    super::memory::delete_session(&id)?;
+                    super::memory::delete_session(&id, Some(cluaiz_core::DeleteMode::Permanent))?;
                     Ok(json!({ "deleted": id }))
                 })
                 .await

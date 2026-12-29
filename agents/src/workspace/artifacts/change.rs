@@ -2,6 +2,7 @@
 
 use super::{folder, names, now, removed, root, Error, Item, Kind, Version, Viewer};
 use crate::memory::directory;
+use cluaiz_core::DeleteMode;
 use folder::{Record, Seen};
 use std::sync::{Mutex, MutexGuard};
 
@@ -164,15 +165,17 @@ pub fn update(viewer: &Viewer, id: &str, new: Change) -> Result<Item, Error> {
     })
 }
 
-/// Deletes it with all its versions; returns the item as it was
-pub fn delete(viewer: &Viewer, id: &str) -> Result<Item, Error> {
-    change(viewer, id, |item| {
-        // On a full disk the item must still go
-        if let Err(error) = removed::remember(&root(), item.owner(), &item.record) {
-            tracing::warn!("The saves of a deleted artifact are not remembered: {error}");
-        }
-        Ok(folder::remove(&item.folder, &item.record)?)
-    })
+/// Deletes it with all its versions as `mode` says (none: the setting); returns the item as it was, and
+/// how it went. The item of another person than the machine's own user never goes into the bin.
+pub fn delete(viewer: &Viewer, id: &str, mode: Option<DeleteMode>) -> Result<(Item, DeleteMode), Error> {
+    let _guard = lock();
+    let item = viewer.get(id)?;
+    // On a full disk the item must still go
+    if let Err(error) = removed::remember(&root(), item.owner(), &item.record) {
+        tracing::warn!("The saves of a deleted artifact are not remembered: {error}");
+    }
+    let went = folder::remove(&item.folder, &item.record, mode, item.owner() == directory::LOCAL_USER)?;
+    Ok((item, went))
 }
 
 /// Makes the content of a version the newest one

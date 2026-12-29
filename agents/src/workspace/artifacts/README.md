@@ -57,7 +57,7 @@ flowchart TD
 | The chat and the message of a version are named only to who may open that chat | an item outlives the access to its chat | always name them |
 | The title the chat uses is kept apart from the title the user gave (`chat_title`) | after a rename the next version still finds its item | match by the shown title, which makes a second item after every rename |
 | A wrong guess can be corrected with `separate` | two things in one chat can have the same title | ask the user at every save |
-| There is no Trash here: `delete` removes the item, and [`folder.rs`](folder.rs) `remove` is the one place for it | the system has a bin already; two of them hide from the user where a file went | a time in the record and a job that empties it |
+| There is no Trash here: `delete` moves the folder into the bin of the system or removes it, and [`folder.rs`](folder.rs) `remove` is the one place for it | the system has a bin already; two of them hide from the user where a file went | a time in the record and a job that empties it |
 | A deleted item leaves the digest of its saves (key and content) behind, not its id | clients save by themselves, so a window that is still open must not bring an item back. The item's own record is looked at first, so one that is put back from a bin is an item as before | a mark on the id, which would close the way back from the bin |
 | The chat's project comes from its header; if the caller may not open that project, the item has none | a client cannot put an item in a project by naming it | a `project_id` parameter |
 | An unknown id and another user's item give the same error | an answer must not tell that an item exists | `forbidden` |
@@ -84,7 +84,7 @@ renamed.
 | The folder was put back, from a bin or a backup | It is the item as before |
 | The owner, the project, the chat or the organisation is gone | An owner that cannot be found: the machine's own user has the item. Otherwise it stays with its owner; the project and the chat are shown as null, and an item of an organisation that ends goes to the owner's Personal |
 | The newest file was removed by hand | The item stays in the list; `get` answers `artifact_file_missing`, older versions can be read |
-| Other files in an item's folder | They stay, also when the item is deleted |
+| Other files in an item's folder | A permanent delete leaves them, with the folder; the bin gets the folder as it is |
 
 ## Settings
 

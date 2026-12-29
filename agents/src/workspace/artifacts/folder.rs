@@ -7,6 +7,7 @@
 
 use super::{names, Error, Kind};
 use crate::memory::unreadable;
+use cluaiz_core::{DeleteError, DeleteMode};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
@@ -365,11 +366,18 @@ pub(super) fn content(folder: &Path, record: &Record, version: &Version) -> Resu
     std::fs::read(real).map_err(gone)
 }
 
-/// The one place where an artifact is deleted, today for good. Its folder leaves the list with one
-/// rename, so a file that a program holds open on Windows is an error and the item stays whole. A folder
-/// in which the user put other files stays with them; then the record goes last.
-pub(super) fn remove(folder: &Path, record: &Record) -> std::io::Result<()> {
+/// The one place where an artifact is deleted: its whole folder into the bin, from where it can be put
+/// back as it was, or for good.
+pub(super) fn remove(folder: &Path, record: &Record, mode: Option<DeleteMode>, own: bool) -> Result<DeleteMode, DeleteError> {
+    let went = cluaiz_core::delete_with(folder, mode, own, |folder| Ok(remove_for_good(folder, record)?))?;
     unreadable::forget("artifact", &record.id);
+    Ok(went)
+}
+
+/// The folder leaves the list with one rename, so a file that a program holds open on Windows is an error
+/// and the item stays whole. A folder in which the user put other files stays with them; then the record
+/// goes last.
+fn remove_for_good(folder: &Path, record: &Record) -> std::io::Result<()> {
     let damaged = format!("{}.damaged", names::RECORD);
     let ours = |name: &str| [&record.file, VERSIONS, names::RECORD, &damaged].contains(&name);
     let mut others = false;

@@ -26,7 +26,7 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 
 /// In the workspace. No file method opens it (`cep::roots::closed`)
-const FOLDER: &str = ".artifact";
+pub const FOLDER: &str = ".artifact";
 
 /// The one place of every artifact, whoever made it
 pub fn root() -> PathBuf {
@@ -80,6 +80,8 @@ pub enum Error {
     TooLarge { limit: u64, size: u64 },
     /// The item is there, its file was removed by hand
     FileMissing,
+    /// It was not deleted
+    Delete(cluaiz_core::DeleteError),
     Io(std::io::Error),
     /// The projects or organisations could not be read
     Store(anyhow::Error),
@@ -88,6 +90,12 @@ pub enum Error {
 impl From<std::io::Error> for Error {
     fn from(error: std::io::Error) -> Self {
         Self::Io(error)
+    }
+}
+
+impl From<cluaiz_core::DeleteError> for Error {
+    fn from(error: cluaiz_core::DeleteError) -> Self {
+        Self::Delete(error)
     }
 }
 

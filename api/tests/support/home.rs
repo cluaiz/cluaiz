@@ -27,6 +27,8 @@ pub fn isolated<F: std::future::Future<Output = Result<()>>>(name: &str, test: i
 pub fn child(name: &str, home: &Path) -> Result<Command> {
     let mut command = Command::new(std::env::current_exe()?);
     command.args([name, "--exact", "--nocapture", "--include-ignored"]).env("CLUAIZ_HOME", home).env(CHILD, name);
+    // A test never uses the bin or the desktop of the person who runs it
+    command.env("XDG_DATA_HOME", home.join("data")).env_remove("XDG_CURRENT_DESKTOP");
     Ok(command)
 }
 

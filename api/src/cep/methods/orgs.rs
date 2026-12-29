@@ -339,7 +339,7 @@ pub(crate) fn remove_due_orgs(now: chrono::DateTime<chrono::Utc>) -> Vec<(String
         let mut gone = 0;
         let mut failed = false;
         for session in &sessions {
-            match super::memory::delete_session(session) {
+            match super::memory::delete_session(session, Some(cluaiz_core::DeleteMode::Permanent)) {
                 Ok(_) => gone += 1,
                 Err(e) => {
                     failed = true;

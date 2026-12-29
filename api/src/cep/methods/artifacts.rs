@@ -2,7 +2,7 @@
 //! The content is stored and given back; nothing here opens, runs or renders it.
 
 use super::sessions::{gate_write, user_of};
-use crate::cep::{roots, CallCtx};
+use crate::cep::{deletion, roots, CallCtx};
 use base64::prelude::*;
 use cluaiz_agents::memory::{directory, store_for};
 use cluaiz_agents::workspace::artifacts::{self, Change, Error, Filter, Item, Kind, New, Saved, Viewer};
@@ -107,6 +107,9 @@ struct Update {
 struct Delete {
     /// The item's id
     id: String,
+    /// `bin` or `permanent`; without it the setting `delete.mode` counts
+    #[serde(default)]
+    mode: Option<deletion::Mode>,
 }
 
 #[derive(Deserialize, JsonSchema)]
@@ -134,6 +137,7 @@ fn failure(error: Error) -> CepError {
         Error::Invalid(field) => roots::invalid(field, &format!("`{field}` is not valid here")),
         Error::TooLarge { limit, size } => CepError::too_large(limit, size),
         Error::FileMissing => CepError::not_found("artifact_file_missing", "The item is in the list, but its file was removed from its folder"),
+        Error::Delete(error) => deletion::failure(error, "filesystem_error"),
         Error::Io(error) => roots::io_error("artifacts", error),
         Error::Store(error) => CepError::unavailable("projects_unavailable", format!("{error:#}")),
     }
@@ -299,12 +303,13 @@ pub fn register(registry: &mut Registry<CallCtx>) {
             changes(Meta::new(Scope::Write, "Deletes an item with all its versions"))
                 .destructive()
                 .idempotent(true)
-                .example(json!({ "id": "a_5f0c2d7e9b1a4c3e8f6d0b2a4c6e8f10" }), json!({ "id": "a_5f0c2d7e9b1a4c3e8f6d0b2a4c6e8f10" })),
+                .error(-32005, "no_bin", deletion::NO_BIN)
+                .example(json!({ "id": "a_5f0c2d7e9b1a4c3e8f6d0b2a4c6e8f10" }), json!({ "id": "a_5f0c2d7e9b1a4c3e8f6d0b2a4c6e8f10", "went": "bin" })),
             |_: CallCtx, call: Call, p: Delete| async move {
                 blocking(&call, move |viewer| {
-                    let item = artifacts::delete(viewer, &p.id)?;
+                    let (item, went) = artifacts::delete(viewer, &p.id, p.mode.map(Into::into))?;
                     tell("deleted", &item, viewer);
-                    Ok(json!({ "id": item.id() }))
+                    Ok(json!({ "id": item.id(), "went": went.as_str() }))
                 })
                 .await
             },
