@@ -256,6 +256,7 @@ console.log(reply.result);
 ## Limits, state and related operations
 
 - **`path`:** only for the owner calling from the Engine's own machine. An API key and a caller on another machine never get it. Behind a reverse proxy on the Engine's machine every caller looks local.
+- **`session_id` and `message_id`:** null when the chat is gone or the caller may not open it.
 - **Content is untrusted:** a page may hold scripts. Show it in a sandboxed frame.
 
 - [`artifacts.save`](artifacts.save.md)

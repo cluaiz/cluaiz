@@ -158,7 +158,9 @@ fn only_a_kept_chat_saves_and_the_item_outlives_it() -> Result<()> {
         let hers = w.page("ann", &own, "m1:0", "Mine", "<html>1").await?["artifact"]["id"].clone();
         w.ok(OWNER, "sessions.delete", json!({ "session_id": chat })).await?;
         w.ok("ann", "sessions.delete", json!({ "session_id": own })).await?;
-        assert_eq!(w.list(OWNER, json!({ "project_id": project })).await?[0]["id"], id);
+        let kept = &w.list(OWNER, json!({ "project_id": project })).await?[0];
+        // A chat that is gone is open to nobody, so it is not named either
+        assert!(kept["id"] == id && kept["session_id"].is_null() && kept["message_id"].is_null(), "{kept}");
         assert_eq!(w.text(&id, None).await?, "<html>1");
         assert_eq!(w.ok(OWNER, "artifacts.update", json!({ "id": id, "title": "Kept" })).await?["title"], "Kept");
         assert_eq!(w.list("ann", json!({})).await?[0]["id"], hers);
@@ -189,6 +191,8 @@ fn a_viewer_reads_a_member_writes_and_others_know_nothing() -> Result<()> {
         assert_eq!(w.list("ann", json!({})).await?.len(), 1);
         let seen = w.ok("ann", "artifacts.get", json!({ "id": id })).await?;
         assert!(seen["text"] == "<html>2" && seen.get("path").is_none(), "{seen}");
+        // Ann reads the project, not the owner's chat
+        assert!(seen["artifact"]["session_id"].is_null() && seen["versions"][0]["message_id"].is_null() && seen["versions"][0]["session_id"].is_null(), "{seen}");
         assert!(w.ok(OWNER, "artifacts.get", json!({ "id": id })).await?["path"].is_string());
         let hers = w.chat("ann", Some(&project)).await?;
         let mut version = page(&hers, "a2", "Shop", "<html>x");

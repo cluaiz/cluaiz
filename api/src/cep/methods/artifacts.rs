@@ -5,7 +5,7 @@ use super::sessions::{gate_write, user_of};
 use crate::cep::{roots, CallCtx};
 use base64::prelude::*;
 use cluaiz_agents::memory::store_for;
-use cluaiz_agents::workspace::artifacts::{self, Change, Error, Filter, Item, Kind, New, Saved};
+use cluaiz_agents::workspace::artifacts::{self, Change, Error, Filter, Item, Kind, New, Saved, Viewer};
 use cluaiz_cep::{Call, CepError, Meta, Registry, Scope};
 use schemars::JsonSchema;
 use serde::Deserialize;
@@ -148,8 +148,10 @@ fn failure(error: Error) -> CepError {
     }
 }
 
-async fn blocking<T: Send + 'static>(work: impl FnOnce() -> Result<T, Error> + Send + 'static) -> Result<T, CepError> {
-    tokio::task::spawn_blocking(work).await.map_err(|_| CepError::internal("artifacts"))?.map_err(failure)
+/// `work` for the caller, whose access is asked for once in an answer
+async fn blocking<T: Send + 'static>(call: &Call, work: impl FnOnce(&Viewer) -> Result<T, Error> + Send + 'static) -> Result<T, CepError> {
+    let user = user_of(call);
+    tokio::task::spawn_blocking(move || work(&Viewer::new(&user))).await.map_err(|_| CepError::internal("artifacts"))?.map_err(failure)
 }
 
 fn kind(name: &str) -> Result<Kind, CepError> {
@@ -177,9 +179,10 @@ pub async fn trash_job() {
     let mut tick = tokio::time::interval(TRASH_CHECK);
     loop {
         tick.tick().await;
-        match blocking(|| artifacts::empty_trash(chrono::Utc::now())).await {
-            Ok(removed) => removed.iter().for_each(|(item, user)| tell("deleted", item, user)),
-            Err(error) => tracing::warn!("Trash of the artifacts was not looked at: {}", error.message),
+        match tokio::task::spawn_blocking(|| artifacts::empty_trash(chrono::Utc::now())).await {
+            Ok(Ok(removed)) => removed.iter().for_each(|(item, user)| tell("deleted", item, user)),
+            Ok(Err(error)) => tracing::warn!("Trash of the artifacts was not looked at: {error:?}"),
+            Err(_) => tracing::warn!("Trash of the artifacts was not looked at"),
         }
     }
 }
@@ -222,20 +225,19 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                     (None, Some(data)) => BASE64_STANDARD.decode(data).map_err(|_| roots::invalid("data_base64", "Invalid base64 data"))?,
                     _ => return Err(roots::invalid("text", "Provide exactly one of text or data_base64")),
                 };
-                let user = user_of(&call);
-                blocking(move || {
+                blocking(&call, move |viewer| {
                     let project = store_for(&p.session_id).header(&p.session_id)?.and_then(|header| header.project_id);
                     let new = New { session_id: p.session_id, project, message_id: p.message_id, key: p.key, id: p.id, title: p.title, kind, extension: p.extension, bytes };
-                    let (saved, item) = artifacts::save(&user, new)?;
+                    let (saved, item) = artifacts::save(viewer, new)?;
                     if saved != Saved::Same {
-                        tell("saved", &item, &user);
+                        tell("saved", &item, viewer.user());
                     }
                     let saved = match saved {
                         Saved::New => "new",
                         Saved::Version => "version",
                         Saved::Same => "same",
                     };
-                    Ok(json!({ "saved": saved, "artifact": item.show() }))
+                    Ok(json!({ "saved": saved, "artifact": viewer.show(&item) }))
                 })
                 .await
             },
@@ -257,10 +259,9 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                     limit: p.limit.unwrap_or(PAGE).clamp(1, MAX_PAGE),
                     after: p.after,
                 };
-                let user = user_of(&call);
-                blocking(move || {
-                    let page = artifacts::list(&user, &filter)?;
-                    let items: Vec<_> = page.items.iter().map(Item::show).collect();
+                blocking(&call, move |viewer| {
+                    let page = artifacts::list(viewer, &filter)?;
+                    let items: Vec<_> = page.items.iter().map(|item| viewer.show(item)).collect();
                     Ok(json!({ "artifacts": items, "total": page.total, "next": page.next }))
                 })
                 .await
@@ -277,15 +278,15 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                         "path": "C:/Users/me/.cluaiz/workspace/office-report/artifacts/Quarterly report/versions/1.md", "text": "# Quarterly report\n" }),
                 ),
             |ctx: CallCtx, call: Call, p: Get| async move {
-                let (user, host) = (user_of(&call), call.principal.owner && !ctx.remote);
-                blocking(move || {
-                    let item = artifacts::get(&user, &p.id)?;
-                    let versions: Vec<_> = item
-                        .versions()
-                        .iter()
-                        .map(|v| json!({ "number": v.number, "created": v.created, "size": v.size, "extension": v.extension, "session_id": v.session_id, "message_id": v.message_id, "made_by": v.made_by }))
-                        .collect();
-                    let mut answer = json!({ "artifact": item.show(), "versions": versions });
+                let host = call.principal.owner && !ctx.remote;
+                blocking(&call, move |viewer| {
+                    let item = viewer.get(&p.id)?;
+                    let version = |v: &artifacts::Version| {
+                        let (session_id, message_id) = viewer.origin(v);
+                        json!({ "number": v.number, "created": v.created, "size": v.size, "extension": v.extension, "session_id": session_id, "message_id": message_id, "made_by": v.made_by })
+                    };
+                    let versions: Vec<_> = item.versions().iter().map(version).collect();
+                    let mut answer = json!({ "artifact": viewer.show(&item), "versions": versions });
                     if host {
                         answer["path"] = json!(roots::display(&item.path(p.version)?));
                     }
@@ -306,11 +307,10 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                 .idempotent(true)
                 .example(json!({ "id": "a_5f0c2d7e9b1a4c3e8f6d0b2a4c6e8f10", "title": "Quarterly report", "starred": false }), example()),
             |_: CallCtx, call: Call, p: Update| async move {
-                let user = user_of(&call);
-                blocking(move || {
-                    let item = artifacts::update(&user, &p.id, Change { title: p.title, starred: p.starred, pinned: p.pinned })?;
-                    tell("changed", &item, &user);
-                    Ok(json!(item.show()))
+                blocking(&call, move |viewer| {
+                    let item = artifacts::update(viewer, &p.id, Change { title: p.title, starred: p.starred, pinned: p.pinned })?;
+                    tell("changed", &item, viewer.user());
+                    Ok(json!(viewer.show(&item)))
                 })
                 .await
             },
@@ -323,11 +323,10 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                 .error(-32602, "invalid_params", "`forever` for an item that is not in Trash")
                 .example(json!({ "id": "a_5f0c2d7e9b1a4c3e8f6d0b2a4c6e8f10" }), json!({ "id": "a_5f0c2d7e9b1a4c3e8f6d0b2a4c6e8f10", "deleted": "2026-12-25T11:00:00.000Z" })),
             |_: CallCtx, call: Call, p: Delete| async move {
-                let user = user_of(&call);
-                blocking(move || {
-                    let item = artifacts::delete(&user, &p.id, p.forever)?;
-                    tell("deleted", &item, &user);
-                    Ok(json!({ "id": item.id(), "deleted": item.show().deleted }))
+                blocking(&call, move |viewer| {
+                    let item = artifacts::delete(viewer, &p.id, p.forever)?;
+                    tell("deleted", &item, viewer.user());
+                    Ok(json!({ "id": item.id(), "deleted": viewer.show(&item).deleted }))
                 })
                 .await
             },
@@ -337,11 +336,10 @@ pub fn register(registry: &mut Registry<CallCtx>) {
             changes(Meta::new(Scope::Write, "Takes an item out of Trash; with `version`, makes that version's content the newest version"))
                 .example(json!({ "id": "a_5f0c2d7e9b1a4c3e8f6d0b2a4c6e8f10" }), example()),
             |_: CallCtx, call: Call, p: Restore| async move {
-                let user = user_of(&call);
-                blocking(move || {
-                    let item = artifacts::restore(&user, &p.id, p.version)?;
-                    tell("changed", &item, &user);
-                    Ok(json!(item.show()))
+                blocking(&call, move |viewer| {
+                    let item = artifacts::restore(viewer, &p.id, p.version)?;
+                    tell("changed", &item, viewer.user());
+                    Ok(json!(viewer.show(&item)))
                 })
                 .await
             },
@@ -352,12 +350,11 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                 .error(-32602, "invalid_params", "The item has only one version, or it is in Trash")
                 .example(json!({ "id": "a_0d1e", "version": 2 }), json!({ "artifact": example(), "from": example() })),
             |_: CallCtx, call: Call, p: Separate| async move {
-                let user = user_of(&call);
-                blocking(move || {
-                    let (own, from) = artifacts::separate(&user, &p.id, p.version)?;
-                    tell("saved", &own, &user);
-                    tell("changed", &from, &user);
-                    Ok(json!({ "artifact": own.show(), "from": from.show() }))
+                blocking(&call, move |viewer| {
+                    let (own, from) = artifacts::separate(viewer, &p.id, p.version)?;
+                    tell("saved", &own, viewer.user());
+                    tell("changed", &from, viewer.user());
+                    Ok(json!({ "artifact": viewer.show(&own), "from": viewer.show(&from) }))
                 })
                 .await
             },

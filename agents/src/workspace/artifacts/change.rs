@@ -1,7 +1,7 @@
 //! Every change of an artifact. All of them hold the lock of the project folders, so two saves, or
 //! a save and a renamed project, never work on one folder at once.
 
-use super::{folder, names, now, personal, places, projects, stamp, Error, Item, Kind, Place, Version};
+use super::{folder, names, now, personal, places, projects, stamp, Error, Item, Kind, Place, Version, Viewer};
 use crate::memory::directory;
 use folder::{Record, Seen};
 use std::time::{Duration, SystemTime};
@@ -44,9 +44,9 @@ fn writable(items: &mut Vec<Item>, id: &str) -> Result<Item, Error> {
     if item.write { Ok(item) } else { Err(Error::ReadOnly) }
 }
 
-fn change(user: &str, id: &str, edit: impl FnOnce(&mut Item) -> Result<(), Error>) -> Result<Item, Error> {
+fn change(viewer: &Viewer, id: &str, edit: impl FnOnce(&mut Item) -> Result<(), Error>) -> Result<Item, Error> {
     let _guard = projects::lock();
-    let mut item = writable(&mut super::all(&places(user)?), id)?;
+    let mut item = writable(&mut super::all(&places(&viewer.user)?), id)?;
     edit(&mut item)?;
     Ok(item)
 }
@@ -75,7 +75,7 @@ fn first(place: &Place, title: String, kind: Kind, version: Version, seen: Vec<S
 
 /// Saves what a chat made: the same key and content once, else a version of the item the user had
 /// open, else of the item of the same chat, type and title, else a new item.
-pub fn save(user: &str, new: New) -> Result<(Saved, Item), Error> {
+pub fn save(viewer: &Viewer, new: New) -> Result<(Saved, Item), Error> {
     let limits = settings();
     if new.bytes.len() as u64 > limits.max_file_bytes() {
         return Err(Error::TooLarge { limit: limits.max_file_bytes(), size: new.bytes.len() as u64 });
@@ -97,14 +97,14 @@ pub fn save(user: &str, new: New) -> Result<(Saved, Item), Error> {
         sha256: seen.sha256.clone(),
         session_id: Some(new.session_id.clone()),
         message_id: new.message_id,
-        made_by: Some(user.into()),
+        made_by: Some(viewer.user.clone()),
         later: Default::default(),
     };
 
     let _guard = projects::lock();
-    let places = places(user)?;
+    let places = places(&viewer.user)?;
     // A project the user may not know of, or that is gone, is as none: the work is still saved
-    let place = places.iter().find(|place| new.project.is_some() && place.project == new.project).cloned().unwrap_or_else(|| personal(user));
+    let place = places.iter().find(|place| new.project.is_some() && place.project == new.project).cloned().unwrap_or_else(|| personal(&viewer.user));
     let mut items = super::all(&places);
     // Also in Trash: a second window that saves late must not bring back what the user removed
     if let Some(at) = items.iter().position(|item| item.record.seen.contains(&seen)) {
@@ -145,9 +145,9 @@ pub struct Change {
 }
 
 /// Rename, star, pin. The folder keeps its name: a program may have the file open.
-pub fn update(user: &str, id: &str, new: Change) -> Result<Item, Error> {
+pub fn update(viewer: &Viewer, id: &str, new: Change) -> Result<Item, Error> {
     let title = new.title.map(|title| names::title(&title).ok_or(Error::Invalid("title"))).transpose()?;
-    change(user, id, |item| {
+    change(viewer, id, |item| {
         let r = &mut item.record;
         r.title = title.unwrap_or_else(|| r.title.clone());
         r.starred = new.starred.unwrap_or(r.starred);
@@ -157,8 +157,8 @@ pub fn update(user: &str, id: &str, new: Change) -> Result<Item, Error> {
 }
 
 /// To Trash, or with `forever` out of it for good; returns the item as it was then
-pub fn delete(user: &str, id: &str, forever: bool) -> Result<Item, Error> {
-    change(user, id, |item| {
+pub fn delete(viewer: &Viewer, id: &str, forever: bool) -> Result<Item, Error> {
+    change(viewer, id, |item| {
         if forever {
             if item.record.deleted.is_none() {
                 return Err(Error::Invalid("forever"));
@@ -174,24 +174,24 @@ pub fn delete(user: &str, id: &str, forever: bool) -> Result<Item, Error> {
 }
 
 /// Out of Trash; with `version`, the content of that version as the newest one
-pub fn restore(user: &str, id: &str, version: Option<u32>) -> Result<Item, Error> {
-    change(user, id, |item| {
+pub fn restore(viewer: &Viewer, id: &str, version: Option<u32>) -> Result<Item, Error> {
+    change(viewer, id, |item| {
         item.record.deleted = None;
         let current = item.record.current().map(|v| v.number);
         let Some(number) = version.filter(|number| Some(*number) != current) else {
             return Ok(folder::save_record(&item.folder, &item.record)?);
         };
         let (old, bytes) = item.read(Some(number))?;
-        let old = Version { created: now(), made_by: Some(user.into()), size: bytes.len() as u64, sha256: folder::digest(&bytes), ..old.clone() };
+        let old = Version { created: now(), made_by: Some(viewer.user.clone()), size: bytes.len() as u64, sha256: folder::digest(&bytes), ..old.clone() };
         Ok(folder::add(&item.folder, &mut item.record, old, &bytes, settings().keep_versions)?)
     })
 }
 
 /// One version as an item of its own; returns it and the item it was in. The new item is written
 /// first: stopped in between, the version is in both.
-pub fn separate(user: &str, id: &str, number: u32) -> Result<(Item, Item), Error> {
+pub fn separate(viewer: &Viewer, id: &str, number: u32) -> Result<(Item, Item), Error> {
     let _guard = projects::lock();
-    let places = places(user)?;
+    let places = places(&viewer.user)?;
     let mut from = writable(&mut super::all(&places), id)?;
     if from.record.deleted.is_some() || from.record.versions.len() < 2 {
         return Err(Error::Invalid("version"));

@@ -18,10 +18,11 @@ pub use change::{delete, empty_trash, restore, save, separate, update, Change, N
 pub use folder::Version;
 
 use super::{projects, sources};
-use crate::memory::directory;
+use crate::memory::{directory, store_for};
 use folder::Record;
 use serde::{Deserialize, Serialize};
-use std::collections::HashSet;
+use std::cell::RefCell;
+use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 
 pub const FOLDER: &str = "artifacts";
@@ -146,7 +147,7 @@ impl Item {
         &self.record.versions
     }
 
-    pub fn show(&self) -> Shown<'_> {
+    fn show<'a>(&'a self, (session_id, message_id): (Option<&'a str>, Option<&'a str>)) -> Shown<'a> {
         let (r, v) = (&self.record, self.record.current());
         Shown {
             id: &r.id,
@@ -156,8 +157,8 @@ impl Item {
             size: v.map_or(0, |v| v.size),
             version: v.map_or(0, |v| v.number),
             project_id: r.project_id.as_deref(),
-            session_id: v.and_then(|v| v.session_id.as_deref()),
-            message_id: v.and_then(|v| v.message_id.as_deref()),
+            session_id,
+            message_id,
             created: &r.created,
             updated: &r.updated,
             starred: r.starred,
@@ -182,6 +183,50 @@ impl Item {
 
     pub fn path(&self, number: Option<u32>) -> Result<PathBuf, Error> {
         Ok(folder::file_of(&self.folder, &self.record, self.version(number)?))
+    }
+}
+
+/// One user, and what this user may open. Each chat is asked for once in an answer
+pub struct Viewer {
+    user: String,
+    chats: RefCell<HashMap<String, bool>>,
+}
+
+impl Viewer {
+    pub fn new(user: &str) -> Self {
+        Self { user: user.into(), chats: RefCell::default() }
+    }
+
+    pub fn user(&self) -> &str {
+        &self.user
+    }
+
+    /// Whether the user may open the chat. One that is gone is open to nobody
+    fn opens_chat(&self, session: &str) -> bool {
+        let ask = || match store_for(session).header(session) {
+            Ok(header) => header.is_some_and(|header| directory::may_open(&header, &self.user)),
+            Err(error) => {
+                tracing::warn!("The chat of an artifact cannot be read: {error:#}");
+                false
+            }
+        };
+        *self.chats.borrow_mut().entry(session.into()).or_insert_with(ask)
+    }
+
+    pub fn show<'a>(&self, item: &'a Item) -> Shown<'a> {
+        item.show(item.record.current().map_or((None, None), |version| self.origin(version)))
+    }
+
+    /// The chat and the message a version is from, for a user who may open that chat
+    pub fn origin<'a>(&self, version: &'a Version) -> (Option<&'a str>, Option<&'a str>) {
+        match version.session_id.as_deref().filter(|session| self.opens_chat(session)) {
+            Some(session) => (Some(session), version.message_id.as_deref()),
+            None => (None, None),
+        }
+    }
+
+    pub fn get(&self, id: &str) -> Result<Item, Error> {
+        readable(&self.user)?.into_iter().find(|item| item.record.id == id).ok_or(Error::NotFound)
     }
 }
 
@@ -253,10 +298,6 @@ fn readable(user: &str) -> Result<Vec<Item>, Error> {
     Ok(all(&places))
 }
 
-pub fn get(user: &str, id: &str) -> Result<Item, Error> {
-    readable(user)?.into_iter().find(|item| item.record.id == id).ok_or(Error::NotFound)
-}
-
 #[derive(Default)]
 pub struct Filter {
     pub project: Option<String>,
@@ -281,11 +322,11 @@ pub struct Page {
 
 /// Newest change of content first. A page goes on after the last item of the one before, so a new
 /// item in between moves nothing.
-pub fn list(user: &str, filter: &Filter) -> Result<Page, Error> {
+pub fn list(viewer: &Viewer, filter: &Filter) -> Result<Page, Error> {
     let query = filter.query.as_deref().map(|text| text.trim().to_lowercase()).unwrap_or_default();
     let places = {
         let _guard = projects::lock();
-        places(user)?
+        places(&viewer.user)?
     };
     let asked = |place: &Place| match &filter.project {
         Some(id) => place.project.as_ref() == Some(id),
