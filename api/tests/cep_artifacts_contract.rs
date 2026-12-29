@@ -254,6 +254,9 @@ fn a_viewer_reads_a_member_writes_and_others_know_nothing() -> Result<()> {
         assert!(owners["pinned"] == true && owners["starred"] == false, "{owners}");
         assert!(w.list("ann", json!({ "starred": true, "pinned": false })).await?.len() == 1 && w.list(OWNER, json!({ "starred": true })).await?.is_empty());
         assert_eq!(w.page("ann", &hers, "a1", "Hers", "<html>x").await?["artifact"]["project_id"], json!(project));
+        let folder = Projects::shared().get(&project)?.context("project")?.folder;
+        let record: Value = serde_json::from_slice(&std::fs::read(folder.join("artifacts/Hers/artifact.json"))?)?;
+        assert_eq!((&record["owner"], &record["org_id"]), (&json!("u_token_ann"), &json!("org_u_owner")));
         Ok(())
     })
 }

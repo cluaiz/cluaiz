@@ -71,6 +71,12 @@ pub(super) struct Mark {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub(super) struct Record {
     pub id: String,
+    /// Whose it is (a user's id). None: not known
+    #[serde(default)]
+    pub owner: Option<String>,
+    /// The organisation it was made in
+    #[serde(default)]
+    pub org_id: Option<String>,
     pub title: String,
     #[serde(rename = "type")]
     pub kind: Kind,
@@ -204,6 +210,8 @@ fn recover(folder: &Path) -> Option<Record> {
     let (created, updated) = (versions.first()?.created.clone(), versions.last()?.created.clone());
     Some(Record {
         id: String::new(),
+        owner: None,
+        org_id: None,
         title: Path::new(&file).file_stem()?.to_string_lossy().to_string(),
         kind: Kind::of(&versions.last()?.extension),
         file,

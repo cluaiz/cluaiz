@@ -11,8 +11,9 @@ const KEY_BYTES: usize = 200;
 /// What a client saves
 pub struct New {
     pub session_id: String,
-    /// The project of the chat, from its header
+    /// The project and the organisation of the chat, from its header
     pub project: Option<String>,
+    pub org: String,
     pub message_id: Option<String>,
     pub key: String,
     /// The item the user had open
@@ -48,9 +49,11 @@ fn change(viewer: &Viewer, id: &str, edit: impl FnOnce(&mut Item) -> Result<(), 
     Ok(item)
 }
 
-fn first(place: &Place, title: String, kind: Kind, version: Version, seen: Vec<Seen>, chat_title: String, bytes: &[u8]) -> Result<Item, Error> {
+fn first(place: &Place, (owner, org_id): (Option<String>, Option<String>), title: String, kind: Kind, version: Version, seen: Vec<Seen>, chat_title: String, bytes: &[u8]) -> Result<Item, Error> {
     let mut record = Record {
         id: format!("a_{}", uuid::Uuid::new_v4().simple()),
+        owner,
+        org_id,
         title,
         kind,
         file: String::new(),
@@ -97,6 +100,7 @@ pub fn save(viewer: &Viewer, new: New) -> Result<(Saved, Item), Error> {
         later: Default::default(),
     };
 
+    let org = viewer.project(new.project.as_deref())?.map_or(new.org, |project| project.org());
     let _guard = projects::lock();
     let places = places(&viewer.user)?;
     // A project the user may not know of, or that is gone, is as none: the work is still saved
@@ -120,7 +124,7 @@ pub fn save(viewer: &Viewer, new: New) -> Result<(Saved, Item), Error> {
         if !place.write {
             return Err(Error::ReadOnly);
         }
-        return Ok((Saved::New, first(&place, title.clone(), new.kind, version, vec![seen], title, &new.bytes)?));
+        return Ok((Saved::New, first(&place, (Some(viewer.user.clone()), Some(org)), title.clone(), new.kind, version, vec![seen], title, &new.bytes)?));
     };
     let mut item = writable(&mut items, &id)?;
     let same = item.read(None).is_ok_and(|(current, bytes)| current.extension == extension && bytes == new.bytes);
@@ -199,7 +203,7 @@ pub fn separate(viewer: &Viewer, id: &str, number: u32) -> Result<(Item, Item), 
     let (version, bytes) = from.read(Some(number))?;
     let version = Version { number: 1, ..version.clone() };
     let seen = from.record.seen.iter().filter(|seen| seen.sha256 == version.sha256).cloned().collect();
-    let own = first(place, from.record.title.clone(), from.record.kind, version, seen, from.record.chat_title.clone(), &bytes)?;
+    let own = first(place, (from.record.owner.clone(), from.record.org_id.clone()), from.record.title.clone(), from.record.kind, version, seen, from.record.chat_title.clone(), &bytes)?;
     folder::take_out(&from.folder, &mut from.record, number)?;
     Ok((own, from))
 }

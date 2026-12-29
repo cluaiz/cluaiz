@@ -4,7 +4,7 @@
 use super::sessions::{gate_write, user_of};
 use crate::cep::{roots, CallCtx};
 use base64::prelude::*;
-use cluaiz_agents::memory::store_for;
+use cluaiz_agents::memory::{directory, store_for};
 use cluaiz_agents::workspace::artifacts::{self, Change, Error, Filter, Item, Kind, New, Saved, Viewer};
 use cluaiz_cep::{Call, CepError, Meta, Registry, Scope};
 use schemars::JsonSchema;
@@ -226,8 +226,8 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                     _ => return Err(roots::invalid("text", "Provide exactly one of text or data_base64")),
                 };
                 blocking(&call, move |viewer| {
-                    let project = store_for(&p.session_id).header(&p.session_id)?.and_then(|header| header.project_id);
-                    let new = New { session_id: p.session_id, project, message_id: p.message_id, key: p.key, id: p.id, title: p.title, kind, extension: p.extension, bytes };
+                    let header = store_for(&p.session_id).header(&p.session_id)?.unwrap_or_default();
+                    let new = New { session_id: p.session_id, org: directory::org_of(&header), project: header.project_id, message_id: p.message_id, key: p.key, id: p.id, title: p.title, kind, extension: p.extension, bytes };
                     let (saved, item) = artifacts::save(viewer, new)?;
                     if saved != Saved::Same {
                         tell("saved", &item, viewer.user());

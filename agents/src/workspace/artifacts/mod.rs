@@ -17,11 +17,12 @@ mod names;
 pub use change::{delete, empty_trash, restore, save, separate, update, Change, New, Saved};
 pub use folder::Version;
 
-use super::{projects, sources};
+use super::projects::{self, Project, Projects};
+use super::sources;
 use crate::memory::{directory, store_for};
 use folder::Record;
 use serde::{Deserialize, Serialize};
-use std::cell::RefCell;
+use std::cell::{OnceCell, RefCell};
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 
@@ -186,15 +187,16 @@ impl Item {
     }
 }
 
-/// One user, and what this user may open. Each chat is asked for once in an answer
+/// One user, and what this user may open. Each project and chat is asked for once in an answer
 pub struct Viewer {
     user: String,
     chats: RefCell<HashMap<String, bool>>,
+    projects: OnceCell<HashMap<String, Project>>,
 }
 
 impl Viewer {
     pub fn new(user: &str) -> Self {
-        Self { user: user.into(), chats: RefCell::default() }
+        Self { user: user.into(), chats: RefCell::default(), projects: OnceCell::new() }
     }
 
     pub fn user(&self) -> &str {
@@ -211,6 +213,22 @@ impl Viewer {
             }
         };
         *self.chats.borrow_mut().entry(session.into()).or_insert_with(ask)
+    }
+
+    /// The project, when it is there and the user may open it
+    fn project(&self, id: Option<&str>) -> Result<Option<&Project>, Error> {
+        let Some(id) = id else { return Ok(None) };
+        if self.projects.get().is_none() {
+            let _guard = projects::lock();
+            let mut open = HashMap::new();
+            for found in Projects::shared().list_inner()? {
+                if found.project.role(&self.user)?.is_some() {
+                    open.insert(found.project.id.clone(), found.project);
+                }
+            }
+            let _ = self.projects.set(open);
+        }
+        Ok(self.projects.get().and_then(|open| open.get(id)))
     }
 
     pub fn show<'a>(&self, item: &'a Item) -> Shown<'a> {
@@ -232,14 +250,14 @@ impl Viewer {
 
 /// The user's own place, for what was made without a project. Nobody else ever reads it.
 fn personal(user: &str) -> Place {
-    let home = if user == directory::LOCAL_USER { projects::Projects::default_root() } else { directory::user_dir(user) };
+    let home = if user == directory::LOCAL_USER { Projects::default_root() } else { directory::user_dir(user) };
     Place { project: None, folder: home.join(FOLDER), write: true }
 }
 
 /// The user's own place, then every project the user may read
 fn places(user: &str) -> Result<Vec<Place>, Error> {
     let mut places = vec![personal(user)];
-    for found in projects::Projects::shared().list_inner()? {
+    for found in Projects::shared().list_inner()? {
         if let Some(role) = found.project.role(user)? {
             places.push(Place { project: Some(found.project.id), folder: found.folder.join(FOLDER), write: role != "viewer" });
         }
