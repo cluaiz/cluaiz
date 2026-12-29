@@ -1,0 +1,12 @@
+PASS a file goes into the bin | {'path': 'T:\\r192\\homes\\bin\\workspace\\note of the test.txt', 'went': 'bin'}
+PASS put back with its text | 
+PASS a folder, by the setting | {'path': 'T:\\r192\\homes\\bin\\workspace\\folder of the test', 'went': 'bin'}
+PASS put back with what is in it | 
+PASS larger than the bin: no_bin, and it stays | {'code': -32005, 'message': 'windows error: T:\\r192\\homes\\bin\\workspace\\large.bin: the item is too large for the Recycle Bin (0x80270037)', 'data': {'type': 'no_bin'}}
+PASS larger than the bin, by the setting: permanently | {'path': 'T:\\r192\\homes\\bin\\workspace\\large.bin', 'went': 'permanent'}
+PASS held open by a program, mode bin: an error, and it stays | ('os_permission_denied', 'delete: access denied')
+PASS held open by a program, mode None: an error, and it stays | ('os_permission_denied', 'delete: access denied')
+PASS held open by a program, mode permanent: an error, and it stays | ('filesystem_error', 'The process cannot access the file because it is being used by another process. (os error 32)')
+PASS free again: into the bin | {'path': 'T:\\r192\\homes\\bin\\workspace\\held.txt', 'went': 'bin'}
+PASS a read-only file | {'path': 'T:\\r192\\homes\\bin\\workspace\\read only.txt', 'went': 'bin'}
+11 of 11

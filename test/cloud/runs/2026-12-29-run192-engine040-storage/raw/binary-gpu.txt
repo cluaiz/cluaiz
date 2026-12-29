@@ -1,0 +1,2 @@
+09a41aaad57ec769138323b3fec0cbd4d8105d53b7c28c9d0767eb8de6372590  /dev/shm/r192/new/cluaiz
+cluaiz 0.4.0 (beta)

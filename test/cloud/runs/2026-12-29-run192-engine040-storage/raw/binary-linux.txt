@@ -1,0 +1,2 @@
+10779f6b2b2917edd6ab3600cebbb608951933cf6f6a00fd9a0a91d564565155  /mnt/profile/target-rel/release/cluaiz
+cluaiz 0.4.0 (beta)

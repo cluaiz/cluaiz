@@ -1,0 +1,26 @@
+af1f9cb8 fa7928db as one commit
+1b616907561c153d67ac6dadbd93c388584e18d6
+M  Cargo.lock
+M  README.md
+M  agents/src/installer/tools_client.rs
+M  api/src/cep/methods/fs.rs
+M  api/src/cep/methods/memory.rs
+M  api/src/cep/methods/models.rs
+M  api/src/cep/methods/storage_usage.rs
+M  api/src/cep/methods/storage_usage_test.rs
+M  api/src/handlers/models.rs
+M  api/tests/cep_artifacts_contract.rs
+M  api/tests/cep_delete_contract.rs
+M  automation/host/src/methods/files.rs
+M  docs/api/cep/filesystem/fs/fs.delete.md
+M  engine/core/Cargo.toml
+M  engine/core/README.md
+M  engine/core/src/delete.rs
+M  engine/core/src/lib.rs
+M  engine/models/src/fetcher/mod.rs
+M  engine/models/src/registry/installed_state.rs
+ 066fed9d2b6d6db466bc786a8e9ebe3db9f16bc5 engine/llama/llama.cpp (066fed9)
+rustc 1.100.0 (0ef1bc386 2026-11-09)
+Cuda compilation tools, release 12.9, V12.9.41
+Build cuda_12.9.r12.9/compiler.35813241_0
+GPU 0: NVIDIA L4 (UUID: GPU-2e1d4db4-23a3-8085-4c1d-c8c346783e59)

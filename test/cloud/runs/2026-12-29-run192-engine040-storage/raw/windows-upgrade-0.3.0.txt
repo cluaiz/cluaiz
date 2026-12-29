@@ -1,0 +1,36 @@
+PASS old: version | {"status":"alive","engine":"Cluaiz Engine","version":"0.3.0","channel":"beta","message":"Cluaiz Engine is alive and oper
+PASS old: key reader | None
+PASS old: key writer | None
+PASS old: key plain | None
+PASS old: automation | None
+PASS old: project | None
+PASS old: serving.slots 3 | None
+PASS old: chat | {"id":"chatcmpl-c376f2fe4115458bad19532d9576b914","object":"chat.completion","created":1798568427,"model":"qwen3-0.6b-gguf-Q8_0","choices":[{"index":0
+PASS old: note | None
+PASS old: context.cross_chat ask | None
+PASS old: prompt | None
+PASS old: login on | 
+PASS old: every key works | 
+PASS new: version | {"status":"alive","engine":"Cluaiz Engine","version":"0.4.0","channel":"beta","message":"Cluaiz Engine is alive and oper
+PASS new: login is still on | 
+PASS new: key reader still opens /v1/models | 
+PASS new: key writer still opens /v1/models | 
+PASS new: key plain still opens /v1/models | 
+PASS new: the same keys are listed | [('reader', ['read'], 'plain'), ('writer', ['read', 'write'], 'plain'), ('plain', [], 'plain')]
+PASS new: the read key still may not write | {'code': -32002, 'message': 'Not allowed: needs write', 'data': {'type': 'forbidden', 'needs': 'write'}}
+PASS new: chat with key reader | (200, '{"id":"chatcmpl-876b96c16b1f4700a3ab914d335db0bd","object":"chat.completion","created":1798568429,"model":"qwen3-0.6b-gguf-Q8_0","choices":[{"index":0,"message"')
+PASS new: chat with key writer | (200, '{"id":"chatcmpl-9e9714f384ea4f05941a3aa37157dba9","object":"chat.completion","created":1798568429,"model":"qwen3-0.6b-gguf-Q8_0","choices":[{"index":0,"message"')
+PASS new: chat with key plain | (200, '{"id":"chatcmpl-49056f73519c465ebb96d2df1053203b","object":"chat.completion","created":1798568429,"model":"qwen3-0.6b-gguf-Q8_0","choices":[{"index":0,"message"')
+PASS new: the old chat is listed | {"sessions": [{"id": "s_20261229_182026_6a7r", "title": "Harbor", "created": "2026-12-29T18:20:26.481Z", "updated": "2026-12-29T18:20:27.184Z", "last_seq": 2, "org_id": "org_u_owner", "owner": "u_owne
+PASS new: its text is there | {"session_id": "s_20261229_182026_6a7r", "total": 2, "messages": [{"id": "engine-message:0", "sender": "user", "text": "The project code is HARBOR-7. Reply OK.", "date": 1798568426955, "time": "", "au
+PASS new: the old chat goes on | {"id":"chatcmpl-06c10d0706fe4ec9b10f84798af7af73","object":"chat.completion","created":1798568429,"model":"qwen3-0.6b-gguf-Q8_0","choices":[{"index":0,"message":{"role":"assistant","content":"The proj
+PASS new: the note is there | None
+PASS new: context.cross_chat ask | None
+PASS new: the prompt is there | None
+PASS new: the automation runs | ('succeeded', None)
+PASS new: the project is there | None
+PASS new: serving.slots 3 | None
+PASS new: a key of the old Engine can be rotated | None
+PASS new: and revoked | None
+PASS new: login on after another restart | 
+TOTAL 35 of 35

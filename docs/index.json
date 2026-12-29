@@ -1232,6 +1232,13 @@
   "metadata": true
  },
  {
+  "title": "storage.usage",
+  "description": "Disk space and Engine storage use by kind; counts in the background and never waits",
+  "kind": "docs",
+  "path": "docs/api/cep/system/storage/storage.usage.md",
+  "metadata": true
+ },
+ {
   "title": "system.audit",
   "description": "The newest lines of the CEP audit log, newest first",
   "kind": "docs",

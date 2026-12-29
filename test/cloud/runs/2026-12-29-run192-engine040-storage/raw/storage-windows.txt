@@ -1,0 +1,19 @@
+PASS storage.usage answers at once | (0.001, None)
+PASS ten kinds, the sum is the whole | (639478315, 0.3)
+PASS the disk | {'name': 'T:', 'total_bytes': 268417626112, 'free_bytes': 153131065344}
+PASS models as on the disk | ({'kind': 'models', 'bytes': 639447549, 'count': 1}, 639447549)
+PASS the model answers | (200, '{"id":"chatcmpl-b3c4576f6ec14f079b9714687658d28a","object":"chat.completion","created":1798568401,"model":"qwen3-0.6b-gguf-Q8_0","choices":[{"index":0,"message":{"role":"assistant","content":"P
+PASS delete, mode bin | {'model': 'qwen3-0.6b-gguf-Q8_0', 'dir': 'T:\\r192\\homes\\st\\models\\chat\\qwen3-0.6b-gguf-Q8_0', 'went': 'bin'}
+PASS its folder is gone, the list knows | T:\r192\homes\st\models\chat\qwen3-0.6b-gguf-Q8_0
+PASS the count is less | (639447549, 0)
+PASS put back: listed again | ['qwen3-0.6b-gguf-Q8_0']
+PASS put back: it answers without a restart | (200, '{"id":"chatcmpl-7115e713b7584e2b93a50f893d290d68","object":"chat.completion","created":1798568402,"model":"qwen3-0.6b-gguf-Q8_0","choices":[{"index":0,"message":{"role":"assistant","content":"P
+PASS delete, mode None | {'model': 'qwen3-0.6b-gguf-Q8_0', 'dir': 'T:\\r192\\homes\\st\\models\\chat\\qwen3-0.6b-gguf-Q8_0', 'went': 'bin'}
+PASS its folder is gone, the list knows | T:\r192\homes\st\models\chat\qwen3-0.6b-gguf-Q8_0
+PASS the count is less | (639447549, 0)
+PASS put back: listed again | ['qwen3-0.6b-gguf-Q8_0']
+PASS put back: it answers without a restart | (200, '{"id":"chatcmpl-c7a12c65de1c4a2eb32fb3549c0d01ff","object":"chat.completion","created":1798568404,"model":"qwen3-0.6b-gguf-Q8_0","choices":[{"index":0,"message":{"role":"assistant","content":"P
+PASS a chat goes into the bin | {'session_id': 's_20261229_182004_zhx4', 'events': {'files': 2, 'bytes': 873}, 'ledger': True, 'saved_kv': True, 'folder_removed': True, 'went': 'bin'}
+PASS put back: the chat has its messages | 4711 found
+PASS the chat, permanently | {'session_id': 's_20261229_182004_zhx4', 'events': {'files': 2, 'bytes': 873}, 'ledger': True, 'saved_kv': False, 'folder_removed': True, 'went': 'permanent'}
+18 of 18

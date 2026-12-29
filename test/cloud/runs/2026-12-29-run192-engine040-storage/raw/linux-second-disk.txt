@@ -1,0 +1,15 @@
+folder, bin:
+Ok(Bin)
+/dev/shm/.Trash-1001/info/m.trashinfo
+/dev/shm/.Trash-1001/files/m/a
+a second one, no mode:
+Ok(Bin)
+b
+m
+its folder cannot be changed:
+Err(Denied("/dev/shm/dd cannot be changed"))
+x
+the bin cannot be written, bin and no mode:
+Err(NoBin("the disk it is on has no bin"))
+n
+Ok(Permanent)

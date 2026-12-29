@@ -1,0 +1,34 @@
+PASS health | {"status":"alive","engine":"Cluaiz Engine","version":"0.4.0","channel":"beta","message":"Cluaiz Engine is alive and operational.","chat_queued":0,"embedding_queue":"no_model"}
+PASS models.list | ['qwen3-0.6b-gguf-Q8_0']
+PASS chat | (200, 'qwen3-0.6b-gguf-Q8_0', [{'index': 0, 'message': {'role': 'assistant', 'content': 'Paris.'}, 'finish_reason': 'stop'}], 0.6)
+PASS chat, streamed | (44, 'Count from 1 to 10:\n\n1, 2, 3, 4, 5, 6, 7, 8, 9, 10.')
+PASS chat with thinking | (200, 'To solve the addition problem $ 17 + 25 $, we can break it down step by step:\n\n1. Add the **ones place**:\n   $$\n   7 + 5 = 12\n   $$\n   Write down the result: **2** and carry over the **1*
+PASS tool call | [{'id': 'call_1798568423438_0', 'type': 'function', 'function': {'name': 'get_weather', 'arguments': '{"city":"Oslo"}'}}]
+PASS a chat kept by the Engine | [{'index': 0, 'message': {'role': 'assistant', 'content': 'The project code is HARBOR-7.'}, 'finish_reason': 'stop'}]
+PASS automations.save | release-check
+PASS automations.run | ('succeeded', None)
+PASS notes | None
+PASS tokens.create reader | None
+PASS tokens.create writer | None
+PASS tokens.create temp | None
+PASS login on | None
+PASS no key: refused | 
+PASS wrong key: refused | 
+PASS key reader opens /v1/models | 
+PASS key writer opens /v1/models | 
+PASS key temp opens /v1/models | 
+PASS reader may not write | {'code': -32002, 'message': 'Not allowed: needs write', 'data': {'type': 'forbidden', 'needs': 'write'}}
+PASS a write key may not change engine api_auth | {'code': -32002, 'message': 'Not allowed: needs owner', 'data': {'type': 'forbidden', 'needs': 'owner'}}
+PASS a write key may not change engine agent_security_mode | {'code': -32002, 'message': 'Not allowed: needs owner', 'data': {'type': 'forbidden', 'needs': 'owner'}}
+PASS a write key may not change auth app_access | {'code': -32002, 'message': 'Not allowed: needs owner', 'data': {'type': 'forbidden', 'needs': 'owner'}}
+PASS config.get has no key | None
+PASS rotated: the old key is refused, the new one works | None
+PASS revoked: refused | None
+PASS stop | 1
+PASS after a restart the login is still on | 
+PASS after a restart a key still works | 
+PASS after a restart a revoked key stays refused | 
+PASS after a restart the chat is there | 4
+FAIL a chat with a key after the restart | 200
+PASS login off, the keys stay | (None, 2)
+TOTAL 32 of 33
