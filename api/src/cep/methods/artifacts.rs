@@ -159,8 +159,8 @@ fn kind(name: &str) -> Result<Kind, CepError> {
 }
 
 /// Only for `system.events`, which gives it to callers who may see the item (`may_see_event`)
-fn tell(name: &str, item: &Item, user: &str) {
-    cluaiz_cep::events::note(&format!("{EVENTS}{name}"), json!({ "id": item.id(), "project_id": item.project(), "user": item.project().is_none().then_some(user) }));
+fn tell(name: &str, item: &Item, viewer: &Viewer) {
+    cluaiz_cep::events::note(&format!("{EVENTS}{name}"), json!({ "id": item.id(), "project_id": item.project(), "user": item.project().is_none().then_some(viewer.user()) }));
 }
 
 /// An event of an artifact is only for who may see the artifact, one of an automation for who may open
@@ -180,7 +180,7 @@ pub async fn trash_job() {
     loop {
         tick.tick().await;
         match tokio::task::spawn_blocking(|| artifacts::empty_trash(chrono::Utc::now())).await {
-            Ok(Ok(removed)) => removed.iter().for_each(|(item, user)| tell("deleted", item, user)),
+            Ok(Ok(removed)) => removed.iter().for_each(|(item, user)| tell("deleted", item, &Viewer::new(user))),
             Ok(Err(error)) => tracing::warn!("Trash of the artifacts was not looked at: {error:?}"),
             Err(_) => tracing::warn!("Trash of the artifacts was not looked at"),
         }
@@ -230,14 +230,14 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                     let new = New { session_id: p.session_id, org: directory::org_of(&header), project: header.project_id, message_id: p.message_id, key: p.key, id: p.id, title: p.title, kind, extension: p.extension, bytes };
                     let (saved, item) = artifacts::save(viewer, new)?;
                     if saved != Saved::Same {
-                        tell("saved", &item, viewer.user());
+                        tell("saved", &item, viewer);
                     }
                     let saved = match saved {
                         Saved::New => "new",
                         Saved::Version => "version",
                         Saved::Same => "same",
                     };
-                    Ok(json!({ "saved": saved, "artifact": viewer.show(&item) }))
+                    Ok(json!({ "saved": saved, "artifact": viewer.show(&item)? }))
                 })
                 .await
             },
@@ -261,7 +261,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                 };
                 blocking(&call, move |viewer| {
                     let page = artifacts::list(viewer, &filter)?;
-                    let items: Vec<_> = page.items.iter().map(|item| viewer.show(item)).collect();
+                    let items: Vec<_> = page.items.iter().map(|item| viewer.show(item)).collect::<Result<_, _>>()?;
                     Ok(json!({ "artifacts": items, "total": page.total, "next": page.next }))
                 })
                 .await
@@ -286,7 +286,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                         json!({ "number": v.number, "created": v.created, "size": v.size, "extension": v.extension, "session_id": session_id, "message_id": message_id, "made_by": v.made_by })
                     };
                     let versions: Vec<_> = item.versions().iter().map(version).collect();
-                    let mut answer = json!({ "artifact": viewer.show(&item), "versions": versions });
+                    let mut answer = json!({ "artifact": viewer.show(&item)?, "versions": versions });
                     if host {
                         answer["path"] = json!(roots::display(&item.path(p.version)?));
                     }
@@ -309,8 +309,8 @@ pub fn register(registry: &mut Registry<CallCtx>) {
             |_: CallCtx, call: Call, p: Update| async move {
                 blocking(&call, move |viewer| {
                     let item = artifacts::update(viewer, &p.id, Change { title: p.title, starred: p.starred, pinned: p.pinned })?;
-                    tell("changed", &item, viewer.user());
-                    Ok(json!(viewer.show(&item)))
+                    tell("changed", &item, viewer);
+                    Ok(json!(viewer.show(&item)?))
                 })
                 .await
             },
@@ -325,8 +325,8 @@ pub fn register(registry: &mut Registry<CallCtx>) {
             |_: CallCtx, call: Call, p: Delete| async move {
                 blocking(&call, move |viewer| {
                     let item = artifacts::delete(viewer, &p.id, p.forever)?;
-                    tell("deleted", &item, viewer.user());
-                    Ok(json!({ "id": item.id(), "deleted": viewer.show(&item).deleted }))
+                    tell("deleted", &item, viewer);
+                    Ok(json!({ "id": item.id(), "deleted": viewer.show(&item)?.deleted }))
                 })
                 .await
             },
@@ -338,8 +338,8 @@ pub fn register(registry: &mut Registry<CallCtx>) {
             |_: CallCtx, call: Call, p: Restore| async move {
                 blocking(&call, move |viewer| {
                     let item = artifacts::restore(viewer, &p.id, p.version)?;
-                    tell("changed", &item, viewer.user());
-                    Ok(json!(viewer.show(&item)))
+                    tell("changed", &item, viewer);
+                    Ok(json!(viewer.show(&item)?))
                 })
                 .await
             },
@@ -352,9 +352,9 @@ pub fn register(registry: &mut Registry<CallCtx>) {
             |_: CallCtx, call: Call, p: Separate| async move {
                 blocking(&call, move |viewer| {
                     let (own, from) = artifacts::separate(viewer, &p.id, p.version)?;
-                    tell("saved", &own, viewer.user());
-                    tell("changed", &from, viewer.user());
-                    Ok(json!({ "artifact": viewer.show(&own), "from": viewer.show(&from) }))
+                    tell("saved", &own, viewer);
+                    tell("changed", &from, viewer);
+                    Ok(json!({ "artifact": viewer.show(&own)?, "from": viewer.show(&from)? }))
                 })
                 .await
             },

@@ -148,26 +148,6 @@ impl Item {
         &self.record.versions
     }
 
-    fn show<'a>(&'a self, mark: folder::Mark, (session_id, message_id): (Option<&'a str>, Option<&'a str>)) -> Shown<'a> {
-        let (r, v) = (&self.record, self.record.current());
-        Shown {
-            id: &r.id,
-            title: &r.title,
-            kind: r.kind,
-            extension: v.map_or("", |v| &v.extension),
-            size: v.map_or(0, |v| v.size),
-            version: v.map_or(0, |v| v.number),
-            project_id: r.project_id.as_deref(),
-            session_id,
-            message_id,
-            created: &r.created,
-            updated: &r.updated,
-            starred: mark.starred,
-            pinned: mark.pinned,
-            deleted: r.deleted.as_deref(),
-        }
-    }
-
     fn version(&self, number: Option<u32>) -> Result<&Version, Error> {
         match number {
             Some(number) => self.record.versions.iter().find(|v| v.number == number),
@@ -231,8 +211,26 @@ impl Viewer {
         Ok(self.projects.get().and_then(|open| open.get(id)))
     }
 
-    pub fn show<'a>(&self, item: &'a Item) -> Shown<'a> {
-        item.show(item.record.mark(&self.user), item.record.current().map_or((None, None), |version| self.origin(version)))
+    pub fn show<'a>(&'a self, item: &'a Item) -> Result<Shown<'a>, Error> {
+        let (r, v) = (&item.record, item.record.current());
+        let mark = r.mark(&self.user);
+        let (session_id, message_id) = v.map_or((None, None), |v| self.origin(v));
+        Ok(Shown {
+            id: &r.id,
+            title: &r.title,
+            kind: r.kind,
+            extension: v.map_or("", |v| &v.extension),
+            size: v.map_or(0, |v| v.size),
+            version: v.map_or(0, |v| v.number),
+            project_id: self.project(r.project_id.as_deref())?.map(|project| project.id.as_str()),
+            session_id,
+            message_id,
+            created: &r.created,
+            updated: &r.updated,
+            starred: mark.starred,
+            pinned: mark.pinned,
+            deleted: r.deleted.as_deref(),
+        })
     }
 
     /// The chat and the message a version is from, for a user who may open that chat
@@ -342,15 +340,7 @@ pub struct Page {
 /// item in between moves nothing.
 pub fn list(viewer: &Viewer, filter: &Filter) -> Result<Page, Error> {
     let query = filter.query.as_deref().map(|text| text.trim().to_lowercase()).unwrap_or_default();
-    let places = {
-        let _guard = projects::lock();
-        places(&viewer.user)?
-    };
-    let asked = |place: &Place| match &filter.project {
-        Some(id) => place.project.as_ref() == Some(id),
-        None => !filter.personal || place.project.is_none(),
-    };
-    let mut items = all(&places.into_iter().filter(asked).collect::<Vec<_>>());
+    let mut items = readable(&viewer.user)?;
     items.retain(|Item { record: r, .. }| {
         let mark = r.mark(&viewer.user);
         r.deleted.is_some() == filter.trash
@@ -359,6 +349,16 @@ pub fn list(viewer: &Viewer, filter: &Filter) -> Result<Page, Error> {
             && filter.pinned.is_none_or(|pinned| pinned == mark.pinned)
             && (query.is_empty() || r.title.to_lowercase().contains(&query))
     });
+    if filter.project.is_some() || filter.personal {
+        let mut asked = Vec::new();
+        for item in items {
+            let project = viewer.project(item.record.project_id.as_deref())?.map(|project| &project.id);
+            if project == filter.project.as_ref() {
+                asked.push(item);
+            }
+        }
+        items = asked;
+    }
     let mark = |item: &Item| format!("{}|{}", item.record.updated, item.record.id);
     items.sort_by_cached_key(|item| std::cmp::Reverse(mark(item)));
     let total = items.len();

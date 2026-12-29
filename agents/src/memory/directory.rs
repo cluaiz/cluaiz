@@ -152,7 +152,7 @@ fn orgs_dir() -> PathBuf {
     root().join("orgs")
 }
 
-/// The folder of a user (`user.json`, its notes and personal artifacts)
+/// The folder of a user (`user.json`, and its notes)
 pub fn user_dir(id: &str) -> PathBuf {
     users_dir().join(id)
 }

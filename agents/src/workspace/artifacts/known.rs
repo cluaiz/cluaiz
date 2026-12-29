@@ -61,8 +61,8 @@ pub(super) fn records(place: &Path, folders: Vec<(String, PathBuf)>) -> Vec<(Str
         let same = before.get(&name).filter(|(old, _)| Some(old) == stamp.as_ref()).map(|(_, record)| record.clone());
         let Some(record) = same.or_else(|| folder::read(&path).map(Arc::new)) else { continue };
         found.push((name.clone(), path, Record::clone(&record)));
-        // A record without an id was put together from the other files, which have no stamp here
-        if let Some(stamp) = stamp.filter(|stamp| stamp.settled() && !record.id.is_empty()) {
+        // A record that was put together from the other files has no stamp of them here
+        if let Some(stamp) = stamp.filter(|stamp| stamp.settled() && !record.recovered) {
             now.insert(name, (stamp, record));
         }
     }

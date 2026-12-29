@@ -25,6 +25,10 @@ pub(super) fn extension(text: &str) -> Option<String> {
     fits.then(|| text.to_ascii_lowercase())
 }
 
+pub(super) fn new_id() -> String {
+    format!("a_{}", uuid::Uuid::new_v4().simple())
+}
+
 /// The folder and file name of a title, without an extension
 pub(super) fn name(title: &str, kind: Kind) -> String {
     let mut name = String::new();

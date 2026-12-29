@@ -49,25 +49,10 @@ fn change(viewer: &Viewer, id: &str, edit: impl FnOnce(&mut Item) -> Result<(), 
     Ok(item)
 }
 
-fn first(place: &Place, (owner, org_id): (Option<String>, Option<String>), title: String, kind: Kind, version: Version, seen: Vec<Seen>, chat_title: String, bytes: &[u8]) -> Result<Item, Error> {
-    let mut record = Record {
-        id: format!("a_{}", uuid::Uuid::new_v4().simple()),
-        owner,
-        org_id,
-        title,
-        kind,
-        file: String::new(),
-        chat_title,
-        project_id: place.project.clone(),
-        folder: String::new(),
-        created: version.created.clone(),
-        updated: version.created.clone(),
-        marks: Default::default(),
-        deleted: None,
-        versions: vec![version],
-        seen,
-        later: Default::default(),
-    };
+/// A new item of `of` its owner, organisation, project and title in the chat, with one version
+fn first(place: &Place, of: Record, version: Version, seen: Vec<Seen>, bytes: &[u8]) -> Result<Item, Error> {
+    let (created, updated) = (version.created.clone(), version.created.clone());
+    let mut record = Record { id: names::new_id(), recovered: false, created, updated, versions: vec![version], seen, marks: Default::default(), deleted: None, later: Default::default(), ..of };
     let folder = folder::create(&place.folder, &mut record, bytes)?;
     Ok(Item { record, folder, write: place.write })
 }
@@ -124,7 +109,26 @@ pub fn save(viewer: &Viewer, new: New) -> Result<(Saved, Item), Error> {
         if !place.write {
             return Err(Error::ReadOnly);
         }
-        return Ok((Saved::New, first(&place, (Some(viewer.user.clone()), Some(org)), title.clone(), new.kind, version, vec![seen], title, &new.bytes)?));
+        let of = Record {
+            id: String::new(),
+            recovered: false,
+            owner: Some(viewer.user.clone()),
+            org_id: Some(org),
+            project_id: place.project.clone(),
+            title: title.clone(),
+            kind: new.kind,
+            file: String::new(),
+            chat_title: title,
+            folder: String::new(),
+            created: String::new(),
+            updated: String::new(),
+            marks: Default::default(),
+            deleted: None,
+            versions: Vec::new(),
+            seen: Vec::new(),
+            later: Default::default(),
+        };
+        return Ok((Saved::New, first(&place, of, version, vec![seen], &new.bytes)?));
     };
     let mut item = writable(&mut items, &id)?;
     let same = item.read(None).is_ok_and(|(current, bytes)| current.extension == extension && bytes == new.bytes);
@@ -203,7 +207,7 @@ pub fn separate(viewer: &Viewer, id: &str, number: u32) -> Result<(Item, Item), 
     let (version, bytes) = from.read(Some(number))?;
     let version = Version { number: 1, ..version.clone() };
     let seen = from.record.seen.iter().filter(|seen| seen.sha256 == version.sha256).cloned().collect();
-    let own = first(place, (from.record.owner.clone(), from.record.org_id.clone()), from.record.title.clone(), from.record.kind, version, seen, from.record.chat_title.clone(), &bytes)?;
+    let own = first(place, from.record.clone(), version, seen, &bytes)?;
     folder::take_out(&from.folder, &mut from.record, number)?;
     Ok((own, from))
 }

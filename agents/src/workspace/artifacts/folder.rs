@@ -71,6 +71,9 @@ pub(super) struct Mark {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub(super) struct Record {
     pub id: String,
+    /// Put together from the other files, because the record could not be read
+    #[serde(skip)]
+    pub recovered: bool,
     /// Whose it is (a user's id). None: not known
     #[serde(default)]
     pub owner: Option<String>,
@@ -210,6 +213,7 @@ fn recover(folder: &Path) -> Option<Record> {
     let (created, updated) = (versions.first()?.created.clone(), versions.last()?.created.clone());
     Some(Record {
         id: String::new(),
+        recovered: true,
         owner: None,
         org_id: None,
         title: Path::new(&file).file_stem()?.to_string_lossy().to_string(),
