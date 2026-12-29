@@ -537,6 +537,7 @@ pub(crate) async fn remove_installed(
     mode: Option<cluaiz_core::DeleteMode>,
 ) -> Result<(PathBuf, cluaiz_core::DeleteMode), CepError> {
     let directory = directory.canonicalize().unwrap_or_else(|_| directory.to_path_buf());
+    cluaiz_core::check_bin(&directory, mode, true).map_err(|error| deletion::failure(error, "model_remove_failed"))?;
     let loaded = state.host.active_model_path.lock().await.clone();
     if loaded
         .and_then(|path| Path::new(&path).canonicalize().ok())

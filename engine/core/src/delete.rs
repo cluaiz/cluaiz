@@ -86,11 +86,21 @@ pub fn delete_with(
     own: bool,
     permanent: impl FnOnce(&Path) -> Result<(), DeleteError>,
 ) -> Result<DeleteMode, DeleteError> {
-    let to_bin = |path: &Path| match own {
-        true => move_to_bin(path),
-        false => Err(DeleteError::NoBin("it belongs to another person than the user of this machine".into())),
-    };
+    let to_bin = |path: &Path| bin_for(path, own).and_then(|()| move_to_bin(path));
     delete_path_with(path, explicit_mode, crate::Settings::current().delete.mode, to_bin, permanent)
+}
+
+/// For a caller that has to stop or unload something before it deletes: the `NoBin` that `delete_with` would
+/// answer to an explicit `Bin`, as far as it is known before (not: the thing is too large for the bin).
+pub fn check_bin(path: &Path, explicit_mode: Option<DeleteMode>, own: bool) -> Result<(), DeleteError> {
+    if explicit_mode == Some(DeleteMode::Bin) { bin_for(path, own) } else { Ok(()) }
+}
+
+fn bin_for(path: &Path, own: bool) -> Result<(), DeleteError> {
+    if !own {
+        return Err(DeleteError::NoBin("it belongs to another person than the user of this machine".into()));
+    }
+    has_bin(path)
 }
 
 pub(crate) fn delete_path_with(
@@ -139,56 +149,113 @@ pub fn remove_permanent(path: &Path) -> Result<(), DeleteError> {
 /// A server has nobody who empties a bin, so a delete there would never free the disk. The bin of a Linux
 /// machine counts when it was used before or when a desktop is installed.
 #[cfg(all(unix, not(target_os = "macos")))]
-fn has_bin() -> bool {
+fn has_bin(path: &Path) -> Result<(), DeleteError> {
     let set = |name: &str| std::env::var_os(name).filter(|value| !value.is_empty());
     let data = set("XDG_DATA_HOME").map(std::path::PathBuf::from).or_else(|| set("HOME").map(|home| Path::new(&home).join(".local/share")));
-    set("XDG_CURRENT_DESKTOP").is_some()
-        || data.is_some_and(|data| data.join("Trash").is_dir())
-        || ["/usr/share/xsessions", "/usr/share/wayland-sessions"].iter().any(|place| std::fs::read_dir(place).is_ok_and(|mut found| found.next().is_some()))
+    let emptied = set("XDG_CURRENT_DESKTOP").is_some()
+        || data.as_ref().is_some_and(|data| data.join("Trash").is_dir())
+        || ["/usr/share/xsessions", "/usr/share/wayland-sessions"].iter().any(|place| std::fs::read_dir(place).is_ok_and(|mut found| found.next().is_some()));
+    if !emptied {
+        return Err(DeleteError::NoBin("this machine has no desktop, so no bin that somebody empties".into()));
+    }
+    if !data.is_some_and(|data| disk_has_bin(path, &data)) {
+        return Err(DeleteError::NoBin("the disk it is on has no bin".into()));
+    }
+    Ok(())
+}
+
+/// A thing on another disk than the home goes into the bin of its own disk, `.Trash-<user>` in the top
+/// folder. Without that one the library copies the thing into the home's bin: a model of 40 GB, onto a disk
+/// that may be full.
+#[cfg(all(unix, not(target_os = "macos")))]
+fn disk_has_bin(path: &Path, data: &Path) -> bool {
+    use std::os::unix::fs::{DirBuilderExt, MetadataExt};
+    let disk = |path: &Path| std::fs::metadata(path).ok().map(|found| found.dev());
+    let Some(folder) = path.parent().and_then(|folder| folder.canonicalize().ok()) else { return false };
+    let own = disk(&folder);
+    if data.ancestors().find_map(disk) == own {
+        return true;
+    }
+    let (Some(top), Ok(me)) = (folder.ancestors().take_while(|folder| disk(folder) == own).last(), std::fs::metadata("/proc/self")) else { return false };
+    let bin = top.join(format!(".Trash-{}", me.uid()));
+    match std::fs::symlink_metadata(&bin) {
+        Ok(found) => found.is_dir() && found.uid() == me.uid(),
+        Err(_) => std::fs::DirBuilder::new().mode(0o700).create(&bin).is_ok(),
+    }
 }
 
 #[cfg(not(all(unix, not(target_os = "macos"))))]
-fn has_bin() -> bool {
-    true
+fn has_bin(_: &Path) -> Result<(), DeleteError> {
+    Ok(())
 }
 
+#[cfg(not(target_os = "macos"))]
 fn move_to_bin(path: &Path) -> Result<(), DeleteError> {
-    if !has_bin() {
-        return Err(DeleteError::NoBin("this machine has no desktop, so no bin that somebody empties".into()));
-    }
-    #[cfg_attr(not(target_os = "macos"), allow(unused_mut))]
-    let mut bin = trash::TrashContext::new();
-    // The default asks the Finder, which needs a permission from the user and a desktop session
-    #[cfg(target_os = "macos")]
-    trash::macos::TrashContextExtMacos::set_delete_method(&mut bin, trash::macos::DeleteMethod::NsFileManager);
-    bin.delete(path).map_err(classify_trash_error)
+    trash::delete(path).map_err(classify_trash_error)
 }
 
-fn classify_windows_os_code(code: i32, description: String) -> DeleteError {
-    // sherrors.h: COPYENGINE_E_RECYCLE_{FORCE_NUKE,SIZE_TOO_BIG,PATH_TOO_LONG,BIN_NOT_FOUND}
-    match code as u32 {
-        0x8027_0034..=0x8027_0037 => DeleteError::NoBin(description),
-        // E_ACCESSDENIED, COPYENGINE_E_ACCESS_DENIED_SRC
-        0x8007_0005 | 0x8027_0021 => DeleteError::Denied(description),
+/// The call of `trash` 5.4.2 without the crate, which keeps only the translated text of the error and
+/// drops its code. `NSFileManager` needs no permission and no desktop session, as the Finder does.
+#[cfg(target_os = "macos")]
+fn move_to_bin(path: &Path) -> Result<(), DeleteError> {
+    use objc2_foundation::{NSFileManager, NSString, NSURL};
+    let text = path.to_str().ok_or_else(|| DeleteError::Failed(format!("{} is no UTF-8 path", path.display())))?;
+    let folder = std::fs::symlink_metadata(path)?.is_dir();
+    let url = NSURL::fileURLWithPath_isDirectory(&NSString::from_str(text), folder);
+    NSFileManager::defaultManager()
+        .trashItemAtURL_resultingItemURL_error(&url, None)
+        .map_err(|error| classify_macos_code(error.code() as i64, error.localizedDescription().to_string()))
+}
+
+/// FoundationErrors.h
+#[cfg(any(target_os = "macos", test))]
+fn classify_macos_code(code: i64, description: String) -> DeleteError {
+    match code {
+        // NSFeatureUnsupportedError: the volume has no Trash
+        3328 => DeleteError::NoBin(description),
+        // NSFileReadNoPermissionError, NSFileWriteNoPermissionError, NSFileWriteVolumeReadOnlyError
+        257 | 513 | 642 => DeleteError::Denied(description),
         _ => DeleteError::Failed(description),
     }
 }
 
+/// sherrors.h
+#[cfg(any(windows, test))]
+fn classify_windows_os_code(code: i32, description: String) -> DeleteError {
+    match code as u32 {
+        // COPYENGINE_E_RECYCLE_{FORCE_NUKE, SIZE_TOO_BIG, PATH_TOO_LONG, BIN_NOT_FOUND}. Not 0x80270035,
+        // RECYCLE_UNKNOWN_ERROR: there is a bin, and a delete without `mode` must not go on permanently
+        0x8027_0036..=0x8027_0038 | 0x8027_003A => DeleteError::NoBin(description),
+        // E_ACCESSDENIED, ERROR_SHARING_VIOLATION, COPYENGINE_E_ACCESS_DENIED_{SRC, DEST} and
+        // COPYENGINE_E_SHARING_VIOLATION_{SRC, DEST}: also a file that another program holds open
+        0x8007_0005 | 0x8007_0020 | 0x8027_0021 | 0x8027_0022 | 0x8027_0027 | 0x8027_0028 => DeleteError::Denied(description),
+        _ => DeleteError::Failed(description),
+    }
+}
+
+#[cfg(windows)]
+fn classify_trash_error(error: trash::Error) -> DeleteError {
+    match error {
+        trash::Error::Os { code, description } => classify_windows_os_code(code, description),
+        other => DeleteError::Failed(other.to_string()),
+    }
+}
+
+#[cfg(all(unix, not(target_os = "macos")))]
 fn classify_trash_text(description: &str) -> DeleteError {
     let lower = description.to_ascii_lowercase();
-    const NO_BIN: [&str; 10] = [
+    const NO_BIN: [&str; 6] = [
         "neither the xdg_data_home nor the home environment variable was found",
         "could not find a valid 'home trash'", "the 'home trash' either does not exist",
         "neither '/proc/mounts' nor '/etc/mtab'", "no mount points were found",
-        "mount points cannot be determined", "nsfeatureunsupportederror",
-        "code=3328", "doesn't have a trash", "cannot be moved to the trash",
+        "mount points cannot be determined",
     ];
     if NO_BIN.iter().any(|needle| lower.contains(needle)) { DeleteError::NoBin(description.to_string()) } else { DeleteError::Failed(description.to_string()) }
 }
 
+#[cfg(all(unix, not(target_os = "macos")))]
 fn classify_trash_error(err: trash::Error) -> DeleteError {
     match err {
-        trash::Error::Os { code, description } if cfg!(windows) => classify_windows_os_code(code, description),
         trash::Error::Os { description, .. } | trash::Error::Unknown { description } => classify_trash_text(&description),
         trash::Error::FileSystem { path, source } => {
             let msg = format!("{}: {source}", path.display());
@@ -286,22 +353,54 @@ mod tests {
         let root = std::env::temp_dir().join(format!("cluaiz-del-other-{}", std::process::id()));
         std::fs::create_dir_all(&root).unwrap();
         assert!(matches!(delete_with(&root, Some(DeleteMode::Bin), false, remove_permanent), Err(DeleteError::NoBin(_))));
+        assert!(matches!(check_bin(&root, Some(DeleteMode::Bin), false), Err(DeleteError::NoBin(_))));
+        assert_eq!(check_bin(&root, None, false), Ok(()), "without a mode it goes permanently");
         assert!(root.is_dir());
         assert_eq!(delete_with(&root, None, false, remove_permanent), Ok(DeleteMode::Permanent));
         assert!(!root.exists());
     }
 
     #[test]
-    fn classifies_windows_hresults_and_unix_no_bin() {
-        for code in [0x8027_0034_u32, 0x8027_0035, 0x8027_0036, 0x8027_0037] {
-            assert!(matches!(classify_windows_os_code(code as i32, "x".into()), DeleteError::NoBin(_)));
+    fn only_a_missing_bin_counts_as_no_bin() {
+        for code in [0x8027_0036_u32, 0x8027_0037, 0x8027_0038, 0x8027_003A] {
+            assert!(matches!(classify_windows_os_code(code as i32, "x".into()), DeleteError::NoBin(_)), "{code:#x}");
         }
-        assert!(matches!(classify_windows_os_code(0x8027_0005_u32 as i32, "in use".into()), DeleteError::Failed(_)));
-        assert!(matches!(
-            classify_trash_text("Neither the XDG_DATA_HOME nor the HOME environment variable was found"),
-            DeleteError::NoBin(_)
-        ));
+        // Extended attributes, an unknown error of the bin, the file is gone: never a permanent delete
+        for code in [0x8027_0034_u32, 0x8027_0035, 0x8007_0002] {
+            assert!(matches!(classify_windows_os_code(code as i32, "x".into()), DeleteError::Failed(_)), "{code:#x}");
+        }
+        for code in [0x8007_0005_u32, 0x8007_0020, 0x8027_0021, 0x8027_0027] {
+            assert!(matches!(classify_windows_os_code(code as i32, "x".into()), DeleteError::Denied(_)), "{code:#x}");
+        }
+        assert!(matches!(classify_macos_code(3328, "x".into()), DeleteError::NoBin(_)));
+        assert!(matches!(classify_macos_code(513, "x".into()), DeleteError::Denied(_)));
+        assert!(matches!(classify_macos_code(4, "x".into()), DeleteError::Failed(_)));
+    }
+
+    #[cfg(all(unix, not(target_os = "macos")))]
+    #[test]
+    fn linux_texts_of_a_missing_bin() {
+        assert!(matches!(classify_trash_text("Neither the XDG_DATA_HOME nor the HOME environment variable was found"), DeleteError::NoBin(_)));
         assert!(matches!(classify_trash_text("permission denied"), DeleteError::Failed(_)));
+    }
+
+    /// `/dev/shm` is another disk than the temporary folder on the machines that test this; where it is not,
+    /// both are the home's disk and there is nothing to see
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn another_disk_counts_with_a_bin_of_its_own() {
+        use std::os::unix::fs::MetadataExt;
+        let home = std::env::temp_dir();
+        let thing = Path::new("/dev/shm").join(format!("cluaiz-del-disk-{}", std::process::id()));
+        if std::fs::write(&thing, b"x").is_err() || std::fs::metadata(&thing).unwrap().dev() == std::fs::metadata(&home).unwrap().dev() { return; }
+        let bin = Path::new("/dev/shm").join(format!(".Trash-{}", std::fs::metadata(&thing).unwrap().uid()));
+        let was = bin.exists();
+        assert!(disk_has_bin(&thing, &home), "its top folder can be written");
+        assert!(bin.is_dir());
+        assert!(!disk_has_bin(Path::new("/proc/version"), &home), "a disk that takes no bin");
+        assert!(disk_has_bin(&home.join("x"), &home.join("not/yet/there")), "the home's own disk");
+        std::fs::remove_file(&thing).unwrap();
+        if !was { let _ = std::fs::remove_dir(&bin); }
     }
 
     #[test]

@@ -248,11 +248,7 @@ fn how(scope: &str, mode: Option<DeleteMode>) -> Result<(Option<DeleteMode>, boo
         return Ok((Some(DeleteMode::Permanent), true));
     }
     let found = cluaiz_agents::workspace::projects::Projects::shared().get(&project).map_err(|error| storage(error.to_string()))?;
-    let own = found.is_none_or(|found| found.project.owner() == cluaiz_agents::memory::directory::LOCAL_USER);
-    if !own && mode == Some(DeleteMode::Bin) {
-        return Err(deletion::failure(DeleteError::NoBin("the project belongs to another person than the user of this machine".into()), "automation_storage"));
-    }
-    Ok((mode, own))
+    Ok((mode, found.is_none_or(|found| found.project.owner() == cluaiz_agents::memory::directory::LOCAL_USER)))
 }
 
 pub async fn remove(ctx: CallCtx, call: Call, params: RemoveParams) -> Result<Value, CepError> {
@@ -261,6 +257,7 @@ pub async fn remove(ctx: CallCtx, call: Call, params: RemoveParams) -> Result<Va
     let _guard = store::lock();
     let file = common::find_inner(&store, &params.name)?;
     let (mode, own) = how(&store.scope_text(), params.mode.map(Into::into))?;
+    cluaiz_core::check_bin(&file.path, mode, own).map_err(|error| deletion::failure(error, "automation_storage"))?;
     let project = store.project_text();
     let running = service.running(&project, &file.name);
     let cancelled = if running.is_empty() {

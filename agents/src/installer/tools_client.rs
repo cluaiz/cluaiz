@@ -614,6 +614,7 @@ impl ToolsInstaller {
         if !component_dir.is_dir() {
             return Err(anyhow::anyhow!("{} '{}' is not installed.", component_type, component_id));
         }
+        cluaiz_core::check_bin(&component_dir, mode, true)?;
         if component_type == "mcp" {
             crate::McpClient::stop_server(&component_dir).await;
         }

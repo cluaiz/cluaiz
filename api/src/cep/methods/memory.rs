@@ -295,6 +295,10 @@ pub(crate) fn delete_session(session: &str, mode: Option<DeleteMode>) -> Result<
     if mode == Some(DeleteMode::Bin) && !only_files(session) {
         return Err(deletion::failure(DeleteError::NoBin("the chat is not kept in files alone".into()), "no_bin"));
     }
+    let own = directory::owner_of(&header) == directory::LOCAL_USER;
+    if folder.is_dir() {
+        cluaiz_core::check_bin(&folder, mode, own).map_err(|error| deletion::failure(error, "event_log_unreadable"))?;
+    }
     // A cache, too large for a bin: it goes first in any case
     let kv = cluaiz_runtime::session_kv::delete(session);
     let mut events = (0, 0);
@@ -302,7 +306,7 @@ pub(crate) fn delete_session(session: &str, mode: Option<DeleteMode>) -> Result<
     if folder.is_dir() && mode != Some(DeleteMode::Permanent) {
         let log = log_files(&folder);
         // Without a bin the files go below, one by one, as in every store
-        let result = cluaiz_core::delete_with(&folder, mode, directory::owner_of(&header) == directory::LOCAL_USER, |_| Ok(()));
+        let result = cluaiz_core::delete_with(&folder, mode, own, |_| Ok(()));
         went = result.map_err(|error| deletion::failure(error, "event_log_unreadable"))?;
         if went == DeleteMode::Bin { events = log; }
     }

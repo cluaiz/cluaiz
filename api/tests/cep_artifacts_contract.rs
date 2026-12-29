@@ -162,9 +162,9 @@ fn a_deleted_item_is_gone_and_a_late_save_brings_nothing_back() -> Result<()> {
         assert_eq!(w.ok(OWNER, "artifacts.save", open).await?["artifact"]["version"], 3);
         assert_eq!(w.ok(OWNER, "artifacts.restore", json!({ "id": id, "version": 1 })).await?["version"], 4);
         assert_eq!(w.list(OWNER, json!({})).await?.len(), 2);
-        // A file of the user in that folder is not the Engine's to remove
+        // A file of the user in that folder is not the Engine's to remove for good
         std::fs::write(at.join("mine.txt"), "mine")?;
-        w.ok(OWNER, "artifacts.delete", json!({ "id": id })).await?;
+        w.ok(OWNER, "artifacts.delete", json!({ "id": id, "mode": "permanent" })).await?;
         assert_eq!((folders(&at), w.list(OWNER, json!({})).await?.len()), (vec!["mine.txt".to_string()], 1));
         assert_eq!(w.no(OWNER, "artifacts.save", page(&chat, "m4:0", "Shop", "<html>4")).await?, "artifact_deleted");
 
