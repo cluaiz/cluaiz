@@ -103,9 +103,15 @@ fn stored(id: &str, body: &str) -> Result<AgentDef> {
     Ok(def)
 }
 
+/// What was read of agent `id`; one that cannot be read is named, until it can
+fn read(id: &str, def: Result<AgentDef>) -> Result<AgentDef> {
+    if def.is_ok() { super::unreadable::forget("agent", id); }
+    def.map_err(|_| super::unreadable::name("agent", id))
+}
+
 fn read_file(path: &std::path::Path, id: &str) -> Result<Option<AgentDef>> {
     match std::fs::read_to_string(path) {
-        Ok(text) => parse(&text).map(Some).map_err(|_| super::unreadable::name("agent", id)),
+        Ok(text) => read(id, parse(&text)).map(Some),
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None),
         Err(_) => Err(super::unreadable::name("agent", id)),
     }
@@ -189,7 +195,7 @@ pub fn get(session: &str, path: &str) -> Result<Option<AgentDef>> {
     anyhow::ensure!(valid_path(path), "Invalid agent path");
     let id = agent_session(session, path);
     if !records::files_primary("agent", &id)? {
-        return records::get_for_org("agent", &id, &organisation(session)?)?.map(|body| stored(&id, &body)).transpose();
+        return records::get_for_org("agent", &id, &organisation(session)?)?.map(|body| read(&id, stored(&id, &body))).transpose();
     }
     read_file(&folder(&id).join("AGENT.md"), &id)
 }
@@ -215,9 +221,9 @@ pub fn list(session: &str) -> Result<Vec<AgentDef>> {
         let mut agents = Vec::new();
         for (id, body) in records::list_prefix_for_org("agent", &prefix, &organisation(session)?)? {
             if id.strip_prefix(&prefix).is_none_or(|tail| tail.contains('/')) { continue; }
-            match stored(&id, &body) {
+            match read(&id, stored(&id, &body)) {
                 Ok(agent) => agents.push(agent),
-                Err(_) => { super::unreadable::name("agent", &id); }
+                Err(_) => {}
             }
         }
         agents.sort_by(|a, b| a.name.cmp(&b.name));

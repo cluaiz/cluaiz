@@ -13673,6 +13673,12 @@
               "network": {
                 "lan_ip": "192.168.1.20"
               },
+              "unreadable_records": [
+                {
+                  "id": "n_5b07e2c9",
+                  "kind": "note"
+                }
+              ],
               "version": "0.4.0"
             }
           }
@@ -13687,7 +13693,7 @@
           "title": "AnyValue"
         }
       },
-      "summary": "Engine name and version, CEP version, hardware, and the LAN address",
+      "summary": "Engine name and version, CEP version, hardware, the LAN address, and for the machine's own user the saved records that could not be read since the start",
       "x-cep": {
         "destructive": false,
         "execution": "sync",

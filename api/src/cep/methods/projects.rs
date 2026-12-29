@@ -6,7 +6,7 @@
 
 use super::sessions::user_of;
 use crate::cep::{roots, CallCtx};
-use cluaiz_agents::memory::directory;
+use cluaiz_agents::memory::{directory, unreadable};
 use cluaiz_agents::workspace::projects::{Found, Projects};
 use cluaiz_cep::{Call, CepError, Meta, NoParams, Registry, Scope};
 use schemars::JsonSchema;
@@ -100,6 +100,13 @@ fn open(id: &str, caller: &str) -> Result<(Found, String), CepError> {
 fn groups_path(user: &str) -> std::path::PathBuf {
     let folder = if user == directory::LOCAL_USER { cluaiz_core::EnvironmentManager::current().global_dir.join("config") } else { directory::user_dir(user) };
     folder.join("work_groups.json")
+}
+
+const GROUPS: &str = "project_groups";
+
+/// An error: they are there and cannot be read (`unreadable` names them)
+fn saved_groups(user: &str) -> anyhow::Result<Option<Value>> {
+    unreadable::file(GROUPS, user, &groups_path(user))
 }
 
 async fn blocking<T: Send + 'static>(f: impl FnOnce() -> Result<T, CepError> + Send + 'static) -> Result<T, CepError> {
@@ -228,8 +235,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
             "projects.groups",
             Meta::new(Scope::Read, "The caller's groups of the Work page").example(json!({}), json!({ "groups": [{ "id": "g1", "name": "Office" }] })),
             |_: CallCtx, call: Call, _: NoParams| async move {
-                let groups = std::fs::read(groups_path(&user_of(&call))).ok().and_then(|b| serde_json::from_slice::<Value>(&b).ok()).unwrap_or(json!([]));
-                Ok(json!({ "groups": groups }))
+                Ok(json!({ "groups": saved_groups(&user_of(&call)).ok().flatten().unwrap_or(json!([])) }))
             },
         )
         .add(
@@ -248,9 +254,14 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                 let path = groups_path(&user);
                 let write = || -> std::io::Result<()> {
                     std::fs::create_dir_all(path.parent().unwrap_or(&path))?;
+                    if saved_groups(&user).is_err() {
+                        std::fs::copy(&path, path.with_extension("json.broken"))?;
+                    }
                     let temp = path.with_extension("json.part");
                     std::fs::write(&temp, &bytes)?;
-                    std::fs::rename(&temp, &path)
+                    std::fs::rename(&temp, &path)?;
+                    unreadable::forget(GROUPS, &user);
+                    Ok(())
                 };
                 write().map_err(|e| roots::io_error("save work groups", e))?;
                 Ok(json!({ "saved": true }))

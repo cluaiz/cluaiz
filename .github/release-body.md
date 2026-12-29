@@ -27,6 +27,7 @@
 - **Interrupted turns:** the tool work done before an error stays in the chat, and a retry goes on from it.
 - **Linux sandbox:** commands get their own temporary folder and do not see the sockets of the desktop session or of containers.
 - **Storage:** queued messages and session headers stay complete when several writers work at once.
+- **Damaged records:** a saved record that cannot be read no longer stops a list; it stays as it is, and `system.info` names it.
 
 ### Upgrading from 0.3.0
 - **Files of the Cluaiz home:** API keys, company sign-ins, MCP clients and automations open `workspace` and `models`, and read `tools` and `CLUAIZ.md`. Chats, users, settings and storage are reached with their own methods (`sessions.*`, `users.*`, `config.*`, `storage.*`). The owner's access is unchanged.

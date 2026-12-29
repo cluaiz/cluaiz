@@ -1,6 +1,7 @@
 //! `system.*`: the Engine and the machine it runs on.
 
 use crate::cep::{roots, CallCtx};
+use cluaiz_agents::memory::{directory::LOCAL_USER, unreadable};
 use cluaiz_cep::{Call, CepError, Meta, NoParams, Registry, Scope};
 use cluaiz_core::{ActiveUserSettings, LlamaLoadParams, Settings};
 use cluaiz_hw::HardwareProber;
@@ -64,16 +65,32 @@ pub fn register(registry: &mut Registry<CallCtx>) {
     );
     registry.add(
         "system.info",
-        Meta::new(Scope::Read, "Engine name and version, CEP version, hardware, and the LAN address").example(
+        Meta::new(
+            Scope::Read,
+            "Engine name and version, CEP version, hardware, the LAN address, and for the machine's own user the saved records that could not be read since the start",
+        )
+        .example(
             json!({}),
             json!({ "engine": "Cluaiz Engine", "version": cluaiz_core::VERSION, "channel": cluaiz_core::CHANNEL, "cep_version": cluaiz_cep::discover::CEP_VERSION,
                     "hardware": { "architecture": "x86_64", "os_name": "Windows", "os_version": "11",
                                   "cpu": { "brand": "AMD Ryzen 7 7435HS", "physical_cores": 8, "logical_threads": 16 },
                                   "memory": { "total_gb": 23.69, "available_gb": 7.47 },
                                   "gpus": [{ "index": 0, "vendor": "NVIDIA", "name": "NVIDIA GeForce RTX 3050 A Laptop GPU", "vram_total_gb": 4.0, "compute_capability": "8.9" }] },
-                    "network": { "lan_ip": "192.168.1.20" } }),
+                    "network": { "lan_ip": "192.168.1.20" },
+                    "unreadable_records": [{ "kind": "note", "id": "n_5b07e2c9" }] }),
         ),
-        |_: CallCtx, _: Call, _: NoParams| async move { Ok(info()) },
+        |_: CallCtx, call: Call, _: NoParams| async move {
+            let mut info = info();
+            // Their ids lead to what other people have
+            if super::sessions::user_of(&call) == LOCAL_USER {
+                let mut records = unreadable::list();
+                if Settings::unreadable() {
+                    records.push(unreadable::Unreadable { kind: "settings".into(), id: "settings.json".into() });
+                }
+                info["unreadable_records"] = json!(records);
+            }
+            Ok(info)
+        },
     );
     registry.add(
         "system.live",

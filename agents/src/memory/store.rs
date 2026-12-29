@@ -643,6 +643,9 @@ impl EventStore for JsonlStore {
         }
         if log.skipped_lines > 0 {
             tracing::warn!("⚠️ [Memory] Session {}: {} unreadable event lines skipped", session, log.skipped_lines);
+            unreadable::name("session_events", session);
+        } else {
+            unreadable::forget("session_events", session);
         }
         Ok(log)
     }

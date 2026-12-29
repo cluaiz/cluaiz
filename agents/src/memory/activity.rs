@@ -18,7 +18,7 @@
 
 use anyhow::{Context, Result};
 use serde_json::{json, Map, Value};
-use std::io::Write;
+use std::io::{Read, Seek, SeekFrom, Write};
 use std::path::PathBuf;
 use std::sync::Mutex;
 
@@ -78,8 +78,15 @@ fn write(line: Value) -> Result<()> {
     let _guard = WRITE.lock().unwrap_or_else(|e| e.into_inner());
     let dir = root().join(&month);
     std::fs::create_dir_all(&dir)?;
-    let mut file = std::fs::OpenOptions::new().create(true).append(true).open(dir.join(format!("{day}.jsonl")))?;
-    writeln!(file, "{}", serde_json::to_string(&line)?)?;
+    let mut file = std::fs::OpenOptions::new().create(true).append(true).read(true).open(dir.join(format!("{day}.jsonl")))?;
+    // A line that a stop cut off must not take this one with it
+    let mut last = [b'\n'];
+    if file.metadata()?.len() > 0 {
+        file.seek(SeekFrom::End(-1))?;
+        file.read_exact(&mut last)?;
+    }
+    let start = if last == *b"\n" { "" } else { "\n" };
+    writeln!(file, "{start}{}", serde_json::to_string(&line)?)?;
     for path in [dir.join("month.json"), root().join("overview.json")] {
         let mut totals: Value = std::fs::read(&path).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_else(|| json!({}));
         add(&mut totals, &line);
@@ -260,12 +267,26 @@ pub fn merge_native(incoming: &[Value]) -> Result<()> {
     Ok(())
 }
 
+/// The lines of one day's file; when some cannot be read, the others, and the file is named
+fn day_lines(path: &std::path::Path) -> Vec<Value> {
+    let name = path.file_name().unwrap_or_default().to_string_lossy();
+    let body = match std::fs::read(path) {
+        Ok(body) => body,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Vec::new(),
+        Err(_) => { super::unreadable::name("activity", &name); return Vec::new() }
+    };
+    let texts: Vec<&[u8]> = body.split(|byte| *byte == b'\n').filter(|line| !line.trim_ascii().is_empty()).collect();
+    let lines: Vec<Value> = texts.iter().filter_map(|line| owned(serde_json::from_slice(line).ok()?).ok()).collect();
+    if lines.len() < texts.len() { super::unreadable::name("activity", &name); } else { super::unreadable::forget("activity", &name); }
+    lines
+}
+
 pub fn day(date: &str) -> Result<Vec<Value>> {
     if let Some(lines) = database_lines()? {
         return Ok(lines.into_iter().filter(|line| line["ts"].as_str().is_some_and(|ts| ts.starts_with(date))).collect());
     }
     let path = root().join(date.get(..7).unwrap_or_default()).join(format!("{date}.jsonl"));
-    Ok(std::fs::read_to_string(path).unwrap_or_default().lines().filter_map(|l| owned(serde_json::from_str(l).ok()?).ok()).collect())
+    Ok(day_lines(&path))
 }
 
 /// Model use from `from` to `to` (days, both included): one row per user and model with the model
@@ -341,7 +362,7 @@ pub fn rebuild() -> Result<u64> {
         let mut days: Vec<PathBuf> = std::fs::read_dir(&dir).into_iter().flatten().flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|x| x == "jsonl")).collect();
         days.sort();
         for day in days {
-            for line in std::fs::read_to_string(&day).unwrap_or_default().lines().filter_map(|l| owned(serde_json::from_str(l).ok()?).ok()) {
+            for line in day_lines(&day) {
                 add(&mut totals, &line);
                 add(&mut overview, &line);
                 lines += 1;

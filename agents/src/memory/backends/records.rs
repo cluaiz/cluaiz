@@ -156,7 +156,13 @@ fn put_to(kind: &str, id: &str, org: &str, body: &str, native: bool, hint: Optio
     for name in destinations {
         config::record_store(&name)?.put_record(kind, id, org, &encoded)?;
     }
+    unreadable::forget(kind, id);
     Ok(())
+}
+
+/// That the envelope reads says nothing of the body in it, so a record named for its body stays named
+fn envelope(kind: &str, id: &str, encoded: &str) -> Result<Record> {
+    serde_json::from_str(encoded).map_err(|_| unreadable::name(kind, id))
 }
 
 /// Internal read; caller-facing owners must enforce organisation access before returning a body.
@@ -164,7 +170,7 @@ pub fn get(kind: &str, id: &str) -> Result<Option<String>> {
     check(kind, id)?;
     let config = StorageConfig::load()?;
     config::record_store(&rule(&config, kind, id).primary)?.record(kind, id)?
-        .map(|body| Ok(unreadable::parse::<Record>(kind, id, body.as_bytes())?.body)).transpose()
+        .map(|body| Ok(envelope(kind, id, &body)?.body)).transpose()
 }
 
 /// Lists current primaries only; stale rows left in an old primary are not returned.
@@ -213,7 +219,7 @@ pub fn get_for_org(kind: &str, id: &str, org: &str) -> Result<Option<String>> {
     check(kind, id)?;
     let config = StorageConfig::load()?;
     let encoded = config::record_store(&rule(&config, kind, id).primary)?.record(kind, id)?;
-    let record = encoded.map(|body| unreadable::parse::<Record>(kind, id, body.as_bytes())).transpose()?;
+    let record = encoded.map(|body| envelope(kind, id, &body)).transpose()?;
     Ok(record.filter(|record| record.org_id == org).map(|record| record.body))
 }
 

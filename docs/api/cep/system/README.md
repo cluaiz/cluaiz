@@ -37,7 +37,7 @@
 | [`system.backup`](./system/system.backup.md) | admin | sync | One zip of the home's memory (sessions with their vectors, notes, users, organisations, activity) and config, with a backup.json manifest, in `ops.backup_dir`. Sessions kept in a database or object store are backed up with that store's own tools; the manifest names them. Restore with `cluaiz restore <file>` while the server is stopped |
 | [`system.events`](./system/system.events.md) | read | sync | Recent Engine events (model loads and unloads, downloads, tasks, approvals, tool installs) after a cursor, with an optional long-poll wait |
 | [`system.exec`](./system/system.exec.md) | admin | sync | Runs a program on the host and returns its output; the owner approves each call |
-| [`system.info`](./system/system.info.md) | read | sync | Engine name and version, CEP version, hardware, and the LAN address |
+| [`system.info`](./system/system.info.md) | read | sync | Engine name and version, CEP version, hardware, the LAN address, and for the machine's own user the saved records that could not be read since the start |
 | [`system.live`](./system/system.live.md) | read | sync | Current process, memory, CPU and GPU telemetry |
 | [`system.plan`](./system/system.plan.md) | read | sync | Plans an installed model without loading its weights or changing saved settings |
 | [`system.ps`](./system/system.ps.md) | read | sync | Loaded model execution plan and hardware snapshot |

@@ -6,6 +6,7 @@
 //! not, `versions/<current>` exists and is what a reader gets.
 
 use super::{names, Error, Kind};
+use crate::memory::unreadable;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
@@ -185,10 +186,13 @@ fn record(folder: &Path) -> Option<Record> {
     if size.is_some_and(|size| size <= MAX_RECORD_BYTES) {
         let record = std::fs::read(&path).ok().and_then(|bytes| serde_json::from_slice::<Record>(&bytes).ok());
         if let Some(record) = record.filter(Record::sound) {
+            unreadable::forget("artifact", &folder.file_name()?.to_string_lossy());
             return Some(record);
         }
     }
-    (size.is_some() || folder.join(VERSIONS).is_dir()).then(|| recover(folder)).flatten()
+    let record = (size.is_some() || folder.join(VERSIONS).is_dir()).then(|| recover(folder)).flatten()?;
+    unreadable::name("artifact", &folder.file_name()?.to_string_lossy());
+    Some(record)
 }
 
 fn recover(folder: &Path) -> Option<Record> {
@@ -365,6 +369,7 @@ pub(super) fn content(folder: &Path, record: &Record, version: &Version) -> Resu
 /// rename, so a file that a program holds open on Windows is an error and the item stays whole. A folder
 /// in which the user put other files stays with them; then the record goes last.
 pub(super) fn remove(folder: &Path, record: &Record) -> std::io::Result<()> {
+    unreadable::forget("artifact", &record.id);
     let damaged = format!("{}.damaged", names::RECORD);
     let ours = |name: &str| [&record.file, VERSIONS, names::RECORD, &damaged].contains(&name);
     let mut others = false;

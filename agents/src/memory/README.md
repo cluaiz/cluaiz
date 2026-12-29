@@ -512,7 +512,9 @@ Dependencies: `serde_json`, `zstd`, `sha2`, `chrono`, `cluaiz_core` (home folder
   answer is not lost, only its log line.
 - **A record that cannot be read** (cut off, empty, or of a form this version does not know): the lists leave it
   out and go on, reading it alone is an error, nothing is written over it, and nobody opens a chat through it.
-  `unreadable.rs` names its kind and id, once in the log and in `unreadable::list()`; its content is named nowhere.
+  `unreadable.rs` names its kind and id, once in the log and in `unreadable::list()`, which `system.info` gives the
+  machine's own user; its content is named nowhere. A chat with a line that cannot be read and a day of activity
+  lines are named too.
   Lines of `notes.jsonl` that cannot be read stay in the file. Checked in files, SQLite, Postgres and MongoDB with
   a cut off and an empty record of each kind (`test_saved_data.rs`).
 - **A stop in the middle of a write:** a session header, user, organisation and project file is written beside the old

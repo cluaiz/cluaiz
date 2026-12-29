@@ -1261,7 +1261,7 @@
  },
  {
   "title": "system.info",
-  "description": "Engine name and version, CEP version, hardware, and the LAN address",
+  "description": "Engine name and version, CEP version, hardware, the LAN address, and for the machine's own user the saved records that could not be read since the start",
   "kind": "docs",
   "path": "docs/api/cep/system/system/system.info.md",
   "metadata": true

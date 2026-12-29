@@ -4,7 +4,7 @@ transport: "POST /v1/cep"
 category: "system"
 category_title: "System & Infrastructure"
 group: "system"
-summary: "Engine name and version, CEP version, hardware, and the LAN address"
+summary: "Engine name and version, CEP version, hardware, the LAN address, and for the machine's own user the saved records that could not be read since the start"
 scope: "read"
 execution: "sync"
 mcp: true
@@ -53,6 +53,12 @@ response: |
       "network": {
         "lan_ip": "192.168.1.20"
       },
+      "unreadable_records": [
+        {
+          "id": "n_5b07e2c9",
+          "kind": "note"
+        }
+      ],
       "version": "0.4.0"
     }
   }
@@ -79,7 +85,8 @@ Send a Bearer token when API authentication is enabled. Authentication failures 
 
 1. Read compiled Engine and CEP versions
 2. Read shared HardwareProber snapshot
-3. Determine the local LAN address when available and return identity/hardware/network
+3. Determine the local LAN address when available
+4. For the machine's own user, add the saved records that could not be read since the Engine started
 
 ```mermaid
 flowchart TD
@@ -119,6 +126,18 @@ This request uses the documented selection. Read the result semantics below befo
 
 engine/version/cep_version identify software. hardware includes architecture, OS, CPU/memory/GPU information from the shared prober. network.lan_ip can be null if address discovery is unavailable; it is not proof the firewall/listener is reachable remotely.
 
+`unreadable_records` is only in the answer to the machine's own user: the ids lead to what other people have. Each entry is one saved record that is there and cannot be read (cut off, empty, or of a form this version does not know), with its `kind` and `id`; its content is never in the answer. The record stays in its store as it is, lists leave it out, and nothing is written over it. An empty list means that none was met since the start: a record is read when something asks for it, so it can appear here only after a list or a chat was opened. It leaves the list when it reads again or is deleted.
+
+| `kind` | `id` |
+|---|---|
+| `user`, `org`, `project`, `note`, `session`, `agent`, `automation_run` | the record's id; for a note in files whose line does not even show its id, `notes.jsonl#<line>` |
+| `session_events` | the chat that has a line which cannot be read |
+| `automation_settings` | `<project>/<automation>`: on or off, permissions, who saved it. `automations.list` shows the problem `settings_unreadable` |
+| `artifact` | the item's id. Its title and versions are read from its files |
+| `activity` | the line's id, or `<yyyy-mm-dd>.jsonl` when the lines are files |
+| `project_groups` | the user whose groups of the Work page they are. The next `projects.set_groups` keeps the old file as `work_groups.json.broken` |
+| `settings` | `settings.json`: the Engine runs with the default settings. The next change of a setting keeps the old file as `settings.json.broken` |
+
 The following response is an illustrative shape. IDs, byte counts, timings and array contents depend on the actual request and machine; shortened nested objects are not a second schema or a measured result.
 
 ```json
@@ -154,6 +173,12 @@ The following response is an illustrative shape. IDs, byte counts, timings and a
     "network": {
       "lan_ip": "192.168.1.20"
     },
+    "unreadable_records": [
+      {
+        "id": "n_5b07e2c9",
+        "kind": "note"
+      }
+    ],
     "version": "0.4.0"
   }
 }

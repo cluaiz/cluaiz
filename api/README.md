@@ -302,7 +302,7 @@ flowchart LR
 
 ## Tests
 
-28 contract test files in `tests/` (each starts the router in-process; ignored ones need a model or a
+29 contract test files in `tests/` (each starts the router in-process; ignored ones need a model or a
 native package) and unit tests in `src/` (providers 76, chat handlers 55, CEP methods 18, others 21):
 
 | File | Tests (ignored) |
@@ -311,6 +311,7 @@ native package) and unit tests in `src/` (providers 76, chat handlers 55, CEP me
 | `native_contract.rs`, `ollama_delete_contract.rs` | 5, 1 |
 | `access_contract.rs`: whose personal organisation, what a key is, whose chats a search covers, a folder of somebody else's project, who is named as the maker, a log given back by an app, a preview that writes nothing | 8 |
 | `notes_projects_contract.rs`: whose notes and projects a caller reaches, by the methods, in a prompt and in a chat, and into which project a chat is put | 6 |
+| `saved_records_contract.rs`: a chat of two people names each in every kind of store, and what cannot be read is named in `system.info` and kept when it is saved again | 4 |
 | `cep_prompt_storage.rs` | 1 |
 | `embedding_contract.rs`, `tts_hardening.rs` | 2 (2), 1 (1) |
 | `media_contract.rs`, `media_resource_contract.rs`, `video_contract.rs`, `document_contract.rs`, `processing_contract.rs` | 4 (2), 2, 2 (1), 2 (1), 1 |

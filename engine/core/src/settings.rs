@@ -2,6 +2,7 @@
 //! Single Source of Truth for system configuration, hardware preferences, and optimization switches.
 
 use serde::{Deserialize, Serialize};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::RwLock;
 use once_cell::sync::Lazy;
 use crate::env::EnvironmentManager;
@@ -729,9 +730,18 @@ impl Default for ActiveUserSettings {
 }
 
 static CACHED_SETTINGS: Lazy<RwLock<ActiveUserSettings>> = Lazy::new(|| {
-    let loaded = Settings::load_from_disk().unwrap_or_default();
+    let loaded = Settings::load_from_disk().unwrap_or_else(|error| {
+        // The place only: the text of the error quotes the value, and that can be a key
+        let place = error.downcast_ref::<serde_json::Error>().map(|e| format!(" at line {} column {}", e.line(), e.column())).unwrap_or_default();
+        tracing::warn!("settings.json cannot be read{place}. Using the defaults; it is kept as settings.json.broken when a setting is changed");
+        UNREADABLE.store(true, Ordering::Relaxed);
+        ActiveUserSettings::default()
+    });
     RwLock::new(loaded)
 });
+
+/// The file is there and could not be read when it was first asked for; nothing has taken its place yet
+static UNREADABLE: AtomicBool = AtomicBool::new(false);
 
 pub struct Settings;
 
@@ -747,9 +757,19 @@ impl Settings {
         env.ensure_config_dir()?;
         let path = env.config_dir().join("settings.json");
         let content = serde_json::to_string_pretty(&new_settings)?;
+        if Self::unreadable() {
+            std::fs::copy(&path, path.with_extension("json.broken"))?;
+        }
         std::fs::write(&path, content)?;
+        UNREADABLE.store(false, Ordering::Relaxed);
         *CACHED_SETTINGS.write().unwrap() = new_settings;
         Ok(())
+    }
+
+    /// Whether settings.json is there and cannot be read, so that the Engine runs with the defaults
+    pub fn unreadable() -> bool {
+        Lazy::force(&CACHED_SETTINGS);
+        UNREADABLE.load(Ordering::Relaxed)
     }
 
     /// Replaces the cached settings without writing them: a model process uses the server's
