@@ -316,13 +316,17 @@ pub async fn pull(
     match resolve(model_id, false, &FirstVariant(on_step)).await? {
         Resolved::OnDisk(path) => Ok(Pulled::OnDisk(path)),
         Resolved::AlreadyInstalled(id) => Ok(Pulled::AlreadyInstalled(id)),
-        Resolved::Download(plan) => ModelDownloader::install(&plan.manifest, &plan.files, tx, abort).await.map(Pulled::Downloaded),
+        Resolved::Download(plan) => ModelDownloader::install_with_source(&plan.manifest, &plan.files, Some(model_id), tx, abort).await.map(Pulled::Downloaded),
     }
 }
 
 /// Removes what a stopped or failed download of `model_id` left, resolved as `pull` resolves it.
+/// Also accepts a local `<category>/<folder>` key or `.download.json` id offline.
 /// An installed model is never touched: `None` when it is installed or nothing was left.
 pub async fn discard(model_id: &str) -> Result<Option<PathBuf>, String> {
+    if let Some(removed) = ModelDownloader::discard_local(model_id)? {
+        return Ok(Some(removed));
+    }
     match resolve(model_id, false, &FirstVariant(|_: ResolveStep<'_>| {})).await? {
         Resolved::Download(plan) => ModelDownloader::discard(&plan.manifest, &plan.files).await,
         Resolved::OnDisk(_) | Resolved::AlreadyInstalled(_) => Ok(None),

@@ -175,34 +175,92 @@ impl ModelDownloader {
 
     /// Deletes a model folder (3 tries: Windows keeps a file locked for a moment after it is closed)
     fn remove_folder(path: &Path) -> Result<(), String> {
-        for attempt in 1..=3 {
-            match std::fs::remove_dir_all(path) {
-                Ok(_) => return Ok(()),
-                Err(_e) => {
-                    std::thread::sleep(std::time::Duration::from_millis(500 * attempt as u64));
-                }
-            }
-        }
-        Err(format!(
-            "could not delete {} (is the model loaded by a running server?)",
-            path.display()
-        ))
+        cluaiz_core::remove_permanent(path).map_err(|e| format!("{e} (is the model loaded by a running server?)"))
+    }
+
+    /// Deletes an installed model using `mode` (or `Settings::current().delete.mode`).
+    /// Unregisters only after the folder is gone, so a failed or `no_bin` delete leaves the model installed.
+    pub fn uninstall_with_mode(
+        model_id: &str,
+        mode: Option<cluaiz_core::DeleteMode>,
+    ) -> Result<(PathBuf, cluaiz_core::DeleteMode), cluaiz_core::DeleteError> {
+        let reg = crate::models::registry::InstalledStateRegistry::load();
+        let entry = reg.installed_models.get(model_id).ok_or_else(|| {
+            cluaiz_core::DeleteError::Failed(format!("model '{}' is not installed (see `cluaiz list`)", model_id))
+        })?;
+        let dir = PathBuf::from(&entry.local_dir);
+        let went = if dir.exists() { cluaiz_core::delete_path(&dir, mode)? } else { cluaiz_core::DeleteMode::Permanent };
+        crate::models::registry::InstalledStateRegistry::unregister_model(model_id)
+            .map_err(cluaiz_core::DeleteError::Failed)?;
+        Ok((dir, went))
     }
 
     /// Deletes an installed model (its folder and its model_registry.json entry). `model_id` is the
     /// registry id `cluaiz list` shows.
     pub fn uninstall(model_id: &str) -> Result<PathBuf, String> {
-        let reg = crate::models::registry::InstalledStateRegistry::load();
-        let entry = reg
-            .installed_models
-            .get(model_id)
-            .ok_or_else(|| format!("model '{}' is not installed (see `cluaiz list`)", model_id))?;
-        let dir = PathBuf::from(&entry.local_dir);
-        if dir.exists() {
-            Self::remove_folder(&dir)?;
+        Self::uninstall_with_mode(model_id, None).map(|(dir, _)| dir).map_err(|e| e.to_string())
+    }
+
+    /// File holding the original download id (`owner/name:QUANT`) while a pull is unfinished.
+    pub const DOWNLOAD_META_FILE: &str = ".download.json";
+
+    pub fn write_download_meta(dir: &Path, id: &str, name: &str) {
+        let data = serde_json::json!({ "id": id, "name": name });
+        let _ = std::fs::write(dir.join(Self::DOWNLOAD_META_FILE), data.to_string());
+    }
+
+    pub fn read_download_meta(dir: &Path) -> Option<(String, String)> {
+        let raw = std::fs::read_to_string(dir.join(Self::DOWNLOAD_META_FILE)).ok()?;
+        let val: serde_json::Value = serde_json::from_str(&raw).ok()?;
+        let id = val.get("id")?.as_str()?.trim();
+        if id.is_empty() { return None; }
+        let name = val.get("name").and_then(|v| v.as_str()).filter(|s| !s.trim().is_empty()).unwrap_or(id);
+        Some((id.to_string(), name.to_string()))
+    }
+
+    fn refuse_if_installed(dir: &Path) -> Result<(), String> {
+        let registry = crate::models::registry::InstalledStateRegistry::load();
+        let folder = dir.canonicalize().unwrap_or_else(|_| dir.to_path_buf());
+        if registry.installed_models.values().any(|entry| {
+            let local = Path::new(&entry.local_dir);
+            local.canonicalize().map(|path| path == folder).unwrap_or(local == dir)
+        }) {
+            return Err(format!("{} holds an installed model; remove it instead", dir.display()));
         }
-        crate::models::registry::InstalledStateRegistry::unregister_model(model_id)?;
-        Ok(dir)
+        Ok(())
+    }
+
+    /// Removes an unfinished download folder named `<category>/<folder>` or matching `.download.json` id.
+    pub fn discard_local(key: &str) -> Result<Option<PathBuf>, String> {
+        let root = crate::models::registry::ModelVault::root_dir();
+        let mut target = None;
+        let parts: Vec<&str> = key.split('/').collect();
+        if parts.len() == 2 && crate::models::registry::ModelVault::category_dirs().iter().any(|(c, _)| *c == parts[0])
+            && !parts[1].is_empty() && !parts[1].contains(['\\', '\0']) && parts[1] != "." && parts[1] != ".."
+        {
+            let dir = root.join(parts[0]).join(parts[1]);
+            if dir.exists() { target = Some(dir); }
+        }
+        if target.is_none() {
+            for (category, _) in crate::models::registry::ModelVault::category_dirs() {
+                let Ok(entries) = std::fs::read_dir(root.join(category)) else { continue };
+                for entry in entries.flatten() {
+                    let dir = entry.path();
+                    if dir.is_dir() && Self::read_download_meta(&dir).is_some_and(|(id, _)| id.eq_ignore_ascii_case(key)) {
+                        target = Some(dir);
+                        break;
+                    }
+                }
+                if target.is_some() { break; }
+            }
+        }
+        let Some(dir) = target else { return Ok(None) };
+        if std::fs::symlink_metadata(&dir).is_ok_and(|m| m.file_type().is_symlink()) {
+            return Err(format!("{} is a symbolic link", dir.display()));
+        }
+        Self::refuse_if_installed(&dir)?;
+        Self::remove_folder(&dir)?;
+        Ok(Some(dir))
     }
 
     /// The manifest and files a download of `files` fetches: an ONNX model's helper files come with it
@@ -223,14 +281,7 @@ impl ModelDownloader {
         if !dir.exists() {
             return Ok(None);
         }
-        let registry = crate::models::registry::InstalledStateRegistry::load();
-        let folder = dir.canonicalize().unwrap_or_else(|_| dir.clone());
-        if registry.installed_models.values().any(|entry| {
-            let local = Path::new(&entry.local_dir);
-            local.canonicalize().map(|path| path == folder).unwrap_or(local == dir)
-        }) {
-            return Err(format!("{} holds an installed model; remove it instead", dir.display()));
-        }
+        Self::refuse_if_installed(&dir)?;
         let folder = dir.clone();
         tokio::task::spawn_blocking(move || Self::remove_folder(&folder))
             .await
@@ -249,11 +300,23 @@ impl ModelDownloader {
         tx: mpsc::Sender<DownloadEvent>,
         abort: Arc<AtomicBool>,
     ) -> Result<PathBuf, String> {
+        Self::install_with_source(manifest, files, None, tx, abort).await
+    }
+
+    pub async fn install_with_source(
+        manifest: &ModelManifest,
+        files: &[String],
+        source_id: Option<&str>,
+        tx: mpsc::Sender<DownloadEvent>,
+        abort: Arc<AtomicBool>,
+    ) -> Result<PathBuf, String> {
         let (manifest, files) = Self::bundle(manifest, files).await?;
         let (manifest, files) = (&manifest, files.as_slice());
         let dir = Self::model_dir(&manifest.category, &manifest.id);
         std::fs::create_dir_all(&dir)
             .map_err(|e| format!("could not create {}: {}", dir.display(), e))?;
+        let meta_id = source_id.unwrap_or(&manifest.id);
+        Self::write_download_meta(&dir, meta_id, if manifest.name.is_empty() { meta_id } else { &manifest.name });
         let primary_name = Path::new(&manifest.huggingface_filename)
             .file_name()
             .map(|n| n.to_string_lossy().to_string())
@@ -360,6 +423,7 @@ impl ModelDownloader {
             }
         }
         crate::models::registry::InstalledStateRegistry::register_model(entry)?;
+        let _ = std::fs::remove_file(dir.join(Self::DOWNLOAD_META_FILE));
         Ok(primary)
     }
 
@@ -474,5 +538,43 @@ impl ModelDownloader {
             }
         }
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod storage_tests {
+    use super::*;
+
+    #[test]
+    fn download_meta_round_trip_and_invalid_rejected() {
+        let dir = tempfile::tempdir().unwrap();
+        ModelDownloader::write_download_meta(dir.path(), "owner/model:Q4_K_M", "Model Q4");
+        assert_eq!(
+            ModelDownloader::read_download_meta(dir.path()),
+            Some(("owner/model:Q4_K_M".into(), "Model Q4".into()))
+        );
+        std::fs::write(dir.path().join(ModelDownloader::DOWNLOAD_META_FILE), "{bad").unwrap();
+        assert_eq!(ModelDownloader::read_download_meta(dir.path()), None);
+        std::fs::write(dir.path().join(ModelDownloader::DOWNLOAD_META_FILE), r#"{"id":"  "}"#).unwrap();
+        assert_eq!(ModelDownloader::read_download_meta(dir.path()), None);
+    }
+
+    #[test]
+    fn unregistered_scan_skips_download_meta_and_part_files() {
+        let root = tempfile::tempdir().unwrap();
+        let chat = root.path().join("chat");
+        let part_dir = chat.join("unfinished-part");
+        let meta_dir = chat.join("unfinished-meta");
+        let ready_dir = chat.join("restored-model");
+        std::fs::create_dir_all(&part_dir).unwrap();
+        std::fs::create_dir_all(&meta_dir).unwrap();
+        std::fs::create_dir_all(&ready_dir).unwrap();
+        std::fs::write(part_dir.join("model.gguf.part"), b"abc").unwrap();
+        std::fs::write(meta_dir.join("model.gguf"), b"abc").unwrap();
+        ModelDownloader::write_download_meta(&meta_dir, "o/m:Q4", "M");
+        let reg = crate::models::types::manifest::ModelRegistry::default();
+        assert!(!crate::models::registry::InstalledStateRegistry::has_unregistered_folder(&reg, root.path()));
+        std::fs::write(ready_dir.join("model.gguf"), b"gguf").unwrap();
+        assert!(crate::models::registry::InstalledStateRegistry::has_unregistered_folder(&reg, root.path()));
     }
 }

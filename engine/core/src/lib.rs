@@ -2,6 +2,7 @@
 //! Provides centralized environment resolution, units, contracts, and cached settings.
 
 pub mod agent_files;
+pub mod delete;
 pub mod embeddings;
 pub mod env;
 pub mod runtime_settings;
@@ -24,6 +25,7 @@ pub mod model_assets;
 pub mod providers;
 
 pub use agent_files::{AgentFiles, Loads, SkillMode, SourceLoads};
+pub use delete::{delete_path, remove_permanent, DeleteError, DeleteMode, DeleteSettings};
 pub use embeddings::{EmbeddingProject, EmbeddingSearch, EmbeddingSettings, EmbeddingSource, EmbeddingSources};
 pub use serving::{AccessLogMode, ArtifactSettings, AuthSettings, KeyStorage, OidcSettings, OpsSettings, RateLimitSettings, RateWindow, ServingSettings, check_windows, MAX_SLOTS};
 pub use voice::{OrgVoice, VoiceSettings};

@@ -60,6 +60,7 @@ pub fn register(registry: &mut Registry<CallCtx>) {
                 .map_err(|_| CepError::internal("system.backup"))?
                 .map_err(|e| CepError::unavailable("backup_failed", format!("The backup was not written: {e:#}")))?;
             tracing::info!("🗄️ [Backup] {} files ({} bytes) in {}", report.files, report.bytes, report.path.display());
+            super::storage::invalidate_usage();
             Ok(json!({ "path": crate::cep::roots::display(&report.path), "files": report.files, "bytes": report.bytes, "external_stores": report.external_stores }))
         },
     );

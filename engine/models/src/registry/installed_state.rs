@@ -50,10 +50,11 @@ impl InstalledStateRegistry {
         let mut reg = Self::read_snapshot();
         let removed = Self::drop_missing(&mut reg);
         let refreshed = Self::refresh_capabilities(&mut reg);
-        if !removed && !refreshed {
+        let root = crate::models::registry::ModelVault::root_dir();
+        if !removed && !refreshed && !Self::has_unregistered_folder(&reg, &root) {
             return reg;
         }
-        Self::update(|_| false).0
+        Self::update(|r| Self::add_new_folders(r, &root)).0
     }
 
     /// Reads the registry, drops models whose files are gone, refreshes capabilities, applies
@@ -85,7 +86,15 @@ impl InstalledStateRegistry {
     /// The caller inspects the selected package; the authoritative registry is reread each call.
     pub fn find(model_id: &str) -> Option<ModelRegistryEntry> {
         let reg = Self::read_snapshot();
-        Self::find_in(&reg, model_id).cloned()
+        if let Some(found) = Self::find_in(&reg, model_id) {
+            return Some(found.clone());
+        }
+        let root = crate::models::registry::ModelVault::root_dir();
+        if !Self::has_unregistered_folder(&reg, &root) {
+            return None;
+        }
+        let updated = Self::update(|r| Self::add_new_folders(r, &root)).0;
+        Self::find_in(&updated, model_id).cloned()
     }
 
     fn find_in<'a>(reg: &'a ModelRegistry, model_id: &str) -> Option<&'a ModelRegistryEntry> {
@@ -375,6 +384,30 @@ impl InstalledStateRegistry {
         Self::update(|reg| Self::add_new_folders(reg, models_root)).0
     }
 
+    pub(crate) fn has_unregistered_folder(reg: &ModelRegistry, models_root: &Path) -> bool {
+        for (category, _) in crate::models::registry::ModelVault::category_dirs() {
+            let Ok(entries) = std::fs::read_dir(models_root.join(category)) else { continue };
+            for entry in entries.flatten() {
+                let dir = entry.path();
+                if !dir.is_dir() || std::fs::symlink_metadata(&dir).is_ok_and(|m| m.file_type().is_symlink()) {
+                    continue;
+                }
+                let id = entry.file_name().to_string_lossy().to_string();
+                if reg.installed_models.contains_key(&id) || dir.join(crate::fetcher::ModelDownloader::DOWNLOAD_META_FILE).exists() {
+                    continue;
+                }
+                let has_weight = std::fs::read_dir(&dir).ok().is_some_and(|files| {
+                    files.flatten().any(|f| {
+                        let name = f.file_name().to_string_lossy().to_ascii_lowercase();
+                        name.ends_with(".gguf") || name.ends_with(".onnx")
+                    })
+                });
+                if has_weight { return true; }
+            }
+        }
+        false
+    }
+
     fn add_new_folders(reg: &mut ModelRegistry, models_root: &Path) -> bool {
         let mut added = Vec::new();
         for (category, _) in crate::models::registry::ModelVault::category_dirs() {
@@ -384,7 +417,7 @@ impl InstalledStateRegistry {
             for entry in entries.filter_map(|e| e.ok()) {
                 let dir = entry.path();
                 let id = entry.file_name().to_string_lossy().to_string();
-                if !dir.is_dir() || reg.installed_models.contains_key(&id) {
+                if !dir.is_dir() || reg.installed_models.contains_key(&id) || dir.join(crate::fetcher::ModelDownloader::DOWNLOAD_META_FILE).exists() {
                     continue;
                 }
                 if let Some(registry_entry) = Self::entry_for_folder(category, &dir, None, "") {

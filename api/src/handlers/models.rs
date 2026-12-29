@@ -196,7 +196,7 @@ pub async fn delete_model(State(state): State<Arc<AppState>>, body: axum::body::
         Err(error) => return ollama_error(StatusCode::INTERNAL_SERVER_ERROR, error.to_string()),
     };
     let directory = std::path::PathBuf::from(&entry.local_dir);
-    match remove::remove_installed(&state, entry, &directory).await {
+    match remove::remove_installed(&state, entry, &directory, None).await {
         Ok(_) => StatusCode::OK.into_response(),
         Err(error) => failed(error),
     }
